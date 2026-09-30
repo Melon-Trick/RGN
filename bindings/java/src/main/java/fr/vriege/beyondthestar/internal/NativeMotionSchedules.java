@@ -5,6 +5,8 @@ import static java.lang.foreign.ValueLayout.JAVA_FLOAT;
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
+import fr.vriege.beyondthestar.internal.motion.control.NativeControllerCodec;
 import fr.vriege.beyondthestar.navigation.coordination.MotionSchedule;
 import fr.vriege.beyondthestar.navigation.coordination.MotionScheduleConfig;
 import fr.vriege.beyondthestar.navigation.movement.MovementState;
@@ -19,11 +21,11 @@ public final class NativeMotionSchedules {
 
     public static MovementState readState(MemorySegment state) {
         return new MovementState(
-                NativeMemory.readVec3(state, NativeAbi.MovementState.POSITION),
-                NativeMemory.readVec3(state, NativeAbi.MovementState.VELOCITY),
-                NativeMemory.readVec3(state, NativeAbi.MovementState.ACCELERATION),
-                NativeMemory.readVec3(state, NativeAbi.MovementState.FORWARD),
-                NativeMemory.readVec3(state, NativeAbi.MovementState.UP),
+                NativeGeometry.readVec3(state, NativeAbi.MovementState.POSITION),
+                NativeGeometry.readVec3(state, NativeAbi.MovementState.VELOCITY),
+                NativeGeometry.readVec3(state, NativeAbi.MovementState.ACCELERATION),
+                NativeGeometry.readVec3(state, NativeAbi.MovementState.FORWARD),
+                NativeGeometry.readVec3(state, NativeAbi.MovementState.UP),
                 MovementSupport.values()[state.get(JAVA_INT, NativeAbi.MovementState.SUPPORT)]);
     }
 
@@ -33,7 +35,7 @@ public final class NativeMotionSchedules {
         settings.set(JAVA_FLOAT, NativeAbi.MotionScheduleSettings.TIME_STEP, config.timeStep());
         settings.set(JAVA_LONG, NativeAbi.MotionScheduleSettings.MAXIMUM_STEPS, config.maximumSteps());
         settings.set(JAVA_DOUBLE, NativeAbi.MotionScheduleSettings.GOAL_HOLD_SECONDS, config.goalHoldSeconds());
-        NativeMemory.writeVec3(settings, NativeAbi.MotionScheduleSettings.CENTER_OFFSET, config.centerOffset());
+        NativeGeometry.writeVec3(settings, NativeAbi.MotionScheduleSettings.CENTER_OFFSET, config.centerOffset());
     }
 
     public static MotionSchedule preview(
@@ -43,8 +45,8 @@ public final class NativeMotionSchedules {
             MovementState state,
             MotionScheduleConfig config) {
         return preview(config, (arena, settings, points, capacity, count, terminal, steps, status) -> {
-            var initial = NativeMemory.structure(arena, NativeMemory.MOVEMENT_STATE_SIZE);
-            NativeMemory.writeMovementState(initial, state);
+            var initial = NativeStructures.structure(arena, NativeAbi.Size.MOVEMENT_STATE);
+            NativeControllerCodec.writeMovementState(initial, state);
             functions.engineReservationTrajectory(
                     engine, agent, initial, settings, points, capacity, count, terminal, steps, status);
         });
@@ -74,9 +76,9 @@ public final class NativeMotionSchedules {
 
     public static MotionSchedule preview(MotionScheduleConfig config, ScheduleCall call) {
         try (var arena = Arena.ofConfined()) {
-            var settings = NativeMemory.structure(arena, NativeAbi.MotionScheduleSettings.SIZE);
+            var settings = NativeStructures.structure(arena, NativeAbi.MotionScheduleSettings.SIZE);
             writeSettings(settings, config);
-            var terminal = NativeMemory.structure(arena, NativeMemory.MOVEMENT_STATE_SIZE);
+            var terminal = NativeStructures.structure(arena, NativeAbi.Size.MOVEMENT_STATE);
             long capacity = Math.addExact(config.maximumSteps(), 2);
             var points = arena.allocate(Math.multiplyExact(capacity, NativeAbi.TimedPoint.SIZE), 8);
             var count = arena.allocate(JAVA_LONG);

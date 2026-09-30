@@ -7,6 +7,10 @@ import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
 import fr.vriege.beyondthestar.geometry.NavigationTransform;
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
+import fr.vriege.beyondthestar.internal.motion.control.NativeControllerCodec;
+import fr.vriege.beyondthestar.internal.motion.profile.NativeAgentProfileCodec;
+import fr.vriege.beyondthestar.internal.motion.trajectory.NativeTrajectoryCodec;
 import fr.vriege.beyondthestar.navigation.coordination.FormationShape;
 import fr.vriege.beyondthestar.navigation.coordination.Reservations;
 import fr.vriege.beyondthestar.navigation.movement.MovementCommand;
@@ -75,10 +79,10 @@ public final class NativeMovingFormation {
                             var target = members.asSlice(
                                     (long) i * NativeAbi.MovingFormationAgent.SIZE,
                                     NativeAbi.MovingFormationAgent.SIZE);
-                            var profile = NativeMemory.structure(arena, NativeMemory.AGENT_PROFILE_SIZE);
-                            NativeMemory.writeAgentProfile(arena, profile, source.profile());
-                            var state = NativeMemory.structure(arena, NativeMemory.MOVEMENT_STATE_SIZE);
-                            NativeMemory.writeMovementState(state, source.observed());
+                            var profile = NativeStructures.structure(arena, NativeAbi.Size.AGENT_PROFILE);
+                            NativeAgentProfileCodec.writeAgentProfile(arena, profile, source.profile());
+                            var state = NativeStructures.structure(arena, NativeAbi.Size.MOVEMENT_STATE);
+                            NativeControllerCodec.writeMovementState(state, source.observed());
                             target.set(JAVA_LONG, NativeAbi.MovingFormationAgent.ID, source.id());
                             target.set(ADDRESS, NativeAbi.MovingFormationAgent.PROFILE, profile);
                             target.set(ADDRESS, NativeAbi.MovingFormationAgent.OBSERVED, state);
@@ -107,7 +111,7 @@ public final class NativeMovingFormation {
                         policy.set(ADDRESS, NativeAbi.MovingFormationSettings.EXECUTION, nativeControl);
                         var offsets = arena.allocate(Math.multiplyExact((long) agents.size(), 12L), 4);
                         for (int i = 0; i < agents.size(); ++i)
-                            NativeMemory.writeVec3(
+                            NativeGeometry.writeVec3(
                                     offsets, (long) i * 12, agents.get(i).reservationOffset());
                         policy.set(ADDRESS, NativeAbi.MovingFormationSettings.RESERVATION_OFFSETS, offsets);
                         var out = arena.allocate(ADDRESS);
@@ -136,13 +140,13 @@ public final class NativeMovingFormation {
     }
 
     public static MemorySegment writeSettings(Arena arena, MovingFormationConfig config) {
-        var out = NativeMemory.structure(arena, NativeAbi.MovingFormationSettings.SIZE);
+        var out = NativeStructures.structure(arena, NativeAbi.MovingFormationSettings.SIZE);
         out.set(JAVA_INT, NativeAbi.MovingFormationSettings.MODE, config.mode().nativeValue());
         out.set(
                 ADDRESS,
                 NativeAbi.MovingFormationSettings.FORMATION,
                 NativeFormation.writeSettings(arena, config.formation()));
-        var schedule = NativeMemory.structure(arena, NativeAbi.MotionScheduleSettings.SIZE);
+        var schedule = NativeStructures.structure(arena, NativeAbi.MotionScheduleSettings.SIZE);
         NativeMotionSchedules.writeSettings(schedule, config.schedule());
         out.set(ADDRESS, NativeAbi.MovingFormationSettings.SCHEDULE, schedule);
         out.set(JAVA_FLOAT, NativeAbi.MovingFormationSettings.MAXIMUM_PROBE_DISTANCE, config.maximumProbeDistance());
@@ -154,11 +158,11 @@ public final class NativeMovingFormation {
                 JAVA_INT,
                 NativeAbi.MovingFormationSettings.EXECUTION_MODE,
                 config.executionMode().nativeValue());
-        var fitting = NativeMemory.structure(arena, NativeAbi.Size.TRAJECTORY_CONFIG);
-        NativeMemory.writeTrajectoryConfig(fitting, config.fitting());
+        var fitting = NativeStructures.structure(arena, NativeAbi.Size.TRAJECTORY_CONFIG);
+        NativeTrajectoryCodec.writeTrajectoryConfig(fitting, config.fitting());
         out.set(ADDRESS, NativeAbi.MovingFormationSettings.FITTING, fitting);
         var smoothing = arena.allocate(24, 4);
-        NativeMemory.writeSmoothingConfig(smoothing, config.smoothing());
+        NativeTrajectoryCodec.writeSmoothingConfig(smoothing, config.smoothing());
         out.set(ADDRESS, NativeAbi.MovingFormationSettings.SMOOTHING, smoothing);
         out.set(JAVA_LONG, NativeAbi.MovingFormationSettings.MAXIMUM_RETIMING_PASSES, config.maximumRetimingPasses());
         out.set(JAVA_FLOAT, NativeAbi.MovingFormationSettings.RETIMING_SCALE, config.retimingScale());
@@ -172,7 +176,7 @@ public final class NativeMovingFormation {
     }
 
     private static MovingFormationResult read(NativeFunctions functions, Arena arena, MemorySegment owner) {
-        var info = NativeMemory.structure(arena, NativeAbi.MovingFormationInfo.SIZE);
+        var info = NativeStructures.structure(arena, NativeAbi.MovingFormationInfo.SIZE);
         functions.movingFormationInfo(owner, info);
         int frameCount = Math.toIntExact(info.get(JAVA_LONG, NativeAbi.MovingFormationInfo.FRAME_COUNT));
         int trackCount = Math.toIntExact(info.get(JAVA_LONG, NativeAbi.MovingFormationInfo.TRACK_COUNT));
@@ -186,9 +190,9 @@ public final class NativeMovingFormation {
                     (long) i * NativeAbi.MovingFormationFrame.SIZE, NativeAbi.MovingFormationFrame.SIZE);
             frames.add(new MovingFormationResult.Frame(
                     new NavigationTransform(
-                            NativeMemory.readVec3(frame, NativeAbi.Transform.TRANSLATION),
-                            NativeMemory.readVec3(frame, NativeAbi.Transform.FORWARD),
-                            NativeMemory.readVec3(frame, NativeAbi.Transform.UP)),
+                            NativeGeometry.readVec3(frame, NativeAbi.Transform.TRANSLATION),
+                            NativeGeometry.readVec3(frame, NativeAbi.Transform.FORWARD),
+                            NativeGeometry.readVec3(frame, NativeAbi.Transform.UP)),
                     frame.get(JAVA_FLOAT, NativeAbi.MovingFormationFrame.MEASURED_WIDTH),
                     frame.get(JAVA_FLOAT, NativeAbi.MovingFormationFrame.SELECTED_WIDTH),
                     FormationShape.fromNative(frame.get(JAVA_INT, NativeAbi.MovingFormationFrame.SHAPE)),
@@ -212,7 +216,7 @@ public final class NativeMovingFormation {
                     track.get(JAVA_LONG, NativeAbi.MovingFormationTrack.AGENT),
                     track.get(JAVA_FLOAT, NativeAbi.MovingFormationTrack.RADIUS),
                     NativeTimedPoints.read(points, pointCount),
-                    NativeMemory.readVec3(offsets, (long) i * 12)));
+                    NativeGeometry.readVec3(offsets, (long) i * 12)));
         }
         return new MovingFormationResult(
                 PathResultStatus.values()[info.get(JAVA_INT, NativeAbi.MovingFormationInfo.STATUS)],
@@ -240,14 +244,14 @@ public final class NativeMovingFormation {
             List<MemorySegment> commands) {}
 
     public static StepBuffers stepBuffers(Arena arena, int count) {
-        var info = NativeMemory.structure(arena, NativeAbi.MovingFormationStepInfo.SIZE);
+        var info = NativeStructures.structure(arena, NativeAbi.MovingFormationStepInfo.SIZE);
         var statePointers = arena.allocate(Math.max(8, Math.multiplyExact((long) count, 8)), 8);
         var commandPointers = arena.allocate(Math.max(8, Math.multiplyExact((long) count, 8)), 8);
         var states = new ArrayList<MemorySegment>(count);
         var commands = new ArrayList<MemorySegment>(count);
         for (int i = 0; i < count; ++i) {
-            var state = NativeMemory.structure(arena, NativeMemory.MOVEMENT_STATE_SIZE);
-            var command = NativeMemory.structure(arena, NativeMemory.MOVEMENT_COMMAND_SIZE);
+            var state = NativeStructures.structure(arena, NativeAbi.Size.MOVEMENT_STATE);
+            var command = NativeStructures.structure(arena, NativeAbi.Size.MOVEMENT_COMMAND);
             states.add(state);
             commands.add(command);
             statePointers.set(ADDRESS, (long) i * 8, state);
@@ -264,7 +268,8 @@ public final class NativeMovingFormation {
         var commands = new ArrayList<MovementCommand>(count);
         for (int i = 0; i < count; ++i) {
             states.add(NativeMotionSchedules.readState(buffers.states().get(i)));
-            commands.add(NativeMemory.readMovementCommand(buffers.commands().get(i), 0));
+            commands.add(
+                    NativeControllerCodec.readMovementCommand(buffers.commands().get(i), 0));
         }
         return new MovingFormationStep(
                 PathResultStatus.values()[info.get(JAVA_INT, NativeAbi.MovingFormationStepInfo.STATUS)],
@@ -296,8 +301,8 @@ public final class NativeMovingFormation {
                     try (var arena = Arena.ofConfined()) {
                         var source = arena.allocate(Math.max(8, Math.multiplyExact((long) observations.size(), 8)), 8);
                         for (int i = 0; i < observations.size(); ++i) {
-                            var state = NativeMemory.structure(arena, NativeMemory.MOVEMENT_STATE_SIZE);
-                            NativeMemory.writeMovementState(state, observations.get(i));
+                            var state = NativeStructures.structure(arena, NativeAbi.Size.MOVEMENT_STATE);
+                            NativeControllerCodec.writeMovementState(state, observations.get(i));
                             source.set(ADDRESS, (long) i * 8, state);
                         }
                         var out = stepBuffers(arena, observations.size());

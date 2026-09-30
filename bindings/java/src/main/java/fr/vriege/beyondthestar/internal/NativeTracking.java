@@ -5,6 +5,7 @@ import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
 import fr.vriege.beyondthestar.geometry.Vec3;
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
 import fr.vriege.beyondthestar.navigation.trajectory.TrajectoryTrackingConfig;
 import fr.vriege.beyondthestar.navigation.trajectory.TrajectoryTrackingInfo;
 import fr.vriege.beyondthestar.navigation.trajectory.TrajectoryTrackingStatus;
@@ -16,7 +17,7 @@ public final class NativeTracking {
     private NativeTracking() {}
 
     public static MemorySegment settings(Arena arena, TrajectoryTrackingConfig config) {
-        var out = NativeMemory.structure(arena, NativeAbi.TrajectoryTrackingSettings.SIZE);
+        var out = NativeStructures.structure(arena, NativeAbi.TrajectoryTrackingSettings.SIZE);
         out.set(JAVA_FLOAT, NativeAbi.TrajectoryTrackingSettings.MAXIMUM_DEVIATION, config.maximumDeviation());
         out.set(
                 JAVA_FLOAT,
@@ -43,9 +44,9 @@ public final class NativeTracking {
             try (var arena = Arena.ofConfined()) {
                 var position = arena.allocate(NativeAbi.Size.VEC3, JAVA_FLOAT.byteAlignment());
                 var destination = arena.allocate(NativeAbi.Size.VEC3, JAVA_FLOAT.byteAlignment());
-                NativeMemory.writeVec3(position, 0, agent);
-                NativeMemory.writeVec3(destination, 0, target);
-                var info = NativeMemory.structure(arena, NativeAbi.TrajectoryTrackingInfo.SIZE);
+                NativeGeometry.writeVec3(position, 0, agent);
+                NativeGeometry.writeVec3(destination, 0, target);
+                var info = NativeStructures.structure(arena, NativeAbi.TrajectoryTrackingInfo.SIZE);
                 functions.trackerUpdate(tracker, trajectory, position, destination, info);
                 return read(info);
             }

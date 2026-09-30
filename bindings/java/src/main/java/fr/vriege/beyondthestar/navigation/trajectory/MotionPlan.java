@@ -7,7 +7,8 @@ import fr.vriege.beyondthestar.geometry.Vec3;
 import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeActionCodec;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
-import fr.vriege.beyondthestar.internal.NativeMemory;
+import fr.vriege.beyondthestar.internal.NativeGeometry;
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
 import fr.vriege.beyondthestar.navigation.query.NavigationPath;
 import fr.vriege.beyondthestar.runtime.NativeResource;
 import java.lang.foreign.Arena;
@@ -41,7 +42,7 @@ public final class MotionPlan extends NativeResource {
     public MotionPlanInfo info() {
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment status = arena.allocate(JAVA_INT);
-            MemorySegment curve = NativeMemory.structure(arena, NativeMemory.TRAJECTORY_INFO_SIZE);
+            MemorySegment curve = NativeStructures.structure(arena, NativeAbi.Size.TRAJECTORY_INFO);
             nativeFunctions().motionPlanInfo(handle(), status, curve);
             return new MotionPlanInfo(
                     MotionPlanStatus.fromNative(status.get(JAVA_INT, 0)), TrajectoryCodec.readInfo(curve));
@@ -54,7 +55,7 @@ public final class MotionPlan extends NativeResource {
      */
     public MotionPlanDiagnostics diagnostics() {
         try (Arena arena = Arena.ofConfined()) {
-            MemorySegment output = NativeMemory.structure(arena, NativeAbi.Size.MOTION_PLAN_DIAGNOSTICS);
+            MemorySegment output = NativeStructures.structure(arena, NativeAbi.Size.MOTION_PLAN_DIAGNOSTICS);
             nativeFunctions().motionPlanDiagnostics(handle(), output);
             return TrajectoryCodec.readDiagnostics(output);
         }
@@ -80,7 +81,7 @@ public final class MotionPlan extends NativeResource {
             throw new IllegalArgumentException("segment index must be nonnegative");
         }
         try (Arena arena = Arena.ofConfined()) {
-            MemorySegment info = NativeMemory.structure(arena, NativeAbi.Size.MOTION_PLAN_SEGMENT_INFO);
+            MemorySegment info = NativeStructures.structure(arena, NativeAbi.Size.MOTION_PLAN_SEGMENT_INFO);
             MotionPlan leaf = new MotionPlan(
                     nativeFunctions(), nativeFunctions().motionPlanSegment(handle(), index, info, arena));
             try {
@@ -102,7 +103,7 @@ public final class MotionPlan extends NativeResource {
             throw new IllegalArgumentException("segment index must be nonnegative");
         }
         try (Arena arena = Arena.ofConfined()) {
-            MemorySegment info = NativeMemory.structure(arena, NativeAbi.Size.MOTION_PLAN_ACTION_INFO);
+            MemorySegment info = NativeStructures.structure(arena, NativeAbi.Size.MOTION_PLAN_ACTION_INFO);
             if (!nativeFunctions().motionPlanDeparture(handle(), index, info)) {
                 return Optional.empty();
             }
@@ -111,7 +112,7 @@ public final class MotionPlan extends NativeResource {
             MemorySegment point = arena.allocate(NativeAbi.Size.VEC3);
             for (int i = 0; i < count; i++) {
                 nativeFunctions().motionPlanDepartureGuidePoint(handle(), index, i, point);
-                guide.add(NativeMemory.readVec3(point, 0));
+                guide.add(NativeGeometry.readVec3(point, 0));
             }
             return Optional.of(NativeActionCodec.readAction(info, guide));
         }
@@ -125,7 +126,7 @@ public final class MotionPlan extends NativeResource {
     public TrajectorySample sample(float distance) {
         TrajectoryCodec.requireDistance(distance);
         try (Arena arena = Arena.ofConfined()) {
-            MemorySegment sample = NativeMemory.structure(arena, NativeMemory.TRAJECTORY_SAMPLE_SIZE);
+            MemorySegment sample = NativeStructures.structure(arena, NativeAbi.Size.TRAJECTORY_SAMPLE);
             nativeFunctions().motionPlanSample(handle(), distance, sample);
             return TrajectoryCodec.readSample(sample);
         }

@@ -6,7 +6,7 @@ import static java.lang.foreign.ValueLayout.JAVA_LONG;
 import fr.vriege.beyondthestar.geometry.Bounds3;
 import fr.vriege.beyondthestar.geometry.Vec3;
 import fr.vriege.beyondthestar.internal.NativeAbi;
-import fr.vriege.beyondthestar.internal.NativeMemory;
+import fr.vriege.beyondthestar.internal.motion.control.NativeControllerCodec;
 import fr.vriege.beyondthestar.navigation.AgentProfile;
 import fr.vriege.beyondthestar.navigation.SearchAlgorithm;
 import fr.vriege.beyondthestar.navigation.movement.MovementControllerConfig;
@@ -68,11 +68,11 @@ public final class JavaBindingContractTest {
                 "replacing a motion policy must preserve disabled physical prediction");
         try (var arena = Arena.ofConfined()) {
             var nativePolicy = arena.allocate(NativeAbi.Size.CONTROLLER_CONFIG, 8);
-            NativeMemory.writeControllerConfig(nativePolicy, follower.predictionSteps(17));
+            NativeControllerCodec.writeControllerConfig(nativePolicy, follower.predictionSteps(17));
             require(
                     nativePolicy.get(JAVA_LONG, NativeAbi.ControllerConfig.MAXIMUM_PREDICTION_STEPS) == 17,
                     "physical prediction budget must reach the native layout");
-            NativeMemory.writeControllerConfig(nativePolicy, follower.arrivalRadius(6));
+            NativeControllerCodec.writeControllerConfig(nativePolicy, follower.arrivalRadius(6));
             require(
                     nativePolicy.get(JAVA_FLOAT, NativeAbi.ControllerConfig.ARRIVAL_TOLERANCE) == 6,
                     "final arrival radius must reach the native layout");

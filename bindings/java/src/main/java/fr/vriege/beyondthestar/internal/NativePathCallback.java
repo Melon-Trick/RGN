@@ -5,6 +5,7 @@ import static java.lang.foreign.ValueLayout.JAVA_FLOAT;
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
+import fr.vriege.beyondthestar.internal.query.NativeQueryCodec;
 import fr.vriege.beyondthestar.navigation.providers.ProviderRequest;
 import fr.vriege.beyondthestar.navigation.providers.ProviderStrategy;
 import java.lang.foreign.Arena;
@@ -60,7 +61,7 @@ public final class NativePathCallback {
                     FunctionDescriptor.of(JAVA_INT, ADDRESS));
             var context = control.get(ADDRESS, NativeAbi.PluginQueryControl.CONTEXT);
             try (var request = new ProviderRequest(
-                    NativeMemory.readPathQuery(configuration, NativeAbi.PluginQueryConfiguration.PATH),
+                    NativeQueryCodec.readPathQuery(configuration, NativeAbi.PluginQueryConfiguration.PATH),
                     configuration.get(JAVA_FLOAT, NativeAbi.PluginQueryConfiguration.SLOPE_WEIGHT),
                     configuration.get(JAVA_FLOAT, NativeAbi.PluginQueryConfiguration.ACTION_WEIGHT),
                     configuration.get(JAVA_LONG, NativeAbi.PluginQueryConfiguration.ATTACHED_FEATURES),
@@ -84,9 +85,9 @@ public final class NativePathCallback {
                         FunctionDescriptor.ofVoid(ADDRESS, ADDRESS));
                 var point = arena.allocate(NativeAbi.Size.PATH_POINT, Float.BYTES);
                 for (var value : result.points()) {
-                    NativeMemory.writeVec3(point, NativeAbi.PathPoint.POSITION, value.position());
-                    NativeMemory.writeVec3(point, NativeAbi.PathPoint.DIRECTION, value.direction());
-                    NativeMemory.writeVec3(point, NativeAbi.PathPoint.FACING_DIRECTION, value.facingDirection());
+                    NativeGeometry.writeVec3(point, NativeAbi.PathPoint.POSITION, value.position());
+                    NativeGeometry.writeVec3(point, NativeAbi.PathPoint.DIRECTION, value.direction());
+                    NativeGeometry.writeVec3(point, NativeAbi.PathPoint.FACING_DIRECTION, value.facingDirection());
                     point.set(JAVA_FLOAT, NativeAbi.PathPoint.CLEARANCE, value.clearance());
                     point.set(JAVA_FLOAT, NativeAbi.PathPoint.RECOMMENDED_SPEED, value.recommendedSpeed());
                     if ((int) append.invokeExact(writerContext, point) != 0)

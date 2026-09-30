@@ -6,8 +6,8 @@ import fr.vriege.beyondthestar.geometry.Vec3;
 import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.internal.NativeIncremental;
-import fr.vriege.beyondthestar.internal.NativeMemory;
 import fr.vriege.beyondthestar.internal.NativeQueries;
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
 import fr.vriege.beyondthestar.navigation.providers.NavigationProvider;
 import fr.vriege.beyondthestar.navigation.query.NavigationPath;
 import fr.vriege.beyondthestar.navigation.query.PathQuery;
@@ -72,7 +72,7 @@ public final class ProviderRoutes extends NativeResource implements QueryableNav
     public IncrementalInfo info() {
         return withBorrowedHandle(owner -> {
             try (var arena = Arena.ofConfined()) {
-                var data = NativeMemory.structure(arena, NativeAbi.IncrementalInfo.SIZE);
+                var data = NativeStructures.structure(arena, NativeAbi.IncrementalInfo.SIZE);
                 nativeFunctions().providerRoutesInfo(owner, data);
                 return NativeIncremental.info(data);
             }

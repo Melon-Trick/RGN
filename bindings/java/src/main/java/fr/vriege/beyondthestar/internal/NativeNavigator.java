@@ -5,6 +5,9 @@ import static java.lang.foreign.ValueLayout.JAVA_FLOAT;
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
+import fr.vriege.beyondthestar.internal.motion.control.NativeControllerCodec;
+import fr.vriege.beyondthestar.internal.motion.profile.NativeAgentProfileCodec;
 import fr.vriege.beyondthestar.navigation.AgentProfile;
 import fr.vriege.beyondthestar.navigation.movement.MovementControllerConfig;
 import fr.vriege.beyondthestar.navigation.movement.MovementState;
@@ -35,10 +38,10 @@ public final class NativeNavigator {
                 new NativeSmoothingStrategy(functions, controller.motionPlan().smoothing())) {
             return NativeHandles.create(
                     arena -> {
-                        var profile = NativeMemory.structure(arena, NativeMemory.AGENT_PROFILE_SIZE);
-                        var config = NativeMemory.structure(arena, NativeMemory.CONTROLLER_CONFIG_SIZE);
-                        NativeMemory.writeAgentProfile(arena, profile, agent);
-                        NativeMemory.writeControllerConfig(config, controller);
+                        var profile = NativeStructures.structure(arena, NativeAbi.Size.AGENT_PROFILE);
+                        var config = NativeStructures.structure(arena, NativeAbi.Size.CONTROLLER_CONFIG);
+                        NativeAgentProfileCodec.writeAgentProfile(arena, profile, agent);
+                        NativeControllerCodec.writeControllerConfig(config, controller);
                         strategy.attachController(config);
                         return functions.navigatorCreate(world, scheduler, modifiers, profile, config, arena);
                     },
@@ -48,7 +51,7 @@ public final class NativeNavigator {
     }
 
     public static MemorySegment settings(Arena arena, NavigationMoveConfig config, MemorySegment query) {
-        var out = NativeMemory.structure(arena, NativeAbi.NavigationMoveSettings.SIZE);
+        var out = NativeStructures.structure(arena, NativeAbi.NavigationMoveSettings.SIZE);
         out.set(ADDRESS, NativeAbi.NavigationMoveSettings.QUERY, query);
         out.set(ADDRESS, NativeAbi.NavigationMoveSettings.USAGE, NativeModifiers.usage(arena, config.usage()));
         out.set(JAVA_FLOAT, NativeAbi.NavigationMoveSettings.MAXIMUM_INTER_VOLUME_GAP, config.maximumInterVolumeGap());
@@ -68,15 +71,15 @@ public final class NativeNavigator {
             NativeFunctions functions, MemorySegment owner, MovementState state, float deltaTime) {
         return NativeCallbackOwner.invokeChecked(() -> {
             try (var arena = Arena.ofConfined()) {
-                var observation = NativeMemory.structure(arena, NativeMemory.MOVEMENT_STATE_SIZE);
-                NativeMemory.writeMovementState(observation, state);
-                var output = NativeMemory.structure(arena, NativeAbi.NavigatorOutput.SIZE);
+                var observation = NativeStructures.structure(arena, NativeAbi.Size.MOVEMENT_STATE);
+                NativeControllerCodec.writeMovementState(observation, state);
+                var output = NativeStructures.structure(arena, NativeAbi.NavigatorOutput.SIZE);
                 functions.navigatorUpdate(owner, observation, deltaTime, output);
                 return new NavigatorOutput(
                         NavigationMoveState.values()[output.get(JAVA_INT, NativeAbi.NavigatorOutput.STATE)],
                         output.get(JAVA_LONG, NativeAbi.NavigatorOutput.REQUEST),
-                        NativeMemory.readMovementCommand(output, NativeAbi.NavigatorOutput.MOVEMENT),
-                        NativeMemory.readVec3(output, NativeAbi.NavigatorOutput.DESTINATION),
+                        NativeControllerCodec.readMovementCommand(output, NativeAbi.NavigatorOutput.MOVEMENT),
+                        NativeGeometry.readVec3(output, NativeAbi.NavigatorOutput.DESTINATION),
                         output.get(JAVA_LONG, NativeAbi.NavigatorOutput.DESTINATIONS_REMAINING),
                         output.get(JAVA_LONG, NativeAbi.NavigatorOutput.REPLAN_COUNT));
             }
@@ -102,7 +105,7 @@ public final class NativeNavigator {
                             NavigationMoveEventType.values()[event.get(JAVA_INT, NativeAbi.NavigationMoveEvent.TYPE)],
                             event.get(JAVA_LONG, NativeAbi.NavigationMoveEvent.REQUEST),
                             PathResultStatus.values()[event.get(JAVA_INT, NativeAbi.NavigationMoveEvent.PATH_STATUS)],
-                            NativeMemory.readVec3(event, NativeAbi.NavigationMoveEvent.DESTINATION),
+                            NativeGeometry.readVec3(event, NativeAbi.NavigationMoveEvent.DESTINATION),
                             message));
                 }
                 return List.copyOf(list);

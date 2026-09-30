@@ -4,7 +4,7 @@ import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
 import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
-import fr.vriege.beyondthestar.internal.NativeMemory;
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 
@@ -27,7 +27,7 @@ public final class RetainedMemoryBudget extends NativeResource {
      * @return counters */
     public Info info() {
         try (var arena = Arena.ofConfined()) {
-            var out = NativeMemory.structure(arena, NativeAbi.RetainedBudgetInfo.SIZE);
+            var out = NativeStructures.structure(arena, NativeAbi.RetainedBudgetInfo.SIZE);
             nativeFunctions().retainedBudgetInfo(handle(), out);
             return new Info(
                     out.get(JAVA_LONG, NativeAbi.RetainedBudgetInfo.MAXIMUM_BYTES),

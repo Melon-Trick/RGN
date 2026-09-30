@@ -6,6 +6,7 @@ import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
 import fr.vriege.beyondthestar.geometry.NavigationTransform;
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
 import fr.vriege.beyondthestar.navigation.coordination.FormationAssignment;
 import fr.vriege.beyondthestar.navigation.coordination.FormationConfig;
 import fr.vriege.beyondthestar.navigation.coordination.FormationInfo;
@@ -30,7 +31,7 @@ public final class NativeFormation {
                 || !Float.isFinite(radius)
                 || radius < 0) throw new IllegalArgumentException("invalid formation layout dimensions");
         try (var arena = Arena.ofConfined()) {
-            var info = NativeMemory.structure(arena, NativeAbi.FormationLayoutInfo.SIZE);
+            var info = NativeStructures.structure(arena, NativeAbi.FormationLayoutInfo.SIZE);
             var slots = arena.allocate(Math.multiplyExact((long) count, NativeAbi.FormationSlot.SIZE), 8);
             functions.formationLayout(
                     writeSettings(arena, config),
@@ -47,7 +48,7 @@ public final class NativeFormation {
                 long offset = i * NativeAbi.FormationSlot.SIZE;
                 targets.add(new FormationSlot(
                         slots.get(JAVA_LONG, offset + NativeAbi.FormationSlot.ID),
-                        NativeMemory.readVec3(slots, offset + NativeAbi.FormationSlot.POSITION),
+                        NativeGeometry.readVec3(slots, offset + NativeAbi.FormationSlot.POSITION),
                         slots.get(JAVA_FLOAT, offset + NativeAbi.FormationSlot.CLEARANCE)));
             }
             return new FormationLayout(
@@ -61,7 +62,7 @@ public final class NativeFormation {
     }
 
     public static MemorySegment writeSettings(Arena arena, FormationConfig config) {
-        var settings = NativeMemory.structure(arena, NativeAbi.FormationSettings.SIZE);
+        var settings = NativeStructures.structure(arena, NativeAbi.FormationSettings.SIZE);
         settings.set(JAVA_LONG, NativeAbi.FormationSettings.MAXIMUM_ASSIGNMENTS, config.maximumAssignments());
         settings.set(JAVA_LONG, NativeAbi.FormationSettings.MAXIMUM_AGENTS, config.maximumAgents());
         settings.set(JAVA_LONG, NativeAbi.FormationSettings.MAXIMUM_SLOTS, config.maximumSlots());
@@ -81,7 +82,7 @@ public final class NativeFormation {
             long offset = (long) i * NativeAbi.FormationSlot.SIZE;
             var slot = slots.get(i);
             data.set(JAVA_LONG, offset + NativeAbi.FormationSlot.ID, slot.id());
-            NativeMemory.writeVec3(data, offset + NativeAbi.FormationSlot.POSITION, slot.position());
+            NativeGeometry.writeVec3(data, offset + NativeAbi.FormationSlot.POSITION, slot.position());
             data.set(JAVA_FLOAT, offset + NativeAbi.FormationSlot.CLEARANCE, slot.clearance());
         }
         return data;
@@ -105,7 +106,7 @@ public final class NativeFormation {
             assignments.add(new FormationAssignment(
                     data.get(JAVA_LONG, offset + NativeAbi.FormationAssignment.AGENT),
                     data.get(JAVA_LONG, offset + NativeAbi.FormationAssignment.SLOT),
-                    NativeMemory.readVec3(data, offset + NativeAbi.FormationAssignment.POSITION),
+                    NativeGeometry.readVec3(data, offset + NativeAbi.FormationAssignment.POSITION),
                     data.get(JAVA_DOUBLE, offset + NativeAbi.FormationAssignment.COST)));
         }
         return assignments;

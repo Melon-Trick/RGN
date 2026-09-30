@@ -7,6 +7,13 @@ Le coordinateur conserve l'intégration Git et les validations partagées.
 
 ## Constats confirmés et corrections
 
+Le 30 septembre, Java sépare les 36 conversions de `NativeMemory` en 12
+propriétaires. `NativeStructures` ne dépend que du protocole ABI et de FFM ; les
+codecs métier et tous leurs consommateurs sont migrés sans façade centrale.
+Équivalence des corps, six contrats CTest, suite FFM/publication et garde négatif
+des frontières passent. [Preuves](../test/benchmarks/reports/java-codec-boundaries-20260930/README.md).
+Le reste des adaptateurs `internal` et leurs dépendances reste à organiser.
+
 L'admission des intentions physiques sépare maintenant validation/orchestration,
 réutilisation des caches, préparation et publication. `IntentStep` est une
 transaction locale empruntant le port `IntentRuntime` existant ; aucun nouveau

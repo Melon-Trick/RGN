@@ -7,8 +7,8 @@ import static java.lang.foreign.ValueLayout.JAVA_LONG;
 import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.internal.NativeHandles;
-import fr.vriege.beyondthestar.internal.NativeMemory;
 import fr.vriege.beyondthestar.internal.NativeQueries;
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
 import fr.vriege.beyondthestar.runtime.NativeResource;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
@@ -50,7 +50,7 @@ public final class PathBatch extends NativeResource {
         var inputs = List.copyOf(queries);
         if (inputs.size() > config.maximumQueries()) throw new IllegalArgumentException("batch request quota exceeded");
         try (var arena = Arena.ofConfined()) {
-            var settings = NativeMemory.structure(arena, NativeAbi.PathBatchSettings.SIZE);
+            var settings = NativeStructures.structure(arena, NativeAbi.PathBatchSettings.SIZE);
             settings.set(JAVA_LONG, NativeAbi.PathBatchSettings.MAXIMUM_QUERIES, config.maximumQueries());
             settings.set(JAVA_LONG, NativeAbi.PathBatchSettings.MAXIMUM_RESULT_BYTES, config.maximumResultBytes());
             settings.set(JAVA_LONG, NativeAbi.PathBatchSettings.WORKER_COUNT, config.workerCount());

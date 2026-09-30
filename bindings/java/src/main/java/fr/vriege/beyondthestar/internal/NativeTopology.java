@@ -4,6 +4,7 @@ import static java.lang.foreign.ValueLayout.JAVA_FLOAT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
 import fr.vriege.beyondthestar.geometry.Vec3;
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
 import fr.vriege.beyondthestar.navigation.world.CoarseRoute;
 import fr.vriege.beyondthestar.navigation.world.TopologyNode;
 import fr.vriege.beyondthestar.navigation.world.TopologyPortal;
@@ -19,15 +20,15 @@ public final class NativeTopology {
 
     public static MemorySegment point(Arena arena, Vec3 point) {
         var data = arena.allocate(NativeAbi.Size.VEC3, 4);
-        NativeMemory.writeVec3(data, 0, point);
+        NativeGeometry.writeVec3(data, 0, point);
         return data;
     }
 
     public static void portal(MemorySegment out, TopologyPortal portal) {
         out.set(JAVA_LONG, NativeAbi.TopologyPortal.FROM, portal.from());
         out.set(JAVA_LONG, NativeAbi.TopologyPortal.TO, portal.to());
-        NativeMemory.writeVec3(out, NativeAbi.TopologyPortal.EXIT, portal.exit());
-        NativeMemory.writeVec3(out, NativeAbi.TopologyPortal.ENTRY, portal.entry());
+        NativeGeometry.writeVec3(out, NativeAbi.TopologyPortal.EXIT, portal.exit());
+        NativeGeometry.writeVec3(out, NativeAbi.TopologyPortal.ENTRY, portal.entry());
         out.set(JAVA_FLOAT, NativeAbi.TopologyPortal.TRAVERSAL_COST, portal.traversalCost());
         out.set(JAVA_LONG, NativeAbi.TopologyPortal.USER_DATA, portal.userData());
     }
@@ -36,8 +37,8 @@ public final class NativeTopology {
         return new TopologyPortal(
                 in.get(JAVA_LONG, NativeAbi.TopologyPortal.FROM),
                 in.get(JAVA_LONG, NativeAbi.TopologyPortal.TO),
-                NativeMemory.readVec3(in, NativeAbi.TopologyPortal.EXIT),
-                NativeMemory.readVec3(in, NativeAbi.TopologyPortal.ENTRY),
+                NativeGeometry.readVec3(in, NativeAbi.TopologyPortal.EXIT),
+                NativeGeometry.readVec3(in, NativeAbi.TopologyPortal.ENTRY),
                 in.get(JAVA_FLOAT, NativeAbi.TopologyPortal.TRAVERSAL_COST),
                 in.get(JAVA_LONG, NativeAbi.TopologyPortal.USER_DATA));
     }
@@ -48,7 +49,7 @@ public final class NativeTopology {
             var slot = out.asSlice((long) i * NativeAbi.TopologyNode.SIZE, NativeAbi.TopologyNode.SIZE);
             var node = nodes.get(i);
             slot.set(JAVA_LONG, NativeAbi.TopologyNode.ID, node.id());
-            NativeMemory.writeBounds(slot, NativeAbi.TopologyNode.BOUNDS, node.bounds());
+            NativeGeometry.writeBounds(slot, NativeAbi.TopologyNode.BOUNDS, node.bounds());
         }
         return out;
     }
@@ -73,7 +74,7 @@ public final class NativeTopology {
         try (var arena = Arena.ofConfined()) {
             var handle = create.apply(arena);
             try {
-                var info = NativeMemory.structure(arena, NativeAbi.CoarseRouteInfo.SIZE);
+                var info = NativeStructures.structure(arena, NativeAbi.CoarseRouteInfo.SIZE);
                 runtime.coarseRouteGetInfo(handle, info);
                 long nodeCount = info.get(JAVA_LONG, NativeAbi.CoarseRouteInfo.NODE_COUNT),
                         portalCount = info.get(JAVA_LONG, NativeAbi.CoarseRouteInfo.PORTAL_COUNT);

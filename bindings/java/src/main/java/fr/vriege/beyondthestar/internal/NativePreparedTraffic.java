@@ -4,6 +4,7 @@ import static java.lang.foreign.ValueLayout.ADDRESS;
 import static java.lang.foreign.ValueLayout.JAVA_FLOAT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
 import fr.vriege.beyondthestar.navigation.coordination.PreparedTrafficAgent;
 import fr.vriege.beyondthestar.navigation.coordination.ReservationRecoveryConfig;
 import fr.vriege.beyondthestar.navigation.coordination.Reservations;
@@ -71,14 +72,14 @@ public final class NativePreparedTraffic {
                             NativeAbi.PreparedTrafficAgent.CANDIDATE_STAMP_COUNT,
                             agent.candidateStamps().size());
                     target.set(JAVA_FLOAT, NativeAbi.PreparedTrafficAgent.MAXIMUM_SPEED, agent.maximumSpeed());
-                    NativeMemory.writeVec3(
+                    NativeGeometry.writeVec3(
                             target, NativeAbi.PreparedTrafficAgent.CURRENT_DESTINATION, agent.currentDestination());
-                    NativeMemory.writeVec3(
+                    NativeGeometry.writeVec3(
                             target, NativeAbi.PreparedTrafficAgent.CANDIDATE_DESTINATION, agent.candidateDestination());
                 }
                 var current = NativeReservationRecovery.allocate(arena, agents.size(), recovery);
                 var candidate = NativeReservationRecovery.allocate(arena, agents.size(), recovery);
-                var info = NativeMemory.structure(arena, NativeAbi.TrafficInfo.SIZE);
+                var info = NativeStructures.structure(arena, NativeAbi.TrafficInfo.SIZE);
                 return NativeReservationCbs.borrow(
                         functions,
                         recovery,

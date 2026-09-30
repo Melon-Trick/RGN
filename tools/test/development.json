@@ -23,6 +23,7 @@
         "c-api-v1-7-layout",
         "java-api-parity",
         "java-parity-guard",
+        "java-transport-boundaries",
         "configuration-contract"
       ],
       "java": true,

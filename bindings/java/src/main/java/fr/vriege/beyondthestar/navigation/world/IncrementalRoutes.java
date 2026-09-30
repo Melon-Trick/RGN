@@ -5,8 +5,8 @@ import static java.lang.foreign.ValueLayout.ADDRESS;
 import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.internal.NativeIncremental;
-import fr.vriege.beyondthestar.internal.NativeMemory;
 import fr.vriege.beyondthestar.internal.NativeTopology;
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
 import fr.vriege.beyondthestar.runtime.NativeResource;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
@@ -43,7 +43,7 @@ public final class IncrementalRoutes extends NativeResource {
      */
     public IncrementalInfo refresh(long goal) {
         try (var arena = Arena.ofConfined()) {
-            var info = NativeMemory.structure(arena, NativeAbi.IncrementalInfo.SIZE);
+            var info = NativeStructures.structure(arena, NativeAbi.IncrementalInfo.SIZE);
             nativeFunctions().incrementalRefresh(handle(), goal, info);
             return NativeIncremental.info(info);
         }
@@ -57,7 +57,7 @@ public final class IncrementalRoutes extends NativeResource {
      */
     public IncrementalResult find(long start) {
         try (var arena = Arena.ofConfined()) {
-            var info = NativeMemory.structure(arena, NativeAbi.IncrementalInfo.SIZE);
+            var info = NativeStructures.structure(arena, NativeAbi.IncrementalInfo.SIZE);
             var out = arena.allocate(ADDRESS);
             nativeFunctions().incrementalFind(handle(), start, out, info);
             var route = out.get(ADDRESS, 0);
@@ -74,7 +74,7 @@ public final class IncrementalRoutes extends NativeResource {
      */
     public IncrementalInfo info() {
         try (var arena = Arena.ofConfined()) {
-            var info = NativeMemory.structure(arena, NativeAbi.IncrementalInfo.SIZE);
+            var info = NativeStructures.structure(arena, NativeAbi.IncrementalInfo.SIZE);
             nativeFunctions().incrementalInfo(handle(), info);
             return NativeIncremental.info(info);
         }

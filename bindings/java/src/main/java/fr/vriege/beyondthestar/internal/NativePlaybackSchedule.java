@@ -2,6 +2,8 @@ package fr.vriege.beyondthestar.internal;
 
 import static java.lang.foreign.ValueLayout.ADDRESS;
 
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
+import fr.vriege.beyondthestar.internal.motion.control.NativeControllerCodec;
 import fr.vriege.beyondthestar.navigation.coordination.MotionSchedule;
 import fr.vriege.beyondthestar.navigation.coordination.MotionScheduleConfig;
 import fr.vriege.beyondthestar.navigation.coordination.ReservationRecovery;
@@ -26,7 +28,8 @@ public final class NativePlaybackSchedule {
             var result = predictor.predict(
                     context, NativeMotionSchedules.readState(observed.reinterpret(NativeAbi.Size.MOVEMENT_STATE)), dt);
             if (result == null) return -1;
-            NativeMemory.writeMovementState(proposed.reinterpret(NativeAbi.Size.MOVEMENT_STATE), result.state());
+            NativeControllerCodec.writeMovementState(
+                    proposed.reinterpret(NativeAbi.Size.MOVEMENT_STATE), result.state());
             return result.complete() ? 1 : 0;
         }
     }
@@ -40,8 +43,8 @@ public final class NativePlaybackSchedule {
         try (var owner = new NativeCallbackOwner(predictor == null ? null : new Callback(functions, predictor))) {
             return NativeCallbackOwner.invokeChecked(() -> NativeMotionSchedules.preview(
                     config, (arena, settings, points, capacity, count, terminal, steps, status) -> {
-                        var observed = NativeMemory.structure(arena, NativeAbi.Size.MOVEMENT_STATE);
-                        NativeMemory.writeMovementState(observed, initial);
+                        var observed = NativeStructures.structure(arena, NativeAbi.Size.MOVEMENT_STATE);
+                        NativeControllerCodec.writeMovementState(observed, initial);
                         functions.playbackSchedule(
                                 playback,
                                 observed,

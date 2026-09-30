@@ -1,12 +1,13 @@
 package fr.vriege.beyondthestar.navigation.ground;
 
+import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.internal.NativeGroundDebug;
 import fr.vriege.beyondthestar.internal.NativeGroundInfo;
 import fr.vriege.beyondthestar.internal.NativeHandles;
 import fr.vriege.beyondthestar.internal.NativeInspection;
-import fr.vriege.beyondthestar.internal.NativeMemory;
 import fr.vriege.beyondthestar.internal.NativeQueries;
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
 import fr.vriege.beyondthestar.navigation.inspection.InspectableNavigation;
 import fr.vriege.beyondthestar.navigation.inspection.InspectionConfig;
 import fr.vriege.beyondthestar.navigation.inspection.NavigationInspection;
@@ -64,7 +65,7 @@ public final class GroundNavigation extends NativeResource implements Inspectabl
      */
     public GroundNavigationInfo info() {
         try (Arena arena = Arena.ofConfined()) {
-            MemorySegment info = NativeMemory.structure(arena, NativeMemory.GROUND_INFO_SIZE);
+            MemorySegment info = NativeStructures.structure(arena, NativeAbi.Size.GROUND_INFO);
             nativeFunctions().groundInfo(handle(), info);
             return NativeGroundInfo.read(info);
         }

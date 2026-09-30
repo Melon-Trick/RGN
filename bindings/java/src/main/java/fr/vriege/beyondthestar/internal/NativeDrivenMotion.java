@@ -5,6 +5,8 @@ import static java.lang.foreign.ValueLayout.JAVA_FLOAT;
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
+import fr.vriege.beyondthestar.internal.motion.control.NativeControllerCodec;
 import fr.vriege.beyondthestar.navigation.coordination.MotionScheduleConfig;
 import fr.vriege.beyondthestar.navigation.coordination.ReservationExecution;
 import fr.vriege.beyondthestar.navigation.coordination.ReservationRecovery;
@@ -34,7 +36,7 @@ public final class NativeDrivenMotion {
                 out.asSlice(NativeAbi.DrivenState.MOTION, NativeAbi.MotionStep.SIZE), state.motion());
         NativeMotionMemory.writeControl(
                 out.asSlice(NativeAbi.DrivenState.CONTROL, NativeAbi.MotionControl.SIZE), state.control());
-        NativeMemory.writeVec3(out, NativeAbi.DrivenState.OBSERVED_ACCELERATION, state.observedAcceleration());
+        NativeGeometry.writeVec3(out, NativeAbi.DrivenState.OBSERVED_ACCELERATION, state.observedAcceleration());
         out.set(JAVA_INT, NativeAbi.DrivenState.SUPPORT, state.support().nativeValue());
     }
 
@@ -42,7 +44,7 @@ public final class NativeDrivenMotion {
         return new DrivenState(
                 NativeMotionMemory.readStep(in.asSlice(NativeAbi.DrivenState.MOTION)),
                 NativeMotionMemory.readControl(in.asSlice(NativeAbi.DrivenState.CONTROL)),
-                NativeMemory.readVec3(in, NativeAbi.DrivenState.OBSERVED_ACCELERATION),
+                NativeGeometry.readVec3(in, NativeAbi.DrivenState.OBSERVED_ACCELERATION),
                 MovementSupport.values()[in.get(JAVA_INT, NativeAbi.DrivenState.SUPPORT)]);
     }
 
@@ -53,7 +55,7 @@ public final class NativeDrivenMotion {
             MemorySegment model,
             DrivenConfig config,
             DrivenState state) {
-        var settings = NativeMemory.structure(arena, NativeAbi.DrivenSettings.SIZE);
+        var settings = NativeStructures.structure(arena, NativeAbi.DrivenSettings.SIZE);
         NativeMotionDriver.writeSettings(
                 settings.asSlice(NativeAbi.DrivenSettings.DRIVER, NativeAbi.MotionDriverSettings.SIZE),
                 config.driver());
@@ -64,9 +66,9 @@ public final class NativeDrivenMotion {
         settings.set(JAVA_FLOAT, NativeAbi.DrivenSettings.PARKING_SPEED, config.parkingSpeed());
         settings.set(JAVA_FLOAT, NativeAbi.DrivenSettings.PARKING_ANGULAR_SPEED, config.parkingAngularSpeed());
         actions.write(settings, config.actionPrediction());
-        var observation = NativeMemory.structure(arena, NativeAbi.DrivenState.SIZE);
+        var observation = NativeStructures.structure(arena, NativeAbi.DrivenState.SIZE);
         writeState(observation, state);
-        var result = NativeMemory.structure(arena, NativeAbi.DrivenInput.SIZE);
+        var result = NativeStructures.structure(arena, NativeAbi.DrivenInput.SIZE);
         result.set(ADDRESS, NativeAbi.DrivenInput.CONTROLLER, controller);
         result.set(ADDRESS, NativeAbi.DrivenInput.MODEL, model);
         result.set(ADDRESS, NativeAbi.DrivenInput.SETTINGS, settings);
@@ -78,7 +80,7 @@ public final class NativeDrivenMotion {
         return new DrivenMovement(
                 DrivenStatus.values()[value.get(JAVA_INT, NativeAbi.DrivenMovement.STATUS)],
                 readState(value.asSlice(NativeAbi.DrivenMovement.NEXT)),
-                NativeMemory.readMovementCommand(value, NativeAbi.DrivenMovement.MOVEMENT),
+                NativeControllerCodec.readMovementCommand(value, NativeAbi.DrivenMovement.MOVEMENT),
                 value.get(JAVA_LONG, NativeAbi.DrivenMovement.MODEL_STEPS));
     }
 
@@ -91,7 +93,7 @@ public final class NativeDrivenMotion {
             float dt) {
         try (var actions = new NativeDrivenActions(functions);
                 var arena = Arena.ofShared()) {
-            var out = NativeMemory.structure(arena, NativeAbi.DrivenMovement.SIZE);
+            var out = NativeStructures.structure(arena, NativeAbi.DrivenMovement.SIZE);
             functions.drivenStep(input(arena, actions, controller, model, config, state), dt, out);
             return readMovement(out);
         }
@@ -106,11 +108,11 @@ public final class NativeDrivenMotion {
             MotionScheduleConfig schedule) {
         try (var actions = new NativeDrivenActions(functions);
                 var arena = Arena.ofShared()) {
-            var settings = NativeMemory.structure(arena, NativeAbi.MotionScheduleSettings.SIZE);
+            var settings = NativeStructures.structure(arena, NativeAbi.MotionScheduleSettings.SIZE);
             NativeMotionSchedules.writeSettings(settings, schedule);
             long capacity = Math.addExact(schedule.maximumSteps(), 2);
             var points = arena.allocate(Math.multiplyExact(capacity, NativeAbi.TimedPoint.SIZE), 8);
-            var out = NativeMemory.structure(arena, NativeAbi.DrivenScheduleInfo.SIZE);
+            var out = NativeStructures.structure(arena, NativeAbi.DrivenScheduleInfo.SIZE);
             functions.drivenSchedule(
                     input(arena, actions, controller, model, config, state), settings, points, capacity, out);
             return readSchedule(out, points);
@@ -139,7 +141,7 @@ public final class NativeDrivenMotion {
                 var arena = Arena.ofShared()) {
             var sphere = arena.allocate(NativeAbi.DrivenReservationBody.SIZE, 8);
             NativeReservation.writeBody(sphere, binding);
-            var out = NativeMemory.structure(arena, NativeAbi.ReservedDrivenMovement.SIZE);
+            var out = NativeStructures.structure(arena, NativeAbi.ReservedDrivenMovement.SIZE);
             functions.drivenReservedStep(
                     input(arena, actions, controller, model, config, state), table, sphere, dt, out);
             return new ReservedDrivenMovement(

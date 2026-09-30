@@ -5,7 +5,7 @@ import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
 import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
-import fr.vriege.beyondthestar.internal.NativeMemory;
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
 import fr.vriege.beyondthestar.runtime.NativeResource;
 import fr.vriege.beyondthestar.runtime.NativeStatus;
 import java.lang.foreign.Arena;
@@ -84,7 +84,7 @@ public final class NavigationEngineRequest extends NativeResource {
      */
     public NavigationEngineStart result() {
         try (Arena arena = Arena.ofConfined()) {
-            MemorySegment result = NativeMemory.structure(arena, NativeMemory.ENGINE_START_INFO_SIZE);
+            MemorySegment result = NativeStructures.structure(arena, NativeAbi.Size.ENGINE_START_INFO);
             nativeFunctions().engineRequestResult(handle(), result);
             return new NavigationEngineStart(
                     result.get(JAVA_LONG, NativeAbi.EngineStartInfo.REQUEST_ID),

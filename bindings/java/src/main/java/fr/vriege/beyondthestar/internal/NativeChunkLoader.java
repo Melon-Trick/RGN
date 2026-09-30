@@ -5,6 +5,7 @@ import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
 import fr.vriege.beyondthestar.geometry.Bounds3;
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
 import fr.vriege.beyondthestar.navigation.world.ChunkLoadRequest;
 import fr.vriege.beyondthestar.navigation.world.ChunkLoader;
 import java.lang.foreign.Arena;
@@ -31,9 +32,9 @@ public final class NativeChunkLoader {
             NativeFunctions runtime, MemorySegment stream, long id, Bounds3 bounds, long bytes, ChunkLoader loader) {
         try (var owner = new NativeCallbackOwner(new Binding(runtime, Objects.requireNonNull(loader)));
                 var arena = Arena.ofConfined()) {
-            var settings = NativeMemory.structure(arena, NativeAbi.ChunkLoaderSettings.SIZE);
+            var settings = NativeStructures.structure(arena, NativeAbi.ChunkLoaderSettings.SIZE);
             settings.set(JAVA_LONG, NativeAbi.ChunkLoaderSettings.ID, id);
-            NativeMemory.writeBounds(settings, NativeAbi.ChunkLoaderSettings.BOUNDS, Objects.requireNonNull(bounds));
+            NativeGeometry.writeBounds(settings, NativeAbi.ChunkLoaderSettings.BOUNDS, Objects.requireNonNull(bounds));
             settings.set(JAVA_LONG, NativeAbi.ChunkLoaderSettings.ESTIMATED_BYTES, bytes);
             settings.set(ADDRESS, NativeAbi.ChunkLoaderSettings.USER_DATA, owner.token());
             settings.set(ADDRESS, NativeAbi.ChunkLoaderSettings.LOAD, LOAD);

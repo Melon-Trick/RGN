@@ -5,6 +5,7 @@ import static java.lang.foreign.ValueLayout.JAVA_DOUBLE;
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
 import fr.vriege.beyondthestar.navigation.query.PathResultStatus;
 import fr.vriege.beyondthestar.navigation.world.FlowEntry;
 import fr.vriege.beyondthestar.navigation.world.FlowField;
@@ -26,7 +27,7 @@ public final class NativeIncremental {
     }
 
     private static MemorySegment settings(Arena arena, IncrementalConfig config, MemorySegment budget) {
-        var settings = NativeMemory.structure(arena, NativeAbi.IncrementalSettings.SIZE);
+        var settings = NativeStructures.structure(arena, NativeAbi.IncrementalSettings.SIZE);
         settings.set(JAVA_LONG, NativeAbi.IncrementalSettings.MAXIMUM_NODES, config.maximumNodes());
         settings.set(JAVA_LONG, NativeAbi.IncrementalSettings.MAXIMUM_PORTALS, config.maximumPortals());
         settings.set(JAVA_LONG, NativeAbi.IncrementalSettings.MAXIMUM_EXPANSIONS, config.maximumExpansions());
@@ -58,7 +59,7 @@ public final class NativeIncremental {
     /** Copies and releases an owned native field using the common transport. */
     public static FlowField flow(NativeFunctions functions, MemorySegment field, Arena arena) {
         try {
-            var data = NativeMemory.structure(arena, NativeAbi.IncrementalInfo.SIZE);
+            var data = NativeStructures.structure(arena, NativeAbi.IncrementalInfo.SIZE);
             functions.flowInfo(field, data);
             var info = NativeIncremental.info(data);
             long count = info.status() == PathResultStatus.SUCCESS ? info.nodeCount() : 0;
@@ -73,10 +74,10 @@ public final class NativeIncremental {
                         row.get(JAVA_LONG, NativeAbi.FlowEntry.NODE),
                         row.get(JAVA_LONG, NativeAbi.FlowEntry.NEXT),
                         row.get(JAVA_DOUBLE, NativeAbi.FlowEntry.COST),
-                        NativeMemory.readVec3(row, NativeAbi.FlowEntry.DIRECTION),
+                        NativeGeometry.readVec3(row, NativeAbi.FlowEntry.DIRECTION),
                         row.get(JAVA_INT, NativeAbi.FlowEntry.REACHABLE) != 0,
                         row.get(JAVA_LONG, NativeAbi.FlowEntry.PORTAL_INDEX),
-                        NativeMemory.readVec3(positions, i * NativeAbi.Size.VEC3)));
+                        NativeGeometry.readVec3(positions, i * NativeAbi.Size.VEC3)));
             }
             return new FlowField(info, entries);
         } finally {

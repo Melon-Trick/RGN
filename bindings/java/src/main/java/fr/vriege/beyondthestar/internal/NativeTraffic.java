@@ -5,6 +5,7 @@ import static java.lang.foreign.ValueLayout.JAVA_FLOAT;
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
 import fr.vriege.beyondthestar.navigation.engine.TrafficConfig;
 import fr.vriege.beyondthestar.navigation.engine.TrafficDecision;
 import fr.vriege.beyondthestar.navigation.engine.TrafficResult;
@@ -17,7 +18,7 @@ public final class NativeTraffic {
     private NativeTraffic() {}
 
     public static MemorySegment write(Arena arena, TrafficConfig config) {
-        var result = NativeMemory.structure(arena, NativeAbi.TrafficSettings.SIZE);
+        var result = NativeStructures.structure(arena, NativeAbi.TrafficSettings.SIZE);
         result.set(JAVA_INT, NativeAbi.TrafficSettings.ENABLED, config.enabled() ? 1 : 0);
         result.set(JAVA_DOUBLE, NativeAbi.TrafficSettings.INTERVAL_SECONDS, config.intervalSeconds());
         result.set(JAVA_DOUBLE, NativeAbi.TrafficSettings.COOLDOWN_SECONDS, config.cooldownSeconds());

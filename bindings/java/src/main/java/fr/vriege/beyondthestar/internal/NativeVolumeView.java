@@ -55,7 +55,7 @@ public final class NativeVolumeView implements VolumeQueryView {
     @Override
     public Bounds3 bounds() {
         guard.run();
-        return NativeMemory.readBounds(view, NativeAbi.PluginVolumeView.BOUNDS);
+        return NativeGeometry.readBounds(view, NativeAbi.PluginVolumeView.BOUNDS);
     }
 
     @Override
@@ -122,7 +122,7 @@ public final class NativeVolumeView implements VolumeQueryView {
         try (Arena arena = Arena.ofConfined()) {
             var result =
                     (MemorySegment) center.invokeExact((SegmentAllocator) arena, context, coordinate(arena, value));
-            return NativeMemory.readVec3(result, 0);
+            return NativeGeometry.readVec3(result, 0);
         } catch (Throwable failure) {
             throw new IllegalStateException("volume center failed", failure);
         }

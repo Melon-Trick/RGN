@@ -16,7 +16,7 @@ public final class NativeTimedPoints {
         var data = arena.allocate(Math.max(1L, Math.multiplyExact((long) points.size(), NativeAbi.TimedPoint.SIZE)), 8);
         for (int i = 0; i < points.size(); ++i) {
             long offset = (long) i * NativeAbi.TimedPoint.SIZE;
-            NativeMemory.writeVec3(
+            NativeGeometry.writeVec3(
                     data, offset + NativeAbi.TimedPoint.POSITION, points.get(i).position());
             data.set(
                     JAVA_DOUBLE,
@@ -34,7 +34,7 @@ public final class NativeTimedPoints {
         for (int i = 0; i < size; ++i) {
             long offset = (long) i * NativeAbi.TimedPoint.SIZE;
             points.add(new TimedPoint(
-                    NativeMemory.readVec3(data, offset + NativeAbi.TimedPoint.POSITION),
+                    NativeGeometry.readVec3(data, offset + NativeAbi.TimedPoint.POSITION),
                     data.get(JAVA_DOUBLE, offset + NativeAbi.TimedPoint.SECONDS)));
         }
         return points;

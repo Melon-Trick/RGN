@@ -1,9 +1,12 @@
 package fr.vriege.beyondthestar.navigation.movement;
 
+import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeDrivenMotion;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
-import fr.vriege.beyondthestar.internal.NativeMemory;
 import fr.vriege.beyondthestar.internal.NativeSmoothingStrategy;
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
+import fr.vriege.beyondthestar.internal.motion.control.NativeControllerCodec;
+import fr.vriege.beyondthestar.internal.motion.trajectory.NativeTrajectoryCodec;
 import fr.vriege.beyondthestar.navigation.coordination.MotionScheduleConfig;
 import fr.vriege.beyondthestar.navigation.coordination.ReservationExecution;
 import fr.vriege.beyondthestar.navigation.models.DrivenConfig;
@@ -145,13 +148,13 @@ public final class MovementController extends NativeResource {
         requireSameLibrary(volume);
         try (NativeSmoothingStrategy strategy = new NativeSmoothingStrategy(nativeFunctions(), smoothing);
                 Arena arena = Arena.ofConfined()) {
-            MemorySegment nativeConfig = NativeMemory.structure(arena, NativeMemory.TRAJECTORY_CONFIG_SIZE);
-            NativeMemory.writeTrajectoryConfig(nativeConfig, config);
+            MemorySegment nativeConfig = NativeStructures.structure(arena, NativeAbi.Size.TRAJECTORY_CONFIG);
+            NativeTrajectoryCodec.writeTrajectoryConfig(nativeConfig, config);
             if (smoothing == null) {
                 nativeFunctions().movementSetTrajectory(handle(), handleOf(path), handleOf(volume), nativeConfig);
             } else {
                 MemorySegment nativeSmoothing = arena.allocate(24, 4);
-                NativeMemory.writeSmoothingConfig(nativeSmoothing, smoothing);
+                NativeTrajectoryCodec.writeSmoothingConfig(nativeSmoothing, smoothing);
                 strategy.invoke(() -> {
                     if (smoothing.strategy() == null)
                         nativeFunctions()
@@ -198,14 +201,14 @@ public final class MovementController extends NativeResource {
             throw new IllegalArgumentException("deltaTime must be positive");
         }
         try (Arena arena = Arena.ofConfined()) {
-            MemorySegment nativeState = NativeMemory.structure(arena, NativeMemory.MOVEMENT_STATE_SIZE);
-            MemorySegment command = NativeMemory.structure(arena, NativeMemory.MOVEMENT_COMMAND_SIZE);
-            MemorySegment progress = NativeMemory.structure(arena, NativeMemory.MOVEMENT_PROGRESS_SIZE);
-            NativeMemory.writeMovementState(nativeState, state);
+            MemorySegment nativeState = NativeStructures.structure(arena, NativeAbi.Size.MOVEMENT_STATE);
+            MemorySegment command = NativeStructures.structure(arena, NativeAbi.Size.MOVEMENT_COMMAND);
+            MemorySegment progress = NativeStructures.structure(arena, NativeAbi.Size.MOVEMENT_PROGRESS);
+            NativeControllerCodec.writeMovementState(nativeState, state);
             nativeFunctions().movementUpdate(handle(), nativeState, deltaTime, command);
             nativeFunctions().movementProgress(handle(), progress);
-            latestProgress = NativeMemory.readMovementProgress(progress);
-            return NativeMemory.readMovementCommand(command, 0);
+            latestProgress = NativeControllerCodec.readMovementProgress(progress);
+            return NativeControllerCodec.readMovementCommand(command, 0);
         }
     }
 
@@ -289,9 +292,9 @@ public final class MovementController extends NativeResource {
 
     private void refreshProgress() {
         try (var arena = Arena.ofConfined()) {
-            var output = NativeMemory.structure(arena, NativeMemory.MOVEMENT_PROGRESS_SIZE);
+            var output = NativeStructures.structure(arena, NativeAbi.Size.MOVEMENT_PROGRESS);
             nativeFunctions().movementProgress(handle(), output);
-            latestProgress = NativeMemory.readMovementProgress(output);
+            latestProgress = NativeControllerCodec.readMovementProgress(output);
         }
     }
 

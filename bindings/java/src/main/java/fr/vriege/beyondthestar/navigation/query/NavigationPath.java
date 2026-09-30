@@ -6,8 +6,9 @@ import static java.lang.foreign.ValueLayout.JAVA_LONG;
 import fr.vriege.beyondthestar.geometry.Vec3;
 import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
-import fr.vriege.beyondthestar.internal.NativeMemory;
+import fr.vriege.beyondthestar.internal.NativeGeometry;
 import fr.vriege.beyondthestar.internal.NativePathData;
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
 import fr.vriege.beyondthestar.navigation.query.corridor.NavigationCorridor;
 import fr.vriege.beyondthestar.runtime.NativeException;
 import fr.vriege.beyondthestar.runtime.NativeResource;
@@ -48,7 +49,7 @@ public final class NavigationPath extends NativeResource {
                     int size = Math.toIntExact(count.get(JAVA_LONG, 0));
                     var output = arena.allocate((long) size * NativeAbi.Size.VEC3, JAVA_FLOAT.byteAlignment());
                     nativeFunctions().pathSamplesCopy(samples, 0, size, output);
-                    return NativeMemory.readVec3List(output, size);
+                    return NativeGeometry.readVec3List(output, size);
                 } finally {
                     nativeFunctions().pathSamplesDestroy(samples);
                 }
@@ -137,12 +138,13 @@ public final class NavigationPath extends NativeResource {
             throw new IndexOutOfBoundsException("index cannot be negative");
         }
         try (Arena arena = Arena.ofConfined()) {
-            MemorySegment point = NativeMemory.structure(arena, NativeMemory.PATH_POINT_INFO_SIZE);
+            MemorySegment point = NativeStructures.structure(arena, NativeAbi.Size.PATH_POINT_INFO);
             nativeFunctions().pathPoint(handle(), index, point);
             return new PathPoint(
-                    NativeMemory.readVec3(point, NativeAbi.PathPointInfo.POINT + NativeAbi.PathPoint.POSITION),
-                    NativeMemory.readVec3(point, NativeAbi.PathPointInfo.POINT + NativeAbi.PathPoint.DIRECTION),
-                    NativeMemory.readVec3(point, NativeAbi.PathPointInfo.POINT + NativeAbi.PathPoint.FACING_DIRECTION),
+                    NativeGeometry.readVec3(point, NativeAbi.PathPointInfo.POINT + NativeAbi.PathPoint.POSITION),
+                    NativeGeometry.readVec3(point, NativeAbi.PathPointInfo.POINT + NativeAbi.PathPoint.DIRECTION),
+                    NativeGeometry.readVec3(
+                            point, NativeAbi.PathPointInfo.POINT + NativeAbi.PathPoint.FACING_DIRECTION),
                     point.get(JAVA_FLOAT, NativeAbi.PathPointInfo.POINT + NativeAbi.PathPoint.CLEARANCE),
                     point.get(JAVA_FLOAT, NativeAbi.PathPointInfo.POINT + NativeAbi.PathPoint.RECOMMENDED_SPEED));
         }
@@ -179,7 +181,7 @@ public final class NavigationPath extends NativeResource {
      */
     public PathInfo info() {
         try (Arena arena = Arena.ofConfined()) {
-            MemorySegment info = NativeMemory.structure(arena, NativeMemory.PATH_INFO_SIZE);
+            MemorySegment info = NativeStructures.structure(arena, NativeAbi.Size.PATH_INFO);
             nativeFunctions().pathInfo(handle(), info);
             return new PathInfo(
                     info.get(JAVA_LONG, NativeAbi.PathInfo.POINT_COUNT),

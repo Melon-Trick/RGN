@@ -4,6 +4,7 @@ import static java.lang.foreign.ValueLayout.ADDRESS;
 import static java.lang.foreign.ValueLayout.JAVA_FLOAT;
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
 import fr.vriege.beyondthestar.navigation.query.QueryPolicy;
 import fr.vriege.beyondthestar.navigation.query.QueryPolicyContext;
 import fr.vriege.beyondthestar.navigation.query.QueryPolicyOperation;
@@ -39,7 +40,7 @@ public final class NativeQueryPolicy implements AutoCloseable {
             }
             int operations = 0;
             for (QueryPolicyOperation operation : policy.operations()) operations |= 1 << operation.ordinal();
-            MemorySegment settings = NativeMemory.structure(arena, NativeAbi.QueryPolicySettings.SIZE);
+            MemorySegment settings = NativeStructures.structure(arena, NativeAbi.QueryPolicySettings.SIZE);
             settings.set(JAVA_INT, NativeAbi.QueryPolicySettings.OPERATIONS, operations);
             settings.set(ADDRESS, NativeAbi.QueryPolicySettings.USER_DATA, owner.token());
             settings.set(ADDRESS, NativeAbi.QueryPolicySettings.EVALUATE, EVALUATE);

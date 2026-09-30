@@ -4,6 +4,8 @@ import static java.lang.foreign.ValueLayout.ADDRESS;
 import static java.lang.foreign.ValueLayout.JAVA_FLOAT;
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
+import fr.vriege.beyondthestar.internal.motion.control.NativeControllerCodec;
 import fr.vriege.beyondthestar.navigation.trajectory.ActionTrajectory;
 import fr.vriege.beyondthestar.navigation.trajectory.ActionTrajectoryStrategy;
 import java.lang.foreign.Arena;
@@ -29,7 +31,7 @@ public final class NativeActionTrajectoryStrategy {
             NativeFunctions functions, float duration, ActionTrajectoryStrategy strategy) {
         try (var owner = new NativeCallbackOwner(Objects.requireNonNull(strategy));
                 var arena = Arena.ofConfined()) {
-            var callbacks = NativeMemory.structure(arena, NativeAbi.ActionTrajectoryCallbacks.SIZE);
+            var callbacks = NativeStructures.structure(arena, NativeAbi.ActionTrajectoryCallbacks.SIZE);
             callbacks.set(JAVA_FLOAT, NativeAbi.ActionTrajectoryCallbacks.DURATION, duration);
             callbacks.set(ADDRESS, NativeAbi.ActionTrajectoryCallbacks.USER_DATA, owner.token());
             callbacks.set(ADDRESS, NativeAbi.ActionTrajectoryCallbacks.SAMPLE, SAMPLE);
@@ -49,7 +51,7 @@ public final class NativeActionTrajectoryStrategy {
         try {
             var value = NativeCallbackOwner.callback(token, ActionTrajectoryStrategy.class)
                     .sample(seconds);
-            NativeMemory.writeMovementState(
+            NativeControllerCodec.writeMovementState(
                     output.reinterpret(NativeAbi.Size.MOVEMENT_STATE), Objects.requireNonNull(value));
             return 0;
         } catch (Throwable failure) {

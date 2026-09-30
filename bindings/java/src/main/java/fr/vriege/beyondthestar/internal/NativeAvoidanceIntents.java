@@ -5,6 +5,7 @@ import static java.lang.foreign.ValueLayout.JAVA_DOUBLE;
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
 import fr.vriege.beyondthestar.navigation.avoidance.AvoidanceAdmission;
 import fr.vriege.beyondthestar.navigation.avoidance.AvoidanceIntentConfig;
 import fr.vriege.beyondthestar.navigation.avoidance.AvoidanceIntentResult;
@@ -71,7 +72,7 @@ public final class NativeAvoidanceIntents {
                             var target = members.asSlice(
                                     (long) i * NativeAbi.AvoidanceMotionIntent.SIZE,
                                     NativeAbi.AvoidanceMotionIntent.SIZE);
-                            NativeMemory.initializeHeader(target, NativeAbi.AvoidanceMotionIntent.SIZE);
+                            NativeStructures.initializeHeader(target, NativeAbi.AvoidanceMotionIntent.SIZE);
                             target.set(JAVA_LONG, NativeAbi.AvoidanceMotionIntent.AGENT, source.agent());
                             target.set(
                                     ADDRESS,
@@ -79,7 +80,7 @@ public final class NativeAvoidanceIntents {
                                     source.controller() == null ? MemorySegment.NULL : handles.get(handleIndex++));
                             target.set(JAVA_LONG, NativeAbi.AvoidanceMotionIntent.REVISION, source.revision());
                         }
-                        var policy = NativeMemory.structure(arena, NativeAbi.AvoidanceIntentSettings.SIZE);
+                        var policy = NativeStructures.structure(arena, NativeAbi.AvoidanceIntentSettings.SIZE);
                         policy.set(JAVA_LONG, NativeAbi.AvoidanceIntentSettings.MAXIMUM_AGENTS, config.maximumAgents());
                         policy.set(
                                 JAVA_LONG,
@@ -92,7 +93,7 @@ public final class NativeAvoidanceIntents {
                         policy.set(JAVA_LONG, NativeAbi.AvoidanceIntentSettings.MAXIMUM_BYTES, config.maximumBytes());
                         policy.set(JAVA_LONG, NativeAbi.AvoidanceIntentSettings.RETRY_STEPS, config.retrySteps());
                         policy.set(ADDRESS, NativeAbi.AvoidanceIntentSettings.EXECUTION, execution);
-                        var out = NativeMemory.structure(arena, NativeAbi.AvoidanceIntentInfo.SIZE);
+                        var out = NativeStructures.structure(arena, NativeAbi.AvoidanceIntentInfo.SIZE);
                         return NativeTrajectoryConstraint.checked(
                                 () -> operation.apply(handles, members, policy, out, arena));
                     }

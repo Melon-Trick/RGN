@@ -21,7 +21,7 @@ public final class NativeActionTrajectories {
             var points =
                     arena.allocate(Math.multiplyExact((long) c.guidePoints().size(), NativeAbi.Size.VEC3), Float.BYTES);
             for (int i = 0; i < c.guidePoints().size(); ++i)
-                NativeMemory.writeVec3(
+                NativeGeometry.writeVec3(
                         points, (long) i * NativeAbi.Size.VEC3, c.guidePoints().get(i));
             var handle = arena.allocate(ADDRESS);
             var duration = arena.allocate(JAVA_FLOAT);

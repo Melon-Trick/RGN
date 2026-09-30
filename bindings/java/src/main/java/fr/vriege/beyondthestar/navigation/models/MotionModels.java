@@ -3,9 +3,9 @@ package fr.vriege.beyondthestar.navigation.models;
 import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.internal.NativeHandles;
-import fr.vriege.beyondthestar.internal.NativeMemory;
 import fr.vriege.beyondthestar.internal.NativeMotionMemory;
 import fr.vriege.beyondthestar.internal.NativeMotionStrategy;
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.Objects;
@@ -45,7 +45,7 @@ public final class MotionModels {
      * @return owned model */
     public MotionModel groundVehicle(GroundVehicleMotionConfig config) {
         try (Arena arena = Arena.ofConfined()) {
-            var settings = NativeMemory.structure(arena, NativeAbi.GroundVehicleMotionSettings.SIZE);
+            var settings = NativeStructures.structure(arena, NativeAbi.GroundVehicleMotionSettings.SIZE);
             NativeMotionMemory.writeGroundVehicleMotion(settings, config, arena);
             return wrap(functions, functions.motionModelGroundVehicle(settings, arena));
         }
@@ -70,7 +70,7 @@ public final class MotionModels {
      * @return owned model */
     public MotionModel sixDof(SixDofMotionConfig config) {
         try (Arena arena = Arena.ofConfined()) {
-            var settings = NativeMemory.structure(arena, NativeAbi.SixDofMotionSettings.SIZE);
+            var settings = NativeStructures.structure(arena, NativeAbi.SixDofMotionSettings.SIZE);
             NativeMotionMemory.writeSixDofMotion(settings, config);
             return wrap(functions, functions.motionModelSixDof(settings, arena));
         }

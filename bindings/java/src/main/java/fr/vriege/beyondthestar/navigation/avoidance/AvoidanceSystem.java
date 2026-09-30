@@ -9,9 +9,10 @@ import fr.vriege.beyondthestar.internal.NativeAvoidanceIntents;
 import fr.vriege.beyondthestar.internal.NativeAvoidanceMemory;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.internal.NativeGeometry;
-import fr.vriege.beyondthestar.internal.NativeMemory;
 import fr.vriege.beyondthestar.internal.NativePreparedAvoidanceIntents;
 import fr.vriege.beyondthestar.internal.NativeTrajectoryConstraint;
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
+import fr.vriege.beyondthestar.internal.motion.steering.NativeSteeringCodec;
 import fr.vriege.beyondthestar.navigation.steering.SteeringConfig;
 import fr.vriege.beyondthestar.navigation.steering.SteeringSetup;
 import fr.vriege.beyondthestar.navigation.world.NavigationVolume;
@@ -126,9 +127,9 @@ public abstract sealed class AvoidanceSystem extends NativeResource permits Orca
         scratch = Arena.ofShared();
         try {
             vector = scratch.allocate(NativeAbi.Size.VEC3, 4);
-            state = NativeMemory.structure(scratch, Math.toIntExact(NativeAbi.AvoidanceAgentState.SIZE));
+            state = NativeStructures.structure(scratch, Math.toIntExact(NativeAbi.AvoidanceAgentState.SIZE));
             count = scratch.allocate(JAVA_LONG);
-            intent = NativeMemory.structure(scratch, NativeAbi.SteeringIntent.SIZE);
+            intent = NativeStructures.structure(scratch, NativeAbi.SteeringIntent.SIZE);
         } catch (RuntimeException | Error failure) {
             scratch.close();
             throw failure;
@@ -208,7 +209,7 @@ public abstract sealed class AvoidanceSystem extends NativeResource permits Orca
      */
     public final void setIntent(long agent, SteeringConfig config, Vec3 forward) {
         requireOpenVector(forward);
-        NativeMemory.writeSteering(intent, Objects.requireNonNull(config));
+        NativeSteeringCodec.writeSteering(intent, Objects.requireNonNull(config));
         nativeFunctions().avoidanceSetIntent(handle(), agent, intent, vector);
     }
 
@@ -239,7 +240,7 @@ public abstract sealed class AvoidanceSystem extends NativeResource permits Orca
 
     protected final MemorySegment requireOpenVector(Vec3 value) {
         handle();
-        NativeMemory.writeVec3(vector, 0, Objects.requireNonNull(value));
+        NativeGeometry.writeVec3(vector, 0, Objects.requireNonNull(value));
         return vector;
     }
 

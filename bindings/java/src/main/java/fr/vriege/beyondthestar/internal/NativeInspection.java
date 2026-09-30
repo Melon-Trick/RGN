@@ -4,6 +4,7 @@ import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
 import fr.vriege.beyondthestar.geometry.Vec3;
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
 import fr.vriege.beyondthestar.navigation.inspection.InspectionConfig;
 import fr.vriege.beyondthestar.navigation.inspection.InspectionLayer;
 import fr.vriege.beyondthestar.navigation.inspection.InspectionPrimitive;
@@ -28,7 +29,7 @@ public final class NativeInspection {
             InspectionConfig config,
             BiFunction<MemorySegment, Arena, MemorySegment> capture) {
         try (Arena arena = Arena.ofConfined()) {
-            MemorySegment request = NativeMemory.structure(arena, NativeAbi.InspectionSettings.SIZE);
+            MemorySegment request = NativeStructures.structure(arena, NativeAbi.InspectionSettings.SIZE);
             int mask = config.layers().stream().mapToInt(InspectionLayer::mask).reduce(0, (a, b) -> a | b);
             request.set(JAVA_INT, NativeAbi.InspectionSettings.LAYERS, mask);
             request.set(JAVA_LONG, NativeAbi.InspectionSettings.MAXIMUM_PRIMITIVES, config.maximumPrimitives());
@@ -45,19 +46,19 @@ public final class NativeInspection {
 
     private static NavigationInspection read(
             NativeFunctions functions, MemorySegment snapshot, Arena arena, int maximum) {
-        MemorySegment info = NativeMemory.structure(arena, NativeAbi.InspectionInfo.SIZE);
+        MemorySegment info = NativeStructures.structure(arena, NativeAbi.InspectionInfo.SIZE);
         functions.inspectionInfo(snapshot, info);
         int count = Math.toIntExact(info.get(JAVA_LONG, NativeAbi.InspectionInfo.PRIMITIVE_COUNT));
         if (count < 0 || count > maximum) throw new IllegalStateException("native inspection budget");
         List<InspectionPrimitive> primitives = new ArrayList<>(count);
-        MemorySegment data = NativeMemory.structure(arena, NativeAbi.InspectionPrimitive.SIZE);
+        MemorySegment data = NativeStructures.structure(arena, NativeAbi.InspectionPrimitive.SIZE);
         for (int index = 0; index < count; ++index) {
             functions.inspectionPrimitive(snapshot, index, data);
             InspectionPrimitive.Kind kind = KINDS[data.get(JAVA_INT, NativeAbi.InspectionPrimitive.KIND)];
             int vertices = kind == InspectionPrimitive.Kind.BOX ? 8 : kind.ordinal() + 1;
             List<Vec3> points = new ArrayList<>(vertices);
             for (int i = 0; i < vertices; ++i)
-                points.add(NativeMemory.readVec3(
+                points.add(NativeGeometry.readVec3(
                         data, NativeAbi.InspectionPrimitive.POINTS + (long) i * NativeAbi.Size.VEC3));
             InspectionLayer layer = layer(data.get(JAVA_INT, NativeAbi.InspectionPrimitive.LAYER));
             primitives.add(new InspectionPrimitive(
@@ -95,7 +96,7 @@ public final class NativeInspection {
     }
 
     public static MemorySegment create(NativeFunctions runtime, NavigationInspection value, Arena arena) {
-        var info = NativeMemory.structure(arena, NativeAbi.InspectionInfo.SIZE);
+        var info = NativeStructures.structure(arena, NativeAbi.InspectionInfo.SIZE);
         info.set(JAVA_INT, NativeAbi.InspectionInfo.STATUS, value.status().ordinal());
         info.set(JAVA_INT, NativeAbi.InspectionInfo.SUPPORTED_LAYERS, mask(value.supported()));
         info.set(JAVA_INT, NativeAbi.InspectionInfo.AVAILABLE_LAYERS, mask(value.available()));
@@ -123,7 +124,7 @@ public final class NativeInspection {
             data.set(JAVA_LONG, NativeAbi.InspectionPrimitive.SOURCE, p.source());
             data.set(JAVA_INT, NativeAbi.InspectionPrimitive.REGION, (int) p.region());
             for (int v = 0; v < p.points().size(); ++v)
-                NativeMemory.writeVec3(
+                NativeGeometry.writeVec3(
                         data,
                         NativeAbi.InspectionPrimitive.POINTS + (long) v * NativeAbi.Size.VEC3,
                         p.points().get(v));

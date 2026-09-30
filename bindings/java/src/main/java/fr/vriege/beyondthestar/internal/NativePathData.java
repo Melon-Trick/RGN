@@ -7,6 +7,7 @@ import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
 import fr.vriege.beyondthestar.geometry.Vec3;
 import fr.vriege.beyondthestar.geometry.VoxelCoordinate;
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
 import fr.vriege.beyondthestar.navigation.query.PathData;
 import fr.vriege.beyondthestar.navigation.query.PathData.Discontinuity;
 import fr.vriege.beyondthestar.navigation.query.PathData.FrameRevision;
@@ -245,7 +246,7 @@ public final class NativePathData {
     }
 
     public static MemorySegment write(Arena arena, PathData data) {
-        var memory = NativeMemory.structure(arena, NativeAbi.PathData.SIZE);
+        var memory = NativeStructures.structure(arena, NativeAbi.PathData.SIZE);
         var c = new Cursor(memory, new Context(arena));
         c.offset = 8;
         writeSummary(c, data.summary());
@@ -261,7 +262,7 @@ public final class NativePathData {
 
     public static PathData capture(NativeFunctions runtime, MemorySegment path) {
         try (var arena = Arena.ofConfined()) {
-            var memory = NativeMemory.structure(arena, NativeAbi.PathData.SIZE);
+            var memory = NativeStructures.structure(arena, NativeAbi.PathData.SIZE);
             var owner = runtime.pathCaptureData(path, memory, arena);
             try {
                 var c = new Cursor(memory, new Context(arena));

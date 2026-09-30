@@ -9,12 +9,13 @@ import fr.vriege.beyondthestar.geometry.Bounds3;
 import fr.vriege.beyondthestar.geometry.Vec3;
 import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
+import fr.vriege.beyondthestar.internal.NativeGeometry;
 import fr.vriege.beyondthestar.internal.NativeHandles;
-import fr.vriege.beyondthestar.internal.NativeMemory;
 import fr.vriege.beyondthestar.internal.NativeQueries;
 import fr.vriege.beyondthestar.internal.NativeRaycasts;
 import fr.vriege.beyondthestar.internal.NativeTactical;
 import fr.vriege.beyondthestar.internal.NativeTracking;
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
 import fr.vriege.beyondthestar.navigation.query.NavigationPath;
 import fr.vriege.beyondthestar.navigation.query.PathQuery;
 import fr.vriege.beyondthestar.navigation.query.QuerySetup;
@@ -46,7 +47,7 @@ public final class SpatialQueries extends NativeResource {
      * @return native evaluation */
     public SegmentEvaluation evaluateSegment(PathQuery query) {
         return withBorrowedHandle(source -> NativeQueries.execute(nativeFunctions(), query, (request, arena) -> {
-            var output = NativeMemory.structure(arena, NativeAbi.SegmentEvaluation.SIZE);
+            var output = NativeStructures.structure(arena, NativeAbi.SegmentEvaluation.SIZE);
             nativeFunctions().spatialEvaluateSegment(source, request, output);
             return new SegmentEvaluation(
                     output.get(JAVA_INT, NativeAbi.SegmentEvaluation.VALID) != 0,
@@ -71,7 +72,7 @@ public final class SpatialQueries extends NativeResource {
         return withBorrowedHandle(source -> path.borrow(
                 nativeFunctions(),
                 route -> NativeQueries.execute(nativeFunctions(), query, (request, arena) -> {
-                    var output = NativeMemory.structure(arena, NativeAbi.PathValidation.SIZE);
+                    var output = NativeStructures.structure(arena, NativeAbi.PathValidation.SIZE);
                     nativeFunctions().spatialValidatePath(source, route, request, output);
                     return new PathValidation(
                             output.get(JAVA_INT, NativeAbi.PathValidation.VALID) != 0,
@@ -178,7 +179,7 @@ public final class SpatialQueries extends NativeResource {
                     (long) goals.size() * NativeAbi.ReachabilityDistance.SIZE, JAVA_FLOAT.byteAlignment());
             nativeFunctions()
                     .spatialPathLengths(
-                            source, request, NativeMemory.writeVec3List(arena, goals), goals.size(), output);
+                            source, request, NativeGeometry.writeVec3List(arena, goals), goals.size(), output);
             var result = new ArrayList<Optional<Float>>(goals.size());
             for (int i = 0; i < goals.size(); ++i)
                 result.add(distance(output.asSlice(
@@ -207,7 +208,7 @@ public final class SpatialQueries extends NativeResource {
                 config,
                 (arena, settings) -> NativeQueries.execute(nativeFunctions(), query, (request, unused) -> {
                     var bounds = arena.allocate(NativeAbi.Size.AABB, JAVA_FLOAT.byteAlignment());
-                    NativeMemory.writeBounds(bounds, 0, region);
+                    NativeGeometry.writeBounds(bounds, 0, region);
                     var output =
                             arena.allocate((long) count * NativeAbi.ReachablePoint.SIZE, JAVA_FLOAT.byteAlignment());
                     var actual = arena.allocate(JAVA_LONG);
@@ -218,7 +219,7 @@ public final class SpatialQueries extends NativeResource {
                     for (int i = 0; i < size; ++i) {
                         long offset = (long) i * NativeAbi.ReachablePoint.SIZE;
                         result.add(new ReachablePoint(
-                                NativeMemory.readVec3(output, offset + NativeAbi.ReachablePoint.POSITION),
+                                NativeGeometry.readVec3(output, offset + NativeAbi.ReachablePoint.POSITION),
                                 output.get(JAVA_FLOAT, offset + NativeAbi.ReachablePoint.PATH_LENGTH)));
                     }
                     return List.copyOf(result);
@@ -330,7 +331,7 @@ public final class SpatialQueries extends NativeResource {
         try (var arena = Arena.ofConfined()) {
             var output = arena.allocate(JAVA_INT);
             nativeFunctions()
-                    .spatialNavigable(handle(), NativeMemory.writeVec3List(arena, List.of(point)), radius, output);
+                    .spatialNavigable(handle(), NativeGeometry.writeVec3List(arena, List.of(point)), radius, output);
             return output.get(JAVA_INT, 0) != 0;
         }
     }
@@ -347,7 +348,7 @@ public final class SpatialQueries extends NativeResource {
      * @return immutable native decisions */
     public List<Boolean> navigableBatch(List<Vec3> inputs, float radius) {
         try (var arena = Arena.ofConfined()) {
-            var input = NativeMemory.writeVec3List(arena, inputs);
+            var input = NativeGeometry.writeVec3List(arena, inputs);
             var output = arena.allocate(JAVA_INT, inputs.size());
             nativeFunctions().spatialNavigableBatch(handle(), input, inputs.size(), radius, output);
             var result = new ArrayList<Boolean>(inputs.size());
@@ -367,10 +368,11 @@ public final class SpatialQueries extends NativeResource {
      * @return projection, or empty when native limits yield no point */
     public Optional<SpatialProjection> project(Vec3 point, SpatialQueryConfig config) {
         return withSettings(config, (arena, settings) -> {
-            var output = NativeMemory.structure(arena, NativeAbi.SpatialProjection.SIZE);
+            var output = NativeStructures.structure(arena, NativeAbi.SpatialProjection.SIZE);
             try {
                 nativeFunctions()
-                        .spatialProject(handle(), NativeMemory.writeVec3List(arena, List.of(point)), settings, output);
+                        .spatialProject(
+                                handle(), NativeGeometry.writeVec3List(arena, List.of(point)), settings, output);
             } catch (NativeException failure) {
                 if (failure.status() == NativeStatus.NOT_READY) return Optional.empty();
                 throw failure;
@@ -397,7 +399,7 @@ public final class SpatialQueries extends NativeResource {
      * @return optional result per input */
     public List<Optional<SpatialProjection>> projectBatch(List<Vec3> inputs, SpatialQueryConfig config) {
         return withSettings(config, (arena, settings) -> {
-            var input = NativeMemory.writeVec3List(arena, inputs);
+            var input = NativeGeometry.writeVec3List(arena, inputs);
             var output = arena.allocate((long) inputs.size() * NativeAbi.SpatialProjection.SIZE, 8);
             nativeFunctions().spatialProjectBatch(handle(), input, inputs.size(), settings, output);
             var result = new ArrayList<Optional<SpatialProjection>>(inputs.size());
@@ -429,12 +431,12 @@ public final class SpatialQueries extends NativeResource {
         if (count < 0) throw new IllegalArgumentException("negative sample count");
         return withSettings(config, (arena, settings) -> {
             var bounds = arena.allocate(NativeAbi.Size.AABB, JAVA_FLOAT.byteAlignment());
-            NativeMemory.writeBounds(bounds, 0, region);
+            NativeGeometry.writeBounds(bounds, 0, region);
             var output = arena.allocate((long) count * NativeAbi.Size.VEC3, JAVA_FLOAT.byteAlignment());
             var actual = arena.allocate(JAVA_LONG);
             nativeFunctions().spatialRandom(handle(), bounds, count, settings, output, actual);
             int size = Math.toIntExact(actual.get(JAVA_LONG, 0));
-            return NativeMemory.readVec3List(output, size);
+            return NativeGeometry.readVec3List(output, size);
         });
     }
     /** Samples using shared defaults.
@@ -457,7 +459,7 @@ public final class SpatialQueries extends NativeResource {
         Objects.requireNonNull(config, "config");
         return withBorrowedHandle(unused -> {
             try (var arena = Arena.ofConfined()) {
-                var settings = NativeMemory.structure(arena, NativeAbi.SpatialQuerySettings.SIZE);
+                var settings = NativeStructures.structure(arena, NativeAbi.SpatialQuerySettings.SIZE);
                 settings.set(JAVA_FLOAT, NativeAbi.SpatialQuerySettings.AGENT_RADIUS, config.agentRadius());
                 settings.set(
                         JAVA_FLOAT,
@@ -482,8 +484,8 @@ public final class SpatialQueries extends NativeResource {
     private static Optional<SpatialProjection> projection(MemorySegment data) {
         if (data.get(JAVA_INT, NativeAbi.SpatialProjection.FOUND) == 0) return Optional.empty();
         return Optional.of(new SpatialProjection(
-                NativeMemory.readVec3(data, NativeAbi.SpatialProjection.POSITION),
-                NativeMemory.readVoxelCoordinate(data, NativeAbi.SpatialProjection.VOXEL),
+                NativeGeometry.readVec3(data, NativeAbi.SpatialProjection.POSITION),
+                NativeGeometry.readVoxelCoordinate(data, NativeAbi.SpatialProjection.VOXEL),
                 data.get(JAVA_FLOAT, NativeAbi.SpatialProjection.DISTANCE)));
     }
 

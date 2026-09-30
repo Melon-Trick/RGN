@@ -1,6 +1,7 @@
 package fr.vriege.beyondthestar.internal;
 
 import fr.vriege.beyondthestar.geometry.NavigationTransform;
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
 import fr.vriege.beyondthestar.navigation.coordination.FormationConfig;
 import fr.vriege.beyondthestar.navigation.coordination.FormationExecution;
 import fr.vriege.beyondthestar.navigation.coordination.FormationResult;
@@ -28,7 +29,7 @@ public final class NativeFormationExecution {
             List<ActionPredictor> predictors) {
         return NativePlaybackSchedule.withPredictors(functions, predictors, (arena, callbacks, contexts) -> {
             var buffers = NativeReservationRecovery.allocate(arena, count, recovery);
-            var info = NativeMemory.structure(arena, NativeAbi.FormationInfo.SIZE);
+            var info = NativeStructures.structure(arena, NativeAbi.FormationInfo.SIZE);
             var assignments = arena.allocate(Math.multiplyExact((long) count, NativeAbi.FormationAssignment.SIZE), 8);
             return NativeReservationCbs.borrow(
                     functions,

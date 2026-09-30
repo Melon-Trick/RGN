@@ -5,7 +5,7 @@ import static java.lang.foreign.ValueLayout.ADDRESS;
 import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.internal.NativeIncremental;
-import fr.vriege.beyondthestar.internal.NativeMemory;
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
 import fr.vriege.beyondthestar.runtime.NativeResource;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
@@ -51,7 +51,7 @@ public final class DomainRoutes extends NativeResource {
      * @return internal graph diagnostics, invalid request if not captured */
     public IncrementalInfo providerInfo(long provider) {
         try (var arena = Arena.ofConfined()) {
-            var data = NativeMemory.structure(arena, NativeAbi.IncrementalInfo.SIZE);
+            var data = NativeStructures.structure(arena, NativeAbi.IncrementalInfo.SIZE);
             nativeFunctions().domainRoutesProviderInfo(handle(), provider, data);
             return NativeIncremental.info(data);
         }
@@ -61,7 +61,7 @@ public final class DomainRoutes extends NativeResource {
      * @return repair information */
     public IncrementalInfo info() {
         try (var arena = Arena.ofConfined()) {
-            var data = NativeMemory.structure(arena, NativeAbi.IncrementalInfo.SIZE);
+            var data = NativeStructures.structure(arena, NativeAbi.IncrementalInfo.SIZE);
             nativeFunctions().domainRoutesInfo(handle(), data);
             return NativeIncremental.info(data);
         }

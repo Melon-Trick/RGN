@@ -4,6 +4,7 @@ import static java.lang.foreign.ValueLayout.ADDRESS;
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
 import fr.vriege.beyondthestar.navigation.providers.ProviderConstraint;
 import fr.vriege.beyondthestar.navigation.providers.ProviderInspection;
 import fr.vriege.beyondthestar.navigation.providers.ProviderSetup;
@@ -93,13 +94,13 @@ public final class NativeProvider {
             throw new IllegalArgumentException("provider requires a name and nonzero domain");
         try (var owner = new NativeCallbackOwner(callbacks);
                 Arena arena = Arena.ofConfined()) {
-            var descriptor = NativeMemory.structure(arena, NativeAbi.PluginProviderDescriptor.SIZE);
+            var descriptor = NativeStructures.structure(arena, NativeAbi.PluginProviderDescriptor.SIZE);
             var text = arena.allocate(name.length);
             text.copyFrom(MemorySegment.ofArray(name));
             descriptor.set(ADDRESS, NativeAbi.PluginProviderDescriptor.NAME, text);
             descriptor.set(JAVA_LONG, NativeAbi.PluginProviderDescriptor.NAME + Long.BYTES, name.length);
             descriptor.set(JAVA_LONG, NativeAbi.PluginProviderDescriptor.DOMAIN, setup.domain());
-            NativeMemory.writeBounds(descriptor, NativeAbi.PluginProviderDescriptor.BOUNDS, setup.bounds());
+            NativeGeometry.writeBounds(descriptor, NativeAbi.PluginProviderDescriptor.BOUNDS, setup.bounds());
             descriptor.set(ADDRESS, NativeAbi.PluginProviderDescriptor.USER_DATA, owner.token());
             descriptor.set(ADDRESS, NativeAbi.PluginProviderDescriptor.PLAN, NativePathCallback.PLAN);
             descriptor.set(
@@ -111,7 +112,7 @@ public final class NativeProvider {
                     descriptor.asSlice(
                             NativeAbi.PluginProviderDescriptor.QUERY_CAPABILITIES, NativeAbi.QueryCapabilities.SIZE),
                     setup.capabilities());
-            var settings = NativeMemory.structure(arena, NativeAbi.ProviderSettings.SIZE);
+            var settings = NativeStructures.structure(arena, NativeAbi.ProviderSettings.SIZE);
             settings.set(ADDRESS, NativeAbi.ProviderSettings.DESCRIPTOR, descriptor);
             settings.set(ADDRESS, NativeAbi.ProviderSettings.USER_DATA, owner.token());
             settings.set(ADDRESS, NativeAbi.ProviderSettings.RETAIN, NativeCallbackOwner.RETAIN);

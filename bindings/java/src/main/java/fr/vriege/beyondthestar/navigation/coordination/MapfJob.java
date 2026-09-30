@@ -9,9 +9,9 @@ import static java.lang.foreign.ValueLayout.JAVA_LONG;
 import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.internal.NativeHandles;
-import fr.vriege.beyondthestar.internal.NativeMemory;
 import fr.vriege.beyondthestar.internal.NativeTimedPoints;
 import fr.vriege.beyondthestar.internal.SerializedNativeJob;
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
 import fr.vriege.beyondthestar.navigation.query.PathResultStatus;
 import fr.vriege.beyondthestar.navigation.world.NavigationConnectivity;
 import java.lang.foreign.Arena;
@@ -42,7 +42,7 @@ public final class MapfJob extends SerializedNativeJob {
                 functions,
                 source -> NativeHandles.create(
                         arena -> {
-                            var settings = NativeMemory.structure(arena, NativeAbi.MapfSettings.SIZE);
+                            var settings = NativeStructures.structure(arena, NativeAbi.MapfSettings.SIZE);
                             settings.set(JAVA_LONG, NativeAbi.MapfSettings.MAXIMUM_AGENTS, config.maximumAgents());
                             settings.set(JAVA_LONG, NativeAbi.MapfSettings.MAXIMUM_NODES, config.maximumNodes());
                             settings.set(JAVA_LONG, NativeAbi.MapfSettings.MAXIMUM_PORTALS, config.maximumPortals());
@@ -128,7 +128,7 @@ public final class MapfJob extends SerializedNativeJob {
 
     private MapfInfo readInfo(MemorySegment value) {
         try (var arena = Arena.ofConfined()) {
-            var data = NativeMemory.structure(arena, NativeAbi.MapfInfo.SIZE);
+            var data = NativeStructures.structure(arena, NativeAbi.MapfInfo.SIZE);
             nativeFunctions().mapfInfo(value, data);
             return new MapfInfo(
                     PathResultStatus.values()[data.get(JAVA_INT, NativeAbi.MapfInfo.STATUS)],
@@ -148,7 +148,7 @@ public final class MapfJob extends SerializedNativeJob {
             var routes = new ArrayList<MapfRoute>(Math.toIntExact(info.routeCount()));
             try (var arena = Arena.ofConfined()) {
                 for (long i = 0; i < info.routeCount(); ++i) {
-                    var data = NativeMemory.structure(arena, NativeAbi.MapfRouteInfo.SIZE);
+                    var data = NativeStructures.structure(arena, NativeAbi.MapfRouteInfo.SIZE);
                     nativeFunctions().mapfRouteInfo(value, i, data);
                     long count = data.get(JAVA_LONG, NativeAbi.MapfRouteInfo.POINT_COUNT);
                     var points = arena.allocate(Math.multiplyExact(count, NativeAbi.TimedPoint.SIZE), 8);

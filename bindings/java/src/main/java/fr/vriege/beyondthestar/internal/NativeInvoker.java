@@ -22,7 +22,7 @@ public final class NativeInvoker {
     private static MemorySegment invoker(Arena arena, long id, Vec3 position, float load, float unload) {
         var result = arena.allocate(NativeAbi.StreamingInvoker.SIZE, 8);
         result.set(JAVA_LONG, NativeAbi.StreamingInvoker.ID, id);
-        NativeMemory.writeVec3(result, NativeAbi.StreamingInvoker.POSITION, position);
+        NativeGeometry.writeVec3(result, NativeAbi.StreamingInvoker.POSITION, position);
         result.set(JAVA_FLOAT, NativeAbi.StreamingInvoker.LOAD_RADIUS, load);
         result.set(JAVA_FLOAT, NativeAbi.StreamingInvoker.UNLOAD_RADIUS, unload);
         return result;

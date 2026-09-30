@@ -5,6 +5,7 @@ import static java.lang.foreign.ValueLayout.JAVA_FLOAT;
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
 import fr.vriege.beyondthestar.navigation.tactical.TacticalConfig;
 import fr.vriege.beyondthestar.navigation.tactical.TacticalQuery;
 import java.lang.foreign.Arena;
@@ -15,7 +16,7 @@ public final class NativeTactical {
     private NativeTactical() {}
 
     public static MemorySegment settings(Arena arena, TacticalConfig config) {
-        var out = NativeMemory.structure(arena, NativeAbi.TacticalSettings.SIZE);
+        var out = NativeStructures.structure(arena, NativeAbi.TacticalSettings.SIZE);
         out.set(JAVA_LONG, NativeAbi.TacticalSettings.MAXIMUM_ENUMERATED_VOXELS, config.maximumEnumeratedVoxels());
         out.set(JAVA_LONG, NativeAbi.TacticalSettings.MAXIMUM_REGIONS, config.maximumRegions());
         out.set(JAVA_LONG, NativeAbi.TacticalSettings.MAXIMUM_VISIBILITY_PAIRS, config.maximumVisibilityPairs());
@@ -24,10 +25,10 @@ public final class NativeTactical {
     }
 
     public static MemorySegment query(Arena arena, TacticalQuery query) {
-        var out = NativeMemory.structure(arena, NativeAbi.TacticalQuery.SIZE);
-        NativeMemory.writeVec3(out, NativeAbi.TacticalQuery.ORIGIN, query.origin());
+        var out = NativeStructures.structure(arena, NativeAbi.TacticalQuery.SIZE);
+        NativeGeometry.writeVec3(out, NativeAbi.TacticalQuery.ORIGIN, query.origin());
         out.set(JAVA_INT, NativeAbi.TacticalQuery.VISIBILITY, query.visibility().ordinal());
-        out.set(ADDRESS, NativeAbi.TacticalQuery.OBSERVERS, NativeMemory.writeVec3List(arena, query.observers()));
+        out.set(ADDRESS, NativeAbi.TacticalQuery.OBSERVERS, NativeGeometry.writeVec3List(arena, query.observers()));
         out.set(
                 JAVA_LONG,
                 NativeAbi.TacticalQuery.OBSERVER_COUNT,

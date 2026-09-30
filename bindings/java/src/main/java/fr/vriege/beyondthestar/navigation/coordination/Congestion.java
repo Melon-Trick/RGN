@@ -9,8 +9,9 @@ import static java.lang.foreign.ValueLayout.JAVA_LONG;
 import fr.vriege.beyondthestar.geometry.Bounds3;
 import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
+import fr.vriege.beyondthestar.internal.NativeGeometry;
 import fr.vriege.beyondthestar.internal.NativeHandles;
-import fr.vriege.beyondthestar.internal.NativeMemory;
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
 import fr.vriege.beyondthestar.navigation.query.QueryPolicyOperation;
 import fr.vriege.beyondthestar.navigation.query.RetainedQueryPolicy;
 import fr.vriege.beyondthestar.navigation.trajectory.TrajectoryConstraintStamp;
@@ -42,7 +43,7 @@ public final class Congestion extends NativeResource {
         Objects.requireNonNull(config);
         return NativeHandles.create(
                 arena -> {
-                    var settings = NativeMemory.structure(arena, NativeAbi.CongestionSettings.SIZE);
+                    var settings = NativeStructures.structure(arena, NativeAbi.CongestionSettings.SIZE);
                     settings.set(
                             JAVA_LONG, NativeAbi.CongestionSettings.MAXIMUM_OBSERVATIONS, config.maximumObservations());
                     settings.set(JAVA_DOUBLE, NativeAbi.CongestionSettings.HALF_LIFE_SECONDS, config.halfLifeSeconds());
@@ -88,7 +89,7 @@ public final class Congestion extends NativeResource {
         withBorrowedHandle(value -> {
             try (var arena = Arena.ofConfined()) {
                 var box = arena.allocate(NativeAbi.Size.AABB, 4);
-                NativeMemory.writeBounds(box, 0, bounds);
+                NativeGeometry.writeBounds(box, 0, bounds);
                 nativeFunctions().congestionObserve(value, id, box, pressure);
                 return null;
             }
@@ -115,7 +116,7 @@ public final class Congestion extends NativeResource {
                     var row = rows.get(i);
                     long at = (long) i * NativeAbi.CongestionObservation.SIZE;
                     data.set(JAVA_LONG, at + NativeAbi.CongestionObservation.ID, row.id());
-                    NativeMemory.writeBounds(data, at + NativeAbi.CongestionObservation.BOUNDS, row.bounds());
+                    NativeGeometry.writeBounds(data, at + NativeAbi.CongestionObservation.BOUNDS, row.bounds());
                     data.set(JAVA_FLOAT, at + NativeAbi.CongestionObservation.PRESSURE, row.pressure());
                     data.set(JAVA_DOUBLE, at + NativeAbi.CongestionObservation.SECONDS, row.seconds());
                 }
@@ -172,7 +173,7 @@ public final class Congestion extends NativeResource {
                     long at = i * NativeAbi.CongestionObservation.SIZE;
                     rows.add(new CongestionObservation(
                             output.get(JAVA_LONG, at + NativeAbi.CongestionObservation.ID),
-                            NativeMemory.readBounds(output, at + NativeAbi.CongestionObservation.BOUNDS),
+                            NativeGeometry.readBounds(output, at + NativeAbi.CongestionObservation.BOUNDS),
                             output.get(JAVA_FLOAT, at + NativeAbi.CongestionObservation.PRESSURE),
                             output.get(JAVA_DOUBLE, at + NativeAbi.CongestionObservation.SECONDS)));
                 }

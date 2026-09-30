@@ -1513,6 +1513,13 @@ Projection du tracker bornée avant conversion, quota de un sans division par z�
 
 ## ARCH-001 — Consommateurs de la coordination
 
+Priorité transversale du 30 septembre : [plan de refonte](docs/architecture_refactor.md).
+La façade Java `NativeMemory` est retirée : conversions par propriétaire,
+framework mémoire sans dépendance métier et gardes négatifs validés.
+[Preuves](test/benchmarks/reports/java-codec-boundaries-20260930/README.md).
+Restent l'organisation des autres adaptateurs, les responsabilités du dispatch,
+le kernel natif, Studio et la revue de couverture de chaque fonctionnalité.
+
 Le framework FFI de transport est extrait et validé sans dépendance de ses
 headers vers Engine ou les handles métier : erreurs/exceptions, contrôle de
 préfixe, copie et ownership. Le traducteur d'exceptions backend est isolé dans

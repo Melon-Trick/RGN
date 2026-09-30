@@ -7,8 +7,8 @@ import static java.lang.foreign.ValueLayout.JAVA_LONG;
 import fr.vriege.beyondthestar.geometry.Vec3;
 import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
-import fr.vriege.beyondthestar.internal.NativeMemory;
 import fr.vriege.beyondthestar.internal.NativeQueries;
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
 import fr.vriege.beyondthestar.navigation.NavigationDomains;
 import fr.vriege.beyondthestar.navigation.query.PathQuery;
 import fr.vriege.beyondthestar.runtime.RetainedMemoryBudget;
@@ -32,7 +32,7 @@ final class JavaQueryOwnershipTest {
                 }));
         try {
             NativeQueries.execute(runtime, query, (request, arena) -> {
-                var context = NativeMemory.structure(arena, NativeAbi.QueryPolicyContext.SIZE);
+                var context = NativeStructures.structure(arena, NativeAbi.QueryPolicyContext.SIZE);
                 context.set(JAVA_LONG, NativeAbi.QueryPolicyContext.DOMAIN, NavigationDomains.VOLUME);
                 context.set(JAVA_FLOAT, NativeAbi.QueryPolicyContext.DEFAULT_VALUE, 1);
                 var evaluation = arena.allocate(JAVA_FLOAT);

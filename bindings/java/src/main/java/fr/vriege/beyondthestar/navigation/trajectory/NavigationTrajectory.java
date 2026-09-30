@@ -1,7 +1,8 @@
 package fr.vriege.beyondthestar.navigation.trajectory;
 
+import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
-import fr.vriege.beyondthestar.internal.NativeMemory;
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
 import fr.vriege.beyondthestar.navigation.query.NavigationPath;
 import fr.vriege.beyondthestar.navigation.world.NavigationVolume;
 import fr.vriege.beyondthestar.runtime.NativeException;
@@ -56,7 +57,7 @@ public final class NavigationTrajectory extends NativeResource {
      */
     public TrajectoryInfo info() {
         try (Arena arena = Arena.ofConfined()) {
-            MemorySegment info = NativeMemory.structure(arena, NativeMemory.TRAJECTORY_INFO_SIZE);
+            MemorySegment info = NativeStructures.structure(arena, NativeAbi.Size.TRAJECTORY_INFO);
             nativeFunctions().trajectoryInfo(handle(), info);
             return TrajectoryCodec.readInfo(info);
         }
@@ -78,7 +79,7 @@ public final class NavigationTrajectory extends NativeResource {
     public TrajectorySample sample(float distance) {
         TrajectoryCodec.requireDistance(distance);
         try (Arena arena = Arena.ofConfined()) {
-            MemorySegment sample = NativeMemory.structure(arena, NativeMemory.TRAJECTORY_SAMPLE_SIZE);
+            MemorySegment sample = NativeStructures.structure(arena, NativeAbi.Size.TRAJECTORY_SAMPLE);
             nativeFunctions().trajectorySample(handle(), distance, sample);
             return TrajectoryCodec.readSample(sample);
         }
@@ -102,7 +103,7 @@ public final class NavigationTrajectory extends NativeResource {
         if (span < 0 || !Float.isFinite(parameter) || parameter < 0 || parameter > 1)
             throw new IllegalArgumentException("invalid span sample");
         try (var arena = Arena.ofConfined()) {
-            var sample = NativeMemory.structure(arena, NativeMemory.TRAJECTORY_SAMPLE_SIZE);
+            var sample = NativeStructures.structure(arena, NativeAbi.Size.TRAJECTORY_SAMPLE);
             nativeFunctions().trajectorySampleSpan(handle(), span, parameter, sample);
             return TrajectoryCodec.readSample(sample);
         }

@@ -30,6 +30,8 @@ privés sous `native/internal/beyond_the_stars`, les implémentations sous
 | --- | --- |
 | Binding C et helpers de transport | [Carte FFI](../native/src/ffi/readme.md) : souspackages métier et `ffi/framework/{ownership,transport,execution}` |
 | Java : cycle de vie, emprunts, contrôles d'exécution | [runtime](../bindings/java/src/main/java/fr/vriege/beyondthestar/runtime) ; notamment `NativeResource` et `ExecutionControl` |
+| Java : allocation et en-têtes ABI | [framework/memory](../bindings/java/src/main/java/fr/vriege/beyondthestar/internal/framework/memory) : `NativeStructures`, sans dépendance aux politiques métier ; garde `java-transport-boundaries` |
+| Java : conversions des valeurs métier | Codecs dans `internal/{query,world,ground,surface,engine,motion/{profile,trajectory,control,steering}}` ; géométrie partagée dans `NativeGeometry`. L'ancienne façade `NativeMemory` est supprimée |
 | Java : chargement de bibliothèque, layouts et appels FFM | [internal](../bindings/java/src/main/java/fr/vriege/beyondthestar/internal) ; encore trop plat, migration ouverte |
 | Studio : jobs de scène et runner GUI/headless | [scene_job.cpp](../tools/editor/src/scene_job.cpp), [sources Studio](../tools/editor/src) |
 | Studio : stratégies de comportement et géométrie | [behavior](../tools/editor/src/behavior), [scene_geometry](../tools/editor/src/scene_geometry) |

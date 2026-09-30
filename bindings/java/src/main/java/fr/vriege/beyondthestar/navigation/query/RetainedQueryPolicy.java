@@ -4,9 +4,9 @@ import static java.lang.foreign.ValueLayout.JAVA_FLOAT;
 
 import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
-import fr.vriege.beyondthestar.internal.NativeMemory;
 import fr.vriege.beyondthestar.internal.NativeQueryPolicyMemory;
 import fr.vriege.beyondthestar.internal.NativeTrafficForecasts;
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
 import fr.vriege.beyondthestar.navigation.engine.TrafficConfig;
 import fr.vriege.beyondthestar.navigation.engine.TrafficForecast;
 import fr.vriege.beyondthestar.navigation.engine.TrafficResult;
@@ -44,7 +44,7 @@ public final class RetainedQueryPolicy extends NativeResource implements QueryPo
     public float evaluate(QueryPolicyContext context) {
         return withBorrowedHandle(value -> {
             try (var arena = Arena.ofConfined()) {
-                var input = NativeMemory.structure(arena, NativeAbi.QueryPolicyContext.SIZE);
+                var input = NativeStructures.structure(arena, NativeAbi.QueryPolicyContext.SIZE);
                 NativeQueryPolicyMemory.write(input, context);
                 var output = arena.allocate(JAVA_FLOAT);
                 nativeFunctions().queryPolicyEvaluate(value, input, output);

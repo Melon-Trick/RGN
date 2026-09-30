@@ -12,11 +12,11 @@ import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.internal.NativeGeometry;
 import fr.vriege.beyondthestar.internal.NativeHandles;
 import fr.vriege.beyondthestar.internal.NativeInvoker;
-import fr.vriege.beyondthestar.internal.NativeMemory;
 import fr.vriege.beyondthestar.internal.NativeQueries;
 import fr.vriege.beyondthestar.internal.NativeResidency;
 import fr.vriege.beyondthestar.internal.NativeSurfaceStreaming;
 import fr.vriege.beyondthestar.internal.NativeTopology;
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
 import fr.vriege.beyondthestar.navigation.engine.SurfaceNavigationConfig;
 import fr.vriege.beyondthestar.navigation.providers.NavigationProvider;
 import fr.vriege.beyondthestar.navigation.query.NavigationPath;
@@ -126,15 +126,15 @@ public final class SurfaceStreaming extends NativeResource implements QueryableN
     public Optional<SurfaceProjection> project(Vec3 point) {
         try (var arena = Arena.ofConfined()) {
             var input = arena.allocate(NativeAbi.Size.VEC3, 4);
-            NativeMemory.writeVec3(input, 0, Objects.requireNonNull(point));
-            var output = NativeMemory.structure(arena, NativeAbi.SurfaceProjection.SIZE);
+            NativeGeometry.writeVec3(input, 0, Objects.requireNonNull(point));
+            var output = NativeStructures.structure(arena, NativeAbi.SurfaceProjection.SIZE);
             nativeFunctions().surfaceStreamingProject(handle(), input, output);
             return output.get(JAVA_INT, NativeAbi.SurfaceProjection.FOUND) == 0
                     ? Optional.empty()
                     : Optional.of(new SurfaceProjection(
                             output.get(JAVA_LONG, NativeAbi.SurfaceProjection.PATCH),
-                            NativeMemory.readVec3(output, NativeAbi.SurfaceProjection.POSITION),
-                            NativeMemory.readVec3(output, NativeAbi.SurfaceProjection.NORMAL),
+                            NativeGeometry.readVec3(output, NativeAbi.SurfaceProjection.POSITION),
+                            NativeGeometry.readVec3(output, NativeAbi.SurfaceProjection.NORMAL),
                             output.get(JAVA_FLOAT, NativeAbi.SurfaceProjection.DISTANCE)));
         }
     }
@@ -142,7 +142,7 @@ public final class SurfaceStreaming extends NativeResource implements QueryableN
      * @return current residency and cumulative publication counters */
     public SurfaceStreamingStats stats() {
         try (var arena = Arena.ofConfined()) {
-            var output = NativeMemory.structure(arena, NativeAbi.SurfaceStreamingStats.SIZE);
+            var output = NativeStructures.structure(arena, NativeAbi.SurfaceStreamingStats.SIZE);
             nativeFunctions().surfaceStreamingStats(handle(), output);
             return new SurfaceStreamingStats(
                     output.get(JAVA_LONG, NativeAbi.SurfaceStreamingStats.REGISTERED_TILES),

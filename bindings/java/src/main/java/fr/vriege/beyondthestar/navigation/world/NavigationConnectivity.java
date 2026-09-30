@@ -8,9 +8,10 @@ import static java.lang.foreign.ValueLayout.JAVA_LONG;
 import fr.vriege.beyondthestar.geometry.Vec3;
 import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
+import fr.vriege.beyondthestar.internal.NativeGeometry;
 import fr.vriege.beyondthestar.internal.NativeIncremental;
-import fr.vriege.beyondthestar.internal.NativeMemory;
 import fr.vriege.beyondthestar.internal.NativeTopology;
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
 import fr.vriege.beyondthestar.navigation.coordination.MapfConfig;
 import fr.vriege.beyondthestar.navigation.coordination.MapfJob;
 import fr.vriege.beyondthestar.navigation.coordination.MapfSetup;
@@ -106,7 +107,7 @@ public final class NavigationConnectivity extends NativeResource {
         var nodes = List.copyOf(input);
         var portals = List.copyOf(connections);
         try (var arena = Arena.ofConfined()) {
-            var data = NativeMemory.structure(arena, NativeAbi.ConnectivityInput.SIZE);
+            var data = NativeStructures.structure(arena, NativeAbi.ConnectivityInput.SIZE);
             data.set(JAVA_FLOAT, NativeAbi.ConnectivityInput.MAXIMUM_CONNECTION_GAP, gap);
             data.set(JAVA_INT, NativeAbi.ConnectivityInput.MODE, mode);
             data.set(JAVA_LONG, NativeAbi.ConnectivityInput.NODE_COUNT, nodes.size());
@@ -126,7 +127,7 @@ public final class NavigationConnectivity extends NativeResource {
      * @return one generation's metadata */
     public TopologyInfo info() {
         try (var arena = Arena.ofConfined()) {
-            var data = NativeMemory.structure(arena, NativeAbi.TopologyInfo.SIZE);
+            var data = NativeStructures.structure(arena, NativeAbi.TopologyInfo.SIZE);
             nativeFunctions().connectivityGetInfo(handle(), data);
             return new TopologyInfo(
                     data.get(JAVA_LONG, NativeAbi.TopologyInfo.NODE_COUNT),
@@ -146,7 +147,7 @@ public final class NavigationConnectivity extends NativeResource {
                 long offset = i * NativeAbi.TopologyNode.SIZE;
                 result.add(new TopologyNode(
                         data.get(JAVA_LONG, offset + NativeAbi.TopologyNode.ID),
-                        NativeMemory.readBounds(data, offset + NativeAbi.TopologyNode.BOUNDS)));
+                        NativeGeometry.readBounds(data, offset + NativeAbi.TopologyNode.BOUNDS)));
             }
             return List.copyOf(result);
         }

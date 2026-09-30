@@ -9,9 +9,9 @@ import fr.vriege.beyondthestar.internal.NativeChunkLoader;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.internal.NativeHandles;
 import fr.vriege.beyondthestar.internal.NativeInvoker;
-import fr.vriege.beyondthestar.internal.NativeMemory;
 import fr.vriege.beyondthestar.internal.NativeResidency;
 import fr.vriege.beyondthestar.internal.NativeTopology;
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
 import fr.vriege.beyondthestar.runtime.NativeResource;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
@@ -91,7 +91,7 @@ public final class NavigationStreaming extends NativeResource {
      * @return copied counters */
     public StreamingStats stats() {
         try (var arena = Arena.ofConfined()) {
-            var data = NativeMemory.structure(arena, NativeAbi.StreamingStats.SIZE);
+            var data = NativeStructures.structure(arena, NativeAbi.StreamingStats.SIZE);
             nativeFunctions().streamingGetStats(handle(), data);
             return new StreamingStats(
                     data.get(JAVA_LONG, NativeAbi.StreamingStats.REGISTERED_CHUNKS),

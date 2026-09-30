@@ -4,6 +4,8 @@ import static java.lang.foreign.ValueLayout.ADDRESS;
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
+import fr.vriege.beyondthestar.internal.motion.control.NativeControllerCodec;
 import fr.vriege.beyondthestar.navigation.coordination.PreparedReservation;
 import fr.vriege.beyondthestar.navigation.coordination.ReservationRecovery;
 import fr.vriege.beyondthestar.navigation.coordination.ReservationRecoveryConfig;
@@ -103,8 +105,8 @@ public final class NativePreparedReservations {
             var agent =
                     agents.asSlice((long) i * NativeAbi.PreparedReservation.SIZE, NativeAbi.PreparedReservation.SIZE);
             NativeReservation.writeBody(agent.asSlice(NativeAbi.PreparedReservation.BODY), forecast.execution());
-            var observed = NativeMemory.structure(arena, NativeMemory.MOVEMENT_STATE_SIZE);
-            NativeMemory.writeMovementState(observed, forecast.observed());
+            var observed = NativeStructures.structure(arena, NativeAbi.Size.MOVEMENT_STATE);
+            NativeControllerCodec.writeMovementState(observed, forecast.observed());
             var schedule = arena.allocate(NativeAbi.ReservationRecoverySchedule.SIZE, 8);
             schedule.set(
                     JAVA_LONG,
@@ -114,9 +116,10 @@ public final class NativePreparedReservations {
                     JAVA_LONG,
                     NativeAbi.ReservationRecoverySchedule.STEPS,
                     forecast.schedule().steps());
-            var terminal = NativeMemory.structure(arena, NativeMemory.MOVEMENT_STATE_SIZE);
-            NativeMemory.writeMovementState(terminal, forecast.schedule().terminal());
-            schedule.asSlice(NativeAbi.ReservationRecoverySchedule.TERMINAL, NativeMemory.MOVEMENT_STATE_SIZE)
+            var terminal = NativeStructures.structure(arena, NativeAbi.Size.MOVEMENT_STATE);
+            NativeControllerCodec.writeMovementState(
+                    terminal, forecast.schedule().terminal());
+            schedule.asSlice(NativeAbi.ReservationRecoverySchedule.TERMINAL, NativeAbi.Size.MOVEMENT_STATE)
                     .copyFrom(terminal);
             agent.set(ADDRESS, NativeAbi.PreparedReservation.OBSERVED, observed);
             agent.set(ADDRESS, NativeAbi.PreparedReservation.SCHEDULE, schedule);

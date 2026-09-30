@@ -6,8 +6,9 @@ import static java.lang.foreign.ValueLayout.JAVA_INT;
 import fr.vriege.beyondthestar.geometry.Vec3;
 import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
+import fr.vriege.beyondthestar.internal.NativeGeometry;
 import fr.vriege.beyondthestar.internal.NativeHandles;
-import fr.vriege.beyondthestar.internal.NativeMemory;
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
 import fr.vriege.beyondthestar.runtime.NativeResource;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
@@ -37,12 +38,12 @@ public final class PathEstimate extends NativeResource {
      * @return metadata */
     public Info info() {
         try (var arena = Arena.ofConfined()) {
-            var out = NativeMemory.structure(arena, NativeAbi.EstimateInfo.SIZE);
+            var out = NativeStructures.structure(arena, NativeAbi.EstimateInfo.SIZE);
             nativeFunctions().estimateInfo(handle(), out);
             return new Info(
                     PathResultStatus.values()[out.get(JAVA_INT, NativeAbi.EstimateInfo.STATUS)],
                     out.get(JAVA_FLOAT, NativeAbi.EstimateInfo.COST),
-                    NativeMemory.readVec3(out, NativeAbi.EstimateInfo.ENDPOINT),
+                    NativeGeometry.readVec3(out, NativeAbi.EstimateInfo.ENDPOINT),
                     out.get(JAVA_FLOAT, NativeAbi.EstimateInfo.ENDPOINT_PROJECTION_TOLERANCE),
                     out.get(JAVA_INT, NativeAbi.EstimateInfo.HAS_PATH) != 0);
         }

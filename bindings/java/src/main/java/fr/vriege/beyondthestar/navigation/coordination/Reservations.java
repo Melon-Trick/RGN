@@ -11,13 +11,14 @@ import fr.vriege.beyondthestar.geometry.NavigationTransform;
 import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeDrivenMotion;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
+import fr.vriege.beyondthestar.internal.NativeGeometry;
 import fr.vriege.beyondthestar.internal.NativeHandles;
-import fr.vriege.beyondthestar.internal.NativeMemory;
 import fr.vriege.beyondthestar.internal.NativeMovingFormation;
 import fr.vriege.beyondthestar.internal.NativePreparedReservations;
 import fr.vriege.beyondthestar.internal.NativePreparedTraffic;
 import fr.vriege.beyondthestar.internal.NativeReservationCatalog;
 import fr.vriege.beyondthestar.internal.NativeTimedPoints;
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
 import fr.vriege.beyondthestar.navigation.engine.TrafficConfig;
 import fr.vriege.beyondthestar.navigation.engine.TrafficSetup;
 import fr.vriege.beyondthestar.navigation.models.DrivenReservationObservation;
@@ -154,7 +155,7 @@ public final class Reservations extends NativeResource {
         Objects.requireNonNull(config);
         return NativeHandles.create(
                 arena -> {
-                    var settings = NativeMemory.structure(arena, NativeAbi.ReservationSettings.SIZE);
+                    var settings = NativeStructures.structure(arena, NativeAbi.ReservationSettings.SIZE);
                     settings.set(JAVA_LONG, NativeAbi.ReservationSettings.MAXIMUM_AGENTS, config.maximumAgents());
                     settings.set(JAVA_LONG, NativeAbi.ReservationSettings.MAXIMUM_POINTS, config.maximumPoints());
                     settings.set(
@@ -266,7 +267,7 @@ public final class Reservations extends NativeResource {
                                 request.points().size());
                     }
                 }
-                var output = NativeMemory.structure(arena, NativeAbi.ReservationConflict.SIZE);
+                var output = NativeStructures.structure(arena, NativeAbi.ReservationConflict.SIZE);
                 nativeFunctions().reservationsReserveAll(value, revision, input, copy.size(), output);
                 return readConflict(output);
             }
@@ -282,12 +283,12 @@ public final class Reservations extends NativeResource {
     public ReservationSample sample(long revision, long agent, double seconds) {
         return withBorrowedHandle(value -> {
             try (var arena = Arena.ofConfined()) {
-                var output = NativeMemory.structure(arena, NativeAbi.ReservationSample.SIZE);
+                var output = NativeStructures.structure(arena, NativeAbi.ReservationSample.SIZE);
                 nativeFunctions().reservationsSample(value, revision, agent, seconds, output);
                 return new ReservationSample(
                         ReservationStatus.fromNative(output.get(JAVA_INT, NativeAbi.ReservationSample.STATUS)),
-                        NativeMemory.readVec3(output, NativeAbi.ReservationSample.POSITION),
-                        NativeMemory.readVec3(output, NativeAbi.ReservationSample.VELOCITY),
+                        NativeGeometry.readVec3(output, NativeAbi.ReservationSample.POSITION),
+                        NativeGeometry.readVec3(output, NativeAbi.ReservationSample.VELOCITY),
                         output.get(JAVA_DOUBLE, NativeAbi.ReservationSample.NEXT_SECONDS),
                         output.get(JAVA_FLOAT, NativeAbi.ReservationSample.RADIUS));
             }
@@ -306,7 +307,7 @@ public final class Reservations extends NativeResource {
         return withBorrowedHandle(value -> {
             try (var arena = Arena.ofConfined()) {
                 var points = NativeTimedPoints.write(arena, List.of(from, to));
-                var output = NativeMemory.structure(arena, NativeAbi.ReservationConflict.SIZE);
+                var output = NativeStructures.structure(arena, NativeAbi.ReservationConflict.SIZE);
                 nativeFunctions()
                         .reservationsCheckStep(
                                 value,
@@ -354,7 +355,7 @@ public final class Reservations extends NativeResource {
         return withBorrowedHandle(value -> {
             try (var arena = Arena.ofConfined()) {
                 var input = NativeTimedPoints.write(arena, copy);
-                var output = NativeMemory.structure(arena, NativeAbi.ReservationConflict.SIZE);
+                var output = NativeStructures.structure(arena, NativeAbi.ReservationConflict.SIZE);
                 double delay = 0;
                 long attempts = 0;
                 List<TimedPoint> schedule = List.of();
@@ -396,7 +397,7 @@ public final class Reservations extends NativeResource {
     public ReservationInfo info() {
         return withBorrowedHandle(value -> {
             try (var arena = Arena.ofConfined()) {
-                var output = NativeMemory.structure(arena, NativeAbi.ReservationInfo.SIZE);
+                var output = NativeStructures.structure(arena, NativeAbi.ReservationInfo.SIZE);
                 nativeFunctions().reservationsInfo(value, output);
                 return new ReservationInfo(
                         output.get(JAVA_LONG, NativeAbi.ReservationInfo.REVISION),

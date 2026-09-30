@@ -4,6 +4,7 @@ import static java.lang.foreign.ValueLayout.JAVA_FLOAT;
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
 import fr.vriege.beyondthestar.navigation.world.ConeCastQuery;
 import fr.vriege.beyondthestar.navigation.world.RaycastQuery;
 import fr.vriege.beyondthestar.navigation.world.VolumeVoxel;
@@ -18,18 +19,18 @@ public final class NativeRaycasts {
     private NativeRaycasts() {}
 
     public static MemorySegment query(Arena arena, RaycastQuery query) {
-        var output = NativeMemory.structure(arena, NativeAbi.RaycastQuery.SIZE);
-        NativeMemory.writeVec3(output, NativeAbi.RaycastQuery.START, query.start());
-        NativeMemory.writeVec3(output, NativeAbi.RaycastQuery.END, query.end());
+        var output = NativeStructures.structure(arena, NativeAbi.RaycastQuery.SIZE);
+        NativeGeometry.writeVec3(output, NativeAbi.RaycastQuery.START, query.start());
+        NativeGeometry.writeVec3(output, NativeAbi.RaycastQuery.END, query.end());
         output.set(JAVA_FLOAT, NativeAbi.RaycastQuery.RADIUS, query.radius());
         output.set(JAVA_INT, NativeAbi.RaycastQuery.COLLECT_TRAVERSAL, query.collectTraversal() ? 1 : 0);
         return output;
     }
 
     public static MemorySegment query(Arena arena, ConeCastQuery query) {
-        var output = NativeMemory.structure(arena, NativeAbi.ConeCastQuery.SIZE);
-        NativeMemory.writeVec3(output, NativeAbi.ConeCastQuery.ORIGIN, query.origin());
-        NativeMemory.writeVec3(output, NativeAbi.ConeCastQuery.DIRECTION, query.direction());
+        var output = NativeStructures.structure(arena, NativeAbi.ConeCastQuery.SIZE);
+        NativeGeometry.writeVec3(output, NativeAbi.ConeCastQuery.ORIGIN, query.origin());
+        NativeGeometry.writeVec3(output, NativeAbi.ConeCastQuery.DIRECTION, query.direction());
         output.set(JAVA_FLOAT, NativeAbi.ConeCastQuery.LENGTH, query.length());
         output.set(JAVA_FLOAT, NativeAbi.ConeCastQuery.HALF_ANGLE_RADIANS, query.halfAngleRadians());
         output.set(JAVA_LONG, NativeAbi.ConeCastQuery.MAXIMUM_RESULTS, query.maximumResults());
@@ -46,7 +47,7 @@ public final class NativeRaycasts {
                 var item = data.asSlice((long) i * NativeAbi.VolumeVoxel.SIZE, NativeAbi.VolumeVoxel.SIZE);
                 result.add(new VolumeVoxel(
                         item.get(JAVA_LONG, NativeAbi.VolumeVoxel.VOLUME),
-                        NativeMemory.readVoxelCoordinate(item, NativeAbi.VolumeVoxel.VOXEL)));
+                        NativeGeometry.readVoxelCoordinate(item, NativeAbi.VolumeVoxel.VOXEL)));
             }
             return List.copyOf(result);
         }

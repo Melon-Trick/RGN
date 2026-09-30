@@ -8,6 +8,7 @@ import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
 import fr.vriege.beyondthestar.geometry.Bounds3;
 import fr.vriege.beyondthestar.geometry.VoxelCoordinate;
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
 import fr.vriege.beyondthestar.runtime.NativeException;
 import fr.vriege.beyondthestar.runtime.NativeStatus;
 import fr.vriege.beyondthestar.runtime.NativeVersion;
@@ -2221,7 +2222,7 @@ public final class NativeFunctions {
         SymbolLookup symbols = SymbolLookup.loaderLookup();
 
         MethodHandle getApi = bind(linker, symbols, "bts_native_get_api", ofInt(JAVA_INT, ADDRESS));
-        MemorySegment dispatch = NativeMemory.structure(Arena.global(), NativeMemory.NATIVE_API_SIZE);
+        MemorySegment dispatch = NativeStructures.structure(Arena.global(), NativeAbi.Size.NATIVE_API);
         int dispatchStatus = intCall(getApi, REQUIRED_ABI_MAJOR, dispatch);
         if (dispatchStatus != NativeStatus.SUCCESS.nativeValue()) {
             throw new IllegalStateException("native library rejected ABI major " + REQUIRED_ABI_MAJOR + " with status "
@@ -3464,7 +3465,7 @@ public final class NativeFunctions {
     public NativeVersion version() {
         int major = intCall(apiVersion);
         try (Arena arena = Arena.ofConfined()) {
-            MemorySegment info = NativeMemory.structure(arena, NativeMemory.VERSION_INFO_SIZE);
+            MemorySegment info = NativeStructures.structure(arena, NativeAbi.Size.VERSION_INFO);
             check(intCall(getVersion, info));
             if (major != info.get(JAVA_INT, NativeAbi.VersionInfo.API_MAJOR)) {
                 throw new IllegalStateException("native ABI bootstrap and version structure disagree");
@@ -3508,8 +3509,8 @@ public final class NativeFunctions {
     public long volumeReplaceOccupied(MemorySegment handle, Bounds3 area, List<VoxelCoordinate> occupiedCoordinates) {
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment nativeArea = arena.allocate(NativeAbi.Size.AABB, 4);
-            NativeMemory.writeBounds(nativeArea, 0, area);
-            MemorySegment coordinates = NativeMemory.writeVoxelCoordinates(arena, occupiedCoordinates);
+            NativeGeometry.writeBounds(nativeArea, 0, area);
+            MemorySegment coordinates = NativeGeometry.writeVoxelCoordinates(arena, occupiedCoordinates);
             MemorySegment changed = arena.allocate(JAVA_LONG);
             check(intCall(
                     volumeReplaceOccupied,
@@ -5060,7 +5061,7 @@ public final class NativeFunctions {
         NativeStatus status = NativeStatus.fromNative(statusValue);
         String message = "native call failed with " + status;
         try (Arena arena = Arena.ofConfined()) {
-            MemorySegment error = NativeMemory.structure(arena, NativeMemory.ERROR_INFO_SIZE);
+            MemorySegment error = NativeStructures.structure(arena, NativeAbi.Size.ERROR_INFO);
             if (intCall(getLastError, error) == NativeStatus.SUCCESS.nativeValue()) {
                 String nativeMessage = error.asSlice(NativeAbi.ErrorInfo.MESSAGE, NativeAbi.ErrorInfo.MESSAGE_SIZE)
                         .getString(0);

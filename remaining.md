@@ -2,8 +2,8 @@
 
 Priorité du **30 septembre** : terminer la [refonte transversale ARCH-001](docs/architecture_refactor.md)
 seul et par tranches validées, avant de reprendre les quatre lots PLAN-001 un par
-un. La tranche immédiate sépare les codecs métier et le framework de transport
-Java ; kernel/runtime, fonctionnalités, Engine et Studio suivent selon leurs
+un. Les codecs métier Java sont séparés du framework mémoire ; restent les autres
+adaptateurs `internal`, puis kernel/runtime, fonctionnalités, Engine et Studio selon leurs
 dépendances. Les limites fonctionnelles ci-dessous restent ouvertes.
 
 Reprise **29 septembre** : [tickets.md](tickets.md) décrit les checkpoints du lot

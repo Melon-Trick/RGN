@@ -3,6 +3,7 @@ package fr.vriege.beyondthestar.internal;
 import static java.lang.foreign.ValueLayout.ADDRESS;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
 import fr.vriege.beyondthestar.navigation.coordination.ReservationCbsConfig;
 import fr.vriege.beyondthestar.navigation.coordination.ReservationRecoveryConfig;
 import java.lang.foreign.Arena;
@@ -14,7 +15,7 @@ public final class NativeReservationCbs {
     private NativeReservationCbs() {}
 
     static MemorySegment write(Arena arena, ReservationCbsConfig config) {
-        var result = NativeMemory.structure(arena, NativeAbi.ReservationCbsSettings.SIZE);
+        var result = NativeStructures.structure(arena, NativeAbi.ReservationCbsSettings.SIZE);
         result.set(JAVA_LONG, NativeAbi.ReservationCbsSettings.MAXIMUM_NODES, config.maximumNodes());
         result.set(JAVA_LONG, NativeAbi.ReservationCbsSettings.MAXIMUM_EXPANSIONS, config.maximumExpansions());
         result.set(JAVA_LONG, NativeAbi.ReservationCbsSettings.MAXIMUM_BYTES, config.maximumBytes());

@@ -9,9 +9,10 @@ import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.internal.NativeHandles;
 import fr.vriege.beyondthestar.internal.NativeInspection;
-import fr.vriege.beyondthestar.internal.NativeMemory;
 import fr.vriege.beyondthestar.internal.NativeQueries;
 import fr.vriege.beyondthestar.internal.NativeSmoothingStrategy;
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
+import fr.vriege.beyondthestar.internal.motion.trajectory.NativeTrajectoryCodec;
 import fr.vriege.beyondthestar.navigation.inspection.InspectableNavigation;
 import fr.vriege.beyondthestar.navigation.inspection.InspectionConfig;
 import fr.vriege.beyondthestar.navigation.inspection.NavigationInspection;
@@ -73,7 +74,7 @@ public final class NavigationVolume extends NativeResource implements Inspectabl
         return withBorrowedHandle(volume -> current.borrow(
                 nativeFunctions(),
                 path -> NativeQueries.execute(nativeFunctions(), query, (request, arena) -> {
-                    var limits = NativeMemory.structure(arena, NativeAbi.ReplanSettings.SIZE);
+                    var limits = NativeStructures.structure(arena, NativeAbi.ReplanSettings.SIZE);
                     limits.set(
                             JAVA_LONG,
                             NativeAbi.ReplanSettings.MAXIMUM_VALIDATED_SEGMENTS,
@@ -245,10 +246,10 @@ public final class NavigationVolume extends NativeResource implements Inspectabl
         requireSameLibrary(path);
         try (NativeSmoothingStrategy strategy = new NativeSmoothingStrategy(nativeFunctions(), smoothing);
                 Arena arena = Arena.ofConfined()) {
-            MemorySegment nativeConfig = NativeMemory.structure(arena, NativeMemory.TRAJECTORY_CONFIG_SIZE);
-            NativeMemory.writeTrajectoryConfig(nativeConfig, config);
+            MemorySegment nativeConfig = NativeStructures.structure(arena, NativeAbi.Size.TRAJECTORY_CONFIG);
+            NativeTrajectoryCodec.writeTrajectoryConfig(nativeConfig, config);
             MemorySegment nativeSmoothing = arena.allocate(24, 4);
-            if (smoothing != null) NativeMemory.writeSmoothingConfig(nativeSmoothing, smoothing);
+            if (smoothing != null) NativeTrajectoryCodec.writeSmoothingConfig(nativeSmoothing, smoothing);
             MemorySegment trajectory = strategy.invoke(() -> smoothing == null
                     ? nativeFunctions().trajectoryCreate(handleOf(path), handle(), nativeConfig, arena)
                     : smoothing.strategy() == null

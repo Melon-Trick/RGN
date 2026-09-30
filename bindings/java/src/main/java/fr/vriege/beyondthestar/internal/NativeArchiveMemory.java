@@ -5,6 +5,7 @@ import static java.lang.foreign.ValueLayout.JAVA_FLOAT;
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
 import fr.vriege.beyondthestar.navigation.world.ChunkBoundary;
 import fr.vriege.beyondthestar.navigation.world.ChunkBuildConfig;
 import fr.vriege.beyondthestar.navigation.world.ChunkLimits;
@@ -21,7 +22,7 @@ public final class NativeArchiveMemory {
     private NativeArchiveMemory() {}
 
     public static MemorySegment limits(Arena arena, ChunkLimits config) {
-        var out = NativeMemory.structure(arena, NativeAbi.ChunkLimits.SIZE);
+        var out = NativeStructures.structure(arena, NativeAbi.ChunkLimits.SIZE);
         out.set(JAVA_LONG, NativeAbi.ChunkLimits.MAXIMUM_VOLUMES, config.maximumVolumes());
         out.set(JAVA_LONG, NativeAbi.ChunkLimits.MAXIMUM_BOUNDARY_VOXELS, config.maximumBoundaryVoxels());
         out.set(JAVA_LONG, NativeAbi.ChunkLimits.MAXIMUM_ADJACENCY_ENTRIES, config.maximumAdjacencyEntries());
@@ -31,7 +32,7 @@ public final class NativeArchiveMemory {
     }
 
     public static MemorySegment limits(Arena arena, WorldArchiveLimits config) {
-        var out = NativeMemory.structure(arena, NativeAbi.WorldArchiveLimits.SIZE);
+        var out = NativeStructures.structure(arena, NativeAbi.WorldArchiveLimits.SIZE);
         out.set(JAVA_LONG, NativeAbi.WorldArchiveLimits.MAXIMUM_ARCHIVE_BYTES, config.maximumArchiveBytes());
         out.set(JAVA_LONG, NativeAbi.WorldArchiveLimits.MAXIMUM_CHUNKS, config.maximumChunks());
         out.set(JAVA_LONG, NativeAbi.WorldArchiveLimits.MAXIMUM_DELTAS, config.maximumDeltas());
@@ -42,7 +43,7 @@ public final class NativeArchiveMemory {
     }
 
     public static MemorySegment settings(Arena arena, ChunkBuildConfig config) {
-        var out = NativeMemory.structure(arena, NativeAbi.ChunkBuildSettings.SIZE);
+        var out = NativeStructures.structure(arena, NativeAbi.ChunkBuildSettings.SIZE);
         out.set(JAVA_FLOAT, NativeAbi.ChunkBuildSettings.MAXIMUM_CONNECTION_GAP, config.maximumConnectionGap());
         out.set(
                 JAVA_LONG,
@@ -75,9 +76,9 @@ public final class NativeArchiveMemory {
         var out = arena.allocate(NativeAbi.WorldDelta.SIZE, 8);
         out.set(JAVA_LONG, NativeAbi.WorldDelta.SEQUENCE, value.sequence());
         out.set(JAVA_LONG, NativeAbi.WorldDelta.CHUNK, value.chunk());
-        NativeMemory.writeBounds(out, NativeAbi.WorldDelta.BOUNDS, value.bounds());
+        NativeGeometry.writeBounds(out, NativeAbi.WorldDelta.BOUNDS, value.bounds());
         out.set(JAVA_LONG, NativeAbi.WorldDelta.OCCUPIED_COUNT, value.occupied().size());
-        out.set(ADDRESS, NativeAbi.WorldDelta.OCCUPIED, NativeMemory.writeVoxelCoordinates(arena, value.occupied()));
+        out.set(ADDRESS, NativeAbi.WorldDelta.OCCUPIED, NativeGeometry.writeVoxelCoordinates(arena, value.occupied()));
         return out;
     }
 

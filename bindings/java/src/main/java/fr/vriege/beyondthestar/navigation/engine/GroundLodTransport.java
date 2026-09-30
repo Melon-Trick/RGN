@@ -9,7 +9,8 @@ import fr.vriege.beyondthestar.geometry.TriangleMesh;
 import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.internal.NativeGeometry;
-import fr.vriege.beyondthestar.internal.NativeMemory;
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
+import fr.vriege.beyondthestar.internal.ground.NativeGroundCodec;
 import fr.vriege.beyondthestar.navigation.ground.GroundStreamingUpdate;
 import fr.vriege.beyondthestar.runtime.NativeException;
 import java.lang.foreign.Arena;
@@ -36,21 +37,21 @@ final class GroundLodTransport {
         try (var arena = Arena.ofConfined()) {
             var triangles = NativeGeometry.writeTriangles(arena, geometry);
             var nativeBounds = arena.allocate(NativeAbi.Size.AABB, Float.BYTES);
-            NativeMemory.writeBounds(nativeBounds, 0, bounds);
+            NativeGeometry.writeBounds(nativeBounds, 0, bounds);
             var pointers = arena.allocate((long) levels.size() * ADDRESS.byteSize(), ADDRESS.byteAlignment());
-            var info = NativeMemory.structure(arena, NativeAbi.Size.GROUND_LOD_RESULT_INFO);
+            var info = NativeStructures.structure(arena, NativeAbi.Size.GROUND_LOD_RESULT_INFO);
             var regions = new MemorySegment[levels.size()];
             var updates = new MemorySegment[levels.size()];
             var result = new ArrayList<GroundStream>(levels.size());
             for (int index = 0; index < levels.size(); ++index) {
                 var level = levels.get(index);
-                var ground = NativeMemory.structure(arena, NativeAbi.Size.GROUND_SETTINGS);
-                var streaming = NativeMemory.structure(arena, NativeAbi.Size.GROUND_STREAMING_SETTINGS);
-                var request = NativeMemory.structure(arena, NativeAbi.Size.GROUND_LOD_LEVEL_REQUEST);
-                NativeMemory.writeGroundConfig(ground, level.ground());
-                NativeMemory.writeGroundStreamingConfig(streaming, level.streaming(), level.policy());
-                regions[index] = NativeMemory.structure(arena, NativeAbi.Size.ENGINE_REGION_INFO);
-                updates[index] = NativeMemory.structure(arena, NativeAbi.Size.GROUND_STREAMING_UPDATE);
+                var ground = NativeStructures.structure(arena, NativeAbi.Size.GROUND_SETTINGS);
+                var streaming = NativeStructures.structure(arena, NativeAbi.Size.GROUND_STREAMING_SETTINGS);
+                var request = NativeStructures.structure(arena, NativeAbi.Size.GROUND_LOD_LEVEL_REQUEST);
+                NativeGroundCodec.writeGroundConfig(ground, level.ground());
+                NativeGroundCodec.writeGroundStreamingConfig(streaming, level.streaming(), level.policy());
+                regions[index] = NativeStructures.structure(arena, NativeAbi.Size.ENGINE_REGION_INFO);
+                updates[index] = NativeStructures.structure(arena, NativeAbi.Size.GROUND_STREAMING_UPDATE);
                 request.set(ADDRESS, NativeAbi.GroundLodLevelRequest.GROUND, ground);
                 request.set(ADDRESS, NativeAbi.GroundLodLevelRequest.STREAMING, streaming);
                 request.set(ADDRESS, NativeAbi.GroundLodLevelRequest.OUTPUT_REGION, regions[index]);
@@ -66,7 +67,7 @@ final class GroundLodTransport {
                     throw new IllegalStateException("invalid native LOD update count", failure);
                 var attempted = new ArrayList<GroundStreamingUpdate>((int) count);
                 for (int index = 0; index < count; ++index)
-                    attempted.add(NativeMemory.readGroundStreamingUpdate(updates[index]));
+                    attempted.add(NativeGroundCodec.readGroundStreamingUpdate(updates[index]));
                 throw new GroundLodBuildException(
                         failure,
                         GroundLodBuildStage.fromNative(info.get(JAVA_INT, NativeAbi.GroundLodResultInfo.STAGE)),
@@ -81,7 +82,7 @@ final class GroundLodTransport {
                         engine.readRegion(regions[index]),
                         level.ground(),
                         level.streaming(),
-                        NativeMemory.readGroundStreamingUpdate(updates[index])));
+                        NativeGroundCodec.readGroundStreamingUpdate(updates[index])));
             }
             return List.copyOf(result);
         }

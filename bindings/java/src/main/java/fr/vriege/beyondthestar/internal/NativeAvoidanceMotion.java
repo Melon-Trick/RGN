@@ -5,6 +5,9 @@ import static java.lang.foreign.ValueLayout.JAVA_FLOAT;
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
+import fr.vriege.beyondthestar.internal.motion.control.NativeControllerCodec;
+import fr.vriege.beyondthestar.internal.motion.profile.NativeAgentProfileCodec;
 import fr.vriege.beyondthestar.navigation.AgentProfile;
 import fr.vriege.beyondthestar.navigation.avoidance.AvoidanceMotionConfig;
 import fr.vriege.beyondthestar.navigation.avoidance.AvoidanceStepResult;
@@ -31,11 +34,11 @@ public final class NativeAvoidanceMotion {
         if (config.terrain() != null) owners.add(config.terrain());
         NativeResource.borrowAll(functions, owners, handles -> {
             try (var arena = Arena.ofConfined()) {
-                var p = NativeMemory.structure(arena, NativeMemory.AGENT_PROFILE_SIZE);
-                NativeMemory.writeAgentProfile(arena, p, profile);
-                var observed = NativeMemory.structure(arena, NativeMemory.MOVEMENT_STATE_SIZE);
-                NativeMemory.writeMovementState(observed, state);
-                var settings = NativeMemory.structure(arena, NativeAbi.AvoidanceMotionSettings.SIZE);
+                var p = NativeStructures.structure(arena, NativeAbi.Size.AGENT_PROFILE);
+                NativeAgentProfileCodec.writeAgentProfile(arena, p, profile);
+                var observed = NativeStructures.structure(arena, NativeAbi.Size.MOVEMENT_STATE);
+                NativeControllerCodec.writeMovementState(observed, state);
+                var settings = NativeStructures.structure(arena, NativeAbi.AvoidanceMotionSettings.SIZE);
                 settings.set(
                         JAVA_INT,
                         NativeAbi.AvoidanceMotionSettings.ALGORITHM,
@@ -47,7 +50,7 @@ public final class NativeAvoidanceMotion {
                         NativeAbi.AvoidanceMotionSettings.TERRAIN,
                         config.terrain() == null ? MemorySegment.NULL : handles.getLast());
                 settings.set(JAVA_FLOAT, NativeAbi.AvoidanceMotionSettings.CLEARANCE_RADIUS, config.clearanceRadius());
-                NativeMemory.writeVec3(
+                NativeGeometry.writeVec3(
                         settings, NativeAbi.AvoidanceMotionSettings.CENTER_OFFSET, config.centerOffset());
                 return NativeTrajectoryConstraint.checked(() -> {
                     functions.avoidanceObserveMotion(handles.getFirst(), agent, p, observed, settings);
@@ -59,15 +62,15 @@ public final class NativeAvoidanceMotion {
 
     public static void update(NativeFunctions functions, MemorySegment system, long agent, MovementState state) {
         try (var arena = Arena.ofConfined()) {
-            var observed = NativeMemory.structure(arena, NativeMemory.MOVEMENT_STATE_SIZE);
-            NativeMemory.writeMovementState(observed, state);
+            var observed = NativeStructures.structure(arena, NativeAbi.Size.MOVEMENT_STATE);
+            NativeControllerCodec.writeMovementState(observed, state);
             functions.avoidanceUpdateMotion(system, agent, observed);
         }
     }
 
     public static MovementState state(NativeFunctions functions, MemorySegment system, long agent) {
         try (var arena = Arena.ofConfined()) {
-            var output = NativeMemory.structure(arena, NativeMemory.MOVEMENT_STATE_SIZE);
+            var output = NativeStructures.structure(arena, NativeAbi.Size.MOVEMENT_STATE);
             functions.avoidanceMotionState(system, agent, output);
             return NativeMotionSchedules.readState(output);
         }
@@ -75,7 +78,7 @@ public final class NativeAvoidanceMotion {
 
     public static AvoidanceStepResult last(NativeFunctions functions, MemorySegment system) {
         try (var arena = Arena.ofConfined()) {
-            var output = NativeMemory.structure(arena, NativeAbi.AvoidanceStepInfo.SIZE);
+            var output = NativeStructures.structure(arena, NativeAbi.AvoidanceStepInfo.SIZE);
             functions.avoidanceLastStep(system, output);
             return new AvoidanceStepResult(
                     AvoidanceStepStatus.fromNative(output.get(JAVA_INT, NativeAbi.AvoidanceStepInfo.STATUS)),

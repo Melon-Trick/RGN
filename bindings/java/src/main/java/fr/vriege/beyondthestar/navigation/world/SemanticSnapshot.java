@@ -6,9 +6,10 @@ import static java.lang.foreign.ValueLayout.JAVA_LONG;
 import fr.vriege.beyondthestar.geometry.Vec3;
 import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
+import fr.vriege.beyondthestar.internal.NativeGeometry;
 import fr.vriege.beyondthestar.internal.NativeHandles;
-import fr.vriege.beyondthestar.internal.NativeMemory;
 import fr.vriege.beyondthestar.internal.NativeSemantics;
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
 import fr.vriege.beyondthestar.navigation.query.NavigationPath;
 import fr.vriege.beyondthestar.navigation.query.QueryPolicyOperation;
 import fr.vriege.beyondthestar.navigation.query.RetainedQueryPolicy;
@@ -58,7 +59,7 @@ public final class SemanticSnapshot extends NativeResource {
         int count = Math.toIntExact(info().count());
         var result = new ArrayList<SemanticArea>(count);
         try (var arena = Arena.ofConfined()) {
-            var out = NativeMemory.structure(arena, NativeAbi.SemanticArea.SIZE);
+            var out = NativeStructures.structure(arena, NativeAbi.SemanticArea.SIZE);
             for (int i = 0; i < count; i++) {
                 nativeFunctions().semanticSnapshotArea(handle(), i, out);
                 result.add(NativeSemantics.read(out));
@@ -78,14 +79,14 @@ public final class SemanticSnapshot extends NativeResource {
     public Optional<SemanticArea> resolve(Vec3 point) {
         return readMatch((arena, out) -> {
             var p = arena.allocate(NativeAbi.Size.VEC3, JAVA_FLOAT.byteAlignment());
-            NativeMemory.writeVec3(p, 0, point);
+            NativeGeometry.writeVec3(p, 0, point);
             nativeFunctions().semanticSnapshotResolve(handle(), p, out);
         });
     }
 
     private Optional<SemanticArea> readMatch(BiConsumer<Arena, MemorySegment> read) {
         try (var arena = Arena.ofConfined()) {
-            var out = NativeMemory.structure(arena, NativeAbi.SemanticArea.SIZE);
+            var out = NativeStructures.structure(arena, NativeAbi.SemanticArea.SIZE);
             read.accept(arena, out);
             return Optional.of(NativeSemantics.read(out));
         } catch (NativeException failure) {

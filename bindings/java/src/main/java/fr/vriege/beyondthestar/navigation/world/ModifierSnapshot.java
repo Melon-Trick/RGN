@@ -7,9 +7,10 @@ import static java.lang.foreign.ValueLayout.JAVA_LONG;
 import fr.vriege.beyondthestar.geometry.Vec3;
 import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
+import fr.vriege.beyondthestar.internal.NativeGeometry;
 import fr.vriege.beyondthestar.internal.NativeHandles;
-import fr.vriege.beyondthestar.internal.NativeMemory;
 import fr.vriege.beyondthestar.internal.NativeModifiers;
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
 import fr.vriege.beyondthestar.navigation.query.QueryPolicyOperation;
 import fr.vriege.beyondthestar.navigation.query.RetainedQueryPolicy;
 import fr.vriege.beyondthestar.runtime.NativeResource;
@@ -46,7 +47,7 @@ public final class ModifierSnapshot extends NativeResource {
      * @return counters */
     public Info info() {
         try (var arena = Arena.ofConfined()) {
-            var out = NativeMemory.structure(arena, NativeAbi.ModifierSnapshotInfo.SIZE);
+            var out = NativeStructures.structure(arena, NativeAbi.ModifierSnapshotInfo.SIZE);
             nativeFunctions().modifierSnapshotInfo(handle(), out);
             return new Info(
                     out.get(JAVA_LONG, NativeAbi.ModifierSnapshotInfo.REVISION),
@@ -58,7 +59,7 @@ public final class ModifierSnapshot extends NativeResource {
      * @return region */
     public ModifierVolume volume(long index) {
         try (var arena = Arena.ofConfined()) {
-            var out = NativeMemory.structure(arena, NativeAbi.ModifierVolume.SIZE);
+            var out = NativeStructures.structure(arena, NativeAbi.ModifierVolume.SIZE);
             nativeFunctions().modifierSnapshotVolume(handle(), index, out);
             return NativeModifiers.read(out);
         }
@@ -77,7 +78,7 @@ public final class ModifierSnapshot extends NativeResource {
     public Sample sample(Vec3 point) {
         try (var arena = Arena.ofConfined()) {
             var p = arena.allocate(NativeAbi.Size.VEC3, JAVA_FLOAT.byteAlignment());
-            NativeMemory.writeVec3(p, 0, point);
+            NativeGeometry.writeVec3(p, 0, point);
             var usage = arena.allocate(JAVA_INT);
             var cost = arena.allocate(JAVA_FLOAT);
             nativeFunctions().modifierSnapshotSample(handle(), p, usage, cost);

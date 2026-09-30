@@ -3,6 +3,7 @@ package fr.vriege.beyondthestar.internal;
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
 import fr.vriege.beyondthestar.navigation.SearchAlgorithm;
 import fr.vriege.beyondthestar.navigation.query.QueryCapabilities;
 import fr.vriege.beyondthestar.navigation.query.QueryFeature;
@@ -18,7 +19,7 @@ public final class NativeQueryCapabilities {
 
     public static QueryCapabilities read(BiConsumer<MemorySegment, Arena> operation) {
         try (Arena arena = Arena.ofConfined()) {
-            MemorySegment data = NativeMemory.structure(arena, NativeAbi.QueryCapabilities.SIZE);
+            MemorySegment data = NativeStructures.structure(arena, NativeAbi.QueryCapabilities.SIZE);
             operation.accept(data, arena);
             return new QueryCapabilities(
                     decode(

@@ -6,6 +6,7 @@ import static java.lang.foreign.ValueLayout.JAVA_FLOAT;
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
 import fr.vriege.beyondthestar.navigation.coordination.PreparedReservationCatalog;
 import fr.vriege.beyondthestar.navigation.coordination.ReservationCatalogResult;
 import fr.vriege.beyondthestar.navigation.coordination.ReservationCbsMetrics;
@@ -59,7 +60,7 @@ public final class NativeReservationCatalog {
                     var target = catalogs.get(i).destination();
                     if (target != null) {
                         var destination = arena.allocate(NativeAbi.ReservationCatalogDestination.SIZE, 4);
-                        NativeMemory.writeVec3(destination, NativeAbi.ReservationCatalogDestination.POSITION, target);
+                        NativeGeometry.writeVec3(destination, NativeAbi.ReservationCatalogDestination.POSITION, target);
                         destination.set(
                                 JAVA_FLOAT,
                                 NativeAbi.ReservationCatalogDestination.TOLERANCE,
@@ -98,7 +99,7 @@ public final class NativeReservationCatalog {
             ReservationRecoveryConfig config) {
         return NativePlaybackSchedule.withPredictors(functions, predictors, (arena, callbacks, contexts) -> {
             int count = predictors.size();
-            var settings = NativeMemory.structure(arena, NativeAbi.ReservationRouteCatalogSettings.SIZE);
+            var settings = NativeStructures.structure(arena, NativeAbi.ReservationRouteCatalogSettings.SIZE);
             settings.set(
                     JAVA_INT,
                     NativeAbi.ReservationRouteCatalogSettings.ALGORITHM,
@@ -133,7 +134,7 @@ public final class NativeReservationCatalog {
     private record Output(MemorySegment descriptor, MemorySegment indices) {}
 
     private static Output allocate(Arena arena, NativeReservationRecovery.Buffers recovery, int count) {
-        var output = NativeMemory.structure(arena, NativeAbi.ReservationCatalogBuffer.SIZE);
+        var output = NativeStructures.structure(arena, NativeAbi.ReservationCatalogBuffer.SIZE);
         output.set(
                 ADDRESS,
                 NativeAbi.ReservationCatalogBuffer.RECOVERY,

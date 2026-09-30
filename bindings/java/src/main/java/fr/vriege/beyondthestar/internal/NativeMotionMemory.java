@@ -27,19 +27,19 @@ public final class NativeMotionMemory {
         header(target, NativeAbi.MotionState.SIZE);
         NativeGeometry.writeTransform(
                 target, NativeAbi.MotionState.TRANSFORM, value.position(), value.forward(), value.up());
-        NativeMemory.writeVec3(target, NativeAbi.MotionState.LINEAR_VELOCITY, value.linearVelocity());
-        NativeMemory.writeVec3(target, NativeAbi.MotionState.ANGULAR_VELOCITY, value.angularVelocity());
+        NativeGeometry.writeVec3(target, NativeAbi.MotionState.LINEAR_VELOCITY, value.linearVelocity());
+        NativeGeometry.writeVec3(target, NativeAbi.MotionState.ANGULAR_VELOCITY, value.angularVelocity());
         target.set(JAVA_FLOAT, NativeAbi.MotionState.ENGINE_SPEED_RADIANS, value.engineSpeedRadians());
         target.set(JAVA_INT, NativeAbi.MotionState.GEAR, value.gear());
     }
 
     public static MotionState readState(MemorySegment source) {
         return new MotionState(
-                NativeMemory.readVec3(source, NativeAbi.MotionState.TRANSFORM),
-                NativeMemory.readVec3(source, NativeAbi.MotionState.TRANSFORM + 12),
-                NativeMemory.readVec3(source, NativeAbi.MotionState.TRANSFORM + 24),
-                NativeMemory.readVec3(source, NativeAbi.MotionState.LINEAR_VELOCITY),
-                NativeMemory.readVec3(source, NativeAbi.MotionState.ANGULAR_VELOCITY),
+                NativeGeometry.readVec3(source, NativeAbi.MotionState.TRANSFORM),
+                NativeGeometry.readVec3(source, NativeAbi.MotionState.TRANSFORM + 12),
+                NativeGeometry.readVec3(source, NativeAbi.MotionState.TRANSFORM + 24),
+                NativeGeometry.readVec3(source, NativeAbi.MotionState.LINEAR_VELOCITY),
+                NativeGeometry.readVec3(source, NativeAbi.MotionState.ANGULAR_VELOCITY),
                 source.get(JAVA_FLOAT, NativeAbi.MotionState.ENGINE_SPEED_RADIANS),
                 source.get(JAVA_INT, NativeAbi.MotionState.GEAR));
     }
@@ -68,8 +68,8 @@ public final class NativeMotionMemory {
 
     public static void writeEnvironment(MemorySegment target, MotionEnvironment value) {
         header(target, NativeAbi.MotionEnvironment.SIZE);
-        NativeMemory.writeVec3(target, NativeAbi.MotionEnvironment.GRAVITY, value.gravity());
-        NativeMemory.writeVec3(target, NativeAbi.MotionEnvironment.SURFACE_NORMAL, value.surfaceNormal());
+        NativeGeometry.writeVec3(target, NativeAbi.MotionEnvironment.GRAVITY, value.gravity());
+        NativeGeometry.writeVec3(target, NativeAbi.MotionEnvironment.SURFACE_NORMAL, value.surfaceNormal());
         target.set(JAVA_FLOAT, NativeAbi.MotionEnvironment.SURFACE_FRICTION, value.surfaceFriction());
         target.set(JAVA_FLOAT, NativeAbi.MotionEnvironment.FLUID_DENSITY, value.fluidDensity());
         target.set(JAVA_INT, NativeAbi.MotionEnvironment.GROUNDED, value.grounded() ? 1 : 0);
@@ -77,8 +77,8 @@ public final class NativeMotionMemory {
 
     public static MotionEnvironment readEnvironment(MemorySegment source) {
         return new MotionEnvironment(
-                NativeMemory.readVec3(source, NativeAbi.MotionEnvironment.GRAVITY),
-                NativeMemory.readVec3(source, NativeAbi.MotionEnvironment.SURFACE_NORMAL),
+                NativeGeometry.readVec3(source, NativeAbi.MotionEnvironment.GRAVITY),
+                NativeGeometry.readVec3(source, NativeAbi.MotionEnvironment.SURFACE_NORMAL),
                 source.get(JAVA_FLOAT, NativeAbi.MotionEnvironment.SURFACE_FRICTION),
                 source.get(JAVA_FLOAT, NativeAbi.MotionEnvironment.FLUID_DENSITY),
                 source.get(JAVA_INT, NativeAbi.MotionEnvironment.GROUNDED) != 0);
@@ -87,8 +87,8 @@ public final class NativeMotionMemory {
     public static void writeStep(MemorySegment target, MotionStep value) {
         header(target, NativeAbi.MotionStep.SIZE);
         writeState(target.asSlice(NativeAbi.MotionStep.STATE, NativeAbi.MotionState.SIZE), value.state());
-        NativeMemory.writeVec3(target, NativeAbi.MotionStep.LINEAR_ACCELERATION, value.linearAcceleration());
-        NativeMemory.writeVec3(target, NativeAbi.MotionStep.ANGULAR_ACCELERATION, value.angularAcceleration());
+        NativeGeometry.writeVec3(target, NativeAbi.MotionStep.LINEAR_ACCELERATION, value.linearAcceleration());
+        NativeGeometry.writeVec3(target, NativeAbi.MotionStep.ANGULAR_ACCELERATION, value.angularAcceleration());
         target.set(JAVA_FLOAT, NativeAbi.MotionStep.TRACTION_USAGE, value.tractionUsage());
         target.set(JAVA_FLOAT, NativeAbi.MotionStep.ROLLOVER_RISK, value.rolloverRisk());
         target.set(JAVA_INT, NativeAbi.MotionStep.STALLED, value.stalled() ? 1 : 0);
@@ -97,8 +97,8 @@ public final class NativeMotionMemory {
     public static MotionStep readStep(MemorySegment source) {
         return new MotionStep(
                 readState(source.asSlice(NativeAbi.MotionStep.STATE, NativeAbi.MotionState.SIZE)),
-                NativeMemory.readVec3(source, NativeAbi.MotionStep.LINEAR_ACCELERATION),
-                NativeMemory.readVec3(source, NativeAbi.MotionStep.ANGULAR_ACCELERATION),
+                NativeGeometry.readVec3(source, NativeAbi.MotionStep.LINEAR_ACCELERATION),
+                NativeGeometry.readVec3(source, NativeAbi.MotionStep.ANGULAR_ACCELERATION),
                 source.get(JAVA_FLOAT, NativeAbi.MotionStep.TRACTION_USAGE),
                 source.get(JAVA_FLOAT, NativeAbi.MotionStep.ROLLOVER_RISK),
                 source.get(JAVA_INT, NativeAbi.MotionStep.STALLED) != 0);
@@ -135,13 +135,13 @@ public final class NativeMotionMemory {
     public static void writeSixDofMotion(MemorySegment target, SixDofMotionConfig value) {
         header(target, NativeAbi.SixDofMotionSettings.SIZE);
         target.set(JAVA_FLOAT, NativeAbi.SixDofMotionSettings.MASS, value.mass());
-        NativeMemory.writeVec3(target, NativeAbi.SixDofMotionSettings.INERTIA, value.inertia());
+        NativeGeometry.writeVec3(target, NativeAbi.SixDofMotionSettings.INERTIA, value.inertia());
         target.set(JAVA_FLOAT, NativeAbi.SixDofMotionSettings.MAXIMUM_THRUST, value.maximumThrust());
         target.set(JAVA_FLOAT, NativeAbi.SixDofMotionSettings.MAXIMUM_LIFT, value.maximumLift());
         target.set(JAVA_FLOAT, NativeAbi.SixDofMotionSettings.WING_AREA, value.wingArea());
         target.set(JAVA_FLOAT, NativeAbi.SixDofMotionSettings.LIFT_COEFFICIENT, value.liftCoefficient());
         target.set(JAVA_FLOAT, NativeAbi.SixDofMotionSettings.DRAG_COEFFICIENT, value.dragCoefficient());
-        NativeMemory.writeVec3(
+        NativeGeometry.writeVec3(
                 target, NativeAbi.SixDofMotionSettings.MAXIMUM_CONTROL_TORQUE, value.maximumControlTorque());
         target.set(JAVA_FLOAT, NativeAbi.SixDofMotionSettings.STALL_SPEED, value.stallSpeed());
         target.set(JAVA_FLOAT, NativeAbi.SixDofMotionSettings.GRAVITY_SCALE, value.gravityScale());

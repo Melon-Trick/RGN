@@ -7,14 +7,15 @@ import static java.lang.foreign.ValueLayout.JAVA_LONG;
 import fr.vriege.beyondthestar.geometry.Bounds3;
 import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
+import fr.vriege.beyondthestar.internal.NativeGeometry;
 import fr.vriege.beyondthestar.internal.NativeHandles;
 import fr.vriege.beyondthestar.internal.NativeIncremental;
 import fr.vriege.beyondthestar.internal.NativeInspection;
-import fr.vriege.beyondthestar.internal.NativeMemory;
 import fr.vriege.beyondthestar.internal.NativeQueries;
 import fr.vriege.beyondthestar.internal.NativeQueryCapabilities;
 import fr.vriege.beyondthestar.internal.NativeTrajectoryConstraint;
 import fr.vriege.beyondthestar.internal.NativeVolumeView;
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
 import fr.vriege.beyondthestar.navigation.inspection.InspectableNavigation;
 import fr.vriege.beyondthestar.navigation.inspection.InspectionConfig;
 import fr.vriege.beyondthestar.navigation.inspection.NavigationInspection;
@@ -97,13 +98,13 @@ public final class NavigationProvider extends NativeResource implements Queryabl
     public Info info() {
         return withBorrowedHandle(owner -> {
             try (var arena = Arena.ofConfined()) {
-                var out = NativeMemory.structure(arena, NativeAbi.ProviderInfo.SIZE);
+                var out = NativeStructures.structure(arena, NativeAbi.ProviderInfo.SIZE);
                 nativeFunctions().providerInfo(owner, out);
                 return new Info(
                         out.get(JAVA_LONG, NativeAbi.ProviderInfo.DOMAIN),
                         new Bounds3(
-                                NativeMemory.readVec3(out, NativeAbi.ProviderInfo.BOUNDS),
-                                NativeMemory.readVec3(out, NativeAbi.ProviderInfo.BOUNDS + NativeAbi.Size.VEC3)),
+                                NativeGeometry.readVec3(out, NativeAbi.ProviderInfo.BOUNDS),
+                                NativeGeometry.readVec3(out, NativeAbi.ProviderInfo.BOUNDS + NativeAbi.Size.VEC3)),
                         out.get(JAVA_INT, NativeAbi.ProviderInfo.VALID) != 0,
                         out.get(JAVA_LONG, NativeAbi.ProviderInfo.REVISION),
                         out.get(JAVA_INT, NativeAbi.ProviderInfo.HAS_QUERY_REVISION) == 0
@@ -167,7 +168,7 @@ public final class NavigationProvider extends NativeResource implements Queryabl
         Objects.requireNonNull(reader, "reader");
         return withBorrowedHandle(owner -> {
             try (Arena arena = Arena.ofConfined()) {
-                var data = NativeMemory.structure(arena, NativeAbi.PluginVolumeView.SIZE);
+                var data = NativeStructures.structure(arena, NativeAbi.PluginVolumeView.SIZE);
                 nativeFunctions().providerVolumeView(owner, data);
                 var thread = Thread.currentThread();
                 Runnable guard = () -> {

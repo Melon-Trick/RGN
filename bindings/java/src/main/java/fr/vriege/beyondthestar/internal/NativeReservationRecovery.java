@@ -6,6 +6,7 @@ import static java.lang.foreign.ValueLayout.JAVA_FLOAT;
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
 import fr.vriege.beyondthestar.navigation.coordination.MotionSchedule;
 import fr.vriege.beyondthestar.navigation.coordination.ReservationConflict;
 import fr.vriege.beyondthestar.navigation.coordination.ReservationRecovery;
@@ -96,7 +97,7 @@ public final class NativeReservationRecovery {
             MemorySegment cbsSettings) {}
 
     public static Buffers allocate(Arena arena, int count, ReservationRecoveryConfig config) {
-        var settings = NativeMemory.structure(arena, NativeAbi.ReservationRecoverySettings.SIZE);
+        var settings = NativeStructures.structure(arena, NativeAbi.ReservationRecoverySettings.SIZE);
         settings.set(JAVA_INT, NativeAbi.ReservationRecoverySettings.BRAKING, config.braking() ? 1 : 0);
         settings.set(JAVA_INT, NativeAbi.ReservationRecoverySettings.DELAY_DEPARTURE, config.delayDeparture() ? 1 : 0);
         settings.set(JAVA_FLOAT, NativeAbi.ReservationRecoverySettings.TIME_STEP, config.timeStep());
@@ -117,12 +118,12 @@ public final class NativeReservationRecovery {
         settings.set(ADDRESS, NativeAbi.ReservationRecoverySettings.CBS_SETTINGS, cbsSettings);
         var schedules = arena.allocate(Math.multiplyExact((long) count, NativeAbi.ReservationRecoverySchedule.SIZE), 8);
         var points = arena.allocate(Math.multiplyExact(config.maximumPoints(), NativeAbi.TimedPoint.SIZE), 8);
-        var info = NativeMemory.structure(arena, NativeAbi.ReservationRecoveryInfo.SIZE);
+        var info = NativeStructures.structure(arena, NativeAbi.ReservationRecoveryInfo.SIZE);
         return new Buffers(settings, schedules, points, info, cbsSettings);
     }
 
     public static MemorySegment descriptor(Arena arena, Buffers buffers, int count) {
-        var output = NativeMemory.structure(arena, NativeAbi.ReservationRecoveryBuffer.SIZE);
+        var output = NativeStructures.structure(arena, NativeAbi.ReservationRecoveryBuffer.SIZE);
         output.set(ADDRESS, NativeAbi.ReservationRecoveryBuffer.SCHEDULES, buffers.schedules());
         output.set(JAVA_LONG, NativeAbi.ReservationRecoveryBuffer.SCHEDULE_CAPACITY, count);
         output.set(ADDRESS, NativeAbi.ReservationRecoveryBuffer.POINTS, buffers.points());

@@ -6,6 +6,7 @@ import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
 import fr.vriege.beyondthestar.geometry.Vec3;
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
 import fr.vriege.beyondthestar.navigation.trajectory.SmoothingConfig;
 import fr.vriege.beyondthestar.navigation.trajectory.SmoothingContext;
 import fr.vriege.beyondthestar.navigation.trajectory.SmoothingMode;
@@ -39,7 +40,7 @@ public final class NativeSmoothingStrategy implements AutoCloseable {
         owner = new NativeCallbackOwner(strategy);
         if (strategy == null) return;
         try (Arena arena = Arena.ofConfined()) {
-            var settings = NativeMemory.structure(arena, NativeAbi.SmoothingStrategySettings.SIZE);
+            var settings = NativeStructures.structure(arena, NativeAbi.SmoothingStrategySettings.SIZE);
             settings.set(ADDRESS, NativeAbi.SmoothingStrategySettings.USER_DATA, owner.token());
             settings.set(ADDRESS, NativeAbi.SmoothingStrategySettings.PROPOSE, PROPOSE);
             settings.set(ADDRESS, NativeAbi.SmoothingStrategySettings.RETAIN, NativeCallbackOwner.RETAIN);
@@ -88,7 +89,7 @@ public final class NativeSmoothingStrategy implements AutoCloseable {
             long bytes = Math.multiplyExact((long) count, NativeAbi.Size.VEC3);
             var source = c.get(ADDRESS, NativeAbi.SmoothingContext.SOURCE_KNOTS).reinterpret(bytes);
             var points = new ArrayList<Vec3>(count);
-            for (int i = 0; i < count; ++i) points.add(NativeMemory.readVec3(source, (long) i * NativeAbi.Size.VEC3));
+            for (int i = 0; i < count; ++i) points.add(NativeGeometry.readVec3(source, (long) i * NativeAbi.Size.VEC3));
             var s = c.asSlice(NativeAbi.SmoothingContext.SETTINGS, 24);
             var settings = new SmoothingConfig(
                     SmoothingMode.fromNative(s.get(JAVA_INT, NativeAbi.SmoothingConfig.MODE)),
@@ -111,7 +112,7 @@ public final class NativeSmoothingStrategy implements AutoCloseable {
                 throw new IllegalArgumentException("smoothing must preserve knot count");
             var target = output.reinterpret(bytes);
             for (int i = 0; i < count; ++i)
-                NativeMemory.writeVec3(target, (long) i * NativeAbi.Size.VEC3, proposed.get(i));
+                NativeGeometry.writeVec3(target, (long) i * NativeAbi.Size.VEC3, proposed.get(i));
             return 0;
         } catch (Throwable failure) {
             return NativeCallbackOwner.failed(token, failure);

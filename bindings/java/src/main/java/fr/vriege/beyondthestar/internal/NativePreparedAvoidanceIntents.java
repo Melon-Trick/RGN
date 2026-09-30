@@ -3,6 +3,7 @@ package fr.vriege.beyondthestar.internal;
 import static java.lang.foreign.ValueLayout.ADDRESS;
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
 import fr.vriege.beyondthestar.navigation.avoidance.AvoidanceIntentCapture;
 import fr.vriege.beyondthestar.navigation.avoidance.AvoidanceIntentCaptureStart;
 import fr.vriege.beyondthestar.navigation.avoidance.AvoidanceIntentConfig;
@@ -93,7 +94,7 @@ public final class NativePreparedAvoidanceIntents {
     public static Optional<AvoidanceIntentResult> diagnostic(NativeFunctions functions, MemorySegment work) {
         try (var arena = Arena.ofConfined()) {
             var ready = arena.allocate(JAVA_INT);
-            var info = NativeMemory.structure(arena, NativeAbi.AvoidanceIntentInfo.SIZE);
+            var info = NativeStructures.structure(arena, NativeAbi.AvoidanceIntentInfo.SIZE);
             functions.preparedAvoidanceIntentsInfo(work, ready, info);
             return ready.get(JAVA_INT, 0) == 0
                     ? Optional.empty()

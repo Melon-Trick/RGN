@@ -7,7 +7,6 @@ import fr.vriege.beyondthestar.geometry.Vec3;
 import fr.vriege.beyondthestar.internal.NativeAvoidanceMemory;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.internal.NativeGeometry;
-import fr.vriege.beyondthestar.internal.NativeMemory;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.Objects;
@@ -69,7 +68,7 @@ public final class ContextSteering extends AvoidanceSystem {
         try (Arena arena = Arena.ofConfined()) {
             var output = arena.allocate(JAVA_LONG);
             var motion = arena.allocate(12, 4);
-            NativeMemory.writeVec3(motion, 0, Objects.requireNonNull(velocity));
+            NativeGeometry.writeVec3(motion, 0, Objects.requireNonNull(velocity));
             nativeFunctions()
                     .contextSteeringAddObstacle(
                             handle(),

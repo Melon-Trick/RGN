@@ -21,8 +21,8 @@ public final class NativeQueryPolicyMemory {
                 c.get(JAVA_LONG, NativeAbi.QueryPolicyContext.REVISION),
                 c.get(JAVA_LONG, NativeAbi.QueryPolicyContext.REFERENCE_FRAME),
                 c.get(JAVA_LONG, NativeAbi.QueryPolicyContext.FRAME_REVISION),
-                NativeMemory.readVec3(c, NativeAbi.QueryPolicyContext.FROM),
-                NativeMemory.readVec3(c, NativeAbi.QueryPolicyContext.TO),
+                NativeGeometry.readVec3(c, NativeAbi.QueryPolicyContext.FROM),
+                NativeGeometry.readVec3(c, NativeAbi.QueryPolicyContext.TO),
                 c.get(JAVA_LONG, NativeAbi.QueryPolicyContext.FROM_REFERENCE),
                 c.get(JAVA_LONG, NativeAbi.QueryPolicyContext.TO_REFERENCE),
                 OPERATIONS[c.get(JAVA_INT, NativeAbi.QueryPolicyContext.OPERATION)],
@@ -35,8 +35,8 @@ public final class NativeQueryPolicyMemory {
         c.set(JAVA_LONG, NativeAbi.QueryPolicyContext.REVISION, value.revision());
         c.set(JAVA_LONG, NativeAbi.QueryPolicyContext.REFERENCE_FRAME, value.referenceFrame());
         c.set(JAVA_LONG, NativeAbi.QueryPolicyContext.FRAME_REVISION, value.frameRevision());
-        NativeMemory.writeVec3(c, NativeAbi.QueryPolicyContext.FROM, value.from());
-        NativeMemory.writeVec3(c, NativeAbi.QueryPolicyContext.TO, value.to());
+        NativeGeometry.writeVec3(c, NativeAbi.QueryPolicyContext.FROM, value.from());
+        NativeGeometry.writeVec3(c, NativeAbi.QueryPolicyContext.TO, value.to());
         c.set(JAVA_LONG, NativeAbi.QueryPolicyContext.FROM_REFERENCE, value.fromReference());
         c.set(JAVA_LONG, NativeAbi.QueryPolicyContext.TO_REFERENCE, value.toReference());
         c.set(

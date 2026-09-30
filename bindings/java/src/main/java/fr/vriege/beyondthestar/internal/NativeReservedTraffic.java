@@ -1,5 +1,6 @@
 package fr.vriege.beyondthestar.internal;
 
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
 import fr.vriege.beyondthestar.navigation.coordination.ReservationRecoveryConfig;
 import fr.vriege.beyondthestar.navigation.coordination.ReservedTrafficResult;
 import fr.vriege.beyondthestar.navigation.engine.TrafficConfig;
@@ -24,7 +25,7 @@ public final class NativeReservedTraffic {
         return NativePlaybackSchedule.withPredictors(functions, predictors, (arena, callbacks, contexts) -> {
             var current = NativeReservationRecovery.allocate(arena, count, recovery);
             var candidate = NativeReservationRecovery.allocate(arena, count, recovery);
-            var info = NativeMemory.structure(arena, NativeAbi.TrafficInfo.SIZE);
+            var info = NativeStructures.structure(arena, NativeAbi.TrafficInfo.SIZE);
             return NativeReservationCbs.borrow(
                     functions,
                     recovery,

@@ -26,6 +26,9 @@ if(PROJECT_IS_TOP_LEVEL)
         add_test(NAME beyond-the-stars.java-parity-guard
             COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test/test_java_api_parity.py")
         set_tests_properties(beyond-the-stars.java-parity-guard PROPERTIES LABELS "bindings;regression" TIMEOUT 60)
+        add_test(NAME beyond-the-stars.java-transport-boundaries
+            COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test/test_java_transport.py")
+        set_tests_properties(beyond-the-stars.java-transport-boundaries PROPERTIES LABELS "architecture;bindings")
         if(WIN32)
             add_test(NAME beyond-the-stars.java-output-safety
                 COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test/test_java_runner_output.py")

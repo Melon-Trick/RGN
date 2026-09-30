@@ -6,6 +6,8 @@ import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
 import fr.vriege.beyondthestar.geometry.Bounds3;
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
+import fr.vriege.beyondthestar.internal.surface.NativeSurfaceCodec;
 import fr.vriege.beyondthestar.navigation.engine.SurfaceNavigationConfig;
 import fr.vriege.beyondthestar.navigation.world.SurfaceStreamingConfig;
 import fr.vriege.beyondthestar.navigation.world.SurfaceTileLoader;
@@ -31,7 +33,7 @@ public final class NativeSurfaceStreaming {
 
     public static MemorySegment settings(Arena arena, SurfaceStreamingConfig config) {
         Objects.requireNonNull(config);
-        var result = NativeMemory.structure(arena, NativeAbi.SurfaceStreamingSettings.SIZE);
+        var result = NativeStructures.structure(arena, NativeAbi.SurfaceStreamingSettings.SIZE);
         result.set(JAVA_LONG, NativeAbi.SurfaceStreamingSettings.MAXIMUM_LOADED_TILES, config.maximumLoadedTiles());
         result.set(JAVA_LONG, NativeAbi.SurfaceStreamingSettings.MEMORY_BUDGET_BYTES, config.memoryBudgetBytes());
         var target = result.asSlice(
@@ -75,14 +77,14 @@ public final class NativeSurfaceStreaming {
         if (id == 0 || estimatedBytes < 0) throw new IllegalArgumentException("invalid Surface tile");
         try (var owner = new NativeCallbackOwner(new Binding(runtime, Objects.requireNonNull(loader)));
                 var arena = Arena.ofConfined()) {
-            var settings = NativeMemory.structure(arena, NativeAbi.SurfaceTileSettings.SIZE);
+            var settings = NativeStructures.structure(arena, NativeAbi.SurfaceTileSettings.SIZE);
             settings.set(JAVA_LONG, NativeAbi.SurfaceTileSettings.ID, id);
-            NativeMemory.writeBounds(settings, NativeAbi.SurfaceTileSettings.BOUNDS, Objects.requireNonNull(bounds));
+            NativeGeometry.writeBounds(settings, NativeAbi.SurfaceTileSettings.BOUNDS, Objects.requireNonNull(bounds));
             settings.set(JAVA_LONG, NativeAbi.SurfaceTileSettings.ESTIMATED_BYTES, estimatedBytes);
             var policy = settings.asSlice(NativeAbi.SurfaceTileSettings.BUILD, NativeAbi.Size.SURFACE_SETTINGS);
             policy.set(JAVA_INT, 0, NativeAbi.Size.SURFACE_SETTINGS);
             policy.set(JAVA_INT, 4, 1);
-            NativeMemory.writeSurfaceConfig(policy, Objects.requireNonNull(build));
+            NativeSurfaceCodec.writeSurfaceConfig(policy, Objects.requireNonNull(build));
             settings.set(ADDRESS, NativeAbi.SurfaceTileSettings.USER_DATA, owner.token());
             settings.set(ADDRESS, NativeAbi.SurfaceTileSettings.LOAD, LOAD);
             settings.set(ADDRESS, NativeAbi.SurfaceTileSettings.RETAIN, NativeCallbackOwner.RETAIN);

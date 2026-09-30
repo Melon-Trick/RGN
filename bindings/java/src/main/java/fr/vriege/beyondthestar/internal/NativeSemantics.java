@@ -4,6 +4,7 @@ import static java.lang.foreign.ValueLayout.JAVA_FLOAT;
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
 import fr.vriege.beyondthestar.navigation.world.SemanticArea;
 import fr.vriege.beyondthestar.navigation.world.SemanticKind;
 import fr.vriege.beyondthestar.navigation.world.SemanticPolicyConfig;
@@ -15,9 +16,9 @@ public final class NativeSemantics {
     private NativeSemantics() {}
 
     public static MemorySegment write(Arena arena, SemanticArea value) {
-        var out = NativeMemory.structure(arena, NativeAbi.SemanticArea.SIZE);
+        var out = NativeStructures.structure(arena, NativeAbi.SemanticArea.SIZE);
         out.set(JAVA_LONG, NativeAbi.SemanticArea.ID, value.id());
-        NativeMemory.writeBounds(out, NativeAbi.SemanticArea.BOUNDS, value.bounds());
+        NativeGeometry.writeBounds(out, NativeAbi.SemanticArea.BOUNDS, value.bounds());
         out.set(JAVA_LONG, NativeAbi.SemanticArea.ACTION, value.action());
         out.set(JAVA_LONG, NativeAbi.SemanticArea.USER_DATA, value.userData());
         out.set(JAVA_INT, NativeAbi.SemanticArea.SEMANTIC, value.semantic().ordinal());
@@ -30,7 +31,7 @@ public final class NativeSemantics {
     public static SemanticArea read(MemorySegment value) {
         return new SemanticArea(
                 value.get(JAVA_LONG, NativeAbi.SemanticArea.ID),
-                NativeMemory.readBounds(value, NativeAbi.SemanticArea.BOUNDS),
+                NativeGeometry.readBounds(value, NativeAbi.SemanticArea.BOUNDS),
                 SemanticKind.values()[value.get(JAVA_INT, NativeAbi.SemanticArea.SEMANTIC)],
                 value.get(JAVA_LONG, NativeAbi.SemanticArea.ACTION),
                 value.get(JAVA_FLOAT, NativeAbi.SemanticArea.TRAVERSAL_COST_MULTIPLIER),
@@ -40,7 +41,7 @@ public final class NativeSemantics {
     }
 
     public static MemorySegment policy(Arena arena, SemanticPolicyConfig value) {
-        var out = NativeMemory.structure(arena, NativeAbi.SemanticPolicySettings.SIZE);
+        var out = NativeStructures.structure(arena, NativeAbi.SemanticPolicySettings.SIZE);
         out.set(JAVA_INT, NativeAbi.SemanticPolicySettings.ALLOWED_SEMANTICS_MASK, value.allowedSemanticsMask());
         out.set(JAVA_INT, NativeAbi.SemanticPolicySettings.ALLOW_BLOCKED_AREAS, value.allowBlockedAreas() ? 1 : 0);
         return out;

@@ -6,7 +6,7 @@ import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
 import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
-import fr.vriege.beyondthestar.internal.NativeMemory;
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
 import fr.vriege.beyondthestar.runtime.NativeResource;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
@@ -38,7 +38,7 @@ public final class NavigationCorridor extends NativeResource {
      */
     public NavigationCorridorInfo info() {
         try (Arena arena = Arena.ofConfined()) {
-            MemorySegment info = NativeMemory.structure(arena, NativeAbi.Size.CORRIDOR_INFO);
+            MemorySegment info = NativeStructures.structure(arena, NativeAbi.Size.CORRIDOR_INFO);
             nativeFunctions().corridorInfo(handle(), info);
             return new NavigationCorridorInfo(
                     info.get(JAVA_LONG, NativeAbi.CorridorInfo.DOMAIN),

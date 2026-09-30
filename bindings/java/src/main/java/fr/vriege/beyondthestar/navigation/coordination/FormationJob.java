@@ -11,8 +11,8 @@ import fr.vriege.beyondthestar.internal.NativeFormation;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.internal.NativeGeometry;
 import fr.vriege.beyondthestar.internal.NativeHandles;
-import fr.vriege.beyondthestar.internal.NativeMemory;
 import fr.vriege.beyondthestar.internal.SerializedNativeJob;
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.List;
@@ -84,7 +84,7 @@ public final class FormationJob extends SerializedNativeJob {
             try (var arena = Arena.ofConfined()) {
                 var data = arena.allocate(NativeAbi.FormationAgent.SIZE, 8);
                 data.set(JAVA_LONG, NativeAbi.FormationAgent.ID, agent.id());
-                NativeMemory.writeVec3(data, NativeAbi.FormationAgent.POSITION, agent.position());
+                NativeGeometry.writeVec3(data, NativeAbi.FormationAgent.POSITION, agent.position());
                 data.set(JAVA_FLOAT, NativeAbi.FormationAgent.RADIUS, agent.radius());
                 data.set(JAVA_FLOAT, NativeAbi.FormationAgent.MAXIMUM_SPEED, agent.maximumSpeed());
                 data.set(JAVA_LONG, NativeAbi.FormationAgent.PREVIOUS_SLOT, agent.previousSlot());
@@ -180,7 +180,7 @@ public final class FormationJob extends SerializedNativeJob {
 
     private FormationInfo readInfo(MemorySegment value) {
         try (var arena = Arena.ofConfined()) {
-            var data = NativeMemory.structure(arena, NativeAbi.FormationInfo.SIZE);
+            var data = NativeStructures.structure(arena, NativeAbi.FormationInfo.SIZE);
             nativeFunctions().formationInfo(value, data);
             return NativeFormation.readInfo(data);
         }

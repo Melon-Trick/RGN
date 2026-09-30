@@ -6,6 +6,7 @@ import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
 import fr.vriege.beyondthestar.geometry.VoxelCoordinate;
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
 import fr.vriege.beyondthestar.navigation.query.QueryFeature;
 import fr.vriege.beyondthestar.navigation.query.QueryPolicyContext;
 import fr.vriege.beyondthestar.navigation.query.QueryServices;
@@ -81,7 +82,7 @@ public final class NativeQueryServices implements QueryServices {
     public float evaluate(QueryPolicyContext value) {
         guard.run();
         try (Arena arena = Arena.ofConfined()) {
-            var input = NativeMemory.structure(arena, NativeAbi.QueryPolicyContext.SIZE);
+            var input = NativeStructures.structure(arena, NativeAbi.QueryPolicyContext.SIZE);
             NativeQueryPolicyMemory.write(input, value);
             var output = arena.allocate(JAVA_FLOAT);
             check((int) policy.invokeExact(context, input, output));

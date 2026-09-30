@@ -14,7 +14,7 @@ public final class NativeGroundInfo {
     /** Decodes one initialized and populated native Ground summary. */
     public static GroundNavigationInfo read(MemorySegment info) {
         return new GroundNavigationInfo(
-                NativeMemory.readBounds(info, NativeAbi.GroundInfo.BOUNDS),
+                NativeGeometry.readBounds(info, NativeAbi.GroundInfo.BOUNDS),
                 info.get(JAVA_INT, NativeAbi.GroundInfo.WIDTH),
                 info.get(JAVA_INT, NativeAbi.GroundInfo.DEPTH),
                 info.get(JAVA_LONG, NativeAbi.GroundInfo.TRIANGLE_COUNT),

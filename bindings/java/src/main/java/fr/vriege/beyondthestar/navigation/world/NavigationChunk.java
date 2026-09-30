@@ -9,8 +9,9 @@ import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeArchiveIO;
 import fr.vriege.beyondthestar.internal.NativeArchiveMemory;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
+import fr.vriege.beyondthestar.internal.NativeGeometry;
 import fr.vriege.beyondthestar.internal.NativeHandles;
-import fr.vriege.beyondthestar.internal.NativeMemory;
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
 import fr.vriege.beyondthestar.runtime.NativeResource;
 import java.io.IOException;
 import java.io.OutputStream;
@@ -45,14 +46,14 @@ public final class NavigationChunk extends NativeResource {
      * @return copied metadata */
     public ChunkInfo info() {
         try (var arena = Arena.ofConfined()) {
-            var data = NativeMemory.structure(arena, NativeAbi.ChunkInfo.SIZE);
+            var data = NativeStructures.structure(arena, NativeAbi.ChunkInfo.SIZE);
             nativeFunctions().chunkGetInfo(handle(), data);
             return new ChunkInfo(
                     data.get(JAVA_LONG, NativeAbi.ChunkInfo.VOLUME_COUNT),
                     data.get(JAVA_LONG, NativeAbi.ChunkInfo.BOUNDARY_COUNT),
                     data.get(JAVA_INT, NativeAbi.ChunkInfo.HAS_BOUNDS) == 0
                             ? Optional.empty()
-                            : Optional.of(NativeMemory.readBounds(data, NativeAbi.ChunkInfo.BOUNDS)));
+                            : Optional.of(NativeGeometry.readBounds(data, NativeAbi.ChunkInfo.BOUNDS)));
         }
     }
     /** Reads the indexed native entry.
@@ -102,11 +103,15 @@ public final class NavigationChunk extends NativeResource {
         var points = List.copyOf(occupied);
         try (var arena = Arena.ofConfined()) {
             var bounds = arena.allocate(NativeAbi.Size.AABB, 4);
-            NativeMemory.writeBounds(bounds, 0, area);
-            var stats = NativeMemory.structure(arena, NativeAbi.ChunkUpdateStats.SIZE);
+            NativeGeometry.writeBounds(bounds, 0, area);
+            var stats = NativeStructures.structure(arena, NativeAbi.ChunkUpdateStats.SIZE);
             nativeFunctions()
                     .chunkReplaceOccupied(
-                            handle(), bounds, NativeMemory.writeVoxelCoordinates(arena, points), points.size(), stats);
+                            handle(),
+                            bounds,
+                            NativeGeometry.writeVoxelCoordinates(arena, points),
+                            points.size(),
+                            stats);
             return new ChunkUpdateStats(
                     stats.get(JAVA_LONG, NativeAbi.ChunkUpdateStats.VOLUMES_TOUCHED),
                     stats.get(JAVA_LONG, NativeAbi.ChunkUpdateStats.VOXELS_CHANGED),

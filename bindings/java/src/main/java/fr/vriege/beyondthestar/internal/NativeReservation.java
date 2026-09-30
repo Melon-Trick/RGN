@@ -25,6 +25,6 @@ public final class NativeReservation {
         out.set(JAVA_LONG, NativeAbi.DrivenReservationBody.REVISION, binding.revision());
         out.set(JAVA_LONG, NativeAbi.DrivenReservationBody.IDENTITY, binding.identity());
         out.set(JAVA_FLOAT, NativeAbi.DrivenReservationBody.RADIUS, binding.radius());
-        NativeMemory.writeVec3(out, NativeAbi.DrivenReservationBody.CENTER_OFFSET, binding.centerOffset());
+        NativeGeometry.writeVec3(out, NativeAbi.DrivenReservationBody.CENTER_OFFSET, binding.centerOffset());
     }
 }

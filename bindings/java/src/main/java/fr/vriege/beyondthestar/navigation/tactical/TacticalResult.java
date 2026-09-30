@@ -8,9 +8,10 @@ import fr.vriege.beyondthestar.geometry.Bounds3;
 import fr.vriege.beyondthestar.geometry.Vec3;
 import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
+import fr.vriege.beyondthestar.internal.NativeGeometry;
 import fr.vriege.beyondthestar.internal.NativeHandles;
-import fr.vriege.beyondthestar.internal.NativeMemory;
 import fr.vriege.beyondthestar.internal.NativeTactical;
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
 import fr.vriege.beyondthestar.runtime.NativeResource;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
@@ -60,7 +61,7 @@ public final class TacticalResult extends NativeResource {
      * @return native outcome */
     public Info info() {
         try (var arena = Arena.ofConfined()) {
-            var out = NativeMemory.structure(arena, NativeAbi.TacticalInfo.SIZE);
+            var out = NativeStructures.structure(arena, NativeAbi.TacticalInfo.SIZE);
             nativeFunctions().tacticalInfo(handle(), out);
             return new Info(
                     TacticalBuildStatus.values()[out.get(JAVA_INT, NativeAbi.TacticalInfo.STATUS)],
@@ -80,13 +81,13 @@ public final class TacticalResult extends NativeResource {
     public Region region(long index) {
         if (index < 0) throw new IndexOutOfBoundsException("negative region index");
         try (var arena = Arena.ofConfined()) {
-            var out = NativeMemory.structure(arena, NativeAbi.TacticalRegion.SIZE);
+            var out = NativeStructures.structure(arena, NativeAbi.TacticalRegion.SIZE);
             nativeFunctions().tacticalRegion(handle(), index, out);
-            var bounds = NativeMemory.readBounds(out, NativeAbi.TacticalRegion.BOUNDS);
+            var bounds = NativeGeometry.readBounds(out, NativeAbi.TacticalRegion.BOUNDS);
             return new Region(
                     Integer.toUnsignedLong(out.get(JAVA_INT, NativeAbi.TacticalRegion.ID)),
                     bounds,
-                    NativeMemory.readVec3(out, NativeAbi.TacticalRegion.CENTER),
+                    NativeGeometry.readVec3(out, NativeAbi.TacticalRegion.CENTER),
                     out.get(JAVA_LONG, NativeAbi.TacticalRegion.VOXEL_COUNT),
                     indices(arena, index, false, out.get(JAVA_LONG, NativeAbi.TacticalRegion.ADJACENT_COUNT)),
                     indices(arena, index, true, out.get(JAVA_LONG, NativeAbi.TacticalRegion.VISIBLE_COUNT)));
@@ -125,7 +126,7 @@ public final class TacticalResult extends NativeResource {
                 long offset = (long) i * NativeAbi.TacticalCandidate.SIZE;
                 result.add(new Candidate(
                         Integer.toUnsignedLong(out.get(JAVA_INT, offset + NativeAbi.TacticalCandidate.REGION)),
-                        NativeMemory.readVec3(out, offset + NativeAbi.TacticalCandidate.POSITION),
+                        NativeGeometry.readVec3(out, offset + NativeAbi.TacticalCandidate.POSITION),
                         out.get(JAVA_FLOAT, offset + NativeAbi.TacticalCandidate.SCORE),
                         out.get(JAVA_LONG, offset + NativeAbi.TacticalCandidate.VISIBLE_OBSERVER_COUNT)));
             }

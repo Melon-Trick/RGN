@@ -4,6 +4,7 @@ import static java.lang.foreign.ValueLayout.ADDRESS;
 import static java.lang.foreign.ValueLayout.JAVA_FLOAT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
 import fr.vriege.beyondthestar.navigation.query.QueryExpansionListener;
 import fr.vriege.beyondthestar.navigation.query.QueryObserver;
 import java.lang.foreign.Arena;
@@ -29,7 +30,7 @@ public final class NativeQueryObserver {
     public static QueryObserver create(NativeFunctions functions, QueryExpansionListener listener) {
         var owner = new NativeCallbackOwner(Objects.requireNonNull(listener));
         try (Arena arena = Arena.ofConfined()) {
-            var settings = NativeMemory.structure(arena, NativeAbi.QueryObserverSettings.SIZE);
+            var settings = NativeStructures.structure(arena, NativeAbi.QueryObserverSettings.SIZE);
             settings.set(ADDRESS, NativeAbi.QueryObserverSettings.USER_DATA, owner.token());
             settings.set(ADDRESS, NativeAbi.QueryObserverSettings.EXPANDED, EXPANDED);
             settings.set(ADDRESS, NativeAbi.QueryObserverSettings.RETAIN, NativeCallbackOwner.RETAIN);

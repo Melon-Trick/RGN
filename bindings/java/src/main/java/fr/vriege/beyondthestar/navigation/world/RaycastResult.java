@@ -8,8 +8,9 @@ import fr.vriege.beyondthestar.geometry.Vec3;
 import fr.vriege.beyondthestar.geometry.VoxelCoordinate;
 import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
-import fr.vriege.beyondthestar.internal.NativeMemory;
+import fr.vriege.beyondthestar.internal.NativeGeometry;
 import fr.vriege.beyondthestar.internal.NativeRaycasts;
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
 import fr.vriege.beyondthestar.runtime.NativeResource;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
@@ -49,14 +50,14 @@ public final class RaycastResult extends NativeResource {
      * @return immutable metadata */
     public Info info() {
         try (var arena = Arena.ofConfined()) {
-            var data = NativeMemory.structure(arena, NativeAbi.RaycastInfo.SIZE);
+            var data = NativeStructures.structure(arena, NativeAbi.RaycastInfo.SIZE);
             nativeFunctions().raycastInfo(handle(), data);
             return new Info(
                     data.get(JAVA_INT, NativeAbi.RaycastInfo.BLOCKED) != 0,
                     data.get(JAVA_FLOAT, NativeAbi.RaycastInfo.FRACTION),
-                    NativeMemory.readVec3(data, NativeAbi.RaycastInfo.POSITION),
-                    NativeMemory.readVec3(data, NativeAbi.RaycastInfo.NORMAL),
-                    NativeMemory.readVoxelCoordinate(data, NativeAbi.RaycastInfo.VOXEL),
+                    NativeGeometry.readVec3(data, NativeAbi.RaycastInfo.POSITION),
+                    NativeGeometry.readVec3(data, NativeAbi.RaycastInfo.NORMAL),
+                    NativeGeometry.readVoxelCoordinate(data, NativeAbi.RaycastInfo.VOXEL),
                     data.get(JAVA_LONG, NativeAbi.RaycastInfo.VISITED_VOXEL_COUNT),
                     data.get(JAVA_LONG, NativeAbi.RaycastInfo.VOLUME),
                     data.get(JAVA_LONG, NativeAbi.RaycastInfo.TRAVERSAL_COUNT),

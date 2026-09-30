@@ -4,7 +4,8 @@ import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
 import fr.vriege.beyondthestar.internal.NativeAbi;
-import fr.vriege.beyondthestar.internal.NativeMemory;
+import fr.vriege.beyondthestar.internal.NativeGeometry;
+import fr.vriege.beyondthestar.internal.motion.control.NativeControllerCodec;
 import fr.vriege.beyondthestar.runtime.NativeStatus;
 import java.lang.foreign.MemorySegment;
 
@@ -17,11 +18,11 @@ final class NativeEngineFrames {
                 value.get(JAVA_LONG, NativeAbi.EngineFrame.REQUEST_ID),
                 NavigationEngineAgentState.fromNative(value.get(JAVA_INT, NativeAbi.EngineFrame.STATE)),
                 NativeStatus.fromNative(value.get(JAVA_INT, NativeAbi.EngineFrame.PATH_STATUS)),
-                NativeMemory.readMovementCommand(value, NativeAbi.EngineFrame.MOVEMENT),
-                NativeMemory.readVec3(value, NativeAbi.EngineFrame.DESTINATION),
+                NativeControllerCodec.readMovementCommand(value, NativeAbi.EngineFrame.MOVEMENT),
+                NativeGeometry.readVec3(value, NativeAbi.EngineFrame.DESTINATION),
                 value.get(JAVA_LONG, NativeAbi.EngineFrame.SEGMENT_INDEX),
                 value.get(JAVA_LONG, NativeAbi.EngineFrame.SEGMENT_COUNT),
                 value.get(JAVA_INT, NativeAbi.EngineFrame.HAS_TRANSITION) != 0,
-                NativeMemory.readMovementProgress(value, NativeAbi.EngineFrame.PROGRESS));
+                NativeControllerCodec.readMovementProgress(value, NativeAbi.EngineFrame.PROGRESS));
     }
 }

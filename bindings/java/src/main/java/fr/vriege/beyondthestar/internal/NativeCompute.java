@@ -3,6 +3,7 @@ package fr.vriege.beyondthestar.internal;
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
 import fr.vriege.beyondthestar.navigation.world.ComputeBackend;
 import fr.vriege.beyondthestar.navigation.world.ComputeCapabilities;
 import fr.vriege.beyondthestar.navigation.world.IncrementalAlgorithm;
@@ -19,7 +20,7 @@ public final class NativeCompute {
         Objects.requireNonNull(backend);
         Objects.requireNonNull(algorithm);
         try (var arena = Arena.ofConfined()) {
-            var result = NativeMemory.structure(arena, NativeAbi.ComputeCapabilities.SIZE);
+            var result = NativeStructures.structure(arena, NativeAbi.ComputeCapabilities.SIZE);
             runtime.computeCapabilities(backend.ordinal(), algorithm.ordinal(), result);
             int flags = result.get(JAVA_INT, NativeAbi.ComputeCapabilities.FLAGS);
             return new ComputeCapabilities(

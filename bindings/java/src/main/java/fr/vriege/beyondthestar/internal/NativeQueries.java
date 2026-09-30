@@ -3,6 +3,8 @@ package fr.vriege.beyondthestar.internal;
 import static java.lang.foreign.ValueLayout.ADDRESS;
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
+import fr.vriege.beyondthestar.internal.query.NativeQueryCodec;
 import fr.vriege.beyondthestar.navigation.query.NavigationPath;
 import fr.vriege.beyondthestar.navigation.query.PathQuery;
 import fr.vriege.beyondthestar.navigation.query.QueryObserver;
@@ -45,12 +47,12 @@ public final class NativeQueries {
             boolean synchronous) {
         try (NativeQueryPolicy policy = new NativeQueryPolicy(functions, query.customPolicy());
                 Arena arena = Arena.ofConfined()) {
-            MemorySegment request = NativeMemory.structure(arena, NativeAbi.ObservedPathQuery.SIZE);
-            NativeMemory.writePathQuery(request, 0, query);
+            MemorySegment request = NativeStructures.structure(arena, NativeAbi.ObservedPathQuery.SIZE);
+            NativeQueryCodec.writePathQuery(request, 0, query);
             policy.attach(request, 0);
             request.set(JAVA_INT, 0, NativeAbi.ObservedPathQuery.SIZE);
             request.set(ADDRESS, NativeAbi.ObservedPathQuery.OBSERVER, observer);
-            NativeMemory.writeTraversalCosts(
+            NativeQueryCodec.writeTraversalCosts(
                     request, NativeAbi.ObservedPathQuery.COSTS, query.policy().traversal());
             if (!synchronous) return operation.apply(request, arena);
             T result;

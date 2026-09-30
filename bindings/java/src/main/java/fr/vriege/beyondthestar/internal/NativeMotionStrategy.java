@@ -5,6 +5,7 @@ import static java.lang.foreign.ValueLayout.JAVA_FLOAT;
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
 import fr.vriege.beyondthestar.navigation.models.MotionStrategy;
 import java.lang.foreign.Arena;
 import java.lang.foreign.FunctionDescriptor;
@@ -34,7 +35,7 @@ public final class NativeMotionStrategy {
         byte[] bytes = Objects.requireNonNull(name, "name").getBytes(StandardCharsets.UTF_8);
         try (var owner = new NativeCallbackOwner(strategy);
                 Arena arena = Arena.ofConfined()) {
-            var settings = NativeMemory.structure(arena, NativeAbi.MotionModelSettings.SIZE);
+            var settings = NativeStructures.structure(arena, NativeAbi.MotionModelSettings.SIZE);
             var encoded = arena.allocate(Math.max(1, bytes.length));
             encoded.asSlice(0, bytes.length).copyFrom(MemorySegment.ofArray(bytes));
             settings.set(ADDRESS, NativeAbi.MotionModelSettings.NAME, encoded);

@@ -4,6 +4,7 @@ import static java.lang.foreign.ValueLayout.JAVA_FLOAT;
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
 import fr.vriege.beyondthestar.navigation.avoidance.AvoidanceAgentState;
 import fr.vriege.beyondthestar.navigation.avoidance.ContextAgentConfig;
 import fr.vriege.beyondthestar.navigation.avoidance.ContextConfig;
@@ -18,7 +19,7 @@ public final class NativeAvoidanceMemory {
     private NativeAvoidanceMemory() {}
 
     public static MemorySegment writeOrcaConfig(Arena arena, OrcaConfig config) {
-        var target = NativeMemory.structure(arena, Math.toIntExact(NativeAbi.OrcaSettings.SIZE));
+        var target = NativeStructures.structure(arena, Math.toIntExact(NativeAbi.OrcaSettings.SIZE));
         writeOrcaConfig(target, config);
         return target;
     }
@@ -33,25 +34,26 @@ public final class NativeAvoidanceMemory {
     }
 
     public static MemorySegment writeOrcaAgentConfig(Arena arena, OrcaAgentConfig config) {
-        var target = NativeMemory.structure(arena, Math.toIntExact(NativeAbi.OrcaAgentSettings.SIZE));
+        var target = NativeStructures.structure(arena, Math.toIntExact(NativeAbi.OrcaAgentSettings.SIZE));
         writeOrcaAgentConfig(target, config);
         return target;
     }
 
     private static void writeOrcaAgentConfig(MemorySegment target, OrcaAgentConfig config) {
         var shape = target.asSlice(NativeAbi.OrcaAgentSettings.SHAPE, NativeAbi.AvoidanceShape.SIZE);
-        NativeMemory.initializeHeader(shape, Math.toIntExact(NativeAbi.AvoidanceShape.SIZE));
+        NativeStructures.initializeHeader(shape, Math.toIntExact(NativeAbi.AvoidanceShape.SIZE));
         NativeGeometry.writeNavigationShape(shape, config.shape());
         target.set(JAVA_FLOAT, NativeAbi.OrcaAgentSettings.NEIGHBOUR_DISTANCE, config.neighbourDistance());
         target.set(JAVA_FLOAT, NativeAbi.OrcaAgentSettings.TIME_HORIZON, config.timeHorizon());
         target.set(JAVA_FLOAT, NativeAbi.OrcaAgentSettings.MAXIMUM_SPEED, config.maximumSpeed());
-        NativeMemory.writeVec3(target, NativeAbi.OrcaAgentSettings.VELOCITY, config.velocity());
+        NativeGeometry.writeVec3(target, NativeAbi.OrcaAgentSettings.VELOCITY, config.velocity());
         target.set(JAVA_LONG, NativeAbi.OrcaAgentSettings.MAXIMUM_NEIGHBOURS, config.maximumNeighbours());
-        NativeMemory.writeVec3(target, NativeAbi.OrcaAgentSettings.VELOCITY_PLANE_NORMAL, config.velocityPlaneNormal());
+        NativeGeometry.writeVec3(
+                target, NativeAbi.OrcaAgentSettings.VELOCITY_PLANE_NORMAL, config.velocityPlaneNormal());
     }
 
     public static MemorySegment writeContextConfig(Arena arena, ContextConfig config) {
-        var target = NativeMemory.structure(arena, Math.toIntExact(NativeAbi.ContextSteeringSettings.SIZE));
+        var target = NativeStructures.structure(arena, Math.toIntExact(NativeAbi.ContextSteeringSettings.SIZE));
         writeContextConfig(target, config);
         return target;
     }
@@ -71,19 +73,19 @@ public final class NativeAvoidanceMemory {
         target.set(JAVA_LONG, NativeAbi.ContextSteeringSettings.MAXIMUM_NEIGHBOURS, config.maximumNeighbours());
         var defaultPair =
                 target.asSlice(NativeAbi.ContextSteeringSettings.DEFAULT_PAIR, NativeAbi.ContextPairParameters.SIZE);
-        NativeMemory.initializeHeader(defaultPair, Math.toIntExact(NativeAbi.ContextPairParameters.SIZE));
+        NativeStructures.initializeHeader(defaultPair, Math.toIntExact(NativeAbi.ContextPairParameters.SIZE));
         writePairParameters(defaultPair, config.defaultPair());
     }
 
     public static MemorySegment writeContextAgentConfig(Arena arena, ContextAgentConfig config) {
-        var target = NativeMemory.structure(arena, Math.toIntExact(NativeAbi.ContextAgentSettings.SIZE));
+        var target = NativeStructures.structure(arena, Math.toIntExact(NativeAbi.ContextAgentSettings.SIZE));
         writeContextAgentConfig(target, config);
         return target;
     }
 
     private static void writeContextAgentConfig(MemorySegment target, ContextAgentConfig config) {
         var shape = target.asSlice(NativeAbi.ContextAgentSettings.SHAPE, NativeAbi.AvoidanceShape.SIZE);
-        NativeMemory.initializeHeader(shape, Math.toIntExact(NativeAbi.AvoidanceShape.SIZE));
+        NativeStructures.initializeHeader(shape, Math.toIntExact(NativeAbi.AvoidanceShape.SIZE));
         NativeGeometry.writeNavigationShape(shape, config.shape());
         target.set(JAVA_FLOAT, NativeAbi.ContextAgentSettings.MAXIMUM_SPEED, config.maximumSpeed());
         target.set(JAVA_FLOAT, NativeAbi.ContextAgentSettings.MAXIMUM_ACCELERATION, config.maximumAcceleration());
@@ -94,7 +96,7 @@ public final class NativeAvoidanceMemory {
     }
 
     public static MemorySegment writePairParameters(Arena arena, PairParameters config) {
-        var target = NativeMemory.structure(arena, Math.toIntExact(NativeAbi.ContextPairParameters.SIZE));
+        var target = NativeStructures.structure(arena, Math.toIntExact(NativeAbi.ContextPairParameters.SIZE));
         writePairParameters(target, config);
         return target;
     }
@@ -110,9 +112,9 @@ public final class NativeAvoidanceMemory {
 
     public static AvoidanceAgentState readState(MemorySegment source) {
         return new AvoidanceAgentState(
-                NativeMemory.readVec3(source, NativeAbi.AvoidanceAgentState.POSITION),
-                NativeMemory.readVec3(source, NativeAbi.AvoidanceAgentState.VELOCITY),
-                NativeMemory.readVec3(source, NativeAbi.AvoidanceAgentState.PREFERRED_VELOCITY),
+                NativeGeometry.readVec3(source, NativeAbi.AvoidanceAgentState.POSITION),
+                NativeGeometry.readVec3(source, NativeAbi.AvoidanceAgentState.VELOCITY),
+                NativeGeometry.readVec3(source, NativeAbi.AvoidanceAgentState.PREFERRED_VELOCITY),
                 source.get(JAVA_FLOAT, NativeAbi.AvoidanceAgentState.STUCK_TIME),
                 source.get(JAVA_INT, NativeAbi.AvoidanceAgentState.RECOVERING) != 0);
     }

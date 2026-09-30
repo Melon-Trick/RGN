@@ -8,7 +8,7 @@ import fr.vriege.beyondthestar.geometry.VoxelCoordinate;
 import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.internal.NativeGeometry;
-import fr.vriege.beyondthestar.internal.NativeMemory;
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
 import fr.vriege.beyondthestar.runtime.NativeResource;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
@@ -35,7 +35,7 @@ public final class NavigationOcclusion extends NativeResource {
      * @return metadata */
     public Info info() {
         try (var arena = Arena.ofConfined()) {
-            var out = NativeMemory.structure(arena, NativeAbi.OcclusionInfo.SIZE);
+            var out = NativeStructures.structure(arena, NativeAbi.OcclusionInfo.SIZE);
             nativeFunctions().occlusionInfo(handle(), out);
             return new Info(
                     out.get(JAVA_LONG, NativeAbi.OcclusionInfo.VOLUME_ID),
@@ -47,7 +47,7 @@ public final class NavigationOcclusion extends NativeResource {
     public void update(List<VoxelCoordinate> voxels) {
         var copy = List.copyOf(voxels);
         try (var arena = Arena.ofConfined()) {
-            nativeFunctions().occlusionUpdate(handle(), NativeMemory.writeVoxelCoordinates(arena, copy), copy.size());
+            nativeFunctions().occlusionUpdate(handle(), NativeGeometry.writeVoxelCoordinates(arena, copy), copy.size());
         }
     }
     /** Rasterizes a native primitive with explicit work admission.
@@ -78,7 +78,7 @@ public final class NavigationOcclusion extends NativeResource {
             long size = count.get(JAVA_LONG, 0);
             var out = arena.allocate(Math.max(1, Math.multiplyExact(size, NativeAbi.Size.INT3)), 4);
             nativeFunctions().occlusionCopyVoxels(handle(), out, size, count);
-            return NativeMemory.readVoxelCoordinates(out, count.get(JAVA_LONG, 0));
+            return NativeGeometry.readVoxelCoordinates(out, count.get(JAVA_LONG, 0));
         }
     }
 

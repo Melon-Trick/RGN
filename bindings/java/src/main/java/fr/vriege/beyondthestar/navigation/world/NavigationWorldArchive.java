@@ -7,8 +7,9 @@ import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeArchiveIO;
 import fr.vriege.beyondthestar.internal.NativeArchiveMemory;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
+import fr.vriege.beyondthestar.internal.NativeGeometry;
 import fr.vriege.beyondthestar.internal.NativeHandles;
-import fr.vriege.beyondthestar.internal.NativeMemory;
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
 import fr.vriege.beyondthestar.runtime.NativeResource;
 import java.io.IOException;
 import java.io.OutputStream;
@@ -37,7 +38,7 @@ public final class NavigationWorldArchive extends NativeResource {
      * @return copied counters */
     public WorldArchiveInfo info() {
         try (var arena = Arena.ofConfined()) {
-            var data = NativeMemory.structure(arena, NativeAbi.WorldArchiveInfo.SIZE);
+            var data = NativeStructures.structure(arena, NativeAbi.WorldArchiveInfo.SIZE);
             nativeFunctions().worldArchiveGetInfo(handle(), data);
             return new WorldArchiveInfo(
                     data.get(JAVA_LONG, NativeAbi.WorldArchiveInfo.CHUNK_COUNT),
@@ -75,7 +76,7 @@ public final class NavigationWorldArchive extends NativeResource {
     public ChunkBuildStats prepare(List<WorldChunk> chunks, ChunkBuildConfig config, boolean rebuild) {
         var records = List.copyOf(chunks);
         try (var arena = Arena.ofConfined()) {
-            var stats = NativeMemory.structure(arena, NativeAbi.ChunkBuildStats.SIZE);
+            var stats = NativeStructures.structure(arena, NativeAbi.ChunkBuildStats.SIZE);
             nativeFunctions()
                     .worldArchivePrepare(
                             handle(),
@@ -133,15 +134,15 @@ public final class NavigationWorldArchive extends NativeResource {
             return new WorldDelta(
                     data.get(JAVA_LONG, NativeAbi.WorldDelta.SEQUENCE),
                     data.get(JAVA_LONG, NativeAbi.WorldDelta.CHUNK),
-                    NativeMemory.readBounds(data, NativeAbi.WorldDelta.BOUNDS),
-                    NativeMemory.readVoxelCoordinates(points, count));
+                    NativeGeometry.readBounds(data, NativeAbi.WorldDelta.BOUNDS),
+                    NativeGeometry.readVoxelCoordinates(points, count));
         }
     }
     /** Applies deltas in sequence order. The native archive keeps them for serialization/replay.
      * @return work counters */
     public WorldDeltaStats applyDeltas() {
         try (var arena = Arena.ofConfined()) {
-            var data = NativeMemory.structure(arena, NativeAbi.WorldDeltaStats.SIZE);
+            var data = NativeStructures.structure(arena, NativeAbi.WorldDeltaStats.SIZE);
             nativeFunctions().worldArchiveApplyDeltas(handle(), data);
             return new WorldDeltaStats(
                     data.get(JAVA_LONG, NativeAbi.WorldDeltaStats.DELTAS_APPLIED),

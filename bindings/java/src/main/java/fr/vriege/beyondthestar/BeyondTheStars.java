@@ -18,9 +18,9 @@ import fr.vriege.beyondthestar.internal.NativeAvoidanceMemory;
 import fr.vriege.beyondthestar.internal.NativeCompute;
 import fr.vriege.beyondthestar.internal.NativeFormation;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
+import fr.vriege.beyondthestar.internal.NativeGeometry;
 import fr.vriege.beyondthestar.internal.NativeHandles;
 import fr.vriege.beyondthestar.internal.NativeLibraryLoader;
-import fr.vriege.beyondthestar.internal.NativeMemory;
 import fr.vriege.beyondthestar.internal.NativeMovingFormation;
 import fr.vriege.beyondthestar.internal.NativePathData;
 import fr.vriege.beyondthestar.internal.NativeProvider;
@@ -29,6 +29,12 @@ import fr.vriege.beyondthestar.internal.NativeQueryObserver;
 import fr.vriege.beyondthestar.internal.NativeSmoothingStrategy;
 import fr.vriege.beyondthestar.internal.NativeSurfaceStreaming;
 import fr.vriege.beyondthestar.internal.NativeTrajectoryConstraint;
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
+import fr.vriege.beyondthestar.internal.ground.NativeGroundCodec;
+import fr.vriege.beyondthestar.internal.motion.control.NativeControllerCodec;
+import fr.vriege.beyondthestar.internal.motion.profile.NativeAgentProfileCodec;
+import fr.vriege.beyondthestar.internal.motion.steering.NativeSteeringCodec;
+import fr.vriege.beyondthestar.internal.world.NativeVolumeCodec;
 import fr.vriege.beyondthestar.navigation.AgentProfile;
 import fr.vriege.beyondthestar.navigation.avoidance.AvoidanceSystem;
 import fr.vriege.beyondthestar.navigation.avoidance.ContextConfig;
@@ -427,7 +433,7 @@ public final class BeyondTheStars {
         Objects.requireNonNull(config);
         Function<MemorySegment, NavigationStreaming> create = eventHandle -> NativeHandles.create(
                 arena -> {
-                    var settings = NativeMemory.structure(arena, NativeAbi.StreamingSettings.SIZE);
+                    var settings = NativeStructures.structure(arena, NativeAbi.StreamingSettings.SIZE);
                     settings.set(
                             JAVA_LONG, NativeAbi.StreamingSettings.MAXIMUM_LOADED_CHUNKS, config.maximumLoadedChunks());
                     settings.set(
@@ -687,7 +693,7 @@ public final class BeyondTheStars {
     public NavigationEngine createNavigationEngine(NavigationEngineConfig config) {
         Objects.requireNonNull(config, "config");
         try (Arena arena = Arena.ofConfined()) {
-            MemorySegment nativeConfig = NativeMemory.structure(arena, NativeMemory.ENGINE_CREATE_INFO_SIZE);
+            MemorySegment nativeConfig = NativeStructures.structure(arena, NativeAbi.Size.ENGINE_CREATE_INFO);
             nativeConfig.set(
                     JAVA_LONG,
                     NativeAbi.EngineCreateInfo.MAXIMUM_DIAGNOSTIC_RECORDS,
@@ -742,8 +748,8 @@ public final class BeyondTheStars {
     public NavigationVolume createVolume(VolumeConfig config) {
         Objects.requireNonNull(config, "config");
         try (Arena arena = Arena.ofConfined()) {
-            MemorySegment nativeConfig = NativeMemory.structure(arena, NativeMemory.VOLUME_CONFIG_SIZE);
-            NativeMemory.writeVolumeConfig(nativeConfig, config);
+            MemorySegment nativeConfig = NativeStructures.structure(arena, NativeAbi.Size.VOLUME_CONFIG);
+            NativeVolumeCodec.writeVolumeConfig(nativeConfig, config);
             return new NavigationVolume(nativeFunctions, nativeFunctions.volumeCreate(nativeConfig, arena));
         }
     }
@@ -756,7 +762,7 @@ public final class BeyondTheStars {
      */
     public NavigationWorld createWorld() {
         try (Arena arena = Arena.ofConfined()) {
-            MemorySegment config = NativeMemory.structure(arena, NativeMemory.WORLD_CONFIG_SIZE);
+            MemorySegment config = NativeStructures.structure(arena, NativeAbi.Size.WORLD_CONFIG);
             return new NavigationWorld(nativeFunctions, nativeFunctions.worldCreate(config, arena));
         }
     }
@@ -788,7 +794,7 @@ public final class BeyondTheStars {
     private NavigationScheduler createScheduler(SchedulerConfig config, MemorySegment events) {
         Objects.requireNonNull(config, "config");
         try (Arena arena = Arena.ofConfined()) {
-            MemorySegment nativeConfig = NativeMemory.structure(arena, NativeMemory.SCHEDULER_CONFIG_SIZE);
+            MemorySegment nativeConfig = NativeStructures.structure(arena, NativeAbi.Size.SCHEDULER_CONFIG);
             nativeConfig.set(ADDRESS, NativeAbi.SchedulerConfig.EVENTS, events);
             nativeConfig.set(JAVA_INT, NativeAbi.SchedulerConfig.WORKER_COUNT, config.workerCount());
             nativeConfig.set(
@@ -806,15 +812,15 @@ public final class BeyondTheStars {
         Objects.requireNonNull(observation);
         Objects.requireNonNull(config);
         try (Arena arena = Arena.ofConfined()) {
-            var input = NativeMemory.structure(arena, NativeAbi.SteeringObservation.SIZE);
-            var policy = NativeMemory.structure(arena, NativeAbi.SteeringIntent.SIZE);
+            var input = NativeStructures.structure(arena, NativeAbi.SteeringObservation.SIZE);
+            var policy = NativeStructures.structure(arena, NativeAbi.SteeringIntent.SIZE);
             var output = arena.allocate(NativeAbi.Size.VEC3, 4);
-            NativeMemory.writeVec3(input, NativeAbi.SteeringObservation.POSITION, observation.position());
-            NativeMemory.writeVec3(input, NativeAbi.SteeringObservation.VELOCITY, observation.velocity());
-            NativeMemory.writeVec3(input, NativeAbi.SteeringObservation.FORWARD, observation.forward());
-            NativeMemory.writeSteering(policy, config);
+            NativeGeometry.writeVec3(input, NativeAbi.SteeringObservation.POSITION, observation.position());
+            NativeGeometry.writeVec3(input, NativeAbi.SteeringObservation.VELOCITY, observation.velocity());
+            NativeGeometry.writeVec3(input, NativeAbi.SteeringObservation.FORWARD, observation.forward());
+            NativeSteeringCodec.writeSteering(policy, config);
             nativeFunctions.steeringEvaluate(input, policy, output);
-            return NativeMemory.readVec3(output, 0);
+            return NativeGeometry.readVec3(output, 0);
         }
     }
     /** Configures and evaluates one intent without a terminal build call.
@@ -844,10 +850,10 @@ public final class BeyondTheStars {
         try (NativeSmoothingStrategy strategy = new NativeSmoothingStrategy(
                         nativeFunctions, config.motionPlan().smoothing());
                 Arena arena = Arena.ofConfined()) {
-            MemorySegment nativeAgent = NativeMemory.structure(arena, NativeMemory.AGENT_PROFILE_SIZE);
-            MemorySegment nativeConfig = NativeMemory.structure(arena, NativeMemory.CONTROLLER_CONFIG_SIZE);
-            NativeMemory.writeAgentProfile(arena, nativeAgent, agent);
-            NativeMemory.writeControllerConfig(nativeConfig, config);
+            MemorySegment nativeAgent = NativeStructures.structure(arena, NativeAbi.Size.AGENT_PROFILE);
+            MemorySegment nativeConfig = NativeStructures.structure(arena, NativeAbi.Size.CONTROLLER_CONFIG);
+            NativeAgentProfileCodec.writeAgentProfile(arena, nativeAgent, agent);
+            NativeControllerCodec.writeControllerConfig(nativeConfig, config);
             strategy.attachController(nativeConfig);
             return new MovementController(
                     nativeFunctions, nativeFunctions.movementCreate(nativeAgent, nativeConfig, arena));
@@ -884,9 +890,9 @@ public final class BeyondTheStars {
                 triangles.copyFrom(MemorySegment.ofArray(coordinates));
             }
             MemorySegment nativeBounds = arena.allocate(NativeAbi.Size.AABB, Float.BYTES);
-            NativeMemory.writeBounds(nativeBounds, 0, bounds);
-            MemorySegment nativeConfig = NativeMemory.structure(arena, NativeMemory.GROUND_SETTINGS_SIZE);
-            NativeMemory.writeGroundConfig(nativeConfig, config);
+            NativeGeometry.writeBounds(nativeBounds, 0, bounds);
+            MemorySegment nativeConfig = NativeStructures.structure(arena, NativeAbi.Size.GROUND_SETTINGS);
+            NativeGroundCodec.writeGroundConfig(nativeConfig, config);
             return new GroundNavigation(
                     nativeFunctions,
                     nativeFunctions.groundCreate(

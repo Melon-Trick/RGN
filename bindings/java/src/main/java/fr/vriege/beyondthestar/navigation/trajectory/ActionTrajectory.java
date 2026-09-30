@@ -4,9 +4,11 @@ import static java.lang.foreign.ValueLayout.JAVA_FLOAT;
 
 import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
-import fr.vriege.beyondthestar.internal.NativeMemory;
+import fr.vriege.beyondthestar.internal.NativeGeometry;
 import fr.vriege.beyondthestar.internal.NativeMotionSchedules;
 import fr.vriege.beyondthestar.internal.NativeReservation;
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
+import fr.vriege.beyondthestar.internal.motion.control.NativeControllerCodec;
 import fr.vriege.beyondthestar.navigation.coordination.MotionSchedule;
 import fr.vriege.beyondthestar.navigation.coordination.MotionScheduleConfig;
 import fr.vriege.beyondthestar.navigation.coordination.MotionScheduleSetup;
@@ -44,7 +46,7 @@ public final class ActionTrajectory extends NativeResource {
     public MovementState sample(float seconds) {
         return withBorrowedHandle(value -> {
             try (var arena = Arena.ofConfined()) {
-                var out = NativeMemory.structure(arena, NativeAbi.Size.MOVEMENT_STATE);
+                var out = NativeStructures.structure(arena, NativeAbi.Size.MOVEMENT_STATE);
                 nativeFunctions().actionTrajectorySample(value, seconds, out);
                 return NativeMotionSchedules.readState(out);
             }
@@ -58,7 +60,7 @@ public final class ActionTrajectory extends NativeResource {
     public ActionStep advance(float elapsedSeconds, float deltaTime) {
         return withBorrowedHandle(value -> {
             try (var arena = Arena.ofConfined()) {
-                var out = NativeMemory.structure(arena, NativeAbi.Size.MOVEMENT_STATE);
+                var out = NativeStructures.structure(arena, NativeAbi.Size.MOVEMENT_STATE);
                 var next = arena.allocate(JAVA_FLOAT);
                 nativeFunctions().actionTrajectoryAdvance(value, elapsedSeconds, deltaTime, out, next);
                 float seconds = next.get(JAVA_FLOAT, 0);
@@ -78,13 +80,13 @@ public final class ActionTrajectory extends NativeResource {
             float elapsedSeconds, MovementState observed, float deltaTime, ReservationExecution execution) {
         return NativeResource.borrowAll(nativeFunctions(), List.of(this, execution.table()), handles -> {
             try (var arena = Arena.ofConfined()) {
-                var input = NativeMemory.structure(arena, NativeAbi.Size.MOVEMENT_STATE);
-                NativeMemory.writeMovementState(input, observed);
+                var input = NativeStructures.structure(arena, NativeAbi.Size.MOVEMENT_STATE);
+                NativeControllerCodec.writeMovementState(input, observed);
                 var offset = arena.allocate(NativeAbi.Size.VEC3, 4);
-                NativeMemory.writeVec3(offset, 0, execution.centerOffset());
-                var output = NativeMemory.structure(arena, NativeAbi.Size.MOVEMENT_STATE);
+                NativeGeometry.writeVec3(offset, 0, execution.centerOffset());
+                var output = NativeStructures.structure(arena, NativeAbi.Size.MOVEMENT_STATE);
                 var next = arena.allocate(JAVA_FLOAT);
-                var conflict = NativeMemory.structure(arena, NativeAbi.ReservationConflict.SIZE);
+                var conflict = NativeStructures.structure(arena, NativeAbi.ReservationConflict.SIZE);
                 nativeFunctions()
                         .actionTrajectoryReservedStep(
                                 handles.get(0),

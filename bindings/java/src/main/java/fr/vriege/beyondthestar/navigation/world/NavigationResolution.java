@@ -9,9 +9,9 @@ import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.internal.NativeGeometry;
 import fr.vriege.beyondthestar.internal.NativeHandles;
-import fr.vriege.beyondthestar.internal.NativeMemory;
 import fr.vriege.beyondthestar.internal.NativeQueries;
 import fr.vriege.beyondthestar.internal.NativeResolution;
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
 import fr.vriege.beyondthestar.navigation.providers.NavigationProvider;
 import fr.vriege.beyondthestar.navigation.query.NavigationPath;
 import fr.vriege.beyondthestar.navigation.query.PathQuery;
@@ -72,7 +72,7 @@ public final class NavigationResolution extends NativeResource implements Querya
         var regions = List.copyOf(input);
         return withBorrowedHandle(owner -> {
             try (var arena = Arena.ofConfined()) {
-                var result = NativeMemory.structure(arena, NativeAbi.ResolutionBuildResult.SIZE);
+                var result = NativeStructures.structure(arena, NativeAbi.ResolutionBuildResult.SIZE);
                 nativeFunctions()
                         .resolutionBuild(
                                 owner,
@@ -105,7 +105,7 @@ public final class NavigationResolution extends NativeResource implements Querya
      * @return generation and count */
     public ResolutionInfo info() {
         try (var arena = Arena.ofConfined()) {
-            var output = NativeMemory.structure(arena, NativeAbi.ResolutionInfo.SIZE);
+            var output = NativeStructures.structure(arena, NativeAbi.ResolutionInfo.SIZE);
             nativeFunctions().resolutionInfo(handle(), output);
             return new ResolutionInfo(
                     output.get(JAVA_LONG, NativeAbi.ResolutionInfo.REGION_COUNT),
@@ -145,7 +145,7 @@ public final class NavigationResolution extends NativeResource implements Querya
                 return Optional.of(NativeHandles.create(
                         arena -> {
                             var input = arena.allocate(NativeAbi.Size.VEC3, 4);
-                            NativeMemory.writeVec3(input, 0, point);
+                            NativeGeometry.writeVec3(input, 0, point);
                             return nativeFunctions().resolutionProviderAt(owner, input, arena);
                         },
                         value -> new NavigationProvider(nativeFunctions(), value),

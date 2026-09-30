@@ -1,9 +1,11 @@
 package fr.vriege.beyondthestar.navigation.engine;
 
+import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeActionCodec;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
-import fr.vriege.beyondthestar.internal.NativeMemory;
 import fr.vriege.beyondthestar.internal.NativePlaybackSchedule;
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
+import fr.vriege.beyondthestar.internal.motion.control.NativeControllerCodec;
 import fr.vriege.beyondthestar.navigation.coordination.MotionSchedule;
 import fr.vriege.beyondthestar.navigation.coordination.MotionScheduleConfig;
 import fr.vriege.beyondthestar.navigation.coordination.MotionScheduleSetup;
@@ -37,9 +39,9 @@ public final class NavigationPlayback extends NativeResource {
         Objects.requireNonNull(state, "state");
         return withBorrowedHandle(current -> {
             try (var arena = Arena.ofConfined()) {
-                var input = NativeMemory.structure(arena, NativeMemory.MOVEMENT_STATE_SIZE);
-                var output = NativeMemory.structure(arena, NativeMemory.ENGINE_FRAME_SIZE);
-                NativeMemory.writeMovementState(input, state);
+                var input = NativeStructures.structure(arena, NativeAbi.Size.MOVEMENT_STATE);
+                var output = NativeStructures.structure(arena, NativeAbi.Size.ENGINE_FRAME);
+                NativeControllerCodec.writeMovementState(input, state);
                 nativeFunctions().playbackUpdate(current, input, deltaTime, output);
                 return NativeEngineFrames.read(output);
             }
@@ -50,7 +52,7 @@ public final class NavigationPlayback extends NativeResource {
      */
     public NavigationEngineFrame status() {
         try (var arena = Arena.ofConfined()) {
-            var output = NativeMemory.structure(arena, NativeMemory.ENGINE_FRAME_SIZE);
+            var output = NativeStructures.structure(arena, NativeAbi.Size.ENGINE_FRAME);
             nativeFunctions().playbackStatus(handle(), output);
             return NativeEngineFrames.read(output);
         }

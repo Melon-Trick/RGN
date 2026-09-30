@@ -5,9 +5,10 @@ import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
 import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
-import fr.vriege.beyondthestar.internal.NativeMemory;
 import fr.vriege.beyondthestar.internal.NativeQueries;
 import fr.vriege.beyondthestar.internal.NativeQueryPolicy;
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
+import fr.vriege.beyondthestar.internal.query.NativeQueryCodec;
 import fr.vriege.beyondthestar.navigation.query.AsyncPathQuery;
 import fr.vriege.beyondthestar.navigation.query.NavigationQuery;
 import fr.vriege.beyondthestar.navigation.world.NavigationSnapshot;
@@ -65,8 +66,8 @@ public final class NavigationScheduler extends NativeResource {
         try (NativeQueryPolicy policy =
                         new NativeQueryPolicy(nativeFunctions(), query.path().customPolicy());
                 Arena arena = Arena.ofConfined()) {
-            MemorySegment nativeQuery = NativeMemory.structure(arena, NativeMemory.ASYNC_QUERY_SIZE);
-            NativeMemory.writeAsyncQuery(nativeQuery, query);
+            MemorySegment nativeQuery = NativeStructures.structure(arena, NativeAbi.Size.ASYNC_QUERY);
+            NativeQueryCodec.writeAsyncQuery(nativeQuery, query);
             policy.attach(nativeQuery, NativeAbi.AsyncQuery.PATH);
             nativeQuery.set(ADDRESS, NativeAbi.AsyncQuery.OBSERVER, observer);
             MemorySegment result = nativeFunctions().schedulerSubmit(handle(), handleOf(snapshot), nativeQuery, arena);
@@ -86,7 +87,7 @@ public final class NavigationScheduler extends NativeResource {
      */
     public SchedulerStats stats() {
         try (Arena arena = Arena.ofConfined()) {
-            MemorySegment stats = NativeMemory.structure(arena, NativeMemory.SCHEDULER_STATS_SIZE);
+            MemorySegment stats = NativeStructures.structure(arena, NativeAbi.Size.SCHEDULER_STATS);
             nativeFunctions().schedulerStats(handle(), stats);
             return new SchedulerStats(
                     stats.get(JAVA_LONG, NativeAbi.SchedulerStats.QUEUED),

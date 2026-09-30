@@ -5,6 +5,7 @@ import static java.lang.foreign.ValueLayout.JAVA_FLOAT;
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
 import fr.vriege.beyondthestar.navigation.trajectory.RetainedTrajectoryConstraint;
 import fr.vriege.beyondthestar.navigation.trajectory.TrajectoryConstraint;
 import fr.vriege.beyondthestar.navigation.trajectory.TrajectoryConstraintStamp;
@@ -32,7 +33,7 @@ public final class NativeTrajectoryConstraint {
             Function<MemorySegment, T> operation) {
         if (constraint instanceof RetainedTrajectoryConstraint nativeConstraint) {
             return checked(() -> nativeConstraint.borrow(runtime, owner -> {
-                var view = NativeMemory.structure(arena, NativeAbi.Size.TRAJECTORY_CONSTRAINT);
+                var view = NativeStructures.structure(arena, NativeAbi.Size.TRAJECTORY_CONSTRAINT);
                 runtime.constraintCallbacks(owner, view);
                 return operation.apply(view);
             }));
@@ -85,7 +86,7 @@ public final class NativeTrajectoryConstraint {
     private NativeTrajectoryConstraint() {}
 
     private static MemorySegment descriptor(Arena arena, NativeCallbackOwner owner, TrajectoryConstraint constraint) {
-        var descriptor = NativeMemory.structure(arena, NativeAbi.Size.TRAJECTORY_CONSTRAINT);
+        var descriptor = NativeStructures.structure(arena, NativeAbi.Size.TRAJECTORY_CONSTRAINT);
         descriptor.set(ADDRESS, NativeAbi.Collision.USER_DATA, owner.token());
         descriptor.set(ADDRESS, NativeAbi.Collision.STAMP, STAMP);
         descriptor.set(ADDRESS, NativeAbi.Collision.CONTAINS, CONTAINS);
@@ -99,7 +100,7 @@ public final class NativeTrajectoryConstraint {
         if (constraint instanceof RetainedTrajectoryConstraint nativeConstraint)
             return nativeConstraint.borrow(runtime, value -> runtime.constraintRetain(value, arena));
         try (var owner = new NativeCallbackOwner(Objects.requireNonNull(constraint))) {
-            var settings = NativeMemory.structure(arena, NativeAbi.RetainedConstraintSettings.SIZE);
+            var settings = NativeStructures.structure(arena, NativeAbi.RetainedConstraintSettings.SIZE);
             settings.set(ADDRESS, NativeAbi.RetainedConstraintSettings.CALLBACKS, descriptor(arena, owner, constraint));
             settings.set(ADDRESS, NativeAbi.RetainedConstraintSettings.USER_DATA, owner.token());
             settings.set(ADDRESS, NativeAbi.RetainedConstraintSettings.RETAIN, NativeCallbackOwner.RETAIN);
@@ -135,7 +136,7 @@ public final class NativeTrajectoryConstraint {
     private static int contains(MemorySegment token, MemorySegment point, MemorySegment output) {
         try {
             boolean allowed = NativeCallbackOwner.callback(token, TrajectoryConstraint.class)
-                    .contains(NativeMemory.readVec3(point.reinterpret(NativeAbi.Size.VEC3), 0));
+                    .contains(NativeGeometry.readVec3(point.reinterpret(NativeAbi.Size.VEC3), 0));
             output.reinterpret(JAVA_INT.byteSize()).set(JAVA_INT, 0, allowed ? 1 : 0);
             return NativeStatus.SUCCESS.nativeValue();
         } catch (Throwable exception) {
@@ -148,8 +149,8 @@ public final class NativeTrajectoryConstraint {
         try {
             boolean allowed = NativeCallbackOwner.callback(token, TrajectoryConstraint.class)
                     .permitsSegment(
-                            NativeMemory.readVec3(start.reinterpret(NativeAbi.Size.VEC3), 0),
-                            NativeMemory.readVec3(end.reinterpret(NativeAbi.Size.VEC3), 0),
+                            NativeGeometry.readVec3(start.reinterpret(NativeAbi.Size.VEC3), 0),
+                            NativeGeometry.readVec3(end.reinterpret(NativeAbi.Size.VEC3), 0),
                             radius);
             output.reinterpret(JAVA_INT.byteSize()).set(JAVA_INT, 0, allowed ? 1 : 0);
             return NativeStatus.SUCCESS.nativeValue();
@@ -162,7 +163,7 @@ public final class NativeTrajectoryConstraint {
             MemorySegment token, MemorySegment point, float radius, float horizon, MemorySegment output) {
         try {
             float room = NativeCallbackOwner.callback(token, TrajectoryRoomPreference.class)
-                    .preferredRoom(NativeMemory.readVec3(point.reinterpret(NativeAbi.Size.VEC3), 0), radius, horizon);
+                    .preferredRoom(NativeGeometry.readVec3(point.reinterpret(NativeAbi.Size.VEC3), 0), radius, horizon);
             output.reinterpret(Float.BYTES).set(JAVA_FLOAT, 0, room);
             return 0;
         } catch (Throwable failure) {

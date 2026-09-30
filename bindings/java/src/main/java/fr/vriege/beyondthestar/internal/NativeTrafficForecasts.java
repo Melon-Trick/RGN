@@ -5,6 +5,8 @@ import static java.lang.foreign.ValueLayout.JAVA_FLOAT;
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
+import fr.vriege.beyondthestar.internal.motion.control.NativeControllerCodec;
 import fr.vriege.beyondthestar.navigation.engine.TrafficConfig;
 import fr.vriege.beyondthestar.navigation.engine.TrafficForecast;
 import fr.vriege.beyondthestar.navigation.engine.TrafficResult;
@@ -25,7 +27,7 @@ public final class NativeTrafficForecasts {
             ExecutionControl execution) {
         return NativeExecutionControl.withControl(functions, execution, control -> {
             try (var arena = Arena.ofConfined()) {
-                var info = NativeMemory.structure(arena, NativeAbi.TrafficInfo.SIZE);
+                var info = NativeStructures.structure(arena, NativeAbi.TrafficInfo.SIZE);
                 functions.trafficCompareForecasts(
                         write(arena, current, settings),
                         write(arena, candidate, settings),
@@ -43,16 +45,16 @@ public final class NativeTrafficForecasts {
         if (forecast.steps() > settings.maximumForecastSteps()
                 || forecast.points().size() > settings.maximumForecastSteps() + 2)
             throw new IllegalArgumentException("traffic forecast exceeds configured work budget");
-        var descriptor = NativeMemory.structure(arena, NativeAbi.TrafficForecast.SIZE);
+        var descriptor = NativeStructures.structure(arena, NativeAbi.TrafficForecast.SIZE);
         var schedule = arena.allocate(NativeAbi.ReservationRecoverySchedule.SIZE, 8);
         schedule.set(
                 JAVA_LONG,
                 NativeAbi.ReservationRecoverySchedule.POINT_COUNT,
                 forecast.points().size());
         schedule.set(JAVA_LONG, NativeAbi.ReservationRecoverySchedule.STEPS, forecast.steps());
-        var terminal = NativeMemory.structure(arena, NativeMemory.MOVEMENT_STATE_SIZE);
-        NativeMemory.writeMovementState(terminal, forecast.terminal());
-        schedule.asSlice(NativeAbi.ReservationRecoverySchedule.TERMINAL, NativeMemory.MOVEMENT_STATE_SIZE)
+        var terminal = NativeStructures.structure(arena, NativeAbi.Size.MOVEMENT_STATE);
+        NativeControllerCodec.writeMovementState(terminal, forecast.terminal());
+        schedule.asSlice(NativeAbi.ReservationRecoverySchedule.TERMINAL, NativeAbi.Size.MOVEMENT_STATE)
                 .copyFrom(terminal);
         descriptor.set(
                 JAVA_INT,
@@ -68,7 +70,7 @@ public final class NativeTrafficForecasts {
         descriptor.set(
                 JAVA_LONG, NativeAbi.TrafficForecast.STAMP_COUNT, input.stamps().size());
         descriptor.set(JAVA_FLOAT, NativeAbi.TrafficForecast.MAXIMUM_SPEED, input.maximumSpeed());
-        NativeMemory.writeVec3(descriptor, NativeAbi.TrafficForecast.DESTINATION, input.destination());
+        NativeGeometry.writeVec3(descriptor, NativeAbi.TrafficForecast.DESTINATION, input.destination());
         return descriptor;
     }
 }

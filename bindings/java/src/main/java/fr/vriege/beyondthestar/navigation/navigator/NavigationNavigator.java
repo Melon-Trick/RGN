@@ -6,9 +6,10 @@ import static java.lang.foreign.ValueLayout.JAVA_LONG;
 import fr.vriege.beyondthestar.geometry.Vec3;
 import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
-import fr.vriege.beyondthestar.internal.NativeMemory;
+import fr.vriege.beyondthestar.internal.NativeGeometry;
 import fr.vriege.beyondthestar.internal.NativeNavigator;
 import fr.vriege.beyondthestar.internal.NativeQueries;
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
 import fr.vriege.beyondthestar.navigation.movement.MovementState;
 import fr.vriege.beyondthestar.runtime.NativeResource;
 import java.lang.foreign.Arena;
@@ -94,8 +95,8 @@ public final class NavigationNavigator extends NativeResource {
                     .navigatorRequest(
                             owner,
                             kind,
-                            NativeMemory.writeVec3List(arena, List.of(position)),
-                            NativeMemory.writeVec3List(arena, destinations),
+                            NativeGeometry.writeVec3List(arena, List.of(position)),
+                            NativeGeometry.writeVec3List(arena, destinations),
                             destinations.size(),
                             NativeNavigator.settings(arena, config, query),
                             output);
@@ -128,7 +129,7 @@ public final class NavigationNavigator extends NativeResource {
 
     private boolean point(Vec3 point, PointOperation operation) {
         try (var arena = Arena.ofConfined()) {
-            var vector = point == null ? MemorySegment.NULL : NativeMemory.writeVec3List(arena, List.of(point));
+            var vector = point == null ? MemorySegment.NULL : NativeGeometry.writeVec3List(arena, List.of(point));
             return decision((owner, accepted) -> operation.apply(owner, vector, accepted));
         }
     }
@@ -167,7 +168,7 @@ public final class NavigationNavigator extends NativeResource {
      * @return native state and request */
     public NavigatorInfo info() {
         try (var arena = Arena.ofConfined()) {
-            var output = NativeMemory.structure(arena, NativeAbi.NavigatorInfo.SIZE);
+            var output = NativeStructures.structure(arena, NativeAbi.NavigatorInfo.SIZE);
             nativeFunctions().navigatorInfo(handle(), output);
             return new NavigatorInfo(
                     NavigationMoveState.values()[output.get(JAVA_INT, NativeAbi.NavigatorInfo.STATE)],

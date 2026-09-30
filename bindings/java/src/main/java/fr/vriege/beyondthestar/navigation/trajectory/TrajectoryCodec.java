@@ -5,7 +5,7 @@ import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
 import fr.vriege.beyondthestar.internal.NativeAbi;
-import fr.vriege.beyondthestar.internal.NativeMemory;
+import fr.vriege.beyondthestar.internal.NativeGeometry;
 import java.lang.foreign.MemorySegment;
 import java.util.Optional;
 
@@ -51,9 +51,9 @@ final class TrajectoryCodec {
 
     static TrajectorySample readSample(MemorySegment sample) {
         return new TrajectorySample(
-                NativeMemory.readVec3(sample, NativeAbi.TrajectorySample.POSITION),
-                NativeMemory.readVec3(sample, NativeAbi.TrajectorySample.TANGENT),
-                NativeMemory.readVec3(sample, NativeAbi.TrajectorySample.FACING),
+                NativeGeometry.readVec3(sample, NativeAbi.TrajectorySample.POSITION),
+                NativeGeometry.readVec3(sample, NativeAbi.TrajectorySample.TANGENT),
+                NativeGeometry.readVec3(sample, NativeAbi.TrajectorySample.FACING),
                 sample.get(JAVA_FLOAT, NativeAbi.TrajectorySample.DISTANCE),
                 sample.get(JAVA_FLOAT, NativeAbi.TrajectorySample.NORMALIZED_DISTANCE),
                 sample.get(JAVA_FLOAT, NativeAbi.TrajectorySample.CURVATURE),

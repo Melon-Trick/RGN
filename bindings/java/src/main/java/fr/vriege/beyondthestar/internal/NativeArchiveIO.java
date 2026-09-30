@@ -5,6 +5,7 @@ import static java.lang.foreign.ValueLayout.JAVA_BYTE;
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
 import fr.vriege.beyondthestar.runtime.NativeResource;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -81,7 +82,7 @@ public final class NativeArchiveIO {
 
     public static <T> T input(InputStream input, Arena arena, Function<MemorySegment, T> operation) {
         try (var owner = new NativeCallbackOwner(Objects.requireNonNull(input))) {
-            var descriptor = NativeMemory.structure(arena, NativeAbi.ReadStream.SIZE);
+            var descriptor = NativeStructures.structure(arena, NativeAbi.ReadStream.SIZE);
             descriptor.set(ADDRESS, NativeAbi.ReadStream.USER_DATA, owner.token());
             descriptor.set(ADDRESS, NativeAbi.ReadStream.READ, READ);
             return NativeCallbackOwner.invokeChecked(() -> operation.apply(descriptor));
@@ -89,7 +90,7 @@ public final class NativeArchiveIO {
     }
 
     public static MemorySegment input(byte[] bytes, Arena arena) {
-        var descriptor = NativeMemory.structure(arena, NativeAbi.ReadStream.SIZE);
+        var descriptor = NativeStructures.structure(arena, NativeAbi.ReadStream.SIZE);
         descriptor.set(
                 ADDRESS, NativeAbi.ReadStream.DATA, arena.allocateFrom(JAVA_BYTE, Objects.requireNonNull(bytes)));
         descriptor.set(JAVA_LONG, NativeAbi.ReadStream.DATA_SIZE, bytes.length);
@@ -98,7 +99,7 @@ public final class NativeArchiveIO {
 
     public static void output(OutputStream output, Arena arena, Function<MemorySegment, Void> operation) {
         try (var owner = new NativeCallbackOwner(Objects.requireNonNull(output))) {
-            var descriptor = NativeMemory.structure(arena, NativeAbi.WriteStream.SIZE);
+            var descriptor = NativeStructures.structure(arena, NativeAbi.WriteStream.SIZE);
             descriptor.set(ADDRESS, NativeAbi.WriteStream.USER_DATA, owner.token());
             descriptor.set(ADDRESS, NativeAbi.WriteStream.WRITE, WRITE);
             NativeCallbackOwner.invokeChecked(() -> operation.apply(descriptor));

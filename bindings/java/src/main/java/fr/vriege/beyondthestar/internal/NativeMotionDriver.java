@@ -6,6 +6,7 @@ import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
 import fr.vriege.beyondthestar.geometry.Vec3;
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
 import fr.vriege.beyondthestar.navigation.models.MotionControl;
 import fr.vriege.beyondthestar.navigation.models.MotionDriverConfig;
 import fr.vriege.beyondthestar.navigation.models.MotionDriverResult;
@@ -39,17 +40,17 @@ public final class NativeMotionDriver {
             MotionEnvironment environment,
             MotionDriverConfig config) {
         try (var arena = Arena.ofConfined()) {
-            var settings = NativeMemory.structure(arena, NativeAbi.MotionDriverSettings.SIZE);
+            var settings = NativeStructures.structure(arena, NativeAbi.MotionDriverSettings.SIZE);
             writeSettings(settings, config);
-            var s = NativeMemory.structure(arena, NativeAbi.MotionState.SIZE);
-            var c = NativeMemory.structure(arena, NativeAbi.MotionControl.SIZE);
-            var e = NativeMemory.structure(arena, NativeAbi.MotionEnvironment.SIZE);
-            var v = NativeMemory.structure(arena, 12);
+            var s = NativeStructures.structure(arena, NativeAbi.MotionState.SIZE);
+            var c = NativeStructures.structure(arena, NativeAbi.MotionControl.SIZE);
+            var e = NativeStructures.structure(arena, NativeAbi.MotionEnvironment.SIZE);
+            var v = NativeStructures.structure(arena, 12);
             NativeMotionMemory.writeState(s, state);
             NativeMotionMemory.writeControl(c, previous);
             NativeMotionMemory.writeEnvironment(e, environment);
-            NativeMemory.writeVec3(v, 0, desired);
-            var output = NativeMemory.structure(arena, NativeAbi.MotionDriverResult.SIZE);
+            NativeGeometry.writeVec3(v, 0, desired);
+            var output = NativeStructures.structure(arena, NativeAbi.MotionDriverResult.SIZE);
             output.set(JAVA_INT, 0, NativeAbi.MotionDriverResult.SIZE);
             output.set(JAVA_INT, 4, 1);
             functions.motionModelDrive(model, settings, e, s, c, v, dt, output);

@@ -4,9 +4,9 @@ import fr.vriege.beyondthestar.geometry.Vec3;
 import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.internal.NativeHandles;
-import fr.vriege.beyondthestar.internal.NativeMemory;
 import fr.vriege.beyondthestar.internal.NativeMotionDriver;
 import fr.vriege.beyondthestar.internal.NativeMotionMemory;
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
 import fr.vriege.beyondthestar.runtime.NativeResource;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
@@ -35,10 +35,10 @@ public final class MotionModel extends NativeResource {
     public MotionStep step(MotionState state, MotionControl control, MotionEnvironment environment, float deltaTime) {
         return withBorrowedHandle(model -> {
             try (Arena arena = Arena.ofConfined()) {
-                var s = NativeMemory.structure(arena, NativeAbi.MotionState.SIZE);
-                var c = NativeMemory.structure(arena, NativeAbi.MotionControl.SIZE);
-                var e = NativeMemory.structure(arena, NativeAbi.MotionEnvironment.SIZE);
-                var output = NativeMemory.structure(arena, NativeAbi.MotionStep.SIZE);
+                var s = NativeStructures.structure(arena, NativeAbi.MotionState.SIZE);
+                var c = NativeStructures.structure(arena, NativeAbi.MotionControl.SIZE);
+                var e = NativeStructures.structure(arena, NativeAbi.MotionEnvironment.SIZE);
+                var output = NativeStructures.structure(arena, NativeAbi.MotionStep.SIZE);
                 NativeMotionMemory.writeState(s, state);
                 NativeMotionMemory.writeControl(c, control);
                 NativeMotionMemory.writeEnvironment(e, environment);

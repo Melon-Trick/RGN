@@ -3,8 +3,8 @@ package fr.vriege.beyondthestar.navigation.trajectory;
 import fr.vriege.beyondthestar.geometry.Vec3;
 import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
-import fr.vriege.beyondthestar.internal.NativeMemory;
 import fr.vriege.beyondthestar.internal.NativeTracking;
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
 import fr.vriege.beyondthestar.runtime.NativeResource;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
@@ -42,7 +42,7 @@ public final class TrajectoryTracker extends NativeResource {
      * @return native state */
     public TrajectoryTrackingInfo info() {
         try (var arena = Arena.ofConfined()) {
-            var info = NativeMemory.structure(arena, NativeAbi.TrajectoryTrackingInfo.SIZE);
+            var info = NativeStructures.structure(arena, NativeAbi.TrajectoryTrackingInfo.SIZE);
             nativeFunctions().trackerInfo(handle(), info);
             return NativeTracking.read(info);
         }

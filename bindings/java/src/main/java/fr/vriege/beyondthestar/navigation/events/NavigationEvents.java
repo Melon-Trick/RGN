@@ -5,7 +5,7 @@ import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
 import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
-import fr.vriege.beyondthestar.internal.NativeMemory;
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
 import fr.vriege.beyondthestar.runtime.NativeResource;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
@@ -31,7 +31,7 @@ public final class NavigationEvents extends NativeResource {
     public EventStreamStats stats() {
         return withBorrowedHandle(owner -> {
             try (var arena = Arena.ofConfined()) {
-                var output = NativeMemory.structure(arena, NativeAbi.EventStats.SIZE);
+                var output = NativeStructures.structure(arena, NativeAbi.EventStats.SIZE);
                 nativeFunctions().eventsGetStats(owner, output);
                 return new EventStreamStats(
                         output.get(JAVA_LONG, NativeAbi.EventStats.BUFFERED),

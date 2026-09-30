@@ -3,6 +3,7 @@ package fr.vriege.beyondthestar.internal;
 import static java.lang.foreign.ValueLayout.ADDRESS;
 import static java.lang.foreign.ValueLayout.JAVA_DOUBLE;
 
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
 import fr.vriege.beyondthestar.runtime.ExecutionControl;
 import fr.vriege.beyondthestar.runtime.NativeResource;
 import java.lang.foreign.Arena;
@@ -21,7 +22,7 @@ public final class NativeExecutionControl {
         if (control.cancellation() != null) owners.add(control.cancellation());
         return NativeResource.borrowAll(functions, owners, handles -> {
             try (var arena = Arena.ofConfined()) {
-                var out = NativeMemory.structure(arena, NativeAbi.ExecutionControl.SIZE);
+                var out = NativeStructures.structure(arena, NativeAbi.ExecutionControl.SIZE);
                 int index = 0;
                 if (control.memoryBudget() != null)
                     out.set(ADDRESS, NativeAbi.ExecutionControl.MEMORY_BUDGET, handles.get(index++));

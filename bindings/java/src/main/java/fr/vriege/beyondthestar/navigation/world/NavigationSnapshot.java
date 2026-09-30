@@ -4,8 +4,8 @@ import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
 import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
-import fr.vriege.beyondthestar.internal.NativeMemory;
 import fr.vriege.beyondthestar.internal.NativeQueries;
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
 import fr.vriege.beyondthestar.navigation.query.NavigationPath;
 import fr.vriege.beyondthestar.navigation.query.PathQuery;
 import fr.vriege.beyondthestar.navigation.query.QueryableNavigation;
@@ -44,7 +44,7 @@ public final class NavigationSnapshot extends NativeResource implements Queryabl
      */
     public SnapshotInfo info() {
         try (Arena arena = Arena.ofConfined()) {
-            MemorySegment info = NativeMemory.structure(arena, NativeMemory.SNAPSHOT_INFO_SIZE);
+            MemorySegment info = NativeStructures.structure(arena, NativeAbi.Size.SNAPSHOT_INFO);
             nativeFunctions().snapshotInfo(handle(), info);
             return new SnapshotInfo(
                     info.get(JAVA_LONG, NativeAbi.SnapshotInfo.GENERATION),

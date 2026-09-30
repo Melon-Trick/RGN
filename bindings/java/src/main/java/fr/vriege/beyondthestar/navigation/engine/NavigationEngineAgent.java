@@ -1,7 +1,7 @@
 package fr.vriege.beyondthestar.navigation.engine;
 
 import fr.vriege.beyondthestar.geometry.Vec3;
-import fr.vriege.beyondthestar.internal.NativeMemory;
+import fr.vriege.beyondthestar.internal.engine.NativeEngineHandleCodec;
 import fr.vriege.beyondthestar.navigation.coordination.MotionSchedule;
 import fr.vriege.beyondthestar.navigation.coordination.MotionScheduleConfig;
 import fr.vriege.beyondthestar.navigation.coordination.MotionScheduleSetup;
@@ -162,7 +162,7 @@ public final class NavigationEngineAgent implements AutoCloseable {
     void writeRecoveryIdentity(NavigationEngine owner, MemorySegment target) {
         requireOpen();
         if (engine != owner) throw new IllegalArgumentException("agent belongs to another engine");
-        NativeMemory.writeEngineHandle(target, 0, index, generation);
+        NativeEngineHandleCodec.writeEngineHandle(target, 0, index, generation);
     }
 
     private final NavigationEngine engine;

@@ -5,6 +5,7 @@ import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
 import fr.vriege.beyondthestar.geometry.Vec3;
+import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
 import fr.vriege.beyondthestar.navigation.engine.NavigationEngineAgent;
 import fr.vriege.beyondthestar.navigation.engine.NavigationLinkConstraint;
 import fr.vriege.beyondthestar.navigation.engine.NavigationTransitionMotion;
@@ -23,17 +24,17 @@ public final class NativeActionCodec {
     private NativeActionCodec() {}
 
     public static MemorySegment writeEnvelope(Arena arena, Vec3 from, Vec3 to, NavigationLinkConstraint c) {
-        var value = NativeMemory.structure(arena, NativeAbi.Size.MOTION_PLAN_ACTION_INFO);
+        var value = NativeStructures.structure(arena, NativeAbi.Size.MOTION_PLAN_ACTION_INFO);
         value.set(JAVA_INT, NativeAbi.MotionPlanActionInfo.MOTION, c.motion().ordinal());
-        NativeMemory.writeVec3(value, NativeAbi.MotionPlanActionInfo.TAKEOFF, from);
-        NativeMemory.writeVec3(value, NativeAbi.MotionPlanActionInfo.LANDING, to);
-        NativeMemory.writeVec3(value, NativeAbi.MotionPlanActionInfo.ENTRY_DIRECTION, c.entryDirection());
-        NativeMemory.writeVec3(value, NativeAbi.MotionPlanActionInfo.EXIT_DIRECTION, c.exitDirection());
+        NativeGeometry.writeVec3(value, NativeAbi.MotionPlanActionInfo.TAKEOFF, from);
+        NativeGeometry.writeVec3(value, NativeAbi.MotionPlanActionInfo.LANDING, to);
+        NativeGeometry.writeVec3(value, NativeAbi.MotionPlanActionInfo.ENTRY_DIRECTION, c.entryDirection());
+        NativeGeometry.writeVec3(value, NativeAbi.MotionPlanActionInfo.EXIT_DIRECTION, c.exitDirection());
         value.set(JAVA_FLOAT, NativeAbi.MotionPlanActionInfo.DIRECTION_TOLERANCE, c.directionToleranceRadians());
         value.set(JAVA_FLOAT, NativeAbi.MotionPlanActionInfo.MINIMUM_SPEED, c.minimumSpeed());
         value.set(JAVA_FLOAT, NativeAbi.MotionPlanActionInfo.MAXIMUM_SPEED, c.maximumSpeed());
         value.set(JAVA_FLOAT, NativeAbi.MotionPlanActionInfo.DURATION, c.durationSeconds());
-        NativeMemory.writeVec3(value, NativeAbi.MotionPlanActionInfo.GRAVITY, c.gravity());
+        NativeGeometry.writeVec3(value, NativeAbi.MotionPlanActionInfo.GRAVITY, c.gravity());
         value.set(
                 JAVA_LONG,
                 NativeAbi.MotionPlanActionInfo.GUIDE_POINT_COUNT,
@@ -42,7 +43,7 @@ public final class NativeActionCodec {
     }
 
     public static MemorySegment writePolicy(Arena arena, NavigationActionPolicy policy) {
-        MemorySegment output = NativeMemory.structure(arena, NativeAbi.Size.ACTION_POLICY);
+        MemorySegment output = NativeStructures.structure(arena, NativeAbi.Size.ACTION_POLICY);
         output.set(JAVA_LONG, NativeAbi.ActionPolicy.CAPACITY, policy.capacity());
         output.set(JAVA_FLOAT, NativeAbi.ActionPolicy.TIMEOUT_SECONDS, policy.timeoutSeconds());
         output.set(JAVA_INT, NativeAbi.ActionPolicy.REQUIRE_LANDING_SUPPORT, policy.requireLandingSupport() ? 1 : 0);
@@ -92,14 +93,14 @@ public final class NativeActionCodec {
     public static <T> Optional<T> readBorrowedCapture(
             NativeFunctions functions, MemorySegment action, Arena arena, ActionFactory<T> factory) {
         if (action.equals(MemorySegment.NULL)) return Optional.empty();
-        MemorySegment info = NativeMemory.structure(arena, NativeAbi.Size.ACTION_INFO);
-        MemorySegment traversal = NativeMemory.structure(arena, NativeAbi.Size.MOTION_PLAN_ACTION_INFO);
+        MemorySegment info = NativeStructures.structure(arena, NativeAbi.Size.ACTION_INFO);
+        MemorySegment traversal = NativeStructures.structure(arena, NativeAbi.Size.MOTION_PLAN_ACTION_INFO);
         functions.actionInfo(action, info, traversal);
         int count = Math.toIntExact(traversal.get(JAVA_LONG, NativeAbi.MotionPlanActionInfo.GUIDE_POINT_COUNT));
         MemorySegment points = arena.allocate(Math.multiplyExact((long) count, NativeAbi.Size.VEC3), Float.BYTES);
         functions.actionCopyGuidePoints(action, 0, count, points);
         List<Vec3> guide = new ArrayList<>(count);
-        for (int i = 0; i < count; ++i) guide.add(NativeMemory.readVec3(points, (long) i * NativeAbi.Size.VEC3));
+        for (int i = 0; i < count; ++i) guide.add(NativeGeometry.readVec3(points, (long) i * NativeAbi.Size.VEC3));
         return Optional.of(factory.create(
                 info.get(JAVA_LONG, NativeAbi.ActionInfo.EXECUTION_ID),
                 info.get(JAVA_LONG, NativeAbi.ActionInfo.REQUEST_ID),
@@ -121,13 +122,13 @@ public final class NativeActionCodec {
                 };
         NavigationLinkConstraint constraint = new NavigationLinkConstraint(
                 motion,
-                NativeMemory.readVec3(info, NativeAbi.MotionPlanActionInfo.ENTRY_DIRECTION),
-                NativeMemory.readVec3(info, NativeAbi.MotionPlanActionInfo.EXIT_DIRECTION),
+                NativeGeometry.readVec3(info, NativeAbi.MotionPlanActionInfo.ENTRY_DIRECTION),
+                NativeGeometry.readVec3(info, NativeAbi.MotionPlanActionInfo.EXIT_DIRECTION),
                 info.get(JAVA_FLOAT, NativeAbi.MotionPlanActionInfo.DIRECTION_TOLERANCE),
                 info.get(JAVA_FLOAT, NativeAbi.MotionPlanActionInfo.MINIMUM_SPEED),
                 info.get(JAVA_FLOAT, NativeAbi.MotionPlanActionInfo.MAXIMUM_SPEED),
                 info.get(JAVA_FLOAT, NativeAbi.MotionPlanActionInfo.DURATION),
-                NativeMemory.readVec3(info, NativeAbi.MotionPlanActionInfo.GRAVITY),
+                NativeGeometry.readVec3(info, NativeAbi.MotionPlanActionInfo.GRAVITY),
                 guide);
         return new MotionPlanAction(
                 info.get(JAVA_LONG, NativeAbi.MotionPlanActionInfo.TRANSITION),
@@ -137,8 +138,8 @@ public final class NativeActionCodec {
                 info.get(JAVA_LONG, NativeAbi.MotionPlanActionInfo.USER_DATA),
                 info.get(JAVA_LONG, NativeAbi.MotionPlanActionInfo.PATH_POINT_INDEX),
                 info.get(JAVA_FLOAT, NativeAbi.MotionPlanActionInfo.TRAVERSAL_COST),
-                NativeMemory.readVec3(info, NativeAbi.MotionPlanActionInfo.TAKEOFF),
-                NativeMemory.readVec3(info, NativeAbi.MotionPlanActionInfo.LANDING),
+                NativeGeometry.readVec3(info, NativeAbi.MotionPlanActionInfo.TAKEOFF),
+                NativeGeometry.readVec3(info, NativeAbi.MotionPlanActionInfo.LANDING),
                 constraint,
                 info.get(JAVA_LONG, NativeAbi.MotionPlanActionInfo.PROVIDER_SOURCE) == 0
                         ? Optional.empty()
