@@ -15,7 +15,9 @@ lots PLAN-001 successivement. Tranches validées et intégrées sur `main` :
 
 Verdicts et transport de fichiers sont également isolés ;
 [preuves](test/benchmarks/reports/studio-persistence-20260930/README.md).
-Prochaine action : codecs de scène/acteurs et autres frontières Studio, puis
+Codec d’acteurs isolé et testé ; complexité du chargeur 127 → 70, ses étapes
+acteurs plafonnent à 10. [Preuves](test/benchmarks/reports/studio-actor-codec-20260930/README.md).
+Prochaine action : découpage restant du chargement de scène et frontières Studio, puis
 contrôle d'exécution générique et revue des fonctionnalités/Engine.
 Le refus des 128 agents ci-dessous reste conservé, sans prendre la priorité.
 

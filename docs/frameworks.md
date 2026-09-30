@@ -43,6 +43,7 @@ privés sous `native/internal/beyond_the_stars`, les implémentations sous
 | Studio : verdicts et export des rapports | [reporting](../tools/editor/include/bts_editor/reporting) : valeurs liées sans scène/runner, export séparé comme adaptateur |
 | Studio : persistance des scènes | [scene/scene_json.h](../tools/editor/include/bts_editor/scene/scene_json.h), codecs privés sous `serialization` |
 | Studio : propriétés et états des agents | [actors](../tools/editor/include/bts_editor/actors) : configuration indépendante de Document ; état sous `runtime` indépendant du Runner |
+| Studio : codec et identité canonique des acteurs | [actors/serialization](../tools/editor/include/bts_editor/actors/serialization) ; partagé entre scènes et continuation, sans dépendance Document/Runner/Jolt |
 | Studio : capture de l’historique | [timeline](../tools/editor/include/bts_editor/timeline) ; `bts_editor_timeline` lié sans runner, Jolt ni GUI, ownership des snapshots testé |
 | Studio : options de vue et catalogue visuel | [view](../tools/editor/include/bts_editor/view) ; cible `bts_editor_view` sans Engine/physique/backend graphique |
 | Studio : jobs de scène et runner GUI/headless | [scene_job.cpp](../tools/editor/src/scene_job.cpp), [sources Studio](../tools/editor/src) |

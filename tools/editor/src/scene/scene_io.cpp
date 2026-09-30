@@ -1,4 +1,3 @@
-#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/planning/coordination/navigation_congestion.h>
 #include <beyond_the_stars/test_lab/scenario.h>
 
@@ -13,9 +12,7 @@
 #include <utility>
 #include <vector>
 
-#include <bts_editor/actors/body.h>
-#include <bts_editor/actors/capabilities.h>
-#include <bts_editor/behavior.h>
+#include <bts_editor/actors/serialization/actor_codec.h>
 #include <bts_editor/document.h>
 #include <bts_editor/framework/io/json_file.h>
 #include <bts_editor/scene/scene_json.h>
@@ -27,26 +24,15 @@
 #include "../../../scene/obj_mesh.h"
 #include "../serialization/avoidance_intents_json.h"
 #include "../serialization/avoidance_motion_json.h"
-#include "../serialization/dynamics_json.h"  // IWYU pragma: keep -- ADL actor dynamics codec.
 #include "../serialization/formation_json.h" // IWYU pragma: keep -- ADL formation program codec.
 #include "../serialization/reservation_cbs_json.h"
 #include "../serialization/reservation_route_catalog_json.h"
+#include "../serialization/scene_vector.h"
 #include "../serialization/settings_json.h" // IWYU pragma: keep -- ADL serializers for native policy values.
 
 namespace bts_editor {
 namespace {
 using Json = nlohmann::json;
-Json vector(Vec3 value) {
-    return {value.x, value.y, value.z};
-}
-Vec3 vector(const Json& value) {
-    if (!value.is_array() || value.size() != 3)
-        throw std::runtime_error("Vecteur invalide");
-    Vec3 result{value.at(0).get<float>(), value.at(1).get<float>(), value.at(2).get<float>()};
-    if (!result.finite())
-        throw std::runtime_error("Vecteur non fini");
-    return result;
-}
 } // namespace
 Document loadDocument(const std::filesystem::path& path) {
     if (std::filesystem::file_size(path) > 256ULL * 1024ULL * 1024ULL)
@@ -96,7 +82,7 @@ Document loadDocument(const std::filesystem::path& path) {
     for (const auto& t : geometry) {
         if (t.size() != 3)
             throw std::runtime_error("Triangle invalide");
-        triangles.push_back({vector(t.at(0)), vector(t.at(1)), vector(t.at(2))});
+        triangles.push_back({sceneVector(t.at(0)), sceneVector(t.at(1)), sceneVector(t.at(2))});
     }
     std::vector<SceneObject> objects;
     if (data.contains("objects")) {
@@ -112,9 +98,9 @@ Document loadDocument(const std::filesystem::path& path) {
             object.traversal = static_cast<ObjectTraversal>(
                 item.value("traversal", object.kind == ObjectKind::ladder ? 2 : 0));
             if (item.contains("traversal_entry"))
-                object.traversalEntry = vector(item.at("traversal_entry"));
+                object.traversalEntry = sceneVector(item.at("traversal_entry"));
             if (item.contains("traversal_exit"))
-                object.traversalExit = vector(item.at("traversal_exit"));
+                object.traversalExit = sceneVector(item.at("traversal_exit"));
             objects.push_back(std::move(object));
         }
     }
@@ -214,7 +200,7 @@ Document loadDocument(const std::filesystem::path& path) {
     }
     if (data.contains("bounds")) {
         result.importedBounds =
-            Aabb{vector(data.at("bounds").at(0)), vector(data.at("bounds").at(1))};
+            Aabb{sceneVector(data.at("bounds").at(0)), sceneVector(data.at("bounds").at(1))};
         if (!result.importedBounds->valid())
             throw std::runtime_error("Bornes invalides");
     }
@@ -224,79 +210,7 @@ Document loadDocument(const std::filesystem::path& path) {
     if (data.at("actors").size() > 128)
         throw std::runtime_error("Maximum 128 acteurs");
     for (const auto& a : data.at("actors")) {
-        ActorDefinition actor;
-        actor.name = a.value("name", actor.name);
-        actor.start = vector(a.at("start"));
-        actor.goal = vector(a.at("goal"));
-        actor.profile.radius = a.value("radius", .4F);
-        actor.profile.maximumSpeed = a.value("speed", 3.F);
-        actor.enabled = a.value("enabled", true);
-        actor.body = static_cast<BodyKind>(a.value("body", 0));
-        if (actor.body != BodyKind::capsule && actor.body != BodyKind::box)
-            throw std::runtime_error("Corps inconnu");
-        if (a.contains("behavior")) {
-            const auto& behavior = a.at("behavior");
-            actor.behavior.kind = static_cast<BehaviorKind>(behavior.at("kind").get<int>());
-            actor.behavior.center = vector(behavior.at("center"));
-            actor.behavior.radius = behavior.at("radius").get<float>();
-            actor.behavior.pauseSeconds = behavior.at("pause_seconds").get<float>();
-            actor.behavior.samples = behavior.at("samples").get<int>();
-            actor.behavior.cycles = behavior.at("cycles").get<int>();
-            actor.behavior.clockwise = behavior.at("clockwise").get<bool>();
-            if (!behavior.at("points").is_array() || behavior.at("points").size() > 256)
-                throw std::runtime_error("Budget points depasse");
-            for (const auto& point : behavior.at("points"))
-                actor.behavior.points.push_back(vector(point));
-        }
-        if (!actor.behavior.valid())
-            throw std::runtime_error("Comportement invalide");
-        if (a.contains("profile"))
-            actor.profile = a.at("profile").get<beyond_the_stars::NavigationAgentProfile>();
-        const auto domain = a.value("navigation_domain", legacyFlight ? "volume" : "ground");
-        if (domain != "ground" && domain != "volume")
-            throw std::runtime_error("Domaine de navigation inconnu");
-        actor.navigationDomain = domain == "volume" ? beyond_the_stars::navigation_domains::volume
-                                                    : beyond_the_stars::navigation_domains::ground;
-        // Old scenes selected flight globally and did not persist profile permissions.
-        // An explicit allow-list always wins, including an empty one.
-        if (legacyFlight && (!a.contains("profile") || !a.at("profile").contains("domains")))
-            static_cast<void>(
-                actor.profile.domains.allow(beyond_the_stars::navigation_domains::volume));
-        if (a.contains("capabilities"))
-            actor.capabilities = a.at("capabilities").get<AgentCapabilities>();
-        if (!actor.capabilities.valid())
-            throw std::runtime_error("Capacites d'agent invalides");
-        if (a.contains("dynamics"))
-            actor.dynamics = a.at("dynamics").get<ActorDynamics>();
-        if (a.contains("traffic_routing"))
-            actor.traffic =
-                a.at("traffic_routing").get<beyond_the_stars::NavigationTrafficSettings>();
-        if (!actor.traffic.valid())
-            throw std::runtime_error("Arbitrage de trafic invalide");
-        if (a.contains("incremental"))
-            actor.incremental =
-                a.at("incremental").get<beyond_the_stars::NavigationIncrementalSettings>();
-        actor.incrementalFlow = a.value("incrementalFlow", false);
-        if (!actor.incremental.valid())
-            throw std::runtime_error("Configuration incrementale invalide");
-        if (a.contains("controller"))
-            actor.controller =
-                a.at("controller").get<beyond_the_stars::MovementControllerSettings>();
-        if (a.contains("query")) {
-            auto query = a.at("query");
-            if (!query.contains("postProcessing"))
-                query["postProcessing"] = Json::object();
-            if (!query.at("postProcessing").contains("maximumCorridorCells"))
-                query["postProcessing"]["maximumCorridorCells"] =
-                    actor.query.postProcessing.maximumCorridorCells;
-            actor.query = query.get<beyond_the_stars::QueryOptions>();
-        }
-        if (!actor.profile.valid() || !actor.controller.valid() || !actor.query.valid())
-            throw std::runtime_error("Politique acteur invalide");
-        if (!std::isfinite(actor.profile.radius) || actor.profile.radius <= 0
-            || !std::isfinite(actor.profile.maximumSpeed) || actor.profile.maximumSpeed <= 0)
-            throw std::runtime_error("Dimensions ou vitesse invalides");
-        result.actors.push_back(std::move(actor));
+        result.actors.push_back(actorFromJson(a, legacyFlight));
     }
     if (data.contains("layers")) {
         for (std::size_t i = 0; i < layerDefinitions.size(); ++i)
@@ -306,53 +220,6 @@ Document loadDocument(const std::filesystem::path& path) {
     result.view.selectedActorOnly = data.value("selected_actor_only", true);
     result.view.maximumFlowArrows = std::clamp(data.value("maximum_flow_arrows", 256), 16, 4096);
     return result;
-}
-namespace {
-Json actorDefinitionsJson(const std::vector<ActorDefinition>& actors) {
-    Json data = Json::array();
-    for (const auto& a : actors) {
-        if (a.navigationDomain != beyond_the_stars::navigation_domains::ground
-            && a.navigationDomain != beyond_the_stars::navigation_domains::volume)
-            throw std::runtime_error("Domaine de navigation inconnu");
-        data.push_back(
-            {{"name", a.name},
-             {"navigation_domain",
-              a.navigationDomain == beyond_the_stars::navigation_domains::volume ? "volume"
-                                                                                 : "ground"},
-             {"start", vector(a.start)},
-             {"goal", vector(a.goal)},
-             {"radius", a.profile.radius},
-             {"speed", a.profile.maximumSpeed},
-             {"enabled", a.enabled},
-             {"body", static_cast<int>(a.body)},
-             {"profile", a.profile},
-             {"capabilities", a.capabilities},
-             {"incremental", a.incremental},
-             {"incrementalFlow", a.incrementalFlow},
-             {"controller", a.controller},
-             {"traffic_routing", a.traffic},
-             {"dynamics", a.dynamics},
-             {"query", a.query}});
-        const auto& behavior = a.behavior;
-        if (!behavior.valid())
-            throw std::runtime_error("Comportement invalide");
-        auto& saved = data.back()["behavior"];
-        saved = {{"kind", static_cast<int>(behavior.kind)},
-                 {"center", vector(behavior.center)},
-                 {"radius", behavior.radius},
-                 {"pause_seconds", behavior.pauseSeconds},
-                 {"samples", behavior.samples},
-                 {"cycles", behavior.cycles},
-                 {"clockwise", behavior.clockwise},
-                 {"points", Json::array()}};
-        for (const auto point : behavior.points)
-            saved["points"].push_back(vector(point));
-    }
-    return data;
-}
-} // namespace
-std::string actorConfiguration(const std::vector<ActorDefinition>& actors) {
-    return actorDefinitionsJson(actors).dump();
 }
 Json documentJson(const Document& document) {
     Json data = {{"editor_schema", 3},
@@ -400,11 +267,11 @@ Json documentJson(const Document& document) {
                           {"persistence", document.procedural.terrain.persistence},
                           {"seed", document.procedural.seed}};
     if (document.importedBounds)
-        data["bounds"] = {vector(document.importedBounds->min),
-                          vector(document.importedBounds->max)};
+        data["bounds"] = {sceneVector(document.importedBounds->min),
+                          sceneVector(document.importedBounds->max)};
     data["triangles"] = Json::array();
     for (const auto& t : document.baseGeometry())
-        data["triangles"].push_back({vector(t.a), vector(t.b), vector(t.c)});
+        data["triangles"].push_back({sceneVector(t.a), sceneVector(t.b), sceneVector(t.c)});
     data["objects"] = Json::array();
     for (const auto& object : document.objects())
         data["objects"].push_back({{"kind", static_cast<int>(object.kind)},
@@ -413,8 +280,8 @@ Json documentJson(const Document& document) {
                                    {"segments", object.segments},
                                    {"enabled", object.enabled},
                                    {"traversal", static_cast<int>(object.traversal)},
-                                   {"traversal_entry", vector(object.traversalEntry)},
-                                   {"traversal_exit", vector(object.traversalExit)}});
+                                   {"traversal_entry", sceneVector(object.traversalEntry)},
+                                   {"traversal_exit", sceneVector(object.traversalExit)}});
     data["actors"] = actorDefinitionsJson(document.actors);
     for (std::size_t i = 0; i < layerDefinitions.size(); ++i)
         data["layers"][layerDefinitions[i].name] = document.view.visible[i];

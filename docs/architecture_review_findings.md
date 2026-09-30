@@ -16,6 +16,12 @@ Les 69 autres adaptateurs ont ensuite leurs packages propriétaires et un graphe
 acyclique contrôlé. Le dispatch Java est séparé en 46 familles, bootstrap/statuts
 partagés et mécanisme FFM indépendant. 541 corps et 548 signatures métier sont
 préservés ; [preuves](../test/benchmarks/reports/java-call-families-20260930/README.md).
+Studio : vues, acteurs, timeline, verdicts et transport de fichiers ont des
+contrats séparés et des cibles isolées. Le codec d’acteurs possède sa composition
+ordonnée ; `loadDocument` passe de 127 à 70 en complexité cognitive, chaque
+étape extraite est au plus à 10. Le reste du chargement et le Runner sont encore
+en revue. [Preuves](../test/benchmarks/reports/studio-actor-codec-20260930/README.md).
+
 Le premier kernel natif possède aussi son module indépendant, avec équivalence
 des 14 implémentations extraites, tests sans Engine et builds complet/minimal ;
 [preuves](../test/benchmarks/reports/native-framework-20260930/README.md).
@@ -125,7 +131,7 @@ pendant les opérations publiques ordinaires. Les événements de registre passe
   concurrentes avec `close()` ; elle couvre le cycle de nettoyage et son idempotence.
   [Preuves](../test/benchmarks/reports/java-resource-lifecycle-20260929/README.md).
 
-Le contrat partagé appartient à `engine/scheduling/PriorityWorkQueue` : `push` emprunte
+Le contrat partagé appartient à `framework/scheduling/PriorityWorkQueue` : `push` emprunte
 le travail jusqu'à admission, `takeAll` transfère toute la file sans allocation et
 `extractIf` conserve l'ordre des survivants, sans mutation si le stockage de retrait
 est insuffisant. L'ancien `eraseIf` a été retiré après migration de ses deux usages.
@@ -233,7 +239,7 @@ Engine n'est revendiquée. [Preuves](../test/benchmarks/reports/formation-observ
 | Admission batch | `planning/incremental/compute/IBatchBackend` et façade `BatchField` | Incremental batch CPU/Vulkan | Fondation et contrat de planning ; mêmes cas exacts/coûts/quotas/refus sur chaque backend |
 | Résolution des includes | CMake `include_resolution` + propriétaire existant | Toutes frontières et headers publics | Filesystem/configuration CMake ; fixtures positives/négatives autonomes |
 | Capacité physique locale | `IPhysicalAvoidance`, aucune logique de résolution dans le port | Runner, transport C, extensions hôtes | Contrats de mouvement/état ; absence explicite et substitution réelle |
-| Retrait des travaux | `engine/scheduling/PriorityWorkQueue`, transfert des propriétaires admis | QueryScheduler et EngineScheduler | Runtime/mémoire uniquement ; ordre priorité/FIFO, refus de capacité atomique, annulation sans allocation et deleters réentrants |
+| Retrait des travaux | `framework/scheduling/PriorityWorkQueue`, transfert des propriétaires admis | QueryScheduler et EngineScheduler | Runtime/mémoire uniquement ; ordre priorité/FIFO, refus de capacité atomique, annulation sans allocation et deleters réentrants |
 
 Les frameworks de contrôle d'exécution, mémoire, validation et publication ont déjà
 plusieurs consommateurs. Leur inventaire détaillé précède toute centralisation :

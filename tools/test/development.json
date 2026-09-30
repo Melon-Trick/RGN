@@ -209,6 +209,7 @@
         "beyond-the-stars.editor-view-tests",
         "beyond-the-stars.editor-timeline-tests",
         "beyond-the-stars.editor-reporting-tests",
+        "beyond-the-stars.editor-actor-codec-tests",
         "beyond-the-stars.editor-tests",
         "beyond-the-stars.editor-input-tests",
         "beyond-the-stars.editor-intent-step-tests",
@@ -219,6 +220,7 @@
         "editor-view",
         "editor-timeline",
         "editor-reporting",
+        "editor-actor-codec",
         "editor-contracts",
         "editor-input",
         "editor-intent-step",
@@ -256,6 +258,24 @@
         "editor-moving-deformation-corpus",
         "editor-moving-formation-groups",
         "editor-moving-formation-third"
+      ],
+      "java": false,
+      "python": false
+    },
+    "editor-codecs": {
+      "targets": [
+        "beyond-the-stars.editor-actor-codec-tests",
+        "beyond-the-stars.editor-tests",
+        "beyond-the-stars.editor-report-tests",
+        "beyond-the-stars.editor-domain-tests",
+        "beyond-the-stars.editor-report"
+      ],
+      "tests": [
+        "editor-actor-codec",
+        "editor-contracts",
+        "editor-reports",
+        "editor-domains",
+        "editor-headless-launcher"
       ],
       "java": false,
       "python": false

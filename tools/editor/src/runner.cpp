@@ -24,6 +24,7 @@
 
 #include <bts_editor/actors/body.h>
 #include <bts_editor/actors/dynamics.h>
+#include <bts_editor/actors/serialization/actor_codec.h>
 #include <bts_editor/behavior.h>
 #include <bts_editor/body_audit.h>
 #include <bts_editor/reporting/run_report.h>
