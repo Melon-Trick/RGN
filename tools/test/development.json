@@ -662,6 +662,16 @@
       ],
       "java": true,
       "python": false
+    },
+    "editor-campaign": {
+      "targets": [
+        "beyond-the-stars.editor-report"
+      ],
+      "tests": [
+        "editor-campaign"
+      ],
+      "java": false,
+      "python": false
     }
   }
 }

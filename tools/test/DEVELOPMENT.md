@@ -178,6 +178,10 @@ atomique horodaté dans `build/development/`, avec portée, configuration, fichi
 modifiés et durée par étape. `passed` signifie uniquement que cette sélection
 a réussi ; `performance_gate` reste faux.
 
+Le profil `--scope editor-campaign` construit uniquement le runner headless et
+exécute toutes les scènes du catalogue. Il complète les foules, corpus Recast
+et contrats ciblés ; aucun succès des autres profils ne remplace cette campagne.
+
 La campagne CTest `editor-campaign` conserve chaque exécution dans
 `<build>/tools/editor/campaign-contracts/bts-campaign-<id>.zip`, y compris les
 échecs et les rapports partiels d'un timeout. Tous les fichiers sont relus et
