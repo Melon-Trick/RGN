@@ -7,8 +7,11 @@ consommateur, sous le budget partagé. Aucun changement C++ public/C/Java.
 [Contrats, oracles et mesures](test/benchmarks/reports/formation-certification-20261001/shared-certification.md).
 Les empreintes de groupe doivent être vérifiées avant de conclure à un défaut
 du planificateur ; conserver les contre-exemples et comparer le même runner
-avec l'ancienne bibliothèque. La matrice 24/32 reste à 3/8 ; les refus ne sont
-pas transformés en succès attendus. [Preuves](test/benchmarks/reports/formation-footprints-20261001/README.md).
+avec l'ancienne bibliothèque. La permutation spatiale du certificat est réutilisée,
+mais chaque boîte et chaque ordre sont revérifiés ; un tri interrompu invalide
+la permutation. Aucun verdict de collision n'est mémorisé. La matrice 24/32 reste
+à 4/8 ; les refus ne sont pas transformés en succès attendus.
+[Preuves](test/benchmarks/reports/formation-coherence-20261001/README.md).
 
 PLAN-001, 1er octobre : les graphes fins capturent une fois les coûts dans
 un stockage compact puis allouent exactement les portails. CBS partage les

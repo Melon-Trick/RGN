@@ -21,7 +21,10 @@ struct FormationSweepInput {
     std::span<const Vec3> offsets;
 };
 // Return a conflicting member, or no value after certifying every potentially overlapping
-// linear sphere sweep. Scratch has caller-controlled lifetime; quotas/cancellation use Work.
+// linear sphere sweep. Scratch starts empty and must not be modified between calls; only
+// its index permutation is retained. Every call regenerates bounds and verifies ordering,
+// including after refusal/cancellation or changed geometry. Callers may clear it to reset.
+// Scratch has caller-controlled lifetime; quotas/cancellation use Work.
 std::optional<std::size_t>
 separationConflict(Work&,
                    const FormationSweepInput&,

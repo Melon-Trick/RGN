@@ -1,0 +1,128 @@
+{
+  "passed": false,
+  "successful_cases": 4,
+  "cases": [
+    {
+      "case": "24-ground-edited-out",
+      "navigation": "succeeded",
+      "status": 0,
+      "checks": 322256,
+      "steps": 3479,
+      "restoration": {
+        "attempted": true,
+        "failure": 0,
+        "status": 0
+      },
+      "seconds": 37.3666686154902
+    },
+    {
+      "case": "24-ground-edited-return",
+      "navigation": "succeeded",
+      "status": 0,
+      "checks": 404327,
+      "steps": 4244,
+      "restoration": {
+        "attempted": false,
+        "failure": 0,
+        "status": 0
+      },
+      "seconds": 44.58333565853536
+    },
+    {
+      "case": "24-volume-edited-return",
+      "navigation": "succeeded",
+      "status": 0,
+      "checks": 463803,
+      "steps": 7698,
+      "restoration": {
+        "attempted": false,
+        "failure": 0,
+        "status": 0
+      },
+      "seconds": 53.28333611227572
+    },
+    {
+      "case": "32-ground-edited-out",
+      "navigation": "succeeded",
+      "status": 0,
+      "checks": 770388,
+      "steps": 6060,
+      "restoration": {
+        "attempted": true,
+        "failure": 0,
+        "status": 0
+      },
+      "seconds": 48.78333587758243
+    },
+    {
+      "case": "24-volume-edited-out",
+      "status": 2,
+      "failure": 3,
+      "failed_frame": 2,
+      "failed_agent": 23,
+      "checks": 23239,
+      "steps": 0,
+      "restoration": {
+        "attempted": false,
+        "failure": 0,
+        "status": 0
+      }
+    },
+    {
+      "case": "32-ground-edited-return",
+      "status": 2,
+      "failure": 3,
+      "failed_frame": 7,
+      "failed_agent": 31,
+      "checks": 272237,
+      "steps": 945,
+      "restoration": {
+        "attempted": false,
+        "failure": 0,
+        "status": 0
+      }
+    },
+    {
+      "case": "32-volume-edited-out",
+      "status": 2,
+      "failure": 3,
+      "failed_frame": 2,
+      "failed_agent": 23,
+      "checks": 39747,
+      "steps": 0,
+      "restoration": {
+        "attempted": false,
+        "failure": 0,
+        "status": 0
+      }
+    },
+    {
+      "case": "32-volume-edited-return",
+      "status": 2,
+      "failure": 3,
+      "failed_frame": 1,
+      "failed_agent": 17,
+      "checks": 66777,
+      "steps": 0,
+      "restoration": {
+        "attempted": false,
+        "failure": 0,
+        "status": 0
+      }
+    }
+  ],
+  "previous_successful_csv_identical": {
+    "24-ground-edited-out.csv": true,
+    "24-ground-edited-return.csv": true,
+    "24-volume-edited-return.csv": true
+  },
+  "changed_substantial_matches": [],
+  "changed_parse_errors": [],
+  "repository_parse_errors": 213,
+  "sha256": {
+    "native/internal/beyond_the_stars/motion/control/formation_separation_workspace.h": "da187d1926041c5c5cbf42a612393df8ede9c65b78df511329c08342753d6fe1",
+    "native/src/motion/control/formation/moving_separation.cpp": "95d9a7c6b7a87d8c4df308d215b80a23cb834bf08cb6c9ffe0de299c2383c10d",
+    "native/tests/moving_separation_tests.cpp": "196ba478865df65e3f9cd6c2a8da704e1db96785913f9a760021eecdf772f916",
+    "tools/editor/tests/moving_deformation_corpus_tests.cpp": "3d99207aefc0ef6df06673c860f0b6f216916374483b5205660b97a9b5cac4d2"
+  }
+}

@@ -96,9 +96,12 @@ void randomized() {
     std::uniform_real_distribution<float> position(-10, 10), movement(-4, 4), radius(.05F, .5F);
     std::size_t verified{}, accepted{}, refused{};
     for (auto count : {2U, 8U, 9U, 16U, 32U, 64U, 128U})
-        for (float scale : {.01F, 1.F, 1000.F})
+        for (float scale : {.01F, 1.F, 1000.F}) {
+            Fixture fixture(count);
+            auto work = fixture.work();
+            auto scratch = work.storage<FormationSweepBounds>();
             for (int sample = 0; sample < 30; ++sample) {
-                Fixture fixture(count);
+                work.result.checks = 0;
                 for (std::size_t i = 0; i < count; ++i) {
                     fixture.from[i] =
                         Vec3{position(random), position(random), position(random)} * scale;
@@ -108,7 +111,6 @@ void randomized() {
                     fixture.agents[i].reservationRadius = radius(random) * scale;
                     fixture.agents[i].reservationOffset = {0, 0, movement(random) * scale};
                 }
-                auto work = fixture.work();
                 const auto status = fixture.certify(work);
                 require(status == PathStatus::success || status == PathStatus::noPath,
                         "random scene has a physical verdict");
@@ -119,13 +121,13 @@ void randomized() {
                     offsets.push_back(agent.reservationOffset);
                     agent.reservationOffset = {};
                 }
-                auto scratch = work.storage<FormationSweepBounds>();
                 require(!separationConflict(work, {fixture.from, fixture.to, offsets}, scratch)
                             == safe,
                         "local-frame offsets use the same independent oracle");
                 ++verified;
                 safe ? ++accepted : ++refused;
             }
+        }
     require(accepted && refused, "both outcomes exercised");
     std::cout << "oracle cases=" << verified << " accepted=" << accepted << " refused=" << refused
               << '\n';
@@ -141,9 +143,10 @@ void bounded() {
         const auto bytes = fixture.control.memoryBudget->used();
         require(bytes > 0 && bytes <= 128 * sizeof(FormationSweepBounds), "scratch charged");
         work.result.checks = 0;
+        fixture.settings.checks(511);
         require(fixture.certify(work) == PathStatus::success
                     && fixture.control.memoryBudget->used() == bytes,
-                "scratch reused");
+                "coherent sweeps fit the smaller repeat budget without reallocating");
         std::cout << "scale checks=" << firstChecks << " scratch_bytes=" << bytes << '\n';
     }
     require(fixture.control.memoryBudget->used() == 0, "scratch released");
@@ -155,7 +158,16 @@ void bounded() {
     work.result.checks = 0;
     require(fixture.certify(work) == PathStatus::budgetExceeded && work.result.checks == 129,
             "sorting remains interruptible");
+    fixture.settings.checks(130);
+    work.result.checks = 0;
+    for (std::size_t member = 0; member < fixture.agents.size(); ++member)
+        fixture.from[member] = fixture.to[member] = {-2 * static_cast<float>(member), 0, 0};
+    require(fixture.certify(work) == PathStatus::budgetExceeded && work.separationBounds.empty(),
+            "interrupted reorder discards its possibly partial permutation");
     fixture.settings.checks(100000);
+    work.result.checks = 0;
+    require(fixture.certify(work) == PathStatus::success && fixture.oracle(),
+            "reused workspace recovers after interrupted reorder");
     fixture.control.cancellationFlag = std::make_shared<std::atomic_bool>(true);
     require(fixture.certify(work) == PathStatus::cancelled, "cancellation honored");
     Fixture constrained(32);

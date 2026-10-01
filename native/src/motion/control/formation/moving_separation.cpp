@@ -74,27 +74,44 @@ separationConflict(Work& work,
                     return a;
         return std::nullopt;
     }
-    separationBounds.resize(agents.size());
+    if (separationBounds.size() != agents.size()) {
+        separationBounds.resize(agents.size());
+        for (std::size_t member = 0; member < agents.size(); ++member)
+            separationBounds[member].member = member;
+    }
     std::array<double, 3> low{}, high{};
-    for (std::size_t member = 0; member < agents.size(); ++member) {
-        auto& box = separationBounds[member];
+    for (std::size_t index = 0; index < agents.size(); ++index) {
+        auto& box = separationBounds[index];
+        const auto member = box.member;
         const auto generated = bounds(work, input, member);
         if (!generated)
             return member;
         box = *generated;
         for (std::size_t axis = 0; axis < 3; ++axis) {
-            low[axis] = member ? std::min(low[axis], box.low[axis]) : box.low[axis];
-            high[axis] = member ? std::max(high[axis], box.high[axis]) : box.high[axis];
+            low[axis] = index ? std::min(low[axis], box.low[axis]) : box.low[axis];
+            high[axis] = index ? std::max(high[axis], box.high[axis]) : box.high[axis];
         }
     }
     std::size_t axis{};
     for (std::size_t other = 1; other < 3; ++other)
         if (high[other] - low[other] > high[axis] - low[axis])
             axis = other;
-    std::sort(separationBounds.begin(), separationBounds.end(), [&](const auto& a, const auto& b) {
+    const auto ordered = [&](const auto& a, const auto& b) {
         work.check();
         return a.low[axis] == b.low[axis] ? a.member < b.member : a.low[axis] < b.low[axis];
-    });
+    };
+    // Keep the previous permutation, but regenerate every bound. Adjacent time steps
+    // usually keep their spatial order; changing axis or crossing members falls back
+    // to the same sort. Both paths remain interruptible through the common quota.
+    if (!std::is_sorted(separationBounds.begin(), separationBounds.end(), ordered)) {
+        try {
+            std::sort(separationBounds.begin(), separationBounds.end(), ordered);
+        } catch (...) {
+            // An interrupted sort need not preserve a usable index permutation.
+            separationBounds.clear();
+            throw;
+        }
+    }
     for (std::size_t a = 0; a < separationBounds.size(); ++a)
         for (std::size_t b = a + 1; b < separationBounds.size(); ++b) {
             work.check();

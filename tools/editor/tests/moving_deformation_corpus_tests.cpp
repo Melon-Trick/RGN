@@ -313,7 +313,7 @@ int main(int argc, char** argv) {
         for (auto count : counts)
             for (bool volume : {false, true})
                 for (bool reverse : {false, true}) {
-                    if (mode == "--ground-large" && (count != 24 || volume))
+                    if (mode == "--ground-large" && (volume || (count == 32 && reverse)))
                         continue;
                     if (mode == "--volume-return-large" && (count != 24 || !volume || !reverse))
                         continue;
@@ -324,7 +324,8 @@ int main(int argc, char** argv) {
                                 volume,
                                 reverse,
                                 volume ? .15F : .3F,
-                                mode == "--envelope-large" || mode == "--volume-return-large"});
+                                mode == "--envelope-large" || mode == "--volume-return-large"
+                                    || (mode == "--ground-large" && count == 32)});
                     } catch (const std::exception& error) {
                         ++failures;
                         std::cerr << error.what() << '\n';

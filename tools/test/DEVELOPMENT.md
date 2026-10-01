@@ -63,8 +63,9 @@ catalogues à 2/4/8/16). Compléter par `coordination` pour Engine et C/Java.
 
 `formation-scale` conserve les déformations 8/16 Ground/Volume, les groupes
 compatibles et tiers réservés, et ajoute le passage Ground à 24 membres dans
-les deux sens, puis le retour Volume à 24 avec une grille de départ hors des murs
-(`--volume-return-large`). La sonde `editor-moving-deformation-corpus-tests mesh.obj output
+les deux sens, l'aller Ground à 32 (`--ground-large`), puis le retour Volume à 24
+(`--volume-return-large`). Ces deux nouvelles grandes scènes dégagent l'empreinte
+de départ des murs. La sonde `editor-moving-deformation-corpus-tests mesh.obj output
 --large` explore séparément les huit cas 24/32 Ground/Volume ; elle retourne un
 échec si l'un des cas échoue. Elle ne constitue pas un profil vert : ses limites
 restent suivies sous PLAN-001. `--envelope-large` rejoue la même matrice avec la
