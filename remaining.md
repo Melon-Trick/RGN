@@ -337,9 +337,3 @@ implémentation vérifiée ne satisfait aucune de ces cases.
 
 - [ ] Si ce mode est exposé dans Studio, raccorder contrôle, persistance, rapport
   et headless au même contrat ; aucune case GUI n’est livrée par le lot SDK.
-
-- [ ] ARCH-001 : isoler le raccourcissement et l'ancien lissage Volume encore
-  réunis dans `planning/post_processing/path_optimization_stages.cpp`, derrière
-  leurs contrats ; conserver l'évaluation de segment/distance partagée et vérifier
-  les réglages C++/C/Java. `TrajectoryConstraint::preferredRoom` reste une préférence,
-  `permitsSegment` le certificat dur. Ne pas confondre extraClearance et rayon obligatoire.

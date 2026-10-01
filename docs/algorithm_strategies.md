@@ -125,3 +125,17 @@ chaque mode. `strategies/stopping_forecast.cpp` organise la certification ;
 Les unités partagent rollout, limites, mémoire et collision ; elles ne constituent
 pas deux moteurs physiques. Les huit modes de steering, courbes/optimiseurs et
 recherches Volume conservent leurs unités respectives décrites dans le tableau.
+
+### Post-traitement Volume
+
+`planning/post_processing/path_optimization_strategy.h` définit le contrat des
+optimisations internes. Le catalogue `path_optimization_strategies.cpp` associe
+une identité à une fonction sans état ; `path_optimization_stages.cpp` compose
+raccourcissement puis Catmull–Rom uniforme. Chaque implémentation vit dans
+`strategies/`, partage le certificat `PathSegmentEvaluator` et la règle
+`acceptsOptimizationCost`. `NavigationPathPostProcessor` conserve validation,
+rollback, annotations et publication. Ces identités internes ne remplacent pas
+les réglages publics ni les optimiseurs de trajectoire, dont Catmull–Rom centripète.
+La préférence de distance aux bords reste distincte de la certification dure.
+
+Validation ciblée : `python tools/test/development.py --scope post-processing`.

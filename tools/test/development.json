@@ -612,6 +612,28 @@
       ],
       "java": false,
       "python": false
+    },
+    "post-processing": {
+      "targets": [
+        "beyond-the-stars.post-process-api",
+        "beyond-the-stars.pathfinding",
+        "beyond-the-stars.semantic-navigation",
+        "beyond-the-stars.query-policy",
+        "beyond_the_stars_c",
+        "beyond-the-stars.java-abi-layout"
+      ],
+      "tests": [
+        "post-process-api",
+        "pathfinding",
+        "semantic-navigation",
+        "query-policy",
+        "java-abi-layout",
+        "java-api-parity",
+        "java-parity-guard",
+        "configuration-contract"
+      ],
+      "java": true,
+      "python": false
     }
   }
 }

@@ -1,5 +1,12 @@
 # Stratégie de navigation
 
+ARCH-001, 1er octobre : raccourcissement et Catmull–Rom uniforme Volume
+séparés derrière un catalogue typé. Évaluation des segments, admission du coût,
+validation finale et rollback restent partagés ; réglages C++/C/Java inchangés.
+Huit contrats ciblés et Java FFM passent, ainsi que six unités clang-tidy.
+[Preuves et portée](test/benchmarks/reports/post-processing-strategies-20261001/README.md).
+Cette extraction ne corrige pas les quatre dispositions de foule PLAN-001 encore en échec.
+
 **Priorité : PLAN-001, un lot à la fois, sur main et sans sous-agents.**
 
 Campagne du 1er octobre élargie : **neuf scènes × trois ordres**, soit

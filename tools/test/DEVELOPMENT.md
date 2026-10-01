@@ -36,6 +36,11 @@ campagnes distinctes.
 `query-execution` ajoute les lots, politiques, providers Surface, multi-domaine et
 service de navigation. Après `framework`, Java n’est pas recompilé dans ce profil.
 
+`post-processing` vérifie les stratégies Volume, la certification partagée, les coûts,
+les extrémités et le post-traitement transactionnel, avec recherche/politiques historiques
+et toute la suite Java FFM. Le raccourcissement précède le Catmull–Rom uniforme ;
+ce profil vérifie leur contrat sans remplacer une campagne de foule ou de performance.
+
 `formations` couvre le matcher, les alternatives physiques rapides, C/Java et
 leurs contrats de configuration. Le cas historique `formation-navigation`
 (environ deux minutes sur Windows ARM64) reste dans `full`, avec les corpus et

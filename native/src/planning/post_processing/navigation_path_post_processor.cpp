@@ -36,8 +36,7 @@ bool NavigationPathPostProcessor::process(Path& path,
     path.postProcess = {};
     path.postProcess.rawPointCount = raw.size();
 
-    post_processing_detail::PathOptimizationStages::shortcut(path, volume, options);
-    post_processing_detail::PathOptimizationStages::smooth(path, volume, options);
+    post_processing_detail::PathOptimizationStages::apply(path, volume, options);
     if (!validate(path, volume, options, &path.postProcess.validationSamples)) {
         path.points = raw;
         path.postProcess.revertedToRawPath = true;
