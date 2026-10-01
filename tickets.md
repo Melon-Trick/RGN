@@ -1,5 +1,13 @@
 # Ã‰tat des tickets
 
+PLAN-001 — CBS, 1er octobre : les partitions de routes partagent désormais
+leur matrice de contraintes immuable. Le catalogue 128 agents passe dans les
+deux sens sous le budget inchangé de 4 Mio (pic 1 003 896 octets). Les 14
+contrats/oracles et corpus Recast, 32 contrats de coordination et Java passent ;
+comparatif temporel et clang-tidy passent. [Preuves](test/benchmarks/reports/cbs-shared-constraints-20261001/README.md).
+La déformation étendue reste distincte : 24 Ground passe aller-retour, mais
+le premier essai 24 Volume est refusé par le terrain ; ne pas la déclarer finie.
+
 PLAN-001, 1er octobre â€” capture fine : le refus Ã  96Â³ sous 512 Mio est corrigÃ©
 sans relever le budget. Les arÃªtes sont Ã©valuÃ©es une fois puis stockÃ©es exactement ;
 884 736 cellules / 5 253 120 arÃªtes passent, avant/aprÃ¨s Ã©dition. Les connectivitÃ©s

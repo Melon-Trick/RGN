@@ -7,6 +7,7 @@
 #include <bit>
 #include <compare>
 #include <cstdint>
+#include <memory>
 
 namespace beyond_the_stars::coordination_detail {
 // Route partitions are disjoint. Difference constraints are introduced only after both
@@ -14,10 +15,22 @@ namespace beyond_the_stars::coordination_detail {
 class ReservationCbsRelativeDomain {
 public:
     struct State {
-        explicit State(std::pmr::memory_resource* memory) : routes(memory), bounds(memory) {}
+        using Bounds = std::pmr::vector<ReservationDelayBands::Bound>;
+        explicit State(std::pmr::memory_resource* memory) : routes(memory) {}
         std::pmr::vector<std::uint64_t> routes;
-        std::pmr::vector<ReservationDelayBands::Bound> bounds;
-        auto operator<=>(const State&) const = default;
+        // Route partitions share their unchanged matrix. A temporal branch publishes
+        // a new immutable matrix only after constraint closure has succeeded.
+        std::shared_ptr<const Bounds> bounds;
+        auto operator<=>(const State& other) const {
+            if (const auto order = routes <=> other.routes; order != 0)
+                return order;
+            if (bounds == other.bounds)
+                return std::strong_ordering::equal;
+            return *bounds <=> *other.bounds;
+        }
+        bool operator==(const State& other) const {
+            return (*this <=> other) == 0;
+        }
     };
     using Node = CbsSearchNode<State>;
     ReservationCbsRelativeDomain(motion_detail::ReservationCandidateView agents,
@@ -65,7 +78,10 @@ public:
     }
     template <class Context>
     void initialize(Context& context, Node& node) const {
-        bands_.initialize(node.constraints.bounds);
+        auto bounds = std::allocate_shared<State::Bounds>(
+            std::pmr::polymorphic_allocator<State::Bounds>(context.memory));
+        bands_.initialize(*bounds);
+        node.constraints.bounds = std::move(bounds);
         for (std::size_t a = 0; a < context.count; ++a) {
             const auto count = agents_.routes(a).size();
             std::uint64_t mask{};
@@ -112,7 +128,10 @@ public:
         }
         for (bool lower : {false, true}) {
             auto child = context.clone(node);
-            bands_.constrain(child->constraints.bounds, *band, lower);
+            auto bounds = std::allocate_shared<State::Bounds>(
+                std::pmr::polymorphic_allocator<State::Bounds>(context.memory),
+                *node.constraints.bounds);
+            bands_.constrain(*bounds, *band, lower);
             const auto tick = [&](std::size_t agent) { return child->options[agent].tick; };
             const auto raise = [&](std::size_t agent, std::size_t minimum) {
                 const auto option =
@@ -126,7 +145,8 @@ public:
                 child->options[agent] = *option;
                 return true;
             };
-            if (bands_.propagate(child->constraints.bounds, tick, raise, context.expand)) {
+            if (bands_.propagate(*bounds, tick, raise, context.expand)) {
+                child->constraints.bounds = std::move(bounds);
                 context.assignCost(*child);
                 result.add(std::move(child));
             }

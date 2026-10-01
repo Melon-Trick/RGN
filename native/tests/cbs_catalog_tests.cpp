@@ -75,6 +75,11 @@ void catalog(bool reverse, std::size_t pairs) {
     auto ledger = std::make_shared<RetainedMemoryBudget>(4 * 1024 * 1024);
     auto limits = NavigationReservationCbsSettings{}.memory(ledger).expansions(4000000);
     const auto preview = previewCbsReservationCatalog(*table, agents, recovery, limits);
+    std::cout << "preview agents=" << agents.size()
+              << " status=" << static_cast<int>(preview.recovery.status)
+              << " admissions=" << preview.metrics.highLevelAdmissions
+              << " expansions=" << preview.metrics.expansions
+              << " bytes=" << preview.metrics.peakAdmittedBytes << '\n';
     require(preview.recovery.status == PathStatus::success
                 && preview.selectedRoutes.size() == agents.size() && table->info().agents == 0,
             "catalog preview selects geometric routes without mutation");
@@ -126,7 +131,7 @@ void catalog(bool reverse, std::size_t pairs) {
 } // namespace
 int main() {
     try {
-        for (const auto pairs : {std::size_t{1}, std::size_t{8}, std::size_t{32}})
+        for (const auto pairs : {std::size_t{1}, std::size_t{8}, std::size_t{32}, std::size_t{64}})
             for (bool reverse : {false, true})
                 catalog(reverse, pairs);
         return 0;

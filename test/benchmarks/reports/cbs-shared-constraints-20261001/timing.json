@@ -1,0 +1,1154 @@
+{
+  "passed": true,
+  "stages": [
+    {
+      "name": "warmup-cbs-catalog-1-reference",
+      "command": [
+        "C:\\Users\\vriegert\\AppData\\Local\\Programs\\Python\\Python312-arm64\\python.exe",
+        "build/plan-completion-20261001/cbs_metrics.py",
+        "reference"
+      ],
+      "passed": true,
+      "elapsed_ms": 313.18969998392276,
+      "exit_code": 0
+    },
+    {
+      "name": "warmup-cbs-catalog-1-candidate",
+      "command": [
+        "C:\\Users\\vriegert\\AppData\\Local\\Programs\\Python\\Python312-arm64\\python.exe",
+        "build/plan-completion-20261001/cbs_metrics.py",
+        "candidate"
+      ],
+      "passed": true,
+      "elapsed_ms": 301.96470001828857,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-cbs-catalog-1-reference",
+      "command": [
+        "C:\\Users\\vriegert\\AppData\\Local\\Programs\\Python\\Python312-arm64\\python.exe",
+        "build/plan-completion-20261001/cbs_metrics.py",
+        "reference"
+      ],
+      "passed": true,
+      "elapsed_ms": 279.04240001225844,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-cbs-catalog-1-candidate",
+      "command": [
+        "C:\\Users\\vriegert\\AppData\\Local\\Programs\\Python\\Python312-arm64\\python.exe",
+        "build/plan-completion-20261001/cbs_metrics.py",
+        "candidate"
+      ],
+      "passed": true,
+      "elapsed_ms": 269.28120001684874,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-cbs-catalog-1-reference_control",
+      "command": [
+        "C:\\Users\\vriegert\\AppData\\Local\\Programs\\Python\\Python312-arm64\\python.exe",
+        "build/plan-completion-20261001/cbs_metrics.py",
+        "reference"
+      ],
+      "passed": true,
+      "elapsed_ms": 269.7092999878805,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-cbs-catalog-2-reference_control",
+      "command": [
+        "C:\\Users\\vriegert\\AppData\\Local\\Programs\\Python\\Python312-arm64\\python.exe",
+        "build/plan-completion-20261001/cbs_metrics.py",
+        "reference"
+      ],
+      "passed": true,
+      "elapsed_ms": 271.1917000124231,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-cbs-catalog-2-candidate",
+      "command": [
+        "C:\\Users\\vriegert\\AppData\\Local\\Programs\\Python\\Python312-arm64\\python.exe",
+        "build/plan-completion-20261001/cbs_metrics.py",
+        "candidate"
+      ],
+      "passed": true,
+      "elapsed_ms": 264.8776000132784,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-cbs-catalog-2-reference",
+      "command": [
+        "C:\\Users\\vriegert\\AppData\\Local\\Programs\\Python\\Python312-arm64\\python.exe",
+        "build/plan-completion-20261001/cbs_metrics.py",
+        "reference"
+      ],
+      "passed": true,
+      "elapsed_ms": 260.2488000120502,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-cbs-catalog-3-reference",
+      "command": [
+        "C:\\Users\\vriegert\\AppData\\Local\\Programs\\Python\\Python312-arm64\\python.exe",
+        "build/plan-completion-20261001/cbs_metrics.py",
+        "reference"
+      ],
+      "passed": true,
+      "elapsed_ms": 269.4924999959767,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-cbs-catalog-3-candidate",
+      "command": [
+        "C:\\Users\\vriegert\\AppData\\Local\\Programs\\Python\\Python312-arm64\\python.exe",
+        "build/plan-completion-20261001/cbs_metrics.py",
+        "candidate"
+      ],
+      "passed": true,
+      "elapsed_ms": 264.4653000170365,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-cbs-catalog-3-reference_control",
+      "command": [
+        "C:\\Users\\vriegert\\AppData\\Local\\Programs\\Python\\Python312-arm64\\python.exe",
+        "build/plan-completion-20261001/cbs_metrics.py",
+        "reference"
+      ],
+      "passed": true,
+      "elapsed_ms": 297.83779999706894,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-cbs-catalog-4-reference_control",
+      "command": [
+        "C:\\Users\\vriegert\\AppData\\Local\\Programs\\Python\\Python312-arm64\\python.exe",
+        "build/plan-completion-20261001/cbs_metrics.py",
+        "reference"
+      ],
+      "passed": true,
+      "elapsed_ms": 267.27030001347885,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-cbs-catalog-4-candidate",
+      "command": [
+        "C:\\Users\\vriegert\\AppData\\Local\\Programs\\Python\\Python312-arm64\\python.exe",
+        "build/plan-completion-20261001/cbs_metrics.py",
+        "candidate"
+      ],
+      "passed": true,
+      "elapsed_ms": 267.36610001535155,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-cbs-catalog-4-reference",
+      "command": [
+        "C:\\Users\\vriegert\\AppData\\Local\\Programs\\Python\\Python312-arm64\\python.exe",
+        "build/plan-completion-20261001/cbs_metrics.py",
+        "reference"
+      ],
+      "passed": true,
+      "elapsed_ms": 259.4690999831073,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-cbs-catalog-5-reference",
+      "command": [
+        "C:\\Users\\vriegert\\AppData\\Local\\Programs\\Python\\Python312-arm64\\python.exe",
+        "build/plan-completion-20261001/cbs_metrics.py",
+        "reference"
+      ],
+      "passed": true,
+      "elapsed_ms": 258.5980000148993,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-cbs-catalog-5-candidate",
+      "command": [
+        "C:\\Users\\vriegert\\AppData\\Local\\Programs\\Python\\Python312-arm64\\python.exe",
+        "build/plan-completion-20261001/cbs_metrics.py",
+        "candidate"
+      ],
+      "passed": true,
+      "elapsed_ms": 256.54709999798797,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-cbs-catalog-5-reference_control",
+      "command": [
+        "C:\\Users\\vriegert\\AppData\\Local\\Programs\\Python\\Python312-arm64\\python.exe",
+        "build/plan-completion-20261001/cbs_metrics.py",
+        "reference"
+      ],
+      "passed": true,
+      "elapsed_ms": 265.1944999815896,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-cbs-catalog-6-reference_control",
+      "command": [
+        "C:\\Users\\vriegert\\AppData\\Local\\Programs\\Python\\Python312-arm64\\python.exe",
+        "build/plan-completion-20261001/cbs_metrics.py",
+        "reference"
+      ],
+      "passed": true,
+      "elapsed_ms": 270.0812999974005,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-cbs-catalog-6-candidate",
+      "command": [
+        "C:\\Users\\vriegert\\AppData\\Local\\Programs\\Python\\Python312-arm64\\python.exe",
+        "build/plan-completion-20261001/cbs_metrics.py",
+        "candidate"
+      ],
+      "passed": true,
+      "elapsed_ms": 260.8122999954503,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-cbs-catalog-6-reference",
+      "command": [
+        "C:\\Users\\vriegert\\AppData\\Local\\Programs\\Python\\Python312-arm64\\python.exe",
+        "build/plan-completion-20261001/cbs_metrics.py",
+        "reference"
+      ],
+      "passed": true,
+      "elapsed_ms": 273.93260001554154,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-cbs-catalog-7-reference",
+      "command": [
+        "C:\\Users\\vriegert\\AppData\\Local\\Programs\\Python\\Python312-arm64\\python.exe",
+        "build/plan-completion-20261001/cbs_metrics.py",
+        "reference"
+      ],
+      "passed": true,
+      "elapsed_ms": 260.9926000004634,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-cbs-catalog-7-candidate",
+      "command": [
+        "C:\\Users\\vriegert\\AppData\\Local\\Programs\\Python\\Python312-arm64\\python.exe",
+        "build/plan-completion-20261001/cbs_metrics.py",
+        "candidate"
+      ],
+      "passed": true,
+      "elapsed_ms": 263.22239998262376,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-cbs-catalog-7-reference_control",
+      "command": [
+        "C:\\Users\\vriegert\\AppData\\Local\\Programs\\Python\\Python312-arm64\\python.exe",
+        "build/plan-completion-20261001/cbs_metrics.py",
+        "reference"
+      ],
+      "passed": true,
+      "elapsed_ms": 260.5703999870457,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-cbs-catalog-8-reference_control",
+      "command": [
+        "C:\\Users\\vriegert\\AppData\\Local\\Programs\\Python\\Python312-arm64\\python.exe",
+        "build/plan-completion-20261001/cbs_metrics.py",
+        "reference"
+      ],
+      "passed": true,
+      "elapsed_ms": 256.5343999885954,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-cbs-catalog-8-candidate",
+      "command": [
+        "C:\\Users\\vriegert\\AppData\\Local\\Programs\\Python\\Python312-arm64\\python.exe",
+        "build/plan-completion-20261001/cbs_metrics.py",
+        "candidate"
+      ],
+      "passed": true,
+      "elapsed_ms": 263.91740000690334,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-cbs-catalog-8-reference",
+      "command": [
+        "C:\\Users\\vriegert\\AppData\\Local\\Programs\\Python\\Python312-arm64\\python.exe",
+        "build/plan-completion-20261001/cbs_metrics.py",
+        "reference"
+      ],
+      "passed": true,
+      "elapsed_ms": 259.49189998209476,
+      "exit_code": 0
+    }
+  ],
+  "timing_environment": {
+    "system": "Windows",
+    "release": "11",
+    "machine": "ARM64",
+    "processor": "ARMv8 (64-bit) Family 8 Model 1 Revision 201, Qualcomm Technologies Inc",
+    "logical_cpus": 8,
+    "python": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:31:18) [MSC v.1943 64 bit (ARM64)]",
+    "clock": {
+      "implementation": "QueryPerformanceCounter()",
+      "monotonic": true,
+      "adjustable": false,
+      "resolution": 1e-07
+    }
+  },
+  "reference": "4cab6be5 relative CBS domain, same library and workload",
+  "policy": {
+    "version": 1,
+    "name": "native-common",
+    "systems": [
+      "Linux",
+      "Windows"
+    ],
+    "build": {
+      "configuration": "Release",
+      "required_cache": {
+        "BUILD_TESTING": "ON",
+        "BEYONDTHESTARS_NATIVE_BUILD_TESTS": "ON",
+        "BEYONDTHESTARS_NATIVE_BUILD_BENCHMARKS": "ON",
+        "BEYONDTHESTARS_NATIVE_VERIFY_BENCHMARKS": "ON",
+        "BEYONDTHESTARS_ENABLE_PROFILING": "OFF"
+      },
+      "equal_cache": [
+        "CMAKE_C_COMPILER",
+        "CMAKE_CXX_COMPILER",
+        "CMAKE_C_FLAGS",
+        "CMAKE_C_FLAGS_RELEASE",
+        "CMAKE_CXX_FLAGS",
+        "CMAKE_CXX_FLAGS_RELEASE",
+        "CMAKE_EXE_LINKER_FLAGS",
+        "CMAKE_EXE_LINKER_FLAGS_RELEASE"
+      ],
+      "manifest": "native/benchmarks/benchmark-manifest-{configuration}.txt",
+      "additional_benchmarks": {
+        "link-publication": {
+          "from": "multi-domain",
+          "arguments": [
+            "--link-publication"
+          ]
+        }
+      }
+    },
+    "tests": {
+      "benchmark_pattern": "benchmark-contract",
+      "required_patterns": [
+        "benchmark-contract[.]"
+      ]
+    },
+    "protected_files": {
+      "baselines": [
+        "test/benchmarks/baselines/native/*.txt"
+      ],
+      "workloads": [
+        "native/benchmarks/*.cpp",
+        "native/benchmarks/*.h",
+        "native/benchmarks/*.hpp"
+      ]
+    },
+    "metrics": {
+      "timing_pattern": "(^|_)(ms|us|ns|seconds|time|speed|speedup|ratio|rate)(_|$)",
+      "resource_pattern": "(^|_)(allocations|allocated_bytes|retained_bytes|bytes)$"
+    },
+    "timing": {
+      "rounds": 8,
+      "warmups": 1,
+      "maximum_regression_percent": 10,
+      "jitter_ms": 5,
+      "reference_controls": true
+    },
+    "timeouts": {
+      "build": 1800,
+      "tests": 1800,
+      "benchmark": 180,
+      "check": 1800
+    },
+    "checks": {}
+  },
+  "benchmarks": {
+    "cbs-catalog": {
+      "warmups": [
+        {
+          "reference": {
+            "agents_2_order_0_status": "0",
+            "agents_2_order_0_admissions": "2",
+            "agents_2_order_0_expansions": "457",
+            "agents_2_order_0_bytes": "623936",
+            "agents_2_order_1_status": "0",
+            "agents_2_order_1_admissions": "2",
+            "agents_2_order_1_expansions": "457",
+            "agents_2_order_1_bytes": "623936",
+            "agents_16_order_0_status": "0",
+            "agents_16_order_0_admissions": "9",
+            "agents_16_order_0_expansions": "7381",
+            "agents_16_order_0_bytes": "653280",
+            "agents_16_order_1_status": "0",
+            "agents_16_order_1_admissions": "9",
+            "agents_16_order_1_expansions": "7381",
+            "agents_16_order_1_bytes": "653280",
+            "agents_64_order_0_status": "0",
+            "agents_64_order_0_admissions": "33",
+            "agents_64_order_0_expansions": "283325",
+            "agents_64_order_0_bytes": "1813344",
+            "agents_64_order_1_status": "0",
+            "agents_64_order_1_admissions": "33",
+            "agents_64_order_1_expansions": "283325",
+            "agents_64_order_1_bytes": "1813344"
+          },
+          "candidate": {
+            "agents_2_order_0_status": "0",
+            "agents_2_order_0_admissions": "2",
+            "agents_2_order_0_expansions": "457",
+            "agents_2_order_0_bytes": "623880",
+            "agents_2_order_1_status": "0",
+            "agents_2_order_1_admissions": "2",
+            "agents_2_order_1_expansions": "457",
+            "agents_2_order_1_bytes": "623880",
+            "agents_16_order_0_status": "0",
+            "agents_16_order_0_admissions": "9",
+            "agents_16_order_0_expansions": "7381",
+            "agents_16_order_0_bytes": "634744",
+            "agents_16_order_1_status": "0",
+            "agents_16_order_1_admissions": "9",
+            "agents_16_order_1_expansions": "7381",
+            "agents_16_order_1_bytes": "634744",
+            "agents_64_order_0_status": "0",
+            "agents_64_order_0_admissions": "33",
+            "agents_64_order_0_expansions": "283325",
+            "agents_64_order_0_bytes": "731512",
+            "agents_64_order_1_status": "0",
+            "agents_64_order_1_admissions": "33",
+            "agents_64_order_1_expansions": "283325",
+            "agents_64_order_1_bytes": "731512"
+          }
+        }
+      ],
+      "samples": {
+        "reference": [
+          {
+            "agents_2_order_0_status": "0",
+            "agents_2_order_0_admissions": "2",
+            "agents_2_order_0_expansions": "457",
+            "agents_2_order_0_bytes": "623936",
+            "agents_2_order_1_status": "0",
+            "agents_2_order_1_admissions": "2",
+            "agents_2_order_1_expansions": "457",
+            "agents_2_order_1_bytes": "623936",
+            "agents_16_order_0_status": "0",
+            "agents_16_order_0_admissions": "9",
+            "agents_16_order_0_expansions": "7381",
+            "agents_16_order_0_bytes": "653280",
+            "agents_16_order_1_status": "0",
+            "agents_16_order_1_admissions": "9",
+            "agents_16_order_1_expansions": "7381",
+            "agents_16_order_1_bytes": "653280",
+            "agents_64_order_0_status": "0",
+            "agents_64_order_0_admissions": "33",
+            "agents_64_order_0_expansions": "283325",
+            "agents_64_order_0_bytes": "1813344",
+            "agents_64_order_1_status": "0",
+            "agents_64_order_1_admissions": "33",
+            "agents_64_order_1_expansions": "283325",
+            "agents_64_order_1_bytes": "1813344"
+          },
+          {
+            "agents_2_order_0_status": "0",
+            "agents_2_order_0_admissions": "2",
+            "agents_2_order_0_expansions": "457",
+            "agents_2_order_0_bytes": "623936",
+            "agents_2_order_1_status": "0",
+            "agents_2_order_1_admissions": "2",
+            "agents_2_order_1_expansions": "457",
+            "agents_2_order_1_bytes": "623936",
+            "agents_16_order_0_status": "0",
+            "agents_16_order_0_admissions": "9",
+            "agents_16_order_0_expansions": "7381",
+            "agents_16_order_0_bytes": "653280",
+            "agents_16_order_1_status": "0",
+            "agents_16_order_1_admissions": "9",
+            "agents_16_order_1_expansions": "7381",
+            "agents_16_order_1_bytes": "653280",
+            "agents_64_order_0_status": "0",
+            "agents_64_order_0_admissions": "33",
+            "agents_64_order_0_expansions": "283325",
+            "agents_64_order_0_bytes": "1813344",
+            "agents_64_order_1_status": "0",
+            "agents_64_order_1_admissions": "33",
+            "agents_64_order_1_expansions": "283325",
+            "agents_64_order_1_bytes": "1813344"
+          },
+          {
+            "agents_2_order_0_status": "0",
+            "agents_2_order_0_admissions": "2",
+            "agents_2_order_0_expansions": "457",
+            "agents_2_order_0_bytes": "623936",
+            "agents_2_order_1_status": "0",
+            "agents_2_order_1_admissions": "2",
+            "agents_2_order_1_expansions": "457",
+            "agents_2_order_1_bytes": "623936",
+            "agents_16_order_0_status": "0",
+            "agents_16_order_0_admissions": "9",
+            "agents_16_order_0_expansions": "7381",
+            "agents_16_order_0_bytes": "653280",
+            "agents_16_order_1_status": "0",
+            "agents_16_order_1_admissions": "9",
+            "agents_16_order_1_expansions": "7381",
+            "agents_16_order_1_bytes": "653280",
+            "agents_64_order_0_status": "0",
+            "agents_64_order_0_admissions": "33",
+            "agents_64_order_0_expansions": "283325",
+            "agents_64_order_0_bytes": "1813344",
+            "agents_64_order_1_status": "0",
+            "agents_64_order_1_admissions": "33",
+            "agents_64_order_1_expansions": "283325",
+            "agents_64_order_1_bytes": "1813344"
+          },
+          {
+            "agents_2_order_0_status": "0",
+            "agents_2_order_0_admissions": "2",
+            "agents_2_order_0_expansions": "457",
+            "agents_2_order_0_bytes": "623936",
+            "agents_2_order_1_status": "0",
+            "agents_2_order_1_admissions": "2",
+            "agents_2_order_1_expansions": "457",
+            "agents_2_order_1_bytes": "623936",
+            "agents_16_order_0_status": "0",
+            "agents_16_order_0_admissions": "9",
+            "agents_16_order_0_expansions": "7381",
+            "agents_16_order_0_bytes": "653280",
+            "agents_16_order_1_status": "0",
+            "agents_16_order_1_admissions": "9",
+            "agents_16_order_1_expansions": "7381",
+            "agents_16_order_1_bytes": "653280",
+            "agents_64_order_0_status": "0",
+            "agents_64_order_0_admissions": "33",
+            "agents_64_order_0_expansions": "283325",
+            "agents_64_order_0_bytes": "1813344",
+            "agents_64_order_1_status": "0",
+            "agents_64_order_1_admissions": "33",
+            "agents_64_order_1_expansions": "283325",
+            "agents_64_order_1_bytes": "1813344"
+          },
+          {
+            "agents_2_order_0_status": "0",
+            "agents_2_order_0_admissions": "2",
+            "agents_2_order_0_expansions": "457",
+            "agents_2_order_0_bytes": "623936",
+            "agents_2_order_1_status": "0",
+            "agents_2_order_1_admissions": "2",
+            "agents_2_order_1_expansions": "457",
+            "agents_2_order_1_bytes": "623936",
+            "agents_16_order_0_status": "0",
+            "agents_16_order_0_admissions": "9",
+            "agents_16_order_0_expansions": "7381",
+            "agents_16_order_0_bytes": "653280",
+            "agents_16_order_1_status": "0",
+            "agents_16_order_1_admissions": "9",
+            "agents_16_order_1_expansions": "7381",
+            "agents_16_order_1_bytes": "653280",
+            "agents_64_order_0_status": "0",
+            "agents_64_order_0_admissions": "33",
+            "agents_64_order_0_expansions": "283325",
+            "agents_64_order_0_bytes": "1813344",
+            "agents_64_order_1_status": "0",
+            "agents_64_order_1_admissions": "33",
+            "agents_64_order_1_expansions": "283325",
+            "agents_64_order_1_bytes": "1813344"
+          },
+          {
+            "agents_2_order_0_status": "0",
+            "agents_2_order_0_admissions": "2",
+            "agents_2_order_0_expansions": "457",
+            "agents_2_order_0_bytes": "623936",
+            "agents_2_order_1_status": "0",
+            "agents_2_order_1_admissions": "2",
+            "agents_2_order_1_expansions": "457",
+            "agents_2_order_1_bytes": "623936",
+            "agents_16_order_0_status": "0",
+            "agents_16_order_0_admissions": "9",
+            "agents_16_order_0_expansions": "7381",
+            "agents_16_order_0_bytes": "653280",
+            "agents_16_order_1_status": "0",
+            "agents_16_order_1_admissions": "9",
+            "agents_16_order_1_expansions": "7381",
+            "agents_16_order_1_bytes": "653280",
+            "agents_64_order_0_status": "0",
+            "agents_64_order_0_admissions": "33",
+            "agents_64_order_0_expansions": "283325",
+            "agents_64_order_0_bytes": "1813344",
+            "agents_64_order_1_status": "0",
+            "agents_64_order_1_admissions": "33",
+            "agents_64_order_1_expansions": "283325",
+            "agents_64_order_1_bytes": "1813344"
+          },
+          {
+            "agents_2_order_0_status": "0",
+            "agents_2_order_0_admissions": "2",
+            "agents_2_order_0_expansions": "457",
+            "agents_2_order_0_bytes": "623936",
+            "agents_2_order_1_status": "0",
+            "agents_2_order_1_admissions": "2",
+            "agents_2_order_1_expansions": "457",
+            "agents_2_order_1_bytes": "623936",
+            "agents_16_order_0_status": "0",
+            "agents_16_order_0_admissions": "9",
+            "agents_16_order_0_expansions": "7381",
+            "agents_16_order_0_bytes": "653280",
+            "agents_16_order_1_status": "0",
+            "agents_16_order_1_admissions": "9",
+            "agents_16_order_1_expansions": "7381",
+            "agents_16_order_1_bytes": "653280",
+            "agents_64_order_0_status": "0",
+            "agents_64_order_0_admissions": "33",
+            "agents_64_order_0_expansions": "283325",
+            "agents_64_order_0_bytes": "1813344",
+            "agents_64_order_1_status": "0",
+            "agents_64_order_1_admissions": "33",
+            "agents_64_order_1_expansions": "283325",
+            "agents_64_order_1_bytes": "1813344"
+          },
+          {
+            "agents_2_order_0_status": "0",
+            "agents_2_order_0_admissions": "2",
+            "agents_2_order_0_expansions": "457",
+            "agents_2_order_0_bytes": "623936",
+            "agents_2_order_1_status": "0",
+            "agents_2_order_1_admissions": "2",
+            "agents_2_order_1_expansions": "457",
+            "agents_2_order_1_bytes": "623936",
+            "agents_16_order_0_status": "0",
+            "agents_16_order_0_admissions": "9",
+            "agents_16_order_0_expansions": "7381",
+            "agents_16_order_0_bytes": "653280",
+            "agents_16_order_1_status": "0",
+            "agents_16_order_1_admissions": "9",
+            "agents_16_order_1_expansions": "7381",
+            "agents_16_order_1_bytes": "653280",
+            "agents_64_order_0_status": "0",
+            "agents_64_order_0_admissions": "33",
+            "agents_64_order_0_expansions": "283325",
+            "agents_64_order_0_bytes": "1813344",
+            "agents_64_order_1_status": "0",
+            "agents_64_order_1_admissions": "33",
+            "agents_64_order_1_expansions": "283325",
+            "agents_64_order_1_bytes": "1813344"
+          }
+        ],
+        "candidate": [
+          {
+            "agents_2_order_0_status": "0",
+            "agents_2_order_0_admissions": "2",
+            "agents_2_order_0_expansions": "457",
+            "agents_2_order_0_bytes": "623880",
+            "agents_2_order_1_status": "0",
+            "agents_2_order_1_admissions": "2",
+            "agents_2_order_1_expansions": "457",
+            "agents_2_order_1_bytes": "623880",
+            "agents_16_order_0_status": "0",
+            "agents_16_order_0_admissions": "9",
+            "agents_16_order_0_expansions": "7381",
+            "agents_16_order_0_bytes": "634744",
+            "agents_16_order_1_status": "0",
+            "agents_16_order_1_admissions": "9",
+            "agents_16_order_1_expansions": "7381",
+            "agents_16_order_1_bytes": "634744",
+            "agents_64_order_0_status": "0",
+            "agents_64_order_0_admissions": "33",
+            "agents_64_order_0_expansions": "283325",
+            "agents_64_order_0_bytes": "731512",
+            "agents_64_order_1_status": "0",
+            "agents_64_order_1_admissions": "33",
+            "agents_64_order_1_expansions": "283325",
+            "agents_64_order_1_bytes": "731512"
+          },
+          {
+            "agents_2_order_0_status": "0",
+            "agents_2_order_0_admissions": "2",
+            "agents_2_order_0_expansions": "457",
+            "agents_2_order_0_bytes": "623880",
+            "agents_2_order_1_status": "0",
+            "agents_2_order_1_admissions": "2",
+            "agents_2_order_1_expansions": "457",
+            "agents_2_order_1_bytes": "623880",
+            "agents_16_order_0_status": "0",
+            "agents_16_order_0_admissions": "9",
+            "agents_16_order_0_expansions": "7381",
+            "agents_16_order_0_bytes": "634744",
+            "agents_16_order_1_status": "0",
+            "agents_16_order_1_admissions": "9",
+            "agents_16_order_1_expansions": "7381",
+            "agents_16_order_1_bytes": "634744",
+            "agents_64_order_0_status": "0",
+            "agents_64_order_0_admissions": "33",
+            "agents_64_order_0_expansions": "283325",
+            "agents_64_order_0_bytes": "731512",
+            "agents_64_order_1_status": "0",
+            "agents_64_order_1_admissions": "33",
+            "agents_64_order_1_expansions": "283325",
+            "agents_64_order_1_bytes": "731512"
+          },
+          {
+            "agents_2_order_0_status": "0",
+            "agents_2_order_0_admissions": "2",
+            "agents_2_order_0_expansions": "457",
+            "agents_2_order_0_bytes": "623880",
+            "agents_2_order_1_status": "0",
+            "agents_2_order_1_admissions": "2",
+            "agents_2_order_1_expansions": "457",
+            "agents_2_order_1_bytes": "623880",
+            "agents_16_order_0_status": "0",
+            "agents_16_order_0_admissions": "9",
+            "agents_16_order_0_expansions": "7381",
+            "agents_16_order_0_bytes": "634744",
+            "agents_16_order_1_status": "0",
+            "agents_16_order_1_admissions": "9",
+            "agents_16_order_1_expansions": "7381",
+            "agents_16_order_1_bytes": "634744",
+            "agents_64_order_0_status": "0",
+            "agents_64_order_0_admissions": "33",
+            "agents_64_order_0_expansions": "283325",
+            "agents_64_order_0_bytes": "731512",
+            "agents_64_order_1_status": "0",
+            "agents_64_order_1_admissions": "33",
+            "agents_64_order_1_expansions": "283325",
+            "agents_64_order_1_bytes": "731512"
+          },
+          {
+            "agents_2_order_0_status": "0",
+            "agents_2_order_0_admissions": "2",
+            "agents_2_order_0_expansions": "457",
+            "agents_2_order_0_bytes": "623880",
+            "agents_2_order_1_status": "0",
+            "agents_2_order_1_admissions": "2",
+            "agents_2_order_1_expansions": "457",
+            "agents_2_order_1_bytes": "623880",
+            "agents_16_order_0_status": "0",
+            "agents_16_order_0_admissions": "9",
+            "agents_16_order_0_expansions": "7381",
+            "agents_16_order_0_bytes": "634744",
+            "agents_16_order_1_status": "0",
+            "agents_16_order_1_admissions": "9",
+            "agents_16_order_1_expansions": "7381",
+            "agents_16_order_1_bytes": "634744",
+            "agents_64_order_0_status": "0",
+            "agents_64_order_0_admissions": "33",
+            "agents_64_order_0_expansions": "283325",
+            "agents_64_order_0_bytes": "731512",
+            "agents_64_order_1_status": "0",
+            "agents_64_order_1_admissions": "33",
+            "agents_64_order_1_expansions": "283325",
+            "agents_64_order_1_bytes": "731512"
+          },
+          {
+            "agents_2_order_0_status": "0",
+            "agents_2_order_0_admissions": "2",
+            "agents_2_order_0_expansions": "457",
+            "agents_2_order_0_bytes": "623880",
+            "agents_2_order_1_status": "0",
+            "agents_2_order_1_admissions": "2",
+            "agents_2_order_1_expansions": "457",
+            "agents_2_order_1_bytes": "623880",
+            "agents_16_order_0_status": "0",
+            "agents_16_order_0_admissions": "9",
+            "agents_16_order_0_expansions": "7381",
+            "agents_16_order_0_bytes": "634744",
+            "agents_16_order_1_status": "0",
+            "agents_16_order_1_admissions": "9",
+            "agents_16_order_1_expansions": "7381",
+            "agents_16_order_1_bytes": "634744",
+            "agents_64_order_0_status": "0",
+            "agents_64_order_0_admissions": "33",
+            "agents_64_order_0_expansions": "283325",
+            "agents_64_order_0_bytes": "731512",
+            "agents_64_order_1_status": "0",
+            "agents_64_order_1_admissions": "33",
+            "agents_64_order_1_expansions": "283325",
+            "agents_64_order_1_bytes": "731512"
+          },
+          {
+            "agents_2_order_0_status": "0",
+            "agents_2_order_0_admissions": "2",
+            "agents_2_order_0_expansions": "457",
+            "agents_2_order_0_bytes": "623880",
+            "agents_2_order_1_status": "0",
+            "agents_2_order_1_admissions": "2",
+            "agents_2_order_1_expansions": "457",
+            "agents_2_order_1_bytes": "623880",
+            "agents_16_order_0_status": "0",
+            "agents_16_order_0_admissions": "9",
+            "agents_16_order_0_expansions": "7381",
+            "agents_16_order_0_bytes": "634744",
+            "agents_16_order_1_status": "0",
+            "agents_16_order_1_admissions": "9",
+            "agents_16_order_1_expansions": "7381",
+            "agents_16_order_1_bytes": "634744",
+            "agents_64_order_0_status": "0",
+            "agents_64_order_0_admissions": "33",
+            "agents_64_order_0_expansions": "283325",
+            "agents_64_order_0_bytes": "731512",
+            "agents_64_order_1_status": "0",
+            "agents_64_order_1_admissions": "33",
+            "agents_64_order_1_expansions": "283325",
+            "agents_64_order_1_bytes": "731512"
+          },
+          {
+            "agents_2_order_0_status": "0",
+            "agents_2_order_0_admissions": "2",
+            "agents_2_order_0_expansions": "457",
+            "agents_2_order_0_bytes": "623880",
+            "agents_2_order_1_status": "0",
+            "agents_2_order_1_admissions": "2",
+            "agents_2_order_1_expansions": "457",
+            "agents_2_order_1_bytes": "623880",
+            "agents_16_order_0_status": "0",
+            "agents_16_order_0_admissions": "9",
+            "agents_16_order_0_expansions": "7381",
+            "agents_16_order_0_bytes": "634744",
+            "agents_16_order_1_status": "0",
+            "agents_16_order_1_admissions": "9",
+            "agents_16_order_1_expansions": "7381",
+            "agents_16_order_1_bytes": "634744",
+            "agents_64_order_0_status": "0",
+            "agents_64_order_0_admissions": "33",
+            "agents_64_order_0_expansions": "283325",
+            "agents_64_order_0_bytes": "731512",
+            "agents_64_order_1_status": "0",
+            "agents_64_order_1_admissions": "33",
+            "agents_64_order_1_expansions": "283325",
+            "agents_64_order_1_bytes": "731512"
+          },
+          {
+            "agents_2_order_0_status": "0",
+            "agents_2_order_0_admissions": "2",
+            "agents_2_order_0_expansions": "457",
+            "agents_2_order_0_bytes": "623880",
+            "agents_2_order_1_status": "0",
+            "agents_2_order_1_admissions": "2",
+            "agents_2_order_1_expansions": "457",
+            "agents_2_order_1_bytes": "623880",
+            "agents_16_order_0_status": "0",
+            "agents_16_order_0_admissions": "9",
+            "agents_16_order_0_expansions": "7381",
+            "agents_16_order_0_bytes": "634744",
+            "agents_16_order_1_status": "0",
+            "agents_16_order_1_admissions": "9",
+            "agents_16_order_1_expansions": "7381",
+            "agents_16_order_1_bytes": "634744",
+            "agents_64_order_0_status": "0",
+            "agents_64_order_0_admissions": "33",
+            "agents_64_order_0_expansions": "283325",
+            "agents_64_order_0_bytes": "731512",
+            "agents_64_order_1_status": "0",
+            "agents_64_order_1_admissions": "33",
+            "agents_64_order_1_expansions": "283325",
+            "agents_64_order_1_bytes": "731512"
+          }
+        ],
+        "reference_control": [
+          {
+            "agents_2_order_0_status": "0",
+            "agents_2_order_0_admissions": "2",
+            "agents_2_order_0_expansions": "457",
+            "agents_2_order_0_bytes": "623936",
+            "agents_2_order_1_status": "0",
+            "agents_2_order_1_admissions": "2",
+            "agents_2_order_1_expansions": "457",
+            "agents_2_order_1_bytes": "623936",
+            "agents_16_order_0_status": "0",
+            "agents_16_order_0_admissions": "9",
+            "agents_16_order_0_expansions": "7381",
+            "agents_16_order_0_bytes": "653280",
+            "agents_16_order_1_status": "0",
+            "agents_16_order_1_admissions": "9",
+            "agents_16_order_1_expansions": "7381",
+            "agents_16_order_1_bytes": "653280",
+            "agents_64_order_0_status": "0",
+            "agents_64_order_0_admissions": "33",
+            "agents_64_order_0_expansions": "283325",
+            "agents_64_order_0_bytes": "1813344",
+            "agents_64_order_1_status": "0",
+            "agents_64_order_1_admissions": "33",
+            "agents_64_order_1_expansions": "283325",
+            "agents_64_order_1_bytes": "1813344"
+          },
+          {
+            "agents_2_order_0_status": "0",
+            "agents_2_order_0_admissions": "2",
+            "agents_2_order_0_expansions": "457",
+            "agents_2_order_0_bytes": "623936",
+            "agents_2_order_1_status": "0",
+            "agents_2_order_1_admissions": "2",
+            "agents_2_order_1_expansions": "457",
+            "agents_2_order_1_bytes": "623936",
+            "agents_16_order_0_status": "0",
+            "agents_16_order_0_admissions": "9",
+            "agents_16_order_0_expansions": "7381",
+            "agents_16_order_0_bytes": "653280",
+            "agents_16_order_1_status": "0",
+            "agents_16_order_1_admissions": "9",
+            "agents_16_order_1_expansions": "7381",
+            "agents_16_order_1_bytes": "653280",
+            "agents_64_order_0_status": "0",
+            "agents_64_order_0_admissions": "33",
+            "agents_64_order_0_expansions": "283325",
+            "agents_64_order_0_bytes": "1813344",
+            "agents_64_order_1_status": "0",
+            "agents_64_order_1_admissions": "33",
+            "agents_64_order_1_expansions": "283325",
+            "agents_64_order_1_bytes": "1813344"
+          },
+          {
+            "agents_2_order_0_status": "0",
+            "agents_2_order_0_admissions": "2",
+            "agents_2_order_0_expansions": "457",
+            "agents_2_order_0_bytes": "623936",
+            "agents_2_order_1_status": "0",
+            "agents_2_order_1_admissions": "2",
+            "agents_2_order_1_expansions": "457",
+            "agents_2_order_1_bytes": "623936",
+            "agents_16_order_0_status": "0",
+            "agents_16_order_0_admissions": "9",
+            "agents_16_order_0_expansions": "7381",
+            "agents_16_order_0_bytes": "653280",
+            "agents_16_order_1_status": "0",
+            "agents_16_order_1_admissions": "9",
+            "agents_16_order_1_expansions": "7381",
+            "agents_16_order_1_bytes": "653280",
+            "agents_64_order_0_status": "0",
+            "agents_64_order_0_admissions": "33",
+            "agents_64_order_0_expansions": "283325",
+            "agents_64_order_0_bytes": "1813344",
+            "agents_64_order_1_status": "0",
+            "agents_64_order_1_admissions": "33",
+            "agents_64_order_1_expansions": "283325",
+            "agents_64_order_1_bytes": "1813344"
+          },
+          {
+            "agents_2_order_0_status": "0",
+            "agents_2_order_0_admissions": "2",
+            "agents_2_order_0_expansions": "457",
+            "agents_2_order_0_bytes": "623936",
+            "agents_2_order_1_status": "0",
+            "agents_2_order_1_admissions": "2",
+            "agents_2_order_1_expansions": "457",
+            "agents_2_order_1_bytes": "623936",
+            "agents_16_order_0_status": "0",
+            "agents_16_order_0_admissions": "9",
+            "agents_16_order_0_expansions": "7381",
+            "agents_16_order_0_bytes": "653280",
+            "agents_16_order_1_status": "0",
+            "agents_16_order_1_admissions": "9",
+            "agents_16_order_1_expansions": "7381",
+            "agents_16_order_1_bytes": "653280",
+            "agents_64_order_0_status": "0",
+            "agents_64_order_0_admissions": "33",
+            "agents_64_order_0_expansions": "283325",
+            "agents_64_order_0_bytes": "1813344",
+            "agents_64_order_1_status": "0",
+            "agents_64_order_1_admissions": "33",
+            "agents_64_order_1_expansions": "283325",
+            "agents_64_order_1_bytes": "1813344"
+          },
+          {
+            "agents_2_order_0_status": "0",
+            "agents_2_order_0_admissions": "2",
+            "agents_2_order_0_expansions": "457",
+            "agents_2_order_0_bytes": "623936",
+            "agents_2_order_1_status": "0",
+            "agents_2_order_1_admissions": "2",
+            "agents_2_order_1_expansions": "457",
+            "agents_2_order_1_bytes": "623936",
+            "agents_16_order_0_status": "0",
+            "agents_16_order_0_admissions": "9",
+            "agents_16_order_0_expansions": "7381",
+            "agents_16_order_0_bytes": "653280",
+            "agents_16_order_1_status": "0",
+            "agents_16_order_1_admissions": "9",
+            "agents_16_order_1_expansions": "7381",
+            "agents_16_order_1_bytes": "653280",
+            "agents_64_order_0_status": "0",
+            "agents_64_order_0_admissions": "33",
+            "agents_64_order_0_expansions": "283325",
+            "agents_64_order_0_bytes": "1813344",
+            "agents_64_order_1_status": "0",
+            "agents_64_order_1_admissions": "33",
+            "agents_64_order_1_expansions": "283325",
+            "agents_64_order_1_bytes": "1813344"
+          },
+          {
+            "agents_2_order_0_status": "0",
+            "agents_2_order_0_admissions": "2",
+            "agents_2_order_0_expansions": "457",
+            "agents_2_order_0_bytes": "623936",
+            "agents_2_order_1_status": "0",
+            "agents_2_order_1_admissions": "2",
+            "agents_2_order_1_expansions": "457",
+            "agents_2_order_1_bytes": "623936",
+            "agents_16_order_0_status": "0",
+            "agents_16_order_0_admissions": "9",
+            "agents_16_order_0_expansions": "7381",
+            "agents_16_order_0_bytes": "653280",
+            "agents_16_order_1_status": "0",
+            "agents_16_order_1_admissions": "9",
+            "agents_16_order_1_expansions": "7381",
+            "agents_16_order_1_bytes": "653280",
+            "agents_64_order_0_status": "0",
+            "agents_64_order_0_admissions": "33",
+            "agents_64_order_0_expansions": "283325",
+            "agents_64_order_0_bytes": "1813344",
+            "agents_64_order_1_status": "0",
+            "agents_64_order_1_admissions": "33",
+            "agents_64_order_1_expansions": "283325",
+            "agents_64_order_1_bytes": "1813344"
+          },
+          {
+            "agents_2_order_0_status": "0",
+            "agents_2_order_0_admissions": "2",
+            "agents_2_order_0_expansions": "457",
+            "agents_2_order_0_bytes": "623936",
+            "agents_2_order_1_status": "0",
+            "agents_2_order_1_admissions": "2",
+            "agents_2_order_1_expansions": "457",
+            "agents_2_order_1_bytes": "623936",
+            "agents_16_order_0_status": "0",
+            "agents_16_order_0_admissions": "9",
+            "agents_16_order_0_expansions": "7381",
+            "agents_16_order_0_bytes": "653280",
+            "agents_16_order_1_status": "0",
+            "agents_16_order_1_admissions": "9",
+            "agents_16_order_1_expansions": "7381",
+            "agents_16_order_1_bytes": "653280",
+            "agents_64_order_0_status": "0",
+            "agents_64_order_0_admissions": "33",
+            "agents_64_order_0_expansions": "283325",
+            "agents_64_order_0_bytes": "1813344",
+            "agents_64_order_1_status": "0",
+            "agents_64_order_1_admissions": "33",
+            "agents_64_order_1_expansions": "283325",
+            "agents_64_order_1_bytes": "1813344"
+          },
+          {
+            "agents_2_order_0_status": "0",
+            "agents_2_order_0_admissions": "2",
+            "agents_2_order_0_expansions": "457",
+            "agents_2_order_0_bytes": "623936",
+            "agents_2_order_1_status": "0",
+            "agents_2_order_1_admissions": "2",
+            "agents_2_order_1_expansions": "457",
+            "agents_2_order_1_bytes": "623936",
+            "agents_16_order_0_status": "0",
+            "agents_16_order_0_admissions": "9",
+            "agents_16_order_0_expansions": "7381",
+            "agents_16_order_0_bytes": "653280",
+            "agents_16_order_1_status": "0",
+            "agents_16_order_1_admissions": "9",
+            "agents_16_order_1_expansions": "7381",
+            "agents_16_order_1_bytes": "653280",
+            "agents_64_order_0_status": "0",
+            "agents_64_order_0_admissions": "33",
+            "agents_64_order_0_expansions": "283325",
+            "agents_64_order_0_bytes": "1813344",
+            "agents_64_order_1_status": "0",
+            "agents_64_order_1_admissions": "33",
+            "agents_64_order_1_expansions": "283325",
+            "agents_64_order_1_bytes": "1813344"
+          }
+        ]
+      },
+      "elapsed_ms": {
+        "reference": [
+          279.04240001225844,
+          260.2488000120502,
+          269.4924999959767,
+          259.4690999831073,
+          258.5980000148993,
+          273.93260001554154,
+          260.9926000004634,
+          259.49189998209476
+        ],
+        "candidate": [
+          269.28120001684874,
+          264.8776000132784,
+          264.4653000170365,
+          267.36610001535155,
+          256.54709999798797,
+          260.8122999954503,
+          263.22239998262376,
+          263.91740000690334
+        ],
+        "reference_control": [
+          269.7092999878805,
+          271.1917000124231,
+          297.83779999706894,
+          267.27030001347885,
+          265.1944999815896,
+          270.0812999974005,
+          260.5703999870457,
+          256.5343999885954
+        ]
+      },
+      "checked_metrics": 24,
+      "timing": {
+        "passed": true,
+        "reference_median_ms": 260.6207000062568,
+        "candidate_median_ms": 264.1913500119699,
+        "maximum_allowed_median_ms": 286.6827700068825,
+        "maximum_median_regression_percent": 10,
+        "jitter_allowance_ms": 5,
+        "candidate_within_limit": true,
+        "distributions": {
+          "reference": {
+            "count": 8,
+            "min_ms": 258.5980000148993,
+            "median_ms": 260.6207000062568,
+            "max_ms": 279.04240001225844,
+            "median_absolute_deviation_ms": 1.5871500072535127
+          },
+          "candidate": {
+            "count": 8,
+            "min_ms": 256.54709999798797,
+            "median_ms": 264.1913500119699,
+            "max_ms": 269.28120001684874,
+            "median_absolute_deviation_ms": 2.0718500163638964
+          },
+          "reference_control": {
+            "count": 8,
+            "min_ms": 256.5343999885954,
+            "median_ms": 268.4898000006797,
+            "max_ms": 297.83779999706894,
+            "median_absolute_deviation_ms": 2.9986000154167414
+          }
+        },
+        "reference_control": {
+          "passed": true,
+          "forward": {
+            "passed": true,
+            "reference_median_ms": 260.6207000062568,
+            "candidate_median_ms": 268.4898000006797,
+            "maximum_allowed_median_ms": 286.6827700068825,
+            "maximum_median_regression_percent": 10,
+            "jitter_allowance_ms": 5
+          },
+          "reverse": {
+            "passed": true,
+            "reference_median_ms": 268.4898000006797,
+            "candidate_median_ms": 260.6207000062568,
+            "maximum_allowed_median_ms": 295.33878000074765,
+            "maximum_median_regression_percent": 10,
+            "jitter_allowance_ms": 5
+          }
+        },
+        "verdict": "passed"
+      }
+    }
+  }
+}

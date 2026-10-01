@@ -57,6 +57,10 @@ leurs contrats de configuration. Le cas historique `formation-navigation`
 les replays Studio ; il n'est pas réexécuté à chaque correction de transport.
 Ce profil court ne suffit pas à clôturer un changement de navigation.
 
+`cbs-scale` vérifie les catalogues jusqu'à 128 participants, les oracles de
+partition/optimalité et les dix corpus physiques Recast (routes fixes puis
+catalogues à 2/4/8/16). Compléter par `coordination` pour Engine et C/Java.
+
 `editor-crowd` rejoue les 128 agents en quatre ordres (initial, inverse, deux mélanges)
 avec l’arrêt collectif : arrivées,
 limites physiques mesurées et audit indépendant de toutes les paires balayées.

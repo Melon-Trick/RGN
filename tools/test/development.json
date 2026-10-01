@@ -689,6 +689,33 @@
       ],
       "java": false,
       "python": false
+    },
+    "cbs-scale": {
+      "targets": [
+        "beyond-the-stars.cbs-catalog",
+        "beyond-the-stars.cbs-physical-corpus",
+        "beyond-the-stars.cbs-domain-contracts",
+        "beyond-the-stars.cbs-optimality-fixed",
+        "beyond-the-stars.cbs-optimality-catalog"
+      ],
+      "tests": [
+        "cbs-catalog",
+        "cbs-domain-contracts",
+        "cbs-optimality-fixed",
+        "cbs-optimality-catalog",
+        "cbs-physical-corpus.dungeon",
+        "cbs-physical-corpus.undulating",
+        "cbs-physical-catalog.dungeon-2",
+        "cbs-physical-catalog.dungeon-4",
+        "cbs-physical-catalog.dungeon-8",
+        "cbs-physical-catalog.dungeon-16",
+        "cbs-physical-catalog.undulating-2",
+        "cbs-physical-catalog.undulating-4",
+        "cbs-physical-catalog.undulating-8",
+        "cbs-physical-catalog.undulating-16"
+      ],
+      "java": false,
+      "python": false
     }
   }
 }
