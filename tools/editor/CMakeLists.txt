@@ -485,6 +485,9 @@ bts_enable_clang_tidy(beyond-the-stars.editor-moving-deformation-corpus-tests)
 add_test(NAME beyond-the-stars.editor-moving-deformation-corpus COMMAND beyond-the-stars.editor-moving-deformation-corpus-tests
     "${PROJECT_SOURCE_DIR}/test/fixtures/recast-v1.6.0/dungeon.obj" "${CMAKE_CURRENT_BINARY_DIR}/moving-deformation-corpus")
 set_tests_properties(beyond-the-stars.editor-moving-deformation-corpus PROPERTIES TIMEOUT 240 LABELS "editor;coordination;corpus;regression")
+add_test(NAME beyond-the-stars.editor-moving-deformation-large COMMAND beyond-the-stars.editor-moving-deformation-corpus-tests
+    "${PROJECT_SOURCE_DIR}/test/fixtures/recast-v1.6.0/dungeon.obj" "${CMAKE_CURRENT_BINARY_DIR}/moving-deformation-ground-large" --ground-large)
+set_tests_properties(beyond-the-stars.editor-moving-deformation-large PROPERTIES TIMEOUT 240 LABELS "editor;coordination;corpus;scale;regression")
 add_executable(beyond-the-stars.editor-moving-formation-corpus-tests tests/moving_formation_corpus_tests.cpp)
 target_link_libraries(beyond-the-stars.editor-moving-formation-corpus-tests PRIVATE bts_editor_model)
 bts_enable_clang_tidy(beyond-the-stars.editor-moving-formation-corpus-tests)

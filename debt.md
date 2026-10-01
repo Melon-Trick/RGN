@@ -1,23 +1,13 @@
 # Dette technique suivie
 
-PLAN-001, 1er octobre — capture fine : le refus à 96³ sous 512 Mio est corrigé
-sans relever le budget. Les arêtes sont évaluées une fois puis stockées exactement ;
-884 736 cellules / 5 253 120 arêtes passent, avant/après édition. Les connectivités
-6/18/26 conservent filtres, coûts et quotas. Contrats incrémentaux et Java, corpus
-Recast et six comparaisons temporelles historiques passent.
-[Preuves](test/benchmarks/reports/fine-volume-storage-20261001/README.md).
-Suite : formations/CBS à plus grande échelle, puis validation GPU. Les neuf
-échecs locaux de foule restent différés et conservés.
-
-Priorité du 1er octobre : terminer les quatre intégrations successivement ;
-la résolution locale des neuf échecs de foule est différée à la demande utilisateur.
-Réservations : réconciliation répétée à 64/128 agents (320 arrivées), arbitrage
-à 2/64 agents aller-retour (132 arrivées), 60 demandes sous pression alternée
-retenues pendant le cooldown. Horaires périmés refusés sans remplacement,
-corps balayés vérifiés indépendamment ; 32 contrats et Java, six tests Studio,
-clang-tidy passent. [Preuves](test/benchmarks/reports/reserved-load-20261001/README.md).
-Suite : volumes fins étendus/incrémental, formations/CBS puis validation GPU.
-Les combinaisons de modèles/actions encore non couvertes restent explicites.
+PLAN-001, 1er octobre : deux refus mémoire corrigés, sans relever les budgets :
+capture Volume 96³ (croissance du tableau d'arêtes) et catalogue CBS 128
+(copies de matrices temporelles inchangées). Contrats, corpus, Java,
+comparatifs historiques et clang-tidy passent ; voir [état et preuves](tickets.md).
+Les nouvelles formations 24 Ground passent ; la sonde 24/32 reste à 2/8.
+Les retours 32 échouent déjà à la préparation initiale (chevauchements après
+projection) ; les refus terrain nécessitent encore une preuve de faisabilité.
+Ne pas confondre cette dette avec les neuf cas d'évitement local différés.
 
 PLAN-001, 1er octobre : **18/27 foules** passent désormais (15/27 avant).
 L’ellipse atteint 128/128 dans les trois ordres ; les cinq autres scènes déjà

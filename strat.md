@@ -1,23 +1,13 @@
 # Stratégie de navigation
 
-PLAN-001, 1er octobre — capture fine : le refus à 96³ sous 512 Mio est corrigé
-sans relever le budget. Les arêtes sont évaluées une fois puis stockées exactement ;
-884 736 cellules / 5 253 120 arêtes passent, avant/après édition. Les connectivités
-6/18/26 conservent filtres, coûts et quotas. Contrats incrémentaux et Java, corpus
-Recast et six comparaisons temporelles historiques passent.
-[Preuves](test/benchmarks/reports/fine-volume-storage-20261001/README.md).
-Suite : formations/CBS à plus grande échelle, puis validation GPU. Les neuf
-échecs locaux de foule restent différés et conservés.
-
-Priorité du 1er octobre : terminer les quatre intégrations successivement ;
-la résolution locale des neuf échecs de foule est différée à la demande utilisateur.
-Réservations : réconciliation répétée à 64/128 agents (320 arrivées), arbitrage
-à 2/64 agents aller-retour (132 arrivées), 60 demandes sous pression alternée
-retenues pendant le cooldown. Horaires périmés refusés sans remplacement,
-corps balayés vérifiés indépendamment ; 32 contrats et Java, six tests Studio,
-clang-tidy passent. [Preuves](test/benchmarks/reports/reserved-load-20261001/README.md).
-Suite : volumes fins étendus/incrémental, formations/CBS puis validation GPU.
-Les combinaisons de modèles/actions encore non couvertes restent explicites.
+PLAN-001, 1er octobre : les graphes fins capturent une fois les coûts dans
+un stockage compact puis allouent exactement les portails. CBS partage les
+matrices immuables entre partitions de routes ; seule une branche temporelle
+alloue et ferme une nouvelle matrice. Les budgets communs et comparaisons par
+valeur restent obligatoires ; aucune duplication d'algorithme dans les bindings.
+Vulkan reste explicite : les huit replays passent sur Adreno, mais le profilage
+ne justifie pas de sélection automatique. La construction terrain et la réparation
+restent CPU. [État, preuves et prochaine action](tickets.md).
 
 PLAN-001, 1er octobre : **18/27 foules** passent désormais (15/27 avant).
 L’ellipse atteint 128/128 dans les trois ordres ; les cinq autres scènes déjà

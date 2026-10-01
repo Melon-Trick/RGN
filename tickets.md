@@ -1,31 +1,21 @@
 # État des tickets
 
-PLAN-001 � CBS, 1er octobre : les partitions de routes partagent d�sormais
-leur matrice de contraintes immuable. Le catalogue 128 agents passe dans les
-deux sens sous le budget inchang� de 4 Mio (pic 1 003 896 octets). Les 14
-contrats/oracles et corpus Recast, 32 contrats de coordination et Java passent ;
-comparatif temporel et clang-tidy passent. [Preuves](test/benchmarks/reports/cbs-shared-constraints-20261001/README.md).
-La d�formation �tendue reste distincte : 24 Ground passe aller-retour, mais
-le premier essai 24 Volume est refus� par le terrain ; ne pas la d�clarer finie.
+État du 1er octobre — PLAN-001 reste partiel, sans nouvelle interface publique.
 
-PLAN-001, 1er octobre — capture fine : le refus à 96³ sous 512 Mio est corrigé
-sans relever le budget. Les arêtes sont évaluées une fois puis stockées exactement ;
-884 736 cellules / 5 253 120 arêtes passent, avant/après édition. Les connectivités
-6/18/26 conservent filtres, coûts et quotas. Contrats incrémentaux et Java, corpus
-Recast et six comparaisons temporelles historiques passent.
-[Preuves](test/benchmarks/reports/fine-volume-storage-20261001/README.md).
-Suite : formations/CBS à plus grande échelle, puis validation GPU. Les neuf
-échecs locaux de foule restent différés et conservés.
+| Lot | Livré et validé sur Windows ARM64 | Limite restante |
+| --- | --- | --- |
+| Congestion / réservations | Réconciliations 64/128, 320 arrivées ; trafic 2/64, 132 arrivées ; cooldown et horaires périmés | Combinaisons physiques non couvertes, neuf cas locaux différés |
+| LPA* / D* Lite / champs | C++/C/Java/Studio ; capture 96³ sous 512 Mio, filtres 6/18/26 et corpus Recast | Foules contraintes, coûts des prévisions froides et mémoire hors buffers |
+| Formations / CBS | Ground 24, historiques Ground/Volume et tiers ; catalogues CBS 128 sous 4 Mio, corpus physiques jusqu'à 16 | Sonde 24/32 à 2/8 : séparer scènes initiales invalides et déformations manquantes ; modèles mixtes |
+| GPU | Vulkan matériel, 8 tests CPU/GPU/Studio, 1 024 requêtes et 80 replays | Aucun gain global établi ; construction terrain et réparation CPU, autres plateformes non validées |
 
-Priorité du 1er octobre : terminer les quatre intégrations successivement ;
-la résolution locale des neuf échecs de foule est différée à la demande utilisateur.
-Réservations : réconciliation répétée à 64/128 agents (320 arrivées), arbitrage
-à 2/64 agents aller-retour (132 arrivées), 60 demandes sous pression alternée
-retenues pendant le cooldown. Horaires périmés refusés sans remplacement,
-corps balayés vérifiés indépendamment ; 32 contrats et Java, six tests Studio,
-clang-tidy passent. [Preuves](test/benchmarks/reports/reserved-load-20261001/README.md).
-Suite : volumes fins étendus/incrémental, formations/CBS puis validation GPU.
-Les combinaisons de modèles/actions encore non couvertes restent explicites.
+Preuves : [réservations](test/benchmarks/reports/reserved-load-20261001/README.md),
+[capture](test/benchmarks/reports/fine-volume-storage-20261001/README.md),
+[CBS](test/benchmarks/reports/cbs-shared-constraints-20261001/README.md),
+[formations](test/benchmarks/reports/formation-scale-20261001/README.md),
+[GPU](test/benchmarks/reports/gpu-replay-20261001/README.md).
+Prochaine action : qualifier les départs/empreintes des six variantes de formation
+refusées, puis corriger les cas physiquement possibles. Aucun verdict global vert.
 
 PLAN-001, 1er octobre : **18/27 foules** passent désormais (15/27 avant).
 L’ellipse atteint 128/128 dans les trois ordres ; les cinq autres scènes déjà

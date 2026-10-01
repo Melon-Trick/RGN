@@ -1,4 +1,4 @@
-"""Render measured native 8/16-member deformations; no generated motion."""
+"""Render measured native formation deformations; no generated motion."""
 import argparse
 from pathlib import Path
 import matplotlib
@@ -25,6 +25,8 @@ def mesh(path):
 
 def render(source,output,count,domain,triangles):
     fig,axes=plt.subplots(3,2,figsize=(14,13),height_ratios=(1.5,1,1),facecolor='#f4f7fa')
+    duration=max(42,max(load_json(source/f'{count}-{domain}-edited-{direction}-report.json')['simulation_s']
+                       for direction in ('out','return'))*1.03)
     colors=plt.cm.viridis(np.linspace(.05,.9,count))
     for column,direction in enumerate(('out','return')):
         name=f'{count}-{domain}-edited-{direction}'
@@ -45,7 +47,7 @@ def render(source,output,count,domain,triangles):
         speed.plot(t,states['speed'][0],color='#d07720',label='Membre 0 (plafond 2,5)')
         speed.plot(t,states['speed'][1:].max(axis=0),color='#087f93',label='Maximum autres (plafond 1,5)')
         speed.axhline(1.5,color='#087f93',ls=':',lw=.8);speed.axhline(2.5,color='#d07720',ls=':',lw=.8)
-        speed.set(xlim=(0,42),ylim=(0,2.65),xlabel='Temps simule (s)',ylabel='Vitesse appliquee (m/s)')
+        speed.set(xlim=(0,duration),ylim=(0,2.65),xlabel='Temps simule (s)',ylabel='Vitesse appliquee (m/s)')
         speed.set_title(f'a max {states["acceleration"].max():.3f} / 8 ; jerk max {states["jerk"].max():.3f} / 64',fontsize=11)
         speed.legend(fontsize=9,loc='upper right')
         first=v['member']==0
@@ -53,7 +55,7 @@ def render(source,output,count,domain,triangles):
         shape.plot(t,v['separation'][first],color='#8857ad',label='Distance minimale entre centres')
         shape.axhline(1.6,color='#546474',ls='--',lw=1,label='Ouverture physique 1,60 m')
         shape.axhline(.3,color='#8857ad',ls=':',lw=.8,label='Diametre des corps 0,30 m')
-        shape.set(xlim=(0,42),ylim=(0,3.5),xlabel='Temps simule (s)',ylabel='Metres')
+        shape.set(xlim=(0,duration),ylim=(0,3.5),xlabel='Temps simule (s)',ylabel='Metres')
         m=report['moving_formation'];shape.set_title(f'{m["checks"]:,} checks | {m["steps"]:,} pas | {report["retained_routing_memory"]["used_bytes"]/1048576:.2f} MiB retenus',fontsize=11)
         shape.legend(fontsize=9,loc='upper right')
         for ax in (spatial,speed,shape):ax.grid(alpha=.13)
@@ -65,8 +67,9 @@ def render(source,output,count,domain,triangles):
 
 
 if __name__=='__main__':
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('source',type=Path);p.add_argument('output',type=Path);p.add_argument('--mesh',type=Path,default=Path('test/fixtures/recast-v1.6.0/dungeon.obj'));a=p.parse_args()
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('source',type=Path);p.add_argument('output',type=Path);p.add_argument('--mesh',type=Path,default=Path('test/fixtures/recast-v1.6.0/dungeon.obj'))
+    p.add_argument('--counts',type=int,nargs='+',default=[8,16]);p.add_argument('--domains',choices=['ground','volume'],nargs='+',default=['ground','volume']);a=p.parse_args()
     triangles=mesh(a.mesh)
     with native_evidence(a.source,'moving_deformation_corpus') as source:
-        for n in (8,16):
-            for d in ('ground','volume'):render(source,a.output/f'{n}-{d}.png',n,d,triangles)
+        for n in a.counts:
+            for d in a.domains:render(source,a.output/f'{n}-{d}.png',n,d,triangles)

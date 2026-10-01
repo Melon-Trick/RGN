@@ -61,6 +61,18 @@ Ce profil court ne suffit pas à clôturer un changement de navigation.
 partition/optimalité et les dix corpus physiques Recast (routes fixes puis
 catalogues à 2/4/8/16). Compléter par `coordination` pour Engine et C/Java.
 
+`formation-scale` conserve les déformations 8/16 Ground/Volume, les groupes
+compatibles et tiers réservés, et ajoute le passage Ground à 24 membres dans
+les deux sens. La sonde `editor-moving-deformation-corpus-tests mesh.obj output
+--large` explore séparément les huit cas 24/32 Ground/Volume ; elle retourne un
+échec si l'un des cas échoue. Elle ne constitue pas un profil vert : ses limites
+restent suivies sous PLAN-001.
+
+`compute-gpu` exige un build Vulkan et un GPU matériel compatible. Il rejoue les
+contrats CPU/GPU, Dungeon/Undulating avant/après édition et les exécutions Studio
+avec persistance et budgets. Il refuse un GPU absent ; aucun fallback CPU ne
+valide ce profil. Les mesures de performance isolées restent distinctes.
+
 `editor-crowd` rejoue les 128 agents en quatre ordres (initial, inverse, deux mélanges)
 avec l’arrêt collectif : arrivées,
 limites physiques mesurées et audit indépendant de toutes les paires balayées.

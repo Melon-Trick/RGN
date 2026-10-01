@@ -8,11 +8,11 @@
 #include <utility>
 
 #include <bts_editor/body_audit.h>
-#include <bts_editor/scene/document.h>
 #include <bts_editor/framework/io/json_file.h>
 #include <bts_editor/reporting/report_io.h>
 #include <bts_editor/reporting/run_report.h>
 #include <bts_editor/runner.h>
+#include <bts_editor/scene/document.h>
 #include <bts_editor/scene/scene_json.h>
 #include <nlohmann/json.hpp>
 #include <nlohmann/json_fwd.hpp>
@@ -111,6 +111,8 @@ void saveRunReport(const Document& document,
         {"enabled", document.formation.enabled && document.formation.moving},
         {"status", static_cast<unsigned>(moving.status)},
         {"failure", static_cast<unsigned>(moving.failure)},
+        {"failed_agent", moving.failedAgent},
+        {"failed_frame", moving.failedFrame},
         {"checks", moving.checks},
         {"steps", moving.steps},
         {"legs", moving.legs},

@@ -15,6 +15,8 @@
 #include <iostream>
 #include <stdexcept>
 #include <string>
+#include <string_view>
+#include <utility>
 #include <vector>
 
 #include <bts_editor/actors/body.h>
@@ -66,8 +68,10 @@ Document configured(const Document& world, Case config) {
 }
 bool prepare(Document& document, Runner& runner, Case config) {
     Runner seed;
-    if (!seed.rebuild(document) || seed.report().failed())
+    if (!seed.rebuild(document) || seed.report().failed()) {
+        runner = std::move(seed);
         return false;
+    }
     for (std::size_t i = 0; i < config.count; ++i)
         document.actors[i].start = seed.actors()[i].position;
     auto center = (document.actors[0].start + document.actors[3].start) * .5F;
@@ -212,6 +216,11 @@ void replay(const Document& world, const std::filesystem::path& output, Case con
     const bool prepared = prepare(document, runner, config);
     if (!prepared)
         saveRunReport(document, runner, output / (name + "-failed-admission.json"), false);
+    if (!prepared)
+        std::cerr << name << " status=" << static_cast<int>(runner.movingFormationResult.status)
+                  << " frame=" << runner.movingFormationResult.failedFrame
+                  << " agent=" << runner.movingFormationResult.failedAgent
+                  << " checks=" << runner.movingFormationResult.checks << '\n';
     require(prepared, "fixed morph preparation succeeds");
     saveDocument(document, output / (name + ".json"));
     document = loadDocument(output / (name + ".json"));
@@ -242,17 +251,30 @@ void coarseRefusal(const Document& world, const std::filesystem::path& output) {
 } // namespace
 int main(int argc, char** argv) {
     try {
-        require(argc == 3, "moving deformation corpus mesh.obj output");
+        const auto mode = argc == 4 ? std::string_view(argv[3]) : std::string_view{};
+        require(argc == 3 || (argc == 4 && (mode == "--large" || mode == "--ground-large")),
+                "moving deformation corpus mesh.obj output [--large|--ground-large]");
         const std::filesystem::path output = argv[2];
         std::filesystem::create_directories(output);
         auto world = loadDocument(argv[1]);
         world.ground.maximumInspectionCells = 0;
-        for (auto count : {8U, 16U})
+        const std::array counts = argc == 4 ? std::array{24U, 32U} : std::array{8U, 16U};
+        std::size_t failures{};
+        for (auto count : counts)
             for (bool volume : {false, true})
-                for (bool reverse : {false, true})
-                    replay(world, output, {count, volume, reverse, volume ? .15F : .3F});
+                for (bool reverse : {false, true}) {
+                    if (mode == "--ground-large" && (count != 24 || volume))
+                        continue;
+                    try {
+                        replay(world, output, {count, volume, reverse, volume ? .15F : .3F});
+                    } catch (const std::exception& error) {
+                        ++failures;
+                        std::cerr << error.what() << '\n';
+                    }
+                }
         coarseRefusal(world, output);
-        std::cout << "Eight fixed external morphs and coarse refusal passed\n";
+        require(failures == 0, "every external deformation must pass");
+        std::cout << "All selected external morphs and coarse refusal passed\n";
         return 0;
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';

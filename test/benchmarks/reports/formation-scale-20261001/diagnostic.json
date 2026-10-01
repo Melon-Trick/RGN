@@ -1,0 +1,18 @@
+{
+  "passed": false,
+  "stages": [
+    {
+      "name": "deformations",
+      "command": [
+        "build/Windows/native-dev/tools/editor/beyond-the-stars.editor-moving-deformation-corpus-tests.exe",
+        "test/fixtures/recast-v1.6.0/dungeon.obj",
+        "build/plan-completion-20261001/formation-diagnostic-output",
+        "--large"
+      ],
+      "passed": false,
+      "elapsed_ms": 92130.35619998118,
+      "exit_code": 1
+    }
+  ],
+  "scope": "eight extended formations, failures retained; not a passing gate"
+}

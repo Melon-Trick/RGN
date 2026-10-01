@@ -716,6 +716,40 @@
       ],
       "java": false,
       "python": false
+    },
+    "compute-gpu": {
+      "targets": [
+        "beyond-the-stars.compute",
+        "beyond-the-stars.compute-corpus",
+        "beyond-the-stars.editor-incremental-tests"
+      ],
+      "tests": [
+        "compute",
+        "compute-gpu",
+        "compute-corpus.dungeon",
+        "compute-corpus.undulating",
+        "compute-corpus-gpu.dungeon",
+        "compute-corpus-gpu.undulating",
+        "editor-incremental",
+        "editor-incremental-gpu"
+      ],
+      "java": false,
+      "python": false
+    },
+    "formation-scale": {
+      "targets": [
+        "beyond-the-stars.editor-moving-deformation-corpus-tests",
+        "beyond-the-stars.editor-moving-formation-groups-tests",
+        "beyond-the-stars.editor-moving-formation-third-tests"
+      ],
+      "tests": [
+        "editor-moving-deformation-corpus",
+        "editor-moving-deformation-large",
+        "editor-moving-formation-groups",
+        "editor-moving-formation-third"
+      ],
+      "java": false,
+      "python": false
     }
   }
 }
