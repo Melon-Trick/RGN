@@ -159,6 +159,8 @@ endforeach()
 target_include_directories(beyond-the-stars.velocity-envelope PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
 add_test(NAME beyond-the-stars.volume-capture-large COMMAND beyond-the-stars.volume-capture --large)
 set_tests_properties(beyond-the-stars.volume-capture-large PROPERTIES LABELS "regression;volume;scale" TIMEOUT 120)
+add_test(NAME beyond-the-stars.volume-capture-extended COMMAND beyond-the-stars.volume-capture --extended)
+set_tests_properties(beyond-the-stars.volume-capture-extended PROPERTIES LABELS "regression;volume;scale" TIMEOUT 120)
 target_link_libraries(beyond-the-stars.compute PRIVATE BeyondTheStars::CAPI)
 target_include_directories(beyond-the-stars.compute PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
 set_tests_properties(beyond-the-stars.compute PROPERTIES ENVIRONMENT_MODIFICATION

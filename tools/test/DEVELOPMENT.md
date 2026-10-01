@@ -36,6 +36,12 @@ campagnes distinctes.
 `query-execution` ajoute les lots, politiques, providers Surface, multi-domaine et
 service de navigation. Après `framework`, Java n’est pas recompilé dans ce profil.
 
+`incremental-scale` complète `incremental` par la capture fine Volume jusqu'à
+96³, avant/après édition, avec comparaison de chaque voisin aux règles natives,
+budgets et libération du stockage. Les deux charges Recast comparent les routes
+retenues et ordinaires jusqu'à 64 requêtes par lot. Ce profil mesure les temps
+sans remplacer les comparatifs historiques ni l'exécution physique des foules.
+
 `motion-tracking` vérifie la sélection de cibles visibles, le contrôleur, les courbes
 et le mouvement Volume/Ground, puis les replays Recast et les mondes édités Studio,
 avec Java FFM. Les foules et les comparatifs de performance restent complémentaires.

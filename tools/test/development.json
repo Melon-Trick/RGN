@@ -29,6 +29,21 @@
       "java": true,
       "python": false
     },
+    "incremental-scale": {
+      "targets": [
+        "beyond-the-stars.volume-capture",
+        "beyond-the-stars.retained-load"
+      ],
+      "tests": [
+        "volume-capture",
+        "volume-capture-large",
+        "volume-capture-extended",
+        "retained-load.dungeon",
+        "retained-load.undulating"
+      ],
+      "java": false,
+      "python": false
+    },
     "incremental": {
       "targets": [
         "beyond-the-stars.incremental",

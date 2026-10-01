@@ -1,11 +1,15 @@
 #include <beyond_the_stars/framework/memory/retained_memory_budget.h>
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/navigation/providers/volume_navigation_provider.h>
 #include <beyond_the_stars/planning/incremental/navigation_incremental_routes.h>
 #include <beyond_the_stars/planning/incremental/navigation_provider_graph.h>
+#include <beyond_the_stars/planning/search/navigation_query_filter.h>
 #include <beyond_the_stars/world/volume/volume.h>
 
 #include <array>
+#include <atomic>
 #include <chrono>
+#include <cmath>
 #include <cstddef>
 #include <exception>
 #include <iostream>
@@ -23,6 +27,71 @@ namespace {
 void require(bool condition, const char* message) {
     if (!condition)
         throw std::runtime_error(message);
+}
+class DirectedFilter final : public NavigationQueryFilter {
+public:
+    mutable std::atomic<std::size_t> allowedCalls, costCalls;
+    bool allow(const Volume&, Int3 from, Int3 to) const noexcept override {
+        ++allowedCalls;
+        return to.x >= from.x;
+    }
+    float costMultiplier(const Volume&, Int3 from, Int3) const noexcept override {
+        ++costCalls;
+        return 1.0F + static_cast<float>(from.z % 3);
+    }
+};
+void policyCapture(int connectivity) {
+    VolumeBuildSettings build;
+    build.voxelSize = 1;
+    const auto volume = Volume::empty({{}, {8, 8, 8}}, build).volume;
+    require(static_cast<bool>(volume), "policy volume creation");
+    VolumeNavigationProvider provider(volume);
+    QueryOptions query;
+    query.search.algorithm = SearchAlgorithm::dijkstra;
+    query.search.connectivity = connectivity;
+    query.search.allowPartial = false;
+    query.traversal.agentRadius = .1F;
+    query.traversal.clearanceWeight = 0;
+    const auto filter = std::make_shared<DirectedFilter>();
+    query.policies.queryFilter = filter;
+    NavigationIncrementalSettings limits;
+    limits.nodes(512).portals(std::size_t{512} * 26);
+    const auto result = provider.captureRoutingGraph(query, limits);
+    require(result.status == PathStatus::success && result.graph, "directed policy capture");
+    std::size_t candidates{}, index{};
+    for (const auto& node : result.graph->nodes()) {
+        const auto cell = volume->worldToVoxel(node.bounds.center());
+        require(cell.has_value(), "policy cell resolves");
+        std::array<Int3, 26> storage;
+        const auto neighbours = volume->freeNeighbours(*cell, storage, connectivity, .1F);
+        candidates += neighbours.size();
+        for (const auto next : neighbours) {
+            if (next.x < cell->x)
+                continue;
+            require(index < result.graph->portals().size(), "accepted edge exists");
+            const auto& edge = result.graph->portals()[index++];
+            require(edge.from == node.id && volume->worldToVoxel(edge.entry) == next,
+                    "directed filter preserves edge identity and order");
+            const auto delta = next - *cell;
+            // Historical diagonal certification probes four (two-axis) or six
+            // (three-axis) intermediate corners, with two filter calls each.
+            const auto axes = (delta.x != 0) + (delta.y != 0) + (delta.z != 0);
+            candidates += axes == 2 ? 8U : axes == 3 ? 12U : 0U;
+            const auto distance = std::sqrt(
+                static_cast<float>(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z));
+            require(
+                std::abs(edge.traversalCost - distance * (1.0F + static_cast<float>(cell->z % 3)))
+                    < 1e-5F,
+                "stored edge retains the single host cost evaluation");
+        }
+    }
+    require(index == result.graph->portals().size(), "no extra accepted edges");
+    require(filter->allowedCalls == candidates && filter->costCalls == index,
+            "one filter pass including diagonal checks and one accepted cost evaluation");
+    limits.portals(index - 1);
+    const auto refused = provider.captureRoutingGraph(query, limits);
+    require(refused.status == PathStatus::budgetExceeded && !refused.graph,
+            "compact edge staging preserves the portal quota");
 }
 void capture(int side, bool edited) {
     VolumeBuildSettings build;
@@ -100,6 +169,11 @@ void capture(int side, bool edited) {
 } // namespace
 int main(int argc, char** argv) {
     try {
+        if (argc == 2 && std::string_view(argv[1]) == "--extended") {
+            capture(96, false);
+            capture(96, true);
+            return 0;
+        }
         if (argc == 2 && std::string_view(argv[1]) == "--large") {
             capture(64, false);
             capture(64, true);
@@ -109,6 +183,8 @@ int main(int argc, char** argv) {
         capture(8, true);
         capture(24, false);
         capture(24, true);
+        for (const auto connectivity : {6, 18, 26})
+            policyCapture(connectivity);
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';
         return 1;

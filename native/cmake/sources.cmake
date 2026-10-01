@@ -237,6 +237,7 @@ set(BEYONDTHESTARS_NATIVE_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/world/world_state.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/providers/volume_navigation_provider.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/providers/volume_routing_graph.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/providers/volume_routing_edges.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/planning/core/i_navigation_provider.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/planning/multi_domain/navigation_transition_generator.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/providers/navigation_kinematic_link_builder.cpp"

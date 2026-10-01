@@ -1,5 +1,7 @@
 #include <beyond_the_stars/framework/memory/budget_allocator.h>
 #include <beyond_the_stars/navigation/providers/volume_navigation_provider.h>
+#include <beyond_the_stars/navigation/providers/volume_routing_edges.h>
+#include <beyond_the_stars/navigation/providers/volume_routing_grid.h>
 #include <beyond_the_stars/planning/core/volume_corridor_capture.h>
 #include <beyond_the_stars/planning/core/volume_query_policy.h>
 #include <beyond_the_stars/planning/incremental/navigation_incremental_routes.h>
@@ -8,7 +10,6 @@
 #include <beyond_the_stars/planning/search/search_cost.h>
 
 #include <algorithm>
-#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
@@ -28,7 +29,6 @@
 #include "beyond_the_stars/planning/core/query_policy_invocation.h"
 #include "beyond_the_stars/planning/search/path_query.h"
 #include "beyond_the_stars/planning/search/search_context.h"
-#include "beyond_the_stars/world/geometry/voxel_grid_geometry.h"
 #include "beyond_the_stars/world/topology/navigation_connectivity_graph.h"
 
 namespace beyond_the_stars {
@@ -49,20 +49,10 @@ public:
         return portals_;
     }
     NavigationTopologyNodeId identity(Int3 coordinate) const noexcept {
-        const auto size = volume_->dimensions();
-        return 1 + static_cast<std::uint64_t>(coordinate.x)
-               + static_cast<std::uint64_t>(size.x)
-                     * (static_cast<std::uint64_t>(coordinate.y)
-                        + static_cast<std::uint64_t>(size.y)
-                              * static_cast<std::uint64_t>(coordinate.z));
+        return routing_detail::VolumeRoutingGrid{volume_->dimensions()}.identity(coordinate);
     }
     Int3 coordinate(NavigationTopologyNodeId node) const noexcept {
-        const auto size = volume_->dimensions();
-        const auto x = static_cast<std::uint64_t>(size.x), y = static_cast<std::uint64_t>(size.y);
-        --node;
-        return {static_cast<std::int32_t>(node % x),
-                static_cast<std::int32_t>((node / x) % y),
-                static_cast<std::int32_t>(node / x / y)};
+        return routing_detail::VolumeRoutingGrid{volume_->dimensions()}.coordinate(node);
     }
     std::optional<NavigationTopologyNodeId> project(Vec3 point,
                                                     const QueryOptions& options) const override {
@@ -87,7 +77,6 @@ public:
             return PathStatus::budgetExceeded;
         const PreparedPathQuery query{
             *volume_, {}, {}, options, {}, {}, volume_->revision(), nullptr, memory_.get()};
-        SearchContext context(memory_.get());
         // Certify body clearance once per fine cell. Every outgoing edge reuses this immutable
         // certificate; diagonal, cost and host-policy checks still run on each directed edge.
         foundation_detail::BudgetVector<std::uint8_t> traversable(memory_.get());
@@ -103,33 +92,10 @@ public:
                     traversable[identity(cell) - 1] = 1;
                     nodes_.push_back({identity(cell), volume_->voxelBounds(cell)});
                 }
-        for (const auto& node : nodes_) {
-            if (const auto stopped = queryInterruption(options))
-                return stopped->status;
-            const auto cell = coordinate(node.id);
-            for (const auto direction :
-                 detail::voxelNeighbourDirections(options.search.connectivity)) {
-                const auto next = cell + direction;
-                if (!volume_->contains(next) || !traversable[identity(next) - 1])
-                    continue;
-                if (options.policies.queryFilter
-                    && !options.policies.queryFilter->allow(*volume_, cell, next))
-                    continue;
-                if (!diagonalTransitionAllowed(query, context, cell, next))
-                    continue;
-                const auto cost = transitionCost(query, cell, next);
-                if (!std::isfinite(cost) || cost < 0)
-                    continue;
-                if (portals_.size() == limits.maximumPortals)
-                    return PathStatus::budgetExceeded;
-                portals_.push_back({identity(cell),
-                                    identity(next),
-                                    volume_->voxelCenter(cell),
-                                    volume_->voxelCenter(next),
-                                    cost,
-                                    0});
-            }
-        }
+        const auto edges = routing_detail::captureVolumeRoutingEdges(
+            query, nodes_, traversable, limits.maximumPortals, portals_);
+        if (edges != PathStatus::success)
+            return edges;
         return nodes_.empty() ? PathStatus::noPath : PathStatus::success;
     }
     PathResult materializeImpl(Vec3 start,
