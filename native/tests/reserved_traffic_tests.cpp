@@ -31,6 +31,7 @@
 #include "beyond_the_stars/planning/core/navigation_query_policy.h"
 #include "beyond_the_stars/planning/core/query_options.h"
 #include "beyond_the_stars/world/geometry/trajectory_constraint.h"
+#include "swept_sphere_contract.h"
 
 using namespace beyond_the_stars;
 namespace {
@@ -268,11 +269,21 @@ void waiting() {
                 && table->info().agents == 0,
             "departure waits count; extended goal holds do not");
 }
-void engineScenario(bool reverse) {
+void observeLayerPressure(NavigationCongestion& congestion, std::size_t count) {
+    for (std::size_t layer = 0; layer < count / 2; ++layer) {
+        const float z = static_cast<float>(layer) * 10;
+        require(congestion.observe(layer + 1, {{-3, -3, z - 3}, {3, 3, z + 3}}, 30),
+                "engine congestion increase");
+    }
+}
+void engineScenario(bool reverse, std::size_t count = 2) {
     NavigationEngine engine;
-    const auto volume = Volume::empty({{-12, -8, -3}, {12, 8, 3}}, {.5F, 0});
-    require(static_cast<bool>(volume) && static_cast<bool>(engine.addVolume(volume.volume)),
-            "engine volume");
+    for (std::size_t layer = 0; layer < count / 2; ++layer) {
+        const float z = static_cast<float>(layer) * 10;
+        const auto volume = Volume::empty({{-12, -8, z - 3}, {12, 8, z + 3}}, {.5F, 0});
+        require(static_cast<bool>(volume) && static_cast<bool>(engine.addVolume(volume.volume)),
+                "engine volume");
+    }
     auto table = std::make_shared<NavigationReservations>();
     require(table->advance(1, 0) == ReservationStatus::success, "engine clock");
     auto congestion = std::make_shared<NavigationCongestion>(NavigationCongestionSettings{}
@@ -282,8 +293,8 @@ void engineScenario(bool reverse) {
                                                                  .penalty(100));
     const TrajectoryConstraintStamp stamp{navigation_domains::volume, 91, 1};
     require(congestion->advance(stamp, 0) && engine.setCongestion(congestion), "engine traffic");
-    std::array<NavigationReservationObservation<NavigationEngineAgentHandle>, 2> observations;
-    std::array<NavigationMoveRequestId, 2> identities;
+    std::vector<NavigationReservationObservation<NavigationEngineAgentHandle>> observations(count);
+    std::vector<NavigationMoveRequestId> identities(count);
     const float sign = reverse ? -1.F : 1.F;
     for (std::size_t i = 0; i < observations.size(); ++i) {
         const auto agent = engine.agent([&](auto& setup) {
@@ -292,30 +303,36 @@ void engineScenario(bool reverse) {
         });
         require(agent.has_value(), "engine reserved agent");
         observations[i].agent = *agent;
-        observations[i].observed.position = {-8 * sign, i ? 2.F : -2.F, 0};
+        const auto layer = i / 2;
+        const float z = static_cast<float>(layer) * 10;
+        observations[i].observed.position = {-8 * sign, i % 2 ? 2.F : -2.F, z};
         require(engine.navigate(*agent,
                                 observations[i].observed.position,
-                                {8 * sign, observations[i].observed.position.y, 0})
+                                {8 * sign, observations[i].observed.position.y, z})
                         .pathStatus
                     == PathStatus::success,
                 "engine initial route");
         identities[i] = engine.status(*agent).request;
     }
-    const auto recovery =
-        NavigationReservationRecoverySettings{}.step(dt).steps(2048).points(10000).delay().orders(
-            2);
+    const auto recovery = NavigationReservationRecoverySettings{}
+                              .step(dt)
+                              .steps(2048)
+                              .points(count * 5000)
+                              .agents(count)
+                              .delay()
+                              .orders(2);
     auto settings =
         NavigationTrafficSettings{}.interval(.5).cooldown(2).gain(.1, .01).prediction(dt, 2048);
     require(engine.recoverReservations(*table, observations, recovery).status
                 == PathStatus::success,
             "initial admission");
-    require(congestion->observe(1, {{-3, -3, -3}, {3, 3, 3}}, 30), "engine congestion increase");
+    observeLayerPressure(*congestion, count);
     const auto result = engine.reconsiderReservations(*table, observations, settings, recovery);
-    std::cout << "engine group reverse=" << reverse
+    std::cout << "engine group agents=" << count << " reverse=" << reverse
               << " decision=" << static_cast<int>(result.traffic.decision)
               << " status=" << static_cast<int>(result.traffic.status) << '\n';
     require(result.traffic.decision == NavigationTrafficDecision::replaced
-                && result.candidate.status == PathStatus::success && table->info().agents == 2,
+                && result.candidate.status == PathStatus::success && table->info().agents == count,
             "engine admits the whole improved group");
     require(engine.reconsiderReservations(*table, observations, settings, recovery).traffic.decision
                 == NavigationTrafficDecision::deferred,
@@ -325,11 +342,15 @@ void engineScenario(bool reverse) {
     for (; frame < 2048; ++frame) {
         const double now = static_cast<double>(frame) * static_cast<double>(dt);
         require(table->advance(1, now) == ReservationStatus::success, "execution clock");
-        if (frame == 32)
+        if (frame > 0 && frame < 64 && frame % 4 == 0) {
+            require(congestion->collect(stamp, now, {}), "fresh pressure snapshot");
+            if (frame % 8 == 0)
+                observeLayerPressure(*congestion, count);
             require(engine.reconsiderReservations(*table, observations, settings, recovery)
                             .traffic.decision
                         == NavigationTrafficDecision::deferred,
-                    "cooldown prevents collective oscillation");
+                    "alternating pressure cannot cause collective oscillation during cooldown");
+        }
         if (frame == 72) {
             const auto old = table->sample(1, 1, now);
             const auto route = engine.route(observations[0].agent);
@@ -343,6 +364,9 @@ void engineScenario(bool reverse) {
                         && engine.route(observations[0].agent)->path.length == route->path.length,
                     "failed group replacement preserves live routes and schedules");
         }
+        std::vector<Vec3> before, after;
+        for (const auto& observation : observations)
+            before.push_back(observation.observed.position);
         bool complete = true;
         for (std::size_t i = 0; i < observations.size(); ++i) {
             auto& observation = observations[i];
@@ -359,22 +383,32 @@ void engineScenario(bool reverse) {
             observation.observed.forward = command.movement.desiredForward;
             observation.observed.up = command.movement.desiredUp;
         }
-        require(distance(observations[0].observed.position, observations[1].observed.position) > 1,
-                "executed bodies remain separated");
+        for (const auto& observation : observations)
+            after.push_back(observation.observed.position);
+        require(motion_test::separatedSweeps(before, after, 1),
+                "executed body sweeps remain separated");
         if (complete)
             break;
     }
-    require(frame < 2048, "both agents physically arrive after group reconsideration");
+    require(frame < 2048, "all agents physically arrive after group reconsideration");
+    std::cout << "reserved_traffic_arrivals=" << count << " reverse=" << reverse
+              << " steps=" << frame << '\n';
 }
 } // namespace
 int main() {
     try {
+        const std::array before{Vec3{-2, 0, 0}, Vec3{2, 0, 0}};
+        const std::array after{Vec3{2, 0, 0}, Vec3{-2, 0, 0}};
+        require(!motion_test::separatedSweeps(before, after, 1),
+                "independent oracle detects crossing between separated frame endpoints");
         provenance();
         scenario(false);
         scenario(true);
         waiting();
         engineScenario(false);
         engineScenario(true);
+        engineScenario(false, 64);
+        engineScenario(true, 64);
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';
         return 1;

@@ -8,16 +8,21 @@
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 #include <beyond_the_stars/world/geometry/triangle_soup.h>
 
+#include <algorithm>
 #include <array>
 #include <chrono>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <exception>
 #include <iostream>
 #include <memory>
 #include <ratio>
 #include <stdexcept>
+#include <utility>
 #include <vector>
+
+#include "swept_sphere_contract.h"
 
 using namespace beyond_the_stars;
 namespace {
@@ -149,15 +154,65 @@ void recovery() {
     std::cout << "Coordinated recovery: two moving agents, atomic refusals, arrivals and retained "
                  "peers passed\n";
 }
-void largeGroup() {
-    constexpr std::size_t count = 64;
+void refreshMovingGroup(
+    NavigationEngine& engine,
+    const std::shared_ptr<NavigationReservations>& table,
+    std::vector<NavigationReservationObservation<NavigationEngineAgentHandle>>& observations,
+    const std::vector<std::uint64_t>& owners,
+    const NavigationReservationRecoverySettings& config,
+    std::size_t frame,
+    bool reverse) {
+    const float dt = config.timeStep;
+    const auto& first = observations.front();
+    const auto old =
+        engine.reservationTrajectory(first.agent,
+                                     first.observed,
+                                     NavigationMotionScheduleSettings{}
+                                         .start(table->info().seconds - static_cast<double>(dt))
+                                         .step(dt));
+    require(old.status == PathStatus::success, "delayed forecast exists");
+    const auto before = table->sample(1, owners.front(), table->info().seconds);
+    std::vector<NavigationPreparedReservation> stale{
+        {NavigationReservationExecution{}.source(table).owner(1, owners.front()).body(.4F),
+         first.observed,
+         old,
+         false}};
+    require(
+        publishMotionReservations(*table, std::move(stale), config).status != PathStatus::success
+            && table->sample(1, owners.front(), table->info().seconds).position == before.position,
+        "delayed forecast never replaces current occupancy");
+    for (auto& observation : observations)
+        observation.observed.position.y += frame == 48 ? -.1F : .1F;
+    const auto started = std::chrono::steady_clock::now();
+    const auto recovered = engine.recoverReservations(*table, observations, config);
+    require(recovered.status == PathStatus::success
+                && recovered.schedules.size() == observations.size(),
+            "repeated fresh moving observations are reconciled atomically");
+    for (std::size_t i = 0; i < observations.size(); ++i)
+        require(recovered.schedules[i].points.front().position == observations[i].observed.position
+                    && recovered.schedules[i].points.front().seconds == table->info().seconds,
+                "fresh schedule begins at the actual pose and current clock");
+    std::cout << "fresh_group_agents=" << observations.size() << " reverse=" << reverse
+              << " frame=" << frame << " recovery_ms="
+              << std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now()
+                                                           - started)
+                     .count()
+              << '\n';
+}
+void largeGroup(std::size_t count = 64, bool reverse = false) {
     constexpr float dt = .03125F;
     NavigationEngine engine;
-    require(static_cast<bool>(engine.buildVolume(TriangleSoup{}, {{-8, -66, -4}, {8, 66, 4}})),
+    const float extent = static_cast<float>(std::min(count, std::size_t{64})) + 2;
+    const auto lastLayer = (count - 1) / 64;
+    const float ceiling = static_cast<float>(lastLayer) * 4 + 4;
+    const float sign = reverse ? -1.F : 1.F;
+    require(static_cast<bool>(
+                engine.buildVolume(TriangleSoup{}, {{-8, -extent, -4}, {8, extent, ceiling}})),
             "large group volume");
     auto table = std::make_shared<NavigationReservations>();
     require(table->advance(1, 0) == ReservationStatus::success, "large group clock");
     std::vector<NavigationReservationObservation<NavigationEngineAgentHandle>> observations;
+    std::vector<std::uint64_t> owners;
     for (std::size_t i = 0; i < count; ++i) {
         const auto binding =
             NavigationReservationExecution{}.source(table).owner(1, i + 1).body(.4F);
@@ -170,11 +225,21 @@ void largeGroup() {
         });
         require(handle.has_value(), "large group agent");
         MovementState observed;
-        observed.position = {-6, -63 + 2 * static_cast<float>(i), 0};
-        require(engine.navigate(*handle, observed.position, {6, observed.position.y, 0}).pathStatus
+        const auto layer = i / 64;
+        observed.position = {
+            -6 * sign, 3 - extent + 2 * static_cast<float>(i % 64), static_cast<float>(layer) * 4};
+        require(engine.navigate(*handle,
+                                observed.position,
+                                {6 * sign, observed.position.y, observed.position.z})
+                        .pathStatus
                     == PathStatus::success,
                 "large group route");
         observations.push_back({*handle, observed});
+        owners.push_back(i + 1);
+    }
+    if (reverse) {
+        std::reverse(observations.begin(), observations.end());
+        std::reverse(owners.begin(), owners.end());
     }
     const auto config =
         NavigationReservationRecoverySettings{}.step(dt).steps(1024).agents(count).points(65536);
@@ -204,7 +269,7 @@ void largeGroup() {
             std::vector<NavigationReservationRequest> requests;
             requests.reserve(count);
             for (std::size_t i = 0; i < count; ++i)
-                requests.push_back({i + 1, .4F + config.trackingMargin, previews[i].points});
+                requests.push_back({owners[i], .4F + config.trackingMargin, previews[i].points});
             require(table->reserveAll(1, requests).status == ReservationStatus::success,
                     "profile group admission preserves motion");
             const auto started = std::chrono::steady_clock::now();
@@ -220,10 +285,15 @@ void largeGroup() {
                                      std::chrono::steady_clock::now() - started)
                                      .count();
             require(recovered.status == PathStatus::success && recovered.schedules.size() == count,
-                    "64 observed moving agents admitted together");
+                    "observed moving agents admitted together");
             std::cout << "group_agents=" << count << " recovery_ms=" << elapsed
                       << " points=" << table->info().points << '\n';
         }
+        if (frame == 48 || frame == 96)
+            refreshMovingGroup(engine, table, observations, owners, config, frame, reverse);
+        std::vector<Vec3> before, after;
+        for (const auto& observation : observations)
+            before.push_back(observation.observed.position);
         bool complete = true;
         for (auto& observation : observations) {
             if (engine.status(observation.agent).state == NavigationEngineAgentState::succeeded)
@@ -233,11 +303,17 @@ void largeGroup() {
             require(command.movement.valid, "large group reserved execution");
             integrate(observation.observed, command.movement, dt);
         }
+        for (const auto& observation : observations)
+            after.push_back(observation.observed.position);
+        require(motion_test::separatedSweeps(before, after, .8),
+                "recovered body sweeps remain separate");
         if (complete) {
             for (const auto& observation : observations)
                 require(observation.observed.velocity == Vec3{}
                             && observation.observed.acceleration == Vec3{},
-                        "64 agents reach physical rest");
+                        "all recovered agents reach physical rest");
+            std::cout << "recovered_arrivals=" << count << " reverse=" << reverse
+                      << " steps=" << frame << '\n';
             return;
         }
     }
@@ -480,6 +556,8 @@ int main() {
     try {
         recovery();
         largeGroup();
+        largeGroup(128);
+        largeGroup(128, true);
         coordinatedBraking();
         coordinatedBraking(true);
         coordinatedBraking(true, true);

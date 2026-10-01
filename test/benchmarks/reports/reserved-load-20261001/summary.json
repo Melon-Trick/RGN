@@ -1,0 +1,15 @@
+{
+  "passed": true,
+  "recovery_arrivals": 320,
+  "reserved_traffic_arrivals": 132,
+  "pressure_attempts_during_cooldown": 60,
+  "sources": {
+    "native/tests/reservation_recovery_tests.cpp": "d5d7c82b4935b4f5ac94e8ccdd79f7fc944f5b5ddfba8666073b7d399893c77b",
+    "native/tests/reserved_traffic_tests.cpp": "a87c13a04e78f80c91dc1a0a8cf5e6d99d3a9d1a1fcdc52ad31ba90b1ebdd0cc",
+    "native/tests/include/swept_sphere_contract.h": "acffdabbd9952b4db0ae6663e2cb2114007eecec7a00cb6e9d245472ed2780ee"
+  },
+  "measurements": {
+    "beyond-the-stars.reserved-traffic": "group_traffic reverse=0 isolated=1 conflict_retained=1\ngroup_traffic reverse=1 isolated=1 conflict_retained=1\nengine group agents=2 reverse=0 decision=2 status=0\nreserved_traffic_arrivals=2 reverse=0 steps=195\nengine group agents=2 reverse=1 decision=2 status=0\nreserved_traffic_arrivals=2 reverse=1 steps=195\nengine group agents=64 reverse=0 decision=2 status=0\nreserved_traffic_arrivals=64 reverse=0 steps=195\nengine group agents=64 reverse=1 decision=2 status=0\nreserved_traffic_arrivals=64 reverse=1 steps=195\n",
+    "beyond-the-stars.reservation-recovery": "Coordinated recovery: two moving agents, atomic refusals, arrivals and retained peers passed\npreview_ms=180.777 admission_ms=12.3404\ngroup_agents=64 recovery_ms=178.591 points=9721\nfresh_group_agents=64 reverse=0 frame=48 recovery_ms=154.388\nfresh_group_agents=64 reverse=0 frame=96 recovery_ms=121.752\nrecovered_arrivals=64 reverse=0 steps=218\npreview_ms=309.038 admission_ms=48.1104\ngroup_agents=128 recovery_ms=373.39 points=19373\nfresh_group_agents=128 reverse=0 frame=48 recovery_ms=322.429\nfresh_group_agents=128 reverse=0 frame=96 recovery_ms=239.701\nrecovered_arrivals=128 reverse=0 steps=218\npreview_ms=312.172 admission_ms=49.5185\ngroup_agents=128 recovery_ms=370.752 points=19373\nfresh_group_agents=128 reverse=1 frame=48 recovery_ms=326.239\nfresh_group_agents=128 reverse=1 frame=96 recovery_ms=284.186\nrecovered_arrivals=128 reverse=1 steps=218\npriority_reordered_arrivals=2 reverse=0 steps=218\npriority_reordered_arrivals=2 reverse=1 steps=218\npriority_reordered_arrivals=3 reverse=0 steps=218\npriority_reorder...\n[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]\n"
+  }
+}

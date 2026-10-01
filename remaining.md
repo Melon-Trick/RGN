@@ -1,5 +1,15 @@
 # Travail restant — BeyondTheStars
 
+Priorité du 1er octobre : terminer les quatre intégrations successivement ;
+la résolution locale des neuf échecs de foule est différée à la demande utilisateur.
+Réservations : réconciliation répétée à 64/128 agents (320 arrivées), arbitrage
+à 2/64 agents aller-retour (132 arrivées), 60 demandes sous pression alternée
+retenues pendant le cooldown. Horaires périmés refusés sans remplacement,
+corps balayés vérifiés indépendamment ; 32 contrats et Java, six tests Studio,
+clang-tidy passent. [Preuves](test/benchmarks/reports/reserved-load-20261001/README.md).
+Suite : volumes fins étendus/incrémental, formations/CBS puis validation GPU.
+Les combinaisons de modèles/actions encore non couvertes restent explicites.
+
 PLAN-001, 1er octobre : **18/27 foules** passent désormais (15/27 avant).
 L’ellipse atteint 128/128 dans les trois ordres ; les cinq autres scènes déjà
 réussies restent vertes. Les détours locaux sont bornés, soumis au freinage complet,
@@ -8,9 +18,8 @@ normal avant les alternatives, pour éviter leur privation de budget. Aucun seui
 ni délai augmenté. Le catalogue Studio reste à **24/24** ; contrats natifs/Java,
 replays synchrones/asynchrones et clang-tidy passent.
 Restent **trois dispositions bloquées** dans les trois ordres : passage (23–25/64),
-contournement du vide (0/64) et flux opposés (0/64). Prochaine action : résoudre
-la compression des trajectoires et les conflits collectifs persistants avec une
-manœuvre/reprise certifiée, puis rejouer les 27 cas. Aucun lot clos.
+contournement du vide (0/64) et flux opposés (0/64). Cette campagne locale
+reste différée ; conserver les 27 cas pour la reprise. Aucun lot clos.
 [Preuves, contrôles négatifs et images](test/benchmarks/reports/crowd-maneuvers-20261001/README.md).
 [Comparaison aux publications](docs/crowd_navigation_research.md) : séparer sécurité
 locale et progression collective ; conserver une manœuvre et une priorité, avec
@@ -345,7 +354,6 @@ validation natives, C ABI, Java (configuration chaînée), éditeur/headless et 
 
 - [ ] Raccorder les lots aux requêtes groupées Engine et aux contrôles/rapports de l'éditeur ; mesurer le débit selon la taille des lots et le nombre de workers. Le quota actuel ne garantit pas la mémoire de pointe du backend.
 - [ ] Raccorder les leases automatiques des corridors, le cache de build Ground et les contrôles/persistance éditeur à la résidence ; vérifier priorité, anticipation, coût de reconstruction et éviction sous budgets sur ces consommateurs, puis mesurer débit et allocations sous pression prolongée. Les coûts de reconstruction restent fournis par l'hôte.
-- [ ] Compléter la réconciliation depuis des observations plus récentes et mesurer les oscillations à grande échelle. Les arbitrages individuels et collectifs avec modèles/actions sont maintenant raccordés ; les prévisions et leur publication conservent budgets et refus explicites. [Preuves](test/benchmarks/reports/physical-actions-20260929/README.md).
 - [ ] Étendre les actions réservées aux combinaisons de capacités et échecs hôtes encore non couvertes ; conserver la physique de contact selon le modèle fourni. Interruption personnalisée, reprise, approches obliques du véhicule et arbitrage avec actions sont livrés C++/C/Java et Studio ; supprimer ces anciennes absences ne clôt pas la couverture universelle. [Preuves](test/benchmarks/reports/physical-actions-20260929/README.md).
 - [ ] Compléter les mesures physiques de foule et les volumes dépassant la capture fine 64³ validée. La capture 8³/32³/64³ est mesurée avant/après édition avec topologie inchangée, budgets et libération contrôlés (gain médian 19–26 %) ; [preuves](test/benchmarks/reports/fine-volume-capture-20260929/README.md). Les lots de 1 à 256 requêtes sont comparés sur les deux corpus Recast (10 784 demandes, mêmes succès/refus que la recherche ordinaire) ; les topologies sont désormais partagées, avec une copie O(V) : 0,341 Mo au lieu de 17,20 Mo sur Dungeon Volume. Le budget partagé des publications et états de solveur est raccordé C++/C/Java et Studio (ABI 1.113, [preuves](test/benchmarks/reports/retained-routing-budget-20260928/README.md)). [Mesures](test/benchmarks/reports/retained-load-20260928/README.md). La réparation entre reconstructions Studio est raccordée par copies indépendantes (ABI 1.112). Volume/Ground sont raccordés à LPA*/D* Lite, Engine et Studio ; Surface est raccordé à Engine selon son contrat de point avec captures immuables, corps/politiques et chaînes C++/C/Java (ABI 1.111). La première capture reste une énumération bornée de tous les voxels adressables ; les grands volumes fins et les postes mémoire hors buffers retenus restent ouverts (PUB-001). [Preuves](test/benchmarks/reports/fine-volume-routing-20260928/README.md).
 - [ ] Étendre les mesures physiques des flow fields aux grandes foules et réduire le coût des prévisions froides. Capture/calcul/admission et suspension de frame Studio sont livrés en ABI 1.120 : huit replays sont identiques frame par frame au headless, avec 50 prévisions ultérieures différées, annulation et une seule publication du temps simulé. Les polls UI ne recalculent pas les commandes ; capture et certificat final restent sur le propriétaire. [Preuves Studio](test/benchmarks/reports/studio-intent-step-20260929/README.md). La régression temporelle avoidance est corrigée sur Windows ARM64, sous le plafond historique inchangé ; [preuves de performance](test/benchmarks/reports/avoidance-pair-borrow-20260929/README.md).

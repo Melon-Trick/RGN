@@ -1,5 +1,15 @@
 # Dette technique suivie
 
+Priorité du 1er octobre : terminer les quatre intégrations successivement ;
+la résolution locale des neuf échecs de foule est différée à la demande utilisateur.
+Réservations : réconciliation répétée à 64/128 agents (320 arrivées), arbitrage
+à 2/64 agents aller-retour (132 arrivées), 60 demandes sous pression alternée
+retenues pendant le cooldown. Horaires périmés refusés sans remplacement,
+corps balayés vérifiés indépendamment ; 32 contrats et Java, six tests Studio,
+clang-tidy passent. [Preuves](test/benchmarks/reports/reserved-load-20261001/README.md).
+Suite : volumes fins étendus/incrémental, formations/CBS puis validation GPU.
+Les combinaisons de modèles/actions encore non couvertes restent explicites.
+
 PLAN-001, 1er octobre : **18/27 foules** passent désormais (15/27 avant).
 L’ellipse atteint 128/128 dans les trois ordres ; les cinq autres scènes déjà
 réussies restent vertes. Les détours locaux sont bornés, soumis au freinage complet,
@@ -8,9 +18,8 @@ normal avant les alternatives, pour éviter leur privation de budget. Aucun seui
 ni délai augmenté. Le catalogue Studio reste à **24/24** ; contrats natifs/Java,
 replays synchrones/asynchrones et clang-tidy passent.
 Restent **trois dispositions bloquées** dans les trois ordres : passage (23–25/64),
-contournement du vide (0/64) et flux opposés (0/64). Prochaine action : résoudre
-la compression des trajectoires et les conflits collectifs persistants avec une
-manœuvre/reprise certifiée, puis rejouer les 27 cas. Aucun lot clos.
+contournement du vide (0/64) et flux opposés (0/64). Cette campagne locale
+reste différée ; conserver les 27 cas pour la reprise. Aucun lot clos.
 [Preuves, contrôles négatifs et images](test/benchmarks/reports/crowd-maneuvers-20261001/README.md).
 [Comparaison aux publications](docs/crowd_navigation_research.md) : séparer sécurité
 locale et progression collective ; conserver une manœuvre et une priorité, avec
