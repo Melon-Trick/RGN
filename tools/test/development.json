@@ -634,6 +634,34 @@
       ],
       "java": true,
       "python": false
+    },
+    "motion-tracking": {
+      "targets": [
+        "beyond-the-stars.steering-visibility",
+        "beyond-the-stars.movement-controller",
+        "beyond-the-stars.volume-motion",
+        "beyond-the-stars.trajectory-shape",
+        "beyond-the-stars.ground-trajectory",
+        "beyond-the-stars.editor-report",
+        "beyond-the-stars.java-abi-layout",
+        "beyond_the_stars_c",
+        "beyond-the-stars.ground-corpus",
+        "beyond-the-stars.editor-report-tests"
+      ],
+      "tests": [
+        "steering-visibility",
+        "movement-controller",
+        "volume-motion",
+        "trajectory-shape",
+        "ground-trajectory",
+        "configuration-contract",
+        "java-abi-layout",
+        "ground-motion-corpus",
+        "editor-reports",
+        "editor-replan-corpus"
+      ],
+      "java": true,
+      "python": false
     }
   }
 }

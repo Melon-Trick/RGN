@@ -33,9 +33,17 @@ auto visibleSteeringTarget(const TrajectoryConstraint* constraint,
             return target;
         if (refinements == maximumRefinements)
             return decltype(target){};
-        const float next = std::midpoint(originDistance, targetDistance);
-        if (next == targetDistance)
-            return decltype(target){};
+        // Keep the final permitted query for the exact route origin. A finite
+        // sequence of midpoints never reaches it: after avoidance near a corner,
+        // every ahead chord can be blocked while this connector remains valid.
+        float next = refinements + 1 == maximumRefinements
+                         ? originDistance
+                         : std::midpoint(originDistance, targetDistance);
+        if (next == targetDistance) {
+            if (targetDistance == originDistance)
+                return decltype(target){};
+            next = originDistance;
+        }
         targetDistance = next;
         target = sampleAt(targetDistance);
     }

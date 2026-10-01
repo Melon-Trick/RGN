@@ -36,6 +36,10 @@ campagnes distinctes.
 `query-execution` ajoute les lots, politiques, providers Surface, multi-domaine et
 service de navigation. Après `framework`, Java n’est pas recompilé dans ce profil.
 
+`motion-tracking` vérifie la sélection de cibles visibles, le contrôleur, les courbes
+et le mouvement Volume/Ground, puis les replays Recast et les mondes édités Studio,
+avec Java FFM. Les foules et les comparatifs de performance restent complémentaires.
+
 `post-processing` vérifie les stratégies Volume, la certification partagée, les coûts,
 les extrémités et le post-traitement transactionnel, avec recherche/politiques historiques
 et toute la suite Java FFM. Le raccourcissement précède le Catmull–Rom uniforme ;

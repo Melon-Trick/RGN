@@ -1,5 +1,13 @@
 # Travail restant — BeyondTheStars
 
+PLAN-001, 1er octobre : le suivi discret/courbe vérifie désormais le raccord
+exact à la route avant de refuser sa visibilité, dans le budget existant.
+10 contrats, Java et trois benchmarks historiques passent. Les 27 replays
+restent à **15/27** : le refus de commande au passage laisse encore un blocage
+collectif. Prochaine action : préserver les propositions d'évitement utiles
+lors de la certification des arrêts, puis traiter la progression des quatre
+foules sans changer leurs délais. [Preuves](test/benchmarks/reports/visibility-origin-20261001/README.md).
+
 **Priorité : PLAN-001, un lot à la fois, sur main et sans sous-agents.**
 
 Campagne du 1er octobre élargie : **neuf scènes × trois ordres**, soit
