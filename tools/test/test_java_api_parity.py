@@ -74,6 +74,8 @@ class ConfigurationParityTest(unittest.TestCase):
         read = parity.source
         mutations = (
             ("layout_algorithms.cpp", "NavigationFormationShape::circle,", "NavigationFormationShape::line,"),
+            ("search_policies.cpp", "IncrementalAlgorithm::dStarLite,", "IncrementalAlgorithm::reverseLpa,"),
+            ("search_policies.cpp", "IncrementalAlgorithm::batchBellmanFord,", "IncrementalAlgorithm::unregistered,"),
             ("steering_algorithms.cpp", "SteeringMode::evade,", "SteeringMode::flee,"),
             ("smoothing_algorithms.cpp", "SmoothingCurve::naturalCubicSpline,", "SmoothingCurve::polyline,"),
             ("smoothing_algorithms.cpp", "SmoothingOptimizer::gradientDescent,", "SmoothingOptimizer::none,"),

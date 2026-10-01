@@ -3,6 +3,7 @@
 #include <beyond_the_stars/planning/incremental/compute/batch_types.h>
 #include <beyond_the_stars/planning/incremental/compute_modes.h>
 #include <beyond_the_stars/planning/incremental/navigation_incremental_routes.h>
+#include <beyond_the_stars/planning/incremental/search_policy.h>
 #include <beyond_the_stars/world/topology/connectivity_snapshot.h>
 
 #include <algorithm>
@@ -27,7 +28,7 @@ namespace beyond_the_stars {
 namespace {
 using foundation_detail::SharedBudgetAllocator;
 using foundation_detail::SharedBudgetVector;
-constexpr auto absent = std::numeric_limits<std::size_t>::max();
+constexpr auto absent = incremental_detail::noSearchFocus;
 using compute_detail::Edge;
 using compute_detail::Score;
 struct Key {
@@ -266,6 +267,7 @@ std::shared_ptr<State> prepare(connectivity_detail::Snapshot snapshot,
 struct NavigationIncrementalRoutes::Impl {
     std::shared_ptr<const NavigationConnectivityGraph> graph;
     NavigationIncrementalSettings settings;
+    incremental_detail::SearchPolicy policy{};
     mutable std::mutex mutex;
     std::shared_ptr<State> state;
     NavigationIncrementalInfo report;
@@ -318,7 +320,7 @@ struct NavigationIncrementalRoutes::Impl {
             describe(status, result.expanded);
             return status;
         }
-        state->moveFocus(settings.algorithm == IncrementalAlgorithm::dStarLite ? start : absent);
+        state->moveFocus(policy(start).focus);
         const auto expanded = state->repair(start, settings.maximumExpansions);
         auto status = state->ready(start) ? PathStatus::success : PathStatus::budgetExceeded;
         if (graph->generation() != state->topology->snapshot.generation)
@@ -334,9 +336,7 @@ struct NavigationIncrementalRoutes::Impl {
 
 bool NavigationIncrementalSettings::valid() const noexcept {
     return maximumNodes > 0 && maximumPortals > 0 && maximumExpansions > 0
-           && (algorithm == IncrementalAlgorithm::reverseLpa
-               || algorithm == IncrementalAlgorithm::dStarLite
-               || algorithm == IncrementalAlgorithm::batchBellmanFord)
+           && incremental_detail::searchPolicy(algorithm)
            && (computeBackend == NavigationComputeBackend::cpu
                || computeBackend == NavigationComputeBackend::vulkan);
 }
@@ -354,7 +354,8 @@ NavigationIncrementalRoutes::NavigationIncrementalRoutes(
     impl_->graph = std::move(graph);
     settings.requireSupportedCompute();
     impl_->settings = settings;
-    if (settings.algorithm == IncrementalAlgorithm::batchBellmanFord)
+    impl_->policy = incremental_detail::searchPolicy(settings.algorithm);
+    if (impl_->policy(absent).batch)
         impl_->batch = std::make_unique<compute_detail::BatchField>(settings.computeBackend,
                                                                     settings.memoryBudget);
 }
@@ -366,7 +367,8 @@ NavigationIncrementalRoutes::NavigationIncrementalRoutes(
     std::lock_guard lock(other.impl_->mutex);
     impl_->graph = std::move(graph);
     impl_->settings = other.impl_->settings;
-    if (impl_->settings.algorithm == IncrementalAlgorithm::batchBellmanFord)
+    impl_->policy = other.impl_->policy;
+    if (impl_->policy(absent).batch)
         impl_->batch = std::make_unique<compute_detail::BatchField>(impl_->settings.computeBackend,
                                                                     impl_->settings.memoryBudget);
     if (other.impl_->state) {
@@ -404,12 +406,11 @@ PathStatus NavigationIncrementalRoutes::refresh(NavigationTopologyNodeId goal) {
     if (!impl_->state || impl_->state->topology->snapshot.generation != snapshot.generation
         || impl_->state->topology->snapshot.nodes[impl_->state->goal].id != goal) {
         try {
-            auto replacement =
-                prepare(std::move(snapshot),
-                        goal,
-                        impl_->state.get(),
-                        impl_->settings.memoryBudget.get(),
-                        impl_->settings.algorithm == IncrementalAlgorithm::batchBellmanFord);
+            auto replacement = prepare(std::move(snapshot),
+                                       goal,
+                                       impl_->state.get(),
+                                       impl_->settings.memoryBudget.get(),
+                                       impl_->policy(absent).batch);
             impl_->state = std::move(replacement);
         } catch (const std::bad_alloc&) {
             impl_->describe(PathStatus::budgetExceeded);

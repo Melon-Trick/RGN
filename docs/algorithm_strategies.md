@@ -24,6 +24,7 @@ compilation. Le garde de parité détecte aussi un enum ajouté sans inscription
 | Optimiseurs | Même catalogue, contrat `KnotStep` | Recherche directionnelle et descente de gradient dans `optimizers/`. Objectif, oracle d'acceptation, limites de déplacement et certification restent communs. L'orchestrateur conserve compaction, ordre des balayages et budgets. |
 | Dispositions de formation | `planning/coordination/formation/layout_algorithms.cpp` | Ligne, colonne, grille, chevron et cercle ont chacun leur fichier. Dimensions, adaptation à la largeur et transformation sont communes ; les places personnalisées viennent de l’hôte. Affectation hongroise et contrôles partagés par le service autonome et Engine. |
 | Recherche Volume | `planning/search/search_strategy.cpp` | A*, Theta*, Lazy Theta*, A* cinématique et Dijkstra dans leurs unités. Dijkstra adapte la politique vers le moteur A* partagé, sans copier la recherche. |
+| Recherche incrémentale | `planning/incremental/search_policies.cpp` | Politiques LPA* inverse, D* Lite et Bellman–Ford en lots dans `strategies/`. Contrat `SearchPolicy` : foyer de recherche et préparation du moteur. Réparation g/rhs, budgets, topologie et publication partagés ; sélection CPU/Vulkan dans le catalogue de backends. |
 
 Les chemins de ce tableau sont relatifs à `native/src/`. Les contrats de stratégie
 et la table générique sont dans `native/internal/beyond_the_stars/`.
@@ -90,7 +91,7 @@ ne prétend pas déduire toute la sémantique du projet d'une recherche textuell
 | ORCA et ContextSteering | Solveurs séparés, contrat `ISteeringAgents` partagé ; pas de duplication à créer pour chaque intention. |
 | Ground/Surface/Volume, requêtes et inspection | Providers et adaptateurs séparés. Garder leurs sémantiques de domaine derrière les contrats communs. |
 | Modèles physiques | Contrat polymorphe et registre retenu déjà disponibles. Véhicule et six degrés de liberté cohabitent encore dans `navigation_motion_model.cpp` : séparation physique des unités à poursuivre, sans second registre. |
-| LPA* inverse / D* Lite | Solveur incrémental commun ; sélection du foyer mobile et de l'heuristique. Conserver cette politique partagée, ne pas recopier l'algorithme. |
+| LPA* inverse / D* Lite | Corrigé le 1er octobre : politiques dans leurs fichiers, derrière `SearchPolicy` et un catalogue immuable. Le moteur de réparation commun reste partagé. Bellman–Ford en lots suit le même contrat de préparation. |
 | CBS | Orchestration, recherche de conflits et recherche de paires déjà séparées. Les stratégies futures doivent préserver les mêmes contraintes et budgets. |
 | Formations | Dispositions extraites dans le catalogue ci-dessus ; dimensions, quotas, corps et affectation restent partagés. L'énumération de Murty est isolée dans `formation/alternatives.cpp` et réutilise le matcher hongrois ; Engine et Studio conservent l'admission physique. |
 | Construction Ground | Le wrapper sélectionne watershed/monotone/layers ; l'implémentation des partitions reste regroupée dans le backend dérivé de Recast. Prévoir un contrat de partition séparé avant d'étendre cette famille ; préserver provenance et tests externes. |

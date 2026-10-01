@@ -24,6 +24,13 @@ de toute destination occupée. Puis :
    autres plateformes/charges à valider. Build et réparation incrémentale restent CPU.
 ARCH-001 reste ouvert ; les contrats et stratégies séparés s’appliquent à chaque lot.
 
+ARCH-001, 1er octobre : politiques LPA* inverse, D* Lite et Bellman–Ford en
+lots séparées derrière `SearchPolicy` et un catalogue typé ; réparation,
+quotas et publication restent partagés. Règle permanente dans AGENTS/CODE_REVIEW.
+21 contrats, corpus externes, Java et cinq unités clang-tidy passent.
+[Preuves](test/benchmarks/reports/incremental-strategies-20261001/README.md).
+L'audit transversal reste ouvert ; aucun lot PLAN-001 clos par cette extraction.
+
 **ARCH-001 reste ouvert.** Jobs, construction, rendu et admission Studio ont des
 frontières séparées et testées. Dernier contrôle : **21/21**, 144 rapports natifs
 équivalents hors durées ; [preuves](test/benchmarks/reports/studio-reconstruction-20260930/README.md).

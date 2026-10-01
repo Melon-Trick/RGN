@@ -29,6 +29,45 @@
       "java": true,
       "python": false
     },
+    "incremental": {
+      "targets": [
+        "beyond-the-stars.incremental",
+        "beyond-the-stars.compute",
+        "beyond-the-stars.incremental-topology",
+        "beyond-the-stars.domain-incremental",
+        "beyond-the-stars.provider-incremental",
+        "beyond-the-stars.provider-incremental-corpus",
+        "beyond-the-stars.ground-incremental",
+        "beyond-the-stars.surface-incremental",
+        "beyond_the_stars_c",
+        "beyond-the-stars.java-abi-layout"
+      ],
+      "tests": [
+        "incremental",
+        "compute",
+        "incremental.dungeon",
+        "incremental.undulating",
+        "incremental-topology",
+        "domain-incremental",
+        "provider-incremental",
+        "provider-incremental.dungeon",
+        "provider-incremental.undulating",
+        "ground-incremental",
+        "ground-incremental.dungeon",
+        "ground-incremental.undulating",
+        "surface-incremental",
+        "surface-incremental.dungeon",
+        "surface-incremental.undulating",
+        "java-abi-layout",
+        "c-api-v1-7-layout",
+        "java-api-parity",
+        "java-parity-guard",
+        "java-transport-boundaries",
+        "configuration-contract"
+      ],
+      "java": true,
+      "python": false
+    },
     "framework": {
       "targets": [
         "beyond-the-stars.framework",

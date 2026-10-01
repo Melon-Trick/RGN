@@ -6,6 +6,7 @@ Depuis la racine, avec Python et JDK 25, réutiliser un arbre CMake déjà confi
 python tools/test/development.py --scope actions
 python tools/test/development.py --scope bindings
 python tools/test/development.py --scope framework
+python tools/test/development.py --scope incremental
 python tools/test/development.py --scope formations
 python tools/test/development.py --scope coordination
 python tools/test/development.py --scope editor-intents
@@ -26,6 +27,12 @@ temporaire des requêtes et scheduler, ABI et Java. Il ne certifie pas les route
 ni les performances de navigation ; ces campagnes restent distinctes.
 `framework-core` ne compile et ne teste que le kernel isolé ; utile pour un premier
 retour ou le build minimal, il ne remplace pas les consommateurs et bindings.
+
+`incremental` couvre les politiques LPA* inverse, D* Lite et leurs consommateurs,
+les topologies retenues, les providers et adaptateurs Ground/Surface, y compris
+Dungeon/Undulating, puis les contrats ABI et toute la suite Java. Ce profil exige
+un build avec Ground activé ; les grandes foules et mesures GPU restent des
+campagnes distinctes.
 `query-execution` ajoute les lots, politiques, providers Surface, multi-domaine et
 service de navigation. Après `framework`, Java n’est pas recompilé dans ce profil.
 

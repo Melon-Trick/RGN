@@ -24,6 +24,13 @@ de toute destination occupée. Puis :
    autres plateformes/charges à valider. Build et réparation incrémentale restent CPU.
 ARCH-001 reste ouvert ; les contrats et stratégies séparés s’appliquent à chaque lot.
 
+ARCH-001, 1er octobre : politiques LPA* inverse, D* Lite et Bellman–Ford en
+lots séparées derrière `SearchPolicy` et un catalogue typé ; réparation,
+quotas et publication restent partagés. Règle permanente dans AGENTS/CODE_REVIEW.
+21 contrats, corpus externes, Java et cinq unités clang-tidy passent.
+[Preuves](test/benchmarks/reports/incremental-strategies-20261001/README.md).
+L'audit transversal reste ouvert ; aucun lot PLAN-001 clos par cette extraction.
+
 Studio : certification/publication du mouvement d’acteur isolées du Runner,
 avec contrats natifs et module sans scène/Jolt. Cinq contrôles ciblés, six replays
 et 144 rapports équivalents hors temps passent ; autres responsabilités ouvertes.
