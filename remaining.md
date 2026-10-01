@@ -2,18 +2,19 @@
 
 **Priorité : PLAN-001, un lot à la fois, sur main et sans sous-agents.**
 
-30 septembre, ABI **1.121** : le cas initial de 128 agents atteint **128/128**
-avec la stratégie optionnelle **arrêt collectif**, exposée C++/C/Java/Studio.
-Repos exact, corps balayés, dynamique, budgets, cache et publication sont communs
-aux deux stratégies. Le mode historique jusqu’à destination reste disponible.
-Le test `editor-crowd` contrôle toutes les paires : **0,600078 m** au minimum pour
-un diamètre de **0,60 m**, sans agrandir les quotas. Projection continue des
-régions d’arrivée explicites et repli après refus mémoire sont également couverts.
-[Preuves et limites](test/benchmarks/reports/collective-stopping-20260930/README.md).
+1er octobre : le blocage **118/128 est corrigé** en arrêt collectif. Les quatre
+permutations conservées atteignent 128/128 en **4,45 à 4,62 s**, contre 15,07 s
+pour l'ancien ordre initial. Les premiers arrivants encore mobiles proposent un
+dégagement à l'intérieur de leur région commune, sans déplacer les corps déjà
+immobiles, franchir un préfixe de boucle ni remplacer un freinage explicite.
+Chaque pas reste certifié ; tous les balayages, vitesses, accélérations et jerks
+sont vérifiés. Le délai de blocage et les budgets sont inchangés.
+[Preuves et portée](test/benchmarks/reports/crowd-arrival-20261001/README.md).
 
-**Les quatre lots restent ouverts.** Prochaine action du premier lot : résoudre
-l’occupation de destination et la sensibilité aux priorités ; l’ordre inversé du
-même groupe bloque encore à 118/128 arrivées (trace conservée). Puis :
+**Les quatre lots restent ouverts.** Prochaine action du premier lot : étendre
+les combinaisons actions/modèles et les observations récentes aux foules et
+aux passages contraints. Les quatre permutations ne prouvent pas la résolution
+de toute destination occupée. Puis :
 1. Congestion/réservations : observations récentes, grandes foules et combinaisons
    actions/modèles non encore couvertes.
 2. LPA*/D* Lite/flow fields : progression des foules, destinations occupées,
@@ -291,11 +292,10 @@ Preuves et commandes : [Navigation Studio](tools/editor/README.md),
 <a id="planification-avancee"></a>
 ## Planification avancée — PLAN-001, demande du 21 septembre 2026
 
-Le cas initial des 128 agents est rejoué automatiquement avec arrêt collectif :
-128/128 arrivées et séparation balayée contrôlée. L’ordre inversé bloque encore
-à 118/128 près de la destination occupée ; traiter cette sensibilité avant de
-clore les grandes foules. Les deux stratégies restent configurables.
-[Preuves et régression](test/benchmarks/reports/collective-stopping-20260930/README.md).
+Les quatre permutations de la foule à destination commune passent désormais à
+128/128, avec certification de tous les corps balayés et sans seuil assoupli.
+Conserver ces régressions en traitant les passages contraints et les autres
+occupations de destination ; cette portée ne ferme pas PLAN-001.
 
 Le centrage près des bords relève de KIN-001. Il ne constitue pas un système de
 carving géométrique. Les cases ci-dessous restent ouvertes jusqu'à livraison et

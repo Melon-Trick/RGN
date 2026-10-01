@@ -1,6 +1,6 @@
-
 #include <beyond_the_stars/motion/avoidance/avoidance_motion.h>
 #include <beyond_the_stars/motion/avoidance/intents/intent_admission_policy.h>
+#include <beyond_the_stars/motion/avoidance/intents/intent_forecast_strategy.h>
 #include <beyond_the_stars/motion/avoidance/intents/intent_step.h>
 #include <beyond_the_stars/motion/avoidance/intents/motion_intent_cache.h>
 #include <beyond_the_stars/motion/avoidance/intents/motion_intent_runtime.h>
@@ -54,7 +54,8 @@ AvoidanceIntentResult IntentStep::reuseRefusal() {
     return result;
 }
 std::optional<bool> IntentStep::needsRecovery() {
-    bool needsForecast = reactive.status != AvoidanceStepStatus::success;
+    bool needsForecast = reactive.status != AvoidanceStepStatus::success
+                         || intentForecastRequired(settings.forecastAlgorithm, sources);
     for (const auto& source : sources) {
         if (needsForecast)
             break;

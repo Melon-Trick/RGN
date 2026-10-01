@@ -113,3 +113,13 @@ Prévisions physiques : `intent_forecast_strategy.h` définit le contrat de stra
 `strategies/destination_forecast.cpp` et `strategies/stopping_forecast.cpp`.
 Le rollout et le certificat de collision restent partagés. Ajouter un mode exige
 également le registre, les identités C/Java, le cache, le codec Studio et leurs tests.
+
+### Arrivée collective — 1er octobre
+
+Le contrat de prévision possède aussi une politique de déclenchement, sélectionnée
+par le même catalogue. `motion_intent_step.cpp` n'a donc pas de branche propre à
+chaque mode. `strategies/stopping_forecast.cpp` organise la certification ;
+`strategies/stopping_arrival.cpp` propose le dégagement des régions partagées.
+Les unités partagent rollout, limites, mémoire et collision ; elles ne constituent
+pas deux moteurs physiques. Les huit modes de steering, courbes/optimiseurs et
+recherches Volume conservent leurs unités respectives décrites dans le tableau.

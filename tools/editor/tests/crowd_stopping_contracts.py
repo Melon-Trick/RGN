@@ -3,6 +3,7 @@ import gzip
 import hashlib
 import json
 import math
+import random
 from pathlib import Path
 import subprocess
 import sys
@@ -34,6 +35,15 @@ def main():
     scene = work / "scene.json"
     scene.write_bytes(gzip.decompress(fixture.read_bytes()))
     source = json.loads(scene.read_text(encoding="utf-8"))
+    variant = sys.argv[3] if len(sys.argv) > 3 else "forward"
+    if variant == "reverse":
+        source["actors"].reverse()
+    elif variant.startswith("shuffle-"):
+        random.Random(int(variant.split("-")[1])).shuffle(source["actors"])
+    elif variant != "forward":
+        raise ValueError(f"unknown crowd variant: {variant}")
+    if variant != "forward":
+        scene.write_text(json.dumps(source), encoding="utf-8")
     report = work / "report.json"
     with (work / "run.log").open("w", encoding="utf-8") as log:
         run = subprocess.run([str(executable), str(scene), str(report), "1800"],
@@ -51,7 +61,7 @@ def main():
         assert actor["body_checks"] == data["steps"] + 1
     gap = minimum_separation(actors, data["steps"])
     assert gap >= 2 * source["actors"][0]["profile"]["radius"], gap
-    summary = {"navigation_passed": True, "agents": len(actors), "steps": data["steps"],
+    summary = {"navigation_passed": True, "variant": variant, "agents": len(actors), "steps": data["steps"],
                "simulation_s": data["simulation_s"], "minimum_swept_separation_m": gap,
                "scene_sha256": hashlib.sha256(scene.read_bytes()).hexdigest(),
                "physics": data["physics"], "report": str(report)}

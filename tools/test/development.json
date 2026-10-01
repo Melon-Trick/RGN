@@ -551,7 +551,10 @@
         "beyond-the-stars.editor-report"
       ],
       "tests": [
-        "editor-crowd-stopping"
+        "editor-crowd-stopping",
+        "editor-crowd-stopping-reverse",
+        "editor-crowd-stopping-shuffle-19",
+        "editor-crowd-stopping-shuffle-37"
       ],
       "java": false,
       "python": false

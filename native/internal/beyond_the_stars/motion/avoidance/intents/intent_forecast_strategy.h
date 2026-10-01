@@ -7,6 +7,12 @@ namespace beyond_the_stars::avoidance_detail {
 using IntentForecastFunction = AvoidanceIntentResult (*)(MotionIntentCache&,
                                                          std::span<const AvoidanceMotionIntent>,
                                                          const AvoidanceIntentSettings&);
+struct IntentForecastStrategy {
+    IntentForecastFunction forecast{};
+    bool (*requiresCollectivePreparation)(std::span<const AvoidanceMotionIntent>){};
+};
+[[nodiscard]] bool intentForecastRequired(AvoidanceForecastAlgorithm,
+                                          std::span<const AvoidanceMotionIntent>);
 [[nodiscard]] IntentForecastFunction intentForecastFunction(AvoidanceForecastAlgorithm) noexcept;
 [[nodiscard]] AvoidanceIntentResult forecastDestinationIntents(
     MotionIntentCache&, std::span<const AvoidanceMotionIntent>, const AvoidanceIntentSettings&);

@@ -9,10 +9,10 @@ from matplotlib.lines import Line2D
 from matplotlib.patches import Circle
 
 
-def render(reference, candidate, output):
+def render(reference, candidate, output, labels=("Prévision jusqu’à destination", "Arrêt collectif")):
     reports = [json.loads(path.read_text(encoding="utf-8")) for path in (reference, candidate)]
     figure, axes = plt.subplots(1, 3, figsize=(17, 6), gridspec_kw={"width_ratios": [1, 1, .9]}, facecolor="#f4f7fa")
-    for axis, report, title in zip(axes[:2], reports, ["Prévision jusqu’à destination", "Arrêt collectif"]):
+    for axis, report, title in zip(axes[:2], reports, labels):
         axis.add_patch(Circle((0, 0), 10, fill=False, color="#8f9cab", linestyle="--"))
         for actor in report["agents"]:
             points = actor["trail"]
@@ -23,7 +23,7 @@ def render(reference, candidate, output):
                  xlim=(-21, 21), ylim=(-21, 21), xlabel="X (m)", ylabel="Y (m)")
         axis.set_aspect("equal")
         axis.grid(alpha=.12)
-    for report, label, color in zip(reports, ["Destination", "Arrêt collectif"], ["#c78319", "#057e91"]):
+    for report, label, color in zip(reports, labels, ["#c78319", "#057e91"]):
         times = sorted(actor["arrival_s"] for actor in report["agents"] if actor["arrival_s"] is not None)
         axes[2].step([0] + times + [report["simulation_s"]], [0] + list(range(1, len(times) + 1)) + [len(times)], where="post", label=label, color=color, lw=2)
     axes[2].set(xlabel="Temps simulé (s)", ylabel="Agents arrivés", title="Arrivées mesurées", ylim=(-3, 132))
@@ -49,5 +49,8 @@ if __name__ == "__main__":
     parser.add_argument("reference", type=Path)
     parser.add_argument("candidate", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--before-label", default="Prévision jusqu’à destination")
+    parser.add_argument("--after-label", default="Arrêt collectif")
     arguments = parser.parse_args()
-    render(arguments.reference, arguments.candidate, arguments.output)
+    render(arguments.reference, arguments.candidate, arguments.output,
+           (arguments.before_label, arguments.after_label))

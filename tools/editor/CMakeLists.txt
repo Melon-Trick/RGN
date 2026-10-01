@@ -344,6 +344,12 @@ if(Python3_Interpreter_FOUND)
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/crowd_stopping_contracts.py"
         "$<TARGET_FILE:beyond-the-stars.editor-report>" "${CMAKE_CURRENT_BINARY_DIR}/crowd-stopping-contracts")
     set_tests_properties(beyond-the-stars.editor-crowd-stopping PROPERTIES LABELS "editor;headless;avoidance;regression" TIMEOUT 180)
+    foreach(crowd_variant reverse shuffle-19 shuffle-37)
+        add_test(NAME beyond-the-stars.editor-crowd-stopping-${crowd_variant} COMMAND "${Python3_EXECUTABLE}"
+            "${CMAKE_CURRENT_SOURCE_DIR}/tests/crowd_stopping_contracts.py"
+            "$<TARGET_FILE:beyond-the-stars.editor-report>" "${CMAKE_CURRENT_BINARY_DIR}/crowd-stopping-contracts" "${crowd_variant}")
+        set_tests_properties(beyond-the-stars.editor-crowd-stopping-${crowd_variant} PROPERTIES LABELS "editor;headless;avoidance;regression" TIMEOUT 180)
+    endforeach()
     add_test(NAME beyond-the-stars.editor-headless-launcher COMMAND "${Python3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/headless_contracts.py"
         "$<TARGET_FILE:beyond-the-stars.editor-report>" "${CMAKE_CURRENT_BINARY_DIR}/headless-contracts")

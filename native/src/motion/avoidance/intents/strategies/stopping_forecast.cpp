@@ -3,6 +3,7 @@
 #include <beyond_the_stars/motion/avoidance/intents/intent_forecast_strategy.h>
 #include <beyond_the_stars/motion/avoidance/intents/intent_preparation.h>
 #include <beyond_the_stars/motion/avoidance/intents/motion_intent_cache.h>
+#include <beyond_the_stars/motion/avoidance/intents/stopping_arrival.h>
 #include <beyond_the_stars/motion/avoidance/physical_avoidance_intents.h>
 #include <beyond_the_stars/motion/control/movement_controller.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
@@ -83,7 +84,19 @@ bool improveStops(MotionIntentCache& cache,
         candidate.observation = actor.observation;
         candidate.plan = actor.plan;
         result.status = AvoidanceIntentStatus::forecastRejected;
-        bool accepted = forecastIntentActor(candidate, source, cache, settings, result, true);
+        const auto arrival =
+            stoppingArrivalCommand(actor, *source, cache, sources, settings, result);
+        if (result.status == AvoidanceIntentStatus::budgetExhausted)
+            break;
+        if (result.status == AvoidanceIntentStatus::interrupted)
+            return false;
+        bool accepted =
+            forecastIntentActor(candidate, source, cache, settings, result, true, arrival);
+        // An optional inward proposal may meet a terrain boundary even though
+        // the baseline stop is supported. Preserve that certified baseline.
+        if (arrival && !accepted && result.status == AvoidanceIntentStatus::forecastRejected
+            && result.forecastStatus == PathStatus::success)
+            result.forecastStatus = PathStatus::noPath;
         if (!accepted && result.status == AvoidanceIntentStatus::budgetExhausted)
             break;
         if (!accepted && result.forecastStatus != PathStatus::noPath)

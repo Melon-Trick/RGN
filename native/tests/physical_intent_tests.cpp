@@ -16,8 +16,10 @@
 #include "beyond_the_stars/motion/avoidance/intents/motion_intent_cache.h"
 #include "beyond_the_stars/motion/avoidance/intents/motion_intent_runtime.h"
 #include "beyond_the_stars/motion/avoidance/physical_avoidance_intents.h"
+#include "physical_arrival_tests.h"
 #include "physical_intent_fixture.h"
 using namespace physical_intent_test;
+
 namespace {
 void retainedAndInvalidated() {
     Fixture f;
@@ -404,6 +406,7 @@ void terminalPairCertificate() {
 } // namespace
 int main() {
     try {
+        physicalArrivalContracts();
         stoppingRecovery();
         stoppingQuotas();
         stoppingAllocationFallback();

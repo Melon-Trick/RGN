@@ -317,6 +317,19 @@ indices de fin épuisent systématiquement le budget. Le travail d’améliorati
 consomme le quota restant : s’il est épuisé, le groupe déjà certifié reste valide.
 Une prévision initiale incomplète, périmée ou annulée n’est jamais publiée.
 
+Pour plusieurs contrôleurs partageant une région finale explicite, ce mode
+prépare la coordination dès l'approche. Un participant encore mobile ayant
+consommé son préfixe de route peut continuer vers l'intérieur tant qu'un autre
+reste dehors : il ne ferme ainsi pas prématurément l'entrée par son arrêt.
+`strategies/stopping_arrival.cpp` porte cette proposition ; le même rollout et
+les mêmes certificats décident si elle est admissible. Une proposition refusée
+par le terrain conserve le freinage déjà certifié. Les contrôleurs en freinage
+explicite, les corps déjà au repos, les participants stationnaires sans contrôleur,
+les destinations distinctes et les extrémités intermédiaires n'autorisent pas ce
+dégagement. La découverte des groupes est bornée par `maximumAgents` ; les
+vérifications de participants pendant la proposition consomment `maximumPairChecks`.
+Il n'y a ni nouvel identifiant ABI ni algorithme copié dans Java.
+
 ```cpp
 AvoidanceIntentSettings policy;
 policy.forecast(AvoidanceForecastAlgorithm::stopping).agents(128).steps(8192);
