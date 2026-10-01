@@ -1,5 +1,11 @@
 # Stratégie de navigation
 
+ARCH-001, 1er octobre : les pas physiques et les propositions de déformation
+utilisent désormais le même certificat de corps balayés. Le repère des décalages
+est explicite dans la vue empruntée ; la durée de vie du scratch reste celle du
+consommateur, sous le budget partagé. Aucun changement C++ public/C/Java.
+[Contrats, oracles et mesures](test/benchmarks/reports/formation-certification-20261001/shared-certification.md).
+
 PLAN-001, 1er octobre : la certification des formations écarte les boîtes balayées
 disjointes avant le contrôle continu exact. 630 oracles, 33 contrats natifs + Java
 et quatre suites Studio passent ; les trajectoires historiques sont inchangées.

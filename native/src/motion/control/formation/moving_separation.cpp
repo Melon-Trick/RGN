@@ -6,6 +6,7 @@
 #include <cmath>
 #include <cstddef>
 #include <limits>
+#include <optional>
 #include <span>
 
 #include "beyond_the_stars/motion/control/formation_separation_workspace.h"
@@ -14,15 +15,17 @@
 
 namespace beyond_the_stars::moving_formation_detail {
 namespace {
-FormationSweepBounds bounds(Work& work, std::size_t member, Vec3 from, Vec3 to) {
+Vec3 offset(const Work& work, const FormationSweepInput& input, std::size_t member) {
+    return input.offsets.empty() ? work.agents[member].reservationOffset : input.offsets[member];
+}
+std::optional<FormationSweepBounds>
+bounds(Work& work, const FormationSweepInput& input, std::size_t member) {
     work.check();
     const auto& agent = work.agents[member];
-    from = from + agent.reservationOffset;
-    to = to + agent.reservationOffset;
-    if (!from.finite() || !to.finite()) {
-        work.result.failedAgent = agent.id;
-        work.fail(PathStatus::noPath, Reason::separation);
-    }
+    const auto from = input.from[member] + offset(work, input, member);
+    const auto to = input.to[member] + offset(work, input, member);
+    if (!from.finite() || !to.finite())
+        return std::nullopt;
     const std::array a{double(from.x), double(from.y), double(from.z)},
         b{double(to.x), double(to.y), double(to.z)};
     FormationSweepBounds result;
@@ -45,38 +48,40 @@ bool overlaps(const FormationSweepBounds& a, const FormationSweepBounds& b) {
             return false;
     return true;
 }
-void certifyPair(Work& work,
-                 std::span<const Vec3> from,
-                 std::span<const Vec3> to,
-                 std::size_t a,
-                 std::size_t b) {
+bool separatedPair(Work& work, const FormationSweepInput& input, std::size_t a, std::size_t b) {
     work.check();
-    if (!separated(from[a] + work.agents[a].reservationOffset,
-                   from[b] + work.agents[b].reservationOffset,
-                   to[a] + work.agents[a].reservationOffset,
-                   to[b] + work.agents[b].reservationOffset,
-                   work.agents[a].reservationRadius,
-                   work.agents[b].reservationRadius)) {
-        work.result.failedAgent = work.agents[a].id;
-        work.fail(PathStatus::noPath, Reason::separation);
-    }
+    return separated(input.from[a] + offset(work, input, a),
+                     input.from[b] + offset(work, input, b),
+                     input.to[a] + offset(work, input, a),
+                     input.to[b] + offset(work, input, b),
+                     work.agents[a].reservationRadius,
+                     work.agents[b].reservationRadius);
 }
 } // namespace
-void Work::certifySeparation(std::span<const Vec3> from, std::span<const Vec3> to) {
-    if (from.size() != agents.size() || to.size() != agents.size())
-        fail(PathStatus::invalidRequest, Reason::invalidInput);
+std::optional<std::size_t>
+separationConflict(Work& work,
+                   const FormationSweepInput& input,
+                   SharedBudgetVector<FormationSweepBounds>& separationBounds) {
+    const auto agents = work.agents;
+    if (input.from.size() != agents.size() || input.to.size() != agents.size()
+        || (!input.offsets.empty() && input.offsets.size() != agents.size()))
+        work.fail(PathStatus::invalidRequest, Reason::invalidInput);
     // A short scalar loop costs less than constructing and sorting bounds for small groups.
     if (agents.size() <= 8) {
         for (std::size_t a = 0; a < agents.size(); ++a)
             for (std::size_t b = a + 1; b < agents.size(); ++b)
-                certifyPair(*this, from, to, a, b);
-        return;
+                if (!separatedPair(work, input, a, b))
+                    return a;
+        return std::nullopt;
     }
     separationBounds.resize(agents.size());
     std::array<double, 3> low{}, high{};
     for (std::size_t member = 0; member < agents.size(); ++member) {
         auto& box = separationBounds[member];
-        box = bounds(*this, member, from[member], to[member]);
+        const auto generated = bounds(work, input, member);
+        if (!generated)
+            return member;
+        box = *generated;
         for (std::size_t axis = 0; axis < 3; ++axis) {
             low[axis] = member ? std::min(low[axis], box.low[axis]) : box.low[axis];
             high[axis] = member ? std::max(high[axis], box.high[axis]) : box.high[axis];
@@ -87,18 +92,25 @@ void Work::certifySeparation(std::span<const Vec3> from, std::span<const Vec3> t
         if (high[other] - low[other] > high[axis] - low[axis])
             axis = other;
     std::sort(separationBounds.begin(), separationBounds.end(), [&](const auto& a, const auto& b) {
-        check();
+        work.check();
         return a.low[axis] == b.low[axis] ? a.member < b.member : a.low[axis] < b.low[axis];
     });
     for (std::size_t a = 0; a < separationBounds.size(); ++a)
         for (std::size_t b = a + 1; b < separationBounds.size(); ++b) {
-            check();
+            work.check();
             const auto& first = separationBounds[a];
             const auto& second = separationBounds[b];
             if (second.low[axis] > first.high[axis])
                 break;
-            if (overlaps(first, second))
-                certifyPair(*this, from, to, first.member, second.member);
+            if (overlaps(first, second) && !separatedPair(work, input, first.member, second.member))
+                return first.member;
         }
+    return std::nullopt;
+}
+void Work::certifySeparation(std::span<const Vec3> from, std::span<const Vec3> to) {
+    if (const auto conflict = separationConflict(*this, {from, to, {}}, separationBounds)) {
+        result.failedAgent = agents[*conflict].id;
+        fail(PathStatus::noPath, Reason::separation);
+    }
 }
 } // namespace beyond_the_stars::moving_formation_detail

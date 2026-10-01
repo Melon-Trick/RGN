@@ -1,7 +1,6 @@
 #include <beyond_the_stars/framework/memory/retained_memory_budget.h>
 #include <beyond_the_stars/framework/memory/shared_budget_allocator.h>
 #include <beyond_the_stars/motion/agent/agent_profile.h>
-#include <beyond_the_stars/motion/control/formation_motion_validation.h>
 #include <beyond_the_stars/motion/control/motion_schedule_rollout.h>
 #include <beyond_the_stars/motion/control/movement_controller.h>
 #include <beyond_the_stars/motion/control/moving_formation_failure.h>

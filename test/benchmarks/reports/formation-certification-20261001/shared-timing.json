@@ -1,0 +1,1122 @@
+{
+  "passed": true,
+  "stages": [
+    {
+      "name": "warmup-moving-separation-1-reference",
+      "command": [
+        "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\formation-followup-20261001\\benchmark-reference.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 1152.7229999774136,
+      "exit_code": 0
+    },
+    {
+      "name": "warmup-moving-separation-1-candidate",
+      "command": [
+        "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\formation-followup-20261001\\benchmark-candidate.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 178.42660000314936,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-moving-separation-1-reference",
+      "command": [
+        "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\formation-followup-20261001\\benchmark-reference.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 1080.3874999983236,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-moving-separation-1-candidate",
+      "command": [
+        "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\formation-followup-20261001\\benchmark-candidate.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 141.5804999996908,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-moving-separation-1-reference_control",
+      "command": [
+        "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\formation-followup-20261001\\benchmark-reference.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 1082.79339998262,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-moving-separation-2-reference_control",
+      "command": [
+        "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\formation-followup-20261001\\benchmark-reference.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 1518.39459995972,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-moving-separation-2-candidate",
+      "command": [
+        "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\formation-followup-20261001\\benchmark-candidate.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 140.26620000367984,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-moving-separation-2-reference",
+      "command": [
+        "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\formation-followup-20261001\\benchmark-reference.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 1067.393000004813,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-moving-separation-3-reference",
+      "command": [
+        "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\formation-followup-20261001\\benchmark-reference.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 1056.244300038088,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-moving-separation-3-candidate",
+      "command": [
+        "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\formation-followup-20261001\\benchmark-candidate.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 141.30120002664626,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-moving-separation-3-reference_control",
+      "command": [
+        "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\formation-followup-20261001\\benchmark-reference.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 1066.8389000347815,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-moving-separation-4-reference_control",
+      "command": [
+        "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\formation-followup-20261001\\benchmark-reference.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 1071.0344000253826,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-moving-separation-4-candidate",
+      "command": [
+        "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\formation-followup-20261001\\benchmark-candidate.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 139.37250000890344,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-moving-separation-4-reference",
+      "command": [
+        "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\formation-followup-20261001\\benchmark-reference.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 1065.8576000132598,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-moving-separation-5-reference",
+      "command": [
+        "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\formation-followup-20261001\\benchmark-reference.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 1072.4522999953479,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-moving-separation-5-candidate",
+      "command": [
+        "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\formation-followup-20261001\\benchmark-candidate.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 140.38389996858314,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-moving-separation-5-reference_control",
+      "command": [
+        "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\formation-followup-20261001\\benchmark-reference.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 1068.9427999895997,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-moving-separation-6-reference_control",
+      "command": [
+        "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\formation-followup-20261001\\benchmark-reference.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 1067.0783999958076,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-moving-separation-6-candidate",
+      "command": [
+        "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\formation-followup-20261001\\benchmark-candidate.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 152.98000001348555,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-moving-separation-6-reference",
+      "command": [
+        "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\formation-followup-20261001\\benchmark-reference.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 1060.8776999870315,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-moving-separation-7-reference",
+      "command": [
+        "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\formation-followup-20261001\\benchmark-reference.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 1058.7897999794222,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-moving-separation-7-candidate",
+      "command": [
+        "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\formation-followup-20261001\\benchmark-candidate.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 140.25520003633574,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-moving-separation-7-reference_control",
+      "command": [
+        "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\formation-followup-20261001\\benchmark-reference.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 1057.0257999934256,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-moving-separation-8-reference_control",
+      "command": [
+        "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\formation-followup-20261001\\benchmark-reference.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 1057.5836999923922,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-moving-separation-8-candidate",
+      "command": [
+        "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\formation-followup-20261001\\benchmark-candidate.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 139.0477999811992,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-moving-separation-8-reference",
+      "command": [
+        "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\formation-followup-20261001\\benchmark-reference.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 1504.2659000027925,
+      "exit_code": 0
+    }
+  ],
+  "reference": "e8c70085 unmodified library",
+  "timing_environment": {
+    "system": "Windows",
+    "release": "11",
+    "machine": "ARM64",
+    "processor": "ARMv8 (64-bit) Family 8 Model 1 Revision 201, Qualcomm Technologies Inc",
+    "logical_cpus": 8,
+    "python": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:31:18) [MSC v.1943 64 bit (ARM64)]",
+    "clock": {
+      "implementation": "QueryPerformanceCounter()",
+      "monotonic": true,
+      "adjustable": false,
+      "resolution": 1e-07
+    }
+  },
+  "policy": {
+    "version": 1,
+    "name": "native-common",
+    "systems": [
+      "Linux",
+      "Windows"
+    ],
+    "build": {
+      "configuration": "Release",
+      "required_cache": {
+        "BUILD_TESTING": "ON",
+        "BEYONDTHESTARS_NATIVE_BUILD_TESTS": "ON",
+        "BEYONDTHESTARS_NATIVE_BUILD_BENCHMARKS": "ON",
+        "BEYONDTHESTARS_NATIVE_VERIFY_BENCHMARKS": "ON",
+        "BEYONDTHESTARS_ENABLE_PROFILING": "OFF"
+      },
+      "equal_cache": [
+        "CMAKE_C_COMPILER",
+        "CMAKE_CXX_COMPILER",
+        "CMAKE_C_FLAGS",
+        "CMAKE_C_FLAGS_RELEASE",
+        "CMAKE_CXX_FLAGS",
+        "CMAKE_CXX_FLAGS_RELEASE",
+        "CMAKE_EXE_LINKER_FLAGS",
+        "CMAKE_EXE_LINKER_FLAGS_RELEASE"
+      ],
+      "manifest": "native/benchmarks/benchmark-manifest-{configuration}.txt",
+      "additional_benchmarks": {
+        "link-publication": {
+          "from": "multi-domain",
+          "arguments": [
+            "--link-publication"
+          ]
+        }
+      }
+    },
+    "tests": {
+      "benchmark_pattern": "benchmark-contract",
+      "required_patterns": [
+        "benchmark-contract[.]"
+      ]
+    },
+    "protected_files": {
+      "baselines": [
+        "test/benchmarks/baselines/native/*.txt"
+      ],
+      "workloads": [
+        "native/benchmarks/*.cpp",
+        "native/benchmarks/*.h",
+        "native/benchmarks/*.hpp"
+      ]
+    },
+    "metrics": {
+      "timing_pattern": "(^|_)(ms|us|ns|seconds|time|speed|speedup|ratio|rate)(_|$)",
+      "resource_pattern": "(^|_)(allocations|allocated_bytes|retained_bytes|bytes)$"
+    },
+    "timing": {
+      "rounds": 8,
+      "warmups": 1,
+      "maximum_regression_percent": 10,
+      "jitter_ms": 5,
+      "reference_controls": true
+    },
+    "timeouts": {
+      "build": 1800,
+      "tests": 1800,
+      "benchmark": 180,
+      "check": 1800
+    },
+    "checks": {}
+  },
+  "benchmarks": {
+    "moving-separation": {
+      "warmups": [
+        {
+          "reference": {
+            "members_8_ms": "2.6382",
+            "members_8_certified": "2000",
+            "members_16_ms": "11.462",
+            "members_16_certified": "2000",
+            "members_24_ms": "26.5047",
+            "members_24_certified": "2000",
+            "members_32_ms": "47.0302",
+            "members_32_certified": "2000",
+            "members_64_ms": "191.5",
+            "members_64_certified": "2000",
+            "members_128_ms": "830.601",
+            "members_128_certified": "2000"
+          },
+          "candidate": {
+            "members_8_ms": "2.769",
+            "members_8_certified": "2000",
+            "members_16_ms": "6.0944",
+            "members_16_certified": "2000",
+            "members_24_ms": "12.4337",
+            "members_24_certified": "2000",
+            "members_32_ms": "15.7979",
+            "members_32_certified": "2000",
+            "members_64_ms": "33.0287",
+            "members_64_certified": "2000",
+            "members_128_ms": "65.0278",
+            "members_128_certified": "2000"
+          }
+        }
+      ],
+      "samples": {
+        "reference": [
+          {
+            "members_8_ms": "2.6386",
+            "members_8_certified": "2000",
+            "members_16_ms": "11.4679",
+            "members_16_certified": "2000",
+            "members_24_ms": "26.2442",
+            "members_24_certified": "2000",
+            "members_32_ms": "53.8813",
+            "members_32_certified": "2000",
+            "members_64_ms": "198.212",
+            "members_64_certified": "2000",
+            "members_128_ms": "780.722",
+            "members_128_certified": "2000"
+          },
+          {
+            "members_8_ms": "2.633",
+            "members_8_certified": "2000",
+            "members_16_ms": "11.4715",
+            "members_16_certified": "2000",
+            "members_24_ms": "26.7576",
+            "members_24_certified": "2000",
+            "members_32_ms": "46.949",
+            "members_32_certified": "2000",
+            "members_64_ms": "199.71",
+            "members_64_certified": "2000",
+            "members_128_ms": "771.948",
+            "members_128_certified": "2000"
+          },
+          {
+            "members_8_ms": "2.8628",
+            "members_8_certified": "2000",
+            "members_16_ms": "11.4398",
+            "members_16_certified": "2000",
+            "members_24_ms": "26.1294",
+            "members_24_certified": "2000",
+            "members_32_ms": "46.8777",
+            "members_32_certified": "2000",
+            "members_64_ms": "191.885",
+            "members_64_certified": "2000",
+            "members_128_ms": "768.696",
+            "members_128_certified": "2000"
+          },
+          {
+            "members_8_ms": "2.8627",
+            "members_8_certified": "2000",
+            "members_16_ms": "11.6515",
+            "members_16_certified": "2000",
+            "members_24_ms": "26.8237",
+            "members_24_certified": "2000",
+            "members_32_ms": "47.2239",
+            "members_32_certified": "2000",
+            "members_64_ms": "192.769",
+            "members_64_certified": "2000",
+            "members_128_ms": "777.136",
+            "members_128_certified": "2000"
+          },
+          {
+            "members_8_ms": "2.6333",
+            "members_8_certified": "2000",
+            "members_16_ms": "11.4248",
+            "members_16_certified": "2000",
+            "members_24_ms": "26.7523",
+            "members_24_certified": "2000",
+            "members_32_ms": "49.1827",
+            "members_32_certified": "2000",
+            "members_64_ms": "197.741",
+            "members_64_certified": "2000",
+            "members_128_ms": "777.055",
+            "members_128_certified": "2000"
+          },
+          {
+            "members_8_ms": "2.6302",
+            "members_8_certified": "2000",
+            "members_16_ms": "11.3701",
+            "members_16_certified": "2000",
+            "members_24_ms": "26.1068",
+            "members_24_certified": "2000",
+            "members_32_ms": "47.0371",
+            "members_32_certified": "2000",
+            "members_64_ms": "192.229",
+            "members_64_certified": "2000",
+            "members_128_ms": "774.248",
+            "members_128_certified": "2000"
+          },
+          {
+            "members_8_ms": "2.6307",
+            "members_8_certified": "2000",
+            "members_16_ms": "11.4374",
+            "members_16_certified": "2000",
+            "members_24_ms": "26.2588",
+            "members_24_certified": "2000",
+            "members_32_ms": "47.0956",
+            "members_32_certified": "2000",
+            "members_64_ms": "191.708",
+            "members_64_certified": "2000",
+            "members_128_ms": "771.579",
+            "members_128_certified": "2000"
+          },
+          {
+            "members_8_ms": "2.8011",
+            "members_8_certified": "2000",
+            "members_16_ms": "11.275",
+            "members_16_certified": "2000",
+            "members_24_ms": "26.9405",
+            "members_24_certified": "2000",
+            "members_32_ms": "54.5661",
+            "members_32_certified": "2000",
+            "members_64_ms": "193.402",
+            "members_64_certified": "2000",
+            "members_128_ms": "1208.19",
+            "members_128_certified": "2000"
+          }
+        ],
+        "candidate": [
+          {
+            "members_8_ms": "2.7722",
+            "members_8_certified": "2000",
+            "members_16_ms": "6.1399",
+            "members_16_certified": "2000",
+            "members_24_ms": "11.7205",
+            "members_24_certified": "2000",
+            "members_32_ms": "15.7697",
+            "members_32_certified": "2000",
+            "members_64_ms": "32.3471",
+            "members_64_certified": "2000",
+            "members_128_ms": "65.9949",
+            "members_128_certified": "2000"
+          },
+          {
+            "members_8_ms": "2.8571",
+            "members_8_certified": "2000",
+            "members_16_ms": "6.1421",
+            "members_16_certified": "2000",
+            "members_24_ms": "11.8028",
+            "members_24_certified": "2000",
+            "members_32_ms": "15.8167",
+            "members_32_certified": "2000",
+            "members_64_ms": "32.3002",
+            "members_64_certified": "2000",
+            "members_128_ms": "64.2261",
+            "members_128_certified": "2000"
+          },
+          {
+            "members_8_ms": "3.1016",
+            "members_8_certified": "2000",
+            "members_16_ms": "6.0964",
+            "members_16_certified": "2000",
+            "members_24_ms": "11.98",
+            "members_24_certified": "2000",
+            "members_32_ms": "16.0969",
+            "members_32_certified": "2000",
+            "members_64_ms": "32.1695",
+            "members_64_certified": "2000",
+            "members_128_ms": "63.6561",
+            "members_128_certified": "2000"
+          },
+          {
+            "members_8_ms": "2.7699",
+            "members_8_certified": "2000",
+            "members_16_ms": "6.1661",
+            "members_16_certified": "2000",
+            "members_24_ms": "11.6933",
+            "members_24_certified": "2000",
+            "members_32_ms": "15.7897",
+            "members_32_certified": "2000",
+            "members_64_ms": "31.7894",
+            "members_64_certified": "2000",
+            "members_128_ms": "64.0387",
+            "members_128_certified": "2000"
+          },
+          {
+            "members_8_ms": "2.7905",
+            "members_8_certified": "2000",
+            "members_16_ms": "6.1902",
+            "members_16_certified": "2000",
+            "members_24_ms": "11.8424",
+            "members_24_certified": "2000",
+            "members_32_ms": "15.8112",
+            "members_32_certified": "2000",
+            "members_64_ms": "32.3409",
+            "members_64_certified": "2000",
+            "members_128_ms": "64.3627",
+            "members_128_certified": "2000"
+          },
+          {
+            "members_8_ms": "2.846",
+            "members_8_certified": "2000",
+            "members_16_ms": "6.1488",
+            "members_16_certified": "2000",
+            "members_24_ms": "11.9106",
+            "members_24_certified": "2000",
+            "members_32_ms": "15.9028",
+            "members_32_certified": "2000",
+            "members_64_ms": "32.5719",
+            "members_64_certified": "2000",
+            "members_128_ms": "64.4736",
+            "members_128_certified": "2000"
+          },
+          {
+            "members_8_ms": "3.0303",
+            "members_8_certified": "2000",
+            "members_16_ms": "6.0939",
+            "members_16_certified": "2000",
+            "members_24_ms": "11.7976",
+            "members_24_certified": "2000",
+            "members_32_ms": "15.9155",
+            "members_32_certified": "2000",
+            "members_64_ms": "32.0116",
+            "members_64_certified": "2000",
+            "members_128_ms": "64.3361",
+            "members_128_certified": "2000"
+          },
+          {
+            "members_8_ms": "2.8453",
+            "members_8_certified": "2000",
+            "members_16_ms": "6.1848",
+            "members_16_certified": "2000",
+            "members_24_ms": "11.7513",
+            "members_24_certified": "2000",
+            "members_32_ms": "15.607",
+            "members_32_certified": "2000",
+            "members_64_ms": "31.7344",
+            "members_64_certified": "2000",
+            "members_128_ms": "64.0679",
+            "members_128_certified": "2000"
+          }
+        ],
+        "reference_control": [
+          {
+            "members_8_ms": "2.7243",
+            "members_8_certified": "2000",
+            "members_16_ms": "11.4759",
+            "members_16_certified": "2000",
+            "members_24_ms": "26.378",
+            "members_24_certified": "2000",
+            "members_32_ms": "48.2035",
+            "members_32_certified": "2000",
+            "members_64_ms": "198.957",
+            "members_64_certified": "2000",
+            "members_128_ms": "776.394",
+            "members_128_certified": "2000"
+          },
+          {
+            "members_8_ms": "2.6282",
+            "members_8_certified": "2000",
+            "members_16_ms": "11.4976",
+            "members_16_certified": "2000",
+            "members_24_ms": "26.2517",
+            "members_24_certified": "2000",
+            "members_32_ms": "47.0609",
+            "members_32_certified": "2000",
+            "members_64_ms": "192.112",
+            "members_64_certified": "2000",
+            "members_128_ms": "1231.8",
+            "members_128_certified": "2000"
+          },
+          {
+            "members_8_ms": "2.7164",
+            "members_8_certified": "2000",
+            "members_16_ms": "11.4321",
+            "members_16_certified": "2000",
+            "members_24_ms": "26.3614",
+            "members_24_certified": "2000",
+            "members_32_ms": "47.1055",
+            "members_32_certified": "2000",
+            "members_64_ms": "193.331",
+            "members_64_certified": "2000",
+            "members_128_ms": "778.861",
+            "members_128_certified": "2000"
+          },
+          {
+            "members_8_ms": "2.8353",
+            "members_8_certified": "2000",
+            "members_16_ms": "11.4095",
+            "members_16_certified": "2000",
+            "members_24_ms": "26.3317",
+            "members_24_certified": "2000",
+            "members_32_ms": "47.5116",
+            "members_32_certified": "2000",
+            "members_64_ms": "194.977",
+            "members_64_certified": "2000",
+            "members_128_ms": "780.782",
+            "members_128_certified": "2000"
+          },
+          {
+            "members_8_ms": "2.7105",
+            "members_8_certified": "2000",
+            "members_16_ms": "11.6391",
+            "members_16_certified": "2000",
+            "members_24_ms": "27.0998",
+            "members_24_certified": "2000",
+            "members_32_ms": "48.6901",
+            "members_32_certified": "2000",
+            "members_64_ms": "196.271",
+            "members_64_certified": "2000",
+            "members_128_ms": "775.258",
+            "members_128_certified": "2000"
+          },
+          {
+            "members_8_ms": "2.6938",
+            "members_8_certified": "2000",
+            "members_16_ms": "11.3771",
+            "members_16_certified": "2000",
+            "members_24_ms": "26.2307",
+            "members_24_certified": "2000",
+            "members_32_ms": "47.6736",
+            "members_32_certified": "2000",
+            "members_64_ms": "191.998",
+            "members_64_certified": "2000",
+            "members_128_ms": "778.779",
+            "members_128_certified": "2000"
+          },
+          {
+            "members_8_ms": "2.8318",
+            "members_8_certified": "2000",
+            "members_16_ms": "11.3664",
+            "members_16_certified": "2000",
+            "members_24_ms": "26.5208",
+            "members_24_certified": "2000",
+            "members_32_ms": "47.2005",
+            "members_32_certified": "2000",
+            "members_64_ms": "191.775",
+            "members_64_certified": "2000",
+            "members_128_ms": "770.099",
+            "members_128_certified": "2000"
+          },
+          {
+            "members_8_ms": "2.6966",
+            "members_8_certified": "2000",
+            "members_16_ms": "11.403",
+            "members_16_certified": "2000",
+            "members_24_ms": "26.2841",
+            "members_24_certified": "2000",
+            "members_32_ms": "47.2922",
+            "members_32_certified": "2000",
+            "members_64_ms": "191.552",
+            "members_64_certified": "2000",
+            "members_128_ms": "771.048",
+            "members_128_certified": "2000"
+          }
+        ]
+      },
+      "elapsed_ms": {
+        "reference": [
+          1080.3874999983236,
+          1067.393000004813,
+          1056.244300038088,
+          1065.8576000132598,
+          1072.4522999953479,
+          1060.8776999870315,
+          1058.7897999794222,
+          1504.2659000027925
+        ],
+        "candidate": [
+          141.5804999996908,
+          140.26620000367984,
+          141.30120002664626,
+          139.37250000890344,
+          140.38389996858314,
+          152.98000001348555,
+          140.25520003633574,
+          139.0477999811992
+        ],
+        "reference_control": [
+          1082.79339998262,
+          1518.39459995972,
+          1066.8389000347815,
+          1071.0344000253826,
+          1068.9427999895997,
+          1067.0783999958076,
+          1057.0257999934256,
+          1057.5836999923922
+        ]
+      },
+      "checked_metrics": 6,
+      "timing": {
+        "passed": true,
+        "reference_median_ms": 1066.6253000090364,
+        "candidate_median_ms": 140.3250499861315,
+        "maximum_allowed_median_ms": 1173.28783000994,
+        "maximum_median_regression_percent": 10,
+        "jitter_allowance_ms": 5,
+        "candidate_within_limit": true,
+        "distributions": {
+          "reference": {
+            "count": 8,
+            "min_ms": 1056.244300038088,
+            "median_ms": 1066.6253000090364,
+            "max_ms": 1504.2659000027925,
+            "median_absolute_deviation_ms": 6.831250007962808
+          },
+          "candidate": {
+            "count": 8,
+            "min_ms": 139.0477999811992,
+            "median_ms": 140.3250499861315,
+            "max_ms": 152.98000001348555,
+            "median_absolute_deviation_ms": 0.9643500088714063
+          },
+          "reference_control": {
+            "count": 8,
+            "min_ms": 1057.0257999934256,
+            "median_ms": 1068.0105999927036,
+            "max_ms": 1518.39459995972,
+            "median_absolute_deviation_ms": 6.725350016495213
+          }
+        },
+        "reference_control": {
+          "passed": true,
+          "forward": {
+            "passed": true,
+            "reference_median_ms": 1066.6253000090364,
+            "candidate_median_ms": 1068.0105999927036,
+            "maximum_allowed_median_ms": 1173.28783000994,
+            "maximum_median_regression_percent": 10,
+            "jitter_allowance_ms": 5
+          },
+          "reverse": {
+            "passed": true,
+            "reference_median_ms": 1068.0105999927036,
+            "candidate_median_ms": 1066.6253000090364,
+            "maximum_allowed_median_ms": 1174.811659991974,
+            "maximum_median_regression_percent": 10,
+            "jitter_allowance_ms": 5
+          }
+        },
+        "verdict": "passed"
+      },
+      "internal_timing": {
+        "members_8_ms": {
+          "passed": true,
+          "reference_median_ms": 2.6359500000000002,
+          "candidate_median_ms": 2.84565,
+          "maximum_allowed_median_ms": 7.63595,
+          "maximum_median_regression_percent": 10,
+          "jitter_allowance_ms": 5,
+          "candidate_within_limit": true,
+          "distributions": {
+            "reference": {
+              "count": 8,
+              "min_ms": 2.6302,
+              "median_ms": 2.6359500000000002,
+              "max_ms": 2.8628,
+              "median_absolute_deviation_ms": 0.0055000000000002824
+            },
+            "candidate": {
+              "count": 8,
+              "min_ms": 2.7699,
+              "median_ms": 2.84565,
+              "max_ms": 3.1016,
+              "median_absolute_deviation_ms": 0.0642999999999998
+            },
+            "reference_control": {
+              "count": 8,
+              "min_ms": 2.6282,
+              "median_ms": 2.71345,
+              "max_ms": 2.8353,
+              "median_absolute_deviation_ms": 0.018249999999999877
+            }
+          },
+          "reference_control": {
+            "passed": true,
+            "forward": {
+              "passed": true,
+              "reference_median_ms": 2.6359500000000002,
+              "candidate_median_ms": 2.71345,
+              "maximum_allowed_median_ms": 7.63595,
+              "maximum_median_regression_percent": 10,
+              "jitter_allowance_ms": 5
+            },
+            "reverse": {
+              "passed": true,
+              "reference_median_ms": 2.71345,
+              "candidate_median_ms": 2.6359500000000002,
+              "maximum_allowed_median_ms": 7.71345,
+              "maximum_median_regression_percent": 10,
+              "jitter_allowance_ms": 5
+            }
+          },
+          "verdict": "passed",
+          "metric": "members_8_ms",
+          "ceiling_ms": null,
+          "ceiling_violations": []
+        },
+        "members_16_ms": {
+          "passed": true,
+          "reference_median_ms": 11.438600000000001,
+          "candidate_median_ms": 6.14545,
+          "maximum_allowed_median_ms": 16.4386,
+          "maximum_median_regression_percent": 10,
+          "jitter_allowance_ms": 5,
+          "candidate_within_limit": true,
+          "distributions": {
+            "reference": {
+              "count": 8,
+              "min_ms": 11.275,
+              "median_ms": 11.438600000000001,
+              "max_ms": 11.6515,
+              "median_absolute_deviation_ms": 0.03109999999999946
+            },
+            "candidate": {
+              "count": 8,
+              "min_ms": 6.0939,
+              "median_ms": 6.14545,
+              "max_ms": 6.1902,
+              "median_absolute_deviation_ms": 0.029999999999999805
+            },
+            "reference_control": {
+              "count": 8,
+              "min_ms": 11.3664,
+              "median_ms": 11.4208,
+              "max_ms": 11.6391,
+              "median_absolute_deviation_ms": 0.04904999999999937
+            }
+          },
+          "reference_control": {
+            "passed": true,
+            "forward": {
+              "passed": true,
+              "reference_median_ms": 11.438600000000001,
+              "candidate_median_ms": 11.4208,
+              "maximum_allowed_median_ms": 16.4386,
+              "maximum_median_regression_percent": 10,
+              "jitter_allowance_ms": 5
+            },
+            "reverse": {
+              "passed": true,
+              "reference_median_ms": 11.4208,
+              "candidate_median_ms": 11.438600000000001,
+              "maximum_allowed_median_ms": 16.4208,
+              "maximum_median_regression_percent": 10,
+              "jitter_allowance_ms": 5
+            }
+          },
+          "verdict": "passed",
+          "metric": "members_16_ms",
+          "ceiling_ms": null,
+          "ceiling_violations": []
+        },
+        "members_24_ms": {
+          "passed": true,
+          "reference_median_ms": 26.50555,
+          "candidate_median_ms": 11.8002,
+          "maximum_allowed_median_ms": 31.50555,
+          "maximum_median_regression_percent": 10,
+          "jitter_allowance_ms": 5,
+          "candidate_within_limit": true,
+          "distributions": {
+            "reference": {
+              "count": 8,
+              "min_ms": 26.1068,
+              "median_ms": 26.50555,
+              "max_ms": 26.9405,
+              "median_absolute_deviation_ms": 0.28974999999999973
+            },
+            "candidate": {
+              "count": 8,
+              "min_ms": 11.6933,
+              "median_ms": 11.8002,
+              "max_ms": 11.98,
+              "median_absolute_deviation_ms": 0.06430000000000025
+            },
+            "reference_control": {
+              "count": 8,
+              "min_ms": 26.2307,
+              "median_ms": 26.34655,
+              "max_ms": 27.0998,
+              "median_absolute_deviation_ms": 0.07865000000000144
+            }
+          },
+          "reference_control": {
+            "passed": true,
+            "forward": {
+              "passed": true,
+              "reference_median_ms": 26.50555,
+              "candidate_median_ms": 26.34655,
+              "maximum_allowed_median_ms": 31.50555,
+              "maximum_median_regression_percent": 10,
+              "jitter_allowance_ms": 5
+            },
+            "reverse": {
+              "passed": true,
+              "reference_median_ms": 26.34655,
+              "candidate_median_ms": 26.50555,
+              "maximum_allowed_median_ms": 31.34655,
+              "maximum_median_regression_percent": 10,
+              "jitter_allowance_ms": 5
+            }
+          },
+          "verdict": "passed",
+          "metric": "members_24_ms",
+          "ceiling_ms": null,
+          "ceiling_violations": []
+        },
+        "members_32_ms": {
+          "passed": true,
+          "reference_median_ms": 47.15975,
+          "candidate_median_ms": 15.81395,
+          "maximum_allowed_median_ms": 52.15975,
+          "maximum_median_regression_percent": 10,
+          "jitter_allowance_ms": 5,
+          "candidate_within_limit": true,
+          "distributions": {
+            "reference": {
+              "count": 8,
+              "min_ms": 46.8777,
+              "median_ms": 47.15975,
+              "max_ms": 54.5661,
+              "median_absolute_deviation_ms": 0.24640000000000484
+            },
+            "candidate": {
+              "count": 8,
+              "min_ms": 15.607,
+              "median_ms": 15.81395,
+              "max_ms": 16.0969,
+              "median_absolute_deviation_ms": 0.06654999999999944
+            },
+            "reference_control": {
+              "count": 8,
+              "min_ms": 47.0609,
+              "median_ms": 47.4019,
+              "max_ms": 48.6901,
+              "median_absolute_deviation_ms": 0.2840500000000006
+            }
+          },
+          "reference_control": {
+            "passed": true,
+            "forward": {
+              "passed": true,
+              "reference_median_ms": 47.15975,
+              "candidate_median_ms": 47.4019,
+              "maximum_allowed_median_ms": 52.15975,
+              "maximum_median_regression_percent": 10,
+              "jitter_allowance_ms": 5
+            },
+            "reverse": {
+              "passed": true,
+              "reference_median_ms": 47.4019,
+              "candidate_median_ms": 47.15975,
+              "maximum_allowed_median_ms": 52.4019,
+              "maximum_median_regression_percent": 10,
+              "jitter_allowance_ms": 5
+            }
+          },
+          "verdict": "passed",
+          "metric": "members_32_ms",
+          "ceiling_ms": null,
+          "ceiling_violations": []
+        },
+        "members_64_ms": {
+          "passed": true,
+          "reference_median_ms": 193.0855,
+          "candidate_median_ms": 32.234849999999994,
+          "maximum_allowed_median_ms": 212.39405000000002,
+          "maximum_median_regression_percent": 10,
+          "jitter_allowance_ms": 5,
+          "candidate_within_limit": true,
+          "distributions": {
+            "reference": {
+              "count": 8,
+              "min_ms": 191.708,
+              "median_ms": 193.0855,
+              "max_ms": 199.71,
+              "median_absolute_deviation_ms": 1.2890000000000015
+            },
+            "candidate": {
+              "count": 8,
+              "min_ms": 31.7344,
+              "median_ms": 32.234849999999994,
+              "max_ms": 32.5719,
+              "median_absolute_deviation_ms": 0.16774999999999807
+            },
+            "reference_control": {
+              "count": 8,
+              "min_ms": 191.552,
+              "median_ms": 192.7215,
+              "max_ms": 198.957,
+              "median_absolute_deviation_ms": 1.0579999999999927
+            }
+          },
+          "reference_control": {
+            "passed": true,
+            "forward": {
+              "passed": true,
+              "reference_median_ms": 193.0855,
+              "candidate_median_ms": 192.7215,
+              "maximum_allowed_median_ms": 212.39405000000002,
+              "maximum_median_regression_percent": 10,
+              "jitter_allowance_ms": 5
+            },
+            "reverse": {
+              "passed": true,
+              "reference_median_ms": 192.7215,
+              "candidate_median_ms": 193.0855,
+              "maximum_allowed_median_ms": 211.99365,
+              "maximum_median_regression_percent": 10,
+              "jitter_allowance_ms": 5
+            }
+          },
+          "verdict": "passed",
+          "metric": "members_64_ms",
+          "ceiling_ms": null,
+          "ceiling_violations": []
+        },
+        "members_128_ms": {
+          "passed": true,
+          "reference_median_ms": 775.6514999999999,
+          "candidate_median_ms": 64.28110000000001,
+          "maximum_allowed_median_ms": 853.21665,
+          "maximum_median_regression_percent": 10,
+          "jitter_allowance_ms": 5,
+          "candidate_within_limit": true,
+          "distributions": {
+            "reference": {
+              "count": 8,
+              "min_ms": 768.696,
+              "median_ms": 775.6514999999999,
+              "max_ms": 1208.19,
+              "median_absolute_deviation_ms": 3.887999999999977
+            },
+            "candidate": {
+              "count": 8,
+              "min_ms": 63.6561,
+              "median_ms": 64.28110000000001,
+              "max_ms": 65.9949,
+              "median_absolute_deviation_ms": 0.20285000000000508
+            },
+            "reference_control": {
+              "count": 8,
+              "min_ms": 770.099,
+              "median_ms": 777.5865,
+              "max_ms": 1231.8,
+              "median_absolute_deviation_ms": 2.7620000000000005
+            }
+          },
+          "reference_control": {
+            "passed": true,
+            "forward": {
+              "passed": true,
+              "reference_median_ms": 775.6514999999999,
+              "candidate_median_ms": 777.5865,
+              "maximum_allowed_median_ms": 853.21665,
+              "maximum_median_regression_percent": 10,
+              "jitter_allowance_ms": 5
+            },
+            "reverse": {
+              "passed": true,
+              "reference_median_ms": 777.5865,
+              "candidate_median_ms": 775.6514999999999,
+              "maximum_allowed_median_ms": 855.3451500000001,
+              "maximum_median_regression_percent": 10,
+              "jitter_allowance_ms": 5
+            }
+          },
+          "verdict": "passed",
+          "metric": "members_128_ms",
+          "ceiling_ms": null,
+          "ceiling_violations": []
+        }
+      }
+    }
+  }
+}

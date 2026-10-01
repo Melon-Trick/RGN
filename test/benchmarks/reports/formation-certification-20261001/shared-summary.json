@@ -1,0 +1,12 @@
+{
+  "changed_substantial_matches": [],
+  "changed_parse_errors": [],
+  "repository_parse_errors": 213,
+  "sha256": {
+    "native/internal/beyond_the_stars/motion/control/formation_separation_workspace.h": "72720fdf9048d4f22790ce74829e84276cd42a839b99382fcf55d8c73713ca2e",
+    "native/src/motion/control/formation/moving_separation.cpp": "6efde636250f12a6b80fd41cb8fc992c8c0efb3af5cccefb51111164b1840dfb",
+    "native/src/motion/control/formation/moving_deformation_certification.cpp": "a480a58d5ef2ab0d75db78497cb8b1bc59531b09314c169dfa979a6146c43f3e",
+    "native/src/motion/control/navigation_moving_formation.cpp": "031cd39e9a655726fbf4c2ba0bcbc36b31aa50da5dcadeb3a7ac549b1150933f",
+    "native/tests/moving_separation_tests.cpp": "9445c0c530c2d2fab9c9adfa0771f21d84f92ef815a11b40f616dcbd40a154cf"
+  }
+}

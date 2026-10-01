@@ -1,4 +1,5 @@
 #include <beyond_the_stars/motion/control/formation_motion_validation.h>
+#include <beyond_the_stars/motion/control/formation_separation_workspace.h>
 #include <beyond_the_stars/motion/control/moving_deformation_candidates.h>
 #include <beyond_the_stars/motion/control/moving_formation_deformation.h>
 #include <beyond_the_stars/motion/control/moving_formation_work.h>
@@ -48,17 +49,10 @@ Certificate certify(const DeformationInput& in, const DeformationSpan& span) {
     if (!std::equal(span.knots.front().begin(), span.knots.front().end(), in.from.begin())
         || !std::equal(span.knots.back().begin(), span.knots.back().end(), in.to.begin()))
         in.work.fail(PathStatus::invalidRequest, Reason::invalidInput);
+    auto scratch = in.work.storage<FormationSweepBounds>();
     for (std::size_t k = 1; k < span.knots.size(); ++k)
-        for (std::size_t a = 0; a < in.from.size(); ++a)
-            for (std::size_t b = a + 1; b < in.from.size(); ++b)
-                if (!pair(in,
-                          a,
-                          b,
-                          span.knots[k - 1][a],
-                          span.knots[k - 1][b],
-                          span.knots[k][a],
-                          span.knots[k][b]))
-                    return Certificate::separation;
+        if (separationConflict(in.work, {span.knots[k - 1], span.knots[k], in.offset}, scratch))
+            return Certificate::separation;
     for (std::size_t k = 1; k < span.knots.size(); ++k)
         for (std::size_t member = 0; member < in.from.size(); ++member)
             if (!permits(in, member, span.knots[k - 1][member], span.knots[k][member]))

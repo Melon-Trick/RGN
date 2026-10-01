@@ -114,6 +114,15 @@ void randomized() {
                         "random scene has a physical verdict");
                 const bool safe = status == PathStatus::success;
                 require(safe == fixture.oracle(), "independent double all-pairs oracle");
+                std::vector<Vec3> offsets;
+                for (auto& agent : fixture.agents) {
+                    offsets.push_back(agent.reservationOffset);
+                    agent.reservationOffset = {};
+                }
+                auto scratch = work.storage<FormationSweepBounds>();
+                require(!separationConflict(work, {fixture.from, fixture.to, offsets}, scratch)
+                            == safe,
+                        "local-frame offsets use the same independent oracle");
                 ++verified;
                 safe ? ++accepted : ++refused;
             }
