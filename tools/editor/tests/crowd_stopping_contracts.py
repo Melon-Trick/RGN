@@ -2,29 +2,13 @@
 import gzip
 import hashlib
 import json
-import math
 import random
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
 
-
-def minimum_separation(agents, steps):
-    trails = [actor["trail"] for actor in agents]
-    if any(len(trail) != steps + 1 for trail in trails):
-        raise AssertionError("missing physical observations")
-    closest = math.inf
-    for i, first in enumerate(trails):
-        for second in trails[:i]:
-            for tick in range(steps):
-                relative = [first[tick][axis] - second[tick][axis] for axis in range(3)]
-                change = [(first[tick + 1][axis] - first[tick][axis])
-                          - (second[tick + 1][axis] - second[tick][axis]) for axis in range(3)]
-                squared = sum(value * value for value in change)
-                fraction = max(0., min(1., -sum(a * b for a, b in zip(relative, change)) / squared)) if squared else 0.
-                closest = min(closest, sum((a + fraction * b) ** 2 for a, b in zip(relative, change)))
-    return math.sqrt(closest)
+from crowd_audit import audit
 
 
 def main():
@@ -53,14 +37,10 @@ def main():
         raise AssertionError(f"native crowd did not arrive: {work}")
     actors = data["agents"]
     assert len(actors) == 128 and all(a["arrival_s"] is not None and a["first_failure"] is None for a in actors)
-    for actor, config in zip(actors, source["actors"]):
-        limits = config["profile"]
-        assert actor["maximum_speed_m_s"] <= limits["maximumSpeed"] + 1e-5
-        assert actor["maximum_acceleration_m_s2"] <= max(limits["maximumAcceleration"], limits["maximumDeceleration"]) + 1e-4
-        assert actor["maximum_jerk_m_s3"] <= limits["maximumJerk"] + 1e-3
-        assert actor["body_checks"] == data["steps"] + 1
-    gap = minimum_separation(actors, data["steps"])
-    assert gap >= 2 * source["actors"][0]["profile"]["radius"], gap
+    checked = audit(data, source)
+    assert checked["safety_passed"], checked
+    assert checked["minimum_swept_clearance_m"] >= 0, checked
+    gap = checked["minimum_swept_clearance_m"] + 2 * source["actors"][0]["profile"]["radius"]
     summary = {"navigation_passed": True, "variant": variant, "agents": len(actors), "steps": data["steps"],
                "simulation_s": data["simulation_s"], "minimum_swept_separation_m": gap,
                "scene_sha256": hashlib.sha256(scene.read_bytes()).hexdigest(),

@@ -1,5 +1,10 @@
 # Navigation Studio
 
+Les [scènes de foule reproductibles](tests/CROWD_MATRIX.md) permettent de tester
+64 à 128 agents au sol/en vol, plusieurs destinations, profils et passages.
+Le catalogue conserve aussi les blocages connus ; ses rapports et scènes sont
+identiques entre le runner headless et l'import Studio.
+
 Les agents configurés avec un champ incrémental partagent ses calculs par
 destination et profil. **Champ** affiche les directions natives ;
 le rapport géométrique les exporte aussi. Une reconstruction répare une copie

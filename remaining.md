@@ -2,6 +2,15 @@
 
 **Priorité : PLAN-001, un lot à la fois, sur main et sans sous-agents.**
 
+Campagne du 1er octobre élargie : **neuf scènes × trois ordres**, soit
+27 exécutions. Cinq scènes arrivent dans les trois ordres ; quatre restent
+bloquées : ellipse (72–74/128), passage de 6 m (0–13/64), contournement du vide
+(0/64) et flux opposés (0/64). Aucun chevauchement balayé détecté ; les refus
+sont `stalled` ou `invalid_command`, pas une preuve de réussite.
+Priorité concrète du lot foule : corriger ces quatre reproductions sans augmenter
+les délais ni retirer leur verdict d'échec. Les 128/128 précédents restent valides
+uniquement pour leur disposition. [Scènes, images et preuves](test/benchmarks/reports/crowd-matrix-20261001/README.md).
+
 1er octobre : le blocage **118/128 est corrigé** en arrêt collectif. Les quatre
 permutations conservées atteignent 128/128 en **4,45 à 4,62 s**, contre 15,07 s
 pour l'ancien ordre initial. Les premiers arrivants encore mobiles proposent un
@@ -328,3 +337,9 @@ implémentation vérifiée ne satisfait aucune de ces cases.
 
 - [ ] Si ce mode est exposé dans Studio, raccorder contrôle, persistance, rapport
   et headless au même contrat ; aucune case GUI n’est livrée par le lot SDK.
+
+- [ ] ARCH-001 : isoler le raccourcissement et l'ancien lissage Volume encore
+  réunis dans `planning/post_processing/path_optimization_stages.cpp`, derrière
+  leurs contrats ; conserver l'évaluation de segment/distance partagée et vérifier
+  les réglages C++/C/Java. `TrajectoryConstraint::preferredRoom` reste une préférence,
+  `permitsSegment` le certificat dur. Ne pas confondre extraClearance et rayon obligatoire.

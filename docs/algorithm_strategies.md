@@ -88,6 +88,7 @@ ne prétend pas déduire toute la sémantique du projet d'une recherche textuell
 | Famille inspectée | État et décision |
 | --- | --- |
 | Steering, courbes, optimiseurs, recherche Volume | Découpage décrit ci-dessus. |
+| Raccourcissement et ancien lissage Volume | `path_optimization_stages.cpp` regroupe encore shortcut et Catmull–Rom du post-traitement de requête. Extraire ces responsabilités ; garder `PathSegmentEvaluator` et les contrats de distance/certification communs. Écart ARCH-001 constaté le 1er octobre. |
 | ORCA et ContextSteering | Solveurs séparés, contrat `ISteeringAgents` partagé ; pas de duplication à créer pour chaque intention. |
 | Ground/Surface/Volume, requêtes et inspection | Providers et adaptateurs séparés. Garder leurs sémantiques de domaine derrière les contrats communs. |
 | Modèles physiques | Contrat polymorphe et registre retenu déjà disponibles. Véhicule et six degrés de liberté cohabitent encore dans `navigation_motion_model.cpp` : séparation physique des unités à poursuivre, sans second registre. |

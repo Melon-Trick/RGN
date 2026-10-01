@@ -1,0 +1,60 @@
+"""Negative controls for the crowd oracle; no mocked navigation success."""
+import copy
+import hashlib
+import json
+import unittest
+
+from crowd_audit import audit, swept_clearance
+from crowd_scenarios import SCENARIOS, generate
+
+
+class CrowdMatrixContracts(unittest.TestCase):
+    def test_between_frames_collision_with_unequal_radii(self):
+        actors = [{"trail": [[-1, 0, 0], [1, 0, 0]]},
+                  {"trail": [[1, 0, 0], [-1, 0, 0]]}]
+        configs = [{"profile": {"radius": .2}}, {"profile": {"radius": .4}}]
+        gap, witness = swept_clearance(actors, configs, 1)
+        self.assertAlmostEqual(gap, -.6)
+        self.assertAlmostEqual(witness["fraction"], .5)
+
+    def test_stationary_initial_overlap(self):
+        actors = [{"trail": [[0, 0, 0]]}, {"trail": [[0, 0, .5]]}]
+        configs = [{"profile": {"radius": .3}}] * 2
+        gap, _ = swept_clearance(actors, configs, 0)
+        self.assertAlmostEqual(gap, -.1)
+
+    def test_observations_fail_closed(self):
+        scene = {"actors": [{"profile": {"radius": .3, "maximumSpeed": 3,
+                                         "maximumAcceleration": 8, "maximumDeceleration": 12,
+                                         "maximumJerk": 64}}]}
+        reference = {"steps": 1, "agents": [{"trail": [[0, 0, 0], [0, 0, 0]],
+                      "maximum_speed_m_s": 0, "maximum_acceleration_m_s2": 0,
+                      "maximum_jerk_m_s3": 0, "body_checks": 2, "body": "checked_samples"}]}
+        for field, value in (("trail", [[0, 0, 0]]), ("body_checks", 1),
+                             ("body", "failed"), ("maximum_speed_m_s", 4),
+                             ("maximum_acceleration_m_s2", 9), ("maximum_jerk_m_s3", 65),
+                             ("trail", [[0, 0, 0], [0, 0]]),
+                             ("trail", [[0, 0, 0], [float("nan"), 0, 0]]),
+                             ("first_failure", {"penetration_m": .1})):
+            with self.subTest(field=field):
+                data = copy.deepcopy(reference)
+                data["agents"][0][field] = value
+                self.assertFalse(audit(data, scene)["safety_passed"])
+
+    def test_scenes_are_distinct_valid_inputs_with_fixed_budgets(self):
+        fingerprints = set()
+        for name in SCENARIOS:
+            scene = generate(name)
+            configs = scene["actors"]
+            trails = [{"trail": [a["start"]]} for a in configs]
+            gap, _ = swept_clearance(trails, configs, 0)
+            self.assertGreater(gap, 0, name)
+            self.assertEqual(scene["avoidance_intents"]["maximumPairChecks"], 100000)
+            self.assertTrue(all(a["controller"]["progress"]["stallTimeoutSeconds"] == 1.25 for a in configs))
+            fingerprints.add(hashlib.sha256(json.dumps({"actors": configs, "triangles": scene["triangles"]}).encode()).hexdigest())
+            self.assertEqual(scene, generate(name))
+        self.assertEqual(len(fingerprints), len(SCENARIOS))
+
+
+if __name__ == "__main__":
+    unittest.main()
