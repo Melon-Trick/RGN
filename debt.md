@@ -4,18 +4,15 @@ PLAN-001, 1er octobre : deux refus mémoire corrigés, sans relever les budgets 
 capture Volume 96³ (croissance du tableau d'arêtes) et catalogue CBS 128
 (copies de matrices temporelles inchangées). Contrats, corpus, Java,
 comparatifs historiques et clang-tidy passent ; voir [état et preuves](tickets.md).
-La certification spatiale est partagée entre pas et déformations, sans changer
-les seuils. Le retour Volume 24 passe dans la variante aux extrémités dégagées :
-463 803 contrôles après réutilisation de l'ordre spatial, contre un quota épuisé
-avec la bibliothèque e8c70085. Ground 32 aller passe aussi à 770 388 contrôles,
-sans relever le quota de 1 000 000. Ground 32 retour passe à 660 952 contrôles
-avec réorganisation traduite et compensation continue. La matrice reste à 5/8 :
-Volume 24 aller et Volume 32 dans les deux sens sont encore refusés. Le repli
-refuse ses extrémités hors support avant de chercher des manœuvres inutiles.
-L'ancienne sonde 2/8 et ses départs 32 projetés en chevauchement sont conservés.
-Le prototype d'anticipation sans effet causal a été retiré après contre-test.
-[Qualification et limites](test/benchmarks/reports/formation-translated-staging-20261001/README.md).
-Ne pas confondre cette dette avec les neuf cas d'évitement local différés.
+La matrice de formations 24/32 passe de 5/8 à **8/8** : les cibles contractées
+hors support sont ajustées longitudinalement ; les manœuvres en couches
+rendent possibles les réorganisations Volume, avec grille finale restaurée.
+Les budgets restent inchangés et les cinq anciennes traces sont identiques.
+L'ancienne capture grossière refusée est désormais exécutée avec les mêmes
+contrôles physiques, pas simplement reclassée en succès de préparation.
+[Qualification et limites](test/benchmarks/reports/formation-support-20261001/README.md).
+Restent la fluidité, les capacités mixtes et les neuf échecs locaux de foule.
+Les anciennes sondes négatives demeurent dans leurs rapports historiques.
 
 PLAN-001, 1er octobre : **18/27 foules** passent désormais (15/27 avant).
 L’ellipse atteint 128/128 dans les trois ordres ; les cinq autres scènes déjà

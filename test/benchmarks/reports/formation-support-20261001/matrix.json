@@ -1,0 +1,18 @@
+{
+  "passed": true,
+  "stages": [
+    {
+      "name": "replay",
+      "command": [
+        "build/Windows/native-dev/tools/editor/beyond-the-stars.editor-moving-deformation-corpus-tests.exe",
+        "test/fixtures/recast-v1.6.0/dungeon.obj",
+        "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\formation-support-20261001\\final-output",
+        "--envelope-large"
+      ],
+      "passed": true,
+      "elapsed_ms": 132568.72139999177,
+      "exit_code": 0
+    }
+  ],
+  "scope": "eight unchanged large cases plus fully executed historical coarse capture"
+}

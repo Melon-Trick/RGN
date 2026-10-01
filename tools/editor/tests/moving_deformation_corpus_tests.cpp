@@ -247,9 +247,12 @@ void execute(const Document& document,
             "external group physical arrival");
 }
 
-void replay(const Document& world, const std::filesystem::path& output, Case config) {
+void replay(const Document& world,
+            const std::filesystem::path& output,
+            Case config,
+            std::string_view suffix) {
     const auto name = std::to_string(config.count) + "-" + (config.volume ? "volume" : "ground")
-                      + "-edited-" + (config.reverse ? "return" : "out");
+                      + "-edited-" + (config.reverse ? "return" : "out") + std::string(suffix);
     auto document = configured(world, config);
     Runner runner;
     bool prepared{};
@@ -272,7 +275,12 @@ void replay(const Document& world, const std::filesystem::path& output, Case con
     document = loadDocument(output / (name + ".json"));
     require(runner.rebuild(document) && !runner.report().failed(),
             "persisted morph repeats physical preparation");
-    execute(document, runner, output, name, config.count);
+    try {
+        execute(document, runner, output, name, config.count);
+    } catch (...) {
+        saveRunReport(document, runner, output / (name + "-failed-execution.json"), false);
+        throw;
+    }
     const auto& result = runner.movingFormationResult;
     require(result.frames.back().columns == 4 && !result.frames.back().narrowed,
             "requested final grid physically restored");
@@ -282,28 +290,23 @@ void replay(const Document& world, const std::filesystem::path& output, Case con
     std::cout << name << " arrival=" << runner.seconds << " checks=" << result.checks
               << " steps=" << result.steps << " memory=" << runner.routingBudget()->used() << '\n';
 }
-void coarseRefusal(const Document& world, const std::filesystem::path& output) {
-    const Case config{16, true, false, .3F};
-    auto document = configured(world, config);
-    Runner runner;
-    const bool prepared = prepare(document, runner, config);
-    saveDocument(document, output / "16-volume-coarse-refused.json");
-    saveRunReport(document, runner, output / "16-volume-coarse-refused-report.json", false);
-    require(!prepared && runner.movingFormationResult.status == PathStatus::noPath
-                && runner.movingFormationResult.failure == NavigationMovingFormationFailure::terrain
-                && runner.movingFormationResult.tracks.empty(),
-            "coarse Volume capture retains explicit terrain refusal without partial program");
+void coarseReplay(const Document& world, const std::filesystem::path& output) {
+    // This exact coarse capture previously refused preparation. Keep its geometry and budgets;
+    // a supported route must now survive the complete live, body and final-layout audit.
+    replay(world, output, {16, true, false, .3F}, "-coarse");
 }
+
 } // namespace
 int main(int argc, char** argv) {
     try {
         const auto mode = argc == 4 ? std::string_view(argv[3]) : std::string_view{};
-        require(argc == 3
-                    || (argc == 4
-                        && (mode == "--large" || mode == "--ground-large"
-                            || mode == "--envelope-large" || mode == "--volume-return-large")),
-                "moving deformation corpus mesh.obj output "
-                "[--large|--ground-large|--envelope-large|--volume-return-large]");
+        require(
+            argc == 3
+                || (argc == 4
+                    && (mode == "--large" || mode == "--ground-large" || mode == "--envelope-large"
+                        || mode == "--volume-return-large" || mode == "--volume-large")),
+            "moving deformation corpus mesh.obj output "
+            "[--large|--ground-large|--envelope-large|--volume-return-large|--volume-large]");
         const std::filesystem::path output = argv[2];
         std::filesystem::create_directories(output);
         auto world = loadDocument(argv[1]);
@@ -313,6 +316,8 @@ int main(int argc, char** argv) {
         for (auto count : counts)
             for (bool volume : {false, true})
                 for (bool reverse : {false, true}) {
+                    if (mode == "--volume-large" && !volume)
+                        continue;
                     if (mode == "--ground-large" && volume)
                         continue;
                     if (mode == "--volume-return-large" && (count != 24 || !volume || !reverse))
@@ -325,15 +330,18 @@ int main(int argc, char** argv) {
                                 reverse,
                                 volume ? .15F : .3F,
                                 mode == "--envelope-large" || mode == "--volume-return-large"
-                                    || (mode == "--ground-large" && count == 32)});
+                                    || mode == "--volume-large"
+                                    || (mode == "--ground-large" && count == 32)},
+                               {});
                     } catch (const std::exception& error) {
                         ++failures;
                         std::cerr << error.what() << '\n';
                     }
                 }
-        coarseRefusal(world, output);
+        if (mode.empty() || mode == "--envelope-large" || mode == "--large")
+            coarseReplay(world, output);
         require(failures == 0, "every external deformation must pass");
-        std::cout << "All selected external morphs and coarse refusal passed\n";
+        std::cout << "All selected external morphs and coarse replay passed\n";
         return 0;
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';

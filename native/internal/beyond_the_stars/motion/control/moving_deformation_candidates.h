@@ -48,6 +48,15 @@ DeformationSpan forwardAssembly(const DeformationInput&);
 DeformationSpan backwardAssembly(const DeformationInput&);
 DeformationSpan rightAssembly(const DeformationInput&);
 DeformationSpan leftAssembly(const DeformationInput&);
+// Shared layer construction colors conflicts in the planar proposal, then lifts members before
+// that proposal and lowers them at its end. Every edge still uses the common terrain/pair oracle.
+DeformationSpan layered(const DeformationInput&, DeformationBuilder, float direction);
+DeformationSpan liftedTransverse(const DeformationInput&);
+DeformationSpan liftedLongitudinal(const DeformationInput&);
+DeformationSpan liftedDirect(const DeformationInput&);
+DeformationSpan loweredTransverse(const DeformationInput&);
+DeformationSpan loweredLongitudinal(const DeformationInput&);
+DeformationSpan loweredDirect(const DeformationInput&);
 inline float coordinate(Vec3 v, std::size_t axis) {
     return axis == 0 ? v.x : axis == 1 ? v.y : v.z;
 }

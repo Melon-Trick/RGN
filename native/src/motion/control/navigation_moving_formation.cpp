@@ -7,6 +7,7 @@
 #include <beyond_the_stars/motion/control/moving_formation_modes.h>
 #include <beyond_the_stars/motion/control/moving_formation_work.h>
 #include <beyond_the_stars/motion/control/moving_layout_envelope.h>
+#include <beyond_the_stars/motion/control/moving_layout_support.h>
 #include <beyond_the_stars/motion/control/navigation_moving_formation.h>
 #include <beyond_the_stars/motion/trajectory/motion_plan.h>
 #include <beyond_the_stars/motion/trajectory/smoothing_mode.h>
@@ -345,6 +346,9 @@ buildMovingFormation(std::span<const NavigationMovingFormationAgent> agents,
             output.narrowed = layout.narrowed;
             for (std::size_t i = 0; i < agents.size(); ++i)
                 targets[frame][i] = layout.slots[i].position;
+            if (output.narrowed)
+                moving_formation_detail::fitLayoutSupport(
+                    work, guide[frame], radius, targets[frame]);
         }
         moving_formation_detail::executor(settings.executionMode)(work, guide, targets);
         for (auto& track : result.tracks) {

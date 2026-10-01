@@ -14,8 +14,19 @@ Après refus du repère mobile, les mêmes stratégies peuvent travailler entre
 positions traduites dans le premier repère. La projection C2 partagée retire la
 translation déjà incluse et préserve les raccords du centre ; préfiltre et pas
 physiques recertifient ce mouvement. Les extrémités hors support refusent le repli.
-La matrice 24/32 reste à 5/8 ; les refus ne deviennent pas des succès attendus.
+La matrice 24/32 passe depuis à 8/8 avec les corrections ci-dessous.
 [Preuves](test/benchmarks/reports/formation-translated-staging-20261001/README.md).
+
+Les dispositions contractées hors support peuvent être translatées par pas de
+placement, dans une recherche bornée, avant toute recherche de déformation.
+Cela certifie seulement les extrémités ; les mouvements complets restent audités.
+Après les propositions historiques, les variantes 3D séparent les conflits
+projetés par coloration gloutonne, puis essaient montée et descente avec chemins
+direct/longitudinal/transversal. Chaque variante a son unité ; construction des
+couches et certificats sont partagés. Une surface qui refuse le déplacement
+vertical continue de le refuser ; aucun domaine n'est transformé en vol.
+Les adaptateurs C/Java/Studio utilisent le même noyau ; aucun enum public nouveau.
+[Preuves et limites](test/benchmarks/reports/formation-support-20261001/README.md).
 
 PLAN-001, 1er octobre : les graphes fins capturent une fois les coûts dans
 un stockage compact puis allouent exactement les portails. CBS partage les

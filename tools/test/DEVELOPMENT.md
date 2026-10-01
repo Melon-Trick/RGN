@@ -62,15 +62,15 @@ partition/optimalité et les dix corpus physiques Recast (routes fixes puis
 catalogues à 2/4/8/16). Compléter par `coordination` pour Engine et C/Java.
 
 `formation-scale` conserve les déformations 8/16 Ground/Volume, les groupes
-compatibles et tiers réservés, et ajoute le passage Ground à 24 membres dans
-les deux sens, Ground à 32 dans les deux sens (`--ground-large`), puis le retour Volume à 24
-(`--volume-return-large`). Ces grandes scènes dégagent l'empreinte
-de départ des murs. La sonde `editor-moving-deformation-corpus-tests mesh.obj output
---large` explore séparément les huit cas 24/32 Ground/Volume ; elle retourne un
-échec si l'un des cas échoue. Elle ne constitue pas un profil vert : ses limites
-restent suivies sous PLAN-001. `--envelope-large` rejoue la même matrice avec la
-position droite déduite de l'empreinte de la grille, sans agrandir le terrain ni
-ses budgets ; cette matrice reste négative. Les deux variantes sont conservées.
+compatibles et tiers réservés ; il couvre désormais les huit cas 24/32 dans les
+deux sens, Ground (`--ground-large`) et Volume (`--volume-large`). La capture
+grossière historiquement refusée est exécutée et auditée dans le corpus 8/16.
+La sonde `editor-moving-deformation-corpus-tests mesh.obj output --envelope-large`
+rejoue les huit grands cas avec cette capture ; elle échoue au moindre refus ou
+écart physique. `--volume-return-large` conserve le ciblage historique du retour
+Volume 24. `--large` garde l'ancienne qualification aux extrémités non dégagées,
+distincte de la matrice corrigée : ne pas supprimer ses contre-exemples ni
+modifier le terrain/budget pour les faire passer.
 
 `compute-gpu` exige un build Vulkan et un GPU matériel compatible. Il rejoue les
 contrats CPU/GPU, Dungeon/Undulating avant/après édition et les exécutions Studio

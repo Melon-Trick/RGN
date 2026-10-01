@@ -1,4 +1,11 @@
+#include <beyond_the_stars/motion/control/moving_formation_work.h>
 #include <beyond_the_stars/motion/control/moving_layout_envelope.h>
+#include <beyond_the_stars/motion/control/moving_layout_support.h>
+#include <beyond_the_stars/motion/control/navigation_moving_formation.h>
+#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
+#include <beyond_the_stars/planning/core/query_failure.h>
+#include <beyond_the_stars/planning/core/query_options.h>
+#include <beyond_the_stars/world/geometry/trajectory_constraint.h>
 
 #include <array>
 #include <cmath>
@@ -6,7 +13,9 @@
 #include <exception>
 #include <iostream>
 #include <limits>
+#include <memory>
 #include <stdexcept>
+#include <vector>
 
 #include "beyond_the_stars/navigation/foundation/navigation_transform.h"
 #include "beyond_the_stars/navigation/foundation/navigation_types.h"
@@ -17,6 +26,88 @@ namespace {
 void require(bool condition, const char* reason) {
     if (!condition)
         throw std::runtime_error(reason);
+}
+class Window final : public TrajectoryConstraint {
+public:
+    NavigationTransform frame;
+    float scale;
+    bool blocked{};
+    Window(NavigationTransform value, float size) : frame(value), scale(size) {}
+    TrajectoryConstraintStamp stamp() const override {
+        return {navigation_domains::volume, 1, 0};
+    }
+    bool contains(Vec3 p) const override {
+        return permitsSegment(p, p, 0);
+    }
+    bool permitsSegment(Vec3 a, Vec3 b, float radius) const override {
+        const auto inside = [&](Vec3 p) {
+            const auto local = frame.inverseTransformPoint(p);
+            return p.finite() && std::abs(local.x) + radius <= 1.2F * scale
+                   && std::abs(local.y) + radius <= scale && std::abs(local.z) + radius <= scale;
+        };
+        return !blocked && inside(a) && inside(b);
+    }
+};
+void supportedPlacement() {
+    using namespace moving_formation_detail;
+    for (const float scale : {.01F, 1.F, 100.F})
+        for (const auto forward : {Vec3{2, 0, 0}, Vec3{-2, 0, 0}, Vec3{0, 2, 0}})
+            for (const float sign : {1.F, -1.F}) {
+                NavigationTransform frame{{}, forward, {0, 0, 1}};
+                auto terrain = std::make_shared<Window>(frame, scale);
+                std::vector<NavigationMovingFormationAgent> agents(3);
+                for (auto& agent : agents) {
+                    agent.terrain = terrain;
+                    agent.clearanceRadius = .1F * scale;
+                }
+                NavigationMovingFormationSettings settings;
+                settings.behavior(NavigationMovingFormationMode::adaptive);
+                settings.formation.separation(scale).clearanceMargin = 0;
+                QueryControl execution;
+                Work work{settings, execution, agents, NavigationMovingFormationResult{}, {}};
+                for (const auto& agent : agents)
+                    work.stamps.push_back(agent.terrain->stamp());
+                auto targets = work.storage<Vec3>();
+                for (int i = 0; i < 3; ++i)
+                    targets.push_back(frame.transformPoint({sign * float(i) * scale, 0, 0}));
+                const auto original = targets;
+                fitLayoutSupport(work, frame, .1F * scale, targets);
+                require(targets != original, "outside footprint translated onto retained support");
+                for (std::size_t i = 0; i < targets.size(); ++i) {
+                    require(
+                        terrain->permitsSegment(targets[i], targets[i], agents[i].clearanceRadius),
+                        "every member has body clearance");
+                    require(distance(targets[i] - targets[0], original[i] - original[0])
+                                < scale * 1.e-5F,
+                            "identities and relative placement preserved");
+                }
+                const auto accepted = targets;
+                fitLayoutSupport(work, frame, .1F * scale, targets);
+                require(targets == accepted, "supported layout unchanged");
+                targets = original;
+                settings.mode = NavigationMovingFormationMode::rigid;
+                fitLayoutSupport(work, frame, .1F * scale, targets);
+                require(targets == original, "rigid guide placement unchanged");
+                settings.mode = NavigationMovingFormationMode::adaptive;
+                terrain->blocked = true;
+                bool refused{};
+                try {
+                    fitLayoutSupport(work, frame, .1F * scale, targets);
+                } catch (const query_detail::QueryFailure& e) {
+                    refused = e.status == PathStatus::noPath;
+                }
+                require(refused && targets == original,
+                        "unfit layout refused without partial mutation");
+                settings.maximumChecks = work.result.checks + 1;
+                refused = false;
+                try {
+                    fitLayoutSupport(work, frame, .1F * scale, targets);
+                } catch (const query_detail::QueryFailure& e) {
+                    refused = e.status == PathStatus::budgetExceeded;
+                }
+                require(refused && targets == original,
+                        "support search obeys common quota with rollback");
+            }
 }
 void generatedBounds() {
     const std::array directions{Vec3{1, 0, 0},
@@ -88,6 +179,7 @@ void generatedBounds() {
 int main() {
     try {
         generatedBounds();
+        supportedPlacement();
         return 0;
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';

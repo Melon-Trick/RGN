@@ -29,14 +29,15 @@ using namespace beyond_the_stars::moving_formation_detail;
 namespace {
 class FreeTerrain final : public TrajectoryConstraint {
 public:
+    bool planar{};
     TrajectoryConstraintStamp stamp() const override {
         return {navigation_domains::volume, 1, 0};
     }
     bool contains(Vec3 p) const override {
-        return p.finite();
+        return p.finite() && (!planar || p.z == 0);
     }
     bool permitsSegment(Vec3 a, Vec3 b, float) const override {
-        return a.finite() && b.finite();
+        return contains(a) && contains(b);
     }
 };
 void require(bool ok, const char* reason) {
@@ -58,6 +59,40 @@ double clearance(Vec3 a, Vec3 b, Vec3 qa, Vec3 qb) {
     for (std::size_t i = 0; i < 3; ++i)
         r[i] += t * d[i];
     return std::hypot(r[0], r[1], r[2]);
+}
+void layeredSupport() {
+    using namespace deformation_detail;
+    NavigationMovingFormationSettings settings;
+    QueryControl execution;
+    auto terrain = std::make_shared<FreeTerrain>();
+    std::vector<NavigationMovingFormationAgent> agents(2);
+    for (auto& agent : agents) {
+        agent.terrain = terrain;
+        agent.reservationRadius = .2F;
+    }
+    Work work{settings, execution, agents, NavigationMovingFormationResult{}, {}};
+    for (const auto& agent : agents)
+        work.stamps.push_back(agent.terrain->stamp());
+    const NavigationTransform frame;
+    const std::array from{Vec3{-1, 0, 0}, Vec3{1, 0, 0}};
+    const std::array to{from[1], from[0]};
+    const std::array<Vec3, 2> offsets{};
+    const DeformationInput input{work, from, to, offsets, &frame};
+    require(certify(input, direct(input)) == Certificate::separation, "planar swap collides");
+    for (const auto builder : {liftedDirect,
+                               liftedTransverse,
+                               liftedLongitudinal,
+                               loweredDirect,
+                               loweredTransverse,
+                               loweredLongitudinal}) {
+        terrain->planar = false;
+        const auto candidate = builder(input);
+        require(certify(input, candidate) == Certificate::accepted,
+                "layered swap uses collision-free altitude separation");
+        terrain->planar = true;
+        require(certify(input, candidate) == Certificate::terrain,
+                "surface support cannot acquire unsupported vertical movement");
+    }
 }
 std::size_t retained(const SharedBudgetVector<DeformationSpan>& value) {
     std::size_t bytes = value.capacity() * sizeof(DeformationSpan);
@@ -257,6 +292,7 @@ void numericalRefusals() {
 int main() {
     try {
         numericalRefusals();
+        layeredSupport();
         translatedBoundaryMotion();
         for (auto count : {8U, 16U})
             for (auto columns : {3U, 2U, 1U}) {

@@ -13,7 +13,7 @@ ne mesure pas la navigation complète ; le bilan courant figure ci-dessous.
 | --- | --- | --- |
 | Congestion / réservations | Réconciliations 64/128, 320 arrivées ; trafic 2/64, 132 arrivées ; cooldown et horaires périmés | Combinaisons physiques non couvertes, neuf cas locaux différés |
 | LPA* / D* Lite / champs | C++/C/Java/Studio ; capture 96³ sous 512 Mio, filtres 6/18/26 et corpus Recast | Foules contraintes, coûts des prévisions froides et mémoire hors buffers |
-| Formations / CBS | Ground 24/32 dans les deux sens et retour Volume 24 ; historiques et tiers ; catalogues CBS 128 sous 4 Mio, corpus physiques jusqu'à 16 | Nouvelle matrice 24/32 à 5/8 : trois refus Volume ; modèles mixtes |
+| Formations / CBS | Ground/Volume 24/32 dans les deux sens ; historiques et tiers ; catalogues CBS 128 sous 4 Mio, corpus physiques jusqu'à 16 | Matrice 24/32 à 8/8 ; restent modèles mixtes et fluidité |
 | GPU | Vulkan matériel, 8 tests CPU/GPU/Studio, 1 024 requêtes et 80 replays | Aucun gain global établi ; construction terrain et réparation CPU, autres plateformes non validées |
 
 Preuves : [réservations](test/benchmarks/reports/reserved-load-20261001/README.md),
@@ -21,14 +21,16 @@ Preuves : [réservations](test/benchmarks/reports/reserved-load-20261001/README.
 [CBS](test/benchmarks/reports/cbs-shared-constraints-20261001/README.md),
 [formations](test/benchmarks/reports/formation-scale-20261001/README.md),
 [GPU](test/benchmarks/reports/gpu-replay-20261001/README.md).
-Les grilles initiales ont été qualifiées : l'ancienne sonde 2/8 est conservée ;
-la variante aux extrémités dégagées passe à 5/8. Ground 32 retour réussit grâce à
-une réorganisation utilisant le déplacement réel, avec compensation continue :
-660 952 contrôles, sous le même plafond. Les 33 contrats natifs, Java et cinq
-suites Studio passent ; les quatre traces déjà réussies restent identiques.
-Prochaine action : les cibles hors terrain et réorganisations des trois refus
-Volume, puis fluidité. Aucun verdict global vert.
-[Scènes, contre-tests et image](test/benchmarks/reports/formation-translated-staging-20261001/README.md).
+La matrice aux extrémités dégagées passe désormais à **8/8**, contre 5/8 sous
+c373cda7. La contraction repositionne ses cibles sur le support ; les
+réorganisations en vol disposent de manœuvres par couches certifiées. Chaque
+variante possède son unité, avec coloration et certification partagées.
+L'ancienne capture grossière refusée est maintenant exécutée et auditée : elle
+passe aussi. Les huit grandes scènes sont dans `formation-scale` ; aucun budget
+ni limite physique augmenté. Les cinq anciennes traces restent identiques.
+Prochaine action : reprendre les neuf refus de foule Ground, les capacités
+mixtes et la fluidité ; les quatre lots ne sont pas clos.
+[Preuves et images](test/benchmarks/reports/formation-support-20261001/README.md).
 
 PLAN-001, 1er octobre : **18/27 foules** passent désormais (15/27 avant).
 L’ellipse atteint 128/128 dans les trois ordres ; les cinq autres scènes déjà

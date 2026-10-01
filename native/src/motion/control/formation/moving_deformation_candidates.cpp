@@ -15,7 +15,7 @@ constexpr std::array<DeformationBuilder, 10> localBuilders{direct,
                                                            compactLongitudinalLanes,
                                                            forwardLanes,
                                                            backwardLanes};
-constexpr std::array<DeformationBuilder, 14> builders{direct,
+constexpr std::array<DeformationBuilder, 20> builders{direct,
                                                       longitudinalFirst,
                                                       transverseFirst,
                                                       axisBatches,
@@ -28,7 +28,13 @@ constexpr std::array<DeformationBuilder, 14> builders{direct,
                                                       forwardAssembly,
                                                       backwardAssembly,
                                                       rightAssembly,
-                                                      leftAssembly};
+                                                      leftAssembly,
+                                                      liftedTransverse,
+                                                      liftedLongitudinal,
+                                                      liftedDirect,
+                                                      loweredTransverse,
+                                                      loweredLongitudinal,
+                                                      loweredDirect};
 } // namespace
 std::span<const DeformationBuilder> localCandidates() noexcept {
     return localBuilders;
