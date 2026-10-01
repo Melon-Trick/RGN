@@ -34,6 +34,13 @@ bool permits(const DeformationInput& in, std::size_t member, Vec3 from, Vec3 to)
                               in.stationaryFrame->transformPoint(from),
                               in.stationaryFrame->transformPoint(to));
 }
+bool supportedEndpoints(const DeformationInput& in) {
+    for (std::size_t member = 0; member < in.from.size(); ++member)
+        if (!permits(in, member, in.from[member], in.from[member])
+            || !permits(in, member, in.to[member], in.to[member]))
+            return false;
+    return true;
+}
 Certificate certify(const DeformationInput& in, const DeformationSpan& span) {
     if (span.knots.size() < 2)
         return Certificate::separation;

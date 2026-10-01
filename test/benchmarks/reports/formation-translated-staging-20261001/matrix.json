@@ -1,0 +1,19 @@
+{
+  "passed": false,
+  "stages": [
+    {
+      "name": "replay",
+      "command": [
+        "build/Windows/native-dev/tools/editor/beyond-the-stars.editor-moving-deformation-corpus-tests.exe",
+        "test/fixtures/recast-v1.6.0/dungeon.obj",
+        "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\formation-geometry-20261001\\released-output",
+        "--envelope-large"
+      ],
+      "passed": false,
+      "elapsed_ms": 88497.13469995186,
+      "exit_code": 1
+    }
+  ],
+  "scope": "unchanged eight large formation cases, translated-frame fallback without discarded prototypes",
+  "error": "replay failed (1); see C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\formation-geometry-20261001\\released-matrix\\replay.log"
+}

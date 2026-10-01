@@ -176,6 +176,45 @@ void geometry(std::size_t count, std::size_t columns, float radius, float spacin
     }
     require(budget->used() == 0, "complete geometry transaction releases ledger");
 }
+void translatedBoundaryMotion() {
+    for (float scale : {.01F, 1.F, 100.F})
+        for (Vec3 forward : {Vec3{1, 0, 0}, Vec3{0, 1, 0}, Vec3{-1, 0, 0}}) {
+            NavigationTransform origin;
+            origin.translation = Vec3{13, -7, 2} * scale;
+            origin.forward = forward;
+            const Vec3 a{}, b = Vec3{3, 2, 0} * scale;
+            const auto travel = origin.transformVector(Vec3{3, 0, 0} * scale);
+            DeformationSpan span;
+            span.targetFrame = origin;
+            span.knots.push_back(OffsetTargets{a});
+            span.knots.push_back(OffsetTargets{b});
+            span.progress.push_back(0);
+            span.progress.push_back(1);
+            const auto mapped = [&](float phase) {
+                auto frame = origin;
+                frame.translation += travel * phase;
+                return mapDeformation(a, b, span, 0, phase, frame, travel);
+            };
+            require(distance(mapped(0), origin.transformPoint(a)) < .00001F * scale
+                        && distance(mapped(1), origin.transformPoint(b)) < .00001F * scale,
+                    "translated staging preserves the same world endpoints");
+            constexpr float h = .001F;
+            require(distance((mapped(h) - mapped(0)) / h, travel) < .005F * scale
+                        && distance((mapped(1) - mapped(1 - h)) / h, travel) < .005F * scale,
+                    "translated staging retains centre velocity at both joins");
+            Vec3 previous = mapped(0);
+            for (int i = 1; i <= 100; ++i) {
+                const auto next = mapped(static_cast<float>(i) / 100);
+                const auto local = origin.inverseTransformPoint(next);
+                require(next.finite() && local.x >= -.00001F * scale && local.x <= 3.00001F * scale
+                            && local.y >= -.00001F * scale && local.y <= 2.00001F * scale,
+                        "transformed interior samples stay inside this convex endpoint box");
+                require(distance(previous, next) < .06F * scale,
+                        "mapped translated trajectory has no sample jump");
+                previous = next;
+            }
+        }
+}
 void numericalRefusals() {
     NavigationMovingFormationSettings settings;
     settings.maximumChecks = 1000;
@@ -218,6 +257,7 @@ void numericalRefusals() {
 int main() {
     try {
         numericalRefusals();
+        translatedBoundaryMotion();
         for (auto count : {8U, 16U})
             for (auto columns : {3U, 2U, 1U}) {
                 geometry(count, columns, .2F, .5F);

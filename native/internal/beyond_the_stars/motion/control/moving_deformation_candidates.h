@@ -21,6 +21,8 @@ DeformationSpan empty(const DeformationInput&);
 bool pair(const DeformationInput&, std::size_t, std::size_t, Vec3, Vec3, Vec3, Vec3);
 bool permits(const DeformationInput&, std::size_t, Vec3, Vec3);
 Certificate certify(const DeformationInput&, const DeformationSpan&);
+// Fixed-reference fallback cannot repair an endpoint outside its retained support.
+bool supportedEndpoints(const DeformationInput&);
 void parameterize(const DeformationInput&, DeformationSpan&);
 // Reject sampled terrain collisions before timing, without certifying unsampled points.
 // A common fixed orientation is required; sampleSpan reuses the retained native spline.

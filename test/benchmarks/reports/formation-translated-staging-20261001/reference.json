@@ -1,0 +1,35 @@
+{
+  "passed": false,
+  "stages": [
+    {
+      "name": "build",
+      "command": [
+        "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\toolchains\\editor-build-tools\\cmake\\data\\bin\\cmake.exe",
+        "--build",
+        "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\Windows\\native-dev",
+        "--parallel",
+        "4",
+        "--target",
+        "beyond-the-stars.editor-moving-deformation-corpus-tests"
+      ],
+      "passed": true,
+      "elapsed_ms": 6145.742800028529,
+      "exit_code": 0
+    },
+    {
+      "name": "ground",
+      "command": [
+        "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\Windows\\native-dev\\tools\\editor\\beyond-the-stars.editor-moving-deformation-corpus-tests.exe",
+        "C:\\Users\\vriegert\\v\\BeyondTheStars\\test\\fixtures\\recast-v1.6.0\\dungeon.obj",
+        "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\formation-geometry-20261001\\reference-output",
+        "--ground-large"
+      ],
+      "passed": false,
+      "elapsed_ms": 11409.34399998514,
+      "exit_code": 1
+    }
+  ],
+  "reference": "0e0eb34e geometry with same enlarged corpus runner",
+  "library_sha256": "7b08698d2523c010e9b068b98ca2ab9217f0b879cc4530095b06076238646250",
+  "error": "ground failed (1); see C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\formation-geometry-20261001\\reference\\ground.log"
+}

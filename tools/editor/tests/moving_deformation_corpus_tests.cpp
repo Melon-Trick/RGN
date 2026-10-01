@@ -313,7 +313,7 @@ int main(int argc, char** argv) {
         for (auto count : counts)
             for (bool volume : {false, true})
                 for (bool reverse : {false, true}) {
-                    if (mode == "--ground-large" && (volume || (count == 32 && reverse)))
+                    if (mode == "--ground-large" && volume)
                         continue;
                     if (mode == "--volume-return-large" && (count != 24 || !volume || !reverse))
                         continue;

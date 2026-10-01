@@ -4,7 +4,7 @@ PLAN-001, 1er octobre : la certification des formations écarte les boîtes bala
 disjointes avant le contrôle continu exact. 630 oracles, 33 contrats natifs + Java
 et cinq suites Studio passent ; les trajectoires Ground historiques sont inchangées.
 À 128 agents, le microbenchmark de certification passe de 785 à 65 ms ; ce gain
-ne mesure pas la navigation complète et ne résout pas les déformations 24/32.
+ne mesure pas la navigation complète ; le bilan courant figure ci-dessous.
 [Preuves et limites](test/benchmarks/reports/formation-certification-20261001/README.md).
 
 État du 1er octobre — PLAN-001 reste partiel, sans nouvelle interface publique.
@@ -13,7 +13,7 @@ ne mesure pas la navigation complète et ne résout pas les déformations 24/32.
 | --- | --- | --- |
 | Congestion / réservations | Réconciliations 64/128, 320 arrivées ; trafic 2/64, 132 arrivées ; cooldown et horaires périmés | Combinaisons physiques non couvertes, neuf cas locaux différés |
 | LPA* / D* Lite / champs | C++/C/Java/Studio ; capture 96³ sous 512 Mio, filtres 6/18/26 et corpus Recast | Foules contraintes, coûts des prévisions froides et mémoire hors buffers |
-| Formations / CBS | Ground 24, aller Ground 32 et retour Volume 24 ; historiques et tiers ; catalogues CBS 128 sous 4 Mio, corpus physiques jusqu'à 16 | Nouvelle matrice 24/32 à 4/8 : quatre refus terrain ; modèles mixtes |
+| Formations / CBS | Ground 24/32 dans les deux sens et retour Volume 24 ; historiques et tiers ; catalogues CBS 128 sous 4 Mio, corpus physiques jusqu'à 16 | Nouvelle matrice 24/32 à 5/8 : trois refus Volume ; modèles mixtes |
 | GPU | Vulkan matériel, 8 tests CPU/GPU/Studio, 1 024 requêtes et 80 replays | Aucun gain global établi ; construction terrain et réparation CPU, autres plateformes non validées |
 
 Preuves : [réservations](test/benchmarks/reports/reserved-load-20261001/README.md),
@@ -22,12 +22,13 @@ Preuves : [réservations](test/benchmarks/reports/reserved-load-20261001/README.
 [formations](test/benchmarks/reports/formation-scale-20261001/README.md),
 [GPU](test/benchmarks/reports/gpu-replay-20261001/README.md).
 Les grilles initiales ont été qualifiées : l'ancienne sonde 2/8 est conservée ;
-la variante aux extrémités dégagées passe à 4/8. La réutilisation de l'ordre spatial
-fait réussir Ground 32 aller sous le même quota (770 388 contrôles). Les 33
-contrats natifs, Java et cinq suites Studio passent, sans changement des traces
-24 déjà validées. Prochaine action : réorganisation géométrique des quatre refus
-terrain, puis fluidité. Aucun verdict global vert.
-[Scènes, contre-tests et image](test/benchmarks/reports/formation-coherence-20261001/README.md).
+la variante aux extrémités dégagées passe à 5/8. Ground 32 retour réussit grâce à
+une réorganisation utilisant le déplacement réel, avec compensation continue :
+660 952 contrôles, sous le même plafond. Les 33 contrats natifs, Java et cinq
+suites Studio passent ; les quatre traces déjà réussies restent identiques.
+Prochaine action : les cibles hors terrain et réorganisations des trois refus
+Volume, puis fluidité. Aucun verdict global vert.
+[Scènes, contre-tests et image](test/benchmarks/reports/formation-translated-staging-20261001/README.md).
 
 PLAN-001, 1er octobre : **18/27 foules** passent désormais (15/27 avant).
 L’ellipse atteint 128/128 dans les trois ordres ; les cinq autres scènes déjà

@@ -35,6 +35,18 @@ Vec3 deformOffset(
                                            / (span.progress[index + 1] - span.progress[index]));
     return blend(span.knots[index][member], span.knots[index + 1][member], local);
 }
+Vec3 mapDeformation(Vec3 from,
+                    Vec3 to,
+                    const DeformationSpan& span,
+                    std::size_t member,
+                    float phase,
+                    const NavigationTransform& frame,
+                    Vec3 translatedDelta) noexcept {
+    auto result = frame.transformPoint(deformOffset(from, to, span, member, phase));
+    if (span.targetFrame)
+        result -= translatedDelta * formationTransition(phase);
+    return result;
+}
 foundation_detail::SharedBudgetVector<DeformationSpan>
 prepareDeformations(Work& work,
                     std::span<const NavigationTransform> guide,
@@ -56,26 +68,39 @@ prepareDeformations(Work& work,
             to[i] = guide[span + 1].inverseTransformPoint(targets[span + 1][i]);
             offset[i] = guide[span].inverseTransformVector(work.agents[i].reservationOffset);
         }
-        const DeformationInput input{
-            work, from, to, offset, guide[span] == guide[span + 1] ? &guide[span] : nullptr};
         bool accepted = false;
         Reason refusal = Reason::separation;
-
-        for (const auto builder : candidates()) {
-            work.check();
-            auto candidate = builder(input);
-            const auto certificate = certify(input, candidate);
-            if (certificate == Certificate::terrain)
+        const bool stationary = guide[span] == guide[span + 1];
+        for (int attempt = 0; attempt < (stationary ? 1 : 2) && !accepted; ++attempt) {
+            const bool fixed = stationary || attempt == 1;
+            if (attempt == 1)
+                for (std::size_t i = 0; i < work.agents.size(); ++i)
+                    to[i] = guide[span].inverseTransformPoint(targets[span + 1][i]);
+            const DeformationInput input{work, from, to, offset, fixed ? &guide[span] : nullptr};
+            if (attempt == 1 && !supportedEndpoints(input)) {
                 refusal = Reason::terrain;
-            if (certificate == Certificate::accepted) {
+                break;
+            }
+            for (const auto builder : candidates()) {
+                work.check();
+                auto candidate = builder(input);
+                const auto certificate = certify(input, candidate);
+                if (certificate == Certificate::terrain)
+                    refusal = Reason::terrain;
+                if (certificate != Certificate::accepted)
+                    continue;
                 parameterize(input, candidate);
-                if (centre
+                if (attempt == 1)
+                    candidate.targetFrame = guide[span];
+                if (centre && !stationary
                     && !prefilter(input, candidate, *centre, guide[span], guide[span + 1], span)) {
                     refusal = Reason::terrain;
                     continue;
                 }
                 result[span].knots.swap(candidate.knots);
                 result[span].progress.swap(candidate.progress);
+                if (attempt == 1)
+                    result[span].targetFrame = guide[span];
                 accepted = true;
                 break;
             }

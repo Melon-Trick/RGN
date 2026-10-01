@@ -8,10 +8,13 @@ La certification spatiale est partagée entre pas et déformations, sans changer
 les seuils. Le retour Volume 24 passe dans la variante aux extrémités dégagées :
 463 803 contrôles après réutilisation de l'ordre spatial, contre un quota épuisé
 avec la bibliothèque e8c70085. Ground 32 aller passe aussi à 770 388 contrôles,
-sans relever le quota de 1 000 000. La matrice reste à 4/8 : quatre refus terrain.
+sans relever le quota de 1 000 000. Ground 32 retour passe à 660 952 contrôles
+avec réorganisation traduite et compensation continue. La matrice reste à 5/8 :
+Volume 24 aller et Volume 32 dans les deux sens sont encore refusés. Le repli
+refuse ses extrémités hors support avant de chercher des manœuvres inutiles.
 L'ancienne sonde 2/8 et ses départs 32 projetés en chevauchement sont conservés.
 Le prototype d'anticipation sans effet causal a été retiré après contre-test.
-[Qualification et limites](test/benchmarks/reports/formation-coherence-20261001/README.md).
+[Qualification et limites](test/benchmarks/reports/formation-translated-staging-20261001/README.md).
 Ne pas confondre cette dette avec les neuf cas d'évitement local différés.
 
 PLAN-001, 1er octobre : **18/27 foules** passent désormais (15/27 avant).

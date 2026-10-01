@@ -68,16 +68,23 @@ std::optional<NavigationTransform> ContinuousGeometry::frame(float phase) const 
     return result.valid() ? std::optional{result} : std::nullopt;
 }
 std::optional<Vec3> ContinuousGeometry::position(std::size_t member, float phase) const noexcept {
+    const auto [span, local] = spanAt(guide_.size() - 1, phase);
+    const auto& fixed = deformations_[span].targetFrame;
     const auto transform = frame(phase);
     if (!transform)
         return std::nullopt;
-    const auto [span, local] = spanAt(guide_.size() - 1, phase);
     if (member >= targets_[span].size() || member >= targets_[span + 1].size())
         return std::nullopt;
     const auto from = guide_[span].inverseTransformPoint(targets_[span][member]);
-    const auto to = guide_[span + 1].inverseTransformPoint(targets_[span + 1][member]);
-    const auto result =
-        transform->transformPoint(deformOffset(from, to, deformations_[span], member, local));
+    const auto to =
+        (fixed ? *fixed : guide_[span + 1]).inverseTransformPoint(targets_[span + 1][member]);
+    const auto result = mapDeformation(from,
+                                       to,
+                                       deformations_[span],
+                                       member,
+                                       local,
+                                       *transform,
+                                       guide_[span + 1].translation - guide_[span].translation);
     return result.finite() ? std::optional{result} : std::nullopt;
 }
 } // namespace beyond_the_stars::moving_formation_detail

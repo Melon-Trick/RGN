@@ -1,0 +1,180 @@
+{
+  "passed": false,
+  "successful_cases": 5,
+  "cases": [
+    {
+      "case": "24-ground-edited-out",
+      "navigation": "succeeded",
+      "status": 0,
+      "checks": 322256,
+      "steps": 3479,
+      "restoration": {
+        "attempted": true,
+        "failure": 0,
+        "status": 0
+      },
+      "seconds": 37.3666686154902
+    },
+    {
+      "case": "24-ground-edited-return",
+      "navigation": "succeeded",
+      "status": 0,
+      "checks": 404327,
+      "steps": 4244,
+      "restoration": {
+        "attempted": false,
+        "failure": 0,
+        "status": 0
+      },
+      "seconds": 44.58333565853536
+    },
+    {
+      "case": "24-volume-edited-return",
+      "navigation": "succeeded",
+      "status": 0,
+      "checks": 463803,
+      "steps": 7698,
+      "restoration": {
+        "attempted": false,
+        "failure": 0,
+        "status": 0
+      },
+      "seconds": 53.28333611227572
+    },
+    {
+      "case": "32-ground-edited-out",
+      "navigation": "succeeded",
+      "status": 0,
+      "checks": 770388,
+      "steps": 6060,
+      "restoration": {
+        "attempted": true,
+        "failure": 0,
+        "status": 0
+      },
+      "seconds": 48.78333587758243
+    },
+    {
+      "case": "32-ground-edited-return",
+      "navigation": "succeeded",
+      "status": 0,
+      "checks": 660952,
+      "steps": 4655,
+      "restoration": {
+        "attempted": false,
+        "failure": 0,
+        "status": 0
+      },
+      "seconds": 49.56666925176978
+    },
+    {
+      "case": "24-volume-edited-out",
+      "status": 2,
+      "failure": 3,
+      "failed_frame": 2,
+      "failed_agent": 23,
+      "checks": 23285,
+      "steps": 0,
+      "restoration": {
+        "attempted": false,
+        "failure": 0,
+        "status": 0
+      }
+    },
+    {
+      "case": "32-volume-edited-out",
+      "status": 2,
+      "failure": 3,
+      "failed_frame": 2,
+      "failed_agent": 23,
+      "checks": 39793,
+      "steps": 0,
+      "restoration": {
+        "attempted": false,
+        "failure": 0,
+        "status": 0
+      }
+    },
+    {
+      "case": "32-volume-edited-return",
+      "status": 2,
+      "failure": 3,
+      "failed_frame": 1,
+      "failed_agent": 17,
+      "checks": 66777,
+      "steps": 0,
+      "restoration": {
+        "attempted": false,
+        "failure": 0,
+        "status": 0
+      }
+    }
+  ],
+  "historical_csv_identical": {
+    "24-ground-edited-out.csv": true,
+    "24-ground-edited-return.csv": true,
+    "24-volume-edited-return.csv": true,
+    "32-ground-edited-out.csv": true
+  },
+  "changed_substantial_matches": [
+    {
+      "kind": "normalized",
+      "scope": "production",
+      "language": "cpp",
+      "size": "substantial",
+      "hash": "587b80a51841415bd5be049622935669949c7994c60c6bb814841134de48c873",
+      "occurrences": [
+        {
+          "file": "native/include/beyond_the_stars/motion/control/navigation_moving_formation.h",
+          "line": 158,
+          "end_line": 164,
+          "name": "& operator=(const NavigationMovingFormationResult& other)",
+          "tokens": 31,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/motion/control/navigation_moving_formation.h",
+          "line": 201,
+          "end_line": 207,
+          "name": "& operator=(const NavigationMovingFormationStep& other)",
+          "tokens": 31,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/internal/beyond_the_stars/motion/control/moving_formation_deformation.h",
+          "line": 31,
+          "end_line": 37,
+          "name": "& operator=(const DeformationSpan& other)",
+          "tokens": 31,
+          "body_parse_error": false
+        }
+      ]
+    }
+  ],
+  "changed_parse_errors": [
+    {
+      "file": "native/internal/beyond_the_stars/motion/control/moving_formation_deformation.h",
+      "errors": [
+        {
+          "line": 26,
+          "end_line": 26,
+          "kind": "type_identifier"
+        }
+      ]
+    }
+  ],
+  "repository_parse_errors": 213,
+  "sha256": {
+    "native/internal/beyond_the_stars/motion/control/moving_deformation_candidates.h": "ccb60601d855ffed81b029f22312b912bf2da80ca9cf2b321f8b9815cd2061a8",
+    "native/internal/beyond_the_stars/motion/control/moving_formation_deformation.h": "8a862756826a00444c3c2f1855caff302d96d25cd46fbd410a74482495a53f2e",
+    "native/src/motion/control/formation/moving_deformation.cpp": "5b70e205d68b28ee23d121afd0a91aa9c680a70a2cd08844026b793930bb2346",
+    "native/src/motion/control/formation/moving_deformation_certification.cpp": "f6f9d2465708c3876ece33747e594dae82f4e3729fd71e6288ec552cff5cecfb",
+    "native/src/motion/control/formation/moving_deformation_parameter.cpp": "cc65cf356df2dd8811766e980c369e0f9970e7c85930a4b1e5290cfb19811ee4",
+    "native/src/motion/control/formation/moving_continuous_geometry.cpp": "c6701b4029edfaad818433a995c3004cea055da03380d10c8485336b9ab2e739",
+    "native/tests/moving_deformation_tests.cpp": "20ac0add65c3191ac1c2a6a1194ffb64ffb802e20c90c1feefedc231b0e153c5",
+    "tools/editor/tests/moving_deformation_corpus_tests.cpp": "fb31b29f45331717962af938205d29294115e10922e64a15a4f6ad9367386aed"
+  },
+  "new_substantial_matches": [],
+  "new_parse_error_files": [],
+  "audit_review": "The unchanged copy-and-swap assignment shares its normalized body with the public result types. The DeformationSpan constructor default argument already had a tree-sitter parse limitation before this change; Clang compilation and Clang-Tidy pass. These are retained, not claimed absent."
+}

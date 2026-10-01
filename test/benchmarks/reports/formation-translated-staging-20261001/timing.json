@@ -1,0 +1,505 @@
+{
+  "passed": true,
+  "stages": [
+    {
+      "name": "warmup-historical-moving-formations-1-reference",
+      "command": [
+        "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\formation-geometry-20261001\\benchmark-reference.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 167.95930004445836,
+      "exit_code": 0
+    },
+    {
+      "name": "warmup-historical-moving-formations-1-candidate",
+      "command": [
+        "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\formation-geometry-20261001\\benchmark-candidate.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 165.16809997847304,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-historical-moving-formations-1-reference",
+      "command": [
+        "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\formation-geometry-20261001\\benchmark-reference.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 130.4093999788165,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-historical-moving-formations-1-candidate",
+      "command": [
+        "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\formation-geometry-20261001\\benchmark-candidate.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 132.2053000330925,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-historical-moving-formations-1-reference_control",
+      "command": [
+        "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\formation-geometry-20261001\\benchmark-reference.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 128.90090001747012,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-historical-moving-formations-2-reference_control",
+      "command": [
+        "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\formation-geometry-20261001\\benchmark-reference.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 128.3246999955736,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-historical-moving-formations-2-candidate",
+      "command": [
+        "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\formation-geometry-20261001\\benchmark-candidate.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 129.5659000170417,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-historical-moving-formations-2-reference",
+      "command": [
+        "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\formation-geometry-20261001\\benchmark-reference.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 130.10720000602305,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-historical-moving-formations-3-reference",
+      "command": [
+        "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\formation-geometry-20261001\\benchmark-reference.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 131.18389999726787,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-historical-moving-formations-3-candidate",
+      "command": [
+        "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\formation-geometry-20261001\\benchmark-candidate.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 134.30070003960282,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-historical-moving-formations-3-reference_control",
+      "command": [
+        "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\formation-geometry-20261001\\benchmark-reference.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 129.44679998327047,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-historical-moving-formations-4-reference_control",
+      "command": [
+        "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\formation-geometry-20261001\\benchmark-reference.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 130.13870001304895,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-historical-moving-formations-4-candidate",
+      "command": [
+        "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\formation-geometry-20261001\\benchmark-candidate.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 127.91709997691214,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-historical-moving-formations-4-reference",
+      "command": [
+        "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\formation-geometry-20261001\\benchmark-reference.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 130.46770001528785,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-historical-moving-formations-5-reference",
+      "command": [
+        "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\formation-geometry-20261001\\benchmark-reference.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 131.2412999686785,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-historical-moving-formations-5-candidate",
+      "command": [
+        "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\formation-geometry-20261001\\benchmark-candidate.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 130.15169999562204,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-historical-moving-formations-5-reference_control",
+      "command": [
+        "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\formation-geometry-20261001\\benchmark-reference.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 128.0838999664411,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-historical-moving-formations-6-reference_control",
+      "command": [
+        "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\formation-geometry-20261001\\benchmark-reference.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 130.9713000082411,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-historical-moving-formations-6-candidate",
+      "command": [
+        "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\formation-geometry-20261001\\benchmark-candidate.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 129.6106000081636,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-historical-moving-formations-6-reference",
+      "command": [
+        "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\formation-geometry-20261001\\benchmark-reference.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 128.72899998910725,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-historical-moving-formations-7-reference",
+      "command": [
+        "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\formation-geometry-20261001\\benchmark-reference.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 129.97169996378943,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-historical-moving-formations-7-candidate",
+      "command": [
+        "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\formation-geometry-20261001\\benchmark-candidate.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 129.74549998762086,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-historical-moving-formations-7-reference_control",
+      "command": [
+        "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\formation-geometry-20261001\\benchmark-reference.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 131.2239000108093,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-historical-moving-formations-8-reference_control",
+      "command": [
+        "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\formation-geometry-20261001\\benchmark-reference.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 135.27490000706166,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-historical-moving-formations-8-candidate",
+      "command": [
+        "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\formation-geometry-20261001\\benchmark-candidate.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 128.33750003483146,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-historical-moving-formations-8-reference",
+      "command": [
+        "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\formation-geometry-20261001\\benchmark-reference.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 129.19870001496747,
+      "exit_code": 0
+    }
+  ],
+  "reference": "0e0eb34e",
+  "workload": "eight repetitions of unchanged moving_formation_tests.cpp",
+  "timing_environment": {
+    "system": "Windows",
+    "release": "11",
+    "machine": "ARM64",
+    "processor": "ARMv8 (64-bit) Family 8 Model 1 Revision 201, Qualcomm Technologies Inc",
+    "logical_cpus": 8,
+    "python": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:31:18) [MSC v.1943 64 bit (ARM64)]",
+    "clock": {
+      "implementation": "QueryPerformanceCounter()",
+      "monotonic": true,
+      "adjustable": false,
+      "resolution": 1e-07
+    }
+  },
+  "policy": {
+    "version": 1,
+    "name": "native-common",
+    "systems": [
+      "Linux",
+      "Windows"
+    ],
+    "build": {
+      "configuration": "Release",
+      "required_cache": {
+        "BUILD_TESTING": "ON",
+        "BEYONDTHESTARS_NATIVE_BUILD_TESTS": "ON",
+        "BEYONDTHESTARS_NATIVE_BUILD_BENCHMARKS": "ON",
+        "BEYONDTHESTARS_NATIVE_VERIFY_BENCHMARKS": "ON",
+        "BEYONDTHESTARS_ENABLE_PROFILING": "OFF"
+      },
+      "equal_cache": [
+        "CMAKE_C_COMPILER",
+        "CMAKE_CXX_COMPILER",
+        "CMAKE_C_FLAGS",
+        "CMAKE_C_FLAGS_RELEASE",
+        "CMAKE_CXX_FLAGS",
+        "CMAKE_CXX_FLAGS_RELEASE",
+        "CMAKE_EXE_LINKER_FLAGS",
+        "CMAKE_EXE_LINKER_FLAGS_RELEASE"
+      ],
+      "manifest": "native/benchmarks/benchmark-manifest-{configuration}.txt",
+      "additional_benchmarks": {
+        "link-publication": {
+          "from": "multi-domain",
+          "arguments": [
+            "--link-publication"
+          ]
+        }
+      }
+    },
+    "tests": {
+      "benchmark_pattern": "benchmark-contract",
+      "required_patterns": [
+        "benchmark-contract[.]"
+      ]
+    },
+    "protected_files": {
+      "baselines": [
+        "test/benchmarks/baselines/native/*.txt"
+      ],
+      "workloads": [
+        "native/benchmarks/*.cpp",
+        "native/benchmarks/*.h",
+        "native/benchmarks/*.hpp"
+      ]
+    },
+    "metrics": {
+      "timing_pattern": "(^|_)(ms|us|ns|seconds|time|speed|speedup|ratio|rate)(_|$)",
+      "resource_pattern": "(^|_)(allocations|allocated_bytes|retained_bytes|bytes)$"
+    },
+    "timing": {
+      "rounds": 8,
+      "warmups": 1,
+      "maximum_regression_percent": 10,
+      "jitter_ms": 5,
+      "reference_controls": true
+    },
+    "timeouts": {
+      "build": 1800,
+      "tests": 1800,
+      "benchmark": 180,
+      "check": 1800
+    },
+    "checks": {}
+  },
+  "benchmarks": {
+    "historical-moving-formations": {
+      "warmups": [
+        {
+          "reference": {
+            "contracts": "8"
+          },
+          "candidate": {
+            "contracts": "8"
+          }
+        }
+      ],
+      "samples": {
+        "reference": [
+          {
+            "contracts": "8"
+          },
+          {
+            "contracts": "8"
+          },
+          {
+            "contracts": "8"
+          },
+          {
+            "contracts": "8"
+          },
+          {
+            "contracts": "8"
+          },
+          {
+            "contracts": "8"
+          },
+          {
+            "contracts": "8"
+          },
+          {
+            "contracts": "8"
+          }
+        ],
+        "candidate": [
+          {
+            "contracts": "8"
+          },
+          {
+            "contracts": "8"
+          },
+          {
+            "contracts": "8"
+          },
+          {
+            "contracts": "8"
+          },
+          {
+            "contracts": "8"
+          },
+          {
+            "contracts": "8"
+          },
+          {
+            "contracts": "8"
+          },
+          {
+            "contracts": "8"
+          }
+        ],
+        "reference_control": [
+          {
+            "contracts": "8"
+          },
+          {
+            "contracts": "8"
+          },
+          {
+            "contracts": "8"
+          },
+          {
+            "contracts": "8"
+          },
+          {
+            "contracts": "8"
+          },
+          {
+            "contracts": "8"
+          },
+          {
+            "contracts": "8"
+          },
+          {
+            "contracts": "8"
+          }
+        ]
+      },
+      "elapsed_ms": {
+        "reference": [
+          130.4093999788165,
+          130.10720000602305,
+          131.18389999726787,
+          130.46770001528785,
+          131.2412999686785,
+          128.72899998910725,
+          129.97169996378943,
+          129.19870001496747
+        ],
+        "candidate": [
+          132.2053000330925,
+          129.5659000170417,
+          134.30070003960282,
+          127.91709997691214,
+          130.15169999562204,
+          129.6106000081636,
+          129.74549998762086,
+          128.33750003483146
+        ],
+        "reference_control": [
+          128.90090001747012,
+          128.3246999955736,
+          129.44679998327047,
+          130.13870001304895,
+          128.0838999664411,
+          130.9713000082411,
+          131.2239000108093,
+          135.27490000706166
+        ]
+      },
+      "checked_metrics": 1,
+      "timing": {
+        "passed": true,
+        "reference_median_ms": 130.25829999241978,
+        "candidate_median_ms": 129.67804999789223,
+        "maximum_allowed_median_ms": 143.28412999166176,
+        "maximum_median_regression_percent": 10,
+        "jitter_allowance_ms": 5,
+        "candidate_within_limit": true,
+        "distributions": {
+          "reference": {
+            "count": 8,
+            "min_ms": 128.72899998910725,
+            "median_ms": 130.25829999241978,
+            "max_ms": 131.2412999686785,
+            "median_absolute_deviation_ms": 0.6061000167392194
+          },
+          "candidate": {
+            "count": 8,
+            "min_ms": 127.91709997691214,
+            "median_ms": 129.67804999789223,
+            "max_ms": 134.30070003960282,
+            "median_absolute_deviation_ms": 0.9070999803952873
+          },
+          "reference_control": {
+            "count": 8,
+            "min_ms": 128.0838999664411,
+            "median_ms": 129.7927499981597,
+            "max_ms": 135.27490000706166,
+            "median_absolute_deviation_ms": 1.3048500113654882
+          }
+        },
+        "reference_control": {
+          "passed": true,
+          "forward": {
+            "passed": true,
+            "reference_median_ms": 130.25829999241978,
+            "candidate_median_ms": 129.7927499981597,
+            "maximum_allowed_median_ms": 143.28412999166176,
+            "maximum_median_regression_percent": 10,
+            "jitter_allowance_ms": 5
+          },
+          "reverse": {
+            "passed": true,
+            "reference_median_ms": 129.7927499981597,
+            "candidate_median_ms": 130.25829999241978,
+            "maximum_allowed_median_ms": 142.77202499797568,
+            "maximum_median_regression_percent": 10,
+            "jitter_allowance_ms": 5
+          }
+        },
+        "verdict": "passed"
+      }
+    }
+  }
+}

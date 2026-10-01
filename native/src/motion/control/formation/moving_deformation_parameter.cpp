@@ -68,8 +68,13 @@ bool prefilter(const DeformationInput& input,
                 work.fail(PathStatus::invalidRequest, Reason::unsupportedCapability);
             auto frame = from;
             frame.translation = sample->position;
-            const auto next = frame.transformPoint(
-                deformOffset(input.from[member], input.to[member], candidate, member, phase));
+            const auto next = mapDeformation(input.from[member],
+                                             input.to[member],
+                                             candidate,
+                                             member,
+                                             phase,
+                                             frame,
+                                             to.translation - from.translation);
             if (!work.permits(member, previous, next))
                 return false;
             previous = next;

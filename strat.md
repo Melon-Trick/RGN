@@ -9,9 +9,13 @@ Les empreintes de groupe doivent être vérifiées avant de conclure à un défa
 du planificateur ; conserver les contre-exemples et comparer le même runner
 avec l'ancienne bibliothèque. La permutation spatiale du certificat est réutilisée,
 mais chaque boîte et chaque ordre sont revérifiés ; un tri interrompu invalide
-la permutation. Aucun verdict de collision n'est mémorisé. La matrice 24/32 reste
-à 4/8 ; les refus ne sont pas transformés en succès attendus.
-[Preuves](test/benchmarks/reports/formation-coherence-20261001/README.md).
+la permutation. Aucun verdict de collision n'est mémorisé.
+Après refus du repère mobile, les mêmes stratégies peuvent travailler entre
+positions traduites dans le premier repère. La projection C2 partagée retire la
+translation déjà incluse et préserve les raccords du centre ; préfiltre et pas
+physiques recertifient ce mouvement. Les extrémités hors support refusent le repli.
+La matrice 24/32 reste à 5/8 ; les refus ne deviennent pas des succès attendus.
+[Preuves](test/benchmarks/reports/formation-translated-staging-20261001/README.md).
 
 PLAN-001, 1er octobre : les graphes fins capturent une fois les coûts dans
 un stockage compact puis allouent exactement les portails. CBS partage les
