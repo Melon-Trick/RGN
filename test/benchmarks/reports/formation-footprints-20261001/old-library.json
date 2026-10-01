@@ -1,0 +1,19 @@
+{
+  "passed": false,
+  "stages": [
+    {
+      "name": "replay",
+      "command": [
+        "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\formation-followup-20261001\\layout-reference.exe",
+        "C:\\Users\\vriegert\\v\\BeyondTheStars\\test\\fixtures\\recast-v1.6.0\\dungeon.obj",
+        "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\formation-followup-20261001\\layout-reference-output",
+        "--volume-return-large"
+      ],
+      "passed": false,
+      "elapsed_ms": 13146.257000043988,
+      "exit_code": 1
+    }
+  ],
+  "scope": "24 Volume return, same room and clear endpoints",
+  "error": "replay failed (1); see C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\formation-followup-20261001\\layout-reference-regression\\replay.log"
+}

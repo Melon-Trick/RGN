@@ -1,0 +1,18 @@
+{
+  "passed": true,
+  "stages": [
+    {
+      "name": "replay",
+      "command": [
+        "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\formation-followup-20261001\\anticipation-reference.exe",
+        "C:\\Users\\vriegert\\v\\BeyondTheStars\\test\\fixtures\\recast-v1.6.0\\dungeon.obj",
+        "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\formation-followup-20261001\\anticipation-negative-output",
+        "--volume-return-large"
+      ],
+      "passed": true,
+      "elapsed_ms": 19659.093900001608,
+      "exit_code": 0
+    }
+  ],
+  "scope": "same candidate library and runner, only layout orchestration restored from 037f3ace"
+}

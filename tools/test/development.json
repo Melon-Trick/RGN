@@ -748,7 +748,8 @@
         "editor-moving-deformation-corpus",
         "editor-moving-deformation-large",
         "editor-moving-formation-groups",
-        "editor-moving-formation-third"
+        "editor-moving-formation-third",
+        "editor-moving-deformation-volume-large"
       ],
       "java": false,
       "python": false

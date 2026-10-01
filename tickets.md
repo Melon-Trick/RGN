@@ -2,7 +2,7 @@
 
 PLAN-001, 1er octobre : la certification des formations écarte les boîtes balayées
 disjointes avant le contrôle continu exact. 630 oracles, 33 contrats natifs + Java
-et quatre suites Studio passent ; les trajectoires historiques sont inchangées.
+et cinq suites Studio passent ; les trajectoires Ground historiques sont inchangées.
 À 128 agents, le microbenchmark de certification passe de 785 à 65 ms ; ce gain
 ne mesure pas la navigation complète et ne résout pas les déformations 24/32.
 [Preuves et limites](test/benchmarks/reports/formation-certification-20261001/README.md).
@@ -13,7 +13,7 @@ ne mesure pas la navigation complète et ne résout pas les déformations 24/32.
 | --- | --- | --- |
 | Congestion / réservations | Réconciliations 64/128, 320 arrivées ; trafic 2/64, 132 arrivées ; cooldown et horaires périmés | Combinaisons physiques non couvertes, neuf cas locaux différés |
 | LPA* / D* Lite / champs | C++/C/Java/Studio ; capture 96³ sous 512 Mio, filtres 6/18/26 et corpus Recast | Foules contraintes, coûts des prévisions froides et mémoire hors buffers |
-| Formations / CBS | Ground 24, historiques Ground/Volume et tiers ; catalogues CBS 128 sous 4 Mio, corpus physiques jusqu'à 16 | Sonde 24/32 à 2/8 : séparer scènes initiales invalides et déformations manquantes ; modèles mixtes |
+| Formations / CBS | Ground 24 et retour Volume 24 ; historiques et tiers ; catalogues CBS 128 sous 4 Mio, corpus physiques jusqu'à 16 | Nouvelle matrice 24/32 à 3/8 : quatre refus terrain, un quota de restauration ; modèles mixtes |
 | GPU | Vulkan matériel, 8 tests CPU/GPU/Studio, 1 024 requêtes et 80 replays | Aucun gain global établi ; construction terrain et réparation CPU, autres plateformes non validées |
 
 Preuves : [réservations](test/benchmarks/reports/reserved-load-20261001/README.md),
@@ -21,8 +21,12 @@ Preuves : [réservations](test/benchmarks/reports/reserved-load-20261001/README.
 [CBS](test/benchmarks/reports/cbs-shared-constraints-20261001/README.md),
 [formations](test/benchmarks/reports/formation-scale-20261001/README.md),
 [GPU](test/benchmarks/reports/gpu-replay-20261001/README.md).
-Prochaine action : qualifier les départs/empreintes des six variantes de formation
-refusées, puis corriger les cas physiquement possibles. Aucun verdict global vert.
+Les grilles initiales ont été qualifiées : l'ancienne sonde 2/8 est conservée ;
+la variante aux extrémités dégagées reste à 3/8. Le retour Volume 24 passe grâce
+au certificat optimisé ; le prototype d'anticipation sans effet a été retiré.
+Prochaine action : réorganisation géométrique des quatre refus terrain et quota
+de restauration Ground 32, puis fluidité. Aucun verdict global vert.
+[Scènes, contre-tests et image](test/benchmarks/reports/formation-footprints-20261001/README.md).
 
 PLAN-001, 1er octobre : **18/27 foules** passent désormais (15/27 avant).
 L’ellipse atteint 128/128 dans les trois ordres ; les cinq autres scènes déjà

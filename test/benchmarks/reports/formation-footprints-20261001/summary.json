@@ -1,0 +1,110 @@
+{
+  "passed": false,
+  "successful_cases": 3,
+  "cases": [
+    {
+      "case": "24-ground-edited-out",
+      "navigation": "succeeded",
+      "status": 0,
+      "checks": 434475,
+      "steps": 3479,
+      "seconds": 37.3666686154902
+    },
+    {
+      "case": "24-ground-edited-return",
+      "navigation": "succeeded",
+      "status": 0,
+      "checks": 545403,
+      "steps": 4244,
+      "seconds": 44.58333565853536
+    },
+    {
+      "case": "24-volume-edited-return",
+      "navigation": "succeeded",
+      "status": 0,
+      "checks": 623512,
+      "steps": 7698,
+      "seconds": 53.28333611227572
+    },
+    {
+      "case": "24-volume-edited-out",
+      "status": 2,
+      "failure": 3,
+      "failed_frame": 2,
+      "failed_agent": 23,
+      "checks": 23643,
+      "steps": 0,
+      "restoration": {
+        "attempted": false,
+        "failure": 0,
+        "status": 0
+      }
+    },
+    {
+      "case": "32-ground-edited-out",
+      "status": 4,
+      "failure": 7,
+      "failed_frame": 9,
+      "failed_agent": 32,
+      "checks": 1000000,
+      "steps": 6060,
+      "restoration": {
+        "attempted": true,
+        "failure": 7,
+        "status": 4
+      }
+    },
+    {
+      "case": "32-ground-edited-return",
+      "status": 2,
+      "failure": 3,
+      "failed_frame": 7,
+      "failed_agent": 31,
+      "checks": 337331,
+      "steps": 945,
+      "restoration": {
+        "attempted": false,
+        "failure": 0,
+        "status": 0
+      }
+    },
+    {
+      "case": "32-volume-edited-out",
+      "status": 2,
+      "failure": 3,
+      "failed_frame": 2,
+      "failed_agent": 23,
+      "checks": 40348,
+      "steps": 0,
+      "restoration": {
+        "attempted": false,
+        "failure": 0,
+        "status": 0
+      }
+    },
+    {
+      "case": "32-volume-edited-return",
+      "status": 2,
+      "failure": 3,
+      "failed_frame": 1,
+      "failed_agent": 17,
+      "checks": 67043,
+      "steps": 0,
+      "restoration": {
+        "attempted": false,
+        "failure": 0,
+        "status": 0
+      }
+    }
+  ],
+  "historical_ground_csv_identical": {
+    "out": true,
+    "return": true
+  },
+  "changed_substantial_matches": [],
+  "changed_parse_errors": [],
+  "sha256": {
+    "tools/editor/tests/moving_deformation_corpus_tests.cpp": "d514d59c994f41a2b13e16395b62df597e115fb103eb1f78f5220d9aded541e1",
+    "tools/visualization/render_moving_deformation.py": "1cbb16c06bb2081e4a6f80689e8d5c305f9a5ec641c0fea864dfa4e3b3140f58"
+  }
+}

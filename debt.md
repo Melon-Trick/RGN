@@ -1,19 +1,16 @@
 # Dette technique suivie
 
-PLAN-001, 1er octobre : la certification des formations écarte les boîtes balayées
-disjointes avant le contrôle continu exact. 630 oracles, 33 contrats natifs + Java
-et quatre suites Studio passent ; les trajectoires historiques sont inchangées.
-À 128 agents, le microbenchmark de certification passe de 785 à 65 ms ; ce gain
-ne mesure pas la navigation complète et ne résout pas les déformations 24/32.
-[Preuves et limites](test/benchmarks/reports/formation-certification-20261001/README.md).
-
 PLAN-001, 1er octobre : deux refus mémoire corrigés, sans relever les budgets :
 capture Volume 96³ (croissance du tableau d'arêtes) et catalogue CBS 128
 (copies de matrices temporelles inchangées). Contrats, corpus, Java,
 comparatifs historiques et clang-tidy passent ; voir [état et preuves](tickets.md).
-Les nouvelles formations 24 Ground passent ; la sonde 24/32 reste à 2/8.
-Les retours 32 échouent déjà à la préparation initiale (chevauchements après
-projection) ; les refus terrain nécessitent encore une preuve de faisabilité.
+La certification spatiale est partagée entre pas et déformations, sans changer
+les seuils. Le retour Volume 24 passe dans la variante aux extrémités dégagées :
+623 512 contrôles, contre un quota épuisé avec la bibliothèque e8c70085.
+La matrice reste à 3/8 : quatre refus terrain et restauration Ground 32 au quota.
+L'ancienne sonde 2/8 et ses départs 32 projetés en chevauchement sont conservés.
+Le prototype d'anticipation sans effet causal a été retiré après contre-test.
+[Qualification et limites](test/benchmarks/reports/formation-footprints-20261001/README.md).
 Ne pas confondre cette dette avec les neuf cas d'évitement local différés.
 
 PLAN-001, 1er octobre : **18/27 foules** passent désormais (15/27 avant).

@@ -23,17 +23,20 @@ def mesh(path):
     return triangles
 
 
-def render(source,output,count,domain,triangles):
-    fig,axes=plt.subplots(3,2,figsize=(14,13),height_ratios=(1.5,1,1),facecolor='#f4f7fa')
+def render(source,output,count,domain,triangles,directions=('out','return')):
+    fig,axes=plt.subplots(3,len(directions),figsize=(max(10,7*len(directions)),13),squeeze=False,height_ratios=(1.5,1,1),facecolor='#f4f7fa')
+    traces={direction:trace(source/f'{count}-{domain}-edited-{direction}.csv') for direction in directions}
+    left=min(v['x'].min() for v in traces.values())-.5;right=max(v['x'].max() for v in traces.values())+.5
     duration=max(42,max(load_json(source/f'{count}-{domain}-edited-{direction}-report.json')['simulation_s']
-                       for direction in ('out','return'))*1.03)
+                       for direction in directions)*1.03)
     colors=plt.cm.viridis(np.linspace(.05,.9,count))
-    for column,direction in enumerate(('out','return')):
+    for column,direction in enumerate(directions):
         name=f'{count}-{domain}-edited-{direction}'
-        report=load_json(source/(name+'-report.json'));scene=load_json(source/(name+'.json'));v=trace(source/(name+'.csv'))
+        report=load_json(source/(name+'-report.json'));scene=load_json(source/(name+'.json'));v=traces[direction]
         if report['navigation']!='succeeded':raise ValueError(name+' unsuccessful')
         spatial,speed,shape=axes[:,column];center=np.mean([f['origin'] for f in report['moving_formation']['frames']],axis=0)
-        geometry(spatial,triangles,center,8,4)
+        view_center=center.copy();view_center[0]=(left+right)/2
+        geometry(spatial,triangles,view_center,max(8,(right-left)/2),4)
         for obj in scene['objects']:
             t=obj['transform'];spatial.add_patch(Rectangle((t[12]-t[0]/2,t[13]-t[5]/2),t[0],t[5],facecolor='#7e8b98',edgecolor='#364758',alpha=.8))
         t=v['time'][v['member']==0];states={key:np.stack([v[key][v['member']==i] for i in range(count)]) for key in ('x','y','speed','acceleration','jerk')}
@@ -68,8 +71,9 @@ def render(source,output,count,domain,triangles):
 
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('source',type=Path);p.add_argument('output',type=Path);p.add_argument('--mesh',type=Path,default=Path('test/fixtures/recast-v1.6.0/dungeon.obj'))
-    p.add_argument('--counts',type=int,nargs='+',default=[8,16]);p.add_argument('--domains',choices=['ground','volume'],nargs='+',default=['ground','volume']);a=p.parse_args()
+    p.add_argument('--counts',type=int,nargs='+',default=[8,16]);p.add_argument('--domains',choices=['ground','volume'],nargs='+',default=['ground','volume'])
+    p.add_argument('--directions',choices=['out','return'],nargs='+',default=['out','return']);a=p.parse_args()
     triangles=mesh(a.mesh)
     with native_evidence(a.source,'moving_deformation_corpus') as source:
         for n in a.counts:
-            for d in a.domains:render(source,a.output/f'{n}-{d}.png',n,d,triangles)
+            for d in a.domains:render(source,a.output/f'{n}-{d}.png',n,d,triangles,a.directions)

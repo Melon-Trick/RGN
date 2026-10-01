@@ -36,23 +36,47 @@ struct Case {
     std::size_t count;
     bool volume, reverse;
     float voxel;
+    bool envelope = false;
 };
+NavigationFormationSettings requestedLayout() {
+    return NavigationFormationSettings{}
+        .layout(NavigationFormationShape::grid)
+        .gridColumns(4)
+        .separation(spacing);
+}
+float endpointDistance(const Document& document, Case config) {
+    if (!config.envelope)
+        return 4;
+    const float clearance = bodyClearanceRadius(BodyKind::capsule, .15F, .3F, !config.volume);
+    const auto layout =
+        generateFormationLayout(config.count,
+                                clearance + document.reservationRecovery.trackingMargin,
+                                {},
+                                requestedLayout());
+    require(layout.status == PathStatus::success, "endpoint footprint generated");
+    float distance = 4;
+    // Keep the full grid beyond the edited wall (half depth 0.5), with 0.5 m
+    // spare clearance. The left anchor and the captured world stay unchanged.
+    for (const auto& slot : layout.slots)
+        distance = std::max(distance, -slot.position.x + 1 + clearance);
+    return distance;
+}
 Document configured(const Document& world, Case config) {
     auto document = twoMemberDocument(world, roomCenter, config.volume, config.reverse, true);
     document.voxelSize = config.voxel;
     if (config.volume)
-        document.importedBounds = Aabb{roomCenter + Vec3{-10, -6, -2}, roomCenter + Vec3{10, 6, 5}};
+        document.importedBounds =
+            Aabb{roomCenter + Vec3{-10.F, -6, -2}, roomCenter + Vec3{10.F, 6, 5}};
     auto actor = document.actors.back();
     document.actors.assign(config.count, actor);
     auto center = roomCenter;
     if (config.volume)
         center.z += 1.2F;
-    const float sign = config.reverse ? -1.F : 1.F;
     NavigationTransform from, to;
-    from.translation = center + Vec3{-4 * sign, 0, 0};
-    to.translation = center + Vec3{4 * sign, 0, 0};
-    NavigationFormationSettings layout;
-    layout.layout(NavigationFormationShape::grid).gridColumns(4).separation(spacing);
+    const auto extent = endpointDistance(document, config);
+    from.translation = center + Vec3{config.reverse ? extent : -4.F, 0, 0};
+    to.translation = center + Vec3{config.reverse ? -4.F : extent, 0, 0};
+    const auto layout = requestedLayout();
     const float radius = bodyClearanceRadius(BodyKind::capsule, .15F, .3F, !config.volume)
                          + document.reservationRecovery.trackingMargin;
     const auto starts = generateFormationLayout(config.count, radius, from, layout),
@@ -72,13 +96,25 @@ bool prepare(Document& document, Runner& runner, Case config) {
         runner = std::move(seed);
         return false;
     }
-    for (std::size_t i = 0; i < config.count; ++i)
+    for (std::size_t i = 0; i < config.count; ++i) {
+        if (config.envelope) {
+            const auto requested = document.actors[i].start;
+            const auto projected = seed.actors()[i].position;
+            if (std::hypot(requested.x - projected.x, requested.y - projected.y)
+                >= geometryTolerance) {
+                runner = std::move(seed);
+                throw std::runtime_error("endpoint grid requires horizontal projection: member "
+                                         + std::to_string(i));
+            }
+        }
         document.actors[i].start = seed.actors()[i].position;
+    }
     auto center = (document.actors[0].start + document.actors[3].start) * .5F;
-    center.x += config.reverse ? -4.F : 4.F;
+    const auto extent = endpointDistance(document, config);
+    center.x -= config.reverse ? extent : -4.F;
     auto& program = document.formation;
     program.enabled = program.moving = true;
-    program.settings.layout(NavigationFormationShape::grid).gridColumns(4).separation(spacing);
+    program.settings = requestedLayout();
     program.motion.behavior(NavigationMovingFormationMode::adaptive)
         .probe(3, .01F)
         .anticipation(2)
@@ -86,10 +122,13 @@ bool prepare(Document& document, Runner& runner, Case config) {
         .checks(1000000)
         .frames(1024);
     program.guide.clear();
-    for (int i = -4; i <= 4; ++i) {
+    const auto steps = static_cast<int>(std::ceil(extent)) + 4;
+    for (int i = 0; i <= steps; ++i) {
         NavigationTransform frame;
         frame.translation =
-            center + Vec3{static_cast<float>(i) * (config.reverse ? -1.F : 1.F), 0, 0};
+            center
+            + Vec3{
+                std::min(static_cast<float>(config.reverse ? steps - i : i) - 4.F, extent), 0, 0};
         frame.forward = {1, 0, 0};
         program.guide.push_back(frame);
     }
@@ -213,7 +252,14 @@ void replay(const Document& world, const std::filesystem::path& output, Case con
                       + "-edited-" + (config.reverse ? "return" : "out");
     auto document = configured(world, config);
     Runner runner;
-    const bool prepared = prepare(document, runner, config);
+    bool prepared{};
+    try {
+        prepared = prepare(document, runner, config);
+    } catch (...) {
+        saveDocument(document, output / (name + "-failed-input.json"));
+        saveRunReport(document, runner, output / (name + "-failed-input-report.json"), false);
+        throw;
+    }
     if (!prepared)
         saveRunReport(document, runner, output / (name + "-failed-admission.json"), false);
     if (!prepared)
@@ -252,8 +298,12 @@ void coarseRefusal(const Document& world, const std::filesystem::path& output) {
 int main(int argc, char** argv) {
     try {
         const auto mode = argc == 4 ? std::string_view(argv[3]) : std::string_view{};
-        require(argc == 3 || (argc == 4 && (mode == "--large" || mode == "--ground-large")),
-                "moving deformation corpus mesh.obj output [--large|--ground-large]");
+        require(argc == 3
+                    || (argc == 4
+                        && (mode == "--large" || mode == "--ground-large"
+                            || mode == "--envelope-large" || mode == "--volume-return-large")),
+                "moving deformation corpus mesh.obj output "
+                "[--large|--ground-large|--envelope-large|--volume-return-large]");
         const std::filesystem::path output = argv[2];
         std::filesystem::create_directories(output);
         auto world = loadDocument(argv[1]);
@@ -265,8 +315,16 @@ int main(int argc, char** argv) {
                 for (bool reverse : {false, true}) {
                     if (mode == "--ground-large" && (count != 24 || volume))
                         continue;
+                    if (mode == "--volume-return-large" && (count != 24 || !volume || !reverse))
+                        continue;
                     try {
-                        replay(world, output, {count, volume, reverse, volume ? .15F : .3F});
+                        replay(world,
+                               output,
+                               {count,
+                                volume,
+                                reverse,
+                                volume ? .15F : .3F,
+                                mode == "--envelope-large" || mode == "--volume-return-large"});
                     } catch (const std::exception& error) {
                         ++failures;
                         std::cerr << error.what() << '\n';
