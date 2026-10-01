@@ -132,6 +132,9 @@ public:
     /// is entered, but only if exact rest also satisfies ordered arc progress. Support risk takes
     /// priority; both forecasts share the maximumPredictionSteps bound by being mutually exclusive.
     /// The bounded forecast does not simulate host avoidance, contacts or traversal actions.
+    /// If a moving observation cannot track its valid route physically, try one certified
+    /// braking step without consuming rejected tracking state or declaring arrival.
+    /// The progress monitor stays active; an unsafe brake is still refused.
     [[nodiscard]] MovementCommand update(const MovementState& state, float deltaTime);
     /// Brake to rest under the ordinary acceleration/jerk and retained terrain constraints.
     /// Keeps route cursors and never reports destination arrival. Resuming retains the route;

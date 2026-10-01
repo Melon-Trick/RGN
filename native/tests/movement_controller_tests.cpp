@@ -15,6 +15,8 @@
 #include <memory>
 #include <utility>
 
+#include "controller_recovery_tests.h"
+
 namespace {
 
 bool require(bool condition, const char* message) {
@@ -346,6 +348,8 @@ bool translatedMotion() {
 } // namespace
 
 int main() {
+    if (!controllerRecoveryContracts())
+        return EXIT_FAILURE;
     if (!require(subSampleArrival(), "arrival must not depend on the projection sampling phase"))
         return EXIT_FAILURE;
     if (!require(finalArrivalRegion(),

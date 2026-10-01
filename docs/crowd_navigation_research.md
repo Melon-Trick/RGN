@@ -49,6 +49,20 @@ faisabilité du prochain pas, progression et arrivée.
   Les variantes avec coordination seront des tests supplémentaires ; elles ne
   remplaceront pas ces contre-exemples.
 
+## Vérification expérimentale des options existantes
+
+La [campagne complémentaire](../test/benchmarks/reports/crowd-tracking-recovery-20261001/README.md)
+conserve douze essais sur les trois scènes bloquées, avec les budgets inchangés.
+ORCA avec récupération certifiée, ORCA réactif seul, trafic et réservations
+prioritaires ne résolvent aucun de ces trois cas dans cette campagne. La prévision
+d’arrêt possède toutes les admissions dans la première variante : ce résultat
+ne mesure donc pas ORCA seul. Le refus des réservations prioritaires ne prouve
+pas l’absence de plan coordonné ; CBS n’a pas été évalué dans cette comparaison.
+
+Le défaut de raccord suivi/freinage décrit ci-dessus est corrigé et couvert par
+18 transformations avec un contrôle négatif. Les 27 cas restent à 18 arrivées
+réussies : le défaut local corrigé et le blocage collectif sont distincts.
+
 ## Ordre de correction et contrat cible
 
 1. Préserver la continuation physiquement certifiée quand un suivi géométrique

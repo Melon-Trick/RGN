@@ -1,0 +1,3998 @@
+{
+  "global_summary": {
+    "files": 2093,
+    "methods": 10626,
+    "files_with_parse_errors": 213,
+    "groups": {
+      "exact": {
+        "production/cpp/empty": 1,
+        "production/cpp/short": 156,
+        "production/cpp/substantial": 1,
+        "production/java/empty": 1,
+        "production/java/short": 68,
+        "production/java/substantial": 2,
+        "support/cpp/empty": 1,
+        "support/cpp/short": 8,
+        "verification/cpp/empty": 1,
+        "verification/cpp/short": 37,
+        "verification/cpp/substantial": 6,
+        "verification/java/empty": 1,
+        "verification/java/short": 4
+      },
+      "normalized": {
+        "production/cpp/empty": 1,
+        "production/cpp/short": 204,
+        "production/cpp/substantial": 61,
+        "production/java/empty": 1,
+        "production/java/short": 126,
+        "production/java/substantial": 86,
+        "support/cpp/empty": 1,
+        "support/cpp/short": 24,
+        "support/cpp/substantial": 4,
+        "verification/cpp/empty": 1,
+        "verification/cpp/short": 33,
+        "verification/cpp/substantial": 14,
+        "verification/java/empty": 1,
+        "verification/java/short": 6,
+        "verification/java/substantial": 4
+      }
+    }
+  },
+  "exact": [
+    {
+      "scope": "verification",
+      "language": "cpp",
+      "size": "empty",
+      "hash": "04b2c18ac14beb64e9bb5c0ee6f4a36d3c19a1438293be47d559fc49681a429a",
+      "occurrences": [
+        {
+          "file": "native/benchmarks/multi_domain_benchmark.cpp",
+          "line": 21,
+          "end_line": 22,
+          "name": "LinearProvider(beyond_the_stars::Aabb bounds, beyond_the_stars::VolumeId volume)",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/benchmarks/navigation_engine_benchmark.cpp",
+          "line": 27,
+          "end_line": 27,
+          "name": "BoxProvider(beyond_the_stars::Aabb bounds)",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/action_registry_reentrance_tests.cpp",
+          "line": 47,
+          "end_line": 47,
+          "name": "Handler(Probe& probe)",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/action_registry_reentrance_tests.cpp",
+          "line": 60,
+          "end_line": 60,
+          "name": "cancel(const NavigationActionContext&) noexcept override",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/action_registry_reentrance_tests.cpp",
+          "line": 67,
+          "end_line": 67,
+          "name": "CopyingFactory(Probe& value)",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/agent_route_tests.cpp",
+          "line": 20,
+          "end_line": 23,
+          "name": "BoxProvider(beyond_the_stars::NavDomain domain,\n                beyond_the_stars::Aabb bounds,\n                std::shared_ptr<std::atomic<float>> observedRadius)",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/c_api_signature_tests.cpp",
+          "line": 142,
+          "end_line": 142,
+          "name": "main()",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/cbs_catalog_engine_tests.cpp",
+          "line": 36,
+          "end_line": 36,
+          "name": "BodyWrappedConstraint(MotionPlan plan)",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/cmake/sdk_consumer/main.cpp",
+          "line": 40,
+          "end_line": 40,
+          "name": "cancel(const beyond_the_stars::NavigationActionContext&) noexcept override",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/continuous_portals_tests.cpp",
+          "line": 24,
+          "end_line": 24,
+          "name": "PortalProvider(Aabb bounds, Response response)",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/controller_recovery_tests.cpp",
+          "line": 25,
+          "end_line": 25,
+          "name": "HalfSpaceSupport(Vec3 normal, float limit)",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/domain_incremental_tests.cpp",
+          "line": 28,
+          "end_line": 28,
+          "name": "Provider(Aabb bounds)",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/engine_formation_observation_tests.cpp",
+          "line": 39,
+          "end_line": 42,
+          "name": "CopyProbe(NavigationEngine& value,\n              NavigationEngineAgentHandle handle,\n              std::shared_ptr<ProbeState> probe)",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/engine_ground_memory_tests.cpp",
+          "line": 26,
+          "end_line": 26,
+          "name": "StreamedGeometry(const std::vector<Triangle>& triangles)",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/engine_region_publication_tests.cpp",
+          "line": 47,
+          "end_line": 48,
+          "name": "Box(float offset, const NavigationEngine* engine = nullptr)",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/engine_scheduler_reentrance_tests.cpp",
+          "line": 120,
+          "end_line": 120,
+          "name": "SmallCallable(CopyObservation& value)",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/formation_parallel_tests.cpp",
+          "line": 39,
+          "end_line": 39,
+          "name": "ObservedProvider(std::shared_ptr<const Volume> volume)",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/formation_parallel_tests.cpp",
+          "line": 71,
+          "end_line": 71,
+          "name": "Exit(std::atomic_size_t& value)",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/framework_tests.cpp",
+          "line": 41,
+          "end_line": 41,
+          "name": "do_deallocate(void*, std::size_t, std::size_t) override",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/ground_trajectory_tests.cpp",
+          "line": 727,
+          "end_line": 727,
+          "name": "cancel(const NavigationActionContext&) noexcept override",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/intent_preparation_tests.cpp",
+          "line": 37,
+          "end_line": 38,
+          "name": "WorkerSupport(bool allowed = true)",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/multi_domain_cost_tests.cpp",
+          "line": 48,
+          "end_line": 48,
+          "name": "Provider(std::size_t index)",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/multi_domain_publication_tests.cpp",
+          "line": 18,
+          "end_line": 18,
+          "name": "Provider(NavDomain domain = navigation_domains::volume)",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/multi_domain_tests.cpp",
+          "line": 32,
+          "end_line": 38,
+          "name": "BoxProvider(beyond_the_stars::NavDomain domain,\n                beyond_the_stars::Aabb bounds,\n                beyond_the_stars::VolumeId volume,\n                std::uint64_t revision,\n                float minimumClearance)",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/multi_domain_tests.cpp",
+          "line": 81,
+          "end_line": 82,
+          "name": "FloorProjectionProvider(float height, float tolerance = 0, bool projectionOnly = false)",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/navigation_engine_tests.cpp",
+          "line": 46,
+          "end_line": 46,
+          "name": "BoxProvider(beyond_the_stars::Aabb bounds)",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/navigation_engine_tests.cpp",
+          "line": 289,
+          "end_line": 290,
+          "name": "ObservableProvider(beyond_the_stars::Aabb bounds, beyond_the_stars::Vec3 marker, float cost)",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/navigation_service_tests.cpp",
+          "line": 37,
+          "end_line": 38,
+          "name": "BoxProvider(beyond_the_stars::Aabb bounds, beyond_the_stars::NavDomain domain)",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/navigation_service_tests.cpp",
+          "line": 97,
+          "end_line": 97,
+          "name": "cancel(const beyond_the_stars::NavigationActionContext&) noexcept override",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/path_transfer_tests.cpp",
+          "line": 22,
+          "end_line": 22,
+          "name": "retain(void*)",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/path_transfer_tests.cpp",
+          "line": 23,
+          "end_line": 23,
+          "name": "release(void*)",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/plugin_lifecycle_tests.cpp",
+          "line": 37,
+          "end_line": 38,
+          "name": "Services(std::shared_ptr<NavigationEventSink> events = {})",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/production_runtime_tests.cpp",
+          "line": 47,
+          "end_line": 47,
+          "name": "cancel(const beyond_the_stars::NavigationActionContext&) noexcept override",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/provider_link_motion_tests.cpp",
+          "line": 123,
+          "end_line": 123,
+          "name": "LinkProvider(Path path = fixture())",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/provider_link_motion_tests.cpp",
+          "line": 281,
+          "end_line": 282,
+          "name": "RecordingAction(std::shared_ptr<std::vector<NavigationProviderLink>> calls)",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/provider_link_motion_tests.cpp",
+          "line": 292,
+          "end_line": 292,
+          "name": "cancel(const NavigationActionContext&) noexcept override",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/public_contracts_tests.cpp",
+          "line": 14,
+          "end_line": 14,
+          "name": "expanded(beyond_the_stars::VolumeId, beyond_the_stars::Int3, float) noexcept override",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/query_scratch_memory_tests.cpp",
+          "line": 156,
+          "end_line": 156,
+          "name": "do_deallocate(void*, std::size_t, std::size_t) override",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/query_scratch_memory_tests.cpp",
+          "line": 324,
+          "end_line": 324,
+          "name": "ReclaimBudget()",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/route_publication_tests.cpp",
+          "line": 51,
+          "end_line": 52,
+          "name": "PublishedProvider(Aabb area = {{0, -2, -2}, {10, 2, 2}}, bool support = false)",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/spatial_runtime_tests.cpp",
+          "line": 27,
+          "end_line": 28,
+          "name": "BoxProvider(beyond_the_stars::Aabb bounds, beyond_the_stars::NavDomain domain)",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/spatial_runtime_tests.cpp",
+          "line": 66,
+          "end_line": 68,
+          "name": "GuidedPublicationConstraint(const TrajectoryConstraint& collision,\r\n                                         std::function<void()> mutation = {})",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/src/navigation_test_volume.cpp",
+          "line": 87,
+          "end_line": 88,
+          "name": "NavigationTestVolume::NavigationTestVolume(NavigationTestVolumeSettings settings)",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/volume_query_tests.cpp",
+          "line": 85,
+          "end_line": 85,
+          "name": "MutatingProjectionResource(beyond_the_stars::Volume& volume)",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/volume_query_tests.cpp",
+          "line": 111,
+          "end_line": 112,
+          "name": "ProjectionReclaimBudget(beyond_the_stars::Volume& volume)",
+          "tokens": 2,
+          "body_parse_error": false
+        }
+      ]
+    },
+    {
+      "scope": "verification",
+      "language": "cpp",
+      "size": "short",
+      "hash": "c18de133f2d729d1c57efaf7b0a25d2b223f73e1dfed591285c15755872ac7ca",
+      "occurrences": [
+        {
+          "file": "native/tests/action_lifecycle_tests.cpp",
+          "line": 37,
+          "end_line": 41,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/agent_route_tests.cpp",
+          "line": 12,
+          "end_line": 16,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/avoidance_tests.cpp",
+          "line": 11,
+          "end_line": 15,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/c_api_exceptions_tests.cpp",
+          "line": 36,
+          "end_line": 40,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/corridor_geometry_tests.cpp",
+          "line": 15,
+          "end_line": 19,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/corridor_view_tests.cpp",
+          "line": 22,
+          "end_line": 26,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/dynamic_navigation_tests.cpp",
+          "line": 8,
+          "end_line": 12,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/engine_ground_memory_tests.cpp",
+          "line": 38,
+          "end_line": 42,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/engine_obstacle_publication_tests.cpp",
+          "line": 28,
+          "end_line": 32,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/engine_region_publication_tests.cpp",
+          "line": 39,
+          "end_line": 43,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/engine_scheduler_memory_tests.cpp",
+          "line": 34,
+          "end_line": 38,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/ground_path_support_tests.cpp",
+          "line": 13,
+          "end_line": 17,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/ground_portal_tests.cpp",
+          "line": 19,
+          "end_line": 23,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/ground_publication_failure_tests.cpp",
+          "line": 44,
+          "end_line": 48,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/ground_refinement_cache_tests.cpp",
+          "line": 20,
+          "end_line": 24,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/ground_streaming_tests.cpp",
+          "line": 18,
+          "end_line": 22,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/ground_tests.cpp",
+          "line": 24,
+          "end_line": 28,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/ground_trajectory_tests.cpp",
+          "line": 39,
+          "end_line": 43,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/incremental_topology_tests.cpp",
+          "line": 13,
+          "end_line": 17,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/kinematic_link_builder_tests.cpp",
+          "line": 22,
+          "end_line": 26,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/managed_cache_tests.cpp",
+          "line": 35,
+          "end_line": 39,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/math_svo_tests.cpp",
+          "line": 16,
+          "end_line": 20,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/motion_route_tests.cpp",
+          "line": 23,
+          "end_line": 27,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/movement_controller_tests.cpp",
+          "line": 22,
+          "end_line": 26,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/multi_domain_tests.cpp",
+          "line": 24,
+          "end_line": 28,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/navigation_engine_tests.cpp",
+          "line": 38,
+          "end_line": 42,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/navigation_service_tests.cpp",
+          "line": 20,
+          "end_line": 24,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/navigator_tests.cpp",
+          "line": 15,
+          "end_line": 19,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/path_composition_tests.cpp",
+          "line": 15,
+          "end_line": 19,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/path_following_tests.cpp",
+          "line": 13,
+          "end_line": 17,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/pathfinding_tests.cpp",
+          "line": 22,
+          "end_line": 26,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/plugin_host_tests.cpp",
+          "line": 14,
+          "end_line": 18,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/plugin_query_contract_tests.cpp",
+          "line": 22,
+          "end_line": 26,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/production_runtime_tests.cpp",
+          "line": 19,
+          "end_line": 23,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/provider_link_motion_tests.cpp",
+          "line": 31,
+          "end_line": 35,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/query_scheduler_tests.cpp",
+          "line": 17,
+          "end_line": 21,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/query_scratch_memory_tests.cpp",
+          "line": 45,
+          "end_line": 49,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/registry_pipeline_tests.cpp",
+          "line": 12,
+          "end_line": 16,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/route_publication_tests.cpp",
+          "line": 30,
+          "end_line": 34,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/runtime_scalability_tests.cpp",
+          "line": 14,
+          "end_line": 18,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/semantic_navigation_tests.cpp",
+          "line": 9,
+          "end_line": 13,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/spatial_runtime_tests.cpp",
+          "line": 19,
+          "end_line": 23,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/surface_navigation_tests.cpp",
+          "line": 21,
+          "end_line": 25,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/tactical_navigation_tests.cpp",
+          "line": 8,
+          "end_line": 12,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/topology_tests.cpp",
+          "line": 12,
+          "end_line": 16,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/trajectory_shape_tests.cpp",
+          "line": 13,
+          "end_line": 17,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/upstream_parity_tests.cpp",
+          "line": 12,
+          "end_line": 16,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/volume_motion_tests.cpp",
+          "line": 25,
+          "end_line": 29,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/world_state_tests.cpp",
+          "line": 13,
+          "end_line": 17,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        }
+      ]
+    }
+  ],
+  "normalized": [
+    {
+      "scope": "production",
+      "language": "cpp",
+      "size": "short",
+      "hash": "346793a25a3a500b51c44ce9f731499a2ed45d36422184c56bb664250caf35fd",
+      "occurrences": [
+        {
+          "file": "native/include/beyond_the_stars/motion/control/movement_controller.h",
+          "line": 107,
+          "end_line": 109,
+          "name": "hasPath() const noexcept",
+          "tokens": 9,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/motion/control/movement_controller.h",
+          "line": 118,
+          "end_line": 120,
+          "name": "& path() const noexcept",
+          "tokens": 9,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/motion/control/movement_controller.h",
+          "line": 151,
+          "end_line": 153,
+          "name": "progress() const noexcept",
+          "tokens": 9,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/navigation/foundation/navigation_types.h",
+          "line": 91,
+          "end_line": 93,
+          "name": "hasChildren() const noexcept",
+          "tokens": 9,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/planning/core/navigation_pathing_types.h",
+          "line": 123,
+          "end_line": 125,
+          "name": "empty() const noexcept",
+          "tokens": 9,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/world/topology/volume_region_matrix.h",
+          "line": 29,
+          "end_line": 31,
+          "name": "relationCount() const noexcept",
+          "tokens": 9,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/internal/beyond_the_stars/engine/agents/destination_queue.h",
+          "line": 76,
+          "end_line": 78,
+          "name": "empty() const noexcept",
+          "tokens": 9,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/internal/beyond_the_stars/engine/agents/destination_queue.h",
+          "line": 79,
+          "end_line": 81,
+          "name": "size() const noexcept",
+          "tokens": 9,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/internal/beyond_the_stars/engine/world/world_state.h",
+          "line": 87,
+          "end_line": 89,
+          "name": "portals() const",
+          "tokens": 9,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/internal/beyond_the_stars/framework/scheduling/priority_work_queue.h",
+          "line": 43,
+          "end_line": 45,
+          "name": "empty() const noexcept",
+          "tokens": 9,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/internal/beyond_the_stars/framework/scheduling/priority_work_queue.h",
+          "line": 46,
+          "end_line": 48,
+          "name": "size() const noexcept",
+          "tokens": 9,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/internal/beyond_the_stars/motion/avoidance/reciprocal/reciprocal_simulator.h",
+          "line": 260,
+          "end_line": 260,
+          "name": "getNumAgents() const",
+          "tokens": 9,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/internal/beyond_the_stars/planning/coordination/cbs_frontier.h",
+          "line": 47,
+          "end_line": 49,
+          "name": "empty() const",
+          "tokens": 9,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/src/engine/scheduling/query/navigation_query_control_block.cpp",
+          "line": 29,
+          "end_line": 31,
+          "name": "NavigationQueryControlBlock::state() const noexcept",
+          "tokens": 9,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/src/engine/scheduling/query/navigation_query_queue.cpp",
+          "line": 16,
+          "end_line": 18,
+          "name": "NavigationQueryQueue::empty() const noexcept",
+          "tokens": 9,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/src/engine/scheduling/query/navigation_query_queue.cpp",
+          "line": 20,
+          "end_line": 22,
+          "name": "NavigationQueryQueue::pendingCount() const noexcept",
+          "tokens": 9,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/src/engine/scheduling/query/navigation_query_queue.cpp",
+          "line": 34,
+          "end_line": 36,
+          "name": "NavigationQueryQueue::pop()",
+          "tokens": 9,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/src/engine/scheduling/query/navigation_query_queue.cpp",
+          "line": 38,
+          "end_line": 40,
+          "name": "NavigationQueryQueue::drainPending() noexcept",
+          "tokens": 9,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/src/engine/streaming/navigation_streaming_system.cpp",
+          "line": 35,
+          "end_line": 37,
+          "name": "NavigationStreamingSystem::valid() const noexcept",
+          "tokens": 9,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/src/engine/world/volume_registry.cpp",
+          "line": 29,
+          "end_line": 31,
+          "name": "load() const noexcept",
+          "tokens": 9,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/src/engine/world/world_state.cpp",
+          "line": 119,
+          "end_line": 121,
+          "name": "WorldConnectivityIndex::portals() const",
+          "tokens": 9,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/src/motion/control/formation/moving_continuous_geometry.cpp",
+          "line": 56,
+          "end_line": 58,
+          "name": "ContinuousGeometry::length() const noexcept",
+          "tokens": 9,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/src/motion/following/navigation_progress_monitor.cpp",
+          "line": 18,
+          "end_line": 20,
+          "name": "NavigationProgressMonitor::valid() const noexcept",
+          "tokens": 9,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/src/motion/trajectory/navigation_trajectory_tracker.cpp",
+          "line": 23,
+          "end_line": 25,
+          "name": "NavigationTrajectoryTracker::valid() const noexcept",
+          "tokens": 9,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/src/navigation/ground/traversal/ground_traversal_link_builder.cpp",
+          "line": 133,
+          "end_line": 135,
+          "name": "TraversalLinkBuffer::size() const noexcept",
+          "tokens": 9,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/src/planning/multi_domain/multi_domain_store.cpp",
+          "line": 259,
+          "end_line": 261,
+          "name": "MultiDomainStore::snapshot() const noexcept",
+          "tokens": 9,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/src/world/hierarchy/volume_hierarchy.cpp",
+          "line": 158,
+          "end_line": 160,
+          "name": "VolumeHierarchy::layerCount() const noexcept",
+          "tokens": 9,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/src/world/hierarchy/volume_hierarchy.cpp",
+          "line": 188,
+          "end_line": 190,
+          "name": "VolumeHierarchy::leafCount() const noexcept",
+          "tokens": 9,
+          "body_parse_error": false
+        }
+      ]
+    },
+    {
+      "scope": "production",
+      "language": "cpp",
+      "size": "short",
+      "hash": "605ab37e1c3b0a927b49a5bd1995dcb830d89bbd88359f7514b815f6f188fc83",
+      "occurrences": [
+        {
+          "file": "native/include/beyond_the_stars/engine/configuration/navigation_agent_setup.h",
+          "line": 35,
+          "end_line": 38,
+          "name": "& traffic(NavigationTrafficSettings value)",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/engine/navigation_engine_settings.h",
+          "line": 154,
+          "end_line": 157,
+          "name": "& workers(std::size_t count) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/engine/routing/navigation_reservation_route_catalog.h",
+          "line": 27,
+          "end_line": 31,
+          "name": "&\r\n    strategy(NavigationReservationRouteAlgorithm value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/engine/routing/navigation_reservation_route_catalog.h",
+          "line": 32,
+          "end_line": 35,
+          "name": "& routes(std::size_t value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/engine/routing/navigation_reservation_route_catalog.h",
+          "line": 36,
+          "end_line": 39,
+          "name": "& radius(float value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/engine/routing/navigation_reservation_route_catalog.h",
+          "line": 40,
+          "end_line": 43,
+          "name": "& bytes(std::size_t value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/engine/streaming/navigation_residency.h",
+          "line": 16,
+          "end_line": 19,
+          "name": "& prediction(float seconds) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/engine/streaming/navigation_residency.h",
+          "line": 20,
+          "end_line": 23,
+          "name": "& retention(float distance) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/engine/streaming/navigation_residency.h",
+          "line": 24,
+          "end_line": 27,
+          "name": "& rebuildWeight(float distancePerMillisecond) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/engine/streaming/navigation_residency.h",
+          "line": 28,
+          "end_line": 31,
+          "name": "& eviction(bool enabled = true) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/engine/streaming/navigation_residency.h",
+          "line": 44,
+          "end_line": 47,
+          "name": "& rebuildCost(float milliseconds) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/engine/streaming/navigation_residency.h",
+          "line": 48,
+          "end_line": 51,
+          "name": "& pin(bool enabled = true) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/motion/avoidance/avoidance_motion.h",
+          "line": 12,
+          "end_line": 15,
+          "name": "& strategy(AvoidanceMotionAlgorithm value)",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/motion/avoidance/avoidance_motion.h",
+          "line": 20,
+          "end_line": 23,
+          "name": "& iterations(std::size_t value)",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/motion/avoidance/avoidance_motion.h",
+          "line": 30,
+          "end_line": 33,
+          "name": "& offset(Vec3 value)",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/motion/avoidance/physical_avoidance_intents.h",
+          "line": 40,
+          "end_line": 43,
+          "name": "& forecast(AvoidanceForecastAlgorithm value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/motion/avoidance/physical_avoidance_intents.h",
+          "line": 44,
+          "end_line": 47,
+          "name": "& agents(std::size_t value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/motion/avoidance/physical_avoidance_intents.h",
+          "line": 48,
+          "end_line": 51,
+          "name": "& steps(std::size_t value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/motion/avoidance/physical_avoidance_intents.h",
+          "line": 52,
+          "end_line": 55,
+          "name": "& checks(std::size_t value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/motion/avoidance/physical_avoidance_intents.h",
+          "line": 56,
+          "end_line": 59,
+          "name": "& memory(std::size_t value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/motion/avoidance/physical_avoidance_intents.h",
+          "line": 60,
+          "end_line": 63,
+          "name": "& retry(std::size_t value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/motion/control/movement_controller.h",
+          "line": 35,
+          "end_line": 38,
+          "name": "& arrivalRadius(float value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/motion/control/movement_controller.h",
+          "line": 43,
+          "end_line": 46,
+          "name": "& predictionSteps(std::size_t value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/motion/control/navigation_driven_motion.h",
+          "line": 54,
+          "end_line": 57,
+          "name": "& actuators(NavigationMotionDriverSettings value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/motion/control/navigation_driven_motion.h",
+          "line": 58,
+          "end_line": 61,
+          "name": "& medium(NavigationMotionEnvironment value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/motion/control/navigation_driven_motion.h",
+          "line": 62,
+          "end_line": 65,
+          "name": "& parking(bool value = true) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/motion/control/navigation_motion_schedule.h",
+          "line": 17,
+          "end_line": 20,
+          "name": "& brake(bool value = true) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/motion/control/navigation_motion_schedule.h",
+          "line": 22,
+          "end_line": 25,
+          "name": "& start(double value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/motion/control/navigation_motion_schedule.h",
+          "line": 26,
+          "end_line": 29,
+          "name": "& step(float value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/motion/control/navigation_motion_schedule.h",
+          "line": 30,
+          "end_line": 33,
+          "name": "& steps(std::size_t value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/motion/control/navigation_motion_schedule.h",
+          "line": 35,
+          "end_line": 38,
+          "name": "& hold(double value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/motion/control/navigation_motion_schedule.h",
+          "line": 39,
+          "end_line": 42,
+          "name": "& offset(Vec3 value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/motion/control/navigation_moving_formation.h",
+          "line": 53,
+          "end_line": 56,
+          "name": "& behavior(NavigationMovingFormationMode value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/motion/control/navigation_moving_formation.h",
+          "line": 57,
+          "end_line": 60,
+          "name": "& layout(NavigationFormationSettings value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/motion/control/navigation_moving_formation.h",
+          "line": 61,
+          "end_line": 64,
+          "name": "& timing(NavigationMotionScheduleSettings value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/motion/control/navigation_moving_formation.h",
+          "line": 70,
+          "end_line": 73,
+          "name": "& anticipation(float value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/motion/control/navigation_moving_formation.h",
+          "line": 74,
+          "end_line": 77,
+          "name": "& frames(std::size_t value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/motion/control/navigation_moving_formation.h",
+          "line": 78,
+          "end_line": 81,
+          "name": "& checks(std::size_t value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/motion/control/navigation_moving_formation.h",
+          "line": 82,
+          "end_line": 86,
+          "name": "&\n    execution(NavigationMovingFormationExecution value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/motion/control/navigation_reservation_cbs_settings.h",
+          "line": 31,
+          "end_line": 34,
+          "name": "& nodes(std::size_t value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/motion/control/navigation_reservation_cbs_settings.h",
+          "line": 35,
+          "end_line": 38,
+          "name": "& expansions(std::size_t value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/motion/control/navigation_reservation_cbs_settings.h",
+          "line": 39,
+          "end_line": 42,
+          "name": "& bytes(std::size_t value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/motion/control/navigation_reservation_recovery.h",
+          "line": 47,
+          "end_line": 50,
+          "name": "& strategy(NavigationReservationAlgorithm value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/motion/control/navigation_reservation_recovery.h",
+          "line": 57,
+          "end_line": 60,
+          "name": "& priority() noexcept",
+          "tokens": 12,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/motion/control/navigation_reservation_recovery.h",
+          "line": 63,
+          "end_line": 66,
+          "name": "& orders(std::size_t value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/motion/control/navigation_reservation_recovery.h",
+          "line": 69,
+          "end_line": 72,
+          "name": "& delay(bool value = true) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/motion/control/navigation_reservation_recovery.h",
+          "line": 74,
+          "end_line": 77,
+          "name": "& brake(bool value = true) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/motion/control/navigation_reservation_recovery.h",
+          "line": 79,
+          "end_line": 82,
+          "name": "& step(float value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/motion/control/navigation_reservation_recovery.h",
+          "line": 83,
+          "end_line": 86,
+          "name": "& margin(float value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/motion/control/navigation_reservation_recovery.h",
+          "line": 87,
+          "end_line": 90,
+          "name": "& steps(std::size_t value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/motion/control/navigation_reservation_recovery.h",
+          "line": 91,
+          "end_line": 94,
+          "name": "& hold(double value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/motion/control/navigation_reservation_recovery.h",
+          "line": 95,
+          "end_line": 98,
+          "name": "& agents(std::size_t value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/motion/control/navigation_reservation_recovery.h",
+          "line": 99,
+          "end_line": 102,
+          "name": "& points(std::size_t value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/motion/control/navigation_traffic_arbitration.h",
+          "line": 24,
+          "end_line": 27,
+          "name": "& automatic(bool value = true) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/motion/control/navigation_traffic_arbitration.h",
+          "line": 28,
+          "end_line": 31,
+          "name": "& interval(double value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/motion/control/navigation_traffic_arbitration.h",
+          "line": 32,
+          "end_line": 35,
+          "name": "& cooldown(double value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/navigation/foundation/navigation_inspection.h",
+          "line": 71,
+          "end_line": 74,
+          "name": "& include(InspectionLayers value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/navigation/foundation/navigation_inspection.h",
+          "line": 75,
+          "end_line": 78,
+          "name": "& capacity(std::size_t value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/navigation/foundation/navigation_inspection.h",
+          "line": 79,
+          "end_line": 82,
+          "name": "& work(std::size_t value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/navigation/foundation/navigation_inspection.h",
+          "line": 83,
+          "end_line": 86,
+          "name": "& scratch(std::size_t value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/planning/coordination/navigation_congestion.h",
+          "line": 29,
+          "end_line": 32,
+          "name": "& appliesTo(CongestionScope value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/planning/coordination/navigation_congestion.h",
+          "line": 33,
+          "end_line": 36,
+          "name": "& capacity(std::size_t value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/planning/coordination/navigation_congestion.h",
+          "line": 37,
+          "end_line": 40,
+          "name": "& halfLife(double value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/planning/coordination/navigation_congestion.h",
+          "line": 41,
+          "end_line": 44,
+          "name": "& expiry(double value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/planning/coordination/navigation_congestion.h",
+          "line": 45,
+          "end_line": 48,
+          "name": "& blend(float value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/planning/coordination/navigation_congestion.h",
+          "line": 49,
+          "end_line": 52,
+          "name": "& hysteresis(float value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/planning/coordination/navigation_congestion.h",
+          "line": 53,
+          "end_line": 56,
+          "name": "& penalty(float value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/planning/coordination/navigation_formation.h",
+          "line": 36,
+          "end_line": 39,
+          "name": "& assignments(std::size_t value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/planning/coordination/navigation_formation.h",
+          "line": 40,
+          "end_line": 43,
+          "name": "& agents(std::size_t value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/planning/coordination/navigation_formation.h",
+          "line": 44,
+          "end_line": 47,
+          "name": "& slots(std::size_t value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/planning/coordination/navigation_formation.h",
+          "line": 48,
+          "end_line": 51,
+          "name": "& evaluations(std::size_t value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/planning/coordination/navigation_formation.h",
+          "line": 52,
+          "end_line": 55,
+          "name": "& layout(NavigationFormationShape value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/planning/coordination/navigation_formation.h",
+          "line": 56,
+          "end_line": 59,
+          "name": "& gridColumns(std::size_t value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/planning/coordination/navigation_formation.h",
+          "line": 60,
+          "end_line": 63,
+          "name": "& separation(float value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/planning/coordination/navigation_formation.h",
+          "line": 64,
+          "end_line": 67,
+          "name": "& passageWidth(float value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/planning/coordination/navigation_formation.h",
+          "line": 68,
+          "end_line": 71,
+          "name": "& bodyMargin(float value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/planning/coordination/navigation_formation.h",
+          "line": 72,
+          "end_line": 75,
+          "name": "& reassignmentCost(double value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/planning/coordination/navigation_formation.h",
+          "line": 84,
+          "end_line": 87,
+          "name": "& identity(std::uint64_t value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/planning/coordination/navigation_formation.h",
+          "line": 88,
+          "end_line": 91,
+          "name": "& at(Vec3 value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/planning/coordination/navigation_formation.h",
+          "line": 92,
+          "end_line": 95,
+          "name": "& bodyRadius(float value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/planning/coordination/navigation_formation.h",
+          "line": 96,
+          "end_line": 99,
+          "name": "& speed(float value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/planning/coordination/navigation_formation.h",
+          "line": 100,
+          "end_line": 103,
+          "name": "& retainSlot(std::uint64_t value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/planning/coordination/navigation_formation.h",
+          "line": 113,
+          "end_line": 116,
+          "name": "& identity(std::uint64_t value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/planning/coordination/navigation_formation.h",
+          "line": 117,
+          "end_line": 120,
+          "name": "& at(Vec3 value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/planning/coordination/navigation_formation.h",
+          "line": 121,
+          "end_line": 124,
+          "name": "& bodyClearance(float value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/planning/coordination/navigation_mapf.h",
+          "line": 26,
+          "end_line": 29,
+          "name": "& agents(std::size_t value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/planning/coordination/navigation_mapf.h",
+          "line": 30,
+          "end_line": 33,
+          "name": "& nodes(std::size_t value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/planning/coordination/navigation_mapf.h",
+          "line": 34,
+          "end_line": 37,
+          "name": "& portals(std::size_t value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/planning/coordination/navigation_mapf.h",
+          "line": 38,
+          "end_line": 41,
+          "name": "& horizon(std::size_t value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/planning/coordination/navigation_mapf.h",
+          "line": 42,
+          "end_line": 45,
+          "name": "& highLevelNodes(std::size_t value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/planning/coordination/navigation_mapf.h",
+          "line": 46,
+          "end_line": 49,
+          "name": "& lowLevelStates(std::size_t value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/planning/coordination/navigation_mapf.h",
+          "line": 50,
+          "end_line": 53,
+          "name": "& expansions(std::size_t value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/planning/coordination/navigation_mapf.h",
+          "line": 54,
+          "end_line": 57,
+          "name": "& retainedSteps(std::size_t value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/planning/coordination/navigation_mapf.h",
+          "line": 58,
+          "end_line": 61,
+          "name": "& timeStep(double value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/planning/coordination/navigation_mapf.h",
+          "line": 70,
+          "end_line": 73,
+          "name": "& identity(std::uint64_t value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/planning/coordination/navigation_mapf.h",
+          "line": 80,
+          "end_line": 83,
+          "name": "& bodyRadius(float value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/planning/coordination/navigation_mapf.h",
+          "line": 84,
+          "end_line": 87,
+          "name": "& speed(float value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/planning/coordination/navigation_reservations.h",
+          "line": 40,
+          "end_line": 43,
+          "name": "& agents(std::size_t value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/planning/coordination/navigation_reservations.h",
+          "line": 44,
+          "end_line": 47,
+          "name": "& points(std::size_t value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/planning/coordination/navigation_reservations.h",
+          "line": 48,
+          "end_line": 51,
+          "name": "& delayStep(double value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/planning/coordination/navigation_reservations.h",
+          "line": 52,
+          "end_line": 55,
+          "name": "& delaySteps(std::size_t value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/planning/core/query_options.h",
+          "line": 107,
+          "end_line": 110,
+          "name": "& corridor(std::size_t maximumCells) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/planning/incremental/navigation_incremental_routes.h",
+          "line": 30,
+          "end_line": 33,
+          "name": "& compute(NavigationComputeBackend value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/planning/incremental/navigation_incremental_routes.h",
+          "line": 38,
+          "end_line": 41,
+          "name": "& fineGraph(bool value = true) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/planning/incremental/navigation_incremental_routes.h",
+          "line": 42,
+          "end_line": 45,
+          "name": "& strategy(IncrementalAlgorithm value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/planning/incremental/navigation_incremental_routes.h",
+          "line": 46,
+          "end_line": 49,
+          "name": "& nodes(std::size_t value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/planning/incremental/navigation_incremental_routes.h",
+          "line": 50,
+          "end_line": 53,
+          "name": "& portals(std::size_t value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/planning/incremental/navigation_incremental_routes.h",
+          "line": 54,
+          "end_line": 57,
+          "name": "& expansions(std::size_t value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/planning/queries/navigation_path_batch.h",
+          "line": 16,
+          "end_line": 19,
+          "name": "& queries(std::size_t value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/planning/queries/navigation_path_batch.h",
+          "line": 20,
+          "end_line": 23,
+          "name": "& resultBytes(std::size_t value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/planning/queries/navigation_path_batch.h",
+          "line": 24,
+          "end_line": 27,
+          "name": "& workers(std::size_t value) noexcept",
+          "tokens": 10,
+          "body_parse_error": false
+        }
+      ]
+    },
+    {
+      "scope": "production",
+      "language": "cpp",
+      "size": "short",
+      "hash": "8a709175bd0402d4ce6afdf7cf9cf64ca2d0cf81d816b6ea41d7a5cbe4551cbe",
+      "occurrences": [
+        {
+          "file": "native/include/beyond_the_stars/motion/control/movement_controller.h",
+          "line": 99,
+          "end_line": 101,
+          "name": "* motionPlan() const noexcept",
+          "tokens": 11,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/internal/beyond_the_stars/framework/memory/owned_budget_memory_resource.h",
+          "line": 22,
+          "end_line": 24,
+          "name": "* get() noexcept",
+          "tokens": 11,
+          "body_parse_error": false
+        }
+      ]
+    },
+    {
+      "scope": "production",
+      "language": "cpp",
+      "size": "short",
+      "hash": "eae98528b45656c3f035636945870fff2498c9d571de5114fa9680c77a2b9ac1",
+      "occurrences": [
+        {
+          "file": "native/include/beyond_the_stars/engine/configuration/modifier_setup.h",
+          "line": 32,
+          "end_line": 34,
+          "name": "settings() const",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/engine/configuration/modifier_setup.h",
+          "line": 53,
+          "end_line": 55,
+          "name": "settings() const",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/engine/configuration/navigation_move_setup.h",
+          "line": 45,
+          "end_line": 47,
+          "name": "settings() const",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/engine/configuration/navigation_volume_setup.h",
+          "line": 36,
+          "end_line": 38,
+          "name": "settings() const",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/engine/configuration/resolution_setup.h",
+          "line": 21,
+          "end_line": 23,
+          "name": "settings() const",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/engine/configuration/surface_streaming_setup.h",
+          "line": 26,
+          "end_line": 28,
+          "name": "settings() const",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/engine/persistence/navigation_world_archive.h",
+          "line": 72,
+          "end_line": 74,
+          "name": "& chunks() const noexcept",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/engine/persistence/navigation_world_archive.h",
+          "line": 75,
+          "end_line": 77,
+          "name": "& deltas() const noexcept",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/engine/persistence/world_archive_setup.h",
+          "line": 30,
+          "end_line": 32,
+          "name": "settings() const",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/engine/registry/compiled_query_pipeline.h",
+          "line": 39,
+          "end_line": 41,
+          "name": "plannerName() const noexcept",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/engine/registry/compiled_query_pipeline.h",
+          "line": 42,
+          "end_line": 44,
+          "name": "builtInAlgorithm() const noexcept",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/engine/registry/compiled_query_pipeline.h",
+          "line": 45,
+          "end_line": 47,
+          "name": "& options() const noexcept",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/engine/streaming/ground/ground_navigation_stream.h",
+          "line": 116,
+          "end_line": 118,
+          "name": "domain() const noexcept override",
+          "tokens": 7,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/engine/streaming/navigation_streaming_system.h",
+          "line": 106,
+          "end_line": 108,
+          "name": "& registry() const noexcept",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/engine/world/navigation_modifier_system.h",
+          "line": 56,
+          "end_line": 58,
+          "name": "revision() const noexcept",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/engine/world/navigation_modifier_system.h",
+          "line": 59,
+          "end_line": 61,
+          "name": "& volumes() const noexcept",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/framework/identity/typed_identifier.h",
+          "line": 53,
+          "end_line": 55,
+          "name": "value() const noexcept",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/framework/identity/typed_identifier.h",
+          "line": 141,
+          "end_line": 143,
+          "name": "allowsAll() const noexcept",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/framework/identity/typed_identifier.h",
+          "line": 146,
+          "end_line": 148,
+          "name": "& values() const noexcept",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/framework/memory/retained_memory_budget.h",
+          "line": 78,
+          "end_line": 80,
+          "name": "bytes() const noexcept",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/framework/registry/generational_handle.h",
+          "line": 39,
+          "end_line": 41,
+          "name": "index() const noexcept",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/framework/registry/generational_handle.h",
+          "line": 43,
+          "end_line": 45,
+          "name": "generation() const noexcept",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/motion/control/driven_motion_setup.h",
+          "line": 45,
+          "end_line": 47,
+          "name": "settings() const",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/motion/control/movement_controller.h",
+          "line": 121,
+          "end_line": 123,
+          "name": "& agent() const noexcept",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/motion/control/movement_controller.h",
+          "line": 148,
+          "end_line": 150,
+          "name": "isBraking() const noexcept",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/motion/following/navigation_path_follower.h",
+          "line": 66,
+          "end_line": 68,
+          "name": "cursor() const noexcept",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/motion/following/navigation_path_follower.h",
+          "line": 69,
+          "end_line": 71,
+          "name": "& settings() const noexcept",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/motion/models/motion_model_setup.h",
+          "line": 83,
+          "end_line": 85,
+          "name": "settings() const",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/motion/models/motion_model_setup.h",
+          "line": 155,
+          "end_line": 157,
+          "name": "settings() const",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/motion/models/motion_model_setup.h",
+          "line": 196,
+          "end_line": 198,
+          "name": "settings() const",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/motion/trajectory/navigation_trajectory_tracker.h",
+          "line": 39,
+          "end_line": 41,
+          "name": "projectedDistance() const noexcept",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/motion/trajectory/navigation_trajectory_tracker.h",
+          "line": 42,
+          "end_line": 44,
+          "name": "deviation() const noexcept",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/motion/trajectory/trajectory_tracking_setup.h",
+          "line": 25,
+          "end_line": 27,
+          "name": "settings() const",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/navigation/ground/ground_navigation_provider.h",
+          "line": 248,
+          "end_line": 250,
+          "name": "domain() const noexcept override",
+          "tokens": 7,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/navigation/providers/volume_navigation_provider.h",
+          "line": 33,
+          "end_line": 35,
+          "name": "& volume() const noexcept",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/navigation/surface/surface_navigation_provider.h",
+          "line": 112,
+          "end_line": 114,
+          "name": "domain() const noexcept override",
+          "tokens": 7,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/planning/dynamic/replan_setup.h",
+          "line": 22,
+          "end_line": 24,
+          "name": "settings() const",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/planning/multi_domain/navigation_transition_setup.h",
+          "line": 49,
+          "end_line": 51,
+          "name": "settings() const",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/planning/semantic/semantic_setup.h",
+          "line": 18,
+          "end_line": 20,
+          "name": "settings() const",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/planning/semantic/semantic_setup.h",
+          "line": 69,
+          "end_line": 71,
+          "name": "area() const",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/planning/tactical/tactical_setup.h",
+          "line": 27,
+          "end_line": 29,
+          "name": "settings() const",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/planning/tactical/tactical_setup.h",
+          "line": 71,
+          "end_line": 73,
+          "name": "settings() const",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/world/geometry/triangle_soup.h",
+          "line": 23,
+          "end_line": 25,
+          "name": "& triangles() const noexcept",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/world/query/spatial_query_setup.h",
+          "line": 34,
+          "end_line": 36,
+          "name": "settings() const",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/world/raycasting/raycast_setup.h",
+          "line": 28,
+          "end_line": 30,
+          "name": "settings() const",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/world/raycasting/raycast_setup.h",
+          "line": 64,
+          "end_line": 66,
+          "name": "settings() const",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/world/streaming/chunk_setup.h",
+          "line": 26,
+          "end_line": 28,
+          "name": "settings() const",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/world/streaming/chunk_setup.h",
+          "line": 64,
+          "end_line": 66,
+          "name": "settings() const",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/world/streaming/navigation_chunk.h",
+          "line": 76,
+          "end_line": 78,
+          "name": "& volumes() const noexcept",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/world/streaming/navigation_chunk.h",
+          "line": 85,
+          "end_line": 87,
+          "name": "& boundaryVoxels() const noexcept",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/world/volume/volume.h",
+          "line": 181,
+          "end_line": 183,
+          "name": "id() const noexcept",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/world/volume/volume.h",
+          "line": 185,
+          "end_line": 187,
+          "name": "& volumeBounds() const noexcept",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/world/volume/volume.h",
+          "line": 189,
+          "end_line": 191,
+          "name": "& navigationBounds() const noexcept",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/world/volume/volume.h",
+          "line": 193,
+          "end_line": 195,
+          "name": "voxelSize() const noexcept",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/world/volume/volume.h",
+          "line": 197,
+          "end_line": 199,
+          "name": "dimensions() const noexcept",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/world/volume/volume_build_region.h",
+          "line": 24,
+          "end_line": 26,
+          "name": "& bounds() const noexcept",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/world/volume/volume_build_region.h",
+          "line": 28,
+          "end_line": 30,
+          "name": "& settings() const noexcept",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/world/volume/volume_build_region.h",
+          "line": 32,
+          "end_line": 34,
+          "name": "& label() const noexcept",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/include/beyond_the_stars/world/volume/volume_build_region.h",
+          "line": 36,
+          "end_line": 38,
+          "name": "enabled() const noexcept",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/internal/beyond_the_stars/engine/agents/navigator_state_machine.h",
+          "line": 38,
+          "end_line": 40,
+          "name": "state() const noexcept",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/internal/beyond_the_stars/engine/agents/navigator_state_machine.h",
+          "line": 41,
+          "end_line": 43,
+          "name": "requestId() const noexcept",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/internal/beyond_the_stars/engine/navigation_engine_scheduler.h",
+          "line": 29,
+          "end_line": 31,
+          "name": "id() const noexcept",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/internal/beyond_the_stars/engine/plugins/plugin_query_services.h",
+          "line": 15,
+          "end_line": 17,
+          "name": "& view() const noexcept",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/internal/beyond_the_stars/engine/world/world_state.h",
+          "line": 54,
+          "end_line": 56,
+          "name": "valid() const noexcept",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/internal/beyond_the_stars/engine/world/world_state.h",
+          "line": 84,
+          "end_line": 86,
+          "name": "explicitTopology() const noexcept",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/internal/beyond_the_stars/engine/world/world_state.h",
+          "line": 90,
+          "end_line": 92,
+          "name": "generation() const noexcept",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/internal/beyond_the_stars/engine/world/world_state.h",
+          "line": 93,
+          "end_line": 95,
+          "name": "& volumes() const noexcept",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/internal/beyond_the_stars/engine/world/world_state.h",
+          "line": 96,
+          "end_line": 98,
+          "name": "& metadata() const noexcept",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/internal/beyond_the_stars/engine/world/world_state.h",
+          "line": 99,
+          "end_line": 101,
+          "name": "& volumeIds() const noexcept",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/internal/beyond_the_stars/ffi/framework/ownership/retained_host_callback.h",
+          "line": 29,
+          "end_line": 31,
+          "name": "& descriptor() const noexcept",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/internal/beyond_the_stars/framework/memory/budget_allocator.h",
+          "line": 47,
+          "end_line": 49,
+          "name": "* resource() const noexcept",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/internal/beyond_the_stars/framework/memory/owned_budget_memory_resource.h",
+          "line": 25,
+          "end_line": 27,
+          "name": "& budget() const noexcept",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/internal/beyond_the_stars/motion/avoidance/reciprocal/reciprocal_simulator.h",
+          "line": 135,
+          "end_line": 135,
+          "name": "collisionRejected() const",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/internal/beyond_the_stars/motion/avoidance/reciprocal/reciprocal_simulator.h",
+          "line": 136,
+          "end_line": 136,
+          "name": "failedAgent() const",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/internal/beyond_the_stars/motion/avoidance/reciprocal/reciprocal_simulator.h",
+          "line": 137,
+          "end_line": 137,
+          "name": "projectionIterations() const",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/internal/beyond_the_stars/motion/avoidance/reciprocal/reciprocal_simulator.h",
+          "line": 255,
+          "end_line": 255,
+          "name": "getGlobalTime() const",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/internal/beyond_the_stars/motion/avoidance/reciprocal/reciprocal_simulator.h",
+          "line": 266,
+          "end_line": 266,
+          "name": "getTimeStep() const",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/internal/beyond_the_stars/navigation/ground/build/ground_builder_allocation.h",
+          "line": 72,
+          "end_line": 72,
+          "name": "* operator new(size_t, const btsGroundBuildNewTag&, void* p)",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/internal/beyond_the_stars/navigation/ground/build/ground_builder_allocation.h",
+          "line": 143,
+          "end_line": 143,
+          "name": "size() const",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/internal/beyond_the_stars/navigation/ground/build/ground_builder_allocation.h",
+          "line": 144,
+          "end_line": 144,
+          "name": "capacity() const",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/internal/beyond_the_stars/navigation/ground/build/ground_builder_allocation.h",
+          "line": 154,
+          "end_line": 154,
+          "name": "* data() const",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/internal/beyond_the_stars/navigation/ground/build/ground_builder_allocation.h",
+          "line": 155,
+          "end_line": 155,
+          "name": "* data()",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/internal/beyond_the_stars/navigation/ground/build/ground_builder_allocation.h",
+          "line": 157,
+          "end_line": 157,
+          "name": "* begin()",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/internal/beyond_the_stars/navigation/ground/build/ground_builder_allocation.h",
+          "line": 159,
+          "end_line": 159,
+          "name": "* begin() const",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/internal/beyond_the_stars/navigation/ground/build/ground_builder_allocation.h",
+          "line": 389,
+          "end_line": 389,
+          "name": "operator T*() const noexcept",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/internal/beyond_the_stars/navigation/ground/ground_query_scratch.h",
+          "line": 23,
+          "end_line": 25,
+          "name": "* get() const noexcept",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/internal/beyond_the_stars/navigation/ground/query/ground_query.h",
+          "line": 58,
+          "end_line": 58,
+          "name": "uniformCost() const",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/internal/beyond_the_stars/navigation/ground/query/ground_query.h",
+          "line": 66,
+          "end_line": 66,
+          "name": "maximumExpandedNodes() const",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/internal/beyond_the_stars/navigation/ground/query/ground_query.h",
+          "line": 131,
+          "end_line": 131,
+          "name": "getIncludeFlags() const",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/internal/beyond_the_stars/navigation/ground/query/ground_query.h",
+          "line": 140,
+          "end_line": 140,
+          "name": "getExcludeFlags() const",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/internal/beyond_the_stars/navigation/ground/query/ground_query.h",
+          "line": 566,
+          "end_line": 566,
+          "name": "* getNodePool() const",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/internal/beyond_the_stars/navigation/ground/query/ground_query.h",
+          "line": 572,
+          "end_line": 572,
+          "name": "* getAttachedNavMesh() const",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/internal/beyond_the_stars/navigation/ground/query/ground_query_node.h",
+          "line": 120,
+          "end_line": 120,
+          "name": "getMaxNodes() const",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/internal/beyond_the_stars/navigation/ground/query/ground_query_node.h",
+          "line": 123,
+          "end_line": 123,
+          "name": "getHashSize() const",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/internal/beyond_the_stars/navigation/ground/query/ground_query_node.h",
+          "line": 126,
+          "end_line": 126,
+          "name": "getNodeCount() const",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/internal/beyond_the_stars/navigation/ground/query/ground_query_node.h",
+          "line": 185,
+          "end_line": 185,
+          "name": "getCapacity() const",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/internal/beyond_the_stars/planning/coordination/reservation_trajectory_index.h",
+          "line": 36,
+          "end_line": 38,
+          "name": "identity() const noexcept",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/internal/beyond_the_stars/planning/core/one_shot_query.h",
+          "line": 22,
+          "end_line": 24,
+          "name": "started() const noexcept",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/internal/beyond_the_stars/planning/core/one_shot_query.h",
+          "line": 25,
+          "end_line": 27,
+          "name": "completed() const noexcept",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/internal/beyond_the_stars/planning/core/path_composer.h",
+          "line": 14,
+          "end_line": 16,
+          "name": "operator bool() const noexcept",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/internal/beyond_the_stars/planning/core/query_policy_invocation.h",
+          "line": 23,
+          "end_line": 25,
+          "name": "failed() const noexcept",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/internal/beyond_the_stars/planning/incremental/compute/batch_backend.h",
+          "line": 32,
+          "end_line": 34,
+          "name": "metrics() const noexcept",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/internal/beyond_the_stars/planning/multi_domain/multi_domain_graph.h",
+          "line": 50,
+          "end_line": 52,
+          "name": "providers() const noexcept",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/internal/beyond_the_stars/planning/multi_domain/multi_domain_graph.h",
+          "line": 54,
+          "end_line": 56,
+          "name": "transitions() const noexcept",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/internal/beyond_the_stars/planning/multi_domain/multi_domain_graph.h",
+          "line": 58,
+          "end_line": 60,
+          "name": "orientations() const noexcept",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/internal/beyond_the_stars/world/query/volume_traversal_query.h",
+          "line": 37,
+          "end_line": 39,
+          "name": "dimensions() const noexcept",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/src/engine/managed_navigation_provider.cpp",
+          "line": 388,
+          "end_line": 391,
+          "name": "&\nManagedNavigationProvider::provider() const noexcept",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/src/engine/managed_navigation_provider.cpp",
+          "line": 393,
+          "end_line": 395,
+          "name": "& ManagedNavigationProvider::policy() const noexcept",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/src/engine/managed_routing_graph.cpp",
+          "line": 43,
+          "end_line": 45,
+          "name": "portals() const noexcept override",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/src/engine/navigation_engine_scheduler.cpp",
+          "line": 116,
+          "end_line": 118,
+          "name": "AsyncRequestState::cancellationFlag() const noexcept",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/src/engine/plugins/navigation_plugin_host.cpp",
+          "line": 136,
+          "end_line": 138,
+          "name": "& error() const noexcept",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/src/engine/plugins/plugin_motion_model.cpp",
+          "line": 73,
+          "end_line": 75,
+          "name": "name() const noexcept override",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/src/engine/plugins/plugin_navigation_provider.cpp",
+          "line": 79,
+          "end_line": 81,
+          "name": "domain() const noexcept override",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/src/engine/plugins/plugin_navigation_provider.cpp",
+          "line": 85,
+          "end_line": 87,
+          "name": "bounds() const noexcept override",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/src/engine/scheduling/query/navigation_query_control_block.cpp",
+          "line": 25,
+          "end_line": 27,
+          "name": "NavigationQueryControlBlock::id() const noexcept",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/src/engine/scheduling/query/navigation_query_control_block.cpp",
+          "line": 48,
+          "end_line": 51,
+          "name": "NavigationQueryControlBlock::cancellationFlag() const noexcept",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/src/engine/scheduling/query/navigation_query_metrics.cpp",
+          "line": 45,
+          "end_line": 47,
+          "name": "NavigationQueryMetrics::snapshot() const noexcept",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/src/ffi/abi/native_api_version.cpp",
+          "line": 12,
+          "end_line": 14,
+          "name": "BTS_NATIVE_CALL bts_native_api_version()",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/src/motion/actions/action_trajectory_ballistic.cpp",
+          "line": 16,
+          "end_line": 18,
+          "name": "duration() const noexcept override",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/src/motion/actions/action_trajectory_guided.cpp",
+          "line": 21,
+          "end_line": 23,
+          "name": "duration() const noexcept override",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/src/motion/control/formation/moving_deformation_candidates.cpp",
+          "line": 33,
+          "end_line": 35,
+          "name": "localCandidates() noexcept",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/src/motion/control/formation/moving_deformation_candidates.cpp",
+          "line": 36,
+          "end_line": 38,
+          "name": "candidates() noexcept",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/src/motion/control/formation/moving_rigid.cpp",
+          "line": 4,
+          "end_line": 6,
+          "name": "rigidWidth(float requested, float)",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/src/motion/models/navigation_motion_model.cpp",
+          "line": 114,
+          "end_line": 116,
+          "name": "GroundVehicleMotionModel::valid() const noexcept",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/src/motion/models/navigation_motion_model.cpp",
+          "line": 203,
+          "end_line": 205,
+          "name": "SixDofMotionModel::valid() const noexcept",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/src/navigation/ground/build/ground_builder_assertions.cpp",
+          "line": 28,
+          "end_line": 31,
+          "name": "* btsGroundBuildAssertFailGetCustom()",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/src/navigation/ground/ground_query_trace_scope.cpp",
+          "line": 19,
+          "end_line": 21,
+          "name": "groundQueryTraceCollectionEnabled() noexcept",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/src/navigation/ground/ground_routing_graph.cpp",
+          "line": 65,
+          "end_line": 67,
+          "name": "nodes() const noexcept override",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/src/navigation/ground/ground_routing_graph.cpp",
+          "line": 68,
+          "end_line": 70,
+          "name": "portals() const noexcept override",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/src/navigation/ground/query/ground_query_assertions.cpp",
+          "line": 30,
+          "end_line": 33,
+          "name": "* btsGroundQueryAssertFailGetCustom()",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/src/navigation/ground/query/ground_query_polygons.cpp",
+          "line": 75,
+          "end_line": 75,
+          "name": "numCollected() const",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/src/navigation/ground/query/ground_query_polygons.cpp",
+          "line": 76,
+          "end_line": 76,
+          "name": "overflowed() const",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/src/navigation/ground/query/ground_query_projection.cpp",
+          "line": 427,
+          "end_line": 427,
+          "name": "nearestRef() const",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/src/navigation/ground/query/ground_query_projection.cpp",
+          "line": 428,
+          "end_line": 428,
+          "name": "* nearestPoint() const",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/src/navigation/ground/query/ground_query_projection.cpp",
+          "line": 429,
+          "end_line": 429,
+          "name": "isOverPoly() const",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/src/navigation/providers/volume_navigation_provider.cpp",
+          "line": 134,
+          "end_line": 136,
+          "name": "VolumeNavigationProvider::domain() const noexcept",
+          "tokens": 7,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/src/navigation/providers/volume_routing_graph.cpp",
+          "line": 45,
+          "end_line": 47,
+          "name": "nodes() const noexcept override",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/src/navigation/providers/volume_routing_graph.cpp",
+          "line": 48,
+          "end_line": 50,
+          "name": "portals() const noexcept override",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/src/navigation/surface/surface_routing_graph.cpp",
+          "line": 65,
+          "end_line": 67,
+          "name": "nodes() const noexcept override",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/src/navigation/surface/surface_routing_graph.cpp",
+          "line": 68,
+          "end_line": 70,
+          "name": "portals() const noexcept override",
+          "tokens": 5,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/src/world/hierarchy/volume_hierarchy.cpp",
+          "line": 192,
+          "end_line": 194,
+          "name": "& VolumeHierarchy::occupiedNodesPerLayer() const noexcept",
+          "tokens": 5,
+          "body_parse_error": false
+        }
+      ]
+    },
+    {
+      "scope": "verification",
+      "language": "cpp",
+      "size": "empty",
+      "hash": "04b2c18ac14beb64e9bb5c0ee6f4a36d3c19a1438293be47d559fc49681a429a",
+      "occurrences": [
+        {
+          "file": "native/benchmarks/multi_domain_benchmark.cpp",
+          "line": 21,
+          "end_line": 22,
+          "name": "LinearProvider(beyond_the_stars::Aabb bounds, beyond_the_stars::VolumeId volume)",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/benchmarks/navigation_engine_benchmark.cpp",
+          "line": 27,
+          "end_line": 27,
+          "name": "BoxProvider(beyond_the_stars::Aabb bounds)",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/action_registry_reentrance_tests.cpp",
+          "line": 47,
+          "end_line": 47,
+          "name": "Handler(Probe& probe)",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/action_registry_reentrance_tests.cpp",
+          "line": 60,
+          "end_line": 60,
+          "name": "cancel(const NavigationActionContext&) noexcept override",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/action_registry_reentrance_tests.cpp",
+          "line": 67,
+          "end_line": 67,
+          "name": "CopyingFactory(Probe& value)",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/agent_route_tests.cpp",
+          "line": 20,
+          "end_line": 23,
+          "name": "BoxProvider(beyond_the_stars::NavDomain domain,\n                beyond_the_stars::Aabb bounds,\n                std::shared_ptr<std::atomic<float>> observedRadius)",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/c_api_signature_tests.cpp",
+          "line": 142,
+          "end_line": 142,
+          "name": "main()",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/cbs_catalog_engine_tests.cpp",
+          "line": 36,
+          "end_line": 36,
+          "name": "BodyWrappedConstraint(MotionPlan plan)",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/cmake/sdk_consumer/main.cpp",
+          "line": 40,
+          "end_line": 40,
+          "name": "cancel(const beyond_the_stars::NavigationActionContext&) noexcept override",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/continuous_portals_tests.cpp",
+          "line": 24,
+          "end_line": 24,
+          "name": "PortalProvider(Aabb bounds, Response response)",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/controller_recovery_tests.cpp",
+          "line": 25,
+          "end_line": 25,
+          "name": "HalfSpaceSupport(Vec3 normal, float limit)",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/domain_incremental_tests.cpp",
+          "line": 28,
+          "end_line": 28,
+          "name": "Provider(Aabb bounds)",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/engine_formation_observation_tests.cpp",
+          "line": 39,
+          "end_line": 42,
+          "name": "CopyProbe(NavigationEngine& value,\n              NavigationEngineAgentHandle handle,\n              std::shared_ptr<ProbeState> probe)",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/engine_ground_memory_tests.cpp",
+          "line": 26,
+          "end_line": 26,
+          "name": "StreamedGeometry(const std::vector<Triangle>& triangles)",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/engine_region_publication_tests.cpp",
+          "line": 47,
+          "end_line": 48,
+          "name": "Box(float offset, const NavigationEngine* engine = nullptr)",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/engine_scheduler_reentrance_tests.cpp",
+          "line": 120,
+          "end_line": 120,
+          "name": "SmallCallable(CopyObservation& value)",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/formation_parallel_tests.cpp",
+          "line": 39,
+          "end_line": 39,
+          "name": "ObservedProvider(std::shared_ptr<const Volume> volume)",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/formation_parallel_tests.cpp",
+          "line": 71,
+          "end_line": 71,
+          "name": "Exit(std::atomic_size_t& value)",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/framework_tests.cpp",
+          "line": 41,
+          "end_line": 41,
+          "name": "do_deallocate(void*, std::size_t, std::size_t) override",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/ground_trajectory_tests.cpp",
+          "line": 727,
+          "end_line": 727,
+          "name": "cancel(const NavigationActionContext&) noexcept override",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/intent_preparation_tests.cpp",
+          "line": 37,
+          "end_line": 38,
+          "name": "WorkerSupport(bool allowed = true)",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/multi_domain_cost_tests.cpp",
+          "line": 48,
+          "end_line": 48,
+          "name": "Provider(std::size_t index)",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/multi_domain_publication_tests.cpp",
+          "line": 18,
+          "end_line": 18,
+          "name": "Provider(NavDomain domain = navigation_domains::volume)",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/multi_domain_tests.cpp",
+          "line": 32,
+          "end_line": 38,
+          "name": "BoxProvider(beyond_the_stars::NavDomain domain,\n                beyond_the_stars::Aabb bounds,\n                beyond_the_stars::VolumeId volume,\n                std::uint64_t revision,\n                float minimumClearance)",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/multi_domain_tests.cpp",
+          "line": 81,
+          "end_line": 82,
+          "name": "FloorProjectionProvider(float height, float tolerance = 0, bool projectionOnly = false)",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/navigation_engine_tests.cpp",
+          "line": 46,
+          "end_line": 46,
+          "name": "BoxProvider(beyond_the_stars::Aabb bounds)",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/navigation_engine_tests.cpp",
+          "line": 289,
+          "end_line": 290,
+          "name": "ObservableProvider(beyond_the_stars::Aabb bounds, beyond_the_stars::Vec3 marker, float cost)",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/navigation_service_tests.cpp",
+          "line": 37,
+          "end_line": 38,
+          "name": "BoxProvider(beyond_the_stars::Aabb bounds, beyond_the_stars::NavDomain domain)",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/navigation_service_tests.cpp",
+          "line": 97,
+          "end_line": 97,
+          "name": "cancel(const beyond_the_stars::NavigationActionContext&) noexcept override",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/path_transfer_tests.cpp",
+          "line": 22,
+          "end_line": 22,
+          "name": "retain(void*)",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/path_transfer_tests.cpp",
+          "line": 23,
+          "end_line": 23,
+          "name": "release(void*)",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/plugin_lifecycle_tests.cpp",
+          "line": 37,
+          "end_line": 38,
+          "name": "Services(std::shared_ptr<NavigationEventSink> events = {})",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/production_runtime_tests.cpp",
+          "line": 47,
+          "end_line": 47,
+          "name": "cancel(const beyond_the_stars::NavigationActionContext&) noexcept override",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/provider_link_motion_tests.cpp",
+          "line": 123,
+          "end_line": 123,
+          "name": "LinkProvider(Path path = fixture())",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/provider_link_motion_tests.cpp",
+          "line": 281,
+          "end_line": 282,
+          "name": "RecordingAction(std::shared_ptr<std::vector<NavigationProviderLink>> calls)",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/provider_link_motion_tests.cpp",
+          "line": 292,
+          "end_line": 292,
+          "name": "cancel(const NavigationActionContext&) noexcept override",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/public_contracts_tests.cpp",
+          "line": 14,
+          "end_line": 14,
+          "name": "expanded(beyond_the_stars::VolumeId, beyond_the_stars::Int3, float) noexcept override",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/query_scratch_memory_tests.cpp",
+          "line": 156,
+          "end_line": 156,
+          "name": "do_deallocate(void*, std::size_t, std::size_t) override",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/query_scratch_memory_tests.cpp",
+          "line": 324,
+          "end_line": 324,
+          "name": "ReclaimBudget()",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/route_publication_tests.cpp",
+          "line": 51,
+          "end_line": 52,
+          "name": "PublishedProvider(Aabb area = {{0, -2, -2}, {10, 2, 2}}, bool support = false)",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/spatial_runtime_tests.cpp",
+          "line": 27,
+          "end_line": 28,
+          "name": "BoxProvider(beyond_the_stars::Aabb bounds, beyond_the_stars::NavDomain domain)",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/spatial_runtime_tests.cpp",
+          "line": 66,
+          "end_line": 68,
+          "name": "GuidedPublicationConstraint(const TrajectoryConstraint& collision,\r\n                                         std::function<void()> mutation = {})",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/src/navigation_test_volume.cpp",
+          "line": 87,
+          "end_line": 88,
+          "name": "NavigationTestVolume::NavigationTestVolume(NavigationTestVolumeSettings settings)",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/volume_query_tests.cpp",
+          "line": 85,
+          "end_line": 85,
+          "name": "MutatingProjectionResource(beyond_the_stars::Volume& volume)",
+          "tokens": 2,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/volume_query_tests.cpp",
+          "line": 111,
+          "end_line": 112,
+          "name": "ProjectionReclaimBudget(beyond_the_stars::Volume& volume)",
+          "tokens": 2,
+          "body_parse_error": false
+        }
+      ]
+    },
+    {
+      "scope": "verification",
+      "language": "cpp",
+      "size": "short",
+      "hash": "6fcfff3fe4f0f866d2c275fe56465eef9647e018800fc131b91bef99219415ee",
+      "occurrences": [
+        {
+          "file": "native/tests/action_lifecycle_tests.cpp",
+          "line": 37,
+          "end_line": 41,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/agent_route_tests.cpp",
+          "line": 12,
+          "end_line": 16,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/avoidance_tests.cpp",
+          "line": 11,
+          "end_line": 15,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/c_api_exceptions_tests.cpp",
+          "line": 36,
+          "end_line": 40,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/continuous_portals_tests.cpp",
+          "line": 57,
+          "end_line": 61,
+          "name": "require(bool value, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/corridor_geometry_tests.cpp",
+          "line": 15,
+          "end_line": 19,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/corridor_view_tests.cpp",
+          "line": 22,
+          "end_line": 26,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/dynamic_navigation_tests.cpp",
+          "line": 8,
+          "end_line": 12,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/engine_async_publication_tests.cpp",
+          "line": 39,
+          "end_line": 43,
+          "name": "require(bool value, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/engine_ground_memory_tests.cpp",
+          "line": 38,
+          "end_line": 42,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/engine_obstacle_publication_tests.cpp",
+          "line": 28,
+          "end_line": 32,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/engine_region_publication_tests.cpp",
+          "line": 39,
+          "end_line": 43,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/engine_scheduler_memory_tests.cpp",
+          "line": 34,
+          "end_line": 38,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/ffi_transport_tests.cpp",
+          "line": 18,
+          "end_line": 22,
+          "name": "require(bool value, std::string_view message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/graph_metadata_memory_tests.cpp",
+          "line": 38,
+          "end_line": 42,
+          "name": "require(bool value, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/ground_path_support_tests.cpp",
+          "line": 13,
+          "end_line": 17,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/ground_portal_tests.cpp",
+          "line": 19,
+          "end_line": 23,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/ground_publication_failure_tests.cpp",
+          "line": 44,
+          "end_line": 48,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/ground_refinement_cache_tests.cpp",
+          "line": 20,
+          "end_line": 24,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/ground_streaming_tests.cpp",
+          "line": 18,
+          "end_line": 22,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/ground_tests.cpp",
+          "line": 24,
+          "end_line": 28,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/ground_trajectory_tests.cpp",
+          "line": 39,
+          "end_line": 43,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/incremental_topology_tests.cpp",
+          "line": 13,
+          "end_line": 17,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/inspection_tests.cpp",
+          "line": 31,
+          "end_line": 35,
+          "name": "require(bool value, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/kinematic_link_builder_tests.cpp",
+          "line": 22,
+          "end_line": 26,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/managed_cache_tests.cpp",
+          "line": 35,
+          "end_line": 39,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/math_svo_tests.cpp",
+          "line": 16,
+          "end_line": 20,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/motion_route_tests.cpp",
+          "line": 23,
+          "end_line": 27,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/movement_controller_tests.cpp",
+          "line": 22,
+          "end_line": 26,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/multi_domain_tests.cpp",
+          "line": 24,
+          "end_line": 28,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/navigation_engine_tests.cpp",
+          "line": 38,
+          "end_line": 42,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/navigation_service_tests.cpp",
+          "line": 20,
+          "end_line": 24,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/navigator_tests.cpp",
+          "line": 15,
+          "end_line": 19,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/path_composition_tests.cpp",
+          "line": 15,
+          "end_line": 19,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/path_following_tests.cpp",
+          "line": 13,
+          "end_line": 17,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/pathfinding_tests.cpp",
+          "line": 22,
+          "end_line": 26,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/plugin_host_tests.cpp",
+          "line": 14,
+          "end_line": 18,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/plugin_query_contract_tests.cpp",
+          "line": 22,
+          "end_line": 26,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/production_runtime_tests.cpp",
+          "line": 19,
+          "end_line": 23,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/provider_link_motion_tests.cpp",
+          "line": 31,
+          "end_line": 35,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/query_policy_tests.cpp",
+          "line": 34,
+          "end_line": 38,
+          "name": "require(bool value, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/query_scheduler_tests.cpp",
+          "line": 17,
+          "end_line": 21,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/query_scratch_memory_tests.cpp",
+          "line": 45,
+          "end_line": 49,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/registry_pipeline_tests.cpp",
+          "line": 12,
+          "end_line": 16,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/residency_tests.cpp",
+          "line": 28,
+          "end_line": 32,
+          "name": "check(bool value, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/route_publication_tests.cpp",
+          "line": 30,
+          "end_line": 34,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/runtime_scalability_tests.cpp",
+          "line": 14,
+          "end_line": 18,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/semantic_navigation_tests.cpp",
+          "line": 9,
+          "end_line": 13,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/spatial_runtime_tests.cpp",
+          "line": 19,
+          "end_line": 23,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/surface_navigation_tests.cpp",
+          "line": 21,
+          "end_line": 25,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/tactical_navigation_tests.cpp",
+          "line": 8,
+          "end_line": 12,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/topology_tests.cpp",
+          "line": 12,
+          "end_line": 16,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/trajectory_shape_tests.cpp",
+          "line": 13,
+          "end_line": 17,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/upstream_parity_tests.cpp",
+          "line": 12,
+          "end_line": 16,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/volume_motion_tests.cpp",
+          "line": 25,
+          "end_line": 29,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/world_state_tests.cpp",
+          "line": 13,
+          "end_line": 17,
+          "name": "require(bool condition, const char* message)",
+          "tokens": 20,
+          "body_parse_error": false
+        }
+      ]
+    },
+    {
+      "scope": "verification",
+      "language": "cpp",
+      "size": "short",
+      "hash": "9c834bac82c482d09c72843d224d30e7b09a264cc19cb7637581646dd477adc9",
+      "occurrences": [
+        {
+          "file": "native/tests/controller_recovery_tests.cpp",
+          "line": 26,
+          "end_line": 28,
+          "name": "stamp() const override",
+          "tokens": 13,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/moving_deformation_tests.cpp",
+          "line": 32,
+          "end_line": 34,
+          "name": "stamp() const override",
+          "tokens": 13,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/smoothing_tests.cpp",
+          "line": 26,
+          "end_line": 28,
+          "name": "stamp() const override",
+          "tokens": 13,
+          "body_parse_error": false
+        }
+      ]
+    },
+    {
+      "scope": "verification",
+      "language": "cpp",
+      "size": "short",
+      "hash": "b5bf629f9527b9a48495d03d634ac30e2a74100949a0632fb5d6a95cb41f6716",
+      "occurrences": [
+        {
+          "file": "native/tests/controller_recovery_tests.cpp",
+          "line": 29,
+          "end_line": 31,
+          "name": "contains(Vec3 p) const override",
+          "tokens": 18,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/tests/steering_visibility_tests.cpp",
+          "line": 27,
+          "end_line": 29,
+          "name": "contains(Vec3 p) const override",
+          "tokens": 18,
+          "body_parse_error": false
+        }
+      ]
+    }
+  ],
+  "parse_errors": [
+    {
+      "file": "native/include/beyond_the_stars/motion/control/movement_controller.h",
+      "errors": [
+        {
+          "line": 86,
+          "end_line": 86,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 87,
+          "end_line": 87,
+          "kind": "type_identifier"
+        }
+      ]
+    }
+  ]
+}

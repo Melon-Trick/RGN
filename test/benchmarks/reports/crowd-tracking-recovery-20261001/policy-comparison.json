@@ -1,0 +1,1268 @@
+[
+  {
+    "case": "doorway64",
+    "order": "forward",
+    "title": "Passage de 6 m · 64",
+    "agents": 64,
+    "scene_sha256": "0679b6ae533f51bece26d5bcd0c312773bf6eb84712c02b372e9512aeac35f29",
+    "navigation_passed": false,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 5.575915147026933e-05,
+    "closest_pair": {
+      "agents": [
+        28,
+        29
+      ],
+      "step": 397,
+      "fraction": 0.33629133992800453
+    },
+    "returncode": 1,
+    "navigation": "failed",
+    "physics": "not_simulated",
+    "arrived": 23,
+    "steps": 704,
+    "simulation_s": 11.733333945274353,
+    "build_ms": 38.0977,
+    "last_step_ms": 26.3726,
+    "failures": [
+      {
+        "name": "Agent 29",
+        "failure": {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            10.21784782409668,
+            -0.7525418996810913,
+            0.20000001788139343
+          ],
+          "seconds": 11.733333945274353,
+          "step": 704
+        }
+      }
+    ],
+    "wall_seconds": 30.375,
+    "passed": false,
+    "policy": "orca-stopping",
+    "report_sha256": "2d103847dc089c76be6c7baa2dbd8d45ada719266a6f9bd2cae72a06a246672e",
+    "report_path": "build/crowd-maneuvers-20261001/policy-comparison/orca-stopping/doorway64/report.json",
+    "reservation_first_status": null,
+    "intent_runtime": {
+      "admissions": {
+        "forecast": 704,
+        "none": 0,
+        "reactive": 0,
+        "retained_forecast": 0
+      },
+      "forecast_steps": 3405265,
+      "last": {
+        "admission": "forecast",
+        "agent": 0,
+        "conflict_seconds": 0.0,
+        "forecast_status": 0,
+        "other_agent": 0,
+        "reactive": {
+          "agent": 0,
+          "iterations": 0,
+          "status": "success"
+        },
+        "reused_refusal": false,
+        "status": "success"
+      },
+      "outcomes": {
+        "budget_exhausted": 0,
+        "conflict": 0,
+        "forecast_rejected": 0,
+        "interrupted": 0,
+        "invalid_input": 0,
+        "not_requested": 0,
+        "physical_rejected": 0,
+        "stale": 0,
+        "success": 704,
+        "unsupported_capability": 0
+      },
+      "paced_refusals": 0,
+      "pair_checks": 11429431,
+      "peak_retained_bytes": 435792
+    }
+  },
+  {
+    "case": "island64",
+    "order": "forward",
+    "title": "Contournement du vide · 64",
+    "agents": 64,
+    "scene_sha256": "b3f3a025b3a67338595740618890a76fe5b86dff0291e0b11fbed395b27b2a12",
+    "navigation_passed": false,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 4.9030107280190194e-05,
+    "closest_pair": {
+      "agents": [
+        51,
+        59
+      ],
+      "step": 209,
+      "fraction": 1.0
+    },
+    "returncode": 1,
+    "navigation": "failed",
+    "physics": "not_simulated",
+    "arrived": 0,
+    "steps": 255,
+    "simulation_s": 4.250000221654773,
+    "build_ms": 116.321,
+    "last_step_ms": 47.0812,
+    "failures": [
+      {
+        "name": "Agent 61",
+        "failure": {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            -4.700413227081299,
+            2.5891993045806885,
+            0.20000001788139343
+          ],
+          "seconds": 4.250000221654773,
+          "step": 255
+        }
+      }
+    ],
+    "wall_seconds": 9.59299999999348,
+    "passed": false,
+    "policy": "orca-stopping",
+    "report_sha256": "063642dc7eccac139b6f61ed05e8ef520974fffa02a41ebb3564aaf80c921a44",
+    "report_path": "build/crowd-maneuvers-20261001/policy-comparison/orca-stopping/island64/report.json",
+    "reservation_first_status": null,
+    "intent_runtime": {
+      "admissions": {
+        "forecast": 255,
+        "none": 0,
+        "reactive": 0,
+        "retained_forecast": 0
+      },
+      "forecast_steps": 1259511,
+      "last": {
+        "admission": "forecast",
+        "agent": 0,
+        "conflict_seconds": 0.0,
+        "forecast_status": 0,
+        "other_agent": 0,
+        "reactive": {
+          "agent": 0,
+          "iterations": 0,
+          "status": "success"
+        },
+        "reused_refusal": false,
+        "status": "success"
+      },
+      "outcomes": {
+        "budget_exhausted": 0,
+        "conflict": 0,
+        "forecast_rejected": 0,
+        "interrupted": 0,
+        "invalid_input": 0,
+        "not_requested": 0,
+        "physical_rejected": 0,
+        "stale": 0,
+        "success": 255,
+        "unsupported_capability": 0
+      },
+      "paced_refusals": 0,
+      "pair_checks": 3585654,
+      "peak_retained_bytes": 435792
+    }
+  },
+  {
+    "case": "counterflow64",
+    "order": "forward",
+    "title": "Flux opposés · 64",
+    "agents": 64,
+    "scene_sha256": "d254c57c3ff56a1c894d6022966bf037fe7c9338498004e500da5b8f815762d7",
+    "navigation_passed": false,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 8.765134976718159e-06,
+    "closest_pair": {
+      "agents": [
+        40,
+        56
+      ],
+      "step": 421,
+      "fraction": 1.0
+    },
+    "returncode": 1,
+    "navigation": "failed",
+    "physics": "not_simulated",
+    "arrived": 0,
+    "steps": 449,
+    "simulation_s": 7.48333372361958,
+    "build_ms": 37.222,
+    "last_step_ms": 28.4774,
+    "failures": [
+      {
+        "name": "Agent 51",
+        "failure": {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            -0.24509388208389282,
+            -1.7512078285217285,
+            0.20000001788139343
+          ],
+          "seconds": 7.48333372361958,
+          "step": 449
+        }
+      },
+      {
+        "name": "Agent 52",
+        "failure": {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            0.2806990444660187,
+            -1.4619784355163574,
+            0.20000001788139343
+          ],
+          "seconds": 7.48333372361958,
+          "step": 449
+        }
+      },
+      {
+        "name": "Agent 55",
+        "failure": {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            -0.2674606740474701,
+            -0.4547513425350189,
+            0.20000001788139343
+          ],
+          "seconds": 7.48333372361958,
+          "step": 449
+        }
+      },
+      {
+        "name": "Agent 56",
+        "failure": {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            0.24798065423965454,
+            -0.14741890132427216,
+            0.20000001788139343
+          ],
+          "seconds": 7.48333372361958,
+          "step": 449
+        }
+      },
+      {
+        "name": "Agent 57",
+        "failure": {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            -0.23703895509243011,
+            0.20582139492034912,
+            0.20000001788139343
+          ],
+          "seconds": 7.48333372361958,
+          "step": 449
+        }
+      },
+      {
+        "name": "Agent 58",
+        "failure": {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            0.25123995542526245,
+            0.5546585917472839,
+            0.20000001788139343
+          ],
+          "seconds": 7.48333372361958,
+          "step": 449
+        }
+      },
+      {
+        "name": "Agent 61",
+        "failure": {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            -0.25851911306381226,
+            1.4672727584838867,
+            0.20000001788139343
+          ],
+          "seconds": 7.48333372361958,
+          "step": 449
+        }
+      },
+      {
+        "name": "Agent 62",
+        "failure": {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            0.26330986618995667,
+            1.7635364532470703,
+            0.20000001788139343
+          ],
+          "seconds": 7.48333372361958,
+          "step": 449
+        }
+      }
+    ],
+    "wall_seconds": 12.5,
+    "passed": false,
+    "policy": "orca-stopping",
+    "report_sha256": "003bd2b5ec26b3c374151cc60e5888126f468f7ced1c7377597673685296b68e",
+    "report_path": "build/crowd-maneuvers-20261001/policy-comparison/orca-stopping/counterflow64/report.json",
+    "reservation_first_status": null,
+    "intent_runtime": {
+      "admissions": {
+        "forecast": 449,
+        "none": 0,
+        "reactive": 0,
+        "retained_forecast": 0
+      },
+      "forecast_steps": 2010778,
+      "last": {
+        "admission": "forecast",
+        "agent": 0,
+        "conflict_seconds": 0.0,
+        "forecast_status": 0,
+        "other_agent": 0,
+        "reactive": {
+          "agent": 0,
+          "iterations": 0,
+          "status": "success"
+        },
+        "reused_refusal": false,
+        "status": "success"
+      },
+      "outcomes": {
+        "budget_exhausted": 0,
+        "conflict": 0,
+        "forecast_rejected": 0,
+        "interrupted": 0,
+        "invalid_input": 0,
+        "not_requested": 0,
+        "physical_rejected": 0,
+        "stale": 0,
+        "success": 449,
+        "unsupported_capability": 0
+      },
+      "paced_refusals": 0,
+      "pair_checks": 4765929,
+      "peak_retained_bytes": 436560
+    }
+  },
+  {
+    "case": "doorway64",
+    "order": "forward",
+    "title": "Passage de 6 m · 64",
+    "agents": 64,
+    "scene_sha256": "7f0d96eaea6536f11c85c41aa37afe6b218866958d32f7c02908f2660fa7ebae",
+    "navigation_passed": false,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.5712945585510578,
+    "closest_pair": {
+      "agents": [
+        58,
+        59
+      ],
+      "step": 43,
+      "fraction": 0.5852087736759551
+    },
+    "returncode": 1,
+    "navigation": "failed",
+    "physics": "not_simulated",
+    "arrived": 0,
+    "steps": 44,
+    "simulation_s": 0.7333333715796471,
+    "build_ms": 39.6222,
+    "last_step_ms": 3.0119,
+    "failures": [
+      {
+        "name": "Agent 17",
+        "failure": {
+          "code": "invalid_command",
+          "explanation": "Commande invalide",
+          "penetration_m": 0.0,
+          "position": [
+            -18.951866149902344,
+            -4.532588005065918,
+            0.20000001788139343
+          ],
+          "seconds": 0.7333333715796471,
+          "step": 44
+        }
+      }
+    ],
+    "wall_seconds": 0.5780000000086147,
+    "passed": false,
+    "policy": "orca-reactive",
+    "report_sha256": "6ce87b329f037773c24bd148e4c88531335b3de415b5ac21d5acdd5c2349d18f",
+    "report_path": "build/crowd-maneuvers-20261001/policy-comparison/orca-reactive/doorway64/report.json",
+    "reservation_first_status": null,
+    "intent_runtime": {
+      "admissions": {
+        "forecast": 0,
+        "none": 0,
+        "reactive": 44,
+        "retained_forecast": 0
+      },
+      "forecast_steps": 0,
+      "last": {
+        "admission": "reactive",
+        "agent": 0,
+        "conflict_seconds": 0.0,
+        "forecast_status": 3,
+        "other_agent": 0,
+        "reactive": {
+          "agent": 0,
+          "iterations": 392,
+          "status": "success"
+        },
+        "reused_refusal": false,
+        "status": "not_requested"
+      },
+      "outcomes": {
+        "budget_exhausted": 0,
+        "conflict": 0,
+        "forecast_rejected": 0,
+        "interrupted": 0,
+        "invalid_input": 0,
+        "not_requested": 44,
+        "physical_rejected": 0,
+        "stale": 0,
+        "success": 0,
+        "unsupported_capability": 0
+      },
+      "paced_refusals": 0,
+      "pair_checks": 0,
+      "peak_retained_bytes": 0
+    }
+  },
+  {
+    "case": "island64",
+    "order": "forward",
+    "title": "Contournement du vide · 64",
+    "agents": 64,
+    "scene_sha256": "9fc0daeaeee09928c4136d61368f2623fdb96c8e63ededd3575247778c1351c0",
+    "navigation_passed": false,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.6451726230918042,
+    "closest_pair": {
+      "agents": [
+        59,
+        60
+      ],
+      "step": 7,
+      "fraction": 1.0
+    },
+    "returncode": 1,
+    "navigation": "failed",
+    "physics": "not_simulated",
+    "arrived": 0,
+    "steps": 8,
+    "simulation_s": 0.13333334028720856,
+    "build_ms": 120.4287,
+    "last_step_ms": 1.2241,
+    "failures": [
+      {
+        "name": "Agent 62",
+        "failure": {
+          "code": "physical_avoidance_refused",
+          "explanation": "Pas physique reciproque refuse",
+          "penetration_m": 0.0,
+          "position": [
+            -12.171794891357422,
+            1.8771451711654663,
+            0.20000001788139343
+          ],
+          "seconds": 0.13333334028720856,
+          "step": 8
+        }
+      }
+    ],
+    "wall_seconds": 0.29699999999138527,
+    "passed": false,
+    "policy": "orca-reactive",
+    "report_sha256": "3ff29bbbb2b2d7fc47c112a801ecdfbd7aae8b7620390a484c976376a61104fd",
+    "report_path": "build/crowd-maneuvers-20261001/policy-comparison/orca-reactive/island64/report.json",
+    "reservation_first_status": null,
+    "intent_runtime": {
+      "admissions": {
+        "forecast": 0,
+        "none": 1,
+        "reactive": 8,
+        "retained_forecast": 0
+      },
+      "forecast_steps": 0,
+      "last": {
+        "admission": "none",
+        "agent": 0,
+        "conflict_seconds": 0.0,
+        "forecast_status": 3,
+        "other_agent": 0,
+        "reactive": {
+          "agent": 62,
+          "iterations": 388,
+          "status": "budget_exhausted"
+        },
+        "reused_refusal": false,
+        "status": "not_requested"
+      },
+      "outcomes": {
+        "budget_exhausted": 0,
+        "conflict": 0,
+        "forecast_rejected": 0,
+        "interrupted": 0,
+        "invalid_input": 0,
+        "not_requested": 9,
+        "physical_rejected": 0,
+        "stale": 0,
+        "success": 0,
+        "unsupported_capability": 0
+      },
+      "paced_refusals": 0,
+      "pair_checks": 0,
+      "peak_retained_bytes": 0
+    }
+  },
+  {
+    "case": "counterflow64",
+    "order": "forward",
+    "title": "Flux opposés · 64",
+    "agents": 64,
+    "scene_sha256": "841e84364d2122d92dec744292a254ac3e095fdafd80a13103906a4fabb7ec62",
+    "navigation_passed": false,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.5499254103356666,
+    "closest_pair": {
+      "agents": [
+        18,
+        20
+      ],
+      "step": 54,
+      "fraction": 1.0
+    },
+    "returncode": 1,
+    "navigation": "failed",
+    "physics": "not_simulated",
+    "arrived": 0,
+    "steps": 55,
+    "simulation_s": 0.9166667144745588,
+    "build_ms": 34.7861,
+    "last_step_ms": 1.3512,
+    "failures": [
+      {
+        "name": "Agent 40",
+        "failure": {
+          "code": "physical_avoidance_refused",
+          "explanation": "Pas physique reciproque refuse",
+          "penetration_m": 0.0,
+          "position": [
+            18.635583877563477,
+            -0.8134881258010864,
+            0.20000001788139343
+          ],
+          "seconds": 0.9166667144745588,
+          "step": 55
+        }
+      }
+    ],
+    "wall_seconds": 0.5320000000065193,
+    "passed": false,
+    "policy": "orca-reactive",
+    "report_sha256": "39b61597ae343cf01dfae886101185363153b2986acfb720553f585353806bc7",
+    "report_path": "build/crowd-maneuvers-20261001/policy-comparison/orca-reactive/counterflow64/report.json",
+    "reservation_first_status": null,
+    "intent_runtime": {
+      "admissions": {
+        "forecast": 0,
+        "none": 1,
+        "reactive": 55,
+        "retained_forecast": 0
+      },
+      "forecast_steps": 0,
+      "last": {
+        "admission": "none",
+        "agent": 0,
+        "conflict_seconds": 0.0,
+        "forecast_status": 3,
+        "other_agent": 0,
+        "reactive": {
+          "agent": 40,
+          "iterations": 596,
+          "status": "budget_exhausted"
+        },
+        "reused_refusal": false,
+        "status": "not_requested"
+      },
+      "outcomes": {
+        "budget_exhausted": 0,
+        "conflict": 0,
+        "forecast_rejected": 0,
+        "interrupted": 0,
+        "invalid_input": 0,
+        "not_requested": 56,
+        "physical_rejected": 0,
+        "stale": 0,
+        "success": 0,
+        "unsupported_capability": 0
+      },
+      "paced_refusals": 0,
+      "pair_checks": 0,
+      "peak_retained_bytes": 0
+    }
+  },
+  {
+    "case": "doorway64",
+    "order": "forward",
+    "title": "Passage de 6 m · 64",
+    "agents": 64,
+    "scene_sha256": "3c695bfee619350c9d6922ad89cb8a200b3266834dbb69348bcb0e9aa2156186",
+    "navigation_passed": false,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 5.575915147026933e-05,
+    "closest_pair": {
+      "agents": [
+        28,
+        29
+      ],
+      "step": 397,
+      "fraction": 0.33629133992800453
+    },
+    "returncode": 1,
+    "navigation": "failed",
+    "physics": "not_simulated",
+    "arrived": 24,
+    "steps": 707,
+    "simulation_s": 11.783333947882056,
+    "build_ms": 41.1989,
+    "last_step_ms": 25.3421,
+    "failures": [
+      {
+        "name": "Agent 45",
+        "failure": {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            11.902630805969238,
+            -0.1872396171092987,
+            0.20000001788139343
+          ],
+          "seconds": 11.783333947882056,
+          "step": 707
+        }
+      }
+    ],
+    "wall_seconds": 25.71899999998277,
+    "passed": false,
+    "policy": "traffic",
+    "report_sha256": "3936bf5ef1701eccc74f991f1a52191da3f5fd68d05031d053691aec6427875b",
+    "report_path": "build/crowd-maneuvers-20261001/policy-comparison/traffic/doorway64/report.json",
+    "reservation_first_status": null,
+    "intent_runtime": {
+      "admissions": {
+        "forecast": 707,
+        "none": 0,
+        "reactive": 0,
+        "retained_forecast": 0
+      },
+      "forecast_steps": 3451840,
+      "last": {
+        "admission": "forecast",
+        "agent": 0,
+        "conflict_seconds": 0.0,
+        "forecast_status": 0,
+        "other_agent": 0,
+        "reactive": {
+          "agent": 0,
+          "iterations": 0,
+          "status": "success"
+        },
+        "reused_refusal": false,
+        "status": "success"
+      },
+      "outcomes": {
+        "budget_exhausted": 0,
+        "conflict": 0,
+        "forecast_rejected": 0,
+        "interrupted": 0,
+        "invalid_input": 0,
+        "not_requested": 0,
+        "physical_rejected": 0,
+        "stale": 0,
+        "success": 707,
+        "unsupported_capability": 0
+      },
+      "paced_refusals": 0,
+      "pair_checks": 11598539,
+      "peak_retained_bytes": 435792
+    }
+  },
+  {
+    "case": "island64",
+    "order": "forward",
+    "title": "Contournement du vide · 64",
+    "agents": 64,
+    "scene_sha256": "8932e87acc95a236680c011f1f78e88e6d6b37be927457fc558cabdeb3fcc91b",
+    "navigation_passed": false,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.0002815950324819294,
+    "closest_pair": {
+      "agents": [
+        49,
+        50
+      ],
+      "step": 119,
+      "fraction": 1.0
+    },
+    "returncode": 1,
+    "navigation": "failed",
+    "physics": "not_simulated",
+    "arrived": 0,
+    "steps": 120,
+    "simulation_s": 2.0000001043081284,
+    "build_ms": 117.6716,
+    "last_step_ms": 12.6097,
+    "failures": [
+      {
+        "name": "Agent 5",
+        "failure": {
+          "code": "physical_intent_refused",
+          "explanation": "Admission des intentions physiques refusee",
+          "penetration_m": 0.0,
+          "position": [
+            -16.867151260375977,
+            -0.6438800096511841,
+            0.20000001788139343
+          ],
+          "seconds": 2.0000001043081284,
+          "step": 120
+        }
+      }
+    ],
+    "wall_seconds": 2.687000000005355,
+    "passed": false,
+    "policy": "traffic",
+    "report_sha256": "428692e6c77517b227caec1ac192cb2fd8fc296ae245f5a6017de0449d0ba910",
+    "report_path": "build/crowd-maneuvers-20261001/policy-comparison/traffic/island64/report.json",
+    "reservation_first_status": null,
+    "intent_runtime": {
+      "admissions": {
+        "forecast": 120,
+        "none": 1,
+        "reactive": 0,
+        "retained_forecast": 0
+      },
+      "forecast_steps": 506248,
+      "last": {
+        "admission": "none",
+        "agent": 5,
+        "conflict_seconds": 0.0,
+        "forecast_status": 2,
+        "other_agent": 0,
+        "reactive": {
+          "agent": 1,
+          "iterations": 9349,
+          "status": "budget_exhausted"
+        },
+        "reused_refusal": false,
+        "status": "forecast_rejected"
+      },
+      "outcomes": {
+        "budget_exhausted": 0,
+        "conflict": 0,
+        "forecast_rejected": 1,
+        "interrupted": 0,
+        "invalid_input": 0,
+        "not_requested": 0,
+        "physical_rejected": 0,
+        "stale": 0,
+        "success": 120,
+        "unsupported_capability": 0
+      },
+      "paced_refusals": 0,
+      "pair_checks": 932849,
+      "peak_retained_bytes": 435792
+    }
+  },
+  {
+    "case": "counterflow64",
+    "order": "forward",
+    "title": "Flux opposés · 64",
+    "agents": 64,
+    "scene_sha256": "f31ddc1c697c7bfea4d3d582a80fd56ac176bd76d94d5628380ea1760b0e1dea",
+    "navigation_passed": false,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 8.765134976718159e-06,
+    "closest_pair": {
+      "agents": [
+        40,
+        56
+      ],
+      "step": 421,
+      "fraction": 1.0
+    },
+    "returncode": 1,
+    "navigation": "failed",
+    "physics": "not_simulated",
+    "arrived": 0,
+    "steps": 449,
+    "simulation_s": 7.48333372361958,
+    "build_ms": 34.9361,
+    "last_step_ms": 18.0096,
+    "failures": [
+      {
+        "name": "Agent 51",
+        "failure": {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            -0.24509388208389282,
+            -1.7512078285217285,
+            0.20000001788139343
+          ],
+          "seconds": 7.48333372361958,
+          "step": 449
+        }
+      },
+      {
+        "name": "Agent 52",
+        "failure": {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            0.2806990444660187,
+            -1.4619784355163574,
+            0.20000001788139343
+          ],
+          "seconds": 7.48333372361958,
+          "step": 449
+        }
+      },
+      {
+        "name": "Agent 55",
+        "failure": {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            -0.2674606740474701,
+            -0.4547513425350189,
+            0.20000001788139343
+          ],
+          "seconds": 7.48333372361958,
+          "step": 449
+        }
+      },
+      {
+        "name": "Agent 56",
+        "failure": {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            0.24798065423965454,
+            -0.14741890132427216,
+            0.20000001788139343
+          ],
+          "seconds": 7.48333372361958,
+          "step": 449
+        }
+      },
+      {
+        "name": "Agent 57",
+        "failure": {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            -0.23703895509243011,
+            0.20582139492034912,
+            0.20000001788139343
+          ],
+          "seconds": 7.48333372361958,
+          "step": 449
+        }
+      },
+      {
+        "name": "Agent 58",
+        "failure": {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            0.25123995542526245,
+            0.5546585917472839,
+            0.20000001788139343
+          ],
+          "seconds": 7.48333372361958,
+          "step": 449
+        }
+      },
+      {
+        "name": "Agent 61",
+        "failure": {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            -0.25851911306381226,
+            1.4672727584838867,
+            0.20000001788139343
+          ],
+          "seconds": 7.48333372361958,
+          "step": 449
+        }
+      },
+      {
+        "name": "Agent 62",
+        "failure": {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            0.26330986618995667,
+            1.7635364532470703,
+            0.20000001788139343
+          ],
+          "seconds": 7.48333372361958,
+          "step": 449
+        }
+      }
+    ],
+    "wall_seconds": 13.89000000001397,
+    "passed": false,
+    "policy": "traffic",
+    "report_sha256": "f0dde9ceebe18de1ed5cfd72b6b62d655f3e98fd3a92bebec4505441e9e7a8e2",
+    "report_path": "build/crowd-maneuvers-20261001/policy-comparison/traffic/counterflow64/report.json",
+    "reservation_first_status": null,
+    "intent_runtime": {
+      "admissions": {
+        "forecast": 449,
+        "none": 0,
+        "reactive": 0,
+        "retained_forecast": 0
+      },
+      "forecast_steps": 2010778,
+      "last": {
+        "admission": "forecast",
+        "agent": 0,
+        "conflict_seconds": 0.0,
+        "forecast_status": 0,
+        "other_agent": 0,
+        "reactive": {
+          "agent": 0,
+          "iterations": 0,
+          "status": "success"
+        },
+        "reused_refusal": false,
+        "status": "success"
+      },
+      "outcomes": {
+        "budget_exhausted": 0,
+        "conflict": 0,
+        "forecast_rejected": 0,
+        "interrupted": 0,
+        "invalid_input": 0,
+        "not_requested": 0,
+        "physical_rejected": 0,
+        "stale": 0,
+        "success": 449,
+        "unsupported_capability": 0
+      },
+      "paced_refusals": 0,
+      "pair_checks": 4765929,
+      "peak_retained_bytes": 436560
+    }
+  },
+  {
+    "case": "doorway64",
+    "order": "forward",
+    "title": "Passage de 6 m · 64",
+    "agents": 64,
+    "scene_sha256": "cf605f255d82d069c3dde72ee1d0f9132e1dd3a499cfa10295de1212e4c5e6d3",
+    "navigation_passed": false,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.6499999761581421,
+    "closest_pair": {
+      "agents": [
+        0,
+        1
+      ],
+      "step": 0,
+      "fraction": 0.0
+    },
+    "returncode": 1,
+    "navigation": "failed",
+    "physics": "not_simulated",
+    "arrived": 0,
+    "steps": 0,
+    "simulation_s": 0.0,
+    "build_ms": 164.8099,
+    "last_step_ms": 0.0,
+    "failures": [
+      {
+        "name": "Agent 1",
+        "failure": {
+          "code": "reservation_schedule_failed",
+          "explanation": "Aucun creneau reserve",
+          "penetration_m": 0.0,
+          "position": [
+            -22.0,
+            -4.375,
+            0.20000001788139343
+          ],
+          "seconds": 0.0,
+          "step": 0
+        }
+      }
+    ],
+    "wall_seconds": 0.2659999999741558,
+    "passed": false,
+    "policy": "reserved-priority",
+    "report_sha256": "8e608993d761d7b3711b8404bb881904f56c591c19de4d1084f37740dd270331",
+    "report_path": "build/crowd-maneuvers-20261001/policy-comparison/reserved-priority/doorway64/report.json",
+    "reservation_first_status": 4,
+    "intent_runtime": {
+      "admissions": {
+        "forecast": 0,
+        "none": 0,
+        "reactive": 0,
+        "retained_forecast": 0
+      },
+      "forecast_steps": 0,
+      "last": {
+        "admission": "none",
+        "agent": 0,
+        "conflict_seconds": 0.0,
+        "forecast_status": 3,
+        "other_agent": 0,
+        "reactive": {
+          "agent": 0,
+          "iterations": 0,
+          "status": "success"
+        },
+        "reused_refusal": false,
+        "status": "not_requested"
+      },
+      "outcomes": {
+        "budget_exhausted": 0,
+        "conflict": 0,
+        "forecast_rejected": 0,
+        "interrupted": 0,
+        "invalid_input": 0,
+        "not_requested": 0,
+        "physical_rejected": 0,
+        "stale": 0,
+        "success": 0,
+        "unsupported_capability": 0
+      },
+      "paced_refusals": 0,
+      "pair_checks": 0,
+      "peak_retained_bytes": 0
+    }
+  },
+  {
+    "case": "island64",
+    "order": "forward",
+    "title": "Contournement du vide · 64",
+    "agents": 64,
+    "scene_sha256": "4f7accc70b6b1dfb7e82a2f40aa9eacde25fa6cfec5bf4a07e8755929bb53024",
+    "navigation_passed": false,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.6499999761581421,
+    "closest_pair": {
+      "agents": [
+        0,
+        1
+      ],
+      "step": 0,
+      "fraction": 0.0
+    },
+    "returncode": 1,
+    "navigation": "failed",
+    "physics": "not_simulated",
+    "arrived": 0,
+    "steps": 0,
+    "simulation_s": 0.0,
+    "build_ms": 238.8241,
+    "last_step_ms": 0.0,
+    "failures": [
+      {
+        "name": "Agent 1",
+        "failure": {
+          "code": "reservation_schedule_failed",
+          "explanation": "Aucun creneau reserve",
+          "penetration_m": 0.0,
+          "position": [
+            -22.0,
+            -4.375,
+            0.20000001788139343
+          ],
+          "seconds": 0.0,
+          "step": 0
+        }
+      }
+    ],
+    "wall_seconds": 0.35899999999674037,
+    "passed": false,
+    "policy": "reserved-priority",
+    "report_sha256": "c8752a2a7817f74da7f5370db99c2b79c8fc959ee8836c6d839048edff083dbf",
+    "report_path": "build/crowd-maneuvers-20261001/policy-comparison/reserved-priority/island64/report.json",
+    "reservation_first_status": 4,
+    "intent_runtime": {
+      "admissions": {
+        "forecast": 0,
+        "none": 0,
+        "reactive": 0,
+        "retained_forecast": 0
+      },
+      "forecast_steps": 0,
+      "last": {
+        "admission": "none",
+        "agent": 0,
+        "conflict_seconds": 0.0,
+        "forecast_status": 3,
+        "other_agent": 0,
+        "reactive": {
+          "agent": 0,
+          "iterations": 0,
+          "status": "success"
+        },
+        "reused_refusal": false,
+        "status": "not_requested"
+      },
+      "outcomes": {
+        "budget_exhausted": 0,
+        "conflict": 0,
+        "forecast_rejected": 0,
+        "interrupted": 0,
+        "invalid_input": 0,
+        "not_requested": 0,
+        "physical_rejected": 0,
+        "stale": 0,
+        "success": 0,
+        "unsupported_capability": 0
+      },
+      "paced_refusals": 0,
+      "pair_checks": 0,
+      "peak_retained_bytes": 0
+    }
+  },
+  {
+    "case": "counterflow64",
+    "order": "forward",
+    "title": "Flux opposés · 64",
+    "agents": 64,
+    "scene_sha256": "86389e82801efb3518b8f51614f637a85a918d99383cb154fd9b1b6516e27432",
+    "navigation_passed": false,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.6499999761581421,
+    "closest_pair": {
+      "agents": [
+        0,
+        2
+      ],
+      "step": 0,
+      "fraction": 0.0
+    },
+    "returncode": 1,
+    "navigation": "failed",
+    "physics": "not_simulated",
+    "arrived": 0,
+    "steps": 0,
+    "simulation_s": 0.0,
+    "build_ms": 156.2622,
+    "last_step_ms": 0.0,
+    "failures": [
+      {
+        "name": "Agent 1",
+        "failure": {
+          "code": "reservation_schedule_failed",
+          "explanation": "Aucun creneau reserve",
+          "penetration_m": 0.0,
+          "position": [
+            -22.0,
+            -4.375,
+            0.20000001788139343
+          ],
+          "seconds": 0.0,
+          "step": 0
+        }
+      }
+    ],
+    "wall_seconds": 0.28200000000651926,
+    "passed": false,
+    "policy": "reserved-priority",
+    "report_sha256": "a096b1dc1220d7726e5bac63e021ff7be0996e62da8223aed6d0291bb40ec7aa",
+    "report_path": "build/crowd-maneuvers-20261001/policy-comparison/reserved-priority/counterflow64/report.json",
+    "reservation_first_status": 4,
+    "intent_runtime": {
+      "admissions": {
+        "forecast": 0,
+        "none": 0,
+        "reactive": 0,
+        "retained_forecast": 0
+      },
+      "forecast_steps": 0,
+      "last": {
+        "admission": "none",
+        "agent": 0,
+        "conflict_seconds": 0.0,
+        "forecast_status": 3,
+        "other_agent": 0,
+        "reactive": {
+          "agent": 0,
+          "iterations": 0,
+          "status": "success"
+        },
+        "reused_refusal": false,
+        "status": "not_requested"
+      },
+      "outcomes": {
+        "budget_exhausted": 0,
+        "conflict": 0,
+        "forecast_rejected": 0,
+        "interrupted": 0,
+        "invalid_input": 0,
+        "not_requested": 0,
+        "physical_rejected": 0,
+        "stale": 0,
+        "success": 0,
+        "unsupported_capability": 0
+      },
+      "paced_refusals": 0,
+      "pair_checks": 0,
+      "peak_retained_bytes": 0
+    }
+  }
+]

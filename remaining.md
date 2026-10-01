@@ -17,6 +17,14 @@ locale et progression collective ; conserver une manœuvre et une priorité, ave
 positions de dégagement atteignables et réservations réellement exécutées.
 Les cas 18/27 isolent l’évitement ; trafic et réservations y sont désactivés.
 
+Le suivi conserve maintenant son état après une commande refusée et essaie un
+freinage certifié sans déclarer d’arrivée. Les 18 variantes ciblées passent ; le
+vide reste ensuite bloqué collectivement. Matrice toujours **18/27**, catalogue
+**24/24**, deux ports et scène mixte réussis. Douze essais ORCA/trafic/réservations
+prioritaires n’ont pas résolu les trois dispositions. Suite : dépendances prédites,
+priorités et dégagements atteignables persistants, avec les mêmes certificats.
+[Preuves de récupération et comparaison](test/benchmarks/reports/crowd-tracking-recovery-20261001/README.md).
+
 
 **Priorité : PLAN-001, un lot à la fois, sur main et sans sous-agents.**
 

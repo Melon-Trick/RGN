@@ -74,8 +74,25 @@ bool MovementController::canStopAtEnd(const MovementState& state, float deltaTim
 }
 
 MovementCommand MovementController::update(const MovementState& state, float deltaTime) {
-    if (anticipationRequired(state, deltaTime))
-        return updateStep(state, deltaTime, needsAnticipation(state, deltaTime));
-    return updateStep(state, deltaTime, false, canStopAtEnd(state, deltaTime));
+    {
+        motion_detail::ControllerStepTransaction transaction(*this);
+        auto result = anticipationRequired(state, deltaTime)
+                          ? updateStep(state, deltaTime, needsAnticipation(state, deltaTime))
+                          : updateStep(state, deltaTime, false, canStopAtEnd(state, deltaTime));
+        if (result.valid) {
+            transaction.commit();
+            return result;
+        }
+    }
+    // A physical avoidance displacement can make the tracking acceleration infeasible
+    // at a support boundary while braking is still admissible. Keep the route and
+    // progress monitor active: this is a certified command, not a declared arrival.
+    if (braking_ || !motionPlan_ || !motionPlan_->constraint() || state.velocity == Vec3{})
+        return {};
+    motion_detail::ControllerStepTransaction transaction(*this);
+    auto result = updateStep(state, deltaTime, false, true);
+    if (result.valid)
+        transaction.commit();
+    return result;
 }
 } // namespace beyond_the_stars

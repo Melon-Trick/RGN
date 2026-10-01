@@ -266,6 +266,7 @@ beyond_the_stars_kernel_test(beyond-the-stars.graph-metadata-memory graph_metada
 target_include_directories(beyond-the-stars.graph-metadata-memory PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
 beyond_the_stars_native_test(beyond-the-stars.agent-route agent_route_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.movement-controller movement_controller_tests.cpp)
+target_sources(beyond-the-stars.movement-controller PRIVATE controller_recovery_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.steering-visibility steering_visibility_tests.cpp)
 target_include_directories(beyond-the-stars.steering-visibility PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
 target_include_directories(beyond-the-stars.movement-controller PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
