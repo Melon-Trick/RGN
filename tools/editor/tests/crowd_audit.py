@@ -8,12 +8,17 @@ def swept_clearance(agents, configs, steps):
         for j in range(i):
             second = agents[j]
             radius = configs[i]["profile"]["radius"] + configs[j]["profile"]["radius"]
+            # Studio records foot anchors; body centres include half the individual height.
+            first_profile, second_profile = configs[i]["profile"], configs[j]["profile"]
+            centre_delta = (first_profile.get("height", 2 * first_profile["radius"])
+                            - second_profile.get("height", 2 * second_profile["radius"])) * .5
             for tick in range(max(1, steps)):
                 a, b = first["trail"][tick], second["trail"][tick]
                 next_tick = min(tick + 1, steps)
                 a1, b1 = first["trail"][next_tick], second["trail"][next_tick]
-                x, y, z = a[0] - b[0], a[1] - b[1], a[2] - b[2]
-                dx, dy, dz = a1[0] - b1[0] - x, a1[1] - b1[1] - y, a1[2] - b1[2] - z
+                x, y, z = a[0] - b[0], a[1] - b[1], a[2] - b[2] + centre_delta
+                dx, dy, dz = (a1[0] - b1[0] - x, a1[1] - b1[1] - y,
+                              a1[2] - b1[2] + centre_delta - z)
                 squared = dx * dx + dy * dy + dz * dz
                 t = min(1., max(0., -(x * dx + y * dy + z * dz) / squared)) if squared else 0.
                 gap = math.sqrt((x + t * dx) ** 2 + (y + t * dy) ** 2 + (z + t * dz) ** 2) - radius

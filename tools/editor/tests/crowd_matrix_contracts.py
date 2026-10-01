@@ -10,12 +10,26 @@ from crowd_scenarios import SCENARIOS, generate
 
 class CrowdMatrixContracts(unittest.TestCase):
     def test_between_frames_collision_with_unequal_radii(self):
-        actors = [{"trail": [[-1, 0, 0], [1, 0, 0]]},
-                  {"trail": [[1, 0, 0], [-1, 0, 0]]}]
+        actors = [{"trail": [[-1, 0, -.2], [1, 0, -.2]]},
+                  {"trail": [[1, 0, -.4], [-1, 0, -.4]]}]
         configs = [{"profile": {"radius": .2}}, {"profile": {"radius": .4}}]
         gap, witness = swept_clearance(actors, configs, 1)
         self.assertAlmostEqual(gap, -.6)
         self.assertAlmostEqual(witness["fraction"], .5)
+
+    def test_mixed_heights_use_body_centres(self):
+        configs = [{"profile": {"radius": .2, "height": .4}},
+                   {"profile": {"radius": .4, "height": .8}}]
+        # Anchors are close but the two sphere centres are safely separated.
+        actors = [{"trail": [[0, 0, 0]]}, {"trail": [[.59, 0, 0]]}]
+        gap, _ = swept_clearance(actors, configs, 0)
+        self.assertAlmostEqual(gap, (.59 ** 2 + .2 ** 2) ** .5 - .6)
+        self.assertGreater(gap, 0)
+        # Conversely, offset anchors can hide an actual overlap of the centres.
+        actors[1]["trail"][0][2] = -.2
+        gap, _ = swept_clearance(actors, configs, 0)
+        self.assertAlmostEqual(gap, -.01)
+        self.assertLess(gap, 0)
 
     def test_stationary_initial_overlap(self):
         actors = [{"trail": [[0, 0, 0]]}, {"trail": [[0, 0, .5]]}]

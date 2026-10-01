@@ -1,5 +1,10 @@
 # État des tickets
 
+PLAN-001 : l'audit indépendant convertit les pieds en centres à partir de la
+hauteur de chaque corps. Cinq contrats passent et les 27 rapports historiques
+restent sûrs selon cet oracle, sans améliorer artificiellement les 15/27 arrivées.
+[Contrôles avant/après](test/benchmarks/reports/crowd-body-centres-20261001/README.md).
+
 PLAN-001, 1er octobre : le suivi discret/courbe vérifie désormais le raccord
 exact à la route avant de refuser sa visibilité, dans le budget existant.
 10 contrats, Java et trois benchmarks historiques passent. Les 27 replays
