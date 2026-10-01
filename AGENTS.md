@@ -70,6 +70,13 @@ do not maintain a separate closed-ticket archive. Preserve useful regression tes
 
 ## Validation
 
+- Fix shared causes, never fixture identities: no scene names, coordinates, agent counts,
+  input orders or report-specific exceptions in production behavior. Derive decisions from
+  the public configuration, geometry, observed state and capability contracts. Keep a
+  regression for the original failure, then vary relevant axes (scale, transform, ordering,
+  body/dynamics, topology and domain) and replay historical consumers. A finite campaign
+  does not establish universal progress: state feasibility assumptions, unsupported cases
+  and budget limits. Apply this review to existing algorithms when extending or fixing them.
 - For edit/build/test feedback, use `tools/test/development.py` and its documented scopes
   in `tools/test/DEVELOPMENT.md`. Reuse configured build trees and Gradle's `nativeTest`
   instead of compiling Java again with the standalone runner after a Gradle check.

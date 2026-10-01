@@ -200,6 +200,26 @@ lourde inchangée pour un changement documentaire ; élargir selon le risque ré
 Préserver les échecs, les preuves négatives et les oracles indépendants.
 Ne pas détendre les seuils ni supprimer des cas pour valider une refactorisation.
 
+### Corrections générales, sans surajustement aux scènes
+
+Règle permanente du 1er octobre : corriger la cause partagée derrière son contrat,
+pour le code existant comme pour les ajouts. Aucun nom de scène, coordonnée de
+fixture, effectif, ordre d'acteurs ni verdict attendu ne sélectionne un traitement
+de production. Les décisions proviennent des capacités, des observations, de la
+géométrie et de la configuration publique ; un paramètre n'est pas une exception
+cachée calibrée sur un seul rapport.
+
+Retenir le test qui échoue avant correction, puis varier les dimensions pertinentes :
+échelle, translation/rotation, ordre, corps/dynamique, topologie et domaine. Vérifier
+les consommateurs historiques et les bornes de travail. Les transformations ne
+préservent que les propriétés prévues par le contrat (la gravité, par exemple,
+interdit de supposer toute rotation équivalente).
+
+Séparer sécurité, progression et performance. Un arrêt certifié ne prouve pas
+l'arrivée ; des scènes réussies ne prouvent pas une garantie universelle. Énoncer
+les hypothèses de faisabilité, résultats de refus et budgets, et conserver les
+contre-exemples sans augmenter leurs seuils pour annoncer la réussite.
+
 ## 8. Mission du reviewer et ordre de migration
 
 1. Inventorier le code actuel et les travaux non commités ; établir les sources,
