@@ -24,6 +24,10 @@ vide reste ensuite bloqué collectivement. Matrice toujours **18/27**, catalogue
 prioritaires n’ont pas résolu les trois dispositions. Suite : dépendances prédites,
 priorités et dégagements atteignables persistants, avec les mêmes certificats.
 [Preuves de récupération et comparaison](test/benchmarks/reports/crowd-tracking-recovery-20261001/README.md).
+[Contre-test de commandes couplées](test/benchmarks/reports/crowd-coupled-proposals-20261001/README.md) :
+la sélection gloutonne restreint 18/36 demandes pourtant certifiables ensemble.
+L’essai d’admission simultanée est rejeté : passage 23 → 20 arrivées, aucun des
+neuf échecs résolu. Sources livrées restaurées, catalogue 24/24 revérifié.
 
 
 ARCH-001, 1er octobre : raccourcissement et Catmull–Rom uniforme Volume

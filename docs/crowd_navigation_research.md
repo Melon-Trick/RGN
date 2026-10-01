@@ -63,6 +63,14 @@ Le défaut de raccord suivi/freinage décrit ci-dessus est corrigé et couvert p
 18 transformations avec un contrôle négatif. Les 27 cas restent à 18 arrivées
 réussies : le défaut local corrigé et le blocage collectif sont distincts.
 
+Un [contre-test natif de commandes couplées](../test/benchmarks/reports/crowd-coupled-proposals-20261001/README.md)
+confirme aussi une dépendance à l'ordre de sélection : 18/36 demandes arrière
+restreintes alors que le mouvement simultané passe le même certificat physique.
+Une admission collective immédiate corrige ce test, mais pas les scènes cibles
+et réduit les arrivées du passage de 23 à 20. Ce prototype est **rejeté**.
+Ce n'est donc pas une raison pour substituer un nouveau raccourci local à la
+coordination persistante ; la sécurité d'une proposition n'établit pas sa qualité.
+
 ## Ordre de correction et contrat cible
 
 1. Préserver la continuation physiquement certifiée quand un suivi géométrique
