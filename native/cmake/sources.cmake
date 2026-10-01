@@ -406,6 +406,7 @@ set(BEYONDTHESTARS_NATIVE_AVOIDANCE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/avoidance/intents/strategies/destination_forecast.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/avoidance/intents/strategies/stopping_forecast.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/avoidance/intents/strategies/stopping_arrival.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/avoidance/intents/strategies/stopping_detour.cpp"
 
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/avoidance/intents/intent_forecast_collision.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/avoidance/intents/motion_intent_admission.cpp"

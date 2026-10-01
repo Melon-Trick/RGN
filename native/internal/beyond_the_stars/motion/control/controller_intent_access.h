@@ -21,6 +21,11 @@ public:
     follow(MovementController& c, const MovementState& s, float dt, bool anticipate) {
         return c.followIntent(s, dt, anticipate);
     }
+    /// One certified physical step on a private snapshot, without recursive prediction.
+    /// The caller accounts for this step in its own forecast budget.
+    static MovementCommand step(MovementController& c, const MovementState& s, float dt) {
+        return c.updateStep(s, dt, false);
+    }
     static void
     record(MovementController& c, const MovementState& s, const MovementCommand& intent, float dt) {
         c.recordIntent(s, intent, dt);

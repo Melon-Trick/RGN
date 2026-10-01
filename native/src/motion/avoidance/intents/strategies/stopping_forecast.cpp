@@ -4,6 +4,7 @@
 #include <beyond_the_stars/motion/avoidance/intents/intent_preparation.h>
 #include <beyond_the_stars/motion/avoidance/intents/motion_intent_cache.h>
 #include <beyond_the_stars/motion/avoidance/intents/stopping_arrival.h>
+#include <beyond_the_stars/motion/avoidance/intents/stopping_detour.h>
 #include <beyond_the_stars/motion/avoidance/physical_avoidance_intents.h>
 #include <beyond_the_stars/motion/control/movement_controller.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
@@ -62,11 +63,81 @@ bool fitsGroup(const IntentForecast& candidate,
             return false;
     return true;
 }
+void resetTrajectory(IntentForecast& candidate) {
+    candidate.points.clear();
+    candidate.states.clear();
+    candidate.snapshot.reset();
+    candidate.bounds.reset();
+}
+bool improveWithDetour(IntentForecast& candidate,
+                       const IntentForecast& actor,
+                       const MovementController& source,
+                       std::size_t replaced,
+                       MotionIntentCache& cache,
+                       const AvoidanceIntentSettings& settings,
+                       AvoidanceIntentResult& result) {
+    for (std::size_t alternative = 0; alternative < stoppingDetourProposalCount; ++alternative) {
+        if (intent_admission_detail::interruption(settings, result))
+            return false;
+        resetTrajectory(candidate);
+        const auto command =
+            stoppingDetourCommand(candidate, actor, source, cache, alternative, settings, result);
+        if (result.status == AvoidanceIntentStatus::budgetExhausted)
+            return false;
+        if (!command)
+            continue;
+        const bool forecast =
+            forecastIntentActor(candidate, &source, cache, settings, result, true, command);
+        if (forecast && fitsGroup(candidate, replaced, cache, settings, result))
+            return true;
+        if (result.status == AvoidanceIntentStatus::budgetExhausted
+            || result.status == AvoidanceIntentStatus::interrupted)
+            return false;
+        // A rejected optional chord never discards a complete safe baseline.
+        if (!forecast && result.forecastStatus == PathStatus::success)
+            result.forecastStatus = PathStatus::noPath;
+    }
+    return false;
+}
+void prepareCandidate(IntentForecast& candidate, const IntentForecast& actor) {
+    resetTrajectory(candidate);
+    candidate.id = actor.id;
+    candidate.revision = actor.revision;
+    candidate.braking = actor.braking;
+    candidate.observation = actor.observation;
+    candidate.plan = actor.plan;
+}
+bool improveBlocked(MotionIntentCache& cache,
+                    std::span<const AvoidanceMotionIntent> sources,
+                    std::span<const std::size_t> blocked,
+                    IntentForecast& candidate,
+                    const AvoidanceIntentSettings& settings,
+                    AvoidanceIntentResult& result) {
+    for (const auto i : blocked) {
+        if (intent_admission_detail::interruption(settings, result))
+            return false;
+        auto& actor = cache.actors[i];
+        prepareCandidate(candidate, actor);
+        result.status = AvoidanceIntentStatus::conflict;
+        const bool accepted =
+            improveWithDetour(candidate, actor, *sources[i].controller, i, cache, settings, result);
+        if (accepted)
+            std::swap(candidate, actor);
+        else if (result.status == AvoidanceIntentStatus::budgetExhausted)
+            break;
+        else if (result.status != AvoidanceIntentStatus::conflict
+                 && result.forecastStatus != PathStatus::noPath)
+            return false;
+    }
+    return true;
+}
 bool improveStops(MotionIntentCache& cache,
                   std::span<const AvoidanceMotionIntent> sources,
                   const AvoidanceIntentSettings& settings,
                   AvoidanceIntentResult& result) {
     IntentForecast candidate(&cache.resource);
+    std::pmr::vector<std::size_t> blocked(&cache.resource);
+    blocked.reserve(cache.actors.size());
     for (const auto i : improvementOrder(cache)) {
         if (intent_admission_detail::interruption(settings, result))
             return false;
@@ -74,15 +145,7 @@ bool improveStops(MotionIntentCache& cache,
         const auto* source = sources[i].controller;
         if (!source)
             continue;
-        candidate.points.clear();
-        candidate.states.clear();
-        candidate.snapshot.reset();
-        candidate.bounds.reset();
-        candidate.id = actor.id;
-        candidate.revision = actor.revision;
-        candidate.braking = actor.braking;
-        candidate.observation = actor.observation;
-        candidate.plan = actor.plan;
+        prepareCandidate(candidate, actor);
         result.status = AvoidanceIntentStatus::forecastRejected;
         const auto arrival =
             stoppingArrivalCommand(actor, *source, cache, sources, settings, result);
@@ -103,6 +166,8 @@ bool improveStops(MotionIntentCache& cache,
             return false;
         if (accepted)
             accepted = fitsGroup(candidate, i, cache, settings, result);
+        if (!accepted && result.status == AvoidanceIntentStatus::conflict && !actor.braking)
+            blocked.push_back(i);
         if (accepted)
             std::swap(candidate, actor);
         else if (result.status == AvoidanceIntentStatus::budgetExhausted)
@@ -111,7 +176,10 @@ bool improveStops(MotionIntentCache& cache,
                  && result.forecastStatus != PathStatus::noPath)
             return false;
     }
-    return true;
+    // Give every actor its ordinary improvement opportunity before optional detours.
+    // Additional alternatives share only the budget left by that complete pass.
+    return result.status == AvoidanceIntentStatus::budgetExhausted
+           || improveBlocked(cache, sources, blocked, candidate, settings, result);
 }
 } // namespace
 AvoidanceIntentResult forecastStoppingIntents(MotionIntentCache& cache,

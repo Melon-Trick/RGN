@@ -1,37 +1,32 @@
 # État des tickets
 
-PLAN-001 : l'audit indépendant convertit les pieds en centres à partir de la
-hauteur de chaque corps. Cinq contrats passent et les 27 rapports historiques
-restent sûrs selon cet oracle, sans améliorer artificiellement les 15/27 arrivées.
-[Contrôles avant/après](test/benchmarks/reports/crowd-body-centres-20261001/README.md).
+PLAN-001, 1er octobre : **18/27 foules** passent désormais (15/27 avant).
+L’ellipse atteint 128/128 dans les trois ordres ; les cinq autres scènes déjà
+réussies restent vertes. Les détours locaux sont bornés, soumis au freinage complet,
+aux corps balayés et au terrain ; tous les agents proposent d’abord leur mouvement
+normal avant les alternatives, pour éviter leur privation de budget. Aucun seuil
+ni délai augmenté. Le catalogue Studio reste à **24/24** ; contrats natifs/Java,
+replays synchrones/asynchrones et clang-tidy passent.
+Restent **trois dispositions bloquées** dans les trois ordres : passage (23–25/64),
+contournement du vide (0/64) et flux opposés (0/64). Prochaine action : résoudre
+la compression des trajectoires et les conflits collectifs persistants avec une
+manœuvre/reprise certifiée, puis rejouer les 27 cas. Aucun lot clos.
+[Preuves, contrôles négatifs et images](test/benchmarks/reports/crowd-maneuvers-20261001/README.md).
 
-PLAN-001, 1er octobre : le suivi discret/courbe vérifie désormais le raccord
-exact à la route avant de refuser sa visibilité, dans le budget existant.
-10 contrats, Java et trois benchmarks historiques passent. Les 27 replays
-restent à **15/27** : le refus de commande au passage laisse encore un blocage
-collectif. Les directions ponctuelles et la conservation des propositions
-réactives ne résolvent pas les quatre foules. Prochaine action : définir une
-manœuvre de dégagement retenue et sa reprise du suivi, sous les contrats communs,
-sans changer les délais. [Correctif livré](test/benchmarks/reports/visibility-origin-20261001/README.md),
-[23 diagnostics et contre-exemples](test/benchmarks/reports/crowd-recovery-diagnostics-20261001/README.md).
 
 ARCH-001, 1er octobre : raccourcissement et Catmull–Rom uniforme Volume
 séparés derrière un catalogue typé. Évaluation des segments, admission du coût,
 validation finale et rollback restent partagés ; réglages C++/C/Java inchangés.
 Huit contrats ciblés et Java FFM passent, ainsi que six unités clang-tidy.
 [Preuves et portée](test/benchmarks/reports/post-processing-strategies-20261001/README.md).
-Cette extraction ne corrige pas les quatre dispositions de foule PLAN-001 encore en échec.
+Cette extraction architecturale ne corrige pas les blocages de foule PLAN-001.
 
 **Priorité : PLAN-001, un lot à la fois, sur main et sans sous-agents.**
 
-Campagne du 1er octobre élargie : **neuf scènes × trois ordres**, soit
-27 exécutions. Cinq scènes arrivent dans les trois ordres ; quatre restent
-bloquées : ellipse (72–74/128), passage de 6 m (0–13/64), contournement du vide
-(0/64) et flux opposés (0/64). Aucun chevauchement balayé détecté ; les refus
-sont `stalled` ou `invalid_command`, pas une preuve de réussite.
-Priorité concrète du lot foule : corriger ces quatre reproductions sans augmenter
-les délais ni retirer leur verdict d'échec. Les 128/128 précédents restent valides
-uniquement pour leur disposition. [Scènes, images et preuves](test/benchmarks/reports/crowd-matrix-20261001/README.md).
+La référence diagnostique du 1er octobre conserve **15/27** et les quatre
+échecs initiaux, dont l’ellipse désormais corrigée. Les relevés avant/après
+restent consultables ; aucun échec de référence effacé.
+[Référence](test/benchmarks/reports/crowd-matrix-20261001/README.md).
 
 1er octobre : le blocage **118/128 est corrigé** en arrêt collectif. Les quatre
 permutations conservées atteignent 128/128 en **4,45 à 4,62 s**, contre 15,07 s

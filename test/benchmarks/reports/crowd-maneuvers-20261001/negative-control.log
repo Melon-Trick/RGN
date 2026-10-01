@@ -1,0 +1,9 @@
+[0/2] Re-checking globbed directories...
+[1/5] Building CXX object native/CMakeFiles/bts_avoidance.dir/src/motion/avoidance/intents/strategies/stopping_forecast.cpp.obj
+[2/5] Building CXX object native/tests/CMakeFiles/beyond-the-stars.physical-intents.dir/physical_detour_tests.cpp.obj
+[3/5] Linking CXX static library native\libbeyond_the_stars_native.a
+[4/5] Linking CXX executable native\tests\beyond-the-stars.physical-intents.exe
+Before fix exit=1
+stationary body on the direct route must not trap the moving participant
+After fix exit=0
+Physical retained intent contracts passed

@@ -1,0 +1,14 @@
+[
+  {
+    "file": "native/src/motion/avoidance/intents/strategies/stopping_forecast.cpp",
+    "returncode": 0
+  },
+  {
+    "file": "native/src/motion/avoidance/intents/strategies/stopping_detour.cpp",
+    "returncode": 0
+  },
+  {
+    "file": "native/tests/physical_detour_tests.cpp",
+    "returncode": 0
+  }
+]

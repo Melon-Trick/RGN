@@ -17,6 +17,7 @@
 #include "beyond_the_stars/motion/avoidance/intents/motion_intent_runtime.h"
 #include "beyond_the_stars/motion/avoidance/physical_avoidance_intents.h"
 #include "physical_arrival_tests.h"
+#include "physical_detour_tests.h"
 #include "physical_intent_fixture.h"
 using namespace physical_intent_test;
 
@@ -407,6 +408,7 @@ void terminalPairCertificate() {
 int main() {
     try {
         physicalArrivalContracts();
+        physicalDetourContracts();
         stoppingRecovery();
         stoppingQuotas();
         stoppingAllocationFallback();
