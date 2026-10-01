@@ -54,12 +54,19 @@ do not maintain a separate closed-ticket archive. Preserve useful regression tes
   persistence, reports and rendering as consumers too. Track unverified parity under
   ARCH-001; see [docs/extensibility_audit.md](docs/extensibility_audit.md).
 - Design selectable algorithm/behavior families for large future catalogs. Keep each
-  implementation separate from dispatch, and share validation, budgets, objectives and
+  mode/policy implementation in its own source file in the owning feature subpackage,
+  behind an explicit shared contract and separate from dispatch. This permanent rule
+  applies to all families, including search, incremental routing, smoothing, edge cutting,
+  steering, avoidance and compute backends. Share validation, budgets, objectives and
   common primitives. Prefer an immutable keyed dispatch table for built-in stateless
   strategies; keep existing retained registries/callback contracts for host extensions.
   Do not copy algorithms into Java. Guard native registrations and C/Java identities when
   adding a mode. State transitions and ABI conversions are not automatically separate
   algorithms; see [docs/algorithm_strategies.md](docs/algorithm_strategies.md).
+  Adding a mode must not require algorithm-specific branches across consumers: register
+  the implementation centrally, update public identities/builders and consumer options
+  where exposed, and run shared contracts plus mode-specific regressions. Keep common
+  algorithm kernels shared; do not duplicate them merely to create one file per mode.
 
 ## Validation
 

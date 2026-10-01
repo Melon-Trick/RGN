@@ -45,6 +45,31 @@ Ne pas imposer la sémantique Ground à Volume ou Surface sous prétexte d'unifi
 
 ## 2. Responsabilités, patterns et complexité
 
+### Règle permanente : une unité d'implémentation par mode
+
+Décision utilisateur du **1er octobre 2026**, obligatoire pour toute famille
+actuelle ou future : chaque algorithme, politique ou adaptateur sélectionnable
+possède son fichier d'implémentation dans son souspackage propriétaire, derrière
+un contrat partagé explicite. Cela couvre notamment recherche, incrémental,
+lissage, edge cutting, steering, avoidance et backends de calcul.
+
+Le catalogue central immuable sélectionne les stratégies intégrées. Un registre
+typé avec ownership et durée de vie explicites permet les extensions runtime
+quand elles sont nécessaires. Aucun dispatch métier ne doit se disperser dans
+les consommateurs. Garder les moteurs communs, helpers, validations, objectifs,
+budgets et certifications partagés ; ne pas recopier un moteur pour séparer ses
+politiques. Les conversions de transport et transitions d'état ne sont pas, à
+elles seules, des algorithmes à répartir en fichiers.
+
+Lors d'un ajout, la revue contrôle l'unité d'implémentation, son enregistrement,
+les gardes de catalogue, les contrats comportementaux et la régression du mode.
+Les modes publics mettent aussi à jour les identités, chaînes de configuration
+C++/C/Java et consommateurs Studio concernés. Ajouter une feature doit étendre
+son contrat et sa composition sans imposer des branches spécifiques à travers
+tous les consommateurs. Les écarts existants restent suivis sous ARCH-001.
+
+### Responsabilités et complexité
+
 Un module, une classe et une fonction ont chacun une responsabilité identifiable
 et une raison cohérente de changer. Séparer calcul, I/O, sérialisation,
 présentation, politique de choix et gestion de cycle de vie.
