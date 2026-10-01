@@ -49,12 +49,15 @@ dernier pas sont des mesures ponctuelles, pas un benchmark contrôlé.
 python tools/test/development.py --scope editor-crowd-diverse
 ```
 
-Ce garde couvre les cinq scènes dont les arrivées sont établies, les quatre
-ordres historiques et l'oracle. **Ce n'est pas la campagne complète** : ellipse,
-passage, trou et flux opposés reproduisent actuellement des échecs PLAN-001.
-Ils restent dans le catalogue par défaut de `crowd_matrix.py`, sans xfail ni
-verdict transformé en réussite. La campagne complète doit redevenir verte
-avant leur intégration au garde d'arrivées.
+Ce garde couvre les six scènes dont les arrivées sont établies, chacune dans
+les trois ordres (initial, inverse et mélange 19), les quatre ordres historiques
+et l’oracle. **Ce n’est pas la campagne complète** : passage, trou et flux opposés
+reproduisent encore des échecs PLAN-001. Ils restent dans le catalogue par défaut
+de `crowd_matrix.py`, sans xfail ni verdict transformé en réussite. L’ellipse
+est désormais protégée : une seule disposition et un seul ordre ne suffisent pas.
+La campagne complète doit redevenir verte avant leur intégration au garde.
 
 [Résultats du 1er octobre](../../../test/benchmarks/reports/crowd-matrix-20261001/README.md)
 et [travail restant](../../../remaining.md).
+
+[Correctif des détours et matrice 18/27](../../../test/benchmarks/reports/crowd-maneuvers-20261001/README.md).

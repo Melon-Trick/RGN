@@ -56,9 +56,9 @@ avec l’arrêt collectif : arrivées,
 limites physiques mesurées et audit indépendant de toutes les paires balayées.
 Il ne certifie pas une simulation physique externe ni toute disposition de foule.
 
-`editor-crowd-diverse` ajoute cinq dispositions réussies distinctes et les gardes
-de l'oracle partagé, en conservant les quatre ordres historiques. La campagne
-diagnostique complète contient aussi quatre cas PLAN-001 encore en échec ;
+`editor-crowd-diverse` ajoute six dispositions réussies dans trois ordres chacune
+et les gardes de l’oracle partagé, en conservant les quatre ordres historiques.
+La campagne diagnostique complète contient aussi trois cas PLAN-001 en échec ;
 elle conserve son verdict négatif. Voir [scènes et rejeu](../editor/tests/CROWD_MATRIX.md).
 
 `coordination` regroupe les contrats physiques Engine, les actions avec modèles,

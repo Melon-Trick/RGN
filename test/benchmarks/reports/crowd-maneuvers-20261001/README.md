@@ -59,3 +59,7 @@ pas une simulation physique hôte (`physics=not_simulated`).
 Benchmarks historiques : **3/3** (`avoidance`, `path-following`, `trajectory`),
 huit alternances et contrôle référence contre `209a4af3`, seuils inchangés.
 [Mesures exactes](timing.json). Aucun gain annoncé.
+
+Garde automatique étendu : **8/8 contrats CTest**, soit les six scènes établies
+dans les trois ordres, les quatre cercles historiques et l’oracle.
+[Exécution exacte](expanded-gate.json), 97,65 s compilation comprise.

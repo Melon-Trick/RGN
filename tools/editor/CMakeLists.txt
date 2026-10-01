@@ -353,13 +353,20 @@ if(Python3_Interpreter_FOUND)
     add_test(NAME beyond-the-stars.editor-crowd-audit COMMAND "${Python3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/crowd_matrix_contracts.py")
     set_tests_properties(beyond-the-stars.editor-crowd-audit PROPERTIES LABELS "editor;headless;regression" TIMEOUT 30)
-    # The full diagnostic matrix also retains four open congestion reproductions;
-    # see tests/CROWD_MATRIX.md. This gate protects the five established arrivals.
-    add_test(NAME beyond-the-stars.editor-crowd-diverse COMMAND "${Python3_EXECUTABLE}"
-        "${CMAKE_CURRENT_SOURCE_DIR}/tests/crowd_matrix.py"
-        "$<TARGET_FILE:beyond-the-stars.editor-report>" "${CMAKE_CURRENT_BINARY_DIR}/crowd-diverse-contracts"
-        --unique-run --case ring64 --case mixed128 --case translated96 --case two-goals128 --case flight64)
-    set_tests_properties(beyond-the-stars.editor-crowd-diverse PROPERTIES LABELS "editor;headless;avoidance;regression" TIMEOUT 180)
+    # Keep every established scene under all three input orders; the full diagnostic
+    # matrix additionally retains three open congestion reproductions.
+    foreach(crowd_order forward reverse shuffle-19)
+        set(crowd_test beyond-the-stars.editor-crowd-diverse)
+        if(NOT crowd_order STREQUAL "forward")
+            string(APPEND crowd_test "-${crowd_order}")
+        endif()
+        add_test(NAME ${crowd_test} COMMAND "${Python3_EXECUTABLE}"
+            "${CMAKE_CURRENT_SOURCE_DIR}/tests/crowd_matrix.py"
+            "$<TARGET_FILE:beyond-the-stars.editor-report>" "${CMAKE_CURRENT_BINARY_DIR}/crowd-diverse-contracts"
+            --unique-run --order ${crowd_order} --case ring64 --case ellipse128 --case mixed128
+            --case translated96 --case two-goals128 --case flight64)
+        set_tests_properties(${crowd_test} PROPERTIES LABELS "editor;headless;avoidance;regression" TIMEOUT 180)
+    endforeach()
     add_test(NAME beyond-the-stars.editor-headless-launcher COMMAND "${Python3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/headless_contracts.py"
         "$<TARGET_FILE:beyond-the-stars.editor-report>" "${CMAKE_CURRENT_BINARY_DIR}/headless-contracts")
