@@ -12,6 +12,10 @@ contournement du vide (0/64) et flux opposés (0/64). Prochaine action : résoud
 la compression des trajectoires et les conflits collectifs persistants avec une
 manœuvre/reprise certifiée, puis rejouer les 27 cas. Aucun lot clos.
 [Preuves, contrôles négatifs et images](test/benchmarks/reports/crowd-maneuvers-20261001/README.md).
+[Comparaison aux publications](docs/crowd_navigation_research.md) : séparer sécurité
+locale et progression collective ; conserver une manœuvre et une priorité, avec
+positions de dégagement atteignables et réservations réellement exécutées.
+Les cas 18/27 isolent l’évitement ; trafic et réservations y sont désactivés.
 
 
 ARCH-001, 1er octobre : raccourcissement et Catmull–Rom uniforme Volume
