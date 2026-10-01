@@ -198,7 +198,8 @@
         "beyond-the-stars.physical-avoidance",
         "beyond-the-stars.reachable-velocity",
         "beyond-the-stars.intent-preparation",
-        "beyond-the-stars.prepared-avoidance-api"
+        "beyond-the-stars.prepared-avoidance-api",
+        "beyond-the-stars.moving-separation"
       ],
       "tests": [
         "cbs-reservations",
@@ -232,7 +233,8 @@
         "physical-avoidance",
         "reachable-velocity",
         "intent-preparation",
-        "prepared-avoidance-api"
+        "prepared-avoidance-api",
+        "moving-separation"
       ],
       "java": true,
       "python": false

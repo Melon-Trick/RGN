@@ -72,6 +72,7 @@ set(BEYONDTHESTARS_NATIVE_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/control/formation/moving_deformation_lanes.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/control/formation/moving_deformation_parameter.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/control/formation/moving_layout_envelope.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/control/formation/moving_separation.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/control/formation/moving_terminal_restoration.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/control/formation/moving_stopped.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/control/formation/moving_execution_modes.cpp"

@@ -130,22 +130,6 @@ float Work::width(const NavigationTransform& frame, float radius) {
     return 2 * std::min(measure(-1), measure(1)) + 2 * radius;
 }
 
-void Work::certifySeparation(std::span<const Vec3> from, std::span<const Vec3> to) {
-    for (std::size_t a = 0; a < agents.size(); ++a)
-        for (std::size_t b = a + 1; b < agents.size(); ++b) {
-            check();
-            if (!moving_formation_detail::separated(from[a] + agents[a].reservationOffset,
-                                                    from[b] + agents[b].reservationOffset,
-                                                    to[a] + agents[a].reservationOffset,
-                                                    to[b] + agents[b].reservationOffset,
-                                                    agents[a].reservationRadius,
-                                                    agents[b].reservationRadius)) {
-                result.failedAgent = agents[a].id;
-                fail(PathStatus::noPath, Reason::separation);
-            }
-        }
-}
-
 NavigationMotionSchedule Work::progress(float length,
                                         const NavigationAgentProfile& driver,
                                         SharedBudgetVector<NavigationTimedPoint>& forecastPoints) {

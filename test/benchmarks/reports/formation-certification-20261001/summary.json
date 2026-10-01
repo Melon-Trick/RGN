@@ -1,0 +1,13 @@
+{
+  "scope": "formation certification only; large deformations remain open",
+  "changed_substantial_matches": [],
+  "changed_parse_errors": [],
+  "repository_parse_errors": 213,
+  "sha256": {
+    "native/src/motion/control/formation/moving_separation.cpp": "be87985023d1909b492e01f6901a9ec829b1d4343e16ea83d96bbe96cdcaf6c4",
+    "native/internal/beyond_the_stars/motion/control/formation_separation_workspace.h": "3dfec679a858755b1811c1122c941a2590912fb89810caeb4a91609347ae5019",
+    "native/internal/beyond_the_stars/motion/control/moving_formation_work.h": "f13c194c79caf9af721b4fb76f8a0b230617ed0b186768f277839c10272f938b",
+    "native/src/motion/control/navigation_moving_formation.cpp": "4efb0ec0f13cfbd33c09414c9e0604916a69825b11e0203a013cfabbe6249073",
+    "native/tests/moving_separation_tests.cpp": "fd7f4694d206d23637a3c4302a3f444e2685636f785f93f88f4ec4e91b6e3f9c"
+  }
+}

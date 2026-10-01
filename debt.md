@@ -1,5 +1,12 @@
 # Dette technique suivie
 
+PLAN-001, 1er octobre : la certification des formations écarte les boîtes balayées
+disjointes avant le contrôle continu exact. 630 oracles, 33 contrats natifs + Java
+et quatre suites Studio passent ; les trajectoires historiques sont inchangées.
+À 128 agents, le microbenchmark de certification passe de 785 à 65 ms ; ce gain
+ne mesure pas la navigation complète et ne résout pas les déformations 24/32.
+[Preuves et limites](test/benchmarks/reports/formation-certification-20261001/README.md).
+
 PLAN-001, 1er octobre : deux refus mémoire corrigés, sans relever les budgets :
 capture Volume 96³ (croissance du tableau d'arêtes) et catalogue CBS 128
 (copies de matrices temporelles inchangées). Contrats, corpus, Java,

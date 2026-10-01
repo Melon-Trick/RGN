@@ -103,6 +103,8 @@ target_include_directories(beyond-the-stars.moving-metric PRIVATE "${PROJECT_SOU
 beyond_the_stars_native_test(beyond-the-stars.moving-restoration moving_restoration_tests.cpp)
 target_include_directories(beyond-the-stars.moving-restoration PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
 beyond_the_stars_native_test(beyond-the-stars.moving-formation-extent moving_formation_extent_tests.cpp)
+beyond_the_stars_native_test(beyond-the-stars.moving-separation moving_separation_tests.cpp)
+target_include_directories(beyond-the-stars.moving-separation PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
 target_include_directories(beyond-the-stars.moving-formation-extent PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
 beyond_the_stars_native_test(beyond-the-stars.engine-moving-formation engine_moving_formation_tests.cpp)
 add_executable(beyond-the-stars.engine-formation-observation engine_formation_observation_tests.cpp)

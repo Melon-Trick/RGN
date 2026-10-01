@@ -1,5 +1,6 @@
 #pragma once
 #include <beyond_the_stars/motion/control/formation_motion_validation.h>
+#include <beyond_the_stars/motion/control/formation_separation_workspace.h>
 #include <beyond_the_stars/motion/control/navigation_moving_formation.h>
 #include <beyond_the_stars/planning/core/query_failure.h>
 #include <beyond_the_stars/planning/core/query_interruption.h>
@@ -17,6 +18,7 @@ struct Work {
     std::span<const NavigationMovingFormationAgent> agents;
     NavigationMovingFormationResult result;
     SharedBudgetVector<TrajectoryConstraintStamp> stamps;
+    SharedBudgetVector<FormationSweepBounds> separationBounds{storage<FormationSweepBounds>()};
     template <class T>
     SharedBudgetVector<T> storage(std::size_t count = 0) const {
         return SharedBudgetVector<T>(count, SharedBudgetAllocator<T>{execution.memoryBudget.get()});
