@@ -50,8 +50,10 @@ void boundsAndPartition() {
             require(accepted == (collision(0, 1, a - b) ? 0U : 1U),
                     "partition retains each feasible pair exactly once");
         }
-    domain.constrain(bounds, {0, 1, -1, 2}, true); // tick1 >= tick0+2
-    domain.constrain(bounds, {1, 2, -1, 2}, true); // tick2 >= tick1+2
+    require(domain.constrain(bounds, {0, 1, -1, 2}, true, expand),
+            "first band admitted"); // tick1 >= tick0+2
+    require(domain.constrain(bounds, {1, 2, -1, 2}, true, expand),
+            "second band admitted"); // tick2 >= tick1+2
     std::array<std::size_t, 3> ticks{};
     const auto tick = [&](std::size_t a) { return ticks[a]; };
     const auto raise = [&](std::size_t a, std::size_t minimum) {
@@ -61,8 +63,7 @@ void boundsAndPartition() {
     require(domain.propagate(bounds, tick, raise, expand)
                 && ticks == std::array<std::size_t, 3>{0, 3, 5},
             "unary departure holes retain componentwise minimum");
-    domain.constrain(bounds, {2, 0, -1, 2}, true);
-    require(!domain.propagate(bounds, tick, raise, expand),
+    require(!domain.constrain(bounds, {2, 0, -1, 2}, true, expand),
             "positive cycle is an explicit dead end");
     require(work > 0, "constraint work is charged");
     ReservationDelayBands oversized(std::numeric_limits<std::size_t>::max(), 8, memory);

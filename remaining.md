@@ -1,5 +1,11 @@
 # Travail restant — BeyondTheStars
 
+PLAN-001, 2 octobre : la fermeture des contraintes temporelles CBS devient
+incrémentale après chaque ajout : 4 097 opérations à 64 participants, contre
+262 144 triplets auparavant. Les 2 688 insertions comparées au recalcul complet
+conservent matrices et refus. [Preuve](test/benchmarks/reports/cbs-closure-20261002/README.md).
+Les catalogues physiques 12/24 restent ouverts ; aucun lot global clos.
+
 PLAN-001, 2 octobre : partage de terrain et durée de vie des variantes corrigés ;
 **76/76 arrivées** sur douze nouveaux replays Studio. Les bornes CBS éliminent les
 estimations dominées et distinguent cache partiel/exact : croisement **50 162 →

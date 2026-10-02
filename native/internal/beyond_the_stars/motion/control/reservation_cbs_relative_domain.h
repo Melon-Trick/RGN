@@ -121,7 +121,8 @@ public:
             auto bounds = std::allocate_shared<State::Bounds>(
                 std::pmr::polymorphic_allocator<State::Bounds>(context.memory),
                 *node.constraints.bounds);
-            bands_.constrain(*bounds, *band, lower);
+            if (!bands_.constrain(*bounds, *band, lower, context.expand))
+                continue;
             const auto tick = [&](std::size_t agent) { return child->options[agent].tick; };
             const auto raise = [&](std::size_t agent, std::size_t minimum) {
                 const auto option =

@@ -120,11 +120,30 @@ public:
         return result;
     }
 
-    void constrain(std::span<Bound> bounds, const Band& band, bool lower) const {
+    template <class Expand>
+    bool
+    constrain(std::span<Bound> bounds, const Band& band, bool lower, const Expand& expand) const {
+        expand();
         const auto from = lower ? band.first : band.second;
         const auto to = lower ? band.second : band.first;
         const auto gap = lower ? 1 - band.lower : band.upper + 1;
-        bounds[from * count_ + to] = std::max(bounds[from * count_ + to], gap);
+        if (gap <= bounds[from * count_ + to])
+            return true;
+        if (gap > maximum_ || gap + bounds[to * count_ + from] > 0)
+            return false;
+        // The parent is already closed. Every new longest path uses the new edge
+        // at most once, since its only possible new cycle has non-positive weight.
+        // Distances into `from` and out of `to` therefore remain unchanged in place.
+        for (std::size_t first = 0; first < count_; ++first)
+            for (std::size_t last = 0; last < count_; ++last) {
+                expand();
+                const auto bound = bounds[first * count_ + from] + gap + bounds[to * count_ + last];
+                if (bound > maximum_)
+                    return false;
+                auto& value = bounds[first * count_ + last];
+                value = std::max(value, bound);
+            }
+        return true;
     }
 
     template <class Tick, class Raise, class Expand>
@@ -135,19 +154,6 @@ public:
         for (const auto bound : bounds)
             if (bound > maximum_)
                 return false;
-        // Each retained entry is in [-D,D], hence every sum fits [-2D,2D].
-        // Closure canonicalizes implications and rejects impossible positive cycles.
-        for (std::size_t via = 0; via < count_; ++via)
-            for (std::size_t from = 0; from < count_; ++from)
-                for (std::size_t to = 0; to < count_; ++to) {
-                    expand();
-                    const auto bound =
-                        std::max(bounds[from * count_ + to],
-                                 bounds[from * count_ + via] + bounds[via * count_ + to]);
-                    if (bound > maximum_ || (from == to && bound > 0))
-                        return false;
-                    bounds[from * count_ + to] = bound;
-                }
         bool changed = true;
         while (changed) {
             changed = false;
