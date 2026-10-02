@@ -1,10 +1,10 @@
-#include "bts_editor/viewport/selection.h"
+#include "rgn_editor/viewport/selection.h"
 
 #include <cstddef>
 
-#include "bts_editor/scene/editing/scene_edit.h"
 #include "commands.h"
-namespace bts_editor::selection {
+#include "rgn_editor/scene/editing/scene_edit.h"
+namespace rgn_editor::selection {
 void inspect(SelectionContext& context, const PointerInput& input, float limit) {
     context.drag = {};
     context.popup = EditTarget::none;
@@ -56,4 +56,4 @@ void select(SelectionContext& context, const PointerInput& input, int actorIndex
                 context.selection, index, position, input.origin, input.direction));
     }
 }
-} // namespace bts_editor::selection
+} // namespace rgn_editor::selection

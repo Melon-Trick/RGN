@@ -1,4 +1,4 @@
-#include <beyond_the_stars/motion/actions/navigation_action_trajectory.h>
+#include <rgn/motion/actions/navigation_action_trajectory.h>
 
 #include <algorithm>
 #include <cmath>
@@ -7,14 +7,14 @@
 #include <optional>
 #include <string>
 
-#include <bts_editor/action_trajectory.h>
+#include <rgn_editor/action_trajectory.h>
 
-#include "beyond_the_stars/planning/core/navigation_domain_route.h"
-#include "bts_editor/actors/capabilities.h"
-#include "bts_editor/actors/definition.h"
-#include "bts_editor/body_audit.h"
+#include "rgn/planning/core/navigation_domain_route.h"
+#include "rgn_editor/actors/capabilities.h"
+#include "rgn_editor/actors/definition.h"
+#include "rgn_editor/body_audit.h"
 
-namespace bts_editor {
+namespace rgn_editor {
 namespace {
 constexpr float gravity = 9.80665F;
 constexpr float sampleStep = 1.F / 120.F;
@@ -23,16 +23,15 @@ constexpr int maximumSamples = 14400;
 Vec3 ActionTrajectory::position(float seconds) const {
     return trajectory_->sample(std::clamp(seconds, 0.F, duration()))->position;
 }
-std::optional<ActionTrajectory>
-ActionTrajectory::build(const beyond_the_stars::TransitionTraversal& action,
-                        Vec3 from,
-                        Vec3 to,
-                        const AgentCapabilities& limits,
-                        const ActorDefinition& actor,
-                        const BodyAudit& collision,
-                        std::string& failure) {
+std::optional<ActionTrajectory> ActionTrajectory::build(const rgn::TransitionTraversal& action,
+                                                        Vec3 from,
+                                                        Vec3 to,
+                                                        const AgentCapabilities& limits,
+                                                        const ActorDefinition& actor,
+                                                        const BodyAudit& collision,
+                                                        std::string& failure) {
     ActionTrajectory result;
-    beyond_the_stars::NavigationTransitionConstraint envelope;
+    rgn::NavigationTransitionConstraint envelope;
     const auto refuse = [&](const char* code) -> std::optional<ActionTrajectory> {
         failure = code;
         return {};
@@ -72,7 +71,7 @@ ActionTrajectory::build(const beyond_the_stars::TransitionTraversal& action,
         const Vec3 launch{delta.x / envelope.duration,
                           delta.y / envelope.duration,
                           std::sqrt(2 * gravity * rise)};
-        envelope.motion = beyond_the_stars::NavigationTransitionMotion::ballistic;
+        envelope.motion = rgn::NavigationTransitionMotion::ballistic;
         envelope.gravity = {0, 0, -gravity};
         envelope.entryDirection = launch.normalized();
         envelope.maximumSpeed =
@@ -84,12 +83,11 @@ ActionTrajectory::build(const beyond_the_stars::TransitionTraversal& action,
         if (!ladder && std::abs(to.z - from.z) > limits.climbHeight)
             return refuse("action_limits");
         envelope = action.constraint;
-        envelope.motion = beyond_the_stars::NavigationTransitionMotion::guided;
+        envelope.motion = rgn::NavigationTransitionMotion::guided;
         envelope.duration = 0;
         envelope.maximumSpeed = ladder ? limits.ladderSpeed : limits.climbSpeed;
     }
-    result.trajectory_ =
-        beyond_the_stars::makeActionTrajectory(from, to, envelope, maximumSamples + 1);
+    result.trajectory_ = rgn::makeActionTrajectory(from, to, envelope, maximumSamples + 1);
     if (!result.trajectory_)
         return refuse("action_invalid");
     if (result.duration() > maximumSamples * sampleStep)
@@ -107,4 +105,4 @@ ActionTrajectory::build(const beyond_the_stars::TransitionTraversal& action,
     }
     return result;
 }
-} // namespace bts_editor
+} // namespace rgn_editor

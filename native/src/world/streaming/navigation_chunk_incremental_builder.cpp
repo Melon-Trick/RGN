@@ -1,8 +1,8 @@
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/world/spatial/spatial_math.h>
-#include <beyond_the_stars/world/streaming/navigation_chunk.h>
-#include <beyond_the_stars/world/streaming/navigation_chunk_builder.h>
-#include <beyond_the_stars/world/volume/volume.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/world/spatial/spatial_math.h>
+#include <rgn/world/streaming/navigation_chunk.h>
+#include <rgn/world/streaming/navigation_chunk_builder.h>
+#include <rgn/world/volume/volume.h>
 
 #include <cmath>
 #include <cstddef>
@@ -12,7 +12,7 @@
 #include <utility>
 #include <vector>
 
-namespace beyond_the_stars {
+namespace rgn {
 namespace {
 
 bool chunksAreNeighbours(const NavigationChunk& chunk,
@@ -135,4 +135,4 @@ NavigationChunkBuildResult NavigationChunkBuilder::prepareIncremental(
     return result;
 }
 
-} // namespace beyond_the_stars
+} // namespace rgn

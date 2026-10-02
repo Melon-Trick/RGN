@@ -1,4 +1,4 @@
-#include <beyond_the_stars/engine/events/navigation_event_stream.h>
+#include <rgn/engine/events/navigation_event_stream.h>
 
 #include <algorithm>
 #include <chrono>
@@ -10,7 +10,7 @@
 #include <utility>
 #include <vector>
 
-namespace beyond_the_stars {
+namespace rgn {
 
 struct NavigationEventStream::Implementation {
     explicit Implementation(std::size_t capacityValue) : capacity(capacityValue) {}
@@ -77,4 +77,4 @@ NavigationEventStreamStats NavigationEventStream::stats() const noexcept {
     return {implementation_->events.size(), implementation_->published, implementation_->dropped};
 }
 
-} // namespace beyond_the_stars
+} // namespace rgn

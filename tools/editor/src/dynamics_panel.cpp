@@ -1,4 +1,4 @@
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <rgn/navigation/foundation/navigation_types.h>
 
 #include <array>
 #include <cmath>
@@ -6,12 +6,12 @@
 #include <imgui.h>
 #include <vector>
 
-#include <bts_editor/actors/dynamics.h>
-#include <bts_editor/application.h>
-#include <bts_editor/scene/document.h>
-#include <bts_editor/dynamics_fields.h>
+#include <rgn_editor/actors/dynamics.h>
+#include <rgn_editor/application.h>
+#include <rgn_editor/dynamics_fields.h>
+#include <rgn_editor/scene/document.h>
 
-namespace bts_editor {
+namespace rgn_editor {
 namespace {
 bool input(const char* label, float& value) {
     return ImGui::InputFloat(label, &value);
@@ -79,8 +79,7 @@ void drawActorDynamics(Application& app, ActorDefinition& actor) {
                 const auto reference =
                     std::abs(config.forward.z) > .99F ? Vec3{0, 1, 0} : Vec3{0, 0, 1};
                 config.up =
-                    (reference - config.forward * beyond_the_stars::dot(reference, config.forward))
-                        .normalized();
+                    (reference - config.forward * rgn::dot(reference, config.forward)).normalized();
                 changed = true;
             }
         }
@@ -111,4 +110,4 @@ void drawActorDynamics(Application& app, ActorDefinition& actor) {
     if (changed)
         app.changed();
 }
-} // namespace bts_editor
+} // namespace rgn_editor

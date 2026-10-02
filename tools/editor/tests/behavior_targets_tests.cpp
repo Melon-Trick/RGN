@@ -1,4 +1,4 @@
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <rgn/navigation/foundation/navigation_types.h>
 
 #include <cstddef>
 #include <exception>
@@ -7,14 +7,14 @@
 #include <stdexcept>
 #include <vector>
 
-#include <bts_editor/actors/behavior/behavior.h>
+#include <rgn_editor/actors/behavior/behavior.h>
 
 #include "assertions.h"
 
 namespace {
-using namespace bts_editor;
-using beyond_the_stars::Vec3;
+using namespace rgn_editor;
 using editor_tests::require;
+using rgn::Vec3;
 
 void destinations() {
     const Vec3 start{1, 2, 3}, goal{4, 5, 6}, a{7, 8, 9}, b{10, 11, 12};

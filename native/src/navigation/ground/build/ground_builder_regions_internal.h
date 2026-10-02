@@ -1,6 +1,6 @@
 //
 // Copyright (c) 2009-2010 Mikko Mononen memon@inside.org
-// Substantially modified by BeyondTheStars contributors in 2026.
+// Substantially modified by RGN contributors in 2026.
 //
 // This software is provided 'as-is', without any express or implied
 // warranty.  In no event will the authors be held liable for any damages
@@ -20,7 +20,7 @@
 
 #include "ground_builder.h"
 
-namespace btsGroundBuildRegionsInternal
+namespace rgnGroundBuildRegionsInternal
 {
 
 template <class Region>
@@ -33,12 +33,12 @@ void addUniqueFloorRegion(Region& reg, int n) {
 
 template <class Regions>
 void remapRegions(Regions& regions, int nreg, unsigned short& maxRegionId,
-                  const btsGroundBuildCompactHeightfield& chf, unsigned short* srcReg) {
+                  const rgnGroundBuildCompactHeightfield& chf, unsigned short* srcReg) {
 	for (int i = 0; i < nreg; ++i)
 	{
 		regions[i].remap = false;
 		if (regions[i].id == 0) continue;				// Skip nil regions.
-		if (regions[i].id & BTS_GROUND_BUILD_BORDER_REG) continue;    // Skip external regions.
+		if (regions[i].id & RGN_GROUND_BUILD_BORDER_REG) continue;    // Skip external regions.
 		regions[i].remap = true;
 	}
 
@@ -63,7 +63,7 @@ void remapRegions(Regions& regions, int nreg, unsigned short& maxRegionId,
 	// Remap regions.
 	for (int i = 0; i < chf.spanCount; ++i)
 	{
-		if ((srcReg[i] & BTS_GROUND_BUILD_BORDER_REG) == 0)
+		if ((srcReg[i] & RGN_GROUND_BUILD_BORDER_REG) == 0)
 			srcReg[i] = regions[srcReg[i]].id;
 	}
 }
@@ -71,20 +71,20 @@ void remapRegions(Regions& regions, int nreg, unsigned short& maxRegionId,
 // Paint the half-open rectangle in an already bounded compact field; null-area spans stay null.
 // Shared by watershed and both sweep policies, with border corners overwritten in caller order.
 void paintRectRegion(int minx, int maxx, int miny, int maxy, unsigned short regId,
-                     btsGroundBuildCompactHeightfield& chf, unsigned short* srcReg);
+                     rgnGroundBuildCompactHeightfield& chf, unsigned short* srcReg);
 
-bool mergeAndFilterRegions(btsGroundBuildContext* ctx,
+bool mergeAndFilterRegions(rgnGroundBuildContext* ctx,
                            int minRegionArea,
                            int mergeRegionSize,
                            unsigned short& maxRegionId,
-                           btsGroundBuildCompactHeightfield& chf,
+                           rgnGroundBuildCompactHeightfield& chf,
                            unsigned short* srcReg,
-                           btsGroundBuildTempVector<int>& overlaps);
+                           rgnGroundBuildTempVector<int>& overlaps);
 
-bool mergeAndFilterLayerRegions(btsGroundBuildContext* ctx,
+bool mergeAndFilterLayerRegions(rgnGroundBuildContext* ctx,
                                 int minRegionArea,
                                 unsigned short& maxRegionId,
-                                btsGroundBuildCompactHeightfield& chf,
+                                rgnGroundBuildCompactHeightfield& chf,
                                 unsigned short* srcReg);
 
-}  // namespace btsGroundBuildRegionsInternal
+}  // namespace rgnGroundBuildRegionsInternal

@@ -1,5 +1,5 @@
-#include <beyond_the_stars/framework/memory/retained_memory_budget.h>
-#include <beyond_the_stars/navigation/ground/ground_query_scratch.h>
+#include <rgn/framework/memory/retained_memory_budget.h>
+#include <rgn/navigation/ground/ground_query_scratch.h>
 
 #include <atomic>
 #include <ground_query.h>
@@ -8,9 +8,9 @@
 #include <ground_query_status.h>
 #include <memory>
 
-namespace beyond_the_stars::ground::detail {
-QueryScratch::QueryScratch(btsGroundQueryNavMeshQuery& cached,
-                           const btsGroundQueryNavMesh& mesh,
+namespace rgn::ground::detail {
+QueryScratch::QueryScratch(rgnGroundQueryNavMeshQuery& cached,
+                           const rgnGroundQueryNavMesh& mesh,
                            std::atomic_flag& inUse,
                            const std::shared_ptr<RetainedMemoryBudget>& budget) {
     if (!inUse.test_and_set(std::memory_order_acquire)) {
@@ -23,13 +23,13 @@ QueryScratch::QueryScratch(btsGroundQueryNavMeshQuery& cached,
         if (!reservation_)
             return;
     }
-    private_.reset(btsGroundQueryAllocNavMeshQuery());
+    private_.reset(rgnGroundQueryAllocNavMeshQuery());
     if (private_
-        && !btsGroundQueryStatusFailed(private_->init(&mesh, cached.getNodePool()->getMaxNodes())))
+        && !rgnGroundQueryStatusFailed(private_->init(&mesh, cached.getNodePool()->getMaxNodes())))
         query_ = private_.get();
 }
 QueryScratch::~QueryScratch() {
     if (lease_)
         lease_->clear(std::memory_order_release);
 }
-} // namespace beyond_the_stars::ground::detail
+} // namespace rgn::ground::detail

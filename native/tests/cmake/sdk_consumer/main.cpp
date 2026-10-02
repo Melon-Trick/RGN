@@ -1,48 +1,48 @@
-#include <beyond_the_stars/engine/navigation_engine.h>
-#include <beyond_the_stars/engine/navigation_engine_types.h>
-#include <beyond_the_stars/engine/world/navigation_dynamic_occlusion.h>
-#include <beyond_the_stars/framework/memory/retained_memory_budget.h>
-#include <beyond_the_stars/motion/actions/navigation_action_system.h>
-#include <beyond_the_stars/motion/agent/agent_profile.h>
-#include <beyond_the_stars/motion/control/movement_controller.h>
-#include <beyond_the_stars/motion/models/navigation_motion_model.h>
-#include <beyond_the_stars/motion/trajectory/motion_plan.h>
-#include <beyond_the_stars/navigation/foundation/navigation_action.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/providers/navigation_kinematic_link_builder.h>
-#include <beyond_the_stars/planning/core/navigation_domain_route.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/world/geometry/trajectory_constraint.h>
-#include <beyond_the_stars/world/geometry/triangle_soup.h>
-#include <beyond_the_stars/world/occupancy/occlusion_voxel_set.h>
-#include <beyond_the_stars/world/spatial/spatial_math.h>
-#include <beyond_the_stars/world/volume/volume.h>
+#include <rgn/engine/navigation_engine.h>
+#include <rgn/engine/navigation_engine_types.h>
+#include <rgn/engine/world/navigation_dynamic_occlusion.h>
+#include <rgn/framework/memory/retained_memory_budget.h>
+#include <rgn/motion/actions/navigation_action_system.h>
+#include <rgn/motion/agent/agent_profile.h>
+#include <rgn/motion/control/movement_controller.h>
+#include <rgn/motion/models/navigation_motion_model.h>
+#include <rgn/motion/trajectory/motion_plan.h>
+#include <rgn/navigation/foundation/navigation_action.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/navigation/providers/navigation_kinematic_link_builder.h>
+#include <rgn/planning/core/navigation_domain_route.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/world/geometry/trajectory_constraint.h>
+#include <rgn/world/geometry/triangle_soup.h>
+#include <rgn/world/occupancy/occlusion_voxel_set.h>
+#include <rgn/world/spatial/spatial_math.h>
+#include <rgn/world/volume/volume.h>
 
 #include <cstddef>
 #include <memory>
 
-#if defined(BEYONDTHESTARS_HAS_AVOIDANCE)
-    #include <beyond_the_stars/motion/avoidance/local_avoidance.h>
+#if defined(RGN_HAS_AVOIDANCE)
+    #include <rgn/motion/avoidance/local_avoidance.h>
 #endif
 
 namespace {
-class ActionProbe final : public beyond_the_stars::INavigationActionHandler {
+class ActionProbe final : public rgn::INavigationActionHandler {
 public:
-    bool begin(const beyond_the_stars::NavigationActionContext& context) noexcept override {
+    bool begin(const rgn::NavigationActionContext& context) noexcept override {
         return context.request == 1 && context.traversal.constraint.guidePoints.size() == 2;
     }
-    beyond_the_stars::NavigationActionStatus
-    update(const beyond_the_stars::NavigationActionContext& context, float) noexcept override {
+    rgn::NavigationActionStatus update(const rgn::NavigationActionContext& context,
+                                       float) noexcept override {
         return context.traversal.constraint.guidePoints.size() == 2
-                   ? beyond_the_stars::NavigationActionStatus::succeeded
-                   : beyond_the_stars::NavigationActionStatus::failed;
+                   ? rgn::NavigationActionStatus::succeeded
+                   : rgn::NavigationActionStatus::failed;
     }
-    void cancel(const beyond_the_stars::NavigationActionContext&) noexcept override {}
+    void cancel(const rgn::NavigationActionContext&) noexcept override {}
 };
 } // namespace
 
 int main() {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     NavigationEngine engine;
     const auto agent = engine.createAgent();
     if (!engine.valid() || !agent || !engine.destroyAgent(*agent))
@@ -110,7 +110,7 @@ int main() {
         NavigationAgentProfile{}.valid() && NavigationMotionState{}.valid()
         && actions.activeCount() == 0 && plan.status() == MotionPlanStatus::missingCorridor
         && controller.setPath(path) && controller.update(MovementState{}, 0.05F).valid;
-#if defined(BEYONDTHESTARS_HAS_AVOIDANCE)
+#if defined(RGN_HAS_AVOIDANCE)
     LocalAvoidanceSystem avoidance;
     if (!avoidance.valid() || !avoidance.addAgent({0, 0, 0}) || !avoidance.step())
         return 1;

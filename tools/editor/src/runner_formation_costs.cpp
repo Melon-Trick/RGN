@@ -1,20 +1,20 @@
-#include <beyond_the_stars/motion/control/navigation_motion_schedule.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/coordination/navigation_formation.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <rgn/motion/control/navigation_motion_schedule.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/coordination/navigation_formation.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
 
 #include <cstddef>
 #include <memory>
 #include <span>
 #include <utility>
 
-#include <bts_editor/actors/runtime/actor_state.h>
-#include <bts_editor/retained_routing.h>
-#include <bts_editor/runner.h>
-#include <bts_editor/scene/document.h>
+#include <rgn_editor/actors/runtime/actor_state.h>
+#include <rgn_editor/retained_routing.h>
+#include <rgn_editor/runner.h>
+#include <rgn_editor/scene/document.h>
 
-namespace bts_editor {
-using namespace beyond_the_stars;
+namespace rgn_editor {
+using namespace rgn;
 bool Runner::prepareFormationCosts(const Document& document,
                                    std::span<const std::size_t> indices,
                                    std::span<const NavigationFormationAgent> agents,
@@ -87,4 +87,4 @@ bool Runner::prepareFormationCosts(const Document& document,
     }
     return true;
 }
-} // namespace bts_editor
+} // namespace rgn_editor

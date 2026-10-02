@@ -5,7 +5,7 @@ repository_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 build_directory="${1:-${repository_root}/build/lab}"
 output_directory="${2:-${repository_root}/test/benchmarks/results}"
 native_build_directory="${3:-${repository_root}/build/benchmarks}"
-executable="${build_directory}/test/benchmarks/beyond-the-stars.avoidance-benchmarks"
+executable="${build_directory}/test/benchmarks/rgn.avoidance-benchmarks"
 
 mkdir -p "${output_directory}"
 for catalog in "${repository_root}/test/benchmarks/catalogs/"*.json; do
@@ -17,10 +17,10 @@ done
 
 cmake -S "${repository_root}" -B "${native_build_directory}" \
   -DCMAKE_BUILD_TYPE=Release \
-  -DBEYONDTHESTARS_NATIVE_BUILD_BENCHMARKS=ON \
-  -DBEYONDTHESTARS_NATIVE_BUILD_TESTS=OFF \
-  -DBEYONDTHESTARS_NATIVE_BUILD_TOOLS=OFF \
-  -DBEYONDTHESTARS_NATIVE_INSTALL=OFF
+  -DRGN_NATIVE_BUILD_BENCHMARKS=ON \
+  -DRGN_NATIVE_BUILD_TESTS=OFF \
+  -DRGN_NATIVE_BUILD_TOOLS=OFF \
+  -DRGN_NATIVE_INSTALL=OFF
 cmake --build "${native_build_directory}" --parallel
 
 native_output="${output_directory}/native"
@@ -44,8 +44,8 @@ while IFS='|' read -r benchmark benchmark_executable; do
   fi
   # Keep persisted runs and CTest on the same correctness/performance contract, including inequalities.
   cmake \
-    "-DBTS_BENCHMARK_EXECUTABLE=${benchmark_executable}" \
-    "-DBTS_BENCHMARK_BASELINE=${baseline}" \
-    "-DBTS_BENCHMARK_OUTPUT_FILE=${result}" \
+    "-DRGN_BENCHMARK_EXECUTABLE=${benchmark_executable}" \
+    "-DRGN_BENCHMARK_BASELINE=${baseline}" \
+    "-DRGN_BENCHMARK_OUTPUT_FILE=${result}" \
     -P "${repository_root}/native/benchmarks/run_benchmark_contract.cmake"
 done < "${manifest}"

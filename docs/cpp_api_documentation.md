@@ -1,11 +1,11 @@
-# BeyondTheStars Native SDK reference
+# RGN Native SDK reference
 
-BeyondTheStars is an engine-neutral C++20 navigation, trajectory, avoidance and movement SDK. The
+RGN is an engine-neutral C++20 navigation, trajectory, avoidance and movement SDK. The
 installed surface has three deliberate entry points:
 
-- `beyond_the_stars/beyond_the_stars.h` exposes the stable, lightweight C++ query API;
-- `beyond_the_stars/navigation/navigation.h` exposes the complete modular C++ runtime;
-- `beyond_the_stars/native_api.h` and `plugin_api.h` expose versioned C ABIs for bindings and native
+- `rgn/rgn.h` exposes the stable, lightweight C++ query API;
+- `rgn/navigation/navigation.h` exposes the complete modular C++ runtime;
+- `rgn/native_api.h` and `plugin_api.h` expose versioned C ABIs for bindings and native
   plugins.
 
 For complete runtime integration, start with `NavigationService` from the modular runtime header.
@@ -37,8 +37,8 @@ central enum.
 
 ## Building this reference
 
-Configure with `BEYONDTHESTARS_BUILD_DOCUMENTATION=ON`, then build the
-`beyond-the-stars-docs` target. Generated HTML is written below the build directory in
+Configure with `RGN_BUILD_DOCUMENTATION=ON`, then build the
+`rgn-docs` target. Generated HTML is written below the build directory in
 `documentation/html`; XML for downstream SDK tooling is written in `documentation/xml`.
 
 The documentation target first rejects any installed header with no structured documentation, then

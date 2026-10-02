@@ -1,9 +1,9 @@
-#include <beyond_the_stars/engine/session/navigation_service_state.h>
-#include <beyond_the_stars/engine/session/service_planning.h>
-#include <beyond_the_stars/motion/control/navigation_driven_motion.h>
-#include <beyond_the_stars/motion/control/traffic_schedule_score.h>
-#include <beyond_the_stars/planning/coordination/traffic_query_policy.h>
-#include <beyond_the_stars/planning/core/query_interruption.h>
+#include <rgn/engine/session/navigation_service_state.h>
+#include <rgn/engine/session/service_planning.h>
+#include <rgn/motion/control/navigation_driven_motion.h>
+#include <rgn/motion/control/traffic_schedule_score.h>
+#include <rgn/planning/coordination/traffic_query_policy.h>
+#include <rgn/planning/core/query_interruption.h>
 
 #include <exception>
 #include <memory>
@@ -12,16 +12,16 @@
 #include <utility>
 #include <vector>
 
-#include "beyond_the_stars/engine/session/navigation_service.h"
-#include "beyond_the_stars/motion/control/movement_controller.h"
-#include "beyond_the_stars/motion/control/navigation_traffic_arbitration.h"
-#include "beyond_the_stars/motion/trajectory/motion_plan.h"
-#include "beyond_the_stars/navigation/foundation/navigation_types.h"
-#include "beyond_the_stars/planning/core/navigation_pathing_types.h"
-#include "beyond_the_stars/planning/core/navigation_query_policy.h"
-#include "beyond_the_stars/world/geometry/trajectory_constraint.h"
+#include "rgn/engine/session/navigation_service.h"
+#include "rgn/motion/control/movement_controller.h"
+#include "rgn/motion/control/navigation_traffic_arbitration.h"
+#include "rgn/motion/trajectory/motion_plan.h"
+#include "rgn/navigation/foundation/navigation_types.h"
+#include "rgn/planning/core/navigation_pathing_types.h"
+#include "rgn/planning/core/navigation_query_policy.h"
+#include "rgn/world/geometry/trajectory_constraint.h"
 
-namespace beyond_the_stars::engine_detail {
+namespace rgn::engine_detail {
 NavigationTrafficResult
 ServicePlanning::reconsiderTraffic(NavigationService& service,
                                    NavigationAgentHandle handle,
@@ -148,7 +148,7 @@ ServicePlanning::reconsiderTraffic(NavigationService& service,
         }
         // The Engine owner lock serializes mutations/cancellation. Commit owns no fallible copy
         // and keeps request identity, destination queue and observed momentum.
-        beyond_the_stars::NavigationService::Implementation::installPreparedRoute(
+        rgn::NavigationService::Implementation::installPreparedRoute(
             *agent, std::move(*candidate), std::move(work.route), std::move(work.plan));
     } catch (const std::bad_alloc&) {
         result.decision = NavigationTrafficDecision::failed;
@@ -162,4 +162,4 @@ ServicePlanning::reconsiderTraffic(NavigationService& service,
     }
     return result;
 }
-} // namespace beyond_the_stars::engine_detail
+} // namespace rgn::engine_detail

@@ -1,11 +1,11 @@
 // SPDX-FileCopyrightText: 2011-2012 C. Sprunk, B. Lau, W. Burgard,
 // University of Freiburg
 // SPDX-License-Identifier: BSD-3-Clause
-// Substantially modified by BeyondTheStars contributors in 2026.
+// Substantially modified by RGN contributors in 2026.
 
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/world/clearance/distance_propagation.h>
-#include <beyond_the_stars/world/geometry/voxel_grid_geometry.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/world/clearance/distance_propagation.h>
+#include <rgn/world/geometry/voxel_grid_geometry.h>
 
 #include <array>
 #include <cmath>
@@ -19,7 +19,7 @@
 #include <utility>
 #include <vector>
 
-namespace beyond_the_stars::clearance_detail {
+namespace rgn::clearance_detail {
 namespace {
 
 template <typename T, std::size_t PageSize>
@@ -308,4 +308,4 @@ std::size_t DistancePropagation::lastUpdateWorkItemCount() const noexcept {
     return valid() ? implementation_->lastWorkItemCount : 0;
 }
 
-} // namespace beyond_the_stars::clearance_detail
+} // namespace rgn::clearance_detail

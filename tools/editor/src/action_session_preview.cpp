@@ -1,10 +1,10 @@
-#include <beyond_the_stars/engine/session/navigation_service.h>
-#include <beyond_the_stars/motion/control/movement_controller.h>
-#include <beyond_the_stars/motion/control/navigation_motion_schedule.h>
-#include <beyond_the_stars/planning/coordination/navigation_reservations.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/planning/core/query_options.h>
-#include <beyond_the_stars/world/geometry/trajectory_constraint.h>
+#include <rgn/engine/session/navigation_service.h>
+#include <rgn/motion/control/movement_controller.h>
+#include <rgn/motion/control/navigation_motion_schedule.h>
+#include <rgn/planning/coordination/navigation_reservations.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/query_options.h>
+#include <rgn/world/geometry/trajectory_constraint.h>
 
 #include <chrono>
 #include <cmath>
@@ -14,11 +14,11 @@
 #include <utility>
 #include <vector>
 
-#include <bts_editor/action_session.h>
-#include <bts_editor/body_audit.h>
+#include <rgn_editor/action_session.h>
+#include <rgn_editor/body_audit.h>
 
-namespace bts_editor {
-using namespace beyond_the_stars;
+namespace rgn_editor {
+using namespace rgn;
 ActionSession::ActionSession(NavigationService service, const ActionSession& source)
     : service_(std::move(service)), agent_(source.agent_), actor_(source.actor_),
       limits_(source.limits_), collision_(source.collision_), route_(source.route_),
@@ -164,4 +164,4 @@ NavigationMotionSchedule ActionSession::schedule(const MovementState& observed,
     result.status = PathStatus::budgetExceeded;
     return result;
 }
-} // namespace bts_editor
+} // namespace rgn_editor

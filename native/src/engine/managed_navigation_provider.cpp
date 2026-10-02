@@ -1,13 +1,13 @@
-#include <beyond_the_stars/engine/managed_navigation_provider.h>
-#include <beyond_the_stars/engine/navigation_engine_runtime.h>
-#include <beyond_the_stars/framework/memory/retained_memory_budget.h>
-#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/core/i_navigation_provider.h>
-#include <beyond_the_stars/planning/core/navigation_path.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/planning/core/query_options.h>
-#include <beyond_the_stars/world/geometry/trajectory_constraint.h>
+#include <rgn/engine/managed_navigation_provider.h>
+#include <rgn/engine/navigation_engine_runtime.h>
+#include <rgn/framework/memory/retained_memory_budget.h>
+#include <rgn/navigation/foundation/navigation_domain.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/i_navigation_provider.h>
+#include <rgn/planning/core/navigation_path.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/query_options.h>
+#include <rgn/world/geometry/trajectory_constraint.h>
 
 #include <algorithm>
 #include <atomic>
@@ -23,7 +23,7 @@
 #include <optional>
 #include <utility>
 
-namespace beyond_the_stars::engine_detail {
+namespace rgn::engine_detail {
 namespace {
 
 class ReclaimingBudget final : public RetainedMemoryBudget {
@@ -394,4 +394,4 @@ const NavigationRegionPolicy& ManagedNavigationProvider::policy() const noexcept
     return policy_;
 }
 
-} // namespace beyond_the_stars::engine_detail
+} // namespace rgn::engine_detail

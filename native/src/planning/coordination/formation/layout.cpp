@@ -1,4 +1,4 @@
-#include <beyond_the_stars/planning/coordination/formation_layout.h>
+#include <rgn/planning/coordination/formation_layout.h>
 
 #include <algorithm>
 #include <cmath>
@@ -9,13 +9,13 @@
 #include <stdexcept>
 #include <vector>
 
-#include "beyond_the_stars/navigation/foundation/navigation_transform.h"
-#include "beyond_the_stars/planning/coordination/navigation_formation.h"
-#include "beyond_the_stars/planning/core/navigation_pathing_types.h"
-#include "beyond_the_stars/planning/core/query_failure.h"
-#include "beyond_the_stars/planning/core/query_options.h"
+#include "rgn/navigation/foundation/navigation_transform.h"
+#include "rgn/planning/coordination/navigation_formation.h"
+#include "rgn/planning/core/navigation_pathing_types.h"
+#include "rgn/planning/core/query_failure.h"
+#include "rgn/planning/core/query_options.h"
 
-namespace beyond_the_stars::formation_detail {
+namespace rgn::formation_detail {
 using Failure = query_detail::QueryFailure;
 std::vector<NavigationFormationSlot> generateLayout(std::size_t count,
                                                     float bodyRadius,
@@ -80,9 +80,9 @@ std::vector<NavigationFormationSlot> generateLayout(std::size_t count,
     }
     return generated;
 }
-} // namespace beyond_the_stars::formation_detail
+} // namespace rgn::formation_detail
 
-namespace beyond_the_stars {
+namespace rgn {
 NavigationFormationLayout generateFormationLayout(std::size_t count,
                                                   float radius,
                                                   const NavigationTransform& frame,
@@ -115,4 +115,4 @@ NavigationFormationLayout generateFormationLayout(std::size_t count,
     result.narrowed = diagnostics.narrowed;
     return result;
 }
-} // namespace beyond_the_stars
+} // namespace rgn

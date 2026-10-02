@@ -1,28 +1,28 @@
 
-#include <beyond_the_stars/engine/navigation_engine.h>
-#include <beyond_the_stars/framework/memory/retained_memory_budget.h>
-#include <beyond_the_stars/native_api.h>
-#if defined(BEYONDTHESTARS_HAS_GROUND)
-    #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
+#include <rgn/engine/navigation_engine.h>
+#include <rgn/framework/memory/retained_memory_budget.h>
+#include <rgn/native_api.h>
+#if defined(RGN_HAS_GROUND)
+    #include <rgn/navigation/ground/ground_navigation_provider.h>
 #endif
-#include <beyond_the_stars/ffi/abi/budget_handle.h> // IWYU pragma: keep (opaque handle definition)
-#include <beyond_the_stars/ffi/framework/execution/native_api_execution_control.h> // IWYU pragma: keep (opaque handle definitions)
-#include <beyond_the_stars/ffi/motion/avoidance/native_api_avoidance_access.h> // IWYU pragma: keep (opaque handle definition)
-#include <beyond_the_stars/ffi/motion/motion_handles.h> // IWYU pragma: keep (opaque handle definition)
-#include <beyond_the_stars/motion/agent/agent_profile.h>
-#include <beyond_the_stars/motion/avoidance/avoidance_motion.h>
-#include <beyond_the_stars/motion/avoidance/avoidance_settings.h>
-#include <beyond_the_stars/motion/avoidance/context_steering.h>
-#include <beyond_the_stars/motion/avoidance/local_avoidance.h>
-#include <beyond_the_stars/motion/control/movement_controller.h>
-#include <beyond_the_stars/motion/trajectory/motion_plan.h>
-#include <beyond_the_stars/motion/trajectory/navigation_trajectory.h>
-#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
-#include <beyond_the_stars/navigation/foundation/navigation_shape.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/world/geometry/trajectory_constraint.h>
-#include <beyond_the_stars/world/geometry/trajectory_constraint_execution.h>
+#include <rgn/ffi/abi/budget_handle.h> // IWYU pragma: keep (opaque handle definition)
+#include <rgn/ffi/framework/execution/native_api_execution_control.h> // IWYU pragma: keep (opaque handle definitions)
+#include <rgn/ffi/motion/avoidance/native_api_avoidance_access.h> // IWYU pragma: keep (opaque handle definition)
+#include <rgn/ffi/motion/motion_handles.h> // IWYU pragma: keep (opaque handle definition)
+#include <rgn/motion/agent/agent_profile.h>
+#include <rgn/motion/avoidance/avoidance_motion.h>
+#include <rgn/motion/avoidance/avoidance_settings.h>
+#include <rgn/motion/avoidance/context_steering.h>
+#include <rgn/motion/avoidance/local_avoidance.h>
+#include <rgn/motion/control/movement_controller.h>
+#include <rgn/motion/trajectory/motion_plan.h>
+#include <rgn/motion/trajectory/navigation_trajectory.h>
+#include <rgn/navigation/foundation/navigation_domain.h>
+#include <rgn/navigation/foundation/navigation_shape.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/world/geometry/trajectory_constraint.h>
+#include <rgn/world/geometry/trajectory_constraint_execution.h>
 
 #include <array>
 #include <atomic>
@@ -38,7 +38,7 @@
 #include <optional>
 #include <stdexcept>
 #include <thread>
-using namespace beyond_the_stars;
+using namespace rgn;
 namespace {
 void require(bool value, const char* message) {
     if (!value)
@@ -79,11 +79,11 @@ public:
 struct Fixture {
     std::shared_ptr<Support> support{std::make_shared<Support>()};
     NavigationAgentProfile profile;
-    BtsMovementController controller;
-    BtsAvoidanceSystem system{LocalAvoidanceSystem{}};
-    BtsAvoidanceMotionIntent source = BTS_AVOIDANCE_MOTION_INTENT_INIT;
-    BtsAvoidanceIntentSettings settings = BTS_AVOIDANCE_INTENT_SETTINGS_INIT;
-    BtsAvoidanceIntentInfo info = BTS_AVOIDANCE_INTENT_INFO_INIT;
+    RgnMovementController controller;
+    RgnAvoidanceSystem system{LocalAvoidanceSystem{}};
+    RgnAvoidanceMotionIntent source = RGN_AVOIDANCE_MOTION_INTENT_INIT;
+    RgnAvoidanceIntentSettings settings = RGN_AVOIDANCE_INTENT_SETTINGS_INIT;
+    RgnAvoidanceIntentInfo info = RGN_AVOIDANCE_INTENT_INFO_INIT;
     Fixture() {
         profile.radius = .2F;
         profile.height = .4F;
@@ -117,19 +117,19 @@ struct Fixture {
     MovementState state() {
         return *solver().motionState(source.agent);
     }
-    BtsPreparedAvoidanceIntents* capture(uint32_t thread = BTS_AVOIDANCE_INTENT_EXECUTION_OWNER) {
-        BtsPreparedAvoidanceIntents* work{};
-        require(bts_avoidance_capture_intents(&system,
+    RgnPreparedAvoidanceIntents* capture(uint32_t thread = RGN_AVOIDANCE_INTENT_EXECUTION_OWNER) {
+        RgnPreparedAvoidanceIntents* work{};
+        require(rgn_avoidance_capture_intents(&system,
                                               &source,
                                               1,
                                               &settings,
-                                              BTS_AVOIDANCE_INTENT_CAPTURE_PREPARED_COMMAND,
+                                              RGN_AVOIDANCE_INTENT_CAPTURE_PREPARED_COMMAND,
                                               thread,
                                               &work,
                                               &info)
-                    == BTS_NAVIGATION_SUCCESS,
+                    == RGN_NAVIGATION_SUCCESS,
                 "capture transport");
-        require(work && info.status == BTS_AVOIDANCE_INTENT_SUCCESS, "capture accepted");
+        require(work && info.status == RGN_AVOIDANCE_INTENT_SUCCESS, "capture accepted");
         return work;
     }
 };
@@ -140,41 +140,41 @@ bool same(const MovementState& a, const MovementState& b) {
 void forecastStrategies() {
     for (const bool legacy : {false, true}) {
         Fixture f;
-        f.settings.forecast_algorithm = legacy ? 99 : BTS_AVOIDANCE_FORECAST_STOPPING;
+        f.settings.forecast_algorithm = legacy ? 99 : RGN_AVOIDANCE_FORECAST_STOPPING;
         if (legacy)
-            f.settings.struct_size = offsetof(BtsAvoidanceIntentSettings, forecast_algorithm);
+            f.settings.struct_size = offsetof(RgnAvoidanceIntentSettings, forecast_algorithm);
         auto* work = f.capture();
-        require(bts_prepared_avoidance_intents_execute(work) == BTS_NAVIGATION_SUCCESS,
+        require(rgn_prepared_avoidance_intents_execute(work) == RGN_NAVIGATION_SUCCESS,
                 "C forecast strategy executes");
         uint32_t ready{};
-        require(bts_prepared_avoidance_intents_info(work, &ready, &f.info) == BTS_NAVIGATION_SUCCESS
-                    && ready && f.info.status == BTS_AVOIDANCE_INTENT_SUCCESS,
+        require(rgn_prepared_avoidance_intents_info(work, &ready, &f.info) == RGN_NAVIGATION_SUCCESS
+                    && ready && f.info.status == RGN_AVOIDANCE_INTENT_SUCCESS,
                 "new stopping strategy and old destination layout are both supported");
-        require(bts_prepared_avoidance_intents_destroy(work) == BTS_NAVIGATION_SUCCESS,
+        require(rgn_prepared_avoidance_intents_destroy(work) == RGN_NAVIGATION_SUCCESS,
                 "strategy preparation releases its owner");
     }
     Fixture f;
     f.settings.forecast_algorithm = 99;
-    require(bts_avoidance_step_intents(&f.system, &f.source, 1, &f.settings, &f.info)
-                == BTS_NAVIGATION_INVALID_ARGUMENT,
+    require(rgn_avoidance_step_intents(&f.system, &f.source, 1, &f.settings, &f.info)
+                == RGN_NAVIGATION_INVALID_ARGUMENT,
             "C rejects an unknown strategy rather than silently selecting a fallback");
 }
 void lifecycle() {
     Fixture f;
     const auto before = f.state();
-    auto* work = f.capture(BTS_AVOIDANCE_INTENT_EXECUTION_WORKER);
+    auto* work = f.capture(RGN_AVOIDANCE_INTENT_EXECUTION_WORKER);
     require(same(before, f.state()), "capture publishes nothing");
     uint32_t ready = 99;
     f.info.agent = 987;
-    require(bts_prepared_avoidance_intents_info(work, &ready, &f.info) == BTS_NAVIGATION_SUCCESS
+    require(rgn_prepared_avoidance_intents_info(work, &ready, &f.info) == RGN_NAVIGATION_SUCCESS
                 && !ready && f.info.agent == 987,
             "pending preserves diagnostic");
     auto wrong = std::async(std::launch::async,
-                            [&] { return bts_prepared_avoidance_intents_destroy(work); });
-    require(wrong.get() == BTS_NAVIGATION_INVALID_ARGUMENT, "wrong owner preserves handle");
+                            [&] { return rgn_prepared_avoidance_intents_destroy(work); });
+    require(wrong.get() == RGN_NAVIGATION_INVALID_ARGUMENT, "wrong owner preserves handle");
     f.support->block = true;
     auto running = std::async(std::launch::async,
-                              [&] { return bts_prepared_avoidance_intents_execute(work); });
+                              [&] { return rgn_prepared_avoidance_intents_execute(work); });
     bool entered{};
     {
         std::unique_lock lock(f.support->mutex);
@@ -184,142 +184,142 @@ void lifecycle() {
     if (!entered) {
         f.support->release();
         (void)running.get();
-        (void)bts_prepared_avoidance_intents_destroy(work);
+        (void)rgn_prepared_avoidance_intents_destroy(work);
         throw std::runtime_error("worker did not enter retained support");
     }
-    const auto refused = bts_prepared_avoidance_intents_destroy(work);
-    const auto doubleExecute = bts_prepared_avoidance_intents_execute(work);
-    const auto pending = bts_prepared_avoidance_intents_info(work, &ready, &f.info);
+    const auto refused = rgn_prepared_avoidance_intents_destroy(work);
+    const auto doubleExecute = rgn_prepared_avoidance_intents_execute(work);
+    const auto pending = rgn_prepared_avoidance_intents_info(work, &ready, &f.info);
     f.support->release();
     const auto completed = running.get();
-    require(entered && refused == BTS_NAVIGATION_NOT_READY
-                && doubleExecute == BTS_NAVIGATION_NOT_READY,
+    require(entered && refused == RGN_NAVIGATION_NOT_READY
+                && doubleExecute == RGN_NAVIGATION_NOT_READY,
             "active execution cannot retire or run twice");
-    require(pending == BTS_NAVIGATION_SUCCESS && !ready && completed == BTS_NAVIGATION_SUCCESS,
+    require(pending == RGN_NAVIGATION_SUCCESS && !ready && completed == RGN_NAVIGATION_SUCCESS,
             "pending polling remains responsive");
-    require(bts_prepared_avoidance_intents_info(work, &ready, &f.info) == BTS_NAVIGATION_SUCCESS
-                && ready && f.info.status == BTS_AVOIDANCE_INTENT_SUCCESS,
+    require(rgn_prepared_avoidance_intents_info(work, &ready, &f.info) == RGN_NAVIGATION_SUCCESS
+                && ready && f.info.status == RGN_AVOIDANCE_INTENT_SUCCESS,
             "completed diagnostic");
     require(same(before, f.state()), "worker publishes nothing");
     require(
-        bts_avoidance_admit_prepared_intents(&f.system, work, &f.source, 1, &f.settings, 0, &f.info)
-                == BTS_NAVIGATION_SUCCESS
-            && f.info.admission == BTS_AVOIDANCE_ADMISSION_FORECAST,
+        rgn_avoidance_admit_prepared_intents(&f.system, work, &f.source, 1, &f.settings, 0, &f.info)
+                == RGN_NAVIGATION_SUCCESS
+            && f.info.admission == RGN_AVOIDANCE_ADMISSION_FORECAST,
         "prepared physical admission");
     require(f.state().position != before.position, "admission executes one step");
-    require(bts_prepared_avoidance_intents_execute(work) == BTS_NAVIGATION_SUCCESS,
+    require(rgn_prepared_avoidance_intents_execute(work) == RGN_NAVIGATION_SUCCESS,
             "completed execution is one shot");
-    require(bts_prepared_avoidance_intents_destroy(work) == BTS_NAVIGATION_SUCCESS,
+    require(rgn_prepared_avoidance_intents_destroy(work) == RGN_NAVIGATION_SUCCESS,
             "owner cleanup after refused close");
-    require(bts_prepared_avoidance_intents_destroy(nullptr) == BTS_NAVIGATION_SUCCESS,
+    require(rgn_prepared_avoidance_intents_destroy(nullptr) == RGN_NAVIGATION_SUCCESS,
             "null cleanup");
 }
 void quotasAndValidation() {
     Fixture f;
-    BtsPreparedAvoidanceIntents* work{};
+    RgnPreparedAvoidanceIntents* work{};
     // NOLINTNEXTLINE(performance-no-int-to-ptr)
-    const auto* poison = reinterpret_cast<const BtsAvoidanceMotionIntent*>(std::uintptr_t{1});
-    require(bts_avoidance_capture_intents(
+    const auto* poison = reinterpret_cast<const RgnAvoidanceMotionIntent*>(std::uintptr_t{1});
+    require(rgn_avoidance_capture_intents(
                 &f.system, poison, f.settings.maximum_agents + 1, &f.settings, 0, 0, &work, &f.info)
-                    == BTS_NAVIGATION_SUCCESS
-                && !work && f.info.status == BTS_AVOIDANCE_INTENT_BUDGET_EXHAUSTED,
+                    == RGN_NAVIGATION_SUCCESS
+                && !work && f.info.status == RGN_AVOIDANCE_INTENT_BUDGET_EXHAUSTED,
             "quota precedes array access");
     require(
-        bts_avoidance_capture_intents(&f.system, &f.source, 1, &f.settings, 2, 0, &work, &f.info)
-            == BTS_NAVIGATION_INVALID_ARGUMENT,
+        rgn_avoidance_capture_intents(&f.system, &f.source, 1, &f.settings, 2, 0, &work, &f.info)
+            == RGN_NAVIGATION_INVALID_ARGUMENT,
         "invalid capture phase");
-    BtsRetainedBudget budget{std::make_shared<RetainedMemoryBudget>(1)};
-    BtsExecutionControl control = BTS_EXECUTION_CONTROL_INIT;
+    RgnRetainedBudget budget{std::make_shared<RetainedMemoryBudget>(1)};
+    RgnExecutionControl control = RGN_EXECUTION_CONTROL_INIT;
     control.memory_budget = &budget;
     f.settings.execution = &control;
     require(
-        bts_avoidance_capture_intents(&f.system, &f.source, 1, &f.settings, 0, 0, &work, &f.info)
-                == BTS_NAVIGATION_SUCCESS
-            && !work && f.info.status == BTS_AVOIDANCE_INTENT_BUDGET_EXHAUSTED
+        rgn_avoidance_capture_intents(&f.system, &f.source, 1, &f.settings, 0, 0, &work, &f.info)
+                == RGN_NAVIGATION_SUCCESS
+            && !work && f.info.status == RGN_AVOIDANCE_INTENT_BUDGET_EXHAUSTED
             && budget.value->used() == 0,
         "failed shared admission releases scratch");
     budget.value = std::make_shared<RetainedMemoryBudget>(4U * 1024U * 1024U);
     work = f.capture();
     require(budget.value->used() > 0, "prepared owners remain charged");
-    require(bts_prepared_avoidance_intents_destroy(work) == BTS_NAVIGATION_SUCCESS
+    require(rgn_prepared_avoidance_intents_destroy(work) == RGN_NAVIGATION_SUCCESS
                 && budget.value->used() == 0,
             "unexecuted retirement releases all leases");
     f.settings.execution = nullptr;
     f.support->concurrent = false;
     work = nullptr;
     require(
-        bts_avoidance_capture_intents(&f.system, &f.source, 1, &f.settings, 0, 1, &work, &f.info)
-                == BTS_NAVIGATION_SUCCESS
-            && !work && f.info.status == BTS_AVOIDANCE_INTENT_UNSUPPORTED_CAPABILITY,
+        rgn_avoidance_capture_intents(&f.system, &f.source, 1, &f.settings, 0, 1, &work, &f.info)
+                == RGN_NAVIGATION_SUCCESS
+            && !work && f.info.status == RGN_AVOIDANCE_INTENT_UNSUPPORTED_CAPABILITY,
         "unsupported worker oracle explicit");
-    BtsAvoidanceSystem unsupported{ContextSteeringSystem{}};
+    RgnAvoidanceSystem unsupported{ContextSteeringSystem{}};
     require(
-        bts_avoidance_capture_intents(&unsupported, &f.source, 1, &f.settings, 0, 0, &work, &f.info)
-                == BTS_NAVIGATION_SUCCESS
-            && !work && f.info.status == BTS_AVOIDANCE_INTENT_UNSUPPORTED_CAPABILITY,
+        rgn_avoidance_capture_intents(&unsupported, &f.source, 1, &f.settings, 0, 0, &work, &f.info)
+                == RGN_NAVIGATION_SUCCESS
+            && !work && f.info.status == RGN_AVOIDANCE_INTENT_UNSUPPORTED_CAPABILITY,
         "optional preparation capability");
 }
 void retainedAndInterrupted() {
     Fixture f;
     auto* work = f.capture();
-    require(bts_prepared_avoidance_intents_execute(work) == BTS_NAVIGATION_SUCCESS,
+    require(rgn_prepared_avoidance_intents_execute(work) == RGN_NAVIGATION_SUCCESS,
             "owner execute");
     uint32_t retained{};
-    require(bts_avoidance_retain_prepared_intents(&f.system, work, &retained)
-                    == BTS_NAVIGATION_SUCCESS
+    require(rgn_avoidance_retain_prepared_intents(&f.system, work, &retained)
+                    == RGN_NAVIGATION_SUCCESS
                 && retained,
             "retain candidate");
     const auto before = f.state();
-    require(bts_prepared_avoidance_intents_destroy(work) == BTS_NAVIGATION_SUCCESS,
+    require(rgn_prepared_avoidance_intents_destroy(work) == RGN_NAVIGATION_SUCCESS,
             "retained cache owns snapshots");
     require(same(before, f.state()), "retain never publishes physical step");
-    require(bts_avoidance_step_intents(&f.system, &f.source, 1, &f.settings, &f.info)
-                    == BTS_NAVIGATION_SUCCESS
-                && f.info.admission != BTS_AVOIDANCE_ADMISSION_NONE,
+    require(rgn_avoidance_step_intents(&f.system, &f.source, 1, &f.settings, &f.info)
+                    == RGN_NAVIGATION_SUCCESS
+                && f.info.admission != RGN_AVOIDANCE_ADMISSION_NONE,
             "ordinary step after retain");
     Fixture stale;
     work = stale.capture();
-    require(bts_prepared_avoidance_intents_execute(work) == BTS_NAVIGATION_SUCCESS,
+    require(rgn_prepared_avoidance_intents_execute(work) == RGN_NAVIGATION_SUCCESS,
             "stale execute");
     ++stale.support->revision;
     const auto old = stale.state();
-    require(bts_avoidance_admit_prepared_intents(
+    require(rgn_avoidance_admit_prepared_intents(
                 &stale.system, work, &stale.source, 1, &stale.settings, 0, &stale.info)
-                    == BTS_NAVIGATION_SUCCESS
-                && stale.info.admission == BTS_AVOIDANCE_ADMISSION_NONE && same(old, stale.state()),
+                    == RGN_NAVIGATION_SUCCESS
+                && stale.info.admission == RGN_AVOIDANCE_ADMISSION_NONE && same(old, stale.state()),
             "stale support refuses publication");
-    require(bts_prepared_avoidance_intents_destroy(work) == BTS_NAVIGATION_SUCCESS,
+    require(rgn_prepared_avoidance_intents_destroy(work) == RGN_NAVIGATION_SUCCESS,
             "stale cleanup");
     Fixture cancelled;
-    BtsCancellationToken token{std::make_shared<std::atomic_bool>(false)};
-    BtsExecutionControl control = BTS_EXECUTION_CONTROL_INIT;
+    RgnCancellationToken token{std::make_shared<std::atomic_bool>(false)};
+    RgnExecutionControl control = RGN_EXECUTION_CONTROL_INIT;
     control.cancellation = &token;
     cancelled.settings.execution = &control;
     work = cancelled.capture();
     token.value->store(true);
-    require(bts_prepared_avoidance_intents_execute(work) == BTS_NAVIGATION_SUCCESS,
+    require(rgn_prepared_avoidance_intents_execute(work) == RGN_NAVIGATION_SUCCESS,
             "cancelled worker transport");
     uint32_t ready{};
-    require(bts_prepared_avoidance_intents_info(work, &ready, &cancelled.info)
-                    == BTS_NAVIGATION_SUCCESS
-                && ready && cancelled.info.status == BTS_AVOIDANCE_INTENT_INTERRUPTED,
+    require(rgn_prepared_avoidance_intents_info(work, &ready, &cancelled.info)
+                    == RGN_NAVIGATION_SUCCESS
+                && ready && cancelled.info.status == RGN_AVOIDANCE_INTENT_INTERRUPTED,
             "typed interruption");
-    require(bts_prepared_avoidance_intents_destroy(work) == BTS_NAVIGATION_SUCCESS,
+    require(rgn_prepared_avoidance_intents_destroy(work) == RGN_NAVIGATION_SUCCESS,
             "cancelled cleanup");
 }
 void deferredStepTransport() {
     {
         Fixture f;
-        BtsPreparedAvoidanceIntents* work{};
-        require(bts_avoidance_begin_intent_step(&f.system,
+        RgnPreparedAvoidanceIntents* work{};
+        require(rgn_avoidance_begin_intent_step(&f.system,
                                                 &f.source,
                                                 1,
                                                 &f.settings,
-                                                BTS_AVOIDANCE_INTENT_EXECUTION_OWNER,
+                                                RGN_AVOIDANCE_INTENT_EXECUTION_OWNER,
                                                 &work,
                                                 &f.info)
-                        == BTS_NAVIGATION_SUCCESS
-                    && !work && f.info.admission == BTS_AVOIDANCE_ADMISSION_REACTIVE
+                        == RGN_NAVIGATION_SUCCESS
+                    && !work && f.info.admission == RGN_AVOIDANCE_ADMISSION_REACTIVE
                     && f.state().position != Vec3{},
                 "unopposed step completes without a job");
     }
@@ -330,23 +330,23 @@ void deferredStepTransport() {
         obstacle.maximumSpeed = 0;
         const auto occupied = f.solver().addAgent({}, obstacle);
         require(bool(occupied), "overlapping stationary occupation forces cold recovery");
-        BtsAvoidanceMotionIntent stationary = BTS_AVOIDANCE_MOTION_INTENT_INIT;
+        RgnAvoidanceMotionIntent stationary = RGN_AVOIDANCE_MOTION_INTENT_INIT;
         stationary.agent = *occupied;
         const std::array sources{f.source, stationary};
         const auto before = f.state();
-        BtsPreparedAvoidanceIntents* work{};
-        require(bts_avoidance_begin_intent_step(&f.system,
+        RgnPreparedAvoidanceIntents* work{};
+        require(rgn_avoidance_begin_intent_step(&f.system,
                                                 sources.data(),
                                                 sources.size(),
                                                 &f.settings,
-                                                BTS_AVOIDANCE_INTENT_EXECUTION_WORKER,
+                                                RGN_AVOIDANCE_INTENT_EXECUTION_WORKER,
                                                 &work,
                                                 &f.info)
-                        == BTS_NAVIGATION_SUCCESS
-                    && work && f.info.admission == BTS_AVOIDANCE_ADMISSION_NONE
+                        == RGN_NAVIGATION_SUCCESS
+                    && work && f.info.admission == RGN_AVOIDANCE_ADMISSION_NONE
                     && same(before, f.state()),
                 "cold step owns work without publishing a body");
-        require(bts_prepared_avoidance_intents_execute(work) == BTS_NAVIGATION_SUCCESS,
+        require(rgn_prepared_avoidance_intents_execute(work) == RGN_NAVIGATION_SUCCESS,
                 "required work shares preparation execution");
         switch (mutation) {
             case 1:
@@ -374,14 +374,14 @@ void deferredStepTransport() {
             default:
                 break;
         }
-        require(bts_avoidance_finish_intent_step(
+        require(rgn_avoidance_finish_intent_step(
                     &f.system, work, sources.data(), sources.size(), &f.settings, &f.info)
-                        == BTS_NAVIGATION_SUCCESS
-                    && f.info.admission == BTS_AVOIDANCE_ADMISSION_NONE,
+                        == RGN_NAVIGATION_SUCCESS
+                    && f.info.admission == RGN_AVOIDANCE_ADMISSION_NONE,
                 "infeasible or invalidated required work never publishes");
-        require(mutation == 0 || f.info.status == BTS_AVOIDANCE_INTENT_STALE,
+        require(mutation == 0 || f.info.status == RGN_AVOIDANCE_INTENT_STALE,
                 "every successful public mutation invalidates the exact ticket");
-        require(bts_prepared_avoidance_intents_destroy(work) == BTS_NAVIGATION_SUCCESS,
+        require(rgn_prepared_avoidance_intents_destroy(work) == RGN_NAVIGATION_SUCCESS,
                 "required handle retains the existing owner destruction contract");
     }
 }

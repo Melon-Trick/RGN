@@ -27,7 +27,7 @@ var result = engine.navigateReservations(
 Les agents doivent déjà être liés à cette table par leur configuration
 `reservations(...)`. Le tableau des destinations suit exactement l'ordre des
 observations. Le C expose la même opération par
-`bts_navigation_engine_navigate_reservations` (ABI 1.87), avec les structures de
+`rgn_navigation_engine_navigate_reservations` (ABI 1.87), avec les structures de
 prévision/réservation existantes. Les buffers sont admis avant toute mutation ;
 il n'y a pas de deuxième appel qui répète une publication.
 
@@ -76,7 +76,7 @@ handles Engine. Les places conservent leurs identités. La dernière place admis
 alimente la pénalité de réaffectation ; un nouvel objectif individuel ou une
 annulation efface cet historique.
 
-Le C expose `bts_navigation_engine_navigate_formation` en ABI **1.88**. Il reçoit
+Le C expose `rgn_navigation_engine_navigate_formation` en ABI **1.88**. Il reçoit
 les configurations de formation et de récupération existantes. Il faut fournir
 les buffers de places et d'horaires avant l'appel ; aucune publication n'est
 répétée pour obtenir leur taille. C et Java partagent leurs codecs avec les

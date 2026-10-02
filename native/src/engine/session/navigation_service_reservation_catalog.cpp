@@ -1,11 +1,11 @@
-#include <beyond_the_stars/engine/session/reservation_replacement.h>
-#include <beyond_the_stars/engine/session/reservation_route_occupancy.h>
-#include <beyond_the_stars/framework/memory/budget_memory_resource.h>
-#include <beyond_the_stars/motion/control/reservation_catalog_publication.h>
-#include <beyond_the_stars/motion/control/reservation_recovery_forecast.h>
-#include <beyond_the_stars/planning/core/navigation_path.h>
-#include <beyond_the_stars/planning/core/query_interruption.h>
-#include <beyond_the_stars/planning/core/query_options.h>
+#include <rgn/engine/session/reservation_replacement.h>
+#include <rgn/engine/session/reservation_route_occupancy.h>
+#include <rgn/framework/memory/budget_memory_resource.h>
+#include <rgn/motion/control/reservation_catalog_publication.h>
+#include <rgn/motion/control/reservation_recovery_forecast.h>
+#include <rgn/planning/core/navigation_path.h>
+#include <rgn/planning/core/query_interruption.h>
+#include <rgn/planning/core/query_options.h>
 
 #include <algorithm>
 #include <chrono>
@@ -19,16 +19,16 @@
 #include <utility>
 #include <vector>
 
-#include "beyond_the_stars/engine/routing/navigation_reservation_route_catalog.h"
-#include "beyond_the_stars/engine/session/navigation_service.h"
-#include "beyond_the_stars/engine/session/service_planning.h"
-#include "beyond_the_stars/motion/actions/navigation_action_system.h"
-#include "beyond_the_stars/motion/control/navigation_reservation_catalog.h"
-#include "beyond_the_stars/motion/control/navigation_reservation_recovery.h"
-#include "beyond_the_stars/planning/coordination/navigation_reservations.h"
-#include "beyond_the_stars/planning/core/navigation_pathing_types.h"
+#include "rgn/engine/routing/navigation_reservation_route_catalog.h"
+#include "rgn/engine/session/navigation_service.h"
+#include "rgn/engine/session/service_planning.h"
+#include "rgn/motion/actions/navigation_action_system.h"
+#include "rgn/motion/control/navigation_reservation_catalog.h"
+#include "rgn/motion/control/navigation_reservation_recovery.h"
+#include "rgn/planning/coordination/navigation_reservations.h"
+#include "rgn/planning/core/navigation_pathing_types.h"
 
-namespace beyond_the_stars::engine_detail {
+namespace rgn::engine_detail {
 NavigationReservationRouteCatalogResult ServicePlanning::replanReservationCatalog(
     NavigationService& service,
     NavigationReservations& table,
@@ -267,4 +267,4 @@ NavigationReservationRouteCatalogResult ServicePlanning::replanReservationCatalo
     }
     return result;
 }
-} // namespace beyond_the_stars::engine_detail
+} // namespace rgn::engine_detail

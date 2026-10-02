@@ -19,7 +19,7 @@ var movement = MovementControllerConfig.defaults().predictionSteps(32);
 ```
 
 ```c
-BtsMovementControllerSettings movement = BTS_MOVEMENT_CONTROLLER_SETTINGS_INIT;
+RgnMovementControllerSettings movement = RGN_MOVEMENT_CONTROLLER_SETTINGS_INIT;
 movement.maximum_prediction_steps = 32;
 ```
 

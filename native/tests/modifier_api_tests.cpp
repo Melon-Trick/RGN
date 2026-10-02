@@ -1,30 +1,30 @@
-#include <beyond_the_stars/engine/configuration/modifier_setup.h>
-#include <beyond_the_stars/engine/world/navigation_modifier_system.h>
-#include <beyond_the_stars/native_api.h>
-#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/providers/volume_navigation_provider.h>
-#include <beyond_the_stars/navigation/surface/surface_navigation_provider.h>
-#include <beyond_the_stars/planning/core/i_navigation_provider.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/planning/core/navigation_query_policy.h>
-#include <beyond_the_stars/planning/core/query_options.h>
-#include <beyond_the_stars/world/geometry/triangle_soup.h>
-#include <beyond_the_stars/world/volume/volume.h>
+#include <rgn/engine/configuration/modifier_setup.h>
+#include <rgn/engine/world/navigation_modifier_system.h>
+#include <rgn/native_api.h>
+#include <rgn/navigation/foundation/navigation_domain.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/navigation/providers/volume_navigation_provider.h>
+#include <rgn/navigation/surface/surface_navigation_provider.h>
+#include <rgn/planning/core/i_navigation_provider.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/navigation_query_policy.h>
+#include <rgn/planning/core/query_options.h>
+#include <rgn/world/geometry/triangle_soup.h>
+#include <rgn/world/volume/volume.h>
 
 #include <cstddef>
 #include <cstdint>
 #include <exception>
 #include <memory>
 #include <utility>
-#if defined(BEYONDTHESTARS_HAS_GROUND)
-    #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
+#if defined(RGN_HAS_GROUND)
+    #include <rgn/navigation/ground/ground_navigation_provider.h>
 #endif
 #include <cmath>
 #include <fstream>
 #include <iostream>
 #include <stdexcept>
-using namespace beyond_the_stars;
+using namespace rgn;
 namespace {
 void check(bool ok, const char* message) {
     if (!ok)
@@ -91,7 +91,7 @@ void nativeDomains() {
     SurfaceNavigationProvider surface;
     check(static_cast<bool>(surface.build(floor)), "surface build");
     routeContract(surface, {-2, -1, 0}, {2, 1, 0});
-#if defined(BEYONDTHESTARS_HAS_GROUND)
+#if defined(RGN_HAS_GROUND)
     GroundNavigationProvider ground;
     check(static_cast<bool>(ground.build(floor, {{-4, -4, -1}, {4, 4, 2}})), "ground build");
     routeContract(ground, {-2, -1, 0}, {2, 1, 0});
@@ -167,59 +167,59 @@ void detour(const char* output) {
     }
 }
 void cContract() {
-    BtsNavigationModifiers* store{};
-    check(bts_navigation_modifiers_create(1, &store) == 0, "C create");
-    BtsModifierVolume zone = BTS_MODIFIER_VOLUME_INIT;
+    RgnNavigationModifiers* store{};
+    check(rgn_navigation_modifiers_create(1, &store) == 0, "C create");
+    RgnModifierVolume zone = RGN_MODIFIER_VOLUME_INIT;
     zone.bounds = {{-4, -4, -4}, {4, 4, 4}};
     zone.cost_multiplier = 3;
     zone.usage_flags = 0x80000000U;
     uint64_t id{};
-    check(bts_navigation_modifiers_add(store, &zone, &id) == 0 && id != 0, "C add");
+    check(rgn_navigation_modifiers_add(store, &zone, &id) == 0 && id != 0, "C add");
     zone.id = id;
-    BtsModifierSnapshot* captured{};
-    check(bts_navigation_modifiers_snapshot(store, &captured) == 0, "C capture");
-    BtsUsagePolicy usage = BTS_USAGE_POLICY_INIT;
+    RgnModifierSnapshot* captured{};
+    check(rgn_navigation_modifiers_snapshot(store, &captured) == 0, "C capture");
+    RgnUsagePolicy usage = RGN_USAGE_POLICY_INIT;
     usage.required = zone.usage_flags;
-    BtsNavigationQueryPolicy* policy{};
-    check(bts_navigation_modifier_snapshot_policy(captured, &usage, &policy) == 0, "C policy");
-    BtsModifierSnapshotInfo info = BTS_MODIFIER_SNAPSHOT_INFO_INIT;
-    check(bts_navigation_modifier_snapshot_info(captured, &info) == 0 && info.count == 1, "C info");
-    BtsModifierVolume copy = BTS_MODIFIER_VOLUME_INIT;
-    check(bts_navigation_modifier_snapshot_volume(captured, 0, &copy) == 0 && copy.id == id
+    RgnNavigationQueryPolicy* policy{};
+    check(rgn_navigation_modifier_snapshot_policy(captured, &usage, &policy) == 0, "C policy");
+    RgnModifierSnapshotInfo info = RGN_MODIFIER_SNAPSHOT_INFO_INIT;
+    check(rgn_navigation_modifier_snapshot_info(captured, &info) == 0 && info.count == 1, "C info");
+    RgnModifierVolume copy = RGN_MODIFIER_VOLUME_INIT;
+    check(rgn_navigation_modifier_snapshot_volume(captured, 0, &copy) == 0 && copy.id == id
               && copy.usage_flags == zone.usage_flags,
           "C copy");
-    BtsVec3 point{};
+    RgnVec3 point{};
     uint32_t flags{};
     float cost{};
-    check(bts_navigation_modifier_snapshot_sample(captured, &point, &flags, &cost) == 0
+    check(rgn_navigation_modifier_snapshot_sample(captured, &point, &flags, &cost) == 0
               && flags == zone.usage_flags && cost == 3,
           "C sample");
     usage.blocked = usage.required;
-    BtsNavigationQueryPolicy* invalid{};
-    check(bts_navigation_modifier_snapshot_policy(captured, &usage, &invalid)
-                  == BTS_NAVIGATION_INVALID_ARGUMENT
+    RgnNavigationQueryPolicy* invalid{};
+    check(rgn_navigation_modifier_snapshot_policy(captured, &usage, &invalid)
+                  == RGN_NAVIGATION_INVALID_ARGUMENT
               && !invalid,
           "C conflicting policy");
     zone.enabled = 0;
-    check(bts_navigation_modifiers_update(store, &zone) == 0, "C update");
-    check(bts_navigation_modifiers_remove(store, id) == 0, "C remove");
-    check(bts_navigation_modifiers_remove(store, id) == BTS_NAVIGATION_NOT_READY,
+    check(rgn_navigation_modifiers_update(store, &zone) == 0, "C update");
+    check(rgn_navigation_modifiers_remove(store, id) == 0, "C remove");
+    check(rgn_navigation_modifiers_remove(store, id) == RGN_NAVIGATION_NOT_READY,
           "C absent removal");
-    check(bts_navigation_modifiers_clear(store) == 0, "C clear");
-    bts_navigation_modifiers_destroy(store);
-    bts_navigation_modifier_snapshot_destroy(captured);
-    BtsNavigationQueryPolicy* retained{};
-    check(bts_navigation_query_policy_retain(policy, &retained) == 0, "C retain");
-    bts_navigation_query_policy_destroy(policy);
-    BtsQueryPolicyContext context{};
+    check(rgn_navigation_modifiers_clear(store) == 0, "C clear");
+    rgn_navigation_modifiers_destroy(store);
+    rgn_navigation_modifier_snapshot_destroy(captured);
+    RgnNavigationQueryPolicy* retained{};
+    check(rgn_navigation_query_policy_retain(policy, &retained) == 0, "C retain");
+    rgn_navigation_query_policy_destroy(policy);
+    RgnQueryPolicyContext context{};
     context.struct_size = sizeof(context);
     context.struct_version = 1;
     context.domain = navigation_domains::volume.value();
-    context.operation = BTS_QUERY_POLICY_TRAVERSAL_COST;
+    context.operation = RGN_QUERY_POLICY_TRAVERSAL_COST;
     context.default_value = 2;
-    check(bts_navigation_query_policy_evaluate(retained, &context, &cost) == 0 && cost == 6,
+    check(rgn_navigation_query_policy_evaluate(retained, &context, &cost) == 0 && cost == 6,
           "C retained evaluate");
-    bts_navigation_query_policy_destroy(retained);
+    rgn_navigation_query_policy_destroy(retained);
 }
 } // namespace
 int main(int argc, char** argv) {

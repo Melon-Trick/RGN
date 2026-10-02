@@ -1,5 +1,5 @@
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/world/spatial/spatial_math.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/world/spatial/spatial_math.h>
 
 #include <cstddef>
 #include <cstdint>
@@ -14,7 +14,7 @@
         #pragma GCC diagnostic ignored "-Wimplicit-int-float-conversion"
     #endif
 #endif
-#include <beyond_the_stars/world/spatial/spatial_index.h>
+#include <rgn/world/spatial/spatial_index.h>
 #if defined(__GNUC__) || defined(__clang__)
     #pragma GCC diagnostic pop
 #endif
@@ -24,7 +24,7 @@
 #include <cmath>
 #include <utility>
 
-namespace beyond_the_stars {
+namespace rgn {
 
 SpatialCode spatialEncode(Int3 coordinate) noexcept {
     if (coordinate.x < 0 || coordinate.y < 0 || coordinate.z < 0)
@@ -92,4 +92,4 @@ float boxDistance(const Aabb& first, const Aabb& second) noexcept {
     return std::sqrt(x * x + y * y + z * z);
 }
 
-} // namespace beyond_the_stars
+} // namespace rgn

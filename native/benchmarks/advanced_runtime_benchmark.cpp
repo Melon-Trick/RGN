@@ -1,4 +1,4 @@
-#include <beyond_the_stars/navigation/navigation.h>
+#include <rgn/navigation/navigation.h>
 
 #include <chrono>
 #include <cmath>
@@ -7,7 +7,7 @@
 #include <ratio>
 
 int main() {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     constexpr std::size_t motionSteps = 100'000;
     GroundVehicleMotionModel vehicle;
     SixDofMotionModel flight;

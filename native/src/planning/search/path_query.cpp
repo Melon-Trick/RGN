@@ -1,12 +1,12 @@
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/planning/core/query_interruption.h>
-#include <beyond_the_stars/planning/core/query_options.h>
-#include <beyond_the_stars/planning/search/path_query.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/query_interruption.h>
+#include <rgn/planning/core/query_options.h>
+#include <rgn/planning/search/path_query.h>
 
 #include <optional>
 
-namespace beyond_the_stars::pathfinding_detail {
+namespace rgn::pathfinding_detail {
 
 bool validPathQuery(Vec3 start, Vec3 goal, const QueryOptions& options) noexcept {
     return start.finite() && goal.finite() && options.valid();
@@ -21,4 +21,4 @@ std::optional<PathResult> queryInterruption(const QueryOptions& options) {
     return std::nullopt;
 }
 
-} // namespace beyond_the_stars::pathfinding_detail
+} // namespace rgn::pathfinding_detail

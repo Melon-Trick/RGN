@@ -1,8 +1,8 @@
-#include <beyond_the_stars/engine/navigation_engine.h>
-#include <beyond_the_stars/motion/actions/navigation_action_system.h>
-#include <beyond_the_stars/motion/control/navigation_driven_motion.h>
-#include <beyond_the_stars/planning/coordination/navigation_congestion.h>
-#include <beyond_the_stars/world/geometry/triangle_soup.h>
+#include <rgn/engine/navigation_engine.h>
+#include <rgn/motion/actions/navigation_action_system.h>
+#include <rgn/motion/control/navigation_driven_motion.h>
+#include <rgn/planning/coordination/navigation_congestion.h>
+#include <rgn/world/geometry/triangle_soup.h>
 
 #include <algorithm>
 #include <atomic>
@@ -14,16 +14,16 @@
 #include <optional>
 #include <stdexcept>
 
-#include "beyond_the_stars/engine/navigation_engine_settings.h"
-#include "beyond_the_stars/engine/navigation_engine_types.h"
-#include "beyond_the_stars/motion/control/navigation_traffic_arbitration.h"
-#include "beyond_the_stars/motion/models/navigation_motion_model.h"
-#include "beyond_the_stars/motion/models/navigation_support_state.h"
-#include "beyond_the_stars/navigation/foundation/navigation_action.h"
-#include "beyond_the_stars/navigation/foundation/navigation_domain.h"
-#include "beyond_the_stars/navigation/foundation/navigation_types.h"
-#include "beyond_the_stars/planning/core/navigation_pathing_types.h"
-using namespace beyond_the_stars;
+#include "rgn/engine/navigation_engine_settings.h"
+#include "rgn/engine/navigation_engine_types.h"
+#include "rgn/motion/control/navigation_traffic_arbitration.h"
+#include "rgn/motion/models/navigation_motion_model.h"
+#include "rgn/motion/models/navigation_support_state.h"
+#include "rgn/navigation/foundation/navigation_action.h"
+#include "rgn/navigation/foundation/navigation_domain.h"
+#include "rgn/navigation/foundation/navigation_types.h"
+#include "rgn/planning/core/navigation_pathing_types.h"
+using namespace rgn;
 namespace {
 void require(bool value, const char* message) {
     if (!value)

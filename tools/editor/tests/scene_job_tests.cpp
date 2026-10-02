@@ -1,5 +1,5 @@
-#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <rgn/navigation/foundation/navigation_domain.h>
+#include <rgn/navigation/foundation/navigation_types.h>
 
 #include <atomic>
 #include <chrono>
@@ -12,17 +12,17 @@
 #include <thread>
 #include <utility>
 
-#include <bts_editor/geometry/scene_object.h>
-#include <bts_editor/jobs/scene_job.h>
-#include <bts_editor/reporting/report_io.h>
-#include <bts_editor/reporting/run_report.h>
-#include <bts_editor/run_execution.h>
-#include <bts_editor/scene/document.h>
-#include <bts_editor/scene/scene_io.h>
+#include <rgn_editor/geometry/scene_object.h>
+#include <rgn_editor/jobs/scene_job.h>
+#include <rgn_editor/reporting/report_io.h>
+#include <rgn_editor/reporting/run_report.h>
+#include <rgn_editor/run_execution.h>
+#include <rgn_editor/scene/document.h>
+#include <rgn_editor/scene/scene_io.h>
 
 #include "assertions.h"
-#include "bts_editor/jobs/scene_preparation.h"
-using namespace bts_editor;
+#include "rgn_editor/jobs/scene_preparation.h"
+using namespace rgn_editor;
 using editor_tests::require;
 namespace {
 PreparedScene wait(SceneJob& job) {
@@ -35,7 +35,7 @@ PreparedScene wait(SceneJob& job) {
     throw std::runtime_error("scene job timeout");
 }
 void continueAfterEdit(const std::filesystem::path& output, bool reverse, bool flight) {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     Document scene(InitialScene::empty);
     scene.ground.maximumInspectionCells = 0;
     scene.inspection.capacity(2048);

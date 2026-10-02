@@ -2,11 +2,11 @@
 #include <string>
 #include <utility>
 
-#include <bts_editor/application.h>
-#include <bts_editor/file_dialog.h>
-#include <bts_editor/scene/editing/scene_edit.h>
+#include <rgn_editor/application.h>
+#include <rgn_editor/file_dialog.h>
+#include <rgn_editor/scene/editing/scene_edit.h>
 
-namespace bts_editor {
+namespace rgn_editor {
 void Application::rebuild(bool play, bool continueFromObservations) {
     if (job.active())
         return;
@@ -82,4 +82,4 @@ void Application::pollJob() {
     playing = playAfterBuild && !runner.report().failed();
     playAfterBuild = false;
 }
-} // namespace bts_editor
+} // namespace rgn_editor

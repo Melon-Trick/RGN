@@ -1,8 +1,8 @@
-#include <beyond_the_stars/framework/memory/retained_memory_budget.h>
-#include <beyond_the_stars/planning/core/navigation_query_policy.h>
-#include <beyond_the_stars/planning/core/query_options.h>
-#include <beyond_the_stars/planning/multi_domain/multi_domain_planner.h>
-#include <beyond_the_stars/planning/multi_domain/navigation_transition_generator.h>
+#include <rgn/framework/memory/retained_memory_budget.h>
+#include <rgn/planning/core/navigation_query_policy.h>
+#include <rgn/planning/core/query_options.h>
+#include <rgn/planning/multi_domain/multi_domain_planner.h>
+#include <rgn/planning/multi_domain/navigation_transition_generator.h>
 
 #include <algorithm>
 #include <array>
@@ -18,12 +18,12 @@
 #include <utility>
 #include <vector>
 
-#include "beyond_the_stars/navigation/foundation/navigation_domain.h"
-#include "beyond_the_stars/navigation/foundation/navigation_types.h"
-#include "beyond_the_stars/planning/core/navigation_pathing_types.h"
+#include "rgn/navigation/foundation/navigation_domain.h"
+#include "rgn/navigation/foundation/navigation_types.h"
+#include "rgn/planning/core/navigation_pathing_types.h"
 
 namespace {
-using namespace beyond_the_stars;
+using namespace rgn;
 constexpr std::size_t providerCount = 12;
 constexpr std::size_t ports = 3;
 Vec3 position(std::size_t provider, std::size_t port) {

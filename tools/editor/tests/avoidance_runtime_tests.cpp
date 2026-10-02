@@ -1,22 +1,22 @@
-#include <beyond_the_stars/motion/avoidance/prepared_avoidance_intents.h>
-#include <beyond_the_stars/world/volume/volume_builder.h>
+#include <rgn/motion/avoidance/prepared_avoidance_intents.h>
+#include <rgn/world/volume/volume_builder.h>
 
 #include <array>
 #include <cstddef>
 #include <exception>
 #include <iostream>
 
-#include <bts_editor/avoidance/runtime.h>
+#include <rgn_editor/avoidance/runtime.h>
 
 #include "assertions.h"
-#include "beyond_the_stars/motion/avoidance/avoidance_settings.h"
-#include "beyond_the_stars/motion/avoidance/local_avoidance.h"
-#include "beyond_the_stars/motion/avoidance/physical_avoidance.h"
-#include "beyond_the_stars/navigation/foundation/navigation_types.h"
+#include "rgn/motion/avoidance/avoidance_settings.h"
+#include "rgn/motion/avoidance/local_avoidance.h"
+#include "rgn/motion/avoidance/physical_avoidance.h"
+#include "rgn/navigation/foundation/navigation_types.h"
 
 namespace {
-using namespace bts_editor;
-using namespace beyond_the_stars;
+using namespace rgn_editor;
+using namespace rgn;
 using editor_tests::require;
 
 void compareRuntime(bool bounded) {

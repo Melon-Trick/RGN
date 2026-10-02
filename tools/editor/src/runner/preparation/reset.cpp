@@ -1,19 +1,19 @@
-#include <beyond_the_stars/motion/avoidance/local_avoidance.h>
+#include <rgn/motion/avoidance/local_avoidance.h>
 
 #include <atomic>
 #include <cstddef>
 #include <limits>
 #include <memory>
 
-#include <bts_editor/actors/serialization/actor_codec.h>
-#include <bts_editor/runner.h>
-#include <bts_editor/runner_continuation.h>
+#include <rgn_editor/actors/serialization/actor_codec.h>
+#include <rgn_editor/runner.h>
+#include <rgn_editor/runner_continuation.h>
 
-#include "bts_editor/avoidance/runtime.h"
-#include "bts_editor/scene/document.h"
+#include "rgn_editor/avoidance/runtime.h"
+#include "rgn_editor/scene/document.h"
 
-namespace bts_editor {
-using namespace beyond_the_stars;
+namespace rgn_editor {
+using namespace rgn;
 bool Runner::reset(const Document& document) {
     return reset(document, nullptr);
 }
@@ -53,4 +53,4 @@ bool Runner::reset(const Document& document, const RunnerContinuation* continuat
     planActors(document, continuation);
     return admitGroup(document, continuation != nullptr);
 }
-} // namespace bts_editor
+} // namespace rgn_editor

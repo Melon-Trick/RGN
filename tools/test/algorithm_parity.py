@@ -42,30 +42,30 @@ def _upper(name: str) -> str:
 
 
 def audit(root: Path, source: Callable[[Path], str]) -> list[str]:
-    native = root / "native/include/beyond_the_stars"
-    java = root / "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation"
+    native = root / "native/include/rgn"
+    java = root / "bindings/java/src/main/java/fr/vriege/rgn/navigation"
     header = source(native / "native_api.h")
     families = (
         ("AvoidanceMotionAlgorithm", "motion/avoidance/avoidance_motion_algorithm.h", "avoidance/AvoidanceMotionAlgorithm.java",
-         "motion/avoidance/reciprocal/physical_modes.cpp", "BTS_AVOIDANCE_MOTION_", 0),
+         "motion/avoidance/reciprocal/physical_modes.cpp", "RGN_AVOIDANCE_MOTION_", 0),
         ("NavigationReservationRouteAlgorithm", "engine/routing/navigation_reservation_route_catalog.h", "coordination/ReservationRouteAlgorithm.java",
-         "engine/session/navigation_reservation_route_candidates.cpp", "BTS_RESERVATION_ROUTE_", 0),
+         "engine/session/navigation_reservation_route_candidates.cpp", "RGN_RESERVATION_ROUTE_", 0),
         ("NavigationMovingFormationExecution", "motion/control/navigation_moving_formation.h", "movement/MovingFormationExecution.java",
-         "motion/control/formation/moving_execution_modes.cpp", "BTS_MOVING_FORMATION_EXECUTION_", 0),
+         "motion/control/formation/moving_execution_modes.cpp", "RGN_MOVING_FORMATION_EXECUTION_", 0),
         ("NavigationReservationAlgorithm", "motion/control/navigation_reservation_cbs_settings.h", "coordination/ReservationAlgorithm.java",
-         "motion/control/navigation_reservation_admission.cpp", "BTS_RESERVATION_ALGORITHM_", 0),
+         "motion/control/navigation_reservation_admission.cpp", "RGN_RESERVATION_ALGORITHM_", 0),
         ("NavigationMovingFormationMode", "motion/control/navigation_moving_formation.h", "movement/MovingFormationMode.java",
-         "motion/control/formation/moving_modes.cpp", "BTS_MOVING_FORMATION_MODE_", 0),
+         "motion/control/formation/moving_modes.cpp", "RGN_MOVING_FORMATION_MODE_", 0),
         ("NavigationFormationShape", "planning/coordination/navigation_formation.h", "coordination/FormationShape.java",
-         "planning/coordination/formation/layout_algorithms.cpp", "BTS_FORMATION_", 0),
+         "planning/coordination/formation/layout_algorithms.cpp", "RGN_FORMATION_", 0),
         ("SteeringMode", "motion/intent/steering_intent.h", "steering/SteeringMode.java",
-         "motion/intent/steering_algorithms.cpp", "BTS_STEERING_", 0),
+         "motion/intent/steering_algorithms.cpp", "RGN_STEERING_", 0),
         ("SmoothingCurve", "motion/trajectory/smoothing_mode.h", "trajectory/SmoothingCurve.java",
          "motion/trajectory/smoothing_algorithms.cpp", None, 0),
         ("SmoothingOptimizer", "motion/trajectory/smoothing_mode.h", "trajectory/SmoothingOptimizer.java",
          "motion/trajectory/smoothing_algorithms.cpp", None, 0),
         ("SearchAlgorithm", "planning/core/query_options.h", "SearchAlgorithm.java",
-         "planning/search/search_strategy.cpp", "BTS_NAVIGATION_SEARCH_", 1),
+         "planning/search/search_strategy.cpp", "RGN_NAVIGATION_SEARCH_", 1),
     )
     failures = []
     for enum, cpp, binding, implementation, prefix, offset in families:
@@ -93,8 +93,8 @@ def audit(root: Path, source: Callable[[Path], str]) -> list[str]:
             if values != {_upper(name): str(i) for i, name in enumerate(expected)}:
                 failures.append(f"{enum}: Java native values differ")
     compute_families = (
-        ("IncrementalAlgorithm", "planning/incremental/navigation_incremental_routes.h", "world/IncrementalAlgorithm.java", "IncrementalAlgorithm", "BTS_INCREMENTAL_"),
-        ("NavigationComputeBackend", "planning/incremental/navigation_compute_backend.h", "world/ComputeBackend.java", "ComputeBackend", "BTS_COMPUTE_"),
+        ("IncrementalAlgorithm", "planning/incremental/navigation_incremental_routes.h", "world/IncrementalAlgorithm.java", "IncrementalAlgorithm", "RGN_INCREMENTAL_"),
+        ("NavigationComputeBackend", "planning/incremental/navigation_compute_backend.h", "world/ComputeBackend.java", "ComputeBackend", "RGN_COMPUTE_"),
     )
     modes = {}
     for enum, cpp, binding, java_enum, prefix in compute_families:
@@ -110,7 +110,7 @@ def audit(root: Path, source: Callable[[Path], str]) -> list[str]:
     registrations = re.findall(r"std::pair\s*\{\s*IncrementalAlgorithm::(\w+)\s*,", policies)
     if sorted(registrations) != sorted(modes["IncrementalAlgorithm"]):
         failures.append("IncrementalAlgorithm: native policy registration missing, duplicate or unknown")
-    registry = source(root / "native/internal/beyond_the_stars/planning/incremental/compute_modes.h")
+    registry = source(root / "native/internal/rgn/planning/incremental/compute_modes.h")
     pairs = re.findall(r"std::pair\s*\{\s*IncrementalAlgorithm::(\w+)\s*,\s*NavigationComputeBackend::(\w+)\s*\}", registry)
     if len(pairs) != len(set(pairs)):
         failures.append("compute modes: duplicate algorithm/backend registration")

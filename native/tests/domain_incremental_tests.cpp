@@ -1,5 +1,5 @@
-#include <beyond_the_stars/planning/incremental/navigation_domain_routes.h>
-#include <beyond_the_stars/planning/multi_domain/multi_domain_planner.h>
+#include <rgn/planning/incremental/navigation_domain_routes.h>
+#include <rgn/planning/multi_domain/multi_domain_planner.h>
 
 #include <atomic>
 #include <cmath>
@@ -11,13 +11,13 @@
 #include <stdexcept>
 #include <utility>
 
-#include "beyond_the_stars/navigation/foundation/navigation_domain.h"
-#include "beyond_the_stars/navigation/foundation/navigation_types.h"
-#include "beyond_the_stars/planning/core/navigation_pathing_types.h"
-#include "beyond_the_stars/planning/core/query_options.h"
-#include "beyond_the_stars/planning/incremental/navigation_incremental_routes.h"
+#include "rgn/navigation/foundation/navigation_domain.h"
+#include "rgn/navigation/foundation/navigation_types.h"
+#include "rgn/planning/core/navigation_pathing_types.h"
+#include "rgn/planning/core/query_options.h"
+#include "rgn/planning/incremental/navigation_incremental_routes.h"
 
-using namespace beyond_the_stars;
+using namespace rgn;
 namespace {
 void require(bool value, const char* message) {
     if (!value)

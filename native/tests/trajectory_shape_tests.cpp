@@ -1,5 +1,5 @@
-#include <beyond_the_stars/navigation/navigation.h>
-#include <beyond_the_stars/world/geometry/trajectory_constraint.h>
+#include <rgn/navigation/navigation.h>
+#include <rgn/world/geometry/trajectory_constraint.h>
 
 #include <algorithm>
 #include <cmath>
@@ -16,17 +16,15 @@ bool require(bool condition, const char* message) {
     return condition;
 }
 
-class NarrowBandConstraint final : public beyond_the_stars::TrajectoryConstraint {
+class NarrowBandConstraint final : public rgn::TrajectoryConstraint {
 public:
-    beyond_the_stars::TrajectoryConstraintStamp stamp() const override {
-        return {beyond_the_stars::navigation_domains::ground, 1, revision};
+    rgn::TrajectoryConstraintStamp stamp() const override {
+        return {rgn::navigation_domains::ground, 1, revision};
     }
-    bool contains(beyond_the_stars::Vec3 point) const override {
+    bool contains(rgn::Vec3 point) const override {
         return point.finite();
     }
-    bool permitsSegment(beyond_the_stars::Vec3 start,
-                        beyond_the_stars::Vec3 end,
-                        float radius) const override {
+    bool permitsSegment(rgn::Vec3 start, rgn::Vec3 end, float radius) const override {
         if (changeDuringValidation)
             ++revision;
         start.y -= translationY;
@@ -50,7 +48,7 @@ public:
 };
 
 bool retargetCache() {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     const auto volume = Volume::empty({{0, 0, 0}, {8, 8, 4}}, {0.5F, 0, 32'768});
     if (!volume)
         return false;
@@ -94,7 +92,7 @@ bool retargetCache() {
 }
 
 bool shortenedTrajectory() {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     const auto volume = Volume::empty({{-8, -8, -8}, {10, 10, 10}}, {0.5F, 0, 262'144});
     if (!require(static_cast<bool>(volume), "shortening fixture volume must be available"))
         return false;
@@ -165,7 +163,7 @@ bool shortenedTrajectory() {
 } // namespace
 
 int main() {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     bool ok = true;
     ok &= retargetCache();
     ok &= shortenedTrajectory();

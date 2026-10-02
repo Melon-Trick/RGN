@@ -18,7 +18,7 @@ def main():
     # Live Linux reports stay in /tmp, avoiding atomic replacement on a mounted
     # Windows checkout. Archive only once the native campaign has stopped.
     temporary_root = Path(tempfile.gettempdir()).resolve()
-    work = Path(tempfile.mkdtemp(prefix="bts-campaign-", dir=temporary_root)).resolve()
+    work = Path(tempfile.mkdtemp(prefix="rgn-campaign-", dir=temporary_root)).resolve()
     reports = work / "reports"
     try:
         result = subprocess.run(
@@ -43,7 +43,7 @@ def main():
         except Exception:
             print(f"Unarchived evidence retained: {work}", file=sys.stderr)
             raise
-        if work.parent != temporary_root or not work.name.startswith("bts-campaign-"):
+        if work.parent != temporary_root or not work.name.startswith("rgn-campaign-"):
             raise ValueError(f"Unexpected temporary directory: {work}")
         shutil.rmtree(work)
     return result.returncode

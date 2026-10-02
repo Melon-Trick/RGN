@@ -17,11 +17,11 @@
 #include <Jolt/Physics/Collision/Shape/MeshShape.h>
 #include <Jolt/Physics/Collision/Shape/SphereShape.h>
 #include <Jolt/RegisterTypes.h>
-#include <bts_editor/actors/body.h>
-#include <bts_editor/actors/definition.h>
-#include <bts_editor/body_audit.h>
+#include <rgn_editor/actors/body.h>
+#include <rgn_editor/actors/definition.h>
+#include <rgn_editor/body_audit.h>
 
-namespace bts_editor {
+namespace rgn_editor {
 namespace {
 // The editor does not instantiate the lab's PhysicsWorld. Its runtime outlives
 // every query mesh (including simultaneous runners), without per-run teardown.
@@ -182,4 +182,4 @@ std::optional<BodyContact> BodyAudit::actors(const ActorDefinition& first,
         hit->position += (secondTo - secondFrom) * hit->fraction;
     return hit;
 }
-} // namespace bts_editor
+} // namespace rgn_editor

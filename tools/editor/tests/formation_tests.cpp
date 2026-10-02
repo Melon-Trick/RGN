@@ -1,4 +1,4 @@
-#include <beyond_the_stars/motion/control/navigation_motion_schedule.h>
+#include <rgn/motion/control/navigation_motion_schedule.h>
 
 #include <cstddef>
 #include <cstdint>
@@ -10,25 +10,25 @@
 #include <string>
 #include <vector>
 
-#include <bts_editor/scene/document.h>
-#include <bts_editor/reporting/report_io.h>
-#include <bts_editor/runner.h>
-#include <bts_editor/scene/scene_io.h>
-#include <bts_editor/scene/scene_json.h>
 #include <nlohmann/json.hpp>
+#include <rgn_editor/reporting/report_io.h>
+#include <rgn_editor/runner.h>
+#include <rgn_editor/scene/document.h>
+#include <rgn_editor/scene/scene_io.h>
+#include <rgn_editor/scene/scene_json.h>
 
 #include "assertions.h"
-#include "beyond_the_stars/motion/control/movement_controller.h"
-#include "beyond_the_stars/navigation/foundation/navigation_domain.h"
-#include "beyond_the_stars/navigation/foundation/navigation_types.h"
-#include "beyond_the_stars/planning/coordination/navigation_formation.h"
-#include "beyond_the_stars/planning/core/navigation_pathing_types.h"
-#include "bts_editor/actors/behavior/behavior.h"
-#include "bts_editor/reporting/run_report.h"
-#include "bts_editor/geometry/scene_object.h"
+#include "rgn/motion/control/movement_controller.h"
+#include "rgn/navigation/foundation/navigation_domain.h"
+#include "rgn/navigation/foundation/navigation_types.h"
+#include "rgn/planning/coordination/navigation_formation.h"
+#include "rgn/planning/core/navigation_pathing_types.h"
+#include "rgn_editor/actors/behavior/behavior.h"
+#include "rgn_editor/geometry/scene_object.h"
+#include "rgn_editor/reporting/run_report.h"
 
-using namespace beyond_the_stars;
-using namespace bts_editor;
+using namespace rgn;
+using namespace rgn_editor;
 using editor_tests::require;
 
 namespace {

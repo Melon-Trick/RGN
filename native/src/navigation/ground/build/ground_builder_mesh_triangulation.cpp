@@ -1,6 +1,6 @@
 //
 // Copyright (c) 2009-2010 Mikko Mononen memon@inside.org
-// Substantially modified by BeyondTheStars contributors in 2026.
+// Substantially modified by RGN contributors in 2026.
 //
 // This software is provided 'as-is', without any express or implied
 // warranty.  In no event will the authors be held liable for any damages
@@ -31,17 +31,17 @@ int decodeIndex(int encodedIndex) noexcept
 
 const int* vertexAt(const int* vertices, int encodedIndex) noexcept
 {
-	return btsGroundBuildMeshInternal::bufferAt(vertices, decodeIndex(encodedIndex), 4);
+	return rgnGroundBuildMeshInternal::bufferAt(vertices, decodeIndex(encodedIndex), 4);
 }
 
-using btsGroundBuildMeshInternal::area2;
-using btsGroundBuildMeshInternal::intersect;
-using btsGroundBuildMeshInternal::intersectProp;
-using btsGroundBuildMeshInternal::left;
-using btsGroundBuildMeshInternal::leftOn;
-using btsGroundBuildMeshInternal::next;
-using btsGroundBuildMeshInternal::prev;
-using btsGroundBuildMeshInternal::vequal;
+using rgnGroundBuildMeshInternal::area2;
+using rgnGroundBuildMeshInternal::intersect;
+using rgnGroundBuildMeshInternal::intersectProp;
+using rgnGroundBuildMeshInternal::left;
+using rgnGroundBuildMeshInternal::leftOn;
+using rgnGroundBuildMeshInternal::next;
+using rgnGroundBuildMeshInternal::prev;
+using rgnGroundBuildMeshInternal::vequal;
 
 // Returns T iff (v_i, v_j) is a proper internal *or* external
 // diagonal of P, *ignoring edges incident to v_i and v_j*.
@@ -108,7 +108,7 @@ bool diagonalLoose(int i, int j, int n, const int* verts, int* indices)
 
 }  // namespace
 
-int btsGroundBuildMeshInternal::triangulate(int n, const int* verts, int* indices, int* tris)
+int rgnGroundBuildMeshInternal::triangulate(int n, const int* verts, int* indices, int* tris)
 {
 	int ntris = 0;
 	int* dst = tris;

@@ -1,12 +1,12 @@
-#include <beyond_the_stars/framework/dispatch/static_algorithm_table.h>
-#include <beyond_the_stars/planning/coordination/formation_layout.h>
+#include <rgn/framework/dispatch/static_algorithm_table.h>
+#include <rgn/planning/coordination/formation_layout.h>
 
 #include <array>
 #include <utility>
 
-#include "beyond_the_stars/planning/coordination/navigation_formation.h"
+#include "rgn/planning/coordination/navigation_formation.h"
 
-namespace beyond_the_stars::formation_detail {
+namespace rgn::formation_detail {
 namespace {
 constexpr foundation_detail::StaticAlgorithmTable algorithms{
     std::array{std::pair{NavigationFormationShape::line, &line},
@@ -19,4 +19,4 @@ LayoutAlgorithm layoutAlgorithm(NavigationFormationShape shape) noexcept {
     const auto* selected = algorithms.find(shape);
     return selected ? *selected : nullptr;
 }
-} // namespace beyond_the_stars::formation_detail
+} // namespace rgn::formation_detail

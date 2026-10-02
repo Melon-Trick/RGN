@@ -81,7 +81,7 @@ Installer le supplément compilateur avec
 libclang 18 (`libclang-18-dev` sous Ubuntu 24.04). Puis :
 
 ```sh
-cmake --preset native-dev -G Ninja -DBEYONDTHESTARS_NATIVE_INSTALL=OFF
+cmake --preset native-dev -G Ninja -DRGN_NATIVE_INSTALL=OFF
 bash tools/lint/run_reviewed_duplication_audit.sh
 ```
 

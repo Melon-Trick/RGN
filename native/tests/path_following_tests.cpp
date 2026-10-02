@@ -1,5 +1,5 @@
-#include <beyond_the_stars/navigation/navigation.h>
-#include <beyond_the_stars/world/geometry/trajectory_constraint.h>
+#include <rgn/navigation/navigation.h>
+#include <rgn/world/geometry/trajectory_constraint.h>
 
 #include <algorithm>
 #include <cmath>
@@ -17,7 +17,7 @@ bool require(bool condition, const char* message) {
 }
 
 bool suffixDistances() {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     bool ok = true;
     Path route;
     route.points.resize(10'000);
@@ -70,25 +70,23 @@ bool suffixDistances() {
     return ok;
 }
 
-class CornerRail final : public beyond_the_stars::TrajectoryConstraint {
+class CornerRail final : public rgn::TrajectoryConstraint {
 public:
-    beyond_the_stars::TrajectoryConstraintStamp stamp() const override {
+    rgn::TrajectoryConstraintStamp stamp() const override {
         return {};
     }
-    bool contains(beyond_the_stars::Vec3 p) const override {
+    bool contains(rgn::Vec3 p) const override {
         return p.finite() && p.z == 0
                && ((p.y == 0 && p.x >= 0 && p.x <= 1) || (p.x == 1 && p.y >= 0 && p.y <= 1));
     }
-    bool permitsSegment(beyond_the_stars::Vec3 a,
-                        beyond_the_stars::Vec3 b,
-                        float radius) const override {
+    bool permitsSegment(rgn::Vec3 a, rgn::Vec3 b, float radius) const override {
         return radius == 0 && contains(a) && contains(b)
                && ((a.y == 0 && b.y == 0) || (a.x == 1 && b.x == 1));
     }
 };
 
 bool retainedCorner() {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     Path path;
     path.points = {{{0, 0, 0}}, {{1, 0, 0}}, {{1, 1, 0}}};
     NavigationPathFollower follower({.25F, 2, 1, 8, 1});
@@ -108,7 +106,7 @@ bool retainedCorner() {
 } // namespace
 
 int main() {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     bool ok = true;
     ok &= suffixDistances();
     ok &= retainedCorner();

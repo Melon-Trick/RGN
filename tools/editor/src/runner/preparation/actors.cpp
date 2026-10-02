@@ -1,21 +1,21 @@
-#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <rgn/navigation/foundation/navigation_domain.h>
+#include <rgn/navigation/foundation/navigation_types.h>
 
 #include <cstddef>
 #include <memory>
 #include <utility>
 
-#include <bts_editor/actors/behavior/behavior.h>
-#include <bts_editor/actors/runtime/admission.h>
-#include <bts_editor/reporting/run_report.h>
-#include <bts_editor/runner.h>
-#include <bts_editor/runner_continuation.h>
+#include <rgn_editor/actors/behavior/behavior.h>
+#include <rgn_editor/actors/runtime/admission.h>
+#include <rgn_editor/reporting/run_report.h>
+#include <rgn_editor/runner.h>
+#include <rgn_editor/runner_continuation.h>
 
-#include "bts_editor/actors/runtime/actor_state.h"
-#include "bts_editor/navigation/build.h"
-#include "bts_editor/scene/document.h"
-namespace bts_editor {
-using namespace beyond_the_stars;
+#include "rgn_editor/actors/runtime/actor_state.h"
+#include "rgn_editor/navigation/build.h"
+#include "rgn_editor/scene/document.h"
+namespace rgn_editor {
+using namespace rgn;
 void Runner::initializeActors(const Document& document, const RunnerContinuation* continuation) {
     for (const auto& definition : document.actors) {
         ActorState state;
@@ -54,4 +54,4 @@ void Runner::planActors(const Document& document, const RunnerContinuation* cont
         }
     }
 }
-} // namespace bts_editor
+} // namespace rgn_editor

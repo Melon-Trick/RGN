@@ -26,7 +26,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 class BenchmarkIsolationTests(unittest.TestCase):
     def test_lock_does_not_isolate_from_ordinary_tests(self):
-        test = {"name": "beyond-the-stars.benchmark-contract.fixture", "properties": [
+        test = {"name": "rgn.benchmark-contract.fixture", "properties": [
             {"name": "RESOURCE_LOCK", "value": ["timing"]}]}
         result = audit_isolation({"tests": [test]})
         self.assertFalse(result["passed"])
@@ -49,15 +49,15 @@ class BenchmarkContractTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             source = root / "metric_fixture.py"
-            source.write_text('import os\nprint(os.environ["BTS_TEST_METRICS"], end="")\n')
+            source.write_text('import os\nprint(os.environ["RGN_TEST_METRICS"], end="")\n')
             reviewed = root / "baseline.txt"
             reviewed.write_text(baseline, encoding="utf-8")
             return subprocess.run([os.environ.get("CMAKE", "cmake"),
-                f"-DBTS_BENCHMARK_EXECUTABLE={sys.executable}",
-                f"-DBTS_BENCHMARK_ARGUMENTS={source}",
-                f"-DBTS_BENCHMARK_BASELINE={reviewed}", "-P",
+                f"-DRGN_BENCHMARK_EXECUTABLE={sys.executable}",
+                f"-DRGN_BENCHMARK_ARGUMENTS={source}",
+                f"-DRGN_BENCHMARK_BASELINE={reviewed}", "-P",
                 str(ROOT / "native/benchmarks/run_benchmark_contract.cmake")],
-                env={**os.environ, "BTS_TEST_METRICS": output},
+                env={**os.environ, "RGN_TEST_METRICS": output},
                 capture_output=True, text=True, timeout=30)
 
     def test_real_cmake_accepts_valid_boundaries(self):
@@ -135,8 +135,8 @@ class ComparisonTests(unittest.TestCase):
 
     def test_removed_disabled_and_missing_external_tests_fail(self):
         baseline = {"tests": [{"name": name} for name in (
-            "beyond-the-stars.ground-corpus.dungeon", "beyond-the-stars.math-svo",
-            "beyond-the-stars.benchmark-contract.ground-streaming", "beyond-the-stars.ground-obstacle-images")]}
+            "rgn.ground-corpus.dungeon", "rgn.math-svo",
+            "rgn.benchmark-contract.ground-streaming", "rgn.ground-obstacle-images")]}
         self.assertEqual(check_catalogs(baseline, baseline)["removed"], [])
         for index in range(3):
             removed = copy.deepcopy(baseline)

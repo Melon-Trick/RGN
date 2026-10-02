@@ -2,15 +2,15 @@
 #include <cmath>
 #include <cstddef>
 
-#include "beyond_the_stars/navigation/foundation/navigation_types.h"
-#include "bts_editor/actors/definition.h"
-#include "bts_editor/scene/editing/scene_edit.h"
 #include "frame.h"
+#include "rgn/navigation/foundation/navigation_types.h"
+#include "rgn_editor/actors/definition.h"
+#include "rgn_editor/scene/editing/scene_edit.h"
 // ImGuizmo requires ImGui first.
 // clang-format off
 #include <imgui.h>
 // clang-format on
-namespace bts_editor::viewport_detail {
+namespace rgn_editor::viewport_detail {
 void ViewportFrame::toolbar() {
     if (ImGui::Button("Cadrer"))
         camera.frame(app.document.geometryBounds());
@@ -52,8 +52,8 @@ void ViewportFrame::cameraGestures() {
     const auto& io = ImGui::GetIO();
     auto eye = camera.eye();
     const auto forward = (camera.target - eye).normalized();
-    const auto right = beyond_the_stars::cross(forward, Vec3{0, 0, 1}).normalized();
-    const auto up = beyond_the_stars::cross(right, forward);
+    const auto right = rgn::cross(forward, Vec3{0, 0, 1}).normalized();
+    const auto up = rgn::cross(right, forward);
     if (app.viewportHovered) {
         camera.distance =
             std::clamp(camera.distance * std::exp(-io.MouseWheel * .12F), .001F, 1.e8F);
@@ -71,4 +71,4 @@ void ViewportFrame::cameraGestures() {
     }
     camera.matrices(size.x / size.y, view, projection);
 }
-} // namespace bts_editor::viewport_detail
+} // namespace rgn_editor::viewport_detail

@@ -1,6 +1,6 @@
 #include "generator.h"
 
-namespace bts_editor::scene_geometry {
+namespace rgn_editor::scene_geometry {
 Geometry ladder(int segments) {
     Geometry result;
     appendBox(result, {-.5F, -.25F, 0}, {-.4F, .25F, 1});
@@ -11,4 +11,4 @@ Geometry ladder(int segments) {
     }
     return result;
 }
-} // namespace bts_editor::scene_geometry
+} // namespace rgn_editor::scene_geometry

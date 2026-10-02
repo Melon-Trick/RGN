@@ -1,7 +1,7 @@
-#include <beyond_the_stars/motion/trajectory/navigation_trajectory.h>
-#include <beyond_the_stars/motion/trajectory/smoothing_mode.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/world/geometry/trajectory_constraint.h>
+#include <rgn/motion/trajectory/navigation_trajectory.h>
+#include <rgn/motion/trajectory/smoothing_mode.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/world/geometry/trajectory_constraint.h>
 
 #include <algorithm>
 #include <cmath>
@@ -10,12 +10,12 @@
 #include <iostream>
 #include <stdexcept>
 
-#include "beyond_the_stars/motion/trajectory/smoothing_settings.h"
-#include "beyond_the_stars/navigation/foundation/navigation_domain.h"
-#include "beyond_the_stars/navigation/foundation/navigation_types.h"
+#include "rgn/motion/trajectory/smoothing_settings.h"
+#include "rgn/navigation/foundation/navigation_domain.h"
+#include "rgn/navigation/foundation/navigation_types.h"
 
 namespace {
-using namespace beyond_the_stars;
+using namespace rgn;
 void check(bool value, const char* message) {
     if (!value)
         throw std::runtime_error(message);

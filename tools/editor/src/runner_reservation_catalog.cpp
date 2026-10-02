@@ -1,7 +1,7 @@
-#include <beyond_the_stars/engine/routing/navigation_reservation_route_catalog.h>
-#include <beyond_the_stars/engine/session/reservation_route_occupancy.h>
-#include <beyond_the_stars/motion/control/navigation_reservation_catalog.h>
-#include <beyond_the_stars/planning/core/navigation_path.h>
+#include <rgn/engine/routing/navigation_reservation_route_catalog.h>
+#include <rgn/engine/session/reservation_route_occupancy.h>
+#include <rgn/motion/control/navigation_reservation_catalog.h>
+#include <rgn/planning/core/navigation_path.h>
 
 #include <algorithm>
 #include <chrono>
@@ -15,18 +15,18 @@
 #include <utility>
 #include <vector>
 
-#include <bts_editor/actors/runtime/actor_state.h>
-#include <bts_editor/runner.h>
-#include <bts_editor/timing.h>
+#include <rgn_editor/actors/runtime/actor_state.h>
+#include <rgn_editor/runner.h>
+#include <rgn_editor/timing.h>
 
-#include "beyond_the_stars/motion/control/movement_controller.h"
-#include "beyond_the_stars/motion/control/navigation_reservation_recovery.h"
-#include "beyond_the_stars/planning/coordination/navigation_reservations.h"
-#include "beyond_the_stars/planning/core/navigation_pathing_types.h"
-#include "bts_editor/scene/document.h"
+#include "rgn/motion/control/movement_controller.h"
+#include "rgn/motion/control/navigation_reservation_recovery.h"
+#include "rgn/planning/coordination/navigation_reservations.h"
+#include "rgn/planning/core/navigation_pathing_types.h"
+#include "rgn_editor/scene/document.h"
 
-namespace bts_editor {
-using namespace beyond_the_stars;
+namespace rgn_editor {
+using namespace rgn;
 bool Runner::prepareReservationCatalog(const Document& document) {
     reservationCatalog = {};
     if (actors_.empty())
@@ -264,4 +264,4 @@ bool Runner::prepareReservationCatalog(const Document& document) {
     ++reservationRecoverySuccesses;
     return true;
 }
-} // namespace bts_editor
+} // namespace rgn_editor

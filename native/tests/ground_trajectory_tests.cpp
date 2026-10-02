@@ -1,22 +1,22 @@
-#include <beyond_the_stars/motion/control/movement_controller.h>
-#include <beyond_the_stars/motion/following/navigation_path_follower.h>
-#include <beyond_the_stars/motion/trajectory/ground_trajectory_constraint.h>
-#include <beyond_the_stars/motion/trajectory/motion_plan.h>
-#include <beyond_the_stars/motion/trajectory/navigation_trajectory.h>
-#include <beyond_the_stars/motion/trajectory/smoothing_settings.h>
-#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/core/navigation_corridor.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <rgn/motion/control/movement_controller.h>
+#include <rgn/motion/following/navigation_path_follower.h>
+#include <rgn/motion/trajectory/ground_trajectory_constraint.h>
+#include <rgn/motion/trajectory/motion_plan.h>
+#include <rgn/motion/trajectory/navigation_trajectory.h>
+#include <rgn/motion/trajectory/smoothing_settings.h>
+#include <rgn/navigation/foundation/navigation_domain.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/navigation_corridor.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
 
-#if defined(BEYONDTHESTARS_HAS_GROUND)
-    #include <beyond_the_stars/engine/session/navigation_service.h>
-    #include <beyond_the_stars/motion/actions/navigation_action_system.h>
-    #include <beyond_the_stars/motion/agent/agent_profile.h>
-    #include <beyond_the_stars/navigation/foundation/navigation_action.h>
-    #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
-    #include <beyond_the_stars/planning/multi_domain/multi_domain_planner.h>
-    #include <beyond_the_stars/world/geometry/triangle_soup.h>
+#if defined(RGN_HAS_GROUND)
+    #include <rgn/engine/session/navigation_service.h>
+    #include <rgn/motion/actions/navigation_action_system.h>
+    #include <rgn/motion/agent/agent_profile.h>
+    #include <rgn/navigation/foundation/navigation_action.h>
+    #include <rgn/navigation/ground/ground_navigation_provider.h>
+    #include <rgn/planning/multi_domain/multi_domain_planner.h>
+    #include <rgn/world/geometry/triangle_soup.h>
 #endif
 
 #include <algorithm>
@@ -34,7 +34,7 @@
 #include <vector>
 
 namespace {
-using namespace beyond_the_stars;
+using namespace rgn;
 
 bool require(bool condition, const char* message) {
     if (!condition)
@@ -646,7 +646,7 @@ bool convexBoundaryTurn() {
     return ok;
 }
 
-#if defined(BEYONDTHESTARS_HAS_GROUND)
+#if defined(RGN_HAS_GROUND)
 bool previewGroundTurn(float halfWidth, Vec3 translation, bool mirror, bool reverse) {
     // halfWidth=2, untranslated/unmirrored/forward is the exact Minecraft preview fixture.
     const auto transform = [&](Vec3 p) {
@@ -787,7 +787,7 @@ int main(int argc, char** argv) {
             return EXIT_FAILURE;
         evidence << std::setprecision(std::numeric_limits<float>::max_digits10);
     }
-    using namespace beyond_the_stars;
+    using namespace rgn;
     bool ok = true;
     std::ofstream roomEvidence;
     if (argc == 3) {
@@ -1028,7 +1028,7 @@ int main(int argc, char** argv) {
     addQuad(*duplicate, 0, 0, 4, 4);
     ok &= require(!GroundTrajectoryConstraint(duplicate, 0.1F, 4).valid(),
                   "duplicate/non-manifold faces cannot erase boundary walls");
-#if defined(BEYONDTHESTARS_HAS_GROUND)
+#if defined(RGN_HAS_GROUND)
     ok &= require(validatesLanding(true),
                   "a host success callback must not resume Ground movement at the wrong landing");
     ok &= require(validatesLanding(false),

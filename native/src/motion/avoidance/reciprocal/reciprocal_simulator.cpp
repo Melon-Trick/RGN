@@ -1,11 +1,11 @@
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <rgn/navigation/foundation/navigation_types.h>
 #include <span>
 // SPDX-FileCopyrightText: 2008 University of North Carolina at Chapel Hill
 // SPDX-License-Identifier: Apache-2.0
-// Substantially modified by BeyondTheStars contributors in 2026.
+// Substantially modified by RGN contributors in 2026.
 
 #include "reciprocal_simulator.h"
-#include <beyond_the_stars/motion/avoidance/reciprocal/separation_rounding.h>
+#include <rgn/motion/avoidance/reciprocal/separation_rounding.h>
 
 #include <algorithm>
 #include <cstddef>
@@ -22,7 +22,7 @@
 #include "plane.h"
 #include "vector3.h"
 
-namespace beyond_the_stars::avoidance_detail {
+namespace rgn::avoidance_detail {
 ReciprocalSimulator::ReciprocalSimulator()
     : defaultAgent_(nullptr),
       kdTree_(new KdTree(this)),
@@ -303,4 +303,4 @@ void ReciprocalSimulator::setAgentVelocity(std::size_t agentNo,
                                     const Vector3 &velocity) {
   agents_[agentNo]->velocity_ = velocity;
 }
-} /* namespace beyond_the_stars::avoidance_detail */
+} /* namespace rgn::avoidance_detail */

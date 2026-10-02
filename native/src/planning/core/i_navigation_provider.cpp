@@ -1,15 +1,15 @@
-#include <beyond_the_stars/navigation/foundation/navigation_inspection.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/core/i_navigation_provider.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/planning/core/query_options.h>
-#include <beyond_the_stars/planning/incremental/navigation_provider_graph.h>
-#include <beyond_the_stars/world/geometry/trajectory_constraint.h>
+#include <rgn/navigation/foundation/navigation_inspection.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/i_navigation_provider.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/query_options.h>
+#include <rgn/planning/incremental/navigation_provider_graph.h>
+#include <rgn/world/geometry/trajectory_constraint.h>
 
 #include <memory>
 #include <utility>
 
-namespace beyond_the_stars {
+namespace rgn {
 
 NavigationProviderGraphCapture
 INavigationProvider::captureRoutingGraph(const QueryOptions&,
@@ -39,4 +39,4 @@ INavigationProvider::estimatePath(Vec3 start, Vec3 goal, const QueryOptions& opt
     return {result.status, cost, endpoint, std::move(result.path), std::move(result.message)};
 }
 
-} // namespace beyond_the_stars
+} // namespace rgn

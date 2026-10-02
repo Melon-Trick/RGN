@@ -1,7 +1,7 @@
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/test_lab/geometry/box.h>
-#include <beyond_the_stars/test_lab/scenario.h>
-#include <beyond_the_stars/test_lab/terrain.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/test_lab/geometry/box.h>
+#include <rgn/test_lab/scenario.h>
+#include <rgn/test_lab/terrain.h>
 
 #include <algorithm>
 #include <cmath>
@@ -11,7 +11,7 @@
 #include <utility>
 #include <vector>
 
-namespace beyond_the_stars::test_lab {
+namespace rgn::test_lab {
 namespace {
 
 std::uint64_t mix(std::uint64_t value) noexcept {
@@ -151,4 +151,4 @@ float Terrain::height(float x, float y) const noexcept {
     return std::lerp(lower, upper, ty);
 }
 
-} // namespace beyond_the_stars::test_lab
+} // namespace rgn::test_lab

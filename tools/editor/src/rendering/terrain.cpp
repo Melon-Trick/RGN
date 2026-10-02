@@ -3,13 +3,13 @@
 #include <cmath>
 #include <cstddef>
 
-#include "beyond_the_stars/navigation/foundation/navigation_types.h"
-#include "bts_editor/geometry/scene_object.h"
-#include "bts_editor/rendering/scene_renderer.h"
-#include "bts_editor/view/layer_catalog.h"
-#include "bts_editor/view/view_options.h"
 #include "draw_context.h"
-namespace bts_editor::rendering {
+#include "rgn/navigation/foundation/navigation_types.h"
+#include "rgn_editor/geometry/scene_object.h"
+#include "rgn_editor/rendering/scene_renderer.h"
+#include "rgn_editor/view/layer_catalog.h"
+#include "rgn_editor/view/view_options.h"
+namespace rgn_editor::rendering {
 void DrawContext::terrain() {
     if (view.show(Layer::terrain)) {
         sink.begin(Primitive::triangles);
@@ -17,8 +17,7 @@ void DrawContext::terrain() {
             const auto& t = d.triangles[index];
             if (budget(3)) {
                 const float light =
-                    .45F
-                    + .55F * std::abs(beyond_the_stars::dot(t.normal(), Vec3{.3F, -.4F, .866F}));
+                    .45F + .55F * std::abs(rgn::dot(t.normal(), Vec3{.3F, -.4F, .866F}));
                 const bool selected = terrainEditor && editor.selectedObject >= 0
                                       && scene.triangleOwner(index) == editor.selectedObject;
                 const auto c =
@@ -95,4 +94,4 @@ void DrawContext::vertices() {
         sink.end();
     }
 }
-} // namespace bts_editor::rendering
+} // namespace rgn_editor::rendering

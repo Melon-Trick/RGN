@@ -4,12 +4,12 @@
 #include <cstdio>
 #include <imgui.h>
 
-#include <bts_editor/application.h>
-#include <bts_editor/reporting/run_report.h>
-#include <bts_editor/runner.h>
-#include <bts_editor/timeline/run_timeline.h>
+#include <rgn_editor/application.h>
+#include <rgn_editor/reporting/run_report.h>
+#include <rgn_editor/runner.h>
+#include <rgn_editor/timeline/run_timeline.h>
 
-namespace bts_editor {
+namespace rgn_editor {
 namespace {
 void history(Application& app) {
     const auto& frames = app.runner.timeline().frames();
@@ -158,4 +158,4 @@ void drawTimeline(Application& app) {
     }
     ImGui::End();
 }
-} // namespace bts_editor
+} // namespace rgn_editor

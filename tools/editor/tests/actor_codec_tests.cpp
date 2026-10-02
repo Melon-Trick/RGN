@@ -1,4 +1,4 @@
-#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
+#include <rgn/navigation/foundation/navigation_domain.h>
 
 #include <atomic>
 #include <exception>
@@ -8,30 +8,29 @@
 #include <stdexcept>
 #include <vector>
 
-#include <bts_editor/actors/serialization/actor_codec.h>
-#include <bts_editor/actors/behavior/behavior.h>
 #include <nlohmann/json.hpp>
 #include <nlohmann/json_fwd.hpp>
+#include <rgn_editor/actors/behavior/behavior.h>
+#include <rgn_editor/actors/serialization/actor_codec.h>
 
 #include "assertions.h"
 
 int main() {
-    using namespace bts_editor;
+    using namespace rgn_editor;
     using editor_tests::require;
     try {
         nlohmann::json minimal{{"start", {0, 0, 0}}, {"goal", {4, 0, 0}}};
         const auto ground = actorFromJson(minimal, false);
         const auto flight = actorFromJson(minimal, true);
-        require(ground.navigationDomain == beyond_the_stars::navigation_domains::ground
-                    && flight.navigationDomain == beyond_the_stars::navigation_domains::volume
-                    && flight.profile.domains.allows(beyond_the_stars::navigation_domains::volume),
+        require(ground.navigationDomain == rgn::navigation_domains::ground
+                    && flight.navigationDomain == rgn::navigation_domains::volume
+                    && flight.profile.domains.allows(rgn::navigation_domains::volume),
                 "legacy flight scenes retain their domain and permissions");
         auto explicitPermissions = minimal;
         explicitPermissions["profile"]["radius"] = .4F;
-        explicitPermissions["profile"]["domains"] = {
-            beyond_the_stars::navigation_domains::ground.value()};
+        explicitPermissions["profile"]["domains"] = {rgn::navigation_domains::ground.value()};
         require(!actorFromJson(explicitPermissions, true)
-                     .profile.domains.allows(beyond_the_stars::navigation_domains::volume),
+                     .profile.domains.allows(rgn::navigation_domains::volume),
                 "explicit ground-only permissions override legacy world flight");
         auto defaultQuery = minimal;
         defaultQuery["query"] = nlohmann::json::object();

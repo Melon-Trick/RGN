@@ -1,9 +1,9 @@
-#include <beyond_the_stars/engine/managed_navigation_provider.h>
-#include <beyond_the_stars/engine/streaming/ground/ground_navigation_stream.h>
-#include <beyond_the_stars/framework/memory/retained_memory_budget.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
-#include <beyond_the_stars/world/geometry/triangle_soup.h>
+#include <rgn/engine/managed_navigation_provider.h>
+#include <rgn/engine/streaming/ground/ground_navigation_stream.h>
+#include <rgn/framework/memory/retained_memory_budget.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/navigation/ground/ground_navigation_provider.h>
+#include <rgn/world/geometry/triangle_soup.h>
 
 #include <chrono>
 #include <cstddef>
@@ -15,7 +15,7 @@
 #include <thread>
 
 namespace {
-using namespace beyond_the_stars;
+using namespace rgn;
 
 bool require(bool condition, const char* message) {
     if (!condition)
@@ -51,7 +51,7 @@ private:
 } // namespace
 
 int main() {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     TriangleSoup floor({{{0, 0, 0}, {8, 4, 0}, {0, 4, 0}}, {{0, 0, 0}, {8, 0, 0}, {8, 4, 0}}});
     const Aabb bounds{{0, 0, -1}, {8, 4, 3}};
     GroundBuildSettings fine;

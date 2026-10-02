@@ -1,6 +1,6 @@
-#include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
-#include <beyond_the_stars/navigation/ground/traversal/ground_traversal_envelope.h>
-#include <beyond_the_stars/navigation/ground/traversal/ground_traversal_link_builder.h>
+#include <rgn/navigation/ground/ground_navigation_provider.h>
+#include <rgn/navigation/ground/traversal/ground_traversal_envelope.h>
+#include <rgn/navigation/ground/traversal/ground_traversal_link_builder.h>
 
 #include <algorithm>
 #include <array>
@@ -20,7 +20,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace beyond_the_stars::ground {
+namespace rgn::ground {
 namespace {
 
 [[nodiscard]] std::uint64_t traversalLinkHash(const TraversalLinkBuffer& links,
@@ -41,7 +41,7 @@ namespace {
 }
 
 struct ProjectedTraversalEndpoint {
-    btsGroundQueryPolyRef polygon{};
+    rgnGroundQueryPolyRef polygon{};
     std::array<float, 3> position{};
     float errorSquared{};
 };
@@ -79,7 +79,7 @@ struct TraversalClusterKeyHash {
 };
 
 [[nodiscard]] std::vector<int>
-polygonComponents(const btsGroundQueryNavMeshCreateParams& parameters) {
+polygonComponents(const rgnGroundQueryNavMeshCreateParams& parameters) {
     std::vector<int> components(static_cast<std::size_t>(parameters.polyCount), -1);
     std::vector<int> pending;
     pending.reserve(components.size());
@@ -99,7 +99,7 @@ polygonComponents(const btsGroundQueryNavMeshCreateParams& parameters) {
             for (int edge = 0; edge < parameters.nvp; ++edge) {
                 const unsigned short neighbour = data[edge];
                 if (neighbour == std::numeric_limits<unsigned short>::max()
-                    || (neighbour & BTS_GROUND_QUERY_EXT_LINK) != 0
+                    || (neighbour & RGN_GROUND_QUERY_EXT_LINK) != 0
                     || neighbour >= static_cast<unsigned short>(parameters.polyCount)
                     || components[neighbour] >= 0)
                     continue;
@@ -172,7 +172,7 @@ void TraversalLinkBuffer::replace(std::size_t destination,
 
 std::optional<TraversalLinkSelection>
 selectAttachedTraversalLinks(const TraversalLinkBuffer& candidates,
-                             const btsGroundQueryNavMeshCreateParams& sourceParameters,
+                             const rgnGroundQueryNavMeshCreateParams& sourceParameters,
                              const GroundBuildSettings& settings) {
     TraversalLinkSelection selection;
     const std::size_t maximumRejectedDiagnostics = settings.maximumRejectedLinkDiagnostics;
@@ -180,7 +180,7 @@ selectAttachedTraversalLinks(const TraversalLinkBuffer& candidates,
     if (candidates.size() == 0)
         return selection;
 
-    btsGroundQueryNavMeshCreateParams baseParameters = sourceParameters;
+    rgnGroundQueryNavMeshCreateParams baseParameters = sourceParameters;
     baseParameters.offMeshConVerts = nullptr;
     baseParameters.offMeshConRad = nullptr;
     baseParameters.offMeshConFlags = nullptr;
@@ -190,38 +190,38 @@ selectAttachedTraversalLinks(const TraversalLinkBuffer& candidates,
     baseParameters.offMeshConCount = 0;
     unsigned char* baseData{};
     int baseDataSize{};
-    if (btsGroundQueryCreateNavMeshData(&baseParameters, &baseData, &baseDataSize)
-        != BTS_GROUND_QUERY_NAVMESH_DATA_SUCCESS)
+    if (rgnGroundQueryCreateNavMeshData(&baseParameters, &baseData, &baseDataSize)
+        != RGN_GROUND_QUERY_NAVMESH_DATA_SUCCESS)
         return std::nullopt;
 
-    std::unique_ptr<btsGroundQueryNavMesh, decltype(&btsGroundQueryFreeNavMesh)> mesh(
-        btsGroundQueryAllocNavMesh(), &btsGroundQueryFreeNavMesh);
+    std::unique_ptr<rgnGroundQueryNavMesh, decltype(&rgnGroundQueryFreeNavMesh)> mesh(
+        rgnGroundQueryAllocNavMesh(), &rgnGroundQueryFreeNavMesh);
     if (!mesh) {
-        btsGroundQueryFree(baseData);
+        rgnGroundQueryFree(baseData);
         return std::nullopt;
     }
-    if (btsGroundQueryStatusFailed(
-            mesh->init(baseData, baseDataSize, BTS_GROUND_QUERY_TILE_FREE_DATA))) {
-        btsGroundQueryFree(baseData);
+    if (rgnGroundQueryStatusFailed(
+            mesh->init(baseData, baseDataSize, RGN_GROUND_QUERY_TILE_FREE_DATA))) {
+        rgnGroundQueryFree(baseData);
         return std::nullopt;
     }
-    std::unique_ptr<btsGroundQueryNavMeshQuery, decltype(&btsGroundQueryFreeNavMeshQuery)> query(
-        btsGroundQueryAllocNavMeshQuery(), &btsGroundQueryFreeNavMeshQuery);
+    std::unique_ptr<rgnGroundQueryNavMeshQuery, decltype(&rgnGroundQueryFreeNavMeshQuery)> query(
+        rgnGroundQueryAllocNavMeshQuery(), &rgnGroundQueryFreeNavMeshQuery);
     const int queryNodes =
         static_cast<int>(std::min<std::size_t>(settings.maximumPathPolygons, 65'535U));
-    if (!query || btsGroundQueryStatusFailed(query->init(mesh.get(), queryNodes)))
+    if (!query || rgnGroundQueryStatusFailed(query->init(mesh.get(), queryNodes)))
         return std::nullopt;
     const std::vector<int> components = polygonComponents(sourceParameters);
 
-    btsGroundQueryQueryFilter filter;
+    rgnGroundQueryQueryFilter filter;
     filter.setIncludeFlags(1);
     filter.setExcludeFlags(0);
     const auto projectEndpoint = [&](const float* endpoint,
                                      float radius) -> std::optional<ProjectedTraversalEndpoint> {
         const float extent[3]{radius, settings.maximumClimb, radius};
-        btsGroundQueryPolyRef reference{};
+        rgnGroundQueryPolyRef reference{};
         float nearest[3]{};
-        if (btsGroundQueryStatusFailed(
+        if (rgnGroundQueryStatusFailed(
                 query->findNearestPoly(endpoint, extent, &filter, &reference, nearest))
             || reference == 0)
             return std::nullopt;
@@ -344,4 +344,4 @@ selectAttachedTraversalLinks(const TraversalLinkBuffer& candidates,
     return selection;
 }
 
-} // namespace beyond_the_stars::ground
+} // namespace rgn::ground

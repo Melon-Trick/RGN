@@ -1,4 +1,4 @@
-#include <beyond_the_stars/motion/following/navigation_progress_monitor.h>
+#include <rgn/motion/following/navigation_progress_monitor.h>
 
 #include <algorithm>
 #include <chrono>
@@ -8,13 +8,13 @@
 #include <string>
 #include <utility>
 
-#include <bts_editor/body_audit.h>
-#include <bts_editor/scene/document.h>
-#include <bts_editor/reporting/run_report.h>
-#include <bts_editor/runner.h>
-#include <bts_editor/timing.h>
+#include <rgn_editor/body_audit.h>
+#include <rgn_editor/reporting/run_report.h>
+#include <rgn_editor/runner.h>
+#include <rgn_editor/scene/document.h>
+#include <rgn_editor/timing.h>
 
-namespace bts_editor {
+namespace rgn_editor {
 void Runner::fail(std::size_t index,
                   std::string code,
                   std::string explanation,
@@ -93,8 +93,7 @@ void Runner::auditFrame(const Document& document, bool initial) {
                      state.status,
                      state.position);
             }
-            if (state.controller.progress().status
-                == beyond_the_stars::NavigationProgressStatus::stalled) {
+            if (state.controller.progress().status == rgn::NavigationProgressStatus::stalled) {
                 actor.navigation = RunVerdict::failed;
                 fail(i, "stalled", "Progression bloquee selon le controleur natif", state.position);
             }
@@ -173,4 +172,4 @@ void Runner::auditFrame(const Document& document, bool initial) {
     }
     report_.auditMs = elapsedMilliseconds(started);
 }
-} // namespace bts_editor
+} // namespace rgn_editor

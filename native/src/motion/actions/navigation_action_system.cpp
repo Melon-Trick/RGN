@@ -1,10 +1,10 @@
-#include <beyond_the_stars/framework/memory/retained_memory_budget.h>
-#include <beyond_the_stars/motion/actions/navigation_action_system.h>
-#include <beyond_the_stars/motion/models/navigation_support_state.h>
-#include <beyond_the_stars/navigation/foundation/navigation_action.h>
-#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/core/navigation_domain_route.h>
+#include <rgn/framework/memory/retained_memory_budget.h>
+#include <rgn/motion/actions/navigation_action_system.h>
+#include <rgn/motion/models/navigation_support_state.h>
+#include <rgn/navigation/foundation/navigation_action.h>
+#include <rgn/navigation/foundation/navigation_domain.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/navigation_domain_route.h>
 
 #include <algorithm>
 #include <cmath>
@@ -16,7 +16,7 @@
 #include <span>
 #include <utility>
 
-namespace beyond_the_stars {
+namespace rgn {
 namespace {
 // Construct callable ownership outside the lock. Node transfer neither allocates
 // nor copies a host callable, including duplicate registration and failure paths.
@@ -393,4 +393,4 @@ void NavigationActionSystem::finish(ActiveExecution& execution, NavigationAction
     execution.registration = nullptr;
 }
 
-} // namespace beyond_the_stars
+} // namespace rgn

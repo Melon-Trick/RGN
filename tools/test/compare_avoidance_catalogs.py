@@ -110,7 +110,7 @@ def main():
         for version, source in sources.items():
             executable = report.output / f"avoidance-{version}"
             report.run(f"compile-{version}", [args.compiler, "-O3", "-DNDEBUG", "-std=c++20",
-                "-DBEYONDTHESTARS_HAS_GROUND=1", "-DBEYONDTHESTARS_HAS_AVOIDANCE=1",
+                "-DRGN_HAS_GROUND=1", "-DRGN_HAS_AVOIDANCE=1",
                 f"-I{source / 'native/include'}", f"-I{source / 'test/integrations/json/include'}",
                 source / source_path, libraries[version], "-ldl", "-pthread", "-o", executable], 180)
             binaries[version] = executable

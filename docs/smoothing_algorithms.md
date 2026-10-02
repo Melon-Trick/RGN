@@ -70,7 +70,7 @@ engine.agent(agent -> agent.smoothing(s -> s
 Les imports viennent respectivement de `motion/trajectory/smoothing_settings.h`
 et du package Java `navigation.trajectory`. `SmoothingConfig.withCurve` et
 `withOptimizer` permettent aussi de composer une configuration immuable.
-Le C utilise les 12 identifiants `BTS_SMOOTHING_*` dans `BtsSmoothingSettings.mode`.
+Le C utilise les 12 identifiants `RGN_SMOOTHING_*` dans `RgnSmoothingSettings.mode`.
 L'ABI **1.70** conserve les structures, les offsets et les 401 fonctions de 1.69.
 Les nombres 0/1/2 des anciennes scènes restent valides. Les noms historiques
 `rounded` / `comfort` sont des alias de compatibilité, absents des menus nouveaux.

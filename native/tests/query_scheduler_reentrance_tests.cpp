@@ -1,7 +1,7 @@
-#include <beyond_the_stars/engine/events/navigation_event_stream.h>
-#include <beyond_the_stars/engine/scheduling/navigation_query_scheduler.h>
-#include <beyond_the_stars/engine/world/volume_registry.h>
-#include <beyond_the_stars/world/volume/volume.h>
+#include <rgn/engine/events/navigation_event_stream.h>
+#include <rgn/engine/scheduling/navigation_query_scheduler.h>
+#include <rgn/engine/world/volume_registry.h>
+#include <rgn/world/volume/volume.h>
 
 #include <atomic>
 #include <chrono>
@@ -20,7 +20,7 @@
 
 #include "allocation_failure.h"
 
-using namespace beyond_the_stars;
+using namespace rgn;
 namespace {
 void require(bool value, const char* message) {
     if (!value)

@@ -1,13 +1,13 @@
-#include <beyond_the_stars/motion/actions/action_trajectory_strategies.h>
-#include <beyond_the_stars/motion/actions/navigation_action_trajectory.h>
-#include <beyond_the_stars/motion/control/movement_controller.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/core/navigation_domain_route.h>
+#include <rgn/motion/actions/action_trajectory_strategies.h>
+#include <rgn/motion/actions/navigation_action_trajectory.h>
+#include <rgn/motion/control/movement_controller.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/navigation_domain_route.h>
 
 #include <cmath>
 #include <memory>
 #include <optional>
-namespace beyond_the_stars::action_detail {
+namespace rgn::action_detail {
 namespace {
 class Ballistic final : public NavigationActionTrajectory {
 public:
@@ -54,4 +54,4 @@ ballistic(Vec3 from, Vec3 to, const NavigationTransitionConstraint& c) {
     }
     return result;
 }
-} // namespace beyond_the_stars::action_detail
+} // namespace rgn::action_detail

@@ -1,12 +1,12 @@
 # Generated/build trees and external source snapshots are not owned by the
-# BeyondTheStars formatting contract.
+# RGN formatting contract.
 build*/**
 cmake-build-*/**
 out/**
 test/integrations/**
 
 # Imported algorithm implementations keep their upstream formatting. Their
-# BeyondTheStars-facing adapters remain formatted normally.
+# RGN-facing adapters remain formatted normally.
 native/**/motion/avoidance/reciprocal/**
 native/**/navigation/ground/build/**
 native/**/navigation/ground/query/**

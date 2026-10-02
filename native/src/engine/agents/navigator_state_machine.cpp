@@ -1,13 +1,13 @@
-#include <beyond_the_stars/engine/agents/navigation_navigator.h>
-#include <beyond_the_stars/engine/agents/navigator_query_pipeline.h>
-#include <beyond_the_stars/engine/agents/navigator_state_machine.h>
-#include <beyond_the_stars/engine/scheduling/navigation_query_scheduler.h>
-#include <beyond_the_stars/engine/world/navigation_modifier_system.h>
-#include <beyond_the_stars/engine/world/volume_registry.h>
-#include <beyond_the_stars/motion/agent/agent_profile.h>
-#include <beyond_the_stars/motion/control/movement_controller.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <rgn/engine/agents/navigation_navigator.h>
+#include <rgn/engine/agents/navigator_query_pipeline.h>
+#include <rgn/engine/agents/navigator_state_machine.h>
+#include <rgn/engine/scheduling/navigation_query_scheduler.h>
+#include <rgn/engine/world/navigation_modifier_system.h>
+#include <rgn/engine/world/volume_registry.h>
+#include <rgn/motion/agent/agent_profile.h>
+#include <rgn/motion/control/movement_controller.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
 
 #include <algorithm>
 #include <array>
@@ -18,7 +18,7 @@
 #include <utility>
 #include <vector>
 
-namespace beyond_the_stars::runtime_detail {
+namespace rgn::runtime_detail {
 
 NavigatorStateMachine::NavigatorStateMachine(VolumeRegistry& registry,
                                              NavigationQueryScheduler& scheduler,
@@ -318,4 +318,4 @@ std::vector<NavigationMoveEvent> NavigatorStateMachine::drainEvents() {
     return result;
 }
 
-} // namespace beyond_the_stars::runtime_detail
+} // namespace rgn::runtime_detail

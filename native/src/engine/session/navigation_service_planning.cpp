@@ -1,15 +1,15 @@
-#include <beyond_the_stars/engine/diagnostics/navigation_diagnostics.h>
-#include <beyond_the_stars/engine/routing/agent_route_planner.h>
-#include <beyond_the_stars/engine/session/navigation_service.h>
-#include <beyond_the_stars/engine/session/navigation_service_state.h>
-#include <beyond_the_stars/engine/session/service_planning.h>
-#include <beyond_the_stars/framework/memory/shared_budget_allocator.h>
-#include <beyond_the_stars/motion/actions/navigation_action_system.h>
-#include <beyond_the_stars/motion/agent/agent_profile.h>
-#include <beyond_the_stars/motion/trajectory/motion_plan.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/core/navigation_domain_route.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <rgn/engine/diagnostics/navigation_diagnostics.h>
+#include <rgn/engine/routing/agent_route_planner.h>
+#include <rgn/engine/session/navigation_service.h>
+#include <rgn/engine/session/navigation_service_state.h>
+#include <rgn/engine/session/service_planning.h>
+#include <rgn/framework/memory/shared_budget_allocator.h>
+#include <rgn/motion/actions/navigation_action_system.h>
+#include <rgn/motion/agent/agent_profile.h>
+#include <rgn/motion/trajectory/motion_plan.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/navigation_domain_route.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
 
 #include <algorithm>
 #include <atomic>
@@ -25,7 +25,7 @@
 #include <type_traits>
 #include <utility>
 
-namespace beyond_the_stars {
+namespace rgn {
 
 bool engine_detail::ServicePlanning::routeIntersects(const NavigationService& service,
                                                      NavigationAgentHandle agent,
@@ -270,4 +270,4 @@ bool engine_detail::ServicePlanning::publish(NavigationService& service, Work wo
     return true;
 }
 
-} // namespace beyond_the_stars
+} // namespace rgn

@@ -1,11 +1,11 @@
-#include "bts_editor/rendering/scene_renderer.h"
+#include "rgn_editor/rendering/scene_renderer.h"
 
 #include <algorithm>
 #include <cstddef>
 
-#include "bts_editor/view/view_options.h"
 #include "draw_context.h"
-namespace bts_editor::rendering {
+#include "rgn_editor/view/view_options.h"
+namespace rgn_editor::rendering {
 DrawContext::DrawContext(const ISceneView& source, IRenderSink& output)
     : scene(source), sink(output), d(source.world()), editor(source.editor()), view(d.view),
       lift{0, 0, std::max(.003F, d.cellHeight * .12F)}, terrainEditor(editor.terrain) {
@@ -52,4 +52,4 @@ RenderStatistics drawScene(const ISceneView& scene, IRenderSink& sink) {
     context.draw();
     return context.statistics;
 }
-} // namespace bts_editor::rendering
+} // namespace rgn_editor::rendering

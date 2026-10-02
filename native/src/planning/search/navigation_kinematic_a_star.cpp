@@ -1,16 +1,16 @@
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/planning/search/kinematic_motion.h>
-#include <beyond_the_stars/planning/search/kinematic_path_reconstruction.h>
-#include <beyond_the_stars/planning/search/kinematic_search_context.h>
-#include <beyond_the_stars/planning/search/path_query.h>
-#include <beyond_the_stars/planning/search/search_strategy.h>
-#include <beyond_the_stars/world/volume/volume.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/search/kinematic_motion.h>
+#include <rgn/planning/search/kinematic_path_reconstruction.h>
+#include <rgn/planning/search/kinematic_search_context.h>
+#include <rgn/planning/search/path_query.h>
+#include <rgn/planning/search/search_strategy.h>
+#include <rgn/world/volume/volume.h>
 
 #include <array>
 #include <utility>
 
-namespace beyond_the_stars::pathfinding_detail {
+namespace rgn::pathfinding_detail {
 
 PathResult runKinematicAStar(const PreparedPathQuery& query) {
     KinematicSearchContext context = makeKinematicSearchContext(query);
@@ -46,4 +46,4 @@ PathResult runKinematicAStar(const PreparedPathQuery& query) {
     return buildKinematicSearchResult(query, std::move(context));
 }
 
-} // namespace beyond_the_stars::pathfinding_detail
+} // namespace rgn::pathfinding_detail

@@ -1,16 +1,16 @@
-#include <beyond_the_stars/ffi/abi/structure_sizes.h>
-#include <beyond_the_stars/ffi/framework/transport/structure_access.h>
-#include <beyond_the_stars/ffi/motion/motion_conversion.h>
-#include <beyond_the_stars/ffi/queries/policy_handles.h> // IWYU pragma: keep (opaque handle definition)
-#include <beyond_the_stars/motion/agent/agent_profile.h>
-#include <beyond_the_stars/motion/control/movement_controller.h>
-#include <beyond_the_stars/motion/trajectory/motion_plan.h>
-#include <beyond_the_stars/motion/trajectory/navigation_trajectory.h>
-#include <beyond_the_stars/motion/trajectory/smoothing_mode.h>
-#include <beyond_the_stars/motion/trajectory/smoothing_settings.h>
-#include <beyond_the_stars/native_api.h>
-#include <beyond_the_stars/navigation/foundation/navigation_action.h>
-#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
+#include <rgn/ffi/abi/structure_sizes.h>
+#include <rgn/ffi/framework/transport/structure_access.h>
+#include <rgn/ffi/motion/motion_conversion.h>
+#include <rgn/ffi/queries/policy_handles.h> // IWYU pragma: keep (opaque handle definition)
+#include <rgn/motion/agent/agent_profile.h>
+#include <rgn/motion/control/movement_controller.h>
+#include <rgn/motion/trajectory/motion_plan.h>
+#include <rgn/motion/trajectory/navigation_trajectory.h>
+#include <rgn/motion/trajectory/smoothing_mode.h>
+#include <rgn/motion/trajectory/smoothing_settings.h>
+#include <rgn/native_api.h>
+#include <rgn/navigation/foundation/navigation_action.h>
+#include <rgn/navigation/foundation/navigation_domain.h>
 
 #include <cstddef>
 #include <limits>
@@ -18,10 +18,10 @@
 #include <optional>
 #include <utility>
 
-namespace beyond_the_stars::ffi_detail {
+namespace rgn::ffi_detail {
 
 std::optional<SmoothingSettings>
-convertSmoothingSettings(const BtsSmoothingSettings* policy) noexcept {
+convertSmoothingSettings(const RgnSmoothingSettings* policy) noexcept {
     if (!policy)
         return std::nullopt;
     SmoothingSettings value{static_cast<SmoothingMode>(policy->mode),
@@ -34,7 +34,7 @@ convertSmoothingSettings(const BtsSmoothingSettings* policy) noexcept {
 }
 
 std::optional<NavigationTrajectorySettings>
-convertTrajectorySettings(const BtsNavigationTrajectorySettings* settings) noexcept {
+convertTrajectorySettings(const RgnNavigationTrajectorySettings* settings) noexcept {
     if (!validStructure(settings, trajectorySettingsSize)
         || settings->maximum_samples > std::numeric_limits<std::size_t>::max()
         || settings->maximum_repair_iterations > std::numeric_limits<std::size_t>::max())
@@ -51,7 +51,7 @@ convertTrajectorySettings(const BtsNavigationTrajectorySettings* settings) noexc
 }
 
 std::optional<NavigationAgentProfile>
-convertAgentProfile(const BtsNavigationAgentProfile* profile) {
+convertAgentProfile(const RgnNavigationAgentProfile* profile) {
     if (!validStructure(profile, agentProfileSize)
         || (profile->domain_count != 0 && !profile->domains)
         || (profile->action_count != 0 && !profile->actions)
@@ -81,7 +81,7 @@ convertAgentProfile(const BtsNavigationAgentProfile* profile) {
 }
 
 std::optional<MovementControllerSettings>
-convertMovementSettings(const BtsMovementControllerSettings* settings) noexcept {
+convertMovementSettings(const RgnMovementControllerSettings* settings) noexcept {
     if (!validStructure(settings, movementSettingsSize))
         return std::nullopt;
     MovementControllerSettings converted;
@@ -89,26 +89,26 @@ convertMovementSettings(const BtsMovementControllerSettings* settings) noexcept 
     converted.lookAheadDistance = settings->look_ahead_distance;
     converted.slowdownDistance = settings->slowdown_distance;
     if (hasField(settings,
-                 offsetof(BtsMovementControllerSettings, minimum_progress_distance),
+                 offsetof(RgnMovementControllerSettings, minimum_progress_distance),
                  sizeof(settings->minimum_progress_distance)))
         converted.progress.minimumProgressDistance = settings->minimum_progress_distance;
     if (hasField(settings,
-                 offsetof(BtsMovementControllerSettings, stall_timeout_seconds),
+                 offsetof(RgnMovementControllerSettings, stall_timeout_seconds),
                  sizeof(settings->stall_timeout_seconds)))
         converted.progress.stallTimeoutSeconds = settings->stall_timeout_seconds;
     if (hasField(settings,
-                 offsetof(BtsMovementControllerSettings, maximum_progress_sample_seconds),
+                 offsetof(RgnMovementControllerSettings, maximum_progress_sample_seconds),
                  sizeof(settings->maximum_progress_sample_seconds)))
         converted.progress.maximumSampleSeconds = settings->maximum_progress_sample_seconds;
     // A missing legacy tail uses native defaults. A present but truncated/invalid policy must
     // fail rather than silently discard caller limits, and nested headers are checked as well.
-    if (settings->struct_size > offsetof(BtsMovementControllerSettings, motion_plan)) {
+    if (settings->struct_size > offsetof(RgnMovementControllerSettings, motion_plan)) {
         if (!hasField(settings,
-                      offsetof(BtsMovementControllerSettings, motion_plan),
-                      offsetof(BtsMotionPlanSettings, smoothing)))
+                      offsetof(RgnMovementControllerSettings, motion_plan),
+                      offsetof(RgnMotionPlanSettings, smoothing)))
             return std::nullopt;
         const auto& motion = settings->motion_plan;
-        if (!validStructure(&motion, offsetof(BtsMotionPlanSettings, smoothing))
+        if (!validStructure(&motion, offsetof(RgnMotionPlanSettings, smoothing))
             || motion.maximum_steering_refinements > std::numeric_limits<std::size_t>::max()
             || motion.maximum_corridor_triangles > std::numeric_limits<std::size_t>::max())
             return std::nullopt;
@@ -121,15 +121,15 @@ convertMovementSettings(const BtsMovementControllerSettings* settings) noexcept 
         converted.motionPlan.maximumSurfaceDeviation = motion.maximum_surface_deviation;
         converted.motionPlan.maximumCorridorTriangles =
             static_cast<std::size_t>(motion.maximum_corridor_triangles);
-        if (motion.struct_size > offsetof(BtsMotionPlanSettings, smoothing)) {
+        if (motion.struct_size > offsetof(RgnMotionPlanSettings, smoothing)) {
             if (!hasField(settings,
-                          offsetof(BtsMovementControllerSettings, motion_plan),
-                          sizeof(BtsMotionPlanSettings))
+                          offsetof(RgnMovementControllerSettings, motion_plan),
+                          sizeof(RgnMotionPlanSettings))
                 || !hasField(
-                    &motion, offsetof(BtsMotionPlanSettings, smoothing), sizeof(motion.smoothing)))
+                    &motion, offsetof(RgnMotionPlanSettings, smoothing), sizeof(motion.smoothing)))
                 return std::nullopt;
             if (!hasField(
-                    &motion, offsetof(BtsMotionPlanSettings, routing), sizeof(motion.routing)))
+                    &motion, offsetof(RgnMotionPlanSettings, routing), sizeof(motion.routing)))
                 return std::nullopt;
             const auto smoothing = convertSmoothingSettings(&motion.smoothing);
             if (!smoothing)
@@ -141,29 +141,29 @@ convertMovementSettings(const BtsMovementControllerSettings* settings) noexcept 
                                             motion.routing.action_weight};
         }
     }
-    if (settings->struct_size > offsetof(BtsMovementControllerSettings, custom_smoothing)) {
+    if (settings->struct_size > offsetof(RgnMovementControllerSettings, custom_smoothing)) {
         if (!hasField(settings,
-                      offsetof(BtsMovementControllerSettings, custom_smoothing),
-                      sizeof(const BtsSmoothingStrategy*)))
+                      offsetof(RgnMovementControllerSettings, custom_smoothing),
+                      sizeof(const RgnSmoothingStrategy*)))
             return std::nullopt;
         if (settings->custom_smoothing)
             converted.motionPlan.smoothing.strategy = settings->custom_smoothing->value;
     }
-    if (settings->struct_size > offsetof(BtsMovementControllerSettings, maximum_prediction_steps)) {
+    if (settings->struct_size > offsetof(RgnMovementControllerSettings, maximum_prediction_steps)) {
         if (!hasField(settings,
-                      offsetof(BtsMovementControllerSettings, maximum_prediction_steps),
+                      offsetof(RgnMovementControllerSettings, maximum_prediction_steps),
                       sizeof(settings->maximum_prediction_steps))
             || settings->maximum_prediction_steps > std::numeric_limits<std::size_t>::max())
             return std::nullopt;
         converted.maximumPredictionSteps =
             static_cast<std::size_t>(settings->maximum_prediction_steps);
     }
-    if (settings->struct_size > offsetof(BtsMovementControllerSettings, arrival_tolerance)) {
-        if (settings->struct_size < sizeof(BtsMovementControllerSettings))
+    if (settings->struct_size > offsetof(RgnMovementControllerSettings, arrival_tolerance)) {
+        if (settings->struct_size < sizeof(RgnMovementControllerSettings))
             return std::nullopt;
         converted.arrivalTolerance = settings->arrival_tolerance;
     }
     return converted.valid() ? std::optional{converted} : std::nullopt;
 }
 
-} // namespace beyond_the_stars::ffi_detail
+} // namespace rgn::ffi_detail

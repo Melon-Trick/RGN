@@ -1,4 +1,4 @@
-#include <beyond_the_stars/navigation/navigation.h>
+#include <rgn/navigation/navigation.h>
 
 #include <chrono>
 #include <cstdint>
@@ -16,12 +16,11 @@ struct PassResult {
     double checksum{};
 };
 
-PassResult runPass(const beyond_the_stars::Volume& volume,
-                   const std::vector<beyond_the_stars::Int3>& samples,
-                   float maximumDistance) {
+PassResult
+runPass(const rgn::Volume& volume, const std::vector<rgn::Int3>& samples, float maximumDistance) {
     const auto start = Clock::now();
     double checksum{};
-    for (const beyond_the_stars::Int3 sample : samples)
+    for (const rgn::Int3 sample : samples)
         checksum += static_cast<double>(volume.clearance(sample, maximumDistance));
     const auto elapsed = std::chrono::duration<double, std::nano>(Clock::now() - start).count();
     return {elapsed / static_cast<double>(samples.size()), checksum};
@@ -29,7 +28,7 @@ PassResult runPass(const beyond_the_stars::Volume& volume,
 } // namespace
 
 int main() {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     constexpr float horizon = 4.0F;
     const auto built = Volume::empty({{0.0F, 0.0F, 0.0F}, {64.0F, 64.0F, 64.0F}},
                                      {1.0F, 0.0F, std::uint64_t{64} * 64U * 64U});

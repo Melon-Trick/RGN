@@ -1,4 +1,4 @@
-#include <beyond_the_stars/motion/control/navigation_reservation_cbs_settings.h>
+#include <rgn/motion/control/navigation_reservation_cbs_settings.h>
 
 #include <cmath>
 #include <cstddef>
@@ -7,11 +7,11 @@
 #include <imgui.h>
 #include <limits>
 
-#include <bts_editor/application.h>
-#include <bts_editor/file_dialog.h>
-#include <bts_editor/reporting/run_report.h>
+#include <rgn_editor/application.h>
+#include <rgn_editor/file_dialog.h>
+#include <rgn_editor/reporting/run_report.h>
 
-namespace bts_editor {
+namespace rgn_editor {
 namespace {
 void direct(Application& app) {
     app.timelineIndex = -1;
@@ -137,17 +137,17 @@ void drawRunnerControls(Application& app) {
         changed |= ImGui::Checkbox("Recalage en freinage", &document.reservationRecovery.braking);
         changed |= ImGui::Checkbox("Decaler les departs apres arret",
                                    &document.reservationRecovery.delayDeparture);
-        int algorithm = document.reservationRouteCatalogEnabled ? 2
-                        : document.reservationRecovery.algorithm
-                                == beyond_the_stars::NavigationReservationAlgorithm::cbs
-                            ? 1
-                            : 0;
+        int algorithm =
+            document.reservationRouteCatalogEnabled ? 2
+            : document.reservationRecovery.algorithm == rgn::NavigationReservationAlgorithm::cbs
+                ? 1
+                : 0;
         if (ImGui::Combo("Coordination",
                          &algorithm,
                          "Priorites\0CBS - departs physiques\0CBS - catalogue de routes\0")) {
             document.reservationRecovery.strategy(
-                algorithm > 0 ? beyond_the_stars::NavigationReservationAlgorithm::cbs
-                              : beyond_the_stars::NavigationReservationAlgorithm::priority);
+                algorithm > 0 ? rgn::NavigationReservationAlgorithm::cbs
+                              : rgn::NavigationReservationAlgorithm::priority);
             document.reservationRouteCatalogEnabled = algorithm == 2;
             changed = true;
         }
@@ -294,4 +294,4 @@ void drawRunnerMetrics(const Application& app) {
     }
     ImGui::EndTable();
 }
-} // namespace bts_editor
+} // namespace rgn_editor

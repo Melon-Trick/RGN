@@ -1,15 +1,15 @@
-#include <beyond_the_stars/motion/avoidance/intents/intent_admission_policy.h>
-#include <beyond_the_stars/motion/avoidance/intents/intent_forecast_collision.h>
-#include <beyond_the_stars/motion/avoidance/intents/motion_intent_cache.h>
-#include <beyond_the_stars/motion/avoidance/physical_avoidance_intents.h>
-#include <beyond_the_stars/motion/constraints/separation_rounding.h>
-#include <beyond_the_stars/planning/coordination/continuous_reservation_collision.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <rgn/motion/avoidance/intents/intent_admission_policy.h>
+#include <rgn/motion/avoidance/intents/intent_forecast_collision.h>
+#include <rgn/motion/avoidance/intents/motion_intent_cache.h>
+#include <rgn/motion/avoidance/physical_avoidance_intents.h>
+#include <rgn/motion/constraints/separation_rounding.h>
+#include <rgn/planning/coordination/continuous_reservation_collision.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
 
 #include <algorithm>
 #include <cstddef>
 
-namespace beyond_the_stars::avoidance_detail {
+namespace rgn::avoidance_detail {
 namespace {
 IntentForecastBounds forecastBounds(const IntentForecast& actor) {
     IntentForecastBounds bounds{actor.points.front().position, actor.points.front().position, 1.F};
@@ -96,4 +96,4 @@ bool certifyIntentPair(const IntentForecast& a,
     }
     return true;
 }
-} // namespace beyond_the_stars::avoidance_detail
+} // namespace rgn::avoidance_detail

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2008 University of North Carolina at Chapel Hill
 // SPDX-License-Identifier: Apache-2.0
-// Substantially modified by BeyondTheStars contributors in 2026.
+// Substantially modified by RGN contributors in 2026.
 
 #include "kd_tree.h"
 
@@ -12,12 +12,12 @@
 #include "reciprocal_simulator.h"
 #include "vector3.h"
 
-namespace beyond_the_stars::avoidance_detail {
+namespace rgn::avoidance_detail {
 namespace {
 /**
  * @brief The maximum size of a k-D leaf node.
  */
-const std::size_t BTS_AVOIDANCE_MAX_LEAF_SIZE = 10U;
+const std::size_t RGN_AVOIDANCE_MAX_LEAF_SIZE = 10U;
 } /* namespace */
 
 /**
@@ -96,7 +96,7 @@ void KdTree::buildAgentTreeRecursive(std::size_t begin, std::size_t end,
         std::min(agentTree_[node].minCoord[2], agents_[i]->position_.z());
   }
 
-  if (end - begin > BTS_AVOIDANCE_MAX_LEAF_SIZE) {
+  if (end - begin > RGN_AVOIDANCE_MAX_LEAF_SIZE) {
     /* No leaf node. */
     std::size_t coord = 0U;
 
@@ -157,7 +157,7 @@ void KdTree::computeAgentNeighbors(Agent *agent, float rangeSq) const {
 
 void KdTree::queryAgentTreeRecursive(Agent *agent, float &rangeSq,
                                      std::size_t node) const {
-  if (agentTree_[node].end - agentTree_[node].begin <= BTS_AVOIDANCE_MAX_LEAF_SIZE) {
+  if (agentTree_[node].end - agentTree_[node].begin <= RGN_AVOIDANCE_MAX_LEAF_SIZE) {
     for (std::size_t i = agentTree_[node].begin; i < agentTree_[node].end;
          ++i) {
       agent->insertAgentNeighbor(agents_[i], rangeSq);
@@ -211,4 +211,4 @@ void KdTree::queryAgentTreeRecursive(Agent *agent, float &rangeSq,
     }
   }
 }
-} /* namespace beyond_the_stars::avoidance_detail */
+} /* namespace rgn::avoidance_detail */

@@ -1,5 +1,5 @@
-#include <beyond_the_stars/planning/coordination/navigation_formation.h>
-#include <beyond_the_stars/planning/incremental/navigation_incremental_routes.h>
+#include <rgn/planning/coordination/navigation_formation.h>
+#include <rgn/planning/incremental/navigation_incremental_routes.h>
 
 #include <algorithm>
 #include <chrono>
@@ -20,11 +20,11 @@
 #include <vector>
 
 #include "../../tools/scene/obj_mesh.h"
-#include "beyond_the_stars/planning/core/navigation_pathing_types.h"
-#include "beyond_the_stars/world/topology/navigation_connectivity_graph.h"
 #include "connectivity_corpus_support.h"
+#include "rgn/planning/core/navigation_pathing_types.h"
+#include "rgn/world/topology/navigation_connectivity_graph.h"
 
-using namespace beyond_the_stars;
+using namespace rgn;
 namespace {
 void require(bool ok, const char* why) {
     if (!ok)
@@ -54,7 +54,7 @@ std::vector<std::size_t> largestComponent(const topology_test::CorpusTopology& t
     return best;
 }
 void corpus(const std::filesystem::path& source, const std::filesystem::path& output) {
-    const auto mesh = bts_scene::readObj(source);
+    const auto mesh = rgn_scene::readObj(source);
     auto topology = topology_test::build(mesh.triangles);
     auto graph = std::make_shared<NavigationConnectivityGraph>();
     const auto component = largestComponent(topology);

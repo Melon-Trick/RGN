@@ -4,7 +4,7 @@ plugins {
     id("com.diffplug.spotless") version "8.10.0"
 }
 
-group = "fr.vriege.beyondthestar"
+group = "fr.vriege.rgn"
 version = "0.2.0-SNAPSHOT"
 
 base {
@@ -36,14 +36,14 @@ tasks.withType<JavaCompile>().configureEach {
 
 tasks.withType<Javadoc>().configureEach {
     dependsOn(tasks.classes)
-    exclude("fr/vriege/beyondthestar/internal/**")
+    exclude("fr/vriege/rgn/internal/**")
     (options as StandardJavadocDocletOptions).apply {
         addBooleanOption("public", true)
         addBooleanOption("Xdoclint:all", true)
         addBooleanOption("Werror", true)
         addStringOption(
             "-patch-module",
-            "fr.vriege.beyondthestar=${sourceSets.main.get().output.classesDirs.asPath}"
+            "fr.vriege.rgn=${sourceSets.main.get().output.classesDirs.asPath}"
         )
     }
 }
@@ -57,7 +57,7 @@ val contractTest = tasks.register<JavaExec>("contractTest") {
     description = "Runs dependency-free Java API contract checks."
     dependsOn(tasks.testClasses)
     classpath = sourceSets.test.get().runtimeClasspath
-    mainClass = "fr.vriege.beyondthestar.JavaBindingContractTest"
+    mainClass = "fr.vriege.rgn.JavaBindingContractTest"
 }
 
 val verifyArchitecture = tasks.register("verifyArchitecture") {
@@ -68,7 +68,7 @@ val verifyArchitecture = tasks.register("verifyArchitecture") {
     inputs.files(javaSources)
     doLast {
         val violations = javaSources.files.sortedBy(File::getPath).filter { source ->
-            source.readText().contains("import fr.vriege.beyondthestar.platform.")
+            source.readText().contains("import fr.vriege.rgn.platform.")
         }
         check(violations.isEmpty()) {
             "Java binding must remain host-neutral; platform imports found in: " +
@@ -79,18 +79,18 @@ val verifyArchitecture = tasks.register("verifyArchitecture") {
 
 val nativeTest = tasks.register<JavaExec>("nativeTest") {
     group = "verification"
-    description = "Runs the Java binding against a built BeyondTheStars native library."
+    description = "Runs the Java binding against a built RGN native library."
     dependsOn(tasks.testClasses)
     classpath = sourceSets.test.get().runtimeClasspath
-    mainClass = "fr.vriege.beyondthestar.JavaBindingTestSuite"
+    mainClass = "fr.vriege.rgn.JavaBindingTestSuite"
     jvmArgs("--enable-native-access=ALL-UNNAMED")
     systemProperty(
-        "beyondthestars.native.library",
-        providers.systemProperty("beyondthestars.native.library").orNull ?: ""
+        "rgn.native.library",
+        providers.systemProperty("rgn.native.library").orNull ?: ""
     )
     systemProperty(
-        "beyondthestars.native.abi.layout.tool",
-        providers.systemProperty("beyondthestars.native.abi.layout.tool").orNull ?: ""
+        "rgn.native.abi.layout.tool",
+        providers.systemProperty("rgn.native.abi.layout.tool").orNull ?: ""
     )
 }
 
@@ -108,9 +108,15 @@ publishing {
             from(components["java"])
             artifactId = "navigation"
             pom {
-                name = "BeyondTheStars Navigation SDK"
+                name = "RGN Navigation SDK"
+                url = "https://github.com/Melon-Trick/RGN"
+                scm {
+                    url = "https://github.com/Melon-Trick/RGN"
+                    connection = "scm:git:https://github.com/Melon-Trick/RGN.git"
+                    developerConnection = "scm:git:ssh://git@github.com/Melon-Trick/RGN.git"
+                }
                 description =
-                    "Engine-agnostic Java SDK for the BeyondTheStars native navigation stack."
+                    "Engine-agnostic Java SDK for the RGN native navigation stack."
                 licenses {
                     license {
                         name = "MIT License"
@@ -136,7 +142,7 @@ val verifyPublication = tasks.register("verifyPublication") {
 
     doLast {
         val artifactDirectory = verificationRepository.get().asFile
-            .resolve("fr/vriege/beyondthestar/navigation/$version")
+            .resolve("fr/vriege/rgn/navigation/$version")
         val publishedArtifacts = artifactDirectory.listFiles()
             ?.filter(File::isFile)
             ?.map(File::getName)

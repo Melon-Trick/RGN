@@ -3,11 +3,11 @@ include_guard(GLOBAL)
 # Headers are registered as target sources so IDEs such as CLion can associate
 # every file with the native target. CONFIGURE_DEPENDS keeps this IDE manifest
 # current when a header is added without using a glob for compiled sources.
-file(GLOB_RECURSE BEYONDTHESTARS_NATIVE_PUBLIC_HEADERS CONFIGURE_DEPENDS
+file(GLOB_RECURSE RGN_NATIVE_PUBLIC_HEADERS CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/include/*.h")
-file(GLOB_RECURSE BEYONDTHESTARS_NATIVE_INTERNAL_HEADERS CONFIGURE_DEPENDS
+file(GLOB_RECURSE RGN_NATIVE_INTERNAL_HEADERS CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/internal/*.h")
-set(BEYONDTHESTARS_NATIVE_CORE_SOURCES
+set(RGN_NATIVE_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/world/vector_conversion.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/queries/path_conversion.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/engine/query_conversion.cpp"
@@ -357,51 +357,51 @@ set(BEYONDTHESTARS_NATIVE_CORE_SOURCES
 # Keep one explicit manifest, then classify every owned source exactly once.
 # An unclassified source is an architecture error rather than an implicit
 # addition to the product facade.
-set(BEYONDTHESTARS_NATIVE_FOUNDATION_SOURCES)
-set(BEYONDTHESTARS_NATIVE_FRAMEWORK_SOURCES)
-set(BEYONDTHESTARS_NATIVE_WORLD_SOURCES)
-set(BEYONDTHESTARS_NATIVE_PLANNING_SOURCES)
-set(BEYONDTHESTARS_NATIVE_MOTION_SOURCES)
-set(BEYONDTHESTARS_NATIVE_PROVIDER_SOURCES)
-set(BEYONDTHESTARS_NATIVE_RUNTIME_SOURCES)
-set(BEYONDTHESTARS_NATIVE_OBSERVABILITY_SOURCES)
-set(BEYONDTHESTARS_NATIVE_C_API_SOURCES)
-set(BEYONDTHESTARS_NATIVE_ENGINE_SOURCES)
+set(RGN_NATIVE_FOUNDATION_SOURCES)
+set(RGN_NATIVE_FRAMEWORK_SOURCES)
+set(RGN_NATIVE_WORLD_SOURCES)
+set(RGN_NATIVE_PLANNING_SOURCES)
+set(RGN_NATIVE_MOTION_SOURCES)
+set(RGN_NATIVE_PROVIDER_SOURCES)
+set(RGN_NATIVE_RUNTIME_SOURCES)
+set(RGN_NATIVE_OBSERVABILITY_SOURCES)
+set(RGN_NATIVE_C_API_SOURCES)
+set(RGN_NATIVE_ENGINE_SOURCES)
 
-foreach(source IN LISTS BEYONDTHESTARS_NATIVE_CORE_SOURCES)
+foreach(source IN LISTS RGN_NATIVE_CORE_SOURCES)
     if(source MATCHES "/src/ffi/")
-        list(APPEND BEYONDTHESTARS_NATIVE_C_API_SOURCES "${source}")
+        list(APPEND RGN_NATIVE_C_API_SOURCES "${source}")
     elseif(source MATCHES "/src/engine/(events|agents|session|routing|scheduling|streaming|persistence|world)/")
-        list(APPEND BEYONDTHESTARS_NATIVE_RUNTIME_SOURCES "${source}")
+        list(APPEND RGN_NATIVE_RUNTIME_SOURCES "${source}")
     elseif(source MATCHES "/src/engine/diagnostics/")
-        list(APPEND BEYONDTHESTARS_NATIVE_OBSERVABILITY_SOURCES "${source}")
+        list(APPEND RGN_NATIVE_OBSERVABILITY_SOURCES "${source}")
     elseif(source MATCHES "/src/engine/")
-        list(APPEND BEYONDTHESTARS_NATIVE_ENGINE_SOURCES "${source}")
+        list(APPEND RGN_NATIVE_ENGINE_SOURCES "${source}")
     elseif(source MATCHES "/src/framework/")
-        list(APPEND BEYONDTHESTARS_NATIVE_FRAMEWORK_SOURCES "${source}")
+        list(APPEND RGN_NATIVE_FRAMEWORK_SOURCES "${source}")
     elseif(source MATCHES "/src/navigation/foundation/")
-        list(APPEND BEYONDTHESTARS_NATIVE_FOUNDATION_SOURCES "${source}")
+        list(APPEND RGN_NATIVE_FOUNDATION_SOURCES "${source}")
     elseif(source MATCHES "/src/world/")
-        list(APPEND BEYONDTHESTARS_NATIVE_WORLD_SOURCES "${source}")
+        list(APPEND RGN_NATIVE_WORLD_SOURCES "${source}")
     elseif(source MATCHES "/src/motion/")
-        list(APPEND BEYONDTHESTARS_NATIVE_MOTION_SOURCES "${source}")
+        list(APPEND RGN_NATIVE_MOTION_SOURCES "${source}")
     elseif(source MATCHES "/src/planning/")
-        list(APPEND BEYONDTHESTARS_NATIVE_PLANNING_SOURCES "${source}")
+        list(APPEND RGN_NATIVE_PLANNING_SOURCES "${source}")
     elseif(source MATCHES "/src/navigation/(providers|surface)/")
-        list(APPEND BEYONDTHESTARS_NATIVE_PROVIDER_SOURCES "${source}")
+        list(APPEND RGN_NATIVE_PROVIDER_SOURCES "${source}")
     else()
         message(FATAL_ERROR "Unclassified native source: ${source}")
     endif()
 endforeach()
 
-set(BEYONDTHESTARS_NATIVE_REGISTRY_SOURCES
+set(RGN_NATIVE_REGISTRY_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/registry/compiled_query_pipeline.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/registry/navigation_motion_model_registry.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/registry/navigation_planner_registry.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/registry/navigation_policy_registries.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/registry/navigation_provider_registry.cpp")
 
-set(BEYONDTHESTARS_NATIVE_PLUGIN_SOURCES
+set(RGN_NATIVE_PLUGIN_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/plugins/plugin_motion_model.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/plugins/plugin_navigation_provider.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/plugins/plugin_navigation_planner.cpp"
@@ -409,7 +409,7 @@ set(BEYONDTHESTARS_NATIVE_PLUGIN_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/plugins/plugin_volume_view.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/plugins/navigation_plugin_host.cpp")
 
-set(BEYONDTHESTARS_NATIVE_AVOIDANCE_SOURCES
+set(RGN_NATIVE_AVOIDANCE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/avoidance/context_steering.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/avoidance/local_avoidance.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/avoidance/local_avoidance_intents.cpp"
@@ -432,7 +432,7 @@ set(BEYONDTHESTARS_NATIVE_AVOIDANCE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/avoidance/steering/steering_recovery_integrator.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/avoidance/steering/steering_velocity_solver.cpp")
 
-set(BEYONDTHESTARS_NATIVE_RECIPROCAL_AVOIDANCE_SOURCES
+set(RGN_NATIVE_RECIPROCAL_AVOIDANCE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/avoidance/reciprocal/agent.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/avoidance/reciprocal/kd_tree.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/avoidance/reciprocal/plane.cpp"
@@ -443,7 +443,7 @@ set(BEYONDTHESTARS_NATIVE_RECIPROCAL_AVOIDANCE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/avoidance/reciprocal/reciprocal_simulator.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/avoidance/reciprocal/vector3.cpp")
 
-set(BEYONDTHESTARS_NATIVE_GROUND_SOURCES
+set(RGN_NATIVE_GROUND_SOURCES
       "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/ground_navigation_builder.cpp"
       "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/ground_navigation_provider.cpp"
       "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/ground_navigation_query.cpp"
@@ -461,7 +461,7 @@ set(BEYONDTHESTARS_NATIVE_GROUND_SOURCES
       "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/traversal/ground_traversal_candidate_generator.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/traversal/ground_traversal_link_builder.cpp")
 
-set(BEYONDTHESTARS_NATIVE_GROUND_STREAMING_SOURCES
+set(RGN_NATIVE_GROUND_STREAMING_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/streaming/ground/ground_navigation_stream.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/streaming/ground/ground_navigation_stream_inspection.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/streaming/ground/ground_navigation_stream_build.cpp"
@@ -469,7 +469,7 @@ set(BEYONDTHESTARS_NATIVE_GROUND_STREAMING_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/streaming/ground/ground_navigation_stream_refinement.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/streaming/ground/ground_portal_publication.cpp")
 
-set(BEYONDTHESTARS_NATIVE_GROUND_INTERNAL_SOURCES
+set(RGN_NATIVE_GROUND_INTERNAL_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/query/ground_query_allocation.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/query/ground_query_assertions.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/query/ground_query_common.cpp"
@@ -525,52 +525,52 @@ set(BEYONDTHESTARS_NATIVE_GROUND_INTERNAL_SOURCES
 # Keep the explicit module manifests authoritative. A newly added translation
 # unit must be assigned to exactly one module before the project can configure,
 # which prevents IDE-orphaned files and accidental omissions from production.
-file(GLOB_RECURSE bts_nonstandard_native_sources CONFIGURE_DEPENDS
+file(GLOB_RECURSE rgn_nonstandard_native_sources CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cc"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cxx")
-if(bts_nonstandard_native_sources)
-    list(JOIN bts_nonstandard_native_sources "\n  " bts_nonstandard_list)
+if(rgn_nonstandard_native_sources)
+    list(JOIN rgn_nonstandard_native_sources "\n  " rgn_nonstandard_list)
     message(FATAL_ERROR
-        "Native C++ sources must use the .cpp extension:\n  ${bts_nonstandard_list}")
+        "Native C++ sources must use the .cpp extension:\n  ${rgn_nonstandard_list}")
 endif()
 
-set(bts_registered_native_sources
-    ${BEYONDTHESTARS_NATIVE_CORE_SOURCES}
-    ${BEYONDTHESTARS_NATIVE_REGISTRY_SOURCES}
-    ${BEYONDTHESTARS_NATIVE_PLUGIN_SOURCES}
-    ${BEYONDTHESTARS_NATIVE_AVOIDANCE_SOURCES}
-    ${BEYONDTHESTARS_NATIVE_RECIPROCAL_AVOIDANCE_SOURCES}
-    ${BEYONDTHESTARS_NATIVE_GROUND_SOURCES}
-    ${BEYONDTHESTARS_NATIVE_GROUND_STREAMING_SOURCES}
-    ${BEYONDTHESTARS_NATIVE_GROUND_INTERNAL_SOURCES})
+set(rgn_registered_native_sources
+    ${RGN_NATIVE_CORE_SOURCES}
+    ${RGN_NATIVE_REGISTRY_SOURCES}
+    ${RGN_NATIVE_PLUGIN_SOURCES}
+    ${RGN_NATIVE_AVOIDANCE_SOURCES}
+    ${RGN_NATIVE_RECIPROCAL_AVOIDANCE_SOURCES}
+    ${RGN_NATIVE_GROUND_SOURCES}
+    ${RGN_NATIVE_GROUND_STREAMING_SOURCES}
+    ${RGN_NATIVE_GROUND_INTERNAL_SOURCES})
 
-list(LENGTH bts_registered_native_sources bts_registered_source_count)
-list(REMOVE_DUPLICATES bts_registered_native_sources)
-list(LENGTH bts_registered_native_sources bts_unique_source_count)
-if(NOT bts_registered_source_count EQUAL bts_unique_source_count)
+list(LENGTH rgn_registered_native_sources rgn_registered_source_count)
+list(REMOVE_DUPLICATES rgn_registered_native_sources)
+list(LENGTH rgn_registered_native_sources rgn_unique_source_count)
+if(NOT rgn_registered_source_count EQUAL rgn_unique_source_count)
     message(FATAL_ERROR
         "A native translation unit is registered in more than one module")
 endif()
 
 include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/check_source_size.cmake")
-bts_check_native_source_sizes()
+rgn_check_native_source_sizes()
 
-file(GLOB_RECURSE bts_discovered_native_sources CONFIGURE_DEPENDS
+file(GLOB_RECURSE rgn_discovered_native_sources CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp")
 
-set(bts_unregistered_native_sources ${bts_discovered_native_sources})
-list(REMOVE_ITEM bts_unregistered_native_sources
-    ${bts_registered_native_sources})
-if(bts_unregistered_native_sources)
-    list(JOIN bts_unregistered_native_sources "\n  " bts_unregistered_list)
+set(rgn_unregistered_native_sources ${rgn_discovered_native_sources})
+list(REMOVE_ITEM rgn_unregistered_native_sources
+    ${rgn_registered_native_sources})
+if(rgn_unregistered_native_sources)
+    list(JOIN rgn_unregistered_native_sources "\n  " rgn_unregistered_list)
     message(FATAL_ERROR
-        "Native translation units missing from a module:\n  ${bts_unregistered_list}")
+        "Native translation units missing from a module:\n  ${rgn_unregistered_list}")
 endif()
 
-set(bts_missing_native_sources ${bts_registered_native_sources})
-list(REMOVE_ITEM bts_missing_native_sources ${bts_discovered_native_sources})
-if(bts_missing_native_sources)
-    list(JOIN bts_missing_native_sources "\n  " bts_missing_list)
+set(rgn_missing_native_sources ${rgn_registered_native_sources})
+list(REMOVE_ITEM rgn_missing_native_sources ${rgn_discovered_native_sources})
+if(rgn_missing_native_sources)
+    list(JOIN rgn_missing_native_sources "\n  " rgn_missing_list)
     message(FATAL_ERROR
-        "Native module manifest references missing files:\n  ${bts_missing_list}")
+        "Native module manifest references missing files:\n  ${rgn_missing_list}")
 endif()

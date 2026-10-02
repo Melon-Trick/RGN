@@ -1,9 +1,9 @@
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/search/navigation_path_heuristic_calculator.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/search/navigation_path_heuristic_calculator.h>
 
 #include <cmath>
 
-namespace beyond_the_stars {
+namespace rgn {
 
 float NavigationEuclideanHeuristic::estimate(Int3 from, Int3 to, float voxelSize) const noexcept {
     const float x = static_cast<float>(std::abs(to.x - from.x));
@@ -18,4 +18,4 @@ float NavigationManhattanHeuristic::estimate(Int3 from, Int3 to, float voxelSize
                                 + std::abs(to.z - from.z));
 }
 
-} // namespace beyond_the_stars
+} // namespace rgn

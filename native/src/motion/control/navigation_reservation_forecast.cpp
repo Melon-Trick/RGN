@@ -1,18 +1,18 @@
-#include <beyond_the_stars/motion/control/navigation_driven_motion.h>
-#include <beyond_the_stars/motion/control/navigation_motion_schedule.h>
-#include <beyond_the_stars/motion/control/reservation_recovery_forecast.h>
-#include <beyond_the_stars/planning/core/query_interruption.h>
+#include <rgn/motion/control/navigation_driven_motion.h>
+#include <rgn/motion/control/navigation_motion_schedule.h>
+#include <rgn/motion/control/reservation_recovery_forecast.h>
+#include <rgn/planning/core/query_interruption.h>
 
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
 
-#include "beyond_the_stars/motion/control/navigation_reservation_recovery.h"
-#include "beyond_the_stars/motion/control/reservation_recovery_validation.h"
-#include "beyond_the_stars/planning/coordination/navigation_reservations.h"
-#include "beyond_the_stars/planning/core/navigation_pathing_types.h"
+#include "rgn/motion/control/navigation_reservation_recovery.h"
+#include "rgn/motion/control/reservation_recovery_validation.h"
+#include "rgn/planning/coordination/navigation_reservations.h"
+#include "rgn/planning/core/navigation_pathing_types.h"
 
-namespace beyond_the_stars::motion_detail {
+namespace rgn::motion_detail {
 NavigationMotionSchedule
 forecastRecoveryMotion(const NavigationReservationRecoveryAgent& agent,
                        NavigationReservationInfo stamp,
@@ -71,4 +71,4 @@ forecastRecoveryMotion(const NavigationReservationRecoveryAgent& agent,
     }
     return schedule;
 }
-} // namespace beyond_the_stars::motion_detail
+} // namespace rgn::motion_detail

@@ -1,13 +1,13 @@
-#include <beyond_the_stars/engine/streaming/navigation_residency.h>
-#include <beyond_the_stars/engine/streaming/navigation_streaming_system.h>
-#include <beyond_the_stars/engine/streaming/surface_navigation_runtime.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/surface/surface_navigation_provider.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/world/geometry/geometry_provider.h>
-#include <beyond_the_stars/world/geometry/triangle_soup.h>
-#include <beyond_the_stars/world/streaming/navigation_chunk.h>
-#include <beyond_the_stars/world/volume/volume.h>
+#include <rgn/engine/streaming/navigation_residency.h>
+#include <rgn/engine/streaming/navigation_streaming_system.h>
+#include <rgn/engine/streaming/surface_navigation_runtime.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/navigation/surface/surface_navigation_provider.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/world/geometry/geometry_provider.h>
+#include <rgn/world/geometry/triangle_soup.h>
+#include <rgn/world/streaming/navigation_chunk.h>
+#include <rgn/world/volume/volume.h>
 
 #include <algorithm>
 #include <array>
@@ -23,7 +23,7 @@
 #include "../../tools/scene/obj_mesh.h"
 
 namespace {
-using namespace beyond_the_stars;
+using namespace rgn;
 
 bool check(bool value, const char* message) {
     if (!value)
@@ -218,7 +218,7 @@ bool anticipation() {
 }
 
 bool corpus(const char* filename) {
-    const auto mesh = bts_scene::readObj(filename);
+    const auto mesh = rgn_scene::readObj(filename);
     const float width = mesh.bounds.size().x + 10;
     SurfaceNavigationRuntime runtime({1, 64, {}});
     bool edited{};

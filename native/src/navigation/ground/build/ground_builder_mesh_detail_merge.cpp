@@ -1,6 +1,6 @@
 //
 // Copyright (c) 2009-2010 Mikko Mononen memon@inside.org
-// Substantially modified by BeyondTheStars contributors in 2026.
+// Substantially modified by RGN contributors in 2026.
 //
 // This software is provided 'as-is', without any express or implied
 // warranty.  In no event will the authors be held liable for any damages
@@ -39,27 +39,27 @@ bool accumulateCount(int& total, const int value) noexcept
 
 } // namespace
 
-bool btsGroundBuildMergePolyMeshDetails(btsGroundBuildContext* ctx,
-										btsGroundBuildPolyMeshDetail** meshes,
+bool rgnGroundBuildMergePolyMeshDetails(rgnGroundBuildContext* ctx,
+										rgnGroundBuildPolyMeshDetail** meshes,
 										const int nmeshes,
-										btsGroundBuildPolyMeshDetail& mesh)
+										rgnGroundBuildPolyMeshDetail& mesh)
 {
 	if (ctx == nullptr || nmeshes < 0 || (nmeshes > 0 && meshes == nullptr))
 		return false;
 	if (mesh.meshes != nullptr || mesh.verts != nullptr || mesh.tris != nullptr)
 	{
-		ctx->log(BTS_GROUND_BUILD_LOG_ERROR,
-			"btsGroundBuildMergePolyMeshDetails: destination mesh must be empty.");
+		ctx->log(RGN_GROUND_BUILD_LOG_ERROR,
+			"rgnGroundBuildMergePolyMeshDetails: destination mesh must be empty.");
 		return false;
 	}
 
-	btsGroundBuildScopedTimer timer(ctx, BTS_GROUND_BUILD_TIMER_MERGE_POLYMESHDETAIL);
+	rgnGroundBuildScopedTimer timer(ctx, RGN_GROUND_BUILD_TIMER_MERGE_POLYMESHDETAIL);
 	int maximumVertices = 0;
 	int maximumTriangles = 0;
 	int maximumMeshes = 0;
 	for (int i = 0; i < nmeshes; ++i)
 	{
-		const btsGroundBuildPolyMeshDetail* const detail = meshes[i];
+		const rgnGroundBuildPolyMeshDetail* const detail = meshes[i];
 		if (detail == nullptr)
 			continue;
 		if (detail->nverts < 0 || detail->ntris < 0 || detail->nmeshes < 0
@@ -67,41 +67,41 @@ bool btsGroundBuildMergePolyMeshDetails(btsGroundBuildContext* ctx,
 			|| (detail->ntris > 0 && detail->tris == nullptr)
 			|| (detail->nmeshes > 0 && detail->meshes == nullptr))
 		{
-			ctx->log(BTS_GROUND_BUILD_LOG_ERROR,
-				"btsGroundBuildMergePolyMeshDetails: invalid source detail mesh.");
+			ctx->log(RGN_GROUND_BUILD_LOG_ERROR,
+				"rgnGroundBuildMergePolyMeshDetails: invalid source detail mesh.");
 			return false;
 		}
 		if (!accumulateCount(maximumVertices, detail->nverts)
 			|| !accumulateCount(maximumTriangles, detail->ntris)
 			|| !accumulateCount(maximumMeshes, detail->nmeshes))
 		{
-			ctx->log(BTS_GROUND_BUILD_LOG_ERROR,
-				"btsGroundBuildMergePolyMeshDetails: aggregate size overflow.");
+			ctx->log(RGN_GROUND_BUILD_LOG_ERROR,
+				"rgnGroundBuildMergePolyMeshDetails: aggregate size overflow.");
 			return false;
 		}
 	}
 
-	using btsGroundBuildMeshInternal::bufferAt;
-	using btsGroundBuildMeshInternal::bufferBytes;
-	btsGroundBuildScopedDelete<unsigned int> mergedMeshes(maximumMeshes > 0
-		? static_cast<unsigned int*>(btsGroundBuildAlloc(
+	using rgnGroundBuildMeshInternal::bufferAt;
+	using rgnGroundBuildMeshInternal::bufferBytes;
+	rgnGroundBuildScopedDelete<unsigned int> mergedMeshes(maximumMeshes > 0
+		? static_cast<unsigned int*>(rgnGroundBuildAlloc(
 			bufferBytes<unsigned int>(maximumMeshes, DETAIL_RECORD_COMPONENT_COUNT),
-			BTS_GROUND_BUILD_ALLOC_PERM))
+			RGN_GROUND_BUILD_ALLOC_PERM))
 		: nullptr);
-	btsGroundBuildScopedDelete<float> mergedVertices(maximumVertices > 0
-		? static_cast<float*>(btsGroundBuildAlloc(
-			bufferBytes<float>(maximumVertices, VERTEX_COMPONENT_COUNT), BTS_GROUND_BUILD_ALLOC_PERM))
+	rgnGroundBuildScopedDelete<float> mergedVertices(maximumVertices > 0
+		? static_cast<float*>(rgnGroundBuildAlloc(
+			bufferBytes<float>(maximumVertices, VERTEX_COMPONENT_COUNT), RGN_GROUND_BUILD_ALLOC_PERM))
 		: nullptr);
-	btsGroundBuildScopedDelete<unsigned char> mergedTriangles(maximumTriangles > 0
-		? static_cast<unsigned char*>(btsGroundBuildAlloc(
+	rgnGroundBuildScopedDelete<unsigned char> mergedTriangles(maximumTriangles > 0
+		? static_cast<unsigned char*>(rgnGroundBuildAlloc(
 			bufferBytes<unsigned char>(maximumTriangles, DETAIL_RECORD_COMPONENT_COUNT),
-			BTS_GROUND_BUILD_ALLOC_PERM))
+			RGN_GROUND_BUILD_ALLOC_PERM))
 		: nullptr);
 	if ((maximumMeshes > 0 && !mergedMeshes) || (maximumVertices > 0 && !mergedVertices)
 		|| (maximumTriangles > 0 && !mergedTriangles))
 	{
-		ctx->log(BTS_GROUND_BUILD_LOG_ERROR,
-			"btsGroundBuildMergePolyMeshDetails: out of memory for merged detail data.");
+		ctx->log(RGN_GROUND_BUILD_LOG_ERROR,
+			"rgnGroundBuildMergePolyMeshDetails: out of memory for merged detail data.");
 		return false;
 	}
 
@@ -110,7 +110,7 @@ bool btsGroundBuildMergePolyMeshDetails(btsGroundBuildContext* ctx,
 	int outputTriangleCount = 0;
 	for (int i = 0; i < nmeshes; ++i)
 	{
-		const btsGroundBuildPolyMeshDetail* const detail = meshes[i];
+		const rgnGroundBuildPolyMeshDetail* const detail = meshes[i];
 		if (detail == nullptr)
 			continue;
 		for (int j = 0; j < detail->nmeshes; ++j)

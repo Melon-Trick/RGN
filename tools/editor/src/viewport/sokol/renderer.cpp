@@ -4,14 +4,14 @@
 #include <memory>
 #include <sokol_gfx.h>
 
-#include <bts_editor/viewport/sokol_renderer.h>
+#include <rgn_editor/viewport/sokol_renderer.h>
 #include <util/sokol_gl.h>
 
-#include "bts_editor/actors/definition.h"
-#include "bts_editor/rendering/scene_renderer.h"
-#include "bts_editor/rendering/viewport_renderer.h"
 #include "render_target.h"
-namespace bts_editor {
+#include "rgn_editor/actors/definition.h"
+#include "rgn_editor/rendering/scene_renderer.h"
+#include "rgn_editor/rendering/viewport_renderer.h"
+namespace rgn_editor {
 namespace {
 class SokolSink final : public rendering::IRenderSink {
 public:
@@ -156,4 +156,4 @@ private:
 std::unique_ptr<rendering::IViewportRenderer> createSokolViewportRenderer() {
     return std::make_unique<SokolViewportRenderer>();
 }
-} // namespace bts_editor
+} // namespace rgn_editor

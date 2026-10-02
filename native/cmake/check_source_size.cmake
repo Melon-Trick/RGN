@@ -3,7 +3,7 @@ include_guard(GLOBAL)
 # New implementation files must stay reviewable. Existing oversized kernels
 # have an explicit ratchet: refactors may shrink them, but no change may grow
 # them while they are being decomposed.
-function(bts_check_native_source_sizes)
+function(rgn_check_native_source_sizes)
     set(maximum_new_source_lines 600)
     set(legacy_budgets
         "src/navigation/ground/build/ground_builder_mesh_detail.cpp=1321"
@@ -12,7 +12,7 @@ function(bts_check_native_source_sizes)
         "src/navigation/ground/build/ground_builder_areas.cpp=721"
         "src/navigation/ground/build/ground_builder_layers.cpp=656")
 
-    foreach(source IN LISTS bts_registered_native_sources)
+    foreach(source IN LISTS rgn_registered_native_sources)
         file(RELATIVE_PATH relative "${CMAKE_CURRENT_SOURCE_DIR}" "${source}")
         file(STRINGS "${source}" lines)
         list(LENGTH lines line_count)

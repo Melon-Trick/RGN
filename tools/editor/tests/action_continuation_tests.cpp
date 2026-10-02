@@ -4,18 +4,18 @@
 #include <string>
 #include <utility>
 
-#include <bts_editor/scene/document.h>
-#include <bts_editor/reporting/report_io.h>
-#include <bts_editor/reporting/run_report.h>
-#include <bts_editor/runner.h>
-#include <bts_editor/runner_continuation.h>
-#include <bts_editor/scene/scene_io.h>
-#include <bts_editor/scene/scene_json.h>
-#include <bts_editor/geometry/scene_object.h>
+#include <rgn_editor/geometry/scene_object.h>
+#include <rgn_editor/reporting/report_io.h>
+#include <rgn_editor/reporting/run_report.h>
+#include <rgn_editor/runner.h>
+#include <rgn_editor/runner_continuation.h>
+#include <rgn_editor/scene/document.h>
+#include <rgn_editor/scene/scene_io.h>
+#include <rgn_editor/scene/scene_json.h>
 
 #include "assertions.h"
 
-using namespace bts_editor;
+using namespace rgn_editor;
 using editor_tests::require;
 namespace {
 void exercise(Document scene, const std::filesystem::path& output) {

@@ -96,18 +96,18 @@ est refusé lorsqu'elle est indisponible ; désactiver cette hiérarchie reste v
 
 ## C, Java, consommation et extensions
 
-`BtsQueryCapabilities` possède le préfixe taille/version habituel, deux masques
+`RgnQueryCapabilities` possède le préfixe taille/version habituel, deux masques
 d'algorithmes et trois masques de fonctionnalités. La structure fait 40 octets.
 Les deux entrées ajoutées en 1.36 ont porté la table C à 140 fonctions :
 
-- `bts_navigation_query_capabilities` : profil intégré par domaine ;
-- `bts_navigation_engine_query_capabilities` : provider d'une région enregistrée.
+- `rgn_navigation_query_capabilities` : profil intégré par domaine ;
+- `rgn_navigation_engine_query_capabilities` : provider d'une région enregistrée.
 
 En Java, `sdk.queryCapabilities(NavigationDomains.GROUND)` et
 `engine.queryCapabilities(region)` renvoient le même contrat immutable. Exemple :
 
 ```java
-import fr.vriege.beyondthestar.navigation.query.QueryFeature;
+import fr.vriege.rgn.navigation.query.QueryFeature;
 
 var capabilities = engine.queryCapabilities(region);
 var radiusSupport = capabilities.support(QueryFeature.AGENT_RADIUS);

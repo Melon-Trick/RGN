@@ -1,12 +1,12 @@
-#include <beyond_the_stars/motion/control/moving_deformation_candidates.h>
-#include <beyond_the_stars/motion/control/moving_formation_deformation.h>
-#include <beyond_the_stars/motion/control/moving_formation_work.h> // IWYU pragma: keep (Work member access)
+#include <rgn/motion/control/moving_deformation_candidates.h>
+#include <rgn/motion/control/moving_formation_deformation.h>
+#include <rgn/motion/control/moving_formation_work.h> // IWYU pragma: keep (Work member access)
 
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <utility>
-namespace beyond_the_stars::moving_formation_detail::deformation_detail {
+namespace rgn::moving_formation_detail::deformation_detail {
 // Initial assembly may need room before a narrow tail crosses an obstacle. A rigid
 // excursion changes no assignment; every translated subsegment uses the same oracle.
 namespace {
@@ -58,4 +58,4 @@ DeformationSpan leftAssembly(const DeformationInput& in) {
     return translatedAssembly(in, 1, -1);
 }
 
-} // namespace beyond_the_stars::moving_formation_detail::deformation_detail
+} // namespace rgn::moving_formation_detail::deformation_detail

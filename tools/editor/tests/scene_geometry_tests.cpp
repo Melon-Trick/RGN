@@ -1,4 +1,4 @@
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <rgn/navigation/foundation/navigation_types.h>
 
 #include <array>
 #include <bit>
@@ -9,14 +9,14 @@
 #include <limits>
 #include <stdexcept>
 
-#include <bts_editor/geometry/scene_object.h>
+#include <rgn_editor/geometry/scene_object.h>
 
 #include "assertions.h"
 
 namespace {
-using namespace bts_editor;
-using beyond_the_stars::Vec3;
+using namespace rgn_editor;
 using editor_tests::require;
+using rgn::Vec3;
 std::uint64_t hash = 14695981039346656037ULL;
 void capture(Vec3 p) {
     for (const auto value : {p.x, p.y, p.z}) {

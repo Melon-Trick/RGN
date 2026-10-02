@@ -133,14 +133,14 @@ auto result = solver.stepWithIntents(std::span{&intent, 1}, policy);
 ```
 
 ```c
-BtsAvoidanceMotionIntent intent = BTS_AVOIDANCE_MOTION_INTENT_INIT;
+RgnAvoidanceMotionIntent intent = RGN_AVOIDANCE_MOTION_INTENT_INIT;
 intent.agent = agent;
 intent.controller = controller;
 intent.revision = revision;
-BtsAvoidanceIntentSettings policy = BTS_AVOIDANCE_INTENT_SETTINGS_INIT;
+RgnAvoidanceIntentSettings policy = RGN_AVOIDANCE_INTENT_SETTINGS_INIT;
 policy.execution = &control;
-BtsAvoidanceIntentInfo result = BTS_AVOIDANCE_INTENT_INFO_INIT;
-BtsNavigationStatus status = bts_avoidance_step_intents(system, &intent, 1, &policy, &result);
+RgnAvoidanceIntentInfo result = RGN_AVOIDANCE_INTENT_INFO_INIT;
+RgnNavigationStatus status = rgn_avoidance_step_intents(system, &intent, 1, &policy, &result);
 /* Vérifier status puis result.admission ; conserver result.status pour le diagnostic. */
 ```
 
@@ -224,7 +224,7 @@ nouvelle certification physique. Un résultat périmé ou annulé ne le peut pas
 
 Java expose `system.beginIntentStep(intents, configure, WORKER)` puis
 `work.finishStepIn(system, intents, configure)`. C expose
-`bts_avoidance_begin_intent_step` et `bts_avoidance_finish_intent_step` avec les
+`rgn_avoidance_begin_intent_step` et `rgn_avoidance_finish_intent_step` avec les
 structures existantes. La configuration chaînée conserve les mêmes budgets,
 annulation et délai. `ContextSteering` refuse explicitement cette capacité.
 
@@ -341,8 +341,8 @@ var result = system.stepWithIntents(intents,
         c -> c.forecast(AvoidanceForecastAlgorithm.STOPPING).agents(128).steps(8192));
 ```
 
-C : `BtsAvoidanceIntentSettings.forecast_algorithm`, valeur
-`BTS_AVOIDANCE_FORECAST_STOPPING`. Un ancien appel avec la structure de 56 octets
+C : `RgnAvoidanceIntentSettings.forecast_algorithm`, valeur
+`RGN_AVOIDANCE_FORECAST_STOPPING`. Un ancien appel avec la structure de 56 octets
 conserve `destination`. Les identités, paramètres et invalidations de cache sont
 contrôlés en C++, C et Java. Studio propose **Prévision → Arrêt collectif** dans
 **Évitement physique** ; le JSON et les rapports conservent `forecastAlgorithm`.

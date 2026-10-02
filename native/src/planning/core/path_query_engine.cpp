@@ -1,23 +1,23 @@
-#include <beyond_the_stars/framework/memory/budget_memory_resource.h>
-#include <beyond_the_stars/framework/memory/retained_memory_budget.h>
-#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/planning/core/path_query_engine.h>
-#include <beyond_the_stars/planning/core/query_options.h>
-#include <beyond_the_stars/planning/core/query_policy_invocation.h>
-#include <beyond_the_stars/planning/core/volume_corridor_capture.h>
-#include <beyond_the_stars/planning/core/volume_query_policy.h>
-#include <beyond_the_stars/planning/search/hierarchy_corridor.h>
-#include <beyond_the_stars/planning/search/path_query.h>
-#include <beyond_the_stars/planning/search/path_reconstruction.h>
-#include <beyond_the_stars/planning/search/search_strategy.h>
-#include <beyond_the_stars/world/volume/volume.h>
+#include <rgn/framework/memory/budget_memory_resource.h>
+#include <rgn/framework/memory/retained_memory_budget.h>
+#include <rgn/navigation/foundation/navigation_domain.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/path_query_engine.h>
+#include <rgn/planning/core/query_options.h>
+#include <rgn/planning/core/query_policy_invocation.h>
+#include <rgn/planning/core/volume_corridor_capture.h>
+#include <rgn/planning/core/volume_query_policy.h>
+#include <rgn/planning/search/hierarchy_corridor.h>
+#include <rgn/planning/search/path_query.h>
+#include <rgn/planning/search/path_reconstruction.h>
+#include <rgn/planning/search/search_strategy.h>
+#include <rgn/world/volume/volume.h>
 
 #include <optional>
 #include <utility>
 
-namespace beyond_the_stars::pathfinding_detail {
+namespace rgn::pathfinding_detail {
 
 namespace {
 PathResult executePathQueryImpl(const Volume& volume,
@@ -117,4 +117,4 @@ PathResult executePathQuery(const Volume& volume,
     }
     return executePathQueryImpl(volume, start, goal, options, algorithm);
 }
-} // namespace beyond_the_stars::pathfinding_detail
+} // namespace rgn::pathfinding_detail

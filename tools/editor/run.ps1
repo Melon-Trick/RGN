@@ -28,7 +28,7 @@ if (-not $BuildDirectory) {
         foreach ($name in @('native-dev', 'ide-dev')) {
             $candidate = Join-Path $repositoryRoot "build\Windows\$name"
             $candidateCache = Read-EditorBuildCache $candidate
-            if ($candidateCache['BEYONDTHESTARS_BUILD_EDITOR'] -eq 'ON' `
+            if ($candidateCache['RGN_BUILD_EDITOR'] -eq 'ON' `
                 -and $candidateCache['CMAKE_HOME_DIRECTORY'] `
                 -and [IO.Path]::GetFullPath($candidateCache['CMAKE_HOME_DIRECTORY']) -eq $repositoryRoot) {
                 $BuildDirectory = $candidate
@@ -109,7 +109,7 @@ try {
                 if ($LASTEXITCODE -ne 0) { throw 'Editor configuration failed.' }
             }
             & $cmake --build $buildDirectory --config Release `
-                --target beyond-the-stars.editor --parallel $Jobs
+                --target rgn.editor --parallel $Jobs
             if ($LASTEXITCODE -ne 0) {
                 throw 'Editor build failed. If the editor is open, close it before rebuilding, or use -SkipBuild.'
             }
@@ -117,8 +117,8 @@ try {
     }
 
     $editor = @(
-        (Join-Path $buildDirectory 'tools\editor\Release\beyond-the-stars.editor.exe'),
-        (Join-Path $buildDirectory 'tools\editor\beyond-the-stars.editor.exe')
+        (Join-Path $buildDirectory 'tools\editor\Release\rgn.editor.exe'),
+        (Join-Path $buildDirectory 'tools\editor\rgn.editor.exe')
     ) | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
     if (-not $editor) { throw 'Editor executable not found. Run without -SkipBuild.' }
     # A cached MinGW toolchain may live outside PATH; also support -SkipBuild.

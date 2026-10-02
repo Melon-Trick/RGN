@@ -1,9 +1,9 @@
-#include <beyond_the_stars/framework/memory/retained_memory_budget.h>
-#include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
-#include <beyond_the_stars/planning/core/navigation_query_policy.h>
-#include <beyond_the_stars/planning/incremental/navigation_provider_graph.h>
-#include <beyond_the_stars/planning/incremental/navigation_provider_routes.h>
-#include <beyond_the_stars/world/geometry/triangle_soup.h>
+#include <rgn/framework/memory/retained_memory_budget.h>
+#include <rgn/navigation/ground/ground_navigation_provider.h>
+#include <rgn/planning/core/navigation_query_policy.h>
+#include <rgn/planning/incremental/navigation_provider_graph.h>
+#include <rgn/planning/incremental/navigation_provider_routes.h>
+#include <rgn/world/geometry/triangle_soup.h>
 
 #include <algorithm>
 #include <array>
@@ -21,16 +21,16 @@
 #include <vector>
 
 #include "../../tools/scene/obj_mesh.h"
-#include "beyond_the_stars/navigation/foundation/navigation_topology.h"
-#include "beyond_the_stars/navigation/foundation/navigation_types.h"
-#include "beyond_the_stars/planning/core/navigation_pathing_types.h"
-#include "beyond_the_stars/planning/core/query_options.h"
-#include "beyond_the_stars/planning/incremental/navigation_incremental_routes.h"
-#include "beyond_the_stars/world/topology/navigation_connectivity_graph.h"
 #include "ground_path_evidence.h"
 #include "ground_path_support.h"
+#include "rgn/navigation/foundation/navigation_topology.h"
+#include "rgn/navigation/foundation/navigation_types.h"
+#include "rgn/planning/core/navigation_pathing_types.h"
+#include "rgn/planning/core/query_options.h"
+#include "rgn/planning/incremental/navigation_incremental_routes.h"
+#include "rgn/world/topology/navigation_connectivity_graph.h"
 
-using namespace beyond_the_stars;
+using namespace rgn;
 namespace {
 void require(bool condition, const char* message) {
     if (!condition)
@@ -116,7 +116,7 @@ void run(const std::filesystem::path& corpus,
     std::vector<Triangle> original;
     Aabb bounds{{0, 0, -1}, {24, 16, 4}};
     if (!corpus.empty()) {
-        auto mesh = bts_scene::readObj(corpus);
+        auto mesh = rgn_scene::readObj(corpus);
         original = std::move(mesh.triangles);
         bounds = mesh.bounds;
     }

@@ -1,12 +1,12 @@
-#if !defined(BEYONDTHESTARS_NATIVE_ENABLE_VULKAN) || !BEYONDTHESTARS_NATIVE_ENABLE_VULKAN
-    #include <beyond_the_stars/planning/incremental/compute/vulkan_field.h>
-    #include <beyond_the_stars/planning/incremental/navigation_compute_backend.h>
+#if !defined(RGN_NATIVE_ENABLE_VULKAN) || !RGN_NATIVE_ENABLE_VULKAN
+    #include <rgn/planning/incremental/compute/vulkan_field.h>
+    #include <rgn/planning/incremental/navigation_compute_backend.h>
 
     #include <cstddef>
     #include <memory>
     #include <span>
 
-namespace beyond_the_stars::compute_detail {
+namespace rgn::compute_detail {
 struct VulkanField::Impl {};
 VulkanField::VulkanField(std::shared_ptr<RetainedMemoryBudget>) {
     throw NavigationComputeNotSupported("Vulkan backend is not compiled");
@@ -25,5 +25,5 @@ NavigationComputeCapabilities VulkanField::capabilities() const {
             {},
             "Vulkan backend is not compiled"};
 }
-} // namespace beyond_the_stars::compute_detail
+} // namespace rgn::compute_detail
 #endif

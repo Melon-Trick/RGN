@@ -1,13 +1,13 @@
-#include <beyond_the_stars/engine/navigation_engine.h>
-#include <beyond_the_stars/engine/navigation_engine_types.h>
-#include <beyond_the_stars/motion/control/movement_controller.h>
-#include <beyond_the_stars/motion/control/navigation_reservation_recovery.h>
-#include <beyond_the_stars/navigation/foundation/navigation_transform.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/coordination/navigation_formation.h>
-#include <beyond_the_stars/planning/coordination/navigation_reservations.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/world/volume/volume.h>
+#include <rgn/engine/navigation_engine.h>
+#include <rgn/engine/navigation_engine_types.h>
+#include <rgn/motion/control/movement_controller.h>
+#include <rgn/motion/control/navigation_reservation_recovery.h>
+#include <rgn/navigation/foundation/navigation_transform.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/coordination/navigation_formation.h>
+#include <rgn/planning/coordination/navigation_reservations.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/world/volume/volume.h>
 
 #include <chrono>
 #include <cstddef>
@@ -20,9 +20,9 @@
 #include <string>
 #include <vector>
 
-#include "beyond_the_stars/engine/navigation_engine_settings.h"
+#include "rgn/engine/navigation_engine_settings.h"
 
-using namespace beyond_the_stars;
+using namespace rgn;
 namespace {
 void require(bool value, const char* message) {
     if (!value)

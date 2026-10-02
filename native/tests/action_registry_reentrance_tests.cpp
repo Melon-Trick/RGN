@@ -1,4 +1,4 @@
-#include <beyond_the_stars/motion/actions/navigation_action_system.h>
+#include <rgn/motion/actions/navigation_action_system.h>
 
 #include <array>
 #include <cstddef>
@@ -8,7 +8,7 @@
 #include <stdexcept>
 #include <string_view>
 #include <utility>
-using namespace beyond_the_stars;
+using namespace rgn;
 namespace {
 void require(bool value, const char* message) {
     if (!value)

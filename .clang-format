@@ -3,7 +3,7 @@ Language: Cpp
 BasedOnStyle: LLVM
 Standard: c++20
 
-# BeyondTheStars keeps the familiar LLVM layout with a wider engineering
+# RGN keeps the familiar LLVM layout with a wider engineering
 # column and four-space indentation. Keep this file explicit: formatter output
 # is part of the source contract and must not depend on an editor preset.
 IndentWidth: 4
@@ -47,7 +47,7 @@ IncludeBlocks: Regroup
 SortIncludes: CaseSensitive
 SortUsingDeclarations: LexicographicNumeric
 IncludeCategories:
-  - Regex: '^<beyond_the_stars/'
+  - Regex: '^<rgn/'
     Priority: 1
   - Regex: '^<[^/]+>'
     Priority: 2

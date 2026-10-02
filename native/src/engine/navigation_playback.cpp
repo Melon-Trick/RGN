@@ -1,11 +1,11 @@
-#include <beyond_the_stars/engine/navigation_engine_frame.h>
-#include <beyond_the_stars/engine/navigation_engine_types.h>
-#include <beyond_the_stars/engine/navigation_playback.h>
-#include <beyond_the_stars/engine/session/navigation_service.h>
-#include <beyond_the_stars/motion/control/movement_controller.h>
+#include <rgn/engine/navigation_engine_frame.h>
+#include <rgn/engine/navigation_engine_types.h>
+#include <rgn/engine/navigation_playback.h>
+#include <rgn/engine/session/navigation_service.h>
+#include <rgn/motion/control/movement_controller.h>
 
 #include <utility>
-namespace beyond_the_stars::engine_detail {
+namespace rgn::engine_detail {
 namespace {
 NavigationEngineAgentState facadeState(NavigationServiceState state) noexcept {
     switch (state) {
@@ -44,12 +44,12 @@ NavigationEngineFrame playbackFrame(NavigationEngineAgentHandle agent,
     return frame;
 }
 
-} // namespace beyond_the_stars::engine_detail
-namespace beyond_the_stars {
+} // namespace rgn::engine_detail
+namespace rgn {
 NavigationEngineFrame NavigationPlayback::update(const MovementState& state, float deltaTime) {
     return engine_detail::playbackFrame(origin_, service_->update(agent_, state, deltaTime));
 }
 NavigationEngineFrame NavigationPlayback::status() const {
     return engine_detail::playbackFrame(origin_, service_->status(agent_));
 }
-} // namespace beyond_the_stars
+} // namespace rgn

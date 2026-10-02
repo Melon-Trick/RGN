@@ -1,4 +1,4 @@
-#include <beyond_the_stars/navigation/navigation.h>
+#include <rgn/navigation/navigation.h>
 
 #include <algorithm>
 #include <array>
@@ -13,15 +13,15 @@
 
 namespace {
 
-using beyond_the_stars::Aabb;
-using beyond_the_stars::GroundBuildSettings;
-using beyond_the_stars::GroundNavigationProvider;
-using beyond_the_stars::Path;
-using beyond_the_stars::PathStatus;
-using beyond_the_stars::QueryOptions;
-using beyond_the_stars::Triangle;
-using beyond_the_stars::TriangleSoup;
-using beyond_the_stars::Vec3;
+using rgn::Aabb;
+using rgn::GroundBuildSettings;
+using rgn::GroundNavigationProvider;
+using rgn::Path;
+using rgn::PathStatus;
+using rgn::QueryOptions;
+using rgn::Triangle;
+using rgn::TriangleSoup;
+using rgn::Vec3;
 
 using Clock = std::chrono::steady_clock;
 
@@ -101,8 +101,7 @@ bool samePath(const Path& first, const Path& second) {
     if (first.points.size() != second.points.size())
         return false;
     for (std::size_t index = 0; index < first.points.size(); ++index) {
-        if (beyond_the_stars::distance(first.points[index].position, second.points[index].position)
-            > 1.0e-5F)
+        if (rgn::distance(first.points[index].position, second.points[index].position) > 1.0e-5F)
             return false;
     }
     return true;
@@ -120,7 +119,7 @@ GroundBuildSettings settings(float cellSize, float radius, bool links) {
     result.maximumFallDistance = 3.0F;
     result.minimumRegionSize = 1;
     result.mergedRegionSize = 2;
-    result.regionPartitioning = beyond_the_stars::GroundRegionPartitioning::monotone;
+    result.regionPartitioning = rgn::GroundRegionPartitioning::monotone;
     result.maximumGeneratedLinks = links ? 256U : 0U;
     return result;
 }

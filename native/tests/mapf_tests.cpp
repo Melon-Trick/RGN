@@ -1,4 +1,4 @@
-#include <beyond_the_stars/planning/coordination/navigation_mapf.h>
+#include <rgn/planning/coordination/navigation_mapf.h>
 
 #include <algorithm>
 #include <array>
@@ -24,13 +24,13 @@
 #include <vector>
 
 #include "../../tools/scene/obj_mesh.h"
-#include "beyond_the_stars/navigation/foundation/navigation_topology.h"
-#include "beyond_the_stars/navigation/foundation/navigation_types.h"
-#include "beyond_the_stars/planning/coordination/navigation_reservations.h"
-#include "beyond_the_stars/planning/core/navigation_pathing_types.h"
-#include "beyond_the_stars/world/topology/navigation_connectivity_graph.h"
 #include "connectivity_corpus_support.h"
-using namespace beyond_the_stars;
+#include "rgn/navigation/foundation/navigation_topology.h"
+#include "rgn/navigation/foundation/navigation_types.h"
+#include "rgn/planning/coordination/navigation_reservations.h"
+#include "rgn/planning/core/navigation_pathing_types.h"
+#include "rgn/world/topology/navigation_connectivity_graph.h"
+using namespace rgn;
 namespace {
 NavigationMapfResult solve(NavigationConnectivityGraph& graph,
                            std::span<const NavigationMapfAgent> agents,
@@ -444,7 +444,7 @@ void corpus(const std::filesystem::path& source, const std::filesystem::path& ou
         source.filename() == "dungeon.obj"
             ? std::span<const std::pair<int, std::size_t>>(dungeon)
             : std::span<const std::pair<int, std::size_t>>(undulating);
-    const auto mesh = bts_scene::readObj(source);
+    const auto mesh = rgn_scene::readObj(source);
     auto topology = topology_test::build(mesh.triangles);
     auto graph = std::make_shared<NavigationConnectivityGraph>();
     require(graph->rebuild(topology.nodes, topology.portals), "external graph");

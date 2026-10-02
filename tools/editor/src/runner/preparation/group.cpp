@@ -1,19 +1,19 @@
-#include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
-#include <beyond_the_stars/planning/coordination/navigation_congestion.h>
+#include <rgn/navigation/ground/ground_navigation_provider.h>
+#include <rgn/planning/coordination/navigation_congestion.h>
 
 #include <cstddef>
 #include <memory>
 
-#include <bts_editor/reporting/run_report.h>
-#include <bts_editor/runner.h>
-#include <bts_editor/runner_continuation.h>
+#include <rgn_editor/reporting/run_report.h>
+#include <rgn_editor/runner.h>
+#include <rgn_editor/runner_continuation.h>
 
-#include "bts_editor/actors/runtime/actor_state.h"
-#include "bts_editor/navigation/build.h"
-#include "bts_editor/scene/document.h"
+#include "rgn_editor/actors/runtime/actor_state.h"
+#include "rgn_editor/navigation/build.h"
+#include "rgn_editor/scene/document.h"
 
-namespace bts_editor {
-using namespace beyond_the_stars;
+namespace rgn_editor {
+using namespace rgn;
 bool Runner::initializeTraffic(const Document& document) {
     if (document.trafficEnabled) {
         if (!document.trafficSettings.valid()) {
@@ -60,4 +60,4 @@ bool Runner::admitGroup(const Document& document, bool continued) {
     timeline_.record(actors_, report_.steps, seconds);
     return true;
 }
-} // namespace bts_editor
+} // namespace rgn_editor

@@ -20,9 +20,9 @@ La vue est empruntée uniquement pendant le callback, sur son thread. Elle ne
 peut pas s'échapper ; fermer le provider pendant cette lecture est refusé.
 Un provider Surface renvoie `NOT_SUPPORTED`, sans prétendre fournir une grille.
 
-C : `bts_navigation_volume_capture_provider` retourne un provider propriétaire ;
-`bts_navigation_provider_volume_view` remplit un `BtsPluginVolumeView` initialisé
-avec sa taille et `BTS_PLUGIN_STRUCT_VERSION_1`. Le contexte et ses callbacks
+C : `rgn_navigation_volume_capture_provider` retourne un provider propriétaire ;
+`rgn_navigation_provider_volume_view` remplit un `RgnPluginVolumeView` initialisé
+avec sa taille et `RGN_PLUGIN_STRUCT_VERSION_1`. Le contexte et ses callbacks
 restent valides jusqu'à la destruction du provider. Le client C respecte cette
 durée de vie. C++ conserve `Volume::immutableSnapshot()` et
 `VolumeNavigationProvider`, sans ajouter une nouvelle abstraction concurrente.

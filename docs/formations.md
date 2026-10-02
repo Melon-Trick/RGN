@@ -7,15 +7,15 @@ d'un motif natif ou du monde hôte. L'ABI C 1.74 transporte les mêmes réglages
 corps, coûts, résultats et demandes d'annulation.
 
 L'ABI 1.90 expose aussi la génération des places avant le calcul des coûts :
-`generateFormationLayout` en C++, `bts_navigation_formation_layout` en C,
+`generateFormationLayout` en C++, `rgn_navigation_formation_layout` en C,
 `formationLayout` en Java avec la même chaîne `FormationSetup`.
 [Consommateur Studio, exemples et limites](studio_formations.md).
 
 ## Configuration et utilisation
 
 ```cpp
-#include <beyond_the_stars/planning/coordination/navigation_formation.h>
-using namespace beyond_the_stars;
+#include <rgn/planning/coordination/navigation_formation.h>
+using namespace rgn;
 
 NavigationFormation formation(NavigationFormationSettings{}
     .layout(NavigationFormationShape::wedge)
@@ -33,12 +33,12 @@ if (accepted && formation.execute()) {
 ```
 
 ```java
-import fr.vriege.beyondthestar.geometry.Vec3;
-import fr.vriege.beyondthestar.navigation.coordination.FormationAgent;
-import fr.vriege.beyondthestar.navigation.coordination.FormationShape;
-import fr.vriege.beyondthestar.navigation.query.PathResultStatus;
+import fr.vriege.rgn.geometry.Vec3;
+import fr.vriege.rgn.navigation.coordination.FormationAgent;
+import fr.vriege.rgn.navigation.coordination.FormationShape;
+import fr.vriege.rgn.navigation.query.PathResultStatus;
 
-// sdk is an open BeyondTheStars runtime.
+// sdk is an open RGN runtime.
 try (var formation = sdk.formation(config -> config
         .shape(FormationShape.WEDGE).spacing(1.5f)
         .corridorWidth(1.1f).switchPenalty(2))) {
@@ -132,7 +132,7 @@ plusieurs places : il doit être déterministe et thread-safe, sans réentrer da
 l'Engine ni modifier le monde, la table ou un corps réel. Java transporte le
 callback ; aucun algorithme n'est recopié dans le binding.
 
-L'ABI ajoute `bts_navigation_engine_formation_playback`, avec tableaux de
+L'ABI ajoute `rgn_navigation_engine_formation_playback`, avec tableaux de
 prédicteurs/contextes, observations modèles et buffer de récupération commun.
 Les prédicteurs nuls conviennent aux membres continus d'un groupe mixte.
 Un refus de prévision ou d'admission préserve les routes et réservations actives.

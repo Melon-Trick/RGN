@@ -1,18 +1,18 @@
-#include <beyond_the_stars/motion/avoidance/local_avoidance.h>
-#include <beyond_the_stars/planning/core/navigation_corridor.h>
+#include <rgn/motion/avoidance/local_avoidance.h>
+#include <rgn/planning/core/navigation_corridor.h>
 
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
 
-#include <bts_editor/actors/behavior/behavior.h>
-#include <bts_editor/actors/body.h>
+#include <rgn_editor/actors/behavior/behavior.h>
+#include <rgn_editor/actors/body.h>
 
-#include "beyond_the_stars/navigation/foundation/navigation_types.h"
-#include "bts_editor/rendering/scene_renderer.h"
-#include "bts_editor/view/view_options.h"
 #include "draw_context.h"
-namespace bts_editor::rendering {
+#include "rgn/navigation/foundation/navigation_types.h"
+#include "rgn_editor/rendering/scene_renderer.h"
+#include "rgn_editor/view/view_options.h"
+namespace rgn_editor::rendering {
 void DrawContext::bodies() {
     if (view.show(Layer::actors)) {
         sink.pipeline(Pipeline::opaque);
@@ -26,11 +26,10 @@ void DrawContext::bodies() {
                                                           actor.profile.radius,
                                                           actor.profile.height))
                 if (budget(3)) {
-                    actorColor(i,
-                               .55F
-                                   + .45F
-                                         * std::abs(beyond_the_stars::dot(triangle.normal(),
-                                                                          Vec3{.3F, -.4F, .866F})));
+                    actorColor(
+                        i,
+                        .55F
+                            + .45F * std::abs(rgn::dot(triangle.normal(), Vec3{.3F, -.4F, .866F})));
                     vertex(triangle.a);
                     vertex(triangle.b);
                     vertex(triangle.c);
@@ -138,7 +137,7 @@ void DrawContext::routeVelocity(const ActorView& a) {
 void DrawContext::routeAvoidance(const ActorView& a) {
     if (view.show(Layer::avoidance) && budget(64)) {
         color(Layer::avoidance);
-        ring(a.position + lift, beyond_the_stars::AvoidanceAgentSettings{}.neighbourDistance);
+        ring(a.position + lift, rgn::AvoidanceAgentSettings{}.neighbourDistance);
     }
 }
 
@@ -150,10 +149,9 @@ void DrawContext::routeCorridorEdges(const ActorView& a) {
             if (!span.geometry.snapshot)
                 continue;
             const auto& vertices = span.geometry.snapshot->vertices;
-            const auto offset = span.geometry.snapshot->geometry
-                                        == beyond_the_stars::NavigationCorridorGeometry::volume
-                                    ? Vec3{}
-                                    : lift;
+            const auto offset =
+                span.geometry.snapshot->geometry == rgn::NavigationCorridorGeometry::volume ? Vec3{}
+                                                                                            : lift;
             for (const auto& triangle : span.geometry.triangles())
                 if (budget(6))
                     for (std::size_t j = 0; j < 3; ++j)
@@ -215,4 +213,4 @@ void DrawContext::dynamics(std::size_t i) {
         }
     }
 }
-} // namespace bts_editor::rendering
+} // namespace rgn_editor::rendering

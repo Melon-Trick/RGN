@@ -1,7 +1,7 @@
-#include <beyond_the_stars/framework/memory/retained_memory_budget.h>
-#include <beyond_the_stars/navigation/navigation.h>
-#include <beyond_the_stars/planning/multi_domain/multi_domain_graph.h>
-#include <beyond_the_stars/planning/multi_domain/multi_domain_store.h>
+#include <rgn/framework/memory/retained_memory_budget.h>
+#include <rgn/navigation/navigation.h>
+#include <rgn/planning/multi_domain/multi_domain_graph.h>
+#include <rgn/planning/multi_domain/multi_domain_store.h>
 
 #include <atomic>
 #include <cstdlib>
@@ -13,7 +13,7 @@
 #include <utility>
 
 namespace {
-using namespace beyond_the_stars;
+using namespace rgn;
 
 class Provider final : public INavigationProvider {
 public:

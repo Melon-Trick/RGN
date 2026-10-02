@@ -1,12 +1,12 @@
-#include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <rgn/navigation/ground/ground_navigation_provider.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
 
 #include <algorithm>
 #include <cmath>
 
-#include <bts_editor/actors/capabilities.h>
+#include <rgn_editor/actors/capabilities.h>
 
-namespace bts_editor {
+namespace rgn_editor {
 bool AgentCapabilities::valid() const {
     return std::isfinite(slopeDegrees) && slopeDegrees >= 0 && slopeDegrees < 90
            && std::isfinite(stepHeight) && stepHeight >= 0 && std::isfinite(jumpRise)
@@ -16,8 +16,8 @@ bool AgentCapabilities::valid() const {
            && std::isfinite(climbSpeed) && climbSpeed > 0 && std::isfinite(ladderSpeed)
            && ladderSpeed > 0;
 }
-beyond_the_stars::GroundBuildSettings
-AgentCapabilities::groundSettings(const beyond_the_stars::GroundBuildSettings& world) const {
+rgn::GroundBuildSettings
+AgentCapabilities::groundSettings(const rgn::GroundBuildSettings& world) const {
     auto settings = world;
     if (customLimits) {
         settings.maximumWalkableSlopeDegrees = slopeDegrees;
@@ -34,7 +34,7 @@ AgentCapabilities::groundSettings(const beyond_the_stars::GroundBuildSettings& w
         settings.maximumGeneratedLinks = 0;
     return settings;
 }
-bool AgentCapabilities::allows(const beyond_the_stars::Path& path) const {
+bool AgentCapabilities::allows(const rgn::Path& path) const {
     if (!walk)
         return false;
     for (const auto& link : path.discontinuities) {
@@ -51,4 +51,4 @@ bool AgentCapabilities::allows(const beyond_the_stars::Path& path) const {
     }
     return true;
 }
-} // namespace bts_editor
+} // namespace rgn_editor

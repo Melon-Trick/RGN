@@ -1,8 +1,8 @@
 #pragma once
 
-#include <beyond_the_stars/engine/navigation_engine.h>
-#include <beyond_the_stars/planning/coordination/navigation_congestion.h>
-#include <beyond_the_stars/planning/core/i_navigation_provider.h>
+#include <rgn/engine/navigation_engine.h>
+#include <rgn/planning/coordination/navigation_congestion.h>
+#include <rgn/planning/core/i_navigation_provider.h>
 
 #include <array>
 #include <chrono>
@@ -14,15 +14,15 @@
 #include <string>
 
 namespace coordination_test {
-using CongestionEvidence = std::function<void(
-    const beyond_the_stars::PathResult&, const beyond_the_stars::PathResult&, double)>;
-inline void verifyReservationExecution(beyond_the_stars::NavigationEngine& engine,
-                                       beyond_the_stars::NavigationEngineAgentHandle agent,
-                                       beyond_the_stars::Vec3 start,
-                                       beyond_the_stars::Vec3 goal,
-                                       const beyond_the_stars::NavigationRequestSettings& query,
+using CongestionEvidence =
+    std::function<void(const rgn::PathResult&, const rgn::PathResult&, double)>;
+inline void verifyReservationExecution(rgn::NavigationEngine& engine,
+                                       rgn::NavigationEngineAgentHandle agent,
+                                       rgn::Vec3 start,
+                                       rgn::Vec3 goal,
+                                       const rgn::NavigationRequestSettings& query,
                                        bool requireArrival = false) {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     const auto plan = engine.motionPlan(agent);
     if (!plan || plan->segmentCount() != 1 || plan->departure(0)) {
         if (requireArrival)
@@ -148,12 +148,12 @@ inline void verifyReservationExecution(beyond_the_stars::NavigationEngine& engin
     std::cout << "reservation_gate=accepted reserved_replan_steps=" << frames << '\n';
 }
 // The same retained-policy contract is replayed on synthetic and external, edited worlds.
-inline bool verifyCongestion(const beyond_the_stars::INavigationProvider& provider,
-                             beyond_the_stars::Vec3 start,
-                             beyond_the_stars::Vec3 goal,
+inline bool verifyCongestion(const rgn::INavigationProvider& provider,
+                             rgn::Vec3 start,
+                             rgn::Vec3 goal,
                              const CongestionEvidence& evidence = {},
                              bool requireProjectedArrival = false) {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     TrajectoryConstraintStamp stamp;
     auto identity = std::make_shared<NavigationQueryCallbacks>();
     identity->traversalCost([&](const QueryPolicyContext& c) {

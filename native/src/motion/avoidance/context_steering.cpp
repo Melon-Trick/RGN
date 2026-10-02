@@ -1,11 +1,11 @@
-#include <beyond_the_stars/motion/avoidance/context_steering.h>
-#include <beyond_the_stars/motion/avoidance/local_avoidance.h>
-#include <beyond_the_stars/motion/avoidance/steering/context_steering_model.h>
-#include <beyond_the_stars/motion/avoidance/steering/steering_neighbourhood_builder.h>
-#include <beyond_the_stars/motion/avoidance/steering/steering_recovery_integrator.h>
-#include <beyond_the_stars/motion/avoidance/steering/steering_velocity_solver.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/world/volume/volume.h>
+#include <rgn/motion/avoidance/context_steering.h>
+#include <rgn/motion/avoidance/local_avoidance.h>
+#include <rgn/motion/avoidance/steering/context_steering_model.h>
+#include <rgn/motion/avoidance/steering/steering_neighbourhood_builder.h>
+#include <rgn/motion/avoidance/steering/steering_recovery_integrator.h>
+#include <rgn/motion/avoidance/steering/steering_velocity_solver.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/world/volume/volume.h>
 
 #include <cmath>
 #include <cstddef>
@@ -16,9 +16,9 @@
 #include <utility>
 #include <vector>
 
-#include "beyond_the_stars/motion/avoidance/avoidance_settings.h"
+#include "rgn/motion/avoidance/avoidance_settings.h"
 
-namespace beyond_the_stars {
+namespace rgn {
 
 bool ContextPairParameters::valid() const noexcept {
     return std::isfinite(avoidanceWeight) && avoidanceWeight >= 0.0F
@@ -218,4 +218,4 @@ bool ContextSteeringSystem::step(const Volume& volume) {
     return true;
 }
 
-} // namespace beyond_the_stars
+} // namespace rgn

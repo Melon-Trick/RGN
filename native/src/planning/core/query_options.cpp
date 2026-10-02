@@ -1,9 +1,9 @@
-#include <beyond_the_stars/navigation/foundation/math_constants.h>
-#include <beyond_the_stars/planning/core/query_options.h>
+#include <rgn/navigation/foundation/math_constants.h>
+#include <rgn/planning/core/query_options.h>
 
 #include <cmath>
 
-namespace beyond_the_stars {
+namespace rgn {
 
 bool SearchPolicy::valid() const noexcept {
     const bool knownAlgorithm =
@@ -59,4 +59,4 @@ bool QueryOptions::valid() const noexcept {
            && hierarchy.valid() && kinematic.valid();
 }
 
-} // namespace beyond_the_stars
+} // namespace rgn

@@ -1,12 +1,12 @@
-#include <beyond_the_stars/engine/navigation_engine.h>
-#include <beyond_the_stars/engine/navigation_engine_runtime.h>
-#include <beyond_the_stars/engine/navigation_engine_settings.h>
-#include <beyond_the_stars/engine/navigation_engine_state.h>
-#include <beyond_the_stars/engine/temporary_obstacle_publication.h>
-#include <beyond_the_stars/framework/memory/retained_memory_budget.h>
-#include <beyond_the_stars/navigation/foundation/navigation_shape.h>
-#include <beyond_the_stars/navigation/foundation/navigation_transform.h>
-#include <beyond_the_stars/world/volume/volume.h>
+#include <rgn/engine/navigation_engine.h>
+#include <rgn/engine/navigation_engine_runtime.h>
+#include <rgn/engine/navigation_engine_settings.h>
+#include <rgn/engine/navigation_engine_state.h>
+#include <rgn/engine/temporary_obstacle_publication.h>
+#include <rgn/framework/memory/retained_memory_budget.h>
+#include <rgn/navigation/foundation/navigation_shape.h>
+#include <rgn/navigation/foundation/navigation_transform.h>
+#include <rgn/world/volume/volume.h>
 
 #include <array>
 #include <cstdlib>
@@ -22,8 +22,8 @@
 #include "allocation_failure.h"
 
 namespace {
-using namespace beyond_the_stars;
-using namespace beyond_the_stars::engine_detail;
+using namespace rgn;
+using namespace rgn::engine_detail;
 
 bool require(bool condition, const char* message) {
     if (!condition)

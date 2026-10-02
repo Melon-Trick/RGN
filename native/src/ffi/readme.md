@@ -2,8 +2,8 @@
 
 Les sources de ce dossier adaptent les contrats natifs à l'ABI C. Les headers
 privés suivent les mêmes souspackages dans
-[`native/internal/beyond_the_stars/ffi`](../../internal/beyond_the_stars/ffi).
-Le contrat public reste [`native_api.h`](../../include/beyond_the_stars/native_api.h).
+[`native/internal/rgn/ffi`](../../internal/rgn/ffi).
+Le contrat public reste [`native_api.h`](../../include/rgn/native_api.h).
 
 | Souspackage | Responsabilité |
 | --- | --- |

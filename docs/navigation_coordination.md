@@ -72,7 +72,7 @@ engine.congestion(null); // Désactive la source pour les prochaines requêtes.
 ```
 
 En C++, partager un `std::shared_ptr<NavigationCongestion>` et vérifier le booléen
-renvoyé par `setCongestion`. En C : `bts_navigation_engine_set_congestion`.
+renvoyé par `setCongestion`. En C : `rgn_navigation_engine_set_congestion`.
 L’Engine conserve la propriété native après fermeture du handle hôte. Le refus
 d’une source non initialisée ou limitée à un provider préserve la précédente.
 Le réglage ne provoque pas un recalcul des routes déjà publiées. Un travail en
@@ -301,7 +301,7 @@ publiées. `failedAgent` indique l’index de l’observation fautive, ou la sen
 maximale (`-1` en Java) pour un résultat global. Les corps inactifs sont acceptés
 uniquement à vitesse et accélération nulles et reçoivent une occupation fixe.
 
-Les buffers de `bts_navigation_engine_recover_reservations` doivent accueillir
+Les buffers de `rgn_navigation_engine_recover_reservations` doivent accueillir
 `agent_count` horaires et `maximum_points` points avant l’appel. Cette opération
 mutante ne suit pas un protocole de lecture en deux appels. Les plafonds de
 prévision s’ajoutent aux plafonds de la table, sans les contourner. Une requête
@@ -474,7 +474,7 @@ var result = engine.replanReservations(table, observations,
     s -> s.step(1.F / 60.F).steps(4096).agents(64).points(262144).delay(true));
 ```
 
-Le C ABI expose `bts_navigation_engine_replan_reservations` avec les mêmes
+Le C ABI expose `rgn_navigation_engine_replan_reservations` avec les mêmes
 observations/configuration/résultats que `recover_reservations`. L'admission des
 buffers de sortie précède la mutation ; aucune relance implicite en deux passes.
 Le dispatch ajoute un champ en fin de table, sans déplacer les fonctions existantes.

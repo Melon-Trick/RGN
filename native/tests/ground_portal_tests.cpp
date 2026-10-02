@@ -1,7 +1,7 @@
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
-#include <beyond_the_stars/navigation/ground/topology/ground_portal_generator.h>
-#include <beyond_the_stars/world/geometry/triangle_soup.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/navigation/ground/ground_navigation_provider.h>
+#include <rgn/navigation/ground/topology/ground_portal_generator.h>
+#include <rgn/world/geometry/triangle_soup.h>
 
 #include <algorithm>
 #include <array>
@@ -12,7 +12,7 @@
 #include <vector>
 
 namespace {
-using namespace beyond_the_stars;
+using namespace rgn;
 using ground::portal_detail::generatePortals;
 using ground::portal_detail::PortalTile;
 

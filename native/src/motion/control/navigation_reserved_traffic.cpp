@@ -1,10 +1,10 @@
-#include <beyond_the_stars/motion/control/navigation_reserved_traffic.h>
-#include <beyond_the_stars/motion/control/reservation_recovery_validation.h>
-#include <beyond_the_stars/motion/control/traffic_forecast.h>
-#include <beyond_the_stars/motion/control/traffic_schedule_score.h>
-#include <beyond_the_stars/planning/coordination/reservation_batch_scheduler.h>
-#include <beyond_the_stars/planning/core/query_failure.h>
-#include <beyond_the_stars/planning/core/query_interruption.h>
+#include <rgn/motion/control/navigation_reserved_traffic.h>
+#include <rgn/motion/control/reservation_recovery_validation.h>
+#include <rgn/motion/control/traffic_forecast.h>
+#include <rgn/motion/control/traffic_schedule_score.h>
+#include <rgn/planning/coordination/reservation_batch_scheduler.h>
+#include <rgn/planning/core/query_failure.h>
+#include <rgn/planning/core/query_interruption.h>
 
 #include <algorithm>
 #include <cmath>
@@ -18,17 +18,17 @@
 #include <utility>
 #include <vector>
 
-#include "beyond_the_stars/motion/control/movement_controller.h"
-#include "beyond_the_stars/motion/control/navigation_reservation_recovery.h"
-#include "beyond_the_stars/motion/control/navigation_traffic_arbitration.h"
-#include "beyond_the_stars/navigation/foundation/navigation_types.h"
-#include "beyond_the_stars/planning/coordination/navigation_reservations.h"
-#include "beyond_the_stars/planning/core/navigation_pathing_types.h"
-#include "beyond_the_stars/planning/core/navigation_query_policy.h"
-#include "beyond_the_stars/planning/core/query_options.h"
-#include "beyond_the_stars/world/geometry/trajectory_constraint.h"
+#include "rgn/motion/control/movement_controller.h"
+#include "rgn/motion/control/navigation_reservation_recovery.h"
+#include "rgn/motion/control/navigation_traffic_arbitration.h"
+#include "rgn/navigation/foundation/navigation_types.h"
+#include "rgn/planning/coordination/navigation_reservations.h"
+#include "rgn/planning/core/navigation_pathing_types.h"
+#include "rgn/planning/core/navigation_query_policy.h"
+#include "rgn/planning/core/query_options.h"
+#include "rgn/world/geometry/trajectory_constraint.h"
 
-namespace beyond_the_stars {
+namespace rgn {
 namespace {
 std::optional<TrajectoryConstraintStamp> stamp(const MovementController* controller) {
     if (!controller || controller->isBraking())
@@ -307,4 +307,4 @@ comparePreparedReservedTraffic(const NavigationReservations& table,
     };
     return compareAlternatives(table, settings, recovery, control, prepare, score);
 }
-} // namespace beyond_the_stars
+} // namespace rgn

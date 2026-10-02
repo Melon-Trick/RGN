@@ -1,15 +1,15 @@
-#include <beyond_the_stars/framework/memory/budget_allocator.h>
-#include <beyond_the_stars/framework/memory/budget_memory_resource.h>
-#include <beyond_the_stars/framework/memory/retained_memory_budget.h>
-#include <beyond_the_stars/navigation/foundation/navigation_topology.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/planning/core/navigation_planner.h>
-#include <beyond_the_stars/planning/core/path_composer.h>
-#include <beyond_the_stars/planning/core/path_query_engine.h>
-#include <beyond_the_stars/planning/core/query_options.h>
-#include <beyond_the_stars/world/topology/navigation_connectivity_graph.h>
-#include <beyond_the_stars/world/volume/volume.h>
+#include <rgn/framework/memory/budget_allocator.h>
+#include <rgn/framework/memory/budget_memory_resource.h>
+#include <rgn/framework/memory/retained_memory_budget.h>
+#include <rgn/navigation/foundation/navigation_topology.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/navigation_planner.h>
+#include <rgn/planning/core/path_composer.h>
+#include <rgn/planning/core/path_query_engine.h>
+#include <rgn/planning/core/query_options.h>
+#include <rgn/world/topology/navigation_connectivity_graph.h>
+#include <rgn/world/volume/volume.h>
 
 #include <cmath>
 #include <cstddef>
@@ -19,7 +19,7 @@
 #include <utility>
 #include <vector>
 
-namespace beyond_the_stars {
+namespace rgn {
 namespace {
 
 template <typename VolumePointer>
@@ -189,4 +189,4 @@ NavigationPlanner::findPathAlongRoute(std::span<const std::shared_ptr<const Volu
     return followRoute(volumes, start, goal, route, options);
 }
 
-} // namespace beyond_the_stars
+} // namespace rgn

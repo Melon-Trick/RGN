@@ -1,10 +1,10 @@
-#include <beyond_the_stars/motion/control/moving_formation_modes.h>
-#include <beyond_the_stars/motion/control/navigation_moving_formation.h>
+#include <rgn/motion/control/moving_formation_modes.h>
+#include <rgn/motion/control/navigation_moving_formation.h>
 
 #include <array>
 #include <utility>
 
-namespace beyond_the_stars::moving_formation_detail {
+namespace rgn::moving_formation_detail {
 namespace {
 constexpr std::array<std::pair<NavigationMovingFormationMode, WidthMode>, 2> modes{
     {std::pair{NavigationMovingFormationMode::rigid, &rigidWidth},
@@ -16,4 +16,4 @@ WidthMode widthMode(NavigationMovingFormationMode mode) {
             return entry.second;
     return nullptr;
 }
-} // namespace beyond_the_stars::moving_formation_detail
+} // namespace rgn::moving_formation_detail

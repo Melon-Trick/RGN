@@ -1,9 +1,9 @@
-#include <beyond_the_stars/engine/navigation_engine_runtime.h>
-#include <beyond_the_stars/engine/navigation_engine_scheduler.h>
-#include <beyond_the_stars/engine/navigation_engine_types.h>
-#include <beyond_the_stars/framework/memory/reserve_capacity.h>
-#include <beyond_the_stars/framework/memory/retained_memory_budget.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <rgn/engine/navigation_engine_runtime.h>
+#include <rgn/engine/navigation_engine_scheduler.h>
+#include <rgn/engine/navigation_engine_types.h>
+#include <rgn/framework/memory/reserve_capacity.h>
+#include <rgn/framework/memory/retained_memory_budget.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
 
 #include <atomic>
 #include <chrono>
@@ -21,7 +21,7 @@
 #include <utility>
 #include <vector>
 
-namespace beyond_the_stars::engine_detail {
+namespace rgn::engine_detail {
 namespace {
 void rejectFailure(const std::shared_ptr<AsyncRequestState>& request, const char* message) {
     if (!request)
@@ -282,4 +282,4 @@ void NavigationEngineScheduler::retireRequest(std::uint64_t id) noexcept {
     activeRequests_.erase(id);
 }
 
-} // namespace beyond_the_stars::engine_detail
+} // namespace rgn::engine_detail

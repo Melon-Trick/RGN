@@ -1,15 +1,15 @@
-#include <beyond_the_stars/engine/registry/compiled_query_pipeline.h>
-#include <beyond_the_stars/engine/registry/navigation_planner_registry.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/planning/core/query_options.h>
+#include <rgn/engine/registry/compiled_query_pipeline.h>
+#include <rgn/engine/registry/navigation_planner_registry.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/query_options.h>
 
 #include <memory>
 #include <optional>
 #include <string>
 #include <utility>
 
-namespace beyond_the_stars {
+namespace rgn {
 
 CompiledQueryPipeline::CompiledQueryPipeline(std::string plannerName,
                                              NavigationPlannerFunction planner,
@@ -85,4 +85,4 @@ NavigationQueryCompiler::compile(NavigationPlannerDescriptor planner, QueryOptio
             {}};
 }
 
-} // namespace beyond_the_stars
+} // namespace rgn

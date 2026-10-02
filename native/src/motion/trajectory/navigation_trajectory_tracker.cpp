@@ -1,15 +1,15 @@
-#include <beyond_the_stars/motion/trajectory/navigation_trajectory.h>
-#include <beyond_the_stars/motion/trajectory/navigation_trajectory_tracker.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/world/volume/volume.h>
+#include <rgn/motion/trajectory/navigation_trajectory.h>
+#include <rgn/motion/trajectory/navigation_trajectory_tracker.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/world/volume/volume.h>
 
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <limits>
 
-namespace beyond_the_stars {
+namespace rgn {
 
 bool NavigationTrajectoryTrackingSettings::valid() const noexcept {
     return std::isfinite(maximumDeviation) && maximumDeviation >= 0.0F
@@ -77,4 +77,4 @@ void NavigationTrajectoryTracker::reset() noexcept {
     projectedDistance_ = 0.0F;
     deviation_ = 0.0F;
 }
-} // namespace beyond_the_stars
+} // namespace rgn

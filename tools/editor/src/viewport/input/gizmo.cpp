@@ -2,14 +2,14 @@
 #include <cstddef>
 #include <exception>
 
-#include "bts_editor/scene/editing/scene_edit.h"
 #include "frame.h"
+#include "rgn_editor/scene/editing/scene_edit.h"
 // ImGuizmo requires ImGui first.
 // clang-format off
 #include <imgui.h>
 #include <ImGuizmo.h>
 // clang-format on
-namespace bts_editor::viewport_detail {
+namespace rgn_editor::viewport_detail {
 bool ViewportFrame::gizmo() {
     const auto& io = ImGui::GetIO();
     auto* drawList = ImGui::GetWindowDrawList();
@@ -61,4 +61,4 @@ bool ViewportFrame::gizmo() {
         app.gizmoEditing = false;
     return ImGuizmo::IsOver() || ImGuizmo::IsUsing();
 }
-} // namespace bts_editor::viewport_detail
+} // namespace rgn_editor::viewport_detail

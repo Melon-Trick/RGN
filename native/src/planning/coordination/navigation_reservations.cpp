@@ -1,5 +1,5 @@
-#include <beyond_the_stars/planning/coordination/continuous_reservation_collision.h>
-#include <beyond_the_stars/planning/coordination/navigation_reservations.h>
+#include <rgn/planning/coordination/continuous_reservation_collision.h>
+#include <rgn/planning/coordination/navigation_reservations.h>
 
 #include <algorithm>
 #include <array>
@@ -16,7 +16,7 @@
 #include <utility>
 #include <vector>
 
-namespace beyond_the_stars {
+namespace rgn {
 namespace {
 bool validPoints(std::span<const NavigationTimedPoint> points, double now) {
     if (points.size() < 2 || points.front().seconds < now)
@@ -338,4 +338,4 @@ NavigationReservationConflict NavigationReservations::checkStep(std::uint64_t re
     }
     return {ReservationStatus::invalidRequest};
 }
-} // namespace beyond_the_stars
+} // namespace rgn

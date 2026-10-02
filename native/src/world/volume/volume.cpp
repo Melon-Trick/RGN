@@ -1,16 +1,17 @@
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/world/clearance/volume_clearance_field.h>
+#include <rgn/world/geometry/voxel_grid_geometry.h>
+#include <rgn/world/occupancy/deferred_occlusion_removal.h>
+#include <rgn/world/persistence/volume_archive_codec.h>
+#include <rgn/world/query/volume_reachability.h>
+#include <rgn/world/query/volume_traversal_query.h>
+#include <rgn/world/volume/volume.h>
+#include <rgn/world/volume/volume_build_settings.h>
+#include <rgn/world/volume/volume_mutation.h>
+
 #include <algorithm>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/world/clearance/volume_clearance_field.h>
-#include <beyond_the_stars/world/geometry/voxel_grid_geometry.h>
-#include <beyond_the_stars/world/occupancy/deferred_occlusion_removal.h>
-#include <beyond_the_stars/world/persistence/volume_archive_codec.h>
-#include <beyond_the_stars/world/query/volume_reachability.h>
-#include <beyond_the_stars/world/query/volume_traversal_query.h>
-#include <beyond_the_stars/world/volume/volume.h>
-#include <beyond_the_stars/world/volume/volume_build_settings.h>
-#include <beyond_the_stars/world/volume/volume_mutation.h>
 // NOLINTNEXTLINE(misc-include-cleaner): completes the private Volume::State used below.
-#include <beyond_the_stars/world/volume/volume_state.h>
+#include <rgn/world/volume/volume_state.h>
 
 #include <atomic>
 #include <cmath>
@@ -29,7 +30,7 @@
 #include <utility>
 #include <vector>
 
-namespace beyond_the_stars {
+namespace rgn {
 namespace {
 std::atomic<VolumeId> nextVolumeId{1};
 
@@ -434,4 +435,4 @@ BuildResult Volume::deserialize(std::istream& input, const VolumeArchiveLimits& 
     return detail::VolumeArchiveCodec::read(input, limits);
 }
 
-} // namespace beyond_the_stars
+} // namespace rgn

@@ -1,6 +1,6 @@
-#include <beyond_the_stars/motion/avoidance/local_avoidance.h>
-#include <beyond_the_stars/motion/avoidance/prepared_avoidance_intents.h>
-#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
+#include <rgn/motion/avoidance/local_avoidance.h>
+#include <rgn/motion/avoidance/prepared_avoidance_intents.h>
+#include <rgn/navigation/foundation/navigation_domain.h>
 
 #include <chrono>
 #include <cstddef>
@@ -13,23 +13,23 @@
 #include <stdexcept>
 #include <thread>
 
-#include <bts_editor/jobs/scene_job.h>
-#include <bts_editor/jobs/scene_preparation.h>
-#include <bts_editor/runner_intent_preparation.h>
+#include <rgn_editor/jobs/scene_job.h>
+#include <rgn_editor/jobs/scene_preparation.h>
+#include <rgn_editor/runner_intent_preparation.h>
 
 #include "allocation_failure.h"
-#include "beyond_the_stars/framework/memory/retained_memory_budget.h"
-#include "beyond_the_stars/motion/avoidance/avoidance_motion.h"
-#include "beyond_the_stars/motion/avoidance/physical_avoidance_intents.h"
-#include "beyond_the_stars/motion/control/movement_controller.h"
-#include "beyond_the_stars/motion/trajectory/motion_plan.h"
-#include "beyond_the_stars/navigation/foundation/navigation_types.h"
-#include "beyond_the_stars/planning/core/navigation_pathing_types.h"
-#include "beyond_the_stars/world/geometry/trajectory_constraint.h"
-#include "bts_editor/runner.h"
-#include "bts_editor/scene/document.h"
-using namespace beyond_the_stars;
-using namespace bts_editor;
+#include "rgn/framework/memory/retained_memory_budget.h"
+#include "rgn/motion/avoidance/avoidance_motion.h"
+#include "rgn/motion/avoidance/physical_avoidance_intents.h"
+#include "rgn/motion/control/movement_controller.h"
+#include "rgn/motion/trajectory/motion_plan.h"
+#include "rgn/navigation/foundation/navigation_types.h"
+#include "rgn/planning/core/navigation_pathing_types.h"
+#include "rgn/world/geometry/trajectory_constraint.h"
+#include "rgn_editor/runner.h"
+#include "rgn_editor/scene/document.h"
+using namespace rgn;
+using namespace rgn_editor;
 namespace {
 void require(bool value, const char* why) {
     if (!value)

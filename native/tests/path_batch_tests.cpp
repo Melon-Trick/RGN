@@ -1,17 +1,17 @@
-#include <beyond_the_stars/framework/memory/retained_memory_budget.h>
-#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/providers/volume_navigation_provider.h>
-#include <beyond_the_stars/navigation/surface/surface_navigation_provider.h>
-#include <beyond_the_stars/planning/core/i_navigation_provider.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/planning/core/navigation_query_policy.h>
-#include <beyond_the_stars/planning/core/query_options.h>
-#include <beyond_the_stars/planning/queries/navigation_path_batch.h>
-#include <beyond_the_stars/world/geometry/triangle_soup.h>
-#include <beyond_the_stars/world/volume/volume.h>
-#if defined(BEYONDTHESTARS_HAS_GROUND)
-    #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
+#include <rgn/framework/memory/retained_memory_budget.h>
+#include <rgn/navigation/foundation/navigation_domain.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/navigation/providers/volume_navigation_provider.h>
+#include <rgn/navigation/surface/surface_navigation_provider.h>
+#include <rgn/planning/core/i_navigation_provider.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/navigation_query_policy.h>
+#include <rgn/planning/core/query_options.h>
+#include <rgn/planning/queries/navigation_path_batch.h>
+#include <rgn/world/geometry/triangle_soup.h>
+#include <rgn/world/volume/volume.h>
+#if defined(RGN_HAS_GROUND)
+    #include <rgn/navigation/ground/ground_navigation_provider.h>
 #endif
 
 #include <atomic>
@@ -27,7 +27,7 @@
 #include <thread>
 #include <vector>
 
-using namespace beyond_the_stars;
+using namespace rgn;
 namespace {
 void require(bool condition, const char* message) {
     if (!condition)
@@ -149,7 +149,7 @@ int main() {
         auto surface = std::make_shared<SurfaceNavigationProvider>();
         require(static_cast<bool>(surface->build(mesh)), "surface build");
         compare(surface, {2, 3, 0}, {13, 12, 0});
-#if defined(BEYONDTHESTARS_HAS_GROUND)
+#if defined(RGN_HAS_GROUND)
         auto ground = std::make_shared<GroundNavigationProvider>();
         require(static_cast<bool>(ground->build(mesh, {{0, 0, -1}, {16, 16, 2}})), "ground build");
         compare(ground, {2, 3, 0}, {13, 12, 0});

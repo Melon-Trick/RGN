@@ -1,8 +1,9 @@
 # Diagnostics ouverts
 
-État consolidé le **2 octobre 2026**, preuves jusqu'à `f6a528f7`.
+État du **2 octobre 2026**, avec les
+[résultats RGN limités](test/benchmarks/reports/rgn-identity-20261002/README.md).
 Ce document distingue défaut reproduit, limite contractuelle et validation
-manquante. Aucun ticket n'est clos par cette consolidation. Les anciennes
+manquante. Aucun ticket n'est clos par cette migration. Les anciennes
 chroniques sont dans Git ; les rapports et régressions restent versionnés.
 [Actions](remaining.md) · [Tickets](tickets.md) · [Passation](docs/HANDOFF.md).
 
@@ -73,7 +74,7 @@ Ne pas élargir les tolérances ni substituer un build monolithique en productio
 [coutures avec actions](test/fixtures/recast-v1.6.0/ACTION_VALIDATION.md).
 Les deux réparations Ground du 28 septembre ont leur [preuve distincte](test/benchmarks/reports/retained-load-20260928/README.md) ; elles ne requalifient pas cet audit complet.
 Les refus temporels historiques relèvent aussi de REG-002.
-Le fichier utilisateur historique `.btscase` n'était pas disponible lors du
+Le fichier utilisateur historique de capture n'était pas disponible lors du
 diagnostic ; les corpus Recast versionnés permettent de poursuivre indépendamment.
 
 <a id="kin-001"></a>
@@ -161,6 +162,15 @@ balayages de corps et arrivées ne constituent pas un moteur physique hôte comp
 <a id="arch-001"></a>
 ## ARCH-001 — Revue transversale et parité
 
+Migration RGN demandée le 2 octobre : contrats et consommateurs C++/C/Java/CMake/
+Studio renommés ensemble ; garde d’identité ajouté, anciens formats réservés à
+la lecture. IDs intégrés figés dans un contrat numérique commun C++/C/Java.
+SDK installé C++/C/plugin, Java/Javadoc/publication locale, 12 contrats de frontière
+et outillage Linux (119 exécutés, trois ignorés) validés. Le build Clang 22 passe ;
+la campagne complète reste à 367/371. Le refus C a depuis été corrigé et rejoué ;
+trois replays Studio et l’admission de formation Java FFM restent refusés.
+Ce lot ne clôt pas la revue globale. [Preuves et limites](test/benchmarks/reports/rgn-identity-20261002/README.md).
+
 Le mandat [CODE_REVIEW.md](CODE_REVIEW.md) demeure obligatoire ; il accompagne
 PLAN-001 et n'en bloque pas la reprise. Kernel/transport, codecs Java et nombreuses
 frontières Studio sont séparés. Contrats, helpers et propriétaires sont dans la
@@ -182,7 +192,7 @@ globale. Les trois clones historiques d'import Java restent à revoir.
 `NavSemantic` est fermé ; `NavAreaMetadata::valid()` borne encore les valeurs
 à `restricted` et le filtrage public utilise un masque de 32 bits. Une catégorie
 unique ne compose pas directement des propriétés orthogonales.
-[Contrat](native/include/beyond_the_stars/planning/semantic/navigation_semantic.h),
+[Contrat](native/include/rgn/planning/semantic/navigation_semantic.h),
 [validation](native/src/planning/semantic/navigation_semantic.cpp).
 
 Définir identités hôtes typées, catégories combinables, règles de priorité/coût,
@@ -237,7 +247,7 @@ jusqu'au vert. `inconclusive` reste bloquant.
 ## TOOL-001 — Index Codebase Memory heuristique
 
 Le fork local v0.10.8 omet un appel `MovementController::maintainTrajectory` vers
-le tracker et associe `std::min` à `BtsAabb::min`. Un essai annonce 53 230 nœuds /
+le tracker et associe `std::min` à `RgnAabb::min`. Un essai annonce 53 230 nœuds /
 233 213 arêtes puis zéro projet ; nouvelle indexation : `Pipeline failed`.
 Reproduire disponibilité et résolution ; confirmer toute relation avec sources,
 `rg` et outils compilateur. L'index annoncé ne certifie ni absence d'appel ni

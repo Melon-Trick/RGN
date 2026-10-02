@@ -11,7 +11,7 @@ the current compilation dependency graph; they enforce those ownership boundarie
 ### Physical migration status
 
 The C transport now has feature subpackages under `native/src/ffi` and matching
-private headers under `native/internal/beyond_the_stars/ffi`. Its shared ownership,
+private headers under `native/internal/rgn/ffi`. Its shared ownership,
 bounded-copy and execution-control helpers live under `ffi/framework`. See the
 [FFI guide](../native/src/ffi/readme.md) and [framework map](frameworks.md).
 The exported C header, symbols and module ownership are unchanged. Configuration
@@ -22,11 +22,11 @@ transport/ownership headers cannot depend on Engine or feature handles.
 
 Geometry ingestion and spatial primitives now live in `world/geometry` and `world/spatial`, across
 public headers, private headers and implementation files. These packages remain compiled by
-`bts_world`; their algorithm and C ABI contracts are unchanged. C++ consumers must use the new
+`rgn_world`; their algorithm and C ABI contracts are unchanged. C++ consumers must use the new
 include paths: the old paths have no forwarding headers.
 
 The movement pipeline now lives in `motion/{trajectory,following,control,agent,actions,models}` and
-is compiled by `bts_motion`. The optional avoidance backend lives in `motion/avoidance`, still
+is compiled by `rgn_motion`. The optional avoidance backend lives in `motion/avoidance`, still
 compiled by its feature-owned targets. Planning no longer owns following or trajectories; Runtime
 owns session lifecycles, not movement algorithms. Lower modules cannot include Motion. Old movement
 paths are rejected at configuration time, even when their former parent package still exists.
@@ -34,7 +34,7 @@ Planning, World and Engine own their corresponding physical packages. Navigation
 retains domain representation, generation and adapters; shared query contracts belong
 to Planning. Configuration rejects retired package paths and undeclared dependencies.
 
-The `beyond-the-stars.package-ownership` CTest runs positive and negative configurations through
+The `rgn.package-ownership` CTest runs positive and negative configurations through
 the production validator. The standalone `native/tests/cmake/sdk_consumer` project exercises
 the installed public World/Motion API: configure it with `CMAKE_PREFIX_PATH` pointing to a fresh
 SDK installation, build it and run its CTest. It deliberately has no repository include directories.
@@ -73,7 +73,7 @@ provider rather than importing hierarchy internals.
 
 ## Boundary rules
 
-- Every physical package below `include/beyond_the_stars`, `internal/beyond_the_stars` and `src`
+- Every physical package below `include/rgn`, `internal/rgn` and `src`
   resolves to an explicit module owner. Ownership uses complete relative package paths and their
   nearest declared ancestor, not a hardcoded `navigation/*` prefix. Adding an unowned package fails
   CMake configuration; the two public navigation umbrella headers are exact exceptions.
@@ -83,7 +83,7 @@ provider rather than importing hierarchy internals.
 - Public headers cannot include private headers.
 - New implementation files are limited to 600 lines. Legacy numerical kernels have decreasing
   ratchets and cannot grow.
-- Compatibility forwarding headers must carry `BTS_MODULE_COMPATIBILITY_FORWARD` and contain one
+- Compatibility forwarding headers must carry `RGN_MODULE_COMPATIBILITY_FORWARD` and contain one
   native include only. They preserve source compatibility without weakening the implementation
   graph.
 

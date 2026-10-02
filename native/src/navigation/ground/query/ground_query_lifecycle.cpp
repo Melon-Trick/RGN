@@ -1,6 +1,6 @@
 //
 // Copyright (c) 2009-2010 Mikko Mononen memon@inside.org
-// Substantially modified by BeyondTheStars contributors in 2026.
+// Substantially modified by RGN contributors in 2026.
 //
 // This software is provided 'as-is', without any express or implied
 // warranty.  In no event will the authors be held liable for any damages
@@ -33,14 +33,14 @@ namespace
 template<class T, class... Args>
 T* allocateQueryState(Args&&... args)
 {
-	void* storage = btsGroundQueryAlloc(sizeof(T), BTS_GROUND_QUERY_ALLOC_PERM);
+	void* storage = rgnGroundQueryAlloc(sizeof(T), RGN_GROUND_QUERY_ALLOC_PERM);
 	if (!storage)
 		return nullptr;
 	T* object = new (storage) T(std::forward<Args>(args)...);
 	if (object->valid())
 		return object;
 	object->~T();
-	btsGroundQueryFree(storage);
+	rgnGroundQueryFree(storage);
 	return nullptr;
 }
 
@@ -50,12 +50,12 @@ void destroyQueryState(T*& object)
 	if (!object)
 		return;
 	object->~T();
-	btsGroundQueryFree(static_cast<void*>(object));
+	rgnGroundQueryFree(static_cast<void*>(object));
 	object = nullptr;
 }
 }
 
-/// @class btsGroundQueryQueryFilter
+/// @class rgnGroundQueryQueryFilter
 ///
 /// <b>The Default Implementation</b>
 ///
@@ -72,7 +72,7 @@ void destroyQueryState(T*& object)
 ///
 /// <b>Custom Implementations</b>
 ///
-/// BTS_GROUND_QUERY_VIRTUAL_QUERYFILTER must be defined in order to extend this class.
+/// RGN_GROUND_QUERY_VIRTUAL_QUERYFILTER must be defined in order to extend this class.
 ///
 /// Implement a custom query filter by overriding the virtual passFilter()
 /// and getCost() functions. If this is done, both functions should be as
@@ -86,9 +86,9 @@ void destroyQueryState(T*& object)
 /// the travel distance. Implementing a cost modifier less than 1.0 is likely
 /// to lead to problems during pathfinding.
 ///
-/// @see btsGroundQueryNavMeshQuery
+/// @see rgnGroundQueryNavMeshQuery
 
-btsGroundQueryQueryFilter::btsGroundQueryQueryFilter() :
+rgnGroundQueryQueryFilter::rgnGroundQueryQueryFilter() :
 	m_includeFlags(0xffff),
 	m_excludeFlags(0),
 	m_abortCallback(nullptr),
@@ -98,47 +98,47 @@ btsGroundQueryQueryFilter::btsGroundQueryQueryFilter() :
 		areaCost = 1.0f;
 }
 
-bool btsGroundQueryQueryFilter::passFilter(const btsGroundQueryPolyRef /*ref*/,
-							   const btsGroundQueryMeshTile* /*tile*/,
-							   const btsGroundQueryPoly* poly) const
+bool rgnGroundQueryQueryFilter::passFilter(const rgnGroundQueryPolyRef /*ref*/,
+							   const rgnGroundQueryMeshTile* /*tile*/,
+							   const rgnGroundQueryPoly* poly) const
 {
 	return (poly->flags & m_includeFlags) != 0 && (poly->flags & m_excludeFlags) == 0;
 }
 
-float btsGroundQueryQueryFilter::getCost(const float* pa, const float* pb,
-							 const btsGroundQueryPolyRef /*prevRef*/, const btsGroundQueryMeshTile* /*prevTile*/, const btsGroundQueryPoly* /*prevPoly*/,
-							 const btsGroundQueryPolyRef curRef, const btsGroundQueryMeshTile* /*curTile*/, const btsGroundQueryPoly* curPoly,
-							 const btsGroundQueryPolyRef /*nextRef*/, const btsGroundQueryMeshTile* /*nextTile*/, const btsGroundQueryPoly* /*nextPoly*/) const
+float rgnGroundQueryQueryFilter::getCost(const float* pa, const float* pb,
+							 const rgnGroundQueryPolyRef /*prevRef*/, const rgnGroundQueryMeshTile* /*prevTile*/, const rgnGroundQueryPoly* /*prevPoly*/,
+							 const rgnGroundQueryPolyRef curRef, const rgnGroundQueryMeshTile* /*curTile*/, const rgnGroundQueryPoly* curPoly,
+							 const rgnGroundQueryPolyRef /*nextRef*/, const rgnGroundQueryMeshTile* /*nextTile*/, const rgnGroundQueryPoly* /*nextPoly*/) const
 {
-	const float base = btsGroundQueryVdist(pa, pb) * m_areaCost[curPoly->getArea()];
+	const float base = rgnGroundQueryVdist(pa, pb) * m_areaCost[curPoly->getArea()];
     return m_costCallback ? m_costCallback(m_costContext, pa, pb, curRef, curPoly, base) : base;
 }
 
 
 
-btsGroundQueryNavMeshQuery* btsGroundQueryAllocNavMeshQuery()
+rgnGroundQueryNavMeshQuery* rgnGroundQueryAllocNavMeshQuery()
 {
-	void* mem = btsGroundQueryAlloc(sizeof(btsGroundQueryNavMeshQuery), BTS_GROUND_QUERY_ALLOC_PERM);
+	void* mem = rgnGroundQueryAlloc(sizeof(rgnGroundQueryNavMeshQuery), RGN_GROUND_QUERY_ALLOC_PERM);
 	if (!mem) return nullptr;
-	return new(mem) btsGroundQueryNavMeshQuery;
+	return new(mem) rgnGroundQueryNavMeshQuery;
 }
 
-void btsGroundQueryFreeNavMeshQuery(btsGroundQueryNavMeshQuery* query)
+void rgnGroundQueryFreeNavMeshQuery(rgnGroundQueryNavMeshQuery* query)
 {
 	if (!query) return;
-	query->~btsGroundQueryNavMeshQuery();
-	btsGroundQueryFree(query);
+	query->~rgnGroundQueryNavMeshQuery();
+	rgnGroundQueryFree(query);
 }
 
-btsGroundQueryPolyQuery::~btsGroundQueryPolyQuery() = default;
+rgnGroundQueryPolyQuery::~rgnGroundQueryPolyQuery() = default;
 
 //////////////////////////////////////////////////////////////////////////////////////////
 
-/// @class btsGroundQueryNavMeshQuery
+/// @class rgnGroundQueryNavMeshQuery
 ///
 /// For methods that support undersized buffers, if the buffer is too small
 /// to hold the entire result set the return status of the method will include
-/// the #BTS_GROUND_QUERY_BUFFER_TOO_SMALL flag.
+/// the #RGN_GROUND_QUERY_BUFFER_TOO_SMALL flag.
 ///
 /// Constant member functions can be used by multiple clients without side
 /// effects. (E.g. No change to the closed list. No impact on an in-progress
@@ -146,11 +146,11 @@ btsGroundQueryPolyQuery::~btsGroundQueryPolyQuery() = default;
 ///
 /// Walls and portals: A @e wall is a polygon segment that is
 /// considered impassable. A @e portal is a passable segment between polygons.
-/// A portal may be treated as a wall based on the btsGroundQueryQueryFilter used for a query.
+/// A portal may be treated as a wall based on the rgnGroundQueryQueryFilter used for a query.
 ///
-/// @see btsGroundQueryNavMesh, btsGroundQueryQueryFilter, #btsGroundQueryAllocNavMeshQuery(), #btsGroundQueryAllocNavMeshQuery()
+/// @see rgnGroundQueryNavMesh, rgnGroundQueryQueryFilter, #rgnGroundQueryAllocNavMeshQuery(), #rgnGroundQueryAllocNavMeshQuery()
 
-btsGroundQueryNavMeshQuery::btsGroundQueryNavMeshQuery() :
+rgnGroundQueryNavMeshQuery::rgnGroundQueryNavMeshQuery() :
 	m_nav(nullptr),
 	m_query{},
 	m_tinyNodePool(nullptr),
@@ -159,14 +159,14 @@ btsGroundQueryNavMeshQuery::btsGroundQueryNavMeshQuery() :
 {
 }
 
-btsGroundQueryNavMeshQuery::~btsGroundQueryNavMeshQuery()
+rgnGroundQueryNavMeshQuery::~rgnGroundQueryNavMeshQuery()
 {
 	destroyQueryState(m_tinyNodePool);
 	destroyQueryState(m_nodePool);
 	destroyQueryState(m_openList);
 }
 
-std::size_t btsGroundQueryNavMeshQuery::retainedBytes() const noexcept
+std::size_t rgnGroundQueryNavMeshQuery::retainedBytes() const noexcept
 {
     return sizeof(*this)
         + (m_tinyNodePool ? static_cast<std::size_t>(m_tinyNodePool->getMemUsed()) : 0)
@@ -180,29 +180,29 @@ std::size_t btsGroundQueryNavMeshQuery::retainedBytes() const noexcept
 /// functions are used.
 ///
 /// This function can be used multiple times.
-btsGroundQueryStatus btsGroundQueryNavMeshQuery::init(const btsGroundQueryNavMesh* nav, const int maxNodes)
+rgnGroundQueryStatus rgnGroundQueryNavMeshQuery::init(const rgnGroundQueryNavMesh* nav, const int maxNodes)
 {
-	if (!nav || maxNodes <= 0 || maxNodes > BTS_GROUND_QUERY_NULL_IDX
-		|| static_cast<unsigned int>(maxNodes) > (1U << static_cast<unsigned int>(BTS_GROUND_QUERY_NODE_PARENT_BITS)) - 1U)
-		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
+	if (!nav || maxNodes <= 0 || maxNodes > RGN_GROUND_QUERY_NULL_IDX
+		|| static_cast<unsigned int>(maxNodes) > (1U << static_cast<unsigned int>(RGN_GROUND_QUERY_NODE_PARENT_BITS)) - 1U)
+		return RGN_GROUND_QUERY_FAILURE | RGN_GROUND_QUERY_INVALID_PARAM;
 
-	btsGroundQueryNodePool* replacementNodePool = nullptr;
-	btsGroundQueryNodePool* replacementTinyNodePool = nullptr;
-	btsGroundQueryNodeQueue* replacementOpenList = nullptr;
+	rgnGroundQueryNodePool* replacementNodePool = nullptr;
+	rgnGroundQueryNodePool* replacementTinyNodePool = nullptr;
+	rgnGroundQueryNodeQueue* replacementOpenList = nullptr;
 	const bool needsNodePool = !m_nodePool || m_nodePool->getMaxNodes() < maxNodes;
 	const bool needsTinyNodePool = !m_tinyNodePool;
 	const bool needsOpenList = !m_openList || m_openList->getCapacity() < maxNodes;
 	if (needsNodePool)
 	{
 		const unsigned int bucketBase = static_cast<unsigned int>(maxNodes) / 4u;
-		const unsigned int bucketCount = btsGroundQueryNextPow2(bucketBase > 0u ? bucketBase : 1u);
-		replacementNodePool = allocateQueryState<btsGroundQueryNodePool>(
+		const unsigned int bucketCount = rgnGroundQueryNextPow2(bucketBase > 0u ? bucketBase : 1u);
+		replacementNodePool = allocateQueryState<rgnGroundQueryNodePool>(
 			maxNodes, static_cast<int>(bucketCount));
 	}
 	if (needsTinyNodePool)
-		replacementTinyNodePool = allocateQueryState<btsGroundQueryNodePool>(64, 32);
+		replacementTinyNodePool = allocateQueryState<rgnGroundQueryNodePool>(64, 32);
 	if (needsOpenList)
-		replacementOpenList = allocateQueryState<btsGroundQueryNodeQueue>(maxNodes);
+		replacementOpenList = allocateQueryState<rgnGroundQueryNodeQueue>(maxNodes);
 
 	if ((needsNodePool && !replacementNodePool)
 		|| (needsTinyNodePool && !replacementTinyNodePool)
@@ -211,7 +211,7 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::init(const btsGroundQueryNavMes
 		destroyQueryState(replacementNodePool);
 		destroyQueryState(replacementTinyNodePool);
 		destroyQueryState(replacementOpenList);
-		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_OUT_OF_MEMORY;
+		return RGN_GROUND_QUERY_FAILURE | RGN_GROUND_QUERY_OUT_OF_MEMORY;
 	}
 
 	if (replacementNodePool)
@@ -235,5 +235,5 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::init(const btsGroundQueryNavMes
 	m_openList->clear();
 	m_nav = nav;
 
-	return BTS_GROUND_QUERY_SUCCESS;
+	return RGN_GROUND_QUERY_SUCCESS;
 }

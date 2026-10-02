@@ -1,10 +1,10 @@
-#include <beyond_the_stars/motion/agent/agent_profile.h>
-#include <beyond_the_stars/navigation/foundation/navigation_action.h>
-#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
+#include <rgn/motion/agent/agent_profile.h>
+#include <rgn/navigation/foundation/navigation_action.h>
+#include <rgn/navigation/foundation/navigation_domain.h>
 
 #include <cmath>
 
-namespace beyond_the_stars {
+namespace rgn {
 
 bool NavigationAgentProfile::valid() const noexcept {
     return !domains.empty() && std::isfinite(radius) && radius >= 0.0F && std::isfinite(height)
@@ -23,4 +23,4 @@ bool NavigationAgentProfile::supports(NavDomain domain) const noexcept {
     return domains.allows(domain);
 }
 
-} // namespace beyond_the_stars
+} // namespace rgn

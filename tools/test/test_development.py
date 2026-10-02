@@ -33,7 +33,7 @@ class DevelopmentTests(unittest.TestCase):
                     load_policy(path)
 
     def test_missing_disabled_duplicate_tests_fail(self):
-        test = {"name": "beyond-the-stars.action"}
+        test = {"name": "rgn.action"}
         self.assertEqual(select_tests({"tests": [test]}, ["action"]), [test["name"]])
         for catalog, selection in (({"tests": [test]}, ["missing"]),
                                    ({"tests": [test, test]}, ["action"]),

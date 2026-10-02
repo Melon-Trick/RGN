@@ -1,13 +1,13 @@
-#include <beyond_the_stars/motion/control/formation_motion_validation.h>
-#include <beyond_the_stars/motion/control/moving_deformation_candidates.h>
-#include <beyond_the_stars/motion/control/moving_formation_deformation.h>
-#include <beyond_the_stars/motion/control/moving_formation_work.h> // IWYU pragma: keep (Work member access)
+#include <rgn/motion/control/formation_motion_validation.h>
+#include <rgn/motion/control/moving_deformation_candidates.h>
+#include <rgn/motion/control/moving_formation_deformation.h>
+#include <rgn/motion/control/moving_formation_work.h> // IWYU pragma: keep (Work member access)
 
 #include <algorithm>
 #include <cstddef>
 #include <limits>
 #include <utility>
-namespace beyond_the_stars::moving_formation_detail::deformation_detail {
+namespace rgn::moving_formation_detail::deformation_detail {
 DeformationSpan compactLongitudinalLanes(const DeformationInput& in) {
     auto result = empty(in);
     auto lanes = in.work.storage<float>(in.from.size());
@@ -70,4 +70,4 @@ DeformationSpan backwardLanes(const DeformationInput& in) {
     return alignedLanes(in, false);
 }
 
-} // namespace beyond_the_stars::moving_formation_detail::deformation_detail
+} // namespace rgn::moving_formation_detail::deformation_detail

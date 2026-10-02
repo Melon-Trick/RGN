@@ -1,10 +1,10 @@
-#include <beyond_the_stars/framework/concurrency/scoped_workers.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/core/i_navigation_provider.h>
-#include <beyond_the_stars/planning/core/navigation_path.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/planning/core/query_options.h>
-#include <beyond_the_stars/planning/queries/navigation_path_batch.h>
+#include <rgn/framework/concurrency/scoped_workers.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/i_navigation_provider.h>
+#include <rgn/planning/core/navigation_path.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/query_options.h>
+#include <rgn/planning/queries/navigation_path_batch.h>
 
 #include <algorithm>
 #include <atomic>
@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace beyond_the_stars {
+namespace rgn {
 
 bool NavigationPathBatchSettings::valid() const noexcept {
     return maximumQueries > 0 && maximumResultBytes >= sizeof(PathResult) && workerCount > 0
@@ -134,4 +134,4 @@ const PathResult* NavigationPathBatch::result(std::size_t index) const noexcept 
     const auto& state = *implementation_;
     return state.completed && index < state.results.size() ? &state.results[index] : nullptr;
 }
-} // namespace beyond_the_stars
+} // namespace rgn

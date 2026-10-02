@@ -1,8 +1,8 @@
 #pragma once
 #include <imgui.h>
 
-#include <bts_editor/application.h>
-namespace bts_editor::viewport_detail {
+#include <rgn_editor/application.h>
+namespace rgn_editor::viewport_detail {
 /// Owner-thread UI adapter for one immediate frame. Services remain in their
 /// scene/camera/renderer contracts; this context owns no navigation or GPU state.
 struct ViewportFrame {
@@ -26,4 +26,4 @@ struct ViewportFrame {
     void render();
 };
 [[nodiscard]] Vec3 placement(const Application& app, Vec3 point);
-} // namespace bts_editor::viewport_detail
+} // namespace rgn_editor::viewport_detail

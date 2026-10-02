@@ -1,6 +1,6 @@
 //
 // Copyright (c) 2009-2010 Mikko Mononen memon@inside.org
-// Substantially modified by BeyondTheStars contributors in 2026.
+// Substantially modified by RGN contributors in 2026.
 //
 // This software is provided 'as-is', without any express or implied
 // warranty.  In no event will the authors be held liable for any damages
@@ -40,27 +40,27 @@ constexpr float heuristicScale = 0.999F;
 /// The start and end positions are used to calculate traversal costs.
 /// (The y-values impact the result.)
 ///
-btsGroundQueryStatus btsGroundQueryNavMeshQuery::findPath(btsGroundQueryPolyRef startRef, btsGroundQueryPolyRef endRef,
+rgnGroundQueryStatus rgnGroundQueryNavMeshQuery::findPath(rgnGroundQueryPolyRef startRef, rgnGroundQueryPolyRef endRef,
 								  const float* startPos, const float* endPos,
-								  const btsGroundQueryQueryFilter* filter,
-								  btsGroundQueryPolyRef* path, int* pathCount, const int maxPath) const
+								  const rgnGroundQueryQueryFilter* filter,
+								  rgnGroundQueryPolyRef* path, int* pathCount, const int maxPath) const
 {
-	btsGroundQueryAssert(m_nav);
-	btsGroundQueryAssert(m_nodePool);
-	btsGroundQueryAssert(m_openList);
+	rgnGroundQueryAssert(m_nav);
+	rgnGroundQueryAssert(m_nodePool);
+	rgnGroundQueryAssert(m_openList);
 
 	if (!pathCount)
-		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
+		return RGN_GROUND_QUERY_FAILURE | RGN_GROUND_QUERY_INVALID_PARAM;
 
 	*pathCount = 0;
 
 	// Validate input
 	if (!m_nav->isValidPolyRef(startRef) || !m_nav->isValidPolyRef(endRef) ||
-		!startPos || !btsGroundQueryVisfinite(startPos) ||
-		!endPos || !btsGroundQueryVisfinite(endPos) ||
+		!startPos || !rgnGroundQueryVisfinite(startPos) ||
+		!endPos || !rgnGroundQueryVisfinite(endPos) ||
 		!filter || !path || maxPath <= 0)
 	{
-		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
+		return RGN_GROUND_QUERY_FAILURE | RGN_GROUND_QUERY_INVALID_PARAM;
 	}
 
 	// A same-polygon query must not expose the previous search's costs or closed nodes.
@@ -71,23 +71,23 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::findPath(btsGroundQueryPolyRef 
 	{
 		path[0] = startRef;
 		*pathCount = 1;
-		return BTS_GROUND_QUERY_SUCCESS;
+		return RGN_GROUND_QUERY_SUCCESS;
 	}
 
-	btsGroundQueryNode* startNode = m_nodePool->getNode(startRef);
+	rgnGroundQueryNode* startNode = m_nodePool->getNode(startRef);
 	if (!startNode)
-		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_OUT_OF_NODES;
+		return RGN_GROUND_QUERY_FAILURE | RGN_GROUND_QUERY_OUT_OF_NODES;
 
-	btsGroundQueryVcopy(startNode->pos, startPos);
+	rgnGroundQueryVcopy(startNode->pos, startPos);
 	startNode->setParentIndex(0);
 	startNode->cost = 0.0F;
-	startNode->total = filter->uniformCost() ? 0.F : filter->heuristic(startPos, endPos, btsGroundQueryVdist(startPos, endPos) * heuristicScale);
-	if (!std::isfinite(startNode->total)) return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
+	startNode->total = filter->uniformCost() ? 0.F : filter->heuristic(startPos, endPos, rgnGroundQueryVdist(startPos, endPos) * heuristicScale);
+	if (!std::isfinite(startNode->total)) return RGN_GROUND_QUERY_FAILURE | RGN_GROUND_QUERY_INVALID_PARAM;
 	startNode->id = startRef;
-	startNode->setFlags(BTS_GROUND_QUERY_NODE_OPEN);
+	startNode->setFlags(RGN_GROUND_QUERY_NODE_OPEN);
 	m_openList->push(startNode);
 
-	btsGroundQueryNode* lastBestNode = startNode;
+	rgnGroundQueryNode* lastBestNode = startNode;
 	float lastBestNodeCost = startNode->total;
 
 	bool outOfNodes = false;
@@ -102,12 +102,12 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::findPath(btsGroundQueryPolyRef 
 		}
 		// Keep the hot loop cheap while bounding cancellation/deadline latency.
 		if ((interruptionCounter++ & 63u) == 0u && filter->shouldAbort())
-			return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_QUERY_ABORTED;
+			return RGN_GROUND_QUERY_FAILURE | RGN_GROUND_QUERY_QUERY_ABORTED;
 
 		// Remove node from open list and put it in closed list.
-		btsGroundQueryNode* bestNode = m_openList->pop();
-		bestNode->clearFlags(BTS_GROUND_QUERY_NODE_OPEN);
-		bestNode->addFlags(BTS_GROUND_QUERY_NODE_CLOSED);
+		rgnGroundQueryNode* bestNode = m_openList->pop();
+		bestNode->clearFlags(RGN_GROUND_QUERY_NODE_OPEN);
+		bestNode->addFlags(RGN_GROUND_QUERY_NODE_CLOSED);
 
 		// Reached the goal, stop searching.
 		if (bestNode->id == endRef)
@@ -118,23 +118,23 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::findPath(btsGroundQueryPolyRef 
 
 		// Get current poly and tile.
 		// The API input has been checked already, skip checking internal data.
-		const btsGroundQueryPolyRef bestRef = bestNode->id;
-		const btsGroundQueryMeshTile* bestTile = nullptr;
-		const btsGroundQueryPoly* bestPoly = nullptr;
+		const rgnGroundQueryPolyRef bestRef = bestNode->id;
+		const rgnGroundQueryMeshTile* bestTile = nullptr;
+		const rgnGroundQueryPoly* bestPoly = nullptr;
 		m_nav->getTileAndPolyByRefUnsafe(bestRef, &bestTile, &bestPoly);
 
 		// Get parent poly and tile.
-		btsGroundQueryPolyRef parentRef = 0;
-		const btsGroundQueryMeshTile* parentTile = nullptr;
-		const btsGroundQueryPoly* parentPoly = nullptr;
+		rgnGroundQueryPolyRef parentRef = 0;
+		const rgnGroundQueryMeshTile* parentTile = nullptr;
+		const rgnGroundQueryPoly* parentPoly = nullptr;
 		if (bestNode->pidx)
 			parentRef = m_nodePool->getNodeRefAtIdx(bestNode->pidx);
 		if (parentRef)
 			m_nav->getTileAndPolyByRefUnsafe(parentRef, &parentTile, &parentPoly);
 
-		for (unsigned int i = bestPoly->firstLink; i != BTS_GROUND_QUERY_NULL_LINK; i = bestTile->links[i].next)
+		for (unsigned int i = bestPoly->firstLink; i != RGN_GROUND_QUERY_NULL_LINK; i = bestTile->links[i].next)
 		{
-			btsGroundQueryPolyRef neighbourRef = bestTile->links[i].ref;
+			rgnGroundQueryPolyRef neighbourRef = bestTile->links[i].ref;
 
 			// Skip invalid ids and do not expand back to where we came from.
 			if (!neighbourRef || neighbourRef == parentRef)
@@ -142,8 +142,8 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::findPath(btsGroundQueryPolyRef 
 
 			// Get neighbour poly and tile.
 			// The API input has been checked already, skip checking internal data.
-			const btsGroundQueryMeshTile* neighbourTile = nullptr;
-			const btsGroundQueryPoly* neighbourPoly = nullptr;
+			const rgnGroundQueryMeshTile* neighbourTile = nullptr;
+			const rgnGroundQueryPoly* neighbourPoly = nullptr;
 			m_nav->getTileAndPolyByRefUnsafe(neighbourRef, &neighbourTile, &neighbourPoly);
 
 			if (!filter->passFilter(neighbourRef, neighbourTile, neighbourPoly))
@@ -155,7 +155,7 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::findPath(btsGroundQueryPolyRef 
 				crossSide = static_cast<unsigned char>(static_cast<unsigned int>(bestTile->links[i].side) >> 1U);
 
 			// get the node
-			btsGroundQueryNode* neighbourNode = m_nodePool->getNode(neighbourRef, crossSide);
+			rgnGroundQueryNode* neighbourNode = m_nodePool->getNode(neighbourRef, crossSide);
 			if (!neighbourNode)
 			{
 				outOfNodes = true;
@@ -198,7 +198,7 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::findPath(btsGroundQueryPolyRef 
 													  bestRef, bestTile, bestPoly,
 													  neighbourRef, neighbourTile, neighbourPoly);
 				cost = bestNode->cost + curCost;
-				heuristic = btsGroundQueryVdist(neighbourNode->pos, endPos)*heuristicScale;
+				heuristic = rgnGroundQueryVdist(neighbourNode->pos, endPos)*heuristicScale;
 			}
 
 			if (!std::isfinite(cost)) continue;
@@ -208,20 +208,20 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::findPath(btsGroundQueryPolyRef 
 			const float total = cost + adjustedHeuristic;
 
 			// The node is already in open list and the new result is worse, skip.
-			if ((neighbourNode->flags & BTS_GROUND_QUERY_NODE_OPEN) && total >= neighbourNode->total)
+			if ((neighbourNode->flags & RGN_GROUND_QUERY_NODE_OPEN) && total >= neighbourNode->total)
 				continue;
 			// The node is already visited and process, and the new result is worse, skip.
-			if ((neighbourNode->flags & BTS_GROUND_QUERY_NODE_CLOSED) && total >= neighbourNode->total)
+			if ((neighbourNode->flags & RGN_GROUND_QUERY_NODE_CLOSED) && total >= neighbourNode->total)
 				continue;
 
 			// Add or update the node.
 			neighbourNode->setParentIndex(m_nodePool->getNodeIdx(bestNode));
 			neighbourNode->id = neighbourRef;
-			neighbourNode->clearFlags(BTS_GROUND_QUERY_NODE_CLOSED);
+			neighbourNode->clearFlags(RGN_GROUND_QUERY_NODE_CLOSED);
 			neighbourNode->cost = cost;
 			neighbourNode->total = total;
 
-			if (neighbourNode->flags & BTS_GROUND_QUERY_NODE_OPEN)
+			if (neighbourNode->flags & RGN_GROUND_QUERY_NODE_OPEN)
 			{
 				// Already in open, update node location.
 				m_openList->modify(neighbourNode);
@@ -229,7 +229,7 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::findPath(btsGroundQueryPolyRef 
 			else
 			{
 				// Put the node in open list.
-				neighbourNode->addFlags(BTS_GROUND_QUERY_NODE_OPEN);
+				neighbourNode->addFlags(RGN_GROUND_QUERY_NODE_OPEN);
 				m_openList->push(neighbourNode);
 			}
 
@@ -242,21 +242,21 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::findPath(btsGroundQueryPolyRef 
 		}
 	}
 
-	btsGroundQueryStatus status = getPathToNode(lastBestNode, path, pathCount, maxPath);
+	rgnGroundQueryStatus status = getPathToNode(lastBestNode, path, pathCount, maxPath);
 
 	if (lastBestNode->id != endRef)
-		status |= BTS_GROUND_QUERY_PARTIAL_RESULT;
+		status |= RGN_GROUND_QUERY_PARTIAL_RESULT;
 
 	if (outOfNodes)
-		status |= BTS_GROUND_QUERY_OUT_OF_NODES;
+		status |= RGN_GROUND_QUERY_OUT_OF_NODES;
 
 	return status;
 }
 
-btsGroundQueryStatus btsGroundQueryNavMeshQuery::getPathToNode(btsGroundQueryNode* endNode, btsGroundQueryPolyRef* path, int* pathCount, int maxPath) const
+rgnGroundQueryStatus rgnGroundQueryNavMeshQuery::getPathToNode(rgnGroundQueryNode* endNode, rgnGroundQueryPolyRef* path, int* pathCount, int maxPath) const
 {
 	// Find the length of the entire path.
-	btsGroundQueryNode* curNode = endNode;
+	rgnGroundQueryNode* curNode = endNode;
 	int length = 0;
 	do
 	{
@@ -269,7 +269,7 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::getPathToNode(btsGroundQueryNod
 	int writeCount = length;
 	for (; writeCount > maxPath; writeCount--)
 	{
-		btsGroundQueryAssert(curNode);
+		rgnGroundQueryAssert(curNode);
 
 		curNode = m_nodePool->getNodeAtIdx(curNode->pidx);
 	}
@@ -277,18 +277,18 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::getPathToNode(btsGroundQueryNod
 	// Write path
 	for (int i = writeCount - 1; i >= 0; i--)
 	{
-		btsGroundQueryAssert(curNode);
+		rgnGroundQueryAssert(curNode);
 
 		path[i] = curNode->id;
 		curNode = m_nodePool->getNodeAtIdx(curNode->pidx);
 	}
 
-	btsGroundQueryAssert(!curNode);
+	rgnGroundQueryAssert(!curNode);
 
-	*pathCount = btsGroundQueryMin(length, maxPath);
+	*pathCount = rgnGroundQueryMin(length, maxPath);
 
 	if (length > maxPath)
-		return BTS_GROUND_QUERY_SUCCESS | BTS_GROUND_QUERY_BUFFER_TOO_SMALL;
+		return RGN_GROUND_QUERY_SUCCESS | RGN_GROUND_QUERY_BUFFER_TOO_SMALL;
 
-	return BTS_GROUND_QUERY_SUCCESS;
+	return RGN_GROUND_QUERY_SUCCESS;
 }

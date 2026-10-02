@@ -1,7 +1,7 @@
-#include <beyond_the_stars/motion/control/formation_motion_validation.h>
-#include <beyond_the_stars/motion/control/moving_deformation_candidates.h>
-#include <beyond_the_stars/motion/control/moving_formation_deformation.h>
-#include <beyond_the_stars/motion/control/moving_formation_work.h>
+#include <rgn/motion/control/formation_motion_validation.h>
+#include <rgn/motion/control/moving_deformation_candidates.h>
+#include <rgn/motion/control/moving_formation_deformation.h>
+#include <rgn/motion/control/moving_formation_work.h>
 
 #include <algorithm>
 #include <cmath>
@@ -9,7 +9,7 @@
 #include <span>
 #include <utility>
 
-namespace beyond_the_stars::moving_formation_detail::deformation_detail {
+namespace rgn::moving_formation_detail::deformation_detail {
 namespace {
 bool planarConflict(const DeformationInput& input,
                     const DeformationSpan& proposal,
@@ -77,4 +77,4 @@ layered(const DeformationInput& input, DeformationBuilder builder, float directi
     result.knots.push_back(copy(input, input.to));
     return result;
 }
-} // namespace beyond_the_stars::moving_formation_detail::deformation_detail
+} // namespace rgn::moving_formation_detail::deformation_detail

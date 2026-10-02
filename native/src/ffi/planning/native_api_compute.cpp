@@ -1,31 +1,31 @@
-#include <beyond_the_stars/ffi/framework/transport/error_boundary.h>
-#include <beyond_the_stars/ffi/framework/transport/structure_access.h>
-#include <beyond_the_stars/native_api.h>
-#include <beyond_the_stars/planning/incremental/navigation_compute_backend.h>
+#include <rgn/ffi/framework/transport/error_boundary.h>
+#include <rgn/ffi/framework/transport/structure_access.h>
+#include <rgn/native_api.h>
+#include <rgn/planning/incremental/navigation_compute_backend.h>
 
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <string>
 #include <string_view>
-using namespace beyond_the_stars;
-using namespace beyond_the_stars::ffi_detail;
-extern "C" BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_compute_capabilities(
-    uint32_t backend, uint32_t algorithm, BtsComputeCapabilities* output) {
+using namespace rgn;
+using namespace rgn::ffi_detail;
+extern "C" RgnNavigationStatus RGN_NATIVE_CALL rgn_navigation_compute_capabilities(
+    uint32_t backend, uint32_t algorithm, RgnComputeCapabilities* output) {
     if (!validStructure(output, sizeof(*output)))
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid compute capability output");
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid compute capability output");
     return protect([&] {
         const auto capabilities =
             navigationComputeCapabilities(static_cast<NavigationComputeBackend>(backend),
                                           static_cast<IncrementalAlgorithm>(algorithm));
-        BtsComputeCapabilities result = BTS_COMPUTE_CAPABILITIES_INIT;
+        RgnComputeCapabilities result = RGN_COMPUTE_CAPABILITIES_INIT;
         result.backend = backend;
         result.status = capabilities.support == NavigationComputeSupport::supported
-                            ? BTS_NAVIGATION_SUCCESS
-                            : BTS_NAVIGATION_NOT_SUPPORTED;
-        result.flags = (capabilities.hardware ? BTS_COMPUTE_HARDWARE : 0U)
-                       | (capabilities.binary64Costs ? BTS_COMPUTE_BINARY64_COSTS : 0U)
-                       | (capabilities.timestamps ? BTS_COMPUTE_TIMESTAMPS : 0U);
+                            ? RGN_NAVIGATION_SUCCESS
+                            : RGN_NAVIGATION_NOT_SUPPORTED;
+        result.flags = (capabilities.hardware ? RGN_COMPUTE_HARDWARE : 0U)
+                       | (capabilities.binary64Costs ? RGN_COMPUTE_BINARY64_COSTS : 0U)
+                       | (capabilities.timestamps ? RGN_COMPUTE_TIMESTAMPS : 0U);
         result.algorithm = algorithm;
         result.maximum_storage_bytes = capabilities.maximumStorageBytes;
         std::copy_n(capabilities.device.data(),
@@ -35,6 +35,6 @@ extern "C" BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_compute_capabiliti
                     std::min(capabilities.message.size(), sizeof(result.message) - 1),
                     result.message);
         *output = result;
-        return BTS_NAVIGATION_SUCCESS;
+        return RGN_NAVIGATION_SUCCESS;
     });
 }

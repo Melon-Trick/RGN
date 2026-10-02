@@ -1,9 +1,9 @@
 #include <cstddef>
 
-#include <bts_editor/view/layer_catalog.h>
-#include <bts_editor/view/view_options.h>
+#include <rgn_editor/view/layer_catalog.h>
+#include <rgn_editor/view/view_options.h>
 
-namespace bts_editor {
+namespace rgn_editor {
 ViewOptions::ViewOptions() {
     for (std::size_t i = 0; i < visible.size(); ++i)
         visible[i] = layerDefinitions[i].initial;
@@ -24,4 +24,4 @@ void ViewOptions::applyPreset(ViewPreset preset) {
     xray = false;
     regionFilter = -1;
 }
-} // namespace bts_editor
+} // namespace rgn_editor

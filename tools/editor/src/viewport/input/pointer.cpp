@@ -2,17 +2,17 @@
 #include <cstddef>
 #include <exception>
 
-#include "bts_editor/actors/definition.h"
-#include "bts_editor/application.h"
-#include "bts_editor/geometry/scene_object.h"
-#include "bts_editor/scene/editing/scene_edit.h"
 #include "frame.h"
+#include "rgn_editor/actors/definition.h"
+#include "rgn_editor/application.h"
+#include "rgn_editor/geometry/scene_object.h"
+#include "rgn_editor/scene/editing/scene_edit.h"
 // ImGuizmo requires ImGui first.
 // clang-format off
 #include <imgui.h>
 #include <ImGuizmo.h>
 // clang-format on
-namespace bts_editor::viewport_detail {
+namespace rgn_editor::viewport_detail {
 Vec3 placement(const Application& app, Vec3 point) {
     if (app.snapEnabled) {
         point.x = std::round(point.x / app.gridSize) * app.gridSize;
@@ -61,4 +61,4 @@ void ViewportFrame::pointer(bool overGizmo, bool placeDropped) {
         placeObject(hit, placeDropped);
     }
 }
-} // namespace bts_editor::viewport_detail
+} // namespace rgn_editor::viewport_detail

@@ -1,15 +1,15 @@
-#include <beyond_the_stars/framework/hashing/hash_mix.h>
-#include <beyond_the_stars/framework/memory/budget_allocator.h>
-#include <beyond_the_stars/framework/memory/budget_memory_resource.h>
-#include <beyond_the_stars/navigation/surface/surface_geometry.h>
-#include <beyond_the_stars/navigation/surface/surface_query_capabilities.h>
-#include <beyond_the_stars/navigation/surface/surface_route_cost.h>
-#include <beyond_the_stars/navigation/surface/surface_route_materialization.h>
-#include <beyond_the_stars/navigation/surface/surface_routing_graph.h>
-#include <beyond_the_stars/planning/core/query_capability_validation.h>
-#include <beyond_the_stars/planning/core/query_interruption.h>
-#include <beyond_the_stars/planning/core/query_policy_invocation.h>
-#include <beyond_the_stars/planning/incremental/navigation_incremental_routes.h>
+#include <rgn/framework/hashing/hash_mix.h>
+#include <rgn/framework/memory/budget_allocator.h>
+#include <rgn/framework/memory/budget_memory_resource.h>
+#include <rgn/navigation/surface/surface_geometry.h>
+#include <rgn/navigation/surface/surface_query_capabilities.h>
+#include <rgn/navigation/surface/surface_route_cost.h>
+#include <rgn/navigation/surface/surface_route_materialization.h>
+#include <rgn/navigation/surface/surface_routing_graph.h>
+#include <rgn/planning/core/query_capability_validation.h>
+#include <rgn/planning/core/query_interruption.h>
+#include <rgn/planning/core/query_policy_invocation.h>
+#include <rgn/planning/incremental/navigation_incremental_routes.h>
 
 #include <algorithm>
 #include <array>
@@ -22,18 +22,18 @@
 #include <span>
 #include <utility>
 
-#include "beyond_the_stars/framework/memory/retained_memory_budget.h"
-#include "beyond_the_stars/navigation/foundation/navigation_domain.h"
-#include "beyond_the_stars/navigation/foundation/navigation_topology.h"
-#include "beyond_the_stars/navigation/foundation/navigation_types.h"
-#include "beyond_the_stars/navigation/surface/surface_graph.h"
-#include "beyond_the_stars/planning/core/navigation_pathing_types.h"
-#include "beyond_the_stars/planning/core/navigation_query_policy.h"
-#include "beyond_the_stars/planning/core/query_options.h"
-#include "beyond_the_stars/planning/incremental/navigation_provider_graph.h"
-#include "beyond_the_stars/world/topology/navigation_connectivity_graph.h"
+#include "rgn/framework/memory/retained_memory_budget.h"
+#include "rgn/navigation/foundation/navigation_domain.h"
+#include "rgn/navigation/foundation/navigation_topology.h"
+#include "rgn/navigation/foundation/navigation_types.h"
+#include "rgn/navigation/surface/surface_graph.h"
+#include "rgn/planning/core/navigation_pathing_types.h"
+#include "rgn/planning/core/navigation_query_policy.h"
+#include "rgn/planning/core/query_options.h"
+#include "rgn/planning/incremental/navigation_provider_graph.h"
+#include "rgn/world/topology/navigation_connectivity_graph.h"
 
-namespace beyond_the_stars::surface_detail {
+namespace rgn::surface_detail {
 namespace {
 auto edgeKey(const NavigationPortal& edge) {
     return std::pair{edge.from, edge.to};
@@ -210,4 +210,4 @@ captureSurfaceRoutingGraph(std::shared_ptr<const SurfaceGraph> source,
             result.status == PathStatus::success ? std::move(graph) : nullptr,
             result.status == PathStatus::success ? "" : "retained surface capture refused"};
 }
-} // namespace beyond_the_stars::surface_detail
+} // namespace rgn::surface_detail

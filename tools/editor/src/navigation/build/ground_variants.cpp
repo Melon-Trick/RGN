@@ -1,18 +1,18 @@
-#include <beyond_the_stars/world/geometry/triangle_soup.h>
+#include <rgn/world/geometry/triangle_soup.h>
 
 #include <algorithm>
 #include <array>
 #include <map>
 #include <memory>
 
-#include "beyond_the_stars/navigation/foundation/navigation_domain.h"
-#include "beyond_the_stars/navigation/ground/ground_navigation_provider.h"
-#include "bts_editor/navigation/build.h"
 #include "build_work.h"
+#include "rgn/navigation/foundation/navigation_domain.h"
+#include "rgn/navigation/ground/ground_navigation_provider.h"
+#include "rgn_editor/navigation/build.h"
 
-namespace bts_editor::build_detail {
+namespace rgn_editor::build_detail {
 namespace {
-auto settingsKey(const beyond_the_stars::GroundBuildSettings& settings) {
+auto settingsKey(const rgn::GroundBuildSettings& settings) {
     // All other bake settings come unchanged from the same immutable world build.
     return std::array{static_cast<double>(settings.maximumWalkableSlopeDegrees),
                       static_cast<double>(settings.maximumClimb),
@@ -22,12 +22,11 @@ auto settingsKey(const beyond_the_stars::GroundBuildSettings& settings) {
                       static_cast<double>(settings.maximumGeneratedLinks)};
 }
 } // namespace
-bool BuildWork::agentGround(const beyond_the_stars::GroundBuildSettings& worldSettings) {
+bool BuildWork::agentGround(const rgn::GroundBuildSettings& worldSettings) {
     std::map<std::array<double, 6>, std::shared_ptr<AgentGround>> cache;
     const auto original = settingsKey(worldSettings);
     for (const auto& actor : input.actors) {
-        if (!actor.enabled
-            || actor.navigationDomain != beyond_the_stars::navigation_domains::ground) {
+        if (!actor.enabled || actor.navigationDomain != rgn::navigation_domains::ground) {
             result.state.agentGround.push_back(nullptr);
             continue;
         }
@@ -51,10 +50,10 @@ bool BuildWork::agentGround(const beyond_the_stars::GroundBuildSettings& worldSe
         auto& ground = cache[key];
         if (!ground) {
             ground = std::make_shared<AgentGround>();
-            const auto built = ground->provider->build(
-                beyond_the_stars::TriangleSoup(input.triangles), input.bounds, settings);
+            const auto built =
+                ground->provider->build(rgn::TriangleSoup(input.triangles), input.bounds, settings);
             // An empty walkable surface is a per-agent refusal, not a corrupt scene.
-            if (!built && built.status != beyond_the_stars::GroundBuildStatus::emptySurface) {
+            if (!built && built.status != rgn::GroundBuildStatus::emptySurface) {
                 result.message = built.message;
                 return false;
             }
@@ -67,4 +66,4 @@ bool BuildWork::agentGround(const beyond_the_stars::GroundBuildSettings& worldSe
     }
     return true;
 }
-} // namespace bts_editor::build_detail
+} // namespace rgn_editor::build_detail

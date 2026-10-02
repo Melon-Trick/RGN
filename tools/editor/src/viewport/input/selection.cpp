@@ -4,11 +4,11 @@
 #include <string>
 #include <utility>
 
-#include <bts_editor/application.h>
-#include <bts_editor/viewport/selection.h>
+#include <rgn_editor/application.h>
+#include <rgn_editor/viewport/selection.h>
 
-#include "bts_editor/actors/definition.h"
-namespace bts_editor {
+#include "rgn_editor/actors/definition.h"
+namespace rgn_editor {
 namespace {
 class ApplicationSelection final : public selection::ISelectionHost {
 public:
@@ -55,4 +55,4 @@ void sceneViewportInput(Application& app, Vec3 origin, Vec3 direction, std::opti
                         ImGui::IsMouseReleased(ImGuiMouseButton_Left),
                         ImGui::IsMouseReleased(ImGuiMouseButton_Right)});
 }
-} // namespace bts_editor
+} // namespace rgn_editor

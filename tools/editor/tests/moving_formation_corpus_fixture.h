@@ -4,10 +4,10 @@
 #include <iostream>
 #include <stdexcept>
 
-#include <bts_editor/scene/document.h>
-#include <bts_editor/runner.h>
-namespace bts_editor::moving_formation_test {
-using namespace beyond_the_stars;
+#include <rgn_editor/runner.h>
+#include <rgn_editor/scene/document.h>
+namespace rgn_editor::moving_formation_test {
+using namespace rgn;
 inline void require(bool value, const char* why) {
     if (!value)
         throw std::runtime_error(why);
@@ -104,4 +104,4 @@ inline bool prepareTwoMembers(
     return runner.rebuild(document) && !runner.report().failed()
            && runner.movingFormationResult.status == PathStatus::success;
 }
-} // namespace bts_editor::moving_formation_test
+} // namespace rgn_editor::moving_formation_test

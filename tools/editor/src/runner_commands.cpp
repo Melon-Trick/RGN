@@ -1,22 +1,22 @@
-#include <beyond_the_stars/motion/control/movement_controller.h>
-#include <beyond_the_stars/motion/control/navigation_driven_motion.h>
-#include <beyond_the_stars/motion/control/navigation_reservation_execution.h>
-#include <beyond_the_stars/planning/coordination/navigation_reservations.h>
+#include <rgn/motion/control/movement_controller.h>
+#include <rgn/motion/control/navigation_driven_motion.h>
+#include <rgn/motion/control/navigation_reservation_execution.h>
+#include <rgn/planning/coordination/navigation_reservations.h>
 
 #include <cstddef>
 #include <memory>
 #include <optional>
 
-#include <bts_editor/actors/dynamics.h>
-#include <bts_editor/reporting/run_report.h>
-#include <bts_editor/runner.h>
-#include <bts_editor/scene/document.h>
+#include <rgn_editor/actors/dynamics.h>
+#include <rgn_editor/reporting/run_report.h>
+#include <rgn_editor/runner.h>
+#include <rgn_editor/scene/document.h>
 
-#include "bts_editor/actors/definition.h"
-#include "bts_editor/actors/runtime/actor_state.h"
+#include "rgn_editor/actors/definition.h"
+#include "rgn_editor/actors/runtime/actor_state.h"
 
-namespace bts_editor {
-using namespace beyond_the_stars;
+namespace rgn_editor {
+using namespace rgn;
 
 namespace {
 MovementCommand prepareMovementCommand(ActorState& actor,
@@ -85,4 +85,4 @@ bool Runner::prepareActorCommands(const Document& document) {
     }
     return true;
 }
-} // namespace bts_editor
+} // namespace rgn_editor

@@ -4,10 +4,10 @@
 #include <stdexcept>
 #include <string>
 
-#include <bts_editor/avoidance_intents.h>
 #include <nlohmann/json.hpp>
+#include <rgn_editor/avoidance_intents.h>
 
-namespace bts_editor {
+namespace rgn_editor {
 inline nlohmann::json avoidanceIntentsJson(const AvoidanceIntentPolicy& policy) {
     const auto& settings = policy.settings;
     return {{"mode",
@@ -33,9 +33,9 @@ inline void readAvoidanceIntents(const nlohmann::json& value, AvoidanceIntentPol
     settings.retrySteps = value.value("retrySteps", settings.retrySteps);
     const auto algorithm =
         value.value("forecastAlgorithm", static_cast<unsigned>(settings.forecastAlgorithm));
-    if (algorithm > static_cast<unsigned>(beyond_the_stars::AvoidanceForecastAlgorithm::stopping))
+    if (algorithm > static_cast<unsigned>(rgn::AvoidanceForecastAlgorithm::stopping))
         throw std::invalid_argument("invalid avoidance forecast algorithm");
-    settings.forecast(static_cast<beyond_the_stars::AvoidanceForecastAlgorithm>(algorithm));
+    settings.forecast(static_cast<rgn::AvoidanceForecastAlgorithm>(algorithm));
     if (!settings.maximumAgents || !settings.maximumForecastSteps || !settings.maximumPairChecks
         || !settings.maximumBytes)
         throw std::invalid_argument("invalid avoidance intent budget");
@@ -85,4 +85,4 @@ inline nlohmann::json avoidanceIntentAuditJson(const AvoidanceIntentAudit& audit
           {"reused_refusal", audit.last.reusedRefusal},
           {"conflict_seconds", audit.last.conflictSeconds}}}};
 }
-} // namespace bts_editor
+} // namespace rgn_editor

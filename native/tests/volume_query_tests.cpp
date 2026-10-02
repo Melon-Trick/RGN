@@ -1,5 +1,5 @@
-#include <beyond_the_stars/framework/memory/retained_memory_budget.h>
-#include <beyond_the_stars/navigation/navigation.h>
+#include <rgn/framework/memory/retained_memory_budget.h>
+#include <rgn/navigation/navigation.h>
 
 #include <algorithm>
 #include <array>
@@ -23,11 +23,11 @@ bool require(bool condition, const char* message) {
     return condition;
 }
 
-std::vector<beyond_the_stars::Int3> referenceNeighbours(const beyond_the_stars::Volume& volume,
-                                                        beyond_the_stars::Int3 coordinate,
-                                                        int connectivity,
-                                                        float radius) {
-    using beyond_the_stars::Int3;
+std::vector<rgn::Int3> referenceNeighbours(const rgn::Volume& volume,
+                                           rgn::Int3 coordinate,
+                                           int connectivity,
+                                           float radius) {
+    using rgn::Int3;
     std::vector<Int3> result;
     if (!volume.contains(coordinate) || !std::isfinite(radius))
         return result;
@@ -45,8 +45,8 @@ std::vector<beyond_the_stars::Int3> referenceNeighbours(const beyond_the_stars::
     return result;
 }
 
-bool neighbourContract(const beyond_the_stars::Volume& volume) {
-    using beyond_the_stars::Int3;
+bool neighbourContract(const rgn::Volume& volume) {
+    using rgn::Int3;
     constexpr Int3 sentinel{-1234, -5678, -9012};
     std::array<Int3, 28> guarded;
     guarded.front() = sentinel;
@@ -82,7 +82,7 @@ bool neighbourContract(const beyond_the_stars::Volume& volume) {
 
 class MutatingProjectionResource final : public std::pmr::memory_resource {
 public:
-    explicit MutatingProjectionResource(beyond_the_stars::Volume& volume) : volume_(volume) {}
+    explicit MutatingProjectionResource(rgn::Volume& volume) : volume_(volume) {}
     std::size_t liveBytes{};
     bool mutated{};
 
@@ -90,7 +90,7 @@ private:
     void* do_allocate(std::size_t bytes, std::size_t alignment) override {
         if (!mutated) {
             mutated = true;
-            volume_.setOccupied(beyond_the_stars::Int3{7, 7, 7}, false);
+            volume_.setOccupied(rgn::Int3{7, 7, 7}, false);
         }
         void* result = std::pmr::new_delete_resource()->allocate(bytes, alignment);
         liveBytes += bytes;
@@ -103,12 +103,12 @@ private:
     bool do_is_equal(const std::pmr::memory_resource& other) const noexcept override {
         return this == &other;
     }
-    beyond_the_stars::Volume& volume_;
+    rgn::Volume& volume_;
 };
 
-class ProjectionReclaimBudget final : public beyond_the_stars::RetainedMemoryBudget {
+class ProjectionReclaimBudget final : public rgn::RetainedMemoryBudget {
 public:
-    explicit ProjectionReclaimBudget(beyond_the_stars::Volume& volume)
+    explicit ProjectionReclaimBudget(rgn::Volume& volume)
         : RetainedMemoryBudget(1'048'576), pressure(tryReserve(maximum())), volume_(volume) {}
     mutable std::optional<Reservation> pressure;
     mutable std::size_t reclaims{};
@@ -118,17 +118,17 @@ protected:
         if (!pressure)
             return false;
         pressure.reset();
-        volume_.setOccupied(beyond_the_stars::Int3{7, 7, 7}, false);
+        volume_.setOccupied(rgn::Int3{7, 7, 7}, false);
         ++reclaims;
         return true;
     }
 
 private:
-    beyond_the_stars::Volume& volume_;
+    rgn::Volume& volume_;
 };
 
 bool projectionScratchContract() {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     const auto built = Volume::empty({{0, 0, 0}, {16, 16, 16}}, {1, 0, 4096});
     if (!built)
         return false;
@@ -184,7 +184,7 @@ bool projectionScratchContract() {
 } // namespace
 
 int main() {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     bool ok = projectionScratchContract();
 
     const auto local = Volume::empty({{0.0F, 0.0F, 0.0F}, {3.0F, 3.0F, 3.0F}});

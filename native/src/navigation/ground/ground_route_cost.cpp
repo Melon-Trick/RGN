@@ -1,22 +1,22 @@
-#include <beyond_the_stars/navigation/ground/ground_route_cost.h>
-#include <beyond_the_stars/planning/core/navigation_query_policy.h>
+#include <rgn/navigation/ground/ground_route_cost.h>
+#include <rgn/planning/core/navigation_query_policy.h>
 
 #include <algorithm>
 #include <cmath>
 #include <ground_query_mesh.h>
 #include <ground_query_status.h>
 #include <limits>
-namespace beyond_the_stars {
+namespace rgn {
 float RouteCostContext::cost(const void* data,
                              const float* from,
                              const float* to,
-                             btsGroundQueryPolyRef reference,
-                             const btsGroundQueryPoly* polygon,
+                             rgnGroundQueryPolyRef reference,
+                             const rgnGroundQueryPoly* polygon,
                              float base) {
     auto& context = *static_cast<const RouteCostContext*>(data);
     float value = base + context.policy.fixedTraversalCost
                   + context.policy.slopeWeight * std::abs(to[1] - from[1]);
-    if (polygon->getType() == BTS_GROUND_QUERY_POLYTYPE_OFFMESH_CONNECTION)
+    if (polygon->getType() == RGN_GROUND_QUERY_POLYTYPE_OFFMESH_CONNECTION)
         value += context.policy.actionWeight;
     if (context.host) {
         auto request = context.context;
@@ -27,7 +27,7 @@ float RouteCostContext::cost(const void* data,
             return std::numeric_limits<float>::infinity();
         value = context.host->evaluate(request, QueryPolicyOperation::traversalCost, value);
     }
-    if (polygon->getType() == BTS_GROUND_QUERY_POLYTYPE_OFFMESH_CONNECTION)
+    if (polygon->getType() == RGN_GROUND_QUERY_POLYTYPE_OFFMESH_CONNECTION)
         return value;
     if (context.policy.clearanceWeight > 0
         && context.policy.preferredClearance > context.bakedRadius) {
@@ -38,7 +38,7 @@ float RouteCostContext::cost(const void* data,
         float available = horizon, position[3]{}, normal[3]{};
         const auto status = context.clearance.findDistanceToWall(
             reference, middle, horizon, &context.wallFilter, &available, position, normal);
-        if (btsGroundQueryStatusFailed(status) || (status & BTS_GROUND_QUERY_OUT_OF_NODES) != 0)
+        if (rgnGroundQueryStatusFailed(status) || (status & RGN_GROUND_QUERY_OUT_OF_NODES) != 0)
             available = 0;
         const float deficit = std::clamp(
             1.F - (available + context.bakedRadius) / context.policy.preferredClearance, 0.F, 1.F);
@@ -56,4 +56,4 @@ float RouteCostContext::heuristic(const void* data,
     request.to = {to[0], to[2], to[1]};
     return context.host->evaluate(request, QueryPolicyOperation::heuristic, base);
 }
-} // namespace beyond_the_stars
+} // namespace rgn

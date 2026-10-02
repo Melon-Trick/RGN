@@ -1,9 +1,9 @@
-#include <beyond_the_stars/engine/persistence/navigation_world_archive.h>
-#include <beyond_the_stars/engine/streaming/navigation_streaming_system.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/world/persistence/little_endian_io.h>
-#include <beyond_the_stars/world/streaming/navigation_chunk.h>
-#include <beyond_the_stars/world/streaming/navigation_chunk_builder.h>
+#include <rgn/engine/persistence/navigation_world_archive.h>
+#include <rgn/engine/streaming/navigation_streaming_system.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/world/persistence/little_endian_io.h>
+#include <rgn/world/streaming/navigation_chunk.h>
+#include <rgn/world/streaming/navigation_chunk_builder.h>
 
 #include <algorithm>
 #include <array>
@@ -25,9 +25,11 @@
 #include <utility>
 #include <vector>
 
-namespace beyond_the_stars {
+namespace rgn {
 namespace {
-constexpr std::array<char, 8> currentMagic{'B', 'T', 'S', 'W', 'L', 'D', '0', '1'};
+constexpr std::array<char, 8> currentMagic{'R', 'G', 'N', 'W', 'L', 'D', '0', '1'};
+// Read-only compatibility with archives published before the product rename.
+constexpr std::array<char, 8> previousProductMagic{'B', 'T', 'S', 'W', 'L', 'D', '0', '1'};
 constexpr std::array<char, 8> legacyMagic{'B', 'T', 'S', 'N', 'A', 'V', 'W', '1'};
 constexpr std::uint32_t currentVersion = 1;
 constexpr std::uint32_t byteOrderMarker = 0x01020304U;
@@ -260,7 +262,7 @@ NavigationWorldArchive::deserialize(std::istream& input,
     std::uint32_t expectedChecksum{};
     if (!reader.bytes(magic))
         return std::nullopt;
-    const bool currentFormat = magic == currentMagic;
+    const bool currentFormat = magic == currentMagic || magic == previousProductMagic;
     const bool legacyFormat = magic == legacyMagic;
     if ((!currentFormat && !legacyFormat) || !reader.u32(version) || version != currentVersion
         || !reader.u32(byteOrder) || byteOrder != byteOrderMarker || !reader.u64(payloadSize)
@@ -330,4 +332,4 @@ NavigationWorldArchive::deserialize(std::istream& input,
     return result;
 }
 
-} // namespace beyond_the_stars
+} // namespace rgn

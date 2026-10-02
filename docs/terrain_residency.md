@@ -53,7 +53,7 @@ Unregistration and clear explicitly remove pinned terrain too.
 
 The C ABI 1.69 appends six setters, three per runtime: `residency`,
 `residency_hint`, and `invoker_velocity`. Initialize the shared settings/hint
-structures with their `BTS_NAVIGATION_RESIDENCY_*_INIT` macros. Invalid structures,
+structures with their `RGN_NAVIGATION_RESIDENCY_*_INIT` macros. Invalid structures,
 non-finite values and unknown IDs are rejected. Existing structures and table
 prefixes are unchanged. C/Java operation guards still reject callback reentry.
 The numeric-default audit classifies the hint initializer's two zeros as neutral

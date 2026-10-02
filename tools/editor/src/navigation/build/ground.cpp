@@ -1,18 +1,18 @@
-#include <beyond_the_stars/world/geometry/triangle_soup.h>
+#include <rgn/world/geometry/triangle_soup.h>
 
 #include <algorithm>
 #include <chrono>
 #include <memory>
 
-#include <bts_editor/actors/body.h>
-#include <bts_editor/timing.h>
+#include <rgn_editor/actors/body.h>
+#include <rgn_editor/timing.h>
 
-#include "beyond_the_stars/navigation/foundation/navigation_domain.h"
-#include "beyond_the_stars/navigation/ground/ground_navigation_provider.h"
 #include "build_work.h"
+#include "rgn/navigation/foundation/navigation_domain.h"
+#include "rgn/navigation/ground/ground_navigation_provider.h"
 
-namespace bts_editor::build_detail {
-using namespace beyond_the_stars;
+namespace rgn_editor::build_detail {
+using namespace rgn;
 bool BuildWork::ground() {
     if (!uses(navigation_domains::ground) && !input.actors.empty())
         return true;
@@ -41,4 +41,4 @@ bool BuildWork::ground() {
     result.metrics.agentGroundMs = elapsedMilliseconds(agentsStarted);
     return true;
 }
-} // namespace bts_editor::build_detail
+} // namespace rgn_editor::build_detail

@@ -2,12 +2,12 @@
 #include <optional>
 #include <utility>
 
-#include <bts_editor/scene/document.h>
-#include <bts_editor/retained_routing.h>
-#include <bts_editor/runner.h>
-#include <bts_editor/runner_continuation.h>
+#include <rgn_editor/retained_routing.h>
+#include <rgn_editor/runner.h>
+#include <rgn_editor/runner_continuation.h>
+#include <rgn_editor/scene/document.h>
 
-namespace bts_editor {
+namespace rgn_editor {
 bool Runner::rebuild(const Document& document,
                      const RunnerContinuation* continuation,
                      const RunnerRoutingCache* routing) {
@@ -61,4 +61,4 @@ std::optional<RunnerContinuation> Runner::continuation() const {
     }
     return result;
 }
-} // namespace bts_editor
+} // namespace rgn_editor

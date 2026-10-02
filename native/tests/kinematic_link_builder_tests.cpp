@@ -1,11 +1,11 @@
-#include <beyond_the_stars/navigation/foundation/navigation_action.h>
-#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/providers/navigation_kinematic_link_builder.h>
-#include <beyond_the_stars/planning/core/navigation_domain_route.h>
-#include <beyond_the_stars/planning/core/navigation_domain_transition.h>
-#include <beyond_the_stars/world/geometry/trajectory_constraint.h>
-#include <beyond_the_stars/world/volume/volume.h>
+#include <rgn/navigation/foundation/navigation_action.h>
+#include <rgn/navigation/foundation/navigation_domain.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/navigation/providers/navigation_kinematic_link_builder.h>
+#include <rgn/planning/core/navigation_domain_route.h>
+#include <rgn/planning/core/navigation_domain_transition.h>
+#include <rgn/world/geometry/trajectory_constraint.h>
+#include <rgn/world/volume/volume.h>
 
 #include <algorithm>
 #include <array>
@@ -17,7 +17,7 @@
 #include <vector>
 
 namespace {
-using namespace beyond_the_stars;
+using namespace rgn;
 
 bool require(bool condition, const char* message) {
     if (!condition)

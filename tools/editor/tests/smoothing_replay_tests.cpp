@@ -1,4 +1,4 @@
-#include <beyond_the_stars/motion/trajectory/smoothing_mode.h>
+#include <rgn/motion/trajectory/smoothing_mode.h>
 
 #include <exception>
 #include <filesystem>
@@ -6,17 +6,17 @@
 #include <string>
 #include <utility>
 
-#include <bts_editor/scene/document.h>
-#include <bts_editor/reporting/report_io.h>
-#include <bts_editor/reporting/run_report.h>
-#include <bts_editor/runner.h>
-#include <bts_editor/scene/scene_io.h>
+#include <rgn_editor/reporting/report_io.h>
+#include <rgn_editor/reporting/run_report.h>
+#include <rgn_editor/runner.h>
+#include <rgn_editor/scene/document.h>
+#include <rgn_editor/scene/scene_io.h>
 
 #include "assertions.h"
 
 int main(int argc, char** argv) {
-    using namespace bts_editor;
-    using namespace beyond_the_stars;
+    using namespace rgn_editor;
+    using namespace rgn;
     using editor_tests::require;
     if (argc != 3)
         return 2;

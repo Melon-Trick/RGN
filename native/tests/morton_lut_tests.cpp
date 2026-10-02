@@ -7,7 +7,7 @@
         #pragma GCC diagnostic ignored "-Wimplicit-int-float-conversion"
     #endif
 #endif
-#include <beyond_the_stars/world/spatial/spatial_index.h>
+#include <rgn/world/spatial/spatial_index.h>
 #if defined(__GNUC__) || defined(__clang__)
     #pragma GCC diagnostic pop
 #endif

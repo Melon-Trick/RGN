@@ -1,6 +1,6 @@
 //
 // Copyright (c) 2009-2010 Mikko Mononen memon@inside.org
-// Substantially modified by BeyondTheStars contributors in 2026.
+// Substantially modified by RGN contributors in 2026.
 //
 // This software is provided 'as-is', without any express or implied
 // warranty. In no event will the authors be held liable for any damages
@@ -9,18 +9,18 @@
 // including commercial applications, and to alter it and redistribute it
 // freely, subject to the restrictions in the original source distribution.
 //
-// Altered and maintained as part of the BeyondTheStars ground-navigation fork.
+// Altered and maintained as part of the RGN ground-navigation fork.
 //
 #include "ground_query_mesh_connectivity.h"
 
 #include "ground_query_common.h"
 
-bool btsGroundQueryOverlapSlabs(const float* firstMin, const float* firstMax,
+bool rgnGroundQueryOverlapSlabs(const float* firstMin, const float* firstMax,
 					const float* secondMin, const float* secondMax,
 					const float horizontalTolerance, const float verticalTolerance)
 {
-	const float minimumX = btsGroundQueryMax(firstMin[0] + horizontalTolerance, secondMin[0] + horizontalTolerance);
-	const float maximumX = btsGroundQueryMin(firstMax[0] - horizontalTolerance, secondMax[0] - horizontalTolerance);
+	const float minimumX = rgnGroundQueryMax(firstMin[0] + horizontalTolerance, secondMin[0] + horizontalTolerance);
+	const float maximumX = rgnGroundQueryMin(firstMax[0] - horizontalTolerance, secondMax[0] - horizontalTolerance);
 	if (minimumX > maximumX)
 		return false;
 
@@ -34,11 +34,11 @@ bool btsGroundQueryOverlapSlabs(const float* firstMin, const float* firstMax,
 	if (minimumDifference * maximumDifference < 0)
 		return true;
 
-	const float threshold = btsGroundQuerySqr(verticalTolerance * 2);
+	const float threshold = rgnGroundQuerySqr(verticalTolerance * 2);
 	return minimumDifference * minimumDifference <= threshold || maximumDifference * maximumDifference <= threshold;
 }
 
-float btsGroundQueryGetSlabCoordinate(const float* vertex, const int side)
+float rgnGroundQueryGetSlabCoordinate(const float* vertex, const int side)
 {
 	if (side == 0 || side == 4)
 		return vertex[0];
@@ -47,7 +47,7 @@ float btsGroundQueryGetSlabCoordinate(const float* vertex, const int side)
 	return 0;
 }
 
-bool btsGroundQueryCalculateSlabEndPoints(const float* firstVertex, const float* secondVertex,
+bool rgnGroundQueryCalculateSlabEndPoints(const float* firstVertex, const float* secondVertex,
 							  float* minimum, float* maximum, const int side)
 {
 	int horizontalAxis = -1;

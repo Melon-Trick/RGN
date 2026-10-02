@@ -21,7 +21,7 @@ try (var navigator = world.navigator(scheduler)) {
 
 C++ uses
 `navigationMoveSettings(callback)` and the same nine configuration fields.
-C uses `BtsNavigationMoveSettings`; Java uses `NavigationMoveConfig`/`NavigationMoveSetup`.
+C uses `RgnNavigationMoveSettings`; Java uses `NavigationMoveConfig`/`NavigationMoveSetup`.
 Neither builder needs a terminal `build()` operation.
 
 `moveTo`, `moveThrough` and `track` submit asynchronous requests. An itinerary can

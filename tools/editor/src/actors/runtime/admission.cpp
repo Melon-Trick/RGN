@@ -1,14 +1,14 @@
 #include <exception>
 #include <stdexcept>
 
-#include <bts_editor/actors/dynamics.h>
-#include <bts_editor/actors/runtime/admission.h>
+#include <rgn_editor/actors/dynamics.h>
+#include <rgn_editor/actors/runtime/admission.h>
 
-#include "beyond_the_stars/engine/registry/navigation_motion_model_registry.h"
-#include "bts_editor/actors/definition.h"
-#include "bts_editor/actors/runtime/actor_state.h"
-#include "bts_editor/actors/runtime/observation.h"
-namespace bts_editor {
+#include "rgn/engine/registry/navigation_motion_model_registry.h"
+#include "rgn_editor/actors/definition.h"
+#include "rgn_editor/actors/runtime/actor_state.h"
+#include "rgn_editor/actors/runtime/observation.h"
+namespace rgn_editor {
 void restoreActorObservation(ActorState& state, const ActorObservation& observed) {
     state.position = observed.movement.position;
     state.velocity = observed.movement.velocity;
@@ -28,7 +28,7 @@ void restoreActorObservation(ActorState& state, const ActorObservation& observed
 }
 void admitActorModel(ActorState& state,
                      const ActorDefinition& definition,
-                     const beyond_the_stars::NavigationMotionModelRegistry* models,
+                     const rgn::NavigationMotionModelRegistry* models,
                      bool continued) {
     try {
         if (!models)
@@ -45,4 +45,4 @@ void admitActorModel(ActorState& state,
         state.status = error.what();
     }
 }
-} // namespace bts_editor
+} // namespace rgn_editor

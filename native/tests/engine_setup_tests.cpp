@@ -1,7 +1,7 @@
-#include <beyond_the_stars/engine/navigation_engine.h>
-#include <beyond_the_stars/engine/navigation_playback.h>
-#include <beyond_the_stars/planning/incremental/navigation_domain_routes.h>
-#include <beyond_the_stars/world/geometry/triangle_soup.h>
+#include <rgn/engine/navigation_engine.h>
+#include <rgn/engine/navigation_playback.h>
+#include <rgn/planning/incremental/navigation_domain_routes.h>
+#include <rgn/world/geometry/triangle_soup.h>
 
 #include <cstdlib>
 #include <exception>
@@ -13,19 +13,19 @@
 #include <vector>
 
 #include "../../tools/scene/obj_mesh.h"
-#include "beyond_the_stars/engine/configuration/navigation_link_setup.h"
-#include "beyond_the_stars/engine/navigation_engine_settings.h"
-#include "beyond_the_stars/motion/control/movement_controller.h"
-#include "beyond_the_stars/motion/models/navigation_support_state.h"
-#include "beyond_the_stars/motion/trajectory/smoothing_mode.h"
-#include "beyond_the_stars/navigation/foundation/navigation_domain.h"
-#include "beyond_the_stars/navigation/foundation/navigation_types.h"
-#include "beyond_the_stars/planning/core/navigation_domain_route.h"
-#include "beyond_the_stars/planning/incremental/navigation_incremental_routes.h"
-#include "beyond_the_stars/world/geometry/trajectory_constraint.h"
+#include "rgn/engine/configuration/navigation_link_setup.h"
+#include "rgn/engine/navigation_engine_settings.h"
+#include "rgn/motion/control/movement_controller.h"
+#include "rgn/motion/models/navigation_support_state.h"
+#include "rgn/motion/trajectory/smoothing_mode.h"
+#include "rgn/navigation/foundation/navigation_domain.h"
+#include "rgn/navigation/foundation/navigation_types.h"
+#include "rgn/planning/core/navigation_domain_route.h"
+#include "rgn/planning/incremental/navigation_incremental_routes.h"
+#include "rgn/world/geometry/trajectory_constraint.h"
 
 namespace {
-using namespace beyond_the_stars;
+using namespace rgn;
 
 void check(bool condition, const char* message) {
     if (!condition)
@@ -139,7 +139,7 @@ void factories() {
     NavigationEngine surfaces;
     check(static_cast<bool>(surfaces.surface(plane, [](auto& s) { s.edgeWeldTolerance(.001F); })),
           "surface configuration must publish");
-#if defined(BEYONDTHESTARS_HAS_GROUND)
+#if defined(RGN_HAS_GROUND)
     NavigationEngine streams;
     check(static_cast<bool>(
               streams.groundStream(plane,
@@ -149,9 +149,9 @@ void factories() {
 #endif
 }
 
-#if defined(BEYONDTHESTARS_HAS_GROUND)
+#if defined(RGN_HAS_GROUND)
 void corpus(const std::filesystem::path& file) {
-    auto mesh = bts_scene::readObj(file);
+    auto mesh = rgn_scene::readObj(file);
     std::size_t successes{}, compared{};
     for (int edited = 0; edited < 2; ++edited) {
         if (edited != 0) {
@@ -263,7 +263,7 @@ void corpus(const std::filesystem::path& file) {
 int main(int argc, char* argv[]) {
     try {
         factories();
-#if defined(BEYONDTHESTARS_HAS_GROUND)
+#if defined(RGN_HAS_GROUND)
         check(argc == 2, "expected Recast fixture directory");
         for (const auto* name : {"dungeon.obj", "nav_test.obj", "undulating.obj"})
             corpus(std::filesystem::path(argv[1]) / name);

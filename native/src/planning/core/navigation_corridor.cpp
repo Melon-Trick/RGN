@@ -1,5 +1,5 @@
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/core/navigation_corridor.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/navigation_corridor.h>
 
 #include <array>
 #include <cmath>
@@ -7,7 +7,7 @@
 #include <limits>
 #include <span>
 
-namespace beyond_the_stars {
+namespace rgn {
 namespace {
 
 bool validCellRange(const NavigationCorridorSnapshot& data,
@@ -123,4 +123,4 @@ std::size_t NavigationCorridorSnapshot::storageBytes() const noexcept {
     return bytes;
 }
 
-} // namespace beyond_the_stars
+} // namespace rgn

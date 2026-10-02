@@ -1,18 +1,18 @@
-#include <beyond_the_stars/engine/navigation_engine.h>
-#include <beyond_the_stars/engine/navigation_engine_runtime.h>
-#include <beyond_the_stars/engine/navigation_engine_settings.h>
-#include <beyond_the_stars/engine/navigation_engine_types.h>
-#include <beyond_the_stars/motion/control/movement_controller.h>
-#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/core/i_navigation_provider.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/planning/core/query_options.h>
+#include <rgn/engine/navigation_engine.h>
+#include <rgn/engine/navigation_engine_runtime.h>
+#include <rgn/engine/navigation_engine_settings.h>
+#include <rgn/engine/navigation_engine_types.h>
+#include <rgn/motion/control/movement_controller.h>
+#include <rgn/navigation/foundation/navigation_domain.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/i_navigation_provider.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/query_options.h>
 
-#if defined(BEYONDTHESTARS_HAS_GROUND)
-    #include <beyond_the_stars/engine/streaming/ground/ground_navigation_stream.h>
-    #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
-    #include <beyond_the_stars/world/geometry/triangle_soup.h>
+#if defined(RGN_HAS_GROUND)
+    #include <rgn/engine/streaming/ground/ground_navigation_stream.h>
+    #include <rgn/navigation/ground/ground_navigation_provider.h>
+    #include <rgn/world/geometry/triangle_soup.h>
 #endif
 
 #include <algorithm>
@@ -34,7 +34,7 @@
 #include "allocation_failure.h"
 
 namespace {
-using namespace beyond_the_stars;
+using namespace rgn;
 
 bool require(bool value, const char* message) {
     if (!value)
@@ -407,7 +407,7 @@ bool cancelledAgentDoesNotRecover(bool all) {
                    "world invalidation must not resurrect a cancelled destination queue");
 }
 
-#if defined(BEYONDTHESTARS_HAS_GROUND)
+#if defined(RGN_HAS_GROUND)
 bool waitForMaintenance(NavigationEngine& engine) {
     const auto submitted = engine.runtimeStats().submittedJobs;
     const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
@@ -839,7 +839,7 @@ int main() {
     ok &= refusedSynchronousReplacement(true);
     ok &= cancelledAgentDoesNotRecover(false);
     ok &= cancelledAgentDoesNotRecover(true);
-#if defined(BEYONDTHESTARS_HAS_GROUND)
+#if defined(RGN_HAS_GROUND)
     ok &= cancellationPreservesWorldMaintenance();
     ok &= rejectedGroundMaintenanceIsRetried();
     ok &= groundSynchronizationPreservesObstacles();

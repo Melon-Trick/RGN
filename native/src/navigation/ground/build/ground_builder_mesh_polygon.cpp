@@ -1,6 +1,6 @@
 //
 // Copyright (c) 2009-2010 Mikko Mononen memon@inside.org
-// Substantially modified by BeyondTheStars contributors in 2026.
+// Substantially modified by RGN contributors in 2026.
 //
 // This software is provided 'as-is', without any express or implied
 // warranty.  In no event will the authors be held liable for any damages
@@ -30,15 +30,15 @@ bool uleft(const unsigned short* a, const unsigned short* b, const unsigned shor
 }
 }
 
-int btsGroundBuildMeshInternal::countPolyVerts(const unsigned short* p, const int nvp)
+int rgnGroundBuildMeshInternal::countPolyVerts(const unsigned short* p, const int nvp)
 {
 	for (int i = 0; i < nvp; ++i)
-		if (p[i] == BTS_GROUND_BUILD_MESH_NULL_IDX)
+		if (p[i] == RGN_GROUND_BUILD_MESH_NULL_IDX)
 			return i;
 	return nvp;
 }
 
-int btsGroundBuildMeshInternal::getPolyMergeValue(unsigned short* pa, unsigned short* pb,
+int rgnGroundBuildMeshInternal::getPolyMergeValue(unsigned short* pa, unsigned short* pb,
                                                   const unsigned short* verts, int& ea, int& eb,
                                                   const int nvp)
 {
@@ -58,13 +58,13 @@ int btsGroundBuildMeshInternal::getPolyMergeValue(unsigned short* pa, unsigned s
 		unsigned short va0 = pa[i];
 		unsigned short va1 = pa[(i+1) % na];
 		if (va0 > va1)
-			btsGroundBuildSwap(va0, va1);
+			rgnGroundBuildSwap(va0, va1);
 		for (int j = 0; j < nb; ++j)
 		{
 			unsigned short vb0 = pb[j];
 			unsigned short vb1 = pb[(j+1) % nb];
 			if (vb0 > vb1)
-				btsGroundBuildSwap(vb0, vb1);
+				rgnGroundBuildSwap(vb0, vb1);
 			if (va0 == vb0 && va1 == vb1)
 			{
 				ea = i;
@@ -106,8 +106,8 @@ int btsGroundBuildMeshInternal::getPolyMergeValue(unsigned short* pa, unsigned s
 	return dx*dx + dy*dy;
 }
 
-btsGroundBuildMeshInternal::PolyMergeCandidate
-btsGroundBuildMeshInternal::findBestPolyMerge(unsigned short* polygons, int count, const unsigned short* vertices, int nvp) {
+rgnGroundBuildMeshInternal::PolyMergeCandidate
+rgnGroundBuildMeshInternal::findBestPolyMerge(unsigned short* polygons, int count, const unsigned short* vertices, int nvp) {
     PolyMergeCandidate best;
     for (int j = 0; j < count - 1; ++j) {
         unsigned short* pj = bufferAt(polygons, j, nvp);
@@ -121,7 +121,7 @@ btsGroundBuildMeshInternal::findBestPolyMerge(unsigned short* polygons, int coun
     return best;
 }
 
-void btsGroundBuildMeshInternal::mergePolyVerts(unsigned short* pa, unsigned short* pb, int ea, int eb,
+void rgnGroundBuildMeshInternal::mergePolyVerts(unsigned short* pa, unsigned short* pb, int ea, int eb,
                                                 unsigned short* tmp, const int nvp)
 {
 	const int na = countPolyVerts(pa, nvp);

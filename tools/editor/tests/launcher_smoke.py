@@ -45,7 +45,7 @@ def main():
                 if skip:
                     command += ["-SkipBuild"]
             else:
-                environment["BTS_EDITOR_BUILD_DIR"] = relative_build
+                environment["RGN_EDITOR_BUILD_DIR"] = relative_build
                 if skip:
                     command += ["--skip-build"]
             if imported:

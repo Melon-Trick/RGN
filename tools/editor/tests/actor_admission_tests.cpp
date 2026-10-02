@@ -1,16 +1,16 @@
 #include <exception>
 #include <iostream>
 
-#include <bts_editor/actors/runtime/admission.h>
+#include <rgn_editor/actors/runtime/admission.h>
 
 #include "assertions.h"
-#include "beyond_the_stars/engine/registry/navigation_motion_model_registry.h"
-#include "bts_editor/actors/definition.h"
-#include "bts_editor/actors/dynamics.h"
-#include "bts_editor/actors/runtime/actor_state.h"
-#include "bts_editor/actors/runtime/observation.h"
+#include "rgn/engine/registry/navigation_motion_model_registry.h"
+#include "rgn_editor/actors/definition.h"
+#include "rgn_editor/actors/dynamics.h"
+#include "rgn_editor/actors/runtime/actor_state.h"
+#include "rgn_editor/actors/runtime/observation.h"
 namespace {
-using namespace bts_editor;
+using namespace rgn_editor;
 using editor_tests::require;
 void observations() {
     ActorState actor;
@@ -38,11 +38,11 @@ void observations() {
     observed.dynamics.emplace();
     observed.dynamics->motion.state.transform.forward = {-1, 0, 0};
     restoreActorObservation(actor, observed);
-    require(actor.dynamics.motion.state.transform.forward == beyond_the_stars::Vec3{-1, 0, 0},
+    require(actor.dynamics.motion.state.transform.forward == rgn::Vec3{-1, 0, 0},
             "retained model observation overrides the generic movement orientation");
 }
 void modelAdmission() {
-    beyond_the_stars::NavigationMotionModelRegistry models;
+    rgn::NavigationMotionModelRegistry models;
     ActorDefinition definition;
     ActorState actor;
     actor.position = {2, 3, 4};
@@ -50,7 +50,7 @@ void modelAdmission() {
     admitActorModel(actor, definition, &models, true);
     require(!actor.model && actor.planningFailure.empty()
                 && actor.dynamics.motion.state.transform.translation == actor.position
-                && actor.dynamics.motion.state.transform.forward == beyond_the_stars::Vec3{0, 1, 0},
+                && actor.dynamics.motion.state.transform.forward == rgn::Vec3{0, 1, 0},
             "kinematic continuation preserves observed orientation");
     admitActorModel(actor, definition, &models, false);
     require(actor.dynamics.motion.state.transform.forward == definition.dynamics.forward,
@@ -60,7 +60,7 @@ void modelAdmission() {
     actor.runnable = true;
     admitActorModel(actor, definition, &models, false);
     require(!actor.runnable && actor.planningFailure == "dynamics_unavailable"
-                && actor.position == beyond_the_stars::Vec3{2, 3, 4},
+                && actor.position == rgn::Vec3{2, 3, 4},
             "unknown model refuses execution without moving the actor");
     actor.runnable = true;
     admitActorModel(actor, definition, nullptr, true);

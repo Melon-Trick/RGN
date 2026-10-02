@@ -1,5 +1,5 @@
-#include <beyond_the_stars/framework/memory/retained_memory_budget.h>
-#include <beyond_the_stars/navigation/navigation.h>
+#include <rgn/framework/memory/retained_memory_budget.h>
+#include <rgn/navigation/navigation.h>
 
 #include <chrono>
 #include <cstdint>
@@ -16,25 +16,22 @@
 
 namespace {
 
-class LinearProvider final : public beyond_the_stars::INavigationProvider {
+class LinearProvider final : public rgn::INavigationProvider {
 public:
-    LinearProvider(beyond_the_stars::Aabb bounds, beyond_the_stars::VolumeId volume)
-        : bounds_(bounds), volume_(volume) {}
+    LinearProvider(rgn::Aabb bounds, rgn::VolumeId volume) : bounds_(bounds), volume_(volume) {}
 
-    [[nodiscard]] beyond_the_stars::NavDomain domain() const noexcept override {
-        return beyond_the_stars::navigation_domains::volume;
+    [[nodiscard]] rgn::NavDomain domain() const noexcept override {
+        return rgn::navigation_domains::volume;
     }
     [[nodiscard]] bool valid() const noexcept override {
         return bounds_.valid();
     }
-    [[nodiscard]] beyond_the_stars::Aabb bounds() const noexcept override {
+    [[nodiscard]] rgn::Aabb bounds() const noexcept override {
         return bounds_;
     }
-    [[nodiscard]] beyond_the_stars::PathResult
-    findPath(beyond_the_stars::Vec3 start,
-             beyond_the_stars::Vec3 goal,
-             const beyond_the_stars::QueryOptions&) const override {
-        using namespace beyond_the_stars;
+    [[nodiscard]] rgn::PathResult
+    findPath(rgn::Vec3 start, rgn::Vec3 goal, const rgn::QueryOptions&) const override {
+        using namespace rgn;
         if (!bounds_.contains(start, 1.0e-3F) || !bounds_.contains(goal, 1.0e-3F))
             return {PathStatus::noPath, {}, {}};
         Path path;
@@ -45,12 +42,12 @@ public:
     }
 
 private:
-    beyond_the_stars::Aabb bounds_;
-    beyond_the_stars::VolumeId volume_{};
+    rgn::Aabb bounds_;
+    rgn::VolumeId volume_{};
 };
 
 int guidedPublicationBenchmark(bool batched) {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     constexpr std::size_t linkCount = 64;
     constexpr std::size_t guideCount = 4096;
     constexpr std::size_t publications = 30;
@@ -134,7 +131,7 @@ int main(int argc, char** argv) {
         return guidedPublicationBenchmark(true);
     if (argc == 2 && std::string_view(argv[1]) == "--standalone-publication")
         return guidedPublicationBenchmark(false);
-    using namespace beyond_the_stars;
+    using namespace rgn;
     using Clock = std::chrono::steady_clock;
     constexpr std::size_t spineProviderCount = 128;
     constexpr std::size_t branchDepth = 6;

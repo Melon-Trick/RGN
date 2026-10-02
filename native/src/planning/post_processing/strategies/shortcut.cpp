@@ -1,15 +1,15 @@
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/planning/core/query_options.h>
-#include <beyond_the_stars/planning/post_processing/path_optimization_cost.h>
-#include <beyond_the_stars/planning/post_processing/path_optimization_strategy.h>
-#include <beyond_the_stars/planning/post_processing/path_segment_evaluator.h>
-#include <beyond_the_stars/world/volume/volume.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/query_options.h>
+#include <rgn/planning/post_processing/path_optimization_cost.h>
+#include <rgn/planning/post_processing/path_optimization_strategy.h>
+#include <rgn/planning/post_processing/path_segment_evaluator.h>
+#include <rgn/world/volume/volume.h>
 
 #include <cstddef>
 #include <utility>
 #include <vector>
 
-namespace beyond_the_stars::post_processing_detail {
+namespace rgn::post_processing_detail {
 
 void shortcutPath(Path& path, const Volume& volume, const QueryOptions& options) {
     if (!options.postProcessing.shortcutPath || path.points.size() < 3)
@@ -50,4 +50,4 @@ void shortcutPath(Path& path, const Volume& volume, const QueryOptions& options)
     path.points = std::move(reduced);
 }
 
-} // namespace beyond_the_stars::post_processing_detail
+} // namespace rgn::post_processing_detail

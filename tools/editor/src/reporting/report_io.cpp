@@ -1,5 +1,5 @@
-#include <beyond_the_stars/navigation/foundation/navigation_inspection.h>
-#include <beyond_the_stars/planning/core/navigation_corridor.h>
+#include <rgn/navigation/foundation/navigation_inspection.h>
+#include <rgn/planning/core/navigation_corridor.h>
 
 #include <algorithm>
 #include <cstddef>
@@ -7,15 +7,15 @@
 #include <stdexcept>
 #include <utility>
 
-#include <bts_editor/body_audit.h>
-#include <bts_editor/framework/io/json_file.h>
-#include <bts_editor/reporting/report_io.h>
-#include <bts_editor/reporting/run_report.h>
-#include <bts_editor/runner.h>
-#include <bts_editor/scene/document.h>
-#include <bts_editor/scene/scene_json.h>
 #include <nlohmann/json.hpp>
 #include <nlohmann/json_fwd.hpp>
+#include <rgn_editor/body_audit.h>
+#include <rgn_editor/framework/io/json_file.h>
+#include <rgn_editor/reporting/report_io.h>
+#include <rgn_editor/reporting/run_report.h>
+#include <rgn_editor/runner.h>
+#include <rgn_editor/scene/document.h>
+#include <rgn_editor/scene/scene_json.h>
 
 #include "../serialization/avoidance_intents_json.h"
 #include "../serialization/dynamics_json.h"
@@ -24,7 +24,7 @@
 #include "../serialization/reservation_route_catalog_json.h"
 #include "../serialization/settings_json.h" // IWYU pragma: keep -- ADL query policy codec.
 
-namespace bts_editor {
+namespace rgn_editor {
 void saveRunReport(const Document& document,
                    const Runner& runner,
                    const std::filesystem::path& path,
@@ -356,9 +356,8 @@ void saveRunReport(const Document& document,
                      {"reference_frame", snapshot.referenceFrame},
                      {"frame_revision", snapshot.frameRevision},
                      {"geometry",
-                      snapshot.geometry == beyond_the_stars::NavigationCorridorGeometry::volume
-                          ? "volume"
-                          : "surface"},
+                      snapshot.geometry == rgn::NavigationCorridorGeometry::volume ? "volume"
+                                                                                   : "surface"},
                      {"first_path_point", span.firstPathPoint},
                      {"last_path_point", span.lastPathPoint},
                      {"first_triangle", item["corridor"].size()},
@@ -393,7 +392,7 @@ void saveRunReport(const Document& document,
     }
     writeJson(data, path);
 }
-} // namespace bts_editor
+} // namespace rgn_editor
 #include <vector>
 
-#include <bts_editor/retained_routing.h>
+#include <rgn_editor/retained_routing.h>

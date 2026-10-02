@@ -43,7 +43,7 @@ wsl bash ./test/benchmarks/run_saved_benchmarks.sh
 ```
 
 The smoke avoidance suite is also part of CTest. Native benchmark contracts are
-registered when `BEYONDTHESTARS_NATIVE_VERIFY_BENCHMARKS=ON`; the
+registered when `RGN_NATIVE_VERIFY_BENCHMARKS=ON`; the
 `native-performance` preset enables them for CI while normal builds stay fast.
 Reviewed results live in `baselines`; correctness thresholds remain in the
 catalogs and are always versioned. Native baseline lines use `==`, `<=` or `>=`

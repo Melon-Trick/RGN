@@ -32,7 +32,7 @@ SurfaceNavigationRuntime surfaces(surfaceStreamingSettings([](auto& s) {
 ```
 
 Inclure `engine/configuration/surface_streaming_setup.h`. Le C utilise les
-structures `BtsSurfaceStreamingSettings` / `BtsSurfaceTileSettings` et leurs
+structures `RgnSurfaceStreamingSettings` / `RgnSurfaceTileSettings` et leurs
 macros d'initialisation. La politique de transitions expose distance, retrait
 des endpoints, coûts, budgets de paires/transitions, action optionnelle,
 directionnalité, validation des endpoints et correspondance des domaines.

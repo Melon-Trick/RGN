@@ -1,6 +1,6 @@
-#include <beyond_the_stars/motion/control/movement_controller.h>
-#include <beyond_the_stars/motion/control/navigation_traffic_arbitration.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <rgn/motion/control/movement_controller.h>
+#include <rgn/motion/control/navigation_traffic_arbitration.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
 
 #include <algorithm>
 #include <cstddef>
@@ -10,18 +10,18 @@
 #include <optional>
 #include <string>
 
-#include <bts_editor/scene/document.h>
-#include <bts_editor/reporting/report_io.h>
-#include <bts_editor/reporting/run_report.h>
-#include <bts_editor/runner.h>
-#include <bts_editor/scene/scene_io.h>
-#include <bts_editor/scene/scene_json.h>
+#include <rgn_editor/reporting/report_io.h>
+#include <rgn_editor/reporting/run_report.h>
+#include <rgn_editor/runner.h>
+#include <rgn_editor/scene/document.h>
+#include <rgn_editor/scene/scene_io.h>
+#include <rgn_editor/scene/scene_json.h>
 
 #include "assertions.h"
 
 int main(int argc, char** argv) {
-    using namespace beyond_the_stars;
-    using namespace bts_editor;
+    using namespace rgn;
+    using namespace rgn_editor;
     using editor_tests::require;
     try {
         require(argc == 3, "campaign and output directories required");
@@ -240,4 +240,4 @@ int main(int argc, char** argv) {
         return 1;
     }
 }
-#include <beyond_the_stars/planning/coordination/navigation_formation.h>
+#include <rgn/planning/coordination/navigation_formation.h>

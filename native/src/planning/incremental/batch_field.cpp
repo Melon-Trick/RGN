@@ -1,8 +1,8 @@
-#include <beyond_the_stars/framework/memory/retained_memory_budget.h>
-#include <beyond_the_stars/planning/incremental/batch_field.h>
-#include <beyond_the_stars/planning/incremental/compute/backend_registry.h>
-#include <beyond_the_stars/planning/incremental/compute/batch_types.h>
-#include <beyond_the_stars/planning/incremental/navigation_compute_backend.h>
+#include <rgn/framework/memory/retained_memory_budget.h>
+#include <rgn/planning/incremental/batch_field.h>
+#include <rgn/planning/incremental/compute/backend_registry.h>
+#include <rgn/planning/incremental/compute/batch_types.h>
+#include <rgn/planning/incremental/navigation_compute_backend.h>
 
 #include <cmath>
 #include <cstddef>
@@ -10,7 +10,7 @@
 #include <span>
 #include <stdexcept>
 #include <utility>
-namespace beyond_the_stars::compute_detail {
+namespace rgn::compute_detail {
 BatchField::BatchField(NavigationComputeBackend backend,
                        std::shared_ptr<RetainedMemoryBudget> budget) {
     const auto* registration = batchBackendRegistration(backend);
@@ -37,4 +37,4 @@ BatchResult BatchField::solve(std::span<const Edge> edges,
 BatchMetrics BatchField::metrics() const {
     return backend_->metrics();
 }
-} // namespace beyond_the_stars::compute_detail
+} // namespace rgn::compute_detail

@@ -1,22 +1,22 @@
-#include <beyond_the_stars/motion/control/formation_motion_validation.h>
-#include <beyond_the_stars/motion/control/moving_formation_failure.h>
-#include <beyond_the_stars/motion/control/navigation_moving_formation.h>
-#include <beyond_the_stars/planning/core/query_failure.h>
-#include <beyond_the_stars/planning/core/query_interruption.h>
+#include <rgn/motion/control/formation_motion_validation.h>
+#include <rgn/motion/control/moving_formation_failure.h>
+#include <rgn/motion/control/navigation_moving_formation.h>
+#include <rgn/planning/core/query_failure.h>
+#include <rgn/planning/core/query_interruption.h>
 
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <span>
 
-#include "beyond_the_stars/framework/memory/shared_budget_allocator.h"
-#include "beyond_the_stars/motion/control/movement_controller.h"
-#include "beyond_the_stars/navigation/foundation/navigation_types.h"
-#include "beyond_the_stars/planning/coordination/navigation_reservations.h"
-#include "beyond_the_stars/planning/core/navigation_pathing_types.h"
-#include "beyond_the_stars/planning/core/query_options.h"
+#include "rgn/framework/memory/shared_budget_allocator.h"
+#include "rgn/motion/control/movement_controller.h"
+#include "rgn/navigation/foundation/navigation_types.h"
+#include "rgn/planning/coordination/navigation_reservations.h"
+#include "rgn/planning/core/navigation_pathing_types.h"
+#include "rgn/planning/core/query_options.h"
 
-namespace beyond_the_stars {
+namespace rgn {
 NavigationMovingFormationStep
 stepMovingFormation(const NavigationMovingFormationResult& timeline,
                     std::span<const NavigationMovingFormationAgent> observations,
@@ -162,4 +162,4 @@ stepMovingFormation(const NavigationMovingFormationResult& timeline,
     }
     return result;
 }
-} // namespace beyond_the_stars
+} // namespace rgn

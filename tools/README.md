@@ -16,7 +16,7 @@ indiquent des usages possibles, pas une mesure de fréquence d'exécution.
 | `visualization` | Images issues des captures natives ; génération automatisée via CTest | `run_obstacle_evidence.py`, renderers Ground, motion, streaming et [mesures des catalogues](test/NATIVE_REGRESSION.md#reference-controls-and-machine-calibration) |
 | `profiling` | Flamegraphs ; autres analyseurs disponibles à la demande | [Installation sélective](profiling/README.md) |
 | `codebase-memory-mcp` | Fork local optionnel pour explorer le code ; limites suivies par TOOL-001 | [Installation et limites](codebase-memory-mcp/README.md) |
-| `../native/tools` | Simulateur de soak, cible CMake et workflow `native-soak.yml` | `beyond-the-stars.simulator` |
+| `../native/tools` | Simulateur de soak, cible CMake et workflow `native-soak.yml` | `rgn.simulator` |
 
 Les deux tests de lint sans référence nominale sont exécutés par découverte
 (`test_*.py`). Le wrapper PowerShell jscpd offre le même audit que son équivalent

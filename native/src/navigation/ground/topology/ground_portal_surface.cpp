@@ -1,9 +1,9 @@
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/ground/ground_corridor_capture.h>
-#include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
-#include <beyond_the_stars/navigation/ground/ground_navigation_state.h>
-#include <beyond_the_stars/navigation/ground/topology/ground_portal_surface.h>
-#include <beyond_the_stars/planning/core/navigation_corridor.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/navigation/ground/ground_corridor_capture.h>
+#include <rgn/navigation/ground/ground_navigation_provider.h>
+#include <rgn/navigation/ground/ground_navigation_state.h>
+#include <rgn/navigation/ground/topology/ground_portal_surface.h>
+#include <rgn/planning/core/navigation_corridor.h>
 
 #include <array>
 #include <cstddef>
@@ -12,7 +12,7 @@
 #include <stdexcept>
 #include <vector>
 
-namespace beyond_the_stars::ground::portal_detail {
+namespace rgn::ground::portal_detail {
 
 std::shared_ptr<const NavigationCorridorSnapshot>
 SurfaceAccess::capture(const GroundNavigationProvider& provider) {
@@ -20,7 +20,7 @@ SurfaceAccess::capture(const GroundNavigationProvider& provider) {
         return {};
     const auto& state = *provider.implementation_;
     const auto& mesh = *state.mesh;
-    std::vector<btsGroundQueryPolyRef> references;
+    std::vector<rgnGroundQueryPolyRef> references;
     references.reserve(state.field.polygonCount);
     for (int index = 0; index < mesh.getMaxTiles(); ++index) {
         const auto* tile = mesh.getTile(index);
@@ -28,8 +28,8 @@ SurfaceAccess::capture(const GroundNavigationProvider& provider) {
             continue;
         const auto base = mesh.getPolyRefBase(tile);
         for (int polygon = 0; polygon < tile->header->polyCount; ++polygon) {
-            if (tile->polys[polygon].getType() == BTS_GROUND_QUERY_POLYTYPE_GROUND)
-                references.push_back(base | static_cast<btsGroundQueryPolyRef>(polygon));
+            if (tile->polys[polygon].getType() == RGN_GROUND_QUERY_POLYTYPE_GROUND)
+                references.push_back(base | static_cast<rgnGroundQueryPolyRef>(polygon));
         }
     }
     auto surface =
@@ -53,7 +53,7 @@ SurfaceAccess::traversals(const GroundNavigationProvider& provider) {
             const auto& polygon = tile->polys[tile->offMeshCons[linkIndex].poly];
             bool attached[2]{};
             for (auto edge = polygon.firstLink;
-                 edge != BTS_GROUND_QUERY_NULL_LINK
+                 edge != RGN_GROUND_QUERY_NULL_LINK
                  && edge < static_cast<unsigned int>(tile->header->maxLinkCount);
                  edge = tile->links[edge].next) {
                 const auto& link = tile->links[edge];
@@ -73,4 +73,4 @@ SurfaceAccess::traversals(const GroundNavigationProvider& provider) {
     return result;
 }
 
-} // namespace beyond_the_stars::ground::portal_detail
+} // namespace rgn::ground::portal_detail

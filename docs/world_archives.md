@@ -49,7 +49,9 @@ et `chunkBuildSettings`, avec les mêmes champs et valeurs par défaut.
 
 ## Format et ressources
 
-Le format de monde reste `BTSWLD01` avec son checksum et son lecteur historique.
+Le format de monde écrit `RGNWLD01` avec son checksum et ses lecteurs historiques.
+Les signatures antérieures restent acceptées en lecture ; voir la
+[migration d'identité](product_identity.md).
 Les limites natives vérifient taille d’archive, nombres de chunks/deltas,
 frontières, adjacences et voxels. Le descripteur C de lecture peut emprunter
 un buffer contigu ou utiliser un callback, exclusivement. Les lectures

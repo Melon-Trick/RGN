@@ -1,8 +1,8 @@
-#include <beyond_the_stars/navigation/foundation/math_constants.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/test/navigation_test_volume.h>
-#include <beyond_the_stars/world/volume/volume.h>
-#include <beyond_the_stars/world/volume/volume_build_settings.h>
+#include <rgn/navigation/foundation/math_constants.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/test/navigation_test_volume.h>
+#include <rgn/world/volume/volume.h>
+#include <rgn/world/volume/volume_build_settings.h>
 
 #include <algorithm>
 #include <array>
@@ -14,7 +14,7 @@
 #include <utility>
 #include <vector>
 
-namespace beyond_the_stars {
+namespace rgn {
 namespace {
 
 Vec3 orientedDiscPoint(NavigationDiscOrientation orientation, Vec3 center, float x, float y) {
@@ -236,4 +236,4 @@ void NavigationTestVolume::forEachTriangle(
         emitBox(obstacle, visitor);
 }
 
-} // namespace beyond_the_stars
+} // namespace rgn

@@ -1,21 +1,21 @@
-#include <beyond_the_stars/framework/memory/budget_allocator.h>
-#include <beyond_the_stars/framework/memory/budget_memory_resource.h>
-#include <beyond_the_stars/framework/memory/retained_memory_budget.h>
-#include <beyond_the_stars/navigation/foundation/inspection_writer.h>
-#include <beyond_the_stars/navigation/foundation/navigation_inspection.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/surface/surface_geometry.h>
-#include <beyond_the_stars/navigation/surface/surface_graph.h>
-#include <beyond_the_stars/navigation/surface/surface_graph_builder.h>
-#include <beyond_the_stars/navigation/surface/surface_navigation_provider.h>
-#include <beyond_the_stars/navigation/surface/surface_pathfinder.h>
-#include <beyond_the_stars/navigation/surface/surface_query_capabilities.h>
-#include <beyond_the_stars/navigation/surface/surface_routing_graph.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/planning/core/query_capabilities.h>
-#include <beyond_the_stars/planning/core/query_options.h>
-#include <beyond_the_stars/planning/core/query_policy_invocation.h>
-#include <beyond_the_stars/world/geometry/geometry_provider.h>
+#include <rgn/framework/memory/budget_allocator.h>
+#include <rgn/framework/memory/budget_memory_resource.h>
+#include <rgn/framework/memory/retained_memory_budget.h>
+#include <rgn/navigation/foundation/inspection_writer.h>
+#include <rgn/navigation/foundation/navigation_inspection.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/navigation/surface/surface_geometry.h>
+#include <rgn/navigation/surface/surface_graph.h>
+#include <rgn/navigation/surface/surface_graph_builder.h>
+#include <rgn/navigation/surface/surface_navigation_provider.h>
+#include <rgn/navigation/surface/surface_pathfinder.h>
+#include <rgn/navigation/surface/surface_query_capabilities.h>
+#include <rgn/navigation/surface/surface_routing_graph.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/query_capabilities.h>
+#include <rgn/planning/core/query_options.h>
+#include <rgn/planning/core/query_policy_invocation.h>
+#include <rgn/world/geometry/geometry_provider.h>
 
 #include <algorithm>
 #include <atomic>
@@ -31,10 +31,10 @@
 #include <utility>
 #include <vector>
 
-#include "beyond_the_stars/planning/core/i_navigation_provider.h"
-#include "beyond_the_stars/planning/incremental/navigation_provider_graph.h"
+#include "rgn/planning/core/i_navigation_provider.h"
+#include "rgn/planning/incremental/navigation_provider_graph.h"
 
-namespace beyond_the_stars {
+namespace rgn {
 
 bool SurfaceBuildSettings::valid() const noexcept {
     return std::isfinite(maximumProjectionDistance) && maximumProjectionDistance >= 0.0F
@@ -377,4 +377,4 @@ std::uint64_t SurfaceNavigationProvider::revision() const noexcept {
     return implementation_->graph->revision;
 }
 
-} // namespace beyond_the_stars
+} // namespace rgn

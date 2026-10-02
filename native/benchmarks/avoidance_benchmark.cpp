@@ -1,4 +1,4 @@
-#include <beyond_the_stars/navigation/navigation.h>
+#include <rgn/navigation/navigation.h>
 
 #include <chrono>
 #include <cmath>
@@ -18,7 +18,7 @@ struct Measurement {
 };
 
 Measurement measure(std::size_t agentCount, std::size_t stepCount) {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     AvoidanceSettings settings;
     settings.timeStep = 0.05F;
     settings.defaultRadius = 0.2F;

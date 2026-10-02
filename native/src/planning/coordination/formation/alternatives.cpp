@@ -1,12 +1,12 @@
-#include <beyond_the_stars/navigation/foundation/distance.h>
-#include <beyond_the_stars/navigation/foundation/navigation_transform.h>
-#include <beyond_the_stars/planning/coordination/formation_alternatives.h>
-#include <beyond_the_stars/planning/coordination/formation_layout.h>
-#include <beyond_the_stars/planning/coordination/navigation_formation.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/planning/core/query_failure.h>
-#include <beyond_the_stars/planning/core/query_interruption.h>
-#include <beyond_the_stars/planning/core/query_options.h>
+#include <rgn/navigation/foundation/distance.h>
+#include <rgn/navigation/foundation/navigation_transform.h>
+#include <rgn/planning/coordination/formation_alternatives.h>
+#include <rgn/planning/coordination/formation_layout.h>
+#include <rgn/planning/coordination/navigation_formation.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/query_failure.h>
+#include <rgn/planning/core/query_interruption.h>
+#include <rgn/planning/core/query_options.h>
 
 #include <algorithm>
 #include <cstddef>
@@ -17,7 +17,7 @@
 #include <stdexcept>
 #include <utility>
 
-namespace beyond_the_stars::formation_detail {
+namespace rgn::formation_detail {
 using Failure = query_detail::QueryFailure;
 namespace {
 constexpr double infinity = std::numeric_limits<double>::infinity();
@@ -181,4 +181,4 @@ NavigationFormationResult Alternatives::next(const QueryControl& control) {
     }
     return output_;
 }
-} // namespace beyond_the_stars::formation_detail
+} // namespace rgn::formation_detail

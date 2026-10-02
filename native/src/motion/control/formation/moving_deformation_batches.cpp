@@ -1,15 +1,15 @@
-#include <beyond_the_stars/motion/control/moving_deformation_candidates.h>
-#include <beyond_the_stars/motion/control/moving_formation_deformation.h>
-#include <beyond_the_stars/motion/control/moving_formation_work.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <rgn/motion/control/moving_deformation_candidates.h>
+#include <rgn/motion/control/moving_formation_deformation.h>
+#include <rgn/motion/control/moving_formation_work.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
 
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <limits>
 #include <utility>
-namespace beyond_the_stars::moving_formation_detail::deformation_detail {
+namespace rgn::moving_formation_detail::deformation_detail {
 namespace {
 float movementIncrement(const DeformationInput& in) {
     float step = in.work.settings.formation.spacing;
@@ -121,4 +121,4 @@ DeformationSpan reverseTransverseBatches(const DeformationInput& in) {
     return axisBatchesImpl(in, true, true);
 }
 
-} // namespace beyond_the_stars::moving_formation_detail::deformation_detail
+} // namespace rgn::moving_formation_detail::deformation_detail

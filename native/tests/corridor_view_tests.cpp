@@ -1,14 +1,14 @@
 
-#include <beyond_the_stars/native_api.h>
-#if defined(BEYONDTHESTARS_HAS_GROUND)
-    #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
+#include <rgn/native_api.h>
+#if defined(RGN_HAS_GROUND)
+    #include <rgn/navigation/ground/ground_navigation_provider.h>
 #endif
-#include <beyond_the_stars/ffi/queries/path_handle.h> // IWYU pragma: keep (opaque handle definition)
-#include <beyond_the_stars/motion/trajectory/ground_trajectory_constraint.h>
-#include <beyond_the_stars/motion/trajectory/motion_plan.h>
-#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
-#include <beyond_the_stars/planning/core/navigation_corridor.h>
-#include <beyond_the_stars/planning/core/navigation_path.h>
+#include <rgn/ffi/queries/path_handle.h> // IWYU pragma: keep (opaque handle definition)
+#include <rgn/motion/trajectory/ground_trajectory_constraint.h>
+#include <rgn/motion/trajectory/motion_plan.h>
+#include <rgn/navigation/foundation/navigation_domain.h>
+#include <rgn/planning/core/navigation_corridor.h>
+#include <rgn/planning/core/navigation_path.h>
 
 #include <cstddef>
 #include <cstdlib>
@@ -17,7 +17,7 @@
 #include <memory>
 
 namespace {
-using namespace beyond_the_stars;
+using namespace rgn;
 
 bool require(bool condition, const char* message) {
     if (!condition)
@@ -51,31 +51,31 @@ auto fixture() {
 bool checksAbiView() {
     // Construct a real C++-owned ABI path fixture so rebasing can be checked independently
     // of mesh generation. The capture itself still crosses the exported C implementation.
-    BtsNavigationPath source;
+    RgnNavigationPath source;
     source.value.points = {{{7, 1, 0}}, {{9, 3, 0}}};
     source.value.topology = {{0, 1, NavigationCorridorView{fixture(), 2, 1}}};
-    BtsNavigationCorridor* captured{};
-    if (bts_navigation_path_capture_corridor(&source, 0, &captured) != BTS_NAVIGATION_SUCCESS)
+    RgnNavigationCorridor* captured{};
+    if (rgn_navigation_path_capture_corridor(&source, 0, &captured) != RGN_NAVIGATION_SUCCESS)
         return false;
     source.value = {};
-    BtsNavigationCorridorInfo info = BTS_NAVIGATION_CORRIDOR_INFO_INIT;
-    BtsNavigationCorridorCell cell{};
-    BtsNavigationCorridorTriangle triangles[2]{};
-    BtsVec3 vertices[4]{};
-    bool ok = bts_navigation_corridor_get_info(captured, &info) == BTS_NAVIGATION_SUCCESS
+    RgnNavigationCorridorInfo info = RGN_NAVIGATION_CORRIDOR_INFO_INIT;
+    RgnNavigationCorridorCell cell{};
+    RgnNavigationCorridorTriangle triangles[2]{};
+    RgnVec3 vertices[4]{};
+    bool ok = rgn_navigation_corridor_get_info(captured, &info) == RGN_NAVIGATION_SUCCESS
               && info.vertex_count == 4 && info.triangle_count == 2 && info.cell_count == 1
               && info.first_path_point == 0 && info.last_path_point == 1;
     ok &= info.reference_frame == 23 && info.frame_revision == 7;
-    ok &= bts_navigation_corridor_copy_vertices(captured, 0, 4, vertices) == BTS_NAVIGATION_SUCCESS
+    ok &= rgn_navigation_corridor_copy_vertices(captured, 0, 4, vertices) == RGN_NAVIGATION_SUCCESS
           && vertices[0].x == 6 && vertices[3].x == 6;
     ok &=
-        bts_navigation_corridor_copy_triangles(captured, 0, 2, triangles) == BTS_NAVIGATION_SUCCESS
+        rgn_navigation_corridor_copy_triangles(captured, 0, 2, triangles) == RGN_NAVIGATION_SUCCESS
         && triangles[0].vertices[0] == 0 && triangles[0].vertices[1] == 1
         && triangles[0].vertices[2] == 2 && triangles[1].vertices[2] == 3;
-    ok &= bts_navigation_corridor_copy_cells(captured, 0, 1, &cell) == BTS_NAVIGATION_SUCCESS
+    ok &= rgn_navigation_corridor_copy_cells(captured, 0, 1, &cell) == RGN_NAVIGATION_SUCCESS
           && cell.reference == 3 && cell.first_vertex == 0 && cell.first_triangle == 0
           && cell.vertex_count == 4 && cell.triangle_count == 2 && cell.transition == 0;
-    bts_navigation_corridor_destroy(captured);
+    rgn_navigation_corridor_destroy(captured);
     return ok;
 }
 
@@ -101,7 +101,7 @@ bool checksSelectedValidation() {
 } // namespace
 
 int main() {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     auto data = fixture();
     const NavigationCorridorView first{data, 0, 1};
     const NavigationCorridorView last{data, 2, 1};

@@ -4,12 +4,12 @@
 #include <exception>
 #include <iostream>
 
-#include <bts_editor/presentation/camera.h>
+#include <rgn_editor/presentation/camera.h>
 
 #include "assertions.h"
-#include "bts_editor/geometry/scene_object.h"
+#include "rgn_editor/geometry/scene_object.h"
 namespace {
-using namespace bts_editor;
+using namespace rgn_editor;
 using editor_tests::require;
 float component(const Matrix& m, Vec3 p, std::size_t row) {
     return m[row] * p.x + m[4 + row] * p.y + m[8 + row] * p.z + m[12 + row];

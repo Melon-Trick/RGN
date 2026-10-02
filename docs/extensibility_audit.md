@@ -53,7 +53,7 @@ par callback sont deux capacités distinctes à vérifier.
 
 ## Contrats observés et écarts
 
-Les chemins abrégés partent de `native/include/beyond_the_stars/`.
+Les chemins abrégés partent de `native/include/rgn/`.
 
 | Famille | Contrat observé | Vérification / migration restante |
 | --- | --- | --- |
@@ -199,7 +199,7 @@ n’y sont pas livrés. ARCH-001 et les intégrations de coordination restent ou
 ### D* Lite et recherche CBS — 23 septembre 2026
 
 LPA* inverse et D* Lite sont deux stratégies du même solveur retenu, configurables
-par chaîne C++/Java et `BtsIncrementalSettings.algorithm` en C (ABI 1.77). Le
+par chaîne C++/Java et `RgnIncrementalSettings.algorithm` en C (ABI 1.77). Le
 préfixe historique reste accepté ; le garde conserve 445 fonctions et 39
 configurations. CBS partage le prédicat de collision des réservations pour les
 contraintes positives et l'occupation des buts, avec un oracle joint à trois

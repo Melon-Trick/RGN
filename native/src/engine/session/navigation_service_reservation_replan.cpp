@@ -1,17 +1,17 @@
-#include <beyond_the_stars/engine/session/navigation_service.h>
-#include <beyond_the_stars/engine/session/navigation_service_state.h>
-#include <beyond_the_stars/engine/session/reservation_replacement.h>
-#include <beyond_the_stars/engine/session/service_planning.h>
-#include <beyond_the_stars/motion/actions/navigation_action_system.h>
-#include <beyond_the_stars/motion/control/movement_controller.h>
-#include <beyond_the_stars/motion/control/navigation_reservation_recovery.h>
-#include <beyond_the_stars/motion/control/reservation_recovery_validation.h>
-#include <beyond_the_stars/motion/control/traffic_forecast.h>
-#include <beyond_the_stars/motion/control/traffic_schedule_score.h>
-#include <beyond_the_stars/motion/trajectory/motion_plan.h>
-#include <beyond_the_stars/planning/coordination/navigation_reservations.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/world/geometry/trajectory_constraint.h>
+#include <rgn/engine/session/navigation_service.h>
+#include <rgn/engine/session/navigation_service_state.h>
+#include <rgn/engine/session/reservation_replacement.h>
+#include <rgn/engine/session/service_planning.h>
+#include <rgn/motion/actions/navigation_action_system.h>
+#include <rgn/motion/control/movement_controller.h>
+#include <rgn/motion/control/navigation_reservation_recovery.h>
+#include <rgn/motion/control/reservation_recovery_validation.h>
+#include <rgn/motion/control/traffic_forecast.h>
+#include <rgn/motion/control/traffic_schedule_score.h>
+#include <rgn/motion/trajectory/motion_plan.h>
+#include <rgn/planning/coordination/navigation_reservations.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/world/geometry/trajectory_constraint.h>
 
 #include <chrono>
 #include <cstddef>
@@ -23,7 +23,7 @@
 #include <utility>
 #include <vector>
 
-namespace beyond_the_stars::engine_detail {
+namespace rgn::engine_detail {
 bool ServicePlanning::usesReservations(const NavigationService& service,
                                        NavigationAgentHandle handle) {
     const auto* agent =
@@ -191,4 +191,4 @@ ServicePlanning::replanReservations(NavigationService& service,
     implementation->nextRequest = nextRequest;
     return result;
 }
-} // namespace beyond_the_stars::engine_detail
+} // namespace rgn::engine_detail

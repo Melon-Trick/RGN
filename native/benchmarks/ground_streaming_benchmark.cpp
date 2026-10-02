@@ -1,4 +1,4 @@
-#include <beyond_the_stars/navigation/navigation.h>
+#include <rgn/navigation/navigation.h>
 
 #include <chrono>
 #include <cstddef>
@@ -12,9 +12,9 @@ namespace {
 
 constexpr std::size_t queryRepetitions = 32U;
 
-std::vector<beyond_the_stars::Triangle> makeGeometry() {
-    using beyond_the_stars::Triangle;
-    using beyond_the_stars::Vec3;
+std::vector<rgn::Triangle> makeGeometry() {
+    using rgn::Triangle;
+    using rgn::Vec3;
     std::vector<Triangle> triangles;
     triangles.reserve(250'000U);
     for (int y = 0; y < 250; ++y) {
@@ -38,7 +38,7 @@ double milliseconds(std::chrono::steady_clock::time_point started) {
 } // namespace
 
 int main() {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     using Clock = std::chrono::steady_clock;
     auto triangles = makeGeometry();
     TriangleSoup geometry(triangles);

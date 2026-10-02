@@ -1,18 +1,18 @@
-#include <beyond_the_stars/engine/navigation_engine.h>
-#include <beyond_the_stars/engine/navigation_engine_runtime.h>
-#include <beyond_the_stars/engine/navigation_engine_state.h>
-#include <beyond_the_stars/engine/navigation_engine_types.h>
-#include <beyond_the_stars/engine/session/service_planning.h>
-#include <beyond_the_stars/engine/temporary_obstacle_publication.h>
-#include <beyond_the_stars/engine/world/navigation_dynamic_occlusion.h>
-#include <beyond_the_stars/framework/memory/budget_allocator.h>
-#include <beyond_the_stars/navigation/foundation/navigation_shape.h>
-#include <beyond_the_stars/navigation/foundation/navigation_transform.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <rgn/engine/navigation_engine.h>
+#include <rgn/engine/navigation_engine_runtime.h>
+#include <rgn/engine/navigation_engine_state.h>
+#include <rgn/engine/navigation_engine_types.h>
+#include <rgn/engine/session/service_planning.h>
+#include <rgn/engine/temporary_obstacle_publication.h>
+#include <rgn/engine/world/navigation_dynamic_occlusion.h>
+#include <rgn/framework/memory/budget_allocator.h>
+#include <rgn/navigation/foundation/navigation_shape.h>
+#include <rgn/navigation/foundation/navigation_transform.h>
+#include <rgn/navigation/foundation/navigation_types.h>
 
-#if defined(BEYONDTHESTARS_HAS_GROUND)
-    #include <beyond_the_stars/engine/streaming/ground/ground_navigation_stream.h>
-    #include <beyond_the_stars/world/geometry/geometry_provider.h>
+#if defined(RGN_HAS_GROUND)
+    #include <rgn/engine/streaming/ground/ground_navigation_stream.h>
+    #include <rgn/world/geometry/geometry_provider.h>
 
     #include <functional>
     #include <limits>
@@ -28,10 +28,10 @@
 #include <stdexcept>
 #include <utility>
 
-namespace beyond_the_stars {
+namespace rgn {
 namespace {
 
-#if defined(BEYONDTHESTARS_HAS_GROUND)
+#if defined(RGN_HAS_GROUND)
 float distanceToBounds(Vec3 point, Aabb bounds) noexcept {
     const auto axisDistance = [](float value, float minimum, float maximum) {
         return value < minimum ? minimum - value : (value > maximum ? value - maximum : 0.0F);
@@ -174,7 +174,7 @@ void invalidateNavigationLocked(engine_detail::NavigationEngineState& state,
         state.localInvalidations.fetch_add(1, std::memory_order_relaxed);
 }
 
-#if defined(BEYONDTHESTARS_HAS_GROUND)
+#if defined(RGN_HAS_GROUND)
 // Called under operationMutex. Preserve dirty work on failure so the next invalidation can retry;
 // neither queue refusal nor a failed rebuild may permanently latch groundRebuildScheduled.
 void executeGroundRebuildLocked(engine_detail::NavigationEngineState& state) {
@@ -215,7 +215,7 @@ void scheduleGroundRebuild(engine_detail::NavigationEngineState& state,
 
 } // namespace
 
-#if defined(BEYONDTHESTARS_HAS_GROUND)
+#if defined(RGN_HAS_GROUND)
 GroundStreamingUpdate engine_detail::TemporaryObstaclePublication::synchronizeGround(
     const NavigationEngineState& state,
     const GroundNavigationStream& stream,
@@ -311,7 +311,7 @@ void NavigationEngine::notifyNavigationChanged(Aabb changedBounds) {
         std::scoped_lock operationLock(implementation_->operationMutex);
         invalidateNavigationLocked(*implementation_, changedBounds, true);
     }
-#if defined(BEYONDTHESTARS_HAS_GROUND)
+#if defined(RGN_HAS_GROUND)
     scheduleGroundRebuild(*implementation_);
 #endif
 }
@@ -405,7 +405,7 @@ NavigationTemporaryObstacleState NavigationEngine::observeTemporaryObstacle(
             invalidateNavigationLocked(*implementation_, changedBounds, true);
         }
     }
-#if defined(BEYONDTHESTARS_HAS_GROUND)
+#if defined(RGN_HAS_GROUND)
     scheduleGroundRebuild(*implementation_,
                           navigationChanged ? std::optional(changedBounds) : std::nullopt);
 #endif
@@ -434,11 +434,11 @@ bool NavigationEngine::removeTemporaryObstacle(NavigationTemporaryObstacleId obs
         }
     }
     if (integrated) {
-#if defined(BEYONDTHESTARS_HAS_GROUND)
+#if defined(RGN_HAS_GROUND)
         scheduleGroundRebuild(*implementation_, changedBounds);
 #endif
     }
     return true;
 }
 
-} // namespace beyond_the_stars
+} // namespace rgn

@@ -3,12 +3,12 @@
 #include <cstddef>
 #include <vector>
 
-#include <bts_editor/flow_view.h>
+#include <rgn_editor/flow_view.h>
 
-#include "beyond_the_stars/navigation/foundation/navigation_domain.h"
-#include "bts_editor/view/view_options.h"
 #include "draw_context.h"
-namespace bts_editor::rendering {
+#include "rgn/navigation/foundation/navigation_domain.h"
+#include "rgn_editor/view/view_options.h"
+namespace rgn_editor::rendering {
 void DrawContext::traffic() {
     if (!terrainEditor && scene.live() && scene.current() && view.show(Layer::traffic)) {
         color(Layer::traffic);
@@ -52,9 +52,8 @@ void DrawContext::flow() {
     }
 }
 void DrawContext::flowEntries(const FlowView& entry) {
-    const auto length = entry.domain == beyond_the_stars::navigation_domains::volume
-                            ? d.voxelSize * .6F
-                            : d.cellSize * 2.F;
+    const auto length =
+        entry.domain == rgn::navigation_domains::volume ? d.voxelSize * .6F : d.cellSize * 2.F;
     const auto& cells = entry.field->entries;
     const auto count = static_cast<std::size_t>(std::clamp(view.maximumFlowArrows, 16, 4096));
     const auto stride = cells.empty() ? 1 : 1 + (cells.size() - 1) / count;
@@ -66,4 +65,4 @@ void DrawContext::flowEntries(const FlowView& entry) {
                 vertex(point + lift);
         }
 }
-} // namespace bts_editor::rendering
+} // namespace rgn_editor::rendering

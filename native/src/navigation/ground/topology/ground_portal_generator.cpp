@@ -1,12 +1,12 @@
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
-#include <beyond_the_stars/navigation/ground/topology/ground_portal_generator.h>
-#include <beyond_the_stars/navigation/ground/topology/ground_portal_surface.h>
-#include <beyond_the_stars/navigation/ground/topology/ground_tile_coordinate.h>
-#include <beyond_the_stars/planning/core/navigation_corridor.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/planning/core/query_options.h>
-#include <beyond_the_stars/world/topology/navigation_transition_portal.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/navigation/ground/ground_navigation_provider.h>
+#include <rgn/navigation/ground/topology/ground_portal_generator.h>
+#include <rgn/navigation/ground/topology/ground_portal_surface.h>
+#include <rgn/navigation/ground/topology/ground_tile_coordinate.h>
+#include <rgn/planning/core/navigation_corridor.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/query_options.h>
+#include <rgn/world/topology/navigation_transition_portal.h>
 
 #include <algorithm>
 #include <array>
@@ -21,7 +21,7 @@
 #include <utility>
 #include <vector>
 
-namespace beyond_the_stars::ground::portal_detail {
+namespace rgn::ground::portal_detail {
 namespace {
 
 struct PreparedTile {
@@ -319,4 +319,4 @@ std::vector<PortalConnection> generatePortals(std::span<const PortalTile> tiles,
     return created;
 }
 
-} // namespace beyond_the_stars::ground::portal_detail
+} // namespace rgn::ground::portal_detail

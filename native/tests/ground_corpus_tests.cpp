@@ -1,4 +1,4 @@
-#include <beyond_the_stars/navigation/navigation.h>
+#include <rgn/navigation/navigation.h>
 
 #include <algorithm>
 #include <array>
@@ -24,9 +24,9 @@
 #include "ground_path_support.h"
 
 namespace {
-using namespace beyond_the_stars;
+using namespace rgn;
 
-using bts_scene::readObj;
+using rgn_scene::readObj;
 
 // The borrowed provider outlives this synchronous batch; production users retain an owning handle.
 void verifyBatch(INavigationProvider& source,

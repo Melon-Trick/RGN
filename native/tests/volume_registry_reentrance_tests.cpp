@@ -1,5 +1,5 @@
-#include <beyond_the_stars/engine/world/volume_registry.h>
-#include <beyond_the_stars/world/volume/volume.h>
+#include <rgn/engine/world/volume_registry.h>
+#include <rgn/world/volume/volume.h>
 
 #include <array>
 #include <cstddef>
@@ -10,7 +10,7 @@
 #include <string_view>
 #include <utility>
 
-using namespace beyond_the_stars;
+using namespace rgn;
 namespace {
 void require(bool value, const char* message) {
     if (!value)

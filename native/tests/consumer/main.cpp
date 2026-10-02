@@ -1,6 +1,6 @@
-#include <beyond_the_stars/navigation/navigation.h>
-#include <beyond_the_stars/planning/post_processing/navigation_path_post_processor.h>
-#include <beyond_the_stars/world/volume/volume.h>
+#include <rgn/navigation/navigation.h>
+#include <rgn/planning/post_processing/navigation_path_post_processor.h>
+#include <rgn/world/volume/volume.h>
 
 #include <array>
 #include <chrono>
@@ -9,7 +9,7 @@
 #include <vector>
 
 int main() {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     constexpr NavDomain customDomain = NavDomain::fromName("consumer.custom-domain");
     constexpr NavAction customAction = NavAction::fromName("consumer.custom-action");
     NavigationAgentProfile agent;
@@ -46,7 +46,7 @@ int main() {
 
     NavigationPluginHost pluginHost{
         {&planners, &costs, &constraints, &heuristics, &providers, nullptr}};
-    auto plugin = pluginHost.load(BTS_CONSUMER_PLUGIN_PATH);
+    auto plugin = pluginHost.load(RGN_CONSUMER_PLUGIN_PATH);
     if (!plugin || plugin.plugin->extensions.planners.size() != 1)
         return 18;
     NavigationPipelineRequest pluginRequest;

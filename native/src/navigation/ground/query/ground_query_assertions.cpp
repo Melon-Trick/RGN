@@ -1,6 +1,6 @@
 //
 // Copyright (c) 2009-2010 Mikko Mononen memon@inside.org
-// Substantially modified by BeyondTheStars contributors in 2026.
+// Substantially modified by RGN contributors in 2026.
 //
 // This software is provided 'as-is', without any express or implied
 // warranty.  In no event will the authors be held liable for any damages
@@ -18,16 +18,16 @@
 //
 #include "ground_query_assertions.h"
 
-#ifndef BTS_GROUND_BUILD_DISABLE_ASSERTS
+#ifndef RGN_GROUND_BUILD_DISABLE_ASSERTS
 
-static btsGroundQueryAssertFailFunc* sAssertFailFunc = 0;
+static rgnGroundQueryAssertFailFunc* sAssertFailFunc = 0;
 
-void btsGroundQueryAssertFailSetCustom(btsGroundQueryAssertFailFunc *assertFailFunc)
+void rgnGroundQueryAssertFailSetCustom(rgnGroundQueryAssertFailFunc *assertFailFunc)
 {
 	sAssertFailFunc = assertFailFunc;
 }
 
-btsGroundQueryAssertFailFunc* btsGroundQueryAssertFailGetCustom()
+rgnGroundQueryAssertFailFunc* rgnGroundQueryAssertFailGetCustom()
 {
 	return sAssertFailFunc;
 }

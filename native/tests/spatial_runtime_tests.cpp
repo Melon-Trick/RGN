@@ -1,6 +1,6 @@
-#include <beyond_the_stars/navigation/navigation.h>
-#include <beyond_the_stars/navigation/providers/volume_navigation_provider.h>
-#include <beyond_the_stars/world/geometry/trajectory_constraint.h>
+#include <rgn/navigation/navigation.h>
+#include <rgn/navigation/providers/volume_navigation_provider.h>
+#include <rgn/world/geometry/trajectory_constraint.h>
 
 #include <array>
 #include <cmath>
@@ -22,18 +22,17 @@ bool require(bool condition, const char* message) {
     return condition;
 }
 
-class BoxProvider final : public beyond_the_stars::INavigationProvider {
+class BoxProvider final : public rgn::INavigationProvider {
 public:
-    BoxProvider(beyond_the_stars::Aabb bounds, beyond_the_stars::NavDomain domain)
-        : bounds_(bounds), domain_(domain) {}
+    BoxProvider(rgn::Aabb bounds, rgn::NavDomain domain) : bounds_(bounds), domain_(domain) {}
 
-    beyond_the_stars::NavDomain domain() const noexcept override {
+    rgn::NavDomain domain() const noexcept override {
         return domain_;
     }
     bool valid() const noexcept override {
         return bounds_.valid();
     }
-    beyond_the_stars::Aabb bounds() const noexcept override {
+    rgn::Aabb bounds() const noexcept override {
         return bounds_;
     }
     std::uint64_t revision() const noexcept override {
@@ -42,10 +41,9 @@ public:
     void revise() noexcept {
         ++revision_;
     }
-    beyond_the_stars::PathResult findPath(beyond_the_stars::Vec3 start,
-                                          beyond_the_stars::Vec3 goal,
-                                          const beyond_the_stars::QueryOptions&) const override {
-        using namespace beyond_the_stars;
+    rgn::PathResult
+    findPath(rgn::Vec3 start, rgn::Vec3 goal, const rgn::QueryOptions&) const override {
+        using namespace rgn;
         if (!bounds_.contains(start, 1.0e-4F) || !bounds_.contains(goal, 1.0e-4F))
             return {PathStatus::noPath, {}, "outside provider"};
         Path path;
@@ -56,29 +54,27 @@ public:
     }
 
 private:
-    beyond_the_stars::Aabb bounds_;
-    beyond_the_stars::NavDomain domain_;
+    rgn::Aabb bounds_;
+    rgn::NavDomain domain_;
     std::uint64_t revision_{};
 };
 
-class GuidedPublicationConstraint final : public beyond_the_stars::TrajectoryConstraint {
+class GuidedPublicationConstraint final : public rgn::TrajectoryConstraint {
 public:
     explicit GuidedPublicationConstraint(const TrajectoryConstraint& collision,
                                          std::function<void()> mutation = {})
         : collision_(collision), mutation_(std::move(mutation)) {}
-    beyond_the_stars::TrajectoryConstraintStamp stamp() const override {
+    rgn::TrajectoryConstraintStamp stamp() const override {
         auto result = collision_.stamp();
         ++stampCalls;
         if (changeAfterValidation && stampCalls >= 4)
             ++result.revision;
         return result;
     }
-    bool contains(beyond_the_stars::Vec3 point) const override {
+    bool contains(rgn::Vec3 point) const override {
         return collision_.contains(point);
     }
-    bool permitsSegment(beyond_the_stars::Vec3 start,
-                        beyond_the_stars::Vec3 end,
-                        float radius) const override {
+    bool permitsSegment(rgn::Vec3 start, rgn::Vec3 end, float radius) const override {
         if (mutation_) {
             auto mutate = std::move(mutation_);
             mutation_ = {};
@@ -97,7 +93,7 @@ private:
 } // namespace
 
 int main() {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     bool ok = true;
 
     NavigationMotionModelRegistry motionModels;
@@ -431,7 +427,7 @@ int main() {
     ok &= require(jumpPlanner.transitions().size() == beforeInvalid,
                   "abandoned outer publication must roll back generated links");
 
-#if defined(BEYONDTHESTARS_HAS_AVOIDANCE)
+#if defined(RGN_HAS_AVOIDANCE)
     ContextSteeringSystem steering;
     const auto obstacle = steering.addObstacle(
         {2.0F, 2.0F, 2.0F}, NavigationShape::orientedBox({1.0F, 0.5F, 0.5F}), {0.25F, 0.0F, 0.0F});

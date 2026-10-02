@@ -1,5 +1,5 @@
-#include <beyond_the_stars/motion/control/reservation_cbs_option_domain.h>
-#include <beyond_the_stars/motion/control/reservation_cbs_relative_domain.h>
+#include <rgn/motion/control/reservation_cbs_option_domain.h>
+#include <rgn/motion/control/reservation_cbs_relative_domain.h>
 
 #include <array>
 #include <cmath>
@@ -14,17 +14,17 @@
 #include <stdexcept>
 #include <vector>
 
-#include "beyond_the_stars/motion/control/navigation_reservation_catalog.h"
-#include "beyond_the_stars/motion/control/navigation_reservation_recovery.h"
-#include "beyond_the_stars/motion/control/reservation_candidate_view.h"
-#include "beyond_the_stars/motion/control/reservation_cbs_search.h"
-#include "beyond_the_stars/motion/control/reservation_delay_bands.h"
-#include "beyond_the_stars/motion/control/reservation_forecast_identity.h"
-#include "beyond_the_stars/motion/control/reservation_pair_cost_bounds.h"
-#include "beyond_the_stars/planning/core/navigation_pathing_types.h"
-#include "beyond_the_stars/planning/core/query_failure.h"
-using namespace beyond_the_stars;
-using namespace beyond_the_stars::coordination_detail;
+#include "rgn/motion/control/navigation_reservation_catalog.h"
+#include "rgn/motion/control/navigation_reservation_recovery.h"
+#include "rgn/motion/control/reservation_candidate_view.h"
+#include "rgn/motion/control/reservation_cbs_search.h"
+#include "rgn/motion/control/reservation_delay_bands.h"
+#include "rgn/motion/control/reservation_forecast_identity.h"
+#include "rgn/motion/control/reservation_pair_cost_bounds.h"
+#include "rgn/planning/core/navigation_pathing_types.h"
+#include "rgn/planning/core/query_failure.h"
+using namespace rgn;
+using namespace rgn::coordination_detail;
 namespace {
 void require(bool value, const char* message) {
     if (!value)

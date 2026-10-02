@@ -1,15 +1,15 @@
-#include <beyond_the_stars/engine/streaming/ground/ground_navigation_stream.h>
-#include <beyond_the_stars/engine/streaming/ground/ground_navigation_stream_state.h>
-#include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
-#include <beyond_the_stars/navigation/ground/topology/ground_portal_generator.h>
-#include <beyond_the_stars/planning/core/navigation_domain_route.h>
-#include <beyond_the_stars/planning/multi_domain/multi_domain_planner.h>
+#include <rgn/engine/streaming/ground/ground_navigation_stream.h>
+#include <rgn/engine/streaming/ground/ground_navigation_stream_state.h>
+#include <rgn/navigation/ground/ground_navigation_provider.h>
+#include <rgn/navigation/ground/topology/ground_portal_generator.h>
+#include <rgn/planning/core/navigation_domain_route.h>
+#include <rgn/planning/multi_domain/multi_domain_planner.h>
 
 #include <stdexcept>
 #include <utility>
 #include <vector>
 
-namespace beyond_the_stars {
+namespace rgn {
 
 std::vector<NavTransitionId>
 GroundNavigationStream::Implementation::rebuildPortals(const TileMap& candidates,
@@ -41,4 +41,4 @@ GroundNavigationStream::Implementation::rebuildPortals(const TileMap& candidates
     return created;
 }
 
-} // namespace beyond_the_stars
+} // namespace rgn

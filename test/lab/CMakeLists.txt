@@ -1,4 +1,4 @@
-add_executable(beyond-the-stars.lab
+add_executable(rgn.lab
     src/lab_runner.cpp
     src/obstacle_motion.cpp
     src/physics_world.cpp
@@ -8,26 +8,26 @@ add_executable(beyond-the-stars.lab
     src/geometry/box.cpp
     src/main.cpp)
 
-target_compile_features(beyond-the-stars.lab PRIVATE cxx_std_20)
-target_include_directories(beyond-the-stars.lab PRIVATE include)
-target_include_directories(beyond-the-stars.lab SYSTEM PRIVATE
+target_compile_features(rgn.lab PRIVATE cxx_std_20)
+target_include_directories(rgn.lab PRIVATE include)
+target_include_directories(rgn.lab SYSTEM PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/../integrations/jolt)
-target_link_libraries(beyond-the-stars.lab PRIVATE
-    BeyondTheStars::Native
+target_link_libraries(rgn.lab PRIVATE
+    RGN::Native
     Jolt
     nlohmann_json::nlohmann_json)
-bts_enable_clang_tidy(beyond-the-stars.lab)
-bts_enable_owned_warnings(beyond-the-stars.lab)
+rgn_enable_clang_tidy(rgn.lab)
+rgn_enable_owned_warnings(rgn.lab)
 
-function(bts_add_lab_scenario scenario)
+function(rgn_add_lab_scenario scenario)
     get_filename_component(scenario_id "${scenario}" NAME_WE)
     string(REPLACE "_" "-" test_id "${scenario_id}")
-    add_test(NAME beyond-the-stars.lab-${test_id}
-        COMMAND beyond-the-stars.lab
+    add_test(NAME rgn.lab-${test_id}
+        COMMAND rgn.lab
             --scenario "${scenario}"
             --output ${CMAKE_CURRENT_BINARY_DIR}/artifacts/${scenario_id}
             --headless)
-    set_tests_properties(beyond-the-stars.lab-${test_id} PROPERTIES
+    set_tests_properties(rgn.lab-${test_id} PROPERTIES
         LABELS "lab;physics;navigation"
         TIMEOUT 60)
 endfunction()
@@ -36,6 +36,6 @@ file(GLOB lab_scenarios CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/scenarios/*.json")
 foreach(scenario IN LISTS lab_scenarios)
     if(NOT scenario MATCHES "\\.schema\\.json$")
-        bts_add_lab_scenario(${scenario})
+        rgn_add_lab_scenario(${scenario})
     endif()
 endforeach()

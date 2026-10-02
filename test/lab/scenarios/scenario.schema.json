@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://beyond-the-stars.dev/schemas/test-lab-scenario-v2.json",
-  "title": "BeyondTheStars closed-loop laboratory scenario",
+  "$id": "https://rgn.dev/schemas/test-lab-scenario-v2.json",
+  "title": "RGN closed-loop laboratory scenario",
   "type": "object",
   "additionalProperties": false,
   "required": [

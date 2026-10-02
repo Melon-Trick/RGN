@@ -6,8 +6,8 @@ En Java, `query.traversal(new TraversalPolicy(fixed, slope, action))` configure
 les trois valeurs depuis `QuerySetup`. Les poids doivent être finis et positifs
 ou nuls ; chaque provider conserve ses capacités et refuse les options absentes.
 
-Le suffixe `costs` de `BtsNavigationObservedPathQuery` est indépendant de
-l'observer facultatif. Le préfixe `BtsNavigationPathQuery` reste de 200 octets :
+Le suffixe `costs` de `RgnNavigationObservedPathQuery` est indépendant de
+l'observer facultatif. Le préfixe `RgnNavigationPathQuery` reste de 200 octets :
 les descripteurs embarqués dans les plugins ne changent pas. L'asynchrone utilise
 son propre suffixe, sans interpréter les champs de priorité comme une extension
 du chemin. Les anciennes tailles conservent les poids nuls.

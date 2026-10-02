@@ -73,18 +73,18 @@ retenu immuable, alloue avant publication. Les copies et pas refusent les prefix
 ou plages invalides sans sortie partielle.
 
 ```c
-BtsExecutionControl control = BTS_EXECUTION_CONTROL_INIT;
+RgnExecutionControl control = RGN_EXECUTION_CONTROL_INIT;
 control.memory_budget = shared_budget; /* emprunte pour l'appel */
 control.cancellation = cancellation;
 control.maximum_seconds = 2.0;
-BtsMovingFormationSettings settings = BTS_MOVING_FORMATION_SETTINGS_INIT;
-settings.execution_mode = BTS_MOVING_FORMATION_EXECUTION_CONTINUOUS;
+RgnMovingFormationSettings settings = RGN_MOVING_FORMATION_SETTINGS_INIT;
+settings.execution_mode = RGN_MOVING_FORMATION_EXECUTION_CONTINUOUS;
 settings.execution = &control;
-BtsMovingFormation* result = NULL;
-BtsNavigationStatus status = bts_navigation_moving_formation_build(
+RgnMovingFormation* result = NULL;
+RgnNavigationStatus status = rgn_navigation_moving_formation_build(
     &settings, members, member_count, guide, guide_count, table, revision, &result);
-/* Verifier status puis BtsMovingFormationInfo.status avant execution. */
-bts_navigation_moving_formation_destroy(result);
+/* Verifier status puis RgnMovingFormationInfo.status avant execution. */
+rgn_navigation_moving_formation_destroy(result);
 ```
 
 `QueryControl` en C++ et `ExecutionControl` en C/Java partagent annulation,

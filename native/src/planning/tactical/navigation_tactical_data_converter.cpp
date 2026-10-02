@@ -1,8 +1,8 @@
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/tactical/navigation_tactical_data_converter.h>
-#include <beyond_the_stars/world/raycasting/navigation_raycaster.h>
-#include <beyond_the_stars/world/spatial/spatial_math.h>
-#include <beyond_the_stars/world/volume/volume.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/tactical/navigation_tactical_data_converter.h>
+#include <rgn/world/raycasting/navigation_raycaster.h>
+#include <rgn/world/spatial/spatial_math.h>
+#include <rgn/world/volume/volume.h>
 
 #include <algorithm>
 #include <cmath>
@@ -13,7 +13,7 @@
 #include <utility>
 #include <vector>
 
-namespace beyond_the_stars {
+namespace rgn {
 namespace {
 bool eraseBox(std::unordered_set<Int3, Int3Hash>& free, Int3 first, Int3 last) {
     for (std::int32_t z = first.z; z <= last.z; ++z)
@@ -155,4 +155,4 @@ NavigationTacticalDataConverter::build(const Volume& volume,
     return {TacticalBuildStatus::success, std::move(data), {}};
 }
 
-} // namespace beyond_the_stars
+} // namespace rgn

@@ -1,12 +1,12 @@
-#include <beyond_the_stars/engine/streaming/ground/ground_navigation_stream.h>
-#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/planning/core/query_options.h>
-#include <beyond_the_stars/planning/multi_domain/multi_domain_planner.h>
-#include <beyond_the_stars/planning/multi_domain/navigation_transition_generator.h>
-#include <beyond_the_stars/world/geometry/triangle_soup.h>
+#include <rgn/engine/streaming/ground/ground_navigation_stream.h>
+#include <rgn/navigation/foundation/navigation_domain.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/navigation/ground/ground_navigation_provider.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/query_options.h>
+#include <rgn/planning/multi_domain/multi_domain_planner.h>
+#include <rgn/planning/multi_domain/navigation_transition_generator.h>
+#include <rgn/world/geometry/triangle_soup.h>
 
 #include <atomic>
 #include <cstddef>
@@ -26,7 +26,7 @@ std::atomic_bool armed;
 std::atomic_bool failed;
 std::atomic_size_t remaining;
 bool background;
-const beyond_the_stars::GroundNavigationStream* refinementStream;
+const rgn::GroundNavigationStream* refinementStream;
 std::uint64_t coarseBaseRevision;
 
 void arm(std::size_t ordinal, bool worker) {
@@ -47,26 +47,24 @@ bool require(bool condition, const char* message) {
     return condition;
 }
 
-class Box final : public beyond_the_stars::INavigationProvider {
+class Box final : public rgn::INavigationProvider {
 public:
-    beyond_the_stars::NavDomain domain() const noexcept override {
-        return beyond_the_stars::navigation_domains::ground;
+    rgn::NavDomain domain() const noexcept override {
+        return rgn::navigation_domains::ground;
     }
     bool valid() const noexcept override {
         return true;
     }
-    beyond_the_stars::Aabb bounds() const noexcept override {
+    rgn::Aabb bounds() const noexcept override {
         return {{0, 0, 0}, {8, 8, 8}};
     }
-    beyond_the_stars::PathResult findPath(beyond_the_stars::Vec3,
-                                          beyond_the_stars::Vec3,
-                                          const beyond_the_stars::QueryOptions&) const override {
+    rgn::PathResult findPath(rgn::Vec3, rgn::Vec3, const rgn::QueryOptions&) const override {
         return {};
     }
 };
 
 bool graphFailures(bool automatic) {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     std::size_t failures{};
     for (std::size_t ordinal = 0; ordinal < 2048; ++ordinal) {
         NavigationTransitionGenerationSettings generation;
@@ -121,13 +119,13 @@ bool graphFailures(bool automatic) {
     return false;
 }
 
-beyond_the_stars::TriangleSoup floor(float height) {
-    return beyond_the_stars::TriangleSoup({{{0, 0, height}, {8, 4, height}, {0, 4, height}},
-                                           {{0, 0, height}, {8, 0, height}, {8, 4, height}}});
+rgn::TriangleSoup floor(float height) {
+    return rgn::TriangleSoup({{{0, 0, height}, {8, 4, height}, {0, 4, height}},
+                              {{0, 0, height}, {8, 0, height}, {8, 4, height}}});
 }
 
 bool streamFailures(bool refinement, bool launch = false) {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     GroundBuildSettings build;
     build.cellSize = 0.25F;
     build.agentRadius = 0.25F;

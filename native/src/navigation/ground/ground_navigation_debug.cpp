@@ -1,6 +1,6 @@
-#include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
-#include <beyond_the_stars/navigation/ground/ground_navigation_state.h>
-#include <beyond_the_stars/navigation/ground/topology/ground_portal_surface.h>
+#include <rgn/navigation/ground/ground_navigation_provider.h>
+#include <rgn/navigation/ground/ground_navigation_state.h>
+#include <rgn/navigation/ground/topology/ground_portal_surface.h>
 
 #include <algorithm>
 #include <cstddef>
@@ -10,7 +10,7 @@
 #include <mutex>
 #include <unordered_set>
 
-namespace beyond_the_stars {
+namespace rgn {
 
 std::shared_ptr<const NavigationCorridorSnapshot> GroundNavigationProvider::debugSurface() const {
     return ground::portal_detail::SurfaceAccess::capture(*this);
@@ -36,15 +36,15 @@ GroundDebugSnapshot GroundNavigationProvider::debugSnapshot() const {
     snapshot.hasProjectedGoal = trace.hasProjectedGoal;
     snapshot.corridorPolygonCount = trace.corridor.size();
 
-    const std::unordered_set<btsGroundQueryPolyRef> corridor(trace.corridor.begin(),
+    const std::unordered_set<rgnGroundQueryPolyRef> corridor(trace.corridor.begin(),
                                                              trace.corridor.end());
-    const std::unordered_set<btsGroundQueryPolyRef> explored(trace.explored.begin(),
+    const std::unordered_set<rgnGroundQueryPolyRef> explored(trace.explored.begin(),
                                                              trace.explored.end());
-    const btsGroundQueryPolyRef frontierReference =
+    const rgnGroundQueryPolyRef frontierReference =
         trace.corridor.empty() ? 0 : trace.corridor.back();
-    const btsGroundQueryNavMesh* navigationMesh = implementation_->mesh;
+    const rgnGroundQueryNavMesh* navigationMesh = implementation_->mesh;
     for (int tileIndex = 0; tileIndex < navigationMesh->getMaxTiles(); ++tileIndex) {
-        const btsGroundQueryMeshTile* tile = navigationMesh->getTile(tileIndex);
+        const rgnGroundQueryMeshTile* tile = navigationMesh->getTile(tileIndex);
         if (!tile || !tile->header)
             continue;
         GroundDebugTile debugTile;
@@ -55,11 +55,11 @@ GroundDebugSnapshot GroundNavigationProvider::debugSnapshot() const {
         debugTile.layer = tile->header->layer;
         debugTile.firstPolygon = snapshot.polygons.size();
 
-        const btsGroundQueryPolyRef base = navigationMesh->getPolyRefBase(tile);
+        const rgnGroundQueryPolyRef base = navigationMesh->getPolyRefBase(tile);
         const int groundPolygonCount = std::min(tile->header->polyCount, tile->header->offMeshBase);
         for (int polygonIndex = 0; polygonIndex < groundPolygonCount; ++polygonIndex) {
-            const btsGroundQueryPoly& polygon = tile->polys[polygonIndex];
-            if (polygon.getType() != BTS_GROUND_QUERY_POLYTYPE_GROUND)
+            const rgnGroundQueryPoly& polygon = tile->polys[polygonIndex];
+            if (polygon.getType() != RGN_GROUND_QUERY_POLYTYPE_GROUND)
                 continue;
             GroundDebugPolygon debugPolygon;
             if (static_cast<std::size_t>(polygonIndex) < implementation_->polygonRegions.size())
@@ -67,10 +67,10 @@ GroundDebugSnapshot GroundNavigationProvider::debugSnapshot() const {
                     implementation_->polygonRegions[static_cast<std::size_t>(polygonIndex)];
             debugPolygon.vertexCount = polygon.vertCount;
             debugPolygon.reference =
-                static_cast<std::uint64_t>(base | static_cast<btsGroundQueryPolyRef>(polygonIndex));
+                static_cast<std::uint64_t>(base | static_cast<rgnGroundQueryPolyRef>(polygonIndex));
             debugPolygon.area = polygon.getArea();
-            const btsGroundQueryPolyRef reference =
-                static_cast<btsGroundQueryPolyRef>(debugPolygon.reference);
+            const rgnGroundQueryPolyRef reference =
+                static_cast<rgnGroundQueryPolyRef>(debugPolygon.reference);
             debugPolygon.explored = explored.contains(reference);
             debugPolygon.corridor = corridor.contains(reference);
             debugPolygon.start = reference == trace.startReference;
@@ -90,16 +90,16 @@ GroundDebugSnapshot GroundNavigationProvider::debugSnapshot() const {
         snapshot.tiles.push_back(debugTile);
 
         for (int linkIndex = 0; linkIndex < tile->header->offMeshConCount; ++linkIndex) {
-            const btsGroundQueryOffMeshConnection& link = tile->offMeshCons[linkIndex];
-            const btsGroundQueryPolyRef reference =
-                base | static_cast<btsGroundQueryPolyRef>(link.poly);
+            const rgnGroundQueryOffMeshConnection& link = tile->offMeshCons[linkIndex];
+            const rgnGroundQueryPolyRef reference =
+                base | static_cast<rgnGroundQueryPolyRef>(link.poly);
             bool startAttached = false;
             bool endAttached = false;
-            const btsGroundQueryPoly& linkPolygon = tile->polys[link.poly];
+            const rgnGroundQueryPoly& linkPolygon = tile->polys[link.poly];
             for (unsigned int queryLinkIndex = linkPolygon.firstLink;
-                 queryLinkIndex != BTS_GROUND_QUERY_NULL_LINK
+                 queryLinkIndex != RGN_GROUND_QUERY_NULL_LINK
                  && queryLinkIndex < static_cast<unsigned int>(tile->header->maxLinkCount);) {
-                const btsGroundQueryLink& queryLink = tile->links[queryLinkIndex];
+                const rgnGroundQueryLink& queryLink = tile->links[queryLinkIndex];
                 if (queryLink.ref != 0) {
                     startAttached = startAttached || queryLink.edge == 0;
                     endAttached = endAttached || queryLink.edge == 1;
@@ -110,7 +110,7 @@ GroundDebugSnapshot GroundNavigationProvider::debugSnapshot() const {
                                       {link.pos[3], link.pos[5], link.pos[4]},
                                       link.rad,
                                       link.userId,
-                                      (link.flags & BTS_GROUND_QUERY_OFFMESH_CON_BIDIR) != 0,
+                                      (link.flags & RGN_GROUND_QUERY_OFFMESH_CON_BIDIR) != 0,
                                       corridor.contains(reference),
                                       startAttached,
                                       endAttached});
@@ -122,4 +122,4 @@ GroundDebugSnapshot GroundNavigationProvider::debugSnapshot() const {
     return snapshot;
 }
 
-} // namespace beyond_the_stars
+} // namespace rgn

@@ -1,8 +1,8 @@
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/test_lab/obstacle_motion.h>
-#include <beyond_the_stars/test_lab/physics_world.h>
-#include <beyond_the_stars/test_lab/scenario.h>
-#include <beyond_the_stars/test_lab/terrain.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/test_lab/obstacle_motion.h>
+#include <rgn/test_lab/physics_world.h>
+#include <rgn/test_lab/scenario.h>
+#include <rgn/test_lab/terrain.h>
 
 #include <atomic>
 #include <cmath>
@@ -44,7 +44,7 @@
 #include <Jolt/Physics/PhysicsSystem.h>
 #include <Jolt/RegisterTypes.h>
 
-namespace beyond_the_stars::test_lab {
+namespace rgn::test_lab {
 namespace {
 
 namespace object_layers {
@@ -344,4 +344,4 @@ const std::string& PhysicsWorld::error() const noexcept {
     return implementation_->error;
 }
 
-} // namespace beyond_the_stars::test_lab
+} // namespace rgn::test_lab

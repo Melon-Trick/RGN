@@ -1,18 +1,18 @@
-#include <beyond_the_stars/ffi/coordination/native_api_coordination_internal.h> // IWYU pragma: keep (opaque reservation handle)
-#include <beyond_the_stars/ffi/framework/transport/error_boundary.h>
-#include <beyond_the_stars/ffi/framework/transport/structure_access.h>
-#include <beyond_the_stars/ffi/motion/actions/native_action_trajectory_handle.h> // IWYU pragma: keep (opaque handle definition)
-#include <beyond_the_stars/ffi/motion/actions/native_api_action_shared.h>
-#include <beyond_the_stars/ffi/motion/motion_conversion.h>
-#include <beyond_the_stars/ffi/motion/native_api_schedule_shared.h>
-#include <beyond_the_stars/ffi/world/vector_conversion.h>
-#include <beyond_the_stars/motion/actions/navigation_action_schedule.h>
-#include <beyond_the_stars/motion/actions/navigation_action_trajectory.h>
-#include <beyond_the_stars/motion/actions/navigation_reserved_action.h>
-#include <beyond_the_stars/motion/control/movement_controller.h>
-#include <beyond_the_stars/motion/control/navigation_reservation_execution.h>
-#include <beyond_the_stars/native_api.h>
-#include <beyond_the_stars/planning/coordination/navigation_reservations.h>
+#include <rgn/ffi/coordination/native_api_coordination_internal.h> // IWYU pragma: keep (opaque reservation handle)
+#include <rgn/ffi/framework/transport/error_boundary.h>
+#include <rgn/ffi/framework/transport/structure_access.h>
+#include <rgn/ffi/motion/actions/native_action_trajectory_handle.h> // IWYU pragma: keep (opaque handle definition)
+#include <rgn/ffi/motion/actions/native_api_action_shared.h>
+#include <rgn/ffi/motion/motion_conversion.h>
+#include <rgn/ffi/motion/native_api_schedule_shared.h>
+#include <rgn/ffi/world/vector_conversion.h>
+#include <rgn/motion/actions/navigation_action_schedule.h>
+#include <rgn/motion/actions/navigation_action_trajectory.h>
+#include <rgn/motion/actions/navigation_reserved_action.h>
+#include <rgn/motion/control/movement_controller.h>
+#include <rgn/motion/control/navigation_reservation_execution.h>
+#include <rgn/native_api.h>
+#include <rgn/planning/coordination/navigation_reservations.h>
 
 #include <cstddef>
 #include <cstdint>
@@ -22,13 +22,13 @@
 #include <span>
 #include <string_view>
 #include <utility>
-using namespace beyond_the_stars;
-using namespace beyond_the_stars::ffi_detail;
-BtsNavigationStatus BTS_NATIVE_CALL
-bts_action_trajectory_create(const BtsMotionPlanActionInfo* action,
-                             const BtsVec3* guide,
+using namespace rgn;
+using namespace rgn::ffi_detail;
+RgnNavigationStatus RGN_NATIVE_CALL
+rgn_action_trajectory_create(const RgnMotionPlanActionInfo* action,
+                             const RgnVec3* guide,
                              uint64_t maximumGuidePoints,
-                             BtsActionTrajectory** output,
+                             RgnActionTrajectory** output,
                              float* duration) {
     if (output)
         *output = nullptr;
@@ -37,66 +37,66 @@ bts_action_trajectory_create(const BtsMotionPlanActionInfo* action,
         || action->guide_point_count > std::numeric_limits<std::size_t>::max()
         || maximumGuidePoints > std::numeric_limits<std::size_t>::max()
         || (action->guide_point_count && !guide))
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid action trajectory input");
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid action trajectory input");
     if (action->guide_point_count > maximumGuidePoints)
-        return fail(BTS_NAVIGATION_BUDGET_EXCEEDED, "action trajectory guide budget exceeded");
-    if (action->motion == BTS_NAVIGATION_TRANSITION_UNCONSTRAINED)
-        return fail(BTS_NAVIGATION_NOT_SUPPORTED,
+        return fail(RGN_NAVIGATION_BUDGET_EXCEEDED, "action trajectory guide budget exceeded");
+    if (action->motion == RGN_NAVIGATION_TRANSITION_UNCONSTRAINED)
+        return fail(RGN_NAVIGATION_NOT_SUPPORTED,
                     "unconstrained action requires a host trajectory");
-    return protect([&]() -> BtsNavigationStatus {
+    return protect([&]() -> RgnNavigationStatus {
         auto constraint = readActionConstraint(
             *action, std::span{guide, static_cast<std::size_t>(action->guide_point_count)});
         if (!constraint)
-            return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid action envelope");
+            return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid action envelope");
         auto value = makeActionTrajectory(convert(action->takeoff),
                                           convert(action->landing),
                                           *constraint,
                                           static_cast<std::size_t>(maximumGuidePoints));
         if (!value)
-            return fail(BTS_NAVIGATION_INVALID_ARGUMENT,
+            return fail(RGN_NAVIGATION_INVALID_ARGUMENT,
                         "unsupported or infeasible action trajectory");
-        auto handle = std::make_unique<BtsActionTrajectory>();
+        auto handle = std::make_unique<RgnActionTrajectory>();
         handle->value = std::move(value);
         *duration = handle->value->duration();
         *output = handle.release();
-        return BTS_NAVIGATION_SUCCESS;
+        return RGN_NAVIGATION_SUCCESS;
     });
 }
-BtsNavigationStatus BTS_NATIVE_CALL
-bts_action_trajectory_advance(const BtsActionTrajectory* trajectory,
+RgnNavigationStatus RGN_NATIVE_CALL
+rgn_action_trajectory_advance(const RgnActionTrajectory* trajectory,
                               float elapsed,
                               float deltaTime,
-                              BtsMovementState* output,
+                              RgnMovementState* output,
                               float* nextElapsed) {
     if (!trajectory || !trajectory->value || !validStructure(output, sizeof(*output))
         || !nextElapsed)
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid action advance output");
-    return protect([&]() -> BtsNavigationStatus {
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid action advance output");
+    return protect([&]() -> RgnNavigationStatus {
         const auto next = advanceActionTrajectory(*trajectory->value, elapsed, deltaTime);
         if (!next)
-            return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid action advance");
+            return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid action advance");
         copyMovementState(next->state, *output);
         *nextElapsed = next->elapsedSeconds;
-        return BTS_NAVIGATION_SUCCESS;
+        return RGN_NAVIGATION_SUCCESS;
     });
 }
-BtsNavigationStatus BTS_NATIVE_CALL
-bts_action_trajectory_schedule(const BtsActionTrajectory* trajectory,
+RgnNavigationStatus RGN_NATIVE_CALL
+rgn_action_trajectory_schedule(const RgnActionTrajectory* trajectory,
                                float elapsed,
-                               const BtsMotionScheduleSettings* settings,
-                               BtsTimedPoint* points,
+                               const RgnMotionScheduleSettings* settings,
+                               RgnTimedPoint* points,
                                uint64_t capacity,
                                uint64_t* count,
-                               BtsMovementState* terminal,
+                               RgnMovementState* terminal,
                                uint64_t* steps,
                                uint32_t* status) {
     const auto config = motionScheduleSettings(settings);
     if (!trajectory || !trajectory->value || !config || !count || !steps || !status
         || !validStructure(terminal, sizeof(*terminal)))
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid action preview");
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid action preview");
     if (!points || capacity < config->maximumSteps + 2)
-        return fail(BTS_NAVIGATION_BUDGET_EXCEEDED, "action preview capacity");
-    return protect([&]() -> BtsNavigationStatus {
+        return fail(RGN_NAVIGATION_BUDGET_EXCEEDED, "action preview capacity");
+    return protect([&]() -> RgnNavigationStatus {
         const auto result = buildActionSchedule(*trajectory->value, elapsed, *config);
         *count = result.points.size();
         *steps = result.steps;
@@ -104,43 +104,43 @@ bts_action_trajectory_schedule(const BtsActionTrajectory* trajectory,
         for (std::size_t i = 0; i < result.points.size(); ++i)
             points[i] = {convert(result.points[i].position), 0, result.points[i].seconds};
         copyMovementState(result.terminal, *terminal);
-        return BTS_NAVIGATION_SUCCESS;
+        return RGN_NAVIGATION_SUCCESS;
     });
 }
-void BTS_NATIVE_CALL bts_action_trajectory_destroy(BtsActionTrajectory* trajectory) {
+void RGN_NATIVE_CALL rgn_action_trajectory_destroy(RgnActionTrajectory* trajectory) {
     delete trajectory;
 }
-BtsNavigationStatus BTS_NATIVE_CALL bts_action_trajectory_sample(
-    const BtsActionTrajectory* trajectory, float seconds, BtsMovementState* output) {
+RgnNavigationStatus RGN_NATIVE_CALL rgn_action_trajectory_sample(
+    const RgnActionTrajectory* trajectory, float seconds, RgnMovementState* output) {
     if (!trajectory || !trajectory->value || !validStructure(output, sizeof(*output)))
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid action trajectory sample");
-    return protect([&]() -> BtsNavigationStatus {
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid action trajectory sample");
+    return protect([&]() -> RgnNavigationStatus {
         const auto state = trajectory->value->sample(seconds);
         if (!state)
-            return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "action time outside trajectory");
+            return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "action time outside trajectory");
         copyMovementState(*state, *output);
-        return BTS_NAVIGATION_SUCCESS;
+        return RGN_NAVIGATION_SUCCESS;
     });
 }
 
-BtsNavigationStatus BTS_NATIVE_CALL
-bts_action_trajectory_reserved_step(const BtsActionTrajectory* trajectory,
+RgnNavigationStatus RGN_NATIVE_CALL
+rgn_action_trajectory_reserved_step(const RgnActionTrajectory* trajectory,
                                     float elapsed,
-                                    const BtsReservations* table,
+                                    const RgnReservations* table,
                                     uint64_t revision,
                                     uint64_t identity,
                                     float radius,
-                                    const BtsVec3* offset,
-                                    const BtsMovementState* observed,
+                                    const RgnVec3* offset,
+                                    const RgnMovementState* observed,
                                     float dt,
-                                    BtsMovementState* state,
+                                    RgnMovementState* state,
                                     float* nextElapsed,
-                                    BtsReservationConflict* conflict) {
+                                    RgnReservationConflict* conflict) {
     if (!trajectory || !trajectory->value || !table || !table->value || !offset
         || !validStructure(observed, sizeof(*observed)) || !validStructure(state, sizeof(*state))
         || !nextElapsed || !validStructure(conflict, sizeof(*conflict)))
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid reserved action input");
-    return protect([&]() -> BtsNavigationStatus {
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid reserved action input");
+    return protect([&]() -> RgnNavigationStatus {
         const auto result = executeReservedAction(*trajectory->value,
                                                   elapsed,
                                                   NavigationReservationExecution{}
@@ -149,7 +149,7 @@ bts_action_trajectory_reserved_step(const BtsActionTrajectory* trajectory,
                                                       .body(radius, convert(*offset)),
                                                   convertMovementState(*observed),
                                                   dt);
-        *conflict = {sizeof(BtsReservationConflict),
+        *conflict = {sizeof(RgnReservationConflict),
                      1,
                      static_cast<uint32_t>(result.reservation.status),
                      0,
@@ -159,6 +159,6 @@ bts_action_trajectory_reserved_step(const BtsActionTrajectory* trajectory,
             copyMovementState(result.step->state, *state);
             *nextElapsed = result.step->elapsedSeconds;
         }
-        return BTS_NAVIGATION_SUCCESS;
+        return RGN_NAVIGATION_SUCCESS;
     });
 }

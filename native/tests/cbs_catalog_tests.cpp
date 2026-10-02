@@ -1,4 +1,4 @@
-#include <beyond_the_stars/motion/control/navigation_reservation_catalog.h>
+#include <rgn/motion/control/navigation_reservation_catalog.h>
 
 #include <array>
 #include <cstddef>
@@ -9,13 +9,13 @@
 #include <stdexcept>
 #include <vector>
 
-#include "beyond_the_stars/framework/memory/retained_memory_budget.h"
-#include "beyond_the_stars/motion/control/navigation_cbs_reservations.h"
-#include "beyond_the_stars/motion/control/navigation_reservation_recovery.h"
-#include "beyond_the_stars/planning/coordination/navigation_reservations.h"
-#include "beyond_the_stars/planning/core/navigation_pathing_types.h"
+#include "rgn/framework/memory/retained_memory_budget.h"
+#include "rgn/motion/control/navigation_cbs_reservations.h"
+#include "rgn/motion/control/navigation_reservation_recovery.h"
+#include "rgn/planning/coordination/navigation_reservations.h"
+#include "rgn/planning/core/navigation_pathing_types.h"
 
-using namespace beyond_the_stars;
+using namespace rgn;
 namespace {
 void require(bool value, const char* why) {
     if (!value)

@@ -1,9 +1,9 @@
-#include <beyond_the_stars/motion/control/moving_deformation_candidates.h>
-#include <beyond_the_stars/motion/control/moving_formation_deformation.h>
+#include <rgn/motion/control/moving_deformation_candidates.h>
+#include <rgn/motion/control/moving_formation_deformation.h>
 
 #include <array>
 #include <span>
-namespace beyond_the_stars::moving_formation_detail::deformation_detail {
+namespace rgn::moving_formation_detail::deformation_detail {
 namespace {
 constexpr std::array<DeformationBuilder, 10> localBuilders{direct,
                                                            longitudinalFirst,
@@ -43,4 +43,4 @@ std::span<const DeformationBuilder> candidates() noexcept {
     return builders;
 }
 
-} // namespace beyond_the_stars::moving_formation_detail::deformation_detail
+} // namespace rgn::moving_formation_detail::deformation_detail

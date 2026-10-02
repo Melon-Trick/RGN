@@ -1,10 +1,10 @@
-#include <beyond_the_stars/framework/memory/reserve_capacity.h>
-#include <beyond_the_stars/framework/memory/retained_memory_budget.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/core/i_navigation_provider.h>
-#include <beyond_the_stars/planning/multi_domain/multi_domain_graph.h>
-#include <beyond_the_stars/planning/multi_domain/multi_domain_planner.h>
-#include <beyond_the_stars/planning/multi_domain/multi_domain_store.h>
+#include <rgn/framework/memory/reserve_capacity.h>
+#include <rgn/framework/memory/retained_memory_budget.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/i_navigation_provider.h>
+#include <rgn/planning/multi_domain/multi_domain_graph.h>
+#include <rgn/planning/multi_domain/multi_domain_planner.h>
+#include <rgn/planning/multi_domain/multi_domain_store.h>
 
 #include <algorithm>
 #include <cstddef>
@@ -16,7 +16,7 @@
 #include <utility>
 #include <vector>
 
-namespace beyond_the_stars::multi_domain_detail {
+namespace rgn::multi_domain_detail {
 
 namespace {
 struct RetainedTransition {
@@ -273,4 +273,4 @@ void MultiDomainStore::publishOrDefer() {
     publish();
 }
 
-} // namespace beyond_the_stars::multi_domain_detail
+} // namespace rgn::multi_domain_detail

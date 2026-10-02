@@ -1,6 +1,6 @@
 //
 // Copyright (c) 2009-2010 Mikko Mononen memon@inside.org
-// Substantially modified by BeyondTheStars contributors in 2026.
+// Substantially modified by RGN contributors in 2026.
 //
 // This software is provided 'as-is', without any express or implied
 // warranty.  In no event will the authors be held liable for any damages
@@ -24,16 +24,16 @@
 
 #include "ground_builder_contours_internal.h"
 #include "ground_builder_mesh_internal.h"
-namespace btsGroundBuildContoursInternal {
-using btsGroundBuildMeshInternal::bufferBytes;
+namespace rgnGroundBuildContoursInternal {
+using rgnGroundBuildMeshInternal::bufferBytes;
 namespace {
 int getCornerHeight(int x,
                     int y,
                     int i,
                     int dir,
-                    const btsGroundBuildCompactHeightfield& chf,
+                    const rgnGroundBuildCompactHeightfield& chf,
                     bool& isBorderVertex) {
-    const btsGroundBuildCompactSpan& s = chf.spans[i];
+    const rgnGroundBuildCompactSpan& s = chf.spans[i];
     int ch = static_cast<int>(s.y);
     int dirp = (dir + 1) & 0x3;
 
@@ -43,39 +43,39 @@ int getCornerHeight(int x,
     // border vertices which are in between two areas to be removed.
     regs[0] = chf.spans[i].reg | (chf.areas[i] << 16);
 
-    if (btsGroundBuildGetCon(s, dir) != BTS_GROUND_BUILD_NOT_CONNECTED) {
-        const int ax = x + btsGroundBuildGetDirOffsetX(dir);
-        const int ay = y + btsGroundBuildGetDirOffsetZ(dir);
+    if (rgnGroundBuildGetCon(s, dir) != RGN_GROUND_BUILD_NOT_CONNECTED) {
+        const int ax = x + rgnGroundBuildGetDirOffsetX(dir);
+        const int ay = y + rgnGroundBuildGetDirOffsetZ(dir);
         const int ai =
-            static_cast<int>(chf.cells[ax + ay * chf.width].index) + btsGroundBuildGetCon(s, dir);
-        const btsGroundBuildCompactSpan& as = chf.spans[ai];
-        ch = btsGroundBuildMax(ch, static_cast<int>(as.y));
+            static_cast<int>(chf.cells[ax + ay * chf.width].index) + rgnGroundBuildGetCon(s, dir);
+        const rgnGroundBuildCompactSpan& as = chf.spans[ai];
+        ch = rgnGroundBuildMax(ch, static_cast<int>(as.y));
         regs[1] = chf.spans[ai].reg | (chf.areas[ai] << 16);
-        if (btsGroundBuildGetCon(as, dirp) != BTS_GROUND_BUILD_NOT_CONNECTED) {
-            const int ax2 = ax + btsGroundBuildGetDirOffsetX(dirp);
-            const int ay2 = ay + btsGroundBuildGetDirOffsetZ(dirp);
+        if (rgnGroundBuildGetCon(as, dirp) != RGN_GROUND_BUILD_NOT_CONNECTED) {
+            const int ax2 = ax + rgnGroundBuildGetDirOffsetX(dirp);
+            const int ay2 = ay + rgnGroundBuildGetDirOffsetZ(dirp);
             const int ai2 = static_cast<int>(chf.cells[ax2 + ay2 * chf.width].index)
-                            + btsGroundBuildGetCon(as, dirp);
-            const btsGroundBuildCompactSpan& as2 = chf.spans[ai2];
-            ch = btsGroundBuildMax(ch, static_cast<int>(as2.y));
+                            + rgnGroundBuildGetCon(as, dirp);
+            const rgnGroundBuildCompactSpan& as2 = chf.spans[ai2];
+            ch = rgnGroundBuildMax(ch, static_cast<int>(as2.y));
             regs[2] = chf.spans[ai2].reg | (chf.areas[ai2] << 16);
         }
     }
-    if (btsGroundBuildGetCon(s, dirp) != BTS_GROUND_BUILD_NOT_CONNECTED) {
-        const int ax = x + btsGroundBuildGetDirOffsetX(dirp);
-        const int ay = y + btsGroundBuildGetDirOffsetZ(dirp);
+    if (rgnGroundBuildGetCon(s, dirp) != RGN_GROUND_BUILD_NOT_CONNECTED) {
+        const int ax = x + rgnGroundBuildGetDirOffsetX(dirp);
+        const int ay = y + rgnGroundBuildGetDirOffsetZ(dirp);
         const int ai =
-            static_cast<int>(chf.cells[ax + ay * chf.width].index) + btsGroundBuildGetCon(s, dirp);
-        const btsGroundBuildCompactSpan& as = chf.spans[ai];
-        ch = btsGroundBuildMax(ch, static_cast<int>(as.y));
+            static_cast<int>(chf.cells[ax + ay * chf.width].index) + rgnGroundBuildGetCon(s, dirp);
+        const rgnGroundBuildCompactSpan& as = chf.spans[ai];
+        ch = rgnGroundBuildMax(ch, static_cast<int>(as.y));
         regs[3] = chf.spans[ai].reg | (chf.areas[ai] << 16);
-        if (btsGroundBuildGetCon(as, dir) != BTS_GROUND_BUILD_NOT_CONNECTED) {
-            const int ax2 = ax + btsGroundBuildGetDirOffsetX(dir);
-            const int ay2 = ay + btsGroundBuildGetDirOffsetZ(dir);
+        if (rgnGroundBuildGetCon(as, dir) != RGN_GROUND_BUILD_NOT_CONNECTED) {
+            const int ax2 = ax + rgnGroundBuildGetDirOffsetX(dir);
+            const int ay2 = ay + rgnGroundBuildGetDirOffsetZ(dir);
             const int ai2 = static_cast<int>(chf.cells[ax2 + ay2 * chf.width].index)
-                            + btsGroundBuildGetCon(as, dir);
-            const btsGroundBuildCompactSpan& as2 = chf.spans[ai2];
-            ch = btsGroundBuildMax(ch, static_cast<int>(as2.y));
+                            + rgnGroundBuildGetCon(as, dir);
+            const rgnGroundBuildCompactSpan& as2 = chf.spans[ai2];
+            ch = rgnGroundBuildMax(ch, static_cast<int>(as2.y));
             regs[2] = chf.spans[ai2].reg | (chf.areas[ai2] << 16);
         }
     }
@@ -90,8 +90,8 @@ int getCornerHeight(int x,
         // The vertex is a border vertex there are two same exterior cells in a row,
         // followed by two interior cells and none of the regions are out of bounds.
         const bool twoSameExts =
-            (regs[a] & regs[b] & BTS_GROUND_BUILD_BORDER_REG) != 0 && regs[a] == regs[b];
-        const bool twoInts = ((regs[c] | regs[d]) & BTS_GROUND_BUILD_BORDER_REG) == 0;
+            (regs[a] & regs[b] & RGN_GROUND_BUILD_BORDER_REG) != 0 && regs[a] == regs[b];
+        const bool twoInts = ((regs[c] | regs[d]) & RGN_GROUND_BUILD_BORDER_REG) == 0;
         const bool intsSameArea = (regs[c] >> 16) == (regs[d] >> 16);
         const bool noZeros = regs[a] != 0 && regs[b] != 0 && regs[c] != 0 && regs[d] != 0;
         if (twoSameExts && twoInts && intsSameArea && noZeros) {
@@ -108,9 +108,9 @@ int getCornerHeight(int x,
 bool walkContour(int x,
                  int y,
                  int i,
-                 const btsGroundBuildCompactHeightfield& chf,
+                 const rgnGroundBuildCompactHeightfield& chf,
                  unsigned char* flags,
-                 btsGroundBuildTempVector<int>& points) {
+                 rgnGroundBuildTempVector<int>& points) {
     // Choose the first non-connected edge
     int dir = 0;
     while ((flags[i] & (1 << dir)) == 0)
@@ -146,20 +146,20 @@ bool walkContour(int x,
                     break;
             }
             int r = 0;
-            const btsGroundBuildCompactSpan& s = chf.spans[i];
-            if (btsGroundBuildGetCon(s, dir) != BTS_GROUND_BUILD_NOT_CONNECTED) {
-                const int ax = x + btsGroundBuildGetDirOffsetX(dir);
-                const int ay = y + btsGroundBuildGetDirOffsetZ(dir);
+            const rgnGroundBuildCompactSpan& s = chf.spans[i];
+            if (rgnGroundBuildGetCon(s, dir) != RGN_GROUND_BUILD_NOT_CONNECTED) {
+                const int ax = x + rgnGroundBuildGetDirOffsetX(dir);
+                const int ay = y + rgnGroundBuildGetDirOffsetZ(dir);
                 const int ai = static_cast<int>(chf.cells[ax + ay * chf.width].index)
-                               + btsGroundBuildGetCon(s, dir);
+                               + rgnGroundBuildGetCon(s, dir);
                 r = static_cast<int>(chf.spans[ai].reg);
                 if (area != chf.areas[ai])
                     isAreaBorder = true;
             }
             if (isBorderVertex)
-                r |= BTS_GROUND_BUILD_BORDER_VERTEX;
+                r |= RGN_GROUND_BUILD_BORDER_VERTEX;
             if (isAreaBorder)
-                r |= BTS_GROUND_BUILD_AREA_BORDER;
+                r |= RGN_GROUND_BUILD_AREA_BORDER;
             // Check growth before appending the complete four-component vertex.
             if (points.size() > std::numeric_limits<int>::max() - 4)
                 return false;
@@ -181,12 +181,12 @@ bool walkContour(int x,
             dir = (dir + 1) & 0x3;                                         // Rotate CW
         } else {
             int ni = -1;
-            const int nx = x + btsGroundBuildGetDirOffsetX(dir);
-            const int ny = y + btsGroundBuildGetDirOffsetZ(dir);
-            const btsGroundBuildCompactSpan& s = chf.spans[i];
-            if (btsGroundBuildGetCon(s, dir) != BTS_GROUND_BUILD_NOT_CONNECTED) {
-                const btsGroundBuildCompactCell& nc = chf.cells[nx + ny * chf.width];
-                ni = static_cast<int>(nc.index) + btsGroundBuildGetCon(s, dir);
+            const int nx = x + rgnGroundBuildGetDirOffsetX(dir);
+            const int ny = y + rgnGroundBuildGetDirOffsetZ(dir);
+            const rgnGroundBuildCompactSpan& s = chf.spans[i];
+            if (rgnGroundBuildGetCon(s, dir) != RGN_GROUND_BUILD_NOT_CONNECTED) {
+                const rgnGroundBuildCompactCell& nc = chf.cells[nx + ny * chf.width];
+                ni = static_cast<int>(nc.index) + rgnGroundBuildGetCon(s, dir);
             }
             if (ni == -1) {
                 // Broken adjacency must not publish an open contour.
@@ -204,4 +204,4 @@ bool walkContour(int x,
     return false;
 }
 
-} // namespace btsGroundBuildContoursInternal
+} // namespace rgnGroundBuildContoursInternal

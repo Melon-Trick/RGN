@@ -1,6 +1,6 @@
-#include <beyond_the_stars/motion/trajectory/motion_plan.h>
-#include <beyond_the_stars/navigation/navigation.h>
-#include <beyond_the_stars/planning/core/navigation_corridor.h>
+#include <rgn/motion/trajectory/motion_plan.h>
+#include <rgn/navigation/navigation.h>
+#include <rgn/planning/core/navigation_corridor.h>
 
 #include <chrono>
 #include <cstdlib>
@@ -9,7 +9,7 @@
 #include <ratio>
 
 int main() {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     const auto volume =
         Volume::empty({{0.0F, 0.0F, 0.0F}, {64.0F, 64.0F, 8.0F}}, {0.5F, 0.0F, 4'000'000});
     if (!volume)

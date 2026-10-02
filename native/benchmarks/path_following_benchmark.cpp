@@ -1,5 +1,5 @@
-#include <beyond_the_stars/motion/following/navigation_path_follower.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <rgn/motion/following/navigation_path_follower.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
 
 #include <chrono>
 #include <cstddef>
@@ -11,7 +11,7 @@
 #include "allocation_probe.h"
 
 int main() {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     using namespace allocation_probe;
     constexpr std::size_t pointCount = 10'000;
     constexpr std::size_t preparations = 1'000;

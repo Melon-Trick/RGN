@@ -1,15 +1,15 @@
-#include <beyond_the_stars/motion/control/controller_step_transaction.h>
-#include <beyond_the_stars/motion/control/movement_controller.h>
-#include <beyond_the_stars/motion/control/navigation_driven_motion.h>
-#include <beyond_the_stars/motion/control/navigation_reservation_execution.h>
-#include <beyond_the_stars/motion/control/reservation_wait.h>
-#include <beyond_the_stars/motion/models/navigation_motion_model.h>
-#include <beyond_the_stars/planning/coordination/navigation_reservations.h>
+#include <rgn/motion/control/controller_step_transaction.h>
+#include <rgn/motion/control/movement_controller.h>
+#include <rgn/motion/control/navigation_driven_motion.h>
+#include <rgn/motion/control/navigation_reservation_execution.h>
+#include <rgn/motion/control/reservation_wait.h>
+#include <rgn/motion/models/navigation_motion_model.h>
+#include <rgn/planning/coordination/navigation_reservations.h>
 
 #include <cmath>
 #include <optional>
 
-namespace beyond_the_stars {
+namespace rgn {
 NavigationReservedDrivenMovement
 executeReservedDrivenMovement(MovementController& controller,
                               const INavigationMotionModel& model,
@@ -69,4 +69,4 @@ executeReservedDrivenMovement(MovementController& controller,
     transaction.commit();
     return result;
 }
-} // namespace beyond_the_stars
+} // namespace rgn

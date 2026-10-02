@@ -186,7 +186,7 @@ simulation et les entrées headless. Huit replays Ground/Volume comparent chaque
 frame synchrone/différée, avant/après édition et dans les deux sens ; Reset,
 péremption et destruction pendant un calcul sont vérifiés. Les polls ne comptent
 pas comme des pas simulés. Cette portée ne recompile pas Java et ne lance pas
-de fenêtre graphique ; compiler la cible `beyond-the-stars.editor` en complément
+de fenêtre graphique ; compiler la cible `rgn.editor` en complément
 après une modification des contrôles GUI.
 `editor-architecture` compile aussi le GUI et les bibliothèques de vue/timeline
 isolées, les valeurs de rapport et les remplacements de fichiers ; 22 contrôles
@@ -209,7 +209,7 @@ les interactions et les replays synchrones/différés sur scènes éditées. Six
 GUI compilé et aucune fenêtre lancée.
 
 `editor-packages` compile tous les consommateurs Studio configurés via
-`bts_editor_owned`, puis exécute seize contrats de composants/scènes et gardes de
+`rgn_editor_owned`, puis exécute seize contrats de composants/scènes et gardes de
 parité C++/C/Java, y compris la persistance des politiques Studio.
 Cette portée sert aux migrations d’includes et de propriétaires : compiler tous
 les exécutables ne signifie pas exécuter toutes leurs campagnes de navigation.
@@ -251,7 +251,7 @@ exécute toutes les scènes du catalogue. Il complète les foules, corpus Recast
 et contrats ciblés ; aucun succès des autres profils ne remplace cette campagne.
 
 La campagne CTest `editor-campaign` conserve chaque exécution dans
-`<build>/tools/editor/campaign-contracts/bts-campaign-<id>.zip`, y compris les
+`<build>/tools/editor/campaign-contracts/rgn-campaign-<id>.zip`, y compris les
 échecs et les rapports partiels d'un timeout. Tous les fichiers sont relus et
 vérifiés par SHA-256 avant suppression du répertoire temporaire. Si l'archivage
 échoue, ce répertoire est conservé et son chemin affiché. Les ZIP n'écrasent

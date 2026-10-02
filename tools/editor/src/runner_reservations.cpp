@@ -1,12 +1,12 @@
-#include <beyond_the_stars/motion/control/movement_controller.h>
-#include <beyond_the_stars/motion/control/navigation_driven_motion.h>
-#include <beyond_the_stars/motion/control/navigation_motion_schedule.h>
-#include <beyond_the_stars/motion/control/navigation_reservation_cbs_settings.h>
-#include <beyond_the_stars/motion/control/navigation_reservation_recovery.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/coordination/navigation_reservations.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/world/geometry/trajectory_constraint.h>
+#include <rgn/motion/control/movement_controller.h>
+#include <rgn/motion/control/navigation_driven_motion.h>
+#include <rgn/motion/control/navigation_motion_schedule.h>
+#include <rgn/motion/control/navigation_reservation_cbs_settings.h>
+#include <rgn/motion/control/navigation_reservation_recovery.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/coordination/navigation_reservations.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/world/geometry/trajectory_constraint.h>
 
 #include <algorithm>
 #include <array>
@@ -20,13 +20,13 @@
 #include <utility>
 #include <vector>
 
-#include <bts_editor/actors/body.h>
-#include <bts_editor/scene/document.h>
-#include <bts_editor/reporting/run_report.h>
-#include <bts_editor/runner.h>
+#include <rgn_editor/actors/body.h>
+#include <rgn_editor/reporting/run_report.h>
+#include <rgn_editor/runner.h>
+#include <rgn_editor/scene/document.h>
 
-namespace bts_editor {
-using namespace beyond_the_stars;
+namespace rgn_editor {
+using namespace rgn;
 bool ActorState::reservationCanWait(const ActorDefinition& definition) const {
     return velocity == Vec3{} && acceleration == Vec3{} && (!actions || actions->canWait())
            && (!model || drivenForecast(definition).canHold());
@@ -361,4 +361,4 @@ bool Runner::prepareReservations(const Document& document, bool continuation) {
             return false;
     return true;
 }
-} // namespace bts_editor
+} // namespace rgn_editor

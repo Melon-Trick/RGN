@@ -1,6 +1,6 @@
-#include <beyond_the_stars/engine/navigation_engine_runtime.h>
-#include <beyond_the_stars/engine/navigation_engine_scheduler.h>
-#include <beyond_the_stars/engine/navigation_engine_types.h>
+#include <rgn/engine/navigation_engine_runtime.h>
+#include <rgn/engine/navigation_engine_scheduler.h>
+#include <rgn/engine/navigation_engine_types.h>
 
 #include <chrono>
 #include <cmath>
@@ -9,7 +9,7 @@
 #include <optional>
 #include <utility>
 
-namespace beyond_the_stars {
+namespace rgn {
 
 bool NavigationRegionPolicy::valid() const noexcept {
     return std::isfinite(minimumAgentRadius) && minimumAgentRadius >= 0.0F
@@ -63,4 +63,4 @@ bool NavigationTemporaryObstacleObservation::valid() const noexcept {
            && std::isfinite(deltaSeconds) && deltaSeconds >= 0.0F;
 }
 
-} // namespace beyond_the_stars
+} // namespace rgn

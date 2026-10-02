@@ -1,12 +1,12 @@
-#include <beyond_the_stars/engine/navigation_engine.h>
-#include <beyond_the_stars/engine/navigation_engine_settings.h>
-#include <beyond_the_stars/engine/navigation_engine_types.h>
-#include <beyond_the_stars/engine/streaming/ground/ground_navigation_stream.h>
-#include <beyond_the_stars/framework/memory/retained_memory_budget.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
-#include <beyond_the_stars/world/geometry/geometry_provider.h>
-#include <beyond_the_stars/world/geometry/triangle_soup.h>
+#include <rgn/engine/navigation_engine.h>
+#include <rgn/engine/navigation_engine_settings.h>
+#include <rgn/engine/navigation_engine_types.h>
+#include <rgn/engine/streaming/ground/ground_navigation_stream.h>
+#include <rgn/framework/memory/retained_memory_budget.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/navigation/ground/ground_navigation_provider.h>
+#include <rgn/world/geometry/geometry_provider.h>
+#include <rgn/world/geometry/triangle_soup.h>
 
 #include <array>
 #include <cstddef>
@@ -19,7 +19,7 @@
 #include <vector>
 
 namespace {
-using namespace beyond_the_stars;
+using namespace rgn;
 
 class StreamedGeometry final : public GeometryProvider {
 public:
@@ -43,7 +43,7 @@ bool require(bool condition, const char* message) {
 } // namespace
 
 int main() {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     std::vector<Triangle> triangles;
     for (int x = 0; x < 32; ++x) {
         for (int y = 0; y < 32; ++y) {

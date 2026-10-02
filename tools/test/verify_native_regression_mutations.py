@@ -35,7 +35,7 @@ def main():
             raise ValueError("Build must belong to the current source tree")
         compiler = config["CMAKE_CXX_COMPILER"]
         binary = manifest(build, policy["build"])["ground-streaming"][0]
-        library = build / "native/libbeyond_the_stars_native.a"
+        library = build / "native/librgn_native.a"
         source_path = ROOT / "native/benchmarks/ground_streaming_benchmark.cpp"
         source = source_path.read_text(encoding="utf-8")
         report["benchmark_source_sha256"] = sha(source_path)
@@ -56,7 +56,7 @@ def main():
             mutated_source.write_text("#include <thread>\n" + source.replace(old, new), encoding="utf-8")
             executable = output / name
             command = [compiler, "-O3", "-DNDEBUG", "-std=c++20",
-                       "-DBEYONDTHESTARS_HAS_GROUND=1", "-DBEYONDTHESTARS_HAS_AVOIDANCE=1",
+                       "-DRGN_HAS_GROUND=1", "-DRGN_HAS_AVOIDANCE=1",
                        f"-I{ROOT / 'native/include'}", str(mutated_source), str(library),
                        "-ldl", "-pthread", "-o", str(executable)]
             compiled = subprocess.run(command, capture_output=True, timeout=120)

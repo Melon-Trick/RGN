@@ -1,20 +1,20 @@
-#include <beyond_the_stars/engine/navigation_engine_runtime.h>
-#include <beyond_the_stars/engine/navigation_engine_scheduler.h>
-#include <beyond_the_stars/engine/navigation_engine_settings.h>
-#include <beyond_the_stars/engine/navigation_engine_state.h>
-#include <beyond_the_stars/engine/navigation_engine_types.h>
-#include <beyond_the_stars/engine/session/navigation_service.h>
-#include <beyond_the_stars/engine/session/service_planning.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/coordination/navigation_congestion.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <rgn/engine/navigation_engine_runtime.h>
+#include <rgn/engine/navigation_engine_scheduler.h>
+#include <rgn/engine/navigation_engine_settings.h>
+#include <rgn/engine/navigation_engine_state.h>
+#include <rgn/engine/navigation_engine_types.h>
+#include <rgn/engine/session/navigation_service.h>
+#include <rgn/engine/session/service_planning.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/coordination/navigation_congestion.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
 
 #include <memory>
 #include <mutex>
 #include <optional>
 #include <utility>
 
-namespace beyond_the_stars::engine_detail {
+namespace rgn::engine_detail {
 
 NavigationServiceRequestSettings captureRequestSettings(const NavigationEngineState& state,
                                                         const NavigationRequestSettings& settings) {
@@ -100,4 +100,4 @@ std::shared_ptr<AsyncRequestState> scheduleAgentRequest(NavigationEngineState& s
     return request;
 }
 
-} // namespace beyond_the_stars::engine_detail
+} // namespace rgn::engine_detail

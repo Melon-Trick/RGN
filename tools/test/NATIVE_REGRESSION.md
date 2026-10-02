@@ -57,13 +57,13 @@ for version in reference candidate; do
   source=.
   if [ "$version" = reference ]; then source=build/native-regression-reference; fi
   cmake -S "$source" -B "build/native-regression-$version-build" \
-    -DCMAKE_BUILD_TYPE=Release -DBEYONDTHESTARS_NATIVE_BUILD_TESTS=ON \
-    -DBEYONDTHESTARS_NATIVE_BUILD_BENCHMARKS=ON \
-    -DBEYONDTHESTARS_NATIVE_VERIFY_BENCHMARKS=ON \
-    -DBEYONDTHESTARS_NATIVE_ENABLE_GROUND=ON \
-    -DBEYONDTHESTARS_NATIVE_ENABLE_AVOIDANCE=ON \
-    -DBEYONDTHESTARS_NATIVE_VISUAL_EVIDENCE=ON \
-    -DBEYONDTHESTARS_NATIVE_INSTALL=OFF
+    -DCMAKE_BUILD_TYPE=Release -DRGN_NATIVE_BUILD_TESTS=ON \
+    -DRGN_NATIVE_BUILD_BENCHMARKS=ON \
+    -DRGN_NATIVE_VERIFY_BENCHMARKS=ON \
+    -DRGN_NATIVE_ENABLE_GROUND=ON \
+    -DRGN_NATIVE_ENABLE_AVOIDANCE=ON \
+    -DRGN_NATIVE_VISUAL_EVIDENCE=ON \
+    -DRGN_NATIVE_INSTALL=OFF
 done
 python3 -m unittest discover -s tools/test -p 'test*regression*.py' -v
 python3 tools/test/run_native_regression.py \

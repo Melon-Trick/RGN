@@ -1,16 +1,16 @@
-#include <beyond_the_stars/engine/world/navigation_reference_frame_system.h>
-#include <beyond_the_stars/navigation/foundation/inspection_writer.h>
-#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
-#include <beyond_the_stars/navigation/foundation/navigation_inspection.h>
-#include <beyond_the_stars/navigation/foundation/navigation_transform.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/core/i_navigation_provider.h>
-#include <beyond_the_stars/planning/core/navigation_corridor.h>
-#include <beyond_the_stars/planning/core/navigation_path.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/planning/core/navigation_query_policy.h>
-#include <beyond_the_stars/planning/core/query_capabilities.h>
-#include <beyond_the_stars/planning/core/query_options.h>
+#include <rgn/engine/world/navigation_reference_frame_system.h>
+#include <rgn/navigation/foundation/inspection_writer.h>
+#include <rgn/navigation/foundation/navigation_domain.h>
+#include <rgn/navigation/foundation/navigation_inspection.h>
+#include <rgn/navigation/foundation/navigation_transform.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/i_navigation_provider.h>
+#include <rgn/planning/core/navigation_corridor.h>
+#include <rgn/planning/core/navigation_path.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/navigation_query_policy.h>
+#include <rgn/planning/core/query_capabilities.h>
+#include <rgn/planning/core/query_options.h>
 
 #include <algorithm>
 #include <cstddef>
@@ -24,7 +24,7 @@
 #include <utility>
 #include <vector>
 
-namespace beyond_the_stars {
+namespace rgn {
 namespace {
 class FramedQueryPolicy final : public NavigationQueryPolicy {
 public:
@@ -442,4 +442,4 @@ bool NavigationReferenceFrameSystem::rebase(Path& path) const {
     return true;
 }
 
-} // namespace beyond_the_stars
+} // namespace rgn

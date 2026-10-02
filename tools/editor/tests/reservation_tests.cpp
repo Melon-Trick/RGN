@@ -1,4 +1,4 @@
-#include <beyond_the_stars/planning/coordination/navigation_reservations.h>
+#include <rgn/planning/coordination/navigation_reservations.h>
 
 #include <algorithm>
 #include <cstddef>
@@ -8,27 +8,27 @@
 #include <iostream>
 #include <stdexcept>
 
-#include <bts_editor/scene/document.h>
-#include <bts_editor/inspection_view.h>
-#include <bts_editor/reporting/report_io.h>
-#include <bts_editor/reporting/run_report.h>
-#include <bts_editor/runner.h>
-#include <bts_editor/scene/scene_io.h>
-#include <bts_editor/scene/scene_json.h>
 #include <nlohmann/json.hpp>
+#include <rgn_editor/inspection_view.h>
+#include <rgn_editor/reporting/report_io.h>
+#include <rgn_editor/reporting/run_report.h>
+#include <rgn_editor/runner.h>
+#include <rgn_editor/scene/document.h>
+#include <rgn_editor/scene/scene_io.h>
+#include <rgn_editor/scene/scene_json.h>
 
 #include "assertions.h"
 
 int main(int argc, char** argv) {
     using editor_tests::require;
-    using namespace beyond_the_stars;
+    using namespace rgn;
     try {
         require(argc == 3, "scene and output directory required");
-        auto document = bts_editor::loadDocument(argv[1]);
+        auto document = rgn_editor::loadDocument(argv[1]);
         // This contract inspects timed motion; avoid retaining an unrelated full raster dump.
         document.ground.maximumInspectionCells = 0;
         document.inspection.capacity(2048);
-        document.actors.assign(2, bts_editor::ActorDefinition{});
+        document.actors.assign(2, rgn_editor::ActorDefinition{});
         document.actors[0].start = {-8, 0, 0};
         document.actors[0].goal = {8, 0, 0};
         document.actors[1].start = {0, -8, 0};
@@ -46,8 +46,8 @@ int main(int argc, char** argv) {
                     && snapshot.reservationRecovery.delayDeparture
                     && snapshot.reservationRecovery.maximumPriorityOrders == 2,
                 "worker snapshot retains reservation configuration");
-        bts_editor::saveDocument(document, output / "crossing.json");
-        document = bts_editor::loadDocument(output / "crossing.json");
+        rgn_editor::saveDocument(document, output / "crossing.json");
+        document = rgn_editor::loadDocument(output / "crossing.json");
         require(document.reservationsEnabled && document.reservationRecovery.goalHoldSeconds == 2
                     && document.reservationRecovery.delayDeparture
                     && document.reservationRecovery.maximumPriorityOrders == 2,
@@ -56,23 +56,23 @@ int main(int argc, char** argv) {
             auto reordered = document.snapshot();
             reordered.actors[1].start = {0, 0, 0};
             reordered.reservationBrakeOnConflict = false;
-            bts_editor::Runner runner;
+            rgn_editor::Runner runner;
             require(runner.rebuild(reordered), "reordered starting bodies admitted");
             require(runner.reservationRecoverySuccesses == 1,
                     "initial group uses shared priority scheduler");
             for (std::size_t step = 0;
-                 step < 3000 && runner.report().navigation() != bts_editor::RunVerdict::succeeded;
+                 step < 3000 && runner.report().navigation() != rgn_editor::RunVerdict::succeeded;
                  ++step)
                 require(runner.step(reordered), "reordered Studio execution");
-            require(runner.report().navigation() == bts_editor::RunVerdict::succeeded
+            require(runner.report().navigation() == rgn_editor::RunVerdict::succeeded
                         && !runner.report().failed(),
                     "reordered Studio arrivals");
-            bts_editor::saveRunReport(reordered, runner, output / "priority-orders.json", true);
+            rgn_editor::saveRunReport(reordered, runner, output / "priority-orders.json", true);
         }
         document.reservationRecovery.orders(1);
         for (bool temporal : {false, true}) {
             document.reservationRecovery.delay(temporal);
-            bts_editor::Runner fallback;
+            rgn_editor::Runner fallback;
             require(fallback.rebuild(document), "automatic braking crossing build");
             for (int i = 0; i < 20; ++i)
                 require(fallback.step(document), "automatic braking approach");
@@ -102,7 +102,7 @@ int main(int argc, char** argv) {
                                 && !actor.arrived,
                             "automatic braking must neither move unsafely nor claim arrival");
             }
-            bts_editor::saveRunReport(
+            rgn_editor::saveRunReport(
                 document,
                 fallback,
                 output / (temporal ? "temporal-resumption.json" : "automatic-braking.json"),
@@ -110,10 +110,10 @@ int main(int argc, char** argv) {
         }
         document.reservationRecovery.delay(false);
         for (int direction = 0; direction < 2; ++direction) {
-            bts_editor::Runner runner;
+            rgn_editor::Runner runner;
             require(runner.rebuild(document), "reserved crossing build");
             require(!runner.report().failed(), "crossing schedules admitted");
-            require(bts_editor::layerAvailable(runner, document, bts_editor::Layer::reservations),
+            require(rgn_editor::layerAvailable(runner, document, rgn_editor::Layer::reservations),
                     "reserved schedules are visible");
             const auto savedSchedule = runner.timeline().frames().front().actors[1].route;
             require(savedSchedule->reservations.size() == runner.actors()[1].reservedPoints.size(),
@@ -121,7 +121,7 @@ int main(int argc, char** argv) {
             const auto& second = runner.actors()[1].reservedPoints;
             require(second.size() > 2 && second[0].position == second[1].position,
                     "conflicting crossing inserts a real stationary departure wait");
-            bts_editor::saveRunReport(
+            rgn_editor::saveRunReport(
                 document,
                 runner,
                 output / (direction == 0 ? "forward-start.json" : "reverse-start.json"),
@@ -132,7 +132,7 @@ int main(int argc, char** argv) {
                                         [](const auto& actor) { return actor.arrived; }))
                     break;
                 if (!runner.step(document)) {
-                    bts_editor::saveRunReport(document, runner, output / "failed.json", true);
+                    rgn_editor::saveRunReport(document, runner, output / "failed.json", true);
                     throw std::runtime_error("reserved frame failed: " + runner.message);
                 }
             }
@@ -147,7 +147,7 @@ int main(int argc, char** argv) {
             require(runner.minimumSeparation >= 0, "positive physical separation");
             require(savedSchedule == runner.timeline().frames().back().actors[1].route,
                     "unchanged schedule shares one bounded timeline snapshot");
-            bts_editor::saveRunReport(document,
+            rgn_editor::saveRunReport(document,
                                       runner,
                                       output / (direction == 0 ? "forward.json" : "reverse.json"),
                                       true);
@@ -166,7 +166,7 @@ int main(int argc, char** argv) {
             document.actors[1].start = {-8, 4, 0};
             document.actors[1].goal = {8, 4, 0};
             ++document.revision;
-            bts_editor::Runner runner;
+            rgn_editor::Runner runner;
             require(runner.rebuild(document) && !runner.report().failed(), "recovery lanes build");
             for (int i = 0; i < 20; ++i)
                 require(runner.step(document), "moving recovery group");
@@ -181,7 +181,7 @@ int main(int argc, char** argv) {
             require(runner.actors()[0].velocity.length() > 0, "recovery preserves momentum");
             require(historical != runner.timeline().frames().back().actors[0].route,
                     "new schedules get their own timeline revision");
-            bts_editor::saveRunReport(
+            rgn_editor::saveRunReport(
                 document,
                 runner,
                 output / (automatic ? "recovered-start.json" : "manual-start.json"),
@@ -192,7 +192,7 @@ int main(int argc, char** argv) {
                         "manual coordinated braking admitted");
                 require(runner.actors()[0].velocity.length() > 0,
                         "Studio braking preserves initial momentum");
-                bts_editor::saveRunReport(document, runner, output / "braking-start.json", true);
+                rgn_editor::saveRunReport(document, runner, output / "braking-start.json", true);
                 for (int i = 0; i < 180; ++i)
                     require(runner.step(document), "braking and held occupancy remain executable");
                 for (const auto& actor : runner.actors())
@@ -201,7 +201,7 @@ int main(int argc, char** argv) {
                             "braked Studio group waits without claiming arrival");
                 require(runner.reservationRecoverySuccesses == 2,
                         "stationary hold must not restart repeated group previews");
-                bts_editor::saveRunReport(document, runner, output / "braking-held.json", true);
+                rgn_editor::saveRunReport(document, runner, output / "braking-held.json", true);
                 runner.requestReservationRecovery();
                 require(runner.step(document) && !runner.reservationRecoveryBraking,
                         "manual resume publishes new physical schedules");
@@ -211,7 +211,7 @@ int main(int argc, char** argv) {
             require(std::ranges::all_of(runner.actors(),
                                         [](const auto& actor) { return actor.arrived; }),
                     "recovered group reaches rest");
-            bts_editor::saveRunReport(
+            rgn_editor::saveRunReport(
                 document,
                 runner,
                 output / (automatic ? "recovered.json" : "recovery-disabled.json"),
@@ -224,7 +224,7 @@ int main(int argc, char** argv) {
         document.actors[1].goal = {0, 8, 0};
         document.reservationDelaySteps = 0;
         ++document.revision;
-        bts_editor::Runner refused;
+        rgn_editor::Runner refused;
         require(refused.rebuild(document) && refused.report().failed(),
                 "unavailable reservation stays an inspectable navigation failure");
         require(!refused.step(document) && refused.seconds == 0
@@ -232,13 +232,13 @@ int main(int argc, char** argv) {
                 "quota refusal publishes no physical movement");
         require(refused.actors()[1].reservation->table->info().agents == 2,
                 "failed allocation preserves the stationary peer occupancy");
-        bts_editor::saveRunReport(document, refused, output / "refused.json", true);
-        auto invalid = bts_editor::documentJson(document);
+        rgn_editor::saveRunReport(document, refused, output / "refused.json", true);
+        auto invalid = rgn_editor::documentJson(document);
         invalid["reservations"]["goal_hold_seconds"] = 0;
         std::ofstream(output / "invalid.json") << invalid.dump();
         bool rejected = false;
         try {
-            static_cast<void>(bts_editor::loadDocument(output / "invalid.json"));
+            static_cast<void>(rgn_editor::loadDocument(output / "invalid.json"));
         } catch (const std::exception&) {
             rejected = true;
         }

@@ -1,6 +1,6 @@
-add_executable(beyond-the-stars.simulator navigation_simulator.cpp)
-target_link_libraries(beyond-the-stars.simulator PRIVATE BeyondTheStars::Native)
-target_compile_features(beyond-the-stars.simulator PRIVATE cxx_std_20)
+add_executable(rgn.simulator navigation_simulator.cpp)
+target_link_libraries(rgn.simulator PRIVATE RGN::Native)
+target_compile_features(rgn.simulator PRIVATE cxx_std_20)
 
-bts_enable_owned_warnings(beyond-the-stars.simulator)
-bts_enable_clang_tidy(beyond-the-stars.simulator)
+rgn_enable_owned_warnings(rgn.simulator)
+rgn_enable_clang_tidy(rgn.simulator)

@@ -1,8 +1,8 @@
-#include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
-#include <beyond_the_stars/navigation/providers/volume_navigation_provider.h>
-#include <beyond_the_stars/planning/incremental/navigation_provider_routes.h>
-#include <beyond_the_stars/world/geometry/triangle_soup.h>
-#include <beyond_the_stars/world/volume/volume.h>
+#include <rgn/navigation/ground/ground_navigation_provider.h>
+#include <rgn/navigation/providers/volume_navigation_provider.h>
+#include <rgn/planning/incremental/navigation_provider_routes.h>
+#include <rgn/world/geometry/triangle_soup.h>
+#include <rgn/world/volume/volume.h>
 
 #include <algorithm>
 #include <chrono>
@@ -20,16 +20,16 @@
 
 #include "../../tools/scene/obj_mesh.h"
 #include "../benchmarks/allocation_probe.h"
-#include "beyond_the_stars/navigation/foundation/navigation_types.h"
-#include "beyond_the_stars/planning/core/i_navigation_provider.h"
-#include "beyond_the_stars/planning/core/navigation_pathing_types.h"
-#include "beyond_the_stars/planning/core/query_options.h"
-#include "beyond_the_stars/planning/incremental/navigation_incremental_routes.h"
-#include "beyond_the_stars/world/volume/volume_build_settings.h"
 #include "ground_path_evidence.h"
 #include "ground_path_support.h"
+#include "rgn/navigation/foundation/navigation_types.h"
+#include "rgn/planning/core/i_navigation_provider.h"
+#include "rgn/planning/core/navigation_pathing_types.h"
+#include "rgn/planning/core/query_options.h"
+#include "rgn/planning/incremental/navigation_incremental_routes.h"
+#include "rgn/world/volume/volume_build_settings.h"
 
-using namespace beyond_the_stars;
+using namespace rgn;
 namespace {
 using Clock = std::chrono::steady_clock;
 void require(bool condition, const char* message) {
@@ -67,7 +67,7 @@ struct World {
     QueryOptions query;
     std::vector<Vec3> sources;
 };
-World world(const bts_scene::Mesh& mesh, bool ground) {
+World world(const rgn_scene::Mesh& mesh, bool ground) {
     World result;
     result.query.search.algorithm = SearchAlgorithm::aStar;
     result.query.search.allowPartial = false;
@@ -137,7 +137,7 @@ void certify(const World& fixture, const PathResult& result, bool ground) {
 void run(const std::filesystem::path& input,
          const std::filesystem::path& output,
          std::size_t maximum) {
-    const auto mesh = bts_scene::readObj(input);
+    const auto mesh = rgn_scene::readObj(input);
     auto changed = mesh;
     const auto& triangle = mesh.triangles[mesh.triangles.size() / 2];
     const auto edit = (triangle.a + triangle.b + triangle.c) / 3.F;

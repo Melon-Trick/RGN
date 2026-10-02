@@ -74,7 +74,7 @@ jobs:
       - name: Configure compiler source coverage
         run: |
           sudo apt-get install -y libx11-dev libxi-dev libxcursor-dev libgl1-mesa-dev
-          cmake --preset native-dev -G Ninja -DBEYONDTHESTARS_NATIVE_INSTALL=OFF -DBEYONDTHESTARS_BUILD_EDITOR=ON
+          cmake --preset native-dev -G Ninja -DRGN_NATIVE_INSTALL=OFF -DRGN_BUILD_EDITOR=ON
       - name: Check all candidates and parser coverage
         run: bash tools/lint/run_reviewed_duplication_audit.sh
       - uses: actions/upload-artifact@v4

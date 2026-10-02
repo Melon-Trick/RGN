@@ -1,12 +1,12 @@
-#include <beyond_the_stars/motion/trajectory/navigation_trajectory.h>
-#include <beyond_the_stars/motion/trajectory/navigation_trajectory_state.h>
-#include <beyond_the_stars/motion/trajectory/smoothing.h>
-#include <beyond_the_stars/motion/trajectory/smoothing_mode.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/core/navigation_path.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/world/geometry/trajectory_constraint.h>
-#include <beyond_the_stars/world/volume/volume.h>
+#include <rgn/motion/trajectory/navigation_trajectory.h>
+#include <rgn/motion/trajectory/navigation_trajectory_state.h>
+#include <rgn/motion/trajectory/smoothing.h>
+#include <rgn/motion/trajectory/smoothing_mode.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/navigation_path.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/world/geometry/trajectory_constraint.h>
+#include <rgn/world/volume/volume.h>
 
 #include <algorithm>
 #include <array>
@@ -19,10 +19,10 @@
 #include <utility>
 #include <vector>
 
-#include "beyond_the_stars/framework/memory/shared_budget_allocator.h"
-#include "beyond_the_stars/motion/trajectory/smoothing_settings.h"
+#include "rgn/framework/memory/shared_budget_allocator.h"
+#include "rgn/motion/trajectory/smoothing_settings.h"
 
-namespace beyond_the_stars {
+namespace rgn {
 namespace {
 
 using namespace trajectory_detail;
@@ -528,4 +528,4 @@ NavigationTrajectory::retarget(const TrajectoryConstraint& constraint, Vec3 dest
     return NavigationTrajectoryBuildStatus::success;
 }
 
-} // namespace beyond_the_stars
+} // namespace rgn

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.26)
-project(BeyondTheStars VERSION 0.2.0 LANGUAGES C CXX)
+project(RGN VERSION 0.2.0 LANGUAGES C CXX)
 
 include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/clang_tidy.cmake")
 include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/clang_format.cmake")
@@ -9,70 +9,73 @@ if(PROJECT_IS_TOP_LEVEL)
     include(CTest)
     enable_testing()
 
-    add_test(NAME beyond-the-stars.package-ownership
+    add_test(NAME rgn.package-ownership
         COMMAND "${CMAKE_COMMAND}"
-            "-DBTS_SOURCE_ROOT=${CMAKE_CURRENT_SOURCE_DIR}"
+            "-DRGN_SOURCE_ROOT=${CMAKE_CURRENT_SOURCE_DIR}"
             "-DTEST_ROOT=${CMAKE_CURRENT_BINARY_DIR}/package_ownership_tests"
             "-DTEST_GENERATOR=${CMAKE_GENERATOR}"
             "-DTEST_MAKE_PROGRAM=${CMAKE_MAKE_PROGRAM}"
             -P "${CMAKE_CURRENT_SOURCE_DIR}/native/tests/cmake/package_ownership_test.cmake")
-    set_tests_properties(beyond-the-stars.package-ownership PROPERTIES LABELS architecture)
+    set_tests_properties(rgn.package-ownership PROPERTIES LABELS architecture)
 
     find_package(Python3 QUIET COMPONENTS Interpreter)
     if(Python3_Interpreter_FOUND)
-        add_test(NAME beyond-the-stars.compute-shader
+        add_test(NAME rgn.product-identity
+            COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/lint/check_product_identity.py")
+        set_tests_properties(rgn.product-identity PROPERTIES LABELS "architecture;packaging")
+        add_test(NAME rgn.compute-shader
             COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/gpu/generate_compute_shader.py" --check)
-        set_tests_properties(beyond-the-stars.compute-shader PROPERTIES LABELS "compute;regression")
-        add_test(NAME beyond-the-stars.java-parity-guard
+        set_tests_properties(rgn.compute-shader PROPERTIES LABELS "compute;regression")
+        add_test(NAME rgn.java-parity-guard
             COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test/test_java_api_parity.py")
-        set_tests_properties(beyond-the-stars.java-parity-guard PROPERTIES LABELS "bindings;regression" TIMEOUT 60)
-        add_test(NAME beyond-the-stars.java-transport-boundaries
+        set_tests_properties(rgn.java-parity-guard PROPERTIES LABELS "bindings;regression" TIMEOUT 60)
+        add_test(NAME rgn.java-transport-boundaries
             COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test/test_java_transport.py")
-        set_tests_properties(beyond-the-stars.java-transport-boundaries PROPERTIES LABELS "architecture;bindings")
+        set_tests_properties(rgn.java-transport-boundaries PROPERTIES LABELS "architecture;bindings")
         if(WIN32)
-            add_test(NAME beyond-the-stars.java-output-safety
+            add_test(NAME rgn.java-output-safety
                 COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test/test_java_runner_output.py")
-            set_tests_properties(beyond-the-stars.java-output-safety PROPERTIES LABELS "bindings;regression" TIMEOUT 60)
+            set_tests_properties(rgn.java-output-safety PROPERTIES LABELS "bindings;regression" TIMEOUT 60)
         endif()
-        add_test(NAME beyond-the-stars.java-api-parity
+        add_test(NAME rgn.java-api-parity
             COMMAND "${Python3_EXECUTABLE}"
                 "${CMAKE_CURRENT_SOURCE_DIR}/tools/test/check_java_api_parity.py")
-        set_tests_properties(beyond-the-stars.java-api-parity PROPERTIES LABELS "architecture;bindings")
-        add_test(NAME beyond-the-stars.configuration-contract
+        set_tests_properties(rgn.java-api-parity PROPERTIES LABELS "architecture;bindings")
+        add_test(NAME rgn.configuration-contract
             COMMAND "${Python3_EXECUTABLE}"
                 "${CMAKE_CURRENT_SOURCE_DIR}/tools/config/generate_navigation_config.py"
                 --check)
-        set_tests_properties(beyond-the-stars.configuration-contract PROPERTIES
+        set_tests_properties(rgn.configuration-contract PROPERTIES
             LABELS "architecture;configuration")
-        add_test(NAME beyond-the-stars.numeric-default-baseline
+        add_test(NAME rgn.numeric-default-baseline
             COMMAND "${Python3_EXECUTABLE}"
                 "${CMAKE_CURRENT_SOURCE_DIR}/tools/config/audit_numeric_defaults.py")
-        set_tests_properties(beyond-the-stars.numeric-default-baseline PROPERTIES
+        set_tests_properties(rgn.numeric-default-baseline PROPERTIES
             LABELS "architecture;configuration")
-        add_test(NAME beyond-the-stars.production-debt-contract
+        add_test(NAME rgn.production-debt-contract
             COMMAND "${Python3_EXECUTABLE}"
                 "${CMAKE_CURRENT_SOURCE_DIR}/tools/lint/check_production_debt.py")
-        set_tests_properties(beyond-the-stars.production-debt-contract PROPERTIES
+        set_tests_properties(rgn.production-debt-contract PROPERTIES
             LABELS "architecture;quality")
     endif()
 endif()
-set(BEYONDTHESTARS_NATIVE_STANDALONE ${PROJECT_IS_TOP_LEVEL})
+set(RGN_NATIVE_STANDALONE ${PROJECT_IS_TOP_LEVEL})
 add_subdirectory(native)
 
-option(BEYONDTHESTARS_BUILD_EDITOR "Build the native desktop navigation editor" OFF)
-option(BEYONDTHESTARS_BUILD_EDITOR_HEADLESS "Build the shared editor runner without graphics" OFF)
-if(BEYONDTHESTARS_BUILD_EDITOR OR BEYONDTHESTARS_BUILD_EDITOR_HEADLESS)
+option(RGN_BUILD_EDITOR "Build the native desktop navigation editor" OFF)
+option(RGN_BUILD_EDITOR_HEADLESS "Build the shared editor runner without graphics" OFF)
+if(RGN_BUILD_EDITOR OR RGN_BUILD_EDITOR_HEADLESS)
     add_subdirectory(tools/editor)
 endif()
 
-option(BEYONDTHESTARS_BUILD_LAB
+option(RGN_BUILD_LAB
     "Build the isolated closed-loop validation laboratory" OFF)
-if(BEYONDTHESTARS_BUILD_LAB)
+if(RGN_BUILD_LAB)
     add_subdirectory(test)
 endif()
 
-option(BEYONDTHESTARS_BUILD_DOCUMENTATION
+option(RGN_BUILD_DOCUMENTATION
     "Build the public native SDK reference with Doxygen" OFF)
-if(BEYONDTHESTARS_BUILD_DOCUMENTATION)
+if(RGN_BUILD_DOCUMENTATION)
     include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/documentation.cmake")
 endif()

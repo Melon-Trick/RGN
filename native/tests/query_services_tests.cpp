@@ -1,15 +1,15 @@
-#include <beyond_the_stars/engine/plugins/plugin_navigation_planner.h>
-#include <beyond_the_stars/native_api.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/planning/core/navigation_query_observer.h>
-#include <beyond_the_stars/planning/core/navigation_query_policy.h>
-#include <beyond_the_stars/planning/core/query_options.h>
-#include <beyond_the_stars/planning/search/navigation_path_heuristic_calculator.h>
-#include <beyond_the_stars/planning/search/navigation_path_traversal_cost_calculator.h>
-#include <beyond_the_stars/planning/search/navigation_query_filter.h>
-#include <beyond_the_stars/plugin_api.h>
-#include <beyond_the_stars/world/volume/volume.h>
+#include <rgn/engine/plugins/plugin_navigation_planner.h>
+#include <rgn/native_api.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/navigation_query_observer.h>
+#include <rgn/planning/core/navigation_query_policy.h>
+#include <rgn/planning/core/query_options.h>
+#include <rgn/planning/search/navigation_path_heuristic_calculator.h>
+#include <rgn/planning/search/navigation_path_traversal_cost_calculator.h>
+#include <rgn/planning/search/navigation_query_filter.h>
+#include <rgn/plugin_api.h>
+#include <rgn/world/volume/volume.h>
 
 #include <cstddef>
 #include <cstdint>
@@ -18,7 +18,7 @@
 #include <limits>
 #include <memory>
 #include <stdexcept>
-using namespace beyond_the_stars;
+using namespace rgn;
 namespace {
 void check(bool value, const char* message) {
     if (!value)
@@ -58,13 +58,13 @@ struct Host {
     int calls{};
     bool malformed{}, ignoreFailure{};
 };
-BtsPluginPathStatus search(void* data, const BtsPluginPathRequest* request) {
+RgnPluginPathStatus search(void* data, const RgnPluginPathRequest* request) {
     auto& host = *static_cast<Host*>(data);
     ++host.calls;
     const auto* services = request->services;
-    check(services && services->available_features == BTS_PLUGIN_QUERY_SERVICE_FEATURES,
+    check(services && services->available_features == RGN_PLUGIN_QUERY_SERVICE_FEATURES,
           "service availability");
-    BtsQueryPolicyContext context{sizeof(BtsQueryPolicyContext),
+    RgnQueryPolicyContext context{sizeof(RgnQueryPolicyContext),
                                   1,
                                   1,
                                   23,
@@ -75,40 +75,40 @@ BtsPluginPathStatus search(void* data, const BtsPluginPathRequest* request) {
                                   request->goal,
                                   4,
                                   9,
-                                  BTS_QUERY_POLICY_TRAVERSAL_COST,
+                                  RGN_QUERY_POLICY_TRAVERSAL_COST,
                                   3};
     float output{};
     if (host.malformed)
         context.default_value = std::numeric_limits<float>::quiet_NaN();
     const auto status = services->evaluate_policy(services->context, &context, &output);
     if (!host.ignoreFailure)
-        check(status == BTS_PLUGIN_SUCCESS && output == 8, "spatial service");
+        check(status == RGN_PLUGIN_SUCCESS && output == 8, "spatial service");
     if (!host.malformed && !host.ignoreFailure) {
         for (std::uint32_t operation = 0; operation < 4; ++operation) {
             const float expected[] = {1, 7, 11, 2};
             check(services->evaluate_voxel(
                       services->context, operation, {1, 1, 1}, {2, 2, 2}, 1, &output)
-                          == BTS_PLUGIN_SUCCESS
+                          == RGN_PLUGIN_SUCCESS
                       && output == expected[operation],
                   "voxel service");
         }
-        check(services->expanded(services->context, {1, 1, 1}, 3) == BTS_PLUGIN_SUCCESS,
+        check(services->expanded(services->context, {1, 1, 1}, 3) == RGN_PLUGIN_SUCCESS,
               "observer service");
     }
-    BtsPathPoint point{};
+    RgnPathPoint point{};
     point.position = request->start;
-    check(request->writer.append(request->writer.context, &point) == BTS_PLUGIN_SUCCESS,
+    check(request->writer.append(request->writer.context, &point) == RGN_PLUGIN_SUCCESS,
           "write result");
     point.position = request->goal;
-    check(request->writer.append(request->writer.context, &point) == BTS_PLUGIN_SUCCESS,
+    check(request->writer.append(request->writer.context, &point) == RGN_PLUGIN_SUCCESS,
           "write goal");
-    return BTS_PLUGIN_PATH_SUCCESS;
+    return RGN_PLUGIN_PATH_SUCCESS;
 }
 void run() {
     const auto world = Volume::empty({{0, 0, 0}, {8, 8, 8}}, {1, 0, 4096});
     check(static_cast<bool>(world), "world");
     auto host = std::make_shared<Host>();
-    BtsPluginPlannerDescriptor descriptor = BTS_PLUGIN_PLANNER_DESCRIPTOR_INIT;
+    RgnPluginPlannerDescriptor descriptor = RGN_PLUGIN_PLANNER_DESCRIPTOR_INIT;
     descriptor.name = {"services", 8};
     descriptor.user_data = host.get();
     descriptor.plan = search;
@@ -129,7 +129,7 @@ void run() {
     };
     check(query().status == PathStatus::invalidRequest && host->calls == 0,
           "undeclared services executed");
-    descriptor.query_services = BTS_PLUGIN_QUERY_SERVICE_FEATURES;
+    descriptor.query_services = RGN_PLUGIN_QUERY_SERVICE_FEATURES;
     planner = plugin_detail::makePlanner(descriptor, host);
     check(planner.has_value() && static_cast<bool>(query()) && observer->calls == 1,
           "services query");
@@ -145,7 +145,7 @@ void run() {
     check(query().status == PathStatus::invalidRequest, "ignored policy exception accepted");
     descriptor.query_services = UINT64_C(1) << 63U;
     check(!plugin_detail::makePlanner(descriptor, host), "unknown services accepted");
-    descriptor.struct_size = offsetof(BtsPluginPlannerDescriptor, query_services);
+    descriptor.struct_size = offsetof(RgnPluginPlannerDescriptor, query_services);
     check(plugin_detail::makePlanner(descriptor, host).has_value(),
           "legacy descriptor read service tail");
 }

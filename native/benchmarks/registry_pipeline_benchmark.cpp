@@ -1,4 +1,4 @@
-#include <beyond_the_stars/navigation/navigation.h>
+#include <rgn/navigation/navigation.h>
 
 #include <chrono>
 #include <cstddef>
@@ -21,7 +21,7 @@ double measureMicroseconds(Function&& function) {
 } // namespace
 
 int main() {
-    using namespace beyond_the_stars;
+    using namespace rgn;
 
     NavigationPlannerRegistry planners;
     NavigationCostRegistry costs;

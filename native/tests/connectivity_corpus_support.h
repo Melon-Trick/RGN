@@ -1,6 +1,6 @@
 #pragma once
-#include <beyond_the_stars/world/geometry/geometry_provider.h>
-#include <beyond_the_stars/world/topology/navigation_connectivity_graph.h>
+#include <rgn/world/geometry/geometry_provider.h>
+#include <rgn/world/topology/navigation_connectivity_graph.h>
 
 #include <array>
 #include <map>
@@ -9,12 +9,12 @@
 #include <vector>
 namespace topology_test {
 struct CorpusTopology {
-    std::vector<beyond_the_stars::NavigationConnectivityNode> nodes;
-    std::vector<beyond_the_stars::NavigationPortal> portals;
+    std::vector<rgn::NavigationConnectivityNode> nodes;
+    std::vector<rgn::NavigationPortal> portals;
 };
 // Exact shared-edge adjacency from retained external triangle meshes. Coarse topology only.
-inline CorpusTopology build(std::span<const beyond_the_stars::Triangle> triangles) {
-    using namespace beyond_the_stars;
+inline CorpusTopology build(std::span<const rgn::Triangle> triangles) {
+    using namespace rgn;
     CorpusTopology result;
     auto& nodes = result.nodes;
     auto& portals = result.portals;

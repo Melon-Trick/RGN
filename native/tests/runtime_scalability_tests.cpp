@@ -1,4 +1,4 @@
-#include <beyond_the_stars/navigation/navigation.h>
+#include <rgn/navigation/navigation.h>
 
 #include <algorithm>
 #include <array>
@@ -17,11 +17,11 @@ bool require(bool condition, const char* message) {
     return condition;
 }
 
-std::shared_ptr<beyond_the_stars::NavigationChunk> makeChunk(beyond_the_stars::Aabb bounds) {
-    const auto built = beyond_the_stars::Volume::empty(bounds, {1.0F, 0.0F, 1'000'000});
+std::shared_ptr<rgn::NavigationChunk> makeChunk(rgn::Aabb bounds) {
+    const auto built = rgn::Volume::empty(bounds, {1.0F, 0.0F, 1'000'000});
     if (!built)
         return {};
-    auto chunk = std::make_shared<beyond_the_stars::NavigationChunk>();
+    auto chunk = std::make_shared<rgn::NavigationChunk>();
     if (!chunk->addVolume(built.volume))
         return {};
     return chunk;
@@ -29,7 +29,7 @@ std::shared_ptr<beyond_the_stars::NavigationChunk> makeChunk(beyond_the_stars::A
 } // namespace
 
 int main() {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     bool ok = true;
 
     const auto built =

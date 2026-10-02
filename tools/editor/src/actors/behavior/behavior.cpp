@@ -1,16 +1,16 @@
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <rgn/navigation/foundation/navigation_types.h>
 
 #include <algorithm>
 #include <cmath>
 #include <stdexcept>
 #include <vector>
 
-#include <bts_editor/actors/behavior/behavior.h>
+#include <rgn_editor/actors/behavior/behavior.h>
 
 #include "generator.h"
 
-namespace bts_editor {
-using beyond_the_stars::Vec3;
+namespace rgn_editor {
+using rgn::Vec3;
 bool Behavior::valid() const {
     return kind >= BehaviorKind::once && kind < BehaviorKind::count && points.size() <= 256
            && center.finite() && std::isfinite(radius) && radius > .01F && radius <= 100000
@@ -29,4 +29,4 @@ std::vector<Vec3> behaviorTargets(const Behavior& behavior, Vec3 start, Vec3 goa
         throw std::runtime_error("Comportement non enregistre");
     return selected(behavior, start, goal);
 }
-} // namespace bts_editor
+} // namespace rgn_editor

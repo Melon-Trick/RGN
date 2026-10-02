@@ -21,9 +21,9 @@ ne retire pas un observateur déjà admis. Un nouvel appel avec un handle fermé
 issu d'une autre instance SDK est refusé. La fermeture réentrante pendant un appel
 synchrone est refusée.
 
-En C, `BtsNavigationObservedPathQuery` contient le préfixe historique de 200 octets
-puis le handle d'observer. Initialiser `path` avec `BTS_NAVIGATION_PATH_QUERY_INIT`,
-mettre `path.struct_size = sizeof(BtsNavigationObservedPathQuery)`, et passer
+En C, `RgnNavigationObservedPathQuery` contient le préfixe historique de 200 octets
+puis le handle d'observer. Initialiser `path` avec `RGN_NAVIGATION_PATH_QUERY_INIT`,
+mettre `path.struct_size = sizeof(RgnNavigationObservedPathQuery)`, et passer
 `&request.path`. Les requêtes asynchrones ont leur propre champ terminal
 `observer`. Les champs de priorité et de budget restent à leurs anciens offsets.
 Le préfixe embarqué dans les plugins ne change pas. L'Engine et les providers

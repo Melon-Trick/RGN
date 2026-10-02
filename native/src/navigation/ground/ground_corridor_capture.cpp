@@ -1,6 +1,6 @@
-#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
-#include <beyond_the_stars/navigation/ground/ground_corridor_capture.h>
-#include <beyond_the_stars/planning/core/navigation_corridor.h>
+#include <rgn/navigation/foundation/navigation_domain.h>
+#include <rgn/navigation/ground/ground_corridor_capture.h>
+#include <rgn/planning/core/navigation_corridor.h>
 
 #include <algorithm>
 #include <cstddef>
@@ -10,13 +10,13 @@
 #include <memory>
 #include <span>
 
-namespace beyond_the_stars::ground::detail {
+namespace rgn::ground::detail {
 
 std::shared_ptr<const NavigationCorridorSnapshot>
-captureCorridor(const btsGroundQueryNavMesh& mesh,
+captureCorridor(const rgnGroundQueryNavMesh& mesh,
                 std::uint64_t source,
                 float verticalResolution,
-                std::span<const btsGroundQueryPolyRef> references) {
+                std::span<const rgnGroundQueryPolyRef> references) {
     auto result = std::make_shared<NavigationCorridorSnapshot>();
     result->domain = navigation_domains::ground;
     result->source = source;
@@ -29,9 +29,9 @@ captureCorridor(const btsGroundQueryNavMesh& mesh,
     std::size_t triangleCount{};
     // Preflight two contiguous buffers; detail count is bounded by the built cell representation.
     for (const auto reference : references) {
-        const btsGroundQueryMeshTile* tile{};
-        const btsGroundQueryPoly* polygon{};
-        if (btsGroundQueryStatusFailed(mesh.getTileAndPolyByRef(reference, &tile, &polygon)))
+        const rgnGroundQueryMeshTile* tile{};
+        const rgnGroundQueryPoly* polygon{};
+        if (rgnGroundQueryStatusFailed(mesh.getTileAndPolyByRef(reference, &tile, &polygon)))
             return {};
         if (result->cells.empty()) {
             result->bakedAgentRadius = tile->header->walkableRadius;
@@ -42,7 +42,7 @@ captureCorridor(const btsGroundQueryNavMesh& mesh,
             result->bakedAgentHeight =
                 std::min(result->bakedAgentHeight, tile->header->walkableHeight);
         }
-        const bool transition = polygon->getType() == BTS_GROUND_QUERY_POLYTYPE_OFFMESH_CONNECTION;
+        const bool transition = polygon->getType() == RGN_GROUND_QUERY_POLYTYPE_OFFMESH_CONNECTION;
         const auto index = static_cast<std::size_t>(polygon - tile->polys);
         if (!transition && index >= static_cast<std::size_t>(tile->header->detailMeshCount))
             return {};
@@ -65,11 +65,11 @@ captureCorridor(const btsGroundQueryNavMesh& mesh,
     result->vertices.reserve(vertexCount);
     result->triangles.reserve(triangleCount);
     for (const auto& cell : result->cells) {
-        const btsGroundQueryMeshTile* tile{};
-        const btsGroundQueryPoly* polygon{};
+        const rgnGroundQueryMeshTile* tile{};
+        const rgnGroundQueryPoly* polygon{};
         // The value was widened from the same kernel reference during preflight above.
-        if (btsGroundQueryStatusFailed(mesh.getTileAndPolyByRef(
-                static_cast<btsGroundQueryPolyRef>(cell.reference), &tile, &polygon)))
+        if (rgnGroundQueryStatusFailed(mesh.getTileAndPolyByRef(
+                static_cast<rgnGroundQueryPolyRef>(cell.reference), &tile, &polygon)))
             return {};
         for (std::size_t index = 0; index < polygon->vertCount; ++index) {
             const float* vertex = &tile->verts[static_cast<std::size_t>(polygon->verts[index]) * 3];
@@ -92,4 +92,4 @@ captureCorridor(const btsGroundQueryNavMesh& mesh,
     return result->valid() ? result : nullptr;
 }
 
-} // namespace beyond_the_stars::ground::detail
+} // namespace rgn::ground::detail

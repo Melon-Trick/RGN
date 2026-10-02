@@ -1,14 +1,14 @@
-#include <beyond_the_stars/engine/registry/navigation_motion_model_registry.h>
-#include <beyond_the_stars/motion/models/navigation_motion_model.h>
-#include <beyond_the_stars/navigation/foundation/navigation_transform.h>
+#include <rgn/engine/registry/navigation_motion_model_registry.h>
+#include <rgn/motion/models/navigation_motion_model.h>
+#include <rgn/navigation/foundation/navigation_transform.h>
 
 #include <memory>
 #include <stdexcept>
 
-#include <bts_editor/actors/dynamics.h>
+#include <rgn_editor/actors/dynamics.h>
 
-namespace bts_editor {
-using namespace beyond_the_stars;
+namespace rgn_editor {
+using namespace rgn;
 bool ActorDynamics::valid() const {
     NavigationTransform orientation;
     orientation.forward = forward;
@@ -33,4 +33,4 @@ resolveModel(const ActorDynamics& settings, const NavigationMotionModelRegistry&
         return std::make_shared<GroundVehicleMotionModel>(settings.vehicle);
     return std::make_shared<SixDofMotionModel>(settings.sixDof);
 }
-} // namespace bts_editor
+} // namespace rgn_editor

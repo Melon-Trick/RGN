@@ -1,11 +1,11 @@
-#include <beyond_the_stars/framework/hashing/hash_mix.h>
-#include <beyond_the_stars/navigation/foundation/math_constants.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/surface/surface_geometry.h>
-#include <beyond_the_stars/navigation/surface/surface_graph.h>
-#include <beyond_the_stars/navigation/surface/surface_graph_builder.h>
-#include <beyond_the_stars/navigation/surface/surface_navigation_provider.h>
-#include <beyond_the_stars/world/geometry/geometry_provider.h>
+#include <rgn/framework/hashing/hash_mix.h>
+#include <rgn/navigation/foundation/math_constants.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/navigation/surface/surface_geometry.h>
+#include <rgn/navigation/surface/surface_graph.h>
+#include <rgn/navigation/surface/surface_graph_builder.h>
+#include <rgn/navigation/surface/surface_navigation_provider.h>
+#include <rgn/world/geometry/geometry_provider.h>
 
 #include <algorithm>
 #include <array>
@@ -19,7 +19,7 @@
 #include <utility>
 #include <vector>
 
-namespace beyond_the_stars::surface_detail {
+namespace rgn::surface_detail {
 namespace {
 
 struct CellKey {
@@ -263,4 +263,4 @@ SurfaceGraphBuildOutput SurfaceGraphBuilder::build(const GeometryProvider& geome
     return {result, std::move(graph)};
 }
 
-} // namespace beyond_the_stars::surface_detail
+} // namespace rgn::surface_detail

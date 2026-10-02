@@ -1,6 +1,6 @@
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/world/raycasting/navigation_raycaster.h>
-#include <beyond_the_stars/world/volume/volume.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/world/raycasting/navigation_raycaster.h>
+#include <rgn/world/volume/volume.h>
 
 #include <algorithm>
 #include <array>
@@ -9,7 +9,7 @@
 #include <cstdint>
 #include <limits>
 
-namespace beyond_the_stars {
+namespace rgn {
 
 RaycastHit
 Raycaster::trace(const Volume& volume, Vec3 start, Vec3 end, float radius, bool collectTraversal) {
@@ -105,4 +105,4 @@ Raycaster::trace(const Volume& volume, Vec3 start, Vec3 end, float radius, bool 
     return result;
 }
 
-} // namespace beyond_the_stars
+} // namespace rgn

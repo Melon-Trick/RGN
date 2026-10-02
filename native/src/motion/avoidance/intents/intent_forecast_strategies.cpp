@@ -1,13 +1,13 @@
-#include <beyond_the_stars/framework/dispatch/static_algorithm_table.h>
-#include <beyond_the_stars/motion/avoidance/intents/intent_forecast_strategy.h>
-#include <beyond_the_stars/motion/avoidance/intents/motion_intent_cache.h>
-#include <beyond_the_stars/motion/avoidance/intents/stopping_arrival.h>
-#include <beyond_the_stars/motion/avoidance/physical_avoidance_intents.h>
+#include <rgn/framework/dispatch/static_algorithm_table.h>
+#include <rgn/motion/avoidance/intents/intent_forecast_strategy.h>
+#include <rgn/motion/avoidance/intents/motion_intent_cache.h>
+#include <rgn/motion/avoidance/intents/stopping_arrival.h>
+#include <rgn/motion/avoidance/physical_avoidance_intents.h>
 
 #include <array>
 #include <span>
 #include <utility>
-namespace beyond_the_stars::avoidance_detail {
+namespace rgn::avoidance_detail {
 namespace {
 constexpr foundation_detail::StaticAlgorithmTable strategies{std::array{
     std::pair{AvoidanceForecastAlgorithm::destination,
@@ -34,4 +34,4 @@ AvoidanceIntentResult forecastIntents(MotionIntentCache& cache,
     result.status = AvoidanceIntentStatus::unsupportedCapability;
     return result;
 }
-} // namespace beyond_the_stars::avoidance_detail
+} // namespace rgn::avoidance_detail

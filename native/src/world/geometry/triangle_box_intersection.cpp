@@ -1,11 +1,11 @@
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/world/geometry/triangle_box_intersection.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/world/geometry/triangle_box_intersection.h>
 
 #include <algorithm>
 #include <array>
 #include <cstdlib>
 
-namespace beyond_the_stars::geometry_detail {
+namespace rgn::geometry_detail {
 
 bool intersects(const Triangle& triangle, const Aabb& box) noexcept {
     if (!triangle.bounds().intersects(box))
@@ -40,4 +40,4 @@ bool intersects(const Triangle& triangle, const Aabb& box) noexcept {
     return true;
 }
 
-} // namespace beyond_the_stars::geometry_detail
+} // namespace rgn::geometry_detail

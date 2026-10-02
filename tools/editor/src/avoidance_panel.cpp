@@ -1,13 +1,13 @@
-#include <beyond_the_stars/motion/avoidance/avoidance_motion_algorithm.h>
-#include <beyond_the_stars/motion/avoidance/physical_avoidance_intents.h>
+#include <rgn/motion/avoidance/avoidance_motion_algorithm.h>
+#include <rgn/motion/avoidance/physical_avoidance_intents.h>
 
 #include <algorithm>
 #include <cstddef>
 #include <imgui.h>
 
-#include <bts_editor/application.h>
-#include <bts_editor/avoidance_intents.h>
-namespace bts_editor {
+#include <rgn_editor/application.h>
+#include <rgn_editor/avoidance_intents.h>
+namespace rgn_editor {
 void drawAvoidanceMotionControls(Application& app) {
     if (!ImGui::CollapsingHeader("Evitement physique"))
         return;
@@ -16,8 +16,7 @@ void drawAvoidanceMotionControls(Application& app) {
     int algorithm = static_cast<int>(policy.algorithm);
     if (ImGui::Combo(
             "Contraintes reciproques", &algorithm, "ORCA physique strict\0Freinage reciproque\0")) {
-        policy.strategy(
-            static_cast<beyond_the_stars::AvoidanceMotionAlgorithm>(std::clamp(algorithm, 0, 1)));
+        policy.strategy(static_cast<rgn::AvoidanceMotionAlgorithm>(std::clamp(algorithm, 0, 1)));
         changed = true;
     }
     int iterations = static_cast<int>(std::min<std::size_t>(policy.maximumIterations, 1000000));
@@ -41,8 +40,8 @@ void drawAvoidanceMotionControls(Application& app) {
     if (intent.mode == AvoidanceIntentMode::certifiedRecovery) {
         int forecast = static_cast<int>(intent.settings.forecastAlgorithm);
         if (ImGui::Combo("Prevision", &forecast, "Jusqu a destination\0Arret collectif\0")) {
-            intent.settings.forecast(static_cast<beyond_the_stars::AvoidanceForecastAlgorithm>(
-                std::clamp(forecast, 0, 1)));
+            intent.settings.forecast(
+                static_cast<rgn::AvoidanceForecastAlgorithm>(std::clamp(forecast, 0, 1)));
             changed = true;
         }
         budget("Participants max", intent.settings.maximumAgents);
@@ -58,4 +57,4 @@ void drawAvoidanceMotionControls(Application& app) {
     if (changed)
         app.changed();
 }
-} // namespace bts_editor
+} // namespace rgn_editor

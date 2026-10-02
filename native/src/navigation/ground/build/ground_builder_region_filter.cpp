@@ -1,6 +1,6 @@
 //
 // Copyright (c) 2009-2010 Mikko Mononen memon@inside.org
-// Substantially modified by BeyondTheStars contributors in 2026.
+// Substantially modified by RGN contributors in 2026.
 //
 // This software is provided 'as-is', without any express or implied
 // warranty.  In no event will the authors be held liable for any damages
@@ -23,9 +23,9 @@
 namespace
 {
 
-struct btsGroundBuildRegion
+struct rgnGroundBuildRegion
 {
-	explicit btsGroundBuildRegion(unsigned short i) : id(i) {}
+	explicit rgnGroundBuildRegion(unsigned short i) : id(i) {}
 
 	int spanCount{};					// Number of spans belonging to this region
 	unsigned short id;				// ID of the region
@@ -36,11 +36,11 @@ struct btsGroundBuildRegion
 	bool connectsToBorder{};
 	unsigned short ymin{0xffff};
 	unsigned short ymax{};
-	btsGroundBuildTempVector<int> connections;
-	btsGroundBuildTempVector<int> floors;
+	rgnGroundBuildTempVector<int> connections;
+	rgnGroundBuildTempVector<int> floors;
 };
 
-void removeAdjacentNeighbours(btsGroundBuildRegion& reg)
+void removeAdjacentNeighbours(rgnGroundBuildRegion& reg)
 {
 	// Remove adjacent duplicates.
 	for (int i = 0; i < reg.connections.size() && reg.connections.size() > 1; )
@@ -58,7 +58,7 @@ void removeAdjacentNeighbours(btsGroundBuildRegion& reg)
 	}
 }
 
-void replaceNeighbour(btsGroundBuildRegion& reg, unsigned short oldId, unsigned short newId)
+void replaceNeighbour(rgnGroundBuildRegion& reg, unsigned short oldId, unsigned short newId)
 {
 	bool neiChanged = false;
 	for (int& connection : reg.connections)
@@ -78,7 +78,7 @@ void replaceNeighbour(btsGroundBuildRegion& reg, unsigned short oldId, unsigned 
 		removeAdjacentNeighbours(reg);
 }
 
-bool canMergeWithRegion(const btsGroundBuildRegion& rega, const btsGroundBuildRegion& regb)
+bool canMergeWithRegion(const rgnGroundBuildRegion& rega, const rgnGroundBuildRegion& regb)
 {
 	if (rega.areaType != regb.areaType)
 		return false;
@@ -99,17 +99,17 @@ bool canMergeWithRegion(const btsGroundBuildRegion& rega, const btsGroundBuildRe
 }
 
 
-bool mergeRegions(btsGroundBuildRegion& rega, btsGroundBuildRegion& regb)
+bool mergeRegions(rgnGroundBuildRegion& rega, rgnGroundBuildRegion& regb)
 {
 	unsigned short aid = rega.id;
 	unsigned short bid = regb.id;
 
 	// Duplicate current neighbourhood.
-	btsGroundBuildTempVector<int> acon;
+	rgnGroundBuildTempVector<int> acon;
 	acon.resize(rega.connections.size());
 	for (int i = 0; i < rega.connections.size(); ++i)
 		acon[i] = rega.connections[i];
-	btsGroundBuildTempVector<int>& bcon = regb.connections;
+	rgnGroundBuildTempVector<int>& bcon = regb.connections;
 
 	// Find insertion point on A.
 	int insa = -1;
@@ -152,7 +152,7 @@ bool mergeRegions(btsGroundBuildRegion& rega, btsGroundBuildRegion& regb)
 	removeAdjacentNeighbours(rega);
 
 	for (const int floor : regb.floors)
-		btsGroundBuildRegionsInternal::addUniqueFloorRegion(rega, floor);
+		rgnGroundBuildRegionsInternal::addUniqueFloorRegion(rega, floor);
 	rega.spanCount += regb.spanCount;
 	regb.spanCount = 0;
 	regb.connections.resize(0);
@@ -160,7 +160,7 @@ bool mergeRegions(btsGroundBuildRegion& rega, btsGroundBuildRegion& regb)
 	return true;
 }
 
-bool isRegionConnectedToBorder(const btsGroundBuildRegion& reg)
+bool isRegionConnectedToBorder(const rgnGroundBuildRegion& reg)
 {
 	// Region is connected to border if
 	// one of the neighbours is null id.
@@ -172,16 +172,16 @@ bool isRegionConnectedToBorder(const btsGroundBuildRegion& reg)
 	return false;
 }
 
-bool isSolidEdge(btsGroundBuildCompactHeightfield& chf, const unsigned short* srcReg,
+bool isSolidEdge(rgnGroundBuildCompactHeightfield& chf, const unsigned short* srcReg,
 						int x, int y, int i, int dir)
 {
-	const btsGroundBuildCompactSpan& s = chf.spans[i];
+	const rgnGroundBuildCompactSpan& s = chf.spans[i];
 	unsigned short r = 0;
-	if (btsGroundBuildGetCon(s, dir) != BTS_GROUND_BUILD_NOT_CONNECTED)
+	if (rgnGroundBuildGetCon(s, dir) != RGN_GROUND_BUILD_NOT_CONNECTED)
 	{
-		const int ax = x + btsGroundBuildGetDirOffsetX(dir);
-		const int ay = y + btsGroundBuildGetDirOffsetZ(dir);
-		const int ai = static_cast<int>(chf.cells[ax+ay*chf.width].index) + btsGroundBuildGetCon(s, dir);
+		const int ax = x + rgnGroundBuildGetDirOffsetX(dir);
+		const int ay = y + rgnGroundBuildGetDirOffsetZ(dir);
+		const int ai = static_cast<int>(chf.cells[ax+ay*chf.width].index) + rgnGroundBuildGetCon(s, dir);
 		r = srcReg[ai];
 	}
 	if (r == srcReg[i])
@@ -190,20 +190,20 @@ bool isSolidEdge(btsGroundBuildCompactHeightfield& chf, const unsigned short* sr
 }
 
 void walkContour(int x, int y, int i, int dir,
-						btsGroundBuildCompactHeightfield& chf,
+						rgnGroundBuildCompactHeightfield& chf,
 						const unsigned short* srcReg,
-						btsGroundBuildTempVector<int>& cont)
+						rgnGroundBuildTempVector<int>& cont)
 {
 	int startDir = dir;
 	int starti = i;
 
-	const btsGroundBuildCompactSpan& ss = chf.spans[i];
+	const rgnGroundBuildCompactSpan& ss = chf.spans[i];
 	unsigned short curReg = 0;
-	if (btsGroundBuildGetCon(ss, dir) != BTS_GROUND_BUILD_NOT_CONNECTED)
+	if (rgnGroundBuildGetCon(ss, dir) != RGN_GROUND_BUILD_NOT_CONNECTED)
 	{
-		const int ax = x + btsGroundBuildGetDirOffsetX(dir);
-		const int ay = y + btsGroundBuildGetDirOffsetZ(dir);
-		const int ai = static_cast<int>(chf.cells[ax+ay*chf.width].index) + btsGroundBuildGetCon(ss, dir);
+		const int ax = x + rgnGroundBuildGetDirOffsetX(dir);
+		const int ay = y + rgnGroundBuildGetDirOffsetZ(dir);
+		const int ai = static_cast<int>(chf.cells[ax+ay*chf.width].index) + rgnGroundBuildGetCon(ss, dir);
 		curReg = srcReg[ai];
 	}
 	cont.push_back(curReg);
@@ -211,17 +211,17 @@ void walkContour(int x, int y, int i, int dir,
 	int iter = 0;
 	while (++iter < 40000)
 	{
-		const btsGroundBuildCompactSpan& s = chf.spans[i];
+		const rgnGroundBuildCompactSpan& s = chf.spans[i];
 
 		if (isSolidEdge(chf, srcReg, x, y, i, dir))
 		{
 			// Choose the edge corner
 			unsigned short r = 0;
-			if (btsGroundBuildGetCon(s, dir) != BTS_GROUND_BUILD_NOT_CONNECTED)
+			if (rgnGroundBuildGetCon(s, dir) != RGN_GROUND_BUILD_NOT_CONNECTED)
 			{
-				const int ax = x + btsGroundBuildGetDirOffsetX(dir);
-				const int ay = y + btsGroundBuildGetDirOffsetZ(dir);
-				const int ai = static_cast<int>(chf.cells[ax+ay*chf.width].index) + btsGroundBuildGetCon(s, dir);
+				const int ax = x + rgnGroundBuildGetDirOffsetX(dir);
+				const int ay = y + rgnGroundBuildGetDirOffsetZ(dir);
+				const int ai = static_cast<int>(chf.cells[ax+ay*chf.width].index) + rgnGroundBuildGetCon(s, dir);
 				r = srcReg[ai];
 			}
 			if (r != curReg)
@@ -235,12 +235,12 @@ void walkContour(int x, int y, int i, int dir,
 		else
 		{
 			int ni = -1;
-			const int nx = x + btsGroundBuildGetDirOffsetX(dir);
-			const int ny = y + btsGroundBuildGetDirOffsetZ(dir);
-			if (btsGroundBuildGetCon(s, dir) != BTS_GROUND_BUILD_NOT_CONNECTED)
+			const int nx = x + rgnGroundBuildGetDirOffsetX(dir);
+			const int ny = y + rgnGroundBuildGetDirOffsetZ(dir);
+			if (rgnGroundBuildGetCon(s, dir) != RGN_GROUND_BUILD_NOT_CONNECTED)
 			{
-				const btsGroundBuildCompactCell& nc = chf.cells[nx+ny*chf.width];
-				ni = static_cast<int>(nc.index) + btsGroundBuildGetCon(s, dir);
+				const rgnGroundBuildCompactCell& nc = chf.cells[nx+ny*chf.width];
+				ni = static_cast<int>(nc.index) + rgnGroundBuildGetCon(s, dir);
 			}
 			if (ni == -1)
 			{
@@ -280,38 +280,38 @@ void walkContour(int x, int y, int i, int dir,
 }  // namespace
 
 
-bool btsGroundBuildRegionsInternal::mergeAndFilterRegions(
-    btsGroundBuildContext* ctx, int minRegionArea, int mergeRegionSize,
-    unsigned short& maxRegionId, btsGroundBuildCompactHeightfield& chf,
-    unsigned short* srcReg, btsGroundBuildTempVector<int>& overlaps)
+bool rgnGroundBuildRegionsInternal::mergeAndFilterRegions(
+    rgnGroundBuildContext* ctx, int minRegionArea, int mergeRegionSize,
+    unsigned short& maxRegionId, rgnGroundBuildCompactHeightfield& chf,
+    unsigned short* srcReg, rgnGroundBuildTempVector<int>& overlaps)
 {
 	const int w = chf.width;
 	const int h = chf.height;
 
 	const int nreg = maxRegionId+1;
-	btsGroundBuildTempVector<btsGroundBuildRegion> regions;
+	rgnGroundBuildTempVector<rgnGroundBuildRegion> regions;
 	if (!regions.reserve(nreg)) {
-		ctx->log(BTS_GROUND_BUILD_LOG_ERROR, "mergeAndFilterRegions: Out of memory 'regions' (%d).", nreg);
+		ctx->log(RGN_GROUND_BUILD_LOG_ERROR, "mergeAndFilterRegions: Out of memory 'regions' (%d).", nreg);
 		return false;
 	}
 
 	// Construct regions
 	for (int i = 0; i < nreg; ++i)
-		regions.push_back(btsGroundBuildRegion(static_cast<unsigned short>(i)));
+		regions.push_back(rgnGroundBuildRegion(static_cast<unsigned short>(i)));
 
 	// Find edge of a region and find connections around the contour.
 	for (int y = 0; y < h; ++y)
 	{
 		for (int x = 0; x < w; ++x)
 		{
-			const btsGroundBuildCompactCell& c = chf.cells[x+y*w];
+			const rgnGroundBuildCompactCell& c = chf.cells[x+y*w];
 			for (int i = static_cast<int>(c.index), ni = (c.index+c.count); i < ni; ++i)
 			{
 				unsigned short r = srcReg[i];
 				if (r == 0 || r >= nreg)
 					continue;
 
-				btsGroundBuildRegion& reg = regions[r];
+				rgnGroundBuildRegion& reg = regions[r];
 				reg.spanCount++;
 
 				// Update floors.
@@ -323,7 +323,7 @@ bool btsGroundBuildRegionsInternal::mergeAndFilterRegions(
 						continue;
 					if (floorId == r)
 						reg.overlap = true;
-					btsGroundBuildRegionsInternal::addUniqueFloorRegion(reg, floorId);
+					rgnGroundBuildRegionsInternal::addUniqueFloorRegion(reg, floorId);
 				}
 
 				// Have found contour
@@ -354,12 +354,12 @@ bool btsGroundBuildRegionsInternal::mergeAndFilterRegions(
 	}
 
 	// Remove too small regions.
-	btsGroundBuildTempVector<int> stack(32);
-	btsGroundBuildTempVector<int> trace(32);
+	rgnGroundBuildTempVector<int> stack(32);
+	rgnGroundBuildTempVector<int> trace(32);
 	for (int i = 0; i < nreg; ++i)
 	{
-		btsGroundBuildRegion& reg = regions[i];
-		if (reg.id == 0 || (reg.id & BTS_GROUND_BUILD_BORDER_REG))
+		rgnGroundBuildRegion& reg = regions[i];
+		if (reg.id == 0 || (reg.id & RGN_GROUND_BUILD_BORDER_REG))
 			continue;
 		if (reg.spanCount == 0)
 			continue;
@@ -381,22 +381,22 @@ bool btsGroundBuildRegionsInternal::mergeAndFilterRegions(
 			// Pop
 			int ri = stack.back(); stack.pop_back();
 
-			btsGroundBuildRegion& creg = regions[ri];
+			rgnGroundBuildRegion& creg = regions[ri];
 
 			spanCount += creg.spanCount;
 			trace.push_back(ri);
 
 			for (const int connection : creg.connections)
 			{
-				if (connection & BTS_GROUND_BUILD_BORDER_REG)
+				if (connection & RGN_GROUND_BUILD_BORDER_REG)
 				{
 					connectsToBorder = true;
 					continue;
 				}
-				btsGroundBuildRegion& neireg = regions[connection];
+				rgnGroundBuildRegion& neireg = regions[connection];
 				if (neireg.visited)
 					continue;
-				if (neireg.id == 0 || (neireg.id & BTS_GROUND_BUILD_BORDER_REG))
+				if (neireg.id == 0 || (neireg.id & RGN_GROUND_BUILD_BORDER_REG))
 					continue;
 				// Visit
 				stack.push_back(neireg.id);
@@ -426,8 +426,8 @@ bool btsGroundBuildRegionsInternal::mergeAndFilterRegions(
 		mergeCount = 0;
 		for (int i = 0; i < nreg; ++i)
 		{
-			btsGroundBuildRegion& reg = regions[i];
-			if (reg.id == 0 || (reg.id & BTS_GROUND_BUILD_BORDER_REG))
+			rgnGroundBuildRegion& reg = regions[i];
+			if (reg.id == 0 || (reg.id & RGN_GROUND_BUILD_BORDER_REG))
 				continue;
 			if (reg.overlap)
 				continue;
@@ -445,9 +445,9 @@ bool btsGroundBuildRegionsInternal::mergeAndFilterRegions(
 			unsigned short mergeId = reg.id;
 			for (int j = 0; j < reg.connections.size(); ++j)
 			{
-				if (reg.connections[j] & BTS_GROUND_BUILD_BORDER_REG) continue;
-				btsGroundBuildRegion& mreg = regions[reg.connections[j]];
-				if (mreg.id == 0 || (mreg.id & BTS_GROUND_BUILD_BORDER_REG) || mreg.overlap) continue;
+				if (reg.connections[j] & RGN_GROUND_BUILD_BORDER_REG) continue;
+				rgnGroundBuildRegion& mreg = regions[reg.connections[j]];
+				if (mreg.id == 0 || (mreg.id & RGN_GROUND_BUILD_BORDER_REG) || mreg.overlap) continue;
 				if (mreg.spanCount < smallest &&
 					canMergeWithRegion(reg, mreg) &&
 					canMergeWithRegion(mreg, reg))
@@ -460,7 +460,7 @@ bool btsGroundBuildRegionsInternal::mergeAndFilterRegions(
 			if (mergeId != reg.id)
 			{
 				unsigned short oldId = reg.id;
-				btsGroundBuildRegion& target = regions[mergeId];
+				rgnGroundBuildRegion& target = regions[mergeId];
 
 				// Merge neighbours.
 				if (mergeRegions(target, reg))
@@ -468,7 +468,7 @@ bool btsGroundBuildRegionsInternal::mergeAndFilterRegions(
 					// Fixup regions pointing to current region.
 					for (int j = 0; j < nreg; ++j)
 					{
-						if (regions[j].id == 0 || (regions[j].id & BTS_GROUND_BUILD_BORDER_REG)) continue;
+						if (regions[j].id == 0 || (regions[j].id & RGN_GROUND_BUILD_BORDER_REG)) continue;
 						// If another region was already merged into current region
 						// change the nid of the previous region too.
 						if (regions[j].id == oldId)

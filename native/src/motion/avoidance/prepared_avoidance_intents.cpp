@@ -1,14 +1,14 @@
-#include <beyond_the_stars/motion/avoidance/intents/intent_preparation.h>
-#include <beyond_the_stars/motion/avoidance/prepared_avoidance_intents.h>
+#include <rgn/motion/avoidance/intents/intent_preparation.h>
+#include <rgn/motion/avoidance/prepared_avoidance_intents.h>
 
 #include <cassert>
 #include <memory>
 #include <optional>
 #include <utility>
 
-#include "beyond_the_stars/motion/avoidance/physical_avoidance_intents.h"
-#include "beyond_the_stars/motion/intent/steering_agents.h"
-namespace beyond_the_stars {
+#include "rgn/motion/avoidance/physical_avoidance_intents.h"
+#include "rgn/motion/intent/steering_agents.h"
+namespace rgn {
 PreparedAvoidanceIntents::PreparedAvoidanceIntents(
     std::shared_ptr<avoidance_detail::IntentPreparation> work)
     : work_(std::move(work)) {}
@@ -34,4 +34,4 @@ IPhysicalAvoidancePreparation* queryPhysicalAvoidancePreparation(ISteeringAgents
 IPhysicalAvoidanceStep* queryPhysicalAvoidanceStep(ISteeringAgents& agents) noexcept {
     return dynamic_cast<IPhysicalAvoidanceStep*>(&agents);
 }
-} // namespace beyond_the_stars
+} // namespace rgn

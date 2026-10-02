@@ -8,7 +8,7 @@
 #include <sokol_glue.h>
 #include <vector>
 
-#include <bts_editor/capture.h>
+#include <rgn_editor/capture.h>
 
 #if defined(_WIN32)
     #include <d3d11.h>
@@ -19,7 +19,7 @@
     #include <GL/gl.h>
 #endif
 
-namespace bts_editor {
+namespace rgn_editor {
 bool captureFrame(const std::filesystem::path& path) {
     const int width = sapp_width(), height = sapp_height();
     if (width <= 0 || height <= 0)
@@ -95,4 +95,4 @@ bool captureFrame(const std::filesystem::path& path) {
     }
     return static_cast<bool>(output);
 }
-} // namespace bts_editor
+} // namespace rgn_editor

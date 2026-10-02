@@ -1,10 +1,10 @@
-#include <beyond_the_stars/planning/incremental/compute/backend_registry.h>
-#include <beyond_the_stars/planning/incremental/compute_modes.h>
+#include <rgn/planning/incremental/compute/backend_registry.h>
+#include <rgn/planning/incremental/compute_modes.h>
 
-#include "beyond_the_stars/planning/incremental/navigation_compute_backend.h"
-#include "beyond_the_stars/planning/incremental/navigation_incremental_routes.h"
+#include "rgn/planning/incremental/navigation_compute_backend.h"
+#include "rgn/planning/incremental/navigation_incremental_routes.h"
 
-namespace beyond_the_stars {
+namespace rgn {
 NavigationComputeCapabilities navigationComputeCapabilities(NavigationComputeBackend backend,
                                                             IncrementalAlgorithm algorithm) {
     if (!compute_detail::supports(algorithm, backend))
@@ -30,4 +30,4 @@ NavigationComputeCapabilities navigationComputeCapabilities(NavigationComputeBac
         return {NavigationComputeSupport::notSupported, false, false, false, 0, {}, error.what()};
     }
 }
-} // namespace beyond_the_stars
+} // namespace rgn

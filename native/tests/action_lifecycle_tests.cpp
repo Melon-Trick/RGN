@@ -1,9 +1,9 @@
-#include <beyond_the_stars/framework/memory/retained_memory_budget.h>
-#include <beyond_the_stars/motion/actions/navigation_action_system.h>
-#include <beyond_the_stars/motion/models/navigation_support_state.h>
-#include <beyond_the_stars/navigation/foundation/navigation_action.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/core/navigation_domain_route.h>
+#include <rgn/framework/memory/retained_memory_budget.h>
+#include <rgn/motion/actions/navigation_action_system.h>
+#include <rgn/motion/models/navigation_support_state.h>
+#include <rgn/navigation/foundation/navigation_action.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/navigation_domain_route.h>
 
 #include <cstddef>
 #include <cstdlib>
@@ -15,7 +15,7 @@
 #include <utility>
 
 namespace {
-using namespace beyond_the_stars;
+using namespace rgn;
 
 // Isolated executable: observe/fail ordinary C++ allocation without production fault hooks.
 // Memcheck needs --soname-synonyms=somalloc=nouserintercepts to retain this injection shim
@@ -292,11 +292,11 @@ bool retainedExecutions(bool external) {
 // Keep replacement allocation boundaries visible to GCC: inlining a malloc-backed delete into
 // make_shared otherwise triggers a mismatched-new-delete false positive for this legal pair.
 #if defined(__GNUC__)
-    #define BTS_ACTION_TEST_NOINLINE [[gnu::noinline]]
+    #define RGN_ACTION_TEST_NOINLINE [[gnu::noinline]]
 #else
-    #define BTS_ACTION_TEST_NOINLINE
+    #define RGN_ACTION_TEST_NOINLINE
 #endif
-BTS_ACTION_TEST_NOINLINE
+RGN_ACTION_TEST_NOINLINE
 void* operator new(std::size_t bytes) {
     if (armed) {
         requestedBytes += bytes;
@@ -310,13 +310,13 @@ void* operator new(std::size_t bytes) {
         return memory;
     throw std::bad_alloc{};
 }
-BTS_ACTION_TEST_NOINLINE void operator delete(void* memory) noexcept {
+RGN_ACTION_TEST_NOINLINE void operator delete(void* memory) noexcept {
     std::free(memory);
 }
-BTS_ACTION_TEST_NOINLINE void operator delete(void* memory, std::size_t) noexcept {
+RGN_ACTION_TEST_NOINLINE void operator delete(void* memory, std::size_t) noexcept {
     std::free(memory);
 }
-#undef BTS_ACTION_TEST_NOINLINE
+#undef RGN_ACTION_TEST_NOINLINE
 // NOLINTEND(cppcoreguidelines-no-malloc)
 
 namespace {

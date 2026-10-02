@@ -1,4 +1,4 @@
-#include <beyond_the_stars/navigation/navigation.h>
+#include <rgn/navigation/navigation.h>
 
 #include <chrono>
 #include <cmath>
@@ -9,7 +9,7 @@
 #include <vector>
 
 int main() {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     using Clock = std::chrono::steady_clock;
     const auto world =
         Volume::empty({{-16.0F, -16.0F, -4.0F}, {16.0F, 16.0F, 4.0F}}, {1.0F, 0.0F, 250'000});
@@ -53,7 +53,7 @@ int main() {
         std::chrono::duration<double, std::milli>(Clock::now() - queryStart).count();
 
     constexpr int crowdSteps = 10;
-#if defined(BEYONDTHESTARS_HAS_AVOIDANCE)
+#if defined(RGN_HAS_AVOIDANCE)
     ContextSteeringSettings settings;
     ContextSteeringSystem crowd(settings);
     constexpr std::size_t crowdSize = 200;

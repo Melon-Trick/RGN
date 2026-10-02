@@ -1,6 +1,6 @@
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/test_lab/geometry/box.h>
-#include <beyond_the_stars/test_lab/scenario.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/test_lab/geometry/box.h>
+#include <rgn/test_lab/scenario.h>
 
 #include <algorithm>
 #include <cmath>
@@ -12,7 +12,7 @@
 #include <nlohmann/json.hpp>
 #include <nlohmann/json_fwd.hpp>
 
-namespace beyond_the_stars::test_lab {
+namespace rgn::test_lab {
 namespace {
 
 Vec3 vector(const nlohmann::json& value) {
@@ -159,4 +159,4 @@ ScenarioLoadResult loadScenario(const std::filesystem::path& path) {
     }
 }
 
-} // namespace beyond_the_stars::test_lab
+} // namespace rgn::test_lab

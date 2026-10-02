@@ -1,6 +1,6 @@
 #include <cstddef>
 
-#include <bts_editor/geometry/scene_object.h>
+#include <rgn_editor/geometry/scene_object.h>
 // ImGuizmo requires the ImGui declarations first.
 // clang-format off
 #include <imgui.h>
@@ -10,10 +10,10 @@
 #include <array>
 #include <exception>
 
-#include <bts_editor/application.h>
-#include <bts_editor/scene/editing/scene_edit.h>
+#include <rgn_editor/application.h>
+#include <rgn_editor/scene/editing/scene_edit.h>
 
-namespace bts_editor {
+namespace rgn_editor {
 void drawObjectPalette(Application& app) {
     ImGui::SeparatorText("Bibliotheque 3D");
     for (std::size_t i = 0; i < objectPresets.size(); ++i) {
@@ -212,4 +212,4 @@ void drawObjectInspector(Application& app) {
         ImGui::TextWrapped("%s", app.error.c_str());
     ImGui::End();
 }
-} // namespace bts_editor
+} // namespace rgn_editor

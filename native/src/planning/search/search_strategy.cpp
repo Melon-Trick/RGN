@@ -1,12 +1,12 @@
-#include <beyond_the_stars/framework/dispatch/static_algorithm_table.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/planning/core/query_options.h>
-#include <beyond_the_stars/planning/search/search_strategy.h>
+#include <rgn/framework/dispatch/static_algorithm_table.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/query_options.h>
+#include <rgn/planning/search/search_strategy.h>
 
 #include <array>
 #include <cstddef>
 #include <utility>
-namespace beyond_the_stars::pathfinding_detail {
+namespace rgn::pathfinding_detail {
 namespace {
 constexpr foundation_detail::StaticAlgorithmTable algorithms{
     std::array{std::pair{SearchAlgorithm::aStar, &runAStar},
@@ -21,4 +21,4 @@ PathResult executeSearch(const PreparedPathQuery& query, SearchAlgorithm algorit
         return {PathStatus::invalidRequest, {}, "unknown search algorithm"};
     return (*selected)(query);
 }
-} // namespace beyond_the_stars::pathfinding_detail
+} // namespace rgn::pathfinding_detail

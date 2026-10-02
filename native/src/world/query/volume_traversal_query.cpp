@@ -1,8 +1,8 @@
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/world/clearance/volume_clearance_field.h>
-#include <beyond_the_stars/world/geometry/voxel_grid_geometry.h>
-#include <beyond_the_stars/world/occupancy/volume_occupancy_view.h>
-#include <beyond_the_stars/world/query/volume_traversal_query.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/world/clearance/volume_clearance_field.h>
+#include <rgn/world/geometry/voxel_grid_geometry.h>
+#include <rgn/world/occupancy/volume_occupancy_view.h>
+#include <rgn/world/query/volume_traversal_query.h>
 
 #include <algorithm>
 #include <cmath>
@@ -14,7 +14,7 @@
 #include <span>
 #include <unordered_set>
 
-namespace beyond_the_stars::detail {
+namespace rgn::detail {
 
 VolumeTraversalQuery::VolumeTraversalQuery(Aabb volumeBounds,
                                            Aabb navigationBounds,
@@ -100,4 +100,4 @@ std::optional<Int3> VolumeTraversalQuery::closestFree(Vec3 point,
     return std::nullopt;
 }
 
-} // namespace beyond_the_stars::detail
+} // namespace rgn::detail

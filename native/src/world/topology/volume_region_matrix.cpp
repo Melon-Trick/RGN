@@ -1,10 +1,10 @@
-#include <beyond_the_stars/world/topology/volume_region_matrix.h>
+#include <rgn/world/topology/volume_region_matrix.h>
 
 #include <algorithm>
 #include <cstdint>
 #include <vector>
 
-namespace beyond_the_stars {
+namespace rgn {
 
 bool VolumeRegionMatrix::setRegionReference(std::uint8_t localRegionId,
                                             std::uint16_t targetVolumeId,
@@ -77,4 +77,4 @@ std::vector<std::uint16_t> VolumeRegionMatrix::referencedVolumes(std::uint8_t lo
     return result;
 }
 
-} // namespace beyond_the_stars
+} // namespace rgn

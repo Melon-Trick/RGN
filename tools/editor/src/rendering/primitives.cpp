@@ -1,16 +1,16 @@
-#include <beyond_the_stars/navigation/foundation/math_constants.h>
+#include <rgn/navigation/foundation/math_constants.h>
 
 #include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 
-#include "beyond_the_stars/navigation/foundation/navigation_types.h"
-#include "bts_editor/rendering/scene_renderer.h"
-#include "bts_editor/view/layer_catalog.h"
-#include "bts_editor/view/view_options.h"
 #include "draw_context.h"
-namespace bts_editor::rendering {
+#include "rgn/navigation/foundation/navigation_types.h"
+#include "rgn_editor/rendering/scene_renderer.h"
+#include "rgn_editor/view/layer_catalog.h"
+#include "rgn_editor/view/view_options.h"
+namespace rgn_editor::rendering {
 void DrawContext::color(Layer layer) {
     const auto& c = layerDefinitions[static_cast<std::size_t>(layer)].color;
     sink.color(c[0], c[1], c[2]);
@@ -42,8 +42,8 @@ void DrawContext::box(Aabb bounds) {
 }
 void DrawContext::ring(Vec3 p, float radius) {
     for (int i = 0; i < 32; ++i) {
-        const float a = beyond_the_stars::math::tau * static_cast<float>(i) / 32.F;
-        const float b = beyond_the_stars::math::tau * static_cast<float>(i + 1) / 32.F;
+        const float a = rgn::math::tau * static_cast<float>(i) / 32.F;
+        const float b = rgn::math::tau * static_cast<float>(i + 1) / 32.F;
         line(p + Vec3{std::cos(a) * radius, std::sin(a) * radius, 0},
              p + Vec3{std::cos(b) * radius, std::sin(b) * radius, 0});
     }
@@ -52,10 +52,9 @@ void DrawContext::actorColor(std::size_t i, float brightness) {
     const auto hue = std::fmod(static_cast<float>(i) * .618034F + .1F, 1.F);
     sink.hsvColor(hue, .75F, brightness);
 }
-void DrawContext::regionColor(std::uint32_t region, const beyond_the_stars::Triangle& triangle) {
+void DrawContext::regionColor(std::uint32_t region, const rgn::Triangle& triangle) {
     const auto hue = std::fmod(static_cast<float>(region) * .618034F + .1F, 1.F);
-    const float light =
-        .55F + .3F * std::abs(beyond_the_stars::dot(triangle.normal(), Vec3{.3F, -.4F, .866F}));
+    const float light = .55F + .3F * std::abs(rgn::dot(triangle.normal(), Vec3{.3F, -.4F, .866F}));
     sink.hsvColor(hue, .38F, light);
 }
-} // namespace bts_editor::rendering
+} // namespace rgn_editor::rendering

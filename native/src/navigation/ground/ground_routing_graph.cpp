@@ -1,16 +1,16 @@
-#include <beyond_the_stars/framework/hashing/hash_mix.h>
-#include <beyond_the_stars/framework/memory/budget_allocator.h>
-#include <beyond_the_stars/framework/memory/budget_memory_resource.h>
-#include <beyond_the_stars/navigation/ground/ground_corridor_materialization.h>
-#include <beyond_the_stars/navigation/ground/ground_navigation_state.h>
-#include <beyond_the_stars/navigation/ground/ground_query_projection.h>
-#include <beyond_the_stars/navigation/ground/ground_query_scratch.h>
-#include <beyond_the_stars/navigation/ground/ground_route_cost.h>
-#include <beyond_the_stars/planning/core/query_capability_validation.h>
-#include <beyond_the_stars/planning/core/query_interruption.h>
-#include <beyond_the_stars/planning/core/query_policy_invocation.h>
-#include <beyond_the_stars/planning/incremental/navigation_incremental_routes.h>
-#include <beyond_the_stars/planning/incremental/navigation_provider_graph.h>
+#include <rgn/framework/hashing/hash_mix.h>
+#include <rgn/framework/memory/budget_allocator.h>
+#include <rgn/framework/memory/budget_memory_resource.h>
+#include <rgn/navigation/ground/ground_corridor_materialization.h>
+#include <rgn/navigation/ground/ground_navigation_state.h>
+#include <rgn/navigation/ground/ground_query_projection.h>
+#include <rgn/navigation/ground/ground_query_scratch.h>
+#include <rgn/navigation/ground/ground_route_cost.h>
+#include <rgn/planning/core/query_capability_validation.h>
+#include <rgn/planning/core/query_interruption.h>
+#include <rgn/planning/core/query_policy_invocation.h>
+#include <rgn/planning/incremental/navigation_incremental_routes.h>
+#include <rgn/planning/incremental/navigation_provider_graph.h>
 
 #include <algorithm>
 #include <array>
@@ -27,17 +27,17 @@
 #include <span>
 #include <utility>
 
-#include "beyond_the_stars/framework/memory/retained_memory_budget.h"
-#include "beyond_the_stars/navigation/foundation/navigation_domain.h"
-#include "beyond_the_stars/navigation/foundation/navigation_topology.h"
-#include "beyond_the_stars/navigation/foundation/navigation_types.h"
-#include "beyond_the_stars/navigation/ground/ground_navigation_provider.h"
-#include "beyond_the_stars/planning/core/navigation_pathing_types.h"
-#include "beyond_the_stars/planning/core/navigation_query_policy.h"
-#include "beyond_the_stars/planning/core/query_options.h"
-#include "beyond_the_stars/world/topology/navigation_connectivity_graph.h"
+#include "rgn/framework/memory/retained_memory_budget.h"
+#include "rgn/navigation/foundation/navigation_domain.h"
+#include "rgn/navigation/foundation/navigation_topology.h"
+#include "rgn/navigation/foundation/navigation_types.h"
+#include "rgn/navigation/ground/ground_navigation_provider.h"
+#include "rgn/planning/core/navigation_pathing_types.h"
+#include "rgn/planning/core/navigation_query_policy.h"
+#include "rgn/planning/core/query_options.h"
+#include "rgn/world/topology/navigation_connectivity_graph.h"
 
-namespace beyond_the_stars::ground::routing_detail {
+namespace rgn::ground::routing_detail {
 namespace {
 std::array<float, 3> toGround(Vec3 p) {
     return {p.x, p.z, p.y};
@@ -77,7 +77,7 @@ struct GraphAccess {
             auto* query = scratch.get();
             if (!query)
                 return PathStatus::budgetExceeded;
-            btsGroundQueryQueryFilter filter;
+            rgnGroundQueryQueryFilter filter;
             filter.setIncludeFlags(1);
             filter.setExcludeFlags(0);
             const auto& mesh = *state_->mesh;
@@ -90,7 +90,7 @@ struct GraphAccess {
                     if (const auto status = query_detail::interruptionStatus(options.execution);
                         status != PathStatus::success)
                         return status;
-                    const auto ref = base | static_cast<btsGroundQueryPolyRef>(j);
+                    const auto ref = base | static_cast<rgnGroundQueryPolyRef>(j);
                     const auto& polygon = tile->polys[j];
                     if (!filter.passFilter(ref, tile, &polygon))
                         continue;
@@ -120,7 +120,7 @@ struct GraphAccess {
             halfPolicy.fixedTraversalCost = 0;
             halfPolicy.actionWeight = 0;
             RouteCostContext costs(halfPolicy, state_->settings.agentRadius);
-            if (btsGroundQueryStatusFailed(costs.clearance.init(&mesh, 128)))
+            if (rgnGroundQueryStatusFailed(costs.clearance.init(&mesh, 128)))
                 return PathStatus::budgetExceeded;
             costs.wallFilter = filter;
             costs.context = {navigation_domains::ground, state_->source, state_->source};
@@ -130,13 +130,13 @@ struct GraphAccess {
                 if (const auto status = query_detail::interruptionStatus(options.execution);
                     status != PathStatus::success)
                     return status;
-                const btsGroundQueryMeshTile* tile{};
-                const btsGroundQueryPoly* polygon{};
-                if (btsGroundQueryStatusFailed(
+                const rgnGroundQueryMeshTile* tile{};
+                const rgnGroundQueryPoly* polygon{};
+                if (rgnGroundQueryStatusFailed(
                         mesh.getTileAndPolyByRef(reference, &tile, &polygon)))
                     return PathStatus::invalidRequest;
                 const auto from = center(*tile, *polygon);
-                for (auto link = polygon->firstLink; link != BTS_GROUND_QUERY_NULL_LINK;
+                for (auto link = polygon->firstLink; link != RGN_GROUND_QUERY_NULL_LINK;
                      link = tile->links[link].next) {
                     if (link >= static_cast<unsigned int>(tile->header->maxLinkCount))
                         return PathStatus::invalidRequest;
@@ -144,15 +144,15 @@ struct GraphAccess {
                     const auto nextId = nodeForReference(next);
                     if (!nextId)
                         continue;
-                    const btsGroundQueryMeshTile* nextTile{};
-                    const btsGroundQueryPoly* nextPolygon{};
-                    if (btsGroundQueryStatusFailed(
+                    const rgnGroundQueryMeshTile* nextTile{};
+                    const rgnGroundQueryPoly* nextPolygon{};
+                    if (rgnGroundQueryStatusFailed(
                             mesh.getTileAndPolyByRef(next, &nextTile, &nextPolygon)))
                         continue;
                     const auto to = center(*nextTile, *nextPolygon);
                     float left[3]{}, right[3]{};
                     unsigned char fromType{}, toType{};
-                    if (btsGroundQueryStatusFailed(
+                    if (rgnGroundQueryStatusFailed(
                             query->getPortalPoints(reference, next, left, right, fromType, toType)))
                         continue;
                     const auto middle = (fromGround(left) + fromGround(right)) * .5F;
@@ -163,7 +163,7 @@ struct GraphAccess {
                         + RouteCostContext::cost(
                             &costs, b.data(), c.data(), next, nextPolygon, distance(middle, to))
                         + options.traversal.fixedTraversalCost
-                        + (fromType == BTS_GROUND_QUERY_POLYTYPE_OFFMESH_CONNECTION
+                        + (fromType == RGN_GROUND_QUERY_POLYTYPE_OFFMESH_CONNECTION
                                ? options.traversal.actionWeight
                                : 0.F);
                     if (host) {
@@ -228,18 +228,18 @@ struct GraphAccess {
     private:
         struct Binding {
             NavigationTopologyNodeId id;
-            btsGroundQueryPolyRef reference;
+            rgnGroundQueryPolyRef reference;
         };
-        std::optional<NavigationTopologyNodeId> nodeForReference(btsGroundQueryPolyRef ref) const {
+        std::optional<NavigationTopologyNodeId> nodeForReference(rgnGroundQueryPolyRef ref) const {
             const auto found = std::ranges::lower_bound(references_, ref, {}, &Binding::reference);
             return found != references_.end() && found->reference == ref ? std::optional{found->id}
                                                                          : std::nullopt;
         }
-        static NavigationTopologyNodeId identity(const btsGroundQueryNavMesh& mesh,
-                                                 const btsGroundQueryMeshTile& tile,
-                                                 const btsGroundQueryPoly& polygon,
-                                                 btsGroundQueryPolyRef reference) {
-            std::array<std::array<float, 3>, BTS_GROUND_QUERY_VERTS_PER_POLYGON> vertices{};
+        static NavigationTopologyNodeId identity(const rgnGroundQueryNavMesh& mesh,
+                                                 const rgnGroundQueryMeshTile& tile,
+                                                 const rgnGroundQueryPoly& polygon,
+                                                 rgnGroundQueryPolyRef reference) {
+            std::array<std::array<float, 3>, RGN_GROUND_QUERY_VERTS_PER_POLYGON> vertices{};
             for (unsigned int i = 0; i < polygon.vertCount; ++i) {
                 const auto* p = tile.verts + static_cast<std::size_t>(polygon.verts[i]) * 3U;
                 vertices[i] = {p[0], p[1], p[2]};
@@ -260,7 +260,7 @@ struct GraphAccess {
             // Detect collisions before publication instead of aliasing unrelated cells.
             return hash == 0 ? 1 : hash;
         }
-        static Vec3 center(const btsGroundQueryMeshTile& tile, const btsGroundQueryPoly& polygon) {
+        static Vec3 center(const rgnGroundQueryMeshTile& tile, const rgnGroundQueryPoly& polygon) {
             Vec3 result{};
             for (unsigned int i = 0; i < polygon.vertCount; ++i)
                 result = result
@@ -270,16 +270,16 @@ struct GraphAccess {
         bool compatible(const QueryOptions& options) const {
             return options.pathPolicy() == policy_ && options.policies == custom_;
         }
-        std::optional<std::pair<btsGroundQueryPolyRef, std::array<float, 3>>>
-        project(btsGroundQueryNavMeshQuery& query, Vec3 point) const {
+        std::optional<std::pair<rgnGroundQueryPolyRef, std::array<float, 3>>>
+        project(rgnGroundQueryNavMeshQuery& query, Vec3 point) const {
             const auto input = toGround(point),
                        extent = detail::projectionExtents(state_->settings);
-            btsGroundQueryQueryFilter filter;
+            rgnGroundQueryQueryFilter filter;
             filter.setIncludeFlags(1);
             filter.setExcludeFlags(0);
-            btsGroundQueryPolyRef ref{};
+            rgnGroundQueryPolyRef ref{};
             std::array<float, 3> nearest{};
-            if (btsGroundQueryStatusFailed(query.findNearestPoly(
+            if (rgnGroundQueryStatusFailed(query.findNearestPoly(
                     input.data(), extent.data(), &filter, &ref, nearest.data()))
                 || !ref)
                 return {};
@@ -312,14 +312,14 @@ struct GraphAccess {
             if (!from || !to || nodeForReference(from->first) != route.nodes.front()
                 || nodeForReference(to->first) != route.nodes.back())
                 return {PathStatus::noPath, {}, "retained ground endpoints cannot be projected"};
-            foundation_detail::BudgetVector<btsGroundQueryPolyRef> corridor(memory_.get());
+            foundation_detail::BudgetVector<rgnGroundQueryPolyRef> corridor(memory_.get());
             for (auto node : route.nodes) {
                 const auto binding = std::ranges::lower_bound(bindings_, node, {}, &Binding::id);
                 if (binding == bindings_.end() || binding->id != node)
                     return {PathStatus::invalidRequest, {}, "unknown retained ground polygon"};
                 corridor.push_back(binding->reference);
             }
-            btsGroundQueryQueryFilter filter;
+            rgnGroundQueryQueryFilter filter;
             filter.setIncludeFlags(1);
             filter.setExcludeFlags(0);
             const bool weighted = options.traversal.clearanceWeight > 0
@@ -331,15 +331,15 @@ struct GraphAccess {
                                             : std::nullopt;
             if (weighted && route.portals.empty()) {
                 RouteCostContext context(options.traversal, state_->settings.agentRadius);
-                if (btsGroundQueryStatusFailed(context.clearance.init(state_->mesh, 128)))
+                if (rgnGroundQueryStatusFailed(context.clearance.init(state_->mesh, 128)))
                     return {
                         PathStatus::budgetExceeded, {}, "ground preference scratch unavailable"};
                 context.wallFilter = filter;
                 context.host = host;
                 context.context = {navigation_domains::ground, state_->source, state_->source};
-                const btsGroundQueryMeshTile* tile{};
-                const btsGroundQueryPoly* polygon{};
-                if (btsGroundQueryStatusFailed(
+                const rgnGroundQueryMeshTile* tile{};
+                const rgnGroundQueryPoly* polygon{};
+                if (rgnGroundQueryStatusFailed(
                         state_->mesh->getTileAndPolyByRef(from->first, &tile, &polygon)))
                     return {PathStatus::invalidRequest, {}, "unknown retained ground endpoint"};
                 cost = RouteCostContext::cost(
@@ -408,13 +408,13 @@ struct GraphAccess {
                                                      : "retained ground graph capture refused"};
     }
 };
-} // namespace beyond_the_stars::ground::routing_detail
+} // namespace rgn::ground::routing_detail
 
-namespace beyond_the_stars {
+namespace rgn {
 NavigationProviderGraphCapture GroundNavigationProvider::captureRoutingGraph(
     const QueryOptions& options, const NavigationIncrementalSettings& limits) const try {
     return ground::routing_detail::GraphAccess::capture(*this, options, limits);
 } catch (const std::bad_alloc&) {
     return {PathStatus::budgetExceeded, {}, "fine ground graph allocation refused"};
 }
-} // namespace beyond_the_stars
+} // namespace rgn

@@ -1,10 +1,10 @@
-#include <beyond_the_stars/motion/avoidance/local_avoidance.h>
-#include <beyond_the_stars/motion/avoidance/local_avoidance_state.h>
-#include <beyond_the_stars/motion/avoidance/reciprocal/physical_modes.h>
-#include <beyond_the_stars/motion/avoidance/reciprocal/reciprocal_avoidance.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/world/raycasting/navigation_raycaster.h>
-#include <beyond_the_stars/world/volume/volume.h>
+#include <rgn/motion/avoidance/local_avoidance.h>
+#include <rgn/motion/avoidance/local_avoidance_state.h>
+#include <rgn/motion/avoidance/reciprocal/physical_modes.h>
+#include <rgn/motion/avoidance/reciprocal/reciprocal_avoidance.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/world/raycasting/navigation_raycaster.h>
+#include <rgn/world/volume/volume.h>
 
 #include <algorithm>
 #include <cmath>
@@ -16,12 +16,12 @@
 #include <utility>
 #include <vector>
 
-#include "beyond_the_stars/motion/agent/agent_profile.h"
-#include "beyond_the_stars/motion/avoidance/avoidance_motion.h"
-#include "beyond_the_stars/motion/control/movement_controller.h"
-#include "beyond_the_stars/world/geometry/trajectory_constraint.h"
+#include "rgn/motion/agent/agent_profile.h"
+#include "rgn/motion/avoidance/avoidance_motion.h"
+#include "rgn/motion/control/movement_controller.h"
+#include "rgn/world/geometry/trajectory_constraint.h"
 
-namespace beyond_the_stars {
+namespace rgn {
 using avoidance_detail::convert;
 
 bool AvoidanceSettings::valid() const noexcept {
@@ -376,4 +376,4 @@ AvoidanceStepResult LocalAvoidanceSystem::lastStep() const noexcept {
     return valid() ? implementation_->last
                    : AvoidanceStepResult{AvoidanceStepStatus::invalidInput, 0};
 }
-} // namespace beyond_the_stars
+} // namespace rgn

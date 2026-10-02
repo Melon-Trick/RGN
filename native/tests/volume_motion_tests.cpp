@@ -1,16 +1,16 @@
-#include <beyond_the_stars/engine/world/navigation_dynamic_occlusion.h>
-#include <beyond_the_stars/motion/control/movement_controller.h>
-#include <beyond_the_stars/motion/trajectory/motion_plan.h>
-#include <beyond_the_stars/motion/trajectory/navigation_trajectory.h>
-#include <beyond_the_stars/motion/trajectory/smoothing_mode.h>
-#include <beyond_the_stars/motion/trajectory/smoothing_settings.h>
-#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/providers/volume_navigation_provider.h>
-#include <beyond_the_stars/planning/core/navigation_domain_route.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/world/geometry/trajectory_constraint.h>
-#include <beyond_the_stars/world/volume/volume.h>
+#include <rgn/engine/world/navigation_dynamic_occlusion.h>
+#include <rgn/motion/control/movement_controller.h>
+#include <rgn/motion/trajectory/motion_plan.h>
+#include <rgn/motion/trajectory/navigation_trajectory.h>
+#include <rgn/motion/trajectory/smoothing_mode.h>
+#include <rgn/motion/trajectory/smoothing_settings.h>
+#include <rgn/navigation/foundation/navigation_domain.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/navigation/providers/volume_navigation_provider.h>
+#include <rgn/planning/core/navigation_domain_route.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/world/geometry/trajectory_constraint.h>
+#include <rgn/world/volume/volume.h>
 
 #include <algorithm>
 #include <array>
@@ -28,7 +28,7 @@ bool require(bool condition, const char* message) {
     return condition;
 }
 bool flightComfortRoom() {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     bool ok = true;
     for (const float scale : {.125F, 1.F, 8.F}) {
         auto world = Volume::empty({{0, 0, 0}, Vec3{8, 8, 8} * scale}, {scale, 0, 512});
@@ -74,7 +74,7 @@ bool flightComfortRoom() {
 }
 
 bool emptyClearanceTransitions() {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     bool ok = true;
     for (const float scale : {.125F, 1.F, 8.F}) {
         auto built = Volume::empty({{0, 0, 0}, Vec3{8, 8, 8} * scale}, {scale, 0, 512});
@@ -121,7 +121,7 @@ bool emptyClearanceTransitions() {
 }
 
 bool sweptCorpus() {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     bool ok = true;
     // Independent dense samples against known voxel boxes. Axis permutations,
     // translations, scales and both directions exercise the swept-box certificate.
@@ -194,7 +194,7 @@ bool sweptCorpus() {
 } // namespace
 
 int main() {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     bool ok = sweptCorpus();
     ok &= flightComfortRoom();
     ok &= emptyClearanceTransitions();

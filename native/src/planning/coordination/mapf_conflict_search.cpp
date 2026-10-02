@@ -1,8 +1,8 @@
-#include <beyond_the_stars/planning/coordination/cbs_frontier.h>
-#include <beyond_the_stars/planning/coordination/mapf_solver.h>
-#include <beyond_the_stars/planning/coordination/navigation_mapf.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/world/topology/navigation_connectivity_graph.h>
+#include <rgn/planning/coordination/cbs_frontier.h>
+#include <rgn/planning/coordination/mapf_solver.h>
+#include <rgn/planning/coordination/navigation_mapf.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/world/topology/navigation_connectivity_graph.h>
 
 #include <algorithm>
 #include <cstddef>
@@ -12,7 +12,7 @@
 #include <utility>
 #include <vector>
 
-namespace beyond_the_stars::mapf_detail {
+namespace rgn::mapf_detail {
 NavigationMapfResult Solver::run(const NavigationConnectivityGraph& graph) {
     prepare(graph);
     auto root = std::make_shared<TreeNode>();
@@ -145,4 +145,4 @@ NavigationMapfResult Solver::run(const NavigationConnectivityGraph& graph) {
     }
     throw Failure(PathStatus::noPath);
 }
-} // namespace beyond_the_stars::mapf_detail
+} // namespace rgn::mapf_detail

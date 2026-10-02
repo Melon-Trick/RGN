@@ -1,6 +1,6 @@
 //
 // Copyright (c) 2009-2010 Mikko Mononen memon@inside.org
-// Substantially modified by BeyondTheStars contributors in 2026.
+// Substantially modified by RGN contributors in 2026.
 //
 // This software is provided 'as-is', without any express or implied warranty. In no event will the
 // authors be held liable for any damages arising from the use of this software. Permission is
@@ -32,36 +32,36 @@ bool finiteVector3(const float* value)
 }
 }
 
-const char* btsGroundQueryNavMeshDataStatusName(const btsGroundQueryNavMeshDataStatus status)
+const char* rgnGroundQueryNavMeshDataStatusName(const rgnGroundQueryNavMeshDataStatus status)
 {
 	switch (status)
 	{
-	case BTS_GROUND_QUERY_NAVMESH_DATA_SUCCESS: return "success";
-	case BTS_GROUND_QUERY_NAVMESH_DATA_INVALID_PARAMETER: return "invalid-parameter";
-	case BTS_GROUND_QUERY_NAVMESH_DATA_POLYGON_VERTEX_LIMIT: return "polygon-vertex-limit";
-	case BTS_GROUND_QUERY_NAVMESH_DATA_TILE_VERTEX_LIMIT: return "tile-vertex-limit";
-	case BTS_GROUND_QUERY_NAVMESH_DATA_SIZE_LIMIT: return "serialized-size-limit";
-	case BTS_GROUND_QUERY_NAVMESH_DATA_ALLOCATION_FAILURE: return "allocation-failure";
+	case RGN_GROUND_QUERY_NAVMESH_DATA_SUCCESS: return "success";
+	case RGN_GROUND_QUERY_NAVMESH_DATA_INVALID_PARAMETER: return "invalid-parameter";
+	case RGN_GROUND_QUERY_NAVMESH_DATA_POLYGON_VERTEX_LIMIT: return "polygon-vertex-limit";
+	case RGN_GROUND_QUERY_NAVMESH_DATA_TILE_VERTEX_LIMIT: return "tile-vertex-limit";
+	case RGN_GROUND_QUERY_NAVMESH_DATA_SIZE_LIMIT: return "serialized-size-limit";
+	case RGN_GROUND_QUERY_NAVMESH_DATA_ALLOCATION_FAILURE: return "allocation-failure";
 	}
 	return "unknown";
 }
 
-btsGroundQueryNavMeshDataStatus btsGroundQueryValidateNavMeshCreateParams(
-	const btsGroundQueryNavMeshCreateParams* params, unsigned char** outData, int* outDataSize)
+rgnGroundQueryNavMeshDataStatus rgnGroundQueryValidateNavMeshCreateParams(
+	const rgnGroundQueryNavMeshCreateParams* params, unsigned char** outData, int* outDataSize)
 {
 	if (!outData || !outDataSize)
-		return BTS_GROUND_QUERY_NAVMESH_DATA_INVALID_PARAMETER;
+		return RGN_GROUND_QUERY_NAVMESH_DATA_INVALID_PARAMETER;
 	*outData = nullptr;
 	*outDataSize = 0;
 	if (!params)
-		return BTS_GROUND_QUERY_NAVMESH_DATA_INVALID_PARAMETER;
-	if (params->nvp > BTS_GROUND_QUERY_VERTS_PER_POLYGON)
-		return BTS_GROUND_QUERY_NAVMESH_DATA_POLYGON_VERTEX_LIMIT;
+		return RGN_GROUND_QUERY_NAVMESH_DATA_INVALID_PARAMETER;
+	if (params->nvp > RGN_GROUND_QUERY_VERTS_PER_POLYGON)
+		return RGN_GROUND_QUERY_NAVMESH_DATA_POLYGON_VERTEX_LIMIT;
 	if (params->vertCount >= 0xffff)
-		return BTS_GROUND_QUERY_NAVMESH_DATA_TILE_VERTEX_LIMIT;
+		return RGN_GROUND_QUERY_NAVMESH_DATA_TILE_VERTEX_LIMIT;
 	if (params->vertCount < 3 || !params->verts || params->polyCount < 1 || !params->polys
 		|| !params->polyFlags || !params->polyAreas)
-		return BTS_GROUND_QUERY_NAVMESH_DATA_INVALID_PARAMETER;
+		return RGN_GROUND_QUERY_NAVMESH_DATA_INVALID_PARAMETER;
 	if (params->nvp < 3 || params->offMeshConCount < 0 || params->detailVertsCount < 0
 		|| params->detailTriCount < 0 || !std::isfinite(params->cs) || params->cs <= 0.0f
 		|| !std::isfinite(params->ch) || params->ch <= 0.0f
@@ -71,7 +71,7 @@ btsGroundQueryNavMeshDataStatus btsGroundQueryValidateNavMeshCreateParams(
 		|| !finiteVector3(params->bmin) || !finiteVector3(params->bmax)
 		|| params->bmin[0] > params->bmax[0] || params->bmin[1] > params->bmax[1]
 		|| params->bmin[2] > params->bmax[2])
-		return BTS_GROUND_QUERY_NAVMESH_DATA_INVALID_PARAMETER;
+		return RGN_GROUND_QUERY_NAVMESH_DATA_INVALID_PARAMETER;
 	const size_t polygonEdgeUpperBound =
 		static_cast<size_t>(params->polyCount) * static_cast<size_t>(params->nvp);
 	const size_t maximumLinkCount = polygonEdgeUpperBound * 3u
@@ -85,16 +85,16 @@ btsGroundQueryNavMeshDataStatus btsGroundQueryValidateNavMeshCreateParams(
 			+ static_cast<size_t>(params->offMeshConCount) > static_cast<size_t>(INT_MAX)
 		|| static_cast<size_t>(params->vertCount)
 			+ static_cast<size_t>(params->offMeshConCount) * 2u > static_cast<size_t>(INT_MAX))
-		return BTS_GROUND_QUERY_NAVMESH_DATA_SIZE_LIMIT;
+		return RGN_GROUND_QUERY_NAVMESH_DATA_SIZE_LIMIT;
 	if (params->offMeshConCount > 0
 		&& (!params->offMeshConVerts || !params->offMeshConRad || !params->offMeshConFlags
 			|| !params->offMeshConAreas || !params->offMeshConDir))
-		return BTS_GROUND_QUERY_NAVMESH_DATA_INVALID_PARAMETER;
+		return RGN_GROUND_QUERY_NAVMESH_DATA_INVALID_PARAMETER;
 	if (!params->detailMeshes && (params->detailVertsCount > 0 || params->detailTriCount > 0))
-		return BTS_GROUND_QUERY_NAVMESH_DATA_INVALID_PARAMETER;
+		return RGN_GROUND_QUERY_NAVMESH_DATA_INVALID_PARAMETER;
 	if ((params->detailVertsCount > 0 && !params->detailVerts)
 		|| (params->detailTriCount > 0 && !params->detailTris))
-		return BTS_GROUND_QUERY_NAVMESH_DATA_INVALID_PARAMETER;
+		return RGN_GROUND_QUERY_NAVMESH_DATA_INVALID_PARAMETER;
 
 	size_t uniqueDetailVertexCount = 0;
 	for (int polygonIndex = 0; polygonIndex < params->polyCount; ++polygonIndex)
@@ -108,11 +108,11 @@ btsGroundQueryNavMeshDataStatus btsGroundQueryValidateNavMeshCreateParams(
 			if (polygon[vertexIndex] == nullMeshIndex)
 				break;
 			if (polygon[vertexIndex] >= params->vertCount)
-				return BTS_GROUND_QUERY_NAVMESH_DATA_INVALID_PARAMETER;
+				return RGN_GROUND_QUERY_NAVMESH_DATA_INVALID_PARAMETER;
 			++polygonVertexCount;
 		}
 		if (polygonVertexCount < 3)
-			return BTS_GROUND_QUERY_NAVMESH_DATA_INVALID_PARAMETER;
+			return RGN_GROUND_QUERY_NAVMESH_DATA_INVALID_PARAMETER;
 		if (!params->detailMeshes)
 			continue;
 
@@ -124,10 +124,10 @@ btsGroundQueryNavMeshDataStatus btsGroundQueryValidateNavMeshCreateParams(
 		if (detailVertexCount < static_cast<size_t>(polygonVertexCount)
 			|| detailVertexBase + detailVertexCount > static_cast<size_t>(params->detailVertsCount)
 			|| detailTriangleBase + detailTriangleCount > static_cast<size_t>(params->detailTriCount))
-			return BTS_GROUND_QUERY_NAVMESH_DATA_INVALID_PARAMETER;
+			return RGN_GROUND_QUERY_NAVMESH_DATA_INVALID_PARAMETER;
 		uniqueDetailVertexCount += detailVertexCount - static_cast<size_t>(polygonVertexCount);
 		if (uniqueDetailVertexCount > static_cast<size_t>(INT_MAX))
-			return BTS_GROUND_QUERY_NAVMESH_DATA_SIZE_LIMIT;
+			return RGN_GROUND_QUERY_NAVMESH_DATA_SIZE_LIMIT;
 	}
 
 	for (int connectionIndex = 0; connectionIndex < params->offMeshConCount; ++connectionIndex)
@@ -137,40 +137,40 @@ btsGroundQueryNavMeshDataStatus btsGroundQueryValidateNavMeshCreateParams(
 		if (!finiteVector3(endpoints) || !finiteVector3(endpoints + 3)
 			|| !std::isfinite(params->offMeshConRad[connectionIndex])
 			|| params->offMeshConRad[connectionIndex] < 0.0f)
-			return BTS_GROUND_QUERY_NAVMESH_DATA_INVALID_PARAMETER;
+			return RGN_GROUND_QUERY_NAVMESH_DATA_INVALID_PARAMETER;
 	}
-	return BTS_GROUND_QUERY_NAVMESH_DATA_SUCCESS;
+	return RGN_GROUND_QUERY_NAVMESH_DATA_SUCCESS;
 }
 
-btsGroundQueryNavMeshDataStatus btsGroundQueryCalculateNavMeshDataLayout(
+rgnGroundQueryNavMeshDataStatus rgnGroundQueryCalculateNavMeshDataLayout(
 	const int totalVertexCount, const int totalPolygonCount, const int maximumLinkCount,
 	const int polygonCount, const int uniqueDetailVertexCount, const int detailTriangleCount,
 	const int storedOffMeshConnectionCount, const int boundingVolumeNodeCount,
-	btsGroundQueryNavMeshDataLayout& layout)
+	rgnGroundQueryNavMeshDataLayout& layout)
 {
 	layout = {};
 	if (totalVertexCount < 0 || totalPolygonCount < 0 || maximumLinkCount < 0
 		|| polygonCount < 0 || uniqueDetailVertexCount < 0 || detailTriangleCount < 0
 		|| storedOffMeshConnectionCount < 0 || boundingVolumeNodeCount < 0)
-		return BTS_GROUND_QUERY_NAVMESH_DATA_INVALID_PARAMETER;
+		return RGN_GROUND_QUERY_NAVMESH_DATA_INVALID_PARAMETER;
 	const auto align4 = [](const uint64_t value) { return (value + 3u) & ~uint64_t{3u}; };
 	const uint64_t sizes[] = {
-		align4(sizeof(btsGroundQueryMeshHeader)),
+		align4(sizeof(rgnGroundQueryMeshHeader)),
 		align4(sizeof(float) * 3u * static_cast<uint64_t>(totalVertexCount)),
-		align4(sizeof(btsGroundQueryPoly) * static_cast<uint64_t>(totalPolygonCount)),
-		align4(sizeof(btsGroundQueryLink) * static_cast<uint64_t>(maximumLinkCount)),
-		align4(sizeof(btsGroundQueryPolyDetail) * static_cast<uint64_t>(polygonCount)),
+		align4(sizeof(rgnGroundQueryPoly) * static_cast<uint64_t>(totalPolygonCount)),
+		align4(sizeof(rgnGroundQueryLink) * static_cast<uint64_t>(maximumLinkCount)),
+		align4(sizeof(rgnGroundQueryPolyDetail) * static_cast<uint64_t>(polygonCount)),
 		align4(sizeof(float) * 3u * static_cast<uint64_t>(uniqueDetailVertexCount)),
 		align4(sizeof(unsigned char) * 4u * static_cast<uint64_t>(detailTriangleCount)),
-		align4(sizeof(btsGroundQueryBVNode) * static_cast<uint64_t>(boundingVolumeNodeCount)),
-		align4(sizeof(btsGroundQueryOffMeshConnection)
+		align4(sizeof(rgnGroundQueryBVNode) * static_cast<uint64_t>(boundingVolumeNodeCount)),
+		align4(sizeof(rgnGroundQueryOffMeshConnection)
 			* static_cast<uint64_t>(storedOffMeshConnectionCount))
 	};
 	uint64_t totalSize = 0;
 	for (const uint64_t size : sizes)
 		totalSize += size;
 	if (totalSize > static_cast<uint64_t>(INT_MAX))
-		return BTS_GROUND_QUERY_NAVMESH_DATA_SIZE_LIMIT;
+		return RGN_GROUND_QUERY_NAVMESH_DATA_SIZE_LIMIT;
 
 	layout.headerSize = static_cast<size_t>(sizes[0]);
 	layout.verticesSize = static_cast<size_t>(sizes[1]);
@@ -182,5 +182,5 @@ btsGroundQueryNavMeshDataStatus btsGroundQueryCalculateNavMeshDataLayout(
 	layout.boundingVolumeTreeSize = static_cast<size_t>(sizes[7]);
 	layout.offMeshConnectionsSize = static_cast<size_t>(sizes[8]);
 	layout.dataSize = static_cast<int>(totalSize);
-	return BTS_GROUND_QUERY_NAVMESH_DATA_SUCCESS;
+	return RGN_GROUND_QUERY_NAVMESH_DATA_SUCCESS;
 }

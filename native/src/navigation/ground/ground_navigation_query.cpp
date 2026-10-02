@@ -1,16 +1,16 @@
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/ground/ground_corridor_materialization.h>
-#include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
-#include <beyond_the_stars/navigation/ground/ground_navigation_state.h>
-#include <beyond_the_stars/navigation/ground/ground_query_projection.h>
-#include <beyond_the_stars/navigation/ground/ground_query_scratch.h>
-#include <beyond_the_stars/navigation/ground/ground_query_trace_scope.h>
-#include <beyond_the_stars/navigation/ground/ground_route_cost.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/planning/core/navigation_query_policy.h>
-#include <beyond_the_stars/planning/core/query_capability_validation.h>
-#include <beyond_the_stars/planning/core/query_interruption.h>
-#include <beyond_the_stars/planning/core/query_options.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/navigation/ground/ground_corridor_materialization.h>
+#include <rgn/navigation/ground/ground_navigation_provider.h>
+#include <rgn/navigation/ground/ground_navigation_state.h>
+#include <rgn/navigation/ground/ground_query_projection.h>
+#include <rgn/navigation/ground/ground_query_scratch.h>
+#include <rgn/navigation/ground/ground_query_trace_scope.h>
+#include <rgn/navigation/ground/ground_route_cost.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/navigation_query_policy.h>
+#include <rgn/planning/core/query_capability_validation.h>
+#include <rgn/planning/core/query_interruption.h>
+#include <rgn/planning/core/query_options.h>
 
 #include <algorithm>
 #include <chrono>
@@ -28,7 +28,7 @@
 #include <utility>
 #include <vector>
 
-namespace beyond_the_stars {
+namespace rgn {
 namespace {
 
 [[nodiscard]] bool groundQueryShouldAbort(const void* context) {
@@ -112,7 +112,7 @@ PathResult GroundNavigationProvider::findPathImpl(Vec3 start,
     const float startPosition[3]{start.x, start.z, start.y};
     const float goalPosition[3]{goal.x, goal.z, goal.y};
     const auto extent = ground::detail::projectionExtents(implementation_->settings);
-    btsGroundQueryQueryFilter filter;
+    rgnGroundQueryQueryFilter filter;
     filter.setUniformCost(options.search.algorithm == SearchAlgorithm::dijkstra);
     filter.setIncludeFlags(1);
     filter.setExcludeFlags(0);
@@ -122,7 +122,7 @@ PathResult GroundNavigationProvider::findPathImpl(Vec3 start,
         || options.traversal.actionWeight > 0 || options.traversal.fixedTraversalCost > 0 || host) {
         routeCost = std::make_unique<RouteCostContext>(options.traversal,
                                                        implementation_->settings.agentRadius);
-        if (btsGroundQueryStatusFailed(routeCost->clearance.init(implementation_->mesh, 128)))
+        if (rgnGroundQueryStatusFailed(routeCost->clearance.init(implementation_->mesh, 128)))
             return {PathStatus::budgetExceeded, {}, "ground preference scratch unavailable"};
         routeCost->wallFilter.setIncludeFlags(1);
         routeCost->wallFilter.setExcludeFlags(0);
@@ -133,11 +133,11 @@ PathResult GroundNavigationProvider::findPathImpl(Vec3 start,
         if (host && host->uses(QueryPolicyOperation::heuristic))
             filter.setHeuristicCallback(&RouteCostContext::heuristic, routeCost.get());
     }
-    btsGroundQueryPolyRef startReference{};
-    btsGroundQueryPolyRef goalReference{};
+    rgnGroundQueryPolyRef startReference{};
+    rgnGroundQueryPolyRef goalReference{};
     float nearestStart[3]{};
     float nearestGoal[3]{};
-    if (btsGroundQueryStatusFailed(query->findNearestPoly(
+    if (rgnGroundQueryStatusFailed(query->findNearestPoly(
             startPosition, extent.data(), &filter, &startReference, nearestStart))
         || startReference == 0) {
         commitTrace(GroundDebugQueryState::startProjectionFailed);
@@ -154,7 +154,7 @@ PathResult GroundNavigationProvider::findPathImpl(Vec3 start,
         estimate->endpoint = trace.projectedStart;
         return {PathStatus::success, {}, {}};
     }
-    if (btsGroundQueryStatusFailed(query->findNearestPoly(
+    if (rgnGroundQueryStatusFailed(query->findNearestPoly(
             goalPosition, extent.data(), &filter, &goalReference, nearestGoal))
         || goalReference == 0) {
         commitTrace(GroundDebugQueryState::goalProjectionFailed);
@@ -172,10 +172,10 @@ PathResult GroundNavigationProvider::findPathImpl(Vec3 start,
         std::min(options.search.maximumExpandedNodes,
                  static_cast<std::size_t>(std::numeric_limits<unsigned int>::max()))));
     // Query kernels initialize the output prefix; avoid zeroing unused tails on each estimate.
-    auto corridorStorage = std::make_unique_for_overwrite<btsGroundQueryPolyRef[]>(polygonBudget);
+    auto corridorStorage = std::make_unique_for_overwrite<rgnGroundQueryPolyRef[]>(polygonBudget);
     std::span corridor(corridorStorage.get(), polygonBudget);
     int corridorCount{};
-    const btsGroundQueryStatus corridorStatus = query->findPath(startReference,
+    const rgnGroundQueryStatus corridorStatus = query->findPath(startReference,
                                                                 goalReference,
                                                                 nearestStart,
                                                                 nearestGoal,
@@ -183,18 +183,18 @@ PathResult GroundNavigationProvider::findPathImpl(Vec3 start,
                                                                 corridor.data(),
                                                                 &corridorCount,
                                                                 static_cast<int>(corridor.size()));
-    if (btsGroundQueryStatusDetail(corridorStatus, BTS_GROUND_QUERY_QUERY_ABORTED)) {
+    if (rgnGroundQueryStatusDetail(corridorStatus, RGN_GROUND_QUERY_QUERY_ABORTED)) {
         if (auto interruption = interruptedQuery(options))
             return *interruption;
         return {PathStatus::cancelled, {}, "ground query aborted"};
     }
     float preferredCost = 0;
     if (routeCost && corridorCount > 0) {
-        btsGroundQueryNode* nodes[BTS_GROUND_QUERY_MAX_STATES_PER_NODE]{};
+        rgnGroundQueryNode* nodes[RGN_GROUND_QUERY_MAX_STATES_PER_NODE]{};
         const auto count =
             query->getNodePool()->findNodes(corridor[static_cast<std::size_t>(corridorCount - 1)],
                                             nodes,
-                                            BTS_GROUND_QUERY_MAX_STATES_PER_NODE);
+                                            RGN_GROUND_QUERY_MAX_STATES_PER_NODE);
         preferredCost = std::numeric_limits<float>::infinity();
         for (unsigned int i = 0; i < count; ++i)
             preferredCost = std::min(preferredCost, nodes[i]->cost);
@@ -212,27 +212,27 @@ PathResult GroundNavigationProvider::findPathImpl(Vec3 start,
             context, QueryPolicyOperation::traversalCost, distance(context.from, context.to));
     }
     const bool customCost = host && host->uses(QueryPolicyOperation::traversalCost);
-    const btsGroundQueryNodePool* exploredNodes = query->getNodePool();
+    const rgnGroundQueryNodePool* exploredNodes = query->getNodePool();
     if (collectQueryTrace && exploredNodes) {
         trace.explored.reserve(static_cast<std::size_t>(exploredNodes->getNodeCount()));
         for (int index = 1; index <= exploredNodes->getNodeCount(); ++index) {
-            const btsGroundQueryNode* node =
+            const rgnGroundQueryNode* node =
                 exploredNodes->getNodeAtIdx(static_cast<unsigned int>(index));
-            if (node && (node->flags & BTS_GROUND_QUERY_NODE_CLOSED) != 0)
+            if (node && (node->flags & RGN_GROUND_QUERY_NODE_CLOSED) != 0)
                 trace.explored.push_back(node->id);
         }
     }
     if (collectQueryTrace && corridorCount > 0)
         trace.corridor.assign(corridor.begin(), corridor.begin() + corridorCount);
-    if (btsGroundQueryStatusFailed(corridorStatus) || corridorCount <= 0) {
+    if (rgnGroundQueryStatusFailed(corridorStatus) || corridorCount <= 0) {
         commitTrace(GroundDebugQueryState::corridorFailed);
         return {PathStatus::noPath, {}, "ground query could not find a polygon corridor"};
     }
     const bool partialCorridor =
         corridor[static_cast<std::size_t>(corridorCount - 1)] != goalReference;
     if (partialCorridor && !options.search.allowPartial) {
-        if (btsGroundQueryStatusDetail(corridorStatus, BTS_GROUND_QUERY_BUFFER_TOO_SMALL)
-            || btsGroundQueryStatusDetail(corridorStatus, BTS_GROUND_QUERY_OUT_OF_NODES)
+        if (rgnGroundQueryStatusDetail(corridorStatus, RGN_GROUND_QUERY_BUFFER_TOO_SMALL)
+            || rgnGroundQueryStatusDetail(corridorStatus, RGN_GROUND_QUERY_OUT_OF_NODES)
             || static_cast<std::size_t>(corridorCount) >= corridor.size()) {
             commitTrace(GroundDebugQueryState::budgetExceeded);
             return {PathStatus::budgetExceeded, {}, "ground polygon budget exhausted"};
@@ -267,4 +267,4 @@ PathResult GroundNavigationProvider::findPathImpl(Vec3 start,
     return result;
 }
 
-} // namespace beyond_the_stars
+} // namespace rgn

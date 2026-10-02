@@ -1,8 +1,8 @@
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/planning/core/navigation_query_policy.h>
-#include <beyond_the_stars/planning/semantic/navigation_semantic.h>
-#include <beyond_the_stars/world/volume/volume.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/navigation_query_policy.h>
+#include <rgn/planning/semantic/navigation_semantic.h>
+#include <rgn/world/volume/volume.h>
 
 #include <algorithm>
 #include <cmath>
@@ -15,7 +15,7 @@
 #include <shared_mutex>
 #include <vector>
 
-namespace beyond_the_stars {
+namespace rgn {
 
 bool NavAreaMetadata::valid() const noexcept {
     return static_cast<std::uint8_t>(semantic) <= static_cast<std::uint8_t>(NavSemantic::restricted)
@@ -172,4 +172,4 @@ float NavigationSemanticPolicy::evaluate(const QueryPolicyContext& context) cons
     return context.defaultValue;
 }
 
-} // namespace beyond_the_stars
+} // namespace rgn

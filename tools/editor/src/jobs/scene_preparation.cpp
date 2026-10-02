@@ -3,12 +3,12 @@
 #include <memory>
 #include <utility>
 
-#include <bts_editor/jobs/scene_preparation.h>
-#include <bts_editor/runner_intent_preparation.h>
+#include <rgn_editor/jobs/scene_preparation.h>
+#include <rgn_editor/runner_intent_preparation.h>
 
-#include "bts_editor/runner.h"
-#include "bts_editor/scene/document.h"
-namespace bts_editor {
+#include "rgn_editor/runner.h"
+#include "rgn_editor/scene/document.h"
+namespace rgn_editor {
 namespace {
 class RunnerScenePreparer final : public IScenePreparer {
 public:
@@ -44,4 +44,4 @@ public:
 std::shared_ptr<const IScenePreparer> createScenePreparer() {
     return std::make_shared<RunnerScenePreparer>();
 }
-} // namespace bts_editor
+} // namespace rgn_editor

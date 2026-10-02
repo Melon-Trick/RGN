@@ -1,9 +1,9 @@
-#include <beyond_the_stars/motion/actions/navigation_action_schedule.h>
-#include <beyond_the_stars/motion/actions/navigation_action_trajectory.h>
-#include <beyond_the_stars/motion/control/navigation_motion_schedule.h>
-#include <beyond_the_stars/motion/control/schedule_hold.h>
-#include <beyond_the_stars/planning/coordination/navigation_reservations.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <rgn/motion/actions/navigation_action_schedule.h>
+#include <rgn/motion/actions/navigation_action_trajectory.h>
+#include <rgn/motion/control/navigation_motion_schedule.h>
+#include <rgn/motion/control/schedule_hold.h>
+#include <rgn/planning/coordination/navigation_reservations.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
 
 #include <algorithm>
 #include <cmath>
@@ -12,7 +12,7 @@
 #include <utility>
 #include <vector>
 
-namespace beyond_the_stars {
+namespace rgn {
 std::optional<NavigationActionStep> advanceActionTrajectory(
     const NavigationActionTrajectory& trajectory, float elapsedSeconds, float deltaTime) {
     const float duration = trajectory.duration();
@@ -75,4 +75,4 @@ NavigationMotionSchedule buildActionSchedule(const NavigationActionTrajectory& t
     result.status = PathStatus::budgetExceeded;
     return result;
 }
-} // namespace beyond_the_stars
+} // namespace rgn

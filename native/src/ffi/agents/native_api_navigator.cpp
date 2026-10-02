@@ -1,20 +1,20 @@
-#include <beyond_the_stars/engine/agents/navigation_navigator.h>
-#include <beyond_the_stars/engine/scheduling/navigation_query_scheduler.h>
-#include <beyond_the_stars/engine/world/navigation_modifier_system.h>
-#include <beyond_the_stars/engine/world/volume_registry.h>
-#include <beyond_the_stars/ffi/abi/structure_sizes.h>
-#include <beyond_the_stars/ffi/engine/query_handles.h> // IWYU pragma: keep (opaque handle definition)
-#include <beyond_the_stars/ffi/engine/world_handles.h> // IWYU pragma: keep (opaque handle definition)
-#include <beyond_the_stars/ffi/framework/transport/copy_range.h>
-#include <beyond_the_stars/ffi/framework/transport/error_boundary.h>
-#include <beyond_the_stars/ffi/framework/transport/structure_access.h>
-#include <beyond_the_stars/ffi/motion/motion_conversion.h>
-#include <beyond_the_stars/ffi/queries/path_conversion.h>
-#include <beyond_the_stars/ffi/world/vector_conversion.h>
-#include <beyond_the_stars/motion/agent/agent_profile.h>
-#include <beyond_the_stars/motion/control/movement_controller.h>
-#include <beyond_the_stars/native_api.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <rgn/engine/agents/navigation_navigator.h>
+#include <rgn/engine/scheduling/navigation_query_scheduler.h>
+#include <rgn/engine/world/navigation_modifier_system.h>
+#include <rgn/engine/world/volume_registry.h>
+#include <rgn/ffi/abi/structure_sizes.h>
+#include <rgn/ffi/engine/query_handles.h> // IWYU pragma: keep (opaque handle definition)
+#include <rgn/ffi/engine/world_handles.h> // IWYU pragma: keep (opaque handle definition)
+#include <rgn/ffi/framework/transport/copy_range.h>
+#include <rgn/ffi/framework/transport/error_boundary.h>
+#include <rgn/ffi/framework/transport/structure_access.h>
+#include <rgn/ffi/motion/motion_conversion.h>
+#include <rgn/ffi/queries/path_conversion.h>
+#include <rgn/ffi/world/vector_conversion.h>
+#include <rgn/motion/agent/agent_profile.h>
+#include <rgn/motion/control/movement_controller.h>
+#include <rgn/native_api.h>
+#include <rgn/navigation/foundation/navigation_types.h>
 
 #include <chrono>
 #include <cstddef>
@@ -27,14 +27,14 @@
 #include <utility>
 #include <vector>
 
-using namespace beyond_the_stars;
-using namespace beyond_the_stars::ffi_detail;
-struct BtsNavigator {
+using namespace rgn;
+using namespace rgn::ffi_detail;
+struct RgnNavigator {
     std::shared_ptr<VolumeRegistry> world;
     std::shared_ptr<NavigationQueryScheduler> scheduler;
     std::shared_ptr<NavigationModifierSystem> modifiers;
     NavigationNavigator value;
-    BtsNavigator(std::shared_ptr<VolumeRegistry> registry,
+    RgnNavigator(std::shared_ptr<VolumeRegistry> registry,
                  std::shared_ptr<NavigationQueryScheduler> workers,
                  std::shared_ptr<NavigationModifierSystem> changes,
                  NavigationAgentProfile agent,
@@ -42,11 +42,11 @@ struct BtsNavigator {
         : world(std::move(registry)), scheduler(std::move(workers)), modifiers(std::move(changes)),
           value(*world, *scheduler, std::move(agent), std::move(controller), modifiers.get()) {}
 };
-struct BtsNavigatorEvents {
+struct RgnNavigatorEvents {
     std::vector<NavigationMoveEvent> value;
 };
 namespace {
-std::optional<NavigationMoveSettings> settings(const BtsNavigationMoveSettings* input) {
+std::optional<NavigationMoveSettings> settings(const RgnNavigationMoveSettings* input) {
     if (!validStructure(input, sizeof(*input)) || input->reserved
         || input->maximum_replans > std::numeric_limits<std::size_t>::max()
         || input->maximum_query_runtime_ms
@@ -74,71 +74,71 @@ std::optional<NavigationMoveSettings> settings(const BtsNavigationMoveSettings* 
     return value.valid() ? std::optional{std::move(value)} : std::nullopt;
 }
 template <class Operation>
-BtsNavigationStatus mutate(BtsNavigator* navigator, uint32_t* accepted, Operation&& operation) {
+RgnNavigationStatus mutate(RgnNavigator* navigator, uint32_t* accepted, Operation&& operation) {
     if (!navigator || !accepted)
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid navigator operation");
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid navigator operation");
     return protect([&] {
         *accepted = operation(navigator->value) ? 1U : 0U;
-        return BTS_NAVIGATION_SUCCESS;
+        return RGN_NAVIGATION_SUCCESS;
     });
 }
 } // namespace
 extern "C" {
-BtsNavigationStatus BTS_NATIVE_CALL
-bts_navigation_navigator_create(const BtsNavigationWorld* world,
-                                const BtsNavigationScheduler* scheduler,
-                                const BtsNavigationModifiers* modifiers,
-                                const BtsNavigationAgentProfile* agent,
-                                const BtsMovementControllerSettings* controller,
-                                BtsNavigator** output) {
+RgnNavigationStatus RGN_NATIVE_CALL
+rgn_navigation_navigator_create(const RgnNavigationWorld* world,
+                                const RgnNavigationScheduler* scheduler,
+                                const RgnNavigationModifiers* modifiers,
+                                const RgnNavigationAgentProfile* agent,
+                                const RgnMovementControllerSettings* controller,
+                                RgnNavigator** output) {
     if (!output)
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "null navigator output");
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "null navigator output");
     *output = nullptr;
     if (!world || !world->value || !scheduler || !scheduler->value
         || (modifiers && !modifiers->value))
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid navigator services");
-    return protect([&]() -> BtsNavigationStatus {
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid navigator services");
+    return protect([&]() -> RgnNavigationStatus {
         auto profile = convertAgentProfile(agent);
         auto policy = convertMovementSettings(controller);
         if (!profile || !policy)
-            return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid navigator agent/controller");
-        auto value = std::make_unique<BtsNavigator>(world->value,
+            return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid navigator agent/controller");
+        auto value = std::make_unique<RgnNavigator>(world->value,
                                                     scheduler->value,
                                                     modifiers ? modifiers->value : nullptr,
                                                     std::move(*profile),
                                                     std::move(*policy));
         if (!value->value.valid())
-            return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid native navigator");
+            return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid native navigator");
         *output = value.release();
-        return BTS_NAVIGATION_SUCCESS;
+        return RGN_NAVIGATION_SUCCESS;
     });
 }
-void BTS_NATIVE_CALL bts_navigation_navigator_destroy(BtsNavigator* navigator) {
+void RGN_NATIVE_CALL rgn_navigation_navigator_destroy(RgnNavigator* navigator) {
     delete navigator;
 }
-BtsNavigationStatus BTS_NATIVE_CALL
-bts_navigation_navigator_request(BtsNavigator* navigator,
+RgnNavigationStatus RGN_NATIVE_CALL
+rgn_navigation_navigator_request(RgnNavigator* navigator,
                                  uint32_t kind,
-                                 const BtsVec3* position,
-                                 const BtsVec3* destinations,
+                                 const RgnVec3* position,
+                                 const RgnVec3* destinations,
                                  uint64_t count,
-                                 const BtsNavigationMoveSettings* input,
+                                 const RgnNavigationMoveSettings* input,
                                  uint64_t* output) {
     if (!output)
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "null request output");
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "null request output");
     *output = 0;
-    if (!navigator || !position || kind > BTS_NAVIGATOR_TRACK || !validBuffer(destinations, count)
-        || (kind != BTS_NAVIGATOR_MOVE_THROUGH && count != 1))
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid navigator request");
-    return protect([&]() -> BtsNavigationStatus {
+    if (!navigator || !position || kind > RGN_NAVIGATOR_TRACK || !validBuffer(destinations, count)
+        || (kind != RGN_NAVIGATOR_MOVE_THROUGH && count != 1))
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid navigator request");
+    return protect([&]() -> RgnNavigationStatus {
         auto config = settings(input);
         if (!config)
-            return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid move settings");
+            return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid move settings");
         std::optional<NavigationMoveRequestId> request;
-        if (kind == BTS_NAVIGATOR_MOVE_TO)
+        if (kind == RGN_NAVIGATOR_MOVE_TO)
             request = navigator->value.moveTo(
                 convert(*position), convert(*destinations), std::move(*config));
-        else if (kind == BTS_NAVIGATOR_TRACK)
+        else if (kind == RGN_NAVIGATOR_TRACK)
             request = navigator->value.track(
                 convert(*position), convert(*destinations), std::move(*config));
         else {
@@ -149,127 +149,127 @@ bts_navigation_navigator_request(BtsNavigator* navigator,
             request = navigator->value.moveThrough(convert(*position), points, std::move(*config));
         }
         if (!request)
-            return fail(BTS_NAVIGATION_NOT_READY,
+            return fail(RGN_NAVIGATION_NOT_READY,
                         "native navigator refused request; inspect state/events");
         *output = *request;
-        return BTS_NAVIGATION_SUCCESS;
+        return RGN_NAVIGATION_SUCCESS;
     });
 }
-BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_navigator_update_target(BtsNavigator* navigator,
-                                                                           const BtsVec3* target,
+RgnNavigationStatus RGN_NATIVE_CALL rgn_navigation_navigator_update_target(RgnNavigator* navigator,
+                                                                           const RgnVec3* target,
                                                                            uint32_t* accepted) {
     if (!target)
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "null tracked target");
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "null tracked target");
     return mutate(navigator, accepted, [&](auto& value) {
         return value.updateTrackedTarget(convert(*target));
     });
 }
-BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_navigator_append_destination(
-    BtsNavigator* navigator, const BtsVec3* destination, uint32_t* accepted) {
+RgnNavigationStatus RGN_NATIVE_CALL rgn_navigation_navigator_append_destination(
+    RgnNavigator* navigator, const RgnVec3* destination, uint32_t* accepted) {
     if (!destination)
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "null destination");
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "null destination");
     return mutate(navigator, accepted, [&](auto& value) {
         return value.appendDestination(convert(*destination));
     });
 }
-BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_navigator_look_target(BtsNavigator* navigator,
-                                                                         const BtsVec3* target,
+RgnNavigationStatus RGN_NATIVE_CALL rgn_navigation_navigator_look_target(RgnNavigator* navigator,
+                                                                         const RgnVec3* target,
                                                                          uint32_t* accepted) {
     return mutate(navigator, accepted, [&](auto& value) {
         return value.setLookTarget(target ? std::optional{convert(*target)} : std::nullopt);
     });
 }
-BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_navigator_stop(BtsNavigator* navigator,
+RgnNavigationStatus RGN_NATIVE_CALL rgn_navigation_navigator_stop(RgnNavigator* navigator,
                                                                   uint32_t* accepted) {
     return mutate(navigator, accepted, [](auto& value) { return value.stop(); });
 }
-BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_navigator_cancel(BtsNavigator* navigator,
+RgnNavigationStatus RGN_NATIVE_CALL rgn_navigation_navigator_cancel(RgnNavigator* navigator,
                                                                     uint32_t* accepted) {
     return mutate(navigator, accepted, [](auto& value) { return value.cancel(); });
 }
-BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_navigator_reset(BtsNavigator* navigator) {
+RgnNavigationStatus RGN_NATIVE_CALL rgn_navigation_navigator_reset(RgnNavigator* navigator) {
     if (!navigator)
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "null navigator");
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "null navigator");
     return protect([&] {
         navigator->value.reset();
-        return BTS_NAVIGATION_SUCCESS;
+        return RGN_NAVIGATION_SUCCESS;
     });
 }
-BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_navigator_info(const BtsNavigator* navigator,
-                                                                  BtsNavigatorInfo* output) {
+RgnNavigationStatus RGN_NATIVE_CALL rgn_navigation_navigator_info(const RgnNavigator* navigator,
+                                                                  RgnNavigatorInfo* output) {
     if (!navigator || !validStructure(output, sizeof(*output)))
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid navigator info");
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid navigator info");
     output->state = static_cast<uint32_t>(navigator->value.state());
     output->request = navigator->value.requestId();
     output->reserved = 0;
-    return BTS_NAVIGATION_SUCCESS;
+    return RGN_NAVIGATION_SUCCESS;
 }
-BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_navigator_update(BtsNavigator* navigator,
-                                                                    const BtsMovementState* state,
+RgnNavigationStatus RGN_NATIVE_CALL rgn_navigation_navigator_update(RgnNavigator* navigator,
+                                                                    const RgnMovementState* state,
                                                                     float delta_time,
-                                                                    BtsNavigatorOutput* output) {
+                                                                    RgnNavigatorOutput* output) {
     if (!navigator || !validStructure(state, movementStateSize)
         || !validStructure(output, sizeof(*output)))
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid navigator update");
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid navigator update");
     return protect([&] {
         const auto frame = navigator->value.update(convertMovementState(*state), delta_time);
         output->state = static_cast<uint32_t>(frame.state);
         output->request = frame.request;
-        output->movement = BTS_MOVEMENT_COMMAND_INIT;
+        output->movement = RGN_MOVEMENT_COMMAND_INIT;
         copyMovement(frame.movement, output->movement);
         output->destination = convert(frame.destination);
         output->destinations_remaining = frame.destinationsRemaining;
         output->replan_count = frame.replanCount;
         output->reserved = 0;
         output->reserved2 = 0;
-        return BTS_NAVIGATION_SUCCESS;
+        return RGN_NAVIGATION_SUCCESS;
     });
 }
-BtsNavigationStatus BTS_NATIVE_CALL
-bts_navigation_navigator_drain_events(BtsNavigator* navigator, BtsNavigatorEvents** output) {
+RgnNavigationStatus RGN_NATIVE_CALL
+rgn_navigation_navigator_drain_events(RgnNavigator* navigator, RgnNavigatorEvents** output) {
     if (!output)
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "null events output");
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "null events output");
     *output = nullptr;
     if (!navigator)
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "null navigator");
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "null navigator");
     return protect([&] {
-        auto result = std::make_unique<BtsNavigatorEvents>();
+        auto result = std::make_unique<RgnNavigatorEvents>();
         result->value = navigator->value.drainEvents();
         *output = result.release();
-        return BTS_NAVIGATION_SUCCESS;
+        return RGN_NAVIGATION_SUCCESS;
     });
 }
-void BTS_NATIVE_CALL bts_navigation_navigator_events_destroy(BtsNavigatorEvents* events) {
+void RGN_NATIVE_CALL rgn_navigation_navigator_events_destroy(RgnNavigatorEvents* events) {
     delete events;
 }
-BtsNavigationStatus BTS_NATIVE_CALL
-bts_navigation_navigator_events_count(const BtsNavigatorEvents* events, uint64_t* count) {
+RgnNavigationStatus RGN_NATIVE_CALL
+rgn_navigation_navigator_events_count(const RgnNavigatorEvents* events, uint64_t* count) {
     if (!events || !count)
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid events count");
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid events count");
     *count = events->value.size();
-    return BTS_NAVIGATION_SUCCESS;
+    return RGN_NAVIGATION_SUCCESS;
 }
-BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_navigator_event(const BtsNavigatorEvents* events,
+RgnNavigationStatus RGN_NATIVE_CALL rgn_navigation_navigator_event(const RgnNavigatorEvents* events,
                                                                    uint64_t index,
-                                                                   BtsNavigationMoveEvent* output) {
+                                                                   RgnNavigationMoveEvent* output) {
     if (!events || !output || index >= events->value.size())
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid event index");
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid event index");
     const auto& value = events->value[static_cast<std::size_t>(index)];
     *output = {static_cast<uint32_t>(value.type),
                static_cast<uint32_t>(value.pathStatus),
                value.request,
                convert(value.destination),
                0};
-    return BTS_NAVIGATION_SUCCESS;
+    return RGN_NAVIGATION_SUCCESS;
 }
-BtsNavigationStatus BTS_NATIVE_CALL
-bts_navigation_navigator_event_message(const BtsNavigatorEvents* events,
+RgnNavigationStatus RGN_NATIVE_CALL
+rgn_navigation_navigator_event_message(const RgnNavigatorEvents* events,
                                        uint64_t index,
                                        char* output,
                                        uint64_t capacity,
                                        uint64_t* count) {
     if (!events || index >= events->value.size())
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid event message index");
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid event message index");
     return copyText(
         events->value[static_cast<std::size_t>(index)].message, output, capacity, count);
 }

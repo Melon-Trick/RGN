@@ -1,17 +1,17 @@
-#include <beyond_the_stars/motion/control/moving_deformation_candidates.h>
-#include <beyond_the_stars/motion/control/moving_formation_deformation.h>
-#include <beyond_the_stars/motion/control/moving_formation_work.h>
-#include <beyond_the_stars/motion/trajectory/navigation_trajectory.h>
-#include <beyond_the_stars/navigation/foundation/navigation_transform.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <rgn/motion/control/moving_deformation_candidates.h>
+#include <rgn/motion/control/moving_formation_deformation.h>
+#include <rgn/motion/control/moving_formation_work.h>
+#include <rgn/motion/trajectory/navigation_trajectory.h>
+#include <rgn/navigation/foundation/navigation_transform.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
 
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <limits>
 #include <utility>
-namespace beyond_the_stars::moving_formation_detail::deformation_detail {
+namespace rgn::moving_formation_detail::deformation_detail {
 
 void parameterize(const DeformationInput& input, DeformationSpan& candidate) {
     auto& work = input.work;
@@ -82,4 +82,4 @@ bool prefilter(const DeformationInput& input,
     }
     return true;
 }
-} // namespace beyond_the_stars::moving_formation_detail::deformation_detail
+} // namespace rgn::moving_formation_detail::deformation_detail

@@ -1,11 +1,11 @@
-#include <bts_editor/actors/runtime/motion_publication.h>
+#include <rgn_editor/actors/runtime/motion_publication.h>
 
-#include "beyond_the_stars/motion/avoidance/local_avoidance.h"
-#include "beyond_the_stars/motion/avoidance/physical_avoidance.h"
-#include "bts_editor/actors/runtime/actor_state.h"
+#include "rgn/motion/avoidance/local_avoidance.h"
+#include "rgn/motion/avoidance/physical_avoidance.h"
+#include "rgn_editor/actors/runtime/actor_state.h"
 
-namespace bts_editor {
-using namespace beyond_the_stars;
+namespace rgn_editor {
+using namespace rgn;
 namespace {
 void applyPose(ActorState& actor,
                const ILocalAvoidance& avoidance,
@@ -67,4 +67,4 @@ bool publishActorMotion(ActorState& actor,
     publishMetadata(actor, previousVelocity, timeStep);
     return true;
 }
-} // namespace bts_editor
+} // namespace rgn_editor

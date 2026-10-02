@@ -1,7 +1,7 @@
-#include <beyond_the_stars/motion/avoidance/context_steering.h>
-#include <beyond_the_stars/motion/avoidance/steering/context_steering_model.h>
-#include <beyond_the_stars/motion/avoidance/steering/steering_neighbourhood_builder.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <rgn/motion/avoidance/context_steering.h>
+#include <rgn/motion/avoidance/steering/context_steering_model.h>
+#include <rgn/motion/avoidance/steering/steering_neighbourhood_builder.h>
+#include <rgn/navigation/foundation/navigation_types.h>
 
 #include <algorithm>
 #include <cmath>
@@ -11,7 +11,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace beyond_the_stars::steering_detail {
+namespace rgn::steering_detail {
 
 AgentNeighbourhoods
 SteeringNeighbourhoodBuilder::build(std::span<const SteeringAgent> agents,
@@ -67,4 +67,4 @@ SteeringNeighbourhoodBuilder::build(std::span<const SteeringAgent> agents,
     return neighbourhoods;
 }
 
-} // namespace beyond_the_stars::steering_detail
+} // namespace rgn::steering_detail

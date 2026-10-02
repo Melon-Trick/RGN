@@ -1,6 +1,6 @@
 #pragma once
-#include <beyond_the_stars/motion/control/navigation_reservation_catalog.h>
-#include <beyond_the_stars/planning/coordination/continuous_reservation_collision.h>
+#include <rgn/motion/control/navigation_reservation_catalog.h>
+#include <rgn/planning/coordination/continuous_reservation_collision.h>
 
 #include <algorithm>
 #include <array>
@@ -12,7 +12,7 @@
 #include <stdexcept>
 #include <vector>
 namespace cbs_test {
-using namespace beyond_the_stars;
+using namespace rgn;
 using Points = std::vector<NavigationTimedPoint>;
 inline Points shifted(const Points& raw, double delay, double horizon) {
     Points result;

@@ -1,4 +1,4 @@
-#include <beyond_the_stars/planning/coordination/navigation_formation.h>
+#include <rgn/planning/coordination/navigation_formation.h>
 
 #include <algorithm>
 #include <array>
@@ -23,10 +23,10 @@
 #include <vector>
 
 #include "allocation_failure.h"
-#include "beyond_the_stars/navigation/foundation/navigation_transform.h"
-#include "beyond_the_stars/navigation/foundation/navigation_types.h"
-#include "beyond_the_stars/planning/core/navigation_pathing_types.h"
-using namespace beyond_the_stars;
+#include "rgn/navigation/foundation/navigation_transform.h"
+#include "rgn/navigation/foundation/navigation_types.h"
+#include "rgn/planning/core/navigation_pathing_types.h"
+using namespace rgn;
 namespace {
 void require(bool ok, const char* why) {
     if (!ok)

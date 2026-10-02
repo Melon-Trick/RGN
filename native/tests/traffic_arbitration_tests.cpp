@@ -1,7 +1,7 @@
-#include <beyond_the_stars/engine/navigation_engine.h>
-#include <beyond_the_stars/native_api.h>
-#include <beyond_the_stars/planning/coordination/navigation_congestion.h>
-#include <beyond_the_stars/world/volume/volume.h>
+#include <rgn/engine/navigation_engine.h>
+#include <rgn/native_api.h>
+#include <rgn/planning/coordination/navigation_congestion.h>
+#include <rgn/world/volume/volume.h>
 
 #include <algorithm>
 #include <array>
@@ -13,32 +13,32 @@
 #include <memory>
 #include <stdexcept>
 
-#include "beyond_the_stars/engine/navigation_engine_types.h"
-#include "beyond_the_stars/motion/control/movement_controller.h"
-#include "beyond_the_stars/motion/control/navigation_traffic_arbitration.h"
-#include "beyond_the_stars/navigation/foundation/navigation_domain.h"
-#include "beyond_the_stars/navigation/foundation/navigation_types.h"
-#include "beyond_the_stars/planning/core/navigation_pathing_types.h"
-#include "beyond_the_stars/planning/core/navigation_query_policy.h"
-#include "beyond_the_stars/planning/core/query_options.h"
-#include "beyond_the_stars/world/geometry/trajectory_constraint.h"
+#include "rgn/engine/navigation_engine_types.h"
+#include "rgn/motion/control/movement_controller.h"
+#include "rgn/motion/control/navigation_traffic_arbitration.h"
+#include "rgn/navigation/foundation/navigation_domain.h"
+#include "rgn/navigation/foundation/navigation_types.h"
+#include "rgn/planning/core/navigation_pathing_types.h"
+#include "rgn/planning/core/navigation_query_policy.h"
+#include "rgn/planning/core/query_options.h"
+#include "rgn/world/geometry/trajectory_constraint.h"
 
-using namespace beyond_the_stars;
+using namespace rgn;
 namespace {
 void require(bool value, const char* message) {
     if (!value)
         throw std::runtime_error(message);
 }
 constexpr float dt = .03125F;
-constexpr BtsTrafficSettings defaultSettings = BTS_TRAFFIC_SETTINGS_INIT;
-constexpr BtsTrafficInfo emptyInfo = BTS_TRAFFIC_INFO_INIT;
-static_assert(defaultSettings.struct_size == sizeof(BtsTrafficSettings)
-              && defaultSettings.struct_version == BTS_NATIVE_STRUCT_VERSION_1
+constexpr RgnTrafficSettings defaultSettings = RGN_TRAFFIC_SETTINGS_INIT;
+constexpr RgnTrafficInfo emptyInfo = RGN_TRAFFIC_INFO_INIT;
+static_assert(defaultSettings.struct_size == sizeof(RgnTrafficSettings)
+              && defaultSettings.struct_version == RGN_NATIVE_STRUCT_VERSION_1
               && defaultSettings.enabled == 0 && defaultSettings.reserved == 0
               && defaultSettings.reserved2 == 0);
-static_assert(emptyInfo.struct_size == sizeof(BtsTrafficInfo)
-              && emptyInfo.struct_version == BTS_NATIVE_STRUCT_VERSION_1
-              && emptyInfo.decision == BTS_TRAFFIC_DEFERRED);
+static_assert(emptyInfo.struct_size == sizeof(RgnTrafficInfo)
+              && emptyInfo.struct_version == RGN_NATIVE_STRUCT_VERSION_1
+              && emptyInfo.decision == RGN_TRAFFIC_DEFERRED);
 class ForecastTraffic final : public NavigationQueryPolicy {
 public:
     QueryPolicyOperations operations() const noexcept override {

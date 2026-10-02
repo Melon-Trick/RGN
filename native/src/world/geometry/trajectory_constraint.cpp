@@ -1,8 +1,8 @@
-#include <beyond_the_stars/navigation/configuration/navigation_defaults.h>
-#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/world/geometry/trajectory_constraint.h>
-#include <beyond_the_stars/world/volume/volume.h>
+#include <rgn/navigation/configuration/navigation_defaults.h>
+#include <rgn/navigation/foundation/navigation_domain.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/world/geometry/trajectory_constraint.h>
+#include <rgn/world/volume/volume.h>
 
 #include <algorithm>
 #include <array>
@@ -11,7 +11,7 @@
 #include <limits>
 #include <optional>
 
-namespace beyond_the_stars {
+namespace rgn {
 
 namespace {
 // A swept sphere is contained by this box. Proving every overlapping voxel empty
@@ -200,4 +200,4 @@ bool VolumeTrajectoryConstraint::permitsSegment(Vec3 start, Vec3 end, float radi
     return false;
 }
 
-} // namespace beyond_the_stars
+} // namespace rgn

@@ -1,15 +1,15 @@
-#include <beyond_the_stars/engine/navigation_engine.h>
-#include <beyond_the_stars/motion/agent/agent_profile.h>
-#include <beyond_the_stars/motion/control/driven_motion_setup.h>
-#include <beyond_the_stars/motion/control/movement_controller.h>
-#include <beyond_the_stars/motion/control/navigation_driven_motion.h>
-#include <beyond_the_stars/motion/control/navigation_motion_schedule.h>
-#include <beyond_the_stars/motion/models/navigation_motion_model.h>
-#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/coordination/navigation_reservations.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/world/geometry/triangle_soup.h>
+#include <rgn/engine/navigation_engine.h>
+#include <rgn/motion/agent/agent_profile.h>
+#include <rgn/motion/control/driven_motion_setup.h>
+#include <rgn/motion/control/movement_controller.h>
+#include <rgn/motion/control/navigation_driven_motion.h>
+#include <rgn/motion/control/navigation_motion_schedule.h>
+#include <rgn/motion/models/navigation_motion_model.h>
+#include <rgn/navigation/foundation/navigation_domain.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/coordination/navigation_reservations.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/world/geometry/triangle_soup.h>
 
 #include <array>
 #include <cmath>
@@ -20,7 +20,7 @@
 #include <stdexcept>
 #include <string_view>
 
-using namespace beyond_the_stars;
+using namespace rgn;
 namespace {
 void require(bool value, const char* message) {
     if (!value)

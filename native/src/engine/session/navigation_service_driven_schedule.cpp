@@ -1,16 +1,16 @@
-#include <beyond_the_stars/engine/session/navigation_service.h>
-#include <beyond_the_stars/engine/session/navigation_service_state.h>
-#include <beyond_the_stars/motion/control/driven_schedule_rollout.h>
-#include <beyond_the_stars/motion/control/navigation_driven_motion.h>
-#include <beyond_the_stars/motion/control/navigation_motion_schedule.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/world/geometry/trajectory_constraint.h>
+#include <rgn/engine/session/navigation_service.h>
+#include <rgn/engine/session/navigation_service_state.h>
+#include <rgn/motion/control/driven_schedule_rollout.h>
+#include <rgn/motion/control/navigation_driven_motion.h>
+#include <rgn/motion/control/navigation_motion_schedule.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/world/geometry/trajectory_constraint.h>
 
 #include <optional>
 #include <utility>
 #include <vector>
 
-namespace beyond_the_stars {
+namespace rgn {
 NavigationDrivenSchedule NavigationService::Implementation::forecastDrivenPlayback(
     const NavigationService& source,
     NavigationAgentHandle handle,
@@ -79,4 +79,4 @@ NavigationDrivenSchedule NavigationService::Implementation::forecastDrivenPlayba
     }
     return result;
 }
-} // namespace beyond_the_stars
+} // namespace rgn

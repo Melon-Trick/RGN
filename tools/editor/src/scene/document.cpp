@@ -1,4 +1,4 @@
-#include <beyond_the_stars/test_lab/terrain.h>
+#include <rgn/test_lab/terrain.h>
 
 #include <cmath>
 #include <cstddef>
@@ -8,14 +8,14 @@
 #include <utility>
 #include <vector>
 
-#include <bts_editor/scene/document.h>
-#include <bts_editor/geometry/scene_object.h>
-#include <bts_editor/scene/terrain/terrain_brush.h>
+#include <rgn_editor/geometry/scene_object.h>
+#include <rgn_editor/scene/document.h>
+#include <rgn_editor/scene/terrain/terrain_brush.h>
 
-#include "beyond_the_stars/navigation/foundation/navigation_types.h"
-#include "beyond_the_stars/test_lab/scenario.h"
+#include "rgn/navigation/foundation/navigation_types.h"
+#include "rgn/test_lab/scenario.h"
 
-namespace bts_editor {
+namespace rgn_editor {
 Document::Document(InitialScene initial) {
     procedural.terrain.resolution = 33;
     procedural.terrain.amplitude = initial == InitialScene::empty ? 0.F : 1.5F;
@@ -80,7 +80,7 @@ void Document::replaceGeometry(std::vector<Triangle> geometry) {
     setScene(std::move(geometry), {});
 }
 void Document::generate() {
-    beyond_the_stars::test_lab::Terrain terrain(procedural);
+    rgn::test_lab::Terrain terrain(procedural);
     if (!terrain.valid())
         throw std::runtime_error("Parametres de terrain invalides");
     replaceGeometry(terrain.geometry().triangles());
@@ -113,19 +113,19 @@ std::optional<std::pair<float, std::size_t>> Document::rayHit(Vec3 origin, Vec3 
     for (std::size_t index = 0; index < triangles.size(); ++index) {
         const auto& t = triangles[index];
         const auto e1 = t.b - t.a, e2 = t.c - t.a;
-        const auto p = beyond_the_stars::cross(direction, e2);
-        const double determinant = beyond_the_stars::dot(e1, p);
+        const auto p = rgn::cross(direction, e2);
+        const double determinant = rgn::dot(e1, p);
         if (std::abs(determinant) < 1.e-12)
             continue;
         const auto delta = origin - t.a;
-        const double u = beyond_the_stars::dot(delta, p) / determinant;
+        const double u = rgn::dot(delta, p) / determinant;
         if (u < 0 || u > 1)
             continue;
-        const auto q = beyond_the_stars::cross(delta, e1);
-        const double v = beyond_the_stars::dot(direction, q) / determinant;
+        const auto q = rgn::cross(delta, e1);
+        const double v = rgn::dot(direction, q) / determinant;
         if (v < 0 || u + v > 1)
             continue;
-        const double distance = beyond_the_stars::dot(e2, q) / determinant;
+        const double distance = rgn::dot(e2, q) / determinant;
         if (distance >= 0 && distance < nearest) {
             nearest = static_cast<float>(distance);
             nearestIndex = index;
@@ -145,4 +145,4 @@ int Document::pickObject(Vec3 origin, Vec3 direction) const {
     const auto hit = rayHit(origin, direction);
     return hit ? owners_.at(hit->second) : -1;
 }
-} // namespace bts_editor
+} // namespace rgn_editor

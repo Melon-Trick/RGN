@@ -1,21 +1,21 @@
-#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/planning/core/query_options.h>
-#include <beyond_the_stars/planning/core/query_policy_invocation.h>
-#include <beyond_the_stars/planning/core/traversal_cost_policy.h>
-#include <beyond_the_stars/planning/post_processing/navigation_path_post_processor.h>
-#include <beyond_the_stars/planning/post_processing/path_segment_evaluator.h>
-#include <beyond_the_stars/planning/search/navigation_query_filter.h> // IWYU pragma: keep
-#include <beyond_the_stars/world/geometry/trajectory_constraint.h>
-#include <beyond_the_stars/world/raycasting/navigation_raycaster.h>
-#include <beyond_the_stars/world/volume/volume.h>
+#include <rgn/navigation/foundation/navigation_domain.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/query_options.h>
+#include <rgn/planning/core/query_policy_invocation.h>
+#include <rgn/planning/core/traversal_cost_policy.h>
+#include <rgn/planning/post_processing/navigation_path_post_processor.h>
+#include <rgn/planning/post_processing/path_segment_evaluator.h>
+#include <rgn/planning/search/navigation_query_filter.h> // IWYU pragma: keep
+#include <rgn/world/geometry/trajectory_constraint.h>
+#include <rgn/world/raycasting/navigation_raycaster.h>
+#include <rgn/world/volume/volume.h>
 
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
 
-namespace beyond_the_stars::post_processing_detail {
+namespace rgn::post_processing_detail {
 namespace {
 
 constexpr float comparisonEpsilon = 1.0e-5F;
@@ -167,4 +167,4 @@ bool PathSegmentEvaluator::validate(const Path& path,
     return result.valid;
 }
 
-} // namespace beyond_the_stars::post_processing_detail
+} // namespace rgn::post_processing_detail

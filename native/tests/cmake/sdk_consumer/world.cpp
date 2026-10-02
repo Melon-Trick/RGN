@@ -1,15 +1,15 @@
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/world/query/navigation_spatial_query.h>
-#include <beyond_the_stars/world/raycasting/navigation_raycaster.h>
-#include <beyond_the_stars/world/volume/volume.h>
-#include <beyond_the_stars/world/volume/volume_builder.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/world/query/navigation_spatial_query.h>
+#include <rgn/world/raycasting/navigation_raycaster.h>
+#include <rgn/world/volume/volume.h>
+#include <rgn/world/volume/volume_builder.h>
 
 #include <array>
 #include <memory_resource>
 
 // Exercise installed narrow World headers without the product or Engine umbrella.
 int main() {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     const auto result = VolumeBuilder{}.buildEmpty({{0, 0, 0}, {4, 4, 4}});
     if (!result)
         return 1;

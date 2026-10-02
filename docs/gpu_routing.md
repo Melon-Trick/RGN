@@ -33,12 +33,12 @@ Le quota de la requête est partagé : si `QueryOptions.search.maximumExpandedNo
 est inférieur au quota des settings, sa limite s’applique aussi. Une valeur de
 démonstration n’est pas un plafond conseillé pour toutes les applications.
 
-En C, `bts_navigation_compute_capabilities(backend, algorithm, &output)` renvoie
+En C, `rgn_navigation_compute_capabilities(backend, algorithm, &output)` renvoie
 le statut du transport ; `output.status` indique SUCCESS ou NOT_SUPPORTED pour
-le couple. `BtsIncrementalSettings.compute_backend` choisit ensuite le backend.
+le couple. `RgnIncrementalSettings.compute_backend` choisit ensuite le backend.
 Les préfixes ABI historiques 32/40/48/56 octets continuent de sélectionner CPU,
 et le préfixe 56 conserve son ledger. Une création incompatible renvoie
-`BTS_NAVIGATION_NOT_SUPPORTED` sans publier de handle.
+`RGN_NAVIGATION_NOT_SUPPORTED` sans publier de handle.
 
 Java expose `sdk.computeCapabilities(ComputeBackend.VULKAN,
 IncrementalAlgorithm.BATCH_BELLMAN_FORD)` et la chaîne
@@ -63,7 +63,7 @@ internes opaques du pilote/pipeline ne sont pas une mesure du RSS.
 
 ## Construction et dépendances
 
-L’option CMake `BEYONDTHESTARS_NATIVE_ENABLE_VULKAN` vaut OFF par défaut. ON
+L’option CMake `RGN_NATIVE_ENABLE_VULKAN` vaut OFF par défaut. ON
 requiert des headers Vulkan disponibles au configure ; le loader est chargé
 dynamiquement à l’exécution. Aucune dépendance n’est téléchargée par un build ou
 par le SDK. Les consommateurs de l’artefact compilé n’ont besoin ni des headers

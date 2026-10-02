@@ -1,6 +1,6 @@
-#include <beyond_the_stars/engine/scheduling/navigation_query_scheduler.h>
-#include <beyond_the_stars/engine/scheduling/query/navigation_query_control_block.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <rgn/engine/scheduling/navigation_query_scheduler.h>
+#include <rgn/engine/scheduling/query/navigation_query_control_block.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
 
 #include <atomic>
 #include <chrono>
@@ -9,7 +9,7 @@
 #include <optional>
 #include <utility>
 
-namespace beyond_the_stars::runtime_detail {
+namespace rgn::runtime_detail {
 
 bool isTerminalQueryState(NavigationQueryState state) noexcept {
     return state == NavigationQueryState::rejected || state == NavigationQueryState::succeeded
@@ -77,4 +77,4 @@ void NavigationQueryControlBlock::complete(NavigationQueryState finalState, Path
     completed_.notify_all();
 }
 
-} // namespace beyond_the_stars::runtime_detail
+} // namespace rgn::runtime_detail

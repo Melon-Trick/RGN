@@ -1,6 +1,6 @@
 //
 // Copyright (c) 2009-2010 Mikko Mononen memon@inside.org
-// Substantially modified by BeyondTheStars contributors in 2026.
+// Substantially modified by RGN contributors in 2026.
 //
 // This software is provided 'as-is', without any express or implied
 // warranty.  In no event will the authors be held liable for any damages
@@ -23,35 +23,35 @@
 #include "ground_builder_assertions.h"
 #include "ground_builder_regions_internal.h"
 
-namespace btsGroundBuildRegionsInternal
+namespace rgnGroundBuildRegionsInternal
 {
 void paintRectRegion(int minx, int maxx, int miny, int maxy, unsigned short regId,
-							btsGroundBuildCompactHeightfield& chf, unsigned short* srcReg)
+							rgnGroundBuildCompactHeightfield& chf, unsigned short* srcReg)
 {
 	const int w = chf.width;
 	for (int y = miny; y < maxy; ++y)
 	{
 		for (int x = minx; x < maxx; ++x)
 		{
-			const btsGroundBuildCompactCell& c = chf.cells[x+y*w];
+			const rgnGroundBuildCompactCell& c = chf.cells[x+y*w];
 			for (int i = static_cast<int>(c.index), ni = (c.index+c.count); i < ni; ++i)
 			{
-				if (chf.areas[i] != BTS_GROUND_BUILD_NULL_AREA)
+				if (chf.areas[i] != RGN_GROUND_BUILD_NULL_AREA)
 					srcReg[i] = regId;
 			}
 		}
 	}
 }
-}  // namespace btsGroundBuildRegionsInternal
+}  // namespace rgnGroundBuildRegionsInternal
 
 namespace
 {
 
 
 
-constexpr unsigned short BTS_GROUND_BUILD_NULL_NEI = 0xffff;
+constexpr unsigned short RGN_GROUND_BUILD_NULL_NEI = 0xffff;
 
-struct btsGroundBuildSweepSpan
+struct rgnGroundBuildSweepSpan
 {
 	unsigned short rid;	// row id
 	unsigned short id;	// region id
@@ -64,39 +64,39 @@ enum class RegionPartition { monotone, layers };
 // Both policies assign the same row-sweep IDs. Share the scratch allocation,
 // border painting and scan order; only the final region filter differs.
 // Scratch lifetime, failure logging and publication of span IDs stay inside this call.
-bool buildSweptRegions(btsGroundBuildContext* ctx, btsGroundBuildCompactHeightfield& chf,
+bool buildSweptRegions(rgnGroundBuildContext* ctx, rgnGroundBuildCompactHeightfield& chf,
                        int borderSize, int minRegionArea, int mergeRegionArea,
                        RegionPartition partition)
 {
-	btsGroundBuildAssert(ctx);
+	rgnGroundBuildAssert(ctx);
     const char* operation = partition == RegionPartition::monotone
-                                ? "btsGroundBuildBuildRegionsMonotone"
-                                : "btsGroundBuildBuildLayerRegions";
+                                ? "rgnGroundBuildBuildRegionsMonotone"
+                                : "rgnGroundBuildBuildLayerRegions";
 
-	btsGroundBuildScopedTimer timer(ctx, BTS_GROUND_BUILD_TIMER_BUILD_REGIONS);
+	rgnGroundBuildScopedTimer timer(ctx, RGN_GROUND_BUILD_TIMER_BUILD_REGIONS);
 
 	const int w = chf.width;
 	const int h = chf.height;
 	unsigned short id = 1;
 	const auto spanCount = static_cast<std::size_t>(chf.spanCount);
 
-    btsGroundBuildScopedDelete<unsigned short> srcReg(static_cast<unsigned short*>(
-        btsGroundBuildAlloc(sizeof(unsigned short) * spanCount, BTS_GROUND_BUILD_ALLOC_TEMP)));
+    rgnGroundBuildScopedDelete<unsigned short> srcReg(static_cast<unsigned short*>(
+        rgnGroundBuildAlloc(sizeof(unsigned short) * spanCount, RGN_GROUND_BUILD_ALLOC_TEMP)));
     if (!srcReg)
 	{
-		ctx->log(BTS_GROUND_BUILD_LOG_ERROR, "%s: Out of memory 'src' (%d).", operation, chf.spanCount);
+		ctx->log(RGN_GROUND_BUILD_LOG_ERROR, "%s: Out of memory 'src' (%d).", operation, chf.spanCount);
 		return false;
 	}
 	memset(srcReg, 0, sizeof(unsigned short) * spanCount);
 
-	const int nsweeps = btsGroundBuildMax(chf.width,chf.height);
+	const int nsweeps = rgnGroundBuildMax(chf.width,chf.height);
 	const auto sweepCount = static_cast<std::size_t>(nsweeps);
-    btsGroundBuildScopedDelete<btsGroundBuildSweepSpan> sweeps(
-        static_cast<btsGroundBuildSweepSpan*>(btsGroundBuildAlloc(
-            sizeof(btsGroundBuildSweepSpan) * sweepCount, BTS_GROUND_BUILD_ALLOC_TEMP)));
+    rgnGroundBuildScopedDelete<rgnGroundBuildSweepSpan> sweeps(
+        static_cast<rgnGroundBuildSweepSpan*>(rgnGroundBuildAlloc(
+            sizeof(rgnGroundBuildSweepSpan) * sweepCount, RGN_GROUND_BUILD_ALLOC_TEMP)));
     if (!sweeps)
 	{
-		ctx->log(BTS_GROUND_BUILD_LOG_ERROR, "%s: Out of memory 'sweeps' (%d).", operation, nsweeps);
+		ctx->log(RGN_GROUND_BUILD_LOG_ERROR, "%s: Out of memory 'sweeps' (%d).", operation, nsweeps);
 		return false;
 	}
 
@@ -105,18 +105,18 @@ bool buildSweptRegions(btsGroundBuildContext* ctx, btsGroundBuildCompactHeightfi
 	if (borderSize > 0)
 	{
 		// Make sure border will not overflow.
-		const int bw = btsGroundBuildMin(w, borderSize);
-		const int bh = btsGroundBuildMin(h, borderSize);
+		const int bw = rgnGroundBuildMin(w, borderSize);
+		const int bh = rgnGroundBuildMin(h, borderSize);
 		// Paint regions
-		btsGroundBuildRegionsInternal::paintRectRegion(0, bw, 0, h, id|BTS_GROUND_BUILD_BORDER_REG, chf, srcReg); id++;
-		btsGroundBuildRegionsInternal::paintRectRegion(w-bw, w, 0, h, id|BTS_GROUND_BUILD_BORDER_REG, chf, srcReg); id++;
-		btsGroundBuildRegionsInternal::paintRectRegion(0, w, 0, bh, id|BTS_GROUND_BUILD_BORDER_REG, chf, srcReg); id++;
-		btsGroundBuildRegionsInternal::paintRectRegion(0, w, h-bh, h, id|BTS_GROUND_BUILD_BORDER_REG, chf, srcReg); id++;
+		rgnGroundBuildRegionsInternal::paintRectRegion(0, bw, 0, h, id|RGN_GROUND_BUILD_BORDER_REG, chf, srcReg); id++;
+		rgnGroundBuildRegionsInternal::paintRectRegion(w-bw, w, 0, h, id|RGN_GROUND_BUILD_BORDER_REG, chf, srcReg); id++;
+		rgnGroundBuildRegionsInternal::paintRectRegion(0, w, 0, bh, id|RGN_GROUND_BUILD_BORDER_REG, chf, srcReg); id++;
+		rgnGroundBuildRegionsInternal::paintRectRegion(0, w, h-bh, h, id|RGN_GROUND_BUILD_BORDER_REG, chf, srcReg); id++;
 	}
 
 	chf.borderSize = borderSize;
 
-	btsGroundBuildTempVector<int> prev(256);
+	rgnGroundBuildTempVector<int> prev(256);
 
 	// Sweep one line at a time.
 	for (int y = borderSize; y < h-borderSize; ++y)
@@ -128,21 +128,21 @@ bool buildSweptRegions(btsGroundBuildContext* ctx, btsGroundBuildCompactHeightfi
 
 		for (int x = borderSize; x < w-borderSize; ++x)
 		{
-			const btsGroundBuildCompactCell& c = chf.cells[x+y*w];
+			const rgnGroundBuildCompactCell& c = chf.cells[x+y*w];
 
 			for (int i = static_cast<int>(c.index), ni = (c.index+c.count); i < ni; ++i)
 			{
-				const btsGroundBuildCompactSpan& s = chf.spans[i];
-				if (chf.areas[i] == BTS_GROUND_BUILD_NULL_AREA) continue;
+				const rgnGroundBuildCompactSpan& s = chf.spans[i];
+				if (chf.areas[i] == RGN_GROUND_BUILD_NULL_AREA) continue;
 
 				// -x
 				unsigned short previd = 0;
-				if (btsGroundBuildGetCon(s, 0) != BTS_GROUND_BUILD_NOT_CONNECTED)
+				if (rgnGroundBuildGetCon(s, 0) != RGN_GROUND_BUILD_NOT_CONNECTED)
 				{
-					const int ax = x + btsGroundBuildGetDirOffsetX(0);
-					const int ay = y + btsGroundBuildGetDirOffsetZ(0);
-					const int ai = static_cast<int>(chf.cells[ax+ay*w].index) + btsGroundBuildGetCon(s, 0);
-					if ((srcReg[ai] & BTS_GROUND_BUILD_BORDER_REG) == 0 && chf.areas[i] == chf.areas[ai])
+					const int ax = x + rgnGroundBuildGetDirOffsetX(0);
+					const int ay = y + rgnGroundBuildGetDirOffsetZ(0);
+					const int ai = static_cast<int>(chf.cells[ax+ay*w].index) + rgnGroundBuildGetCon(s, 0);
+					if ((srcReg[ai] & RGN_GROUND_BUILD_BORDER_REG) == 0 && chf.areas[i] == chf.areas[ai])
 						previd = srcReg[ai];
 				}
 
@@ -155,12 +155,12 @@ bool buildSweptRegions(btsGroundBuildContext* ctx, btsGroundBuildCompactHeightfi
 				}
 
 				// -y
-				if (btsGroundBuildGetCon(s,3) != BTS_GROUND_BUILD_NOT_CONNECTED)
+				if (rgnGroundBuildGetCon(s,3) != RGN_GROUND_BUILD_NOT_CONNECTED)
 				{
-					const int ax = x + btsGroundBuildGetDirOffsetX(3);
-					const int ay = y + btsGroundBuildGetDirOffsetZ(3);
-					const int ai = static_cast<int>(chf.cells[ax+ay*w].index) + btsGroundBuildGetCon(s, 3);
-					if (srcReg[ai] && (srcReg[ai] & BTS_GROUND_BUILD_BORDER_REG) == 0 && chf.areas[i] == chf.areas[ai])
+					const int ax = x + rgnGroundBuildGetDirOffsetX(3);
+					const int ay = y + rgnGroundBuildGetDirOffsetZ(3);
+					const int ai = static_cast<int>(chf.cells[ax+ay*w].index) + rgnGroundBuildGetCon(s, 3);
+					if (srcReg[ai] && (srcReg[ai] & RGN_GROUND_BUILD_BORDER_REG) == 0 && chf.areas[i] == chf.areas[ai])
 					{
 						unsigned short nr = srcReg[ai];
 						if (!sweeps[previd].nei || sweeps[previd].nei == nr)
@@ -171,7 +171,7 @@ bool buildSweptRegions(btsGroundBuildContext* ctx, btsGroundBuildCompactHeightfi
 						}
 						else
 						{
-							sweeps[previd].nei = BTS_GROUND_BUILD_NULL_NEI;
+							sweeps[previd].nei = RGN_GROUND_BUILD_NULL_NEI;
 						}
 					}
 				}
@@ -183,7 +183,7 @@ bool buildSweptRegions(btsGroundBuildContext* ctx, btsGroundBuildCompactHeightfi
 		// Create unique ID.
 		for (int i = 1; i < rid; ++i)
 		{
-            if (sweeps[i].nei != BTS_GROUND_BUILD_NULL_NEI && sweeps[i].nei != 0
+            if (sweeps[i].nei != RGN_GROUND_BUILD_NULL_NEI && sweeps[i].nei != 0
                 && prev[sweeps[i].nei] == static_cast<int>(sweeps[i].ns)) {
                 sweeps[i].id = sweeps[i].nei;
             } else {
@@ -194,7 +194,7 @@ bool buildSweptRegions(btsGroundBuildContext* ctx, btsGroundBuildCompactHeightfi
 		// Remap IDs
 		for (int x = borderSize; x < w-borderSize; ++x)
 		{
-			const btsGroundBuildCompactCell& c = chf.cells[x+y*w];
+			const rgnGroundBuildCompactCell& c = chf.cells[x+y*w];
 
 			for (int i = static_cast<int>(c.index), ni = (c.index+c.count); i < ni; ++i)
 			{
@@ -206,18 +206,18 @@ bool buildSweptRegions(btsGroundBuildContext* ctx, btsGroundBuildCompactHeightfi
 
 
 	{
-		btsGroundBuildScopedTimer timerFilter(ctx, BTS_GROUND_BUILD_TIMER_BUILD_REGIONS_FILTER);
+		rgnGroundBuildScopedTimer timerFilter(ctx, RGN_GROUND_BUILD_TIMER_BUILD_REGIONS_FILTER);
 
         chf.maxRegions = id;
         if (partition == RegionPartition::monotone) {
             // Monotone regions use adjacency/area merging and cannot overlap.
-            btsGroundBuildTempVector<int> overlaps;
-            if (!btsGroundBuildRegionsInternal::mergeAndFilterRegions(
+            rgnGroundBuildTempVector<int> overlaps;
+            if (!rgnGroundBuildRegionsInternal::mergeAndFilterRegions(
                     ctx, minRegionArea, mergeRegionArea, chf.maxRegions, chf, srcReg, overlaps))
                 return false;
         } else {
             // Layers use their separate vertical-overlap-aware filter.
-            if (!btsGroundBuildRegionsInternal::mergeAndFilterLayerRegions(
+            if (!rgnGroundBuildRegionsInternal::mergeAndFilterLayerRegions(
                     ctx, minRegionArea, chf.maxRegions, chf, srcReg))
                 return false;
         }
@@ -243,22 +243,22 @@ bool buildSweptRegions(btsGroundBuildContext* ctx, btsGroundBuildCompactHeightfi
 /// Partitioning can result in smaller than necessary regions. @p mergeRegionArea helps
 /// reduce unnecessarily small regions.
 ///
-/// See the #btsGroundBuildConfig documentation for more information on the configuration parameters.
+/// See the #rgnGroundBuildConfig documentation for more information on the configuration parameters.
 ///
-/// The region data will be available via the btsGroundBuildCompactHeightfield::maxRegions
-/// and btsGroundBuildCompactSpan::reg fields.
+/// The region data will be available via the rgnGroundBuildCompactHeightfield::maxRegions
+/// and rgnGroundBuildCompactSpan::reg fields.
 ///
-/// @warning The distance field must be created using #btsGroundBuildBuildDistanceField before attempting to build regions.
+/// @warning The distance field must be created using #rgnGroundBuildBuildDistanceField before attempting to build regions.
 ///
-/// @see btsGroundBuildCompactHeightfield, btsGroundBuildCompactSpan, btsGroundBuildBuildDistanceField, btsGroundBuildBuildRegionsMonotone, btsGroundBuildConfig
-bool btsGroundBuildBuildRegionsMonotone(btsGroundBuildContext* ctx, btsGroundBuildCompactHeightfield& chf,
+/// @see rgnGroundBuildCompactHeightfield, rgnGroundBuildCompactSpan, rgnGroundBuildBuildDistanceField, rgnGroundBuildBuildRegionsMonotone, rgnGroundBuildConfig
+bool rgnGroundBuildBuildRegionsMonotone(rgnGroundBuildContext* ctx, rgnGroundBuildCompactHeightfield& chf,
 							const int borderSize, const int minRegionArea, const int mergeRegionArea)
 {
     return buildSweptRegions(ctx, chf, borderSize, minRegionArea, mergeRegionArea,
                              RegionPartition::monotone);
 }
 
-bool btsGroundBuildBuildLayerRegions(btsGroundBuildContext* ctx, btsGroundBuildCompactHeightfield& chf,
+bool rgnGroundBuildBuildLayerRegions(rgnGroundBuildContext* ctx, rgnGroundBuildCompactHeightfield& chf,
 						 const int borderSize, const int minRegionArea)
 {
     return buildSweptRegions(ctx, chf, borderSize, minRegionArea, 0, RegionPartition::layers);

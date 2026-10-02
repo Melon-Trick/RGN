@@ -1,18 +1,18 @@
-#include <beyond_the_stars/framework/memory/retained_memory_budget.h>
-#include <beyond_the_stars/motion/control/navigation_cbs_reservations.h>
-#include <beyond_the_stars/motion/control/navigation_motion_schedule.h>
-#include <beyond_the_stars/motion/control/navigation_reservation_catalog.h>
-#include <beyond_the_stars/motion/control/navigation_reservation_cbs_settings.h>
-#include <beyond_the_stars/motion/control/navigation_reservation_recovery.h>
-#include <beyond_the_stars/motion/control/reservation_candidate_view.h>
-#include <beyond_the_stars/motion/control/reservation_catalog_publication.h>
-#include <beyond_the_stars/motion/control/reservation_cbs_control.h>
-#include <beyond_the_stars/motion/control/reservation_cbs_scheduler.h>
-#include <beyond_the_stars/motion/control/reservation_recovery_validation.h>
-#include <beyond_the_stars/planning/coordination/navigation_reservations.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/planning/core/query_failure.h>
-#include <beyond_the_stars/planning/core/query_options.h>
+#include <rgn/framework/memory/retained_memory_budget.h>
+#include <rgn/motion/control/navigation_cbs_reservations.h>
+#include <rgn/motion/control/navigation_motion_schedule.h>
+#include <rgn/motion/control/navigation_reservation_catalog.h>
+#include <rgn/motion/control/navigation_reservation_cbs_settings.h>
+#include <rgn/motion/control/navigation_reservation_recovery.h>
+#include <rgn/motion/control/reservation_candidate_view.h>
+#include <rgn/motion/control/reservation_catalog_publication.h>
+#include <rgn/motion/control/reservation_cbs_control.h>
+#include <rgn/motion/control/reservation_cbs_scheduler.h>
+#include <rgn/motion/control/reservation_recovery_validation.h>
+#include <rgn/planning/coordination/navigation_reservations.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/query_failure.h>
+#include <rgn/planning/core/query_options.h>
 
 #include <algorithm>
 #include <cstddef>
@@ -23,7 +23,7 @@
 #include <span>
 #include <stdexcept>
 #include <vector>
-namespace beyond_the_stars {
+namespace rgn {
 namespace {
 using Failure = query_detail::QueryFailure;
 ReservationStatus reservationFailure(PathStatus status) {
@@ -240,4 +240,4 @@ publishCbsReservationCatalog(NavigationReservations& table,
     return motion_detail::publishCbsCatalogChecked(
         table, agents, recovery, settings, control, {}, {});
 }
-} // namespace beyond_the_stars
+} // namespace rgn

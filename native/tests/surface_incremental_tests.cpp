@@ -1,9 +1,9 @@
-#include <beyond_the_stars/framework/memory/retained_memory_budget.h>
-#include <beyond_the_stars/navigation/surface/surface_navigation_provider.h>
-#include <beyond_the_stars/planning/core/navigation_query_policy.h>
-#include <beyond_the_stars/planning/incremental/navigation_provider_graph.h>
-#include <beyond_the_stars/planning/incremental/navigation_provider_routes.h>
-#include <beyond_the_stars/test/surface_fixture.h>
+#include <rgn/framework/memory/retained_memory_budget.h>
+#include <rgn/navigation/surface/surface_navigation_provider.h>
+#include <rgn/planning/core/navigation_query_policy.h>
+#include <rgn/planning/incremental/navigation_provider_graph.h>
+#include <rgn/planning/incremental/navigation_provider_routes.h>
+#include <rgn/test/surface_fixture.h>
 
 #include <algorithm>
 #include <cmath>
@@ -19,14 +19,14 @@
 #include <vector>
 
 #include "../../tools/scene/obj_mesh.h"
-#include "beyond_the_stars/navigation/foundation/navigation_types.h"
-#include "beyond_the_stars/planning/core/navigation_pathing_types.h"
-#include "beyond_the_stars/planning/core/query_options.h"
-#include "beyond_the_stars/planning/incremental/navigation_incremental_routes.h"
-#include "beyond_the_stars/world/geometry/triangle_soup.h"
-#include "beyond_the_stars/world/topology/navigation_connectivity_graph.h"
+#include "rgn/navigation/foundation/navigation_types.h"
+#include "rgn/planning/core/navigation_pathing_types.h"
+#include "rgn/planning/core/query_options.h"
+#include "rgn/planning/incremental/navigation_incremental_routes.h"
+#include "rgn/world/geometry/triangle_soup.h"
+#include "rgn/world/topology/navigation_connectivity_graph.h"
 
-using namespace beyond_the_stars;
+using namespace rgn;
 namespace {
 void require(bool value, const char* message) {
     if (!value)
@@ -118,7 +118,7 @@ void contracts() {
     }
 }
 void corpus(const std::filesystem::path& file, const std::filesystem::path& evidence) {
-    const auto imported = bts_scene::readObj(file);
+    const auto imported = rgn_scene::readObj(file);
     const TriangleSoup soup(imported.triangles);
     std::size_t checked{}, succeeded{}, repairs{};
     bool exported{};

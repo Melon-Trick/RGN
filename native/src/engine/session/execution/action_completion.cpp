@@ -1,13 +1,13 @@
-#include <beyond_the_stars/engine/session/execution/action_step.h>
+#include <rgn/engine/session/execution/action_step.h>
 
 #include <utility>
 
-#include "beyond_the_stars/engine/session/navigation_service.h"
-#include "beyond_the_stars/motion/control/movement_controller.h"
-#include "beyond_the_stars/planning/coordination/navigation_reservations.h"
-#include "beyond_the_stars/planning/core/navigation_pathing_types.h"
+#include "rgn/engine/session/navigation_service.h"
+#include "rgn/motion/control/movement_controller.h"
+#include "rgn/planning/coordination/navigation_reservations.h"
+#include "rgn/planning/core/navigation_pathing_types.h"
 
-namespace beyond_the_stars {
+namespace rgn {
 NavigationServiceOutput
 NavigationService::Implementation::ActionStep::interrupt(MovementCommand admitted) {
     step.target.controller.clear();
@@ -53,4 +53,4 @@ void NavigationService::Implementation::ActionStep::validateLanding() {
                           "remaining route publication changed during action execution");
     }
 }
-} // namespace beyond_the_stars
+} // namespace rgn

@@ -1,6 +1,6 @@
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/foundation/planar_orientation.h>
-#include <beyond_the_stars/navigation/ground/ground_surface_rounding.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/navigation/foundation/planar_orientation.h>
+#include <rgn/navigation/ground/ground_surface_rounding.h>
 
 #include <array>
 #include <cmath>
@@ -9,7 +9,7 @@
 #include <ground_query_status.h>
 #include <limits>
 
-namespace beyond_the_stars::ground::detail {
+namespace rgn::ground::detail {
 namespace {
 using foundation_detail::signedAreaXY;
 bool contains(const std::array<Vec3, 3>& triangle, Vec3 point) {
@@ -22,14 +22,14 @@ bool contains(const std::array<Vec3, 3>& triangle, Vec3 point) {
     return true;
 }
 } // namespace
-bool roundSurfacePoint(const btsGroundQueryNavMesh& mesh,
-                       btsGroundQueryPolyRef reference,
+bool roundSurfacePoint(const rgnGroundQueryNavMesh& mesh,
+                       rgnGroundQueryPolyRef reference,
                        Vec3& point) {
-    const btsGroundQueryMeshTile* tile{};
-    const btsGroundQueryPoly* polygon{};
-    if (btsGroundQueryStatusFailed(mesh.getTileAndPolyByRef(reference, &tile, &polygon)))
+    const rgnGroundQueryMeshTile* tile{};
+    const rgnGroundQueryPoly* polygon{};
+    if (rgnGroundQueryStatusFailed(mesh.getTileAndPolyByRef(reference, &tile, &polygon)))
         return false;
-    if (polygon->getType() != BTS_GROUND_QUERY_POLYTYPE_GROUND)
+    if (polygon->getType() != RGN_GROUND_QUERY_POLYTYPE_GROUND)
         return false;
     const auto& detail = tile->detailMeshes[polygon - tile->polys];
     const auto supported = [&](Vec3 p, float& height) {
@@ -86,4 +86,4 @@ bool roundSurfacePoint(const btsGroundQueryNavMesh& mesh,
     }
     return false;
 }
-} // namespace beyond_the_stars::ground::detail
+} // namespace rgn::ground::detail

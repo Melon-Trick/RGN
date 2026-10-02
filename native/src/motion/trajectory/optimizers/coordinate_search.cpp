@@ -1,4 +1,4 @@
-#include <beyond_the_stars/motion/trajectory/smoothing_algorithms.h>
+#include <rgn/motion/trajectory/smoothing_algorithms.h>
 
 #include <algorithm>
 #include <array>
@@ -6,8 +6,8 @@
 #include <cstddef>
 #include <vector>
 
-#include "beyond_the_stars/navigation/foundation/navigation_types.h"
-namespace beyond_the_stars::trajectory_detail {
+#include "rgn/navigation/foundation/navigation_types.h"
+namespace rgn::trajectory_detail {
 void coordinateSearch(KnotStep& c) {
     const auto current = c.current;
     const float step = c.step;
@@ -37,4 +37,4 @@ void coordinateSearch(KnotStep& c) {
         c.consider(current + offset);
     }
 }
-} // namespace beyond_the_stars::trajectory_detail
+} // namespace rgn::trajectory_detail

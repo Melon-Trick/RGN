@@ -1,6 +1,6 @@
-#include <beyond_the_stars/planning/coordination/navigation_formation.h>
-#include <beyond_the_stars/planning/coordination/navigation_reservations.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/coordination/navigation_formation.h>
+#include <rgn/planning/coordination/navigation_reservations.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
 
 #include <algorithm>
 #include <chrono>
@@ -10,15 +10,15 @@
 #include <utility>
 #include <vector>
 
-#include <bts_editor/actors/body.h>
-#include <bts_editor/runner.h>
-#include <bts_editor/timing.h>
+#include <rgn_editor/actors/body.h>
+#include <rgn_editor/runner.h>
+#include <rgn_editor/timing.h>
 
-#include "bts_editor/actors/behavior/behavior.h"
-#include "bts_editor/scene/document.h"
+#include "rgn_editor/actors/behavior/behavior.h"
+#include "rgn_editor/scene/document.h"
 
-namespace bts_editor {
-using namespace beyond_the_stars;
+namespace rgn_editor {
+using namespace rgn;
 bool Runner::prepareFormation(const Document& document) {
     formationMatching_.reset();
     formationEvaluationOffset_ = 0;
@@ -171,4 +171,4 @@ bool Runner::applyFormation(const Document& document) {
     formationForecastSteps = 0;
     return true;
 }
-} // namespace bts_editor
+} // namespace rgn_editor

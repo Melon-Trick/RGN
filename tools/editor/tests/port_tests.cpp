@@ -1,6 +1,6 @@
-#include <beyond_the_stars/motion/control/movement_controller.h>
-#include <beyond_the_stars/motion/trajectory/motion_plan.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <rgn/motion/control/movement_controller.h>
+#include <rgn/motion/trajectory/motion_plan.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
 
 #include <exception>
 #include <filesystem>
@@ -8,17 +8,17 @@
 #include <string>
 #include <utility>
 
-#include <bts_editor/body_audit.h>
-#include <bts_editor/scene/document.h>
-#include <bts_editor/reporting/report_io.h>
-#include <bts_editor/reporting/run_report.h>
-#include <bts_editor/runner.h>
-#include <bts_editor/scene/scene_io.h>
+#include <rgn_editor/body_audit.h>
+#include <rgn_editor/reporting/report_io.h>
+#include <rgn_editor/reporting/run_report.h>
+#include <rgn_editor/runner.h>
+#include <rgn_editor/scene/document.h>
+#include <rgn_editor/scene/scene_io.h>
 
 #include "assertions.h"
 
-using namespace bts_editor;
-using namespace beyond_the_stars;
+using namespace rgn_editor;
+using namespace rgn;
 using editor_tests::require;
 namespace {
 void replay(Document& document, const std::filesystem::path& output) {

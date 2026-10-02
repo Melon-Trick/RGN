@@ -1,5 +1,5 @@
-#include <beyond_the_stars/planning/incremental/compute/batch_types.h>
-#include <beyond_the_stars/planning/incremental/compute/vulkan_field.h>
+#include <rgn/planning/incremental/compute/batch_types.h>
+#include <rgn/planning/incremental/compute/vulkan_field.h>
 
 #include <cstdint>
 #include <exception>
@@ -10,13 +10,13 @@
 #include <string>
 #include <vector>
 
-#include "beyond_the_stars/framework/memory/retained_memory_budget.h"
-#include "beyond_the_stars/planning/incremental/navigation_compute_backend.h"
-#if defined(BEYONDTHESTARS_NATIVE_ENABLE_VULKAN) && BEYONDTHESTARS_NATIVE_ENABLE_VULKAN
-    #include <beyond_the_stars/planning/incremental/compute_shader.h>
-    #include <beyond_the_stars/planning/incremental/vulkan_functions.h>
+#include "rgn/framework/memory/retained_memory_budget.h"
+#include "rgn/planning/incremental/navigation_compute_backend.h"
+#if defined(RGN_NATIVE_ENABLE_VULKAN) && RGN_NATIVE_ENABLE_VULKAN
+    #include <rgn/planning/incremental/compute_shader.h>
+    #include <rgn/planning/incremental/vulkan_functions.h>
     #define VK_NO_PROTOTYPES
-    #include <beyond_the_stars/planning/incremental/vulkan_extensions.h>
+    #include <rgn/planning/incremental/vulkan_extensions.h>
 
     #include <vulkan/vulkan_core.h>
 
@@ -37,7 +37,7 @@
     #include <limits>
     #include <stdexcept>
     #include <utility>
-namespace beyond_the_stars::compute_detail {
+namespace rgn::compute_detail {
 namespace {
 using Clock = std::chrono::steady_clock;
 template <class T>
@@ -71,7 +71,7 @@ struct VulkanField::Impl {
     #endif
     PFN_vkGetInstanceProcAddr getProc{};
     #define DECLARE(name) PFN_vk##name name{};
-    BTS_VULKAN_FUNCTIONS(DECLARE)
+    RGN_VULKAN_FUNCTIONS(DECLARE)
     #undef DECLARE
     VkInstance instance{};
     VkPhysicalDevice physical{};
@@ -160,7 +160,7 @@ struct VulkanField::Impl {
         if (!CreateInstance)
             throw std::runtime_error("vkCreateInstance unavailable");
         auto app = structure<VkApplicationInfo>(VK_STRUCTURE_TYPE_APPLICATION_INFO);
-        app.pApplicationName = "BeyondTheStars compute";
+        app.pApplicationName = "RGN compute";
         app.apiVersion = VK_API_VERSION_1_0;
         auto info = structure<VkInstanceCreateInfo>(VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO);
         info.pApplicationInfo = &app;
@@ -172,7 +172,7 @@ struct VulkanField::Impl {
         (name) = reinterpret_cast<PFN_vk##name>(getProc(instance, "vk" #name));                    \
         if (!(name))                                                                               \
             throw std::runtime_error("missing vk" #name);
-        BTS_VULKAN_FUNCTIONS(LOAD)
+        RGN_VULKAN_FUNCTIONS(LOAD)
     #undef LOAD
         std::uint32_t count{};
         check(EnumeratePhysicalDevices(instance, &count, nullptr), "device count");
@@ -576,5 +576,5 @@ BatchResult VulkanField::solve(std::span<const Edge> edges,
     result.expanded = metrics.iterations * count;
     return result;
 }
-} // namespace beyond_the_stars::compute_detail
+} // namespace rgn::compute_detail
 #endif

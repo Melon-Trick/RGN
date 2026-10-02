@@ -1,21 +1,21 @@
-#include <beyond_the_stars/engine/session/navigation_service.h>
-#include <beyond_the_stars/engine/session/navigation_service_state.h>
-#include <beyond_the_stars/motion/actions/navigation_action_system.h>
-#include <beyond_the_stars/motion/control/movement_controller.h>
-#include <beyond_the_stars/motion/control/navigation_driven_motion.h>
-#include <beyond_the_stars/motion/control/navigation_motion_schedule.h>
-#include <beyond_the_stars/motion/control/navigation_reservation_recovery.h>
-#include <beyond_the_stars/motion/control/reservation_recovery_validation.h>
-#include <beyond_the_stars/planning/coordination/navigation_reservations.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/world/geometry/trajectory_constraint.h>
+#include <rgn/engine/session/navigation_service.h>
+#include <rgn/engine/session/navigation_service_state.h>
+#include <rgn/motion/actions/navigation_action_system.h>
+#include <rgn/motion/control/movement_controller.h>
+#include <rgn/motion/control/navigation_driven_motion.h>
+#include <rgn/motion/control/navigation_motion_schedule.h>
+#include <rgn/motion/control/navigation_reservation_recovery.h>
+#include <rgn/motion/control/reservation_recovery_validation.h>
+#include <rgn/planning/coordination/navigation_reservations.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/world/geometry/trajectory_constraint.h>
 
 #include <cstddef>
 #include <span>
 #include <utility>
 #include <vector>
 
-namespace beyond_the_stars {
+namespace rgn {
 NavigationMotionSchedule
 NavigationService::reservationTrajectory(NavigationAgentHandle handle,
                                          const MovementState& initial,
@@ -181,4 +181,4 @@ NavigationReservationRecovery NavigationService::recoverReservations(
     return result;
 }
 
-} // namespace beyond_the_stars
+} // namespace rgn

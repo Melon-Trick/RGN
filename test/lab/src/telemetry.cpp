@@ -1,8 +1,8 @@
-#include <beyond_the_stars/motion/trajectory/navigation_trajectory.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/test_lab/telemetry.h>
-#include <beyond_the_stars/test_lab/terrain.h>
+#include <rgn/motion/trajectory/navigation_trajectory.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/test_lab/telemetry.h>
+#include <rgn/test_lab/terrain.h>
 
 #include <cmath>
 #include <cstddef>
@@ -15,7 +15,7 @@
 #include <nlohmann/json.hpp> // IWYU pragma: keep
 #include <nlohmann/json_fwd.hpp>
 
-namespace beyond_the_stars::test_lab {
+namespace rgn::test_lab {
 namespace {
 
 [[nodiscard]] nlohmann::json vectorJson(Vec3 value) {
@@ -221,4 +221,4 @@ const std::string& Telemetry::error() const noexcept {
     return implementation_->error;
 }
 
-} // namespace beyond_the_stars::test_lab
+} // namespace rgn::test_lab

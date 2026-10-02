@@ -1,9 +1,11 @@
-# Reprendre BeyondTheStars
+# Reprendre RGN
 
-Passation du **2 octobre 2026**. Base fonctionnelle et preuves : `f6a528f7`
-sur `main` (correctif d'occupation CBS `6c782891`). La consolidation documentaire
-qui ajoute ce guide ne modifie pas les algorithmes. Les quatre chantiers PLAN-001
-sont opérationnels dans leurs périmètres validés, **pas terminés**.
+Passation du **2 octobre 2026**. La migration RGN compile sous Clang 22 ;
+le SDK installé C++/C/plugin et les contrats de frontière passent. La campagne
+native complète reste à 367/371 ; le refus C est corrigé et rejoué isolément,
+mais trois replays Studio et la formation Java native restent refusés.
+[Rapport, reproductions et limites](../test/benchmarks/reports/rgn-identity-20261002/README.md).
+Les quatre chantiers PLAN-001 restent **partiels**.
 
 ## Lecture et source de vérité
 
@@ -31,7 +33,7 @@ Les rapports négatifs sont conservés ; `budgetExceeded`, `noPath` et
 | Formations/CBS | Formations mobiles, affectations alternatives, routes physiques et catalogues | Deux catalogues Volume 24 au quota ; fluidité et capacités mixtes |
 | GPU | Vulkan Bellman–Ford matériel, parité CPU et refus explicites | Gain total non démontré ; build/réparation CPU, autres plateformes non qualifiées |
 
-Dernière campagne : **62 scènes Studio / 236 arrivées** ; les cas mur Volume
+Campagne PLAN-001 antérieure à la migration : **62 scènes Studio / 236 arrivées** ; les cas mur Volume
 et les deux catalogues à 12 auparavant refusés passent. Les matrices locales
 Ground restent **18/27** et isolent l'avoidance sans trafic/réservations.
 Les formations 20/28 passent **8/8**, mais le retour Volume 28 dure **104,65 s
@@ -54,17 +56,21 @@ ignorés : un clone neuf ne les contient pas. Les builds natifs ne téléchargen
 pas leurs dépendances ; consulter les prérequis graphiques de Studio. Un premier
 lancement Gradle peut demander l'accès réseau pour sa distribution/dépendances.
 
-Sur la machine actuelle, réutiliser `build/Windows/native-dev` : Release,
-LLVM-MinGW ARM64, Ground/avoidance/Studio/Vulkan activés. CMake et Ninja locaux
-sont sous `build/toolchains/editor-build-tools`, LLVM sous `build/toolchains`.
-Le runner les découvre. **Ne pas reconfigurer cet arbre avec un autre compilateur.**
+Le checkout repris le 2 octobre ne contient pas l’ancien arbre Windows ni son
+kit LLVM-MinGW ARM64. Il ne faut pas supposer ces chemins disponibles. La
+validation RGN utilise Ubuntu x86_64, Clang 22, Ninja et JDK 25, sur une copie
+temporaire Linux pour éviter le coût des lectures sous `/mnt/c`. Les rapports
+terminés sont copiés dans le dépôt. Créer un arbre distinct par compilateur ;
+**ne pas reconfigurer un arbre existant avec un autre compilateur**.
+Le dépôt canonique et `origin` sont `https://github.com/Melon-Trick/RGN.git`.
+[Identités et compatibilité](product_identity.md).
 
 Pour un clone neuf, exemple headless avec les outils dans le PATH et un
 compilateur déjà configuré dans le shell :
 
 ```sh
-cmake --preset editor-headless -DCMAKE_BUILD_TYPE=Release -DBEYONDTHESTARS_NATIVE_BUILD_BENCHMARKS=ON
-cmake --build build/Windows/editor-headless --config Release --target beyond-the-stars.editor-report --parallel 4
+cmake --preset editor-headless -DCMAKE_BUILD_TYPE=Release -DRGN_NATIVE_BUILD_BENCHMARKS=ON
+cmake --build build/Windows/editor-headless --config Release --target rgn.editor-report --parallel 4
 python tools/test/development.py --scope cbs-bounds --build build/Windows/editor-headless --configuration Release --jobs 4
 ```
 
@@ -72,7 +78,7 @@ Remplacer `Windows` par `Linux` ou `Darwin` selon l'hôte. Le premier configure
 choisit le compilateur/générateur de cet environnement ; conserver ce choix aux
 builds suivants. Cet exemple prépare le CPU, pas Vulkan ni une certification
 multiplateforme. Le backend optionnel exige des headers Vulkan au configure,
-`BEYONDTHESTARS_NATIVE_ENABLE_VULKAN=ON` et un pilote matériel compatible ; voir
+`RGN_NATIVE_ENABLE_VULKAN=ON` et un pilote matériel compatible ; voir
 [configuration, sélection du pilote et limites](gpu_routing.md). Un GPU absent
 ne doit jamais être remplacé silencieusement par CPU pour valider son profil.
 
@@ -116,8 +122,8 @@ avec hashes dans le manifeste voisin. Extraire dans un **nouveau répertoire** :
 
 ```sh
 python -m zipfile -e test/benchmarks/reports/cbs-occupancy-20261002/evidence.zip build/handoff-cbs-evidence
-build/Windows/native-dev/tools/editor/beyond-the-stars.editor-report.exe build/handoff-cbs-evidence/large/catalog-24-volume-False/scene.json build/handoff-cbs-forward.json 1800
-build/Windows/native-dev/tools/editor/beyond-the-stars.editor-report.exe build/handoff-cbs-evidence/large/catalog-24-volume-True/scene.json build/handoff-cbs-return.json 1800
+build/Windows/native-dev/tools/editor/rgn.editor-report.exe build/handoff-cbs-evidence/large/catalog-24-volume-False/scene.json build/handoff-cbs-forward.json 1800
+build/Windows/native-dev/tools/editor/rgn.editor-report.exe build/handoff-cbs-evidence/large/catalog-24-volume-True/scene.json build/handoff-cbs-return.json 1800
 ```
 
 Importer ces mêmes `scene.json` dans Studio pour la visualisation. Examiner
@@ -129,7 +135,7 @@ peut servir à diagnostiquer, jamais à remplacer le verdict de référence.
 Matrice de foule complète, attendue en échec tant que les neuf cas persistent :
 
 ```sh
-python tools/editor/tests/crowd_matrix.py build/Windows/native-dev/tools/editor/beyond-the-stars.editor-report.exe build/handoff-crowd --unique-run
+python tools/editor/tests/crowd_matrix.py build/Windows/native-dev/tools/editor/rgn.editor-report.exe build/handoff-crowd --unique-run
 ```
 
 [Catalogue, transformations et oracle](../tools/editor/tests/CROWD_MATRIX.md).
@@ -141,9 +147,9 @@ transformations, corps, dynamique et topologie pour tout correctif générique.
 
 | Responsabilité | Point d'entrée |
 | --- | --- |
-| Frontière de recherche CBS, quotas et ordre | [reservation_cbs_search.h](../native/internal/beyond_the_stars/motion/control/reservation_cbs_search.h) |
-| Domaines de routes/délais, bornes et partitions | [reservation_cbs_relative_domain.h](../native/internal/beyond_the_stars/motion/control/reservation_cbs_relative_domain.h) |
-| Pression d'occupation des alternatives | [contrat](../native/internal/beyond_the_stars/engine/session/reservation_route_occupancy.h), [implémentation](../native/src/engine/session/navigation_reservation_occupancy.cpp) |
+| Frontière de recherche CBS, quotas et ordre | [reservation_cbs_search.h](../native/internal/rgn/motion/control/reservation_cbs_search.h) |
+| Domaines de routes/délais, bornes et partitions | [reservation_cbs_relative_domain.h](../native/internal/rgn/motion/control/reservation_cbs_relative_domain.h) |
+| Pression d'occupation des alternatives | [contrat](../native/internal/rgn/engine/session/reservation_route_occupancy.h), [implémentation](../native/src/engine/session/navigation_reservation_occupancy.cpp) |
 | Consommateurs Engine et Studio | [catalogue Engine](../native/src/engine/session/navigation_service_reservation_catalog.cpp), [catalogue Studio](../tools/editor/src/runner_reservation_catalog.cpp) |
 | Régressions de composition | [coordination_variants.py](../tools/editor/tests/coordination_variants.py), [formation_routing.py](../tools/editor/tests/formation_routing.py) |
 | Frameworks, ABI et Java | [carte](frameworks.md), [transport C](../native/src/ffi/readme.md), [SDK Java](../bindings/java/README.md), [matrice de parité](extensibility_audit.md) |

@@ -1,7 +1,7 @@
-#include <beyond_the_stars/motion/avoidance/physical_avoidance_intents.h>
-#include <beyond_the_stars/motion/trajectory/smoothing_mode.h>
-#include <beyond_the_stars/motion/trajectory/smoothing_strategy.h>
-#include <beyond_the_stars/planning/core/query_options.h>
+#include <rgn/motion/avoidance/physical_avoidance_intents.h>
+#include <rgn/motion/trajectory/smoothing_mode.h>
+#include <rgn/motion/trajectory/smoothing_strategy.h>
+#include <rgn/planning/core/query_options.h>
 
 #include <atomic>
 #include <cstdlib>
@@ -12,11 +12,11 @@
 #include <memory>
 #include <stdexcept>
 
-#include <bts_editor/runner.h>
-#include <bts_editor/scene/document.h>
-#include <bts_editor/scene/scene_io.h>
-#include <bts_editor/view/view_options.h>
 #include <nlohmann/json.hpp>
+#include <rgn_editor/runner.h>
+#include <rgn_editor/scene/document.h>
+#include <rgn_editor/scene/scene_io.h>
+#include <rgn_editor/view/view_options.h>
 
 #include "assertions.h"
 #include "behavior_contracts.h"
@@ -26,7 +26,7 @@
 using editor_tests::require;
 int main(int argc, char* argv[]) {
     try {
-        bts_editor::Document document;
+        rgn_editor::Document document;
         document.procedural.terrain.amplitude = 0;
         document.generate();
         auto hit = document.pick({0, 0, 20}, {0, 0, -1});
@@ -42,62 +42,61 @@ int main(int argc, char* argv[]) {
                     && document.pick({0, 0, 20}, {0, 0, -1})->z == 4,
                 "box construction must create the shared solid geometry");
         require(document.undo(), "box undo");
-        const bts_editor::Aabb imported{{-20, -20, -2}, {20, 20, 15}};
+        const rgn_editor::Aabb imported{{-20, -20, -2}, {20, 20, 15}};
         document.importedBounds = imported;
         document.sculpt({}, 2, 1);
         require(document.undo() && document.bounds().max == imported.max,
                 "undo restores imported build bounds");
         document.importedBounds.reset();
         const auto path = std::filesystem::temp_directory_path()
-                          / std::filesystem::path(u8"bts-éditeur-场景.json");
+                          / std::filesystem::path(u8"rgn-éditeur-场景.json");
         document.view.visible.fill(false);
         document.view.selectedActorOnly = false;
-        bts_editor::saveDocument(document, path);
-        auto restored = bts_editor::loadDocument(path);
+        rgn_editor::saveDocument(document, path);
+        auto restored = rgn_editor::loadDocument(path);
         for (unsigned mode = 0; mode <= 11; ++mode) {
             auto configured = document;
             configured.actors.front().controller.motionPlan.smoothing.mode =
-                static_cast<beyond_the_stars::SmoothingMode>(mode);
+                static_cast<rgn::SmoothingMode>(mode);
             configured.actors.front().controller.predictionSteps(mode);
-            bts_editor::saveDocument(configured, path);
+            rgn_editor::saveDocument(configured, path);
             require(
-                bts_editor::loadDocument(path).actors.front().controller.motionPlan.smoothing.mode
+                rgn_editor::loadDocument(path).actors.front().controller.motionPlan.smoothing.mode
                     == configured.actors.front().controller.motionPlan.smoothing.mode,
                 "smoothing pipeline scene roundtrip");
-            require(bts_editor::loadDocument(path).actors.front().controller.maximumPredictionSteps
+            require(rgn_editor::loadDocument(path).actors.front().controller.maximumPredictionSteps
                         == mode,
                     "physical prediction budget scene roundtrip, including disabled");
         }
-        for (const auto algorithm : {beyond_the_stars::AvoidanceForecastAlgorithm::destination,
-                                     beyond_the_stars::AvoidanceForecastAlgorithm::stopping}) {
+        for (const auto algorithm : {rgn::AvoidanceForecastAlgorithm::destination,
+                                     rgn::AvoidanceForecastAlgorithm::stopping}) {
             auto configured = document;
             configured.avoidanceIntents.settings.forecast(algorithm);
-            bts_editor::saveDocument(configured, path);
-            require(bts_editor::loadDocument(path).avoidanceIntents.settings.forecastAlgorithm
+            rgn_editor::saveDocument(configured, path);
+            require(rgn_editor::loadDocument(path).avoidanceIntents.settings.forecastAlgorithm
                         == algorithm,
                     "forecast algorithm survives the same scene codec used by reports");
         }
-        bts_editor::saveDocument(document, path);
+        rgn_editor::saveDocument(document, path);
         require(restored.triangles.size() == document.triangles.size()
                     && restored.view.visible == document.view.visible
                     && !restored.view.selectedActorOnly,
                 "scene roundtrip");
         auto custom = document;
         custom.actors.front().controller.motionPlan.smoothing.strategy =
-            std::make_shared<beyond_the_stars::SmoothingStrategy>(
-                [](const auto&, auto) { return true; });
+            std::make_shared<rgn::SmoothingStrategy>([](const auto&, auto) { return true; });
         bool refused = false;
         try {
-            bts_editor::saveDocument(custom, path);
+            rgn_editor::saveDocument(custom, path);
         } catch (const std::runtime_error&) {
             refused = true;
         }
         require(refused
-                    && bts_editor::loadDocument(path).triangles.size() == document.triangles.size(),
+                    && rgn_editor::loadDocument(path).triangles.size() == document.triangles.size(),
                 "host smoother must not be silently dropped or overwrite a saved scene");
         auto policies = document;
         auto& query = policies.actors.front().query;
-        query.search.heuristic = beyond_the_stars::Heuristic::manhattan;
+        query.search.heuristic = rgn::Heuristic::manhattan;
         query.search.heuristicWeight = 1.25F;
         query.search.connectivity = 6;
         query.trajectory.maximumSpeed = 7;
@@ -115,19 +114,19 @@ int main(int argc, char* argv[]) {
         query.kinematic.reverseCostMultiplier = 2.2F;
         query.kinematic.requireGoalDirection = true;
         query.kinematic.goalDirectionToleranceRadians = .4F;
-        bts_editor::saveDocument(policies, path);
-        require(bts_editor::loadDocument(path).actors.front().query.pathPolicy()
+        rgn_editor::saveDocument(policies, path);
+        require(rgn_editor::loadDocument(path).actors.front().query.pathPolicy()
                     == query.pathPolicy(),
                 "complete query policy must survive scene persistence");
         query.execution.cancellationFlag = std::make_shared<std::atomic_bool>(false);
         refused = false;
         try {
-            bts_editor::saveDocument(policies, path);
+            rgn_editor::saveDocument(policies, path);
         } catch (const std::runtime_error&) {
             refused = true;
         }
         require(refused
-                    && bts_editor::loadDocument(path).actors.front().query.pathPolicy()
+                    && rgn_editor::loadDocument(path).actors.front().query.pathPolicy()
                            == query.pathPolicy(),
                 "session query controls must not be dropped or overwrite a scene");
         nlohmann::json injected;
@@ -142,13 +141,13 @@ int main(int argc, char* argv[]) {
         }
         refused = false;
         try {
-            static_cast<void>(bts_editor::loadDocument(path));
+            static_cast<void>(rgn_editor::loadDocument(path));
         } catch (const std::runtime_error&) {
             refused = true;
         }
         require(refused, "serialized executable query policies must be refused");
         std::filesystem::remove(path);
-        bts_editor::Runner runner;
+        rgn_editor::Runner runner;
         require(runner.rebuild(document), "ground build");
         require(runner.actors().front().runnable, "native motion plan executable");
         const auto start = runner.actors().front().position;
@@ -196,7 +195,7 @@ int main(int argc, char* argv[]) {
             importedPath.replace_extension(".obj");
             std::filesystem::copy_file(
                 argv[1], importedPath, std::filesystem::copy_options::overwrite_existing);
-            auto external = bts_editor::loadDocument(importedPath);
+            auto external = rgn_editor::loadDocument(importedPath);
             std::filesystem::remove(importedPath);
             require(external.triangles.size() == 10133, "external Recast OBJ must remain intact");
             require(runner.rebuild(external), "external scene build");
@@ -207,10 +206,10 @@ int main(int argc, char* argv[]) {
             importedPath.replace_extension(".json");
             std::filesystem::copy_file(
                 argv[2], importedPath, std::filesystem::copy_options::overwrite_existing);
-            auto imported = bts_editor::loadDocument(importedPath);
+            auto imported = rgn_editor::loadDocument(importedPath);
             std::filesystem::remove(importedPath);
             require(imported.triangles.size() == 2
-                        && imported.actors.front().start == bts_editor::Vec3{-8, -8, 2},
+                        && imported.actors.front().start == rgn_editor::Vec3{-8, -8, 2},
                     "imported scene geometry and start");
             require(imported.triangles.front().normal().z > 0 && imported.bounds().max.z == 8,
                     "imported scene winding and bounds");
@@ -223,20 +222,20 @@ int main(int argc, char* argv[]) {
             editor_tests::regionSurfaceContracts(output);
             editor_tests::behaviorContracts(output);
             if (argc > 1) {
-                auto regions = bts_editor::loadDocument(argv[1]);
-                regions.view.applyPreset(bts_editor::ViewPreset::regions);
-                regions.view.visible[static_cast<std::size_t>(bts_editor::Layer::terrain)] = false;
-                bts_editor::saveDocument(regions, output / "recast-regions.json");
+                auto regions = rgn_editor::loadDocument(argv[1]);
+                regions.view.applyPreset(rgn_editor::ViewPreset::regions);
+                regions.view.visible[static_cast<std::size_t>(rgn_editor::Layer::terrain)] = false;
+                rgn_editor::saveDocument(regions, output / "recast-regions.json");
             }
-            bts_editor::Document edited;
+            rgn_editor::Document edited;
             edited.procedural.terrain.amplitude = 0;
             edited.generate();
             edited.sculpt({-4, -4, 0}, 8, 3);
             edited.addBox({1, 0, 2}, {2, 15, 4});
-            bts_editor::saveDocument(edited, output / "edited-terrain.json");
+            rgn_editor::saveDocument(edited, output / "edited-terrain.json");
             document.actors.push_back(other);
-            document.view = bts_editor::ViewOptions{};
-            bts_editor::saveDocument(document, output / "avoidance-crossing.json");
+            document.view = rgn_editor::ViewOptions{};
+            rgn_editor::saveDocument(document, output / "avoidance-crossing.json");
         }
         if (argc <= 3) {
             editor_tests::objectContracts();

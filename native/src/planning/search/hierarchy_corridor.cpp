@@ -1,12 +1,12 @@
-#include <beyond_the_stars/framework/memory/budget_allocator.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/core/query_options.h>
-#include <beyond_the_stars/planning/search/hierarchy_corridor.h>
-#include <beyond_the_stars/planning/search/path_query.h>
-#include <beyond_the_stars/planning/search/search_cost.h>
-#include <beyond_the_stars/planning/search/search_frontier_order.h>
-#include <beyond_the_stars/world/spatial/spatial_math.h>
-#include <beyond_the_stars/world/volume/volume.h>
+#include <rgn/framework/memory/budget_allocator.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/query_options.h>
+#include <rgn/planning/search/hierarchy_corridor.h>
+#include <rgn/planning/search/path_query.h>
+#include <rgn/planning/search/search_cost.h>
+#include <rgn/planning/search/search_frontier_order.h>
+#include <rgn/world/spatial/spatial_math.h>
+#include <rgn/world/volume/volume.h>
 
 #include <algorithm>
 #include <array>
@@ -16,7 +16,7 @@
 #include <limits>
 #include <queue>
 
-namespace beyond_the_stars::pathfinding_detail {
+namespace rgn::pathfinding_detail {
 namespace {
 
 struct HierarchyNodeRecord {
@@ -172,4 +172,4 @@ bool withinHierarchyCorridor(const PreparedPathQuery& query, Int3 coordinate) no
         {coordinate.x / scale, coordinate.y / scale, coordinate.z / scale});
 }
 
-} // namespace beyond_the_stars::pathfinding_detail
+} // namespace rgn::pathfinding_detail

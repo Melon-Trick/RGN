@@ -1,20 +1,20 @@
-#include <beyond_the_stars/motion/control/navigation_driven_motion.h>
-#include <beyond_the_stars/motion/control/navigation_traffic_arbitration.h>
-#include <beyond_the_stars/motion/control/traffic_schedule_score.h>
-#include <beyond_the_stars/planning/core/query_interruption.h>
+#include <rgn/motion/control/navigation_driven_motion.h>
+#include <rgn/motion/control/navigation_traffic_arbitration.h>
+#include <rgn/motion/control/traffic_schedule_score.h>
+#include <rgn/planning/core/query_interruption.h>
 
 #include <cmath>
 #include <cstddef>
 #include <limits>
 #include <optional>
 
-#include "beyond_the_stars/motion/control/movement_controller.h"
-#include "beyond_the_stars/motion/control/navigation_motion_schedule.h"
-#include "beyond_the_stars/planning/core/navigation_pathing_types.h"
-#include "beyond_the_stars/planning/core/navigation_query_policy.h"
-#include "beyond_the_stars/planning/core/query_options.h"
+#include "rgn/motion/control/movement_controller.h"
+#include "rgn/motion/control/navigation_motion_schedule.h"
+#include "rgn/planning/core/navigation_pathing_types.h"
+#include "rgn/planning/core/navigation_query_policy.h"
+#include "rgn/planning/core/query_options.h"
 
-namespace beyond_the_stars {
+namespace rgn {
 PathStatus motion_detail::scoreTrafficSchedule(const TrafficScheduleView& schedule,
                                                const NavigationQueryPolicy& traffic,
                                                const QueryControl& control,
@@ -209,4 +209,4 @@ NavigationTrafficResult compareTrafficForecasts(const NavigationTrafficForecast&
         motion_detail::decideTrafficGain(result, settings);
     return result;
 }
-} // namespace beyond_the_stars
+} // namespace rgn

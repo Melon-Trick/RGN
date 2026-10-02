@@ -1,9 +1,9 @@
-#include <beyond_the_stars/navigation/foundation/navigation_shape.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <rgn/navigation/foundation/navigation_shape.h>
+#include <rgn/navigation/foundation/navigation_types.h>
 
 #include <cmath>
 
-namespace beyond_the_stars {
+namespace rgn {
 namespace {
 
 constexpr float orientationEpsilon = 1.0e-4F;
@@ -100,4 +100,4 @@ float NavigationShape::supportRadius(Vec3 direction) const noexcept {
            + std::abs(dot(direction, localUp)) * halfExtents.z;
 }
 
-} // namespace beyond_the_stars
+} // namespace rgn

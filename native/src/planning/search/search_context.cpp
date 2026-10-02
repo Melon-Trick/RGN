@@ -1,15 +1,15 @@
-#include <beyond_the_stars/planning/core/navigation_query_observer.h> // IWYU pragma: keep
-#include <beyond_the_stars/planning/search/navigation_query_filter.h> // IWYU pragma: keep
-#include <beyond_the_stars/planning/search/search_context.h>
-#include <beyond_the_stars/planning/search/search_cost.h>
-#include <beyond_the_stars/planning/search/search_frontier_order.h>
-#include <beyond_the_stars/world/volume/volume.h>
+#include <rgn/planning/core/navigation_query_observer.h> // IWYU pragma: keep
+#include <rgn/planning/search/navigation_query_filter.h> // IWYU pragma: keep
+#include <rgn/planning/search/search_context.h>
+#include <rgn/planning/search/search_cost.h>
+#include <rgn/planning/search/search_frontier_order.h>
+#include <rgn/world/volume/volume.h>
 
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 
-namespace beyond_the_stars::pathfinding_detail {
+namespace rgn::pathfinding_detail {
 
 SearchContext makeSearchContext(const PreparedPathQuery& query) {
     SearchContext context(query.scratch);
@@ -100,4 +100,4 @@ void relaxSearchNode(const PreparedPathQuery& query,
                            coordinate});
 }
 
-} // namespace beyond_the_stars::pathfinding_detail
+} // namespace rgn::pathfinding_detail

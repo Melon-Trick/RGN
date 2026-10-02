@@ -1,8 +1,8 @@
-#include <beyond_the_stars/planning/core/query_capabilities.h>
-#include <beyond_the_stars/planning/incremental/navigation_provider_routes.h>
-#include <beyond_the_stars/planning/multi_domain/retained_route_search.h>
-#include <beyond_the_stars/planning/multi_domain/route_search_support.h>
-#include <beyond_the_stars/world/topology/connectivity_snapshot.h>
+#include <rgn/planning/core/query_capabilities.h>
+#include <rgn/planning/incremental/navigation_provider_routes.h>
+#include <rgn/planning/multi_domain/retained_route_search.h>
+#include <rgn/planning/multi_domain/route_search_support.h>
+#include <rgn/world/topology/connectivity_snapshot.h>
 
 #include <algorithm>
 #include <cmath>
@@ -18,24 +18,24 @@
 #include <utility>
 #include <vector>
 
-#include "beyond_the_stars/framework/memory/budget_allocator.h"
-#include "beyond_the_stars/framework/memory/budget_memory_resource.h"
-#include "beyond_the_stars/framework/memory/shared_budget_allocator.h"
-#include "beyond_the_stars/navigation/foundation/navigation_action.h"
-#include "beyond_the_stars/navigation/foundation/navigation_domain.h"
-#include "beyond_the_stars/navigation/foundation/navigation_topology.h"
-#include "beyond_the_stars/planning/core/navigation_domain_route.h"
-#include "beyond_the_stars/planning/core/navigation_pathing_types.h"
-#include "beyond_the_stars/planning/core/query_options.h"
-#include "beyond_the_stars/planning/incremental/navigation_domain_routes.h"
-#include "beyond_the_stars/planning/incremental/navigation_incremental_routes.h"
-#include "beyond_the_stars/planning/multi_domain/multi_domain_graph.h"
-#include "beyond_the_stars/planning/multi_domain/multi_domain_planner.h"
-#include "beyond_the_stars/planning/multi_domain/multi_domain_route_search.h"
-#include "beyond_the_stars/planning/multi_domain/provider_query_read_set.h"
-#include "beyond_the_stars/world/topology/navigation_connectivity_graph.h"
+#include "rgn/framework/memory/budget_allocator.h"
+#include "rgn/framework/memory/budget_memory_resource.h"
+#include "rgn/framework/memory/shared_budget_allocator.h"
+#include "rgn/navigation/foundation/navigation_action.h"
+#include "rgn/navigation/foundation/navigation_domain.h"
+#include "rgn/navigation/foundation/navigation_topology.h"
+#include "rgn/planning/core/navigation_domain_route.h"
+#include "rgn/planning/core/navigation_pathing_types.h"
+#include "rgn/planning/core/query_options.h"
+#include "rgn/planning/incremental/navigation_domain_routes.h"
+#include "rgn/planning/incremental/navigation_incremental_routes.h"
+#include "rgn/planning/multi_domain/multi_domain_graph.h"
+#include "rgn/planning/multi_domain/multi_domain_planner.h"
+#include "rgn/planning/multi_domain/multi_domain_route_search.h"
+#include "rgn/planning/multi_domain/provider_query_read_set.h"
+#include "rgn/world/topology/navigation_connectivity_graph.h"
 
-namespace beyond_the_stars {
+namespace rgn {
 using namespace multi_domain_detail;
 using foundation_detail::SharedBudgetAllocator;
 using foundation_detail::SharedBudgetOrderedMap;
@@ -441,4 +441,4 @@ DomainRouteSearchResult RetainedRouteAccess::find(NavigationDomainRoutes& retain
                             options,
                             memory);
 }
-} // namespace beyond_the_stars
+} // namespace rgn

@@ -1,9 +1,9 @@
-#include <beyond_the_stars/motion/control/motion_schedule_rollout.h>
-#include <beyond_the_stars/motion/control/movement_controller.h>
-#include <beyond_the_stars/motion/control/navigation_motion_schedule.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/coordination/navigation_reservations.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <rgn/motion/control/motion_schedule_rollout.h>
+#include <rgn/motion/control/movement_controller.h>
+#include <rgn/motion/control/navigation_motion_schedule.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/coordination/navigation_reservations.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
 
 #include <cmath>
 #include <cstddef>
@@ -12,7 +12,7 @@
 #include <utility>
 #include <vector>
 
-namespace beyond_the_stars {
+namespace rgn {
 bool NavigationMotionScheduleSettings::valid() const noexcept {
     return std::isfinite(startSeconds) && startSeconds >= 0 && std::isfinite(timeStep)
            && timeStep > 0 && maximumSteps > 0
@@ -54,4 +54,4 @@ NavigationMotionSchedule buildMotionSchedule(const MovementController& source,
         result.points = std::move(points);
     return result;
 }
-} // namespace beyond_the_stars
+} // namespace rgn

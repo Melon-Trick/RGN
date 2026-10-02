@@ -1,5 +1,5 @@
-#include <beyond_the_stars/engine/registry/navigation_motion_model_registry.h>
-#include <beyond_the_stars/motion/models/navigation_motion_model.h>
+#include <rgn/engine/registry/navigation_motion_model_registry.h>
+#include <rgn/motion/models/navigation_motion_model.h>
 
 #include <cstddef>
 #include <exception>
@@ -8,7 +8,7 @@
 #include <stdexcept>
 #include <string_view>
 
-using namespace beyond_the_stars;
+using namespace rgn;
 namespace {
 void require(bool value, const char* message) {
     if (!value)

@@ -1,6 +1,8 @@
-# BeyondTheStars
+# RGN
 
-BeyondTheStars is an engine-agnostic navigation stack. The repository contains
+[Source repository](https://github.com/Melon-Trick/RGN) · [Product identity and migration](docs/product_identity.md)
+
+RGN is an engine-agnostic navigation stack. The repository contains
 its C++20 implementation as the `native` package, a Java 25+ SDK under
 `bindings/java`, and engine/game adapters under `platforms`. The Java package
 targets the stable C ABI without binding to compiler-specific C++ symbols. A
@@ -125,7 +127,7 @@ The native module graph, ownership rules and long-term change protocol are docum
 
 ```text
 native/
-├── include/beyond_the_stars/  installed public API
+├── include/rgn/  installed public API
 ├── src/                       C++ implementations
 ├── internal/                  private headers
 ├── licenses/                  third-party licence texts
@@ -139,34 +141,34 @@ Registries, Providers, Observability, Runtime, Engine, the C API and optional ba
 compile as independent object targets. Native C++ consumers use:
 
 ```cpp
-#include <beyond_the_stars/beyond_the_stars.h>
+#include <rgn/rgn.h>
 ```
 
 This primary header contains only the stable construction and direct-query
 core. Applications that intentionally use the complete runtime can include
-`<beyond_the_stars/navigation/navigation.h>`. C and foreign-language bindings
-include `<beyond_the_stars/native_api.h>` directly; the C ABI is not pulled into
+`<rgn/navigation/navigation.h>`. C and foreign-language bindings
+include `<rgn/native_api.h>` directly; the C ABI is not pulled into
 C++ translation units implicitly.
 
 ```cmake
-target_link_libraries(your_target PRIVATE BeyondTheStars::Native)
+target_link_libraries(your_target PRIVATE RGN::Native)
 ```
 
 C and foreign-language adapters use the deliberately small shared boundary:
 
 ```cmake
-target_link_libraries(your_target PRIVATE BeyondTheStars::CAPI)
+target_link_libraries(your_target PRIVATE RGN::CAPI)
 ```
 
 Its ABI, ownership and threading contracts are documented in
-[`docs/api_stability.md`](docs/api_stability.md). `BeyondTheStars::PluginSDK`
+[`docs/api_stability.md`](docs/api_stability.md). `RGN::PluginSDK`
 is a separate stable C contract for runtime plugins.
 
-The public namespace remains `beyond_the_stars`.
+The public namespace remains `rgn`.
 
 ## Java SDK
 
-The JPMS module and public package are both `fr.vriege.beyondthestar`. The SDK
+The JPMS module and public package are both `fr.vriege.rgn`. The SDK
 uses Java FFM, checks its required C ABI through the versioned native function table,
 and covers the high-level engine, Ground/Surface/Volume regions, paths, snapshots,
 asynchronous scheduling, trajectories and movement controllers. Run its complete contract, ABI-layout and real native
@@ -244,8 +246,8 @@ Optional domains remain compiled into the same native target:
 
 ```sh
 cmake -S . -B build \
-  -DBEYONDTHESTARS_NATIVE_ENABLE_AVOIDANCE=ON \
-  -DBEYONDTHESTARS_NATIVE_ENABLE_GROUND=ON
+  -DRGN_NATIVE_ENABLE_AVOIDANCE=ON \
+  -DRGN_NATIVE_ENABLE_GROUND=ON
 ```
 
 The `native-minimal` preset validates the volumetric core without ground or
@@ -258,16 +260,16 @@ cold, warm and locally invalidated query costs as well as cache statistics:
 ```sh
 cmake --preset native-benchmark
 cmake --build --preset native-benchmark
-./build/native-benchmark/native/benchmarks/beyond-the-stars.clearance-benchmark
-./build/native-benchmark/native/benchmarks/beyond-the-stars.registry-pipeline-benchmark
-./build/native-benchmark/native/benchmarks/beyond-the-stars.navigation-pipeline-benchmark
-./build/native-performance/native/benchmarks/beyond-the-stars.runtime-scalability-benchmark
-./build/native-performance/native/benchmarks/beyond-the-stars.production-runtime-benchmark
-./build/native-performance/native/benchmarks/beyond-the-stars.multi-domain-benchmark
-./build/native-performance/native/benchmarks/beyond-the-stars.navigation-engine-benchmark
-./build/native-performance/native/benchmarks/beyond-the-stars.trajectory-benchmark
-./build/native-performance/native/benchmarks/beyond-the-stars.advanced-runtime-benchmark
-./build/native-performance/native/benchmarks/beyond-the-stars.ground-scenarios-benchmark
+./build/native-benchmark/native/benchmarks/rgn.clearance-benchmark
+./build/native-benchmark/native/benchmarks/rgn.registry-pipeline-benchmark
+./build/native-benchmark/native/benchmarks/rgn.navigation-pipeline-benchmark
+./build/native-performance/native/benchmarks/rgn.runtime-scalability-benchmark
+./build/native-performance/native/benchmarks/rgn.production-runtime-benchmark
+./build/native-performance/native/benchmarks/rgn.multi-domain-benchmark
+./build/native-performance/native/benchmarks/rgn.navigation-engine-benchmark
+./build/native-performance/native/benchmarks/rgn.trajectory-benchmark
+./build/native-performance/native/benchmarks/rgn.advanced-runtime-benchmark
+./build/native-performance/native/benchmarks/rgn.ground-scenarios-benchmark
 ```
 
 The production-runtime benchmark measures checksummed archive round-trips,
@@ -468,15 +470,15 @@ and failures. Navigation Studio provides the visual workbench. Details are docum
 ## Source-tree integration
 
 ```cmake
-add_subdirectory(path/to/BeyondTheStars)
-target_link_libraries(your_target PRIVATE BeyondTheStars::Native)
+add_subdirectory(path/to/RGN)
+target_link_libraries(your_target PRIVATE RGN::Native)
 ```
 
 Plugins compile against the header-only SDK and do not link the runtime:
 
 ```cmake
 add_library(your_plugin MODULE plugin.c)
-target_link_libraries(your_plugin PRIVATE BeyondTheStars::PluginSDK)
+target_link_libraries(your_plugin PRIVATE RGN::PluginSDK)
 ```
 
 The complete ABI and lifetime contract is documented in
@@ -491,14 +493,14 @@ cmake --install build --prefix /your/prefix
 ```
 
 ```cmake
-find_package(BeyondTheStars CONFIG REQUIRED)
-target_link_libraries(your_target PRIVATE BeyondTheStars::Native)
+find_package(RGN CONFIG REQUIRED)
+target_link_libraries(your_target PRIVATE RGN::Native)
 ```
 
 ## Clearance-aware pathfinding
 
 ```cpp
-using namespace beyond_the_stars;
+using namespace rgn;
 
 QueryOptions options;
 options.traversal.agentRadius = 0.5F;
@@ -716,7 +718,7 @@ loop; the public system owns only agent registration and step orchestration.
 
 ## Generic navigation domains and movement actions
 
-BeyondTheStars does not impose a closed list of movement modes. `NavDomain` and
+RGN does not impose a closed list of movement modes. `NavDomain` and
 `NavAction` are distinct, strongly typed 64-bit identifiers derived from stable,
 application-owned names. The provided `ground`, `volume` and `surface` domains
 are convenience presets for the bundled providers, not an exhaustive enum.
@@ -884,8 +886,8 @@ traversed portal, its final entry-point index, its application data and its
 additional cost. The streaming catalog is no longer exposed as another mutable
 world API.
 
-New volume, chunk and world archives now write the BeyondTheStars magics
-`BTSVOL01`, `BTSCHK01` and `BTSWLD01`. Historical headers remain accepted only
+New volume, chunk and world archives now write the RGN magics
+`RGNVOL01`, `RGNCHK01` and `RGNWLD01`. Historical headers remain accepted only
 by compatibility readers; they are never emitted for newly serialized data.
 All codecs share one bounded little-endian reader/writer in the internal
 persistence module rather than duplicating primitive binary parsing.
@@ -937,7 +939,7 @@ snapshot queries plus crowd steering:
 ```sh
 cmake --preset native-performance
 cmake --build --preset native-performance
-./build/native-performance/native/tools/beyond-the-stars.simulator \
+./build/native-performance/native/tools/rgn.simulator \
   --agents 128 --steps 100 --seed 42
 ```
 

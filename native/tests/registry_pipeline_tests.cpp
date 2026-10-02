@@ -1,5 +1,5 @@
-#include <beyond_the_stars/navigation/navigation.h>
-#include <beyond_the_stars/navigation/providers/volume_navigation_provider.h>
+#include <rgn/navigation/navigation.h>
+#include <rgn/navigation/providers/volume_navigation_provider.h>
 
 #include <cstdlib>
 #include <iostream>
@@ -15,11 +15,9 @@ bool require(bool condition, const char* message) {
     return condition;
 }
 
-class RejectAllConstraint final : public beyond_the_stars::NavigationQueryFilter {
+class RejectAllConstraint final : public rgn::NavigationQueryFilter {
 public:
-    bool allow(const beyond_the_stars::Volume&,
-               beyond_the_stars::Int3,
-               beyond_the_stars::Int3) const noexcept override {
+    bool allow(const rgn::Volume&, rgn::Int3, rgn::Int3) const noexcept override {
         return false;
     }
 };
@@ -27,7 +25,7 @@ public:
 } // namespace
 
 int main() {
-    using namespace beyond_the_stars;
+    using namespace rgn;
 
     static_assert(!std::is_same_v<NavigationPlannerHandle, NavigationProviderHandle>);
     static_assert(!std::is_convertible_v<NavigationPlannerHandle, NavigationCostHandle>);

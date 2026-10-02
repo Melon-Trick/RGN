@@ -38,13 +38,13 @@ Ce choix concerne un solveur conservé entre requêtes, distinct de `SearchAlgor
 pour les recherches ponctuelles.
 
 La configuration vient du schéma commun. En C, utiliser
-`BTS_INCREMENTAL_SETTINGS_INIT`, `bts_navigation_incremental_create`, puis
+`RGN_INCREMENTAL_SETTINGS_INIT`, `rgn_navigation_incremental_create`, puis
 `incremental_refresh/find/flow`. Les erreurs de transport utilisent
-`BtsNavigationStatus` ; le résultat du calcul est `BtsIncrementalInfo.status`
-(`BTS_PATH_*`). Une recherche refusée ne produit pas de route ; un flow field
+`RgnNavigationStatus` ; le résultat du calcul est `RgnIncrementalInfo.status`
+(`RGN_PATH_*`). Une recherche refusée ne produit pas de route ; un flow field
 refusé possède son rapport, mais aucune entrée. Détruire les handles retournés.
-Le champ `algorithm` accepte `BTS_INCREMENTAL_REVERSE_LPA` ou
-`BTS_INCREMENTAL_D_STAR_LITE`. Les anciens préfixes C de 32 octets restent acceptés
+Le champ `algorithm` accepte `RGN_INCREMENTAL_REVERSE_LPA` ou
+`RGN_INCREMENTAL_D_STAR_LITE`. Les anciens préfixes C de 32 octets restent acceptés
 avec LPA* ; les structures partielles et valeurs inconnues sont refusées.
 
 ## Coût des arêtes
@@ -52,7 +52,7 @@ avec LPA* ; les structures partielles et valeurs inconnues sont refusées.
 Le mode historique ajoute au `traversalCost` la distance entre centres et portails.
 Depuis ABI 1.102, `rebuild(nodes, portals, ConnectivityCostMode::explicitCost)` en
 C++ et `rebuild(nodes, portals, ConnectivityCostMode.EXPLICIT)` en Java traitent
-ce champ comme le coût total de l'arête. En C : `BTS_CONNECTIVITY_WEIGHTED`.
+ce champ comme le coût total de l'arête. En C : `RGN_CONNECTIVITY_WEIGHTED`.
 C'est le contrat à utiliser lorsqu'un adaptateur fournit déjà le coût d'un chemin
 fin. Les portails et leurs positions restent conservés ; une arête gratuite ne
 réduit jamais la durée physique CBS, calculée séparément depuis géométrie/vitesse.
@@ -105,7 +105,7 @@ try (var budget = sdk.retainedMemoryBudget(64L * 1024 * 1024);
 }
 ```
 
-En C, renseigner `BtsIncrementalSettings.memory_budget`. Les préfixes de 32,
+En C, renseigner `RgnIncrementalSettings.memory_budget`. Les préfixes de 32,
 40 et 48 octets restent acceptés sans ce champ. Le service retient le budget
 au-delà de la destruction du handle C/Java. Le même réglage s'applique aux
 solveurs de connectivité, aux graphes fins et aux contextes multi-domaines.
@@ -196,9 +196,9 @@ try (var routes = sdk.domainRoutes(c -> c.algorithm(IncrementalAlgorithm.D_STAR_
 // Retour au routage ordinaire : agent.clearIncremental();
 ```
 
-En C, créer `BtsDomainRoutes` avec `bts_navigation_domain_routes_create` et
-`BTS_INCREMENTAL_SETTINGS_INIT`, puis l'attacher avec
-`bts_navigation_engine_set_domain_routes`. L'agent conserve le contexte après
+En C, créer `RgnDomainRoutes` avec `rgn_navigation_domain_routes_create` et
+`RGN_INCREMENTAL_SETTINGS_INIT`, puis l'attacher avec
+`rgn_navigation_engine_set_domain_routes`. L'agent conserve le contexte après
 la destruction du handle hôte. Passer null détache les prochaines requêtes.
 `info` retourne les compteurs de la dernière réparation ; `clear` libère les
 coûts/identités retenus. Les identifiants goal/node sont internes à ce graphe.
@@ -296,10 +296,10 @@ try (var provider = volume.captureProvider();
 }
 ```
 
-Les entrées C `bts_navigation_provider_routes_create/find/field/info/clear/source`
+Les entrées C `rgn_navigation_provider_routes_create/find/field/info/clear/source`
 exposent le même service ; `destroy` libère son handle. Les champs réutilisent les
-fonctions de lecture/destruction `bts_navigation_flow_*`. `fine_graph` est ajouté
-à `BtsIncrementalSettings` : les anciens préfixes de 32/40 octets gardent le mode
+fonctions de lecture/destruction `rgn_navigation_flow_*`. `fine_graph` est ajouté
+à `RgnIncrementalSettings` : les anciens préfixes de 32/40 octets gardent le mode
 historique. Une capture Volume est immutable ; une modification de sa source
 exige une nouvelle capture et `source`, ou un provider C++ observant le volume
 vivant. Une publication remplacée reste validée même si son numéro de révision
@@ -346,7 +346,7 @@ capacités et les réservations habituelles.
 ## Reconstruction indépendante — ABI 1.112
 
 Le constructeur de copie C++ de `NavigationProviderRoutes`,
-`bts_navigation_provider_routes_copy` et `ProviderRoutes.copy()` conservent les
+`rgn_navigation_provider_routes_copy` et `ProviderRoutes.copy()` conservent les
 coûts et la frontière de recherche dans un contexte indépendant. La copie alloue
 O(V) pour les états de recherche et sérialise la lecture du contexte source.
 Topologies, indices d'adjacence et captures immuables restent partagés ; les
@@ -372,7 +372,7 @@ refusée conserve la scène active ; un changement de politique ou de quotas
 crée un nouveau contexte. Aucun historique de destinations n'est accumulé.
 
 Chaque entrée de champ expose maintenant son origine `position` en C++ et Java.
-Le C utilise `bts_navigation_flow_copy_positions` ; le layout `BtsFlowEntry`
+Le C utilise `rgn_navigation_flow_copy_positions` ; le layout `RgnFlowEntry`
 existant reste inchangé. Cette origine est le centre de la cellule de graphe,
 pas un point de support certifié. Le calque Studio **Champ** lit
 les champs déjà calculés, avec le budget de rendu et le filtre d'agent habituels.
@@ -393,7 +393,7 @@ Un objectif ponctuel ne peut pas contenir plusieurs corps simultanément. Le
 contrôleur accepte une région finale explicite avec
 `MovementControllerSettings{}.arrivalRadius(radius)` en C++,
 `MovementControllerConfig.defaults().arrivalRadius(radius)` en Java, et
-`BtsMovementControllerSettings.arrival_tolerance` en C. La valeur zéro conserve
+`RgnMovementControllerSettings.arrival_tolerance` en C. La valeur zéro conserve
 la tolérance historique. Studio sauvegarde ce rayon par agent ; il ne modifie
 ni le champ partagé ni les limites de collision.
 

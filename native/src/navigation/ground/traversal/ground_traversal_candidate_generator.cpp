@@ -1,5 +1,5 @@
-#include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
-#include <beyond_the_stars/navigation/ground/traversal/ground_traversal_link_builder.h>
+#include <rgn/navigation/ground/ground_navigation_provider.h>
+#include <rgn/navigation/ground/traversal/ground_traversal_link_builder.h>
 
 #include <algorithm>
 #include <array>
@@ -10,7 +10,7 @@
 #include <ground_builder.h>
 #include <vector>
 
-namespace beyond_the_stars::ground {
+namespace rgn::ground {
 namespace {
 
 // Half a circle is sufficient because each accepted pair is evaluated in both
@@ -43,10 +43,10 @@ struct TraversalRay {
 
 struct WalkableSpanIndex {
     std::vector<std::size_t> offsets;
-    std::vector<const btsGroundBuildSpan*> spans;
+    std::vector<const rgnGroundBuildSpan*> spans;
 };
 
-[[nodiscard]] bool inside(const btsGroundBuildHeightfield& field, int x, int z) noexcept {
+[[nodiscard]] bool inside(const rgnGroundBuildHeightfield& field, int x, int z) noexcept {
     return x >= 0 && z >= 0 && x < field.width && z < field.height;
 }
 
@@ -55,16 +55,16 @@ struct WalkableSpanIndex {
            + static_cast<std::size_t>(z) * static_cast<std::size_t>(width);
 }
 
-[[nodiscard]] bool hasHeadroom(const btsGroundBuildSpan& span, int requiredHeight) noexcept {
+[[nodiscard]] bool hasHeadroom(const rgnGroundBuildSpan& span, int requiredHeight) noexcept {
     return !span.next
            || static_cast<int>(span.next->smin) - static_cast<int>(span.smax) >= requiredHeight;
 }
 
-[[nodiscard]] bool isWalkable(const btsGroundBuildSpan& span, int requiredHeight) noexcept {
-    return span.area != BTS_GROUND_BUILD_NULL_AREA && hasHeadroom(span, requiredHeight);
+[[nodiscard]] bool isWalkable(const rgnGroundBuildSpan& span, int requiredHeight) noexcept {
+    return span.area != RGN_GROUND_BUILD_NULL_AREA && hasHeadroom(span, requiredHeight);
 }
 
-[[nodiscard]] WalkableSpanIndex buildWalkableSpanIndex(const btsGroundBuildHeightfield& field,
+[[nodiscard]] WalkableSpanIndex buildWalkableSpanIndex(const rgnGroundBuildHeightfield& field,
                                                        int requiredHeight) {
     WalkableSpanIndex result;
     const std::size_t columnCount =
@@ -72,7 +72,7 @@ struct WalkableSpanIndex {
     result.offsets.reserve(columnCount + 1U);
     result.offsets.push_back(0);
     for (std::size_t column = 0; column < columnCount; ++column) {
-        for (const btsGroundBuildSpan* span = field.spans[column]; span; span = span->next) {
+        for (const rgnGroundBuildSpan* span = field.spans[column]; span; span = span->next) {
             if (isWalkable(*span, requiredHeight))
                 result.spans.push_back(span);
         }
@@ -81,27 +81,27 @@ struct WalkableSpanIndex {
     return result;
 }
 
-[[nodiscard]] float surfaceHeight(const btsGroundBuildHeightfield& field,
-                                  const btsGroundBuildConfig& config,
-                                  const btsGroundBuildSpan& span) noexcept {
+[[nodiscard]] float surfaceHeight(const rgnGroundBuildHeightfield& field,
+                                  const rgnGroundBuildConfig& config,
+                                  const rgnGroundBuildSpan& span) noexcept {
     return field.bmin[1] + static_cast<float>(span.smax) * config.ch;
 }
 
-[[nodiscard]] const btsGroundBuildSpan* nearestWalkableSpan(const btsGroundBuildHeightfield& field,
+[[nodiscard]] const rgnGroundBuildSpan* nearestWalkableSpan(const rgnGroundBuildHeightfield& field,
                                                             const WalkableSpanIndex& walkable,
-                                                            const btsGroundBuildConfig& config,
+                                                            const rgnGroundBuildConfig& config,
                                                             int x,
                                                             int z,
                                                             float height,
                                                             float maximumDifference) noexcept {
     if (!inside(field, x, z))
         return nullptr;
-    const btsGroundBuildSpan* result{};
+    const rgnGroundBuildSpan* result{};
     float bestDifference = maximumDifference + config.ch;
     const std::size_t column = columnIndex(x, z, field.width);
     for (std::size_t index = walkable.offsets[column]; index < walkable.offsets[column + 1U];
          ++index) {
-        const btsGroundBuildSpan* span = walkable.spans[index];
+        const rgnGroundBuildSpan* span = walkable.spans[index];
         const float difference = std::abs(surfaceHeight(field, config, *span) - height);
         if (difference <= maximumDifference && difference < bestDifference) {
             result = span;
@@ -175,9 +175,9 @@ buildAgentFootprint(float agentRadius, float cellSize, int fieldWidth) {
     return remainder == 0;
 }
 
-[[nodiscard]] bool hasContinuousGroundRoute(const btsGroundBuildHeightfield& field,
+[[nodiscard]] bool hasContinuousGroundRoute(const rgnGroundBuildHeightfield& field,
                                             const WalkableSpanIndex& walkable,
-                                            const btsGroundBuildConfig& config,
+                                            const rgnGroundBuildConfig& config,
                                             int startX,
                                             int startZ,
                                             float startHeight,
@@ -200,7 +200,7 @@ buildAgentFootprint(float agentRadius, float cellSize, int fieldWidth) {
                     field, walkable, config, previousX, z, height, maximumClimb))
                 return false;
         }
-        const btsGroundBuildSpan* surface =
+        const rgnGroundBuildSpan* surface =
             nearestWalkableSpan(field, walkable, config, x, z, height, maximumClimb);
         if (!surface)
             return false;
@@ -211,11 +211,11 @@ buildAgentFootprint(float agentRadius, float cellSize, int fieldWidth) {
     return true;
 }
 
-[[nodiscard]] bool columnIntersectsAgent(const btsGroundBuildHeightfield& field,
+[[nodiscard]] bool columnIntersectsAgent(const rgnGroundBuildHeightfield& field,
                                          int columnIndex,
                                          float bodyBottomCell,
                                          float bodyTopCell) noexcept {
-    for (const btsGroundBuildSpan* span = field.spans[columnIndex]; span; span = span->next) {
+    for (const rgnGroundBuildSpan* span = field.spans[columnIndex]; span; span = span->next) {
         if (static_cast<float>(span->smax) > bodyBottomCell
             && static_cast<float>(span->smin) < bodyTopCell)
             return true;
@@ -223,7 +223,7 @@ buildAgentFootprint(float agentRadius, float cellSize, int fieldWidth) {
     return false;
 }
 
-[[nodiscard]] bool footprintIntersectsAgent(const btsGroundBuildHeightfield& field,
+[[nodiscard]] bool footprintIntersectsAgent(const rgnGroundBuildHeightfield& field,
                                             const AgentFootprintStencil& footprint,
                                             int centerX,
                                             int centerZ,
@@ -247,8 +247,8 @@ buildAgentFootprint(float agentRadius, float cellSize, int fieldWidth) {
     });
 }
 
-[[nodiscard]] bool trajectoryClear(const btsGroundBuildHeightfield& field,
-                                   const btsGroundBuildConfig& config,
+[[nodiscard]] bool trajectoryClear(const rgnGroundBuildHeightfield& field,
+                                   const rgnGroundBuildConfig& config,
                                    const GroundBuildSettings& settings,
                                    const AgentFootprintStencil& footprint,
                                    const std::array<float, 3>& start,
@@ -344,8 +344,8 @@ buildAgentFootprint(float agentRadius, float cellSize, int fieldWidth) {
 
 } // namespace
 
-TraversalLinkBuffer generateTraversalLinks(const btsGroundBuildHeightfield& heightfield,
-                                           const btsGroundBuildConfig& config,
+TraversalLinkBuffer generateTraversalLinks(const rgnGroundBuildHeightfield& heightfield,
+                                           const rgnGroundBuildConfig& config,
                                            const GroundBuildSettings& settings,
                                            std::size_t maximumCandidates) {
     TraversalLinkBuffer links;
@@ -408,10 +408,10 @@ TraversalLinkBuffer generateTraversalLinks(const btsGroundBuildHeightfield& heig
 
     const auto considerPair = [&](int x,
                                   int z,
-                                  const btsGroundBuildSpan& first,
+                                  const rgnGroundBuildSpan& first,
                                   int targetX,
                                   int targetZ,
-                                  const btsGroundBuildSpan& second) {
+                                  const rgnGroundBuildSpan& second) {
         const float firstHeight = surfaceHeight(heightfield, config, first);
         const float secondHeight = surfaceHeight(heightfield, config, second);
         if (hasContinuousGroundRoute(heightfield,
@@ -467,7 +467,7 @@ TraversalLinkBuffer generateTraversalLinks(const btsGroundBuildHeightfield& heig
             for (std::size_t startIndex = walkable.offsets[startColumn];
                  startIndex < walkable.offsets[startColumn + 1U];
                  ++startIndex) {
-                const btsGroundBuildSpan* start = walkable.spans[startIndex];
+                const rgnGroundBuildSpan* start = walkable.spans[startIndex];
                 const float startHeight = surfaceHeight(heightfield, config, *start);
                 for (const TraversalRay& ray : traversalRays) {
                     // A traversal link is only useful when the ray leaves the
@@ -498,7 +498,7 @@ TraversalLinkBuffer generateTraversalLinks(const btsGroundBuildHeightfield& heig
                         for (std::size_t targetIndex = walkable.offsets[targetColumn];
                              targetIndex < walkable.offsets[targetColumn + 1U];
                              ++targetIndex) {
-                            const btsGroundBuildSpan* target = walkable.spans[targetIndex];
+                            const rgnGroundBuildSpan* target = walkable.spans[targetIndex];
                             accepted =
                                 considerPair(x, z, *start, targetX, targetZ, *target) || accepted;
                         }
@@ -512,4 +512,4 @@ TraversalLinkBuffer generateTraversalLinks(const btsGroundBuildHeightfield& heig
     return links;
 }
 
-} // namespace beyond_the_stars::ground
+} // namespace rgn::ground

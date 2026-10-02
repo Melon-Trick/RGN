@@ -1,7 +1,7 @@
-#include <beyond_the_stars/engine/session/navigation_service.h>
-#include <beyond_the_stars/engine/session/navigation_service_state.h>
-#include <beyond_the_stars/framework/memory/shared_budget_allocator.h>
-#include <beyond_the_stars/planning/core/query_interruption.h>
+#include <rgn/engine/session/navigation_service.h>
+#include <rgn/engine/session/navigation_service_state.h>
+#include <rgn/framework/memory/shared_budget_allocator.h>
+#include <rgn/planning/core/query_interruption.h>
 
 #include <cstddef>
 #include <cstdint>
@@ -11,15 +11,15 @@
 #include <stdexcept>
 #include <utility>
 
-#include "beyond_the_stars/motion/actions/navigation_action_system.h"
-#include "beyond_the_stars/motion/control/navigation_moving_formation.h"
-#include "beyond_the_stars/motion/control/navigation_reservation_recovery.h"
-#include "beyond_the_stars/navigation/foundation/navigation_transform.h"
-#include "beyond_the_stars/planning/coordination/navigation_reservations.h"
-#include "beyond_the_stars/planning/core/navigation_pathing_types.h"
-#include "beyond_the_stars/planning/core/query_options.h"
+#include "rgn/motion/actions/navigation_action_system.h"
+#include "rgn/motion/control/navigation_moving_formation.h"
+#include "rgn/motion/control/navigation_reservation_recovery.h"
+#include "rgn/navigation/foundation/navigation_transform.h"
+#include "rgn/planning/coordination/navigation_reservations.h"
+#include "rgn/planning/core/navigation_pathing_types.h"
+#include "rgn/planning/core/query_options.h"
 
-namespace beyond_the_stars {
+namespace rgn {
 using foundation_detail::SharedBudgetAllocator;
 using foundation_detail::SharedBudgetVector;
 struct NavigationServiceMovingFormation::Implementation {
@@ -200,12 +200,12 @@ NavigationMovingFormationStep NavigationService::updateMovingFormation(
     auto control = execution;
     if (!control.memoryBudget && implementation_->retainedBudget)
         control.memoryBudget = implementation_->retainedBudget;
-    auto step = beyond_the_stars::stepMovingFormation(program.timeline,
-                                                      program.agents,
-                                                      program.point,
-                                                      program.table.get(),
-                                                      program.revision,
-                                                      control);
+    auto step = rgn::stepMovingFormation(program.timeline,
+                                         program.agents,
+                                         program.point,
+                                         program.table.get(),
+                                         program.revision,
+                                         control);
     if (step.status != PathStatus::success)
         return step;
     program.point = step.nextPoint;
@@ -217,4 +217,4 @@ NavigationMovingFormationStep NavigationService::updateMovingFormation(
     }
     return step;
 }
-} // namespace beyond_the_stars
+} // namespace rgn

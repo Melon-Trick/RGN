@@ -1,5 +1,5 @@
-#include <beyond_the_stars/motion/trajectory/motion_plan.h>
-#include <beyond_the_stars/navigation/navigation.h>
+#include <rgn/motion/trajectory/motion_plan.h>
+#include <rgn/navigation/navigation.h>
 
 #include <algorithm>
 #include <array>
@@ -21,11 +21,11 @@ bool require(bool condition, const char* message) {
     return condition;
 }
 
-void appendQuad(std::vector<beyond_the_stars::Triangle>& triangles,
+void appendQuad(std::vector<rgn::Triangle>& triangles,
                 float minimumX,
                 float minimumY,
                 float height = 0.0F) {
-    using beyond_the_stars::Triangle;
+    using rgn::Triangle;
     triangles.push_back({{minimumX, minimumY, height},
                          {minimumX + 1.0F, minimumY + 1.0F, height},
                          {minimumX, minimumY + 1.0F, height}});
@@ -34,8 +34,8 @@ void appendQuad(std::vector<beyond_the_stars::Triangle>& triangles,
                          {minimumX + 1.0F, minimumY + 1.0F, height}});
 }
 
-std::vector<beyond_the_stars::Triangle> floorGeometry(int width = 32, int height = 32) {
-    std::vector<beyond_the_stars::Triangle> triangles;
+std::vector<rgn::Triangle> floorGeometry(int width = 32, int height = 32) {
+    std::vector<rgn::Triangle> triangles;
     triangles.reserve(static_cast<std::size_t>(width) * static_cast<std::size_t>(height) * 2U);
     for (int x = 0; x < width; ++x) {
         for (int y = 0; y < height; ++y)
@@ -45,7 +45,7 @@ std::vector<beyond_the_stars::Triangle> floorGeometry(int width = 32, int height
 }
 
 bool endpointProjectionContract() {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     auto triangles = floorGeometry(500, 250);
     TriangleSoup geometry(triangles);
     GroundBuildSettings build;
@@ -133,7 +133,7 @@ bool endpointProjectionContract() {
 bool overlappingCapturePreservesFloor(float offset,
                                       float coarseScale,
                                       const std::string& evidence) {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     auto triangles = floorGeometry();
     for (int x = 18; x < 27; ++x) {
         for (int y = 18; y < 27; ++y)
@@ -228,7 +228,7 @@ bool overlappingCapturePreservesFloor(float offset,
 }
 
 bool seamMatchesMonolithic(bool rotated, float offset, bool stacked, bool gap) {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     std::vector<Triangle> triangles;
     const int passageCount = gap ? 1 : 3;
     for (int passage = 0; passage < passageCount; ++passage) {
@@ -330,7 +330,7 @@ bool seamMatchesMonolithic(bool rotated, float offset, bool stacked, bool gap) {
 } // namespace
 
 int main(int argc, char** argv) {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     bool ok = endpointProjectionContract();
     if (argc > 2)
         return EXIT_FAILURE;

@@ -1,8 +1,8 @@
-#include <beyond_the_stars/engine/world/navigation_reference_frame_system.h>
-#include <beyond_the_stars/motion/trajectory/ground_trajectory_constraint.h>
-#include <beyond_the_stars/navigation/navigation.h>
-#include <beyond_the_stars/navigation/providers/volume_navigation_provider.h>
-#include <beyond_the_stars/planning/core/navigation_corridor.h>
+#include <rgn/engine/world/navigation_reference_frame_system.h>
+#include <rgn/motion/trajectory/ground_trajectory_constraint.h>
+#include <rgn/navigation/navigation.h>
+#include <rgn/navigation/providers/volume_navigation_provider.h>
+#include <rgn/planning/core/navigation_corridor.h>
 
 #include <algorithm>
 #include <atomic>
@@ -11,7 +11,7 @@
 #include <memory>
 
 namespace {
-using namespace beyond_the_stars;
+using namespace rgn;
 bool require(bool condition, const char* message) {
     if (!condition)
         std::cerr << message << '\n';
@@ -130,7 +130,7 @@ bool surfaceCases() {
     if (!require(static_cast<bool>(surface.build(geometry)), "surface build"))
         return false;
     bool ok = contract(surface, {3, 1, 0}, {1, 3, 0}, NavigationCorridorGeometry::surface);
-#if defined(BEYONDTHESTARS_HAS_GROUND)
+#if defined(RGN_HAS_GROUND)
     GroundBuildSettings settings;
     settings.minimumRegionSize = 0;
     settings.mergedRegionSize = 0;
@@ -217,7 +217,7 @@ bool frameCases() {
     if (!surface->build(floor))
         return false;
     ok &= movingCorridor(surface, {-3, -2, 0}, {3, 2, 0});
-#if defined(BEYONDTHESTARS_HAS_GROUND)
+#if defined(RGN_HAS_GROUND)
     auto ground = std::make_shared<GroundNavigationProvider>();
     if (!ground->build(floor, {{-4, -4, -1}, {4, 4, 4}}))
         return false;

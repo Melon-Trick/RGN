@@ -1,4 +1,4 @@
-#include <beyond_the_stars/motion/trajectory/navigation_trajectory_state.h>
+#include <rgn/motion/trajectory/navigation_trajectory_state.h>
 
 #include <algorithm>
 #include <cmath>
@@ -7,10 +7,10 @@
 #include <optional>
 #include <utility>
 
-#include "beyond_the_stars/motion/trajectory/navigation_trajectory.h"
-#include "beyond_the_stars/navigation/foundation/navigation_types.h"
+#include "rgn/motion/trajectory/navigation_trajectory.h"
+#include "rgn/navigation/foundation/navigation_types.h"
 
-namespace beyond_the_stars {
+namespace rgn {
 using namespace trajectory_detail;
 std::optional<NavigationTrajectorySample>
 NavigationTrajectory::sample(float selectedDistance) const noexcept {
@@ -95,4 +95,4 @@ NavigationTrajectory::sampleNormalized(float normalizedDistance) const noexcept 
     return sample(std::clamp(normalizedDistance, 0.0F, 1.0F) * implementation_->length);
 }
 
-} // namespace beyond_the_stars
+} // namespace rgn

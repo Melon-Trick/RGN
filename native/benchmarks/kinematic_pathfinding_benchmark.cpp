@@ -1,4 +1,4 @@
-#include <beyond_the_stars/navigation/navigation.h>
+#include <rgn/navigation/navigation.h>
 
 #include <chrono>
 #include <cstddef>
@@ -8,7 +8,7 @@
 
 namespace {
 
-using namespace beyond_the_stars;
+using namespace rgn;
 using Clock = std::chrono::steady_clock;
 
 struct BenchmarkResult {

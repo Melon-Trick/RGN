@@ -1,6 +1,6 @@
 //
 // Copyright (c) 2009-2010 Mikko Mononen memon@inside.org
-// Substantially modified by BeyondTheStars contributors in 2026.
+// Substantially modified by RGN contributors in 2026.
 //
 // This software is provided 'as-is', without any express or implied
 // warranty.  In no event will the authors be held liable for any damages
@@ -37,89 +37,89 @@ constexpr float heuristicScale = 0.999F;
 /// The @p filter pointer is stored and used for the duration of the sliced
 /// path query.
 ///
-btsGroundQueryStatus btsGroundQueryNavMeshQuery::initSlicedFindPath(btsGroundQueryPolyRef startRef, btsGroundQueryPolyRef endRef,
+rgnGroundQueryStatus rgnGroundQueryNavMeshQuery::initSlicedFindPath(rgnGroundQueryPolyRef startRef, rgnGroundQueryPolyRef endRef,
 											const float* startPos, const float* endPos,
-											const btsGroundQueryQueryFilter* filter, const unsigned int options)
+											const rgnGroundQueryQueryFilter* filter, const unsigned int options)
 {
-	btsGroundQueryAssert(m_nav);
-	btsGroundQueryAssert(m_nodePool);
-	btsGroundQueryAssert(m_openList);
+	rgnGroundQueryAssert(m_nav);
+	rgnGroundQueryAssert(m_nodePool);
+	rgnGroundQueryAssert(m_openList);
 
 	// Init path state.
-	memset(&m_query, 0, sizeof(btsGroundQueryQueryData));
-	m_query.status = BTS_GROUND_QUERY_FAILURE;
+	memset(&m_query, 0, sizeof(rgnGroundQueryQueryData));
+	m_query.status = RGN_GROUND_QUERY_FAILURE;
 	m_query.startRef = startRef;
 	m_query.endRef = endRef;
 	if (startPos)
-		btsGroundQueryVcopy(m_query.startPos, startPos);
+		rgnGroundQueryVcopy(m_query.startPos, startPos);
 	if (endPos)
-		btsGroundQueryVcopy(m_query.endPos, endPos);
+		rgnGroundQueryVcopy(m_query.endPos, endPos);
 	m_query.filter = filter;
 	m_query.options = options;
 	m_query.raycastLimitSqr = FLT_MAX;
 
 	// Validate input
 	if (!m_nav->isValidPolyRef(startRef) || !m_nav->isValidPolyRef(endRef) ||
-		!startPos || !btsGroundQueryVisfinite(startPos) ||
-		!endPos || !btsGroundQueryVisfinite(endPos) || !filter)
+		!startPos || !rgnGroundQueryVisfinite(startPos) ||
+		!endPos || !rgnGroundQueryVisfinite(endPos) || !filter)
 	{
-		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
+		return RGN_GROUND_QUERY_FAILURE | RGN_GROUND_QUERY_INVALID_PARAM;
 	}
 
 	// trade quality with performance?
-	if (options & BTS_GROUND_QUERY_FINDPATH_ANY_ANGLE)
+	if (options & RGN_GROUND_QUERY_FINDPATH_ANY_ANGLE)
 	{
 		// limiting to several times the character radius yields nice results. It is not sensitive
 		// so it is enough to compute it from the first tile.
-		const btsGroundQueryMeshTile* tile = m_nav->getTileByRef(startRef);
+		const rgnGroundQueryMeshTile* tile = m_nav->getTileByRef(startRef);
 		float agentRadius = tile->header->walkableRadius;
-		m_query.raycastLimitSqr = btsGroundQuerySqr(agentRadius * BTS_GROUND_QUERY_RAY_CAST_LIMIT_PROPORTIONS);
+		m_query.raycastLimitSqr = rgnGroundQuerySqr(agentRadius * RGN_GROUND_QUERY_RAY_CAST_LIMIT_PROPORTIONS);
 	}
 
 	if (startRef == endRef)
 	{
-		m_query.status = BTS_GROUND_QUERY_SUCCESS;
-		return BTS_GROUND_QUERY_SUCCESS;
+		m_query.status = RGN_GROUND_QUERY_SUCCESS;
+		return RGN_GROUND_QUERY_SUCCESS;
 	}
 
 	m_nodePool->clear();
 	m_openList->clear();
 
-	btsGroundQueryNode* startNode = m_nodePool->getNode(startRef);
+	rgnGroundQueryNode* startNode = m_nodePool->getNode(startRef);
 	if (!startNode)
 	{
-		m_query.status = BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_OUT_OF_NODES;
+		m_query.status = RGN_GROUND_QUERY_FAILURE | RGN_GROUND_QUERY_OUT_OF_NODES;
 		return m_query.status;
 	}
 
-	btsGroundQueryVcopy(startNode->pos, startPos);
+	rgnGroundQueryVcopy(startNode->pos, startPos);
 	startNode->setParentIndex(0);
 	startNode->cost = 0.0F;
-	startNode->total = btsGroundQueryVdist(startPos, endPos) * heuristicScale;
+	startNode->total = rgnGroundQueryVdist(startPos, endPos) * heuristicScale;
 	startNode->id = startRef;
-	startNode->setFlags(BTS_GROUND_QUERY_NODE_OPEN);
+	startNode->setFlags(RGN_GROUND_QUERY_NODE_OPEN);
 	m_openList->push(startNode);
 
-	m_query.status = BTS_GROUND_QUERY_IN_PROGRESS;
+	m_query.status = RGN_GROUND_QUERY_IN_PROGRESS;
 	m_query.lastBestNode = startNode;
 	m_query.lastBestNodeCost = startNode->total;
 
 	return m_query.status;
 }
 
-btsGroundQueryStatus btsGroundQueryNavMeshQuery::updateSlicedFindPath(const int maxIter, int* doneIters)
+rgnGroundQueryStatus rgnGroundQueryNavMeshQuery::updateSlicedFindPath(const int maxIter, int* doneIters)
 {
-	if (!btsGroundQueryStatusInProgress(m_query.status))
+	if (!rgnGroundQueryStatusInProgress(m_query.status))
 		return m_query.status;
 
 	// Make sure the request is still valid.
 	if (!m_nav->isValidPolyRef(m_query.startRef) || !m_nav->isValidPolyRef(m_query.endRef))
 	{
-		m_query.status = BTS_GROUND_QUERY_FAILURE;
-		return BTS_GROUND_QUERY_FAILURE;
+		m_query.status = RGN_GROUND_QUERY_FAILURE;
+		return RGN_GROUND_QUERY_FAILURE;
 	}
 
-	btsGroundQueryRaycastHit rayHit{};
+	rgnGroundQueryRaycastHit rayHit{};
 	rayHit.maxPath = 0;
 
 	int iter = 0;
@@ -128,16 +128,16 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::updateSlicedFindPath(const int 
 		iter++;
 
 		// Remove node from open list and put it in closed list.
-		btsGroundQueryNode* bestNode = m_openList->pop();
-		bestNode->clearFlags(BTS_GROUND_QUERY_NODE_OPEN);
-		bestNode->addFlags(BTS_GROUND_QUERY_NODE_CLOSED);
+		rgnGroundQueryNode* bestNode = m_openList->pop();
+		bestNode->clearFlags(RGN_GROUND_QUERY_NODE_OPEN);
+		bestNode->addFlags(RGN_GROUND_QUERY_NODE_CLOSED);
 
 		// Reached the goal, stop searching.
 		if (bestNode->id == m_query.endRef)
 		{
 			m_query.lastBestNode = bestNode;
-			const btsGroundQueryStatus details = m_query.status & BTS_GROUND_QUERY_STATUS_DETAIL_MASK;
-			m_query.status = BTS_GROUND_QUERY_SUCCESS | details;
+			const rgnGroundQueryStatus details = m_query.status & RGN_GROUND_QUERY_STATUS_DETAIL_MASK;
+			m_query.status = RGN_GROUND_QUERY_SUCCESS | details;
 			if (doneIters)
 				*doneIters = iter;
 			return m_query.status;
@@ -145,29 +145,29 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::updateSlicedFindPath(const int 
 
 		// Get current poly and tile.
 		// The API input has been checked already, skip checking internal data.
-		const btsGroundQueryPolyRef bestRef = bestNode->id;
-		const btsGroundQueryMeshTile* bestTile = nullptr;
-		const btsGroundQueryPoly* bestPoly = nullptr;
-		if (btsGroundQueryStatusFailed(m_nav->getTileAndPolyByRef(bestRef, &bestTile, &bestPoly)))
+		const rgnGroundQueryPolyRef bestRef = bestNode->id;
+		const rgnGroundQueryMeshTile* bestTile = nullptr;
+		const rgnGroundQueryPoly* bestPoly = nullptr;
+		if (rgnGroundQueryStatusFailed(m_nav->getTileAndPolyByRef(bestRef, &bestTile, &bestPoly)))
 		{
 			// The polygon has disappeared during the sliced query, fail.
-			m_query.status = BTS_GROUND_QUERY_FAILURE;
+			m_query.status = RGN_GROUND_QUERY_FAILURE;
 			if (doneIters)
 				*doneIters = iter;
 			return m_query.status;
 		}
 
 		// Get parent and grand parent poly and tile.
-		btsGroundQueryPolyRef parentRef = 0, grandpaRef = 0;
-		const btsGroundQueryMeshTile* parentTile = nullptr;
-		const btsGroundQueryPoly* parentPoly = nullptr;
-		btsGroundQueryNode* parentNode = nullptr;
+		rgnGroundQueryPolyRef parentRef = 0, grandpaRef = 0;
+		const rgnGroundQueryMeshTile* parentTile = nullptr;
+		const rgnGroundQueryPoly* parentPoly = nullptr;
+		rgnGroundQueryNode* parentNode = nullptr;
 		if (bestNode->pidx)
 		{
 			parentNode = m_nodePool->getNodeAtIdx(bestNode->pidx);
 			if (!parentNode)
 			{
-				m_query.status = BTS_GROUND_QUERY_FAILURE;
+				m_query.status = RGN_GROUND_QUERY_FAILURE;
 				if (doneIters)
 					*doneIters = iter;
 				return m_query.status;
@@ -177,11 +177,11 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::updateSlicedFindPath(const int 
 		}
 		if (parentRef)
 		{
-			bool invalidParent = btsGroundQueryStatusFailed(m_nav->getTileAndPolyByRef(parentRef, &parentTile, &parentPoly));
+			bool invalidParent = rgnGroundQueryStatusFailed(m_nav->getTileAndPolyByRef(parentRef, &parentTile, &parentPoly));
 			if (invalidParent || (grandpaRef && !m_nav->isValidPolyRef(grandpaRef)) )
 			{
 				// The polygon has disappeared during the sliced query, fail.
-				m_query.status = BTS_GROUND_QUERY_FAILURE;
+				m_query.status = RGN_GROUND_QUERY_FAILURE;
 				if (doneIters)
 					*doneIters = iter;
 				return m_query.status;
@@ -190,15 +190,15 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::updateSlicedFindPath(const int 
 
 		// decide whether to test raycast to previous nodes
 		bool tryLOS = false;
-		if (m_query.options & BTS_GROUND_QUERY_FINDPATH_ANY_ANGLE)
+		if (m_query.options & RGN_GROUND_QUERY_FINDPATH_ANY_ANGLE)
 		{
-			if ((parentRef != 0) && (btsGroundQueryVdistSqr(parentNode->pos, bestNode->pos) < m_query.raycastLimitSqr))
+			if ((parentRef != 0) && (rgnGroundQueryVdistSqr(parentNode->pos, bestNode->pos) < m_query.raycastLimitSqr))
 				tryLOS = true;
 		}
 
-		for (unsigned int i = bestPoly->firstLink; i != BTS_GROUND_QUERY_NULL_LINK; i = bestTile->links[i].next)
+		for (unsigned int i = bestPoly->firstLink; i != RGN_GROUND_QUERY_NULL_LINK; i = bestTile->links[i].next)
 		{
-			btsGroundQueryPolyRef neighbourRef = bestTile->links[i].ref;
+			rgnGroundQueryPolyRef neighbourRef = bestTile->links[i].ref;
 
 			// Skip invalid ids and do not expand back to where we came from.
 			if (!neighbourRef || neighbourRef == parentRef)
@@ -206,18 +206,18 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::updateSlicedFindPath(const int 
 
 			// Get neighbour poly and tile.
 			// The API input has been checked already, skip checking internal data.
-			const btsGroundQueryMeshTile* neighbourTile = nullptr;
-			const btsGroundQueryPoly* neighbourPoly = nullptr;
+			const rgnGroundQueryMeshTile* neighbourTile = nullptr;
+			const rgnGroundQueryPoly* neighbourPoly = nullptr;
 			m_nav->getTileAndPolyByRefUnsafe(neighbourRef, &neighbourTile, &neighbourPoly);
 
 			if (!m_query.filter->passFilter(neighbourRef, neighbourTile, neighbourPoly))
 				continue;
 
 			// get the neighbor node
-			btsGroundQueryNode* neighbourNode = m_nodePool->getNode(neighbourRef, 0);
+			rgnGroundQueryNode* neighbourNode = m_nodePool->getNode(neighbourRef, 0);
 			if (!neighbourNode)
 			{
-				m_query.status |= BTS_GROUND_QUERY_OUT_OF_NODES;
+				m_query.status |= RGN_GROUND_QUERY_OUT_OF_NODES;
 				continue;
 			}
 
@@ -242,7 +242,7 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::updateSlicedFindPath(const int 
 			rayHit.pathCost = rayHit.t = 0.0F;
 			if (tryLOS)
 			{
-				raycast(parentRef, parentNode->pos, neighbourNode->pos, m_query.filter, BTS_GROUND_QUERY_RAYCAST_USE_COSTS, &rayHit, grandpaRef);
+				raycast(parentRef, parentNode->pos, neighbourNode->pos, m_query.filter, RGN_GROUND_QUERY_RAYCAST_USE_COSTS, &rayHit, grandpaRef);
 				foundShortCut = rayHit.t >= 1.0f;
 			}
 
@@ -275,16 +275,16 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::updateSlicedFindPath(const int 
 			}
 			else
 			{
-				heuristic = btsGroundQueryVdist(neighbourNode->pos, m_query.endPos)*heuristicScale;
+				heuristic = rgnGroundQueryVdist(neighbourNode->pos, m_query.endPos)*heuristicScale;
 			}
 
 			const float total = cost + heuristic;
 
 			// The node is already in open list and the new result is worse, skip.
-			if ((neighbourNode->flags & BTS_GROUND_QUERY_NODE_OPEN) && total >= neighbourNode->total)
+			if ((neighbourNode->flags & RGN_GROUND_QUERY_NODE_OPEN) && total >= neighbourNode->total)
 				continue;
 			// The node is already visited and process, and the new result is worse, skip.
-			if ((neighbourNode->flags & BTS_GROUND_QUERY_NODE_CLOSED) && total >= neighbourNode->total)
+			if ((neighbourNode->flags & RGN_GROUND_QUERY_NODE_CLOSED) && total >= neighbourNode->total)
 				continue;
 
 			// Add or update the node.
@@ -292,13 +292,13 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::updateSlicedFindPath(const int 
 				foundShortCut ? bestNode->pidx : m_nodePool->getNodeIdx(bestNode));
 			neighbourNode->id = neighbourRef;
 			neighbourNode->clearFlags(
-				BTS_GROUND_QUERY_NODE_CLOSED | BTS_GROUND_QUERY_NODE_PARENT_DETACHED);
+				RGN_GROUND_QUERY_NODE_CLOSED | RGN_GROUND_QUERY_NODE_PARENT_DETACHED);
 			neighbourNode->cost = cost;
 			neighbourNode->total = total;
 			if (foundShortCut)
-				neighbourNode->addFlags(BTS_GROUND_QUERY_NODE_PARENT_DETACHED);
+				neighbourNode->addFlags(RGN_GROUND_QUERY_NODE_PARENT_DETACHED);
 
-			if (neighbourNode->flags & BTS_GROUND_QUERY_NODE_OPEN)
+			if (neighbourNode->flags & RGN_GROUND_QUERY_NODE_OPEN)
 			{
 				// Already in open, update node location.
 				m_openList->modify(neighbourNode);
@@ -306,7 +306,7 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::updateSlicedFindPath(const int 
 			else
 			{
 				// Put the node in open list.
-				neighbourNode->addFlags(BTS_GROUND_QUERY_NODE_OPEN);
+				neighbourNode->addFlags(RGN_GROUND_QUERY_NODE_OPEN);
 				m_openList->push(neighbourNode);
 			}
 
@@ -322,8 +322,8 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::updateSlicedFindPath(const int 
 	// Exhausted all nodes, but could not find path.
 	if (m_openList->empty())
 	{
-		const btsGroundQueryStatus details = m_query.status & BTS_GROUND_QUERY_STATUS_DETAIL_MASK;
-		m_query.status = BTS_GROUND_QUERY_SUCCESS | details;
+		const rgnGroundQueryStatus details = m_query.status & RGN_GROUND_QUERY_STATUS_DETAIL_MASK;
+		m_query.status = RGN_GROUND_QUERY_SUCCESS | details;
 	}
 
 	if (doneIters)
@@ -332,18 +332,18 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::updateSlicedFindPath(const int 
 	return m_query.status;
 }
 
-int btsGroundQueryNavMeshQuery::storeSlicedPath(btsGroundQueryNode* endNode, btsGroundQueryPolyRef* path, const int maxPath)
+int rgnGroundQueryNavMeshQuery::storeSlicedPath(rgnGroundQueryNode* endNode, rgnGroundQueryPolyRef* path, const int maxPath)
 {
-	btsGroundQueryNode* prev = nullptr;
-	btsGroundQueryNode* node = endNode;
+	rgnGroundQueryNode* prev = nullptr;
+	rgnGroundQueryNode* node = endNode;
 	unsigned int prevRay = 0;
 	do
 	{
-		btsGroundQueryNode* next = m_nodePool->getNodeAtIdx(node->pidx);
+		rgnGroundQueryNode* next = m_nodePool->getNodeAtIdx(node->pidx);
 		node->setParentIndex(m_nodePool->getNodeIdx(prev));
 		prev = node;
-		const unsigned int nextRay = node->flags & BTS_GROUND_QUERY_NODE_PARENT_DETACHED;
-		node->clearFlags(BTS_GROUND_QUERY_NODE_PARENT_DETACHED);
+		const unsigned int nextRay = node->flags & RGN_GROUND_QUERY_NODE_PARENT_DETACHED;
+		node->clearFlags(RGN_GROUND_QUERY_NODE_PARENT_DETACHED);
 		node->addFlags(prevRay);
 		prevRay = nextRay;
 		node = next;
@@ -354,9 +354,9 @@ int btsGroundQueryNavMeshQuery::storeSlicedPath(btsGroundQueryNode* endNode, bts
 	node = prev;
 	do
 	{
-		btsGroundQueryNode* next = m_nodePool->getNodeAtIdx(node->pidx);
-		btsGroundQueryStatus status = 0;
-		if (node->flags & BTS_GROUND_QUERY_NODE_PARENT_DETACHED)
+		rgnGroundQueryNode* next = m_nodePool->getNodeAtIdx(node->pidx);
+		rgnGroundQueryStatus status = 0;
+		if (node->flags & RGN_GROUND_QUERY_NODE_PARENT_DETACHED)
 		{
 			float t = 0.0F;
 			float normal[3]{};
@@ -371,12 +371,12 @@ int btsGroundQueryNavMeshQuery::storeSlicedPath(btsGroundQueryNode* endNode, bts
 		{
 			path[count++] = node->id;
 			if (count >= maxPath)
-				status = BTS_GROUND_QUERY_BUFFER_TOO_SMALL;
+				status = RGN_GROUND_QUERY_BUFFER_TOO_SMALL;
 		}
 
-		if (status & BTS_GROUND_QUERY_STATUS_DETAIL_MASK)
+		if (status & RGN_GROUND_QUERY_STATUS_DETAIL_MASK)
 		{
-			m_query.status |= status & BTS_GROUND_QUERY_STATUS_DETAIL_MASK;
+			m_query.status |= status & RGN_GROUND_QUERY_STATUS_DETAIL_MASK;
 			break;
 		}
 		node = next;
@@ -385,21 +385,21 @@ int btsGroundQueryNavMeshQuery::storeSlicedPath(btsGroundQueryNode* endNode, bts
 	return count;
 }
 
-btsGroundQueryStatus btsGroundQueryNavMeshQuery::finalizeSlicedFindPath(btsGroundQueryPolyRef* path, int* pathCount, const int maxPath)
+rgnGroundQueryStatus rgnGroundQueryNavMeshQuery::finalizeSlicedFindPath(rgnGroundQueryPolyRef* path, int* pathCount, const int maxPath)
 {
 	if (!pathCount)
-		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
+		return RGN_GROUND_QUERY_FAILURE | RGN_GROUND_QUERY_INVALID_PARAM;
 
 	*pathCount = 0;
 
 	if (!path || maxPath <= 0)
-		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
+		return RGN_GROUND_QUERY_FAILURE | RGN_GROUND_QUERY_INVALID_PARAM;
 
-	if (btsGroundQueryStatusFailed(m_query.status))
+	if (rgnGroundQueryStatusFailed(m_query.status))
 	{
 		// Reset query.
-		memset(&m_query, 0, sizeof(btsGroundQueryQueryData));
-		return BTS_GROUND_QUERY_FAILURE;
+		memset(&m_query, 0, sizeof(rgnGroundQueryQueryData));
+		return RGN_GROUND_QUERY_FAILURE;
 	}
 
 	int n = 0;
@@ -411,39 +411,39 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::finalizeSlicedFindPath(btsGroun
 	}
 	else
 	{
-		btsGroundQueryAssert(m_query.lastBestNode);
+		rgnGroundQueryAssert(m_query.lastBestNode);
 
 		if (m_query.lastBestNode->id != m_query.endRef)
-			m_query.status |= BTS_GROUND_QUERY_PARTIAL_RESULT;
+			m_query.status |= RGN_GROUND_QUERY_PARTIAL_RESULT;
 		n = storeSlicedPath(m_query.lastBestNode, path, maxPath);
 	}
 
-	const btsGroundQueryStatus details = m_query.status & BTS_GROUND_QUERY_STATUS_DETAIL_MASK;
+	const rgnGroundQueryStatus details = m_query.status & RGN_GROUND_QUERY_STATUS_DETAIL_MASK;
 
 	// Reset query.
-	memset(&m_query, 0, sizeof(btsGroundQueryQueryData));
+	memset(&m_query, 0, sizeof(rgnGroundQueryQueryData));
 
 	*pathCount = n;
 
-	return BTS_GROUND_QUERY_SUCCESS | details;
+	return RGN_GROUND_QUERY_SUCCESS | details;
 }
 
-btsGroundQueryStatus btsGroundQueryNavMeshQuery::finalizeSlicedFindPathPartial(const btsGroundQueryPolyRef* existing, const int existingSize,
-													   btsGroundQueryPolyRef* path, int* pathCount, const int maxPath)
+rgnGroundQueryStatus rgnGroundQueryNavMeshQuery::finalizeSlicedFindPathPartial(const rgnGroundQueryPolyRef* existing, const int existingSize,
+													   rgnGroundQueryPolyRef* path, int* pathCount, const int maxPath)
 {
 	if (!pathCount)
-		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
+		return RGN_GROUND_QUERY_FAILURE | RGN_GROUND_QUERY_INVALID_PARAM;
 
 	*pathCount = 0;
 
 	if (!existing || existingSize <= 0 || !path || !pathCount || maxPath <= 0)
-		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
+		return RGN_GROUND_QUERY_FAILURE | RGN_GROUND_QUERY_INVALID_PARAM;
 
-	if (btsGroundQueryStatusFailed(m_query.status))
+	if (rgnGroundQueryStatusFailed(m_query.status))
 	{
 		// Reset query.
-		memset(&m_query, 0, sizeof(btsGroundQueryQueryData));
-		return BTS_GROUND_QUERY_FAILURE;
+		memset(&m_query, 0, sizeof(rgnGroundQueryQueryData));
+		return RGN_GROUND_QUERY_FAILURE;
 	}
 
 	int n = 0;
@@ -456,7 +456,7 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::finalizeSlicedFindPathPartial(c
 	else
 	{
 		// Find furthest existing node that was visited.
-		btsGroundQueryNode* node = nullptr;
+		rgnGroundQueryNode* node = nullptr;
 		for (int i = existingSize-1; i >= 0; --i)
 		{
 			m_nodePool->findNodes(existing[i], &node, 1);
@@ -466,20 +466,20 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::finalizeSlicedFindPathPartial(c
 
 		if (!node)
 		{
-			m_query.status |= BTS_GROUND_QUERY_PARTIAL_RESULT;
-			btsGroundQueryAssert(m_query.lastBestNode);
+			m_query.status |= RGN_GROUND_QUERY_PARTIAL_RESULT;
+			rgnGroundQueryAssert(m_query.lastBestNode);
 			node = m_query.lastBestNode;
 		}
 
 		n = storeSlicedPath(node, path, maxPath);
 	}
 
-	const btsGroundQueryStatus details = m_query.status & BTS_GROUND_QUERY_STATUS_DETAIL_MASK;
+	const rgnGroundQueryStatus details = m_query.status & RGN_GROUND_QUERY_STATUS_DETAIL_MASK;
 
 	// Reset query.
-	memset(&m_query, 0, sizeof(btsGroundQueryQueryData));
+	memset(&m_query, 0, sizeof(rgnGroundQueryQueryData));
 
 	*pathCount = n;
 
-	return BTS_GROUND_QUERY_SUCCESS | details;
+	return RGN_GROUND_QUERY_SUCCESS | details;
 }

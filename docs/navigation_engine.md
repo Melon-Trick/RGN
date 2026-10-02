@@ -20,9 +20,9 @@ Exceptions propagate before publication. Native typed failure results and Java e
 the underlying operation's conventions. Existing direct settings APIs remain usable.
 
 ```cpp
-#include <beyond_the_stars/engine/navigation_engine.h>
+#include <rgn/engine/navigation_engine.h>
 
-beyond_the_stars::NavigationEngine engine;
+rgn::NavigationEngine engine;
 auto region = engine.ground(geometry, bounds, [](auto& ground) {
     ground.cellSize(.25F).agentRadius(.4F).agentHeight(1.8F).maximumClimb(.4F);
 });
@@ -68,7 +68,7 @@ when revoking flight. No terminal builder call is needed.
 
 The direct C++ profile uses `profile.domains.allow(navigation_domains::volume)`;
 Java's direct profile uses `withDomains(...)` and `NavigationDomains.VOLUME`.
-At the C boundary, `BtsNavigationAgentProfile.domains/domain_count` carry the same
+At the C boundary, `RgnNavigationAgentProfile.domains/domain_count` carry the same
 stable domain IDs; no second flight flag or ABI layout change is introduced.
 
 The world must still provide navigable Volume data. Creating it does not grant
@@ -136,11 +136,11 @@ planning + world + foundation
 for the public modules above. It is added to implementation targets as a private include path, is
 never installed, and public headers are checked at configure time for internal include leaks.
 
-The facade itself has a private `native/internal/beyond_the_stars/engine` state and a dedicated `bts_engine`
+The facade itself has a private `native/internal/rgn/engine` state and a dedicated `rgn_engine`
 object module. Lower modules are forbidden from including it. This keeps the dependency direction
-strict while the installed product remains the single `BeyondTheStars::Native` library.
+strict while the installed product remains the single `RGN::Native` library.
 
-Public C++ headers use `beyond_the_stars/engine/` and `beyond_the_stars/planning/`.
+Public C++ headers use `rgn/engine/` and `rgn/planning/`.
 Engine also groups `agents`, `routing`, `persistence`, `events`, `diagnostics`, `registry` and
 `plugins` by their orchestration responsibility. The compiled runtime, registry, plugin,
 diagnostic and facade submodules retain separate dependency boundaries within this pipeline.
@@ -153,12 +153,12 @@ in `engine/registry`, with no upward compatibility forward in Planning. This sou
 does not alter C ABI layouts or Java package names.
 
 Ground streaming is owned by `engine/streaming/ground/ground_navigation_stream.h` and the optional
-`bts_ground_streaming` module. The Ground backend generates geometric portal connections; Engine
+`rgn_ground_streaming` module. The Ground backend generates geometric portal connections; Engine
 owns their graph IDs and publication. Ground cannot include the multi-domain planner. Writer scopes
 require explicit `GraphTransaction::commit()`; abandoning a scope restores the previous graph.
 Ground swaps prepared tile/portal metadata only after that commit. Refinement errors preserve the
 coarse generation. Live state is available through `NavigationEngine::groundStreamState`, C ABI 1.26
-`bts_navigation_engine_get_ground_stream_state`, and Java `GroundStream.state()`.
+`rgn_navigation_engine_get_ground_stream_state`, and Java `GroundStream.state()`.
 Unlike `lastUpdate()` (the historical synchronization result), this snapshot reports current active
 and coarse tile counts, unfinished refinement batch size and refinement outcome. A successful read
 does not imply successful refinement: inspect `refinementStatus` after pending reaches zero.
@@ -224,7 +224,7 @@ remain tracked in KIN-001. Ordinary volumetric navigation needs no authored fly 
 ## Common workflow
 
 ```cpp
-using namespace beyond_the_stars;
+using namespace rgn;
 
 NavigationEngine navigation;
 const NavigationRegionResult world = navigation.buildGround(geometry, worldBounds);
@@ -241,7 +241,7 @@ if (world && agent) {
 
 The default ground preset derives the navmesh agent dimensions and enables bounded automatic
 step, jump and fall link generation. The exact `GroundBuildSettings` overload remains available
-when an integration needs precise BTS Ground policy. A custom backend is registered explicitly
+when an integration needs precise RGN Ground policy. A custom backend is registered explicitly
 with `registerProvider`.
 
 ## Why this shape
@@ -249,7 +249,7 @@ with `registerProvider`.
 Professional navigation products distinguish authoring/build data, query data, agent following,
 and host-specific movement. Mercuna exposes octree volumes and high-level navigability/path calls;
 Unity exposes surfaces, agents and links; Unreal separates navigation data from path following.
-BeyondTheStars follows those proven boundaries while retaining a single engine facade over ground,
+RGN follows those proven boundaries while retaining a single engine facade over ground,
 surface and volumetric providers.
 
 The facade does not absorb application-specific behavior. Camera/key synthesis, block collision

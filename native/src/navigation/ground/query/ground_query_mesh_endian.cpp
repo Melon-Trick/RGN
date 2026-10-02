@@ -1,6 +1,6 @@
 //
 // Copyright (c) 2009-2010 Mikko Mononen memon@inside.org
-// Substantially modified by BeyondTheStars contributors in 2026.
+// Substantially modified by RGN contributors in 2026.
 //
 // This software is provided 'as-is', without any express or implied warranty. In no event will the
 // authors be held liable for any damages arising from the use of this software. Permission is
@@ -21,8 +21,8 @@
 namespace
 {
 bool checkedLayout(
-	const btsGroundQueryMeshHeader& header, const int dataSize,
-	btsGroundQueryNavMeshDataLayout& layout)
+	const rgnGroundQueryMeshHeader& header, const int dataSize,
+	rgnGroundQueryNavMeshDataLayout& layout)
 {
 	if (dataSize < 0 || header.polyCount < 0 || header.vertCount < 0
 		|| header.maxLinkCount < 0 || header.detailMeshCount < 0
@@ -31,119 +31,119 @@ bool checkedLayout(
 		|| header.detailMeshCount > header.polyCount || header.offMeshBase > header.polyCount
 		|| header.offMeshConCount > header.polyCount - header.offMeshBase)
 		return false;
-	const btsGroundQueryNavMeshDataStatus status = btsGroundQueryCalculateNavMeshDataLayout(
+	const rgnGroundQueryNavMeshDataStatus status = rgnGroundQueryCalculateNavMeshDataLayout(
 		header.vertCount, header.polyCount, header.maxLinkCount, header.detailMeshCount,
 		header.detailVertCount, header.detailTriCount, header.offMeshConCount, header.bvNodeCount,
 		layout);
-	return status == BTS_GROUND_QUERY_NAVMESH_DATA_SUCCESS && layout.dataSize <= dataSize;
+	return status == RGN_GROUND_QUERY_NAVMESH_DATA_SUCCESS && layout.dataSize <= dataSize;
 }
 }
 
-bool btsGroundQueryNavMeshHeaderSwapEndian(unsigned char* data, const int dataSize)
+bool rgnGroundQueryNavMeshHeaderSwapEndian(unsigned char* data, const int dataSize)
 {
-	if (!data || dataSize < static_cast<int>(sizeof(btsGroundQueryMeshHeader)))
+	if (!data || dataSize < static_cast<int>(sizeof(rgnGroundQueryMeshHeader)))
 		return false;
-	btsGroundQueryMeshHeader* header = reinterpret_cast<btsGroundQueryMeshHeader*>(data);
-	int swappedMagic = BTS_GROUND_QUERY_NAVMESH_MAGIC;
-	int swappedVersion = BTS_GROUND_QUERY_NAVMESH_VERSION;
-	btsGroundQuerySwapEndian(&swappedMagic);
-	btsGroundQuerySwapEndian(&swappedVersion);
-	if ((header->magic != BTS_GROUND_QUERY_NAVMESH_MAGIC
-			|| header->version != BTS_GROUND_QUERY_NAVMESH_VERSION)
+	rgnGroundQueryMeshHeader* header = reinterpret_cast<rgnGroundQueryMeshHeader*>(data);
+	int swappedMagic = RGN_GROUND_QUERY_NAVMESH_MAGIC;
+	int swappedVersion = RGN_GROUND_QUERY_NAVMESH_VERSION;
+	rgnGroundQuerySwapEndian(&swappedMagic);
+	rgnGroundQuerySwapEndian(&swappedVersion);
+	if ((header->magic != RGN_GROUND_QUERY_NAVMESH_MAGIC
+			|| header->version != RGN_GROUND_QUERY_NAVMESH_VERSION)
 		&& (header->magic != swappedMagic || header->version != swappedVersion))
 		return false;
 
-	btsGroundQuerySwapEndian(&header->magic);
-	btsGroundQuerySwapEndian(&header->version);
-	btsGroundQuerySwapEndian(&header->x);
-	btsGroundQuerySwapEndian(&header->y);
-	btsGroundQuerySwapEndian(&header->layer);
-	btsGroundQuerySwapEndian(&header->userId);
-	btsGroundQuerySwapEndian(&header->polyCount);
-	btsGroundQuerySwapEndian(&header->vertCount);
-	btsGroundQuerySwapEndian(&header->maxLinkCount);
-	btsGroundQuerySwapEndian(&header->detailMeshCount);
-	btsGroundQuerySwapEndian(&header->detailVertCount);
-	btsGroundQuerySwapEndian(&header->detailTriCount);
-	btsGroundQuerySwapEndian(&header->bvNodeCount);
-	btsGroundQuerySwapEndian(&header->offMeshConCount);
-	btsGroundQuerySwapEndian(&header->offMeshBase);
-	btsGroundQuerySwapEndian(&header->walkableHeight);
-	btsGroundQuerySwapEndian(&header->walkableRadius);
-	btsGroundQuerySwapEndian(&header->walkableClimb);
+	rgnGroundQuerySwapEndian(&header->magic);
+	rgnGroundQuerySwapEndian(&header->version);
+	rgnGroundQuerySwapEndian(&header->x);
+	rgnGroundQuerySwapEndian(&header->y);
+	rgnGroundQuerySwapEndian(&header->layer);
+	rgnGroundQuerySwapEndian(&header->userId);
+	rgnGroundQuerySwapEndian(&header->polyCount);
+	rgnGroundQuerySwapEndian(&header->vertCount);
+	rgnGroundQuerySwapEndian(&header->maxLinkCount);
+	rgnGroundQuerySwapEndian(&header->detailMeshCount);
+	rgnGroundQuerySwapEndian(&header->detailVertCount);
+	rgnGroundQuerySwapEndian(&header->detailTriCount);
+	rgnGroundQuerySwapEndian(&header->bvNodeCount);
+	rgnGroundQuerySwapEndian(&header->offMeshConCount);
+	rgnGroundQuerySwapEndian(&header->offMeshBase);
+	rgnGroundQuerySwapEndian(&header->walkableHeight);
+	rgnGroundQuerySwapEndian(&header->walkableRadius);
+	rgnGroundQuerySwapEndian(&header->walkableClimb);
 	for (int axis = 0; axis < 3; ++axis)
 	{
-		btsGroundQuerySwapEndian(&header->bmin[axis]);
-		btsGroundQuerySwapEndian(&header->bmax[axis]);
+		rgnGroundQuerySwapEndian(&header->bmin[axis]);
+		rgnGroundQuerySwapEndian(&header->bmax[axis]);
 	}
-	btsGroundQuerySwapEndian(&header->bvQuantFactor);
+	rgnGroundQuerySwapEndian(&header->bvQuantFactor);
 	return true;
 }
 
-bool btsGroundQueryNavMeshDataSwapEndian(unsigned char* data, const int dataSize)
+bool rgnGroundQueryNavMeshDataSwapEndian(unsigned char* data, const int dataSize)
 {
-	if (!data || dataSize < static_cast<int>(sizeof(btsGroundQueryMeshHeader)))
+	if (!data || dataSize < static_cast<int>(sizeof(rgnGroundQueryMeshHeader)))
 		return false;
-	btsGroundQueryMeshHeader* header = reinterpret_cast<btsGroundQueryMeshHeader*>(data);
-	if (header->magic != BTS_GROUND_QUERY_NAVMESH_MAGIC
-		|| header->version != BTS_GROUND_QUERY_NAVMESH_VERSION)
+	rgnGroundQueryMeshHeader* header = reinterpret_cast<rgnGroundQueryMeshHeader*>(data);
+	if (header->magic != RGN_GROUND_QUERY_NAVMESH_MAGIC
+		|| header->version != RGN_GROUND_QUERY_NAVMESH_VERSION)
 		return false;
 
-	btsGroundQueryNavMeshDataLayout layout{};
+	rgnGroundQueryNavMeshDataLayout layout{};
 	if (!checkedLayout(*header, dataSize, layout))
 		return false;
 	unsigned char* cursor = data + layout.headerSize;
-	float* vertices = btsGroundQueryGetThenAdvanceBufferPointer<float>(cursor, layout.verticesSize);
-	btsGroundQueryPoly* polygons =
-		btsGroundQueryGetThenAdvanceBufferPointer<btsGroundQueryPoly>(cursor, layout.polygonsSize);
+	float* vertices = rgnGroundQueryGetThenAdvanceBufferPointer<float>(cursor, layout.verticesSize);
+	rgnGroundQueryPoly* polygons =
+		rgnGroundQueryGetThenAdvanceBufferPointer<rgnGroundQueryPoly>(cursor, layout.polygonsSize);
 	cursor += layout.linksSize;
-	btsGroundQueryPolyDetail* detailMeshes =
-		btsGroundQueryGetThenAdvanceBufferPointer<btsGroundQueryPolyDetail>(
+	rgnGroundQueryPolyDetail* detailMeshes =
+		rgnGroundQueryGetThenAdvanceBufferPointer<rgnGroundQueryPolyDetail>(
 			cursor, layout.detailMeshesSize);
 	float* detailVertices =
-		btsGroundQueryGetThenAdvanceBufferPointer<float>(cursor, layout.detailVerticesSize);
+		rgnGroundQueryGetThenAdvanceBufferPointer<float>(cursor, layout.detailVerticesSize);
 	cursor += layout.detailTrianglesSize;
-	btsGroundQueryBVNode* boundingVolumeTree =
-		btsGroundQueryGetThenAdvanceBufferPointer<btsGroundQueryBVNode>(
+	rgnGroundQueryBVNode* boundingVolumeTree =
+		rgnGroundQueryGetThenAdvanceBufferPointer<rgnGroundQueryBVNode>(
 			cursor, layout.boundingVolumeTreeSize);
-	btsGroundQueryOffMeshConnection* offMeshConnections =
-		btsGroundQueryGetThenAdvanceBufferPointer<btsGroundQueryOffMeshConnection>(
+	rgnGroundQueryOffMeshConnection* offMeshConnections =
+		rgnGroundQueryGetThenAdvanceBufferPointer<rgnGroundQueryOffMeshConnection>(
 			cursor, layout.offMeshConnectionsSize);
 
 	for (int index = 0; index < header->vertCount * 3; ++index)
-		btsGroundQuerySwapEndian(&vertices[index]);
+		rgnGroundQuerySwapEndian(&vertices[index]);
 	for (int index = 0; index < header->polyCount; ++index)
 	{
-		btsGroundQueryPoly& polygon = polygons[index];
-		for (int vertex = 0; vertex < BTS_GROUND_QUERY_VERTS_PER_POLYGON; ++vertex)
+		rgnGroundQueryPoly& polygon = polygons[index];
+		for (int vertex = 0; vertex < RGN_GROUND_QUERY_VERTS_PER_POLYGON; ++vertex)
 		{
-			btsGroundQuerySwapEndian(&polygon.verts[vertex]);
-			btsGroundQuerySwapEndian(&polygon.neis[vertex]);
+			rgnGroundQuerySwapEndian(&polygon.verts[vertex]);
+			rgnGroundQuerySwapEndian(&polygon.neis[vertex]);
 		}
-		btsGroundQuerySwapEndian(&polygon.flags);
+		rgnGroundQuerySwapEndian(&polygon.flags);
 	}
 	for (int index = 0; index < header->detailMeshCount; ++index)
 	{
-		btsGroundQuerySwapEndian(&detailMeshes[index].vertBase);
-		btsGroundQuerySwapEndian(&detailMeshes[index].triBase);
+		rgnGroundQuerySwapEndian(&detailMeshes[index].vertBase);
+		rgnGroundQuerySwapEndian(&detailMeshes[index].triBase);
 	}
 	for (int index = 0; index < header->detailVertCount * 3; ++index)
-		btsGroundQuerySwapEndian(&detailVertices[index]);
+		rgnGroundQuerySwapEndian(&detailVertices[index]);
 	for (int index = 0; index < header->bvNodeCount; ++index)
 	{
 		for (int axis = 0; axis < 3; ++axis)
 		{
-			btsGroundQuerySwapEndian(&boundingVolumeTree[index].bmin[axis]);
-			btsGroundQuerySwapEndian(&boundingVolumeTree[index].bmax[axis]);
+			rgnGroundQuerySwapEndian(&boundingVolumeTree[index].bmin[axis]);
+			rgnGroundQuerySwapEndian(&boundingVolumeTree[index].bmax[axis]);
 		}
-		btsGroundQuerySwapEndian(&boundingVolumeTree[index].i);
+		rgnGroundQuerySwapEndian(&boundingVolumeTree[index].i);
 	}
 	for (int index = 0; index < header->offMeshConCount; ++index)
 	{
 		for (float& coordinate : offMeshConnections[index].pos)
-			btsGroundQuerySwapEndian(&coordinate);
-		btsGroundQuerySwapEndian(&offMeshConnections[index].rad);
-		btsGroundQuerySwapEndian(&offMeshConnections[index].poly);
+			rgnGroundQuerySwapEndian(&coordinate);
+		rgnGroundQuerySwapEndian(&offMeshConnections[index].rad);
+		rgnGroundQuerySwapEndian(&offMeshConnections[index].poly);
 	}
 	return true;
 }

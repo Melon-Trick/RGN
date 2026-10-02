@@ -47,7 +47,7 @@ var layout = api.formationLayout(8, 0.4f, frame,
     setup -> setup.shape(FormationShape.GRID).columns(2).spacing(2).corridorWidth(5));
 ```
 
-Le C expose `bts_navigation_formation_layout` et `BtsFormationLayoutInfo`, ajoutés
+Le C expose `rgn_navigation_formation_layout` et `RgnFormationLayoutInfo`, ajoutés
 en ABI **1.90**. Le buffer doit pouvoir recevoir toutes les places demandées ;
 aucun résultat partiel n'est publié lors d'un refus. Java renvoie une liste
 immuable. Les places personnalisées sont fournies par l'hôte, sans génération.
@@ -82,8 +82,8 @@ try (var job = sdk.formation(s -> s.maximumAssignments(16).maximumEvaluations(10
 }
 ```
 
-Le C ajoute `BtsFormationSettings.maximum_assignments` et
-`bts_navigation_formation_next`. Le préfixe historique de 72 octets reste accepté
+Le C ajoute `RgnFormationSettings.maximum_assignments` et
+`rgn_navigation_formation_next`. Le préfixe historique de 72 octets reste accepté
 avec un seul choix, comme l'ancien constructeur Java à neuf arguments. Les
 préfixes tronqués dans le nouveau champ sont refusés. Une itération autonome
 fournit des places : l'hôte doit encore les admettre physiquement.
@@ -134,7 +134,7 @@ avec deux agents dans le parkour. Le groupe peut recaler ses horaires pendant un
 action ; une reconstruction géométrique attend sa réception. La combinaison
 modèle dynamique/action n'est pas encore admise sur un même agent.
 
-Les tests `beyond-the-stars.editor-formations`, `formation-api`, `pathfinding`,
+Les tests `rgn.editor-formations`, `formation-api`, `pathfinding`,
 `ground-path-support` et `movement-controller` couvrent les consommateurs et les
 défauts révélés pendant cette intégration. Le rendu des rapports est reproductible
 avec `tools/visualization/render_studio_formations.py`.

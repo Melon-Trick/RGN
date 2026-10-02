@@ -24,8 +24,8 @@ var agent = engine.agent(a -> a.traffic(t -> t
 var result = agent.trafficStatus();
 ```
 
-Les mêmes champs sont exposés par `BtsTrafficSettings`,
-`bts_navigation_engine_set_traffic` et `bts_navigation_engine_get_traffic`.
+Les mêmes champs sont exposés par `RgnTrafficSettings`,
+`rgn_navigation_engine_set_traffic` et `rgn_navigation_engine_get_traffic`.
 Les valeurs par défaut viennent de `config/navigation.schema.json`.
 
 ## Décision
@@ -103,8 +103,8 @@ Seul `result.traffic.decision == replaced` confirme la publication Engine.
 `current` est toujours une prévision privée ; un statut `success` dans l'une des
 deux prévisions ne suffit pas à prouver une publication. Le noyau pur
 `compareReservedTraffic` ne publie jamais, même quand il recommande `replaced`.
-Le C ABI utilise `bts_navigation_engine_reconsider_reservations` avec deux
-`BtsReservationRecoveryBuffer`. Les deux capacités sont contrôlées avant la
+Le C ABI utilise `rgn_navigation_engine_reconsider_reservations` avec deux
+`RgnReservationRecoveryBuffer`. Les deux capacités sont contrôlées avant la
 mutation ; ne jamais réessayer automatiquement un appel mutateur.
 
 Dans Studio : **Chronologie → Trafic global → Arbitrage du groupe réservé**.
@@ -128,7 +128,7 @@ coordonnées restent suivies séparément dans PLAN-001.
 `snapshotMotionController(controller)` capture le plan, les curseurs, la
 progression et le freinage pour une prévision indépendante. Le plan doit être
 continu ; un contrôleur sans ce plan est refusé. C expose
-`bts_movement_controller_snapshot` et `bts_movement_controller_set_motion_plan` ;
+`rgn_movement_controller_snapshot` et `rgn_movement_controller_set_motion_plan` ;
 Java expose `controller.snapshot()` et `controller.setMotionPlan(plan)`. Le
 snapshot doit être fermé séparément ; fermer le handle du plan ne détruit pas
 les contraintes natives retenues. Les callbacks de support partagés doivent
@@ -145,7 +145,7 @@ Les observations de `reconsiderReservations` portent le même `actionPrediction`
 que `replanReservations` et `navigateFormation`. La prévision déroule toute la
 route sur une copie isolée, avec le prédicteur pur de chaque agent, avant de
 comparer les horaires admis. Aucun callback d'action réel n'est invoqué.
-L'appel C correspondant est `bts_navigation_engine_traffic_playback` ; Java choisit
+L'appel C correspondant est `rgn_navigation_engine_traffic_playback` ; Java choisit
 ce transport automatiquement dès qu'une observation fournit un prédicteur.
 Les configurations chaînées de trafic et de récupération restent communes.
 
@@ -176,7 +176,7 @@ Ces destinations doivent être identiques ; les positions physiques d'arrivée
 peuvent différer selon la tolérance du contrôleur. L'hôte reste responsable de
 certifier les liens entre horaires, destinations, terrain et capacités.
 
-En C : `bts_reservations_compare_prepared` et `BtsPreparedTrafficAgent`. Les deux
+En C : `rgn_reservations_compare_prepared` et `RgnPreparedTrafficAgent`. Les deux
 capacités de sortie et tous les budgets sont contrôlés ; les entrées sont
 empruntées seulement pendant l'appel. En Java : `table.comparePrepared(agents,
 policy, trafficConfig, recoveryConfig)`, ou les deux callbacks de configuration

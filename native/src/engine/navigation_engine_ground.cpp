@@ -1,19 +1,19 @@
-#include <beyond_the_stars/engine/navigation_engine.h>
+#include <rgn/engine/navigation_engine.h>
 
-#if defined(BEYONDTHESTARS_HAS_GROUND)
-    #include <beyond_the_stars/engine/managed_navigation_provider.h>
-    #include <beyond_the_stars/engine/navigation_engine_runtime.h>
-    #include <beyond_the_stars/engine/navigation_engine_settings.h>
-    #include <beyond_the_stars/engine/navigation_engine_state.h>
-    #include <beyond_the_stars/engine/navigation_engine_types.h>
-    #include <beyond_the_stars/engine/region_publication.h>
-    #include <beyond_the_stars/engine/streaming/ground/ground_navigation_stream.h>
-    #include <beyond_the_stars/engine/temporary_obstacle_publication.h>
-    #include <beyond_the_stars/framework/memory/retained_memory_budget.h>
-    #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
-    #include <beyond_the_stars/navigation/foundation/navigation_types.h>
-    #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
-    #include <beyond_the_stars/world/geometry/triangle_soup.h>
+#if defined(RGN_HAS_GROUND)
+    #include <rgn/engine/managed_navigation_provider.h>
+    #include <rgn/engine/navigation_engine_runtime.h>
+    #include <rgn/engine/navigation_engine_settings.h>
+    #include <rgn/engine/navigation_engine_state.h>
+    #include <rgn/engine/navigation_engine_types.h>
+    #include <rgn/engine/region_publication.h>
+    #include <rgn/engine/streaming/ground/ground_navigation_stream.h>
+    #include <rgn/engine/temporary_obstacle_publication.h>
+    #include <rgn/framework/memory/retained_memory_budget.h>
+    #include <rgn/navigation/foundation/navigation_domain.h>
+    #include <rgn/navigation/foundation/navigation_types.h>
+    #include <rgn/navigation/ground/ground_navigation_provider.h>
+    #include <rgn/world/geometry/triangle_soup.h>
 
     #include <algorithm>
     #include <cmath>
@@ -27,7 +27,7 @@
     #include <utility>
     #include <vector>
 
-namespace beyond_the_stars {
+namespace rgn {
 using engine_detail::failedRegion;
 namespace {
 
@@ -484,5 +484,5 @@ std::optional<GroundField> NavigationEngine::groundInfo(NavigationRegionHandle r
     return stream ? std::optional<GroundField>{stream->field()} : std::nullopt;
 }
 
-} // namespace beyond_the_stars
+} // namespace rgn
 #endif

@@ -3,10 +3,10 @@
 #include <span>
 #include <utility>
 
-#include <bts_editor/actors/runtime/actor_state.h>
-#include <bts_editor/runner/frame_publication.h>
+#include <rgn_editor/actors/runtime/actor_state.h>
+#include <rgn_editor/runner/frame_publication.h>
 
-namespace bts_editor {
+namespace rgn_editor {
 void ActorFramePublication::capture(const ActorState& actor) {
     targetIndex = actor.targetIndex;
     completedLegs = actor.completedLegs;
@@ -49,4 +49,4 @@ void FramePublication::resume(std::span<ActorState> actors) noexcept {
         actors_[i].exchange(actors[i]);
     suspended_ = false;
 }
-} // namespace bts_editor
+} // namespace rgn_editor

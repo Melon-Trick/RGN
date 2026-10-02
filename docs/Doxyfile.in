@@ -1,10 +1,10 @@
-PROJECT_NAME           = "BeyondTheStars Native SDK"
+PROJECT_NAME           = "RGN Native SDK"
 PROJECT_NUMBER         = "@PROJECT_VERSION@"
 PROJECT_BRIEF          = "Engine-neutral 3D navigation and movement SDK"
-OUTPUT_DIRECTORY       = "@BEYONDTHESTARS_DOCUMENTATION_OUTPUT@"
+OUTPUT_DIRECTORY       = "@RGN_DOCUMENTATION_OUTPUT@"
 CREATE_SUBDIRS         = NO
 
-INPUT                  = "@PROJECT_SOURCE_DIR@/native/include/beyond_the_stars" \
+INPUT                  = "@PROJECT_SOURCE_DIR@/native/include/rgn" \
                          "@PROJECT_SOURCE_DIR@/docs/api_stability.md" \
                          "@PROJECT_SOURCE_DIR@/docs/plugin_sdk.md" \
                          "@PROJECT_SOURCE_DIR@/docs/cpp_api_documentation.md"
@@ -47,10 +47,10 @@ WARN_AS_ERROR          = FAIL_ON_WARNINGS
 
 MACRO_EXPANSION        = YES
 EXPAND_ONLY_PREDEF     = YES
-PREDEFINED             = BTS_NATIVE_API= \
-                         BTS_NATIVE_CALL= \
-                         BTS_PLUGIN_EXPORT= \
-                         BTS_PLUGIN_CALL=
+PREDEFINED             = RGN_NATIVE_API= \
+                         RGN_NATIVE_CALL= \
+                         RGN_PLUGIN_EXPORT= \
+                         RGN_PLUGIN_CALL=
 
 TIMESTAMP              = NO
 DOT_GRAPH_MAX_NODES    = 100

@@ -1,14 +1,14 @@
-#include <beyond_the_stars/ffi/framework/ownership/owned_operation.h>
-#include <beyond_the_stars/ffi/framework/transport/error_boundary.h>
-#include <beyond_the_stars/ffi/framework/transport/structure_access.h>
-#include <beyond_the_stars/ffi/planning/native_incremental.h>
-#include <beyond_the_stars/ffi/queries/path_conversion.h>
-#include <beyond_the_stars/ffi/queries/path_handle.h> // IWYU pragma: keep (opaque handle definition)
-#include <beyond_the_stars/ffi/queries/provider_handle.h> // IWYU pragma: keep (opaque handle definition)
-#include <beyond_the_stars/ffi/world/vector_conversion.h>
-#include <beyond_the_stars/native_api.h>
-#include <beyond_the_stars/planning/core/query_capabilities.h>
-#include <beyond_the_stars/planning/incremental/navigation_provider_routes.h>
+#include <rgn/ffi/framework/ownership/owned_operation.h>
+#include <rgn/ffi/framework/transport/error_boundary.h>
+#include <rgn/ffi/framework/transport/structure_access.h>
+#include <rgn/ffi/planning/native_incremental.h>
+#include <rgn/ffi/queries/path_conversion.h>
+#include <rgn/ffi/queries/path_handle.h>     // IWYU pragma: keep (opaque handle definition)
+#include <rgn/ffi/queries/provider_handle.h> // IWYU pragma: keep (opaque handle definition)
+#include <rgn/ffi/world/vector_conversion.h>
+#include <rgn/native_api.h>
+#include <rgn/planning/core/query_capabilities.h>
+#include <rgn/planning/incremental/navigation_provider_routes.h>
 
 #include <cstddef>
 #include <cstdint>
@@ -16,105 +16,105 @@
 #include <optional>
 #include <string_view>
 
-using namespace beyond_the_stars;
-using namespace beyond_the_stars::ffi_detail;
-struct BtsProviderRoutes {
+using namespace rgn;
+using namespace rgn::ffi_detail;
+struct RgnProviderRoutes {
     std::shared_ptr<RetainedValue<NavigationProviderRoutes>> value;
 };
 extern "C" {
-BtsNavigationStatus BTS_NATIVE_CALL
-bts_navigation_provider_routes_copy(const BtsProviderRoutes* routes, BtsProviderRoutes** output) {
+RgnNavigationStatus RGN_NATIVE_CALL
+rgn_navigation_provider_routes_copy(const RgnProviderRoutes* routes, RgnProviderRoutes** output) {
     if (!output)
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "null fine routes copy output");
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "null fine routes copy output");
     *output = nullptr;
     return ownedOperation(routes, [&](auto& value) {
-        auto copy = std::make_unique<BtsProviderRoutes>();
+        auto copy = std::make_unique<RgnProviderRoutes>();
         copy->value = std::make_shared<RetainedValue<NavigationProviderRoutes>>(value);
         *output = copy.release();
-        return BTS_NAVIGATION_SUCCESS;
+        return RGN_NAVIGATION_SUCCESS;
     });
 }
-BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_provider_routes_source(
-    BtsProviderRoutes* routes, const BtsNavigationProvider* provider) {
+RgnNavigationStatus RGN_NATIVE_CALL rgn_navigation_provider_routes_source(
+    RgnProviderRoutes* routes, const RgnNavigationProvider* provider) {
     if (!provider || !provider->value)
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "null fine provider replacement");
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "null fine provider replacement");
     const auto source = provider->value;
-    return ownedOperation(routes, [&](auto& value) -> BtsNavigationStatus {
+    return ownedOperation(routes, [&](auto& value) -> RgnNavigationStatus {
         return value.source(source)
-                   ? BTS_NAVIGATION_SUCCESS
-                   : fail(BTS_NAVIGATION_NOT_SUPPORTED, "incompatible fine provider replacement");
+                   ? RGN_NAVIGATION_SUCCESS
+                   : fail(RGN_NAVIGATION_NOT_SUPPORTED, "incompatible fine provider replacement");
     });
 }
-BtsNavigationStatus BTS_NATIVE_CALL
-bts_navigation_provider_routes_create(const BtsNavigationProvider* provider,
-                                      const BtsIncrementalSettings* settings,
+RgnNavigationStatus RGN_NATIVE_CALL
+rgn_navigation_provider_routes_create(const RgnNavigationProvider* provider,
+                                      const RgnIncrementalSettings* settings,
                                       uint32_t flow,
-                                      BtsProviderRoutes** output) {
+                                      RgnProviderRoutes** output) {
     if (!output)
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "null fine routes output");
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "null fine routes output");
     *output = nullptr;
     const auto config = incrementalSettings(settings);
     if (!provider || !provider->value || !config || flow > 1)
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid fine routing configuration");
-    return protect([&]() -> BtsNavigationStatus {
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid fine routing configuration");
+    return protect([&]() -> RgnNavigationStatus {
         const auto source = provider->value;
         if (source->queryCapabilities().support(QueryFeature::retainedFineRouting)
             != QueryFeatureSupport::supported)
-            return fail(BTS_NAVIGATION_NOT_SUPPORTED, "provider has no fine routing graph");
-        auto owner = std::make_unique<BtsProviderRoutes>();
+            return fail(RGN_NAVIGATION_NOT_SUPPORTED, "provider has no fine routing graph");
+        auto owner = std::make_unique<RgnProviderRoutes>();
         owner->value =
             std::make_shared<RetainedValue<NavigationProviderRoutes>>(source, *config, flow != 0);
         *output = owner.release();
-        return BTS_NAVIGATION_SUCCESS;
+        return RGN_NAVIGATION_SUCCESS;
     });
 }
-void BTS_NATIVE_CALL bts_navigation_provider_routes_destroy(BtsProviderRoutes* routes) {
+void RGN_NATIVE_CALL rgn_navigation_provider_routes_destroy(RgnProviderRoutes* routes) {
     delete routes;
 }
-BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_provider_routes_find(
-    BtsProviderRoutes* routes, const BtsNavigationPathQuery* query, BtsNavigationPath** output) {
+RgnNavigationStatus RGN_NATIVE_CALL rgn_navigation_provider_routes_find(
+    RgnProviderRoutes* routes, const RgnNavigationPathQuery* query, RgnNavigationPath** output) {
     if (!output)
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "null fine path output");
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "null fine path output");
     *output = nullptr;
-    return ownedOperation(routes, [&](auto& value) -> BtsNavigationStatus {
+    return ownedOperation(routes, [&](auto& value) -> RgnNavigationStatus {
         const auto options = convertQuery(query);
         if (!options)
-            return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid fine path query");
+            return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid fine path query");
         return createPath(value.find(convert(query->start), convert(query->goal), *options),
                           output);
     });
 }
-BtsNavigationStatus BTS_NATIVE_CALL
-bts_navigation_provider_routes_field(BtsProviderRoutes* routes,
-                                     const BtsNavigationPathQuery* query,
-                                     BtsNavigationFlowField** output) {
+RgnNavigationStatus RGN_NATIVE_CALL
+rgn_navigation_provider_routes_field(RgnProviderRoutes* routes,
+                                     const RgnNavigationPathQuery* query,
+                                     RgnNavigationFlowField** output) {
     if (!output)
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "null fine field output");
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "null fine field output");
     *output = nullptr;
-    return ownedOperation(routes, [&](auto& value) -> BtsNavigationStatus {
+    return ownedOperation(routes, [&](auto& value) -> RgnNavigationStatus {
         const auto options = convertQuery(query);
         if (!options)
-            return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid fine field query");
-        auto owner = std::make_unique<BtsNavigationFlowField>();
+            return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid fine field query");
+        auto owner = std::make_unique<RgnNavigationFlowField>();
         owner->value = value.field(convert(query->goal), *options);
         *output = owner.release();
-        return BTS_NAVIGATION_SUCCESS;
+        return RGN_NAVIGATION_SUCCESS;
     });
 }
-BtsNavigationStatus BTS_NATIVE_CALL
-bts_navigation_provider_routes_info(const BtsProviderRoutes* routes, BtsIncrementalInfo* info) {
+RgnNavigationStatus RGN_NATIVE_CALL
+rgn_navigation_provider_routes_info(const RgnProviderRoutes* routes, RgnIncrementalInfo* info) {
     if (!validStructure(info, sizeof(*info)))
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid fine routing info");
-    return ownedOperation(routes, [&](auto& value) -> BtsNavigationStatus {
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid fine routing info");
+    return ownedOperation(routes, [&](auto& value) -> RgnNavigationStatus {
         *info = incrementalInfo(value.info());
-        return BTS_NAVIGATION_SUCCESS;
+        return RGN_NAVIGATION_SUCCESS;
     });
 }
-BtsNavigationStatus BTS_NATIVE_CALL
-bts_navigation_provider_routes_clear(BtsProviderRoutes* routes) {
+RgnNavigationStatus RGN_NATIVE_CALL
+rgn_navigation_provider_routes_clear(RgnProviderRoutes* routes) {
     return ownedOperation(routes, [](auto& value) {
         value.clear();
-        return BTS_NAVIGATION_SUCCESS;
+        return RGN_NAVIGATION_SUCCESS;
     });
 }
 }

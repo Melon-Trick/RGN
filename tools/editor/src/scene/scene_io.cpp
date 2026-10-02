@@ -1,4 +1,4 @@
-#include <beyond_the_stars/test_lab/scenario.h>
+#include <rgn/test_lab/scenario.h>
 
 #include <cstddef>
 #include <filesystem>
@@ -7,17 +7,17 @@
 #include <utility>
 #include <vector>
 
-#include <bts_editor/scene/document.h>
-#include <bts_editor/framework/io/json_file.h>
-#include <bts_editor/scene/scene_io.h>
-#include <bts_editor/scene/scene_json.h>
 #include <nlohmann/json.hpp>
 #include <nlohmann/json_fwd.hpp>
+#include <rgn_editor/framework/io/json_file.h>
+#include <rgn_editor/scene/document.h>
+#include <rgn_editor/scene/scene_io.h>
+#include <rgn_editor/scene/scene_json.h>
 
 #include "../../../scene/obj_mesh.h"
 #include "serialization/scene_codec.h"
 
-namespace bts_editor {
+namespace rgn_editor {
 namespace {
 using Json = nlohmann::json;
 } // namespace
@@ -28,7 +28,7 @@ Document loadDocument(const std::filesystem::path& path) {
     const auto name = path.stem().u8string();
     result.name.assign(name.begin(), name.end());
     if (path.extension() == ".obj") {
-        auto mesh = bts_scene::readObj(path);
+        auto mesh = rgn_scene::readObj(path);
         result.replaceGeometry(std::move(mesh.triangles));
         const auto box = result.bounds();
         result.actors.front().start = box.min + box.size() * .25F;
@@ -46,7 +46,7 @@ Document loadDocument(const std::filesystem::path& path) {
         data = std::move(scene);
     }
     if (!data.contains("editor_schema")) {
-        const auto scenario = beyond_the_stars::test_lab::loadScenario(path);
+        const auto scenario = rgn::test_lab::loadScenario(path);
         if (!scenario)
             throw std::runtime_error(scenario.error);
         result.procedural = scenario.scenario;
@@ -64,4 +64,4 @@ Document loadDocument(const std::filesystem::path& path) {
 void saveDocument(const Document& document, const std::filesystem::path& path) {
     writeJson(documentJson(document), path);
 }
-} // namespace bts_editor
+} // namespace rgn_editor

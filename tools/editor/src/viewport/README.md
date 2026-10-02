@@ -19,10 +19,10 @@ drag, sélection et placement ont leur unité ; leur ordre est fixé par le cont
 `SelectionContext` emprunte document et état d'édition pendant le geste.
 `ISelectionHost` expose pose affichée, pause, publication et erreur. Seul
 `input/selection.cpp` adapte Application à ce port ; les commandes n'importent
-ni Application, ni Runner, ni ImGui. `bts_editor_selection` se lie à Scene seule,
+ni Application, ni Runner, ni ImGui. `rgn_editor_selection` se lie à Scene seule,
 avec contrat autonome de substitution et gardes transitifs négatifs.
 La recherche de l'acteur sélectionné est partagée avec les panneaux Application.
 
-La cible `bts_editor_viewport_controls` permet de rejouer de vrais événements
+La cible `rgn_editor_viewport_controls` permet de rejouer de vrais événements
 ImGui sans fenêtre ni contexte graphique. La fenêtre choisit l'ordre : toolbar,
 zone, caméra, image, gizmo, palette, rayon, popups puis rendu. Seuil cognitif 25.

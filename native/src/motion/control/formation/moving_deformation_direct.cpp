@@ -1,9 +1,9 @@
-#include <beyond_the_stars/motion/control/moving_deformation_candidates.h>
-#include <beyond_the_stars/motion/control/moving_formation_deformation.h>
+#include <rgn/motion/control/moving_deformation_candidates.h>
+#include <rgn/motion/control/moving_formation_deformation.h>
 
 #include <cstddef>
 #include <utility>
-namespace beyond_the_stars::moving_formation_detail::deformation_detail {
+namespace rgn::moving_formation_detail::deformation_detail {
 DeformationSpan direct(const DeformationInput& in) {
     auto result = empty(in);
     result.knots.push_back(copy(in, in.from));
@@ -31,4 +31,4 @@ DeformationSpan transverseFirst(const DeformationInput& in) {
     return result;
 }
 
-} // namespace beyond_the_stars::moving_formation_detail::deformation_detail
+} // namespace rgn::moving_formation_detail::deformation_detail

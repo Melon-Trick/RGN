@@ -1,29 +1,29 @@
-#include <beyond_the_stars/engine/plugins/navigation_plugin_host.h>
-#include <beyond_the_stars/engine/plugins/plugin_descriptor.h>
-#include <beyond_the_stars/engine/plugins/plugin_geometry_conversion.h>
-#include <beyond_the_stars/engine/plugins/plugin_motion_model.h>
-#include <beyond_the_stars/engine/plugins/plugin_navigation_planner.h>
-#include <beyond_the_stars/engine/plugins/plugin_navigation_provider.h>
-#include <beyond_the_stars/engine/plugins/plugin_path_query.h>
-#include <beyond_the_stars/engine/plugins/plugin_query_configuration.h>
-#include <beyond_the_stars/engine/plugins/plugin_query_services.h>
-#include <beyond_the_stars/engine/plugins/plugin_volume_view.h>
-#include <beyond_the_stars/engine/registry/navigation_planner_registry.h>
-#include <beyond_the_stars/framework/memory/reserve_capacity.h>
-#include <beyond_the_stars/motion/actions/navigation_action_system.h>
-#include <beyond_the_stars/motion/models/navigation_motion_model.h>
-#include <beyond_the_stars/native_api.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/core/navigation_path.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/planning/core/query_capabilities.h>
-#include <beyond_the_stars/planning/core/query_options.h>
-#include <beyond_the_stars/planning/search/navigation_path_heuristic_calculator.h>
-#include <beyond_the_stars/planning/search/navigation_path_traversal_cost_calculator.h>
-#include <beyond_the_stars/planning/search/navigation_query_filter.h>
-#include <beyond_the_stars/plugin_api.h>
-#include <beyond_the_stars/world/geometry/geometry_provider.h>
-#include <beyond_the_stars/world/volume/volume.h>
+#include <rgn/engine/plugins/navigation_plugin_host.h>
+#include <rgn/engine/plugins/plugin_descriptor.h>
+#include <rgn/engine/plugins/plugin_geometry_conversion.h>
+#include <rgn/engine/plugins/plugin_motion_model.h>
+#include <rgn/engine/plugins/plugin_navigation_planner.h>
+#include <rgn/engine/plugins/plugin_navigation_provider.h>
+#include <rgn/engine/plugins/plugin_path_query.h>
+#include <rgn/engine/plugins/plugin_query_configuration.h>
+#include <rgn/engine/plugins/plugin_query_services.h>
+#include <rgn/engine/plugins/plugin_volume_view.h>
+#include <rgn/engine/registry/navigation_planner_registry.h>
+#include <rgn/framework/memory/reserve_capacity.h>
+#include <rgn/motion/actions/navigation_action_system.h>
+#include <rgn/motion/models/navigation_motion_model.h>
+#include <rgn/native_api.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/navigation_path.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/query_capabilities.h>
+#include <rgn/planning/core/query_options.h>
+#include <rgn/planning/search/navigation_path_heuristic_calculator.h>
+#include <rgn/planning/search/navigation_path_traversal_cost_calculator.h>
+#include <rgn/planning/search/navigation_query_filter.h>
+#include <rgn/plugin_api.h>
+#include <rgn/world/geometry/geometry_provider.h>
+#include <rgn/world/volume/volume.h>
 
 #include <algorithm>
 #include <atomic>
@@ -54,29 +54,29 @@
     #include <dlfcn.h>
 #endif
 
-namespace beyond_the_stars {
+namespace rgn {
 namespace {
 
 constexpr std::size_t maximumPluginPathPoints = 1'000'000;
 constexpr std::size_t plannerDescriptorV1Size =
-    offsetof(BtsPluginPlannerDescriptor, plan) + sizeof(BtsPluginPlanPathFunction);
+    offsetof(RgnPluginPlannerDescriptor, plan) + sizeof(RgnPluginPlanPathFunction);
 constexpr std::size_t traversalCostDescriptorV1Size =
-    offsetof(BtsPluginTraversalCostDescriptor, cost) + sizeof(BtsPluginTraversalCostFunction);
+    offsetof(RgnPluginTraversalCostDescriptor, cost) + sizeof(RgnPluginTraversalCostFunction);
 constexpr std::size_t constraintDescriptorV1Size =
-    offsetof(BtsPluginConstraintDescriptor, cost_multiplier)
-    + sizeof(BtsPluginConstraintMultiplierFunction);
+    offsetof(RgnPluginConstraintDescriptor, cost_multiplier)
+    + sizeof(RgnPluginConstraintMultiplierFunction);
 constexpr std::size_t heuristicDescriptorV1Size =
-    offsetof(BtsPluginHeuristicDescriptor, estimate) + sizeof(BtsPluginHeuristicFunction);
+    offsetof(RgnPluginHeuristicDescriptor, estimate) + sizeof(RgnPluginHeuristicFunction);
 constexpr std::size_t providerDescriptorV1Size =
-    offsetof(BtsPluginProviderDescriptor, plan) + sizeof(BtsPluginPlanPathFunction);
+    offsetof(RgnPluginProviderDescriptor, plan) + sizeof(RgnPluginPlanPathFunction);
 constexpr std::size_t geometryDescriptorV1Size =
-    offsetof(BtsPluginGeometryDescriptor, enumerate) + sizeof(BtsPluginGeometryEnumerateFunction);
+    offsetof(RgnPluginGeometryDescriptor, enumerate) + sizeof(RgnPluginGeometryEnumerateFunction);
 constexpr std::size_t actionDescriptorV1Size =
-    offsetof(BtsPluginActionDescriptor, cancel) + sizeof(BtsPluginActionCancelFunction);
+    offsetof(RgnPluginActionDescriptor, cancel) + sizeof(RgnPluginActionCancelFunction);
 constexpr std::size_t motionModelDescriptorV1Size =
-    offsetof(BtsPluginMotionModelDescriptor, step) + sizeof(BtsPluginMotionStepFunction);
+    offsetof(RgnPluginMotionModelDescriptor, step) + sizeof(RgnPluginMotionStepFunction);
 constexpr std::size_t pluginDescriptorV1Size =
-    offsetof(BtsPluginDescriptor, unload) + sizeof(BtsPluginUnloadFunction);
+    offsetof(RgnPluginDescriptor, unload) + sizeof(RgnPluginUnloadFunction);
 
 using plugin_detail::copyString;
 using plugin_detail::validStructure;
@@ -165,7 +165,7 @@ private:
 
 struct PluginLifetime final {
     std::shared_ptr<DynamicLibrary> library;
-    BtsPluginDescriptor descriptor{};
+    RgnPluginDescriptor descriptor{};
     bool initializationStarted{};
 
     PluginLifetime() = default;
@@ -186,9 +186,9 @@ struct PluginLifetime final {
     }
 };
 
-BtsPluginQueryOptions convert(const QueryOptions& options) noexcept {
-    return {sizeof(BtsPluginQueryOptions),
-            BTS_PLUGIN_STRUCT_VERSION_1,
+RgnPluginQueryOptions convert(const QueryOptions& options) noexcept {
+    return {sizeof(RgnPluginQueryOptions),
+            RGN_PLUGIN_STRUCT_VERSION_1,
             options.traversal.agentRadius,
             options.traversal.preferredClearance,
             options.traversal.clearanceWeight,
@@ -223,14 +223,14 @@ struct PluginPathWriteState {
     bool complete{};
 };
 
-BtsPluginStatus appendPluginPathPoint(void* context, const BtsPathPoint* point) {
+RgnPluginStatus appendPluginPathPoint(void* context, const RgnPathPoint* point) {
     auto* state = static_cast<PluginPathWriteState*>(context);
     if (!state)
-        return BTS_PLUGIN_INVALID_ARGUMENT;
+        return RGN_PLUGIN_INVALID_ARGUMENT;
     if (!point || state->invalid || state->complete
         || state->path.points.size() >= maximumPluginPathPoints) {
         state->invalid = true;
-        return BTS_PLUGIN_INVALID_ARGUMENT;
+        return RGN_PLUGIN_INVALID_ARGUMENT;
     }
     const Vec3 position = convert(point->position);
     const Vec3 direction = convert(point->direction);
@@ -239,7 +239,7 @@ BtsPluginStatus appendPluginPathPoint(void* context, const BtsPathPoint* point) 
         || !std::isfinite(point->clearance) || point->clearance < 0.0F
         || !std::isfinite(point->recommended_speed) || point->recommended_speed < 0.0F) {
         state->invalid = true;
-        return BTS_PLUGIN_INVALID_ARGUMENT;
+        return RGN_PLUGIN_INVALID_ARGUMENT;
     }
     PathPoint converted;
     converted.position = position;
@@ -251,7 +251,7 @@ BtsPluginStatus appendPluginPathPoint(void* context, const BtsPathPoint* point) 
         const auto voxel = state->volume->worldToVoxel(position);
         if (!voxel) {
             state->invalid = true;
-            return BTS_PLUGIN_INVALID_ARGUMENT;
+            return RGN_PLUGIN_INVALID_ARGUMENT;
         }
         converted.volume = state->volume->id();
         converted.voxel = *voxel;
@@ -260,12 +260,12 @@ BtsPluginStatus appendPluginPathPoint(void* context, const BtsPathPoint* point) 
         state->path.points.push_back(converted);
     } catch (...) {
         state->invalid = true;
-        return BTS_PLUGIN_INTERNAL_ERROR;
+        return RGN_PLUGIN_INTERNAL_ERROR;
     }
-    return BTS_PLUGIN_SUCCESS;
+    return RGN_PLUGIN_SUCCESS;
 }
 
-void setPluginPathSummary(void* context, const BtsPluginPathSummary* summary) {
+void setPluginPathSummary(void* context, const RgnPluginPathSummary* summary) {
     auto* state = static_cast<PluginPathWriteState*>(context);
     if (!state || !summary || state->complete || !std::isfinite(summary->cost)
         || summary->cost < 0.0F || !std::isfinite(summary->minimum_clearance)
@@ -283,26 +283,26 @@ void setPluginPathSummary(void* context, const BtsPluginPathSummary* summary) {
     state->hasSummary = true;
 }
 
-PathStatus convertPathStatus(BtsPluginPathStatus status) noexcept {
+PathStatus convertPathStatus(RgnPluginPathStatus status) noexcept {
     switch (status) {
-        case BTS_PLUGIN_PATH_SUCCESS:
+        case RGN_PLUGIN_PATH_SUCCESS:
             return PathStatus::success;
-        case BTS_PLUGIN_PATH_PARTIAL:
+        case RGN_PLUGIN_PATH_PARTIAL:
             return PathStatus::partial;
-        case BTS_PLUGIN_PATH_NO_PATH:
+        case RGN_PLUGIN_PATH_NO_PATH:
             return PathStatus::noPath;
-        case BTS_PLUGIN_PATH_BUDGET_EXCEEDED:
+        case RGN_PLUGIN_PATH_BUDGET_EXCEEDED:
             return PathStatus::budgetExceeded;
-        case BTS_PLUGIN_PATH_CANCELLED:
+        case RGN_PLUGIN_PATH_CANCELLED:
             return PathStatus::cancelled;
-        case BTS_PLUGIN_PATH_TIMED_OUT:
+        case RGN_PLUGIN_PATH_TIMED_OUT:
             return PathStatus::timedOut;
         default:
             return PathStatus::invalidRequest;
     }
 }
 
-PathResult runPluginPlanner(const BtsPluginPlannerDescriptor& descriptor,
+PathResult runPluginPlanner(const RgnPluginPlannerDescriptor& descriptor,
                             const Volume* volume,
                             Vec3 start,
                             Vec3 goal,
@@ -319,47 +319,47 @@ PathResult runPluginPlanner(const BtsPluginPlannerDescriptor& descriptor,
             PathStatus::invalidRequest, {}, "plugin does not declare the requested query services"};
     if (!volume
         && (requestedServices
-            & (static_cast<std::uint64_t>(BTS_QUERY_FEATURE_HEURISTIC_CALLBACK)
-               | BTS_QUERY_FEATURE_TRAVERSAL_COST_CALLBACK | BTS_QUERY_FEATURE_FILTER_CALLBACK
-               | BTS_QUERY_FEATURE_OBSERVATION))
+            & (static_cast<std::uint64_t>(RGN_QUERY_FEATURE_HEURISTIC_CALLBACK)
+               | RGN_QUERY_FEATURE_TRAVERSAL_COST_CALLBACK | RGN_QUERY_FEATURE_FILTER_CALLBACK
+               | RGN_QUERY_FEATURE_OBSERVATION))
                != 0)
         return {PathStatus::invalidRequest, {}, "voxel services require a Volume planner"};
     plugin_detail::QueryServices services(options, volume);
     PluginPathWriteState state;
     state.volume = volume;
-    const std::optional<BtsPluginVolumeView> volumeView =
-        volume ? std::optional<BtsPluginVolumeView>{makeVolumeView(*volume)} : std::nullopt;
+    const std::optional<RgnPluginVolumeView> volumeView =
+        volume ? std::optional<RgnPluginVolumeView>{makeVolumeView(*volume)} : std::nullopt;
     const std::uint64_t attachedFeatures =
         requestedServices
         | (options.execution.memoryBudget
                ? static_cast<std::uint64_t>(QueryFeature::scratchAdmission)
                : 0U);
-    const BtsPluginQueryConfiguration configuration{
-        sizeof(BtsPluginQueryConfiguration),
-        BTS_PLUGIN_STRUCT_VERSION_1,
+    const RgnPluginQueryConfiguration configuration{
+        sizeof(RgnPluginQueryConfiguration),
+        RGN_PLUGIN_STRUCT_VERSION_1,
         abi_detail::writePathPolicy(options, start, goal),
         options.traversal.slopeWeight,
         options.traversal.actionWeight,
         attachedFeatures};
-    BtsPluginPathRequest request{sizeof(BtsPluginPathRequest),
-                                 BTS_PLUGIN_STRUCT_VERSION_1,
+    RgnPluginPathRequest request{sizeof(RgnPluginPathRequest),
+                                 RGN_PLUGIN_STRUCT_VERSION_1,
                                  convert(start),
                                  convert(goal),
                                  convert(options),
-                                 {sizeof(BtsPluginQueryControl),
-                                  BTS_PLUGIN_STRUCT_VERSION_1,
+                                 {sizeof(RgnPluginQueryControl),
+                                  RGN_PLUGIN_STRUCT_VERSION_1,
                                   const_cast<QueryOptions*>(&options),
                                   &pluginQueryCancelled,
                                   remainingTime(options)},
                                  volumeView ? &*volumeView : nullptr,
-                                 {sizeof(BtsPluginPathWriter),
-                                  BTS_PLUGIN_STRUCT_VERSION_1,
+                                 {sizeof(RgnPluginPathWriter),
+                                  RGN_PLUGIN_STRUCT_VERSION_1,
                                   &state,
                                   &appendPluginPathPoint,
                                   &setPluginPathSummary},
                                  &configuration,
                                  &services.view()};
-    BtsPluginPathStatus pluginStatus = BTS_PLUGIN_PATH_INVALID_REQUEST;
+    RgnPluginPathStatus pluginStatus = RGN_PLUGIN_PATH_INVALID_REQUEST;
     try {
         pluginStatus = descriptor.plan(descriptor.user_data, &request);
     } catch (...) {
@@ -400,7 +400,7 @@ PathResult runPluginPlanner(const BtsPluginPlannerDescriptor& descriptor,
 
 class PluginTraversalCost final : public NavigationPathTraversalCostCalculator {
 public:
-    PluginTraversalCost(BtsPluginTraversalCostDescriptor descriptor,
+    PluginTraversalCost(RgnPluginTraversalCostDescriptor descriptor,
                         std::shared_ptr<PluginLifetime> lifetime)
         : descriptor_(descriptor), lifetime_(std::move(lifetime)) {}
 
@@ -417,13 +417,13 @@ public:
     }
 
 private:
-    BtsPluginTraversalCostDescriptor descriptor_{};
+    RgnPluginTraversalCostDescriptor descriptor_{};
     std::shared_ptr<PluginLifetime> lifetime_;
 };
 
 class PluginConstraint final : public NavigationQueryFilter {
 public:
-    PluginConstraint(BtsPluginConstraintDescriptor descriptor,
+    PluginConstraint(RgnPluginConstraintDescriptor descriptor,
                      std::shared_ptr<PluginLifetime> lifetime)
         : descriptor_(descriptor), lifetime_(std::move(lifetime)) {}
 
@@ -451,13 +451,13 @@ public:
     }
 
 private:
-    BtsPluginConstraintDescriptor descriptor_{};
+    RgnPluginConstraintDescriptor descriptor_{};
     std::shared_ptr<PluginLifetime> lifetime_;
 };
 
 class PluginHeuristic final : public NavigationPathHeuristicCalculator {
 public:
-    PluginHeuristic(BtsPluginHeuristicDescriptor descriptor,
+    PluginHeuristic(RgnPluginHeuristicDescriptor descriptor,
                     std::shared_ptr<PluginLifetime> lifetime)
         : descriptor_(descriptor), lifetime_(std::move(lifetime)) {}
 
@@ -472,13 +472,13 @@ public:
     }
 
 private:
-    BtsPluginHeuristicDescriptor descriptor_{};
+    RgnPluginHeuristicDescriptor descriptor_{};
     std::shared_ptr<PluginLifetime> lifetime_;
 };
 
 class PluginGeometry final : public GeometryProvider {
 public:
-    PluginGeometry(BtsPluginGeometryDescriptor descriptor, std::shared_ptr<PluginLifetime> lifetime)
+    PluginGeometry(RgnPluginGeometryDescriptor descriptor, std::shared_ptr<PluginLifetime> lifetime)
         : descriptor_(descriptor), lifetime_(std::move(lifetime)) {}
 
     void forEachTriangle(const std::function<void(const Triangle&)>& visitor) const override {
@@ -486,23 +486,23 @@ public:
             const std::function<void(const Triangle&)>* visitor{};
             bool failed{};
         } visitorContext{&visitor, false};
-        const auto bridge = [](void* raw, const BtsPluginTriangle* triangle) {
+        const auto bridge = [](void* raw, const RgnPluginTriangle* triangle) {
             auto* selected = static_cast<VisitorContext*>(raw);
             if (!selected || !triangle || selected->failed)
-                return BtsPluginStatus{BTS_PLUGIN_INVALID_ARGUMENT};
+                return RgnPluginStatus{RGN_PLUGIN_INVALID_ARGUMENT};
             const Triangle convertedTriangle{
                 convert(triangle->a), convert(triangle->b), convert(triangle->c)};
             if (!convertedTriangle.a.finite() || !convertedTriangle.b.finite()
                 || !convertedTriangle.c.finite()) {
                 selected->failed = true;
-                return BtsPluginStatus{BTS_PLUGIN_INVALID_ARGUMENT};
+                return RgnPluginStatus{RGN_PLUGIN_INVALID_ARGUMENT};
             }
             try {
                 (*selected->visitor)(convertedTriangle);
-                return BtsPluginStatus{BTS_PLUGIN_SUCCESS};
+                return RgnPluginStatus{RGN_PLUGIN_SUCCESS};
             } catch (...) {
                 selected->failed = true;
-                return BtsPluginStatus{BTS_PLUGIN_INTERNAL_ERROR};
+                return RgnPluginStatus{RGN_PLUGIN_INTERNAL_ERROR};
             }
         };
         try {
@@ -516,13 +516,13 @@ public:
     }
 
 private:
-    BtsPluginGeometryDescriptor descriptor_{};
+    RgnPluginGeometryDescriptor descriptor_{};
     std::shared_ptr<PluginLifetime> lifetime_;
 };
 
-BtsPluginActionContext convert(const NavigationActionContext& context) noexcept {
-    return {sizeof(BtsPluginActionContext),
-            BTS_PLUGIN_STRUCT_VERSION_1,
+RgnPluginActionContext convert(const NavigationActionContext& context) noexcept {
+    return {sizeof(RgnPluginActionContext),
+            RGN_PLUGIN_STRUCT_VERSION_1,
             context.execution,
             context.request,
             context.traversal.transition,
@@ -535,13 +535,13 @@ BtsPluginActionContext convert(const NavigationActionContext& context) noexcept 
             context.elapsedSeconds};
 }
 
-NavigationActionStatus convertActionStatus(BtsPluginActionStatus status) noexcept {
+NavigationActionStatus convertActionStatus(RgnPluginActionStatus status) noexcept {
     switch (status) {
-        case BTS_PLUGIN_ACTION_RUNNING:
+        case RGN_PLUGIN_ACTION_RUNNING:
             return NavigationActionStatus::running;
-        case BTS_PLUGIN_ACTION_SUCCEEDED:
+        case RGN_PLUGIN_ACTION_SUCCEEDED:
             return NavigationActionStatus::succeeded;
-        case BTS_PLUGIN_ACTION_CANCELLED:
+        case RGN_PLUGIN_ACTION_CANCELLED:
             return NavigationActionStatus::cancelled;
         default:
             return NavigationActionStatus::failed;
@@ -550,7 +550,7 @@ NavigationActionStatus convertActionStatus(BtsPluginActionStatus status) noexcep
 
 class PluginActionHandler final : public INavigationActionHandler {
 public:
-    PluginActionHandler(BtsPluginActionDescriptor descriptor,
+    PluginActionHandler(RgnPluginActionDescriptor descriptor,
                         std::shared_ptr<PluginLifetime> lifetime)
         : descriptor_(descriptor), lifetime_(std::move(lifetime)) {
         try {
@@ -611,7 +611,7 @@ public:
     }
 
 private:
-    BtsPluginActionDescriptor descriptor_{};
+    RgnPluginActionDescriptor descriptor_{};
     std::shared_ptr<PluginLifetime> lifetime_;
     void* instance_{};
 };
@@ -640,18 +640,18 @@ struct LoadingContext;
 
 } // namespace
 
-BtsPluginStatus plugin_detail::writePathResult(const BtsPluginPathRequest* request,
+RgnPluginStatus plugin_detail::writePathResult(const RgnPluginPathRequest* request,
                                                const Path* path) {
-    if (!request || request->struct_size < offsetof(BtsPluginPathRequest, configuration)
-        || request->struct_version != BTS_PLUGIN_STRUCT_VERSION_1
+    if (!request || request->struct_size < offsetof(RgnPluginPathRequest, configuration)
+        || request->struct_version != RGN_PLUGIN_STRUCT_VERSION_1
         || request->writer.append != &appendPluginPathPoint
         || request->writer.set_summary != &setPluginPathSummary || !request->writer.context)
-        return BTS_PLUGIN_INVALID_ARGUMENT;
+        return RGN_PLUGIN_INVALID_ARGUMENT;
     auto& state = *static_cast<PluginPathWriteState*>(request->writer.context);
     if (state.invalid || state.complete || state.hasSummary || !state.path.empty() || !path
         || path->empty() || path->points.size() > maximumPluginPathPoints) {
         state.invalid = true;
-        return BTS_PLUGIN_INVALID_ARGUMENT;
+        return RGN_PLUGIN_INVALID_ARGUMENT;
     }
     // A Volume planner cannot silently relabel a route from a different generation.
     if (state.volume
@@ -662,21 +662,21 @@ BtsPluginStatus plugin_detail::writePathResult(const BtsPluginPathRequest* reque
                                    && revision.revision == state.volume->revision();
                         })) {
         state.invalid = true;
-        return BTS_PLUGIN_INVALID_ARGUMENT;
+        return RGN_PLUGIN_INVALID_ARGUMENT;
     }
     try {
         Path copy = *path;
         state.path = std::move(copy);
         state.complete = true;
         state.hasSummary = true;
-        return BTS_PLUGIN_SUCCESS;
+        return RGN_PLUGIN_SUCCESS;
     } catch (...) {
         state.invalid = true;
-        return BTS_PLUGIN_INTERNAL_ERROR;
+        return RGN_PLUGIN_INTERNAL_ERROR;
     }
 }
 
-PathResult plugin_detail::invokePlanner(const BtsPluginPlannerDescriptor& descriptor,
+PathResult plugin_detail::invokePlanner(const RgnPluginPlannerDescriptor& descriptor,
                                         const Volume* volume,
                                         Vec3 start,
                                         Vec3 goal,
@@ -704,10 +704,10 @@ struct LoadingContext {
     std::string failure;
 };
 
-BtsPluginStatus failRegistration(LoadingContext* context, std::string message) {
+RgnPluginStatus failRegistration(LoadingContext* context, std::string message) {
     if (context && context->failure.empty())
         context->failure = std::move(message);
-    return BTS_PLUGIN_REGISTRATION_FAILED;
+    return RGN_PLUGIN_REGISTRATION_FAILED;
 }
 
 bool prepareRegistration(void* raw, LoadingContext*& context, std::uint64_t* extension) {
@@ -719,8 +719,8 @@ bool prepareRegistration(void* raw, LoadingContext*& context, std::uint64_t* ext
     return true;
 }
 
-BtsPluginStatus
-registerPlanner(void* raw, const BtsPluginPlannerDescriptor* descriptor, std::uint64_t* extension) {
+RgnPluginStatus
+registerPlanner(void* raw, const RgnPluginPlannerDescriptor* descriptor, std::uint64_t* extension) {
     LoadingContext* context{};
     if (!prepareRegistration(raw, context, extension)
         || !validStructure(descriptor, plannerDescriptorV1Size) || !descriptor->plan
@@ -735,13 +735,13 @@ registerPlanner(void* raw, const BtsPluginPlannerDescriptor* descriptor, std::ui
     if (!handle)
         return failRegistration(context, "planner registration failed");
     context->plugin->extensions.planners.push_back(*handle);
-    context->plugin->registeredCapabilities |= BTS_PLUGIN_CAPABILITY_PLANNER;
+    context->plugin->registeredCapabilities |= RGN_PLUGIN_CAPABILITY_PLANNER;
     *extension = encodeHandle(handle->index(), handle->generation());
-    return BTS_PLUGIN_SUCCESS;
+    return RGN_PLUGIN_SUCCESS;
 }
 
-BtsPluginStatus registerTraversalCost(void* raw,
-                                      const BtsPluginTraversalCostDescriptor* descriptor,
+RgnPluginStatus registerTraversalCost(void* raw,
+                                      const RgnPluginTraversalCostDescriptor* descriptor,
                                       std::uint64_t* extension) {
     LoadingContext* context{};
     if (!prepareRegistration(raw, context, extension)
@@ -755,13 +755,13 @@ BtsPluginStatus registerTraversalCost(void* raw,
     if (!handle)
         return failRegistration(context, "traversal-cost registration failed");
     context->plugin->extensions.costs.push_back(*handle);
-    context->plugin->registeredCapabilities |= BTS_PLUGIN_CAPABILITY_TRAVERSAL_COST;
+    context->plugin->registeredCapabilities |= RGN_PLUGIN_CAPABILITY_TRAVERSAL_COST;
     *extension = encodeHandle(handle->index(), handle->generation());
-    return BTS_PLUGIN_SUCCESS;
+    return RGN_PLUGIN_SUCCESS;
 }
 
-BtsPluginStatus registerConstraint(void* raw,
-                                   const BtsPluginConstraintDescriptor* descriptor,
+RgnPluginStatus registerConstraint(void* raw,
+                                   const RgnPluginConstraintDescriptor* descriptor,
                                    std::uint64_t* extension) {
     LoadingContext* context{};
     if (!prepareRegistration(raw, context, extension)
@@ -775,13 +775,13 @@ BtsPluginStatus registerConstraint(void* raw,
     if (!handle)
         return failRegistration(context, "constraint registration failed");
     context->plugin->extensions.constraints.push_back(*handle);
-    context->plugin->registeredCapabilities |= BTS_PLUGIN_CAPABILITY_CONSTRAINT;
+    context->plugin->registeredCapabilities |= RGN_PLUGIN_CAPABILITY_CONSTRAINT;
     *extension = encodeHandle(handle->index(), handle->generation());
-    return BTS_PLUGIN_SUCCESS;
+    return RGN_PLUGIN_SUCCESS;
 }
 
-BtsPluginStatus registerHeuristic(void* raw,
-                                  const BtsPluginHeuristicDescriptor* descriptor,
+RgnPluginStatus registerHeuristic(void* raw,
+                                  const RgnPluginHeuristicDescriptor* descriptor,
                                   std::uint64_t* extension) {
     LoadingContext* context{};
     if (!prepareRegistration(raw, context, extension)
@@ -795,13 +795,13 @@ BtsPluginStatus registerHeuristic(void* raw,
     if (!handle)
         return failRegistration(context, "heuristic registration failed");
     context->plugin->extensions.heuristics.push_back(*handle);
-    context->plugin->registeredCapabilities |= BTS_PLUGIN_CAPABILITY_HEURISTIC;
+    context->plugin->registeredCapabilities |= RGN_PLUGIN_CAPABILITY_HEURISTIC;
     *extension = encodeHandle(handle->index(), handle->generation());
-    return BTS_PLUGIN_SUCCESS;
+    return RGN_PLUGIN_SUCCESS;
 }
 
-BtsPluginStatus registerProvider(void* raw,
-                                 const BtsPluginProviderDescriptor* descriptor,
+RgnPluginStatus registerProvider(void* raw,
+                                 const RgnPluginProviderDescriptor* descriptor,
                                  std::uint64_t* extension) {
     LoadingContext* context{};
     if (!prepareRegistration(raw, context, extension)
@@ -818,13 +818,13 @@ BtsPluginStatus registerProvider(void* raw,
     if (!handle)
         return failRegistration(context, "provider registration failed");
     context->plugin->extensions.providers.push_back(*handle);
-    context->plugin->registeredCapabilities |= BTS_PLUGIN_CAPABILITY_PROVIDER;
+    context->plugin->registeredCapabilities |= RGN_PLUGIN_CAPABILITY_PROVIDER;
     *extension = encodeHandle(handle->index(), handle->generation());
-    return BTS_PLUGIN_SUCCESS;
+    return RGN_PLUGIN_SUCCESS;
 }
 
-BtsPluginStatus registerGeometry(void* raw,
-                                 const BtsPluginGeometryDescriptor* descriptor,
+RgnPluginStatus registerGeometry(void* raw,
+                                 const RgnPluginGeometryDescriptor* descriptor,
                                  std::uint64_t* extension) {
     LoadingContext* context{};
     if (!prepareRegistration(raw, context, extension)
@@ -833,13 +833,13 @@ BtsPluginStatus registerGeometry(void* raw,
         return failRegistration(context, "invalid geometry descriptor");
     auto adapter = std::make_shared<PluginGeometry>(*descriptor, context->plugin->lifetime);
     context->plugin->extensions.geometry.push_back(std::move(adapter));
-    context->plugin->registeredCapabilities |= BTS_PLUGIN_CAPABILITY_GEOMETRY;
+    context->plugin->registeredCapabilities |= RGN_PLUGIN_CAPABILITY_GEOMETRY;
     *extension = context->nextExtension->fetch_add(1, std::memory_order_relaxed);
-    return BTS_PLUGIN_SUCCESS;
+    return RGN_PLUGIN_SUCCESS;
 }
 
-BtsPluginStatus
-registerAction(void* raw, const BtsPluginActionDescriptor* descriptor, std::uint64_t* extension) {
+RgnPluginStatus
+registerAction(void* raw, const RgnPluginActionDescriptor* descriptor, std::uint64_t* extension) {
     LoadingContext* context{};
     if (!prepareRegistration(raw, context, extension) || !context->services.actions
         || !validStructure(descriptor, actionDescriptorV1Size) || descriptor->action == 0
@@ -850,7 +850,7 @@ registerAction(void* raw, const BtsPluginActionDescriptor* descriptor, std::uint
         return failRegistration(context, "invalid action descriptor");
     const NavAction action = NavAction::fromValue(descriptor->action);
     const auto lifetime = context->plugin->lifetime;
-    const BtsPluginActionDescriptor copied = *descriptor;
+    const RgnPluginActionDescriptor copied = *descriptor;
     NavigationActionRegistration registration;
     registration.capacity = static_cast<std::size_t>(descriptor->capacity);
     registration.factory = [copied, lifetime] {
@@ -861,13 +861,13 @@ registerAction(void* raw, const BtsPluginActionDescriptor* descriptor, std::uint
     if (!context->services.actions->registerHandler(action, std::move(registration)))
         return failRegistration(context, "action registration failed");
     context->plugin->extensions.actions.push_back(action);
-    context->plugin->registeredCapabilities |= BTS_PLUGIN_CAPABILITY_ACTION;
+    context->plugin->registeredCapabilities |= RGN_PLUGIN_CAPABILITY_ACTION;
     *extension = context->nextExtension->fetch_add(1, std::memory_order_relaxed);
-    return BTS_PLUGIN_SUCCESS;
+    return RGN_PLUGIN_SUCCESS;
 }
 
-BtsPluginStatus registerMotionModel(void* raw,
-                                    const BtsPluginMotionModelDescriptor* descriptor,
+RgnPluginStatus registerMotionModel(void* raw,
+                                    const RgnPluginMotionModelDescriptor* descriptor,
                                     std::uint64_t* extension) {
     LoadingContext* context{};
     if (!prepareRegistration(raw, context, extension) || !context->services.motionModels
@@ -884,17 +884,17 @@ BtsPluginStatus registerMotionModel(void* raw,
     if (!context->services.motionModels->registerModel(id, std::move(adapter)))
         return failRegistration(context, "motion-model registration failed");
     context->plugin->extensions.motionModels.push_back(id);
-    context->plugin->registeredCapabilities |= BTS_PLUGIN_CAPABILITY_MOTION_MODEL;
+    context->plugin->registeredCapabilities |= RGN_PLUGIN_CAPABILITY_MOTION_MODEL;
     *extension = id.value();
-    return BTS_PLUGIN_SUCCESS;
+    return RGN_PLUGIN_SUCCESS;
 }
 
-BtsPluginHostApi makeHostApi(LoadingContext& context) noexcept {
-    return {sizeof(BtsPluginHostApi),
-            BTS_PLUGIN_STRUCT_VERSION_1,
-            BTS_PLUGIN_API_VERSION_MAJOR,
-            BTS_PLUGIN_API_VERSION_MINOR,
-            BTS_PLUGIN_API_VERSION_PATCH,
+RgnPluginHostApi makeHostApi(LoadingContext& context) noexcept {
+    return {sizeof(RgnPluginHostApi),
+            RGN_PLUGIN_STRUCT_VERSION_1,
+            RGN_PLUGIN_API_VERSION_MAJOR,
+            RGN_PLUGIN_API_VERSION_MINOR,
+            RGN_PLUGIN_API_VERSION_PATCH,
             &context,
             &registerPlanner,
             &registerTraversalCost,
@@ -981,14 +981,14 @@ NavigationPluginLoadResult NavigationPluginHost::load(const std::filesystem::pat
     auto library = std::make_shared<DynamicLibrary>(path);
     if (!library->valid())
         return {{}, NavigationPluginLoadError::openFailed, library->error()};
-    const auto query = library->symbol<BtsPluginGetDescriptorFunction>("bts_plugin_get_descriptor");
+    const auto query = library->symbol<RgnPluginGetDescriptorFunction>("rgn_plugin_get_descriptor");
     if (!query)
         return {{},
                 NavigationPluginLoadError::entryPointMissing,
-                "bts_plugin_get_descriptor is not exported"};
+                "rgn_plugin_get_descriptor is not exported"};
 
-    BtsPluginDescriptor descriptor = BTS_PLUGIN_DESCRIPTOR_INIT;
-    BtsPluginStatus queryStatus = BTS_PLUGIN_INTERNAL_ERROR;
+    RgnPluginDescriptor descriptor = RGN_PLUGIN_DESCRIPTOR_INIT;
+    RgnPluginStatus queryStatus = RGN_PLUGIN_INTERNAL_ERROR;
     try {
         queryStatus = query(&descriptor);
     } catch (...) {
@@ -996,12 +996,12 @@ NavigationPluginLoadResult NavigationPluginHost::load(const std::filesystem::pat
                 NavigationPluginLoadError::invalidDescriptor,
                 "plugin descriptor query threw an exception"};
     }
-    if (queryStatus != BTS_PLUGIN_SUCCESS || !validStructure(&descriptor, pluginDescriptorV1Size))
+    if (queryStatus != RGN_PLUGIN_SUCCESS || !validStructure(&descriptor, pluginDescriptorV1Size))
         return {{},
                 NavigationPluginLoadError::invalidDescriptor,
                 "plugin returned an invalid descriptor"};
-    if (descriptor.required_api_major != BTS_PLUGIN_API_VERSION_MAJOR
-        || descriptor.required_api_minor > BTS_PLUGIN_API_VERSION_MINOR)
+    if (descriptor.required_api_major != RGN_PLUGIN_API_VERSION_MAJOR
+        || descriptor.required_api_minor > RGN_PLUGIN_API_VERSION_MINOR)
         return {{},
                 NavigationPluginLoadError::incompatibleApi,
                 "plugin requires an incompatible host API"};
@@ -1085,14 +1085,14 @@ NavigationPluginLoadResult NavigationPluginHost::load(const std::filesystem::pat
         }
     } rollback{impl_->services, state.get()};
     LoadingContext loading{impl_->services, &impl_->nextExtension, state.get(), {}};
-    const BtsPluginHostApi hostApi = makeHostApi(loading);
-    BtsPluginStatus loadStatus = BTS_PLUGIN_INTERNAL_ERROR;
+    const RgnPluginHostApi hostApi = makeHostApi(loading);
+    RgnPluginStatus loadStatus = RGN_PLUGIN_INTERNAL_ERROR;
     try {
         loadStatus = descriptor.load(&hostApi, descriptor.plugin_data);
     } catch (...) {
         loading.failure = "plugin load callback threw an exception";
     }
-    if (loadStatus != BTS_PLUGIN_SUCCESS || !loading.failure.empty()) {
+    if (loadStatus != RGN_PLUGIN_SUCCESS || !loading.failure.empty()) {
         rollback.rollback();
         NavigationPluginLoadResult failure{{},
                                            NavigationPluginLoadError::initializationFailed,
@@ -1181,4 +1181,4 @@ std::vector<NavigationPluginInfo> NavigationPluginHost::plugins() const {
     return result;
 }
 
-} // namespace beyond_the_stars
+} // namespace rgn

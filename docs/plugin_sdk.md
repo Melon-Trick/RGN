@@ -1,7 +1,7 @@
-# BeyondTheStars Native Plugin SDK
+# RGN Native Plugin SDK
 
 The Native Plugin SDK lets an application extend the navigation stack without
-linking plugin code into `BeyondTheStars::Native` and without exposing C++ ABI,
+linking plugin code into `RGN::Native` and without exposing C++ ABI,
 STL, allocator, exception or compiler-specific vtable contracts across the
 shared-library boundary.
 
@@ -10,36 +10,36 @@ shared-library boundary.
 Plugin shared libraries compile against the header-only target:
 
 ```cmake
-find_package(BeyondTheStars CONFIG REQUIRED)
+find_package(RGN CONFIG REQUIRED)
 
 add_library(my_navigation_plugin MODULE plugin.c)
-target_link_libraries(my_navigation_plugin PRIVATE BeyondTheStars::PluginSDK)
+target_link_libraries(my_navigation_plugin PRIVATE RGN::PluginSDK)
 set_target_properties(my_navigation_plugin PROPERTIES PREFIX "")
 ```
 
 The host application links the runtime normally:
 
 ```cmake
-target_link_libraries(my_application PRIVATE BeyondTheStars::Native)
+target_link_libraries(my_application PRIVATE RGN::Native)
 ```
 
 A plugin exports one C entry point:
 
 ```c
-#include <beyond_the_stars/plugin_api.h>
+#include <rgn/plugin_api.h>
 
-BTS_PLUGIN_EXPORT BtsPluginStatus BTS_PLUGIN_CALL bts_plugin_get_descriptor(
-    BtsPluginDescriptor* descriptor) {
-    BtsPluginDescriptor value = BTS_PLUGIN_DESCRIPTOR_INIT;
-    value.id = (BtsPluginStringView)BTS_PLUGIN_STRING_LITERAL(
+RGN_PLUGIN_EXPORT RgnPluginStatus RGN_PLUGIN_CALL rgn_plugin_get_descriptor(
+    RgnPluginDescriptor* descriptor) {
+    RgnPluginDescriptor value = RGN_PLUGIN_DESCRIPTOR_INIT;
+    value.id = (RgnPluginStringView)RGN_PLUGIN_STRING_LITERAL(
         "studio.project.navigation");
-    value.name = (BtsPluginStringView)BTS_PLUGIN_STRING_LITERAL(
+    value.name = (RgnPluginStringView)RGN_PLUGIN_STRING_LITERAL(
         "Project navigation extensions");
     value.version_major = 1;
-    value.capabilities = BTS_PLUGIN_CAPABILITY_PLANNER;
+    value.capabilities = RGN_PLUGIN_CAPABILITY_PLANNER;
     value.load = load_plugin;
     *descriptor = value;
-    return BTS_PLUGIN_SUCCESS;
+    return RGN_PLUGIN_SUCCESS;
 }
 ```
 
@@ -125,7 +125,7 @@ metadata and every extension descriptor. If any callback or registration fails,
 all earlier registrations from that load are rolled back before the library is
 released.
 
-Registration callbacks and the `BtsPluginHostApi` table are valid only for the
+Registration callbacks and the `RgnPluginHostApi` table are valid only for the
 duration of the plugin's synchronous `load` callback. Request, volume, writer
 and action-context pointers are similarly callback-scoped and must never be
 retained. The host does not hold its discovery lock while calling plugin code or

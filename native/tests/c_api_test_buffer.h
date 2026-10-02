@@ -8,7 +8,7 @@
 // never by accessing members through a pointer whose allocation cannot hold that object. Keeping
 // the allocation short lets sanitizers/Memcheck detect reads or writes into the omitted tail.
 static inline void*
-bts_test_copy_prefix(const void* source, size_t source_size, size_t prefix_size) {
+rgn_test_copy_prefix(const void* source, size_t source_size, size_t prefix_size) {
     if (!source || prefix_size == 0 || prefix_size > source_size)
         return NULL;
     void* buffer = malloc(prefix_size);

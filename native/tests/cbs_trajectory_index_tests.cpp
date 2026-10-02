@@ -1,9 +1,9 @@
-#include <beyond_the_stars/motion/control/reservation_departure_options.h>
-#include <beyond_the_stars/motion/control/reservation_relative_conflicts.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/coordination/continuous_reservation_collision.h>
-#include <beyond_the_stars/planning/coordination/navigation_reservations.h>
-#include <beyond_the_stars/planning/coordination/reservation_trajectory_index.h>
+#include <rgn/motion/control/reservation_departure_options.h>
+#include <rgn/motion/control/reservation_relative_conflicts.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/coordination/continuous_reservation_collision.h>
+#include <rgn/planning/coordination/navigation_reservations.h>
+#include <rgn/planning/coordination/reservation_trajectory_index.h>
 
 #include <cmath>
 #include <cstddef>
@@ -16,8 +16,8 @@
 #include <stdexcept>
 #include <vector>
 
-using namespace beyond_the_stars;
-using namespace beyond_the_stars::coordination_detail;
+using namespace rgn;
+using namespace rgn::coordination_detail;
 namespace {
 using Points = std::vector<NavigationTimedPoint>;
 Points shifted(const Points& source, double delay, bool held) {

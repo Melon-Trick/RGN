@@ -1,10 +1,10 @@
-#include <beyond_the_stars/engine/navigation_engine.h>
-#include <beyond_the_stars/framework/memory/retained_memory_budget.h>
-#include <beyond_the_stars/navigation/providers/volume_navigation_provider.h>
-#include <beyond_the_stars/planning/incremental/navigation_domain_routes.h>
-#include <beyond_the_stars/planning/incremental/navigation_provider_routes.h>
-#include <beyond_the_stars/planning/search/navigation_query_filter.h>
-#include <beyond_the_stars/world/volume/volume.h>
+#include <rgn/engine/navigation_engine.h>
+#include <rgn/framework/memory/retained_memory_budget.h>
+#include <rgn/navigation/providers/volume_navigation_provider.h>
+#include <rgn/planning/incremental/navigation_domain_routes.h>
+#include <rgn/planning/incremental/navigation_provider_routes.h>
+#include <rgn/planning/search/navigation_query_filter.h>
+#include <rgn/world/volume/volume.h>
 
 #include <atomic>
 #include <chrono>
@@ -15,15 +15,15 @@
 #include <memory>
 #include <stdexcept>
 
-#include "beyond_the_stars/engine/navigation_engine_runtime.h"
-#include "beyond_the_stars/engine/navigation_engine_settings.h"
-#include "beyond_the_stars/navigation/foundation/navigation_types.h"
-#include "beyond_the_stars/planning/core/navigation_pathing_types.h"
-#include "beyond_the_stars/planning/core/query_options.h"
-#include "beyond_the_stars/planning/incremental/navigation_incremental_routes.h"
-#include "beyond_the_stars/world/volume/volume_build_settings.h"
+#include "rgn/engine/navigation_engine_runtime.h"
+#include "rgn/engine/navigation_engine_settings.h"
+#include "rgn/navigation/foundation/navigation_types.h"
+#include "rgn/planning/core/navigation_pathing_types.h"
+#include "rgn/planning/core/query_options.h"
+#include "rgn/planning/incremental/navigation_incremental_routes.h"
+#include "rgn/world/volume/volume_build_settings.h"
 
-using namespace beyond_the_stars;
+using namespace rgn;
 namespace {
 void require(bool value, const char* message) {
     if (!value)

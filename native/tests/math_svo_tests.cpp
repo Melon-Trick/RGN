@@ -1,4 +1,4 @@
-#include <beyond_the_stars/navigation/navigation.h>
+#include <rgn/navigation/navigation.h>
 
 #include <array>
 #include <cmath>
@@ -20,7 +20,7 @@ bool require(bool condition, const char* message) {
 }
 
 bool packedOccupancyAndRegions() {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     // Test every byte mask and every possible child input, including invalid indices.
     for (unsigned mask = 0; mask < 256; ++mask) {
         NavigationNode node;
@@ -64,7 +64,7 @@ bool packedOccupancyAndRegions() {
 } // namespace
 
 int main() {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     bool ok = packedOccupancyAndRegions();
     const NodeAddress address{3, 1234, 27};
     ok &= require(NodeAddress{address.packed()} == address, "packed address must round-trip");
@@ -351,8 +351,8 @@ int main() {
     std::stringstream storage(std::ios::in | std::ios::out | std::ios::binary);
     ok &= require(built.volume->serialize(storage), "bounded SVO serialization must succeed");
     const std::string encodedVolume = storage.str();
-    ok &= require(encodedVolume.size() >= 8 && encodedVolume.substr(0, 8) == "BTSVOL01",
-                  "new volume archives must use the BeyondTheStars magic");
+    ok &= require(encodedVolume.size() >= 8 && encodedVolume.substr(0, 8) == "RGNVOL01",
+                  "new volume archives must use the RGN magic");
     ok &= require(encodedVolume.size() >= 12 && static_cast<unsigned char>(encodedVolume[8]) == 2U
                       && encodedVolume[9] == 0 && encodedVolume[10] == 0 && encodedVolume[11] == 0,
                   "shared binary primitives must encode integers little-endian");
@@ -376,6 +376,13 @@ int main() {
     ok &= require(rejected.error == BuildError::invalidData,
                   "deserialization must enforce allocation limits");
     std::string legacyVolume = encodedVolume;
+    legacyVolume.replace(0, 8, "BTSVOL01");
+    std::istringstream previousVolumeStorage(legacyVolume, std::ios::in | std::ios::binary);
+    const auto previousVolume = Volume::deserialize(previousVolumeStorage, {1024, 1024});
+    ok &= require(previousVolume && previousVolume.volume->id() == built.volume->id()
+                      && previousVolume.volume->stats().occupiedVoxelCount
+                             == built.volume->stats().occupiedVoxelCount,
+                  "pre-rename volume archives must preserve identity and occupancy");
     legacyVolume.replace(0, 8, "NAV3DSVO");
     std::istringstream legacyStorage(legacyVolume, std::ios::in | std::ios::binary);
     ok &= require(static_cast<bool>(Volume::deserialize(legacyStorage, {1024, 1024})),
@@ -399,8 +406,8 @@ int main() {
     std::stringstream chunkStorage(std::ios::in | std::ios::out | std::ios::binary);
     ok &= require(chunk.serialize(chunkStorage), "data chunk serialization must succeed");
     const std::string encodedChunk = chunkStorage.str();
-    ok &= require(encodedChunk.size() >= 8 && encodedChunk.substr(0, 8) == "BTSCHK01",
-                  "new chunk archives must use the BeyondTheStars magic");
+    ok &= require(encodedChunk.size() >= 8 && encodedChunk.substr(0, 8) == "RGNCHK01",
+                  "new chunk archives must use the RGN magic");
     chunkStorage.seekg(0);
     const auto restoredChunk =
         NavigationChunk::deserialize(chunkStorage, {4, 16, 32, {1024, 1024}});
@@ -408,6 +415,13 @@ int main() {
                       && restoredChunk->boundaryVoxel(edgeCode) != nullptr,
                   "bounded data chunk deserialization must restore volume and edge data");
     std::string legacyChunk = encodedChunk;
+    legacyChunk.replace(0, 8, "BTSCHK01");
+    std::istringstream previousChunkStorage(legacyChunk, std::ios::in | std::ios::binary);
+    const auto previousChunk =
+        NavigationChunk::deserialize(previousChunkStorage, {4, 16, 32, {1024, 1024}});
+    ok &= require(previousChunk && previousChunk->volumes().size() == 1
+                      && previousChunk->boundaryVoxel(edgeCode) != nullptr,
+                  "pre-rename chunk archives must preserve volume and edge data");
     legacyChunk.replace(0, 8, "N3DCHNK1");
     std::istringstream legacyChunkStorage(legacyChunk, std::ios::in | std::ios::binary);
     ok &= require(

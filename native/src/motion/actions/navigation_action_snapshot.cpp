@@ -1,4 +1,4 @@
-#include <beyond_the_stars/motion/actions/navigation_action_system.h>
+#include <rgn/motion/actions/navigation_action_system.h>
 
 #include <algorithm>
 #include <memory>
@@ -6,7 +6,7 @@
 #include <optional>
 #include <utility>
 
-namespace beyond_the_stars {
+namespace rgn {
 bool NavigationActionSystem::snapshotExternalTo(
     NavigationActionSystem& target, std::optional<NavigationActionExecutionId> execution) const {
     if (&target == this)
@@ -46,4 +46,4 @@ bool NavigationActionSystem::snapshotExternalTo(
     target.nextExecutionId_ = nextExecutionId_;
     return true;
 }
-} // namespace beyond_the_stars
+} // namespace rgn

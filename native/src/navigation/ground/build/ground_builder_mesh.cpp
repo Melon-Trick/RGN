@@ -1,6 +1,6 @@
 //
 // Copyright (c) 2009-2010 Mikko Mononen memon@inside.org
-// Substantially modified by BeyondTheStars contributors in 2026.
+// Substantially modified by RGN contributors in 2026.
 //
 // This software is provided 'as-is', without any express or implied
 // warranty.  In no event will the authors be held liable for any damages
@@ -23,23 +23,23 @@
 #include "ground_builder_assertions.h"
 #include "ground_builder_mesh_internal.h"
 
-using btsGroundBuildMeshInternal::bufferAt;
-using btsGroundBuildMeshInternal::bufferCount;
+using rgnGroundBuildMeshInternal::bufferAt;
+using rgnGroundBuildMeshInternal::bufferCount;
 
 /// @par
 ///
-/// @note If the mesh data is to be used to construct a BTS Ground Query navigation mesh, then the upper
-/// limit must be restricted to <= #BTS_GROUND_QUERY_VERTS_PER_POLYGON.
+/// @note If the mesh data is to be used to construct a RGN Ground Query navigation mesh, then the upper
+/// limit must be restricted to <= #RGN_GROUND_QUERY_VERTS_PER_POLYGON.
 ///
-/// @see btsGroundBuildAllocPolyMesh, btsGroundBuildContourSet, btsGroundBuildPolyMesh, btsGroundBuildConfig
-bool btsGroundBuildBuildPolyMesh(btsGroundBuildContext* ctx, const btsGroundBuildContourSet& cset, const int nvp, btsGroundBuildPolyMesh& mesh)
+/// @see rgnGroundBuildAllocPolyMesh, rgnGroundBuildContourSet, rgnGroundBuildPolyMesh, rgnGroundBuildConfig
+bool rgnGroundBuildBuildPolyMesh(rgnGroundBuildContext* ctx, const rgnGroundBuildContourSet& cset, const int nvp, rgnGroundBuildPolyMesh& mesh)
 {
-	btsGroundBuildAssert(ctx);
+	rgnGroundBuildAssert(ctx);
 	
-	btsGroundBuildScopedTimer timer(ctx, BTS_GROUND_BUILD_TIMER_BUILD_POLYMESH);
+	rgnGroundBuildScopedTimer timer(ctx, RGN_GROUND_BUILD_TIMER_BUILD_POLYMESH);
 
-	btsGroundBuildVcopy(mesh.bmin, cset.bmin);
-	btsGroundBuildVcopy(mesh.bmax, cset.bmax);
+	rgnGroundBuildVcopy(mesh.bmin, cset.bmin);
+	rgnGroundBuildVcopy(mesh.bmax, cset.bmax);
 	mesh.cs = cset.cs;
 	mesh.ch = cset.ch;
 	mesh.borderSize = cset.borderSize;
@@ -54,50 +54,50 @@ bool btsGroundBuildBuildPolyMesh(btsGroundBuildContext* ctx, const btsGroundBuil
 		if (cset.conts[i].nverts < 3) continue;
 		maxVertices += cset.conts[i].nverts;
 		maxTris += cset.conts[i].nverts - 2;
-		maxVertsPerCont = btsGroundBuildMax(maxVertsPerCont, cset.conts[i].nverts);
+		maxVertsPerCont = rgnGroundBuildMax(maxVertsPerCont, cset.conts[i].nverts);
 	}
 	
 	if (maxVertices >= 0xfffe)
 	{
-		ctx->log(BTS_GROUND_BUILD_LOG_ERROR, "btsGroundBuildBuildPolyMesh: Too many vertices %d.", maxVertices);
+		ctx->log(RGN_GROUND_BUILD_LOG_ERROR, "rgnGroundBuildBuildPolyMesh: Too many vertices %d.", maxVertices);
 		return false;
 	}
 
-    btsGroundBuildScopedDelete<unsigned char> vflags(
-        static_cast<unsigned char*>(btsGroundBuildAlloc(sizeof(unsigned char) * bufferCount(maxVertices), BTS_GROUND_BUILD_ALLOC_TEMP)));
+    rgnGroundBuildScopedDelete<unsigned char> vflags(
+        static_cast<unsigned char*>(rgnGroundBuildAlloc(sizeof(unsigned char) * bufferCount(maxVertices), RGN_GROUND_BUILD_ALLOC_TEMP)));
     if (!vflags)
 	{
-		ctx->log(BTS_GROUND_BUILD_LOG_ERROR, "btsGroundBuildBuildPolyMesh: Out of memory 'vflags' (%d).", maxVertices);
+		ctx->log(RGN_GROUND_BUILD_LOG_ERROR, "rgnGroundBuildBuildPolyMesh: Out of memory 'vflags' (%d).", maxVertices);
 		return false;
 	}
 	memset(vflags, 0, bufferCount(maxVertices));
 	
-	mesh.verts = static_cast<unsigned short*>(btsGroundBuildAlloc(
-	    sizeof(unsigned short) * bufferCount(maxVertices, 3), BTS_GROUND_BUILD_ALLOC_PERM));
+	mesh.verts = static_cast<unsigned short*>(rgnGroundBuildAlloc(
+	    sizeof(unsigned short) * bufferCount(maxVertices, 3), RGN_GROUND_BUILD_ALLOC_PERM));
 	if (!mesh.verts)
 	{
-		ctx->log(BTS_GROUND_BUILD_LOG_ERROR, "btsGroundBuildBuildPolyMesh: Out of memory 'mesh.verts' (%d).", maxVertices);
+		ctx->log(RGN_GROUND_BUILD_LOG_ERROR, "rgnGroundBuildBuildPolyMesh: Out of memory 'mesh.verts' (%d).", maxVertices);
 		return false;
 	}
-	mesh.polys = static_cast<unsigned short*>(btsGroundBuildAlloc(
-	    sizeof(unsigned short) * bufferCount(maxTris, nvp, 2), BTS_GROUND_BUILD_ALLOC_PERM));
+	mesh.polys = static_cast<unsigned short*>(rgnGroundBuildAlloc(
+	    sizeof(unsigned short) * bufferCount(maxTris, nvp, 2), RGN_GROUND_BUILD_ALLOC_PERM));
 	if (!mesh.polys)
 	{
-		ctx->log(BTS_GROUND_BUILD_LOG_ERROR, "btsGroundBuildBuildPolyMesh: Out of memory 'mesh.polys' (%d).", maxTris*nvp*2);
+		ctx->log(RGN_GROUND_BUILD_LOG_ERROR, "rgnGroundBuildBuildPolyMesh: Out of memory 'mesh.polys' (%d).", maxTris*nvp*2);
 		return false;
 	}
-	mesh.regs = static_cast<unsigned short*>(btsGroundBuildAlloc(
-	    sizeof(unsigned short) * bufferCount(maxTris), BTS_GROUND_BUILD_ALLOC_PERM));
+	mesh.regs = static_cast<unsigned short*>(rgnGroundBuildAlloc(
+	    sizeof(unsigned short) * bufferCount(maxTris), RGN_GROUND_BUILD_ALLOC_PERM));
 	if (!mesh.regs)
 	{
-		ctx->log(BTS_GROUND_BUILD_LOG_ERROR, "btsGroundBuildBuildPolyMesh: Out of memory 'mesh.regs' (%d).", maxTris);
+		ctx->log(RGN_GROUND_BUILD_LOG_ERROR, "rgnGroundBuildBuildPolyMesh: Out of memory 'mesh.regs' (%d).", maxTris);
 		return false;
 	}
-	mesh.areas = static_cast<unsigned char*>(btsGroundBuildAlloc(
-	    sizeof(unsigned char) * bufferCount(maxTris), BTS_GROUND_BUILD_ALLOC_PERM));
+	mesh.areas = static_cast<unsigned char*>(rgnGroundBuildAlloc(
+	    sizeof(unsigned char) * bufferCount(maxTris), RGN_GROUND_BUILD_ALLOC_PERM));
 	if (!mesh.areas)
 	{
-		ctx->log(BTS_GROUND_BUILD_LOG_ERROR, "btsGroundBuildBuildPolyMesh: Out of memory 'mesh.areas' (%d).", maxTris);
+		ctx->log(RGN_GROUND_BUILD_LOG_ERROR, "rgnGroundBuildBuildPolyMesh: Out of memory 'mesh.areas' (%d).", maxTris);
 		return false;
 	}
 	
@@ -111,47 +111,47 @@ bool btsGroundBuildBuildPolyMesh(btsGroundBuildContext* ctx, const btsGroundBuil
 	memset(mesh.regs, 0, sizeof(unsigned short) * bufferCount(maxTris));
 	memset(mesh.areas, 0, sizeof(unsigned char) * bufferCount(maxTris));
 
-    btsGroundBuildScopedDelete<int> nextVert(
-        static_cast<int*>(btsGroundBuildAlloc(sizeof(int) * bufferCount(maxVertices), BTS_GROUND_BUILD_ALLOC_TEMP)));
+    rgnGroundBuildScopedDelete<int> nextVert(
+        static_cast<int*>(rgnGroundBuildAlloc(sizeof(int) * bufferCount(maxVertices), RGN_GROUND_BUILD_ALLOC_TEMP)));
     if (!nextVert)
 	{
-		ctx->log(BTS_GROUND_BUILD_LOG_ERROR, "btsGroundBuildBuildPolyMesh: Out of memory 'nextVert' (%d).", maxVertices);
+		ctx->log(RGN_GROUND_BUILD_LOG_ERROR, "rgnGroundBuildBuildPolyMesh: Out of memory 'nextVert' (%d).", maxVertices);
 		return false;
 	}
 	memset(nextVert, 0, sizeof(int) * bufferCount(maxVertices));
 
-    btsGroundBuildScopedDelete<int> firstVert(
-	    static_cast<int*>(btsGroundBuildAlloc(sizeof(int) * btsGroundBuildMeshInternal::vertexBucketCount,
-	                                          BTS_GROUND_BUILD_ALLOC_TEMP)));
+    rgnGroundBuildScopedDelete<int> firstVert(
+	    static_cast<int*>(rgnGroundBuildAlloc(sizeof(int) * rgnGroundBuildMeshInternal::vertexBucketCount,
+	                                          RGN_GROUND_BUILD_ALLOC_TEMP)));
     if (!firstVert)
 	{
-		ctx->log(BTS_GROUND_BUILD_LOG_ERROR, "btsGroundBuildBuildPolyMesh: Out of memory 'firstVert' (%d).",
-		         btsGroundBuildMeshInternal::vertexBucketCount);
+		ctx->log(RGN_GROUND_BUILD_LOG_ERROR, "rgnGroundBuildBuildPolyMesh: Out of memory 'firstVert' (%d).",
+		         rgnGroundBuildMeshInternal::vertexBucketCount);
 		return false;
 	}
-	for (int i = 0; i < btsGroundBuildMeshInternal::vertexBucketCount; ++i)
+	for (int i = 0; i < rgnGroundBuildMeshInternal::vertexBucketCount; ++i)
 		firstVert[i] = -1;
 
-    btsGroundBuildScopedDelete<int> indices(
-        static_cast<int*>(btsGroundBuildAlloc(sizeof(int) * bufferCount(maxVertsPerCont), BTS_GROUND_BUILD_ALLOC_TEMP)));
+    rgnGroundBuildScopedDelete<int> indices(
+        static_cast<int*>(rgnGroundBuildAlloc(sizeof(int) * bufferCount(maxVertsPerCont), RGN_GROUND_BUILD_ALLOC_TEMP)));
     if (!indices)
 	{
-		ctx->log(BTS_GROUND_BUILD_LOG_ERROR, "btsGroundBuildBuildPolyMesh: Out of memory 'indices' (%d).", maxVertsPerCont);
+		ctx->log(RGN_GROUND_BUILD_LOG_ERROR, "rgnGroundBuildBuildPolyMesh: Out of memory 'indices' (%d).", maxVertsPerCont);
 		return false;
 	}
-    btsGroundBuildScopedDelete<int> tris(
-        static_cast<int*>(btsGroundBuildAlloc(sizeof(int) * bufferCount(maxVertsPerCont, 3), BTS_GROUND_BUILD_ALLOC_TEMP)));
+    rgnGroundBuildScopedDelete<int> tris(
+        static_cast<int*>(rgnGroundBuildAlloc(sizeof(int) * bufferCount(maxVertsPerCont, 3), RGN_GROUND_BUILD_ALLOC_TEMP)));
     if (!tris)
 	{
-		ctx->log(BTS_GROUND_BUILD_LOG_ERROR, "btsGroundBuildBuildPolyMesh: Out of memory 'tris' (%d).", maxVertsPerCont*3);
+		ctx->log(RGN_GROUND_BUILD_LOG_ERROR, "rgnGroundBuildBuildPolyMesh: Out of memory 'tris' (%d).", maxVertsPerCont*3);
 		return false;
 	}
 	int* const triangleBuffer = tris;
-    btsGroundBuildScopedDelete<unsigned short> polys(static_cast<unsigned short*>(
-        btsGroundBuildAlloc(sizeof(unsigned short) * bufferCount(maxVertsPerCont + 1, nvp), BTS_GROUND_BUILD_ALLOC_TEMP)));
+    rgnGroundBuildScopedDelete<unsigned short> polys(static_cast<unsigned short*>(
+        rgnGroundBuildAlloc(sizeof(unsigned short) * bufferCount(maxVertsPerCont + 1, nvp), RGN_GROUND_BUILD_ALLOC_TEMP)));
     if (!polys)
 	{
-		ctx->log(BTS_GROUND_BUILD_LOG_ERROR, "btsGroundBuildBuildPolyMesh: Out of memory 'polys' (%d).", maxVertsPerCont*nvp);
+		ctx->log(RGN_GROUND_BUILD_LOG_ERROR, "rgnGroundBuildBuildPolyMesh: Out of memory 'polys' (%d).", maxVertsPerCont*nvp);
 		return false;
 	}
 	unsigned short* const polygonBuffer = polys;
@@ -159,7 +159,7 @@ bool btsGroundBuildBuildPolyMesh(btsGroundBuildContext* ctx, const btsGroundBuil
 
 	for (int i = 0; i < cset.nconts; ++i)
 	{
-		btsGroundBuildContour& cont = cset.conts[i];
+		rgnGroundBuildContour& cont = cset.conts[i];
 		
 		// Skip null contours.
 		if (cont.nverts < 3)
@@ -169,7 +169,7 @@ bool btsGroundBuildBuildPolyMesh(btsGroundBuildContext* ctx, const btsGroundBuil
 		for (int j = 0; j < cont.nverts; ++j)
 			indices[j] = j;
 			
-		int ntris = btsGroundBuildMeshInternal::triangulate(cont.nverts, cont.verts, &indices[0], &tris[0]);
+		int ntris = rgnGroundBuildMeshInternal::triangulate(cont.nverts, cont.verts, &indices[0], &tris[0]);
 		if (ntris <= 0)
 		{
 			// Bad triangulation, should not happen.
@@ -183,7 +183,7 @@ bool btsGroundBuildBuildPolyMesh(btsGroundBuildContext* ctx, const btsGroundBuil
 				printf("\t\t%d,%d,%d,%d,\n", v[0], v[1], v[2], v[3]);
 			}
 			printf("\t};\n\tconst int nverts = sizeof(verts)/(sizeof(int)*4);\n");*/
-			ctx->log(BTS_GROUND_BUILD_LOG_WARNING, "btsGroundBuildBuildPolyMesh: Bad triangulation Contour %d.", i);
+			ctx->log(RGN_GROUND_BUILD_LOG_WARNING, "rgnGroundBuildBuildPolyMesh: Bad triangulation Contour %d.", i);
 			ntris = -ntris;
 		}
 				
@@ -191,9 +191,9 @@ bool btsGroundBuildBuildPolyMesh(btsGroundBuildContext* ctx, const btsGroundBuil
 		for (int j = 0; j < cont.nverts; ++j)
 		{
 			const int* v = bufferAt(cont.verts, j, 4);
-			indices[j] = btsGroundBuildMeshInternal::addVertex(static_cast<unsigned short>(v[0]), static_cast<unsigned short>(v[1]), static_cast<unsigned short>(v[2]),
+			indices[j] = rgnGroundBuildMeshInternal::addVertex(static_cast<unsigned short>(v[0]), static_cast<unsigned short>(v[1]), static_cast<unsigned short>(v[2]),
 								   mesh.verts, firstVert, nextVert, mesh.nverts);
-			if (v[3] & BTS_GROUND_BUILD_BORDER_VERTEX)
+			if (v[3] & RGN_GROUND_BUILD_BORDER_VERTEX)
 			{
 				// This vertex should be removed.
 				vflags[indices[j]] = 1;
@@ -224,13 +224,13 @@ bool btsGroundBuildBuildPolyMesh(btsGroundBuildContext* ctx, const btsGroundBuil
 			for(;;)
 			{
 				const auto [bestMergeVal, bestPa, bestPb, bestEa, bestEb] =
-                    btsGroundBuildMeshInternal::findBestPolyMerge(polygonBuffer, npolys, mesh.verts, nvp);
+                    rgnGroundBuildMeshInternal::findBestPolyMerge(polygonBuffer, npolys, mesh.verts, nvp);
                 if (bestMergeVal > 0)
 				{
 					// Found best, merge.
 					unsigned short* pa = bufferAt(polygonBuffer, bestPa, nvp);
 					unsigned short* pb = bufferAt(polygonBuffer, bestPb, nvp);
-					btsGroundBuildMeshInternal::mergePolyVerts(pa, pb, bestEa, bestEb, tmpPoly, nvp);
+					rgnGroundBuildMeshInternal::mergePolyVerts(pa, pb, bestEa, bestEb, tmpPoly, nvp);
 					unsigned short* lastPoly = bufferAt(polygonBuffer, npolys - 1, nvp);
 					if (pb != lastPoly)
 						memcpy(pb, lastPoly, sizeof(unsigned short) * bufferCount(nvp));
@@ -256,7 +256,7 @@ bool btsGroundBuildBuildPolyMesh(btsGroundBuildContext* ctx, const btsGroundBuil
 			mesh.npolys++;
 			if (mesh.npolys > maxTris)
 			{
-				ctx->log(BTS_GROUND_BUILD_LOG_ERROR, "btsGroundBuildBuildPolyMesh: Too many polygons %d (max:%d).", mesh.npolys, maxTris);
+				ctx->log(RGN_GROUND_BUILD_LOG_ERROR, "rgnGroundBuildBuildPolyMesh: Too many polygons %d (max:%d).", mesh.npolys, maxTris);
 				return false;
 			}
 		}
@@ -268,12 +268,12 @@ bool btsGroundBuildBuildPolyMesh(btsGroundBuildContext* ctx, const btsGroundBuil
 	{
 		if (vflags[i])
 		{
-			if (!btsGroundBuildMeshInternal::canRemoveVertex(ctx, mesh, static_cast<unsigned short>(i)))
+			if (!rgnGroundBuildMeshInternal::canRemoveVertex(ctx, mesh, static_cast<unsigned short>(i)))
 				continue;
-			if (!btsGroundBuildMeshInternal::removeVertex(ctx, mesh, static_cast<unsigned short>(i), maxTris))
+			if (!rgnGroundBuildMeshInternal::removeVertex(ctx, mesh, static_cast<unsigned short>(i), maxTris))
 			{
 				// Failed to remove vertex
-				ctx->log(BTS_GROUND_BUILD_LOG_ERROR, "btsGroundBuildBuildPolyMesh: Failed to remove edge vertex %d.", i);
+				ctx->log(RGN_GROUND_BUILD_LOG_ERROR, "rgnGroundBuildBuildPolyMesh: Failed to remove edge vertex %d.", i);
 				return false;
 			}
 			// Remove vertex
@@ -286,9 +286,9 @@ bool btsGroundBuildBuildPolyMesh(btsGroundBuildContext* ctx, const btsGroundBuil
 	}
 	
 	// Calculate adjacency.
-	if (!btsGroundBuildMeshInternal::buildMeshAdjacency(mesh.polys, mesh.npolys, mesh.nverts, nvp))
+	if (!rgnGroundBuildMeshInternal::buildMeshAdjacency(mesh.polys, mesh.npolys, mesh.nverts, nvp))
 	{
-		ctx->log(BTS_GROUND_BUILD_LOG_ERROR, "btsGroundBuildBuildPolyMesh: Adjacency failed.");
+		ctx->log(RGN_GROUND_BUILD_LOG_ERROR, "rgnGroundBuildBuildPolyMesh: Adjacency failed.");
 		return false;
 	}
 	
@@ -302,12 +302,12 @@ bool btsGroundBuildBuildPolyMesh(btsGroundBuildContext* ctx, const btsGroundBuil
 			unsigned short* p = bufferAt(mesh.polys, i, 2 * nvp);
 			for (int j = 0; j < nvp; ++j)
 			{
-				if (p[j] == BTS_GROUND_BUILD_MESH_NULL_IDX) break;
+				if (p[j] == RGN_GROUND_BUILD_MESH_NULL_IDX) break;
 				// Skip connected edges.
-				if (p[nvp+j] != BTS_GROUND_BUILD_MESH_NULL_IDX)
+				if (p[nvp+j] != RGN_GROUND_BUILD_MESH_NULL_IDX)
 					continue;
 				int nj = j+1;
-				if (nj >= nvp || p[nj] == BTS_GROUND_BUILD_MESH_NULL_IDX) nj = 0;
+				if (nj >= nvp || p[nj] == RGN_GROUND_BUILD_MESH_NULL_IDX) nj = 0;
 				const unsigned short* va = bufferAt(mesh.verts, static_cast<int>(p[j]), 3);
 				const unsigned short* vb = bufferAt(mesh.verts, static_cast<int>(p[nj]), 3);
 
@@ -324,22 +324,22 @@ bool btsGroundBuildBuildPolyMesh(btsGroundBuildContext* ctx, const btsGroundBuil
 	}
 
 	// Just allocate the mesh flags array. The user is resposible to fill it.
-	mesh.flags = static_cast<unsigned short*>(btsGroundBuildAlloc(
-	    sizeof(unsigned short) * bufferCount(mesh.npolys), BTS_GROUND_BUILD_ALLOC_PERM));
+	mesh.flags = static_cast<unsigned short*>(rgnGroundBuildAlloc(
+	    sizeof(unsigned short) * bufferCount(mesh.npolys), RGN_GROUND_BUILD_ALLOC_PERM));
 	if (!mesh.flags)
 	{
-		ctx->log(BTS_GROUND_BUILD_LOG_ERROR, "btsGroundBuildBuildPolyMesh: Out of memory 'mesh.flags' (%d).", mesh.npolys);
+		ctx->log(RGN_GROUND_BUILD_LOG_ERROR, "rgnGroundBuildBuildPolyMesh: Out of memory 'mesh.flags' (%d).", mesh.npolys);
 		return false;
 	}
 	memset(mesh.flags, 0, sizeof(unsigned short) * bufferCount(mesh.npolys));
 	
 	if (mesh.nverts > 0xffff)
 	{
-		ctx->log(BTS_GROUND_BUILD_LOG_ERROR, "btsGroundBuildBuildPolyMesh: The resulting mesh has too many vertices %d (max %d). Data can be corrupted.", mesh.nverts, 0xffff);
+		ctx->log(RGN_GROUND_BUILD_LOG_ERROR, "rgnGroundBuildBuildPolyMesh: The resulting mesh has too many vertices %d (max %d). Data can be corrupted.", mesh.nverts, 0xffff);
 	}
 	if (mesh.npolys > 0xffff)
 	{
-		ctx->log(BTS_GROUND_BUILD_LOG_ERROR, "btsGroundBuildBuildPolyMesh: The resulting mesh has too many polygons %d (max %d). Data can be corrupted.", mesh.npolys, 0xffff);
+		ctx->log(RGN_GROUND_BUILD_LOG_ERROR, "rgnGroundBuildBuildPolyMesh: The resulting mesh has too many polygons %d (max %d). Data can be corrupted.", mesh.npolys, 0xffff);
 	}
 	
 	return true;

@@ -1,12 +1,12 @@
-#include <beyond_the_stars/engine/world/navigation_snapshot.h>
-#include <beyond_the_stars/engine/world/world_state.h>
-#include <beyond_the_stars/navigation/foundation/navigation_topology.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/planning/core/navigation_planner.h>
-#include <beyond_the_stars/planning/core/query_options.h>
-#include <beyond_the_stars/world/raycasting/navigation_multi_chunk_raycaster.h>
-#include <beyond_the_stars/world/volume/volume.h>
+#include <rgn/engine/world/navigation_snapshot.h>
+#include <rgn/engine/world/world_state.h>
+#include <rgn/navigation/foundation/navigation_topology.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/navigation_planner.h>
+#include <rgn/planning/core/query_options.h>
+#include <rgn/world/raycasting/navigation_multi_chunk_raycaster.h>
+#include <rgn/world/volume/volume.h>
 
 #include <cstddef>
 #include <cstdint>
@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace beyond_the_stars {
+namespace rgn {
 
 struct NavigationSnapshot::Impl {
     Impl(std::uint64_t generation, std::vector<std::shared_ptr<const Volume>> volumes)
@@ -85,4 +85,4 @@ NavigationSnapshot::raycast(Vec3 start, Vec3 end, float radius, bool collectTrav
         impl_->world.volumes(), start, end, radius, collectTraversal);
 }
 
-} // namespace beyond_the_stars
+} // namespace rgn

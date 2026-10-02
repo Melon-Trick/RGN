@@ -1,11 +1,11 @@
-#include <beyond_the_stars/motion/intent/steering_algorithms.h>
+#include <rgn/motion/intent/steering_algorithms.h>
 
 #include <cmath>
 #include <optional>
 
-#include "beyond_the_stars/navigation/foundation/navigation_types.h"
+#include "rgn/navigation/foundation/navigation_types.h"
 
-namespace beyond_the_stars::steering_detail {
+namespace rgn::steering_detail {
 std::optional<Vec3> orbit(const Context& c) noexcept {
     const auto& s = c.settings;
     const auto up = s.up.normalized(0);
@@ -25,4 +25,4 @@ std::optional<Vec3> orbit(const Context& c) noexcept {
         return {};
     return bounded(result, s.maximumSpeed);
 }
-} // namespace beyond_the_stars::steering_detail
+} // namespace rgn::steering_detail

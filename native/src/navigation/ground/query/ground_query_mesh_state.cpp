@@ -1,6 +1,6 @@
 //
 // Copyright (c) 2009-2010 Mikko Mononen memon@inside.org
-// Substantially modified by BeyondTheStars contributors in 2026.
+// Substantially modified by RGN contributors in 2026.
 //
 // This software is provided 'as-is', without any express or implied
 // warranty.  In no event will the authors be held liable for any damages
@@ -25,14 +25,14 @@
 
 namespace
 {
-struct btsGroundQueryTileState
+struct rgnGroundQueryTileState
 {
 	int magic;
 	int version;
-	btsGroundQueryTileRef ref;
+	rgnGroundQueryTileRef ref;
 };
 
-struct btsGroundQueryPolyState
+struct rgnGroundQueryPolyState
 {
 	unsigned short flags;
 	unsigned char area;
@@ -50,15 +50,15 @@ constexpr std::size_t align4(const std::size_t value)
 	return (value + 3U) & ~std::size_t{3U};
 }
 
-bool calculateTileStateLayout(const btsGroundQueryMeshTile* tile, TileStateLayout& layout)
+bool calculateTileStateLayout(const rgnGroundQueryMeshTile* tile, TileStateLayout& layout)
 {
 	layout = {};
 	if (!tile || !tile->header || tile->header->polyCount < 0)
 		return false;
 
-	layout.headerSize = align4(sizeof(btsGroundQueryTileState));
+	layout.headerSize = align4(sizeof(rgnGroundQueryTileState));
 	layout.polygonStatesSize = align4(
-		sizeof(btsGroundQueryPolyState) * static_cast<std::size_t>(tile->header->polyCount));
+		sizeof(rgnGroundQueryPolyState) * static_cast<std::size_t>(tile->header->polyCount));
 	const std::size_t totalSize = layout.headerSize + layout.polygonStatesSize;
 	if (totalSize > static_cast<std::size_t>(INT_MAX))
 		return false;
@@ -67,113 +67,113 @@ bool calculateTileStateLayout(const btsGroundQueryMeshTile* tile, TileStateLayou
 }
 } // namespace
 
-int btsGroundQueryNavMesh::getTileStateSize(const btsGroundQueryMeshTile* tile) const
+int rgnGroundQueryNavMesh::getTileStateSize(const rgnGroundQueryMeshTile* tile) const
 {
 	TileStateLayout layout{};
 	return calculateTileStateLayout(tile, layout) ? layout.totalSize : 0;
 }
 
-btsGroundQueryStatus btsGroundQueryNavMesh::storeTileState(
-	const btsGroundQueryMeshTile* tile, unsigned char* data, const int maxDataSize) const
+rgnGroundQueryStatus rgnGroundQueryNavMesh::storeTileState(
+	const rgnGroundQueryMeshTile* tile, unsigned char* data, const int maxDataSize) const
 {
 	TileStateLayout layout{};
 	if (!calculateTileStateLayout(tile, layout) || !data)
-		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
+		return RGN_GROUND_QUERY_FAILURE | RGN_GROUND_QUERY_INVALID_PARAM;
 	if (maxDataSize < layout.totalSize)
-		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_BUFFER_TOO_SMALL;
+		return RGN_GROUND_QUERY_FAILURE | RGN_GROUND_QUERY_BUFFER_TOO_SMALL;
 
 	unsigned char* cursor = data;
-	auto* tileState = btsGroundQueryGetThenAdvanceBufferPointer<btsGroundQueryTileState>(
+	auto* tileState = rgnGroundQueryGetThenAdvanceBufferPointer<rgnGroundQueryTileState>(
 		cursor, layout.headerSize);
-	auto* polygonStates = btsGroundQueryGetThenAdvanceBufferPointer<btsGroundQueryPolyState>(
+	auto* polygonStates = rgnGroundQueryGetThenAdvanceBufferPointer<rgnGroundQueryPolyState>(
 		cursor, layout.polygonStatesSize);
 
-	tileState->magic = BTS_GROUND_QUERY_NAVMESH_STATE_MAGIC;
-	tileState->version = BTS_GROUND_QUERY_NAVMESH_STATE_VERSION;
+	tileState->magic = RGN_GROUND_QUERY_NAVMESH_STATE_MAGIC;
+	tileState->version = RGN_GROUND_QUERY_NAVMESH_STATE_VERSION;
 	tileState->ref = getTileRef(tile);
 	for (int index = 0; index < tile->header->polyCount; ++index)
 	{
 		polygonStates[index].flags = tile->polys[index].flags;
 		polygonStates[index].area = tile->polys[index].getArea();
 	}
-	return BTS_GROUND_QUERY_SUCCESS;
+	return RGN_GROUND_QUERY_SUCCESS;
 }
 
-btsGroundQueryStatus btsGroundQueryNavMesh::restoreTileState(
-	btsGroundQueryMeshTile* tile, const unsigned char* data, const int maxDataSize) const
+rgnGroundQueryStatus rgnGroundQueryNavMesh::restoreTileState(
+	rgnGroundQueryMeshTile* tile, const unsigned char* data, const int maxDataSize) const
 {
 	TileStateLayout layout{};
 	if (!calculateTileStateLayout(tile, layout) || !data || maxDataSize < layout.totalSize)
-		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
+		return RGN_GROUND_QUERY_FAILURE | RGN_GROUND_QUERY_INVALID_PARAM;
 
 	const unsigned char* cursor = data;
 	const auto* tileState =
-		btsGroundQueryGetThenAdvanceBufferPointer<const btsGroundQueryTileState>(
+		rgnGroundQueryGetThenAdvanceBufferPointer<const rgnGroundQueryTileState>(
 			cursor, layout.headerSize);
 	const auto* polygonStates =
-		btsGroundQueryGetThenAdvanceBufferPointer<const btsGroundQueryPolyState>(
+		rgnGroundQueryGetThenAdvanceBufferPointer<const rgnGroundQueryPolyState>(
 			cursor, layout.polygonStatesSize);
-	if (tileState->magic != BTS_GROUND_QUERY_NAVMESH_STATE_MAGIC)
-		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_WRONG_MAGIC;
-	if (tileState->version != BTS_GROUND_QUERY_NAVMESH_STATE_VERSION)
-		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_WRONG_VERSION;
+	if (tileState->magic != RGN_GROUND_QUERY_NAVMESH_STATE_MAGIC)
+		return RGN_GROUND_QUERY_FAILURE | RGN_GROUND_QUERY_WRONG_MAGIC;
+	if (tileState->version != RGN_GROUND_QUERY_NAVMESH_STATE_VERSION)
+		return RGN_GROUND_QUERY_FAILURE | RGN_GROUND_QUERY_WRONG_VERSION;
 	if (tileState->ref != getTileRef(tile))
-		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
+		return RGN_GROUND_QUERY_FAILURE | RGN_GROUND_QUERY_INVALID_PARAM;
 
 	for (int index = 0; index < tile->header->polyCount; ++index)
 	{
 		tile->polys[index].flags = polygonStates[index].flags;
 		tile->polys[index].setArea(polygonStates[index].area);
 	}
-	return BTS_GROUND_QUERY_SUCCESS;
+	return RGN_GROUND_QUERY_SUCCESS;
 }
 
-btsGroundQueryStatus btsGroundQueryNavMesh::getOffMeshConnectionPolyEndPoints(
-	btsGroundQueryPolyRef prevRef, btsGroundQueryPolyRef polyRef,
+rgnGroundQueryStatus rgnGroundQueryNavMesh::getOffMeshConnectionPolyEndPoints(
+	rgnGroundQueryPolyRef prevRef, rgnGroundQueryPolyRef polyRef,
 	float* startPos, float* endPos) const
 {
 	if (!startPos || !endPos)
-		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
+		return RGN_GROUND_QUERY_FAILURE | RGN_GROUND_QUERY_INVALID_PARAM;
 
-	const btsGroundQueryMeshTile* tile = nullptr;
-	const btsGroundQueryPoly* poly = nullptr;
-	const btsGroundQueryStatus status = getTileAndPolyByRef(polyRef, &tile, &poly);
-	if (btsGroundQueryStatusFailed(status))
+	const rgnGroundQueryMeshTile* tile = nullptr;
+	const rgnGroundQueryPoly* poly = nullptr;
+	const rgnGroundQueryStatus status = getTileAndPolyByRef(polyRef, &tile, &poly);
+	if (rgnGroundQueryStatusFailed(status))
 		return status;
-	if (poly->getType() != BTS_GROUND_QUERY_POLYTYPE_OFFMESH_CONNECTION
+	if (poly->getType() != RGN_GROUND_QUERY_POLYTYPE_OFFMESH_CONNECTION
 		|| poly->vertCount < 2)
 	{
-		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
+		return RGN_GROUND_QUERY_FAILURE | RGN_GROUND_QUERY_INVALID_PARAM;
 	}
 
 	int startVertex = 0;
 	int endVertex = 1;
 	for (unsigned int linkIndex = poly->firstLink;
-		 linkIndex != BTS_GROUND_QUERY_NULL_LINK;
+		 linkIndex != RGN_GROUND_QUERY_NULL_LINK;
 		 linkIndex = tile->links[linkIndex].next)
 	{
 		if (tile->links[linkIndex].edge == 0U)
 		{
 			if (tile->links[linkIndex].ref != prevRef)
-				btsGroundQuerySwap(startVertex, endVertex);
+				rgnGroundQuerySwap(startVertex, endVertex);
 			break;
 		}
 	}
 
-	btsGroundQueryVcopy(
-		startPos, btsGroundQueryTupleAt(tile->verts, poly->verts[startVertex], 3));
-	btsGroundQueryVcopy(
-		endPos, btsGroundQueryTupleAt(tile->verts, poly->verts[endVertex], 3));
-	return BTS_GROUND_QUERY_SUCCESS;
+	rgnGroundQueryVcopy(
+		startPos, rgnGroundQueryTupleAt(tile->verts, poly->verts[startVertex], 3));
+	rgnGroundQueryVcopy(
+		endPos, rgnGroundQueryTupleAt(tile->verts, poly->verts[endVertex], 3));
+	return RGN_GROUND_QUERY_SUCCESS;
 }
 
-const btsGroundQueryOffMeshConnection*
-btsGroundQueryNavMesh::getOffMeshConnectionByRef(const btsGroundQueryPolyRef ref) const
+const rgnGroundQueryOffMeshConnection*
+rgnGroundQueryNavMesh::getOffMeshConnectionByRef(const rgnGroundQueryPolyRef ref) const
 {
-	const btsGroundQueryMeshTile* tile = nullptr;
-	const btsGroundQueryPoly* poly = nullptr;
-	if (btsGroundQueryStatusFailed(getTileAndPolyByRef(ref, &tile, &poly))
-		|| poly->getType() != BTS_GROUND_QUERY_POLYTYPE_OFFMESH_CONNECTION)
+	const rgnGroundQueryMeshTile* tile = nullptr;
+	const rgnGroundQueryPoly* poly = nullptr;
+	if (rgnGroundQueryStatusFailed(getTileAndPolyByRef(ref, &tile, &poly))
+		|| poly->getType() != RGN_GROUND_QUERY_POLYTYPE_OFFMESH_CONNECTION)
 	{
 		return nullptr;
 	}
@@ -188,56 +188,56 @@ btsGroundQueryNavMesh::getOffMeshConnectionByRef(const btsGroundQueryPolyRef ref
 	return &tile->offMeshCons[connectionIndex];
 }
 
-btsGroundQueryStatus btsGroundQueryNavMesh::setPolyFlags(
-	const btsGroundQueryPolyRef ref, const unsigned short flags)
+rgnGroundQueryStatus rgnGroundQueryNavMesh::setPolyFlags(
+	const rgnGroundQueryPolyRef ref, const unsigned short flags)
 {
-	btsGroundQueryMeshTile* tile = nullptr;
-	btsGroundQueryPoly* poly = nullptr;
-	const btsGroundQueryStatus status = getMutableTileAndPolyByRef(ref, &tile, &poly);
-	if (btsGroundQueryStatusFailed(status))
+	rgnGroundQueryMeshTile* tile = nullptr;
+	rgnGroundQueryPoly* poly = nullptr;
+	const rgnGroundQueryStatus status = getMutableTileAndPolyByRef(ref, &tile, &poly);
+	if (rgnGroundQueryStatusFailed(status))
 		return status;
 	poly->flags = flags;
-	return BTS_GROUND_QUERY_SUCCESS;
+	return RGN_GROUND_QUERY_SUCCESS;
 }
 
-btsGroundQueryStatus btsGroundQueryNavMesh::getPolyFlags(
-	const btsGroundQueryPolyRef ref, unsigned short* resultFlags) const
+rgnGroundQueryStatus rgnGroundQueryNavMesh::getPolyFlags(
+	const rgnGroundQueryPolyRef ref, unsigned short* resultFlags) const
 {
 	if (!resultFlags)
-		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
-	const btsGroundQueryMeshTile* tile = nullptr;
-	const btsGroundQueryPoly* poly = nullptr;
-	const btsGroundQueryStatus status = getTileAndPolyByRef(ref, &tile, &poly);
-	if (btsGroundQueryStatusFailed(status))
+		return RGN_GROUND_QUERY_FAILURE | RGN_GROUND_QUERY_INVALID_PARAM;
+	const rgnGroundQueryMeshTile* tile = nullptr;
+	const rgnGroundQueryPoly* poly = nullptr;
+	const rgnGroundQueryStatus status = getTileAndPolyByRef(ref, &tile, &poly);
+	if (rgnGroundQueryStatusFailed(status))
 		return status;
 	*resultFlags = poly->flags;
-	return BTS_GROUND_QUERY_SUCCESS;
+	return RGN_GROUND_QUERY_SUCCESS;
 }
 
-btsGroundQueryStatus btsGroundQueryNavMesh::setPolyArea(
-	const btsGroundQueryPolyRef ref, const unsigned char area)
+rgnGroundQueryStatus rgnGroundQueryNavMesh::setPolyArea(
+	const rgnGroundQueryPolyRef ref, const unsigned char area)
 {
-	if (area >= BTS_GROUND_QUERY_MAX_AREAS)
-		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
-	btsGroundQueryMeshTile* tile = nullptr;
-	btsGroundQueryPoly* poly = nullptr;
-	const btsGroundQueryStatus status = getMutableTileAndPolyByRef(ref, &tile, &poly);
-	if (btsGroundQueryStatusFailed(status))
+	if (area >= RGN_GROUND_QUERY_MAX_AREAS)
+		return RGN_GROUND_QUERY_FAILURE | RGN_GROUND_QUERY_INVALID_PARAM;
+	rgnGroundQueryMeshTile* tile = nullptr;
+	rgnGroundQueryPoly* poly = nullptr;
+	const rgnGroundQueryStatus status = getMutableTileAndPolyByRef(ref, &tile, &poly);
+	if (rgnGroundQueryStatusFailed(status))
 		return status;
 	poly->setArea(area);
-	return BTS_GROUND_QUERY_SUCCESS;
+	return RGN_GROUND_QUERY_SUCCESS;
 }
 
-btsGroundQueryStatus btsGroundQueryNavMesh::getPolyArea(
-	const btsGroundQueryPolyRef ref, unsigned char* resultArea) const
+rgnGroundQueryStatus rgnGroundQueryNavMesh::getPolyArea(
+	const rgnGroundQueryPolyRef ref, unsigned char* resultArea) const
 {
 	if (!resultArea)
-		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
-	const btsGroundQueryMeshTile* tile = nullptr;
-	const btsGroundQueryPoly* poly = nullptr;
-	const btsGroundQueryStatus status = getTileAndPolyByRef(ref, &tile, &poly);
-	if (btsGroundQueryStatusFailed(status))
+		return RGN_GROUND_QUERY_FAILURE | RGN_GROUND_QUERY_INVALID_PARAM;
+	const rgnGroundQueryMeshTile* tile = nullptr;
+	const rgnGroundQueryPoly* poly = nullptr;
+	const rgnGroundQueryStatus status = getTileAndPolyByRef(ref, &tile, &poly);
+	if (rgnGroundQueryStatusFailed(status))
 		return status;
 	*resultArea = poly->getArea();
-	return BTS_GROUND_QUERY_SUCCESS;
+	return RGN_GROUND_QUERY_SUCCESS;
 }

@@ -1,6 +1,6 @@
-#include <beyond_the_stars/planning/incremental/batch_field.h>
-#include <beyond_the_stars/planning/incremental/compute/batch_types.h>
-#include <beyond_the_stars/planning/incremental/navigation_incremental_routes.h>
+#include <rgn/planning/incremental/batch_field.h>
+#include <rgn/planning/incremental/compute/batch_types.h>
+#include <rgn/planning/incremental/navigation_incremental_routes.h>
 
 #include <bit>
 #include <cfenv>
@@ -17,12 +17,12 @@
 #include <string_view>
 #include <vector>
 
-#include "beyond_the_stars/framework/memory/retained_memory_budget.h"
-#include "beyond_the_stars/navigation/foundation/navigation_topology.h"
-#include "beyond_the_stars/planning/core/navigation_pathing_types.h"
-#include "beyond_the_stars/planning/incremental/navigation_compute_backend.h"
-#include "beyond_the_stars/world/topology/navigation_connectivity_graph.h"
-using namespace beyond_the_stars;
+#include "rgn/framework/memory/retained_memory_budget.h"
+#include "rgn/navigation/foundation/navigation_topology.h"
+#include "rgn/planning/core/navigation_pathing_types.h"
+#include "rgn/planning/incremental/navigation_compute_backend.h"
+#include "rgn/world/topology/navigation_connectivity_graph.h"
+using namespace rgn;
 namespace {
 void require(bool condition, const char* message) {
     if (!condition)

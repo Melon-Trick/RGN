@@ -1,16 +1,16 @@
-#include <beyond_the_stars/motion/models/navigation_motion_driver.h>
+#include <rgn/motion/models/navigation_motion_driver.h>
 
 #include <cstddef>
 #include <exception>
 #include <stdexcept>
 #include <string>
 
-#include <bts_editor/actors/dynamics.h>
-#include <bts_editor/body_audit.h>
-#include <bts_editor/reporting/run_report.h>
-#include <bts_editor/runner.h>
-#include <bts_editor/scene/document.h>
-namespace bts_editor {
+#include <rgn_editor/actors/dynamics.h>
+#include <rgn_editor/body_audit.h>
+#include <rgn_editor/reporting/run_report.h>
+#include <rgn_editor/runner.h>
+#include <rgn_editor/scene/document.h>
+namespace rgn_editor {
 bool Runner::proposeDynamics(const Document& document) {
     for (std::size_t i = 0; i < actors_.size(); ++i) {
         auto& actor = actors_[i];
@@ -87,4 +87,4 @@ bool Runner::validateDrivenBodies(const Document& document) {
     }
     return true;
 }
-} // namespace bts_editor
+} // namespace rgn_editor

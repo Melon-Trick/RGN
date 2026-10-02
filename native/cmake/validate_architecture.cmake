@@ -2,17 +2,17 @@ include_guard(GLOBAL)
 include("${CMAKE_CURRENT_LIST_DIR}/package_ownership.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/include_resolution.cmake")
 
-function(bts_assert_declared_module_dependencies)
-    get_property(boundaries GLOBAL PROPERTY BTS_NATIVE_BOUNDARIES)
+function(rgn_assert_declared_module_dependencies)
+    get_property(boundaries GLOBAL PROPERTY RGN_NATIVE_BOUNDARIES)
     if(NOT boundaries)
         message(FATAL_ERROR "Native module registry is empty")
     endif()
 
     # Source registration and namespace ownership are the same boundary. A file cannot be compiled
     # in one module while physically living in another module's package.
-    get_property(module_targets GLOBAL PROPERTY BTS_NATIVE_MODULE_TARGETS)
+    get_property(module_targets GLOBAL PROPERTY RGN_NATIVE_MODULE_TARGETS)
     foreach(target IN LISTS module_targets)
-        get_target_property(boundary ${target} BTS_NATIVE_MODULE_BOUNDARY)
+        get_target_property(boundary ${target} RGN_NATIVE_MODULE_BOUNDARY)
         get_target_property(sources ${target} SOURCES)
         foreach(source IN LISTS sources)
             string(REPLACE "\\" "/" normalized_source "${source}")
@@ -20,7 +20,7 @@ function(bts_assert_declared_module_dependencies)
                 continue()
             endif()
             set(namespace "${CMAKE_MATCH_1}")
-            bts_native_package_owner(owner "${namespace}")
+            rgn_native_package_owner(owner "${namespace}")
             if(NOT owner STREQUAL boundary)
                 message(FATAL_ERROR
                     "Native source ${source} is compiled by ${boundary} but belongs to ${owner}")
@@ -31,8 +31,8 @@ function(bts_assert_declared_module_dependencies)
     # Every nested physical package must have an owner, including newly migrated pipelines.
     # Inspect files, not empty directories left by source moves.
     foreach(root IN ITEMS
-            "${CMAKE_CURRENT_SOURCE_DIR}/include/beyond_the_stars"
-            "${CMAKE_CURRENT_SOURCE_DIR}/internal/beyond_the_stars"
+            "${CMAKE_CURRENT_SOURCE_DIR}/include/rgn"
+            "${CMAKE_CURRENT_SOURCE_DIR}/internal/rgn"
             "${CMAKE_CURRENT_SOURCE_DIR}/src")
         file(GLOB_RECURSE package_files CONFIGURE_DEPENDS "${root}/*.h" "${root}/*.cpp")
         foreach(source IN LISTS package_files)
@@ -67,14 +67,14 @@ function(bts_assert_declared_module_dependencies)
             get_filename_component(package "${relative}" DIRECTORY)
             # These are product umbrella headers, not implementation packages. Keep exemptions
             # exact so a new file directly under navigation cannot evade ownership checks.
-            if(root STREQUAL "${CMAKE_CURRENT_SOURCE_DIR}/include/beyond_the_stars"
+            if(root STREQUAL "${CMAKE_CURRENT_SOURCE_DIR}/include/rgn"
                     AND relative MATCHES "^navigation/(core|navigation)\\.h$")
                 continue()
             endif()
             if(package STREQUAL "")
                 continue()
             endif()
-            bts_native_package_owner(owner "${package}")
+            rgn_native_package_owner(owner "${package}")
             if(NOT owner)
                 message(FATAL_ERROR
                     "Native package ${package} has no owner in the native module registry")
@@ -83,12 +83,12 @@ function(bts_assert_declared_module_dependencies)
     endforeach()
 
     foreach(boundary IN LISTS boundaries)
-        get_property(target GLOBAL PROPERTY "BTS_NATIVE_BOUNDARY_${boundary}")
-        get_target_property(owned_namespaces ${target} BTS_NATIVE_MODULE_OWNS)
-        get_target_property(dependencies ${target} BTS_NATIVE_MODULE_DEPENDS)
+        get_property(target GLOBAL PROPERTY "RGN_NATIVE_BOUNDARY_${boundary}")
+        get_target_property(owned_namespaces ${target} RGN_NATIVE_MODULE_OWNS)
+        get_target_property(dependencies ${target} RGN_NATIVE_MODULE_DEPENDS)
         get_target_property(optional_dependencies ${target}
-            BTS_NATIVE_MODULE_OPTIONAL_DEPENDS)
-        get_target_property(additional_roots ${target} BTS_NATIVE_MODULE_ROOTS)
+            RGN_NATIVE_MODULE_OPTIONAL_DEPENDS)
+        get_target_property(additional_roots ${target} RGN_NATIVE_MODULE_ROOTS)
         get_target_property(include_roots ${target} INCLUDE_DIRECTORIES)
         set(allowed_dependencies
             ${boundary} ${dependencies} ${optional_dependencies})
@@ -96,8 +96,8 @@ function(bts_assert_declared_module_dependencies)
         set(roots ${additional_roots})
         foreach(namespace IN LISTS owned_namespaces)
             list(APPEND roots
-                "${CMAKE_CURRENT_SOURCE_DIR}/include/beyond_the_stars/${namespace}"
-                "${CMAKE_CURRENT_SOURCE_DIR}/internal/beyond_the_stars/${namespace}"
+                "${CMAKE_CURRENT_SOURCE_DIR}/include/rgn/${namespace}"
+                "${CMAKE_CURRENT_SOURCE_DIR}/internal/rgn/${namespace}"
                 "${CMAKE_CURRENT_SOURCE_DIR}/src/${namespace}")
         endforeach()
 
@@ -116,8 +116,8 @@ function(bts_assert_declared_module_dependencies)
             # Parent package roots include nested submodules. Check each file under its nearest
             # declared owner, not again under a facade that happens to contain its directory.
             string(REPLACE "\\" "/" normalized_source "${source}")
-            if(normalized_source MATCHES "/(include/beyond_the_stars|internal/beyond_the_stars|src)/(.+)/[^/]+$")
-                bts_native_package_owner(source_owner "${CMAKE_MATCH_2}")
+            if(normalized_source MATCHES "/(include/rgn|internal/rgn|src)/(.+)/[^/]+$")
+                rgn_native_package_owner(source_owner "${CMAKE_MATCH_2}")
                 if(NOT source_owner STREQUAL boundary)
                     continue()
                 endif()
@@ -129,7 +129,7 @@ function(bts_assert_declared_module_dependencies)
             foreach(include_directive IN LISTS includes)
                 string(REGEX REPLACE ".*[<\"]([^>\"]+)[>\"].*" "\\1"
                     spelling "${include_directive}")
-                bts_native_include_namespace(namespace access "${CMAKE_CURRENT_SOURCE_DIR}"
+                rgn_native_include_namespace(namespace access "${CMAKE_CURRENT_SOURCE_DIR}"
                     "${source}" "${spelling}" ${include_roots})
                 if(boundary STREQUAL "framework"
                         AND NOT namespace STREQUAL ""
@@ -141,7 +141,7 @@ function(bts_assert_declared_module_dependencies)
                         AND NOT namespace MATCHES "^ffi/(abi|framework)(/|$)")
                     message(FATAL_ERROR "ABI transport depends on feature details: ${source} includes ${spelling}")
                 endif()
-                if(normalized_source MATCHES "/internal/beyond_the_stars/ffi/framework/(ownership|transport)/"
+                if(normalized_source MATCHES "/internal/rgn/ffi/framework/(ownership|transport)/"
                         AND NOT namespace STREQUAL ""
                         AND NOT namespace MATCHES "^ffi/framework/(ownership|transport)(/|$)")
                     message(FATAL_ERROR "FFI transport framework depends on feature details: ${source} includes ${spelling}")
@@ -153,7 +153,7 @@ function(bts_assert_declared_module_dependencies)
                 if(namespace STREQUAL "")
                     continue()
                 endif()
-                bts_native_package_owner(dependency "${namespace}")
+                rgn_native_package_owner(dependency "${namespace}")
                 if(NOT dependency)
                     message(FATAL_ERROR
                         "Native include namespace ${namespace} in ${source} has no module owner")
@@ -176,11 +176,11 @@ function(bts_assert_declared_module_dependencies)
             set(next_frontier)
             foreach(current IN LISTS frontier)
                 get_property(current_target GLOBAL PROPERTY
-                    "BTS_NATIVE_BOUNDARY_${current}")
+                    "RGN_NATIVE_BOUNDARY_${current}")
                 get_target_property(current_dependencies ${current_target}
-                    BTS_NATIVE_MODULE_DEPENDS)
+                    RGN_NATIVE_MODULE_DEPENDS)
                 get_target_property(current_optional_dependencies ${current_target}
-                    BTS_NATIVE_MODULE_OPTIONAL_DEPENDS)
+                    RGN_NATIVE_MODULE_OPTIONAL_DEPENDS)
                 foreach(dependency IN LISTS
                         current_dependencies current_optional_dependencies)
                     if(dependency STREQUAL boundary AND NOT current STREQUAL boundary)
@@ -198,12 +198,12 @@ function(bts_assert_declared_module_dependencies)
     endforeach()
 
     # Produce a machine-readable visualization from the same declarations used by the build.
-    set(graph "digraph beyond_the_stars_native {\n  rankdir=BT;\n")
+    set(graph "digraph rgn_native {\n  rankdir=BT;\n")
     foreach(boundary IN LISTS boundaries)
-        get_property(target GLOBAL PROPERTY "BTS_NATIVE_BOUNDARY_${boundary}")
-        get_target_property(dependencies ${target} BTS_NATIVE_MODULE_DEPENDS)
+        get_property(target GLOBAL PROPERTY "RGN_NATIVE_BOUNDARY_${boundary}")
+        get_target_property(dependencies ${target} RGN_NATIVE_MODULE_DEPENDS)
         get_target_property(optional_dependencies ${target}
-            BTS_NATIVE_MODULE_OPTIONAL_DEPENDS)
+            RGN_NATIVE_MODULE_OPTIONAL_DEPENDS)
         string(APPEND graph "  \"${boundary}\";\n")
         foreach(dependency IN LISTS dependencies)
             string(APPEND graph
@@ -219,7 +219,7 @@ function(bts_assert_declared_module_dependencies)
     file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/generated/native_module_graph.dot" "${graph}")
 endfunction()
 
-function(bts_assert_snake_case_tree root)
+function(rgn_assert_snake_case_tree root)
     file(GLOB_RECURSE entries CONFIGURE_DEPENDS LIST_DIRECTORIES true
         "${root}/*")
     foreach(entry IN LISTS entries)
@@ -241,7 +241,7 @@ function(bts_assert_snake_case_tree root)
     endforeach()
 endfunction()
 
-function(bts_assert_no_legacy_kernel_identity layer)
+function(rgn_assert_no_legacy_kernel_identity layer)
     cmake_parse_arguments(ARG "" "" "ROOTS" ${ARGN})
     set(files)
     foreach(root IN LISTS ARG_ROOTS)
@@ -263,48 +263,48 @@ function(bts_assert_no_legacy_kernel_identity layer)
     endforeach()
 endfunction()
 
-set(bts_navigation_include_root
-    "${CMAKE_CURRENT_SOURCE_DIR}/include/beyond_the_stars/navigation")
-set(bts_navigation_internal_root
-    "${CMAKE_CURRENT_SOURCE_DIR}/internal/beyond_the_stars/navigation")
-set(bts_navigation_source_root
+set(rgn_navigation_include_root
+    "${CMAKE_CURRENT_SOURCE_DIR}/include/rgn/navigation")
+set(rgn_navigation_internal_root
+    "${CMAKE_CURRENT_SOURCE_DIR}/internal/rgn/navigation")
+set(rgn_navigation_source_root
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation")
 
-bts_assert_snake_case_tree("${CMAKE_CURRENT_SOURCE_DIR}/include")
-bts_assert_snake_case_tree("${CMAKE_CURRENT_SOURCE_DIR}/internal")
-bts_assert_snake_case_tree("${CMAKE_CURRENT_SOURCE_DIR}/src")
-bts_assert_snake_case_tree("${CMAKE_CURRENT_SOURCE_DIR}/tests/include")
-bts_assert_snake_case_tree("${CMAKE_CURRENT_SOURCE_DIR}/tests/src")
+rgn_assert_snake_case_tree("${CMAKE_CURRENT_SOURCE_DIR}/include")
+rgn_assert_snake_case_tree("${CMAKE_CURRENT_SOURCE_DIR}/internal")
+rgn_assert_snake_case_tree("${CMAKE_CURRENT_SOURCE_DIR}/src")
+rgn_assert_snake_case_tree("${CMAKE_CURRENT_SOURCE_DIR}/tests/include")
+rgn_assert_snake_case_tree("${CMAKE_CURRENT_SOURCE_DIR}/tests/src")
 
-bts_assert_no_legacy_kernel_identity(ground
+rgn_assert_no_legacy_kernel_identity(ground
     ROOTS
-        "${bts_navigation_include_root}/ground"
-        "${bts_navigation_internal_root}/ground"
-        "${bts_navigation_source_root}/ground")
-bts_assert_no_legacy_kernel_identity(avoidance
+        "${rgn_navigation_include_root}/ground"
+        "${rgn_navigation_internal_root}/ground"
+        "${rgn_navigation_source_root}/ground")
+rgn_assert_no_legacy_kernel_identity(avoidance
     ROOTS
-        "${CMAKE_CURRENT_SOURCE_DIR}/include/beyond_the_stars/motion/avoidance"
-        "${CMAKE_CURRENT_SOURCE_DIR}/internal/beyond_the_stars/motion/avoidance"
+        "${CMAKE_CURRENT_SOURCE_DIR}/include/rgn/motion/avoidance"
+        "${CMAKE_CURRENT_SOURCE_DIR}/internal/rgn/motion/avoidance"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/avoidance")
 
-bts_assert_declared_module_dependencies()
+rgn_assert_declared_module_dependencies()
 
 # Public headers must never make consumers aware of private implementation paths.
-file(GLOB_RECURSE bts_public_navigation_headers CONFIGURE_DEPENDS
-    "${CMAKE_CURRENT_SOURCE_DIR}/include/beyond_the_stars/*.h")
-foreach(header IN LISTS bts_public_navigation_headers)
+file(GLOB_RECURSE rgn_public_navigation_headers CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/include/rgn/*.h")
+foreach(header IN LISTS rgn_public_navigation_headers)
     file(READ "${header}" contents)
-    string(FIND "${contents}" "beyond_the_stars/navigation/internal/" internal_match)
+    string(FIND "${contents}" "rgn/navigation/internal/" internal_match)
     if(NOT internal_match EQUAL -1)
         message(FATAL_ERROR "Public API leaks an internal header in ${header}")
     endif()
     string(REGEX MATCHALL
         "#[ \t]*include[ \t]*[<\"][^>\"]+[>\"]"
-        bts_native_includes "${contents}")
-    foreach(include_directive IN LISTS bts_native_includes)
+        rgn_native_includes "${contents}")
+    foreach(include_directive IN LISTS rgn_native_includes)
         string(REGEX REPLACE ".*[<\"]([^>\"]+)[>\"].*" "\\1"
             dependency_path "${include_directive}")
-        bts_native_include_namespace(namespace access "${CMAKE_CURRENT_SOURCE_DIR}"
+        rgn_native_include_namespace(namespace access "${CMAKE_CURRENT_SOURCE_DIR}"
             "${header}" "${dependency_path}")
         if(access STREQUAL "internal" OR access STREQUAL "src")
             message(FATAL_ERROR

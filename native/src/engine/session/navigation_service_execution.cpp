@@ -1,19 +1,19 @@
-#include <beyond_the_stars/engine/agents/navigation_observation_settings.h>
-#include <beyond_the_stars/engine/session/execution/action_step.h>
-#include <beyond_the_stars/engine/session/execution/movement_step.h>
-#include <beyond_the_stars/engine/session/navigation_service.h>
-#include <beyond_the_stars/engine/session/navigation_service_state.h>
-#include <beyond_the_stars/framework/memory/budget_allocator.h>
-#include <beyond_the_stars/motion/actions/navigation_action_system.h>
-#include <beyond_the_stars/motion/agent/agent_profile.h>
-#include <beyond_the_stars/motion/control/movement_controller.h>
-#include <beyond_the_stars/motion/control/navigation_driven_motion.h>
-#include <beyond_the_stars/motion/control/navigation_reservation_execution.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/coordination/navigation_reservations.h>
-#include <beyond_the_stars/planning/core/navigation_domain_route.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/planning/multi_domain/multi_domain_planner.h>
+#include <rgn/engine/agents/navigation_observation_settings.h>
+#include <rgn/engine/session/execution/action_step.h>
+#include <rgn/engine/session/execution/movement_step.h>
+#include <rgn/engine/session/navigation_service.h>
+#include <rgn/engine/session/navigation_service_state.h>
+#include <rgn/framework/memory/budget_allocator.h>
+#include <rgn/motion/actions/navigation_action_system.h>
+#include <rgn/motion/agent/agent_profile.h>
+#include <rgn/motion/control/movement_controller.h>
+#include <rgn/motion/control/navigation_driven_motion.h>
+#include <rgn/motion/control/navigation_reservation_execution.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/coordination/navigation_reservations.h>
+#include <rgn/planning/core/navigation_domain_route.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/multi_domain/multi_domain_planner.h>
 
 #include <algorithm>
 #include <cmath>
@@ -26,7 +26,7 @@
 #include <utility>
 #include <vector>
 
-namespace beyond_the_stars {
+namespace rgn {
 void NavigationService::Implementation::observe(Agent& agent, Vec3 position, float deltaTime) {
     const auto& points = agent.route.query.path.points;
     if (points.empty()) {
@@ -212,4 +212,4 @@ NavigationServiceOutput NavigationService::updateImpl(NavigationAgentHandle agen
     return Implementation::MovementStep{context}.advance();
 }
 
-} // namespace beyond_the_stars
+} // namespace rgn

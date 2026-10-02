@@ -149,7 +149,7 @@ else
 fi
 
 for benchmark in "${selected_benchmarks[@]}"; do
-    target="beyond-the-stars.${benchmark}-benchmark"
+    target="rgn.${benchmark}-benchmark"
     executable="${profile_build}/native/benchmarks/${target}"
     output_directory="${run_directory}/${benchmark}"
     mkdir -p "${output_directory}"
@@ -184,7 +184,7 @@ for benchmark in "${selected_benchmarks[@]}"; do
         exit 1
     fi
     perl "${flamegraph_checkout}/flamegraph.pl" \
-        --title "BeyondTheStars - ${benchmark}" \
+        --title "RGN - ${benchmark}" \
         --subtitle "${source_revision}, ${repetitions} repetitions, 997 Hz cycles:u" \
         --countname samples \
         --colors hot \

@@ -1,8 +1,8 @@
-#include <beyond_the_stars/motion/control/navigation_reservation_cbs_settings.h>
-#include <beyond_the_stars/motion/control/navigation_reservation_recovery.h>
-#include <beyond_the_stars/motion/control/reservation_recovery_validation.h>
-#include <beyond_the_stars/planning/coordination/navigation_reservations.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <rgn/motion/control/navigation_reservation_cbs_settings.h>
+#include <rgn/motion/control/navigation_reservation_recovery.h>
+#include <rgn/motion/control/reservation_recovery_validation.h>
+#include <rgn/planning/coordination/navigation_reservations.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
 
 #include <algorithm>
 #include <array>
@@ -10,7 +10,7 @@
 #include <utility>
 #include <vector>
 
-namespace beyond_the_stars::motion_detail {
+namespace rgn::motion_detail {
 namespace {
 NavigationReservationRecovery cbs(NavigationReservations& table,
                                   std::vector<NavigationPreparedReservation> agents,
@@ -40,4 +40,4 @@ publishMotionReservationsChecked(NavigationReservations& table,
     return selected->second(
         table, std::move(agents), settings, beforePublication, admissionControl);
 }
-} // namespace beyond_the_stars::motion_detail
+} // namespace rgn::motion_detail

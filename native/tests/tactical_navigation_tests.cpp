@@ -1,4 +1,4 @@
-#include <beyond_the_stars/navigation/navigation.h>
+#include <rgn/navigation/navigation.h>
 
 #include <cstdlib>
 #include <iostream>
@@ -13,7 +13,7 @@ bool require(bool condition, const char* message) {
 } // namespace
 
 int main() {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     bool ok = true;
     const auto first =
         Volume::empty({{-4.0F, -2.0F, -2.0F}, {0.0F, 2.0F, 2.0F}}, {1.0F, 0.0F, 1024});

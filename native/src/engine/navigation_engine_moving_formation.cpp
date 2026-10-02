@@ -1,22 +1,22 @@
-#include <beyond_the_stars/engine/navigation_engine.h>
-#include <beyond_the_stars/engine/navigation_engine_state.h>
-#include <beyond_the_stars/engine/session/navigation_service.h>
-#include <beyond_the_stars/framework/memory/shared_budget_allocator.h>
+#include <rgn/engine/navigation_engine.h>
+#include <rgn/engine/navigation_engine_state.h>
+#include <rgn/engine/session/navigation_service.h>
+#include <rgn/framework/memory/shared_budget_allocator.h>
 
 #include <cstddef>
 #include <mutex>
 #include <optional>
 #include <span>
 
-#include "beyond_the_stars/engine/navigation_engine_types.h"
-#include "beyond_the_stars/motion/control/navigation_moving_formation.h"
-#include "beyond_the_stars/motion/control/navigation_reservation_recovery.h"
-#include "beyond_the_stars/navigation/foundation/navigation_transform.h"
-#include "beyond_the_stars/planning/coordination/navigation_reservations.h"
-#include "beyond_the_stars/planning/core/navigation_pathing_types.h"
-#include "beyond_the_stars/planning/core/query_options.h"
+#include "rgn/engine/navigation_engine_types.h"
+#include "rgn/motion/control/navigation_moving_formation.h"
+#include "rgn/motion/control/navigation_reservation_recovery.h"
+#include "rgn/navigation/foundation/navigation_transform.h"
+#include "rgn/planning/coordination/navigation_reservations.h"
+#include "rgn/planning/core/navigation_pathing_types.h"
+#include "rgn/planning/core/query_options.h"
 
-namespace beyond_the_stars {
+namespace rgn {
 namespace {
 using Observation = NavigationReservationObservation<NavigationAgentHandle>;
 using foundation_detail::SharedBudgetAllocator;
@@ -86,4 +86,4 @@ NavigationMovingFormationStep NavigationEngine::updateMovingFormation(
         return NavigationMovingFormationStep{};
     return implementation_->service.updateMovingFormation(formation, *group, control);
 }
-} // namespace beyond_the_stars
+} // namespace rgn

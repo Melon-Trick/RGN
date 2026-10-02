@@ -1,19 +1,19 @@
-#include <beyond_the_stars/engine/plugins/plugin_geometry_conversion.h>
-#include <beyond_the_stars/engine/plugins/plugin_volume_view.h>
-#include <beyond_the_stars/world/volume/volume.h>
-#include <beyond_the_stars/native_api.h>
-#include <beyond_the_stars/plugin_api.h>
+#include <rgn/engine/plugins/plugin_geometry_conversion.h>
+#include <rgn/engine/plugins/plugin_volume_view.h>
+#include <rgn/native_api.h>
+#include <rgn/plugin_api.h>
+#include <rgn/world/volume/volume.h>
 
 #include <cmath>
 #include <cstdint>
-namespace beyond_the_stars::plugin_detail {
+namespace rgn::plugin_detail {
 namespace {
-int32_t volumeContains(void* context, BtsPluginInt3 coordinate) {
+int32_t volumeContains(void* context, RgnPluginInt3 coordinate) {
     const auto* volume = static_cast<const Volume*>(context);
     return volume && volume->contains(convert(coordinate)) ? 1 : 0;
 }
 
-int32_t volumeOccupied(void* context, BtsPluginInt3 coordinate) {
+int32_t volumeOccupied(void* context, RgnPluginInt3 coordinate) {
     const auto* volume = static_cast<const Volume*>(context);
     if (!volume || !volume->contains(convert(coordinate)))
         return 1;
@@ -24,7 +24,7 @@ int32_t volumeOccupied(void* context, BtsPluginInt3 coordinate) {
     }
 }
 
-float volumeClearance(void* context, BtsPluginInt3 coordinate, float maximumDistance) {
+float volumeClearance(void* context, RgnPluginInt3 coordinate, float maximumDistance) {
     const auto* volume = static_cast<const Volume*>(context);
     if (!volume || !std::isfinite(maximumDistance) || maximumDistance <= 0.0F)
         return 0.0F;
@@ -35,15 +35,15 @@ float volumeClearance(void* context, BtsPluginInt3 coordinate, float maximumDist
     }
 }
 
-BtsVec3 volumeVoxelCenter(void* context, BtsPluginInt3 coordinate) {
+RgnVec3 volumeVoxelCenter(void* context, RgnPluginInt3 coordinate) {
     const auto* volume = static_cast<const Volume*>(context);
-    return volume ? convert(volume->voxelCenter(convert(coordinate))) : BtsVec3{};
+    return volume ? convert(volume->voxelCenter(convert(coordinate))) : RgnVec3{};
 }
 
 } // namespace
-BtsPluginVolumeView makeVolumeView(const Volume& volume) {
-    return {sizeof(BtsPluginVolumeView),
-            BTS_PLUGIN_STRUCT_VERSION_1,
+RgnPluginVolumeView makeVolumeView(const Volume& volume) {
+    return {sizeof(RgnPluginVolumeView),
+            RGN_PLUGIN_STRUCT_VERSION_1,
             const_cast<Volume*>(&volume),
             convert(volume.navigationBounds()),
             convert(volume.dimensions()),
@@ -55,4 +55,4 @@ BtsPluginVolumeView makeVolumeView(const Volume& volume) {
             &volumeVoxelCenter};
 }
 
-} // namespace beyond_the_stars::plugin_detail
+} // namespace rgn::plugin_detail

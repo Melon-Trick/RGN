@@ -1,14 +1,14 @@
 cmake_minimum_required(VERSION 3.26)
 
-if(NOT DEFINED BTS_BENCHMARK_EXECUTABLE OR NOT EXISTS "${BTS_BENCHMARK_EXECUTABLE}")
-    message(FATAL_ERROR "Benchmark executable is missing: ${BTS_BENCHMARK_EXECUTABLE}")
+if(NOT DEFINED RGN_BENCHMARK_EXECUTABLE OR NOT EXISTS "${RGN_BENCHMARK_EXECUTABLE}")
+    message(FATAL_ERROR "Benchmark executable is missing: ${RGN_BENCHMARK_EXECUTABLE}")
 endif()
-if(NOT DEFINED BTS_BENCHMARK_BASELINE OR NOT EXISTS "${BTS_BENCHMARK_BASELINE}")
-    message(FATAL_ERROR "Reviewed benchmark baseline is missing: ${BTS_BENCHMARK_BASELINE}")
+if(NOT DEFINED RGN_BENCHMARK_BASELINE OR NOT EXISTS "${RGN_BENCHMARK_BASELINE}")
+    message(FATAL_ERROR "Reviewed benchmark baseline is missing: ${RGN_BENCHMARK_BASELINE}")
 endif()
 
 execute_process(
-    COMMAND "${BTS_BENCHMARK_EXECUTABLE}" ${BTS_BENCHMARK_ARGUMENTS}
+    COMMAND "${RGN_BENCHMARK_EXECUTABLE}" ${RGN_BENCHMARK_ARGUMENTS}
     RESULT_VARIABLE benchmark_result
     OUTPUT_VARIABLE benchmark_output
     ERROR_VARIABLE benchmark_error
@@ -21,14 +21,14 @@ if(NOT benchmark_result EQUAL 0)
         "stderr:\n${benchmark_error}")
 endif()
 
-file(STRINGS "${BTS_BENCHMARK_BASELINE}" baseline_lines)
+file(STRINGS "${RGN_BENCHMARK_BASELINE}" baseline_lines)
 string(REPLACE "\r\n" "\n" benchmark_output "${benchmark_output}")
 string(REPLACE "\r" "\n" benchmark_output "${benchmark_output}")
 string(REPLACE "\n" ";" result_lines "${benchmark_output}")
 
 set(baseline_keys "")
 set(number_pattern "[+-]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][+-]?[0-9]+)?")
-function(bts_require_finite_number value description)
+function(rgn_require_finite_number value description)
     if(NOT value MATCHES "^${number_pattern}$"
        OR value GREATER 1.7976931348623157e308
        OR value LESS -1.7976931348623157e308)
@@ -49,7 +49,7 @@ foreach(line IN LISTS baseline_lines)
         message(FATAL_ERROR "Duplicate benchmark baseline key: ${key}")
     endif()
     if(operator STREQUAL "<=" OR operator STREQUAL ">=")
-        bts_require_finite_number("${expected}" "benchmark bound")
+        rgn_require_finite_number("${expected}" "benchmark bound")
     endif()
     list(APPEND baseline_keys "${key}")
 endforeach()
@@ -93,20 +93,20 @@ foreach(line IN LISTS baseline_lines)
         endif()
     elseif(line MATCHES "^[^=<>]+<=(.+)$")
         set(limit "${CMAKE_MATCH_1}")
-        bts_require_finite_number("${actual}" "benchmark metric ${key}")
+        rgn_require_finite_number("${actual}" "benchmark metric ${key}")
         if(actual GREATER limit)
             message(FATAL_ERROR "Benchmark ceiling failed: ${key}=${actual}, maximum ${limit}")
         endif()
     elseif(line MATCHES "^[^=<>]+>=(.+)$")
         set(limit "${CMAKE_MATCH_1}")
-        bts_require_finite_number("${actual}" "benchmark metric ${key}")
+        rgn_require_finite_number("${actual}" "benchmark metric ${key}")
         if(actual LESS limit)
             message(FATAL_ERROR "Benchmark floor failed: ${key}=${actual}, minimum ${limit}")
         endif()
     endif()
 endforeach()
 
-if(DEFINED BTS_BENCHMARK_OUTPUT_FILE)
-    file(WRITE "${BTS_BENCHMARK_OUTPUT_FILE}" "${benchmark_output}\n")
+if(DEFINED RGN_BENCHMARK_OUTPUT_FILE)
+    file(WRITE "${RGN_BENCHMARK_OUTPUT_FILE}" "${benchmark_output}\n")
 endif()
 message(STATUS "${benchmark_output}")

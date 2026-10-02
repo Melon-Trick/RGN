@@ -1,11 +1,11 @@
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/world/persistence/little_endian_io.h>
-#include <beyond_the_stars/world/persistence/volume_archive_codec.h>
-#include <beyond_the_stars/world/volume/volume.h>
-#include <beyond_the_stars/world/volume/volume_build_settings.h>
-#include <beyond_the_stars/world/volume/volume_mutation.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/world/persistence/little_endian_io.h>
+#include <rgn/world/persistence/volume_archive_codec.h>
+#include <rgn/world/volume/volume.h>
+#include <rgn/world/volume/volume_build_settings.h>
+#include <rgn/world/volume/volume_mutation.h>
 // NOLINTNEXTLINE(misc-include-cleaner): completes the private Volume::State used below.
-#include <beyond_the_stars/world/volume/volume_state.h>
+#include <rgn/world/volume/volume_state.h>
 
 #include <algorithm>
 #include <array>
@@ -17,9 +17,11 @@
 #include <ostream>
 #include <vector>
 
-namespace beyond_the_stars::detail {
+namespace rgn::detail {
 namespace {
-constexpr std::array<char, 8> currentMagic{'B', 'T', 'S', 'V', 'O', 'L', '0', '1'};
+constexpr std::array<char, 8> currentMagic{'R', 'G', 'N', 'V', 'O', 'L', '0', '1'};
+// Read-only compatibility with archives published before the product rename.
+constexpr std::array<char, 8> previousProductMagic{'B', 'T', 'S', 'V', 'O', 'L', '0', '1'};
 constexpr std::array<char, 8> legacyMagic{'N', 'A', 'V', '3', 'D', 'S', 'V', 'O'};
 constexpr std::uint32_t currentVersion = 2;
 
@@ -68,14 +70,14 @@ BuildResult VolumeArchiveCodec::read(std::istream& input, const VolumeArchiveLim
     LittleEndianReader reader(input);
     std::array<char, 8> magic{};
     if (!reader.bytes(magic))
-        return {{}, BuildError::invalidData, "invalid BeyondTheStars volume archive header"};
+        return {{}, BuildError::invalidData, "invalid RGN volume archive header"};
     std::uint32_t version{};
-    const bool currentFormat = magic == currentMagic;
+    const bool currentFormat = magic == currentMagic || magic == previousProductMagic;
     const bool legacyFormat = magic == legacyMagic;
     if ((!currentFormat && !legacyFormat) || !reader.u32(version)
         || (currentFormat && version != currentVersion)
         || (legacyFormat && version != 1 && version != currentVersion))
-        return {{}, BuildError::invalidData, "invalid BeyondTheStars volume archive header"};
+        return {{}, BuildError::invalidData, "invalid RGN volume archive header"};
 
     VolumeId persistedId{};
     if (version == currentVersion
@@ -86,7 +88,7 @@ BuildResult VolumeArchiveCodec::read(std::istream& input, const VolumeArchiveLim
     std::array<float, 7> values{};
     for (float& value : values)
         if (!reader.f32(value))
-            return {{}, BuildError::ioFailure, "truncated BeyondTheStars volume archive header"};
+            return {{}, BuildError::ioFailure, "truncated RGN volume archive header"};
     const Aabb bounds{{values[0], values[1], values[2]}, {values[3], values[4], values[5]}};
     BuildResult result = Volume::create(bounds, {values[6], 0.0F, limits.maximumVoxelCount});
     if (!result)
@@ -124,4 +126,4 @@ BuildResult VolumeArchiveCodec::read(std::istream& input, const VolumeArchiveLim
     return result;
 }
 
-} // namespace beyond_the_stars::detail
+} // namespace rgn::detail

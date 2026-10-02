@@ -81,7 +81,7 @@ class CampaignEvidenceTests(unittest.TestCase):
 
     def test_failed_campaign_retains_archive_and_removes_temporary_reports(self):
         self.assertEqual(self.run_campaign(), 1)
-        self.assertFalse(list(self.root.glob("bts-campaign-*")))
+        self.assertFalse(list(self.root.glob("rgn-campaign-*")))
         with ZipFile(next((self.root / "completed").glob("*.zip"))) as archive:
             self.assertEqual(archive.read("failure.json"), b'{"passed":false}')
 
@@ -89,12 +89,12 @@ class CampaignEvidenceTests(unittest.TestCase):
         with self.assertRaises(subprocess.TimeoutExpired):
             self.run_campaign(subprocess.TimeoutExpired("native", 280))
         self.assertTrue(list((self.root / "completed").glob("*.zip")))
-        self.assertFalse(list(self.root.glob("bts-campaign-*")))
+        self.assertFalse(list(self.root.glob("rgn-campaign-*")))
 
     def test_archival_failure_keeps_original_reports(self):
         with self.assertRaises(OSError):
             self.run_campaign(archive_failure=True)
-        self.assertTrue(list(self.root.glob("bts-campaign-*/reports/failure.json")))
+        self.assertTrue(list(self.root.glob("rgn-campaign-*/reports/failure.json")))
 
 
 if __name__ == "__main__":

@@ -3,16 +3,16 @@
 #include <cstddef>
 #include <vector>
 
-#include <bts_editor/application.h>
-#include <bts_editor/inspection_view.h>
+#include <rgn_editor/application.h>
+#include <rgn_editor/inspection_view.h>
 
-#include "beyond_the_stars/navigation/foundation/navigation_inspection.h"
-#include "beyond_the_stars/navigation/foundation/navigation_types.h"
-#include "beyond_the_stars/planning/coordination/navigation_congestion.h"
-#include "bts_editor/rendering/scene_renderer.h"
-#include "bts_editor/scene/editing/scene_edit.h"
-#include "bts_editor/view/view_options.h"
-namespace bts_editor {
+#include "rgn/navigation/foundation/navigation_inspection.h"
+#include "rgn/navigation/foundation/navigation_types.h"
+#include "rgn/planning/coordination/navigation_congestion.h"
+#include "rgn_editor/rendering/scene_renderer.h"
+#include "rgn_editor/scene/editing/scene_edit.h"
+#include "rgn_editor/view/view_options.h"
+namespace rgn_editor {
 rendering::WorldView ApplicationSceneView::world() const {
     const auto& d = app_.document;
     return {d.triangles,
@@ -24,7 +24,7 @@ rendering::WorldView ApplicationSceneView::world() const {
             d.voxelSize,
             d.formation.enabled};
 }
-beyond_the_stars::Aabb ApplicationSceneView::bounds() const {
+rgn::Aabb ApplicationSceneView::bounds() const {
     return app_.document.bounds();
 }
 rendering::EditorView ApplicationSceneView::editor() const {
@@ -85,12 +85,11 @@ rendering::ActorView ApplicationSceneView::actor(std::size_t index) const {
         result.flow = {routing.get(), routing->field.get(), routing->provider->domain()};
     return result;
 }
-std::vector<const beyond_the_stars::NavigationInspection*>
+std::vector<const rgn::NavigationInspection*>
 ApplicationSceneView::inspections(const ViewOptions& view) const {
     return visibleInspections(app_.runner, view);
 }
-std::vector<beyond_the_stars::NavigationCongestionObservation>
-ApplicationSceneView::traffic() const {
+std::vector<rgn::NavigationCongestionObservation> ApplicationSceneView::traffic() const {
     return app_.runner.trafficObservations();
 }
-} // namespace bts_editor
+} // namespace rgn_editor

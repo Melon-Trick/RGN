@@ -1,4 +1,4 @@
-# Audit d'architecture — BeyondTheStars Native
+# Audit d'architecture — RGN Native
 
 > Archive historique non normative. L'architecture cible, l'état courant vérifié et les critères
 > de sortie de dette sont maintenus dans [`strat.md`](../../strat.md).
@@ -21,7 +21,7 @@ Les tranches correctives suivantes sont désormais intégrées :
 - des handles générationnels fortement typés empêchent la confusion entre planners, providers, coûts, contraintes et heuristiques ;
 - cinq registries spécialisés partagent uniquement un stockage privé et ne sont pas regroupés dans un service locator global ;
 - `NavigationQueryCompiler` résout les registries une fois et produit un `CompiledQueryPipeline` autonome ;
-- les registries et le pipeline sont compilés dans deux cibles objet internes, tout en conservant `BeyondTheStars::Native` comme unique produit installé ;
+- les registries et le pipeline sont compilés dans deux cibles objet internes, tout en conservant `RGN::Native` comme unique produit installé ;
 - un test dédié couvre les handles périmés, la réutilisation générationnelle, les contraintes et l'indépendance du pipeline compilé ;
 - un benchmark Release sépare le coût de compilation du coût réel de recherche ;
 - les volumes de snapshot sont `const` de bout en bout, sans `const_pointer_cast` dans le registre, le coordinateur ou les raycasts multi-volumes ;
@@ -52,7 +52,7 @@ Validation cumulée : 24/24 tests du core minimal, 26/26 tests full-stack, consu
 
 ## 1. Verdict initial — historique
 
-BeyondTheStars dispose déjà d'une base fonctionnelle large et utile. Il ne faut pas jeter la stack ni lancer un rewrite intégral. En revanche, la structure actuelle n'est pas encore assez modulaire pour devenir sereinement une bibliothèque native stable, puis servir de base à des bindings Java.
+RGN dispose déjà d'une base fonctionnelle large et utile. Il ne faut pas jeter la stack ni lancer un rewrite intégral. En revanche, la structure actuelle n'est pas encore assez modulaire pour devenir sereinement une bibliothèque native stable, puis servir de base à des bindings Java.
 
 Le principal problème n'est pas le nombre de fonctionnalités. C'est leur composition : une cible CMake unique contient encore la majorité du produit, des algorithmes et quatre backends intégrés ; plusieurs couches publiques se dépendent dans les deux sens ; `Volume` et `QueryOptions` concentrent trop de responsabilités ; le COW des snapshots est encore au grain du volume entier ; enfin, plusieurs façades conduisent au même moteur de pathfinding.
 
@@ -63,7 +63,7 @@ Décision recommandée : **rewrite ciblé et progressif des frontières et du mo
 | Axe | Évaluation | Motif principal |
 |---|---:|---|
 | Couverture fonctionnelle | Bonne | SVO, ground, surface, multi-domain, avoidance, runtime, streaming, cinématique et diagnostics sont présents. |
-| Découpage physique | Moyen | Les dossiers sont lisibles, mais presque tout compile dans `beyond_the_stars_native`. |
+| Découpage physique | Moyen | Les dossiers sont lisibles, mais presque tout compile dans `rgn_native`. |
 | Découplage logique | Faible à moyen | Cycles `Runtime` / `Pathfinding` / `Providers` et types fondamentaux placés trop haut. |
 | Évolutivité de l'API | Faible | API C++ très large, agrégateur massif, `QueryOptions` monolithique, C ABI trop étroite et non extensible par taille de structure. |
 | Snapshots et concurrence | Avancé | État volume paginé et `WorldState` publié atomiquement, y compris pour les chunks multi-volumes ; budgets de contention à mesurer sous charges longues. |
@@ -82,7 +82,7 @@ L'audit a couvert :
 - la surface des APIs C++ et C ;
 - les mentions de provenance et les textes de licence embarqués.
 
-Le dépôt contient environ 29 000 lignes de code C/C++ dans le périmètre natif, dont une part importante provient des backends intégrés. Les cinq plus gros fichiers sont des sources ground issues de Recast/Detour ; leur taille ne doit pas être attribuée au code produit BeyondTheStars.
+Le dépôt contient environ 29 000 lignes de code C/C++ dans le périmètre natif, dont une part importante provient des backends intégrés. Les cinq plus gros fichiers sont des sources ground issues de Recast/Detour ; leur taille ne doit pas être attribuée au code produit RGN.
 
 Une analyse statique ne peut pas prouver qu'aucune duplication conceptuelle n'existe. Les duplications listées ci-dessous sont celles confirmées par le code, et non une promesse d'exhaustivité mathématique. Aucun changement fonctionnel n'avait été appliqué pendant la phase d'observation initiale ; le suivi en tête de document décrit les tranches réalisées ensuite.
 
@@ -183,7 +183,7 @@ Une arborescence ne constitue pas une architecture si les dépendances la traver
 
 ### P1 — Une seule cible CMake masque les modules
 
-`BeyondTheStars::Native` est actuellement la seule bibliothèque produit. Les options ground/avoidance ajoutent ou retirent simplement des listes de sources dans cette cible. Les backends distance, spatial, avoidance et ground partagent donc l'unité de livraison et une partie de la configuration de compilation du produit.
+`RGN::Native` est actuellement la seule bibliothèque produit. Les options ground/avoidance ajoutent ou retirent simplement des listes de sources dans cette cible. Les backends distance, spatial, avoidance et ground partagent donc l'unité de livraison et une partie de la configuration de compilation du produit.
 
 Conséquences :
 
@@ -254,12 +254,12 @@ mais il n'est plus exposé comme état du monde : seule l'opération explicite
 
 ### P2 — La surface publique est trop large
 
-`<beyond_the_stars/beyond_the_stars.h>` inclut à la fois l'ABI C et un agrégateur C++ qui inclut presque tous les sous-systèmes. Plusieurs headers publics incluent des implémentations concrètes : par exemple `i_navigation_provider.h` dépend de `NavigationPathLibrary.h`.
+`<rgn/rgn.h>` inclut à la fois l'ABI C et un agrégateur C++ qui inclut presque tous les sous-systèmes. Plusieurs headers publics incluent des implémentations concrètes : par exemple `i_navigation_provider.h` dépend de `NavigationPathLibrary.h`.
 
 Correction cible :
 
-- `BeyondTheStars/Native.h` : façade C++ minimale ;
-- `beyond_the_stars/native_api.h` : ABI C autonome ;
+- `RGN/Native.h` : façade C++ minimale ;
+- `rgn/native_api.h` : ABI C autonome ;
 - headers experts explicites par composant ;
 - implémentations concrètes et détails de recherche en privé ;
 - politique de symbol visibility explicite, sans dépendre de `WINDOWS_EXPORT_ALL_SYMBOLS` à terme.
@@ -273,8 +273,8 @@ Avant les bindings Java, introduire un contexte opaque unique, des handles de sn
 ### P3 — Bruit de manifeste et cohérence de nommage
 
 - `Navigation.cpp` et `pathfinding/core/INavigationPathfinder.cpp` ne contiennent qu'un include ;
-- les lecteurs conservent les anciens magics uniquement pour la compatibilité des archives historiques ; les nouvelles archives utilisent `BTSVOL01`, `BTSCHK01` et `BTSWLD01` ;
-- les namespaces sont presque entièrement plats (`beyond_the_stars`) malgré les domaines physiques ;
+- les lecteurs conservent les anciens magics uniquement pour la compatibilité des archives historiques ; les nouvelles archives utilisent `RGNVOL01`, `RGNCHK01` et `RGNWLD01` ;
+- les namespaces sont presque entièrement plats (`rgn`) malgré les domaines physiques ;
 - le mot « backend » est approprié pour une implémentation privée, mais les noms hérités visibles dans les guards, commentaires et formats doivent être confinés aux adapters ou codecs de compatibilité.
 
 Ces éléments ne justifient pas un rewrite, mais ils doivent être nettoyés pendant la migration.
@@ -347,7 +347,7 @@ Le root produit reste `native/`. Les futurs bindings seront des packages frères
 
 ```text
 native/
-├── include/beyond_the_stars/
+├── include/rgn/
 │   ├── Native.h                  # façade C++ stable et minimale
 │   └── native_api.h               # ABI C stable
 ├── src/
@@ -422,21 +422,21 @@ Règles :
 ### Cibles CMake internes proposées
 
 ```text
-bts_model
-bts_contracts
-bts_world
-bts_planning
-bts_providers
-bts_motion
-bts_runtime
-bts_observability
-bts_backend_spatial
-bts_backend_distance
-bts_backend_ground       # optionnel
-bts_backend_avoidance    # optionnel
-bts_c_api
-beyond_the_stars_native  # façade installable
-BeyondTheStars::Native   # alias public conservé
+rgn_model
+rgn_contracts
+rgn_world
+rgn_planning
+rgn_providers
+rgn_motion
+rgn_runtime
+rgn_observability
+rgn_backend_spatial
+rgn_backend_distance
+rgn_backend_ground       # optionnel
+rgn_backend_avoidance    # optionnel
+rgn_c_api
+rgn_native  # façade installable
+RGN::Native   # alias public conservé
 ```
 
 Les backends peuvent être des cibles `OBJECT` ou `STATIC` privées. Le choix doit être guidé par la visibilité des symboles, le packaging et le temps de link, pas par la volonté d'afficher plusieurs produits aux consommateurs.
@@ -516,7 +516,7 @@ Exemples : `test(architecture): characterize snapshot and route composition`, pu
 - déplacer le sink de diagnostics hors du runtime ;
 - couper les cycles d'include.
 
-Critère : `bts_model` et `bts_contracts` compilent seuls et ne dépendent d'aucun runtime/backend.
+Critère : `rgn_model` et `rgn_contracts` compilent seuls et ne dépendent d'aucun runtime/backend.
 
 ### Étape 2 — Réécrire le world state et les snapshots
 
@@ -537,10 +537,10 @@ Mesures Release WSL sur six runs à 128 volumes : médiane de 49,9 µs pour une 
 - `OccupancyDelta` transactionnel ;
 - mise à jour unique occupation/clearance/SVO/révision ;
 - reader/writer binaire commun ;
-- nouveau magic BeyondTheStars, avec lecteur de compatibilité isolé pour l'ancien format ;
+- nouveau magic RGN, avec lecteur de compatibilité isolé pour l'ancien format ;
 - tests fuzz et limites centralisés.
 
-État au 28 août 2026 : la transaction d'occupation est unifiée dans `VolumeMutation` et le codec d'archive volume a été extrait de `Volume` vers le module interne `Persistence`. Le mutateur détache une génération partagée, applique les sources, puis met à jour sélectivement clearance, hiérarchie et révision. Les mutations de compteur sans changement d'occupation ne déclenchent aucun travail dérivé ; les tests le caractérisent explicitement. Volume, chunk et monde utilisent désormais un unique lecteur/writer little-endian borné. Les nouveaux magics sont `BTSVOL01`, `BTSCHK01` et `BTSWLD01`; les lecteurs acceptent encore les trois formats historiques. Aucune primitive binaire n'est dupliquée dans les codecs natifs. La hiérarchie spatiale est extraite dans `VolumeHierarchy`. Le calcul de clearance complet est extrait dans `VolumeClearanceField`, qui possède cache, propagation, fallback exact, gradients et invalidations. Les composants consomment `VolumeOccupancyView` sans callback virtuel ; `VoxelGridGeometry` centralise les formules de repère, la conversion monde/voxel et les directions cardinales. `VolumeTraversalQuery` regroupe traversabilité, voisinages et closest-free sous une vue verrouillée unique. `VolumeReachability` produit une analyse pure que `Volume` transmet ensuite au mutateur. Une suite dédiée caractérise les connectivités, les budgets exacts, les entrées invalides, l'absence de mutation sur échec et le pruning d'une composante déconnectée.
+État au 28 août 2026 : la transaction d'occupation est unifiée dans `VolumeMutation` et le codec d'archive volume a été extrait de `Volume` vers le module interne `Persistence`. Le mutateur détache une génération partagée, applique les sources, puis met à jour sélectivement clearance, hiérarchie et révision. Les mutations de compteur sans changement d'occupation ne déclenchent aucun travail dérivé ; les tests le caractérisent explicitement. Volume, chunk et monde utilisent désormais un unique lecteur/writer little-endian borné. Les nouveaux magics sont `RGNVOL01`, `RGNCHK01` et `RGNWLD01`; les lecteurs acceptent encore les trois formats historiques. Aucune primitive binaire n'est dupliquée dans les codecs natifs. La hiérarchie spatiale est extraite dans `VolumeHierarchy`. Le calcul de clearance complet est extrait dans `VolumeClearanceField`, qui possède cache, propagation, fallback exact, gradients et invalidations. Les composants consomment `VolumeOccupancyView` sans callback virtuel ; `VoxelGridGeometry` centralise les formules de repère, la conversion monde/voxel et les directions cardinales. `VolumeTraversalQuery` regroupe traversabilité, voisinages et closest-free sous une vue verrouillée unique. `VolumeReachability` produit une analyse pure que `Volume` transmet ensuite au mutateur. Une suite dédiée caractérise les connectivités, les budgets exacts, les entrées invalides, l'absence de mutation sur échec et le pruning d'une composante déconnectée.
 
 ### Étape 4 — Unifier le moteur de planification
 
@@ -626,14 +626,14 @@ contre 23,068 ms pour le rebuild complet, soit un gain de 13,7×.
 - rendre les backends privés et optionnels ;
 - appliquer warnings/lint par cible ;
 - vérifier que le core minimal compile sans ground/avoidance ;
-- conserver `BeyondTheStars::Native` comme unique contrat consommateur.
+- conserver `RGN::Native` comme unique contrat consommateur.
 
 État au 29 août 2026 : terminé. Les sources explicites sont classées une seule
-fois dans les cibles objet `bts_foundation`, `bts_world`, `bts_planning`,
-`bts_registry`, `bts_providers`, `bts_observability`, `bts_runtime` et
-`bts_c_api`. Ground et avoidance séparent leur adapter détenu de leur backend
+fois dans les cibles objet `rgn_foundation`, `rgn_world`, `rgn_planning`,
+`rgn_registry`, `rgn_providers`, `rgn_observability`, `rgn_runtime` et
+`rgn_c_api`. Ground et avoidance séparent leur adapter détenu de leur backend
 intégré. Les warnings stricts s'appliquent par cible détenue, les backends
-restent privés et `BeyondTheStars::Native` est le seul produit installé. Une
+restent privés et `RGN::Native` est le seul produit installé. Une
 validation CMake interdit les dépendances ascendantes Foundation/World/Planning/
 Providers. Les 27 tests full-stack, les 25 tests minimaux et un consommateur
 recompilé depuis le package installé passent après cette séparation.
@@ -658,7 +658,7 @@ look target, annulation idempotente, reset, tracking/replan, stop et move. Les
 passent ; aucun header `runtime/navigator` privé n'est installé.
 
 Clôture de l'étape : le contrat de requête est découpé en valeurs de politique
-nommées et validées indépendamment. `<beyond_the_stars/beyond_the_stars.h>` ne
+nommées et validées indépendamment. `<rgn/rgn.h>` ne
 réexporte plus le runtime complet ni l'ABI C : il contient uniquement le noyau
 de construction et de recherche directe. L'agrégateur complet et
 `native_api.h` sont des choix explicites. L'ABI C 1.1 expose sa version et ses
@@ -688,7 +688,7 @@ La refonte est terminée lorsque :
 
 ## 10. Résultat final
 
-La refonte architecturale de BeyondTheStars est **terminée** sans rewrite
+La refonte architecturale de RGN est **terminée** sans rewrite
 aveugle des algorithmes éprouvés ni perte de provenance.
 
 La trajectoire exécutée a été : contrats bas niveau → snapshots immuables/COW →

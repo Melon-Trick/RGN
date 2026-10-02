@@ -1,14 +1,14 @@
-#include <beyond_the_stars/framework/memory/budget_allocator.h>
-#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/foundation/vector_precision.h>
-#include <beyond_the_stars/navigation/surface/surface_geometry.h>
-#include <beyond_the_stars/navigation/surface/surface_graph.h>
-#include <beyond_the_stars/navigation/surface/surface_route_builder.h>
-#include <beyond_the_stars/planning/core/navigation_corridor.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/planning/core/query_interruption.h>
-#include <beyond_the_stars/planning/core/query_options.h>
+#include <rgn/framework/memory/budget_allocator.h>
+#include <rgn/navigation/foundation/navigation_domain.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/navigation/foundation/vector_precision.h>
+#include <rgn/navigation/surface/surface_geometry.h>
+#include <rgn/navigation/surface/surface_graph.h>
+#include <rgn/navigation/surface/surface_route_builder.h>
+#include <rgn/planning/core/navigation_corridor.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/query_interruption.h>
+#include <rgn/planning/core/query_options.h>
 
 #include <algorithm>
 #include <array>
@@ -20,7 +20,7 @@
 #include <utility>
 #include <vector>
 
-namespace beyond_the_stars::surface_detail {
+namespace rgn::surface_detail {
 namespace {
 
 struct Point {
@@ -290,4 +290,4 @@ PathResult buildSurfaceRoute(const SurfaceGraph& graph,
     return {PathStatus::success, std::move(path), {}};
 }
 
-} // namespace beyond_the_stars::surface_detail
+} // namespace rgn::surface_detail

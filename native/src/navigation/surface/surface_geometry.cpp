@@ -1,13 +1,13 @@
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/surface/surface_geometry.h>
-#include <beyond_the_stars/navigation/surface/surface_graph.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/navigation/surface/surface_geometry.h>
+#include <rgn/navigation/surface/surface_graph.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
 
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
 
-namespace beyond_the_stars::surface_detail {
+namespace rgn::surface_detail {
 
 Vec3 closestPointOnSurfaceTriangle(Vec3 point, const Triangle& triangle) noexcept {
     const Vec3 ab = triangle.b - triangle.a;
@@ -76,4 +76,4 @@ void appendUniqueSurfacePoint(Path& path, Vec3 position) {
     }
 }
 
-} // namespace beyond_the_stars::surface_detail
+} // namespace rgn::surface_detail

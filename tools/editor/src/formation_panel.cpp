@@ -1,4 +1,4 @@
-#include <beyond_the_stars/motion/trajectory/smoothing_mode.h>
+#include <rgn/motion/trajectory/smoothing_mode.h>
 
 #include <algorithm>
 #include <cmath>
@@ -6,16 +6,16 @@
 #include <cstdint>
 #include <imgui.h>
 
-#include <bts_editor/application.h>
+#include <rgn_editor/application.h>
 
-#include "beyond_the_stars/motion/control/navigation_moving_formation.h"
-#include "beyond_the_stars/planning/coordination/navigation_formation.h"
-#include "bts_editor/formation_program.h"
+#include "rgn/motion/control/navigation_moving_formation.h"
+#include "rgn/planning/coordination/navigation_formation.h"
+#include "rgn_editor/formation_program.h"
 
-namespace bts_editor {
+namespace rgn_editor {
 namespace {
 bool movingControls(FormationProgram& program) {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     bool changed = ImGui::Checkbox("Maintenir la formation en mouvement", &program.moving);
     if (!program.moving)
         return changed;
@@ -118,7 +118,7 @@ void drawFormationControls(Application& app) {
                      &shape,
                      formationNames.data(),
                      static_cast<int>(formationNames.size()))) {
-        settings.shape = static_cast<beyond_the_stars::NavigationFormationShape>(shape);
+        settings.shape = static_cast<rgn::NavigationFormationShape>(shape);
         changed = true;
     }
     changed |= ImGui::DragFloat3("Origine", &program.frame.translation.x, .1F);
@@ -146,7 +146,7 @@ void drawFormationControls(Application& app) {
     settings.maximumSlots = static_cast<std::size_t>(std::max<std::uint64_t>(1, slots));
     settings.maximumEvaluations = static_cast<std::size_t>(std::max<std::uint64_t>(1, evaluations));
     settings.maximumAssignments = static_cast<std::size_t>(std::max<std::uint64_t>(1, assignments));
-    if (settings.shape == beyond_the_stars::NavigationFormationShape::custom) {
+    if (settings.shape == rgn::NavigationFormationShape::custom) {
         if (ImGui::Button("Ajouter une place") && program.slots.size() < settings.maximumSlots) {
             std::uint64_t id = 1;
             while (std::ranges::any_of(program.slots,
@@ -180,4 +180,4 @@ void drawFormationControls(Application& app) {
         app.changed();
     ImGui::TreePop();
 }
-} // namespace bts_editor
+} // namespace rgn_editor

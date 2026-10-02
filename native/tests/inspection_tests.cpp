@@ -1,22 +1,22 @@
-#include <beyond_the_stars/engine/navigation_engine.h>
-#include <beyond_the_stars/engine/world/navigation_reference_frame_system.h>
-#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
-#include <beyond_the_stars/navigation/foundation/navigation_inspection.h>
-#include <beyond_the_stars/navigation/foundation/navigation_transform.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/providers/volume_navigation_provider.h>
-#include <beyond_the_stars/navigation/surface/surface_navigation_provider.h>
-#include <beyond_the_stars/planning/core/i_navigation_provider.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/planning/core/query_capabilities.h>
-#include <beyond_the_stars/planning/core/query_options.h>
-#include <beyond_the_stars/planning/search/navigation_path_heuristic_calculator.h>
-#include <beyond_the_stars/world/geometry/triangle_soup.h>
-#include <beyond_the_stars/world/volume/volume.h>
-#include <beyond_the_stars/world/volume/volume_build_settings.h>
-#if defined(BEYONDTHESTARS_HAS_GROUND)
-    #include <beyond_the_stars/engine/streaming/ground/ground_navigation_stream.h>
-    #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
+#include <rgn/engine/navigation_engine.h>
+#include <rgn/engine/world/navigation_reference_frame_system.h>
+#include <rgn/navigation/foundation/navigation_domain.h>
+#include <rgn/navigation/foundation/navigation_inspection.h>
+#include <rgn/navigation/foundation/navigation_transform.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/navigation/providers/volume_navigation_provider.h>
+#include <rgn/navigation/surface/surface_navigation_provider.h>
+#include <rgn/planning/core/i_navigation_provider.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/query_capabilities.h>
+#include <rgn/planning/core/query_options.h>
+#include <rgn/planning/search/navigation_path_heuristic_calculator.h>
+#include <rgn/world/geometry/triangle_soup.h>
+#include <rgn/world/volume/volume.h>
+#include <rgn/world/volume/volume_build_settings.h>
+#if defined(RGN_HAS_GROUND)
+    #include <rgn/engine/streaming/ground/ground_navigation_stream.h>
+    #include <rgn/navigation/ground/ground_navigation_provider.h>
 #endif
 #include <cmath>
 #include <cstdint>
@@ -27,7 +27,7 @@
 #include <vector>
 
 namespace {
-using namespace beyond_the_stars;
+using namespace rgn;
 bool require(bool value, const char* message) {
     if (!value)
         std::cerr << message << '\n';
@@ -188,7 +188,7 @@ bool domains() {
                       "surface must refuse kinematic search rather than ignore body constraints");
         ok &= require(surface.inspect().primitives.size() == 5,
                       "surface triangles, regions and graph bounds");
-#if defined(BEYONDTHESTARS_HAS_GROUND)
+#if defined(RGN_HAS_GROUND)
         GroundNavigationProvider ground;
         GroundBuildSettings settings;
         settings.cellSize = .25F * scale;
@@ -393,7 +393,7 @@ bool sparseRegions() {
                   "edited sparse regions lost or duplicated free volume");
     return ok;
 }
-#if defined(BEYONDTHESTARS_HAS_GROUND)
+#if defined(RGN_HAS_GROUND)
 bool streaming() {
     GroundNavigationStream stream;
     GroundBuildSettings build;
@@ -430,7 +430,7 @@ bool streaming() {
 } // namespace
 int main() {
     bool ok = domains() && adapters() && surfaceRegions() && sparseRegions();
-#if defined(BEYONDTHESTARS_HAS_GROUND)
+#if defined(RGN_HAS_GROUND)
     ok &= streaming();
 #endif
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;

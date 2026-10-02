@@ -1,20 +1,20 @@
-#include <beyond_the_stars/engine/navigation_engine.h>
-#include <beyond_the_stars/ffi/abi/structure_sizes.h>
-#include <beyond_the_stars/ffi/coordination/native_api_coordination_internal.h> // IWYU pragma: keep (opaque handle definition)
-#include <beyond_the_stars/ffi/engine/engine_handles.h> // IWYU pragma: keep (opaque handle definition)
-#include <beyond_the_stars/ffi/engine/native_api_engine_shared.h>
-#include <beyond_the_stars/ffi/framework/transport/error_boundary.h>
-#include <beyond_the_stars/ffi/framework/transport/structure_access.h>
-#include <beyond_the_stars/ffi/motion/motion_conversion.h>
-#include <beyond_the_stars/ffi/queries/policy_handles.h> // IWYU pragma: keep (opaque handle definition)
-#include <beyond_the_stars/ffi/world/vector_conversion.h>
-#include <beyond_the_stars/motion/control/movement_controller.h>
-#include <beyond_the_stars/motion/control/navigation_reservation_execution.h>
-#include <beyond_the_stars/native_api.h>
-#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/coordination/navigation_congestion.h>
-#include <beyond_the_stars/planning/coordination/navigation_reservations.h>
+#include <rgn/engine/navigation_engine.h>
+#include <rgn/ffi/abi/structure_sizes.h>
+#include <rgn/ffi/coordination/native_api_coordination_internal.h> // IWYU pragma: keep (opaque handle definition)
+#include <rgn/ffi/engine/engine_handles.h> // IWYU pragma: keep (opaque handle definition)
+#include <rgn/ffi/engine/native_api_engine_shared.h>
+#include <rgn/ffi/framework/transport/error_boundary.h>
+#include <rgn/ffi/framework/transport/structure_access.h>
+#include <rgn/ffi/motion/motion_conversion.h>
+#include <rgn/ffi/queries/policy_handles.h> // IWYU pragma: keep (opaque handle definition)
+#include <rgn/ffi/world/vector_conversion.h>
+#include <rgn/motion/control/movement_controller.h>
+#include <rgn/motion/control/navigation_reservation_execution.h>
+#include <rgn/native_api.h>
+#include <rgn/navigation/foundation/navigation_domain.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/coordination/navigation_congestion.h>
+#include <rgn/planning/coordination/navigation_reservations.h>
 
 #include <cmath>
 #include <cstddef>
@@ -27,44 +27,44 @@
 #include <utility>
 #include <vector>
 
-using namespace beyond_the_stars;
-using namespace beyond_the_stars::ffi_detail;
+using namespace rgn;
+using namespace rgn::ffi_detail;
 
-struct BtsCongestion {
+struct RgnCongestion {
     std::shared_ptr<NavigationCongestion> value;
     std::size_t maximumObservations{};
 };
 
 namespace {
-BtsNavigationStatus evaluateReservation(BtsReservations* value,
+RgnNavigationStatus evaluateReservation(RgnReservations* value,
                                         uint64_t revision,
                                         uint64_t agent,
                                         float radius,
-                                        const BtsTimedPoint* points,
+                                        const RgnTimedPoint* points,
                                         uint64_t count,
-                                        BtsReservationConflict* output,
+                                        RgnReservationConflict* output,
                                         bool commit,
                                         NavigationReservationSchedule* schedule = nullptr) {
     if (!value || !validStructure(output, sizeof(*output)) || !points || count < 2
         || count > std::numeric_limits<std::size_t>::max())
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid reservation input/output");
-    return protect([&]() -> BtsNavigationStatus {
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid reservation input/output");
+    return protect([&]() -> RgnNavigationStatus {
         // Refuse oversized inputs before allocating the conversion buffer.
         const auto info = value->value->info();
         if (revision != info.revision || revision == 0 || count > value->maximumPoints) {
             output->status = revision != info.revision || revision == 0
-                                 ? BTS_RESERVATION_STALE
-                                 : BTS_RESERVATION_BUDGET_EXCEEDED;
+                                 ? RGN_RESERVATION_STALE
+                                 : RGN_RESERVATION_BUDGET_EXCEEDED;
             output->reserved = 0;
             output->other_agent = 0;
             output->seconds = 0;
-            return BTS_NAVIGATION_SUCCESS;
+            return RGN_NAVIGATION_SUCCESS;
         }
         std::vector<NavigationTimedPoint> converted;
         converted.reserve(static_cast<std::size_t>(count));
         for (std::size_t i = 0; i < count; ++i) {
             if (points[i].reserved != 0)
-                return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "reserved timed point field");
+                return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "reserved timed point field");
             converted.push_back({convert(points[i].position), points[i].seconds});
         }
         NavigationReservationConflict result;
@@ -79,36 +79,36 @@ BtsNavigationStatus evaluateReservation(BtsReservations* value,
         output->reserved = 0;
         output->other_agent = result.otherAgent;
         output->seconds = result.seconds;
-        return BTS_NAVIGATION_SUCCESS;
+        return RGN_NAVIGATION_SUCCESS;
     });
 }
 } // namespace
 
-BtsNavigationStatus BTS_NATIVE_CALL
-bts_navigation_engine_reservation_trajectory(const BtsNavigationEngine* engine,
-                                             const BtsNavigationEngineHandle* agent,
-                                             const BtsMovementState* initial,
-                                             const BtsMotionScheduleSettings* settings,
-                                             BtsTimedPoint* points,
+RgnNavigationStatus RGN_NATIVE_CALL
+rgn_navigation_engine_reservation_trajectory(const RgnNavigationEngine* engine,
+                                             const RgnNavigationEngineHandle* agent,
+                                             const RgnMovementState* initial,
+                                             const RgnMotionScheduleSettings* settings,
+                                             RgnTimedPoint* points,
                                              uint64_t capacity,
                                              uint64_t* pointCount,
-                                             BtsMovementState* terminal,
+                                             RgnMovementState* terminal,
                                              uint64_t* steps,
                                              uint32_t* pathStatus) {
     if (!engine || !engine->value || !agent || !validStructure(initial, movementStateSize)
-        || !validStructure(settings, offsetof(BtsMotionScheduleSettings, braking))
+        || !validStructure(settings, offsetof(RgnMotionScheduleSettings, braking))
         || !validStructure(terminal, sizeof(*terminal)) || !pointCount || !steps || !pathStatus
         || (!points && capacity != 0) || settings->reserved != 0 || settings->reserved2 != 0
         || settings->maximum_steps > std::numeric_limits<std::size_t>::max() - 2)
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid physical reservation preview");
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid physical reservation preview");
     *pointCount = 0;
     *steps = 0;
-    *pathStatus = BTS_PATH_INVALID_REQUEST;
-    if (settings->struct_size != offsetof(BtsMotionScheduleSettings, braking)
+    *pathStatus = RGN_PATH_INVALID_REQUEST;
+    if (settings->struct_size != offsetof(RgnMotionScheduleSettings, braking)
         && (settings->struct_size < sizeof(*settings) || settings->braking > 1
             || settings->reserved3 != 0))
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid braking settings extension");
-    return protect([&]() -> BtsNavigationStatus {
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid braking settings extension");
+    return protect([&]() -> RgnNavigationStatus {
         const auto config = NavigationMotionScheduleSettings{}
                                 .start(settings->start_seconds)
                                 .step(settings->time_step)
@@ -116,7 +116,7 @@ bts_navigation_engine_reservation_trajectory(const BtsNavigationEngine* engine,
                                 .hold(settings->goal_hold_seconds)
                                 .offset(convert(settings->center_offset))
                                 .brake(hasField(settings,
-                                                offsetof(BtsMotionScheduleSettings, braking),
+                                                offsetof(RgnMotionScheduleSettings, braking),
                                                 sizeof(settings->braking))
                                        && settings->braking != 0);
         const auto result = engine->value->reservationTrajectory(
@@ -125,27 +125,27 @@ bts_navigation_engine_reservation_trajectory(const BtsNavigationEngine* engine,
         *steps = result.steps;
         *pointCount = result.points.size();
         if (capacity < result.points.size() || (!points && !result.points.empty()))
-            return fail(BTS_NAVIGATION_BUDGET_EXCEEDED, "physical reservation output capacity");
+            return fail(RGN_NAVIGATION_BUDGET_EXCEEDED, "physical reservation output capacity");
         if (points)
             for (std::size_t i = 0; i < result.points.size(); ++i)
                 points[i] = {convert(result.points[i].position), 0, result.points[i].seconds};
         copyMovementState(result.terminal, *terminal);
-        return BTS_NAVIGATION_SUCCESS;
+        return RGN_NAVIGATION_SUCCESS;
     });
 }
 extern "C" {
-BtsNavigationStatus BTS_NATIVE_CALL
-bts_navigation_engine_set_reservation_execution(BtsNavigationEngine* engine,
-                                                const BtsNavigationEngineHandle* agent,
-                                                const BtsReservations* table,
+RgnNavigationStatus RGN_NATIVE_CALL
+rgn_navigation_engine_set_reservation_execution(RgnNavigationEngine* engine,
+                                                const RgnNavigationEngineHandle* agent,
+                                                const RgnReservations* table,
                                                 uint64_t revision,
                                                 uint64_t identity,
                                                 float radius,
-                                                const BtsVec3* center_offset) {
+                                                const RgnVec3* center_offset) {
     if (!engine || !engine->value || !agent || !agentHandle(*agent).valid()
         || (table && !center_offset))
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid reservation execution binding");
-    return protect([&]() -> BtsNavigationStatus {
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid reservation execution binding");
+    return protect([&]() -> RgnNavigationStatus {
         std::optional<NavigationReservationExecution> execution;
         if (table)
             execution = NavigationReservationExecution{}
@@ -153,41 +153,41 @@ bts_navigation_engine_set_reservation_execution(BtsNavigationEngine* engine,
                             .owner(revision, identity)
                             .body(radius, convert(*center_offset));
         return engine->value->setReservationExecution(agentHandle(*agent), std::move(execution))
-                   ? BTS_NAVIGATION_SUCCESS
-                   : fail(BTS_NAVIGATION_INVALID_ARGUMENT, "reservation execution binding refused");
+                   ? RGN_NAVIGATION_SUCCESS
+                   : fail(RGN_NAVIGATION_INVALID_ARGUMENT, "reservation execution binding refused");
     });
 }
-BtsNavigationStatus BTS_NATIVE_CALL
-bts_navigation_engine_reservation_execution_status(const BtsNavigationEngine* engine,
-                                                   const BtsNavigationEngineHandle* agent,
-                                                   BtsReservationConflict* output) {
+RgnNavigationStatus RGN_NATIVE_CALL
+rgn_navigation_engine_reservation_execution_status(const RgnNavigationEngine* engine,
+                                                   const RgnNavigationEngineHandle* agent,
+                                                   RgnReservationConflict* output) {
     if (!engine || !engine->value || !agent || !validStructure(output, sizeof(*output)))
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid reservation execution status");
-    return protect([&]() -> BtsNavigationStatus {
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid reservation execution status");
+    return protect([&]() -> RgnNavigationStatus {
         const auto result = engine->value->reservationExecutionStatus(agentHandle(*agent));
         if (!result)
-            return fail(BTS_NAVIGATION_INVALID_ARGUMENT,
+            return fail(RGN_NAVIGATION_INVALID_ARGUMENT,
                         "agent has no reservation execution result");
         output->status = static_cast<uint32_t>(result->status);
         output->reserved = 0;
         output->other_agent = result->otherAgent;
         output->seconds = result->seconds;
-        return BTS_NAVIGATION_SUCCESS;
+        return RGN_NAVIGATION_SUCCESS;
     });
 }
-BtsNavigationStatus BTS_NATIVE_CALL
-bts_navigation_congestion_collect(BtsCongestion* value,
+RgnNavigationStatus RGN_NATIVE_CALL
+rgn_navigation_congestion_collect(RgnCongestion* value,
                                   uint64_t domain,
                                   uint64_t source,
                                   uint64_t revision,
                                   double seconds,
-                                  const BtsCongestionObservation* observations,
+                                  const RgnCongestionObservation* observations,
                                   uint64_t count) {
     if (!value || (!observations && count != 0))
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid congestion frame");
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid congestion frame");
     if (count > value->maximumObservations)
-        return fail(BTS_NAVIGATION_BUDGET_EXCEEDED, "congestion frame exceeds capacity");
-    return protect([&]() -> BtsNavigationStatus {
+        return fail(RGN_NAVIGATION_BUDGET_EXCEEDED, "congestion frame exceeds capacity");
+    return protect([&]() -> RgnNavigationStatus {
         std::vector<NavigationCongestionObservation> frame;
         frame.reserve(static_cast<std::size_t>(count));
         for (uint64_t i = 0; i < count; ++i) {
@@ -199,13 +199,13 @@ bts_navigation_congestion_collect(BtsCongestion* value,
         }
         return value->value->collect(
                    {NavDomain::fromValue(domain), source, revision}, seconds, frame)
-                   ? BTS_NAVIGATION_SUCCESS
-                   : fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid or stale congestion frame");
+                   ? RGN_NAVIGATION_SUCCESS
+                   : fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid or stale congestion frame");
     });
 }
-BtsNavigationStatus BTS_NATIVE_CALL
-bts_navigation_engine_collect_congestion(BtsNavigationEngine* engine,
-                                         BtsCongestion* value,
+RgnNavigationStatus RGN_NATIVE_CALL
+rgn_navigation_engine_collect_congestion(RgnNavigationEngine* engine,
+                                         RgnCongestion* value,
                                          uint64_t domain,
                                          uint64_t source,
                                          uint64_t revision,
@@ -213,36 +213,36 @@ bts_navigation_engine_collect_congestion(BtsNavigationEngine* engine,
                                          float padding,
                                          float pressure) {
     if (!engine || !engine->value || !value)
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid engine traffic source");
-    return protect([&]() -> BtsNavigationStatus {
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid engine traffic source");
+    return protect([&]() -> RgnNavigationStatus {
         return engine->value->collectCongestion(value->value,
                                                 {NavDomain::fromValue(domain), source, revision},
                                                 seconds,
                                                 padding,
                                                 pressure)
-                   ? BTS_NAVIGATION_SUCCESS
-                   : fail(BTS_NAVIGATION_INVALID_ARGUMENT, "traffic frame rejected");
+                   ? RGN_NAVIGATION_SUCCESS
+                   : fail(RGN_NAVIGATION_INVALID_ARGUMENT, "traffic frame rejected");
     });
 }
-BtsNavigationStatus BTS_NATIVE_CALL
-bts_navigation_engine_set_congestion(BtsNavigationEngine* engine, const BtsCongestion* congestion) {
+RgnNavigationStatus RGN_NATIVE_CALL
+rgn_navigation_engine_set_congestion(RgnNavigationEngine* engine, const RgnCongestion* congestion) {
     if (!engine || !engine->value)
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid congestion engine");
-    return protect([&]() -> BtsNavigationStatus {
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid congestion engine");
+    return protect([&]() -> RgnNavigationStatus {
         return engine->value->setCongestion(congestion ? congestion->value : nullptr)
-                   ? BTS_NAVIGATION_SUCCESS
-                   : fail(BTS_NAVIGATION_INVALID_ARGUMENT,
+                   ? RGN_NAVIGATION_SUCCESS
+                   : fail(RGN_NAVIGATION_INVALID_ARGUMENT,
                           "engine congestion requires an initialized world-scoped source");
     });
 }
-BtsNavigationStatus BTS_NATIVE_CALL
-bts_navigation_congestion_create(const BtsCongestionSettings* settings, BtsCongestion** output) {
+RgnNavigationStatus RGN_NATIVE_CALL
+rgn_navigation_congestion_create(const RgnCongestionSettings* settings, RgnCongestion** output) {
     if (!output)
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "null congestion output");
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "null congestion output");
     *output = nullptr;
-    if (!validStructure(settings, sizeof(*settings)) || settings->scope > BTS_CONGESTION_WORLD
+    if (!validStructure(settings, sizeof(*settings)) || settings->scope > RGN_CONGESTION_WORLD
         || settings->maximum_observations > std::numeric_limits<std::size_t>::max())
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid congestion settings");
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid congestion settings");
     const NavigationCongestionSettings config{
         static_cast<std::size_t>(settings->maximum_observations),
         settings->half_life_seconds,
@@ -252,118 +252,118 @@ bts_navigation_congestion_create(const BtsCongestionSettings* settings, BtsConge
         settings->maximum_penalty,
         static_cast<CongestionScope>(settings->scope)};
     if (!config.valid())
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid congestion limits");
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid congestion limits");
     return protect([&] {
-        *output = new BtsCongestion{std::make_shared<NavigationCongestion>(config),
+        *output = new RgnCongestion{std::make_shared<NavigationCongestion>(config),
                                     config.maximumObservations};
-        return BTS_NAVIGATION_SUCCESS;
+        return RGN_NAVIGATION_SUCCESS;
     });
 }
-void BTS_NATIVE_CALL bts_navigation_congestion_destroy(BtsCongestion* value) {
+void RGN_NATIVE_CALL rgn_navigation_congestion_destroy(RgnCongestion* value) {
     delete value;
 }
-BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_congestion_advance(
-    BtsCongestion* value, uint64_t domain, uint64_t source, uint64_t revision, double seconds) {
+RgnNavigationStatus RGN_NATIVE_CALL rgn_navigation_congestion_advance(
+    RgnCongestion* value, uint64_t domain, uint64_t source, uint64_t revision, double seconds) {
     if (!value)
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "null congestion");
-    return protect([&]() -> BtsNavigationStatus {
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "null congestion");
+    return protect([&]() -> RgnNavigationStatus {
         return value->value->advance({NavDomain::fromValue(domain), source, revision}, seconds)
-                   ? BTS_NAVIGATION_SUCCESS
-                   : fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid congestion stamp/time");
+                   ? RGN_NAVIGATION_SUCCESS
+                   : fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid congestion stamp/time");
     });
 }
-BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_congestion_observe(BtsCongestion* value,
+RgnNavigationStatus RGN_NATIVE_CALL rgn_navigation_congestion_observe(RgnCongestion* value,
                                                                       uint64_t id,
-                                                                      const BtsAabb* bounds,
+                                                                      const RgnAabb* bounds,
                                                                       float pressure) {
     if (!value || !bounds || id == 0 || !std::isfinite(pressure) || pressure < 0)
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid congestion observation");
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid congestion observation");
     const Aabb box{convert(bounds->min), convert(bounds->max)};
     if (!box.valid())
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid congestion bounds");
-    return protect([&]() -> BtsNavigationStatus {
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid congestion bounds");
+    return protect([&]() -> RgnNavigationStatus {
         return value->value->observe(id, box, pressure)
-                   ? BTS_NAVIGATION_SUCCESS
-                   : fail(BTS_NAVIGATION_NOT_READY,
+                   ? RGN_NAVIGATION_SUCCESS
+                   : fail(RGN_NAVIGATION_NOT_READY,
                           "congestion uninitialized or capacity exhausted");
     });
 }
-BtsNavigationStatus BTS_NATIVE_CALL
-bts_navigation_congestion_capture(const BtsCongestion* value,
-                                  const BtsNavigationQueryPolicy* base,
-                                  BtsNavigationQueryPolicy** output) {
+RgnNavigationStatus RGN_NATIVE_CALL
+rgn_navigation_congestion_capture(const RgnCongestion* value,
+                                  const RgnNavigationQueryPolicy* base,
+                                  RgnNavigationQueryPolicy** output) {
     if (!output)
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "null congestion policy output");
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "null congestion policy output");
     *output = nullptr;
     if (!value || (base && !base->value))
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid congestion/base policy");
-    return protect([&]() -> BtsNavigationStatus {
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid congestion/base policy");
+    return protect([&]() -> RgnNavigationStatus {
         auto policy = value->value->capture(base ? base->value : nullptr);
         if (!policy)
-            return fail(BTS_NAVIGATION_NOT_READY, "congestion not initialized");
-        *output = new BtsNavigationQueryPolicy{std::move(policy)};
-        return BTS_NAVIGATION_SUCCESS;
+            return fail(RGN_NAVIGATION_NOT_READY, "congestion not initialized");
+        *output = new RgnNavigationQueryPolicy{std::move(policy)};
+        return RGN_NAVIGATION_SUCCESS;
     });
 }
-BtsNavigationStatus BTS_NATIVE_CALL
-bts_navigation_congestion_observations(const BtsCongestion* value,
-                                       BtsCongestionObservation* output,
+RgnNavigationStatus RGN_NATIVE_CALL
+rgn_navigation_congestion_observations(const RgnCongestion* value,
+                                       RgnCongestionObservation* output,
                                        uint64_t capacity,
                                        uint64_t* count) {
     if (!value || !count || (capacity > 0 && !output))
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid congestion observation output");
-    return protect([&]() -> BtsNavigationStatus {
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid congestion observation output");
+    return protect([&]() -> RgnNavigationStatus {
         const auto rows = value->value->observations();
         *count = rows.size();
         if (capacity == 0)
-            return BTS_NAVIGATION_SUCCESS;
+            return RGN_NAVIGATION_SUCCESS;
         if (capacity < rows.size())
-            return fail(BTS_NAVIGATION_BUDGET_EXCEEDED, "congestion observation capacity");
+            return fail(RGN_NAVIGATION_BUDGET_EXCEEDED, "congestion observation capacity");
         for (std::size_t i = 0; i < rows.size(); ++i)
             output[i] = {rows[i].id,
                          {convert(rows[i].bounds.min), convert(rows[i].bounds.max)},
                          rows[i].pressure,
                          0,
                          rows[i].seconds};
-        return BTS_NAVIGATION_SUCCESS;
+        return RGN_NAVIGATION_SUCCESS;
     });
 }
-BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_reservations_create(
-    const BtsReservationSettings* settings, BtsReservations** output) {
+RgnNavigationStatus RGN_NATIVE_CALL rgn_navigation_reservations_create(
+    const RgnReservationSettings* settings, RgnReservations** output) {
     if (!output)
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "null reservations output");
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "null reservations output");
     *output = nullptr;
     if (!validStructure(settings, sizeof(*settings))
         || settings->maximum_agents > std::numeric_limits<std::size_t>::max()
         || settings->maximum_points > std::numeric_limits<std::size_t>::max()
         || settings->maximum_delay_steps >= std::numeric_limits<std::size_t>::max())
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid reservation limits");
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid reservation limits");
     const NavigationReservationSettings config{
         static_cast<std::size_t>(settings->maximum_agents),
         static_cast<std::size_t>(settings->maximum_points),
         settings->delay_step_seconds,
         static_cast<std::size_t>(settings->maximum_delay_steps)};
     if (!config.valid())
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid reservation limits");
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid reservation limits");
     return protect([&] {
-        *output = new BtsReservations{std::make_shared<NavigationReservations>(config),
+        *output = new RgnReservations{std::make_shared<NavigationReservations>(config),
                                       config.maximumPoints,
                                       config.maximumAgents};
-        return BTS_NAVIGATION_SUCCESS;
+        return RGN_NAVIGATION_SUCCESS;
     });
 }
-void BTS_NATIVE_CALL bts_navigation_reservations_destroy(BtsReservations* value) {
+void RGN_NATIVE_CALL rgn_navigation_reservations_destroy(RgnReservations* value) {
     delete value;
 }
-BtsNavigationStatus BTS_NATIVE_CALL
-bts_navigation_reservations_reserve_all(BtsReservations* value,
+RgnNavigationStatus RGN_NATIVE_CALL
+rgn_navigation_reservations_reserve_all(RgnReservations* value,
                                         uint64_t revision,
-                                        const BtsReservationRequest* requests,
+                                        const RgnReservationRequest* requests,
                                         uint64_t count,
-                                        BtsReservationConflict* output) {
+                                        RgnReservationConflict* output) {
     if (!value || !validStructure(output, sizeof(*output)) || (count > 0 && !requests))
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid reservation group");
-    return protect([&]() -> BtsNavigationStatus {
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid reservation group");
+    return protect([&]() -> RgnNavigationStatus {
         NavigationReservationConflict result;
         const auto current = value->value->info();
         std::size_t points{};
@@ -379,7 +379,7 @@ bts_navigation_reservations_reserve_all(BtsReservations* value,
                     break;
                 }
                 if (request.reserved != 0 || (!request.points && request.point_count > 0))
-                    return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid group point array");
+                    return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid group point array");
                 points += static_cast<std::size_t>(request.point_count);
             }
             if (result.status == ReservationStatus::success) {
@@ -406,28 +406,28 @@ bts_navigation_reservations_reserve_all(BtsReservations* value,
         output->reserved = 0;
         output->other_agent = result.otherAgent;
         output->seconds = result.seconds;
-        return BTS_NAVIGATION_SUCCESS;
+        return RGN_NAVIGATION_SUCCESS;
     });
 }
-BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_reservations_advance(BtsReservations* value,
+RgnNavigationStatus RGN_NATIVE_CALL rgn_navigation_reservations_advance(RgnReservations* value,
                                                                         uint64_t revision,
                                                                         double seconds,
                                                                         uint32_t* status) {
     if (!value || !status)
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid reservation clock");
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid reservation clock");
     return protect([&] {
         *status = static_cast<uint32_t>(value->value->advance(revision, seconds));
-        return BTS_NAVIGATION_SUCCESS;
+        return RGN_NAVIGATION_SUCCESS;
     });
 }
-BtsNavigationStatus BTS_NATIVE_CALL
-bts_navigation_reservations_sample(const BtsReservations* value,
+RgnNavigationStatus RGN_NATIVE_CALL
+rgn_navigation_reservations_sample(const RgnReservations* value,
                                    uint64_t revision,
                                    uint64_t agent,
                                    double seconds,
-                                   BtsReservationSample* output) {
+                                   RgnReservationSample* output) {
     if (!value || !validStructure(output, sizeof(*output)))
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid reservation sample output");
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid reservation sample output");
     return protect([&] {
         const auto result = value->value->sample(revision, agent, seconds);
         output->status = static_cast<uint32_t>(result.status);
@@ -436,20 +436,20 @@ bts_navigation_reservations_sample(const BtsReservations* value,
         output->velocity = convert(result.velocity);
         output->next_seconds = result.nextSeconds;
         output->radius = result.radius;
-        return BTS_NAVIGATION_SUCCESS;
+        return RGN_NAVIGATION_SUCCESS;
     });
 }
-BtsNavigationStatus BTS_NATIVE_CALL
-bts_navigation_reservations_check_step(const BtsReservations* value,
+RgnNavigationStatus RGN_NATIVE_CALL
+rgn_navigation_reservations_check_step(const RgnReservations* value,
                                        uint64_t revision,
                                        uint64_t agent,
                                        float radius,
-                                       const BtsTimedPoint* from,
-                                       const BtsTimedPoint* to,
-                                       BtsReservationConflict* output) {
+                                       const RgnTimedPoint* from,
+                                       const RgnTimedPoint* to,
+                                       RgnReservationConflict* output) {
     if (!value || !from || !to || from->reserved != 0 || to->reserved != 0
         || !validStructure(output, sizeof(*output)))
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid reservation step");
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid reservation step");
     return protect([&] {
         const auto result = value->value->checkStep(revision,
                                                     agent,
@@ -460,69 +460,69 @@ bts_navigation_reservations_check_step(const BtsReservations* value,
         output->reserved = 0;
         output->other_agent = result.otherAgent;
         output->seconds = result.seconds;
-        return BTS_NAVIGATION_SUCCESS;
+        return RGN_NAVIGATION_SUCCESS;
     });
 }
-BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_reservations_release(BtsReservations* value,
+RgnNavigationStatus RGN_NATIVE_CALL rgn_navigation_reservations_release(RgnReservations* value,
                                                                         uint64_t revision,
                                                                         uint64_t agent,
                                                                         uint32_t* status) {
     if (!value || !status)
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid reservation release");
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid reservation release");
     return protect([&] {
         *status = static_cast<uint32_t>(value->value->release(revision, agent));
-        return BTS_NAVIGATION_SUCCESS;
+        return RGN_NAVIGATION_SUCCESS;
     });
 }
-BtsNavigationStatus BTS_NATIVE_CALL
-bts_navigation_reservations_check(BtsReservations* value,
+RgnNavigationStatus RGN_NATIVE_CALL
+rgn_navigation_reservations_check(RgnReservations* value,
                                   uint64_t revision,
                                   uint64_t agent,
                                   float radius,
-                                  const BtsTimedPoint* points,
+                                  const RgnTimedPoint* points,
                                   uint64_t count,
-                                  BtsReservationConflict* output) {
+                                  RgnReservationConflict* output) {
     return evaluateReservation(value, revision, agent, radius, points, count, output, false);
 }
-BtsNavigationStatus BTS_NATIVE_CALL
-bts_navigation_reservations_reserve(BtsReservations* value,
+RgnNavigationStatus RGN_NATIVE_CALL
+rgn_navigation_reservations_reserve(RgnReservations* value,
                                     uint64_t revision,
                                     uint64_t agent,
                                     float radius,
-                                    const BtsTimedPoint* points,
+                                    const RgnTimedPoint* points,
                                     uint64_t count,
-                                    BtsReservationConflict* output) {
+                                    RgnReservationConflict* output) {
     return evaluateReservation(value, revision, agent, radius, points, count, output, true);
 }
-BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_reservations_info(const BtsReservations* value,
-                                                                     BtsReservationInfo* output) {
+RgnNavigationStatus RGN_NATIVE_CALL rgn_navigation_reservations_info(const RgnReservations* value,
+                                                                     RgnReservationInfo* output) {
     if (!value || !validStructure(output, sizeof(*output)))
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid reservation info output");
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid reservation info output");
     return protect([&] {
         const auto info = value->value->info();
         output->revision = info.revision;
         output->seconds = info.seconds;
         output->agents = info.agents;
         output->points = info.points;
-        return BTS_NAVIGATION_SUCCESS;
+        return RGN_NAVIGATION_SUCCESS;
     });
 }
-BtsNavigationStatus BTS_NATIVE_CALL
-bts_navigation_reservations_schedule(BtsReservations* value,
+RgnNavigationStatus RGN_NATIVE_CALL
+rgn_navigation_reservations_schedule(RgnReservations* value,
                                      uint64_t revision,
                                      uint64_t agent,
                                      float radius,
-                                     const BtsTimedPoint* points,
+                                     const RgnTimedPoint* points,
                                      uint64_t count,
-                                     BtsTimedPoint* scheduled,
+                                     RgnTimedPoint* scheduled,
                                      uint64_t capacity,
                                      uint64_t* scheduled_count,
                                      double* delay_seconds,
                                      uint64_t* attempts,
-                                     BtsReservationConflict* output) {
+                                     RgnReservationConflict* output) {
     if (!scheduled || !scheduled_count || !delay_seconds || !attempts
         || count == std::numeric_limits<uint64_t>::max() || capacity < count + 1)
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT,
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT,
                     "schedule output must hold input plus waiting point");
     *scheduled_count = 0;
     *delay_seconds = 0;
@@ -530,13 +530,13 @@ bts_navigation_reservations_schedule(BtsReservations* value,
     NavigationReservationSchedule result;
     const auto status =
         evaluateReservation(value, revision, agent, radius, points, count, output, false, &result);
-    if (status != BTS_NAVIGATION_SUCCESS)
+    if (status != RGN_NAVIGATION_SUCCESS)
         return status;
     *scheduled_count = result.points.size();
     *delay_seconds = result.delaySeconds;
     *attempts = result.attempts;
     for (std::size_t i = 0; i < result.points.size(); ++i)
         scheduled[i] = {convert(result.points[i].position), 0, result.points[i].seconds};
-    return BTS_NAVIGATION_SUCCESS;
+    return RGN_NAVIGATION_SUCCESS;
 }
 }

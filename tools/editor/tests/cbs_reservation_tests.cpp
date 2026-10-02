@@ -1,6 +1,6 @@
-#include <beyond_the_stars/motion/control/navigation_reservation_cbs_settings.h>
-#include <beyond_the_stars/motion/control/navigation_reservation_recovery.h>
-#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
+#include <rgn/motion/control/navigation_reservation_cbs_settings.h>
+#include <rgn/motion/control/navigation_reservation_recovery.h>
+#include <rgn/navigation/foundation/navigation_domain.h>
 
 #include <cstddef>
 #include <exception>
@@ -9,20 +9,20 @@
 #include <iostream>
 #include <string>
 
-#include <bts_editor/scene/document.h>
-#include <bts_editor/reporting/report_io.h>
-#include <bts_editor/reporting/run_report.h>
-#include <bts_editor/runner.h>
-#include <bts_editor/scene/scene_io.h>
-#include <bts_editor/scene/scene_json.h>
-#include <bts_editor/geometry/scene_object.h>
 #include <nlohmann/json.hpp>
 #include <nlohmann/json_fwd.hpp>
+#include <rgn_editor/geometry/scene_object.h>
+#include <rgn_editor/reporting/report_io.h>
+#include <rgn_editor/reporting/run_report.h>
+#include <rgn_editor/runner.h>
+#include <rgn_editor/scene/document.h>
+#include <rgn_editor/scene/scene_io.h>
+#include <rgn_editor/scene/scene_json.h>
 
 #include "assertions.h"
 
-using namespace beyond_the_stars;
-using namespace bts_editor;
+using namespace rgn;
+using namespace rgn_editor;
 using editor_tests::require;
 namespace {
 void scenario(const std::filesystem::path& input,

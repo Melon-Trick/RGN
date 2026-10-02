@@ -1,16 +1,16 @@
-#include <beyond_the_stars/motion/control/formation_transition.h>
-#include <beyond_the_stars/motion/control/moving_deformation_candidates.h>
-#include <beyond_the_stars/motion/control/moving_formation_deformation.h>
-#include <beyond_the_stars/motion/control/moving_formation_work.h>
-#include <beyond_the_stars/motion/trajectory/navigation_trajectory.h>
-#include <beyond_the_stars/navigation/foundation/navigation_transform.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <rgn/motion/control/formation_transition.h>
+#include <rgn/motion/control/moving_deformation_candidates.h>
+#include <rgn/motion/control/moving_formation_deformation.h>
+#include <rgn/motion/control/moving_formation_work.h>
+#include <rgn/motion/trajectory/navigation_trajectory.h>
+#include <rgn/navigation/foundation/navigation_transform.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
 
 #include <algorithm>
 #include <cstddef>
 #include <span>
-namespace beyond_the_stars::moving_formation_detail {
+namespace rgn::moving_formation_detail {
 namespace {
 Vec3 blend(Vec3 a, Vec3 b, float t) noexcept {
     return a + (b - a) * formationTransition(t);
@@ -112,4 +112,4 @@ prepareDeformations(Work& work,
     }
     return result;
 }
-} // namespace beyond_the_stars::moving_formation_detail
+} // namespace rgn::moving_formation_detail

@@ -4,4 +4,4 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "beyond-the-stars-java"
+rootProject.name = "rgn-java"

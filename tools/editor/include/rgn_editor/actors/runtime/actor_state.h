@@ -1,0 +1,92 @@
+#pragma once
+#include <rgn/motion/avoidance/local_avoidance.h>
+#include <rgn/motion/control/movement_controller.h>
+#include <rgn/motion/control/navigation_driven_motion.h>
+#include <rgn/motion/control/navigation_reservation_execution.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+
+#include <cstddef>
+#include <cstdint>
+#include <limits>
+#include <memory>
+#include <optional>
+#include <string>
+#include <vector>
+
+#include <rgn_editor/action_session.h>
+#include <rgn_editor/actors/definition.h>
+#include <rgn_editor/motion_preview.h>
+#include <rgn_editor/retained_routing.h>
+
+namespace rgn_editor {
+struct ActorState {
+    std::shared_ptr<RetainedActorRouting> retainedRouting;
+    rgn::NavigationIncrementalInfo retainedInfo;
+    std::uint64_t formationSlot{};
+    rgn::NavigationTrafficResult trafficResult;
+    double nextTrafficCheck{}, lastTrafficSwitch{-std::numeric_limits<double>::infinity()};
+    double trafficMs{};
+    std::size_t trafficChecks{}, trafficSwitches{};
+    std::optional<rgn::NavigationReservationExecution> reservation;
+    std::vector<rgn::NavigationTimedPoint> reservedPoints;
+    rgn::NavigationReservationConflict reservationResult;
+    double actionReservationStart{};
+    std::shared_ptr<const rgn::GroundNavigationProvider> groundProvider;
+    std::unique_ptr<ActionSession> actions;
+    std::optional<Vec3> actionPosition;
+    std::optional<rgn::MovementState> actionState;
+    std::optional<rgn::MotionPlan> actionSupport;
+    bool landed{};
+    rgn::NavigationSupportState physicalSupport{rgn::NavigationSupportState::unknown};
+    std::shared_ptr<const rgn::INavigationMotionModel> model;
+    DynamicsFrame dynamics;
+    std::optional<DynamicsFrame> proposedDynamics;
+    std::string planningFailure;
+    rgn::AgentId avoidanceId{};
+    rgn::PathResult route;
+    std::optional<rgn::QueryPathPolicy> effectiveQuery;
+    std::shared_ptr<const MotionPreview> preview;
+    rgn::MovementController controller;
+    Vec3 position{}, velocity{}, acceleration{}, preferred{};
+    rgn::MovementCommand movement;
+    Vec3 avoidanceOffset{};
+    std::vector<Vec3> trail;
+    std::vector<Vec3> targets;
+    std::size_t targetIndex{}, completedLegs{}, completedCycles{};
+    std::size_t previousActions{};
+    float waitRemaining{};
+    bool runnable{}, arrived{}, parked{};
+    std::string status;
+    double queryMs{};
+    std::uint64_t routeRevision{};
+    [[nodiscard]] rgn::NavigationMotionSchedule
+    reservationSchedule(const ActorDefinition& definition,
+                        const rgn::NavigationMotionScheduleSettings& settings,
+                        std::string* diagnostic = nullptr,
+                        std::vector<rgn::TrajectoryConstraintStamp>* stamps = nullptr,
+                        const rgn::QueryControl& execution = {}) const;
+    [[nodiscard]] bool reservationCanWait(const ActorDefinition& definition) const;
+    [[nodiscard]] rgn::MovementState observedMovement() const {
+        rgn::MovementState state{position, velocity, acceleration};
+        if (model || reservation) {
+            state.forward = dynamics.motion.state.transform.forward;
+            state.up = dynamics.motion.state.transform.up;
+            state.support = physicalSupport;
+        }
+        return state;
+    }
+    [[nodiscard]] rgn::NavigationDrivenForecast
+    drivenForecast(const ActorDefinition& definition) const {
+        rgn::NavigationDrivenForecast result;
+        result.model = model;
+        result.settings.actuators(definition.dynamics.driver)
+            .medium(definition.dynamics.environment)
+            .parking();
+        result.observed.motion = dynamics.motion;
+        result.observed.control = dynamics.control;
+        result.observed.observedAcceleration = acceleration;
+        result.observed.support = physicalSupport;
+        return result;
+    }
+};
+} // namespace rgn_editor

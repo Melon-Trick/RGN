@@ -34,7 +34,7 @@ try (var path = volume.findPath(query); var corridor = path.corridor(0)) {
 
 Importer `PathQuery` dans l'exemple Java. La politique immuable complète expose
 `PostProcessPolicy.maximumCorridorCells`; son ancien constructeur reste disponible.
-En C, renseigner `BtsNavigationPathQuery.maximum_corridor_cells`.
+En C, renseigner `RgnNavigationPathQuery.maximum_corridor_cells`.
 
 Java expose aussi `QueryableNavigation`, implémenté par `NavigationVolume`,
 `GroundNavigation` et `NavigationSnapshot`. Un même appel
@@ -64,9 +64,9 @@ leur chemin ; les lecteurs C/Java rebasent les indices de leurs pages.
 
 ABI **1.34**, toujours **138 entrées** : la requête passe de 184 à 192 octets,
 les métadonnées de corridor de 88 à 120. Les anciens préfixes restent acceptés.
-`BtsNavigationAsyncQuery` passe de 216 à 224 octets et utilise la **version de
+`RgnNavigationAsyncQuery` passe de 216 à 224 octets et utilise la **version de
 structure 2**, car il contient la requête par valeur. Toujours employer
-`BTS_NAVIGATION_ASYNC_QUERY_INIT`. La version 1 conserve sa disposition historique,
+`RGN_NAVIGATION_ASYNC_QUERY_INIT`. La version 1 conserve sa disposition historique,
 même si l'appelant possède une extension plus grande. Java écrit la version 2.
 
 `referenceFrame` et `frameRevision` distinguent les coordonnées du provider des

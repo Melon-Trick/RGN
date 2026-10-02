@@ -1,12 +1,12 @@
-#include <beyond_the_stars/navigation/foundation/navigation_transform.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <rgn/navigation/foundation/navigation_transform.h>
+#include <rgn/navigation/foundation/navigation_types.h>
 
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <limits>
 
-namespace beyond_the_stars {
+namespace rgn {
 namespace {
 
 Vec3 rotateAroundAxis(Vec3 value, Vec3 axis, float angle) noexcept {
@@ -99,4 +99,4 @@ NavigationTransform NavigationTransform::integrated(Vec3 linearVelocity,
     return result;
 }
 
-} // namespace beyond_the_stars
+} // namespace rgn

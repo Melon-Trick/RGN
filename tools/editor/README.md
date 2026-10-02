@@ -161,7 +161,7 @@ les bibliothèques graphiques listées ci-dessous. Sous WSL, une session WSLg es
 nécessaire pour afficher la fenêtre. L'éditeur ne dépend pas de Rerun.
 Fermer l'instance Windows avant de recompiler son exécutable, ou utiliser
 `-SkipBuild`. Un build séparé peut être choisi avec `-BuildDirectory` sous
-PowerShell ou `BTS_EDITOR_BUILD_DIR` sous Bash ; ces chemins partent du dossier d'appel.
+PowerShell ou `RGN_EDITOR_BUILD_DIR` sous Bash ; ces chemins partent du dossier d'appel.
 
 Contrôle automatique des lanceurs (session graphique nécessaire) :
 
@@ -190,7 +190,7 @@ python tools/editor/headless.py --all
 python tools/editor/headless.py tools/editor/examples/campaign/flight-shaft.json
 ```
 
-Le lanceur utilise **beyond-the-stars.editor-report**, le même modèle natif que
+Le lanceur utilise **rgn.editor-report**, le même modèle natif que
 l'interface. Il n'ouvre aucune fenêtre. Chaque exécution crée un dossier distinct
 sous `build/editor-campaign` et affiche son chemin. `--output`, `--executable`,
 `--manifest`, `--timeout` et `--steps` permettent de choisir les entrées, le binaire
@@ -230,7 +230,7 @@ Pour construire le runner seul, sans ImGui, Sokol, X11, OpenGL ou Metal :
 
 ```sh
 cmake --preset editor-headless
-cmake --build build/Linux/editor-headless --target beyond-the-stars.editor-report --parallel 4
+cmake --build build/Linux/editor-headless --target rgn.editor-report --parallel 4
 ```
 
 Remplacer `Linux` par `Windows` ou `Darwin` selon l'hôte et utiliser son compilateur
@@ -357,7 +357,7 @@ et ne remplace pas un test de confinement dans l'intérieur d'un solide fermé.
 Automatisation sans fenêtre :
 
 ```sh
-beyond-the-stars.editor-report scene.json rapport.json 7200
+rgn.editor-report scene.json rapport.json 7200
 ```
 
 Codes de sortie : **1** échec détecté, **2** erreur d'entrée/export, **3** validation
@@ -374,7 +374,7 @@ cmake --preset editor
 cmake --build --preset editor --parallel 4
 ctest --preset editor
 # Linux (Windows : .exe ; générateur Visual Studio : sous-dossier Release)
-build/Linux/editor/tools/editor/beyond-the-stars.editor
+build/Linux/editor/tools/editor/rgn.editor
 ```
 
 Linux requiert `libx11-dev libxi-dev libxcursor-dev libgl1-mesa-dev` et `zenity`
@@ -460,12 +460,12 @@ sans objet ni agent. Les exemples restent disponibles par import.
 
 ```sh
 python tools/editor/verify_vendor.py
-build/Linux/editor/tools/editor/beyond-the-stars.editor-tests \
+build/Linux/editor/tools/editor/rgn.editor-tests \
   test/fixtures/recast-v1.6.0/dungeon.obj \
   tools/editor/tests/fixtures/imported-plane.json build/editor-evidence
-build/Linux/editor/tools/editor/beyond-the-stars.editor \
+build/Linux/editor/tools/editor/rgn.editor \
   build/editor-evidence/edited-terrain.json --view terrain --capture build/editor-evidence/terrain.ppm
-build/Linux/editor/tools/editor/beyond-the-stars.editor \
+build/Linux/editor/tools/editor/rgn.editor \
   build/editor-evidence/avoidance-crossing.json --steps 1200 \
   --capture build/editor-evidence/avoidance.ppm
 ```
@@ -520,7 +520,7 @@ géométrique, 200 000 primitives par vue, 10 000 positions de trace par acteur.
 Les captures de validation et limitations sont suivies par `EDIT-001`.
 
 Le preset `editor-lint` active les mêmes règles Clang-tidy strictes que le moteur :
-`cmake --preset editor-lint`, puis `cmake --build build/<OS>/editor-lint --target beyond-the-stars.editor beyond-the-stars.editor-tests beyond-the-stars.editor-input-tests`.
+`cmake --preset editor-lint`, puis `cmake --build build/<OS>/editor-lint --target rgn.editor rgn.editor-tests rgn.editor-input-tests`.
 
 Voir [l'audit des outils remplacés](TOOL_AUDIT.md).
 Preuves du lot : [tests et images Windows/Linux](../../test/benchmarks/reports/editor-20260914/README.md).

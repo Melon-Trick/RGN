@@ -1,4 +1,4 @@
-#include <beyond_the_stars/motion/control/reservation_delay_bands.h>
+#include <rgn/motion/control/reservation_delay_bands.h>
 
 #include <algorithm>
 #include <cstddef>
@@ -11,7 +11,7 @@
 #include <utility>
 #include <vector>
 
-using namespace beyond_the_stars::coordination_detail;
+using namespace rgn::coordination_detail;
 namespace {
 using Bound = ReservationDelayBands::Bound;
 constexpr Bound maximum = 100;

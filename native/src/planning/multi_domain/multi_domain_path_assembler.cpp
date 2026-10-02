@@ -1,15 +1,15 @@
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/planning/core/path_composer.h>
-#include <beyond_the_stars/planning/multi_domain/multi_domain_graph.h>
-#include <beyond_the_stars/planning/multi_domain/multi_domain_path_assembler.h>
-#include <beyond_the_stars/planning/multi_domain/multi_domain_planner.h>
-#include <beyond_the_stars/planning/multi_domain/multi_domain_route_search.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/path_composer.h>
+#include <rgn/planning/multi_domain/multi_domain_graph.h>
+#include <rgn/planning/multi_domain/multi_domain_path_assembler.h>
+#include <rgn/planning/multi_domain/multi_domain_planner.h>
+#include <rgn/planning/multi_domain/multi_domain_route_search.h>
 
 #include <algorithm>
 #include <cstddef>
 #include <utility>
 
-namespace beyond_the_stars::multi_domain_detail {
+namespace rgn::multi_domain_detail {
 
 MultiDomainPathResult MultiDomainPathAssembler::assemble(const MultiDomainGraph& graph,
                                                          DomainRouteSearchResult search) {
@@ -66,4 +66,4 @@ MultiDomainPathResult MultiDomainPathAssembler::assemble(const MultiDomainGraph&
     return result;
 }
 
-} // namespace beyond_the_stars::multi_domain_detail
+} // namespace rgn::multi_domain_detail

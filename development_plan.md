@@ -1,4 +1,4 @@
-# Development Plan — BeyondTheStars
+# Development Plan — RGN
 
 ## 0. Objectif du plan
 
@@ -49,7 +49,7 @@ Foundation, World, Planning, Registries, Providers, Observability, Runtime et
 l'ABI C. Ground et avoidance sont chacun séparés entre adapter détenu et
 backend intégré. Un contrôle CMake inspecte les includes et refuse les
 dépendances ascendantes interdites ; le package installé demeure exclusivement
-`BeyondTheStars::Native`.
+`RGN::Native`.
 
 Validation courante : 28 tests full-stack, 26 tests du core minimal, fuzzing
 déterministe des archives, consumer du package installé, ASan/UBSan, job TSan,
@@ -93,7 +93,7 @@ rebuild complet, soit 13,7×, avec 800 paires candidates au lieu de 51 000.
 /
 ├── CMakeLists.txt
 ├── native/
-│   ├── include/beyond_the_stars/  # API C++ publique
+│   ├── include/rgn/  # API C++ publique
 │   ├── src/                     # implémentation du produit
 │   ├── internal/                # contrats privés et backends intégrés
 │   ├── tests/
@@ -106,12 +106,12 @@ rebuild complet, soit 13,7×, avec 800 paires candidates au lieu de 51 000.
 
 Règle :
 
-`native/include/beyond_the_stars/` contient uniquement l'API stable consommable.
-Le header d'entrée réduit est `<beyond_the_stars/beyond_the_stars.h>` et le point
-d'entrée CMake public est unique : `BeyondTheStars::Native`. L'agrégateur
-`<beyond_the_stars/navigation/navigation.h>` est réservé aux applications qui
+`native/include/rgn/` contient uniquement l'API stable consommable.
+Le header d'entrée réduit est `<rgn/rgn.h>` et le point
+d'entrée CMake public est unique : `RGN::Native`. L'agrégateur
+`<rgn/navigation/navigation.h>` est réservé aux applications qui
 veulent explicitement toute la surface runtime. L'ABI C autonome s'inclut via
-`<beyond_the_stars/native_api.h>`.
+`<rgn/native_api.h>`.
 
 Tout le code produit, les backends intégrés, les tests et la composition CMake
 restent sous le même root `native/`. Les futurs bindings seront des packages
@@ -172,8 +172,8 @@ sont construits par notre CMake local ; le CMake amont n'est pas exécuté.
 Pour les grosses libs :
 
 ```text
-option BEYONDTHESTARS_NATIVE_ENABLE_AVOIDANCE
-option BEYONDTHESTARS_NATIVE_ENABLE_GROUND
+option RGN_NATIVE_ENABLE_AVOIDANCE
+option RGN_NATIVE_ENABLE_GROUND
 ```
 
 Chaque intégration doit pouvoir être désactivée.
@@ -309,7 +309,7 @@ avoir une bibliothèque vide mais saine.
 Livrables :
 
 - CMake
-- target `BeyondTheStars::Native`
+- target `RGN::Native`
 - includes publics
 - tests
 - benchmark executable

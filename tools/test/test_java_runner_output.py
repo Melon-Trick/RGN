@@ -14,7 +14,7 @@ SHELL = shutil.which("pwsh") or shutil.which("powershell")
 @unittest.skipUnless(os.name == "nt" and SHELL, "Windows PowerShell launcher")
 class JavaOutputSafety(unittest.TestCase):
     def rejected(self, relative, content):
-        with tempfile.TemporaryDirectory(prefix="bts-java-output-") as directory:
+        with tempfile.TemporaryDirectory(prefix="rgn-java-output-") as directory:
             output = Path(directory)
             sentinel = output / relative
             sentinel.parent.mkdir(parents=True, exist_ok=True)

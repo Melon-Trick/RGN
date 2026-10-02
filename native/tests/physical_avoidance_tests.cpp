@@ -1,7 +1,7 @@
-#include <beyond_the_stars/motion/avoidance/avoidance_motion.h>
-#include <beyond_the_stars/motion/avoidance/local_avoidance.h>
-#include <beyond_the_stars/motion/control/kinematic_position.h>
-#include <beyond_the_stars/world/geometry/trajectory_constraint.h>
+#include <rgn/motion/avoidance/avoidance_motion.h>
+#include <rgn/motion/avoidance/local_avoidance.h>
+#include <rgn/motion/control/kinematic_position.h>
+#include <rgn/world/geometry/trajectory_constraint.h>
 
 #include <algorithm>
 #include <array>
@@ -14,12 +14,12 @@
 #include <optional>
 #include <stdexcept>
 
-#include "beyond_the_stars/motion/agent/agent_profile.h"
-#include "beyond_the_stars/motion/avoidance/avoidance_motion_algorithm.h"
-#include "beyond_the_stars/motion/control/movement_controller.h"
-#include "beyond_the_stars/navigation/foundation/navigation_domain.h"
-#include "beyond_the_stars/navigation/foundation/navigation_types.h"
-using namespace beyond_the_stars;
+#include "rgn/motion/agent/agent_profile.h"
+#include "rgn/motion/avoidance/avoidance_motion_algorithm.h"
+#include "rgn/motion/control/movement_controller.h"
+#include "rgn/navigation/foundation/navigation_domain.h"
+#include "rgn/navigation/foundation/navigation_types.h"
+using namespace rgn;
 namespace {
 void require(bool condition, const char* message) {
     if (!condition)

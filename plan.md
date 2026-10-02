@@ -8,11 +8,11 @@ Nav3D**, puis ajouter uniquement les briques qui apportent un gain mesuré.
 Décision ferme : ce dépôt n'est pas un projet Unreal. Nav3D est cloné comme base et ses structures utiles
 sont portées ; aucun code dépendant d'Unreal n'entre dans le noyau compilé.
 
-Le projet final s'appelle **BeyondTheStars**. Dans ce plan, le terme fonctionnel
+Le projet final s'appelle **RGN**. Dans ce plan, le terme fonctionnel
 `volume SVO` désigne le domaine volumétrique situé sous `native/src/navigation` ;
 ce n'est ni un dépôt séparé, ni une dépendance, ni une seconde API. Le package
-C++ est `native`, son API est sous `native/include/beyond_the_stars` et sa cible
-CMake unique est `BeyondTheStars::Native`.
+C++ est `native`, son API est sous `native/include/rgn` et sa cible
+CMake unique est `RGN::Native`.
 
 Le but final est de couvrir :
 
@@ -37,7 +37,7 @@ Le but final est de couvrir :
 
 Les sept fondations de runtime prévues pour rapprocher le noyau d'un middleware
 de production sont maintenant intégrées dans la cible unique
-`BeyondTheStars::Native` :
+`RGN::Native` :
 
 - snapshots SVO réellement immuables, avec manifeste de révisions ;
 - ordonnanceur `std::jthread` prioritaire, annulable et borné ;

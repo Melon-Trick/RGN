@@ -1,8 +1,8 @@
-#include <beyond_the_stars/engine/navigation_engine.h>
-#include <beyond_the_stars/motion/control/navigation_cbs_reservations.h>
-#include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
-#include <beyond_the_stars/world/geometry/trajectory_constraint.h>
-#include <beyond_the_stars/world/geometry/triangle_soup.h>
+#include <rgn/engine/navigation_engine.h>
+#include <rgn/motion/control/navigation_cbs_reservations.h>
+#include <rgn/navigation/ground/ground_navigation_provider.h>
+#include <rgn/world/geometry/trajectory_constraint.h>
+#include <rgn/world/geometry/triangle_soup.h>
 
 #include <algorithm>
 #include <array>
@@ -22,17 +22,17 @@
 #include <vector>
 
 #include "../../tools/scene/obj_mesh.h"
-#include "beyond_the_stars/engine/navigation_engine_settings.h"
-#include "beyond_the_stars/engine/navigation_engine_types.h"
-#include "beyond_the_stars/motion/control/movement_controller.h"
-#include "beyond_the_stars/motion/control/navigation_motion_schedule.h"
-#include "beyond_the_stars/motion/control/navigation_reservation_recovery.h"
-#include "beyond_the_stars/motion/trajectory/motion_plan.h"
-#include "beyond_the_stars/navigation/foundation/navigation_types.h"
-#include "beyond_the_stars/planning/coordination/navigation_reservations.h"
-#include "beyond_the_stars/planning/core/navigation_pathing_types.h"
+#include "rgn/engine/navigation_engine_settings.h"
+#include "rgn/engine/navigation_engine_types.h"
+#include "rgn/motion/control/movement_controller.h"
+#include "rgn/motion/control/navigation_motion_schedule.h"
+#include "rgn/motion/control/navigation_reservation_recovery.h"
+#include "rgn/motion/trajectory/motion_plan.h"
+#include "rgn/navigation/foundation/navigation_types.h"
+#include "rgn/planning/coordination/navigation_reservations.h"
+#include "rgn/planning/core/navigation_pathing_types.h"
 
-using namespace beyond_the_stars;
+using namespace rgn;
 namespace {
 void require(bool value, const char* message) {
     if (!value)
@@ -328,7 +328,7 @@ void run(const std::string& filename,
          std::size_t pairs,
          const std::string& output,
          std::size_t group) {
-    auto mesh = bts_scene::readObj(filename);
+    auto mesh = rgn_scene::readObj(filename);
     GroundBuildSettings build;
     build.cellSize = .3F;
     build.cellHeight = .2F;

@@ -1,8 +1,8 @@
-#include <beyond_the_stars/engine/navigation_playback.h>
-#include <beyond_the_stars/engine/session/navigation_service_state.h>
-#include <beyond_the_stars/motion/control/command_application.h>
-#include <beyond_the_stars/motion/control/schedule_hold.h>
-#include <beyond_the_stars/planning/core/query_interruption.h>
+#include <rgn/engine/navigation_playback.h>
+#include <rgn/engine/session/navigation_service_state.h>
+#include <rgn/motion/control/command_application.h>
+#include <rgn/motion/control/schedule_hold.h>
+#include <rgn/planning/core/query_interruption.h>
 
 #include <cmath>
 #include <cstddef>
@@ -10,16 +10,16 @@
 #include <utility>
 #include <vector>
 
-#include "beyond_the_stars/engine/session/navigation_service.h"
-#include "beyond_the_stars/motion/actions/navigation_action_prediction.h"
-#include "beyond_the_stars/motion/actions/navigation_action_system.h"
-#include "beyond_the_stars/motion/control/movement_controller.h"
-#include "beyond_the_stars/motion/control/navigation_motion_schedule.h"
-#include "beyond_the_stars/planning/coordination/navigation_reservations.h"
-#include "beyond_the_stars/planning/core/navigation_pathing_types.h"
-#include "beyond_the_stars/world/geometry/trajectory_constraint.h"
+#include "rgn/engine/session/navigation_service.h"
+#include "rgn/motion/actions/navigation_action_prediction.h"
+#include "rgn/motion/actions/navigation_action_system.h"
+#include "rgn/motion/control/movement_controller.h"
+#include "rgn/motion/control/navigation_motion_schedule.h"
+#include "rgn/planning/coordination/navigation_reservations.h"
+#include "rgn/planning/core/navigation_pathing_types.h"
+#include "rgn/world/geometry/trajectory_constraint.h"
 
-namespace beyond_the_stars {
+namespace rgn {
 NavigationMotionSchedule
 NavigationPlayback::schedule(const MovementState& initial,
                              const NavigationMotionScheduleSettings& settings,
@@ -156,4 +156,4 @@ NavigationMotionSchedule NavigationService::Implementation::forecastPlayback(
     result.status = PathStatus::budgetExceeded;
     return result;
 }
-} // namespace beyond_the_stars
+} // namespace rgn

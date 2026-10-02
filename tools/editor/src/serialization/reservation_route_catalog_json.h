@@ -1,6 +1,6 @@
 #pragma once
 
-#include <beyond_the_stars/engine/routing/navigation_reservation_route_catalog.h>
+#include <rgn/engine/routing/navigation_reservation_route_catalog.h>
 
 #include <cstddef>
 #include <cstdint>
@@ -10,19 +10,20 @@
 
 #include <nlohmann/json.hpp>
 
-namespace bts_editor {
-inline nlohmann::json reservationRouteCatalogJson(
-    bool enabled, const beyond_the_stars::NavigationReservationRouteCatalogSettings& settings) {
+namespace rgn_editor {
+inline nlohmann::json
+reservationRouteCatalogJson(bool enabled,
+                            const rgn::NavigationReservationRouteCatalogSettings& settings) {
     return {{"enabled", enabled},
             {"algorithm", "spatial_exclusion"},
             {"maximum_routes", settings.maximumRoutes},
             {"exclusion_radius", settings.exclusionRadius},
             {"maximum_bytes", settings.maximumBytes}};
 }
-inline void readReservationRouteCatalogJson(
-    const nlohmann::json& source,
-    bool& enabled,
-    beyond_the_stars::NavigationReservationRouteCatalogSettings& settings) {
+inline void
+readReservationRouteCatalogJson(const nlohmann::json& source,
+                                bool& enabled,
+                                rgn::NavigationReservationRouteCatalogSettings& settings) {
     enabled = source.value("enabled", false);
     if (source.value("algorithm", std::string("spatial_exclusion")) != "spatial_exclusion")
         throw std::runtime_error("Algorithme de catalogue inconnu");
@@ -39,4 +40,4 @@ inline void readReservationRouteCatalogJson(
     if (!settings.valid())
         throw std::runtime_error("Configuration catalogue invalide");
 }
-} // namespace bts_editor
+} // namespace rgn_editor

@@ -1,9 +1,9 @@
-#include <beyond_the_stars/engine/plugins/plugin_motion_model.h>
-#include <beyond_the_stars/motion/models/motion_model_setup.h>
-#include <beyond_the_stars/motion/models/navigation_motion_driver.h>
-#include <beyond_the_stars/motion/models/navigation_motion_model.h>
-#include <beyond_the_stars/native_api.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <rgn/engine/plugins/plugin_motion_model.h>
+#include <rgn/motion/models/motion_model_setup.h>
+#include <rgn/motion/models/navigation_motion_driver.h>
+#include <rgn/motion/models/navigation_motion_model.h>
+#include <rgn/native_api.h>
+#include <rgn/navigation/foundation/navigation_types.h>
 
 #include <atomic>
 #include <cstddef>
@@ -17,15 +17,15 @@
 #include <utility>
 
 namespace {
-using namespace beyond_the_stars;
+using namespace rgn;
 void check(bool value, const char* message) {
     if (!value)
         throw std::runtime_error(message);
 }
-bool equal(BtsVec3 a, BtsVec3 b) {
+bool equal(RgnVec3 a, RgnVec3 b) {
     return a.x == b.x && a.y == b.y && a.z == b.z;
 }
-bool equal(const BtsMotionStep& a, const BtsMotionStep& b) {
+bool equal(const RgnMotionStep& a, const RgnMotionStep& b) {
     const auto& x = a.state;
     const auto& y = b.state;
     return a.struct_size == b.struct_size && a.struct_version == b.struct_version
@@ -44,24 +44,24 @@ struct Host {
     std::atomic<int> retained, released, calls;
     int failure{};
 };
-void BTS_NATIVE_CALL retain(void* value) {
+void RGN_NATIVE_CALL retain(void* value) {
     ++static_cast<Host*>(value)->retained;
 }
-void BTS_NATIVE_CALL release(void* value) {
+void RGN_NATIVE_CALL release(void* value) {
     ++static_cast<Host*>(value)->released;
 }
-int32_t BTS_NATIVE_CALL step(void* value,
-                             const BtsMotionState* state,
-                             const BtsMotionControl*,
-                             const BtsMotionEnvironment*,
+int32_t RGN_NATIVE_CALL step(void* value,
+                             const RgnMotionState* state,
+                             const RgnMotionControl*,
+                             const RgnMotionEnvironment*,
                              float seconds,
-                             BtsMotionStep* output) {
+                             RgnMotionStep* output) {
     auto& host = *static_cast<Host*>(value);
     ++host.calls;
     output->state = *state;
     output->state.transform.translation.x += seconds * 2;
     if (host.failure == 1)
-        return BTS_NAVIGATION_INTERNAL_ERROR;
+        return RGN_NAVIGATION_INTERNAL_ERROR;
     if (host.failure == 2)
         output->state.linear_velocity.x = std::numeric_limits<float>::quiet_NaN();
     if (host.failure == 3)
@@ -70,12 +70,12 @@ int32_t BTS_NATIVE_CALL step(void* value,
         output->stalled = 2;
     if (host.failure == 5)
         throw std::runtime_error("host failure");
-    return BTS_NAVIGATION_SUCCESS;
+    return RGN_NAVIGATION_SUCCESS;
 }
 void vehicleContactForces() {
     GroundVehicleMotionModel native;
-    BtsMotionModel* encodedModel{};
-    check(bts_motion_model_ground_vehicle(nullptr, &encodedModel) == BTS_NAVIGATION_SUCCESS,
+    RgnMotionModel* encodedModel{};
+    check(rgn_motion_model_ground_vehicle(nullptr, &encodedModel) == RGN_NAVIGATION_SUCCESS,
           "contact model");
     NavigationMotionEnvironment environment;
     const auto advance = [&](NavigationMotionState state,
@@ -86,7 +86,7 @@ void vehicleContactForces() {
         const auto c = plugin_detail::convert(control);
         const auto e = plugin_detail::convert(environment);
         auto actual = plugin_detail::convert(NavigationMotionStep{});
-        check(bts_motion_model_step(encodedModel, &s, &c, &e, dt, &actual) == BTS_NAVIGATION_SUCCESS
+        check(rgn_motion_model_step(encodedModel, &s, &c, &e, dt, &actual) == RGN_NAVIGATION_SUCCESS
                   && equal(actual, plugin_detail::convert(expected)),
               "contact forces C/native parity");
         const auto bound = environment.gravity.length() * environment.surfaceFriction;
@@ -133,17 +133,17 @@ void vehicleContactForces() {
               "unpowered steering does not inject kinetic energy");
         turning = next.state;
     }
-    bts_motion_model_destroy(encodedModel);
+    rgn_motion_model_destroy(encodedModel);
 }
 void driverParity() {
     GroundVehicleMotionModel native;
-    BtsMotionModel* model{};
-    check(bts_motion_model_ground_vehicle(nullptr, &model) == BTS_NAVIGATION_SUCCESS,
+    RgnMotionModel* model{};
+    check(rgn_motion_model_ground_vehicle(nullptr, &model) == RGN_NAVIGATION_SUCCESS,
           "driver model");
     NavigationMotionState state;
     NavigationMotionControl control;
     NavigationMotionEnvironment environment;
-    BtsMotionDriverSettings config = BTS_MOTION_DRIVER_SETTINGS_INIT;
+    RgnMotionDriverSettings config = RGN_MOTION_DRIVER_SETTINGS_INIT;
     const auto settings = MotionDriverSetup{}
                               .horizon(.1F)
                               .predictionSteps(2)
@@ -164,10 +164,10 @@ void driverParity() {
             auto s = plugin_detail::convert(state);
             auto c = plugin_detail::convert(control);
             auto e = plugin_detail::convert(environment);
-            BtsVec3 velocity{speed, 0, 0};
-            BtsMotionDriverResult result = BTS_MOTION_DRIVER_RESULT_INIT;
-            check(bts_motion_model_drive(model, &config, &e, &s, &c, &velocity, .02F, &result)
-                      == BTS_NAVIGATION_SUCCESS,
+            RgnVec3 velocity{speed, 0, 0};
+            RgnMotionDriverResult result = RGN_MOTION_DRIVER_RESULT_INIT;
+            check(rgn_motion_model_drive(model, &config, &e, &s, &c, &velocity, .02F, &result)
+                      == RGN_NAVIGATION_SUCCESS,
                   "C driver call");
             check(equal(result.motion, plugin_detail::convert(expected.motion))
                       && result.control.throttle == expected.control.throttle
@@ -187,91 +187,91 @@ void driverParity() {
             result.model_steps = 42;
             auto invalid = config;
             invalid.sweeps = 0;
-            check(bts_motion_model_drive(model, &invalid, &e, &s, &c, &velocity, .02F, &result)
-                          == BTS_NAVIGATION_INVALID_ARGUMENT
+            check(rgn_motion_model_drive(model, &invalid, &e, &s, &c, &velocity, .02F, &result)
+                          == RGN_NAVIGATION_INVALID_ARGUMENT
                       && result.model_steps == 42,
                   "invalid driver must preserve output");
             state = expected.motion.state;
             control = expected.control;
         }
     }
-    bts_motion_model_destroy(model);
+    rgn_motion_model_destroy(model);
 }
 void ownershipAndFailures() {
     Host host;
-    BtsMotionModelSettings settings{
+    RgnMotionModelSettings settings{
         sizeof(settings), 1, "test.motion", 11, &host, &step, &retain, &release};
-    BtsMotionModel* model{};
-    check(bts_motion_model_custom(&settings, &model) == BTS_NAVIGATION_SUCCESS, "create callback");
+    RgnMotionModel* model{};
+    check(rgn_motion_model_custom(&settings, &model) == RGN_NAVIGATION_SUCCESS, "create callback");
     check(host.retained == 1 && host.released == 0, "one initial retention");
-    BtsMotionModelRegistry* registry{};
-    check(bts_motion_model_registry_create(&registry) == BTS_NAVIGATION_SUCCESS, "create registry");
-    check(bts_motion_model_registry_register(registry, 42, model) == BTS_NAVIGATION_SUCCESS,
+    RgnMotionModelRegistry* registry{};
+    check(rgn_motion_model_registry_create(&registry) == RGN_NAVIGATION_SUCCESS, "create registry");
+    check(rgn_motion_model_registry_register(registry, 42, model) == RGN_NAVIGATION_SUCCESS,
           "register model");
-    check(bts_motion_model_registry_register(registry, 42, model)
-              == BTS_NAVIGATION_INVALID_ARGUMENT,
+    check(rgn_motion_model_registry_register(registry, 42, model)
+              == RGN_NAVIGATION_INVALID_ARGUMENT,
           "reject duplicate");
-    check(bts_motion_model_registry_register(registry, 0, model) == BTS_NAVIGATION_INVALID_ARGUMENT,
+    check(rgn_motion_model_registry_register(registry, 0, model) == RGN_NAVIGATION_INVALID_ARGUMENT,
           "reject zero id");
-    check(bts_motion_model_registry_register(registry, 1, model) == BTS_NAVIGATION_SUCCESS,
+    check(rgn_motion_model_registry_register(registry, 1, model) == RGN_NAVIGATION_SUCCESS,
           "second id");
     uint64_t ids[]{99, 99};
     size_t count{};
-    check(bts_motion_model_registry_copy_ids(registry, ids, 1, &count)
-                  == BTS_NAVIGATION_BUDGET_EXCEEDED
+    check(rgn_motion_model_registry_copy_ids(registry, ids, 1, &count)
+                  == RGN_NAVIGATION_BUDGET_EXCEEDED
               && count == 2 && ids[0] == 99,
           "undersized buffer unchanged");
-    check(bts_motion_model_registry_copy_ids(registry, ids, 2, &count) == BTS_NAVIGATION_SUCCESS
+    check(rgn_motion_model_registry_copy_ids(registry, ids, 2, &count) == RGN_NAVIGATION_SUCCESS
               && ids[0] == 1 && ids[1] == 42,
           "sorted identifiers");
-    BtsMotionModel* resolved{};
-    check(bts_motion_model_registry_resolve(registry, 42, &resolved) == BTS_NAVIGATION_SUCCESS,
+    RgnMotionModel* resolved{};
+    check(rgn_motion_model_registry_resolve(registry, 42, &resolved) == RGN_NAVIGATION_SUCCESS,
           "resolve retained model");
-    bts_motion_model_destroy(model);
-    check(bts_motion_model_registry_unregister(registry, 42) == BTS_NAVIGATION_SUCCESS,
+    rgn_motion_model_destroy(model);
+    check(rgn_motion_model_registry_unregister(registry, 42) == RGN_NAVIGATION_SUCCESS,
           "unregister");
-    check(bts_motion_model_registry_unregister(registry, 42) == BTS_NAVIGATION_NOT_READY,
+    check(rgn_motion_model_registry_unregister(registry, 42) == RGN_NAVIGATION_NOT_READY,
           "missing registration");
-    bts_motion_model_registry_clear(registry);
-    bts_motion_model_registry_destroy(registry);
+    rgn_motion_model_registry_clear(registry);
+    rgn_motion_model_registry_destroy(registry);
     check(host.released == 0, "resolved owner survives registry destruction");
     auto state = plugin_detail::convert(NavigationMotionState{});
     auto control = plugin_detail::convert(NavigationMotionControl{});
     auto environment = plugin_detail::convert(NavigationMotionEnvironment{});
     auto output = plugin_detail::convert(NavigationMotionStep{});
-    check(bts_motion_model_step(resolved, &state, &control, &environment, .5F, &output)
-                  == BTS_NAVIGATION_SUCCESS
+    check(rgn_motion_model_step(resolved, &state, &control, &environment, .5F, &output)
+                  == RGN_NAVIGATION_SUCCESS
               && output.state.transform.translation.x == 1,
           "retained callback executes");
     for (int failure = 1; failure <= 5; ++failure) {
         host.failure = failure;
         output.state.transform.translation.x = 99;
         const auto previous = output;
-        check(bts_motion_model_step(resolved, &state, &control, &environment, .5F, &output)
-                  == BTS_NAVIGATION_INTERNAL_ERROR,
+        check(rgn_motion_model_step(resolved, &state, &control, &environment, .5F, &output)
+                  == RGN_NAVIGATION_INTERNAL_ERROR,
               "invalid callback is an explicit failure");
         check(equal(previous, output), "failure preserves output");
-        BtsMotionDriverResult driven = BTS_MOTION_DRIVER_RESULT_INIT;
+        RgnMotionDriverResult driven = RGN_MOTION_DRIVER_RESULT_INIT;
         driven.model_steps = 42;
-        BtsVec3 desired{};
-        check(bts_motion_model_drive(
+        RgnVec3 desired{};
+        check(rgn_motion_model_drive(
                   resolved, nullptr, &environment, &state, &control, &desired, .1F, &driven)
-                      == BTS_NAVIGATION_INTERNAL_ERROR
+                      == RGN_NAVIGATION_INTERNAL_ERROR
                   && driven.model_steps == 42,
               "driver failure preserves output, including callback failures");
     }
     host.failure = 0;
     const int calls = host.calls;
-    check(bts_motion_model_step(resolved, &state, &control, &environment, 0, &output)
-                  == BTS_NAVIGATION_INVALID_ARGUMENT
+    check(rgn_motion_model_step(resolved, &state, &control, &environment, 0, &output)
+                  == RGN_NAVIGATION_INVALID_ARGUMENT
               && host.calls == calls,
           "invalid request does not invoke host");
     std::atomic<bool> passed{true};
     auto replay = [&] {
         for (int i = 0; i < 1000; ++i) {
             auto result = plugin_detail::convert(NavigationMotionStep{});
-            if (bts_motion_model_step(resolved, &state, &control, &environment, .01F, &result)
-                != BTS_NAVIGATION_SUCCESS)
+            if (rgn_motion_model_step(resolved, &state, &control, &environment, .01F, &result)
+                != RGN_NAVIGATION_SUCCESS)
                 passed = false;
         }
     };
@@ -279,10 +279,10 @@ void ownershipAndFailures() {
     first.join();
     second.join();
     check(passed, "concurrent retained queries");
-    bts_motion_model_destroy(resolved);
+    rgn_motion_model_destroy(resolved);
     check(host.released == 1, "release exactly once");
     settings.release = nullptr;
-    check(bts_motion_model_custom(&settings, &model) == BTS_NAVIGATION_INVALID_ARGUMENT
+    check(rgn_motion_model_custom(&settings, &model) == RGN_NAVIGATION_INVALID_ARGUMENT
               && model == nullptr && host.retained == 1,
           "reject mismatched lifetime hooks");
 }
@@ -326,10 +326,10 @@ void builtinParity(std::ostream& csv) {
         const INavigationMotionModel& native =
             kind == 0 ? static_cast<const INavigationMotionModel&>(*vehicle)
                       : static_cast<const INavigationMotionModel&>(*flight);
-        BtsMotionModel* model{};
-        check((kind == 0 ? bts_motion_model_ground_vehicle(nullptr, &model)
-                         : bts_motion_model_six_dof(nullptr, &model))
-                  == BTS_NAVIGATION_SUCCESS,
+        RgnMotionModel* model{};
+        check((kind == 0 ? rgn_motion_model_ground_vehicle(nullptr, &model)
+                         : rgn_motion_model_six_dof(nullptr, &model))
+                  == RGN_NAVIGATION_SUCCESS,
               "create built-in");
         NavigationMotionState state;
         NavigationMotionEnvironment environment;
@@ -348,8 +348,8 @@ void builtinParity(std::ostream& csv) {
             const auto expected = native.step(state, control, environment, .002F);
             const auto encoded = plugin_detail::convert(expected);
             auto actual = plugin_detail::convert(NavigationMotionStep{});
-            check(bts_motion_model_step(model, &input, &c, &e, .002F, &actual)
-                      == BTS_NAVIGATION_SUCCESS,
+            check(rgn_motion_model_step(model, &input, &c, &e, .002F, &actual)
+                      == RGN_NAVIGATION_SUCCESS,
                   "builtin step");
             check(equal(encoded, actual), "C and native dynamics must agree exactly");
             state = expected.state;
@@ -359,7 +359,7 @@ void builtinParity(std::ostream& csv) {
                     << ',' << state.transform.translation.y << ',' << state.transform.translation.z
                     << ',' << state.linearVelocity.length() << '\n';
         }
-        bts_motion_model_destroy(model);
+        rgn_motion_model_destroy(model);
     }
 }
 void settingsOwnership() {

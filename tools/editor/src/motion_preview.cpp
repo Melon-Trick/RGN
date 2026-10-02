@@ -2,23 +2,22 @@
 #include <cstddef>
 #include <memory>
 
-#include <bts_editor/motion_preview.h>
+#include <rgn_editor/motion_preview.h>
 
-#include "beyond_the_stars/motion/trajectory/motion_plan.h"
-#include "beyond_the_stars/navigation/foundation/navigation_types.h"
+#include "rgn/motion/trajectory/motion_plan.h"
+#include "rgn/navigation/foundation/navigation_types.h"
 
-namespace bts_editor {
+namespace rgn_editor {
 std::size_t MotionPreview::bytes() const {
     // Count the allocated vector headers here; their point payloads are added below.
     std::size_t result =
         sizeof(MotionPreview)
         + spans.capacity() * sizeof(spans.front()); // NOLINT(bugprone-sizeof-container)
     for (const auto& span : spans)
-        result += span.capacity() * sizeof(beyond_the_stars::Vec3);
+        result += span.capacity() * sizeof(rgn::Vec3);
     return result;
 }
-std::shared_ptr<const MotionPreview>
-captureMotionPreview(const beyond_the_stars::MotionPlan* plan) {
+std::shared_ptr<const MotionPreview> captureMotionPreview(const rgn::MotionPlan* plan) {
     if (!plan)
         return {};
     auto preview = std::make_shared<MotionPreview>();
@@ -57,4 +56,4 @@ captureMotionPreview(const beyond_the_stars::MotionPlan* plan) {
     }
     return preview;
 }
-} // namespace bts_editor
+} // namespace rgn_editor

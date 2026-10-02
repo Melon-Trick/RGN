@@ -1,5 +1,5 @@
-#include <beyond_the_stars/motion/avoidance/reciprocal/physical_modes.h>
-#include <beyond_the_stars/motion/avoidance/reciprocal/vector3.h>
+#include <rgn/motion/avoidance/reciprocal/physical_modes.h>
+#include <rgn/motion/avoidance/reciprocal/vector3.h>
 
 #include <algorithm>
 #include <cmath>
@@ -9,7 +9,7 @@
 #include <stdexcept>
 #include <utility>
 
-using namespace beyond_the_stars::avoidance_detail;
+using namespace rgn::avoidance_detail;
 namespace {
 void require(bool value, const char* message) {
     if (!value)

@@ -1,11 +1,11 @@
-#include <beyond_the_stars/engine/session/reservation_route_occupancy.h>
-#include <beyond_the_stars/framework/memory/shared_budget_allocator.h>
-#include <beyond_the_stars/motion/trajectory/motion_plan.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/coordination/spatial_pressure.h>
-#include <beyond_the_stars/planning/core/navigation_query_policy.h>
-#include <beyond_the_stars/planning/core/query_options.h>
-#include <beyond_the_stars/world/geometry/trajectory_constraint.h>
+#include <rgn/engine/session/reservation_route_occupancy.h>
+#include <rgn/framework/memory/shared_budget_allocator.h>
+#include <rgn/motion/trajectory/motion_plan.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/coordination/spatial_pressure.h>
+#include <rgn/planning/core/navigation_query_policy.h>
+#include <rgn/planning/core/query_options.h>
+#include <rgn/world/geometry/trajectory_constraint.h>
 
 #include <algorithm>
 #include <cmath>
@@ -16,7 +16,7 @@
 #include <span>
 #include <utility>
 
-namespace beyond_the_stars::engine_detail {
+namespace rgn::engine_detail {
 namespace {
 class OccupancyPressure final : public NavigationQueryPolicy {
 public:
@@ -106,4 +106,4 @@ reservationOccupancyQuery(const MotionPlan& plan,
     source.policies.generic = std::move(retained);
     return source;
 }
-} // namespace beyond_the_stars::engine_detail
+} // namespace rgn::engine_detail

@@ -1,4 +1,4 @@
-#include <beyond_the_stars/planning/coordination/mapf_solver.h>
+#include <rgn/planning/coordination/mapf_solver.h>
 
 #include <algorithm>
 #include <array>
@@ -10,9 +10,9 @@
 #include <utility>
 #include <vector>
 
-#include "beyond_the_stars/planning/core/navigation_pathing_types.h"
+#include "rgn/planning/core/navigation_pathing_types.h"
 
-namespace beyond_the_stars::mapf_detail {
+namespace rgn::mapf_detail {
 std::shared_ptr<TreeNode> Solver::pairSearch() {
     // Merge-and-restart for a two-agent problem. Each state retains the motions
     // currently in flight; only agents reaching a motion endpoint choose again.
@@ -162,4 +162,4 @@ std::shared_ptr<TreeNode> Solver::pairSearch() {
     }
     return {};
 }
-} // namespace beyond_the_stars::mapf_detail
+} // namespace rgn::mapf_detail

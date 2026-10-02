@@ -1,26 +1,26 @@
-#include <beyond_the_stars/navigation/providers/volume_navigation_provider.h>
-#include <beyond_the_stars/planning/core/navigation_planner.h>
-#include <beyond_the_stars/planning/core/query_capabilities.h>
-#include <beyond_the_stars/planning/incremental/navigation_incremental_routes.h>
+#include <rgn/navigation/providers/volume_navigation_provider.h>
+#include <rgn/planning/core/navigation_planner.h>
+#include <rgn/planning/core/query_capabilities.h>
+#include <rgn/planning/incremental/navigation_incremental_routes.h>
 
 #include <algorithm>
 #include <memory>
 #include <new>
 #include <utility>
 
-#include <bts_editor/runner.h>
-#include <bts_editor/scene/document.h>
+#include <rgn_editor/runner.h>
+#include <rgn_editor/scene/document.h>
 
-#include "beyond_the_stars/planning/core/i_navigation_provider.h"
-#include "beyond_the_stars/planning/core/navigation_pathing_types.h"
-#include "beyond_the_stars/planning/core/query_options.h"
-#include "beyond_the_stars/planning/incremental/navigation_compute_backend.h"
-#include "beyond_the_stars/planning/incremental/navigation_provider_routes.h"
-#include "bts_editor/actors/definition.h"
-#include "bts_editor/retained_routing.h"
+#include "rgn/planning/core/i_navigation_provider.h"
+#include "rgn/planning/core/navigation_pathing_types.h"
+#include "rgn/planning/core/query_options.h"
+#include "rgn/planning/incremental/navigation_compute_backend.h"
+#include "rgn/planning/incremental/navigation_provider_routes.h"
+#include "rgn_editor/actors/definition.h"
+#include "rgn_editor/retained_routing.h"
 
-namespace bts_editor {
-using namespace beyond_the_stars;
+namespace rgn_editor {
+using namespace rgn;
 RunnerRoutingCache Runner::routingCache() const {
     RunnerRoutingCache result;
     for (const auto& actor : actors_)
@@ -115,4 +115,4 @@ PathResult Runner::findRoute(ActorState& state,
     state.retainedInfo.status = PathStatus::invalidRequest;
     return {PathStatus::invalidRequest, {}, error.what()};
 }
-} // namespace bts_editor
+} // namespace rgn_editor

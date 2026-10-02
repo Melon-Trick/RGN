@@ -2,7 +2,7 @@
 
 ABI hôte 1.42, API plugins 1.4. Providers et planners partagent les mêmes
 services empruntés, accessibles par `request.services()` en Java et par
-`BtsPluginPathRequest::services` en C. Ils réutilisent les propriétaires attachés
+`RgnPluginPathRequest::services` en C. Ils réutilisent les propriétaires attachés
 à la requête et la validation des politiques natives.
 
 ## Déclaration et opérations
@@ -46,7 +46,7 @@ filtre ou coût. Cette interface n'est pas une certification physique du trajet.
 
 La table principale garde 177 fonctions, 1 448 octets sur 64 bits. Les ajouts
 sont des suffixes aux descripteurs et à la requête de plugins ; le layout de
-`BtsNavigationPathQuery` reste inchangé. Java requiert l'ABI 1.42 et vérifie les
+`RgnNavigationPathQuery` reste inchangé. Java requiert l'ABI 1.42 et vérifie les
 layouts natifs. Aucun propriétaire de callback n'est sérialisé dans une scène.
 
 Le port d'observation sait invoquer un observer C++ attaché ; il n'ajoute pas

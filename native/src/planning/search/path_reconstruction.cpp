@@ -1,15 +1,15 @@
-#include <beyond_the_stars/framework/memory/budget_allocator.h>
-#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/core/navigation_path.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/planning/core/navigation_query_policy.h>
-#include <beyond_the_stars/planning/core/query_policy_invocation.h>
-#include <beyond_the_stars/planning/post_processing/navigation_path_post_processor.h>
-#include <beyond_the_stars/planning/search/hierarchy_corridor.h>
-#include <beyond_the_stars/planning/search/path_reconstruction.h>
-#include <beyond_the_stars/planning/search/search_context.h>
-#include <beyond_the_stars/world/volume/volume.h>
+#include <rgn/framework/memory/budget_allocator.h>
+#include <rgn/navigation/foundation/navigation_domain.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/navigation_path.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/navigation_query_policy.h>
+#include <rgn/planning/core/query_policy_invocation.h>
+#include <rgn/planning/post_processing/navigation_path_post_processor.h>
+#include <rgn/planning/search/hierarchy_corridor.h>
+#include <rgn/planning/search/path_reconstruction.h>
+#include <rgn/planning/search/search_context.h>
+#include <rgn/world/volume/volume.h>
 
 #include <algorithm>
 #include <cmath>
@@ -17,7 +17,7 @@
 #include <utility>
 #include <vector>
 
-namespace beyond_the_stars::pathfinding_detail {
+namespace rgn::pathfinding_detail {
 namespace {
 void restoreEndpoint(
     Path& path, const PreparedPathQuery& query, Vec3 requested, Int3 projected, bool first) {
@@ -159,4 +159,4 @@ PathResult buildSearchResult(const PreparedPathQuery& query, SearchContext&& con
             context.reachedGoal ? "" : "partial path"};
 }
 
-} // namespace beyond_the_stars::pathfinding_detail
+} // namespace rgn::pathfinding_detail

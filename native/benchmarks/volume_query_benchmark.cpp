@@ -1,4 +1,4 @@
-#include <beyond_the_stars/navigation/navigation.h>
+#include <rgn/navigation/navigation.h>
 
 #include <array>
 #include <chrono>
@@ -17,10 +17,10 @@
 namespace {
 
 using Clock = std::chrono::steady_clock;
-using beyond_the_stars::Int3;
-using beyond_the_stars::Int3Hash;
-using beyond_the_stars::Vec3;
-using beyond_the_stars::Volume;
+using rgn::Int3;
+using rgn::Int3Hash;
+using rgn::Vec3;
+using rgn::Volume;
 
 constexpr std::array<Int3, 6> cardinalDirections{
     {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}}};
@@ -62,7 +62,7 @@ double meanMicroseconds(std::size_t iterations, Operation&& operation) {
 } // namespace
 
 int main() {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     constexpr std::size_t volumeVoxelCount = std::size_t{32} * 32U * 32U;
     const auto local =
         Volume::empty({{0.0F, 0.0F, 0.0F}, {32.0F, 32.0F, 32.0F}}, {1.0F, 0.0F, volumeVoxelCount});

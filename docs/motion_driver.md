@@ -13,8 +13,8 @@ et sûr pour les appels concurrents ; ses évaluations ne doivent pas déplacer 
 objet réel ni déclencher une action de l'application.
 
 ```cpp
-#include <beyond_the_stars/motion/models/motion_model_setup.h>
-using namespace beyond_the_stars;
+#include <rgn/motion/models/motion_model_setup.h>
+using namespace rgn;
 
 const auto prediction = driveMotionModel(
     model, observed, previousControls, desiredVelocity, timeStep, environment,
@@ -40,8 +40,8 @@ et positifs ou nuls. Le plafond est
 `(2 + 63 * sweeps) * (predictionSteps + 1) + 1` appels au modèle par mise à jour.
 Les valeurs par défaut viennent du schéma partagé de configuration.
 
-L'ABI 1.92 expose `bts_motion_model_drive`, `BtsMotionDriverSettings` et
-`BtsMotionDriverResult`. Les paramètres d'environnement restent explicites ; les
+L'ABI 1.92 expose `rgn_motion_model_drive`, `RgnMotionDriverSettings` et
+`RgnMotionDriverResult`. Les paramètres d'environnement restent explicites ; les
 réglages peuvent être nuls côté C pour sélectionner les valeurs par défaut. Les
 descripteurs sont vérifiés avant les appels au modèle et la sortie reste intacte
 en cas d'erreur.

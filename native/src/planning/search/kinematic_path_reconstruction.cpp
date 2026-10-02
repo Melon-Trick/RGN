@@ -1,11 +1,11 @@
-#include <beyond_the_stars/framework/memory/budget_allocator.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/planning/post_processing/navigation_path_post_processor.h>
-#include <beyond_the_stars/planning/search/hierarchy_corridor.h>
-#include <beyond_the_stars/planning/search/kinematic_path_reconstruction.h>
-#include <beyond_the_stars/planning/search/kinematic_search_context.h>
-#include <beyond_the_stars/planning/search/kinematic_state.h>
-#include <beyond_the_stars/world/volume/volume.h>
+#include <rgn/framework/memory/budget_allocator.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/post_processing/navigation_path_post_processor.h>
+#include <rgn/planning/search/hierarchy_corridor.h>
+#include <rgn/planning/search/kinematic_path_reconstruction.h>
+#include <rgn/planning/search/kinematic_search_context.h>
+#include <rgn/planning/search/kinematic_state.h>
+#include <rgn/world/volume/volume.h>
 
 #include <algorithm>
 #include <cmath>
@@ -13,7 +13,7 @@
 #include <utility>
 #include <vector>
 
-namespace beyond_the_stars::pathfinding_detail {
+namespace rgn::pathfinding_detail {
 
 PathResult buildKinematicSearchResult(const PreparedPathQuery& query,
                                       KinematicSearchContext&& context) {
@@ -79,4 +79,4 @@ PathResult buildKinematicSearchResult(const PreparedPathQuery& query,
             context.reachedGoal ? "" : "partial kinematic path"};
 }
 
-} // namespace beyond_the_stars::pathfinding_detail
+} // namespace rgn::pathfinding_detail

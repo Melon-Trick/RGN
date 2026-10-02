@@ -1,14 +1,14 @@
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/world/geometry/geometry_provider.h>
-#include <beyond_the_stars/world/volume/volume.h>
-#include <beyond_the_stars/world/volume/volume_build_region.h>
-#include <beyond_the_stars/world/volume/volume_build_settings.h>
-#include <beyond_the_stars/world/volume/volume_builder.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/world/geometry/geometry_provider.h>
+#include <rgn/world/volume/volume.h>
+#include <rgn/world/volume/volume_build_region.h>
+#include <rgn/world/volume/volume_build_settings.h>
+#include <rgn/world/volume/volume_builder.h>
 
 #include <string>
 #include <utility>
 
-namespace beyond_the_stars {
+namespace rgn {
 
 VolumeBuildRegion::VolumeBuildRegion(Aabb bounds,
                                      PartitionedVolumeBuildSettings settings,
@@ -27,4 +27,4 @@ PartitionedVolumeBuildResult VolumeBuildRegion::build(const GeometryProvider& ge
     return VolumeBuilder{}.buildPartitioned(bounds_, geometry, settings_, label_);
 }
 
-} // namespace beyond_the_stars
+} // namespace rgn

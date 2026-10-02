@@ -1,7 +1,7 @@
 
-#include <beyond_the_stars/ffi/queries/path_handle.h> // IWYU pragma: keep (opaque handle definition)
-#include <beyond_the_stars/ffi/world/volume_handles.h> // IWYU pragma: keep (opaque handle definition)
-#include <beyond_the_stars/native_api.h>
+#include <rgn/ffi/queries/path_handle.h>  // IWYU pragma: keep (opaque handle definition)
+#include <rgn/ffi/world/volume_handles.h> // IWYU pragma: keep (opaque handle definition)
+#include <rgn/native_api.h>
 
 #include <cmath>
 #include <cstddef>
@@ -17,19 +17,19 @@ void check(bool value, const char* message) {
         throw std::runtime_error(message);
 }
 void run() {
-    using namespace beyond_the_stars;
-    BtsNavigationVolumeCreateInfo info = BTS_NAVIGATION_VOLUME_CREATE_INFO_INIT;
+    using namespace rgn;
+    RgnNavigationVolumeCreateInfo info = RGN_NAVIGATION_VOLUME_CREATE_INFO_INIT;
     info.bounds = {{0, 0, 0}, {8, 8, 8}};
     info.voxel_size = 1;
-    BtsNavigationVolume* volume{};
-    check(bts_navigation_volume_create(&info, &volume) == BTS_NAVIGATION_SUCCESS, "volume");
-    BtsNavigationPathQuery query = BTS_NAVIGATION_PATH_QUERY_INIT;
+    RgnNavigationVolume* volume{};
+    check(rgn_navigation_volume_create(&info, &volume) == RGN_NAVIGATION_SUCCESS, "volume");
+    RgnNavigationPathQuery query = RGN_NAVIGATION_PATH_QUERY_INIT;
     query.start = {1.5F, 1.5F, 1.5F};
     query.goal = {6.5F, 6.5F, 6.5F};
     query.maximum_corridor_cells = 128;
-    BtsNavigationPath* source{};
-    check(bts_navigation_path_find(volume, &query, &source) == BTS_NAVIGATION_SUCCESS, "source");
-    bts_navigation_volume_destroy(volume);
+    RgnNavigationPath* source{};
+    check(rgn_navigation_path_find(volume, &query, &source) == RGN_NAVIGATION_SUCCESS, "source");
+    rgn_navigation_volume_destroy(volume);
     auto& path = source->value;
     check(!path.topology.empty(), "real topology required");
     path.topology.push_back(path.topology.front());
@@ -44,16 +44,16 @@ void run() {
     path.hierarchyExpandedNodes = 19;
     path.hierarchyFallback = true;
     auto expected = path;
-    BtsNavigationPathData data{};
+    RgnNavigationPathData data{};
     data.struct_size = sizeof(data);
-    data.struct_version = BTS_NATIVE_STRUCT_VERSION_1;
-    BtsNavigationPathDataOwner* owner{};
-    check(bts_navigation_path_capture_data(source, &data, &owner) == BTS_NAVIGATION_SUCCESS,
+    data.struct_version = RGN_NATIVE_STRUCT_VERSION_1;
+    RgnNavigationPathDataOwner* owner{};
+    check(rgn_navigation_path_capture_data(source, &data, &owner) == RGN_NAVIGATION_SUCCESS,
           "capture");
-    bts_navigation_path_destroy(source);
+    rgn_navigation_path_destroy(source);
     check(data.spans[0].snapshot == data.spans[data.span_count - 1].snapshot, "shared capture");
-    BtsNavigationPath* restored{};
-    check(bts_navigation_path_create_data(&data, &restored) == BTS_NAVIGATION_SUCCESS, "restore");
+    RgnNavigationPath* restored{};
+    check(rgn_navigation_path_create_data(&data, &restored) == RGN_NAVIGATION_SUCCESS, "restore");
     const auto& result = restored->value;
     check(result.points.size() == expected.points.size()
               && result.corridor.size() == expected.corridor.size(),
@@ -86,22 +86,22 @@ void run() {
             invalid.summary.cost = std::numeric_limits<float>::quiet_NaN();
         if (fault == 4)
             invalid.summary.hierarchy_fallback = 2;
-        BtsNavigationPath* rejected = restored;
-        check(bts_navigation_path_create_data(&invalid, &rejected)
-                      == BTS_NAVIGATION_INVALID_ARGUMENT
+        RgnNavigationPath* rejected = restored;
+        check(rgn_navigation_path_create_data(&invalid, &rejected)
+                      == RGN_NAVIGATION_INVALID_ARGUMENT
                   && rejected == nullptr,
               "invalid input published");
     }
-    BtsPathDataDiscontinuity wrong{23, 42, 0, UINT64_MAX};
+    RgnPathDataDiscontinuity wrong{23, 42, 0, UINT64_MAX};
     auto invalid = data;
     invalid.discontinuities = &wrong;
     invalid.discontinuity_count = 1;
-    BtsNavigationPath* rejected{};
-    check(bts_navigation_path_create_data(&invalid, &rejected) == BTS_NAVIGATION_INVALID_ARGUMENT,
+    RgnNavigationPath* rejected{};
+    check(rgn_navigation_path_create_data(&invalid, &rejected) == RGN_NAVIGATION_INVALID_ARGUMENT,
           "invalid discontinuity");
-    bts_navigation_path_data_destroy(owner);
+    rgn_navigation_path_data_destroy(owner);
     check(result.topology.front().geometry.valid(), "captured storage leaked into result");
-    bts_navigation_path_destroy(restored);
+    rgn_navigation_path_destroy(restored);
 }
 } // namespace
 int main() {

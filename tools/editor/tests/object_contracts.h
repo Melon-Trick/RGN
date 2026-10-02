@@ -1,5 +1,4 @@
 #pragma once
-#include <bts_editor/scene/scene_io.h>
 #include <algorithm>
 #include <cmath>
 #include <filesystem>
@@ -8,15 +7,16 @@
 #include <set>
 #include <stdexcept>
 
-#include <bts_editor/scene/document.h>
-#include <bts_editor/runner.h>
 #include <nlohmann/json.hpp>
+#include <rgn_editor/runner.h>
+#include <rgn_editor/scene/document.h>
+#include <rgn_editor/scene/scene_io.h>
 
 #include "inspection_contracts.h"
 
 namespace editor_tests {
 inline void objectContracts(const std::filesystem::path& output = {}) {
-    using namespace bts_editor;
+    using namespace rgn_editor;
     const auto check = [](bool value) {
         if (!value)
             throw std::runtime_error("Persistent object contract failed");
@@ -76,7 +76,7 @@ inline void objectContracts(const std::filesystem::path& output = {}) {
     document.updateObject(0, object);
     check(document.pickObject({0, 0, 20}, {0, 0, -1}) == -1);
     check(document.undo());
-    const auto path = std::filesystem::temp_directory_path() / "bts-editor-objects.json";
+    const auto path = std::filesystem::temp_directory_path() / "rgn-editor-objects.json";
     saveDocument(document, path);
     const auto restored = loadDocument(path);
     check(restored.objects().size() == 8 && restored.triangles.size() == document.triangles.size());
@@ -116,7 +116,7 @@ inline void objectContracts(const std::filesystem::path& output = {}) {
         }
     }
 }
-inline void regionContracts(const bts_editor::Runner& runner) {
+inline void regionContracts(const rgn_editor::Runner& runner) {
     std::set<std::uint32_t> regions;
     for (const auto& polygon : runner.groundDebug().polygons)
         regions.insert(polygon.region);

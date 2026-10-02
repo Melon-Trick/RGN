@@ -1,13 +1,13 @@
 #include <cstddef>
 #include <limits>
 
-#include "bts_editor/actors/definition.h"
-#include "bts_editor/scene/document.h"
-#include "bts_editor/scene/editing/scene_edit.h"
-#include "bts_editor/view/view_options.h"
-#include "bts_editor/viewport/selection.h"
 #include "commands.h"
-namespace bts_editor::selection {
+#include "rgn_editor/actors/definition.h"
+#include "rgn_editor/scene/document.h"
+#include "rgn_editor/scene/editing/scene_edit.h"
+#include "rgn_editor/view/view_options.h"
+#include "rgn_editor/viewport/selection.h"
+namespace rgn_editor::selection {
 ActorDefinition* selectedActor(Document& document) {
     const int index = document.view.selectedActor;
     return index >= 0 && static_cast<std::size_t>(index) < document.actors.size()
@@ -41,4 +41,4 @@ void apply(SelectionContext& context, const PointerInput& input) {
     else
         placeTarget(context, *input.hit);
 }
-} // namespace bts_editor::selection
+} // namespace rgn_editor::selection

@@ -30,7 +30,7 @@ def native_evidence(source, dataset):
         yield source
         return
     parent = source.resolve().parent
-    target = (parent / ("bts-formation-evidence-" + uuid.uuid4().hex)).resolve()
+    target = (parent / ("rgn-formation-evidence-" + uuid.uuid4().hex)).resolve()
     if not target.is_relative_to(parent):
         raise ValueError("Temporary extraction escaped the evidence directory")
     target.mkdir()

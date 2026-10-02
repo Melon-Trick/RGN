@@ -43,11 +43,11 @@ def executable():
             / "build"
             / host
             / "tools/editor"
-            / ("beyond-the-stars.editor-report" + suffix)
+            / ("rgn.editor-report" + suffix)
         )
         if candidate.is_file():
             return candidate
-    raise FileNotFoundError("Build beyond-the-stars.editor-report or pass --executable")
+    raise FileNotFoundError("Build rgn.editor-report or pass --executable")
 
 
 def main():

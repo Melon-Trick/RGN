@@ -1,9 +1,9 @@
-#include <beyond_the_stars/engine/navigation_engine.h>
-#include <beyond_the_stars/navigation/providers/volume_navigation_provider.h>
-#include <beyond_the_stars/planning/core/navigation_query_policy.h>
-#include <beyond_the_stars/world/geometry/trajectory_constraint.h>
-#include <beyond_the_stars/world/geometry/triangle_soup.h>
-#include <beyond_the_stars/world/volume/volume.h>
+#include <rgn/engine/navigation_engine.h>
+#include <rgn/navigation/providers/volume_navigation_provider.h>
+#include <rgn/planning/core/navigation_query_policy.h>
+#include <rgn/world/geometry/trajectory_constraint.h>
+#include <rgn/world/geometry/triangle_soup.h>
+#include <rgn/world/volume/volume.h>
 
 #include <array>
 #include <atomic>
@@ -15,17 +15,17 @@
 #include <stdexcept>
 #include <utility>
 
-#include "beyond_the_stars/engine/navigation_engine_types.h"
-#include "beyond_the_stars/engine/routing/navigation_reservation_route_catalog.h"
-#include "beyond_the_stars/motion/control/movement_controller.h"
-#include "beyond_the_stars/motion/control/navigation_reservation_recovery.h"
-#include "beyond_the_stars/motion/trajectory/motion_plan.h"
-#include "beyond_the_stars/navigation/foundation/navigation_types.h"
-#include "beyond_the_stars/planning/coordination/navigation_reservations.h"
-#include "beyond_the_stars/planning/core/navigation_pathing_types.h"
-#include "beyond_the_stars/planning/core/query_options.h"
+#include "rgn/engine/navigation_engine_types.h"
+#include "rgn/engine/routing/navigation_reservation_route_catalog.h"
+#include "rgn/motion/control/movement_controller.h"
+#include "rgn/motion/control/navigation_reservation_recovery.h"
+#include "rgn/motion/trajectory/motion_plan.h"
+#include "rgn/navigation/foundation/navigation_types.h"
+#include "rgn/planning/coordination/navigation_reservations.h"
+#include "rgn/planning/core/navigation_pathing_types.h"
+#include "rgn/planning/core/query_options.h"
 
-using namespace beyond_the_stars;
+using namespace rgn;
 namespace {
 void require(bool ok, const char* message) {
     if (!ok)

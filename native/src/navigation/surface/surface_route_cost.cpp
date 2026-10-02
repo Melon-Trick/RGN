@@ -1,17 +1,17 @@
-#include <beyond_the_stars/navigation/surface/surface_geometry.h>
-#include <beyond_the_stars/navigation/surface/surface_route_cost.h>
-#include <beyond_the_stars/planning/core/query_options.h>
-#include <beyond_the_stars/planning/core/query_policy_invocation.h>
+#include <rgn/navigation/surface/surface_geometry.h>
+#include <rgn/navigation/surface/surface_route_cost.h>
+#include <rgn/planning/core/query_options.h>
+#include <rgn/planning/core/query_policy_invocation.h>
 
 #include <cmath>
 #include <limits>
 
-#include "beyond_the_stars/navigation/foundation/navigation_domain.h"
-#include "beyond_the_stars/navigation/foundation/navigation_types.h"
-#include "beyond_the_stars/navigation/surface/surface_graph.h"
-#include "beyond_the_stars/planning/core/navigation_query_policy.h"
+#include "rgn/navigation/foundation/navigation_domain.h"
+#include "rgn/navigation/foundation/navigation_types.h"
+#include "rgn/navigation/surface/surface_graph.h"
+#include "rgn/planning/core/navigation_query_policy.h"
 
-namespace beyond_the_stars::surface_detail {
+namespace rgn::surface_detail {
 float surfaceTraversalCost(const SurfaceGraph& graph,
                            const SurfacePatch& from,
                            const SurfacePatch& to,
@@ -47,4 +47,4 @@ float surfaceEdgeCost(const SurfaceGraph& graph,
     }
     return value;
 }
-} // namespace beyond_the_stars::surface_detail
+} // namespace rgn::surface_detail

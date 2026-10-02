@@ -1,11 +1,11 @@
-#include <beyond_the_stars/navigation/foundation/math_constants.h>
+#include <rgn/navigation/foundation/math_constants.h>
 
 #include <cmath>
 
 #include "generator.h"
 
-namespace bts_editor::scene_geometry {
-using beyond_the_stars::math::tau;
+namespace rgn_editor::scene_geometry {
+using rgn::math::tau;
 Geometry column(int segments) {
     Geometry result;
     for (int i = 0; i < segments; ++i) {
@@ -20,4 +20,4 @@ Geometry column(int segments) {
     }
     return result;
 }
-} // namespace bts_editor::scene_geometry
+} // namespace rgn_editor::scene_geometry

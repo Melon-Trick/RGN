@@ -1,15 +1,15 @@
-#include <beyond_the_stars/motion/control/formation_motion_validation.h>
-#include <beyond_the_stars/motion/control/formation_separation_workspace.h>
-#include <beyond_the_stars/motion/control/moving_deformation_candidates.h>
-#include <beyond_the_stars/motion/control/moving_formation_deformation.h>
-#include <beyond_the_stars/motion/control/moving_formation_work.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <rgn/motion/control/formation_motion_validation.h>
+#include <rgn/motion/control/formation_separation_workspace.h>
+#include <rgn/motion/control/moving_deformation_candidates.h>
+#include <rgn/motion/control/moving_formation_deformation.h>
+#include <rgn/motion/control/moving_formation_work.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
 
 #include <algorithm>
 #include <cstddef>
 #include <span>
-namespace beyond_the_stars::moving_formation_detail::deformation_detail {
+namespace rgn::moving_formation_detail::deformation_detail {
 OffsetTargets copy(const DeformationInput& in, std::span<const Vec3> source) {
     auto result = in.work.storage<Vec3>();
     result.assign(source.begin(), source.end());
@@ -67,4 +67,4 @@ Certificate certify(const DeformationInput& in, const DeformationSpan& span) {
     return Certificate::accepted;
 }
 
-} // namespace beyond_the_stars::moving_formation_detail::deformation_detail
+} // namespace rgn::moving_formation_detail::deformation_detail

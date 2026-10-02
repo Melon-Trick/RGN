@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "BeyondTheStars avoidance benchmark catalog",
+  "title": "RGN avoidance benchmark catalog",
   "type": "object",
   "additionalProperties": false,
   "required": ["schema_version", "suite", "scenarios"],

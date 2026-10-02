@@ -1,19 +1,19 @@
 
-#include <beyond_the_stars/motion/avoidance/intents/intent_admission_policy.h>
-#include <beyond_the_stars/motion/avoidance/intents/intent_forecast_collision.h>
-#include <beyond_the_stars/motion/avoidance/intents/intent_forecast_strategy.h>
-#include <beyond_the_stars/motion/avoidance/intents/intent_preparation.h>
-#include <beyond_the_stars/motion/avoidance/physical_avoidance_intents.h>
-#include <beyond_the_stars/motion/constraints/kinematic_velocity_bounds.h>
-#include <beyond_the_stars/motion/control/kinematic_position.h>
-#include <beyond_the_stars/motion/control/motion_schedule_rollout.h>
-#include <beyond_the_stars/motion/control/movement_controller.h>
-#include <beyond_the_stars/motion/control/navigation_motion_schedule.h>
-#include <beyond_the_stars/navigation/foundation/navigation_action.h>
-#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/planning/core/query_options.h>
+#include <rgn/motion/avoidance/intents/intent_admission_policy.h>
+#include <rgn/motion/avoidance/intents/intent_forecast_collision.h>
+#include <rgn/motion/avoidance/intents/intent_forecast_strategy.h>
+#include <rgn/motion/avoidance/intents/intent_preparation.h>
+#include <rgn/motion/avoidance/physical_avoidance_intents.h>
+#include <rgn/motion/constraints/kinematic_velocity_bounds.h>
+#include <rgn/motion/control/kinematic_position.h>
+#include <rgn/motion/control/motion_schedule_rollout.h>
+#include <rgn/motion/control/movement_controller.h>
+#include <rgn/motion/control/navigation_motion_schedule.h>
+#include <rgn/navigation/foundation/navigation_action.h>
+#include <rgn/navigation/foundation/navigation_domain.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/query_options.h>
 
 #include <algorithm>
 #include <array>
@@ -24,9 +24,9 @@
 #include <optional>
 #include <utility>
 
-#include "beyond_the_stars/motion/avoidance/intents/motion_intent_cache.h"
+#include "rgn/motion/avoidance/intents/motion_intent_cache.h"
 
-namespace beyond_the_stars::avoidance_detail {
+namespace rgn::avoidance_detail {
 namespace {
 struct ForecastRefused : std::exception {};
 void admitCapture(IntentForecast& actor,
@@ -211,4 +211,4 @@ AvoidanceIntentResult completeIntentForecast(MotionIntentCache& cache,
     result.conflictSeconds = 0;
     return result;
 }
-} // namespace beyond_the_stars::avoidance_detail
+} // namespace rgn::avoidance_detail

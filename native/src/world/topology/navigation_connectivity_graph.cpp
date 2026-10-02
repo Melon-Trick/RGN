@@ -1,8 +1,8 @@
-#include <beyond_the_stars/navigation/foundation/navigation_topology.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/world/spatial/spatial_math.h>
-#include <beyond_the_stars/world/topology/connectivity_snapshot.h>
-#include <beyond_the_stars/world/topology/navigation_connectivity_graph.h>
+#include <rgn/navigation/foundation/navigation_topology.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/world/spatial/spatial_math.h>
+#include <rgn/world/topology/connectivity_snapshot.h>
+#include <rgn/world/topology/navigation_connectivity_graph.h>
 
 #include <algorithm>
 #include <cmath>
@@ -19,9 +19,9 @@
 #include <utility>
 #include <vector>
 
-#include "beyond_the_stars/framework/memory/shared_budget_allocator.h"
+#include "rgn/framework/memory/shared_budget_allocator.h"
 
-namespace beyond_the_stars {
+namespace rgn {
 namespace {
 
 NavigationPortal geometricPortal(const NavigationConnectivityNode& from,
@@ -271,4 +271,4 @@ NavigationConnectivityInfo NavigationConnectivityGraph::info() const noexcept {
     return {storage_->nodes.size(), storage_->portals.size(), generation_};
 }
 
-} // namespace beyond_the_stars
+} // namespace rgn

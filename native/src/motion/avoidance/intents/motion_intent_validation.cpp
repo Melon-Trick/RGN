@@ -1,12 +1,12 @@
 
-#include <beyond_the_stars/motion/avoidance/intents/intent_admission_policy.h>
-#include <beyond_the_stars/motion/avoidance/intents/intent_forecast_strategy.h>
-#include <beyond_the_stars/motion/avoidance/intents/motion_intent_runtime.h>
-#include <beyond_the_stars/motion/avoidance/physical_avoidance_intents.h>
-#include <beyond_the_stars/motion/control/movement_controller.h>
-#include <beyond_the_stars/planning/coordination/navigation_reservations.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/planning/core/query_interruption.h>
+#include <rgn/motion/avoidance/intents/intent_admission_policy.h>
+#include <rgn/motion/avoidance/intents/intent_forecast_strategy.h>
+#include <rgn/motion/avoidance/intents/motion_intent_runtime.h>
+#include <rgn/motion/avoidance/physical_avoidance_intents.h>
+#include <rgn/motion/control/movement_controller.h>
+#include <rgn/planning/coordination/navigation_reservations.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/query_interruption.h>
 
 #include <algorithm>
 #include <cmath>
@@ -14,9 +14,9 @@
 #include <memory>
 #include <span>
 
-#include "beyond_the_stars/motion/avoidance/intents/motion_intent_cache.h"
-#include "beyond_the_stars/planning/core/query_options.h"
-namespace beyond_the_stars::avoidance_detail::intent_admission_detail {
+#include "rgn/motion/avoidance/intents/motion_intent_cache.h"
+#include "rgn/planning/core/query_options.h"
+namespace rgn::avoidance_detail::intent_admission_detail {
 namespace {
 bool sameLinearState(const MovementState& a, const MovementState& b) {
     return a.position == b.position && a.velocity == b.velocity && a.acceleration == b.acceleration
@@ -287,4 +287,4 @@ bool matchingSources(const MotionIntentCache& cache,
     return true;
 }
 
-} // namespace beyond_the_stars::avoidance_detail::intent_admission_detail
+} // namespace rgn::avoidance_detail::intent_admission_detail

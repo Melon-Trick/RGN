@@ -1,20 +1,20 @@
-#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
+#include <rgn/navigation/foundation/navigation_domain.h>
 
 #include <cmath>
 #include <stdexcept>
 #include <vector>
 
-#include <bts_editor/actors/body.h>
-#include <bts_editor/actors/definition.h>
-#include <bts_editor/actors/serialization/actor_codec.h>
-#include <bts_editor/actors/behavior/behavior.h>
 #include <nlohmann/json.hpp>
+#include <rgn_editor/actors/behavior/behavior.h>
+#include <rgn_editor/actors/body.h>
+#include <rgn_editor/actors/definition.h>
+#include <rgn_editor/actors/serialization/actor_codec.h>
 
 #include "../../serialization/dynamics_json.h" // IWYU pragma: keep -- ADL dynamics codec.
 #include "../../serialization/scene_vector.h"
 #include "../../serialization/settings_json.h" // IWYU pragma: keep -- ADL policies.
 
-namespace bts_editor {
+namespace rgn_editor {
 namespace {
 void readPlacement(const Json& a, ActorDefinition& actor) {
     actor.name = a.value("name", actor.name);
@@ -47,17 +47,16 @@ void readProgram(const Json& a, ActorDefinition& actor) {
 }
 void readDomain(const Json& a, ActorDefinition& actor, bool legacyFlight) {
     if (a.contains("profile"))
-        actor.profile = a.at("profile").get<beyond_the_stars::NavigationAgentProfile>();
+        actor.profile = a.at("profile").get<rgn::NavigationAgentProfile>();
     const auto domain = a.value("navigation_domain", legacyFlight ? "volume" : "ground");
     if (domain != "ground" && domain != "volume")
         throw std::runtime_error("Domaine de navigation inconnu");
-    actor.navigationDomain = domain == "volume" ? beyond_the_stars::navigation_domains::volume
-                                                : beyond_the_stars::navigation_domains::ground;
+    actor.navigationDomain =
+        domain == "volume" ? rgn::navigation_domains::volume : rgn::navigation_domains::ground;
     // Old scenes selected flight globally and did not persist profile permissions.
     // An explicit allow-list always wins, including an empty one.
     if (legacyFlight && (!a.contains("profile") || !a.at("profile").contains("domains")))
-        static_cast<void>(
-            actor.profile.domains.allow(beyond_the_stars::navigation_domains::volume));
+        static_cast<void>(actor.profile.domains.allow(rgn::navigation_domains::volume));
 }
 void readCapabilities(const Json& a, ActorDefinition& actor) {
     if (a.contains("capabilities"))
@@ -69,19 +68,18 @@ void readCapabilities(const Json& a, ActorDefinition& actor) {
 }
 void readRouting(const Json& a, ActorDefinition& actor) {
     if (a.contains("traffic_routing"))
-        actor.traffic = a.at("traffic_routing").get<beyond_the_stars::NavigationTrafficSettings>();
+        actor.traffic = a.at("traffic_routing").get<rgn::NavigationTrafficSettings>();
     if (!actor.traffic.valid())
         throw std::runtime_error("Arbitrage de trafic invalide");
     if (a.contains("incremental"))
-        actor.incremental =
-            a.at("incremental").get<beyond_the_stars::NavigationIncrementalSettings>();
+        actor.incremental = a.at("incremental").get<rgn::NavigationIncrementalSettings>();
     actor.incrementalFlow = a.value("incrementalFlow", false);
     if (!actor.incremental.valid())
         throw std::runtime_error("Configuration incrementale invalide");
 }
 void readMotionPolicy(const Json& a, ActorDefinition& actor) {
     if (a.contains("controller"))
-        actor.controller = a.at("controller").get<beyond_the_stars::MovementControllerSettings>();
+        actor.controller = a.at("controller").get<rgn::MovementControllerSettings>();
     if (a.contains("query")) {
         auto query = a.at("query");
         if (!query.contains("postProcessing"))
@@ -89,7 +87,7 @@ void readMotionPolicy(const Json& a, ActorDefinition& actor) {
         if (!query.at("postProcessing").contains("maximumCorridorCells"))
             query["postProcessing"]["maximumCorridorCells"] =
                 actor.query.postProcessing.maximumCorridorCells;
-        actor.query = query.get<beyond_the_stars::QueryOptions>();
+        actor.query = query.get<rgn::QueryOptions>();
     }
     if (!actor.profile.valid() || !actor.controller.valid() || !actor.query.valid())
         throw std::runtime_error("Politique acteur invalide");
@@ -111,14 +109,13 @@ ActorDefinition actorFromJson(const Json& a, bool legacyFlight) {
 Json actorDefinitionsJson(const std::vector<ActorDefinition>& actors) {
     Json data = Json::array();
     for (const auto& a : actors) {
-        if (a.navigationDomain != beyond_the_stars::navigation_domains::ground
-            && a.navigationDomain != beyond_the_stars::navigation_domains::volume)
+        if (a.navigationDomain != rgn::navigation_domains::ground
+            && a.navigationDomain != rgn::navigation_domains::volume)
             throw std::runtime_error("Domaine de navigation inconnu");
         data.push_back(
             {{"name", a.name},
              {"navigation_domain",
-              a.navigationDomain == beyond_the_stars::navigation_domains::volume ? "volume"
-                                                                                 : "ground"},
+              a.navigationDomain == rgn::navigation_domains::volume ? "volume" : "ground"},
              {"start", sceneVector(a.start)},
              {"goal", sceneVector(a.goal)},
              {"radius", a.profile.radius},
@@ -153,4 +150,4 @@ Json actorDefinitionsJson(const std::vector<ActorDefinition>& actors) {
 std::string actorConfiguration(const std::vector<ActorDefinition>& actors) {
     return actorDefinitionsJson(actors).dump();
 }
-} // namespace bts_editor
+} // namespace rgn_editor

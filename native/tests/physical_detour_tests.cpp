@@ -1,15 +1,15 @@
 #include "physical_detour_tests.h"
 
-#include <beyond_the_stars/motion/avoidance/avoidance_motion.h>
-#include <beyond_the_stars/motion/avoidance/avoidance_motion_algorithm.h>
-#include <beyond_the_stars/motion/avoidance/intents/intent_forecast_strategy.h>
-#include <beyond_the_stars/motion/avoidance/intents/intent_preparation.h>
-#include <beyond_the_stars/motion/avoidance/intents/stopping_detour.h>
-#include <beyond_the_stars/motion/avoidance/local_avoidance.h>
-#include <beyond_the_stars/motion/avoidance/physical_avoidance_intents.h>
-#include <beyond_the_stars/motion/control/movement_controller.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <rgn/motion/avoidance/avoidance_motion.h>
+#include <rgn/motion/avoidance/avoidance_motion_algorithm.h>
+#include <rgn/motion/avoidance/intents/intent_forecast_strategy.h>
+#include <rgn/motion/avoidance/intents/intent_preparation.h>
+#include <rgn/motion/avoidance/intents/stopping_detour.h>
+#include <rgn/motion/avoidance/local_avoidance.h>
+#include <rgn/motion/avoidance/physical_avoidance_intents.h>
+#include <rgn/motion/control/movement_controller.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
 
 #include <algorithm>
 #include <array>

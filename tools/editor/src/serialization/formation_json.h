@@ -2,13 +2,13 @@
 
 #include <stdexcept>
 
-#include <bts_editor/formation_program.h>
 #include <nlohmann/json.hpp>
+#include <rgn_editor/formation_program.h>
 
 #include "settings_json.h"
 #include "value_json.h"
 
-namespace beyond_the_stars {
+namespace rgn {
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(NavigationFormationSettings,
                                                 maximumAgents,
                                                 maximumSlots,
@@ -32,9 +32,9 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(NavigationMovingFormationSetting
                                                 lookAheadDistance,
                                                 maximumFrames,
                                                 maximumChecks)
-} // namespace beyond_the_stars
+} // namespace rgn
 
-namespace bts_editor {
+namespace rgn_editor {
 inline void to_json(nlohmann::json& json, const FormationProgram& value) {
     json = {{"enabled", value.enabled},
             {"settings", value.settings},
@@ -65,7 +65,7 @@ inline void from_json(const nlohmann::json& json, FormationProgram& value) {
         if (!rows.is_array() || rows.size() > parsed.motion.maximumFrames)
             throw std::invalid_argument("Formation mobile : plafond de guides");
         for (const auto& row : rows) {
-            beyond_the_stars::NavigationTransform frame;
+            rgn::NavigationTransform frame;
             readJsonValue(row.at("origin"), frame.translation);
             if (row.contains("forward"))
                 readJsonValue(row.at("forward"), frame.forward);
@@ -87,7 +87,7 @@ inline void from_json(const nlohmann::json& json, FormationProgram& value) {
         if (!json.at("slots").is_array() || json.at("slots").size() > parsed.settings.maximumSlots)
             throw std::invalid_argument("Formation : plafond de places");
         for (const auto& row : json.at("slots")) {
-            beyond_the_stars::NavigationFormationSlot slot;
+            rgn::NavigationFormationSlot slot;
             slot.id = row.at("id").get<std::uint64_t>();
             readJsonValue(row.at("position"), slot.position);
             slot.clearance = row.at("clearance").get<float>();
@@ -100,4 +100,4 @@ inline void from_json(const nlohmann::json& json, FormationProgram& value) {
         throw std::invalid_argument("Formation : configuration invalide");
     value = std::move(parsed);
 }
-} // namespace bts_editor
+} // namespace rgn_editor

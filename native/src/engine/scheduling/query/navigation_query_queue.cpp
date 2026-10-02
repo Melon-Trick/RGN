@@ -1,13 +1,13 @@
-#include <beyond_the_stars/engine/scheduling/navigation_query_scheduler.h>
-#include <beyond_the_stars/engine/scheduling/query/navigation_query_queue.h>
-#include <beyond_the_stars/engine/scheduling/query/scheduled_navigation_query.h>
+#include <rgn/engine/scheduling/navigation_query_scheduler.h>
+#include <rgn/engine/scheduling/query/navigation_query_queue.h>
+#include <rgn/engine/scheduling/query/scheduled_navigation_query.h>
 
 #include <cstddef>
 #include <memory>
 #include <utility>
 #include <vector>
 
-namespace beyond_the_stars::runtime_detail {
+namespace rgn::runtime_detail {
 
 bool NavigationQueryQueue::atCapacity(std::size_t capacity) const noexcept {
     return pending_.atCapacity(capacity);
@@ -50,4 +50,4 @@ void NavigationQueryQueue::erase(NavigationQueryId id) noexcept {
     active_.erase(id);
 }
 
-} // namespace beyond_the_stars::runtime_detail
+} // namespace rgn::runtime_detail

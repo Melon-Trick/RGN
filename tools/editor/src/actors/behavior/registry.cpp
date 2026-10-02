@@ -1,16 +1,16 @@
-#include <beyond_the_stars/framework/dispatch/static_algorithm_table.h>
+#include <rgn/framework/dispatch/static_algorithm_table.h>
 
 #include <array>
 #include <cstddef>
 #include <utility>
 
-#include <bts_editor/actors/behavior/behavior.h>
+#include <rgn_editor/actors/behavior/behavior.h>
 
 #include "generator.h"
 
-namespace bts_editor::behavior_detail {
+namespace rgn_editor::behavior_detail {
 namespace {
-constexpr beyond_the_stars::foundation_detail::
+constexpr rgn::foundation_detail::
     StaticAlgorithmTable<BehaviorKind, Generator, static_cast<std::size_t>(BehaviorKind::count)>
         generators{std::array{std::pair{BehaviorKind::once, &once},
                               std::pair{BehaviorKind::pingPong, &pingPong},
@@ -23,4 +23,4 @@ Generator generator(BehaviorKind kind) noexcept {
     const auto* selected = generators.find(kind);
     return selected ? *selected : nullptr;
 }
-} // namespace bts_editor::behavior_detail
+} // namespace rgn_editor::behavior_detail

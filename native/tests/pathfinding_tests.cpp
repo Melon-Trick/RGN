@@ -1,9 +1,9 @@
-#include <beyond_the_stars/framework/memory/retained_memory_budget.h>
-#include <beyond_the_stars/navigation/navigation.h>
-#include <beyond_the_stars/planning/core/navigation_query_observer.h>
-#include <beyond_the_stars/planning/search/kinematic_search_context.h>
-#include <beyond_the_stars/planning/search/search_context.h>
-#include <beyond_the_stars/world/geometry/trajectory_constraint.h>
+#include <rgn/framework/memory/retained_memory_budget.h>
+#include <rgn/navigation/navigation.h>
+#include <rgn/planning/core/navigation_query_observer.h>
+#include <rgn/planning/search/kinematic_search_context.h>
+#include <rgn/planning/search/search_context.h>
+#include <rgn/world/geometry/trajectory_constraint.h>
 
 #include <algorithm>
 #include <array>
@@ -25,36 +25,30 @@ bool require(bool condition, const char* message) {
     return condition;
 }
 
-class RejectAllFilter final : public beyond_the_stars::NavigationQueryFilter {
+class RejectAllFilter final : public rgn::NavigationQueryFilter {
 public:
-    bool allow(const beyond_the_stars::Volume&,
-               beyond_the_stars::Int3,
-               beyond_the_stars::Int3) const noexcept override {
+    bool allow(const rgn::Volume&, rgn::Int3, rgn::Int3) const noexcept override {
         return false;
     }
 };
 
-class TripleCostFilter final : public beyond_the_stars::NavigationQueryFilter {
+class TripleCostFilter final : public rgn::NavigationQueryFilter {
 public:
-    bool allow(const beyond_the_stars::Volume&,
-               beyond_the_stars::Int3,
-               beyond_the_stars::Int3) const noexcept override {
+    bool allow(const rgn::Volume&, rgn::Int3, rgn::Int3) const noexcept override {
         return true;
     }
-    float costMultiplier(const beyond_the_stars::Volume&,
-                         beyond_the_stars::Int3,
-                         beyond_the_stars::Int3) const noexcept override {
+    float costMultiplier(const rgn::Volume&, rgn::Int3, rgn::Int3) const noexcept override {
         return 3.0F;
     }
 };
 
-class CancelVolumeSearch final : public beyond_the_stars::NavigationQueryObserver {
+class CancelVolumeSearch final : public rgn::NavigationQueryObserver {
 public:
-    void expanded(beyond_the_stars::VolumeId, beyond_the_stars::Int3, float) noexcept override {
+    void expanded(rgn::VolumeId, rgn::Int3, float) noexcept override {
         observedCharge = budget->used();
         cancel->store(true);
     }
-    std::shared_ptr<beyond_the_stars::RetainedMemoryBudget> budget;
+    std::shared_ptr<rgn::RetainedMemoryBudget> budget;
     std::shared_ptr<std::atomic_bool> cancel;
     std::size_t observedCharge{};
 };
@@ -108,7 +102,7 @@ bool frontierPriorityContract() {
 }
 
 bool volumeScratchAdmission() {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     const auto built = Volume::empty({{0, 0, 0}, {32, 8, 8}}, {1.0F, 0.0F, 65'536});
     if (!require(static_cast<bool>(built), "volume scratch fixture must build"))
         return false;
@@ -191,7 +185,7 @@ bool volumeScratchAdmission() {
 }
 
 bool blockedProjectionAdmission() {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     const auto built = Volume::empty({{0, 0, 0}, {16, 16, 16}}, {1, 0, 4096});
     if (!require(static_cast<bool>(built), "blocked projection fixture must build"))
         return false;
@@ -240,7 +234,7 @@ bool blockedProjectionAdmission() {
 
 namespace {
 bool offCenterEndpoints() {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     auto built = Volume::empty({{-16, -16, -2}, {16, 16, 14}}, {.5F});
     if (!require(static_cast<bool>(built), "off-center endpoint fixture builds"))
         return false;
@@ -295,7 +289,7 @@ bool offCenterEndpoints() {
 } // namespace
 
 int main() {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     bool ok = volumeScratchAdmission();
     ok &= offCenterEndpoints();
     ok &= frontierPriorityContract<pathfinding_detail::PendingSearchNode,

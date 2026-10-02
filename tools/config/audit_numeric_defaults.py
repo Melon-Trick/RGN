@@ -10,7 +10,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[2]
-PUBLIC_API = ROOT / "native" / "include" / "beyond_the_stars"
+PUBLIC_API = ROOT / "native" / "include" / "rgn"
 BASELINE = ROOT / "config" / "numeric-defaults-baseline.json"
 POLICY_NAME = re.compile(
     r"(?:maximum|minimum|capacity|budget|threshold|radius|distance|speed|count|size|"

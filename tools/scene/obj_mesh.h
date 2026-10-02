@@ -1,6 +1,6 @@
 #pragma once
 
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <rgn/navigation/foundation/navigation_types.h>
 
 #include <algorithm>
 #include <cstddef>
@@ -11,10 +11,10 @@
 #include <string>
 #include <vector>
 
-namespace bts_scene {
-using beyond_the_stars::Aabb;
-using beyond_the_stars::Triangle;
-using beyond_the_stars::Vec3;
+namespace rgn_scene {
+using rgn::Aabb;
+using rgn::Triangle;
+using rgn::Vec3;
 struct Mesh {
     std::vector<Triangle> triangles;
     Aabb bounds;
@@ -76,4 +76,4 @@ inline Mesh readObj(const std::filesystem::path& filename) {
     return result;
 }
 
-} // namespace bts_scene
+} // namespace rgn_scene

@@ -1,6 +1,6 @@
 # Configuration architecture
 
-BeyondTheStars separates configuration from algorithmic invariants. The objective is a stable,
+RGN separates configuration from algorithmic invariants. The objective is a stable,
 typed contract across C++, the C ABI, Java and platform integrations without introducing global
 string lookups into navigation hot paths.
 

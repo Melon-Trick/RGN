@@ -1,25 +1,25 @@
 
-#include <beyond_the_stars/engine/navigation_engine.h>
-#include <beyond_the_stars/native_api.h>
-#include <beyond_the_stars/planning/core/i_navigation_provider.h>
-#include <beyond_the_stars/planning/core/navigation_planner.h>
-#if defined(BEYONDTHESTARS_HAS_GROUND)
-    #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
+#include <rgn/engine/navigation_engine.h>
+#include <rgn/native_api.h>
+#include <rgn/planning/core/i_navigation_provider.h>
+#include <rgn/planning/core/navigation_planner.h>
+#if defined(RGN_HAS_GROUND)
+    #include <rgn/navigation/ground/ground_navigation_provider.h>
 #endif
-#include <beyond_the_stars/engine/plugins/plugin_geometry_conversion.h>
-#include <beyond_the_stars/engine/world/volume_registry.h>
-#include <beyond_the_stars/ffi/motion/motion_handles.h> // IWYU pragma: keep (opaque handle definition)
-#include <beyond_the_stars/ffi/queries/path_handle.h> // IWYU pragma: keep (opaque handle definition)
-#include <beyond_the_stars/ffi/queries/provider_handle.h> // IWYU pragma: keep (opaque handle definition)
-#include <beyond_the_stars/ffi/world/inspection_handle.h> // IWYU pragma: keep (opaque handle definition)
-#include <beyond_the_stars/motion/trajectory/navigation_trajectory.h>
-#include <beyond_the_stars/navigation/foundation/navigation_inspection.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/providers/volume_navigation_provider.h>
-#include <beyond_the_stars/navigation/surface/surface_navigation_provider.h>
-#include <beyond_the_stars/plugin_api.h>
-#include <beyond_the_stars/world/geometry/triangle_soup.h>
-#include <beyond_the_stars/world/volume/volume.h>
+#include <rgn/engine/plugins/plugin_geometry_conversion.h>
+#include <rgn/engine/world/volume_registry.h>
+#include <rgn/ffi/motion/motion_handles.h>   // IWYU pragma: keep (opaque handle definition)
+#include <rgn/ffi/queries/path_handle.h>     // IWYU pragma: keep (opaque handle definition)
+#include <rgn/ffi/queries/provider_handle.h> // IWYU pragma: keep (opaque handle definition)
+#include <rgn/ffi/world/inspection_handle.h> // IWYU pragma: keep (opaque handle definition)
+#include <rgn/motion/trajectory/navigation_trajectory.h>
+#include <rgn/navigation/foundation/navigation_inspection.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/navigation/providers/volume_navigation_provider.h>
+#include <rgn/navigation/surface/surface_navigation_provider.h>
+#include <rgn/plugin_api.h>
+#include <rgn/world/geometry/triangle_soup.h>
+#include <rgn/world/volume/volume.h>
 
 #include <algorithm>
 #include <array>
@@ -35,7 +35,7 @@
 #include <string_view>
 #include <utility>
 
-using namespace beyond_the_stars;
+using namespace rgn;
 namespace {
 void check(bool ok, const char* message) {
     if (!ok)
@@ -52,9 +52,9 @@ void domain(const std::shared_ptr<const INavigationProvider>& native,
             Vec3 from,
             Vec3 to,
             bool supportsConstraint) {
-    BtsNavigationProvider provider{native};
-    auto info = output<BtsProviderInfo>();
-    check(bts_navigation_provider_info(&provider, &info) == 0
+    RgnNavigationProvider provider{native};
+    auto info = output<RgnProviderInfo>();
+    check(rgn_navigation_provider_info(&provider, &info) == 0
               && info.domain == native->domain().value() && info.valid == 1
               && info.revision == native->revision(),
           "direct metadata");
@@ -62,158 +62,158 @@ void domain(const std::shared_ptr<const INavigationProvider>& native,
     check(info.has_query_revision == revision.has_value()
               && info.query_revision == revision.value_or(0),
           "checked revision");
-    auto capabilities = output<BtsQueryCapabilities>();
-    check(bts_navigation_provider_query_capabilities(&provider, &capabilities) == 0
+    auto capabilities = output<RgnQueryCapabilities>();
+    check(rgn_navigation_provider_query_capabilities(&provider, &capabilities) == 0
               && capabilities.supported_features == native->queryCapabilities().supported,
           "capability declaration");
-    BtsInspectionSettings settings = BTS_INSPECTION_SETTINGS_INIT;
+    RgnInspectionSettings settings = RGN_INSPECTION_SETTINGS_INIT;
     settings.maximum_primitives = 3;
-    BtsNavigationInspection* inspection{};
-    check(bts_navigation_provider_inspect(&provider, &settings, &inspection) == 0, "inspection");
-    auto inspectionInfo = output<BtsInspectionInfo>();
-    check(bts_navigation_inspection_get_info(inspection, &inspectionInfo) == 0
+    RgnNavigationInspection* inspection{};
+    check(rgn_navigation_provider_inspect(&provider, &settings, &inspection) == 0, "inspection");
+    auto inspectionInfo = output<RgnInspectionInfo>();
+    check(rgn_navigation_inspection_get_info(inspection, &inspectionInfo) == 0
               && inspectionInfo.domain == info.domain && inspectionInfo.primitive_count <= 3,
           "inspection budget");
-    bts_navigation_inspection_destroy(inspection);
+    rgn_navigation_inspection_destroy(inspection);
     for (int direction = 0; direction < 2; ++direction) {
-        BtsNavigationPathQuery query = BTS_NAVIGATION_PATH_QUERY_INIT;
+        RgnNavigationPathQuery query = RGN_NAVIGATION_PATH_QUERY_INIT;
         query.start = plugin_detail::convert(from);
         query.goal = plugin_detail::convert(to);
-        BtsNavigationEstimate* estimate{};
-        check(bts_navigation_provider_estimate(&provider, &query, &estimate) == 0, "estimate");
-        auto actual = output<BtsEstimateInfo>();
-        check(bts_navigation_estimate_info(estimate, &actual) == 0, "estimate metadata");
+        RgnNavigationEstimate* estimate{};
+        check(rgn_navigation_provider_estimate(&provider, &query, &estimate) == 0, "estimate");
+        auto actual = output<RgnEstimateInfo>();
+        check(rgn_navigation_estimate_info(estimate, &actual) == 0, "estimate metadata");
         auto expected = native->estimatePath(from, to);
         check(actual.status == static_cast<uint32_t>(expected.status)
                   && std::abs(actual.cost - expected.cost) < .001F
                   && actual.has_path == expected.materializedPath.has_value(),
               "native estimate parity");
         uint64_t bytes{};
-        check(bts_navigation_estimate_message(estimate, nullptr, 0, &bytes) == 0
+        check(rgn_navigation_estimate_message(estimate, nullptr, 0, &bytes) == 0
                   && bytes == expected.message.size(),
               "diagnostic text");
-        BtsNavigationPath* materialized{};
-        check(bts_navigation_estimate_path(estimate, &materialized)
-                  == (actual.has_path ? BTS_NAVIGATION_SUCCESS : BTS_NAVIGATION_NOT_READY),
+        RgnNavigationPath* materialized{};
+        check(rgn_navigation_estimate_path(estimate, &materialized)
+                  == (actual.has_path ? RGN_NAVIGATION_SUCCESS : RGN_NAVIGATION_NOT_READY),
               "optional path");
-        bts_navigation_estimate_destroy(estimate);
-        bts_navigation_path_destroy(materialized);
-        BtsNavigationPath* path{};
-        check(bts_navigation_provider_find_path(&provider, &query, &path) == 0, "route");
-        BtsRetainedConstraint* oracle{};
-        const auto status = bts_navigation_provider_capture_constraint(&provider, path, &oracle);
+        rgn_navigation_estimate_destroy(estimate);
+        rgn_navigation_path_destroy(materialized);
+        RgnNavigationPath* path{};
+        check(rgn_navigation_provider_find_path(&provider, &query, &path) == 0, "route");
+        RgnRetainedConstraint* oracle{};
+        const auto status = rgn_navigation_provider_capture_constraint(&provider, path, &oracle);
         check(status
-                  == (supportsConstraint ? BTS_NAVIGATION_SUCCESS : BTS_NAVIGATION_NOT_SUPPORTED),
+                  == (supportsConstraint ? RGN_NAVIGATION_SUCCESS : RGN_NAVIGATION_NOT_SUPPORTED),
               "explicit oracle availability");
         if (oracle) {
             const auto expectedOracle = native->captureMotionConstraint(path->value);
             const auto point = plugin_detail::convert(path->value.points.front().position);
             const auto end = plugin_detail::convert(path->value.points.back().position);
-            BtsTrajectoryConstraintStamp stamp{};
+            RgnTrajectoryConstraintStamp stamp{};
             uint32_t allowed{};
             float room{};
-            check(bts_navigation_constraint_stamp(oracle, &stamp) == 0
+            check(rgn_navigation_constraint_stamp(oracle, &stamp) == 0
                       && stamp.domain == info.domain,
                   "stamp");
-            check(bts_navigation_constraint_contains(oracle, &point, &allowed) == 0
+            check(rgn_navigation_constraint_contains(oracle, &point, &allowed) == 0
                       && (allowed != 0) == expectedOracle->contains(plugin_detail::convert(point)),
                   "contains");
-            check(bts_navigation_constraint_permits_segment(oracle, &point, &end, .1F, &allowed)
+            check(rgn_navigation_constraint_permits_segment(oracle, &point, &end, .1F, &allowed)
                           == 0
                       && (allowed != 0)
                              == expectedOracle->permitsSegment(
                                  plugin_detail::convert(point), plugin_detail::convert(end), .1F),
                   "swept oracle parity");
-            check(bts_navigation_constraint_preferred_room(oracle, &point, .1F, 1.F, &room) == 0
+            check(rgn_navigation_constraint_preferred_room(oracle, &point, .1F, 1.F, &room) == 0
                       && room
                              == expectedOracle->preferredRoom(
                                  plugin_detail::convert(point), .1F, 1.F),
                   "room parity");
-            bts_navigation_constraint_destroy(oracle);
+            rgn_navigation_constraint_destroy(oracle);
         }
-        bts_navigation_path_destroy(path);
+        rgn_navigation_path_destroy(path);
         std::swap(from, to);
     }
 }
 void hostServices() {
     int references{};
-    BtsTrajectoryConstraint callbacks = BTS_TRAJECTORY_CONSTRAINT_INIT;
+    RgnTrajectoryConstraint callbacks = RGN_TRAJECTORY_CONSTRAINT_INIT;
     callbacks.user_data = &references;
-    callbacks.stamp = [](void*, BtsTrajectoryConstraintStamp* out) -> BtsNavigationStatus {
+    callbacks.stamp = [](void*, RgnTrajectoryConstraintStamp* out) -> RgnNavigationStatus {
         *out = {19, 41, 3};
-        return BTS_NAVIGATION_SUCCESS;
+        return RGN_NAVIGATION_SUCCESS;
     };
-    callbacks.contains = [](void*, const BtsVec3* p, uint32_t* out) -> BtsNavigationStatus {
+    callbacks.contains = [](void*, const RgnVec3* p, uint32_t* out) -> RgnNavigationStatus {
         *out = p->x >= 0 ? 1U : 0U;
-        return BTS_NAVIGATION_SUCCESS;
+        return RGN_NAVIGATION_SUCCESS;
     };
     callbacks.permits_segment = [](void*,
-                                   const BtsVec3* a,
-                                   const BtsVec3* b,
+                                   const RgnVec3* a,
+                                   const RgnVec3* b,
                                    float r,
-                                   uint32_t* out) -> BtsNavigationStatus {
+                                   uint32_t* out) -> RgnNavigationStatus {
         *out = a->x >= r && b->x >= r ? 1U : 0U;
-        return BTS_NAVIGATION_SUCCESS;
+        return RGN_NAVIGATION_SUCCESS;
     };
     callbacks.preferred_room =
-        [](void*, const BtsVec3*, float, float horizon, float* out) -> BtsNavigationStatus {
+        [](void*, const RgnVec3*, float, float horizon, float* out) -> RgnNavigationStatus {
         *out = horizon * .5F;
-        return BTS_NAVIGATION_SUCCESS;
+        return RGN_NAVIGATION_SUCCESS;
     };
-    BtsRetainedConstraintSettings settings = BTS_RETAINED_CONSTRAINT_SETTINGS_INIT;
+    RgnRetainedConstraintSettings settings = RGN_RETAINED_CONSTRAINT_SETTINGS_INIT;
     settings.callbacks = &callbacks;
     settings.user_data = &references;
     settings.retain = [](void* value) { ++*static_cast<int*>(value); };
     settings.release = [](void* value) { --*static_cast<int*>(value); };
-    BtsRetainedConstraint* constraint{};
-    check(bts_navigation_constraint_create(&settings, &constraint) == 0 && references == 1,
+    RgnRetainedConstraint* constraint{};
+    check(rgn_navigation_constraint_create(&settings, &constraint) == 0 && references == 1,
           "retained host oracle");
-    BtsRetainedConstraint* alias{};
-    check(bts_navigation_constraint_retain(constraint, &alias) == 0 && references == 1,
+    RgnRetainedConstraint* alias{};
+    check(rgn_navigation_constraint_retain(constraint, &alias) == 0 && references == 1,
           "shared alias");
-    bts_navigation_constraint_destroy(constraint);
-    BtsVec3 point{2, 0, 0};
+    rgn_navigation_constraint_destroy(constraint);
+    RgnVec3 point{2, 0, 0};
     float room{};
-    check(bts_navigation_constraint_preferred_room(alias, &point, .2F, 2, &room) == 0 && room == 1,
+    check(rgn_navigation_constraint_preferred_room(alias, &point, .2F, 2, &room) == 0 && room == 1,
           "host room");
-    BtsTrajectoryConstraint borrowed = BTS_TRAJECTORY_CONSTRAINT_INIT;
-    check(bts_navigation_constraint_callbacks(alias, &borrowed) == 0 && borrowed.preferred_room,
+    RgnTrajectoryConstraint borrowed = RGN_TRAJECTORY_CONSTRAINT_INIT;
+    check(rgn_navigation_constraint_callbacks(alias, &borrowed) == 0 && borrowed.preferred_room,
           "room callback view");
     check(borrowed.preferred_room(borrowed.user_data, &point, .2F, 4, &room) == 0 && room == 2,
           "room callback forwarding");
-    bts_navigation_constraint_destroy(alias);
+    rgn_navigation_constraint_destroy(alias);
     check(references == 0, "last owner releases");
-    alignas(BtsTrajectoryConstraint) std::array<std::byte, 40> legacy{};
+    alignas(RgnTrajectoryConstraint) std::array<std::byte, 40> legacy{};
     callbacks.struct_size = 40;
     std::memcpy(legacy.data(), &callbacks, legacy.size());
-    settings.callbacks = reinterpret_cast<const BtsTrajectoryConstraint*>(legacy.data());
-    check(bts_navigation_constraint_create(&settings, &constraint) == 0, "legacy oracle prefix");
-    check(bts_navigation_constraint_preferred_room(constraint, &point, .2F, 1, &room) == 0
+    settings.callbacks = reinterpret_cast<const RgnTrajectoryConstraint*>(legacy.data());
+    check(rgn_navigation_constraint_create(&settings, &constraint) == 0, "legacy oracle prefix");
+    check(rgn_navigation_constraint_preferred_room(constraint, &point, .2F, 1, &room) == 0
               && room == constraint->value->TrajectoryConstraint::preferredRoom({2, 0, 0}, .2F, 1),
           "native default room");
-    bts_navigation_constraint_destroy(constraint);
-    BtsPluginProviderDescriptor descriptor = BTS_PLUGIN_PROVIDER_DESCRIPTOR_INIT;
+    rgn_navigation_constraint_destroy(constraint);
+    RgnPluginProviderDescriptor descriptor = RGN_PLUGIN_PROVIDER_DESCRIPTOR_INIT;
     descriptor.name = {"host-services", 13};
     descriptor.domain = 19;
     descriptor.bounds = {{0, 0, 0}, {4, 4, 4}};
-    descriptor.plan = [](void*, const BtsPluginPathRequest*) -> BtsPluginPathStatus {
-        return BTS_PLUGIN_PATH_NO_PATH;
+    descriptor.plan = [](void*, const RgnPluginPathRequest*) -> RgnPluginPathStatus {
+        return RGN_PLUGIN_PATH_NO_PATH;
     };
-    BtsNavigationProviderSettings providerSettings = BTS_NAVIGATION_PROVIDER_SETTINGS_INIT;
+    RgnNavigationProviderSettings providerSettings = RGN_NAVIGATION_PROVIDER_SETTINGS_INIT;
     providerSettings.descriptor = &descriptor;
     providerSettings.user_data = &references;
     providerSettings.retain = settings.retain;
     providerSettings.release = settings.release;
     providerSettings.inspect = [](void*,
-                                  const BtsInspectionSettings* request,
-                                  BtsNavigationInspection** result) -> BtsNavigationStatus {
-        BtsInspectionInfo info = BTS_INSPECTION_INFO_INIT;
+                                  const RgnInspectionSettings* request,
+                                  RgnNavigationInspection** result) -> RgnNavigationStatus {
+        RgnInspectionInfo info = RGN_INSPECTION_INFO_INIT;
         info.domain = 19;
         info.source = 41;
         info.revision = 3;
-        info.supported_layers = BTS_INSPECTION_REGIONS;
+        info.supported_layers = RGN_INSPECTION_REGIONS;
         info.available_layers = info.supported_layers;
-        BtsInspectionPrimitive primitive = BTS_INSPECTION_PRIMITIVE_INIT;
+        RgnInspectionPrimitive primitive = RGN_INSPECTION_PRIMITIVE_INIT;
         primitive.layer = info.supported_layers;
         primitive.points[0] = {2, 1, 1};
         primitive.reference = 7;
@@ -222,58 +222,58 @@ void hostServices() {
                                    ? 1
                                    : 0;
         info.work_items = info.primitive_count;
-        return bts_navigation_inspection_create(&info, &primitive, info.primitive_count, result);
+        return rgn_navigation_inspection_create(&info, &primitive, info.primitive_count, result);
     };
     providerSettings.capture_constraint =
         [](void*,
-           const BtsNavigationPath* path,
-           BtsRetainedConstraint** result) -> BtsNavigationStatus {
+           const RgnNavigationPath* path,
+           RgnRetainedConstraint** result) -> RgnNavigationStatus {
         check(path->value.points.size() == 2 && path->value.volumeRevisions.size() == 1,
               "complete callback path");
         *result = nullptr;
-        return BTS_NAVIGATION_NOT_SUPPORTED;
+        return RGN_NAVIGATION_NOT_SUPPORTED;
     };
-    BtsNavigationProvider* provider{};
-    check(bts_navigation_provider_create(&providerSettings, &provider) == 0 && references == 1,
+    RgnNavigationProvider* provider{};
+    check(rgn_navigation_provider_create(&providerSettings, &provider) == 0 && references == 1,
           "provider retained");
-    BtsInspectionSettings request = BTS_INSPECTION_SETTINGS_INIT;
-    request.layers = BTS_INSPECTION_REGIONS;
+    RgnInspectionSettings request = RGN_INSPECTION_SETTINGS_INIT;
+    request.layers = RGN_INSPECTION_REGIONS;
     request.maximum_primitives = 1;
-    BtsNavigationInspection* captured{};
-    check(bts_navigation_provider_inspect(provider, &request, &captured) == 0
+    RgnNavigationInspection* captured{};
+    check(rgn_navigation_provider_inspect(provider, &request, &captured) == 0
               && captured->value.primitives.size() == 1,
           "host inspection");
-    bts_navigation_inspection_destroy(captured);
+    rgn_navigation_inspection_destroy(captured);
     request.maximum_primitives = 0;
-    check(bts_navigation_provider_inspect(provider, &request, &captured) == 0
+    check(rgn_navigation_provider_inspect(provider, &request, &captured) == 0
               && captured->value.primitives.empty() && captured->value.available == request.layers,
           "availability only");
-    bts_navigation_inspection_destroy(captured);
-    BtsNavigationPath path;
+    rgn_navigation_inspection_destroy(captured);
+    RgnNavigationPath path;
     path.value.points.resize(2);
     path.value.volumeRevisions.push_back({41, 3});
-    check(bts_navigation_provider_capture_constraint(provider, &path, &constraint)
-                  == BTS_NAVIGATION_NOT_SUPPORTED
+    check(rgn_navigation_provider_capture_constraint(provider, &path, &constraint)
+                  == RGN_NAVIGATION_NOT_SUPPORTED
               && !constraint,
           "explicit host refusal");
-    bts_navigation_provider_destroy(provider);
+    rgn_navigation_provider_destroy(provider);
     check(references == 0, "provider released");
-    alignas(BtsNavigationProviderSettings) std::array<std::byte, 40> oldProvider{};
+    alignas(RgnNavigationProviderSettings) std::array<std::byte, 40> oldProvider{};
     providerSettings.struct_size = 40;
     std::memcpy(oldProvider.data(), &providerSettings, oldProvider.size());
-    check(bts_navigation_provider_create(
-              reinterpret_cast<const BtsNavigationProviderSettings*>(oldProvider.data()), &provider)
+    check(rgn_navigation_provider_create(
+              reinterpret_cast<const RgnNavigationProviderSettings*>(oldProvider.data()), &provider)
               == 0,
           "legacy provider prefix");
-    check(bts_navigation_provider_inspect(provider, &request, &captured) == 0
+    check(rgn_navigation_provider_inspect(provider, &request, &captured) == 0
               && captured->value.status == InspectionStatus::unavailable,
           "legacy unavailable");
-    bts_navigation_inspection_destroy(captured);
-    bts_navigation_provider_destroy(provider);
-    BtsInspectionInfo bad = BTS_INSPECTION_INFO_INIT;
-    bad.available_layers = BTS_INSPECTION_REGIONS;
-    check(bts_navigation_inspection_create(&bad, nullptr, 0, &captured)
-                  == BTS_NAVIGATION_INVALID_ARGUMENT
+    rgn_navigation_inspection_destroy(captured);
+    rgn_navigation_provider_destroy(provider);
+    RgnInspectionInfo bad = RGN_INSPECTION_INFO_INIT;
+    bad.available_layers = RGN_INSPECTION_REGIONS;
+    check(rgn_navigation_inspection_create(&bad, nullptr, 0, &captured)
+                  == RGN_NAVIGATION_INVALID_ARGUMENT
               && !captured,
           "invalid availability refused");
 }
@@ -289,7 +289,7 @@ void run() {
     auto surface = std::make_shared<SurfaceNavigationProvider>();
     check(static_cast<bool>(surface->build(floor)), "surface build");
     domain(surface, {-2, -1, 0}, {2, 1, 0}, false);
-#if defined(BEYONDTHESTARS_HAS_GROUND)
+#if defined(RGN_HAS_GROUND)
     auto ground = std::make_shared<GroundNavigationProvider>();
     check(static_cast<bool>(ground->build(floor, {{-4, -4, -1}, {4, 4, 2}})), "ground build");
     domain(ground, {-2, -1, 0}, {2, 1, 0}, false);

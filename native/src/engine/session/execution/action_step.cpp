@@ -1,14 +1,14 @@
-#include <beyond_the_stars/engine/session/execution/action_step.h>
+#include <rgn/engine/session/execution/action_step.h>
 
 #include <optional>
 #include <utility>
 
-#include "beyond_the_stars/engine/session/navigation_service.h"
-#include "beyond_the_stars/motion/actions/navigation_action_system.h"
-#include "beyond_the_stars/motion/control/movement_controller.h"
-#include "beyond_the_stars/planning/core/navigation_pathing_types.h"
+#include "rgn/engine/session/navigation_service.h"
+#include "rgn/motion/actions/navigation_action_system.h"
+#include "rgn/motion/control/movement_controller.h"
+#include "rgn/planning/core/navigation_pathing_types.h"
 
-namespace beyond_the_stars {
+namespace rgn {
 std::optional<NavigationServiceOutput> NavigationService::Implementation::ActionStep::advance() {
     if (!step.target.actionExecution || !step.target.plan
         || !step.target.plan->departure(step.target.segmentIndex)) {
@@ -48,4 +48,4 @@ std::optional<NavigationServiceOutput> NavigationService::Implementation::Action
         return step.finish();
     return std::nullopt;
 }
-} // namespace beyond_the_stars
+} // namespace rgn

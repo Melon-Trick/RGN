@@ -2,11 +2,11 @@
 #include <stdexcept>
 #include <utility>
 
-#include <bts_editor/dynamics_fields.h>
 #include <nlohmann/json.hpp>
+#include <rgn_editor/dynamics_fields.h>
 
 #include "value_json.h"
-namespace bts_editor {
+namespace rgn_editor {
 inline void to_json(nlohmann::json& j, const ActorDynamics& value) {
     j = {{"kind", static_cast<int>(value.kind)},
          {"modelName", value.modelName},
@@ -80,4 +80,4 @@ inline nlohmann::json dynamicsFrameJson(const DynamicsFrame& frame) {
               {"roll", c.roll},
               {"lift", c.lift}}}};
 }
-} // namespace bts_editor
+} // namespace rgn_editor

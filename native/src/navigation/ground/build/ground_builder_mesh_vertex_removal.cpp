@@ -1,6 +1,6 @@
 //
 // Copyright (c) 2009-2010 Mikko Mononen memon@inside.org
-// Substantially modified by BeyondTheStars contributors in 2026.
+// Substantially modified by RGN contributors in 2026.
 //
 // This software is provided 'as-is', without any express or implied
 // warranty.  In no event will the authors be held liable for any damages
@@ -38,7 +38,7 @@ void pushBack(int v, int* arr, int& an)
 }
 }
 
-bool btsGroundBuildMeshInternal::canRemoveVertex(btsGroundBuildContext* ctx, btsGroundBuildPolyMesh& mesh,
+bool rgnGroundBuildMeshInternal::canRemoveVertex(rgnGroundBuildContext* ctx, rgnGroundBuildPolyMesh& mesh,
                                                 const unsigned short rem)
 {
 	const int nvp = mesh.nvp;
@@ -77,11 +77,11 @@ bool btsGroundBuildMeshInternal::canRemoveVertex(btsGroundBuildContext* ctx, bts
 	// Find edges which share the removed vertex.
 	const int maxEdges = numTouchedVerts * 2;
 	int nedges = 0;
-    btsGroundBuildScopedDelete<int> edges(
-        static_cast<int*>(btsGroundBuildAlloc(sizeof(int) * bufferCount(maxEdges, 3), BTS_GROUND_BUILD_ALLOC_TEMP)));
+    rgnGroundBuildScopedDelete<int> edges(
+        static_cast<int*>(rgnGroundBuildAlloc(sizeof(int) * bufferCount(maxEdges, 3), RGN_GROUND_BUILD_ALLOC_TEMP)));
     if (!edges)
 	{
-		ctx->log(BTS_GROUND_BUILD_LOG_WARNING, "canRemoveVertex: Out of memory 'edges' (%d).", maxEdges*3);
+		ctx->log(RGN_GROUND_BUILD_LOG_WARNING, "canRemoveVertex: Out of memory 'edges' (%d).", maxEdges*3);
 		return false;
 	}
 	int* const edgeBuffer = edges;
@@ -99,7 +99,7 @@ bool btsGroundBuildMeshInternal::canRemoveVertex(btsGroundBuildContext* ctx, bts
 				// Arrange edge so that a=rem.
 				int a = p[j], b = p[k];
 				if (b == rem)
-					btsGroundBuildSwap(a,b);
+					rgnGroundBuildSwap(a,b);
 
 				// Check if the edge exists
 				bool exists = false;
@@ -138,7 +138,7 @@ bool btsGroundBuildMeshInternal::canRemoveVertex(btsGroundBuildContext* ctx, bts
 	return numOpenEdges <= 2;
 }
 
-bool btsGroundBuildMeshInternal::removeVertex(btsGroundBuildContext* ctx, btsGroundBuildPolyMesh& mesh,
+bool rgnGroundBuildMeshInternal::removeVertex(rgnGroundBuildContext* ctx, rgnGroundBuildPolyMesh& mesh,
                                              const unsigned short rem, const int maxTris)
 {
 	const int nvp = mesh.nvp;
@@ -157,43 +157,43 @@ bool btsGroundBuildMeshInternal::removeVertex(btsGroundBuildContext* ctx, btsGro
 	}
 
 	int nedges = 0;
-    btsGroundBuildScopedDelete<int> edges(
-        static_cast<int*>(btsGroundBuildAlloc(
-            sizeof(int) * bufferCount(numRemovedVerts, nvp, 4), BTS_GROUND_BUILD_ALLOC_TEMP)));
+    rgnGroundBuildScopedDelete<int> edges(
+        static_cast<int*>(rgnGroundBuildAlloc(
+            sizeof(int) * bufferCount(numRemovedVerts, nvp, 4), RGN_GROUND_BUILD_ALLOC_TEMP)));
     if (!edges)
 	{
-		ctx->log(BTS_GROUND_BUILD_LOG_WARNING, "removeVertex: Out of memory 'edges' (%d).", numRemovedVerts*nvp*4);
+		ctx->log(RGN_GROUND_BUILD_LOG_WARNING, "removeVertex: Out of memory 'edges' (%d).", numRemovedVerts*nvp*4);
 		return false;
 	}
 	int* const edgeBuffer = edges;
 
 	int nhole = 0;
-    btsGroundBuildScopedDelete<int> hole(
-        static_cast<int*>(btsGroundBuildAlloc(
-            sizeof(int) * bufferCount(numRemovedVerts, nvp), BTS_GROUND_BUILD_ALLOC_TEMP)));
+    rgnGroundBuildScopedDelete<int> hole(
+        static_cast<int*>(rgnGroundBuildAlloc(
+            sizeof(int) * bufferCount(numRemovedVerts, nvp), RGN_GROUND_BUILD_ALLOC_TEMP)));
     if (!hole)
 	{
-		ctx->log(BTS_GROUND_BUILD_LOG_WARNING, "removeVertex: Out of memory 'hole' (%d).", numRemovedVerts*nvp);
+		ctx->log(RGN_GROUND_BUILD_LOG_WARNING, "removeVertex: Out of memory 'hole' (%d).", numRemovedVerts*nvp);
 		return false;
 	}
 
 	int nhreg = 0;
-    btsGroundBuildScopedDelete<int> hreg(
-        static_cast<int*>(btsGroundBuildAlloc(
-            sizeof(int) * bufferCount(numRemovedVerts, nvp), BTS_GROUND_BUILD_ALLOC_TEMP)));
+    rgnGroundBuildScopedDelete<int> hreg(
+        static_cast<int*>(rgnGroundBuildAlloc(
+            sizeof(int) * bufferCount(numRemovedVerts, nvp), RGN_GROUND_BUILD_ALLOC_TEMP)));
     if (!hreg)
 	{
-		ctx->log(BTS_GROUND_BUILD_LOG_WARNING, "removeVertex: Out of memory 'hreg' (%d).", numRemovedVerts*nvp);
+		ctx->log(RGN_GROUND_BUILD_LOG_WARNING, "removeVertex: Out of memory 'hreg' (%d).", numRemovedVerts*nvp);
 		return false;
 	}
 
 	int nharea = 0;
-    btsGroundBuildScopedDelete<int> harea(
-        static_cast<int*>(btsGroundBuildAlloc(
-            sizeof(int) * bufferCount(numRemovedVerts, nvp), BTS_GROUND_BUILD_ALLOC_TEMP)));
+    rgnGroundBuildScopedDelete<int> harea(
+        static_cast<int*>(rgnGroundBuildAlloc(
+            sizeof(int) * bufferCount(numRemovedVerts, nvp), RGN_GROUND_BUILD_ALLOC_TEMP)));
     if (!harea)
 	{
-		ctx->log(BTS_GROUND_BUILD_LOG_WARNING, "removeVertex: Out of memory 'harea' (%d).", numRemovedVerts*nvp);
+		ctx->log(RGN_GROUND_BUILD_LOG_WARNING, "removeVertex: Out of memory 'harea' (%d).", numRemovedVerts*nvp);
 		return false;
 	}
 
@@ -312,27 +312,27 @@ bool btsGroundBuildMeshInternal::removeVertex(btsGroundBuildContext* ctx, btsGro
 			break;
 	}
 
-    btsGroundBuildScopedDelete<int> tris(static_cast<int*>(
-        btsGroundBuildAlloc(sizeof(int) * bufferCount(nhole, 3), BTS_GROUND_BUILD_ALLOC_TEMP)));
+    rgnGroundBuildScopedDelete<int> tris(static_cast<int*>(
+        rgnGroundBuildAlloc(sizeof(int) * bufferCount(nhole, 3), RGN_GROUND_BUILD_ALLOC_TEMP)));
     if (!tris)
 	{
-		ctx->log(BTS_GROUND_BUILD_LOG_WARNING, "removeVertex: Out of memory 'tris' (%d).", nhole*3);
+		ctx->log(RGN_GROUND_BUILD_LOG_WARNING, "removeVertex: Out of memory 'tris' (%d).", nhole*3);
 		return false;
 	}
 
-    btsGroundBuildScopedDelete<int> tverts(static_cast<int*>(
-        btsGroundBuildAlloc(sizeof(int) * bufferCount(nhole, 4), BTS_GROUND_BUILD_ALLOC_TEMP)));
+    rgnGroundBuildScopedDelete<int> tverts(static_cast<int*>(
+        rgnGroundBuildAlloc(sizeof(int) * bufferCount(nhole, 4), RGN_GROUND_BUILD_ALLOC_TEMP)));
     if (!tverts)
 	{
-		ctx->log(BTS_GROUND_BUILD_LOG_WARNING, "removeVertex: Out of memory 'tverts' (%d).", nhole*4);
+		ctx->log(RGN_GROUND_BUILD_LOG_WARNING, "removeVertex: Out of memory 'tverts' (%d).", nhole*4);
 		return false;
 	}
 
-    btsGroundBuildScopedDelete<int> thole(static_cast<int*>(
-        btsGroundBuildAlloc(sizeof(int) * bufferCount(nhole), BTS_GROUND_BUILD_ALLOC_TEMP)));
+    rgnGroundBuildScopedDelete<int> thole(static_cast<int*>(
+        rgnGroundBuildAlloc(sizeof(int) * bufferCount(nhole), RGN_GROUND_BUILD_ALLOC_TEMP)));
     if (!thole)
 	{
-		ctx->log(BTS_GROUND_BUILD_LOG_WARNING, "removeVertex: Out of memory 'thole' (%d).", nhole);
+		ctx->log(RGN_GROUND_BUILD_LOG_WARNING, "removeVertex: Out of memory 'thole' (%d).", nhole);
 		return false;
 	}
 
@@ -354,31 +354,31 @@ bool btsGroundBuildMeshInternal::removeVertex(btsGroundBuildContext* ctx, btsGro
 	if (ntris < 0)
 	{
 		ntris = -ntris;
-		ctx->log(BTS_GROUND_BUILD_LOG_WARNING, "removeVertex: triangulate() returned bad results.");
+		ctx->log(RGN_GROUND_BUILD_LOG_WARNING, "removeVertex: triangulate() returned bad results.");
 	}
 
 	// Merge the hole triangles back to polygons.
-    btsGroundBuildScopedDelete<unsigned short> polys(static_cast<unsigned short*>(
-        btsGroundBuildAlloc(sizeof(unsigned short) * bufferCount(ntris + 1, nvp), BTS_GROUND_BUILD_ALLOC_TEMP)));
+    rgnGroundBuildScopedDelete<unsigned short> polys(static_cast<unsigned short*>(
+        rgnGroundBuildAlloc(sizeof(unsigned short) * bufferCount(ntris + 1, nvp), RGN_GROUND_BUILD_ALLOC_TEMP)));
     if (!polys)
 	{
-		ctx->log(BTS_GROUND_BUILD_LOG_ERROR, "removeVertex: Out of memory 'polys' (%d).", (ntris+1)*nvp);
+		ctx->log(RGN_GROUND_BUILD_LOG_ERROR, "removeVertex: Out of memory 'polys' (%d).", (ntris+1)*nvp);
 		return false;
 	}
-    btsGroundBuildScopedDelete<unsigned short> pregs(
+    rgnGroundBuildScopedDelete<unsigned short> pregs(
         static_cast<unsigned short*>(
-            btsGroundBuildAlloc(sizeof(unsigned short) * bufferCount(ntris), BTS_GROUND_BUILD_ALLOC_TEMP)));
+            rgnGroundBuildAlloc(sizeof(unsigned short) * bufferCount(ntris), RGN_GROUND_BUILD_ALLOC_TEMP)));
     if (!pregs)
 	{
-		ctx->log(BTS_GROUND_BUILD_LOG_ERROR, "removeVertex: Out of memory 'pregs' (%d).", ntris);
+		ctx->log(RGN_GROUND_BUILD_LOG_ERROR, "removeVertex: Out of memory 'pregs' (%d).", ntris);
 		return false;
 	}
-    btsGroundBuildScopedDelete<unsigned char> pareas(
+    rgnGroundBuildScopedDelete<unsigned char> pareas(
         static_cast<unsigned char*>(
-            btsGroundBuildAlloc(sizeof(unsigned char) * bufferCount(ntris), BTS_GROUND_BUILD_ALLOC_TEMP)));
+            rgnGroundBuildAlloc(sizeof(unsigned char) * bufferCount(ntris), RGN_GROUND_BUILD_ALLOC_TEMP)));
     if (!pareas)
 	{
-		ctx->log(BTS_GROUND_BUILD_LOG_ERROR, "removeVertex: Out of memory 'pareas' (%d).", ntris);
+		ctx->log(RGN_GROUND_BUILD_LOG_ERROR, "removeVertex: Out of memory 'pareas' (%d).", ntris);
 		return false;
 	}
 
@@ -401,7 +401,7 @@ bool btsGroundBuildMeshInternal::removeVertex(btsGroundBuildContext* ctx, btsGro
             // If this polygon covers multiple region types then
 			// mark it as such
 			if (hreg[t[0]] != hreg[t[1]] || hreg[t[1]] != hreg[t[2]])
-				pregs[npolys] = BTS_GROUND_BUILD_MULTIPLE_REGS;
+				pregs[npolys] = RGN_GROUND_BUILD_MULTIPLE_REGS;
 			else
                 pregs[npolys] = static_cast<unsigned short>(hreg[t[0]]);
 
@@ -418,7 +418,7 @@ bool btsGroundBuildMeshInternal::removeVertex(btsGroundBuildContext* ctx, btsGro
 		for (;;)
 		{
 			const auto [bestMergeVal, bestPa, bestPb, bestEa, bestEb] =
-                    btsGroundBuildMeshInternal::findBestPolyMerge(polygonBuffer, npolys, mesh.verts, nvp);
+                    rgnGroundBuildMeshInternal::findBestPolyMerge(polygonBuffer, npolys, mesh.verts, nvp);
                 if (bestMergeVal > 0)
 			{
 				// Found best, merge.
@@ -426,7 +426,7 @@ bool btsGroundBuildMeshInternal::removeVertex(btsGroundBuildContext* ctx, btsGro
 				unsigned short* pb = bufferAt(polygonBuffer, bestPb, nvp);
 				mergePolyVerts(pa, pb, bestEa, bestEb, tmpPoly, nvp);
 				if (pregs[bestPa] != pregs[bestPb])
-					pregs[bestPa] = BTS_GROUND_BUILD_MULTIPLE_REGS;
+					pregs[bestPa] = RGN_GROUND_BUILD_MULTIPLE_REGS;
 
 				unsigned short* last = bufferAt(polygonBuffer, npolys - 1, nvp);
 				if (pb != last)
@@ -456,7 +456,7 @@ bool btsGroundBuildMeshInternal::removeVertex(btsGroundBuildContext* ctx, btsGro
 		mesh.npolys++;
 		if (mesh.npolys > maxTris)
 		{
-			ctx->log(BTS_GROUND_BUILD_LOG_ERROR, "removeVertex: Too many polygons %d (max:%d).", mesh.npolys, maxTris);
+			ctx->log(RGN_GROUND_BUILD_LOG_ERROR, "removeVertex: Too many polygons %d (max:%d).", mesh.npolys, maxTris);
 			return false;
 		}
 	}

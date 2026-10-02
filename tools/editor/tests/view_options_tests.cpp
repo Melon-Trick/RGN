@@ -6,13 +6,13 @@
 #include <set>
 #include <string_view>
 
-#include <bts_editor/view/layer_catalog.h>
-#include <bts_editor/view/view_options.h>
+#include <rgn_editor/view/layer_catalog.h>
+#include <rgn_editor/view/view_options.h>
 
 #include "assertions.h"
 
 int main() {
-    using namespace bts_editor;
+    using namespace rgn_editor;
     using editor_tests::require;
     try {
         ViewOptions view;

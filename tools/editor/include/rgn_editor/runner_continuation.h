@@ -1,0 +1,25 @@
+#pragma once
+
+#include <rgn/motion/control/movement_controller.h>
+#include <rgn/motion/models/navigation_motion_driver.h>
+
+#include <cstddef>
+#include <cstdint>
+#include <string>
+#include <vector>
+
+#include <rgn_editor/actors/runtime/observation.h>
+#include <rgn_editor/retained_routing.h>
+
+namespace rgn_editor {
+class Runner;
+/// Immutable observations captured on the simulation thread, consumed by a new worker runner.
+/// Identity is the complete ordered actor configuration, never the (non-unique) display name.
+class RunnerContinuation {
+    friend class Runner;
+    std::vector<ActorObservation> actors_;
+    std::string configuration_;
+    double seconds_{};
+    RunnerRoutingCache routing_;
+};
+} // namespace rgn_editor

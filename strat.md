@@ -7,12 +7,24 @@ pas un journal de livraison. [tickets.md](tickets.md) est l'état courant,
 
 ## Ordre d'exécution actuel
 
+La demande du 2 octobre place la migration des identités vers RGN avant la
+reprise de PLAN-001. Elle porte sur les contrats et tous leurs consommateurs,
+sans modifier les modes ni les quotas. Les archives historiques restent lisibles ;
+les captures et l’intégration Foxglove protégée restent intactes.
+[Contrat et périmètre](docs/product_identity.md).
+
 Travail seul sur `main`, une unité validée par commit. Terminer PLAN-001 dans
 l'ordre congestion/réservations, incrémental/champs, formations/CBS, GPU ;
 appliquer ARCH-001 dans chaque lot. La consigne historique « architecture avant
 toute fonctionnalité » est remplacée par cet ordre. Ne pas rouvrir une équipe.
 
-Point de reprise technique : catalogues CBS Volume à 24 agents, recherche bornée
+Les replays Linux RGN révèlent aussi trois refus Studio et une admission de
+formation Java FFM. Corriger leurs causes partagées avec les contrats de mouvement
+et coordination, sans exceptions de scène ni relâchement de quotas. La migration
+fige les identités numériques intégrées ; le hash des noms applicatifs reste inchangé.
+[Qualification et limites](test/benchmarks/reports/rgn-identity-20261002/README.md).
+
+Point de reprise PLAN-001 : catalogues CBS Volume à 24 agents, recherche bornée
 et sélection des conflits. Conserver les anciens seuils et l'objectif exact ;
 une expérience à budget augmenté reste un diagnostic distinct. Puis traiter
 les blocages de foule et les autres limites des quatre lots selon le suivi actif.
@@ -52,7 +64,7 @@ registres retenus et callbacks existants. Les primitives, objectifs, budgets et
 oracles ne sont pas recopiés par stratégie. Les identités et inscriptions sont
 contrôlées jusqu'à C/Java. [Découpage et audit transversal](docs/algorithm_strategies.md).
 
-BeyondTheStars doit fournir une navigation plus simple à intégrer que les middlewares spécialisés,
+RGN doit fournir une navigation plus simple à intégrer que les middlewares spécialisés,
 sans sacrifier la qualité des chemins, la diversité des domaines ni le passage à l'échelle. Le
 produit cible n'est pas « Detour avec davantage d'options » : c'est un kernel qui transforme une
 description du monde et d'un agent en un mouvement continu, explicable et directement exécutable.
@@ -208,7 +220,7 @@ bulk ; le binding Java ne reconstruit pas les objets point par point lorsque cel
 
 ## Comparaison vérifiable avec Mercuna
 
-| Capacité publiquement documentée | BeyondTheStars actuel | Stratégie retenue |
+| Capacité publiquement documentée | RGN actuel | Stratégie retenue |
 |---|---|---|
 | Ground quadtree + polymesh | polymesh, BV-tree, streaming Ground | mesurer BV-tree/quadtree puis garder l'index le plus compact et rapide |
 | courbes polynomiales lisses | trajectoire Volume et Ground continu certifié ; MotionPlan multi-spans/actions exposé C/Java ; suivi raccordé à l’agent Engine | vérifier le naturel en jeu et compléter la présentation des courbes |
@@ -233,13 +245,13 @@ Cet inventaire est fondé sur le code présent dans le dépôt, pas sur l'archit
 
 | Brique existante | Preuve | Verdict |
 |---|---|---|
-| politiques de recherche typées, validées et comparables par valeur | [`query_options.h`](native/include/beyond_the_stars/planning/core/query_options.h) regroupe A*, Theta*, Lazy Theta*, A* cinématique, clearance, post-process, hiérarchie, annulation et deadline | **conserver** : c'est une bonne base de contrat et de cache |
-| configuration centralisée | [`navigation_defaults.h`](native/include/beyond_the_stars/navigation/configuration/navigation_defaults.h) alimente déjà une grande partie des budgets et presets | **renforcer** : finir la migration des tunables encore locaux |
+| politiques de recherche typées, validées et comparables par valeur | [`query_options.h`](native/include/rgn/planning/core/query_options.h) regroupe A*, Theta*, Lazy Theta*, A* cinématique, clearance, post-process, hiérarchie, annulation et deadline | **conserver** : c'est une bonne base de contrat et de cache |
+| configuration centralisée | [`navigation_defaults.h`](native/include/rgn/navigation/configuration/navigation_defaults.h) alimente déjà une grande partie des budgets et presets | **renforcer** : finir la migration des tunables encore locaux |
 | hiérarchie Volume sparse et mises à jour incrémentales | [`volume_hierarchy.cpp`](native/src/world/hierarchy/volume_hierarchy.cpp) stocke masks de feuilles/enfants et répare les ancêtres modifiés | **conserver l'incrémental**, **refaire le full build** pour éviter les `unordered_set` répétés par niveau |
-| snapshots immuables, révisions et clearance mise en cache | [`volume.h`](native/include/beyond_the_stars/world/volume/volume.h) expose snapshot stable, révision, archive, hiérarchie et statistiques | **conserver** : fondation saine pour jobs asynchrones |
-| Ground persistant, tuilé et synchronisable | [`navigation_engine.h`](native/include/beyond_the_stars/engine/navigation_engine.h) expose stream, LOD, synchronisation et remplacement stable | **renforcer** : l'assemblage aux coutures doit devenir identique au build monolithique |
+| snapshots immuables, révisions et clearance mise en cache | [`volume.h`](native/include/rgn/world/volume/volume.h) expose snapshot stable, révision, archive, hiérarchie et statistiques | **conserver** : fondation saine pour jobs asynchrones |
+| Ground persistant, tuilé et synchronisable | [`navigation_engine.h`](native/include/rgn/engine/navigation_engine.h) expose stream, LOD, synchronisation et remplacement stable | **renforcer** : l'assemblage aux coutures doit devenir identique au build monolithique |
 | Engine asynchrone, prioritaire, annulable et caché | [`navigation_engine_scheduler.cpp`](native/src/engine/navigation_engine_scheduler.cpp) et [`managed_navigation_provider.cpp`](native/src/engine/managed_navigation_provider.cpp) | **conserver** : bonne couche d'orchestration, à couvrir par tests de charge |
-| invalidation locale, repath, obstacles temporaires et multi-waypoints | [`navigation_engine_world_updates.cpp`](native/src/engine/navigation_engine_world_updates.cpp) et [`navigation_engine.h`](native/include/beyond_the_stars/engine/navigation_engine.h) | **conserver le contrat**, **durcir les invariants** et les replays |
+| invalidation locale, repath, obstacles temporaires et multi-waypoints | [`navigation_engine_world_updates.cpp`](native/src/engine/navigation_engine_world_updates.cpp) et [`navigation_engine.h`](native/include/rgn/engine/navigation_engine.h) | **conserver le contrat**, **durcir les invariants** et les replays |
 | trajectoire Hermite adaptative, collision-checkée, longueur d'arc et courbure | [`navigation_trajectory.cpp`](native/src/motion/trajectory/navigation_trajectory.cpp) | **généraliser** : les mathématiques sont bonnes, la dépendance exclusive à `Volume` ne l'est pas |
 | réparation locale bornée avec fallback global | [`navigation_dynamic_replanner.cpp`](native/src/planning/dynamic/navigation_dynamic_replanner.cpp) | **remplacer l'algorithme interne** par une vraie recherche incrémentale si les benchmarks D* Lite/LPA* gagnent ; garder le contrat d'escalade |
 | ORCA et context steering | [`local_avoidance.cpp`](native/src/motion/avoidance/local_avoidance.cpp) et [`context_steering.cpp`](native/src/motion/avoidance/context_steering.cpp) | **conserver**, puis composer avec `MotionPlan` au lieu de corriger le corridor global |
@@ -349,7 +361,7 @@ sont compressés ; un LOD grossier peut être construit avant le plein détail ;
 plusieurs tailles d'agent. Leur vitesse apparente vient donc surtout de la réduction du **working
 set**, pas d'une conservation permanente des triangles sources.
 
-BeyondTheStars adopte le lifecycle borné suivant :
+RGN adopte le lifecycle borné suivant :
 
 ```text
 geometry source
@@ -498,7 +510,7 @@ uniquement si elle retire un calcul redondant, jamais une capacité.
 ## Corpus de référence
 
 Ce corpus privilégie les documentations des produits et les publications originales. Une technique
-n'entre pas dans BeyondTheStars parce qu'elle est connue : elle entre si elle gagne sur nos scènes,
+n'entre pas dans RGN parce qu'elle est connue : elle entre si elle gagne sur nos scènes,
 respecte nos invariants et reste portable.
 
 ### Middlewares et moteurs

@@ -1,7 +1,7 @@
-#include <beyond_the_stars/navigation/providers/volume_navigation_provider.h>
-#include <beyond_the_stars/planning/incremental/navigation_provider_routes.h>
-#include <beyond_the_stars/world/geometry/triangle_soup.h>
-#include <beyond_the_stars/world/volume/volume.h>
+#include <rgn/navigation/providers/volume_navigation_provider.h>
+#include <rgn/planning/incremental/navigation_provider_routes.h>
+#include <rgn/world/geometry/triangle_soup.h>
+#include <rgn/world/volume/volume.h>
 
 #include <algorithm>
 #include <chrono>
@@ -18,11 +18,11 @@
 #include <vector>
 
 #include "../../tools/scene/obj_mesh.h"
-#include "beyond_the_stars/planning/core/query_options.h"
-#include "beyond_the_stars/planning/incremental/navigation_incremental_routes.h"
-#include "beyond_the_stars/world/volume/volume_build_settings.h"
+#include "rgn/planning/core/query_options.h"
+#include "rgn/planning/incremental/navigation_incremental_routes.h"
+#include "rgn/world/volume/volume_build_settings.h"
 
-using namespace beyond_the_stars;
+using namespace rgn;
 namespace {
 void require(bool condition, const char* message) {
     if (!condition)
@@ -33,7 +33,7 @@ double milliseconds(std::chrono::steady_clock::time_point before) {
         .count();
 }
 void run(const std::filesystem::path& input, const std::filesystem::path& output) {
-    const auto mesh = bts_scene::readObj(input);
+    const auto mesh = rgn_scene::readObj(input);
     const auto extent = mesh.bounds.max - mesh.bounds.min;
     const float voxel = std::max({extent.x, extent.y, extent.z}) / 20.F;
     const Vec3 margin{voxel * 2, voxel * 2, voxel * 2};

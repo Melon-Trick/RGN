@@ -1,23 +1,23 @@
-#include <beyond_the_stars/ffi/framework/transport/error_boundary.h>
-#include <beyond_the_stars/ffi/framework/transport/structure_access.h>
-#include <beyond_the_stars/ffi/motion/avoidance/native_api_avoidance_access.h>
-#include <beyond_the_stars/ffi/motion/avoidance/native_api_avoidance_intent_shared.h>
-#include <beyond_the_stars/native_api.h>
+#include <rgn/ffi/framework/transport/error_boundary.h>
+#include <rgn/ffi/framework/transport/structure_access.h>
+#include <rgn/ffi/motion/avoidance/native_api_avoidance_access.h>
+#include <rgn/ffi/motion/avoidance/native_api_avoidance_intent_shared.h>
+#include <rgn/native_api.h>
 
 #include <cstddef>
 #include <cstdint>
 #include <string_view>
-using namespace beyond_the_stars;
-using namespace beyond_the_stars::ffi_detail;
-extern "C" BtsNavigationStatus BTS_NATIVE_CALL
-bts_avoidance_step_intents(BtsAvoidanceSystem* system,
-                           const BtsAvoidanceMotionIntent* sources,
+using namespace rgn;
+using namespace rgn::ffi_detail;
+extern "C" RgnNavigationStatus RGN_NATIVE_CALL
+rgn_avoidance_step_intents(RgnAvoidanceSystem* system,
+                           const RgnAvoidanceMotionIntent* sources,
                            uint64_t count,
-                           const BtsAvoidanceIntentSettings* settings,
-                           BtsAvoidanceIntentInfo* output) {
+                           const RgnAvoidanceIntentSettings* settings,
+                           RgnAvoidanceIntentInfo* output) {
     if (!validStructure(output, sizeof(*output)))
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid intent diagnostic output");
-#if defined(BEYONDTHESTARS_HAS_AVOIDANCE)
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid intent diagnostic output");
+#if defined(RGN_HAS_AVOIDANCE)
     return avoidanceAccess(system, [&](auto& solver) {
         auto* capability = queryPhysicalAvoidanceIntents(solver);
         return withAvoidanceIntentInput(sources,

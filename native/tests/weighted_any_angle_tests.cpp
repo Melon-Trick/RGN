@@ -1,17 +1,17 @@
-#include <beyond_the_stars/planning/coordination/navigation_congestion.h>
-#include <beyond_the_stars/planning/core/navigation_planner.h>
-#include <beyond_the_stars/planning/post_processing/navigation_path_post_processor.h>
-#include <beyond_the_stars/world/volume/volume.h>
+#include <rgn/planning/coordination/navigation_congestion.h>
+#include <rgn/planning/core/navigation_planner.h>
+#include <rgn/planning/post_processing/navigation_path_post_processor.h>
+#include <rgn/world/volume/volume.h>
 
 #include <exception>
 #include <iostream>
 #include <stdexcept>
 
-#include "beyond_the_stars/navigation/foundation/navigation_domain.h"
-#include "beyond_the_stars/navigation/foundation/navigation_types.h"
-#include "beyond_the_stars/planning/core/query_options.h"
+#include "rgn/navigation/foundation/navigation_domain.h"
+#include "rgn/navigation/foundation/navigation_types.h"
+#include "rgn/planning/core/query_options.h"
 
-using namespace beyond_the_stars;
+using namespace rgn;
 int main() {
     try {
         for (const float scale : {.03125F, 1.F, 16.F}) {

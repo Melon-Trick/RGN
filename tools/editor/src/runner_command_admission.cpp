@@ -1,18 +1,18 @@
-#include <beyond_the_stars/motion/control/movement_controller.h>
-#include <beyond_the_stars/motion/following/navigation_progress_monitor.h>
+#include <rgn/motion/control/movement_controller.h>
+#include <rgn/motion/following/navigation_progress_monitor.h>
 
 #include <cstddef>
 #include <memory>
 
-#include <bts_editor/actors/dynamics.h>
-#include <bts_editor/reporting/run_report.h>
-#include <bts_editor/runner.h>
-#include <bts_editor/scene/document.h>
+#include <rgn_editor/actors/dynamics.h>
+#include <rgn_editor/reporting/run_report.h>
+#include <rgn_editor/runner.h>
+#include <rgn_editor/scene/document.h>
 
-#include "bts_editor/actors/definition.h"
+#include "rgn_editor/actors/definition.h"
 
-namespace bts_editor {
-using namespace beyond_the_stars;
+namespace rgn_editor {
+using namespace rgn;
 
 // A valid command updates the actor's terminal policy before publishing its
 // preference to avoidance. This phase does not advance the actor's position.
@@ -67,4 +67,4 @@ bool Runner::acceptActorCommand(std::size_t index,
         return false;
     return true;
 }
-} // namespace bts_editor
+} // namespace rgn_editor

@@ -1,13 +1,13 @@
-#include <beyond_the_stars/engine/persistence/navigation_world_archive.h>
-#include <beyond_the_stars/ffi/framework/ownership/owned_operation.h>
-#include <beyond_the_stars/ffi/framework/transport/copy_range.h>
-#include <beyond_the_stars/ffi/framework/transport/error_boundary.h>
-#include <beyond_the_stars/ffi/framework/transport/structure_access.h>
-#include <beyond_the_stars/ffi/queries/path_conversion.h>
-#include <beyond_the_stars/ffi/world/persistence/native_api_archive_internal.h>
-#include <beyond_the_stars/ffi/world/vector_conversion.h>
-#include <beyond_the_stars/native_api.h>
-#include <beyond_the_stars/world/streaming/navigation_chunk_builder.h>
+#include <rgn/engine/persistence/navigation_world_archive.h>
+#include <rgn/ffi/framework/ownership/owned_operation.h>
+#include <rgn/ffi/framework/transport/copy_range.h>
+#include <rgn/ffi/framework/transport/error_boundary.h>
+#include <rgn/ffi/framework/transport/structure_access.h>
+#include <rgn/ffi/queries/path_conversion.h>
+#include <rgn/ffi/world/persistence/native_api_archive_internal.h>
+#include <rgn/ffi/world/vector_conversion.h>
+#include <rgn/native_api.h>
+#include <rgn/world/streaming/navigation_chunk_builder.h>
 
 #include <cstddef>
 #include <cstdint>
@@ -19,10 +19,10 @@
 #include <utility>
 #include <vector>
 
-using namespace beyond_the_stars;
-using namespace beyond_the_stars::ffi_detail;
+using namespace rgn;
+using namespace rgn::ffi_detail;
 namespace {
-std::optional<NavigationWorldChunkRecord> record(const BtsNavigationWorldChunkRecord* in) {
+std::optional<NavigationWorldChunkRecord> record(const RgnNavigationWorldChunkRecord* in) {
     if (!in || !in->data || !in->data->value
         || in->estimated_bytes > std::numeric_limits<std::size_t>::max())
         return std::nullopt;
@@ -34,61 +34,61 @@ std::optional<NavigationWorldChunkRecord> record(const BtsNavigationWorldChunkRe
 }
 } // namespace
 extern "C" {
-BtsNavigationStatus BTS_NATIVE_CALL
-bts_navigation_world_archive_create(BtsNavigationWorldArchive** out) {
+RgnNavigationStatus RGN_NATIVE_CALL
+rgn_navigation_world_archive_create(RgnNavigationWorldArchive** out) {
     if (!out)
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "null archive output");
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "null archive output");
     *out = nullptr;
-    return protect([&]() -> BtsNavigationStatus {
-        auto result = std::make_unique<BtsNavigationWorldArchive>();
-        result->value = std::make_shared<BtsNavigationWorldArchive::State>();
+    return protect([&]() -> RgnNavigationStatus {
+        auto result = std::make_unique<RgnNavigationWorldArchive>();
+        result->value = std::make_shared<RgnNavigationWorldArchive::State>();
         *out = result.release();
-        return BTS_NAVIGATION_SUCCESS;
+        return RGN_NAVIGATION_SUCCESS;
     });
 }
-void BTS_NATIVE_CALL bts_navigation_world_archive_destroy(BtsNavigationWorldArchive* archive) {
+void RGN_NATIVE_CALL rgn_navigation_world_archive_destroy(RgnNavigationWorldArchive* archive) {
     delete archive;
 }
-BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_world_archive_add_chunk(
-    BtsNavigationWorldArchive* archive, const BtsNavigationWorldChunkRecord* in) {
-    return ownedOperation(archive, [&](auto& value) -> BtsNavigationStatus {
+RgnNavigationStatus RGN_NATIVE_CALL rgn_navigation_world_archive_add_chunk(
+    RgnNavigationWorldArchive* archive, const RgnNavigationWorldChunkRecord* in) {
+    return ownedOperation(archive, [&](auto& value) -> RgnNavigationStatus {
         auto data = record(in);
         return archiveAccepted(data && value.addChunk(std::move(*data)));
     });
 }
-BtsNavigationStatus BTS_NATIVE_CALL
-bts_navigation_world_archive_prepare(BtsNavigationWorldArchive* archive,
-                                     const BtsNavigationWorldChunkRecord* in,
+RgnNavigationStatus RGN_NATIVE_CALL
+rgn_navigation_world_archive_prepare(RgnNavigationWorldArchive* archive,
+                                     const RgnNavigationWorldChunkRecord* in,
                                      uint64_t count,
-                                     const BtsNavigationChunkBuildSettings* config,
+                                     const RgnNavigationChunkBuildSettings* config,
                                      uint32_t rebuild,
-                                     BtsNavigationChunkBuildStats* out) {
+                                     RgnNavigationChunkBuildStats* out) {
     if (!validBuffer(in, count) || !validStructure(config, sizeof(*config)) || config->reserved
         || rebuild > 1 || !validStructure(out, sizeof(*out))
         || config->maximum_boundary_voxels_per_chunk > std::numeric_limits<std::size_t>::max()
         || config->maximum_neighbours_per_voxel > std::numeric_limits<std::size_t>::max()
         || config->worker_count > NavigationChunkBuildSettings::maximumWorkerCount)
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid preparation settings");
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid preparation settings");
     const NavigationChunkBuildSettings settings{
         config->maximum_connection_gap,
         static_cast<std::size_t>(config->maximum_boundary_voxels_per_chunk),
         static_cast<std::size_t>(config->maximum_neighbours_per_voxel),
         static_cast<std::size_t>(config->worker_count)};
     if (!settings.valid())
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid preparation budgets");
-    return ownedOperation(archive, [&](auto& value) -> BtsNavigationStatus {
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid preparation budgets");
+    return ownedOperation(archive, [&](auto& value) -> RgnNavigationStatus {
         std::vector<NavigationWorldChunkRecord> records;
         records.reserve(static_cast<std::size_t>(count));
         for (const auto& item : std::span(in, static_cast<std::size_t>(count))) {
             auto data = record(&item);
             if (!data)
-                return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid chunk record");
+                return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid chunk record");
             records.push_back(std::move(*data));
         }
         auto stats = rebuild ? value.rebuildGeneratedChunks(records, settings)
                              : value.addGeneratedChunks(std::move(records), settings);
         if (!stats)
-            return fail(BTS_NAVIGATION_BUILD_FAILED, "chunk preparation rejected");
+            return fail(RGN_NAVIGATION_BUILD_FAILED, "chunk preparation rejected");
         *out = {sizeof(*out),
                 1,
                 stats->chunks,
@@ -101,28 +101,28 @@ bts_navigation_world_archive_prepare(BtsNavigationWorldArchive* archive,
                 stats->spatialBuckets,
                 stats->candidatePairsTested,
                 stats->workersUsed};
-        return BTS_NAVIGATION_SUCCESS;
+        return RGN_NAVIGATION_SUCCESS;
     });
 }
-BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_world_archive_add_delta(
-    BtsNavigationWorldArchive* archive, const BtsNavigationWorldDelta* in) {
+RgnNavigationStatus RGN_NATIVE_CALL rgn_navigation_world_archive_add_delta(
+    RgnNavigationWorldArchive* archive, const RgnNavigationWorldDelta* in) {
     if (!in)
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "null delta");
-    return ownedOperation(archive, [&](auto& value) -> BtsNavigationStatus {
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "null delta");
+    return ownedOperation(archive, [&](auto& value) -> RgnNavigationStatus {
         auto points = coordinates(in->occupied, in->occupied_count);
         if (!points)
-            return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid delta coordinates");
+            return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid delta coordinates");
         return archiveAccepted(value.addDelta({in->sequence,
                                                in->chunk,
                                                {convert(in->bounds.min), convert(in->bounds.max)},
                                                std::move(*points)}));
     });
 }
-BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_world_archive_apply_deltas(
-    BtsNavigationWorldArchive* archive, BtsNavigationWorldDeltaStats* out) {
+RgnNavigationStatus RGN_NATIVE_CALL rgn_navigation_world_archive_apply_deltas(
+    RgnNavigationWorldArchive* archive, RgnNavigationWorldDeltaStats* out) {
     if (!validStructure(out, sizeof(*out)))
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid delta stats");
-    return ownedOperation(archive, [&](auto& value) -> BtsNavigationStatus {
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid delta stats");
+    return ownedOperation(archive, [&](auto& value) -> RgnNavigationStatus {
         auto result = value.applyDeltas();
         *out = {sizeof(*out),
                 1,
@@ -130,60 +130,60 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_world_archive_apply_deltas(
                 result.volumesTouched,
                 result.voxelsChanged,
                 result.hierarchyNodesTouched};
-        return BTS_NAVIGATION_SUCCESS;
+        return RGN_NAVIGATION_SUCCESS;
     });
 }
-BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_world_archive_install(
-    const BtsNavigationWorldArchive* archive, BtsNavigationStreaming* stream) {
-    return ownedOperation(archive, [&](auto& value) -> BtsNavigationStatus {
+RgnNavigationStatus RGN_NATIVE_CALL rgn_navigation_world_archive_install(
+    const RgnNavigationWorldArchive* archive, RgnNavigationStreaming* stream) {
+    return ownedOperation(archive, [&](auto& value) -> RgnNavigationStatus {
         return ownedOperation(stream,
                               [&](auto& system) { return archiveAccepted(value.install(system)); });
     });
 }
-BtsNavigationStatus BTS_NATIVE_CALL
-bts_navigation_world_archive_clear(BtsNavigationWorldArchive* archive) {
+RgnNavigationStatus RGN_NATIVE_CALL
+rgn_navigation_world_archive_clear(RgnNavigationWorldArchive* archive) {
     return ownedOperation(archive, [](auto& value) {
         value.clear();
-        return BTS_NAVIGATION_SUCCESS;
+        return RGN_NAVIGATION_SUCCESS;
     });
 }
-BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_world_archive_get_info(
-    const BtsNavigationWorldArchive* archive, BtsNavigationWorldArchiveInfo* out) {
+RgnNavigationStatus RGN_NATIVE_CALL rgn_navigation_world_archive_get_info(
+    const RgnNavigationWorldArchive* archive, RgnNavigationWorldArchiveInfo* out) {
     if (!validStructure(out, sizeof(*out)))
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid archive info");
-    return ownedOperation(archive, [&](auto& value) -> BtsNavigationStatus {
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid archive info");
+    return ownedOperation(archive, [&](auto& value) -> RgnNavigationStatus {
         *out = {sizeof(*out), 1, value.chunks().size(), value.deltas().size()};
-        return BTS_NAVIGATION_SUCCESS;
+        return RGN_NAVIGATION_SUCCESS;
     });
 }
-BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_world_archive_get_chunk(
-    const BtsNavigationWorldArchive* archive, uint64_t index, BtsNavigationWorldChunkRecord* out) {
+RgnNavigationStatus RGN_NATIVE_CALL rgn_navigation_world_archive_get_chunk(
+    const RgnNavigationWorldArchive* archive, uint64_t index, RgnNavigationWorldChunkRecord* out) {
     if (!out)
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "null chunk record output");
-    return ownedOperation(archive, [&](auto& value) -> BtsNavigationStatus {
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "null chunk record output");
+    return ownedOperation(archive, [&](auto& value) -> RgnNavigationStatus {
         if (index >= value.chunks().size())
-            return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "chunk index out of range");
+            return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "chunk index out of range");
         const auto& item = value.chunks()[static_cast<std::size_t>(index)];
         auto chunk = ownChunk(item.data);
         *out = {item.id, item.estimatedBytes, chunk.release()};
-        return BTS_NAVIGATION_SUCCESS;
+        return RGN_NAVIGATION_SUCCESS;
     });
 }
-BtsNavigationStatus BTS_NATIVE_CALL
-bts_navigation_world_archive_get_delta(const BtsNavigationWorldArchive* archive,
+RgnNavigationStatus RGN_NATIVE_CALL
+rgn_navigation_world_archive_get_delta(const RgnNavigationWorldArchive* archive,
                                        uint64_t index,
-                                       BtsNavigationWorldDelta* out,
-                                       BtsInt3* points,
+                                       RgnNavigationWorldDelta* out,
+                                       RgnInt3* points,
                                        uint64_t capacity) {
     if (!out || !validBuffer(points, capacity))
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid delta output");
-    return ownedOperation(archive, [&](auto& value) -> BtsNavigationStatus {
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid delta output");
+    return ownedOperation(archive, [&](auto& value) -> RgnNavigationStatus {
         if (index >= value.deltas().size())
-            return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "delta index out of range");
+            return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "delta index out of range");
         const auto& item = value.deltas()[static_cast<std::size_t>(index)];
         const auto size = item.occupiedCoordinates.size();
         if (points && capacity < size)
-            return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "short delta buffer");
+            return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "short delta buffer");
         if (points)
             for (std::size_t i = 0; i < size; ++i) {
                 const auto& p = item.occupiedCoordinates[i];
@@ -194,7 +194,7 @@ bts_navigation_world_archive_get_delta(const BtsNavigationWorldArchive* archive,
                 {convert(item.bounds.min), convert(item.bounds.max)},
                 size,
                 points};
-        return BTS_NAVIGATION_SUCCESS;
+        return RGN_NAVIGATION_SUCCESS;
     });
 }
 }

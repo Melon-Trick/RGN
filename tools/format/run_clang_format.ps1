@@ -54,7 +54,7 @@ function Get-OwnedSources {
     $ownedRoots = '^(native/|test/lab/|test/benchmarks/|tools/editor/(src|include|tests)/|tools/scene/)'
     $externalSources = '^native/.*/navigation/(avoidance/reciprocal|ground/(build|query))/'
     $migratedSources = '/navigation/ground/build/ground_builder_contours[^/]*\.(cpp|h)$'
-    $generatedSources = '^native/include/beyond_the_stars/(configuration_defaults|navigation/configuration/navigation_defaults)\.h$'
+    $generatedSources = '^native/include/rgn/(configuration_defaults|navigation/configuration/navigation_defaults)\.h$'
     return @($trackedFiles |
         ForEach-Object { $_ -replace '\\', '/' } |
         Where-Object {

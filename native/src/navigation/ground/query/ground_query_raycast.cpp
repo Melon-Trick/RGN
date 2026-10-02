@@ -1,6 +1,6 @@
 //
 // Copyright (c) 2009-2010 Mikko Mononen memon@inside.org
-// Substantially modified by BeyondTheStars contributors in 2026.
+// Substantially modified by RGN contributors in 2026.
 //
 // This software is provided 'as-is', without any express or implied
 // warranty.  In no event will the authors be held liable for any damages
@@ -62,23 +62,23 @@
 /// (no wall hit), meaning it reached the end position. This is one example of why
 /// this method is meant for short distance checks.
 ///
-btsGroundQueryStatus btsGroundQueryNavMeshQuery::raycast(btsGroundQueryPolyRef startRef, const float* startPos, const float* endPos,
-								 const btsGroundQueryQueryFilter* filter,
-								 float* t, float* hitNormal, btsGroundQueryPolyRef* path, int* pathCount, const int maxPath) const
+rgnGroundQueryStatus rgnGroundQueryNavMeshQuery::raycast(rgnGroundQueryPolyRef startRef, const float* startPos, const float* endPos,
+								 const rgnGroundQueryQueryFilter* filter,
+								 float* t, float* hitNormal, rgnGroundQueryPolyRef* path, int* pathCount, const int maxPath) const
 {
 	if (!t)
-		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
+		return RGN_GROUND_QUERY_FAILURE | RGN_GROUND_QUERY_INVALID_PARAM;
 
-	btsGroundQueryRaycastHit hit{};
+	rgnGroundQueryRaycastHit hit{};
 	hit.hitEdgeIndex = -1;
 	hit.path = path;
 	hit.maxPath = maxPath;
 
-	btsGroundQueryStatus status = raycast(startRef, startPos, endPos, filter, 0, &hit);
+	rgnGroundQueryStatus status = raycast(startRef, startPos, endPos, filter, 0, &hit);
 
 	*t = hit.t;
 	if (hitNormal)
-		btsGroundQueryVcopy(hitNormal, hit.hitNormal);
+		rgnGroundQueryVcopy(hitNormal, hit.hitNormal);
 	if (pathCount)
 		*pathCount = hit.pathCount;
 
@@ -124,50 +124,50 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::raycast(btsGroundQueryPolyRef s
 /// (no wall hit), meaning it reached the end position. This is one example of why
 /// this method is meant for short distance checks.
 ///
-btsGroundQueryStatus btsGroundQueryNavMeshQuery::raycast(btsGroundQueryPolyRef startRef, const float* startPos, const float* endPos,
-								 const btsGroundQueryQueryFilter* filter, const unsigned int options,
-								 btsGroundQueryRaycastHit* hit, btsGroundQueryPolyRef prevRef) const
+rgnGroundQueryStatus rgnGroundQueryNavMeshQuery::raycast(rgnGroundQueryPolyRef startRef, const float* startPos, const float* endPos,
+								 const rgnGroundQueryQueryFilter* filter, const unsigned int options,
+								 rgnGroundQueryRaycastHit* hit, rgnGroundQueryPolyRef prevRef) const
 {
-	btsGroundQueryAssert(m_nav);
+	rgnGroundQueryAssert(m_nav);
 
 	if (!hit)
-		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
+		return RGN_GROUND_QUERY_FAILURE | RGN_GROUND_QUERY_INVALID_PARAM;
 
 	hit->t = 0.0F;
 	hit->hitEdgeIndex = -1;
-	btsGroundQueryVset(hit->hitNormal, 0.0F, 0.0F, 0.0F);
+	rgnGroundQueryVset(hit->hitNormal, 0.0F, 0.0F, 0.0F);
 	hit->pathCount = 0;
 	hit->pathCost = 0.0F;
 
 	// Validate input
 	if (!m_nav->isValidPolyRef(startRef) ||
-		!startPos || !btsGroundQueryVisfinite(startPos) ||
-		!endPos || !btsGroundQueryVisfinite(endPos) ||
+		!startPos || !rgnGroundQueryVisfinite(startPos) ||
+		!endPos || !rgnGroundQueryVisfinite(endPos) ||
 		!filter ||
 		hit->maxPath < 0 ||
 		(hit->maxPath > 0 && !hit->path) ||
 		(prevRef && !m_nav->isValidPolyRef(prevRef)))
 	{
-		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
+		return RGN_GROUND_QUERY_FAILURE | RGN_GROUND_QUERY_INVALID_PARAM;
 	}
 
 	float dir[3]{};
 	float curPos[3]{};
 	float lastPos[3]{};
-	float verts[BTS_GROUND_QUERY_VERTS_PER_POLYGON * 3 + 3]{};
+	float verts[RGN_GROUND_QUERY_VERTS_PER_POLYGON * 3 + 3]{};
 	int n = 0;
 
-	btsGroundQueryVcopy(curPos, startPos);
-	btsGroundQueryVsub(dir, endPos, startPos);
-	btsGroundQueryStatus status = BTS_GROUND_QUERY_SUCCESS;
+	rgnGroundQueryVcopy(curPos, startPos);
+	rgnGroundQueryVsub(dir, endPos, startPos);
+	rgnGroundQueryStatus status = RGN_GROUND_QUERY_SUCCESS;
 
-	const btsGroundQueryMeshTile* prevTile = nullptr;
-	const btsGroundQueryMeshTile* tile = nullptr;
-	const btsGroundQueryMeshTile* nextTile = nullptr;
-	const btsGroundQueryPoly* prevPoly = nullptr;
-	const btsGroundQueryPoly* poly = nullptr;
-	const btsGroundQueryPoly* nextPoly = nullptr;
-	btsGroundQueryPolyRef curRef = startRef;
+	const rgnGroundQueryMeshTile* prevTile = nullptr;
+	const rgnGroundQueryMeshTile* tile = nullptr;
+	const rgnGroundQueryMeshTile* nextTile = nullptr;
+	const rgnGroundQueryPoly* prevPoly = nullptr;
+	const rgnGroundQueryPoly* poly = nullptr;
+	const rgnGroundQueryPoly* nextPoly = nullptr;
+	rgnGroundQueryPolyRef curRef = startRef;
 
 	// The API input has been checked already, skip checking internal data.
 	m_nav->getTileAndPolyByRefUnsafe(curRef, &tile, &poly);
@@ -179,14 +179,14 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::raycast(btsGroundQueryPolyRef s
 	while (curRef)
 	{
 		// Cast ray against current polygon.
-		if (poly->vertCount == 0 || poly->vertCount > BTS_GROUND_QUERY_VERTS_PER_POLYGON)
-			return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
+		if (poly->vertCount == 0 || poly->vertCount > RGN_GROUND_QUERY_VERTS_PER_POLYGON)
+			return RGN_GROUND_QUERY_FAILURE | RGN_GROUND_QUERY_INVALID_PARAM;
 
 		// Collect vertices.
 		int nv = 0;
 		for (int i = 0; i < static_cast<int>(poly->vertCount); ++i)
 		{
-			btsGroundQueryVcopy(btsGroundQueryTupleAt(verts, nv, 3), btsGroundQueryTupleAt(tile->verts, poly->verts[i], 3));
+			rgnGroundQueryVcopy(rgnGroundQueryTupleAt(verts, nv, 3), rgnGroundQueryTupleAt(tile->verts, poly->verts[i], 3));
 			nv++;
 		}
 
@@ -194,14 +194,14 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::raycast(btsGroundQueryPolyRef s
 		float tmax = 0.0F;
 		int segMin = 0;
 		int segMax = 0;
-		if (!btsGroundQueryIntersectSegmentPoly2D(startPos, endPos, verts, nv, tmin, tmax, segMin, segMax))
+		if (!rgnGroundQueryIntersectSegmentPoly2D(startPos, endPos, verts, nv, tmin, tmax, segMin, segMax))
 		{
 			// Could not hit the polygon, keep the old t and report hit.
 			hit->pathCount = n;
 			return status;
 		}
 		if (segMax < -1 || segMax >= nv)
-			return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
+			return RGN_GROUND_QUERY_FAILURE | RGN_GROUND_QUERY_INVALID_PARAM;
 
 		hit->hitEdgeIndex = segMax;
 
@@ -213,7 +213,7 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::raycast(btsGroundQueryPolyRef s
 		if (n < hit->maxPath)
 			hit->path[n++] = curRef;
 		else
-			status |= BTS_GROUND_QUERY_BUFFER_TOO_SMALL;
+			status |= RGN_GROUND_QUERY_BUFFER_TOO_SMALL;
 
 		// Ray end is completely inside the polygon.
 		if (segMax == -1)
@@ -222,17 +222,17 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::raycast(btsGroundQueryPolyRef s
 			hit->pathCount = n;
 
 			// add the cost
-			if (options & BTS_GROUND_QUERY_RAYCAST_USE_COSTS)
+			if (options & RGN_GROUND_QUERY_RAYCAST_USE_COSTS)
 				hit->pathCost += filter->getCost(curPos, endPos, prevRef, prevTile, prevPoly, curRef, tile, poly, curRef, tile, poly);
 			return status;
 		}
 
 		// Follow neighbours.
-		btsGroundQueryPolyRef nextRef = 0;
+		rgnGroundQueryPolyRef nextRef = 0;
 
-		for (unsigned int i = poly->firstLink; i != BTS_GROUND_QUERY_NULL_LINK; i = tile->links[i].next)
+		for (unsigned int i = poly->firstLink; i != RGN_GROUND_QUERY_NULL_LINK; i = tile->links[i].next)
 		{
-			const btsGroundQueryLink* link = &tile->links[i];
+			const rgnGroundQueryLink* link = &tile->links[i];
 
 			// Find link which contains this edge.
 			if (static_cast<int>(link->edge) != segMax)
@@ -244,7 +244,7 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::raycast(btsGroundQueryPolyRef s
 			m_nav->getTileAndPolyByRefUnsafe(link->ref, &nextTile, &nextPoly);
 
 			// Skip off-mesh connections.
-			if (nextPoly->getType() == BTS_GROUND_QUERY_POLYTYPE_OFFMESH_CONNECTION)
+			if (nextPoly->getType() == RGN_GROUND_QUERY_POLYTYPE_OFFMESH_CONNECTION)
 				continue;
 
 			// Skip links based on filter.
@@ -270,8 +270,8 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::raycast(btsGroundQueryPolyRef s
 			// Check for partial edge links.
 			const int v0 = poly->verts[link->edge];
 			const int v1 = poly->verts[(link->edge+1) % poly->vertCount];
-			const float* left = btsGroundQueryTupleAt(tile->verts, v0, 3);
-			const float* right = btsGroundQueryTupleAt(tile->verts, v1, 3);
+			const float* left = rgnGroundQueryTupleAt(tile->verts, v0, 3);
+			const float* right = rgnGroundQueryTupleAt(tile->verts, v1, 3);
 
 			// Check that the intersection lies inside the link portal.
 			if (link->side == 0 || link->side == 4)
@@ -280,7 +280,7 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::raycast(btsGroundQueryPolyRef s
 				const float s = 1.0f/255.0f;
 				float lmin = left[2] + (right[2] - left[2]) * (static_cast<float>(link->bmin) * s);
 				float lmax = left[2] + (right[2] - left[2]) * (static_cast<float>(link->bmax) * s);
-				if (lmin > lmax) btsGroundQuerySwap(lmin, lmax);
+				if (lmin > lmax) rgnGroundQuerySwap(lmin, lmax);
 
 				// Find Z intersection.
 				const float z = startPos[2] + (endPos[2] - startPos[2]) * tmax;
@@ -296,7 +296,7 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::raycast(btsGroundQueryPolyRef s
 				const float s = 1.0f/255.0f;
 				float lmin = left[0] + (right[0] - left[0]) * (static_cast<float>(link->bmin) * s);
 				float lmax = left[0] + (right[0] - left[0]) * (static_cast<float>(link->bmax) * s);
-				if (lmin > lmax) btsGroundQuerySwap(lmin, lmax);
+				if (lmin > lmax) rgnGroundQuerySwap(lmin, lmax);
 
 				// Find X intersection.
 				const float x = startPos[0] + (endPos[0] - startPos[0]) * tmax;
@@ -309,20 +309,20 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::raycast(btsGroundQueryPolyRef s
 		}
 
 		// add the cost
-		if (options & BTS_GROUND_QUERY_RAYCAST_USE_COSTS)
+		if (options & RGN_GROUND_QUERY_RAYCAST_USE_COSTS)
 		{
 			// compute the intersection point at the furthest end of the polygon
 			// and correct the height (since the raycast moves in 2d)
-			btsGroundQueryVcopy(lastPos, curPos);
-			btsGroundQueryVmad(curPos, startPos, dir, hit->t);
-			float* e1 = btsGroundQueryTupleAt(verts, segMax, 3);
-			float* e2 = btsGroundQueryTupleAt(verts, (segMax + 1) % nv, 3);
+			rgnGroundQueryVcopy(lastPos, curPos);
+			rgnGroundQueryVmad(curPos, startPos, dir, hit->t);
+			float* e1 = rgnGroundQueryTupleAt(verts, segMax, 3);
+			float* e2 = rgnGroundQueryTupleAt(verts, (segMax + 1) % nv, 3);
 			float eDir[3]{};
 			float diff[3]{};
-			btsGroundQueryVsub(eDir, e2, e1);
-			btsGroundQueryVsub(diff, curPos, e1);
-			const float denominator = btsGroundQueryAbs(eDir[0]) > btsGroundQueryAbs(eDir[2]) ? eDir[0] : eDir[2];
-			const float numerator = btsGroundQueryAbs(eDir[0]) > btsGroundQueryAbs(eDir[2]) ? diff[0] : diff[2];
+			rgnGroundQueryVsub(eDir, e2, e1);
+			rgnGroundQueryVsub(diff, curPos, e1);
+			const float denominator = rgnGroundQueryAbs(eDir[0]) > rgnGroundQueryAbs(eDir[2]) ? eDir[0] : eDir[2];
+			const float numerator = rgnGroundQueryAbs(eDir[0]) > rgnGroundQueryAbs(eDir[2]) ? diff[0] : diff[2];
 			const float s = denominator != 0.0F ? numerator / denominator : 0.0F;
 			curPos[1] = e1[1] + eDir[1] * s;
 
@@ -336,14 +336,14 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::raycast(btsGroundQueryPolyRef s
 			// Calculate hit normal.
 			const int a = segMax;
 			const int b = segMax+1 < nv ? segMax+1 : 0;
-			const float* va = btsGroundQueryTupleAt(verts, a, 3);
-			const float* vb = btsGroundQueryTupleAt(verts, b, 3);
+			const float* va = rgnGroundQueryTupleAt(verts, a, 3);
+			const float* vb = rgnGroundQueryTupleAt(verts, b, 3);
 			const float dx = vb[0] - va[0];
 			const float dz = vb[2] - va[2];
 			hit->hitNormal[0] = dz;
 			hit->hitNormal[1] = 0;
 			hit->hitNormal[2] = -dx;
-			btsGroundQueryVnormalize(hit->hitNormal);
+			rgnGroundQueryVnormalize(hit->hitNormal);
 
 			hit->pathCount = n;
 			return status;
@@ -357,9 +357,9 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::raycast(btsGroundQueryPolyRef s
 		prevPoly = poly;
 		poly = nextPoly;
 
-		if (status & BTS_GROUND_QUERY_BUFFER_TOO_SMALL)
+		if (status & RGN_GROUND_QUERY_BUFFER_TOO_SMALL)
 		{
-			status |= BTS_GROUND_QUERY_PARTIAL_RESULT;
+			status |= RGN_GROUND_QUERY_PARTIAL_RESULT;
 			break;
 		}
 	}

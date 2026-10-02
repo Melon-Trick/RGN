@@ -1,18 +1,18 @@
-#include <beyond_the_stars/engine/navigation_engine.h>
-#include <beyond_the_stars/engine/navigation_playback.h>
-#include <beyond_the_stars/ffi/abi/structure_sizes.h>
-#include <beyond_the_stars/ffi/engine/engine_handles.h> // IWYU pragma: keep (opaque handle definition)
-#include <beyond_the_stars/ffi/engine/native_api_engine_shared.h>
-#include <beyond_the_stars/ffi/framework/transport/error_boundary.h>
-#include <beyond_the_stars/ffi/framework/transport/structure_access.h>
-#include <beyond_the_stars/ffi/motion/actions/native_action_prediction.h>
-#include <beyond_the_stars/ffi/motion/motion_conversion.h>
-#include <beyond_the_stars/ffi/motion/motion_handles.h> // IWYU pragma: keep (opaque handle definition)
-#include <beyond_the_stars/ffi/motion/native_api_schedule_shared.h>
-#include <beyond_the_stars/ffi/world/vector_conversion.h>
-#include <beyond_the_stars/motion/actions/navigation_action_system.h>
-#include <beyond_the_stars/motion/control/movement_controller.h>
-#include <beyond_the_stars/native_api.h>
+#include <rgn/engine/navigation_engine.h>
+#include <rgn/engine/navigation_playback.h>
+#include <rgn/ffi/abi/structure_sizes.h>
+#include <rgn/ffi/engine/engine_handles.h> // IWYU pragma: keep (opaque handle definition)
+#include <rgn/ffi/engine/native_api_engine_shared.h>
+#include <rgn/ffi/framework/transport/error_boundary.h>
+#include <rgn/ffi/framework/transport/structure_access.h>
+#include <rgn/ffi/motion/actions/native_action_prediction.h>
+#include <rgn/ffi/motion/motion_conversion.h>
+#include <rgn/ffi/motion/motion_handles.h> // IWYU pragma: keep (opaque handle definition)
+#include <rgn/ffi/motion/native_api_schedule_shared.h>
+#include <rgn/ffi/world/vector_conversion.h>
+#include <rgn/motion/actions/navigation_action_system.h>
+#include <rgn/motion/control/movement_controller.h>
+#include <rgn/native_api.h>
 
 #include <cmath>
 #include <cstddef>
@@ -22,31 +22,31 @@
 #include <string_view>
 #include <utility>
 
-struct BtsNavigationPlayback {
-    std::unique_ptr<beyond_the_stars::NavigationPlayback> value;
+struct RgnNavigationPlayback {
+    std::unique_ptr<rgn::NavigationPlayback> value;
 };
-using namespace beyond_the_stars;
-using namespace beyond_the_stars::ffi_detail;
+using namespace rgn;
+using namespace rgn::ffi_detail;
 
-BtsNavigationStatus BTS_NATIVE_CALL
-bts_navigation_playback_schedule(const BtsNavigationPlayback* playback,
-                                 const BtsMovementState* initial,
-                                 const BtsMotionScheduleSettings* settings,
-                                 BtsActionPredictionCallback predict,
+RgnNavigationStatus RGN_NATIVE_CALL
+rgn_navigation_playback_schedule(const RgnNavigationPlayback* playback,
+                                 const RgnMovementState* initial,
+                                 const RgnMotionScheduleSettings* settings,
+                                 RgnActionPredictionCallback predict,
                                  void* userData,
-                                 BtsTimedPoint* points,
+                                 RgnTimedPoint* points,
                                  uint64_t capacity,
                                  uint64_t* count,
-                                 BtsMovementState* terminal,
+                                 RgnMovementState* terminal,
                                  uint64_t* steps,
                                  uint32_t* status) {
     const auto config = motionScheduleSettings(settings);
     if (!playback || !playback->value || !validStructure(initial, movementStateSize) || !config
         || !count || !steps || !status || !validStructure(terminal, movementStateSize))
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid playback forecast");
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid playback forecast");
     if (!points || capacity < config->maximumSteps + 2)
-        return fail(BTS_NAVIGATION_BUDGET_EXCEEDED, "playback forecast capacity");
-    return protect([&]() -> BtsNavigationStatus {
+        return fail(RGN_NAVIGATION_BUDGET_EXCEEDED, "playback forecast capacity");
+    return protect([&]() -> RgnNavigationStatus {
         const auto predictor = actionPredictor(predict, userData);
         const auto result =
             playback->value->schedule(convertMovementState(*initial), *config, predictor);
@@ -56,94 +56,94 @@ bts_navigation_playback_schedule(const BtsNavigationPlayback* playback,
         copyMovementState(result.terminal, *terminal);
         for (std::size_t i = 0; i < result.points.size(); ++i)
             points[i] = {convert(result.points[i].position), 0, result.points[i].seconds};
-        return BTS_NAVIGATION_SUCCESS;
+        return RGN_NAVIGATION_SUCCESS;
     });
 }
 
-BtsNavigationStatus BTS_NATIVE_CALL
-bts_navigation_engine_capture_playback(const BtsNavigationEngine* engine,
-                                       const BtsNavigationEngineHandle* agent,
-                                       BtsNavigationPlayback** output) {
+RgnNavigationStatus RGN_NATIVE_CALL
+rgn_navigation_engine_capture_playback(const RgnNavigationEngine* engine,
+                                       const RgnNavigationEngineHandle* agent,
+                                       RgnNavigationPlayback** output) {
     if (output)
         *output = nullptr;
     if (!engine || !engine->value || !agent || !output || !agentHandle(*agent).valid())
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid playback capture");
-    return protect([&]() -> BtsNavigationStatus {
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid playback capture");
+    return protect([&]() -> RgnNavigationStatus {
         auto value = engine->value->snapshotPlayback(agentHandle(*agent));
         if (!value)
-            return fail(BTS_NAVIGATION_NOT_SUPPORTED,
+            return fail(RGN_NAVIGATION_NOT_SUPPORTED,
                         "installed agent cannot be captured for isolated playback");
-        *output = new BtsNavigationPlayback{std::move(value)};
-        return BTS_NAVIGATION_SUCCESS;
+        *output = new RgnNavigationPlayback{std::move(value)};
+        return RGN_NAVIGATION_SUCCESS;
     });
 }
-void BTS_NATIVE_CALL bts_navigation_playback_destroy(BtsNavigationPlayback* playback) {
+void RGN_NATIVE_CALL rgn_navigation_playback_destroy(RgnNavigationPlayback* playback) {
     delete playback;
 }
-BtsNavigationStatus BTS_NATIVE_CALL
-bts_navigation_playback_update(BtsNavigationPlayback* playback,
-                               const BtsMovementState* state,
+RgnNavigationStatus RGN_NATIVE_CALL
+rgn_navigation_playback_update(RgnNavigationPlayback* playback,
+                               const RgnMovementState* state,
                                float dt,
-                               BtsNavigationEngineFrame* output) {
+                               RgnNavigationEngineFrame* output) {
     if (!playback || !playback->value || !validStructure(state, movementStateSize)
         || !validStructure(output, engineFrameSize) || !std::isfinite(dt) || dt <= 0
         || !convertMovementState(*state).valid())
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid playback update");
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid playback update");
     return protect([&] {
         copyFrame(playback->value->update(convertMovementState(*state), dt), *output);
-        return BTS_NAVIGATION_SUCCESS;
+        return RGN_NAVIGATION_SUCCESS;
     });
 }
-BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_playback_status(
-    const BtsNavigationPlayback* playback, BtsNavigationEngineFrame* output) {
+RgnNavigationStatus RGN_NATIVE_CALL rgn_navigation_playback_status(
+    const RgnNavigationPlayback* playback, RgnNavigationEngineFrame* output) {
     if (!playback || !playback->value || !validStructure(output, engineFrameSize))
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid playback status");
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid playback status");
     return protect([&] {
         copyFrame(playback->value->status(), *output);
-        return BTS_NAVIGATION_SUCCESS;
+        return RGN_NAVIGATION_SUCCESS;
     });
 }
-BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_playback_capture_action(
-    const BtsNavigationPlayback* playback, BtsNavigationAction** output) {
+RgnNavigationStatus RGN_NATIVE_CALL rgn_navigation_playback_capture_action(
+    const RgnNavigationPlayback* playback, RgnNavigationAction** output) {
     if (output)
         *output = nullptr;
     if (!playback || !playback->value || !output)
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid playback action capture");
-    return protect([&]() -> BtsNavigationStatus {
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid playback action capture");
+    return protect([&]() -> RgnNavigationStatus {
         auto value = playback->value->pendingAction();
         if (!value)
-            return fail(BTS_NAVIGATION_NOT_READY, "no pending playback action");
-        *output = new BtsNavigationAction{std::move(*value)};
-        return BTS_NAVIGATION_SUCCESS;
+            return fail(RGN_NAVIGATION_NOT_READY, "no pending playback action");
+        *output = new RgnNavigationAction{std::move(*value)};
+        return RGN_NAVIGATION_SUCCESS;
     });
 }
-BtsNavigationStatus BTS_NATIVE_CALL
-bts_navigation_playback_complete_action(BtsNavigationPlayback* playback,
+RgnNavigationStatus RGN_NATIVE_CALL
+rgn_navigation_playback_complete_action(RgnNavigationPlayback* playback,
                                         uint64_t execution,
                                         uint64_t request,
-                                        BtsNavigationActionOutcome outcome) {
-    if (!playback || !playback->value || outcome > BTS_ACTION_FAILED)
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid playback acknowledgement");
-    return protect([&]() -> BtsNavigationStatus {
-        const auto state = outcome == BTS_ACTION_SUCCEEDED ? NavigationActionStatus::succeeded
+                                        RgnNavigationActionOutcome outcome) {
+    if (!playback || !playback->value || outcome > RGN_ACTION_FAILED)
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid playback acknowledgement");
+    return protect([&]() -> RgnNavigationStatus {
+        const auto state = outcome == RGN_ACTION_SUCCEEDED ? NavigationActionStatus::succeeded
                                                            : NavigationActionStatus::failed;
         return playback->value->completeAction(execution, request, state)
-                   ? BTS_NAVIGATION_SUCCESS
-                   : fail(BTS_NAVIGATION_INVALID_ARGUMENT,
+                   ? RGN_NAVIGATION_SUCCESS
+                   : fail(RGN_NAVIGATION_INVALID_ARGUMENT,
                           "stale or foreign playback acknowledgement");
     });
 }
-BtsNavigationStatus BTS_NATIVE_CALL
-bts_navigation_playback_motion_plan(const BtsNavigationPlayback* playback, BtsMotionPlan** output) {
+RgnNavigationStatus RGN_NATIVE_CALL
+rgn_navigation_playback_motion_plan(const RgnNavigationPlayback* playback, RgnMotionPlan** output) {
     if (output)
         *output = nullptr;
     if (!playback || !playback->value || !output)
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid playback plan capture");
-    return protect([&]() -> BtsNavigationStatus {
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid playback plan capture");
+    return protect([&]() -> RgnNavigationStatus {
         auto plan = playback->value->motionPlan();
         if (!plan)
-            return fail(BTS_NAVIGATION_NOT_READY, "playback has no motion plan");
-        *output = new BtsMotionPlan{std::move(*plan)};
-        return BTS_NAVIGATION_SUCCESS;
+            return fail(RGN_NAVIGATION_NOT_READY, "playback has no motion plan");
+        *output = new RgnMotionPlan{std::move(*plan)};
+        return RGN_NAVIGATION_SUCCESS;
     });
 }

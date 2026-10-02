@@ -9,7 +9,7 @@ $RepositoryRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 if (-not $BuildDirectory) { $BuildDirectory = Join-Path $RepositoryRoot 'build\lab' }
 if (-not $OutputDirectory) { $OutputDirectory = Join-Path $PSScriptRoot 'results' }
 if (-not $NativeBuildDirectory) { $NativeBuildDirectory = Join-Path $RepositoryRoot 'build\benchmarks' }
-$Executable = Join-Path $BuildDirectory 'test\benchmarks\beyond-the-stars.avoidance-benchmarks.exe'
+$Executable = Join-Path $BuildDirectory 'test\benchmarks\rgn.avoidance-benchmarks.exe'
 New-Item -ItemType Directory -Force -Path $OutputDirectory | Out-Null
 
 Get-ChildItem (Join-Path $PSScriptRoot 'catalogs') -File -Filter '*.json' |
@@ -22,10 +22,10 @@ Get-ChildItem (Join-Path $PSScriptRoot 'catalogs') -File -Filter '*.json' |
 
 & cmake -S $RepositoryRoot -B $NativeBuildDirectory `
     -DCMAKE_BUILD_TYPE=Release `
-    -DBEYONDTHESTARS_NATIVE_BUILD_BENCHMARKS=ON `
-    -DBEYONDTHESTARS_NATIVE_BUILD_TESTS=OFF `
-    -DBEYONDTHESTARS_NATIVE_BUILD_TOOLS=OFF `
-    -DBEYONDTHESTARS_NATIVE_INSTALL=OFF
+    -DRGN_NATIVE_BUILD_BENCHMARKS=ON `
+    -DRGN_NATIVE_BUILD_TESTS=OFF `
+    -DRGN_NATIVE_BUILD_TOOLS=OFF `
+    -DRGN_NATIVE_INSTALL=OFF
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 & cmake --build $NativeBuildDirectory --config Release --parallel
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

@@ -8,22 +8,22 @@
 #include <utility>
 #include <vector>
 
-#include <bts_editor/actors/body.h>
-#include <bts_editor/runner.h>
-#include <bts_editor/timing.h>
+#include <rgn_editor/actors/body.h>
+#include <rgn_editor/runner.h>
+#include <rgn_editor/timing.h>
 
-#include "beyond_the_stars/motion/control/navigation_traffic_arbitration.h"
-#include "beyond_the_stars/navigation/foundation/navigation_domain.h"
-#include "beyond_the_stars/planning/coordination/navigation_congestion.h"
-#include "beyond_the_stars/planning/core/navigation_pathing_types.h"
-#include "beyond_the_stars/world/geometry/trajectory_constraint.h"
-#include "bts_editor/scene/document.h"
+#include "rgn/motion/control/navigation_traffic_arbitration.h"
+#include "rgn/navigation/foundation/navigation_domain.h"
+#include "rgn/planning/coordination/navigation_congestion.h"
+#include "rgn/planning/core/navigation_pathing_types.h"
+#include "rgn/world/geometry/trajectory_constraint.h"
+#include "rgn_editor/scene/document.h"
 
-namespace bts_editor {
+namespace rgn_editor {
 void Runner::reconsiderTraffic(ActorState& state,
                                const ActorDefinition& definition,
                                const Document& document) {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     const auto& settings = definition.traffic;
     if (state.reservation || !settings.enabled || !traffic_ || seconds < state.nextTrafficCheck
         || seconds - state.lastTrafficSwitch < settings.cooldownSeconds)
@@ -130,12 +130,12 @@ bool Runner::collectTraffic(const Document& document) {
     if (!traffic_ || !std::isfinite(document.trafficPadding) || document.trafficPadding < 0
         || !std::isfinite(document.trafficPressure) || document.trafficPressure < 0
         || !std::isfinite(document.trafficInterval) || document.trafficInterval <= 0
-        || document.trafficSettings.scope != beyond_the_stars::CongestionScope::world
+        || document.trafficSettings.scope != rgn::CongestionScope::world
         || document.revision == std::numeric_limits<std::uint64_t>::max()) {
         message = "Configuration de trafic invalide";
         return false;
     }
-    std::vector<beyond_the_stars::NavigationCongestionObservation> rows;
+    std::vector<rgn::NavigationCongestionObservation> rows;
     rows.reserve(document.actors.size());
     for (std::size_t i = 0; i < document.actors.size(); ++i) {
         const auto& definition = document.actors[i];
@@ -148,9 +148,8 @@ bool Runner::collectTraffic(const Document& document) {
                         document.trafficPressure,
                         seconds});
     }
-    if (!traffic_->collect({beyond_the_stars::navigation_domains::ground, 1, document.revision + 1},
-                           seconds,
-                           rows)) {
+    if (!traffic_->collect(
+            {rgn::navigation_domains::ground, 1, document.revision + 1}, seconds, rows)) {
         message = "Collecte de trafic refusee";
         return false;
     }
@@ -158,4 +157,4 @@ bool Runner::collectTraffic(const Document& document) {
     nextTrafficCollection_ = seconds + document.trafficInterval;
     return true;
 }
-} // namespace bts_editor
+} // namespace rgn_editor

@@ -1,12 +1,12 @@
-#include <beyond_the_stars/framework/memory/retained_memory_budget.h>
-#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/planning/core/query_options.h>
-#include <beyond_the_stars/planning/multi_domain/multi_domain_graph.h>
-#include <beyond_the_stars/planning/multi_domain/multi_domain_planner.h>
-#include <beyond_the_stars/planning/multi_domain/multi_domain_store.h>
-#include <beyond_the_stars/planning/multi_domain/navigation_transition_generator.h>
+#include <rgn/framework/memory/retained_memory_budget.h>
+#include <rgn/navigation/foundation/navigation_domain.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/query_options.h>
+#include <rgn/planning/multi_domain/multi_domain_graph.h>
+#include <rgn/planning/multi_domain/multi_domain_planner.h>
+#include <rgn/planning/multi_domain/multi_domain_store.h>
+#include <rgn/planning/multi_domain/navigation_transition_generator.h>
 
 #include <atomic>
 #include <chrono>
@@ -27,29 +27,28 @@ bool require(bool condition, const char* message) {
     return condition;
 }
 
-class BoxProvider final : public beyond_the_stars::INavigationProvider {
+class BoxProvider final : public rgn::INavigationProvider {
 public:
-    BoxProvider(beyond_the_stars::NavDomain domain,
-                beyond_the_stars::Aabb bounds,
-                beyond_the_stars::VolumeId volume,
+    BoxProvider(rgn::NavDomain domain,
+                rgn::Aabb bounds,
+                rgn::VolumeId volume,
                 std::uint64_t revision,
                 float minimumClearance)
         : domain_(domain), bounds_(bounds), volume_(volume), revision_(revision),
           minimumClearance_(minimumClearance) {}
 
-    beyond_the_stars::NavDomain domain() const noexcept override {
+    rgn::NavDomain domain() const noexcept override {
         return domain_;
     }
     bool valid() const noexcept override {
         return bounds_.valid();
     }
-    beyond_the_stars::Aabb bounds() const noexcept override {
+    rgn::Aabb bounds() const noexcept override {
         return bounds_;
     }
-    beyond_the_stars::PathResult findPath(beyond_the_stars::Vec3 start,
-                                          beyond_the_stars::Vec3 goal,
-                                          const beyond_the_stars::QueryOptions&) const override {
-        using namespace beyond_the_stars;
+    rgn::PathResult
+    findPath(rgn::Vec3 start, rgn::Vec3 goal, const rgn::QueryOptions&) const override {
+        using namespace rgn;
         if (!bounds_.contains(start, 0.001F) || !bounds_.contains(goal, 0.001F))
             return {PathStatus::noPath, {}, "point outside mock provider"};
         Path path;
@@ -69,30 +68,29 @@ public:
     }
 
 private:
-    beyond_the_stars::NavDomain domain_;
-    beyond_the_stars::Aabb bounds_;
-    beyond_the_stars::VolumeId volume_{};
+    rgn::NavDomain domain_;
+    rgn::Aabb bounds_;
+    rgn::VolumeId volume_{};
     std::uint64_t revision_{};
     float minimumClearance_{};
 };
 
-class FloorProjectionProvider final : public beyond_the_stars::INavigationProvider {
+class FloorProjectionProvider final : public rgn::INavigationProvider {
 public:
     explicit FloorProjectionProvider(float height, float tolerance = 0, bool projectionOnly = false)
         : height_(height), tolerance_(tolerance), projectionOnly_(projectionOnly) {}
-    beyond_the_stars::NavDomain domain() const noexcept override {
-        return beyond_the_stars::navigation_domains::ground;
+    rgn::NavDomain domain() const noexcept override {
+        return rgn::navigation_domains::ground;
     }
     bool valid() const noexcept override {
         return true;
     }
-    beyond_the_stars::Aabb bounds() const noexcept override {
+    rgn::Aabb bounds() const noexcept override {
         return {{-10, -10, -1}, {10, 10, 5}};
     }
-    beyond_the_stars::PathResult findPath(beyond_the_stars::Vec3 start,
-                                          beyond_the_stars::Vec3 goal,
-                                          const beyond_the_stars::QueryOptions&) const override {
-        using namespace beyond_the_stars;
+    rgn::PathResult
+    findPath(rgn::Vec3 start, rgn::Vec3 goal, const rgn::QueryOptions&) const override {
+        using namespace rgn;
         if (projectionOnly_ && distanceSquared(start, goal) > 0)
             return {PathStatus::noPath, {}, "fixture surface is disconnected"};
         start.z = height_;
@@ -103,10 +101,8 @@ public:
         path.cost = path.length;
         return {PathStatus::success, std::move(path), {}};
     }
-    beyond_the_stars::PathEstimate
-    estimatePath(beyond_the_stars::Vec3 start,
-                 beyond_the_stars::Vec3 goal,
-                 const beyond_the_stars::QueryOptions& options) const override {
+    rgn::PathEstimate
+    estimatePath(rgn::Vec3 start, rgn::Vec3 goal, const rgn::QueryOptions& options) const override {
         auto estimate = INavigationProvider::estimatePath(start, goal, options);
         estimate.endpointProjectionTolerance = tolerance_;
         return estimate;
@@ -119,7 +115,7 @@ private:
 };
 
 bool nearestProjectionPrecedesReachability() {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     bool ok = true;
     for (const bool reverse : {false, true}) {
         MultiDomainPlanner planner;
@@ -172,39 +168,35 @@ bool nearestProjectionPrecedesReachability() {
     return ok;
 }
 
-class FailingProvider final : public beyond_the_stars::INavigationProvider {
+class FailingProvider final : public rgn::INavigationProvider {
 public:
-    beyond_the_stars::NavDomain domain() const noexcept override {
-        return beyond_the_stars::navigation_domains::ground;
+    rgn::NavDomain domain() const noexcept override {
+        return rgn::navigation_domains::ground;
     }
     bool valid() const noexcept override {
         return true;
     }
-    beyond_the_stars::Aabb bounds() const noexcept override {
+    rgn::Aabb bounds() const noexcept override {
         return {{-2.0F, -2.0F, -2.0F}, {2.0F, 2.0F, 2.0F}};
     }
-    beyond_the_stars::PathResult findPath(beyond_the_stars::Vec3,
-                                          beyond_the_stars::Vec3,
-                                          const beyond_the_stars::QueryOptions&) const override {
-        return {beyond_the_stars::PathStatus::noPath, {}, "precise provider extraction failure"};
+    rgn::PathResult findPath(rgn::Vec3, rgn::Vec3, const rgn::QueryOptions&) const override {
+        return {rgn::PathStatus::noPath, {}, "precise provider extraction failure"};
     }
 };
 
-class PartialBridgeProvider final : public beyond_the_stars::INavigationProvider {
+class PartialBridgeProvider final : public rgn::INavigationProvider {
 public:
-    beyond_the_stars::NavDomain domain() const noexcept override {
-        return beyond_the_stars::navigation_domains::ground;
+    rgn::NavDomain domain() const noexcept override {
+        return rgn::navigation_domains::ground;
     }
     bool valid() const noexcept override {
         return true;
     }
-    beyond_the_stars::Aabb bounds() const noexcept override {
+    rgn::Aabb bounds() const noexcept override {
         return {{-10.0F, -2.0F, -2.0F}, {0.0F, 2.0F, 2.0F}};
     }
-    beyond_the_stars::PathResult findPath(beyond_the_stars::Vec3 start,
-                                          beyond_the_stars::Vec3,
-                                          const beyond_the_stars::QueryOptions&) const override {
-        using namespace beyond_the_stars;
+    rgn::PathResult findPath(rgn::Vec3 start, rgn::Vec3, const rgn::QueryOptions&) const override {
+        using namespace rgn;
         Path path;
         path.points = {{start, 303, {}}, {{start.x + 1.0F, start.y, start.z}, 303, {}}};
         path.length = 1.0F;
@@ -216,7 +208,7 @@ public:
 
 namespace {
 bool linkPayloadAdmission() {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     auto budget = std::make_shared<RetainedMemoryBudget>(1'000'000);
     MultiDomainPlanner planner(NavigationTransitionGenerationSettings{}, budget);
     planner.disableAutomaticTransitions();
@@ -269,7 +261,7 @@ bool linkPayloadAdmission() {
 }
 
 bool retainedLinkSnapshots() {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     auto budget = std::make_shared<RetainedMemoryBudget>(1'000'000);
     std::shared_ptr<const multi_domain_detail::MultiDomainGraph> reader;
     std::size_t oldCharge{};
@@ -344,7 +336,7 @@ bool retainedLinkSnapshots() {
     return require(budget->used() == 0, "last reader must release the retained rail") && ok;
 }
 bool coincidentTransitionStates() {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     MultiDomainPlanner planner;
     planner.disableAutomaticTransitions();
     const auto a = planner.registerProvider(std::make_shared<BoxProvider>(
@@ -402,7 +394,7 @@ bool coincidentTransitionStates() {
 } // namespace
 
 int main() {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     bool ok = linkPayloadAdmission();
     ok &= coincidentTransitionStates();
     ok &= nearestProjectionPrecedesReachability();

@@ -1,5 +1,5 @@
-#include <beyond_the_stars/engine/registry/navigation_registry_handles.h>
-#include <beyond_the_stars/framework/registry/slot_registry.h>
+#include <rgn/engine/registry/navigation_registry_handles.h>
+#include <rgn/framework/registry/slot_registry.h>
 
 #include <array>
 #include <exception>
@@ -13,7 +13,7 @@
 #include "allocation_failure.h"
 
 namespace {
-using namespace beyond_the_stars;
+using namespace rgn;
 using Owner = std::shared_ptr<int>;
 using Registry = registry_detail::SlotRegistry<Owner, NavigationProviderHandle>;
 

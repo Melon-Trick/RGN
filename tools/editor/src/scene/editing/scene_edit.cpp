@@ -2,10 +2,10 @@
 #include <cstddef>
 #include <optional>
 
-#include <bts_editor/scene/document.h>
-#include <bts_editor/scene/editing/scene_edit.h>
+#include <rgn_editor/scene/document.h>
+#include <rgn_editor/scene/editing/scene_edit.h>
 
-namespace bts_editor {
+namespace rgn_editor {
 std::optional<Vec3> planeHit(Vec3 origin, Vec3 direction, float height) {
     if (!origin.finite() || !direction.finite() || !std::isfinite(height)
         || std::abs(direction.z) <= 1.e-6F)
@@ -53,4 +53,4 @@ bool SceneDrag::update(Document& document, Vec3 origin, Vec3 direction, float sn
     recorded = true;
     return true;
 }
-} // namespace bts_editor
+} // namespace rgn_editor

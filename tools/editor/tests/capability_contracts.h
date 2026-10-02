@@ -1,21 +1,21 @@
 #pragma once
-#include <bts_editor/reporting/report_io.h>
-#include <bts_editor/scene/scene_io.h>
 #include <filesystem>
 #include <utility>
 #include <vector>
 
-#include <bts_editor/actors/capabilities.h>
-#include <bts_editor/scene/document.h>
-#include <bts_editor/runner.h>
-#include <bts_editor/geometry/scene_object.h>
+#include <rgn_editor/actors/capabilities.h>
+#include <rgn_editor/geometry/scene_object.h>
+#include <rgn_editor/reporting/report_io.h>
+#include <rgn_editor/runner.h>
+#include <rgn_editor/scene/document.h>
+#include <rgn_editor/scene/scene_io.h>
 
 #include "assertions.h"
 #include "inspection_contracts.h"
 
 namespace editor_tests {
 inline void capabilityContracts(const std::filesystem::path& output) {
-    using namespace bts_editor;
+    using namespace rgn_editor;
     Document document(InitialScene::empty);
     document.actors.push_back({});
     auto& actor = document.actors.front();

@@ -27,7 +27,7 @@ compilation. Le garde de parité détecte aussi un enum ajouté sans inscription
 | Recherche incrémentale | `planning/incremental/search_policies.cpp` | Politiques LPA* inverse, D* Lite et Bellman–Ford en lots dans `strategies/`. Contrat `SearchPolicy` : foyer de recherche et préparation du moteur. Réparation g/rhs, budgets, topologie et publication partagés ; sélection CPU/Vulkan dans le catalogue de backends. |
 
 Les chemins de ce tableau sont relatifs à `native/src/`. Les contrats de stratégie
-et la table générique sont dans `native/internal/beyond_the_stars/`.
+et la table générique sont dans `native/internal/rgn/`.
 Les IDs publics, ABI, scènes sauvegardées et réglages chaînés restent inchangés.
 Les mappings de `SmoothingMode` décrivent les compositions ; ils ne contiennent
 pas les algorithmes de lissage.

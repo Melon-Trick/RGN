@@ -1,11 +1,11 @@
-#include <beyond_the_stars/engine/session/execution/movement_step.h>
+#include <rgn/engine/session/execution/movement_step.h>
 
 #include <utility>
 
-#include "beyond_the_stars/engine/session/navigation_service.h"
-#include "beyond_the_stars/planning/core/navigation_pathing_types.h"
+#include "rgn/engine/session/navigation_service.h"
+#include "rgn/planning/core/navigation_pathing_types.h"
 
-namespace beyond_the_stars {
+namespace rgn {
 NavigationServiceOutput NavigationService::Implementation::MovementStep::advance() {
     if (step.target.state != NavigationServiceState::followingPath || !admitRoute())
         return step.finish();
@@ -39,4 +39,4 @@ bool NavigationService::Implementation::MovementStep::admitRoute() {
     return true;
 }
 
-} // namespace beyond_the_stars
+} // namespace rgn

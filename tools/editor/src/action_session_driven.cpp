@@ -1,18 +1,18 @@
-#include <beyond_the_stars/engine/session/navigation_service.h>
-#include <beyond_the_stars/motion/actions/navigation_action_system.h>
-#include <beyond_the_stars/motion/control/navigation_driven_motion.h>
-#include <beyond_the_stars/motion/control/navigation_motion_schedule.h>
-#include <beyond_the_stars/motion/models/navigation_support_state.h>
-#include <beyond_the_stars/world/geometry/trajectory_constraint.h>
+#include <rgn/engine/session/navigation_service.h>
+#include <rgn/motion/actions/navigation_action_system.h>
+#include <rgn/motion/control/navigation_driven_motion.h>
+#include <rgn/motion/control/navigation_motion_schedule.h>
+#include <rgn/motion/models/navigation_support_state.h>
+#include <rgn/world/geometry/trajectory_constraint.h>
 
 #include <optional>
 #include <vector>
 
-#include <bts_editor/action_session.h>
-#include <bts_editor/body_audit.h>
+#include <rgn_editor/action_session.h>
+#include <rgn_editor/body_audit.h>
 
-namespace bts_editor {
-using namespace beyond_the_stars;
+namespace rgn_editor {
+using namespace rgn;
 NavigationDrivenActionPredictor ActionSession::drivenPredictor() const {
     return [actor = actor_, trajectories = drivenTrajectories_, collision = &collision_](
                const NavigationPendingAction& pending,
@@ -89,4 +89,4 @@ ActionSession::drivenSchedule(const NavigationDrivenForecast& observed,
     physical.settings.actions(drivenPredictor());
     return service_.drivenReservationTrajectory(agent_, physical, settings, stamps, execution);
 }
-} // namespace bts_editor
+} // namespace rgn_editor

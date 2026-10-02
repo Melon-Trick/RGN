@@ -9,13 +9,13 @@
 #include <thread>
 #include <utility>
 
-#include <bts_editor/framework/tasks/single_task.h>
+#include <rgn_editor/framework/tasks/single_task.h>
 
 #include "assertions.h"
 
 namespace {
-using bts_editor::tasks::SingleTask;
 using editor_tests::require;
+using rgn_editor::tasks::SingleTask;
 template <class T>
 T consume(SingleTask<T>& task) {
     const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(5);

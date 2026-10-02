@@ -1,12 +1,12 @@
-#include <beyond_the_stars/engine/navigation_engine.h>
-#include <beyond_the_stars/engine/navigation_engine_runtime.h>
-#include <beyond_the_stars/engine/navigation_engine_settings.h>
-#include <beyond_the_stars/engine/streaming/ground/ground_navigation_stream.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/planning/core/query_options.h>
-#include <beyond_the_stars/world/geometry/triangle_soup.h>
+#include <rgn/engine/navigation_engine.h>
+#include <rgn/engine/navigation_engine_runtime.h>
+#include <rgn/engine/navigation_engine_settings.h>
+#include <rgn/engine/streaming/ground/ground_navigation_stream.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/navigation/ground/ground_navigation_provider.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/query_options.h>
+#include <rgn/world/geometry/triangle_soup.h>
 
 #include <chrono>
 #include <cstdint>
@@ -24,7 +24,7 @@
 #include "ground_path_evidence.h"
 
 namespace {
-using namespace beyond_the_stars;
+using namespace rgn;
 
 void check(bool condition, const char* message) {
     if (!condition)

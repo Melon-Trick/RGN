@@ -1,21 +1,21 @@
-#include <beyond_the_stars/navigation/surface/surface_route_builder.h>
-#include <beyond_the_stars/navigation/surface/surface_route_cost.h>
-#include <beyond_the_stars/navigation/surface/surface_route_materialization.h>
-#include <beyond_the_stars/planning/core/navigation_path.h>
-#include <beyond_the_stars/planning/core/path_point_geometry.h>
-#include <beyond_the_stars/planning/core/query_policy_invocation.h>
+#include <rgn/navigation/surface/surface_route_builder.h>
+#include <rgn/navigation/surface/surface_route_cost.h>
+#include <rgn/navigation/surface/surface_route_materialization.h>
+#include <rgn/planning/core/navigation_path.h>
+#include <rgn/planning/core/path_point_geometry.h>
+#include <rgn/planning/core/query_policy_invocation.h>
 
 #include <cstddef>
 #include <span>
 
-#include "beyond_the_stars/navigation/foundation/navigation_domain.h"
-#include "beyond_the_stars/navigation/foundation/navigation_types.h"
-#include "beyond_the_stars/navigation/surface/surface_graph.h"
-#include "beyond_the_stars/planning/core/navigation_pathing_types.h"
-#include "beyond_the_stars/planning/core/navigation_query_policy.h"
-#include "beyond_the_stars/planning/core/query_options.h"
+#include "rgn/navigation/foundation/navigation_domain.h"
+#include "rgn/navigation/foundation/navigation_types.h"
+#include "rgn/navigation/surface/surface_graph.h"
+#include "rgn/planning/core/navigation_pathing_types.h"
+#include "rgn/planning/core/navigation_query_policy.h"
+#include "rgn/planning/core/query_options.h"
 
-namespace beyond_the_stars::surface_detail {
+namespace rgn::surface_detail {
 PathResult materializeSurfaceRoute(const SurfaceGraph& graph,
                                    std::span<const std::size_t> chain,
                                    Vec3 start,
@@ -50,4 +50,4 @@ PathResult materializeSurfaceRoute(const SurfaceGraph& graph,
     }
     return reconstructed;
 }
-} // namespace beyond_the_stars::surface_detail
+} // namespace rgn::surface_detail

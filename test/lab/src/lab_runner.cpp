@@ -1,22 +1,22 @@
-#include <beyond_the_stars/engine/world/navigation_dynamic_occlusion.h>
-#include <beyond_the_stars/motion/agent/agent_profile.h>
-#include <beyond_the_stars/motion/control/movement_controller.h>
-#include <beyond_the_stars/motion/trajectory/navigation_trajectory.h>
-#include <beyond_the_stars/navigation/foundation/navigation_shape.h>
-#include <beyond_the_stars/navigation/foundation/navigation_transform.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/planning/core/navigation_planner.h>
-#include <beyond_the_stars/planning/core/query_options.h>
-#include <beyond_the_stars/planning/dynamic/navigation_dynamic_replanner.h>
-#include <beyond_the_stars/test_lab/lab_runner.h>
-#include <beyond_the_stars/test_lab/obstacle_motion.h>
-#include <beyond_the_stars/test_lab/physics_world.h>
-#include <beyond_the_stars/test_lab/scenario.h>
-#include <beyond_the_stars/test_lab/telemetry.h>
-#include <beyond_the_stars/test_lab/terrain.h>
-#include <beyond_the_stars/world/volume/volume_build_settings.h>
-#include <beyond_the_stars/world/volume/volume_builder.h>
+#include <rgn/engine/world/navigation_dynamic_occlusion.h>
+#include <rgn/motion/agent/agent_profile.h>
+#include <rgn/motion/control/movement_controller.h>
+#include <rgn/motion/trajectory/navigation_trajectory.h>
+#include <rgn/navigation/foundation/navigation_shape.h>
+#include <rgn/navigation/foundation/navigation_transform.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/navigation_planner.h>
+#include <rgn/planning/core/query_options.h>
+#include <rgn/planning/dynamic/navigation_dynamic_replanner.h>
+#include <rgn/test_lab/lab_runner.h>
+#include <rgn/test_lab/obstacle_motion.h>
+#include <rgn/test_lab/physics_world.h>
+#include <rgn/test_lab/scenario.h>
+#include <rgn/test_lab/telemetry.h>
+#include <rgn/test_lab/terrain.h>
+#include <rgn/world/volume/volume_build_settings.h>
+#include <rgn/world/volume/volume_builder.h>
 
 #include <algorithm>
 #include <array>
@@ -38,7 +38,7 @@
 #include <nlohmann/json.hpp>
 #include <nlohmann/json_fwd.hpp>
 
-namespace beyond_the_stars::test_lab {
+namespace rgn::test_lab {
 namespace {
 
 struct RunMetrics {
@@ -613,4 +613,4 @@ int runLab(const LabRunOptions& options) {
     return metrics.passed ? 0 : 1;
 }
 
-} // namespace beyond_the_stars::test_lab
+} // namespace rgn::test_lab

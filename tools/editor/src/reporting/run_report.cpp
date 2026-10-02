@@ -1,8 +1,8 @@
 #include <algorithm>
 
-#include <bts_editor/reporting/run_report.h>
+#include <rgn_editor/reporting/run_report.h>
 
-namespace bts_editor {
+namespace rgn_editor {
 const char* verdictName(RunVerdict verdict) {
     switch (verdict) {
         case RunVerdict::empty:
@@ -53,4 +53,4 @@ bool RunReport::failed() const {
                   return actor.failure.has_value();
               });
 }
-} // namespace bts_editor
+} // namespace rgn_editor

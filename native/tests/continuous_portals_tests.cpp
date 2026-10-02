@@ -1,6 +1,6 @@
-#include <beyond_the_stars/framework/memory/retained_memory_budget.h>
-#include <beyond_the_stars/navigation/navigation.h>
-#include <beyond_the_stars/world/topology/navigation_transition_portal.h>
+#include <rgn/framework/memory/retained_memory_budget.h>
+#include <rgn/navigation/navigation.h>
+#include <rgn/world/topology/navigation_transition_portal.h>
 
 #include <cmath>
 #include <cstdlib>
@@ -9,7 +9,7 @@
 #include <utility>
 
 namespace {
-using namespace beyond_the_stars;
+using namespace rgn;
 
 enum class Response {
     normal,

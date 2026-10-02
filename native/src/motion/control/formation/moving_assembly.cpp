@@ -1,10 +1,10 @@
-#include <beyond_the_stars/motion/agent/agent_profile.h>
-#include <beyond_the_stars/motion/control/moving_formation_deformation.h>
-#include <beyond_the_stars/motion/control/moving_formation_work.h>
-#include <beyond_the_stars/motion/control/moving_progress_execution.h>
-#include <beyond_the_stars/navigation/foundation/navigation_transform.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <rgn/motion/agent/agent_profile.h>
+#include <rgn/motion/control/moving_formation_deformation.h>
+#include <rgn/motion/control/moving_formation_work.h>
+#include <rgn/motion/control/moving_progress_execution.h>
+#include <rgn/navigation/foundation/navigation_transform.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
 
 #include <array>
 #include <cmath>
@@ -13,7 +13,7 @@
 #include <optional>
 #include <span>
 #include <utility>
-namespace beyond_the_stars::moving_formation_detail {
+namespace rgn::moving_formation_detail {
 namespace {
 class AssemblyTiming {
     Work& work_;
@@ -79,4 +79,4 @@ void executeAssembly(Work& work,
     AssemblyTiming timing(work, frame, points.front(), destinations, deformation.front());
     (void)executeRetimed(work, timing);
 }
-} // namespace beyond_the_stars::moving_formation_detail
+} // namespace rgn::moving_formation_detail

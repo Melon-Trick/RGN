@@ -1,17 +1,17 @@
-#include <beyond_the_stars/framework/memory/budget_allocator.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/surface/surface_geometry.h>
-#include <beyond_the_stars/navigation/surface/surface_graph.h>
-#include <beyond_the_stars/navigation/surface/surface_pathfinder.h>
-#include <beyond_the_stars/navigation/surface/surface_query_capabilities.h>
-#include <beyond_the_stars/navigation/surface/surface_route_builder.h>
-#include <beyond_the_stars/navigation/surface/surface_route_cost.h>
-#include <beyond_the_stars/navigation/surface/surface_route_materialization.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/planning/core/navigation_query_policy.h>
-#include <beyond_the_stars/planning/core/query_capability_validation.h>
-#include <beyond_the_stars/planning/core/query_options.h>
-#include <beyond_the_stars/planning/core/query_policy_invocation.h>
+#include <rgn/framework/memory/budget_allocator.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/navigation/surface/surface_geometry.h>
+#include <rgn/navigation/surface/surface_graph.h>
+#include <rgn/navigation/surface/surface_pathfinder.h>
+#include <rgn/navigation/surface/surface_query_capabilities.h>
+#include <rgn/navigation/surface/surface_route_builder.h>
+#include <rgn/navigation/surface/surface_route_cost.h>
+#include <rgn/navigation/surface/surface_route_materialization.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/navigation_query_policy.h>
+#include <rgn/planning/core/query_capability_validation.h>
+#include <rgn/planning/core/query_options.h>
+#include <rgn/planning/core/query_policy_invocation.h>
 
 #include <algorithm>
 #include <chrono>
@@ -23,7 +23,7 @@
 #include <queue>
 #include <vector>
 
-namespace beyond_the_stars::surface_detail {
+namespace rgn::surface_detail {
 namespace {
 
 struct SearchRecord {
@@ -167,4 +167,4 @@ PathResult SurfacePathfinder::find(const SurfaceGraph& graph,
                                    policy);
 }
 
-} // namespace beyond_the_stars::surface_detail
+} // namespace rgn::surface_detail

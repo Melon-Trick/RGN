@@ -1,16 +1,16 @@
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/planning/core/navigation_planner.h>
-#include <beyond_the_stars/planning/core/query_options.h>
-#include <beyond_the_stars/planning/queries/navigation_reachability_query.h>
-#include <beyond_the_stars/world/volume/volume.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/navigation_planner.h>
+#include <rgn/planning/core/query_options.h>
+#include <rgn/planning/queries/navigation_reachability_query.h>
+#include <rgn/world/volume/volume.h>
 
 #include <exception>
 #include <iostream>
 #include <stdexcept>
 #include <string_view>
 
-using namespace beyond_the_stars;
+using namespace rgn;
 namespace {
 void check(bool value, const char* message) {
     if (!value)

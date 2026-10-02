@@ -1,6 +1,6 @@
 //
 // Copyright (c) 2009-2010 Mikko Mononen memon@inside.org
-// Substantially modified by BeyondTheStars contributors in 2026.
+// Substantially modified by RGN contributors in 2026.
 //
 // This software is provided 'as-is', without any express or implied
 // warranty.  In no event will the authors be held liable for any damages
@@ -25,15 +25,15 @@
 #include "ground_query_status.h"
 #include "ground_query_tile_polygons.h"
 
-void btsGroundQueryNavMeshQuery::queryPolygonsInTile(const btsGroundQueryMeshTile* tile, const float* qmin, const float* qmax,
-										 const btsGroundQueryQueryFilter* filter, btsGroundQueryPolyQuery* query) const
+void rgnGroundQueryNavMeshQuery::queryPolygonsInTile(const rgnGroundQueryMeshTile* tile, const float* qmin, const float* qmax,
+										 const rgnGroundQueryQueryFilter* filter, rgnGroundQueryPolyQuery* query) const
 {
-	btsGroundQueryAssert(m_nav);
+	rgnGroundQueryAssert(m_nav);
 	static const int batchSize = 32;
-	btsGroundQueryPolyRef polyRefs[batchSize];
-	btsGroundQueryPoly* polys[batchSize];
+	rgnGroundQueryPolyRef polyRefs[batchSize];
+	rgnGroundQueryPoly* polys[batchSize];
 	int n = 0;
-	auto collect = [&](btsGroundQueryPolyRef reference, btsGroundQueryPoly* polygon)
+	auto collect = [&](rgnGroundQueryPolyRef reference, rgnGroundQueryPoly* polygon)
 	{
 		if (!filter->passFilter(reference, tile, polygon))
 			return true;
@@ -46,36 +46,36 @@ void btsGroundQueryNavMeshQuery::queryPolygonsInTile(const btsGroundQueryMeshTil
 		}
 		return true;
 	};
-	btsGroundQueryVisitTilePolygons(tile, m_nav->getPolyRefBase(tile), qmin, qmax, collect);
+	rgnGroundQueryVisitTilePolygons(tile, m_nav->getPolyRefBase(tile), qmin, qmax, collect);
 
 	// Process the last polygons that didn't make a full batch.
 	if (n > 0)
 		query->process(tile, polys, polyRefs, n);
 }
 
-class btsGroundQueryCollectPolysQuery final : public btsGroundQueryPolyQuery
+class rgnGroundQueryCollectPolysQuery final : public rgnGroundQueryPolyQuery
 {
-	btsGroundQueryPolyRef* m_polys;
+	rgnGroundQueryPolyRef* m_polys;
 	const int m_maxPolys;
 	int m_numCollected{0};
 	bool m_overflow{false};
 
 public:
-	btsGroundQueryCollectPolysQuery(btsGroundQueryPolyRef* polys, const int maxPolys)
+	rgnGroundQueryCollectPolysQuery(rgnGroundQueryPolyRef* polys, const int maxPolys)
 		: m_polys(polys), m_maxPolys(maxPolys)
 	{
 	}
 
-	~btsGroundQueryCollectPolysQuery() override = default;
-	btsGroundQueryCollectPolysQuery(const btsGroundQueryCollectPolysQuery&) = delete;
-	btsGroundQueryCollectPolysQuery& operator=(const btsGroundQueryCollectPolysQuery&) = delete;
-	btsGroundQueryCollectPolysQuery(btsGroundQueryCollectPolysQuery&&) = delete;
-	btsGroundQueryCollectPolysQuery& operator=(btsGroundQueryCollectPolysQuery&&) = delete;
+	~rgnGroundQueryCollectPolysQuery() override = default;
+	rgnGroundQueryCollectPolysQuery(const rgnGroundQueryCollectPolysQuery&) = delete;
+	rgnGroundQueryCollectPolysQuery& operator=(const rgnGroundQueryCollectPolysQuery&) = delete;
+	rgnGroundQueryCollectPolysQuery(rgnGroundQueryCollectPolysQuery&&) = delete;
+	rgnGroundQueryCollectPolysQuery& operator=(rgnGroundQueryCollectPolysQuery&&) = delete;
 
 	int numCollected() const { return m_numCollected; }
 	bool overflowed() const { return m_overflow; }
 
-	void process(const btsGroundQueryMeshTile* tile, btsGroundQueryPoly** polys, btsGroundQueryPolyRef* refs, int count) override
+	void process(const rgnGroundQueryMeshTile* tile, rgnGroundQueryPoly** polys, rgnGroundQueryPolyRef* refs, int count) override
 	{
 		(void)tile;
 		(void)polys;
@@ -88,59 +88,59 @@ public:
 			toCopy = numLeft;
 		}
 
-		std::memcpy(m_polys + m_numCollected, refs, static_cast<std::size_t>(toCopy) * sizeof(btsGroundQueryPolyRef));
+		std::memcpy(m_polys + m_numCollected, refs, static_cast<std::size_t>(toCopy) * sizeof(rgnGroundQueryPolyRef));
 		m_numCollected += toCopy;
 	}
 };
 
 /// @par
 ///
-/// If no polygons are found, the function will return #BTS_GROUND_QUERY_SUCCESS with a
+/// If no polygons are found, the function will return #RGN_GROUND_QUERY_SUCCESS with a
 /// @p polyCount of zero.
 ///
 /// If @p polys is too small to hold the entire result set, then the array will
 /// be filled to capacity. The method of choosing which polygons from the
 /// full set are included in the partial result set is undefined.
 ///
-btsGroundQueryStatus btsGroundQueryNavMeshQuery::queryPolygons(const float* center, const float* halfExtents,
-									   const btsGroundQueryQueryFilter* filter,
-									   btsGroundQueryPolyRef* polys, int* polyCount, const int maxPolys) const
+rgnGroundQueryStatus rgnGroundQueryNavMeshQuery::queryPolygons(const float* center, const float* halfExtents,
+									   const rgnGroundQueryQueryFilter* filter,
+									   rgnGroundQueryPolyRef* polys, int* polyCount, const int maxPolys) const
 {
 	if (!polys || !polyCount || maxPolys < 0)
-		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
+		return RGN_GROUND_QUERY_FAILURE | RGN_GROUND_QUERY_INVALID_PARAM;
 
-	btsGroundQueryCollectPolysQuery collector(polys, maxPolys);
+	rgnGroundQueryCollectPolysQuery collector(polys, maxPolys);
 
-	btsGroundQueryStatus status = queryPolygons(center, halfExtents, filter, &collector);
-	if (btsGroundQueryStatusFailed(status))
+	rgnGroundQueryStatus status = queryPolygons(center, halfExtents, filter, &collector);
+	if (rgnGroundQueryStatusFailed(status))
 		return status;
 
 	*polyCount = collector.numCollected();
-	return collector.overflowed() ? BTS_GROUND_QUERY_SUCCESS | BTS_GROUND_QUERY_BUFFER_TOO_SMALL : BTS_GROUND_QUERY_SUCCESS;
+	return collector.overflowed() ? RGN_GROUND_QUERY_SUCCESS | RGN_GROUND_QUERY_BUFFER_TOO_SMALL : RGN_GROUND_QUERY_SUCCESS;
 }
 
 /// @par
 ///
 /// The query will be invoked with batches of polygons. Polygons passed
 /// to the query have bounding boxes that overlap with the center and halfExtents
-/// passed to this function. The btsGroundQueryPolyQuery::process function is invoked multiple
+/// passed to this function. The rgnGroundQueryPolyQuery::process function is invoked multiple
 /// times until all overlapping polygons have been processed.
 ///
-btsGroundQueryStatus btsGroundQueryNavMeshQuery::queryPolygons(const float* center, const float* halfExtents,
-									   const btsGroundQueryQueryFilter* filter, btsGroundQueryPolyQuery* query) const
+rgnGroundQueryStatus rgnGroundQueryNavMeshQuery::queryPolygons(const float* center, const float* halfExtents,
+									   const rgnGroundQueryQueryFilter* filter, rgnGroundQueryPolyQuery* query) const
 {
-	btsGroundQueryAssert(m_nav);
+	rgnGroundQueryAssert(m_nav);
 
-	if (!center || !btsGroundQueryVisfinite(center) ||
-		!halfExtents || !btsGroundQueryVisfinite(halfExtents) ||
+	if (!center || !rgnGroundQueryVisfinite(center) ||
+		!halfExtents || !rgnGroundQueryVisfinite(halfExtents) ||
 		!filter || !query)
 	{
-		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
+		return RGN_GROUND_QUERY_FAILURE | RGN_GROUND_QUERY_INVALID_PARAM;
 	}
 
 	float bmin[3], bmax[3];
-	btsGroundQueryVsub(bmin, center, halfExtents);
-	btsGroundQueryVadd(bmax, center, halfExtents);
+	rgnGroundQueryVsub(bmin, center, halfExtents);
+	rgnGroundQueryVadd(bmax, center, halfExtents);
 
 	// Find tiles the query touches.
 	int minx = 0;
@@ -151,7 +151,7 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::queryPolygons(const float* cent
 	m_nav->calcTileLoc(bmax, &maxx, &maxy);
 
 	static const int MAX_NEIS = 32;
-	const btsGroundQueryMeshTile* neis[MAX_NEIS];
+	const rgnGroundQueryMeshTile* neis[MAX_NEIS];
 
 	for (int y = miny; y <= maxy; ++y)
 	{
@@ -165,5 +165,5 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::queryPolygons(const float* cent
 		}
 	}
 
-	return BTS_GROUND_QUERY_SUCCESS;
+	return RGN_GROUND_QUERY_SUCCESS;
 }

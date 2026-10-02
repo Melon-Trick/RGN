@@ -1,12 +1,12 @@
-#include <beyond_the_stars/engine/session/execution/action_step.h>
+#include <rgn/engine/session/execution/action_step.h>
 
 #include <optional>
 
-#include "beyond_the_stars/engine/session/navigation_service.h"
-#include "beyond_the_stars/motion/control/movement_controller.h"
-#include "beyond_the_stars/planning/coordination/navigation_reservations.h"
+#include "rgn/engine/session/navigation_service.h"
+#include "rgn/motion/control/movement_controller.h"
+#include "rgn/planning/coordination/navigation_reservations.h"
 
-namespace beyond_the_stars {
+namespace rgn {
 std::optional<NavigationServiceOutput>
 NavigationService::Implementation::ActionStep::admitProposal(MovementCommand& admitted) {
     if (!proposal) {
@@ -45,4 +45,4 @@ NavigationService::Implementation::ActionStep::admitProposal(MovementCommand& ad
     admitted.desiredJerk = (proposal->acceleration - step.state.acceleration) / step.deltaTime;
     return std::nullopt;
 }
-} // namespace beyond_the_stars
+} // namespace rgn

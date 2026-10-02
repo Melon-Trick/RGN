@@ -52,7 +52,7 @@ mapfile -t sources < <(
             (!/^native\/.*\/navigation\/(avoidance\/reciprocal|ground\/(build|query))\// ||
              /\/navigation\/ground\/build\/ground_builder_contours[^/]*\.(cpp|h)$/) &&
             !/^test\/benchmarks\/reports\// &&
-            !/^native\/include\/beyond_the_stars\/(configuration_defaults|navigation\/configuration\/navigation_defaults)\.h$/
+            !/^native\/include\/rgn\/(configuration_defaults|navigation\/configuration\/navigation_defaults)\.h$/
         ' |
         sed "s#^#${repository_root}/#" |
         while IFS= read -r source; do

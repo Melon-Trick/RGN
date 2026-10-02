@@ -1,13 +1,13 @@
-#include <beyond_the_stars/engine/scheduling/navigation_query_scheduler.h>
-#include <beyond_the_stars/engine/scheduling/query/navigation_query_control_block.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <rgn/engine/scheduling/navigation_query_scheduler.h>
+#include <rgn/engine/scheduling/query/navigation_query_control_block.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
 
 #include <chrono>
 #include <memory>
 #include <optional>
 #include <utility>
 
-namespace beyond_the_stars {
+namespace rgn {
 
 NavigationQueryHandle::NavigationQueryHandle(
     std::shared_ptr<runtime_detail::NavigationQueryControlBlock> state)
@@ -41,4 +41,4 @@ std::optional<PathResult> NavigationQueryHandle::result() const {
     return state_ ? state_->result() : std::nullopt;
 }
 
-} // namespace beyond_the_stars
+} // namespace rgn

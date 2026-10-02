@@ -1,12 +1,12 @@
-#include <beyond_the_stars/engine/agents/destination_queue.h>
-#include <beyond_the_stars/engine/navigation_engine.h>
-#include <beyond_the_stars/engine/navigation_engine_scheduler.h>
-#include <beyond_the_stars/engine/navigation_engine_settings.h>
-#include <beyond_the_stars/engine/navigation_engine_types.h>
-#include <beyond_the_stars/framework/memory/retained_memory_budget.h>
-#include <beyond_the_stars/framework/scheduling/priority_work_queue.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <rgn/engine/agents/destination_queue.h>
+#include <rgn/engine/navigation_engine.h>
+#include <rgn/engine/navigation_engine_scheduler.h>
+#include <rgn/engine/navigation_engine_settings.h>
+#include <rgn/engine/navigation_engine_types.h>
+#include <rgn/framework/memory/retained_memory_budget.h>
+#include <rgn/framework/scheduling/priority_work_queue.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
 
 #include <array>
 #include <atomic>
@@ -27,7 +27,7 @@
 #include "allocation_failure.h"
 
 namespace {
-using namespace beyond_the_stars;
+using namespace rgn;
 using engine_detail::AsyncRequestState;
 using engine_detail::NavigationEngineScheduler;
 

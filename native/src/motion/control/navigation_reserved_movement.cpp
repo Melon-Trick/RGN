@@ -1,14 +1,14 @@
-#include <beyond_the_stars/motion/control/controller_step_transaction.h>
-#include <beyond_the_stars/motion/control/movement_controller.h>
-#include <beyond_the_stars/motion/control/navigation_reservation_execution.h>
-#include <beyond_the_stars/motion/control/reservation_wait.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/coordination/navigation_reservations.h>
+#include <rgn/motion/control/controller_step_transaction.h>
+#include <rgn/motion/control/movement_controller.h>
+#include <rgn/motion/control/navigation_reservation_execution.h>
+#include <rgn/motion/control/reservation_wait.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/coordination/navigation_reservations.h>
 
 #include <cmath>
 #include <optional>
 
-namespace beyond_the_stars {
+namespace rgn {
 namespace motion_detail {
 std::optional<MovementCommand>
 stationaryReservationWait(const MovementController& controller,
@@ -95,4 +95,4 @@ NavigationReservedMovement executeReservedMovement(MovementController& controlle
     transaction.commit();
     return result;
 }
-} // namespace beyond_the_stars
+} // namespace rgn

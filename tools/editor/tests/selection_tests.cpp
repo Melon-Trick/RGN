@@ -4,14 +4,14 @@
 #include <string>
 #include <utility>
 
-#include <bts_editor/viewport/selection.h>
+#include <rgn_editor/viewport/selection.h>
 
 #include "assertions.h"
-#include "bts_editor/actors/definition.h"
-#include "bts_editor/scene/document.h"
-#include "bts_editor/scene/editing/scene_edit.h"
+#include "rgn_editor/actors/definition.h"
+#include "rgn_editor/scene/document.h"
+#include "rgn_editor/scene/editing/scene_edit.h"
 namespace {
-using namespace bts_editor;
+using namespace rgn_editor;
 class Host final : public selection::ISelectionHost {
 public:
     Vec3 actorPosition(std::size_t) const override {

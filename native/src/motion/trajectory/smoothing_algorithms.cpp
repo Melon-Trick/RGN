@@ -1,11 +1,11 @@
-#include <beyond_the_stars/framework/dispatch/static_algorithm_table.h>
-#include <beyond_the_stars/motion/trajectory/smoothing_algorithms.h>
+#include <rgn/framework/dispatch/static_algorithm_table.h>
+#include <rgn/motion/trajectory/smoothing_algorithms.h>
 
 #include <array>
 #include <utility>
 
-#include "beyond_the_stars/motion/trajectory/smoothing_mode.h"
-namespace beyond_the_stars::trajectory_detail {
+#include "rgn/motion/trajectory/smoothing_mode.h"
+namespace rgn::trajectory_detail {
 namespace {
 constexpr foundation_detail::StaticAlgorithmTable curves{std::array{
     std::pair{SmoothingCurve::polyline, CurveAlgorithm{polylineTangents, false}},
@@ -26,4 +26,4 @@ KnotOptimizer knotOptimizer(SmoothingOptimizer optimizer) noexcept {
     const auto* selected = optimizers.find(optimizer);
     return selected ? *selected : nullptr;
 }
-} // namespace beyond_the_stars::trajectory_detail
+} // namespace rgn::trajectory_detail

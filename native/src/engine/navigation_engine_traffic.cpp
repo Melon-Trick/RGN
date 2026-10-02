@@ -1,7 +1,7 @@
-#include <beyond_the_stars/engine/navigation_engine_traffic.h>
-#include <beyond_the_stars/engine/session/service_planning.h>
-#include <beyond_the_stars/motion/control/navigation_driven_motion.h>
-#include <beyond_the_stars/planning/coordination/navigation_congestion.h>
+#include <rgn/engine/navigation_engine_traffic.h>
+#include <rgn/engine/session/service_planning.h>
+#include <rgn/motion/control/navigation_driven_motion.h>
+#include <rgn/planning/coordination/navigation_congestion.h>
 
 #include <algorithm>
 #include <exception>
@@ -9,15 +9,15 @@
 #include <new>
 #include <optional>
 
-#include "beyond_the_stars/engine/navigation_engine.h"
-#include "beyond_the_stars/engine/navigation_engine_state.h"
-#include "beyond_the_stars/engine/navigation_engine_types.h"
-#include "beyond_the_stars/engine/session/navigation_service.h"
-#include "beyond_the_stars/motion/control/movement_controller.h"
-#include "beyond_the_stars/motion/control/navigation_traffic_arbitration.h"
-#include "beyond_the_stars/planning/core/navigation_pathing_types.h"
+#include "rgn/engine/navigation_engine.h"
+#include "rgn/engine/navigation_engine_state.h"
+#include "rgn/engine/navigation_engine_types.h"
+#include "rgn/engine/session/navigation_service.h"
+#include "rgn/motion/control/movement_controller.h"
+#include "rgn/motion/control/navigation_traffic_arbitration.h"
+#include "rgn/planning/core/navigation_pathing_types.h"
 
-namespace beyond_the_stars {
+namespace rgn {
 bool NavigationEngine::setTrafficSettings(NavigationEngineAgentHandle agent,
                                           const NavigationTrafficSettings& settings) {
     if (!implementation_ || !settings.valid())
@@ -91,4 +91,4 @@ void updateTraffic(NavigationEngineState& engine,
         runtime.trafficSinceSwitch = 0;
 }
 } // namespace engine_detail
-} // namespace beyond_the_stars
+} // namespace rgn

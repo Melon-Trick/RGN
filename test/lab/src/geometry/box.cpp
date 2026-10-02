@@ -1,6 +1,6 @@
-#include <beyond_the_stars/navigation/foundation/math_constants.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/test_lab/geometry/box.h>
+#include <rgn/navigation/foundation/math_constants.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/test_lab/geometry/box.h>
 
 #include <algorithm>
 #include <array>
@@ -8,7 +8,7 @@
 #include <cstddef>
 #include <limits>
 #include <vector>
-namespace beyond_the_stars::test_lab {
+namespace rgn::test_lab {
 namespace {
 Vec3 rotate(Vec3 point, Vec3 degrees) noexcept {
     const float roll = math::radians(degrees.x);
@@ -85,4 +85,4 @@ void appendBoxGeometry(std::vector<Triangle>& triangles, const StaticBoxSettings
     geometry_detail::addBox(triangles, box, minimum, maximum);
 }
 
-} // namespace beyond_the_stars::test_lab
+} // namespace rgn::test_lab

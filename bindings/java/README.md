@@ -1,8 +1,8 @@
-# BeyondTheStars Java SDK
+# RGN Java SDK
 
 The Java package is a typed Java 25+ facade requiring native ABI 1.121. It uses the
 standard Foreign Function and Memory API and negotiates the versioned native
-dispatch table through `bts_native_get_api`; it has no JNI glue and exposes no
+dispatch table through `rgn_native_get_api`; it has no JNI glue and exposes no
 native pointer.
 
 The per-agent controller's [short physical forecast](../../docs/movement_prediction.md)
@@ -45,11 +45,11 @@ residency, rebuilding and shared queryable tile generations.
 
 ## Package
 
-- JPMS module and root facade: `fr.vriege.beyondthestar`
-- Geometry values: `fr.vriege.beyondthestar.geometry`
-- Navigation domains: `fr.vriege.beyondthestar.navigation.*`
-- Native lifecycle and errors: `fr.vriege.beyondthestar.runtime`
-- Gradle group: `fr.vriege.beyondthestar`
+- JPMS module and root facade: `fr.vriege.rgn`
+- Geometry values: `fr.vriege.rgn.geometry`
+- Navigation domains: `fr.vriege.rgn.navigation.*`
+- Native lifecycle and errors: `fr.vriege.rgn.runtime`
+- Gradle group: `fr.vriege.rgn`
 - Artifact name: `navigation`
 - Current development version: `0.2.0-SNAPSHOT`
 
@@ -86,9 +86,9 @@ Both accept complete immutable policies or configuration callbacks, and share
 intent, state and constrained stepping. Java contains no avoidance solver.
 
 ```java
-import fr.vriege.beyondthestar.geometry.NavigationShape;
-import fr.vriege.beyondthestar.geometry.Vec3;
-import fr.vriege.beyondthestar.navigation.steering.SteeringMode;
+import fr.vriege.rgn.geometry.NavigationShape;
+import fr.vriege.rgn.geometry.Vec3;
+import fr.vriege.rgn.navigation.steering.SteeringMode;
 
 try (var simulation = sdk.createContextSteering(s -> s.timeStep(0.05f).maximumNeighbours(32))) {
     long actor = simulation.addAgent(start, a -> a
@@ -209,7 +209,7 @@ On Windows, from the repository root:
 .\bindings\java\run_tests.ps1
 ```
 
-The runner locates or builds `BeyondTheStars::CAPI` and the native ABI-layout
+The runner locates or builds `RGN::CAPI` and the native ABI-layout
 verifier, compiles every Java source with Java 25 compatibility and
 `-Xlint:all -Werror`, then executes the complete dependency-free contract and
 integration suite against the real DLL. An explicit binary can be selected
@@ -217,8 +217,8 @@ with:
 
 ```powershell
 .\bindings\java\run_tests.ps1 `
-  -NativeLibrary C:\absolute\path\to\beyond_the_stars_c.dll `
-  -AbiLayoutTool C:\absolute\path\to\beyond-the-stars.java-abi-layout.exe `
+  -NativeLibrary C:\absolute\path\to\rgn_c.dll `
+  -AbiLayoutTool C:\absolute\path\to\rgn.java-abi-layout.exe `
   -SkipNativeBuild
 ```
 
@@ -240,7 +240,7 @@ close behavior.
 Applications must enable native access. For the named module:
 
 ```text
---enable-native-access=fr.vriege.beyondthestar
+--enable-native-access=fr.vriege.rgn
 ```
 
 For classpath usage:
@@ -252,25 +252,25 @@ For classpath usage:
 Select a library explicitly in production:
 
 ```java
-BeyondTheStars sdk = BeyondTheStars.load(
-    Path.of("/opt/beyond-the-stars/lib/libbeyond_the_stars_c.so"));
+RGN sdk = RGN.load(
+    Path.of("/opt/rgn/lib/librgn_c.so"));
 ```
 
-For development, `BeyondTheStars.loadDefault()` reads the
-`beyondthestars.native.library` system property, then the
-`BEYOND_THE_STARS_NATIVE_LIBRARY` environment variable, then conventional
+For development, `RGN.loadDefault()` reads the
+`rgn.native.library` system property, then the
+`RGN_NATIVE_LIBRARY` environment variable, then conventional
 repository build paths.
 
 All native owners implement `AutoCloseable`:
 
 ```java
-import fr.vriege.beyondthestar.BeyondTheStars;
-import fr.vriege.beyondthestar.geometry.Bounds3;
-import fr.vriege.beyondthestar.geometry.Vec3;
-import fr.vriege.beyondthestar.navigation.query.NavigationPath;
-import fr.vriege.beyondthestar.navigation.query.PathQuery;
-import fr.vriege.beyondthestar.navigation.world.NavigationVolume;
-import fr.vriege.beyondthestar.navigation.world.VolumeConfig;
+import fr.vriege.rgn.RGN;
+import fr.vriege.rgn.geometry.Bounds3;
+import fr.vriege.rgn.geometry.Vec3;
+import fr.vriege.rgn.navigation.query.NavigationPath;
+import fr.vriege.rgn.navigation.query.PathQuery;
+import fr.vriege.rgn.navigation.world.NavigationVolume;
+import fr.vriege.rgn.navigation.world.VolumeConfig;
 
 Bounds3 bounds = new Bounds3(Vec3.ZERO, new Vec3(32, 32, 8));
 try (NavigationVolume volume = sdk.createVolume(

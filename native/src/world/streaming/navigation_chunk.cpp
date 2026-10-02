@@ -1,8 +1,8 @@
-#include <beyond_the_stars/framework/hashing/hash_mix.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/world/persistence/little_endian_io.h>
-#include <beyond_the_stars/world/streaming/navigation_chunk.h>
-#include <beyond_the_stars/world/volume/volume.h>
+#include <rgn/framework/hashing/hash_mix.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/world/persistence/little_endian_io.h>
+#include <rgn/world/streaming/navigation_chunk.h>
+#include <rgn/world/volume/volume.h>
 
 #include <algorithm>
 #include <array>
@@ -18,9 +18,11 @@
 #include <utility>
 #include <vector>
 
-namespace beyond_the_stars {
+namespace rgn {
 namespace {
-constexpr std::array<char, 8> currentMagic{'B', 'T', 'S', 'C', 'H', 'K', '0', '1'};
+constexpr std::array<char, 8> currentMagic{'R', 'G', 'N', 'C', 'H', 'K', '0', '1'};
+// Read-only compatibility with archives published before the product rename.
+constexpr std::array<char, 8> previousProductMagic{'B', 'T', 'S', 'C', 'H', 'K', '0', '1'};
 constexpr std::array<char, 8> legacyMagic{'N', '3', 'D', 'C', 'H', 'N', 'K', '1'};
 constexpr std::uint32_t currentVersion = 2;
 } // namespace
@@ -159,7 +161,7 @@ std::optional<NavigationChunk> NavigationChunk::deserialize(std::istream& input,
     std::uint32_t volumeCount{};
     if (!reader.bytes(magic))
         return std::nullopt;
-    const bool currentFormat = magic == currentMagic;
+    const bool currentFormat = magic == currentMagic || magic == previousProductMagic;
     const bool legacyFormat = magic == legacyMagic;
     if ((!currentFormat && !legacyFormat) || !reader.u32(version)
         || (currentFormat && version != currentVersion)
@@ -214,4 +216,4 @@ std::optional<NavigationChunk> NavigationChunk::deserialize(std::istream& input,
     return result;
 }
 
-} // namespace beyond_the_stars
+} // namespace rgn

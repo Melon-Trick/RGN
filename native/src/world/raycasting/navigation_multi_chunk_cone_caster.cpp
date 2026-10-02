@@ -1,14 +1,14 @@
-#include <beyond_the_stars/navigation/foundation/math_constants.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/world/raycasting/navigation_multi_chunk_cone_caster.h>
-#include <beyond_the_stars/world/volume/volume.h>
+#include <rgn/navigation/foundation/math_constants.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/world/raycasting/navigation_multi_chunk_cone_caster.h>
+#include <rgn/world/volume/volume.h>
 
 #include <cmath>
 #include <cstddef>
 #include <memory>
 #include <span>
 
-namespace beyond_the_stars {
+namespace rgn {
 
 ConeCastResult castCone(const Volume& volume, const Cone& cone, std::size_t maximumResults) {
     ConeCastResult result;
@@ -76,4 +76,4 @@ NavigationMultiChunkConeCaster::cast(std::span<const std::shared_ptr<const Volum
     return castVolumes(volumes, cone, maximumResults);
 }
 
-} // namespace beyond_the_stars
+} // namespace rgn

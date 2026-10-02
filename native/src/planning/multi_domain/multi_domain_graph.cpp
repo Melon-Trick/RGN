@@ -1,6 +1,6 @@
-#include <beyond_the_stars/planning/core/i_navigation_provider.h>
-#include <beyond_the_stars/planning/multi_domain/multi_domain_graph.h>
-#include <beyond_the_stars/planning/multi_domain/multi_domain_planner.h>
+#include <rgn/planning/core/i_navigation_provider.h>
+#include <rgn/planning/multi_domain/multi_domain_graph.h>
+#include <rgn/planning/multi_domain/multi_domain_planner.h>
 
 #include <algorithm>
 #include <cstddef>
@@ -9,7 +9,7 @@
 #include <utility>
 #include <vector>
 
-namespace beyond_the_stars::multi_domain_detail {
+namespace rgn::multi_domain_detail {
 
 std::vector<NavDomainTransition>
 transitionValues(std::span<const RegisteredTransition> transitions) {
@@ -100,4 +100,4 @@ std::span<const std::size_t> MultiDomainGraph::outgoing(NavProviderId providerId
                                     : std::span<const std::size_t>{found->second};
 }
 
-} // namespace beyond_the_stars::multi_domain_detail
+} // namespace rgn::multi_domain_detail

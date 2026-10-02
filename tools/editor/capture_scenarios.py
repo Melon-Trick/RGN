@@ -18,8 +18,8 @@ def main():
     output = args.output.resolve()
     output.mkdir(parents=True, exist_ok=True)
     suffix = '.exe' if os.name == 'nt' else ''
-    editor = args.build.resolve() / ('beyond-the-stars.editor' + suffix)
-    contracts = args.build.resolve() / ('beyond-the-stars.editor-tests' + suffix)
+    editor = args.build.resolve() / ('rgn.editor' + suffix)
+    contracts = args.build.resolve() / ('rgn.editor-tests' + suffix)
     fixture = ROOT / 'tools/editor/tests/fixtures/imported-plane.json'
     entries = []
 
@@ -31,10 +31,10 @@ def main():
             raise subprocess.CalledProcessError(result.returncode, command, result.stdout, result.stderr)
 
     run('contracts', [contracts, ROOT / 'test/fixtures/recast-v1.6.0/dungeon.obj', fixture, output])
-    run('input-contracts', [args.build.resolve() / ('beyond-the-stars.editor-input-tests' + suffix)])
-    run('report-contracts', [args.build.resolve() / ('beyond-the-stars.editor-report-tests' + suffix),
+    run('input-contracts', [args.build.resolve() / ('rgn.editor-input-tests' + suffix)])
+    run('report-contracts', [args.build.resolve() / ('rgn.editor-report-tests' + suffix),
                             ROOT / 'test/fixtures/recast-v1.6.0/dungeon.obj', output / 'reports'])
-    reporter = args.build.resolve() / ('beyond-the-stars.editor-report' + suffix)
+    reporter = args.build.resolve() / ('rgn.editor-report' + suffix)
     for name in ('ladder', 'jump-authorized'):
         scene = json.loads((output / 'reports' / (name + '.json')).read_text(encoding='utf-8'))
         scene['actors'][0]['behavior'].update(kind=1, cycles=2)

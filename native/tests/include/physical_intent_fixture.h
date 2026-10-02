@@ -1,18 +1,18 @@
 #pragma once
-#include <beyond_the_stars/framework/memory/retained_memory_budget.h>
-#include <beyond_the_stars/motion/agent/agent_profile.h>
-#include <beyond_the_stars/motion/avoidance/avoidance_motion.h>
-#include <beyond_the_stars/motion/avoidance/intents/motion_intent_cache.h>
-#include <beyond_the_stars/motion/avoidance/intents/motion_intent_runtime.h>
-#include <beyond_the_stars/motion/avoidance/physical_avoidance_intents.h>
-#include <beyond_the_stars/motion/constraints/kinematic_velocity_bounds.h>
-#include <beyond_the_stars/motion/control/kinematic_position.h>
-#include <beyond_the_stars/motion/control/movement_controller.h>
-#include <beyond_the_stars/motion/trajectory/motion_plan.h>
-#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/world/geometry/trajectory_constraint.h>
+#include <rgn/framework/memory/retained_memory_budget.h>
+#include <rgn/motion/agent/agent_profile.h>
+#include <rgn/motion/avoidance/avoidance_motion.h>
+#include <rgn/motion/avoidance/intents/motion_intent_cache.h>
+#include <rgn/motion/avoidance/intents/motion_intent_runtime.h>
+#include <rgn/motion/avoidance/physical_avoidance_intents.h>
+#include <rgn/motion/constraints/kinematic_velocity_bounds.h>
+#include <rgn/motion/control/kinematic_position.h>
+#include <rgn/motion/control/movement_controller.h>
+#include <rgn/motion/trajectory/motion_plan.h>
+#include <rgn/navigation/foundation/navigation_domain.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/world/geometry/trajectory_constraint.h>
 
 #include <array>
 #include <atomic>
@@ -26,8 +26,8 @@
 #include <stdexcept>
 #include <utility>
 
-using namespace beyond_the_stars;
-using namespace beyond_the_stars::avoidance_detail;
+using namespace rgn;
+using namespace rgn::avoidance_detail;
 namespace physical_intent_test {
 inline void require(bool condition, const char* message) {
     if (!condition)

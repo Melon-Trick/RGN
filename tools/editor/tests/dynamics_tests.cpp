@@ -1,10 +1,10 @@
-#include <beyond_the_stars/engine/registry/navigation_motion_model_registry.h>
-#include <beyond_the_stars/motion/control/navigation_traffic_arbitration.h>
-#include <beyond_the_stars/motion/models/navigation_motion_driver.h>
-#include <beyond_the_stars/motion/models/navigation_motion_model.h>
-#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
-#include <beyond_the_stars/planning/coordination/navigation_formation.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <rgn/engine/registry/navigation_motion_model_registry.h>
+#include <rgn/motion/control/navigation_traffic_arbitration.h>
+#include <rgn/motion/models/navigation_motion_driver.h>
+#include <rgn/motion/models/navigation_motion_model.h>
+#include <rgn/navigation/foundation/navigation_domain.h>
+#include <rgn/planning/coordination/navigation_formation.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
 
 #include <chrono>
 #include <cstddef>
@@ -17,22 +17,22 @@
 #include <string_view>
 #include <thread>
 
-#include <bts_editor/actors/dynamics.h>
-#include <bts_editor/actors/behavior/behavior.h>
-#include <bts_editor/scene/document.h>
-#include <bts_editor/framework/io/json_file.h>
-#include <bts_editor/reporting/report_io.h>
-#include <bts_editor/reporting/run_report.h>
-#include <bts_editor/runner.h>
-#include <bts_editor/scene/scene_io.h>
-#include <bts_editor/scene/scene_json.h>
-#include <bts_editor/jobs/scene_job.h>
 #include <nlohmann/json.hpp>
+#include <rgn_editor/actors/behavior/behavior.h>
+#include <rgn_editor/actors/dynamics.h>
+#include <rgn_editor/framework/io/json_file.h>
+#include <rgn_editor/jobs/scene_job.h>
+#include <rgn_editor/reporting/report_io.h>
+#include <rgn_editor/reporting/run_report.h>
+#include <rgn_editor/runner.h>
+#include <rgn_editor/scene/document.h>
+#include <rgn_editor/scene/scene_io.h>
+#include <rgn_editor/scene/scene_json.h>
 
 #include "assertions.h"
 namespace {
-using namespace bts_editor;
-using namespace beyond_the_stars;
+using namespace rgn_editor;
+using namespace rgn;
 using editor_tests::require;
 class LiftModel final : public INavigationMotionModel {
 public:

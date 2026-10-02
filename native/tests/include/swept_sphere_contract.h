@@ -1,5 +1,5 @@
 #pragma once
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <rgn/navigation/foundation/navigation_types.h>
 
 #include <algorithm>
 #include <cmath>
@@ -8,8 +8,8 @@
 
 namespace motion_test {
 /// Independent relative-segment oracle for the piecewise linear sphere traces.
-inline bool separatedSweeps(std::span<const beyond_the_stars::Vec3> before,
-                            std::span<const beyond_the_stars::Vec3> after,
+inline bool separatedSweeps(std::span<const rgn::Vec3> before,
+                            std::span<const rgn::Vec3> after,
                             double diameter) {
     if (before.size() != after.size() || !std::isfinite(diameter) || diameter < 0)
         return false;

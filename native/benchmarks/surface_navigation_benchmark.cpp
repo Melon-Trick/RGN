@@ -1,5 +1,5 @@
-#include <beyond_the_stars/framework/memory/retained_memory_budget.h>
-#include <beyond_the_stars/navigation/navigation.h>
+#include <rgn/framework/memory/retained_memory_budget.h>
+#include <rgn/navigation/navigation.h>
 
 #include <algorithm>
 #include <chrono>
@@ -14,9 +14,9 @@
 
 namespace {
 
-beyond_the_stars::TriangleSoup makeGrid(int side) {
-    using beyond_the_stars::Triangle;
-    using beyond_the_stars::Vec3;
+rgn::TriangleSoup makeGrid(int side) {
+    using rgn::Triangle;
+    using rgn::Vec3;
     std::vector<Triangle> triangles;
     triangles.reserve(static_cast<std::size_t>(side) * static_cast<std::size_t>(side) * 2U);
     for (int y = 0; y < side; ++y) {
@@ -29,13 +29,13 @@ beyond_the_stars::TriangleSoup makeGrid(int side) {
             triangles.push_back({lowerLeft, upperRight, upperLeft});
         }
     }
-    return beyond_the_stars::TriangleSoup(std::move(triangles));
+    return rgn::TriangleSoup(std::move(triangles));
 }
 
 } // namespace
 
 int main() {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     using Clock = std::chrono::steady_clock;
 
     constexpr int gridSide = 64;

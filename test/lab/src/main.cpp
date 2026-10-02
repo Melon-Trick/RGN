@@ -1,4 +1,4 @@
-#include <beyond_the_stars/test_lab/lab_runner.h>
+#include <rgn/test_lab/lab_runner.h>
 
 #include <filesystem>
 #include <iostream>
@@ -7,14 +7,14 @@
 namespace {
 
 void printUsage() {
-    std::cout << "Usage: beyond-the-stars.lab --scenario FILE --output DIRECTORY "
+    std::cout << "Usage: rgn.lab --scenario FILE --output DIRECTORY "
                  "[--headless]\n";
 }
 
 } // namespace
 
 int main(int argc, char** argv) {
-    beyond_the_stars::test_lab::LabRunOptions options;
+    rgn::test_lab::LabRunOptions options;
     for (int index = 1; index < argc; ++index) {
         const std::string_view argument(argv[index]);
         if (argument == "--scenario" && index + 1 < argc) {
@@ -36,5 +36,5 @@ int main(int argc, char** argv) {
         printUsage();
         return 2;
     }
-    return beyond_the_stars::test_lab::runLab(options);
+    return rgn::test_lab::runLab(options);
 }

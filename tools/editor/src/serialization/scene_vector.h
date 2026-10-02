@@ -1,5 +1,5 @@
 #pragma once
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <rgn/navigation/foundation/navigation_types.h>
 
 #include <stdexcept>
 
@@ -7,9 +7,9 @@
 
 #include "value_json.h"
 
-namespace bts_editor {
+namespace rgn_editor {
 using Json = nlohmann::json;
-using beyond_the_stars::Vec3;
+using rgn::Vec3;
 inline Json sceneVector(Vec3 value) {
     return jsonValue(value);
 }
@@ -21,4 +21,4 @@ inline Vec3 sceneVector(const Json& value) {
         throw std::runtime_error("Vecteur non fini");
     return result;
 }
-} // namespace bts_editor
+} // namespace rgn_editor

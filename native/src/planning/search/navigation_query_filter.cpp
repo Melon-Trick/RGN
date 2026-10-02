@@ -1,6 +1,6 @@
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/core/query_options.h>
-#include <beyond_the_stars/planning/search/navigation_query_filter.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/query_options.h>
+#include <rgn/planning/search/navigation_query_filter.h>
 
 #include <algorithm>
 #include <cmath>
@@ -9,7 +9,7 @@
 #include <utility>
 #include <vector>
 
-namespace beyond_the_stars {
+namespace rgn {
 
 NavigationCompositeQueryFilter::NavigationCompositeQueryFilter(
     std::vector<std::shared_ptr<const NavigationQueryFilter>> filters)
@@ -47,4 +47,4 @@ float NavigationCompositeQueryFilter::costMultiplier(const Volume& volume,
     return result;
 }
 
-} // namespace beyond_the_stars
+} // namespace rgn

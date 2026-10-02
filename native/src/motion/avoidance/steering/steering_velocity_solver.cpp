@@ -1,10 +1,10 @@
-#include <beyond_the_stars/motion/avoidance/context_steering.h>
-#include <beyond_the_stars/motion/avoidance/local_avoidance.h>
-#include <beyond_the_stars/motion/avoidance/steering/context_steering_model.h>
-#include <beyond_the_stars/motion/avoidance/steering/steering_velocity_solver.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/world/raycasting/navigation_raycaster.h>
-#include <beyond_the_stars/world/volume/volume.h>
+#include <rgn/motion/avoidance/context_steering.h>
+#include <rgn/motion/avoidance/local_avoidance.h>
+#include <rgn/motion/avoidance/steering/context_steering_model.h>
+#include <rgn/motion/avoidance/steering/steering_velocity_solver.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/world/raycasting/navigation_raycaster.h>
+#include <rgn/world/volume/volume.h>
 
 #include <algorithm>
 #include <array>
@@ -14,7 +14,7 @@
 #include <span>
 #include <vector>
 
-namespace beyond_the_stars::steering_detail {
+namespace rgn::steering_detail {
 namespace {
 
 const std::array<Vec3, 26>& sampleDirections() {
@@ -214,4 +214,4 @@ SteeringSelection SteeringVelocitySolver::solve(std::span<const SteeringAgent> a
     return selection;
 }
 
-} // namespace beyond_the_stars::steering_detail
+} // namespace rgn::steering_detail

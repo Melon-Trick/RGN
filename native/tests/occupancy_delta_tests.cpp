@@ -1,4 +1,4 @@
-#include <beyond_the_stars/navigation/navigation.h>
+#include <rgn/navigation/navigation.h>
 
 #include <array>
 #include <cstdint>
@@ -23,10 +23,10 @@ struct ObservedVolume {
     std::array<bool, 512> occupied{};
     std::array<std::uint64_t, 8> masks{};
     std::array<float, 4> clearance{};
-    beyond_the_stars::SvoStats stats;
+    rgn::SvoStats stats;
 };
 
-ObservedVolume observe(const beyond_the_stars::Volume& volume) {
+ObservedVolume observe(const rgn::Volume& volume) {
     ObservedVolume result;
     std::size_t index{};
     for (int z = 0; z < 8; ++z)
@@ -56,7 +56,7 @@ bool identical(const ObservedVolume& first, const ObservedVolume& second) {
 }
 
 bool mutationFailureSweep(unsigned operation, bool shared) {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     std::size_t failures{};
     for (std::size_t ordinal = 0; ordinal < 512; ++ordinal) {
         const auto built = Volume::empty({{0, 0, 0}, {8, 8, 8}}, {1.0F, 0.0F, 100'000});
@@ -128,7 +128,7 @@ bool mutationFailureSweep(unsigned operation, bool shared) {
 } // namespace
 
 int main() {
-    using namespace beyond_the_stars;
+    using namespace rgn;
 
     bool sweeps = true;
     for (unsigned operation = 0; operation < 4; ++operation) {

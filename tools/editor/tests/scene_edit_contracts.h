@@ -1,16 +1,16 @@
 #pragma once
-#include <bts_editor/scene/scene_io.h>
 #include <filesystem>
 #include <vector>
 
-#include <bts_editor/scene/editing/scene_edit.h>
-#include <bts_editor/scene/terrain/terrain_brush.h>
+#include <rgn_editor/scene/editing/scene_edit.h>
+#include <rgn_editor/scene/scene_io.h>
+#include <rgn_editor/scene/terrain/terrain_brush.h>
 
 #include "assertions.h"
 
 namespace editor_tests {
 inline void sceneEditContracts() {
-    using namespace bts_editor;
+    using namespace rgn_editor;
     Document document;
     document.procedural.terrain.amplitude = 0;
     document.generate();
@@ -45,8 +45,8 @@ inline void sceneEditContracts() {
     require(document.baseGeometry().front().a.z > 0 && document.baseGeometry().front().a.z <= 4,
             "flatten brush overshoots altitude");
     require(document.objects().front().transform[14] == 1, "brush deforms parametric objects");
-    std::vector<beyond_the_stars::Triangle> peak{{{0, 0, 3}, {1, 0, 0}, {0, 1, 0}},
-                                                 {{0, 0, 3}, {0, -1, 0}, {1, 0, 0}}};
+    std::vector<rgn::Triangle> peak{{{0, 0, 3}, {1, 0, 0}, {0, 1, 0}},
+                                    {{0, 0, 3}, {0, -1, 0}, {1, 0, 0}}};
     applyTerrainBrush(peak, {}, {2, 1, 0, BrushOperation::smooth});
     require(peak[0].a.z == 0 && peak[0].a == peak[1].a && peak[0].b == peak[1].c,
             "smoothing fails to reduce a peak or cracks shared vertices");
@@ -55,7 +55,7 @@ inline void sceneEditContracts() {
     document.procedural.terrain.octaves = 6;
     document.procedural.terrain.persistence = .7F;
     document.procedural.seed = 123456;
-    const auto path = std::filesystem::temp_directory_path() / "bts-editor-relief.json";
+    const auto path = std::filesystem::temp_directory_path() / "rgn-editor-relief.json";
     saveDocument(document, path);
     const auto loaded = loadDocument(path);
     std::filesystem::remove(path);

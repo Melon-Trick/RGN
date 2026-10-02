@@ -1,13 +1,13 @@
 // SPDX-FileCopyrightText: 2008 University of North Carolina at Chapel Hill
 // SPDX-License-Identifier: Apache-2.0
 // Shared extraction of the historical ORCA plane construction.
-#include <beyond_the_stars/motion/avoidance/reciprocal/physical_modes.h>
+#include <rgn/motion/avoidance/reciprocal/physical_modes.h>
 
 #include <cmath>
 #include <limits>
 #include <plane.h>
 #include <vector3.h>
-namespace beyond_the_stars::avoidance_detail {
+namespace rgn::avoidance_detail {
 Plane orcaMotionPlane(const ReciprocalPair& pair){
     const auto& relativePosition=pair.relativePosition;
     const auto& relativeVelocity=pair.relativeVelocity;
@@ -103,4 +103,4 @@ Vector3 orcaIntentCorrection(const ReciprocalIntent& intent) {
                    && std::isfinite(correction.z())
                ? correction : Vector3{};
 }
-} // namespace beyond_the_stars::avoidance_detail
+} // namespace rgn::avoidance_detail

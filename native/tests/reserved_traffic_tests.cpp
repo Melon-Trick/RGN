@@ -1,9 +1,9 @@
-#include <beyond_the_stars/engine/navigation_engine.h>
-#include <beyond_the_stars/motion/control/navigation_reserved_traffic.h>
-#include <beyond_the_stars/motion/control/traffic_schedule_score.h>
-#include <beyond_the_stars/motion/trajectory/motion_plan.h>
-#include <beyond_the_stars/planning/coordination/navigation_congestion.h>
-#include <beyond_the_stars/world/volume/volume.h>
+#include <rgn/engine/navigation_engine.h>
+#include <rgn/motion/control/navigation_reserved_traffic.h>
+#include <rgn/motion/control/traffic_schedule_score.h>
+#include <rgn/motion/trajectory/motion_plan.h>
+#include <rgn/planning/coordination/navigation_congestion.h>
+#include <rgn/world/volume/volume.h>
 
 #include <array>
 #include <atomic>
@@ -18,22 +18,22 @@
 #include <utility>
 #include <vector>
 
-#include "beyond_the_stars/engine/navigation_engine_types.h"
-#include "beyond_the_stars/motion/actions/navigation_action_system.h"
-#include "beyond_the_stars/motion/agent/agent_profile.h"
-#include "beyond_the_stars/motion/control/movement_controller.h"
-#include "beyond_the_stars/motion/control/navigation_reservation_recovery.h"
-#include "beyond_the_stars/motion/control/navigation_traffic_arbitration.h"
-#include "beyond_the_stars/navigation/foundation/navigation_domain.h"
-#include "beyond_the_stars/navigation/foundation/navigation_types.h"
-#include "beyond_the_stars/planning/coordination/navigation_reservations.h"
-#include "beyond_the_stars/planning/core/navigation_pathing_types.h"
-#include "beyond_the_stars/planning/core/navigation_query_policy.h"
-#include "beyond_the_stars/planning/core/query_options.h"
-#include "beyond_the_stars/world/geometry/trajectory_constraint.h"
+#include "rgn/engine/navigation_engine_types.h"
+#include "rgn/motion/actions/navigation_action_system.h"
+#include "rgn/motion/agent/agent_profile.h"
+#include "rgn/motion/control/movement_controller.h"
+#include "rgn/motion/control/navigation_reservation_recovery.h"
+#include "rgn/motion/control/navigation_traffic_arbitration.h"
+#include "rgn/navigation/foundation/navigation_domain.h"
+#include "rgn/navigation/foundation/navigation_types.h"
+#include "rgn/planning/coordination/navigation_reservations.h"
+#include "rgn/planning/core/navigation_pathing_types.h"
+#include "rgn/planning/core/navigation_query_policy.h"
+#include "rgn/planning/core/query_options.h"
+#include "rgn/world/geometry/trajectory_constraint.h"
 #include "swept_sphere_contract.h"
 
-using namespace beyond_the_stars;
+using namespace rgn;
 namespace {
 constexpr float dt = .03125F;
 void require(bool value, const char* message) {

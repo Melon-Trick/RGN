@@ -1,9 +1,9 @@
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/world/hierarchy/volume_hierarchy.h>
-#include <beyond_the_stars/world/occupancy/volume_occupancy_view.h>
-#include <beyond_the_stars/world/spatial/paged_spatial_map.h>
-#include <beyond_the_stars/world/spatial/spatial_math.h>
-#include <beyond_the_stars/world/volume/volume.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/world/hierarchy/volume_hierarchy.h>
+#include <rgn/world/occupancy/volume_occupancy_view.h>
+#include <rgn/world/spatial/paged_spatial_map.h>
+#include <rgn/world/spatial/spatial_math.h>
+#include <rgn/world/volume/volume.h>
 
 #include <algorithm>
 #include <cstddef>
@@ -14,7 +14,7 @@
 #include <utility>
 #include <vector>
 
-namespace beyond_the_stars::detail {
+namespace rgn::detail {
 namespace {
 // Pack the local XYZ coordinates of an octant (1 bit/axis) or leaf (2 bits/axis).
 // Convert before masking so integer promotions cannot introduce signed shifts.
@@ -193,4 +193,4 @@ const std::vector<std::size_t>& VolumeHierarchy::occupiedNodesPerLayer() const n
     return occupiedNodesPerLayer_;
 }
 
-} // namespace beyond_the_stars::detail
+} // namespace rgn::detail

@@ -1,11 +1,11 @@
-#include <beyond_the_stars/engine/navigation_engine.h>
-#include <beyond_the_stars/native_api.h>
-#include <beyond_the_stars/navigation/navigation.h>
-#include <beyond_the_stars/planning/coordination/navigation_congestion.h>
-#include <beyond_the_stars/planning/coordination/navigation_reservations.h>
-#include <beyond_the_stars/planning/core/navigation_query_policy.h>
-#include <beyond_the_stars/world/geometry/trajectory_constraint.h>
-#include <beyond_the_stars/world/geometry/triangle_soup.h>
+#include <rgn/engine/navigation_engine.h>
+#include <rgn/native_api.h>
+#include <rgn/navigation/navigation.h>
+#include <rgn/planning/coordination/navigation_congestion.h>
+#include <rgn/planning/coordination/navigation_reservations.h>
+#include <rgn/planning/core/navigation_query_policy.h>
+#include <rgn/world/geometry/trajectory_constraint.h>
+#include <rgn/world/geometry/triangle_soup.h>
 
 #include <array>
 #include <atomic>
@@ -21,7 +21,7 @@
 #include <string>
 #include <thread>
 
-using namespace beyond_the_stars;
+using namespace rgn;
 namespace {
 void require(bool value, const char* message) {
     if (!value)
@@ -278,24 +278,24 @@ void engineCongestion(const char* evidence) {
 }
 
 void ffi() {
-    BtsNativeApi api = BTS_NATIVE_API_INIT;
-    require(bts_native_get_api(BTS_NATIVE_ABI_VERSION_MAJOR, &api) == BTS_NAVIGATION_SUCCESS,
+    RgnNativeApi api = RGN_NATIVE_API_INIT;
+    require(rgn_native_get_api(RGN_NATIVE_ABI_VERSION_MAJOR, &api) == RGN_NAVIGATION_SUCCESS,
             "dispatch");
-    BtsReservationSettings settings = BTS_RESERVATION_SETTINGS_INIT;
+    RgnReservationSettings settings = RGN_RESERVATION_SETTINGS_INIT;
     settings.maximum_points = 2;
-    BtsReservations* table{};
+    RgnReservations* table{};
     require(api.reservations_create(&settings, &table) == 0 && table, "C create");
     uint32_t status{};
     require(api.reservations_advance(table, 1, 0, &status) == 0
-                && status == BTS_RESERVATION_SUCCESS,
+                && status == RGN_RESERVATION_SUCCESS,
             "C clock");
-    const BtsTimedPoint points[]{{{0, 0, 0}, 0, 0}, {{1, 0, 0}, 0, 1}};
-    BtsReservationConflict output = BTS_RESERVATION_CONFLICT_INIT;
+    const RgnTimedPoint points[]{{{0, 0, 0}, 0, 0}, {{1, 0, 0}, 0, 1}};
+    RgnReservationConflict output = RGN_RESERVATION_CONFLICT_INIT;
     require(api.reservations_reserve(table, 1, 1, .5F, points, 2, &output) == 0
-                && output.status == BTS_RESERVATION_SUCCESS,
+                && output.status == RGN_RESERVATION_SUCCESS,
             "C reserve");
     require(api.reservations_check(table, 1, 2, .5F, points, 1000000, &output) == 0
-                && output.status == BTS_RESERVATION_BUDGET_EXCEEDED,
+                && output.status == RGN_RESERVATION_BUDGET_EXCEEDED,
             "C refuses oversized buffer before conversion or dereference");
     require(api.reservations_release(table, 1, 1, &status) == 0 && status == 0, "C release");
     api.reservations_destroy(table);

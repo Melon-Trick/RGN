@@ -5,7 +5,7 @@
 
 #include "ground_builder.h"
 
-namespace btsGroundBuildMeshInternal
+namespace rgnGroundBuildMeshInternal
 {
 
 inline constexpr int vertexBucketCount = 1 << 12;
@@ -153,13 +153,13 @@ void mergePolyVerts(unsigned short* pa,
                     unsigned short* tmp,
                     int nvp);
 
-bool canRemoveVertex(btsGroundBuildContext* ctx,
-                     btsGroundBuildPolyMesh& mesh,
+bool canRemoveVertex(rgnGroundBuildContext* ctx,
+                     rgnGroundBuildPolyMesh& mesh,
                      unsigned short rem);
 
-bool removeVertex(btsGroundBuildContext* ctx,
-                  btsGroundBuildPolyMesh& mesh,
+bool removeVertex(rgnGroundBuildContext* ctx,
+                  rgnGroundBuildPolyMesh& mesh,
                   unsigned short rem,
                   int maxTris);
 
-}  // namespace btsGroundBuildMeshInternal
+}  // namespace rgnGroundBuildMeshInternal

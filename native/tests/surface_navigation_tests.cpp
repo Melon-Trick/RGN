@@ -1,9 +1,9 @@
-#include <beyond_the_stars/framework/memory/retained_memory_budget.h>
-#include <beyond_the_stars/navigation/navigation.h>
-#include <beyond_the_stars/navigation/providers/volume_navigation_provider.h>
-#include <beyond_the_stars/planning/core/navigation_corridor.h>
-#include <beyond_the_stars/planning/search/navigation_path_heuristic_calculator.h>
-#include <beyond_the_stars/test/surface_fixture.h>
+#include <rgn/framework/memory/retained_memory_budget.h>
+#include <rgn/navigation/navigation.h>
+#include <rgn/navigation/providers/volume_navigation_provider.h>
+#include <rgn/planning/core/navigation_corridor.h>
+#include <rgn/planning/search/navigation_path_heuristic_calculator.h>
+#include <rgn/test/surface_fixture.h>
 
 #include <array>
 #include <atomic>
@@ -24,10 +24,10 @@ bool require(bool condition, const char* message) {
     return condition;
 }
 
-using beyond_the_stars::test::makeFloorWallCeiling;
+using rgn::test::makeFloorWallCeiling;
 
 bool surfaceScratchAdmission() {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     std::vector<Triangle> triangles;
     for (int y = 0; y < 64; ++y) {
         for (int x = 0; x < 64; ++x) {
@@ -102,7 +102,7 @@ bool surfaceScratchAdmission() {
 } // namespace
 
 int main() {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     bool ok = true;
     ok &= surfaceScratchAdmission();
     const TriangleSoup geometry = makeFloorWallCeiling();

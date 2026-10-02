@@ -1,21 +1,21 @@
-#include <beyond_the_stars/motion/control/movement_controller.h>
-#include <beyond_the_stars/motion/control/navigation_driven_motion.h>
-#include <beyond_the_stars/motion/control/navigation_reservation_execution.h>
-#include <beyond_the_stars/planning/coordination/navigation_reservations.h>
+#include <rgn/motion/control/movement_controller.h>
+#include <rgn/motion/control/navigation_driven_motion.h>
+#include <rgn/motion/control/navigation_reservation_execution.h>
+#include <rgn/planning/coordination/navigation_reservations.h>
 
 #include <cstddef>
 #include <memory>
 #include <optional>
 #include <utility>
 
-#include <bts_editor/action_session.h>
-#include <bts_editor/actors/dynamics.h>
-#include <bts_editor/scene/document.h>
-#include <bts_editor/reporting/run_report.h>
-#include <bts_editor/runner.h>
+#include <rgn_editor/action_session.h>
+#include <rgn_editor/actors/dynamics.h>
+#include <rgn_editor/reporting/run_report.h>
+#include <rgn_editor/runner.h>
+#include <rgn_editor/scene/document.h>
 
-namespace bts_editor {
-using namespace beyond_the_stars;
+namespace rgn_editor {
+using namespace rgn;
 
 // Consume one action-session frame, then admit its actual reserved step before
 // exposing the proposal to command acceptance. Action failure publication stays here.
@@ -69,4 +69,4 @@ bool Runner::prepareActionCommand(std::size_t index,
         actor.status = frame.message;
     return true;
 }
-} // namespace bts_editor
+} // namespace rgn_editor

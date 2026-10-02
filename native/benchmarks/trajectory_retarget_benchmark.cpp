@@ -1,8 +1,8 @@
-#include <beyond_the_stars/motion/trajectory/navigation_trajectory.h>
-#include <beyond_the_stars/motion/trajectory/navigation_trajectory_tracker.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/world/volume/volume.h>
+#include <rgn/motion/trajectory/navigation_trajectory.h>
+#include <rgn/motion/trajectory/navigation_trajectory_tracker.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/world/volume/volume.h>
 
 #include <chrono>
 #include <cstddef>
@@ -11,7 +11,7 @@
 #include <ratio>
 
 int main() {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     const auto volume = Volume::empty({{0, 0, 0}, {8, 8, 4}}, {0.5F, 0, 32'768});
     if (!volume)
         return EXIT_FAILURE;

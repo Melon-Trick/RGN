@@ -1,9 +1,9 @@
 # Données complètes de chemin
 
 L'ABI 1.48 permet de construire et de capturer tous les champs du `Path` C++.
-`bts_navigation_path_create_data` copie une description `BtsNavigationPathData`.
-`bts_navigation_path_capture_data` fournit une copie possédée dont les buffers
-restent valides jusqu'à `bts_navigation_path_data_destroy`, même après destruction
+`rgn_navigation_path_create_data` copie une description `RgnNavigationPathData`.
+`rgn_navigation_path_capture_data` fournit une copie possédée dont les buffers
+restent valides jusqu'à `rgn_navigation_path_data_destroy`, même après destruction
 du chemin source. Initialiser `struct_size` et `struct_version` avant capture.
 Les lecteurs historiques restent disponibles pour les lectures légères.
 

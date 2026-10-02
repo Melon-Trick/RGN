@@ -1,17 +1,17 @@
-#include <beyond_the_stars/motion/trajectory/motion_route_layout.h>
-#include <beyond_the_stars/navigation/foundation/navigation_action.h>
-#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/core/navigation_domain_route.h>
-#include <beyond_the_stars/planning/core/navigation_path.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <rgn/motion/trajectory/motion_route_layout.h>
+#include <rgn/navigation/foundation/navigation_action.h>
+#include <rgn/navigation/foundation/navigation_domain.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/navigation_domain_route.h>
+#include <rgn/planning/core/navigation_path.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
 
 #include <cstddef>
 #include <optional>
 #include <utility>
 #include <vector>
 
-namespace beyond_the_stars::motion_detail {
+namespace rgn::motion_detail {
 
 std::optional<std::vector<ExecutionSpan>> providerExecutionSpans(const Path& path,
                                                                  const DomainSegment& original) {
@@ -107,4 +107,4 @@ std::optional<std::vector<ExecutionSpan>> providerExecutionSpans(const Path& pat
     return spans;
 }
 
-} // namespace beyond_the_stars::motion_detail
+} // namespace rgn::motion_detail

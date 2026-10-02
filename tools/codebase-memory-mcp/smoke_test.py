@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check the real MCP transport and indexed BeyondTheStars symbols."""
+"""Check the real MCP transport and indexed RGN symbols."""
 
 import argparse
 import json
@@ -66,7 +66,7 @@ def main():
 
         try:
             request("initialize", {"protocolVersion": "2024-11-05", "capabilities": {},
-                                   "clientInfo": {"name": "bts-smoke", "version": "1"}})
+                                   "clientInfo": {"name": "rgn-smoke", "version": "1"}})
             process.stdin.write(json.dumps({"jsonrpc": "2.0", "method": "notifications/initialized"}) + "\n")
             process.stdin.flush()
             names = {tool["name"] for tool in request("tools/list", {})["tools"]}

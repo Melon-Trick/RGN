@@ -1,7 +1,7 @@
-#include <beyond_the_stars/engine/navigation_engine.h>
-#include <beyond_the_stars/motion/trajectory/smoothing_mode.h>
-#include <beyond_the_stars/planning/core/query_capabilities.h>
-#include <beyond_the_stars/planning/core/query_options.h>
+#include <rgn/engine/navigation_engine.h>
+#include <rgn/motion/trajectory/smoothing_mode.h>
+#include <rgn/planning/core/query_capabilities.h>
+#include <rgn/planning/core/query_options.h>
 
 #include <algorithm>
 #include <array>
@@ -10,17 +10,17 @@
 #include <imgui.h>
 #include <string>
 
-#include <bts_editor/actors/body.h>
-#include <bts_editor/application.h>
-#include <bts_editor/actors/behavior/behavior.h>
-#include <bts_editor/scene/document.h>
-#include <bts_editor/scene/editing/scene_edit.h>
+#include <rgn_editor/actors/behavior/behavior.h>
+#include <rgn_editor/actors/body.h>
+#include <rgn_editor/application.h>
+#include <rgn_editor/scene/document.h>
+#include <rgn_editor/scene/editing/scene_edit.h>
 
-#include "beyond_the_stars/motion/trajectory/smoothing_settings.h"
-#include "beyond_the_stars/planning/incremental/navigation_compute_backend.h"
-#include "beyond_the_stars/planning/incremental/navigation_incremental_routes.h"
+#include "rgn/motion/trajectory/smoothing_settings.h"
+#include "rgn/planning/incremental/navigation_compute_backend.h"
+#include "rgn/planning/incremental/navigation_incremental_routes.h"
 
-namespace bts_editor {
+namespace rgn_editor {
 namespace {
 void chooseBehavior(Application& app, ActorDefinition& actor, BehaviorKind kind) {
     if (actor.behavior.kind != kind && kind == BehaviorKind::circle)
@@ -144,16 +144,15 @@ void drawActorInspector(Application& app) {
     drawActorDynamics(app, *actor);
     if (ImGui::CollapsingHeader("Recherche et suivi")) {
         const auto capabilities =
-            beyond_the_stars::NavigationEngine::builtinQueryCapabilities(actor->navigationDomain)
-                .value_or(beyond_the_stars::QueryCapabilities{});
-        using Support = beyond_the_stars::QueryFeatureSupport;
+            rgn::NavigationEngine::builtinQueryCapabilities(actor->navigationDomain)
+                .value_or(rgn::QueryCapabilities{});
+        using Support = rgn::QueryFeatureSupport;
         const bool fineSupported =
-            capabilities.support(beyond_the_stars::QueryFeature::retainedFineRouting)
-            == Support::supported;
+            capabilities.support(rgn::QueryFeature::retainedFineRouting) == Support::supported;
         ImGui::BeginDisabled(!fineSupported);
         if (ImGui::Checkbox("Recherche incrementale", &actor->incremental.useFineGraph)) {
             if (actor->incremental.useFineGraph) {
-                actor->query.search.algorithm = beyond_the_stars::SearchAlgorithm::aStar;
+                actor->query.search.algorithm = rgn::SearchAlgorithm::aStar;
                 actor->query.search.allowPartial = false;
             }
             app.changed();
@@ -163,20 +162,17 @@ void drawActorInspector(Application& app) {
             if (ImGui::Combo("Algorithme retenu",
                              &repair,
                              "LPA* inverse (CPU)\0D* Lite (CPU)\0Bellman-Ford par lots\0")) {
-                actor->incremental.algorithm =
-                    static_cast<beyond_the_stars::IncrementalAlgorithm>(repair);
-                if (actor->incremental.algorithm
-                    != beyond_the_stars::IncrementalAlgorithm::batchBellmanFord)
-                    actor->incremental.computeBackend =
-                        beyond_the_stars::NavigationComputeBackend::cpu;
+                actor->incremental.algorithm = static_cast<rgn::IncrementalAlgorithm>(repair);
+                if (actor->incremental.algorithm != rgn::IncrementalAlgorithm::batchBellmanFord)
+                    actor->incremental.computeBackend = rgn::NavigationComputeBackend::cpu;
                 app.changed();
             }
             ImGui::BeginDisabled(actor->incremental.algorithm
-                                 != beyond_the_stars::IncrementalAlgorithm::batchBellmanFord);
+                                 != rgn::IncrementalAlgorithm::batchBellmanFord);
             int backend = static_cast<int>(actor->incremental.computeBackend);
             if (ImGui::Combo("Calcul", &backend, "CPU\0Vulkan\0")) {
                 actor->incremental.computeBackend =
-                    static_cast<beyond_the_stars::NavigationComputeBackend>(backend);
+                    static_cast<rgn::NavigationComputeBackend>(backend);
                 app.changed();
             }
             ImGui::EndDisabled();
@@ -202,7 +198,7 @@ void drawActorInspector(Application& app) {
         const auto label = [&](int choice) {
             if (choice < 0 || choice >= static_cast<int>(names.size()))
                 return "Invalide";
-            return capabilities.support(static_cast<beyond_the_stars::SearchAlgorithm>(choice))
+            return capabilities.support(static_cast<rgn::SearchAlgorithm>(choice))
                            == Support::adapted
                        ? adaptedNames[static_cast<std::size_t>(choice)]
                        : names[static_cast<std::size_t>(choice)];
@@ -210,20 +206,19 @@ void drawActorInspector(Application& app) {
         if (ImGui::BeginCombo("Algorithme", label(algorithm))) {
             for (int choice = 0; choice < static_cast<int>(names.size()); ++choice) {
                 const auto support =
-                    capabilities.support(static_cast<beyond_the_stars::SearchAlgorithm>(choice));
+                    capabilities.support(static_cast<rgn::SearchAlgorithm>(choice));
                 ImGui::BeginDisabled(
                     support == Support::unavailable || support == Support::unknown
                     || (actor->incremental.useFineGraph && choice != 0 && choice != 4));
                 if (ImGui::Selectable(label(choice), choice == algorithm)) {
-                    actor->query.search.algorithm =
-                        static_cast<beyond_the_stars::SearchAlgorithm>(choice);
+                    actor->query.search.algorithm = static_cast<rgn::SearchAlgorithm>(choice);
                     app.changed();
                 }
                 ImGui::EndDisabled();
             }
             ImGui::EndCombo();
         }
-        ImGui::BeginDisabled(capabilities.support(beyond_the_stars::QueryFeature::shortcut)
+        ImGui::BeginDisabled(capabilities.support(rgn::QueryFeature::shortcut)
                              != Support::supported);
         if (ImGui::Checkbox("Raccourcir le trajet", &actor->query.postProcessing.shortcutPath))
             app.changed();
@@ -284,7 +279,7 @@ void drawActorInspector(Application& app) {
     }
     if (ImGui::CollapsingHeader("Lissage")) {
         auto& smoothing = actor->controller.motionPlan.smoothing;
-        using namespace beyond_the_stars;
+        using namespace rgn;
         int curve = static_cast<int>(smoothingCurve(smoothing.mode));
         int optimizer = static_cast<int>(smoothingOptimizer(smoothing.mode));
         if (ImGui::Combo(
@@ -396,4 +391,4 @@ void drawActorInspector(Application& app) {
         }
     }
 }
-} // namespace bts_editor
+} // namespace rgn_editor

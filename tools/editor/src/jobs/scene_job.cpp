@@ -7,22 +7,22 @@
 #include <stdexcept>
 #include <utility>
 
-#include <bts_editor/jobs/scene_job.h>
-#include <bts_editor/scene/scene_io.h>
-#include <bts_editor/timing.h>
+#include <rgn_editor/jobs/scene_job.h>
+#include <rgn_editor/scene/scene_io.h>
+#include <rgn_editor/timing.h>
 
-#include "beyond_the_stars/engine/registry/navigation_motion_model_registry.h"
-#include "bts_editor/jobs/scene_preparation.h"
-#include "bts_editor/retained_routing.h"
-#include "bts_editor/runner_continuation.h"
-namespace bts_editor {
+#include "rgn/engine/registry/navigation_motion_model_registry.h"
+#include "rgn_editor/jobs/scene_preparation.h"
+#include "rgn_editor/retained_routing.h"
+#include "rgn_editor/runner_continuation.h"
+namespace rgn_editor {
 SceneJob::SceneJob(std::shared_ptr<const IScenePreparer> preparer)
     : preparer_(std::move(preparer)) {
     if (!preparer_)
         throw std::invalid_argument("Scene preparation strategy is required");
 }
 bool SceneJob::build(const Document& document,
-                     std::shared_ptr<beyond_the_stars::NavigationMotionModelRegistry> models,
+                     std::shared_ptr<rgn::NavigationMotionModelRegistry> models,
                      RunnerRoutingCache routing) {
     if (active())
         return false;
@@ -38,10 +38,9 @@ bool SceneJob::build(const Document& document,
             return preparer->prepare(std::move(request), cancellation);
         });
 }
-bool SceneJob::continueBuild(
-    const Document& document,
-    RunnerContinuation continuation,
-    std::shared_ptr<beyond_the_stars::NavigationMotionModelRegistry> models) {
+bool SceneJob::continueBuild(const Document& document,
+                             RunnerContinuation continuation,
+                             std::shared_ptr<rgn::NavigationMotionModelRegistry> models) {
     if (active())
         return false;
     return pending_.start([preparer = preparer_,
@@ -57,7 +56,7 @@ bool SceneJob::continueBuild(
 }
 bool SceneJob::import(const std::filesystem::path& path,
                       std::uint64_t revision,
-                      std::shared_ptr<beyond_the_stars::NavigationMotionModelRegistry> models) {
+                      std::shared_ptr<rgn::NavigationMotionModelRegistry> models) {
     if (active())
         return false;
     return pending_.start([preparer = preparer_, path, revision, models = std::move(models)](
@@ -80,4 +79,4 @@ bool SceneJob::import(const std::filesystem::path& path,
 std::optional<PreparedScene> SceneJob::poll() {
     return pending_.poll();
 }
-} // namespace bts_editor
+} // namespace rgn_editor

@@ -1,5 +1,5 @@
-#include <beyond_the_stars/planning/coordination/navigation_congestion.h>
-#include <beyond_the_stars/test_lab/scenario.h>
+#include <rgn/planning/coordination/navigation_congestion.h>
+#include <rgn/test_lab/scenario.h>
 
 #include <algorithm>
 #include <cmath>
@@ -10,13 +10,13 @@
 #include <utility>
 #include <vector>
 
-#include <bts_editor/actors/serialization/actor_codec.h>
-#include <bts_editor/scene/document.h>
-#include <bts_editor/scene/scene_json.h>
-#include <bts_editor/geometry/scene_object.h>
-#include <bts_editor/view/layer_catalog.h>
 #include <nlohmann/json.hpp>
 #include <nlohmann/json_fwd.hpp>
+#include <rgn_editor/actors/serialization/actor_codec.h>
+#include <rgn_editor/geometry/scene_object.h>
+#include <rgn_editor/scene/document.h>
+#include <rgn_editor/scene/scene_json.h>
+#include <rgn_editor/view/layer_catalog.h>
 
 #include "../../serialization/avoidance_intents_json.h"
 #include "../../serialization/avoidance_motion_json.h"
@@ -26,7 +26,7 @@
 #include "../../serialization/scene_vector.h"
 #include "../../serialization/settings_json.h" // IWYU pragma: keep -- ADL serializers for native policy values.
 #include "scene_codec.h"
-namespace bts_editor {
+namespace rgn_editor {
 using Json = nlohmann::json;
 namespace {
 void readGeometry(const Json& data, Document& result) {
@@ -130,8 +130,7 @@ void readTraffic(const Json& data, Document& result) {
         const auto& traffic = data.at("traffic");
         result.trafficEnabled = traffic.value("enabled", false);
         if (traffic.contains("group_routing"))
-            result.groupTraffic =
-                traffic.at("group_routing").get<beyond_the_stars::NavigationTrafficSettings>();
+            result.groupTraffic = traffic.at("group_routing").get<rgn::NavigationTrafficSettings>();
         if (!result.groupTraffic.valid())
             throw std::runtime_error("Configuration de trafic collectif invalide");
         result.trafficPadding = traffic.value("padding", 1.F);
@@ -139,9 +138,9 @@ void readTraffic(const Json& data, Document& result) {
         result.trafficInterval = traffic.value("interval_seconds", .25);
         if (traffic.contains("settings"))
             result.trafficSettings =
-                traffic.at("settings").get<beyond_the_stars::NavigationCongestionSettings>();
+                traffic.at("settings").get<rgn::NavigationCongestionSettings>();
         if (!result.trafficSettings.valid()
-            || result.trafficSettings.scope != beyond_the_stars::CongestionScope::world
+            || result.trafficSettings.scope != rgn::CongestionScope::world
             || !std::isfinite(result.trafficPadding) || result.trafficPadding < 0
             || !std::isfinite(result.trafficPressure) || result.trafficPressure < 0
             || !std::isfinite(result.trafficInterval) || result.trafficInterval <= 0)
@@ -153,7 +152,7 @@ void readNavigation(const Json& data, Document& result) {
     result.ground.cellHeight = data.value("cell_height", .2F);
     result.ground.maximumGeneratedLinks = data.value("maximum_links", std::size_t{});
     if (data.contains("ground"))
-        result.ground = data.at("ground").get<beyond_the_stars::GroundBuildSettings>();
+        result.ground = data.at("ground").get<rgn::GroundBuildSettings>();
     if (!data.contains("ground") || !data.at("ground").contains("maximumInspectionCells"))
         result.ground.maximumInspectionCells = 100'000;
     if (data.contains("inspection")) {
@@ -204,4 +203,4 @@ void decodeEditorScene(const Json& data, Document& result) {
     readActors(data, result, legacyFlight);
     readView(data, result);
 }
-} // namespace bts_editor
+} // namespace rgn_editor

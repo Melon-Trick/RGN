@@ -1,11 +1,11 @@
-#include <beyond_the_stars/motion/trajectory/navigation_trajectory.h>
-#include <beyond_the_stars/motion/trajectory/smoothing_settings.h>
-#include <beyond_the_stars/motion/trajectory/smoothing_strategy.h>
-#include <beyond_the_stars/native_api.h>
-#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/world/geometry/trajectory_constraint.h>
+#include <rgn/motion/trajectory/navigation_trajectory.h>
+#include <rgn/motion/trajectory/smoothing_settings.h>
+#include <rgn/motion/trajectory/smoothing_strategy.h>
+#include <rgn/native_api.h>
+#include <rgn/navigation/foundation/navigation_domain.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/world/geometry/trajectory_constraint.h>
 
 #include <algorithm>
 #include <cstddef>
@@ -20,7 +20,7 @@
 #include <stdexcept>
 
 namespace {
-using namespace beyond_the_stars;
+using namespace rgn;
 void check(bool value, const char* message) {
     if (!value)
         throw std::runtime_error(message);
@@ -142,75 +142,75 @@ void contracts(std::ostream& output) {
 struct Owner {
     int references{}, calls{};
 };
-void BTS_NATIVE_CALL retain(void* data) {
+void RGN_NATIVE_CALL retain(void* data) {
     ++static_cast<Owner*>(data)->references;
 }
-void BTS_NATIVE_CALL release(void* data) {
+void RGN_NATIVE_CALL release(void* data) {
     --static_cast<Owner*>(data)->references;
 }
-BtsNavigationStatus BTS_NATIVE_CALL propose(void* data,
-                                            const BtsSmoothingContext* context,
-                                            BtsVec3*) {
+RgnNavigationStatus RGN_NATIVE_CALL propose(void* data,
+                                            const RgnSmoothingContext* context,
+                                            RgnVec3*) {
     ++static_cast<Owner*>(data)->calls;
-    return context->knot_count >= 2 && context->domain != 0 ? BTS_NAVIGATION_SUCCESS
-                                                            : BTS_NAVIGATION_INVALID_ARGUMENT;
+    return context->knot_count >= 2 && context->domain != 0 ? RGN_NAVIGATION_SUCCESS
+                                                            : RGN_NAVIGATION_INVALID_ARGUMENT;
 }
 void cOwnership() {
     Owner owner;
-    BtsSmoothingStrategySettings settings = BTS_SMOOTHING_STRATEGY_SETTINGS_INIT;
+    RgnSmoothingStrategySettings settings = RGN_SMOOTHING_STRATEGY_SETTINGS_INIT;
     settings.user_data = &owner;
     settings.propose = propose;
     settings.retain = retain;
     settings.release = release;
-    BtsSmoothingStrategy* strategy{};
-    check(bts_smoothing_strategy_create(&settings, &strategy) == BTS_NAVIGATION_SUCCESS
+    RgnSmoothingStrategy* strategy{};
+    check(rgn_smoothing_strategy_create(&settings, &strategy) == RGN_NAVIGATION_SUCCESS
               && owner.references == 1,
           "C smoother ownership creation");
-    BtsNavigationVolumeCreateInfo config = BTS_NAVIGATION_VOLUME_CREATE_INFO_INIT;
+    RgnNavigationVolumeCreateInfo config = RGN_NAVIGATION_VOLUME_CREATE_INFO_INIT;
     config.bounds = {{0, 0, 0}, {8, 8, 8}};
-    BtsNavigationVolume* volume{};
-    check(bts_navigation_volume_create(&config, &volume) == BTS_NAVIGATION_SUCCESS, "C volume");
-    BtsNavigationPathQuery query = BTS_NAVIGATION_PATH_QUERY_INIT;
+    RgnNavigationVolume* volume{};
+    check(rgn_navigation_volume_create(&config, &volume) == RGN_NAVIGATION_SUCCESS, "C volume");
+    RgnNavigationPathQuery query = RGN_NAVIGATION_PATH_QUERY_INIT;
     query.start = {2, 2, 2};
     query.goal = {6, 6, 6};
-    BtsNavigationPath* path{};
-    check(bts_navigation_path_find(volume, &query, &path) == BTS_NAVIGATION_SUCCESS, "C path");
-    BtsNavigationTrajectorySettings fitting = BTS_NAVIGATION_TRAJECTORY_SETTINGS_INIT;
-    BtsSmoothingSettings smoothing = BTS_SMOOTHING_SETTINGS_INIT;
-    BtsNavigationTrajectory* trajectory{};
-    check(bts_navigation_trajectory_create_custom(
+    RgnNavigationPath* path{};
+    check(rgn_navigation_path_find(volume, &query, &path) == RGN_NAVIGATION_SUCCESS, "C path");
+    RgnNavigationTrajectorySettings fitting = RGN_NAVIGATION_TRAJECTORY_SETTINGS_INIT;
+    RgnSmoothingSettings smoothing = RGN_SMOOTHING_SETTINGS_INIT;
+    RgnNavigationTrajectory* trajectory{};
+    check(rgn_navigation_trajectory_create_custom(
               path, volume, &fitting, &smoothing, strategy, &trajectory)
-                  == BTS_NAVIGATION_SUCCESS
+                  == RGN_NAVIGATION_SUCCESS
               && owner.calls == 1,
           "C host fit");
-    BtsNavigationAgentProfile agent = BTS_NAVIGATION_AGENT_PROFILE_INIT;
-    BtsMovementControllerSettings movement = BTS_MOVEMENT_CONTROLLER_SETTINGS_INIT;
+    RgnNavigationAgentProfile agent = RGN_NAVIGATION_AGENT_PROFILE_INIT;
+    RgnMovementControllerSettings movement = RGN_MOVEMENT_CONTROLLER_SETTINGS_INIT;
     movement.custom_smoothing = strategy;
-    BtsMovementController *controller{}, *legacy{};
-    check(bts_movement_controller_create(&agent, &movement, &controller) == BTS_NAVIGATION_SUCCESS,
+    RgnMovementController *controller{}, *legacy{};
+    check(rgn_movement_controller_create(&agent, &movement, &controller) == RGN_NAVIGATION_SUCCESS,
           "C controller custom settings");
     movement.struct_size =
-        static_cast<std::uint32_t>(offsetof(BtsMovementControllerSettings, custom_smoothing));
-    check(bts_movement_controller_create(&agent, &movement, &legacy) == BTS_NAVIGATION_SUCCESS,
+        static_cast<std::uint32_t>(offsetof(RgnMovementControllerSettings, custom_smoothing));
+    check(rgn_movement_controller_create(&agent, &movement, &legacy) == RGN_NAVIGATION_SUCCESS,
           "legacy controller prefix rejected");
     ++movement.struct_size;
-    BtsMovementController* truncated{};
-    check(bts_movement_controller_create(&agent, &movement, &truncated)
-                  == BTS_NAVIGATION_INVALID_ARGUMENT
+    RgnMovementController* truncated{};
+    check(rgn_movement_controller_create(&agent, &movement, &truncated)
+                  == RGN_NAVIGATION_INVALID_ARGUMENT
               && !truncated,
           "truncated controller tail accepted");
-    bts_smoothing_strategy_destroy(strategy);
+    rgn_smoothing_strategy_destroy(strategy);
     check(owner.references == 1, "trajectory did not retain host owner");
-    bts_navigation_trajectory_destroy(trajectory);
+    rgn_navigation_trajectory_destroy(trajectory);
     check(owner.references == 1, "controller lost host owner");
-    bts_movement_controller_destroy(controller);
+    rgn_movement_controller_destroy(controller);
     check(owner.references == 0, "legacy prefix retained the new tail or controller leaked owner");
-    bts_movement_controller_destroy(legacy);
-    bts_navigation_path_destroy(path);
-    bts_navigation_volume_destroy(volume);
+    rgn_movement_controller_destroy(legacy);
+    rgn_navigation_path_destroy(path);
+    rgn_navigation_volume_destroy(volume);
     settings.release = nullptr;
     strategy = nullptr;
-    check(bts_smoothing_strategy_create(&settings, &strategy) == BTS_NAVIGATION_INVALID_ARGUMENT
+    check(rgn_smoothing_strategy_create(&settings, &strategy) == RGN_NAVIGATION_INVALID_ARGUMENT
               && !strategy,
           "unpaired ownership accepted");
 }

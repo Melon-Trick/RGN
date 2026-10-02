@@ -1,9 +1,9 @@
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/world/clearance/distance_propagation.h>
-#include <beyond_the_stars/world/clearance/volume_clearance_field.h>
-#include <beyond_the_stars/world/geometry/voxel_grid_geometry.h>
-#include <beyond_the_stars/world/occupancy/volume_occupancy_view.h>
-#include <beyond_the_stars/world/volume/volume.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/world/clearance/distance_propagation.h>
+#include <rgn/world/clearance/volume_clearance_field.h>
+#include <rgn/world/geometry/voxel_grid_geometry.h>
+#include <rgn/world/occupancy/volume_occupancy_view.h>
+#include <rgn/world/volume/volume.h>
 
 #include <algorithm>
 #include <cmath>
@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace beyond_the_stars::detail {
+namespace rgn::detail {
 namespace {
 
 bool intervalsOverlap(std::int64_t firstMinimum,
@@ -334,4 +334,4 @@ ClearanceFieldStats VolumeClearanceField::stats() const {
             propagationEnabled};
 }
 
-} // namespace beyond_the_stars::detail
+} // namespace rgn::detail

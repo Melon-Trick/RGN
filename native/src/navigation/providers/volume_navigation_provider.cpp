@@ -1,16 +1,16 @@
-#include <beyond_the_stars/navigation/foundation/inspection_writer.h>
-#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
-#include <beyond_the_stars/navigation/foundation/navigation_inspection.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/providers/volume_navigation_provider.h>
-#include <beyond_the_stars/navigation/providers/volume_query_capabilities.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/planning/core/navigation_planner.h>
-#include <beyond_the_stars/planning/core/query_capabilities.h>
-#include <beyond_the_stars/planning/core/query_options.h>
-#include <beyond_the_stars/world/geometry/trajectory_constraint.h>
-#include <beyond_the_stars/world/spatial/spatial_math.h>
-#include <beyond_the_stars/world/volume/volume.h>
+#include <rgn/navigation/foundation/inspection_writer.h>
+#include <rgn/navigation/foundation/navigation_domain.h>
+#include <rgn/navigation/foundation/navigation_inspection.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/navigation/providers/volume_navigation_provider.h>
+#include <rgn/navigation/providers/volume_query_capabilities.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/navigation_planner.h>
+#include <rgn/planning/core/query_capabilities.h>
+#include <rgn/planning/core/query_options.h>
+#include <rgn/world/geometry/trajectory_constraint.h>
+#include <rgn/world/spatial/spatial_math.h>
+#include <rgn/world/volume/volume.h>
 
 #include <algorithm>
 #include <bit>
@@ -19,7 +19,7 @@
 #include <optional>
 #include <utility>
 
-namespace beyond_the_stars {
+namespace rgn {
 
 QueryCapabilities VolumeNavigationProvider::queryCapabilities() const noexcept {
     return navigation_detail::volumeQueryCapabilities();
@@ -164,4 +164,4 @@ VolumeNavigationProvider::findPath(Vec3 start, Vec3 goal, const QueryOptions& op
     return NavigationPlanner::findPath(*volume_, start, goal, options);
 }
 
-} // namespace beyond_the_stars
+} // namespace rgn

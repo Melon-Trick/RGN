@@ -11,29 +11,29 @@ class JavaTransportTests(unittest.TestCase):
 
     def test_memory_cannot_import_domain_policy(self):
         self.assertTrue(check({"internal/framework/memory/Bad.java":
-                               "import fr.vriege.beyondthestar.navigation.AgentProfile;"}))
+                               "import fr.vriege.rgn.navigation.AgentProfile;"}))
 
     def test_qualified_reference_cannot_bypass_boundary(self):
         self.assertTrue(check({"internal/framework/memory/Bad.java":
-                               "var value = fr.vriege.beyondthestar.internal.NativeFunctions.class;"}))
+                               "var value = fr.vriege.rgn.internal.NativeFunctions.class;"}))
 
     def test_layout_and_documentation_remain_allowed(self):
         self.assertEqual(check({"internal/framework/memory/Good.java": """
-            package fr.vriege.beyondthestar.internal.framework.memory;
-            import fr.vriege.beyondthestar.internal.framework.abi.NativeAbi;
-            import static fr.vriege.beyondthestar.internal.framework.abi.NativeAbi.StructureHeader.SIZE;
-            // fr.vriege.beyondthestar.navigation.AgentProfile
-            String example = "fr.vriege.beyondthestar.internal.NativeFunctions";
+            package fr.vriege.rgn.internal.framework.memory;
+            import fr.vriege.rgn.internal.framework.abi.NativeAbi;
+            import static fr.vriege.rgn.internal.framework.abi.NativeAbi.StructureHeader.SIZE;
+            // fr.vriege.rgn.navigation.AgentProfile
+            String example = "fr.vriege.rgn.internal.NativeFunctions";
         """}), [])
 
     def test_geometry_cannot_depend_on_navigation(self):
         self.assertTrue(check({"internal/geometry/NativeGeometry.java":
-                               "import fr.vriege.beyondthestar.navigation.ground.GroundNavigation;"}))
+                               "import fr.vriege.rgn.navigation.ground.GroundNavigation;"}))
 
     def test_aggregate_and_public_internal_packages_are_rejected(self):
         self.assertTrue(check({"internal/NativeMemory.java": "class NativeMemory {}"}))
         self.assertTrue(check({"module-info.java":
-                               "exports fr.vriege.beyondthestar.internal.framework.memory;"}))
+                               "exports fr.vriege.rgn.internal.framework.memory;"}))
 
     def test_flat_and_unknown_packages_are_rejected(self):
         policy = {"framework.abi": []}
@@ -42,7 +42,7 @@ class JavaTransportTests(unittest.TestCase):
 
     def test_feature_cannot_acquire_undeclared_dependency(self):
         source = {"internal/first/Adapter.java":
-                  "import static fr.vriege.beyondthestar.internal.second.Adapter.KEY;"}
+                  "import static fr.vriege.rgn.internal.second.Adapter.KEY;"}
         self.assertTrue(check(source, {"first": [], "second": []}))
         self.assertEqual(check(source, {"first": ["second"], "second": []}), [])
 
@@ -57,7 +57,7 @@ class JavaTransportTests(unittest.TestCase):
     def test_ownership_and_loading_do_not_depend_on_native_resources(self):
         for owner in ("ownership", "loading", "abi", "invocation"):
             self.assertTrue(check({f"internal/framework/{owner}/Helper.java":
-                                   "import fr.vriege.beyondthestar.runtime.NativeResource;"}))
+                                   "import fr.vriege.rgn.runtime.NativeResource;"}))
 
 
 if __name__ == "__main__":

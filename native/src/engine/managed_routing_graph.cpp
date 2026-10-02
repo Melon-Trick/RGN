@@ -1,7 +1,7 @@
-#include <beyond_the_stars/engine/managed_navigation_provider.h>
-#include <beyond_the_stars/planning/core/query_capabilities.h>
-#include <beyond_the_stars/planning/core/query_interruption.h>
-#include <beyond_the_stars/planning/incremental/navigation_provider_graph.h>
+#include <rgn/engine/managed_navigation_provider.h>
+#include <rgn/planning/core/query_capabilities.h>
+#include <rgn/planning/core/query_interruption.h>
+#include <rgn/planning/incremental/navigation_provider_graph.h>
 
 #include <cstddef>
 #include <memory>
@@ -10,15 +10,15 @@
 #include <utility>
 #include <vector>
 
-#include "beyond_the_stars/framework/memory/retained_memory_budget.h"
-#include "beyond_the_stars/navigation/foundation/navigation_topology.h"
-#include "beyond_the_stars/navigation/foundation/navigation_types.h"
-#include "beyond_the_stars/planning/core/i_navigation_provider.h"
-#include "beyond_the_stars/planning/core/navigation_pathing_types.h"
-#include "beyond_the_stars/planning/core/query_options.h"
-#include "beyond_the_stars/world/topology/navigation_connectivity_graph.h"
+#include "rgn/framework/memory/retained_memory_budget.h"
+#include "rgn/navigation/foundation/navigation_topology.h"
+#include "rgn/navigation/foundation/navigation_types.h"
+#include "rgn/planning/core/i_navigation_provider.h"
+#include "rgn/planning/core/navigation_pathing_types.h"
+#include "rgn/planning/core/query_options.h"
+#include "rgn/world/topology/navigation_connectivity_graph.h"
 
-namespace beyond_the_stars::engine_detail {
+namespace rgn::engine_detail {
 struct ManagedNavigationProvider::RoutingGraph final : NavigationProviderGraph {
     std::shared_ptr<const NavigationProviderGraph> source;
     std::shared_ptr<NavigationRetentionState> budget;
@@ -95,4 +95,4 @@ ManagedNavigationProvider::captureRoutingGraph(const QueryOptions& options,
         std::move(capture.graph), budget_, policy_.traversalCostScale, std::move(*lease));
     return capture;
 }
-} // namespace beyond_the_stars::engine_detail
+} // namespace rgn::engine_detail

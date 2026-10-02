@@ -5,18 +5,18 @@
 #include <stdexcept>
 #include <vector>
 
-#include <bts_editor/rendering/scene_renderer.h>
+#include <rgn_editor/rendering/scene_renderer.h>
 
 #include "assertions.h"
-#include "beyond_the_stars/navigation/foundation/navigation_inspection.h"
-#include "beyond_the_stars/planning/coordination/navigation_congestion.h"
-#include "bts_editor/actors/definition.h"
-#include "bts_editor/view/view_options.h"
+#include "rgn/navigation/foundation/navigation_inspection.h"
+#include "rgn/planning/coordination/navigation_congestion.h"
+#include "rgn_editor/actors/definition.h"
+#include "rgn_editor/view/view_options.h"
 
 namespace {
-using namespace bts_editor;
-using namespace bts_editor::rendering;
-using namespace beyond_the_stars;
+using namespace rgn_editor;
+using namespace rgn_editor::rendering;
+using namespace rgn;
 using editor_tests::require;
 class RecordingSink final : public IRenderSink {
 public:

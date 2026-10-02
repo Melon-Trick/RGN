@@ -1,4 +1,4 @@
-#include <beyond_the_stars/navigation/navigation.h>
+#include <rgn/navigation/navigation.h>
 
 #include <cstdlib>
 #include <iostream>
@@ -18,7 +18,7 @@ bool require(bool condition, const char* message) {
 } // namespace
 
 int main() {
-    using namespace beyond_the_stars;
+    using namespace rgn;
 
     using SnapshotPointer = decltype(std::declval<const Volume&>().immutableSnapshot());
     static_assert(std::is_same_v<SnapshotPointer, std::shared_ptr<const Volume>>);

@@ -1,19 +1,19 @@
-#include <beyond_the_stars/ffi/framework/transport/error_boundary.h>
-#include <beyond_the_stars/ffi/framework/transport/structure_access.h>
-#include <beyond_the_stars/native_api.h>
-#if defined(BEYONDTHESTARS_HAS_GROUND)
-    #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
+#include <rgn/ffi/framework/transport/error_boundary.h>
+#include <rgn/ffi/framework/transport/structure_access.h>
+#include <rgn/native_api.h>
+#if defined(RGN_HAS_GROUND)
+    #include <rgn/navigation/ground/ground_navigation_provider.h>
 #endif
 
-#include <beyond_the_stars/ffi/queries/path_conversion.h>
-#include <beyond_the_stars/ffi/queries/path_handle.h> // IWYU pragma: keep (opaque handle definition)
-#include <beyond_the_stars/ffi/world/topology/native_portal.h>
-#include <beyond_the_stars/ffi/world/vector_conversion.h>
-#include <beyond_the_stars/navigation/foundation/navigation_transform.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/core/navigation_corridor.h>
-#include <beyond_the_stars/planning/core/navigation_path.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <rgn/ffi/queries/path_conversion.h>
+#include <rgn/ffi/queries/path_handle.h> // IWYU pragma: keep (opaque handle definition)
+#include <rgn/ffi/world/topology/native_portal.h>
+#include <rgn/ffi/world/vector_conversion.h>
+#include <rgn/navigation/foundation/navigation_transform.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/navigation_corridor.h>
+#include <rgn/planning/core/navigation_path.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
 
 #include <array>
 #include <cmath>
@@ -29,8 +29,8 @@
 #include <vector>
 
 namespace {
-using namespace beyond_the_stars;
-using namespace beyond_the_stars::ffi_detail;
+using namespace rgn;
+using namespace rgn::ffi_detail;
 
 void require(bool condition) {
     if (!condition)
@@ -60,7 +60,7 @@ std::vector<Output> copy(std::span<const Input> values, Convert convertValue) {
     return result;
 }
 
-std::shared_ptr<const NavigationCorridorSnapshot> readSnapshot(const BtsPathDataSnapshot& in) {
+std::shared_ptr<const NavigationCorridorSnapshot> readSnapshot(const RgnPathDataSnapshot& in) {
     auto out = std::make_shared<NavigationCorridorSnapshot>();
     out->domain = NavDomain::fromValue(in.domain);
     out->source = in.source;
@@ -93,7 +93,7 @@ std::shared_ptr<const NavigationCorridorSnapshot> readSnapshot(const BtsPathData
     return out;
 }
 
-Path read(const BtsNavigationPathData& in) {
+Path read(const RgnNavigationPathData& in) {
     Path out;
     const auto& s = in.summary;
     require(nonnegative(s.cost) && nonnegative(s.length) && clearance(s.minimum_clearance)
@@ -163,7 +163,7 @@ Path read(const BtsNavigationPathData& in) {
                 d.source, d.reference, index(d.entry_path_point), index(d.exit_path_point)};
         });
     require(validPathDiscontinuities(out));
-    std::map<const BtsPathDataSnapshot*, std::shared_ptr<const NavigationCorridorSnapshot>>
+    std::map<const RgnPathDataSnapshot*, std::shared_ptr<const NavigationCorridorSnapshot>>
         snapshots;
     for (const auto& span : buffer(in.spans, in.span_count)) {
         require(span.snapshot && span.first_path_point <= span.last_path_point
@@ -183,18 +183,18 @@ Path read(const BtsNavigationPathData& in) {
 }
 
 struct SnapshotCopy {
-    BtsPathDataSnapshot data{};
-    std::vector<BtsVec3> vertices;
-    std::vector<BtsNavigationCorridorTriangle> triangles;
-    std::vector<BtsNavigationCorridorCell> cells;
+    RgnPathDataSnapshot data{};
+    std::vector<RgnVec3> vertices;
+    std::vector<RgnNavigationCorridorTriangle> triangles;
+    std::vector<RgnNavigationCorridorCell> cells;
     explicit SnapshotCopy(const NavigationCorridorSnapshot& in) {
         vertices =
-            copy<BtsVec3>(std::span<const Vec3>(in.vertices), [](auto v) { return convert(v); });
-        triangles = copy<BtsNavigationCorridorTriangle>(std::span(in.triangles), [](const auto& t) {
-            return BtsNavigationCorridorTriangle{{t[0], t[1], t[2]}};
+            copy<RgnVec3>(std::span<const Vec3>(in.vertices), [](auto v) { return convert(v); });
+        triangles = copy<RgnNavigationCorridorTriangle>(std::span(in.triangles), [](const auto& t) {
+            return RgnNavigationCorridorTriangle{{t[0], t[1], t[2]}};
         });
-        cells = copy<BtsNavigationCorridorCell>(std::span(in.cells), [](const auto& c) {
-            return BtsNavigationCorridorCell{c.reference,
+        cells = copy<RgnNavigationCorridorCell>(std::span(in.cells), [](const auto& c) {
+            return RgnNavigationCorridorCell{c.reference,
                                              c.firstVertex,
                                              c.boundaryVertexCount,
                                              c.vertexCount,
@@ -222,20 +222,20 @@ struct SnapshotCopy {
 };
 } // namespace
 
-struct BtsNavigationPathDataOwner {
-    BtsNavigationPathData data{};
-    std::vector<BtsPathDataPoint> points;
-    std::vector<BtsPathDataSample> samples;
-    std::vector<BtsPathDataRevision> revisions;
-    std::vector<BtsPathDataFrame> frames;
-    std::vector<BtsPathDataPortal> portals;
-    std::vector<BtsPathDataDiscontinuity> discontinuities;
-    std::vector<BtsPathDataSpan> spans;
+struct RgnNavigationPathDataOwner {
+    RgnNavigationPathData data{};
+    std::vector<RgnPathDataPoint> points;
+    std::vector<RgnPathDataSample> samples;
+    std::vector<RgnPathDataRevision> revisions;
+    std::vector<RgnPathDataFrame> frames;
+    std::vector<RgnPathDataPortal> portals;
+    std::vector<RgnPathDataDiscontinuity> discontinuities;
+    std::vector<RgnPathDataSpan> spans;
     std::map<const NavigationCorridorSnapshot*, SnapshotCopy> snapshots;
 
-    explicit BtsNavigationPathDataOwner(const beyond_the_stars::Path& in) {
+    explicit RgnNavigationPathDataOwner(const rgn::Path& in) {
         data.struct_size = sizeof(data);
-        data.struct_version = BTS_NATIVE_STRUCT_VERSION_1;
+        data.struct_version = RGN_NATIVE_STRUCT_VERSION_1;
         const auto& s = in.postProcess;
         data.summary = {in.cost,
                         in.length,
@@ -257,8 +257,8 @@ struct BtsNavigationPathDataOwner {
                         s.acceptedSmoothSegments,
                         s.validationSamples,
                         s.revertedToRawPath ? 1U : 0U};
-        points = copy<BtsPathDataPoint>(std::span(in.points), [](const auto& p) {
-            return BtsPathDataPoint{convert(p.position),
+        points = copy<RgnPathDataPoint>(std::span(in.points), [](const auto& p) {
+            return RgnPathDataPoint{convert(p.position),
                                     {p.voxel.x, p.voxel.y, p.voxel.z},
                                     p.volume,
                                     convert(p.direction),
@@ -269,33 +269,33 @@ struct BtsNavigationPathDataOwner {
                                     0,
                                     p.referenceFrame};
         });
-        samples = copy<BtsPathDataSample>(std::span(in.corridor), [](const auto& p) {
-            return BtsPathDataSample{convert(p.center),
+        samples = copy<RgnPathDataSample>(std::span(in.corridor), [](const auto& p) {
+            return RgnPathDataSample{convert(p.center),
                                      {p.voxel.x, p.voxel.y, p.voxel.z},
                                      p.availableRadius,
                                      0,
                                      p.volume,
                                      p.referenceFrame};
         });
-        revisions = copy<BtsPathDataRevision>(std::span(in.volumeRevisions), [](const auto& r) {
-            return BtsPathDataRevision{r.volume, r.revision};
+        revisions = copy<RgnPathDataRevision>(std::span(in.volumeRevisions), [](const auto& r) {
+            return RgnPathDataRevision{r.volume, r.revision};
         });
-        frames = copy<BtsPathDataFrame>(std::span(in.referenceFrameRevisions), [](const auto& r) {
-            return BtsPathDataFrame{r.frame,
+        frames = copy<RgnPathDataFrame>(std::span(in.referenceFrameRevisions), [](const auto& r) {
+            return RgnPathDataFrame{r.frame,
                                     r.revision,
                                     convert(r.transform.translation),
                                     convert(r.transform.forward),
                                     convert(r.transform.up),
                                     0};
         });
-        portals = copy<BtsPathDataPortal>(std::span(in.portalTraversals), [](const auto& p) {
-            auto result = hostPortal<BtsPathDataPortal>(p.portal);
+        portals = copy<RgnPathDataPortal>(std::span(in.portalTraversals), [](const auto& p) {
+            auto result = hostPortal<RgnPathDataPortal>(p.portal);
             result.path_point = p.pathPointIndex;
             return result;
         });
         discontinuities =
-            copy<BtsPathDataDiscontinuity>(std::span(in.discontinuities), [](const auto& d) {
-                return BtsPathDataDiscontinuity{
+            copy<RgnPathDataDiscontinuity>(std::span(in.discontinuities), [](const auto& d) {
+                return RgnPathDataDiscontinuity{
                     d.source, d.reference, d.entryPathPoint, d.exitPathPoint};
             });
         for (const auto& span : in.topology) {
@@ -329,41 +329,41 @@ struct BtsNavigationPathDataOwner {
 };
 
 extern "C" {
-BtsNavigationStatus BTS_NATIVE_CALL
-bts_navigation_path_create_data(const BtsNavigationPathData* data, BtsNavigationPath** output) {
+RgnNavigationStatus RGN_NATIVE_CALL
+rgn_navigation_path_create_data(const RgnNavigationPathData* data, RgnNavigationPath** output) {
     if (!output)
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "null path output");
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "null path output");
     *output = nullptr;
     if (!validStructure(data, sizeof(*data)))
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid path data header");
-    return protect([&]() -> BtsNavigationStatus {
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid path data header");
+    return protect([&]() -> RgnNavigationStatus {
         try {
-            auto result = std::make_unique<BtsNavigationPath>();
+            auto result = std::make_unique<RgnNavigationPath>();
             result->value = read(*data);
             *output = result.release();
-            return BTS_NAVIGATION_SUCCESS;
+            return RGN_NAVIGATION_SUCCESS;
         } catch (const std::invalid_argument& error) {
-            return fail(BTS_NAVIGATION_INVALID_ARGUMENT, error.what());
+            return fail(RGN_NAVIGATION_INVALID_ARGUMENT, error.what());
         }
     });
 }
-BtsNavigationStatus BTS_NATIVE_CALL
-bts_navigation_path_capture_data(const BtsNavigationPath* path,
-                                 BtsNavigationPathData* output,
-                                 BtsNavigationPathDataOwner** owner) {
+RgnNavigationStatus RGN_NATIVE_CALL
+rgn_navigation_path_capture_data(const RgnNavigationPath* path,
+                                 RgnNavigationPathData* output,
+                                 RgnNavigationPathDataOwner** owner) {
     if (!owner)
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "null path data owner");
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "null path data owner");
     *owner = nullptr;
     if (!path || !validStructure(output, sizeof(*output)))
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid path data capture");
-    return protect([&]() -> BtsNavigationStatus {
-        auto result = std::make_unique<BtsNavigationPathDataOwner>(path->value);
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid path data capture");
+    return protect([&]() -> RgnNavigationStatus {
+        auto result = std::make_unique<RgnNavigationPathDataOwner>(path->value);
         *output = result->data;
         *owner = result.release();
-        return BTS_NAVIGATION_SUCCESS;
+        return RGN_NAVIGATION_SUCCESS;
     });
 }
-void BTS_NATIVE_CALL bts_navigation_path_data_destroy(BtsNavigationPathDataOwner* owner) {
+void RGN_NATIVE_CALL rgn_navigation_path_data_destroy(RgnNavigationPathDataOwner* owner) {
     delete owner;
 }
 } // extern "C"

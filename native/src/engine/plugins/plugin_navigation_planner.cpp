@@ -1,24 +1,24 @@
-#include <beyond_the_stars/engine/plugins/plugin_descriptor.h>
-#include <beyond_the_stars/engine/plugins/plugin_navigation_planner.h>
-#include <beyond_the_stars/engine/plugins/plugin_path_query.h>
-#include <beyond_the_stars/engine/registry/navigation_planner_registry.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/planning/core/query_options.h>
-#include <beyond_the_stars/plugin_api.h>
+#include <rgn/engine/plugins/plugin_descriptor.h>
+#include <rgn/engine/plugins/plugin_navigation_planner.h>
+#include <rgn/engine/plugins/plugin_path_query.h>
+#include <rgn/engine/registry/navigation_planner_registry.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/query_options.h>
+#include <rgn/plugin_api.h>
 
 #include <cstddef>
 #include <memory>
 #include <optional>
 #include <string>
 #include <utility>
-namespace beyond_the_stars::plugin_detail {
+namespace rgn::plugin_detail {
 namespace {
 struct PlannerContext {
-    BtsPluginPlannerDescriptor descriptor;
+    RgnPluginPlannerDescriptor descriptor;
     std::shared_ptr<const void> lifetime;
     std::string name;
-    PlannerContext(BtsPluginPlannerDescriptor value,
+    PlannerContext(RgnPluginPlannerDescriptor value,
                    std::shared_ptr<const void> owner,
                    std::string text)
         : descriptor(value), lifetime(std::move(owner)), name(std::move(text)) {
@@ -31,20 +31,20 @@ PathResult execute(
     return invokePlanner(planner->descriptor, &volume, start, goal, options);
 }
 } // namespace
-std::optional<NavigationPlannerDescriptor> makePlanner(const BtsPluginPlannerDescriptor& descriptor,
+std::optional<NavigationPlannerDescriptor> makePlanner(const RgnPluginPlannerDescriptor& descriptor,
                                                        std::shared_ptr<const void> lifetime) {
     if (!validStructure(&descriptor,
-                        offsetof(BtsPluginPlannerDescriptor, plan) + sizeof(descriptor.plan))
+                        offsetof(RgnPluginPlannerDescriptor, plan) + sizeof(descriptor.plan))
         || !descriptor.plan)
         return std::nullopt;
-    BtsPluginPlannerDescriptor copied = BTS_PLUGIN_PLANNER_DESCRIPTOR_INIT;
+    RgnPluginPlannerDescriptor copied = RGN_PLUGIN_PLANNER_DESCRIPTOR_INIT;
     copied.name = descriptor.name;
     copied.user_data = descriptor.user_data;
     copied.plan = descriptor.plan;
     if (descriptor.struct_size
-        >= offsetof(BtsPluginPlannerDescriptor, query_services) + sizeof(descriptor.query_services))
+        >= offsetof(RgnPluginPlannerDescriptor, query_services) + sizeof(descriptor.query_services))
         copied.query_services = descriptor.query_services;
-    if ((copied.query_services & ~BTS_PLUGIN_QUERY_SERVICE_FEATURES) != 0)
+    if ((copied.query_services & ~RGN_PLUGIN_QUERY_SERVICE_FEATURES) != 0)
         return std::nullopt;
     auto name = copyString(descriptor.name);
     if (!name)
@@ -53,4 +53,4 @@ std::optional<NavigationPlannerDescriptor> makePlanner(const BtsPluginPlannerDes
     return NavigationPlannerDescriptor{
         context->name, std::nullopt, &execute, context.get(), context};
 }
-} // namespace beyond_the_stars::plugin_detail
+} // namespace rgn::plugin_detail

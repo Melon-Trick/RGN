@@ -1,14 +1,14 @@
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <rgn/navigation/foundation/navigation_types.h>
 
 #include <exception>
 #include <iostream>
 
-#include <bts_editor/actors/body.h>
+#include <rgn_editor/actors/body.h>
 
 #include "assertions.h"
 
 int main() {
-    using namespace bts_editor;
+    using namespace rgn_editor;
     using editor_tests::require;
     try {
         for (const auto body : {BodyKind::capsule, BodyKind::box})

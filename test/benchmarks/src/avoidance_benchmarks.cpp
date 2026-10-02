@@ -1,9 +1,9 @@
-#include <beyond_the_stars/motion/avoidance/local_avoidance.h>
-#include <beyond_the_stars/navigation/foundation/math_constants.h>
-#include <beyond_the_stars/navigation/foundation/navigation_shape.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/world/volume/volume.h>
-#include <beyond_the_stars/world/volume/volume_build_settings.h>
+#include <rgn/motion/avoidance/local_avoidance.h>
+#include <rgn/navigation/foundation/math_constants.h>
+#include <rgn/navigation/foundation/navigation_shape.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/world/volume/volume.h>
+#include <rgn/world/volume/volume_build_settings.h>
 
 #include <algorithm>
 #include <chrono>
@@ -30,13 +30,13 @@
 
 namespace {
 
-using beyond_the_stars::AgentId;
-using beyond_the_stars::AvoidanceAgentSettings;
-using beyond_the_stars::AvoidanceSettings;
-using beyond_the_stars::LocalAvoidanceSystem;
-using beyond_the_stars::NavigationShape;
-using beyond_the_stars::Vec3;
-using beyond_the_stars::Volume;
+using rgn::AgentId;
+using rgn::AvoidanceAgentSettings;
+using rgn::AvoidanceSettings;
+using rgn::LocalAvoidanceSystem;
+using rgn::NavigationShape;
+using rgn::Vec3;
+using rgn::Volume;
 
 struct Expectations {
     float minimumProgressRatio{};
@@ -126,7 +126,7 @@ struct RunResult {
             const bool upper = index % 2U != 0U;
             const std::size_t ringIndex = index / 2U;
             const std::size_t ringCount = (scenario.agents + 1U) / 2U;
-            const float angle = beyond_the_stars::math::tau * static_cast<float>(ringIndex)
+            const float angle = rgn::math::tau * static_cast<float>(ringIndex)
                                 / static_cast<float>(std::max<std::size_t>(ringCount, 1U));
             Vec3 start{std::cos(angle) * extent * 0.35F,
                        std::sin(angle) * extent * 0.35F,
@@ -160,8 +160,8 @@ struct RunResult {
             2U, static_cast<std::size_t>(std::sqrt(static_cast<double>(scenario.agents))));
         for (std::size_t index = 0; index < scenario.agents; ++index) {
             const std::size_t layer = index % layers;
-            const float angle = beyond_the_stars::math::tau * static_cast<float>(index)
-                                / static_cast<float>(scenario.agents);
+            const float angle =
+                rgn::math::tau * static_cast<float>(index) / static_cast<float>(scenario.agents);
             const float z =
                 extent
                 * (2.0F * static_cast<float>(layer) / static_cast<float>(layers - 1U) - 1.0F);
@@ -186,7 +186,7 @@ struct RunResult {
         for (std::size_t index = 0; index < scenario.agents; ++index) {
             const float t = static_cast<float>(index)
                             / static_cast<float>(std::max<std::size_t>(scenario.agents - 1U, 1U));
-            const float angle = t * 3.0F * beyond_the_stars::math::tau;
+            const float angle = t * 3.0F * rgn::math::tau;
             Vec3 start{std::cos(angle) * extent * 0.65F,
                        std::sin(angle) * extent * 0.65F,
                        (2.0F * t - 1.0F) * extent};
@@ -290,7 +290,7 @@ void hashValue(std::uint64_t& hash, std::int64_t value) {
 
     std::shared_ptr<Volume> bounds;
     if (scenario.bounded) {
-        beyond_the_stars::VolumeBuildSettings volumeSettings;
+        rgn::VolumeBuildSettings volumeSettings;
         volumeSettings.voxelSize = 1.0F;
         volumeSettings.maximumVoxelCount = 1'000'000U;
         volumeSettings.maximumPropagatedDistanceFieldVoxelCount = 0U;
@@ -309,8 +309,7 @@ void hashValue(std::uint64_t& hash, std::int64_t value) {
 
     double initialDistance{};
     for (const AgentFixture& fixture : fixtures)
-        initialDistance +=
-            static_cast<double>(beyond_the_stars::distance(fixture.start, fixture.goal));
+        initialDistance += static_cast<double>(rgn::distance(fixture.start, fixture.goal));
 
     for (std::size_t step = 0; step < scenario.steps; ++step) {
         for (std::size_t index = 0; index < ids.size(); ++index) {
@@ -379,7 +378,7 @@ void hashValue(std::uint64_t& hash, std::int64_t value) {
             result.failure = "non-finite final agent state";
             return result;
         }
-        const float remaining = beyond_the_stars::distance(*position, fixtures[index].goal);
+        const float remaining = rgn::distance(*position, fixtures[index].goal);
         finalDistance += static_cast<double>(remaining);
         if (remaining <= fixtures[index].radius * 2.0F)
             ++completed;
@@ -491,7 +490,7 @@ int main(int argc, char** argv) {
         }
     }
     if (catalogPath.empty() || outputPath.empty()) {
-        std::cerr << "usage: beyond-the-stars.avoidance-benchmarks "
+        std::cerr << "usage: rgn.avoidance-benchmarks "
                      "--catalog FILE --output FILE\n";
         return EXIT_FAILURE;
     }

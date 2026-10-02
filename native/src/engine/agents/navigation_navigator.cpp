@@ -1,9 +1,9 @@
-#include <beyond_the_stars/engine/agents/navigation_navigator.h>
-#include <beyond_the_stars/engine/agents/navigator_state_machine.h>
-#include <beyond_the_stars/engine/world/navigation_modifier_system.h>
-#include <beyond_the_stars/motion/agent/agent_profile.h>
-#include <beyond_the_stars/motion/control/movement_controller.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <rgn/engine/agents/navigation_navigator.h>
+#include <rgn/engine/agents/navigator_state_machine.h>
+#include <rgn/engine/world/navigation_modifier_system.h>
+#include <rgn/motion/agent/agent_profile.h>
+#include <rgn/motion/control/movement_controller.h>
+#include <rgn/navigation/foundation/navigation_types.h>
 
 #include <cmath>
 #include <memory>
@@ -12,7 +12,7 @@
 #include <utility>
 #include <vector>
 
-namespace beyond_the_stars {
+namespace rgn {
 
 bool NavigationMoveSettings::valid() const noexcept {
     return usage.valid() && std::isfinite(maximumInterVolumeGap) && maximumInterVolumeGap >= 0.0F
@@ -114,4 +114,4 @@ std::vector<NavigationMoveEvent> NavigationNavigator::drainEvents() {
                            : std::vector<NavigationMoveEvent>{};
 }
 
-} // namespace beyond_the_stars
+} // namespace rgn

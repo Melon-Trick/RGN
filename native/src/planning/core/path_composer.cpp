@@ -1,13 +1,13 @@
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/core/navigation_path.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/planning/core/path_composer.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/navigation_path.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/path_composer.h>
 
 #include <algorithm>
 #include <cstddef>
 #include <utility>
 
-namespace beyond_the_stars::detail {
+namespace rgn::detail {
 namespace {
 
 bool samePathPoint(const PathPoint& lhs, const PathPoint& rhs) noexcept {
@@ -145,4 +145,4 @@ PathComposer::appendConnector(Path& destination, PathPoint point, float addition
     return destination.points.size() - 1;
 }
 
-} // namespace beyond_the_stars::detail
+} // namespace rgn::detail

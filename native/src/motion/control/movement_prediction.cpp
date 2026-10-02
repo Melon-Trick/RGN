@@ -1,14 +1,14 @@
-#include <beyond_the_stars/motion/control/command_application.h>
-#include <beyond_the_stars/motion/control/controller_step_transaction.h>
-#include <beyond_the_stars/motion/control/movement_controller.h>
-#include <beyond_the_stars/motion/trajectory/smoothing_mode.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/world/geometry/trajectory_constraint.h>
+#include <rgn/motion/control/command_application.h>
+#include <rgn/motion/control/controller_step_transaction.h>
+#include <rgn/motion/control/movement_controller.h>
+#include <rgn/motion/trajectory/smoothing_mode.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/world/geometry/trajectory_constraint.h>
 
 #include <cmath>
 #include <cstddef>
 
-namespace beyond_the_stars {
+namespace rgn {
 bool MovementController::anticipationRequired(const MovementState& state, float deltaTime) const {
     if (!settings_.maximumPredictionSteps || !motionPlan_ || !motionPlan_->constraint()
         || !hasTrajectory() || braking_ || !valid() || !state.valid() || !std::isfinite(deltaTime)
@@ -95,4 +95,4 @@ MovementCommand MovementController::update(const MovementState& state, float del
         transaction.commit();
     return result;
 }
-} // namespace beyond_the_stars
+} // namespace rgn

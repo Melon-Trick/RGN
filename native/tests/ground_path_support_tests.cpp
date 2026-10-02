@@ -1,6 +1,6 @@
-#include <beyond_the_stars/motion/trajectory/motion_plan.h>
-#include <beyond_the_stars/navigation/navigation.h>
-#include <beyond_the_stars/world/geometry/trajectory_constraint.h>
+#include <rgn/motion/trajectory/motion_plan.h>
+#include <rgn/navigation/navigation.h>
+#include <rgn/world/geometry/trajectory_constraint.h>
 
 #include <cstdlib>
 #include <iostream>
@@ -16,8 +16,8 @@ bool require(bool condition, const char* message) {
     return condition;
 }
 
-bool sampledSupport(beyond_the_stars::Vec3 offset, bool reverse) {
-    using namespace beyond_the_stars;
+bool sampledSupport(rgn::Vec3 offset, bool reverse) {
+    using namespace rgn;
     const std::vector<Triangle> triangles{
         {offset, offset + Vec3{16, 16, 2}, offset + Vec3{0, 16, 0}},
         {offset, offset + Vec3{16, 0, 2}, offset + Vec3{16, 16, 2}},
@@ -62,7 +62,7 @@ bool sampledSupport(beyond_the_stars::Vec3 offset, bool reverse) {
 }
 
 bool portalCornerSupport() {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     std::vector<Triangle> triangles;
     const auto quad = [&](Vec3 a, Vec3 b, Vec3 c, Vec3 d) {
         triangles.push_back({a, b, c});
@@ -109,7 +109,7 @@ bool portalCornerSupport() {
 
 int main() {
     bool ok = portalCornerSupport();
-    for (const beyond_the_stars::Vec3 offset : {beyond_the_stars::Vec3{}, {-200, 300, -20}})
+    for (const rgn::Vec3 offset : {rgn::Vec3{}, {-200, 300, -20}})
         for (bool reverse : {false, true})
             ok &= sampledSupport(offset, reverse);
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;

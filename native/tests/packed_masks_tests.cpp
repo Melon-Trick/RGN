@@ -1,12 +1,12 @@
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/ground/build/ground_builder.h>
-#include <beyond_the_stars/navigation/ground/query/ground_query_mesh.h>
-#include <beyond_the_stars/navigation/ground/query/ground_query_status.h>
-#include <beyond_the_stars/world/hierarchy/volume_hierarchy.h>
-#include <beyond_the_stars/world/occupancy/volume_occupancy_view.h>
-#include <beyond_the_stars/world/spatial/paged_voxel_counter.h>
-#include <beyond_the_stars/world/spatial/paged_voxel_set.h>
-#include <beyond_the_stars/world/spatial/spatial_math.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/navigation/ground/build/ground_builder.h>
+#include <rgn/navigation/ground/query/ground_query_mesh.h>
+#include <rgn/navigation/ground/query/ground_query_status.h>
+#include <rgn/world/hierarchy/volume_hierarchy.h>
+#include <rgn/world/occupancy/volume_occupancy_view.h>
+#include <rgn/world/spatial/paged_voxel_counter.h>
+#include <rgn/world/spatial/paged_voxel_set.h>
+#include <rgn/world/spatial/spatial_math.h>
 
 #include <array>
 #include <cstddef>
@@ -17,27 +17,27 @@
 namespace {
 bool groundMasks() {
     // Decimal anchors also protect the on-disk tile/state identifiers and flag values.
-    static_assert(BTS_GROUND_QUERY_NAVMESH_MAGIC == 1145979222);
-    static_assert(BTS_GROUND_QUERY_NAVMESH_STATE_MAGIC == 1145982291);
-    static_assert(BTS_GROUND_BUILD_SPAN_MAX_HEIGHT == 8191);
-    const std::array<unsigned, 9> details{BTS_GROUND_QUERY_WRONG_MAGIC,
-                                          BTS_GROUND_QUERY_WRONG_VERSION,
-                                          BTS_GROUND_QUERY_OUT_OF_MEMORY,
-                                          BTS_GROUND_QUERY_INVALID_PARAM,
-                                          BTS_GROUND_QUERY_BUFFER_TOO_SMALL,
-                                          BTS_GROUND_QUERY_OUT_OF_NODES,
-                                          BTS_GROUND_QUERY_PARTIAL_RESULT,
-                                          BTS_GROUND_QUERY_ALREADY_OCCUPIED,
-                                          BTS_GROUND_QUERY_QUERY_ABORTED};
+    static_assert(RGN_GROUND_QUERY_NAVMESH_MAGIC == 1145979222);
+    static_assert(RGN_GROUND_QUERY_NAVMESH_STATE_MAGIC == 1145982291);
+    static_assert(RGN_GROUND_BUILD_SPAN_MAX_HEIGHT == 8191);
+    const std::array<unsigned, 9> details{RGN_GROUND_QUERY_WRONG_MAGIC,
+                                          RGN_GROUND_QUERY_WRONG_VERSION,
+                                          RGN_GROUND_QUERY_OUT_OF_MEMORY,
+                                          RGN_GROUND_QUERY_INVALID_PARAM,
+                                          RGN_GROUND_QUERY_BUFFER_TOO_SMALL,
+                                          RGN_GROUND_QUERY_OUT_OF_NODES,
+                                          RGN_GROUND_QUERY_PARTIAL_RESULT,
+                                          RGN_GROUND_QUERY_ALREADY_OCCUPIED,
+                                          RGN_GROUND_QUERY_QUERY_ABORTED};
     for (unsigned value = 0, weight = 1; value < details.size(); ++value, weight *= 2)
         if (details[value] != weight)
             return false;
-    if (BTS_GROUND_QUERY_FAILURE != 2147483648U || BTS_GROUND_QUERY_SUCCESS != 1073741824U
-        || BTS_GROUND_QUERY_IN_PROGRESS != 536870912U)
+    if (RGN_GROUND_QUERY_FAILURE != 2147483648U || RGN_GROUND_QUERY_SUCCESS != 1073741824U
+        || RGN_GROUND_QUERY_IN_PROGRESS != 536870912U)
         return false;
 
     for (unsigned packed = 0; packed < 256; ++packed) {
-        btsGroundQueryPoly polygon{};
+        rgnGroundQueryPoly polygon{};
         polygon.areaAndtype = static_cast<unsigned char>(packed);
         if (polygon.getArea() != packed % 64 || polygon.getType() != packed / 64)
             return false;
@@ -52,7 +52,7 @@ bool groundMasks() {
                 return false;
         }
         for (int edge = 0, divisor = 1; edge < 3; ++edge, divisor *= 4)
-            if (btsGroundQueryGetDetailTriEdgeFlags(static_cast<unsigned char>(packed), edge)
+            if (rgnGroundQueryGetDetailTriEdgeFlags(static_cast<unsigned char>(packed), edge)
                 != static_cast<int>(packed) / divisor % 4)
                 return false;
     }
@@ -60,28 +60,28 @@ bool groundMasks() {
     for (unsigned background = 0; background < 64; ++background)
         for (int direction = 0; direction < 4; ++direction)
             for (int neighbor = 0; neighbor < 64; ++neighbor) {
-                btsGroundBuildCompactSpan span{};
+                rgnGroundBuildCompactSpan span{};
                 span.con = (background * 266305U) & 0x00FFFFFFU; // 1 + 64 + 4096 + 262144
-                btsGroundBuildSetCon(span, direction, neighbor);
+                rgnGroundBuildSetCon(span, direction, neighbor);
                 for (int other = 0; other < 4; ++other)
-                    if (btsGroundBuildGetCon(span, other)
+                    if (rgnGroundBuildGetCon(span, other)
                         != (other == direction ? neighbor : static_cast<int>(background)))
                         return false;
             }
     const std::array<int, 4> xs{-1, 0, 1, 0}, zs{0, 1, 0, -1};
     for (int direction = 0; direction < 4; ++direction) {
         const auto index = static_cast<std::size_t>(direction);
-        if (btsGroundBuildGetDirOffsetX(direction) != xs[index]
-            || btsGroundBuildGetDirOffsetZ(direction) != zs[index]
-            || btsGroundBuildGetDirForOffset(xs[index], zs[index]) != direction)
+        if (rgnGroundBuildGetDirOffsetX(direction) != xs[index]
+            || rgnGroundBuildGetDirOffsetZ(direction) != zs[index]
+            || rgnGroundBuildGetDirForOffset(xs[index], zs[index]) != direction)
             return false;
     }
     return true;
 }
 
-bool hierarchyMatches(const beyond_the_stars::detail::VolumeHierarchy& hierarchy,
-                      const beyond_the_stars::PagedVoxelSet& occupied) {
-    using namespace beyond_the_stars;
+bool hierarchyMatches(const rgn::detail::VolumeHierarchy& hierarchy,
+                      const rgn::PagedVoxelSet& occupied) {
+    using namespace rgn;
     if (hierarchy.layerCount() != 4)
         return false;
     for (int z = 0; z < 2; ++z)
@@ -132,7 +132,7 @@ bool hierarchyMatches(const beyond_the_stars::detail::VolumeHierarchy& hierarchy
 }
 
 bool hierarchyMasks() {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     PagedVoxelSet occupied;
     const PagedVoxelCounter dynamic;
     const detail::VolumeOccupancyView view(occupied, dynamic);

@@ -1,16 +1,16 @@
-#include <beyond_the_stars/engine/world/navigation_reference_frame_system.h>
-#include <beyond_the_stars/native_api.h>
-#include <beyond_the_stars/navigation/foundation/navigation_transform.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/providers/volume_navigation_provider.h>
-#include <beyond_the_stars/navigation/surface/surface_navigation_provider.h>
-#include <beyond_the_stars/planning/core/i_navigation_provider.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/planning/core/navigation_query_policy.h>
-#include <beyond_the_stars/planning/core/query_options.h>
-#include <beyond_the_stars/world/geometry/triangle_soup.h>
-#include <beyond_the_stars/world/volume/volume.h>
-#include <beyond_the_stars/world/volume/volume_build_settings.h>
+#include <rgn/engine/world/navigation_reference_frame_system.h>
+#include <rgn/native_api.h>
+#include <rgn/navigation/foundation/navigation_transform.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/navigation/providers/volume_navigation_provider.h>
+#include <rgn/navigation/surface/surface_navigation_provider.h>
+#include <rgn/planning/core/i_navigation_provider.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/navigation_query_policy.h>
+#include <rgn/planning/core/query_options.h>
+#include <rgn/world/geometry/triangle_soup.h>
+#include <rgn/world/volume/volume.h>
+#include <rgn/world/volume/volume_build_settings.h>
 
 #include <atomic>
 #include <chrono>
@@ -19,8 +19,8 @@
 #include <utility>
 
 #include "coordination_path_support.h"
-#if defined(BEYONDTHESTARS_HAS_GROUND)
-    #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
+#if defined(RGN_HAS_GROUND)
+    #include <rgn/navigation/ground/ground_navigation_provider.h>
 #endif
 #include <array>
 #include <cstdlib>
@@ -30,7 +30,7 @@
 #include <stdexcept>
 
 namespace {
-using namespace beyond_the_stars;
+using namespace rgn;
 bool require(bool value, const char* message) {
     if (!value)
         std::cerr << message << '\n';
@@ -139,7 +139,7 @@ bool domains() {
             return false;
         ok &= contract(*surface, {-2 * scale, -scale, 0}, {2 * scale, scale, 0});
         ok &= contract(*surface, {-2 * scale, -3 * scale, 0}, {-scale, -3 * scale, 0});
-#if defined(BEYONDTHESTARS_HAS_GROUND)
+#if defined(RGN_HAS_GROUND)
         GroundBuildSettings gs;
         gs.cellSize = scale * .25F;
         gs.cellHeight = scale * .125F;
@@ -180,88 +180,88 @@ struct Owner {
     std::atomic<int> references, calls;
     std::atomic<bool> resume{true}, entered{false};
 };
-void BTS_NATIVE_CALL retain(void* data) {
+void RGN_NATIVE_CALL retain(void* data) {
     ++static_cast<Owner*>(data)->references;
 }
-void BTS_NATIVE_CALL release(void* data) {
+void RGN_NATIVE_CALL release(void* data) {
     --static_cast<Owner*>(data)->references;
 }
-BtsNavigationStatus BTS_NATIVE_CALL evaluate(void* data,
-                                             const BtsQueryPolicyContext* c,
+RgnNavigationStatus RGN_NATIVE_CALL evaluate(void* data,
+                                             const RgnQueryPolicyContext* c,
                                              float* value) {
     auto& owner = *static_cast<Owner*>(data);
     ++owner.calls;
     owner.entered = true;
     while (!owner.resume.load())
         std::this_thread::yield();
-    *value = c->operation == BTS_QUERY_POLICY_FILTER ? 1.F : 0.F;
-    return BTS_NAVIGATION_SUCCESS;
+    *value = c->operation == RGN_QUERY_POLICY_FILTER ? 1.F : 0.F;
+    return RGN_NAVIGATION_SUCCESS;
 }
 bool cOwnership() {
     Owner owner;
-    BtsQueryPolicySettings settings = BTS_QUERY_POLICY_SETTINGS_INIT;
+    RgnQueryPolicySettings settings = RGN_QUERY_POLICY_SETTINGS_INIT;
     settings.operations = 7;
     settings.user_data = &owner;
     settings.evaluate = evaluate;
     settings.retain = retain;
     settings.release = release;
-    BtsNavigationQueryPolicy* policy{};
+    RgnNavigationQueryPolicy* policy{};
     bool ok =
-        require(bts_navigation_query_policy_create(&settings, &policy) == BTS_NAVIGATION_SUCCESS
+        require(rgn_navigation_query_policy_create(&settings, &policy) == RGN_NAVIGATION_SUCCESS
                     && owner.references == 1,
                 "C callback ownership retain");
-    BtsNavigationVolumeCreateInfo volumeSettings = BTS_NAVIGATION_VOLUME_CREATE_INFO_INIT;
+    RgnNavigationVolumeCreateInfo volumeSettings = RGN_NAVIGATION_VOLUME_CREATE_INFO_INIT;
     volumeSettings.bounds = {{0, 0, 0}, {8, 8, 8}};
     volumeSettings.voxel_size = 1;
-    BtsNavigationVolume* volume{};
-    BtsNavigationWorldCreateInfo worldSettings = BTS_NAVIGATION_WORLD_CREATE_INFO_INIT;
-    BtsNavigationWorld* world{};
-    BtsNavigationSnapshot* snapshot{};
-    BtsNavigationSchedulerCreateInfo schedulerSettings = BTS_NAVIGATION_SCHEDULER_CREATE_INFO_INIT;
-    BtsNavigationScheduler* scheduler{};
+    RgnNavigationVolume* volume{};
+    RgnNavigationWorldCreateInfo worldSettings = RGN_NAVIGATION_WORLD_CREATE_INFO_INIT;
+    RgnNavigationWorld* world{};
+    RgnNavigationSnapshot* snapshot{};
+    RgnNavigationSchedulerCreateInfo schedulerSettings = RGN_NAVIGATION_SCHEDULER_CREATE_INFO_INIT;
+    RgnNavigationScheduler* scheduler{};
     ok &= require(
-        bts_navigation_volume_create(&volumeSettings, &volume) == BTS_NAVIGATION_SUCCESS
-            && bts_navigation_world_create(&worldSettings, &world) == BTS_NAVIGATION_SUCCESS
-            && bts_navigation_world_add_volume(world, volume) == BTS_NAVIGATION_SUCCESS
-            && bts_navigation_world_capture_snapshot(world, &snapshot) == BTS_NAVIGATION_SUCCESS
-            && bts_navigation_scheduler_create(&schedulerSettings, &scheduler)
-                   == BTS_NAVIGATION_SUCCESS,
+        rgn_navigation_volume_create(&volumeSettings, &volume) == RGN_NAVIGATION_SUCCESS
+            && rgn_navigation_world_create(&worldSettings, &world) == RGN_NAVIGATION_SUCCESS
+            && rgn_navigation_world_add_volume(world, volume) == RGN_NAVIGATION_SUCCESS
+            && rgn_navigation_world_capture_snapshot(world, &snapshot) == RGN_NAVIGATION_SUCCESS
+            && rgn_navigation_scheduler_create(&schedulerSettings, &scheduler)
+                   == RGN_NAVIGATION_SUCCESS,
         "C queued policy fixture");
-    BtsNavigationAsyncQuery query = BTS_NAVIGATION_ASYNC_QUERY_INIT;
+    RgnNavigationAsyncQuery query = RGN_NAVIGATION_ASYNC_QUERY_INIT;
     query.path.start = {1.5F, 1.5F, 1.5F};
     query.path.goal = {6.5F, 6.5F, 6.5F};
     query.path.custom_policy = policy;
-    BtsNavigationQuery* pending{};
+    RgnNavigationQuery* pending{};
     owner.resume = false;
-    ok &= require(bts_navigation_scheduler_submit(scheduler, snapshot, &query, &pending)
-                      == BTS_NAVIGATION_SUCCESS,
+    ok &= require(rgn_navigation_scheduler_submit(scheduler, snapshot, &query, &pending)
+                      == RGN_NAVIGATION_SUCCESS,
                   "C policy submission");
     const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
     while (!owner.entered.load() && std::chrono::steady_clock::now() < deadline)
         std::this_thread::yield();
     ok &= require(owner.entered, "C policy worker did not enter callback");
-    bts_navigation_query_policy_destroy(policy);
+    rgn_navigation_query_policy_destroy(policy);
     policy = nullptr;
     ok &= require(owner.references == 1, "queued native query must retain C callback owner");
     owner.resume = true;
-    ok &= require(bts_navigation_query_wait(pending, 10000) == BTS_NAVIGATION_SUCCESS,
+    ok &= require(rgn_navigation_query_wait(pending, 10000) == RGN_NAVIGATION_SUCCESS,
                   "C queued callback completion");
-    BtsNavigationPath* result{};
-    ok &= require(bts_navigation_query_get_result(pending, &result) == BTS_NAVIGATION_SUCCESS
+    RgnNavigationPath* result{};
+    ok &= require(rgn_navigation_query_get_result(pending, &result) == RGN_NAVIGATION_SUCCESS
                       && owner.calls > 0,
                   "C callbacks lost before execution");
-    bts_navigation_path_destroy(result);
-    bts_navigation_query_destroy(pending);
-    bts_navigation_scheduler_destroy(scheduler);
-    bts_navigation_snapshot_destroy(snapshot);
-    bts_navigation_world_destroy(world);
-    bts_navigation_volume_destroy(volume);
-    bts_navigation_query_policy_destroy(policy);
+    rgn_navigation_path_destroy(result);
+    rgn_navigation_query_destroy(pending);
+    rgn_navigation_scheduler_destroy(scheduler);
+    rgn_navigation_snapshot_destroy(snapshot);
+    rgn_navigation_world_destroy(world);
+    rgn_navigation_volume_destroy(volume);
+    rgn_navigation_query_policy_destroy(policy);
     ok &= require(owner.references == 0, "C callback ownership release");
     settings.release = nullptr;
     policy = nullptr;
-    ok &= require(bts_navigation_query_policy_create(&settings, &policy)
-                          == BTS_NAVIGATION_INVALID_ARGUMENT
+    ok &= require(rgn_navigation_query_policy_create(&settings, &policy)
+                          == RGN_NAVIGATION_INVALID_ARGUMENT
                       && !policy && owner.references == 0,
                   "unpaired callback ownership must fail");
     return ok;

@@ -1,4 +1,4 @@
-#include <beyond_the_stars/navigation/foundation/navigation_inspection.h>
+#include <rgn/navigation/foundation/navigation_inspection.h>
 
 #include <algorithm>
 #include <cstddef>
@@ -9,17 +9,17 @@
 #include <initializer_list>
 #include <string>
 
-#include <bts_editor/application.h>
-#include <bts_editor/file_dialog.h>
-#include <bts_editor/inspection_view.h>
-#include <bts_editor/reporting/report_io.h>
-#include <bts_editor/reporting/run_report.h>
-#include <bts_editor/scene/scene_io.h>
-#include <bts_editor/view/layer_catalog.h>
+#include <rgn_editor/application.h>
+#include <rgn_editor/file_dialog.h>
+#include <rgn_editor/inspection_view.h>
+#include <rgn_editor/reporting/report_io.h>
+#include <rgn_editor/reporting/run_report.h>
+#include <rgn_editor/scene/scene_io.h>
+#include <rgn_editor/view/layer_catalog.h>
 
-#include "bts_editor/scene/document.h"
+#include "rgn_editor/scene/document.h"
 
-namespace bts_editor {
+namespace rgn_editor {
 namespace {
 void layout() {
     const auto id = ImGui::DockSpaceOverViewport(
@@ -44,7 +44,7 @@ void layout() {
 void scenePanel(Application& app) {
     auto& d = app.document;
     ImGui::Begin("Scene");
-    ImGui::TextUnformatted("BEYOND THE STARS");
+    ImGui::TextUnformatted("RGN");
     ImGui::TextDisabled("Navigation Studio");
     ImGui::SeparatorText("Projet");
     ImGui::SetNextItemWidth(-1);
@@ -267,4 +267,4 @@ void drawPanels(Application& app) {
     drawViewport(app);
     drawTimeline(app);
 }
-} // namespace bts_editor
+} // namespace rgn_editor

@@ -1,10 +1,10 @@
-#include <beyond_the_stars/motion/avoidance/avoidance_motion.h>
-#include <beyond_the_stars/motion/avoidance/intents/intent_admission_policy.h>
-#include <beyond_the_stars/motion/avoidance/intents/intent_preparation.h>
-#include <beyond_the_stars/motion/avoidance/intents/intent_step.h>
-#include <beyond_the_stars/motion/avoidance/intents/motion_intent_runtime.h>
-#include <beyond_the_stars/motion/avoidance/physical_avoidance_intents.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <rgn/motion/avoidance/avoidance_motion.h>
+#include <rgn/motion/avoidance/intents/intent_admission_policy.h>
+#include <rgn/motion/avoidance/intents/intent_preparation.h>
+#include <rgn/motion/avoidance/intents/intent_step.h>
+#include <rgn/motion/avoidance/intents/motion_intent_runtime.h>
+#include <rgn/motion/avoidance/physical_avoidance_intents.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
 
 #include <cstddef>
 #include <new>
@@ -13,7 +13,7 @@
 #include <thread>
 #include <utility>
 
-namespace beyond_the_stars::avoidance_detail {
+namespace rgn::avoidance_detail {
 using namespace intent_admission_detail;
 
 void MotionIntentAdmission::invalidatePending() noexcept {
@@ -117,4 +117,4 @@ AvoidanceIntentResult IntentStep::complete(IntentPreparation& work) {
     result.admission = AvoidanceAdmission::none;
     return result;
 }
-} // namespace beyond_the_stars::avoidance_detail
+} // namespace rgn::avoidance_detail

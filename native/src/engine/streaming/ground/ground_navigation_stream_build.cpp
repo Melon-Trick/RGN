@@ -1,7 +1,7 @@
-#include <beyond_the_stars/engine/streaming/ground/ground_navigation_stream_build.h>
-#include <beyond_the_stars/engine/streaming/ground/ground_navigation_stream_partition.h>
-#include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
-#include <beyond_the_stars/world/geometry/triangle_soup.h>
+#include <rgn/engine/streaming/ground/ground_navigation_stream_build.h>
+#include <rgn/engine/streaming/ground/ground_navigation_stream_partition.h>
+#include <rgn/navigation/ground/ground_navigation_provider.h>
+#include <rgn/world/geometry/triangle_soup.h>
 
 #include <cstddef>
 #include <exception>
@@ -13,7 +13,7 @@
 #include <utility>
 #include <vector>
 
-namespace beyond_the_stars::engine::ground_streaming_detail {
+namespace rgn::engine::ground_streaming_detail {
 namespace {
 
 const char* buildStatusName(GroundBuildStatus status) noexcept {
@@ -99,4 +99,4 @@ std::string diagnoseTileBuildFailure(const TileInput& tile, const TileBuild& fai
     return describe(failure.failureMessage);
 }
 
-} // namespace beyond_the_stars::engine::ground_streaming_detail
+} // namespace rgn::engine::ground_streaming_detail

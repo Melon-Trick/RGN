@@ -1,17 +1,17 @@
-#include <beyond_the_stars/engine/session/navigation_service.h>
-#include <beyond_the_stars/engine/session/navigation_service_state.h>
-#include <beyond_the_stars/framework/memory/budget_allocator.h>
-#include <beyond_the_stars/motion/actions/navigation_action_system.h>
-#include <beyond_the_stars/motion/control/navigation_motion_schedule.h>
-#include <beyond_the_stars/motion/trajectory/motion_plan.h>
-#include <beyond_the_stars/planning/core/navigation_domain_route.h>
+#include <rgn/engine/session/navigation_service.h>
+#include <rgn/engine/session/navigation_service_state.h>
+#include <rgn/framework/memory/budget_allocator.h>
+#include <rgn/motion/actions/navigation_action_system.h>
+#include <rgn/motion/control/navigation_motion_schedule.h>
+#include <rgn/motion/trajectory/motion_plan.h>
+#include <rgn/planning/core/navigation_domain_route.h>
 
 #include <cstddef>
 #include <memory>
 #include <optional>
 #include <utility>
 
-namespace beyond_the_stars {
+namespace rgn {
 std::unique_ptr<NavigationService>
 NavigationService::snapshotPlayback(NavigationAgentHandle handle) const {
     return implementation_ ? implementation_->snapshotPlayback(handle) : nullptr;
@@ -88,4 +88,4 @@ std::unique_ptr<NavigationService> NavigationService::Implementation::snapshotPl
     }
     return result;
 }
-} // namespace beyond_the_stars
+} // namespace rgn

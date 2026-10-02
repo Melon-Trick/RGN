@@ -1,25 +1,25 @@
-#include <beyond_the_stars/engine/agents/destination_queue.h>
-#include <beyond_the_stars/engine/navigation_engine.h>
-#include <beyond_the_stars/engine/navigation_engine_frame.h>
-#include <beyond_the_stars/engine/navigation_engine_runtime.h>
-#include <beyond_the_stars/engine/navigation_engine_scheduler.h>
-#include <beyond_the_stars/engine/navigation_engine_settings.h>
-#include <beyond_the_stars/engine/navigation_engine_state.h>
-#include <beyond_the_stars/engine/navigation_engine_traffic.h>
-#include <beyond_the_stars/engine/navigation_engine_types.h>
-#include <beyond_the_stars/engine/navigation_playback.h>
-#include <beyond_the_stars/engine/session/navigation_service.h>
-#include <beyond_the_stars/engine/session/service_planning.h>
-#include <beyond_the_stars/framework/memory/reserve_capacity.h>
-#include <beyond_the_stars/framework/memory/shared_budget_allocator.h>
-#include <beyond_the_stars/motion/actions/navigation_action_system.h>
-#include <beyond_the_stars/motion/control/movement_controller.h>
-#include <beyond_the_stars/motion/control/navigation_driven_motion.h>
-#include <beyond_the_stars/motion/control/navigation_reservation_execution.h>
-#include <beyond_the_stars/motion/trajectory/motion_plan.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/coordination/navigation_reservations.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <rgn/engine/agents/destination_queue.h>
+#include <rgn/engine/navigation_engine.h>
+#include <rgn/engine/navigation_engine_frame.h>
+#include <rgn/engine/navigation_engine_runtime.h>
+#include <rgn/engine/navigation_engine_scheduler.h>
+#include <rgn/engine/navigation_engine_settings.h>
+#include <rgn/engine/navigation_engine_state.h>
+#include <rgn/engine/navigation_engine_traffic.h>
+#include <rgn/engine/navigation_engine_types.h>
+#include <rgn/engine/navigation_playback.h>
+#include <rgn/engine/session/navigation_service.h>
+#include <rgn/engine/session/service_planning.h>
+#include <rgn/framework/memory/reserve_capacity.h>
+#include <rgn/framework/memory/shared_budget_allocator.h>
+#include <rgn/motion/actions/navigation_action_system.h>
+#include <rgn/motion/control/movement_controller.h>
+#include <rgn/motion/control/navigation_driven_motion.h>
+#include <rgn/motion/control/navigation_reservation_execution.h>
+#include <rgn/motion/trajectory/motion_plan.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/coordination/navigation_reservations.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
 
 #include <atomic>
 #include <cmath>
@@ -33,9 +33,9 @@
 #include <utility>
 #include <vector>
 
-#include "beyond_the_stars/planning/incremental/navigation_domain_routes.h"
+#include "rgn/planning/incremental/navigation_domain_routes.h"
 
-namespace beyond_the_stars {
+namespace rgn {
 namespace {
 
 NavigationEngineFrame failedFrame(NavigationEngineAgentHandle agent, std::string message) {
@@ -583,4 +583,4 @@ bool NavigationEngine::completeAction(NavigationEngineAgentHandle agent,
                binding->serviceAgent, execution, request, outcome);
 }
 
-} // namespace beyond_the_stars
+} // namespace rgn

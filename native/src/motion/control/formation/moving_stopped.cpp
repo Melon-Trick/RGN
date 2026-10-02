@@ -1,11 +1,11 @@
-#include <beyond_the_stars/motion/control/moving_formation_work.h>
+#include <rgn/motion/control/moving_formation_work.h>
 
 #include <cstddef>
 #include <span>
 
-#include "beyond_the_stars/navigation/foundation/navigation_transform.h"
-#include "beyond_the_stars/navigation/foundation/navigation_types.h"
-namespace beyond_the_stars::moving_formation_detail {
+#include "rgn/navigation/foundation/navigation_transform.h"
+#include "rgn/navigation/foundation/navigation_types.h"
+namespace rgn::moving_formation_detail {
 void executeStopped(Work& work,
                     std::span<const NavigationTransform> guide,
                     std::span<const Targets> targets) {
@@ -76,4 +76,4 @@ void executeStopped(Work& work,
         first = last + 1;
     }
 }
-} // namespace beyond_the_stars::moving_formation_detail
+} // namespace rgn::moving_formation_detail

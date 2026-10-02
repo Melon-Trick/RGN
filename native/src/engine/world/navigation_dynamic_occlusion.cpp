@@ -1,14 +1,14 @@
-#include <beyond_the_stars/engine/world/navigation_dynamic_occlusion.h>
-#include <beyond_the_stars/framework/memory/retained_memory_budget.h>
-#include <beyond_the_stars/framework/memory/shared_budget_allocator.h>
-#include <beyond_the_stars/navigation/foundation/navigation_shape.h>
-#include <beyond_the_stars/navigation/foundation/navigation_transform.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/world/occupancy/deferred_occlusion_removal.h>
-#include <beyond_the_stars/world/volume/volume.h>
-#include <beyond_the_stars/world/volume/volume_mutation.h>
+#include <rgn/engine/world/navigation_dynamic_occlusion.h>
+#include <rgn/framework/memory/retained_memory_budget.h>
+#include <rgn/framework/memory/shared_budget_allocator.h>
+#include <rgn/navigation/foundation/navigation_shape.h>
+#include <rgn/navigation/foundation/navigation_transform.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/world/occupancy/deferred_occlusion_removal.h>
+#include <rgn/world/volume/volume.h>
+#include <rgn/world/volume/volume_mutation.h>
 // NOLINTNEXTLINE(misc-include-cleaner): completes the private Volume::State used below.
-#include <beyond_the_stars/world/volume/volume_state.h>
+#include <rgn/world/volume/volume_state.h>
 
 #include <algorithm>
 #include <cmath>
@@ -24,7 +24,7 @@
 #include <utility>
 #include <vector>
 
-namespace beyond_the_stars {
+namespace rgn {
 
 bool NavigationDynamicOcclusion::publish(std::span<Replacement> replacements) {
     if (replacements.empty())
@@ -239,4 +239,4 @@ bool NavigationDynamicOcclusion::clear() noexcept {
     }
 }
 
-} // namespace beyond_the_stars
+} // namespace rgn

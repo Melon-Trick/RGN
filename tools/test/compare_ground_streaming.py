@@ -35,8 +35,8 @@ template <typename... T> void row(const T&... values) {
     ((std::cout << values << ' '), ...);
     std::cout << '\n';
 }
-void vectorRow(beyond_the_stars::Vec3 v) { row(v.x, v.y, v.z); }
-void dump(const beyond_the_stars::PathResult& result) {
+void vectorRow(rgn::Vec3 v) { row(v.x, v.y, v.z); }
+void dump(const rgn::PathResult& result) {
     const auto& p = result.path;
     row("result", static_cast<int>(result.status), result.message);
     row(p.cost, p.length, p.minimumClearance, p.expandedNodes, p.lineOfSightChecks,
@@ -192,7 +192,7 @@ def main() -> None:
         executable = (args.output / f"route-probe-{name}").resolve()
         subprocess.run([
             args.compiler, "-O3", "-DNDEBUG", "-std=c++20",
-            "-DBEYONDTHESTARS_HAS_GROUND=1", "-DBEYONDTHESTARS_HAS_AVOIDANCE=1",
+            "-DRGN_HAS_GROUND=1", "-DRGN_HAS_AVOIDANCE=1",
             f"-I{includes[name]}", str(probe), str(library), "-ldl", "-o", str(executable),
         ], check=True, timeout=120)
         output = subprocess.run([str(executable)], check=True, capture_output=True, timeout=120)

@@ -1,7 +1,7 @@
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/world/raycasting/navigation_multi_chunk_raycaster.h>
-#include <beyond_the_stars/world/raycasting/navigation_raycaster.h>
-#include <beyond_the_stars/world/volume/volume.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/world/raycasting/navigation_multi_chunk_raycaster.h>
+#include <rgn/world/raycasting/navigation_raycaster.h>
+#include <rgn/world/volume/volume.h>
 
 #include <cmath>
 #include <cstddef>
@@ -9,7 +9,7 @@
 #include <span>
 #include <utility>
 
-namespace beyond_the_stars {
+namespace rgn {
 namespace {
 
 template <typename VolumePointer>
@@ -69,4 +69,4 @@ NavigationMultiChunkRaycaster::trace(std::span<const std::shared_ptr<const Volum
     return traceVolumes(volumes, start, end, radius, collectTraversal);
 }
 
-} // namespace beyond_the_stars
+} // namespace rgn

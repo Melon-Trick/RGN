@@ -1,15 +1,15 @@
-#include <beyond_the_stars/engine/session/execution/movement_step.h>
-#include <beyond_the_stars/framework/memory/retained_memory_budget.h>
+#include <rgn/engine/session/execution/movement_step.h>
+#include <rgn/framework/memory/retained_memory_budget.h>
 
 #include <utility>
 
-#include "beyond_the_stars/engine/session/navigation_service.h"
-#include "beyond_the_stars/motion/control/movement_controller.h"
-#include "beyond_the_stars/navigation/foundation/navigation_types.h"
-#include "beyond_the_stars/planning/core/navigation_domain_route.h"
-#include "beyond_the_stars/planning/core/navigation_pathing_types.h"
+#include "rgn/engine/session/navigation_service.h"
+#include "rgn/motion/control/movement_controller.h"
+#include "rgn/navigation/foundation/navigation_types.h"
+#include "rgn/planning/core/navigation_domain_route.h"
+#include "rgn/planning/core/navigation_pathing_types.h"
 
-namespace beyond_the_stars {
+namespace rgn {
 NavigationServiceOutput
 NavigationService::Implementation::MovementStep::finishSegment(MovementCommand movement) {
     const auto* departure =
@@ -80,4 +80,4 @@ NavigationServiceOutput NavigationService::Implementation::MovementStep::beginTr
     return step.dynamics ? step.finish(std::move(movement)) : step.finish();
 }
 
-} // namespace beyond_the_stars
+} // namespace rgn

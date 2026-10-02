@@ -1,6 +1,6 @@
-#include <beyond_the_stars/engine/session/navigation_service_state.h>
-#include <beyond_the_stars/engine/session/service_planning.h>
-#include <beyond_the_stars/motion/control/reservation_recovery_validation.h>
+#include <rgn/engine/session/navigation_service_state.h>
+#include <rgn/engine/session/service_planning.h>
+#include <rgn/motion/control/reservation_recovery_validation.h>
 
 #include <algorithm>
 #include <cstddef>
@@ -9,17 +9,17 @@
 #include <utility>
 #include <vector>
 
-#include "beyond_the_stars/engine/session/navigation_service.h"
-#include "beyond_the_stars/motion/control/navigation_reservation_recovery.h"
-#include "beyond_the_stars/motion/control/navigation_reserved_traffic.h"
-#include "beyond_the_stars/motion/control/navigation_traffic_arbitration.h"
-#include "beyond_the_stars/motion/control/traffic_forecast.h"
-#include "beyond_the_stars/planning/coordination/navigation_reservations.h"
-#include "beyond_the_stars/planning/core/navigation_pathing_types.h"
-#include "beyond_the_stars/planning/core/navigation_query_policy.h"
-#include "beyond_the_stars/planning/core/query_options.h"
+#include "rgn/engine/session/navigation_service.h"
+#include "rgn/motion/control/navigation_reservation_recovery.h"
+#include "rgn/motion/control/navigation_reserved_traffic.h"
+#include "rgn/motion/control/navigation_traffic_arbitration.h"
+#include "rgn/motion/control/traffic_forecast.h"
+#include "rgn/planning/coordination/navigation_reservations.h"
+#include "rgn/planning/core/navigation_pathing_types.h"
+#include "rgn/planning/core/navigation_query_policy.h"
+#include "rgn/planning/core/query_options.h"
 
-namespace beyond_the_stars::engine_detail {
+namespace rgn::engine_detail {
 NavigationReservedTrafficResult ServicePlanning::reconsiderReservations(
     NavigationService& service,
     NavigationReservations& table,
@@ -112,4 +112,4 @@ NavigationReservedTrafficResult ServicePlanning::reconsiderReservations(
     result.candidate = std::move(admitted);
     return result;
 }
-} // namespace beyond_the_stars::engine_detail
+} // namespace rgn::engine_detail

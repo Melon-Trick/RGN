@@ -1,9 +1,9 @@
-#include <beyond_the_stars/motion/control/navigation_reservation_recovery.h>
-#include <beyond_the_stars/motion/control/reservation_recovery_validation.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/coordination/navigation_reservations.h>
-#include <beyond_the_stars/planning/coordination/reservation_batch_scheduler.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <rgn/motion/control/navigation_reservation_recovery.h>
+#include <rgn/motion/control/reservation_recovery_validation.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/coordination/navigation_reservations.h>
+#include <rgn/planning/coordination/reservation_batch_scheduler.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
 
 #include <algorithm>
 #include <cmath>
@@ -16,7 +16,7 @@
 #include <span>
 #include <utility>
 #include <vector>
-namespace beyond_the_stars {
+namespace rgn {
 std::optional<NavigationReservationRecovery>
 motion_detail::invalidPreparedReservations(const NavigationReservations& table,
                                            std::span<const NavigationPreparedReservation> agents,
@@ -142,4 +142,4 @@ publishMotionReservations(NavigationReservations& table,
     return motion_detail::publishMotionReservationsChecked(
         table, std::move(agents), settings, {}, {});
 }
-} // namespace beyond_the_stars
+} // namespace rgn

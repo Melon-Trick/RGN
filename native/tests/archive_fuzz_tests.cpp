@@ -1,4 +1,4 @@
-#include <beyond_the_stars/navigation/navigation.h>
+#include <rgn/navigation/navigation.h>
 
 #include <cstdint>
 #include <cstdlib>
@@ -9,7 +9,7 @@
 #include <utility>
 
 int main() {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     const auto volume = Volume::empty({{0.0F, 0.0F, 0.0F}, {4.0F, 4.0F, 4.0F}}, {1.0F, 0.0F, 64});
     if (!volume)
         return EXIT_FAILURE;

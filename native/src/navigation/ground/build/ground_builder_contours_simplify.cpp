@@ -1,6 +1,6 @@
 //
 // Copyright (c) 2009-2010 Mikko Mononen memon@inside.org
-// Substantially modified by BeyondTheStars contributors in 2026.
+// Substantially modified by RGN contributors in 2026.
 //
 // This software is provided 'as-is', without any express or implied
 // warranty.  In no event will the authors be held liable for any damages
@@ -24,9 +24,9 @@
 
 #include "ground_builder_contours_internal.h"
 #include "ground_builder_mesh_internal.h"
-namespace btsGroundBuildContoursInternal {
-using btsGroundBuildMeshInternal::next;
-using btsGroundBuildMeshInternal::vequal;
+namespace rgnGroundBuildContoursInternal {
+using rgnGroundBuildMeshInternal::next;
+using rgnGroundBuildMeshInternal::vequal;
 namespace {
 float distancePtSeg(
     const int x, const int z, const int px, const int pz, const int qx, const int qz) {
@@ -49,8 +49,8 @@ float distancePtSeg(
     return dx * dx + dz * dz;
 }
 
-void insertContourPoint(const btsGroundBuildTempVector<int>& points,
-                        btsGroundBuildTempVector<int>& simplified,
+void insertContourPoint(const rgnGroundBuildTempVector<int>& points,
+                        rgnGroundBuildTempVector<int>& simplified,
                         int after,
                         int sourceIndex) {
     // Add space for the new point.
@@ -71,8 +71,8 @@ void insertContourPoint(const btsGroundBuildTempVector<int>& points,
 
 } // namespace
 
-bool simplifyContour(btsGroundBuildTempVector<int>& points,
-                     btsGroundBuildTempVector<int>& simplified,
+bool simplifyContour(rgnGroundBuildTempVector<int>& points,
+                     rgnGroundBuildTempVector<int>& simplified,
                      const float maxError,
                      const int maxEdgeLen,
                      const int buildFlags) {
@@ -81,7 +81,7 @@ bool simplifyContour(btsGroundBuildTempVector<int>& points,
     // Add initial points.
     bool hasConnections = false;
     for (int i = 0; i < points.size(); i += 4) {
-        if ((points[i + 3] & BTS_GROUND_BUILD_CONTOUR_REG_MASK) != 0) {
+        if ((points[i + 3] & RGN_GROUND_BUILD_CONTOUR_REG_MASK) != 0) {
             hasConnections = true;
             break;
         }
@@ -92,10 +92,10 @@ bool simplifyContour(btsGroundBuildTempVector<int>& points,
         // Add a new point to every location where the region changes.
         for (int i = 0, ni = static_cast<int>(points.size()) / 4; i < ni; ++i) {
             int ii = (i + 1) % ni;
-            const bool differentRegs = (points[i * 4 + 3] & BTS_GROUND_BUILD_CONTOUR_REG_MASK)
-                                       != (points[ii * 4 + 3] & BTS_GROUND_BUILD_CONTOUR_REG_MASK);
-            const bool areaBorders = (points[i * 4 + 3] & BTS_GROUND_BUILD_AREA_BORDER)
-                                     != (points[ii * 4 + 3] & BTS_GROUND_BUILD_AREA_BORDER);
+            const bool differentRegs = (points[i * 4 + 3] & RGN_GROUND_BUILD_CONTOUR_REG_MASK)
+                                       != (points[ii * 4 + 3] & RGN_GROUND_BUILD_CONTOUR_REG_MASK);
+            const bool areaBorders = (points[i * 4 + 3] & RGN_GROUND_BUILD_AREA_BORDER)
+                                     != (points[ii * 4 + 3] & RGN_GROUND_BUILD_AREA_BORDER);
             if (differentRegs || areaBorders) {
                 simplified.push_back(points[i * 4 + 0]);
                 simplified.push_back(points[i * 4 + 1]);
@@ -177,13 +177,13 @@ bool simplifyContour(btsGroundBuildTempVector<int>& points,
             cinc = pn - 1;
             ci = (bi + cinc) % pn;
             endi = ai;
-            btsGroundBuildSwap(ax, bx);
-            btsGroundBuildSwap(az, bz);
+            rgnGroundBuildSwap(ax, bx);
+            rgnGroundBuildSwap(az, bz);
         }
 
         // Tessellate only outer edges or edges between areas.
-        if ((points[ci * 4 + 3] & BTS_GROUND_BUILD_CONTOUR_REG_MASK) == 0
-            || (points[ci * 4 + 3] & BTS_GROUND_BUILD_AREA_BORDER)) {
+        if ((points[ci * 4 + 3] & RGN_GROUND_BUILD_CONTOUR_REG_MASK) == 0
+            || (points[ci * 4 + 3] & RGN_GROUND_BUILD_AREA_BORDER)) {
             while (ci != endi) {
                 float d = distancePtSeg(points[ci * 4 + 0], points[ci * 4 + 2], ax, az, bx, bz);
                 if (d > maxd) {
@@ -206,7 +206,7 @@ bool simplifyContour(btsGroundBuildTempVector<int>& points,
     // Split too long edges.
     if (maxEdgeLen > 0
         && (buildFlags
-            & (BTS_GROUND_BUILD_CONTOUR_TESS_WALL_EDGES | BTS_GROUND_BUILD_CONTOUR_TESS_AREA_EDGES))
+            & (RGN_GROUND_BUILD_CONTOUR_TESS_WALL_EDGES | RGN_GROUND_BUILD_CONTOUR_TESS_AREA_EDGES))
                != 0) {
         for (int i = 0; i < simplified.size() / 4;) {
             const int ii = (i + 1) % (static_cast<int>(simplified.size() / 4));
@@ -226,12 +226,12 @@ bool simplifyContour(btsGroundBuildTempVector<int>& points,
             // Tessellate only outer edges or edges between areas.
             bool tess = false;
             // Wall edges.
-            if ((buildFlags & BTS_GROUND_BUILD_CONTOUR_TESS_WALL_EDGES)
-                && (points[ci * 4 + 3] & BTS_GROUND_BUILD_CONTOUR_REG_MASK) == 0)
+            if ((buildFlags & RGN_GROUND_BUILD_CONTOUR_TESS_WALL_EDGES)
+                && (points[ci * 4 + 3] & RGN_GROUND_BUILD_CONTOUR_REG_MASK) == 0)
                 tess = true;
             // Edges between areas.
-            if ((buildFlags & BTS_GROUND_BUILD_CONTOUR_TESS_AREA_EDGES)
-                && (points[ci * 4 + 3] & BTS_GROUND_BUILD_AREA_BORDER))
+            if ((buildFlags & RGN_GROUND_BUILD_CONTOUR_TESS_AREA_EDGES)
+                && (points[ci * 4 + 3] & RGN_GROUND_BUILD_AREA_BORDER))
                 tess = true;
 
             if (tess) {
@@ -268,21 +268,21 @@ bool simplifyContour(btsGroundBuildTempVector<int>& points,
         const int bi = simplified[i * 4 + 3];
         simplified[i * 4 + 3] =
             (points[ai * 4 + 3]
-             & (BTS_GROUND_BUILD_CONTOUR_REG_MASK | BTS_GROUND_BUILD_AREA_BORDER))
-            | (points[bi * 4 + 3] & BTS_GROUND_BUILD_BORDER_VERTEX);
+             & (RGN_GROUND_BUILD_CONTOUR_REG_MASK | RGN_GROUND_BUILD_AREA_BORDER))
+            | (points[bi * 4 + 3] & RGN_GROUND_BUILD_BORDER_VERTEX);
     }
     return true;
 }
 
-void removeDegenerateSegments(btsGroundBuildTempVector<int>& simplified) {
+void removeDegenerateSegments(rgnGroundBuildTempVector<int>& simplified) {
     // Remove adjacent vertices which are equal on xz-plane,
     // or else the triangulator will get confused.
     int npts = static_cast<int>(simplified.size()) / 4;
     for (int i = 0; i < npts; ++i) {
         int ni = next(i, npts);
 
-        if (vequal(btsGroundBuildMeshInternal::bufferAt(simplified.data(), i, 4),
-                   btsGroundBuildMeshInternal::bufferAt(simplified.data(), ni, 4))) {
+        if (vequal(rgnGroundBuildMeshInternal::bufferAt(simplified.data(), i, 4),
+                   rgnGroundBuildMeshInternal::bufferAt(simplified.data(), ni, 4))) {
             // Degenerate segment, remove.
             for (int j = i; j < simplified.size() / 4 - 1; ++j) {
                 simplified[j * 4 + 0] = simplified[(j + 1) * 4 + 0];
@@ -297,4 +297,4 @@ void removeDegenerateSegments(btsGroundBuildTempVector<int>& simplified) {
     }
 }
 
-} // namespace btsGroundBuildContoursInternal
+} // namespace rgnGroundBuildContoursInternal

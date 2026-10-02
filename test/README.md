@@ -9,7 +9,7 @@ test/
 └── integrations/    pinned, source-integrated test infrastructure
 ```
 
-The laboratory runs the production `BeyondTheStars::Native` target against a
+The laboratory runs the production `RGN::Native` target against a
 deterministically generated 3D terrain. Jolt supplies an independent physical
 world; JSON/NDJSON records the geometry, paths, physical states and metrics.
 Navigation Studio under `tools/editor` is the visual workbench.

@@ -1,9 +1,9 @@
-#include <beyond_the_stars/engine/streaming/navigation_resolution_system.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/planning/core/navigation_planner.h>
-#include <beyond_the_stars/planning/core/query_options.h>
-#include <beyond_the_stars/world/volume/volume.h>
+#include <rgn/engine/streaming/navigation_resolution_system.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/navigation_planner.h>
+#include <rgn/planning/core/query_options.h>
+#include <rgn/world/volume/volume.h>
 
 #include <algorithm>
 #include <cmath>
@@ -16,7 +16,7 @@
 #include <utility>
 #include <vector>
 
-namespace beyond_the_stars {
+namespace rgn {
 namespace {
 bool overlapsInterior(const Aabb& first, const Aabb& second) {
     constexpr float epsilon = 1.0e-6F;
@@ -135,4 +135,4 @@ void NavigationResolutionSystem::clear() {
     implementation_->volumes.clear();
     ++implementation_->generation;
 }
-} // namespace beyond_the_stars
+} // namespace rgn

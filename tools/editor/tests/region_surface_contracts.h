@@ -1,19 +1,19 @@
 #pragma once
-#include <bts_editor/scene/scene_io.h>
 #include <algorithm>
 #include <array>
 #include <filesystem>
 #include <iostream>
 #include <utility>
 
-#include <bts_editor/scene/document.h>
-#include <bts_editor/runner.h>
+#include <rgn_editor/runner.h>
+#include <rgn_editor/scene/document.h>
+#include <rgn_editor/scene/scene_io.h>
 
 #include "assertions.h"
 #include "inspection_contracts.h"
 
 namespace editor_tests {
-inline float regionHeight(const bts_editor::Runner& runner) {
+inline float regionHeight(const rgn_editor::Runner& runner) {
     float height = -1000;
     for (const auto& triangle : regionTriangles(runner))
         height =
@@ -21,7 +21,7 @@ inline float regionHeight(const bts_editor::Runner& runner) {
     return height;
 }
 inline void regionSurfaceContracts(const std::filesystem::path& output = {}) {
-    using namespace bts_editor;
+    using namespace rgn_editor;
     Document document(InitialScene::empty);
     document.actors.push_back({});
     auto& actor = document.actors.front();

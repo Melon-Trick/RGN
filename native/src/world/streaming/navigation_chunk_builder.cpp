@@ -1,10 +1,10 @@
-#include <beyond_the_stars/framework/hashing/hash_mix.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/world/spatial/spatial_math.h>
-#include <beyond_the_stars/world/streaming/chunk_boundary_geometry.h>
-#include <beyond_the_stars/world/streaming/navigation_chunk.h>
-#include <beyond_the_stars/world/streaming/navigation_chunk_builder.h>
-#include <beyond_the_stars/world/volume/volume_builder.h>
+#include <rgn/framework/hashing/hash_mix.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/world/spatial/spatial_math.h>
+#include <rgn/world/streaming/chunk_boundary_geometry.h>
+#include <rgn/world/streaming/navigation_chunk.h>
+#include <rgn/world/streaming/navigation_chunk_builder.h>
+#include <rgn/world/volume/volume_builder.h>
 
 #include <algorithm>
 #include <array>
@@ -23,7 +23,7 @@
 #include <utility>
 #include <vector>
 
-namespace beyond_the_stars {
+namespace rgn {
 namespace {
 
 struct Candidate {
@@ -466,4 +466,4 @@ NavigationChunkBuilder::prepare(std::span<const std::shared_ptr<NavigationChunk>
     return result;
 }
 
-} // namespace beyond_the_stars
+} // namespace rgn

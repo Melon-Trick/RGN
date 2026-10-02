@@ -1,5 +1,5 @@
-#include <beyond_the_stars/planning/coordination/navigation_reservations.h>
-#include <beyond_the_stars/planning/coordination/reservation_batch_scheduler.h>
+#include <rgn/planning/coordination/navigation_reservations.h>
+#include <rgn/planning/coordination/reservation_batch_scheduler.h>
 
 #include <algorithm>
 #include <array>
@@ -16,7 +16,7 @@
 #include <utility>
 #include <vector>
 
-namespace beyond_the_stars::coordination_detail {
+namespace rgn::coordination_detail {
 std::shared_ptr<NavigationReservations>
 ReservationBatchScheduler::snapshot(const NavigationReservations& table) {
     std::shared_lock lock(table.mutex_);
@@ -150,4 +150,4 @@ ReservationBatchScheduler::schedule(NavigationReservations& table,
     }
     return conflict;
 }
-} // namespace beyond_the_stars::coordination_detail
+} // namespace rgn::coordination_detail

@@ -29,8 +29,8 @@ class StudioBoundaryTests(unittest.TestCase):
     def test_selection_cannot_reintroduce_application_or_runner(self):
         for owner in ("application.h", "runner.h"):
             errors = self.check({
-                "src/viewport/selection/controller.cpp": f'#include <bts_editor/{owner}>\n',
-                f"include/bts_editor/{owner}": "#pragma once\n",
+                "src/viewport/selection/controller.cpp": f'#include <rgn_editor/{owner}>\n',
+                f"include/rgn_editor/{owner}": "#pragma once\n",
             })
             self.assertTrue(any(e.startswith("selection:") for e in errors), errors)
 
@@ -39,17 +39,17 @@ class StudioBoundaryTests(unittest.TestCase):
 
     def test_view_contract_is_independent(self):
         self.assertEqual(self.check({
-            "include/bts_editor/view/options.h": "#include <array>\n",
-            "src/view/options.cpp": "#include <bts_editor/view/options.h>\n",
+            "include/rgn_editor/view/options.h": "#include <array>\n",
+            "src/view/options.cpp": "#include <rgn_editor/view/options.h>\n",
         }), [])
 
     def test_relative_and_transitive_includes_cannot_bypass_boundary(self):
-        for spelling in ("../scene/document.h", "bts_editor/scene/document.h"):
+        for spelling in ("../scene/document.h", "rgn_editor/scene/document.h"):
             with self.subTest(spelling=spelling):
                 errors = self.check({
-                    "include/bts_editor/scene/document.h": "#pragma once\n",
-                    "include/bts_editor/actors/definition.h": f'#include "{spelling}"\n',
-                    "include/bts_editor/timeline/history.h": '#include <bts_editor/actors/definition.h>\n',
+                    "include/rgn_editor/scene/document.h": "#pragma once\n",
+                    "include/rgn_editor/actors/definition.h": f'#include "{spelling}"\n',
+                    "include/rgn_editor/timeline/history.h": '#include <rgn_editor/actors/definition.h>\n',
                 })
                 self.assertTrue(any(e.startswith("actors:") for e in errors), errors)
                 self.assertTrue(any(e.startswith("timeline:") for e in errors), errors)
@@ -57,30 +57,30 @@ class StudioBoundaryTests(unittest.TestCase):
     def test_bare_sibling_include_is_resolved(self):
         errors = self.check({
             "src/view/options.cpp": '#include "adapter.h"\n',
-            "src/view/adapter.h": '#include <bts_editor/application.h>\n',
-            "include/bts_editor/application.h": "#pragma once\n",
+            "src/view/adapter.h": '#include <rgn_editor/application.h>\n',
+            "include/rgn_editor/application.h": "#pragma once\n",
         })
         self.assertTrue(any("orchestrator" in e for e in errors), errors)
 
     def test_unknown_owned_include_is_not_a_system_library(self):
         self.assertTrue(self.check({
-            "src/view/options.cpp": '#include <bts_editor/missing.h>\n',
+            "src/view/options.cpp": '#include <rgn_editor/missing.h>\n',
         }))
 
     def test_native_backend_cannot_enter_view_values(self):
         self.assertTrue(self.check({
-            "src/view/options.cpp": '#include <beyond_the_stars/navigation/navigation.h>\n',
+            "src/view/options.cpp": '#include <rgn/navigation/navigation.h>\n',
         }))
 
     def test_actor_values_may_use_native_contracts(self):
         self.assertEqual(self.check({
-            "include/bts_editor/actors/definition.h": '#include <beyond_the_stars/motion/agent/agent_profile.h>\n',
+            "include/rgn_editor/actors/definition.h": '#include <rgn/motion/agent/agent_profile.h>\n',
         }), [])
 
     def test_report_values_cannot_import_the_runner(self):
         errors = self.check({
-            "include/bts_editor/reporting/run_report.h": '#include <bts_editor/runner.h>\n',
-            "include/bts_editor/runner.h": "#pragma once\n",
+            "include/rgn_editor/reporting/run_report.h": '#include <rgn_editor/runner.h>\n',
+            "include/rgn_editor/runner.h": "#pragma once\n",
         })
         self.assertTrue(any(e.startswith("report-values:") for e in errors), errors)
 
@@ -94,7 +94,7 @@ class StudioBoundaryTests(unittest.TestCase):
 
     def test_runner_cannot_own_the_concrete_avoidance_solver(self):
         errors = self.check({
-            "include/bts_editor/runner.h": "std::unique_ptr<LocalAvoidanceSystem> solver;\n",
+            "include/rgn_editor/runner.h": "std::unique_ptr<LocalAvoidanceSystem> solver;\n",
         })
         self.assertTrue(any(e.startswith("runner:") for e in errors), errors)
         self.assertEqual(self.check({
@@ -105,16 +105,16 @@ class StudioBoundaryTests(unittest.TestCase):
         for owner in ("scene/document.h", "runner.h"):
             with self.subTest(owner=owner):
                 errors = self.check({
-                    "src/navigation/build/native.cpp": f'#include <bts_editor/{owner}>\n',
-                    "include/bts_editor/" + owner: "#pragma once\n",
+                    "src/navigation/build/native.cpp": f'#include <rgn_editor/{owner}>\n',
+                    "include/rgn_editor/" + owner: "#pragma once\n",
                 })
                 self.assertTrue(any(e.startswith("navigation-build:") for e in errors), errors)
 
     def test_render_recipes_cannot_import_owner_or_backend(self):
-        for include in ("bts_editor/application.h", "bts_editor/runner.h", "imgui.h", "sokol_gfx.h"):
+        for include in ("rgn_editor/application.h", "rgn_editor/runner.h", "imgui.h", "sokol_gfx.h"):
             with self.subTest(include=include):
                 fixture = {"src/rendering/terrain.cpp": f'#include <{include}>\n'}
-                if include.startswith("bts_editor/"):
+                if include.startswith("rgn_editor/"):
                     fixture["include/" + include] = "#pragma once\n"
                 errors = self.check(fixture)
                 self.assertTrue(any(e.startswith("rendering:") for e in errors), errors)
@@ -125,8 +125,8 @@ class StudioBoundaryTests(unittest.TestCase):
 
     def test_graphics_backend_cannot_own_simulation(self):
         errors = self.check({
-            "src/viewport/sokol/renderer.cpp": '#include <bts_editor/runner.h>\n',
-            "include/bts_editor/runner.h": "#pragma once\n",
+            "src/viewport/sokol/renderer.cpp": '#include <rgn_editor/runner.h>\n',
+            "include/rgn_editor/runner.h": "#pragma once\n",
         })
         self.assertTrue(any(e.startswith("viewport-backend:") for e in errors), errors)
 
@@ -136,48 +136,48 @@ class StudioBoundaryTests(unittest.TestCase):
 
     def test_task_lifetime_has_no_domain_dependency(self):
         errors = self.check({
-            "include/bts_editor/framework/tasks/task.h": '#include <bts_editor/jobs/preparation.h>\n',
-            "include/bts_editor/jobs/preparation.h": "#pragma once\n",
+            "include/rgn_editor/framework/tasks/task.h": '#include <rgn_editor/jobs/preparation.h>\n',
+            "include/rgn_editor/jobs/preparation.h": "#pragma once\n",
         })
         self.assertTrue(any(e.startswith("tasks:") for e in errors), errors)
 
     def test_jobs_cannot_publish_into_application(self):
         errors = self.check({
-            "src/jobs/prepare.cpp": '#include <bts_editor/application.h>\n',
-            "include/bts_editor/application.h": "#pragma once\n",
+            "src/jobs/prepare.cpp": '#include <rgn_editor/application.h>\n',
+            "include/rgn_editor/application.h": "#pragma once\n",
         })
         self.assertTrue(any(e.startswith("jobs:") for e in errors), errors)
 
     def test_file_transport_cannot_import_scene_contracts(self):
         errors = self.check({
-            "include/bts_editor/framework/io/json_file.h": '#include <bts_editor/scene/scene_json.h>\n',
-            "include/bts_editor/scene/scene_json.h": "#pragma once\n",
+            "include/rgn_editor/framework/io/json_file.h": '#include <rgn_editor/scene/scene_json.h>\n',
+            "include/rgn_editor/scene/scene_json.h": "#pragma once\n",
         })
         self.assertTrue(any(e.startswith("file-transport:") for e in errors), errors)
 
     def test_scene_can_own_a_document_without_importing_simulation(self):
         self.assertEqual(self.check({
-            "src/scene/load.cpp": '#include <bts_editor/scene/document.h>\n',
-            "include/bts_editor/scene/document.h": "#pragma once\n",
+            "src/scene/load.cpp": '#include <rgn_editor/scene/document.h>\n',
+            "include/rgn_editor/scene/document.h": "#pragma once\n",
         }), [])
         errors = self.check({
-            "src/scene/load.cpp": '#include <bts_editor/scene/document.h>\n',
-            "include/bts_editor/scene/document.h": '#include <bts_editor/runner.h>\n',
-            "include/bts_editor/runner.h": "#pragma once\n",
+            "src/scene/load.cpp": '#include <rgn_editor/scene/document.h>\n',
+            "include/rgn_editor/scene/document.h": '#include <rgn_editor/runner.h>\n',
+            "include/rgn_editor/runner.h": "#pragma once\n",
         })
         self.assertTrue(any(e.startswith("scene:") for e in errors), errors)
 
     def test_geometry_cannot_depend_on_its_actor_consumer(self):
         errors = self.check({
-            "src/geometry/primitive.cpp": '#include <bts_editor/actors/body.h>\n',
-            "include/bts_editor/actors/body.h": "#pragma once\n",
+            "src/geometry/primitive.cpp": '#include <rgn_editor/actors/body.h>\n',
+            "include/rgn_editor/actors/body.h": "#pragma once\n",
         })
         self.assertTrue(any(e.startswith("geometry:") for e in errors), errors)
 
     def test_terrain_brush_cannot_import_document(self):
         errors = self.check({
-            "src/scene/terrain/brush/smooth.cpp": '#include <bts_editor/scene/document.h>\n',
-            "include/bts_editor/scene/document.h": "#pragma once\n",
+            "src/scene/terrain/brush/smooth.cpp": '#include <rgn_editor/scene/document.h>\n',
+            "include/rgn_editor/scene/document.h": "#pragma once\n",
         })
         self.assertTrue(any(e.startswith("terrain-brush:") for e in errors), errors)
 

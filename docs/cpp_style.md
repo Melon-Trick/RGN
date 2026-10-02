@@ -1,6 +1,6 @@
 # C++ style
 
-BeyondTheStars follows one compact convention across all first-party C++ code.
+RGN follows one compact convention across all first-party C++ code.
 Consistency and discoverability take priority over imitating any single
 external project.
 
@@ -15,13 +15,13 @@ external project.
 - Preprocessor macros use `UPPER_SNAKE_CASE` and must be limited to ABI,
   portability and include-guard concerns.
 
-The convention applies to code owned by BeyondTheStars. Source snapshots under
+The convention applies to code owned by RGN. Source snapshots under
 integration or SDK directories retain their upstream names and formatting.
 
 ## Files and boundaries
 
-- Installed headers live under `native/include/beyond_the_stars`.
-- Private headers live under `native/internal/beyond_the_stars`.
+- Installed headers live under `native/include/rgn`.
+- Private headers live under `native/internal/rgn`.
 - Implementations live under `native/src` and mirror their module hierarchy.
 - A public header exposes contracts, not backend implementation details.
 - New behavior enters through a focused interface, registry or policy rather

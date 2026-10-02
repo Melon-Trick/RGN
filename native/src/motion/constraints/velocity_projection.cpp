@@ -1,6 +1,6 @@
-#include <beyond_the_stars/framework/dispatch/static_algorithm_table.h>
-#include <beyond_the_stars/motion/constraints/velocity_projection.h>
-#include <beyond_the_stars/motion/constraints/velocity_projection_internal.h>
+#include <rgn/framework/dispatch/static_algorithm_table.h>
+#include <rgn/motion/constraints/velocity_projection.h>
+#include <rgn/motion/constraints/velocity_projection_internal.h>
 
 #include <array>
 #include <cmath>
@@ -9,8 +9,8 @@
 #include <span>
 #include <utility>
 
-#include "beyond_the_stars/navigation/foundation/navigation_types.h"
-namespace beyond_the_stars::motion_detail {
+#include "rgn/navigation/foundation/navigation_types.h"
+namespace rgn::motion_detail {
 namespace {
 using projection_detail::D3;
 bool valid(std::span<const VelocityBall> balls, std::span<const VelocityHalfSpace> planes) {
@@ -60,4 +60,4 @@ VelocityProjectionResult projectVelocity(Vec3 preferred,
     }
     return (*run)(preferred, balls, planes, settings);
 }
-} // namespace beyond_the_stars::motion_detail
+} // namespace rgn::motion_detail

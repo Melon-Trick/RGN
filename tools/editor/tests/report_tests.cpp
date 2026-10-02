@@ -12,25 +12,25 @@
 #include <utility>
 #include <vector>
 
-#include <bts_editor/actors/body.h>
-#include <bts_editor/actors/behavior/behavior.h>
-#include <bts_editor/body_audit.h>
-#include <bts_editor/scene/document.h>
-#include <bts_editor/reporting/report_io.h>
-#include <bts_editor/reporting/run_report.h>
-#include <bts_editor/runner.h>
-#include <bts_editor/scene/scene_io.h>
-#include <bts_editor/timeline/run_timeline.h>
 #include <nlohmann/json.hpp>
+#include <rgn_editor/actors/behavior/behavior.h>
+#include <rgn_editor/actors/body.h>
+#include <rgn_editor/body_audit.h>
+#include <rgn_editor/reporting/report_io.h>
+#include <rgn_editor/reporting/run_report.h>
+#include <rgn_editor/runner.h>
+#include <rgn_editor/scene/document.h>
+#include <rgn_editor/scene/scene_io.h>
+#include <rgn_editor/timeline/run_timeline.h>
 
 #include "action_contracts.h"
 #include "assertions.h"
-#include "beyond_the_stars/planning/coordination/navigation_formation.h"
 #include "capability_contracts.h"
+#include "rgn/planning/coordination/navigation_formation.h"
 #include "start_contracts.h"
 
 using editor_tests::require;
-using namespace bts_editor;
+using namespace rgn_editor;
 namespace {
 void geometryContracts() {
     Document document(InitialScene::empty);
@@ -293,8 +293,7 @@ void corpusContracts(const std::filesystem::path& corpus,
                     // floor. Give the formation the already projected physical destination.
                     const auto target = runner.actors().front().route.path.points.back().position;
                     document.formation.enabled = true;
-                    document.formation.settings.layout(
-                        beyond_the_stars::NavigationFormationShape::custom);
+                    document.formation.settings.layout(rgn::NavigationFormationShape::custom);
                     document.formation.slots = {{77, target, 1}};
                     ++document.revision;
                     require(runner.rebuild(document) && !runner.report().failed()

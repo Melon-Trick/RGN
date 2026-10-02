@@ -1,27 +1,27 @@
-#include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
-#include <beyond_the_stars/navigation/providers/volume_navigation_provider.h>
-#include <beyond_the_stars/planning/core/query_capabilities.h>
+#include <rgn/navigation/ground/ground_navigation_provider.h>
+#include <rgn/navigation/providers/volume_navigation_provider.h>
+#include <rgn/planning/core/query_capabilities.h>
 
 #include <algorithm>
 #include <cstddef>
 #include <memory>
 #include <vector>
 
-#include <bts_editor/runner.h>
+#include <rgn_editor/runner.h>
 
-#include "beyond_the_stars/navigation/foundation/navigation_inspection.h"
+#include "rgn/navigation/foundation/navigation_inspection.h"
 
-namespace bts_editor {
-beyond_the_stars::QueryCapabilities Runner::queryCapabilities(std::size_t actor) const {
+namespace rgn_editor {
+rgn::QueryCapabilities Runner::queryCapabilities(std::size_t actor) const {
     if (actor >= actors_.size())
         return {};
     if (actors_[actor].groundProvider)
         return actors_[actor].groundProvider->queryCapabilities();
     return navigation_.volume
-               ? beyond_the_stars::VolumeNavigationProvider(navigation_.volume).queryCapabilities()
-               : beyond_the_stars::QueryCapabilities{};
+               ? rgn::VolumeNavigationProvider(navigation_.volume).queryCapabilities()
+               : rgn::QueryCapabilities{};
 }
-const beyond_the_stars::NavigationInspection& Runner::inspection(int actor) const {
+const rgn::NavigationInspection& Runner::inspection(int actor) const {
     if (actor >= 0 && static_cast<std::size_t>(actor) < actors_.size()
         && !actors_[static_cast<std::size_t>(actor)].groundProvider)
         return navigation_.volumeInspection;
@@ -30,8 +30,8 @@ const beyond_the_stars::NavigationInspection& Runner::inspection(int actor) cons
         return navigation_.agentGround[static_cast<std::size_t>(actor)]->inspection;
     return navigation_.ground ? navigation_.groundInspection : navigation_.volumeInspection;
 }
-std::vector<const beyond_the_stars::NavigationInspection*> Runner::inspections() const {
-    std::vector<const beyond_the_stars::NavigationInspection*> result;
+std::vector<const rgn::NavigationInspection*> Runner::inspections() const {
+    std::vector<const rgn::NavigationInspection*> result;
     if (navigation_.ground)
         result.push_back(&navigation_.groundInspection);
     if (navigation_.volume)
@@ -42,10 +42,10 @@ std::vector<const beyond_the_stars::NavigationInspection*> Runner::inspections()
     }
     return result;
 }
-const beyond_the_stars::GroundDebugSnapshot& Runner::groundDebug(int actor) const {
+const rgn::GroundDebugSnapshot& Runner::groundDebug(int actor) const {
     if (actor >= 0 && static_cast<std::size_t>(actor) < actors_.size()
         && !actors_[static_cast<std::size_t>(actor)].groundProvider) {
-        static const beyond_the_stars::GroundDebugSnapshot empty;
+        static const rgn::GroundDebugSnapshot empty;
         return empty;
     }
     if (actor >= 0 && static_cast<std::size_t>(actor) < navigation_.agentGround.size()
@@ -53,4 +53,4 @@ const beyond_the_stars::GroundDebugSnapshot& Runner::groundDebug(int actor) cons
         return navigation_.agentGround[static_cast<std::size_t>(actor)]->debug;
     return navigation_.debug;
 }
-} // namespace bts_editor
+} // namespace rgn_editor

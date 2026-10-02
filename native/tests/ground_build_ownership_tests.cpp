@@ -1,7 +1,7 @@
-#include <beyond_the_stars/engine/streaming/ground/ground_navigation_stream.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
-#include <beyond_the_stars/world/geometry/triangle_soup.h>
+#include <rgn/engine/streaming/ground/ground_navigation_stream.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/navigation/ground/ground_navigation_provider.h>
+#include <rgn/world/geometry/triangle_soup.h>
 
 #include <cstddef>
 #include <cstdlib>
@@ -20,15 +20,15 @@ void* serializedData;
 std::size_t queryAllocations;
 std::size_t permanentAllocations;
 
-void* trackQueryAllocation(std::size_t bytes, btsGroundQueryAllocHint hint) {
+void* trackQueryAllocation(std::size_t bytes, rgnGroundQueryAllocHint hint) {
     void* memory = std::malloc(bytes);
     if (memory) {
         ++queryAllocations;
-        if (hint == BTS_GROUND_QUERY_ALLOC_PERM)
+        if (hint == RGN_GROUND_QUERY_ALLOC_PERM)
             ++permanentAllocations;
         // With link generation disabled the first permanent allocation is serialized mesh data.
         // The allocator itself succeeds; the subsequent C++ owner allocation throws normally.
-        if (!armed && hint == BTS_GROUND_QUERY_ALLOC_PERM) {
+        if (!armed && hint == RGN_GROUND_QUERY_ALLOC_PERM) {
             armed = true;
             serializedData = memory;
             failNextCppAllocation = true;
@@ -64,7 +64,7 @@ void operator delete(void* memory, std::size_t) noexcept {
 }
 
 int main() {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     const TriangleSoup floor(
         {{{0, 0, 0}, {8, 8, 0}, {0, 8, 0}}, {{0, 0, 0}, {8, 0, 0}, {8, 8, 0}}});
     constexpr Aabb bounds{{0, 0, -1}, {8, 8, 3}};
@@ -75,7 +75,7 @@ int main() {
         return EXIT_FAILURE;
     const auto polygons = provider.field().polygonCount;
     bool threw{};
-    btsGroundQueryAllocSetCustom(trackQueryAllocation, trackQueryFree);
+    rgnGroundQueryAllocSetCustom(trackQueryAllocation, trackQueryFree);
     try {
         static_cast<void>(provider.build(floor, bounds, settings));
     } catch (const std::bad_alloc&) {
@@ -85,8 +85,8 @@ int main() {
     const bool reclaimed = queryAllocations == 0 && serializedData == nullptr;
     // Keep a failing regression run leak-free too; this buffer is unowned only after the throw.
     if (threw && serializedData)
-        btsGroundQueryFree(serializedData);
-    btsGroundQueryAllocSetCustom(nullptr, nullptr);
+        rgnGroundQueryFree(serializedData);
+    rgnGroundQueryAllocSetCustom(nullptr, nullptr);
     const bool preserved = provider.valid() && provider.field().polygonCount == polygons
                            && provider.findPath({1, 1, 0}, {7, 7, 0});
     if (!armed || !threw || !reclaimed || !preserved) {
@@ -107,10 +107,10 @@ int main() {
     armed = false;
     permanentAllocations = 0;
     queryAllocations = 0;
-    btsGroundQueryAllocSetCustom(trackQueryAllocation, trackQueryFree);
+    rgnGroundQueryAllocSetCustom(trackQueryAllocation, trackQueryFree);
     const auto failed = stream.synchronize(raised, bounds, settings, streaming);
     failNextCppAllocation = false;
-    btsGroundQueryAllocSetCustom(nullptr, nullptr);
+    rgnGroundQueryAllocSetCustom(nullptr, nullptr);
     if (!armed || failed.status != GroundStreamingStatus::buildFailed
         || failed.message.find("allocation-failure") == std::string::npos
         || permanentAllocations != 1 || queryAllocations != 0 || serializedData != nullptr

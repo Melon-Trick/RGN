@@ -1,15 +1,15 @@
-#include <beyond_the_stars/ffi/framework/transport/structure_access.h>
-#include <beyond_the_stars/ffi/motion/native_api_schedule_shared.h>
-#include <beyond_the_stars/ffi/world/vector_conversion.h>
-#include <beyond_the_stars/motion/control/movement_controller.h>
-#include <beyond_the_stars/native_api.h>
+#include <rgn/ffi/framework/transport/structure_access.h>
+#include <rgn/ffi/motion/native_api_schedule_shared.h>
+#include <rgn/ffi/world/vector_conversion.h>
+#include <rgn/motion/control/movement_controller.h>
+#include <rgn/native_api.h>
 
 #include <cstddef>
 #include <limits>
 #include <optional>
-namespace beyond_the_stars::ffi_detail {
+namespace rgn::ffi_detail {
 std::optional<NavigationMotionScheduleSettings>
-motionScheduleSettings(const BtsMotionScheduleSettings* settings) {
+motionScheduleSettings(const RgnMotionScheduleSettings* settings) {
     if (!validStructure(settings, sizeof(*settings))
         || settings->maximum_steps > std::numeric_limits<std::size_t>::max() - 2
         || settings->braking > 1 || settings->reserved || settings->reserved2
@@ -24,4 +24,4 @@ motionScheduleSettings(const BtsMotionScheduleSettings* settings) {
                       .brake(settings->braking != 0);
     return config.valid() ? std::optional{config} : std::nullopt;
 }
-} // namespace beyond_the_stars::ffi_detail
+} // namespace rgn::ffi_detail

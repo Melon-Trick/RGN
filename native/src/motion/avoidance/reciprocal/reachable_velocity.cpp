@@ -1,9 +1,9 @@
-#include <beyond_the_stars/motion/avoidance/reciprocal/reachable_velocity.h>
-#include <beyond_the_stars/motion/constraints/float_lattice.h>
-#include <beyond_the_stars/motion/constraints/kinematic_velocity_bounds.h>
-#include <beyond_the_stars/motion/constraints/velocity_projection.h>
-#include <beyond_the_stars/motion/control/kinematic_position.h>
-#include <beyond_the_stars/navigation/foundation/vector_precision.h>
+#include <rgn/motion/avoidance/reciprocal/reachable_velocity.h>
+#include <rgn/motion/constraints/float_lattice.h>
+#include <rgn/motion/constraints/kinematic_velocity_bounds.h>
+#include <rgn/motion/constraints/velocity_projection.h>
+#include <rgn/motion/control/kinematic_position.h>
+#include <rgn/navigation/foundation/vector_precision.h>
 
 #include <algorithm>
 #include <array>
@@ -14,8 +14,8 @@
 #include <vector3.h>
 #include <vector>
 
-#include "beyond_the_stars/navigation/foundation/navigation_types.h"
-namespace beyond_the_stars::avoidance_detail {
+#include "rgn/navigation/foundation/navigation_types.h"
+namespace rgn::avoidance_detail {
 namespace {
 Vec3 vector(const Vector3& value) {
     return {value.x(), value.y(), value.z()};
@@ -177,4 +177,4 @@ bool reachableVelocity(std::span<const Plane> planes,
     }
     return false;
 }
-} // namespace beyond_the_stars::avoidance_detail
+} // namespace rgn::avoidance_detail

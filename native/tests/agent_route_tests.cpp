@@ -1,4 +1,4 @@
-#include <beyond_the_stars/navigation/navigation.h>
+#include <rgn/navigation/navigation.h>
 
 #include <atomic>
 #include <cstdlib>
@@ -15,27 +15,25 @@ bool require(bool condition, const char* message) {
     return condition;
 }
 
-class BoxProvider final : public beyond_the_stars::INavigationProvider {
+class BoxProvider final : public rgn::INavigationProvider {
 public:
-    BoxProvider(beyond_the_stars::NavDomain domain,
-                beyond_the_stars::Aabb bounds,
+    BoxProvider(rgn::NavDomain domain,
+                rgn::Aabb bounds,
                 std::shared_ptr<std::atomic<float>> observedRadius)
         : domain_(domain), bounds_(bounds), observedRadius_(std::move(observedRadius)) {}
 
-    [[nodiscard]] beyond_the_stars::NavDomain domain() const noexcept override {
+    [[nodiscard]] rgn::NavDomain domain() const noexcept override {
         return domain_;
     }
     [[nodiscard]] bool valid() const noexcept override {
         return bounds_.valid();
     }
-    [[nodiscard]] beyond_the_stars::Aabb bounds() const noexcept override {
+    [[nodiscard]] rgn::Aabb bounds() const noexcept override {
         return bounds_;
     }
-    [[nodiscard]] beyond_the_stars::PathResult
-    findPath(beyond_the_stars::Vec3 start,
-             beyond_the_stars::Vec3 goal,
-             const beyond_the_stars::QueryOptions& options) const override {
-        using namespace beyond_the_stars;
+    [[nodiscard]] rgn::PathResult
+    findPath(rgn::Vec3 start, rgn::Vec3 goal, const rgn::QueryOptions& options) const override {
+        using namespace rgn;
         observedRadius_->store(options.traversal.agentRadius, std::memory_order_relaxed);
         if (!bounds_.contains(start, 0.001F) || !bounds_.contains(goal, 0.001F))
             return {PathStatus::noPath, {}, "outside provider"};
@@ -46,15 +44,15 @@ public:
     }
 
 private:
-    beyond_the_stars::NavDomain domain_;
-    beyond_the_stars::Aabb bounds_;
+    rgn::NavDomain domain_;
+    rgn::Aabb bounds_;
     std::shared_ptr<std::atomic<float>> observedRadius_;
 };
 
 } // namespace
 
 int main() {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     static_assert(!std::is_constructible_v<AgentRoutePlanner, MultiDomainPlanner&&>);
     bool ok = true;
     MultiDomainPlanner topology;

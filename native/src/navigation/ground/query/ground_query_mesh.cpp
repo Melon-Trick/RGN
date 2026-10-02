@@ -1,6 +1,6 @@
 //
 // Copyright (c) 2009-2010 Mikko Mononen memon@inside.org
-// Substantially modified by BeyondTheStars contributors in 2026.
+// Substantially modified by RGN contributors in 2026.
 //
 // This software is provided 'as-is', without any express or implied
 // warranty.  In no event will the authors be held liable for any damages
@@ -36,12 +36,12 @@ int computeTileHash(int x, int y, const int mask)
 }
 
 template <typename TilePointer>
-int collectTilesAt(btsGroundQueryMeshTile* const* lookup, const int mask, const int x, const int y,
+int collectTilesAt(rgnGroundQueryMeshTile* const* lookup, const int mask, const int x, const int y,
 				   TilePointer* tiles, const int maxTiles)
 {
 	if (!lookup || !tiles || maxTiles <= 0)
 		return 0;
-	btsGroundQueryMeshTile* tile = lookup[computeTileHash(x, y, mask)];
+	rgnGroundQueryMeshTile* tile = lookup[computeTileHash(x, y, mask)];
 	int count = 0;
 	while (tile)
 	{
@@ -62,7 +62,7 @@ int collectTilesAt(btsGroundQueryMeshTile* const* lookup, const int mask, const 
 /// space is full, or there is a tile already at the specified reference.
 ///
 /// The lastRef parameter is used to restore a tile with the same tile
-/// reference it had previously used.  In this case the #btsGroundQueryPolyRef's for the
+/// reference it had previously used.  In this case the #rgnGroundQueryPolyRef's for the
 /// tile will be restored to the same values they were before the tile was
 /// removed.
 ///
@@ -71,57 +71,57 @@ int collectTilesAt(btsGroundQueryMeshTile* const* lookup, const int mask, const 
 /// should not be reused in other nav meshes until the tile has been successfully
 /// removed from this nav mesh.
 ///
-/// @see btsGroundQueryCreateNavMeshData, #removeTile
-btsGroundQueryStatus btsGroundQueryNavMesh::addTile(unsigned char* data, int dataSize, int flags,
-							btsGroundQueryTileRef lastRef, btsGroundQueryTileRef* result)
+/// @see rgnGroundQueryCreateNavMeshData, #removeTile
+rgnGroundQueryStatus rgnGroundQueryNavMesh::addTile(unsigned char* data, int dataSize, int flags,
+							rgnGroundQueryTileRef lastRef, rgnGroundQueryTileRef* result)
 {
 	if (result)
 		*result = 0;
-	if (!data || dataSize < static_cast<int>(sizeof(btsGroundQueryMeshHeader))
+	if (!data || dataSize < static_cast<int>(sizeof(rgnGroundQueryMeshHeader))
 		|| !m_tiles || !m_posLookup)
 	{
-		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
+		return RGN_GROUND_QUERY_FAILURE | RGN_GROUND_QUERY_INVALID_PARAM;
 	}
 
 	// Make sure the data is in right format.
-	btsGroundQueryMeshHeader* header = reinterpret_cast<btsGroundQueryMeshHeader*>(data);
-	if (header->magic != BTS_GROUND_QUERY_NAVMESH_MAGIC)
-		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_WRONG_MAGIC;
-	if (header->version != BTS_GROUND_QUERY_NAVMESH_VERSION)
-		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_WRONG_VERSION;
+	rgnGroundQueryMeshHeader* header = reinterpret_cast<rgnGroundQueryMeshHeader*>(data);
+	if (header->magic != RGN_GROUND_QUERY_NAVMESH_MAGIC)
+		return RGN_GROUND_QUERY_FAILURE | RGN_GROUND_QUERY_WRONG_MAGIC;
+	if (header->version != RGN_GROUND_QUERY_NAVMESH_VERSION)
+		return RGN_GROUND_QUERY_FAILURE | RGN_GROUND_QUERY_WRONG_VERSION;
 	if (header->maxLinkCount <= 0 || header->offMeshBase < 0
 		|| header->offMeshConCount < 0 || header->offMeshBase > header->polyCount
 		|| header->offMeshConCount > header->polyCount - header->offMeshBase
 		|| header->detailMeshCount != header->offMeshBase)
 	{
-		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
+		return RGN_GROUND_QUERY_FAILURE | RGN_GROUND_QUERY_INVALID_PARAM;
 	}
 
-	btsGroundQueryNavMeshDataLayout layout{};
-	const btsGroundQueryNavMeshDataStatus layoutStatus =
-		btsGroundQueryCalculateNavMeshDataLayout(
+	rgnGroundQueryNavMeshDataLayout layout{};
+	const rgnGroundQueryNavMeshDataStatus layoutStatus =
+		rgnGroundQueryCalculateNavMeshDataLayout(
 			header->vertCount, header->polyCount, header->maxLinkCount,
 			header->detailMeshCount, header->detailVertCount, header->detailTriCount,
 			header->offMeshConCount, header->bvNodeCount, layout);
-	if (layoutStatus != BTS_GROUND_QUERY_NAVMESH_DATA_SUCCESS
+	if (layoutStatus != RGN_GROUND_QUERY_NAVMESH_DATA_SUCCESS
 		|| dataSize < layout.dataSize)
 	{
-		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
+		return RGN_GROUND_QUERY_FAILURE | RGN_GROUND_QUERY_INVALID_PARAM;
 	}
 
-#ifndef BTS_GROUND_QUERY_POLYREF64
+#ifndef RGN_GROUND_QUERY_POLYREF64
 	// Do not allow adding more polygons than specified in the NavMesh's maxPolys constraint.
 	// Otherwise, the poly ID cannot be represented with the given number of bits.
-	if (m_polyBits < btsGroundQueryIlog2(btsGroundQueryNextPow2(static_cast<unsigned int>(header->polyCount))))
-		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
+	if (m_polyBits < rgnGroundQueryIlog2(rgnGroundQueryNextPow2(static_cast<unsigned int>(header->polyCount))))
+		return RGN_GROUND_QUERY_FAILURE | RGN_GROUND_QUERY_INVALID_PARAM;
 #endif
 
 	// Make sure the location is free.
 	if (getTileAt(header->x, header->y, header->layer))
-		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_ALREADY_OCCUPIED;
+		return RGN_GROUND_QUERY_FAILURE | RGN_GROUND_QUERY_ALREADY_OCCUPIED;
 
 	// Allocate a tile.
-	btsGroundQueryMeshTile* tile = nullptr;
+	rgnGroundQueryMeshTile* tile = nullptr;
 	if (!lastRef)
 	{
 		if (m_nextFree)
@@ -135,12 +135,12 @@ btsGroundQueryStatus btsGroundQueryNavMesh::addTile(unsigned char* data, int dat
 	{
 		// Try to relocate the tile to specific index with same salt.
 		const unsigned int tileIndex =
-			decodePolyIdTile(static_cast<btsGroundQueryPolyRef>(lastRef));
+			decodePolyIdTile(static_cast<rgnGroundQueryPolyRef>(lastRef));
 		if (tileIndex >= static_cast<unsigned int>(m_params.maxTiles))
-			return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_OUT_OF_MEMORY;
+			return RGN_GROUND_QUERY_FAILURE | RGN_GROUND_QUERY_OUT_OF_MEMORY;
 		// Try to find the specific tile id from the free list.
-		btsGroundQueryMeshTile* target = &m_tiles[tileIndex];
-		btsGroundQueryMeshTile* prev = nullptr;
+		rgnGroundQueryMeshTile* target = &m_tiles[tileIndex];
+		rgnGroundQueryMeshTile* prev = nullptr;
 		tile = m_nextFree;
 		while (tile && tile != target)
 		{
@@ -149,7 +149,7 @@ btsGroundQueryStatus btsGroundQueryNavMesh::addTile(unsigned char* data, int dat
 		}
 		// Could not find the correct location.
 		if (tile != target)
-			return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_OUT_OF_MEMORY;
+			return RGN_GROUND_QUERY_FAILURE | RGN_GROUND_QUERY_OUT_OF_MEMORY;
 		// Remove from freelist
 		if (!prev)
 			m_nextFree = tile->next;
@@ -157,12 +157,12 @@ btsGroundQueryStatus btsGroundQueryNavMesh::addTile(unsigned char* data, int dat
 			prev->next = tile->next;
 
 		// Restore salt.
-		tile->salt = decodePolyIdSalt(static_cast<btsGroundQueryPolyRef>(lastRef));
+		tile->salt = decodePolyIdSalt(static_cast<rgnGroundQueryPolyRef>(lastRef));
 	}
 
 	// Make sure we could allocate a tile.
 	if (!tile)
-		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_OUT_OF_MEMORY;
+		return RGN_GROUND_QUERY_FAILURE | RGN_GROUND_QUERY_OUT_OF_MEMORY;
 
 	// Insert tile into the position lut.
 	const int h = computeTileHash(header->x, header->y, m_tileLutMask);
@@ -171,18 +171,18 @@ btsGroundQueryStatus btsGroundQueryNavMesh::addTile(unsigned char* data, int dat
 
 	// Patch header pointers from the same checked layout used by serialization.
 	unsigned char* d = data + layout.headerSize;
-	tile->verts = btsGroundQueryGetThenAdvanceBufferPointer<float>(d, layout.verticesSize);
-	tile->polys = btsGroundQueryGetThenAdvanceBufferPointer<btsGroundQueryPoly>(d, layout.polygonsSize);
-	tile->links = btsGroundQueryGetThenAdvanceBufferPointer<btsGroundQueryLink>(d, layout.linksSize);
-	tile->detailMeshes = btsGroundQueryGetThenAdvanceBufferPointer<btsGroundQueryPolyDetail>(
+	tile->verts = rgnGroundQueryGetThenAdvanceBufferPointer<float>(d, layout.verticesSize);
+	tile->polys = rgnGroundQueryGetThenAdvanceBufferPointer<rgnGroundQueryPoly>(d, layout.polygonsSize);
+	tile->links = rgnGroundQueryGetThenAdvanceBufferPointer<rgnGroundQueryLink>(d, layout.linksSize);
+	tile->detailMeshes = rgnGroundQueryGetThenAdvanceBufferPointer<rgnGroundQueryPolyDetail>(
 		d, layout.detailMeshesSize);
-	tile->detailVerts = btsGroundQueryGetThenAdvanceBufferPointer<float>(
+	tile->detailVerts = rgnGroundQueryGetThenAdvanceBufferPointer<float>(
 		d, layout.detailVerticesSize);
-	tile->detailTris = btsGroundQueryGetThenAdvanceBufferPointer<unsigned char>(
+	tile->detailTris = rgnGroundQueryGetThenAdvanceBufferPointer<unsigned char>(
 		d, layout.detailTrianglesSize);
-	tile->bvTree = btsGroundQueryGetThenAdvanceBufferPointer<btsGroundQueryBVNode>(
+	tile->bvTree = rgnGroundQueryGetThenAdvanceBufferPointer<rgnGroundQueryBVNode>(
 		d, layout.boundingVolumeTreeSize);
-	tile->offMeshCons = btsGroundQueryGetThenAdvanceBufferPointer<btsGroundQueryOffMeshConnection>(
+	tile->offMeshCons = rgnGroundQueryGetThenAdvanceBufferPointer<rgnGroundQueryOffMeshConnection>(
 		d, layout.offMeshConnectionsSize);
 
 	// If there are no items in the bvtree, reset the tree pointer.
@@ -191,7 +191,7 @@ btsGroundQueryStatus btsGroundQueryNavMesh::addTile(unsigned char* data, int dat
 
     // Build links freelist
 	tile->linksFreeList = 0;
-	tile->links[header->maxLinkCount-1].next = BTS_GROUND_QUERY_NULL_LINK;
+	tile->links[header->maxLinkCount-1].next = RGN_GROUND_QUERY_NULL_LINK;
 	for (int i = 0; i < header->maxLinkCount-1; ++i)
 		tile->links[i].next = static_cast<unsigned int>(i + 1);
 
@@ -209,7 +209,7 @@ btsGroundQueryStatus btsGroundQueryNavMesh::addTile(unsigned char* data, int dat
 
 	// Create connections with neighbour tiles.
 	constexpr int maximumNeighbourTileCount = 32;
-	btsGroundQueryMeshTile* neighbours[maximumNeighbourTileCount]{};
+	rgnGroundQueryMeshTile* neighbours[maximumNeighbourTileCount]{};
 	int neighbourCount = 0;
 
 	// Connect with layers in current tile.
@@ -234,26 +234,26 @@ btsGroundQueryStatus btsGroundQueryNavMesh::addTile(unsigned char* data, int dat
 		for (int j = 0; j < neighbourCount; ++j)
 		{
 			connectExtLinks(tile, neighbours[j], i);
-			connectExtLinks(neighbours[j], tile, btsGroundQueryOppositeTile(i));
+			connectExtLinks(neighbours[j], tile, rgnGroundQueryOppositeTile(i));
 			connectExtOffMeshLinks(tile, neighbours[j], i);
-			connectExtOffMeshLinks(neighbours[j], tile, btsGroundQueryOppositeTile(i));
+			connectExtOffMeshLinks(neighbours[j], tile, rgnGroundQueryOppositeTile(i));
 		}
 	}
 
 	if (result)
 		*result = getTileRef(tile);
 
-	return BTS_GROUND_QUERY_SUCCESS;
+	return RGN_GROUND_QUERY_SUCCESS;
 }
 
-const btsGroundQueryMeshTile* btsGroundQueryNavMesh::getTileAt(const int x, const int y, const int layer) const
+const rgnGroundQueryMeshTile* rgnGroundQueryNavMesh::getTileAt(const int x, const int y, const int layer) const
 {
 	if (!m_posLookup)
 		return nullptr;
 
 	// Find tile based on hash.
 	const int h = computeTileHash(x, y, m_tileLutMask);
-	btsGroundQueryMeshTile* tile = m_posLookup[h];
+	rgnGroundQueryMeshTile* tile = m_posLookup[h];
 	while (tile)
 	{
 		if (tile->header &&
@@ -268,7 +268,7 @@ const btsGroundQueryMeshTile* btsGroundQueryNavMesh::getTileAt(const int x, cons
     return nullptr;
 }
 
-int btsGroundQueryNavMesh::getNeighbourTilesAt(const int x, const int y, const int side, btsGroundQueryMeshTile** tiles, const int maxTiles) const
+int rgnGroundQueryNavMesh::getNeighbourTilesAt(const int x, const int y, const int side, rgnGroundQueryMeshTile** tiles, const int maxTiles) const
 {
 	if (!tiles || maxTiles <= 0)
 		return 0;
@@ -290,7 +290,7 @@ int btsGroundQueryNavMesh::getNeighbourTilesAt(const int x, const int y, const i
 	return getTilesAt(nx, ny, tiles, maxTiles);
 }
 
-int btsGroundQueryNavMesh::getTilesAt(const int x, const int y, btsGroundQueryMeshTile** tiles, const int maxTiles) const
+int rgnGroundQueryNavMesh::getTilesAt(const int x, const int y, rgnGroundQueryMeshTile** tiles, const int maxTiles) const
 {
 	return collectTilesAt(m_posLookup, m_tileLutMask, x, y, tiles, maxTiles);
 }
@@ -299,20 +299,20 @@ int btsGroundQueryNavMesh::getTilesAt(const int x, const int y, btsGroundQueryMe
 ///
 /// This function will not fail if the tiles array is too small to hold the
 /// entire result set.  It will simply fill the array to capacity.
-int btsGroundQueryNavMesh::getTilesAt(const int x, const int y, btsGroundQueryMeshTile const** tiles, const int maxTiles) const
+int rgnGroundQueryNavMesh::getTilesAt(const int x, const int y, rgnGroundQueryMeshTile const** tiles, const int maxTiles) const
 {
 	return collectTilesAt(m_posLookup, m_tileLutMask, x, y, tiles, maxTiles);
 }
 
 
-btsGroundQueryTileRef btsGroundQueryNavMesh::getTileRefAt(const int x, const int y, const int layer) const
+rgnGroundQueryTileRef rgnGroundQueryNavMesh::getTileRefAt(const int x, const int y, const int layer) const
 {
 	if (!m_posLookup)
 		return 0;
 
 	// Find tile based on hash.
 	const int h = computeTileHash(x, y, m_tileLutMask);
-	btsGroundQueryMeshTile* tile = m_posLookup[h];
+	rgnGroundQueryMeshTile* tile = m_posLookup[h];
 	while (tile)
 	{
 		if (tile->header &&
@@ -327,73 +327,73 @@ btsGroundQueryTileRef btsGroundQueryNavMesh::getTileRefAt(const int x, const int
 	return 0;
 }
 
-const btsGroundQueryMeshTile* btsGroundQueryNavMesh::getTileByRef(btsGroundQueryTileRef ref) const
+const rgnGroundQueryMeshTile* rgnGroundQueryNavMesh::getTileByRef(rgnGroundQueryTileRef ref) const
 {
 	if (!ref)
         return nullptr;
-    unsigned int tileIndex = decodePolyIdTile(static_cast<btsGroundQueryPolyRef>(ref));
-	unsigned int tileSalt = decodePolyIdSalt(static_cast<btsGroundQueryPolyRef>(ref));
+    unsigned int tileIndex = decodePolyIdTile(static_cast<rgnGroundQueryPolyRef>(ref));
+	unsigned int tileSalt = decodePolyIdSalt(static_cast<rgnGroundQueryPolyRef>(ref));
 	if (static_cast<int>(tileIndex) >= m_params.maxTiles)
         return nullptr;
-    const btsGroundQueryMeshTile* tile = &m_tiles[tileIndex];
+    const rgnGroundQueryMeshTile* tile = &m_tiles[tileIndex];
 	if (tile->salt != tileSalt)
         return nullptr;
     return tile;
 }
 
-int btsGroundQueryNavMesh::getMaxTiles() const
+int rgnGroundQueryNavMesh::getMaxTiles() const
 {
 	return m_params.maxTiles;
 }
 
-btsGroundQueryMeshTile* btsGroundQueryNavMesh::getTile(int i)
+rgnGroundQueryMeshTile* rgnGroundQueryNavMesh::getTile(int i)
 {
 	return &m_tiles[i];
 }
 
-const btsGroundQueryMeshTile* btsGroundQueryNavMesh::getTile(int i) const
+const rgnGroundQueryMeshTile* rgnGroundQueryNavMesh::getTile(int i) const
 {
 	return &m_tiles[i];
 }
 
-void btsGroundQueryNavMesh::calcTileLoc(const float* pos, int* tx, int* ty) const
+void rgnGroundQueryNavMesh::calcTileLoc(const float* pos, int* tx, int* ty) const
 {
 	*tx = static_cast<int>(std::floor((pos[0] - m_params.orig[0]) / m_params.tileWidth));
 	*ty = static_cast<int>(std::floor((pos[2] - m_params.orig[2]) / m_params.tileHeight));
 }
 
-btsGroundQueryStatus btsGroundQueryNavMesh::getTileAndPolyByRef(const btsGroundQueryPolyRef ref, const btsGroundQueryMeshTile** tile, const btsGroundQueryPoly** poly) const
+rgnGroundQueryStatus rgnGroundQueryNavMesh::getTileAndPolyByRef(const rgnGroundQueryPolyRef ref, const rgnGroundQueryMeshTile** tile, const rgnGroundQueryPoly** poly) const
 {
 	if (!ref || !tile || !poly)
-		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
+		return RGN_GROUND_QUERY_FAILURE | RGN_GROUND_QUERY_INVALID_PARAM;
 	unsigned int salt = 0;
 	unsigned int it = 0;
 	unsigned int ip = 0;
 	decodePolyId(ref, salt, it, ip);
-	if (it >= static_cast<unsigned int>(m_params.maxTiles)) return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
+	if (it >= static_cast<unsigned int>(m_params.maxTiles)) return RGN_GROUND_QUERY_FAILURE | RGN_GROUND_QUERY_INVALID_PARAM;
     if (m_tiles[it].salt != salt || m_tiles[it].header == nullptr)
-        return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
-    if (ip >= static_cast<unsigned int>(m_tiles[it].header->polyCount)) return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
+        return RGN_GROUND_QUERY_FAILURE | RGN_GROUND_QUERY_INVALID_PARAM;
+    if (ip >= static_cast<unsigned int>(m_tiles[it].header->polyCount)) return RGN_GROUND_QUERY_FAILURE | RGN_GROUND_QUERY_INVALID_PARAM;
 	*tile = &m_tiles[it];
 	*poly = &m_tiles[it].polys[ip];
-	return BTS_GROUND_QUERY_SUCCESS;
+	return RGN_GROUND_QUERY_SUCCESS;
 }
 
-btsGroundQueryStatus btsGroundQueryNavMesh::getMutableTileAndPolyByRef(
-	const btsGroundQueryPolyRef ref, btsGroundQueryMeshTile** tile, btsGroundQueryPoly** poly)
+rgnGroundQueryStatus rgnGroundQueryNavMesh::getMutableTileAndPolyByRef(
+	const rgnGroundQueryPolyRef ref, rgnGroundQueryMeshTile** tile, rgnGroundQueryPoly** poly)
 {
 	if (!tile || !poly)
-		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
+		return RGN_GROUND_QUERY_FAILURE | RGN_GROUND_QUERY_INVALID_PARAM;
 
-	const btsGroundQueryMeshTile* resolvedTile = nullptr;
-	const btsGroundQueryPoly* resolvedPoly = nullptr;
-	const btsGroundQueryStatus status =
+	const rgnGroundQueryMeshTile* resolvedTile = nullptr;
+	const rgnGroundQueryPoly* resolvedPoly = nullptr;
+	const rgnGroundQueryStatus status =
 		getTileAndPolyByRef(ref, &resolvedTile, &resolvedPoly);
-	if (btsGroundQueryStatusFailed(status))
+	if (rgnGroundQueryStatusFailed(status))
 		return status;
-	*tile = const_cast<btsGroundQueryMeshTile*>(resolvedTile);
-	*poly = const_cast<btsGroundQueryPoly*>(resolvedPoly);
-	return BTS_GROUND_QUERY_SUCCESS;
+	*tile = const_cast<rgnGroundQueryMeshTile*>(resolvedTile);
+	*poly = const_cast<rgnGroundQueryPoly*>(resolvedPoly);
+	return RGN_GROUND_QUERY_SUCCESS;
 }
 
 /// @par
@@ -401,7 +401,7 @@ btsGroundQueryStatus btsGroundQueryNavMesh::getMutableTileAndPolyByRef(
 /// @warning Only use this function if it is known that the provided polygon
 /// reference is valid. This function is faster than #getTileAndPolyByRef, but
 /// it does not validate the reference.
-void btsGroundQueryNavMesh::getTileAndPolyByRefUnsafe(const btsGroundQueryPolyRef ref, const btsGroundQueryMeshTile** tile, const btsGroundQueryPoly** poly) const
+void rgnGroundQueryNavMesh::getTileAndPolyByRefUnsafe(const rgnGroundQueryPolyRef ref, const rgnGroundQueryMeshTile** tile, const rgnGroundQueryPoly** poly) const
 {
 	unsigned int salt = 0;
 	unsigned int it = 0;
@@ -411,7 +411,7 @@ void btsGroundQueryNavMesh::getTileAndPolyByRefUnsafe(const btsGroundQueryPolyRe
 	*poly = &m_tiles[it].polys[ip];
 }
 
-bool btsGroundQueryNavMesh::isValidPolyRef(btsGroundQueryPolyRef ref) const
+bool rgnGroundQueryNavMesh::isValidPolyRef(rgnGroundQueryPolyRef ref) const
 {
 	if (!ref) return false;
 	unsigned int salt = 0;
@@ -431,22 +431,22 @@ bool btsGroundQueryNavMesh::isValidPolyRef(btsGroundQueryPolyRef ref) const
 /// it can be added back to the navigation mesh at a later point.
 ///
 /// @see #addTile
-btsGroundQueryStatus btsGroundQueryNavMesh::removeTile(btsGroundQueryTileRef ref, unsigned char** data, int* dataSize)
+rgnGroundQueryStatus rgnGroundQueryNavMesh::removeTile(rgnGroundQueryTileRef ref, unsigned char** data, int* dataSize)
 {
 	if (!ref)
-		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
-	const unsigned int tileIndex = decodePolyIdTile(static_cast<btsGroundQueryPolyRef>(ref));
-	const unsigned int tileSalt = decodePolyIdSalt(static_cast<btsGroundQueryPolyRef>(ref));
+		return RGN_GROUND_QUERY_FAILURE | RGN_GROUND_QUERY_INVALID_PARAM;
+	const unsigned int tileIndex = decodePolyIdTile(static_cast<rgnGroundQueryPolyRef>(ref));
+	const unsigned int tileSalt = decodePolyIdSalt(static_cast<rgnGroundQueryPolyRef>(ref));
 	if (tileIndex >= static_cast<unsigned int>(m_params.maxTiles))
-		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
-	btsGroundQueryMeshTile* tile = &m_tiles[tileIndex];
+		return RGN_GROUND_QUERY_FAILURE | RGN_GROUND_QUERY_INVALID_PARAM;
+	rgnGroundQueryMeshTile* tile = &m_tiles[tileIndex];
 	if (tile->salt != tileSalt || !tile->header)
-		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
+		return RGN_GROUND_QUERY_FAILURE | RGN_GROUND_QUERY_INVALID_PARAM;
 
 	// Remove tile from hash lookup.
 	const int h = computeTileHash(tile->header->x, tile->header->y, m_tileLutMask);
-    btsGroundQueryMeshTile* prev = nullptr;
-    btsGroundQueryMeshTile* cur = m_posLookup[h];
+    rgnGroundQueryMeshTile* prev = nullptr;
+    rgnGroundQueryMeshTile* cur = m_posLookup[h];
 	while (cur)
 	{
 		if (cur == tile)
@@ -463,7 +463,7 @@ btsGroundQueryStatus btsGroundQueryNavMesh::removeTile(btsGroundQueryTileRef ref
 
 	// Remove connections to neighbour tiles.
 	constexpr int maximumNeighbourTileCount = 32;
-	btsGroundQueryMeshTile* neighbours[maximumNeighbourTileCount]{};
+	rgnGroundQueryMeshTile* neighbours[maximumNeighbourTileCount]{};
 	int neighbourCount = 0;
 
 	// Disconnect from other layers in current tile.
@@ -485,10 +485,10 @@ btsGroundQueryStatus btsGroundQueryNavMesh::removeTile(btsGroundQueryTileRef ref
 	}
 
 	// Reset tile.
-	if (tile->flags & BTS_GROUND_QUERY_TILE_FREE_DATA)
+	if (tile->flags & RGN_GROUND_QUERY_TILE_FREE_DATA)
 	{
 		// Owns data
-		btsGroundQueryFree(tile->data);
+		rgnGroundQueryFree(tile->data);
         tile->data = nullptr;
         tile->dataSize = 0;
 		if (data)
@@ -514,8 +514,8 @@ btsGroundQueryStatus btsGroundQueryNavMesh::removeTile(btsGroundQueryTileRef ref
     tile->offMeshCons = nullptr;
 
     // Update salt, salt should never be zero.
-#ifdef BTS_GROUND_QUERY_POLYREF64
-	tile->salt = (tile->salt + 1U) & ((1U << BTS_GROUND_QUERY_SALT_BITS) - 1U);
+#ifdef RGN_GROUND_QUERY_POLYREF64
+	tile->salt = (tile->salt + 1U) & ((1U << RGN_GROUND_QUERY_SALT_BITS) - 1U);
 #else
 	tile->salt = (tile->salt + 1U) & ((1U << m_saltBits) - 1U);
 #endif
@@ -526,14 +526,14 @@ btsGroundQueryStatus btsGroundQueryNavMesh::removeTile(btsGroundQueryTileRef ref
 	tile->next = m_nextFree;
 	m_nextFree = tile;
 
-	return BTS_GROUND_QUERY_SUCCESS;
+	return RGN_GROUND_QUERY_SUCCESS;
 }
 
-btsGroundQueryTileRef btsGroundQueryNavMesh::getTileRef(const btsGroundQueryMeshTile* tile) const
+rgnGroundQueryTileRef rgnGroundQueryNavMesh::getTileRef(const rgnGroundQueryMeshTile* tile) const
 {
 	if (!tile) return 0;
 	const unsigned int it = static_cast<unsigned int>(tile - m_tiles);
-	return static_cast<btsGroundQueryTileRef>(encodePolyId(tile->salt, it, 0));
+	return static_cast<rgnGroundQueryTileRef>(encodePolyId(tile->salt, it, 0));
 }
 
 /// @par
@@ -541,16 +541,16 @@ btsGroundQueryTileRef btsGroundQueryNavMesh::getTileRef(const btsGroundQueryMesh
 /// Example use case:
 /// @code
 ///
-/// const btsGroundQueryPolyRef base = navmesh->getPolyRefBase(tile);
+/// const rgnGroundQueryPolyRef base = navmesh->getPolyRefBase(tile);
 /// for (int i = 0; i < tile->header->polyCount; ++i)
 /// {
-///     const btsGroundQueryPoly* p = &tile->polys[i];
-///     const btsGroundQueryPolyRef ref = base | (btsGroundQueryPolyRef)i;
+///     const rgnGroundQueryPoly* p = &tile->polys[i];
+///     const rgnGroundQueryPolyRef ref = base | (rgnGroundQueryPolyRef)i;
 ///
 ///     // Use the reference to access the polygon data.
 /// }
 /// @endcode
-btsGroundQueryPolyRef btsGroundQueryNavMesh::getPolyRefBase(const btsGroundQueryMeshTile* tile) const
+rgnGroundQueryPolyRef rgnGroundQueryNavMesh::getPolyRefBase(const rgnGroundQueryMeshTile* tile) const
 {
 	if (!tile) return 0;
 	const unsigned int it = static_cast<unsigned int>(tile - m_tiles);

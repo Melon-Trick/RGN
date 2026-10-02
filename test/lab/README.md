@@ -27,9 +27,9 @@ wsl ctest --preset lab
 For one scenario under Linux/WSL:
 
 ```sh
-./build/Linux/lab/test/lab/beyond-the-stars.lab \
+./build/Linux/lab/test/lab/rgn.lab \
   --scenario test/lab/scenarios/procedural_hills.json \
-  --output /tmp/bts-lab-procedural-hills --headless
+  --output /tmp/rgn-lab-procedural-hills --headless
 ```
 
 The lab always runs headless. `--headless` remains accepted for existing callers;

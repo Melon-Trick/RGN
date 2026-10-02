@@ -1,9 +1,9 @@
-#include <beyond_the_stars/navigation/foundation/distance.h>
-#include <beyond_the_stars/planning/coordination/formation_alternatives.h>
-#include <beyond_the_stars/planning/coordination/formation_layout.h>
-#include <beyond_the_stars/planning/coordination/navigation_formation.h>
-#include <beyond_the_stars/planning/core/one_shot_query.h>
-#include <beyond_the_stars/planning/core/query_failure.h>
+#include <rgn/navigation/foundation/distance.h>
+#include <rgn/planning/coordination/formation_alternatives.h>
+#include <rgn/planning/coordination/formation_layout.h>
+#include <rgn/planning/coordination/navigation_formation.h>
+#include <rgn/planning/core/one_shot_query.h>
+#include <rgn/planning/core/query_failure.h>
 
 #include <algorithm>
 #include <cmath>
@@ -16,11 +16,11 @@
 #include <stdexcept>
 #include <vector>
 
-#include "beyond_the_stars/navigation/foundation/navigation_transform.h"
-#include "beyond_the_stars/planning/core/navigation_pathing_types.h"
-#include "beyond_the_stars/planning/core/query_options.h"
+#include "rgn/navigation/foundation/navigation_transform.h"
+#include "rgn/planning/core/navigation_pathing_types.h"
+#include "rgn/planning/core/query_options.h"
 
-namespace beyond_the_stars {
+namespace rgn {
 namespace {
 constexpr double infinity = std::numeric_limits<double>::infinity();
 using Failure = query_detail::QueryFailure;
@@ -309,4 +309,4 @@ void NavigationFormation::cancel() noexcept {
 const NavigationFormationResult* NavigationFormation::result() const noexcept {
     return impl_->execution.completed() ? &impl_->output : nullptr;
 }
-} // namespace beyond_the_stars
+} // namespace rgn

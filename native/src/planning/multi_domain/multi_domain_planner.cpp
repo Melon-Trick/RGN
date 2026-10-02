@@ -1,19 +1,19 @@
-#include <beyond_the_stars/framework/memory/budget_allocator.h>
-#include <beyond_the_stars/framework/memory/budget_memory_resource.h>
-#include <beyond_the_stars/framework/memory/owned_budget_memory_resource.h>
-#include <beyond_the_stars/framework/memory/retained_memory_budget.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/core/i_navigation_provider.h>
-#include <beyond_the_stars/planning/core/navigation_domain_route.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/planning/core/query_options.h>
-#include <beyond_the_stars/planning/multi_domain/multi_domain_path_assembler.h>
-#include <beyond_the_stars/planning/multi_domain/multi_domain_planner.h>
-#include <beyond_the_stars/planning/multi_domain/multi_domain_portal_refinement.h>
-#include <beyond_the_stars/planning/multi_domain/multi_domain_route_search.h>
-#include <beyond_the_stars/planning/multi_domain/multi_domain_store.h>
-#include <beyond_the_stars/planning/multi_domain/navigation_transition_generator.h>
-#include <beyond_the_stars/planning/multi_domain/retained_route_search.h>
+#include <rgn/framework/memory/budget_allocator.h>
+#include <rgn/framework/memory/budget_memory_resource.h>
+#include <rgn/framework/memory/owned_budget_memory_resource.h>
+#include <rgn/framework/memory/retained_memory_budget.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/i_navigation_provider.h>
+#include <rgn/planning/core/navigation_domain_route.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/query_options.h>
+#include <rgn/planning/multi_domain/multi_domain_path_assembler.h>
+#include <rgn/planning/multi_domain/multi_domain_planner.h>
+#include <rgn/planning/multi_domain/multi_domain_portal_refinement.h>
+#include <rgn/planning/multi_domain/multi_domain_route_search.h>
+#include <rgn/planning/multi_domain/multi_domain_store.h>
+#include <rgn/planning/multi_domain/navigation_transition_generator.h>
+#include <rgn/planning/multi_domain/retained_route_search.h>
 
 #include <algorithm>
 #include <cstddef>
@@ -25,7 +25,7 @@
 #include <utility>
 #include <vector>
 
-namespace beyond_the_stars {
+namespace rgn {
 namespace {
 
 thread_local std::vector<const MultiDomainPlanner*> activeGraphTransactions;
@@ -423,4 +423,4 @@ MultiDomainPathResult MultiDomainPlanner::findPath(Vec3 start,
     }
 }
 
-} // namespace beyond_the_stars
+} // namespace rgn

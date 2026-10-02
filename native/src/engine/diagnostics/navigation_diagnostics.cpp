@@ -1,7 +1,7 @@
-#include <beyond_the_stars/engine/diagnostics/navigation_diagnostics.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/world/volume/volume.h>
+#include <rgn/engine/diagnostics/navigation_diagnostics.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/world/volume/volume.h>
 
 #include <algorithm>
 #include <chrono>
@@ -14,7 +14,7 @@
 #include <utility>
 #include <vector>
 
-namespace beyond_the_stars {
+namespace rgn {
 
 NavigationQueryDebugTrace::NavigationQueryDebugTrace(std::size_t maximumRecordedNodes)
     : maximumRecordedNodes_(maximumRecordedNodes) {
@@ -137,4 +137,4 @@ void NavigationDiagnostics::clear() noexcept {
     records_.clear();
 }
 
-} // namespace beyond_the_stars
+} // namespace rgn

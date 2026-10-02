@@ -1,12 +1,12 @@
-#include <bts_editor/application.h>
+#include <rgn_editor/application.h>
 
-#include "bts_editor/scene/editing/scene_edit.h"
 #include "input/frame.h"
+#include "rgn_editor/scene/editing/scene_edit.h"
 // clang-format off
 #include <imgui.h>
 #include <ImGuizmo.h>
 // clang-format on
-namespace bts_editor {
+namespace rgn_editor {
 void drawViewport(Application& app) {
     ImGui::Begin("Espace 3D", nullptr, ImGuiWindowFlags_NoScrollbar);
     ImGuizmo::BeginFrame();
@@ -41,4 +41,4 @@ void drawViewport(Application& app) {
     }
     ImGui::End();
 }
-} // namespace bts_editor
+} // namespace rgn_editor

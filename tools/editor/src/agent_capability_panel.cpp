@@ -1,15 +1,15 @@
-#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
+#include <rgn/navigation/foundation/navigation_domain.h>
 
 #include <imgui.h>
 #include <utility>
 
-#include <bts_editor/application.h>
-#include <bts_editor/scene/document.h>
+#include <rgn_editor/application.h>
+#include <rgn_editor/scene/document.h>
 
-namespace bts_editor {
+namespace rgn_editor {
 void drawAgentCapabilities(Application& app, ActorDefinition& actor) {
     ImGui::PushItemWidth(ImGui::GetContentRegionAvail().x * .52F);
-    using namespace beyond_the_stars;
+    using namespace rgn;
     bool flight = actor.profile.supports(navigation_domains::volume);
     ImGui::BeginDisabled(actor.profile.domains.allowsAll());
     if (ImGui::Checkbox("Autoriser le vol", &flight)) {
@@ -158,4 +158,4 @@ void drawAgentCapabilities(Application& app, ActorDefinition& actor) {
     }
     ImGui::PopItemWidth();
 }
-} // namespace bts_editor
+} // namespace rgn_editor

@@ -1,15 +1,15 @@
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/tactical/navigation_tactical_data_converter.h>
-#include <beyond_the_stars/planning/tactical/navigation_tactical_reasoning.h>
-#include <beyond_the_stars/world/raycasting/navigation_raycaster.h>
-#include <beyond_the_stars/world/volume/volume.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/tactical/navigation_tactical_data_converter.h>
+#include <rgn/planning/tactical/navigation_tactical_reasoning.h>
+#include <rgn/world/raycasting/navigation_raycaster.h>
+#include <rgn/world/volume/volume.h>
 
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <vector>
 
-namespace beyond_the_stars {
+namespace rgn {
 
 bool TacticalQuery::valid() const noexcept {
     return maximumResults > 0 && origin.finite() && std::isfinite(distanceWeight)
@@ -67,4 +67,4 @@ std::vector<TacticalCandidate> NavigationTacticalReasoning::findBest(
     return candidates;
 }
 
-} // namespace beyond_the_stars
+} // namespace rgn

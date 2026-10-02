@@ -1,13 +1,13 @@
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/planning/core/navigation_planner.h>
-#include <beyond_the_stars/planning/core/query_options.h>
-#include <beyond_the_stars/test/navigation_path_test.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/navigation_planner.h>
+#include <rgn/planning/core/query_options.h>
+#include <rgn/test/navigation_path_test.h>
 
 #include <cmath>
 #include <limits>
 
-namespace beyond_the_stars {
+namespace rgn {
 
 NavigationPathTestResult NavigationPathTest::run(const Volume& volume,
                                                  Vec3 start,
@@ -25,4 +25,4 @@ NavigationPathTestResult NavigationPathTest::run(const Volume& volume,
     return result;
 }
 
-} // namespace beyond_the_stars
+} // namespace rgn

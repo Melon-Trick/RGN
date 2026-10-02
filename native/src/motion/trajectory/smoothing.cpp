@@ -1,18 +1,18 @@
-#include <beyond_the_stars/motion/trajectory/smoothing.h>
-#include <beyond_the_stars/motion/trajectory/smoothing_algorithms.h>
-#include <beyond_the_stars/motion/trajectory/smoothing_mode.h>
-#include <beyond_the_stars/motion/trajectory/smoothing_strategy.h>
+#include <rgn/motion/trajectory/smoothing.h>
+#include <rgn/motion/trajectory/smoothing_algorithms.h>
+#include <rgn/motion/trajectory/smoothing_mode.h>
+#include <rgn/motion/trajectory/smoothing_strategy.h>
 
 #include <cmath>
 #include <cstddef>
 #include <utility>
 #include <vector>
 
-#include "beyond_the_stars/motion/trajectory/smoothing_settings.h"
-#include "beyond_the_stars/navigation/foundation/navigation_types.h"
-#include "beyond_the_stars/world/geometry/trajectory_constraint.h"
+#include "rgn/motion/trajectory/smoothing_settings.h"
+#include "rgn/navigation/foundation/navigation_types.h"
+#include "rgn/world/geometry/trajectory_constraint.h"
 
-namespace beyond_the_stars::trajectory_detail {
+namespace rgn::trajectory_detail {
 namespace {
 void optimizeKnots(std::vector<Vec3>& points,
                    const TrajectoryConstraint& constraint,
@@ -95,4 +95,4 @@ bool smoothKnots(std::vector<Vec3>& points,
             return false;
     return true;
 }
-} // namespace beyond_the_stars::trajectory_detail
+} // namespace rgn::trajectory_detail

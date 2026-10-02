@@ -1,6 +1,6 @@
 //
 // Copyright (c) 2009-2010 Mikko Mononen memon@inside.org
-// Substantially modified by BeyondTheStars contributors in 2026.
+// Substantially modified by RGN contributors in 2026.
 //
 // This software is provided 'as-is', without any express or implied
 // warranty.  In no event will the authors be held liable for any damages
@@ -19,31 +19,31 @@
 #include <stdlib.h>
 #include "ground_query_allocation.h"
 
-static void *btsGroundQueryAllocDefault(size_t size, btsGroundQueryAllocHint)
+static void *rgnGroundQueryAllocDefault(size_t size, rgnGroundQueryAllocHint)
 {
 	return malloc(size);
 }
 
-static void btsGroundQueryFreeDefault(void *ptr)
+static void rgnGroundQueryFreeDefault(void *ptr)
 {
 	free(ptr);
 }
 
-static btsGroundQueryAllocFunc* sAllocFunc = btsGroundQueryAllocDefault;
-static btsGroundQueryFreeFunc* sFreeFunc = btsGroundQueryFreeDefault;
+static rgnGroundQueryAllocFunc* sAllocFunc = rgnGroundQueryAllocDefault;
+static rgnGroundQueryFreeFunc* sFreeFunc = rgnGroundQueryFreeDefault;
 
-void btsGroundQueryAllocSetCustom(btsGroundQueryAllocFunc *allocFunc, btsGroundQueryFreeFunc *freeFunc)
+void rgnGroundQueryAllocSetCustom(rgnGroundQueryAllocFunc *allocFunc, rgnGroundQueryFreeFunc *freeFunc)
 {
-	sAllocFunc = allocFunc ? allocFunc : btsGroundQueryAllocDefault;
-	sFreeFunc = freeFunc ? freeFunc : btsGroundQueryFreeDefault;
+	sAllocFunc = allocFunc ? allocFunc : rgnGroundQueryAllocDefault;
+	sFreeFunc = freeFunc ? freeFunc : rgnGroundQueryFreeDefault;
 }
 
-void* btsGroundQueryAlloc(size_t size, btsGroundQueryAllocHint hint)
+void* rgnGroundQueryAlloc(size_t size, rgnGroundQueryAllocHint hint)
 {
 	return sAllocFunc(size, hint);
 }
 
-void btsGroundQueryFree(void* ptr)
+void rgnGroundQueryFree(void* ptr)
 {
 	if (ptr)
 		sFreeFunc(ptr);

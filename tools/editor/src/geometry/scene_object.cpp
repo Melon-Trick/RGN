@@ -1,4 +1,4 @@
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <rgn/navigation/foundation/navigation_types.h>
 
 #include <algorithm>
 #include <cmath>
@@ -6,12 +6,12 @@
 #include <stdexcept>
 #include <vector>
 
-#include <bts_editor/geometry/scene_object.h>
+#include <rgn_editor/geometry/scene_object.h>
 
 #include "primitives/generator.h"
 
-namespace bts_editor {
-using namespace beyond_the_stars;
+namespace rgn_editor {
+using namespace rgn;
 Vec3 transformPoint(const Matrix& m, Vec3 p) {
     return {m[0] * p.x + m[4] * p.y + m[8] * p.z + m[12],
             m[1] * p.x + m[5] * p.y + m[9] * p.z + m[13],
@@ -65,4 +65,4 @@ std::vector<Triangle> objectGeometry(const SceneObject& object) {
     }
     return result;
 }
-} // namespace bts_editor
+} // namespace rgn_editor

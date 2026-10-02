@@ -1,23 +1,23 @@
-#include <beyond_the_stars/engine/configuration/navigation_agent_setup.h>
-#include <beyond_the_stars/engine/navigation_engine.h>
-#include <beyond_the_stars/engine/navigation_engine_runtime.h>
-#include <beyond_the_stars/engine/navigation_engine_settings.h>
-#include <beyond_the_stars/engine/navigation_engine_types.h>
-#include <beyond_the_stars/motion/actions/navigation_action_system.h>
-#include <beyond_the_stars/motion/control/movement_controller.h>
-#include <beyond_the_stars/motion/following/navigation_progress_monitor.h>
-#include <beyond_the_stars/motion/trajectory/motion_plan.h>
-#include <beyond_the_stars/navigation/foundation/navigation_action.h>
-#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/core/i_navigation_provider.h>
-#include <beyond_the_stars/planning/core/navigation_domain_route.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/planning/core/query_options.h>
-#include <beyond_the_stars/test/navigation_retention_test.h>
-#include <beyond_the_stars/world/geometry/trajectory_constraint.h>
-#include <beyond_the_stars/world/geometry/triangle_soup.h>
-#include <beyond_the_stars/world/volume/volume_build_settings.h>
+#include <rgn/engine/configuration/navigation_agent_setup.h>
+#include <rgn/engine/navigation_engine.h>
+#include <rgn/engine/navigation_engine_runtime.h>
+#include <rgn/engine/navigation_engine_settings.h>
+#include <rgn/engine/navigation_engine_types.h>
+#include <rgn/motion/actions/navigation_action_system.h>
+#include <rgn/motion/control/movement_controller.h>
+#include <rgn/motion/following/navigation_progress_monitor.h>
+#include <rgn/motion/trajectory/motion_plan.h>
+#include <rgn/navigation/foundation/navigation_action.h>
+#include <rgn/navigation/foundation/navigation_domain.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/i_navigation_provider.h>
+#include <rgn/planning/core/navigation_domain_route.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/query_options.h>
+#include <rgn/test/navigation_retention_test.h>
+#include <rgn/world/geometry/trajectory_constraint.h>
+#include <rgn/world/geometry/triangle_soup.h>
+#include <rgn/world/volume/volume_build_settings.h>
 
 #include <array>
 #include <atomic>
@@ -41,24 +41,22 @@ bool require(bool condition, const char* message) {
     return condition;
 }
 
-class BoxProvider final : public beyond_the_stars::INavigationProvider {
+class BoxProvider final : public rgn::INavigationProvider {
 public:
-    explicit BoxProvider(beyond_the_stars::Aabb bounds) : bounds_(bounds) {}
+    explicit BoxProvider(rgn::Aabb bounds) : bounds_(bounds) {}
 
-    [[nodiscard]] beyond_the_stars::NavDomain domain() const noexcept override {
-        return beyond_the_stars::navigation_domains::ground;
+    [[nodiscard]] rgn::NavDomain domain() const noexcept override {
+        return rgn::navigation_domains::ground;
     }
     [[nodiscard]] bool valid() const noexcept override {
         return bounds_.valid();
     }
-    [[nodiscard]] beyond_the_stars::Aabb bounds() const noexcept override {
+    [[nodiscard]] rgn::Aabb bounds() const noexcept override {
         return bounds_;
     }
-    [[nodiscard]] beyond_the_stars::PathResult
-    findPath(beyond_the_stars::Vec3 start,
-             beyond_the_stars::Vec3 goal,
-             const beyond_the_stars::QueryOptions&) const override {
-        using namespace beyond_the_stars;
+    [[nodiscard]] rgn::PathResult
+    findPath(rgn::Vec3 start, rgn::Vec3 goal, const rgn::QueryOptions&) const override {
+        using namespace rgn;
         if (!bounds_.contains(start, 1.0e-4F) || !bounds_.contains(goal, 1.0e-4F))
             return {PathStatus::noPath, {}, "outside provider"};
         Path path;
@@ -69,21 +67,21 @@ public:
     }
 
 private:
-    beyond_the_stars::Aabb bounds_;
+    rgn::Aabb bounds_;
 };
 
-class LinkCollision final : public beyond_the_stars::TrajectoryConstraint {
+class LinkCollision final : public rgn::TrajectoryConstraint {
 public:
     mutable int sweeps{};
     bool blocked{};
     mutable std::function<void()> duringSweep;
-    beyond_the_stars::TrajectoryConstraintStamp stamp() const override {
+    rgn::TrajectoryConstraintStamp stamp() const override {
         return {};
     }
-    bool contains(beyond_the_stars::Vec3 point) const override {
+    bool contains(rgn::Vec3 point) const override {
         return point.finite();
     }
-    bool permitsSegment(beyond_the_stars::Vec3, beyond_the_stars::Vec3, float) const override {
+    bool permitsSegment(rgn::Vec3, rgn::Vec3, float) const override {
         ++sweeps;
         if (duringSweep) {
             auto mutation = std::move(duringSweep);
@@ -94,7 +92,7 @@ public:
 };
 
 bool observationOnly(const char* evidence) {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     NavigationEngine engine;
     const auto region =
         engine.registerProvider(std::make_shared<BoxProvider>(Aabb{{-20, -20, -20}, {20, 20, 20}}));
@@ -202,7 +200,7 @@ bool observationOnly(const char* evidence) {
 }
 
 bool observationActions() {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     NavigationEngine engine;
     auto left = engine.registerProvider(std::make_shared<BoxProvider>(Aabb{{0, 0, 0}, {2, 2, 2}}));
     auto right = engine.registerProvider(std::make_shared<BoxProvider>(Aabb{{4, 0, 0}, {6, 2, 2}}));
@@ -248,7 +246,7 @@ bool observationActions() {
 }
 
 bool guidedEngineConnection() {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     NavigationEngine engine;
     const auto from =
         engine.registerProvider(std::make_shared<BoxProvider>(Aabb{{0, 0, 0}, {2, 2, 2}}));
@@ -284,25 +282,23 @@ bool guidedEngineConnection() {
     return ok;
 }
 
-class ObservableProvider final : public beyond_the_stars::INavigationProvider {
+class ObservableProvider final : public rgn::INavigationProvider {
 public:
-    ObservableProvider(beyond_the_stars::Aabb bounds, beyond_the_stars::Vec3 marker, float cost)
+    ObservableProvider(rgn::Aabb bounds, rgn::Vec3 marker, float cost)
         : bounds_(bounds), marker_(marker), cost_(cost) {}
 
-    [[nodiscard]] beyond_the_stars::NavDomain domain() const noexcept override {
-        return beyond_the_stars::navigation_domains::ground;
+    [[nodiscard]] rgn::NavDomain domain() const noexcept override {
+        return rgn::navigation_domains::ground;
     }
     [[nodiscard]] bool valid() const noexcept override {
         return bounds_.valid();
     }
-    [[nodiscard]] beyond_the_stars::Aabb bounds() const noexcept override {
+    [[nodiscard]] rgn::Aabb bounds() const noexcept override {
         return bounds_;
     }
-    [[nodiscard]] beyond_the_stars::PathResult
-    findPath(beyond_the_stars::Vec3 start,
-             beyond_the_stars::Vec3 goal,
-             const beyond_the_stars::QueryOptions&) const override {
-        using namespace beyond_the_stars;
+    [[nodiscard]] rgn::PathResult
+    findPath(rgn::Vec3 start, rgn::Vec3 goal, const rgn::QueryOptions&) const override {
+        using namespace rgn;
         calls_.fetch_add(1, std::memory_order_relaxed);
         Path path;
         path.points = {{start}, {marker_}, {goal}};
@@ -315,31 +311,29 @@ public:
     }
 
 private:
-    beyond_the_stars::Aabb bounds_;
-    beyond_the_stars::Vec3 marker_;
+    rgn::Aabb bounds_;
+    rgn::Vec3 marker_;
     float cost_{};
     mutable std::atomic_uint64_t calls_;
 };
 
-class CancellableProvider final : public beyond_the_stars::INavigationProvider {
+class CancellableProvider final : public rgn::INavigationProvider {
 public:
-    [[nodiscard]] beyond_the_stars::NavDomain domain() const noexcept override {
-        return beyond_the_stars::navigation_domains::ground;
+    [[nodiscard]] rgn::NavDomain domain() const noexcept override {
+        return rgn::navigation_domains::ground;
     }
     [[nodiscard]] bool valid() const noexcept override {
         return true;
     }
-    [[nodiscard]] beyond_the_stars::Aabb bounds() const noexcept override {
+    [[nodiscard]] rgn::Aabb bounds() const noexcept override {
         return {{-8.0F, -8.0F, -8.0F}, {8.0F, 8.0F, 8.0F}};
     }
-    [[nodiscard]] beyond_the_stars::PathResult
-    findPath(beyond_the_stars::Vec3,
-             beyond_the_stars::Vec3,
-             const beyond_the_stars::QueryOptions& options) const override {
+    [[nodiscard]] rgn::PathResult
+    findPath(rgn::Vec3, rgn::Vec3, const rgn::QueryOptions& options) const override {
         started_.store(true, std::memory_order_release);
         while (!options.execution.cancellationRequested())
             std::this_thread::sleep_for(std::chrono::milliseconds{1});
-        return {beyond_the_stars::PathStatus::cancelled, {}, "cancelled by Engine"};
+        return {rgn::PathStatus::cancelled, {}, "cancelled by Engine"};
     }
     [[nodiscard]] bool started() const noexcept {
         return started_.load(std::memory_order_acquire);
@@ -349,10 +343,10 @@ private:
     mutable std::atomic_bool started_;
 };
 
-bool driveToGoal(beyond_the_stars::NavigationEngine& engine,
-                 beyond_the_stars::NavigationEngineAgentHandle agent,
-                 beyond_the_stars::MovementState& state) {
-    using namespace beyond_the_stars;
+bool driveToGoal(rgn::NavigationEngine& engine,
+                 rgn::NavigationEngineAgentHandle agent,
+                 rgn::MovementState& state) {
+    using namespace rgn;
     for (std::size_t iteration = 0; iteration < 32; ++iteration) {
         NavigationEngineFrame frame = engine.update(agent, state, 0.1F);
         const auto readyDeadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
@@ -381,7 +375,7 @@ bool driveToGoal(beyond_the_stars::NavigationEngine& engine,
 }
 
 bool engineMetadataAdmission() {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     std::size_t refused{}, accepted{};
     for (std::size_t allowance = 0; allowance <= 4096; allowance += 32) {
         NavigationEngineSettings settings;
@@ -414,7 +408,7 @@ bool engineMetadataAdmission() {
 }
 
 bool engineCacheCeiling() {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     NavigationEngine calibration;
     const auto region =
         calibration.registerProvider(std::make_shared<BoxProvider>(Aabb{{0, -2, -2}, {4, 2, 2}}));
@@ -477,7 +471,7 @@ bool engineCacheCeiling() {
 }
 
 bool observationLoop() {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     NavigationEngine engine;
     auto region = engine.registerProvider(
         std::make_shared<ObservableProvider>(Aabb{{-2, -2, -2}, {12, 2, 2}}, Vec3{10, 0, 0}, 20));
@@ -502,7 +496,7 @@ int main(int argc, char** argv) {
     if (!observationOnly(argc > 1 ? argv[1] : nullptr) || !observationActions()
         || !observationLoop())
         return EXIT_FAILURE;
-    using namespace beyond_the_stars;
+    using namespace rgn;
     bool ok = true;
 
     ok &= engineMetadataAdmission();
@@ -729,7 +723,7 @@ int main(int argc, char** argv) {
                       "engine-built SVO volume must use the standard planning and runtime path");
     }
 
-#if defined(BEYONDTHESTARS_HAS_GROUND)
+#if defined(RGN_HAS_GROUND)
     TriangleSoup floor({
         {{-4.0F, -4.0F, 0.0F}, {4.0F, 4.0F, 0.0F}, {-4.0F, 4.0F, 0.0F}},
         {{-4.0F, -4.0F, 0.0F}, {4.0F, -4.0F, 0.0F}, {4.0F, 4.0F, 0.0F}},

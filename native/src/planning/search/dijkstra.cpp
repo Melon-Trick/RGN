@@ -1,9 +1,9 @@
-#include <beyond_the_stars/planning/core/query_options.h>
-#include <beyond_the_stars/planning/search/path_query.h>
-#include <beyond_the_stars/planning/search/search_strategy.h>
+#include <rgn/planning/core/query_options.h>
+#include <rgn/planning/search/path_query.h>
+#include <rgn/planning/search/search_strategy.h>
 
-#include "beyond_the_stars/planning/core/navigation_pathing_types.h"
-namespace beyond_the_stars::pathfinding_detail {
+#include "rgn/planning/core/navigation_pathing_types.h"
+namespace rgn::pathfinding_detail {
 PathResult runDijkstra(const PreparedPathQuery& query) {
     auto policy = query.options;
     policy.search.algorithm = SearchAlgorithm::dijkstra;
@@ -19,4 +19,4 @@ PathResult runDijkstra(const PreparedPathQuery& query) {
                                     query.scratch};
     return runAStar(uniform);
 }
-} // namespace beyond_the_stars::pathfinding_detail
+} // namespace rgn::pathfinding_detail

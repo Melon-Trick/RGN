@@ -1,14 +1,14 @@
-#include <beyond_the_stars/framework/memory/budget_allocator.h>
-#include <beyond_the_stars/framework/memory/budget_memory_resource.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/planning/core/navigation_query_policy.h>
-#include <beyond_the_stars/planning/core/query_options.h>
-#include <beyond_the_stars/planning/multi_domain/multi_domain_graph.h>
-#include <beyond_the_stars/planning/multi_domain/multi_domain_planner.h>
-#include <beyond_the_stars/planning/multi_domain/multi_domain_route_search.h>
-#include <beyond_the_stars/planning/multi_domain/provider_query_read_set.h>
-#include <beyond_the_stars/planning/multi_domain/route_search_support.h>
+#include <rgn/framework/memory/budget_allocator.h>
+#include <rgn/framework/memory/budget_memory_resource.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/navigation_query_policy.h>
+#include <rgn/planning/core/query_options.h>
+#include <rgn/planning/multi_domain/multi_domain_graph.h>
+#include <rgn/planning/multi_domain/multi_domain_planner.h>
+#include <rgn/planning/multi_domain/multi_domain_route_search.h>
+#include <rgn/planning/multi_domain/provider_query_read_set.h>
+#include <rgn/planning/multi_domain/route_search_support.h>
 
 #include <algorithm>
 #include <bit>
@@ -22,7 +22,7 @@
 #include <string>
 #include <utility>
 
-namespace beyond_the_stars::multi_domain_detail {
+namespace rgn::multi_domain_detail {
 namespace {
 
 struct SearchNodeHash {
@@ -376,4 +376,4 @@ MultiDomainRouteSearch::find(const MultiDomainGraph& graph,
                             memory);
 }
 
-} // namespace beyond_the_stars::multi_domain_detail
+} // namespace rgn::multi_domain_detail

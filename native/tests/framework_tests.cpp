@@ -1,15 +1,15 @@
-#include <beyond_the_stars/framework/concurrency/atomic_shared_ptr.h>
-#include <beyond_the_stars/framework/concurrency/scoped_workers.h>
-#include <beyond_the_stars/framework/dispatch/static_algorithm_table.h>
-#include <beyond_the_stars/framework/execution/cooperative_control.h>
-#include <beyond_the_stars/framework/identity/typed_identifier.h>
-#include <beyond_the_stars/framework/memory/budget_memory_resource.h>
-#include <beyond_the_stars/framework/memory/retained_memory_budget.h>
-#include <beyond_the_stars/framework/memory/shared_budget_allocator.h>
-#include <beyond_the_stars/framework/registry/generational_handle.h>
-#include <beyond_the_stars/framework/registry/slot_generation.h>
-#include <beyond_the_stars/framework/registry/slot_registry.h>
-#include <beyond_the_stars/framework/scheduling/priority_work_queue.h>
+#include <rgn/framework/concurrency/atomic_shared_ptr.h>
+#include <rgn/framework/concurrency/scoped_workers.h>
+#include <rgn/framework/dispatch/static_algorithm_table.h>
+#include <rgn/framework/execution/cooperative_control.h>
+#include <rgn/framework/identity/typed_identifier.h>
+#include <rgn/framework/memory/budget_memory_resource.h>
+#include <rgn/framework/memory/retained_memory_budget.h>
+#include <rgn/framework/memory/shared_budget_allocator.h>
+#include <rgn/framework/registry/generational_handle.h>
+#include <rgn/framework/registry/slot_generation.h>
+#include <rgn/framework/registry/slot_registry.h>
+#include <rgn/framework/scheduling/priority_work_queue.h>
 
 #include <array>
 #include <atomic>
@@ -27,7 +27,7 @@
 #include <vector>
 
 namespace {
-using namespace beyond_the_stars;
+using namespace rgn;
 
 void require(bool value, const char* message) {
     if (!value)

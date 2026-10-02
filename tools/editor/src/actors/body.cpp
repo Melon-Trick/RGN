@@ -1,6 +1,6 @@
-#include <beyond_the_stars/navigation/foundation/math_constants.h>
-#include <beyond_the_stars/navigation/foundation/navigation_shape.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <rgn/navigation/foundation/math_constants.h>
+#include <rgn/navigation/foundation/navigation_shape.h>
+#include <rgn/navigation/foundation/navigation_types.h>
 
 #include <algorithm>
 #include <array>
@@ -10,11 +10,11 @@
 #include <utility>
 #include <vector>
 
-#include <bts_editor/actors/body.h>
-#include <bts_editor/geometry/scene_object.h>
+#include <rgn_editor/actors/body.h>
+#include <rgn_editor/geometry/scene_object.h>
 
-namespace bts_editor {
-using namespace beyond_the_stars;
+namespace rgn_editor {
+using namespace rgn;
 NavigationShape actorCollisionShape(BodyKind kind, float radius, float height) {
     if (kind == BodyKind::box)
         return NavigationShape::orientedBox({radius, radius, height * .5F});
@@ -78,4 +78,4 @@ std::vector<Triangle> actorBodyGeometry(BodyKind kind, Vec3 feet, float radius, 
     }
     return result;
 }
-} // namespace bts_editor
+} // namespace rgn_editor

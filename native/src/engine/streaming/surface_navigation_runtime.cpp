@@ -1,14 +1,14 @@
-#include <beyond_the_stars/engine/streaming/navigation_residency.h>
-#include <beyond_the_stars/engine/streaming/navigation_streaming_system.h>
-#include <beyond_the_stars/engine/streaming/residency_interest.h>
-#include <beyond_the_stars/engine/streaming/surface_navigation_runtime.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/surface/surface_navigation_provider.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/planning/core/query_options.h>
-#include <beyond_the_stars/planning/multi_domain/multi_domain_planner.h>
-#include <beyond_the_stars/planning/multi_domain/navigation_transition_generator.h>
-#include <beyond_the_stars/world/geometry/geometry_provider.h>
+#include <rgn/engine/streaming/navigation_residency.h>
+#include <rgn/engine/streaming/navigation_streaming_system.h>
+#include <rgn/engine/streaming/residency_interest.h>
+#include <rgn/engine/streaming/surface_navigation_runtime.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/navigation/surface/surface_navigation_provider.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/query_options.h>
+#include <rgn/planning/multi_domain/multi_domain_planner.h>
+#include <rgn/planning/multi_domain/navigation_transition_generator.h>
+#include <rgn/world/geometry/geometry_provider.h>
 
 #include <algorithm>
 #include <cmath>
@@ -22,7 +22,7 @@
 #include <utility>
 #include <vector>
 
-namespace beyond_the_stars {
+namespace rgn {
 bool SurfaceTileDescriptor::valid() const noexcept {
     return id != 0 && bounds.valid() && static_cast<bool>(loader) && build.valid()
            && residency.valid();
@@ -315,4 +315,4 @@ SurfaceNavigationRuntimeStats SurfaceNavigationRuntime::stats() const {
             implementation_->rebuilds,
             implementation_->failed};
 }
-} // namespace beyond_the_stars
+} // namespace rgn

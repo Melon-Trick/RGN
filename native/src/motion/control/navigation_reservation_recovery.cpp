@@ -1,11 +1,11 @@
-#include <beyond_the_stars/motion/control/navigation_driven_motion.h>
-#include <beyond_the_stars/motion/control/navigation_motion_schedule.h>
-#include <beyond_the_stars/motion/control/navigation_reservation_cbs_settings.h>
-#include <beyond_the_stars/motion/control/navigation_reservation_recovery.h>
-#include <beyond_the_stars/motion/control/reservation_recovery_forecast.h>
-#include <beyond_the_stars/motion/control/reservation_recovery_validation.h>
-#include <beyond_the_stars/planning/coordination/navigation_reservations.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <rgn/motion/control/navigation_driven_motion.h>
+#include <rgn/motion/control/navigation_motion_schedule.h>
+#include <rgn/motion/control/navigation_reservation_cbs_settings.h>
+#include <rgn/motion/control/navigation_reservation_recovery.h>
+#include <rgn/motion/control/reservation_recovery_forecast.h>
+#include <rgn/motion/control/reservation_recovery_validation.h>
+#include <rgn/planning/coordination/navigation_reservations.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
 
 #include <algorithm>
 #include <cmath>
@@ -17,7 +17,7 @@
 #include <utility>
 #include <vector>
 
-namespace beyond_the_stars {
+namespace rgn {
 bool NavigationReservationRecoverySettings::valid() const noexcept {
     return NavigationMotionScheduleSettings{}
                .step(timeStep)
@@ -107,4 +107,4 @@ recoverMotionReservations(NavigationReservations& table,
                           const NavigationReservationRecoverySettings& settings) {
     return motion_detail::recoverMotionReservationsChecked(table, agents, settings, {}, {});
 }
-} // namespace beyond_the_stars
+} // namespace rgn

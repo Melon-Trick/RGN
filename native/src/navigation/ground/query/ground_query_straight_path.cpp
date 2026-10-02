@@ -1,6 +1,6 @@
 //
 // Copyright (c) 2009-2010 Mikko Mononen memon@inside.org
-// Substantially modified by BeyondTheStars contributors in 2026.
+// Substantially modified by RGN contributors in 2026.
 //
 // This software is provided 'as-is', without any express or implied
 // warranty.  In no event will the authors be held liable for any damages
@@ -22,11 +22,11 @@
 #include "ground_query_common.h"
 #include "ground_query_status.h"
 
-btsGroundQueryStatus btsGroundQueryNavMeshQuery::appendVertex(const float* pos, const unsigned char flags, const btsGroundQueryPolyRef ref,
-									  float* straightPath, unsigned char* straightPathFlags, btsGroundQueryPolyRef* straightPathRefs,
+rgnGroundQueryStatus rgnGroundQueryNavMeshQuery::appendVertex(const float* pos, const unsigned char flags, const rgnGroundQueryPolyRef ref,
+									  float* straightPath, unsigned char* straightPathFlags, rgnGroundQueryPolyRef* straightPathRefs,
 									  int* straightPathCount, const int maxStraightPath) const
 {
-	if ((*straightPathCount) > 0 && btsGroundQueryVequal(btsGroundQueryTupleAt(straightPath, (*straightPathCount) - 1, 3), pos))
+	if ((*straightPathCount) > 0 && rgnGroundQueryVequal(rgnGroundQueryTupleAt(straightPath, (*straightPathCount) - 1, 3), pos))
 	{
 		// The vertices are equal, update flags and poly.
 		if (straightPathFlags)
@@ -37,7 +37,7 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::appendVertex(const float* pos, 
 	else
 	{
 		// Append new vertex.
-		btsGroundQueryVcopy(btsGroundQueryTupleAt(straightPath, *straightPathCount, 3), pos);
+		rgnGroundQueryVcopy(rgnGroundQueryTupleAt(straightPath, *straightPathCount, 3), pos);
 		if (straightPathFlags)
 			straightPathFlags[(*straightPathCount)] = flags;
 		if (straightPathRefs)
@@ -47,59 +47,59 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::appendVertex(const float* pos, 
 		// If there is no space to append more vertices, return.
 		if ((*straightPathCount) >= maxStraightPath)
 		{
-			return BTS_GROUND_QUERY_SUCCESS | BTS_GROUND_QUERY_BUFFER_TOO_SMALL;
+			return RGN_GROUND_QUERY_SUCCESS | RGN_GROUND_QUERY_BUFFER_TOO_SMALL;
 		}
 
 		// If reached end of path, return.
-		if (flags == BTS_GROUND_QUERY_STRAIGHTPATH_END)
+		if (flags == RGN_GROUND_QUERY_STRAIGHTPATH_END)
 		{
-			return BTS_GROUND_QUERY_SUCCESS;
+			return RGN_GROUND_QUERY_SUCCESS;
 		}
 	}
-	return BTS_GROUND_QUERY_IN_PROGRESS;
+	return RGN_GROUND_QUERY_IN_PROGRESS;
 }
 
-btsGroundQueryStatus btsGroundQueryNavMeshQuery::appendPortals(const int startIdx, const int endIdx, const float* endPos, const btsGroundQueryPolyRef* path,
-									  float* straightPath, unsigned char* straightPathFlags, btsGroundQueryPolyRef* straightPathRefs,
+rgnGroundQueryStatus rgnGroundQueryNavMeshQuery::appendPortals(const int startIdx, const int endIdx, const float* endPos, const rgnGroundQueryPolyRef* path,
+									  float* straightPath, unsigned char* straightPathFlags, rgnGroundQueryPolyRef* straightPathRefs,
 									  int* straightPathCount, const int maxStraightPath, const int options) const
 {
-	const float* startPos = btsGroundQueryTupleAt(straightPath, *straightPathCount - 1, 3);
+	const float* startPos = rgnGroundQueryTupleAt(straightPath, *straightPathCount - 1, 3);
 	// Append or update last vertex
-	btsGroundQueryStatus stat = 0;
+	rgnGroundQueryStatus stat = 0;
 	for (int i = startIdx; i < endIdx; i++)
 	{
 		// Calculate portal
-		const btsGroundQueryPolyRef from = path[i];
-		const btsGroundQueryMeshTile* fromTile = nullptr;
-		const btsGroundQueryPoly* fromPoly = nullptr;
-		if (btsGroundQueryStatusFailed(m_nav->getTileAndPolyByRef(from, &fromTile, &fromPoly)))
-			return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
+		const rgnGroundQueryPolyRef from = path[i];
+		const rgnGroundQueryMeshTile* fromTile = nullptr;
+		const rgnGroundQueryPoly* fromPoly = nullptr;
+		if (rgnGroundQueryStatusFailed(m_nav->getTileAndPolyByRef(from, &fromTile, &fromPoly)))
+			return RGN_GROUND_QUERY_FAILURE | RGN_GROUND_QUERY_INVALID_PARAM;
 
-		const btsGroundQueryPolyRef to = path[i+1];
-		const btsGroundQueryMeshTile* toTile = nullptr;
-		const btsGroundQueryPoly* toPoly = nullptr;
-		if (btsGroundQueryStatusFailed(m_nav->getTileAndPolyByRef(to, &toTile, &toPoly)))
-			return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
+		const rgnGroundQueryPolyRef to = path[i+1];
+		const rgnGroundQueryMeshTile* toTile = nullptr;
+		const rgnGroundQueryPoly* toPoly = nullptr;
+		if (rgnGroundQueryStatusFailed(m_nav->getTileAndPolyByRef(to, &toTile, &toPoly)))
+			return RGN_GROUND_QUERY_FAILURE | RGN_GROUND_QUERY_INVALID_PARAM;
 
 		float left[3], right[3];
-		if (btsGroundQueryStatusFailed(getPortalPoints(from, fromPoly, fromTile, to, toPoly, toTile, left, right)))
+		if (rgnGroundQueryStatusFailed(getPortalPoints(from, fromPoly, fromTile, to, toPoly, toTile, left, right)))
 			break;
 
 		// Point portals of selected off-mesh links have no 2-D segment intersection.
 		// Emit both ends explicitly, including collinear actions and default (no crossings) mode.
-		if (fromPoly->getType() == BTS_GROUND_QUERY_POLYTYPE_OFFMESH_CONNECTION
-			|| toPoly->getType() == BTS_GROUND_QUERY_POLYTYPE_OFFMESH_CONNECTION) {
-			const unsigned char flags = toPoly->getType() == BTS_GROUND_QUERY_POLYTYPE_OFFMESH_CONNECTION
-				? BTS_GROUND_QUERY_STRAIGHTPATH_OFFMESH_CONNECTION : 0;
+		if (fromPoly->getType() == RGN_GROUND_QUERY_POLYTYPE_OFFMESH_CONNECTION
+			|| toPoly->getType() == RGN_GROUND_QUERY_POLYTYPE_OFFMESH_CONNECTION) {
+			const unsigned char flags = toPoly->getType() == RGN_GROUND_QUERY_POLYTYPE_OFFMESH_CONNECTION
+				? RGN_GROUND_QUERY_STRAIGHTPATH_OFFMESH_CONNECTION : 0;
 			stat = appendVertex(left, flags, to, straightPath, straightPathFlags, straightPathRefs,
 								straightPathCount, maxStraightPath);
-			if (stat != BTS_GROUND_QUERY_IN_PROGRESS)
+			if (stat != RGN_GROUND_QUERY_IN_PROGRESS)
 				return stat;
 			continue;
 		}
-		if (!(options & (BTS_GROUND_QUERY_STRAIGHTPATH_AREA_CROSSINGS | BTS_GROUND_QUERY_STRAIGHTPATH_ALL_CROSSINGS)))
+		if (!(options & (RGN_GROUND_QUERY_STRAIGHTPATH_AREA_CROSSINGS | RGN_GROUND_QUERY_STRAIGHTPATH_ALL_CROSSINGS)))
 			continue;
-		if (options & BTS_GROUND_QUERY_STRAIGHTPATH_AREA_CROSSINGS)
+		if (options & RGN_GROUND_QUERY_STRAIGHTPATH_AREA_CROSSINGS)
 		{
 			// Skip intersection if only area crossings are requested.
 			if (fromPoly->getArea() == toPoly->getArea())
@@ -109,19 +109,19 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::appendPortals(const int startId
 		// Append intersection
 		float s = 0.0F;
 		float t = 0.0F;
-		if (btsGroundQueryIntersectSegSeg2D(startPos, endPos, left, right, s, t))
+		if (rgnGroundQueryIntersectSegSeg2D(startPos, endPos, left, right, s, t))
 		{
 			float pt[3];
-			btsGroundQueryVlerp(pt, left,right, t);
+			rgnGroundQueryVlerp(pt, left,right, t);
 
 			stat = appendVertex(pt, 0, path[i+1],
 								straightPath, straightPathFlags, straightPathRefs,
 								straightPathCount, maxStraightPath);
-			if (stat != BTS_GROUND_QUERY_IN_PROGRESS)
+			if (stat != RGN_GROUND_QUERY_IN_PROGRESS)
 				return stat;
 		}
 	}
-	return BTS_GROUND_QUERY_IN_PROGRESS;
+	return RGN_GROUND_QUERY_IN_PROGRESS;
 }
 
 /// @par
@@ -141,52 +141,52 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::appendPortals(const int startId
 /// they will be filled as far as possible from the start toward the end
 /// position.
 ///
-btsGroundQueryStatus btsGroundQueryNavMeshQuery::findStraightPath(const float* startPos, const float* endPos,
-										  const btsGroundQueryPolyRef* path, const int pathSize,
-										  float* straightPath, unsigned char* straightPathFlags, btsGroundQueryPolyRef* straightPathRefs,
+rgnGroundQueryStatus rgnGroundQueryNavMeshQuery::findStraightPath(const float* startPos, const float* endPos,
+										  const rgnGroundQueryPolyRef* path, const int pathSize,
+										  float* straightPath, unsigned char* straightPathFlags, rgnGroundQueryPolyRef* straightPathRefs,
 										  int* straightPathCount, const int maxStraightPath, const int options) const
 {
-	btsGroundQueryAssert(m_nav);
+	rgnGroundQueryAssert(m_nav);
 
 	if (!straightPathCount)
-		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
+		return RGN_GROUND_QUERY_FAILURE | RGN_GROUND_QUERY_INVALID_PARAM;
 
 	*straightPathCount = 0;
 
-	if (!startPos || !btsGroundQueryVisfinite(startPos) ||
-		!endPos || !btsGroundQueryVisfinite(endPos) ||
+	if (!startPos || !rgnGroundQueryVisfinite(startPos) ||
+		!endPos || !rgnGroundQueryVisfinite(endPos) ||
 		!path || pathSize <= 0 || !path[0] || !straightPath ||
 		maxStraightPath <= 0)
 	{
-		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
+		return RGN_GROUND_QUERY_FAILURE | RGN_GROUND_QUERY_INVALID_PARAM;
 	}
 
-	btsGroundQueryStatus stat = 0;
+	rgnGroundQueryStatus stat = 0;
 
 	// Clamp both endpoints to their corridor boundary here. The straight-path contract accepts
 	// positions near the first/last polygon, and centralizing the clamp prevents every caller from
 	// applying a subtly different tolerance before funnel construction.
 	float closestStartPos[3];
-	if (btsGroundQueryStatusFailed(closestPointOnPolyBoundary(path[0], startPos, closestStartPos)))
-		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
+	if (rgnGroundQueryStatusFailed(closestPointOnPolyBoundary(path[0], startPos, closestStartPos)))
+		return RGN_GROUND_QUERY_FAILURE | RGN_GROUND_QUERY_INVALID_PARAM;
 
 	float closestEndPos[3];
-	if (btsGroundQueryStatusFailed(closestPointOnPolyBoundary(path[pathSize-1], endPos, closestEndPos)))
-		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
+	if (rgnGroundQueryStatusFailed(closestPointOnPolyBoundary(path[pathSize-1], endPos, closestEndPos)))
+		return RGN_GROUND_QUERY_FAILURE | RGN_GROUND_QUERY_INVALID_PARAM;
 
 	// Add start point.
-	stat = appendVertex(closestStartPos, BTS_GROUND_QUERY_STRAIGHTPATH_START, path[0],
+	stat = appendVertex(closestStartPos, RGN_GROUND_QUERY_STRAIGHTPATH_START, path[0],
 						straightPath, straightPathFlags, straightPathRefs,
 						straightPathCount, maxStraightPath);
-	if (stat != BTS_GROUND_QUERY_IN_PROGRESS)
+	if (stat != RGN_GROUND_QUERY_IN_PROGRESS)
 		return stat;
 
 	if (pathSize > 1)
 	{
 		float portalApex[3], portalLeft[3], portalRight[3];
-		btsGroundQueryVcopy(portalApex, closestStartPos);
-		btsGroundQueryVcopy(portalLeft, portalApex);
-		btsGroundQueryVcopy(portalRight, portalApex);
+		rgnGroundQueryVcopy(portalApex, closestStartPos);
+		rgnGroundQueryVcopy(portalLeft, portalApex);
+		rgnGroundQueryVcopy(portalRight, portalApex);
 		int apexIndex = 0;
 		int leftIndex = 0;
 		int rightIndex = 0;
@@ -194,8 +194,8 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::findStraightPath(const float* s
 		unsigned char leftPolyType = 0;
 		unsigned char rightPolyType = 0;
 
-		btsGroundQueryPolyRef leftPolyRef = path[0];
-		btsGroundQueryPolyRef rightPolyRef = path[0];
+		rgnGroundQueryPolyRef leftPolyRef = path[0];
+		rgnGroundQueryPolyRef rightPolyRef = path[0];
 
 		for (int i = 0; i < pathSize; ++i)
 		{
@@ -207,15 +207,15 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::findStraightPath(const float* s
 				unsigned char fromType = 0; // fromType is ignored.
 
 				// Next portal.
-				if (btsGroundQueryStatusFailed(getPortalPoints(path[i], path[i+1], left, right, fromType, toType)))
+				if (rgnGroundQueryStatusFailed(getPortalPoints(path[i], path[i+1], left, right, fromType, toType)))
 				{
 					// Failed to get portal points, in practice this means that path[i+1] is invalid polygon.
 					// Clamp the end point to path[i], and return the path so far.
 
-					if (btsGroundQueryStatusFailed(closestPointOnPolyBoundary(path[i], endPos, closestEndPos)))
+					if (rgnGroundQueryStatusFailed(closestPointOnPolyBoundary(path[i], endPos, closestEndPos)))
 					{
 						// This should only happen when the first polygon is invalid.
-						return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
+						return RGN_GROUND_QUERY_FAILURE | RGN_GROUND_QUERY_INVALID_PARAM;
 					}
 
 					// Apeend portals along the current straight path segment.
@@ -232,32 +232,32 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::findStraightPath(const float* s
 										straightPath, straightPathFlags, straightPathRefs,
 										straightPathCount, maxStraightPath);
 
-					return BTS_GROUND_QUERY_SUCCESS | BTS_GROUND_QUERY_PARTIAL_RESULT | ((*straightPathCount >= maxStraightPath) ? BTS_GROUND_QUERY_BUFFER_TOO_SMALL : 0);
+					return RGN_GROUND_QUERY_SUCCESS | RGN_GROUND_QUERY_PARTIAL_RESULT | ((*straightPathCount >= maxStraightPath) ? RGN_GROUND_QUERY_BUFFER_TOO_SMALL : 0);
 				}
 
 				// If starting really close the portal, advance.
 				if (i == 0)
 				{
 					float t = 0.0F;
-					if (btsGroundQueryDistancePtSegSqr2D(portalApex, left, right, t) < btsGroundQuerySqr(0.001f))
+					if (rgnGroundQueryDistancePtSegSqr2D(portalApex, left, right, t) < rgnGroundQuerySqr(0.001f))
 						continue;
 				}
 			}
 			else
 			{
 				// End of the path.
-				btsGroundQueryVcopy(left, closestEndPos);
-				btsGroundQueryVcopy(right, closestEndPos);
+				rgnGroundQueryVcopy(left, closestEndPos);
+				rgnGroundQueryVcopy(right, closestEndPos);
 
-				toType = BTS_GROUND_QUERY_POLYTYPE_GROUND;
+				toType = RGN_GROUND_QUERY_POLYTYPE_GROUND;
 			}
 
 			// Right vertex.
-			if (btsGroundQueryTriArea2D(portalApex, portalRight, right) <= 0.0f)
+			if (rgnGroundQueryTriArea2D(portalApex, portalRight, right) <= 0.0f)
 			{
-				if (btsGroundQueryVequal(portalApex, portalRight) || btsGroundQueryTriArea2D(portalApex, portalLeft, right) > 0.0f)
+				if (rgnGroundQueryVequal(portalApex, portalRight) || rgnGroundQueryTriArea2D(portalApex, portalLeft, right) > 0.0f)
 				{
-					btsGroundQueryVcopy(portalRight, right);
+					rgnGroundQueryVcopy(portalRight, right);
 					rightPolyRef = (i+1 < pathSize) ? path[i+1] : 0;
 					rightPolyType = toType;
 					rightIndex = i;
@@ -270,29 +270,29 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::findStraightPath(const float* s
 						stat = appendPortals(apexIndex, leftIndex, portalLeft, path,
 											 straightPath, straightPathFlags, straightPathRefs,
 											 straightPathCount, maxStraightPath, options);
-						if (stat != BTS_GROUND_QUERY_IN_PROGRESS)
+						if (stat != RGN_GROUND_QUERY_IN_PROGRESS)
 							return stat;
 					}
 
-					btsGroundQueryVcopy(portalApex, portalLeft);
+					rgnGroundQueryVcopy(portalApex, portalLeft);
 					apexIndex = leftIndex;
 
 					unsigned char flags = 0;
 					if (!leftPolyRef)
-						flags = BTS_GROUND_QUERY_STRAIGHTPATH_END;
-					else if (leftPolyType == BTS_GROUND_QUERY_POLYTYPE_OFFMESH_CONNECTION)
-						flags = BTS_GROUND_QUERY_STRAIGHTPATH_OFFMESH_CONNECTION;
-					btsGroundQueryPolyRef ref = leftPolyRef;
+						flags = RGN_GROUND_QUERY_STRAIGHTPATH_END;
+					else if (leftPolyType == RGN_GROUND_QUERY_POLYTYPE_OFFMESH_CONNECTION)
+						flags = RGN_GROUND_QUERY_STRAIGHTPATH_OFFMESH_CONNECTION;
+					rgnGroundQueryPolyRef ref = leftPolyRef;
 
 					// Append or update vertex
 					stat = appendVertex(portalApex, flags, ref,
 										straightPath, straightPathFlags, straightPathRefs,
 										straightPathCount, maxStraightPath);
-					if (stat != BTS_GROUND_QUERY_IN_PROGRESS)
+					if (stat != RGN_GROUND_QUERY_IN_PROGRESS)
 						return stat;
 
-					btsGroundQueryVcopy(portalLeft, portalApex);
-					btsGroundQueryVcopy(portalRight, portalApex);
+					rgnGroundQueryVcopy(portalLeft, portalApex);
+					rgnGroundQueryVcopy(portalRight, portalApex);
 					leftIndex = apexIndex;
 					rightIndex = apexIndex;
 
@@ -304,11 +304,11 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::findStraightPath(const float* s
 			}
 
 			// Left vertex.
-			if (btsGroundQueryTriArea2D(portalApex, portalLeft, left) >= 0.0f)
+			if (rgnGroundQueryTriArea2D(portalApex, portalLeft, left) >= 0.0f)
 			{
-				if (btsGroundQueryVequal(portalApex, portalLeft) || btsGroundQueryTriArea2D(portalApex, portalRight, left) < 0.0f)
+				if (rgnGroundQueryVequal(portalApex, portalLeft) || rgnGroundQueryTriArea2D(portalApex, portalRight, left) < 0.0f)
 				{
-					btsGroundQueryVcopy(portalLeft, left);
+					rgnGroundQueryVcopy(portalLeft, left);
 					leftPolyRef = (i+1 < pathSize) ? path[i+1] : 0;
 					leftPolyType = toType;
 					leftIndex = i;
@@ -321,29 +321,29 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::findStraightPath(const float* s
 						stat = appendPortals(apexIndex, rightIndex, portalRight, path,
 											 straightPath, straightPathFlags, straightPathRefs,
 											 straightPathCount, maxStraightPath, options);
-						if (stat != BTS_GROUND_QUERY_IN_PROGRESS)
+						if (stat != RGN_GROUND_QUERY_IN_PROGRESS)
 							return stat;
 					}
 
-					btsGroundQueryVcopy(portalApex, portalRight);
+					rgnGroundQueryVcopy(portalApex, portalRight);
 					apexIndex = rightIndex;
 
 					unsigned char flags = 0;
 					if (!rightPolyRef)
-						flags = BTS_GROUND_QUERY_STRAIGHTPATH_END;
-					else if (rightPolyType == BTS_GROUND_QUERY_POLYTYPE_OFFMESH_CONNECTION)
-						flags = BTS_GROUND_QUERY_STRAIGHTPATH_OFFMESH_CONNECTION;
-					btsGroundQueryPolyRef ref = rightPolyRef;
+						flags = RGN_GROUND_QUERY_STRAIGHTPATH_END;
+					else if (rightPolyType == RGN_GROUND_QUERY_POLYTYPE_OFFMESH_CONNECTION)
+						flags = RGN_GROUND_QUERY_STRAIGHTPATH_OFFMESH_CONNECTION;
+					rgnGroundQueryPolyRef ref = rightPolyRef;
 
 					// Append or update vertex
 					stat = appendVertex(portalApex, flags, ref,
 										straightPath, straightPathFlags, straightPathRefs,
 										straightPathCount, maxStraightPath);
-					if (stat != BTS_GROUND_QUERY_IN_PROGRESS)
+					if (stat != RGN_GROUND_QUERY_IN_PROGRESS)
 						return stat;
 
-					btsGroundQueryVcopy(portalLeft, portalApex);
-					btsGroundQueryVcopy(portalRight, portalApex);
+					rgnGroundQueryVcopy(portalLeft, portalApex);
+					rgnGroundQueryVcopy(portalRight, portalApex);
 					leftIndex = apexIndex;
 					rightIndex = apexIndex;
 
@@ -361,15 +361,15 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::findStraightPath(const float* s
 			stat = appendPortals(apexIndex, pathSize-1, closestEndPos, path,
 								 straightPath, straightPathFlags, straightPathRefs,
 								 straightPathCount, maxStraightPath, options);
-			if (stat != BTS_GROUND_QUERY_IN_PROGRESS)
+			if (stat != RGN_GROUND_QUERY_IN_PROGRESS)
 				return stat;
 		}
 	}
 
 	// Ignore status return value as we're just about to return anyway.
-	appendVertex(closestEndPos, BTS_GROUND_QUERY_STRAIGHTPATH_END, 0,
+	appendVertex(closestEndPos, RGN_GROUND_QUERY_STRAIGHTPATH_END, 0,
 						straightPath, straightPathFlags, straightPathRefs,
 						straightPathCount, maxStraightPath);
 
-	return BTS_GROUND_QUERY_SUCCESS | ((*straightPathCount >= maxStraightPath) ? BTS_GROUND_QUERY_BUFFER_TOO_SMALL : 0);
+	return RGN_GROUND_QUERY_SUCCESS | ((*straightPathCount >= maxStraightPath) ? RGN_GROUND_QUERY_BUFFER_TOO_SMALL : 0);
 }

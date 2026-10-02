@@ -1,10 +1,10 @@
-#include <beyond_the_stars/framework/hashing/hash_mix.h>
-#include <beyond_the_stars/motion/trajectory/ground_trajectory_constraint.h>
-#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/foundation/planar_orientation.h>
-#include <beyond_the_stars/planning/core/navigation_corridor.h>
-#include <beyond_the_stars/world/geometry/trajectory_constraint.h>
+#include <rgn/framework/hashing/hash_mix.h>
+#include <rgn/motion/trajectory/ground_trajectory_constraint.h>
+#include <rgn/navigation/foundation/navigation_domain.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/navigation/foundation/planar_orientation.h>
+#include <rgn/planning/core/navigation_corridor.h>
+#include <rgn/world/geometry/trajectory_constraint.h>
 
 #include <algorithm>
 #include <array>
@@ -19,7 +19,7 @@
 #include <utility>
 #include <vector>
 
-namespace beyond_the_stars {
+namespace rgn {
 namespace {
 
 struct SurfaceTriangle {
@@ -529,4 +529,4 @@ bool GroundTrajectoryConstraint::permitsSegment(Vec3 start, Vec3 end, float radi
     });
 }
 
-} // namespace beyond_the_stars
+} // namespace rgn

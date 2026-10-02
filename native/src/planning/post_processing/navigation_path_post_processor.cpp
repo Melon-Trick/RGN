@@ -1,16 +1,16 @@
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/core/navigation_path.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/planning/core/query_options.h>
-#include <beyond_the_stars/planning/post_processing/navigation_path_post_processor.h>
-#include <beyond_the_stars/planning/post_processing/path_annotation_stages.h>
-#include <beyond_the_stars/planning/post_processing/path_optimization_stages.h>
-#include <beyond_the_stars/planning/post_processing/path_segment_evaluator.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/navigation_path.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/query_options.h>
+#include <rgn/planning/post_processing/navigation_path_post_processor.h>
+#include <rgn/planning/post_processing/path_annotation_stages.h>
+#include <rgn/planning/post_processing/path_optimization_stages.h>
+#include <rgn/planning/post_processing/path_segment_evaluator.h>
 
 #include <cstddef>
 #include <vector>
 
-namespace beyond_the_stars {
+namespace rgn {
 
 NavigationPathSegmentEvaluation NavigationPathPostProcessor::evaluateSegment(
     const Volume& volume, Vec3 start, Vec3 end, const QueryOptions& options) {
@@ -51,4 +51,4 @@ bool NavigationPathPostProcessor::process(Path& path,
     return true;
 }
 
-} // namespace beyond_the_stars
+} // namespace rgn

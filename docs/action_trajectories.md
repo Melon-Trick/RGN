@@ -43,8 +43,8 @@ try (var curve = sdk.actionTrajectory(Vec3.ZERO, new Vec3(4, 0, 0), 0,
 ```
 
 La surcharge reçoit aussi une `NavigationLinkConstraint` existante. C utilise
-`bts_action_trajectory_create/sample/destroy`, avec le descripteur de départ
-`BtsMotionPlanActionInfo` et ses points guides. Le budget de points est explicite
+`rgn_action_trajectory_create/sample/destroy`, avec le descripteur de départ
+`RgnMotionPlanActionInfo` et ses points guides. Le budget de points est explicite
 et contrôlé avant copie. Java possède le handle natif et ne recalcule pas la courbe.
 
 Deux stratégies sont séparées :
@@ -77,7 +77,7 @@ try (var curve = sdk.actionTrajectory(2, seconds -> new MovementState(
 
 La durée et la stratégie sont retenues ensemble. Le callback doit être pur,
 déterministe, continu et sûr en concurrence ; il ne doit pas piloter le corps
-réel. C utilise `BtsActionTrajectoryCallbacks` avec `bts_action_trajectory_custom`.
+réel. C utilise `RgnActionTrajectoryCallbacks` avec `rgn_action_trajectory_custom`.
 Les hooks retain/release sont présents ensemble dès que `user_data` est non nul ;
 un callback sans données peut les omettre. Java réutilise le
 registre de callbacks du SDK et empêche la fermeture réentrante du handle
@@ -99,7 +99,7 @@ var preview = curve.schedule(0.5F, sampling -> sampling
 
 Le callback de configuration part avec `.hold(0)` pour permettre une continuation
 explicite. C++ expose `buildActionSchedule(curve, elapsed, settings)` ; C expose
-`bts_action_trajectory_schedule` et `bts_action_trajectory_advance`. Le transport
+`rgn_action_trajectory_schedule` et `rgn_action_trajectory_advance`. Le transport
 des prévisions et les paramètres de temps sont partagés avec les horaires de
 locomotion. Les points peuvent être admis dans `NavigationReservations`, puis
 chaque déplacement linéaire contrôlé par `checkStep`.
@@ -124,8 +124,8 @@ et planning ne dépendent pas d’Engine. [Preuves](../test/benchmarks/reports/a
 
 `NavigationEngine::snapshotPlayback(agent)` et `agent.snapshotPlayback()` en Java
 capturent le curseur, les supports, le segment courant, l’action externe et son
-horloge. C expose `bts_navigation_engine_capture_playback` et les opérations
-`bts_navigation_playback_*`. Chaque capture possède ses propres acquittements :
+horloge. C expose `rgn_navigation_engine_capture_playback` et les opérations
+`rgn_navigation_playback_*`. Chaque capture possède ses propres acquittements :
 une prévision ne valide aucune action de l’agent réel.
 
 ```java
@@ -165,7 +165,7 @@ var recovery = reservations.publishPrepared(List.of(prepared), settings -> setti
 ```
 
 C++ expose `publishMotionReservations(table, forecasts, settings)` avec
-`NavigationPreparedReservation` ; C expose `bts_reservations_publish_prepared`.
+`NavigationPreparedReservation` ; C expose `rgn_reservations_publish_prepared`.
 La configuration est celle de la reprise des contrôleurs et modèles. Chaque
 prévision commence à la pose observée et à l’horloge de la table, se termine à
 l’arrêt et comprend une attente finale. Un refus conserve toutes les occupations.
@@ -196,7 +196,7 @@ if (frame.movement().valid()) {
 ```
 
 C++ expose `engine.updateAction(agent, execution, request, observed, proposed, dt)` ;
-C expose `bts_navigation_engine_update_action` (ABI 1.101). L’identité provient de
+C expose `rgn_navigation_engine_update_action` (ABI 1.101). L’identité provient de
 l’action en attente. La proposition peut provenir d’une courbe native, d’un modèle
 hôte ou d’un autre simulateur pur. Valider ses collisions et limites physiques
 avant de la soumettre ; elle ne doit pas déplacer le corps avant admission.
@@ -235,7 +235,7 @@ try (var playback = agent.snapshotPlayback()) {
 ```
 
 C++ expose la même opération `playback->schedule(observed, configure, predictor)`
-et `NavigationActionPrediction`. C expose `bts_navigation_playback_schedule` avec
+et `NavigationActionPrediction`. C expose `rgn_navigation_playback_schedule` avec
 un callback synchrone et un contexte emprunté. Le handle d'action reçu dans ce
 callback est seulement lisible pendant l'appel : ne pas le détruire. Java copie
 ses champs dans `ActionPredictionContext`, sans poignée d'acquittement réel.
@@ -276,7 +276,7 @@ var outcome = engine.recoverReservations(table, List.of(member, otherMember),
 
 C++ fournit la même chaîne `NavigationReservationObservation.prediction(...)` ;
 le prédicteur reçoit `NavigationPendingAction`, l'état observé et le pas. C expose
-`bts_navigation_engine_recover_playback`, avec tableaux parallèles de callbacks
+`rgn_navigation_engine_recover_playback`, avec tableaux parallèles de callbacks
 et contextes empruntés ; une entrée callback nulle correspond à un agent continu.
 Les capacités des sorties sont vérifiées avant l'appel aux modèles.
 
@@ -303,7 +303,7 @@ conserve une route valide ; elle ne recrée pas son terrain.
 `engine.replanReservations(table, observations, config)` recalcule les routes
 depuis les poses observées avec les mêmes prédicteurs. `navigateReservations`
 accepte aussi une nouvelle destination par agent. Ces appels C++ et Java
-partagent la publication native ; C ajoute `bts_navigation_engine_replan_playback`
+partagent la publication native ; C ajoute `rgn_navigation_engine_replan_playback`
 avec un tableau de destinations facultatif (nul conserve les buts courants).
 
 Chaque candidat possède un curseur isolé sur son premier segment et les actions
@@ -321,7 +321,7 @@ avec actions et l'arbitrage automatique de trafic sur routes composites restent
 ## Arrêt et reprise des routes composites — ABI 1.110
 
 Un agent sans réservation accepte `engine.setBraking(agent, true)` en C++,
-`agent.braking(true)` en Java et `bts_navigation_engine_set_braking` en C.
+`agent.braking(true)` en Java et `rgn_navigation_engine_set_braking` en C.
 `false` reprend le curseur conservé ; une nouvelle demande de destination installe
 un nouveau contrôleur. Le mode d’observation sans locomotion refuse cet appel.
 

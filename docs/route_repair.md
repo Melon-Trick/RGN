@@ -29,8 +29,8 @@ Les trois valeurs par défaut proviennent du schéma commun. `maximumValidatedSe
 et `maximumRepairCandidates` doivent être positifs ; les budgets de recherche,
 le rayon et les politiques proviennent de la requête habituelle.
 
-En C, `bts_navigation_volume_repair` renvoie un propriétaire `BtsNavigationReplan`.
-Un appel ABI réussi peut contenir une recherche refusée : lire `BtsReplanInfo.status`,
+En C, `rgn_navigation_volume_repair` renvoie un propriétaire `RgnNavigationReplan`.
+Un appel ABI réussi peut contenir une recherche refusée : lire `RgnReplanInfo.status`,
 `level` et le message. Les niveaux sont `LOCAL_AVOIDANCE`, `PARTIAL_REPLAN`,
 `FULL_REPLAN`, `FAILED`. Le premier signifie réutilisation validée de la route ;
 il ne lance pas un solveur d'évitement d'agents. Les compteurs indiquent les segments

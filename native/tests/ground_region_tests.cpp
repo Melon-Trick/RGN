@@ -1,4 +1,4 @@
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <rgn/navigation/foundation/navigation_types.h>
 
 #include <cstddef>
 #include <cstdlib>
@@ -17,9 +17,9 @@ void require(bool condition, const char* message) {
         throw std::runtime_error(message);
 }
 
-void rasterize(const bts_scene::Mesh& mesh,
-               btsGroundBuildContext& context,
-               btsGroundBuildHeightfield& field) {
+void rasterize(const rgn_scene::Mesh& mesh,
+               rgnGroundBuildContext& context,
+               rgnGroundBuildHeightfield& field) {
     std::vector<float> vertices;
     std::vector<int> indices;
     vertices.reserve(mesh.triangles.size() * 9);
@@ -35,54 +35,54 @@ void rasterize(const bts_scene::Mesh& mesh,
     const float maximum[] = {mesh.bounds.max.x, mesh.bounds.max.z, mesh.bounds.max.y};
     int width{};
     int height{};
-    btsGroundBuildCalcGridSize(minimum, maximum, 0.3F, &width, &height);
-    require(btsGroundBuildCreateHeightfield(
+    rgnGroundBuildCalcGridSize(minimum, maximum, 0.3F, &width, &height);
+    require(rgnGroundBuildCreateHeightfield(
                 &context, field, width, height, minimum, maximum, 0.3F, 0.2F),
             "region corpus heightfield allocation failed");
     const auto triangles = static_cast<int>(mesh.triangles.size());
-    std::vector<unsigned char> areas(mesh.triangles.size(), BTS_GROUND_BUILD_NULL_AREA);
-    btsGroundBuildMarkWalkableTriangles(&context,
+    std::vector<unsigned char> areas(mesh.triangles.size(), RGN_GROUND_BUILD_NULL_AREA);
+    rgnGroundBuildMarkWalkableTriangles(&context,
                                         45.0F,
                                         vertices.data(),
                                         static_cast<int>(indices.size()),
                                         indices.data(),
                                         triangles,
                                         areas.data());
-    require(btsGroundBuildRasterizeTriangles(
+    require(rgnGroundBuildRasterizeTriangles(
                 &context, vertices.data(), indices.data(), areas.data(), triangles, field, 1),
             "region corpus rasterization failed");
-    btsGroundBuildFilterLowHangingWalkableObstacles(&context, 4, field);
-    btsGroundBuildFilterLedgeSpans(&context, 10, 4, field);
-    btsGroundBuildFilterWalkableLowHeightSpans(&context, 10, field);
+    rgnGroundBuildFilterLowHangingWalkableObstacles(&context, 4, field);
+    rgnGroundBuildFilterLedgeSpans(&context, 10, 4, field);
+    rgnGroundBuildFilterWalkableLowHeightSpans(&context, 10, field);
 }
 
-void checkCase(btsGroundBuildContext& context,
-               btsGroundBuildHeightfield& source,
+void checkCase(rgnGroundBuildContext& context,
+               rgnGroundBuildHeightfield& source,
                int partition,
                int border,
                bool filter,
                std::ofstream& capture,
                std::size_t& checkedSpans) {
-    btsGroundBuildCompactHeightfield field;
-    require(btsGroundBuildBuildCompactHeightfield(&context, 10, 4, source, field),
+    rgnGroundBuildCompactHeightfield field;
+    require(rgnGroundBuildBuildCompactHeightfield(&context, 10, 4, source, field),
             "region corpus compact field allocation failed");
-    require(btsGroundBuildErodeWalkableArea(&context, 2, field), "region corpus erosion failed");
+    require(rgnGroundBuildErodeWalkableArea(&context, 2, field), "region corpus erosion failed");
     require(field.spanCount > 0, "region corpus has no spans");
-    const std::vector<btsGroundBuildCompactSpan> spans(field.spans, field.spans + field.spanCount);
+    const std::vector<rgnGroundBuildCompactSpan> spans(field.spans, field.spans + field.spanCount);
     const std::vector<unsigned char> areas(field.areas, field.areas + field.spanCount);
     const int minimum = filter ? 64 : 0;
     const int merge = filter ? 400 : 0;
     bool built{};
     switch (partition) {
         case 0:
-            built = btsGroundBuildBuildDistanceField(&context, field)
-                    && btsGroundBuildBuildRegions(&context, field, border, minimum, merge);
+            built = rgnGroundBuildBuildDistanceField(&context, field)
+                    && rgnGroundBuildBuildRegions(&context, field, border, minimum, merge);
             break;
         case 1:
-            built = btsGroundBuildBuildRegionsMonotone(&context, field, border, minimum, merge);
+            built = rgnGroundBuildBuildRegionsMonotone(&context, field, border, minimum, merge);
             break;
         case 2:
-            built = btsGroundBuildBuildLayerRegions(&context, field, border, minimum);
+            built = rgnGroundBuildBuildLayerRegions(&context, field, border, minimum);
             break;
         default:
             throw std::runtime_error("unknown partition");
@@ -102,11 +102,11 @@ void checkCase(btsGroundBuildContext& context,
                 require(span.y == spans[index].y && span.h == spans[index].h
                             && span.con == spans[index].con && field.areas[index] == areas[index],
                         "region partition modified source geometry or area");
-                if (areas[index] == BTS_GROUND_BUILD_NULL_AREA) {
+                if (areas[index] == RGN_GROUND_BUILD_NULL_AREA) {
                     require(region == 0, "null span acquired a region");
                 } else {
                     const bool borderRegion =
-                        (region & static_cast<unsigned>(BTS_GROUND_BUILD_BORDER_REG)) != 0;
+                        (region & static_cast<unsigned>(RGN_GROUND_BUILD_BORDER_REG)) != 0;
                     require(borderRegion == outside, "region border classification changed");
                     if (!outside && region != 0) {
                         require(region <= field.maxRegions, "region ID exceeds published maximum");
@@ -138,9 +138,9 @@ int main(int argc, char** argv) {
             capture.open(argv[2]);
             require(static_cast<bool>(capture), "cannot open region capture");
         }
-        const auto mesh = bts_scene::readObj(argv[1]);
-        btsGroundBuildContext context(false);
-        btsGroundBuildHeightfield source;
+        const auto mesh = rgn_scene::readObj(argv[1]);
+        rgnGroundBuildContext context(false);
+        rgnGroundBuildHeightfield source;
         rasterize(mesh, context, source);
         std::size_t cases{};
         std::size_t spans{};

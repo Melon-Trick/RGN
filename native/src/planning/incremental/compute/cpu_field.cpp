@@ -1,9 +1,9 @@
-#include <beyond_the_stars/framework/memory/retained_memory_budget.h>
-#include <beyond_the_stars/framework/memory/shared_budget_allocator.h>
-#include <beyond_the_stars/planning/incremental/compute/backend_registry.h>
-#include <beyond_the_stars/planning/incremental/compute/batch_backend.h>
-#include <beyond_the_stars/planning/incremental/compute/batch_types.h>
-#include <beyond_the_stars/planning/incremental/navigation_compute_backend.h>
+#include <rgn/framework/memory/retained_memory_budget.h>
+#include <rgn/framework/memory/shared_budget_allocator.h>
+#include <rgn/planning/incremental/compute/backend_registry.h>
+#include <rgn/planning/incremental/compute/batch_backend.h>
+#include <rgn/planning/incremental/compute/batch_types.h>
+#include <rgn/planning/incremental/navigation_compute_backend.h>
 
 #include <algorithm>
 #include <chrono>
@@ -13,7 +13,7 @@
 #include <ratio>
 #include <span>
 #include <utility>
-namespace beyond_the_stars::compute_detail {
+namespace rgn::compute_detail {
 namespace {
 using foundation_detail::SharedBudgetAllocator;
 using foundation_detail::SharedBudgetVector;
@@ -86,4 +86,4 @@ std::unique_ptr<IBatchBackend> makeCpuBatchBackend(std::shared_ptr<RetainedMemor
 NavigationComputeCapabilities cpuBatchCapabilities() {
     return {NavigationComputeSupport::supported, false, true, false, 0, "CPU", {}};
 }
-} // namespace beyond_the_stars::compute_detail
+} // namespace rgn::compute_detail

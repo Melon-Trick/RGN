@@ -1,6 +1,6 @@
-#include <beyond_the_stars/navigation/navigation.h>
-#include <beyond_the_stars/planning/search/navigation_path_heuristic_calculator.h>
-#include <beyond_the_stars/planning/search/navigation_query_filter.h>
+#include <rgn/navigation/navigation.h>
+#include <rgn/planning/search/navigation_path_heuristic_calculator.h>
+#include <rgn/planning/search/navigation_query_filter.h>
 
 #include <array>
 #include <cmath>
@@ -11,10 +11,10 @@
 #include <queue>
 #include <stdexcept>
 
-#include "beyond_the_stars/planning/core/query_setup.h"
+#include "rgn/planning/core/query_setup.h"
 
 namespace {
-using namespace beyond_the_stars;
+using namespace rgn;
 void require(bool value, const char* message) {
     if (!value)
         throw std::runtime_error(message);
@@ -117,7 +117,7 @@ void providerContracts() {
     options.search.algorithm = SearchAlgorithm::dijkstra;
     require(surface.findPath({1, 1, 0}, {9, 9, 0}, options).status == PathStatus::success,
             "surface Dijkstra failed");
-#if defined(BEYONDTHESTARS_HAS_GROUND)
+#if defined(RGN_HAS_GROUND)
     GroundNavigationProvider ground;
     require(static_cast<bool>(ground.build(floor, {{0, 0, -1}, {10, 10, 2}})),
             "ground build failed");

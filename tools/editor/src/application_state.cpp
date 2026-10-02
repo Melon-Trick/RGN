@@ -1,14 +1,14 @@
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
 
 #include <cstddef>
 
-#include <bts_editor/actors/dynamics.h>
-#include <bts_editor/application.h>
-#include <bts_editor/scene/document.h>
-#include <bts_editor/viewport/selection.h>
+#include <rgn_editor/actors/dynamics.h>
+#include <rgn_editor/application.h>
+#include <rgn_editor/scene/document.h>
+#include <rgn_editor/viewport/selection.h>
 
-#include "bts_editor/actors/definition.h"
-namespace bts_editor {
+#include "rgn_editor/actors/definition.h"
+namespace rgn_editor {
 
 void Application::changed() {
     ++document.revision;
@@ -32,7 +32,7 @@ Vec3 Application::actorVelocity(std::size_t index) const {
         return frame->actors.at(index).velocity;
     return runner.actors().at(index).velocity;
 }
-const beyond_the_stars::PathResult& Application::actorRoute(std::size_t index) const {
+const rgn::PathResult& Application::actorRoute(std::size_t index) const {
     if (const auto* frame = timelineFrame())
         return frame->actors.at(index).route->result;
     return runner.actors().at(index).route;
@@ -56,4 +56,4 @@ const DynamicsFrame* Application::actorDynamics(std::size_t index) const {
         return &runner.actors()[index].dynamics;
     return nullptr;
 }
-} // namespace bts_editor
+} // namespace rgn_editor

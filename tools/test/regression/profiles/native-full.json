@@ -6,9 +6,9 @@
   ],
   "build": {
     "required_cache": {
-      "BEYONDTHESTARS_NATIVE_ENABLE_GROUND": "ON",
-      "BEYONDTHESTARS_NATIVE_ENABLE_AVOIDANCE": "ON",
-      "BEYONDTHESTARS_NATIVE_VISUAL_EVIDENCE": "ON"
+      "RGN_NATIVE_ENABLE_GROUND": "ON",
+      "RGN_NATIVE_ENABLE_AVOIDANCE": "ON",
+      "RGN_NATIVE_VISUAL_EVIDENCE": "ON"
     }
   },
   "tests": {
@@ -28,9 +28,9 @@
         "--after",
         "{candidate_benchmarks[ground-streaming]}",
         "--before-library",
-        "{reference_build}/native/libbeyond_the_stars_native.a",
+        "{reference_build}/native/librgn_native.a",
         "--after-library",
-        "{candidate_build}/native/libbeyond_the_stars_native.a",
+        "{candidate_build}/native/librgn_native.a",
         "--before-include",
         "{reference_source}/native/include",
         "--after-include",

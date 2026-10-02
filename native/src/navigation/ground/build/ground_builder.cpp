@@ -1,6 +1,6 @@
 //
 // Copyright (c) 2009-2010 Mikko Mononen memon@inside.org
-// Substantially modified by BeyondTheStars contributors in 2026.
+// Substantially modified by RGN contributors in 2026.
 //
 // This software is provided 'as-is', without any express or implied
 // warranty.  In no event will the authors be held liable for any damages
@@ -31,24 +31,24 @@ namespace
 /// Allocates and constructs an object of the given type, returning a pointer.
 /// @param[in]		allocLifetime	Allocation lifetime hint
 template<typename T>
-T* btsGroundBuildNew(const btsGroundBuildAllocHint allocLifetime)
+T* rgnGroundBuildNew(const rgnGroundBuildAllocHint allocLifetime)
 {
-	T* ptr = static_cast<T*>(btsGroundBuildAlloc(sizeof(T), allocLifetime));
+	T* ptr = static_cast<T*>(rgnGroundBuildAlloc(sizeof(T), allocLifetime));
 	if (!ptr)
 		return nullptr;
-	::new(btsGroundBuildNewTag(), static_cast<void*>(ptr)) T();
+	::new(rgnGroundBuildNewTag(), static_cast<void*>(ptr)) T();
 	return ptr;
 }
 
-/// Destroys and frees an object allocated with btsGroundBuildNew.
+/// Destroys and frees an object allocated with rgnGroundBuildNew.
 /// @param[in]     ptr    The object pointer to delete.
 template<typename T>
-void btsGroundBuildDelete(T* ptr)
+void rgnGroundBuildDelete(T* ptr)
 {
 	if (ptr)
 	{
 		ptr->~T();
-		btsGroundBuildFree(static_cast<void*>(ptr));
+		rgnGroundBuildFree(static_cast<void*>(ptr));
 	}
 }
 
@@ -56,22 +56,22 @@ void calcTriNormal(const float* v0, const float* v1, const float* v2, float* fac
 {
 	float e0[3]{};
 	float e1[3]{};
-	btsGroundBuildVsub(e0, v1, v0);
-	btsGroundBuildVsub(e1, v2, v0);
-	btsGroundBuildVcross(faceNormal, e0, e1);
-	if (btsGroundBuildVdot(faceNormal, faceNormal) > 0.0F)
-		btsGroundBuildVnormalize(faceNormal);
+	rgnGroundBuildVsub(e0, v1, v0);
+	rgnGroundBuildVsub(e1, v2, v0);
+	rgnGroundBuildVcross(faceNormal, e0, e1);
+	if (rgnGroundBuildVdot(faceNormal, faceNormal) > 0.0F)
+		rgnGroundBuildVnormalize(faceNormal);
 	else
 		faceNormal[0] = faceNormal[1] = faceNormal[2] = 0.0F;
 }
 } // anonymous namespace
 
-float btsGroundBuildSqrt(float x)
+float rgnGroundBuildSqrt(float x)
 {
 	return std::sqrt(x);
 }
 
-void btsGroundBuildContext::log(const btsGroundBuildLogCategory category, const char* format, ...)
+void rgnGroundBuildContext::log(const rgnGroundBuildLogCategory category, const char* format, ...)
 {
 	if (!m_logEnabled)
 	{
@@ -88,28 +88,28 @@ void btsGroundBuildContext::log(const btsGroundBuildLogCategory category, const 
 		msg[MSG_SIZE - 1] = '\0';
 
 		const char* errorMessage = "Log message was truncated";
-		doLog(BTS_GROUND_BUILD_LOG_ERROR, errorMessage, static_cast<int>(std::strlen(errorMessage)));
+		doLog(RGN_GROUND_BUILD_LOG_ERROR, errorMessage, static_cast<int>(std::strlen(errorMessage)));
 	}
 	va_end(argList);
 	doLog(category, msg, len);
 }
 
-void btsGroundBuildContext::doResetLog()
+void rgnGroundBuildContext::doResetLog()
 {
 	// Defined out of line to fix the weak v-tables warning
 }
 
-btsGroundBuildHeightfield* btsGroundBuildAllocHeightfield()
+rgnGroundBuildHeightfield* rgnGroundBuildAllocHeightfield()
 {
-	return btsGroundBuildNew<btsGroundBuildHeightfield>(BTS_GROUND_BUILD_ALLOC_PERM);
+	return rgnGroundBuildNew<rgnGroundBuildHeightfield>(RGN_GROUND_BUILD_ALLOC_PERM);
 }
 
-void btsGroundBuildFreeHeightField(btsGroundBuildHeightfield* heightfield)
+void rgnGroundBuildFreeHeightField(rgnGroundBuildHeightfield* heightfield)
 {
-	btsGroundBuildDelete(heightfield);
+	rgnGroundBuildDelete(heightfield);
 }
 
-btsGroundBuildHeightfield::btsGroundBuildHeightfield()
+rgnGroundBuildHeightfield::rgnGroundBuildHeightfield()
 : width()
 , height()
 , bmin()
@@ -122,30 +122,30 @@ btsGroundBuildHeightfield::btsGroundBuildHeightfield()
 {
 }
 
-btsGroundBuildHeightfield::~btsGroundBuildHeightfield()
+rgnGroundBuildHeightfield::~rgnGroundBuildHeightfield()
 {
 	// Delete span array.
-	btsGroundBuildFree(static_cast<void*>(spans));
+	rgnGroundBuildFree(static_cast<void*>(spans));
 	// Delete span pools.
 	while (pools)
 	{
-		btsGroundBuildSpanPool* next = pools->next;
-		btsGroundBuildFree(pools);
+		rgnGroundBuildSpanPool* next = pools->next;
+		rgnGroundBuildFree(pools);
 		pools = next;
 	}
 }
 
-btsGroundBuildCompactHeightfield* btsGroundBuildAllocCompactHeightfield()
+rgnGroundBuildCompactHeightfield* rgnGroundBuildAllocCompactHeightfield()
 {
-	return btsGroundBuildNew<btsGroundBuildCompactHeightfield>(BTS_GROUND_BUILD_ALLOC_PERM);
+	return rgnGroundBuildNew<rgnGroundBuildCompactHeightfield>(RGN_GROUND_BUILD_ALLOC_PERM);
 }
 
-void btsGroundBuildFreeCompactHeightfield(btsGroundBuildCompactHeightfield* compactHeightfield)
+void rgnGroundBuildFreeCompactHeightfield(rgnGroundBuildCompactHeightfield* compactHeightfield)
 {
-	btsGroundBuildDelete(compactHeightfield);
+	rgnGroundBuildDelete(compactHeightfield);
 }
 
-btsGroundBuildCompactHeightfield::btsGroundBuildCompactHeightfield()
+rgnGroundBuildCompactHeightfield::rgnGroundBuildCompactHeightfield()
 : width()
 , height()
 , spanCount()
@@ -165,53 +165,53 @@ btsGroundBuildCompactHeightfield::btsGroundBuildCompactHeightfield()
 {
 }
 
-btsGroundBuildCompactHeightfield::~btsGroundBuildCompactHeightfield()
+rgnGroundBuildCompactHeightfield::~rgnGroundBuildCompactHeightfield()
 {
-	btsGroundBuildFree(cells);
-	btsGroundBuildFree(spans);
-	btsGroundBuildFree(dist);
-	btsGroundBuildFree(areas);
+	rgnGroundBuildFree(cells);
+	rgnGroundBuildFree(spans);
+	rgnGroundBuildFree(dist);
+	rgnGroundBuildFree(areas);
 }
 
-btsGroundBuildHeightfieldLayerSet* btsGroundBuildAllocHeightfieldLayerSet()
+rgnGroundBuildHeightfieldLayerSet* rgnGroundBuildAllocHeightfieldLayerSet()
 {
-	return btsGroundBuildNew<btsGroundBuildHeightfieldLayerSet>(BTS_GROUND_BUILD_ALLOC_PERM);
+	return rgnGroundBuildNew<rgnGroundBuildHeightfieldLayerSet>(RGN_GROUND_BUILD_ALLOC_PERM);
 }
 
-void btsGroundBuildFreeHeightfieldLayerSet(btsGroundBuildHeightfieldLayerSet* layerSet)
+void rgnGroundBuildFreeHeightfieldLayerSet(rgnGroundBuildHeightfieldLayerSet* layerSet)
 {
-	btsGroundBuildDelete(layerSet);
+	rgnGroundBuildDelete(layerSet);
 }
 
-btsGroundBuildHeightfieldLayerSet::btsGroundBuildHeightfieldLayerSet()
+rgnGroundBuildHeightfieldLayerSet::rgnGroundBuildHeightfieldLayerSet()
 : layers()
 , nlayers()
 {
 }
 
-btsGroundBuildHeightfieldLayerSet::~btsGroundBuildHeightfieldLayerSet()
+rgnGroundBuildHeightfieldLayerSet::~rgnGroundBuildHeightfieldLayerSet()
 {
 	for (int i = 0; i < nlayers; ++i)
 	{
-		btsGroundBuildFree(layers[i].heights);
-		btsGroundBuildFree(layers[i].areas);
-		btsGroundBuildFree(layers[i].cons);
+		rgnGroundBuildFree(layers[i].heights);
+		rgnGroundBuildFree(layers[i].areas);
+		rgnGroundBuildFree(layers[i].cons);
 	}
-	btsGroundBuildFree(layers);
+	rgnGroundBuildFree(layers);
 }
 
 
-btsGroundBuildContourSet* btsGroundBuildAllocContourSet()
+rgnGroundBuildContourSet* rgnGroundBuildAllocContourSet()
 {
-	return btsGroundBuildNew<btsGroundBuildContourSet>(BTS_GROUND_BUILD_ALLOC_PERM);
+	return rgnGroundBuildNew<rgnGroundBuildContourSet>(RGN_GROUND_BUILD_ALLOC_PERM);
 }
 
-void btsGroundBuildFreeContourSet(btsGroundBuildContourSet* contourSet)
+void rgnGroundBuildFreeContourSet(rgnGroundBuildContourSet* contourSet)
 {
-	btsGroundBuildDelete(contourSet);
+	rgnGroundBuildDelete(contourSet);
 }
 
-btsGroundBuildContourSet::btsGroundBuildContourSet()
+rgnGroundBuildContourSet::rgnGroundBuildContourSet()
 : conts()
 , nconts()
 , bmin()
@@ -225,27 +225,27 @@ btsGroundBuildContourSet::btsGroundBuildContourSet()
 {
 }
 
-btsGroundBuildContourSet::~btsGroundBuildContourSet()
+rgnGroundBuildContourSet::~rgnGroundBuildContourSet()
 {
 	for (int i = 0; i < nconts; ++i)
 	{
-		btsGroundBuildFree(conts[i].verts);
-		btsGroundBuildFree(conts[i].rverts);
+		rgnGroundBuildFree(conts[i].verts);
+		rgnGroundBuildFree(conts[i].rverts);
 	}
-	btsGroundBuildFree(conts);
+	rgnGroundBuildFree(conts);
 }
 
-btsGroundBuildPolyMesh* btsGroundBuildAllocPolyMesh()
+rgnGroundBuildPolyMesh* rgnGroundBuildAllocPolyMesh()
 {
-	return btsGroundBuildNew<btsGroundBuildPolyMesh>(BTS_GROUND_BUILD_ALLOC_PERM);
+	return rgnGroundBuildNew<rgnGroundBuildPolyMesh>(RGN_GROUND_BUILD_ALLOC_PERM);
 }
 
-void btsGroundBuildFreePolyMesh(btsGroundBuildPolyMesh* polyMesh)
+void rgnGroundBuildFreePolyMesh(rgnGroundBuildPolyMesh* polyMesh)
 {
-	btsGroundBuildDelete(polyMesh);
+	rgnGroundBuildDelete(polyMesh);
 }
 
-btsGroundBuildPolyMesh::btsGroundBuildPolyMesh()
+rgnGroundBuildPolyMesh::rgnGroundBuildPolyMesh()
 : verts()
 , polys()
 , regs()
@@ -264,33 +264,33 @@ btsGroundBuildPolyMesh::btsGroundBuildPolyMesh()
 {
 }
 
-btsGroundBuildPolyMesh::~btsGroundBuildPolyMesh()
+rgnGroundBuildPolyMesh::~rgnGroundBuildPolyMesh()
 {
-	btsGroundBuildFree(verts);
-	btsGroundBuildFree(polys);
-	btsGroundBuildFree(regs);
-	btsGroundBuildFree(flags);
-	btsGroundBuildFree(areas);
+	rgnGroundBuildFree(verts);
+	rgnGroundBuildFree(polys);
+	rgnGroundBuildFree(regs);
+	rgnGroundBuildFree(flags);
+	rgnGroundBuildFree(areas);
 }
 
-btsGroundBuildPolyMeshDetail* btsGroundBuildAllocPolyMeshDetail()
+rgnGroundBuildPolyMeshDetail* rgnGroundBuildAllocPolyMeshDetail()
 {
-	return btsGroundBuildNew<btsGroundBuildPolyMeshDetail>(BTS_GROUND_BUILD_ALLOC_PERM);
+	return rgnGroundBuildNew<rgnGroundBuildPolyMeshDetail>(RGN_GROUND_BUILD_ALLOC_PERM);
 }
 
-void btsGroundBuildFreePolyMeshDetail(btsGroundBuildPolyMeshDetail* detailMesh)
+void rgnGroundBuildFreePolyMeshDetail(rgnGroundBuildPolyMeshDetail* detailMesh)
 {
 	if (detailMesh == nullptr)
 	{
 		return;
 	}
-	btsGroundBuildFree(detailMesh->meshes);
-	btsGroundBuildFree(detailMesh->verts);
-	btsGroundBuildFree(detailMesh->tris);
-	btsGroundBuildFree(detailMesh);
+	rgnGroundBuildFree(detailMesh->meshes);
+	rgnGroundBuildFree(detailMesh->verts);
+	rgnGroundBuildFree(detailMesh->tris);
+	rgnGroundBuildFree(detailMesh);
 }
 
-btsGroundBuildPolyMeshDetail::btsGroundBuildPolyMeshDetail()
+rgnGroundBuildPolyMeshDetail::rgnGroundBuildPolyMeshDetail()
 : meshes()
 , verts()
 , tris()
@@ -300,40 +300,40 @@ btsGroundBuildPolyMeshDetail::btsGroundBuildPolyMeshDetail()
 {
 }
 
-void btsGroundBuildCalcBounds(const float* verts, int numVerts, float* minBounds, float* maxBounds)
+void rgnGroundBuildCalcBounds(const float* verts, int numVerts, float* minBounds, float* maxBounds)
 {
 	// Calculate bounding box.
-	btsGroundBuildVcopy(minBounds, verts);
-	btsGroundBuildVcopy(maxBounds, verts);
+	rgnGroundBuildVcopy(minBounds, verts);
+	rgnGroundBuildVcopy(maxBounds, verts);
 	for (int i = 1; i < numVerts; ++i)
 	{
-		const float* v = btsGroundBuildTupleAt(verts, i, 3);
-		btsGroundBuildVmin(minBounds, v);
-		btsGroundBuildVmax(maxBounds, v);
+		const float* v = rgnGroundBuildTupleAt(verts, i, 3);
+		rgnGroundBuildVmin(minBounds, v);
+		rgnGroundBuildVmax(maxBounds, v);
 	}
 }
 
-void btsGroundBuildCalcGridSize(const float* minBounds, const float* maxBounds, const float cellSize, int* sizeX, int* sizeZ)
+void rgnGroundBuildCalcGridSize(const float* minBounds, const float* maxBounds, const float cellSize, int* sizeX, int* sizeZ)
 {
 	*sizeX = static_cast<int>(std::lround((maxBounds[0] - minBounds[0]) / cellSize));
 	*sizeZ = static_cast<int>(std::lround((maxBounds[2] - minBounds[2]) / cellSize));
 }
 
-bool btsGroundBuildCreateHeightfield(btsGroundBuildContext* context, btsGroundBuildHeightfield& heightfield, int sizeX, int sizeZ,
+bool rgnGroundBuildCreateHeightfield(rgnGroundBuildContext* context, rgnGroundBuildHeightfield& heightfield, int sizeX, int sizeZ,
                          const float* minBounds, const float* maxBounds,
                          float cellSize, float cellHeight)
 {
-	btsGroundBuildIgnoreUnused(context);
+	rgnGroundBuildIgnoreUnused(context);
 
 	heightfield.width = sizeX;
 	heightfield.height = sizeZ;
-	btsGroundBuildVcopy(heightfield.bmin, minBounds);
-	btsGroundBuildVcopy(heightfield.bmax, maxBounds);
+	rgnGroundBuildVcopy(heightfield.bmin, minBounds);
+	rgnGroundBuildVcopy(heightfield.bmax, maxBounds);
 	heightfield.cs = cellSize;
 	heightfield.ch = cellHeight;
 	const std::size_t cellCount = static_cast<std::size_t>(heightfield.width)
 		* static_cast<std::size_t>(heightfield.height);
-	heightfield.spans = static_cast<btsGroundBuildSpan**>(btsGroundBuildAlloc(sizeof(btsGroundBuildSpan*) * cellCount, BTS_GROUND_BUILD_ALLOC_PERM));
+	heightfield.spans = static_cast<rgnGroundBuildSpan**>(rgnGroundBuildAlloc(sizeof(rgnGroundBuildSpan*) * cellCount, RGN_GROUND_BUILD_ALLOC_PERM));
 	if (!heightfield.spans)
 	{
 		return false;
@@ -342,69 +342,69 @@ bool btsGroundBuildCreateHeightfield(btsGroundBuildContext* context, btsGroundBu
 	return true;
 }
 
-void btsGroundBuildMarkWalkableTriangles(btsGroundBuildContext* context, const float walkableSlopeAngle,
+void rgnGroundBuildMarkWalkableTriangles(rgnGroundBuildContext* context, const float walkableSlopeAngle,
                              const float* verts, const int numVerts,
                              const int* tris, const int numTris,
                              unsigned char* triAreaIDs)
 {
-	btsGroundBuildIgnoreUnused(context);
-	btsGroundBuildIgnoreUnused(numVerts);
+	rgnGroundBuildIgnoreUnused(context);
+	rgnGroundBuildIgnoreUnused(numVerts);
 
-	const float walkableThr = std::cos(walkableSlopeAngle / 180.0F * BTS_GROUND_BUILD_PI);
+	const float walkableThr = std::cos(walkableSlopeAngle / 180.0F * RGN_GROUND_BUILD_PI);
 
 	float norm[3]{};
 
 	for (int i = 0; i < numTris; ++i)
 	{
-		const int* tri = btsGroundBuildTupleAt(tris, i, 3);
-		calcTriNormal(btsGroundBuildTupleAt(verts, tri[0], 3),
-			btsGroundBuildTupleAt(verts, tri[1], 3),
-			btsGroundBuildTupleAt(verts, tri[2], 3), norm);
+		const int* tri = rgnGroundBuildTupleAt(tris, i, 3);
+		calcTriNormal(rgnGroundBuildTupleAt(verts, tri[0], 3),
+			rgnGroundBuildTupleAt(verts, tri[1], 3),
+			rgnGroundBuildTupleAt(verts, tri[2], 3), norm);
 		// Check if the face is walkable.
 		if (norm[1] > walkableThr)
 		{
-			triAreaIDs[i] = BTS_GROUND_BUILD_WALKABLE_AREA;
+			triAreaIDs[i] = RGN_GROUND_BUILD_WALKABLE_AREA;
 		}
 	}
 }
 
-void btsGroundBuildClearUnwalkableTriangles(btsGroundBuildContext* context, const float walkableSlopeAngle,
+void rgnGroundBuildClearUnwalkableTriangles(rgnGroundBuildContext* context, const float walkableSlopeAngle,
                                 const float* verts, int numVerts,
                                 const int* tris, int numTris,
                                 unsigned char* triAreaIDs)
 {
-	btsGroundBuildIgnoreUnused(context);
-	btsGroundBuildIgnoreUnused(numVerts);
+	rgnGroundBuildIgnoreUnused(context);
+	rgnGroundBuildIgnoreUnused(numVerts);
 
 	// The minimum Y value for a face normal of a triangle with a walkable slope.
-	const float walkableLimitY = std::cos(walkableSlopeAngle / 180.0F * BTS_GROUND_BUILD_PI);
+	const float walkableLimitY = std::cos(walkableSlopeAngle / 180.0F * RGN_GROUND_BUILD_PI);
 
 	float faceNormal[3]{};
 	for (int i = 0; i < numTris; ++i)
 	{
-		const int* tri = btsGroundBuildTupleAt(tris, i, 3);
-		calcTriNormal(btsGroundBuildTupleAt(verts, tri[0], 3),
-			btsGroundBuildTupleAt(verts, tri[1], 3),
-			btsGroundBuildTupleAt(verts, tri[2], 3), faceNormal);
+		const int* tri = rgnGroundBuildTupleAt(tris, i, 3);
+		calcTriNormal(rgnGroundBuildTupleAt(verts, tri[0], 3),
+			rgnGroundBuildTupleAt(verts, tri[1], 3),
+			rgnGroundBuildTupleAt(verts, tri[2], 3), faceNormal);
 		// Check if the face is walkable.
 		if (faceNormal[1] <= walkableLimitY)
 		{
-			triAreaIDs[i] = BTS_GROUND_BUILD_NULL_AREA;
+			triAreaIDs[i] = RGN_GROUND_BUILD_NULL_AREA;
 		}
 	}
 }
 
-int btsGroundBuildGetHeightFieldSpanCount(btsGroundBuildContext* context, const btsGroundBuildHeightfield& heightfield)
+int rgnGroundBuildGetHeightFieldSpanCount(rgnGroundBuildContext* context, const rgnGroundBuildHeightfield& heightfield)
 {
-	btsGroundBuildIgnoreUnused(context);
+	rgnGroundBuildIgnoreUnused(context);
 
 	const int numCols = heightfield.width * heightfield.height;
 	int spanCount = 0;
 	for (int columnIndex = 0; columnIndex < numCols; ++columnIndex)
 	{
-		for (btsGroundBuildSpan* span = heightfield.spans[columnIndex]; span != nullptr; span = span->next)
+		for (rgnGroundBuildSpan* span = heightfield.spans[columnIndex]; span != nullptr; span = span->next)
 		{
-			if (span->area != BTS_GROUND_BUILD_NULL_AREA)
+			if (span->area != RGN_GROUND_BUILD_NULL_AREA)
 			{
 				spanCount++;
 			}
@@ -413,16 +413,16 @@ int btsGroundBuildGetHeightFieldSpanCount(btsGroundBuildContext* context, const 
 	return spanCount;
 }
 
-bool btsGroundBuildBuildCompactHeightfield(btsGroundBuildContext* context, const int walkableHeight, const int walkableClimb,
-                               const btsGroundBuildHeightfield& heightfield, btsGroundBuildCompactHeightfield& compactHeightfield)
+bool rgnGroundBuildBuildCompactHeightfield(rgnGroundBuildContext* context, const int walkableHeight, const int walkableClimb,
+                               const rgnGroundBuildHeightfield& heightfield, rgnGroundBuildCompactHeightfield& compactHeightfield)
 {
-	btsGroundBuildAssert(context);
+	rgnGroundBuildAssert(context);
 
-	btsGroundBuildScopedTimer timer(context, BTS_GROUND_BUILD_TIMER_BUILD_COMPACTHEIGHTFIELD);
+	rgnGroundBuildScopedTimer timer(context, RGN_GROUND_BUILD_TIMER_BUILD_COMPACTHEIGHTFIELD);
 
 	const int xSize = heightfield.width;
 	const int zSize = heightfield.height;
-	const int spanCount = btsGroundBuildGetHeightFieldSpanCount(context, heightfield);
+	const int spanCount = rgnGroundBuildGetHeightFieldSpanCount(context, heightfield);
 
 	// Fill in header.
 	compactHeightfield.width = xSize;
@@ -431,32 +431,32 @@ bool btsGroundBuildBuildCompactHeightfield(btsGroundBuildContext* context, const
 	compactHeightfield.walkableHeight = walkableHeight;
 	compactHeightfield.walkableClimb = walkableClimb;
 	compactHeightfield.maxRegions = 0;
-	btsGroundBuildVcopy(compactHeightfield.bmin, heightfield.bmin);
-	btsGroundBuildVcopy(compactHeightfield.bmax, heightfield.bmax);
+	rgnGroundBuildVcopy(compactHeightfield.bmin, heightfield.bmin);
+	rgnGroundBuildVcopy(compactHeightfield.bmax, heightfield.bmax);
 	compactHeightfield.bmax[1] += static_cast<float>(walkableHeight) * heightfield.ch;
 	compactHeightfield.cs = heightfield.cs;
 	compactHeightfield.ch = heightfield.ch;
-	compactHeightfield.cells = static_cast<btsGroundBuildCompactCell*>(btsGroundBuildAlloc(sizeof(btsGroundBuildCompactCell) * xSize * zSize, BTS_GROUND_BUILD_ALLOC_PERM));
+	compactHeightfield.cells = static_cast<rgnGroundBuildCompactCell*>(rgnGroundBuildAlloc(sizeof(rgnGroundBuildCompactCell) * xSize * zSize, RGN_GROUND_BUILD_ALLOC_PERM));
 	if (!compactHeightfield.cells)
 	{
-		context->log(BTS_GROUND_BUILD_LOG_ERROR, "btsGroundBuildBuildCompactHeightfield: Out of memory 'chf.cells' (%d)", xSize * zSize);
+		context->log(RGN_GROUND_BUILD_LOG_ERROR, "rgnGroundBuildBuildCompactHeightfield: Out of memory 'chf.cells' (%d)", xSize * zSize);
 		return false;
 	}
-	memset(compactHeightfield.cells, 0, sizeof(btsGroundBuildCompactCell) * xSize * zSize);
-	compactHeightfield.spans = static_cast<btsGroundBuildCompactSpan*>(btsGroundBuildAlloc(sizeof(btsGroundBuildCompactSpan) * spanCount, BTS_GROUND_BUILD_ALLOC_PERM));
+	memset(compactHeightfield.cells, 0, sizeof(rgnGroundBuildCompactCell) * xSize * zSize);
+	compactHeightfield.spans = static_cast<rgnGroundBuildCompactSpan*>(rgnGroundBuildAlloc(sizeof(rgnGroundBuildCompactSpan) * spanCount, RGN_GROUND_BUILD_ALLOC_PERM));
 	if (!compactHeightfield.spans)
 	{
-		context->log(BTS_GROUND_BUILD_LOG_ERROR, "btsGroundBuildBuildCompactHeightfield: Out of memory 'chf.spans' (%d)", spanCount);
+		context->log(RGN_GROUND_BUILD_LOG_ERROR, "rgnGroundBuildBuildCompactHeightfield: Out of memory 'chf.spans' (%d)", spanCount);
 		return false;
 	}
-	memset(compactHeightfield.spans, 0, sizeof(btsGroundBuildCompactSpan) * spanCount);
-	compactHeightfield.areas = static_cast<unsigned char*>(btsGroundBuildAlloc(sizeof(unsigned char) * spanCount, BTS_GROUND_BUILD_ALLOC_PERM));
+	memset(compactHeightfield.spans, 0, sizeof(rgnGroundBuildCompactSpan) * spanCount);
+	compactHeightfield.areas = static_cast<unsigned char*>(rgnGroundBuildAlloc(sizeof(unsigned char) * spanCount, RGN_GROUND_BUILD_ALLOC_PERM));
 	if (!compactHeightfield.areas)
 	{
-		context->log(BTS_GROUND_BUILD_LOG_ERROR, "btsGroundBuildBuildCompactHeightfield: Out of memory 'chf.areas' (%d)", spanCount);
+		context->log(RGN_GROUND_BUILD_LOG_ERROR, "rgnGroundBuildBuildCompactHeightfield: Out of memory 'chf.areas' (%d)", spanCount);
 		return false;
 	}
-	memset(compactHeightfield.areas, BTS_GROUND_BUILD_NULL_AREA, sizeof(unsigned char) * spanCount);
+	memset(compactHeightfield.areas, RGN_GROUND_BUILD_NULL_AREA, sizeof(unsigned char) * spanCount);
 
 	const int MAX_HEIGHT = 0xffff;
 
@@ -465,7 +465,7 @@ bool btsGroundBuildBuildCompactHeightfield(btsGroundBuildContext* context, const
 	const int numColumns = xSize * zSize;
 	for (int columnIndex = 0; columnIndex < numColumns; ++columnIndex)
 	{
-		const btsGroundBuildSpan* span = heightfield.spans[columnIndex];
+		const rgnGroundBuildSpan* span = heightfield.spans[columnIndex];
 			
 		// If there are no spans at this cell, just leave the data to index=0, count=0.
 		if (span == nullptr)
@@ -473,20 +473,20 @@ bool btsGroundBuildBuildCompactHeightfield(btsGroundBuildContext* context, const
 			continue;
 		}
 			
-		btsGroundBuildCompactCell& cell = compactHeightfield.cells[columnIndex];
+		rgnGroundBuildCompactCell& cell = compactHeightfield.cells[columnIndex];
 		cell.index = currentCellIndex;
 		cell.count = 0;
 
 		for (; span != nullptr; span = span->next)
 		{
-			if (span->area != BTS_GROUND_BUILD_NULL_AREA)
+			if (span->area != RGN_GROUND_BUILD_NULL_AREA)
 			{
 				const int bot = static_cast<int>(span->smax);
 				const int top = span->next ? static_cast<int>(span->next->smin) : MAX_HEIGHT;
                 compactHeightfield.spans[currentCellIndex].y =
-                    static_cast<unsigned short>(btsGroundBuildClamp(bot, 0, 0xffff));
+                    static_cast<unsigned short>(rgnGroundBuildClamp(bot, 0, 0xffff));
                 compactHeightfield.spans[currentCellIndex].h =
-                    static_cast<unsigned char>(btsGroundBuildClamp(top - bot, 0, 0xff));
+                    static_cast<unsigned char>(rgnGroundBuildClamp(top - bot, 0, 0xff));
                 compactHeightfield.areas[currentCellIndex] = span->area;
 				currentCellIndex++;
 				cell.count++;
@@ -495,23 +495,23 @@ bool btsGroundBuildBuildCompactHeightfield(btsGroundBuildContext* context, const
 	}
 	
 	// Find neighbour connections.
-	const int MAX_LAYERS = BTS_GROUND_BUILD_NOT_CONNECTED - 1;
+	const int MAX_LAYERS = RGN_GROUND_BUILD_NOT_CONNECTED - 1;
 	int maxLayerIndex = 0;
 	const int zStride = xSize; // for readability
 	for (int z = 0; z < zSize; ++z)
 	{
 		for (int x = 0; x < xSize; ++x)
 		{
-			const btsGroundBuildCompactCell& cell = compactHeightfield.cells[x + z * zStride];
+			const rgnGroundBuildCompactCell& cell = compactHeightfield.cells[x + z * zStride];
 			for (int i = static_cast<int>(cell.index), ni = (cell.index + cell.count); i < ni; ++i)
 			{
-				btsGroundBuildCompactSpan& span = compactHeightfield.spans[i];
+				rgnGroundBuildCompactSpan& span = compactHeightfield.spans[i];
 
 				for (int dir = 0; dir < 4; ++dir)
 				{
-					btsGroundBuildSetCon(span, dir, BTS_GROUND_BUILD_NOT_CONNECTED);
-					const int neighborX = x + btsGroundBuildGetDirOffsetX(dir);
-					const int neighborZ = z + btsGroundBuildGetDirOffsetZ(dir);
+					rgnGroundBuildSetCon(span, dir, RGN_GROUND_BUILD_NOT_CONNECTED);
+					const int neighborX = x + rgnGroundBuildGetDirOffsetX(dir);
+					const int neighborZ = z + rgnGroundBuildGetDirOffsetZ(dir);
 					// First check that the neighbour cell is in bounds.
 					if (neighborX < 0 || neighborZ < 0 || neighborX >= xSize || neighborZ >= zSize)
 					{
@@ -520,25 +520,25 @@ bool btsGroundBuildBuildCompactHeightfield(btsGroundBuildContext* context, const
 
 					// Iterate over all neighbour spans and check if any of the is
 					// accessible from current cell.
-					const btsGroundBuildCompactCell& neighborCell = compactHeightfield.cells[neighborX + neighborZ * zStride];
+					const rgnGroundBuildCompactCell& neighborCell = compactHeightfield.cells[neighborX + neighborZ * zStride];
 					for (int k = static_cast<int>(neighborCell.index), nk = (neighborCell.index + neighborCell.count); k < nk; ++k)
 					{
-						const btsGroundBuildCompactSpan& neighborSpan = compactHeightfield.spans[k];
-						const int bot = btsGroundBuildMax(span.y, neighborSpan.y);
-						const int top = btsGroundBuildMin(span.y + span.h, neighborSpan.y + neighborSpan.h);
+						const rgnGroundBuildCompactSpan& neighborSpan = compactHeightfield.spans[k];
+						const int bot = rgnGroundBuildMax(span.y, neighborSpan.y);
+						const int top = rgnGroundBuildMin(span.y + span.h, neighborSpan.y + neighborSpan.h);
 
 						// Check that the gap between the spans is walkable,
 						// and that the climb height between the gaps is not too high.
-						if ((top - bot) >= walkableHeight && btsGroundBuildAbs(static_cast<int>(neighborSpan.y) - static_cast<int>(span.y)) <= walkableClimb)
+						if ((top - bot) >= walkableHeight && rgnGroundBuildAbs(static_cast<int>(neighborSpan.y) - static_cast<int>(span.y)) <= walkableClimb)
 						{
 							// Mark direction as walkable.
 							const int layerIndex = k - static_cast<int>(neighborCell.index);
 							if (layerIndex < 0 || layerIndex > MAX_LAYERS)
 							{
-								maxLayerIndex = btsGroundBuildMax(maxLayerIndex, layerIndex);
+								maxLayerIndex = rgnGroundBuildMax(maxLayerIndex, layerIndex);
 								continue;
 							}
-							btsGroundBuildSetCon(span, dir, layerIndex);
+							rgnGroundBuildSetCon(span, dir, layerIndex);
 							break;
 						}
 					}
@@ -549,7 +549,7 @@ bool btsGroundBuildBuildCompactHeightfield(btsGroundBuildContext* context, const
 
 	if (maxLayerIndex > MAX_LAYERS)
 	{
-		context->log(BTS_GROUND_BUILD_LOG_ERROR, "btsGroundBuildBuildCompactHeightfield: Heightfield has too many layers %d (max: %d)",
+		context->log(RGN_GROUND_BUILD_LOG_ERROR, "rgnGroundBuildBuildCompactHeightfield: Heightfield has too many layers %d (max: %d)",
 		         maxLayerIndex, MAX_LAYERS);
 	}
 

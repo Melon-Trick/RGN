@@ -12,9 +12,9 @@ and returns `NavigationInspection`. The second receives owned complete `PathData
 and returns an immutable `TrajectoryConstraint`, or null for explicit NOT_SUPPORTED.
 A native `RetainedTrajectoryConstraint` can also be returned: native ownership is
 shared, so closing its original Java handle does not invalidate the captured oracle.
-`BeyondTheStars.retainConstraint(oracle)` exposes the same ownership independently.
+`RGN.retainConstraint(oracle)` exposes the same ownership independently.
 
-C appends `inspect` and `capture_constraint` to `BtsNavigationProviderSettings`.
+C appends `inspect` and `capture_constraint` to `RgnNavigationProviderSettings`.
 Callbacks use its retained `user_data`, run synchronously on the requesting native
 thread, and must support concurrent const calls. The supplied path handle is borrowed
 only during capture: read it through `path_get_data`, never destroy it or retain
@@ -23,7 +23,7 @@ its address. `inspection_create` copies validated metadata/geometry;
 to native on every callback return, including errors. Native frees them on failure.
 `constraint_retain` creates an independent handle sharing the same immutable oracle.
 
-`BtsTrajectoryConstraint.preferred_room` is an optional tail callback. In Java,
+`RgnTrajectoryConstraint.preferred_room` is an optional tail callback. In Java,
 implement `TrajectoryRoomPreference` to supply this soft clearance score. Ordinary
 constraints keep the native five-probe default. The score must be finite and within
 [0, horizon]; it never certifies collision safety. The borrowed guided-link adapter

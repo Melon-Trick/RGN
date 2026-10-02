@@ -1,6 +1,6 @@
 //
 // Copyright (c) 2009-2010 Mikko Mononen memon@inside.org
-// Substantially modified by BeyondTheStars contributors in 2026.
+// Substantially modified by RGN contributors in 2026.
 //
 // This software is provided 'as-is', without any express or implied
 // warranty.  In no event will the authors be held liable for any damages
@@ -24,7 +24,7 @@
 namespace
 {
 
-void calculateDistanceField(btsGroundBuildCompactHeightfield& chf, unsigned short* src, unsigned short& maxDist)
+void calculateDistanceField(rgnGroundBuildCompactHeightfield& chf, unsigned short* src, unsigned short& maxDist)
 {
 	const int w = chf.width;
 	const int h = chf.height;
@@ -38,20 +38,20 @@ void calculateDistanceField(btsGroundBuildCompactHeightfield& chf, unsigned shor
 	{
 		for (int x = 0; x < w; ++x)
 		{
-			const btsGroundBuildCompactCell& c = chf.cells[x+y*w];
+			const rgnGroundBuildCompactCell& c = chf.cells[x+y*w];
 			for (int i = static_cast<int>(c.index), ni = (c.index+c.count); i < ni; ++i)
 			{
-				const btsGroundBuildCompactSpan& s = chf.spans[i];
+				const rgnGroundBuildCompactSpan& s = chf.spans[i];
 				const unsigned char area = chf.areas[i];
 
 				int nc = 0;
 				for (int dir = 0; dir < 4; ++dir)
 				{
-					if (btsGroundBuildGetCon(s, dir) != BTS_GROUND_BUILD_NOT_CONNECTED)
+					if (rgnGroundBuildGetCon(s, dir) != RGN_GROUND_BUILD_NOT_CONNECTED)
 					{
-						const int ax = x + btsGroundBuildGetDirOffsetX(dir);
-						const int ay = y + btsGroundBuildGetDirOffsetZ(dir);
-						const int ai = static_cast<int>(chf.cells[ax+ay*w].index) + btsGroundBuildGetCon(s, dir);
+						const int ax = x + rgnGroundBuildGetDirOffsetX(dir);
+						const int ay = y + rgnGroundBuildGetDirOffsetZ(dir);
+						const int ai = static_cast<int>(chf.cells[ax+ay*w].index) + rgnGroundBuildGetCon(s, dir);
 						if (area == chf.areas[ai])
 							nc++;
 					}
@@ -68,47 +68,47 @@ void calculateDistanceField(btsGroundBuildCompactHeightfield& chf, unsigned shor
 	{
 		for (int x = 0; x < w; ++x)
 		{
-			const btsGroundBuildCompactCell& c = chf.cells[x+y*w];
+			const rgnGroundBuildCompactCell& c = chf.cells[x+y*w];
 			for (int i = static_cast<int>(c.index), ni = (c.index+c.count); i < ni; ++i)
 			{
-				const btsGroundBuildCompactSpan& s = chf.spans[i];
+				const rgnGroundBuildCompactSpan& s = chf.spans[i];
 
-				if (btsGroundBuildGetCon(s, 0) != BTS_GROUND_BUILD_NOT_CONNECTED)
+				if (rgnGroundBuildGetCon(s, 0) != RGN_GROUND_BUILD_NOT_CONNECTED)
 				{
 					// (-1,0)
-					const int ax = x + btsGroundBuildGetDirOffsetX(0);
-					const int ay = y + btsGroundBuildGetDirOffsetZ(0);
-					const int ai = static_cast<int>(chf.cells[ax+ay*w].index) + btsGroundBuildGetCon(s, 0);
-					const btsGroundBuildCompactSpan& as = chf.spans[ai];
+					const int ax = x + rgnGroundBuildGetDirOffsetX(0);
+					const int ay = y + rgnGroundBuildGetDirOffsetZ(0);
+					const int ai = static_cast<int>(chf.cells[ax+ay*w].index) + rgnGroundBuildGetCon(s, 0);
+					const rgnGroundBuildCompactSpan& as = chf.spans[ai];
 					if (src[ai]+2 < src[i])
 						src[i] = src[ai]+2;
 
 					// (-1,-1)
-					if (btsGroundBuildGetCon(as, 3) != BTS_GROUND_BUILD_NOT_CONNECTED)
+					if (rgnGroundBuildGetCon(as, 3) != RGN_GROUND_BUILD_NOT_CONNECTED)
 					{
-						const int aax = ax + btsGroundBuildGetDirOffsetX(3);
-						const int aay = ay + btsGroundBuildGetDirOffsetZ(3);
-						const int aai = static_cast<int>(chf.cells[aax+aay*w].index) + btsGroundBuildGetCon(as, 3);
+						const int aax = ax + rgnGroundBuildGetDirOffsetX(3);
+						const int aay = ay + rgnGroundBuildGetDirOffsetZ(3);
+						const int aai = static_cast<int>(chf.cells[aax+aay*w].index) + rgnGroundBuildGetCon(as, 3);
 						if (src[aai]+3 < src[i])
 							src[i] = src[aai]+3;
 					}
 				}
-				if (btsGroundBuildGetCon(s, 3) != BTS_GROUND_BUILD_NOT_CONNECTED)
+				if (rgnGroundBuildGetCon(s, 3) != RGN_GROUND_BUILD_NOT_CONNECTED)
 				{
 					// (0,-1)
-					const int ax = x + btsGroundBuildGetDirOffsetX(3);
-					const int ay = y + btsGroundBuildGetDirOffsetZ(3);
-					const int ai = static_cast<int>(chf.cells[ax+ay*w].index) + btsGroundBuildGetCon(s, 3);
-					const btsGroundBuildCompactSpan& as = chf.spans[ai];
+					const int ax = x + rgnGroundBuildGetDirOffsetX(3);
+					const int ay = y + rgnGroundBuildGetDirOffsetZ(3);
+					const int ai = static_cast<int>(chf.cells[ax+ay*w].index) + rgnGroundBuildGetCon(s, 3);
+					const rgnGroundBuildCompactSpan& as = chf.spans[ai];
 					if (src[ai]+2 < src[i])
 						src[i] = src[ai]+2;
 
 					// (1,-1)
-					if (btsGroundBuildGetCon(as, 2) != BTS_GROUND_BUILD_NOT_CONNECTED)
+					if (rgnGroundBuildGetCon(as, 2) != RGN_GROUND_BUILD_NOT_CONNECTED)
 					{
-						const int aax = ax + btsGroundBuildGetDirOffsetX(2);
-						const int aay = ay + btsGroundBuildGetDirOffsetZ(2);
-						const int aai = static_cast<int>(chf.cells[aax+aay*w].index) + btsGroundBuildGetCon(as, 2);
+						const int aax = ax + rgnGroundBuildGetDirOffsetX(2);
+						const int aay = ay + rgnGroundBuildGetDirOffsetZ(2);
+						const int aai = static_cast<int>(chf.cells[aax+aay*w].index) + rgnGroundBuildGetCon(as, 2);
 						if (src[aai]+3 < src[i])
 							src[i] = src[aai]+3;
 					}
@@ -122,47 +122,47 @@ void calculateDistanceField(btsGroundBuildCompactHeightfield& chf, unsigned shor
 	{
 		for (int x = w-1; x >= 0; --x)
 		{
-			const btsGroundBuildCompactCell& c = chf.cells[x+y*w];
+			const rgnGroundBuildCompactCell& c = chf.cells[x+y*w];
 			for (int i = static_cast<int>(c.index), ni = (c.index+c.count); i < ni; ++i)
 			{
-				const btsGroundBuildCompactSpan& s = chf.spans[i];
+				const rgnGroundBuildCompactSpan& s = chf.spans[i];
 
-				if (btsGroundBuildGetCon(s, 2) != BTS_GROUND_BUILD_NOT_CONNECTED)
+				if (rgnGroundBuildGetCon(s, 2) != RGN_GROUND_BUILD_NOT_CONNECTED)
 				{
 					// (1,0)
-					const int ax = x + btsGroundBuildGetDirOffsetX(2);
-					const int ay = y + btsGroundBuildGetDirOffsetZ(2);
-					const int ai = static_cast<int>(chf.cells[ax+ay*w].index) + btsGroundBuildGetCon(s, 2);
-					const btsGroundBuildCompactSpan& as = chf.spans[ai];
+					const int ax = x + rgnGroundBuildGetDirOffsetX(2);
+					const int ay = y + rgnGroundBuildGetDirOffsetZ(2);
+					const int ai = static_cast<int>(chf.cells[ax+ay*w].index) + rgnGroundBuildGetCon(s, 2);
+					const rgnGroundBuildCompactSpan& as = chf.spans[ai];
 					if (src[ai]+2 < src[i])
 						src[i] = src[ai]+2;
 
 					// (1,1)
-					if (btsGroundBuildGetCon(as, 1) != BTS_GROUND_BUILD_NOT_CONNECTED)
+					if (rgnGroundBuildGetCon(as, 1) != RGN_GROUND_BUILD_NOT_CONNECTED)
 					{
-						const int aax = ax + btsGroundBuildGetDirOffsetX(1);
-						const int aay = ay + btsGroundBuildGetDirOffsetZ(1);
-						const int aai = static_cast<int>(chf.cells[aax+aay*w].index) + btsGroundBuildGetCon(as, 1);
+						const int aax = ax + rgnGroundBuildGetDirOffsetX(1);
+						const int aay = ay + rgnGroundBuildGetDirOffsetZ(1);
+						const int aai = static_cast<int>(chf.cells[aax+aay*w].index) + rgnGroundBuildGetCon(as, 1);
 						if (src[aai]+3 < src[i])
 							src[i] = src[aai]+3;
 					}
 				}
-				if (btsGroundBuildGetCon(s, 1) != BTS_GROUND_BUILD_NOT_CONNECTED)
+				if (rgnGroundBuildGetCon(s, 1) != RGN_GROUND_BUILD_NOT_CONNECTED)
 				{
 					// (0,1)
-					const int ax = x + btsGroundBuildGetDirOffsetX(1);
-					const int ay = y + btsGroundBuildGetDirOffsetZ(1);
-					const int ai = static_cast<int>(chf.cells[ax+ay*w].index) + btsGroundBuildGetCon(s, 1);
-					const btsGroundBuildCompactSpan& as = chf.spans[ai];
+					const int ax = x + rgnGroundBuildGetDirOffsetX(1);
+					const int ay = y + rgnGroundBuildGetDirOffsetZ(1);
+					const int ai = static_cast<int>(chf.cells[ax+ay*w].index) + rgnGroundBuildGetCon(s, 1);
+					const rgnGroundBuildCompactSpan& as = chf.spans[ai];
 					if (src[ai]+2 < src[i])
 						src[i] = src[ai]+2;
 
 					// (-1,1)
-					if (btsGroundBuildGetCon(as, 0) != BTS_GROUND_BUILD_NOT_CONNECTED)
+					if (rgnGroundBuildGetCon(as, 0) != RGN_GROUND_BUILD_NOT_CONNECTED)
 					{
-						const int aax = ax + btsGroundBuildGetDirOffsetX(0);
-						const int aay = ay + btsGroundBuildGetDirOffsetZ(0);
-						const int aai = static_cast<int>(chf.cells[aax+aay*w].index) + btsGroundBuildGetCon(as, 0);
+						const int aax = ax + rgnGroundBuildGetDirOffsetX(0);
+						const int aay = ay + rgnGroundBuildGetDirOffsetZ(0);
+						const int aai = static_cast<int>(chf.cells[aax+aay*w].index) + rgnGroundBuildGetCon(as, 0);
 						if (src[aai]+3 < src[i])
 							src[i] = src[aai]+3;
 					}
@@ -173,11 +173,11 @@ void calculateDistanceField(btsGroundBuildCompactHeightfield& chf, unsigned shor
 
 	maxDist = 0;
 	for (int i = 0; i < chf.spanCount; ++i)
-		maxDist = btsGroundBuildMax(src[i], maxDist);
+		maxDist = rgnGroundBuildMax(src[i], maxDist);
 
 }
 
-unsigned short* boxBlur(btsGroundBuildCompactHeightfield& chf, int thr,
+unsigned short* boxBlur(rgnGroundBuildCompactHeightfield& chf, int thr,
 							   unsigned short* src, unsigned short* dst)
 {
 	const int w = chf.width;
@@ -189,10 +189,10 @@ unsigned short* boxBlur(btsGroundBuildCompactHeightfield& chf, int thr,
 	{
 		for (int x = 0; x < w; ++x)
 		{
-			const btsGroundBuildCompactCell& c = chf.cells[x+y*w];
+			const rgnGroundBuildCompactCell& c = chf.cells[x+y*w];
 			for (int i = static_cast<int>(c.index), ni = (c.index+c.count); i < ni; ++i)
 			{
-				const btsGroundBuildCompactSpan& s = chf.spans[i];
+				const rgnGroundBuildCompactSpan& s = chf.spans[i];
 				const unsigned short cd = src[i];
 				if (cd <= thr)
 				{
@@ -203,20 +203,20 @@ unsigned short* boxBlur(btsGroundBuildCompactHeightfield& chf, int thr,
 				int d = static_cast<int>(cd);
 				for (int dir = 0; dir < 4; ++dir)
 				{
-					if (btsGroundBuildGetCon(s, dir) != BTS_GROUND_BUILD_NOT_CONNECTED)
+					if (rgnGroundBuildGetCon(s, dir) != RGN_GROUND_BUILD_NOT_CONNECTED)
 					{
-						const int ax = x + btsGroundBuildGetDirOffsetX(dir);
-						const int ay = y + btsGroundBuildGetDirOffsetZ(dir);
-						const int ai = static_cast<int>(chf.cells[ax+ay*w].index) + btsGroundBuildGetCon(s, dir);
+						const int ax = x + rgnGroundBuildGetDirOffsetX(dir);
+						const int ay = y + rgnGroundBuildGetDirOffsetZ(dir);
+						const int ai = static_cast<int>(chf.cells[ax+ay*w].index) + rgnGroundBuildGetCon(s, dir);
 						d += static_cast<int>(src[ai]);
 
-						const btsGroundBuildCompactSpan& as = chf.spans[ai];
+						const rgnGroundBuildCompactSpan& as = chf.spans[ai];
 						const int dir2 = (dir+1) & 0x3;
-						if (btsGroundBuildGetCon(as, dir2) != BTS_GROUND_BUILD_NOT_CONNECTED)
+						if (rgnGroundBuildGetCon(as, dir2) != RGN_GROUND_BUILD_NOT_CONNECTED)
 						{
-							const int ax2 = ax + btsGroundBuildGetDirOffsetX(dir2);
-							const int ay2 = ay + btsGroundBuildGetDirOffsetZ(dir2);
-							const int ai2 = static_cast<int>(chf.cells[ax2+ay2*w].index) + btsGroundBuildGetCon(as, dir2);
+							const int ax2 = ax + rgnGroundBuildGetDirOffsetX(dir2);
+							const int ay2 = ay + rgnGroundBuildGetDirOffsetZ(dir2);
+							const int ai2 = static_cast<int>(chf.cells[ax2+ay2*w].index) + rgnGroundBuildGetCon(as, dir2);
 							d += static_cast<int>(src[ai2]);
 						}
 						else
@@ -243,62 +243,62 @@ unsigned short* boxBlur(btsGroundBuildCompactHeightfield& chf, int thr,
 ///
 /// This is usually the second to the last step in creating a fully built
 /// compact heightfield.  This step is required before regions are built
-/// using #btsGroundBuildBuildRegions or #btsGroundBuildBuildRegionsMonotone.
+/// using #rgnGroundBuildBuildRegions or #rgnGroundBuildBuildRegionsMonotone.
 ///
-/// After this step, the distance data is available via the btsGroundBuildCompactHeightfield::maxDistance
-/// and btsGroundBuildCompactHeightfield::dist fields.
+/// After this step, the distance data is available via the rgnGroundBuildCompactHeightfield::maxDistance
+/// and rgnGroundBuildCompactHeightfield::dist fields.
 ///
-/// @see btsGroundBuildCompactHeightfield, btsGroundBuildBuildRegions, btsGroundBuildBuildRegionsMonotone
-bool btsGroundBuildBuildDistanceField(btsGroundBuildContext* ctx, btsGroundBuildCompactHeightfield& chf)
+/// @see rgnGroundBuildCompactHeightfield, rgnGroundBuildBuildRegions, rgnGroundBuildBuildRegionsMonotone
+bool rgnGroundBuildBuildDistanceField(rgnGroundBuildContext* ctx, rgnGroundBuildCompactHeightfield& chf)
 {
-	btsGroundBuildAssert(ctx);
+	rgnGroundBuildAssert(ctx);
 
-	btsGroundBuildScopedTimer timer(ctx, BTS_GROUND_BUILD_TIMER_BUILD_DISTANCEFIELD);
+	rgnGroundBuildScopedTimer timer(ctx, RGN_GROUND_BUILD_TIMER_BUILD_DISTANCEFIELD);
 
 	if (chf.dist)
 	{
-		btsGroundBuildFree(chf.dist);
+		rgnGroundBuildFree(chf.dist);
 		chf.dist = nullptr;
 	}
 
 	const auto spanCount = static_cast<std::size_t>(chf.spanCount);
-	unsigned short* src = static_cast<unsigned short*>(btsGroundBuildAlloc(
-	    sizeof(unsigned short) * spanCount, BTS_GROUND_BUILD_ALLOC_TEMP));
+	unsigned short* src = static_cast<unsigned short*>(rgnGroundBuildAlloc(
+	    sizeof(unsigned short) * spanCount, RGN_GROUND_BUILD_ALLOC_TEMP));
 	if (!src)
 	{
-		ctx->log(BTS_GROUND_BUILD_LOG_ERROR, "btsGroundBuildBuildDistanceField: Out of memory 'src' (%d).", chf.spanCount);
+		ctx->log(RGN_GROUND_BUILD_LOG_ERROR, "rgnGroundBuildBuildDistanceField: Out of memory 'src' (%d).", chf.spanCount);
 		return false;
 	}
-	unsigned short* dst = static_cast<unsigned short*>(btsGroundBuildAlloc(
-	    sizeof(unsigned short) * spanCount, BTS_GROUND_BUILD_ALLOC_TEMP));
+	unsigned short* dst = static_cast<unsigned short*>(rgnGroundBuildAlloc(
+	    sizeof(unsigned short) * spanCount, RGN_GROUND_BUILD_ALLOC_TEMP));
 	if (!dst)
 	{
-		ctx->log(BTS_GROUND_BUILD_LOG_ERROR, "btsGroundBuildBuildDistanceField: Out of memory 'dst' (%d).", chf.spanCount);
-		btsGroundBuildFree(src);
+		ctx->log(RGN_GROUND_BUILD_LOG_ERROR, "rgnGroundBuildBuildDistanceField: Out of memory 'dst' (%d).", chf.spanCount);
+		rgnGroundBuildFree(src);
 		return false;
 	}
 
 	unsigned short maxDist = 0;
 
 	{
-		btsGroundBuildScopedTimer timerDist(ctx, BTS_GROUND_BUILD_TIMER_BUILD_DISTANCEFIELD_DIST);
+		rgnGroundBuildScopedTimer timerDist(ctx, RGN_GROUND_BUILD_TIMER_BUILD_DISTANCEFIELD_DIST);
 
 		calculateDistanceField(chf, src, maxDist);
 		chf.maxDistance = maxDist;
 	}
 
 	{
-		btsGroundBuildScopedTimer timerBlur(ctx, BTS_GROUND_BUILD_TIMER_BUILD_DISTANCEFIELD_BLUR);
+		rgnGroundBuildScopedTimer timerBlur(ctx, RGN_GROUND_BUILD_TIMER_BUILD_DISTANCEFIELD_BLUR);
 
 		// Blur
 		if (boxBlur(chf, 1, src, dst) != src)
-			btsGroundBuildSwap(src, dst);
+			rgnGroundBuildSwap(src, dst);
 
 		// Store distance.
 		chf.dist = src;
 	}
 
-	btsGroundBuildFree(dst);
+	rgnGroundBuildFree(dst);
 
 	return true;
 }

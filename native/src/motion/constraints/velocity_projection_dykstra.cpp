@@ -1,4 +1,4 @@
-#include <beyond_the_stars/motion/constraints/velocity_projection_internal.h>
+#include <rgn/motion/constraints/velocity_projection_internal.h>
 
 #include <array>
 #include <cmath>
@@ -6,9 +6,9 @@
 #include <span>
 #include <vector>
 
-#include "beyond_the_stars/motion/constraints/velocity_projection.h"
-#include "beyond_the_stars/navigation/foundation/navigation_types.h"
-namespace beyond_the_stars::motion_detail::projection_detail {
+#include "rgn/motion/constraints/velocity_projection.h"
+#include "rgn/navigation/foundation/navigation_types.h"
+namespace rgn::motion_detail::projection_detail {
 VelocityProjectionResult dykstra(Vec3 preferred,
                                  std::span<const VelocityBall> balls,
                                  std::span<const VelocityHalfSpace> planes,
@@ -49,4 +49,4 @@ VelocityProjectionResult dykstra(Vec3 preferred,
     out.status = VelocityProjectionStatus::exhausted;
     return out;
 }
-} // namespace beyond_the_stars::motion_detail::projection_detail
+} // namespace rgn::motion_detail::projection_detail

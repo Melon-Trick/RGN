@@ -1,14 +1,14 @@
-#include <beyond_the_stars/framework/memory/retained_memory_budget.h>
-#include <beyond_the_stars/motion/control/navigation_moving_formation.h>
-#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
-#include <beyond_the_stars/navigation/foundation/navigation_transform.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/coordination/navigation_formation.h>
-#include <beyond_the_stars/planning/coordination/navigation_reservations.h>
-#include <beyond_the_stars/planning/core/navigation_path.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/planning/core/query_options.h>
-#include <beyond_the_stars/world/geometry/trajectory_constraint.h>
+#include <rgn/framework/memory/retained_memory_budget.h>
+#include <rgn/motion/control/navigation_moving_formation.h>
+#include <rgn/navigation/foundation/navigation_domain.h>
+#include <rgn/navigation/foundation/navigation_transform.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/coordination/navigation_formation.h>
+#include <rgn/planning/coordination/navigation_reservations.h>
+#include <rgn/planning/core/navigation_path.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/query_options.h>
+#include <rgn/world/geometry/trajectory_constraint.h>
 
 #include <array>
 #include <atomic>
@@ -23,11 +23,11 @@
 #include <utility>
 #include <vector>
 
-#include "beyond_the_stars/motion/trajectory/navigation_trajectory.h"
-#include "beyond_the_stars/motion/trajectory/smoothing_mode.h"
-#include "beyond_the_stars/motion/trajectory/smoothing_settings.h"
+#include "rgn/motion/trajectory/navigation_trajectory.h"
+#include "rgn/motion/trajectory/smoothing_mode.h"
+#include "rgn/motion/trajectory/smoothing_settings.h"
 
-using namespace beyond_the_stars;
+using namespace rgn;
 namespace {
 void require(bool condition, const char* reason) {
     if (!condition)

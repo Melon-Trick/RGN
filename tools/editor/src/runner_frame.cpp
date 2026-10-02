@@ -1,19 +1,19 @@
-#include <beyond_the_stars/motion/avoidance/physical_avoidance.h>
+#include <rgn/motion/avoidance/physical_avoidance.h>
 
 #include <algorithm>
 #include <chrono>
 #include <cstddef>
 #include <memory>
 
-#include <bts_editor/actors/body.h>
-#include <bts_editor/actors/runtime/motion_publication.h>
-#include <bts_editor/reporting/run_report.h>
-#include <bts_editor/runner.h>
-#include <bts_editor/scene/document.h>
-#include <bts_editor/timing.h>
+#include <rgn_editor/actors/body.h>
+#include <rgn_editor/actors/runtime/motion_publication.h>
+#include <rgn_editor/reporting/run_report.h>
+#include <rgn_editor/runner.h>
+#include <rgn_editor/scene/document.h>
+#include <rgn_editor/timing.h>
 
-namespace bts_editor {
-using namespace beyond_the_stars;
+namespace rgn_editor {
+using namespace rgn;
 
 // Avoidance has committed its own certified step. A later refusal halts the
 // Runner and requires reset; it never publishes a partial actor-position frame here.
@@ -93,4 +93,4 @@ bool Runner::finishActorFrame(const Document& document,
     stepMs = elapsedMilliseconds(started);
     return true;
 }
-} // namespace bts_editor
+} // namespace rgn_editor

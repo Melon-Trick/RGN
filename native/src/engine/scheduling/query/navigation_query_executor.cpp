@@ -1,7 +1,7 @@
-#include <beyond_the_stars/engine/scheduling/navigation_query_scheduler.h>
-#include <beyond_the_stars/engine/scheduling/query/navigation_query_executor.h>
-#include <beyond_the_stars/engine/scheduling/query/scheduled_navigation_query.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <rgn/engine/scheduling/navigation_query_scheduler.h>
+#include <rgn/engine/scheduling/query/navigation_query_executor.h>
+#include <rgn/engine/scheduling/query/scheduled_navigation_query.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
 
 #include <algorithm>
 #include <chrono>
@@ -9,7 +9,7 @@
 #include <optional>
 #include <utility>
 
-namespace beyond_the_stars::runtime_detail {
+namespace rgn::runtime_detail {
 namespace {
 
 NavigationQueryState stateFor(const PathResult& result) noexcept {
@@ -68,4 +68,4 @@ NavigationQueryExecutor::execute(const ScheduledNavigationQuery& scheduled) {
     return {state, std::move(result), elapsed};
 }
 
-} // namespace beyond_the_stars::runtime_detail
+} // namespace rgn::runtime_detail

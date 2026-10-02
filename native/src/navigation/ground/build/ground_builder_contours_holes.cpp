@@ -1,6 +1,6 @@
 //
 // Copyright (c) 2009-2010 Mikko Mononen memon@inside.org
-// Substantially modified by BeyondTheStars contributors in 2026.
+// Substantially modified by RGN contributors in 2026.
 //
 // This software is provided 'as-is', without any express or implied
 // warranty.  In no event will the authors be held liable for any damages
@@ -25,25 +25,25 @@
 
 #include "ground_builder_contours_internal.h"
 #include "ground_builder_mesh_internal.h"
-namespace btsGroundBuildContoursInternal {
-using btsGroundBuildMeshInternal::bufferBytes;
+namespace rgnGroundBuildContoursInternal {
+using rgnGroundBuildMeshInternal::bufferBytes;
 namespace {
 std::int64_t calcAreaOfPolygon2D(const int* verts, const int nverts) {
     std::int64_t area = 0;
     for (int i = 0, j = nverts - 1; i < nverts; j = i++) {
-        const int* vi = btsGroundBuildMeshInternal::bufferAt(verts, i, 4);
-        const int* vj = btsGroundBuildMeshInternal::bufferAt(verts, j, 4);
+        const int* vi = rgnGroundBuildMeshInternal::bufferAt(verts, i, 4);
+        const int* vj = rgnGroundBuildMeshInternal::bufferAt(verts, j, 4);
         area += static_cast<std::int64_t>(vi[0]) * vj[2] - static_cast<std::int64_t>(vj[0]) * vi[2];
     }
     return (area + 1) / 2;
 }
 
-using btsGroundBuildMeshInternal::intersect;
-using btsGroundBuildMeshInternal::left;
-using btsGroundBuildMeshInternal::leftOn;
-using btsGroundBuildMeshInternal::next;
-using btsGroundBuildMeshInternal::prev;
-using btsGroundBuildMeshInternal::vequal;
+using rgnGroundBuildMeshInternal::intersect;
+using rgnGroundBuildMeshInternal::left;
+using rgnGroundBuildMeshInternal::leftOn;
+using rgnGroundBuildMeshInternal::next;
+using rgnGroundBuildMeshInternal::prev;
+using rgnGroundBuildMeshInternal::vequal;
 
 bool intersectSegContour(const int* d0, const int* d1, int i, int n, const int* verts) {
     // For each edge (k,k+1) of P
@@ -52,8 +52,8 @@ bool intersectSegContour(const int* d0, const int* d1, int i, int n, const int* 
         // Skip edges incident to i.
         if (i == k || i == k1)
             continue;
-        const int* p0 = btsGroundBuildMeshInternal::bufferAt(verts, k, 4);
-        const int* p1 = btsGroundBuildMeshInternal::bufferAt(verts, k1, 4);
+        const int* p0 = rgnGroundBuildMeshInternal::bufferAt(verts, k, 4);
+        const int* p1 = rgnGroundBuildMeshInternal::bufferAt(verts, k1, 4);
         if (vequal(d0, p0) || vequal(d1, p0) || vequal(d0, p1) || vequal(d1, p1))
             continue;
 
@@ -64,9 +64,9 @@ bool intersectSegContour(const int* d0, const int* d1, int i, int n, const int* 
 }
 
 bool inCone(int i, int n, const int* verts, const int* pj) {
-    const int* pi = btsGroundBuildMeshInternal::bufferAt(verts, i, 4);
-    const int* pi1 = btsGroundBuildMeshInternal::bufferAt(verts, next(i, n), 4);
-    const int* pin1 = btsGroundBuildMeshInternal::bufferAt(verts, prev(i, n), 4);
+    const int* pi = rgnGroundBuildMeshInternal::bufferAt(verts, i, 4);
+    const int* pi1 = rgnGroundBuildMeshInternal::bufferAt(verts, next(i, n), 4);
+    const int* pin1 = rgnGroundBuildMeshInternal::bufferAt(verts, prev(i, n), 4);
 
     // If P[i] is a convex vertex [ i+1 left or on (i-1,i) ].
     if (leftOn(pin1, pi, pi1))
@@ -76,21 +76,21 @@ bool inCone(int i, int n, const int* verts, const int* pj) {
     return !(leftOn(pi, pj, pi1) && leftOn(pj, pi, pin1));
 }
 
-bool mergeContours(btsGroundBuildContour& ca, btsGroundBuildContour& cb, int ia, int ib) {
+bool mergeContours(rgnGroundBuildContour& ca, rgnGroundBuildContour& cb, int ia, int ib) {
     if (ca.nverts > std::numeric_limits<int>::max() - cb.nverts - 2)
         return false;
     const int maxVerts = ca.nverts + cb.nverts + 2;
     int* verts = static_cast<int*>(
-        btsGroundBuildAlloc(bufferBytes<int>(maxVerts, 4), BTS_GROUND_BUILD_ALLOC_PERM));
+        rgnGroundBuildAlloc(bufferBytes<int>(maxVerts, 4), RGN_GROUND_BUILD_ALLOC_PERM));
     if (!verts)
         return false;
 
     int nv = 0;
 
-    const auto appendContour = [&](const btsGroundBuildContour& contour, int start) {
+    const auto appendContour = [&](const rgnGroundBuildContour& contour, int start) {
         for (int i = 0; i <= contour.nverts; ++i) {
-            int* dst = btsGroundBuildMeshInternal::bufferAt(verts, nv, 4);
-            const int* src = btsGroundBuildMeshInternal::bufferAt(
+            int* dst = rgnGroundBuildMeshInternal::bufferAt(verts, nv, 4);
+            const int* src = rgnGroundBuildMeshInternal::bufferAt(
                 contour.verts, ((start + i) % contour.nverts), 4);
             dst[0] = src[0];
             dst[1] = src[1];
@@ -102,35 +102,35 @@ bool mergeContours(btsGroundBuildContour& ca, btsGroundBuildContour& cb, int ia,
     appendContour(ca, ia);
     appendContour(cb, ib);
 
-    btsGroundBuildFree(ca.verts);
+    rgnGroundBuildFree(ca.verts);
     ca.verts = verts;
     ca.nverts = nv;
 
-    btsGroundBuildFree(cb.verts);
+    rgnGroundBuildFree(cb.verts);
     cb.verts = nullptr;
     cb.nverts = 0;
 
     return true;
 }
 
-struct btsGroundBuildContourHole {
-    btsGroundBuildContour* contour;
+struct rgnGroundBuildContourHole {
+    rgnGroundBuildContour* contour;
     int minx, minz, leftmost;
 };
 
-struct btsGroundBuildContourRegion {
-    btsGroundBuildContour* outline;
-    btsGroundBuildContourHole* holes;
+struct rgnGroundBuildContourRegion {
+    rgnGroundBuildContour* outline;
+    rgnGroundBuildContourHole* holes;
     int nholes;
 };
 
-struct btsGroundBuildPotentialDiagonal {
+struct rgnGroundBuildPotentialDiagonal {
     int vert;
     std::int64_t dist;
 };
 
 // Finds the lowest leftmost vertex of a contour.
-void findLeftMostVertex(btsGroundBuildContour* contour, int* minx, int* minz, int* leftmost) {
+void findLeftMostVertex(rgnGroundBuildContour* contour, int* minx, int* minz, int* leftmost) {
     *minx = contour->verts[0];
     *minz = contour->verts[2];
     *leftmost = 0;
@@ -146,8 +146,8 @@ void findLeftMostVertex(btsGroundBuildContour* contour, int* minx, int* minz, in
 }
 
 int compareHoles(const void* va, const void* vb) {
-    const btsGroundBuildContourHole* a = static_cast<const btsGroundBuildContourHole*>(va);
-    const btsGroundBuildContourHole* b = static_cast<const btsGroundBuildContourHole*>(vb);
+    const rgnGroundBuildContourHole* a = static_cast<const rgnGroundBuildContourHole*>(va);
+    const rgnGroundBuildContourHole* b = static_cast<const rgnGroundBuildContourHole*>(vb);
     if (a->minx == b->minx) {
         if (a->minz < b->minz)
             return -1;
@@ -163,10 +163,10 @@ int compareHoles(const void* va, const void* vb) {
 }
 
 int compareDiagDist(const void* va, const void* vb) {
-    const btsGroundBuildPotentialDiagonal* a =
-        static_cast<const btsGroundBuildPotentialDiagonal*>(va);
-    const btsGroundBuildPotentialDiagonal* b =
-        static_cast<const btsGroundBuildPotentialDiagonal*>(vb);
+    const rgnGroundBuildPotentialDiagonal* a =
+        static_cast<const rgnGroundBuildPotentialDiagonal*>(va);
+    const rgnGroundBuildPotentialDiagonal* b =
+        static_cast<const rgnGroundBuildPotentialDiagonal*>(vb);
     if (a->dist < b->dist)
         return -1;
     if (a->dist > b->dist)
@@ -174,7 +174,7 @@ int compareDiagDist(const void* va, const void* vb) {
     return 0;
 }
 
-bool mergeRegionHoles(btsGroundBuildContext* ctx, btsGroundBuildContourRegion& region) {
+bool mergeRegionHoles(rgnGroundBuildContext* ctx, rgnGroundBuildContourRegion& region) {
     // Sort holes from left to right.
     for (int i = 0; i < region.nholes; i++)
         findLeftMostVertex(region.holes[i].contour,
@@ -184,7 +184,7 @@ bool mergeRegionHoles(btsGroundBuildContext* ctx, btsGroundBuildContourRegion& r
 
     qsort(region.holes,
           static_cast<std::size_t>(region.nholes),
-          sizeof(btsGroundBuildContourHole),
+          sizeof(rgnGroundBuildContourHole),
           compareHoles);
 
     int maxVerts = region.outline->nverts;
@@ -196,21 +196,21 @@ bool mergeRegionHoles(btsGroundBuildContext* ctx, btsGroundBuildContourRegion& r
         maxVerts += count + 2;
     }
 
-    btsGroundBuildScopedDelete<btsGroundBuildPotentialDiagonal> diags(
-        static_cast<btsGroundBuildPotentialDiagonal*>(btsGroundBuildAlloc(
-            bufferBytes<btsGroundBuildPotentialDiagonal>(maxVerts), BTS_GROUND_BUILD_ALLOC_TEMP)));
+    rgnGroundBuildScopedDelete<rgnGroundBuildPotentialDiagonal> diags(
+        static_cast<rgnGroundBuildPotentialDiagonal*>(rgnGroundBuildAlloc(
+            bufferBytes<rgnGroundBuildPotentialDiagonal>(maxVerts), RGN_GROUND_BUILD_ALLOC_TEMP)));
     if (!diags) {
-        ctx->log(BTS_GROUND_BUILD_LOG_WARNING,
+        ctx->log(RGN_GROUND_BUILD_LOG_WARNING,
                  "mergeRegionHoles: Failed to allocate diags %d.",
                  maxVerts);
         return false;
     }
 
-    btsGroundBuildContour* outline = region.outline;
+    rgnGroundBuildContour* outline = region.outline;
 
     // Merge holes into the outline one by one.
     for (int i = 0; i < region.nholes; i++) {
-        btsGroundBuildContour* hole = region.holes[i].contour;
+        rgnGroundBuildContour* hole = region.holes[i].contour;
 
         int index = -1;
         int bestVertex = region.holes[i].leftmost;
@@ -225,7 +225,7 @@ bool mergeRegionHoles(btsGroundBuildContext* ctx, btsGroundBuildContourRegion& r
             // j o-----o j+1
             //         :
             int ndiags = 0;
-            const int* corner = btsGroundBuildMeshInternal::bufferAt(hole->verts, bestVertex, 4);
+            const int* corner = rgnGroundBuildMeshInternal::bufferAt(hole->verts, bestVertex, 4);
             for (int j = 0; j < outline->nverts; j++) {
                 if (inCone(j, outline->nverts, outline->verts, corner)) {
                     const auto dx =
@@ -241,14 +241,14 @@ bool mergeRegionHoles(btsGroundBuildContext* ctx, btsGroundBuildContourRegion& r
             // possible.
             qsort(diags,
                   static_cast<std::size_t>(ndiags),
-                  sizeof(btsGroundBuildPotentialDiagonal),
+                  sizeof(rgnGroundBuildPotentialDiagonal),
                   compareDiagDist);
 
             // Find a diagonal that is not intersecting the outline not the remaining holes.
             index = -1;
             for (int j = 0; j < ndiags; j++) {
                 const int* pt =
-                    btsGroundBuildMeshInternal::bufferAt(outline->verts, diags[j].vert, 4);
+                    rgnGroundBuildMeshInternal::bufferAt(outline->verts, diags[j].vert, 4);
                 bool intersect =
                     intersectSegContour(pt, corner, diags[j].vert, outline->nverts, outline->verts);
                 for (int k = i; k < region.nholes && !intersect; k++)
@@ -271,11 +271,11 @@ bool mergeRegionHoles(btsGroundBuildContext* ctx, btsGroundBuildContourRegion& r
         }
 
         if (index == -1) {
-            ctx->log(BTS_GROUND_BUILD_LOG_WARNING, "mergeHoles: Failed to find merge points.");
+            ctx->log(RGN_GROUND_BUILD_LOG_WARNING, "mergeHoles: Failed to find merge points.");
             return false;
         }
         if (!mergeContours(*region.outline, *hole, index, bestVertex)) {
-            ctx->log(BTS_GROUND_BUILD_LOG_WARNING, "mergeHoles: Failed to merge contours.");
+            ctx->log(RGN_GROUND_BUILD_LOG_WARNING, "mergeHoles: Failed to merge contours.");
             return false;
         }
     }
@@ -284,24 +284,24 @@ bool mergeRegionHoles(btsGroundBuildContext* ctx, btsGroundBuildContourRegion& r
 
 } // namespace
 
-bool mergeHoles(btsGroundBuildContext* ctx,
-                const btsGroundBuildCompactHeightfield& chf,
-                btsGroundBuildContourSet& cset) {
+bool mergeHoles(rgnGroundBuildContext* ctx,
+                const rgnGroundBuildCompactHeightfield& chf,
+                rgnGroundBuildContourSet& cset) {
     // Merge holes if needed.
     if (cset.nconts > 0) {
         // Calculate winding of all polygons.
-        btsGroundBuildScopedDelete<signed char> winding(
-            static_cast<signed char*>(btsGroundBuildAlloc(bufferBytes<signed char>(cset.nconts),
-                                                          BTS_GROUND_BUILD_ALLOC_TEMP)));
+        rgnGroundBuildScopedDelete<signed char> winding(
+            static_cast<signed char*>(rgnGroundBuildAlloc(bufferBytes<signed char>(cset.nconts),
+                                                          RGN_GROUND_BUILD_ALLOC_TEMP)));
         if (!winding) {
-            ctx->log(BTS_GROUND_BUILD_LOG_ERROR,
-                     "btsGroundBuildBuildContours: Out of memory 'hole' (%d).",
+            ctx->log(RGN_GROUND_BUILD_LOG_ERROR,
+                     "rgnGroundBuildBuildContours: Out of memory 'hole' (%d).",
                      cset.nconts);
             return false;
         }
         int nholes = 0;
         for (int i = 0; i < cset.nconts; ++i) {
-            btsGroundBuildContour& cont = cset.conts[i];
+            rgnGroundBuildContour& cont = cset.conts[i];
             // If the contour is wound backwards, it is a hole.
             winding[i] = calcAreaOfPolygon2D(cont.verts, cont.nverts) < 0 ? -1 : 1;
             if (winding[i] < 0)
@@ -312,37 +312,37 @@ bool mergeHoles(btsGroundBuildContext* ctx,
             // Collect outline contour and holes contours per region.
             // We assume that there is one outline and multiple holes.
             const int nregions = chf.maxRegions + 1;
-            btsGroundBuildScopedDelete<btsGroundBuildContourRegion> regions(
-                static_cast<btsGroundBuildContourRegion*>(
-                    btsGroundBuildAlloc(bufferBytes<btsGroundBuildContourRegion>(nregions),
-                                        BTS_GROUND_BUILD_ALLOC_TEMP)));
+            rgnGroundBuildScopedDelete<rgnGroundBuildContourRegion> regions(
+                static_cast<rgnGroundBuildContourRegion*>(
+                    rgnGroundBuildAlloc(bufferBytes<rgnGroundBuildContourRegion>(nregions),
+                                        RGN_GROUND_BUILD_ALLOC_TEMP)));
             if (!regions) {
-                ctx->log(BTS_GROUND_BUILD_LOG_ERROR,
-                         "btsGroundBuildBuildContours: Out of memory 'regions' (%d).",
+                ctx->log(RGN_GROUND_BUILD_LOG_ERROR,
+                         "rgnGroundBuildBuildContours: Out of memory 'regions' (%d).",
                          nregions);
                 return false;
             }
-            memset(regions, 0, bufferBytes<btsGroundBuildContourRegion>(nregions));
+            memset(regions, 0, bufferBytes<rgnGroundBuildContourRegion>(nregions));
 
-            btsGroundBuildScopedDelete<btsGroundBuildContourHole> holes(
-                static_cast<btsGroundBuildContourHole*>(
-                    btsGroundBuildAlloc(bufferBytes<btsGroundBuildContourHole>(cset.nconts),
-                                        BTS_GROUND_BUILD_ALLOC_TEMP)));
+            rgnGroundBuildScopedDelete<rgnGroundBuildContourHole> holes(
+                static_cast<rgnGroundBuildContourHole*>(
+                    rgnGroundBuildAlloc(bufferBytes<rgnGroundBuildContourHole>(cset.nconts),
+                                        RGN_GROUND_BUILD_ALLOC_TEMP)));
             if (!holes) {
-                ctx->log(BTS_GROUND_BUILD_LOG_ERROR,
-                         "btsGroundBuildBuildContours: Out of memory 'holes' (%d).",
+                ctx->log(RGN_GROUND_BUILD_LOG_ERROR,
+                         "rgnGroundBuildBuildContours: Out of memory 'holes' (%d).",
                          cset.nconts);
                 return false;
             }
-            memset(holes, 0, bufferBytes<btsGroundBuildContourHole>(cset.nconts));
+            memset(holes, 0, bufferBytes<rgnGroundBuildContourHole>(cset.nconts));
 
             for (int i = 0; i < cset.nconts; ++i) {
-                btsGroundBuildContour& cont = cset.conts[i];
+                rgnGroundBuildContour& cont = cset.conts[i];
                 // Positively would contours are outlines, negative holes.
                 if (winding[i] > 0) {
                     if (regions[cont.reg].outline) {
-                        ctx->log(BTS_GROUND_BUILD_LOG_ERROR,
-                                 "btsGroundBuildBuildContours: Multiple outlines for region %d.",
+                        ctx->log(RGN_GROUND_BUILD_LOG_ERROR,
+                                 "rgnGroundBuildBuildContours: Multiple outlines for region %d.",
                                  cont.reg);
                         return false;
                     }
@@ -360,15 +360,15 @@ bool mergeHoles(btsGroundBuildContext* ctx,
                 }
             }
             for (int i = 0; i < cset.nconts; ++i) {
-                btsGroundBuildContour& cont = cset.conts[i];
-                btsGroundBuildContourRegion& reg = regions[cont.reg];
+                rgnGroundBuildContour& cont = cset.conts[i];
+                rgnGroundBuildContourRegion& reg = regions[cont.reg];
                 if (winding[i] < 0)
                     reg.holes[reg.nholes++].contour = &cont;
             }
 
             // Finally merge each regions holes into the outline.
             for (int i = 0; i < nregions; i++) {
-                btsGroundBuildContourRegion& reg = regions[i];
+                rgnGroundBuildContourRegion& reg = regions[i];
                 if (!reg.nholes)
                     continue;
 
@@ -379,8 +379,8 @@ bool mergeHoles(btsGroundBuildContext* ctx,
                     // The region does not have an outline.
                     // This can happen if the contour becaomes selfoverlapping because of
                     // too aggressive simplification settings.
-                    ctx->log(BTS_GROUND_BUILD_LOG_ERROR,
-                             "btsGroundBuildBuildContours: Bad outline for region %d, contour "
+                    ctx->log(RGN_GROUND_BUILD_LOG_ERROR,
+                             "rgnGroundBuildBuildContours: Bad outline for region %d, contour "
                              "simplification is likely too aggressive.",
                              i);
                     return false;
@@ -392,4 +392,4 @@ bool mergeHoles(btsGroundBuildContext* ctx,
     return true;
 }
 
-} // namespace btsGroundBuildContoursInternal
+} // namespace rgnGroundBuildContoursInternal

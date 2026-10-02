@@ -1,18 +1,18 @@
-#include <beyond_the_stars/engine/navigation_engine.h>
-#include <beyond_the_stars/ffi/coordination/formations/native_api_formation_shared.h>
-#include <beyond_the_stars/ffi/coordination/native_api_coordination_internal.h> // IWYU pragma: keep (opaque handle definition)
-#include <beyond_the_stars/ffi/coordination/native_api_reservation_shared.h>
-#include <beyond_the_stars/ffi/engine/engine_handles.h> // IWYU pragma: keep (opaque handle definition)
-#include <beyond_the_stars/ffi/framework/transport/copy_range.h>
-#include <beyond_the_stars/ffi/framework/transport/error_boundary.h>
-#include <beyond_the_stars/ffi/framework/transport/structure_access.h>
-#include <beyond_the_stars/ffi/motion/actions/native_action_prediction.h>
-#include <beyond_the_stars/ffi/world/vector_conversion.h>
-#include <beyond_the_stars/motion/control/navigation_reservation_recovery.h>
-#include <beyond_the_stars/native_api.h>
-#include <beyond_the_stars/navigation/foundation/navigation_transform.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/coordination/navigation_formation.h>
+#include <rgn/engine/navigation_engine.h>
+#include <rgn/ffi/coordination/formations/native_api_formation_shared.h>
+#include <rgn/ffi/coordination/native_api_coordination_internal.h> // IWYU pragma: keep (opaque handle definition)
+#include <rgn/ffi/coordination/native_api_reservation_shared.h>
+#include <rgn/ffi/engine/engine_handles.h> // IWYU pragma: keep (opaque handle definition)
+#include <rgn/ffi/framework/transport/copy_range.h>
+#include <rgn/ffi/framework/transport/error_boundary.h>
+#include <rgn/ffi/framework/transport/structure_access.h>
+#include <rgn/ffi/motion/actions/native_action_prediction.h>
+#include <rgn/ffi/world/vector_conversion.h>
+#include <rgn/motion/control/navigation_reservation_recovery.h>
+#include <rgn/native_api.h>
+#include <rgn/navigation/foundation/navigation_transform.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/coordination/navigation_formation.h>
 
 #include <algorithm>
 #include <cstddef>
@@ -23,53 +23,53 @@
 #include <utility>
 #include <vector>
 
-using namespace beyond_the_stars;
-using namespace beyond_the_stars::ffi_detail;
+using namespace rgn;
+using namespace rgn::ffi_detail;
 
 namespace {
 struct FormationInput {
     NavigationTransform frame;
     NavigationFormationSettings settings;
-    const BtsFormationSlot* slots{};
+    const RgnFormationSlot* slots{};
     std::size_t slotCount{};
-    BtsFormationInfo* info{};
-    BtsFormationAssignment* assignments{};
+    RgnFormationInfo* info{};
+    RgnFormationAssignment* assignments{};
 };
 template <class Observation>
-BtsNavigationStatus reconcileReservations(bool replan,
-                                          BtsNavigationEngine* engine,
-                                          BtsReservations* table,
+RgnNavigationStatus reconcileReservations(bool replan,
+                                          RgnNavigationEngine* engine,
+                                          RgnReservations* table,
                                           const Observation* observations,
                                           uint64_t count,
-                                          const BtsReservationRecoverySettings* settings,
-                                          BtsReservationRecoverySchedule* schedules,
+                                          const RgnReservationRecoverySettings* settings,
+                                          RgnReservationRecoverySchedule* schedules,
                                           uint64_t scheduleCapacity,
-                                          BtsTimedPoint* points,
+                                          RgnTimedPoint* points,
                                           uint64_t pointCapacity,
-                                          BtsReservationRecoveryInfo* info,
-                                          const BtsVec3* destinations = nullptr,
+                                          RgnReservationRecoveryInfo* info,
+                                          const RgnVec3* destinations = nullptr,
                                           const FormationInput* formation = nullptr,
-                                          const BtsActionPredictionCallback* predictors = nullptr,
+                                          const RgnActionPredictionCallback* predictors = nullptr,
                                           void* const* contexts = nullptr) {
     const auto configuration = recoverySettings(settings);
     if (!engine || !engine->value || !table || !table->value || !observations || !count
         || !configuration || count > configuration->maximumAgents
         || ((predictors == nullptr) != (contexts == nullptr)))
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid reservation recovery input");
-    BtsReservationRecoveryBuffer buffer = BTS_RESERVATION_RECOVERY_BUFFER_INIT;
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid reservation recovery input");
+    RgnReservationRecoveryBuffer buffer = RGN_RESERVATION_RECOVERY_BUFFER_INIT;
     buffer.schedules = schedules;
     buffer.schedule_capacity = scheduleCapacity;
     buffer.points = points;
     buffer.point_capacity = pointCapacity;
     buffer.info = info;
     const auto storage = recoveryBufferStatus(&buffer, count, configuration->maximumPoints);
-    if (storage != BTS_NAVIGATION_SUCCESS)
+    if (storage != RGN_NAVIGATION_SUCCESS)
         return storage;
-    return protect([&]() -> BtsNavigationStatus {
+    return protect([&]() -> RgnNavigationStatus {
         const auto& config = *configuration;
         auto group = recoveryObservations(observations, static_cast<std::size_t>(count));
         if (!group)
-            return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid recovery movement observation");
+            return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid recovery movement observation");
         if (predictors)
             for (std::size_t i = 0; i < count; ++i)
                 (*group)[i].actionPrediction = actionPredictor(predictors[i], contexts[i]);
@@ -96,7 +96,7 @@ BtsNavigationStatus reconcileReservations(bool replan,
             result = std::move(executed.admission);
         }
         copyRecovery(result, buffer);
-        return BTS_NAVIGATION_SUCCESS;
+        return RGN_NAVIGATION_SUCCESS;
     });
 }
 
@@ -104,17 +104,17 @@ BtsNavigationStatus reconcileReservations(bool replan,
 
 namespace {
 template <class Observation>
-BtsNavigationStatus BTS_NATIVE_CALL
-modelAdapter_recover_reservations(BtsNavigationEngine* engine,
-                                  BtsReservations* table,
+RgnNavigationStatus RGN_NATIVE_CALL
+modelAdapter_recover_reservations(RgnNavigationEngine* engine,
+                                  RgnReservations* table,
                                   const Observation* observations,
                                   uint64_t count,
-                                  const BtsReservationRecoverySettings* settings,
-                                  BtsReservationRecoverySchedule* schedules,
+                                  const RgnReservationRecoverySettings* settings,
+                                  RgnReservationRecoverySchedule* schedules,
                                   uint64_t scheduleCapacity,
-                                  BtsTimedPoint* points,
+                                  RgnTimedPoint* points,
                                   uint64_t pointCapacity,
-                                  BtsReservationRecoveryInfo* info) {
+                                  RgnReservationRecoveryInfo* info) {
     return reconcileReservations(false,
                                  engine,
                                  table,
@@ -128,17 +128,17 @@ modelAdapter_recover_reservations(BtsNavigationEngine* engine,
                                  info);
 }
 template <class Observation>
-BtsNavigationStatus BTS_NATIVE_CALL
-modelAdapter_replan_reservations(BtsNavigationEngine* engine,
-                                 BtsReservations* table,
+RgnNavigationStatus RGN_NATIVE_CALL
+modelAdapter_replan_reservations(RgnNavigationEngine* engine,
+                                 RgnReservations* table,
                                  const Observation* observations,
                                  uint64_t count,
-                                 const BtsReservationRecoverySettings* settings,
-                                 BtsReservationRecoverySchedule* schedules,
+                                 const RgnReservationRecoverySettings* settings,
+                                 RgnReservationRecoverySchedule* schedules,
                                  uint64_t scheduleCapacity,
-                                 BtsTimedPoint* points,
+                                 RgnTimedPoint* points,
                                  uint64_t pointCapacity,
-                                 BtsReservationRecoveryInfo* info) {
+                                 RgnReservationRecoveryInfo* info) {
     return reconcileReservations(true,
                                  engine,
                                  table,
@@ -152,20 +152,20 @@ modelAdapter_replan_reservations(BtsNavigationEngine* engine,
                                  info);
 }
 template <class Observation>
-BtsNavigationStatus BTS_NATIVE_CALL
-modelAdapter_navigate_reservations(BtsNavigationEngine* engine,
-                                   BtsReservations* table,
+RgnNavigationStatus RGN_NATIVE_CALL
+modelAdapter_navigate_reservations(RgnNavigationEngine* engine,
+                                   RgnReservations* table,
                                    const Observation* observations,
                                    uint64_t count,
-                                   const BtsVec3* destinations,
-                                   const BtsReservationRecoverySettings* settings,
-                                   BtsReservationRecoverySchedule* schedules,
+                                   const RgnVec3* destinations,
+                                   const RgnReservationRecoverySettings* settings,
+                                   RgnReservationRecoverySchedule* schedules,
                                    uint64_t scheduleCapacity,
-                                   BtsTimedPoint* points,
+                                   RgnTimedPoint* points,
                                    uint64_t pointCapacity,
-                                   BtsReservationRecoveryInfo* info) {
+                                   RgnReservationRecoveryInfo* info) {
     if (!destinations)
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "group destinations are required");
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "group destinations are required");
     return reconcileReservations(true,
                                  engine,
                                  table,
@@ -180,34 +180,34 @@ modelAdapter_navigate_reservations(BtsNavigationEngine* engine,
                                  destinations);
 }
 template <class Observation>
-BtsNavigationStatus BTS_NATIVE_CALL
-modelAdapter_navigate_formation(BtsNavigationEngine* engine,
-                                BtsReservations* table,
+RgnNavigationStatus RGN_NATIVE_CALL
+modelAdapter_navigate_formation(RgnNavigationEngine* engine,
+                                RgnReservations* table,
                                 const Observation* observations,
                                 uint64_t count,
-                                const BtsPluginTransform* frame,
-                                const BtsFormationSettings* formation,
-                                const BtsFormationSlot* slots,
+                                const RgnPluginTransform* frame,
+                                const RgnFormationSettings* formation,
+                                const RgnFormationSlot* slots,
                                 uint64_t slotCount,
-                                const BtsReservationRecoverySettings* recovery,
-                                BtsFormationInfo* placement,
-                                BtsFormationAssignment* assignments,
+                                const RgnReservationRecoverySettings* recovery,
+                                RgnFormationInfo* placement,
+                                RgnFormationAssignment* assignments,
                                 uint64_t assignmentCapacity,
-                                BtsReservationRecoverySchedule* schedules,
+                                RgnReservationRecoverySchedule* schedules,
                                 uint64_t scheduleCapacity,
-                                BtsTimedPoint* points,
+                                RgnTimedPoint* points,
                                 uint64_t pointCapacity,
-                                BtsReservationRecoveryInfo* info,
-                                const BtsActionPredictionCallback* predictors = nullptr,
+                                RgnReservationRecoveryInfo* info,
+                                const RgnActionPredictionCallback* predictors = nullptr,
                                 void* const* contexts = nullptr) {
     if (!frame || !validFormationSettings(formation)
         || !validStructure(placement, sizeof(*placement)) || !validBuffer(slots, slotCount))
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid formation navigation input");
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid formation navigation input");
     const auto config = formationSettings(*formation);
     if (!config || count > config->maximumAgents || slotCount > config->maximumSlots)
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid formation navigation limits");
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid formation navigation limits");
     if (!assignments || assignmentCapacity < count)
-        return fail(BTS_NAVIGATION_BUDGET_EXCEEDED, "formation assignment output capacity");
+        return fail(RGN_NAVIGATION_BUDGET_EXCEEDED, "formation assignment output capacity");
     const FormationInput input{
         {convert(frame->translation), convert(frame->forward), convert(frame->up)},
         *config,
@@ -232,17 +232,17 @@ modelAdapter_navigate_formation(BtsNavigationEngine* engine,
                                  contexts);
 }
 } // namespace
-BtsNavigationStatus BTS_NATIVE_CALL
-bts_navigation_engine_recover_reservations(BtsNavigationEngine* engine,
-                                           BtsReservations* table,
-                                           const BtsReservationRecoveryObservation* observations,
+RgnNavigationStatus RGN_NATIVE_CALL
+rgn_navigation_engine_recover_reservations(RgnNavigationEngine* engine,
+                                           RgnReservations* table,
+                                           const RgnReservationRecoveryObservation* observations,
                                            uint64_t count,
-                                           const BtsReservationRecoverySettings* settings,
-                                           BtsReservationRecoverySchedule* schedules,
+                                           const RgnReservationRecoverySettings* settings,
+                                           RgnReservationRecoverySchedule* schedules,
                                            uint64_t scheduleCapacity,
-                                           BtsTimedPoint* points,
+                                           RgnTimedPoint* points,
                                            uint64_t pointCapacity,
-                                           BtsReservationRecoveryInfo* info) {
+                                           RgnReservationRecoveryInfo* info) {
     return modelAdapter_recover_reservations(engine,
                                              table,
                                              observations,
@@ -255,17 +255,17 @@ bts_navigation_engine_recover_reservations(BtsNavigationEngine* engine,
                                              info);
 }
 
-BtsNavigationStatus BTS_NATIVE_CALL
-bts_navigation_engine_replan_reservations(BtsNavigationEngine* engine,
-                                          BtsReservations* table,
-                                          const BtsReservationRecoveryObservation* observations,
+RgnNavigationStatus RGN_NATIVE_CALL
+rgn_navigation_engine_replan_reservations(RgnNavigationEngine* engine,
+                                          RgnReservations* table,
+                                          const RgnReservationRecoveryObservation* observations,
                                           uint64_t count,
-                                          const BtsReservationRecoverySettings* settings,
-                                          BtsReservationRecoverySchedule* schedules,
+                                          const RgnReservationRecoverySettings* settings,
+                                          RgnReservationRecoverySchedule* schedules,
                                           uint64_t scheduleCapacity,
-                                          BtsTimedPoint* points,
+                                          RgnTimedPoint* points,
                                           uint64_t pointCapacity,
-                                          BtsReservationRecoveryInfo* info) {
+                                          RgnReservationRecoveryInfo* info) {
     return modelAdapter_replan_reservations(engine,
                                             table,
                                             observations,
@@ -278,18 +278,18 @@ bts_navigation_engine_replan_reservations(BtsNavigationEngine* engine,
                                             info);
 }
 
-BtsNavigationStatus BTS_NATIVE_CALL
-bts_navigation_engine_navigate_reservations(BtsNavigationEngine* engine,
-                                            BtsReservations* table,
-                                            const BtsReservationRecoveryObservation* observations,
+RgnNavigationStatus RGN_NATIVE_CALL
+rgn_navigation_engine_navigate_reservations(RgnNavigationEngine* engine,
+                                            RgnReservations* table,
+                                            const RgnReservationRecoveryObservation* observations,
                                             uint64_t count,
-                                            const BtsVec3* destinations,
-                                            const BtsReservationRecoverySettings* settings,
-                                            BtsReservationRecoverySchedule* schedules,
+                                            const RgnVec3* destinations,
+                                            const RgnReservationRecoverySettings* settings,
+                                            RgnReservationRecoverySchedule* schedules,
                                             uint64_t scheduleCapacity,
-                                            BtsTimedPoint* points,
+                                            RgnTimedPoint* points,
                                             uint64_t pointCapacity,
-                                            BtsReservationRecoveryInfo* info) {
+                                            RgnReservationRecoveryInfo* info) {
     return modelAdapter_navigate_reservations(engine,
                                               table,
                                               observations,
@@ -303,24 +303,24 @@ bts_navigation_engine_navigate_reservations(BtsNavigationEngine* engine,
                                               info);
 }
 
-BtsNavigationStatus BTS_NATIVE_CALL
-bts_navigation_engine_navigate_formation(BtsNavigationEngine* engine,
-                                         BtsReservations* table,
-                                         const BtsReservationRecoveryObservation* observations,
+RgnNavigationStatus RGN_NATIVE_CALL
+rgn_navigation_engine_navigate_formation(RgnNavigationEngine* engine,
+                                         RgnReservations* table,
+                                         const RgnReservationRecoveryObservation* observations,
                                          uint64_t count,
-                                         const BtsPluginTransform* frame,
-                                         const BtsFormationSettings* formation,
-                                         const BtsFormationSlot* slots,
+                                         const RgnPluginTransform* frame,
+                                         const RgnFormationSettings* formation,
+                                         const RgnFormationSlot* slots,
                                          uint64_t slotCount,
-                                         const BtsReservationRecoverySettings* recovery,
-                                         BtsFormationInfo* placement,
-                                         BtsFormationAssignment* assignments,
+                                         const RgnReservationRecoverySettings* recovery,
+                                         RgnFormationInfo* placement,
+                                         RgnFormationAssignment* assignments,
                                          uint64_t assignmentCapacity,
-                                         BtsReservationRecoverySchedule* schedules,
+                                         RgnReservationRecoverySchedule* schedules,
                                          uint64_t scheduleCapacity,
-                                         BtsTimedPoint* points,
+                                         RgnTimedPoint* points,
                                          uint64_t pointCapacity,
-                                         BtsReservationRecoveryInfo* info) {
+                                         RgnReservationRecoveryInfo* info) {
     return modelAdapter_navigate_formation(engine,
                                            table,
                                            observations,
@@ -340,17 +340,17 @@ bts_navigation_engine_navigate_formation(BtsNavigationEngine* engine,
                                            info);
 }
 
-BtsNavigationStatus BTS_NATIVE_CALL
-bts_navigation_engine_model_recover_reservations(BtsNavigationEngine* engine,
-                                                 BtsReservations* table,
-                                                 const BtsReservationModelObservation* observations,
+RgnNavigationStatus RGN_NATIVE_CALL
+rgn_navigation_engine_model_recover_reservations(RgnNavigationEngine* engine,
+                                                 RgnReservations* table,
+                                                 const RgnReservationModelObservation* observations,
                                                  uint64_t count,
-                                                 const BtsReservationRecoverySettings* settings,
-                                                 BtsReservationRecoverySchedule* schedules,
+                                                 const RgnReservationRecoverySettings* settings,
+                                                 RgnReservationRecoverySchedule* schedules,
                                                  uint64_t scheduleCapacity,
-                                                 BtsTimedPoint* points,
+                                                 RgnTimedPoint* points,
                                                  uint64_t pointCapacity,
-                                                 BtsReservationRecoveryInfo* info) {
+                                                 RgnReservationRecoveryInfo* info) {
     return modelAdapter_recover_reservations(engine,
                                              table,
                                              observations,
@@ -363,17 +363,17 @@ bts_navigation_engine_model_recover_reservations(BtsNavigationEngine* engine,
                                              info);
 }
 
-BtsNavigationStatus BTS_NATIVE_CALL
-bts_navigation_engine_model_replan_reservations(BtsNavigationEngine* engine,
-                                                BtsReservations* table,
-                                                const BtsReservationModelObservation* observations,
+RgnNavigationStatus RGN_NATIVE_CALL
+rgn_navigation_engine_model_replan_reservations(RgnNavigationEngine* engine,
+                                                RgnReservations* table,
+                                                const RgnReservationModelObservation* observations,
                                                 uint64_t count,
-                                                const BtsReservationRecoverySettings* settings,
-                                                BtsReservationRecoverySchedule* schedules,
+                                                const RgnReservationRecoverySettings* settings,
+                                                RgnReservationRecoverySchedule* schedules,
                                                 uint64_t scheduleCapacity,
-                                                BtsTimedPoint* points,
+                                                RgnTimedPoint* points,
                                                 uint64_t pointCapacity,
-                                                BtsReservationRecoveryInfo* info) {
+                                                RgnReservationRecoveryInfo* info) {
     return modelAdapter_replan_reservations(engine,
                                             table,
                                             observations,
@@ -386,18 +386,18 @@ bts_navigation_engine_model_replan_reservations(BtsNavigationEngine* engine,
                                             info);
 }
 
-BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_model_navigate_reservations(
-    BtsNavigationEngine* engine,
-    BtsReservations* table,
-    const BtsReservationModelObservation* observations,
+RgnNavigationStatus RGN_NATIVE_CALL rgn_navigation_engine_model_navigate_reservations(
+    RgnNavigationEngine* engine,
+    RgnReservations* table,
+    const RgnReservationModelObservation* observations,
     uint64_t count,
-    const BtsVec3* destinations,
-    const BtsReservationRecoverySettings* settings,
-    BtsReservationRecoverySchedule* schedules,
+    const RgnVec3* destinations,
+    const RgnReservationRecoverySettings* settings,
+    RgnReservationRecoverySchedule* schedules,
     uint64_t scheduleCapacity,
-    BtsTimedPoint* points,
+    RgnTimedPoint* points,
     uint64_t pointCapacity,
-    BtsReservationRecoveryInfo* info) {
+    RgnReservationRecoveryInfo* info) {
     return modelAdapter_navigate_reservations(engine,
                                               table,
                                               observations,
@@ -411,24 +411,24 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_model_navigate_reserva
                                               info);
 }
 
-BtsNavigationStatus BTS_NATIVE_CALL
-bts_navigation_engine_model_navigate_formation(BtsNavigationEngine* engine,
-                                               BtsReservations* table,
-                                               const BtsReservationModelObservation* observations,
+RgnNavigationStatus RGN_NATIVE_CALL
+rgn_navigation_engine_model_navigate_formation(RgnNavigationEngine* engine,
+                                               RgnReservations* table,
+                                               const RgnReservationModelObservation* observations,
                                                uint64_t count,
-                                               const BtsPluginTransform* frame,
-                                               const BtsFormationSettings* formation,
-                                               const BtsFormationSlot* slots,
+                                               const RgnPluginTransform* frame,
+                                               const RgnFormationSettings* formation,
+                                               const RgnFormationSlot* slots,
                                                uint64_t slotCount,
-                                               const BtsReservationRecoverySettings* recovery,
-                                               BtsFormationInfo* placement,
-                                               BtsFormationAssignment* assignments,
+                                               const RgnReservationRecoverySettings* recovery,
+                                               RgnFormationInfo* placement,
+                                               RgnFormationAssignment* assignments,
                                                uint64_t assignmentCapacity,
-                                               BtsReservationRecoverySchedule* schedules,
+                                               RgnReservationRecoverySchedule* schedules,
                                                uint64_t scheduleCapacity,
-                                               BtsTimedPoint* points,
+                                               RgnTimedPoint* points,
                                                uint64_t pointCapacity,
-                                               BtsReservationRecoveryInfo* info) {
+                                               RgnReservationRecoveryInfo* info) {
     return modelAdapter_navigate_formation(engine,
                                            table,
                                            observations,
@@ -449,18 +449,18 @@ bts_navigation_engine_model_navigate_formation(BtsNavigationEngine* engine,
 }
 
 namespace {
-BtsNavigationStatus playbackReservations(bool replan,
-                                         BtsNavigationEngine* engine,
-                                         BtsReservations* table,
-                                         const BtsReservationModelObservation* observations,
+RgnNavigationStatus playbackReservations(bool replan,
+                                         RgnNavigationEngine* engine,
+                                         RgnReservations* table,
+                                         const RgnReservationModelObservation* observations,
                                          uint64_t count,
-                                         const BtsActionPredictionCallback* predictors,
+                                         const RgnActionPredictionCallback* predictors,
                                          void* const* contexts,
-                                         const BtsVec3* goals,
-                                         const BtsReservationRecoverySettings* settings,
-                                         BtsReservationRecoveryBuffer* output) {
-    if (!validStructure(output, sizeof(BtsReservationRecoveryBuffer)))
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid playback recovery output");
+                                         const RgnVec3* goals,
+                                         const RgnReservationRecoverySettings* settings,
+                                         RgnReservationRecoveryBuffer* output) {
+    if (!validStructure(output, sizeof(RgnReservationRecoveryBuffer)))
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid playback recovery output");
     return reconcileReservations(replan,
                                  engine,
                                  table,
@@ -478,28 +478,28 @@ BtsNavigationStatus playbackReservations(bool replan,
                                  contexts);
 }
 } // namespace
-BtsNavigationStatus BTS_NATIVE_CALL
-bts_navigation_engine_recover_playback(BtsNavigationEngine* engine,
-                                       BtsReservations* table,
-                                       const BtsReservationModelObservation* observations,
+RgnNavigationStatus RGN_NATIVE_CALL
+rgn_navigation_engine_recover_playback(RgnNavigationEngine* engine,
+                                       RgnReservations* table,
+                                       const RgnReservationModelObservation* observations,
                                        uint64_t count,
-                                       const BtsActionPredictionCallback* predictors,
+                                       const RgnActionPredictionCallback* predictors,
                                        void* const* contexts,
-                                       const BtsReservationRecoverySettings* settings,
-                                       BtsReservationRecoveryBuffer* output) {
+                                       const RgnReservationRecoverySettings* settings,
+                                       RgnReservationRecoveryBuffer* output) {
     return playbackReservations(
         false, engine, table, observations, count, predictors, contexts, nullptr, settings, output);
 }
-BtsNavigationStatus BTS_NATIVE_CALL
-bts_navigation_engine_replan_playback(BtsNavigationEngine* engine,
-                                      BtsReservations* table,
-                                      const BtsReservationModelObservation* observations,
+RgnNavigationStatus RGN_NATIVE_CALL
+rgn_navigation_engine_replan_playback(RgnNavigationEngine* engine,
+                                      RgnReservations* table,
+                                      const RgnReservationModelObservation* observations,
                                       uint64_t count,
-                                      const BtsActionPredictionCallback* predictors,
+                                      const RgnActionPredictionCallback* predictors,
                                       void* const* contexts,
-                                      const BtsVec3* destinations,
-                                      const BtsReservationRecoverySettings* settings,
-                                      BtsReservationRecoveryBuffer* output) {
+                                      const RgnVec3* destinations,
+                                      const RgnReservationRecoverySettings* settings,
+                                      RgnReservationRecoveryBuffer* output) {
     return playbackReservations(true,
                                 engine,
                                 table,
@@ -512,24 +512,24 @@ bts_navigation_engine_replan_playback(BtsNavigationEngine* engine,
                                 output);
 }
 
-BtsNavigationStatus BTS_NATIVE_CALL
-bts_navigation_engine_formation_playback(BtsNavigationEngine* engine,
-                                         BtsReservations* table,
-                                         const BtsReservationModelObservation* observations,
+RgnNavigationStatus RGN_NATIVE_CALL
+rgn_navigation_engine_formation_playback(RgnNavigationEngine* engine,
+                                         RgnReservations* table,
+                                         const RgnReservationModelObservation* observations,
                                          uint64_t count,
-                                         const BtsActionPredictionCallback* predictors,
+                                         const RgnActionPredictionCallback* predictors,
                                          void* const* contexts,
-                                         const BtsPluginTransform* frame,
-                                         const BtsFormationSettings* formation,
-                                         const BtsFormationSlot* slots,
+                                         const RgnPluginTransform* frame,
+                                         const RgnFormationSettings* formation,
+                                         const RgnFormationSlot* slots,
                                          uint64_t slotCount,
-                                         const BtsReservationRecoverySettings* recovery,
-                                         BtsFormationInfo* placement,
-                                         BtsFormationAssignment* assignments,
+                                         const RgnReservationRecoverySettings* recovery,
+                                         RgnFormationInfo* placement,
+                                         RgnFormationAssignment* assignments,
                                          uint64_t assignmentCapacity,
-                                         BtsReservationRecoveryBuffer* output) {
-    if (!validStructure(output, sizeof(BtsReservationRecoveryBuffer)))
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid playback formation output");
+                                         RgnReservationRecoveryBuffer* output) {
+    if (!validStructure(output, sizeof(RgnReservationRecoveryBuffer)))
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid playback formation output");
     return modelAdapter_navigate_formation(engine,
                                            table,
                                            observations,

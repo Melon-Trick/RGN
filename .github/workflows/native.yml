@@ -14,12 +14,12 @@ jobs:
       - name: Configure native SDK reference
         run: >-
           cmake -S . -B build/documentation
-          -DBEYONDTHESTARS_BUILD_DOCUMENTATION=ON
-          -DBEYONDTHESTARS_NATIVE_BUILD_TESTS=OFF
-          -DBEYONDTHESTARS_NATIVE_BUILD_TOOLS=OFF
-          -DBEYONDTHESTARS_NATIVE_INSTALL=OFF
+          -DRGN_BUILD_DOCUMENTATION=ON
+          -DRGN_NATIVE_BUILD_TESTS=OFF
+          -DRGN_NATIVE_BUILD_TOOLS=OFF
+          -DRGN_NATIVE_INSTALL=OFF
       - name: Validate and generate native SDK reference
-        run: cmake --build build/documentation --target beyond-the-stars-docs
+        run: cmake --build build/documentation --target rgn-docs
 
   format:
     runs-on: ubuntu-latest
@@ -89,7 +89,7 @@ jobs:
       - name: Build native C ABI and ABI verifier
         run: >-
           cmake --build --preset native-minimal --parallel 2
-          --target beyond_the_stars_c beyond-the-stars.java-abi-layout
+          --target rgn_c rgn.java-abi-layout
       - name: Compile and test Java SDK against native ABI (Unix)
         if: runner.os != 'Windows'
         run: bash bindings/java/run_tests.sh
@@ -124,7 +124,7 @@ jobs:
       - name: Install visual evidence dependencies
         run: python -m pip install -r tools/visualization/requirements.txt
       - name: Configure full native stack
-        run: cmake --preset native-dev -DBEYONDTHESTARS_NATIVE_VISUAL_EVIDENCE=ON
+        run: cmake --preset native-dev -DRGN_NATIVE_VISUAL_EVIDENCE=ON
       - name: Build full native stack
         run: cmake --build --preset native-dev --parallel 2
       - name: Test full native stack
@@ -146,18 +146,18 @@ jobs:
       - name: Build installed-package consumer
         run: cmake --build build/consumer --parallel 2
       - name: Run installed C++ consumer
-        run: ./build/consumer/beyond-the-stars-consumer
+        run: ./build/consumer/rgn-consumer
       - name: Run installed C ABI consumer
         run: >-
           env LD_LIBRARY_PATH=${{ github.workspace }}/build/stage/lib
-          ./build/consumer/beyond-the-stars-c-consumer
+          ./build/consumer/rgn-c-consumer
       - name: Configure sanitizers
         run: >-
           cmake -S . -B build/native-sanitize -DCMAKE_BUILD_TYPE=Debug
-          -DBEYONDTHESTARS_NATIVE_BUILD_TESTS=ON
-          -DBEYONDTHESTARS_NATIVE_BUILD_TOOLS=OFF
-          -DBEYONDTHESTARS_NATIVE_ENABLE_AVOIDANCE=ON
-          -DBEYONDTHESTARS_NATIVE_ENABLE_GROUND=ON
+          -DRGN_NATIVE_BUILD_TESTS=ON
+          -DRGN_NATIVE_BUILD_TOOLS=OFF
+          -DRGN_NATIVE_ENABLE_AVOIDANCE=ON
+          -DRGN_NATIVE_ENABLE_GROUND=ON
           -DCMAKE_CXX_FLAGS=-fsanitize=address,undefined\ -fno-omit-frame-pointer
           -DCMAKE_EXE_LINKER_FLAGS=-fsanitize=address,undefined
       - name: Build sanitizers
@@ -202,10 +202,10 @@ jobs:
             SOURCE=.
             if [[ "$VERSION" == reference ]]; then SOURCE=build/native-regression-reference; fi
             cmake -S "$SOURCE" -B "build/native-regression-$VERSION-build" \
-              -DCMAKE_BUILD_TYPE=Release -DBEYONDTHESTARS_NATIVE_BUILD_TESTS=ON \
-              -DBEYONDTHESTARS_NATIVE_BUILD_BENCHMARKS=ON -DBEYONDTHESTARS_NATIVE_VERIFY_BENCHMARKS=ON \
-              -DBEYONDTHESTARS_NATIVE_ENABLE_GROUND=$FEATURES -DBEYONDTHESTARS_NATIVE_ENABLE_AVOIDANCE=$FEATURES \
-              -DBEYONDTHESTARS_NATIVE_VISUAL_EVIDENCE=$FEATURES -DBEYONDTHESTARS_NATIVE_INSTALL=OFF
+              -DCMAKE_BUILD_TYPE=Release -DRGN_NATIVE_BUILD_TESTS=ON \
+              -DRGN_NATIVE_BUILD_BENCHMARKS=ON -DRGN_NATIVE_VERIFY_BENCHMARKS=ON \
+              -DRGN_NATIVE_ENABLE_GROUND=$FEATURES -DRGN_NATIVE_ENABLE_AVOIDANCE=$FEATURES \
+              -DRGN_NATIVE_VISUAL_EVIDENCE=$FEATURES -DRGN_NATIVE_INSTALL=OFF
           done
       - name: Reject functional, resource and timing regressions
         run: >-
@@ -237,20 +237,20 @@ jobs:
       - name: Configure thread sanitizer
         run: >-
           cmake -S . -B build/native-tsan -DCMAKE_BUILD_TYPE=Debug
-          -DBEYONDTHESTARS_NATIVE_BUILD_TESTS=ON
-          -DBEYONDTHESTARS_NATIVE_BUILD_TOOLS=OFF
-          -DBEYONDTHESTARS_NATIVE_ENABLE_AVOIDANCE=ON
-          -DBEYONDTHESTARS_NATIVE_ENABLE_GROUND=OFF
+          -DRGN_NATIVE_BUILD_TESTS=ON
+          -DRGN_NATIVE_BUILD_TOOLS=OFF
+          -DRGN_NATIVE_ENABLE_AVOIDANCE=ON
+          -DRGN_NATIVE_ENABLE_GROUND=OFF
           -DCMAKE_CXX_FLAGS="-fsanitize=thread -fno-omit-frame-pointer"
           -DCMAKE_EXE_LINKER_FLAGS=-fsanitize=thread
       - name: Build concurrent runtime tests
         run: >-
           cmake --build build/native-tsan --parallel 2 --target
-          beyond-the-stars.math-svo
-          beyond-the-stars.incremental-topology
-          beyond-the-stars.runtime-scalability
-          beyond-the-stars.production-runtime
-          beyond-the-stars.plugin-host
+          rgn.math-svo
+          rgn.incremental-topology
+          rgn.runtime-scalability
+          rgn.production-runtime
+          rgn.plugin-host
       - name: Reserve a compatible ThreadSanitizer address space
         run: sudo sysctl -w vm.mmap_rnd_bits=28
       - name: Test concurrent runtime

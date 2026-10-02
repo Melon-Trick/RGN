@@ -3,10 +3,10 @@
 #include <utility>
 #include <vector>
 
-#include <bts_editor/scene/document.h>
-#include <bts_editor/geometry/scene_object.h>
+#include <rgn_editor/geometry/scene_object.h>
+#include <rgn_editor/scene/document.h>
 
-namespace bts_editor {
+namespace rgn_editor {
 void Document::setScene(std::vector<Triangle> base,
                         std::vector<SceneObject> objects,
                         bool checkpoint) {
@@ -78,4 +78,4 @@ bool Document::undo() {
 bool Document::redo() {
     return restore(redo_, undo_);
 }
-} // namespace bts_editor
+} // namespace rgn_editor

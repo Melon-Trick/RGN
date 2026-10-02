@@ -23,7 +23,7 @@ jobs:
         run: cmake --build --preset native-dev --parallel 2
       - name: Run thousand-agent generated-world soak
         run: >-
-          ./build/Linux/native-performance/native/tools/beyond-the-stars.simulator
+          ./build/Linux/native-performance/native/tools/rgn.simulator
           --agents 1000 --steps 500 --seed 42
       - name: Repeat deterministic runtime tests
         run: >-

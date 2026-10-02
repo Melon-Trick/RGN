@@ -1,22 +1,22 @@
-#include <beyond_the_stars/engine/session/navigation_service.h>
-#include <beyond_the_stars/engine/session/navigation_service_state.h>
-#include <beyond_the_stars/engine/session/service_planning.h>
-#include <beyond_the_stars/framework/concurrency/scoped_workers.h>
-#include <beyond_the_stars/motion/control/movement_controller.h>
-#include <beyond_the_stars/motion/control/navigation_driven_motion.h>
-#include <beyond_the_stars/motion/control/navigation_motion_schedule.h>
-#include <beyond_the_stars/motion/control/navigation_reservation_recovery.h>
-#include <beyond_the_stars/motion/trajectory/motion_plan.h>
-#include <beyond_the_stars/navigation/foundation/navigation_transform.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/coordination/formation_alternatives.h>
-#include <beyond_the_stars/planning/coordination/formation_layout.h>
-#include <beyond_the_stars/planning/coordination/navigation_formation.h>
-#include <beyond_the_stars/planning/core/i_navigation_provider.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/planning/core/query_failure.h>
-#include <beyond_the_stars/planning/core/query_interruption.h>
-#include <beyond_the_stars/planning/core/query_options.h>
+#include <rgn/engine/session/navigation_service.h>
+#include <rgn/engine/session/navigation_service_state.h>
+#include <rgn/engine/session/service_planning.h>
+#include <rgn/framework/concurrency/scoped_workers.h>
+#include <rgn/motion/control/movement_controller.h>
+#include <rgn/motion/control/navigation_driven_motion.h>
+#include <rgn/motion/control/navigation_motion_schedule.h>
+#include <rgn/motion/control/navigation_reservation_recovery.h>
+#include <rgn/motion/trajectory/motion_plan.h>
+#include <rgn/navigation/foundation/navigation_transform.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/coordination/formation_alternatives.h>
+#include <rgn/planning/coordination/formation_layout.h>
+#include <rgn/planning/coordination/navigation_formation.h>
+#include <rgn/planning/core/i_navigation_provider.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/query_failure.h>
+#include <rgn/planning/core/query_interruption.h>
+#include <rgn/planning/core/query_options.h>
 
 #include <algorithm>
 #include <atomic>
@@ -33,7 +33,7 @@
 #include <utility>
 #include <vector>
 
-namespace beyond_the_stars::engine_detail {
+namespace rgn::engine_detail {
 ServicePlanning::FormationWork
 ServicePlanning::assignFormation(NavigationService& service,
                                  std::span<const ReservationReplan> requests,
@@ -268,4 +268,4 @@ ServicePlanning::assignFormation(NavigationService& service,
     }
     return result;
 }
-} // namespace beyond_the_stars::engine_detail
+} // namespace rgn::engine_detail

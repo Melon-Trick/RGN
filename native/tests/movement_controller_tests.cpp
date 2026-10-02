@@ -1,10 +1,10 @@
-#include <beyond_the_stars/motion/control/kinematic_position.h>
-#include <beyond_the_stars/motion/control/navigation_motion_schedule.h>
-#include <beyond_the_stars/motion/trajectory/motion_plan.h>
-#include <beyond_the_stars/navigation/navigation.h>
-#include <beyond_the_stars/planning/core/navigation_path.h>
-#include <beyond_the_stars/world/geometry/trajectory_constraint.h>
-#include <beyond_the_stars/world/volume/volume.h>
+#include <rgn/motion/control/kinematic_position.h>
+#include <rgn/motion/control/navigation_motion_schedule.h>
+#include <rgn/motion/trajectory/motion_plan.h>
+#include <rgn/navigation/navigation.h>
+#include <rgn/planning/core/navigation_path.h>
+#include <rgn/world/geometry/trajectory_constraint.h>
+#include <rgn/world/volume/volume.h>
 
 #include <algorithm>
 #include <cmath>
@@ -26,7 +26,7 @@ bool require(bool condition, const char* message) {
 }
 
 bool finalArrivalRegion() {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     MovementControllerSettings settings;
     settings.arrivalRadius(2);
     Path path;
@@ -58,7 +58,7 @@ bool finalArrivalRegion() {
 }
 
 bool subSampleArrival() {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     const auto world = Volume::empty({{-40, -40, -40}, {40, 40, 40}}, {1.F, 0});
     if (!world)
         return false;
@@ -92,7 +92,7 @@ bool subSampleArrival() {
 }
 
 bool tinyResidualStop() {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     const auto world = Volume::empty({{-2, -2, -2}, {2, 2, 2}}, {.5F, 0});
     if (!world)
         return false;
@@ -148,7 +148,7 @@ bool tinyResidualStop() {
 }
 
 bool terminalCurve() {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     auto world = Volume::empty({{-24, -24, 0}, {24, 24, 32}}, {1.F, 0.F, 1000000});
     if (!world)
         return false;
@@ -187,7 +187,7 @@ bool terminalCurve() {
 }
 
 bool preciseArrival() {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     auto world = Volume::empty({{-24, -24, 0}, {24, 24, 32}}, {1.F, 0.F, 1000000});
     if (!world)
         return false;
@@ -235,7 +235,7 @@ bool preciseArrival() {
 }
 
 bool quantizedApproach() {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     const Vec3 extreme{std::numeric_limits<float>::denorm_min(), 0, 0};
     if (!representableProgressVelocity({5000, 5000, 0},
                                        extreme,
@@ -292,7 +292,7 @@ bool quantizedApproach() {
 }
 
 bool translatedMotion() {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     for (float origin : {0.F, 5000.F, -5000.F}) {
         auto world = Volume::empty({{origin - 24, origin - 24, -8}, {origin + 24, origin + 24, 8}},
                                    {1.F, 0.F});
@@ -358,7 +358,7 @@ int main() {
     if (!require(tinyResidualStop(),
                  "tiny residual velocity must reach exact rest within dynamics"))
         return EXIT_FAILURE;
-    using namespace beyond_the_stars;
+    using namespace rgn;
     bool ok = true;
     ok &= require(quantizedApproach(),
                   "nonzero approach intent must survive translated coordinate quantization");

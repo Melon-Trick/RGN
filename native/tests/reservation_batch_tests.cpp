@@ -1,6 +1,6 @@
-#include <beyond_the_stars/native_api.h>
-#include <beyond_the_stars/planning/coordination/navigation_reservations.h>
-#include <beyond_the_stars/planning/coordination/reservation_batch_scheduler.h>
+#include <rgn/native_api.h>
+#include <rgn/planning/coordination/navigation_reservations.h>
+#include <rgn/planning/coordination/reservation_batch_scheduler.h>
 
 #include <array>
 #include <cstddef>
@@ -12,7 +12,7 @@
 #include <stdexcept>
 #include <vector>
 
-using namespace beyond_the_stars;
+using namespace rgn;
 namespace {
 void require(bool value, const char* message) {
     if (!value)
@@ -132,73 +132,73 @@ void executionContracts() {
             "world edit invalidates execution");
 }
 void abiBatch() {
-    BtsReservationSettings settings = BTS_RESERVATION_SETTINGS_INIT;
+    RgnReservationSettings settings = RGN_RESERVATION_SETTINGS_INIT;
     settings.maximum_agents = 2;
     settings.maximum_points = 4;
-    BtsReservations* table{};
-    require(bts_navigation_reservations_create(&settings, &table) == BTS_NAVIGATION_SUCCESS,
+    RgnReservations* table{};
+    require(rgn_navigation_reservations_create(&settings, &table) == RGN_NAVIGATION_SUCCESS,
             "C create");
-    const std::unique_ptr<BtsReservations, decltype(&bts_navigation_reservations_destroy)> owner{
-        table, &bts_navigation_reservations_destroy};
+    const std::unique_ptr<RgnReservations, decltype(&rgn_navigation_reservations_destroy)> owner{
+        table, &rgn_navigation_reservations_destroy};
     std::uint32_t status{};
-    require(bts_navigation_reservations_advance(table, 1, 0, &status) == BTS_NAVIGATION_SUCCESS
-                && status == BTS_RESERVATION_SUCCESS,
+    require(rgn_navigation_reservations_advance(table, 1, 0, &status) == RGN_NAVIGATION_SUCCESS
+                && status == RGN_RESERVATION_SUCCESS,
             "C clock");
-    const std::array left{BtsTimedPoint{{-2, 0, 0}, 0, 0}, BtsTimedPoint{{-2, 0, 0}, 0, 4}};
-    const std::array right{BtsTimedPoint{{2, 0, 0}, 0, 0}, BtsTimedPoint{{2, 0, 0}, 0, 4}};
-    const std::array requests{BtsReservationRequest{1, .2F, 0, left.data(), 2},
-                              BtsReservationRequest{2, .2F, 0, right.data(), 2}};
-    BtsReservationConflict conflict = BTS_RESERVATION_CONFLICT_INIT;
-    require(bts_navigation_reservations_reserve_all(table, 1, requests.data(), 2, &conflict)
-                    == BTS_NAVIGATION_SUCCESS
-                && conflict.status == BTS_RESERVATION_SUCCESS,
+    const std::array left{RgnTimedPoint{{-2, 0, 0}, 0, 0}, RgnTimedPoint{{-2, 0, 0}, 0, 4}};
+    const std::array right{RgnTimedPoint{{2, 0, 0}, 0, 0}, RgnTimedPoint{{2, 0, 0}, 0, 4}};
+    const std::array requests{RgnReservationRequest{1, .2F, 0, left.data(), 2},
+                              RgnReservationRequest{2, .2F, 0, right.data(), 2}};
+    RgnReservationConflict conflict = RGN_RESERVATION_CONFLICT_INIT;
+    require(rgn_navigation_reservations_reserve_all(table, 1, requests.data(), 2, &conflict)
+                    == RGN_NAVIGATION_SUCCESS
+                && conflict.status == RGN_RESERVATION_SUCCESS,
             "C group accepted");
-    BtsReservationSample sample = BTS_RESERVATION_SAMPLE_INIT;
-    require(bts_navigation_reservations_sample(table, 1, 1, 2, &sample) == BTS_NAVIGATION_SUCCESS
-                && sample.status == BTS_RESERVATION_SUCCESS && sample.position.x == -2
+    RgnReservationSample sample = RGN_RESERVATION_SAMPLE_INIT;
+    require(rgn_navigation_reservations_sample(table, 1, 1, 2, &sample) == RGN_NAVIGATION_SUCCESS
+                && sample.status == RGN_RESERVATION_SUCCESS && sample.position.x == -2
                 && sample.radius == .2F && sample.next_seconds == 4,
             "C sample");
-    require(bts_navigation_reservations_check_step(table, 1, 1, .2F, &left[0], &left[1], &conflict)
-                    == BTS_NAVIGATION_SUCCESS
-                && conflict.status == BTS_RESERVATION_SUCCESS,
+    require(rgn_navigation_reservations_check_step(table, 1, 1, .2F, &left[0], &left[1], &conflict)
+                    == RGN_NAVIGATION_SUCCESS
+                && conflict.status == RGN_RESERVATION_SUCCESS,
             "C tracking");
-    require(bts_navigation_reservations_check_step(table, 1, 1, .2F, &left[0], &right[1], &conflict)
-                    == BTS_NAVIGATION_SUCCESS
-                && conflict.status == BTS_RESERVATION_CONFLICT,
+    require(rgn_navigation_reservations_check_step(table, 1, 1, .2F, &left[0], &right[1], &conflict)
+                    == RGN_NAVIGATION_SUCCESS
+                && conflict.status == RGN_RESERVATION_CONFLICT,
             "C deviation");
     auto oversized = requests;
     oversized[1].point_count = 1000000;
-    require(bts_navigation_reservations_reserve_all(table, 1, oversized.data(), 2, &conflict)
-                    == BTS_NAVIGATION_SUCCESS
-                && conflict.status == BTS_RESERVATION_BUDGET_EXCEEDED,
+    require(rgn_navigation_reservations_reserve_all(table, 1, oversized.data(), 2, &conflict)
+                    == RGN_NAVIGATION_SUCCESS
+                && conflict.status == RGN_RESERVATION_BUDGET_EXCEEDED,
             "C point quota precedes payload access");
-    require(bts_navigation_reservations_reserve_all(table, 2, oversized.data(), 2, &conflict)
-                    == BTS_NAVIGATION_SUCCESS
-                && conflict.status == BTS_RESERVATION_STALE,
+    require(rgn_navigation_reservations_reserve_all(table, 2, oversized.data(), 2, &conflict)
+                    == RGN_NAVIGATION_SUCCESS
+                && conflict.status == RGN_RESERVATION_STALE,
             "stale group precedence");
 }
 void brakingAbiPrefixes() {
-    BtsNavigationEngineCreateInfo creation = BTS_NAVIGATION_ENGINE_CREATE_INFO_INIT;
-    BtsNavigationEngine* engine{};
-    require(bts_navigation_engine_create(&creation, &engine) == BTS_NAVIGATION_SUCCESS,
+    RgnNavigationEngineCreateInfo creation = RGN_NAVIGATION_ENGINE_CREATE_INFO_INIT;
+    RgnNavigationEngine* engine{};
+    require(rgn_navigation_engine_create(&creation, &engine) == RGN_NAVIGATION_SUCCESS,
             "prefix engine");
-    const std::unique_ptr<BtsNavigationEngine, decltype(&bts_navigation_engine_destroy)>
-        engineOwner{engine, &bts_navigation_engine_destroy};
-    BtsReservationSettings limits = BTS_RESERVATION_SETTINGS_INIT;
-    BtsReservations* table{};
-    require(bts_navigation_reservations_create(&limits, &table) == BTS_NAVIGATION_SUCCESS,
+    const std::unique_ptr<RgnNavigationEngine, decltype(&rgn_navigation_engine_destroy)>
+        engineOwner{engine, &rgn_navigation_engine_destroy};
+    RgnReservationSettings limits = RGN_RESERVATION_SETTINGS_INIT;
+    RgnReservations* table{};
+    require(rgn_navigation_reservations_create(&limits, &table) == RGN_NAVIGATION_SUCCESS,
             "prefix table");
-    const std::unique_ptr<BtsReservations, decltype(&bts_navigation_reservations_destroy)>
-        tableOwner{table, &bts_navigation_reservations_destroy};
-    BtsReservationRecoveryObservation observation{};
-    observation.observed = BTS_MOVEMENT_STATE_INIT;
-    BtsReservationRecoverySettings recovery = BTS_RESERVATION_RECOVERY_SETTINGS_INIT;
+    const std::unique_ptr<RgnReservations, decltype(&rgn_navigation_reservations_destroy)>
+        tableOwner{table, &rgn_navigation_reservations_destroy};
+    RgnReservationRecoveryObservation observation{};
+    observation.observed = RGN_MOVEMENT_STATE_INIT;
+    RgnReservationRecoverySettings recovery = RGN_RESERVATION_RECOVERY_SETTINGS_INIT;
     recovery.maximum_points = 2;
-    std::array<BtsTimedPoint, 2> points{};
-    BtsReservationRecoverySchedule schedule{};
-    BtsReservationRecoveryInfo info = BTS_RESERVATION_RECOVERY_INFO_INIT;
+    std::array<RgnTimedPoint, 2> points{};
+    RgnReservationRecoverySchedule schedule{};
+    RgnReservationRecoveryInfo info = RGN_RESERVATION_RECOVERY_INFO_INIT;
     const auto recover = [&] {
-        return bts_navigation_engine_recover_reservations(engine,
+        return rgn_navigation_engine_recover_reservations(engine,
                                                           table,
                                                           &observation,
                                                           1,
@@ -209,42 +209,42 @@ void brakingAbiPrefixes() {
                                                           points.size(),
                                                           &info);
     };
-    recovery.struct_size = offsetof(BtsReservationRecoverySettings, braking);
+    recovery.struct_size = offsetof(RgnReservationRecoverySettings, braking);
     recovery.braking = recovery.reserved3 = 99;
-    require(recover() == BTS_NAVIGATION_SUCCESS && info.path_status == BTS_PATH_INVALID_REQUEST,
+    require(recover() == RGN_NAVIGATION_SUCCESS && info.path_status == RGN_PATH_INVALID_REQUEST,
             "old recovery prefix ignores unavailable extension and reaches handle validation");
     recovery.struct_size += 4;
-    require(recover() == BTS_NAVIGATION_INVALID_ARGUMENT, "partial recovery extension refused");
+    require(recover() == RGN_NAVIGATION_INVALID_ARGUMENT, "partial recovery extension refused");
     recovery.struct_size = sizeof(recovery);
-    require(recover() == BTS_NAVIGATION_INVALID_ARGUMENT, "unknown recovery flags refused");
+    require(recover() == RGN_NAVIGATION_INVALID_ARGUMENT, "unknown recovery flags refused");
     recovery.braking = 1;
     recovery.reserved3 = 0;
-    require(recover() == BTS_NAVIGATION_SUCCESS, "full braking recovery extension accepted");
-    recovery.struct_size = offsetof(BtsReservationRecoverySettings, delay_departure);
+    require(recover() == RGN_NAVIGATION_SUCCESS, "full braking recovery extension accepted");
+    recovery.struct_size = offsetof(RgnReservationRecoverySettings, delay_departure);
     recovery.delay_departure = recovery.reserved4 = 99;
-    require(recover() == BTS_NAVIGATION_SUCCESS, "ABI 1.82 ignores the absent delay extension");
+    require(recover() == RGN_NAVIGATION_SUCCESS, "ABI 1.82 ignores the absent delay extension");
     recovery.struct_size += 4;
-    require(recover() == BTS_NAVIGATION_INVALID_ARGUMENT, "partial delay extension refused");
+    require(recover() == RGN_NAVIGATION_INVALID_ARGUMENT, "partial delay extension refused");
     recovery.struct_size = sizeof(recovery);
-    require(recover() == BTS_NAVIGATION_INVALID_ARGUMENT, "unknown delay flags refused");
+    require(recover() == RGN_NAVIGATION_INVALID_ARGUMENT, "unknown delay flags refused");
     recovery.delay_departure = 1;
     recovery.reserved4 = 0;
-    require(recover() == BTS_NAVIGATION_SUCCESS, "full departure delay extension accepted");
-    recovery.struct_size = offsetof(BtsReservationRecoverySettings, maximum_priority_orders);
+    require(recover() == RGN_NAVIGATION_SUCCESS, "full departure delay extension accepted");
+    recovery.struct_size = offsetof(RgnReservationRecoverySettings, maximum_priority_orders);
     recovery.maximum_priority_orders = 0;
-    require(recover() == BTS_NAVIGATION_SUCCESS, "ABI 1.84 ignores absent order quota");
+    require(recover() == RGN_NAVIGATION_SUCCESS, "ABI 1.84 ignores absent order quota");
     recovery.struct_size += 4;
-    require(recover() == BTS_NAVIGATION_INVALID_ARGUMENT, "partial order extension refused");
+    require(recover() == RGN_NAVIGATION_INVALID_ARGUMENT, "partial order extension refused");
     recovery.struct_size = sizeof(recovery);
-    require(recover() == BTS_NAVIGATION_INVALID_ARGUMENT, "zero order quota refused");
+    require(recover() == RGN_NAVIGATION_INVALID_ARGUMENT, "zero order quota refused");
     recovery.maximum_priority_orders = 2;
-    require(recover() == BTS_NAVIGATION_SUCCESS, "full priority extension accepted");
-    BtsTrafficSettings traffic = BTS_TRAFFIC_SETTINGS_INIT;
-    BtsTrafficInfo decision = BTS_TRAFFIC_INFO_INIT;
-    BtsReservationRecoveryInfo candidateInfo = BTS_RESERVATION_RECOVERY_INFO_INIT;
-    BtsReservationRecoverySchedule candidateSchedule{};
-    std::array<BtsTimedPoint, 2> candidatePoints{};
-    BtsReservationRecoveryBuffer current = BTS_RESERVATION_RECOVERY_BUFFER_INIT;
+    require(recover() == RGN_NAVIGATION_SUCCESS, "full priority extension accepted");
+    RgnTrafficSettings traffic = RGN_TRAFFIC_SETTINGS_INIT;
+    RgnTrafficInfo decision = RGN_TRAFFIC_INFO_INIT;
+    RgnReservationRecoveryInfo candidateInfo = RGN_RESERVATION_RECOVERY_INFO_INIT;
+    RgnReservationRecoverySchedule candidateSchedule{};
+    std::array<RgnTimedPoint, 2> candidatePoints{};
+    RgnReservationRecoveryBuffer current = RGN_RESERVATION_RECOVERY_BUFFER_INIT;
     current.schedules = &schedule;
     current.schedule_capacity = 1;
     current.points = points.data();
@@ -255,31 +255,31 @@ void brakingAbiPrefixes() {
     candidate.points = candidatePoints.data();
     candidate.info = &candidateInfo;
     const auto compare = [&] {
-        return bts_navigation_engine_reconsider_reservations(
+        return rgn_navigation_engine_reconsider_reservations(
             engine, table, &observation, 1, &traffic, &recovery, &current, &candidate, &decision);
     };
     info.failed_agent = candidateInfo.failed_agent = 919;
     for (auto* buffer : {&current, &candidate}) {
         buffer->point_capacity = 1;
-        require(compare() == BTS_NAVIGATION_BUDGET_EXCEEDED && info.failed_agent == 919
+        require(compare() == RGN_NAVIGATION_BUDGET_EXCEEDED && info.failed_agent == 919
                     && candidateInfo.failed_agent == 919,
                 "both traffic capacities checked before mutation or any output write");
         buffer->point_capacity = 2;
         buffer->struct_size = 8;
-        require(compare() == BTS_NAVIGATION_INVALID_ARGUMENT,
+        require(compare() == RGN_NAVIGATION_INVALID_ARGUMENT,
                 "partial traffic output descriptor refused");
         buffer->struct_size = sizeof(*buffer);
     }
-    require(compare() == BTS_NAVIGATION_SUCCESS && decision.decision == BTS_TRAFFIC_FAILED
-                && decision.status == BTS_PATH_INVALID_REQUEST,
+    require(compare() == RGN_NAVIGATION_SUCCESS && decision.decision == RGN_TRAFFIC_FAILED
+                && decision.status == RGN_PATH_INVALID_REQUEST,
             "traffic transport returns typed engine refusal");
-    BtsFormationSettings formation = BTS_FORMATION_SETTINGS_INIT;
-    BtsFormationInfo placement = BTS_FORMATION_INFO_INIT;
-    BtsFormationAssignment assignment{};
+    RgnFormationSettings formation = RGN_FORMATION_SETTINGS_INIT;
+    RgnFormationInfo placement = RGN_FORMATION_INFO_INIT;
+    RgnFormationAssignment assignment{};
     assignment.agent = 919;
-    BtsPluginTransform frame{{0, 0, 0}, {1, 0, 0}, {0, 0, 1}};
+    RgnPluginTransform frame{{0, 0, 0}, {1, 0, 0}, {0, 0, 1}};
     const auto form = [&](uint64_t capacity) {
-        return bts_navigation_engine_navigate_formation(engine,
+        return rgn_navigation_engine_navigate_formation(engine,
                                                         table,
                                                         &observation,
                                                         1,
@@ -297,17 +297,17 @@ void brakingAbiPrefixes() {
                                                         points.size(),
                                                         &info);
     };
-    require(form(0) == BTS_NAVIGATION_BUDGET_EXCEEDED && assignment.agent == 919,
+    require(form(0) == RGN_NAVIGATION_BUDGET_EXCEEDED && assignment.agent == 919,
             "formation capacity admitted before handle resolution or output writes");
-    require(form(1) == BTS_NAVIGATION_SUCCESS && placement.status == BTS_PATH_INVALID_REQUEST
-                && info.path_status == BTS_PATH_INVALID_REQUEST && assignment.agent == 919,
+    require(form(1) == RGN_NAVIGATION_SUCCESS && placement.status == RGN_PATH_INVALID_REQUEST
+                && info.path_status == RGN_PATH_INVALID_REQUEST && assignment.agent == 919,
             "formation transport returns typed failure without partial assignments");
-    BtsMotionScheduleSettings preview = BTS_MOTION_SCHEDULE_SETTINGS_INIT;
-    BtsMovementState terminal = BTS_MOVEMENT_STATE_INIT;
+    RgnMotionScheduleSettings preview = RGN_MOTION_SCHEDULE_SETTINGS_INIT;
+    RgnMovementState terminal = RGN_MOVEMENT_STATE_INIT;
     std::uint64_t count{}, steps{};
     std::uint32_t status{};
     const auto predict = [&] {
-        return bts_navigation_engine_reservation_trajectory(engine,
+        return rgn_navigation_engine_reservation_trajectory(engine,
                                                             &observation.agent,
                                                             &observation.observed,
                                                             &preview,
@@ -318,17 +318,17 @@ void brakingAbiPrefixes() {
                                                             &steps,
                                                             &status);
     };
-    preview.struct_size = offsetof(BtsMotionScheduleSettings, braking);
+    preview.struct_size = offsetof(RgnMotionScheduleSettings, braking);
     preview.braking = preview.reserved3 = 99;
-    require(predict() == BTS_NAVIGATION_SUCCESS && status == BTS_PATH_INVALID_REQUEST,
+    require(predict() == RGN_NAVIGATION_SUCCESS && status == RGN_PATH_INVALID_REQUEST,
             "old preview prefix remains readable");
     preview.struct_size += 4;
-    require(predict() == BTS_NAVIGATION_INVALID_ARGUMENT, "partial preview extension refused");
+    require(predict() == RGN_NAVIGATION_INVALID_ARGUMENT, "partial preview extension refused");
     preview.struct_size = sizeof(preview);
-    require(predict() == BTS_NAVIGATION_INVALID_ARGUMENT, "unknown preview flags refused");
+    require(predict() == RGN_NAVIGATION_INVALID_ARGUMENT, "unknown preview flags refused");
     preview.braking = 1;
     preview.reserved3 = 0;
-    require(predict() == BTS_NAVIGATION_SUCCESS, "full braking preview extension accepted");
+    require(predict() == RGN_NAVIGATION_SUCCESS, "full braking preview extension accepted");
 }
 } // namespace
 int main() {

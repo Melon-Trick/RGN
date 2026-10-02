@@ -1,8 +1,8 @@
-#include <beyond_the_stars/engine/streaming/chunk_world_assembler.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/world/spatial/spatial_math.h>
-#include <beyond_the_stars/world/streaming/navigation_chunk.h>
-#include <beyond_the_stars/world/volume/volume.h>
+#include <rgn/engine/streaming/chunk_world_assembler.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/world/spatial/spatial_math.h>
+#include <rgn/world/streaming/navigation_chunk.h>
+#include <rgn/world/volume/volume.h>
 
 #include <algorithm>
 #include <cmath>
@@ -14,7 +14,7 @@
 #include <tuple>
 #include <unordered_map>
 
-namespace beyond_the_stars::detail {
+namespace rgn::detail {
 namespace {
 
 std::uint8_t actualBoundaryFaces(const Volume& volume, Int3 coordinate) noexcept {
@@ -112,4 +112,4 @@ assembleChunkWorld(std::span<const std::shared_ptr<NavigationChunk>> chunks,
     return result;
 }
 
-} // namespace beyond_the_stars::detail
+} // namespace rgn::detail

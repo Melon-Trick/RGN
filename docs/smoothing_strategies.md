@@ -16,10 +16,10 @@ intérieurs. Exemple volontairement simple : rapprocher chaque point intérieur
 du milieu de ses voisins, en bornant son déplacement.
 
 ```cpp
-#include <beyond_the_stars/motion/trajectory/smoothing_strategy.h>
-#include <beyond_the_stars/motion/trajectory/smoothing_settings.h>
+#include <rgn/motion/trajectory/smoothing_strategy.h>
+#include <rgn/motion/trajectory/smoothing_settings.h>
 
-using namespace beyond_the_stars;
+using namespace rgn;
 SmoothingSettings smoothing;
 smoothing.strategy = std::make_shared<const SmoothingStrategy>(
     [](const SmoothingContext& context, std::span<Vec3> output) {
@@ -50,7 +50,7 @@ try (var agent = engine.agent(a -> a.flight().smoothing(s -> s
 }
 ```
 
-Importer `fr.vriege.beyondthestar.navigation.trajectory.SmoothingMode`.
+Importer `fr.vriege.rgn.navigation.trajectory.SmoothingMode`.
 Pour les appels directs, `SmoothingConfig.defaults().withStrategy(callback)`
 fonctionne avec `NavigationVolume.createTrajectory` et
 `MovementController.setTrajectory`. `withStrategy(null)` restaure l'optimiseur
@@ -92,21 +92,21 @@ SURF-001 ne deviennent pas disponibles grâce à cette stratégie.
 ## ABI et ownership
 
 La table C compte **146 fonctions**, 1 200 octets sur 64 bits. Les quatre ajouts :
-`bts_smoothing_strategy_create`, `bts_smoothing_strategy_destroy`,
-`bts_navigation_trajectory_create_custom` et
-`bts_movement_controller_set_trajectory_custom`.
+`rgn_smoothing_strategy_create`, `rgn_smoothing_strategy_destroy`,
+`rgn_navigation_trajectory_create_custom` et
+`rgn_movement_controller_set_trajectory_custom`.
 
-`BtsSmoothingStrategySettings` fait 40 octets ; son contexte emprunté fait 80.
+`RgnSmoothingStrategySettings` fait 40 octets ; son contexte emprunté fait 80.
 Le callback écrit dans un tableau de `knot_count` positions initialisées depuis
 le chemin. Il ne conserve aucun pointeur emprunté après son retour. `retain` et
 `release` sont appariés et requis pour un `user_data` non nul ; aucune exception
 ne traverse le C. Détruire le handle initial laisse vivants les propriétaires
 natifs qui l'ont retenu.
 
-`BtsMovementControllerSettings.custom_smoothing` est un appendice optionnel à
+`RgnMovementControllerSettings.custom_smoothing` est un appendice optionnel à
 l'offset 144 : taille totale 152 octets. Le préfixe historique de 144 octets
 ignore cet appendice ; un appendice tronqué est refusé. Les structures embarquées
-`BtsMotionPlanSettings` et `BtsSmoothingSettings` gardent leurs tailles et offsets.
+`RgnMotionPlanSettings` et `RgnSmoothingSettings` gardent leurs tailles et offsets.
 Les appels directs configurés antérieurs délèguent au même chemin avec un handle nul.
 
 Java partage désormais le registre de rétention avec les politiques de recherche.

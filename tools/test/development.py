@@ -71,7 +71,7 @@ def automatic_scope(paths):
 
 def select_tests(catalog, suffixes):
     names = {test["name"] for test in catalog["tests"]}
-    selected = names if suffixes is None else {f"beyond-the-stars.{suffix}" for suffix in suffixes}
+    selected = names if suffixes is None else {f"rgn.{suffix}" for suffix in suffixes}
     missing = selected - names
     if missing:
         raise ValueError(f"Required CTest contracts missing: {sorted(missing)}")
@@ -98,7 +98,7 @@ def native_steps(args, scope, report):
     if Path(config["CMAKE_HOME_DIRECTORY"]).resolve() != ROOT:
         raise ValueError("Build belongs to another checkout")
     report.data["configuration"] = {key: value for key, value in config.items()
-                                    if key.startswith(("CMAKE_", "BEYONDTHESTARS_"))}
+                                    if key.startswith(("CMAKE_", "RGN_"))}
     command = [cmake, "--build", build, "--config", args.configuration, "--parallel", args.jobs]
     if scope["targets"] is not None:
         command.extend(["--target", *scope["targets"]])
@@ -123,14 +123,14 @@ def java_steps(args, report):
     build = args.build.resolve()
     library = args.library
     if library is None:
-        candidates = [path for path in (build / "native").rglob("*beyond_the_stars_c.*")
+        candidates = [path for path in (build / "native").rglob("*rgn_c.*")
                       if path.suffix in (".dll", ".so", ".dylib")]
         if len(candidates) != 1:
             raise ValueError("Specify --library (no unique native shared library)")
         library = candidates[0]
     layout = args.layout_tool
     if layout is None:
-        candidates = list((build / "native/tests").rglob("beyond-the-stars.java-abi-layout" +
+        candidates = list((build / "native/tests").rglob("rgn.java-abi-layout" +
                                                                       (".exe" if os.name == "nt" else "")))
         if len(candidates) != 1:
             raise ValueError("Specify --layout-tool (no unique ABI probe)")
@@ -138,8 +138,8 @@ def java_steps(args, report):
     wrapper = ROOT / "bindings/java" / ("gradlew.bat" if os.name == "nt" else "gradlew")
     # nativeTest already exists. One Gradle graph compiles once, reuses inputs and runs the full FFM suite.
     command = [wrapper, "-p", ROOT / "bindings/java", "--console=plain", "check", "nativeTest",
-               f"-Dbeyondthestars.native.library={library.resolve()}",
-               f"-Dbeyondthestars.native.abi.layout.tool={layout.resolve()}"]
+               f"-Drgn.native.library={library.resolve()}",
+               f"-Drgn.native.abi.layout.tool={layout.resolve()}"]
     if args.publication:
         command.extend(["build", "verifyPublication"])
     report.run("java", command, args.timeout)

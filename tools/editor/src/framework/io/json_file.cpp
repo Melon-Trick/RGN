@@ -3,9 +3,9 @@
 #include <stdexcept>
 #include <system_error>
 
-#include <bts_editor/framework/io/json_file.h>
 #include <nlohmann/json.hpp>
 #include <nlohmann/json_fwd.hpp>
+#include <rgn_editor/framework/io/json_file.h>
 #ifdef _WIN32
     // Windows umbrella types must precede the declaration header.
     // clang-format off
@@ -15,7 +15,7 @@
 // clang-format on
 #endif
 
-namespace bts_editor {
+namespace rgn_editor {
 void writeJson(const nlohmann::json& data, const std::filesystem::path& path) {
     auto temporary = path;
     temporary += ".tmp";
@@ -40,4 +40,4 @@ void writeJson(const nlohmann::json& data, const std::filesystem::path& path) {
     std::filesystem::rename(temporary, path);
 #endif
 }
-} // namespace bts_editor
+} // namespace rgn_editor

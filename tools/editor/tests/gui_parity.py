@@ -61,7 +61,7 @@ def main():
     binaries = {
         name: args.build_directory.resolve()
         / "tools/editor"
-        / ("beyond-the-stars.editor" + tail + suffix)
+        / ("rgn.editor" + tail + suffix)
         for name, tail in (("gui", ""), ("headless", "-report"))
     }
     catalog = json.loads(args.manifest.read_text(encoding="utf-8"))["maps"]

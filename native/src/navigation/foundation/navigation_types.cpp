@@ -1,5 +1,5 @@
-#include <beyond_the_stars/framework/hashing/hash_mix.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <rgn/framework/hashing/hash_mix.h>
+#include <rgn/navigation/foundation/navigation_types.h>
 
 #include <algorithm>
 #include <array>
@@ -9,7 +9,7 @@
 #include <cstdlib>
 #include <utility>
 
-namespace beyond_the_stars {
+namespace rgn {
 
 bool Vec3::finite() const noexcept {
     return std::isfinite(x) && std::isfinite(y) && std::isfinite(z);
@@ -103,4 +103,4 @@ SegmentAabbIntersection intersectSegmentAabb(Vec3 start, Vec3 end, const Aabb& b
     return {true, entry, exit};
 }
 
-} // namespace beyond_the_stars
+} // namespace rgn

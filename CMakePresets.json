@@ -13,11 +13,11 @@
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Debug",
         "CMAKE_EXPORT_COMPILE_COMMANDS": true,
-        "BEYONDTHESTARS_NATIVE_BUILD_BENCHMARKS": true,
-        "BEYONDTHESTARS_NATIVE_BUILD_TESTS": true,
-        "BEYONDTHESTARS_NATIVE_ENABLE_AVOIDANCE": true,
-        "BEYONDTHESTARS_NATIVE_ENABLE_GROUND": true,
-        "BEYONDTHESTARS_NATIVE_INSTALL": true
+        "RGN_NATIVE_BUILD_BENCHMARKS": true,
+        "RGN_NATIVE_BUILD_TESTS": true,
+        "RGN_NATIVE_ENABLE_AVOIDANCE": true,
+        "RGN_NATIVE_ENABLE_GROUND": true,
+        "RGN_NATIVE_INSTALL": true
       }
     },
     {
@@ -32,10 +32,10 @@
       "inherits": "native-dev",
       "binaryDir": "${sourceDir}/build/${hostSystemName}/lint",
       "cacheVariables": {
-        "BEYONDTHESTARS_ENABLE_CLANG_TIDY": true,
-        "BEYONDTHESTARS_BUILD_LAB": false,
-        "BEYONDTHESTARS_NATIVE_BUILD_TOOLS": true,
-        "BEYONDTHESTARS_NATIVE_INSTALL": false
+        "RGN_ENABLE_CLANG_TIDY": true,
+        "RGN_BUILD_LAB": false,
+        "RGN_NATIVE_BUILD_TOOLS": true,
+        "RGN_NATIVE_INSTALL": false
       }
     },
     {
@@ -45,13 +45,13 @@
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "RelWithDebInfo",
         "CMAKE_EXPORT_COMPILE_COMMANDS": true,
-        "BEYONDTHESTARS_BUILD_LAB": true,
-        "BEYONDTHESTARS_NATIVE_BUILD_BENCHMARKS": true,
-        "BEYONDTHESTARS_NATIVE_BUILD_TESTS": true,
-        "BEYONDTHESTARS_NATIVE_BUILD_TOOLS": true,
-        "BEYONDTHESTARS_NATIVE_ENABLE_AVOIDANCE": true,
-        "BEYONDTHESTARS_NATIVE_ENABLE_GROUND": true,
-        "BEYONDTHESTARS_NATIVE_INSTALL": false
+        "RGN_BUILD_LAB": true,
+        "RGN_NATIVE_BUILD_BENCHMARKS": true,
+        "RGN_NATIVE_BUILD_TESTS": true,
+        "RGN_NATIVE_BUILD_TOOLS": true,
+        "RGN_NATIVE_ENABLE_AVOIDANCE": true,
+        "RGN_NATIVE_ENABLE_GROUND": true,
+        "RGN_NATIVE_INSTALL": false
       }
     },
     {
@@ -60,12 +60,12 @@
       "binaryDir": "${sourceDir}/build/${hostSystemName}/native-minimal",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
-        "BEYONDTHESTARS_NATIVE_BUILD_BENCHMARKS": false,
-        "BEYONDTHESTARS_NATIVE_BUILD_TESTS": true,
-        "BEYONDTHESTARS_NATIVE_BUILD_TOOLS": false,
-        "BEYONDTHESTARS_NATIVE_ENABLE_AVOIDANCE": false,
-        "BEYONDTHESTARS_NATIVE_ENABLE_GROUND": false,
-        "BEYONDTHESTARS_NATIVE_INSTALL": true
+        "RGN_NATIVE_BUILD_BENCHMARKS": false,
+        "RGN_NATIVE_BUILD_TESTS": true,
+        "RGN_NATIVE_BUILD_TOOLS": false,
+        "RGN_NATIVE_ENABLE_AVOIDANCE": false,
+        "RGN_NATIVE_ENABLE_GROUND": false,
+        "RGN_NATIVE_INSTALL": true
       }
     },
     {
@@ -74,9 +74,9 @@
       "inherits": "native-minimal",
       "binaryDir": "${sourceDir}/build/${hostSystemName}/native-benchmark",
       "cacheVariables": {
-        "BEYONDTHESTARS_NATIVE_BUILD_BENCHMARKS": true,
-        "BEYONDTHESTARS_NATIVE_BUILD_TESTS": false,
-        "BEYONDTHESTARS_NATIVE_INSTALL": false
+        "RGN_NATIVE_BUILD_BENCHMARKS": true,
+        "RGN_NATIVE_BUILD_TESTS": false,
+        "RGN_NATIVE_INSTALL": false
       }
     },
     {
@@ -85,13 +85,13 @@
       "binaryDir": "${sourceDir}/build/${hostSystemName}/native-performance",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
-        "BEYONDTHESTARS_NATIVE_BUILD_BENCHMARKS": true,
-        "BEYONDTHESTARS_NATIVE_BUILD_TESTS": false,
-        "BEYONDTHESTARS_NATIVE_BUILD_TOOLS": true,
-        "BEYONDTHESTARS_NATIVE_ENABLE_AVOIDANCE": true,
-        "BEYONDTHESTARS_NATIVE_ENABLE_GROUND": true,
-        "BEYONDTHESTARS_NATIVE_VERIFY_BENCHMARKS": true,
-        "BEYONDTHESTARS_NATIVE_INSTALL": false
+        "RGN_NATIVE_BUILD_BENCHMARKS": true,
+        "RGN_NATIVE_BUILD_TESTS": false,
+        "RGN_NATIVE_BUILD_TOOLS": true,
+        "RGN_NATIVE_ENABLE_AVOIDANCE": true,
+        "RGN_NATIVE_ENABLE_GROUND": true,
+        "RGN_NATIVE_VERIFY_BENCHMARKS": true,
+        "RGN_NATIVE_INSTALL": false
       }
     },
     {
@@ -106,7 +106,7 @@
       },
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "RelWithDebInfo",
-        "BEYONDTHESTARS_ENABLE_PROFILING": true
+        "RGN_ENABLE_PROFILING": true
       }
     },
     {
@@ -116,13 +116,13 @@
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
         "CMAKE_EXPORT_COMPILE_COMMANDS": true,
-        "BEYONDTHESTARS_BUILD_LAB": true,
-        "BEYONDTHESTARS_NATIVE_BUILD_BENCHMARKS": false,
-        "BEYONDTHESTARS_NATIVE_BUILD_TESTS": true,
-        "BEYONDTHESTARS_NATIVE_BUILD_TOOLS": false,
-        "BEYONDTHESTARS_NATIVE_ENABLE_AVOIDANCE": true,
-        "BEYONDTHESTARS_NATIVE_ENABLE_GROUND": true,
-        "BEYONDTHESTARS_NATIVE_INSTALL": false
+        "RGN_BUILD_LAB": true,
+        "RGN_NATIVE_BUILD_BENCHMARKS": false,
+        "RGN_NATIVE_BUILD_TESTS": true,
+        "RGN_NATIVE_BUILD_TOOLS": false,
+        "RGN_NATIVE_ENABLE_AVOIDANCE": true,
+        "RGN_NATIVE_ENABLE_GROUND": true,
+        "RGN_NATIVE_INSTALL": false
       }
     },
     {
@@ -132,13 +132,13 @@
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
         "CMAKE_EXPORT_COMPILE_COMMANDS": true,
-        "BEYONDTHESTARS_BUILD_EDITOR": true,
-        "BEYONDTHESTARS_BUILD_LAB": false,
-        "BEYONDTHESTARS_NATIVE_ENABLE_GROUND": true,
-        "BEYONDTHESTARS_NATIVE_ENABLE_AVOIDANCE": true,
-        "BEYONDTHESTARS_NATIVE_BUILD_TESTS": true,
-        "BEYONDTHESTARS_NATIVE_BUILD_BENCHMARKS": false,
-        "BEYONDTHESTARS_NATIVE_INSTALL": false
+        "RGN_BUILD_EDITOR": true,
+        "RGN_BUILD_LAB": false,
+        "RGN_NATIVE_ENABLE_GROUND": true,
+        "RGN_NATIVE_ENABLE_AVOIDANCE": true,
+        "RGN_NATIVE_BUILD_TESTS": true,
+        "RGN_NATIVE_BUILD_BENCHMARKS": false,
+        "RGN_NATIVE_INSTALL": false
       }
     },
     {
@@ -147,8 +147,8 @@
       "displayName": "Editor runner without graphics or desktop dependencies",
       "binaryDir": "${sourceDir}/build/${hostSystemName}/editor-headless",
       "cacheVariables": {
-        "BEYONDTHESTARS_BUILD_EDITOR": false,
-        "BEYONDTHESTARS_BUILD_EDITOR_HEADLESS": true
+        "RGN_BUILD_EDITOR": false,
+        "RGN_BUILD_EDITOR_HEADLESS": true
       }
     },
     {
@@ -156,7 +156,7 @@
       "inherits": "editor",
       "binaryDir": "${sourceDir}/build/${hostSystemName}/editor-lint",
       "cacheVariables": {
-        "BEYONDTHESTARS_ENABLE_CLANG_TIDY": true
+        "RGN_ENABLE_CLANG_TIDY": true
       }
     }
   ],
@@ -197,7 +197,7 @@
       "name": "lab",
       "configurePreset": "lab",
       "targets": [
-        "beyond-the-stars.lab"
+        "rgn.lab"
       ]
     },
     {
@@ -205,8 +205,8 @@
       "configurePreset": "editor",
       "configuration": "Release",
       "targets": [
-        "beyond-the-stars.editor",
-        "beyond-the-stars.editor-tests"
+        "rgn.editor",
+        "rgn.editor-tests"
       ]
     }
   ],

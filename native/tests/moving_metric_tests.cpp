@@ -1,10 +1,10 @@
-#include <beyond_the_stars/framework/memory/retained_memory_budget.h>
-#include <beyond_the_stars/motion/control/moving_formation_metric.h>
-#include <beyond_the_stars/motion/control/moving_formation_work.h>
-#include <beyond_the_stars/motion/control/navigation_moving_formation.h>
-#include <beyond_the_stars/planning/core/query_failure.h>
-#include <beyond_the_stars/planning/core/query_options.h>
-#include <beyond_the_stars/world/geometry/trajectory_constraint.h>
+#include <rgn/framework/memory/retained_memory_budget.h>
+#include <rgn/motion/control/moving_formation_metric.h>
+#include <rgn/motion/control/moving_formation_work.h>
+#include <rgn/motion/control/navigation_moving_formation.h>
+#include <rgn/planning/core/query_failure.h>
+#include <rgn/planning/core/query_options.h>
+#include <rgn/world/geometry/trajectory_constraint.h>
 
 #include <array>
 #include <cstddef>
@@ -14,8 +14,8 @@
 #include <limits>
 #include <memory>
 #include <stdexcept>
-using namespace beyond_the_stars;
-using namespace beyond_the_stars::moving_formation_detail;
+using namespace rgn;
+using namespace rgn::moving_formation_detail;
 namespace {
 void require(bool ok, const char* why) {
     if (!ok)

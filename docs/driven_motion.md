@@ -9,7 +9,7 @@ Un refus ou une exception restaure les curseurs et la progression du contrôleur
 ## Configuration C++ et Java
 
 ```cpp
-#include <beyond_the_stars/motion/control/driven_motion_setup.h>
+#include <rgn/motion/control/driven_motion_setup.h>
 
 auto policy = drivenSettings([](auto& s) {
     s.driver([](auto& d) { d.horizon(.25F).predictionSteps(4).sweeps(2); })
@@ -33,8 +33,8 @@ var proposal = controller.reservedDrive(model, observed, dt, policy, binding);
 
 Java expose aussi `controller.drive(...)`, les surcharges prenant une lambda
 de configuration et `table.recoverDriven(observations, settings -> ...)`.
-L’ABI C expose `bts_driven_step`, `bts_driven_schedule`,
-`bts_driven_reserved_step` et `bts_driven_recover`. Les mêmes modèles natifs ou
+L’ABI C expose `rgn_driven_step`, `rgn_driven_schedule`,
+`rgn_driven_reserved_step` et `rgn_driven_recover`. Les mêmes modèles natifs ou
 callbacks sont utilisables ; Java ne réimplémente ni solveur ni intégration.
 
 ## Observation et exécution
@@ -127,7 +127,7 @@ rejeu doivent être identiques ; l’hôte reste propriétaire du corps et du te
 L’arbitrage automatique individuel utilise aussi le modèle pour ses deux candidats.
 
 L’ABI ajoute `engine_driven_step/schedule` et les cinq opérations
-`engine_model_*`, avec `BtsReservationModelObservation`. Son pointeur `dynamics`
+`engine_model_*`, avec `RgnReservationModelObservation`. Son pointeur `dynamics`
 peut être nul pour un membre cinématique. Les anciens points d’entrée restent
 compatibles. Java choisit la représentation adaptée au groupe et garde tous les
 modèles empruntés jusqu’au retour natif, y compris pendant leurs callbacks.
@@ -168,7 +168,7 @@ Java expose `DrivenSetup.actions(DrivenActionPredictor)` et conserve l'ancien
 constructeur `DrivenConfig`. Les callbacks peuvent être simultanés sur les
 workers de formation ; leurs propriétaires vivent jusqu'à la jonction et leurs
 exceptions ne contaminent pas l'appel suivant. L'ABI 1.115 ajoute deux pointeurs
-en fin de `BtsDrivenSettings`, sans changer `BtsDrivenInput` ni les tableaux
+en fin de `RgnDrivenSettings`, sans changer `RgnDrivenInput` ni les tableaux
 d'observations. Le préfixe historique de 104 octets reste accepté, tandis qu'une
 extension partielle est refusée.
 
@@ -226,7 +226,7 @@ communs. Une action engagée diffère l'arbitrage. Annulation et générations s
 recontrôlées avant d'installer le candidat, sans changer l'identité de requête.
 Studio utilise `compareTrafficForecasts` sur deux horaires capturés avec leurs
 provenances par arête, puis conserve ou échange la session d'actions complète.
-La C ABI expose `bts_traffic_compare_forecasts` et Java
+La C ABI expose `rgn_traffic_compare_forecasts` et Java
 `RetainedQueryPolicy.compareTrafficForecasts`, avec contrôle d'exécution partagé.
 Ce comparateur ne crée aucune réservation ; le consommateur certifie la physique
 de ses actions et revalide les générations avant de changer de trajet.

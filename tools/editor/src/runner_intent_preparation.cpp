@@ -1,16 +1,16 @@
-#include <beyond_the_stars/motion/avoidance/prepared_avoidance_intents.h>
+#include <rgn/motion/avoidance/prepared_avoidance_intents.h>
 
 #include <atomic>
 #include <memory>
 
-#include <bts_editor/avoidance_intents.h>
-#include <bts_editor/runner_intent_preparation.h>
+#include <rgn_editor/avoidance_intents.h>
+#include <rgn_editor/runner_intent_preparation.h>
 
-#include "beyond_the_stars/motion/avoidance/physical_avoidance_intents.h"
-#include "bts_editor/runner.h"
-#include "bts_editor/scene/document.h"
-namespace bts_editor {
-using namespace beyond_the_stars;
+#include "rgn/motion/avoidance/physical_avoidance_intents.h"
+#include "rgn_editor/runner.h"
+#include "rgn_editor/scene/document.h"
+namespace rgn_editor {
+using namespace rgn;
 AvoidanceIntentResult
 RunnerIntentPreparation::prepare(Runner& runner,
                                  const Document& document,
@@ -44,4 +44,4 @@ RunnerIntentPreparation::prepare(Runner& runner,
         result.status = AvoidanceIntentStatus::stale;
     return result;
 }
-} // namespace bts_editor
+} // namespace rgn_editor

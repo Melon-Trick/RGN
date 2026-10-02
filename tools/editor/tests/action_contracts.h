@@ -1,17 +1,17 @@
 #pragma once
-#include <bts_editor/reporting/report_io.h>
-#include <bts_editor/scene/scene_io.h>
 #include <algorithm>
 #include <filesystem>
 #include <iostream>
 
-#include <bts_editor/runner.h>
+#include <rgn_editor/reporting/report_io.h>
+#include <rgn_editor/runner.h>
+#include <rgn_editor/scene/scene_io.h>
 
 #include "assertions.h"
 
 namespace editor_tests {
-inline bts_editor::Document ladderScene(bts_editor::ObjectTraversal kind) {
-    using namespace bts_editor;
+inline rgn_editor::Document ladderScene(rgn_editor::ObjectTraversal kind) {
+    using namespace rgn_editor;
     Document scene(InitialScene::empty);
     scene.replaceGeometry(
         {{{-6, -6, 0}, {6, -6, 0}, {6, 6, 0}}, {{-6, -6, 0}, {6, 6, 0}, {-6, 6, 0}}});
@@ -36,8 +36,8 @@ inline bts_editor::Document ladderScene(bts_editor::ObjectTraversal kind) {
     scene.view.visible[static_cast<std::size_t>(Layer::links)] = true;
     return scene;
 }
-inline std::size_t completeActions(bts_editor::Runner& runner, const bts_editor::Document& scene) {
-    using namespace bts_editor;
+inline std::size_t completeActions(rgn_editor::Runner& runner, const rgn_editor::Document& scene) {
+    using namespace rgn_editor;
     for (int step = 0; step < 2400 && runner.report().navigation() == RunVerdict::running; ++step) {
         if (!runner.step(scene) || runner.report().failed()) {
             const auto& failure = runner.report().agents.front().failure;
@@ -56,7 +56,7 @@ inline std::size_t completeActions(bts_editor::Runner& runner, const bts_editor:
     return runner.report().steps;
 }
 inline void actionContracts(const std::filesystem::path& output) {
-    using namespace bts_editor;
+    using namespace rgn_editor;
     for (const auto kind : {ObjectTraversal::ladder, ObjectTraversal::climb}) {
         for (const auto body : {BodyKind::capsule, BodyKind::box}) {
             auto scene = ladderScene(kind);

@@ -1,4 +1,4 @@
-#include <beyond_the_stars/framework/memory/retained_memory_budget.h>
+#include <rgn/framework/memory/retained_memory_budget.h>
 
 #include <cstddef>
 #include <limits>
@@ -7,7 +7,7 @@
 #include <unordered_map>
 #include <utility>
 
-namespace beyond_the_stars {
+namespace rgn {
 
 struct RetainedMemoryBudget::SharedPayloadState {
     struct Entry {
@@ -104,4 +104,4 @@ std::size_t RetainedMemoryBudget::sharedPayloadCount() const {
     return sharedPayloads_->entries.size();
 }
 
-} // namespace beyond_the_stars
+} // namespace rgn

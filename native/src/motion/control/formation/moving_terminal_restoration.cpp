@@ -1,18 +1,18 @@
-#include <beyond_the_stars/motion/control/moving_formation_failure.h>
-#include <beyond_the_stars/motion/control/moving_formation_modes.h>
-#include <beyond_the_stars/motion/control/moving_formation_work.h>
-#include <beyond_the_stars/motion/control/moving_progress_execution.h>
-#include <beyond_the_stars/motion/control/navigation_moving_formation.h>
-#include <beyond_the_stars/navigation/foundation/navigation_transform.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/coordination/navigation_formation.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/planning/core/query_failure.h>
+#include <rgn/motion/control/moving_formation_failure.h>
+#include <rgn/motion/control/moving_formation_modes.h>
+#include <rgn/motion/control/moving_formation_work.h>
+#include <rgn/motion/control/moving_progress_execution.h>
+#include <rgn/motion/control/navigation_moving_formation.h>
+#include <rgn/navigation/foundation/navigation_transform.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/coordination/navigation_formation.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/query_failure.h>
 
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
-namespace beyond_the_stars::moving_formation_detail {
+namespace rgn::moving_formation_detail {
 namespace {
 // This is a transaction on an unpublished, already certified result. Every track has
 // the same point count. Failed scratch may retain capacity, which stays on its ledger;
@@ -117,4 +117,4 @@ void restoreTerminal(Work& work, const NavigationTransform& frame) {
         }
     }
 }
-} // namespace beyond_the_stars::moving_formation_detail
+} // namespace rgn::moving_formation_detail

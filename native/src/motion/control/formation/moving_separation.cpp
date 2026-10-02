@@ -1,5 +1,5 @@
-#include <beyond_the_stars/motion/control/formation_motion_validation.h>
-#include <beyond_the_stars/motion/control/moving_formation_work.h>
+#include <rgn/motion/control/formation_motion_validation.h>
+#include <rgn/motion/control/moving_formation_work.h>
 
 #include <algorithm>
 #include <array>
@@ -9,11 +9,11 @@
 #include <optional>
 #include <span>
 
-#include "beyond_the_stars/motion/control/formation_separation_workspace.h"
-#include "beyond_the_stars/navigation/foundation/navigation_types.h"
-#include "beyond_the_stars/planning/core/navigation_pathing_types.h"
+#include "rgn/motion/control/formation_separation_workspace.h"
+#include "rgn/navigation/foundation/navigation_types.h"
+#include "rgn/planning/core/navigation_pathing_types.h"
 
-namespace beyond_the_stars::moving_formation_detail {
+namespace rgn::moving_formation_detail {
 namespace {
 Vec3 offset(const Work& work, const FormationSweepInput& input, std::size_t member) {
     return input.offsets.empty() ? work.agents[member].reservationOffset : input.offsets[member];
@@ -130,4 +130,4 @@ void Work::certifySeparation(std::span<const Vec3> from, std::span<const Vec3> t
         fail(PathStatus::noPath, Reason::separation);
     }
 }
-} // namespace beyond_the_stars::moving_formation_detail
+} // namespace rgn::moving_formation_detail

@@ -1,10 +1,10 @@
-#include <beyond_the_stars/motion/following/navigation_progress_monitor.h>
+#include <rgn/motion/following/navigation_progress_monitor.h>
 
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
 
-namespace beyond_the_stars {
+namespace rgn {
 
 bool NavigationProgressMonitorSettings::valid() const noexcept {
     return std::isfinite(minimumProgressDistance) && minimumProgressDistance > 0.0F
@@ -84,4 +84,4 @@ NavigationProgressSnapshot NavigationProgressMonitor::snapshot() const noexcept 
             pathPointIndex_};
 }
 
-} // namespace beyond_the_stars
+} // namespace rgn

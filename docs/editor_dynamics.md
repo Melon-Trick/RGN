@@ -19,8 +19,8 @@ aucun hôte n'a enregistré de modèle.
 ```cpp
 auto models = std::make_shared<NavigationMotionModelRegistry>();
 models->registerModel(NavigationMotionModelId::fromName("host.hovercraft"), myModel);
-bts_editor::Runner runner(models);
-document.actors[0].dynamics.kind = bts_editor::DynamicsKind::registered;
+rgn_editor::Runner runner(models);
+document.actors[0].dynamics.kind = rgn_editor::DynamicsKind::registered;
 document.actors[0].dynamics.modelName = "host.hovercraft";
 runner.rebuild(document);
 ```
@@ -78,7 +78,7 @@ l'unification des contrats et du transport C++/C/Java.
 
 ## Validation
 
-`beyond-the-stars.editor-dynamics` couvre véhicules aller/retour, déplacement
+`rgn.editor-dynamics` couvre véhicules aller/retour, déplacement
 vertical 6-DoF aller/retour, commandes faibles, égalité de la pose publiée avec
 le modèle natif, modèle personnalisé, rétention après désinscription, build GUI,
 persistance, scène historique, modèle absent/invalide, collision multi-acteurs

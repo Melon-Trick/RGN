@@ -1,13 +1,13 @@
-#include <beyond_the_stars/engine/session/navigation_service.h>
-#include <beyond_the_stars/engine/session/navigation_service_state.h>
-#include <beyond_the_stars/motion/actions/navigation_action_system.h>
-#include <beyond_the_stars/motion/control/navigation_driven_motion.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <rgn/engine/session/navigation_service.h>
+#include <rgn/engine/session/navigation_service_state.h>
+#include <rgn/motion/actions/navigation_action_system.h>
+#include <rgn/motion/control/navigation_driven_motion.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
 
 #include <cmath>
 #include <utility>
 
-namespace beyond_the_stars {
+namespace rgn {
 NavigationServiceOutput NavigationService::drive(NavigationAgentHandle agent,
                                                  const NavigationDrivenForecast& observed,
                                                  float deltaTime) {
@@ -79,4 +79,4 @@ NavigationServiceOutput NavigationService::drive(NavigationAgentHandle agent,
                                              0};
     return result;
 }
-} // namespace beyond_the_stars
+} // namespace rgn

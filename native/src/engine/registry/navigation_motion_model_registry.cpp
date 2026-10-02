@@ -1,5 +1,5 @@
-#include <beyond_the_stars/engine/registry/navigation_motion_model_registry.h>
-#include <beyond_the_stars/motion/models/navigation_motion_model.h>
+#include <rgn/engine/registry/navigation_motion_model_registry.h>
+#include <rgn/motion/models/navigation_motion_model.h>
 
 #include <algorithm>
 #include <cstdint>
@@ -10,7 +10,7 @@
 #include <utility>
 #include <vector>
 
-namespace beyond_the_stars {
+namespace rgn {
 struct NavigationMotionModelRegistry::Implementation {
     mutable std::shared_mutex mutex;
     std::unordered_map<std::uint64_t, std::shared_ptr<const INavigationMotionModel>> models;
@@ -71,4 +71,4 @@ void NavigationMotionModelRegistry::clear() {
         retired.swap(implementation_->models);
     }
 }
-} // namespace beyond_the_stars
+} // namespace rgn

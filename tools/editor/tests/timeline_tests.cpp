@@ -3,13 +3,13 @@
 #include <iostream>
 #include <vector>
 
-#include <bts_editor/actors/runtime/actor_state.h>
-#include <bts_editor/timeline/run_timeline.h>
+#include <rgn_editor/actors/runtime/actor_state.h>
+#include <rgn_editor/timeline/run_timeline.h>
 
 #include "assertions.h"
 
 int main() {
-    using namespace bts_editor;
+    using namespace rgn_editor;
     using editor_tests::require;
     try {
         RunTimeline timeline;

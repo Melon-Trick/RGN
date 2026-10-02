@@ -1,11 +1,11 @@
-#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/core/navigation_corridor.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/planning/core/volume_corridor_capture.h>
-#include <beyond_the_stars/planning/search/path_query.h>
-#include <beyond_the_stars/world/raycasting/navigation_raycaster.h>
-#include <beyond_the_stars/world/volume/volume.h>
+#include <rgn/navigation/foundation/navigation_domain.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/navigation_corridor.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/volume_corridor_capture.h>
+#include <rgn/planning/search/path_query.h>
+#include <rgn/world/raycasting/navigation_raycaster.h>
+#include <rgn/world/volume/volume.h>
 
 #include <array>
 #include <cmath>
@@ -15,7 +15,7 @@
 #include <optional>
 #include <utility>
 
-namespace beyond_the_stars::pathfinding_detail {
+namespace rgn::pathfinding_detail {
 
 PathStatus captureVolumeCorridor(const Volume& volume, Path& path, const QueryOptions& options) {
     const auto maximumCells = options.postProcessing.maximumCorridorCells;
@@ -105,4 +105,4 @@ PathStatus captureVolumeCorridor(const Volume& volume, Path& path, const QueryOp
     return PathStatus::success;
 }
 
-} // namespace beyond_the_stars::pathfinding_detail
+} // namespace rgn::pathfinding_detail

@@ -2,18 +2,18 @@
 #include <cstddef>
 #include <exception>
 
-#include <bts_editor/scene/terrain/terrain_brush.h>
+#include <rgn_editor/scene/terrain/terrain_brush.h>
 
-#include "bts_editor/actors/definition.h"
-#include "bts_editor/geometry/scene_object.h"
-#include "bts_editor/scene/editing/scene_edit.h"
 #include "frame.h"
+#include "rgn_editor/actors/definition.h"
+#include "rgn_editor/geometry/scene_object.h"
+#include "rgn_editor/scene/editing/scene_edit.h"
 // ImGuizmo requires ImGui first.
 // clang-format off
 #include <imgui.h>
 #include <optional>
 // clang-format on
-namespace bts_editor::viewport_detail {
+namespace rgn_editor::viewport_detail {
 void ViewportFrame::brush(std::optional<Vec3> hit) {
     const auto& io = ImGui::GetIO();
     if (terrainEditor && hit
@@ -54,4 +54,4 @@ void ViewportFrame::placeObject(std::optional<Vec3> hit, bool placeDropped) {
         }
     }
 }
-} // namespace bts_editor::viewport_detail
+} // namespace rgn_editor::viewport_detail

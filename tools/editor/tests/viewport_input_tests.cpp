@@ -3,12 +3,12 @@
 #include <iostream>
 
 #include "assertions.h"
-#include "bts_editor/actors/definition.h"
-#include "bts_editor/application.h"
-#include "bts_editor/scene/editing/scene_edit.h"
+#include "rgn_editor/actors/definition.h"
+#include "rgn_editor/application.h"
+#include "rgn_editor/scene/editing/scene_edit.h"
 #include "viewport/input/frame.h"
 namespace {
-using namespace bts_editor;
+using namespace rgn_editor;
 using editor_tests::require;
 void brushAndPlacement() {
     Application app;

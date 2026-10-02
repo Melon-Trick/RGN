@@ -1,12 +1,12 @@
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/planning/search/grid_search_runner.h>
-#include <beyond_the_stars/planning/search/path_query.h>
-#include <beyond_the_stars/planning/search/search_context.h>
-#include <beyond_the_stars/planning/search/search_cost.h>
-#include <beyond_the_stars/planning/search/search_strategy.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/search/grid_search_runner.h>
+#include <rgn/planning/search/path_query.h>
+#include <rgn/planning/search/search_context.h>
+#include <rgn/planning/search/search_cost.h>
+#include <rgn/planning/search/search_strategy.h>
 
-namespace beyond_the_stars::pathfinding_detail {
+namespace rgn::pathfinding_detail {
 
 PathResult runAStar(const PreparedPathQuery& query) {
     return runGridSearch(
@@ -23,4 +23,4 @@ PathResult runAStar(const PreparedPathQuery& query) {
         });
 }
 
-} // namespace beyond_the_stars::pathfinding_detail
+} // namespace rgn::pathfinding_detail

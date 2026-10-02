@@ -1,6 +1,6 @@
 # Résultats complets des callbacks hôtes
 
-L'ABI 1.43 ajoute `bts_navigation_path_write_result(path, request)`. Les callbacks
+L'ABI 1.43 ajoute `rgn_navigation_path_write_result(path, request)`. Les callbacks
 providers et planners utilisent le même writer natif. Le transfert copie le
 `Path` existant entier et partage ses captures immuables de topologie : points
 et métadonnées, échantillons de corridor, révisions de volumes/repères,

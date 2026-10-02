@@ -1,8 +1,8 @@
-#include <beyond_the_stars/motion/actions/action_trajectory_strategies.h>
-#include <beyond_the_stars/motion/actions/navigation_action_trajectory.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/core/navigation_domain_route.h>
-#include <beyond_the_stars/planning/core/navigation_link_physics.h>
+#include <rgn/motion/actions/action_trajectory_strategies.h>
+#include <rgn/motion/actions/navigation_action_trajectory.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/navigation_domain_route.h>
+#include <rgn/planning/core/navigation_link_physics.h>
 
 #include <algorithm>
 #include <array>
@@ -10,7 +10,7 @@
 #include <cstddef>
 #include <functional>
 #include <memory>
-namespace beyond_the_stars {
+namespace rgn {
 bool action_detail::directionMatches(Vec3 actual, Vec3 expected, float tolerance) {
     return expected == Vec3{}
            || (actual != Vec3{}
@@ -47,4 +47,4 @@ makeActionTrajectory(Vec3 from,
     configure(settings);
     return makeActionTrajectory(from, to, settings.value_, maximumGuidePoints);
 }
-} // namespace beyond_the_stars
+} // namespace rgn

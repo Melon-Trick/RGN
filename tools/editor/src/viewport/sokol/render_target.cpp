@@ -4,7 +4,7 @@
 #include <sokol_app.h>
 
 #include <util/sokol_imgui.h>
-namespace bts_editor {
+namespace rgn_editor {
 void RenderTarget::release() {
     if (!color_.id)
         return;
@@ -59,4 +59,4 @@ void RenderTarget::begin() const {
 ImTextureID RenderTarget::texture() const {
     return simgui_imtextureid(textureView_);
 }
-} // namespace bts_editor
+} // namespace rgn_editor

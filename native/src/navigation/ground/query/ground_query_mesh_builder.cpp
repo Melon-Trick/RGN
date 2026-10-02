@@ -1,6 +1,6 @@
 //
 // Copyright (c) 2009-2010 Mikko Mononen memon@inside.org
-// Substantially modified by BeyondTheStars contributors in 2026.
+// Substantially modified by RGN contributors in 2026.
 //
 // This software is provided 'as-is', without any express or implied
 // warranty.  In no event will the authors be held liable for any damages
@@ -89,12 +89,12 @@ inline int longestAxis(unsigned short x, unsigned short y, unsigned short z)
 	return axis;
 }
 
-void subdivide(BVItem* items, int imin, int imax, int& curNode, btsGroundQueryBVNode* nodes)
+void subdivide(BVItem* items, int imin, int imax, int& curNode, rgnGroundQueryBVNode* nodes)
 {
 	int inum = imax - imin;
 	int icur = curNode;
 
-	btsGroundQueryBVNode& node = nodes[curNode++];
+	rgnGroundQueryBVNode& node = nodes[curNode++];
 
 	if (inum == 1)
 	{
@@ -147,12 +147,12 @@ void subdivide(BVItem* items, int imin, int imax, int& curNode, btsGroundQueryBV
 	}
 }
 
-bool createBVTree(btsGroundQueryNavMeshCreateParams* params, btsGroundQueryBVNode* nodes)
+bool createBVTree(rgnGroundQueryNavMeshCreateParams* params, rgnGroundQueryBVNode* nodes)
 {
 	// Build tree
 	const float quantFactor = 1.0f / params->cs;
-	BVItem* items = static_cast<BVItem*>(btsGroundQueryAlloc(
-		sizeof(BVItem) * static_cast<size_t>(params->polyCount), BTS_GROUND_QUERY_ALLOC_TEMP));
+	BVItem* items = static_cast<BVItem*>(rgnGroundQueryAlloc(
+		sizeof(BVItem) * static_cast<size_t>(params->polyCount), RGN_GROUND_QUERY_ALLOC_TEMP));
 	if (!items)
 		return false;
 	for (int i = 0; i < params->polyCount; i++)
@@ -162,38 +162,38 @@ bool createBVTree(btsGroundQueryNavMeshCreateParams* params, btsGroundQueryBVNod
 		// Calc polygon bounds. Use detail meshes if available.
 		if (params->detailMeshes)
 		{
-			const unsigned int* detailMesh = btsGroundQueryTupleAt(params->detailMeshes, i, 4);
+			const unsigned int* detailMesh = rgnGroundQueryTupleAt(params->detailMeshes, i, 4);
 			const int vb = static_cast<int>(detailMesh[0]);
 			const int ndv = static_cast<int>(detailMesh[1]);
 			float bmin[3]{};
 			float bmax[3]{};
 
-			const float* dv = btsGroundQueryTupleAt(params->detailVerts, vb, 3);
-			btsGroundQueryVcopy(bmin, dv);
-			btsGroundQueryVcopy(bmax, dv);
+			const float* dv = rgnGroundQueryTupleAt(params->detailVerts, vb, 3);
+			rgnGroundQueryVcopy(bmin, dv);
+			rgnGroundQueryVcopy(bmax, dv);
 
 			for (int j = 1; j < ndv; j++)
 			{
-				btsGroundQueryVmin(bmin, btsGroundQueryTupleAt(dv, j, 3));
-				btsGroundQueryVmax(bmax, btsGroundQueryTupleAt(dv, j, 3));
+				rgnGroundQueryVmin(bmin, rgnGroundQueryTupleAt(dv, j, 3));
+				rgnGroundQueryVmax(bmax, rgnGroundQueryTupleAt(dv, j, 3));
 			}
 
 			// BV-tree uses cs for all dimensions
-			it.bmin[0] = static_cast<unsigned short>(btsGroundQueryClamp(static_cast<int>((bmin[0] - params->bmin[0])*quantFactor), 0, 0xffff));
-			it.bmin[1] = static_cast<unsigned short>(btsGroundQueryClamp(static_cast<int>((bmin[1] - params->bmin[1])*quantFactor), 0, 0xffff));
-			it.bmin[2] = static_cast<unsigned short>(btsGroundQueryClamp(static_cast<int>((bmin[2] - params->bmin[2])*quantFactor), 0, 0xffff));
+			it.bmin[0] = static_cast<unsigned short>(rgnGroundQueryClamp(static_cast<int>((bmin[0] - params->bmin[0])*quantFactor), 0, 0xffff));
+			it.bmin[1] = static_cast<unsigned short>(rgnGroundQueryClamp(static_cast<int>((bmin[1] - params->bmin[1])*quantFactor), 0, 0xffff));
+			it.bmin[2] = static_cast<unsigned short>(rgnGroundQueryClamp(static_cast<int>((bmin[2] - params->bmin[2])*quantFactor), 0, 0xffff));
 
 			it.bmax[0] = static_cast<unsigned short>(
-				btsGroundQueryClamp(static_cast<int>((bmax[0] - params->bmin[0]) * quantFactor), 0, 0xffff));
+				rgnGroundQueryClamp(static_cast<int>((bmax[0] - params->bmin[0]) * quantFactor), 0, 0xffff));
 			it.bmax[1] = static_cast<unsigned short>(
-				btsGroundQueryClamp(static_cast<int>((bmax[1] - params->bmin[1]) * quantFactor), 0, 0xffff));
+				rgnGroundQueryClamp(static_cast<int>((bmax[1] - params->bmin[1]) * quantFactor), 0, 0xffff));
 			it.bmax[2] = static_cast<unsigned short>(
-				btsGroundQueryClamp(static_cast<int>((bmax[2] - params->bmin[2]) * quantFactor), 0, 0xffff));
+				rgnGroundQueryClamp(static_cast<int>((bmax[2] - params->bmin[2]) * quantFactor), 0, 0xffff));
 		}
 		else
 		{
-			const unsigned short* p = btsGroundQueryTupleAt(params->polys, i, params->nvp * 2);
-			const unsigned short* firstVertex = btsGroundQueryTupleAt(params->verts, p[0], 3);
+			const unsigned short* p = rgnGroundQueryTupleAt(params->polys, i, params->nvp * 2);
+			const unsigned short* firstVertex = rgnGroundQueryTupleAt(params->verts, p[0], 3);
 			it.bmin[0] = it.bmax[0] = firstVertex[0];
 			it.bmin[1] = it.bmax[1] = firstVertex[1];
 			it.bmin[2] = it.bmax[2] = firstVertex[2];
@@ -201,7 +201,7 @@ bool createBVTree(btsGroundQueryNavMeshCreateParams* params, btsGroundQueryBVNod
 			for (int j = 1; j < params->nvp; ++j)
 			{
 				if (p[j] == MESH_NULL_IDX) break;
-				const unsigned short* vertex = btsGroundQueryTupleAt(params->verts, p[j], 3);
+				const unsigned short* vertex = rgnGroundQueryTupleAt(params->verts, p[j], 3);
 				const unsigned short x = vertex[0];
 				const unsigned short y = vertex[1];
 				const unsigned short z = vertex[2];
@@ -215,15 +215,15 @@ bool createBVTree(btsGroundQueryNavMeshCreateParams* params, btsGroundQueryBVNod
 				if (z > it.bmax[2]) it.bmax[2] = z;
 			}
 			// Remap y
-			it.bmin[1] = static_cast<unsigned short>(btsGroundQueryMathFloorf(static_cast<float>(it.bmin[1]) * params->ch / params->cs));
-			it.bmax[1] = static_cast<unsigned short>(btsGroundQueryMathCeilf(static_cast<float>(it.bmax[1]) * params->ch / params->cs));
+			it.bmin[1] = static_cast<unsigned short>(rgnGroundQueryMathFloorf(static_cast<float>(it.bmin[1]) * params->ch / params->cs));
+			it.bmax[1] = static_cast<unsigned short>(rgnGroundQueryMathCeilf(static_cast<float>(it.bmax[1]) * params->ch / params->cs));
 		}
 	}
 
 	int curNode = 0;
 	subdivide(items, 0, params->polyCount, curNode, nodes);
 
-	btsGroundQueryFree(items);
+	rgnGroundQueryFree(items);
 
 	return true;
 }
@@ -258,17 +258,17 @@ unsigned char classifyOffMeshPoint(const float* pt, const float* bmin, const flo
 
 /// @par
 ///
-/// The output data array is allocated using the ground-query allocator (btsGroundQueryAlloc()).  The method
+/// The output data array is allocated using the ground-query allocator (rgnGroundQueryAlloc()).  The method
 /// used to free the memory will be determined by how the tile is added to the navigation
 /// mesh.
 ///
-/// @see btsGroundQueryNavMesh, btsGroundQueryNavMesh::addTile()
-btsGroundQueryNavMeshDataStatus btsGroundQueryCreateNavMeshData(
-	btsGroundQueryNavMeshCreateParams* params, unsigned char** outData, int* outDataSize)
+/// @see rgnGroundQueryNavMesh, rgnGroundQueryNavMesh::addTile()
+rgnGroundQueryNavMeshDataStatus rgnGroundQueryCreateNavMeshData(
+	rgnGroundQueryNavMeshCreateParams* params, unsigned char** outData, int* outDataSize)
 {
-	const btsGroundQueryNavMeshDataStatus validation =
-		btsGroundQueryValidateNavMeshCreateParams(params, outData, outDataSize);
-	if (validation != BTS_GROUND_QUERY_NAVMESH_DATA_SUCCESS)
+	const rgnGroundQueryNavMeshDataStatus validation =
+		rgnGroundQueryValidateNavMeshCreateParams(params, outData, outDataSize);
+	if (validation != RGN_GROUND_QUERY_NAVMESH_DATA_SUCCESS)
 		return validation;
 
 	const int nvp = params->nvp;
@@ -281,11 +281,11 @@ btsGroundQueryNavMeshDataStatus btsGroundQueryCreateNavMeshData(
 
 	if (params->offMeshConCount > 0)
 	{
-		offMeshConClass = static_cast<unsigned char*>(btsGroundQueryAlloc(
+		offMeshConClass = static_cast<unsigned char*>(rgnGroundQueryAlloc(
 			sizeof(unsigned char) * static_cast<size_t>(params->offMeshConCount) * 2u,
-			BTS_GROUND_QUERY_ALLOC_TEMP));
+			RGN_GROUND_QUERY_ALLOC_TEMP));
 		if (!offMeshConClass)
-			return BTS_GROUND_QUERY_NAVMESH_DATA_ALLOCATION_FAILURE;
+			return RGN_GROUND_QUERY_NAVMESH_DATA_ALLOCATION_FAILURE;
 
 		// Find tight height bounds, used for culling out off-mesh start locations.
 		float hmin = FLT_MAX;
@@ -295,36 +295,36 @@ btsGroundQueryNavMeshDataStatus btsGroundQueryCreateNavMeshData(
 		{
 			for (int i = 0; i < params->detailVertsCount; ++i)
 			{
-				const float h = btsGroundQueryTupleAt(params->detailVerts, i, 3)[1];
-				hmin = btsGroundQueryMin(hmin,h);
-				hmax = btsGroundQueryMax(hmax,h);
+				const float h = rgnGroundQueryTupleAt(params->detailVerts, i, 3)[1];
+				hmin = rgnGroundQueryMin(hmin,h);
+				hmax = rgnGroundQueryMax(hmax,h);
 			}
 		}
 		else
 		{
 			for (int i = 0; i < params->vertCount; ++i)
 			{
-				const unsigned short* iv = btsGroundQueryTupleAt(params->verts, i, 3);
+				const unsigned short* iv = rgnGroundQueryTupleAt(params->verts, i, 3);
 				const float h = params->bmin[1] + static_cast<float>(iv[1]) * params->ch;
-				hmin = btsGroundQueryMin(hmin,h);
-				hmax = btsGroundQueryMax(hmax,h);
+				hmin = rgnGroundQueryMin(hmin,h);
+				hmax = rgnGroundQueryMax(hmax,h);
 			}
 		}
 		hmin -= params->walkableClimb;
 		hmax += params->walkableClimb;
 		float bmin[3]{};
 		float bmax[3]{};
-		btsGroundQueryVcopy(bmin, params->bmin);
-		btsGroundQueryVcopy(bmax, params->bmax);
+		rgnGroundQueryVcopy(bmin, params->bmin);
+		rgnGroundQueryVcopy(bmax, params->bmax);
 		bmin[1] = hmin;
 		bmax[1] = hmax;
 
 		for (int i = 0; i < params->offMeshConCount; ++i)
 		{
-			const float* endpoints = btsGroundQueryTupleAt(params->offMeshConVerts, i, 6);
+			const float* endpoints = rgnGroundQueryTupleAt(params->offMeshConVerts, i, 6);
 			const float* p0 = endpoints;
 			const float* p1 = endpoints + 3;
-			unsigned char* pointClasses = btsGroundQueryTupleAt(offMeshConClass, i, 2);
+			unsigned char* pointClasses = rgnGroundQueryTupleAt(offMeshConClass, i, 2);
 			pointClasses[0] = classifyOffMeshPoint(p0, bmin, bmax);
 			pointClasses[1] = classifyOffMeshPoint(p1, bmin, bmax);
 
@@ -355,7 +355,7 @@ btsGroundQueryNavMeshDataStatus btsGroundQueryCreateNavMeshData(
 	int portalCount = 0;
 	for (int i = 0; i < params->polyCount; ++i)
 	{
-		const unsigned short* p = btsGroundQueryTupleAt(params->polys, i, 2 * nvp);
+		const unsigned short* p = rgnGroundQueryTupleAt(params->polys, i, 2 * nvp);
 		for (int j = 0; j < nvp; ++j)
 		{
 			if (p[j] == MESH_NULL_IDX) break;
@@ -381,8 +381,8 @@ btsGroundQueryNavMeshDataStatus btsGroundQueryCreateNavMeshData(
 		detailTriCount = params->detailTriCount;
 		for (int i = 0; i < params->polyCount; ++i)
 		{
-			const unsigned short* p = btsGroundQueryTupleAt(params->polys, i, 2 * nvp);
-			const int ndv = static_cast<int>(btsGroundQueryTupleAt(params->detailMeshes, i, 4)[1]);
+			const unsigned short* p = rgnGroundQueryTupleAt(params->polys, i, 2 * nvp);
+			const int ndv = static_cast<int>(rgnGroundQueryTupleAt(params->detailMeshes, i, 4)[1]);
 			int nv = 0;
 			for (int j = 0; j < nvp; ++j)
 			{
@@ -399,7 +399,7 @@ btsGroundQueryNavMeshDataStatus btsGroundQueryCreateNavMeshData(
 		detailTriCount = 0;
 		for (int i = 0; i < params->polyCount; ++i)
 		{
-			const unsigned short* p = btsGroundQueryTupleAt(params->polys, i, 2 * nvp);
+			const unsigned short* p = rgnGroundQueryTupleAt(params->polys, i, 2 * nvp);
 			int nv = 0;
 			for (int j = 0; j < nvp; ++j)
 			{
@@ -410,14 +410,14 @@ btsGroundQueryNavMeshDataStatus btsGroundQueryCreateNavMeshData(
 		}
 	}
 
-	btsGroundQueryNavMeshDataLayout layout{};
-	const btsGroundQueryNavMeshDataStatus layoutStatus = btsGroundQueryCalculateNavMeshDataLayout(
+	rgnGroundQueryNavMeshDataLayout layout{};
+	const rgnGroundQueryNavMeshDataStatus layoutStatus = rgnGroundQueryCalculateNavMeshDataLayout(
 		totVertCount, totPolyCount, maxLinkCount, params->polyCount, uniqueDetailVertCount,
 		detailTriCount, storedOffMeshConCount, params->buildBvTree ? params->polyCount * 2 : 0,
 		layout);
-	if (layoutStatus != BTS_GROUND_QUERY_NAVMESH_DATA_SUCCESS)
+	if (layoutStatus != RGN_GROUND_QUERY_NAVMESH_DATA_SUCCESS)
 	{
-		btsGroundQueryFree(offMeshConClass);
+		rgnGroundQueryFree(offMeshConClass);
 		return layoutStatus;
 	}
 	const size_t headerSize = layout.headerSize;
@@ -431,31 +431,31 @@ btsGroundQueryNavMeshDataStatus btsGroundQueryCreateNavMeshData(
 	const size_t offMeshConsSize = layout.offMeshConnectionsSize;
 	const int dataSize = layout.dataSize;
 
-	unsigned char* data = static_cast<unsigned char*>(btsGroundQueryAlloc(
-		static_cast<size_t>(dataSize), BTS_GROUND_QUERY_ALLOC_PERM));
+	unsigned char* data = static_cast<unsigned char*>(rgnGroundQueryAlloc(
+		static_cast<size_t>(dataSize), RGN_GROUND_QUERY_ALLOC_PERM));
 	if (!data)
 	{
-		btsGroundQueryFree(offMeshConClass);
-		return BTS_GROUND_QUERY_NAVMESH_DATA_ALLOCATION_FAILURE;
+		rgnGroundQueryFree(offMeshConClass);
+		return RGN_GROUND_QUERY_NAVMESH_DATA_ALLOCATION_FAILURE;
 	}
 	memset(data, 0, static_cast<size_t>(dataSize));
 
 	unsigned char* d = data;
 
-	btsGroundQueryMeshHeader* header = btsGroundQueryGetThenAdvanceBufferPointer<btsGroundQueryMeshHeader>(d, headerSize);
-	float* navVerts = btsGroundQueryGetThenAdvanceBufferPointer<float>(d, vertsSize);
-	btsGroundQueryPoly* navPolys = btsGroundQueryGetThenAdvanceBufferPointer<btsGroundQueryPoly>(d, polysSize);
+	rgnGroundQueryMeshHeader* header = rgnGroundQueryGetThenAdvanceBufferPointer<rgnGroundQueryMeshHeader>(d, headerSize);
+	float* navVerts = rgnGroundQueryGetThenAdvanceBufferPointer<float>(d, vertsSize);
+	rgnGroundQueryPoly* navPolys = rgnGroundQueryGetThenAdvanceBufferPointer<rgnGroundQueryPoly>(d, polysSize);
 	d += linksSize; // Ignore links; just leave enough space for them. They'll be created on load.
-	btsGroundQueryPolyDetail* navDMeshes = btsGroundQueryGetThenAdvanceBufferPointer<btsGroundQueryPolyDetail>(d, detailMeshesSize);
-	float* navDVerts = btsGroundQueryGetThenAdvanceBufferPointer<float>(d, detailVertsSize);
-	unsigned char* navDTris = btsGroundQueryGetThenAdvanceBufferPointer<unsigned char>(d, detailTrisSize);
-	btsGroundQueryBVNode* navBvtree = btsGroundQueryGetThenAdvanceBufferPointer<btsGroundQueryBVNode>(d, bvTreeSize);
-	btsGroundQueryOffMeshConnection* offMeshCons = btsGroundQueryGetThenAdvanceBufferPointer<btsGroundQueryOffMeshConnection>(d, offMeshConsSize);
+	rgnGroundQueryPolyDetail* navDMeshes = rgnGroundQueryGetThenAdvanceBufferPointer<rgnGroundQueryPolyDetail>(d, detailMeshesSize);
+	float* navDVerts = rgnGroundQueryGetThenAdvanceBufferPointer<float>(d, detailVertsSize);
+	unsigned char* navDTris = rgnGroundQueryGetThenAdvanceBufferPointer<unsigned char>(d, detailTrisSize);
+	rgnGroundQueryBVNode* navBvtree = rgnGroundQueryGetThenAdvanceBufferPointer<rgnGroundQueryBVNode>(d, bvTreeSize);
+	rgnGroundQueryOffMeshConnection* offMeshCons = rgnGroundQueryGetThenAdvanceBufferPointer<rgnGroundQueryOffMeshConnection>(d, offMeshConsSize);
 
 
 	// Store header
-	header->magic = BTS_GROUND_QUERY_NAVMESH_MAGIC;
-	header->version = BTS_GROUND_QUERY_NAVMESH_VERSION;
+	header->magic = RGN_GROUND_QUERY_NAVMESH_MAGIC;
+	header->version = RGN_GROUND_QUERY_NAVMESH_VERSION;
 	header->x = params->tileX;
 	header->y = params->tileY;
 	header->layer = params->tileLayer;
@@ -463,8 +463,8 @@ btsGroundQueryNavMeshDataStatus btsGroundQueryCreateNavMeshData(
 	header->polyCount = totPolyCount;
 	header->vertCount = totVertCount;
 	header->maxLinkCount = maxLinkCount;
-	btsGroundQueryVcopy(header->bmin, params->bmin);
-	btsGroundQueryVcopy(header->bmax, params->bmax);
+	rgnGroundQueryVcopy(header->bmin, params->bmin);
+	rgnGroundQueryVcopy(header->bmax, params->bmax);
 	header->detailMeshCount = params->polyCount;
 	header->detailVertCount = uniqueDetailVertCount;
 	header->detailTriCount = detailTriCount;
@@ -483,8 +483,8 @@ btsGroundQueryNavMeshDataStatus btsGroundQueryCreateNavMeshData(
 	// Mesh vertices
 	for (int i = 0; i < params->vertCount; ++i)
 	{
-		const unsigned short* iv = btsGroundQueryTupleAt(params->verts, i, 3);
-		float* v = btsGroundQueryTupleAt(navVerts, i, 3);
+		const unsigned short* iv = rgnGroundQueryTupleAt(params->verts, i, 3);
+		float* v = rgnGroundQueryTupleAt(navVerts, i, 3);
 		v[0] = params->bmin[0] + static_cast<float>(iv[0]) * params->cs;
 		v[1] = params->bmin[1] + static_cast<float>(iv[1]) * params->ch;
 		v[2] = params->bmin[2] + static_cast<float>(iv[2]) * params->cs;
@@ -496,12 +496,12 @@ btsGroundQueryNavMeshDataStatus btsGroundQueryCreateNavMeshData(
 		for (int i = 0; i < params->offMeshConCount; ++i)
 		{
 			// Only store connections which start from this tile.
-			if (btsGroundQueryTupleAt(offMeshConClass, i, 2)[0] == 0xff)
+			if (rgnGroundQueryTupleAt(offMeshConClass, i, 2)[0] == 0xff)
 			{
-				const float* linkv = btsGroundQueryTupleAt(params->offMeshConVerts, i, 6);
-				float* v = btsGroundQueryTupleAt(navVerts, offMeshVertsBase + n * 2, 3);
-				btsGroundQueryVcopy(v, linkv);
-				btsGroundQueryVcopy(v + 3, linkv + 3);
+				const float* linkv = rgnGroundQueryTupleAt(params->offMeshConVerts, i, 6);
+				float* v = rgnGroundQueryTupleAt(navVerts, offMeshVertsBase + n * 2, 3);
+				rgnGroundQueryVcopy(v, linkv);
+				rgnGroundQueryVcopy(v + 3, linkv + 3);
 				n++;
 			}
 		}
@@ -511,12 +511,12 @@ btsGroundQueryNavMeshDataStatus btsGroundQueryCreateNavMeshData(
 	// Mesh polys
 	for (int i = 0; i < params->polyCount; ++i)
 	{
-		const unsigned short* src = btsGroundQueryTupleAt(params->polys, i, 2 * nvp);
-		btsGroundQueryPoly* p = &navPolys[i];
+		const unsigned short* src = rgnGroundQueryTupleAt(params->polys, i, 2 * nvp);
+		rgnGroundQueryPoly* p = &navPolys[i];
 		p->vertCount = 0;
 		p->flags = params->polyFlags[i];
 		p->setArea(params->polyAreas[i]);
-		p->setType(BTS_GROUND_QUERY_POLYTYPE_GROUND);
+		p->setType(RGN_GROUND_QUERY_POLYTYPE_GROUND);
 		for (int j = 0; j < nvp; ++j)
 		{
 			if (src[j] == MESH_NULL_IDX) break;
@@ -528,13 +528,13 @@ btsGroundQueryNavMeshDataStatus btsGroundQueryCreateNavMeshData(
 				if (dir == 0xf) // Border
 					p->neis[j] = 0;
 				else if (dir == 0) // Portal x-
-					p->neis[j] = BTS_GROUND_QUERY_EXT_LINK | 4;
+					p->neis[j] = RGN_GROUND_QUERY_EXT_LINK | 4;
 				else if (dir == 1) // Portal z+
-					p->neis[j] = BTS_GROUND_QUERY_EXT_LINK | 2;
+					p->neis[j] = RGN_GROUND_QUERY_EXT_LINK | 2;
 				else if (dir == 2) // Portal x+
-					p->neis[j] = BTS_GROUND_QUERY_EXT_LINK | 0;
+					p->neis[j] = RGN_GROUND_QUERY_EXT_LINK | 0;
 				else if (dir == 3) // Portal z-
-					p->neis[j] = BTS_GROUND_QUERY_EXT_LINK | 6;
+					p->neis[j] = RGN_GROUND_QUERY_EXT_LINK | 6;
 			}
 			else
 			{
@@ -552,15 +552,15 @@ btsGroundQueryNavMeshDataStatus btsGroundQueryCreateNavMeshData(
 		for (int i = 0; i < params->offMeshConCount; ++i)
 		{
 			// Only store connections which start from this tile.
-			if (btsGroundQueryTupleAt(offMeshConClass, i, 2)[0] == 0xff)
+			if (rgnGroundQueryTupleAt(offMeshConClass, i, 2)[0] == 0xff)
 			{
-				btsGroundQueryPoly* p = &navPolys[offMeshPolyBase+n];
+				rgnGroundQueryPoly* p = &navPolys[offMeshPolyBase+n];
 				p->vertCount = 2;
 				p->verts[0] = static_cast<unsigned short>(offMeshVertsBase + n*2);
 				p->verts[1] = static_cast<unsigned short>(offMeshVertsBase + n*2+1);
 				p->flags = params->offMeshConFlags[i];
 				p->setArea(params->offMeshConAreas[i]);
-				p->setType(BTS_GROUND_QUERY_POLYTYPE_OFFMESH_CONNECTION);
+				p->setType(RGN_GROUND_QUERY_POLYTYPE_OFFMESH_CONNECTION);
 				n++;
 			}
 		}
@@ -574,8 +574,8 @@ btsGroundQueryNavMeshDataStatus btsGroundQueryCreateNavMeshData(
 		unsigned short vbase = 0;
 		for (int i = 0; i < params->polyCount; ++i)
 		{
-			btsGroundQueryPolyDetail& dtl = navDMeshes[i];
-			const unsigned int* detailMesh = btsGroundQueryTupleAt(params->detailMeshes, i, 4);
+			rgnGroundQueryPolyDetail& dtl = navDMeshes[i];
+			const unsigned int* detailMesh = rgnGroundQueryTupleAt(params->detailMeshes, i, 4);
 			const int vb = static_cast<int>(detailMesh[0]);
 			const int ndv = static_cast<int>(detailMesh[1]);
 			const int nv = navPolys[i].vertCount;
@@ -586,8 +586,8 @@ btsGroundQueryNavMeshDataStatus btsGroundQueryCreateNavMeshData(
 			// Copy vertices except the first 'nv' verts which are equal to nav poly verts.
 			if (ndv-nv)
 			{
-				memcpy(btsGroundQueryTupleAt(navDVerts, static_cast<int>(vbase), 3),
-					btsGroundQueryTupleAt(params->detailVerts, vb + nv, 3),
+				memcpy(rgnGroundQueryTupleAt(navDVerts, static_cast<int>(vbase), 3),
+					rgnGroundQueryTupleAt(params->detailVerts, vb + nv, 3),
 					sizeof(float) * 3u * static_cast<size_t>(ndv-nv));
 				vbase += static_cast<unsigned short>(ndv-nv);
 			}
@@ -602,7 +602,7 @@ btsGroundQueryNavMeshDataStatus btsGroundQueryCreateNavMeshData(
 		int tbase = 0;
 		for (int i = 0; i < params->polyCount; ++i)
 		{
-			btsGroundQueryPolyDetail& dtl = navDMeshes[i];
+			rgnGroundQueryPolyDetail& dtl = navDMeshes[i];
 			const int nv = navPolys[i].vertCount;
 			dtl.vertBase = 0;
 			dtl.vertCount = 0;
@@ -611,7 +611,7 @@ btsGroundQueryNavMeshDataStatus btsGroundQueryCreateNavMeshData(
 			// Triangulate polygon (local indices).
 			for (int j = 2; j < nv; ++j)
 			{
-				unsigned char* t = btsGroundQueryTupleAt(navDTris, tbase, 4);
+				unsigned char* t = rgnGroundQueryTupleAt(navDTris, tbase, 4);
 				t[0] = 0;
 				t[1] = static_cast<unsigned char>(j-1);
 				t[2] = static_cast<unsigned char>(j);
@@ -629,9 +629,9 @@ btsGroundQueryNavMeshDataStatus btsGroundQueryCreateNavMeshData(
 	{
 		if (!createBVTree(params, navBvtree))
 		{
-			btsGroundQueryFree(data);
-			btsGroundQueryFree(offMeshConClass);
-			return BTS_GROUND_QUERY_NAVMESH_DATA_ALLOCATION_FAILURE;
+			rgnGroundQueryFree(data);
+			rgnGroundQueryFree(offMeshConClass);
+			return RGN_GROUND_QUERY_NAVMESH_DATA_ALLOCATION_FAILURE;
 		}
 	}
 
@@ -641,18 +641,18 @@ btsGroundQueryNavMeshDataStatus btsGroundQueryCreateNavMeshData(
 	{
 		for (int i = 0; i < params->offMeshConCount; ++i)
 		{
-			const unsigned char* pointClasses = btsGroundQueryTupleAt(offMeshConClass, i, 2);
+			const unsigned char* pointClasses = rgnGroundQueryTupleAt(offMeshConClass, i, 2);
 			// Only store connections which start from this tile.
 			if (pointClasses[0] == 0xff)
 			{
-				btsGroundQueryOffMeshConnection* con = &offMeshCons[n];
+				rgnGroundQueryOffMeshConnection* con = &offMeshCons[n];
 				con->poly = static_cast<unsigned short>(offMeshPolyBase + n);
 				// Copy connection end-points.
-				const float* endPts = btsGroundQueryTupleAt(params->offMeshConVerts, i, 6);
-				btsGroundQueryVcopy(con->pos, endPts);
-				btsGroundQueryVcopy(con->pos + 3, endPts + 3);
+				const float* endPts = rgnGroundQueryTupleAt(params->offMeshConVerts, i, 6);
+				rgnGroundQueryVcopy(con->pos, endPts);
+				rgnGroundQueryVcopy(con->pos + 3, endPts + 3);
 				con->rad = params->offMeshConRad[i];
-				con->flags = params->offMeshConDir[i] ? BTS_GROUND_QUERY_OFFMESH_CON_BIDIR : 0;
+				con->flags = params->offMeshConDir[i] ? RGN_GROUND_QUERY_OFFMESH_CON_BIDIR : 0;
 				con->side = pointClasses[1];
 				if (params->offMeshConUserID)
 					con->userId = params->offMeshConUserID[i];
@@ -661,10 +661,10 @@ btsGroundQueryNavMeshDataStatus btsGroundQueryCreateNavMeshData(
 		}
 	}
 
-	btsGroundQueryFree(offMeshConClass);
+	rgnGroundQueryFree(offMeshConClass);
 
 	*outData = data;
 	*outDataSize = dataSize;
 
-	return BTS_GROUND_QUERY_NAVMESH_DATA_SUCCESS;
+	return RGN_GROUND_QUERY_NAVMESH_DATA_SUCCESS;
 }

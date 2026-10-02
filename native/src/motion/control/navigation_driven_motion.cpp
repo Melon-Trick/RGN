@@ -1,19 +1,19 @@
-#include <beyond_the_stars/motion/control/controller_intent_access.h>
-#include <beyond_the_stars/motion/control/controller_step_transaction.h>
-#include <beyond_the_stars/motion/control/movement_controller.h>
-#include <beyond_the_stars/motion/control/navigation_driven_motion.h>
-#include <beyond_the_stars/motion/control/velocity_intent.h>
-#include <beyond_the_stars/motion/models/motion_driver_target.h>
-#include <beyond_the_stars/motion/models/navigation_motion_driver.h>
-#include <beyond_the_stars/motion/models/navigation_motion_model.h>
-#include <beyond_the_stars/motion/models/navigation_support_state.h>
+#include <rgn/motion/control/controller_intent_access.h>
+#include <rgn/motion/control/controller_step_transaction.h>
+#include <rgn/motion/control/movement_controller.h>
+#include <rgn/motion/control/navigation_driven_motion.h>
+#include <rgn/motion/control/velocity_intent.h>
+#include <rgn/motion/models/motion_driver_target.h>
+#include <rgn/motion/models/navigation_motion_driver.h>
+#include <rgn/motion/models/navigation_motion_model.h>
+#include <rgn/motion/models/navigation_support_state.h>
 
 #include <cmath>
 #include <cstddef>
 
-#include "beyond_the_stars/navigation/foundation/navigation_types.h"
+#include "rgn/navigation/foundation/navigation_types.h"
 
-namespace beyond_the_stars {
+namespace rgn {
 bool NavigationDrivenState::valid() const noexcept {
     return motion.valid() && control.valid() && observedAcceleration.finite()
            && validSupportState(support);
@@ -169,4 +169,4 @@ NavigationDrivenMovement driveMovement(MovementController& controller,
     result.modelSteps += work;
     return result;
 }
-} // namespace beyond_the_stars
+} // namespace rgn

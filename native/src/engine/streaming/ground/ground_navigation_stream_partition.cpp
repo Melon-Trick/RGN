@@ -1,8 +1,8 @@
-#include <beyond_the_stars/engine/streaming/ground/ground_navigation_stream.h>
-#include <beyond_the_stars/engine/streaming/ground/ground_navigation_stream_partition.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
-#include <beyond_the_stars/world/geometry/geometry_provider.h>
+#include <rgn/engine/streaming/ground/ground_navigation_stream.h>
+#include <rgn/engine/streaming/ground/ground_navigation_stream_partition.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/navigation/ground/ground_navigation_provider.h>
+#include <rgn/world/geometry/geometry_provider.h>
 
 #include <algorithm>
 #include <bit>
@@ -14,7 +14,7 @@
 #include <utility>
 #include <vector>
 
-namespace beyond_the_stars::engine::ground_streaming_detail {
+namespace rgn::engine::ground_streaming_detail {
 namespace {
 
 constexpr std::uint64_t hashOffset = UINT64_C(14695981039346656037);
@@ -304,4 +304,4 @@ bool insideAuthoritativeRange(TileCoordinate coordinateValue,
            && bounds.max.y <= authoritativeBounds.max.y;
 }
 
-} // namespace beyond_the_stars::engine::ground_streaming_detail
+} // namespace rgn::engine::ground_streaming_detail

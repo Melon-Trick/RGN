@@ -1,4 +1,4 @@
-#include <beyond_the_stars/navigation/navigation.h>
+#include <rgn/navigation/navigation.h>
 
 #include <cstddef>
 #include <cstdlib>
@@ -11,7 +11,7 @@
 #include "allocation_failure.h"
 
 namespace {
-using namespace beyond_the_stars;
+using namespace rgn;
 
 class Provider final : public INavigationProvider {
 public:

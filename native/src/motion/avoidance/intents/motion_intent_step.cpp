@@ -1,19 +1,19 @@
-#include <beyond_the_stars/motion/avoidance/avoidance_motion.h>
-#include <beyond_the_stars/motion/avoidance/intents/intent_admission_policy.h>
-#include <beyond_the_stars/motion/avoidance/intents/intent_forecast_strategy.h>
-#include <beyond_the_stars/motion/avoidance/intents/intent_step.h>
-#include <beyond_the_stars/motion/avoidance/intents/motion_intent_cache.h>
-#include <beyond_the_stars/motion/avoidance/intents/motion_intent_runtime.h>
-#include <beyond_the_stars/motion/avoidance/physical_avoidance_intents.h>
-#include <beyond_the_stars/motion/control/movement_controller.h>
-#include <beyond_the_stars/navigation/foundation/vector_precision.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <rgn/motion/avoidance/avoidance_motion.h>
+#include <rgn/motion/avoidance/intents/intent_admission_policy.h>
+#include <rgn/motion/avoidance/intents/intent_forecast_strategy.h>
+#include <rgn/motion/avoidance/intents/intent_step.h>
+#include <rgn/motion/avoidance/intents/motion_intent_cache.h>
+#include <rgn/motion/avoidance/intents/motion_intent_runtime.h>
+#include <rgn/motion/avoidance/physical_avoidance_intents.h>
+#include <rgn/motion/control/movement_controller.h>
+#include <rgn/navigation/foundation/vector_precision.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
 
 #include <cstddef>
 #include <memory>
 #include <optional>
 #include <span>
-namespace beyond_the_stars::avoidance_detail {
+namespace rgn::avoidance_detail {
 using namespace intent_admission_detail;
 
 AvoidanceIntentResult IntentStep::reuseActive() {
@@ -92,4 +92,4 @@ AvoidanceIntentResult IntentStep::publishOrdinary(bool preparedCurrent) {
         prepared_.reset();
     return result;
 }
-} // namespace beyond_the_stars::avoidance_detail
+} // namespace rgn::avoidance_detail

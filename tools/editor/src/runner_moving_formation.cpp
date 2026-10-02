@@ -1,5 +1,5 @@
-#include <beyond_the_stars/framework/memory/shared_budget_allocator.h>
-#include <beyond_the_stars/motion/control/navigation_moving_formation.h>
+#include <rgn/framework/memory/shared_budget_allocator.h>
+#include <rgn/motion/control/navigation_moving_formation.h>
 
 #include <algorithm>
 #include <chrono>
@@ -10,22 +10,22 @@
 #include <utility>
 #include <vector>
 
-#include <bts_editor/body_audit.h>
-#include <bts_editor/runner.h>
-#include <bts_editor/timing.h>
+#include <rgn_editor/body_audit.h>
+#include <rgn_editor/runner.h>
+#include <rgn_editor/timing.h>
 
-#include "beyond_the_stars/navigation/foundation/navigation_domain.h"
-#include "beyond_the_stars/navigation/foundation/navigation_types.h"
-#include "beyond_the_stars/planning/coordination/navigation_reservations.h"
-#include "beyond_the_stars/planning/core/navigation_pathing_types.h"
-#include "beyond_the_stars/planning/core/query_options.h"
-#include "beyond_the_stars/world/geometry/trajectory_constraint.h"
-#include "bts_editor/actors/behavior/behavior.h"
-#include "bts_editor/reporting/run_report.h"
-#include "bts_editor/scene/document.h"
+#include "rgn/navigation/foundation/navigation_domain.h"
+#include "rgn/navigation/foundation/navigation_types.h"
+#include "rgn/planning/coordination/navigation_reservations.h"
+#include "rgn/planning/core/navigation_pathing_types.h"
+#include "rgn/planning/core/query_options.h"
+#include "rgn/world/geometry/trajectory_constraint.h"
+#include "rgn_editor/actors/behavior/behavior.h"
+#include "rgn_editor/reporting/run_report.h"
+#include "rgn_editor/scene/document.h"
 
-namespace bts_editor {
-using namespace beyond_the_stars;
+namespace rgn_editor {
+using namespace rgn;
 bool Runner::prepareMovingFormation(const Document& document) {
     const auto start = std::chrono::steady_clock::now();
     movingFormationResult = NavigationMovingFormationResult{};
@@ -160,12 +160,12 @@ bool Runner::stepMovingFormation(const Document& document) {
             actors_[static_cast<std::size_t>(formationAgents[member] - 1)].observedMovement();
     QueryControl control;
     control.memoryBudget = routingBudget_;
-    const auto proposal = beyond_the_stars::stepMovingFormation(movingFormationResult,
-                                                                movingFormationMembers_,
-                                                                movingFormationPoint_,
-                                                                reservations_.get(),
-                                                                1,
-                                                                control);
+    const auto proposal = rgn::stepMovingFormation(movingFormationResult,
+                                                   movingFormationMembers_,
+                                                   movingFormationPoint_,
+                                                   reservations_.get(),
+                                                   1,
+                                                   control);
     if (proposal.status != PathStatus::success) {
         movingFormationResult.failure = proposal.failure;
         halted_ = true;
@@ -242,4 +242,4 @@ bool Runner::stepMovingFormation(const Document& document) {
     stepMs = elapsedMilliseconds(start);
     return true;
 }
-} // namespace bts_editor
+} // namespace rgn_editor

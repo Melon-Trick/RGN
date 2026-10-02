@@ -1,4 +1,4 @@
-#include <beyond_the_stars/navigation/navigation.h>
+#include <rgn/navigation/navigation.h>
 
 #include <charconv>
 #include <chrono>
@@ -15,7 +15,7 @@
 #include <vector>
 
 int main(int argc, char** argv) {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     using Clock = std::chrono::steady_clock;
 
     std::size_t chunkCount = 256;

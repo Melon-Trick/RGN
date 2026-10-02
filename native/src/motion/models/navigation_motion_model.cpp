@@ -1,6 +1,6 @@
-#include <beyond_the_stars/motion/models/motion_model_validation.h>
-#include <beyond_the_stars/motion/models/navigation_motion_model.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <rgn/motion/models/motion_model_validation.h>
+#include <rgn/motion/models/navigation_motion_model.h>
+#include <rgn/navigation/foundation/navigation_types.h>
 
 #include <algorithm>
 #include <cmath>
@@ -9,7 +9,7 @@
 #include <string_view>
 #include <utility>
 
-namespace beyond_the_stars {
+namespace rgn {
 namespace {
 template <typename... Values>
 bool finite(Values... values) {
@@ -249,4 +249,4 @@ NavigationMotionStep SixDofMotionModel::step(const NavigationMotionState& input,
     return result;
 }
 
-} // namespace beyond_the_stars
+} // namespace rgn

@@ -1,9 +1,9 @@
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/test/navigation_raycaster_test.h>
-#include <beyond_the_stars/world/raycasting/navigation_raycaster.h>
-#include <beyond_the_stars/world/volume/volume.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/test/navigation_raycaster_test.h>
+#include <rgn/world/raycasting/navigation_raycaster.h>
+#include <rgn/world/volume/volume.h>
 
-namespace beyond_the_stars {
+namespace rgn {
 
 NavigationRaycasterTestResult
 NavigationRaycasterTest::run(const Volume& volume, Vec3 start, Vec3 end, float radius) {
@@ -16,4 +16,4 @@ NavigationRaycasterTest::run(const Volume& volume, Vec3 start, Vec3 end, float r
     return result;
 }
 
-} // namespace beyond_the_stars
+} // namespace rgn

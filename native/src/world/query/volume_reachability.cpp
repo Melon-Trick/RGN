@@ -1,8 +1,8 @@
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/world/geometry/voxel_grid_geometry.h>
-#include <beyond_the_stars/world/query/volume_reachability.h>
-#include <beyond_the_stars/world/query/volume_traversal_query.h>
-#include <beyond_the_stars/world/volume/volume.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/world/geometry/voxel_grid_geometry.h>
+#include <rgn/world/query/volume_reachability.h>
+#include <rgn/world/query/volume_traversal_query.h>
+#include <rgn/world/volume/volume.h>
 
 #include <cmath>
 #include <cstddef>
@@ -13,7 +13,7 @@
 #include <span>
 #include <unordered_set>
 
-namespace beyond_the_stars::detail {
+namespace rgn::detail {
 namespace {
 
 std::optional<std::uint64_t> voxelCount(Int3 dimensions) noexcept {
@@ -86,4 +86,4 @@ VolumeReachabilityAnalysis VolumeReachability::analyze(std::span<const Vec3> see
     return result;
 }
 
-} // namespace beyond_the_stars::detail
+} // namespace rgn::detail

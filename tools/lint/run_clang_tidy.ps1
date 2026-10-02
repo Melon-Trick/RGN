@@ -46,7 +46,7 @@ if (-not $cmakePath) {
 
 $configureArguments = @(
     "--preset", "lint",
-    "-DBEYONDTHESTARS_CLANG_TIDY_EXECUTABLE=$clangTidyPath"
+    "-DRGN_CLANG_TIDY_EXECUTABLE=$clangTidyPath"
 )
 if ($cCompiler -and $cxxCompiler) {
     $configureArguments += "-G"

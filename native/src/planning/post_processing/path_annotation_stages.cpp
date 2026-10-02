@@ -1,16 +1,16 @@
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/planning/core/path_point_geometry.h>
-#include <beyond_the_stars/planning/core/query_options.h>
-#include <beyond_the_stars/planning/post_processing/path_annotation_stages.h>
-#include <beyond_the_stars/planning/post_processing/path_segment_evaluator.h>
-#include <beyond_the_stars/world/volume/volume.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/path_point_geometry.h>
+#include <rgn/planning/core/query_options.h>
+#include <rgn/planning/post_processing/path_annotation_stages.h>
+#include <rgn/planning/post_processing/path_segment_evaluator.h>
+#include <rgn/world/volume/volume.h>
 
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
 
-namespace beyond_the_stars::post_processing_detail {
+namespace rgn::post_processing_detail {
 namespace {
 
 constexpr float comparisonEpsilon = 1.0e-5F;
@@ -72,4 +72,4 @@ void PathAnnotationStages::annotateTrajectory(Path& path,
     }
 }
 
-} // namespace beyond_the_stars::post_processing_detail
+} // namespace rgn::post_processing_detail

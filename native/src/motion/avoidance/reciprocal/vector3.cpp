@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2008 University of North Carolina at Chapel Hill
 // SPDX-License-Identifier: Apache-2.0
-// Substantially modified by BeyondTheStars contributors in 2026.
+// Substantially modified by RGN contributors in 2026.
 
 #include "vector3.h"
 
@@ -8,7 +8,7 @@
 #include <cstddef>
 #include <ostream>
 
-namespace beyond_the_stars::avoidance_detail {
+namespace rgn::avoidance_detail {
 Vector3::Vector3() : val_() {
   val_[0] = 0.0F;
   val_[1] = 0.0F;
@@ -137,4 +137,4 @@ Vector3 cross(const Vector3 &vector1, const Vector3 &vector2) {
 
 Vector3 normalize(const Vector3 &vector) { return vector / abs(vector); }
 
-} /* namespace beyond_the_stars::avoidance_detail */
+} /* namespace rgn::avoidance_detail */

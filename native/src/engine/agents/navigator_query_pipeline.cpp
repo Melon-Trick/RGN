@@ -1,11 +1,11 @@
-#include <beyond_the_stars/engine/agents/navigator_query_pipeline.h>
-#include <beyond_the_stars/engine/scheduling/navigation_query_scheduler.h>
-#include <beyond_the_stars/engine/world/navigation_modifier_system.h>
-#include <beyond_the_stars/engine/world/volume_registry.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/planning/core/query_options.h>
-#include <beyond_the_stars/planning/search/navigation_query_filter.h>
+#include <rgn/engine/agents/navigator_query_pipeline.h>
+#include <rgn/engine/scheduling/navigation_query_scheduler.h>
+#include <rgn/engine/world/navigation_modifier_system.h>
+#include <rgn/engine/world/volume_registry.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/query_options.h>
+#include <rgn/planning/search/navigation_query_filter.h>
 
 #include <algorithm>
 #include <cstdint>
@@ -14,7 +14,7 @@
 #include <utility>
 #include <vector>
 
-namespace beyond_the_stars::runtime_detail {
+namespace rgn::runtime_detail {
 
 NavigatorQueryPipeline::NavigatorQueryPipeline(VolumeRegistry& registry,
                                                NavigationQueryScheduler& scheduler,
@@ -86,4 +86,4 @@ bool NavigatorQueryPipeline::pathAffected(const Path& path, std::uint64_t modifi
     return modifiers_ && modifiers_->pathAffected(path, modifierRevision);
 }
 
-} // namespace beyond_the_stars::runtime_detail
+} // namespace rgn::runtime_detail

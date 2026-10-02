@@ -1,8 +1,8 @@
-#include <beyond_the_stars/navigation/ground/ground_query_trace_scope.h>
+#include <rgn/navigation/ground/ground_query_trace_scope.h>
 
 #include <utility>
 
-namespace beyond_the_stars::ground::detail {
+namespace rgn::ground::detail {
 namespace {
 
 thread_local bool queryTraceCollectionEnabled{true};
@@ -20,4 +20,4 @@ bool groundQueryTraceCollectionEnabled() noexcept {
     return queryTraceCollectionEnabled;
 }
 
-} // namespace beyond_the_stars::ground::detail
+} // namespace rgn::ground::detail

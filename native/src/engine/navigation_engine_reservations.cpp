@@ -1,9 +1,9 @@
-#include <beyond_the_stars/engine/agents/destination_queue.h>
-#include <beyond_the_stars/engine/navigation_engine.h>
-#include <beyond_the_stars/engine/navigation_engine_runtime.h>
-#include <beyond_the_stars/engine/navigation_engine_state.h>
-#include <beyond_the_stars/engine/session/service_planning.h>
-#include <beyond_the_stars/planning/coordination/formation_alternatives.h>
+#include <rgn/engine/agents/destination_queue.h>
+#include <rgn/engine/navigation_engine.h>
+#include <rgn/engine/navigation_engine_runtime.h>
+#include <rgn/engine/navigation_engine_state.h>
+#include <rgn/engine/session/service_planning.h>
+#include <rgn/planning/coordination/formation_alternatives.h>
 
 #include <cstddef>
 #include <functional>
@@ -14,18 +14,18 @@
 #include <utility>
 #include <vector>
 
-#include "beyond_the_stars/engine/navigation_engine_types.h"
-#include "beyond_the_stars/engine/navigation_formation_execution.h"
-#include "beyond_the_stars/engine/routing/navigation_reservation_route_catalog.h"
-#include "beyond_the_stars/engine/session/navigation_service.h"
-#include "beyond_the_stars/motion/control/navigation_reservation_recovery.h"
-#include "beyond_the_stars/navigation/foundation/navigation_transform.h"
-#include "beyond_the_stars/navigation/foundation/navigation_types.h"
-#include "beyond_the_stars/planning/coordination/navigation_formation.h"
-#include "beyond_the_stars/planning/coordination/navigation_reservations.h"
-#include "beyond_the_stars/planning/core/navigation_pathing_types.h"
+#include "rgn/engine/navigation_engine_types.h"
+#include "rgn/engine/navigation_formation_execution.h"
+#include "rgn/engine/routing/navigation_reservation_route_catalog.h"
+#include "rgn/engine/session/navigation_service.h"
+#include "rgn/motion/control/navigation_reservation_recovery.h"
+#include "rgn/navigation/foundation/navigation_transform.h"
+#include "rgn/navigation/foundation/navigation_types.h"
+#include "rgn/planning/coordination/navigation_formation.h"
+#include "rgn/planning/coordination/navigation_reservations.h"
+#include "rgn/planning/core/navigation_pathing_types.h"
 
-namespace beyond_the_stars {
+namespace rgn {
 namespace {
 struct FormationOperation {
     const NavigationTransform& frame;
@@ -257,4 +257,4 @@ NavigationFormationExecution NavigationEngine::navigateFormation(
         implementation_.get(), table, observations, recovery, true, {}, &operation);
     return result;
 }
-} // namespace beyond_the_stars
+} // namespace rgn

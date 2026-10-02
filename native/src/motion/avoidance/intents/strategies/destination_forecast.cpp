@@ -1,12 +1,12 @@
-#include <beyond_the_stars/motion/avoidance/intents/intent_admission_policy.h>
-#include <beyond_the_stars/motion/avoidance/intents/intent_forecast_collision.h>
-#include <beyond_the_stars/motion/avoidance/intents/intent_forecast_strategy.h>
-#include <beyond_the_stars/motion/avoidance/intents/motion_intent_cache.h>
-#include <beyond_the_stars/motion/avoidance/physical_avoidance_intents.h>
+#include <rgn/motion/avoidance/intents/intent_admission_policy.h>
+#include <rgn/motion/avoidance/intents/intent_forecast_collision.h>
+#include <rgn/motion/avoidance/intents/intent_forecast_strategy.h>
+#include <rgn/motion/avoidance/intents/motion_intent_cache.h>
+#include <rgn/motion/avoidance/physical_avoidance_intents.h>
 
 #include <cstddef>
 #include <span>
-namespace beyond_the_stars::avoidance_detail {
+namespace rgn::avoidance_detail {
 AvoidanceIntentResult forecastDestinationIntents(MotionIntentCache& cache,
                                                  std::span<const AvoidanceMotionIntent> sources,
                                                  const AvoidanceIntentSettings& settings) {
@@ -24,4 +24,4 @@ AvoidanceIntentResult forecastDestinationIntents(MotionIntentCache& cache,
     }
     return completeIntentForecast(cache, settings, result);
 }
-} // namespace beyond_the_stars::avoidance_detail
+} // namespace rgn::avoidance_detail

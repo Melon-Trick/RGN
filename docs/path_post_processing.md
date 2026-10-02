@@ -2,7 +2,7 @@
 
 `NavigationPathPostProcessor` is the shared native implementation for segment
 evaluation, consecutive-segment validation and single-Volume path optimization.
-ABI 1.67 exposes these operations on retained `BtsSpatialQueries`; Java exposes
+ABI 1.67 exposes these operations on retained `RgnSpatialQueries`; Java exposes
 them on `SpatialQueries`. No search or smoothing algorithm is copied into a binding.
 
 ```java

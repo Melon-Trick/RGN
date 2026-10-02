@@ -1,8 +1,8 @@
-#include <beyond_the_stars/motion/avoidance/reciprocal/plane.h>
-#include <beyond_the_stars/motion/avoidance/reciprocal/reachable_velocity.h>
-#include <beyond_the_stars/motion/constraints/kinematic_velocity_bounds.h>
-#include <beyond_the_stars/motion/control/kinematic_position.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <rgn/motion/avoidance/reciprocal/plane.h>
+#include <rgn/motion/avoidance/reciprocal/reachable_velocity.h>
+#include <rgn/motion/constraints/kinematic_velocity_bounds.h>
+#include <rgn/motion/control/kinematic_position.h>
+#include <rgn/navigation/foundation/navigation_types.h>
 
 #include <array>
 #include <cstddef>
@@ -10,8 +10,8 @@
 #include <iostream>
 #include <stdexcept>
 
-using namespace beyond_the_stars;
-using namespace beyond_the_stars::avoidance_detail;
+using namespace rgn;
+using namespace rgn::avoidance_detail;
 namespace {
 void require(bool value, const char* message) {
     if (!value)

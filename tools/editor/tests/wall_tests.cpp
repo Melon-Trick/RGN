@@ -1,5 +1,5 @@
-#include <beyond_the_stars/motion/control/movement_controller.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <rgn/motion/control/movement_controller.h>
+#include <rgn/navigation/foundation/navigation_types.h>
 
 #include <exception>
 #include <filesystem>
@@ -7,17 +7,17 @@
 #include <string>
 #include <utility>
 
-#include <bts_editor/body_audit.h>
-#include <bts_editor/scene/document.h>
-#include <bts_editor/reporting/report_io.h>
-#include <bts_editor/reporting/run_report.h>
-#include <bts_editor/runner.h>
-#include <bts_editor/scene/scene_io.h>
+#include <rgn_editor/body_audit.h>
+#include <rgn_editor/reporting/report_io.h>
+#include <rgn_editor/reporting/run_report.h>
+#include <rgn_editor/runner.h>
+#include <rgn_editor/scene/document.h>
+#include <rgn_editor/scene/scene_io.h>
 
 #include "assertions.h"
 using editor_tests::require;
-using namespace bts_editor;
-using namespace beyond_the_stars;
+using namespace rgn_editor;
+using namespace rgn;
 
 namespace {
 void nativeReplay(const Document& document, const Runner& prepared) {

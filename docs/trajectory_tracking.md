@@ -19,7 +19,7 @@ try (var spatial = volume.spatialQueries();
 ```
 
 Le builder C++ `trajectoryTrackingSettings` configure les mêmes quatre champs.
-C utilise `BtsTrajectoryTrackingSettings`. Valeurs par défaut, unités, modes et
+C utilise `RgnTrajectoryTrackingSettings`. Valeurs par défaut, unités, modes et
 layouts sont contrôlés ensemble. Aucun appel terminal `build()` n'est nécessaire.
 
 ## Décisions et état

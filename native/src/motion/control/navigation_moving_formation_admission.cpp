@@ -1,18 +1,18 @@
-#include <beyond_the_stars/motion/control/navigation_moving_formation.h>
-#include <beyond_the_stars/planning/core/query_interruption.h>
+#include <rgn/motion/control/navigation_moving_formation.h>
+#include <rgn/planning/core/query_interruption.h>
 
 #include <cstdint>
 #include <new>
 #include <span>
 #include <stdexcept>
 
-#include "beyond_the_stars/framework/memory/shared_budget_allocator.h"
-#include "beyond_the_stars/navigation/foundation/navigation_transform.h"
-#include "beyond_the_stars/planning/coordination/navigation_reservations.h"
-#include "beyond_the_stars/planning/core/navigation_pathing_types.h"
-#include "beyond_the_stars/planning/core/query_options.h"
+#include "rgn/framework/memory/shared_budget_allocator.h"
+#include "rgn/navigation/foundation/navigation_transform.h"
+#include "rgn/planning/coordination/navigation_reservations.h"
+#include "rgn/planning/core/navigation_pathing_types.h"
+#include "rgn/planning/core/query_options.h"
 
-namespace beyond_the_stars {
+namespace rgn {
 using foundation_detail::SharedBudgetAllocator;
 using foundation_detail::SharedBudgetVector;
 using Reason = NavigationMovingFormationFailure;
@@ -98,4 +98,4 @@ reserveMovingFormation(NavigationReservations& table,
     }
     return result;
 }
-} // namespace beyond_the_stars
+} // namespace rgn

@@ -1,16 +1,16 @@
-#include <beyond_the_stars/engine/events/navigation_event_stream.h>
-#include <beyond_the_stars/engine/registry/navigation_provider_registry.h>
-#include <beyond_the_stars/engine/registry/navigation_registry_handles.h>
-#include <beyond_the_stars/engine/registry/registry_event_emitter.h>
-#include <beyond_the_stars/framework/registry/slot_registry.h>
-#include <beyond_the_stars/planning/core/i_navigation_provider.h>
+#include <rgn/engine/events/navigation_event_stream.h>
+#include <rgn/engine/registry/navigation_provider_registry.h>
+#include <rgn/engine/registry/navigation_registry_handles.h>
+#include <rgn/engine/registry/registry_event_emitter.h>
+#include <rgn/framework/registry/slot_registry.h>
+#include <rgn/planning/core/i_navigation_provider.h>
 
 #include <cstddef>
 #include <memory>
 #include <optional>
 #include <utility>
 
-namespace beyond_the_stars {
+namespace rgn {
 
 struct NavigationProviderRegistry::Impl {
     explicit Impl(std::shared_ptr<NavigationEventSink> selectedEvents)
@@ -64,4 +64,4 @@ void NavigationProviderRegistry::clear() {
         impl_->entries, impl_->events, NavigationRegistryKind::provider);
 }
 
-} // namespace beyond_the_stars
+} // namespace rgn

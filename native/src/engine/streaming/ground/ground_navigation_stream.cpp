@@ -1,14 +1,14 @@
-#include <beyond_the_stars/engine/streaming/ground/ground_navigation_stream.h>
-#include <beyond_the_stars/engine/streaming/ground/ground_navigation_stream_build.h>
-#include <beyond_the_stars/engine/streaming/ground/ground_navigation_stream_partition.h>
-#include <beyond_the_stars/engine/streaming/ground/ground_navigation_stream_state.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
-#include <beyond_the_stars/navigation/ground/ground_query_trace_scope.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/planning/core/query_options.h>
-#include <beyond_the_stars/planning/multi_domain/multi_domain_planner.h>
-#include <beyond_the_stars/world/geometry/geometry_provider.h>
+#include <rgn/engine/streaming/ground/ground_navigation_stream.h>
+#include <rgn/engine/streaming/ground/ground_navigation_stream_build.h>
+#include <rgn/engine/streaming/ground/ground_navigation_stream_partition.h>
+#include <rgn/engine/streaming/ground/ground_navigation_stream_state.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/navigation/ground/ground_navigation_provider.h>
+#include <rgn/navigation/ground/ground_query_trace_scope.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/query_options.h>
+#include <rgn/planning/multi_domain/multi_domain_planner.h>
+#include <rgn/world/geometry/geometry_provider.h>
 
 #include <algorithm>
 #include <atomic>
@@ -23,7 +23,7 @@
 #include <utility>
 #include <vector>
 
-namespace beyond_the_stars {
+namespace rgn {
 namespace {
 
 using Clock = std::chrono::steady_clock;
@@ -576,4 +576,4 @@ GroundDebugSnapshot GroundNavigationStream::debugSnapshot() const {
     return combined;
 }
 
-} // namespace beyond_the_stars
+} // namespace rgn

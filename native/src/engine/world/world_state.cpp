@@ -1,8 +1,8 @@
-#include <beyond_the_stars/engine/world/navigation_snapshot.h>
-#include <beyond_the_stars/engine/world/world_state.h>
-#include <beyond_the_stars/navigation/foundation/navigation_topology.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/world/topology/navigation_connectivity_graph.h>
+#include <rgn/engine/world/navigation_snapshot.h>
+#include <rgn/engine/world/world_state.h>
+#include <rgn/navigation/foundation/navigation_topology.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/world/topology/navigation_connectivity_graph.h>
 
 #include <algorithm>
 #include <array>
@@ -13,7 +13,7 @@
 #include <span>
 #include <vector>
 
-namespace beyond_the_stars::detail {
+namespace rgn::detail {
 WorldSpatialIndex::WorldSpatialIndex(std::span<const NavigationSnapshotVolume> volumes) {
     if (volumes.empty())
         return;
@@ -120,4 +120,4 @@ std::vector<NavigationPortal> WorldConnectivityIndex::portals() const {
     return graph_.portals();
 }
 
-} // namespace beyond_the_stars::detail
+} // namespace rgn::detail

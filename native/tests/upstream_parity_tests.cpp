@@ -1,7 +1,7 @@
-#include <beyond_the_stars/navigation/navigation.h>
-#include <beyond_the_stars/test/navigation_path_test.h>
-#include <beyond_the_stars/test/navigation_raycaster_test.h>
-#include <beyond_the_stars/test/navigation_test_volume.h>
+#include <rgn/navigation/navigation.h>
+#include <rgn/test/navigation_path_test.h>
+#include <rgn/test/navigation_raycaster_test.h>
+#include <rgn/test/navigation_test_volume.h>
 
 #include <array>
 #include <cstdlib>
@@ -17,7 +17,7 @@ bool require(bool condition, const char* message) {
 } // namespace
 
 int main() {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     bool ok = true;
 
     const std::array distributions{

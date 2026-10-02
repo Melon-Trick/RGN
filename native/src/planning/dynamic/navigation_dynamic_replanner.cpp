@@ -1,18 +1,18 @@
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/core/navigation_path.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/planning/core/navigation_planner.h>
-#include <beyond_the_stars/planning/core/query_options.h>
-#include <beyond_the_stars/planning/dynamic/navigation_dynamic_replanner.h>
-#include <beyond_the_stars/planning/post_processing/navigation_path_post_processor.h>
-#include <beyond_the_stars/world/volume/volume.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/navigation_path.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/navigation_planner.h>
+#include <rgn/planning/core/query_options.h>
+#include <rgn/planning/dynamic/navigation_dynamic_replanner.h>
+#include <rgn/planning/post_processing/navigation_path_post_processor.h>
+#include <rgn/world/volume/volume.h>
 
 #include <cstddef>
 #include <limits>
 #include <utility>
 #include <vector>
 
-namespace beyond_the_stars {
+namespace rgn {
 namespace {
 
 std::size_t closestForwardPoint(const Path& path, Vec3 position) {
@@ -154,4 +154,4 @@ NavigationDynamicReplanner::repair(const Volume& volume,
     return result;
 }
 
-} // namespace beyond_the_stars
+} // namespace rgn

@@ -1,37 +1,37 @@
-#include <beyond_the_stars/engine/diagnostics/navigation_diagnostics.h>
-#include <beyond_the_stars/engine/navigation_engine.h>
-#include <beyond_the_stars/engine/navigation_engine_runtime.h>
-#include <beyond_the_stars/engine/navigation_engine_settings.h>
-#include <beyond_the_stars/engine/navigation_engine_state.h>
-#include <beyond_the_stars/engine/navigation_engine_types.h>
-#include <beyond_the_stars/engine/region_publication.h>
-#include <beyond_the_stars/engine/session/navigation_service.h>
-#include <beyond_the_stars/motion/actions/navigation_action_system.h>
-#include <beyond_the_stars/motion/agent/agent_profile.h>
-#include <beyond_the_stars/motion/control/movement_controller.h>
-#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
-#include <beyond_the_stars/navigation/foundation/navigation_inspection.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/providers/volume_navigation_provider.h>
-#include <beyond_the_stars/navigation/providers/volume_query_capabilities.h>
-#include <beyond_the_stars/navigation/surface/surface_navigation_provider.h>
-#include <beyond_the_stars/navigation/surface/surface_query_capabilities.h>
-#include <beyond_the_stars/planning/coordination/navigation_congestion.h>
-#include <beyond_the_stars/planning/core/query_capabilities.h>
+#include <rgn/engine/diagnostics/navigation_diagnostics.h>
+#include <rgn/engine/navigation_engine.h>
+#include <rgn/engine/navigation_engine_runtime.h>
+#include <rgn/engine/navigation_engine_settings.h>
+#include <rgn/engine/navigation_engine_state.h>
+#include <rgn/engine/navigation_engine_types.h>
+#include <rgn/engine/region_publication.h>
+#include <rgn/engine/session/navigation_service.h>
+#include <rgn/motion/actions/navigation_action_system.h>
+#include <rgn/motion/agent/agent_profile.h>
+#include <rgn/motion/control/movement_controller.h>
+#include <rgn/navigation/foundation/navigation_domain.h>
+#include <rgn/navigation/foundation/navigation_inspection.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/navigation/providers/volume_navigation_provider.h>
+#include <rgn/navigation/providers/volume_query_capabilities.h>
+#include <rgn/navigation/surface/surface_navigation_provider.h>
+#include <rgn/navigation/surface/surface_query_capabilities.h>
+#include <rgn/planning/coordination/navigation_congestion.h>
+#include <rgn/planning/core/query_capabilities.h>
 
 #include <cstdint>
 
-#include "beyond_the_stars/framework/memory/budget_allocator.h"
-#include "beyond_the_stars/world/geometry/trajectory_constraint.h"
-#if defined(BEYONDTHESTARS_HAS_GROUND)
-    #include <beyond_the_stars/navigation/ground/ground_query_capabilities.h>
+#include "rgn/framework/memory/budget_allocator.h"
+#include "rgn/world/geometry/trajectory_constraint.h"
+#if defined(RGN_HAS_GROUND)
+    #include <rgn/navigation/ground/ground_query_capabilities.h>
 #endif
-#include <beyond_the_stars/planning/core/i_navigation_provider.h>
-#include <beyond_the_stars/planning/multi_domain/multi_domain_planner.h>
-#include <beyond_the_stars/planning/multi_domain/navigation_transition_generator.h>
-#include <beyond_the_stars/world/volume/volume.h>
-#include <beyond_the_stars/world/volume/volume_build_settings.h>
-#include <beyond_the_stars/world/volume/volume_builder.h>
+#include <rgn/planning/core/i_navigation_provider.h>
+#include <rgn/planning/multi_domain/multi_domain_planner.h>
+#include <rgn/planning/multi_domain/navigation_transition_generator.h>
+#include <rgn/world/volume/volume.h>
+#include <rgn/world/volume/volume_build_settings.h>
+#include <rgn/world/volume/volume_builder.h>
 
 #include <cmath>
 #include <cstddef>
@@ -43,7 +43,7 @@
 #include <utility>
 #include <vector>
 
-namespace beyond_the_stars {
+namespace rgn {
 
 using engine_detail::failedRegion;
 
@@ -53,7 +53,7 @@ NavigationEngine::builtinQueryCapabilities(NavDomain domain) noexcept {
         return navigation_detail::volumeQueryCapabilities();
     if (domain == navigation_domains::surface)
         return navigation_detail::surfaceQueryCapabilities();
-#if defined(BEYONDTHESTARS_HAS_GROUND)
+#if defined(RGN_HAS_GROUND)
     if (domain == navigation_domains::ground)
         return navigation_detail::groundQueryCapabilities();
 #endif
@@ -351,4 +351,4 @@ void NavigationEngine::clearDiagnostics() noexcept {
         implementation_->service.clearDiagnostics();
 }
 
-} // namespace beyond_the_stars
+} // namespace rgn

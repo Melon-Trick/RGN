@@ -1,4 +1,4 @@
-#include <beyond_the_stars/navigation/navigation.h>
+#include <rgn/navigation/navigation.h>
 
 #include <algorithm>
 #include <cstdlib>
@@ -16,24 +16,23 @@ bool require(bool condition, const char* message) {
     return condition;
 }
 
-std::shared_ptr<beyond_the_stars::NavigationChunk> makeChunk(beyond_the_stars::Aabb bounds,
-                                                             float voxelSize = 1.0F) {
-    const auto built = beyond_the_stars::Volume::empty(bounds, {voxelSize, 0.0F, 100'000});
+std::shared_ptr<rgn::NavigationChunk> makeChunk(rgn::Aabb bounds, float voxelSize = 1.0F) {
+    const auto built = rgn::Volume::empty(bounds, {voxelSize, 0.0F, 100'000});
     if (!built)
         return {};
-    auto chunk = std::make_shared<beyond_the_stars::NavigationChunk>();
+    auto chunk = std::make_shared<rgn::NavigationChunk>();
     if (!chunk->addVolume(built.volume))
         return {};
     return chunk;
 }
 
-std::string serializeChunk(const std::shared_ptr<beyond_the_stars::NavigationChunk>& chunk) {
+std::string serializeChunk(const std::shared_ptr<rgn::NavigationChunk>& chunk) {
     std::ostringstream output(std::ios::binary | std::ios::out);
     return chunk && chunk->serialize(output) ? output.str() : std::string{};
 }
 
-bool matchesCompleteRebuild(const beyond_the_stars::NavigationWorldArchive& archive) {
-    using namespace beyond_the_stars;
+bool matchesCompleteRebuild(const rgn::NavigationWorldArchive& archive) {
+    using namespace rgn;
     std::vector<std::shared_ptr<NavigationChunk>> sources;
     for (const auto& record : archive.chunks())
         sources.push_back(record.data);
@@ -49,7 +48,7 @@ bool matchesCompleteRebuild(const beyond_the_stars::NavigationWorldArchive& arch
 } // namespace
 
 int main() {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     bool ok = true;
 
     NavigationWorldArchive archive;

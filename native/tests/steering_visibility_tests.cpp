@@ -1,6 +1,6 @@
-#include <beyond_the_stars/motion/following/steering_visibility.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/world/geometry/trajectory_constraint.h>
+#include <rgn/motion/following/steering_visibility.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/world/geometry/trajectory_constraint.h>
 
 #include <array>
 #include <cstddef>
@@ -9,7 +9,7 @@
 #include <optional>
 #include <stdexcept>
 
-using namespace beyond_the_stars;
+using namespace rgn;
 namespace {
 void require(bool value, const char* message) {
     if (!value)

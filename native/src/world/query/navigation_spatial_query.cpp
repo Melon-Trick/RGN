@@ -1,6 +1,6 @@
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/world/query/navigation_spatial_query.h>
-#include <beyond_the_stars/world/volume/volume.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/world/query/navigation_spatial_query.h>
+#include <rgn/world/volume/volume.h>
 
 #include <algorithm>
 #include <cmath>
@@ -10,7 +10,7 @@
 #include <span>
 #include <vector>
 
-namespace beyond_the_stars {
+namespace rgn {
 namespace {
 
 class DeterministicRandom final {
@@ -112,4 +112,4 @@ NavigationSpatialQuery::randomNavigable(const Volume& volume,
     return result;
 }
 
-} // namespace beyond_the_stars
+} // namespace rgn

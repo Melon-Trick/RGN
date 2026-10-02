@@ -1,8 +1,8 @@
-#include <beyond_the_stars/motion/trajectory/motion_plan.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/world/geometry/trajectory_constraint.h>
-#include <beyond_the_stars/world/geometry/trajectory_constraint_execution.h>
+#include <rgn/motion/trajectory/motion_plan.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/world/geometry/trajectory_constraint.h>
+#include <rgn/world/geometry/trajectory_constraint_execution.h>
 
 #include <algorithm>
 #include <bit>
@@ -13,12 +13,12 @@
 #include <memory>
 #include <utility>
 
-#include <bts_editor/body_audit.h>
-#include <bts_editor/scene/document.h>
-#include <bts_editor/ground_motion.h>
+#include <rgn_editor/body_audit.h>
+#include <rgn_editor/ground_motion.h>
+#include <rgn_editor/scene/document.h>
 
-namespace bts_editor {
-using namespace beyond_the_stars;
+namespace rgn_editor {
+using namespace rgn;
 namespace {
 class BodySupport final : public TrajectoryConstraint, public ConcurrentTrajectoryQueries {
 public:
@@ -171,4 +171,4 @@ MotionPlan prepareGroundMotion(const Path& source,
     }
     return MotionPlan::buildConstrained(std::move(path), std::move(constraint), 0, settings);
 }
-} // namespace bts_editor
+} // namespace rgn_editor

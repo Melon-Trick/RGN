@@ -1,5 +1,5 @@
-#include <beyond_the_stars/motion/trajectory/motion_plan.h>
-#include <beyond_the_stars/navigation/navigation.h>
+#include <rgn/motion/trajectory/motion_plan.h>
+#include <rgn/navigation/navigation.h>
 
 #include <algorithm>
 #include <cstddef>
@@ -12,7 +12,7 @@
 #include "ground_path_evidence.h"
 
 namespace {
-using namespace beyond_the_stars;
+using namespace rgn;
 
 bool scenario(int kind, bool rotated, bool negative, const std::string& evidence) {
     const float offset = negative ? -32.0F : 0.0F;

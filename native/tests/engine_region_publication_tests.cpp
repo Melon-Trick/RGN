@@ -1,19 +1,19 @@
-#include <beyond_the_stars/engine/navigation_engine.h>
-#include <beyond_the_stars/engine/navigation_engine_runtime.h>
-#include <beyond_the_stars/engine/navigation_engine_settings.h>
-#include <beyond_the_stars/engine/navigation_engine_types.h>
-#include <beyond_the_stars/engine/session/navigation_service.h>
-#include <beyond_the_stars/framework/memory/budget_memory_resource.h>
-#include <beyond_the_stars/framework/memory/reserve_capacity.h>
-#include <beyond_the_stars/framework/memory/retained_memory_budget.h>
-#include <beyond_the_stars/framework/memory/shared_budget_allocator.h>
-#include <beyond_the_stars/framework/registry/slot_generation.h>
-#include <beyond_the_stars/framework/registry/slot_registry.h>
-#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/core/i_navigation_provider.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/planning/core/query_options.h>
+#include <rgn/engine/navigation_engine.h>
+#include <rgn/engine/navigation_engine_runtime.h>
+#include <rgn/engine/navigation_engine_settings.h>
+#include <rgn/engine/navigation_engine_types.h>
+#include <rgn/engine/session/navigation_service.h>
+#include <rgn/framework/memory/budget_memory_resource.h>
+#include <rgn/framework/memory/reserve_capacity.h>
+#include <rgn/framework/memory/retained_memory_budget.h>
+#include <rgn/framework/memory/shared_budget_allocator.h>
+#include <rgn/framework/registry/slot_generation.h>
+#include <rgn/framework/registry/slot_registry.h>
+#include <rgn/navigation/foundation/navigation_domain.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/i_navigation_provider.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/query_options.h>
 
 #include <array>
 #include <cstdint>
@@ -29,12 +29,12 @@
 
 #include "allocation_failure.h"
 
-#if defined(BEYONDTHESTARS_HAS_GROUND)
-    #include <beyond_the_stars/world/geometry/triangle_soup.h>
+#if defined(RGN_HAS_GROUND)
+    #include <rgn/world/geometry/triangle_soup.h>
 #endif
 
 namespace {
-using namespace beyond_the_stars;
+using namespace rgn;
 
 bool require(bool condition, const char* message) {
     if (!condition)
@@ -417,7 +417,7 @@ bool publicationFailures(bool reuseSlot, bool lod) {
                 return false;
         }
         const auto candidate = std::make_shared<Box>(8.0F);
-#if defined(BEYONDTHESTARS_HAS_GROUND)
+#if defined(RGN_HAS_GROUND)
         const TriangleSoup floor(
             {{{8, 0, 0}, {12, 4, 0}, {8, 4, 0}}, {{8, 0, 0}, {12, 0, 0}, {12, 4, 0}}});
         std::array<NavigationGroundLodLevel, 2> levels;
@@ -430,7 +430,7 @@ bool publicationFailures(bool reuseSlot, bool lod) {
         bool succeeded{};
         allocation_failure::arm(ordinal);
         try {
-#if defined(BEYONDTHESTARS_HAS_GROUND)
+#if defined(RGN_HAS_GROUND)
             if (lod)
                 succeeded = static_cast<bool>(
                     engine.buildGroundLod(floor, {{8, 0, -1}, {12, 4, 3}}, levels));
@@ -475,7 +475,7 @@ bool publicationFailures(bool reuseSlot, bool lod) {
     return require(false, "fault sweep did not reach a successful boundary");
 }
 
-#if defined(BEYONDTHESTARS_HAS_GROUND)
+#if defined(RGN_HAS_GROUND)
 bool saturatedLodRollback() {
     const TriangleSoup floor(
         {{{0, 0, 0}, {32, 32, 0}, {0, 32, 0}}, {{0, 0, 0}, {32, 0, 0}, {32, 32, 0}}});
@@ -533,11 +533,11 @@ int main() try {
     for (const bool reuse : {false, true}) {
         ok &= agentPublicationFailures(reuse);
         ok &= publicationFailures(reuse, false);
-#if defined(BEYONDTHESTARS_HAS_GROUND)
+#if defined(RGN_HAS_GROUND)
         ok &= publicationFailures(reuse, true);
 #endif
     }
-#if defined(BEYONDTHESTARS_HAS_GROUND)
+#if defined(RGN_HAS_GROUND)
     ok &= saturatedLodRollback();
 #endif
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;

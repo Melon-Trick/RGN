@@ -1,8 +1,8 @@
-#include <beyond_the_stars/motion/avoidance/reciprocal/physical_modes.h>
+#include <rgn/motion/avoidance/reciprocal/physical_modes.h>
 
 #include <plane.h>
 #include <vector3.h>
-namespace beyond_the_stars::avoidance_detail {
+namespace rgn::avoidance_detail {
 Plane reciprocalBrakingPlane(const ReciprocalPair& pair){
     const float distance=abs(pair.relativePosition);
     if(!(distance>pair.combinedRadius))return orcaMotionPlane(pair);
@@ -13,4 +13,4 @@ Plane reciprocalBrakingPlane(const ReciprocalPair& pair){
     plane.point=pair.velocity+correction*plane.normal;
     return plane;
 }
-} // namespace beyond_the_stars::avoidance_detail
+} // namespace rgn::avoidance_detail

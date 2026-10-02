@@ -63,9 +63,9 @@ de déviation adapté à sa distance au tracé.
 La politique partagée est exposée par `NavigationAgentSettings.observation`,
 `NavigationService::registerAgent` et les deux façades chaînées. Le service bas
 niveau émet `replanRequired` ; l’Engine orchestre le recalcul asynchrone.
-C ABI **1.76** ajoute `BtsNavigationObservationSettings` et
-`bts_navigation_engine_agent_create_configured`, sans changer les offsets des
-anciens champs ou le comportement de `bts_navigation_engine_agent_create`.
+C ABI **1.76** ajoute `RgnNavigationObservationSettings` et
+`rgn_navigation_engine_agent_create_configured`, sans changer les offsets des
+anciens champs ou le comportement de `rgn_navigation_engine_agent_create`.
 Les flags C acceptent seulement 0 ou 1 et les limites sont validées avant création.
 
 L’éditeur conserve son runner physique : ce lot n’ajoute pas de contrôle ni de

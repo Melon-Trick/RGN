@@ -1,12 +1,12 @@
-#include <beyond_the_stars/engine/events/navigation_event_stream.h>
-#include <beyond_the_stars/engine/streaming/chunk_world_assembler.h>
-#include <beyond_the_stars/engine/streaming/navigation_residency.h>
-#include <beyond_the_stars/engine/streaming/navigation_streaming_system.h>
-#include <beyond_the_stars/engine/streaming/residency_interest.h>
-#include <beyond_the_stars/navigation/foundation/navigation_topology.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/world/streaming/navigation_chunk.h>
-#include <beyond_the_stars/world/topology/navigation_connectivity_graph.h>
+#include <rgn/engine/events/navigation_event_stream.h>
+#include <rgn/engine/streaming/chunk_world_assembler.h>
+#include <rgn/engine/streaming/navigation_residency.h>
+#include <rgn/engine/streaming/navigation_streaming_system.h>
+#include <rgn/engine/streaming/residency_interest.h>
+#include <rgn/navigation/foundation/navigation_topology.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/world/streaming/navigation_chunk.h>
+#include <rgn/world/topology/navigation_connectivity_graph.h>
 
 #include <algorithm>
 #include <cmath>
@@ -22,7 +22,7 @@
 #include <utility>
 #include <vector>
 
-namespace beyond_the_stars {
+namespace rgn {
 bool NavigationInvoker::valid() const noexcept {
     return id != 0 && position.finite() && velocity.finite() && std::isfinite(loadRadius)
            && std::isfinite(unloadRadius) && loadRadius >= 0.0F && unloadRadius >= loadRadius;
@@ -347,4 +347,4 @@ void NavigationStreamingSystem::rebuildConnectivityLocked() {
     static_cast<void>(registeredChunkGraph_.rebuild(nodes, settings_.maximumConnectionGap));
 }
 
-} // namespace beyond_the_stars
+} // namespace rgn

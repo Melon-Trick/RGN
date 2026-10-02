@@ -1,8 +1,8 @@
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/coordination/navigation_congestion.h>
-#include <beyond_the_stars/planning/coordination/spatial_pressure.h>
-#include <beyond_the_stars/planning/core/navigation_query_policy.h>
-#include <beyond_the_stars/world/geometry/trajectory_constraint.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/coordination/navigation_congestion.h>
+#include <rgn/planning/coordination/spatial_pressure.h>
+#include <rgn/planning/core/navigation_query_policy.h>
+#include <rgn/world/geometry/trajectory_constraint.h>
 
 #include <algorithm>
 #include <atomic>
@@ -17,7 +17,7 @@
 #include <utility>
 #include <vector>
 
-namespace beyond_the_stars {
+namespace rgn {
 namespace {
 class CongestionPolicy final : public NavigationQueryPolicy {
 public:
@@ -219,4 +219,4 @@ bool NavigationCongestion::empty() const {
     std::shared_lock lock(mutex_);
     return observations_.empty();
 }
-} // namespace beyond_the_stars
+} // namespace rgn

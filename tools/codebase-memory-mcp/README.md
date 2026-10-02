@@ -36,20 +36,20 @@ Reprendre le nom exact retourné par `list_projects` pour les recherches :
 
 ```sh
 bash tools/codebase-memory-mcp/run.sh cli search_graph \
-  --project mnt-c-Users-vriegert-v-BeyondTheStars \
+  --project mnt-c-Users-vriegert-v-RGN \
   --name-pattern NavigationTrajectoryTracker --format json
 ```
 
 Depuis PowerShell 7, `./tools/codebase-memory-mcp/run.ps1` transmet les mêmes
-arguments et le flux MCP à Ubuntu. `BTS_CBM_WSL_DISTRO` et `BTS_CBM_WSL_USER`
+arguments et le flux MCP à Ubuntu. `RGN_CBM_WSL_DISTRO` et `RGN_CBM_WSL_USER`
 permettent de choisir la distribution et l'utilisateur. La validation de cette
-machine utilise `$env:BTS_CBM_WSL_USER = 'root'`, comme les tests natifs WSL.
+machine utilise `$env:RGN_CBM_WSL_USER = 'root'`, comme les tests natifs WSL.
 
 Sans argument, `run.sh` ou `run.ps1` lance le serveur MCP sur stdin/stdout. Un
 client Windows peut aussi lancer directement `wsl.exe` avec les arguments :
 
 ```json
-["-d", "Ubuntu", "-u", "root", "--cd", "C:/Users/vriegert/v/BeyondTheStars/tools/codebase-memory-mcp", "--", "bash", "./run.sh"]
+["-d", "Ubuntu", "-u", "root", "--cd", "C:/Users/vriegert/v/RGN/tools/codebase-memory-mcp", "--", "bash", "./run.sh"]
 ```
 
 Adapter le chemin et l'utilisateur sur une autre machine. Le serveur a été testé
@@ -58,8 +58,8 @@ une opération distincte.
 
 ## Stockage et périmètre
 
-Le cache persistant est `${XDG_CACHE_HOME:-$HOME/.cache}/beyond-the-stars-codebase-memory`
-dans Linux, soit `/root/.cache/beyond-the-stars-codebase-memory` pour les essais
+Le cache persistant est `${XDG_CACHE_HOME:-$HOME/.cache}/rgn-codebase-memory`
+dans Linux, soit `/root/.cache/rgn-codebase-memory` pour les essais
 effectués ici. Il occupait environ 200 Mio après le premier index complet.
 `CBM_CACHE_DIR` permet de le déplacer vers un autre emplacement privé Linux.
 Le volume Windows `/mnt/c` ne satisfait pas les contrôles de permissions de CBM.
@@ -71,7 +71,7 @@ Rejouer `index_repository` pour rafraîchir explicitement le graphe après édit
 
 ## Validation réelle et limites
 
-Le 9 septembre 2026, le binaire publié ARM64 a indexé BeyondTheStars en 105,335 s :
+Le 9 septembre 2026, le binaire publié ARM64 a indexé RGN en 105,335 s :
 52 615 nœuds et 231 960 relations. Ce temps inclut le démarrage du service temporaire
 et ne constitue pas un benchmark répété. L'outil rapporte 1 090 fichiers avec
 analyse partielle, zéro fichier sauté pour échec et 129 fichiers exclus par règle.
@@ -83,7 +83,7 @@ que la régression historique `retargetCache` figure parmi les appelants.
 
 ```sh
 python3 tools/codebase-memory-mcp/smoke_test.py \
-  --project mnt-c-Users-vriegert-v-BeyondTheStars
+  --project mnt-c-Users-vriegert-v-RGN
 ```
 
 Sous Windows, utiliser `python` dans un environnement disposant de PowerShell 7.
@@ -93,7 +93,7 @@ JSON et stderr sont enregistrés dans `.cache/` par défaut, ou avec `--report`.
 
 Le graphe n'est pas une preuve d'exhaustivité : même le tracker, déclaré sans
 problème de couverture enregistré, possède des relations heuristiques incorrectes
-(`std::min` associé à `BtsAabb::min`) et omet l'appel réel depuis
+(`std::min` associé à `RgnAabb::min`) et omet l'appel réel depuis
 `MovementController::maintainTrajectory`. Demander `include_evidence`, vérifier
 `check_index_coverage`, puis confirmer dans les sources avec `rg` et la lecture
 du code. Les résultats négatifs et les listes d'appelants demandent cette vérification.
@@ -102,11 +102,11 @@ du code. Les résultats négatifs et les listes d'appelants demandent cette vér
 
 Éditer et committer dans `source/`. Pour conserver des adaptations avec le projet,
 exporter les commits utiles en patches versionnés à côté de ce README ; une simple
-modification dans le clone ignoré ne sera pas partagée par un commit BeyondTheStars.
+modification dans le clone ignoré ne sera pas partagée par un commit RGN.
 
 Le point d'entrée de compilation upstream est `source/scripts/build.sh` et son
 binaire standard est `source/build/c/codebase-memory-mcp`. Après compilation,
-pointer `BTS_CBM_BINARY` sur son chemin absolu pour l'utiliser avec nos lanceurs.
+pointer `RGN_CBM_BINARY` sur son chemin absolu pour l'utiliser avec nos lanceurs.
 Fermer les sessions CBM en cours avant de changer de build : upstream impose un
 même exécutable et un même cache aux processus coordonnés. La validation de ce lot
 porte sur le binaire publié, pas sur une recompilation des 162 grammaires.

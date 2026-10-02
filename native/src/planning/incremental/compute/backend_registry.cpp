@@ -1,14 +1,14 @@
-#include <beyond_the_stars/framework/dispatch/static_algorithm_table.h>
-#include <beyond_the_stars/framework/memory/retained_memory_budget.h>
-#include <beyond_the_stars/planning/incremental/compute/backend_registry.h>
-#include <beyond_the_stars/planning/incremental/compute/batch_backend.h>
-#include <beyond_the_stars/planning/incremental/compute/vulkan_field.h>
-#include <beyond_the_stars/planning/incremental/navigation_compute_backend.h>
+#include <rgn/framework/dispatch/static_algorithm_table.h>
+#include <rgn/framework/memory/retained_memory_budget.h>
+#include <rgn/planning/incremental/compute/backend_registry.h>
+#include <rgn/planning/incremental/compute/batch_backend.h>
+#include <rgn/planning/incremental/compute/vulkan_field.h>
+#include <rgn/planning/incremental/navigation_compute_backend.h>
 
 #include <array>
 #include <memory>
 #include <utility>
-namespace beyond_the_stars::compute_detail {
+namespace rgn::compute_detail {
 namespace {
 std::unique_ptr<IBatchBackend>
 makeVulkanBatchBackend(std::shared_ptr<RetainedMemoryBudget> budget) {
@@ -27,4 +27,4 @@ const BatchBackendRegistration*
 batchBackendRegistration(NavigationComputeBackend backend) noexcept {
     return backends.find(backend);
 }
-} // namespace beyond_the_stars::compute_detail
+} // namespace rgn::compute_detail

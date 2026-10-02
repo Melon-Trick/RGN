@@ -1,5 +1,5 @@
-#include <beyond_the_stars/navigation/navigation.h>
-#include <beyond_the_stars/world/geometry/trajectory_constraint.h>
+#include <rgn/navigation/navigation.h>
+#include <rgn/world/geometry/trajectory_constraint.h>
 
 #include <chrono>
 #include <cstddef>
@@ -14,10 +14,8 @@ namespace {
 
 using Clock = std::chrono::steady_clock;
 
-bool executable(const beyond_the_stars::Path& path,
-                const beyond_the_stars::Volume& volume,
-                float radius = 0) {
-    const beyond_the_stars::VolumeTrajectoryConstraint constraint(volume);
+bool executable(const rgn::Path& path, const rgn::Volume& volume, float radius = 0) {
+    const rgn::VolumeTrajectoryConstraint constraint(volume);
     if (path.points.empty())
         return false;
     for (std::size_t i = 1; i < path.points.size(); ++i)
@@ -36,8 +34,8 @@ double meanMicroseconds(std::size_t iterations, Operation&& operation) {
     return elapsed / static_cast<double>(iterations);
 }
 
-beyond_the_stars::BuildResult buildZigzagWorld() {
-    using namespace beyond_the_stars;
+rgn::BuildResult buildZigzagWorld() {
+    using namespace rgn;
     auto result = Volume::empty({{0.0F, 0.0F, 0.0F}, {32.0F, 32.0F, 32.0F}}, {1.0F, 0.0F, 40'000});
     if (!result)
         return result;
@@ -50,8 +48,8 @@ beyond_the_stars::BuildResult buildZigzagWorld() {
     return result;
 }
 
-beyond_the_stars::BuildResult buildClearanceWorld() {
-    using namespace beyond_the_stars;
+rgn::BuildResult buildClearanceWorld() {
+    using namespace rgn;
     auto result = Volume::empty({{0.0F, 0.0F, 0.0F}, {16.0F, 16.0F, 16.0F}}, {1.0F, 0.0F, 40'000});
     if (!result)
         return result;
@@ -67,7 +65,7 @@ beyond_the_stars::BuildResult buildClearanceWorld() {
 } // namespace
 
 int main() {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     const auto zigzag = buildZigzagWorld();
     const auto clearance = buildClearanceWorld();
     if (!zigzag || !clearance)

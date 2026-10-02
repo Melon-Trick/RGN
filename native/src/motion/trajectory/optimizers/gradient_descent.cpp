@@ -1,7 +1,7 @@
-#include <beyond_the_stars/motion/trajectory/smoothing_algorithms.h>
+#include <rgn/motion/trajectory/smoothing_algorithms.h>
 
 #include <cstddef>
-namespace beyond_the_stars::trajectory_detail {
+namespace rgn::trajectory_detail {
 void gradientDescent(KnotStep& c) {
     const auto current = c.current;
     // Central finite differences of the shared geometric objective. Normalize
@@ -28,4 +28,4 @@ void gradientDescent(KnotStep& c) {
         }
     }
 }
-} // namespace beyond_the_stars::trajectory_detail
+} // namespace rgn::trajectory_detail

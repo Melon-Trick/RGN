@@ -1,18 +1,18 @@
 
-#include <beyond_the_stars/engine/navigation_engine.h>
-#include <beyond_the_stars/native_api.h>
-#include <beyond_the_stars/planning/core/i_navigation_provider.h>
-#if defined(BEYONDTHESTARS_HAS_GROUND)
-    #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
+#include <rgn/engine/navigation_engine.h>
+#include <rgn/native_api.h>
+#include <rgn/planning/core/i_navigation_provider.h>
+#if defined(RGN_HAS_GROUND)
+    #include <rgn/navigation/ground/ground_navigation_provider.h>
 #endif
-#include <beyond_the_stars/ffi/engine/engine_handles.h> // IWYU pragma: keep (opaque handle definition)
-#include <beyond_the_stars/ffi/motion/motion_handles.h> // IWYU pragma: keep (opaque handle definition)
-#include <beyond_the_stars/motion/control/movement_controller.h>
-#include <beyond_the_stars/motion/models/navigation_support_state.h>
-#include <beyond_the_stars/motion/trajectory/motion_plan.h>
-#include <beyond_the_stars/motion/trajectory/navigation_trajectory.h>
-#include <beyond_the_stars/navigation/navigation.h>
-#include <beyond_the_stars/planning/core/navigation_corridor.h>
+#include <rgn/ffi/engine/engine_handles.h> // IWYU pragma: keep (opaque handle definition)
+#include <rgn/ffi/motion/motion_handles.h> // IWYU pragma: keep (opaque handle definition)
+#include <rgn/motion/control/movement_controller.h>
+#include <rgn/motion/models/navigation_support_state.h>
+#include <rgn/motion/trajectory/motion_plan.h>
+#include <rgn/motion/trajectory/navigation_trajectory.h>
+#include <rgn/navigation/navigation.h>
+#include <rgn/planning/core/navigation_corridor.h>
 
 #include <cstddef>
 #include <cstdint>
@@ -26,7 +26,7 @@
 #include <vector>
 
 namespace {
-using namespace beyond_the_stars;
+using namespace rgn;
 
 bool require(bool condition, const char* message) {
     if (!condition)
@@ -376,23 +376,23 @@ bool executes(bool handler, bool capability, bool wrongLanding, bool external = 
 }
 
 bool checksAbi(const MotionPlan& plan) {
-    BtsMotionPlan nativePlan;
+    RgnMotionPlan nativePlan;
     nativePlan.value = plan;
-    BtsMotionPlanActionInfo info = BTS_MOTION_PLAN_ACTION_INFO_INIT;
-    bool ok = bts_motion_plan_get_departure(&nativePlan, 0, &info) == BTS_NAVIGATION_SUCCESS
+    RgnMotionPlanActionInfo info = RGN_MOTION_PLAN_ACTION_INFO_INIT;
+    bool ok = rgn_motion_plan_get_departure(&nativePlan, 0, &info) == RGN_NAVIGATION_SUCCESS
               && info.transition == 0 && info.provider_domain == navigation_domains::ground.value()
               && info.provider_source == 17 && info.provider_reference == 2 && info.takeoff.x == 3
               && info.landing.x == 7;
     // An actual short allocation catches a write into the ABI 1.22 tail under Memcheck.
     constexpr std::size_t legacySize = 152;
     auto legacyStorage = std::make_unique<std::byte[]>(legacySize);
-    auto* legacy = reinterpret_cast<BtsMotionPlanActionInfo*>(legacyStorage.get());
+    auto* legacy = reinterpret_cast<RgnMotionPlanActionInfo*>(legacyStorage.get());
     legacy->struct_size = legacySize;
-    legacy->struct_version = BTS_NATIVE_STRUCT_VERSION_1;
-    ok &= bts_motion_plan_get_departure(&nativePlan, 0, legacy) == BTS_NAVIGATION_SUCCESS
+    legacy->struct_version = RGN_NATIVE_STRUCT_VERSION_1;
+    ok &= rgn_motion_plan_get_departure(&nativePlan, 0, legacy) == RGN_NAVIGATION_SUCCESS
           && legacy->transition == 0 && legacy->takeoff.x == 3 && legacy->guide_point_count == 0;
     legacy->struct_size = legacySize - 1;
-    ok &= bts_motion_plan_get_departure(&nativePlan, 0, legacy) == BTS_NAVIGATION_INVALID_ARGUMENT;
+    ok &= rgn_motion_plan_get_departure(&nativePlan, 0, legacy) == RGN_NAVIGATION_INVALID_ARGUMENT;
     return ok;
 }
 
@@ -463,34 +463,34 @@ bool checksExternalLifecycle(const MotionPlan& plan) {
 }
 
 bool checksActionAbi() {
-    BtsNavigationEngine engine;
+    RgnNavigationEngine engine;
     engine.value = std::make_unique<NavigationEngine>();
     if (!engine.value->registerProvider(std::make_shared<LinkProvider>()))
         return false;
-    BtsNavigationActionPolicy policy = BTS_NAVIGATION_ACTION_POLICY_INIT;
+    RgnNavigationActionPolicy policy = RGN_NAVIGATION_ACTION_POLICY_INIT;
     const auto domain = navigation_domains::ground.value();
     policy.require_landing_support = 2;
-    if (bts_navigation_engine_register_external_action(
-            &engine, BTS_ACTION_TARGET_ACTION, 98, &policy)
-        != BTS_NAVIGATION_INVALID_ARGUMENT)
+    if (rgn_navigation_engine_register_external_action(
+            &engine, RGN_ACTION_TARGET_ACTION, 98, &policy)
+        != RGN_NAVIGATION_INVALID_ARGUMENT)
         return false;
-    policy.struct_size = offsetof(BtsNavigationActionPolicy, require_landing_support);
-    if (bts_navigation_engine_register_external_action(
-            &engine, BTS_ACTION_TARGET_ACTION, 98, &policy)
-            != BTS_NAVIGATION_SUCCESS
-        || bts_navigation_engine_unregister_external_action(&engine, BTS_ACTION_TARGET_ACTION, 98)
-               != BTS_NAVIGATION_SUCCESS)
+    policy.struct_size = offsetof(RgnNavigationActionPolicy, require_landing_support);
+    if (rgn_navigation_engine_register_external_action(
+            &engine, RGN_ACTION_TARGET_ACTION, 98, &policy)
+            != RGN_NAVIGATION_SUCCESS
+        || rgn_navigation_engine_unregister_external_action(&engine, RGN_ACTION_TARGET_ACTION, 98)
+               != RGN_NAVIGATION_SUCCESS)
         return false;
     policy.struct_size = sizeof(policy);
     policy.require_landing_support = 1;
-    if (bts_navigation_engine_register_external_action(
-            &engine, BTS_ACTION_TARGET_DOMAIN, domain, &policy)
-        != BTS_NAVIGATION_SUCCESS)
+    if (rgn_navigation_engine_register_external_action(
+            &engine, RGN_ACTION_TARGET_DOMAIN, domain, &policy)
+        != RGN_NAVIGATION_SUCCESS)
         return false;
     policy.capacity = 0;
-    if (bts_navigation_engine_register_external_action(
-            &engine, BTS_ACTION_TARGET_ACTION, 99, &policy)
-        != BTS_NAVIGATION_INVALID_ARGUMENT)
+    if (rgn_navigation_engine_register_external_action(
+            &engine, RGN_ACTION_TARGET_ACTION, 99, &policy)
+        != RGN_NAVIGATION_INVALID_ARGUMENT)
         return false;
     NavigationAgentSettings settings;
     settings.body.radius = 0.3F;
@@ -499,62 +499,62 @@ bool checksActionAbi() {
     const auto agent = engine.value->createAgent(settings);
     if (!agent)
         return false;
-    BtsNavigationEngineHandle handle{agent->index(), agent->generation()};
+    RgnNavigationEngineHandle handle{agent->index(), agent->generation()};
     MovementState state;
     state.support = NavigationSupportState::supported;
     state.position = {1, 1, 0};
     if (!engine.value->navigate(*agent, state.position, {15, 1, 0}))
         return false;
-    std::unique_ptr<BtsNavigationAction, decltype(&bts_navigation_action_destroy)> retained(
-        nullptr, &bts_navigation_action_destroy);
+    std::unique_ptr<RgnNavigationAction, decltype(&rgn_navigation_action_destroy)> retained(
+        nullptr, &rgn_navigation_action_destroy);
     std::size_t executed{};
     for (int iteration = 0; iteration < 100; ++iteration) {
         const auto frame = engine.value->update(*agent, state, 0.1F);
-        BtsNavigationAction* captured{};
+        RgnNavigationAction* captured{};
         const auto status =
-            bts_navigation_engine_capture_pending_action(&engine, &handle, &captured);
-        if (status == BTS_NAVIGATION_SUCCESS) {
+            rgn_navigation_engine_capture_pending_action(&engine, &handle, &captured);
+        if (status == RGN_NAVIGATION_SUCCESS) {
             retained.reset(captured);
-            BtsNavigationActionInfo info = BTS_NAVIGATION_ACTION_INFO_INIT;
-            BtsMotionPlanActionInfo traversal = BTS_MOTION_PLAN_ACTION_INFO_INIT;
-            info.struct_size = offsetof(BtsNavigationActionInfo, require_landing_support);
+            RgnNavigationActionInfo info = RGN_NAVIGATION_ACTION_INFO_INIT;
+            RgnMotionPlanActionInfo traversal = RGN_MOTION_PLAN_ACTION_INFO_INIT;
+            info.struct_size = offsetof(RgnNavigationActionInfo, require_landing_support);
             info.require_landing_support = 99;
-            if (bts_navigation_action_get_info(retained.get(), &info, &traversal)
-                    != BTS_NAVIGATION_SUCCESS
+            if (rgn_navigation_action_get_info(retained.get(), &info, &traversal)
+                    != RGN_NAVIGATION_SUCCESS
                 || info.require_landing_support != 99)
                 return false;
             info.struct_size = sizeof(info);
-            if (bts_navigation_action_get_info(retained.get(), &info, &traversal)
-                    != BTS_NAVIGATION_SUCCESS
+            if (rgn_navigation_action_get_info(retained.get(), &info, &traversal)
+                    != RGN_NAVIGATION_SUCCESS
                 || info.require_landing_support != 1 || info.request_id != frame.request
                 || traversal.provider_source != 17
                 || traversal.provider_reference != 2 + executed * 2
-                || bts_navigation_action_copy_guide_points(retained.get(), 0, 0, nullptr)
-                       != BTS_NAVIGATION_SUCCESS
-                || bts_navigation_action_copy_guide_points(retained.get(), UINT64_MAX, 1, nullptr)
-                       != BTS_NAVIGATION_INVALID_ARGUMENT
-                || bts_navigation_engine_complete_action(&engine,
+                || rgn_navigation_action_copy_guide_points(retained.get(), 0, 0, nullptr)
+                       != RGN_NAVIGATION_SUCCESS
+                || rgn_navigation_action_copy_guide_points(retained.get(), UINT64_MAX, 1, nullptr)
+                       != RGN_NAVIGATION_INVALID_ARGUMENT
+                || rgn_navigation_engine_complete_action(&engine,
                                                          &handle,
                                                          info.execution_id,
                                                          info.request_id + 1,
-                                                         BTS_ACTION_SUCCEEDED)
-                       != BTS_NAVIGATION_INVALID_ARGUMENT
-                || bts_navigation_engine_complete_action(
-                       &engine, &handle, info.execution_id, info.request_id, BTS_ACTION_SUCCEEDED)
-                       != BTS_NAVIGATION_SUCCESS
-                || bts_navigation_engine_complete_action(
-                       &engine, &handle, info.execution_id, info.request_id, BTS_ACTION_SUCCEEDED)
-                       != BTS_NAVIGATION_INVALID_ARGUMENT)
+                                                         RGN_ACTION_SUCCEEDED)
+                       != RGN_NAVIGATION_INVALID_ARGUMENT
+                || rgn_navigation_engine_complete_action(
+                       &engine, &handle, info.execution_id, info.request_id, RGN_ACTION_SUCCEEDED)
+                       != RGN_NAVIGATION_SUCCESS
+                || rgn_navigation_engine_complete_action(
+                       &engine, &handle, info.execution_id, info.request_id, RGN_ACTION_SUCCEEDED)
+                       != RGN_NAVIGATION_INVALID_ARGUMENT)
                 return false;
             state.position = {traversal.landing.x, traversal.landing.y, traversal.landing.z};
             ++executed;
         } else if (frame.state == NavigationEngineAgentState::succeeded) {
             engine.value.reset();
-            BtsNavigationActionInfo info = BTS_NAVIGATION_ACTION_INFO_INIT;
-            BtsMotionPlanActionInfo traversal = BTS_MOTION_PLAN_ACTION_INFO_INIT;
-            return executed == 2 && status == BTS_NAVIGATION_NOT_READY && captured == nullptr
-                   && bts_navigation_action_get_info(retained.get(), &info, &traversal)
-                          == BTS_NAVIGATION_SUCCESS
+            RgnNavigationActionInfo info = RGN_NAVIGATION_ACTION_INFO_INIT;
+            RgnMotionPlanActionInfo traversal = RGN_MOTION_PLAN_ACTION_INFO_INIT;
+            return executed == 2 && status == RGN_NAVIGATION_NOT_READY && captured == nullptr
+                   && rgn_navigation_action_get_info(retained.get(), &info, &traversal)
+                          == RGN_NAVIGATION_SUCCESS
                    && traversal.provider_reference == 4 && traversal.landing.x == 13;
         } else if (frame.movement.valid) {
             state.position = frame.movement.target;

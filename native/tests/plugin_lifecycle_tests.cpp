@@ -1,11 +1,11 @@
-#include <beyond_the_stars/engine/events/navigation_event_stream.h>
-#include <beyond_the_stars/engine/plugins/navigation_plugin_host.h>
-#include <beyond_the_stars/engine/registry/navigation_motion_model_registry.h>
-#include <beyond_the_stars/engine/registry/navigation_planner_registry.h>
-#include <beyond_the_stars/engine/registry/navigation_policy_registries.h>
-#include <beyond_the_stars/engine/registry/navigation_provider_registry.h>
-#include <beyond_the_stars/motion/actions/navigation_action_system.h>
-#include <beyond_the_stars/navigation/foundation/navigation_action.h>
+#include <rgn/engine/events/navigation_event_stream.h>
+#include <rgn/engine/plugins/navigation_plugin_host.h>
+#include <rgn/engine/registry/navigation_motion_model_registry.h>
+#include <rgn/engine/registry/navigation_planner_registry.h>
+#include <rgn/engine/registry/navigation_policy_registries.h>
+#include <rgn/engine/registry/navigation_provider_registry.h>
+#include <rgn/motion/actions/navigation_action_system.h>
+#include <rgn/navigation/foundation/navigation_action.h>
 
 #include <cstddef>
 #include <filesystem>
@@ -17,7 +17,7 @@
 
 #include "allocation_failure.h"
 namespace {
-using namespace beyond_the_stars;
+using namespace rgn;
 class PersistentRefusal final : public NavigationEventSink {
 public:
     bool triggered{};
@@ -49,7 +49,7 @@ struct Services {
 } // namespace
 
 int main(int argc, char** argv) {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     if (argc != 3 && argc != 4)
         return 2;
     const std::string_view identifier = argc == 4 ? argv[3] : "test.fixture";

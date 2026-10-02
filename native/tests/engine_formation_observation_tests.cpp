@@ -1,13 +1,13 @@
-#include <beyond_the_stars/engine/navigation_engine.h>
-#include <beyond_the_stars/motion/actions/navigation_action_prediction.h>
-#include <beyond_the_stars/motion/actions/navigation_action_system.h>
-#include <beyond_the_stars/motion/control/movement_controller.h>
-#include <beyond_the_stars/motion/control/navigation_moving_formation.h>
-#include <beyond_the_stars/motion/control/navigation_reservation_execution.h>
-#include <beyond_the_stars/motion/control/navigation_reservation_recovery.h>
-#include <beyond_the_stars/planning/coordination/navigation_reservations.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/world/geometry/triangle_soup.h>
+#include <rgn/engine/navigation_engine.h>
+#include <rgn/motion/actions/navigation_action_prediction.h>
+#include <rgn/motion/actions/navigation_action_system.h>
+#include <rgn/motion/control/movement_controller.h>
+#include <rgn/motion/control/navigation_moving_formation.h>
+#include <rgn/motion/control/navigation_reservation_execution.h>
+#include <rgn/motion/control/navigation_reservation_recovery.h>
+#include <rgn/planning/coordination/navigation_reservations.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/world/geometry/triangle_soup.h>
 
 #include <array>
 #include <exception>
@@ -18,11 +18,11 @@
 #include <string_view>
 #include <utility>
 
-#include "beyond_the_stars/engine/navigation_engine_types.h"
-#include "beyond_the_stars/navigation/foundation/navigation_transform.h"
-#include "beyond_the_stars/navigation/foundation/navigation_types.h"
+#include "rgn/engine/navigation_engine_types.h"
+#include "rgn/navigation/foundation/navigation_transform.h"
+#include "rgn/navigation/foundation/navigation_types.h"
 
-using namespace beyond_the_stars;
+using namespace rgn;
 namespace {
 void require(bool value, const char* message) {
     if (!value)

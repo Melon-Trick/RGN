@@ -1,16 +1,16 @@
-#include <beyond_the_stars/navigation/foundation/inspection_writer.h>
-#include <beyond_the_stars/navigation/foundation/navigation_inspection.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
-#include <beyond_the_stars/navigation/ground/ground_navigation_state.h>
-#include <beyond_the_stars/navigation/ground/ground_query_capabilities.h>
-#include <beyond_the_stars/planning/core/query_capabilities.h>
+#include <rgn/navigation/foundation/inspection_writer.h>
+#include <rgn/navigation/foundation/navigation_inspection.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/navigation/ground/ground_navigation_provider.h>
+#include <rgn/navigation/ground/ground_navigation_state.h>
+#include <rgn/navigation/ground/ground_query_capabilities.h>
+#include <rgn/planning/core/query_capabilities.h>
 
 #include <cstddef>
 #include <cstdint>
 #include <ground_query_mesh.h>
 
-namespace beyond_the_stars {
+namespace rgn {
 
 QueryCapabilities GroundNavigationProvider::queryCapabilities() const noexcept {
     return navigation_detail::groundQueryCapabilities();
@@ -73,11 +73,11 @@ NavigationInspection GroundNavigationProvider::inspect(const InspectionSettings&
                     if (!writer.work(settings.layers))
                         return result;
                     const auto& polygon = tile->polys[polygonIndex];
-                    if (polygon.getType() != BTS_GROUND_QUERY_POLYTYPE_GROUND)
+                    if (polygon.getType() != RGN_GROUND_QUERY_POLYTYPE_GROUND)
                         continue;
                     const auto& detail = tile->detailMeshes[polygonIndex];
                     const auto reference = mesh.getPolyRefBase(tile)
-                                           | static_cast<btsGroundQueryPolyRef>(polygonIndex);
+                                           | static_cast<rgnGroundQueryPolyRef>(polygonIndex);
                     const auto region =
                         static_cast<std::size_t>(polygonIndex) < state.polygonRegions.size()
                             ? state.polygonRegions[static_cast<std::size_t>(polygonIndex)]
@@ -125,4 +125,4 @@ NavigationInspection GroundNavigationProvider::inspect(const InspectionSettings&
     return result;
 }
 
-} // namespace beyond_the_stars
+} // namespace rgn

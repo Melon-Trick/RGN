@@ -1,6 +1,6 @@
-#include <beyond_the_stars/navigation/navigation.h>
-#include <beyond_the_stars/navigation/providers/volume_navigation_provider.h>
-#include <beyond_the_stars/planning/core/navigation_corridor.h>
+#include <rgn/navigation/navigation.h>
+#include <rgn/navigation/providers/volume_navigation_provider.h>
+#include <rgn/planning/core/navigation_corridor.h>
 
 #include <algorithm>
 #include <array>
@@ -27,8 +27,8 @@ bool require(bool condition, const char* message) {
     return condition;
 }
 
-bool hasSelectedLinkOccurrences(const beyond_the_stars::Path& path) {
-    using namespace beyond_the_stars;
+bool hasSelectedLinkOccurrences(const rgn::Path& path) {
+    using namespace rgn;
     if (path.topology.size() != 1 || path.discontinuities.empty()
         || !validPathDiscontinuities(path))
         return false;
@@ -52,9 +52,9 @@ bool hasSelectedLinkOccurrences(const beyond_the_stars::Path& path) {
     return occurrence == path.discontinuities.size();
 }
 
-void* rejectTemporaryAllocation(std::size_t size, btsGroundQueryAllocHint hint) {
+void* rejectTemporaryAllocation(std::size_t size, rgnGroundQueryAllocHint hint) {
     // NOLINTNEXTLINE(cppcoreguidelines-no-malloc): callback must match the kernel allocator ABI.
-    return hint == BTS_GROUND_QUERY_ALLOC_TEMP ? nullptr : std::malloc(size);
+    return hint == RGN_GROUND_QUERY_ALLOC_TEMP ? nullptr : std::malloc(size);
 }
 
 void releaseTestAllocation(void* memory) {
@@ -64,7 +64,7 @@ void releaseTestAllocation(void* memory) {
 
 int queryAllocationBudget = 0;
 
-void* allocateWithinBudget(std::size_t size, btsGroundQueryAllocHint) {
+void* allocateWithinBudget(std::size_t size, rgnGroundQueryAllocHint) {
     if (queryAllocationBudget <= 0)
         return nullptr;
     --queryAllocationBudget;
@@ -73,17 +73,17 @@ void* allocateWithinBudget(std::size_t size, btsGroundQueryAllocHint) {
 }
 
 bool reportsQueryStateAllocationFailure() {
-    btsGroundQueryNavMesh mesh;
-    btsGroundQueryNavMeshQuery query;
+    rgnGroundQueryNavMesh mesh;
+    rgnGroundQueryNavMeshQuery query;
     queryAllocationBudget = 1;
-    btsGroundQueryAllocSetCustom(allocateWithinBudget, releaseTestAllocation);
-    const btsGroundQueryStatus status = query.init(&mesh, 128);
-    btsGroundQueryAllocSetCustom(nullptr, nullptr);
-    return btsGroundQueryStatusFailed(status)
-           && btsGroundQueryStatusDetail(status, BTS_GROUND_QUERY_OUT_OF_MEMORY);
+    rgnGroundQueryAllocSetCustom(allocateWithinBudget, releaseTestAllocation);
+    const rgnGroundQueryStatus status = query.init(&mesh, 128);
+    rgnGroundQueryAllocSetCustom(nullptr, nullptr);
+    return rgnGroundQueryStatusFailed(status)
+           && rgnGroundQueryStatusDetail(status, RGN_GROUND_QUERY_OUT_OF_MEMORY);
 }
 
-btsGroundQueryNavMeshDataStatus createSimpleTileData(unsigned char** data,
+rgnGroundQueryNavMeshDataStatus createSimpleTileData(unsigned char** data,
                                                      int* dataSize,
                                                      const bool buildBoundingVolumeTree,
                                                      const bool clockwise = false) {
@@ -96,7 +96,7 @@ btsGroundQueryNavMeshDataStatus createSimpleTileData(unsigned char** data,
                                        0};
     const unsigned short flags[] = {1};
     const unsigned char areas[] = {0};
-    btsGroundQueryNavMeshCreateParams parameters{};
+    rgnGroundQueryNavMeshCreateParams parameters{};
     parameters.verts = vertices;
     parameters.vertCount = 3;
     parameters.polys = polygons;
@@ -116,7 +116,7 @@ btsGroundQueryNavMeshDataStatus createSimpleTileData(unsigned char** data,
     parameters.cs = 1.0F;
     parameters.ch = 1.0F;
     parameters.buildBvTree = buildBoundingVolumeTree;
-    return btsGroundQueryCreateNavMeshData(&parameters, data, dataSize);
+    return rgnGroundQueryCreateNavMeshData(&parameters, data, dataSize);
 }
 
 std::uint32_t samplingState = 0;
@@ -130,19 +130,19 @@ float samplingRandom() {
 bool randomPolygonContract(const char* capturePath = nullptr) {
     unsigned char* data{};
     int size{};
-    if (createSimpleTileData(&data, &size, true, true) != BTS_GROUND_QUERY_NAVMESH_DATA_SUCCESS)
+    if (createSimpleTileData(&data, &size, true, true) != RGN_GROUND_QUERY_NAVMESH_DATA_SUCCESS)
         return false;
-    btsGroundQueryNavMesh mesh;
-    if (btsGroundQueryStatusFailed(mesh.init(data, size, BTS_GROUND_QUERY_TILE_FREE_DATA))) {
-        btsGroundQueryFree(data);
+    rgnGroundQueryNavMesh mesh;
+    if (rgnGroundQueryStatusFailed(mesh.init(data, size, RGN_GROUND_QUERY_TILE_FREE_DATA))) {
+        rgnGroundQueryFree(data);
         return false;
     }
-    btsGroundQueryNavMeshQuery query;
-    if (btsGroundQueryStatusFailed(query.init(&mesh, 128)))
+    rgnGroundQueryNavMeshQuery query;
+    if (rgnGroundQueryStatusFailed(query.init(&mesh, 128)))
         return false;
-    const btsGroundQueryNavMesh& immutable = mesh;
+    const rgnGroundQueryNavMesh& immutable = mesh;
     const auto base = mesh.getPolyRefBase(immutable.getTile(0));
-    const btsGroundQueryQueryFilter filter;
+    const rgnGroundQueryQueryFilter filter;
     const float center[] = {1, 0, 1};
     std::ofstream capture;
     if (capturePath) {
@@ -155,13 +155,13 @@ bool randomPolygonContract(const char* capturePath = nullptr) {
         samplingDraws = 0;
         double xSum = 0, zSum = 0;
         for (unsigned sample = 0; sample < 10000; ++sample) {
-            btsGroundQueryPolyRef reference{};
+            rgnGroundQueryPolyRef reference{};
             float point[3]{};
             const auto status =
                 aroundCircle ? query.findRandomPointAroundCircle(
                                    base, center, 20, &filter, samplingRandom, &reference, point)
                              : query.findRandomPoint(&filter, samplingRandom, &reference, point);
-            if (btsGroundQueryStatusFailed(status) || reference != base || !std::isfinite(point[0])
+            if (rgnGroundQueryStatusFailed(status) || reference != base || !std::isfinite(point[0])
                 || !std::isfinite(point[2]) || point[1] != 0 || point[0] < 0 || point[2] < 0
                 || point[0] + point[2] > 4.00001F)
                 return false;
@@ -179,28 +179,28 @@ bool randomPolygonContract(const char* capturePath = nullptr) {
 }
 
 bool layeredTileLookupContract() {
-    btsGroundQueryNavMesh mesh;
-    std::array<const btsGroundQueryMeshTile*, 4> tiles{};
+    rgnGroundQueryNavMesh mesh;
+    std::array<const rgnGroundQueryMeshTile*, 4> tiles{};
     if (mesh.getTilesAt(0, 0, tiles.data(), 4) != 0)
         return false;
-    btsGroundQueryNavMeshParams parameters{};
+    rgnGroundQueryNavMeshParams parameters{};
     parameters.tileWidth = 4;
     parameters.tileHeight = 4;
     parameters.maxTiles = 8;
     parameters.maxPolys = 1;
-    if (btsGroundQueryStatusFailed(mesh.init(&parameters)))
+    if (rgnGroundQueryStatusFailed(mesh.init(&parameters)))
         return false;
     const auto add = [&](int x, int layer) {
         unsigned char* data{};
         int size{};
-        if (createSimpleTileData(&data, &size, false) != BTS_GROUND_QUERY_NAVMESH_DATA_SUCCESS)
+        if (createSimpleTileData(&data, &size, false) != RGN_GROUND_QUERY_NAVMESH_DATA_SUCCESS)
             return false;
-        auto* header = reinterpret_cast<btsGroundQueryMeshHeader*>(data);
+        auto* header = reinterpret_cast<rgnGroundQueryMeshHeader*>(data);
         header->x = x;
         header->layer = layer;
-        if (btsGroundQueryStatusFailed(
-                mesh.addTile(data, size, BTS_GROUND_QUERY_TILE_FREE_DATA, 0, nullptr))) {
-            btsGroundQueryFree(data);
+        if (rgnGroundQueryStatusFailed(
+                mesh.addTile(data, size, RGN_GROUND_QUERY_TILE_FREE_DATA, 0, nullptr))) {
+            rgnGroundQueryFree(data);
             return false;
         }
         return true;
@@ -224,11 +224,11 @@ bool layeredTileLookupContract() {
         }
         tiles.fill(nullptr);
         return mesh.getTilesAt(17, 9, tiles.data(), 4) == 0
-               && mesh.getTilesAt(0, 0, static_cast<const btsGroundQueryMeshTile**>(nullptr), 4)
+               && mesh.getTilesAt(0, 0, static_cast<const rgnGroundQueryMeshTile**>(nullptr), 4)
                       == 0;
     };
     if (!check({2, 1, 0})
-        || btsGroundQueryStatusFailed(mesh.removeTile(mesh.getTileRefAt(0, 0, 1), nullptr, nullptr))
+        || rgnGroundQueryStatusFailed(mesh.removeTile(mesh.getTileRefAt(0, 0, 1), nullptr, nullptr))
         || !check({2, 0}) || !add(0, 1))
         return false;
     return check({1, 2, 0});
@@ -238,27 +238,27 @@ bool rejectsBoundingVolumeAllocationFailure() {
     unsigned char sentinel = 0;
     unsigned char* data = &sentinel;
     int dataSize = -1;
-    btsGroundQueryAllocSetCustom(rejectTemporaryAllocation, releaseTestAllocation);
-    const btsGroundQueryNavMeshDataStatus status = createSimpleTileData(&data, &dataSize, true);
-    btsGroundQueryAllocSetCustom(nullptr, nullptr);
+    rgnGroundQueryAllocSetCustom(rejectTemporaryAllocation, releaseTestAllocation);
+    const rgnGroundQueryNavMeshDataStatus status = createSimpleTileData(&data, &dataSize, true);
+    rgnGroundQueryAllocSetCustom(nullptr, nullptr);
     if (data && data != &sentinel)
-        btsGroundQueryFree(data);
-    return status == BTS_GROUND_QUERY_NAVMESH_DATA_ALLOCATION_FAILURE && data == nullptr
+        rgnGroundQueryFree(data);
+    return status == RGN_GROUND_QUERY_NAVMESH_DATA_ALLOCATION_FAILURE && data == nullptr
            && dataSize == 0;
 }
 
 bool rejectsTruncatedTileData() {
     unsigned char* data = nullptr;
     int dataSize = 0;
-    if (createSimpleTileData(&data, &dataSize, false) != BTS_GROUND_QUERY_NAVMESH_DATA_SUCCESS) {
+    if (createSimpleTileData(&data, &dataSize, false) != RGN_GROUND_QUERY_NAVMESH_DATA_SUCCESS) {
         return false;
     }
 
-    btsGroundQueryNavMesh mesh;
-    const btsGroundQueryStatus status = mesh.init(data, dataSize - 1, 0);
-    btsGroundQueryFree(data);
-    return btsGroundQueryStatusFailed(status)
-           && btsGroundQueryStatusDetail(status, BTS_GROUND_QUERY_INVALID_PARAM);
+    rgnGroundQueryNavMesh mesh;
+    const rgnGroundQueryStatus status = mesh.init(data, dataSize - 1, 0);
+    rgnGroundQueryFree(data);
+    return rgnGroundQueryStatusFailed(status)
+           && rgnGroundQueryStatusDetail(status, RGN_GROUND_QUERY_INVALID_PARAM);
 }
 
 bool retainsCollinearLinkInStraightPath() {
@@ -270,8 +270,8 @@ bool retainsCollinearLinkInStraightPath() {
     const unsigned char areas[] = {0, 0};
     const float endpoints[] = {3, 0, 2, 7, 0, 2};
     const float radius[] = {0.5F};
-    const unsigned char direction[] = {BTS_GROUND_QUERY_OFFMESH_CON_BIDIR};
-    btsGroundQueryNavMeshCreateParams parameters{};
+    const unsigned char direction[] = {RGN_GROUND_QUERY_OFFMESH_CON_BIDIR};
+    rgnGroundQueryNavMeshCreateParams parameters{};
     parameters.verts = vertices;
     parameters.vertCount = 8;
     parameters.polys = polygons;
@@ -295,31 +295,31 @@ bool retainsCollinearLinkInStraightPath() {
     parameters.offMeshConCount = 1;
     unsigned char* data = nullptr;
     int size{};
-    if (btsGroundQueryCreateNavMeshData(&parameters, &data, &size)
-        != BTS_GROUND_QUERY_NAVMESH_DATA_SUCCESS)
+    if (rgnGroundQueryCreateNavMeshData(&parameters, &data, &size)
+        != RGN_GROUND_QUERY_NAVMESH_DATA_SUCCESS)
         return false;
-    btsGroundQueryNavMesh mesh;
-    if (btsGroundQueryStatusFailed(mesh.init(data, size, BTS_GROUND_QUERY_TILE_FREE_DATA))) {
-        btsGroundQueryFree(data);
+    rgnGroundQueryNavMesh mesh;
+    if (rgnGroundQueryStatusFailed(mesh.init(data, size, RGN_GROUND_QUERY_TILE_FREE_DATA))) {
+        rgnGroundQueryFree(data);
         return false;
     }
-    btsGroundQueryNavMeshQuery query;
-    if (btsGroundQueryStatusFailed(query.init(&mesh, 128)))
+    rgnGroundQueryNavMeshQuery query;
+    if (rgnGroundQueryStatusFailed(query.init(&mesh, 128)))
         return false;
-    const btsGroundQueryNavMesh& immutableMesh = mesh;
+    const rgnGroundQueryNavMesh& immutableMesh = mesh;
     const auto base = mesh.getPolyRefBase(immutableMesh.getTile(0));
     for (const bool reverse : {false, true}) {
-        const btsGroundQueryPolyRef corridor[] = {
+        const rgnGroundQueryPolyRef corridor[] = {
             base + (reverse ? 1 : 0), base + 2, base + (reverse ? 0 : 1)};
         const float start[] = {reverse ? 9.0F : 1.0F, 0, 2};
         const float end[] = {reverse ? 1.0F : 9.0F, 0, 2};
         for (const int options : {0,
-                                  static_cast<int>(BTS_GROUND_QUERY_STRAIGHTPATH_AREA_CROSSINGS),
-                                  static_cast<int>(BTS_GROUND_QUERY_STRAIGHTPATH_ALL_CROSSINGS)}) {
+                                  static_cast<int>(RGN_GROUND_QUERY_STRAIGHTPATH_AREA_CROSSINGS),
+                                  static_cast<int>(RGN_GROUND_QUERY_STRAIGHTPATH_ALL_CROSSINGS)}) {
             for (const int capacity : {2, 8}) {
                 float points[24]{};
                 unsigned char pointFlags[8]{};
-                btsGroundQueryPolyRef references[8]{};
+                rgnGroundQueryPolyRef references[8]{};
                 int count{};
                 const auto status = query.findStraightPath(start,
                                                            end,
@@ -331,10 +331,10 @@ bool retainsCollinearLinkInStraightPath() {
                                                            &count,
                                                            capacity,
                                                            options);
-                if (btsGroundQueryStatusFailed(status) || count != (capacity == 2 ? 2 : 4)
-                    || btsGroundQueryStatusDetail(status, BTS_GROUND_QUERY_BUFFER_TOO_SMALL)
+                if (rgnGroundQueryStatusFailed(status) || count != (capacity == 2 ? 2 : 4)
+                    || rgnGroundQueryStatusDetail(status, RGN_GROUND_QUERY_BUFFER_TOO_SMALL)
                            != (capacity == 2)
-                    || pointFlags[1] != BTS_GROUND_QUERY_STRAIGHTPATH_OFFMESH_CONNECTION
+                    || pointFlags[1] != RGN_GROUND_QUERY_STRAIGHTPATH_OFFMESH_CONNECTION
                     || references[1] != base + 2 || points[3] != (reverse ? 7.0F : 3.0F)
                     || points[4] != 0 || points[5] != 2)
                     return false;
@@ -348,29 +348,27 @@ bool retainsCollinearLinkInStraightPath() {
     return true;
 }
 
-void appendHorizontalQuad(std::vector<beyond_the_stars::Triangle>& triangles,
+void appendHorizontalQuad(std::vector<rgn::Triangle>& triangles,
                           float minimumX,
                           float minimumY,
                           float maximumX,
                           float maximumY,
                           float height,
                           bool walkable = true) {
-    using beyond_the_stars::Triangle;
-    const Triangle first{{minimumX, minimumY, height},
-                         walkable ? beyond_the_stars::Vec3{maximumX, maximumY, height}
-                                  : beyond_the_stars::Vec3{minimumX, maximumY, height},
-                         walkable ? beyond_the_stars::Vec3{minimumX, maximumY, height}
-                                  : beyond_the_stars::Vec3{maximumX, maximumY, height}};
-    const Triangle second{{minimumX, minimumY, height},
-                          walkable ? beyond_the_stars::Vec3{maximumX, minimumY, height}
-                                   : beyond_the_stars::Vec3{maximumX, maximumY, height},
-                          walkable ? beyond_the_stars::Vec3{maximumX, maximumY, height}
-                                   : beyond_the_stars::Vec3{maximumX, minimumY, height}};
+    using rgn::Triangle;
+    const Triangle first{
+        {minimumX, minimumY, height},
+        walkable ? rgn::Vec3{maximumX, maximumY, height} : rgn::Vec3{minimumX, maximumY, height},
+        walkable ? rgn::Vec3{minimumX, maximumY, height} : rgn::Vec3{maximumX, maximumY, height}};
+    const Triangle second{
+        {minimumX, minimumY, height},
+        walkable ? rgn::Vec3{maximumX, minimumY, height} : rgn::Vec3{maximumX, maximumY, height},
+        walkable ? rgn::Vec3{maximumX, maximumY, height} : rgn::Vec3{maximumX, minimumY, height}};
     triangles.push_back(first);
     triangles.push_back(second);
 }
 bool respectsProjectedJumpRange() {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     GroundNavigationProvider provider;
     for (const float scale : {1.0F, 0.5F, 2.0F}) {
         std::vector<Triangle> geometry;
@@ -418,7 +416,7 @@ bool respectsProjectedJumpRange() {
 int main(int argc, char** argv) {
     if (argc == 3 && std::string_view(argv[1]) == "--random-capture")
         return randomPolygonContract(argv[2]) ? EXIT_SUCCESS : EXIT_FAILURE;
-    using namespace beyond_the_stars;
+    using namespace rgn;
     if (!require(
             respectsProjectedJumpRange(),
             "projected jumps must stay within physical limits in both directions after rebuild"))

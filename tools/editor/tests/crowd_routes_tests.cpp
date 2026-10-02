@@ -1,5 +1,5 @@
-#include <beyond_the_stars/motion/avoidance/avoidance_motion_algorithm.h>
-#include <beyond_the_stars/motion/control/kinematic_position.h>
+#include <rgn/motion/avoidance/avoidance_motion_algorithm.h>
+#include <rgn/motion/control/kinematic_position.h>
 
 #include <algorithm>
 #include <cmath>
@@ -14,21 +14,21 @@
 #include <string>
 #include <vector>
 
-#include <bts_editor/scene/document.h>
-#include <bts_editor/reporting/report_io.h>
-#include <bts_editor/reporting/run_report.h>
-#include <bts_editor/runner.h>
-#include <bts_editor/scene/scene_io.h>
-#include <bts_editor/scene/scene_json.h>
+#include <rgn_editor/reporting/report_io.h>
+#include <rgn_editor/reporting/run_report.h>
+#include <rgn_editor/runner.h>
+#include <rgn_editor/scene/document.h>
+#include <rgn_editor/scene/scene_io.h>
+#include <rgn_editor/scene/scene_json.h>
 
-#include "beyond_the_stars/motion/control/movement_controller.h"
-#include "beyond_the_stars/navigation/foundation/navigation_domain.h"
-#include "beyond_the_stars/navigation/foundation/navigation_types.h"
-#include "beyond_the_stars/planning/core/query_options.h"
-#include "beyond_the_stars/planning/incremental/navigation_incremental_routes.h"
+#include "rgn/motion/control/movement_controller.h"
+#include "rgn/navigation/foundation/navigation_domain.h"
+#include "rgn/navigation/foundation/navigation_types.h"
+#include "rgn/planning/core/query_options.h"
+#include "rgn/planning/incremental/navigation_incremental_routes.h"
 
-using namespace beyond_the_stars;
-using namespace bts_editor;
+using namespace rgn;
+using namespace rgn_editor;
 namespace {
 void require(bool value, const char* message) {
     if (!value)

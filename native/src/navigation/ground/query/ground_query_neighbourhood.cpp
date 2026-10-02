@@ -1,6 +1,6 @@
 //
 // Copyright (c) 2009-2010 Mikko Mononen memon@inside.org
-// Substantially modified by BeyondTheStars contributors in 2026.
+// Substantially modified by RGN contributors in 2026.
 //
 // This software is provided 'as-is', without any express or implied
 // warranty.  In no event will the authors be held liable for any damages
@@ -32,16 +32,16 @@ constexpr int maximumPortalIntervalCount = 16;
 constexpr int positionComponentCount = 3;
 constexpr int segmentComponentCount = 6;
 
-struct btsGroundQuerySegInterval
+struct rgnGroundQuerySegInterval
 {
-	btsGroundQueryPolyRef ref;
+	rgnGroundQueryPolyRef ref;
 	short tmin;
 	short tmax;
 };
 
-void insertInterval(btsGroundQuerySegInterval* intervals, int& intervalCount,
+void insertInterval(rgnGroundQuerySegInterval* intervals, int& intervalCount,
 					const int maximumIntervalCount, const short minimum,
-					const short maximum, const btsGroundQueryPolyRef ref)
+					const short maximum, const rgnGroundQueryPolyRef ref)
 {
 	if (intervalCount + 1 > maximumIntervalCount)
 		return;
@@ -53,7 +53,7 @@ void insertInterval(btsGroundQuerySegInterval* intervals, int& intervalCount,
 	if (intervalCount - insertionIndex > 0)
 	{
 		std::memmove(intervals + insertionIndex + 1, intervals + insertionIndex,
-					sizeof(btsGroundQuerySegInterval)
+					sizeof(rgnGroundQuerySegInterval)
 						* static_cast<size_t>(intervalCount - insertionIndex));
 	}
 	intervals[insertionIndex] = {ref, minimum, maximum};
@@ -61,47 +61,47 @@ void insertInterval(btsGroundQuerySegInterval* intervals, int& intervalCount,
 }
 } // namespace
 
-btsGroundQueryStatus btsGroundQueryNavMeshQuery::findLocalNeighbourhood(btsGroundQueryPolyRef startRef, const float* centerPos, const float radius,
-												const btsGroundQueryQueryFilter* filter,
-												btsGroundQueryPolyRef* resultRef, btsGroundQueryPolyRef* resultParent,
+rgnGroundQueryStatus rgnGroundQueryNavMeshQuery::findLocalNeighbourhood(rgnGroundQueryPolyRef startRef, const float* centerPos, const float radius,
+												const rgnGroundQueryQueryFilter* filter,
+												rgnGroundQueryPolyRef* resultRef, rgnGroundQueryPolyRef* resultParent,
 												int* resultCount, const int maxResult) const
 {
-	btsGroundQueryAssert(m_nav);
-	btsGroundQueryAssert(m_tinyNodePool);
+	rgnGroundQueryAssert(m_nav);
+	rgnGroundQueryAssert(m_tinyNodePool);
 
 	if (!resultCount)
-		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
+		return RGN_GROUND_QUERY_FAILURE | RGN_GROUND_QUERY_INVALID_PARAM;
 
 	*resultCount = 0;
 
 	if (!m_nav->isValidPolyRef(startRef) ||
-		!centerPos || !btsGroundQueryVisfinite(centerPos) ||
-		radius < 0 || !btsGroundQueryMathIsfinite(radius) ||
+		!centerPos || !rgnGroundQueryVisfinite(centerPos) ||
+		radius < 0 || !rgnGroundQueryMathIsfinite(radius) ||
 		!filter || maxResult < 0 || (maxResult > 0 && !resultRef))
 	{
-		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
+		return RGN_GROUND_QUERY_FAILURE | RGN_GROUND_QUERY_INVALID_PARAM;
 	}
 
-	btsGroundQueryNode* stack[maximumNeighbourhoodStackSize]{};
+	rgnGroundQueryNode* stack[maximumNeighbourhoodStackSize]{};
 	int nstack = 0;
 
 	m_tinyNodePool->clear();
 
-	btsGroundQueryNode* startNode = m_tinyNodePool->getNode(startRef);
+	rgnGroundQueryNode* startNode = m_tinyNodePool->getNode(startRef);
 	if (!startNode)
-		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_OUT_OF_NODES;
+		return RGN_GROUND_QUERY_FAILURE | RGN_GROUND_QUERY_OUT_OF_NODES;
 
 	startNode->setParentIndex(0);
 	startNode->id = startRef;
-	startNode->setFlags(BTS_GROUND_QUERY_NODE_CLOSED);
+	startNode->setFlags(RGN_GROUND_QUERY_NODE_CLOSED);
 	stack[nstack++] = startNode;
 
-	const float radiusSqr = btsGroundQuerySqr(radius);
+	const float radiusSqr = rgnGroundQuerySqr(radius);
 
-	float pa[BTS_GROUND_QUERY_VERTS_PER_POLYGON * positionComponentCount]{};
-	float pb[BTS_GROUND_QUERY_VERTS_PER_POLYGON * positionComponentCount]{};
+	float pa[RGN_GROUND_QUERY_VERTS_PER_POLYGON * positionComponentCount]{};
+	float pb[RGN_GROUND_QUERY_VERTS_PER_POLYGON * positionComponentCount]{};
 
-	btsGroundQueryStatus status = BTS_GROUND_QUERY_SUCCESS;
+	rgnGroundQueryStatus status = RGN_GROUND_QUERY_SUCCESS;
 
 	int n = 0;
 	if (n < maxResult)
@@ -113,47 +113,47 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::findLocalNeighbourhood(btsGroun
 	}
 	else
 	{
-		status |= BTS_GROUND_QUERY_BUFFER_TOO_SMALL;
+		status |= RGN_GROUND_QUERY_BUFFER_TOO_SMALL;
 	}
 
 	while (nstack)
 	{
 		// Pop front.
-		btsGroundQueryNode* curNode = stack[0];
+		rgnGroundQueryNode* curNode = stack[0];
 		for (int i = 0; i < nstack-1; ++i)
 			stack[i] = stack[i+1];
 		nstack--;
 
 		// Get poly and tile.
 		// The API input has been checked already, skip checking internal data.
-		const btsGroundQueryPolyRef curRef = curNode->id;
-		const btsGroundQueryMeshTile* curTile = nullptr;
-		const btsGroundQueryPoly* curPoly = nullptr;
+		const rgnGroundQueryPolyRef curRef = curNode->id;
+		const rgnGroundQueryMeshTile* curTile = nullptr;
+		const rgnGroundQueryPoly* curPoly = nullptr;
 		m_nav->getTileAndPolyByRefUnsafe(curRef, &curTile, &curPoly);
 
-		for (unsigned int i = curPoly->firstLink; i != BTS_GROUND_QUERY_NULL_LINK; i = curTile->links[i].next)
+		for (unsigned int i = curPoly->firstLink; i != RGN_GROUND_QUERY_NULL_LINK; i = curTile->links[i].next)
 		{
-			const btsGroundQueryLink* link = &curTile->links[i];
-			btsGroundQueryPolyRef neighbourRef = link->ref;
+			const rgnGroundQueryLink* link = &curTile->links[i];
+			rgnGroundQueryPolyRef neighbourRef = link->ref;
 			// Skip invalid neighbours.
 			if (!neighbourRef)
 				continue;
 
 			// Skip if cannot alloca more nodes.
-			btsGroundQueryNode* neighbourNode = m_tinyNodePool->getNode(neighbourRef);
+			rgnGroundQueryNode* neighbourNode = m_tinyNodePool->getNode(neighbourRef);
 			if (!neighbourNode)
 				continue;
 			// Skip visited.
-			if (neighbourNode->flags & BTS_GROUND_QUERY_NODE_CLOSED)
+			if (neighbourNode->flags & RGN_GROUND_QUERY_NODE_CLOSED)
 				continue;
 
 			// Expand to neighbour
-			const btsGroundQueryMeshTile* neighbourTile = nullptr;
-			const btsGroundQueryPoly* neighbourPoly = nullptr;
+			const rgnGroundQueryMeshTile* neighbourTile = nullptr;
+			const rgnGroundQueryPoly* neighbourPoly = nullptr;
 			m_nav->getTileAndPolyByRefUnsafe(neighbourRef, &neighbourTile, &neighbourPoly);
 
 			// Skip off-mesh connections.
-			if (neighbourPoly->getType() == BTS_GROUND_QUERY_POLYTYPE_OFFMESH_CONNECTION)
+			if (neighbourPoly->getType() == RGN_GROUND_QUERY_POLYTYPE_OFFMESH_CONNECTION)
 				continue;
 
 			// Do not advance if the polygon is excluded by the filter.
@@ -168,13 +168,13 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::findLocalNeighbourhood(btsGroun
 
 			// If the circle is not touching the next polygon, skip it.
 			float tseg = 0.0F;
-			float distSqr = btsGroundQueryDistancePtSegSqr2D(centerPos, va, vb, tseg);
+			float distSqr = rgnGroundQueryDistancePtSegSqr2D(centerPos, va, vb, tseg);
 			if (distSqr > radiusSqr)
 				continue;
 
 			// Mark node visited, this is done before the overlap test so that
 			// we will not visit the poly again if the test fails.
-			neighbourNode->addFlags(BTS_GROUND_QUERY_NODE_CLOSED);
+			neighbourNode->addFlags(RGN_GROUND_QUERY_NODE_CLOSED);
 			neighbourNode->setParentIndex(m_tinyNodePool->getNodeIdx(curNode));
 
 			// Check that the polygon does not collide with existing polygons.
@@ -182,19 +182,19 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::findLocalNeighbourhood(btsGroun
 			// Collect vertices of the neighbour poly.
 			const int npa = neighbourPoly->vertCount;
 			for (int k = 0; k < npa; ++k)
-				btsGroundQueryVcopy(
-					btsGroundQueryTupleAt(pa, k, positionComponentCount),
-					btsGroundQueryTupleAt(
+				rgnGroundQueryVcopy(
+					rgnGroundQueryTupleAt(pa, k, positionComponentCount),
+					rgnGroundQueryTupleAt(
 						neighbourTile->verts, neighbourPoly->verts[k], positionComponentCount));
 
 			bool overlap = false;
 			for (int j = 0; j < n; ++j)
 			{
-				btsGroundQueryPolyRef pastRef = resultRef[j];
+				rgnGroundQueryPolyRef pastRef = resultRef[j];
 
 				// Connected polys do not overlap.
 				bool connected = false;
-				for (unsigned int k = curPoly->firstLink; k != BTS_GROUND_QUERY_NULL_LINK; k = curTile->links[k].next)
+				for (unsigned int k = curPoly->firstLink; k != RGN_GROUND_QUERY_NULL_LINK; k = curTile->links[k].next)
 				{
 					if (curTile->links[k].ref == pastRef)
 					{
@@ -206,19 +206,19 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::findLocalNeighbourhood(btsGroun
 					continue;
 
 				// Potentially overlapping.
-				const btsGroundQueryMeshTile* pastTile = nullptr;
-				const btsGroundQueryPoly* pastPoly = nullptr;
+				const rgnGroundQueryMeshTile* pastTile = nullptr;
+				const rgnGroundQueryPoly* pastPoly = nullptr;
 				m_nav->getTileAndPolyByRefUnsafe(pastRef, &pastTile, &pastPoly);
 
 				// Get vertices and test overlap
 				const int npb = pastPoly->vertCount;
 				for (int k = 0; k < npb; ++k)
-					btsGroundQueryVcopy(
-						btsGroundQueryTupleAt(pb, k, positionComponentCount),
-						btsGroundQueryTupleAt(
+					rgnGroundQueryVcopy(
+						rgnGroundQueryTupleAt(pb, k, positionComponentCount),
+						rgnGroundQueryTupleAt(
 							pastTile->verts, pastPoly->verts[k], positionComponentCount));
 
-				if (btsGroundQueryOverlapPolyPoly2D(pa,npa, pb,npb))
+				if (rgnGroundQueryOverlapPolyPoly2D(pa,npa, pb,npb))
 				{
 					overlap = true;
 					break;
@@ -237,7 +237,7 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::findLocalNeighbourhood(btsGroun
 			}
 			else
 			{
-				status |= BTS_GROUND_QUERY_BUFFER_TOO_SMALL;
+				status |= RGN_GROUND_QUERY_BUFFER_TOO_SMALL;
 			}
 
 			if (nstack < maximumNeighbourhoodStackSize)
@@ -264,49 +264,49 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::findLocalNeighbourhood(btsGroun
 /// The @p segmentVerts and @p segmentRefs buffers should normally be sized for the
 /// maximum segments per polygon of the source navigation mesh.
 ///
-btsGroundQueryStatus btsGroundQueryNavMeshQuery::getPolyWallSegments(btsGroundQueryPolyRef ref, const btsGroundQueryQueryFilter* filter,
-											 float* segmentVerts, btsGroundQueryPolyRef* segmentRefs, int* segmentCount,
+rgnGroundQueryStatus rgnGroundQueryNavMeshQuery::getPolyWallSegments(rgnGroundQueryPolyRef ref, const rgnGroundQueryQueryFilter* filter,
+											 float* segmentVerts, rgnGroundQueryPolyRef* segmentRefs, int* segmentCount,
 											 const int maxSegments) const
 {
-	btsGroundQueryAssert(m_nav);
+	rgnGroundQueryAssert(m_nav);
 
 	if (!segmentCount)
-		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
+		return RGN_GROUND_QUERY_FAILURE | RGN_GROUND_QUERY_INVALID_PARAM;
 
 	*segmentCount = 0;
 
-	const btsGroundQueryMeshTile* tile = nullptr;
-	const btsGroundQueryPoly* poly = nullptr;
-	if (btsGroundQueryStatusFailed(m_nav->getTileAndPolyByRef(ref, &tile, &poly)))
-		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
+	const rgnGroundQueryMeshTile* tile = nullptr;
+	const rgnGroundQueryPoly* poly = nullptr;
+	if (rgnGroundQueryStatusFailed(m_nav->getTileAndPolyByRef(ref, &tile, &poly)))
+		return RGN_GROUND_QUERY_FAILURE | RGN_GROUND_QUERY_INVALID_PARAM;
 
 	if (!filter || !segmentVerts || maxSegments < 0)
-		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
+		return RGN_GROUND_QUERY_FAILURE | RGN_GROUND_QUERY_INVALID_PARAM;
 
 	int n = 0;
-	btsGroundQuerySegInterval intervals[maximumPortalIntervalCount]{};
+	rgnGroundQuerySegInterval intervals[maximumPortalIntervalCount]{};
 	int intervalCount = 0;
 
 	const bool storePortals = segmentRefs != nullptr;
 
-	btsGroundQueryStatus status = BTS_GROUND_QUERY_SUCCESS;
+	rgnGroundQueryStatus status = RGN_GROUND_QUERY_SUCCESS;
 
 	for (int i = 0, j = static_cast<int>(poly->vertCount)-1; i < static_cast<int>(poly->vertCount); j = i++)
 	{
 		// Skip non-solid edges.
 		intervalCount = 0;
-		if (poly->neis[j] & BTS_GROUND_QUERY_EXT_LINK)
+		if (poly->neis[j] & RGN_GROUND_QUERY_EXT_LINK)
 		{
 			// Tile border.
-			for (unsigned int k = poly->firstLink; k != BTS_GROUND_QUERY_NULL_LINK; k = tile->links[k].next)
+			for (unsigned int k = poly->firstLink; k != RGN_GROUND_QUERY_NULL_LINK; k = tile->links[k].next)
 			{
-				const btsGroundQueryLink* link = &tile->links[k];
+				const rgnGroundQueryLink* link = &tile->links[k];
 				if (link->edge == j)
 				{
 					if (link->ref != 0)
 					{
-						const btsGroundQueryMeshTile* neiTile = nullptr;
-						const btsGroundQueryPoly* neiPoly = nullptr;
+						const rgnGroundQueryMeshTile* neiTile = nullptr;
+						const rgnGroundQueryPoly* neiPoly = nullptr;
 						m_nav->getTileAndPolyByRefUnsafe(link->ref, &neiTile, &neiPoly);
 						if (filter->passFilter(link->ref, neiTile, neiPoly))
 						{
@@ -320,7 +320,7 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::getPolyWallSegments(btsGroundQu
 		else
 		{
 			// Internal edge
-			btsGroundQueryPolyRef neiRef = 0;
+			rgnGroundQueryPolyRef neiRef = 0;
 			if (poly->neis[j])
 			{
 				const unsigned int idx = static_cast<unsigned int>(poly->neis[j]-1);
@@ -335,18 +335,18 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::getPolyWallSegments(btsGroundQu
 
 			if (n < maxSegments)
 			{
-				const float* vj = btsGroundQueryTupleAt(tile->verts, poly->verts[j], positionComponentCount);
-				const float* vi = btsGroundQueryTupleAt(tile->verts, poly->verts[i], positionComponentCount);
-				float* seg = btsGroundQueryTupleAt(segmentVerts, n, segmentComponentCount);
-				btsGroundQueryVcopy(seg+0, vj);
-				btsGroundQueryVcopy(seg+3, vi);
+				const float* vj = rgnGroundQueryTupleAt(tile->verts, poly->verts[j], positionComponentCount);
+				const float* vi = rgnGroundQueryTupleAt(tile->verts, poly->verts[i], positionComponentCount);
+				float* seg = rgnGroundQueryTupleAt(segmentVerts, n, segmentComponentCount);
+				rgnGroundQueryVcopy(seg+0, vj);
+				rgnGroundQueryVcopy(seg+3, vi);
 				if (segmentRefs)
 					segmentRefs[n] = neiRef;
 				n++;
 			}
 			else
 			{
-				status |= BTS_GROUND_QUERY_BUFFER_TOO_SMALL;
+				status |= RGN_GROUND_QUERY_BUFFER_TOO_SMALL;
 			}
 
 			continue;
@@ -357,8 +357,8 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::getPolyWallSegments(btsGroundQu
 		insertInterval(intervals, intervalCount, maximumPortalIntervalCount, 255, 256, 0);
 
 		// Store segments.
-		const float* vj = btsGroundQueryTupleAt(tile->verts, poly->verts[j], positionComponentCount);
-		const float* vi = btsGroundQueryTupleAt(tile->verts, poly->verts[i], positionComponentCount);
+		const float* vj = rgnGroundQueryTupleAt(tile->verts, poly->verts[j], positionComponentCount);
+		const float* vi = rgnGroundQueryTupleAt(tile->verts, poly->verts[i], positionComponentCount);
 		for (int k = 1; k < intervalCount; ++k)
 		{
 			// Portal segment.
@@ -368,16 +368,16 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::getPolyWallSegments(btsGroundQu
 				const float tmax = static_cast<float>(intervals[k].tmax) / 255.0F;
 				if (n < maxSegments)
 				{
-					float* seg = btsGroundQueryTupleAt(segmentVerts, n, segmentComponentCount);
-					btsGroundQueryVlerp(seg+0, vj,vi, tmin);
-					btsGroundQueryVlerp(seg+3, vj,vi, tmax);
+					float* seg = rgnGroundQueryTupleAt(segmentVerts, n, segmentComponentCount);
+					rgnGroundQueryVlerp(seg+0, vj,vi, tmin);
+					rgnGroundQueryVlerp(seg+3, vj,vi, tmax);
 					if (segmentRefs)
 						segmentRefs[n] = intervals[k].ref;
 					n++;
 				}
 				else
 				{
-					status |= BTS_GROUND_QUERY_BUFFER_TOO_SMALL;
+					status |= RGN_GROUND_QUERY_BUFFER_TOO_SMALL;
 				}
 			}
 
@@ -390,16 +390,16 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::getPolyWallSegments(btsGroundQu
 				const float tmax = static_cast<float>(imax)/255.0f;
 				if (n < maxSegments)
 				{
-					float* seg = btsGroundQueryTupleAt(segmentVerts, n, segmentComponentCount);
-					btsGroundQueryVlerp(seg+0, vj,vi, tmin);
-					btsGroundQueryVlerp(seg+3, vj,vi, tmax);
+					float* seg = rgnGroundQueryTupleAt(segmentVerts, n, segmentComponentCount);
+					rgnGroundQueryVlerp(seg+0, vj,vi, tmin);
+					rgnGroundQueryVlerp(seg+3, vj,vi, tmax);
 					if (segmentRefs)
 						segmentRefs[n] = 0;
 					n++;
 				}
 				else
 				{
-					status |= BTS_GROUND_QUERY_BUFFER_TOO_SMALL;
+					status |= RGN_GROUND_QUERY_BUFFER_TOO_SMALL;
 				}
 			}
 		}

@@ -1,10 +1,10 @@
-#include <beyond_the_stars/engine/plugins/plugin_geometry_conversion.h>
-#include <beyond_the_stars/engine/plugins/plugin_motion_model.h>
-#include <beyond_the_stars/motion/models/motion_model_validation.h>
-#include <beyond_the_stars/motion/models/navigation_motion_model.h>
-#include <beyond_the_stars/native_api.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/plugin_api.h>
+#include <rgn/engine/plugins/plugin_geometry_conversion.h>
+#include <rgn/engine/plugins/plugin_motion_model.h>
+#include <rgn/motion/models/motion_model_validation.h>
+#include <rgn/motion/models/navigation_motion_model.h>
+#include <rgn/native_api.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/plugin_api.h>
 
 #include <cstddef>
 #include <cstdint>
@@ -14,16 +14,16 @@
 #include <string_view>
 #include <utility>
 
-namespace beyond_the_stars::plugin_detail {
+namespace rgn::plugin_detail {
 namespace {
 template <class T>
 bool validStructure(const T* v, std::size_t size) noexcept {
     return v && v->struct_size >= size && v->struct_version == 1;
 }
 } // namespace
-BtsPluginMotionState convert(const NavigationMotionState& state) noexcept {
-    return {sizeof(BtsPluginMotionState),
-            BTS_PLUGIN_STRUCT_VERSION_1,
+RgnPluginMotionState convert(const NavigationMotionState& state) noexcept {
+    return {sizeof(RgnPluginMotionState),
+            RGN_PLUGIN_STRUCT_VERSION_1,
             convert(state.transform),
             convert(state.linearVelocity),
             convert(state.angularVelocity),
@@ -31,9 +31,9 @@ BtsPluginMotionState convert(const NavigationMotionState& state) noexcept {
             static_cast<int32_t>(state.gear)};
 }
 
-BtsPluginMotionControl convert(const NavigationMotionControl& control) noexcept {
-    return {sizeof(BtsPluginMotionControl),
-            BTS_PLUGIN_STRUCT_VERSION_1,
+RgnPluginMotionControl convert(const NavigationMotionControl& control) noexcept {
+    return {sizeof(RgnPluginMotionControl),
+            RGN_PLUGIN_STRUCT_VERSION_1,
             control.throttle,
             control.brake,
             control.steering,
@@ -43,9 +43,9 @@ BtsPluginMotionControl convert(const NavigationMotionControl& control) noexcept 
             control.lift};
 }
 
-BtsPluginMotionEnvironment convert(const NavigationMotionEnvironment& environment) noexcept {
-    return {sizeof(BtsPluginMotionEnvironment),
-            BTS_PLUGIN_STRUCT_VERSION_1,
+RgnPluginMotionEnvironment convert(const NavigationMotionEnvironment& environment) noexcept {
+    return {sizeof(RgnPluginMotionEnvironment),
+            RGN_PLUGIN_STRUCT_VERSION_1,
             convert(environment.gravity),
             convert(environment.surfaceNormal),
             environment.surfaceFriction,
@@ -53,7 +53,7 @@ BtsPluginMotionEnvironment convert(const NavigationMotionEnvironment& environmen
             static_cast<uint32_t>(environment.grounded)};
 }
 
-NavigationMotionState convert(const BtsPluginMotionState& state) noexcept {
+NavigationMotionState convert(const RgnPluginMotionState& state) noexcept {
     return {convert(state.transform),
             convert(state.linear_velocity),
             convert(state.angular_velocity),
@@ -62,10 +62,10 @@ NavigationMotionState convert(const BtsPluginMotionState& state) noexcept {
 }
 
 namespace {
-using beyond_the_stars::plugin_detail::convert;
+using rgn::plugin_detail::convert;
 class PluginMotionModel final : public INavigationMotionModel {
 public:
-    PluginMotionModel(BtsPluginMotionModelDescriptor descriptor,
+    PluginMotionModel(RgnPluginMotionModelDescriptor descriptor,
                       std::string name,
                       std::shared_ptr<const void> lifetime)
         : descriptor_(descriptor), name_(std::move(name)), lifetime_(std::move(lifetime)) {}
@@ -86,8 +86,8 @@ public:
         const auto inputState = convert(state);
         const auto inputControl = convert(control);
         const auto inputEnvironment = convert(environment);
-        BtsPluginMotionStep output{sizeof(BtsPluginMotionStep),
-                                   BTS_PLUGIN_STRUCT_VERSION_1,
+        RgnPluginMotionStep output{sizeof(RgnPluginMotionStep),
+                                   RGN_PLUGIN_STRUCT_VERSION_1,
                                    inputState,
                                    {},
                                    {},
@@ -101,9 +101,9 @@ public:
                                  &inputEnvironment,
                                  deltaTime,
                                  &output)
-                    != BTS_PLUGIN_SUCCESS
-                || !validStructure(&output, sizeof(BtsPluginMotionStep))
-                || !validStructure(&output.state, sizeof(BtsPluginMotionState))
+                    != RGN_PLUGIN_SUCCESS
+                || !validStructure(&output, sizeof(RgnPluginMotionStep))
+                || !validStructure(&output.state, sizeof(RgnPluginMotionState))
                 || output.stalled > 1)
                 throw std::runtime_error("motion callback rejected input or failed");
         } catch (...) {
@@ -120,24 +120,24 @@ public:
     }
 
 private:
-    BtsPluginMotionModelDescriptor descriptor_{};
+    RgnPluginMotionModelDescriptor descriptor_{};
     std::string name_;
     std::shared_ptr<const void> lifetime_;
 };
 } // namespace
 
-NavigationMotionControl convert(const BtsMotionControl& c) noexcept {
+NavigationMotionControl convert(const RgnMotionControl& c) noexcept {
     return {c.throttle, c.brake, c.steering, c.pitch, c.yaw, c.roll, c.lift};
 }
-NavigationMotionEnvironment convert(const BtsMotionEnvironment& e) noexcept {
+NavigationMotionEnvironment convert(const RgnMotionEnvironment& e) noexcept {
     return {convert(e.gravity),
             convert(e.surface_normal),
             e.surface_friction,
             e.fluid_density,
             e.grounded != 0};
 }
-BtsMotionStep convert(const NavigationMotionStep& s) noexcept {
-    return {sizeof(BtsMotionStep),
+RgnMotionStep convert(const NavigationMotionStep& s) noexcept {
+    return {sizeof(RgnMotionStep),
             1,
             convert(s.state),
             convert(s.linearAcceleration),
@@ -148,7 +148,7 @@ BtsMotionStep convert(const NavigationMotionStep& s) noexcept {
 }
 
 std::shared_ptr<const INavigationMotionModel> makeMotionModel(
-    BtsPluginMotionModelDescriptor d, std::string name, std::shared_ptr<const void> lifetime) {
+    RgnPluginMotionModelDescriptor d, std::string name, std::shared_ptr<const void> lifetime) {
     return std::make_shared<PluginMotionModel>(d, std::move(name), std::move(lifetime));
 }
-} // namespace beyond_the_stars::plugin_detail
+} // namespace rgn::plugin_detail

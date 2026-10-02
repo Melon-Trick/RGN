@@ -114,11 +114,11 @@ l'Engine et aux récupérations avec modèle dynamique. Un
 `RetainedMemoryBudget` optionnel se configure avec `s.memory(budget)` ; le
 transport conserve son emprunt pendant l'appel natif.
 
-En C, initialiser `BtsReservationCbsSettings` avec
-`BTS_RESERVATION_CBS_SETTINGS_INIT`, puis renseigner
-`BtsReservationRecoverySettings.algorithm = BTS_RESERVATION_ALGORITHM_CBS` et
-`cbs_settings`. `bts_reservations_preview_cbs` ne publie rien ;
-`bts_reservations_publish_prepared` publie selon l'algorithme configuré. Les
+En C, initialiser `RgnReservationCbsSettings` avec
+`RGN_RESERVATION_CBS_SETTINGS_INIT`, puis renseigner
+`RgnReservationRecoverySettings.algorithm = RGN_RESERVATION_ALGORITHM_CBS` et
+`cbs_settings`. `rgn_reservations_preview_cbs` ne publie rien ;
+`rgn_reservations_publish_prepared` publie selon l'algorithme configuré. Les
 capacités des buffers de sortie sont vérifiées avant la publication. Les anciens
 préfixes de la structure de récupération conservent le mode à priorités.
 
@@ -137,8 +137,8 @@ prévisions et les mêmes contrôles de réservation que l'Engine.
 aux requêtes fines, aux prévisions, à la recherche CBS et au dernier contrôle
 avant publication. En Java, `.cbs(c -> c.control(execution))` utilise
 `ExecutionControl` et `CancellationToken` natifs ; `timeout(seconds)` borne
-l'appel complet. Le transport C reçoit un `BtsExecutionControl` optionnel dans
-`BtsReservationCbsSettings.execution` (ABI 1.117). L'ancien préfixe de 40 octets
+l'appel complet. Le transport C reçoit un `RgnExecutionControl` optionnel dans
+`RgnReservationCbsSettings.execution` (ABI 1.117). L'ancien préfixe de 40 octets
 reste accepté, sans lire ce nouveau pointeur.
 
 Un contrôle annulé ou expiré refuse la publication avec `cancelled` ou

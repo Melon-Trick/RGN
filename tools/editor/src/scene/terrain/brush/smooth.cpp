@@ -4,12 +4,12 @@
 #include <span>
 #include <utility>
 
-#include <bts_editor/scene/terrain/terrain_brush.h>
+#include <rgn_editor/scene/terrain/terrain_brush.h>
 
 #include "algorithm.h"
 #include "deformation.h"
 
-namespace bts_editor::brush_detail {
+namespace rgn_editor::brush_detail {
 void smooth(std::span<Triangle> triangles, Vec3 center, const TerrainBrush& brush) {
     using Key = std::array<float, 3>;
     std::map<Key, std::pair<double, std::size_t>> neighbours;
@@ -28,4 +28,4 @@ void smooth(std::span<Triangle> triangles, Vec3 center, const TerrainBrush& brus
         return approach(point.z, target, brush.amount);
     });
 }
-} // namespace bts_editor::brush_detail
+} // namespace rgn_editor::brush_detail

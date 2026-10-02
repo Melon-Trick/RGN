@@ -1,9 +1,9 @@
-#include <beyond_the_stars/planning/core/navigation_domain_route.h>
-#include <beyond_the_stars/planning/core/navigation_domain_transition.h>
+#include <rgn/planning/core/navigation_domain_route.h>
+#include <rgn/planning/core/navigation_domain_transition.h>
 
 #include <cmath>
 
-namespace beyond_the_stars {
+namespace rgn {
 
 bool NavDomainTransition::valid() const noexcept {
     return fromProvider != 0 && toProvider != 0 && entry.finite() && exit.finite()
@@ -13,4 +13,4 @@ bool NavDomainTransition::valid() const noexcept {
                    && constraint.motion == NavigationTransitionMotion::unconstrained));
 }
 
-} // namespace beyond_the_stars
+} // namespace rgn

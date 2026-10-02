@@ -1,15 +1,15 @@
-#include <beyond_the_stars/engine/plugins/plugin_descriptor.h>
-#include <beyond_the_stars/engine/plugins/plugin_navigation_provider.h>
-#include <beyond_the_stars/engine/plugins/plugin_path_query.h>
-#include <beyond_the_stars/native_api.h>
-#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/core/i_navigation_provider.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/planning/core/query_capabilities.h>
-#include <beyond_the_stars/planning/core/query_capability_validation.h>
-#include <beyond_the_stars/planning/core/query_options.h>
-#include <beyond_the_stars/plugin_api.h>
+#include <rgn/engine/plugins/plugin_descriptor.h>
+#include <rgn/engine/plugins/plugin_navigation_provider.h>
+#include <rgn/engine/plugins/plugin_path_query.h>
+#include <rgn/native_api.h>
+#include <rgn/navigation/foundation/navigation_domain.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/i_navigation_provider.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/query_capabilities.h>
+#include <rgn/planning/core/query_capability_validation.h>
+#include <rgn/planning/core/query_options.h>
+#include <rgn/plugin_api.h>
 
 #include <cstddef>
 #include <cstdint>
@@ -17,14 +17,14 @@
 #include <optional>
 #include <string>
 #include <utility>
-namespace beyond_the_stars {
+namespace rgn {
 namespace {
-constexpr auto providerDescriptorV1Size = offsetof(BtsPluginProviderDescriptor, query_capabilities);
+constexpr auto providerDescriptorV1Size = offsetof(RgnPluginProviderDescriptor, query_capabilities);
 using plugin_detail::validStructure;
-Aabb convert(BtsAabb value) {
+Aabb convert(RgnAabb value) {
     return {{value.min.x, value.min.y, value.min.z}, {value.max.x, value.max.y, value.max.z}};
 }
-QueryCapabilities providerCapabilities(const BtsPluginProviderDescriptor& descriptor) noexcept {
+QueryCapabilities providerCapabilities(const RgnPluginProviderDescriptor& descriptor) noexcept {
     const auto& value = descriptor.query_capabilities;
     return {value.native_algorithms,
             value.adapted_algorithms,
@@ -35,15 +35,15 @@ QueryCapabilities providerCapabilities(const BtsPluginProviderDescriptor& descri
 
 // Copy only complete fields declared by the sender. In particular, an API 1.0/1.1 descriptor is
 // smaller than our C type and cannot be copied by dereferencing the enlarged structure.
-std::optional<BtsPluginProviderDescriptor>
-copyProviderDescriptor(const BtsPluginProviderDescriptor& source) {
-    BtsPluginProviderDescriptor result = BTS_PLUGIN_PROVIDER_DESCRIPTOR_INIT;
+std::optional<RgnPluginProviderDescriptor>
+copyProviderDescriptor(const RgnPluginProviderDescriptor& source) {
+    RgnPluginProviderDescriptor result = RGN_PLUGIN_PROVIDER_DESCRIPTOR_INIT;
     result.name = source.name;
     result.domain = source.domain;
     result.bounds = source.bounds;
     result.user_data = source.user_data;
     result.plan = source.plan;
-    if (source.struct_size >= offsetof(BtsPluginProviderDescriptor, query_capabilities)
+    if (source.struct_size >= offsetof(RgnPluginProviderDescriptor, query_capabilities)
                                   + sizeof(source.query_capabilities)) {
         const auto& capabilities = source.query_capabilities;
         if (capabilities.struct_size != 0 && !validStructure(&capabilities, sizeof(capabilities)))
@@ -54,22 +54,22 @@ copyProviderDescriptor(const BtsPluginProviderDescriptor& source) {
             return std::nullopt;
     }
     if (source.struct_size
-        >= offsetof(BtsPluginProviderDescriptor, revision) + sizeof(source.revision))
+        >= offsetof(RgnPluginProviderDescriptor, revision) + sizeof(source.revision))
         result.revision = source.revision;
-    if (source.struct_size >= offsetof(BtsPluginProviderDescriptor, checked_revision)
+    if (source.struct_size >= offsetof(RgnPluginProviderDescriptor, checked_revision)
                                   + sizeof(source.checked_revision))
         result.checked_revision = source.checked_revision;
     if (source.struct_size
-        >= offsetof(BtsPluginProviderDescriptor, query_services) + sizeof(source.query_services))
+        >= offsetof(RgnPluginProviderDescriptor, query_services) + sizeof(source.query_services))
         result.query_services = source.query_services;
-    if ((result.query_services & ~BTS_PLUGIN_QUERY_SERVICE_FEATURES) != 0)
+    if ((result.query_services & ~RGN_PLUGIN_QUERY_SERVICE_FEATURES) != 0)
         return std::nullopt;
     return result;
 }
 
 class PluginProvider final : public INavigationProvider {
 public:
-    PluginProvider(BtsPluginProviderDescriptor descriptor, std::shared_ptr<const void> lifetime)
+    PluginProvider(RgnPluginProviderDescriptor descriptor, std::shared_ptr<const void> lifetime)
         : descriptor_(descriptor), bounds_(convert(descriptor.bounds)),
           domain_(NavDomain::fromValue(descriptor.domain)), lifetime_(std::move(lifetime)),
           name_(descriptor.name.data, static_cast<std::size_t>(descriptor.name.size)) {
@@ -107,8 +107,8 @@ public:
         const auto before = readRevision();
         if (!before)
             return {PathStatus::invalidRequest, {}, "plugin provider revision failed"};
-        BtsPluginPlannerDescriptor planner{sizeof(BtsPluginPlannerDescriptor),
-                                           BTS_PLUGIN_STRUCT_VERSION_1,
+        RgnPluginPlannerDescriptor planner{sizeof(RgnPluginPlannerDescriptor),
+                                           RGN_PLUGIN_STRUCT_VERSION_1,
                                            descriptor_.name,
                                            descriptor_.user_data,
                                            descriptor_.plan,
@@ -128,7 +128,7 @@ private:
             if (descriptor_.checked_revision) {
                 std::uint64_t value{};
                 if (descriptor_.checked_revision(descriptor_.user_data, &value)
-                    != BTS_PLUGIN_SUCCESS)
+                    != RGN_PLUGIN_SUCCESS)
                     return std::nullopt;
                 return value;
             }
@@ -137,7 +137,7 @@ private:
             return std::nullopt;
         }
     }
-    BtsPluginProviderDescriptor descriptor_{};
+    RgnPluginProviderDescriptor descriptor_{};
     Aabb bounds_{};
     NavDomain domain_;
     std::shared_ptr<const void> lifetime_;
@@ -146,7 +146,7 @@ private:
 
 } // namespace
 std::shared_ptr<const INavigationProvider>
-plugin_detail::makeProvider(const BtsPluginProviderDescriptor& descriptor,
+plugin_detail::makeProvider(const RgnPluginProviderDescriptor& descriptor,
                             std::shared_ptr<const void> lifetime) {
     if (!validStructure(&descriptor, providerDescriptorV1Size) || !descriptor.plan
         || descriptor.domain == 0 || !convert(descriptor.bounds).valid()
@@ -155,4 +155,4 @@ plugin_detail::makeProvider(const BtsPluginProviderDescriptor& descriptor,
     const auto copied = copyProviderDescriptor(descriptor);
     return copied ? std::make_shared<PluginProvider>(*copied, std::move(lifetime)) : nullptr;
 }
-} // namespace beyond_the_stars
+} // namespace rgn

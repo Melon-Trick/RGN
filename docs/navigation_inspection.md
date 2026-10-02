@@ -80,10 +80,10 @@ destruction, métadonnées et lecture d'une primitive. Java libère l'objet C ap
 copie vers ses valeurs immuables. Le champ de rétention Ground est ajouté en fin
 de structure, avec zéro lorsque le client fournit une ancienne taille.
 
-L'ABI **1.35** ajoute les quotas de travail/scratch à `BtsInspectionSettings`
-(24 → 40 octets) et le compteur à `BtsInspectionInfo` (72 → 80 octets). Les anciens
+L'ABI **1.35** ajoute les quotas de travail/scratch à `RgnInspectionSettings`
+(24 → 40 octets) et le compteur à `RgnInspectionInfo` (72 → 80 octets). Les anciens
 préfixes restent acceptés et leurs champs absents utilisent les défauts générés.
-Le statut `BTS_INSPECTION_BUDGET_EXCEEDED` vaut 3. Les constructeurs Java historiques
+Le statut `RGN_INSPECTION_BUDGET_EXCEEDED` vaut 3. Les constructeurs Java historiques
 restent disponibles ; les nouveaux paramètres passent par `InspectionSetup`.
 
 ## Éditeur et rapports

@@ -32,11 +32,11 @@ try (var provider = ground.captureProvider();
 }
 ```
 
-The C ABI 1.68 exposes `bts_navigation_batch_create`, `batch_add`, `batch_execute`,
+The C ABI 1.68 exposes `rgn_navigation_batch_create`, `batch_add`, `batch_execute`,
 `batch_cancel`, `batch_count`, `batch_result`, `batch_destroy` and
-`bts_navigation_ground_capture_provider`. Create retains the source; add converts
+`rgn_navigation_ground_capture_provider`. Create retains the source; add converts
 and retains the complete query policy. Execute makes one native call for the
-whole batch. Results use the existing `BTS_PATH_*` outcomes, preserving partial
+whole batch. Results use the existing `RGN_PATH_*` outcomes, preserving partial
 routes. A returned C path is independently owned and must be destroyed.
 
 Execution is synchronous and one-shot. A bounded number of workers share an
@@ -73,7 +73,7 @@ as with asynchronous queries. The public standalone batch does not start Engine
 agents or replace the editor runner. Grouped Engine requests and editor batch
 controls remain separate consumer work under PLAN-001.
 
-Validation: `beyond-the-stars.path-batch`, the existing edited Recast corpus tests,
+Validation: `rgn.path-batch`, the existing edited Recast corpus tests,
 and `JavaPathBatchTest`. Compare timings on representative workloads before
 increasing workers: worker startup and concurrent queries can outweigh parallelism
 for short routes. No universal speedup is promised.

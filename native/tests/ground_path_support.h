@@ -1,6 +1,6 @@
 #pragma once
 
-#include <beyond_the_stars/planning/core/navigation_path.h>
+#include <rgn/planning/core/navigation_path.h>
 
 #include <cmath>
 #include <cstddef>
@@ -9,8 +9,8 @@ namespace ground_test {
 
 // Independent interpolation on the detailed triangles retained for this point's range.
 // Tests discrete samples only, not the intervening chords or a swept body.
-inline bool supportedPathPoint(const beyond_the_stars::Path& path, std::size_t index) {
-    using beyond_the_stars::Vec3;
+inline bool supportedPathPoint(const rgn::Path& path, std::size_t index) {
+    using rgn::Vec3;
     if (index >= path.points.size() || !path.points[index].position.finite())
         return false;
     const Vec3 point = path.points[index].position;
@@ -44,7 +44,7 @@ inline bool supportedPathPoint(const beyond_the_stars::Path& path, std::size_t i
     return false;
 }
 
-inline std::size_t unsupportedPathPoints(const beyond_the_stars::Path& path) {
+inline std::size_t unsupportedPathPoints(const rgn::Path& path) {
     std::size_t count{};
     for (std::size_t index = 0; index < path.points.size(); ++index)
         count += static_cast<std::size_t>(!supportedPathPoint(path, index));

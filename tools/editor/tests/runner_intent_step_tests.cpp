@@ -1,4 +1,4 @@
-#include <beyond_the_stars/motion/avoidance/physical_avoidance_intents.h>
+#include <rgn/motion/avoidance/physical_avoidance_intents.h>
 
 #include <algorithm>
 #include <chrono>
@@ -12,15 +12,15 @@
 #include <utility>
 #include <vector>
 
-#include <bts_editor/reporting/report_io.h>
-#include <bts_editor/reporting/run_report.h>
-#include <bts_editor/runner.h>
-#include <bts_editor/scene/document.h>
-#include <bts_editor/scene/scene_io.h>
+#include <rgn_editor/reporting/report_io.h>
+#include <rgn_editor/reporting/run_report.h>
+#include <rgn_editor/runner.h>
+#include <rgn_editor/scene/document.h>
+#include <rgn_editor/scene/scene_io.h>
 
 #include "assertions.h"
 
-using namespace bts_editor;
+using namespace rgn_editor;
 using editor_tests::require;
 namespace {
 using Clock = std::chrono::steady_clock;
@@ -145,8 +145,8 @@ void interruptions(const Document& original) {
 int main(int argc, char** argv) {
     if (argc != 3 && (argc != 4 || std::string(argv[3]) != "stopping"))
         return 2;
-    const auto algorithm = argc == 4 ? beyond_the_stars::AvoidanceForecastAlgorithm::stopping
-                                     : beyond_the_stars::AvoidanceForecastAlgorithm::destination;
+    const auto algorithm = argc == 4 ? rgn::AvoidanceForecastAlgorithm::stopping
+                                     : rgn::AvoidanceForecastAlgorithm::destination;
     try {
         const std::filesystem::path scenes(argv[1]), output(argv[2]);
         std::filesystem::create_directories(output);

@@ -7,9 +7,9 @@ Les ABI hôtes 1.40/1.41 ajoutent leur création C/Java ; 1.42 ajoute les
 
 ## Configuration
 
-`BtsPluginPathRequest::configuration` est emprunté pendant le callback. Vérifier
+`RgnPluginPathRequest::configuration` est emprunté pendant le callback. Vérifier
 `struct_size` avant de lire ce champ avec un ancien hôte. `configuration.path`
-porte les 30 champs de politique déjà exposés par `BtsNavigationPathQuery` ;
+porte les 30 champs de politique déjà exposés par `RgnNavigationPathQuery` ;
 `slope_weight` et `action_weight` complètent la politique native. Une seule table
 sert à décoder les requêtes C et à encoder la capture destinée aux plugins.
 
@@ -27,7 +27,7 @@ pendant son exécution ; cette vérification ne constitue pas une préemption.
 
 ## Providers
 
-`query_capabilities` utilise le contrat commun `BtsQueryCapabilities`. Les
+`query_capabilities` utilise le contrat commun `RgnQueryCapabilities`. Les
 ensembles d'algorithmes et de fonctionnalités doivent être connus et disjoints.
 Un descripteur invalide annule toutes les inscriptions du chargement. Les
 descripteurs historiques, réellement plus courts, restent acceptés et déclarent

@@ -1,8 +1,8 @@
-#include <beyond_the_stars/motion/following/arrival_speed.h>
-#include <beyond_the_stars/motion/following/navigation_path_follower.h>
-#include <beyond_the_stars/motion/following/steering_visibility.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <rgn/motion/following/arrival_speed.h>
+#include <rgn/motion/following/navigation_path_follower.h>
+#include <rgn/motion/following/steering_visibility.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
 
 #include <algorithm>
 #include <cmath>
@@ -12,7 +12,7 @@
 #include <optional>
 #include <utility>
 
-namespace beyond_the_stars {
+namespace rgn {
 namespace {
 
 // Neumaier compensated summation, also used for negative consumed lengths. Keep the two
@@ -250,4 +250,4 @@ NavigationDesiredMotion NavigationPathFollower::follow(Vec3 position,
     return result;
 }
 
-} // namespace beyond_the_stars
+} // namespace rgn

@@ -4,12 +4,12 @@
 #include <optional>
 #include <string>
 
-#include <bts_editor/application.h>
-#include <bts_editor/scene/document.h>
-#include <bts_editor/geometry/scene_object.h>
-#include <bts_editor/viewport_annotations.h>
+#include <rgn_editor/application.h>
+#include <rgn_editor/geometry/scene_object.h>
+#include <rgn_editor/scene/document.h>
+#include <rgn_editor/viewport_annotations.h>
 
-namespace bts_editor {
+namespace rgn_editor {
 void drawViewportAnnotations(const Application& app,
                              const Matrix& view,
                              const Matrix& projection,
@@ -75,4 +75,4 @@ void drawViewportAnnotations(const Application& app,
     }
     draw->PopClipRect();
 }
-} // namespace bts_editor
+} // namespace rgn_editor

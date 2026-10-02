@@ -1,12 +1,12 @@
-#include <beyond_the_stars/motion/control/kinematic_position.h>
+#include <rgn/motion/control/kinematic_position.h>
 // SPDX-FileCopyrightText: 2008 University of North Carolina at Chapel Hill
 // SPDX-License-Identifier: Apache-2.0
-// Substantially modified by BeyondTheStars contributors in 2026.
+// Substantially modified by RGN contributors in 2026.
 
 #include "agent.h"
 
-#include <beyond_the_stars/motion/avoidance/reciprocal/physical_modes.h>
-#include <beyond_the_stars/motion/avoidance/reciprocal/separation_rounding.h>
+#include <rgn/motion/avoidance/reciprocal/physical_modes.h>
+#include <rgn/motion/avoidance/reciprocal/separation_rounding.h>
 
 #include <algorithm>
 #include <cmath>
@@ -15,17 +15,17 @@
 #include <utility>
 #include <vector>
 
-#include "beyond_the_stars/motion/avoidance/avoidance_motion_algorithm.h"
+#include "rgn/motion/avoidance/avoidance_motion_algorithm.h"
 #include "kd_tree.h"
 #include "reciprocal_simulator.h"
 #include "vector3.h"
 
-namespace beyond_the_stars::avoidance_detail {
+namespace rgn::avoidance_detail {
 namespace {
 /**
  * @brief A sufficiently small positive number.
  */
-const float BTS_AVOIDANCE_EPSILON = 0.00001F;
+const float RGN_AVOIDANCE_EPSILON = 0.00001F;
 
 /**
  * @brief Defines a directed line.
@@ -83,7 +83,7 @@ bool linearProgram1(const std::vector<Plane> &planes, std::size_t planeNo,
     const float numerator = (planes[i].point - line.point) * planes[i].normal;
     const float denominator = line.direction * planes[i].normal;
 
-    if (denominator * denominator <= BTS_AVOIDANCE_EPSILON) {
+    if (denominator * denominator <= RGN_AVOIDANCE_EPSILON) {
       /* Lines line is (almost) parallel to plane i. */
       if (numerator > 0.0F) {
         return false;
@@ -168,7 +168,7 @@ bool linearProgram2(const std::vector<Plane> &planes, std::size_t planeNo,
         (optVelocity * planes[planeNo].normal) * planes[planeNo].normal;
     const float planeOptVelocityLengthSq = absSq(planeOptVelocity);
 
-    if (planeOptVelocityLengthSq <= BTS_AVOIDANCE_EPSILON) {
+    if (planeOptVelocityLengthSq <= RGN_AVOIDANCE_EPSILON) {
       result = planeCenter;
     } else {
       result =
@@ -197,7 +197,7 @@ bool linearProgram2(const std::vector<Plane> &planes, std::size_t planeNo,
        */
       Vector3 crossProduct = cross(planes[i].normal, planes[planeNo].normal);
 
-      if (absSq(crossProduct) <= BTS_AVOIDANCE_EPSILON) {
+      if (absSq(crossProduct) <= RGN_AVOIDANCE_EPSILON) {
         /* Planes planeNo and i are (almost) parallel, and plane i fully
          * invalidates plane planeNo.
          */
@@ -290,7 +290,7 @@ void linearProgram4(const std::vector<Plane> &planes, std::size_t beginPlane,
 
         const Vector3 crossProduct = cross(planes[j].normal, planes[i].normal);
 
-        if (absSq(crossProduct) <= BTS_AVOIDANCE_EPSILON) {
+        if (absSq(crossProduct) <= RGN_AVOIDANCE_EPSILON) {
           /* Plane i and plane j are (almost) parallel. */
           if (planes[i].normal * planes[j].normal > 0.0F) {
             /* Plane i and plane j point in the same direction. */
@@ -350,7 +350,7 @@ Agent::Agent(ReciprocalSimulator *sim)
 Agent::~Agent() = default;
 
 float Agent::supportRadius(const Vector3 &direction) const {
-  if (absSq(direction) <= BTS_AVOIDANCE_EPSILON) return radius_;
+  if (absSq(direction) <= RGN_AVOIDANCE_EPSILON) return radius_;
   const Vector3 selected = normalize(direction);
   if (shapeType_ == 0) return shapeRadius_;
   if (shapeType_ == 1)
@@ -473,4 +473,4 @@ void Agent::update() {
   position_ = proposedPosition();
   velocity_ = newVelocity_;
 }
-} /* namespace beyond_the_stars::avoidance_detail */
+} /* namespace rgn::avoidance_detail */

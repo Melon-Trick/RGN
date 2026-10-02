@@ -1,9 +1,9 @@
-#include <beyond_the_stars/motion/avoidance/local_avoidance.h>
-#include <beyond_the_stars/motion/avoidance/physical_avoidance.h>
-#include <beyond_the_stars/motion/avoidance/physical_avoidance_intents.h>
-#include <beyond_the_stars/motion/avoidance/prepared_avoidance_intents.h>
-#include <beyond_the_stars/motion/trajectory/motion_plan.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <rgn/motion/avoidance/local_avoidance.h>
+#include <rgn/motion/avoidance/physical_avoidance.h>
+#include <rgn/motion/avoidance/physical_avoidance_intents.h>
+#include <rgn/motion/avoidance/prepared_avoidance_intents.h>
+#include <rgn/motion/trajectory/motion_plan.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
 
 #include <algorithm>
 #include <atomic>
@@ -11,16 +11,16 @@
 #include <memory>
 #include <utility>
 
-#include <bts_editor/avoidance_intents.h>
-#include <bts_editor/runner.h>
-#include <bts_editor/runner/intent_step.h>
+#include <rgn_editor/avoidance_intents.h>
+#include <rgn_editor/runner.h>
+#include <rgn_editor/runner/intent_step.h>
 
-#include "beyond_the_stars/world/geometry/trajectory_constraint.h"
-#include "bts_editor/actors/runtime/actor_state.h"
-#include "bts_editor/reporting/run_report.h"
-#include "bts_editor/scene/document.h"
-namespace bts_editor {
-using namespace beyond_the_stars;
+#include "rgn/world/geometry/trajectory_constraint.h"
+#include "rgn_editor/actors/runtime/actor_state.h"
+#include "rgn_editor/reporting/run_report.h"
+#include "rgn_editor/scene/document.h"
+namespace rgn_editor {
+using namespace rgn;
 namespace {
 bool releasesAtRest(const ActorState& actor) {
     return actor.parked && actor.velocity == Vec3{} && actor.acceleration != Vec3{}
@@ -182,4 +182,4 @@ void Runner::cancelIntentStep() noexcept {
     intentStep_.reset();
     halted_ = true;
 }
-} // namespace bts_editor
+} // namespace rgn_editor

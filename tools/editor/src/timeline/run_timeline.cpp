@@ -1,6 +1,6 @@
-#include <beyond_the_stars/planning/coordination/navigation_reservations.h>
-#include <beyond_the_stars/planning/core/navigation_path.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/coordination/navigation_reservations.h>
+#include <rgn/planning/core/navigation_path.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
 
 #include <cstddef>
 #include <memory>
@@ -9,38 +9,38 @@
 #include <utility>
 #include <vector>
 
-#include <bts_editor/actors/runtime/actor_state.h>
-#include <bts_editor/timeline/run_timeline.h>
+#include <rgn_editor/actors/runtime/actor_state.h>
+#include <rgn_editor/timeline/run_timeline.h>
 
-#include "beyond_the_stars/navigation/foundation/navigation_types.h"
-#include "bts_editor/motion_preview.h"
+#include "rgn/navigation/foundation/navigation_types.h"
+#include "rgn_editor/motion_preview.h"
 
-namespace bts_editor {
+namespace rgn_editor {
 namespace {
 std::size_t frameBytes(const TimelineFrame& frame) {
     return sizeof(TimelineFrame) + frame.actors.capacity() * sizeof(TimelineActor);
 }
-std::size_t routeBytes(const beyond_the_stars::PathResult& result,
-                       const std::vector<std::vector<beyond_the_stars::Vec3>>& guides = {},
+std::size_t routeBytes(const rgn::PathResult& result,
+                       const std::vector<std::vector<rgn::Vec3>>& guides = {},
                        const std::shared_ptr<const MotionPreview>& preview = {},
                        std::size_t reservationCapacity = 0) {
-    const auto storage = beyond_the_stars::pathDynamicStorageBytes(result.path);
+    const auto storage = rgn::pathDynamicStorageBytes(result.path);
     if (storage > RunTimeline::maximumBytes
         || result.message.capacity() > RunTimeline::maximumBytes)
         return RunTimeline::maximumBytes + 1;
     std::size_t bytes = sizeof(TimelineRoute) + storage + result.message.capacity()
-                        + guides.capacity() * sizeof(std::vector<beyond_the_stars::Vec3>);
+                        + guides.capacity() * sizeof(std::vector<rgn::Vec3>);
     for (const auto& guide : guides)
-        bytes += guide.capacity() * sizeof(beyond_the_stars::Vec3);
+        bytes += guide.capacity() * sizeof(rgn::Vec3);
     return bytes + (preview ? preview->bytes() : 0)
-           + reservationCapacity * sizeof(beyond_the_stars::NavigationTimedPoint);
+           + reservationCapacity * sizeof(rgn::NavigationTimedPoint);
 }
 } // namespace
-TimelineRoute::TimelineRoute(const beyond_the_stars::PathResult& route,
+TimelineRoute::TimelineRoute(const rgn::PathResult& route,
                              std::shared_ptr<TimelineBudget> storage,
-                             const std::vector<std::vector<beyond_the_stars::Vec3>>& actionGuides,
+                             const std::vector<std::vector<rgn::Vec3>>& actionGuides,
                              std::shared_ptr<const MotionPreview> motion,
-                             std::span<const beyond_the_stars::NavigationTimedPoint> reserved)
+                             std::span<const rgn::NavigationTimedPoint> reserved)
     : result(route), guides(actionGuides), budget(std::move(storage)), preview(std::move(motion)),
       reservations(reserved.begin(), reserved.end()),
       bytes(routeBytes(result, guides, preview, reservations.capacity())) {
@@ -66,7 +66,7 @@ void RunTimeline::record(std::span<const ActorState> actors, std::size_t step, d
     frame.actors.reserve(actors.size());
     for (std::size_t i = 0; i < actors.size(); ++i) {
         const auto& actor = actors[i];
-        const std::vector<std::vector<beyond_the_stars::Vec3>> emptyGuides;
+        const std::vector<std::vector<rgn::Vec3>> emptyGuides;
         const auto& guides = actor.actions ? actor.actions->guides() : emptyGuides;
         std::shared_ptr<const TimelineRoute> route;
         if (!frames_.empty() && i < frames_.back().actors.size()
@@ -110,4 +110,4 @@ void RunTimeline::record(std::span<const ActorState> actors, std::size_t step, d
     frameBytes_ += required;
     frames_.push_back(std::move(frame));
 }
-} // namespace bts_editor
+} // namespace rgn_editor

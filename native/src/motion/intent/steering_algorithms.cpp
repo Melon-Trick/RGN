@@ -1,5 +1,5 @@
-#include <beyond_the_stars/framework/dispatch/static_algorithm_table.h>
-#include <beyond_the_stars/motion/intent/steering_algorithms.h>
+#include <rgn/framework/dispatch/static_algorithm_table.h>
+#include <rgn/motion/intent/steering_algorithms.h>
 
 #include <algorithm>
 #include <array>
@@ -8,10 +8,10 @@
 #include <optional>
 #include <utility>
 
-#include "beyond_the_stars/motion/intent/steering_intent.h"
-#include "beyond_the_stars/navigation/foundation/navigation_types.h"
+#include "rgn/motion/intent/steering_intent.h"
+#include "rgn/navigation/foundation/navigation_types.h"
 
-namespace beyond_the_stars::steering_detail {
+namespace rgn::steering_detail {
 namespace {
 constexpr foundation_detail::StaticAlgorithmTable algorithms{
     std::array{std::pair{SteeringMode::stop, &stop},
@@ -40,4 +40,4 @@ std::optional<Context> predicted(const Context& c) noexcept {
         return {};
     return Context{c.observation, c.settings, offset};
 }
-} // namespace beyond_the_stars::steering_detail
+} // namespace rgn::steering_detail

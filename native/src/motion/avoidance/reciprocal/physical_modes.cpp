@@ -1,12 +1,12 @@
 
-#include <beyond_the_stars/motion/avoidance/avoidance_motion_algorithm.h>
-#include <beyond_the_stars/motion/avoidance/reciprocal/physical_modes.h>
-#include <beyond_the_stars/framework/dispatch/static_algorithm_table.h>
+#include <rgn/motion/avoidance/avoidance_motion_algorithm.h>
+#include <rgn/motion/avoidance/reciprocal/physical_modes.h>
+#include <rgn/framework/dispatch/static_algorithm_table.h>
 
 #include <array>
 #include <utility>
 
-namespace beyond_the_stars::avoidance_detail {
+namespace rgn::avoidance_detail {
 namespace {
 constexpr foundation_detail::StaticAlgorithmTable modes{
     std::array{std::pair{AvoidanceMotionAlgorithm::orca, ReciprocalStrategy{&orcaMotionPlane, &orcaIntentCorrection}},
@@ -19,4 +19,4 @@ ReciprocalPlaneFunction motionPlaneFunction(AvoidanceMotionAlgorithm selected) n
     const auto* found = motionStrategy(selected);
     return found ? found->plane : nullptr;
 }
-} // namespace beyond_the_stars::avoidance_detail
+} // namespace rgn::avoidance_detail

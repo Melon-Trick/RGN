@@ -1,21 +1,21 @@
-#include <beyond_the_stars/engine/plugins/plugin_motion_model.h>
-#include <beyond_the_stars/ffi/agents/native_api_driven_shared.h>
-#include <beyond_the_stars/ffi/coordination/native_api_coordination_internal.h> // IWYU pragma: keep (opaque handle definition)
-#include <beyond_the_stars/ffi/coordination/native_api_reservation_shared.h>
-#include <beyond_the_stars/ffi/framework/transport/error_boundary.h>
-#include <beyond_the_stars/ffi/framework/transport/structure_access.h>
-#include <beyond_the_stars/ffi/motion/motion_conversion.h>
-#include <beyond_the_stars/ffi/motion/motion_handles.h> // IWYU pragma: keep (opaque handle definition)
-#include <beyond_the_stars/ffi/motion/native_api_schedule_shared.h>
-#include <beyond_the_stars/ffi/motion/native_motion_model_handle.h> // IWYU pragma: keep (opaque handle definition)
-#include <beyond_the_stars/ffi/world/vector_conversion.h>
-#include <beyond_the_stars/motion/control/movement_controller.h>
-#include <beyond_the_stars/motion/control/navigation_driven_motion.h>
-#include <beyond_the_stars/motion/control/navigation_reservation_execution.h>
-#include <beyond_the_stars/motion/control/navigation_reservation_recovery.h>
-#include <beyond_the_stars/motion/models/navigation_support_state.h>
-#include <beyond_the_stars/native_api.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <rgn/engine/plugins/plugin_motion_model.h>
+#include <rgn/ffi/agents/native_api_driven_shared.h>
+#include <rgn/ffi/coordination/native_api_coordination_internal.h> // IWYU pragma: keep (opaque handle definition)
+#include <rgn/ffi/coordination/native_api_reservation_shared.h>
+#include <rgn/ffi/framework/transport/error_boundary.h>
+#include <rgn/ffi/framework/transport/structure_access.h>
+#include <rgn/ffi/motion/motion_conversion.h>
+#include <rgn/ffi/motion/motion_handles.h> // IWYU pragma: keep (opaque handle definition)
+#include <rgn/ffi/motion/native_api_schedule_shared.h>
+#include <rgn/ffi/motion/native_motion_model_handle.h> // IWYU pragma: keep (opaque handle definition)
+#include <rgn/ffi/world/vector_conversion.h>
+#include <rgn/motion/control/movement_controller.h>
+#include <rgn/motion/control/navigation_driven_motion.h>
+#include <rgn/motion/control/navigation_reservation_execution.h>
+#include <rgn/motion/control/navigation_reservation_recovery.h>
+#include <rgn/motion/models/navigation_support_state.h>
+#include <rgn/native_api.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
 
 #include <cmath>
 #include <cstddef>
@@ -25,11 +25,11 @@
 #include <string_view>
 #include <vector>
 
-using namespace beyond_the_stars;
-using namespace beyond_the_stars::ffi_detail;
-namespace beyond_the_stars::ffi_detail {
+using namespace rgn;
+using namespace rgn::ffi_detail;
+namespace rgn::ffi_detail {
 namespace {
-std::optional<NavigationDrivenState> decodeDriven(const BtsDrivenState& state) {
+std::optional<NavigationDrivenState> decodeDriven(const RgnDrivenState& state) {
     if (!validStructure(&state, sizeof(state))
         || !validStructure(&state.motion, sizeof(state.motion))
         || !validStructure(&state.motion.state, sizeof(state.motion.state))
@@ -49,14 +49,14 @@ std::optional<NavigationDrivenState> decodeDriven(const BtsDrivenState& state) {
 }
 } // namespace
 
-std::optional<NavigationDrivenForecast> drivenForecast(const BtsDrivenInput* input,
+std::optional<NavigationDrivenForecast> drivenForecast(const RgnDrivenInput* input,
                                                        bool needsController) {
     if (!validStructure(input, sizeof(*input)) || !input->model || !input->model->value
         || (needsController && !input->controller)
         || (input->controller && !input->controller->value)
-        || !validStructure(input->settings, offsetof(BtsDrivenSettings, action_prediction))
-        || (input->settings->struct_size != offsetof(BtsDrivenSettings, action_prediction)
-            && input->settings->struct_size < sizeof(BtsDrivenSettings))
+        || !validStructure(input->settings, offsetof(RgnDrivenSettings, action_prediction))
+        || (input->settings->struct_size != offsetof(RgnDrivenSettings, action_prediction)
+            && input->settings->struct_size < sizeof(RgnDrivenSettings))
         || !validStructure(input->observed, sizeof(*input->observed)))
         return {};
     const auto& settings = *input->settings;
@@ -82,17 +82,17 @@ std::optional<NavigationDrivenForecast> drivenForecast(const BtsDrivenInput* inp
     if (!decoded)
         return {};
     result.observed = *decoded;
-    if (settings.struct_size >= sizeof(BtsDrivenSettings) && settings.action_prediction) {
+    if (settings.struct_size >= sizeof(RgnDrivenSettings) && settings.action_prediction) {
         result.settings.actions([predict = settings.action_prediction,
                                  context = settings.action_context](
                                     const NavigationPendingAction& pending,
                                     const NavigationDrivenState& observed,
                                     float dt) -> std::optional<NavigationDrivenActionPrediction> {
-            const BtsNavigationAction request{pending};
+            const RgnNavigationAction request{pending};
             const auto input = encodeDriven(observed);
             auto output = encodeDriven(NavigationDrivenState{});
             uint32_t complete{};
-            if (predict(context, &request, &input, dt, &output, &complete) != BTS_NAVIGATION_SUCCESS
+            if (predict(context, &request, &input, dt, &output, &complete) != RGN_NAVIGATION_SUCCESS
                 || complete > 2)
                 return {};
             const auto proposed = decodeDriven(output);
@@ -105,36 +105,36 @@ std::optional<NavigationDrivenForecast> drivenForecast(const BtsDrivenInput* inp
         return {};
     return result;
 }
-BtsDrivenState encodeDriven(const NavigationDrivenState& state) noexcept {
-    return {sizeof(BtsDrivenState),
+RgnDrivenState encodeDriven(const NavigationDrivenState& state) noexcept {
+    return {sizeof(RgnDrivenState),
             1,
             plugin_detail::convert(state.motion),
             plugin_detail::convert(state.control),
             convert(state.observedAcceleration),
             static_cast<uint32_t>(state.support)};
 }
-BtsDrivenMovement encodeDriven(const NavigationDrivenMovement& movement) noexcept {
-    BtsDrivenMovement result{};
+RgnDrivenMovement encodeDriven(const NavigationDrivenMovement& movement) noexcept {
+    RgnDrivenMovement result{};
     result.struct_size = sizeof(result);
     result.struct_version = 1;
     result.status = static_cast<uint32_t>(movement.status);
     result.next = encodeDriven(movement.next);
-    result.movement = BTS_MOVEMENT_COMMAND_INIT;
+    result.movement = RGN_MOVEMENT_COMMAND_INIT;
     copyMovement(movement.movement, result.movement);
     result.model_steps = movement.modelSteps;
     return result;
 }
-NavigationReservationExecution reservationExecution(const BtsReservations& table,
-                                                    const BtsDrivenReservationBody& body) {
+NavigationReservationExecution reservationExecution(const RgnReservations& table,
+                                                    const RgnDrivenReservationBody& body) {
     return NavigationReservationExecution{}
         .source(table.value)
         .owner(body.revision, body.identity)
         .body(body.radius, convert(body.center_offset));
 }
-BtsNavigationStatus copyDrivenSchedule(const NavigationDrivenSchedule& result,
-                                       BtsTimedPoint* points,
+RgnNavigationStatus copyDrivenSchedule(const NavigationDrivenSchedule& result,
+                                       RgnTimedPoint* points,
                                        uint64_t capacity,
-                                       BtsDrivenScheduleInfo* output) {
+                                       RgnDrivenScheduleInfo* output) {
     const auto& schedule = result.schedule;
     *output = {sizeof(*output),
                1,
@@ -145,41 +145,41 @@ BtsNavigationStatus copyDrivenSchedule(const NavigationDrivenSchedule& result,
                schedule.points.size(),
                encodeDriven(result.terminal)};
     if (capacity < schedule.points.size() || (!points && !schedule.points.empty()))
-        return fail(BTS_NAVIGATION_BUDGET_EXCEEDED, "physical preview output capacity");
+        return fail(RGN_NAVIGATION_BUDGET_EXCEEDED, "physical preview output capacity");
     if (points)
         for (std::size_t i = 0; i < schedule.points.size(); ++i)
             points[i] = {convert(schedule.points[i].position), 0, schedule.points[i].seconds};
-    return BTS_NAVIGATION_SUCCESS;
+    return RGN_NAVIGATION_SUCCESS;
 }
-} // namespace beyond_the_stars::ffi_detail
+} // namespace rgn::ffi_detail
 extern "C" {
-BtsNavigationStatus BTS_NATIVE_CALL bts_driven_step(const BtsDrivenInput* input,
+RgnNavigationStatus RGN_NATIVE_CALL rgn_driven_step(const RgnDrivenInput* input,
                                                     float dt,
-                                                    BtsDrivenMovement* output) {
+                                                    RgnDrivenMovement* output) {
     if (!validStructure(output, sizeof(*output)) || !std::isfinite(dt) || dt <= 0)
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid driven step storage or time");
-    return protect([&]() -> BtsNavigationStatus {
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid driven step storage or time");
+    return protect([&]() -> RgnNavigationStatus {
         const auto source = drivenForecast(input, true);
         if (!source)
-            return fail(BTS_NAVIGATION_INVALID_ARGUMENT,
+            return fail(RGN_NAVIGATION_INVALID_ARGUMENT,
                         "invalid physical observation or settings");
         *output = encodeDriven(driveMovement(
             *input->controller->value, *source->model, source->settings, source->observed, dt));
-        return BTS_NAVIGATION_SUCCESS;
+        return RGN_NAVIGATION_SUCCESS;
     });
 }
-BtsNavigationStatus BTS_NATIVE_CALL bts_driven_schedule(const BtsDrivenInput* input,
-                                                        const BtsMotionScheduleSettings* settings,
-                                                        BtsTimedPoint* points,
+RgnNavigationStatus RGN_NATIVE_CALL rgn_driven_schedule(const RgnDrivenInput* input,
+                                                        const RgnMotionScheduleSettings* settings,
+                                                        RgnTimedPoint* points,
                                                         uint64_t capacity,
-                                                        BtsDrivenScheduleInfo* output) {
+                                                        RgnDrivenScheduleInfo* output) {
     if (!validStructure(output, sizeof(*output)) || !motionScheduleSettings(settings)
         || (!points && capacity))
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid driven preview storage or settings");
-    return protect([&]() -> BtsNavigationStatus {
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid driven preview storage or settings");
+    return protect([&]() -> RgnNavigationStatus {
         const auto source = drivenForecast(input, true);
         if (!source)
-            return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid physical preview input");
+            return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid physical preview input");
         const auto result = buildDrivenSchedule(*input->controller->value,
                                                 *source->model,
                                                 source->settings,
@@ -188,29 +188,29 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_driven_schedule(const BtsDrivenInput* in
         return copyDrivenSchedule(result, points, capacity, output);
     });
 }
-BtsNavigationStatus BTS_NATIVE_CALL bts_driven_reserved_step(const BtsDrivenInput* input,
-                                                             const BtsReservations* table,
-                                                             const BtsDrivenReservationBody* body,
+RgnNavigationStatus RGN_NATIVE_CALL rgn_driven_reserved_step(const RgnDrivenInput* input,
+                                                             const RgnReservations* table,
+                                                             const RgnDrivenReservationBody* body,
                                                              float dt,
-                                                             BtsReservedDrivenMovement* output) {
+                                                             RgnReservedDrivenMovement* output) {
     if (!validStructure(output, sizeof(*output)) || !table || !table->value || !body
         || !std::isfinite(dt) || dt <= 0)
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid reserved physical step");
-    return protect([&]() -> BtsNavigationStatus {
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid reserved physical step");
+    return protect([&]() -> RgnNavigationStatus {
         const auto source = drivenForecast(input, true);
         if (!source)
-            return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid reserved physical observation");
+            return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid reserved physical observation");
         const auto result = executeReservedDrivenMovement(*input->controller->value,
                                                           *source->model,
                                                           source->settings,
                                                           source->observed,
                                                           reservationExecution(*table, *body),
                                                           dt);
-        BtsReservedDrivenMovement encoded{};
+        RgnReservedDrivenMovement encoded{};
         encoded.struct_size = sizeof(encoded);
         encoded.struct_version = 1;
         encoded.driven = encodeDriven(result.driven);
-        encoded.reservation = {sizeof(BtsReservationConflict),
+        encoded.reservation = {sizeof(RgnReservationConflict),
                                1,
                                static_cast<uint32_t>(result.reservation.status),
                                0,
@@ -218,28 +218,28 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_driven_reserved_step(const BtsDrivenInpu
                                result.reservation.seconds};
         encoded.waiting = result.waiting ? 1U : 0U;
         *output = encoded;
-        return BTS_NAVIGATION_SUCCESS;
+        return RGN_NAVIGATION_SUCCESS;
     });
 }
-BtsNavigationStatus BTS_NATIVE_CALL
-bts_driven_recover(BtsReservations* table,
-                   const BtsDrivenReservationAgent* agents,
+RgnNavigationStatus RGN_NATIVE_CALL
+rgn_driven_recover(RgnReservations* table,
+                   const RgnDrivenReservationAgent* agents,
                    uint64_t count,
-                   const BtsReservationRecoverySettings* settings,
-                   BtsReservationRecoveryBuffer* output) {
+                   const RgnReservationRecoverySettings* settings,
+                   RgnReservationRecoveryBuffer* output) {
     const auto config = recoverySettings(settings);
     if (!table || !table->value || !agents || !count || !config || count > config->maximumAgents)
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid physical group recovery");
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid physical group recovery");
     const auto storage = recoveryBufferStatus(output, count, config->maximumPoints);
-    if (storage != BTS_NAVIGATION_SUCCESS)
+    if (storage != RGN_NAVIGATION_SUCCESS)
         return storage;
-    return protect([&]() -> BtsNavigationStatus {
+    return protect([&]() -> RgnNavigationStatus {
         std::vector<NavigationReservationRecoveryAgent> group;
         group.reserve(static_cast<std::size_t>(count));
         for (std::size_t i = 0; i < count; ++i) {
             const auto model = drivenForecast(&agents[i].input, false);
             if (!model || !model->valid())
-                return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid physical group member");
+                return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid physical group member");
             const auto* controller = agents[i].input.controller;
             group.push_back({controller ? controller->value.get() : nullptr,
                              reservationExecution(*table, agents[i].body),
@@ -252,7 +252,7 @@ bts_driven_recover(BtsReservations* table,
                 if (agents[i].input.controller)
                     agents[i].input.controller->value->braking(config->braking);
         copyRecovery(result, *output);
-        return BTS_NAVIGATION_SUCCESS;
+        return RGN_NAVIGATION_SUCCESS;
     });
 }
 } // extern "C"

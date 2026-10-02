@@ -8,14 +8,14 @@ pas de chemin et ne remplace pas les collisions ou contacts du monde hôte.
 ## Configuration et utilisation
 
 ```cpp
-#include <beyond_the_stars/motion/models/motion_model_setup.h>
-#include <beyond_the_stars/engine/registry/navigation_motion_model_registry.h>
+#include <rgn/motion/models/motion_model_setup.h>
+#include <rgn/engine/registry/navigation_motion_model_registry.h>
 
-auto spacecraft = beyond_the_stars::makeSixDofMotionModel([](auto& model) {
+auto spacecraft = rgn::makeSixDofMotionModel([](auto& model) {
     model.mass(1000).maximumThrust(20000).gravityScale(0);
 });
-beyond_the_stars::NavigationMotionModelRegistry models;
-auto id = beyond_the_stars::NavigationMotionModelId::fromName("host.spacecraft");
+rgn::NavigationMotionModelRegistry models;
+auto id = rgn::NavigationMotionModelId::fromName("host.spacecraft");
 models.registerModel(id, spacecraft);
 auto retained = models.resolve(id);
 // retained->step(state, control, environment, seconds);
@@ -58,8 +58,8 @@ pas une certification physique de navigation.
 ## ABI et durée de vie
 
 ABI **1.39**, **159 fonctions**, table 64 bits de **1 304 octets**. Les valeurs
-`BtsMotionState`, `BtsMotionControl`, `BtsMotionEnvironment` et `BtsMotionStep`
-réutilisent les structures historiques `BtsPluginMotion*`, sans changer leur
+`RgnMotionState`, `RgnMotionControl`, `RgnMotionEnvironment` et `RgnMotionStep`
+réutilisent les structures historiques `RgnPluginMotion*`, sans changer leur
 layout. Les plugins existants et les appels directs utilisent le même adaptateur.
 
 Les 13 fonctions ajoutées couvrent création véhicule/6-DoF/personnalisée,

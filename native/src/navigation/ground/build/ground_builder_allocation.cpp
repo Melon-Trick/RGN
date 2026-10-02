@@ -1,6 +1,6 @@
 //
 // Copyright (c) 2009-2010 Mikko Mononen memon@inside.org
-// Substantially modified by BeyondTheStars contributors in 2026.
+// Substantially modified by RGN contributors in 2026.
 //
 // This software is provided 'as-is', without any express or implied
 // warranty.  In no event will the authors be held liable for any damages
@@ -18,31 +18,31 @@
 //
 #include "ground_builder_allocation.h"
 
-static void* btsGroundBuildAllocDefault(size_t size, btsGroundBuildAllocHint)
+static void* rgnGroundBuildAllocDefault(size_t size, rgnGroundBuildAllocHint)
 {
 	return malloc(size);
 }
 
-static void btsGroundBuildFreeDefault(void *ptr)
+static void rgnGroundBuildFreeDefault(void *ptr)
 {
 	free(ptr);
 }
 
-static btsGroundBuildAllocFunc* sGroundBuildAllocFunc = btsGroundBuildAllocDefault;
-static btsGroundBuildFreeFunc* sGroundBuildFreeFunc = btsGroundBuildFreeDefault;
+static rgnGroundBuildAllocFunc* sGroundBuildAllocFunc = rgnGroundBuildAllocDefault;
+static rgnGroundBuildFreeFunc* sGroundBuildFreeFunc = rgnGroundBuildFreeDefault;
 
-void btsGroundBuildAllocSetCustom(btsGroundBuildAllocFunc* allocFunc, btsGroundBuildFreeFunc* freeFunc)
+void rgnGroundBuildAllocSetCustom(rgnGroundBuildAllocFunc* allocFunc, rgnGroundBuildFreeFunc* freeFunc)
 {
-	sGroundBuildAllocFunc = allocFunc ? allocFunc : btsGroundBuildAllocDefault;
-	sGroundBuildFreeFunc = freeFunc ? freeFunc : btsGroundBuildFreeDefault;
+	sGroundBuildAllocFunc = allocFunc ? allocFunc : rgnGroundBuildAllocDefault;
+	sGroundBuildFreeFunc = freeFunc ? freeFunc : rgnGroundBuildFreeDefault;
 }
 
-void* btsGroundBuildAlloc(size_t size, btsGroundBuildAllocHint hint)
+void* rgnGroundBuildAlloc(size_t size, rgnGroundBuildAllocHint hint)
 {
 	return sGroundBuildAllocFunc(size, hint);
 }
 
-void btsGroundBuildFree(void* ptr)
+void rgnGroundBuildFree(void* ptr)
 {
 	if (ptr != NULL)
 	{

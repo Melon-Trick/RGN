@@ -15,8 +15,8 @@ from pathlib import Path
 import algorithm_parity
 
 ROOT = Path(__file__).resolve().parents[2]
-JAVA = ROOT / "bindings/java/src/main/java/fr/vriege/beyondthestar"
-NATIVE = ROOT / "native/include/beyond_the_stars"
+JAVA = ROOT / "bindings/java/src/main/java/fr/vriege/rgn"
+NATIVE = ROOT / "native/include/rgn"
 SETTINGS = {
     "AvoidanceSettings": ("OrcaConfig", "OrcaSetup", "OrcaSettings"),
     "AvoidanceAgentSettings": ("OrcaAgentConfig", "OrcaAgentSetup", "OrcaAgentSettings"),
@@ -54,8 +54,8 @@ def _audit(source) -> dict:
     header = source(NATIVE / "native_api.h")
     call_sources = sorted((JAVA / "internal/calls").rglob("*.java"))
     functions = "\n".join(source(path) for path in call_sources)
-    dispatch = block(header, "typedef struct BtsNativeApi {", "} BtsNativeApi;")
-    entries = set(re.findall(r"BTS_NATIVE_CALL\s*\*\s*(\w+)\)", dispatch))
+    dispatch = block(header, "typedef struct RgnNativeApi {", "} RgnNativeApi;")
+    entries = set(re.findall(r"RGN_NATIVE_CALL\s*\*\s*(\w+)\)", dispatch))
     bindings = set(re.findall(r"NativeAbi\.Api\.([A-Z_]+)", functions))
     failures.extend(f"C dispatch has no Java binding: {name}" for name in sorted(entries)
                     if name.upper() not in bindings)
@@ -69,7 +69,7 @@ def _audit(source) -> dict:
         calls = set().union(*(names for owner, names in calls_by_file.items() if owner != path))
         failures.extend(f"{path.stem} helper has no production caller: {name}"
                         for name in sorted(methods) if name not in calls)
-    qualified = re.compile(r"(?<![\w.])(?:java|fr\.vriege\.beyondthestar)(?:\.[a-z]\w*)*\.[A-Z]\w*")
+    qualified = re.compile(r"(?<![\w.])(?:java|fr\.vriege\.rgn)(?:\.[a-z]\w*)*\.[A-Z]\w*")
     for path, text in java_sources.items():
         matches = sorted(set(qualified.findall(text)))
         failures.extend(f"Use an import in {path.relative_to(JAVA)}: {name}" for name in matches)
@@ -83,7 +83,7 @@ def _audit(source) -> dict:
     java_observation_fields = set(re.findall(r"\b[\w<>]+\s+(\w+)\s*(?:,|$)", java_observation))
     if native_observation != observation_fields or java_observation_fields != observation_fields:
         failures.append("Observation policy fields differ across C++/Java")
-    c_observation = block(header, "typedef struct BtsNavigationObservationSettings {", "} BtsNavigationObservationSettings;")
+    c_observation = block(header, "typedef struct RgnNavigationObservationSettings {", "} RgnNavigationObservationSettings;")
     for field in observation_fields:
         snake = re.sub(r"(?<!^)(?=[A-Z])", "_", field).lower()
         if not re.search(r"\b" + snake + r"\s*;", c_observation):
@@ -204,7 +204,7 @@ def _audit(source) -> dict:
     java_execution_fields = set(re.findall(r"\b[\w<>]+\s+(\w+)\s*(?:,|$)", java_execution))
     if execution_fields != java_execution_fields:
         failures.append("Reservation execution fields differ across C++/Java")
-    c_execution = block(header, "bts_navigation_engine_set_reservation_execution(", ");")
+    c_execution = block(header, "rgn_navigation_engine_set_reservation_execution(", ");")
     for field in execution_fields - {"table"}:
         snake = re.sub(r"(?<!^)(?=[A-Z])", "_", field).lower()
         if not re.search(r"\b" + snake + r"\b", c_execution):
@@ -223,7 +223,7 @@ def _audit(source) -> dict:
     components = block(java_controller, "public record MovementControllerConfig(", ")")
     if controller_fields != set(re.findall(r"\b[\w<>]+\s+(\w+)\s*(?:,|$)", components)):
         failures.append("Controller configuration differs across C++/Java")
-    c_controller = block(header, "typedef struct BtsMovementControllerSettings {", "} BtsMovementControllerSettings;")
+    c_controller = block(header, "typedef struct RgnMovementControllerSettings {", "} RgnMovementControllerSettings;")
     for field in controller_fields:
         snake = re.sub(r"(?<!^)(?=[A-Z])", "_", field).lower()
         if not re.search(r"\b" + snake + r"\s*;", c_controller):
@@ -235,7 +235,7 @@ def _audit(source) -> dict:
     semantic_header = source(NATIVE / "planning/semantic/navigation_semantic.h")
     native_semantics = re.findall(r"^\s+(\w+),?$", block(semantic_header, "enum class NavSemantic : std::uint8_t {", "};"), re.MULTILINE)
     java_semantics = re.findall(r"^\s+([A-Z_]+)[,;]", source(JAVA / "navigation/world/SemanticKind.java"), re.MULTILINE)
-    c_semantics = re.findall(r"BTS_SEMANTIC_(\w+)\s*=\s*(\d+)", block(header, "typedef enum BtsSemanticKind {", "} BtsSemanticKind;"))
+    c_semantics = re.findall(r"RGN_SEMANTIC_(\w+)\s*=\s*(\d+)", block(header, "typedef enum RgnSemanticKind {", "} RgnSemanticKind;"))
     if java_semantics != [x.upper() for x in native_semantics] or c_semantics != [(x.upper(),str(i)) for i,x in enumerate(native_semantics)]:
         failures.append("Semantic identities differ across C++/C/Java")
 
@@ -250,24 +250,24 @@ def _audit(source) -> dict:
     native_setters = set(re.findall(r"\bSemanticAreaSetup\s*&\s*(\w+)\s*\(", native_setup))
     if area_fields != java_fields or area_fields != java_setters or area_fields != native_setters:
         failures.append("Semantic area metadata/builders differ across C++/Java")
-    c_area = block(header, "typedef struct BtsSemanticArea {", "} BtsSemanticArea;")
+    c_area = block(header, "typedef struct RgnSemanticArea {", "} RgnSemanticArea;")
     for field in area_fields:
         snake = re.sub(r"(?<!^)(?=[A-Z])", "_", field).lower()
         if not re.search(r"\b" + snake + r"\s*[,;]", c_area):
             failures.append(f"SemanticArea.{field}: missing C field")
     configurations["NavAreaMetadata"] = {"java": "SemanticArea", "fields": sorted(area_fields)}
     for native_file, native_enum, java_enum, c_prefix, package in (
-        ("motion/avoidance/physical_avoidance_intents.h", "AvoidanceForecastAlgorithm", "AvoidanceForecastAlgorithm", "BTS_AVOIDANCE_FORECAST_", "avoidance"),
-        ("motion/avoidance/physical_avoidance_intents.h", "AvoidanceIntentStatus", "AvoidanceIntentStatus", "BTS_AVOIDANCE_INTENT_", "avoidance"),
-        ("motion/avoidance/physical_avoidance_intents.h", "AvoidanceAdmission", "AvoidanceAdmission", "BTS_AVOIDANCE_ADMISSION_", "avoidance"),
-        ("motion/control/navigation_traffic_arbitration.h", "NavigationTrafficDecision", "TrafficDecision", "BTS_TRAFFIC_", "engine"),
-        ("engine/agents/navigation_navigator.h", "NavigationMoveState", "NavigationMoveState", "BTS_MOVE_", "navigator"),
-        ("engine/agents/navigation_navigator.h", "NavigationMoveEventType", "NavigationMoveEventType", "BTS_MOVE_EVENT_", "navigator"),
-        ("motion/trajectory/navigation_trajectory_tracker.h", "NavigationTrajectoryTrackingStatus", "TrajectoryTrackingStatus", "BTS_TRACKING_", "trajectory"),
-        ("planning/core/navigation_pathing_types.h", "PathStatus", "PathResultStatus", "BTS_PATH_", "query"),
-        ("planning/dynamic/navigation_dynamic_replanner.h", "NavigationReplanLevel", "ReplanLevel", "BTS_REPLAN_", "query"),
-        ("planning/tactical/navigation_tactical_data_converter.h", "TacticalBuildStatus", "TacticalBuildStatus", "BTS_TACTICAL_", "tactical"),
-        ("planning/tactical/navigation_tactical_reasoning.h", "VisibilityPreference", "VisibilityPreference", "BTS_VISIBILITY_", "tactical"),
+        ("motion/avoidance/physical_avoidance_intents.h", "AvoidanceForecastAlgorithm", "AvoidanceForecastAlgorithm", "RGN_AVOIDANCE_FORECAST_", "avoidance"),
+        ("motion/avoidance/physical_avoidance_intents.h", "AvoidanceIntentStatus", "AvoidanceIntentStatus", "RGN_AVOIDANCE_INTENT_", "avoidance"),
+        ("motion/avoidance/physical_avoidance_intents.h", "AvoidanceAdmission", "AvoidanceAdmission", "RGN_AVOIDANCE_ADMISSION_", "avoidance"),
+        ("motion/control/navigation_traffic_arbitration.h", "NavigationTrafficDecision", "TrafficDecision", "RGN_TRAFFIC_", "engine"),
+        ("engine/agents/navigation_navigator.h", "NavigationMoveState", "NavigationMoveState", "RGN_MOVE_", "navigator"),
+        ("engine/agents/navigation_navigator.h", "NavigationMoveEventType", "NavigationMoveEventType", "RGN_MOVE_EVENT_", "navigator"),
+        ("motion/trajectory/navigation_trajectory_tracker.h", "NavigationTrajectoryTrackingStatus", "TrajectoryTrackingStatus", "RGN_TRACKING_", "trajectory"),
+        ("planning/core/navigation_pathing_types.h", "PathStatus", "PathResultStatus", "RGN_PATH_", "query"),
+        ("planning/dynamic/navigation_dynamic_replanner.h", "NavigationReplanLevel", "ReplanLevel", "RGN_REPLAN_", "query"),
+        ("planning/tactical/navigation_tactical_data_converter.h", "TacticalBuildStatus", "TacticalBuildStatus", "RGN_TACTICAL_", "tactical"),
+        ("planning/tactical/navigation_tactical_reasoning.h", "VisibilityPreference", "VisibilityPreference", "RGN_VISIBILITY_", "tactical"),
     ):
         declaration = re.search(r"enum class " + native_enum + r"\s*(?::[^{}]+)?\{([^}]+)\}",
                                 source(NATIVE / native_file))
@@ -282,7 +282,7 @@ def _audit(source) -> dict:
         java_values_match = all(not value or int(value) == index
                                 for index, (_, value) in enumerate(java_entries))
         c_statuses = re.findall(c_prefix + r"(\w+)\s*=\s*(\d+)", block(
-            header, f"typedef enum Bts{java_enum} {{", f"}} Bts{java_enum};"))
+            header, f"typedef enum Rgn{java_enum} {{", f"}} Rgn{java_enum};"))
         if not java_values_match or java_statuses != expected_statuses or c_statuses != [(name, str(i)) for i, name in enumerate(expected_statuses)]:
             failures.append(f"{native_enum} identities differ across C++/C/Java")
     for native, filename, abi in (("NavigationShape", "navigation_shape.h", "AvoidanceShape"),
@@ -294,7 +294,7 @@ def _audit(source) -> dict:
         java_fields = set(re.findall(r"\b[\w<>]+\s+(\w+)\s*(?:,|$)", components))
         if fields != java_fields:
             failures.append(f"{native}: geometry fields differ across C++/Java")
-        c_fields = block(header, f"typedef struct Bts{abi} {{", f"}} Bts{abi};")
+        c_fields = block(header, f"typedef struct Rgn{abi} {{", f"}} Rgn{abi};")
         for field in fields:
             snake = re.sub(r"(?<!^)(?=[A-Z])", "_", field).lower()
             if not re.search(r"\b" + snake + r"\s*[,;]", c_fields):
@@ -321,7 +321,7 @@ def _audit(source) -> dict:
         cpp_setters = set(re.findall(r"\b" + setup + r"\s*&\s*(\w+)\s*\(", modifier_builder))
         if fields != java_fields or fields != setters or fields != cpp_setters:
             failures.append(f"{native}: modifier fields/builders differ across C++/Java")
-        c_fields = block(header, f"typedef struct Bts{record} {{", f"}} Bts{record};")
+        c_fields = block(header, f"typedef struct Rgn{record} {{", f"}} Rgn{record};")
         for field in fields:
             snake = re.sub(r"(?<!^)(?=[A-Z])", "_", field).lower()
             if not re.search(r"\b" + snake + r"\s*[,;]", c_fields):
@@ -338,7 +338,7 @@ def _audit(source) -> dict:
     cone_native_setters = set(re.findall(r"\bConeCastSetup\s*&\s*(\w+)\s*\(", source(NATIVE / "world/raycasting/raycast_setup.h")))
     if cone_components != cone_fields or cone_setters != cone_fields or cone_native_setters != cone_fields:
         failures.append("Cone query geometry and output-quota builders differ across C++/Java")
-    cone_c = block(header, "typedef struct BtsConeCastQuery {", "} BtsConeCastQuery;")
+    cone_c = block(header, "typedef struct RgnConeCastQuery {", "} RgnConeCastQuery;")
     for field in cone_fields:
         snake = re.sub(r"(?<!^)(?=[A-Z])", "_", field).lower()
         if not re.search(r"\b" + snake + r"\s*[,;]", cone_c):
@@ -440,13 +440,13 @@ def _audit(source) -> dict:
                 native_setters = set(re.findall(r"\b" + setup + r"\s*&\s*(\w+)\s*\(", native_setup))
                 if {aliases.get(field, field) for field in native_setters} != java_fields:
                     failures.append(f"{setup} C++/Java setters differ")
-            c_fields = block(header, f"typedef struct Bts{abi} {{", f"}} Bts{abi};")
+            c_fields = block(header, f"typedef struct Rgn{abi} {{", f"}} Rgn{abi};")
             for field in java_fields:
                 snake = re.sub(r"(?<!^)(?=[A-Z])", "_", field).lower()
                 if not re.search(r"\b" + snake + r"\s*[,;]", c_fields):
-                    failures.append(f"{record}.{field} has no Bts{abi} field")
+                    failures.append(f"{record}.{field} has no Rgn{abi} field")
             configurations[native] = {"java": record, "fields": sorted(fields), "sphere_alias": "radius -> shape.radius" if "radius" in fields else None}
-    resolution_statuses = re.findall(r"BTS_RESOLUTION_([A-Z_]+)\s*=\s*(\d+)", header)
+    resolution_statuses = re.findall(r"RGN_RESOLUTION_([A-Z_]+)\s*=\s*(\d+)", header)
     java_resolution = executable_java(source(JAVA / "navigation/world/ResolutionBuildStatus.java"))
     java_resolution = block(java_resolution, "enum ResolutionBuildStatus {", ";")
     status_names = re.findall(r"\b([A-Z][A-Z_]+)\b", java_resolution)
@@ -465,7 +465,7 @@ def _audit(source) -> dict:
     native_setters = set(re.findall(r"\bNavigationVolumeSetup\s*&\s*(\w+)\s*\(", native_setup)) - {"settings"}
     if expected_volume != volume_java or setters != volume_java or native_setters != volume_java - {"bounds"}:
         failures.append("Volume build fields/builders differ across C++/Java")
-    c_volume = block(header, "typedef struct BtsNavigationVolumeCreateInfo {", "} BtsNavigationVolumeCreateInfo;")
+    c_volume = block(header, "typedef struct RgnNavigationVolumeCreateInfo {", "} RgnNavigationVolumeCreateInfo;")
     for field in expected_volume:
         snake = re.sub(r"(?<!^)(?=[A-Z])", "_", field).lower()
         if not re.search(r"\b" + snake + r"\s*;", c_volume):
@@ -481,7 +481,7 @@ def _audit(source) -> dict:
         failures.append("Inspection semantic layers differ between C++ and Java")
     for name, value in native_layers.items():
         bit = value.bit_length() - 1
-        if not re.search(r"BTS_INSPECTION_" + name + r"\s*=\s*1U\s*<<\s*" + str(bit) + r"U", header):
+        if not re.search(r"RGN_INSPECTION_" + name + r"\s*=\s*1U\s*<<\s*" + str(bit) + r"U", header):
             failures.append(f"Inspection C layer mismatch: {name}")
     declarations = block(inspection, "struct InspectionSettings {", "[[nodiscard]]")
     inspection_fields = set(re.findall(r"^\s*[\w:<>]+\s+(\w+)\s*\{", declarations, re.MULTILINE))
@@ -497,7 +497,7 @@ def _audit(source) -> dict:
     expected_features = {re.sub(r"(?<!^)(?=[A-Z])", "_", name).upper(): int(bit)
                          for name, bit in query_features}
     c_features = {name: int(bit) for name, bit in re.findall(
-        r"BTS_QUERY_FEATURE_(\w+) = 1U << (\d+)U", source(NATIVE / "native_api.h"))}
+        r"RGN_QUERY_FEATURE_(\w+) = 1U << (\d+)U", source(NATIVE / "native_api.h"))}
     java_features = {name: bit for bit, name in enumerate(re.findall(
         r"^\s+([A-Z][A-Z_]+)\s*[,;]?\s*$", source(JAVA / "navigation/query/QueryFeature.java"), re.MULTILINE))}
     if not expected_features or expected_features != c_features or expected_features != java_features:
@@ -506,7 +506,7 @@ def _audit(source) -> dict:
     java_ops = re.findall(r"^\s+(FILTER|TRAVERSAL_COST|HEURISTIC)[,;]?\s*$",
                          source(JAVA / "navigation/query/QueryPolicyOperation.java"), re.MULTILINE)
     c_ops = {name: int(value) for name, value in re.findall(
-        r"BTS_QUERY_POLICY_(FILTER|TRAVERSAL_COST|HEURISTIC) = (\d+)", source(NATIVE / "native_api.h"))}
+        r"RGN_QUERY_POLICY_(FILTER|TRAVERSAL_COST|HEURISTIC) = (\d+)", source(NATIVE / "native_api.h"))}
     if java_ops != operations or c_ops != dict(zip(operations, range(3))):
         failures.append("Query policy operation identities differ across C/Java")
     # Persistence is a consumer of the same value policy, not a second partial configuration.

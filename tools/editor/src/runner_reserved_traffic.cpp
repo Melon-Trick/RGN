@@ -1,13 +1,13 @@
-#include <beyond_the_stars/motion/control/movement_controller.h>
-#include <beyond_the_stars/motion/control/navigation_reservation_execution.h>
-#include <beyond_the_stars/motion/control/navigation_reservation_recovery.h>
-#include <beyond_the_stars/motion/control/navigation_reserved_traffic.h>
-#include <beyond_the_stars/motion/control/navigation_traffic_arbitration.h>
-#include <beyond_the_stars/planning/coordination/navigation_reservations.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/planning/core/navigation_query_policy.h>
-#include <beyond_the_stars/planning/core/query_options.h>
-#include <beyond_the_stars/world/geometry/trajectory_constraint.h>
+#include <rgn/motion/control/movement_controller.h>
+#include <rgn/motion/control/navigation_reservation_execution.h>
+#include <rgn/motion/control/navigation_reservation_recovery.h>
+#include <rgn/motion/control/navigation_reserved_traffic.h>
+#include <rgn/motion/control/navigation_traffic_arbitration.h>
+#include <rgn/planning/coordination/navigation_reservations.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/navigation_query_policy.h>
+#include <rgn/planning/core/query_options.h>
+#include <rgn/world/geometry/trajectory_constraint.h>
 
 #include <algorithm>
 #include <chrono>
@@ -22,14 +22,14 @@
 #include <utility>
 #include <vector>
 
-#include <bts_editor/runner.h>
-#include <bts_editor/timing.h>
+#include <rgn_editor/runner.h>
+#include <rgn_editor/timing.h>
 
-#include "bts_editor/actors/runtime/actor_state.h"
-#include "bts_editor/scene/document.h"
+#include "rgn_editor/actors/runtime/actor_state.h"
+#include "rgn_editor/scene/document.h"
 
-namespace bts_editor {
-using namespace beyond_the_stars;
+namespace rgn_editor {
+using namespace rgn;
 struct Runner::TrafficWork {
     std::shared_ptr<Runner> planner;
     std::vector<std::size_t> indices;
@@ -314,4 +314,4 @@ bool Runner::finishReservedTraffic(const Document& document, bool wait) {
     }
     return true;
 }
-} // namespace bts_editor
+} // namespace rgn_editor

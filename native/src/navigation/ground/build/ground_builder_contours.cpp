@@ -1,6 +1,6 @@
 //
 // Copyright (c) 2009-2010 Mikko Mononen memon@inside.org
-// Substantially modified by BeyondTheStars contributors in 2026.
+// Substantially modified by RGN contributors in 2026.
 //
 // This software is provided 'as-is', without any express or implied
 // warranty.  In no event will the authors be held liable for any damages
@@ -25,8 +25,8 @@
 #include "ground_builder_assertions.h"
 #include "ground_builder_contours_internal.h"
 #include "ground_builder_mesh_internal.h"
-namespace btsGroundBuildContoursInternal {
-using btsGroundBuildMeshInternal::bufferBytes;
+namespace rgnGroundBuildContoursInternal {
+using rgnGroundBuildMeshInternal::bufferBytes;
 /// @par
 ///
 /// The raw contours will match the region outlines exactly. The @p maxError and @p maxEdgeLen
@@ -37,28 +37,28 @@ using btsGroundBuildMeshInternal::bufferBytes;
 ///
 /// Setting @p maxEdgeLength to zero will disabled the edge length feature.
 ///
-/// See the #btsGroundBuildConfig documentation for more information on the configuration
+/// See the #rgnGroundBuildConfig documentation for more information on the configuration
 /// parameters.
 ///
-/// @see btsGroundBuildAllocContourSet, btsGroundBuildCompactHeightfield, btsGroundBuildContourSet,
-/// btsGroundBuildConfig
+/// @see rgnGroundBuildAllocContourSet, rgnGroundBuildCompactHeightfield, rgnGroundBuildContourSet,
+/// rgnGroundBuildConfig
 namespace {
-bool buildContours(btsGroundBuildContext* ctx,
-                   const btsGroundBuildCompactHeightfield& chf,
+bool buildContours(rgnGroundBuildContext* ctx,
+                   const rgnGroundBuildCompactHeightfield& chf,
                    const float maxError,
                    const int maxEdgeLen,
-                   btsGroundBuildContourSet& cset,
+                   rgnGroundBuildContourSet& cset,
                    const int buildFlags) {
-    btsGroundBuildAssert(ctx);
+    rgnGroundBuildAssert(ctx);
 
     const int w = chf.width;
     const int h = chf.height;
     const int borderSize = chf.borderSize;
 
-    btsGroundBuildScopedTimer timer(ctx, BTS_GROUND_BUILD_TIMER_BUILD_CONTOURS);
+    rgnGroundBuildScopedTimer timer(ctx, RGN_GROUND_BUILD_TIMER_BUILD_CONTOURS);
 
-    btsGroundBuildVcopy(cset.bmin, chf.bmin);
-    btsGroundBuildVcopy(cset.bmax, chf.bmax);
+    rgnGroundBuildVcopy(cset.bmin, chf.bmin);
+    rgnGroundBuildVcopy(cset.bmax, chf.bmax);
     if (borderSize > 0) {
         // If the heightfield was build with bordersize, remove the offset.
         const float pad = static_cast<float>(borderSize) * chf.cs;
@@ -74,42 +74,42 @@ bool buildContours(btsGroundBuildContext* ctx,
     cset.borderSize = chf.borderSize;
     cset.maxError = maxError;
 
-    int maxContours = btsGroundBuildMax(static_cast<int>(chf.maxRegions), 8);
-    cset.conts = static_cast<btsGroundBuildContour*>(btsGroundBuildAlloc(
-        bufferBytes<btsGroundBuildContour>(maxContours), BTS_GROUND_BUILD_ALLOC_PERM));
+    int maxContours = rgnGroundBuildMax(static_cast<int>(chf.maxRegions), 8);
+    cset.conts = static_cast<rgnGroundBuildContour*>(rgnGroundBuildAlloc(
+        bufferBytes<rgnGroundBuildContour>(maxContours), RGN_GROUND_BUILD_ALLOC_PERM));
     if (!cset.conts)
         return false;
     cset.nconts = 0;
 
-    btsGroundBuildScopedDelete<unsigned char> flags(static_cast<unsigned char*>(btsGroundBuildAlloc(
-        bufferBytes<unsigned char>(chf.spanCount), BTS_GROUND_BUILD_ALLOC_TEMP)));
+    rgnGroundBuildScopedDelete<unsigned char> flags(static_cast<unsigned char*>(rgnGroundBuildAlloc(
+        bufferBytes<unsigned char>(chf.spanCount), RGN_GROUND_BUILD_ALLOC_TEMP)));
     if (!flags) {
-        ctx->log(BTS_GROUND_BUILD_LOG_ERROR,
-                 "btsGroundBuildBuildContours: Out of memory 'flags' (%d).",
+        ctx->log(RGN_GROUND_BUILD_LOG_ERROR,
+                 "rgnGroundBuildBuildContours: Out of memory 'flags' (%d).",
                  chf.spanCount);
         return false;
     }
 
-    ctx->startTimer(BTS_GROUND_BUILD_TIMER_BUILD_CONTOURS_TRACE);
+    ctx->startTimer(RGN_GROUND_BUILD_TIMER_BUILD_CONTOURS_TRACE);
 
     // Mark boundaries.
     for (int y = 0; y < h; ++y) {
         for (int x = 0; x < w; ++x) {
-            const btsGroundBuildCompactCell& c = chf.cells[x + y * w];
+            const rgnGroundBuildCompactCell& c = chf.cells[x + y * w];
             for (int i = static_cast<int>(c.index), ni = (c.index + c.count); i < ni; ++i) {
                 unsigned char res = 0;
-                const btsGroundBuildCompactSpan& s = chf.spans[i];
-                if (!chf.spans[i].reg || (chf.spans[i].reg & BTS_GROUND_BUILD_BORDER_REG)) {
+                const rgnGroundBuildCompactSpan& s = chf.spans[i];
+                if (!chf.spans[i].reg || (chf.spans[i].reg & RGN_GROUND_BUILD_BORDER_REG)) {
                     flags[i] = 0;
                     continue;
                 }
                 for (int dir = 0; dir < 4; ++dir) {
                     unsigned short r = 0;
-                    if (btsGroundBuildGetCon(s, dir) != BTS_GROUND_BUILD_NOT_CONNECTED) {
-                        const int ax = x + btsGroundBuildGetDirOffsetX(dir);
-                        const int ay = y + btsGroundBuildGetDirOffsetZ(dir);
+                    if (rgnGroundBuildGetCon(s, dir) != RGN_GROUND_BUILD_NOT_CONNECTED) {
+                        const int ax = x + rgnGroundBuildGetDirOffsetX(dir);
+                        const int ay = y + rgnGroundBuildGetDirOffsetZ(dir);
                         const int ai = static_cast<int>(chf.cells[ax + ay * w].index)
-                                       + btsGroundBuildGetCon(s, dir);
+                                       + rgnGroundBuildGetCon(s, dir);
                         r = chf.spans[ai].reg;
                     }
                     if (r == chf.spans[i].reg)
@@ -120,40 +120,40 @@ bool buildContours(btsGroundBuildContext* ctx,
         }
     }
 
-    ctx->stopTimer(BTS_GROUND_BUILD_TIMER_BUILD_CONTOURS_TRACE);
+    ctx->stopTimer(RGN_GROUND_BUILD_TIMER_BUILD_CONTOURS_TRACE);
 
-    btsGroundBuildTempVector<int> verts;
-    btsGroundBuildTempVector<int> simplified;
+    rgnGroundBuildTempVector<int> verts;
+    rgnGroundBuildTempVector<int> simplified;
 
     for (int y = 0; y < h; ++y) {
         for (int x = 0; x < w; ++x) {
-            const btsGroundBuildCompactCell& c = chf.cells[x + y * w];
+            const rgnGroundBuildCompactCell& c = chf.cells[x + y * w];
             for (int i = static_cast<int>(c.index), ni = (c.index + c.count); i < ni; ++i) {
                 if (flags[i] == 0 || flags[i] == 0xf) {
                     flags[i] = 0;
                     continue;
                 }
                 const unsigned short reg = chf.spans[i].reg;
-                if (!reg || (reg & BTS_GROUND_BUILD_BORDER_REG))
+                if (!reg || (reg & RGN_GROUND_BUILD_BORDER_REG))
                     continue;
                 const unsigned char area = chf.areas[i];
 
                 verts.clear();
                 simplified.clear();
 
-                ctx->startTimer(BTS_GROUND_BUILD_TIMER_BUILD_CONTOURS_TRACE);
+                ctx->startTimer(RGN_GROUND_BUILD_TIMER_BUILD_CONTOURS_TRACE);
                 const bool closed = walkContour(x, y, i, chf, flags, verts);
-                ctx->stopTimer(BTS_GROUND_BUILD_TIMER_BUILD_CONTOURS_TRACE);
+                ctx->stopTimer(RGN_GROUND_BUILD_TIMER_BUILD_CONTOURS_TRACE);
                 if (!closed) {
-                    ctx->log(BTS_GROUND_BUILD_LOG_ERROR, "Ground contour did not close.");
+                    ctx->log(RGN_GROUND_BUILD_LOG_ERROR, "Ground contour did not close.");
                     return false;
                 }
 
-                ctx->startTimer(BTS_GROUND_BUILD_TIMER_BUILD_CONTOURS_SIMPLIFY);
+                ctx->startTimer(RGN_GROUND_BUILD_TIMER_BUILD_CONTOURS_SIMPLIFY);
                 const bool simplifiedOk =
                     simplifyContour(verts, simplified, maxError, maxEdgeLen, buildFlags);
                 removeDegenerateSegments(simplified);
-                ctx->stopTimer(BTS_GROUND_BUILD_TIMER_BUILD_CONTOURS_SIMPLIFY);
+                ctx->stopTimer(RGN_GROUND_BUILD_TIMER_BUILD_CONTOURS_SIMPLIFY);
                 if (!simplifiedOk)
                     return false;
 
@@ -167,9 +167,9 @@ bool buildContours(btsGroundBuildContext* ctx,
                         if (maxContours > std::numeric_limits<int>::max() / 2)
                             return false;
                         maxContours *= 2;
-                        btsGroundBuildContour* newConts = static_cast<btsGroundBuildContour*>(
-                            btsGroundBuildAlloc(bufferBytes<btsGroundBuildContour>(maxContours),
-                                                BTS_GROUND_BUILD_ALLOC_PERM));
+                        rgnGroundBuildContour* newConts = static_cast<rgnGroundBuildContour*>(
+                            rgnGroundBuildAlloc(bufferBytes<rgnGroundBuildContour>(maxContours),
+                                                RGN_GROUND_BUILD_ALLOC_PERM));
                         if (newConts == nullptr)
                             return false;
                         for (int j = 0; j < cset.nconts; ++j) {
@@ -178,25 +178,25 @@ bool buildContours(btsGroundBuildContext* ctx,
                             cset.conts[j].verts = nullptr;
                             cset.conts[j].rverts = nullptr;
                         }
-                        btsGroundBuildFree(cset.conts);
+                        rgnGroundBuildFree(cset.conts);
                         cset.conts = newConts;
 
                         ctx->log(
-                            BTS_GROUND_BUILD_LOG_WARNING,
-                            "btsGroundBuildBuildContours: Expanding max contours from %d to %d.",
+                            RGN_GROUND_BUILD_LOG_WARNING,
+                            "rgnGroundBuildBuildContours: Expanding max contours from %d to %d.",
                             oldMax,
                             maxContours);
                     }
 
-                    btsGroundBuildContour* cont = &cset.conts[cset.nconts++];
+                    rgnGroundBuildContour* cont = &cset.conts[cset.nconts++];
                     *cont = {}; // Keep both pointers safe for cleanup on allocation failure.
 
                     cont->nverts = static_cast<int>(simplified.size()) / 4;
-                    cont->verts = static_cast<int*>(btsGroundBuildAlloc(
-                        bufferBytes<int>(cont->nverts, 4), BTS_GROUND_BUILD_ALLOC_PERM));
+                    cont->verts = static_cast<int*>(rgnGroundBuildAlloc(
+                        bufferBytes<int>(cont->nverts, 4), RGN_GROUND_BUILD_ALLOC_PERM));
                     if (!cont->verts) {
-                        ctx->log(BTS_GROUND_BUILD_LOG_ERROR,
-                                 "btsGroundBuildBuildContours: Out of memory 'verts' (%d).",
+                        ctx->log(RGN_GROUND_BUILD_LOG_ERROR,
+                                 "rgnGroundBuildBuildContours: Out of memory 'verts' (%d).",
                                  cont->nverts);
                         return false;
                     }
@@ -204,18 +204,18 @@ bool buildContours(btsGroundBuildContext* ctx,
                     if (borderSize > 0) {
                         // If the heightfield was build with bordersize, remove the offset.
                         for (int j = 0; j < cont->nverts; ++j) {
-                            int* v = btsGroundBuildMeshInternal::bufferAt(cont->verts, j, 4);
+                            int* v = rgnGroundBuildMeshInternal::bufferAt(cont->verts, j, 4);
                             v[0] -= borderSize;
                             v[2] -= borderSize;
                         }
                     }
 
                     cont->nrverts = static_cast<int>(verts.size()) / 4;
-                    cont->rverts = static_cast<int*>(btsGroundBuildAlloc(
-                        bufferBytes<int>(cont->nrverts, 4), BTS_GROUND_BUILD_ALLOC_PERM));
+                    cont->rverts = static_cast<int*>(rgnGroundBuildAlloc(
+                        bufferBytes<int>(cont->nrverts, 4), RGN_GROUND_BUILD_ALLOC_PERM));
                     if (!cont->rverts) {
-                        ctx->log(BTS_GROUND_BUILD_LOG_ERROR,
-                                 "btsGroundBuildBuildContours: Out of memory 'rverts' (%d).",
+                        ctx->log(RGN_GROUND_BUILD_LOG_ERROR,
+                                 "rgnGroundBuildBuildContours: Out of memory 'rverts' (%d).",
                                  cont->nrverts);
                         return false;
                     }
@@ -223,7 +223,7 @@ bool buildContours(btsGroundBuildContext* ctx,
                     if (borderSize > 0) {
                         // If the heightfield was build with bordersize, remove the offset.
                         for (int j = 0; j < cont->nrverts; ++j) {
-                            int* v = btsGroundBuildMeshInternal::bufferAt(cont->rverts, j, 4);
+                            int* v = rgnGroundBuildMeshInternal::bufferAt(cont->rverts, j, 4);
                             v[0] -= borderSize;
                             v[2] -= borderSize;
                         }
@@ -239,25 +239,25 @@ bool buildContours(btsGroundBuildContext* ctx,
     return mergeHoles(ctx, chf, cset);
 }
 } // namespace
-} // namespace btsGroundBuildContoursInternal
+} // namespace rgnGroundBuildContoursInternal
 
-bool btsGroundBuildBuildContours(btsGroundBuildContext* ctx,
-                                 const btsGroundBuildCompactHeightfield& chf,
+bool rgnGroundBuildBuildContours(rgnGroundBuildContext* ctx,
+                                 const rgnGroundBuildCompactHeightfield& chf,
                                  float maxError,
                                  int maxEdgeLen,
-                                 btsGroundBuildContourSet& cset,
+                                 rgnGroundBuildContourSet& cset,
                                  int buildFlags) {
     if (ctx == nullptr || cset.conts != nullptr || cset.nconts != 0)
         return false;
     // Commit only a complete result. The candidate destructor rolls back any failed stage.
-    btsGroundBuildContourSet candidate;
-    if (!btsGroundBuildContoursInternal::buildContours(
+    rgnGroundBuildContourSet candidate;
+    if (!rgnGroundBuildContoursInternal::buildContours(
             ctx, chf, maxError, maxEdgeLen, candidate, buildFlags))
         return false;
     cset.conts = candidate.conts;
     cset.nconts = candidate.nconts;
-    btsGroundBuildVcopy(cset.bmin, candidate.bmin);
-    btsGroundBuildVcopy(cset.bmax, candidate.bmax);
+    rgnGroundBuildVcopy(cset.bmin, candidate.bmin);
+    rgnGroundBuildVcopy(cset.bmax, candidate.bmax);
     cset.cs = candidate.cs;
     cset.ch = candidate.ch;
     cset.width = candidate.width;

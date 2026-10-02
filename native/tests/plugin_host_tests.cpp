@@ -1,5 +1,5 @@
-#include <beyond_the_stars/navigation/navigation.h>
-#include <beyond_the_stars/plugin_api.h>
+#include <rgn/navigation/navigation.h>
+#include <rgn/plugin_api.h>
 
 #include <atomic>
 #include <chrono>
@@ -17,12 +17,12 @@ bool require(bool condition, const char* message) {
     return condition;
 }
 
-class ReentrantEventSink final : public beyond_the_stars::NavigationEventSink {
+class ReentrantEventSink final : public rgn::NavigationEventSink {
 public:
-    beyond_the_stars::NavigationPluginHost* host{};
+    rgn::NavigationPluginHost* host{};
     std::atomic_size_t emitted;
 
-    void emit(beyond_the_stars::NavigationEventPayload) noexcept override {
+    void emit(rgn::NavigationEventPayload) noexcept override {
         if (host)
             static_cast<void>(host->plugins());
         emitted.fetch_add(1, std::memory_order_relaxed);
@@ -32,7 +32,7 @@ public:
 } // namespace
 
 int main(int argc, char** argv) {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     if (argc != 5)
         return EXIT_FAILURE;
 
@@ -83,11 +83,11 @@ int main(int argc, char** argv) {
     ok &= require(
         info.id == "test.fixture" && info.version == NavigationPluginVersion{1, 2, 3}
             && info.capabilities
-                   == (BtsPluginCapabilityFlags{BTS_PLUGIN_CAPABILITY_PLANNER}
-                       | BTS_PLUGIN_CAPABILITY_TRAVERSAL_COST | BTS_PLUGIN_CAPABILITY_CONSTRAINT
-                       | BTS_PLUGIN_CAPABILITY_HEURISTIC | BTS_PLUGIN_CAPABILITY_PROVIDER
-                       | BTS_PLUGIN_CAPABILITY_GEOMETRY | BTS_PLUGIN_CAPABILITY_ACTION
-                       | BTS_PLUGIN_CAPABILITY_MOTION_MODEL)
+                   == (RgnPluginCapabilityFlags{RGN_PLUGIN_CAPABILITY_PLANNER}
+                       | RGN_PLUGIN_CAPABILITY_TRAVERSAL_COST | RGN_PLUGIN_CAPABILITY_CONSTRAINT
+                       | RGN_PLUGIN_CAPABILITY_HEURISTIC | RGN_PLUGIN_CAPABILITY_PROVIDER
+                       | RGN_PLUGIN_CAPABILITY_GEOMETRY | RGN_PLUGIN_CAPABILITY_ACTION
+                       | RGN_PLUGIN_CAPABILITY_MOTION_MODEL)
             && info.extensions.planners.size() == 1 && info.extensions.costs.size() == 1
             && info.extensions.constraints.size() == 1 && info.extensions.heuristics.size() == 1
             && info.extensions.providers.size() == 1 && info.extensions.geometry.size() == 1

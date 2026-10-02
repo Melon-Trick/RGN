@@ -1,4 +1,4 @@
-#include "bts_editor/navigation/build.h"
+#include "rgn_editor/navigation/build.h"
 
 #include <chrono>
 #include <cstddef>
@@ -6,17 +6,17 @@
 #include <memory>
 #include <utility>
 
-#include <bts_editor/actors/serialization/actor_codec.h>
-#include <bts_editor/body_audit.h>
-#include <bts_editor/reporting/run_report.h>
-#include <bts_editor/runner.h>
-#include <bts_editor/runner_continuation.h>
-#include <bts_editor/timing.h>
+#include <rgn_editor/actors/serialization/actor_codec.h>
+#include <rgn_editor/body_audit.h>
+#include <rgn_editor/reporting/run_report.h>
+#include <rgn_editor/runner.h>
+#include <rgn_editor/runner_continuation.h>
+#include <rgn_editor/timing.h>
 
-#include "bts_editor/scene/document.h"
+#include "rgn_editor/scene/document.h"
 
-namespace bts_editor {
-using namespace beyond_the_stars;
+namespace rgn_editor {
+using namespace rgn;
 namespace {
 using Clock = std::chrono::steady_clock;
 }
@@ -63,4 +63,4 @@ bool Runner::rebuildPrepared(const Document& document, const RunnerContinuation*
     buildMs = elapsedMilliseconds(start);
     return result;
 }
-} // namespace bts_editor
+} // namespace rgn_editor

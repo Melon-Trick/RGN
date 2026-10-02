@@ -1,20 +1,20 @@
-#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
+#include <rgn/navigation/foundation/navigation_domain.h>
 
 #include <cstdlib>
 #include <exception>
 #include <imgui.h>
 #include <iostream>
 
-#include <bts_editor/actors/body.h>
-#include <bts_editor/application.h>
-#include <bts_editor/scene/document.h>
-#include <bts_editor/scene/editing/scene_edit.h>
-#include <bts_editor/viewport/selection.h>
+#include <rgn_editor/actors/body.h>
+#include <rgn_editor/application.h>
+#include <rgn_editor/scene/document.h>
+#include <rgn_editor/scene/editing/scene_edit.h>
+#include <rgn_editor/viewport/selection.h>
 
 #include "assertions.h"
 
 namespace {
-using namespace bts_editor;
+using namespace rgn_editor;
 using editor_tests::require;
 void mouse(Application& app, float worldX, float screenX, bool down) {
     auto& io = ImGui::GetIO();
@@ -104,7 +104,7 @@ void selectionCommands() {
                 && app.popup == EditTarget::agent && app.tool == EditTool::select,
             "agent placement command must select its new start pose");
     auto& actor = app.document.actors[0];
-    actor.navigationDomain = beyond_the_stars::navigation_domains::volume;
+    actor.navigationDomain = rgn::navigation_domains::volume;
     app.tool = EditTool::waypoint;
     app.popup = EditTarget::none;
     sceneViewportInput(app, click);
@@ -199,7 +199,7 @@ void capabilityInput() {
     frame(origin.x + 10, flightY, false);
     frame(origin.x + 10, flightY, true);
     frame(origin.x + 10, flightY, false);
-    const auto volume = beyond_the_stars::navigation_domains::volume;
+    const auto volume = rgn::navigation_domains::volume;
     require(app.document.actors[0].profile.supports(volume)
                 && !app.document.actors[1].profile.supports(volume),
             "flight checkbox must grant the domain to only the selected agent");

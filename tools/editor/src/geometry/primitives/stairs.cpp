@@ -1,6 +1,6 @@
 #include "generator.h"
 
-namespace bts_editor::scene_geometry {
+namespace rgn_editor::scene_geometry {
 Geometry stairs(int segments) {
     Geometry result;
     for (int i = 0; i < segments; ++i) {
@@ -10,4 +10,4 @@ Geometry stairs(int segments) {
     }
     return result;
 }
-} // namespace bts_editor::scene_geometry
+} // namespace rgn_editor::scene_geometry

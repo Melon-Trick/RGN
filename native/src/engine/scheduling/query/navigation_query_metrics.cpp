@@ -1,11 +1,11 @@
-#include <beyond_the_stars/engine/scheduling/navigation_query_scheduler.h>
-#include <beyond_the_stars/engine/scheduling/query/navigation_query_metrics.h>
+#include <rgn/engine/scheduling/navigation_query_scheduler.h>
+#include <rgn/engine/scheduling/query/navigation_query_metrics.h>
 
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
 
-namespace beyond_the_stars::runtime_detail {
+namespace rgn::runtime_detail {
 
 void NavigationQueryMetrics::recordSubmission(std::size_t queued) noexcept {
     stats_.queued = queued;
@@ -46,4 +46,4 @@ NavigationQuerySchedulerStats NavigationQueryMetrics::snapshot() const noexcept 
     return stats_;
 }
 
-} // namespace beyond_the_stars::runtime_detail
+} // namespace rgn::runtime_detail

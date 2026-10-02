@@ -1,10 +1,10 @@
-#include <beyond_the_stars/navigation/foundation/distance.h>
-#include <beyond_the_stars/planning/incremental/batch_field.h>
-#include <beyond_the_stars/planning/incremental/compute/batch_types.h>
-#include <beyond_the_stars/planning/incremental/compute_modes.h>
-#include <beyond_the_stars/planning/incremental/navigation_incremental_routes.h>
-#include <beyond_the_stars/planning/incremental/search_policy.h>
-#include <beyond_the_stars/world/topology/connectivity_snapshot.h>
+#include <rgn/navigation/foundation/distance.h>
+#include <rgn/planning/incremental/batch_field.h>
+#include <rgn/planning/incremental/compute/batch_types.h>
+#include <rgn/planning/incremental/compute_modes.h>
+#include <rgn/planning/incremental/navigation_incremental_routes.h>
+#include <rgn/planning/incremental/search_policy.h>
+#include <rgn/world/topology/connectivity_snapshot.h>
 
 #include <algorithm>
 #include <cmath>
@@ -18,13 +18,13 @@
 #include <utility>
 #include <vector>
 
-#include "beyond_the_stars/framework/memory/shared_budget_allocator.h"
-#include "beyond_the_stars/navigation/foundation/navigation_topology.h"
-#include "beyond_the_stars/planning/core/navigation_pathing_types.h"
-#include "beyond_the_stars/planning/incremental/navigation_compute_backend.h"
-#include "beyond_the_stars/world/topology/navigation_connectivity_graph.h"
+#include "rgn/framework/memory/shared_budget_allocator.h"
+#include "rgn/navigation/foundation/navigation_topology.h"
+#include "rgn/planning/core/navigation_pathing_types.h"
+#include "rgn/planning/incremental/navigation_compute_backend.h"
+#include "rgn/world/topology/navigation_connectivity_graph.h"
 
-namespace beyond_the_stars {
+namespace rgn {
 namespace {
 using foundation_detail::SharedBudgetAllocator;
 using foundation_detail::SharedBudgetVector;
@@ -244,8 +244,7 @@ std::shared_ptr<State> prepare(const connectivity_detail::Snapshot& snapshot,
     const bool sameTopology = previous && previous->topology->snapshot.storage == snapshot.storage
                               && previous->topology->snapshot.generation == snapshot.generation
                               && previous->topology->snapshot.costMode == snapshot.costMode;
-    state->topology =
-        sameTopology ? previous->topology : prepareTopology(snapshot, budget);
+    state->topology = sameTopology ? previous->topology : prepareTopology(snapshot, budget);
     const auto& topology = state->topology;
     const auto count = topology->snapshot.nodes.size();
     state->g.resize(count);
@@ -518,4 +517,4 @@ NavigationIncrementalInfo NavigationIncrementalRoutes::info() const {
         report.status = PathStatus::staleVolume;
     return report;
 }
-} // namespace beyond_the_stars
+} // namespace rgn

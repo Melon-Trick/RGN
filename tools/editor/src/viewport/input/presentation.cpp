@@ -1,16 +1,16 @@
 #include <cstddef>
 
-#include "bts_editor/application.h"
 #include "frame.h"
+#include "rgn_editor/application.h"
 // ImGuizmo requires ImGui first.
 // clang-format off
 #include <imgui.h>
 // clang-format on
 
-#include <bts_editor/viewport_annotations.h>
+#include <rgn_editor/viewport_annotations.h>
 
 #include "../scene_view.h"
-namespace bts_editor::viewport_detail {
+namespace rgn_editor::viewport_detail {
 void ViewportFrame::image() const {
     auto* drawList = ImGui::GetWindowDrawList();
     // Draw the render target before the overlay gizmo in the same ImGui command list.
@@ -31,4 +31,4 @@ void ViewportFrame::render() {
     app.hiddenPrimitives = statistics.hiddenPrimitives;
     drawViewportAnnotations(app, view, projection, position, size);
 }
-} // namespace bts_editor::viewport_detail
+} // namespace rgn_editor::viewport_detail

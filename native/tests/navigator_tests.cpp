@@ -1,4 +1,4 @@
-#include <beyond_the_stars/navigation/navigation.h>
+#include <rgn/navigation/navigation.h>
 
 #include <algorithm>
 #include <array>
@@ -18,9 +18,8 @@ bool require(bool condition, const char* message) {
     return condition;
 }
 
-bool waitUntilActive(beyond_the_stars::NavigationNavigator& navigator,
-                     const beyond_the_stars::MovementState& movement) {
-    using namespace beyond_the_stars;
+bool waitUntilActive(rgn::NavigationNavigator& navigator, const rgn::MovementState& movement) {
+    using namespace rgn;
     const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(2);
     while (navigator.state() == NavigationMoveState::awaitingPath
            && std::chrono::steady_clock::now() < deadline) {
@@ -32,8 +31,8 @@ bool waitUntilActive(beyond_the_stars::NavigationNavigator& navigator,
            || navigator.state() == NavigationMoveState::succeeded;
 }
 
-bool containsEvent(const std::vector<beyond_the_stars::NavigationMoveEvent>& events,
-                   beyond_the_stars::NavigationMoveEventType type) {
+bool containsEvent(const std::vector<rgn::NavigationMoveEvent>& events,
+                   rgn::NavigationMoveEventType type) {
     return std::any_of(
         events.begin(), events.end(), [type](const auto& event) { return event.type == type; });
 }
@@ -41,7 +40,7 @@ bool containsEvent(const std::vector<beyond_the_stars::NavigationMoveEvent>& eve
 } // namespace
 
 int main() {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     bool ok = true;
 
     NavigationMoveSettings invalidSettings;

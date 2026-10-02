@@ -38,10 +38,10 @@ try (var graph = sdk.connectivity()) {
 ```
 
 Importer `MapfAgent` depuis `navigation.coordination`. En C, utiliser
-`BTS_MAPF_SETTINGS_INIT`, puis `mapf_create/add/execute/info/route_info`,
+`RGN_MAPF_SETTINGS_INIT`, puis `mapf_create/add/execute/info/route_info`,
 `mapf_copy_points`, `mapf_copy_steps` et `mapf_destroy`, avec le préfixe
-`bts_navigation_`. `BtsNavigationStatus` décrit l’appel ; `BtsMapfInfo.status`
-décrit la recherche (`BTS_PATH_*`). Les valeurs neutres des structures de résultat
+`rgn_navigation_`. `RgnNavigationStatus` décrit l’appel ; `RgnMapfInfo.status`
+décrit la recherche (`RGN_PATH_*`). Les valeurs neutres des structures de résultat
 ne constituent pas une configuration d’agent.
 
 ## Modèle et garanties

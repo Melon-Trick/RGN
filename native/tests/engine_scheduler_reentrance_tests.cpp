@@ -1,5 +1,5 @@
-#include <beyond_the_stars/engine/navigation_engine_scheduler.h>
-#include <beyond_the_stars/framework/memory/retained_memory_budget.h>
+#include <rgn/engine/navigation_engine_scheduler.h>
+#include <rgn/framework/memory/retained_memory_budget.h>
 
 #include <array>
 #include <atomic>
@@ -15,7 +15,7 @@
 #include <utility>
 
 #include "allocation_failure.h"
-using namespace beyond_the_stars;
+using namespace rgn;
 using engine_detail::AsyncRequestState;
 using engine_detail::NavigationEngineScheduler;
 namespace {

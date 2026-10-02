@@ -1,14 +1,14 @@
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/ground/ground_corridor_capture.h>
-#include <beyond_the_stars/navigation/ground/ground_corridor_materialization.h>
-#include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
-#include <beyond_the_stars/navigation/ground/ground_surface_capacity.h>
-#include <beyond_the_stars/navigation/ground/ground_surface_rounding.h>
-#include <beyond_the_stars/navigation/ground/traversal/ground_traversal_envelope.h>
-#include <beyond_the_stars/planning/core/navigation_path.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/planning/core/path_point_geometry.h>
-#include <beyond_the_stars/planning/core/query_options.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/navigation/ground/ground_corridor_capture.h>
+#include <rgn/navigation/ground/ground_corridor_materialization.h>
+#include <rgn/navigation/ground/ground_navigation_provider.h>
+#include <rgn/navigation/ground/ground_surface_capacity.h>
+#include <rgn/navigation/ground/ground_surface_rounding.h>
+#include <rgn/navigation/ground/traversal/ground_traversal_envelope.h>
+#include <rgn/planning/core/navigation_path.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/path_point_geometry.h>
+#include <rgn/planning/core/query_options.h>
 
 #include <algorithm>
 #include <cmath>
@@ -24,7 +24,7 @@
 #include <utility>
 #include <vector>
 
-namespace beyond_the_stars::ground::detail {
+namespace rgn::ground::detail {
 PathResult materializeCorridor(const CorridorQuery& request,
                                PathEstimate* estimate,
                                GroundPathExtractionFailure& failure) {
@@ -53,12 +53,12 @@ PathResult materializeCorridor(const CorridorQuery& request,
     auto straightStorage = std::make_unique_for_overwrite<float[]>(straightBudget * 3U);
     auto flagsStorage = std::make_unique_for_overwrite<unsigned char[]>(straightBudget);
     auto referencesStorage =
-        std::make_unique_for_overwrite<btsGroundQueryPolyRef[]>(straightBudget);
+        std::make_unique_for_overwrite<rgnGroundQueryPolyRef[]>(straightBudget);
     std::span straight(straightStorage.get(), straightBudget * 3U);
     std::span flags(flagsStorage.get(), straightBudget);
     std::span references(referencesStorage.get(), straightBudget);
     int straightCount{};
-    const btsGroundQueryStatus straightStatus =
+    const rgnGroundQueryStatus straightStatus =
         query->findStraightPath(nearestStart,
                                 nearestGoal,
                                 corridor.data(),
@@ -68,16 +68,16 @@ PathResult materializeCorridor(const CorridorQuery& request,
                                 references.data(),
                                 &straightCount,
                                 static_cast<int>(straightBudget),
-                                BTS_GROUND_QUERY_STRAIGHTPATH_ALL_CROSSINGS);
-    if (btsGroundQueryStatusFailed(straightStatus))
+                                RGN_GROUND_QUERY_STRAIGHTPATH_ALL_CROSSINGS);
+    if (rgnGroundQueryStatusFailed(straightStatus))
         return failExtraction(GroundPathExtractionFailure::straightPathQuery,
                               PathStatus::noPath,
                               "ground straight-path query failed");
-    if (btsGroundQueryStatusDetail(straightStatus, BTS_GROUND_QUERY_PARTIAL_RESULT))
+    if (rgnGroundQueryStatusDetail(straightStatus, RGN_GROUND_QUERY_PARTIAL_RESULT))
         return failExtraction(GroundPathExtractionFailure::straightPathPartial,
                               PathStatus::noPath,
                               "ground straight-path query returned a partial result");
-    if (btsGroundQueryStatusDetail(straightStatus, BTS_GROUND_QUERY_BUFFER_TOO_SMALL))
+    if (rgnGroundQueryStatusDetail(straightStatus, RGN_GROUND_QUERY_BUFFER_TOO_SMALL))
         return failExtraction(GroundPathExtractionFailure::straightPathPointBudget,
                               PathStatus::budgetExceeded,
                               "ground straight-path point budget exhausted");
@@ -91,7 +91,7 @@ PathResult materializeCorridor(const CorridorQuery& request,
     // Restore the detailed origin before estimating or sampling: otherwise the first sample
     // invents a vertical step. This is one bounded polygon projection, not a relaxed climb limit.
     float surfaceStart[3]{};
-    if (btsGroundQueryStatusFailed(
+    if (rgnGroundQueryStatusFailed(
             query->closestPointOnPoly(startReference, straight.data(), surfaceStart, nullptr)))
         return failExtraction(GroundPathExtractionFailure::surfaceProjection,
                               PathStatus::noPath,
@@ -108,7 +108,7 @@ PathResult materializeCorridor(const CorridorQuery& request,
 
     const bool containsTraversalLink =
         std::ranges::any_of(flags.begin(), flags.begin() + straightCount, [](unsigned char flag) {
-            return (flag & BTS_GROUND_QUERY_STRAIGHTPATH_OFFMESH_CONNECTION) != 0;
+            return (flag & RGN_GROUND_QUERY_STRAIGHTPATH_OFFMESH_CONNECTION) != 0;
         });
     if (!materialize && !containsTraversalLink) {
         // Preserve the exact deduplication and accumulation order of pathLength, but
@@ -135,7 +135,7 @@ PathResult materializeCorridor(const CorridorQuery& request,
     path.expandedNodes = static_cast<std::size_t>(corridorCount);
     path.points.reserve(ground::detail::estimatedSurfacePointCapacity(
         straight, flags, straightCount, request.settings.cellSize, straightBudget));
-    std::vector<btsGroundQueryPolyRef> pointReferences;
+    std::vector<rgnGroundQueryPolyRef> pointReferences;
     pointReferences.reserve(path.points.capacity());
     path.points.push_back({{straight[0], straight[2], straight[1]}, 0, {}});
     pointReferences.push_back(startReference);
@@ -148,11 +148,11 @@ PathResult materializeCorridor(const CorridorQuery& request,
         const std::size_t toOffset = static_cast<std::size_t>(segment) * 3U;
         float segmentStart[3]{
             straight[fromOffset], straight[fromOffset + 1], straight[fromOffset + 2]};
-        btsGroundQueryPolyRef segmentReference = references[static_cast<std::size_t>(segment - 1)];
+        rgnGroundQueryPolyRef segmentReference = references[static_cast<std::size_t>(segment - 1)];
         if ((flags[static_cast<std::size_t>(segment - 1)]
-             & BTS_GROUND_QUERY_STRAIGHTPATH_OFFMESH_CONNECTION)
+             & RGN_GROUND_QUERY_STRAIGHTPATH_OFFMESH_CONNECTION)
             != 0) {
-            const btsGroundQueryPolyRef connectionReference = segmentReference;
+            const rgnGroundQueryPolyRef connectionReference = segmentReference;
             const auto searchBegin =
                 corridor.begin()
                 + static_cast<std::ptrdiff_t>(std::min(corridorCursor, corridor.size()));
@@ -164,10 +164,10 @@ PathResult materializeCorridor(const CorridorQuery& request,
                     PathStatus::noPath,
                     "ground straight path contains an unresolved off-mesh connection");
 
-            const btsGroundQueryPolyRef previousReference = *(connection - 1);
+            const rgnGroundQueryPolyRef previousReference = *(connection - 1);
             float takeoffPosition[3]{};
             float landingPosition[3]{};
-            if (btsGroundQueryStatusFailed(request.mesh.getOffMeshConnectionPolyEndPoints(
+            if (rgnGroundQueryStatusFailed(request.mesh.getOffMeshConnectionPolyEndPoints(
                     previousReference, connectionReference, takeoffPosition, landingPosition)))
                 return failExtraction(GroundPathExtractionFailure::offMeshEndpointExtraction,
                                       PathStatus::noPath,
@@ -194,7 +194,7 @@ PathResult materializeCorridor(const CorridorQuery& request,
             const std::size_t takeoffPoint = path.points.size() - 1;
 
             const auto landingPolygon = connection + 1;
-            const btsGroundQueryPolyRef landingReference =
+            const rgnGroundQueryPolyRef landingReference =
                 landingPolygon != corridor.end() ? *landingPolygon : goalReference;
             segmentReference = landingReference;
             const Vec3 landing{landingPosition[0], landingPosition[2], landingPosition[1]};
@@ -228,13 +228,13 @@ PathResult materializeCorridor(const CorridorQuery& request,
             float nextHeight{};
             Vec3 position;
             if (segmentReference != 0
-                && btsGroundQueryStatusSucceed(
+                && rgnGroundQueryStatusSucceed(
                     query->getPolyHeight(segmentReference, probe, &nextHeight))) {
                 position = {probe[0], probe[2], nextHeight};
             } else {
                 bool overSurface{};
                 if (segmentReference == 0
-                    || btsGroundQueryStatusFailed(query->closestPointOnPoly(
+                    || rgnGroundQueryStatusFailed(query->closestPointOnPoly(
                         segmentReference, probe, projected, &overSurface)))
                     return failExtraction(
                         GroundPathExtractionFailure::surfaceProjection,
@@ -322,7 +322,7 @@ PathResult materializeCorridor(const CorridorQuery& request,
         const float queryPosition[3]{position.x, position.z, position.y};
         float wallPosition[3]{};
         float wallNormal[3]{};
-        if (btsGroundQueryStatusFailed(query->findDistanceToWall(pointReferences[pointIndex],
+        if (rgnGroundQueryStatusFailed(query->findDistanceToWall(pointReferences[pointIndex],
                                                                  queryPosition,
                                                                  clearanceHorizon,
                                                                  &filter,
@@ -365,4 +365,4 @@ PathResult materializeCorridor(const CorridorQuery& request,
             std::move(path),
             partialCorridor ? "partial ground path to the nearest reachable frontier" : ""};
 }
-} // namespace beyond_the_stars::ground::detail
+} // namespace rgn::ground::detail

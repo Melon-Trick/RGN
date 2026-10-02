@@ -5,16 +5,16 @@
 #include <limits>
 #include <vector>
 
-#include <bts_editor/navigation/build.h>
+#include <rgn_editor/navigation/build.h>
 
 #include "assertions.h"
-#include "beyond_the_stars/navigation/foundation/navigation_domain.h"
-#include "beyond_the_stars/navigation/foundation/navigation_types.h"
-#include "bts_editor/actors/definition.h"
+#include "rgn/navigation/foundation/navigation_domain.h"
+#include "rgn/navigation/foundation/navigation_types.h"
+#include "rgn_editor/actors/definition.h"
 
 namespace {
-using namespace bts_editor;
-using namespace beyond_the_stars;
+using namespace rgn_editor;
+using namespace rgn;
 using editor_tests::require;
 void buildContracts() {
     const std::vector<Triangle> plane{{{-10, -10, 0}, {10, -10, 0}, {10, 10, 0}},

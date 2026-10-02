@@ -1,8 +1,8 @@
 #pragma once
 
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
-#include <beyond_the_stars/planning/core/navigation_path.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/navigation/ground/ground_navigation_provider.h>
+#include <rgn/planning/core/navigation_path.h>
 
 #include <chrono>
 #include <cstddef>
@@ -29,8 +29,8 @@ struct Timings {
 
 // Check both directions of the contract: every selected transition cell has exactly one
 // action occurrence, and every action has the same snapshot identity and exact endpoints.
-inline bool selectedActionsMatch(const beyond_the_stars::Path& path) {
-    if (!beyond_the_stars::validPathDiscontinuities(path))
+inline bool selectedActionsMatch(const rgn::Path& path) {
+    if (!rgn::validPathDiscontinuities(path))
         return false;
     std::size_t occurrences{};
     for (const auto& span : path.topology) {
@@ -60,19 +60,19 @@ inline bool selectedActionsMatch(const beyond_the_stars::Path& path) {
 
 // Optional diagnostic output only. Full-precision native values, no smoothing or inferred arcs.
 inline void writeEvidence(const std::string& filename,
-                          std::span<const beyond_the_stars::Triangle> triangles,
-                          const beyond_the_stars::Path& reference,
-                          const beyond_the_stars::Path& streamed,
+                          std::span<const rgn::Triangle> triangles,
+                          const rgn::Path& reference,
+                          const rgn::Path& streamed,
                           float tileSize,
-                          std::span<const beyond_the_stars::GroundDebugPolygon> navmesh,
+                          std::span<const rgn::GroundDebugPolygon> navmesh,
                           const Timings& timings,
-                          std::span<const beyond_the_stars::Vec3> requestedEndpoints = {}) {
+                          std::span<const rgn::Vec3> requestedEndpoints = {}) {
     std::ofstream output(filename);
     output << std::setprecision(std::numeric_limits<float>::max_digits10);
-    const auto point = [&](beyond_the_stars::Vec3 value) {
+    const auto point = [&](rgn::Vec3 value) {
         output << '[' << value.x << ',' << value.y << ',' << value.z << ']';
     };
-    const auto path = [&](const beyond_the_stars::Path& value) {
+    const auto path = [&](const rgn::Path& value) {
         output << "{\"length\":" << value.length << ",\"points\":[";
         for (std::size_t i = 0; i < value.points.size(); ++i) {
             if (i != 0)

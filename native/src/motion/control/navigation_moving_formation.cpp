@@ -1,27 +1,27 @@
-#include <beyond_the_stars/framework/memory/retained_memory_budget.h>
-#include <beyond_the_stars/framework/memory/shared_budget_allocator.h>
-#include <beyond_the_stars/motion/agent/agent_profile.h>
-#include <beyond_the_stars/motion/control/motion_schedule_rollout.h>
-#include <beyond_the_stars/motion/control/movement_controller.h>
-#include <beyond_the_stars/motion/control/moving_formation_failure.h>
-#include <beyond_the_stars/motion/control/moving_formation_modes.h>
-#include <beyond_the_stars/motion/control/moving_formation_work.h>
-#include <beyond_the_stars/motion/control/moving_layout_envelope.h>
-#include <beyond_the_stars/motion/control/moving_layout_support.h>
-#include <beyond_the_stars/motion/control/navigation_moving_formation.h>
-#include <beyond_the_stars/motion/trajectory/motion_plan.h>
-#include <beyond_the_stars/motion/trajectory/smoothing_mode.h>
-#include <beyond_the_stars/navigation/foundation/navigation_action.h>
-#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
-#include <beyond_the_stars/navigation/foundation/navigation_transform.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/coordination/navigation_formation.h>
-#include <beyond_the_stars/planning/coordination/navigation_reservations.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/planning/core/query_failure.h>
-#include <beyond_the_stars/planning/core/query_interruption.h>
-#include <beyond_the_stars/planning/core/query_options.h>
-#include <beyond_the_stars/world/geometry/trajectory_constraint.h>
+#include <rgn/framework/memory/retained_memory_budget.h>
+#include <rgn/framework/memory/shared_budget_allocator.h>
+#include <rgn/motion/agent/agent_profile.h>
+#include <rgn/motion/control/motion_schedule_rollout.h>
+#include <rgn/motion/control/movement_controller.h>
+#include <rgn/motion/control/moving_formation_failure.h>
+#include <rgn/motion/control/moving_formation_modes.h>
+#include <rgn/motion/control/moving_formation_work.h>
+#include <rgn/motion/control/moving_layout_envelope.h>
+#include <rgn/motion/control/moving_layout_support.h>
+#include <rgn/motion/control/navigation_moving_formation.h>
+#include <rgn/motion/trajectory/motion_plan.h>
+#include <rgn/motion/trajectory/smoothing_mode.h>
+#include <rgn/navigation/foundation/navigation_action.h>
+#include <rgn/navigation/foundation/navigation_domain.h>
+#include <rgn/navigation/foundation/navigation_transform.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/coordination/navigation_formation.h>
+#include <rgn/planning/coordination/navigation_reservations.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/query_failure.h>
+#include <rgn/planning/core/query_interruption.h>
+#include <rgn/planning/core/query_options.h>
+#include <rgn/world/geometry/trajectory_constraint.h>
 
 #include <algorithm>
 #include <cmath>
@@ -32,7 +32,7 @@
 #include <span>
 #include <utility>
 
-namespace beyond_the_stars {
+namespace rgn {
 namespace {
 using Failure = query_detail::QueryFailure;
 using Reason = NavigationMovingFormationFailure;
@@ -376,4 +376,4 @@ buildMovingFormation(std::span<const NavigationMovingFormationAgent> agents,
     return std::move(result);
 }
 
-} // namespace beyond_the_stars
+} // namespace rgn

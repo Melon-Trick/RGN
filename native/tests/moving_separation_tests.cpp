@@ -1,5 +1,5 @@
-#include <beyond_the_stars/motion/control/moving_formation_work.h>
-#include <beyond_the_stars/planning/core/query_failure.h>
+#include <rgn/motion/control/moving_formation_work.h>
+#include <rgn/planning/core/query_failure.h>
 
 #include <array>
 #include <atomic>
@@ -11,16 +11,16 @@
 #include <stdexcept>
 #include <vector>
 
-#include "beyond_the_stars/framework/memory/retained_memory_budget.h"
-#include "beyond_the_stars/motion/control/formation_separation_workspace.h"
-#include "beyond_the_stars/motion/control/navigation_moving_formation.h"
-#include "beyond_the_stars/navigation/foundation/navigation_types.h"
-#include "beyond_the_stars/planning/core/navigation_pathing_types.h"
-#include "beyond_the_stars/planning/core/query_options.h"
+#include "rgn/framework/memory/retained_memory_budget.h"
+#include "rgn/motion/control/formation_separation_workspace.h"
+#include "rgn/motion/control/navigation_moving_formation.h"
+#include "rgn/navigation/foundation/navigation_types.h"
+#include "rgn/planning/core/navigation_pathing_types.h"
+#include "rgn/planning/core/query_options.h"
 #include "swept_sphere_contract.h"
 
-using namespace beyond_the_stars;
-using namespace beyond_the_stars::moving_formation_detail;
+using namespace rgn;
+using namespace rgn::moving_formation_detail;
 namespace {
 void require(bool value, const char* message) {
     if (!value)

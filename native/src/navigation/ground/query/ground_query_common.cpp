@@ -1,6 +1,6 @@
 //
 // Copyright (c) 2009-2010 Mikko Mononen memon@inside.org
-// Substantially modified by BeyondTheStars contributors in 2026.
+// Substantially modified by RGN contributors in 2026.
 //
 // This software is provided 'as-is', without any express or implied
 // warranty.  In no event will the authors be held liable for any damages
@@ -21,34 +21,34 @@
 
 //////////////////////////////////////////////////////////////////////////////////////////
 
-void btsGroundQueryClosestPtPointTriangle(float* closest, const float* p,
+void rgnGroundQueryClosestPtPointTriangle(float* closest, const float* p,
 							  const float* a, const float* b, const float* c)
 {
 	// Check if P in vertex region outside A
 	float ab[3]{};
 	float ac[3]{};
 	float ap[3]{};
-	btsGroundQueryVsub(ab, b, a);
-	btsGroundQueryVsub(ac, c, a);
-	btsGroundQueryVsub(ap, p, a);
-	float d1 = btsGroundQueryVdot(ab, ap);
-	float d2 = btsGroundQueryVdot(ac, ap);
+	rgnGroundQueryVsub(ab, b, a);
+	rgnGroundQueryVsub(ac, c, a);
+	rgnGroundQueryVsub(ap, p, a);
+	float d1 = rgnGroundQueryVdot(ab, ap);
+	float d2 = rgnGroundQueryVdot(ac, ap);
 	if (d1 <= 0.0f && d2 <= 0.0f)
 	{
 		// barycentric coordinates (1,0,0)
-		btsGroundQueryVcopy(closest, a);
+		rgnGroundQueryVcopy(closest, a);
 		return;
 	}
 
 	// Check if P in vertex region outside B
 	float bp[3]{};
-	btsGroundQueryVsub(bp, p, b);
-	float d3 = btsGroundQueryVdot(ab, bp);
-	float d4 = btsGroundQueryVdot(ac, bp);
+	rgnGroundQueryVsub(bp, p, b);
+	float d3 = rgnGroundQueryVdot(ab, bp);
+	float d4 = rgnGroundQueryVdot(ac, bp);
 	if (d3 >= 0.0f && d4 <= d3)
 	{
 		// barycentric coordinates (0,1,0)
-		btsGroundQueryVcopy(closest, b);
+		rgnGroundQueryVcopy(closest, b);
 		return;
 	}
 
@@ -66,13 +66,13 @@ void btsGroundQueryClosestPtPointTriangle(float* closest, const float* p,
 
 	// Check if P in vertex region outside C
 	float cp[3]{};
-	btsGroundQueryVsub(cp, p, c);
-	float d5 = btsGroundQueryVdot(ab, cp);
-	float d6 = btsGroundQueryVdot(ac, cp);
+	rgnGroundQueryVsub(cp, p, c);
+	float d5 = rgnGroundQueryVdot(ab, cp);
+	float d6 = rgnGroundQueryVdot(ac, cp);
 	if (d6 >= 0.0f && d5 <= d6)
 	{
 		// barycentric coordinates (0,0,1)
-		btsGroundQueryVcopy(closest, c);
+		rgnGroundQueryVcopy(closest, c);
 		return;
 	}
 
@@ -109,7 +109,7 @@ void btsGroundQueryClosestPtPointTriangle(float* closest, const float* p,
 	closest[2] = a[2] + ab[2] * v + ac[2] * w;
 }
 
-bool btsGroundQueryIntersectSegmentPoly2D(const float* p0, const float* p1,
+bool rgnGroundQueryIntersectSegmentPoly2D(const float* p0, const float* p1,
 							  const float* verts, int nverts,
 							  float& tmin, float& tmax,
 							  int& segMin, int& segMax)
@@ -122,17 +122,17 @@ bool btsGroundQueryIntersectSegmentPoly2D(const float* p0, const float* p1,
 	segMax = -1;
 
 	float dir[3]{};
-	btsGroundQueryVsub(dir, p1, p0);
+	rgnGroundQueryVsub(dir, p1, p0);
 
 	for (int i = 0, j = nverts-1; i < nverts; j=i++)
 	{
 		float edge[3]{};
 		float diff[3]{};
-		btsGroundQueryVsub(edge, btsGroundQueryTupleAt(verts, i, 3), btsGroundQueryTupleAt(verts, j, 3));
-		btsGroundQueryVsub(diff, p0, btsGroundQueryTupleAt(verts, j, 3));
-		const float n = btsGroundQueryVperp2D(edge, diff);
-		const float d = btsGroundQueryVperp2D(dir, edge);
-		if (btsGroundQueryAbs(d) < EPS)
+		rgnGroundQueryVsub(edge, rgnGroundQueryTupleAt(verts, i, 3), rgnGroundQueryTupleAt(verts, j, 3));
+		rgnGroundQueryVsub(diff, p0, rgnGroundQueryTupleAt(verts, j, 3));
+		const float n = rgnGroundQueryVperp2D(edge, diff);
+		const float d = rgnGroundQueryVperp2D(dir, edge);
+		if (rgnGroundQueryAbs(d) < EPS)
 		{
 			// S is nearly parallel to this edge
 			if (n < 0)
@@ -170,7 +170,7 @@ bool btsGroundQueryIntersectSegmentPoly2D(const float* p0, const float* p1,
 	return true;
 }
 
-float btsGroundQueryDistancePtSegSqr2D(const float* pt, const float* p, const float* q, float& t)
+float rgnGroundQueryDistancePtSegSqr2D(const float* pt, const float* p, const float* q, float& t)
 {
 	float pqx = q[0] - p[0];
 	float pqz = q[2] - p[2];
@@ -186,14 +186,14 @@ float btsGroundQueryDistancePtSegSqr2D(const float* pt, const float* p, const fl
 	return dx*dx + dz*dz;
 }
 
-void btsGroundQueryCalcPolyCenter(float* tc, const unsigned short* idx, int nidx, const float* verts)
+void rgnGroundQueryCalcPolyCenter(float* tc, const unsigned short* idx, int nidx, const float* verts)
 {
 	tc[0] = 0.0f;
 	tc[1] = 0.0f;
 	tc[2] = 0.0f;
 	for (int j = 0; j < nidx; ++j)
 	{
-		const float* v = btsGroundQueryTupleAt(verts, idx[j], 3);
+		const float* v = rgnGroundQueryTupleAt(verts, idx[j], 3);
 		tc[0] += v[0];
 		tc[1] += v[1];
 		tc[2] += v[2];
@@ -204,20 +204,20 @@ void btsGroundQueryCalcPolyCenter(float* tc, const unsigned short* idx, int nidx
 	tc[2] *= s;
 }
 
-bool btsGroundQueryClosestHeightPointTriangle(const float* p, const float* a, const float* b, const float* c, float& h)
+bool rgnGroundQueryClosestHeightPointTriangle(const float* p, const float* a, const float* b, const float* c, float& h)
 {
 	const float EPS = 1e-6f;
 	float v0[3]{};
 	float v1[3]{};
 	float v2[3]{};
 
-	btsGroundQueryVsub(v0, c, a);
-	btsGroundQueryVsub(v1, b, a);
-	btsGroundQueryVsub(v2, p, a);
+	rgnGroundQueryVsub(v0, c, a);
+	rgnGroundQueryVsub(v1, b, a);
+	rgnGroundQueryVsub(v2, p, a);
 
 	// Compute scaled barycentric coordinates
 	float denom = v0[0] * v1[2] - v0[2] * v1[0];
-	if (btsGroundQueryAbs(denom) < EPS)
+	if (rgnGroundQueryAbs(denom) < EPS)
 		return false;
 
 	float u = v1[2] * v2[0] - v1[0] * v2[2];
@@ -239,7 +239,7 @@ bool btsGroundQueryClosestHeightPointTriangle(const float* p, const float* a, co
 
 namespace
 {
-bool btsGroundQueryClassifyPolygonEdges(const float* pt, const float* verts,
+bool rgnGroundQueryClassifyPolygonEdges(const float* pt, const float* verts,
 											  const int nverts, float* ed, float* et)
 {
 	// Keep the orientation-independent crossing test. Ground polygons are normally convex, but
@@ -250,13 +250,13 @@ bool btsGroundQueryClassifyPolygonEdges(const float* pt, const float* verts,
 	bool c = false;
 	for (i = 0, j = nverts-1; i < nverts; j = i++)
 	{
-		const float* vi = btsGroundQueryTupleAt(verts, i, 3);
-		const float* vj = btsGroundQueryTupleAt(verts, j, 3);
+		const float* vi = rgnGroundQueryTupleAt(verts, i, 3);
+		const float* vj = rgnGroundQueryTupleAt(verts, j, 3);
 		if (((vi[2] > pt[2]) != (vj[2] > pt[2])) &&
 			(pt[0] < (vj[0]-vi[0]) * (pt[2]-vi[2]) / (vj[2]-vi[2]) + vi[0]) )
 			c = !c;
 		if (ed && et)
-			ed[j] = btsGroundQueryDistancePtSegSqr2D(pt, vj, vi, et[j]);
+			ed[j] = rgnGroundQueryDistancePtSegSqr2D(pt, vj, vi, et[j]);
 	}
 	return c;
 }
@@ -265,15 +265,15 @@ bool btsGroundQueryClassifyPolygonEdges(const float* pt, const float* verts,
 /// @par
 ///
 /// All points are projected onto the xz-plane, so the y-values are ignored.
-bool btsGroundQueryPointInPolygon(const float* pt, const float* verts, const int nverts)
+bool rgnGroundQueryPointInPolygon(const float* pt, const float* verts, const int nverts)
 {
-	return btsGroundQueryClassifyPolygonEdges(pt, verts, nverts, nullptr, nullptr);
+	return rgnGroundQueryClassifyPolygonEdges(pt, verts, nverts, nullptr, nullptr);
 }
 
-bool btsGroundQueryDistancePtPolyEdgesSqr(const float* pt, const float* verts, const int nverts,
+bool rgnGroundQueryDistancePtPolyEdgesSqr(const float* pt, const float* verts, const int nverts,
 							  float* ed, float* et)
 {
-	return btsGroundQueryClassifyPolygonEdges(pt, verts, nverts, ed, et);
+	return rgnGroundQueryClassifyPolygonEdges(pt, verts, nverts, ed, et);
 }
 
 namespace
@@ -281,12 +281,12 @@ namespace
 void projectPoly(const float* axis, const float* poly, const int npoly,
 						float& rmin, float& rmax)
 {
-	rmin = rmax = btsGroundQueryVdot2D(axis, &poly[0]);
+	rmin = rmax = rgnGroundQueryVdot2D(axis, &poly[0]);
 	for (int i = 1; i < npoly; ++i)
 	{
-		const float d = btsGroundQueryVdot2D(axis, btsGroundQueryTupleAt(poly, i, 3));
-		rmin = btsGroundQueryMin(rmin, d);
-		rmax = btsGroundQueryMax(rmax, d);
+		const float d = rgnGroundQueryVdot2D(axis, rgnGroundQueryTupleAt(poly, i, 3));
+		rmin = rgnGroundQueryMin(rmin, d);
+		rmax = rgnGroundQueryMax(rmax, d);
 	}
 }
 
@@ -301,7 +301,7 @@ bool overlapRange(const float amin, const float amax,
 /// @par
 ///
 /// All vertices are projected onto the xz-plane, so the y-values are ignored.
-bool btsGroundQueryOverlapPolyPoly2D(const float* polya, const int npolya,
+bool rgnGroundQueryOverlapPolyPoly2D(const float* polya, const int npolya,
 						 const float* polyb, const int npolyb)
 {
 	const float eps = 1e-4f;
@@ -311,8 +311,8 @@ bool btsGroundQueryOverlapPolyPoly2D(const float* polya, const int npolya,
 	{
 		for (int i = 0, j = count-1; i < count; j=i++)
 		{
-			const float* va = btsGroundQueryTupleAt(edges, j, 3);
-			const float* vb = btsGroundQueryTupleAt(edges, i, 3);
+			const float* va = rgnGroundQueryTupleAt(edges, j, 3);
+			const float* vb = rgnGroundQueryTupleAt(edges, i, 3);
 			const float n[3] = { vb[2]-va[2], 0.0f, -(vb[0]-va[0]) };
 			float amin = 0.0f;
 			float amax = 0.0f;
@@ -330,15 +330,15 @@ bool btsGroundQueryOverlapPolyPoly2D(const float* polya, const int npolya,
 
 // Returns a random point in a convex polygon.
 // Adapted from Graphics Gems article.
-void btsGroundQueryRandomPointInConvexPoly(const float* pts, const int npts, float* areas,
+void rgnGroundQueryRandomPointInConvexPoly(const float* pts, const int npts, float* areas,
 							   const float s, const float t, float* out)
 {
 	// Calc triangle araes
 	float areasum = 0.0f;
 	for (int i = 2; i < npts; i++) {
-		areas[i] = btsGroundQueryTriArea2D(pts,
-			btsGroundQueryTupleAt(pts, i - 1, 3), btsGroundQueryTupleAt(pts, i, 3));
-		areasum += btsGroundQueryMax(0.001f, areas[i]);
+		areas[i] = rgnGroundQueryTriArea2D(pts,
+			rgnGroundQueryTupleAt(pts, i - 1, 3), rgnGroundQueryTupleAt(pts, i, 3));
+		areasum += rgnGroundQueryMax(0.001f, areas[i]);
 	}
 	// Find sub triangle weighted by area.
 	const float thr = s*areasum;
@@ -356,14 +356,14 @@ void btsGroundQueryRandomPointInConvexPoly(const float* pts, const int npts, flo
 		acc += dacc;
 	}
 
-	float v = btsGroundQueryMathSqrtf(t);
+	float v = rgnGroundQueryMathSqrtf(t);
 
 	const float a = 1.0f - v;
 	const float b = (1.0f - u) * v;
 	const float c = u * v;
 	const float* pa = pts;
-	const float* pb = btsGroundQueryTupleAt(pts, tri - 1, 3);
-	const float* pc = btsGroundQueryTupleAt(pts, tri, 3);
+	const float* pb = rgnGroundQueryTupleAt(pts, tri - 1, 3);
+	const float* pc = rgnGroundQueryTupleAt(pts, tri, 3);
 
 	out[0] = a*pa[0] + b*pb[0] + c*pc[0];
 	out[1] = a*pa[1] + b*pb[1] + c*pc[1];
@@ -375,18 +375,18 @@ namespace
 float vperpXZ(const float* a, const float* b) { return a[0]*b[2] - a[2]*b[0]; }
 }
 
-bool btsGroundQueryIntersectSegSeg2D(const float* ap, const float* aq,
+bool rgnGroundQueryIntersectSegSeg2D(const float* ap, const float* aq,
 						 const float* bp, const float* bq,
 						 float& s, float& t)
 {
 	float u[3]{};
 	float v[3]{};
 	float w[3]{};
-	btsGroundQueryVsub(u,aq,ap);
-	btsGroundQueryVsub(v,bq,bp);
-	btsGroundQueryVsub(w,ap,bp);
+	rgnGroundQueryVsub(u,aq,ap);
+	rgnGroundQueryVsub(v,bq,bp);
+	rgnGroundQueryVsub(w,ap,bp);
 	float d = vperpXZ(u,v);
-	if (btsGroundQueryAbs(d) < 1e-6f) return false;
+	if (rgnGroundQueryAbs(d) < 1e-6f) return false;
 	s = vperpXZ(v,w) / d;
 	t = vperpXZ(u,w) / d;
 	return true;

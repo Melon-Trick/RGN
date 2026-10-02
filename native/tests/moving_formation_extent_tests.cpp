@@ -1,11 +1,11 @@
-#include <beyond_the_stars/motion/control/moving_formation_work.h>
-#include <beyond_the_stars/motion/control/moving_layout_envelope.h>
-#include <beyond_the_stars/motion/control/moving_layout_support.h>
-#include <beyond_the_stars/motion/control/navigation_moving_formation.h>
-#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
-#include <beyond_the_stars/planning/core/query_failure.h>
-#include <beyond_the_stars/planning/core/query_options.h>
-#include <beyond_the_stars/world/geometry/trajectory_constraint.h>
+#include <rgn/motion/control/moving_formation_work.h>
+#include <rgn/motion/control/moving_layout_envelope.h>
+#include <rgn/motion/control/moving_layout_support.h>
+#include <rgn/motion/control/navigation_moving_formation.h>
+#include <rgn/navigation/foundation/navigation_domain.h>
+#include <rgn/planning/core/query_failure.h>
+#include <rgn/planning/core/query_options.h>
+#include <rgn/world/geometry/trajectory_constraint.h>
 
 #include <array>
 #include <cmath>
@@ -17,11 +17,11 @@
 #include <stdexcept>
 #include <vector>
 
-#include "beyond_the_stars/navigation/foundation/navigation_transform.h"
-#include "beyond_the_stars/navigation/foundation/navigation_types.h"
-#include "beyond_the_stars/planning/coordination/navigation_formation.h"
-#include "beyond_the_stars/planning/core/navigation_pathing_types.h"
-using namespace beyond_the_stars;
+#include "rgn/navigation/foundation/navigation_transform.h"
+#include "rgn/navigation/foundation/navigation_types.h"
+#include "rgn/planning/coordination/navigation_formation.h"
+#include "rgn/planning/core/navigation_pathing_types.h"
+using namespace rgn;
 namespace {
 void require(bool condition, const char* reason) {
     if (!condition)

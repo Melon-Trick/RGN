@@ -1,13 +1,13 @@
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/world/geometry/geometry_provider.h>
-#include <beyond_the_stars/world/geometry/triangle_box_intersection.h>
-#include <beyond_the_stars/world/geometry/voxel_grid_geometry.h>
-#include <beyond_the_stars/world/volume/volume.h>
-#include <beyond_the_stars/world/volume/volume_build_settings.h>
-#include <beyond_the_stars/world/volume/volume_builder.h>
-#include <beyond_the_stars/world/volume/volume_mutation.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/world/geometry/geometry_provider.h>
+#include <rgn/world/geometry/triangle_box_intersection.h>
+#include <rgn/world/geometry/voxel_grid_geometry.h>
+#include <rgn/world/volume/volume.h>
+#include <rgn/world/volume/volume_build_settings.h>
+#include <rgn/world/volume/volume_builder.h>
+#include <rgn/world/volume/volume_mutation.h>
 // NOLINTNEXTLINE(misc-include-cleaner): completes Volume::State for direct occupied-set access.
-#include <beyond_the_stars/world/volume/volume_state.h>
+#include <rgn/world/volume/volume_state.h>
 
 #include <algorithm>
 #include <cmath>
@@ -20,7 +20,7 @@
 #include <string>
 #include <utility>
 
-namespace beyond_the_stars {
+namespace rgn {
 namespace {
 
 std::int32_t nextPowerOfTwo(std::int32_t value) {
@@ -231,4 +231,4 @@ Volume::build(Aabb bounds, const GeometryProvider& geometry, VolumeBuildSettings
     return result;
 }
 
-} // namespace beyond_the_stars
+} // namespace rgn

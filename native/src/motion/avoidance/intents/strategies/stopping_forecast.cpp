@@ -1,13 +1,13 @@
-#include <beyond_the_stars/motion/avoidance/intents/intent_admission_policy.h>
-#include <beyond_the_stars/motion/avoidance/intents/intent_forecast_collision.h>
-#include <beyond_the_stars/motion/avoidance/intents/intent_forecast_strategy.h>
-#include <beyond_the_stars/motion/avoidance/intents/intent_preparation.h>
-#include <beyond_the_stars/motion/avoidance/intents/motion_intent_cache.h>
-#include <beyond_the_stars/motion/avoidance/intents/stopping_arrival.h>
-#include <beyond_the_stars/motion/avoidance/intents/stopping_detour.h>
-#include <beyond_the_stars/motion/avoidance/physical_avoidance_intents.h>
-#include <beyond_the_stars/motion/control/movement_controller.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <rgn/motion/avoidance/intents/intent_admission_policy.h>
+#include <rgn/motion/avoidance/intents/intent_forecast_collision.h>
+#include <rgn/motion/avoidance/intents/intent_forecast_strategy.h>
+#include <rgn/motion/avoidance/intents/intent_preparation.h>
+#include <rgn/motion/avoidance/intents/motion_intent_cache.h>
+#include <rgn/motion/avoidance/intents/stopping_arrival.h>
+#include <rgn/motion/avoidance/intents/stopping_detour.h>
+#include <rgn/motion/avoidance/physical_avoidance_intents.h>
+#include <rgn/motion/control/movement_controller.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
 
 #include <algorithm>
 #include <cstddef>
@@ -15,7 +15,7 @@
 #include <span>
 #include <utility>
 #include <vector>
-namespace beyond_the_stars::avoidance_detail {
+namespace rgn::avoidance_detail {
 namespace {
 bool stoppingBaseline(IntentForecast& actor,
                       const MovementController* source,
@@ -203,4 +203,4 @@ AvoidanceIntentResult forecastStoppingIntents(MotionIntentCache& cache,
         return result;
     return completeIntentForecast(cache, settings, result);
 }
-} // namespace beyond_the_stars::avoidance_detail
+} // namespace rgn::avoidance_detail

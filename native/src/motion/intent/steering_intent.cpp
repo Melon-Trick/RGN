@@ -1,9 +1,9 @@
-#include <beyond_the_stars/motion/intent/steering_algorithms.h>
-#include <beyond_the_stars/motion/intent/steering_intent.h>
+#include <rgn/motion/intent/steering_algorithms.h>
+#include <rgn/motion/intent/steering_intent.h>
 
 #include <cmath>
 #include <optional>
-namespace beyond_the_stars {
+namespace rgn {
 namespace {
 bool nonnegative(float value) {
     return std::isfinite(value) && value >= 0;
@@ -36,4 +36,4 @@ std::optional<Vec3> SteeringIntent::evaluate(const SteeringObservation& o,
         return {};
     return result;
 }
-} // namespace beyond_the_stars
+} // namespace rgn

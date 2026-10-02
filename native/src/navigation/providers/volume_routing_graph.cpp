@@ -1,13 +1,13 @@
-#include <beyond_the_stars/framework/memory/budget_allocator.h>
-#include <beyond_the_stars/navigation/providers/volume_navigation_provider.h>
-#include <beyond_the_stars/navigation/providers/volume_routing_edges.h>
-#include <beyond_the_stars/navigation/providers/volume_routing_grid.h>
-#include <beyond_the_stars/planning/core/volume_corridor_capture.h>
-#include <beyond_the_stars/planning/core/volume_query_policy.h>
-#include <beyond_the_stars/planning/incremental/navigation_incremental_routes.h>
-#include <beyond_the_stars/planning/incremental/navigation_provider_graph.h>
-#include <beyond_the_stars/planning/search/path_reconstruction.h>
-#include <beyond_the_stars/planning/search/search_cost.h>
+#include <rgn/framework/memory/budget_allocator.h>
+#include <rgn/navigation/providers/volume_navigation_provider.h>
+#include <rgn/navigation/providers/volume_routing_edges.h>
+#include <rgn/navigation/providers/volume_routing_grid.h>
+#include <rgn/planning/core/volume_corridor_capture.h>
+#include <rgn/planning/core/volume_query_policy.h>
+#include <rgn/planning/incremental/navigation_incremental_routes.h>
+#include <rgn/planning/incremental/navigation_provider_graph.h>
+#include <rgn/planning/search/path_reconstruction.h>
+#include <rgn/planning/search/search_cost.h>
 
 #include <algorithm>
 #include <cstddef>
@@ -18,20 +18,20 @@
 #include <span>
 #include <utility>
 
-#include "beyond_the_stars/framework/memory/budget_memory_resource.h"
-#include "beyond_the_stars/framework/memory/retained_memory_budget.h"
-#include "beyond_the_stars/navigation/foundation/navigation_domain.h"
-#include "beyond_the_stars/navigation/foundation/navigation_topology.h"
-#include "beyond_the_stars/navigation/foundation/navigation_types.h"
-#include "beyond_the_stars/planning/core/navigation_pathing_types.h"
-#include "beyond_the_stars/planning/core/navigation_query_policy.h"
-#include "beyond_the_stars/planning/core/query_options.h"
-#include "beyond_the_stars/planning/core/query_policy_invocation.h"
-#include "beyond_the_stars/planning/search/path_query.h"
-#include "beyond_the_stars/planning/search/search_context.h"
-#include "beyond_the_stars/world/topology/navigation_connectivity_graph.h"
+#include "rgn/framework/memory/budget_memory_resource.h"
+#include "rgn/framework/memory/retained_memory_budget.h"
+#include "rgn/navigation/foundation/navigation_domain.h"
+#include "rgn/navigation/foundation/navigation_topology.h"
+#include "rgn/navigation/foundation/navigation_types.h"
+#include "rgn/planning/core/navigation_pathing_types.h"
+#include "rgn/planning/core/navigation_query_policy.h"
+#include "rgn/planning/core/query_options.h"
+#include "rgn/planning/core/query_policy_invocation.h"
+#include "rgn/planning/search/path_query.h"
+#include "rgn/planning/search/search_context.h"
+#include "rgn/world/topology/navigation_connectivity_graph.h"
 
-namespace beyond_the_stars {
+namespace rgn {
 namespace {
 using namespace pathfinding_detail;
 class VolumeRoutingGraph final : public NavigationProviderGraph {
@@ -209,4 +209,4 @@ NavigationProviderGraphCapture VolumeNavigationProvider::captureRoutingGraph(
 } catch (const std::bad_alloc&) {
     return {PathStatus::budgetExceeded, {}, "fine voxel graph allocation refused"};
 }
-} // namespace beyond_the_stars
+} // namespace rgn

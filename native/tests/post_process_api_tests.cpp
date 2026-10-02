@@ -1,18 +1,18 @@
-#include <beyond_the_stars/engine/navigation_engine.h>
-#include <beyond_the_stars/engine/world/volume_registry.h>
-#include <beyond_the_stars/ffi/queries/path_handle.h> // IWYU pragma: keep (opaque handle definition)
-#include <beyond_the_stars/ffi/world/volume_handles.h> // IWYU pragma: keep (opaque handle definition)
-#include <beyond_the_stars/motion/trajectory/navigation_trajectory.h>
-#include <beyond_the_stars/native_api.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/planning/core/navigation_planner.h>
-#include <beyond_the_stars/planning/core/query_options.h>
-#include <beyond_the_stars/planning/post_processing/navigation_path_post_processor.h>
-#include <beyond_the_stars/planning/post_processing/path_optimization_cost.h>
-#include <beyond_the_stars/planning/post_processing/path_optimization_stages.h>
-#include <beyond_the_stars/planning/post_processing/path_optimization_strategy.h>
-#include <beyond_the_stars/world/volume/volume.h>
+#include <rgn/engine/navigation_engine.h>
+#include <rgn/engine/world/volume_registry.h>
+#include <rgn/ffi/queries/path_handle.h>  // IWYU pragma: keep (opaque handle definition)
+#include <rgn/ffi/world/volume_handles.h> // IWYU pragma: keep (opaque handle definition)
+#include <rgn/motion/trajectory/navigation_trajectory.h>
+#include <rgn/native_api.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/navigation_planner.h>
+#include <rgn/planning/core/query_options.h>
+#include <rgn/planning/post_processing/navigation_path_post_processor.h>
+#include <rgn/planning/post_processing/path_optimization_cost.h>
+#include <rgn/planning/post_processing/path_optimization_stages.h>
+#include <rgn/planning/post_processing/path_optimization_strategy.h>
+#include <rgn/world/volume/volume.h>
 
 #include <algorithm>
 #include <array>
@@ -24,7 +24,7 @@
 #include <stdexcept>
 #include <string_view>
 #include <utility>
-using namespace beyond_the_stars;
+using namespace rgn;
 namespace {
 void check(bool condition, const char* message) {
     if (!condition)
@@ -110,21 +110,21 @@ void optimizationContracts() {
 }
 void run() {
     auto volume = Volume::empty({{0, 0, 0}, {8, 8, 8}}, {.5F}).volume;
-    BtsSpatialQueries live{volume}, frozen{volume->immutableSnapshot()};
+    RgnSpatialQueries live{volume}, frozen{volume->immutableSnapshot()};
     QueryOptions options;
     options.traversal.agentRadius = .1F;
-    BtsNavigationPathQuery query = BTS_NAVIGATION_PATH_QUERY_INIT;
+    RgnNavigationPathQuery query = RGN_NAVIGATION_PATH_QUERY_INIT;
     query.agent_radius = .1F;
     query.start = {1.25F, 1.25F, 1.25F};
     query.goal = {6.25F, 1.25F, 1.25F};
-    BtsSegmentEvaluation result = BTS_SEGMENT_EVALUATION_INIT;
+    RgnSegmentEvaluation result = RGN_SEGMENT_EVALUATION_INIT;
     const auto native = NavigationPathPostProcessor::evaluateSegment(
         *volume, {1.25F, 1.25F, 1.25F}, {6.25F, 1.25F, 1.25F}, options);
-    check(bts_navigation_spatial_evaluate_segment(&live, &query, &result) == 0 && result.valid
+    check(rgn_navigation_spatial_evaluate_segment(&live, &query, &result) == 0 && result.valid
               && result.cost == native.cost && result.minimum_clearance == native.minimumClearance
               && result.validation_samples == native.validationSamples,
           "segment native parity");
-    BtsNavigationPath path;
+    RgnNavigationPath path;
     path.value.points.resize(3);
     path.value.points[0].position = {1.25F, 1.25F, 1.25F};
     path.value.points[1].position = {3.25F, 2.25F, 1.25F};
@@ -134,13 +134,13 @@ void run() {
         std::size_t samples{};
         const auto valid =
             NavigationPathPostProcessor::validate(expected, *volume, options, &samples);
-        BtsPathValidation validation = BTS_PATH_VALIDATION_INIT;
-        check(bts_navigation_spatial_validate_path(&live, &path, &query, &validation) == 0
+        RgnPathValidation validation = RGN_PATH_VALIDATION_INIT;
+        check(rgn_navigation_spatial_validate_path(&live, &path, &query, &validation) == 0
                   && validation.valid == valid && validation.validation_samples == samples,
               "validation parity");
         const auto processed = NavigationPathPostProcessor::process(expected, *volume, options);
-        BtsNavigationPath* actual{};
-        check(processed && bts_navigation_spatial_process_path(&live, &path, &query, &actual) == 0,
+        RgnNavigationPath* actual{};
+        check(processed && rgn_navigation_spatial_process_path(&live, &path, &query, &actual) == 0,
               "post-process accepted");
         check(actual->value.points.size() == expected.points.size()
                   && actual->value.length == expected.length && path.value.points.size() == 3,
@@ -150,36 +150,36 @@ void run() {
                   "native processed geometry");
         check(actual->value.postProcess.validationSamples == expected.postProcess.validationSamples,
               "native work counters");
-        bts_navigation_path_destroy(actual);
+        rgn_navigation_path_destroy(actual);
         std::swap(path.value.points.front(), path.value.points.back());
     }
     path.value.discontinuities.emplace_back();
-    BtsNavigationPath* refused{};
-    check(bts_navigation_spatial_process_path(&live, &path, &query, &refused)
-                  == BTS_NAVIGATION_NOT_READY
+    RgnNavigationPath* refused{};
+    check(rgn_navigation_spatial_process_path(&live, &path, &query, &refused)
+                  == RGN_NAVIGATION_NOT_READY
               && !refused && path.value.discontinuities.size() == 1,
           "action path transactional refusal");
     path.value.discontinuities.clear();
     path.value.topology.emplace_back();
-    check(bts_navigation_spatial_process_path(&live, &path, &query, &refused)
-                  == BTS_NAVIGATION_NOT_READY
+    check(rgn_navigation_spatial_process_path(&live, &path, &query, &refused)
+                  == RGN_NAVIGATION_NOT_READY
               && !refused,
           "topology refusal");
     path.value.topology.clear();
     for (int y = 0; y < 16; ++y)
         for (int z = 0; z < 16; ++z)
             volume->setOccupied(Int3{8, y, z}, true);
-    BtsPathValidation validation = BTS_PATH_VALIDATION_INIT;
-    check(bts_navigation_spatial_validate_path(&live, &path, &query, &validation) == 0
+    RgnPathValidation validation = RGN_PATH_VALIDATION_INIT;
+    check(rgn_navigation_spatial_validate_path(&live, &path, &query, &validation) == 0
               && !validation.valid,
           "live edit blocks path");
-    check(bts_navigation_spatial_validate_path(&frozen, &path, &query, &validation) == 0
+    check(rgn_navigation_spatial_validate_path(&frozen, &path, &query, &validation) == 0
               && validation.valid,
           "captured generation unchanged");
     result.cost = 123;
     query.struct_version = 99;
-    check(bts_navigation_spatial_evaluate_segment(&live, &query, &result)
-                  == BTS_NAVIGATION_INVALID_ARGUMENT
+    check(rgn_navigation_spatial_evaluate_segment(&live, &query, &result)
+                  == RGN_NAVIGATION_INVALID_ARGUMENT
               && result.cost == 123,
           "invalid request leaves output untouched");
 }

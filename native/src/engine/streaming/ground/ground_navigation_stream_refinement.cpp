@@ -1,7 +1,7 @@
-#include <beyond_the_stars/engine/streaming/ground/ground_navigation_stream.h>
-#include <beyond_the_stars/engine/streaming/ground/ground_navigation_stream_build.h>
-#include <beyond_the_stars/engine/streaming/ground/ground_navigation_stream_state.h>
-#include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
+#include <rgn/engine/streaming/ground/ground_navigation_stream.h>
+#include <rgn/engine/streaming/ground/ground_navigation_stream_build.h>
+#include <rgn/engine/streaming/ground/ground_navigation_stream_state.h>
+#include <rgn/navigation/ground/ground_navigation_provider.h>
 
 #include <atomic>
 #include <cstddef>
@@ -13,7 +13,7 @@
 #include <utility>
 #include <vector>
 
-namespace beyond_the_stars {
+namespace rgn {
 
 void GroundNavigationStream::Implementation::startRefinement(
     std::vector<RefinementInput> refinements,
@@ -109,4 +109,4 @@ void GroundNavigationStream::Implementation::startRefinement(
     }
 }
 
-} // namespace beyond_the_stars
+} // namespace rgn

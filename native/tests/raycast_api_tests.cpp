@@ -1,17 +1,17 @@
 
-#include <beyond_the_stars/engine/navigation_engine.h>
-#include <beyond_the_stars/engine/plugins/plugin_geometry_conversion.h>
-#include <beyond_the_stars/engine/world/volume_registry.h>
-#include <beyond_the_stars/ffi/world/volume_handles.h> // IWYU pragma: keep (opaque handle definition)
-#include <beyond_the_stars/motion/trajectory/navigation_trajectory.h>
-#include <beyond_the_stars/native_api.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/core/navigation_planner.h>
-#include <beyond_the_stars/world/raycasting/navigation_multi_chunk_cone_caster.h>
-#include <beyond_the_stars/world/raycasting/navigation_multi_chunk_raycaster.h>
-#include <beyond_the_stars/world/raycasting/navigation_raycaster.h>
-#include <beyond_the_stars/world/raycasting/raycast_setup.h>
-#include <beyond_the_stars/world/volume/volume.h>
+#include <rgn/engine/navigation_engine.h>
+#include <rgn/engine/plugins/plugin_geometry_conversion.h>
+#include <rgn/engine/world/volume_registry.h>
+#include <rgn/ffi/world/volume_handles.h> // IWYU pragma: keep (opaque handle definition)
+#include <rgn/motion/trajectory/navigation_trajectory.h>
+#include <rgn/native_api.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/navigation_planner.h>
+#include <rgn/world/raycasting/navigation_multi_chunk_cone_caster.h>
+#include <rgn/world/raycasting/navigation_multi_chunk_raycaster.h>
+#include <rgn/world/raycasting/navigation_raycaster.h>
+#include <rgn/world/raycasting/raycast_setup.h>
+#include <rgn/world/volume/volume.h>
 
 #include <array>
 #include <cstddef>
@@ -23,18 +23,18 @@
 #include <stdexcept>
 #include <vector>
 
-using namespace beyond_the_stars;
+using namespace rgn;
 namespace {
 void check(bool condition, const char* message) {
     if (!condition)
         throw std::runtime_error(message);
 }
-void verifyRay(BtsRaycastResult* owner,
+void verifyRay(RgnRaycastResult* owner,
                const RaycastHit& expected,
                VolumeId volume,
                const std::vector<MultiChunkTraversalVoxel>& all) {
-    BtsRaycastInfo info = BTS_RAYCAST_INFO_INIT;
-    check(bts_navigation_raycast_info(owner, &info) == 0, "ray info");
+    RgnRaycastInfo info = RGN_RAYCAST_INFO_INIT;
+    check(rgn_navigation_raycast_info(owner, &info) == 0, "ray info");
     check((info.blocked != 0) == expected.blocked && info.fraction == expected.fraction
               && plugin_detail::convert(info.position) == expected.position
               && plugin_detail::convert(info.normal) == expected.normal
@@ -43,49 +43,49 @@ void verifyRay(BtsRaycastResult* owner,
               && info.traversal_count == all.size()
               && info.hit_traversal_count == expected.traversal.size(),
           "exact native hit metadata");
-    std::vector<BtsVolumeVoxel> cells(all.size());
-    check(bts_navigation_raycast_traversal(owner, 0, 0, cells.size(), cells.data()) == 0,
+    std::vector<RgnVolumeVoxel> cells(all.size());
+    check(rgn_navigation_raycast_traversal(owner, 0, 0, cells.size(), cells.data()) == 0,
           "all traversal");
     for (std::size_t i = 0; i < cells.size(); ++i)
         check(cells[i].volume == all[i].volume
                   && Int3{cells[i].voxel.x, cells[i].voxel.y, cells[i].voxel.z} == all[i].voxel,
               "volume-qualified traversal parity");
     cells.resize(expected.traversal.size());
-    check(bts_navigation_raycast_traversal(owner, 1, 0, cells.size(), cells.data()) == 0,
+    check(rgn_navigation_raycast_traversal(owner, 1, 0, cells.size(), cells.data()) == 0,
           "hit traversal");
     for (std::size_t i = 0; i < cells.size(); ++i)
         check(Int3{cells[i].voxel.x, cells[i].voxel.y, cells[i].voxel.z} == expected.traversal[i],
               "selected native traversal");
-    BtsVolumeVoxel sentinel{91, {2, 3, 4}, 0};
-    check(bts_navigation_raycast_traversal(owner, 0, info.traversal_count, 1, &sentinel)
-                  == BTS_NAVIGATION_INVALID_ARGUMENT
+    RgnVolumeVoxel sentinel{91, {2, 3, 4}, 0};
+    check(rgn_navigation_raycast_traversal(owner, 0, info.traversal_count, 1, &sentinel)
+                  == RGN_NAVIGATION_INVALID_ARGUMENT
               && sentinel.volume == 91,
           "range failure is transactional");
-    check(bts_navigation_raycast_traversal(owner, 2, 0, 0, nullptr)
-              == BTS_NAVIGATION_INVALID_ARGUMENT,
+    check(rgn_navigation_raycast_traversal(owner, 2, 0, 0, nullptr)
+              == RGN_NAVIGATION_INVALID_ARGUMENT,
           "invalid traversal selection");
-    bts_navigation_raycast_destroy(owner);
+    rgn_navigation_raycast_destroy(owner);
 }
-void verifyCone(BtsConeCastResult* owner, const MultiChunkConeCastResult& expected) {
-    BtsConeCastInfo info = BTS_CONE_CAST_INFO_INIT;
-    check(bts_navigation_cone_info(owner, &info) == 0
+void verifyCone(RgnConeCastResult* owner, const MultiChunkConeCastResult& expected) {
+    RgnConeCastInfo info = RGN_CONE_CAST_INFO_INIT;
+    check(rgn_navigation_cone_info(owner, &info) == 0
               && info.tested_voxel_count == expected.testedVoxelCount
               && info.voxel_count == expected.occupiedVoxels.size()
               && (info.truncated != 0) == expected.truncated,
           "native cone count and truncation parity");
-    std::vector<BtsVolumeVoxel> cells(expected.occupiedVoxels.size());
-    check(bts_navigation_cone_voxels(owner, 0, cells.size(), cells.data()) == 0, "cone cells");
+    std::vector<RgnVolumeVoxel> cells(expected.occupiedVoxels.size());
+    check(rgn_navigation_cone_voxels(owner, 0, cells.size(), cells.data()) == 0, "cone cells");
     for (std::size_t i = 0; i < cells.size(); ++i)
         check(cells[i].volume == expected.occupiedVoxels[i].volume
                   && Int3{cells[i].voxel.x, cells[i].voxel.y, cells[i].voxel.z}
                          == expected.occupiedVoxels[i].voxel,
               "ordered cone cells");
-    BtsVolumeVoxel sentinel{91, {2, 3, 4}, 0};
-    check(bts_navigation_cone_voxels(owner, cells.size(), 1, &sentinel)
-                  == BTS_NAVIGATION_INVALID_ARGUMENT
+    RgnVolumeVoxel sentinel{91, {2, 3, 4}, 0};
+    check(rgn_navigation_cone_voxels(owner, cells.size(), 1, &sentinel)
+                  == RGN_NAVIGATION_INVALID_ARGUMENT
               && sentinel.volume == 91,
           "cone range validation");
-    bts_navigation_cone_destroy(owner);
+    rgn_navigation_cone_destroy(owner);
 }
 void run() {
     auto a = Volume::empty({{0, 0, 0}, {4, 4, 4}}, {.5F, 0, 32768});
@@ -93,8 +93,8 @@ void run() {
     check(a && b && a.volume->setOccupied(Int3{3, 1, 1}, true)
               && b.volume->setOccupied(Int3{1, 1, 1}, true),
           "occupied fixtures");
-    BtsSpatialQueries first{a.volume}, second{b.volume};
-    const std::array<const BtsSpatialQueries*, 2> sources{&first, &second};
+    RgnSpatialQueries first{a.volume}, second{b.volume};
+    const std::array<const RgnSpatialQueries*, 2> sources{&first, &second};
     const std::array<std::shared_ptr<const Volume>, 2> immutable{a.volume, b.volume};
     const std::array<std::shared_ptr<Volume>, 2> mutableSources{a.volume, b.volume};
     const std::array<std::array<Vec3, 2>, 4> segments{
@@ -111,14 +111,14 @@ void run() {
                         .radius(radius)
                         .collectTraversal(collect);
                 });
-                BtsRaycastQuery request = BTS_RAYCAST_QUERY_INIT;
+                RgnRaycastQuery request = RGN_RAYCAST_QUERY_INIT;
                 request.start = plugin_detail::convert(query.start);
                 request.end = plugin_detail::convert(query.end);
                 request.radius = query.radius;
                 request.collect_traversal = query.collectTraversal ? 1U : 0U;
                 const auto expected = NavigationRaycaster::trace(*a.volume, query);
-                BtsRaycastResult* result{};
-                check(bts_navigation_spatial_trace(&first, &request, &result) == 0, "single trace");
+                RgnRaycastResult* result{};
+                check(rgn_navigation_spatial_trace(&first, &request, &result) == 0, "single trace");
                 std::vector<MultiChunkTraversalVoxel> all;
                 all.reserve(expected.traversal.size());
                 for (auto cell : expected.traversal)
@@ -126,7 +126,7 @@ void run() {
                 verifyRay(result, expected, expected.blocked ? a.volume->id() : 0, all);
                 const auto expectedMany = NavigationMultiChunkRaycaster::trace(
                     immutable, query.start, query.end, radius, collect);
-                check(bts_navigation_spatial_trace_many(
+                check(rgn_navigation_spatial_trace_many(
                           sources.data(), sources.size(), &request, &result)
                           == 0,
                       "multi trace");
@@ -141,7 +141,7 @@ void run() {
                 .halfAngleRadians(.5F)
                 .maximumResults(maximum);
         });
-        BtsConeCastQuery request = BTS_CONE_CAST_QUERY_INIT;
+        RgnConeCastQuery request = RGN_CONE_CAST_QUERY_INIT;
         request.origin = plugin_detail::convert(query.cone.origin);
         request.direction = plugin_detail::convert(query.cone.direction);
         request.length = query.cone.length;
@@ -158,8 +158,8 @@ void run() {
             check(expected.occupiedVoxels[i].volume == historical.occupiedVoxels[i].volume
                       && expected.occupiedVoxels[i].voxel == historical.occupiedVoxels[i].voxel,
                   "immutable overload preserves cell order");
-        BtsConeCastResult* result{};
-        check(bts_navigation_spatial_cone_many(sources.data(), sources.size(), &request, &result)
+        RgnConeCastResult* result{};
+        check(rgn_navigation_spatial_cone_many(sources.data(), sources.size(), &request, &result)
                   == 0,
               "multi cone");
         verifyCone(result, expected);
@@ -169,27 +169,27 @@ void run() {
         qualified.truncated = local.truncated;
         for (auto cell : local.occupiedVoxels)
             qualified.occupiedVoxels.push_back({a.volume->id(), cell});
-        check(bts_navigation_spatial_cone(&first, &request, &result) == 0, "single cone");
+        check(rgn_navigation_spatial_cone(&first, &request, &result) == 0, "single cone");
         verifyCone(result, qualified);
     }
-    BtsRaycastQuery ray = BTS_RAYCAST_QUERY_INIT;
-    BtsRaycastResult* hit{};
-    check(bts_navigation_spatial_trace_many(nullptr, 0, &ray, &hit) == 0, "empty sources");
+    RgnRaycastQuery ray = RGN_RAYCAST_QUERY_INIT;
+    RgnRaycastResult* hit{};
+    check(rgn_navigation_spatial_trace_many(nullptr, 0, &ray, &hit) == 0, "empty sources");
     const auto empty = NavigationMultiChunkRaycaster::trace(
         std::span<const std::shared_ptr<const Volume>>{}, {}, {});
     verifyRay(hit, empty, 0, {});
-    check(bts_navigation_spatial_trace_many(sources.data(), UINT64_MAX, &ray, &hit)
-                  == BTS_NAVIGATION_INVALID_ARGUMENT
+    check(rgn_navigation_spatial_trace_many(sources.data(), UINT64_MAX, &ray, &hit)
+                  == RGN_NAVIGATION_INVALID_ARGUMENT
               && !hit,
           "source count overflow");
     ray.collect_traversal = 2;
-    check(bts_navigation_spatial_trace(&first, &ray, &hit) == BTS_NAVIGATION_INVALID_ARGUMENT
+    check(rgn_navigation_spatial_trace(&first, &ray, &hit) == RGN_NAVIGATION_INVALID_ARGUMENT
               && !hit,
           "strict flags");
-    BtsConeCastQuery invalidCone = BTS_CONE_CAST_QUERY_INIT;
+    RgnConeCastQuery invalidCone = RGN_CONE_CAST_QUERY_INIT;
     invalidCone.direction = {0, 0, 0};
-    BtsConeCastResult* coneResult{};
-    check(bts_navigation_spatial_cone(&first, &invalidCone, &coneResult) == 0,
+    RgnConeCastResult* coneResult{};
+    check(rgn_navigation_spatial_cone(&first, &invalidCone, &coneResult) == 0,
           "invalid geometry native semantics");
     verifyCone(coneResult, {});
 }

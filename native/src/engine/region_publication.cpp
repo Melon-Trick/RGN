@@ -1,10 +1,10 @@
-#include <beyond_the_stars/engine/managed_navigation_provider.h>
-#include <beyond_the_stars/engine/navigation_engine_state.h>
-#include <beyond_the_stars/engine/navigation_engine_types.h>
-#include <beyond_the_stars/engine/region_publication.h>
-#include <beyond_the_stars/engine/session/navigation_service_state.h>
-#include <beyond_the_stars/framework/memory/reserve_capacity.h>
-#include <beyond_the_stars/framework/memory/retained_memory_budget.h>
+#include <rgn/engine/managed_navigation_provider.h>
+#include <rgn/engine/navigation_engine_state.h>
+#include <rgn/engine/navigation_engine_types.h>
+#include <rgn/engine/region_publication.h>
+#include <rgn/engine/session/navigation_service_state.h>
+#include <rgn/framework/memory/reserve_capacity.h>
+#include <rgn/framework/memory/retained_memory_budget.h>
 
 #include <memory>
 #include <mutex>
@@ -12,7 +12,7 @@
 #include <utility>
 #include <vector>
 
-namespace beyond_the_stars::engine_detail {
+namespace rgn::engine_detail {
 
 std::vector<NavigationRegionResult>
 RegionPublication::publish(NavigationEngineState& state,
@@ -78,4 +78,4 @@ RegionPublication::publish(NavigationEngineState& state,
     return {};
 }
 
-} // namespace beyond_the_stars::engine_detail
+} // namespace rgn::engine_detail

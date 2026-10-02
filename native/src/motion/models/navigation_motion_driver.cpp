@@ -1,15 +1,15 @@
-#include <beyond_the_stars/motion/models/motion_driver_target.h>
-#include <beyond_the_stars/motion/models/motion_model_validation.h>
-#include <beyond_the_stars/motion/models/navigation_motion_driver.h>
-#include <beyond_the_stars/motion/models/navigation_motion_model.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <rgn/motion/models/motion_driver_target.h>
+#include <rgn/motion/models/motion_model_validation.h>
+#include <rgn/motion/models/navigation_motion_driver.h>
+#include <rgn/motion/models/navigation_motion_model.h>
+#include <rgn/navigation/foundation/navigation_types.h>
 
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <stdexcept>
 
-namespace beyond_the_stars {
+namespace rgn {
 bool NavigationMotionDriverSettings::valid() const noexcept {
     return std::isfinite(horizon) && horizon >= .01F && horizon <= 2.F && predictionSteps >= 1
            && predictionSteps <= 16 && sweeps >= 1 && sweeps <= 4
@@ -206,4 +206,4 @@ NavigationMotionDriverResult driveMotionModel(const INavigationMotionModel& mode
                                             deltaTime)
         .result;
 }
-} // namespace beyond_the_stars
+} // namespace rgn

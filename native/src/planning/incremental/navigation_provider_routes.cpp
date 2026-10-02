@@ -1,8 +1,8 @@
-#include <beyond_the_stars/planning/core/query_capabilities.h>
-#include <beyond_the_stars/planning/core/query_interruption.h>
-#include <beyond_the_stars/planning/incremental/navigation_provider_graph.h>
-#include <beyond_the_stars/planning/incremental/navigation_provider_routes.h>
-#include <beyond_the_stars/world/topology/connectivity_snapshot.h>
+#include <rgn/planning/core/query_capabilities.h>
+#include <rgn/planning/core/query_interruption.h>
+#include <rgn/planning/incremental/navigation_provider_graph.h>
+#include <rgn/planning/incremental/navigation_provider_routes.h>
+#include <rgn/world/topology/connectivity_snapshot.h>
 
 #include <algorithm>
 #include <cstddef>
@@ -15,16 +15,16 @@
 #include <string>
 #include <utility>
 
-#include "beyond_the_stars/navigation/foundation/navigation_topology.h"
-#include "beyond_the_stars/navigation/foundation/navigation_types.h"
-#include "beyond_the_stars/planning/core/i_navigation_provider.h"
-#include "beyond_the_stars/planning/core/navigation_pathing_types.h"
-#include "beyond_the_stars/planning/core/query_options.h"
-#include "beyond_the_stars/planning/incremental/navigation_compute_backend.h"
-#include "beyond_the_stars/planning/incremental/navigation_incremental_routes.h"
-#include "beyond_the_stars/world/topology/navigation_connectivity_graph.h"
+#include "rgn/navigation/foundation/navigation_topology.h"
+#include "rgn/navigation/foundation/navigation_types.h"
+#include "rgn/planning/core/i_navigation_provider.h"
+#include "rgn/planning/core/navigation_pathing_types.h"
+#include "rgn/planning/core/query_options.h"
+#include "rgn/planning/incremental/navigation_compute_backend.h"
+#include "rgn/planning/incremental/navigation_incremental_routes.h"
+#include "rgn/world/topology/navigation_connectivity_graph.h"
 
-namespace beyond_the_stars {
+namespace rgn {
 struct NavigationProviderRoutes::Impl {
     std::shared_ptr<const INavigationProvider> provider;
     NavigationIncrementalSettings settings;
@@ -296,4 +296,4 @@ NavigationFlowField NavigationProviderRoutes::field(Vec3 goal, const QueryOption
         return {state.last, {}};
     }
 }
-} // namespace beyond_the_stars
+} // namespace rgn

@@ -1,4 +1,4 @@
-#include <beyond_the_stars/planning/incremental/navigation_incremental_routes.h>
+#include <rgn/planning/incremental/navigation_incremental_routes.h>
 
 #include <algorithm>
 #include <cmath>
@@ -15,13 +15,13 @@
 #include <vector>
 
 #include "../../tools/scene/obj_mesh.h"
-#include "beyond_the_stars/navigation/foundation/navigation_topology.h"
-#include "beyond_the_stars/navigation/foundation/navigation_types.h"
-#include "beyond_the_stars/planning/core/navigation_pathing_types.h"
-#include "beyond_the_stars/world/topology/navigation_connectivity_graph.h"
 #include "connectivity_corpus_support.h"
+#include "rgn/navigation/foundation/navigation_topology.h"
+#include "rgn/navigation/foundation/navigation_types.h"
+#include "rgn/planning/core/navigation_pathing_types.h"
+#include "rgn/world/topology/navigation_connectivity_graph.h"
 
-using namespace beyond_the_stars;
+using namespace rgn;
 namespace {
 void require(bool ok, const char* message) {
     if (!ok)
@@ -215,7 +215,7 @@ void corpus(const std::filesystem::path& file,
             const std::filesystem::path& output,
             IncrementalAlgorithm algorithm,
             ConnectivityCostMode costs) {
-    const auto mesh = bts_scene::readObj(file);
+    const auto mesh = rgn_scene::readObj(file);
     auto topology = topology_test::build(mesh.triangles);
     auto& nodes = topology.nodes;
     auto& portals = topology.portals;

@@ -1,5 +1,5 @@
-#include <beyond_the_stars/engine/navigation_engine.h>
-#include <beyond_the_stars/planning/coordination/navigation_congestion.h>
+#include <rgn/engine/navigation_engine.h>
+#include <rgn/planning/coordination/navigation_congestion.h>
 
 #include <array>
 #include <atomic>
@@ -10,12 +10,12 @@
 #include <stdexcept>
 #include <thread>
 
-#include "beyond_the_stars/motion/control/movement_controller.h"
-#include "beyond_the_stars/navigation/foundation/navigation_domain.h"
-#include "beyond_the_stars/planning/core/navigation_query_policy.h"
-#include "beyond_the_stars/world/geometry/trajectory_constraint.h"
+#include "rgn/motion/control/movement_controller.h"
+#include "rgn/navigation/foundation/navigation_domain.h"
+#include "rgn/planning/core/navigation_query_policy.h"
+#include "rgn/world/geometry/trajectory_constraint.h"
 
-using namespace beyond_the_stars;
+using namespace rgn;
 namespace {
 void require(bool ok, const char* message) {
     if (!ok)

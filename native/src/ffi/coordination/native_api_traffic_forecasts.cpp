@@ -1,25 +1,25 @@
-#include <beyond_the_stars/ffi/abi/structure_sizes.h>
-#include <beyond_the_stars/ffi/framework/transport/error_boundary.h>
-#include <beyond_the_stars/ffi/framework/transport/structure_access.h>
-#include <beyond_the_stars/framework/memory/retained_memory_budget.h>
-#include <beyond_the_stars/native_api.h>
-#if defined(BEYONDTHESTARS_HAS_GROUND)
-    #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
+#include <rgn/ffi/abi/structure_sizes.h>
+#include <rgn/ffi/framework/transport/error_boundary.h>
+#include <rgn/ffi/framework/transport/structure_access.h>
+#include <rgn/framework/memory/retained_memory_budget.h>
+#include <rgn/native_api.h>
+#if defined(RGN_HAS_GROUND)
+    #include <rgn/navigation/ground/ground_navigation_provider.h>
 #endif
-#include <beyond_the_stars/ffi/coordination/native_api_traffic_shared.h>
-#include <beyond_the_stars/ffi/framework/execution/native_api_execution_control.h>
-#include <beyond_the_stars/ffi/motion/motion_conversion.h>
-#include <beyond_the_stars/ffi/queries/policy_handles.h> // IWYU pragma: keep (opaque handle definition)
-#include <beyond_the_stars/ffi/world/vector_conversion.h>
-#include <beyond_the_stars/motion/control/movement_controller.h>
-#include <beyond_the_stars/motion/control/navigation_traffic_arbitration.h>
-#include <beyond_the_stars/motion/trajectory/motion_plan.h>
-#include <beyond_the_stars/motion/trajectory/navigation_trajectory.h>
-#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
-#include <beyond_the_stars/planning/coordination/navigation_reservations.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/planning/core/query_interruption.h>
-#include <beyond_the_stars/world/geometry/trajectory_constraint.h>
+#include <rgn/ffi/coordination/native_api_traffic_shared.h>
+#include <rgn/ffi/framework/execution/native_api_execution_control.h>
+#include <rgn/ffi/motion/motion_conversion.h>
+#include <rgn/ffi/queries/policy_handles.h> // IWYU pragma: keep (opaque handle definition)
+#include <rgn/ffi/world/vector_conversion.h>
+#include <rgn/motion/control/movement_controller.h>
+#include <rgn/motion/control/navigation_traffic_arbitration.h>
+#include <rgn/motion/trajectory/motion_plan.h>
+#include <rgn/motion/trajectory/navigation_trajectory.h>
+#include <rgn/navigation/foundation/navigation_domain.h>
+#include <rgn/planning/coordination/navigation_reservations.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/query_interruption.h>
+#include <rgn/world/geometry/trajectory_constraint.h>
 
 #include <array>
 #include <cstddef>
@@ -28,48 +28,48 @@
 #include <optional>
 #include <string_view>
 #include <vector>
-using namespace beyond_the_stars;
-using namespace beyond_the_stars::ffi_detail;
-BtsNavigationStatus BTS_NATIVE_CALL
-bts_traffic_compare_forecasts(const BtsTrafficForecast* current,
-                              const BtsTrafficForecast* candidate,
-                              const BtsNavigationQueryPolicy* traffic,
-                              const BtsTrafficSettings* settings,
-                              const BtsExecutionControl* execution,
-                              BtsTrafficInfo* output) {
+using namespace rgn;
+using namespace rgn::ffi_detail;
+RgnNavigationStatus RGN_NATIVE_CALL
+rgn_traffic_compare_forecasts(const RgnTrafficForecast* current,
+                              const RgnTrafficForecast* candidate,
+                              const RgnNavigationQueryPolicy* traffic,
+                              const RgnTrafficSettings* settings,
+                              const RgnExecutionControl* execution,
+                              RgnTrafficInfo* output) {
     const auto config = trafficSettings(settings);
     const auto control = executionControl(execution);
     if (!config || !control || !traffic || !traffic->value
         || !validStructure(output, sizeof(*output)))
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid traffic forecast comparison");
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid traffic forecast comparison");
     const std::array inputs{current, candidate};
     std::size_t bytes{};
     for (const auto* input : inputs) {
         if (!validStructure(input, sizeof(*input)) || input->reserved
-            || input->path_status > BTS_PATH_TIMED_OUT || !input->schedule
+            || input->path_status > RGN_PATH_TIMED_OUT || !input->schedule
             || input->schedule->point_offset || input->schedule->point_count != input->point_count
             || !validStructure(&input->schedule->terminal, movementStateSize)
             || (input->point_count && !input->points) || (input->stamp_count && !input->stamps)
-            || (input->path_status == BTS_PATH_SUCCESS
+            || (input->path_status == RGN_PATH_SUCCESS
                 && (input->point_count < 2 || input->stamp_count != input->point_count - 1))
-            || (input->path_status != BTS_PATH_SUCCESS
+            || (input->path_status != RGN_PATH_SUCCESS
                 && (input->point_count || input->stamp_count)))
-            return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid traffic forecast buffers");
+            return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid traffic forecast buffers");
         if (input->point_count > config->maximumForecastSteps + 2
             || input->schedule->steps > config->maximumForecastSteps)
-            return fail(BTS_NAVIGATION_BUDGET_EXCEEDED, "traffic forecast work budget");
+            return fail(RGN_NAVIGATION_BUDGET_EXCEEDED, "traffic forecast work budget");
         constexpr auto perPoint = sizeof(NavigationTimedPoint) + sizeof(TrajectoryConstraintStamp);
         if (input->point_count > (std::numeric_limits<std::size_t>::max() - bytes) / perPoint)
-            return fail(BTS_NAVIGATION_BUDGET_EXCEEDED, "traffic forecast storage overflow");
+            return fail(RGN_NAVIGATION_BUDGET_EXCEEDED, "traffic forecast storage overflow");
         bytes += static_cast<std::size_t>(input->point_count) * perPoint;
     }
-    return protect([&]() -> BtsNavigationStatus {
+    return protect([&]() -> RgnNavigationStatus {
         NavigationTrafficResult result;
         result.decision = NavigationTrafficDecision::failed;
         result.status = query_detail::interruptionStatus(*control);
         if (result.status != PathStatus::success) {
             copyTraffic(result, *output);
-            return BTS_NAVIGATION_SUCCESS;
+            return RGN_NAVIGATION_SUCCESS;
         }
         std::optional<RetainedMemoryBudget::Reservation> memory;
         if (control->memoryBudget) {
@@ -77,7 +77,7 @@ bts_traffic_compare_forecasts(const BtsTrafficForecast* current,
             if (!memory) {
                 result.status = PathStatus::budgetExceeded;
                 copyTraffic(result, *output);
-                return BTS_NAVIGATION_SUCCESS;
+                return RGN_NAVIGATION_SUCCESS;
             }
         }
         std::array<NavigationMotionSchedule, 2> schedules;
@@ -94,10 +94,10 @@ bts_traffic_compare_forecasts(const BtsTrafficForecast* current,
                 result.status = query_detail::interruptionStatus(*control);
                 if (result.status != PathStatus::success) {
                     copyTraffic(result, *output);
-                    return BTS_NAVIGATION_SUCCESS;
+                    return RGN_NAVIGATION_SUCCESS;
                 }
                 if (input.points[i].reserved)
-                    return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid timed point padding");
+                    return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid timed point padding");
                 schedule.points.push_back(
                     {convert(input.points[i].position), input.points[i].seconds});
                 if (i < input.stamp_count)
@@ -113,6 +113,6 @@ bts_traffic_compare_forecasts(const BtsTrafficForecast* current,
             *config,
             *control);
         copyTraffic(result, *output);
-        return BTS_NAVIGATION_SUCCESS;
+        return RGN_NAVIGATION_SUCCESS;
     });
 }

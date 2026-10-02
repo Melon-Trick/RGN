@@ -1,12 +1,12 @@
-#include <beyond_the_stars/motion/actions/navigation_action_trajectory.h>
-#include <beyond_the_stars/motion/actions/navigation_reserved_action.h>
-#include <beyond_the_stars/motion/control/movement_controller.h>
-#include <beyond_the_stars/motion/control/navigation_reservation_execution.h>
-#include <beyond_the_stars/planning/coordination/navigation_reservations.h>
+#include <rgn/motion/actions/navigation_action_trajectory.h>
+#include <rgn/motion/actions/navigation_reserved_action.h>
+#include <rgn/motion/control/movement_controller.h>
+#include <rgn/motion/control/navigation_reservation_execution.h>
+#include <rgn/planning/coordination/navigation_reservations.h>
 
 #include <cmath>
 
-namespace beyond_the_stars {
+namespace rgn {
 NavigationReservedAction executeReservedAction(const NavigationActionTrajectory& trajectory,
                                                float elapsedSeconds,
                                                const NavigationReservationExecution& execution,
@@ -41,4 +41,4 @@ NavigationReservedAction executeReservedAction(const NavigationActionTrajectory&
         result.step = next;
     return result;
 }
-} // namespace beyond_the_stars
+} // namespace rgn

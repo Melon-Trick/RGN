@@ -1,8 +1,8 @@
-#include <beyond_the_stars/engine/world/navigation_modifier_system.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/planning/core/navigation_query_policy.h>
-#include <beyond_the_stars/world/volume/volume.h>
+#include <rgn/engine/world/navigation_modifier_system.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/navigation_query_policy.h>
+#include <rgn/world/volume/volume.h>
 
 #include <algorithm>
 #include <cmath>
@@ -16,7 +16,7 @@
 #include <utility>
 #include <vector>
 
-namespace beyond_the_stars {
+namespace rgn {
 namespace {
 
 Aabb segmentBounds(Vec3 first, Vec3 second) noexcept {
@@ -274,4 +274,4 @@ void NavigationModifierSystem::recordChange(Aabb bounds) {
                            + static_cast<std::ptrdiff_t>(changes_.size() - maximumChangeHistory_));
 }
 
-} // namespace beyond_the_stars
+} // namespace rgn

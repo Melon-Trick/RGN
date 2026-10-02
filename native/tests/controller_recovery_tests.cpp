@@ -1,16 +1,16 @@
 #include "controller_recovery_tests.h"
 
-#include <beyond_the_stars/motion/agent/agent_profile.h>
-#include <beyond_the_stars/motion/constraints/kinematic_velocity_bounds.h>
-#include <beyond_the_stars/motion/control/controller_intent_access.h>
-#include <beyond_the_stars/motion/control/kinematic_position.h>
-#include <beyond_the_stars/motion/control/movement_controller.h>
-#include <beyond_the_stars/motion/control/navigation_motion_schedule.h>
-#include <beyond_the_stars/motion/trajectory/motion_plan.h>
-#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/world/geometry/trajectory_constraint.h>
+#include <rgn/motion/agent/agent_profile.h>
+#include <rgn/motion/constraints/kinematic_velocity_bounds.h>
+#include <rgn/motion/control/controller_intent_access.h>
+#include <rgn/motion/control/kinematic_position.h>
+#include <rgn/motion/control/movement_controller.h>
+#include <rgn/motion/control/navigation_motion_schedule.h>
+#include <rgn/motion/trajectory/motion_plan.h>
+#include <rgn/navigation/foundation/navigation_domain.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/world/geometry/trajectory_constraint.h>
 
 #include <algorithm>
 #include <array>
@@ -19,7 +19,7 @@
 #include <memory>
 
 namespace {
-using namespace beyond_the_stars;
+using namespace rgn;
 class HalfSpaceSupport final : public TrajectoryConstraint {
 public:
     HalfSpaceSupport(Vec3 normal, float limit) : normal_(normal), limit_(limit) {}

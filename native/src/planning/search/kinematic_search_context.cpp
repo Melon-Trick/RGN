@@ -1,15 +1,15 @@
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/core/navigation_query_observer.h> // IWYU pragma: keep
-#include <beyond_the_stars/planning/search/kinematic_search_context.h>
-#include <beyond_the_stars/planning/search/kinematic_state.h>
-#include <beyond_the_stars/planning/search/search_cost.h>
-#include <beyond_the_stars/planning/search/search_frontier_order.h>
-#include <beyond_the_stars/world/volume/volume.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/navigation_query_observer.h> // IWYU pragma: keep
+#include <rgn/planning/search/kinematic_search_context.h>
+#include <rgn/planning/search/kinematic_state.h>
+#include <rgn/planning/search/search_cost.h>
+#include <rgn/planning/search/search_frontier_order.h>
+#include <rgn/world/volume/volume.h>
 
 #include <algorithm>
 #include <cmath>
 
-namespace beyond_the_stars::pathfinding_detail {
+namespace rgn::pathfinding_detail {
 
 KinematicSearchContext makeKinematicSearchContext(const PreparedPathQuery& query) {
     KinematicSearchContext context(query.scratch);
@@ -83,4 +83,4 @@ void relaxKinematicState(const PreparedPathQuery& query,
         {pathCost + query.options.search.heuristicWeight * estimatedRemaining, pathCost, state});
 }
 
-} // namespace beyond_the_stars::pathfinding_detail
+} // namespace rgn::pathfinding_detail

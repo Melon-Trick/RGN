@@ -1,15 +1,15 @@
-#include <beyond_the_stars/engine/plugins/navigation_plugin_host.h>
-#include <beyond_the_stars/engine/plugins/plugin_query_configuration.h>
-#include <beyond_the_stars/engine/registry/navigation_motion_model_registry.h>
-#include <beyond_the_stars/engine/registry/navigation_planner_registry.h>
-#include <beyond_the_stars/engine/registry/navigation_policy_registries.h>
-#include <beyond_the_stars/engine/registry/navigation_provider_registry.h>
-#include <beyond_the_stars/motion/actions/navigation_action_system.h>
-#include <beyond_the_stars/planning/core/i_navigation_provider.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/planning/core/navigation_query_policy.h>
-#include <beyond_the_stars/planning/core/query_capabilities.h>
-#include <beyond_the_stars/planning/core/query_options.h>
+#include <rgn/engine/plugins/navigation_plugin_host.h>
+#include <rgn/engine/plugins/plugin_query_configuration.h>
+#include <rgn/engine/registry/navigation_motion_model_registry.h>
+#include <rgn/engine/registry/navigation_planner_registry.h>
+#include <rgn/engine/registry/navigation_policy_registries.h>
+#include <rgn/engine/registry/navigation_provider_registry.h>
+#include <rgn/motion/actions/navigation_action_system.h>
+#include <rgn/planning/core/i_navigation_provider.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/navigation_query_policy.h>
+#include <rgn/planning/core/query_capabilities.h>
+#include <rgn/planning/core/query_options.h>
 
 #include <cstdint>
 #include <cstdlib>
@@ -27,7 +27,7 @@ bool require(bool condition, const char* message) {
 } // namespace
 
 int main(int argc, char** argv) {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     if (argc != 3 && argc != 4)
         return EXIT_FAILURE;
     NavigationPlannerRegistry planners;

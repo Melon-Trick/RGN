@@ -1,12 +1,12 @@
-#include <beyond_the_stars/motion/trajectory/smoothing_algorithms.h>
+#include <rgn/motion/trajectory/smoothing_algorithms.h>
 
 #include <cstddef>
 #include <utility>
 #include <vector>
 
-#include "beyond_the_stars/motion/trajectory/smoothing_mode.h"
-#include "beyond_the_stars/navigation/foundation/navigation_types.h"
-namespace beyond_the_stars::trajectory_detail {
+#include "rgn/motion/trajectory/smoothing_mode.h"
+#include "rgn/navigation/foundation/navigation_types.h"
+namespace rgn::trajectory_detail {
 Tangents
 localTangents(const std::vector<Vec3>& points, float tangentScale, InteriorTangent interior) {
     Tangents result(points.size());
@@ -28,4 +28,4 @@ localTangents(const std::vector<Vec3>& points, float tangentScale, InteriorTange
 Tangents curveTangents(const std::vector<Vec3>& points, SmoothingCurve curve, float tangentScale) {
     return curveAlgorithm(curve).tangents(points, tangentScale);
 }
-} // namespace beyond_the_stars::trajectory_detail
+} // namespace rgn::trajectory_detail

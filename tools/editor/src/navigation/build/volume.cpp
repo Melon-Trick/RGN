@@ -1,17 +1,17 @@
-#include <beyond_the_stars/navigation/providers/volume_navigation_provider.h>
-#include <beyond_the_stars/world/geometry/triangle_soup.h>
-#include <beyond_the_stars/world/volume/volume_builder.h>
+#include <rgn/navigation/providers/volume_navigation_provider.h>
+#include <rgn/world/geometry/triangle_soup.h>
+#include <rgn/world/volume/volume_builder.h>
 
 #include <chrono>
 
-#include <bts_editor/timing.h>
+#include <rgn_editor/timing.h>
 
-#include "beyond_the_stars/navigation/foundation/navigation_domain.h"
-#include "beyond_the_stars/world/volume/volume_build_settings.h"
 #include "build_work.h"
+#include "rgn/navigation/foundation/navigation_domain.h"
+#include "rgn/world/volume/volume_build_settings.h"
 
-namespace bts_editor::build_detail {
-using namespace beyond_the_stars;
+namespace rgn_editor::build_detail {
+using namespace rgn;
 bool BuildWork::volume() {
     if (!uses(navigation_domains::volume))
         return true;
@@ -35,4 +35,4 @@ void BuildWork::inspect() {
         result.state.groundInspection = result.state.ground->inspect(input.inspection);
     result.metrics.debugMs = elapsedMilliseconds(debugStarted);
 }
-} // namespace bts_editor::build_detail
+} // namespace rgn_editor::build_detail

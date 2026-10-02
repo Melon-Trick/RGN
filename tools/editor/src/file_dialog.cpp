@@ -8,9 +8,9 @@
 #include <string_view>
 #include <vector>
 
-#include <bts_editor/file_dialog.h>
+#include <rgn_editor/file_dialog.h>
 
-namespace bts_editor {
+namespace rgn_editor {
 std::filesystem::path pathFromUtf8(std::string_view value) {
     return {std::u8string(value.begin(), value.end())};
 }
@@ -68,4 +68,4 @@ std::optional<FileSelection> FileDialog::poll() {
     }
     return std::nullopt;
 }
-} // namespace bts_editor
+} // namespace rgn_editor

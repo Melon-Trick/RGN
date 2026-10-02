@@ -1,20 +1,20 @@
 # Third-party notices
 
-BeyondTheStars is distributed as one source tree and two public CMake products: the native C++
+RGN is distributed as one source tree and two public CMake products: the native C++
 library and its stable C ABI. Private object modules enforce internal boundaries without becoming
 consumer dependencies. The components below are integrated source, not public package dependencies,
 submodules, nested repositories or runtime downloads.
 
 ## Foundation
 
-BeyondTheStars started from the portable conversion of
+RGN started from the portable conversion of
 [darbycostello/Nav3D](https://github.com/darbycostello/Nav3D), branch/tag `v2.0`,
 commit `e678569` (MIT). Its sparse-volume algorithms, pathfinding responsibilities
 and test scenarios were retained while Unreal Engine modules, reflection,
 actors, assets, rendering components and generated glue were removed.
 
 The current product-facing API, file names and architecture are owned by
-BeyondTheStars. The upstream name is retained here for provenance and in
+RGN. The upstream name is retained here for provenance and in
 legally required notices or stable serialized-format markers only.
 
 ## Integrated kernel source
@@ -27,7 +27,7 @@ legally required notices or stable serialized-format markers only.
 | `navigation/spatial` | [libmorton](https://github.com/Forceflow/libmorton), inherited through the foundation snapshot | foundation revision above | MIT |
 
 These implementations are private kernel source: they are built, profiled and evolved inside the
-BeyondTheStars architecture rather than loaded as extension points. That technical ownership does
+RGN architecture rather than loaded as extension points. That technical ownership does
 not alter source provenance. The corresponding licence texts are centralized in `native/licenses`. Installation is conditional:
 a package receives only the notices for integrated source actually linked by its selected features.
 Only the library code and currently required notices are
@@ -83,7 +83,7 @@ The reciprocal-avoidance implementation retains the original 2008 copyright of t
 of North Carolina at Chapel Hill. Its original authors are Jur van den Berg,
 Stephen J. Guy, Jamie Snape, Ming C. Lin and Dinesh Manocha. The upstream
 project page is <https://gamma.cs.unc.edu/RVO2/> and its historical bug-report
-contact is `geom@cs.unc.edu`. BeyondTheStars-modified files carry a compact
+contact is `geom@cs.unc.edu`. RGN-modified files carry a compact
 SPDX notice and an explicit modification statement; the complete Apache-2.0
 text remains in `native/licenses/AVOIDANCE_LICENSE`.
 

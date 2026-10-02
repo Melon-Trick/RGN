@@ -1,23 +1,23 @@
-#include <beyond_the_stars/framework/memory/budget_memory_resource.h>
-#include <beyond_the_stars/framework/memory/retained_memory_budget.h>
-#include <beyond_the_stars/motion/control/navigation_reservation_cbs_settings.h>
-#include <beyond_the_stars/motion/control/navigation_reservation_recovery.h>
-#include <beyond_the_stars/motion/control/reservation_candidate_validation.h>
-#include <beyond_the_stars/motion/control/reservation_cbs_control.h>
-#include <beyond_the_stars/motion/control/reservation_cbs_option_domain.h>
-#include <beyond_the_stars/motion/control/reservation_cbs_relative_domain.h>
-#include <beyond_the_stars/motion/control/reservation_cbs_scheduler.h>
-#include <beyond_the_stars/motion/control/reservation_cbs_search.h>
-#include <beyond_the_stars/motion/control/reservation_departure_search.h>
-#include <beyond_the_stars/motion/control/reservation_relative_conflicts.h>
-#include <beyond_the_stars/navigation/foundation/distance.h>
-#include <beyond_the_stars/planning/coordination/navigation_reservations.h>
-#include <beyond_the_stars/planning/coordination/reservation_conflict_cache.h>
-#include <beyond_the_stars/planning/coordination/reservation_contact_band.h>
-#include <beyond_the_stars/planning/coordination/reservation_trajectory_index.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/planning/core/query_failure.h>
-#include <beyond_the_stars/planning/core/query_options.h>
+#include <rgn/framework/memory/budget_memory_resource.h>
+#include <rgn/framework/memory/retained_memory_budget.h>
+#include <rgn/motion/control/navigation_reservation_cbs_settings.h>
+#include <rgn/motion/control/navigation_reservation_recovery.h>
+#include <rgn/motion/control/reservation_candidate_validation.h>
+#include <rgn/motion/control/reservation_cbs_control.h>
+#include <rgn/motion/control/reservation_cbs_option_domain.h>
+#include <rgn/motion/control/reservation_cbs_relative_domain.h>
+#include <rgn/motion/control/reservation_cbs_scheduler.h>
+#include <rgn/motion/control/reservation_cbs_search.h>
+#include <rgn/motion/control/reservation_departure_search.h>
+#include <rgn/motion/control/reservation_relative_conflicts.h>
+#include <rgn/navigation/foundation/distance.h>
+#include <rgn/planning/coordination/navigation_reservations.h>
+#include <rgn/planning/coordination/reservation_conflict_cache.h>
+#include <rgn/planning/coordination/reservation_contact_band.h>
+#include <rgn/planning/coordination/reservation_trajectory_index.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/query_failure.h>
+#include <rgn/planning/core/query_options.h>
 
 #include <algorithm>
 #include <cmath>
@@ -33,12 +33,12 @@
 #include <utility>
 #include <vector>
 
-#include "beyond_the_stars/motion/control/navigation_reservation_catalog.h"
-#include "beyond_the_stars/motion/control/reservation_candidate_view.h"
-#include "beyond_the_stars/motion/control/reservation_delay_bands.h"
-#include "beyond_the_stars/motion/control/reservation_departure_options.h"
+#include "rgn/motion/control/navigation_reservation_catalog.h"
+#include "rgn/motion/control/reservation_candidate_view.h"
+#include "rgn/motion/control/reservation_delay_bands.h"
+#include "rgn/motion/control/reservation_departure_options.h"
 
-namespace beyond_the_stars {
+namespace rgn {
 namespace {
 using Failure = query_detail::QueryFailure;
 // Samples each admitted PMR allocation before vector growth releases old storage.
@@ -448,4 +448,4 @@ NavigationReservationRecovery coordination_detail::ReservationCbsScheduler::prev
     result.conflict = {};
     return result;
 }
-} // namespace beyond_the_stars
+} // namespace rgn

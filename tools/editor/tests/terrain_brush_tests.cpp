@@ -1,4 +1,4 @@
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <rgn/navigation/foundation/navigation_types.h>
 
 #include <algorithm>
 #include <array>
@@ -11,13 +11,13 @@
 #include <stdexcept>
 #include <vector>
 
-#include <bts_editor/scene/terrain/terrain_brush.h>
+#include <rgn_editor/scene/terrain/terrain_brush.h>
 
 #include "assertions.h"
 
 namespace {
-using namespace bts_editor;
-using namespace beyond_the_stars;
+using namespace rgn_editor;
+using namespace rgn;
 using editor_tests::require;
 
 std::vector<Triangle> grid(float scale) {

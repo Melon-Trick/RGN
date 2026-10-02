@@ -1,12 +1,12 @@
-#include <beyond_the_stars/engine/events/navigation_event_stream.h>
-#include <beyond_the_stars/engine/registry/navigation_planner_registry.h>
-#include <beyond_the_stars/engine/registry/navigation_registry_handles.h>
-#include <beyond_the_stars/engine/registry/registry_event_emitter.h>
-#include <beyond_the_stars/framework/registry/slot_registry.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/planning/core/navigation_planner.h>
-#include <beyond_the_stars/planning/core/query_options.h>
+#include <rgn/engine/events/navigation_event_stream.h>
+#include <rgn/engine/registry/navigation_planner_registry.h>
+#include <rgn/engine/registry/navigation_registry_handles.h>
+#include <rgn/engine/registry/registry_event_emitter.h>
+#include <rgn/framework/registry/slot_registry.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/navigation_planner.h>
+#include <rgn/planning/core/query_options.h>
 
 #include <cstddef>
 #include <memory>
@@ -14,7 +14,7 @@
 #include <string>
 #include <utility>
 
-namespace beyond_the_stars {
+namespace rgn {
 namespace {
 
 PathResult executeVolumePlanner(
@@ -94,4 +94,4 @@ void NavigationPlannerRegistry::clear() {
     registry_detail::clearAndNotify(impl_->entries, impl_->events, NavigationRegistryKind::planner);
 }
 
-} // namespace beyond_the_stars
+} // namespace rgn

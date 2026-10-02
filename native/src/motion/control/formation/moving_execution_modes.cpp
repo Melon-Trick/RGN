@@ -1,11 +1,11 @@
-#include <beyond_the_stars/framework/dispatch/static_algorithm_table.h>
-#include <beyond_the_stars/motion/control/moving_formation_work.h>
+#include <rgn/framework/dispatch/static_algorithm_table.h>
+#include <rgn/motion/control/moving_formation_work.h>
 
 #include <array>
 #include <utility>
 
-#include "beyond_the_stars/motion/control/navigation_moving_formation.h"
-namespace beyond_the_stars::moving_formation_detail {
+#include "rgn/motion/control/navigation_moving_formation.h"
+namespace rgn::moving_formation_detail {
 namespace {
 constexpr foundation_detail::StaticAlgorithmTable modes{
     std::array{std::pair{NavigationMovingFormationExecution::restAtKnots, &executeStopped},
@@ -15,4 +15,4 @@ Executor executor(NavigationMovingFormationExecution mode) noexcept {
     const auto* found = modes.find(mode);
     return found ? *found : nullptr;
 }
-} // namespace beyond_the_stars::moving_formation_detail
+} // namespace rgn::moving_formation_detail

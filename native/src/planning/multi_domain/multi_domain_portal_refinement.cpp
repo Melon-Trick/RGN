@@ -1,12 +1,12 @@
-#include <beyond_the_stars/framework/memory/budget_allocator.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/foundation/planar_orientation.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/planning/core/query_options.h>
-#include <beyond_the_stars/planning/multi_domain/multi_domain_graph.h>
-#include <beyond_the_stars/planning/multi_domain/multi_domain_portal_refinement.h>
-#include <beyond_the_stars/planning/multi_domain/multi_domain_route_search.h>
-#include <beyond_the_stars/world/topology/navigation_transition_portal.h>
+#include <rgn/framework/memory/budget_allocator.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/navigation/foundation/planar_orientation.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/query_options.h>
+#include <rgn/planning/multi_domain/multi_domain_graph.h>
+#include <rgn/planning/multi_domain/multi_domain_portal_refinement.h>
+#include <rgn/planning/multi_domain/multi_domain_route_search.h>
+#include <rgn/world/topology/navigation_transition_portal.h>
 
 #include <algorithm>
 #include <chrono>
@@ -16,7 +16,7 @@
 #include <span>
 #include <utility>
 
-namespace beyond_the_stars::multi_domain_detail {
+namespace rgn::multi_domain_detail {
 namespace {
 
 // Numerical endpoint equality only: never a radius for joining disconnected surfaces.
@@ -249,4 +249,4 @@ void refinePortalRoute(const MultiDomainGraph& graph,
     }
 }
 
-} // namespace beyond_the_stars::multi_domain_detail
+} // namespace rgn::multi_domain_detail

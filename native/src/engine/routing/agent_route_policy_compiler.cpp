@@ -1,10 +1,10 @@
-#include <beyond_the_stars/engine/routing/agent_route_planner.h>
-#include <beyond_the_stars/engine/routing/agent_route_policy_compiler.h>
+#include <rgn/engine/routing/agent_route_planner.h>
+#include <rgn/engine/routing/agent_route_policy_compiler.h>
 
 #include <algorithm>
 #include <utility>
 
-namespace beyond_the_stars::runtime_detail {
+namespace rgn::runtime_detail {
 
 AgentRoutePolicyCompilation AgentRoutePolicyCompiler::compile(const AgentRouteQuery& query) {
     if (!query.agent.valid() || !query.start.finite() || !query.goal.finite()
@@ -23,4 +23,4 @@ AgentRoutePolicyCompilation AgentRoutePolicyCompiler::compile(const AgentRouteQu
     return {std::move(compiled), {}};
 }
 
-} // namespace beyond_the_stars::runtime_detail
+} // namespace rgn::runtime_detail

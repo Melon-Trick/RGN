@@ -1,19 +1,19 @@
 #pragma once
-#include <bts_editor/scene/scene_io.h>
 #include <cmath>
 #include <filesystem>
 #include <stdexcept>
 
-#include <bts_editor/actors/body.h>
-#include <bts_editor/actors/behavior/behavior.h>
-#include <bts_editor/scene/document.h>
-#include <bts_editor/runner.h>
+#include <rgn_editor/actors/behavior/behavior.h>
+#include <rgn_editor/actors/body.h>
+#include <rgn_editor/runner.h>
+#include <rgn_editor/scene/document.h>
+#include <rgn_editor/scene/scene_io.h>
 
 #include "assertions.h"
 
 namespace editor_tests {
 inline void behaviorContracts(const std::filesystem::path& output = {}) {
-    using namespace bts_editor;
+    using namespace rgn_editor;
     for (const auto kind : {BehaviorKind::once,
                             BehaviorKind::pingPong,
                             BehaviorKind::patrol,
@@ -64,7 +64,7 @@ inline void behaviorContracts(const std::filesystem::path& output = {}) {
                     "repeat program did not finish two cycles");
         require(runner.reset(document) && runner.actors().front().completedLegs == 0,
                 "reset did not clear behavior progress");
-        const auto path = std::filesystem::temp_directory_path() / "bts-editor-behavior.json";
+        const auto path = std::filesystem::temp_directory_path() / "rgn-editor-behavior.json";
         saveDocument(document, path);
         const auto loaded = loadDocument(path);
         require(loaded.actors.front().behavior.kind == kind
@@ -126,8 +126,8 @@ inline void behaviorContracts(const std::filesystem::path& output = {}) {
         document.procedural.terrain.amplitude = 0;
         document.generate();
         auto& definition = document.actors.front();
-        definition.navigationDomain = beyond_the_stars::navigation_domains::volume;
-        definition.profile.domains = {beyond_the_stars::navigation_domains::volume};
+        definition.navigationDomain = rgn::navigation_domains::volume;
+        definition.profile.domains = {rgn::navigation_domains::volume};
         definition.body = body;
         const auto height =
             bodyClearanceRadius(body, definition.profile.radius, definition.profile.height, false)

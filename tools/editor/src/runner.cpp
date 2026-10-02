@@ -4,14 +4,14 @@
 #include <exception>
 #include <memory>
 
-#include <bts_editor/reporting/run_report.h>
-#include <bts_editor/runner.h>
-#include <bts_editor/runner_continuation.h>
+#include <rgn_editor/reporting/run_report.h>
+#include <rgn_editor/runner.h>
+#include <rgn_editor/runner_continuation.h>
 
-#include "bts_editor/scene/document.h"
+#include "rgn_editor/scene/document.h"
 
-namespace bts_editor {
-using namespace beyond_the_stars;
+namespace rgn_editor {
+using namespace rgn;
 namespace {
 using Clock = std::chrono::steady_clock;
 } // namespace
@@ -76,4 +76,4 @@ bool Runner::stepFrame(const Document& document) {
     return finishActorFrame(document, started);
 }
 
-} // namespace bts_editor
+} // namespace rgn_editor

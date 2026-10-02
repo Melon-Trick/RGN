@@ -34,7 +34,7 @@ class PolicyTests(unittest.TestCase):
         self.assertEqual(full["metrics"], core["metrics"])
         self.assertIn("streaming", full["checks"])
         self.assertEqual(core["checks"], {})
-        self.assertEqual(core["build"]["required_cache"]["BEYONDTHESTARS_NATIVE_ENABLE_GROUND"], "OFF")
+        self.assertEqual(core["build"]["required_cache"]["RGN_NATIVE_ENABLE_GROUND"], "OFF")
         self.assertFalse(any("ground" in p for p in core["tests"]["required_patterns"]))
 
     def test_invalid_policies_fail_closed(self):

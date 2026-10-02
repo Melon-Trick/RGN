@@ -1,10 +1,10 @@
 
-#include <beyond_the_stars/motion/avoidance/avoidance_motion.h>
-#include <beyond_the_stars/motion/avoidance/intents/intent_preparation.h>
-#include <beyond_the_stars/motion/avoidance/intents/motion_intent_runtime.h>
-#include <beyond_the_stars/motion/avoidance/local_avoidance.h>
-#include <beyond_the_stars/motion/avoidance/local_avoidance_state.h>
-#include <beyond_the_stars/motion/avoidance/physical_avoidance_intents.h>
+#include <rgn/motion/avoidance/avoidance_motion.h>
+#include <rgn/motion/avoidance/intents/intent_preparation.h>
+#include <rgn/motion/avoidance/intents/motion_intent_runtime.h>
+#include <rgn/motion/avoidance/local_avoidance.h>
+#include <rgn/motion/avoidance/local_avoidance_state.h>
+#include <rgn/motion/avoidance/physical_avoidance_intents.h>
 
 #include <algorithm>
 #include <cstddef>
@@ -14,10 +14,10 @@
 #include <span>
 #include <utility>
 
-#include "beyond_the_stars/motion/avoidance/prepared_avoidance_intents.h"
-#include "beyond_the_stars/planning/core/navigation_pathing_types.h"
+#include "rgn/motion/avoidance/prepared_avoidance_intents.h"
+#include "rgn/planning/core/navigation_pathing_types.h"
 
-namespace beyond_the_stars {
+namespace rgn {
 class LocalAvoidanceSystem::LocalIntentRuntime final : public avoidance_detail::IntentRuntime {
 public:
     explicit LocalIntentRuntime(Implementation& state) : state_(state) {}
@@ -167,4 +167,4 @@ LocalAvoidanceSystem::finishIntentStep(PreparedAvoidanceIntents& work,
     LocalIntentRuntime runtime(*implementation_);
     return implementation_->intents.finish(*work.work_, runtime, sources, settings);
 }
-} // namespace beyond_the_stars
+} // namespace rgn

@@ -1,13 +1,13 @@
-#include <beyond_the_stars/engine/session/navigation_service.h>
-#include <beyond_the_stars/motion/actions/navigation_action_system.h>
-#include <beyond_the_stars/motion/control/movement_controller.h>
-#include <beyond_the_stars/navigation/foundation/navigation_action.h>
-#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
-#include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
-#include <beyond_the_stars/planning/core/navigation_domain_route.h>
-#include <beyond_the_stars/planning/core/navigation_domain_transition.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/planning/core/query_options.h>
+#include <rgn/engine/session/navigation_service.h>
+#include <rgn/motion/actions/navigation_action_system.h>
+#include <rgn/motion/control/movement_controller.h>
+#include <rgn/navigation/foundation/navigation_action.h>
+#include <rgn/navigation/foundation/navigation_domain.h>
+#include <rgn/navigation/ground/ground_navigation_provider.h>
+#include <rgn/planning/core/navigation_domain_route.h>
+#include <rgn/planning/core/navigation_domain_transition.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/query_options.h>
 
 #include <algorithm>
 #include <cmath>
@@ -18,16 +18,16 @@
 #include <utility>
 #include <vector>
 
-#include <bts_editor/action_session.h>
-#include <bts_editor/actors/body.h>
+#include <rgn_editor/action_session.h>
+#include <rgn_editor/actors/body.h>
 
-#include "bts_editor/action_trajectory.h"
-#include "bts_editor/body_audit.h"
-#include "bts_editor/scene/document.h"
-#include "bts_editor/geometry/scene_object.h"
+#include "rgn_editor/action_trajectory.h"
+#include "rgn_editor/body_audit.h"
+#include "rgn_editor/geometry/scene_object.h"
+#include "rgn_editor/scene/document.h"
 
-namespace bts_editor {
-using namespace beyond_the_stars;
+namespace rgn_editor {
+using namespace rgn;
 namespace {
 std::optional<Vec3> endpoint(const GroundNavigationProvider& provider,
                              Vec3 requested,
@@ -294,4 +294,4 @@ ActionFrame ActionSession::step(Vec3 position, Vec3 velocity, Vec3 acceleration,
                                                                  : "Saut";
     return result;
 }
-} // namespace bts_editor
+} // namespace rgn_editor

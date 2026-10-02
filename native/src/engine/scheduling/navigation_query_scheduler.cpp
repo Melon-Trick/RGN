@@ -1,11 +1,11 @@
-#include <beyond_the_stars/engine/events/navigation_event_stream.h>
-#include <beyond_the_stars/engine/scheduling/navigation_query_scheduler.h>
-#include <beyond_the_stars/engine/scheduling/query/navigation_query_control_block.h>
-#include <beyond_the_stars/engine/scheduling/query/navigation_query_executor.h>
-#include <beyond_the_stars/engine/scheduling/query/navigation_query_metrics.h>
-#include <beyond_the_stars/engine/scheduling/query/navigation_query_queue.h>
-#include <beyond_the_stars/engine/scheduling/query/scheduled_navigation_query.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <rgn/engine/events/navigation_event_stream.h>
+#include <rgn/engine/scheduling/navigation_query_scheduler.h>
+#include <rgn/engine/scheduling/query/navigation_query_control_block.h>
+#include <rgn/engine/scheduling/query/navigation_query_executor.h>
+#include <rgn/engine/scheduling/query/navigation_query_metrics.h>
+#include <rgn/engine/scheduling/query/navigation_query_queue.h>
+#include <rgn/engine/scheduling/query/scheduled_navigation_query.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
 
 #include <chrono>
 #include <condition_variable>
@@ -19,7 +19,7 @@
 #include <utility>
 #include <vector>
 
-namespace beyond_the_stars {
+namespace rgn {
 
 struct NavigationQueryScheduler::Implementation {
     Implementation(NavigationQuerySchedulerSettings selectedSettings,
@@ -230,4 +230,4 @@ NavigationQuerySchedulerStats NavigationQueryScheduler::stats() const noexcept {
     return implementation_ ? implementation_->stats() : NavigationQuerySchedulerStats{};
 }
 
-} // namespace beyond_the_stars
+} // namespace rgn

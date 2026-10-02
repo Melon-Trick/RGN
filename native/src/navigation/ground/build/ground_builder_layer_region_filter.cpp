@@ -1,6 +1,6 @@
 //
 // Copyright (c) 2009-2010 Mikko Mononen memon@inside.org
-// Substantially modified by BeyondTheStars contributors in 2026.
+// Substantially modified by RGN contributors in 2026.
 //
 // This software is provided 'as-is', without any express or implied
 // warranty.  In no event will the authors be held liable for any damages
@@ -23,9 +23,9 @@
 namespace
 {
 
-struct btsGroundBuildRegion
+struct rgnGroundBuildRegion
 {
-	explicit btsGroundBuildRegion(unsigned short i) : id(i) {}
+	explicit rgnGroundBuildRegion(unsigned short i) : id(i) {}
 
 	int spanCount{};					// Number of spans belonging to this region
 	unsigned short id;				// ID of the region
@@ -36,12 +36,12 @@ struct btsGroundBuildRegion
 	bool connectsToBorder{};
 	unsigned short ymin{0xffff};
 	unsigned short ymax{};
-	btsGroundBuildTempVector<int> connections;
-	btsGroundBuildTempVector<int> floors;
+	rgnGroundBuildTempVector<int> connections;
+	rgnGroundBuildTempVector<int> floors;
 };
 
 
-void addUniqueConnection(btsGroundBuildRegion& reg, int n)
+void addUniqueConnection(rgnGroundBuildRegion& reg, int n)
 {
 	for (const int connection : reg.connections)
 		if (connection == n)
@@ -53,47 +53,47 @@ void addUniqueConnection(btsGroundBuildRegion& reg, int n)
 
 }  // namespace
 
-bool btsGroundBuildRegionsInternal::mergeAndFilterLayerRegions(
-    btsGroundBuildContext* ctx, int minRegionArea, unsigned short& maxRegionId,
-    btsGroundBuildCompactHeightfield& chf, unsigned short* srcReg)
+bool rgnGroundBuildRegionsInternal::mergeAndFilterLayerRegions(
+    rgnGroundBuildContext* ctx, int minRegionArea, unsigned short& maxRegionId,
+    rgnGroundBuildCompactHeightfield& chf, unsigned short* srcReg)
 {
 	const int w = chf.width;
 	const int h = chf.height;
 
 	const int nreg = maxRegionId+1;
-	btsGroundBuildTempVector<btsGroundBuildRegion> regions;
+	rgnGroundBuildTempVector<rgnGroundBuildRegion> regions;
 
 	// Construct regions
 	if (!regions.reserve(nreg)) {
-		ctx->log(BTS_GROUND_BUILD_LOG_ERROR, "mergeAndFilterLayerRegions: Out of memory 'regions' (%d).", nreg);
+		ctx->log(RGN_GROUND_BUILD_LOG_ERROR, "mergeAndFilterLayerRegions: Out of memory 'regions' (%d).", nreg);
 		return false;
 	}
 	for (int i = 0; i < nreg; ++i)
-		regions.push_back(btsGroundBuildRegion(static_cast<unsigned short>(i)));
+		regions.push_back(rgnGroundBuildRegion(static_cast<unsigned short>(i)));
 
 	// Find region neighbours and overlapping regions.
-	btsGroundBuildTempVector<int> lregs(32);
+	rgnGroundBuildTempVector<int> lregs(32);
 	for (int y = 0; y < h; ++y)
 	{
 		for (int x = 0; x < w; ++x)
 		{
-			const btsGroundBuildCompactCell& c = chf.cells[x+y*w];
+			const rgnGroundBuildCompactCell& c = chf.cells[x+y*w];
 
 			lregs.clear();
 
 			for (int i = static_cast<int>(c.index), ni = (c.index+c.count); i < ni; ++i)
 			{
-				const btsGroundBuildCompactSpan& s = chf.spans[i];
+				const rgnGroundBuildCompactSpan& s = chf.spans[i];
 				const unsigned char area = chf.areas[i];
 				const unsigned short ri = srcReg[i];
 				if (ri == 0 || ri >= nreg) continue;
-				btsGroundBuildRegion& reg = regions[ri];
+				rgnGroundBuildRegion& reg = regions[ri];
 
 				reg.spanCount++;
 				reg.areaType = area;
 
-				reg.ymin = btsGroundBuildMin(reg.ymin, s.y);
-				reg.ymax = btsGroundBuildMax(reg.ymax, s.y);
+				reg.ymin = rgnGroundBuildMin(reg.ymin, s.y);
+				reg.ymax = rgnGroundBuildMax(reg.ymax, s.y);
 
 				// Collect all region layers.
 				lregs.push_back(ri);
@@ -101,15 +101,15 @@ bool btsGroundBuildRegionsInternal::mergeAndFilterLayerRegions(
 				// Update neighbours
 				for (int dir = 0; dir < 4; ++dir)
 				{
-					if (btsGroundBuildGetCon(s, dir) != BTS_GROUND_BUILD_NOT_CONNECTED)
+					if (rgnGroundBuildGetCon(s, dir) != RGN_GROUND_BUILD_NOT_CONNECTED)
 					{
-						const int ax = x + btsGroundBuildGetDirOffsetX(dir);
-						const int ay = y + btsGroundBuildGetDirOffsetZ(dir);
-						const int ai = static_cast<int>(chf.cells[ax+ay*w].index) + btsGroundBuildGetCon(s, dir);
+						const int ax = x + rgnGroundBuildGetDirOffsetX(dir);
+						const int ay = y + rgnGroundBuildGetDirOffsetZ(dir);
+						const int ai = static_cast<int>(chf.cells[ax+ay*w].index) + rgnGroundBuildGetCon(s, dir);
 						const unsigned short rai = srcReg[ai];
 						if (rai > 0 && rai < nreg && rai != ri)
 							addUniqueConnection(reg, rai);
-						if (rai & BTS_GROUND_BUILD_BORDER_REG)
+						if (rai & RGN_GROUND_BUILD_BORDER_REG)
 							reg.connectsToBorder = true;
 					}
 				}
@@ -123,10 +123,10 @@ bool btsGroundBuildRegionsInternal::mergeAndFilterLayerRegions(
 				{
 					if (lregs[i] != lregs[j])
 					{
-						btsGroundBuildRegion& ri = regions[lregs[i]];
-						btsGroundBuildRegion& rj = regions[lregs[j]];
-						btsGroundBuildRegionsInternal::addUniqueFloorRegion(ri, lregs[j]);
-						btsGroundBuildRegionsInternal::addUniqueFloorRegion(rj, lregs[i]);
+						rgnGroundBuildRegion& ri = regions[lregs[i]];
+						rgnGroundBuildRegion& rj = regions[lregs[j]];
+						rgnGroundBuildRegionsInternal::addUniqueFloorRegion(ri, lregs[j]);
+						rgnGroundBuildRegionsInternal::addUniqueFloorRegion(rj, lregs[i]);
 					}
 				}
 			}
@@ -141,10 +141,10 @@ bool btsGroundBuildRegionsInternal::mergeAndFilterLayerRegions(
 		regions[i].id = 0;
 
 	// Merge montone regions to create non-overlapping areas.
-	btsGroundBuildTempVector<int> stack(32);
+	rgnGroundBuildTempVector<int> stack(32);
 	for (int i = 1; i < nreg; ++i)
 	{
-		btsGroundBuildRegion& root = regions[i];
+		rgnGroundBuildRegion& root = regions[i];
 		// Skip already visited.
 		if (root.id != 0)
 			continue;
@@ -158,7 +158,7 @@ bool btsGroundBuildRegionsInternal::mergeAndFilterLayerRegions(
 		while (stack.size() > 0)
 		{
 			// Pop front
-			btsGroundBuildRegion& reg = regions[stack[0]];
+			rgnGroundBuildRegion& reg = regions[stack[0]];
 			for (int j = 0; j < stack.size()-1; ++j)
 				stack[j] = stack[j+1];
 			stack.resize(stack.size()-1);
@@ -167,7 +167,7 @@ bool btsGroundBuildRegionsInternal::mergeAndFilterLayerRegions(
             for (int j = 0; j < ncons; ++j)
 			{
 				const int nei = reg.connections[j];
-				btsGroundBuildRegion& regn = regions[nei];
+				rgnGroundBuildRegion& regn = regions[nei];
 				// Skip already visited.
 				if (regn.id != 0)
 					continue;
@@ -194,9 +194,9 @@ bool btsGroundBuildRegionsInternal::mergeAndFilterLayerRegions(
 				regn.id = layerId;
 				// Merge current layers to root.
 				for (const int floor : regn.floors)
-					btsGroundBuildRegionsInternal::addUniqueFloorRegion(root, floor);
-				root.ymin = btsGroundBuildMin(root.ymin, regn.ymin);
-				root.ymax = btsGroundBuildMax(root.ymax, regn.ymax);
+					rgnGroundBuildRegionsInternal::addUniqueFloorRegion(root, floor);
+				root.ymin = rgnGroundBuildMin(root.ymin, regn.ymin);
+				root.ymax = rgnGroundBuildMax(root.ymax, regn.ymax);
 				root.spanCount += regn.spanCount;
 				regn.spanCount = 0;
 				root.connectsToBorder = root.connectsToBorder || regn.connectsToBorder;

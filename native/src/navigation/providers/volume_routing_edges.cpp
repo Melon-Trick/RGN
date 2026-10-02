@@ -1,23 +1,23 @@
-#include <beyond_the_stars/framework/memory/budget_allocator.h>
-#include <beyond_the_stars/navigation/foundation/navigation_topology.h>
-#include <beyond_the_stars/navigation/providers/volume_routing_edges.h>
-#include <beyond_the_stars/navigation/providers/volume_routing_grid.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/planning/core/query_options.h>
-#include <beyond_the_stars/planning/search/navigation_query_filter.h> // IWYU pragma: keep
-#include <beyond_the_stars/planning/search/path_query.h>
-#include <beyond_the_stars/planning/search/search_context.h>
-#include <beyond_the_stars/planning/search/search_cost.h>
-#include <beyond_the_stars/world/geometry/voxel_grid_geometry.h>
-#include <beyond_the_stars/world/topology/navigation_connectivity_graph.h>
-#include <beyond_the_stars/world/volume/volume.h>
+#include <rgn/framework/memory/budget_allocator.h>
+#include <rgn/navigation/foundation/navigation_topology.h>
+#include <rgn/navigation/providers/volume_routing_edges.h>
+#include <rgn/navigation/providers/volume_routing_grid.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/query_options.h>
+#include <rgn/planning/search/navigation_query_filter.h> // IWYU pragma: keep
+#include <rgn/planning/search/path_query.h>
+#include <rgn/planning/search/search_context.h>
+#include <rgn/planning/search/search_cost.h>
+#include <rgn/world/geometry/voxel_grid_geometry.h>
+#include <rgn/world/topology/navigation_connectivity_graph.h>
+#include <rgn/world/volume/volume.h>
 
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <span>
 
-namespace beyond_the_stars::routing_detail {
+namespace rgn::routing_detail {
 PathStatus captureVolumeRoutingEdges(const pathfinding_detail::PreparedPathQuery& query,
                                      std::span<const NavigationConnectivityNode> nodes,
                                      std::span<const std::uint8_t> traversable,
@@ -75,4 +75,4 @@ PathStatus captureVolumeRoutingEdges(const pathfinding_detail::PreparedPathQuery
     }
     return PathStatus::success;
 }
-} // namespace beyond_the_stars::routing_detail
+} // namespace rgn::routing_detail

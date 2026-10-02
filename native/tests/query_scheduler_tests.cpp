@@ -1,4 +1,4 @@
-#include <beyond_the_stars/navigation/navigation.h>
+#include <rgn/navigation/navigation.h>
 
 #include <atomic>
 #include <chrono>
@@ -20,9 +20,9 @@ bool require(bool condition, const char* message) {
     return condition;
 }
 
-class BlockingObserver final : public beyond_the_stars::NavigationQueryObserver {
+class BlockingObserver final : public rgn::NavigationQueryObserver {
 public:
-    void expanded(beyond_the_stars::VolumeId, beyond_the_stars::Int3, float) noexcept override {
+    void expanded(rgn::VolumeId, rgn::Int3, float) noexcept override {
         std::unique_lock lock(mutex_);
         entered_ = true;
         changed_.notify_all();
@@ -49,8 +49,8 @@ private:
     bool released_{};
 };
 
-std::shared_ptr<const beyond_the_stars::NavigationSnapshot> makeSnapshot() {
-    using namespace beyond_the_stars;
+std::shared_ptr<const rgn::NavigationSnapshot> makeSnapshot() {
+    using namespace rgn;
     const auto built =
         Volume::empty({{0.0F, 0.0F, 0.0F}, {32.0F, 8.0F, 8.0F}}, {1.0F, 0.0F, 65'536});
     if (!built)
@@ -61,10 +61,9 @@ std::shared_ptr<const beyond_the_stars::NavigationSnapshot> makeSnapshot() {
     return registry.captureSnapshot();
 }
 
-beyond_the_stars::AsyncNavigationQuery
-makeQuery(const std::shared_ptr<const beyond_the_stars::NavigationSnapshot>& snapshot,
-          int priority = 0) {
-    beyond_the_stars::AsyncNavigationQuery query;
+rgn::AsyncNavigationQuery makeQuery(const std::shared_ptr<const rgn::NavigationSnapshot>& snapshot,
+                                    int priority = 0) {
+    rgn::AsyncNavigationQuery query;
     query.snapshot = snapshot;
     query.start = {1.5F, 3.5F, 3.5F};
     query.goal = {30.5F, 3.5F, 3.5F};
@@ -73,9 +72,9 @@ makeQuery(const std::shared_ptr<const beyond_the_stars::NavigationSnapshot>& sna
     return query;
 }
 
-std::vector<beyond_the_stars::NavigationQueryId>
-startedQueries(const std::vector<beyond_the_stars::NavigationEvent>& events) {
-    using namespace beyond_the_stars;
+std::vector<rgn::NavigationQueryId>
+startedQueries(const std::vector<rgn::NavigationEvent>& events) {
+    using namespace rgn;
     std::vector<NavigationQueryId> started;
     for (const NavigationEvent& event : events) {
         const auto* query = std::get_if<NavigationQueryEvent>(&event.payload);
@@ -88,7 +87,7 @@ startedQueries(const std::vector<beyond_the_stars::NavigationEvent>& events) {
 } // namespace
 
 int main() {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     bool ok = true;
 
     const auto snapshot = makeSnapshot();

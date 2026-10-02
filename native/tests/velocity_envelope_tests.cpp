@@ -1,6 +1,6 @@
-#include <beyond_the_stars/motion/constraints/float_lattice.h>
-#include <beyond_the_stars/motion/constraints/velocity_projection.h>
-#include <beyond_the_stars/motion/control/velocity_envelope.h>
+#include <rgn/motion/constraints/float_lattice.h>
+#include <rgn/motion/constraints/velocity_projection.h>
+#include <rgn/motion/control/velocity_envelope.h>
 
 #include <array>
 #include <cmath>
@@ -9,11 +9,11 @@
 #include <limits>
 #include <stdexcept>
 
-#include "beyond_the_stars/motion/agent/agent_profile.h"
-#include "beyond_the_stars/motion/control/movement_controller.h"
-#include "beyond_the_stars/navigation/foundation/navigation_types.h"
+#include "rgn/motion/agent/agent_profile.h"
+#include "rgn/motion/control/movement_controller.h"
+#include "rgn/navigation/foundation/navigation_types.h"
 
-using namespace beyond_the_stars;
+using namespace rgn;
 namespace {
 double magnitude(Vec3 value) {
     return std::hypot(double(value.x), double(value.y), double(value.z));

@@ -1,11 +1,11 @@
 #include <algorithm>
 #include <cmath>
 
-#include <bts_editor/presentation/camera.h>
+#include <rgn_editor/presentation/camera.h>
 
-#include "beyond_the_stars/navigation/foundation/navigation_types.h"
-#include "bts_editor/geometry/scene_object.h"
-namespace bts_editor {
+#include "rgn/navigation/foundation/navigation_types.h"
+#include "rgn_editor/geometry/scene_object.h"
+namespace rgn_editor {
 void Camera::frame(Aabb bounds) {
     target = bounds.center();
     distance = std::max(bounds.size().length() * 1.2F, .01F);
@@ -17,8 +17,7 @@ Vec3 Camera::eye() const {
 }
 void Camera::matrices(float aspect, Matrix& view, Matrix& projection) const {
     const auto origin = eye(), f = (target - origin).normalized(),
-               r = beyond_the_stars::cross(f, Vec3{0, 0, 1}).normalized(),
-               u = beyond_the_stars::cross(r, f);
+               r = rgn::cross(f, Vec3{0, 0, 1}).normalized(), u = rgn::cross(r, f);
     view = {r.x,
             u.x,
             -f.x,
@@ -31,9 +30,9 @@ void Camera::matrices(float aspect, Matrix& view, Matrix& projection) const {
             u.z,
             -f.z,
             0,
-            -beyond_the_stars::dot(r, origin),
-            -beyond_the_stars::dot(u, origin),
-            beyond_the_stars::dot(f, origin),
+            -rgn::dot(r, origin),
+            -rgn::dot(u, origin),
+            rgn::dot(f, origin),
             1};
     const float nearPlane = distance * .01F, farPlane = distance * 100,
                 t = 1 / std::tan(cameraFieldOfView * .5F);
@@ -54,4 +53,4 @@ void Camera::matrices(float aspect, Matrix& view, Matrix& projection) const {
                   -2 * farPlane * nearPlane / (farPlane - nearPlane),
                   0};
 }
-} // namespace bts_editor
+} // namespace rgn_editor

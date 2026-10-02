@@ -1,22 +1,22 @@
 #pragma once
-#include <beyond_the_stars/motion/agent/agent_profile.h>
-#include <beyond_the_stars/motion/control/movement_controller.h>
-#include <beyond_the_stars/motion/control/navigation_traffic_arbitration.h>
-#include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
-#include <beyond_the_stars/planning/coordination/navigation_congestion.h>
-#include <beyond_the_stars/planning/core/query_options.h>
-#include <beyond_the_stars/planning/incremental/navigation_incremental_routes.h>
+#include <rgn/motion/agent/agent_profile.h>
+#include <rgn/motion/control/movement_controller.h>
+#include <rgn/motion/control/navigation_traffic_arbitration.h>
+#include <rgn/navigation/ground/ground_navigation_provider.h>
+#include <rgn/planning/coordination/navigation_congestion.h>
+#include <rgn/planning/core/query_options.h>
+#include <rgn/planning/incremental/navigation_incremental_routes.h>
 
 #include <chrono>
 #include <cstdint>
 #include <stdexcept>
 
-#include <bts_editor/actors/capabilities.h>
 #include <nlohmann/json.hpp>
+#include <rgn_editor/actors/capabilities.h>
 
 #include "value_json.h"
 
-namespace bts_editor {
+namespace rgn_editor {
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(AgentCapabilities,
                                                 walk,
                                                 jump,
@@ -37,7 +37,7 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(AgentCapabilities,
 
 // Tool-local serialization of numeric policies. Runtime pointers and plugin registrations
 // belong to the host session and are never serialized as document data.
-namespace beyond_the_stars {
+namespace rgn {
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(NavigationIncrementalSettings,
                                                 maximumNodes,
                                                 maximumPortals,
@@ -62,10 +62,10 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(NavigationCongestionSettings,
                                                 maximumPenalty,
                                                 scope)
 inline void to_json(nlohmann::json& output, const Vec3& value) {
-    output = bts_editor::jsonValue(value);
+    output = rgn_editor::jsonValue(value);
 }
 inline void from_json(const nlohmann::json& input, Vec3& value) {
-    bts_editor::readJsonValue(input, value);
+    rgn_editor::readJsonValue(input, value);
 }
 
 template <typename Identifier>
@@ -256,4 +256,4 @@ inline void from_json(const nlohmann::json& input, QueryOptions& options) {
         throw std::runtime_error("Configuration de requete invalide");
     options = std::move(result);
 }
-} // namespace beyond_the_stars
+} // namespace rgn

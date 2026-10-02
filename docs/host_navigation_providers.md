@@ -38,8 +38,8 @@ peuvent pas être mélangées.
 
 ## C et C++
 
-`bts_navigation_provider_create` prend `BtsNavigationProviderSettings`, qui
-référence un `BtsPluginProviderDescriptor` et des hooks `retain`/`release`
+`rgn_navigation_provider_create` prend `RgnNavigationProviderSettings`, qui
+référence un `RgnPluginProviderDescriptor` et des hooks `retain`/`release`
 appairés. Les structures de configuration sont empruntées pendant la création ;
 les données pointées par les callbacks doivent être couvertes par le propriétaire
 retenu. Les hooks ne doivent pas lever d'exception. Recherche directe,

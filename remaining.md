@@ -1,11 +1,13 @@
-# Travail restant — BeyondTheStars
+# Travail restant — RGN
 
-État consolidé le **2 octobre 2026**, à partir des preuves retenues jusqu'à
-`f6a528f7`. Cette consolidation documentaire ne constitue pas une nouvelle
-qualification du programme. [Prise en main et rejeux](docs/HANDOFF.md).
+État du **2 octobre 2026**. La migration RGN dispose d’une
+[qualification limitée et de refus conservés](test/benchmarks/reports/rgn-identity-20261002/README.md) ;
+la campagne native complète n’est pas verte. [Prise en main et rejeux](docs/HANDOFF.md).
 
 Priorité : **PLAN-001, un chantier à la fois**, avec les règles ARCH-001
 appliquées à chaque changement. Les quatre chantiers restent partiels.
+Demande du 2 octobre : migrer d'abord les identités publiques vers RGN, puis
+reprendre les défauts ci-dessous ; [contrat de migration](docs/product_identity.md).
 Les cases décrivent des corrections, fonctionnalités ou validations encore
 nécessaires ; une validation manquante ne signifie pas une fonctionnalité absente.
 [Tickets](tickets.md) donne le statut courant ; [dette](debt.md) conserve les
@@ -34,7 +36,13 @@ chronologique. Les succès historiques restent dans leurs rapports versionnés.
 
 ## 1. Priorité immédiate — résoudre les défauts reproduits
 
-### Algorithmes de lissage et approche des actions — KIN-001, 22 septembre 2026
+### Algorithmes de lissage et approche des actions — KIN-001
+
+- [ ] Corriger les reproductions Linux du 2 octobre : arrivée terminale Recast
+  incomplète après 1 800 pas et `invalid_command` à 580 pas dans l’escalier inversé ;
+  diagnostiquer aussi le refus de formation Java sur route Ground composite.
+  Garder les quotas, certificats et variations géométriques ;
+  [résultats négatifs](test/benchmarks/reports/rgn-identity-20261002/README.md).
 
 - [ ] Assurer la continuité dynamique entre déplacement, lancement et réception d'une action : le runner réinitialise encore la vitesse à la réception ; les contacts et la conservation de l'élan restent à traiter. Étendre les mesures de fluidité aux routes Recast encore incomplètes.
 
@@ -91,6 +99,17 @@ chronologique. Les succès historiques restent dans leurs rapports versionnés.
   - [ ] Multi-waypoints jusqu'à C/Java, remplacement et annulation sans résurrection de destinations.
 
 ## 5. Architecture, configuration et suppression de dette
+
+- [x] Migrer les identités propriétaires C++/C/plugins, CMake, Java/Maven et
+  Studio vers RGN ; conserver les IDs numériques intégrés et la lecture des
+  archives. SDK installé C++/C/plugin, 12 contrats de frontière, Java/publication
+  locale et outillage Linux (119 exécutés, trois ignorés) validés.
+  [Périmètre exact et refus](test/benchmarks/reports/rgn-identity-20261002/README.md).
+- [ ] Terminer la qualification comportementale Linux : arrivée Recast au quota,
+  commande invalide dans l’escalier inversé et admission de formation Java sur
+  route composite. La campagne native complète reste à 367/371 ; son refus C
+  est corrigé et rejoué isolément. Windows natif, macOS, Vulkan et laboratoire
+  ne sont pas qualifiés par ce lot. Les captures, dépendances et Foxglove sont préservés.
 
 - [ ] Requalifier les 21 diagnostics sur 16 unités du scan global du 11 septembre
   (LINT-002) sur le commit repris ; les scans ciblés propres ne sont pas un scan

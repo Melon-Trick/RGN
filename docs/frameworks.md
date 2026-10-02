@@ -7,68 +7,68 @@ Les règles permanentes sont dans [CODE_REVIEW.md](../CODE_REVIEW.md).
 ## Fondations et services natifs
 
 Les alternatives CBS d'Engine et Studio utilisent le contrat privé
-[`reservation_route_occupancy.h`](../native/internal/beyond_the_stars/engine/session/reservation_route_occupancy.h).
+[`reservation_route_occupancy.h`](../native/internal/rgn/engine/session/reservation_route_occupancy.h).
 Sa politique immutable `NavigationQueryPolicy` ajoute un coût aux régions de
 départ/but des autres corps ; elle ne remplace pas la certification temporelle.
-Le noyau [`spatial_pressure.h`](../native/internal/beyond_the_stars/planning/coordination/spatial_pressure.h)
+Le noyau [`spatial_pressure.h`](../native/internal/rgn/planning/coordination/spatial_pressure.h)
 calcule l'intégrale de pression partagée avec la congestion. Les captures sont
 facturées aux budgets de préparation et partagés ; les repères mobiles ne
 reçoivent pas de pression exprimée dans le monde fixe.
 
-Les contrats publics sont sous `native/include/beyond_the_stars`, les helpers
-privés sous `native/internal/beyond_the_stars`, les implémentations sous
+Les contrats publics sont sous `native/include/rgn`, les helpers
+privés sous `native/internal/rgn`, les implémentations sous
 `native/src`. Ces trois arbres suivent les mêmes propriétaires de fonctionnalités.
 
 | Besoin | Emplacement actuel | Point d'entrée |
 | --- | --- | --- |
-| Kernel technique sans dépendance métier | [framework](../native/include/beyond_the_stars/framework/readme.md) | Module `bts_framework`, lié et testé sans navigation ni Engine |
-| Identifiants typés génériques | [framework/identity](../native/include/beyond_the_stars/framework/identity) | `typed_identifier.h` ; identités C++ existantes conservées |
-| Unités et valeurs de navigation | [navigation/foundation](../native/include/beyond_the_stars/navigation/foundation) | `navigation_types.h` ; significations métier hors kernel |
-| Budgets mémoire et ownership des allocations | [framework/memory](../native/include/beyond_the_stars/framework/memory), [helpers privés](../native/internal/beyond_the_stars/framework/memory) | `RetainedMemoryBudget`, `OwnedBudgetMemoryResource` |
-| Catalogue immuable de stratégies | [static_algorithm_table.h](../native/internal/beyond_the_stars/framework/dispatch/static_algorithm_table.h) | `StaticAlgorithmTable` ; partagé par les stratégies natives et Studio |
-| File prioritaire stable et retrait des tâches | [framework/scheduling](../native/internal/beyond_the_stars/framework/scheduling) | `PriorityWorkQueue`, indépendante de la navigation |
-| Annulation composée et échéance | [framework/execution](../native/include/beyond_the_stars/framework/execution) | Vue empruntée et polling sans allocation ; `QueryControl` conserve ownership/observateur, planning traduit les statuts |
-| Ordonnancement des requêtes | [engine/scheduling](../native/internal/beyond_the_stars/engine/scheduling), [contrat public](../native/include/beyond_the_stars/engine/scheduling) | `NavigationQueryScheduler`, admission et cycle de vie métier |
-| Registres typés et handles à génération | [engine/registry](../native/include/beyond_the_stars/engine/registry), [mécanismes génériques](../native/internal/beyond_the_stars/framework/registry) | `SlotRegistry` technique ; registres de providers/politiques/modèles dans leur domaine |
-| Configuration chaînée | [engine/configuration](../native/include/beyond_the_stars/engine/configuration) | Setups typés ; valeurs par défaut dans [config](../config/navigation.schema.json) |
-| Contrats de requête et contrôle d'exécution | [planning/core](../native/include/beyond_the_stars/planning/core) | Providers, planners, budgets et interruption |
-| Réservations et coordination | [planning/coordination](../native/include/beyond_the_stars/planning/coordination), [motion/control](../native/include/beyond_the_stars/motion/control) | Planification, certification puis exécution physiques |
-| Admission physique synchrone ou différée | [avoidance/intents](../native/internal/beyond_the_stars/motion/avoidance/intents), [contrat public](../native/include/beyond_the_stars/motion/avoidance/prepared_avoidance_intents.h) | `IntentStep`, `IntentRuntime`, `IPhysicalAvoidanceStep` ; même prévision et certificat final |
-| Publication de frame Studio | [runner](../tools/editor/include/bts_editor/runner) | `FramePublication` conserve les métadonnées visibles ; `RunnerIntentStep` possède, annule et joint le travail natif avant libération. Aucun algorithme de prévision recopié ni pool supplémentaire |
-| Monde, terrain et algorithmes de navigation | [world](../native/include/beyond_the_stars/world), [navigation](../native/include/beyond_the_stars/navigation), [planning](../native/include/beyond_the_stars/planning) | Contrats et implémentations restent dans leur domaine propriétaire |
+| Kernel technique sans dépendance métier | [framework](../native/include/rgn/framework/readme.md) | Module `rgn_framework`, lié et testé sans navigation ni Engine |
+| Identifiants typés génériques | [framework/identity](../native/include/rgn/framework/identity) | `typed_identifier.h` ; identités C++ existantes conservées |
+| Unités et valeurs de navigation | [navigation/foundation](../native/include/rgn/navigation/foundation) | `navigation_types.h` et `navigation_identity_values.h` ; IDs persistés intégrés partagés C++/C et contrôlés avec Java, significations métier hors kernel |
+| Budgets mémoire et ownership des allocations | [framework/memory](../native/include/rgn/framework/memory), [helpers privés](../native/internal/rgn/framework/memory) | `RetainedMemoryBudget`, `OwnedBudgetMemoryResource` |
+| Catalogue immuable de stratégies | [static_algorithm_table.h](../native/internal/rgn/framework/dispatch/static_algorithm_table.h) | `StaticAlgorithmTable` ; partagé par les stratégies natives et Studio |
+| File prioritaire stable et retrait des tâches | [framework/scheduling](../native/internal/rgn/framework/scheduling) | `PriorityWorkQueue`, indépendante de la navigation |
+| Annulation composée et échéance | [framework/execution](../native/include/rgn/framework/execution) | Vue empruntée et polling sans allocation ; `QueryControl` conserve ownership/observateur, planning traduit les statuts |
+| Ordonnancement des requêtes | [engine/scheduling](../native/internal/rgn/engine/scheduling), [contrat public](../native/include/rgn/engine/scheduling) | `NavigationQueryScheduler`, admission et cycle de vie métier |
+| Registres typés et handles à génération | [engine/registry](../native/include/rgn/engine/registry), [mécanismes génériques](../native/internal/rgn/framework/registry) | `SlotRegistry` technique ; registres de providers/politiques/modèles dans leur domaine |
+| Configuration chaînée | [engine/configuration](../native/include/rgn/engine/configuration) | Setups typés ; valeurs par défaut dans [config](../config/navigation.schema.json) |
+| Contrats de requête et contrôle d'exécution | [planning/core](../native/include/rgn/planning/core) | Providers, planners, budgets et interruption |
+| Réservations et coordination | [planning/coordination](../native/include/rgn/planning/coordination), [motion/control](../native/include/rgn/motion/control) | Planification, certification puis exécution physiques |
+| Admission physique synchrone ou différée | [avoidance/intents](../native/internal/rgn/motion/avoidance/intents), [contrat public](../native/include/rgn/motion/avoidance/prepared_avoidance_intents.h) | `IntentStep`, `IntentRuntime`, `IPhysicalAvoidanceStep` ; même prévision et certificat final |
+| Publication de frame Studio | [runner](../tools/editor/include/rgn_editor/runner) | `FramePublication` conserve les métadonnées visibles ; `RunnerIntentStep` possède, annule et joint le travail natif avant libération. Aucun algorithme de prévision recopié ni pool supplémentaire |
+| Monde, terrain et algorithmes de navigation | [world](../native/include/rgn/world), [navigation](../native/include/rgn/navigation), [planning](../native/include/rgn/planning) | Contrats et implémentations restent dans leur domaine propriétaire |
 
 ## Adaptateurs et consommateurs
 
 | Besoin | Emplacement |
 | --- | --- |
 | Binding C et helpers de transport | [Carte FFI](../native/src/ffi/readme.md) : souspackages métier et `ffi/framework/{ownership,transport,execution}` |
-| Java : cycle de vie, emprunts, contrôles d'exécution | [runtime](../bindings/java/src/main/java/fr/vriege/beyondthestar/runtime) ; notamment `NativeResource` et `ExecutionControl` |
-| Java : allocation et en-têtes ABI | [framework/memory](../bindings/java/src/main/java/fr/vriege/beyondthestar/internal/framework/memory) : `NativeStructures`, sans dépendance aux politiques métier ; garde `java-transport-boundaries` |
+| Java : cycle de vie, emprunts, contrôles d'exécution | [runtime](../bindings/java/src/main/java/fr/vriege/rgn/runtime) ; notamment `NativeResource` et `ExecutionControl` |
+| Java : allocation et en-têtes ABI | [framework/memory](../bindings/java/src/main/java/fr/vriege/rgn/internal/framework/memory) : `NativeStructures`, sans dépendance aux politiques métier ; garde `java-transport-boundaries` |
 | Java : conversions des valeurs métier | Codecs dans `internal/{query,world,ground,surface,engine,motion/{profile,trajectory,control,steering}}` ; géométrie partagée dans `NativeGeometry`. L'ancienne façade `NativeMemory` est supprimée |
-| Java : chargement, layouts et ownership des callbacks | [framework](../bindings/java/src/main/java/fr/vriege/beyondthestar/internal/framework) : `loading`, `abi`, `ownership`, `memory`, sans dépendance métier |
-| Java : appels FFM | [Carte des 46 familles](../bindings/java/src/main/java/fr/vriege/beyondthestar/internal/calls/README.md) ; bootstrap/statuts/handles partagés dans `calls/runtime/NativeCallContext`, composition typée dans `NativeFunctions` |
-| Java : mécanisme d'invocation FFM | [framework/invocation](../bindings/java/src/main/java/fr/vriege/beyondthestar/internal/framework/invocation) : `NativeDowncalls`, signatures et invocation sans dépendance SDK ; erreurs hôtes conservées |
-| Java : adaptateurs par fonctionnalité | [internal](../bindings/java/src/main/java/fr/vriege/beyondthestar/internal) : `query`, `planning`, `coordination`, `motion`, `world`, `ground`, `surface`, `engine`, `inspection`, `archive` ; [dépendances autorisées](../bindings/java/internal-packages.json) |
-| Studio : écriture atomique JSON | [framework/io](../tools/editor/include/bts_editor/framework/io), cible `bts_editor_io` sans modèle ni SDK natif |
-| Studio : verdicts et export des rapports | [reporting](../tools/editor/include/bts_editor/reporting) : valeurs liées sans scène/runner, export séparé comme adaptateur |
-| Studio : édition et persistance des scènes | [scene](../tools/editor/include/bts_editor/scene/README.md), `bts_editor_scene`, sans Runner/Jolt ; document, édition, historique et codecs sous leur propriétaire |
+| Java : chargement, layouts et ownership des callbacks | [framework](../bindings/java/src/main/java/fr/vriege/rgn/internal/framework) : `loading`, `abi`, `ownership`, `memory`, sans dépendance métier |
+| Java : appels FFM | [Carte des 46 familles](../bindings/java/src/main/java/fr/vriege/rgn/internal/calls/README.md) ; bootstrap/statuts/handles partagés dans `calls/runtime/NativeCallContext`, composition typée dans `NativeFunctions` |
+| Java : mécanisme d'invocation FFM | [framework/invocation](../bindings/java/src/main/java/fr/vriege/rgn/internal/framework/invocation) : `NativeDowncalls`, signatures et invocation sans dépendance SDK ; erreurs hôtes conservées |
+| Java : adaptateurs par fonctionnalité | [internal](../bindings/java/src/main/java/fr/vriege/rgn/internal) : `query`, `planning`, `coordination`, `motion`, `world`, `ground`, `surface`, `engine`, `inspection`, `archive` ; [dépendances autorisées](../bindings/java/internal-packages.json) |
+| Studio : écriture atomique JSON | [framework/io](../tools/editor/include/rgn_editor/framework/io), cible `rgn_editor_io` sans modèle ni SDK natif |
+| Studio : verdicts et export des rapports | [reporting](../tools/editor/include/rgn_editor/reporting) : valeurs liées sans scène/runner, export séparé comme adaptateur |
+| Studio : édition et persistance des scènes | [scene](../tools/editor/include/rgn_editor/scene/README.md), `rgn_editor_scene`, sans Runner/Jolt ; document, édition, historique et codecs sous leur propriétaire |
 | Studio : admission des agents | [préparation](../tools/editor/src/runner/preparation/README.md) : orchestration Runner ; observations et admission de modèles sous `actors/runtime`, registre natif partagé |
-| Studio : propriétés et états des agents | [actors](../tools/editor/include/bts_editor/actors) : configuration indépendante de Document ; état sous `runtime` indépendant du Runner |
-| Studio : géométrie partagée des corps et objets | [geometry](../tools/editor/include/bts_editor/geometry), `bts_editor_geometry` ; primitives sans Document/Runner/acteurs, génération de boîte partagée avec le laboratoire |
-| Studio : pinceaux de terrain | [scene/terrain](../tools/editor/include/bts_editor/scene/terrain), `bts_editor_terrain_brush` ; contrat de stratégie, table exhaustive, déformation partagée, aucun document retenu |
-| Studio : codec et identité canonique des acteurs | [actors/serialization](../tools/editor/include/bts_editor/actors/serialization) ; partagé entre scènes et continuation, sans dépendance Document/Runner/Jolt |
-| Studio : capture de l’historique | [timeline](../tools/editor/include/bts_editor/timeline) ; `bts_editor_timeline` lié sans runner, Jolt ni GUI, ownership des snapshots testé |
-| Studio : options de vue et catalogue visuel | [view](../tools/editor/include/bts_editor/view) ; cible `bts_editor_view` sans Engine/physique/backend graphique |
-| Studio : composition du runtime avoidance | [avoidance](../tools/editor/include/bts_editor/avoidance/README.md), contrat `IAvoidanceRuntime` ; seul l’adaptateur possède le solveur concret |
-| Studio : construction de navigation | [navigation](../tools/editor/include/bts_editor/navigation/README.md) : `INavigationBuilder`, cible sans Document/Runner/Jolt ; Ground, variantes et Volume séparés |
-| Studio : caméra | [presentation/camera.h](../tools/editor/include/bts_editor/presentation/camera.h) : valeurs orbitales et matrices Z-up, sans fenêtre/backend |
-| Studio : commandes de sélection | [PointerInput](../tools/editor/include/bts_editor/viewport/selection.h), `bts_editor_selection` : `ISelectionHost`, contexte emprunté sans Application/Runner/GUI, commandes propriétaires, substitution et garde transitif |
+| Studio : propriétés et états des agents | [actors](../tools/editor/include/rgn_editor/actors) : configuration indépendante de Document ; état sous `runtime` indépendant du Runner |
+| Studio : géométrie partagée des corps et objets | [geometry](../tools/editor/include/rgn_editor/geometry), `rgn_editor_geometry` ; primitives sans Document/Runner/acteurs, génération de boîte partagée avec le laboratoire |
+| Studio : pinceaux de terrain | [scene/terrain](../tools/editor/include/rgn_editor/scene/terrain), `rgn_editor_terrain_brush` ; contrat de stratégie, table exhaustive, déformation partagée, aucun document retenu |
+| Studio : codec et identité canonique des acteurs | [actors/serialization](../tools/editor/include/rgn_editor/actors/serialization) ; partagé entre scènes et continuation, sans dépendance Document/Runner/Jolt |
+| Studio : capture de l’historique | [timeline](../tools/editor/include/rgn_editor/timeline) ; `rgn_editor_timeline` lié sans runner, Jolt ni GUI, ownership des snapshots testé |
+| Studio : options de vue et catalogue visuel | [view](../tools/editor/include/rgn_editor/view) ; cible `rgn_editor_view` sans Engine/physique/backend graphique |
+| Studio : composition du runtime avoidance | [avoidance](../tools/editor/include/rgn_editor/avoidance/README.md), contrat `IAvoidanceRuntime` ; seul l’adaptateur possède le solveur concret |
+| Studio : construction de navigation | [navigation](../tools/editor/include/rgn_editor/navigation/README.md) : `INavigationBuilder`, cible sans Document/Runner/Jolt ; Ground, variantes et Volume séparés |
+| Studio : caméra | [presentation/camera.h](../tools/editor/include/rgn_editor/presentation/camera.h) : valeurs orbitales et matrices Z-up, sans fenêtre/backend |
+| Studio : commandes de sélection | [PointerInput](../tools/editor/include/rgn_editor/viewport/selection.h), `rgn_editor_selection` : `ISelectionHost`, contexte emprunté sans Application/Runner/GUI, commandes propriétaires, substitution et garde transitif |
 | Studio : contrôles de viewport | [viewport](../tools/editor/src/viewport/README.md) : étapes UI, contrôles de caméra, gizmo, palette et gestes, sans backend Sokol |
-| Studio : backend de viewport | [IViewportRenderer](../tools/editor/include/bts_editor/rendering/viewport_renderer.h), implémentation [Sokol](../tools/editor/src/viewport/sokol) ; textures empruntées, ressources RAII possédées par Application |
-| Studio : recettes de rendu | [rendering](../tools/editor/include/bts_editor/rendering/README.md) : vues empruntées `ISceneView`, sortie `IRenderSink`, budget/primitives partagés ; sans orchestrateurs ni backend graphique |
-| Studio : jobs de préparation | [jobs](../tools/editor/include/bts_editor/jobs/README.md) : `IScenePreparer`, candidat propriétaire ; publication dans Application |
-| Studio : durée de vie d’une tâche différée | [framework/tasks](../tools/editor/include/bts_editor/framework/tasks) : admission unique, signal partagé, résultat consommé une fois et jointure RAII, sans domaine |
-| Studio : stratégies de comportement et géométrie | [actors/behavior](../tools/editor/include/bts_editor/actors/behavior/README.md), [geometry/primitives](../tools/editor/src/geometry/primitives) |
+| Studio : backend de viewport | [IViewportRenderer](../tools/editor/include/rgn_editor/rendering/viewport_renderer.h), implémentation [Sokol](../tools/editor/src/viewport/sokol) ; textures empruntées, ressources RAII possédées par Application |
+| Studio : recettes de rendu | [rendering](../tools/editor/include/rgn_editor/rendering/README.md) : vues empruntées `ISceneView`, sortie `IRenderSink`, budget/primitives partagés ; sans orchestrateurs ni backend graphique |
+| Studio : jobs de préparation | [jobs](../tools/editor/include/rgn_editor/jobs/README.md) : `IScenePreparer`, candidat propriétaire ; publication dans Application |
+| Studio : durée de vie d’une tâche différée | [framework/tasks](../tools/editor/include/rgn_editor/framework/tasks) : admission unique, signal partagé, résultat consommé une fois et jointure RAII, sans domaine |
+| Studio : stratégies de comportement et géométrie | [actors/behavior](../tools/editor/include/rgn_editor/actors/behavior/README.md), [geometry/primitives](../tools/editor/src/geometry/primitives) |
 | Tests et régressions partagés | [development](../tools/test/DEVELOPMENT.md), [framework de régression](../tools/test/NATIVE_REGRESSION.md) |
 | Règles de packages et dépendances CMake | [modules](../native/cmake/modules.cmake), [validation](../native/cmake/validate_architecture.cmake) |
 
@@ -76,8 +76,8 @@ privés sous `native/internal/beyond_the_stars`, les implémentations sous
 Le contexte de frame partagé exprime admission/réception/suivi/départ ; actions, modèles,
 contrôleurs et réservations restent les contrats de fonctionnalités existants.
 
-Publication corporelle Studio : [contrat acteur](../tools/editor/include/bts_editor/actors/runtime/motion_publication.h),
-cible `bts_editor_actor_motion` sans Runner/scène/Jolt. Les interfaces natives
+Publication corporelle Studio : [contrat acteur](../tools/editor/include/rgn_editor/actors/runtime/motion_publication.h),
+cible `rgn_editor_actor_motion` sans Runner/scène/Jolt. Les interfaces natives
 portent observation et synchronisation ; la politique de réception reste au Studio.
 
 ## Rangement et travail restant

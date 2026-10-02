@@ -1,16 +1,16 @@
-#include <beyond_the_stars/motion/intent/steering_intent.h>
+#include <rgn/motion/intent/steering_intent.h>
 
 #include <exception>
 
-#include "beyond_the_stars/motion/avoidance/avoidance_settings.h"
-#include "beyond_the_stars/motion/avoidance/avoidance_setup.h"
-#include "beyond_the_stars/motion/avoidance/local_avoidance.h"
-#include "beyond_the_stars/motion/intent/steering_agents.h"
-#include "beyond_the_stars/navigation/foundation/navigation_shape.h"
-#include "beyond_the_stars/navigation/foundation/navigation_types.h"
-#include "beyond_the_stars/world/volume/volume.h"
-#if defined(BEYONDTHESTARS_HAS_AVOIDANCE)
-    #include <beyond_the_stars/motion/avoidance/context_steering.h>
+#include "rgn/motion/avoidance/avoidance_settings.h"
+#include "rgn/motion/avoidance/avoidance_setup.h"
+#include "rgn/motion/avoidance/local_avoidance.h"
+#include "rgn/motion/intent/steering_agents.h"
+#include "rgn/navigation/foundation/navigation_shape.h"
+#include "rgn/navigation/foundation/navigation_types.h"
+#include "rgn/world/volume/volume.h"
+#if defined(RGN_HAS_AVOIDANCE)
+    #include <rgn/motion/avoidance/context_steering.h>
 #endif
 #include <cmath>
 #include <cstdlib>
@@ -20,7 +20,7 @@
 #include <stdexcept>
 
 namespace {
-using namespace beyond_the_stars;
+using namespace rgn;
 void require(bool value, const char* message) {
     if (!value)
         throw std::runtime_error(message);
@@ -79,7 +79,7 @@ void policies() {
     });
     require(built && built->x == -3, "fluent settings ignored");
 }
-#if defined(BEYONDTHESTARS_HAS_AVOIDANCE)
+#if defined(RGN_HAS_AVOIDANCE)
 template <class Solver, class Step>
 void solverContract(Solver& solver, Step&& step) {
     ISteeringAgents& shared = solver;
@@ -216,7 +216,7 @@ int main(int argc, char** argv) {
     static_cast<void>(argv);
     try {
         policies();
-#if defined(BEYONDTHESTARS_HAS_AVOIDANCE)
+#if defined(RGN_HAS_AVOIDANCE)
         std::ofstream evidence;
         if (argc > 1) {
             evidence.open(argv[1]);

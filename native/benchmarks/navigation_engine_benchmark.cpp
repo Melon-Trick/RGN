@@ -1,16 +1,16 @@
-#include <beyond_the_stars/engine/navigation_engine.h>
-#include <beyond_the_stars/engine/navigation_engine_settings.h>
-#include <beyond_the_stars/engine/navigation_engine_types.h>
-#include <beyond_the_stars/motion/control/movement_controller.h>
-#include <beyond_the_stars/motion/trajectory/motion_plan.h>
-#include <beyond_the_stars/motion/trajectory/navigation_trajectory.h>
-#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/core/i_navigation_provider.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/planning/core/query_options.h>
-#include <beyond_the_stars/world/geometry/triangle_soup.h>
-#include <beyond_the_stars/world/volume/volume_build_settings.h>
+#include <rgn/engine/navigation_engine.h>
+#include <rgn/engine/navigation_engine_settings.h>
+#include <rgn/engine/navigation_engine_types.h>
+#include <rgn/motion/control/movement_controller.h>
+#include <rgn/motion/trajectory/motion_plan.h>
+#include <rgn/motion/trajectory/navigation_trajectory.h>
+#include <rgn/navigation/foundation/navigation_domain.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/i_navigation_provider.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/query_options.h>
+#include <rgn/world/geometry/triangle_soup.h>
+#include <rgn/world/volume/volume_build_settings.h>
 
 #include <chrono>
 #include <cstdint>
@@ -22,24 +22,22 @@
 
 namespace {
 
-class BoxProvider final : public beyond_the_stars::INavigationProvider {
+class BoxProvider final : public rgn::INavigationProvider {
 public:
-    explicit BoxProvider(beyond_the_stars::Aabb bounds) : bounds_(bounds) {}
+    explicit BoxProvider(rgn::Aabb bounds) : bounds_(bounds) {}
 
-    [[nodiscard]] beyond_the_stars::NavDomain domain() const noexcept override {
-        return beyond_the_stars::navigation_domains::ground;
+    [[nodiscard]] rgn::NavDomain domain() const noexcept override {
+        return rgn::navigation_domains::ground;
     }
     [[nodiscard]] bool valid() const noexcept override {
         return bounds_.valid();
     }
-    [[nodiscard]] beyond_the_stars::Aabb bounds() const noexcept override {
+    [[nodiscard]] rgn::Aabb bounds() const noexcept override {
         return bounds_;
     }
-    [[nodiscard]] beyond_the_stars::PathResult
-    findPath(beyond_the_stars::Vec3 start,
-             beyond_the_stars::Vec3 goal,
-             const beyond_the_stars::QueryOptions&) const override {
-        using namespace beyond_the_stars;
+    [[nodiscard]] rgn::PathResult
+    findPath(rgn::Vec3 start, rgn::Vec3 goal, const rgn::QueryOptions&) const override {
+        using namespace rgn;
         if (!bounds_.contains(start, 1.0e-4F) || !bounds_.contains(goal, 1.0e-4F))
             return {PathStatus::noPath, {}, "outside provider"};
         Path path;
@@ -50,13 +48,13 @@ public:
     }
 
 private:
-    beyond_the_stars::Aabb bounds_;
+    rgn::Aabb bounds_;
 };
 
 } // namespace
 
 int main() {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     using Clock = std::chrono::steady_clock;
 
     NavigationEngine engine;

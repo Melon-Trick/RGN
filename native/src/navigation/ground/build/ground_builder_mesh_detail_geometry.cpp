@@ -1,6 +1,6 @@
 //
 // Copyright (c) 2009-2010 Mikko Mononen memon@inside.org
-// Substantially modified by BeyondTheStars contributors in 2026.
+// Substantially modified by RGN contributors in 2026.
 //
 // This software is provided 'as-is', without any express or implied
 // warranty.  In no event will the authors be held liable for any damages
@@ -16,7 +16,7 @@
 //    misrepresented as being the original software.
 // 3. This notice may not be removed or altered from any source distribution.
 //
-#include <beyond_the_stars/navigation/ground/ground_vector_math.h>
+#include <rgn/navigation/ground/ground_vector_math.h>
 #include "ground_builder.h"
 #include "ground_builder_mesh_detail_geometry.h"
 #include "ground_builder_mesh_internal.h"
@@ -24,7 +24,7 @@
 #include <cfloat>
 #include <cmath>
 
-namespace btsGroundBuildDetailGeometry
+namespace rgnGroundBuildDetailGeometry
 {
 namespace
 {
@@ -45,9 +45,9 @@ float pointTriangleDistance(const float* point,
 	float edgeA[3]{};
 	float edgeB[3]{};
 	float pointDelta[3]{};
-	btsGroundBuildVsub(edgeA, third, first);
-	btsGroundBuildVsub(edgeB, second, first);
-	btsGroundBuildVsub(pointDelta, point, first);
+	rgnGroundBuildVsub(edgeA, third, first);
+	rgnGroundBuildVsub(edgeB, second, first);
+	rgnGroundBuildVsub(pointDelta, point, first);
 	const float dot00 = dot2(edgeA, edgeA);
 	const float dot01 = dot2(edgeA, edgeB);
 	const float dot02 = dot2(edgeA, pointDelta);
@@ -82,7 +82,7 @@ float cross2(const float* first, const float* second, const float* third) noexce
 
 float distance2(const float* first, const float* second) noexcept
 {
-	return std::sqrt(beyond_the_stars::ground_detail::distanceSquaredXZ(first, second));
+	return std::sqrt(rgn::ground_detail::distanceSquaredXZ(first, second));
 }
 
 bool circumcircle(const float* first,
@@ -95,12 +95,12 @@ bool circumcircle(const float* first,
 	const float origin[3]{};
 	float secondRelative[3]{};
 	float thirdRelative[3]{};
-	btsGroundBuildVsub(secondRelative, second, first);
-	btsGroundBuildVsub(thirdRelative, third, first);
+	rgnGroundBuildVsub(secondRelative, second, first);
+	rgnGroundBuildVsub(thirdRelative, third, first);
 	const float cross = cross2(origin, secondRelative, thirdRelative);
 	if (std::abs(cross) <= COLLINEAR_EPSILON)
 	{
-		btsGroundBuildVcopy(center, first);
+		rgnGroundBuildVcopy(center, first);
 		radius = 0.0f;
 		return false;
 	}
@@ -116,7 +116,7 @@ bool circumcircle(const float* first,
 		+ secondSquared*(origin[0]-thirdRelative[0])
 		+ thirdSquared*(secondRelative[0]-origin[0])) / (2.0f*cross);
 	radius = distance2(center, origin);
-	btsGroundBuildVadd(center, center, first);
+	rgnGroundBuildVadd(center, center, first);
 	return true;
 }
 
@@ -134,7 +134,7 @@ float pointSegmentDistanceSquared(const float* point,
 	float interpolation = lengthSquared > 0.0f
 		? (segmentX*pointX + segmentY*pointY + segmentZ*pointZ) / lengthSquared
 		: 0.0f;
-	interpolation = btsGroundBuildClamp(interpolation, 0.0f, 1.0f);
+	interpolation = rgnGroundBuildClamp(interpolation, 0.0f, 1.0f);
 	const float deltaX = start[0] + interpolation*segmentX - point[0];
 	const float deltaY = start[1] + interpolation*segmentY - point[1];
 	const float deltaZ = start[2] + interpolation*segmentZ - point[2];
@@ -153,7 +153,7 @@ float pointSegmentDistanceSquared2d(const float* point,
 	float interpolation = lengthSquared > 0.0f
 		? (segmentX*pointX + segmentZ*pointZ) / lengthSquared
 		: 0.0f;
-	interpolation = btsGroundBuildClamp(interpolation, 0.0f, 1.0f);
+	interpolation = rgnGroundBuildClamp(interpolation, 0.0f, 1.0f);
 	const float deltaX = start[0] + interpolation*segmentX - point[0];
 	const float deltaZ = start[2] + interpolation*segmentZ - point[2];
 	return deltaX*deltaX + deltaZ*deltaZ;
@@ -164,12 +164,12 @@ float pointTriangleMeshDistance(const float* point,
 	const int* triangles,
 	const int triangleCount) noexcept
 {
-	using btsGroundBuildMeshInternal::bufferAt;
+	using rgnGroundBuildMeshInternal::bufferAt;
 	float minimumDistance = FLT_MAX;
 	for (int i = 0; i < triangleCount; ++i)
 	{
 		const int* const triangle = bufferAt(triangles, i, TRIANGLE_COMPONENT_COUNT);
-		minimumDistance = btsGroundBuildMin(minimumDistance,
+		minimumDistance = rgnGroundBuildMin(minimumDistance,
 			pointTriangleDistance(point,
 				bufferAt(vertices, triangle[0], VERTEX_COMPONENT_COUNT),
 				bufferAt(vertices, triangle[1], VERTEX_COMPONENT_COUNT),
@@ -182,7 +182,7 @@ float signedPointPolygonDistanceSquared(const int vertexCount,
 	const float* vertices,
 	const float* point) noexcept
 {
-	using btsGroundBuildMeshInternal::bufferAt;
+	using rgnGroundBuildMeshInternal::bufferAt;
 	float minimumDistance = FLT_MAX;
 	bool inside = false;
 	for (int current = 0, previous = vertexCount-1;
@@ -197,10 +197,10 @@ float signedPointPolygonDistanceSquared(const int vertexCount,
 		{
 			inside = !inside;
 		}
-		minimumDistance = btsGroundBuildMin(minimumDistance,
+		minimumDistance = rgnGroundBuildMin(minimumDistance,
 			pointSegmentDistanceSquared2d(point, previousVertex, currentVertex));
 	}
 	return inside ? -minimumDistance : minimumDistance;
 }
 
-} // namespace btsGroundBuildDetailGeometry
+} // namespace rgnGroundBuildDetailGeometry

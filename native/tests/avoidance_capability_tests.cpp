@@ -1,16 +1,16 @@
-#include <beyond_the_stars/motion/agent/agent_profile.h>
-#include <beyond_the_stars/motion/avoidance/avoidance_motion.h>
-#include <beyond_the_stars/motion/avoidance/physical_avoidance.h>
-#include <beyond_the_stars/motion/control/movement_controller.h>
-#include <beyond_the_stars/motion/intent/steering_agents.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <rgn/motion/agent/agent_profile.h>
+#include <rgn/motion/avoidance/avoidance_motion.h>
+#include <rgn/motion/avoidance/physical_avoidance.h>
+#include <rgn/motion/control/movement_controller.h>
+#include <rgn/motion/intent/steering_agents.h>
+#include <rgn/navigation/foundation/navigation_types.h>
 
 #include <cstdint>
 #include <exception>
 #include <iostream>
 #include <optional>
 #include <stdexcept>
-using namespace beyond_the_stars;
+using namespace rgn;
 namespace {
 void require(bool value, const char* message) {
     if (!value)

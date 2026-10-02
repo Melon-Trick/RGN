@@ -1,8 +1,8 @@
-#include <beyond_the_stars/world/volume/volume_build_settings.h>
+#include <rgn/world/volume/volume_build_settings.h>
 
 #include <cmath>
 
-namespace beyond_the_stars {
+namespace rgn {
 
 bool PartitionedVolumeBuildSettings::valid() const noexcept {
     return std::isfinite(volume.voxelSize) && volume.voxelSize > 0.0F
@@ -18,4 +18,4 @@ bool PartitionedVolumeBuildSettings::valid() const noexcept {
            && maximumParallelVolumeBuilds > 0;
 }
 
-} // namespace beyond_the_stars
+} // namespace rgn

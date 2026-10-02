@@ -1,14 +1,14 @@
-#include <beyond_the_stars/test_lab/scenario.h>
+#include <rgn/test_lab/scenario.h>
 
 #include <cstddef>
 
-#include <bts_editor/actors/serialization/actor_codec.h>
-#include <bts_editor/scene/document.h>
-#include <bts_editor/scene/scene_json.h>
-#include <bts_editor/geometry/scene_object.h>
-#include <bts_editor/view/layer_catalog.h>
 #include <nlohmann/json.hpp>
 #include <nlohmann/json_fwd.hpp>
+#include <rgn_editor/actors/serialization/actor_codec.h>
+#include <rgn_editor/geometry/scene_object.h>
+#include <rgn_editor/scene/document.h>
+#include <rgn_editor/scene/scene_json.h>
+#include <rgn_editor/view/layer_catalog.h>
 
 #include "../../serialization/avoidance_intents_json.h"
 #include "../../serialization/avoidance_motion_json.h"
@@ -18,7 +18,7 @@
 #include "../../serialization/scene_vector.h"
 #include "../../serialization/settings_json.h" // IWYU pragma: keep -- ADL serializers for native policy values.
 
-namespace bts_editor {
+namespace rgn_editor {
 using Json = nlohmann::json;
 Json documentJson(const Document& document) {
     Json data = {{"editor_schema", 3},
@@ -88,4 +88,4 @@ Json documentJson(const Document& document) {
     data["maximum_flow_arrows"] = document.view.maximumFlowArrows;
     return data;
 }
-} // namespace bts_editor
+} // namespace rgn_editor

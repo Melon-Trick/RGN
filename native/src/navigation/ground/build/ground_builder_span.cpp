@@ -1,6 +1,6 @@
 //
 // Copyright (c) 2009-2010 Mikko Mononen memon@inside.org
-// Substantially modified by BeyondTheStars contributors in 2026.
+// Substantially modified by RGN contributors in 2026.
 //
 // This software is provided 'as-is', without any express or implied
 // warranty.  In no event will the authors be held liable for any damages
@@ -24,20 +24,20 @@
 namespace
 {
 
-btsGroundBuildSpan* allocateSpan(btsGroundBuildHeightfield& heightfield)
+rgnGroundBuildSpan* allocateSpan(rgnGroundBuildHeightfield& heightfield)
 {
 	if (heightfield.freelist == nullptr || heightfield.freelist->next == nullptr)
 	{
-		auto* const spanPool = static_cast<btsGroundBuildSpanPool*>(
-			btsGroundBuildAlloc(sizeof(btsGroundBuildSpanPool), BTS_GROUND_BUILD_ALLOC_PERM));
+		auto* const spanPool = static_cast<rgnGroundBuildSpanPool*>(
+			rgnGroundBuildAlloc(sizeof(rgnGroundBuildSpanPool), RGN_GROUND_BUILD_ALLOC_PERM));
 		if (spanPool == nullptr)
 			return nullptr;
 
 		spanPool->next = heightfield.pools;
 		heightfield.pools = spanPool;
-		btsGroundBuildSpan* freeList = heightfield.freelist;
-		btsGroundBuildSpan* const head = &spanPool->items[0];
-		btsGroundBuildSpan* iterator = &spanPool->items[BTS_GROUND_BUILD_SPANS_PER_POOL];
+		rgnGroundBuildSpan* freeList = heightfield.freelist;
+		rgnGroundBuildSpan* const head = &spanPool->items[0];
+		rgnGroundBuildSpan* iterator = &spanPool->items[RGN_GROUND_BUILD_SPANS_PER_POOL];
 		do
 		{
 			--iterator;
@@ -48,12 +48,12 @@ btsGroundBuildSpan* allocateSpan(btsGroundBuildHeightfield& heightfield)
 		heightfield.freelist = iterator;
 	}
 
-	btsGroundBuildSpan* const span = heightfield.freelist;
+	rgnGroundBuildSpan* const span = heightfield.freelist;
 	heightfield.freelist = heightfield.freelist->next;
 	return span;
 }
 
-void releaseSpan(btsGroundBuildHeightfield& heightfield, btsGroundBuildSpan& span) noexcept
+void releaseSpan(rgnGroundBuildHeightfield& heightfield, rgnGroundBuildSpan& span) noexcept
 {
 	span.next = heightfield.freelist;
 	heightfield.freelist = &span;
@@ -61,7 +61,7 @@ void releaseSpan(btsGroundBuildHeightfield& heightfield, btsGroundBuildSpan& spa
 
 } // namespace
 
-bool btsGroundBuildAddSpanUnchecked(btsGroundBuildHeightfield& heightfield,
+bool rgnGroundBuildAddSpanUnchecked(rgnGroundBuildHeightfield& heightfield,
 	const int x,
 	const int z,
 	const unsigned short minimumHeight,
@@ -70,26 +70,26 @@ bool btsGroundBuildAddSpanUnchecked(btsGroundBuildHeightfield& heightfield,
 	const int mergeThreshold)
 {
 	const int columnIndex = x + z * heightfield.width;
-	btsGroundBuildSpan* const onlySpan = heightfield.spans[columnIndex];
+	rgnGroundBuildSpan* const onlySpan = heightfield.spans[columnIndex];
 	if (onlySpan != nullptr && onlySpan->next == nullptr
 		&& onlySpan->smin <= maximumHeight && onlySpan->smax >= minimumHeight)
 	{
 		const auto oldMinimum = onlySpan->smin;
 		const auto oldMaximum = onlySpan->smax;
-		const auto mergedMaximum = btsGroundBuildMax(oldMaximum, maximumHeight);
+		const auto mergedMaximum = rgnGroundBuildMax(oldMaximum, maximumHeight);
 		auto mergedArea = area;
-		if (btsGroundBuildAbs(static_cast<int>(mergedMaximum) - static_cast<int>(oldMaximum))
+		if (rgnGroundBuildAbs(static_cast<int>(mergedMaximum) - static_cast<int>(oldMaximum))
 			<= mergeThreshold)
 		{
-			mergedArea = btsGroundBuildMax(mergedArea, onlySpan->area);
+			mergedArea = rgnGroundBuildMax(mergedArea, onlySpan->area);
 		}
-		onlySpan->smin = btsGroundBuildMin(oldMinimum, minimumHeight);
+		onlySpan->smin = rgnGroundBuildMin(oldMinimum, minimumHeight);
 		onlySpan->smax = mergedMaximum;
 		onlySpan->area = mergedArea;
 		return true;
 	}
 
-	btsGroundBuildSpan* const newSpan = allocateSpan(heightfield);
+	rgnGroundBuildSpan* const newSpan = allocateSpan(heightfield);
 	if (newSpan == nullptr)
 		return false;
 	newSpan->smin = minimumHeight;
@@ -97,8 +97,8 @@ bool btsGroundBuildAddSpanUnchecked(btsGroundBuildHeightfield& heightfield,
 	newSpan->area = area;
 	newSpan->next = nullptr;
 
-	btsGroundBuildSpan* previousSpan = nullptr;
-	btsGroundBuildSpan* currentSpan = heightfield.spans[columnIndex];
+	rgnGroundBuildSpan* previousSpan = nullptr;
+	rgnGroundBuildSpan* currentSpan = heightfield.spans[columnIndex];
 	while (currentSpan != nullptr)
 	{
 		if (currentSpan->smin > newSpan->smax)
@@ -110,15 +110,15 @@ bool btsGroundBuildAddSpanUnchecked(btsGroundBuildHeightfield& heightfield,
 			continue;
 		}
 
-		newSpan->smin = btsGroundBuildMin(newSpan->smin, currentSpan->smin);
-		newSpan->smax = btsGroundBuildMax(newSpan->smax, currentSpan->smax);
-		if (btsGroundBuildAbs(static_cast<int>(newSpan->smax) - static_cast<int>(currentSpan->smax))
+		newSpan->smin = rgnGroundBuildMin(newSpan->smin, currentSpan->smin);
+		newSpan->smax = rgnGroundBuildMax(newSpan->smax, currentSpan->smax);
+		if (rgnGroundBuildAbs(static_cast<int>(newSpan->smax) - static_cast<int>(currentSpan->smax))
 			<= mergeThreshold)
 		{
-			newSpan->area = btsGroundBuildMax(newSpan->area, currentSpan->area);
+			newSpan->area = rgnGroundBuildMax(newSpan->area, currentSpan->area);
 		}
 
-		btsGroundBuildSpan* const next = currentSpan->next;
+		rgnGroundBuildSpan* const next = currentSpan->next;
 		releaseSpan(heightfield, *currentSpan);
 		if (previousSpan != nullptr)
 			previousSpan->next = next;
@@ -140,7 +140,7 @@ bool btsGroundBuildAddSpanUnchecked(btsGroundBuildHeightfield& heightfield,
 	return true;
 }
 
-bool btsGroundBuildAddSpanRectangleUnchecked(btsGroundBuildHeightfield& heightfield,
+bool rgnGroundBuildAddSpanRectangleUnchecked(rgnGroundBuildHeightfield& heightfield,
 	const int minimumX,
 	const int maximumX,
 	const int minimumZ,
@@ -152,14 +152,14 @@ bool btsGroundBuildAddSpanRectangleUnchecked(btsGroundBuildHeightfield& heightfi
 {
 	for (int z = minimumZ; z <= maximumZ; ++z)
 		for (int x = minimumX; x <= maximumX; ++x)
-			if (!btsGroundBuildAddSpanUnchecked(
+			if (!rgnGroundBuildAddSpanUnchecked(
 				heightfield, x, z, minimumHeight, maximumHeight, area, mergeThreshold))
 				return false;
 	return true;
 }
 
-bool btsGroundBuildAddSpan(btsGroundBuildContext* context,
-	btsGroundBuildHeightfield& heightfield,
+bool rgnGroundBuildAddSpan(rgnGroundBuildContext* context,
+	rgnGroundBuildHeightfield& heightfield,
 	const int x,
 	const int z,
 	const unsigned short spanMinimum,
@@ -171,14 +171,14 @@ bool btsGroundBuildAddSpan(btsGroundBuildContext* context,
 		return false;
 	if (spanMinimum >= spanMaximum)
 	{
-		context->log(BTS_GROUND_BUILD_LOG_WARNING,
-			"btsGroundBuildAddSpan: adding a span with zero or negative size; ignored.");
+		context->log(RGN_GROUND_BUILD_LOG_WARNING,
+			"rgnGroundBuildAddSpan: adding a span with zero or negative size; ignored.");
 		return true;
 	}
-	if (!btsGroundBuildAddSpanUnchecked(
+	if (!rgnGroundBuildAddSpanUnchecked(
 			heightfield, x, z, spanMinimum, spanMaximum, area, mergeThreshold))
 	{
-		context->log(BTS_GROUND_BUILD_LOG_ERROR, "btsGroundBuildAddSpan: out of memory.");
+		context->log(RGN_GROUND_BUILD_LOG_ERROR, "rgnGroundBuildAddSpan: out of memory.");
 		return false;
 	}
 	return true;

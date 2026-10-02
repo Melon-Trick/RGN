@@ -1,8 +1,8 @@
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/world/volume/volume.h>
-#include <beyond_the_stars/world/volume/volume_mutation.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/world/volume/volume.h>
+#include <rgn/world/volume/volume_mutation.h>
 // NOLINTNEXTLINE(misc-include-cleaner): completes the private Volume::State used below.
-#include <beyond_the_stars/world/volume/volume_state.h>
+#include <rgn/world/volume/volume_state.h>
 
 #include <algorithm>
 #include <cstddef>
@@ -12,7 +12,7 @@
 #include <utility>
 #include <vector>
 
-namespace beyond_the_stars::detail {
+namespace rgn::detail {
 
 std::size_t VolumeMutation::apply(std::shared_ptr<Volume::State>& state,
                                   Int3 dimensions,
@@ -142,4 +142,4 @@ void VolumeMutation::updateHierarchy(Volume::State& state,
     ++state.incrementalHierarchyUpdateCount;
 }
 
-} // namespace beyond_the_stars::detail
+} // namespace rgn::detail

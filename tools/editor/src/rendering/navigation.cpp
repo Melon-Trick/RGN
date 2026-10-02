@@ -1,18 +1,18 @@
-#include <beyond_the_stars/planning/core/navigation_corridor.h>
+#include <rgn/planning/core/navigation_corridor.h>
 
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
 
-#include "beyond_the_stars/navigation/foundation/navigation_inspection.h"
-#include "beyond_the_stars/navigation/foundation/navigation_types.h"
-#include "beyond_the_stars/planning/core/navigation_pathing_types.h"
-#include "bts_editor/rendering/scene_renderer.h"
-#include "bts_editor/view/layer_catalog.h"
-#include "bts_editor/view/view_options.h"
 #include "draw_context.h"
-namespace bts_editor::rendering {
+#include "rgn/navigation/foundation/navigation_inspection.h"
+#include "rgn/navigation/foundation/navigation_types.h"
+#include "rgn/planning/core/navigation_pathing_types.h"
+#include "rgn_editor/rendering/scene_renderer.h"
+#include "rgn_editor/view/layer_catalog.h"
+#include "rgn_editor/view/view_options.h"
+namespace rgn_editor::rendering {
 void DrawContext::regions() {
     if (view.show(Layer::regions) && scene.current()) {
         if (view.xray)
@@ -21,13 +21,13 @@ void DrawContext::regions() {
         const auto snapshots = scene.inspections(view);
         for (const auto* snapshot : snapshots) {
             for (const auto& primitive : snapshot->primitives) {
-                if (primitive.layer != beyond_the_stars::InspectionLayer::regions
-                    || primitive.kind != beyond_the_stars::InspectionPrimitiveKind::triangle)
+                if (primitive.layer != rgn::InspectionLayer::regions
+                    || primitive.kind != rgn::InspectionPrimitiveKind::triangle)
                     continue;
                 if (view.regionFilter >= 0
                     && primitive.region != static_cast<std::uint32_t>(view.regionFilter))
                     continue;
-                const beyond_the_stars::Triangle triangle{
+                const rgn::Triangle triangle{
                     primitive.points[0], primitive.points[1], primitive.points[2]};
                 regionColor(primitive.region, triangle);
                 if (budget(3)) {
@@ -71,14 +71,14 @@ void DrawContext::inspection() {
         }
 }
 
-void DrawContext::corridorSurface(const beyond_the_stars::PathResult& route) {
+void DrawContext::corridorSurface(const rgn::PathResult& route) {
     const auto& c = layerDefinitions[static_cast<std::size_t>(Layer::corridor)].color;
     for (const auto& span : route.path.topology) {
         if (!span.geometry.snapshot)
             continue;
         const auto& vertices = span.geometry.snapshot->vertices;
-        const bool volume = span.geometry.snapshot->geometry
-                            == beyond_the_stars::NavigationCorridorGeometry::volume;
+        const bool volume =
+            span.geometry.snapshot->geometry == rgn::NavigationCorridorGeometry::volume;
         sink.color(c[0], c[1], c[2], volume ? .09F : .5F);
         for (const auto& triangle : span.geometry.triangles())
             if (budget(3))
@@ -87,8 +87,8 @@ void DrawContext::corridorSurface(const beyond_the_stars::PathResult& route) {
     }
 }
 
-void DrawContext::inspectionPrimitive(const beyond_the_stars::InspectionPrimitive& primitive) {
-    using beyond_the_stars::InspectionPrimitiveKind;
+void DrawContext::inspectionPrimitive(const rgn::InspectionPrimitive& primitive) {
+    using rgn::InspectionPrimitiveKind;
     switch (primitive.kind) {
         case InspectionPrimitiveKind::point:
             if (budget(6)) {
@@ -121,11 +121,10 @@ void DrawContext::inspectionPrimitive(const beyond_the_stars::InspectionPrimitiv
     }
 }
 
-std::optional<Layer>
-DrawContext::inspectionLayer(const beyond_the_stars::InspectionPrimitive& primitive) const {
+std::optional<Layer> DrawContext::inspectionLayer(const rgn::InspectionPrimitive& primitive) const {
     std::optional<Layer> layer;
-    using beyond_the_stars::InspectionLayer;
-    using beyond_the_stars::InspectionPrimitiveKind;
+    using rgn::InspectionLayer;
+    using rgn::InspectionPrimitiveKind;
     switch (primitive.layer) {
         case InspectionLayer::occupiedCells:
             layer = Layer::voxels;
@@ -149,4 +148,4 @@ DrawContext::inspectionLayer(const beyond_the_stars::InspectionPrimitive& primit
 
     return layer;
 }
-} // namespace bts_editor::rendering
+} // namespace rgn_editor::rendering

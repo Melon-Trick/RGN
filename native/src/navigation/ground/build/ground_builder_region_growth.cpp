@@ -1,6 +1,6 @@
 //
 // Copyright (c) 2009-2010 Mikko Mononen memon@inside.org
-// Substantially modified by BeyondTheStars contributors in 2026.
+// Substantially modified by RGN contributors in 2026.
 //
 // This software is provided 'as-is', without any express or implied
 // warranty.  In no event will the authors be held liable for any damages
@@ -40,9 +40,9 @@ struct LevelStackEntry
 
 bool floodRegion(int x, int y, int i,
 						unsigned short level, unsigned short r,
-						btsGroundBuildCompactHeightfield& chf,
+						rgnGroundBuildCompactHeightfield& chf,
 						unsigned short* srcReg, unsigned short* srcDist,
-						btsGroundBuildTempVector<LevelStackEntry>& stack)
+						rgnGroundBuildTempVector<LevelStackEntry>& stack)
 {
 	const int w = chf.width;
 
@@ -65,22 +65,22 @@ bool floodRegion(int x, int y, int i,
 		int ci = back.index;
 		stack.pop_back();
 
-		const btsGroundBuildCompactSpan& cs = chf.spans[ci];
+		const rgnGroundBuildCompactSpan& cs = chf.spans[ci];
 
 		// Check if any of the neighbours already have a valid region set.
 		unsigned short ar = 0;
 		for (int dir = 0; dir < 4; ++dir)
 		{
 			// 8 connected
-			if (btsGroundBuildGetCon(cs, dir) != BTS_GROUND_BUILD_NOT_CONNECTED)
+			if (rgnGroundBuildGetCon(cs, dir) != RGN_GROUND_BUILD_NOT_CONNECTED)
 			{
-				const int ax = cx + btsGroundBuildGetDirOffsetX(dir);
-				const int ay = cy + btsGroundBuildGetDirOffsetZ(dir);
-				const int ai = static_cast<int>(chf.cells[ax+ay*w].index) + btsGroundBuildGetCon(cs, dir);
+				const int ax = cx + rgnGroundBuildGetDirOffsetX(dir);
+				const int ay = cy + rgnGroundBuildGetDirOffsetZ(dir);
+				const int ai = static_cast<int>(chf.cells[ax+ay*w].index) + rgnGroundBuildGetCon(cs, dir);
 				if (chf.areas[ai] != area)
 					continue;
 				unsigned short nr = srcReg[ai];
-				if (nr & BTS_GROUND_BUILD_BORDER_REG) // Do not take borders into account.
+				if (nr & RGN_GROUND_BUILD_BORDER_REG) // Do not take borders into account.
 					continue;
 				if (nr != 0 && nr != r)
 				{
@@ -88,14 +88,14 @@ bool floodRegion(int x, int y, int i,
 					break;
 				}
 
-				const btsGroundBuildCompactSpan& as = chf.spans[ai];
+				const rgnGroundBuildCompactSpan& as = chf.spans[ai];
 
 				const int dir2 = (dir+1) & 0x3;
-				if (btsGroundBuildGetCon(as, dir2) != BTS_GROUND_BUILD_NOT_CONNECTED)
+				if (rgnGroundBuildGetCon(as, dir2) != RGN_GROUND_BUILD_NOT_CONNECTED)
 				{
-					const int ax2 = ax + btsGroundBuildGetDirOffsetX(dir2);
-					const int ay2 = ay + btsGroundBuildGetDirOffsetZ(dir2);
-					const int ai2 = static_cast<int>(chf.cells[ax2+ay2*w].index) + btsGroundBuildGetCon(as, dir2);
+					const int ax2 = ax + rgnGroundBuildGetDirOffsetX(dir2);
+					const int ay2 = ay + rgnGroundBuildGetDirOffsetZ(dir2);
+					const int ai2 = static_cast<int>(chf.cells[ax2+ay2*w].index) + rgnGroundBuildGetCon(as, dir2);
 					if (chf.areas[ai2] != area)
 						continue;
 					unsigned short nr2 = srcReg[ai2];
@@ -118,11 +118,11 @@ bool floodRegion(int x, int y, int i,
 		// Expand neighbours.
 		for (int dir = 0; dir < 4; ++dir)
 		{
-			if (btsGroundBuildGetCon(cs, dir) != BTS_GROUND_BUILD_NOT_CONNECTED)
+			if (rgnGroundBuildGetCon(cs, dir) != RGN_GROUND_BUILD_NOT_CONNECTED)
 			{
-				const int ax = cx + btsGroundBuildGetDirOffsetX(dir);
-				const int ay = cy + btsGroundBuildGetDirOffsetZ(dir);
-				const int ai = static_cast<int>(chf.cells[ax+ay*w].index) + btsGroundBuildGetCon(cs, dir);
+				const int ax = cx + rgnGroundBuildGetDirOffsetX(dir);
+				const int ay = cy + rgnGroundBuildGetDirOffsetZ(dir);
+				const int ai = static_cast<int>(chf.cells[ax+ay*w].index) + rgnGroundBuildGetCon(cs, dir);
 				if (chf.areas[ai] != area)
 					continue;
 				if (chf.dist[ai] >= lev && srcReg[ai] == 0)
@@ -148,9 +148,9 @@ struct DirtyEntry
 	unsigned short distance2;
 };
 void expandRegions(int maxIter, unsigned short level,
-					      btsGroundBuildCompactHeightfield& chf,
+					      rgnGroundBuildCompactHeightfield& chf,
 					      unsigned short* srcReg, unsigned short* srcDist,
-					      btsGroundBuildTempVector<LevelStackEntry>& stack,
+					      rgnGroundBuildTempVector<LevelStackEntry>& stack,
 					      bool fillStack)
 {
 	const int w = chf.width;
@@ -164,10 +164,10 @@ void expandRegions(int maxIter, unsigned short level,
 		{
 			for (int x = 0; x < w; ++x)
 			{
-				const btsGroundBuildCompactCell& c = chf.cells[x+y*w];
+				const rgnGroundBuildCompactCell& c = chf.cells[x+y*w];
 				for (int i = static_cast<int>(c.index), ni = (c.index+c.count); i < ni; ++i)
 				{
-					if (chf.dist[i] >= level && srcReg[i] == 0 && chf.areas[i] != BTS_GROUND_BUILD_NULL_AREA)
+					if (chf.dist[i] >= level && srcReg[i] == 0 && chf.areas[i] != RGN_GROUND_BUILD_NULL_AREA)
 					{
 						stack.push_back(LevelStackEntry(x, y, i));
 					}
@@ -186,7 +186,7 @@ void expandRegions(int maxIter, unsigned short level,
 		}
 	}
 
-	btsGroundBuildTempVector<DirtyEntry> dirtyEntries;
+	rgnGroundBuildTempVector<DirtyEntry> dirtyEntries;
 	int iter = 0;
 	while (stack.size() > 0)
 	{
@@ -207,15 +207,15 @@ void expandRegions(int maxIter, unsigned short level,
 			unsigned short r = srcReg[i];
 			unsigned short d2 = 0xffff;
 			const unsigned char area = chf.areas[i];
-			const btsGroundBuildCompactSpan& s = chf.spans[i];
+			const rgnGroundBuildCompactSpan& s = chf.spans[i];
 			for (int dir = 0; dir < 4; ++dir)
 			{
-				if (btsGroundBuildGetCon(s, dir) == BTS_GROUND_BUILD_NOT_CONNECTED) continue;
-				const int ax = x + btsGroundBuildGetDirOffsetX(dir);
-				const int ay = y + btsGroundBuildGetDirOffsetZ(dir);
-				const int ai = static_cast<int>(chf.cells[ax+ay*w].index) + btsGroundBuildGetCon(s, dir);
+				if (rgnGroundBuildGetCon(s, dir) == RGN_GROUND_BUILD_NOT_CONNECTED) continue;
+				const int ax = x + rgnGroundBuildGetDirOffsetX(dir);
+				const int ay = y + rgnGroundBuildGetDirOffsetZ(dir);
+				const int ai = static_cast<int>(chf.cells[ax+ay*w].index) + rgnGroundBuildGetCon(s, dir);
 				if (chf.areas[ai] != area) continue;
-				if (srcReg[ai] > 0 && (srcReg[ai] & BTS_GROUND_BUILD_BORDER_REG) == 0)
+				if (srcReg[ai] > 0 && (srcReg[ai] & RGN_GROUND_BUILD_BORDER_REG) == 0)
 				{
 					if (static_cast<int>(srcDist[ai])+2 < static_cast<int>(d2))
 					{
@@ -257,9 +257,9 @@ void expandRegions(int maxIter, unsigned short level,
 
 
 void sortCellsByLevel(unsigned short startLevel,
-							  btsGroundBuildCompactHeightfield& chf,
+							  rgnGroundBuildCompactHeightfield& chf,
 							  const unsigned short* srcReg,
-							  unsigned int nbStacks, btsGroundBuildTempVector<LevelStackEntry>* stacks,
+							  unsigned int nbStacks, rgnGroundBuildTempVector<LevelStackEntry>* stacks,
 							  unsigned short loglevelsPerStack) // the levels per stack (2 in our case) as a bit shift
 {
 	const int w = chf.width;
@@ -274,10 +274,10 @@ void sortCellsByLevel(unsigned short startLevel,
 	{
 		for (int x = 0; x < w; ++x)
 		{
-			const btsGroundBuildCompactCell& c = chf.cells[x+y*w];
+			const rgnGroundBuildCompactCell& c = chf.cells[x+y*w];
 			for (int i = static_cast<int>(c.index), ni = (c.index+c.count); i < ni; ++i)
 			{
-				if (chf.areas[i] == BTS_GROUND_BUILD_NULL_AREA || srcReg[i] != 0)
+				if (chf.areas[i] == RGN_GROUND_BUILD_NULL_AREA || srcReg[i] != 0)
 					continue;
 
 				int level = chf.dist[i] >> loglevelsPerStack;
@@ -294,8 +294,8 @@ void sortCellsByLevel(unsigned short startLevel,
 }
 
 
-void appendStacks(const btsGroundBuildTempVector<LevelStackEntry>& srcStack,
-						 btsGroundBuildTempVector<LevelStackEntry>& dstStack,
+void appendStacks(const rgnGroundBuildTempVector<LevelStackEntry>& srcStack,
+						 rgnGroundBuildTempVector<LevelStackEntry>& dstStack,
 						 const unsigned short* srcReg)
 {
 	for (const auto& entry : srcStack)
@@ -322,42 +322,42 @@ void appendStacks(const btsGroundBuildTempVector<LevelStackEntry>& srcStack,
 /// Watershed partitioning can result in smaller than necessary regions, especially in diagonal corridors.
 /// @p mergeRegionArea helps reduce unnecessarily small regions.
 ///
-/// See the #btsGroundBuildConfig documentation for more information on the configuration parameters.
+/// See the #rgnGroundBuildConfig documentation for more information on the configuration parameters.
 ///
-/// The region data will be available via the btsGroundBuildCompactHeightfield::maxRegions
-/// and btsGroundBuildCompactSpan::reg fields.
+/// The region data will be available via the rgnGroundBuildCompactHeightfield::maxRegions
+/// and rgnGroundBuildCompactSpan::reg fields.
 ///
-/// @warning The distance field must be created using #btsGroundBuildBuildDistanceField before attempting to build regions.
+/// @warning The distance field must be created using #rgnGroundBuildBuildDistanceField before attempting to build regions.
 ///
-/// @see btsGroundBuildCompactHeightfield, btsGroundBuildCompactSpan, btsGroundBuildBuildDistanceField, btsGroundBuildBuildRegionsMonotone, btsGroundBuildConfig
-bool btsGroundBuildBuildRegions(btsGroundBuildContext* ctx, btsGroundBuildCompactHeightfield& chf,
+/// @see rgnGroundBuildCompactHeightfield, rgnGroundBuildCompactSpan, rgnGroundBuildBuildDistanceField, rgnGroundBuildBuildRegionsMonotone, rgnGroundBuildConfig
+bool rgnGroundBuildBuildRegions(rgnGroundBuildContext* ctx, rgnGroundBuildCompactHeightfield& chf,
 					const int borderSize, const int minRegionArea, const int mergeRegionArea)
 {
-	btsGroundBuildAssert(ctx);
+	rgnGroundBuildAssert(ctx);
 
-	btsGroundBuildScopedTimer timer(ctx, BTS_GROUND_BUILD_TIMER_BUILD_REGIONS);
+	rgnGroundBuildScopedTimer timer(ctx, RGN_GROUND_BUILD_TIMER_BUILD_REGIONS);
 
 	const int w = chf.width;
 	const int h = chf.height;
 
 	const auto spanCount = static_cast<std::size_t>(chf.spanCount);
-	btsGroundBuildScopedDelete<unsigned short> buf(static_cast<unsigned short*>(
-	    btsGroundBuildAlloc(sizeof(unsigned short) * spanCount * 2U, BTS_GROUND_BUILD_ALLOC_TEMP)));
+	rgnGroundBuildScopedDelete<unsigned short> buf(static_cast<unsigned short*>(
+	    rgnGroundBuildAlloc(sizeof(unsigned short) * spanCount * 2U, RGN_GROUND_BUILD_ALLOC_TEMP)));
     if (!buf)
 	{
-		ctx->log(BTS_GROUND_BUILD_LOG_ERROR, "btsGroundBuildBuildRegions: Out of memory 'tmp' (%d).", chf.spanCount*4);
+		ctx->log(RGN_GROUND_BUILD_LOG_ERROR, "rgnGroundBuildBuildRegions: Out of memory 'tmp' (%d).", chf.spanCount*4);
 		return false;
 	}
 
-	ctx->startTimer(BTS_GROUND_BUILD_TIMER_BUILD_REGIONS_WATERSHED);
+	ctx->startTimer(RGN_GROUND_BUILD_TIMER_BUILD_REGIONS_WATERSHED);
 
 	const int LOG_NB_STACKS = 3;
 	const int NB_STACKS = 1 << LOG_NB_STACKS;
-	btsGroundBuildTempVector<LevelStackEntry> lvlStacks[NB_STACKS];
+	rgnGroundBuildTempVector<LevelStackEntry> lvlStacks[NB_STACKS];
 	for (auto& levelStack : lvlStacks)
 		levelStack.reserve(256);
 
-	btsGroundBuildTempVector<LevelStackEntry> stack;
+	rgnGroundBuildTempVector<LevelStackEntry> stack;
 	stack.reserve(256);
 
 	unsigned short* srcReg = buf;
@@ -374,14 +374,14 @@ bool btsGroundBuildBuildRegions(btsGroundBuildContext* ctx, btsGroundBuildCompac
 	if (borderSize > 0)
 	{
 		// Make sure border will not overflow.
-		const int bw = btsGroundBuildMin(w, borderSize);
-		const int bh = btsGroundBuildMin(h, borderSize);
+		const int bw = rgnGroundBuildMin(w, borderSize);
+		const int bh = rgnGroundBuildMin(h, borderSize);
 
 		// Paint regions
-		btsGroundBuildRegionsInternal::paintRectRegion(0, bw, 0, h, regionId|BTS_GROUND_BUILD_BORDER_REG, chf, srcReg); regionId++;
-		btsGroundBuildRegionsInternal::paintRectRegion(w-bw, w, 0, h, regionId|BTS_GROUND_BUILD_BORDER_REG, chf, srcReg); regionId++;
-		btsGroundBuildRegionsInternal::paintRectRegion(0, w, 0, bh, regionId|BTS_GROUND_BUILD_BORDER_REG, chf, srcReg); regionId++;
-		btsGroundBuildRegionsInternal::paintRectRegion(0, w, h-bh, h, regionId|BTS_GROUND_BUILD_BORDER_REG, chf, srcReg); regionId++;
+		rgnGroundBuildRegionsInternal::paintRectRegion(0, bw, 0, h, regionId|RGN_GROUND_BUILD_BORDER_REG, chf, srcReg); regionId++;
+		rgnGroundBuildRegionsInternal::paintRectRegion(w-bw, w, 0, h, regionId|RGN_GROUND_BUILD_BORDER_REG, chf, srcReg); regionId++;
+		rgnGroundBuildRegionsInternal::paintRectRegion(0, w, 0, bh, regionId|RGN_GROUND_BUILD_BORDER_REG, chf, srcReg); regionId++;
+		rgnGroundBuildRegionsInternal::paintRectRegion(0, w, h-bh, h, regionId|RGN_GROUND_BUILD_BORDER_REG, chf, srcReg); regionId++;
 	}
 
 	chf.borderSize = borderSize;
@@ -392,24 +392,24 @@ bool btsGroundBuildBuildRegions(btsGroundBuildContext* ctx, btsGroundBuildCompac
 		level = level >= 2 ? level-2 : 0;
 		sId = (sId+1) & (NB_STACKS-1);
 
-//		ctx->startTimer(BTS_GROUND_BUILD_TIMER_DIVIDE_TO_LEVELS);
+//		ctx->startTimer(RGN_GROUND_BUILD_TIMER_DIVIDE_TO_LEVELS);
 
 		if (sId == 0)
 			sortCellsByLevel(level, chf, srcReg, NB_STACKS, lvlStacks, 1);
 		else
 			appendStacks(lvlStacks[sId-1], lvlStacks[sId], srcReg); // copy left overs from last level
 
-//		ctx->stopTimer(BTS_GROUND_BUILD_TIMER_DIVIDE_TO_LEVELS);
+//		ctx->stopTimer(RGN_GROUND_BUILD_TIMER_DIVIDE_TO_LEVELS);
 
 		{
-			btsGroundBuildScopedTimer timerExpand(ctx, BTS_GROUND_BUILD_TIMER_BUILD_REGIONS_EXPAND);
+			rgnGroundBuildScopedTimer timerExpand(ctx, RGN_GROUND_BUILD_TIMER_BUILD_REGIONS_EXPAND);
 
 			// Expand current regions until no empty connected cells found.
 			expandRegions(expandIters, level, chf, srcReg, srcDist, lvlStacks[sId], false);
 		}
 
 		{
-			btsGroundBuildScopedTimer timerFloor(ctx, BTS_GROUND_BUILD_TIMER_BUILD_REGIONS_FLOOD);
+			rgnGroundBuildScopedTimer timerFloor(ctx, RGN_GROUND_BUILD_TIMER_BUILD_REGIONS_FLOOD);
 
 			// Mark new regions with IDs.
 			for (const auto& current : lvlStacks[sId])
@@ -423,7 +423,7 @@ bool btsGroundBuildBuildRegions(btsGroundBuildContext* ctx, btsGroundBuildCompac
 					{
 						if (regionId == 0xFFFF)
 						{
-							ctx->log(BTS_GROUND_BUILD_LOG_ERROR, "btsGroundBuildBuildRegions: Region ID overflow");
+							ctx->log(RGN_GROUND_BUILD_LOG_ERROR, "rgnGroundBuildBuildRegions: Region ID overflow");
 							return false;
 						}
 
@@ -437,22 +437,22 @@ bool btsGroundBuildBuildRegions(btsGroundBuildContext* ctx, btsGroundBuildCompac
 	// Expand current regions until no empty connected cells found.
 	expandRegions(expandIters*8, 0, chf, srcReg, srcDist, stack, true);
 
-	ctx->stopTimer(BTS_GROUND_BUILD_TIMER_BUILD_REGIONS_WATERSHED);
+	ctx->stopTimer(RGN_GROUND_BUILD_TIMER_BUILD_REGIONS_WATERSHED);
 
 	{
-		btsGroundBuildScopedTimer timerFilter(ctx, BTS_GROUND_BUILD_TIMER_BUILD_REGIONS_FILTER);
+		rgnGroundBuildScopedTimer timerFilter(ctx, RGN_GROUND_BUILD_TIMER_BUILD_REGIONS_FILTER);
 
 		// Merge regions and filter out small regions.
-		btsGroundBuildTempVector<int> overlaps;
+		rgnGroundBuildTempVector<int> overlaps;
 		chf.maxRegions = regionId;
-		if (!btsGroundBuildRegionsInternal::mergeAndFilterRegions(
+		if (!rgnGroundBuildRegionsInternal::mergeAndFilterRegions(
 		        ctx, minRegionArea, mergeRegionArea, chf.maxRegions, chf, srcReg, overlaps))
 			return false;
 
 		// If overlapping regions were found during merging, split those regions.
 		if (overlaps.size() > 0)
 		{
-			ctx->log(BTS_GROUND_BUILD_LOG_ERROR, "btsGroundBuildBuildRegions: %lld overlapping regions.", static_cast<long long>(overlaps.size()));
+			ctx->log(RGN_GROUND_BUILD_LOG_ERROR, "rgnGroundBuildBuildRegions: %lld overlapping regions.", static_cast<long long>(overlaps.size()));
 		}
 	}
 

@@ -1,11 +1,11 @@
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/planning/core/navigation_planner.h>
-#include <beyond_the_stars/planning/core/query_options.h>
-#include <beyond_the_stars/world/volume/volume.h>
-#include <beyond_the_stars/world/volume/volume_builder.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/navigation_planner.h>
+#include <rgn/planning/core/query_options.h>
+#include <rgn/world/volume/volume.h>
+#include <rgn/world/volume/volume_builder.h>
 
 int main() {
-    using namespace beyond_the_stars;
+    using namespace rgn;
 
     const BuildResult volume = VolumeBuilder{}.buildEmpty({{0.0F, 0.0F, 0.0F}, {4.0F, 4.0F, 4.0F}});
     if (!volume)

@@ -1,13 +1,13 @@
-#include <beyond_the_stars/world/spatial/spatial_math.h>
+#include <rgn/world/spatial/spatial_math.h>
 
 #include <cstddef>
 
-#include <bts_editor/actors/body.h>
+#include <rgn_editor/actors/body.h>
 
-#include "bts_editor/actors/definition.h"
-#include "bts_editor/viewport/selection.h"
 #include "commands.h"
-namespace bts_editor::selection {
+#include "rgn_editor/actors/definition.h"
+#include "rgn_editor/viewport/selection.h"
+namespace rgn_editor::selection {
 int pickActor(const SelectionContext& context, Vec3 origin, Vec3 direction, float limit) {
     int selectedActor = -1;
     for (std::size_t i = 0; i < context.document.actors.size(); ++i) {
@@ -15,7 +15,7 @@ int pickActor(const SelectionContext& context, Vec3 origin, Vec3 direction, floa
         if (!actor.enabled)
             continue;
         const auto position = context.host.actorPosition(i);
-        const auto hit = beyond_the_stars::rayBoxIntersection(
+        const auto hit = rgn::rayBoxIntersection(
             actorBounds(position, actor.profile.radius, actor.profile.height),
             origin,
             direction,
@@ -27,4 +27,4 @@ int pickActor(const SelectionContext& context, Vec3 origin, Vec3 direction, floa
     }
     return selectedActor;
 }
-} // namespace bts_editor::selection
+} // namespace rgn_editor::selection

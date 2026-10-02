@@ -1,7 +1,7 @@
 #pragma once
-#include <bts_editor/rendering/scene_renderer.h>
-#include <bts_editor/view/layer_catalog.h>
-namespace bts_editor::rendering {
+#include <rgn_editor/rendering/scene_renderer.h>
+#include <rgn_editor/view/layer_catalog.h>
+namespace rgn_editor::rendering {
 struct DrawContext {
     const ISceneView& scene;
     IRenderSink& sink;
@@ -46,11 +46,10 @@ struct DrawContext {
     void routeCorridorEdges(const ActorView& a);
     void program(std::size_t i);
     void dynamics(std::size_t i);
-    void corridorSurface(const beyond_the_stars::PathResult& route);
-    std::optional<Layer>
-    inspectionLayer(const beyond_the_stars::InspectionPrimitive& primitive) const;
-    void inspectionPrimitive(const beyond_the_stars::InspectionPrimitive& primitive);
+    void corridorSurface(const rgn::PathResult& route);
+    std::optional<Layer> inspectionLayer(const rgn::InspectionPrimitive& primitive) const;
+    void inspectionPrimitive(const rgn::InspectionPrimitive& primitive);
     void flowEntries(const FlowView& entry);
     void draw();
 };
-} // namespace bts_editor::rendering
+} // namespace rgn_editor::rendering

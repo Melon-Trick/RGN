@@ -1,10 +1,10 @@
-#include <beyond_the_stars/navigation/foundation/math_constants.h>
-#include <beyond_the_stars/planning/core/navigation_domain_route.h>
+#include <rgn/navigation/foundation/math_constants.h>
+#include <rgn/planning/core/navigation_domain_route.h>
 
 #include <algorithm>
 #include <cmath>
 
-namespace beyond_the_stars {
+namespace rgn {
 
 bool NavigationTransitionConstraint::valid() const noexcept {
     if (!entryDirection.finite() || !exitDirection.finite()
@@ -21,4 +21,4 @@ bool NavigationTransitionConstraint::valid() const noexcept {
     return motion == NavigationTransitionMotion::unconstrained;
 }
 
-} // namespace beyond_the_stars
+} // namespace rgn

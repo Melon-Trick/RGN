@@ -1,18 +1,18 @@
 #pragma once
-#include <bts_editor/reporting/report_io.h>
 #include <filesystem>
 #include <string>
 #include <utility>
 
-#include <bts_editor/scene/document.h>
-#include <bts_editor/reporting/run_report.h>
-#include <bts_editor/runner.h>
+#include <rgn_editor/reporting/report_io.h>
+#include <rgn_editor/reporting/run_report.h>
+#include <rgn_editor/runner.h>
+#include <rgn_editor/scene/document.h>
 
 #include "assertions.h"
 
 namespace editor_tests {
 inline void startContracts(const std::filesystem::path& output) {
-    using namespace bts_editor;
+    using namespace rgn_editor;
     for (const auto body : {BodyKind::capsule, BodyKind::box}) {
         const std::string suffix = body == BodyKind::capsule ? "capsule" : "box";
         Document document(InitialScene::empty);
@@ -78,8 +78,8 @@ inline void startContracts(const std::filesystem::path& output) {
                     && !runner.step(document) && runner.seconds == 0,
                 "increasing height must refuse a start through the same ceiling");
         saveRunReport(document, runner, output / ("ceiling-start-" + suffix + ".json"));
-        document.actors[0].navigationDomain = beyond_the_stars::navigation_domains::volume;
-        document.actors[0].profile.domains = {beyond_the_stars::navigation_domains::volume};
+        document.actors[0].navigationDomain = rgn::navigation_domains::volume;
+        document.actors[0].profile.domains = {rgn::navigation_domains::volume};
         ++document.revision;
         require(runner.rebuild(document) && runner.report().agents[0].bodyFailed
                     && !runner.step(document),

@@ -1,9 +1,9 @@
-#include <beyond_the_stars/motion/control/moving_formation_modes.h>
-#include <beyond_the_stars/motion/control/moving_formation_work.h>
-#include <beyond_the_stars/motion/control/moving_layout_envelope.h>
-#include <beyond_the_stars/planning/coordination/navigation_formation.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-namespace beyond_the_stars::moving_formation_detail {
+#include <rgn/motion/control/moving_formation_modes.h>
+#include <rgn/motion/control/moving_formation_work.h>
+#include <rgn/motion/control/moving_layout_envelope.h>
+#include <rgn/planning/coordination/navigation_formation.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+namespace rgn::moving_formation_detail {
 LayoutEnvelope layoutEnvelope(Work& work, float radius) {
     LayoutEnvelope envelope;
     for (const auto& frame : work.result.frames) {
@@ -23,4 +23,4 @@ LayoutEnvelope layoutEnvelope(Work& work, float radius) {
     }
     return envelope;
 }
-} // namespace beyond_the_stars::moving_formation_detail
+} // namespace rgn::moving_formation_detail

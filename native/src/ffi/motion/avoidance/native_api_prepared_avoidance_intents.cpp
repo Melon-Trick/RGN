@@ -1,16 +1,16 @@
-#include <beyond_the_stars/ffi/framework/transport/error_boundary.h>
-#include <beyond_the_stars/ffi/framework/transport/structure_access.h>
-#include <beyond_the_stars/framework/memory/retained_memory_budget.h>
-#include <beyond_the_stars/native_api.h>
-#if defined(BEYONDTHESTARS_HAS_GROUND)
-    #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
+#include <rgn/ffi/framework/transport/error_boundary.h>
+#include <rgn/ffi/framework/transport/structure_access.h>
+#include <rgn/framework/memory/retained_memory_budget.h>
+#include <rgn/native_api.h>
+#if defined(RGN_HAS_GROUND)
+    #include <rgn/navigation/ground/ground_navigation_provider.h>
 #endif
-#include <beyond_the_stars/ffi/motion/avoidance/native_api_avoidance_access.h>
-#include <beyond_the_stars/ffi/motion/avoidance/native_api_avoidance_intent_shared.h>
-#include <beyond_the_stars/motion/avoidance/physical_avoidance_intents.h>
-#include <beyond_the_stars/motion/avoidance/prepared_avoidance_intents.h>
-#include <beyond_the_stars/motion/trajectory/motion_plan.h>
-#include <beyond_the_stars/motion/trajectory/navigation_trajectory.h>
+#include <rgn/ffi/motion/avoidance/native_api_avoidance_access.h>
+#include <rgn/ffi/motion/avoidance/native_api_avoidance_intent_shared.h>
+#include <rgn/motion/avoidance/physical_avoidance_intents.h>
+#include <rgn/motion/avoidance/prepared_avoidance_intents.h>
+#include <rgn/motion/trajectory/motion_plan.h>
+#include <rgn/motion/trajectory/navigation_trajectory.h>
 
 #include <algorithm>
 #include <cstddef>
@@ -22,9 +22,9 @@
 #include <string_view>
 #include <thread>
 #include <utility>
-using namespace beyond_the_stars;
-using namespace beyond_the_stars::ffi_detail;
-struct BtsPreparedAvoidanceIntents {
+using namespace rgn;
+using namespace rgn::ffi_detail;
+struct RgnPreparedAvoidanceIntents {
     // Opaque C bookkeeping is excluded from the per-forecast payload quota, but
     // admitted on the shared ledger. The native work and member scratch remain capped.
     RetainedMemoryBudget::Reservation bookkeeping;
@@ -34,13 +34,13 @@ struct BtsPreparedAvoidanceIntents {
     bool executing{};
 };
 namespace {
-bool owns(const BtsPreparedAvoidanceIntents* work) {
+bool owns(const RgnPreparedAvoidanceIntents* work) {
     return work && work->owner == std::this_thread::get_id();
 }
-#if defined(BEYONDTHESTARS_HAS_AVOIDANCE)
+#if defined(RGN_HAS_AVOIDANCE)
 template <class Capture>
 AvoidanceIntentResult captureWork(const AvoidanceIntentSettings& policy,
-                                  BtsPreparedAvoidanceIntents** output,
+                                  RgnPreparedAvoidanceIntents** output,
                                   Capture&& capture) {
     auto captured = capture();
     if (!captured.work)
@@ -48,22 +48,22 @@ AvoidanceIntentResult captureWork(const AvoidanceIntentSettings& policy,
     RetainedMemoryBudget::Reservation lease;
     if (policy.execution.memoryBudget) {
         auto reserved =
-            policy.execution.memoryBudget->tryReserve(sizeof(BtsPreparedAvoidanceIntents));
+            policy.execution.memoryBudget->tryReserve(sizeof(RgnPreparedAvoidanceIntents));
         if (!reserved)
             throw foundation_detail::MemoryBudgetExceeded{};
         lease = std::move(*reserved);
     }
-    auto handle = std::make_unique<BtsPreparedAvoidanceIntents>();
+    auto handle = std::make_unique<RgnPreparedAvoidanceIntents>();
     handle->bookkeeping = std::move(lease);
     handle->value = std::move(captured.work);
     *output = handle.release();
     return captured.result;
 }
 class ExecutionBorrow {
-    BtsPreparedAvoidanceIntents& work_;
+    RgnPreparedAvoidanceIntents& work_;
 
 public:
-    explicit ExecutionBorrow(BtsPreparedAvoidanceIntents& work) : work_(work) {}
+    explicit ExecutionBorrow(RgnPreparedAvoidanceIntents& work) : work_(work) {}
     ~ExecutionBorrow() {
         std::lock_guard lock(work_.mutex);
         work_.executing = false;
@@ -76,20 +76,20 @@ public:
 #endif
 } // namespace
 extern "C" {
-BtsNavigationStatus BTS_NATIVE_CALL
-bts_avoidance_capture_intents(BtsAvoidanceSystem* system,
-                              const BtsAvoidanceMotionIntent* sources,
+RgnNavigationStatus RGN_NATIVE_CALL
+rgn_avoidance_capture_intents(RgnAvoidanceSystem* system,
+                              const RgnAvoidanceMotionIntent* sources,
                               uint64_t count,
-                              const BtsAvoidanceIntentSettings* settings,
+                              const RgnAvoidanceIntentSettings* settings,
                               uint32_t captureStart,
                               uint32_t executionThread,
-                              BtsPreparedAvoidanceIntents** output,
-                              BtsAvoidanceIntentInfo* info) {
+                              RgnPreparedAvoidanceIntents** output,
+                              RgnAvoidanceIntentInfo* info) {
     if (!output || !validStructure(info, sizeof(*info)) || captureStart > 1 || executionThread > 1)
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT,
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT,
                     "invalid prepared intent capture output or mode");
     *output = nullptr;
-#if defined(BEYONDTHESTARS_HAS_AVOIDANCE)
+#if defined(RGN_HAS_AVOIDANCE)
     return avoidanceAccess(system, [&](auto& solver) {
         auto* capability = queryPhysicalAvoidancePreparation(solver);
         return withAvoidanceIntentInput(
@@ -115,93 +115,93 @@ bts_avoidance_capture_intents(BtsAvoidanceSystem* system,
     return avoidanceAccess(system, [] {});
 #endif
 }
-BtsNavigationStatus BTS_NATIVE_CALL
-bts_prepared_avoidance_intents_execute(BtsPreparedAvoidanceIntents* work) {
+RgnNavigationStatus RGN_NATIVE_CALL
+rgn_prepared_avoidance_intents_execute(RgnPreparedAvoidanceIntents* work) {
     if (!work || !work->value)
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "missing prepared intents");
-#if defined(BEYONDTHESTARS_HAS_AVOIDANCE)
-    return protect([&]() -> BtsNavigationStatus {
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "missing prepared intents");
+#if defined(RGN_HAS_AVOIDANCE)
+    return protect([&]() -> RgnNavigationStatus {
         {
             std::lock_guard lock(work->mutex);
             if (work->executing)
-                return fail(BTS_NAVIGATION_NOT_READY, "prepared intents already executing");
+                return fail(RGN_NAVIGATION_NOT_READY, "prepared intents already executing");
             work->executing = true;
         }
         ExecutionBorrow borrow(*work);
         work->value->execute();
-        return BTS_NAVIGATION_SUCCESS;
+        return RGN_NAVIGATION_SUCCESS;
     });
 #else
-    return fail(BTS_NAVIGATION_NOT_SUPPORTED, "avoidance module disabled");
+    return fail(RGN_NAVIGATION_NOT_SUPPORTED, "avoidance module disabled");
 #endif
 }
-BtsNavigationStatus BTS_NATIVE_CALL bts_prepared_avoidance_intents_info(
-    const BtsPreparedAvoidanceIntents* work, uint32_t* ready, BtsAvoidanceIntentInfo* info) {
+RgnNavigationStatus RGN_NATIVE_CALL rgn_prepared_avoidance_intents_info(
+    const RgnPreparedAvoidanceIntents* work, uint32_t* ready, RgnAvoidanceIntentInfo* info) {
     if (!work || !work->value || !ready || !validStructure(info, sizeof(*info)))
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid prepared intent diagnostic output");
-#if defined(BEYONDTHESTARS_HAS_AVOIDANCE)
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid prepared intent diagnostic output");
+#if defined(RGN_HAS_AVOIDANCE)
     const auto diagnostic = work->value->diagnostic();
     *ready = diagnostic ? 1U : 0U;
     if (diagnostic)
         copyAvoidanceIntentInfo(*diagnostic, *info);
-    return BTS_NAVIGATION_SUCCESS;
+    return RGN_NAVIGATION_SUCCESS;
 #else
-    return fail(BTS_NAVIGATION_NOT_SUPPORTED, "avoidance module disabled");
+    return fail(RGN_NAVIGATION_NOT_SUPPORTED, "avoidance module disabled");
 #endif
 }
-BtsNavigationStatus BTS_NATIVE_CALL
-bts_prepared_avoidance_intents_destroy(BtsPreparedAvoidanceIntents* work) {
+RgnNavigationStatus RGN_NATIVE_CALL
+rgn_prepared_avoidance_intents_destroy(RgnPreparedAvoidanceIntents* work) {
     if (!work)
-        return BTS_NAVIGATION_SUCCESS;
+        return RGN_NAVIGATION_SUCCESS;
     if (!owns(work))
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT,
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT,
                     "prepared intents require owner-thread destruction");
-#if defined(BEYONDTHESTARS_HAS_AVOIDANCE)
-    return protect([&]() -> BtsNavigationStatus {
+#if defined(RGN_HAS_AVOIDANCE)
+    return protect([&]() -> RgnNavigationStatus {
         {
             std::lock_guard lock(work->mutex);
             if (work->executing || !work->value->canRelease())
-                return fail(BTS_NAVIGATION_NOT_READY, "prepared intents still executing");
+                return fail(RGN_NAVIGATION_NOT_READY, "prepared intents still executing");
         }
         // The host excludes a new/queued borrow during destruction. Host cleanup
         // happens after releasing our mutex, and rejection never consumes the handle.
         delete work;
-        return BTS_NAVIGATION_SUCCESS;
+        return RGN_NAVIGATION_SUCCESS;
     });
 #else
-    return fail(BTS_NAVIGATION_NOT_SUPPORTED, "avoidance module disabled");
+    return fail(RGN_NAVIGATION_NOT_SUPPORTED, "avoidance module disabled");
 #endif
 }
-BtsNavigationStatus BTS_NATIVE_CALL bts_avoidance_retain_prepared_intents(
-    BtsAvoidanceSystem* system, BtsPreparedAvoidanceIntents* work, uint32_t* retained) {
+RgnNavigationStatus RGN_NATIVE_CALL rgn_avoidance_retain_prepared_intents(
+    RgnAvoidanceSystem* system, RgnPreparedAvoidanceIntents* work, uint32_t* retained) {
     if (!owns(work) || !work->value || !retained)
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT,
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT,
                     "invalid prepared intent retain owner or output");
-#if defined(BEYONDTHESTARS_HAS_AVOIDANCE)
-    return avoidanceAccess(system, [&](auto& solver) -> BtsNavigationStatus {
+#if defined(RGN_HAS_AVOIDANCE)
+    return avoidanceAccess(system, [&](auto& solver) -> RgnNavigationStatus {
         auto* capability = queryPhysicalAvoidancePreparation(solver);
         if (!capability)
-            return fail(BTS_NAVIGATION_NOT_SUPPORTED,
+            return fail(RGN_NAVIGATION_NOT_SUPPORTED,
                         "solver has no intent preparation capability");
         *retained = capability->retainPreparedIntents(*work->value) ? 1U : 0U;
-        return BTS_NAVIGATION_SUCCESS;
+        return RGN_NAVIGATION_SUCCESS;
     });
 #else
     return avoidanceAccess(system, [] {});
 #endif
 }
-BtsNavigationStatus BTS_NATIVE_CALL
-bts_avoidance_admit_prepared_intents(BtsAvoidanceSystem* system,
-                                     BtsPreparedAvoidanceIntents* work,
-                                     const BtsAvoidanceMotionIntent* sources,
+RgnNavigationStatus RGN_NATIVE_CALL
+rgn_avoidance_admit_prepared_intents(RgnAvoidanceSystem* system,
+                                     RgnPreparedAvoidanceIntents* work,
+                                     const RgnAvoidanceMotionIntent* sources,
                                      uint64_t count,
-                                     const BtsAvoidanceIntentSettings* settings,
+                                     const RgnAvoidanceIntentSettings* settings,
                                      uint64_t elapsed,
-                                     BtsAvoidanceIntentInfo* info) {
+                                     RgnAvoidanceIntentInfo* info) {
     if (!owns(work) || !work->value || elapsed > std::numeric_limits<std::size_t>::max())
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT,
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT,
                     "invalid prepared intent admission owner or index");
-#if defined(BEYONDTHESTARS_HAS_AVOIDANCE)
+#if defined(RGN_HAS_AVOIDANCE)
     return avoidanceAccess(system, [&](auto& solver) {
         auto* capability = queryPhysicalAvoidancePreparation(solver);
         return withAvoidanceIntentInput(
@@ -223,18 +223,18 @@ bts_avoidance_admit_prepared_intents(BtsAvoidanceSystem* system,
     return avoidanceAccess(system, [] {});
 #endif
 }
-BtsNavigationStatus BTS_NATIVE_CALL
-bts_avoidance_begin_intent_step(BtsAvoidanceSystem* system,
-                                const BtsAvoidanceMotionIntent* sources,
+RgnNavigationStatus RGN_NATIVE_CALL
+rgn_avoidance_begin_intent_step(RgnAvoidanceSystem* system,
+                                const RgnAvoidanceMotionIntent* sources,
                                 uint64_t count,
-                                const BtsAvoidanceIntentSettings* settings,
+                                const RgnAvoidanceIntentSettings* settings,
                                 uint32_t executionThread,
-                                BtsPreparedAvoidanceIntents** output,
-                                BtsAvoidanceIntentInfo* info) {
+                                RgnPreparedAvoidanceIntents** output,
+                                RgnAvoidanceIntentInfo* info) {
     if (!output || !validStructure(info, sizeof(*info)) || executionThread > 1)
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid deferred intent output or mode");
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid deferred intent output or mode");
     *output = nullptr;
-#if defined(BEYONDTHESTARS_HAS_AVOIDANCE)
+#if defined(RGN_HAS_AVOIDANCE)
     return avoidanceAccess(system, [&](auto& solver) {
         auto* capability = queryPhysicalAvoidanceStep(solver);
         return withAvoidanceIntentInput(
@@ -259,16 +259,16 @@ bts_avoidance_begin_intent_step(BtsAvoidanceSystem* system,
     return avoidanceAccess(system, [] {});
 #endif
 }
-BtsNavigationStatus BTS_NATIVE_CALL
-bts_avoidance_finish_intent_step(BtsAvoidanceSystem* system,
-                                 BtsPreparedAvoidanceIntents* work,
-                                 const BtsAvoidanceMotionIntent* sources,
+RgnNavigationStatus RGN_NATIVE_CALL
+rgn_avoidance_finish_intent_step(RgnAvoidanceSystem* system,
+                                 RgnPreparedAvoidanceIntents* work,
+                                 const RgnAvoidanceMotionIntent* sources,
                                  uint64_t count,
-                                 const BtsAvoidanceIntentSettings* settings,
-                                 BtsAvoidanceIntentInfo* info) {
+                                 const RgnAvoidanceIntentSettings* settings,
+                                 RgnAvoidanceIntentInfo* info) {
     if (!owns(work) || !work->value)
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid deferred intent owner");
-#if defined(BEYONDTHESTARS_HAS_AVOIDANCE)
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid deferred intent owner");
+#if defined(RGN_HAS_AVOIDANCE)
     return avoidanceAccess(system, [&](auto& solver) {
         auto* capability = queryPhysicalAvoidanceStep(solver);
         return withAvoidanceIntentInput(sources,

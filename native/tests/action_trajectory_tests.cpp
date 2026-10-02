@@ -1,12 +1,12 @@
-#include <beyond_the_stars/motion/actions/navigation_action_schedule.h>
-#include <beyond_the_stars/motion/actions/navigation_action_trajectory.h>
-#include <beyond_the_stars/motion/actions/navigation_reserved_action.h>
-#include <beyond_the_stars/motion/control/navigation_reservation_execution.h>
-#include <beyond_the_stars/motion/control/navigation_reservation_recovery.h>
-#include <beyond_the_stars/native_api.h>
-#include <beyond_the_stars/planning/coordination/navigation_reservations.h>
-#include <beyond_the_stars/planning/core/navigation_domain_route.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <rgn/motion/actions/navigation_action_schedule.h>
+#include <rgn/motion/actions/navigation_action_trajectory.h>
+#include <rgn/motion/actions/navigation_reserved_action.h>
+#include <rgn/motion/control/navigation_reservation_execution.h>
+#include <rgn/motion/control/navigation_reservation_recovery.h>
+#include <rgn/native_api.h>
+#include <rgn/planning/coordination/navigation_reservations.h>
+#include <rgn/planning/core/navigation_domain_route.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
 
 #include <atomic>
 #include <cstddef>
@@ -18,7 +18,7 @@
 #include <memory>
 #include <stdexcept>
 #include <vector>
-using namespace beyond_the_stars;
+using namespace rgn;
 namespace {
 void require(bool value, const char* message) {
     if (!value)
@@ -29,50 +29,50 @@ struct CallbackState {
     int retains{}, releases{};
     bool invalid{};
 };
-void BTS_NATIVE_CALL retain(void* value) {
+void RGN_NATIVE_CALL retain(void* value) {
     ++static_cast<CallbackState*>(value)->retains;
 }
-void BTS_NATIVE_CALL release(void* value) {
+void RGN_NATIVE_CALL release(void* value) {
     ++static_cast<CallbackState*>(value)->releases;
 }
-BtsNavigationStatus BTS_NATIVE_CALL sample(void* value, float seconds, BtsMovementState* output) {
+RgnNavigationStatus RGN_NATIVE_CALL sample(void* value, float seconds, RgnMovementState* output) {
     auto& state = *static_cast<CallbackState*>(value);
     ++state.calls;
-    *output = BTS_MOVEMENT_STATE_INIT;
+    *output = RGN_MOVEMENT_STATE_INIT;
     output->position = {seconds * seconds, 0, 0};
     output->velocity = {2 * seconds, 0, 0};
     output->acceleration = {2, 0, 0};
     if (state.invalid)
         output->position.x = std::numeric_limits<float>::quiet_NaN();
-    return BTS_NAVIGATION_SUCCESS;
+    return RGN_NAVIGATION_SUCCESS;
 }
 void callbacks() {
     CallbackState state;
-    BtsActionTrajectoryCallbacks config{
-        sizeof(config), BTS_NATIVE_STRUCT_VERSION_1, 2, 0, &state, &sample, &retain, &release};
-    BtsActionTrajectory* curve = nullptr;
-    require(bts_action_trajectory_custom(&config, &curve) == BTS_NAVIGATION_SUCCESS && curve
+    RgnActionTrajectoryCallbacks config{
+        sizeof(config), RGN_NATIVE_STRUCT_VERSION_1, 2, 0, &state, &sample, &retain, &release};
+    RgnActionTrajectory* curve = nullptr;
+    require(rgn_action_trajectory_custom(&config, &curve) == RGN_NAVIGATION_SUCCESS && curve
                 && state.retains == 1 && state.calls == 0,
             "custom curve retained without sampling");
-    BtsMotionScheduleSettings preview = BTS_MOTION_SCHEDULE_SETTINGS_INIT;
+    RgnMotionScheduleSettings preview = RGN_MOTION_SCHEDULE_SETTINGS_INIT;
     preview.goal_hold_seconds = 0;
-    BtsMovementState terminal = BTS_MOVEMENT_STATE_INIT;
+    RgnMovementState terminal = RGN_MOVEMENT_STATE_INIT;
     std::uint64_t count = 99, steps = 99;
     std::uint32_t status = 99;
-    require(bts_action_trajectory_schedule(
+    require(rgn_action_trajectory_schedule(
                 curve, 0, &preview, nullptr, 0, &count, &terminal, &steps, &status)
-                    == BTS_NAVIGATION_BUDGET_EXCEEDED
+                    == RGN_NAVIGATION_BUDGET_EXCEEDED
                 && state.calls == 0 && count == 99,
             "preview capacity checked before host callback or output writes");
-    BtsMovementState out = BTS_MOVEMENT_STATE_INIT;
-    require(bts_action_trajectory_sample(curve, -1, &out) == BTS_NAVIGATION_INVALID_ARGUMENT
+    RgnMovementState out = RGN_MOVEMENT_STATE_INIT;
+    require(rgn_action_trajectory_sample(curve, -1, &out) == RGN_NAVIGATION_INVALID_ARGUMENT
                 && state.calls == 0,
             "invalid time does not call host");
-    require(bts_action_trajectory_sample(curve, .5F, &out) == BTS_NAVIGATION_SUCCESS
+    require(rgn_action_trajectory_sample(curve, .5F, &out) == RGN_NAVIGATION_SUCCESS
                 && out.position.x == .25F && out.velocity.x == 1,
             "custom analytic state");
     state.invalid = true;
-    require(bts_action_trajectory_sample(curve, 1, &out) == BTS_NAVIGATION_INVALID_ARGUMENT
+    require(rgn_action_trajectory_sample(curve, 1, &out) == RGN_NAVIGATION_INVALID_ARGUMENT
                 && out.position.x == .25F,
             "invalid host sample cannot publish");
     state.invalid = false;
@@ -81,8 +81,8 @@ void callbacks() {
     for (int i = 0; i < 4; ++i)
         workers.push_back(std::async(std::launch::async, [curve] {
             for (int j = 0; j < 100; ++j) {
-                BtsMovementState value = BTS_MOVEMENT_STATE_INIT;
-                if (bts_action_trajectory_sample(curve, 1, &value) != BTS_NAVIGATION_SUCCESS
+                RgnMovementState value = RGN_MOVEMENT_STATE_INIT;
+                if (rgn_action_trajectory_sample(curve, 1, &value) != RGN_NAVIGATION_SUCCESS
                     || value.position.x != 1)
                     return false;
             }
@@ -90,14 +90,14 @@ void callbacks() {
         }));
     for (auto& worker : workers)
         require(worker.get(), "parallel host samples");
-    bts_action_trajectory_destroy(curve);
+    rgn_action_trajectory_destroy(curve);
     require(state.releases == 1, "custom curve released exactly once");
     config.release = nullptr;
-    require(bts_action_trajectory_custom(&config, &curve) == BTS_NAVIGATION_INVALID_ARGUMENT
+    require(rgn_action_trajectory_custom(&config, &curve) == RGN_NAVIGATION_INVALID_ARGUMENT
                 && !curve && state.retains == 1,
             "unpaired ownership rejected before retain");
     config.retain = nullptr;
-    require(bts_action_trajectory_custom(&config, &curve) == BTS_NAVIGATION_INVALID_ARGUMENT
+    require(rgn_action_trajectory_custom(&config, &curve) == RGN_NAVIGATION_INVALID_ARGUMENT
                 && !curve && state.retains == 1,
             "non-null host data requires ownership hooks");
 }
@@ -249,70 +249,70 @@ void contracts() {
         require(worker.get(), "immutable concurrent sampling");
 }
 void abi() {
-    BtsMotionPlanActionInfo action = BTS_MOTION_PLAN_ACTION_INFO_INIT;
-    action.motion = BTS_NAVIGATION_TRANSITION_GUIDED;
+    RgnMotionPlanActionInfo action = RGN_MOTION_PLAN_ACTION_INFO_INIT;
+    action.motion = RGN_NAVIGATION_TRANSITION_GUIDED;
     action.maximum_speed = 1;
     action.takeoff = {0, 0, 0};
     action.landing = {1, 0, 0};
     action.guide_point_count = 2;
-    BtsVec3 guide[] = {{0, 0, 0}, {1, 0, 0}};
-    BtsActionTrajectory* curve = nullptr;
+    RgnVec3 guide[] = {{0, 0, 0}, {1, 0, 0}};
+    RgnActionTrajectory* curve = nullptr;
     float duration = -1;
-    require(bts_action_trajectory_create(&action, guide, 1, &curve, &duration)
-                    == BTS_NAVIGATION_BUDGET_EXCEEDED
+    require(rgn_action_trajectory_create(&action, guide, 1, &curve, &duration)
+                    == RGN_NAVIGATION_BUDGET_EXCEEDED
                 && !curve && duration == -1,
             "ABI budget publishes no curve");
-    require(bts_action_trajectory_create(&action, guide, 2, &curve, &duration)
-                    == BTS_NAVIGATION_SUCCESS
+    require(rgn_action_trajectory_create(&action, guide, 2, &curve, &duration)
+                    == RGN_NAVIGATION_SUCCESS
                 && curve && duration == 1,
             "ABI create");
     guide[1] = {100, 0, 0};
-    BtsMovementState out = BTS_MOVEMENT_STATE_INIT;
-    require(bts_action_trajectory_sample(curve, .5F, &out) == BTS_NAVIGATION_SUCCESS
+    RgnMovementState out = RGN_MOVEMENT_STATE_INIT;
+    require(rgn_action_trajectory_sample(curve, .5F, &out) == RGN_NAVIGATION_SUCCESS
                 && out.position.x == .5F && out.velocity.x == 1,
             "ABI owns guide storage");
-    require(bts_action_trajectory_sample(curve, 2, &out) == BTS_NAVIGATION_INVALID_ARGUMENT
+    require(rgn_action_trajectory_sample(curve, 2, &out) == RGN_NAVIGATION_INVALID_ARGUMENT
                 && out.position.x == .5F,
             "ABI invalid sample leaves output");
-    BtsReservationSettings settings = BTS_RESERVATION_SETTINGS_INIT;
-    BtsReservations* table = nullptr;
+    RgnReservationSettings settings = RGN_RESERVATION_SETTINGS_INIT;
+    RgnReservations* table = nullptr;
     std::uint32_t status = 99;
-    BtsReservationConflict conflict = BTS_RESERVATION_CONFLICT_INIT;
-    const BtsTimedPoint points[] = {{{0, 0, 0}, 0, 0}, {{1, 0, 0}, 0, 1}};
-    require(bts_navigation_reservations_create(&settings, &table) == BTS_NAVIGATION_SUCCESS
-                && bts_navigation_reservations_advance(table, 1, 0, &status)
-                       == BTS_NAVIGATION_SUCCESS
-                && bts_navigation_reservations_reserve(table, 1, 1, .2F, points, 2, &conflict)
-                       == BTS_NAVIGATION_SUCCESS,
+    RgnReservationConflict conflict = RGN_RESERVATION_CONFLICT_INIT;
+    const RgnTimedPoint points[] = {{{0, 0, 0}, 0, 0}, {{1, 0, 0}, 0, 1}};
+    require(rgn_navigation_reservations_create(&settings, &table) == RGN_NAVIGATION_SUCCESS
+                && rgn_navigation_reservations_advance(table, 1, 0, &status)
+                       == RGN_NAVIGATION_SUCCESS
+                && rgn_navigation_reservations_reserve(table, 1, 1, .2F, points, 2, &conflict)
+                       == RGN_NAVIGATION_SUCCESS,
             "ABI reservation table");
-    BtsMovementState observed = BTS_MOVEMENT_STATE_INIT;
+    RgnMovementState observed = RGN_MOVEMENT_STATE_INIT;
     observed.position.x = 10;
-    const BtsVec3 offset{};
+    const RgnVec3 offset{};
     float elapsed = 17;
-    require(bts_action_trajectory_reserved_step(
+    require(rgn_action_trajectory_reserved_step(
                 curve, 0, table, 1, 1, .1F, &offset, &observed, .5F, &out, &elapsed, &conflict)
-                    == BTS_NAVIGATION_SUCCESS
+                    == RGN_NAVIGATION_SUCCESS
                 && conflict.status == static_cast<std::uint32_t>(ReservationStatus::conflict)
                 && out.position.x == .5F && elapsed == 17,
             "ABI rejected action preserves all proposal outputs");
     observed.position.x = 0;
-    require(bts_action_trajectory_reserved_step(
+    require(rgn_action_trajectory_reserved_step(
                 curve, 0, table, 1, 1, .1F, &offset, &observed, .5F, &out, &elapsed, &conflict)
-                    == BTS_NAVIGATION_SUCCESS
+                    == RGN_NAVIGATION_SUCCESS
                 && conflict.status == static_cast<std::uint32_t>(ReservationStatus::success)
                 && out.position.x == .5F && elapsed == .5F,
             "ABI accepted action publishes proposal after refusal");
-    bts_navigation_reservations_destroy(table);
-    bts_action_trajectory_destroy(curve);
+    rgn_navigation_reservations_destroy(table);
+    rgn_action_trajectory_destroy(curve);
     action.motion = 999;
-    require(bts_action_trajectory_create(&action, guide, 2, &curve, &duration)
-                    == BTS_NAVIGATION_INVALID_ARGUMENT
+    require(rgn_action_trajectory_create(&action, guide, 2, &curve, &duration)
+                    == RGN_NAVIGATION_INVALID_ARGUMENT
                 && !curve,
             "ABI unknown motion is invalid");
-    action.motion = BTS_NAVIGATION_TRANSITION_UNCONSTRAINED;
+    action.motion = RGN_NAVIGATION_TRANSITION_UNCONSTRAINED;
     action.guide_point_count = 0;
-    require(bts_action_trajectory_create(&action, nullptr, 0, &curve, &duration)
-                    == BTS_NAVIGATION_NOT_SUPPORTED
+    require(rgn_action_trajectory_create(&action, nullptr, 0, &curve, &duration)
+                    == RGN_NAVIGATION_NOT_SUPPORTED
                 && !curve,
             "ABI unconstrained action is explicitly unsupported");
 }

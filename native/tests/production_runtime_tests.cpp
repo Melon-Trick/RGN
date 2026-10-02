@@ -1,5 +1,5 @@
-#include <beyond_the_stars/native_api.h>
-#include <beyond_the_stars/navigation/navigation.h>
+#include <rgn/native_api.h>
+#include <rgn/navigation/navigation.h>
 
 #include <algorithm>
 #include <array>
@@ -22,35 +22,35 @@ bool require(bool condition, const char* message) {
     return condition;
 }
 
-std::shared_ptr<beyond_the_stars::NavigationChunk> makeChunk(beyond_the_stars::Aabb bounds) {
-    const auto built = beyond_the_stars::Volume::empty(bounds, {1.0F, 0.0F, 100'000});
+std::shared_ptr<rgn::NavigationChunk> makeChunk(rgn::Aabb bounds) {
+    const auto built = rgn::Volume::empty(bounds, {1.0F, 0.0F, 100'000});
     if (!built)
         return {};
-    auto chunk = std::make_shared<beyond_the_stars::NavigationChunk>();
+    auto chunk = std::make_shared<rgn::NavigationChunk>();
     if (!chunk->addVolume(built.volume))
         return {};
     return chunk;
 }
 
-class TimedAction final : public beyond_the_stars::INavigationActionHandler {
+class TimedAction final : public rgn::INavigationActionHandler {
 public:
-    bool begin(const beyond_the_stars::NavigationActionContext&) noexcept override {
+    bool begin(const rgn::NavigationActionContext&) noexcept override {
         return true;
     }
 
-    beyond_the_stars::NavigationActionStatus
-    update(const beyond_the_stars::NavigationActionContext& context, float) noexcept override {
-        return context.elapsedSeconds >= 0.1F ? beyond_the_stars::NavigationActionStatus::succeeded
-                                              : beyond_the_stars::NavigationActionStatus::running;
+    rgn::NavigationActionStatus update(const rgn::NavigationActionContext& context,
+                                       float) noexcept override {
+        return context.elapsedSeconds >= 0.1F ? rgn::NavigationActionStatus::succeeded
+                                              : rgn::NavigationActionStatus::running;
     }
 
-    void cancel(const beyond_the_stars::NavigationActionContext&) noexcept override {}
+    void cancel(const rgn::NavigationActionContext&) noexcept override {}
 };
 
 } // namespace
 
 int main() {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     bool ok = true;
 
     NavigationWorldArchive archive;
@@ -69,8 +69,8 @@ int main() {
     std::ostringstream encoded(std::ios::binary | std::ios::out);
     ok &= require(archive.serialize(encoded), "versioned world archive must serialize");
     const std::string archiveBytes = encoded.str();
-    ok &= require(archiveBytes.size() >= 8 && archiveBytes.substr(0, 8) == "BTSWLD01",
-                  "new world archives must use the BeyondTheStars magic");
+    ok &= require(archiveBytes.size() >= 8 && archiveBytes.substr(0, 8) == "RGNWLD01",
+                  "new world archives must use the RGN magic");
     std::istringstream archiveInput(archiveBytes, std::ios::binary | std::ios::in);
     auto restored = NavigationWorldArchive::deserialize(archiveInput);
     ok &= require(restored.has_value() && restored->chunks().size() == 2
@@ -90,6 +90,12 @@ int main() {
                   "archive checksum must reject corrupted navigation data");
 
     std::string legacyArchive = archiveBytes;
+    legacyArchive.replace(0, 8, "BTSWLD01");
+    std::istringstream previousArchiveInput(legacyArchive, std::ios::binary | std::ios::in);
+    const auto previousArchive = NavigationWorldArchive::deserialize(previousArchiveInput);
+    ok &= require(previousArchive && previousArchive->chunks().size() == 2
+                      && previousArchive->deltas().size() == 1,
+                  "pre-rename world archives must preserve chunks and deltas");
     legacyArchive.replace(0, 8, "BTSNAVW1");
     std::istringstream legacyArchiveInput(legacyArchive, std::ios::binary | std::ios::in);
     ok &= require(NavigationWorldArchive::deserialize(legacyArchiveInput).has_value(),
@@ -390,89 +396,89 @@ int main() {
                              > staged.fullResolution.volume->voxelSize(),
                   "staged builds must publish a coarse result before full resolution");
 
-    BtsNavigationVolume* cVolume{};
-    const BtsAabb cBounds{{0.0F, 0.0F, 0.0F}, {4.0F, 4.0F, 4.0F}};
-    ok &= require(bts_native_api_version() == 1
-                      && bts_navigation_volume_create_empty(cBounds, 1.0F, 64, &cVolume)
-                             == BTS_NAVIGATION_SUCCESS
+    RgnNavigationVolume* cVolume{};
+    const RgnAabb cBounds{{0.0F, 0.0F, 0.0F}, {4.0F, 4.0F, 4.0F}};
+    ok &= require(rgn_native_api_version() == 1
+                      && rgn_navigation_volume_create_empty(cBounds, 1.0F, 64, &cVolume)
+                             == RGN_NAVIGATION_SUCCESS
                       && cVolume,
                   "stable C ABI must create navigation volumes");
-    const std::array<BtsInt3, 2> occupied{{{1, 1, 1}, {2, 2, 2}}};
+    const std::array<RgnInt3, 2> occupied{{{1, 1, 1}, {2, 2, 2}}};
     uint64_t changed{};
     ok &= require(cVolume
-                      && bts_navigation_volume_replace_occupied(
+                      && rgn_navigation_volume_replace_occupied(
                              cVolume, &cBounds, occupied.data(), occupied.size(), &changed)
-                             == BTS_NAVIGATION_SUCCESS
+                             == RGN_NAVIGATION_SUCCESS
                       && changed == occupied.size(),
                   "stable C ABI must batch occupancy replacement");
     changed = 0;
-    ok &= require(bts_navigation_volume_replace_occupied(cVolume, &cBounds, nullptr, 0, &changed)
-                          == BTS_NAVIGATION_SUCCESS
+    ok &= require(rgn_navigation_volume_replace_occupied(cVolume, &cBounds, nullptr, 0, &changed)
+                          == RGN_NAVIGATION_SUCCESS
                       && changed == occupied.size(),
                   "empty C ABI replacement must clear its complete area");
-    BtsNavigationPath* cPath{};
+    RgnNavigationPath* cPath{};
     ok &= require(cVolume
-                      && bts_navigation_find_path(
+                      && rgn_navigation_find_path(
                              cVolume, {0.5F, 0.5F, 0.5F}, {3.5F, 3.5F, 3.5F}, 0.0F, &cPath)
-                             == BTS_NAVIGATION_SUCCESS
-                      && bts_navigation_path_point_count(cPath) >= 2,
+                             == RGN_NAVIGATION_SUCCESS
+                      && rgn_navigation_path_point_count(cPath) >= 2,
                   "stable C ABI must expose path queries for future bindings");
-    bts_navigation_path_destroy(cPath);
-    bts_navigation_volume_destroy(cVolume);
+    rgn_navigation_path_destroy(cPath);
+    rgn_navigation_volume_destroy(cVolume);
 
-    const std::array<BtsTriangle, 2> cGroundTriangles{{
+    const std::array<RgnTriangle, 2> cGroundTriangles{{
         {{-4.0F, -4.0F, 0.0F}, {4.0F, 4.0F, 0.0F}, {-4.0F, 4.0F, 0.0F}},
         {{-4.0F, -4.0F, 0.0F}, {4.0F, -4.0F, 0.0F}, {4.0F, 4.0F, 0.0F}},
     }};
-    const BtsAabb cGroundBounds{{-4.0F, -4.0F, -1.0F}, {4.0F, 4.0F, 2.0F}};
-    BtsGroundNavigationSettings cGroundSettings = BTS_GROUND_NAVIGATION_SETTINGS_INIT;
-    BtsGroundNavigation* cGround{};
-#if defined(BEYONDTHESTARS_HAS_GROUND)
-    ok &= require(bts_ground_navigation_create(cGroundTriangles.data(),
+    const RgnAabb cGroundBounds{{-4.0F, -4.0F, -1.0F}, {4.0F, 4.0F, 2.0F}};
+    RgnGroundNavigationSettings cGroundSettings = RGN_GROUND_NAVIGATION_SETTINGS_INIT;
+    RgnGroundNavigation* cGround{};
+#if defined(RGN_HAS_GROUND)
+    ok &= require(rgn_ground_navigation_create(cGroundTriangles.data(),
                                                cGroundTriangles.size(),
                                                &cGroundBounds,
                                                &cGroundSettings,
                                                &cGround)
-                          == BTS_NAVIGATION_SUCCESS
+                          == RGN_NAVIGATION_SUCCESS
                       && cGround,
                   "stable C ABI must build ground navigation");
-    BtsGroundNavigationInfo cGroundInfo = BTS_GROUND_NAVIGATION_INFO_INIT;
-    BtsNavigationPathQuery cGroundQuery = BTS_NAVIGATION_PATH_QUERY_INIT;
+    RgnGroundNavigationInfo cGroundInfo = RGN_GROUND_NAVIGATION_INFO_INIT;
+    RgnNavigationPathQuery cGroundQuery = RGN_NAVIGATION_PATH_QUERY_INIT;
     cGroundQuery.start = {-3.0F, -3.0F, 0.0F};
     cGroundQuery.goal = {3.0F, 3.0F, 0.0F};
     cGroundQuery.agent_radius = 0.4F;
     cPath = nullptr;
     ok &= require(
-        cGround && bts_ground_navigation_get_info(cGround, &cGroundInfo) == BTS_NAVIGATION_SUCCESS
+        cGround && rgn_ground_navigation_get_info(cGround, &cGroundInfo) == RGN_NAVIGATION_SUCCESS
             && cGroundInfo.polygon_count > 0
-            && bts_ground_navigation_find_path(cGround, &cGroundQuery, &cPath)
-                   == BTS_NAVIGATION_SUCCESS
-            && bts_navigation_path_point_count(cPath) >= 2,
+            && rgn_ground_navigation_find_path(cGround, &cGroundQuery, &cPath)
+                   == RGN_NAVIGATION_SUCCESS
+            && rgn_navigation_path_point_count(cPath) >= 2,
         "stable C ABI must query Z-up ground navigation");
-    BtsGroundDebugSnapshot* cGroundDebug{};
-    BtsGroundDebugSnapshotInfo cGroundDebugInfo = BTS_GROUND_DEBUG_SNAPSHOT_INFO_INIT;
-    BtsGroundDebugPolygon cGroundDebugPolygon = BTS_GROUND_DEBUG_POLYGON_INIT;
+    RgnGroundDebugSnapshot* cGroundDebug{};
+    RgnGroundDebugSnapshotInfo cGroundDebugInfo = RGN_GROUND_DEBUG_SNAPSHOT_INFO_INIT;
+    RgnGroundDebugPolygon cGroundDebugPolygon = RGN_GROUND_DEBUG_POLYGON_INIT;
     ok &= require(
-        bts_ground_navigation_capture_debug(cGround, &cGroundDebug) == BTS_NAVIGATION_SUCCESS
+        rgn_ground_navigation_capture_debug(cGround, &cGroundDebug) == RGN_NAVIGATION_SUCCESS
             && cGroundDebug
-            && bts_ground_debug_snapshot_get_info(cGroundDebug, &cGroundDebugInfo)
-                   == BTS_NAVIGATION_SUCCESS
-            && cGroundDebugInfo.query_state == BTS_GROUND_DEBUG_QUERY_SUCCESS
+            && rgn_ground_debug_snapshot_get_info(cGroundDebug, &cGroundDebugInfo)
+                   == RGN_NAVIGATION_SUCCESS
+            && cGroundDebugInfo.query_state == RGN_GROUND_DEBUG_QUERY_SUCCESS
             && cGroundDebugInfo.polygon_count > 0 && cGroundDebugInfo.corridor_polygon_count > 0
-            && bts_ground_debug_snapshot_get_polygon(cGroundDebug, 0, &cGroundDebugPolygon)
-                   == BTS_NAVIGATION_SUCCESS
+            && rgn_ground_debug_snapshot_get_polygon(cGroundDebug, 0, &cGroundDebugPolygon)
+                   == RGN_NAVIGATION_SUCCESS
             && cGroundDebugPolygon.vertex_count >= 3,
         "stable C ABI must expose immutable ground debug geometry and query evidence");
-    bts_ground_debug_snapshot_destroy(cGroundDebug);
-    bts_navigation_path_destroy(cPath);
-    bts_ground_navigation_destroy(cGround);
+    rgn_ground_debug_snapshot_destroy(cGroundDebug);
+    rgn_navigation_path_destroy(cPath);
+    rgn_ground_navigation_destroy(cGround);
 #else
-    ok &= require(bts_ground_navigation_create(cGroundTriangles.data(),
+    ok &= require(rgn_ground_navigation_create(cGroundTriangles.data(),
                                                cGroundTriangles.size(),
                                                &cGroundBounds,
                                                &cGroundSettings,
                                                &cGround)
-                          == BTS_NAVIGATION_NOT_SUPPORTED
+                          == RGN_NAVIGATION_NOT_SUPPORTED
                       && !cGround,
                   "minimal C ABI must report the disabled ground backend");
 #endif

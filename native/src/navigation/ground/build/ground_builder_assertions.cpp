@@ -1,6 +1,6 @@
 //
 // Copyright (c) 2009-2010 Mikko Mononen memon@inside.org
-// Substantially modified by BeyondTheStars contributors in 2026.
+// Substantially modified by RGN contributors in 2026.
 //
 // This software is provided 'as-is', without any express or implied
 // warranty.  In no event will the authors be held liable for any damages
@@ -18,14 +18,14 @@
 //
 #include "ground_builder_assertions.h"
 
-static btsGroundBuildAssertFailFunc* sGroundBuildAssertFailFunc = 0;
+static rgnGroundBuildAssertFailFunc* sGroundBuildAssertFailFunc = 0;
 
-void btsGroundBuildAssertFailSetCustom(btsGroundBuildAssertFailFunc* assertFailFunc)
+void rgnGroundBuildAssertFailSetCustom(rgnGroundBuildAssertFailFunc* assertFailFunc)
 {
 	sGroundBuildAssertFailFunc = assertFailFunc;
 }
 
-btsGroundBuildAssertFailFunc* btsGroundBuildAssertFailGetCustom()
+rgnGroundBuildAssertFailFunc* rgnGroundBuildAssertFailGetCustom()
 {
 	return sGroundBuildAssertFailFunc;
 }

@@ -1,4 +1,4 @@
-#include <beyond_the_stars/navigation/navigation.h>
+#include <rgn/navigation/navigation.h>
 
 #include <algorithm>
 #include <chrono>
@@ -21,7 +21,7 @@ std::size_t argument(int argc, char** argv, std::string_view name, std::size_t f
 } // namespace
 
 int main(int argc, char** argv) {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     const std::size_t agentCount = argument(argc, argv, "--agents", 128);
     const std::size_t steps = argument(argc, argv, "--steps", 100);
     const std::size_t seed = argument(argc, argv, "--seed", 42);
@@ -67,7 +67,7 @@ int main(int argc, char** argv) {
         std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started)
             .count();
 
-#if defined(BEYONDTHESTARS_HAS_AVOIDANCE)
+#if defined(RGN_HAS_AVOIDANCE)
     ContextSteeringSettings steeringSettings;
     steeringSettings.timeStep = 0.05F;
     ContextSteeringSystem steering(steeringSettings);

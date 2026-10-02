@@ -1,9 +1,9 @@
-#include <beyond_the_stars/motion/control/formation_transition.h>
-#include <beyond_the_stars/motion/control/moving_formation_continuous.h>
-#include <beyond_the_stars/motion/control/moving_formation_deformation.h>
-#include <beyond_the_stars/motion/trajectory/navigation_trajectory.h>
-#include <beyond_the_stars/navigation/foundation/navigation_transform.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <rgn/motion/control/formation_transition.h>
+#include <rgn/motion/control/moving_formation_continuous.h>
+#include <rgn/motion/control/moving_formation_deformation.h>
+#include <rgn/motion/trajectory/navigation_trajectory.h>
+#include <rgn/navigation/foundation/navigation_transform.h>
+#include <rgn/navigation/foundation/navigation_types.h>
 
 #include <algorithm>
 #include <cmath>
@@ -12,7 +12,7 @@
 #include <span>
 #include <utility>
 
-namespace beyond_the_stars::moving_formation_detail {
+namespace rgn::moving_formation_detail {
 namespace {
 NavigationTransform
 orientation(const NavigationTransform& from, const NavigationTransform& to, float phase) noexcept {
@@ -87,4 +87,4 @@ std::optional<Vec3> ContinuousGeometry::position(std::size_t member, float phase
                                        guide_[span + 1].translation - guide_[span].translation);
     return result.finite() ? std::optional{result} : std::nullopt;
 }
-} // namespace beyond_the_stars::moving_formation_detail
+} // namespace rgn::moving_formation_detail

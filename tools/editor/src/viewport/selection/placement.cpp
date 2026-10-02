@@ -1,15 +1,15 @@
-#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
+#include <rgn/navigation/foundation/navigation_domain.h>
 
 #include <cstddef>
 #include <string>
 
-#include <bts_editor/actors/body.h>
+#include <rgn_editor/actors/body.h>
 
-#include "bts_editor/actors/definition.h"
-#include "bts_editor/scene/editing/scene_edit.h"
-#include "bts_editor/viewport/selection.h"
 #include "commands.h"
-namespace bts_editor::selection {
+#include "rgn_editor/actors/definition.h"
+#include "rgn_editor/scene/editing/scene_edit.h"
+#include "rgn_editor/viewport/selection.h"
+namespace rgn_editor::selection {
 void placeAgent(SelectionContext& context, Vec3 point) {
     if (context.document.actors.size() >= 128) {
         context.host.fail("Maximum 128 agents");
@@ -31,7 +31,7 @@ void placeTarget(SelectionContext& context, Vec3 point) {
     auto* actor = selectedActor(context.document);
     if (!actor)
         return;
-    if (actor->navigationDomain == beyond_the_stars::navigation_domains::volume)
+    if (actor->navigationDomain == rgn::navigation_domains::volume)
         point.z +=
             bodyClearanceRadius(actor->body, actor->profile.radius, actor->profile.height, false)
             + context.document.voxelSize;
@@ -61,4 +61,4 @@ void placeTarget(SelectionContext& context, Vec3 point) {
         context.pointToPlace = -1;
     }
 }
-} // namespace bts_editor::selection
+} // namespace rgn_editor::selection

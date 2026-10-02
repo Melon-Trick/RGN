@@ -1,9 +1,9 @@
-#include <beyond_the_stars/motion/control/moving_formation_work.h>
-#include <beyond_the_stars/motion/control/moving_layout_support.h>
-#include <beyond_the_stars/motion/control/navigation_moving_formation.h>
-#include <beyond_the_stars/navigation/foundation/navigation_transform.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <rgn/motion/control/moving_formation_work.h>
+#include <rgn/motion/control/moving_layout_support.h>
+#include <rgn/motion/control/navigation_moving_formation.h>
+#include <rgn/navigation/foundation/navigation_transform.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
 
 #include <algorithm>
 #include <cmath>
@@ -12,7 +12,7 @@
 #include <optional>
 #include <span>
 
-namespace beyond_the_stars::moving_formation_detail {
+namespace rgn::moving_formation_detail {
 namespace {
 bool supported(Work& work, std::span<const Vec3> targets, Vec3 shift) {
     for (std::size_t member = 0; member < targets.size(); ++member) {
@@ -61,4 +61,4 @@ void fitLayoutSupport(Work& work,
     for (auto& target : targets)
         target += *shift;
 }
-} // namespace beyond_the_stars::moving_formation_detail
+} // namespace rgn::moving_formation_detail

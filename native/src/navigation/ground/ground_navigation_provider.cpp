@@ -1,9 +1,9 @@
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
-#include <beyond_the_stars/navigation/ground/ground_navigation_state.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/planning/core/query_options.h>
-#include <beyond_the_stars/world/geometry/geometry_provider.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/navigation/ground/ground_navigation_provider.h>
+#include <rgn/navigation/ground/ground_navigation_state.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/query_options.h>
+#include <rgn/world/geometry/geometry_provider.h>
 
 #include <algorithm>
 #include <atomic>
@@ -14,7 +14,7 @@
 #include <memory>
 #include <utility>
 
-namespace beyond_the_stars {
+namespace rgn {
 namespace {
 
 std::uint64_t nextGroundSource() {
@@ -28,9 +28,9 @@ GroundNavigationProvider::Implementation::Implementation() : source(nextGroundSo
 
 GroundNavigationProvider::Implementation::~Implementation() {
     if (query)
-        btsGroundQueryFreeNavMeshQuery(query);
+        rgnGroundQueryFreeNavMeshQuery(query);
     if (mesh)
-        btsGroundQueryFreeNavMesh(mesh);
+        rgnGroundQueryFreeNavMesh(mesh);
 }
 
 GroundNavigationProvider::GroundNavigationProvider(
@@ -84,4 +84,4 @@ GroundBuildResult GroundNavigation::rasterize(const GeometryProvider& geometry,
     return provider.build(geometry, bounds, settings);
 }
 
-} // namespace beyond_the_stars
+} // namespace rgn

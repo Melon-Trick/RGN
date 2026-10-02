@@ -3,14 +3,14 @@
 #include <fstream>
 #include <iostream>
 
-#include <bts_editor/framework/io/json_file.h>
-#include <bts_editor/reporting/run_report.h>
 #include <nlohmann/json.hpp>
+#include <rgn_editor/framework/io/json_file.h>
+#include <rgn_editor/reporting/run_report.h>
 
 #include "assertions.h"
 
 int main(int argc, char** argv) {
-    using namespace bts_editor;
+    using namespace rgn_editor;
     using editor_tests::require;
     try {
         require(argc == 2, "reporting test output directory");

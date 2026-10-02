@@ -1,9 +1,9 @@
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/planning/core/query_options.h>
-#include <beyond_the_stars/planning/multi_domain/multi_domain_planner.h>
-#include <beyond_the_stars/planning/multi_domain/navigation_transition_generator.h>
-#include <beyond_the_stars/world/spatial/spatial_math.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/query_options.h>
+#include <rgn/planning/multi_domain/multi_domain_planner.h>
+#include <rgn/planning/multi_domain/navigation_transition_generator.h>
+#include <rgn/world/spatial/spatial_math.h>
 
 #include <algorithm>
 #include <cmath>
@@ -12,7 +12,7 @@
 #include <unordered_set>
 #include <vector>
 
-namespace beyond_the_stars {
+namespace rgn {
 namespace {
 
 Vec3 insetTowards(Vec3 point, Vec3 target, float amount) noexcept {
@@ -174,4 +174,4 @@ NavigationTransitionGenerationReport NavigationTransitionGenerator::generateForP
     return generateTransitions(planner, settings, validationOptions, providers);
 }
 
-} // namespace beyond_the_stars
+} // namespace rgn

@@ -1,6 +1,6 @@
-#include <beyond_the_stars/engine/session/service_planning.h>
-#include <beyond_the_stars/framework/memory/retained_memory_budget.h>
-#include <beyond_the_stars/navigation/navigation.h>
+#include <rgn/engine/session/service_planning.h>
+#include <rgn/framework/memory/retained_memory_budget.h>
+#include <rgn/navigation/navigation.h>
 
 #include <atomic>
 #include <chrono>
@@ -23,7 +23,7 @@ bool require(bool condition, const char* message) {
     return condition;
 }
 
-class BoxProvider final : public beyond_the_stars::INavigationProvider {
+class BoxProvider final : public rgn::INavigationProvider {
 public:
     enum class Fault {
         none,
@@ -34,22 +34,20 @@ public:
     Fault queryFault{};
     Fault motionFault{};
 
-    BoxProvider(beyond_the_stars::Aabb bounds, beyond_the_stars::NavDomain domain)
-        : bounds_(bounds), domain_(domain) {}
+    BoxProvider(rgn::Aabb bounds, rgn::NavDomain domain) : bounds_(bounds), domain_(domain) {}
 
-    beyond_the_stars::NavDomain domain() const noexcept override {
+    rgn::NavDomain domain() const noexcept override {
         return domain_;
     }
     bool valid() const noexcept override {
         return bounds_.valid();
     }
-    beyond_the_stars::Aabb bounds() const noexcept override {
+    rgn::Aabb bounds() const noexcept override {
         return bounds_;
     }
-    beyond_the_stars::PathResult findPath(beyond_the_stars::Vec3 start,
-                                          beyond_the_stars::Vec3 goal,
-                                          const beyond_the_stars::QueryOptions&) const override {
-        using namespace beyond_the_stars;
+    rgn::PathResult
+    findPath(rgn::Vec3 start, rgn::Vec3 goal, const rgn::QueryOptions&) const override {
+        using namespace rgn;
         inject(queryFault);
         if (!bounds_.contains(start, 1.0e-4F) || !bounds_.contains(goal, 1.0e-4F))
             return {PathStatus::noPath, {}, "outside provider"};
@@ -60,8 +58,8 @@ public:
         return {PathStatus::success, std::move(path), {}};
     }
 
-    std::shared_ptr<const beyond_the_stars::TrajectoryConstraint>
-    captureMotionConstraint(const beyond_the_stars::Path& path) const override {
+    std::shared_ptr<const rgn::TrajectoryConstraint>
+    captureMotionConstraint(const rgn::Path& path) const override {
         inject(motionFault);
         return INavigationProvider::captureMotionConstraint(path);
     }
@@ -79,46 +77,44 @@ private:
                 throw 7;
         }
     }
-    beyond_the_stars::Aabb bounds_;
-    beyond_the_stars::NavDomain domain_;
+    rgn::Aabb bounds_;
+    rgn::NavDomain domain_;
 };
 
-class CompletingAction final : public beyond_the_stars::INavigationActionHandler {
+class CompletingAction final : public rgn::INavigationActionHandler {
 public:
-    bool begin(const beyond_the_stars::NavigationActionContext&) noexcept override {
+    bool begin(const rgn::NavigationActionContext&) noexcept override {
         begun_ = true;
         return true;
     }
-    beyond_the_stars::NavigationActionStatus
-    update(const beyond_the_stars::NavigationActionContext&, float) noexcept override {
-        return begun_ ? beyond_the_stars::NavigationActionStatus::succeeded
-                      : beyond_the_stars::NavigationActionStatus::failed;
+    rgn::NavigationActionStatus update(const rgn::NavigationActionContext&,
+                                       float) noexcept override {
+        return begun_ ? rgn::NavigationActionStatus::succeeded
+                      : rgn::NavigationActionStatus::failed;
     }
-    void cancel(const beyond_the_stars::NavigationActionContext&) noexcept override {}
+    void cancel(const rgn::NavigationActionContext&) noexcept override {}
 
 private:
     bool begun_{};
 };
 
-class CancellableProvider final : public beyond_the_stars::INavigationProvider {
+class CancellableProvider final : public rgn::INavigationProvider {
 public:
-    beyond_the_stars::NavDomain domain() const noexcept override {
-        return beyond_the_stars::navigation_domains::ground;
+    rgn::NavDomain domain() const noexcept override {
+        return rgn::navigation_domains::ground;
     }
     bool valid() const noexcept override {
         return true;
     }
-    beyond_the_stars::Aabb bounds() const noexcept override {
+    rgn::Aabb bounds() const noexcept override {
         return {{-2.0F, -2.0F, -2.0F}, {2.0F, 2.0F, 2.0F}};
     }
-    beyond_the_stars::PathResult
-    findPath(beyond_the_stars::Vec3,
-             beyond_the_stars::Vec3,
-             const beyond_the_stars::QueryOptions& options) const override {
+    rgn::PathResult
+    findPath(rgn::Vec3, rgn::Vec3, const rgn::QueryOptions& options) const override {
         entered_.store(true, std::memory_order_release);
         while (!options.execution.cancellationRequested())
             std::this_thread::yield();
-        return {beyond_the_stars::PathStatus::cancelled, {}, "fixture query cancelled"};
+        return {rgn::PathStatus::cancelled, {}, "fixture query cancelled"};
     }
 
     [[nodiscard]] bool waitUntilEntered(std::chrono::milliseconds timeout) const {
@@ -133,10 +129,10 @@ private:
     mutable std::atomic_bool entered_;
 };
 
-bool driveToTerminal(beyond_the_stars::NavigationService& service,
-                     beyond_the_stars::NavigationAgentHandle agent,
-                     beyond_the_stars::MovementState& movement) {
-    using namespace beyond_the_stars;
+bool driveToTerminal(rgn::NavigationService& service,
+                     rgn::NavigationAgentHandle agent,
+                     rgn::MovementState& movement) {
+    using namespace rgn;
     for (std::size_t iteration = 0; iteration < 32; ++iteration) {
         const NavigationServiceOutput output = service.update(agent, movement, 0.1F);
         if (output.state == NavigationServiceState::succeeded)
@@ -154,7 +150,7 @@ bool driveToTerminal(beyond_the_stars::NavigationService& service,
 }
 
 bool actionMemoryAdmission() {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     auto budget = std::make_shared<RetainedMemoryBudget>(1'000'000);
     NavigationService service({}, budget);
     const auto ground = service.registerProvider(
@@ -200,7 +196,7 @@ bool actionMemoryAdmission() {
 }
 
 bool requestPreparationFailures() {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     std::size_t failures = 0;
     bool ok = true;
     for (std::size_t ordinal = 0; ordinal < 12; ++ordinal) {
@@ -237,7 +233,7 @@ bool requestPreparationFailures() {
 }
 
 bool preparationTokenAdmission() {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     auto budget = std::make_shared<RetainedMemoryBudget>(65'536);
     NavigationService service({}, budget);
     const auto region = service.registerProvider(
@@ -263,7 +259,7 @@ bool preparationTokenAdmission() {
 }
 
 bool preparationTokenLifetime() {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     auto budget = std::make_shared<RetainedMemoryBudget>(65'536);
     auto service = std::make_unique<NavigationService>(NavigationServiceSettings{}, budget);
     const auto agent = service->registerAgent({});
@@ -287,7 +283,7 @@ bool preparationTokenLifetime() {
 }
 
 bool acceptedFailuresAreTerminal() {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     bool ok = true;
     for (const auto fault : {BoxProvider::Fault::allocation,
                              BoxProvider::Fault::provider,
@@ -358,7 +354,7 @@ bool acceptedFailuresAreTerminal() {
 }
 
 bool acceptedAllocationFailures() {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     bool ok = true;
     std::size_t preparationFailures = 0, publicationFailures = 0;
     for (std::size_t ordinal = 0; ordinal < 48; ++ordinal) {
@@ -447,7 +443,7 @@ bool acceptedAllocationFailures() {
 }
 
 bool stalePreparationFailure() {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     NavigationService service;
     const auto provider =
         std::make_shared<BoxProvider>(Aabb{{-2, -2, -2}, {10, 2, 2}}, navigation_domains::ground);
@@ -473,7 +469,7 @@ bool stalePreparationFailure() {
 } // namespace
 
 int main() {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     bool ok = true;
     ok &= requestPreparationFailures();
     ok &= preparationTokenAdmission();

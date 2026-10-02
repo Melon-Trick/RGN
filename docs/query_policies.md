@@ -8,10 +8,10 @@ positions spatiales, le domaine, la source, sa révision et le repère. Aucun
 Les fonctions `allowedSegment` et `exposureCost` appartiennent à ton intégration.
 
 ```cpp
-#include <beyond_the_stars/planning/core/navigation_query_policy.h>
-#include <beyond_the_stars/planning/core/query_options.h>
+#include <rgn/planning/core/navigation_query_policy.h>
+#include <rgn/planning/core/query_options.h>
 
-using namespace beyond_the_stars;
+using namespace rgn;
 
 auto policy = std::make_shared<NavigationQueryCallbacks>();
 policy->filter([](const QueryPolicyContext& c) {
@@ -27,7 +27,7 @@ auto result = provider.findPath(start, goal, options);
 En Java, la configuration produit une copie immutable, sans appel terminal :
 
 ```java
-import fr.vriege.beyondthestar.navigation.query.PathQuery;
+import fr.vriege.rgn.navigation.query.PathQuery;
 
 var query = PathQuery.between(start, goal, q -> q.callbacks(p -> p
     .filter(c -> allowedSegment(c.from(), c.to()))
@@ -84,13 +84,13 @@ depuis un callback. Les requêtes avec callbacks contournent le cache géré.
 
 ## Durée de vie C et Java
 
-`bts_navigation_query_policy_create` copie `BtsQueryPolicySettings` et retient
+`rgn_navigation_query_policy_create` copie `RgnQueryPolicySettings` et retient
 son contexte une fois. `retain` et `release` sont appariés et obligatoires si
 `user_data` n'est pas nul. Ils ne doivent pas lever d'exception. Le callback
 `evaluate` retourne un statut et écrit un scalaire. Le contexte de l'appel est
 emprunté uniquement pendant cet appel.
 
-`BtsNavigationPathQuery.custom_policy` est emprunté pendant la soumission ; le
+`RgnNavigationPathQuery.custom_policy` est emprunté pendant la soumission ; le
 code natif en conserve une référence partagée dans les requêtes copiées. Détruire
 le handle initial n'invalide donc pas un travail en file. Le dernier propriétaire
 natif libère le contexte. Java utilise trois stubs FFM permanents et une entrée
@@ -107,7 +107,7 @@ ne fournit pas un éditeur de scripts hôtes.
 ## Compatibilité
 
 La table compte 142 entrées, soit 1 168 octets sur les plateformes 64 bits.
-`BtsNavigationPathQuery` passe de 192 à 200 octets, avec un appendice optionnel.
+`RgnNavigationPathQuery` passe de 192 à 200 octets, avec un appendice optionnel.
 Les préfixes historiques sont toujours lus selon leur taille. La structure async
 v3 fait 232 octets ; les v1 (216 octets, requête de 184) et v2 (224 octets,
 requête de 192) gardent leurs offsets et leurs champs de temporisation.

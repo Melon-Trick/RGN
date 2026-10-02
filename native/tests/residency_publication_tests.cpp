@@ -1,11 +1,11 @@
-#include <beyond_the_stars/engine/streaming/navigation_residency.h>
-#include <beyond_the_stars/engine/streaming/navigation_streaming_system.h>
-#include <beyond_the_stars/engine/streaming/surface_navigation_runtime.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/world/geometry/triangle_soup.h>
-#include <beyond_the_stars/world/streaming/navigation_chunk.h>
-#include <beyond_the_stars/world/volume/volume.h>
+#include <rgn/engine/streaming/navigation_residency.h>
+#include <rgn/engine/streaming/navigation_streaming_system.h>
+#include <rgn/engine/streaming/surface_navigation_runtime.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/world/geometry/triangle_soup.h>
+#include <rgn/world/streaming/navigation_chunk.h>
+#include <rgn/world/volume/volume.h>
 
 #include <cstddef>
 #include <cstdint>
@@ -20,7 +20,7 @@
 #include "allocation_failure.h"
 
 namespace {
-using namespace beyond_the_stars;
+using namespace rgn;
 void require(bool value) {
     if (!value)
         throw std::runtime_error("residency publication incoherent");

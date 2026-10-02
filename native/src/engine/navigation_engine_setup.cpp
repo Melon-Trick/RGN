@@ -1,22 +1,22 @@
-#include <beyond_the_stars/engine/configuration/navigation_agent_setup.h>
-#include <beyond_the_stars/engine/configuration/navigation_link_setup.h>
-#include <beyond_the_stars/engine/configuration/navigation_surface_setup.h>
-#include <beyond_the_stars/engine/configuration/navigation_volume_setup.h>
-#include <beyond_the_stars/engine/navigation_engine.h>
-#include <beyond_the_stars/engine/navigation_engine_types.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/core/navigation_domain_route.h>
+#include <rgn/engine/configuration/navigation_agent_setup.h>
+#include <rgn/engine/configuration/navigation_link_setup.h>
+#include <rgn/engine/configuration/navigation_surface_setup.h>
+#include <rgn/engine/configuration/navigation_volume_setup.h>
+#include <rgn/engine/navigation_engine.h>
+#include <rgn/engine/navigation_engine_types.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/navigation_domain_route.h>
 
 #include <utility>
-#if defined(BEYONDTHESTARS_HAS_GROUND)
-    #include <beyond_the_stars/engine/configuration/navigation_ground_setup.h>
-    #include <beyond_the_stars/engine/streaming/ground/ground_navigation_stream.h>
+#if defined(RGN_HAS_GROUND)
+    #include <rgn/engine/configuration/navigation_ground_setup.h>
+    #include <rgn/engine/streaming/ground/ground_navigation_stream.h>
 #endif
 
 #include <functional>
 #include <optional>
 
-namespace beyond_the_stars {
+namespace rgn {
 namespace {
 template <typename Setup>
 Setup configured(const std::function<void(Setup&)>& configure) {
@@ -58,7 +58,7 @@ NavigationEngine::surface(const GeometryProvider& geometry,
                           const std::function<void(NavigationSurfaceSetup&)>& configure) {
     return buildSurface(geometry, configured(configure).value_);
 }
-#if defined(BEYONDTHESTARS_HAS_GROUND)
+#if defined(RGN_HAS_GROUND)
 NavigationRegionResult
 NavigationEngine::ground(const GeometryProvider& geometry,
                          Aabb bounds,
@@ -86,4 +86,4 @@ NavigationEngine::connect(NavigationRegionHandle from,
         return connectGuidedRegions(setup.value_, *setup.collision_, setup.radius_);
     return connectRegions(setup.value_);
 }
-} // namespace beyond_the_stars
+} // namespace rgn

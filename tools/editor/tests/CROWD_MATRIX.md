@@ -19,7 +19,7 @@ directement importables, avec l'ordre des agents réellement exécuté.
 Depuis la racine du dépôt, avec l'exécutable déjà compilé :
 
 ```sh
-python tools/editor/tests/crowd_matrix.py build/Windows/native-dev/tools/editor/beyond-the-stars.editor-report.exe build/crowd-matrix --unique-run
+python tools/editor/tests/crowd_matrix.py build/Windows/native-dev/tools/editor/rgn.editor-report.exe build/crowd-matrix --unique-run
 ```
 
 Adapter le chemin de l'exécutable sur Linux/macOS. `--case ellipse128` cible
@@ -53,7 +53,7 @@ foule sans objets ni formation active. Les contrôles vérifient l'absence de
 mutation, la composition inverse et les distances initiales entre corps.
 
 ```sh
-python tools/editor/tests/crowd_matrix.py build/Windows/native-dev/tools/editor/beyond-the-stars.editor-report.exe build/crowd-rotated --unique-run --transform quarter-turn
+python tools/editor/tests/crowd_matrix.py build/Windows/native-dev/tools/editor/rgn.editor-report.exe build/crowd-rotated --unique-run --transform quarter-turn
 python tools/test/development.py --scope editor-crowd-generality
 ```
 

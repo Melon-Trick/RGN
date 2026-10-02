@@ -1,13 +1,13 @@
-#include <beyond_the_stars/motion/avoidance/context_steering.h>
-#include <beyond_the_stars/motion/avoidance/steering/context_steering_model.h>
-#include <beyond_the_stars/motion/avoidance/steering/steering_recovery_integrator.h>
-#include <beyond_the_stars/motion/avoidance/steering/steering_velocity_solver.h>
+#include <rgn/motion/avoidance/context_steering.h>
+#include <rgn/motion/avoidance/steering/context_steering_model.h>
+#include <rgn/motion/avoidance/steering/steering_recovery_integrator.h>
+#include <rgn/motion/avoidance/steering/steering_velocity_solver.h>
 
 #include <algorithm>
 #include <cstddef>
 #include <span>
 
-namespace beyond_the_stars::steering_detail {
+namespace rgn::steering_detail {
 
 void SteeringRecoveryIntegrator::integrate(std::span<SteeringAgent> agents,
                                            const SteeringSelection& selection,
@@ -36,4 +36,4 @@ void SteeringRecoveryIntegrator::integrate(std::span<SteeringAgent> agents,
     }
 }
 
-} // namespace beyond_the_stars::steering_detail
+} // namespace rgn::steering_detail

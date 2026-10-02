@@ -2,16 +2,16 @@
 #include <iostream>
 #include <optional>
 
-#include <bts_editor/actors/runtime/motion_publication.h>
+#include <rgn_editor/actors/runtime/motion_publication.h>
 
 #include "assertions.h"
-#include "beyond_the_stars/motion/avoidance/local_avoidance.h"
-#include "beyond_the_stars/motion/control/movement_controller.h"
-#include "bts_editor/actors/runtime/actor_state.h"
+#include "rgn/motion/avoidance/local_avoidance.h"
+#include "rgn/motion/control/movement_controller.h"
+#include "rgn_editor/actors/runtime/actor_state.h"
 
 namespace {
-using namespace bts_editor;
-using namespace beyond_the_stars;
+using namespace rgn_editor;
+using namespace rgn;
 using editor_tests::require;
 
 void publicationContracts() {

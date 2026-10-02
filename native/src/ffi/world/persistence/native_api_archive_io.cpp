@@ -1,12 +1,12 @@
-#include <beyond_the_stars/engine/persistence/navigation_world_archive.h>
-#include <beyond_the_stars/ffi/framework/ownership/owned_operation.h>
-#include <beyond_the_stars/ffi/framework/transport/copy_range.h>
-#include <beyond_the_stars/ffi/framework/transport/error_boundary.h>
-#include <beyond_the_stars/ffi/framework/transport/structure_access.h>
-#include <beyond_the_stars/ffi/world/persistence/archive_stream.h>
-#include <beyond_the_stars/ffi/world/persistence/native_api_archive_internal.h>
-#include <beyond_the_stars/native_api.h>
-#include <beyond_the_stars/world/streaming/navigation_chunk.h>
+#include <rgn/engine/persistence/navigation_world_archive.h>
+#include <rgn/ffi/framework/ownership/owned_operation.h>
+#include <rgn/ffi/framework/transport/copy_range.h>
+#include <rgn/ffi/framework/transport/error_boundary.h>
+#include <rgn/ffi/framework/transport/structure_access.h>
+#include <rgn/ffi/world/persistence/archive_stream.h>
+#include <rgn/ffi/world/persistence/native_api_archive_internal.h>
+#include <rgn/native_api.h>
+#include <rgn/world/streaming/navigation_chunk.h>
 
 #include <cstddef>
 #include <cstdint>
@@ -18,10 +18,10 @@
 #include <string_view>
 #include <utility>
 
-using namespace beyond_the_stars;
-using namespace beyond_the_stars::ffi_detail;
+using namespace rgn;
+using namespace rgn::ffi_detail;
 namespace {
-bool validInput(const BtsNavigationReadStream* input) {
+bool validInput(const RgnNavigationReadStream* input) {
     return validStructure(input, sizeof(*input))
            && (input->read ? !input->data && !input->data_size
                            : validBuffer(input->data, input->data_size)
@@ -29,56 +29,56 @@ bool validInput(const BtsNavigationReadStream* input) {
                                         std::numeric_limits<std::ptrdiff_t>::max()));
 }
 template <class Value>
-BtsNavigationStatus writeArchive(const Value& value, const BtsNavigationWriteStream* output) {
+RgnNavigationStatus writeArchive(const Value& value, const RgnNavigationWriteStream* output) {
     if (!validStructure(output, sizeof(*output)) || !output->write)
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid output stream");
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid output stream");
     ArchiveOutputBuffer buffer(*output);
     std::ostream stream(&buffer);
     return archiveAccepted(value.serialize(stream) && buffer.finish());
 }
 } // namespace
 extern "C" {
-BtsNavigationStatus BTS_NATIVE_CALL
-bts_navigation_chunk_read(const BtsNavigationReadStream* input,
-                          const BtsNavigationChunkLimits* limits,
-                          BtsNavigationChunk** out) {
+RgnNavigationStatus RGN_NATIVE_CALL
+rgn_navigation_chunk_read(const RgnNavigationReadStream* input,
+                          const RgnNavigationChunkLimits* limits,
+                          RgnNavigationChunk** out) {
     if (!out)
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "null chunk output");
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "null chunk output");
     *out = nullptr;
     auto config = chunkLimits(limits);
     if (!config || !validInput(input))
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid chunk input");
-    return protect([&]() -> BtsNavigationStatus {
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid chunk input");
+    return protect([&]() -> RgnNavigationStatus {
         ArchiveInputBuffer buffer(*input);
         std::istream stream(&buffer);
         auto value = NavigationChunk::deserialize(stream, *config);
         if (!value)
-            return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid chunk archive");
+            return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid chunk archive");
         *out = ownChunk(std::make_shared<NavigationChunk>(std::move(*value))).release();
-        return BTS_NAVIGATION_SUCCESS;
+        return RGN_NAVIGATION_SUCCESS;
     });
 }
-BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_chunk_write(
-    const BtsNavigationChunk* chunk, const BtsNavigationWriteStream* output) {
+RgnNavigationStatus RGN_NATIVE_CALL rgn_navigation_chunk_write(
+    const RgnNavigationChunk* chunk, const RgnNavigationWriteStream* output) {
     return ownedOperation(
-        chunk, [&](auto& value) -> BtsNavigationStatus { return writeArchive(*value, output); });
+        chunk, [&](auto& value) -> RgnNavigationStatus { return writeArchive(*value, output); });
 }
-BtsNavigationStatus BTS_NATIVE_CALL
-bts_navigation_world_archive_read(const BtsNavigationReadStream* input,
-                                  const BtsNavigationWorldArchiveLimits* limits,
-                                  BtsNavigationWorldArchive** out) {
+RgnNavigationStatus RGN_NATIVE_CALL
+rgn_navigation_world_archive_read(const RgnNavigationReadStream* input,
+                                  const RgnNavigationWorldArchiveLimits* limits,
+                                  RgnNavigationWorldArchive** out) {
     if (!out)
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "null archive output");
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "null archive output");
     *out = nullptr;
     if (!validStructure(limits, sizeof(*limits)) || !validInput(input)
         || limits->maximum_archive_bytes > std::numeric_limits<std::size_t>::max()
         || limits->maximum_chunks > std::numeric_limits<std::size_t>::max()
         || limits->maximum_deltas > std::numeric_limits<std::size_t>::max()
         || limits->maximum_delta_voxels > std::numeric_limits<std::size_t>::max())
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid world input");
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid world input");
     auto chunkConfig = chunkLimits(&limits->chunk_limits);
     if (!chunkConfig)
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid nested limits");
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid nested limits");
     const NavigationWorldArchiveLimits config{
         static_cast<std::size_t>(limits->maximum_archive_bytes),
         static_cast<std::size_t>(limits->maximum_chunks),
@@ -86,22 +86,22 @@ bts_navigation_world_archive_read(const BtsNavigationReadStream* input,
         static_cast<std::size_t>(limits->maximum_delta_voxels),
         *chunkConfig};
     if (!config.valid())
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid world limits");
-    return protect([&]() -> BtsNavigationStatus {
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid world limits");
+    return protect([&]() -> RgnNavigationStatus {
         ArchiveInputBuffer buffer(*input);
         std::istream stream(&buffer);
         auto value = NavigationWorldArchive::deserialize(stream, config);
         if (!value)
-            return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid world archive");
-        auto result = std::make_unique<BtsNavigationWorldArchive>();
-        result->value = std::make_shared<BtsNavigationWorldArchive::State>(std::move(*value));
+            return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid world archive");
+        auto result = std::make_unique<RgnNavigationWorldArchive>();
+        result->value = std::make_shared<RgnNavigationWorldArchive::State>(std::move(*value));
         *out = result.release();
-        return BTS_NAVIGATION_SUCCESS;
+        return RGN_NAVIGATION_SUCCESS;
     });
 }
-BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_world_archive_write(
-    const BtsNavigationWorldArchive* archive, const BtsNavigationWriteStream* output) {
+RgnNavigationStatus RGN_NATIVE_CALL rgn_navigation_world_archive_write(
+    const RgnNavigationWorldArchive* archive, const RgnNavigationWriteStream* output) {
     return ownedOperation(
-        archive, [&](auto& value) -> BtsNavigationStatus { return writeArchive(value, output); });
+        archive, [&](auto& value) -> RgnNavigationStatus { return writeArchive(value, output); });
 }
 }

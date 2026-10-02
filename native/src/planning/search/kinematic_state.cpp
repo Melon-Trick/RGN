@@ -1,6 +1,6 @@
-#include <beyond_the_stars/framework/hashing/hash_mix.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/search/kinematic_state.h>
+#include <rgn/framework/hashing/hash_mix.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/search/kinematic_state.h>
 
 #include <array>
 #include <cassert>
@@ -9,7 +9,7 @@
 #include <limits>
 #include <optional>
 
-namespace beyond_the_stars::pathfinding_detail {
+namespace rgn::pathfinding_detail {
 [[nodiscard]] Vec3 normalizedDirection(Int3 direction) noexcept {
     return Vec3{static_cast<float>(direction.x),
                 static_cast<float>(direction.y),
@@ -71,4 +71,4 @@ std::optional<KinematicHeading> kinematicHeadingForOffset(Int3 offset) noexcept 
     return static_cast<KinematicHeading>(heading);
 }
 
-} // namespace beyond_the_stars::pathfinding_detail
+} // namespace rgn::pathfinding_detail

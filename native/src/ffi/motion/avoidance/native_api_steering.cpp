@@ -1,23 +1,23 @@
-#include <beyond_the_stars/ffi/framework/transport/error_boundary.h>
-#include <beyond_the_stars/ffi/framework/transport/structure_access.h>
-#include <beyond_the_stars/ffi/world/vector_conversion.h>
-#include <beyond_the_stars/motion/intent/steering_intent.h>
-#include <beyond_the_stars/native_api.h>
+#include <rgn/ffi/framework/transport/error_boundary.h>
+#include <rgn/ffi/framework/transport/structure_access.h>
+#include <rgn/ffi/world/vector_conversion.h>
+#include <rgn/motion/intent/steering_intent.h>
+#include <rgn/native_api.h>
 
 #include <cstddef>
 #include <optional>
 #include <string_view>
 
-extern "C" BtsNavigationStatus BTS_NATIVE_CALL bts_steering_evaluate(
-    const BtsSteeringObservation* observation, const BtsSteeringIntent* settings, BtsVec3* output) {
-    using namespace beyond_the_stars;
-    using namespace beyond_the_stars::ffi_detail;
+extern "C" RgnNavigationStatus RGN_NATIVE_CALL rgn_steering_evaluate(
+    const RgnSteeringObservation* observation, const RgnSteeringIntent* settings, RgnVec3* output) {
+    using namespace rgn;
+    using namespace rgn::ffi_detail;
     if (!output)
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "missing steering output");
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "missing steering output");
     *output = {};
     if (!validStructure(observation, sizeof(*observation))
         || !validStructure(settings, sizeof(*settings)) || settings->clockwise > 1)
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid steering structures");
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid steering structures");
     SteeringIntentSettings intent;
     intent.mode = static_cast<SteeringMode>(settings->mode);
     intent.target = convert(settings->target);
@@ -36,7 +36,7 @@ extern "C" BtsNavigationStatus BTS_NATIVE_CALL bts_steering_evaluate(
                                                  convert(observation->forward)},
                                                 intent);
     if (!value)
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid steering observation or policy");
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid steering observation or policy");
     *output = convert(*value);
-    return BTS_NAVIGATION_SUCCESS;
+    return RGN_NAVIGATION_SUCCESS;
 }

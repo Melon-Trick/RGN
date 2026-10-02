@@ -9,21 +9,21 @@
 #include <stdexcept>
 #include <string>
 
-#include <bts_editor/scene/document.h>
-#include <bts_editor/reporting/report_io.h>
-#include <bts_editor/reporting/run_report.h>
-#include <bts_editor/runner.h>
-#include <bts_editor/scene/scene_io.h>
-#include <bts_editor/scene/scene_json.h>
+#include <rgn_editor/reporting/report_io.h>
+#include <rgn_editor/reporting/run_report.h>
+#include <rgn_editor/runner.h>
+#include <rgn_editor/scene/document.h>
+#include <rgn_editor/scene/scene_io.h>
+#include <rgn_editor/scene/scene_json.h>
 
-#include "beyond_the_stars/motion/control/movement_controller.h"
-#include "beyond_the_stars/motion/control/navigation_moving_formation.h"
-#include "beyond_the_stars/navigation/foundation/navigation_domain.h"
-#include "beyond_the_stars/navigation/foundation/navigation_types.h"
-#include "beyond_the_stars/planning/coordination/navigation_formation.h"
-#include "beyond_the_stars/planning/core/navigation_pathing_types.h"
-using namespace beyond_the_stars;
-using namespace bts_editor;
+#include "rgn/motion/control/movement_controller.h"
+#include "rgn/motion/control/navigation_moving_formation.h"
+#include "rgn/navigation/foundation/navigation_domain.h"
+#include "rgn/navigation/foundation/navigation_types.h"
+#include "rgn/planning/coordination/navigation_formation.h"
+#include "rgn/planning/core/navigation_pathing_types.h"
+using namespace rgn;
+using namespace rgn_editor;
 namespace {
 void require(bool value, const char* why) {
     if (!value)

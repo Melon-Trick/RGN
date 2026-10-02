@@ -1,5 +1,5 @@
-#include <beyond_the_stars/navigation/ground/build/ground_builder.h>
-#include <beyond_the_stars/navigation/ground/query/ground_query_common.h>
+#include <rgn/navigation/ground/build/ground_builder.h>
+#include <rgn/navigation/ground/query/ground_query_common.h>
 
 #include <array>
 #include <bit>
@@ -24,24 +24,24 @@ struct Operations {
     void (*maximum)(float*, const float*);
 };
 
-constexpr Operations build{btsGroundBuildVcross,
-                           btsGroundBuildVdot,
-                           btsGroundBuildVmad,
-                           btsGroundBuildVadd,
-                           btsGroundBuildVsub,
-                           btsGroundBuildVcopy,
-                           btsGroundBuildVdistSqr,
-                           btsGroundBuildVmin,
-                           btsGroundBuildVmax};
-constexpr Operations query{btsGroundQueryVcross,
-                           btsGroundQueryVdot,
-                           btsGroundQueryVmad,
-                           btsGroundQueryVadd,
-                           btsGroundQueryVsub,
-                           btsGroundQueryVcopy,
-                           btsGroundQueryVdistSqr,
-                           btsGroundQueryVmin,
-                           btsGroundQueryVmax};
+constexpr Operations build{rgnGroundBuildVcross,
+                           rgnGroundBuildVdot,
+                           rgnGroundBuildVmad,
+                           rgnGroundBuildVadd,
+                           rgnGroundBuildVsub,
+                           rgnGroundBuildVcopy,
+                           rgnGroundBuildVdistSqr,
+                           rgnGroundBuildVmin,
+                           rgnGroundBuildVmax};
+constexpr Operations query{rgnGroundQueryVcross,
+                           rgnGroundQueryVdot,
+                           rgnGroundQueryVmad,
+                           rgnGroundQueryVadd,
+                           rgnGroundQueryVsub,
+                           rgnGroundQueryVcopy,
+                           rgnGroundQueryVdistSqr,
+                           rgnGroundQueryVmin,
+                           rgnGroundQueryVmax};
 using Vector = std::array<float, 3>;
 using Capture = std::array<std::uint32_t, 59>;
 
@@ -53,12 +53,12 @@ bool endianContract() {
         for (std::size_t index = 0; index < bytes.size(); ++index)
             bytes[index] = static_cast<unsigned char>((encoded >> (index * 8U)) & 0xffU);
         T value = std::bit_cast<T>(bytes);
-        btsGroundQuerySwapEndian(&value);
+        rgnGroundQuerySwapEndian(&value);
         const auto swapped = std::bit_cast<decltype(bytes)>(value);
         for (std::size_t index = 0; index < bytes.size(); ++index)
             if (swapped[index] != bytes[bytes.size() - index - 1])
                 return false;
-        btsGroundQuerySwapEndian(&value);
+        rgnGroundQuerySwapEndian(&value);
         if (std::bit_cast<decltype(bytes)>(value) != bytes)
             return false;
     }
@@ -95,7 +95,7 @@ bool boundsContracts() {
             bmax[axis] = b.maximum;
             expected = expected && ((a.mask & b.mask) != 0U);
         }
-        if (btsGroundQueryOverlapQuantBounds(amin.data(), amax.data(), bmin.data(), bmax.data())
+        if (rgnGroundQueryOverlapQuantBounds(amin.data(), amax.data(), bmin.data(), bmax.data())
             != expected)
             return false;
         for (float scale : {0.25F, 1.0F, 1024.0F}) {
@@ -106,60 +106,60 @@ bool boundsContracts() {
                 fb[axis] = static_cast<float>(bmin[axis]) * scale;
                 fbx[axis] = static_cast<float>(bmax[axis]) * scale;
             }
-            if (btsGroundQueryOverlapBounds(fa.data(), fax.data(), fb.data(), fbx.data())
+            if (rgnGroundQueryOverlapBounds(fa.data(), fax.data(), fb.data(), fbx.data())
                 != expected)
                 return false;
         }
     }
     Vector amin{0, 0, 0}, amax{1, 1, 1}, bmin{1, 1, 1}, bmax{2, 2, 2};
     // Contact at a corner overlaps; an adjacent representable value opens a gap.
-    if (!btsGroundQueryOverlapBounds(amin.data(), amax.data(), bmin.data(), bmax.data()))
+    if (!rgnGroundQueryOverlapBounds(amin.data(), amax.data(), bmin.data(), bmax.data()))
         return false;
     bmin[0] = std::nextafter(1.0F, 2.0F);
-    if (btsGroundQueryOverlapBounds(amin.data(), amax.data(), bmin.data(), bmax.data()))
+    if (rgnGroundQueryOverlapBounds(amin.data(), amax.data(), bmin.data(), bmax.data()))
         return false;
     bmin[0] = std::numeric_limits<float>::quiet_NaN();
-    return btsGroundQueryOverlapBounds(amin.data(), amax.data(), bmin.data(), bmax.data());
+    return rgnGroundQueryOverlapBounds(amin.data(), amax.data(), bmin.data(), bmax.data());
 }
 
 bool integerContracts() {
     for (unsigned int value = 0; value < 65536U; ++value)
-        if (btsGroundQueryIlog2(value)
+        if (rgnGroundQueryIlog2(value)
             != (value == 0 ? 0U : static_cast<unsigned int>(std::bit_width(value)) - 1U))
             return false;
     for (unsigned int bit = 1; bit < 32U; ++bit) {
         const unsigned int value = 1U << bit;
-        if (btsGroundQueryIlog2(value - 1U) != bit - 1U || btsGroundQueryIlog2(value) != bit
-            || btsGroundQueryIlog2(value + 1U) != bit)
+        if (rgnGroundQueryIlog2(value - 1U) != bit - 1U || rgnGroundQueryIlog2(value) != bit
+            || rgnGroundQueryIlog2(value + 1U) != bit)
             return false;
     }
     for (int value = -65536; value <= 65536; ++value) {
         const int aligned = value + (4 - value % 4) % 4;
         const int opposite = ((value % 8 + 4) % 8 + 8) % 8;
-        if (btsGroundQueryAlign4(value) != aligned || btsGroundQueryOppositeTile(value) != opposite)
+        if (rgnGroundQueryAlign4(value) != aligned || rgnGroundQueryOppositeTile(value) != opposite)
             return false;
     }
     for (int value : {std::numeric_limits<int>::min(),
                       std::numeric_limits<int>::min() + 1,
                       std::numeric_limits<int>::max() - 4,
                       std::numeric_limits<int>::max() - 3})
-        if (btsGroundQueryAlign4(value) != value + (4 - value % 4) % 4)
+        if (rgnGroundQueryAlign4(value) != value + (4 - value % 4) % 4)
             return false;
     for (int value : {std::numeric_limits<int>::min(),
                       std::numeric_limits<int>::min() + 1,
                       std::numeric_limits<int>::max() - 4})
-        if (btsGroundQueryOppositeTile(value) != ((value % 8 + 4) % 8 + 8) % 8)
+        if (rgnGroundQueryOppositeTile(value) != ((value % 8 + 4) % 8 + 8) % 8)
             return false;
     for (unsigned int bit = 0; bit < 32U; ++bit) {
         const unsigned int value = 1U << bit;
-        if (btsGroundQueryNextPow2(value) != value
-            || (bit > 1 && btsGroundQueryNextPow2(value - 1U) != value)
-            || btsGroundQueryNextPow2(value + 1U) != (value << 1U))
+        if (rgnGroundQueryNextPow2(value) != value
+            || (bit > 1 && rgnGroundQueryNextPow2(value - 1U) != value)
+            || rgnGroundQueryNextPow2(value + 1U) != (value << 1U))
             return false;
     }
-    return btsGroundQueryNextPow2(0U) == 0U
-           && btsGroundQueryNextPow2(std::numeric_limits<unsigned int>::max()) == 0U
-           && btsGroundQueryIlog2(std::numeric_limits<unsigned int>::max()) == 31U
+    return rgnGroundQueryNextPow2(0U) == 0U
+           && rgnGroundQueryNextPow2(std::numeric_limits<unsigned int>::max()) == 0U
+           && rgnGroundQueryIlog2(std::numeric_limits<unsigned int>::max()) == 31U
            && endianContract<unsigned short>() && endianContract<short>()
            && endianContract<unsigned int>() && endianContract<int>() && endianContract<float>();
 }

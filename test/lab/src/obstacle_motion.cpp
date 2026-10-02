@@ -1,12 +1,12 @@
-#include <beyond_the_stars/navigation/foundation/math_constants.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/test_lab/obstacle_motion.h>
-#include <beyond_the_stars/test_lab/scenario.h>
-#include <beyond_the_stars/test_lab/terrain.h>
+#include <rgn/navigation/foundation/math_constants.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/test_lab/obstacle_motion.h>
+#include <rgn/test_lab/scenario.h>
+#include <rgn/test_lab/terrain.h>
 
 #include <cmath>
 
-namespace beyond_the_stars::test_lab {
+namespace rgn::test_lab {
 
 Vec3 sampleObstaclePosition(const Terrain& terrain, const ObstacleSettings& settings, float time) {
     const auto phase = math::tau * (time / settings.periodSeconds + settings.phaseFraction);
@@ -31,4 +31,4 @@ ObstacleSweep sampleObstacleSweep(const Terrain& terrain,
                        0.5F * std::abs(displacement.z)}};
 }
 
-} // namespace beyond_the_stars::test_lab
+} // namespace rgn::test_lab

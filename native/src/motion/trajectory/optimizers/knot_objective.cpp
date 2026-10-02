@@ -1,4 +1,4 @@
-#include <beyond_the_stars/motion/trajectory/smoothing_algorithms.h>
+#include <rgn/motion/trajectory/smoothing_algorithms.h>
 
 #include <algorithm>
 #include <cmath>
@@ -6,10 +6,10 @@
 #include <limits>
 #include <vector>
 
-#include "beyond_the_stars/motion/trajectory/smoothing_settings.h"
-#include "beyond_the_stars/navigation/foundation/navigation_types.h"
-#include "beyond_the_stars/world/geometry/trajectory_constraint.h"
-namespace beyond_the_stars::trajectory_detail {
+#include "rgn/motion/trajectory/smoothing_settings.h"
+#include "rgn/navigation/foundation/navigation_types.h"
+#include "rgn/world/geometry/trajectory_constraint.h"
+namespace rgn::trajectory_detail {
 namespace {
 float bend(Vec3 a, Vec3 b, Vec3 c, float scale) {
     const auto incoming = b - a, outgoing = c - b;
@@ -67,4 +67,4 @@ void KnotStep::consider(Vec3 candidate) {
         best = candidate;
     }
 }
-} // namespace beyond_the_stars::trajectory_detail
+} // namespace rgn::trajectory_detail

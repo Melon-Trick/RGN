@@ -1,10 +1,10 @@
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/planning/core/query_options.h>
-#include <beyond_the_stars/planning/post_processing/path_optimization_cost.h>
-#include <beyond_the_stars/planning/post_processing/path_optimization_strategy.h>
-#include <beyond_the_stars/planning/post_processing/path_segment_evaluator.h>
-#include <beyond_the_stars/world/volume/volume.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/query_options.h>
+#include <rgn/planning/post_processing/path_optimization_cost.h>
+#include <rgn/planning/post_processing/path_optimization_strategy.h>
+#include <rgn/planning/post_processing/path_segment_evaluator.h>
+#include <rgn/world/volume/volume.h>
 
 #include <algorithm>
 #include <cstddef>
@@ -12,7 +12,7 @@
 #include <utility>
 #include <vector>
 
-namespace beyond_the_stars::post_processing_detail {
+namespace rgn::post_processing_detail {
 namespace {
 
 // Uniform polynomial retained for legacy query subdivisions. The trajectory
@@ -80,4 +80,4 @@ void smoothUniformCatmullRom(Path& path, const Volume& volume, const QueryOption
     path.points = std::move(smoothed);
 }
 
-} // namespace beyond_the_stars::post_processing_detail
+} // namespace rgn::post_processing_detail

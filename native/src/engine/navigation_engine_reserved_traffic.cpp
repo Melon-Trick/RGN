@@ -1,8 +1,8 @@
-#include <beyond_the_stars/engine/navigation_engine.h>
-#include <beyond_the_stars/engine/navigation_engine_state.h>
-#include <beyond_the_stars/engine/session/service_planning.h>
-#include <beyond_the_stars/planning/coordination/navigation_congestion.h> // IWYU pragma: keep -- complete captured congestion source.
-#include <beyond_the_stars/planning/coordination/traffic_query_policy.h>
+#include <rgn/engine/navigation_engine.h>
+#include <rgn/engine/navigation_engine_state.h>
+#include <rgn/engine/session/service_planning.h>
+#include <rgn/planning/coordination/navigation_congestion.h> // IWYU pragma: keep -- complete captured congestion source.
+#include <rgn/planning/coordination/traffic_query_policy.h>
 
 #include <cstddef>
 #include <memory>
@@ -13,17 +13,17 @@
 #include <utility>
 #include <vector>
 
-#include "beyond_the_stars/engine/navigation_engine_types.h"
-#include "beyond_the_stars/engine/session/navigation_service.h"
-#include "beyond_the_stars/motion/actions/navigation_action_system.h"
-#include "beyond_the_stars/motion/control/navigation_reservation_recovery.h"
-#include "beyond_the_stars/motion/control/navigation_reserved_traffic.h"
-#include "beyond_the_stars/motion/control/navigation_traffic_arbitration.h"
-#include "beyond_the_stars/navigation/foundation/navigation_types.h"
-#include "beyond_the_stars/planning/coordination/navigation_reservations.h"
-#include "beyond_the_stars/planning/core/navigation_pathing_types.h"
+#include "rgn/engine/navigation_engine_types.h"
+#include "rgn/engine/session/navigation_service.h"
+#include "rgn/motion/actions/navigation_action_system.h"
+#include "rgn/motion/control/navigation_reservation_recovery.h"
+#include "rgn/motion/control/navigation_reserved_traffic.h"
+#include "rgn/motion/control/navigation_traffic_arbitration.h"
+#include "rgn/navigation/foundation/navigation_types.h"
+#include "rgn/planning/coordination/navigation_reservations.h"
+#include "rgn/planning/core/navigation_pathing_types.h"
 
-namespace beyond_the_stars {
+namespace rgn {
 NavigationReservedTrafficResult NavigationEngine::reconsiderReservations(
     NavigationReservations& table,
     std::span<const NavigationReservationObservation<NavigationEngineAgentHandle>> observations,
@@ -120,4 +120,4 @@ NavigationReservedTrafficResult NavigationEngine::reconsiderReservations(
     }
     return result;
 }
-} // namespace beyond_the_stars
+} // namespace rgn

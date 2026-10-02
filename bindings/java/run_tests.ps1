@@ -46,7 +46,7 @@ if (Test-Path -LiteralPath $mingwRuntime -PathType Container) {
 }
 
 if (-not $NativeLibrary) {
-    $names = @('beyond_the_stars_c.dll', 'libbeyond_the_stars_c.dll')
+    $names = @('rgn_c.dll', 'librgn_c.dll')
     $directories = @(
         'build\Windows\native-dev\native',
         'build\Windows\ide-dev\native',
@@ -69,7 +69,7 @@ if (-not $NativeLibrary) {
             $resolvedDirectory = Join-Path $repositoryRoot $directory
             if (-not (Test-Path -LiteralPath $resolvedDirectory -PathType Container)) { continue }
             $NativeLibrary = Get-ChildItem -LiteralPath $resolvedDirectory `
-                -Filter '*beyond_the_stars_c.dll' -File -Recurse |
+                -Filter '*rgn_c.dll' -File -Recurse |
                 Select-Object -First 1 -ExpandProperty FullName
             if ($NativeLibrary) { break }
         }
@@ -77,7 +77,7 @@ if (-not $NativeLibrary) {
 }
 
 if (-not $AbiLayoutTool) {
-    $toolNames = @('beyond-the-stars.java-abi-layout.exe')
+    $toolNames = @('rgn.java-abi-layout.exe')
     $toolRoots = @(
         'build\Windows\native-dev\native\tests',
         'build\Windows\native-minimal\native\tests',
@@ -105,21 +105,21 @@ if ((-not $NativeLibrary -or -not $AbiLayoutTool) -and -not $SkipNativeBuild) {
         & cmake --preset native-windows-dev
         if ($LASTEXITCODE -ne 0) { throw 'Native CMake configuration failed.' }
         & cmake --build --preset native-windows-dev `
-            --target beyond_the_stars_c beyond-the-stars.java-abi-layout --parallel
+            --target rgn_c rgn.java-abi-layout --parallel
         if ($LASTEXITCODE -ne 0) { throw 'Native shared-library build failed.' }
     } finally {
         Pop-Location
     }
     $NativeLibrary = Get-ChildItem -LiteralPath (Join-Path $repositoryRoot 'build\Windows\native-dev\native') `
-        -Filter '*beyond_the_stars_c.dll' -File -Recurse |
+        -Filter '*rgn_c.dll' -File -Recurse |
         Select-Object -First 1 -ExpandProperty FullName
     $AbiLayoutTool = Get-ChildItem -LiteralPath (Join-Path $repositoryRoot 'build\Windows\native-dev\native\tests') `
-        -Filter 'beyond-the-stars.java-abi-layout.exe' -File -Recurse |
+        -Filter 'rgn.java-abi-layout.exe' -File -Recurse |
         Select-Object -First 1 -ExpandProperty FullName
 }
 
 if (-not $NativeLibrary -or -not (Test-Path -LiteralPath $NativeLibrary -PathType Leaf)) {
-    throw 'BeyondTheStars native library was not found. Pass -NativeLibrary or build BeyondTheStars::CAPI.'
+    throw 'RGN native library was not found. Pass -NativeLibrary or build RGN::CAPI.'
 }
 $NativeLibrary = (Resolve-Path -LiteralPath $NativeLibrary).Path
 if (-not $AbiLayoutTool -or -not (Test-Path -LiteralPath $AbiLayoutTool -PathType Leaf)) {
@@ -160,7 +160,7 @@ Invoke-JavaCompilation (@('--release', '25', '-Xlint:all', '-Werror', '-d', $mai
 Invoke-JavaCompilation (@('--release', '25', '-Xlint:all', '-Werror', '-cp', $mainOutput, '-d', $testOutput) + $testSources)
 
 $classPath = "$mainOutput$([IO.Path]::PathSeparator)$testOutput"
-& java --enable-native-access=ALL-UNNAMED "-Dbeyondthestars.native.library=$NativeLibrary" `
-    "-Dbeyondthestars.native.abi.layout.tool=$AbiLayoutTool" `
-    -cp $classPath fr.vriege.beyondthestar.JavaBindingTestSuite
+& java --enable-native-access=ALL-UNNAMED "-Drgn.native.library=$NativeLibrary" `
+    "-Drgn.native.abi.layout.tool=$AbiLayoutTool" `
+    -cp $classPath fr.vriege.rgn.JavaBindingTestSuite
 if ($LASTEXITCODE -ne 0) { throw 'Java binding test suite failed.' }

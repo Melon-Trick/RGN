@@ -1,33 +1,33 @@
-#include <beyond_the_stars/motion/agent/agent_profile.h>
-#include <beyond_the_stars/motion/constraints/float_lattice.h>
-#include <beyond_the_stars/motion/control/kinematic_position.h>
-#include <beyond_the_stars/motion/control/movement_controller.h>
-#include <beyond_the_stars/motion/control/velocity_envelope.h>
-#include <beyond_the_stars/motion/control/velocity_intent.h>
-#include <beyond_the_stars/motion/following/arrival_speed.h>
-#include <beyond_the_stars/motion/following/navigation_path_follower.h>
-#include <beyond_the_stars/motion/following/navigation_progress_monitor.h>
-#include <beyond_the_stars/motion/following/steering_visibility.h>
-#include <beyond_the_stars/motion/following/trajectory_projection.h>
-#include <beyond_the_stars/motion/models/navigation_support_state.h>
-#include <beyond_the_stars/motion/trajectory/motion_plan.h>
-#include <beyond_the_stars/motion/trajectory/navigation_trajectory.h>
-#include <beyond_the_stars/motion/trajectory/navigation_trajectory_tracker.h>
-#include <beyond_the_stars/motion/trajectory/smoothing_mode.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/planning/core/query_options.h>
-#include <beyond_the_stars/world/geometry/trajectory_constraint.h>
+#include <rgn/motion/agent/agent_profile.h>
+#include <rgn/motion/constraints/float_lattice.h>
+#include <rgn/motion/control/kinematic_position.h>
+#include <rgn/motion/control/movement_controller.h>
+#include <rgn/motion/control/velocity_envelope.h>
+#include <rgn/motion/control/velocity_intent.h>
+#include <rgn/motion/following/arrival_speed.h>
+#include <rgn/motion/following/navigation_path_follower.h>
+#include <rgn/motion/following/navigation_progress_monitor.h>
+#include <rgn/motion/following/steering_visibility.h>
+#include <rgn/motion/following/trajectory_projection.h>
+#include <rgn/motion/models/navigation_support_state.h>
+#include <rgn/motion/trajectory/motion_plan.h>
+#include <rgn/motion/trajectory/navigation_trajectory.h>
+#include <rgn/motion/trajectory/navigation_trajectory_tracker.h>
+#include <rgn/motion/trajectory/smoothing_mode.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/query_options.h>
+#include <rgn/world/geometry/trajectory_constraint.h>
 
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <utility>
 
-#include "beyond_the_stars/motion/constraints/kinematic_velocity_bounds.h"
-#include "beyond_the_stars/motion/trajectory/smoothing_settings.h"
+#include "rgn/motion/constraints/kinematic_velocity_bounds.h"
+#include "rgn/motion/trajectory/smoothing_settings.h"
 
-namespace beyond_the_stars {
+namespace rgn {
 namespace {
 
 Vec3 orthogonalAxis(Vec3 direction, Vec3 preferredUp) noexcept {
@@ -562,4 +562,4 @@ void MovementController::recordIntent(const MovementState& state,
                                      false));
 }
 
-} // namespace beyond_the_stars
+} // namespace rgn

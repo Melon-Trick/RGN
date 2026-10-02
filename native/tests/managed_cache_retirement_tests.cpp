@@ -1,11 +1,11 @@
-#include <beyond_the_stars/engine/managed_navigation_provider.h>
-#include <beyond_the_stars/engine/navigation_engine_runtime.h>
-#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/core/i_navigation_provider.h>
-#include <beyond_the_stars/planning/core/navigation_corridor.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/planning/core/query_options.h>
+#include <rgn/engine/managed_navigation_provider.h>
+#include <rgn/engine/navigation_engine_runtime.h>
+#include <rgn/navigation/foundation/navigation_domain.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/i_navigation_provider.h>
+#include <rgn/planning/core/navigation_corridor.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/query_options.h>
 
 #include <atomic>
 #include <cstddef>
@@ -18,7 +18,7 @@
 
 #include "allocation_failure.h"
 namespace {
-using namespace beyond_the_stars;
+using namespace rgn;
 using engine_detail::ManagedNavigationProvider;
 constexpr std::size_t memoryLimit = 1'000'000;
 class Provider final : public INavigationProvider {
@@ -71,7 +71,7 @@ std::size_t entrySize() {
 }
 } // namespace
 int main(int argc, char** argv) {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     if (argc != 2)
         return 2;
     const std::string_view mode(argv[1]);

@@ -15,32 +15,32 @@
 #include <string>
 #include <system_error>
 
-#include <bts_editor/application.h>
-#include <bts_editor/capture.h>
-#include <bts_editor/file_dialog.h>
-#include <bts_editor/reporting/report_io.h>
-#include <bts_editor/reporting/run_report.h>
-#include <bts_editor/run_execution.h>
-#include <bts_editor/scene/editing/scene_edit.h>
-#include <bts_editor/viewport/sokol_renderer.h>
+#include <rgn_editor/application.h>
+#include <rgn_editor/capture.h>
+#include <rgn_editor/file_dialog.h>
+#include <rgn_editor/reporting/report_io.h>
+#include <rgn_editor/reporting/run_report.h>
+#include <rgn_editor/run_execution.h>
+#include <rgn_editor/scene/editing/scene_edit.h>
+#include <rgn_editor/viewport/sokol_renderer.h>
 #include <util/sokol_gl.h>
 #include <util/sokol_imgui.h>
 
-#include "bts_editor/runner.h"
+#include "rgn_editor/runner.h"
 
 namespace {
-std::unique_ptr<bts_editor::Application> app;
+std::unique_ptr<rgn_editor::Application> app;
 std::string initialFile;
 std::string capturePath;
 std::string reportPath;
 int simulationSteps{};
 int seekStep{-1};
 int initialTab{1};
-bts_editor::EditTarget initialInspector{bts_editor::EditTarget::none};
+rgn_editor::EditTarget initialInspector{rgn_editor::EditTarget::none};
 int frameCount{};
 bool initialReady{};
 bool runRequested{};
-std::optional<bts_editor::RunExecution> initialExecution;
+std::optional<rgn_editor::RunExecution> initialExecution;
 void initialize() {
     sg_desc graphics{};
     graphics.environment = sglue_environment();
@@ -65,8 +65,8 @@ void initialize() {
     style.Colors[ImGuiCol_PopupBg] = {.065F, .083F, .115F, 1};
     style.Colors[ImGuiCol_Header] = {.08F, .28F, .32F, 1};
     style.Colors[ImGuiCol_Button] = {.09F, .35F, .39F, 1};
-    app = std::make_unique<bts_editor::Application>();
-    app->renderer = bts_editor::createSokolViewportRenderer();
+    app = std::make_unique<rgn_editor::Application>();
+    app->renderer = rgn_editor::createSokolViewportRenderer();
     app->requestedTab = initialTab;
     app->terrainWorkspace = initialTab == 1;
     const std::string file = initialFile.empty() ? "navigation-scene.json" : initialFile;
@@ -105,8 +105,8 @@ void prepareInitialRun() {
         return;
     if (!reportPath.empty()) {
         try {
-            bts_editor::saveRunReport(
-                app->document, app->runner, bts_editor::pathFromUtf8(reportPath), true);
+            rgn_editor::saveRunReport(
+                app->document, app->runner, rgn_editor::pathFromUtf8(reportPath), true);
         } catch (const std::exception& error) {
             std::cerr << error.what() << '\n';
             std::_Exit(EXIT_FAILURE);
@@ -141,19 +141,19 @@ void frame() {
     simgui_new_frame(gui);
     app->pollJob();
     prepareInitialRun();
-    if (frameCount == 2 && initialInspector != bts_editor::EditTarget::none) {
+    if (frameCount == 2 && initialInspector != rgn_editor::EditTarget::none) {
         app->popup = initialInspector;
         app->selection = initialInspector;
-        initialInspector = bts_editor::EditTarget::none;
+        initialInspector = rgn_editor::EditTarget::none;
     }
-    bts_editor::drawPanels(*app);
+    rgn_editor::drawPanels(*app);
     if (app->replaying) {
         app->replayAccumulator += std::min(sapp_frame_duration(), .1) * app->speed;
         const int last = static_cast<int>(app->runner.timeline().frames().size()) - 1;
-        while (app->replayAccumulator >= bts_editor::Runner::timeStep
+        while (app->replayAccumulator >= rgn_editor::Runner::timeStep
                && app->timelineIndex < last) {
             ++app->timelineIndex;
-            app->replayAccumulator -= bts_editor::Runner::timeStep;
+            app->replayAccumulator -= rgn_editor::Runner::timeStep;
         }
         if (app->timelineIndex >= last)
             app->replaying = false;
@@ -166,7 +166,7 @@ void frame() {
     } else if (app->playing && !app->job.active() && initialReady) {
         app->accumulator += std::min(sapp_frame_duration(), .1) * app->speed;
         int steps = 0;
-        while (app->accumulator >= bts_editor::Runner::timeStep && steps++ < 8) {
+        while (app->accumulator >= rgn_editor::Runner::timeStep && steps++ < 8) {
             if (!app->runner.step(app->document)) {
                 app->playing = false;
                 break;
@@ -179,10 +179,10 @@ void frame() {
                 app->accumulator = 0;
                 break;
             }
-            app->accumulator -= bts_editor::Runner::timeStep;
+            app->accumulator -= rgn_editor::Runner::timeStep;
         }
         app->accumulator =
-            std::min(app->accumulator, static_cast<double>(bts_editor::Runner::timeStep) * 8);
+            std::min(app->accumulator, static_cast<double>(rgn_editor::Runner::timeStep) * 8);
     }
     sg_pass pass{};
     pass.swapchain = sglue_swapchain();
@@ -200,7 +200,7 @@ void frame() {
             std::cerr << "La capture ne montre pas l'image demandee\n";
             std::_Exit(EXIT_FAILURE);
         }
-        if (!bts_editor::captureFrame(capturePath)) {
+        if (!rgn_editor::captureFrame(capturePath)) {
             std::cerr << "Capture impossible\n";
             std::_Exit(EXIT_FAILURE);
         }
@@ -247,10 +247,10 @@ sapp_desc sokol_main(int argc, char* argv[]) {
             const std::string inspector = argv[++i];
             if (inspector != "agent" && inspector != "object")
                 std::_Exit(EXIT_FAILURE);
-            initialInspector = inspector == "agent" ? bts_editor::EditTarget::agent
-                                                    : bts_editor::EditTarget::object;
+            initialInspector = inspector == "agent" ? rgn_editor::EditTarget::agent
+                                                    : rgn_editor::EditTarget::object;
         } else if (std::string(argv[i]).starts_with("--") || !initialFile.empty()) {
-            std::cerr << "Usage: beyond-the-stars.editor [scene.json|terrain.obj] "
+            std::cerr << "Usage: rgn.editor [scene.json|terrain.obj] "
                          "[--capture image.ppm] [--steps 0..100000] [--view terrain|navigation] "
                          "[--inspect agent|object] [--seek image] [--report rapport.json]\n";
             std::_Exit(EXIT_FAILURE);
@@ -265,7 +265,7 @@ sapp_desc sokol_main(int argc, char* argv[]) {
     appDescriptor.width = 1600;
     appDescriptor.height = 1000;
     appDescriptor.sample_count = 4;
-    appDescriptor.window_title = "BeyondTheStars | Navigation Studio";
+    appDescriptor.window_title = "RGN | Navigation Studio";
     appDescriptor.enable_clipboard = true;
     appDescriptor.enable_dragndrop = true;
     appDescriptor.logger.func = slog_func;

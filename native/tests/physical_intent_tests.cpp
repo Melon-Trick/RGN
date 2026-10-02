@@ -1,5 +1,5 @@
-#include <beyond_the_stars/motion/avoidance/intents/intent_preparation.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <rgn/motion/avoidance/intents/intent_preparation.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
 
 #include <array>
 #include <atomic>
@@ -11,14 +11,14 @@
 #include <memory_resource>
 #include <utility>
 
-#include "beyond_the_stars/framework/memory/retained_memory_budget.h"
-#include "beyond_the_stars/motion/avoidance/intents/intent_forecast_collision.h"
-#include "beyond_the_stars/motion/avoidance/intents/motion_intent_cache.h"
-#include "beyond_the_stars/motion/avoidance/intents/motion_intent_runtime.h"
-#include "beyond_the_stars/motion/avoidance/physical_avoidance_intents.h"
 #include "physical_arrival_tests.h"
 #include "physical_detour_tests.h"
 #include "physical_intent_fixture.h"
+#include "rgn/framework/memory/retained_memory_budget.h"
+#include "rgn/motion/avoidance/intents/intent_forecast_collision.h"
+#include "rgn/motion/avoidance/intents/motion_intent_cache.h"
+#include "rgn/motion/avoidance/intents/motion_intent_runtime.h"
+#include "rgn/motion/avoidance/physical_avoidance_intents.h"
 using namespace physical_intent_test;
 
 namespace {

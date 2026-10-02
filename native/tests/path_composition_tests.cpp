@@ -1,10 +1,10 @@
-#include <beyond_the_stars/motion/trajectory/motion_plan.h>
-#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/core/navigation_corridor.h>
-#include <beyond_the_stars/planning/core/navigation_path.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/planning/core/path_composer.h>
+#include <rgn/motion/trajectory/motion_plan.h>
+#include <rgn/navigation/foundation/navigation_domain.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/navigation_corridor.h>
+#include <rgn/planning/core/navigation_path.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/path_composer.h>
 
 #include <cstdlib>
 #include <iostream>
@@ -19,7 +19,7 @@ bool require(bool condition, const char* message) {
 }
 
 bool exactJunctions() {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     bool ok = true;
     for (const Vec3 offset : {Vec3{}, Vec3{100, -200, 10}}) {
         for (const Vec3 delta :
@@ -56,7 +56,7 @@ bool exactJunctions() {
 } // namespace
 
 int main() {
-    using namespace beyond_the_stars;
+    using namespace rgn;
     bool ok = exactJunctions();
     auto snapshot = std::make_shared<NavigationCorridorSnapshot>();
     snapshot->domain = navigation_domains::ground;

@@ -11,28 +11,28 @@
 #include <string>
 #include <utility>
 
-#include <bts_editor/reporting/run_report.h>
-#include <bts_editor/scene/scene_io.h>
-#include <bts_editor/scene/scene_json.h>
+#include <rgn_editor/reporting/run_report.h>
+#include <rgn_editor/scene/scene_io.h>
+#include <rgn_editor/scene/scene_json.h>
 
-#include "beyond_the_stars/motion/control/navigation_moving_formation.h"
-#include "beyond_the_stars/planning/coordination/navigation_formation.h"
-#include "beyond_the_stars/planning/coordination/navigation_reservations.h"
-#include "beyond_the_stars/planning/core/navigation_pathing_types.h"
-#include "beyond_the_stars/planning/core/query_options.h"
-#include "bts_editor/scene/document.h"
-#include "bts_editor/runner.h"
 #include "moving_formation_corpus_fixture.h"
-using namespace beyond_the_stars;
-using namespace bts_editor;
-using namespace bts_editor::moving_formation_test;
-#include <beyond_the_stars/motion/trajectory/motion_plan.h>
-#include <beyond_the_stars/world/geometry/trajectory_constraint.h>
+#include "rgn/motion/control/navigation_moving_formation.h"
+#include "rgn/planning/coordination/navigation_formation.h"
+#include "rgn/planning/coordination/navigation_reservations.h"
+#include "rgn/planning/core/navigation_pathing_types.h"
+#include "rgn/planning/core/query_options.h"
+#include "rgn_editor/runner.h"
+#include "rgn_editor/scene/document.h"
+using namespace rgn;
+using namespace rgn_editor;
+using namespace rgn_editor::moving_formation_test;
+#include <rgn/motion/trajectory/motion_plan.h>
+#include <rgn/world/geometry/trajectory_constraint.h>
 
 #include <vector>
 
-#include <bts_editor/actors/body.h>
-#include <bts_editor/body_audit.h>
+#include <rgn_editor/actors/body.h>
+#include <rgn_editor/body_audit.h>
 namespace {
 NavigationMovingFormationAgent capture(const ActorState& actor,
                                        const ActorDefinition& definition,

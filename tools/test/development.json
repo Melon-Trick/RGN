@@ -15,8 +15,8 @@
     },
     "bindings": {
       "targets": [
-        "beyond_the_stars_c",
-        "beyond-the-stars.java-abi-layout"
+        "rgn_c",
+        "rgn.java-abi-layout"
       ],
       "tests": [
         "java-abi-layout",
@@ -31,8 +31,8 @@
     },
     "incremental-scale": {
       "targets": [
-        "beyond-the-stars.volume-capture",
-        "beyond-the-stars.retained-load"
+        "rgn.volume-capture",
+        "rgn.retained-load"
       ],
       "tests": [
         "volume-capture",
@@ -46,16 +46,16 @@
     },
     "incremental": {
       "targets": [
-        "beyond-the-stars.incremental",
-        "beyond-the-stars.compute",
-        "beyond-the-stars.incremental-topology",
-        "beyond-the-stars.domain-incremental",
-        "beyond-the-stars.provider-incremental",
-        "beyond-the-stars.provider-incremental-corpus",
-        "beyond-the-stars.ground-incremental",
-        "beyond-the-stars.surface-incremental",
-        "beyond_the_stars_c",
-        "beyond-the-stars.java-abi-layout"
+        "rgn.incremental",
+        "rgn.compute",
+        "rgn.incremental-topology",
+        "rgn.domain-incremental",
+        "rgn.provider-incremental",
+        "rgn.provider-incremental-corpus",
+        "rgn.ground-incremental",
+        "rgn.surface-incremental",
+        "rgn_c",
+        "rgn.java-abi-layout"
       ],
       "tests": [
         "incremental",
@@ -85,16 +85,16 @@
     },
     "framework": {
       "targets": [
-        "beyond-the-stars.framework",
-        "beyond-the-stars.graph-metadata-memory",
-        "beyond-the-stars.slot-registry-reentrance",
-        "beyond-the-stars.query-scratch-memory",
-        "beyond-the-stars.engine-scheduler-memory",
-        "beyond-the-stars.query-scheduler",
-        "beyond-the-stars.query-scheduler-reentrance",
-        "beyond-the-stars.engine-scheduler-reentrance",
-        "beyond_the_stars_c",
-        "beyond-the-stars.java-abi-layout"
+        "rgn.framework",
+        "rgn.graph-metadata-memory",
+        "rgn.slot-registry-reentrance",
+        "rgn.query-scratch-memory",
+        "rgn.engine-scheduler-memory",
+        "rgn.query-scheduler",
+        "rgn.query-scheduler-reentrance",
+        "rgn.engine-scheduler-reentrance",
+        "rgn_c",
+        "rgn.java-abi-layout"
       ],
       "tests": [
         "framework",
@@ -131,11 +131,11 @@
     },
     "actions": {
       "targets": [
-        "beyond-the-stars.action-trajectory",
-        "beyond-the-stars.action-lifecycle",
-        "beyond-the-stars.motion-route",
-        "beyond-the-stars.semantic-api",
-        "beyond-the-stars.java-abi-layout"
+        "rgn.action-trajectory",
+        "rgn.action-lifecycle",
+        "rgn.motion-route",
+        "rgn.semantic-api",
+        "rgn.java-abi-layout"
       ],
       "tests": [
         "action-trajectory",
@@ -153,10 +153,10 @@
     },
     "formations": {
       "targets": [
-        "beyond-the-stars.formation",
-        "beyond-the-stars.formation-api",
-        "beyond-the-stars.formation-navigation",
-        "beyond-the-stars.java-abi-layout"
+        "rgn.formation",
+        "rgn.formation-api",
+        "rgn.formation-navigation",
+        "rgn.java-abi-layout"
       ],
       "tests": [
         "formation",
@@ -173,34 +173,34 @@
     },
     "coordination": {
       "targets": [
-        "beyond-the-stars.cbs-reservations",
-        "beyond-the-stars.moving-formation",
-        "beyond-the-stars.moving-formation-api",
-        "beyond-the-stars.engine-driven",
-        "beyond-the-stars.driven-motion-api",
-        "beyond-the-stars.playback-schedule",
-        "beyond-the-stars.reservation-batch",
-        "beyond-the-stars.reservation-recovery",
-        "beyond-the-stars.reservation-execution",
-        "beyond-the-stars.reservation-replan",
-        "beyond-the-stars.reserved-traffic",
-        "beyond-the-stars.mapf",
-        "beyond-the-stars.mapf-api",
-        "beyond-the-stars.java-abi-layout",
-        "beyond-the-stars.c-api-prepared-reservations",
-        "beyond-the-stars.engine-driven-interruption",
-        "beyond-the-stars.engine-composite-traffic",
-        "beyond-the-stars.moving-deformation",
-        "beyond-the-stars.moving-execution",
-        "beyond-the-stars.moving-metric",
-        "beyond-the-stars.moving-restoration",
-        "beyond-the-stars.moving-formation-extent",
-        "beyond-the-stars.physical-intents",
-        "beyond-the-stars.physical-avoidance",
-        "beyond-the-stars.reachable-velocity",
-        "beyond-the-stars.intent-preparation",
-        "beyond-the-stars.prepared-avoidance-api",
-        "beyond-the-stars.moving-separation"
+        "rgn.cbs-reservations",
+        "rgn.moving-formation",
+        "rgn.moving-formation-api",
+        "rgn.engine-driven",
+        "rgn.driven-motion-api",
+        "rgn.playback-schedule",
+        "rgn.reservation-batch",
+        "rgn.reservation-recovery",
+        "rgn.reservation-execution",
+        "rgn.reservation-replan",
+        "rgn.reserved-traffic",
+        "rgn.mapf",
+        "rgn.mapf-api",
+        "rgn.java-abi-layout",
+        "rgn.c-api-prepared-reservations",
+        "rgn.engine-driven-interruption",
+        "rgn.engine-composite-traffic",
+        "rgn.moving-deformation",
+        "rgn.moving-execution",
+        "rgn.moving-metric",
+        "rgn.moving-restoration",
+        "rgn.moving-formation-extent",
+        "rgn.physical-intents",
+        "rgn.physical-avoidance",
+        "rgn.reachable-velocity",
+        "rgn.intent-preparation",
+        "rgn.prepared-avoidance-api",
+        "rgn.moving-separation"
       ],
       "tests": [
         "cbs-reservations",
@@ -249,11 +249,11 @@
     },
     "editor-intents": {
       "targets": [
-        "beyond-the-stars.editor-tests",
-        "beyond-the-stars.editor-intent-job-tests",
-        "beyond-the-stars.editor-intent-step-tests",
-        "beyond-the-stars.editor-fluidity-tests",
-        "beyond-the-stars.editor-report"
+        "rgn.editor-tests",
+        "rgn.editor-intent-job-tests",
+        "rgn.editor-intent-step-tests",
+        "rgn.editor-fluidity-tests",
+        "rgn.editor-report"
       ],
       "tests": [
         "editor-contracts",
@@ -269,27 +269,27 @@
     },
     "editor-architecture": {
       "targets": [
-        "beyond-the-stars.editor-view-tests",
-        "beyond-the-stars.editor-timeline-tests",
-        "beyond-the-stars.editor-reporting-tests",
-        "beyond-the-stars.editor-actor-codec-tests",
-        "beyond-the-stars.editor-tests",
-        "beyond-the-stars.editor-input-tests",
-        "beyond-the-stars.editor-intent-step-tests",
-        "beyond-the-stars.editor-report",
-        "beyond-the-stars.editor",
-        "beyond-the-stars.editor-scene-edit-tests",
-        "beyond-the-stars.editor-actor-body-tests",
-        "beyond-the-stars.editor-terrain-brush-tests",
-        "beyond-the-stars.editor-actor-motion-tests",
-        "beyond-the-stars.editor-avoidance-runtime-tests",
-        "beyond-the-stars.editor-navigation-build-tests",
-        "beyond-the-stars.editor-task-tests",
-        "beyond-the-stars.editor-rendering-tests",
-        "beyond-the-stars.editor-camera-tests",
-        "beyond-the-stars.editor-viewport-input-tests",
-        "beyond-the-stars.editor-actor-admission-tests",
-        "beyond-the-stars.editor-selection-tests"
+        "rgn.editor-view-tests",
+        "rgn.editor-timeline-tests",
+        "rgn.editor-reporting-tests",
+        "rgn.editor-actor-codec-tests",
+        "rgn.editor-tests",
+        "rgn.editor-input-tests",
+        "rgn.editor-intent-step-tests",
+        "rgn.editor-report",
+        "rgn.editor",
+        "rgn.editor-scene-edit-tests",
+        "rgn.editor-actor-body-tests",
+        "rgn.editor-terrain-brush-tests",
+        "rgn.editor-actor-motion-tests",
+        "rgn.editor-avoidance-runtime-tests",
+        "rgn.editor-navigation-build-tests",
+        "rgn.editor-task-tests",
+        "rgn.editor-rendering-tests",
+        "rgn.editor-camera-tests",
+        "rgn.editor-viewport-input-tests",
+        "rgn.editor-actor-admission-tests",
+        "rgn.editor-selection-tests"
       ],
       "tests": [
         "editor-view",
@@ -320,7 +320,7 @@
     },
     "editor-boundaries": {
       "targets": [
-        "bts_editor_view"
+        "rgn_editor_view"
       ],
       "tests": [
         "editor-boundaries",
@@ -331,12 +331,12 @@
     },
     "editor-actors": {
       "targets": [
-        "beyond-the-stars.editor-report-tests",
-        "beyond-the-stars.editor-dynamics-tests",
-        "beyond-the-stars.editor-composed-dynamics-tests",
-        "beyond-the-stars.editor-moving-deformation-corpus-tests",
-        "beyond-the-stars.editor-moving-formation-groups-tests",
-        "beyond-the-stars.editor-moving-formation-third-tests"
+        "rgn.editor-report-tests",
+        "rgn.editor-dynamics-tests",
+        "rgn.editor-composed-dynamics-tests",
+        "rgn.editor-moving-deformation-corpus-tests",
+        "rgn.editor-moving-formation-groups-tests",
+        "rgn.editor-moving-formation-third-tests"
       ],
       "tests": [
         "editor-reports",
@@ -351,14 +351,14 @@
     },
     "editor-codecs": {
       "targets": [
-        "beyond-the-stars.editor-actor-codec-tests",
-        "beyond-the-stars.editor-tests",
-        "beyond-the-stars.editor-report-tests",
-        "beyond-the-stars.editor-domain-tests",
-        "beyond-the-stars.editor-report",
-        "beyond-the-stars.editor-scene-geometry-tests",
-        "beyond-the-stars.editor-scene-edit-tests",
-        "beyond-the-stars.editor-actor-body-tests"
+        "rgn.editor-actor-codec-tests",
+        "rgn.editor-tests",
+        "rgn.editor-report-tests",
+        "rgn.editor-domain-tests",
+        "rgn.editor-report",
+        "rgn.editor-scene-geometry-tests",
+        "rgn.editor-scene-edit-tests",
+        "rgn.editor-actor-body-tests"
       ],
       "tests": [
         "editor-actor-codec",
@@ -375,13 +375,13 @@
     },
     "editor-geometry": {
       "targets": [
-        "beyond-the-stars.editor-actor-body-tests",
-        "beyond-the-stars.editor-scene-geometry-tests",
-        "beyond-the-stars.editor-scene-edit-tests",
-        "beyond-the-stars.editor-behavior-tests",
-        "beyond-the-stars.editor-tests",
-        "beyond-the-stars.editor",
-        "beyond-the-stars.editor-terrain-brush-tests"
+        "rgn.editor-actor-body-tests",
+        "rgn.editor-scene-geometry-tests",
+        "rgn.editor-scene-edit-tests",
+        "rgn.editor-behavior-tests",
+        "rgn.editor-tests",
+        "rgn.editor",
+        "rgn.editor-terrain-brush-tests"
       ],
       "tests": [
         "editor-actor-body",
@@ -398,11 +398,11 @@
     },
     "editor-brush": {
       "targets": [
-        "beyond-the-stars.editor-terrain-brush-tests",
-        "beyond-the-stars.editor-scene-edit-tests",
-        "beyond-the-stars.editor-input-tests",
-        "beyond-the-stars.editor-intent-step-tests",
-        "beyond-the-stars.editor"
+        "rgn.editor-terrain-brush-tests",
+        "rgn.editor-scene-edit-tests",
+        "rgn.editor-input-tests",
+        "rgn.editor-intent-step-tests",
+        "rgn.editor"
       ],
       "tests": [
         "editor-terrain-brush",
@@ -417,12 +417,12 @@
     },
     "editor-packages": {
       "targets": [
-        "bts_editor_owned",
-        "beyond-the-stars.editor-navigation-build-tests",
-        "beyond-the-stars.editor-task-tests",
-        "beyond-the-stars.editor-rendering-tests",
-        "beyond-the-stars.editor-camera-tests",
-        "beyond-the-stars.editor-viewport-input-tests"
+        "rgn_editor_owned",
+        "rgn.editor-navigation-build-tests",
+        "rgn.editor-task-tests",
+        "rgn.editor-rendering-tests",
+        "rgn.editor-camera-tests",
+        "rgn.editor-viewport-input-tests"
       ],
       "tests": [
         "editor-view",
@@ -454,11 +454,11 @@
     },
     "query-execution": {
       "targets": [
-        "beyond-the-stars.path-batch",
-        "beyond-the-stars.query-policy",
-        "beyond-the-stars.multi-domain",
-        "beyond-the-stars.navigation-service",
-        "beyond-the-stars.surface-navigation"
+        "rgn.path-batch",
+        "rgn.query-policy",
+        "rgn.multi-domain",
+        "rgn.navigation-service",
+        "rgn.surface-navigation"
       ],
       "tests": [
         "path-batch",
@@ -472,7 +472,7 @@
     },
     "framework-core": {
       "targets": [
-        "beyond-the-stars.framework"
+        "rgn.framework"
       ],
       "tests": [
         "framework"
@@ -482,12 +482,12 @@
     },
     "session-actions": {
       "targets": [
-        "beyond-the-stars.navigation-service",
-        "beyond-the-stars.action-lifecycle",
-        "beyond-the-stars.motion-route",
-        "beyond-the-stars.editor-action-reservation-tests",
-        "beyond-the-stars.editor-action-continuation-tests",
-        "beyond-the-stars.editor-moving-deformation-corpus-tests"
+        "rgn.navigation-service",
+        "rgn.action-lifecycle",
+        "rgn.motion-route",
+        "rgn.editor-action-reservation-tests",
+        "rgn.editor-action-continuation-tests",
+        "rgn.editor-moving-deformation-corpus-tests"
       ],
       "tests": [
         "navigation-service",
@@ -503,10 +503,10 @@
     },
     "editor-motion": {
       "targets": [
-        "beyond-the-stars.editor-actor-motion-tests",
-        "beyond-the-stars.editor",
-        "beyond-the-stars.editor-intent-step-tests",
-        "beyond-the-stars.editor-action-continuation-tests"
+        "rgn.editor-actor-motion-tests",
+        "rgn.editor",
+        "rgn.editor-intent-step-tests",
+        "rgn.editor-action-continuation-tests"
       ],
       "tests": [
         "editor-actor-motion",
@@ -520,7 +520,7 @@
     },
     "editor-avoidance-runtime": {
       "targets": [
-        "beyond-the-stars.editor-avoidance-runtime-tests"
+        "rgn.editor-avoidance-runtime-tests"
       ],
       "tests": [
         "editor-avoidance-runtime",
@@ -532,11 +532,11 @@
     },
     "editor-build": {
       "targets": [
-        "beyond-the-stars.editor-navigation-build-tests",
-        "beyond-the-stars.editor",
-        "beyond-the-stars.editor-report-tests",
-        "beyond-the-stars.editor-action-continuation-tests",
-        "beyond-the-stars.editor-actor-admission-tests"
+        "rgn.editor-navigation-build-tests",
+        "rgn.editor",
+        "rgn.editor-report-tests",
+        "rgn.editor-action-continuation-tests",
+        "rgn.editor-actor-admission-tests"
       ],
       "tests": [
         "editor-navigation-build",
@@ -551,11 +551,11 @@
     },
     "editor-jobs": {
       "targets": [
-        "beyond-the-stars.editor-task-tests",
-        "beyond-the-stars.editor-job-tests",
-        "beyond-the-stars.editor-intent-job-tests",
-        "beyond-the-stars.editor-input-tests",
-        "beyond-the-stars.editor"
+        "rgn.editor-task-tests",
+        "rgn.editor-job-tests",
+        "rgn.editor-intent-job-tests",
+        "rgn.editor-input-tests",
+        "rgn.editor"
       ],
       "tests": [
         "editor-tasks",
@@ -570,12 +570,12 @@
     },
     "editor-rendering": {
       "targets": [
-        "beyond-the-stars.editor-rendering-tests",
-        "beyond-the-stars.editor-input-tests",
-        "beyond-the-stars.editor-domain-tests",
-        "beyond-the-stars.editor",
-        "beyond-the-stars.editor-viewport-input-tests",
-        "beyond-the-stars.editor-selection-tests"
+        "rgn.editor-rendering-tests",
+        "rgn.editor-input-tests",
+        "rgn.editor-domain-tests",
+        "rgn.editor",
+        "rgn.editor-viewport-input-tests",
+        "rgn.editor-selection-tests"
       ],
       "tests": [
         "editor-rendering",
@@ -591,9 +591,9 @@
     },
     "editor-camera": {
       "targets": [
-        "beyond-the-stars.editor-camera-tests",
-        "beyond-the-stars.editor-input-tests",
-        "beyond-the-stars.editor"
+        "rgn.editor-camera-tests",
+        "rgn.editor-input-tests",
+        "rgn.editor"
       ],
       "tests": [
         "editor-camera",
@@ -606,7 +606,7 @@
     },
     "editor-crowd": {
       "targets": [
-        "beyond-the-stars.editor-report"
+        "rgn.editor-report"
       ],
       "tests": [
         "editor-crowd-stopping",
@@ -619,7 +619,7 @@
     },
     "editor-crowd-generality": {
       "targets": [
-        "beyond-the-stars.editor-report"
+        "rgn.editor-report"
       ],
       "tests": [
         "editor-crowd-audit",
@@ -636,7 +636,7 @@
     },
     "editor-crowd-diverse": {
       "targets": [
-        "beyond-the-stars.editor-report"
+        "rgn.editor-report"
       ],
       "tests": [
         "editor-crowd-audit",
@@ -653,12 +653,12 @@
     },
     "post-processing": {
       "targets": [
-        "beyond-the-stars.post-process-api",
-        "beyond-the-stars.pathfinding",
-        "beyond-the-stars.semantic-navigation",
-        "beyond-the-stars.query-policy",
-        "beyond_the_stars_c",
-        "beyond-the-stars.java-abi-layout"
+        "rgn.post-process-api",
+        "rgn.pathfinding",
+        "rgn.semantic-navigation",
+        "rgn.query-policy",
+        "rgn_c",
+        "rgn.java-abi-layout"
       ],
       "tests": [
         "post-process-api",
@@ -675,16 +675,16 @@
     },
     "motion-tracking": {
       "targets": [
-        "beyond-the-stars.steering-visibility",
-        "beyond-the-stars.movement-controller",
-        "beyond-the-stars.volume-motion",
-        "beyond-the-stars.trajectory-shape",
-        "beyond-the-stars.ground-trajectory",
-        "beyond-the-stars.editor-report",
-        "beyond-the-stars.java-abi-layout",
-        "beyond_the_stars_c",
-        "beyond-the-stars.ground-corpus",
-        "beyond-the-stars.editor-report-tests"
+        "rgn.steering-visibility",
+        "rgn.movement-controller",
+        "rgn.volume-motion",
+        "rgn.trajectory-shape",
+        "rgn.ground-trajectory",
+        "rgn.editor-report",
+        "rgn.java-abi-layout",
+        "rgn_c",
+        "rgn.ground-corpus",
+        "rgn.editor-report-tests"
       ],
       "tests": [
         "steering-visibility",
@@ -703,7 +703,7 @@
     },
     "editor-campaign": {
       "targets": [
-        "beyond-the-stars.editor-report"
+        "rgn.editor-report"
       ],
       "tests": [
         "editor-campaign"
@@ -713,14 +713,14 @@
     },
     "cbs-scale": {
       "targets": [
-        "beyond-the-stars.cbs-catalog",
-        "beyond-the-stars.cbs-physical-corpus",
-        "beyond-the-stars.cbs-domain-contracts",
-        "beyond-the-stars.cbs-optimality-fixed",
-        "beyond-the-stars.cbs-optimality-catalog",
-        "beyond-the-stars.cbs-trajectory-index",
-        "beyond-the-stars.cbs-contact-band",
-        "beyond-the-stars.cbs-difference-bounds"
+        "rgn.cbs-catalog",
+        "rgn.cbs-physical-corpus",
+        "rgn.cbs-domain-contracts",
+        "rgn.cbs-optimality-fixed",
+        "rgn.cbs-optimality-catalog",
+        "rgn.cbs-trajectory-index",
+        "rgn.cbs-contact-band",
+        "rgn.cbs-difference-bounds"
       ],
       "tests": [
         "cbs-catalog",
@@ -746,10 +746,10 @@
     },
     "compute-gpu": {
       "targets": [
-        "beyond-the-stars.compute",
-        "beyond-the-stars.compute-corpus",
-        "beyond-the-stars.editor-incremental-tests",
-        "beyond-the-stars.editor-report"
+        "rgn.compute",
+        "rgn.compute-corpus",
+        "rgn.editor-incremental-tests",
+        "rgn.editor-report"
       ],
       "tests": [
         "compute",
@@ -768,9 +768,9 @@
     },
     "formation-scale": {
       "targets": [
-        "beyond-the-stars.editor-moving-deformation-corpus-tests",
-        "beyond-the-stars.editor-moving-formation-groups-tests",
-        "beyond-the-stars.editor-moving-formation-third-tests"
+        "rgn.editor-moving-deformation-corpus-tests",
+        "rgn.editor-moving-formation-groups-tests",
+        "rgn.editor-moving-formation-third-tests"
       ],
       "tests": [
         "editor-moving-deformation-corpus",
@@ -785,9 +785,9 @@
     },
     "formation-routing": {
       "targets": [
-        "beyond-the-stars.editor-report",
-        "beyond-the-stars.editor-formation-tests",
-        "beyond-the-stars.editor-cbs-reservation-tests"
+        "rgn.editor-report",
+        "rgn.editor-formation-tests",
+        "rgn.editor-cbs-reservation-tests"
       ],
       "tests": [
         "editor-formation-routing",
@@ -799,17 +799,17 @@
     },
     "cbs-bounds": {
       "targets": [
-        "beyond-the-stars.cbs-catalog",
-        "beyond-the-stars.cbs-domain-contracts",
-        "beyond-the-stars.cbs-optimality-fixed",
-        "beyond-the-stars.cbs-optimality-catalog",
-        "beyond-the-stars.editor-cbs-reservation-tests",
-        "beyond-the-stars.editor-report",
-        "beyond-the-stars.cbs-trajectory-index",
-        "beyond-the-stars.cbs-contact-band",
-        "beyond-the-stars.cbs-difference-bounds",
-        "beyond-the-stars.cbs-occupancy",
-        "beyond-the-stars.cbs-catalog-engine"
+        "rgn.cbs-catalog",
+        "rgn.cbs-domain-contracts",
+        "rgn.cbs-optimality-fixed",
+        "rgn.cbs-optimality-catalog",
+        "rgn.editor-cbs-reservation-tests",
+        "rgn.editor-report",
+        "rgn.cbs-trajectory-index",
+        "rgn.cbs-contact-band",
+        "rgn.cbs-difference-bounds",
+        "rgn.cbs-occupancy",
+        "rgn.cbs-catalog-engine"
       ],
       "tests": [
         "cbs-catalog",
@@ -828,7 +828,7 @@
     },
     "coordination-variants": {
       "targets": [
-        "beyond-the-stars.editor-report"
+        "rgn.editor-report"
       ],
       "tests": [
         "editor-coordination-variants",

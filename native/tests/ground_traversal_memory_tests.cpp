@@ -1,7 +1,7 @@
-#include <beyond_the_stars/navigation/ground/build/ground_builder.h>
-#include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
-#include <beyond_the_stars/navigation/ground/query/ground_query_mesh_builder.h>
-#include <beyond_the_stars/navigation/ground/traversal/ground_traversal_link_builder.h>
+#include <rgn/navigation/ground/build/ground_builder.h>
+#include <rgn/navigation/ground/ground_navigation_provider.h>
+#include <rgn/navigation/ground/query/ground_query_mesh_builder.h>
+#include <rgn/navigation/ground/traversal/ground_traversal_link_builder.h>
 
 #include <algorithm>
 #include <array>
@@ -12,7 +12,7 @@
 #include <iostream>
 
 namespace {
-using namespace beyond_the_stars;
+using namespace rgn;
 
 std::uint64_t fingerprint(const ground::TraversalLinkBuffer& links) {
     std::uint64_t hash = 14695981039346656037ULL;
@@ -33,13 +33,13 @@ std::uint64_t fingerprint(const ground::TraversalLinkBuffer& links) {
 }
 
 bool scenario(int scene) {
-    btsGroundBuildContext context;
-    btsGroundBuildHeightfield field;
+    rgnGroundBuildContext context;
+    rgnGroundBuildHeightfield field;
     constexpr std::array<float, 3> minimum{0, 0, 0};
     constexpr std::array<float, 3> maximum{6, 6, 6};
     constexpr float cellSize = 0.5F;
     constexpr float cellHeight = 0.2F;
-    if (!btsGroundBuildCreateHeightfield(
+    if (!rgnGroundBuildCreateHeightfield(
             &context, field, 12, 12, minimum.data(), maximum.data(), cellSize, cellHeight))
         return false;
     for (int z = 0; z < 12; ++z) {
@@ -50,14 +50,14 @@ bool scenario(int scene) {
                 static_cast<unsigned short>(scene == 1 || scene == 4 ? (x < 6 ? 5 : 10)
                                             : scene == 3             ? 5 + (x / 3) * 2
                                                                      : 5);
-            if (!btsGroundBuildAddSpan(
-                    &context, field, x, z, 0, top, BTS_GROUND_BUILD_WALKABLE_AREA, 0))
+            if (!rgnGroundBuildAddSpan(
+                    &context, field, x, z, 0, top, RGN_GROUND_BUILD_WALKABLE_AREA, 0))
                 return false;
-            if (scene == 4 && x < 6 && !btsGroundBuildAddSpan(&context, field, x, z, 12, 14, 0, 0))
+            if (scene == 4 && x < 6 && !rgnGroundBuildAddSpan(&context, field, x, z, 12, 14, 0, 0))
                 return false;
         }
     }
-    btsGroundBuildConfig config{};
+    rgnGroundBuildConfig config{};
     config.cs = cellSize;
     config.ch = cellHeight;
     config.walkableHeight = 9;
@@ -101,7 +101,7 @@ int main() {
     bool ok = true;
     for (int scene = 0; scene < 5; ++scene)
         ok &= scenario(scene);
-    const btsGroundQueryNavMeshCreateParams unusedMesh{};
+    const rgnGroundQueryNavMeshCreateParams unusedMesh{};
     const auto emptySelection = ground::selectAttachedTraversalLinks({}, unusedMesh, {});
     ok &= emptySelection && emptySelection->attached.vertices.capacity() == 0
           && emptySelection->attached.radii.capacity() == 0

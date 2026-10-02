@@ -1,4 +1,4 @@
-#include <beyond_the_stars/motion/trajectory/smoothing_settings.h>
+#include <rgn/motion/trajectory/smoothing_settings.h>
 
 #include <algorithm>
 #include <array>
@@ -9,16 +9,16 @@
 #include <string>
 #include <utility>
 
-#include <bts_editor/body_audit.h>
-#include <bts_editor/scene/document.h>
-#include <bts_editor/reporting/report_io.h>
-#include <bts_editor/reporting/run_report.h>
-#include <bts_editor/runner.h>
-#include <bts_editor/scene/scene_io.h>
+#include <rgn_editor/body_audit.h>
+#include <rgn_editor/reporting/report_io.h>
+#include <rgn_editor/reporting/run_report.h>
+#include <rgn_editor/runner.h>
+#include <rgn_editor/scene/document.h>
+#include <rgn_editor/scene/scene_io.h>
 
 #include "assertions.h"
 
-using namespace bts_editor;
+using namespace rgn_editor;
 using editor_tests::require;
 namespace {
 void grazingContact() {
@@ -94,7 +94,7 @@ int main(int argc, char** argv) {
                     if (argc >= 4)
                         for (auto& actor : document.actors)
                             actor.controller.motionPlan.smoothing.mode =
-                                beyond_the_stars::SmoothingMode::comfort;
+                                rgn::SmoothingMode::comfort;
                     if (edited)
                         document.addBox({-18, 18, 2}, {1, 1, 4});
                     if (reverse) {
