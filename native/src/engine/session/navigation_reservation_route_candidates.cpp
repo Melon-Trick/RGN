@@ -20,7 +20,7 @@ makeReservationRouteCandidateQuery(const MotionPlan& plan,
         return std::nullopt;
     static constexpr std::array entries{
         std::pair{NavigationReservationRouteAlgorithm::spatialExclusion,
-                  engine_detail::spatialReservationRouteCandidate}};
+                  &engine_detail::spatialReservationRouteCandidate}};
     for (const auto& [algorithm, generate] : entries)
         if (algorithm == settings.algorithm)
             return generate(plan, original, candidate, settings);

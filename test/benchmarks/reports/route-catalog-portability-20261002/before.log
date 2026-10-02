@@ -1,0 +1,22 @@
+In file included from /mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/route-pointer-before.cpp:1:
+In file included from native/internal/beyond_the_stars/engine/session/reservation_route_candidates.h:3:
+In file included from native/include/beyond_the_stars/engine/routing/navigation_reservation_route_catalog.h:3:
+In file included from native/include/beyond_the_stars/motion/control/navigation_reservation_catalog.h:3:
+In file included from native/include/beyond_the_stars/motion/control/navigation_cbs_reservations.h:3:
+In file included from native/include/beyond_the_stars/framework/memory/retained_memory_budget.h:5:
+In file included from /usr/lib/gcc/x86_64-linux-gnu/13/../../../../include/c++/13/memory:66:
+In file included from /usr/lib/gcc/x86_64-linux-gnu/13/../../../../include/c++/13/bits/stl_tempbuf.h:62:
+/usr/lib/gcc/x86_64-linux-gnu/13/../../../../include/c++/13/bits/stl_pair.h:194:11: error: data member instantiated with function type 'std::optional<beyond_the_stars::QueryOptions> (const beyond_the_stars::MotionPlan &, const beyond_the_stars::QueryOptions &, unsigned long, const beyond_the_stars::NavigationReservationRouteCatalogSettings &)'
+  194 |       _T2 second;                ///< The second member
+      |           ^
+/usr/lib/gcc/x86_64-linux-gnu/13/../../../../include/c++/13/bits/stl_pair.h:307:17: note: in instantiation of template class 'std::pair<beyond_the_stars::NavigationReservationRouteAlgorithm, std::optional<beyond_the_stars::QueryOptions> (const beyond_the_stars::MotionPlan &, const beyond_the_stars::QueryOptions &, unsigned long, const beyond_the_stars::NavigationReservationRouteCatalogSettings &)>' requested here
+  307 |       requires (_S_constructible<const _T1&, const _T2&>())
+      |                 ^
+/usr/lib/gcc/x86_64-linux-gnu/13/../../../../include/c++/13/bits/stl_pair.h:307:17: note: while substituting template arguments into constraint expression here
+  307 |       requires (_S_constructible<const _T1&, const _T2&>())
+      |                 ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/route-pointer-before.cpp:22:9: note: while checking constraint satisfaction for template '<deduction guide for pair><beyond_the_stars::NavigationReservationRouteAlgorithm, std::optional<beyond_the_stars::QueryOptions> (const beyond_the_stars::MotionPlan &, const beyond_the_stars::QueryOptions &, unsigned long, const beyond_the_stars::NavigationReservationRouteCatalogSettings &)>' required here
+   22 |         std::pair{NavigationReservationRouteAlgorithm::spatialExclusion,
+      |         ^~~
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/route-pointer-before.cpp:22:9: note: while substituting deduced template arguments into function template '<deduction guide for pair>' [with _T1 = beyond_the_stars::NavigationReservationRouteAlgorithm, _T2 = std::optional<QueryOptions> (const MotionPlan &, const QueryOptions &, std::size_t, const NavigationReservationRouteCatalogSettings &)]
+1 error generated.

@@ -13,6 +13,9 @@ La table de modes de formation prend explicitement les adresses des stratégies
 de largeur : compilation C++20 stricte GCC 13 refusée avant, acceptée après.
 Cette correction de déclaration ne qualifie pas toute la navigation Linux.
 [Preuve](test/benchmarks/reports/formation-gcc-portability-20261002/README.md).
+Le catalogue de génération des alternatives applique la même déclaration
+explicite, avec compilation Clang 22/libstdc++ 13 refusée avant puis acceptée.
+[Preuve](test/benchmarks/reports/route-catalog-portability-20261002/README.md).
 
 Les quatre chantiers sont **partiels**. Les services et consommateurs existent ;
 la présence d'une API ne garantit ni progression collective universelle, ni

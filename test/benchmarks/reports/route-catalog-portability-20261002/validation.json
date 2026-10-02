@@ -1,0 +1,9 @@
+{
+  "reference": "58893c77",
+  "compiler": "Clang 22, libstdc++ 13",
+  "before_exit": 1,
+  "after_exit": 0,
+  "scope": "strict C++20 syntax compilation",
+  "behavior_qualified": false,
+  "performance_gate": false
+}
