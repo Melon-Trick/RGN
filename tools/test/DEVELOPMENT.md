@@ -63,6 +63,14 @@ CBS et oracle de corps balayés. Il conserve les contrats Studio formations/CBS.
 Les compteurs distinguent les contextes froids des contextes réutilisés ; ce garde
 ne remplace pas les grandes formations ou une mesure de performance contrôlée.
 
+`coordination-variants` ajoute 24 scènes Studio avec trafic collecté, réservations
+CBS et formations : LPA*, D* Lite et champs Bellman–Ford CPU, Ground/Volume,
+3/5 agents, profils mixtes, inversion des agents et rotation/translation.
+`compute-gpu` rejoue les huit variantes correspondantes sur Vulkan matériel.
+Les réglages consommés et observations sont vérifiés dans les rapports ; les corps
+balayés et limites cinématiques utilisent l'oracle indépendant de la matrice de foule.
+Ces scénarios libres ne certifient pas les grands catalogues ou passages contraints.
+
 `cbs-bounds` vérifie rapidement les bornes, caches, partitions, les oracles
 exhaustifs d'optimalité et les anciennes exécutions CBS Studio. Il relie aussi
 `editor-report` pour les sondes de scènes. Huit tests, sans Java ; compléter par

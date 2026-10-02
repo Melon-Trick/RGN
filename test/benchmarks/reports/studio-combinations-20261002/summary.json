@@ -1,0 +1,232 @@
+{
+  "scenes": 32,
+  "arrivals": 128,
+  "all_passed": true,
+  "native_execution": "Studio shared runner; Windows ARM64 Release",
+  "results": [
+    {
+      "name": "ground-3-lpa-field-False",
+      "passed": true,
+      "arrived": 3,
+      "minimum_swept_clearance_m": 0.8999999761581421,
+      "errors": []
+    },
+    {
+      "name": "ground-3-lpa-field-True",
+      "passed": true,
+      "arrived": 3,
+      "minimum_swept_clearance_m": 0.8999999761581421,
+      "errors": []
+    },
+    {
+      "name": "ground-3-dstar-route-False",
+      "passed": true,
+      "arrived": 3,
+      "minimum_swept_clearance_m": 0.8999999761581421,
+      "errors": []
+    },
+    {
+      "name": "ground-3-dstar-route-True",
+      "passed": true,
+      "arrived": 3,
+      "minimum_swept_clearance_m": 0.8999999761581421,
+      "errors": []
+    },
+    {
+      "name": "ground-3-bellman-field-False",
+      "passed": true,
+      "arrived": 3,
+      "minimum_swept_clearance_m": 0.8999999761581421,
+      "errors": []
+    },
+    {
+      "name": "ground-3-bellman-field-True",
+      "passed": true,
+      "arrived": 3,
+      "minimum_swept_clearance_m": 0.8999999761581421,
+      "errors": []
+    },
+    {
+      "name": "ground-3-vulkan-field-False",
+      "passed": true,
+      "arrived": 3,
+      "minimum_swept_clearance_m": 0.8999999761581421,
+      "errors": []
+    },
+    {
+      "name": "ground-3-vulkan-field-True",
+      "passed": true,
+      "arrived": 3,
+      "minimum_swept_clearance_m": 0.8999999761581421,
+      "errors": []
+    },
+    {
+      "name": "ground-5-lpa-field-False",
+      "passed": true,
+      "arrived": 5,
+      "minimum_swept_clearance_m": 0.8509290642976537,
+      "errors": []
+    },
+    {
+      "name": "ground-5-lpa-field-True",
+      "passed": true,
+      "arrived": 5,
+      "minimum_swept_clearance_m": 0.850928910377545,
+      "errors": []
+    },
+    {
+      "name": "ground-5-dstar-route-False",
+      "passed": true,
+      "arrived": 5,
+      "minimum_swept_clearance_m": 0.8509290642976537,
+      "errors": []
+    },
+    {
+      "name": "ground-5-dstar-route-True",
+      "passed": true,
+      "arrived": 5,
+      "minimum_swept_clearance_m": 0.850928910377545,
+      "errors": []
+    },
+    {
+      "name": "ground-5-bellman-field-False",
+      "passed": true,
+      "arrived": 5,
+      "minimum_swept_clearance_m": 0.8509290642976537,
+      "errors": []
+    },
+    {
+      "name": "ground-5-bellman-field-True",
+      "passed": true,
+      "arrived": 5,
+      "minimum_swept_clearance_m": 0.850928910377545,
+      "errors": []
+    },
+    {
+      "name": "ground-5-vulkan-field-False",
+      "passed": true,
+      "arrived": 5,
+      "minimum_swept_clearance_m": 0.8509290642976537,
+      "errors": []
+    },
+    {
+      "name": "ground-5-vulkan-field-True",
+      "passed": true,
+      "arrived": 5,
+      "minimum_swept_clearance_m": 0.850928910377545,
+      "errors": []
+    },
+    {
+      "name": "volume-3-lpa-field-False",
+      "passed": true,
+      "arrived": 3,
+      "minimum_swept_clearance_m": 0.8999999761581421,
+      "errors": []
+    },
+    {
+      "name": "volume-3-lpa-field-True",
+      "passed": true,
+      "arrived": 3,
+      "minimum_swept_clearance_m": 0.8999999761581421,
+      "errors": []
+    },
+    {
+      "name": "volume-3-dstar-route-False",
+      "passed": true,
+      "arrived": 3,
+      "minimum_swept_clearance_m": 0.8999999761581421,
+      "errors": []
+    },
+    {
+      "name": "volume-3-dstar-route-True",
+      "passed": true,
+      "arrived": 3,
+      "minimum_swept_clearance_m": 0.8999999761581421,
+      "errors": []
+    },
+    {
+      "name": "volume-3-bellman-field-False",
+      "passed": true,
+      "arrived": 3,
+      "minimum_swept_clearance_m": 0.8999999761581421,
+      "errors": []
+    },
+    {
+      "name": "volume-3-bellman-field-True",
+      "passed": true,
+      "arrived": 3,
+      "minimum_swept_clearance_m": 0.8999999761581421,
+      "errors": []
+    },
+    {
+      "name": "volume-3-vulkan-field-False",
+      "passed": true,
+      "arrived": 3,
+      "minimum_swept_clearance_m": 0.8999999761581421,
+      "errors": []
+    },
+    {
+      "name": "volume-3-vulkan-field-True",
+      "passed": true,
+      "arrived": 3,
+      "minimum_swept_clearance_m": 0.8999999761581421,
+      "errors": []
+    },
+    {
+      "name": "volume-5-lpa-field-False",
+      "passed": true,
+      "arrived": 5,
+      "minimum_swept_clearance_m": 0.8511831589346912,
+      "errors": []
+    },
+    {
+      "name": "volume-5-lpa-field-True",
+      "passed": true,
+      "arrived": 5,
+      "minimum_swept_clearance_m": 0.8512004720333244,
+      "errors": []
+    },
+    {
+      "name": "volume-5-dstar-route-False",
+      "passed": true,
+      "arrived": 5,
+      "minimum_swept_clearance_m": 0.8511831589346912,
+      "errors": []
+    },
+    {
+      "name": "volume-5-dstar-route-True",
+      "passed": true,
+      "arrived": 5,
+      "minimum_swept_clearance_m": 0.8512004720333244,
+      "errors": []
+    },
+    {
+      "name": "volume-5-bellman-field-False",
+      "passed": true,
+      "arrived": 5,
+      "minimum_swept_clearance_m": 0.8511831589346912,
+      "errors": []
+    },
+    {
+      "name": "volume-5-bellman-field-True",
+      "passed": true,
+      "arrived": 5,
+      "minimum_swept_clearance_m": 0.8512004720333244,
+      "errors": []
+    },
+    {
+      "name": "volume-5-vulkan-field-False",
+      "passed": true,
+      "arrived": 5,
+      "minimum_swept_clearance_m": 0.8511831589346912,
+      "errors": []
+    },
+    {
+      "name": "volume-5-vulkan-field-True",
+      "passed": true,
+      "arrived": 5,
+      "minimum_swept_clearance_m": 0.8512004720333244,
+      "errors": []
+    }
+  ]
+}

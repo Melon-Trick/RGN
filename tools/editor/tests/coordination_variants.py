@@ -1,0 +1,83 @@
+"""Replay new Studio combinations; each generated scene remains editable in the GUI."""
+import argparse
+import json
+from pathlib import Path
+import subprocess
+import tempfile
+
+from crowd_transform import quarter_turn
+from formation_routing import replay, scenario
+
+
+def variants(gpu=False):
+    strategies = [("lpa-field", 0, True, 0), ("dstar-route", 1, False, 0),
+                  ("bellman-field", 2, True, 0)]
+    if gpu:
+        strategies = [("vulkan-field", 2, True, 1)]
+    for flight in (False, True):
+        for count in (3, 5):
+            for label, algorithm, flow, backend in strategies:
+                for reverse in (False, True):
+                    name = f"{'volume' if flight else 'ground'}-{count}-{label}-{reverse}"
+                    scene = scenario(count, flight, algorithm, flow, mixed=count == 5,
+                                     reverse=reverse)
+                    scene["name"] = name
+                    for i, agent in enumerate(scene["actors"]):
+                        agent["incremental"]["computeBackend"] = backend
+                        if algorithm == 2:
+                            # Same full-field allowance as the existing CPU/GPU Studio corpus.
+                            agent["incremental"]["maximumExpansions"] = 2_000_000
+                            agent["query"]["search"]["maximumExpandedNodes"] = 2_000_000
+                        if count == 5:
+                            radius = (.22, .28, .34)[i % 3]
+                            agent["radius"] = agent["profile"]["radius"] = radius
+                            agent["profile"]["height"] = 2 * radius
+                            agent["profile"].update(maximumAcceleration=6 + i,
+                                                      maximumDeceleration=10 + i,
+                                                      maximumJerk=32 + 8 * i)
+                    scene["traffic"]["enabled"] = True
+                    if reverse:
+                        scene = quarter_turn(scene)
+                        scene["actors"].reverse()
+                    yield name, scene
+
+
+def verify_consumers(report, scene):
+    data = json.loads(report.read_text(encoding="utf-8"))
+    traffic = data["traffic"]
+    assert traffic["enabled"] and traffic["collections"] > 1, traffic
+    assert len(traffic["observations"]) == len(scene["actors"]), traffic
+    for actor, config in zip(data["agents"], scene["actors"]):
+        incremental = actor["incremental"]
+        assert incremental["nodes"] > 0 and incremental["status"] == 0, incremental
+        assert incremental["settings"] == config["incremental"], incremental
+        assert incremental["flow"] == config["incrementalFlow"], incremental
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("executable", type=Path)
+    parser.add_argument("output", type=Path)
+    parser.add_argument("--gpu", action="store_true", help="Require the hardware Vulkan backend")
+    args = parser.parse_args()
+    args.output.mkdir(parents=True, exist_ok=True)
+    output = Path(tempfile.mkdtemp(prefix="run-", dir=args.output))
+    results = []
+    for name, scene in variants(args.gpu):
+        work = output / name
+        try:
+            result = replay(args.executable.resolve(), work, name, scene)
+            verify_consumers(work / "report.json", scene)
+            result["passed"] = True
+        except (AssertionError, subprocess.TimeoutExpired, OSError, ValueError, KeyError) as error:
+            summary = work / "summary.json"
+            result = json.loads(summary.read_text(encoding="utf-8")) if summary.exists() else {"name": name}
+            result.update(passed=False, error=str(error))
+        results.append(result)
+        (output / "summary.json").write_text(json.dumps(results, indent=2), encoding="utf-8")
+        print(name, result["passed"], result.get("arrived"), flush=True)
+    return 0 if all(result["passed"] for result in results) else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

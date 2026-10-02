@@ -11,6 +11,13 @@ configurée, sans conclusion sur les alternatives. Suite : éviter les réévalu
 des combinaisons de routes et qualifier leur faisabilité. Neuf blocages Ground,
 fluidité, capacités mixtes et limites GPU restent ouverts ; aucun des quatre lots clos.
 
+Nouvelles combinaisons Studio : **32/32 scènes, 128/128 arrivées**, trafic et
+réservations avec LPA*, D* Lite, champs CPU/Vulkan, profils mixtes et transformations.
+Gardes automatiques `coordination-variants` et `compute-gpu` ; ces terrains libres
+ne remplacent pas les cas contraints encore refusés.
+[Scènes, audits et images](test/benchmarks/reports/studio-combinations-20261002/README.md).
+
+
 PLAN-001, 2 octobre : les formations inédites 20/28 passent désormais **8/8**.
 Le retour Volume 28 atteint sa destination sous le quota original : 980 494
 contrôles / 1 000 000. La cinématique complète précède désormais les certificats

@@ -719,8 +719,8 @@
         "beyond-the-stars.cbs-optimality-fixed",
         "beyond-the-stars.cbs-optimality-catalog",
         "beyond-the-stars.cbs-trajectory-index",
-        "beyond-the-stars.cbs-difference-bounds",
-        "beyond-the-stars.cbs-contact-band"
+        "beyond-the-stars.cbs-contact-band",
+        "beyond-the-stars.cbs-difference-bounds"
       ],
       "tests": [
         "cbs-catalog",
@@ -738,8 +738,8 @@
         "cbs-physical-catalog.undulating-8",
         "cbs-physical-catalog.undulating-16",
         "cbs-trajectory-index",
-        "cbs-difference-bounds",
-        "cbs-contact-band"
+        "cbs-contact-band",
+        "cbs-difference-bounds"
       ],
       "java": false,
       "python": false
@@ -748,7 +748,8 @@
       "targets": [
         "beyond-the-stars.compute",
         "beyond-the-stars.compute-corpus",
-        "beyond-the-stars.editor-incremental-tests"
+        "beyond-the-stars.editor-incremental-tests",
+        "beyond-the-stars.editor-report"
       ],
       "tests": [
         "compute",
@@ -758,7 +759,8 @@
         "compute-corpus-gpu.dungeon",
         "compute-corpus-gpu.undulating",
         "editor-incremental",
-        "editor-incremental-gpu"
+        "editor-incremental-gpu",
+        "editor-coordination-variants-gpu"
       ],
       "java": false,
       "python": false
@@ -803,8 +805,8 @@
         "beyond-the-stars.editor-cbs-reservation-tests",
         "beyond-the-stars.editor-report",
         "beyond-the-stars.cbs-trajectory-index",
-        "beyond-the-stars.cbs-difference-bounds",
-        "beyond-the-stars.cbs-contact-band"
+        "beyond-the-stars.cbs-contact-band",
+        "beyond-the-stars.cbs-difference-bounds"
       ],
       "tests": [
         "cbs-catalog",
@@ -813,8 +815,19 @@
         "cbs-optimality-catalog",
         "editor-cbs-reservations",
         "cbs-trajectory-index",
-        "cbs-difference-bounds",
-        "cbs-contact-band"
+        "cbs-contact-band",
+        "cbs-difference-bounds"
+      ],
+      "java": false,
+      "python": false
+    },
+    "coordination-variants": {
+      "targets": [
+        "beyond-the-stars.editor-report"
+      ],
+      "tests": [
+        "editor-coordination-variants",
+        "editor-crowd-audit"
       ],
       "java": false,
       "python": false

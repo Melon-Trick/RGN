@@ -10,6 +10,19 @@ from crowd_transform import quarter_turn
 
 
 class CrowdMatrixContracts(unittest.TestCase):
+    def test_formation_frames_rotate_but_local_slots_do_not(self):
+        original = generate("ring64")
+        original["formation"].update(enabled=True, origin=[2, 3, 4],
+                                      guide=[{"origin": [4, 5, 6], "forward": [1, 0, 0],
+                                              "up": [0, 0, 1]}],
+                                      slots=[{"id": 7, "position": [1, 2, 0], "clearance": .4}])
+        rotated = quarter_turn(original)
+        self.assertEqual(rotated["formation"]["guide"][0]["origin"], [43, -20, 6])
+        self.assertEqual(rotated["formation"]["guide"][0]["forward"], [0, 1, 0])
+        self.assertEqual(rotated["formation"]["slots"], original["formation"]["slots"])
+        restored = quarter_turn(quarter_turn(quarter_turn(rotated)))
+        self.assertEqual(restored["formation"], original["formation"])
+
     def test_rigid_variation_preserves_geometry_bodies_and_budgets(self):
         for name in SCENARIOS:
             with self.subTest(scene=name):

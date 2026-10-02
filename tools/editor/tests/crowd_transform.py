@@ -5,8 +5,8 @@ from itertools import product
 
 def quarter_turn(scene):
     """Turn the complete fixture 90 degrees about Z, then translate by (48, -24, 0)."""
-    if scene.get("objects") or scene["formation"]["enabled"]:
-        raise ValueError("crowd transform requires triangle terrain and no formation")
+    if scene.get("objects"):
+        raise ValueError("crowd transform requires triangle terrain")
     result = copy.deepcopy(scene)
 
     def vector(value):
@@ -35,8 +35,9 @@ def quarter_turn(scene):
         constraints = actor["query"]["kinematic"]
         for key in ("initialDirection", "goalDirection"):
             constraints[key] = vector(constraints[key])
-    result["formation"]["origin"] = point(result["formation"]["origin"])
-    for key in ("forward", "up"):
-        result["formation"][key] = vector(result["formation"][key])
+    for frame in [result["formation"], *result["formation"]["guide"]]:
+        frame["origin"] = point(frame["origin"])
+        for key in ("forward", "up"):
+            frame[key] = vector(frame[key])
     result["name"] += " · rotation 90°, translation (48, −24)"
     return result
