@@ -64,6 +64,7 @@ set(BEYONDTHESTARS_NATIVE_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/control/formation/moving_assembly.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/control/formation/moving_continuous_geometry.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/control/formation/moving_deformation.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/control/formation/moving_execution_certification.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/control/formation/moving_deformation_batches.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/control/formation/moving_deformation_candidates.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/control/formation/moving_deformation_certification.cpp"

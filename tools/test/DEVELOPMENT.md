@@ -73,9 +73,11 @@ distincte de la matrice corrigée : ne pas supprimer ses contre-exemples ni
 modifier le terrain/budget pour les faire passer.
 
 `--diverse` ajoute les groupes 20/28 dans les deux domaines et les deux sens,
-avec les mêmes audits et budgets. Au 2 octobre, cette sonde diagnostique est à
-7/8 : le retour Volume à 28 épuise un million de contrôles. Elle rend un échec
-réel et conserve scène/rapport du refus ; elle ne remplace pas `formation-scale`.
+avec les mêmes audits et budgets. Après le correctif du précontrôle cinématique,
+les huit cas passent et rejoignent `formation-scale` via
+`editor-moving-deformation-diverse`. Les grands replays Volume 24/32 sont
+`RUN_SERIAL` : leur échéance reste 240 secondes, sans concurrence des autres
+corpus CTest. Le refus historique reste archivé, sans changer son verdict.
 
 `compute-gpu` exige un build Vulkan et un GPU matériel compatible. Il rejoue les
 contrats CPU/GPU, Dungeon/Undulating avant/après édition et les exécutions Studio

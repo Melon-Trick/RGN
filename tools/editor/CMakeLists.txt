@@ -496,7 +496,12 @@ add_test(NAME beyond-the-stars.editor-moving-deformation-large COMMAND beyond-th
 set_tests_properties(beyond-the-stars.editor-moving-deformation-large PROPERTIES TIMEOUT 240 LABELS "editor;coordination;corpus;scale;regression")
 add_test(NAME beyond-the-stars.editor-moving-deformation-volume-large COMMAND beyond-the-stars.editor-moving-deformation-corpus-tests
     "${PROJECT_SOURCE_DIR}/test/fixtures/recast-v1.6.0/dungeon.obj" "${CMAKE_CURRENT_BINARY_DIR}/moving-deformation-volume-large" --volume-large)
-set_tests_properties(beyond-the-stars.editor-moving-deformation-volume-large PROPERTIES TIMEOUT 240 LABELS "editor;coordination;corpus;scale;regression")
+# Full physical Volume replays exceed their unchanged deadline under competing corpus jobs.
+# Keep the same workload and 240 s limit; isolate this memory/CPU-heavy validation in CTest.
+set_tests_properties(beyond-the-stars.editor-moving-deformation-volume-large PROPERTIES TIMEOUT 240 RUN_SERIAL TRUE LABELS "editor;coordination;corpus;scale;regression")
+add_test(NAME beyond-the-stars.editor-moving-deformation-diverse COMMAND beyond-the-stars.editor-moving-deformation-corpus-tests
+    "${PROJECT_SOURCE_DIR}/test/fixtures/recast-v1.6.0/dungeon.obj" "${CMAKE_CURRENT_BINARY_DIR}/moving-deformation-diverse" --diverse)
+set_tests_properties(beyond-the-stars.editor-moving-deformation-diverse PROPERTIES TIMEOUT 240 LABELS "editor;coordination;corpus;scale;regression")
 add_executable(beyond-the-stars.editor-moving-formation-corpus-tests tests/moving_formation_corpus_tests.cpp)
 target_link_libraries(beyond-the-stars.editor-moving-formation-corpus-tests PRIVATE bts_editor_model)
 bts_enable_clang_tidy(beyond-the-stars.editor-moving-formation-corpus-tests)

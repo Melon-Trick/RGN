@@ -8,6 +8,7 @@
 #include <cmath>
 #include <limits>
 #include <optional>
+#include <utility>
 namespace beyond_the_stars::moving_formation_detail {
 using Reason = NavigationMovingFormationFailure;
 using foundation_detail::SharedBudgetAllocator;
@@ -26,20 +27,30 @@ struct Work {
     template <class Mapper>
     bool append(std::span<const NavigationTimedPoint> forecast, float end, Mapper&& map) {
         const auto originalSize = result.tracks.front().points.size();
-        const auto refusedDynamics = [&] {
+        if (!appendPhysical(forecast, end, std::forward<Mapper>(map))) {
             for (auto& track : result.tracks)
                 track.points.resize(originalSize);
             return false;
-        };
+        }
+        certifyAppended(originalSize);
+        return true;
+    }
+    // A retiming attempt must satisfy every member's dynamics before expensive terrain
+    // and swept-pair certification. Provisional points remain in the unpublished result.
+    template <class Mapper>
+    bool appendPhysical(std::span<const NavigationTimedPoint> forecast, float end, Mapper&& map) {
         auto velocity = storage<Vec3>(agents.size());
         auto acceleration = storage<Vec3>(agents.size());
         auto previous = storage<Vec3>(agents.size());
         auto next = storage<Vec3>(agents.size());
         float previousPhase = 0;
         for (std::size_t point = 1; point < forecast.size(); ++point) {
+            // Rollout steps already bound these kinematic samples. Charge the prepass
+            // once per sample; terrain queries and pair tests keep their own quotas.
+            check();
             const float phase = forecast[point].position.x / end;
             if (!std::isfinite(phase) || phase < previousPhase || phase > 1)
-                return refusedDynamics();
+                return false;
             previousPhase = phase;
             for (std::size_t member = 0; member < agents.size(); ++member) {
                 previous[member] = result.tracks[member].points.back().position;
@@ -54,21 +65,19 @@ struct Work {
                 const auto physical = moving_formation_detail::physicalStep(
                     agents[member].profile, observed, next[member], settings.schedule.timeStep);
                 if (!physical)
-                    return refusedDynamics();
-                if (!permits(member, previous[member], next[member]))
-                    fail(PathStatus::noPath, Reason::terrain);
+                    return false;
                 velocity[member] = physical->velocity;
                 acceleration[member] = physical->acceleration;
             }
-            certifySeparation(previous, next);
             for (std::size_t member = 0; member < agents.size(); ++member)
                 result.tracks[member].points.push_back({next[member], forecast[point].seconds});
         }
         for (std::size_t member = 0; member < agents.size(); ++member)
             if (velocity[member] != Vec3{} || acceleration[member] != Vec3{})
-                return refusedDynamics();
+                return false;
         return true;
     }
+    void certifyAppended(std::size_t originalSize);
     std::optional<RetainedMemoryBudget::Reservation> scratch(std::size_t count, std::size_t bytes);
     [[noreturn]] void fail(PathStatus status, Reason reason);
     void check();

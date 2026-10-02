@@ -97,6 +97,8 @@ target_sources(beyond-the-stars.cbs-reservations PRIVATE src/allocation_failure.
 target_include_directories(beyond-the-stars.cbs-reservations PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
 beyond_the_stars_native_test(beyond-the-stars.moving-formation moving_formation_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.moving-deformation moving_deformation_tests.cpp)
+beyond_the_stars_native_test(beyond-the-stars.moving-execution moving_execution_tests.cpp)
+target_include_directories(beyond-the-stars.moving-execution PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
 target_include_directories(beyond-the-stars.moving-deformation PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
 beyond_the_stars_native_test(beyond-the-stars.moving-metric moving_metric_tests.cpp)
 target_include_directories(beyond-the-stars.moving-metric PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")

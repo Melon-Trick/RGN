@@ -191,6 +191,7 @@
         "beyond-the-stars.engine-driven-interruption",
         "beyond-the-stars.engine-composite-traffic",
         "beyond-the-stars.moving-deformation",
+        "beyond-the-stars.moving-execution",
         "beyond-the-stars.moving-metric",
         "beyond-the-stars.moving-restoration",
         "beyond-the-stars.moving-formation-extent",
@@ -226,6 +227,7 @@
         "engine-driven-interruption",
         "engine-composite-traffic",
         "moving-deformation",
+        "moving-execution",
         "moving-metric",
         "moving-restoration",
         "moving-formation-extent",
@@ -766,7 +768,8 @@
         "editor-moving-deformation-large",
         "editor-moving-formation-groups",
         "editor-moving-formation-third",
-        "editor-moving-deformation-volume-large"
+        "editor-moving-deformation-volume-large",
+        "editor-moving-deformation-diverse"
       ],
       "java": false,
       "python": false

@@ -1,11 +1,12 @@
 # Dette technique suivie
 
-PLAN-001, 2 octobre : le cas inédit Volume 28 au retour révèle une limite de
-recherche/certification (1 000 000 contrôles, repère 10), malgré les succès
-24/32. Les 27 foules tournées/translatées restent à 18/27 ; le passage n'atteint
-que 0/22/0 arrivées selon l'ordre contre 23/24/25 dans le repère original.
-La sécurité locale ne garantit toujours pas la progression. Aucun seuil relevé.
-[Preuves de généralité et refus retenus](test/benchmarks/reports/generality-20261002/README.md).
+PLAN-001, 2 octobre : restent la fluidité et les capacités mixtes des formations,
+ainsi que les neuf blocages collectifs Ground. Le retour Volume 28 est corrigé
+sous un million de contrôles ; son contre-exemple et le correctif restent archivés.
+Les trajectoires déjà réussies ne changent pas. La séparation du précontrôle
+cinématique ajoute environ 8 % au microbenchmark historique (garde à 10 % passé) ;
+le coût global et les arrêts doivent encore être améliorés.
+[Preuves](test/benchmarks/reports/formation-budget-20261002/README.md).
 
 PLAN-001, 1er octobre : deux refus mémoire corrigés, sans relever les budgets :
 capture Volume 96³ (croissance du tableau d'arêtes) et catalogue CBS 128

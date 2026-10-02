@@ -1,14 +1,17 @@
 # État des tickets
 
-PLAN-001, 2 octobre : la généralité reste insuffisante. Les 27 foules historiques
-et leurs 27 variantes tournées/translatées donnent chacune **18/27** ; sécurité
-locale vérifiée dans les 54 replays, mais mêmes trois dispositions bloquées.
-Les formations inédites 20/28 donnent **7/8** : retour Volume 28, budget d'un
-million de contrôles épuisé au repère 10. Conserver ce refus, sans relever les
-budgets. L'ellipse transformée rejoint le garde automatique.
-[Qualification, reproductions et images](test/benchmarks/reports/generality-20261002/README.md).
-Prochaine action : réduire le travail de certification des déformations et
-traiter les dépendances collectives Ground ; aucun des quatre lots clos.
+PLAN-001, 2 octobre : les formations inédites 20/28 passent désormais **8/8**.
+Le retour Volume 28 atteint sa destination sous le quota original : 980 494
+contrôles / 1 000 000. La cinématique complète précède désormais les certificats
+de terrain et de séparation ; les essais de timing rejetés ne les recalculent
+plus inutilement. Les 24 anciennes traces réussies restent identiques.
+34 contrats natifs + Java, six suites Studio (Volume isolé après timeout concurrent)
+et le comparatif historique passent dans leurs périmètres ; microbenchmark +8 %,
+dans sa tolérance de 10 %, aucun gain global revendiqué. Restent fluidité et capacités
+mixtes ; les neuf blocages Ground demeurent, y compris après rotation/translation.
+[Correctif, contre-test et preuves](test/benchmarks/reports/formation-budget-20261002/README.md).
+Prochaine action : coordination persistante des foules Ground et réduction des
+arrêts des formations. Aucun des quatre lots PLAN-001 n'est clos.
 
 PLAN-001, 1er octobre : la certification des formations écarte les boîtes balayées
 disjointes avant le contrôle continu exact. 630 oracles, 33 contrats natifs + Java
@@ -23,7 +26,7 @@ ne mesure pas la navigation complète ; le bilan courant figure ci-dessous.
 | --- | --- | --- |
 | Congestion / réservations | Réconciliations 64/128, 320 arrivées ; trafic 2/64, 132 arrivées ; cooldown et horaires périmés | Combinaisons physiques non couvertes, neuf cas locaux différés |
 | LPA* / D* Lite / champs | C++/C/Java/Studio ; capture 96³ sous 512 Mio, filtres 6/18/26 et corpus Recast | Foules contraintes, coûts des prévisions froides et mémoire hors buffers |
-| Formations / CBS | Ground/Volume 24/32 dans les deux sens ; historiques et tiers ; catalogues CBS 128 sous 4 Mio, corpus physiques jusqu'à 16 | Matrice 24/32 à 8/8 ; restent modèles mixtes et fluidité |
+| Formations / CBS | Ground/Volume 20/24/28/32 dans les deux sens ; historiques et tiers ; catalogues CBS 128 sous 4 Mio, corpus physiques jusqu'à 16 | Modèles mixtes, fluidité, neuf blocages collectifs Ground |
 | GPU | Vulkan matériel, 8 tests CPU/GPU/Studio, 1 024 requêtes et 80 replays | Aucun gain global établi ; construction terrain et réparation CPU, autres plateformes non validées |
 
 Preuves : [réservations](test/benchmarks/reports/reserved-load-20261001/README.md),

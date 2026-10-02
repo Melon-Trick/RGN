@@ -1,5 +1,15 @@
 # Stratégie de navigation
 
+PLAN-001, 2 octobre : séparer la faisabilité cinématique d'un essai de timing
+et sa certification géométrique. Le précontrôle est borné par les pas du rollout,
+avec interruption et quota par échantillon ; chaque requête terrain et chaque
+contrôle de séparation conservent leurs quotas existants. Seul un essai arrivé
+au repos est certifié, intégralement, avant publication. Les points provisoires
+sont retirés lors d'un refus dynamique ; aucun verdict terrain/collision n'est
+mémorisé. Les anciennes trajectoires restent identiques ; le retour Volume 28
+entre désormais dans le budget original, sans garantie universelle de progression.
+[Contrats et preuves](test/benchmarks/reports/formation-budget-20261002/README.md).
+
 PLAN-001, 2 octobre : qualifier les corrections avec des transformations de
 la scène entière (terrain, bornes, corps, directions et destinations), puis des
 effectifs intermédiaires, à budgets constants. Une transformation rigide doit

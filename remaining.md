@@ -1,11 +1,11 @@
 # Travail restant — BeyondTheStars
 
-État complémentaire du 2 octobre : les tests de généralité ajoutent un refus
-à traiter : **formation Volume 28, retour**, un million de contrôles épuisé au
-repère 10. Les variantes 20/28 sont à 7/8 ; les anciennes 24/32 restent à 8/8.
-Les neuf blocages Ground se reproduisent aussi après rotation/translation.
-La campagne transformée est à 18/27, comme l'historique ; ne pas la cocher.
-[Scènes, résultats et reproductions](test/benchmarks/reports/generality-20261002/README.md).
+État du 2 octobre : le refus Volume 28 est corrigé à budget constant ; les
+formations 20/28 passent à **8/8**, les anciennes réussites restent identiques.
+Restent la fluidité (retour 28 : 104,65 s simulées), les capacités mixtes et les
+neuf blocages de foule Ground, reproduits aussi après rotation/translation.
+Les deux matrices de foule restent à 18/27 ; aucun des quatre lots n'est clos.
+[Scènes, correctif et preuves](test/benchmarks/reports/formation-budget-20261002/README.md).
 
 État du 1er octobre : [les quatre lots et leurs preuves](tickets.md) restent
 suivis sous PLAN-001. Réservations 64/128, capture fine 96³, catalogues CBS 128

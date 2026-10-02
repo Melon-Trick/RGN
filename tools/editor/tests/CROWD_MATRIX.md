@@ -63,6 +63,8 @@ La campagne complète transformée conserve aussi les cas bloqués avec un verdi
 d'échec. Au 2 octobre, les deux matrices restent à **18/27** chacune : la rotation
 change le nombre d'arrivées dans le passage, sans résoudre le blocage.
 [Résultats et nouveau refus de formation à 28](../../../test/benchmarks/reports/generality-20261002/README.md).
+Le [correctif ultérieur du retour Volume 28](../../../test/benchmarks/reports/formation-budget-20261002/README.md)
+ne résout pas les blocages locaux de cette matrice de foule.
 
 ## Garde de régression et cas ouverts
 
