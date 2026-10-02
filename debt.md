@@ -19,6 +19,10 @@ explicite, avec compilation Clang 22/libstdc++ 13 refusée avant puis acceptée.
 Le test de récupération rend explicite son compteur de préchauffage, sans
 changer les pas simulés : Clang 22 refuse avant et accepte après.
 [Preuve](test/benchmarks/reports/recovery-loop-portability-20261002/README.md).
+Trois contrats de copie scheduler sont rendus portables : la tâche est copiée
+au passage de l’API, sans supposer que la bibliothèque standard copie un
+temporaire déplacé. Aucun code scheduler modifié ; trois refus avant, trois
+passes après. [Preuve](test/benchmarks/reports/scheduler-copy-portability-20261002/README.md).
 
 Les quatre chantiers sont **partiels**. Les services et consommateurs existent ;
 la présence d'une API ne garantit ni progression collective universelle, ni

@@ -142,11 +142,11 @@ void smallCallable(bool detached, bool worker) {
         observation.owner = &scheduler;
         if (detached) {
             std::function<void()> task{SmallCallable{observation}};
-            require(scheduler.submitDetached(1, std::move(task)), "small maintenance accepted");
+            require(scheduler.submitDetached(1, task), "small maintenance accepted");
         } else {
             std::function<void(const std::shared_ptr<AsyncRequestState>&)> task{
                 SmallCallable{observation}};
-            const auto request = scheduler.submit(1, std::move(task));
+            const auto request = scheduler.submit(1, task);
             require(bool(request), "small request accepted");
             if (worker)
                 require(request->waitFor(std::chrono::seconds(2)),
