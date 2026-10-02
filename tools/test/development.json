@@ -760,7 +760,8 @@
         "compute-corpus-gpu.undulating",
         "editor-incremental",
         "editor-incremental-gpu",
-        "editor-coordination-variants-gpu"
+        "editor-coordination-variants-gpu",
+        "editor-catalog-slot-gpu"
       ],
       "java": false,
       "python": false
@@ -827,6 +828,7 @@
       ],
       "tests": [
         "editor-coordination-variants",
+        "editor-catalog-slot",
         "editor-crowd-audit"
       ],
       "java": false,

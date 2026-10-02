@@ -114,6 +114,7 @@ bool Runner::prepareReservationCatalog(const Document& document) {
             candidate.groundProvider = live.groundProvider;
             candidate.targets = live.targets;
             candidate.targetIndex = live.targetIndex;
+            candidate.formationSlot = live.formationSlot;
             candidate.reservation = live.reservation;
             if (movable) {
                 ++reservationCatalog.fineQueries;

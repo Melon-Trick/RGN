@@ -1,15 +1,15 @@
 # Travail restant — BeyondTheStars
 
-PLAN-001, 2 octobre : les départs voisins sont certifiés par les segments réels,
-sous le même contrat de collision continue. Croisement Studio : **15 410 → 12 633
-expansions**, trajectoires et mémoire inchangées. **17 CBS/Recast, 34 coordination
-+ Java et 21 benchmarks historiques** passent ; clang-tidy propre, aucun nouveau
-groupe de duplication substantielle. [Preuves](test/benchmarks/reports/cbs-contact-band-20261002/README.md).
-Les quatre catalogues Volume 12/24 restent refusés au quota original. À une seule
-route, 12 agents arrivent dans les deux sens ; 24 sont impossibles dans la fenêtre
-configurée, sans conclusion sur les alternatives. Suite : éviter les réévaluations
-des combinaisons de routes et qualifier leur faisabilité. Neuf blocages Ground,
-fluidité, capacités mixtes et limites GPU restent ouverts ; aucun des quatre lots clos.
+PLAN-001, 2 octobre : correction Studio du catalogue CBS qui perdait la place
+assignée et déclarait des arrivées au-delà de sa tolérance. Huit nouveaux cas
+Ground CPU/Vulkan avec obstacle passent, ainsi que les trois suites de formations
+historiques. [Preuves avant/après](test/benchmarks/reports/catalog-slot-20261002/README.md).
+Les trois retours Volume avec ce mur restent refusés, même avec une attente
+étendue ; prochaine action : qualifier les conflits aux départs/buts et la
+diversité des candidats. Les quatre catalogues Volume 12/24, neuf blocages Ground,
+fluidité, capacités mixtes et limites GPU restent ouverts : aucun des quatre lots clos.
+La certification des contacts précédente reste validée :
+[CBS/Recast, Java, benchmarks](test/benchmarks/reports/cbs-contact-band-20261002/README.md).
 
 Nouvelles combinaisons Studio : **32/32 scènes, 128/128 arrivées**, trafic et
 réservations avec LPA*, D* Lite, champs CPU/Vulkan, profils mixtes et transformations.

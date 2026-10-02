@@ -67,6 +67,10 @@ ne remplace pas les grandes formations ou une mesure de performance contrôlée.
 CBS et formations : LPA*, D* Lite et champs Bellman–Ford CPU, Ground/Volume,
 3/5 agents, profils mixtes, inversion des agents et rotation/translation.
 `compute-gpu` rejoue les huit variantes correspondantes sur Vulkan matériel.
+Les mêmes scopes ajoutent respectivement six et deux cas Ground avec un mur et
+un catalogue CBS : la distance finale à la place assignée doit rester dans la
+tolérance originale. `coordination_variants.py --obstacles` sans filtre de domaine
+rejoue aussi les retours Volume encore refusés, et renvoie un échec.
 Les réglages consommés et observations sont vérifiés dans les rapports ; les corps
 balayés et limites cinématiques utilisent l'oracle indépendant de la matrice de foule.
 Ces scénarios libres ne certifient pas les grands catalogues ou passages contraints.

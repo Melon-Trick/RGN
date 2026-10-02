@@ -9,13 +9,15 @@ from crowd_transform import quarter_turn
 from formation_routing import replay, scenario
 
 
-def variants(gpu=False):
+def variants(gpu=False, obstacles=False, domain="all"):
     strategies = [("lpa-field", 0, True, 0), ("dstar-route", 1, False, 0),
                   ("bellman-field", 2, True, 0)]
     if gpu:
         strategies = [("vulkan-field", 2, True, 1)]
     for flight in (False, True):
-        for count in (3, 5):
+        if domain != "all" and flight != (domain == "volume"):
+            continue
+        for count in ((3,) if obstacles else (3, 5)):
             for label, algorithm, flow, backend in strategies:
                 for reverse in (False, True):
                     name = f"{'volume' if flight else 'ground'}-{count}-{label}-{reverse}"
@@ -36,6 +38,15 @@ def variants(gpu=False):
                                                       maximumDeceleration=10 + i,
                                                       maximumJerk=32 + 8 * i)
                     scene["traffic"]["enabled"] = True
+                    if obstacles:
+                        scene["reservations"]["route_catalog"]["enabled"] = True
+                        # A vertical wall blocks the centre lane in both domains.
+                        # It is transformed with the terrain, before native rebuild.
+                        corners = [[0, -1, 0], [0, 1, 0], [0, 1, 7], [0, -1, 7]]
+                        scene["triangles"].extend([[corners[i] for i in indices]
+                                                   for indices in ((0, 1, 2), (0, 2, 3))])
+                        name += "-wall"
+                        scene["name"] = name
                     if reverse:
                         scene = quarter_turn(scene)
                         scene["actors"].reverse()
@@ -59,11 +70,13 @@ def main():
     parser.add_argument("executable", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--gpu", action="store_true", help="Require the hardware Vulkan backend")
+    parser.add_argument("--obstacles", action="store_true", help="Add a wall across the centre lane")
+    parser.add_argument("--domain", choices=("all", "ground", "volume"), default="all")
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     output = Path(tempfile.mkdtemp(prefix="run-", dir=args.output))
     results = []
-    for name, scene in variants(args.gpu):
+    for name, scene in variants(args.gpu, args.obstacles, args.domain):
         work = output / name
         try:
             result = replay(args.executable.resolve(), work, name, scene)

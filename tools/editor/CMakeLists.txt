@@ -334,11 +334,19 @@ if(Python3_Interpreter_FOUND)
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/coordination_variants.py"
         "$<TARGET_FILE:beyond-the-stars.editor-report>" "${CMAKE_CURRENT_BINARY_DIR}/coordination-variants")
     set_tests_properties(beyond-the-stars.editor-coordination-variants PROPERTIES LABELS "editor;navigation;regression" TIMEOUT 240)
+    add_test(NAME beyond-the-stars.editor-catalog-slot COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/coordination_variants.py"
+        "$<TARGET_FILE:beyond-the-stars.editor-report>" "${CMAKE_CURRENT_BINARY_DIR}/catalog-slot" --obstacles --domain ground)
+    set_tests_properties(beyond-the-stars.editor-catalog-slot PROPERTIES LABELS "editor;navigation;regression" TIMEOUT 120)
     if(BEYONDTHESTARS_NATIVE_ENABLE_VULKAN)
       add_test(NAME beyond-the-stars.editor-coordination-variants-gpu COMMAND "${Python3_EXECUTABLE}"
           "${CMAKE_CURRENT_SOURCE_DIR}/tests/coordination_variants.py"
           "$<TARGET_FILE:beyond-the-stars.editor-report>" "${CMAKE_CURRENT_BINARY_DIR}/coordination-variants-gpu" --gpu)
       set_tests_properties(beyond-the-stars.editor-coordination-variants-gpu PROPERTIES LABELS "editor;navigation;regression;gpu" TIMEOUT 120)
+      add_test(NAME beyond-the-stars.editor-catalog-slot-gpu COMMAND "${Python3_EXECUTABLE}"
+          "${CMAKE_CURRENT_SOURCE_DIR}/tests/coordination_variants.py"
+          "$<TARGET_FILE:beyond-the-stars.editor-report>" "${CMAKE_CURRENT_BINARY_DIR}/catalog-slot-gpu" --gpu --obstacles --domain ground)
+      set_tests_properties(beyond-the-stars.editor-catalog-slot-gpu PROPERTIES LABELS "editor;navigation;regression;gpu" TIMEOUT 120)
     endif()
     add_test(NAME beyond-the-stars.editor-boundaries COMMAND "${Python3_EXECUTABLE}"
         "${PROJECT_SOURCE_DIR}/tools/test/check_studio_boundaries.py")
