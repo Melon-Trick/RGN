@@ -773,6 +773,20 @@
       ],
       "java": false,
       "python": false
+    },
+    "formation-routing": {
+      "targets": [
+        "beyond-the-stars.editor-report",
+        "beyond-the-stars.editor-formation-tests",
+        "beyond-the-stars.editor-cbs-reservation-tests"
+      ],
+      "tests": [
+        "editor-formation-routing",
+        "editor-formations",
+        "editor-cbs-reservations"
+      ],
+      "java": false,
+      "python": false
     }
   }
 }

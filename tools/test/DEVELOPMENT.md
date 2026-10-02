@@ -57,6 +57,12 @@ leurs contrats de configuration. Le cas historique `formation-navigation`
 les replays Studio ; il n'est pas réexécuté à chaque correction de transport.
 Ce profil court ne suffit pas à clôturer un changement de navigation.
 
+`formation-routing` compare les requêtes d’affectation vers des places partagées :
+LPA*, D* Lite et champs Ground/Volume, profils mixtes et retour, puis exécution
+CBS et oracle de corps balayés. Il conserve les contrats Studio formations/CBS.
+Les compteurs distinguent les contextes froids des contextes réutilisés ; ce garde
+ne remplace pas les grandes formations ou une mesure de performance contrôlée.
+
 `cbs-scale` vérifie les catalogues jusqu'à 128 participants, les oracles de
 partition/optimalité et les dix corpus physiques Recast (routes fixes puis
 catalogues à 2/4/8/16). Compléter par `coordination` pour Engine et C/Java.

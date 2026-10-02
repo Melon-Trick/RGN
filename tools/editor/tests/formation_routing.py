@@ -1,0 +1,89 @@
+"""Replay physical formation assignment with shared and incompatible retained routes."""
+import argparse
+import json
+import math
+from pathlib import Path
+import subprocess
+import tempfile
+
+from crowd_audit import audit
+from crowd_scenarios import actor, base
+
+
+def scenario(count, flight, algorithm, flow, mixed=False, reverse=False):
+    scene = base()
+    if flight:
+        scene["voxel_size"] = 2.
+    template = scene["actors"][0]
+    sign, z = (-1 if reverse else 1), (4 if flight else 0)
+    scene["actors"] = [actor(template, i, (-6 * sign, (i - (count - 1) / 2) * 1.5, z),
+                             (6 * sign, 0, z), .25) for i in range(count)]
+    for i, value in enumerate(scene["actors"]):
+        value["incremental"].update(algorithm=algorithm, useFineGraph=True)
+        value["incrementalFlow"] = flow
+        if mixed:
+            speed = 2. if i % 2 else 3.
+            value["profile"]["maximumSpeed"] = value["speed"] = speed
+        if flight:
+            value["navigation_domain"] = "volume"
+            value["profile"]["domains"] = [7321773233912512452]
+    scene["formation"].update(enabled=True, origin=[6 * sign, 0, z], forward=[sign, 0, 0])
+    scene["formation"]["settings"].update(columns=3, spacing=1.5, maximumAssignments=1)
+    scene["reservations"].update(enabled=True, algorithm="cbs", delay_departure=True,
+                                  brake_on_conflict=False)
+    return scene
+
+
+def replay(executable, output, name, scene):
+    output.mkdir(parents=True, exist_ok=False)
+    source, report = output / "scene.json", output / "report.json"
+    source.write_text(json.dumps(scene), encoding="utf-8")
+    with (output / "run.log").open("w", encoding="utf-8") as log:
+        process = subprocess.run([str(executable), str(source), str(report), "1800"],
+                                 stdout=log, stderr=subprocess.STDOUT, timeout=120, check=False)
+    data = json.loads(report.read_text(encoding="utf-8"))
+    physical = audit(data, scene)
+    formation = data["formation"]
+    summary = {"name": name, "returncode": process.returncode, "navigation": data["navigation"],
+               "arrived": sum(a["arrival_s"] is not None for a in data["agents"]),
+               "cold": formation.get("routing_cold_queries", 0),
+               "warm": formation.get("routing_warm_queries", 0),
+               "costs": formation["costs_seconds"], "formation_ms": formation["calculation_ms"],
+               **physical}
+    (output / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    count = len(scene["actors"])
+    assert process.returncode in (0, 3) and data["navigation"] == "succeeded", summary
+    assert summary["arrived"] == count and physical["safety_passed"], summary
+    assert len(formation["assignments"]) == count, summary
+    for assignment in formation["assignments"]:
+        endpoint = data["agents"][assignment["agent"] - 1]["trail"][-1]
+        assert math.dist(endpoint, assignment["position"]) <= .25, (name, assignment, endpoint)
+    return summary
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("executable", type=Path)
+    parser.add_argument("output", type=Path)
+    args = parser.parse_args()
+    args.output.mkdir(parents=True, exist_ok=True)
+    output = Path(tempfile.mkdtemp(prefix="run-", dir=args.output))
+    results = []
+    for flight in (False, True):
+        for algorithm, flow in ((0, False), (1, False), (0, True)):
+            name = f"{'volume' if flight else 'ground'}-{algorithm}-{flow}"
+            scene = scenario(6, flight, algorithm, flow)
+            result = replay(args.executable.resolve(), output / name, name, scene)
+            assert result["cold"] == 6 and result["warm"] == 30, result
+            results.append(result)
+            print(name, result["cold"], result["warm"], result["formation_ms"], flush=True)
+        name = f"{'volume' if flight else 'ground'}-mixed-return"
+        result = replay(args.executable.resolve(), output / name, name,
+                        scenario(6, flight, 0, True, mixed=True, reverse=True))
+        assert result["cold"] == 36 and result["warm"] == 0, result
+        results.append(result)
+    (output / "summary.json").write_text(json.dumps(results, indent=2), encoding="utf-8")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,5 +1,3 @@
-#include <beyond_the_stars/motion/control/navigation_motion_schedule.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/coordination/navigation_formation.h>
 #include <beyond_the_stars/planning/coordination/navigation_reservations.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
@@ -16,7 +14,6 @@
 #include <bts_editor/runner.h>
 #include <bts_editor/timing.h>
 
-#include "bts_editor/actors/dynamics.h"
 #include "bts_editor/actors/behavior/behavior.h"
 #include "bts_editor/scene/document.h"
 
@@ -32,6 +29,7 @@ bool Runner::prepareFormation(const Document& document) {
     formationMs = 0;
     formationFailedAgent = formationFailedSlot = 0;
     formationForecastSteps = 0;
+    formationRoutingColdQueries = formationRoutingWarmQueries = 0;
     const auto& program = document.formation;
     if (!program.enabled || program.moving)
         return true;
@@ -98,54 +96,8 @@ bool Runner::prepareFormation(const Document& document) {
     costs.assign(agents.size() * slots.size(), std::numeric_limits<double>::infinity());
     const auto consumed = layout.evaluations + costs.size();
     formationResult.evaluations = consumed;
-    const auto prepare = [&](std::size_t row, const NavigationFormationSlot& slot) {
-        const auto index = indices[row];
-        const auto& live = actors_[index];
-        ActorState candidate;
-        candidate.position = live.position;
-        candidate.velocity = live.velocity;
-        candidate.acceleration = live.acceleration;
-        candidate.dynamics = live.dynamics;
-        candidate.physicalSupport = live.physicalSupport;
-        candidate.model = live.model;
-        candidate.groundProvider = live.groundProvider;
-        candidate.formationSlot = slot.id;
-        candidate.targets = {slot.position};
-        static_cast<void>(planLeg(candidate, document.actors[index], document, false));
-        return candidate;
-    };
-    for (std::size_t row = 0; row < agents.size(); ++row)
-        for (std::size_t column = 0; column < slots.size(); ++column) {
-            const auto& slot = slots[column];
-            formationFailedAgent = agents[row].id;
-            formationFailedSlot = slot.id;
-            if (!slot.valid())
-                return rejected(PathStatus::invalidRequest, "Formation : place invalide");
-            if (slot.clearance < agents[row].radius)
-                continue;
-            auto candidate = prepare(row, slot);
-            if (candidate.route.status != PathStatus::success
-                && candidate.route.status != PathStatus::noPath
-                && candidate.route.status != PathStatus::partial)
-                return rejected(candidate.route.status, "Formation : recherche refusee");
-            if (!candidate.runnable)
-                continue;
-            const auto settings = NavigationMotionScheduleSettings{}
-                                      .step(timeStep)
-                                      .steps(document.reservationRecovery.maximumSteps)
-                                      .hold(document.reservationRecovery.goalHoldSeconds);
-            const auto forecast =
-                candidate.reservationSchedule(document.actors[indices[row]], settings);
-            formationForecastSteps = forecast.steps;
-            if (forecast.status == PathStatus::noPath)
-                continue;
-            if (forecast.status != PathStatus::success)
-                return rejected(forecast.status, "Formation : prevision refusee");
-            if (!forecast.points.empty()
-                && distance(forecast.terminal.position, slot.position)
-                       <= document.actors[indices[row]].controller.waypointTolerance)
-                costs[row * slots.size() + column] = forecast.points.back().seconds;
-        }
+    if (!prepareFormationCosts(document, indices, agents, slots))
+        return rejected(formationResult.status, message.c_str());
     if (consumed >= program.settings.maximumEvaluations)
         return rejected(PathStatus::budgetExceeded, "Formation : plafond d'affectation");
     auto settings = program.settings;

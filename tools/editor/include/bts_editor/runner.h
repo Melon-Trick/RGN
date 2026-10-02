@@ -12,6 +12,7 @@
 #include <limits>
 #include <memory>
 #include <optional>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -105,6 +106,7 @@ public:
     std::vector<std::uint64_t> formationAgents;
     std::uint64_t formationFailedAgent{}, formationFailedSlot{};
     std::size_t formationForecastSteps{};
+    std::size_t formationRoutingColdQueries{}, formationRoutingWarmQueries{};
     BuildMetrics buildMetrics;
     [[nodiscard]] const std::shared_ptr<beyond_the_stars::RetainedMemoryBudget>&
     routingBudget() const {
@@ -146,6 +148,10 @@ private:
     double nextGroupTrafficCheck_{},
         lastGroupTrafficSwitch_{-std::numeric_limits<double>::infinity()};
     bool prepareFormation(const Document& document);
+    bool prepareFormationCosts(const Document& document,
+                               std::span<const std::size_t> indices,
+                               std::span<const beyond_the_stars::NavigationFormationAgent> agents,
+                               std::span<const beyond_the_stars::NavigationFormationSlot> slots);
     std::string actorConfiguration_;
     bool continuationSupported_{};
     RunnerRoutingCache routingSeeds_;

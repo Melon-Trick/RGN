@@ -175,7 +175,8 @@ target_sources(bts_editor_actors PRIVATE
 target_include_directories(bts_editor_simulation PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
 target_sources(bts_editor_simulation PRIVATE src/ground_motion.cpp src/runner_dynamics.cpp src/runner_traffic.cpp src/runner_reserved_traffic.cpp)
 target_sources(bts_editor_simulation PRIVATE src/runner_reservations.cpp src/runner_continuation.cpp)
-target_sources(bts_editor_simulation PRIVATE src/runner_formation.cpp)
+target_sources(bts_editor_simulation PRIVATE src/runner_formation.cpp
+    src/runner_formation_costs.cpp)
 target_sources(bts_editor_simulation PRIVATE src/runner_avoidance.cpp src/runner_intent_preparation.cpp)
 target_sources(bts_editor_simulation PRIVATE src/runner/preparation/build.cpp src/runner/preparation/build_state.cpp src/runner/preparation/reset.cpp src/runner/preparation/actors.cpp src/runner/preparation/group.cpp src/runner/frame_publication.cpp src/runner/intent_step.cpp)
 target_sources(bts_editor_simulation PRIVATE src/runner_moving_formation.cpp)
@@ -325,6 +326,10 @@ add_test(NAME beyond-the-stars.editor-contracts COMMAND beyond-the-stars.editor-
     "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/imported-plane.json")
 set_tests_properties(beyond-the-stars.editor-contracts PROPERTIES LABELS "editor;navigation;corpus" TIMEOUT 120)
 if(Python3_Interpreter_FOUND)
+    add_test(NAME beyond-the-stars.editor-formation-routing COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/formation_routing.py"
+        "$<TARGET_FILE:beyond-the-stars.editor-report>" "${CMAKE_CURRENT_BINARY_DIR}/formation-routing")
+    set_tests_properties(beyond-the-stars.editor-formation-routing PROPERTIES LABELS "editor;navigation;regression" TIMEOUT 240)
     add_test(NAME beyond-the-stars.editor-boundaries COMMAND "${Python3_EXECUTABLE}"
         "${PROJECT_SOURCE_DIR}/tools/test/check_studio_boundaries.py")
     add_test(NAME beyond-the-stars.editor-boundaries-guard COMMAND "${Python3_EXECUTABLE}"
