@@ -140,15 +140,43 @@ void forecastIdentity() {
     require(!identicalReservationForecast(first, second, expand), "position identity is bitwise");
     require(work > 0, "identity comparisons consume query work");
 }
+template <class Context>
+void constrainedPairBounds(Context& context,
+                           ReservationPairCostBounds& bounds,
+                           ReservationCbsRelativeDomain& domain,
+                           ReservationCbsRelativeDomain::Node& node) {
+    node.options = {{0, 2}, {0, 2}};
+    context.assignCost(node);
+    require(domain.lowerBound(context, node) == 11.,
+            "propagated departure minima strengthen the bound beyond obsolete initial departures");
+    node.options = {{0, 0}, {0, 0}};
+    context.assignCost(node);
+    require(domain.lowerBound(context, node) == 7.,
+            "a tightened departure estimate cannot poison an unconstrained sibling");
+    for (std::size_t minimumA = 0; minimumA <= 5; ++minimumA)
+        for (std::size_t minimumB = 0; minimumB <= 5; ++minimumB) {
+            std::optional<double> optimum;
+            for (std::size_t first = minimumA; first <= 5; ++first)
+                for (std::size_t second = minimumB; second <= 5; ++second)
+                    if (!context.conflict(0, {0, first}, 1, {0, second})) {
+                        const double candidate =
+                            context.cost(0, {0, first}) + context.cost(1, {0, second});
+                        if (!optimum || candidate < *optimum)
+                            optimum = candidate;
+                    }
+            require(bounds.estimate(context, 0, 1, {0, minimumA}, {0, minimumB}) == optimum,
+                    "constrained pair estimate agrees with exhaustive departure enumeration");
+        }
+}
 void pairBound() {
     auto* memory = std::pmr::get_default_resource();
     std::size_t work{}, admitted{};
     const auto earliest = [](std::size_t,
                              std::optional<CbsOption>,
                              std::span<const CbsFixedOccupancy>,
-                             std::optional<CbsOption>,
+                             std::optional<CbsOption> minimum,
                              std::optional<std::size_t> route = std::nullopt) {
-        return std::optional<CbsOption>{{route.value_or(0), 0}};
+        return std::optional<CbsOption>{minimum.value_or(CbsOption{route.value_or(0), 0})};
     };
     std::size_t oracleCalls{};
     const auto conflict = [&](std::size_t, CbsOption a, std::size_t, CbsOption b) {
@@ -170,20 +198,20 @@ void pairBound() {
                              [&] { ++work; },
                              [](std::span<const CbsOption>) {}};
     ReservationPairCostBounds bounds(5, memory);
-    require(bounds.estimate(context, 0, 1, 0, 0) == 7.,
+    require(bounds.estimate(context, 0, 1, {0, 0}, {0, 0}) == 7.,
             "nearest exclusion exit is an admissible pair cost");
-    require(bounds.estimate(context, 0, 1, 1, 0) == 14.,
+    require(bounds.estimate(context, 0, 1, {1, 0}, {0, 0}) == 14.,
             "cache collision preserves route identity");
-    require(bounds.estimate(context, 0, 1, 0, 0) == 7.,
+    require(bounds.estimate(context, 0, 1, {0, 0}, {0, 0}) == 7.,
             "evicted bound is recomputed without semantic change");
     require(work > 0, "pair bounds consume common query work");
     ReservationPairCostBounds capped(5, memory);
-    require(capped.estimate(context, 0, 1, 0, 0, 6.) == 6.,
+    require(capped.estimate(context, 0, 1, {0, 0}, {0, 0}, 6.) == 6.,
             "bounded pair estimate remains admissible before the first collision escape");
     const auto cappedCalls = oracleCalls;
-    require(capped.estimate(context, 0, 1, 0, 0, 5.) == 6. && oracleCalls == cappedCalls,
+    require(capped.estimate(context, 0, 1, {0, 0}, {0, 0}, 5.) == 6. && oracleCalls == cappedCalls,
             "a retained partial bound eliminates a tighter dominated estimate without geometry");
-    require(capped.estimate(context, 0, 1, 0, 0) == 7.,
+    require(capped.estimate(context, 0, 1, {0, 0}, {0, 0}) == 7.,
             "partial bound cannot poison the cache of exact estimates");
     const auto latest = [](std::size_t,
                            std::optional<CbsOption>,
@@ -202,7 +230,7 @@ void pairBound() {
                              [&] { ++work; },
                              [](std::span<const CbsOption>) {}};
     ReservationPairCostBounds exhausted(5, memory);
-    require(!exhausted.estimate(expired, 0, 1, 0, 0),
+    require(!exhausted.estimate(expired, 0, 1, {0, 0}, {0, 0}),
             "exhausted unary departure windows remain infeasible, not an infinite cost");
     // The other catalog choices cost at least 10 more seconds even without waiting.
     // They cannot reduce the already certified 7-second pair bound. Collision work
@@ -224,6 +252,7 @@ void pairBound() {
     node.constraints.routes = {1, 1};
     require(domain.lowerBound(context, node) == 7.,
             "fixed routes retain the stronger physical pair bound");
+    constrainedPairBounds(context, bounds, domain, node);
 }
 void catalogEligibility() {
     NavigationPreparedReservation route;

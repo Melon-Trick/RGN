@@ -25,22 +25,25 @@ public:
     std::optional<double> estimate(Context& context,
                                    std::size_t a,
                                    std::size_t b,
-                                   std::size_t routeA,
-                                   std::size_t routeB,
+                                   CbsOption minimumA,
+                                   CbsOption minimumB,
                                    double ceiling = std::numeric_limits<double>::infinity()) {
         context.expand();
         if (context.maximumNodes == 0)
             throw query_detail::QueryFailure(PathStatus::budgetExceeded);
         if (costs_.empty())
             costs_.resize(std::min<std::size_t>(4096, context.maximumNodes));
-        const auto hash = ((a * 131 + b) * 67 + routeA) * 67 + routeB;
+        const auto hash =
+            ((((a * 131 + b) * 67 + minimumA.route) * 67 + minimumB.route) * 131 + minimumA.tick)
+                * 131
+            + minimumB.tick;
         auto& cached = costs_[hash % costs_.size()];
-        if (cached.valid && cached.a == a && cached.b == b && cached.routeA == routeA
-            && cached.routeB == routeB
+        if (cached.valid && cached.a == a && cached.b == b && cached.minimumA == minimumA
+            && cached.minimumB == minimumB
             && (cached.exact || (cached.cost && *cached.cost >= ceiling)))
             return cached.cost;
-        const auto result = calculate(context, a, b, routeA, routeB, ceiling);
-        cached = {a, b, routeA, routeB, result.cost, true, result.exact};
+        const auto result = calculate(context, a, b, minimumA, minimumB, ceiling);
+        cached = {a, b, minimumA, minimumB, result.cost, true, result.exact};
         return result.cost;
     }
 
@@ -49,13 +52,14 @@ private:
     Estimate calculate(Context& context,
                        std::size_t a,
                        std::size_t b,
-                       std::size_t routeA,
-                       std::size_t routeB,
+                       CbsOption minimumA,
+                       CbsOption minimumB,
                        double ceiling) const {
+        const auto routeA = minimumA.route, routeB = minimumB.route;
         const auto first = context.earliest(
-            a, std::nullopt, std::span<const CbsFixedOccupancy>{}, std::nullopt, routeA);
+            a, std::nullopt, std::span<const CbsFixedOccupancy>{}, minimumA, routeA);
         const auto second = context.earliest(
-            b, std::nullopt, std::span<const CbsFixedOccupancy>{}, std::nullopt, routeB);
+            b, std::nullopt, std::span<const CbsFixedOccupancy>{}, minimumB, routeB);
         std::optional<double> value;
         if (first && second) {
             using Bound = ReservationDelayBands::Bound;
@@ -110,7 +114,8 @@ private:
     }
 
     struct PairCost {
-        std::size_t a, b, routeA, routeB;
+        std::size_t a, b;
+        CbsOption minimumA, minimumB;
         std::optional<double> cost;
         bool valid{};
         bool exact{true};

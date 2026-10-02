@@ -1,0 +1,51 @@
+{
+  "reference": "544e743f",
+  "constrained_bound": {
+    "before": 8,
+    "after": 11,
+    "exhaustive": 11
+  },
+  "crossing": {
+    "expansions_before": 20575,
+    "expansions_after": 20545,
+    "search_bytes_before": 957224,
+    "search_bytes_after": 1022760,
+    "reference_median_ms": 1088.7242,
+    "candidate_median_ms": 1085.47565,
+    "timing_passed": true,
+    "tracks_identical": true
+  },
+  "undulating16": {
+    "forward_expansions": [
+      7820800,
+      7602740
+    ],
+    "return_expansions": [
+      1578407,
+      1610316
+    ],
+    "all_eight_recast_catalog_tracks_identical": true
+  },
+  "validation": {
+    "native_cbs": 16,
+    "coordination": 34,
+    "java": true,
+    "studio": 3,
+    "studio_arrivals": 76,
+    "historical": 21,
+    "new_substantial_duplication": 0
+  },
+  "open": {
+    "catalog12": {
+      "status": "budgetExceeded",
+      "expansions": 1000000,
+      "admissions": 356
+    },
+    "catalog24": {
+      "status": "budgetExceeded",
+      "expansions": 1000000,
+      "admissions": 11
+    },
+    "ground_crowd_failures": 9
+  }
+}

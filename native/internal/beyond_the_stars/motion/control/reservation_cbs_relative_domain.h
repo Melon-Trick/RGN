@@ -4,6 +4,7 @@
 #include <beyond_the_stars/motion/control/reservation_forecast_identity.h>
 #include <beyond_the_stars/motion/control/reservation_pair_cost_bounds.h>
 
+#include <algorithm>
 #include <bit>
 #include <compare>
 #include <cstdint>
@@ -40,31 +41,15 @@ public:
         : agents_(agents), bands_(agents.size(), maximum, memory), pairCosts_(maximum, memory) {}
     template <class Context>
     std::optional<double> lowerBound(Context& context, const Node& node) {
-        std::pmr::vector<bool> used(context.count, false, context.memory);
-        double bound = node.cost;
-        for (std::size_t a = 0; a < context.count; ++a) {
-            if (used[a])
-                continue;
-            for (std::size_t b = a + 1; b < context.count; ++b) {
-                context.expand();
-                if (used[b] || !context.conflict(a, node.options[a], b, node.options[b]))
-                    continue;
-                const double current =
-                    context.cost(a, node.options[a]) + context.cost(b, node.options[b]);
-                const auto pair = minimumPairCost(context, node, a, b, current);
-                if (!pair)
-                    return std::nullopt;
-                if (*pair > current) {
-                    bound += *pair - current;
-                    if (!std::isfinite(bound))
-                        throw query_detail::QueryFailure(PathStatus::budgetExceeded);
-                    used[a] = true;
-                    used[b] = true;
-                    break;
-                }
-            }
-        }
-        return bound;
+        // Stronger pair estimates can change a greedy matching and weaken its sum.
+        // Keep the original matching bound as a floor, then refine propagated departures.
+        const auto original = matchingBound(context, node, false);
+        if (!original)
+            return std::nullopt;
+        if (std::ranges::none_of(node.options, [](const auto& option) { return option.tick != 0; }))
+            return original;
+        const auto refined = matchingBound(context, node, true);
+        return refined ? std::optional<double>{std::max(*original, *refined)} : std::nullopt;
     }
     template <class Context>
     void initialize(Context& context, Node& node) const {
@@ -147,8 +132,40 @@ public:
 
 private:
     template <class Context>
-    std::optional<double> minimumPairCost(
-        Context& context, const Node& node, std::size_t a, std::size_t b, double current) {
+    std::optional<double> matchingBound(Context& context, const Node& node, bool propagated) {
+        std::pmr::vector<bool> used(context.count, false, context.memory);
+        double bound = node.cost;
+        for (std::size_t a = 0; a < context.count; ++a) {
+            if (used[a])
+                continue;
+            for (std::size_t b = a + 1; b < context.count; ++b) {
+                context.expand();
+                if (used[b] || !context.conflict(a, node.options[a], b, node.options[b]))
+                    continue;
+                const double current =
+                    context.cost(a, node.options[a]) + context.cost(b, node.options[b]);
+                const auto pair = minimumPairCost(context, node, a, b, current, propagated);
+                if (!pair)
+                    return std::nullopt;
+                if (*pair > current) {
+                    bound += *pair - current;
+                    if (!std::isfinite(bound))
+                        throw query_detail::QueryFailure(PathStatus::budgetExceeded);
+                    used[a] = true;
+                    used[b] = true;
+                    break;
+                }
+            }
+        }
+        return bound;
+    }
+    template <class Context>
+    std::optional<double> minimumPairCost(Context& context,
+                                          const Node& node,
+                                          std::size_t a,
+                                          std::size_t b,
+                                          double current,
+                                          bool propagated) {
         std::optional<double> best;
         for (auto first = node.constraints.routes[a]; first; first &= first - 1)
             for (auto second = node.constraints.routes[b]; second; second &= second - 1) {
@@ -162,13 +179,19 @@ private:
                     context.expand();
                     continue;
                 }
-                const auto value =
-                    pairCosts_.estimate(context,
-                                        a,
-                                        b,
-                                        routeA,
-                                        routeB,
-                                        best.value_or(std::numeric_limits<double>::infinity()));
+                const auto value = pairCosts_.estimate(
+                    context,
+                    a,
+                    b,
+                    {routeA,
+                     propagated && std::has_single_bit(node.constraints.routes[a])
+                         ? node.options[a].tick
+                         : 0},
+                    {routeB,
+                     propagated && std::has_single_bit(node.constraints.routes[b])
+                         ? node.options[b].tick
+                         : 0},
+                    best.value_or(std::numeric_limits<double>::infinity()));
                 if (value && (!best || *value < *best))
                     best = value;
                 // The outer bound adds only a positive difference from the current sum.
