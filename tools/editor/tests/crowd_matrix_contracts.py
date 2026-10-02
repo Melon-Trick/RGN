@@ -6,9 +6,35 @@ import unittest
 
 from crowd_audit import audit, swept_clearance
 from crowd_scenarios import SCENARIOS, generate
+from crowd_transform import quarter_turn
 
 
 class CrowdMatrixContracts(unittest.TestCase):
+    def test_rigid_variation_preserves_geometry_bodies_and_budgets(self):
+        for name in SCENARIOS:
+            with self.subTest(scene=name):
+                original = generate(name)
+                snapshot = copy.deepcopy(original)
+                rotated = quarter_turn(original)
+                self.assertEqual(original, snapshot)
+                # Four quarter turns, including their translated origins, compose to identity.
+                restored = quarter_turn(quarter_turn(quarter_turn(rotated)))
+                restored["name"] = original["name"]
+                # Floating actor coordinates accumulate roundoff; terrain and budgets do not.
+                actors = restored.pop("actors")
+                expected = snapshot.pop("actors")
+                self.assertEqual(restored, snapshot)
+                for actual, reference in zip(actors, expected):
+                    for field in ("start", "goal"):
+                        for a, b in zip(actual.pop(field), reference.pop(field)):
+                            self.assertAlmostEqual(a, b, places=12)
+                    self.assertEqual(actual, reference)
+                before = swept_clearance([{"trail": [a["start"]]} for a in original["actors"]],
+                                         original["actors"], 0)[0]
+                after = swept_clearance([{"trail": [a["start"]]} for a in rotated["actors"]],
+                                        rotated["actors"], 0)[0]
+                self.assertAlmostEqual(before, after, places=12)
+
     def test_between_frames_collision_with_unequal_radii(self):
         actors = [{"trail": [[-1, 0, -.2], [1, 0, -.2]]},
                   {"trail": [[1, 0, -.4], [-1, 0, -.4]]}]

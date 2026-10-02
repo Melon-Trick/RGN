@@ -615,6 +615,23 @@
       "java": false,
       "python": false
     },
+    "editor-crowd-generality": {
+      "targets": [
+        "beyond-the-stars.editor-report"
+      ],
+      "tests": [
+        "editor-crowd-audit",
+        "editor-crowd-rotated-forward",
+        "editor-crowd-rotated-reverse",
+        "editor-crowd-rotated-shuffle-19",
+        "editor-crowd-stopping",
+        "editor-crowd-stopping-reverse",
+        "editor-crowd-stopping-shuffle-19",
+        "editor-crowd-stopping-shuffle-37"
+      ],
+      "java": false,
+      "python": false
+    },
     "editor-crowd-diverse": {
       "targets": [
         "beyond-the-stars.editor-report"

@@ -1,5 +1,14 @@
 # Stratégie de navigation
 
+PLAN-001, 2 octobre : qualifier les corrections avec des transformations de
+la scène entière (terrain, bornes, corps, directions et destinations), puis des
+effectifs intermédiaires, à budgets constants. Une transformation rigide doit
+préserver le problème physique ; elle ne garantit pas une trajectoire identique
+avec discrétisation et départage numériques. Conserver les variantes refusées.
+Les matrices tournées et les groupes 20/28 montrent qu'une réussite 24/32 ou
+l'absence de collision ne suffit pas à conclure à la généralité du planificateur.
+[Résultats](test/benchmarks/reports/generality-20261002/README.md).
+
 ARCH-001, 1er octobre : les pas physiques et les propositions de déformation
 utilisent désormais le même certificat de corps balayés. Le repère des décalages
 est explicite dans la vue empruntée ; la durée de vie du scratch reste celle du

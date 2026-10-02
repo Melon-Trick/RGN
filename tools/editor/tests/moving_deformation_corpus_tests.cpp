@@ -263,8 +263,10 @@ void replay(const Document& world,
         saveRunReport(document, runner, output / (name + "-failed-input-report.json"), false);
         throw;
     }
-    if (!prepared)
+    if (!prepared) {
+        saveDocument(document, output / (name + "-failed-input.json"));
         saveRunReport(document, runner, output / (name + "-failed-admission.json"), false);
+    }
     if (!prepared)
         std::cerr << name << " status=" << static_cast<int>(runner.movingFormationResult.status)
                   << " frame=" << runner.movingFormationResult.failedFrame
@@ -300,18 +302,21 @@ void coarseReplay(const Document& world, const std::filesystem::path& output) {
 int main(int argc, char** argv) {
     try {
         const auto mode = argc == 4 ? std::string_view(argv[3]) : std::string_view{};
-        require(
-            argc == 3
-                || (argc == 4
-                    && (mode == "--large" || mode == "--ground-large" || mode == "--envelope-large"
-                        || mode == "--volume-return-large" || mode == "--volume-large")),
-            "moving deformation corpus mesh.obj output "
-            "[--large|--ground-large|--envelope-large|--volume-return-large|--volume-large]");
+        require(argc == 3
+                    || (argc == 4
+                        && (mode == "--large" || mode == "--ground-large"
+                            || mode == "--envelope-large" || mode == "--volume-return-large"
+                            || mode == "--volume-large" || mode == "--diverse")),
+                "moving deformation corpus mesh.obj output "
+                "[--large|--ground-large|--envelope-large|--volume-return-large|--volume-large|--"
+                "diverse]");
         const std::filesystem::path output = argv[2];
         std::filesystem::create_directories(output);
         auto world = loadDocument(argv[1]);
         world.ground.maximumInspectionCells = 0;
-        const std::array counts = argc == 4 ? std::array{24U, 32U} : std::array{8U, 16U};
+        const std::array counts = mode == "--diverse" ? std::array{20U, 28U}
+                                  : argc == 4         ? std::array{24U, 32U}
+                                                      : std::array{8U, 16U};
         std::size_t failures{};
         for (auto count : counts)
             for (bool volume : {false, true})
@@ -330,7 +335,7 @@ int main(int argc, char** argv) {
                                 reverse,
                                 volume ? .15F : .3F,
                                 mode == "--envelope-large" || mode == "--volume-return-large"
-                                    || mode == "--volume-large"
+                                    || mode == "--volume-large" || mode == "--diverse"
                                     || (mode == "--ground-large" && count == 32)},
                                {});
                     } catch (const std::exception& error) {

@@ -366,6 +366,12 @@ if(Python3_Interpreter_FOUND)
             --unique-run --order ${crowd_order} --case ring64 --case ellipse128 --case mixed128
             --case translated96 --case two-goals128 --case flight64)
         set_tests_properties(${crowd_test} PROPERTIES LABELS "editor;headless;avoidance;regression" TIMEOUT 180)
+        add_test(NAME beyond-the-stars.editor-crowd-rotated-${crowd_order} COMMAND "${Python3_EXECUTABLE}"
+            "${CMAKE_CURRENT_SOURCE_DIR}/tests/crowd_matrix.py"
+            "$<TARGET_FILE:beyond-the-stars.editor-report>" "${CMAKE_CURRENT_BINARY_DIR}/crowd-rotated-contracts"
+            --unique-run --order ${crowd_order} --transform quarter-turn --case ellipse128)
+        set_tests_properties(beyond-the-stars.editor-crowd-rotated-${crowd_order} PROPERTIES
+            LABELS "editor;headless;avoidance;regression" TIMEOUT 180)
     endforeach()
     add_test(NAME beyond-the-stars.editor-headless-launcher COMMAND "${Python3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/headless_contracts.py"

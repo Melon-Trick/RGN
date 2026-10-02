@@ -43,6 +43,27 @@ Le verdict `physics=not_simulated` reste explicite : cette campagne ne remplace
 pas une simulation physique hôte externe. Les temps de construction et du
 dernier pas sont des mesures ponctuelles, pas un benchmark contrôlé.
 
+## Généralité des corrections
+
+`--transform quarter-turn` tourne de 90° le terrain triangulé, les acteurs et
+leurs directions, puis translate l'ensemble de `(48, -24, 0)` mètres. Les bornes
+de capture suivent la géométrie ; dimensions des corps, profils, budgets et
+tolérances restent identiques. Ce transformateur est limité aux fixtures de
+foule sans objets ni formation active. Les contrôles vérifient l'absence de
+mutation, la composition inverse et les distances initiales entre corps.
+
+```sh
+python tools/editor/tests/crowd_matrix.py build/Windows/native-dev/tools/editor/beyond-the-stars.editor-report.exe build/crowd-rotated --unique-run --transform quarter-turn
+python tools/test/development.py --scope editor-crowd-generality
+```
+
+Le profil automatisé conserve l'ellipse transformée dans les trois ordres,
+les quatre ordres du cercle historique de 128 agents et l'oracle indépendant.
+La campagne complète transformée conserve aussi les cas bloqués avec un verdict
+d'échec. Au 2 octobre, les deux matrices restent à **18/27** chacune : la rotation
+change le nombre d'arrivées dans le passage, sans résoudre le blocage.
+[Résultats et nouveau refus de formation à 28](../../../test/benchmarks/reports/generality-20261002/README.md).
+
 ## Garde de régression et cas ouverts
 
 ```sh

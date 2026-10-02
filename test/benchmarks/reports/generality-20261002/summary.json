@@ -1,0 +1,5593 @@
+{
+  "base_revision": "c94360d641aa16f2751b4b7a2688a386300587db",
+  "platform": "Windows ARM64 Release",
+  "production_changed": false,
+  "crowds": {
+    "baseline": {
+      "passed": 18,
+      "total": 27,
+      "safety_passed": 27,
+      "cases": [
+        {
+          "case": "ring64",
+          "order": "forward",
+          "title": "Cercle \u00b7 64 agents",
+          "agents": 64,
+          "scene_sha256": "31dea9f2589d3bb857e320ce44fff01e3cb8953e765fae2b658c929ed7a9b1ff",
+          "navigation_passed": true,
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 0.0003417253341155835,
+          "closest_pair": {
+            "agents": [
+              14,
+              15
+            ],
+            "step": 219,
+            "fraction": 0.49010066791067824
+          },
+          "returncode": 3,
+          "navigation": "succeeded",
+          "physics": "not_simulated",
+          "arrived": 64,
+          "steps": 252,
+          "simulation_s": 4.2000002190470695,
+          "build_ms": 25.6336,
+          "last_step_ms": 1.8911,
+          "failures": [],
+          "wall_seconds": 4.89000000001397,
+          "passed": true
+        },
+        {
+          "case": "ellipse128",
+          "order": "forward",
+          "title": "Ellipse \u00b7 128 agents",
+          "agents": 128,
+          "scene_sha256": "762e6bc3a8b68ae9b35339e0691398c1bb54ff7592a548170919ba1a25ee1c3e",
+          "navigation_passed": true,
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 1.2814998626708984e-05,
+          "closest_pair": {
+            "agents": [
+              32,
+              96
+            ],
+            "step": 325,
+            "fraction": 1.0
+          },
+          "returncode": 3,
+          "navigation": "succeeded",
+          "physics": "not_simulated",
+          "arrived": 128,
+          "steps": 426,
+          "simulation_s": 7.100000370293856,
+          "build_ms": 41.8824,
+          "last_step_ms": 3.6008,
+          "failures": [],
+          "wall_seconds": 63.03100000001723,
+          "passed": true
+        },
+        {
+          "case": "mixed128",
+          "order": "forward",
+          "title": "Corps et vitesses mixtes \u00b7 128",
+          "agents": 128,
+          "scene_sha256": "f8053d4064fba6ac0de3a5eb96d238a153b389cfeb5da8162f01e1d14f442ba9",
+          "navigation_passed": true,
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 1.2160323976440068e-05,
+          "closest_pair": {
+            "agents": [
+              77,
+              89
+            ],
+            "step": 407,
+            "fraction": 1.0
+          },
+          "returncode": 3,
+          "navigation": "succeeded",
+          "physics": "not_simulated",
+          "arrived": 128,
+          "steps": 437,
+          "simulation_s": 7.283333713188767,
+          "build_ms": 39.7101,
+          "last_step_ms": 5.8657,
+          "failures": [],
+          "wall_seconds": 40.54699999996228,
+          "passed": true
+        },
+        {
+          "case": "translated96",
+          "order": "forward",
+          "title": "Destination d\u00e9centr\u00e9e \u00b7 96",
+          "agents": 96,
+          "scene_sha256": "6820847883653bc781fa2828c1c58bcc3dcac4b0b55983d7fae6148dd108515b",
+          "navigation_passed": true,
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 6.284073103013377e-05,
+          "closest_pair": {
+            "agents": [
+              35,
+              36
+            ],
+            "step": 178,
+            "fraction": 0.3766112261725333
+          },
+          "returncode": 3,
+          "navigation": "succeeded",
+          "physics": "not_simulated",
+          "arrived": 96,
+          "steps": 224,
+          "simulation_s": 3.7333335280418396,
+          "build_ms": 30.9616,
+          "last_step_ms": 3.5544,
+          "failures": [],
+          "wall_seconds": 6.85899999999674,
+          "passed": true
+        },
+        {
+          "case": "two-goals128",
+          "order": "forward",
+          "title": "Deux destinations \u00b7 128",
+          "agents": 128,
+          "scene_sha256": "8dea22223e0e1c1bb0d4fa137ac81e3950d1b517f7e7273c2f0dab5c996877c8",
+          "navigation_passed": true,
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 0.00015203338380298526,
+          "closest_pair": {
+            "agents": [
+              5,
+              6
+            ],
+            "step": 148,
+            "fraction": 0.858783495957604
+          },
+          "returncode": 3,
+          "navigation": "succeeded",
+          "physics": "not_simulated",
+          "arrived": 128,
+          "steps": 187,
+          "simulation_s": 3.1166668292135,
+          "build_ms": 31.6499,
+          "last_step_ms": 6.1862,
+          "failures": [],
+          "wall_seconds": 12.062000000034459,
+          "passed": true
+        },
+        {
+          "case": "doorway64",
+          "order": "forward",
+          "title": "Passage de 6 m \u00b7 64",
+          "agents": 64,
+          "scene_sha256": "9bb5280152d17a6528e34b21525a6698e550fc96ddb3bc007b65a1fe09eec0ec",
+          "navigation_passed": false,
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 5.575915147026933e-05,
+          "closest_pair": {
+            "agents": [
+              28,
+              29
+            ],
+            "step": 397,
+            "fraction": 0.33629133992800453
+          },
+          "returncode": 1,
+          "navigation": "failed",
+          "physics": "not_simulated",
+          "arrived": 23,
+          "steps": 704,
+          "simulation_s": 11.733333945274353,
+          "build_ms": 44.2449,
+          "last_step_ms": 27.571,
+          "failures": [
+            {
+              "name": "Agent 29",
+              "failure": {
+                "code": "stalled",
+                "explanation": "Progression bloquee selon le controleur natif",
+                "penetration_m": 0.0,
+                "position": [
+                  10.21784782409668,
+                  -0.7525418996810913,
+                  0.20000001788139343
+                ],
+                "seconds": 11.733333945274353,
+                "step": 704
+              }
+            }
+          ],
+          "wall_seconds": 33.93699999997625,
+          "passed": false
+        },
+        {
+          "case": "island64",
+          "order": "forward",
+          "title": "Contournement du vide \u00b7 64",
+          "agents": 64,
+          "scene_sha256": "a2f625c87f57329cf74c33396335757df8bb3094196db0948c78bfc6aa4520c2",
+          "navigation_passed": false,
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 4.9030107280190194e-05,
+          "closest_pair": {
+            "agents": [
+              51,
+              59
+            ],
+            "step": 209,
+            "fraction": 1.0
+          },
+          "returncode": 1,
+          "navigation": "failed",
+          "physics": "not_simulated",
+          "arrived": 0,
+          "steps": 255,
+          "simulation_s": 4.250000221654773,
+          "build_ms": 117.7661,
+          "last_step_ms": 142.404,
+          "failures": [
+            {
+              "name": "Agent 61",
+              "failure": {
+                "code": "stalled",
+                "explanation": "Progression bloquee selon le controleur natif",
+                "penetration_m": 0.0,
+                "position": [
+                  -4.700413227081299,
+                  2.5891993045806885,
+                  0.20000001788139343
+                ],
+                "seconds": 4.250000221654773,
+                "step": 255
+              }
+            }
+          ],
+          "wall_seconds": 10.811999999976251,
+          "passed": false
+        },
+        {
+          "case": "counterflow64",
+          "order": "forward",
+          "title": "Flux oppos\u00e9s \u00b7 64",
+          "agents": 64,
+          "scene_sha256": "5723ab268edf9092af5b71e7d20817d7dabe945cc381a10ae15274ccc80ec290",
+          "navigation_passed": false,
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 8.765134976718159e-06,
+          "closest_pair": {
+            "agents": [
+              40,
+              56
+            ],
+            "step": 421,
+            "fraction": 1.0
+          },
+          "returncode": 1,
+          "navigation": "failed",
+          "physics": "not_simulated",
+          "arrived": 0,
+          "steps": 449,
+          "simulation_s": 7.48333372361958,
+          "build_ms": 34.7536,
+          "last_step_ms": 30.1725,
+          "failures": [
+            {
+              "name": "Agent 51",
+              "failure": {
+                "code": "stalled",
+                "explanation": "Progression bloquee selon le controleur natif",
+                "penetration_m": 0.0,
+                "position": [
+                  -0.24509388208389282,
+                  -1.7512078285217285,
+                  0.20000001788139343
+                ],
+                "seconds": 7.48333372361958,
+                "step": 449
+              }
+            },
+            {
+              "name": "Agent 52",
+              "failure": {
+                "code": "stalled",
+                "explanation": "Progression bloquee selon le controleur natif",
+                "penetration_m": 0.0,
+                "position": [
+                  0.2806990444660187,
+                  -1.4619784355163574,
+                  0.20000001788139343
+                ],
+                "seconds": 7.48333372361958,
+                "step": 449
+              }
+            },
+            {
+              "name": "Agent 55",
+              "failure": {
+                "code": "stalled",
+                "explanation": "Progression bloquee selon le controleur natif",
+                "penetration_m": 0.0,
+                "position": [
+                  -0.2674606740474701,
+                  -0.4547513425350189,
+                  0.20000001788139343
+                ],
+                "seconds": 7.48333372361958,
+                "step": 449
+              }
+            },
+            {
+              "name": "Agent 56",
+              "failure": {
+                "code": "stalled",
+                "explanation": "Progression bloquee selon le controleur natif",
+                "penetration_m": 0.0,
+                "position": [
+                  0.24798065423965454,
+                  -0.14741890132427216,
+                  0.20000001788139343
+                ],
+                "seconds": 7.48333372361958,
+                "step": 449
+              }
+            },
+            {
+              "name": "Agent 57",
+              "failure": {
+                "code": "stalled",
+                "explanation": "Progression bloquee selon le controleur natif",
+                "penetration_m": 0.0,
+                "position": [
+                  -0.23703895509243011,
+                  0.20582139492034912,
+                  0.20000001788139343
+                ],
+                "seconds": 7.48333372361958,
+                "step": 449
+              }
+            },
+            {
+              "name": "Agent 58",
+              "failure": {
+                "code": "stalled",
+                "explanation": "Progression bloquee selon le controleur natif",
+                "penetration_m": 0.0,
+                "position": [
+                  0.25123995542526245,
+                  0.5546585917472839,
+                  0.20000001788139343
+                ],
+                "seconds": 7.48333372361958,
+                "step": 449
+              }
+            },
+            {
+              "name": "Agent 61",
+              "failure": {
+                "code": "stalled",
+                "explanation": "Progression bloquee selon le controleur natif",
+                "penetration_m": 0.0,
+                "position": [
+                  -0.25851911306381226,
+                  1.4672727584838867,
+                  0.20000001788139343
+                ],
+                "seconds": 7.48333372361958,
+                "step": 449
+              }
+            },
+            {
+              "name": "Agent 62",
+              "failure": {
+                "code": "stalled",
+                "explanation": "Progression bloquee selon le controleur natif",
+                "penetration_m": 0.0,
+                "position": [
+                  0.26330986618995667,
+                  1.7635364532470703,
+                  0.20000001788139343
+                ],
+                "seconds": 7.48333372361958,
+                "step": 449
+              }
+            }
+          ],
+          "wall_seconds": 16.06299999996554,
+          "passed": false
+        },
+        {
+          "case": "flight64",
+          "order": "forward",
+          "title": "Vol, altitudes vari\u00e9es \u00b7 64",
+          "agents": 64,
+          "scene_sha256": "8a2819b5fdcb93fbdd84eb184b7951c35a65bd7a7f03c0962eab33524ebe0efb",
+          "navigation_passed": true,
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 6.073800496153581e-05,
+          "closest_pair": {
+            "agents": [
+              61,
+              62
+            ],
+            "step": 269,
+            "fraction": 0.6685406917280736
+          },
+          "returncode": 3,
+          "navigation": "succeeded",
+          "physics": "not_simulated",
+          "arrived": 64,
+          "steps": 309,
+          "simulation_s": 5.1500002685934305,
+          "build_ms": 103.3193,
+          "last_step_ms": 3.4855,
+          "failures": [],
+          "wall_seconds": 33.85899999999674,
+          "passed": true
+        },
+        {
+          "case": "ring64",
+          "order": "reverse",
+          "transform": "identity",
+          "title": "Cercle \u00b7 64 agents",
+          "agents": 64,
+          "scene_sha256": "6c0e68a4ea5edb4d8e533fa3394a3943af4030285c648120bb52dffc91e0bc28",
+          "navigation_passed": true,
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 0.000139838658524849,
+          "closest_pair": {
+            "agents": [
+              16,
+              17
+            ],
+            "step": 220,
+            "fraction": 0.10577904748271216
+          },
+          "returncode": 3,
+          "navigation": "succeeded",
+          "physics": "not_simulated",
+          "arrived": 64,
+          "steps": 251,
+          "simulation_s": 4.1833335515111685,
+          "build_ms": 25.8936,
+          "last_step_ms": 0.7762,
+          "failures": [],
+          "wall_seconds": 5.936999999976251,
+          "passed": true
+        },
+        {
+          "case": "ellipse128",
+          "order": "reverse",
+          "transform": "identity",
+          "title": "Ellipse \u00b7 128 agents",
+          "agents": 128,
+          "scene_sha256": "6bd62ec7c2739e7da2846392e1c22d28c254bd30b6e86ddb9d4c750b95d9687b",
+          "navigation_passed": true,
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 2.075668640610928e-05,
+          "closest_pair": {
+            "agents": [
+              29,
+              32
+            ],
+            "step": 294,
+            "fraction": 1.0
+          },
+          "returncode": 3,
+          "navigation": "succeeded",
+          "physics": "not_simulated",
+          "arrived": 128,
+          "steps": 419,
+          "simulation_s": 6.983333697542548,
+          "build_ms": 41.2503,
+          "last_step_ms": 5.8237,
+          "failures": [],
+          "wall_seconds": 40.06199999997625,
+          "passed": true
+        },
+        {
+          "case": "mixed128",
+          "order": "reverse",
+          "transform": "identity",
+          "title": "Corps et vitesses mixtes \u00b7 128",
+          "agents": 128,
+          "scene_sha256": "98a9de6115df56bb3257e7925247238e06475f76e787b835d848e93d28a1d5b7",
+          "navigation_passed": true,
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 1.369061758060841e-05,
+          "closest_pair": {
+            "agents": [
+              17,
+              35
+            ],
+            "step": 414,
+            "fraction": 1.0
+          },
+          "returncode": 3,
+          "navigation": "succeeded",
+          "physics": "not_simulated",
+          "arrived": 128,
+          "steps": 437,
+          "simulation_s": 7.283333713188767,
+          "build_ms": 40.6695,
+          "last_step_ms": 6.9719,
+          "failures": [],
+          "wall_seconds": 28.34299999999348,
+          "passed": true
+        },
+        {
+          "case": "translated96",
+          "order": "reverse",
+          "transform": "identity",
+          "title": "Destination d\u00e9centr\u00e9e \u00b7 96",
+          "agents": 96,
+          "scene_sha256": "21b1d3381b49b9381cb74e8adc84ac1af659cae8c43744e47ebd2eb6dd52b75d",
+          "navigation_passed": true,
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 7.845736523548474e-05,
+          "closest_pair": {
+            "agents": [
+              42,
+              43
+            ],
+            "step": 181,
+            "fraction": 0.3069745474634741
+          },
+          "returncode": 3,
+          "navigation": "succeeded",
+          "physics": "not_simulated",
+          "arrived": 96,
+          "steps": 225,
+          "simulation_s": 3.7500001955777407,
+          "build_ms": 30.373,
+          "last_step_ms": 3.7893,
+          "failures": [],
+          "wall_seconds": 9.875,
+          "passed": true
+        },
+        {
+          "case": "two-goals128",
+          "order": "reverse",
+          "transform": "identity",
+          "title": "Deux destinations \u00b7 128",
+          "agents": 128,
+          "scene_sha256": "684cc064b6cec71c109a34cf1666354704e59dd669b7e21f9c63840e34c2ce27",
+          "navigation_passed": true,
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 0.0002806910637418447,
+          "closest_pair": {
+            "agents": [
+              27,
+              28
+            ],
+            "step": 145,
+            "fraction": 0.2599563647099579
+          },
+          "returncode": 3,
+          "navigation": "succeeded",
+          "physics": "not_simulated",
+          "arrived": 128,
+          "steps": 185,
+          "simulation_s": 3.083333494141698,
+          "build_ms": 31.972,
+          "last_step_ms": 8.1979,
+          "failures": [],
+          "wall_seconds": 11.438000000023749,
+          "passed": true
+        },
+        {
+          "case": "doorway64",
+          "order": "reverse",
+          "transform": "identity",
+          "title": "Passage de 6 m \u00b7 64",
+          "agents": 64,
+          "scene_sha256": "f15f5319da209e413772446909b09e237872737e716766313c3556740c920364",
+          "navigation_passed": false,
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 4.065216779547409e-05,
+          "closest_pair": {
+            "agents": [
+              39,
+              47
+            ],
+            "step": 325,
+            "fraction": 0.20685666587455134
+          },
+          "returncode": 1,
+          "navigation": "failed",
+          "physics": "not_simulated",
+          "arrived": 24,
+          "steps": 710,
+          "simulation_s": 11.83333395048976,
+          "build_ms": 40.7193,
+          "last_step_ms": 23.3261,
+          "failures": [
+            {
+              "name": "Agent 38",
+              "failure": {
+                "code": "stalled",
+                "explanation": "Progression bloquee selon le controleur natif",
+                "penetration_m": 0.0,
+                "position": [
+                  10.223211288452148,
+                  -0.532337486743927,
+                  0.20000001788139343
+                ],
+                "seconds": 11.83333395048976,
+                "step": 710
+              }
+            }
+          ],
+          "wall_seconds": 29.875,
+          "passed": false
+        },
+        {
+          "case": "island64",
+          "order": "reverse",
+          "transform": "identity",
+          "title": "Contournement du vide \u00b7 64",
+          "agents": 64,
+          "scene_sha256": "452dedd80100afe1c0f9da2436ccfec67e0587eb79bcf9e0c8e9e77a0407079c",
+          "navigation_passed": false,
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 5.913264592438683e-05,
+          "closest_pair": {
+            "agents": [
+              3,
+              4
+            ],
+            "step": 242,
+            "fraction": 1.0
+          },
+          "returncode": 1,
+          "navigation": "failed",
+          "physics": "not_simulated",
+          "arrived": 0,
+          "steps": 255,
+          "simulation_s": 4.250000221654773,
+          "build_ms": 115.479,
+          "last_step_ms": 34.5184,
+          "failures": [
+            {
+              "name": "Agent 61",
+              "failure": {
+                "code": "stalled",
+                "explanation": "Progression bloquee selon le controleur natif",
+                "penetration_m": 0.0,
+                "position": [
+                  -4.7002387046813965,
+                  2.576575994491577,
+                  0.20000001788139343
+                ],
+                "seconds": 4.250000221654773,
+                "step": 255
+              }
+            }
+          ],
+          "wall_seconds": 5.64100000000326,
+          "passed": false
+        },
+        {
+          "case": "counterflow64",
+          "order": "reverse",
+          "transform": "identity",
+          "title": "Flux oppos\u00e9s \u00b7 64",
+          "agents": 64,
+          "scene_sha256": "87a304798748a04680b2295379133c6df46b605383505122431aa62a4f140771",
+          "navigation_passed": false,
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 7.758944714053584e-06,
+          "closest_pair": {
+            "agents": [
+              9,
+              25
+            ],
+            "step": 436,
+            "fraction": 1.0
+          },
+          "returncode": 1,
+          "navigation": "failed",
+          "physics": "not_simulated",
+          "arrived": 0,
+          "steps": 449,
+          "simulation_s": 7.48333372361958,
+          "build_ms": 34.649,
+          "last_step_ms": 40.8276,
+          "failures": [
+            {
+              "name": "Agent 62",
+              "failure": {
+                "code": "stalled",
+                "explanation": "Progression bloquee selon le controleur natif",
+                "penetration_m": 0.0,
+                "position": [
+                  0.24480360746383667,
+                  1.7517030239105225,
+                  0.20000001788139343
+                ],
+                "seconds": 7.48333372361958,
+                "step": 449
+              }
+            },
+            {
+              "name": "Agent 61",
+              "failure": {
+                "code": "stalled",
+                "explanation": "Progression bloquee selon le controleur natif",
+                "penetration_m": 0.0,
+                "position": [
+                  -0.2806990444660187,
+                  1.4619784355163574,
+                  0.20000001788139343
+                ],
+                "seconds": 7.48333372361958,
+                "step": 449
+              }
+            },
+            {
+              "name": "Agent 58",
+              "failure": {
+                "code": "stalled",
+                "explanation": "Progression bloquee selon le controleur natif",
+                "penetration_m": 0.0,
+                "position": [
+                  0.26740676164627075,
+                  0.4553414583206177,
+                  0.20000001788139343
+                ],
+                "seconds": 7.48333372361958,
+                "step": 449
+              }
+            },
+            {
+              "name": "Agent 57",
+              "failure": {
+                "code": "stalled",
+                "explanation": "Progression bloquee selon le controleur natif",
+                "penetration_m": 0.0,
+                "position": [
+                  -0.2473062425851822,
+                  0.14681732654571533,
+                  0.20000001788139343
+                ],
+                "seconds": 7.48333372361958,
+                "step": 449
+              }
+            },
+            {
+              "name": "Agent 56",
+              "failure": {
+                "code": "stalled",
+                "explanation": "Progression bloquee selon le controleur natif",
+                "penetration_m": 0.0,
+                "position": [
+                  0.2373332679271698,
+                  -0.20696212351322174,
+                  0.20000001788139343
+                ],
+                "seconds": 7.48333372361958,
+                "step": 449
+              }
+            },
+            {
+              "name": "Agent 55",
+              "failure": {
+                "code": "stalled",
+                "explanation": "Progression bloquee selon le controleur natif",
+                "penetration_m": 0.0,
+                "position": [
+                  -0.25150349736213684,
+                  -0.555182695388794,
+                  0.20000001788139343
+                ],
+                "seconds": 7.48333372361958,
+                "step": 449
+              }
+            },
+            {
+              "name": "Agent 52",
+              "failure": {
+                "code": "stalled",
+                "explanation": "Progression bloquee selon le controleur natif",
+                "penetration_m": 0.0,
+                "position": [
+                  0.2586993873119354,
+                  -1.4671146869659424,
+                  0.20000001788139343
+                ],
+                "seconds": 7.48333372361958,
+                "step": 449
+              }
+            },
+            {
+              "name": "Agent 51",
+              "failure": {
+                "code": "stalled",
+                "explanation": "Progression bloquee selon le controleur natif",
+                "penetration_m": 0.0,
+                "position": [
+                  -0.25789427757263184,
+                  -1.7723363637924194,
+                  0.20000001788139343
+                ],
+                "seconds": 7.48333372361958,
+                "step": 449
+              }
+            }
+          ],
+          "wall_seconds": 15.655999999959022,
+          "passed": false
+        },
+        {
+          "case": "flight64",
+          "order": "reverse",
+          "transform": "identity",
+          "title": "Vol, altitudes vari\u00e9es \u00b7 64",
+          "agents": 64,
+          "scene_sha256": "6bdfa960def38417cf9e063f59378c94e12ec4dbc37d973de6e9da342a383a43",
+          "navigation_passed": true,
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 6.073800496153581e-05,
+          "closest_pair": {
+            "agents": [
+              28,
+              29
+            ],
+            "step": 269,
+            "fraction": 0.6685406917280736
+          },
+          "returncode": 3,
+          "navigation": "succeeded",
+          "physics": "not_simulated",
+          "arrived": 64,
+          "steps": 309,
+          "simulation_s": 5.1500002685934305,
+          "build_ms": 102.8547,
+          "last_step_ms": 2.4153,
+          "failures": [],
+          "wall_seconds": 26.31300000002375,
+          "passed": true
+        },
+        {
+          "case": "ring64",
+          "order": "shuffle-19",
+          "transform": "identity",
+          "title": "Cercle \u00b7 64 agents",
+          "agents": 64,
+          "scene_sha256": "fbb489618d7f7a98e02468c347f74f138c04fdaf9db39c4c3c5e27bea127ce60",
+          "navigation_passed": true,
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 0.0003417253341155835,
+          "closest_pair": {
+            "agents": [
+              9,
+              18
+            ],
+            "step": 219,
+            "fraction": 0.49010066791067824
+          },
+          "returncode": 3,
+          "navigation": "succeeded",
+          "physics": "not_simulated",
+          "arrived": 64,
+          "steps": 252,
+          "simulation_s": 4.2000002190470695,
+          "build_ms": 30.3242,
+          "last_step_ms": 0.7547,
+          "failures": [],
+          "wall_seconds": 4.360000000044238,
+          "passed": true
+        },
+        {
+          "case": "ellipse128",
+          "order": "shuffle-19",
+          "transform": "identity",
+          "title": "Ellipse \u00b7 128 agents",
+          "agents": 128,
+          "scene_sha256": "536b980ee92844e00512d0b322dbbf1f845670dec9d0d2eb94c45c3130819c0c",
+          "navigation_passed": true,
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 1.0064001442211534e-05,
+          "closest_pair": {
+            "agents": [
+              23,
+              113
+            ],
+            "step": 326,
+            "fraction": 1.0
+          },
+          "returncode": 3,
+          "navigation": "succeeded",
+          "physics": "not_simulated",
+          "arrived": 128,
+          "steps": 426,
+          "simulation_s": 7.100000370293856,
+          "build_ms": 42.4669,
+          "last_step_ms": 2.4333,
+          "failures": [],
+          "wall_seconds": 22.5,
+          "passed": true
+        },
+        {
+          "case": "mixed128",
+          "order": "shuffle-19",
+          "transform": "identity",
+          "title": "Corps et vitesses mixtes \u00b7 128",
+          "agents": 128,
+          "scene_sha256": "1a4b2cdfc52b8467dd72a6d70569f49832d48ea573acaec7501098e260cd2598",
+          "navigation_passed": true,
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 1.6064011998717653e-05,
+          "closest_pair": {
+            "agents": [
+              30,
+              102
+            ],
+            "step": 395,
+            "fraction": 1.0
+          },
+          "returncode": 3,
+          "navigation": "succeeded",
+          "physics": "not_simulated",
+          "arrived": 128,
+          "steps": 442,
+          "simulation_s": 7.366667050868273,
+          "build_ms": 41.0206,
+          "last_step_ms": 2.4255,
+          "failures": [],
+          "wall_seconds": 13.375,
+          "passed": true
+        },
+        {
+          "case": "translated96",
+          "order": "shuffle-19",
+          "transform": "identity",
+          "title": "Destination d\u00e9centr\u00e9e \u00b7 96",
+          "agents": 96,
+          "scene_sha256": "e34ecbbc1bb89a17e03f62027d111135ee00bff34e64053b7a00014cca368e03",
+          "navigation_passed": true,
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 2.9342370370555315e-05,
+          "closest_pair": {
+            "agents": [
+              35,
+              51
+            ],
+            "step": 177,
+            "fraction": 0.6963314701958816
+          },
+          "returncode": 3,
+          "navigation": "succeeded",
+          "physics": "not_simulated",
+          "arrived": 96,
+          "steps": 225,
+          "simulation_s": 3.7500001955777407,
+          "build_ms": 57.4376,
+          "last_step_ms": 1.3937,
+          "failures": [],
+          "wall_seconds": 5.702999999979511,
+          "passed": true
+        },
+        {
+          "case": "two-goals128",
+          "order": "shuffle-19",
+          "transform": "identity",
+          "title": "Deux destinations \u00b7 128",
+          "agents": 128,
+          "scene_sha256": "ec9875e93c6b0cc4163b064463607f95fcafc18313b76559ec3a7f05b0ff9b80",
+          "navigation_passed": true,
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 0.00013069332355597485,
+          "closest_pair": {
+            "agents": [
+              75,
+              107
+            ],
+            "step": 144,
+            "fraction": 0.9644674506927251
+          },
+          "returncode": 3,
+          "navigation": "succeeded",
+          "physics": "not_simulated",
+          "arrived": 128,
+          "steps": 186,
+          "simulation_s": 3.100000161677599,
+          "build_ms": 83.905,
+          "last_step_ms": 2.5229,
+          "failures": [],
+          "wall_seconds": 7.327999999979511,
+          "passed": true
+        },
+        {
+          "case": "doorway64",
+          "order": "shuffle-19",
+          "transform": "identity",
+          "title": "Passage de 6 m \u00b7 64",
+          "agents": 64,
+          "scene_sha256": "258ec45cc78afcec4fba49ec775a3b7adf82bbfcd9836d132d82d562b295edc8",
+          "navigation_passed": false,
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 4.492677143230761e-05,
+          "closest_pair": {
+            "agents": [
+              0,
+              19
+            ],
+            "step": 278,
+            "fraction": 0.7168567086652909
+          },
+          "returncode": 1,
+          "navigation": "failed",
+          "physics": "not_simulated",
+          "arrived": 25,
+          "steps": 703,
+          "simulation_s": 11.716667277738452,
+          "build_ms": 38.9902,
+          "last_step_ms": 11.7075,
+          "failures": [
+            {
+              "name": "Agent 40",
+              "failure": {
+                "code": "stalled",
+                "explanation": "Progression bloquee selon le controleur natif",
+                "penetration_m": 0.0,
+                "position": [
+                  11.478439331054688,
+                  0.35097163915634155,
+                  0.20000001788139343
+                ],
+                "seconds": 11.716667277738452,
+                "step": 703
+              }
+            }
+          ],
+          "wall_seconds": 14.313000000023749,
+          "passed": false
+        },
+        {
+          "case": "island64",
+          "order": "shuffle-19",
+          "transform": "identity",
+          "title": "Contournement du vide \u00b7 64",
+          "agents": 64,
+          "scene_sha256": "4b3c6c7ddb193d1a7b708ac998eb4a2648ba0fdeebcdd9498950d4fa7b7d897d",
+          "navigation_passed": false,
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 4.9030107280190194e-05,
+          "closest_pair": {
+            "agents": [
+              20,
+              35
+            ],
+            "step": 209,
+            "fraction": 1.0
+          },
+          "returncode": 1,
+          "navigation": "failed",
+          "physics": "not_simulated",
+          "arrived": 0,
+          "steps": 255,
+          "simulation_s": 4.250000221654773,
+          "build_ms": 113.7632,
+          "last_step_ms": 17.369,
+          "failures": [
+            {
+              "name": "Agent 61",
+              "failure": {
+                "code": "stalled",
+                "explanation": "Progression bloquee selon le controleur natif",
+                "penetration_m": 0.0,
+                "position": [
+                  -4.700413227081299,
+                  2.5891993045806885,
+                  0.20000001788139343
+                ],
+                "seconds": 4.250000221654773,
+                "step": 255
+              }
+            }
+          ],
+          "wall_seconds": 4.39100000000326,
+          "passed": false
+        },
+        {
+          "case": "counterflow64",
+          "order": "shuffle-19",
+          "transform": "identity",
+          "title": "Flux oppos\u00e9s \u00b7 64",
+          "agents": 64,
+          "scene_sha256": "47ac7ca7c05d4ccc68783887cface5f4198630c788a0c122c249e5dcfc36a75d",
+          "navigation_passed": false,
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 1.0021011987659811e-05,
+          "closest_pair": {
+            "agents": [
+              25,
+              31
+            ],
+            "step": 407,
+            "fraction": 0.5756190054133264
+          },
+          "returncode": 1,
+          "navigation": "failed",
+          "physics": "not_simulated",
+          "arrived": 0,
+          "steps": 449,
+          "simulation_s": 7.48333372361958,
+          "build_ms": 33.4939,
+          "last_step_ms": 14.1114,
+          "failures": [
+            {
+              "name": "Agent 56",
+              "failure": {
+                "code": "stalled",
+                "explanation": "Progression bloquee selon le controleur natif",
+                "penetration_m": 0.0,
+                "position": [
+                  0.266665518283844,
+                  -0.16833196580410004,
+                  0.20000001788139343
+                ],
+                "seconds": 7.48333372361958,
+                "step": 449
+              }
+            },
+            {
+              "name": "Agent 52",
+              "failure": {
+                "code": "stalled",
+                "explanation": "Progression bloquee selon le controleur natif",
+                "penetration_m": 0.0,
+                "position": [
+                  0.25362488627433777,
+                  -1.3876525163650513,
+                  0.20000001788139343
+                ],
+                "seconds": 7.48333372361958,
+                "step": 449
+              }
+            },
+            {
+              "name": "Agent 55",
+              "failure": {
+                "code": "stalled",
+                "explanation": "Progression bloquee selon le controleur natif",
+                "penetration_m": 0.0,
+                "position": [
+                  -0.2654303014278412,
+                  -0.44581708312034607,
+                  0.20000001788139343
+                ],
+                "seconds": 7.48333372361958,
+                "step": 449
+              }
+            },
+            {
+              "name": "Agent 57",
+              "failure": {
+                "code": "stalled",
+                "explanation": "Progression bloquee selon le controleur natif",
+                "penetration_m": 0.0,
+                "position": [
+                  -0.2392859011888504,
+                  0.1544203907251358,
+                  0.20000001788139343
+                ],
+                "seconds": 7.48333372361958,
+                "step": 449
+              }
+            },
+            {
+              "name": "Agent 62",
+              "failure": {
+                "code": "stalled",
+                "explanation": "Progression bloquee selon le controleur natif",
+                "penetration_m": 0.0,
+                "position": [
+                  0.24365894496440887,
+                  1.7402554750442505,
+                  0.20000001788139343
+                ],
+                "seconds": 7.48333372361958,
+                "step": 449
+              }
+            },
+            {
+              "name": "Agent 58",
+              "failure": {
+                "code": "stalled",
+                "explanation": "Progression bloquee selon le controleur natif",
+                "penetration_m": 0.0,
+                "position": [
+                  0.28556689620018005,
+                  0.44524121284484863,
+                  0.20000001788139343
+                ],
+                "seconds": 7.48333372361958,
+                "step": 449
+              }
+            },
+            {
+              "name": "Agent 51",
+              "failure": {
+                "code": "stalled",
+                "explanation": "Progression bloquee selon le controleur natif",
+                "penetration_m": 0.0,
+                "position": [
+                  -0.26104119420051575,
+                  -1.6964809894561768,
+                  0.20000001788139343
+                ],
+                "seconds": 7.48333372361958,
+                "step": 449
+              }
+            }
+          ],
+          "wall_seconds": 6.702999999979511,
+          "passed": false
+        },
+        {
+          "case": "flight64",
+          "order": "shuffle-19",
+          "transform": "identity",
+          "title": "Vol, altitudes vari\u00e9es \u00b7 64",
+          "agents": 64,
+          "scene_sha256": "500a437f3aeec5a15096c9f721f7328ead88c09c28c9c94c15e02db2332eec57",
+          "navigation_passed": true,
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 0.00019857831301828277,
+          "closest_pair": {
+            "agents": [
+              32,
+              56
+            ],
+            "step": 264,
+            "fraction": 1.0
+          },
+          "returncode": 3,
+          "navigation": "succeeded",
+          "physics": "not_simulated",
+          "arrived": 64,
+          "steps": 309,
+          "simulation_s": 5.1500002685934305,
+          "build_ms": 107.6951,
+          "last_step_ms": 1.236,
+          "failures": [],
+          "wall_seconds": 10.51600000000326,
+          "passed": true
+        }
+      ]
+    },
+    "rotated": {
+      "passed": 18,
+      "total": 27,
+      "safety_passed": 27,
+      "cases": [
+        {
+          "case": "ring64",
+          "order": "forward",
+          "transform": "quarter-turn",
+          "title": "Cercle \u00b7 64 agents \u00b7 rotation 90\u00b0, translation (48, \u221224)",
+          "agents": 64,
+          "scene_sha256": "5a298cd437d9a08f3ca4f7a0a6e601538c90d5ec0e1e4268333873da8ae7e8b3",
+          "navigation_passed": true,
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 0.0004830320498437901,
+          "closest_pair": {
+            "agents": [
+              3,
+              4
+            ],
+            "step": 219,
+            "fraction": 0.2640996217494359
+          },
+          "returncode": 3,
+          "navigation": "succeeded",
+          "physics": "not_simulated",
+          "arrived": 64,
+          "steps": 253,
+          "simulation_s": 4.216666886582971,
+          "build_ms": 24.5464,
+          "last_step_ms": 0.7581,
+          "failures": [],
+          "wall_seconds": 3.875,
+          "passed": true
+        },
+        {
+          "case": "ellipse128",
+          "order": "forward",
+          "transform": "quarter-turn",
+          "title": "Ellipse \u00b7 128 agents \u00b7 rotation 90\u00b0, translation (48, \u221224)",
+          "agents": 128,
+          "scene_sha256": "e5267bf83f6265f1c93018b8248dd4b5297749004c53fc5bee6ee72b4fbcca0c",
+          "navigation_passed": true,
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 0.00036399987302826453,
+          "closest_pair": {
+            "agents": [
+              20,
+              21
+            ],
+            "step": 348,
+            "fraction": 1.0
+          },
+          "returncode": 3,
+          "navigation": "succeeded",
+          "physics": "not_simulated",
+          "arrived": 128,
+          "steps": 432,
+          "simulation_s": 7.200000375509262,
+          "build_ms": 41.3012,
+          "last_step_ms": 4.849,
+          "failures": [],
+          "wall_seconds": 33.625,
+          "passed": true
+        },
+        {
+          "case": "mixed128",
+          "order": "forward",
+          "transform": "quarter-turn",
+          "title": "Corps et vitesses mixtes \u00b7 128 \u00b7 rotation 90\u00b0, translation (48, \u221224)",
+          "agents": 128,
+          "scene_sha256": "020f44cebce36eac48e525fd62db45e7a4722f70492224b4f285ed1ef62818f7",
+          "navigation_passed": true,
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 0.0004109791439231847,
+          "closest_pair": {
+            "agents": [
+              2,
+              14
+            ],
+            "step": 408,
+            "fraction": 1.0
+          },
+          "returncode": 3,
+          "navigation": "succeeded",
+          "physics": "not_simulated",
+          "arrived": 128,
+          "steps": 436,
+          "simulation_s": 7.266667045652866,
+          "build_ms": 40.5491,
+          "last_step_ms": 9.8142,
+          "failures": [],
+          "wall_seconds": 37.34399999998277,
+          "passed": true
+        },
+        {
+          "case": "translated96",
+          "order": "forward",
+          "transform": "quarter-turn",
+          "title": "Destination d\u00e9centr\u00e9e \u00b7 96 \u00b7 rotation 90\u00b0, translation (48, \u221224)",
+          "agents": 96,
+          "scene_sha256": "cf304c781aa9588c4a12023f456f7581eb7661bde071c7dbc1f2569f06034226",
+          "navigation_passed": true,
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 0.0004058447081576322,
+          "closest_pair": {
+            "agents": [
+              27,
+              28
+            ],
+            "step": 182,
+            "fraction": 0.42707856701814784
+          },
+          "returncode": 3,
+          "navigation": "succeeded",
+          "physics": "not_simulated",
+          "arrived": 96,
+          "steps": 223,
+          "simulation_s": 3.7166668605059385,
+          "build_ms": 31.1608,
+          "last_step_ms": 4.8525,
+          "failures": [],
+          "wall_seconds": 8.827999999979511,
+          "passed": true
+        },
+        {
+          "case": "two-goals128",
+          "order": "forward",
+          "transform": "quarter-turn",
+          "title": "Deux destinations \u00b7 128 \u00b7 rotation 90\u00b0, translation (48, \u221224)",
+          "agents": 128,
+          "scene_sha256": "56810a81f4d47f40f46eaa9862b31a0445d153eb889f018e65a2dc47c5d42683",
+          "navigation_passed": true,
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 0.00040654689624397555,
+          "closest_pair": {
+            "agents": [
+              92,
+              93
+            ],
+            "step": 149,
+            "fraction": 0.5572963787990198
+          },
+          "returncode": 3,
+          "navigation": "succeeded",
+          "physics": "not_simulated",
+          "arrived": 128,
+          "steps": 188,
+          "simulation_s": 3.133333496749401,
+          "build_ms": 31.6357,
+          "last_step_ms": 7.6691,
+          "failures": [],
+          "wall_seconds": 10.562999999965541,
+          "passed": true
+        },
+        {
+          "case": "doorway64",
+          "order": "forward",
+          "transform": "quarter-turn",
+          "title": "Passage de 6 m \u00b7 64 \u00b7 rotation 90\u00b0, translation (48, \u221224)",
+          "agents": 64,
+          "scene_sha256": "bc546542be44c609d538a631fd140c54c22fbcbb6f8be5637f8ccd3b5abc17ce",
+          "navigation_passed": false,
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 0.000438129352953065,
+          "closest_pair": {
+            "agents": [
+              30,
+              31
+            ],
+            "step": 299,
+            "fraction": 0.35768352356339905
+          },
+          "returncode": 1,
+          "navigation": "failed",
+          "physics": "not_simulated",
+          "arrived": 0,
+          "steps": 396,
+          "simulation_s": 6.600000344216824,
+          "build_ms": 37.1815,
+          "last_step_ms": 84.7662,
+          "failures": [
+            {
+              "name": "Agent 25",
+              "failure": {
+                "code": "stalled",
+                "explanation": "Progression bloquee selon le controleur natif",
+                "penetration_m": 0.0,
+                "position": [
+                  50.86460494995117,
+                  -27.802265167236328,
+                  0.20000001788139343
+                ],
+                "seconds": 6.600000344216824,
+                "step": 396
+              }
+            }
+          ],
+          "wall_seconds": 14.53100000001723,
+          "passed": false
+        },
+        {
+          "case": "island64",
+          "order": "forward",
+          "transform": "quarter-turn",
+          "title": "Contournement du vide \u00b7 64 \u00b7 rotation 90\u00b0, translation (48, \u221224)",
+          "agents": 64,
+          "scene_sha256": "9f4527e44c80a2c3efc2e75ec3cd6218a2201af5c8c0b4257db8e67080167e04",
+          "navigation_passed": false,
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 0.0004126299995803606,
+          "closest_pair": {
+            "agents": [
+              37,
+              53
+            ],
+            "step": 262,
+            "fraction": 1.0
+          },
+          "returncode": 1,
+          "navigation": "failed",
+          "physics": "not_simulated",
+          "arrived": 0,
+          "steps": 281,
+          "simulation_s": 4.683333577588201,
+          "build_ms": 92.2558,
+          "last_step_ms": 44.7591,
+          "failures": [
+            {
+              "name": "Agent 54",
+              "failure": {
+                "code": "stalled",
+                "explanation": "Progression bloquee selon le controleur natif",
+                "penetration_m": 0.0,
+                "position": [
+                  45.00054168701172,
+                  -28.700647354125977,
+                  0.20000001788139343
+                ],
+                "seconds": 4.683333577588201,
+                "step": 281
+              }
+            }
+          ],
+          "wall_seconds": 8.422000000020489,
+          "passed": false
+        },
+        {
+          "case": "counterflow64",
+          "order": "forward",
+          "transform": "quarter-turn",
+          "title": "Flux oppos\u00e9s \u00b7 64 \u00b7 rotation 90\u00b0, translation (48, \u221224)",
+          "agents": 64,
+          "scene_sha256": "551786be4a86a0407494c6d46414ae0b61b8afd9bf2bd9aeacc717a642e6dc3e",
+          "navigation_passed": false,
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 0.00039819814293751143,
+          "closest_pair": {
+            "agents": [
+              61,
+              62
+            ],
+            "step": 436,
+            "fraction": 1.0
+          },
+          "returncode": 1,
+          "navigation": "failed",
+          "physics": "not_simulated",
+          "arrived": 0,
+          "steps": 449,
+          "simulation_s": 7.48333372361958,
+          "build_ms": 34.4235,
+          "last_step_ms": 31.7592,
+          "failures": [
+            {
+              "name": "Agent 51",
+              "failure": {
+                "code": "stalled",
+                "explanation": "Progression bloquee selon le controleur natif",
+                "penetration_m": 0.0,
+                "position": [
+                  49.76323318481445,
+                  -24.247007369995117,
+                  0.20000001788139343
+                ],
+                "seconds": 7.48333372361958,
+                "step": 449
+              }
+            },
+            {
+              "name": "Agent 52",
+              "failure": {
+                "code": "stalled",
+                "explanation": "Progression bloquee selon le controleur natif",
+                "penetration_m": 0.0,
+                "position": [
+                  49.45670700073242,
+                  -23.730667114257812,
+                  0.20000001788139343
+                ],
+                "seconds": 7.48333372361958,
+                "step": 449
+              }
+            },
+            {
+              "name": "Agent 54",
+              "failure": {
+                "code": "stalled",
+                "explanation": "Progression bloquee selon le controleur natif",
+                "penetration_m": 0.0,
+                "position": [
+                  48.81818389892578,
+                  -23.730344772338867,
+                  0.20000001788139343
+                ],
+                "seconds": 7.48333372361958,
+                "step": 449
+              }
+            },
+            {
+              "name": "Agent 56",
+              "failure": {
+                "code": "stalled",
+                "explanation": "Progression bloquee selon le controleur natif",
+                "penetration_m": 0.0,
+                "position": [
+                  48.210899353027344,
+                  -23.748924255371094,
+                  0.20000001788139343
+                ],
+                "seconds": 7.48333372361958,
+                "step": 449
+              }
+            },
+            {
+              "name": "Agent 58",
+              "failure": {
+                "code": "stalled",
+                "explanation": "Progression bloquee selon le controleur natif",
+                "penetration_m": 0.0,
+                "position": [
+                  47.57630157470703,
+                  -23.754016876220703,
+                  0.20000001788139343
+                ],
+                "seconds": 7.48333372361958,
+                "step": 449
+              }
+            },
+            {
+              "name": "Agent 60",
+              "failure": {
+                "code": "stalled",
+                "explanation": "Progression bloquee selon le controleur natif",
+                "penetration_m": 0.0,
+                "position": [
+                  46.84635925292969,
+                  -23.727956771850586,
+                  0.20000001788139343
+                ],
+                "seconds": 7.48333372361958,
+                "step": 449
+              }
+            },
+            {
+              "name": "Agent 61",
+              "failure": {
+                "code": "stalled",
+                "explanation": "Progression bloquee selon le controleur natif",
+                "penetration_m": 0.0,
+                "position": [
+                  46.56424331665039,
+                  -24.258037567138672,
+                  0.20000001788139343
+                ],
+                "seconds": 7.48333372361958,
+                "step": 449
+              }
+            },
+            {
+              "name": "Agent 62",
+              "failure": {
+                "code": "stalled",
+                "explanation": "Progression bloquee selon le controleur natif",
+                "penetration_m": 0.0,
+                "position": [
+                  46.2452507019043,
+                  -23.749242782592773,
+                  0.20000001788139343
+                ],
+                "seconds": 7.48333372361958,
+                "step": 449
+              }
+            }
+          ],
+          "wall_seconds": 12.60899999999674,
+          "passed": false
+        },
+        {
+          "case": "flight64",
+          "order": "forward",
+          "transform": "quarter-turn",
+          "title": "Vol, altitudes vari\u00e9es \u00b7 64 \u00b7 rotation 90\u00b0, translation (48, \u221224)",
+          "agents": 64,
+          "scene_sha256": "afe8c7394f3929baefbe3f24362d55c03fd0288a4339f40dcefbb3a437226783",
+          "navigation_passed": true,
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 0.00037072188223641334,
+          "closest_pair": {
+            "agents": [
+              13,
+              14
+            ],
+            "step": 269,
+            "fraction": 0.4424146706144505
+          },
+          "returncode": 3,
+          "navigation": "succeeded",
+          "physics": "not_simulated",
+          "arrived": 64,
+          "steps": 316,
+          "simulation_s": 5.266666941344738,
+          "build_ms": 96.1749,
+          "last_step_ms": 3.367,
+          "failures": [],
+          "wall_seconds": 20.21899999998277,
+          "passed": true
+        },
+        {
+          "case": "ring64",
+          "order": "reverse",
+          "transform": "quarter-turn",
+          "title": "Cercle \u00b7 64 agents \u00b7 rotation 90\u00b0, translation (48, \u221224)",
+          "agents": 64,
+          "scene_sha256": "746b9fa58bf108d13c821cfa56cbe2dc4fc605cfd416e76f44f6d95fd58a3900",
+          "navigation_passed": true,
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 0.0004830320498437901,
+          "closest_pair": {
+            "agents": [
+              59,
+              60
+            ],
+            "step": 219,
+            "fraction": 0.2640996217494359
+          },
+          "returncode": 3,
+          "navigation": "succeeded",
+          "physics": "not_simulated",
+          "arrived": 64,
+          "steps": 253,
+          "simulation_s": 4.216666886582971,
+          "build_ms": 25.207,
+          "last_step_ms": 0.7439,
+          "failures": [],
+          "wall_seconds": 4.172000000020489,
+          "passed": true
+        },
+        {
+          "case": "ellipse128",
+          "order": "reverse",
+          "transform": "quarter-turn",
+          "title": "Ellipse \u00b7 128 agents \u00b7 rotation 90\u00b0, translation (48, \u221224)",
+          "agents": 128,
+          "scene_sha256": "cf731fab2c43fd282dd7fc4382e26b31f668c91267e00550816230a0a9781c76",
+          "navigation_passed": true,
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 0.0003748076357892316,
+          "closest_pair": {
+            "agents": [
+              109,
+              110
+            ],
+            "step": 218,
+            "fraction": 1.0
+          },
+          "returncode": 3,
+          "navigation": "succeeded",
+          "physics": "not_simulated",
+          "arrived": 128,
+          "steps": 442,
+          "simulation_s": 7.366667050868273,
+          "build_ms": 40.4111,
+          "last_step_ms": 2.4688,
+          "failures": [],
+          "wall_seconds": 15.797000000020489,
+          "passed": true
+        },
+        {
+          "case": "mixed128",
+          "order": "reverse",
+          "transform": "quarter-turn",
+          "title": "Corps et vitesses mixtes \u00b7 128 \u00b7 rotation 90\u00b0, translation (48, \u221224)",
+          "agents": 128,
+          "scene_sha256": "05846d50e067aa99dfa33459ba6d37284781aac44284d21594d829bdf9de5cbd",
+          "navigation_passed": true,
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 0.00040745309783507544,
+          "closest_pair": {
+            "agents": [
+              89,
+              92
+            ],
+            "step": 401,
+            "fraction": 1.0
+          },
+          "returncode": 3,
+          "navigation": "succeeded",
+          "physics": "not_simulated",
+          "arrived": 128,
+          "steps": 436,
+          "simulation_s": 7.266667045652866,
+          "build_ms": 52.1584,
+          "last_step_ms": 4.1764,
+          "failures": [],
+          "wall_seconds": 15.5,
+          "passed": true
+        },
+        {
+          "case": "translated96",
+          "order": "reverse",
+          "transform": "quarter-turn",
+          "title": "Destination d\u00e9centr\u00e9e \u00b7 96 \u00b7 rotation 90\u00b0, translation (48, \u221224)",
+          "agents": 96,
+          "scene_sha256": "9a8e1de865d7e3e9304510a48472611464b778cf91ebbbe59233edc8bab021ae",
+          "navigation_passed": true,
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 0.0004058447081576322,
+          "closest_pair": {
+            "agents": [
+              67,
+              68
+            ],
+            "step": 182,
+            "fraction": 0.42707856701814784
+          },
+          "returncode": 3,
+          "navigation": "succeeded",
+          "physics": "not_simulated",
+          "arrived": 96,
+          "steps": 224,
+          "simulation_s": 3.7333335280418396,
+          "build_ms": 49.7813,
+          "last_step_ms": 1.4865,
+          "failures": [],
+          "wall_seconds": 5.85899999999674,
+          "passed": true
+        },
+        {
+          "case": "two-goals128",
+          "order": "reverse",
+          "transform": "quarter-turn",
+          "title": "Deux destinations \u00b7 128 \u00b7 rotation 90\u00b0, translation (48, \u221224)",
+          "agents": 128,
+          "scene_sha256": "c73967db8b9b9cf8db7189b8767f3d8621d37b674c7c67e4ae9e475510aaf148",
+          "navigation_passed": true,
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 0.0005143709129927787,
+          "closest_pair": {
+            "agents": [
+              91,
+              92
+            ],
+            "step": 148,
+            "fraction": 0.5742633908972172
+          },
+          "returncode": 3,
+          "navigation": "succeeded",
+          "physics": "not_simulated",
+          "arrived": 128,
+          "steps": 188,
+          "simulation_s": 3.133333496749401,
+          "build_ms": 35.0349,
+          "last_step_ms": 2.7326,
+          "failures": [],
+          "wall_seconds": 8.563000000023749,
+          "passed": true
+        },
+        {
+          "case": "doorway64",
+          "order": "reverse",
+          "transform": "quarter-turn",
+          "title": "Passage de 6 m \u00b7 64 \u00b7 rotation 90\u00b0, translation (48, \u221224)",
+          "agents": 64,
+          "scene_sha256": "cab2f6ff054be2795de934a4c58f136a9757d6e3d753aef4aac835f546ae725b",
+          "navigation_passed": false,
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 0.0003822151865976453,
+          "closest_pair": {
+            "agents": [
+              34,
+              40
+            ],
+            "step": 692,
+            "fraction": 1.0
+          },
+          "returncode": 1,
+          "navigation": "failed",
+          "physics": "not_simulated",
+          "arrived": 22,
+          "steps": 704,
+          "simulation_s": 11.733333945274353,
+          "build_ms": 38.2113,
+          "last_step_ms": 12.863,
+          "failures": [
+            {
+              "name": "Agent 44",
+              "failure": {
+                "code": "stalled",
+                "explanation": "Progression bloquee selon le controleur natif",
+                "penetration_m": 0.0,
+                "position": [
+                  48.49325942993164,
+                  -12.184587478637695,
+                  0.20000001788139343
+                ],
+                "seconds": 11.733333945274353,
+                "step": 704
+              }
+            }
+          ],
+          "wall_seconds": 12.186999999976251,
+          "passed": false
+        },
+        {
+          "case": "island64",
+          "order": "reverse",
+          "transform": "quarter-turn",
+          "title": "Contournement du vide \u00b7 64 \u00b7 rotation 90\u00b0, translation (48, \u221224)",
+          "agents": 64,
+          "scene_sha256": "6ed5b382a66b6a870097339b52d376cac99bdfd4a0acb8162519a70c3b5b06c9",
+          "navigation_passed": false,
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 0.0004015691356944462,
+          "closest_pair": {
+            "agents": [
+              1,
+              16
+            ],
+            "step": 276,
+            "fraction": 0.9633028201215685
+          },
+          "returncode": 1,
+          "navigation": "failed",
+          "physics": "not_simulated",
+          "arrived": 0,
+          "steps": 281,
+          "simulation_s": 4.683333577588201,
+          "build_ms": 88.5698,
+          "last_step_ms": 18.9236,
+          "failures": [
+            {
+              "name": "Agent 54",
+              "failure": {
+                "code": "stalled",
+                "explanation": "Progression bloquee selon le controleur natif",
+                "penetration_m": 0.0,
+                "position": [
+                  44.997711181640625,
+                  -28.700288772583008,
+                  0.20000001788139343
+                ],
+                "seconds": 4.683333577588201,
+                "step": 281
+              }
+            }
+          ],
+          "wall_seconds": 4.797000000020489,
+          "passed": false
+        },
+        {
+          "case": "counterflow64",
+          "order": "reverse",
+          "transform": "quarter-turn",
+          "title": "Flux oppos\u00e9s \u00b7 64 \u00b7 rotation 90\u00b0, translation (48, \u221224)",
+          "agents": 64,
+          "scene_sha256": "2009c348046e8df846418216188eff15e765316565b4e40e34cfc76d4ea3085f",
+          "navigation_passed": false,
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 0.0004006499968799426,
+          "closest_pair": {
+            "agents": [
+              1,
+              2
+            ],
+            "step": 417,
+            "fraction": 1.0
+          },
+          "returncode": 1,
+          "navigation": "failed",
+          "physics": "not_simulated",
+          "arrived": 0,
+          "steps": 449,
+          "simulation_s": 7.48333372361958,
+          "build_ms": 34.9922,
+          "last_step_ms": 14.7966,
+          "failures": [
+            {
+              "name": "Agent 62",
+              "failure": {
+                "code": "stalled",
+                "explanation": "Progression bloquee selon le controleur natif",
+                "penetration_m": 0.0,
+                "position": [
+                  46.20517349243164,
+                  -23.74770736694336,
+                  0.20000001788139343
+                ],
+                "seconds": 7.48333372361958,
+                "step": 449
+              }
+            },
+            {
+              "name": "Agent 60",
+              "failure": {
+                "code": "stalled",
+                "explanation": "Progression bloquee selon le controleur natif",
+                "penetration_m": 0.0,
+                "position": [
+                  46.981407165527344,
+                  -23.726091384887695,
+                  0.20000001788139343
+                ],
+                "seconds": 7.48333372361958,
+                "step": 449
+              }
+            },
+            {
+              "name": "Agent 58",
+              "failure": {
+                "code": "stalled",
+                "explanation": "Progression bloquee selon le controleur natif",
+                "penetration_m": 0.0,
+                "position": [
+                  47.62819290161133,
+                  -23.7262020111084,
+                  0.20000001788139343
+                ],
+                "seconds": 7.48333372361958,
+                "step": 449
+              }
+            },
+            {
+              "name": "Agent 56",
+              "failure": {
+                "code": "stalled",
+                "explanation": "Progression bloquee selon le controleur natif",
+                "penetration_m": 0.0,
+                "position": [
+                  48.22871780395508,
+                  -23.726932525634766,
+                  0.20000001788139343
+                ],
+                "seconds": 7.48333372361958,
+                "step": 449
+              }
+            },
+            {
+              "name": "Agent 54",
+              "failure": {
+                "code": "stalled",
+                "explanation": "Progression bloquee selon le controleur natif",
+                "penetration_m": 0.0,
+                "position": [
+                  48.82926940917969,
+                  -23.71809196472168,
+                  0.20000001788139343
+                ],
+                "seconds": 7.48333372361958,
+                "step": 449
+              }
+            },
+            {
+              "name": "Agent 52",
+              "failure": {
+                "code": "stalled",
+                "explanation": "Progression bloquee selon le controleur natif",
+                "penetration_m": 0.0,
+                "position": [
+                  49.47332000732422,
+                  -23.74557876586914,
+                  0.20000001788139343
+                ],
+                "seconds": 7.48333372361958,
+                "step": 449
+              }
+            },
+            {
+              "name": "Agent 51",
+              "failure": {
+                "code": "stalled",
+                "explanation": "Progression bloquee selon le controleur natif",
+                "penetration_m": 0.0,
+                "position": [
+                  49.80464553833008,
+                  -24.246315002441406,
+                  0.20000001788139343
+                ],
+                "seconds": 7.48333372361958,
+                "step": 449
+              }
+            }
+          ],
+          "wall_seconds": 6.64100000000326,
+          "passed": false
+        },
+        {
+          "case": "flight64",
+          "order": "reverse",
+          "transform": "quarter-turn",
+          "title": "Vol, altitudes vari\u00e9es \u00b7 64 \u00b7 rotation 90\u00b0, translation (48, \u221224)",
+          "agents": 64,
+          "scene_sha256": "77d140748a4d64c614c4d99d53da7473cf99276c52ca54ae73bc9265918eec5f",
+          "navigation_passed": true,
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 0.00037072188223641334,
+          "closest_pair": {
+            "agents": [
+              49,
+              50
+            ],
+            "step": 269,
+            "fraction": 0.4424146706144505
+          },
+          "returncode": 3,
+          "navigation": "succeeded",
+          "physics": "not_simulated",
+          "arrived": 64,
+          "steps": 316,
+          "simulation_s": 5.266666941344738,
+          "build_ms": 95.2317,
+          "last_step_ms": 0.9567,
+          "failures": [],
+          "wall_seconds": 10.438000000023749,
+          "passed": true
+        },
+        {
+          "case": "ring64",
+          "order": "shuffle-19",
+          "transform": "quarter-turn",
+          "title": "Cercle \u00b7 64 agents \u00b7 rotation 90\u00b0, translation (48, \u221224)",
+          "agents": 64,
+          "scene_sha256": "aa5b744f65355e43df643529cfe7c68c5f9de83cf253d10d662b030ffaa51cdc",
+          "navigation_passed": true,
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 0.0004830320498437901,
+          "closest_pair": {
+            "agents": [
+              29,
+              37
+            ],
+            "step": 219,
+            "fraction": 0.2640996217494359
+          },
+          "returncode": 3,
+          "navigation": "succeeded",
+          "physics": "not_simulated",
+          "arrived": 64,
+          "steps": 253,
+          "simulation_s": 4.216666886582971,
+          "build_ms": 24.6702,
+          "last_step_ms": 0.7457,
+          "failures": [],
+          "wall_seconds": 3.4369999999762513,
+          "passed": true
+        },
+        {
+          "case": "ellipse128",
+          "order": "shuffle-19",
+          "transform": "quarter-turn",
+          "title": "Ellipse \u00b7 128 agents \u00b7 rotation 90\u00b0, translation (48, \u221224)",
+          "agents": 128,
+          "scene_sha256": "e338dc1f1f1632d7657170a95c07fa8f33266fcb460b0639cb895ba74f792ac1",
+          "navigation_passed": true,
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 0.0003558385091916305,
+          "closest_pair": {
+            "agents": [
+              42,
+              46
+            ],
+            "step": 211,
+            "fraction": 0.6835598987320072
+          },
+          "returncode": 3,
+          "navigation": "succeeded",
+          "physics": "not_simulated",
+          "arrived": 128,
+          "steps": 415,
+          "simulation_s": 6.916667027398944,
+          "build_ms": 41.23,
+          "last_step_ms": 2.5122,
+          "failures": [],
+          "wall_seconds": 13.23399999999674,
+          "passed": true
+        },
+        {
+          "case": "mixed128",
+          "order": "shuffle-19",
+          "transform": "quarter-turn",
+          "title": "Corps et vitesses mixtes \u00b7 128 \u00b7 rotation 90\u00b0, translation (48, \u221224)",
+          "agents": 128,
+          "scene_sha256": "f9261b44d69088e2b03a9b86ad3c06cfdb67878a3a0bdfa989d19eb2623c462e",
+          "navigation_passed": true,
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 0.00040745309783507544,
+          "closest_pair": {
+            "agents": [
+              10,
+              83
+            ],
+            "step": 401,
+            "fraction": 1.0
+          },
+          "returncode": 3,
+          "navigation": "succeeded",
+          "physics": "not_simulated",
+          "arrived": 128,
+          "steps": 436,
+          "simulation_s": 7.266667045652866,
+          "build_ms": 40.022,
+          "last_step_ms": 2.5966,
+          "failures": [],
+          "wall_seconds": 11.954000000027008,
+          "passed": true
+        },
+        {
+          "case": "translated96",
+          "order": "shuffle-19",
+          "transform": "quarter-turn",
+          "title": "Destination d\u00e9centr\u00e9e \u00b7 96 \u00b7 rotation 90\u00b0, translation (48, \u221224)",
+          "agents": 96,
+          "scene_sha256": "42f89bb4bb3b28565cfde85fc677f35607fb37aad305690edfc3a364f70906d9",
+          "navigation_passed": true,
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 0.0004058447081576322,
+          "closest_pair": {
+            "agents": [
+              54,
+              58
+            ],
+            "step": 182,
+            "fraction": 0.42707856701814784
+          },
+          "returncode": 3,
+          "navigation": "succeeded",
+          "physics": "not_simulated",
+          "arrived": 96,
+          "steps": 224,
+          "simulation_s": 3.7333335280418396,
+          "build_ms": 30.4735,
+          "last_step_ms": 1.3845,
+          "failures": [],
+          "wall_seconds": 5.187999999965541,
+          "passed": true
+        },
+        {
+          "case": "two-goals128",
+          "order": "shuffle-19",
+          "transform": "quarter-turn",
+          "title": "Deux destinations \u00b7 128 \u00b7 rotation 90\u00b0, translation (48, \u221224)",
+          "agents": 128,
+          "scene_sha256": "bb446488ffc4678182f8c61ed1f792bf323c7e6794ffb794e088b78be9e2e2cd",
+          "navigation_passed": true,
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 0.0005241704062912689,
+          "closest_pair": {
+            "agents": [
+              29,
+              51
+            ],
+            "step": 144,
+            "fraction": 1.0
+          },
+          "returncode": 3,
+          "navigation": "succeeded",
+          "physics": "not_simulated",
+          "arrived": 128,
+          "steps": 188,
+          "simulation_s": 3.133333496749401,
+          "build_ms": 31.1383,
+          "last_step_ms": 2.5551,
+          "failures": [],
+          "wall_seconds": 5.422000000020489,
+          "passed": true
+        },
+        {
+          "case": "doorway64",
+          "order": "shuffle-19",
+          "transform": "quarter-turn",
+          "title": "Passage de 6 m \u00b7 64 \u00b7 rotation 90\u00b0, translation (48, \u221224)",
+          "agents": 64,
+          "scene_sha256": "8e0864c8d82ef8093b9aa0bee6b7abcb61501f841704c3c82042ccd2facd46fd",
+          "navigation_passed": false,
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 0.000438129352953065,
+          "closest_pair": {
+            "agents": [
+              0,
+              19
+            ],
+            "step": 299,
+            "fraction": 0.35768352356339905
+          },
+          "returncode": 1,
+          "navigation": "failed",
+          "physics": "not_simulated",
+          "arrived": 0,
+          "steps": 396,
+          "simulation_s": 6.600000344216824,
+          "build_ms": 37.5052,
+          "last_step_ms": 16.5619,
+          "failures": [
+            {
+              "name": "Agent 25",
+              "failure": {
+                "code": "stalled",
+                "explanation": "Progression bloquee selon le controleur natif",
+                "penetration_m": 0.0,
+                "position": [
+                  50.86460494995117,
+                  -27.802265167236328,
+                  0.20000001788139343
+                ],
+                "seconds": 6.600000344216824,
+                "step": 396
+              }
+            }
+          ],
+          "wall_seconds": 6.25,
+          "passed": false
+        },
+        {
+          "case": "island64",
+          "order": "shuffle-19",
+          "transform": "quarter-turn",
+          "title": "Contournement du vide \u00b7 64 \u00b7 rotation 90\u00b0, translation (48, \u221224)",
+          "agents": 64,
+          "scene_sha256": "1ab2f8fc960d8f3edbc2782a284bc210bdccfb52a171c681e303660ff8d9b8b7",
+          "navigation_passed": false,
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 0.00042631742533016936,
+          "closest_pair": {
+            "agents": [
+              25,
+              42
+            ],
+            "step": 274,
+            "fraction": 0.2397257912250514
+          },
+          "returncode": 1,
+          "navigation": "failed",
+          "physics": "not_simulated",
+          "arrived": 0,
+          "steps": 281,
+          "simulation_s": 4.683333577588201,
+          "build_ms": 94.0362,
+          "last_step_ms": 19.6338,
+          "failures": [
+            {
+              "name": "Agent 54",
+              "failure": {
+                "code": "stalled",
+                "explanation": "Progression bloquee selon le controleur natif",
+                "penetration_m": 0.0,
+                "position": [
+                  45.00028610229492,
+                  -28.701526641845703,
+                  0.20000001788139343
+                ],
+                "seconds": 4.683333577588201,
+                "step": 281
+              }
+            }
+          ],
+          "wall_seconds": 4.8439999999827705,
+          "passed": false
+        },
+        {
+          "case": "counterflow64",
+          "order": "shuffle-19",
+          "transform": "quarter-turn",
+          "title": "Flux oppos\u00e9s \u00b7 64 \u00b7 rotation 90\u00b0, translation (48, \u221224)",
+          "agents": 64,
+          "scene_sha256": "c09ce5232e163faa5f6b38a3799f94c41199967594659375945e42e60c737a5f",
+          "navigation_passed": false,
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 0.0003980125836268167,
+          "closest_pair": {
+            "agents": [
+              36,
+              38
+            ],
+            "step": 447,
+            "fraction": 1.0
+          },
+          "returncode": 1,
+          "navigation": "failed",
+          "physics": "not_simulated",
+          "arrived": 0,
+          "steps": 449,
+          "simulation_s": 7.48333372361958,
+          "build_ms": 33.5484,
+          "last_step_ms": 15.417,
+          "failures": [
+            {
+              "name": "Agent 56",
+              "failure": {
+                "code": "stalled",
+                "explanation": "Progression bloquee selon le controleur natif",
+                "penetration_m": 0.0,
+                "position": [
+                  48.24123001098633,
+                  -23.732824325561523,
+                  0.20000001788139343
+                ],
+                "seconds": 7.48333372361958,
+                "step": 449
+              }
+            },
+            {
+              "name": "Agent 52",
+              "failure": {
+                "code": "stalled",
+                "explanation": "Progression bloquee selon le controleur natif",
+                "penetration_m": 0.0,
+                "position": [
+                  49.46097946166992,
+                  -23.73021697998047,
+                  0.20000001788139343
+                ],
+                "seconds": 7.48333372361958,
+                "step": 449
+              }
+            },
+            {
+              "name": "Agent 54",
+              "failure": {
+                "code": "stalled",
+                "explanation": "Progression bloquee selon le controleur natif",
+                "penetration_m": 0.0,
+                "position": [
+                  48.84067916870117,
+                  -23.69801902770996,
+                  0.20000001788139343
+                ],
+                "seconds": 7.48333372361958,
+                "step": 449
+              }
+            },
+            {
+              "name": "Agent 60",
+              "failure": {
+                "code": "stalled",
+                "explanation": "Progression bloquee selon le controleur natif",
+                "penetration_m": 0.0,
+                "position": [
+                  46.865013122558594,
+                  -23.73383140563965,
+                  0.20000001788139343
+                ],
+                "seconds": 7.48333372361958,
+                "step": 449
+              }
+            },
+            {
+              "name": "Agent 62",
+              "failure": {
+                "code": "stalled",
+                "explanation": "Progression bloquee selon le controleur natif",
+                "penetration_m": 0.0,
+                "position": [
+                  46.26472091674805,
+                  -23.75798225402832,
+                  0.20000001788139343
+                ],
+                "seconds": 7.48333372361958,
+                "step": 449
+              }
+            },
+            {
+              "name": "Agent 61",
+              "failure": {
+                "code": "stalled",
+                "explanation": "Progression bloquee selon le controleur natif",
+                "penetration_m": 0.0,
+                "position": [
+                  46.58263397216797,
+                  -24.267330169677734,
+                  0.20000001788139343
+                ],
+                "seconds": 7.48333372361958,
+                "step": 449
+              }
+            },
+            {
+              "name": "Agent 58",
+              "failure": {
+                "code": "stalled",
+                "explanation": "Progression bloquee selon le controleur natif",
+                "penetration_m": 0.0,
+                "position": [
+                  47.53246307373047,
+                  -23.75548553466797,
+                  0.20000001788139343
+                ],
+                "seconds": 7.48333372361958,
+                "step": 449
+              }
+            },
+            {
+              "name": "Agent 51",
+              "failure": {
+                "code": "stalled",
+                "explanation": "Progression bloquee selon le controleur natif",
+                "penetration_m": 0.0,
+                "position": [
+                  49.7744255065918,
+                  -24.242408752441406,
+                  0.20000001788139343
+                ],
+                "seconds": 7.48333372361958,
+                "step": 449
+              }
+            }
+          ],
+          "wall_seconds": 6.953000000037719,
+          "passed": false
+        },
+        {
+          "case": "flight64",
+          "order": "shuffle-19",
+          "transform": "quarter-turn",
+          "title": "Vol, altitudes vari\u00e9es \u00b7 64 \u00b7 rotation 90\u00b0, translation (48, \u221224)",
+          "agents": 64,
+          "scene_sha256": "e5b315d4e439643835e848f85c76ca24a279b428be3721a36387d07fff2a7b69",
+          "navigation_passed": true,
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 0.00037072188223641334,
+          "closest_pair": {
+            "agents": [
+              21,
+              28
+            ],
+            "step": 269,
+            "fraction": 0.4424146706144505
+          },
+          "returncode": 3,
+          "navigation": "succeeded",
+          "physics": "not_simulated",
+          "arrived": 64,
+          "steps": 316,
+          "simulation_s": 5.266666941344738,
+          "build_ms": 98.5338,
+          "last_step_ms": 0.967,
+          "failures": [],
+          "wall_seconds": 10.375,
+          "passed": true
+        }
+      ]
+    }
+  },
+  "formations": {
+    "historical": [
+      {
+        "case": "16-ground-edited-out",
+        "navigation": "succeeded",
+        "arrived": 16,
+        "agents": 16,
+        "simulation_s": 27.616668106988072,
+        "moving_formation": {
+          "checks": 144371,
+          "enabled": true,
+          "failed_agent": 0,
+          "failed_frame": 0,
+          "failure": 0,
+          "frames": [
+            {
+              "columns": 4,
+              "measured_width": 6.400000095367432,
+              "narrowed": false,
+              "origin": [
+                -4.11521577835083,
+                -19.79127311706543,
+                10.047294616699219
+              ],
+              "seconds": 0.0,
+              "selected_width": 4.044531345367432
+            },
+            {
+              "columns": 4,
+              "measured_width": 5.860937595367432,
+              "narrowed": false,
+              "origin": [
+                -3.11521577835083,
+                -19.79127311706543,
+                10.047294616699219
+              ],
+              "seconds": 4.759385737645366,
+              "selected_width": 2.2398438453674316
+            },
+            {
+              "columns": 3,
+              "measured_width": 4.044531345367432,
+              "narrowed": true,
+              "origin": [
+                -2.11521577835083,
+                -19.79127311706543,
+                10.047294616699219
+              ],
+              "seconds": 11.428656226400951,
+              "selected_width": 1.513281226158142
+            },
+            {
+              "columns": 3,
+              "measured_width": 2.2398438453674316,
+              "narrowed": true,
+              "origin": [
+                -1.11521577835083,
+                -19.79127311706543,
+                10.047294616699219
+              ],
+              "seconds": 14.42641423184346,
+              "selected_width": 1.513281226158142
+            },
+            {
+              "columns": 3,
+              "measured_width": 1.513281226158142,
+              "narrowed": true,
+              "origin": [
+                -0.11521577835083008,
+                -19.79127311706543,
+                10.047294616699219
+              ],
+              "seconds": 15.167179438343275,
+              "selected_width": 1.513281226158142
+            },
+            {
+              "columns": 3,
+              "measured_width": 2.0757813453674316,
+              "narrowed": true,
+              "origin": [
+                0.8847842216491699,
+                -19.79127311706543,
+                10.047294616699219
+              ],
+              "seconds": 15.907943872279931,
+              "selected_width": 1.513281226158142
+            },
+            {
+              "columns": 3,
+              "measured_width": 3.9742188453674316,
+              "narrowed": true,
+              "origin": [
+                1.88478422164917,
+                -19.79127311706543,
+                10.047294616699219
+              ],
+              "seconds": 16.64870837535177,
+              "selected_width": 1.513281226158142
+            },
+            {
+              "columns": 3,
+              "measured_width": 5.872656345367432,
+              "narrowed": true,
+              "origin": [
+                2.88478422164917,
+                -19.79127311706543,
+                10.047294616699219
+              ],
+              "seconds": 19.646489456733708,
+              "selected_width": 1.513281226158142
+            },
+            {
+              "columns": 4,
+              "measured_width": 6.400000095367432,
+              "narrowed": false,
+              "origin": [
+                3.88478422164917,
+                -19.79127311706543,
+                10.047294616699219
+              ],
+              "seconds": 27.58333477191627,
+              "selected_width": 2.0757813453674316
+            }
+          ],
+          "legs": 1,
+          "restoration": {
+            "attempted": false,
+            "failure": 0,
+            "status": 0
+          },
+          "status": 0,
+          "steps": 3133
+        },
+        "used_bytes": 1430272
+      },
+      {
+        "case": "16-ground-edited-return",
+        "navigation": "succeeded",
+        "arrived": 16,
+        "agents": 16,
+        "simulation_s": 29.46666820347309,
+        "moving_formation": {
+          "checks": 154233,
+          "enabled": true,
+          "failed_agent": 0,
+          "failed_frame": 0,
+          "failure": 0,
+          "frames": [
+            {
+              "columns": 3,
+              "measured_width": 6.400000095367432,
+              "narrowed": true,
+              "origin": [
+                3.884783983230591,
+                -19.79127311706543,
+                10.047294616699219
+              ],
+              "seconds": 7.466667056083679,
+              "selected_width": 1.513281226158142
+            },
+            {
+              "columns": 3,
+              "measured_width": 5.872656345367432,
+              "narrowed": true,
+              "origin": [
+                2.884783983230591,
+                -19.79127311706543,
+                10.047294616699219
+              ],
+              "seconds": 8.355008576947379,
+              "selected_width": 1.513281226158142
+            },
+            {
+              "columns": 3,
+              "measured_width": 3.9742188453674316,
+              "narrowed": true,
+              "origin": [
+                1.8847839832305908,
+                -19.79127311706543,
+                10.047294616699219
+              ],
+              "seconds": 9.095741745359119,
+              "selected_width": 1.513281226158142
+            },
+            {
+              "columns": 3,
+              "measured_width": 2.0757813453674316,
+              "narrowed": true,
+              "origin": [
+                0.8847839832305908,
+                -19.79127311706543,
+                10.047294616699219
+              ],
+              "seconds": 9.836474863851969,
+              "selected_width": 1.513281226158142
+            },
+            {
+              "columns": 3,
+              "measured_width": 1.513281226158142,
+              "narrowed": true,
+              "origin": [
+                -0.11521601676940918,
+                -19.79127311706543,
+                10.047294616699219
+              ],
+              "seconds": 10.577208109998104,
+              "selected_width": 1.513281226158142
+            },
+            {
+              "columns": 3,
+              "measured_width": 2.2398438453674316,
+              "narrowed": true,
+              "origin": [
+                -1.1152160167694092,
+                -19.79127311706543,
+                10.047294616699219
+              ],
+              "seconds": 14.616518136230273,
+              "selected_width": 1.513281226158142
+            },
+            {
+              "columns": 4,
+              "measured_width": 4.044531345367432,
+              "narrowed": false,
+              "origin": [
+                -2.115216016769409,
+                -19.79127311706543,
+                10.047294616699219
+              ],
+              "seconds": 21.95451116324641,
+              "selected_width": 2.2398438453674316
+            },
+            {
+              "columns": 4,
+              "measured_width": 5.860937595367432,
+              "narrowed": false,
+              "origin": [
+                -3.115216016769409,
+                -19.79127311706543,
+                10.047294616699219
+              ],
+              "seconds": 26.166180523956225,
+              "selected_width": 4.044531345367432
+            },
+            {
+              "columns": 4,
+              "measured_width": 6.400000095367432,
+              "narrowed": false,
+              "origin": [
+                -4.115216255187988,
+                -19.79127311706543,
+                10.047294616699219
+              ],
+              "seconds": 29.43333486840129,
+              "selected_width": 5.860937595367432
+            }
+          ],
+          "legs": 2,
+          "restoration": {
+            "attempted": false,
+            "failure": 0,
+            "status": 0
+          },
+          "status": 0,
+          "steps": 1768
+        },
+        "used_bytes": 1472896
+      },
+      {
+        "case": "16-volume-edited-out-coarse",
+        "navigation": "succeeded",
+        "arrived": 16,
+        "agents": 16,
+        "simulation_s": 75.33333726227283,
+        "moving_formation": {
+          "checks": 373225,
+          "enabled": true,
+          "failed_agent": 0,
+          "failed_frame": 0,
+          "failure": 0,
+          "frames": [
+            {
+              "columns": 4,
+              "measured_width": 6.699999809265137,
+              "narrowed": false,
+              "origin": [
+                -4.11521577835083,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 0.0,
+              "selected_width": 6.699999809265137
+            },
+            {
+              "columns": 4,
+              "measured_width": 6.699999809265137,
+              "narrowed": false,
+              "origin": [
+                -3.11521577835083,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 12.371492570145255,
+              "selected_width": 6.699999809265137
+            },
+            {
+              "columns": 1,
+              "measured_width": 6.699999809265137,
+              "narrowed": true,
+              "origin": [
+                -2.11521577835083,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 31.60153123980294,
+              "selected_width": 1.2976562976837158
+            },
+            {
+              "columns": 1,
+              "measured_width": 6.699999809265137,
+              "narrowed": true,
+              "origin": [
+                -1.11521577835083,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 40.068228038481735,
+              "selected_width": 1.2976562976837158
+            },
+            {
+              "columns": 1,
+              "measured_width": 1.2976562976837158,
+              "narrowed": true,
+              "origin": [
+                -0.11521577835083008,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 42.37154383957976,
+              "selected_width": 1.2976562976837158
+            },
+            {
+              "columns": 1,
+              "measured_width": 6.699999809265137,
+              "narrowed": true,
+              "origin": [
+                0.8847842216491699,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 45.195704792712505,
+              "selected_width": 1.2976562976837158
+            },
+            {
+              "columns": 1,
+              "measured_width": 6.699999809265137,
+              "narrowed": true,
+              "origin": [
+                1.88478422164917,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 47.49902000893992,
+              "selected_width": 1.2976562976837158
+            },
+            {
+              "columns": 1,
+              "measured_width": 6.699999809265137,
+              "narrowed": true,
+              "origin": [
+                2.88478422164917,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 48.93263758715325,
+              "selected_width": 1.2976562976837158
+            },
+            {
+              "columns": 4,
+              "measured_width": 6.699999809265137,
+              "narrowed": false,
+              "origin": [
+                3.88478422164917,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 75.33333726227283,
+              "selected_width": 6.699999809265137
+            }
+          ],
+          "legs": 2,
+          "restoration": {
+            "attempted": true,
+            "failure": 0,
+            "status": 0
+          },
+          "status": 0,
+          "steps": 7149
+        },
+        "used_bytes": 4888960
+      },
+      {
+        "case": "16-volume-edited-out",
+        "navigation": "succeeded",
+        "arrived": 16,
+        "agents": 16,
+        "simulation_s": 39.06666870415211,
+        "moving_formation": {
+          "checks": 198438,
+          "enabled": true,
+          "failed_agent": 0,
+          "failed_frame": 0,
+          "failure": 0,
+          "frames": [
+            {
+              "columns": 4,
+              "measured_width": 6.699999809265137,
+              "narrowed": false,
+              "origin": [
+                -4.11521577835083,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 0.0,
+              "selected_width": 6.699999809265137
+            },
+            {
+              "columns": 4,
+              "measured_width": 6.699999809265137,
+              "narrowed": false,
+              "origin": [
+                -3.11521577835083,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 5.293563810896958,
+              "selected_width": 6.699999809265137
+            },
+            {
+              "columns": 2,
+              "measured_width": 6.699999809265137,
+              "narrowed": true,
+              "origin": [
+                -2.11521577835083,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 12.844263852957702,
+              "selected_width": 1.5906250476837158
+            },
+            {
+              "columns": 2,
+              "measured_width": 6.699999809265137,
+              "narrowed": true,
+              "origin": [
+                -1.11521577835083,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 16.189276554621234,
+              "selected_width": 1.5906250476837158
+            },
+            {
+              "columns": 2,
+              "measured_width": 1.5906250476837158,
+              "narrowed": true,
+              "origin": [
+                -0.11521577835083008,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 16.930041134185704,
+              "selected_width": 1.5906250476837158
+            },
+            {
+              "columns": 2,
+              "measured_width": 6.699999809265137,
+              "narrowed": true,
+              "origin": [
+                0.8847842216491699,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 17.670804537055083,
+              "selected_width": 1.5906250476837158
+            },
+            {
+              "columns": 2,
+              "measured_width": 6.699999809265137,
+              "narrowed": true,
+              "origin": [
+                1.88478422164917,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 18.41156911711626,
+              "selected_width": 1.5906250476837158
+            },
+            {
+              "columns": 2,
+              "measured_width": 6.699999809265137,
+              "narrowed": true,
+              "origin": [
+                2.88478422164917,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 19.324522187349558,
+              "selected_width": 1.5906250476837158
+            },
+            {
+              "columns": 4,
+              "measured_width": 6.699999809265137,
+              "narrowed": false,
+              "origin": [
+                3.88478422164917,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 39.06666870415211,
+              "selected_width": 6.699999809265137
+            }
+          ],
+          "legs": 2,
+          "restoration": {
+            "attempted": true,
+            "failure": 0,
+            "status": 0
+          },
+          "status": 0,
+          "steps": 3498
+        },
+        "used_bytes": 2480512
+      },
+      {
+        "case": "16-volume-edited-return",
+        "navigation": "succeeded",
+        "arrived": 16,
+        "agents": 16,
+        "simulation_s": 35.68333519436419,
+        "moving_formation": {
+          "checks": 181661,
+          "enabled": true,
+          "failed_agent": 0,
+          "failed_frame": 0,
+          "failure": 0,
+          "frames": [
+            {
+              "columns": 2,
+              "measured_width": 6.699999809265137,
+              "narrowed": true,
+              "origin": [
+                3.884783983230591,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 16.450000857934356,
+              "selected_width": 1.5906250476837158
+            },
+            {
+              "columns": 2,
+              "measured_width": 6.699999809265137,
+              "narrowed": true,
+              "origin": [
+                2.884783983230591,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 17.33834282185927,
+              "selected_width": 1.5906250476837158
+            },
+            {
+              "columns": 2,
+              "measured_width": 6.699999809265137,
+              "narrowed": true,
+              "origin": [
+                1.8847839832305908,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 18.079076653869425,
+              "selected_width": 1.5906250476837158
+            },
+            {
+              "columns": 2,
+              "measured_width": 6.699999809265137,
+              "narrowed": true,
+              "origin": [
+                0.8847839832305908,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 18.81981079060834,
+              "selected_width": 1.5906250476837158
+            },
+            {
+              "columns": 2,
+              "measured_width": 1.5906250476837158,
+              "narrowed": true,
+              "origin": [
+                -0.11521601676940918,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 19.560544716247463,
+              "selected_width": 1.5906250476837158
+            },
+            {
+              "columns": 2,
+              "measured_width": 6.699999809265137,
+              "narrowed": true,
+              "origin": [
+                -1.1152160167694092,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 22.905419079000193,
+              "selected_width": 1.5906250476837158
+            },
+            {
+              "columns": 4,
+              "measured_width": 6.699999809265137,
+              "narrowed": false,
+              "origin": [
+                -2.115216016769409,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 28.854450430332193,
+              "selected_width": 6.699999809265137
+            },
+            {
+              "columns": 4,
+              "measured_width": 6.699999809265137,
+              "narrowed": false,
+              "origin": [
+                -3.115216016769409,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 32.37168377291491,
+              "selected_width": 6.699999809265137
+            },
+            {
+              "columns": 4,
+              "measured_width": 6.699999809265137,
+              "narrowed": false,
+              "origin": [
+                -4.115216255187988,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 35.65000185929239,
+              "selected_width": 6.699999809265137
+            }
+          ],
+          "legs": 2,
+          "restoration": {
+            "attempted": false,
+            "failure": 0,
+            "status": 0
+          },
+          "status": 0,
+          "steps": 2141
+        },
+        "used_bytes": 2402560
+      },
+      {
+        "case": "8-ground-edited-out",
+        "navigation": "succeeded",
+        "arrived": 8,
+        "agents": 8,
+        "simulation_s": 21.300001110881567,
+        "moving_formation": {
+          "checks": 51853,
+          "enabled": true,
+          "failed_agent": 0,
+          "failed_frame": 0,
+          "failure": 0,
+          "frames": [
+            {
+              "columns": 4,
+              "measured_width": 6.400000095367432,
+              "narrowed": false,
+              "origin": [
+                -4.11521577835083,
+                -19.79127311706543,
+                10.047294616699219
+              ],
+              "seconds": 0.0,
+              "selected_width": 4.044531345367432
+            },
+            {
+              "columns": 4,
+              "measured_width": 5.860937595367432,
+              "narrowed": false,
+              "origin": [
+                -3.11521577835083,
+                -19.79127311706543,
+                10.047294616699219
+              ],
+              "seconds": 2.4508234188390006,
+              "selected_width": 2.2398438453674316
+            },
+            {
+              "columns": 3,
+              "measured_width": 4.044531345367432,
+              "narrowed": true,
+              "origin": [
+                -2.11521577835083,
+                -19.79127311706543,
+                10.047294616699219
+              ],
+              "seconds": 6.316520926969579,
+              "selected_width": 1.513281226158142
+            },
+            {
+              "columns": 3,
+              "measured_width": 2.2398438453674316,
+              "narrowed": true,
+              "origin": [
+                -1.11521577835083,
+                -19.79127311706543,
+                10.047294616699219
+              ],
+              "seconds": 8.619735658701359,
+              "selected_width": 1.513281226158142
+            },
+            {
+              "columns": 3,
+              "measured_width": 1.513281226158142,
+              "narrowed": true,
+              "origin": [
+                -0.11521577835083008,
+                -19.79127311706543,
+                10.047294616699219
+              ],
+              "seconds": 9.36046856683947,
+              "selected_width": 1.513281226158142
+            },
+            {
+              "columns": 3,
+              "measured_width": 2.0757813453674316,
+              "narrowed": true,
+              "origin": [
+                0.8847842216491699,
+                -19.79127311706543,
+                10.047294616699219
+              ],
+              "seconds": 10.101200887002566,
+              "selected_width": 1.513281226158142
+            },
+            {
+              "columns": 3,
+              "measured_width": 3.9742188453674316,
+              "narrowed": true,
+              "origin": [
+                1.88478422164917,
+                -19.79127311706543,
+                10.047294616699219
+              ],
+              "seconds": 12.404432570172027,
+              "selected_width": 1.513281226158142
+            },
+            {
+              "columns": 4,
+              "measured_width": 5.872656345367432,
+              "narrowed": false,
+              "origin": [
+                2.88478422164917,
+                -19.79127311706543,
+                10.047294616699219
+              ],
+              "seconds": 16.270294094026482,
+              "selected_width": 2.0757813453674316
+            },
+            {
+              "columns": 4,
+              "measured_width": 6.400000095367432,
+              "narrowed": false,
+              "origin": [
+                3.88478422164917,
+                -19.79127311706543,
+                10.047294616699219
+              ],
+              "seconds": 21.266667775809765,
+              "selected_width": 3.9742188453674316
+            }
+          ],
+          "legs": 1,
+          "restoration": {
+            "attempted": false,
+            "failure": 0,
+            "status": 0
+          },
+          "status": 0,
+          "steps": 1278
+        },
+        "used_bytes": 642944
+      },
+      {
+        "case": "8-ground-edited-return",
+        "navigation": "succeeded",
+        "arrived": 8,
+        "agents": 8,
+        "simulation_s": 19.750001030042768,
+        "moving_formation": {
+          "checks": 48327,
+          "enabled": true,
+          "failed_agent": 0,
+          "failed_frame": 0,
+          "failure": 0,
+          "frames": [
+            {
+              "columns": 4,
+              "measured_width": 6.400000095367432,
+              "narrowed": false,
+              "origin": [
+                3.884783983230591,
+                -19.79127311706543,
+                10.047294616699219
+              ],
+              "seconds": 0.0,
+              "selected_width": 2.0757813453674316
+            },
+            {
+              "columns": 3,
+              "measured_width": 5.872656345367432,
+              "narrowed": true,
+              "origin": [
+                2.884783983230591,
+                -19.79127311706543,
+                10.047294616699219
+              ],
+              "seconds": 4.013309268850809,
+              "selected_width": 1.513281226158142
+            },
+            {
+              "columns": 3,
+              "measured_width": 3.9742188453674316,
+              "narrowed": true,
+              "origin": [
+                1.8847839832305908,
+                -19.79127311706543,
+                10.047294616699219
+              ],
+              "seconds": 6.316525774814274,
+              "selected_width": 1.513281226158142
+            },
+            {
+              "columns": 3,
+              "measured_width": 2.0757813453674316,
+              "narrowed": true,
+              "origin": [
+                0.8847839832305908,
+                -19.79127311706543,
+                10.047294616699219
+              ],
+              "seconds": 7.057258959617293,
+              "selected_width": 1.513281226158142
+            },
+            {
+              "columns": 3,
+              "measured_width": 1.513281226158142,
+              "narrowed": true,
+              "origin": [
+                -0.11521601676940918,
+                -19.79127311706543,
+                10.047294616699219
+              ],
+              "seconds": 7.797992144420312,
+              "selected_width": 1.513281226158142
+            },
+            {
+              "columns": 3,
+              "measured_width": 2.2398438453674316,
+              "narrowed": true,
+              "origin": [
+                -1.1152160167694092,
+                -19.79127311706543,
+                10.047294616699219
+              ],
+              "seconds": 10.101208664167352,
+              "selected_width": 1.513281226158142
+            },
+            {
+              "columns": 4,
+              "measured_width": 4.044531345367432,
+              "narrowed": false,
+              "origin": [
+                -2.115216016769409,
+                -19.79127311706543,
+                10.047294616699219
+              ],
+              "seconds": 13.966992063899383,
+              "selected_width": 2.2398438453674316
+            },
+            {
+              "columns": 4,
+              "measured_width": 5.860937595367432,
+              "narrowed": false,
+              "origin": [
+                -3.115216016769409,
+                -19.79127311706543,
+                10.047294616699219
+              ],
+              "seconds": 16.442517443728565,
+              "selected_width": 4.044531345367432
+            },
+            {
+              "columns": 4,
+              "measured_width": 6.400000095367432,
+              "narrowed": false,
+              "origin": [
+                -4.115216255187988,
+                -19.79127311706543,
+                10.047294616699219
+              ],
+              "seconds": 19.716667694970965,
+              "selected_width": 5.860937595367432
+            }
+          ],
+          "legs": 1,
+          "restoration": {
+            "attempted": false,
+            "failure": 0,
+            "status": 0
+          },
+          "status": 0,
+          "steps": 1185
+        },
+        "used_bytes": 625088
+      },
+      {
+        "case": "8-volume-edited-out",
+        "navigation": "succeeded",
+        "arrived": 8,
+        "agents": 8,
+        "simulation_s": 19.750001030042768,
+        "moving_formation": {
+          "checks": 46581,
+          "enabled": true,
+          "failed_agent": 0,
+          "failed_frame": 0,
+          "failure": 0,
+          "frames": [
+            {
+              "columns": 4,
+              "measured_width": 6.699999809265137,
+              "narrowed": false,
+              "origin": [
+                -4.11521577835083,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 0.0,
+              "selected_width": 6.699999809265137
+            },
+            {
+              "columns": 4,
+              "measured_width": 6.699999809265137,
+              "narrowed": false,
+              "origin": [
+                -3.11521577835083,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 2.4508255959608527,
+              "selected_width": 6.699999809265137
+            },
+            {
+              "columns": 2,
+              "measured_width": 6.699999809265137,
+              "narrowed": true,
+              "origin": [
+                -2.11521577835083,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 6.316526779152591,
+              "selected_width": 1.5906250476837158
+            },
+            {
+              "columns": 2,
+              "measured_width": 6.699999809265137,
+              "narrowed": true,
+              "origin": [
+                -1.11521577835083,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 8.61974374556196,
+              "selected_width": 1.5906250476837158
+            },
+            {
+              "columns": 2,
+              "measured_width": 1.5906250476837158,
+              "narrowed": true,
+              "origin": [
+                -0.11521577835083008,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 9.360476707840961,
+              "selected_width": 1.5906250476837158
+            },
+            {
+              "columns": 2,
+              "measured_width": 6.699999809265137,
+              "narrowed": true,
+              "origin": [
+                0.8847842216491699,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 10.101210674334101,
+              "selected_width": 1.5906250476837158
+            },
+            {
+              "columns": 2,
+              "measured_width": 6.699999809265137,
+              "narrowed": true,
+              "origin": [
+                1.88478422164917,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 10.841943636737279,
+              "selected_width": 1.5906250476837158
+            },
+            {
+              "columns": 2,
+              "measured_width": 6.699999809265137,
+              "narrowed": true,
+              "origin": [
+                2.88478422164917,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 13.145209056261619,
+              "selected_width": 1.5906250476837158
+            },
+            {
+              "columns": 4,
+              "measured_width": 6.699999809265137,
+              "narrowed": false,
+              "origin": [
+                3.88478422164917,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 19.716667694970965,
+              "selected_width": 6.699999809265137
+            }
+          ],
+          "legs": 1,
+          "restoration": {
+            "attempted": false,
+            "failure": 0,
+            "status": 0
+          },
+          "status": 0,
+          "steps": 1185
+        },
+        "used_bytes": 625088
+      },
+      {
+        "case": "8-volume-edited-return",
+        "navigation": "succeeded",
+        "arrived": 8,
+        "agents": 8,
+        "simulation_s": 21.18333443813026,
+        "moving_formation": {
+          "checks": 49109,
+          "enabled": true,
+          "failed_agent": 0,
+          "failed_frame": 0,
+          "failure": 0,
+          "frames": [
+            {
+              "columns": 2,
+              "measured_width": 6.699999809265137,
+              "narrowed": true,
+              "origin": [
+                3.884783983230591,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 6.1000003181397915,
+              "selected_width": 1.5906250476837158
+            },
+            {
+              "columns": 2,
+              "measured_width": 6.699999809265137,
+              "narrowed": true,
+              "origin": [
+                2.884783983230591,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 6.988342275110831,
+              "selected_width": 1.5906250476837158
+            },
+            {
+              "columns": 2,
+              "measured_width": 6.699999809265137,
+              "narrowed": true,
+              "origin": [
+                1.8847839832305908,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 7.729075921353166,
+              "selected_width": 1.5906250476837158
+            },
+            {
+              "columns": 2,
+              "measured_width": 6.699999809265137,
+              "narrowed": true,
+              "origin": [
+                0.8847839832305908,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 8.469809174453177,
+              "selected_width": 1.5906250476837158
+            },
+            {
+              "columns": 2,
+              "measured_width": 1.5906250476837158,
+              "narrowed": true,
+              "origin": [
+                -0.11521601676940918,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 9.210542790644835,
+              "selected_width": 1.5906250476837158
+            },
+            {
+              "columns": 2,
+              "measured_width": 6.699999809265137,
+              "narrowed": true,
+              "origin": [
+                -1.1152160167694092,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 11.513760733080314,
+              "selected_width": 1.5906250476837158
+            },
+            {
+              "columns": 4,
+              "measured_width": 6.699999809265137,
+              "narrowed": false,
+              "origin": [
+                -2.115216016769409,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 15.379463196219778,
+              "selected_width": 6.699999809265137
+            },
+            {
+              "columns": 4,
+              "measured_width": 6.699999809265137,
+              "narrowed": false,
+              "origin": [
+                -3.115216016769409,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 17.854953030134226,
+              "selected_width": 6.699999809265137
+            },
+            {
+              "columns": 4,
+              "measured_width": 6.699999809265137,
+              "narrowed": false,
+              "origin": [
+                -4.115216255187988,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 21.150001103058457,
+              "selected_width": 6.699999809265137
+            }
+          ],
+          "legs": 2,
+          "restoration": {
+            "attempted": false,
+            "failure": 0,
+            "status": 0
+          },
+          "status": 0,
+          "steps": 1271
+        },
+        "used_bytes": 641600
+      }
+    ],
+    "volume-large": [
+      {
+        "case": "24-volume-edited-out",
+        "navigation": "succeeded",
+        "arrived": 24,
+        "agents": 24,
+        "simulation_s": 47.616669150069356,
+        "moving_formation": {
+          "checks": 667624,
+          "enabled": true,
+          "failed_agent": 0,
+          "failed_frame": 0,
+          "failure": 0,
+          "frames": [
+            {
+              "columns": 4,
+              "measured_width": 6.699999809265137,
+              "narrowed": false,
+              "origin": [
+                -4.11521577835083,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 0.0,
+              "selected_width": 6.699999809265137
+            },
+            {
+              "columns": 4,
+              "measured_width": 6.699999809265137,
+              "narrowed": false,
+              "origin": [
+                -3.11521577835083,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 4.918213576159079,
+              "selected_width": 6.699999809265137
+            },
+            {
+              "columns": 2,
+              "measured_width": 6.699999809265137,
+              "narrowed": true,
+              "origin": [
+                -2.11521577835083,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 11.938866257459368,
+              "selected_width": 1.5906250476837158
+            },
+            {
+              "columns": 2,
+              "measured_width": 6.699999809265137,
+              "narrowed": true,
+              "origin": [
+                -1.11521577835083,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 15.56073850983255,
+              "selected_width": 1.5906250476837158
+            },
+            {
+              "columns": 2,
+              "measured_width": 1.5906250476837158,
+              "narrowed": true,
+              "origin": [
+                -0.11521577835083008,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 16.751979390386612,
+              "selected_width": 1.5906250476837158
+            },
+            {
+              "columns": 2,
+              "measured_width": 6.699999809265137,
+              "narrowed": true,
+              "origin": [
+                0.8847842216491699,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 17.422372759058597,
+              "selected_width": 1.5906250476837158
+            },
+            {
+              "columns": 2,
+              "measured_width": 6.699999809265137,
+              "narrowed": true,
+              "origin": [
+                1.88478422164917,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 18.09276481158545,
+              "selected_width": 1.5906250476837158
+            },
+            {
+              "columns": 2,
+              "measured_width": 6.699999809265137,
+              "narrowed": true,
+              "origin": [
+                2.88478422164917,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 18.7631568641123,
+              "selected_width": 1.5906250476837158
+            },
+            {
+              "columns": 2,
+              "measured_width": 6.699999809265137,
+              "narrowed": true,
+              "origin": [
+                3.88478422164917,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 19.61403888239164,
+              "selected_width": 1.5906250476837158
+            },
+            {
+              "columns": 2,
+              "measured_width": 6.699999809265137,
+              "narrowed": true,
+              "origin": [
+                4.88478422164917,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 20.929553521475697,
+              "selected_width": 1.5906250476837158
+            },
+            {
+              "columns": 4,
+              "measured_width": 6.699999809265137,
+              "narrowed": false,
+              "origin": [
+                4.934784412384033,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 47.616669150069356,
+              "selected_width": 6.699999809265137
+            }
+          ],
+          "legs": 2,
+          "restoration": {
+            "attempted": true,
+            "failure": 0,
+            "status": 0
+          },
+          "status": 0,
+          "steps": 6941
+        },
+        "used_bytes": 4016448
+      },
+      {
+        "case": "24-volume-edited-return",
+        "navigation": "succeeded",
+        "arrived": 24,
+        "agents": 24,
+        "simulation_s": 53.28333611227572,
+        "moving_formation": {
+          "checks": 463995,
+          "enabled": true,
+          "failed_agent": 0,
+          "failed_frame": 0,
+          "failure": 0,
+          "frames": [
+            {
+              "columns": 2,
+              "measured_width": 6.699999809265137,
+              "narrowed": true,
+              "origin": [
+                4.934784412384033,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 22.666667848825455,
+              "selected_width": 1.5906250476837158
+            },
+            {
+              "columns": 2,
+              "measured_width": 6.699999809265137,
+              "narrowed": true,
+              "origin": [
+                4.88478422164917,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 23.942787060137842,
+              "selected_width": 1.5906250476837158
+            },
+            {
+              "columns": 2,
+              "measured_width": 6.699999809265137,
+              "narrowed": true,
+              "origin": [
+                3.88478422164917,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 25.529445637559718,
+              "selected_width": 1.5906250476837158
+            },
+            {
+              "columns": 2,
+              "measured_width": 6.699999809265137,
+              "narrowed": true,
+              "origin": [
+                2.88478422164917,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 26.657956951402294,
+              "selected_width": 1.5906250476837158
+            },
+            {
+              "columns": 2,
+              "measured_width": 6.699999809265137,
+              "narrowed": true,
+              "origin": [
+                1.88478422164917,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 27.328319863216795,
+              "selected_width": 1.5906250476837158
+            },
+            {
+              "columns": 2,
+              "measured_width": 6.699999809265137,
+              "narrowed": true,
+              "origin": [
+                0.8847842216491699,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 27.998683601549082,
+              "selected_width": 1.5906250476837158
+            },
+            {
+              "columns": 2,
+              "measured_width": 1.5906250476837158,
+              "narrowed": true,
+              "origin": [
+                -0.11521577835083008,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 28.849530645807864,
+              "selected_width": 1.5906250476837158
+            },
+            {
+              "columns": 2,
+              "measured_width": 6.699999809265137,
+              "narrowed": true,
+              "origin": [
+                -1.11521577835083,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 35.48980986149601,
+              "selected_width": 1.5906250476837158
+            },
+            {
+              "columns": 4,
+              "measured_width": 6.699999809265137,
+              "narrowed": false,
+              "origin": [
+                -2.11521577835083,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 45.5957935062836,
+              "selected_width": 6.699999809265137
+            },
+            {
+              "columns": 4,
+              "measured_width": 6.699999809265137,
+              "narrowed": false,
+              "origin": [
+                -3.11521577835083,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 50.12876160418972,
+              "selected_width": 6.699999809265137
+            },
+            {
+              "columns": 4,
+              "measured_width": 6.699999809265137,
+              "narrowed": false,
+              "origin": [
+                -4.11521577835083,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 53.25000277720392,
+              "selected_width": 6.699999809265137
+            }
+          ],
+          "legs": 2,
+          "restoration": {
+            "attempted": false,
+            "failure": 0,
+            "status": 0
+          },
+          "status": 0,
+          "steps": 7698
+        },
+        "used_bytes": 4212288
+      },
+      {
+        "case": "32-volume-edited-out",
+        "navigation": "succeeded",
+        "arrived": 32,
+        "agents": 32,
+        "simulation_s": 56.500002946704626,
+        "moving_formation": {
+          "checks": 662919,
+          "enabled": true,
+          "failed_agent": 0,
+          "failed_frame": 0,
+          "failure": 0,
+          "frames": [
+            {
+              "columns": 4,
+              "measured_width": 6.699999809265137,
+              "narrowed": false,
+              "origin": [
+                -4.11521577835083,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 0.0,
+              "selected_width": 6.699999809265137
+            },
+            {
+              "columns": 4,
+              "measured_width": 6.699999809265137,
+              "narrowed": false,
+              "origin": [
+                -3.11521577835083,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 8.719124908500943,
+              "selected_width": 6.699999809265137
+            },
+            {
+              "columns": 2,
+              "measured_width": 6.699999809265137,
+              "narrowed": true,
+              "origin": [
+                -2.11521577835083,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 21.960850533787998,
+              "selected_width": 1.5906250476837158
+            },
+            {
+              "columns": 2,
+              "measured_width": 6.699999809265137,
+              "narrowed": true,
+              "origin": [
+                -1.11521577835083,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 28.05342104788078,
+              "selected_width": 1.5906250476837158
+            },
+            {
+              "columns": 2,
+              "measured_width": 1.5906250476837158,
+              "narrowed": true,
+              "origin": [
+                -0.11521577835083008,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 30.326430119213956,
+              "selected_width": 1.5906250476837158
+            },
+            {
+              "columns": 2,
+              "measured_width": 6.699999809265137,
+              "narrowed": true,
+              "origin": [
+                0.8847842216491699,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 33.12028669175005,
+              "selected_width": 1.5906250476837158
+            },
+            {
+              "columns": 2,
+              "measured_width": 6.699999809265137,
+              "narrowed": true,
+              "origin": [
+                1.88478422164917,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 35.39329627270297,
+              "selected_width": 1.5906250476837158
+            },
+            {
+              "columns": 2,
+              "measured_width": 6.699999809265137,
+              "narrowed": true,
+              "origin": [
+                2.88478422164917,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 36.624605866066325,
+              "selected_width": 1.5906250476837158
+            },
+            {
+              "columns": 2,
+              "measured_width": 6.699999809265137,
+              "narrowed": true,
+              "origin": [
+                3.88478422164917,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 37.33506733883513,
+              "selected_width": 1.5906250476837158
+            },
+            {
+              "columns": 2,
+              "measured_width": 6.699999809265137,
+              "narrowed": true,
+              "origin": [
+                4.88478422164917,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 38.046148461523345,
+              "selected_width": 1.5906250476837158
+            },
+            {
+              "columns": 2,
+              "measured_width": 6.699999809265137,
+              "narrowed": true,
+              "origin": [
+                5.88478422164917,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 38.94627471037638,
+              "selected_width": 1.5906250476837158
+            },
+            {
+              "columns": 4,
+              "measured_width": 6.699999809265137,
+              "narrowed": false,
+              "origin": [
+                6.434784889221191,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 56.500002946704626,
+              "selected_width": 6.699999809265137
+            }
+          ],
+          "legs": 2,
+          "restoration": {
+            "attempted": true,
+            "failure": 0,
+            "status": 0
+          },
+          "status": 0,
+          "steps": 5571
+        },
+        "used_bytes": 5763200
+      },
+      {
+        "case": "32-volume-edited-return",
+        "navigation": "succeeded",
+        "arrived": 32,
+        "agents": 32,
+        "simulation_s": 48.350002521649,
+        "moving_formation": {
+          "checks": 603122,
+          "enabled": true,
+          "failed_agent": 0,
+          "failed_frame": 0,
+          "failure": 0,
+          "frames": [
+            {
+              "columns": 2,
+              "measured_width": 6.699999809265137,
+              "narrowed": true,
+              "origin": [
+                6.434784889221191,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 14.366667415946722,
+              "selected_width": 1.5906250476837158
+            },
+            {
+              "columns": 2,
+              "measured_width": 6.699999809265137,
+              "narrowed": true,
+              "origin": [
+                5.88478422164917,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 15.415975588896549,
+              "selected_width": 1.5906250476837158
+            },
+            {
+              "columns": 2,
+              "measured_width": 6.699999809265137,
+              "narrowed": true,
+              "origin": [
+                4.88478422164917,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 16.508944675047747,
+              "selected_width": 1.5906250476837158
+            },
+            {
+              "columns": 2,
+              "measured_width": 6.699999809265137,
+              "narrowed": true,
+              "origin": [
+                3.88478422164917,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 17.410644607801036,
+              "selected_width": 1.5906250476837158
+            },
+            {
+              "columns": 2,
+              "measured_width": 6.699999809265137,
+              "narrowed": true,
+              "origin": [
+                2.88478422164917,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 18.121075697100583,
+              "selected_width": 1.5906250476837158
+            },
+            {
+              "columns": 2,
+              "measured_width": 6.699999809265137,
+              "narrowed": true,
+              "origin": [
+                1.88478422164917,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 19.352333423492762,
+              "selected_width": 1.5906250476837158
+            },
+            {
+              "columns": 2,
+              "measured_width": 6.699999809265137,
+              "narrowed": true,
+              "origin": [
+                0.8847842216491699,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 21.625245734379035,
+              "selected_width": 1.5906250476837158
+            },
+            {
+              "columns": 2,
+              "measured_width": 1.5906250476837158,
+              "narrowed": true,
+              "origin": [
+                -0.11521577835083008,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 24.418985901024634,
+              "selected_width": 1.5906250476837158
+            },
+            {
+              "columns": 2,
+              "measured_width": 6.699999809265137,
+              "narrowed": true,
+              "origin": [
+                -1.11521577835083,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 30.511473500581857,
+              "selected_width": 1.5906250476837158
+            },
+            {
+              "columns": 4,
+              "measured_width": 6.699999809265137,
+              "narrowed": false,
+              "origin": [
+                -2.11521577835083,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 39.90275912696595,
+              "selected_width": 6.699999809265137
+            },
+            {
+              "columns": 4,
+              "measured_width": 6.699999809265137,
+              "narrowed": false,
+              "origin": [
+                -3.11521577835083,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 45.14396802788794,
+              "selected_width": 6.699999809265137
+            },
+            {
+              "columns": 4,
+              "measured_width": 6.699999809265137,
+              "narrowed": false,
+              "origin": [
+                -4.11521577835083,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 48.3166691865772,
+              "selected_width": 6.699999809265137
+            }
+          ],
+          "legs": 2,
+          "restoration": {
+            "attempted": false,
+            "failure": 0,
+            "status": 0
+          },
+          "status": 0,
+          "steps": 4895
+        },
+        "used_bytes": 5387648
+      }
+    ],
+    "diverse": [
+      {
+        "case": "20-ground-edited-out",
+        "navigation": "succeeded",
+        "arrived": 20,
+        "agents": 20,
+        "simulation_s": 31.46666830778122,
+        "moving_formation": {
+          "checks": 211846,
+          "enabled": true,
+          "failed_agent": 0,
+          "failed_frame": 0,
+          "failure": 0,
+          "frames": [
+            {
+              "columns": 4,
+              "measured_width": 6.400000095367432,
+              "narrowed": false,
+              "origin": [
+                -4.11521577835083,
+                -19.79127311706543,
+                10.047294616699219
+              ],
+              "seconds": 0.0,
+              "selected_width": 4.044531345367432
+            },
+            {
+              "columns": 4,
+              "measured_width": 5.860937595367432,
+              "narrowed": false,
+              "origin": [
+                -3.11521577835083,
+                -19.79127311706543,
+                10.047294616699219
+              ],
+              "seconds": 5.293563222797766,
+              "selected_width": 2.2398438453674316
+            },
+            {
+              "columns": 3,
+              "measured_width": 4.044531345367432,
+              "narrowed": true,
+              "origin": [
+                -2.11521577835083,
+                -19.79127311706543,
+                10.047294616699219
+              ],
+              "seconds": 12.844264257275897,
+              "selected_width": 1.513281226158142
+            },
+            {
+              "columns": 3,
+              "measured_width": 2.2398438453674316,
+              "narrowed": true,
+              "origin": [
+                -1.11521577835083,
+                -19.79127311706543,
+                10.047294616699219
+              ],
+              "seconds": 16.189276554621234,
+              "selected_width": 1.513281226158142
+            },
+            {
+              "columns": 3,
+              "measured_width": 1.513281226158142,
+              "narrowed": true,
+              "origin": [
+                -0.11521577835083008,
+                -19.79127311706543,
+                10.047294616699219
+              ],
+              "seconds": 16.93003995699391,
+              "selected_width": 1.513281226158142
+            },
+            {
+              "columns": 3,
+              "measured_width": 2.0757813453674316,
+              "narrowed": true,
+              "origin": [
+                0.8847842216491699,
+                -19.79127311706543,
+                10.047294616699219
+              ],
+              "seconds": 17.670804537055083,
+              "selected_width": 1.513281226158142
+            },
+            {
+              "columns": 3,
+              "measured_width": 3.9742188453674316,
+              "narrowed": true,
+              "origin": [
+                1.88478422164917,
+                -19.79127311706543,
+                10.047294616699219
+              ],
+              "seconds": 18.411567939924463,
+              "selected_width": 1.513281226158142
+            },
+            {
+              "columns": 3,
+              "measured_width": 5.872656345367432,
+              "narrowed": true,
+              "origin": [
+                2.88478422164917,
+                -19.79127311706543,
+                10.047294616699219
+              ],
+              "seconds": 19.324524047014574,
+              "selected_width": 1.513281226158142
+            },
+            {
+              "columns": 4,
+              "measured_width": 6.400000095367432,
+              "narrowed": false,
+              "origin": [
+                3.88478422164917,
+                -19.79127311706543,
+                10.047294616699219
+              ],
+              "seconds": 31.46666830778122,
+              "selected_width": 6.400000095367432
+            }
+          ],
+          "legs": 2,
+          "restoration": {
+            "attempted": true,
+            "failure": 0,
+            "status": 0
+          },
+          "status": 0,
+          "steps": 3042
+        },
+        "used_bytes": 1899584
+      },
+      {
+        "case": "20-ground-edited-return",
+        "navigation": "succeeded",
+        "arrived": 20,
+        "agents": 20,
+        "simulation_s": 32.23333501443267,
+        "moving_formation": {
+          "checks": 216999,
+          "enabled": true,
+          "failed_agent": 0,
+          "failed_frame": 0,
+          "failure": 0,
+          "frames": [
+            {
+              "columns": 3,
+              "measured_width": 6.400000095367432,
+              "narrowed": true,
+              "origin": [
+                3.884783983230591,
+                -19.79127311706543,
+                10.047294616699219
+              ],
+              "seconds": 8.850000461563468,
+              "selected_width": 1.513281226158142
+            },
+            {
+              "columns": 3,
+              "measured_width": 5.872656345367432,
+              "narrowed": true,
+              "origin": [
+                2.884783983230591,
+                -19.79127311706543,
+                10.047294616699219
+              ],
+              "seconds": 9.738342024150421,
+              "selected_width": 1.513281226158142
+            },
+            {
+              "columns": 3,
+              "measured_width": 3.9742188453674316,
+              "narrowed": true,
+              "origin": [
+                1.8847839832305908,
+                -19.79127311706543,
+                10.047294616699219
+              ],
+              "seconds": 10.479075225344719,
+              "selected_width": 1.513281226158142
+            },
+            {
+              "columns": 3,
+              "measured_width": 2.0757813453674316,
+              "narrowed": true,
+              "origin": [
+                0.8847839832305908,
+                -19.79127311706543,
+                10.047294616699219
+              ],
+              "seconds": 11.21980844913911,
+              "selected_width": 1.513281226158142
+            },
+            {
+              "columns": 3,
+              "measured_width": 1.513281226158142,
+              "narrowed": true,
+              "origin": [
+                -0.11521601676940918,
+                -19.79127311706543,
+                10.047294616699219
+              ],
+              "seconds": 11.96054156117479,
+              "selected_width": 1.513281226158142
+            },
+            {
+              "columns": 3,
+              "measured_width": 2.2398438453674316,
+              "narrowed": true,
+              "origin": [
+                -1.1152160167694092,
+                -19.79127311706543,
+                10.047294616699219
+              ],
+              "seconds": 16.347070678294862,
+              "selected_width": 1.513281226158142
+            },
+            {
+              "columns": 4,
+              "measured_width": 4.044531345367432,
+              "narrowed": false,
+              "origin": [
+                -2.115216016769409,
+                -19.79127311706543,
+                10.047294616699219
+              ],
+              "seconds": 24.37954478157166,
+              "selected_width": 2.2398438453674316
+            },
+            {
+              "columns": 4,
+              "measured_width": 5.860937595367432,
+              "narrowed": false,
+              "origin": [
+                -3.115216016769409,
+                -19.79127311706543,
+                10.047294616699219
+              ],
+              "seconds": 28.938453821111466,
+              "selected_width": 4.044531345367432
+            },
+            {
+              "columns": 4,
+              "measured_width": 6.400000095367432,
+              "narrowed": false,
+              "origin": [
+                -4.115216255187988,
+                -19.79127311706543,
+                10.047294616699219
+              ],
+              "seconds": 32.20000167936087,
+              "selected_width": 5.860937595367432
+            }
+          ],
+          "legs": 2,
+          "restoration": {
+            "attempted": false,
+            "failure": 0,
+            "status": 0
+          },
+          "status": 0,
+          "steps": 1934
+        },
+        "used_bytes": 1921664
+      },
+      {
+        "case": "20-volume-edited-out",
+        "navigation": "succeeded",
+        "arrived": 20,
+        "agents": 20,
+        "simulation_s": 49.06666922569275,
+        "moving_formation": {
+          "checks": 423939,
+          "enabled": true,
+          "failed_agent": 0,
+          "failed_frame": 0,
+          "failure": 0,
+          "frames": [
+            {
+              "columns": 4,
+              "measured_width": 6.699999809265137,
+              "narrowed": false,
+              "origin": [
+                -4.11521577835083,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 0.0,
+              "selected_width": 6.699999809265137
+            },
+            {
+              "columns": 4,
+              "measured_width": 6.699999809265137,
+              "narrowed": false,
+              "origin": [
+                -3.11521577835083,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 6.0062026305254514,
+              "selected_width": 6.699999809265137
+            },
+            {
+              "columns": 2,
+              "measured_width": 6.699999809265137,
+              "narrowed": true,
+              "origin": [
+                -2.11521577835083,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 16.67263479114898,
+              "selected_width": 1.5906250476837158
+            },
+            {
+              "columns": 2,
+              "measured_width": 6.699999809265137,
+              "narrowed": true,
+              "origin": [
+                -1.11521577835083,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 22.531476297877674,
+              "selected_width": 1.5906250476837158
+            },
+            {
+              "columns": 2,
+              "measured_width": 1.5906250476837158,
+              "narrowed": true,
+              "origin": [
+                -0.11521577835083008,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 23.398551668151118,
+              "selected_width": 1.5906250476837158
+            },
+            {
+              "columns": 2,
+              "measured_width": 6.699999809265137,
+              "narrowed": true,
+              "origin": [
+                0.8847842216491699,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 24.081700665045997,
+              "selected_width": 1.5906250476837158
+            },
+            {
+              "columns": 2,
+              "measured_width": 6.699999809265137,
+              "narrowed": true,
+              "origin": [
+                1.88478422164917,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 24.764849487100573,
+              "selected_width": 1.5906250476837158
+            },
+            {
+              "columns": 2,
+              "measured_width": 6.699999809265137,
+              "narrowed": true,
+              "origin": [
+                2.88478422164917,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 25.450660281103943,
+              "selected_width": 1.5906250476837158
+            },
+            {
+              "columns": 2,
+              "measured_width": 6.699999809265137,
+              "narrowed": true,
+              "origin": [
+                3.88478422164917,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 26.339132616226266,
+              "selected_width": 1.5906250476837158
+            },
+            {
+              "columns": 4,
+              "measured_width": 6.699999809265137,
+              "narrowed": false,
+              "origin": [
+                4.184784412384033,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 49.06666922569275,
+              "selected_width": 6.699999809265137
+            }
+          ],
+          "legs": 2,
+          "restoration": {
+            "attempted": true,
+            "failure": 0,
+            "status": 0
+          },
+          "status": 0,
+          "steps": 5762
+        },
+        "used_bytes": 3389504
+      },
+      {
+        "case": "20-volume-edited-return",
+        "navigation": "succeeded",
+        "arrived": 20,
+        "agents": 20,
+        "simulation_s": 45.900002393871546,
+        "moving_formation": {
+          "checks": 323318,
+          "enabled": true,
+          "failed_agent": 0,
+          "failed_frame": 0,
+          "failure": 0,
+          "frames": [
+            {
+              "columns": 2,
+              "measured_width": 6.699999809265137,
+              "narrowed": true,
+              "origin": [
+                4.184784412384033,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 19.550001019611955,
+              "selected_width": 1.5906250476837158
+            },
+            {
+              "columns": 2,
+              "measured_width": 6.699999809265137,
+              "narrowed": true,
+              "origin": [
+                3.88478422164917,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 20.564647309625077,
+              "selected_width": 1.5906250476837158
+            },
+            {
+              "columns": 2,
+              "measured_width": 6.699999809265137,
+              "narrowed": true,
+              "origin": [
+                2.88478422164917,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 21.61560237489051,
+              "selected_width": 1.5906250476837158
+            },
+            {
+              "columns": 2,
+              "measured_width": 6.699999809265137,
+              "narrowed": true,
+              "origin": [
+                1.88478422164917,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 22.482640214104006,
+              "selected_width": 1.5906250476837158
+            },
+            {
+              "columns": 2,
+              "measured_width": 6.699999809265137,
+              "narrowed": true,
+              "origin": [
+                0.8847842216491699,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 23.165760807397344,
+              "selected_width": 1.5906250476837158
+            },
+            {
+              "columns": 2,
+              "measured_width": 1.5906250476837158,
+              "narrowed": true,
+              "origin": [
+                -0.11521577835083008,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 24.032798814497266,
+              "selected_width": 1.5906250476837158
+            },
+            {
+              "columns": 2,
+              "measured_width": 6.699999809265137,
+              "narrowed": true,
+              "origin": [
+                -1.11521577835083,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 29.891397015053293,
+              "selected_width": 1.5906250476837158
+            },
+            {
+              "columns": 4,
+              "measured_width": 6.699999809265137,
+              "narrowed": false,
+              "origin": [
+                -2.11521577835083,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 38.69134811788367,
+              "selected_width": 6.699999809265137
+            },
+            {
+              "columns": 4,
+              "measured_width": 6.699999809265137,
+              "narrowed": false,
+              "origin": [
+                -3.11521577835083,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 42.70761300389922,
+              "selected_width": 6.699999809265137
+            },
+            {
+              "columns": 4,
+              "measured_width": 6.699999809265137,
+              "narrowed": false,
+              "origin": [
+                -4.11521577835083,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 45.866669058799744,
+              "selected_width": 6.699999809265137
+            }
+          ],
+          "legs": 2,
+          "restoration": {
+            "attempted": false,
+            "failure": 0,
+            "status": 0
+          },
+          "status": 0,
+          "steps": 5382
+        },
+        "used_bytes": 3298304
+      },
+      {
+        "case": "28-ground-edited-out",
+        "navigation": "succeeded",
+        "arrived": 28,
+        "agents": 28,
+        "simulation_s": 45.53333570808172,
+        "moving_formation": {
+          "checks": 838974,
+          "enabled": true,
+          "failed_agent": 0,
+          "failed_frame": 0,
+          "failure": 0,
+          "frames": [
+            {
+              "columns": 4,
+              "measured_width": 6.400000095367432,
+              "narrowed": false,
+              "origin": [
+                -4.11521577835083,
+                -19.79127311706543,
+                10.047294616699219
+              ],
+              "seconds": 0.0,
+              "selected_width": 4.044531345367432
+            },
+            {
+              "columns": 4,
+              "measured_width": 5.860937595367432,
+              "narrowed": false,
+              "origin": [
+                -3.11521577835083,
+                -19.79127311706543,
+                10.047294616699219
+              ],
+              "seconds": 6.254299195955883,
+              "selected_width": 2.2398438453674316
+            },
+            {
+              "columns": 3,
+              "measured_width": 4.044531345367432,
+              "narrowed": true,
+              "origin": [
+                -2.11521577835083,
+                -19.79127311706543,
+                10.047294616699219
+              ],
+              "seconds": 17.435950806376706,
+              "selected_width": 1.513281226158142
+            },
+            {
+              "columns": 3,
+              "measured_width": 2.2398438453674316,
+              "narrowed": true,
+              "origin": [
+                -1.11521577835083,
+                -19.79127311706543,
+                10.047294616699219
+              ],
+              "seconds": 23.542900336784328,
+              "selected_width": 1.513281226158142
+            },
+            {
+              "columns": 3,
+              "measured_width": 1.513281226158142,
+              "narrowed": true,
+              "origin": [
+                -0.11521577835083008,
+                -19.79127311706543,
+                10.047294616699219
+              ],
+              "seconds": 24.39430333842919,
+              "selected_width": 1.513281226158142
+            },
+            {
+              "columns": 3,
+              "measured_width": 2.0757813453674316,
+              "narrowed": true,
+              "origin": [
+                0.8847842216491699,
+                -19.79127311706543,
+                10.047294616699219
+              ],
+              "seconds": 25.065106476265214,
+              "selected_width": 1.513281226158142
+            },
+            {
+              "columns": 3,
+              "measured_width": 3.9742188453674316,
+              "narrowed": true,
+              "origin": [
+                1.88478422164917,
+                -19.79127311706543,
+                10.047294616699219
+              ],
+              "seconds": 25.73590903668121,
+              "selected_width": 1.513281226158142
+            },
+            {
+              "columns": 3,
+              "measured_width": 5.872656345367432,
+              "narrowed": true,
+              "origin": [
+                2.88478422164917,
+                -19.79127311706543,
+                10.047294616699219
+              ],
+              "seconds": 26.587312299593115,
+              "selected_width": 1.513281226158142
+            },
+            {
+              "columns": 3,
+              "measured_width": 6.400000095367432,
+              "narrowed": true,
+              "origin": [
+                3.88478422164917,
+                -19.79127311706543,
+                10.047294616699219
+              ],
+              "seconds": 27.735359565150045,
+              "selected_width": 1.513281226158142
+            },
+            {
+              "columns": 4,
+              "measured_width": 6.400000095367432,
+              "narrowed": false,
+              "origin": [
+                4.034784317016602,
+                -19.79127311706543,
+                10.047294616699219
+              ],
+              "seconds": 45.53333570808172,
+              "selected_width": 6.400000095367432
+            }
+          ],
+          "legs": 2,
+          "restoration": {
+            "attempted": true,
+            "failure": 0,
+            "status": 0
+          },
+          "status": 0,
+          "steps": 7457
+        },
+        "used_bytes": 4601152
+      },
+      {
+        "case": "28-ground-edited-return",
+        "navigation": "succeeded",
+        "arrived": 28,
+        "agents": 28,
+        "simulation_s": 51.350002678111196,
+        "moving_formation": {
+          "checks": 578801,
+          "enabled": true,
+          "failed_agent": 0,
+          "failed_frame": 0,
+          "failure": 0,
+          "frames": [
+            {
+              "columns": 3,
+              "measured_width": 6.400000095367432,
+              "narrowed": true,
+              "origin": [
+                4.034784317016602,
+                -19.79127311706543,
+                10.047294616699219
+              ],
+              "seconds": 14.366667415946722,
+              "selected_width": 1.513281226158142
+            },
+            {
+              "columns": 3,
+              "measured_width": 6.400000095367432,
+              "narrowed": true,
+              "origin": [
+                3.88478422164917,
+                -19.79127311706543,
+                10.047294616699219
+              ],
+              "seconds": 15.643478888553975,
+              "selected_width": 1.513281226158142
+            },
+            {
+              "columns": 3,
+              "measured_width": 5.872656345367432,
+              "narrowed": true,
+              "origin": [
+                2.88478422164917,
+                -19.79127311706543,
+                10.047294616699219
+              ],
+              "seconds": 17.23111046615566,
+              "selected_width": 1.513281226158142
+            },
+            {
+              "columns": 3,
+              "measured_width": 3.9742188453674316,
+              "narrowed": true,
+              "origin": [
+                1.88478422164917,
+                -19.79127311706543,
+                10.047294616699219
+              ],
+              "seconds": 18.360313898241948,
+              "selected_width": 1.513281226158142
+            },
+            {
+              "columns": 3,
+              "measured_width": 2.0757813453674316,
+              "narrowed": true,
+              "origin": [
+                0.8847842216491699,
+                -19.79127311706543,
+                10.047294616699219
+              ],
+              "seconds": 19.031088387103964,
+              "selected_width": 1.513281226158142
+            },
+            {
+              "columns": 3,
+              "measured_width": 1.513281226158142,
+              "narrowed": true,
+              "origin": [
+                -0.11521577835083008,
+                -19.79127311706543,
+                10.047294616699219
+              ],
+              "seconds": 19.882455463040728,
+              "selected_width": 1.513281226158142
+            },
+            {
+              "columns": 3,
+              "measured_width": 2.2398438453674316,
+              "narrowed": true,
+              "origin": [
+                -1.11521577835083,
+                -19.79127311706543,
+                10.047294616699219
+              ],
+              "seconds": 28.660152352509815,
+              "selected_width": 1.513281226158142
+            },
+            {
+              "columns": 4,
+              "measured_width": 4.044531345367432,
+              "narrowed": false,
+              "origin": [
+                -2.11521577835083,
+                -19.79127311706543,
+                10.047294616699219
+              ],
+              "seconds": 42.29240275954309,
+              "selected_width": 2.2398438453674316
+            },
+            {
+              "columns": 4,
+              "measured_width": 5.860937595367432,
+              "narrowed": false,
+              "origin": [
+                -3.11521577835083,
+                -19.79127311706543,
+                10.047294616699219
+              ],
+              "seconds": 48.21438602929824,
+              "selected_width": 4.044531345367432
+            },
+            {
+              "columns": 4,
+              "measured_width": 6.400000095367432,
+              "narrowed": false,
+              "origin": [
+                -4.11521577835083,
+                -19.79127311706543,
+                10.047294616699219
+              ],
+              "seconds": 51.31666934303939,
+              "selected_width": 5.860937595367432
+            }
+          ],
+          "legs": 2,
+          "restoration": {
+            "attempted": false,
+            "failure": 0,
+            "status": 0
+          },
+          "status": 0,
+          "steps": 8460
+        },
+        "used_bytes": 4835680
+      },
+      {
+        "case": "28-volume-edited-out",
+        "navigation": "succeeded",
+        "arrived": 28,
+        "agents": 28,
+        "simulation_s": 46.533335760235786,
+        "moving_formation": {
+          "checks": 477994,
+          "enabled": true,
+          "failed_agent": 0,
+          "failed_frame": 0,
+          "failure": 0,
+          "frames": [
+            {
+              "columns": 4,
+              "measured_width": 6.699999809265137,
+              "narrowed": false,
+              "origin": [
+                -4.11521577835083,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 0.0,
+              "selected_width": 6.699999809265137
+            },
+            {
+              "columns": 4,
+              "measured_width": 6.699999809265137,
+              "narrowed": false,
+              "origin": [
+                -3.11521577835083,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 7.14040889578208,
+              "selected_width": 6.699999809265137
+            },
+            {
+              "columns": 2,
+              "measured_width": 6.699999809265137,
+              "narrowed": true,
+              "origin": [
+                -2.11521577835083,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 17.757415773733733,
+              "selected_width": 1.5906250476837158
+            },
+            {
+              "columns": 2,
+              "measured_width": 6.699999809265137,
+              "narrowed": true,
+              "origin": [
+                -1.11521577835083,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 22.823776844390455,
+              "selected_width": 1.5906250476837158
+            },
+            {
+              "columns": 2,
+              "measured_width": 1.5906250476837158,
+              "narrowed": true,
+              "origin": [
+                -0.11521577835083008,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 24.591424527813714,
+              "selected_width": 1.5906250476837158
+            },
+            {
+              "columns": 2,
+              "measured_width": 6.699999809265137,
+              "narrowed": true,
+              "origin": [
+                0.8847842216491699,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 26.359074845762407,
+              "selected_width": 1.5906250476837158
+            },
+            {
+              "columns": 2,
+              "measured_width": 6.699999809265137,
+              "narrowed": true,
+              "origin": [
+                1.88478422164917,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 27.60587250769956,
+              "selected_width": 1.5906250476837158
+            },
+            {
+              "columns": 2,
+              "measured_width": 6.699999809265137,
+              "narrowed": true,
+              "origin": [
+                2.88478422164917,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 28.331823607703708,
+              "selected_width": 1.5906250476837158
+            },
+            {
+              "columns": 2,
+              "measured_width": 6.699999809265137,
+              "narrowed": true,
+              "origin": [
+                3.88478422164917,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 29.057884422976624,
+              "selected_width": 1.5906250476837158
+            },
+            {
+              "columns": 2,
+              "measured_width": 6.699999809265137,
+              "narrowed": true,
+              "origin": [
+                4.88478422164917,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 29.964584174891897,
+              "selected_width": 1.5906250476837158
+            },
+            {
+              "columns": 4,
+              "measured_width": 6.699999809265137,
+              "narrowed": false,
+              "origin": [
+                5.684784889221191,
+                -19.79127311706543,
+                11.397294998168945
+              ],
+              "seconds": 46.533335760235786,
+              "selected_width": 6.699999809265137
+            }
+          ],
+          "legs": 2,
+          "restoration": {
+            "attempted": true,
+            "failure": 0,
+            "status": 0
+          },
+          "status": 0,
+          "steps": 4503
+        },
+        "used_bytes": 4641472
+      }
+    ],
+    "refusal": {
+      "checks": 1000000,
+      "enabled": true,
+      "failed_agent": 28,
+      "failed_frame": 10,
+      "failure": 7,
+      "frames": [],
+      "legs": 1,
+      "restoration": {
+        "attempted": false,
+        "failure": 0,
+        "status": 0
+      },
+      "status": 4,
+      "steps": 12754
+    }
+  },
+  "historical_crowd_comparison": [
+    {
+      "order": "forward",
+      "case": "counterflow64",
+      "trails_identical": true
+    },
+    {
+      "order": "forward",
+      "case": "doorway64",
+      "trails_identical": true
+    },
+    {
+      "order": "forward",
+      "case": "ellipse128",
+      "trails_identical": true
+    },
+    {
+      "order": "forward",
+      "case": "flight64",
+      "trails_identical": true
+    },
+    {
+      "order": "forward",
+      "case": "island64",
+      "trails_identical": true
+    },
+    {
+      "order": "forward",
+      "case": "mixed128",
+      "trails_identical": true
+    },
+    {
+      "order": "forward",
+      "case": "ring64",
+      "trails_identical": true
+    },
+    {
+      "order": "forward",
+      "case": "translated96",
+      "trails_identical": true
+    },
+    {
+      "order": "forward",
+      "case": "two-goals128",
+      "trails_identical": true
+    },
+    {
+      "order": "reverse",
+      "case": "counterflow64",
+      "trails_identical": true
+    },
+    {
+      "order": "reverse",
+      "case": "doorway64",
+      "trails_identical": true
+    },
+    {
+      "order": "reverse",
+      "case": "ellipse128",
+      "trails_identical": true
+    },
+    {
+      "order": "reverse",
+      "case": "flight64",
+      "trails_identical": true
+    },
+    {
+      "order": "reverse",
+      "case": "island64",
+      "trails_identical": true
+    },
+    {
+      "order": "reverse",
+      "case": "mixed128",
+      "trails_identical": true
+    },
+    {
+      "order": "reverse",
+      "case": "ring64",
+      "trails_identical": true
+    },
+    {
+      "order": "reverse",
+      "case": "translated96",
+      "trails_identical": true
+    },
+    {
+      "order": "reverse",
+      "case": "two-goals128",
+      "trails_identical": true
+    },
+    {
+      "order": "shuffle-19",
+      "case": "counterflow64",
+      "trails_identical": true
+    },
+    {
+      "order": "shuffle-19",
+      "case": "doorway64",
+      "trails_identical": true
+    },
+    {
+      "order": "shuffle-19",
+      "case": "ellipse128",
+      "trails_identical": true
+    },
+    {
+      "order": "shuffle-19",
+      "case": "flight64",
+      "trails_identical": true
+    },
+    {
+      "order": "shuffle-19",
+      "case": "island64",
+      "trails_identical": true
+    },
+    {
+      "order": "shuffle-19",
+      "case": "mixed128",
+      "trails_identical": true
+    },
+    {
+      "order": "shuffle-19",
+      "case": "ring64",
+      "trails_identical": true
+    },
+    {
+      "order": "shuffle-19",
+      "case": "translated96",
+      "trails_identical": true
+    },
+    {
+      "order": "shuffle-19",
+      "case": "two-goals128",
+      "trails_identical": true
+    }
+  ],
+  "archive": {
+    "file": "validation.zip",
+    "bytes": 40596314,
+    "sha256": "c5aa8dbf02d67993981709233a349c351782035971bc20bfe216105725abf0f9",
+    "entries": 223
+  }
+}

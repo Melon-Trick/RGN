@@ -1,5 +1,12 @@
 # Dette technique suivie
 
+PLAN-001, 2 octobre : le cas inédit Volume 28 au retour révèle une limite de
+recherche/certification (1 000 000 contrôles, repère 10), malgré les succès
+24/32. Les 27 foules tournées/translatées restent à 18/27 ; le passage n'atteint
+que 0/22/0 arrivées selon l'ordre contre 23/24/25 dans le repère original.
+La sécurité locale ne garantit toujours pas la progression. Aucun seuil relevé.
+[Preuves de généralité et refus retenus](test/benchmarks/reports/generality-20261002/README.md).
+
 PLAN-001, 1er octobre : deux refus mémoire corrigés, sans relever les budgets :
 capture Volume 96³ (croissance du tableau d'arêtes) et catalogue CBS 128
 (copies de matrices temporelles inchangées). Contrats, corpus, Java,

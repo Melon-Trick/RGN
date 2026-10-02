@@ -36,15 +36,18 @@ def render(root, output):
             ax.plot(points[:, 0], points[:, 1], color=color(actor), lw=.7, alpha=.65)
             ax.add_patch(Circle(points[-1, :2], config["profile"]["radius"], color=color(actor)))
         status = "RÉUSSI" if summary["passed"] else "BLOQUÉ"
-        title = summary["title"] + (" · projection XY" if summary["case"] == "flight64" else "")
+        title = summary["title"].split(" · rotation")[0] + (" · projection XY" if summary["case"] == "flight64" else "")
         ax.set_title(f"{title}\n{status} · {summary['arrived']}/{summary['agents']} · {summary['simulation_s']:.2f} s simulées",
                      fontsize=11, fontweight="bold", color="#157b77" if summary["passed"] else "#aa3444")
-        ax.set(xlim=(-33, 33), ylim=(-33, 33), xlabel="X (m)", ylabel="Y (m)")
+        lower, upper = scene["bounds"]
+        ax.set(xlim=(lower[0] - 1, upper[0] + 1), ylim=(lower[1] - 1, upper[1] + 1),
+               xlabel="X (m)", ylabel="Y (m)")
         ax.set_aspect("equal")
         ax.grid(alpha=.13)
         ax.text(.03, .03, f"Construction {summary['build_ms']:.1f} ms · dernier pas {summary['last_step_ms']:.2f} ms",
                 transform=ax.transAxes, fontsize=8, bbox={"facecolor": "white", "alpha": .85, "edgecolor": "none"})
-    figure.suptitle("Foules · neuf scènes natives distinctes", x=.05, ha="left", fontsize=21, fontweight="bold")
+    variation = " · rotation 90°, translation (48, −24)" if summaries[0].get("transform") == "quarter-turn" else ""
+    figure.suptitle("Foules · neuf scènes natives distinctes" + variation, x=.05, ha="left", fontsize=18, fontweight="bold")
     figure.legend(handles=[Line2D([], [], color="#138b88", label="Vert : arrivé"),
                            Line2D([], [], color="#c88322", label="Orange : en attente"),
                            Line2D([], [], color="#d3414f", label="Rouge : échec détecté"),
@@ -69,7 +72,8 @@ def flight(root, output):
     u, v = np.meshgrid(np.linspace(0, 2 * np.pi, 32), np.linspace(0, np.pi, 17))
     ax.plot_wireframe(g[0] + r * np.cos(u) * np.sin(v), g[1] + r * np.sin(u) * np.sin(v),
                       g[2] + r * np.cos(v), color="#7c8698", alpha=.25, linewidth=.5)
-    ax.set(xlim=(-20, 20), ylim=(-20, 20), zlim=(-2, 12), xlabel="X (m)", ylabel="Y (m)", zlabel="Z (m)")
+    ax.set(xlim=(g[0] - 20, g[0] + 20), ylim=(g[1] - 20, g[1] + 20), zlim=(-2, 12),
+           xlabel="X (m)", ylabel="Y (m)", zlabel="Z (m)")
     ax.set_box_aspect((40, 40, 14))
     ax.view_init(elev=30, azim=-55)
     arrived = sum(a["arrival_s"] is not None for a in report["agents"])

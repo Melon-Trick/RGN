@@ -72,6 +72,11 @@ Volume 24. `--large` garde l'ancienne qualification aux extrémités non dégag�
 distincte de la matrice corrigée : ne pas supprimer ses contre-exemples ni
 modifier le terrain/budget pour les faire passer.
 
+`--diverse` ajoute les groupes 20/28 dans les deux domaines et les deux sens,
+avec les mêmes audits et budgets. Au 2 octobre, cette sonde diagnostique est à
+7/8 : le retour Volume à 28 épuise un million de contrôles. Elle rend un échec
+réel et conserve scène/rapport du refus ; elle ne remplace pas `formation-scale`.
+
 `compute-gpu` exige un build Vulkan et un GPU matériel compatible. Il rejoue les
 contrats CPU/GPU, Dungeon/Undulating avant/après édition et les exécutions Studio
 avec persistance et budgets. Il refuse un GPU absent ; aucun fallback CPU ne
@@ -86,6 +91,11 @@ Il ne certifie pas une simulation physique externe ni toute disposition de foule
 et les gardes de l’oracle partagé, en conservant les quatre ordres historiques.
 La campagne diagnostique complète contient aussi trois cas PLAN-001 en échec ;
 elle conserve son verdict négatif. Voir [scènes et rejeu](../editor/tests/CROWD_MATRIX.md).
+
+`editor-crowd-generality` vérifie l'ellipse 128 après rotation et translation de
+tout le monde dans trois ordres, les quatre ordres historiques et l'oracle.
+La matrice complète transformée est disponible avec `--transform quarter-turn` ;
+les neuf blocages restent des échecs, sans modifier les critères d'arrivée.
 
 `coordination` regroupe les contrats physiques Engine, les actions avec modèles,
 les réservations, CBS, les formations mobiles et leurs transports C/Java. Il

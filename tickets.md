@@ -1,5 +1,15 @@
 # État des tickets
 
+PLAN-001, 2 octobre : la généralité reste insuffisante. Les 27 foules historiques
+et leurs 27 variantes tournées/translatées donnent chacune **18/27** ; sécurité
+locale vérifiée dans les 54 replays, mais mêmes trois dispositions bloquées.
+Les formations inédites 20/28 donnent **7/8** : retour Volume 28, budget d'un
+million de contrôles épuisé au repère 10. Conserver ce refus, sans relever les
+budgets. L'ellipse transformée rejoint le garde automatique.
+[Qualification, reproductions et images](test/benchmarks/reports/generality-20261002/README.md).
+Prochaine action : réduire le travail de certification des déformations et
+traiter les dépendances collectives Ground ; aucun des quatre lots clos.
+
 PLAN-001, 1er octobre : la certification des formations écarte les boîtes balayées
 disjointes avant le contrôle continu exact. 630 oracles, 33 contrats natifs + Java
 et cinq suites Studio passent ; les trajectoires Ground historiques sont inchangées.

@@ -10,12 +10,15 @@ import time
 
 from crowd_scenarios import SCENARIOS, generate
 from crowd_audit import audit
+from crowd_transform import quarter_turn
 
 
-def run(executable, output, name, order="forward"):
+def run(executable, output, name, order="forward", transform="identity"):
     work = output / name
     work.mkdir(parents=True, exist_ok=False)
     scene = generate(name)
+    if transform == "quarter-turn":
+        scene = quarter_turn(scene)
     if order == "reverse":
         scene["actors"].reverse()
     elif order == "shuffle-19":
@@ -23,7 +26,8 @@ def run(executable, output, name, order="forward"):
     source = work / "scene.json"
     source.write_text(json.dumps(scene, separators=(",", ":")), encoding="utf-8")
     report = work / "report.json"
-    summary = {"case": name, "order": order, "title": scene["name"], "agents": len(scene["actors"]),
+    summary = {"case": name, "order": order, "transform": transform,
+               "title": scene["name"], "agents": len(scene["actors"]),
                "scene_sha256": hashlib.sha256(source.read_bytes()).hexdigest(),
                "navigation_passed": False, "safety_passed": False}
     start = time.monotonic()
@@ -57,6 +61,7 @@ def main():
     parser.add_argument("output", type=Path)
     parser.add_argument("--case", choices=SCENARIOS, action="append")
     parser.add_argument("--order", choices=("forward", "reverse", "shuffle-19"), default="forward")
+    parser.add_argument("--transform", choices=("identity", "quarter-turn"), default="identity")
     parser.add_argument("--unique-run", action="store_true", help="Create a fresh child directory for repeatable CTest runs")
     args = parser.parse_args()
     output = args.output.resolve()
@@ -65,7 +70,7 @@ def main():
         output = Path(tempfile.mkdtemp(prefix="run-", dir=output))
     results = []
     for name in args.case or SCENARIOS:
-        result = run(args.executable.resolve(), output, name, args.order)
+        result = run(args.executable.resolve(), output, name, args.order, args.transform)
         results.append(result)
         (output / "summary.json").write_text(json.dumps(results, indent=2), encoding="utf-8")
         print(json.dumps({k: v for k, v in result.items() if k != "failures"}), flush=True)
