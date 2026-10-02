@@ -58,7 +58,7 @@ function Get-OwnedSources {
     return @($trackedFiles |
         ForEach-Object { $_ -replace '\\', '/' } |
         Where-Object {
-            $_ -match $ownedRoots -and ($_ -notmatch $externalSources -or $_ -match $migratedSources) -and $_ -notmatch $generatedSources
+            $_ -match $ownedRoots -and ($_ -notmatch $externalSources -or $_ -match $migratedSources) -and $_ -notmatch $generatedSources -and $_ -notmatch '^test/benchmarks/reports/'
         } |
         ForEach-Object { Join-Path $repositoryRoot $_ } |
         Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } |

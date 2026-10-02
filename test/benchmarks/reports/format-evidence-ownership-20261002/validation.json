@@ -1,0 +1,15 @@
+{
+  "scope": "black-box formatter source discovery, Linux and Windows",
+  "probe_formatter": "argument recorder; no source modification or format qualification",
+  "before_files": 1421,
+  "after_files": 1415,
+  "excluded_archive_sources": [
+    "test/benchmarks/reports/fine-volume-capture-20260929/probe.cpp",
+    "test/benchmarks/reports/fine-volume-capture-20260929/reference_capture.cpp",
+    "test/benchmarks/reports/jump-range-20260916/audit.cpp",
+    "test/benchmarks/reports/junction-endpoints-20260914/capture.cpp",
+    "test/benchmarks/reports/physical-cbs-relative-domains-20260929/relative_time_differential.cpp",
+    "test/benchmarks/reports/provider-host-20260917/frame-cache-repro.cpp"
+  ],
+  "same_inventory_on_both_platforms": true
+}

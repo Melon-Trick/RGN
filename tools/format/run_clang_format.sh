@@ -51,6 +51,7 @@ mapfile -t sources < <(
             /^(native\/|test\/lab\/|test\/benchmarks\/|tools\/editor\/(src|include|tests)\/|tools\/scene\/)/ &&
             (!/^native\/.*\/navigation\/(avoidance\/reciprocal|ground\/(build|query))\// ||
              /\/navigation\/ground\/build\/ground_builder_contours[^/]*\.(cpp|h)$/) &&
+            !/^test\/benchmarks\/reports\// &&
             !/^native\/include\/beyond_the_stars\/(configuration_defaults|navigation\/configuration\/navigation_defaults)\.h$/
         ' |
         sed "s#^#${repository_root}/#" |

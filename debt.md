@@ -209,6 +209,10 @@ prototypes stricts, exports et portabilité ; pas de suppressions générales.
 <a id="reg-002"></a>
 ## REG-002 — Mesures et qualification multiplateforme
 
+Les lanceurs de formatage excluent les sources archivées dans les rapports :
+découverte Linux/Windows identique, seules six preuves retirées de la sélection.
+[Contrôle](test/benchmarks/reports/format-evidence-ownership-20261002/README.md).
+
 Isolation des 21 benchmarks et remplacement atomique des rapports corrigés ;
 la cause des variations historiques n'est pas établie. Des binaires identiques
 ont dépassé les gardes (`world-state`, `bounded-wall-pressure-64`, streaming
