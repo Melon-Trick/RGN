@@ -5,10 +5,13 @@ et les arêtes immuables, avec coûts et recherches indépendants. Dix scènes S
 **72/72 arrivées** ; Volume 12 passe dans les deux sens sous 128 Mio (23,4 Mo
 retenus), contre un refus au septième membre auparavant. 21 contrats natifs,
 Java et huit tests CPU/GPU passent. Préparation six membres : 1 458,53 → 942,60 ms
-sur huit alternances contrôlées, traces identiques. Prochaine action : libérer les
-graphes temporaires des variantes CBS, puis traiter le refus d'horaires Volume 24.
+sur huit alternances contrôlées, traces identiques. Les graphes temporaires des variantes CBS sont également libérés : deux nouveaux
+replays arrivent, catalogue 8/8 sous 128 Mio. Les grands catalogues préparent 48/96
+routes mais atteignent encore le plafond de recherche CBS ; prochaine action :
+réduire le travail de la borne de coût sans changer l'objectif ni les quotas.
 Les neuf blocages Ground restent ouverts ; aucun des quatre lots clos.
-[Preuves](test/benchmarks/reports/routing-topology-20261002/README.md).
+[Topologie](test/benchmarks/reports/routing-topology-20261002/README.md),
+[catalogues](test/benchmarks/reports/catalog-memory-20261002/README.md).
 
 PLAN-001, 2 octobre : les formations inédites 20/28 passent désormais **8/8**.
 Le retour Volume 28 atteint sa destination sous le quota original : 980 494

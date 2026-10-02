@@ -13,6 +13,7 @@
 #include <vector>
 
 #include <bts_editor/runner.h>
+#include <bts_editor/actors/runtime/actor_state.h>
 #include <bts_editor/timing.h>
 
 #include "beyond_the_stars/motion/control/movement_controller.h"
@@ -129,6 +130,13 @@ bool Runner::prepareReservationCatalog(const Document& document) {
                 candidate.arrived = live.arrived;
                 candidate.parked = live.parked;
             }
+            // A variant's exclusion policy is private to this candidate. Its immutable
+            // path/field and physical plan suffice for CBS; keeping every solver capture
+            // multiplies the terrain budget by agents * alternatives. Preserve the service
+            // configuration so a selected variant can rebuild it on a later query.
+            // The base route may share live agents' solved costs and must remain untouched.
+            if (route && candidate.retainedRouting)
+                candidate.retainedRouting->routes->clear();
             if (route
                 && std::ranges::equal(candidate.route.path.points,
                                       candidates[begin].route.path.points,

@@ -50,6 +50,7 @@ def replay(executable, output, name, scene):
                "warm": formation.get("routing_warm_queries", 0),
                "costs": formation["costs_seconds"], "formation_ms": formation["calculation_ms"],
                "retained_memory": data["retained_routing_memory"],
+               "catalog": data["reservations"]["catalog_result"],
                **physical}
     (output / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
     count = len(scene["actors"])
@@ -93,6 +94,16 @@ def main():
         memory = result["retained_memory"]
         assert memory["bounded"] and memory["maximum_bytes"] == 128 * 1024 * 1024, memory
         assert 0 < memory["used_bytes"] < memory["maximum_bytes"], memory
+        results.append(result)
+    for reverse in (False, True):
+        name = f"volume-catalog-pair-{reverse}"
+        scene = scenario(2, True, 0, True, reverse=reverse)
+        scene["reservations"]["route_catalog"]["enabled"] = True
+        result = replay(args.executable.resolve(), output / name, name, scene)
+        assert result["catalog"]["status"] == 0, result
+        assert result["catalog"]["fine_queries"] == 8, result
+        assert result["catalog"]["prepared_routes"] > 2, result
+        assert result["retained_memory"]["used_bytes"] < 128 * 1024 * 1024, result
         results.append(result)
     (output / "summary.json").write_text(json.dumps(results, indent=2), encoding="utf-8")
 
