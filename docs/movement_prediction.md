@@ -47,6 +47,11 @@ de suivi/oracle ; un budget plus grand augmente le travail possible par mise à
 jour. La durée prévue dépend donc aussi du pas de simulation. Les contraintes
 fournies par l'hôte peuvent être interrogées plusieurs fois pendant un appel.
 
+Tous les modes de courbe ajustée utilisent ce même précontrôle de support, y
+compris les optimiseurs de knots. Leur anticipation géométrique de courbure ne
+certifie pas la réponse dynamique filtrée ; elle ne désactive donc pas la
+prévision physique. Aucun mode ne reçoit une tolérance ou un quota différent.
+
 Cette prévision locale ne garantit pas une arrivée sur toute route : elle ne
 simule ni les futures décisions d'avoidance de l'hôte, ni les contacts, ni les
 actions. Les réservations utilisent le même contrôleur et son intégration de

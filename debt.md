@@ -87,6 +87,19 @@ La réinitialisation de vitesse à réception est signalée dans le lot du 22 se
 la requalifier avec les modèles/actions actuels avant modification.
 Le gradient local n'est pas CHOMP et ne garantit pas un optimum global.
 
+Le refus Linux de l’escalier inversé à 580 pas est corrigé : les optimiseurs
+de knots ne désactivent plus la prévision physique du contrôleur. Les quatre
+replays initial/édité et aller/retour passent, sans modification des quotas,
+limites dynamiques ni oracle retenu ; Java FFM et six contrats de bindings passent.
+La campagne complète historique atteint 369/371, avec deux refus de la même
+arrivée Recast à 1 800 pas : vitesse nulle au dernier pas, accélération résiduelle.
+L’extension géométrique révèle un autre refus à 499 pas après rotation/translation,
+à vitesse maximale ; 8/9 variantes passent. Ce nouveau contrat reste refusé.
+Le prototype de plafond incluant le délai de jerk a été rejeté (7/9), conservé
+avec les sorties. Examiner anticipation de la réponse filtrée et support au
+changement de pente ; ne pas substituer une tolérance de pénétration.
+[Replays, contrat et limites](test/benchmarks/reports/motion-support-forecast-20261002/README.md).
+
 Le corpus lissage conserve six routes indisponibles et quatre incomplètes.
 Le corpus réservé du 24 septembre conserve 41/96 arrivées, 20 refus au premier
 mouvement et 35 routes avec transitions : ces résultats historiques exigent un
@@ -167,9 +180,12 @@ Studio renommés ensemble ; garde d’identité ajouté, anciens formats réserv
 la lecture. IDs intégrés figés dans un contrat numérique commun C++/C/Java.
 SDK installé C++/C/plugin, Java/Javadoc/publication locale, 12 contrats de frontière
 et outillage Linux (119 exécutés, trois ignorés) validés. Le build Clang 22 passe ;
-la campagne complète reste à 367/371. Le refus C a depuis été corrigé et rejoué ;
-trois replays Studio restent refusés. Java FFM passe après correction du
+la campagne complète historique passe désormais 369/371 : deux refus de
+l’arrivée Recast restent. Un nouveau contrat d’escalier transformé est refusé
+(8/9 variantes) sous KIN-001 ; la réponse dynamique filtrée doit être anticipée
+sans tolérance ni exception de scène. Java FFM passe après correction du
 consommateur : la place utilise l’endpoint natif projeté, sans tolérance élargie.
+[Qualification du suivi et contre-exemples](test/benchmarks/reports/motion-support-forecast-20261002/README.md).
 [Reproduction et rejeu complet Java](test/benchmarks/reports/java-formation-endpoint-20261002/README.md).
 Ce lot ne clôt pas la revue globale. [Preuves et limites](test/benchmarks/reports/rgn-identity-20261002/README.md).
 

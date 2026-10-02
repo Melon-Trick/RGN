@@ -128,6 +128,7 @@ public:
     /// A support-risk trigger may forecast up to maximumPredictionSteps at this deltaTime,
     /// using the same controller without advancing live progress. A predicted refusal enables
     /// curvature anticipation; each actual command still passes the original dynamics/oracle.
+    /// All fitted smoothing modes share this support preview, including knot optimizers.
     /// Near the final endpoint, a certified forecast may start braking before arrival tolerance
     /// is entered, but only if exact rest also satisfies ordered arc progress. Support risk takes
     /// priority; both forecasts share the maximumPredictionSteps bound by being mutually exclusive.

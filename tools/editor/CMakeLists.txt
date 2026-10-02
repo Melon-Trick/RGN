@@ -590,6 +590,16 @@ foreach(_comfort_case IN ITEMS stair-terrace ramp-catwalk avoidance-patrols
         LABELS "editor;navigation;smoothing;collision;regression" TIMEOUT 240)
 endforeach()
 
+if(Python3_Interpreter_FOUND)
+    add_test(NAME rgn.editor-support-forecast-generality COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/support_forecast_generality.py"
+        "$<TARGET_FILE:rgn.editor-report>"
+        "${CMAKE_CURRENT_SOURCE_DIR}/examples/campaign/stair-terrace.json"
+        "${CMAKE_CURRENT_BINARY_DIR}/support-forecast-generality")
+    set_tests_properties(rgn.editor-support-forecast-generality PROPERTIES
+        LABELS "editor;navigation;smoothing;collision;regression" TIMEOUT 240)
+endif()
+
 target_link_libraries(rgn.editor-job-tests PRIVATE rgn_editor_model)
 rgn_enable_clang_tidy(rgn.editor-job-tests)
 add_test(NAME rgn.editor-jobs COMMAND rgn.editor-job-tests "${CMAKE_CURRENT_BINARY_DIR}/job-contracts")

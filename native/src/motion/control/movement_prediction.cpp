@@ -1,7 +1,6 @@
 #include <rgn/motion/control/command_application.h>
 #include <rgn/motion/control/controller_step_transaction.h>
 #include <rgn/motion/control/movement_controller.h>
-#include <rgn/motion/trajectory/smoothing_mode.h>
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/world/geometry/trajectory_constraint.h>
 
@@ -14,10 +13,8 @@ bool MovementController::anticipationRequired(const MovementState& state, float 
         || !hasTrajectory() || braking_ || !valid() || !state.valid() || !std::isfinite(deltaTime)
         || deltaTime <= 0)
         return false;
-    // These policies already anticipate curvature on every step; forecasting cannot enable
-    // anything more. A discrete fallback does not consume the curve anticipation flag either.
-    if (smoothingOptimizer(settings_.motionPlan.smoothing.mode) != SmoothingOptimizer::none)
-        return false;
+    // Curvature anticipation does not certify the filtered response against support.
+    // Every fitted mode needs the same bounded physical preview when coasting is unsafe.
     // Avoid a rollout when coasting stays supported throughout the braking/jerk response
     // horizon. This is a broad-phase trigger, not a stopping-distance certificate.
     const float responseDistance = state.velocity.lengthSquared() / (2 * agent_.maximumDeceleration)

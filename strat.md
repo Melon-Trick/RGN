@@ -18,8 +18,11 @@ l'ordre congestion/réservations, incrémental/champs, formations/CBS, GPU ;
 appliquer ARCH-001 dans chaque lot. La consigne historique « architecture avant
 toute fonctionnalité » est remplacée par cet ordre. Ne pas rouvrir une équipe.
 
-Les replays Linux RGN gardent trois refus Studio. Java FFM passe après correction
-de sa place de formation, dérivée du plan natif projeté. Corriger les causes partagées avec les contrats de mouvement
+Les replays Linux RGN gardent deux refus de la même arrivée Recast ; le nouvel
+escalier transformé ajoute un contrat refusé. La prévision physique est commune
+aux modes optimisés : leur courbure géométrique ne certifie pas la réponse filtrée.
+Java FFM passe après correction de sa place de formation, dérivée du plan natif
+projeté. Corriger les causes partagées avec les contrats de mouvement
 et coordination, sans exceptions de scène ni relâchement de quotas. La migration
 fige les identités numériques intégrées ; le hash des noms applicatifs reste inchangé.
 [Qualification et limites](test/benchmarks/reports/rgn-identity-20261002/README.md).

@@ -38,12 +38,20 @@ chronologique. Les succès historiques restent dans leurs rapports versionnés.
 
 ### Algorithmes de lissage et approche des actions — KIN-001
 
-- [ ] Corriger les reproductions Linux du 2 octobre : arrivée terminale Recast
-  incomplète après 1 800 pas et `invalid_command` à 580 pas dans l’escalier inversé ;
-  la formation Java sur route Ground composite passe après utilisation de son
-  endpoint natif ([preuve](test/benchmarks/reports/java-formation-endpoint-20261002/README.md)).
-  Garder les quotas, certificats et variations géométriques ;
-  [résultats négatifs](test/benchmarks/reports/rgn-identity-20261002/README.md).
+- [x] Corriger le refus à 580 pas de l’escalier inversé : prévision physique
+  partagée avec les modes optimisés, quatre replays initial/édité et aller/retour
+  réussis aux mêmes quotas. Java FFM et six contrats de bindings passent.
+  [Preuve et limites](test/benchmarks/reports/motion-support-forecast-20261002/README.md).
+- [ ] Corriger le contre-exemple d’escalier tourné/translaté à vitesse maximale :
+  `invalid_command` à 499 pas ; huit des neuf variantes passent. Le nouveau
+  contrat `editor-support-forecast-generality` conserve ce refus. Un plafond
+  tenant compte du délai de jerk a été rejeté : il déplace le refus vers deux
+  autres variantes. Ne pas élargir les tolérances ni désactiver le contrat.
+- [ ] Résoudre l’arrivée Recast incomplète au budget de 1 800 pas : la dernière
+  commande arrête la vitesse, mais sa décélération doit encore revenir à zéro.
+  Les deux tests de rapport/corpus gardent ce même refus ; garder leurs quotas
+  et certificats. La formation Java sur route composite passe après utilisation
+  de son endpoint natif ([preuve](test/benchmarks/reports/java-formation-endpoint-20261002/README.md)).
 
 - [ ] Assurer la continuité dynamique entre déplacement, lancement et réception d'une action : le runner réinitialise encore la vitesse à la réception ; les contacts et la conservation de l'élan restent à traiter. Étendre les mesures de fluidité aux routes Recast encore incomplètes.
 
@@ -106,11 +114,13 @@ chronologique. Les succès historiques restent dans leurs rapports versionnés.
   archives. SDK installé C++/C/plugin, 12 contrats de frontière, Java/publication
   locale et outillage Linux (119 exécutés, trois ignorés) validés.
   [Périmètre exact et refus](test/benchmarks/reports/rgn-identity-20261002/README.md).
-- [ ] Terminer la qualification comportementale Linux : arrivée Recast au quota,
-  commande invalide dans l’escalier inversé. Java FFM et sa formation sur
-  route composite passent après correction du consommateur. La campagne native complète reste à 367/371 ; son refus C
-  est corrigé et rejoué isolément. Windows natif, macOS, Vulkan et laboratoire
-  ne sont pas qualifiés par ce lot. Les captures, dépendances et Foxglove sont préservés.
+- [ ] Terminer la qualification comportementale Linux : la campagne complète
+  historique passe 369/371 ; ses deux refus concernent la même arrivée Recast.
+  L’extension géométrique ajoute un refus d’escalier (8/9 variantes), conservé
+  dans un nouveau contrat. Java FFM passe. La comparaison temporelle native
+  reste à qualifier, sans contournement des refus de la référence.
+  Windows natif, macOS, Vulkan et laboratoire ne sont pas qualifiés par ce lot.
+  Les captures, dépendances et Foxglove sont préservés.
 
 - [x] Corriger le refus GCC 13 Release d’ajout des knots de bord, sans suppression
   de warning ; module mouvement compilé et sept contrats Clang/Java FFM validés

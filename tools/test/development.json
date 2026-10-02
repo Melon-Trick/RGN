@@ -696,7 +696,8 @@
         "java-abi-layout",
         "ground-motion-corpus",
         "editor-reports",
-        "editor-replan-corpus"
+        "editor-replan-corpus",
+        "editor-support-forecast-generality"
       ],
       "java": true,
       "python": false

@@ -2,8 +2,11 @@
 
 Passation du **2 octobre 2026**. La migration RGN compile sous Clang 22 ;
 le SDK installé C++/C/plugin et les contrats de frontière passent. La campagne
-native complète reste à 367/371 ; le refus C est corrigé et rejoué isolément,
-mais trois replays Studio restent refusés. La suite Java FFM passe après
+native complète historique passe 369/371 ; deux tests gardent la même arrivée
+Recast incomplète à 1 800 pas. L’escalier original passe ses quatre replays,
+mais son extension transformée ajoute un contrat refusé (8/9 variantes).
+[Prévision physique, contre-exemples et rejeux](../test/benchmarks/reports/motion-support-forecast-20261002/README.md).
+La suite Java FFM passe après
 [correction du consommateur de formation](../test/benchmarks/reports/java-formation-endpoint-20261002/README.md).
 [Rapport, reproductions et limites](../test/benchmarks/reports/rgn-identity-20261002/README.md).
 Les quatre chantiers PLAN-001 restent **partiels**.
