@@ -95,6 +95,13 @@ ou la commande de rejeu. Conserver les résultats négatifs. Ne pas convertir le
 nombre de tickets ou de commits en pourcentage de maturité. Une clôture indique
 sa configuration et ses limites ; la présence d'une CI ne prouve pas son exécution.
 
+Modifier l'état existant, sans ajouter de journal chronologique en tête ou en
+queue de ces quatre fichiers. Les rapports versionnés conservent les résultats
+datés et Git les anciens états. Distinguer défaut reproduit, fonctionnalité
+manquante et validation non effectuée. Un ancien relevé n'est pas un scan actuel.
+Maintenir [la passation](docs/HANDOFF.md) pour les points d'entrée, prérequis et
+rejeux ; les statuts détaillés restent dans le suivi actif.
+
 ## Suppression des tickets clos
 
 Dès que le périmètre est entièrement validé, supprimer la ligne de `tickets.md`

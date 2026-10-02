@@ -29,9 +29,9 @@ responsabilités de session et l’inventaire transversal. L’annulation d’un
 empêcher sa publication, mais n’interrompt pas le calcul natif de construction.
 Les comptes locaux de tests ne valent pas certification globale C++/C/Java.
 
-Décision du 30 septembre 2026 : priorité à la structure de tout le projet,
-avant de poursuivre les quatre chantiers fonctionnels PLAN-001. Travail avec un
-seul agent, par tranches intégrables sur `main`. Ce plan complète les obligations
+Priorité actuelle : PLAN-001 un chantier à la fois ; ARCH-001 s'applique à
+chaque tranche et reste ouvert. L'ancienne priorité architecture avant toute
+fonctionnalité est remplacée. Travail seul sur `main`. Ce plan complète les obligations
 de [CODE_REVIEW.md](../CODE_REVIEW.md) ; il ne déclare pas leur réalisation.
 
 Checkpoints du 30 septembre : transport Java séparé en propriétaires et 46 familles
@@ -140,7 +140,8 @@ implémentations substituables et consommateurs validés. Ni un pourcentage arbi
 ni l'absence de clones textuels, ni une suite verte isolée ne certifie la perfection.
 Les constats non vérifiés restent ouverts dans la matrice et `remaining.md`.
 
-Après cette refonte, terminer successivement congestion/réservations,
-LPA*/D* Lite/flow fields, formations/CBS puis GPU. Le refus du groupe de 128 agents
-à 2,5167 s reste une régression fonctionnelle ouverte ; il n'est pas l'objectif
-immédiat de la tranche architecturale Java.
+Poursuivre PLAN-001 en appliquant ces règles dans chaque tranche. L'ancien
+blocage 118/128 est corrigé dans les quatre ordres retenus ;
+[preuve](../test/benchmarks/reports/crowd-arrival-20261001/README.md).
+Les neuf autres blocages locaux Ground et les limites des quatre chantiers
+restent dans [le suivi courant](../remaining.md), sans clôture d'ARCH-001.

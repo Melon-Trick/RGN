@@ -1,179 +1,36 @@
 # Travail restant — BeyondTheStars
 
-PLAN-001, 2 octobre : les alternatives partagées Engine/Studio ajoutent un
-coût autour des corps de départ/but, avec noyau commun de congestion et budgets
-contrôlés. **62 scènes Studio / 236 arrivées** : les trois retours Volume avec mur
-et les deux catalogues à douze agents auparavant refusés passent, aux mêmes quotas.
-**10 CBS ciblés, 17 CBS/Recast, 34 coordination + Java, 10 GPU, trois suites de
-formations et 21 benchmarks** passent ; clang-tidy propre, aucune nouvelle
-duplication substantielle. Sur le croisement contrôlé, coût de récupération +6,8 %,
-dans la garde historique de 10 %, traces inchangées.
-[Preuves, scènes et image](test/benchmarks/reports/cbs-occupancy-20261002/README.md).
-Restent les deux catalogues Volume à 24 agents au million de contrôles, neuf
-blocages locaux Ground, fluidité/modèles mixtes et limites GPU. La fusion des branchements a été rejetée après essais ; suite : renforcer les
-bornes et la sélection des conflits à 24, sans changer optimalité ni quotas.
-Aucun des quatre chantiers PLAN-001 n'est clos.
+État consolidé le **2 octobre 2026**, à partir des preuves retenues jusqu'à
+`f6a528f7`. Cette consolidation documentaire ne constitue pas une nouvelle
+qualification du programme. [Prise en main et rejeux](docs/HANDOFF.md).
 
-Nouvelles combinaisons Studio : **32/32 scènes, 128/128 arrivées**, trafic et
-réservations avec LPA*, D* Lite, champs CPU/Vulkan, profils mixtes et transformations.
-Gardes automatiques `coordination-variants` et `compute-gpu` ; ces terrains libres
-ne remplacent pas les cas contraints encore refusés.
-[Scènes, audits et images](test/benchmarks/reports/studio-combinations-20261002/README.md).
+Priorité : **PLAN-001, un chantier à la fois**, avec les règles ARCH-001
+appliquées à chaque changement. Les quatre chantiers restent partiels.
+Les cases décrivent des corrections, fonctionnalités ou validations encore
+nécessaires ; une validation manquante ne signifie pas une fonctionnalité absente.
+[Tickets](tickets.md) donne le statut courant ; [dette](debt.md) conserve les
+diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
 
+## Blocages actuels de PLAN-001
 
-État du 2 octobre : le refus Volume 28 est corrigé à budget constant ; les
-formations 20/28 passent à **8/8**, les anciennes réussites restent identiques.
-Restent la fluidité (retour 28 : 104,65 s simulées), les capacités mixtes et les
-neuf blocages de foule Ground, reproduits aussi après rotation/translation.
-Les deux matrices de foule restent à 18/27 ; aucun des quatre lots n'est clos.
-[Scènes, correctif et preuves](test/benchmarks/reports/formation-budget-20261002/README.md).
+- [ ] Résoudre les deux catalogues CBS Volume à 24 agents refusés à
+  1 000 000 contrôles ; renforcer les bornes/sélection des conflits avec
+  optimalité et quotas conservés. Les deux cas à 12 passent. La fusion des
+  branchements a été essayée puis rejetée, sans intégration.
+  [Scènes, résultats et prototype](test/benchmarks/reports/cbs-occupancy-20261002/README.md).
+- [ ] Résoudre les neuf blocages locaux Ground : passage (23–25/64 arrivées),
+  contournement du vide (0/64) et flux opposés (0/64), chacun dans trois ordres.
+  Les matrices originale et transformée restent à 18/27. Elles isolent
+  l'avoidance, trafic/réservations désactivés ; ne pas les confondre avec les
+  campagnes coordonnées. [Rejeu](tools/editor/tests/CROWD_MATRIX.md).
+- [ ] Réduire les arrêts de réorganisation, notamment le retour Volume à
+  28 agents (104,65 s simulées). Les huit variantes 20/28 arrivent mais ne
+  prouvent pas une navigation fluide. Conserver les capacités et quotas.
+  [Mesures](test/benchmarks/reports/formation-budget-20261002/README.md).
 
-État du 1er octobre : [les quatre lots et leurs preuves](tickets.md) restent
-suivis sous PLAN-001. Réservations 64/128, capture fine 96³, catalogues CBS 128
-et huit tests CPU/Vulkan/Studio sont validés dans leurs périmètres. Les formations
-Ground et Volume à 24/32 passent désormais dans les deux sens (**8/8**), ainsi
-que l'ancienne capture grossière auparavant refusée. Les neuf parcours sont
-exécutés et audités, la grille finale restaurée ; les huit grands cas rejoignent
-le garde automatique. [Preuves](test/benchmarks/reports/formation-support-20261001/README.md).
-Reprendre les neuf échecs de foule Ground après ce correctif ; ils ne sont pas
-résolus par la seule réparation des formations.
-
-PLAN-001, 1er octobre : **18/27 foules** passent désormais (15/27 avant).
-L’ellipse atteint 128/128 dans les trois ordres ; les cinq autres scènes déjà
-réussies restent vertes. Les détours locaux sont bornés, soumis au freinage complet,
-aux corps balayés et au terrain ; tous les agents proposent d’abord leur mouvement
-normal avant les alternatives, pour éviter leur privation de budget. Aucun seuil
-ni délai augmenté. Le catalogue Studio reste à **24/24** ; contrats natifs/Java,
-replays synchrones/asynchrones et clang-tidy passent.
-Restent **trois dispositions bloquées** dans les trois ordres : passage (23–25/64),
-contournement du vide (0/64) et flux opposés (0/64). Cette campagne locale
-reste différée ; conserver les 27 cas pour la reprise. Aucun lot clos.
-[Preuves, contrôles négatifs et images](test/benchmarks/reports/crowd-maneuvers-20261001/README.md).
-[Comparaison aux publications](docs/crowd_navigation_research.md) : séparer sécurité
-locale et progression collective ; conserver une manœuvre et une priorité, avec
-positions de dégagement atteignables et réservations réellement exécutées.
-Les cas 18/27 isolent l’évitement ; trafic et réservations y sont désactivés.
-
-Le suivi conserve maintenant son état après une commande refusée et essaie un
-freinage certifié sans déclarer d’arrivée. Les 18 variantes ciblées passent ; le
-vide reste ensuite bloqué collectivement. Matrice toujours **18/27**, catalogue
-**24/24**, deux ports et scène mixte réussis. Douze essais ORCA/trafic/réservations
-prioritaires n’ont pas résolu les trois dispositions. Suite : dépendances prédites,
-priorités et dégagements atteignables persistants, avec les mêmes certificats.
-[Preuves de récupération et comparaison](test/benchmarks/reports/crowd-tracking-recovery-20261001/README.md).
-[Contre-test de commandes couplées](test/benchmarks/reports/crowd-coupled-proposals-20261001/README.md) :
-la sélection gloutonne restreint 18/36 demandes pourtant certifiables ensemble.
-L’essai d’admission simultanée est rejeté : passage 23 → 20 arrivées, aucun des
-neuf échecs résolu. Sources livrées restaurées, catalogue 24/24 revérifié.
-
-
-**Priorité : PLAN-001, un lot à la fois, sur main et sans sous-agents.**
-
-La référence diagnostique du 1er octobre conserve **15/27** et les quatre
-échecs initiaux, dont l’ellipse désormais corrigée. Les relevés avant/après
-restent consultables ; aucun échec de référence effacé.
-[Référence](test/benchmarks/reports/crowd-matrix-20261001/README.md).
-
-1er octobre : le blocage **118/128 est corrigé** en arrêt collectif. Les quatre
-permutations conservées atteignent 128/128 en **4,45 à 4,62 s**, contre 15,07 s
-pour l'ancien ordre initial. Les premiers arrivants encore mobiles proposent un
-dégagement à l'intérieur de leur région commune, sans déplacer les corps déjà
-immobiles, franchir un préfixe de boucle ni remplacer un freinage explicite.
-Chaque pas reste certifié ; tous les balayages, vitesses, accélérations et jerks
-sont vérifiés. Le délai de blocage et les budgets sont inchangés.
-[Preuves et portée](test/benchmarks/reports/crowd-arrival-20261001/README.md).
-
-**Les quatre lots restent ouverts.** Prochaine action du premier lot : étendre
-les combinaisons actions/modèles et les observations récentes aux foules et
-aux passages contraints. Les quatre permutations ne prouvent pas la résolution
-de toute destination occupée. Puis :
-1. Congestion/réservations : observations récentes, grandes foules et combinaisons
-   actions/modèles non encore couvertes.
-2. LPA*/D* Lite/flow fields : progression des foules, destinations occupées,
-   grands volumes fins et mesures.
-3. Formations/CBS : groupes plus grands, capacités mixtes et réorganisation.
-4. GPU : Vulkan de champs en lots livré ; gain non démontré sur Adreno ARM64,
-   autres plateformes/charges à valider. Build et réparation incrémentale restent CPU.
-ARCH-001 reste ouvert ; les contrats et stratégies séparés s’appliquent à chaque lot.
-
-ARCH-001, 1er octobre : politiques LPA* inverse, D* Lite et Bellman–Ford en
-lots séparées derrière `SearchPolicy` et un catalogue typé ; réparation,
-quotas et publication restent partagés. Règle permanente dans AGENTS/CODE_REVIEW.
-21 contrats, corpus externes, Java et cinq unités clang-tidy passent.
-[Preuves](test/benchmarks/reports/incremental-strategies-20261001/README.md).
-L'audit transversal reste ouvert ; aucun lot PLAN-001 clos par cette extraction.
-
-Studio : certification/publication du mouvement d’acteur isolées du Runner,
-avec contrats natifs et module sans scène/Jolt. Cinq contrôles ciblés, six replays
-et 144 rapports équivalents hors temps passent ; autres responsabilités ouvertes.
-[Preuves](test/benchmarks/reports/studio-motion-publication-20260930/README.md).
-Le Runner dépend aussi du port `IAvoidanceRuntime` : ORCA reste dans son adaptateur,
-960 pas natifs équivalents, 144 rapports conformes et onze unités tidy validés.
-[Preuves](test/benchmarks/reports/studio-avoidance-runtime-20260930/README.md).
-
-Exécution Engine : étapes d’action, suivi et départs séparés autour d’un contexte
-emprunté commun ; complexité de `updateImpl` 113 → 13. Les autres responsabilités
-de session et de Studio restent en revue. [Preuves](test/benchmarks/reports/session-movement-phases-20260930/README.md).
-
-Studio : vues et contrats d’acteurs séparés des orchestrateurs ; timeline liée
-sans Runner/Jolt, gardes transitifs et 14 contrôles passent.
-[Preuves](test/benchmarks/reports/studio-actors-20260930/README.md).
-
-Scène : édition et codecs compilés sans simulation/Jolt ; chargeur et huit étapes
-de décodage séparés, avec contrôle de complexité. Les autres responsabilités Studio
-restent ouvertes ; [preuves](test/benchmarks/reports/studio-scene-codec-20260930/README.md).
-Les corps et objets partagent maintenant une géométrie compilée indépendamment,
-avec contrats autonomes ; [preuves](test/benchmarks/reports/studio-geometry-20260930/README.md).
-Les trois pinceaux sont aussi séparés en stratégies avec déformation partagée ;
-[preuves](test/benchmarks/reports/studio-brush-strategies-20260930/README.md).
-Document/édition/historique et programmes d’acteurs ont leurs souspackages ;
-tous les consommateurs Studio compilent. [Preuves](test/benchmarks/reports/studio-packages-20260930/README.md).
-
-Priorité du **30 septembre** : terminer la [refonte transversale ARCH-001](docs/architecture_refactor.md)
-seul et par tranches validées, avant de reprendre les quatre lots PLAN-001 un par
-un. Les codecs métier Java sont séparés du framework mémoire et les adaptateurs
-`internal` ont leurs propriétaires contrôlés. Les appels FFM sont séparés en
-46 familles avec contexte commun. Le kernel technique mémoire/dispatch/concurrence/
-registres/identités/ordonnancement est isolé et testé sans Engine ; restent le
-contrôle d'exécution métier, les fonctionnalités, Engine et Studio selon leurs
-dépendances. Les limites fonctionnelles ci-dessous restent ouvertes.
-Le mécanisme coopératif d’annulation/échéance appartient désormais au kernel ;
-[preuves](test/benchmarks/reports/kernel-execution-20260930/README.md).
-
-Reprise **29 septembre** : [tickets.md](tickets.md) décrit les checkpoints du lot
-courant et [la revue d'architecture](docs/architecture_review_findings.md) les
-extractions et corrections transversales. Les patrouilles, vols et foules passent
-maintenant les replays ciblés. Les déformations étroites à 8/16 membres sont
-intégrées. L'ABI 1.120 expose les pas physiques différés en C++/C/Java et Studio
-suspend maintenant sa frame pendant les prévisions froides. Restent le coût
-de ces prévisions et la couverture des grandes foules
-avant clôture PLAN-001.
-Les huit grands catalogues CBS et le checkpoint final 51/51 passent ;
-[portées et refus conservés](test/benchmarks/reports/integrated-planning-20260929/README.md).
-
-État au **29 septembre 2026**. L’unification recensée est livrée ; le lot lissage
-et ses validations sont détaillés dans les [preuves](test/benchmarks/reports/smoothing-algorithms-20260922/README.md).
-Ce fichier ne conserve que les actions ouvertes ; les critères récurrents de
-validation ne constituent pas des fonctionnalités absentes. Les **11 tickets actifs**
-sont suivis dans `tickets.md`.
-
-Une case non cochée signifie non terminé ou non démontré, pas nécessairement
-absent du code. Cocher uniquement avec une preuve correspondant au périmètre.
-[tickets.md](tickets.md) résume les tickets, [debt.md](debt.md) leurs défauts et
-[strat.md](strat.md) les choix techniques. Le SDK Java reste maintenu indépendamment.
-
-## Point de départ acquis — ne pas refaire
-
-Les cinq racines de packages, MotionPlan, l'ABI C/Java, les snapshots, le streaming,
-les LOD, le scheduler, les actions et plusieurs admissions mémoire existent déjà.
-Cela ne clôt pas leur intégration ni leur validation complète. Le lot de reprise
-temporelle passe 203/203 contrats Windows, 131/131 minimal et Java. Prévision,
-exécution, recalage, freinage et départs différés cinématiques sont raccordés à
-Engine/Studio ; replan géométrique atomique Engine livré en ABI 1.84 et reprise Studio depuis les observations.
-Modèles et actions réservés Engine/Studio sont raccordés ; leurs limites actuelles
-figurent dans PLAN-001 et [le lot physique](test/benchmarks/reports/physical-actions-20260929/README.md).
-Les refus temporels antérieurs restent sous REG-002 ; ce lot ne les efface pas.
-[Périmètre et preuves](test/benchmarks/reports/temporal-recovery-20260924/README.md).
+Les combinaisons physiques, charges incrémentales, formations mixtes et limites
+GPU sont détaillées dans [PLAN-001](#planification-avancee), sans second journal
+chronologique. Les succès historiques restent dans leurs rapports versionnés.
 
 ## 1. Priorité immédiate — résoudre les défauts reproduits
 
@@ -189,38 +46,21 @@ Les refus temporels antérieurs restent sous REG-002 ; ce lot ne les efface pas.
 - [ ] Établir le support des points de jonction hors des plages de corridor adjacentes et distinguer arrondis et projections. L’audit strict passe de 1 330/280 973 à 2 110/281 877 points refusés après conservation des endpoints distincts ; les deux captures sont conservées, sans tolérance élargie.
 - [ ] Fermer les autres configurations de coutures avec actions et les routes supplémentaires/différences d'actions du corpus. Les contrôles d'identité et de support ne prouvent pas la validité corporelle de toute la route ni l'exécution physique ; voir STREAM-001 dans `debt.md`.
 
-La campagne sur référence avec projection corrigée a passé le 14 septembre
-([preuves](test/benchmarks/reports/junction-endpoints-20260914/README.md)). Les
-refus de support strict et les campagnes temporelles ultérieures restent ouverts ;
-ce résultat historique ne les remplace pas.
-
 ## 2. MotionPlan, suivi naturel et exécution réelle
 
-### Lot utilisateur du 15 septembre — port, fluidité et atelier
+### Port, fluidité et atelier — EDIT-001 / KIN-001
 
 - [ ] Réduire les deux constructions de maillage détaillé du port, mesurer les très gros imports et permettre l'annulation ; la copie de géométrie reste synchrone.
 - [ ] Proposer dans l'éditeur les transitions automatiques entre marche et vol avec décollage/atterrissage ; le programme choisit actuellement un domaine autorisé.
 - [ ] Terminer la preuve globale de code inutilisé avec toutes les configurations : CLion absent, Cppcheck conserve des limites de parsing et des candidats d'API/dépendances. Le helper de tests sans appel et l'ancien mode global sont supprimés ; ce nettoyage ne certifie pas zéro code mort.
 - [ ] Étendre les mesures de fluidité au-delà du catalogue : actions, contraintes dynamiques d'avoidance et simulation physique complète. Les budgets de durée et les contrôles de contact ne constituent pas une preuve universelle de trajectoire optimale.
 - [ ] Fermer la non-régression historique de ce lot : 89 contrats fonctionnels par version passent, mais streaming dépasse 320 ms et les routes strictes changent après réparation des arrondis. Conserver le refus et examiner les captures/mesures, sans modifier les seuils.
-
 - [ ] Auditer la certification Ground sur tout le corridor sélectionné, y compris les unions de snapshots, les coutures, les étages et les dégagements supplémentaires.
 - [ ] Vérifier la continuité de tangente des spans ordinaires ; mesurer les ruptures, courbures et à-coups au lieu de juger uniquement le statut de succès.
 - [ ] Vérifier que le curseur ne saute aucune action, ne reboucle pas sur un segment proche et progresse correctement sur les chemins qui se croisent.
-
-Validation `motion-loop` : 77/77 tests natifs hors corpus en 22,62 s, suite Java
-ABI et les anciens contrôles hôtes. Valgrind : 279 623
-allocations/libérations pour Ground et 6 827 pour les actions, aucune erreur ni
-fuite (`build/motion-loop-{final-native,java-abi,valgrind,actions-valgrind}.log`).
-La [planche et sa capture](test/fixtures/motion-loop/evidence/README.md) sont
-générées par la chaîne CMake/CTest existante, désormais quatre images par lot.
-Les trois tests concernés sont rejoués après les dernières corrections d'export,
-avec les cinq contrôles d'échec de génération ; clang-tidy, format et scan de dette
-sont verts (`build/motion-loop-{final-targeted,visual-failures,tidy-final-clean}.log`).
-
 - [ ] Valider le look-ahead sur virages serrés, faible vitesse, arrêt, reprise et changements de segment ; il ne doit pas provoquer de raccourci hors corridor.
 - [ ] Vérifier les enveloppes de vitesse, accélération, freinage et jerk avec les limites réelles de l'agent, sans arrêt superflu à chaque waypoint.
-- [ ] Corriger les 20 refus au premier mouvement et exécuter les 35 routes avec transitions du corpus réservé ; le suivi continu arrive désormais sur 41/96 cas, sans refus en cours de route ([preuve](test/benchmarks/reports/motion-prediction-20260924/README.md)), puis fermer les lacunes d'atterrissage de KIN-001 : support physique, gabarits non sphériques, observation fraîche et mutations du monde après publication.
+- [ ] Requalifier puis corriger les refus du corpus réservé du 24 septembre : 20 refus au premier mouvement et 35 routes avec transitions ; ce relevé historique compte 41/96 arrivées, sans refus en cours de route ([preuve](test/benchmarks/reports/motion-prediction-20260924/README.md)), puis fermer les lacunes d'atterrissage de KIN-001 : support physique, gabarits non sphériques, observation fraîche et mutations du monde après publication.
 - [ ] Vérifier toute la chaîne des sauts Ground jusqu’à Engine/C/Java ; ne pas confondre les tests du helper balistique C++ avec cette chaîne.
 - [ ] Tester les routes multi-providers et multi-actions dans les deux sens, les transitions sans déplacement, les annulations et les nouvelles destinations pendant une action.
 - [ ] Définir puis implémenter le contrat corporel de Surface : rayon positif, support, plis, bords, trous et `captureMotionConstraint` retenu/révisionné (SURF-001).
@@ -242,9 +82,6 @@ sont verts (`build/motion-loop-{final-targeted,visual-failures,tidy-final-clean}
 - [ ] Fermer les écarts réels de cette matrice et leurs tests de layout, ownership, fermeture, exceptions, annulation et durée de vie des snapshots.
 - [ ] Décider explicitement de l'exposition du générateur balistique avec son oracle complet ; ne pas exposer un helper partiellement sûr comme une garantie d'exécution.
 - [ ] Vérifier que les bindings transportent les contrats sans refaire recherche, fitting, progression, déviation ou replanification générique.
-
-Auditer les capacités déjà engagées de bout en bout, puis corriger uniquement les manques établis :
-
   - [ ] Requêtes Engine asynchrones, annulation et résultat périmé.
   - [ ] Vérifier la réparation incrémentale et le recalcul automatique après édition locale, avec validité et réutilisation du préfixe/suffixe retenu ; comparer au recalcul complet.
   - [ ] Ordonnancement build/query unifié, priorités autour des agents et absence de famine.
@@ -253,19 +90,14 @@ Auditer les capacités déjà engagées de bout en bout, puis corriger uniquemen
   - [ ] Obstacles temporairement immobiles : insertion, déplacement, retrait et reconstruction Ground cohérente.
   - [ ] Multi-waypoints jusqu'à C/Java, remplacement et annulation sans résurrection de destinations.
 
-Validation du lot `ground-obstacle-sync` : 75/75 tests natifs hors corpus, 31
-contrôles hôtes historiques, Java ABI, Valgrind sans erreur ni fuite et clang-tidy
-verts (`build/ground-obstacle-sync-{native,java-abi,valgrind,tidy-final}.log`).
-
-Validation du lot `ground-obstacle-registration` : 75/75 tests natifs hors corpus,
-Java ABI, Valgrind sans erreur ni fuite et clang-tidy
-verts (`build/ground-obstacle-registration-{native,java-abi,valgrind,tidy-final}.log`).
-
-Validation du lot `ground-obstacle-padding` : 75/75 tests natifs hors corpus,
-Java ABI, Valgrind sans erreur ni fuite et clang-tidy
-verts (`build/ground-obstacle-padding-{native,java-abi,valgrind,tidy}.log`).
-
 ## 5. Architecture, configuration et suppression de dette
+
+- [ ] Requalifier les 21 diagnostics sur 16 unités du scan global du 11 septembre
+  (LINT-002) sur le commit repris ; les scans ciblés propres ne sont pas un scan
+  global actuel. [Diagnostic](debt.md#lint-002).
+- [ ] Corriger la disponibilité de l'index Codebase Memory et qualifier ses
+  relations C++ heuristiques (TOOL-001) ; ne pas en déduire l'absence de code mort
+  ou de duplication. [Reproduction](debt.md#tool-001).
 
 - [ ] Appliquer le [mandat permanent de revue](CODE_REVIEW.md) (ARCH-001) : corriger l'architecture des lots actifs, cartographier les contrats/dépendances du projet entier, migrer par tranches validées et automatiser les gardes. Document rédigé le 29 septembre ; conformité globale non démontrée.
 - [ ] Terminer les frontières Studio restantes (autres responsabilités de session et consommateurs de commandes), puis vérifier chaque famille de fonctionnalités. Composition de reconstruction, admission des agents, commandes de sélection/édition découplées d’Application, contrôleurs de viewport, backend graphique propriétaire, caméra et recettes de rendu, jobs de préparation, construction de navigation, chargement/édition de scène, publication corporelle, contrôle coopératif technique et étapes d’exécution Engine sont désormais séparés et validés ; ne pas les réimplémenter. Les autres responsabilités de session et l’audit global restent ouverts. [Carte des frameworks et helpers](docs/frameworks.md).
@@ -276,16 +108,9 @@ verts (`build/ground-obstacle-padding-{native,java-abi,valgrind,tidy}.log`).
 - [ ] Remplacer le vocabulaire fermé de `NavSemantic` par des identités extensibles et des règles de composition déterministes, sans allocation par expansion (SEM-001).
 - [ ] Migrer les consommateurs C++/C/Java et tester catégories personnalisées, combinaisons, restrictions, priorités, coûts et limites de ressources.
 - [ ] Lire et traiter le résultat complet du linter sur le périmètre first-party, pas seulement les fichiers du dernier patch ; justifier toute suppression ciblée.
-- [ ] Réconcilier les sections historiques de `strat.md` et `debt.md` avec l'état courant, corriger les liens obsolètes et supprimer les instructions contradictoires.
 - [ ] Documenter chaque stratégie dans le code propriétaire : invariant, coût, borne, hypothèses et condition de fallback.
 
-Le nettoyage vise les implémentations redondantes ou remplacées, pas les notices
-de licence requises, qui ne sont pas une dette d'architecture.
-
 ## 6. Budget mémoire transversal et low-memory
-
-L'admission existante couvre déjà plusieurs registres, graphes, agents, requêtes
-et snapshots. Il faut vérifier les trous restants, pas créer un second ledger.
 
 - [ ] Cartographier allocations persistantes, scratch, copies et générations simultanées par pipeline ; distinguer payload admis et mémoire totale du processus.
 - [ ] Admettre le scratch profond de publication/reconstruction Volume et le chevauchement de ses générations ; ne pas le confondre avec les ensembles de voxels des propriétaires.
@@ -296,19 +121,6 @@ et snapshots. Il faut vérifier les trous restants, pas créer un second ledger.
 - [ ] Prouver l'éviction sous pression, le maintien des entrées actives et la libération après fermeture des dernières vues, y compris après destruction de l'Engine.
 - [ ] Vérifier les refus de budget et leur rollback sur les chemins nouvellement couverts, sans repartir dans un audit illimité de tous les cas d'OOM au détriment du produit.
 - [ ] Mesurer le pic réel sur streaming prolongé, plusieurs agents, éditions répétées et millions de triangles ; expliciter l'écart entre budget contractuel et RSS/working set.
-
-Preuve avant correction : `build/obstacle-admission-before.log`. Régressions permanentes :
-`engine_obstacle_publication_tests.cpp` et `c_api_engine_memory_tests.c`. Validation :
-75/75 tests natifs hors corpus, suite Java ABI, Valgrind sans erreur ni fuite
-(`build/obstacle-admission-valgrind.log`). Le budget reste distinct de la mémoire totale du processus.
-Le lot `obstacle-owners` passe également les 75 tests hors corpus et Java ABI ;
-Valgrind C++/C vérifie 274 486 / 123 987 allocations-libérations sans erreur ni fuite.
-Preuves : `build/obstacle-owners-{native-final,java-abi,valgrind-final,c-valgrind}.log`.
-Le lot `occlusion-voxels` valide 75/75 tests hors corpus et deux consommateurs
-du SDK installé (`build/occlusion-voxels-{native,consumer}.log`). La migration
-du type C++ est documentée dans `docs/api_stability.md` ; ABI C/Java inchangée.
-Suite Java ABI validée ; Valgrind : 344 885 allocations/libérations, aucune erreur
-ni fuite (`build/occlusion-voxels-{java-abi,valgrind}.log`).
 
 ## 7. Algorithmes et performances mesurées
 
@@ -341,26 +153,16 @@ ni fuite (`build/occlusion-voxels-{java-abi,valgrind}.log`).
 
 ## Règle de suivi
 
-Le tableau courant est [tickets.md](tickets.md). Les identifiants, types, statuts
-et titres de commit suivent [convention.md](convention.md).
-
-Pour fermer une case, conserver la preuve dans le rapport du lot, puis retirer
-la case terminée de ce fichier. Git conserve son historique. Si une tâche reste
-ouverte parce que sa validation manque, écrire la validation manquante plutôt que
-« presque fini ». Priorité : défaut reproduit → correctif → régression → essai
-produit ; ensuite optimisation mesurée. Ne pas convertir le nombre de cases ou de
-commits en pourcentage artificiel d'avancement.
-
-Pour chaque nouveau benchmark ou élargissement de scénario, rejouer les anciens
-tests et contrats de benchmark concernés, en conservant leurs vérifications de
-validité. Comparer avant/après sur la même machine et la même configuration ;
-publier les gains seulement s'ils sont mesurés, sans masquer une régression ni
-assouplir une baseline pour faire passer le nouveau code.
+Mettre à jour les entrées existantes, sans préfixer des journaux de lots. Retirer
+une action terminée uniquement avec une preuve correspondant à son périmètre.
+Conserver les tests, rapports négatifs et références dans leurs propriétaires ;
+Git conserve les anciens états. Ne pas convertir les cases en taux de maturité.
 
 ## Éditeur de bureau — EDIT-001
 
-Preuves et commandes : [Navigation Studio](tools/editor/README.md),
-[90 contrats fonctionnels et images natives](test/benchmarks/reports/editor-20260914/README.md).
+- [ ] Reproduire ou qualifier l'échec intermittent Windows de remplacement de
+  `permission-roundtrip.json` ; le diagnostic a été enrichi, mais la cause
+  initiale n'est pas établie. [Preuve](test/benchmarks/reports/scene-save-diagnostic-20260918/README.md).
 
 - [ ] Raccorder streaming/chunks et hiérarchie détaillée, physique/actions et obstacles mobiles.
 - [ ] Reprendre les télémétries et scénarios physiques du laboratoire dans l'éditeur ; les exports JSON/NDJSON existent et [Rerun est retiré](test/benchmarks/reports/rerun-removal-20260914/README.md).
@@ -369,16 +171,8 @@ Preuves et commandes : [Navigation Studio](tools/editor/README.md),
 - [ ] Accélérer le picking et valider l'UX sur très grands imports. Import et construction sont déjà asynchrones via `SceneJob` ; coût de copie et annulation restent dans le lot port ci-dessus. [Preuves](test/benchmarks/reports/port-navigation-20260915/README.md).
 
 <a id="planification-avancee"></a>
+
 ## Planification avancée — PLAN-001, demande du 21 septembre 2026
-
-Les quatre permutations de la foule à destination commune passent désormais à
-128/128, avec certification de tous les corps balayés et sans seuil assoupli.
-Conserver ces régressions en traitant les passages contraints et les autres
-occupations de destination ; cette portée ne ferme pas PLAN-001.
-
-Le centrage près des bords relève de KIN-001. Il ne constitue pas un système de
-carving géométrique. Les cases ci-dessous restent ouvertes jusqu'à livraison et
-validation natives, C ABI, Java (configuration chaînée), éditeur/headless et rapports.
 
 - [ ] Raccorder les lots aux requêtes groupées Engine et aux contrôles/rapports de l'éditeur ; mesurer le débit selon la taille des lots et le nombre de workers. Le quota actuel ne garantit pas la mémoire de pointe du backend.
 - [ ] Raccorder les leases automatiques des corridors, le cache de build Ground et les contrôles/persistance éditeur à la résidence ; vérifier priorité, anticipation, coût de reconstruction et éviction sous budgets sur ces consommateurs, puis mesurer débit et allocations sous pression prolongée. Les coûts de reconstruction restent fournis par l'hôte.
@@ -389,11 +183,6 @@ validation natives, C ABI, Java (configuration chaînée), éditeur/headless et 
 - [ ] Étendre CBS physique aux grands groupes et capacités mixtes au-delà du corpus validé, avec mesure de mémoire et coût. Les catalogues à 128 participants passent sous 4 Mio grâce aux matrices immuables partagées ; cela ne remplace pas leur exécution dans un même passage ([preuves](test/benchmarks/reports/cbs-shared-constraints-20261001/README.md)). Les alternatives géométriques, domaines relatifs et quotas communs sont livrés ; les huit catalogues Recast à 2/4/8/16 membres passent, y compris les anciennes limites Undulating, dans les deux sens avant/après édition. Les oracles exhaustifs portent sur les catalogues finis fournis, pas sur tous les chemins possibles. [Preuves](test/benchmarks/reports/physical-cbs-relative-domains-20260929/README.md).
 - [ ] Définir puis livrer la découpe géométrique dynamique des arêtes/polygones : topologie, rayons, générations et réversibilité ; distinguer carving, raccourcis et marge de confort.
 - [ ] Étendre et valider le backend GPU sur des charges justifiant les transferts et sur les plateformes visées. Le backend Vulkan de calcul de champs en lots est livré avec parité CPU, limites et refus explicites C++/C/Java/Studio ; Adreno ARM64 testé, sans gain actuel. Construction de terrain et réparation incrémentale restent CPU ; ne pas présenter ce backend comme leur accélération. [Mesures](test/benchmarks/reports/gpu-compute-20260928/README.md).
-
-Priorité demandée le 22 septembre : congestion/réservations, incrémental/flow fields,
-formations/MAPF, puis GPU après profilage ; reprendre ensuite les autres points
-de ce document, dont le carving et les consommateurs de la résidence. Une API ou un enum sans
-implémentation vérifiée ne satisfait aucune de ces cases.
 
 ## Observation SDK sans locomotion — ARCH-001
 

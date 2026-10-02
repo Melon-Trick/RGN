@@ -1,0 +1,174 @@
+# Reprendre BeyondTheStars
+
+Passation du **2 octobre 2026**. Base fonctionnelle et preuves : `f6a528f7`
+sur `main` (correctif d'occupation CBS `6c782891`). La consolidation documentaire
+qui ajoute ce guide ne modifie pas les algorithmes. Les quatre chantiers PLAN-001
+sont opérationnels dans leurs périmètres validés, **pas terminés**.
+
+## Lecture et source de vérité
+
+1. [AGENTS.md](../AGENTS.md), [CODE_REVIEW.md](../CODE_REVIEW.md) et
+   [convention.md](../convention.md) : règles permanentes et commits.
+2. [tickets.md](../tickets.md) : les 11 tickets actifs ;
+   [remaining.md](../remaining.md) : actions ; [debt.md](../debt.md) : diagnostics.
+3. [Carte des frameworks](frameworks.md) et [architecture native](native_architecture.md) :
+   contrats, propriétaires, implémentations et dépendances.
+4. [Boucle de validation](../tools/test/DEVELOPMENT.md),
+   [régressions contrôlées](../tools/test/NATIVE_REGRESSION.md) et
+   [Studio](../tools/editor/README.md).
+
+Un résultat daté qualifie son commit, sa configuration et ses scénarios, pas
+tout le dépôt actuel. Une case ouverte peut être une validation manquante.
+Les rapports négatifs sont conservés ; `budgetExceeded`, `noPath` et
+`physics=not_simulated` ont des significations distinctes.
+
+## État à reprendre
+
+| Chantier | Acquis | Restant déterminant |
+| --- | --- | --- |
+| Congestion/réservations | Coûts, observations, horaires, reprise et actions Engine/C/Java/Studio | Combinaisons physiques et progression de foules contraintes ; neuf refus locaux Ground |
+| Incrémental/champs | LPA*, D* Lite, graphes fins, champs retenus et copies indépendantes | Foules, latence froide, grands volumes et mémoire hors buffers |
+| Formations/CBS | Formations mobiles, affectations alternatives, routes physiques et catalogues | Deux catalogues Volume 24 au quota ; fluidité et capacités mixtes |
+| GPU | Vulkan Bellman–Ford matériel, parité CPU et refus explicites | Gain total non démontré ; build/réparation CPU, autres plateformes non qualifiées |
+
+Dernière campagne : **62 scènes Studio / 236 arrivées** ; les cas mur Volume
+et les deux catalogues à 12 auparavant refusés passent. Les matrices locales
+Ground restent **18/27** et isolent l'avoidance sans trafic/réservations.
+Les formations 20/28 passent **8/8**, mais le retour Volume 28 dure **104,65 s
+simulées**, avec des arrêts. Ces ensembles mesurent des propriétés différentes.
+[Dernières preuves](../test/benchmarks/reports/cbs-occupancy-20261002/README.md).
+
+Priorité de travail : PLAN-001 un chantier à la fois, seul ; architecture appliquée
+dans chaque lot. Point technique laissé ouvert : renforcer les bornes et le
+choix des conflits CBS à 24, en conservant optimalité et budgets. La fusion des
+branchements a été rejetée et restaurée ; ne pas la réintégrer sans nouvelle preuve.
+Les autres défauts (streaming, Surface, physique, lint, mémoire) restent dans le
+suivi actif, sans promesse de « zéro bug ».
+
+## Démarrer et construire
+
+Prérequis : Git, Python compatible avec les scripts (Python 3.10+), CMake 3.26+,
+compilateur C++20 et générateur compatible. Java : **JDK 25**, `JAVA_HOME` et
+wrapper Gradle du dépôt. Les outils et builds sous `build/` sont locaux et
+ignorés : un clone neuf ne les contient pas. Les builds natifs ne téléchargent
+pas leurs dépendances ; consulter les prérequis graphiques de Studio. Un premier
+lancement Gradle peut demander l'accès réseau pour sa distribution/dépendances.
+
+Sur la machine actuelle, réutiliser `build/Windows/native-dev` : Release,
+LLVM-MinGW ARM64, Ground/avoidance/Studio/Vulkan activés. CMake et Ninja locaux
+sont sous `build/toolchains/editor-build-tools`, LLVM sous `build/toolchains`.
+Le runner les découvre. **Ne pas reconfigurer cet arbre avec un autre compilateur.**
+
+Pour un clone neuf, exemple headless avec les outils dans le PATH et un
+compilateur déjà configuré dans le shell :
+
+```sh
+cmake --preset editor-headless -DCMAKE_BUILD_TYPE=Release -DBEYONDTHESTARS_NATIVE_BUILD_BENCHMARKS=ON
+cmake --build build/Windows/editor-headless --config Release --target beyond-the-stars.editor-report --parallel 4
+python tools/test/development.py --scope cbs-bounds --build build/Windows/editor-headless --configuration Release --jobs 4
+```
+
+Remplacer `Windows` par `Linux` ou `Darwin` selon l'hôte. Le premier configure
+choisit le compilateur/générateur de cet environnement ; conserver ce choix aux
+builds suivants. Cet exemple prépare le CPU, pas Vulkan ni une certification
+multiplateforme. Le backend optionnel exige des headers Vulkan au configure,
+`BEYONDTHESTARS_NATIVE_ENABLE_VULKAN=ON` et un pilote matériel compatible ; voir
+[configuration, sélection du pilote et limites](gpu_routing.md). Un GPU absent
+ne doit jamais être remplacé silencieusement par CPU pour valider son profil.
+
+Studio graphique, depuis la racine : `./tools/editor/run.sh` ou
+`.\tools\editor\run.ps1`. Fermer le GUI Windows avant de remplacer son exécutable.
+Le [lanceur headless](../tools/editor/headless.py) n'ouvre aucune fenêtre :
+
+```sh
+python tools/editor/headless.py --all
+```
+
+## Valider sans reconstruire tout le projet
+
+Sur l'arbre Windows existant, depuis la racine :
+
+```sh
+python tools/test/development.py --scope cbs-bounds --build build/Windows/native-dev --jobs 4
+python tools/test/development.py --scope coordination-variants --build build/Windows/native-dev --jobs 4
+python tools/test/development.py --scope cbs-scale --build build/Windows/native-dev --jobs 4
+python tools/test/development.py --scope coordination --build build/Windows/native-dev --jobs 4
+```
+
+`cbs-bounds` : dix contrats rapides, sans Java. `coordination` ajoute les contrats
+Engine/ABI et Java FFM, Spotless/Javadoc via Gradle `nativeTest` ; inutile de
+recompiler Java avec un second runner. `--plan` affiche la sélection sans exécuter.
+Compléter selon la modification par `formation-routing`, `formation-scale`,
+`incremental-scale`, `compute-gpu`, les anciens benchmarks et les mesures
+alternées du framework. Les [scopes documentés](../tools/test/DEVELOPMENT.md)
+précisent leurs limites ; un profil vert ne remplace pas la campagne complète.
+
+Ne pas lancer en parallèle les campagnes temporelles et les gros builds.
+Sous WSL, écrire les sorties vivantes dans `/tmp`, puis copier les rapports
+terminés. Les anomalies historiques WSL restent REG-002. Il n'y a pas besoin
+de droits administrateur pour la boucle locale déjà configurée.
+
+## Reproduire les échecs ouverts
+
+Les scènes et rapports à 24 sont versionnés dans
+[`evidence.zip`](../test/benchmarks/reports/cbs-occupancy-20261002/evidence.zip),
+avec hashes dans le manifeste voisin. Extraire dans un **nouveau répertoire** :
+
+```sh
+python -m zipfile -e test/benchmarks/reports/cbs-occupancy-20261002/evidence.zip build/handoff-cbs-evidence
+build/Windows/native-dev/tools/editor/beyond-the-stars.editor-report.exe build/handoff-cbs-evidence/large/catalog-24-volume-False/scene.json build/handoff-cbs-forward.json 1800
+build/Windows/native-dev/tools/editor/beyond-the-stars.editor-report.exe build/handoff-cbs-evidence/large/catalog-24-volume-True/scene.json build/handoff-cbs-return.json 1800
+```
+
+Importer ces mêmes `scene.json` dans Studio pour la visualisation. Examiner
+`navigation`, `reservations.catalog_result` et les audits ; le code de sortie
+seul ne prouve pas l'arrivée de tous les agents. Résultat retenu : statut
+`budgetExceeded`, 1 000 000 contrôles dans les deux sens. Une limite augmentée
+peut servir à diagnostiquer, jamais à remplacer le verdict de référence.
+
+Matrice de foule complète, attendue en échec tant que les neuf cas persistent :
+
+```sh
+python tools/editor/tests/crowd_matrix.py build/Windows/native-dev/tools/editor/beyond-the-stars.editor-report.exe build/handoff-crowd --unique-run
+```
+
+[Catalogue, transformations et oracle](../tools/editor/tests/CROWD_MATRIX.md).
+`editor-crowd-diverse` ne sélectionne que les cas déjà réussis : son passage
+n'est pas un 27/27. Garder le rejeu initial, puis varier ordre, échelle,
+transformations, corps, dynamique et topologie pour tout correctif générique.
+
+## Où intervenir
+
+| Responsabilité | Point d'entrée |
+| --- | --- |
+| Frontière de recherche CBS, quotas et ordre | [reservation_cbs_search.h](../native/internal/beyond_the_stars/motion/control/reservation_cbs_search.h) |
+| Domaines de routes/délais, bornes et partitions | [reservation_cbs_relative_domain.h](../native/internal/beyond_the_stars/motion/control/reservation_cbs_relative_domain.h) |
+| Pression d'occupation des alternatives | [contrat](../native/internal/beyond_the_stars/engine/session/reservation_route_occupancy.h), [implémentation](../native/src/engine/session/navigation_reservation_occupancy.cpp) |
+| Consommateurs Engine et Studio | [catalogue Engine](../native/src/engine/session/navigation_service_reservation_catalog.cpp), [catalogue Studio](../tools/editor/src/runner_reservation_catalog.cpp) |
+| Régressions de composition | [coordination_variants.py](../tools/editor/tests/coordination_variants.py), [formation_routing.py](../tools/editor/tests/formation_routing.py) |
+| Frameworks, ABI et Java | [carte](frameworks.md), [transport C](../native/src/ffi/readme.md), [SDK Java](../bindings/java/README.md), [matrice de parité](extensibility_audit.md) |
+
+## Garde-fous de reprise
+
+- `git status --short`, `git diff`, `git log -5` avant toute modification.
+  À la préparation de cette passation, plusieurs fichiers natifs apparaissent
+  modifiés sans diff textuel ; ne pas les normaliser ni les indexer en masse.
+- `tools/editor/examples/port-montagne-2.json` est une scène personnelle non
+  suivie, laissée intacte. Elle ne part pas dans un clone ; transmettre séparément
+  si nécessaire. Les scènes de reproduction requises sont dans les preuves suivies.
+- `main` uniquement, petits commits `[PLAN-001] fix: ...` ou ticket propriétaire.
+  Ne pas ajouter les worktrees de référence sous `build/` aux racines VCS de l'IDE.
+  Contrôle : `python tools/lint/check_ide_vcs.py`.
+- Ne pas modifier `test/integrations/foxglove`. Garder Java indépendant des hôtes.
+- Les règles de lint sont dans le [README](../README.md#build)
+  et l'[audit de duplication](../tools/lint/DUPLICATION.md). CLion est optionnel ;
+  l'index MCP n'est pas un oracle sémantique. Aucun « zéro warning/duplication »
+  global n'est établi : LINT-002 et ARCH-001 restent ouverts.
+- Après une modification : anciens contrats, reproduction rouge/verte, variations,
+  lint du périmètre et mesures appropriées. Mettre à jour les entrées existantes
+  du suivi, conserver les preuves négatives ; ne plus empiler des checkpoints.
+
+Cette passation vérifie les documents, leurs liens et la sélection des commandes.
+Elle ne constitue ni un nouveau test complet sur machine vierge, ni la fermeture
+des bugs listés. Le [rapport de consolidation](../test/benchmarks/reports/handoff-20261002/README.md)
+délimite exactement les contrôles exécutés.

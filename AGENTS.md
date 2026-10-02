@@ -29,6 +29,10 @@ do not maintain a separate closed-ticket archive. Preserve useful regression tes
   The coordinator alone stages, commits and pushes when agents share the checkout.
 - Read `tickets.md`, then the relevant sections of `remaining.md`, `debt.md` and `strat.md`
   before continuing tracked work. Keep the next concrete action and remaining limitations current.
+- For a handoff, start with [docs/HANDOFF.md](docs/HANDOFF.md). Update existing
+  status entries rather than appending chronological checkpoints; keep dated
+  evidence in its report and historical states in Git. Do not present old scan
+  counts or targeted passes as a current global qualification.
 - Communicate briefly in French. Continue authorized work without repeatedly asking to proceed.
 - Work with a single agent. Do not restart delegation or parallel agents unless the user
   explicitly asks again. Prefer small, validated commits and bounded validation scopes.

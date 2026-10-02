@@ -20,6 +20,8 @@ strategy, verified capability inventory and debt-exit criteria live in [`strat.m
 
 Current issue status lives in [tickets.md](tickets.md). Follow [convention.md](convention.md)
 for ticket types, lifecycle, evidence and issue-prefixed commit titles.
+Start with the [developer handoff](docs/HANDOFF.md) for the current baseline,
+open failures, setup, focused validation and reproducible Studio scenes.
 Find shared services, framework contracts and owned helpers in the
 [framework map](docs/frameworks.md), and C transport packages in the
 [FFI guide](native/src/ffi/readme.md).
@@ -195,9 +197,10 @@ with its own architecture, ABI, native integration and publication checks.
 - Orientation-state kinematic A* with turning-radius and reverse constraints.
 - Hard agent-radius validation and clearance-weighted safe routing.
 - Incrementally propagated clearance gradients for wall-aware movement.
-- Constraint-preserving shortcuts, volumetric corridors and configurable linear,
-  rounded or comfort smoothing, with curvature/clearance preferences and shared
-  C++/C/Java settings. Comfort compares certified curves before selecting one.
+- Constraint-preserving shortcuts and volumetric corridors, with composable
+  Hermite, Catmull–Rom and natural-spline curves, coordinate/gradient optimizers,
+  shared curvature/clearance settings and C++/C/Java configuration.
+  See [algorithms and guarantees](docs/smoothing_algorithms.md).
 - Collision-validated continuous trajectories with arc-length sampling,
   curvature-aware speed and local retargeting without another graph search.
 - Sphere, capsule and oriented-box collision shapes for agents and externally
