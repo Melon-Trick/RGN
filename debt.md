@@ -9,6 +9,11 @@ chroniques sont dans Git ; les rapports et régressions restent versionnés.
 <a id="plan-001"></a>
 ## PLAN-001 — Coordination, routage retenu, formations et GPU
 
+La table de modes de formation prend explicitement les adresses des stratégies
+de largeur : compilation C++20 stricte GCC 13 refusée avant, acceptée après.
+Cette correction de déclaration ne qualifie pas toute la navigation Linux.
+[Preuve](test/benchmarks/reports/formation-gcc-portability-20261002/README.md).
+
 Les quatre chantiers sont **partiels**. Les services et consommateurs existent ;
 la présence d'une API ne garantit ni progression collective universelle, ni
 fluidité, ni gain de performance.
