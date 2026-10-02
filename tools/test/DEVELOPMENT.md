@@ -63,6 +63,12 @@ CBS et oracle de corps balayés. Il conserve les contrats Studio formations/CBS.
 Les compteurs distinguent les contextes froids des contextes réutilisés ; ce garde
 ne remplace pas les grandes formations ou une mesure de performance contrôlée.
 
+`cbs-bounds` vérifie rapidement les bornes, caches, partitions, les oracles
+exhaustifs d'optimalité et les anciennes exécutions CBS Studio. Il relie aussi
+`editor-report` pour les sondes de scènes. Cinq tests, sans Java ; compléter par
+`cbs-scale`, `coordination` et les comparatifs contrôlés avant de livrer une
+modification de comportement ou de performance.
+
 `cbs-scale` vérifie les catalogues jusqu'à 128 participants, les oracles de
 partition/optimalité et les dix corpus physiques Recast (routes fixes puis
 catalogues à 2/4/8/16). Compléter par `coordination` pour Engine et C/Java.

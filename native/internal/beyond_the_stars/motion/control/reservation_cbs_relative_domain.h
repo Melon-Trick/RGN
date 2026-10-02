@@ -7,6 +7,7 @@
 #include <bit>
 #include <compare>
 #include <cstdint>
+#include <limits>
 #include <memory>
 
 namespace beyond_the_stars::coordination_detail {
@@ -48,22 +49,11 @@ public:
                 context.expand();
                 if (used[b] || !context.conflict(a, node.options[a], b, node.options[b]))
                     continue;
-                std::optional<double> pair;
-                for (auto first = node.constraints.routes[a]; first; first &= first - 1)
-                    for (auto second = node.constraints.routes[b]; second; second &= second - 1) {
-                        const auto value =
-                            pairCosts_.estimate(context,
-                                                a,
-                                                b,
-                                                static_cast<std::size_t>(std::countr_zero(first)),
-                                                static_cast<std::size_t>(std::countr_zero(second)));
-                        if (value && (!pair || *value < *pair))
-                            pair = value;
-                    }
-                if (!pair)
-                    return std::nullopt;
                 const double current =
                     context.cost(a, node.options[a]) + context.cost(b, node.options[b]);
+                const auto pair = minimumPairCost(context, node, a, b, current);
+                if (!pair)
+                    return std::nullopt;
                 if (*pair > current) {
                     bound += *pair - current;
                     if (!std::isfinite(bound))
@@ -155,6 +145,37 @@ public:
     }
 
 private:
+    template <class Context>
+    std::optional<double> minimumPairCost(
+        Context& context, const Node& node, std::size_t a, std::size_t b, double current) {
+        std::optional<double> best;
+        for (auto first = node.constraints.routes[a]; first; first &= first - 1)
+            for (auto second = node.constraints.routes[b]; second; second &= second - 1) {
+                const auto routeA = static_cast<std::size_t>(std::countr_zero(first));
+                const auto routeB = static_cast<std::size_t>(std::countr_zero(second));
+                // Waiting and unary restrictions cannot reduce the zero-delay arrival sum.
+                // Skip only estimates that cannot improve the best bound already certified.
+                const double unconstrained =
+                    context.cost(a, {routeA, 0}) + context.cost(b, {routeB, 0});
+                if (best && unconstrained >= *best) {
+                    context.expand();
+                    continue;
+                }
+                const auto value =
+                    pairCosts_.estimate(context,
+                                        a,
+                                        b,
+                                        routeA,
+                                        routeB,
+                                        best.value_or(std::numeric_limits<double>::infinity()));
+                if (value && (!best || *value < *best))
+                    best = value;
+                // The outer bound adds only a positive difference from the current sum.
+                if (best && *best <= current)
+                    return best;
+            }
+        return best;
+    }
     template <class Context>
     CbsBranches<Node> partition(Context& context, const Node& node, std::size_t agent) const {
         CbsBranches<Node> result;

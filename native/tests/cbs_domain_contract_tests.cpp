@@ -1,4 +1,5 @@
 #include <beyond_the_stars/motion/control/reservation_cbs_option_domain.h>
+#include <beyond_the_stars/motion/control/reservation_cbs_relative_domain.h>
 
 #include <array>
 #include <cmath>
@@ -148,7 +149,9 @@ void pairBound() {
                              std::optional<std::size_t> route = std::nullopt) {
         return std::optional<CbsOption>{{route.value_or(0), 0}};
     };
-    const auto conflict = [](std::size_t, CbsOption a, std::size_t, CbsOption b) {
+    std::size_t oracleCalls{};
+    const auto conflict = [&](std::size_t, CbsOption a, std::size_t, CbsOption b) {
+        ++oracleCalls;
         const auto difference = static_cast<int>(a.tick) - static_cast<int>(b.tick);
         return a.route == 0 && difference >= -2 && difference <= 2 ? std::optional<double>{0}
                                                                    : std::nullopt;
@@ -173,6 +176,53 @@ void pairBound() {
     require(bounds.estimate(context, 0, 1, 0, 0) == 7.,
             "evicted bound is recomputed without semantic change");
     require(work > 0, "pair bounds consume common query work");
+    ReservationPairCostBounds capped(5, memory);
+    require(capped.estimate(context, 0, 1, 0, 0, 6.) == 6.,
+            "bounded pair estimate remains admissible before the first collision escape");
+    const auto cappedCalls = oracleCalls;
+    require(capped.estimate(context, 0, 1, 0, 0, 5.) == 6. && oracleCalls == cappedCalls,
+            "a retained partial bound eliminates a tighter dominated estimate without geometry");
+    require(capped.estimate(context, 0, 1, 0, 0) == 7.,
+            "partial bound cannot poison the cache of exact estimates");
+    const auto latest = [](std::size_t,
+                           std::optional<CbsOption>,
+                           std::span<const CbsFixedOccupancy>,
+                           std::optional<CbsOption>,
+                           std::optional<std::size_t> route = std::nullopt) {
+        return std::optional<CbsOption>{{route.value_or(0), 5}};
+    };
+    CbsSearchContext expired{std::size_t{2},
+                             std::size_t{1},
+                             admitted,
+                             memory,
+                             latest,
+                             conflict,
+                             cost,
+                             [&] { ++work; },
+                             [](std::span<const CbsOption>) {}};
+    ReservationPairCostBounds exhausted(5, memory);
+    require(!exhausted.estimate(expired, 0, 1, 0, 0),
+            "exhausted unary departure windows remain infeasible, not an infinite cost");
+    // The other catalog choices cost at least 10 more seconds even without waiting.
+    // They cannot reduce the already certified 7-second pair bound. Collision work
+    // must stay independent of their number, while the bound retains its exact value.
+    std::array<NavigationPreparedReservation, 4> alternatives;
+    std::array<NavigationPreparedReservationCatalog, 2> catalogs{{{alternatives}, {alternatives}}};
+    ReservationCbsRelativeDomain domain(
+        motion_detail::ReservationCandidateView(catalogs), 5, memory);
+    ReservationCbsRelativeDomain::Node node(memory);
+    node.options = {{0, 0}, {0, 0}};
+    node.constraints.routes = {15, 15};
+    context.assignCost(node);
+    oracleCalls = 0;
+    const auto relaxed = domain.lowerBound(context, node);
+    require(relaxed && *relaxed >= node.cost && *relaxed <= 7.,
+            "catalog bound remains admissible against the exhaustive two-agent optimum");
+    std::cout << "catalog bound collision calls=" << oracleCalls << '\n';
+    require(oracleCalls < 10, "unresolved catalog bounds do not monopolize collision work");
+    node.constraints.routes = {1, 1};
+    require(domain.lowerBound(context, node) == 7.,
+            "fixed routes retain the stronger physical pair bound");
 }
 void catalogEligibility() {
     NavigationPreparedReservation route;

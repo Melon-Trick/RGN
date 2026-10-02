@@ -1,17 +1,18 @@
 # Travail restant — BeyondTheStars
 
-PLAN-001, 2 octobre : les destinations compatibles partagent désormais la capture
-et les arêtes immuables, avec coûts et recherches indépendants. Dix scènes Studio :
-**72/72 arrivées** ; Volume 12 passe dans les deux sens sous 128 Mio (23,4 Mo
-retenus), contre un refus au septième membre auparavant. 21 contrats natifs,
-Java et huit tests CPU/GPU passent. Préparation six membres : 1 458,53 → 942,60 ms
-sur huit alternances contrôlées, traces identiques. Les graphes temporaires des variantes CBS sont également libérés : deux nouveaux
-replays arrivent, catalogue 8/8 sous 128 Mio. Les grands catalogues préparent 48/96
-routes mais atteignent encore le plafond de recherche CBS ; prochaine action :
-réduire le travail de la borne de coût sans changer l'objectif ni les quotas.
-Les neuf blocages Ground restent ouverts ; aucun des quatre lots clos.
-[Topologie](test/benchmarks/reports/routing-topology-20261002/README.md),
-[catalogues](test/benchmarks/reports/catalog-memory-20261002/README.md).
+PLAN-001, 2 octobre : partage de terrain et durée de vie des variantes corrigés ;
+**76/76 arrivées** sur douze nouveaux replays Studio. Les bornes CBS éliminent les
+estimations dominées et distinguent cache partiel/exact : croisement **50 162 →
+28 593 expansions**, mêmes trajectoires. **21 benchmarks historiques, 14 contrats
+CBS, 34 contrats coordination, Java et trois suites Studio passent** ; huit tests
+CPU/GPU ont aussi validé le partage de topologie. Le profil court `cbs-bounds`
+prend environ sept secondes ; les corpus étendus restent requis avant livraison.
+Restent les catalogues Volume 12/24 : 26/4 admissions mais refus au plafond original
+de 1 000 000 expansions, ainsi que les neuf blocages Ground et les limites des lots
+ci-dessous. Prochaine action : poursuivre la coordination des grands catalogues.
+Aucun des quatre lots clos. [Topologie](test/benchmarks/reports/routing-topology-20261002/README.md),
+[captures CBS](test/benchmarks/reports/catalog-memory-20261002/README.md),
+[bornes et contre-tests](test/benchmarks/reports/cbs-bounds-20261002/README.md).
 
 État du 2 octobre : le refus Volume 28 est corrigé à budget constant ; les
 formations 20/28 passent à **8/8**, les anciennes réussites restent identiques.

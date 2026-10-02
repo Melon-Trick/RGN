@@ -3,7 +3,9 @@
 #include <beyond_the_stars/motion/control/reservation_delay_bands.h>
 
 #include <algorithm>
+#include <cmath>
 #include <cstddef>
+#include <limits>
 #include <memory_resource>
 #include <optional>
 #include <vector>
@@ -11,12 +13,21 @@ namespace beyond_the_stars::coordination_detail {
 // Lower bounds only: unary feasible minima, then the nearest escape from their exclusion.
 // Ignoring later unary holes and other bands can only underestimate pair travel cost.
 class ReservationPairCostBounds {
+    struct Estimate {
+        std::optional<double> cost;
+        bool exact{true};
+    };
+
 public:
     ReservationPairCostBounds(std::size_t maximum, std::pmr::memory_resource* memory)
         : maximum_(maximum), costs_(memory) {}
     template <class Context>
-    std::optional<double> estimate(
-        Context& context, std::size_t a, std::size_t b, std::size_t routeA, std::size_t routeB) {
+    std::optional<double> estimate(Context& context,
+                                   std::size_t a,
+                                   std::size_t b,
+                                   std::size_t routeA,
+                                   std::size_t routeB,
+                                   double ceiling = std::numeric_limits<double>::infinity()) {
         context.expand();
         if (context.maximumNodes == 0)
             throw query_detail::QueryFailure(PathStatus::budgetExceeded);
@@ -25,8 +36,22 @@ public:
         const auto hash = ((a * 131 + b) * 67 + routeA) * 67 + routeB;
         auto& cached = costs_[hash % costs_.size()];
         if (cached.valid && cached.a == a && cached.b == b && cached.routeA == routeA
-            && cached.routeB == routeB)
+            && cached.routeB == routeB
+            && (cached.exact || (cached.cost && *cached.cost >= ceiling)))
             return cached.cost;
+        const auto result = calculate(context, a, b, routeA, routeB, ceiling);
+        cached = {a, b, routeA, routeB, result.cost, true, result.exact};
+        return result.cost;
+    }
+
+private:
+    template <class Context>
+    Estimate calculate(Context& context,
+                       std::size_t a,
+                       std::size_t b,
+                       std::size_t routeA,
+                       std::size_t routeB,
+                       double ceiling) const {
         const auto first = context.earliest(
             a, std::nullopt, std::span<const CbsFixedOccupancy>{}, std::nullopt, routeA);
         const auto second = context.earliest(
@@ -35,6 +60,9 @@ public:
         if (first && second) {
             using Bound = ReservationDelayBands::Bound;
             const double base = context.cost(a, *first) + context.cost(b, *second);
+            if (base >= ceiling) {
+                return {ceiling, false};
+            }
             if (!context.conflict(a, *first, b, *second))
                 value = base;
             else {
@@ -51,30 +79,41 @@ public:
                 // not the full far side of the maximal interval.
                 for (std::size_t radius = 1; radius <= maximum_; ++radius) {
                     context.expand();
-                    if (radius <= maximum_ - first->tick
-                        && !conflict(a, b, relative + static_cast<Bound>(radius))) {
-                        value = context.cost(a, {routeA, first->tick + radius})
-                                + context.cost(b, *second);
+                    const bool moveFirst = radius <= maximum_ - first->tick;
+                    const bool moveSecond = radius <= maximum_ - second->tick;
+                    const double firstCost = moveFirst
+                                                 ? context.cost(a, {routeA, first->tick + radius})
+                                                       + context.cost(b, *second)
+                                                 : std::numeric_limits<double>::infinity();
+                    const double secondCost =
+                        moveSecond ? context.cost(a, *first)
+                                         + context.cost(b, {routeB, second->tick + radius})
+                                   : std::numeric_limits<double>::infinity();
+                    // Every later departure costs at least this much. A bounded estimate
+                    // cannot improve the caller's existing minimum; do not cache this
+                    // partial result as an exact value for later, less restrictive calls.
+                    if (std::isfinite(ceiling) && std::min(firstCost, secondCost) >= ceiling) {
+                        return {ceiling, false};
+                    }
+                    if (moveFirst && !conflict(a, b, relative + static_cast<Bound>(radius))) {
+                        value = firstCost;
                         break;
                     }
-                    if (radius <= maximum_ - second->tick
-                        && !conflict(a, b, relative - static_cast<Bound>(radius))) {
-                        value = context.cost(a, *first)
-                                + context.cost(b, {routeB, second->tick + radius});
+                    if (moveSecond && !conflict(a, b, relative - static_cast<Bound>(radius))) {
+                        value = secondCost;
                         break;
                     }
                 }
             }
         }
-        cached = {a, b, routeA, routeB, value, true};
-        return value;
+        return {value};
     }
 
-private:
     struct PairCost {
         std::size_t a, b, routeA, routeB;
         std::optional<double> cost;
         bool valid{};
+        bool exact{true};
     };
     std::size_t maximum_;
     std::pmr::vector<PairCost> costs_;
