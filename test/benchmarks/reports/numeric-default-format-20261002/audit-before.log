@@ -1,0 +1,44 @@
+Public numeric default baseline changed; classify or migrate each difference.
+  added: native/include/rgn/native_api.h: sizeof(RgnInspectionPrimitive), RGN_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0, 0, 0, {{0, 0, 0}} \
+  added: native/include/rgn/native_api.h: {sizeof(RgnAvoidanceMotionIntent), RGN_NATIVE_STRUCT_VERSION_1, 0, NULL, 0}
+  added: native/include/rgn/native_api.h: {sizeof(RgnComputeCapabilities), RGN_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0, 0, {0}, {0}}
+  added: native/include/rgn/native_api.h: {sizeof(RgnExecutionControl), RGN_NATIVE_STRUCT_VERSION_1, NULL, NULL, 0.0}
+  added: native/include/rgn/native_api.h: {sizeof(RgnFormationInfo), RGN_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0, 0, 0, 0, 0}
+  added: native/include/rgn/native_api.h: {sizeof(RgnFormationLayoutInfo), RGN_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0, 0, 0, 0}
+  added: native/include/rgn/native_api.h: {sizeof(RgnIncrementalInfo), RGN_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0, 0, 0, 0, 0, 0}
+  added: native/include/rgn/native_api.h: {sizeof(RgnInspectionInfo), RGN_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}
+  added: native/include/rgn/native_api.h: {sizeof(RgnMapfInfo), RGN_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0, 0, 0, 0, 0}
+  added: native/include/rgn/native_api.h: {sizeof(RgnMovingFormationStepInfo), RGN_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0.0, 0, 0, 0}
+  added: native/include/rgn/native_api.h: {sizeof(RgnQueryCapabilities), RGN_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0, 0}
+  added: native/include/rgn/native_api.h: {sizeof(RgnQueryPolicySettings), RGN_NATIVE_STRUCT_VERSION_1, 0, 0, NULL, NULL, NULL, NULL}
+  added: native/include/rgn/native_api.h: {sizeof(RgnReservationConflict), RGN_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0}
+  added: native/include/rgn/native_api.h: {sizeof(RgnReservationInfo), RGN_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0}
+  added: native/include/rgn/native_api.h: {sizeof(RgnReservationSample), RGN_NATIVE_STRUCT_VERSION_1, 0, 0, {0, 0, 0}, {0, 0, 0}, 0, 0, 0}
+  removed: native/include/rgn/native_api.h: #define RGN_AVOIDANCE_INTENT_INFO_INIT {sizeof(RgnAvoidanceIntentInfo), RGN_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.0, 0, 0, 0}
+  removed: native/include/rgn/native_api.h: #define RGN_AVOIDANCE_MOTION_INTENT_INIT {sizeof(RgnAvoidanceMotionIntent), RGN_NATIVE_STRUCT_VERSION_1, 0, NULL, 0}
+  removed: native/include/rgn/native_api.h: #define RGN_AVOIDANCE_MOTION_SETTINGS_INIT {sizeof(RgnAvoidanceMotionSettings), RGN_NATIVE_STRUCT_VERSION_1, RGN_CONFIG_AVOIDANCE_MOTION_ALGORITHM, 0u, RGN_CONFIG_AVOIDANCE_MOTION_MAXIMUM_ITERATIONS, NULL, 0.0f, {0.0f,0.0f,0.0f}}
+  removed: native/include/rgn/native_api.h: #define RGN_AVOIDANCE_STEP_INFO_INIT {sizeof(RgnAvoidanceStepInfo), RGN_NATIVE_STRUCT_VERSION_1, RGN_AVOIDANCE_STEP_SUCCESS, 0u, 0u, 0u}
+  removed: native/include/rgn/native_api.h: #define RGN_COMPUTE_CAPABILITIES_INIT {sizeof(RgnComputeCapabilities), RGN_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0, 0, {0}, {0}}
+  removed: native/include/rgn/native_api.h: #define RGN_EXECUTION_CONTROL_INIT {sizeof(RgnExecutionControl), RGN_NATIVE_STRUCT_VERSION_1, NULL, NULL, 0.0}
+  removed: native/include/rgn/native_api.h: #define RGN_FORMATION_INFO_INIT {sizeof(RgnFormationInfo), RGN_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0, 0, 0, 0, 0}
+  removed: native/include/rgn/native_api.h: #define RGN_FORMATION_LAYOUT_INFO_INIT {sizeof(RgnFormationLayoutInfo), RGN_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0, 0, 0, 0}
+  removed: native/include/rgn/native_api.h: #define RGN_FORMATION_SETTINGS_INIT {sizeof(RgnFormationSettings), RGN_NATIVE_STRUCT_VERSION_1, RGN_CONFIG_PATHFINDING_FORMATION_MAXIMUM_AGENTS, RGN_CONFIG_PATHFINDING_FORMATION_MAXIMUM_SLOTS, RGN_CONFIG_PATHFINDING_FORMATION_MAXIMUM_EVALUATIONS, RGN_CONFIG_PATHFINDING_FORMATION_SHAPE, 0, RGN_CONFIG_PATHFINDING_FORMATION_COLUMNS, RGN_CONFIG_PATHFINDING_FORMATION_SPACING, RGN_CONFIG_PATHFINDING_FORMATION_CORRIDOR_WIDTH, RGN_CONFIG_PATHFINDING_FORMATION_CLEARANCE_MARGIN, 0, RGN_CONFIG_PATHFINDING_FORMATION_SWITCH_PENALTY, RGN_CONFIG_PATHFINDING_FORMATION_MAXIMUM_ASSIGNMENTS}
+  removed: native/include/rgn/native_api.h: #define RGN_INCREMENTAL_INFO_INIT {sizeof(RgnIncrementalInfo), RGN_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0, 0, 0, 0, 0, 0}
+  removed: native/include/rgn/native_api.h: #define RGN_INCREMENTAL_SETTINGS_INIT {sizeof(RgnIncrementalSettings), RGN_NATIVE_STRUCT_VERSION_1, RGN_CONFIG_PATHFINDING_INCREMENTAL_MAXIMUM_NODES, RGN_CONFIG_PATHFINDING_INCREMENTAL_MAXIMUM_PORTALS, RGN_CONFIG_PATHFINDING_INCREMENTAL_MAXIMUM_EXPANSIONS, RGN_CONFIG_PATHFINDING_INCREMENTAL_ALGORITHM, 0, RGN_CONFIG_PATHFINDING_INCREMENTAL_FINE_GRAPH, 0, NULL, RGN_CONFIG_PATHFINDING_INCREMENTAL_COMPUTE_BACKEND, 0}
+  removed: native/include/rgn/native_api.h: #define RGN_INSPECTION_INFO_INIT {sizeof(RgnInspectionInfo), RGN_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}
+  removed: native/include/rgn/native_api.h: #define RGN_INSPECTION_PRIMITIVE_INIT {sizeof(RgnInspectionPrimitive), RGN_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0, 0, 0, {{0, 0, 0}}}
+  removed: native/include/rgn/native_api.h: #define RGN_INSPECTION_SETTINGS_INIT {sizeof(RgnInspectionSettings), RGN_NATIVE_STRUCT_VERSION_1, RGN_INSPECTION_ALL_LAYERS, 0, RGN_CONFIG_INSPECTION_CAPTURE_MAXIMUM_PRIMITIVES, RGN_CONFIG_INSPECTION_CAPTURE_MAXIMUM_WORK_ITEMS, RGN_CONFIG_INSPECTION_CAPTURE_MAXIMUM_SCRATCH_BYTES}
+  removed: native/include/rgn/native_api.h: #define RGN_MAPF_INFO_INIT {sizeof(RgnMapfInfo), RGN_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0, 0, 0, 0, 0}
+  removed: native/include/rgn/native_api.h: #define RGN_MOVING_FORMATION_STEP_INFO_INIT {sizeof(RgnMovingFormationStepInfo), RGN_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0.0, 0, 0, 0}
+  removed: native/include/rgn/native_api.h: #define RGN_QUERY_CAPABILITIES_INIT { sizeof(RgnQueryCapabilities), RGN_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0, 0 }
+  removed: native/include/rgn/native_api.h: #define RGN_QUERY_POLICY_SETTINGS_INIT {sizeof(RgnQueryPolicySettings), RGN_NATIVE_STRUCT_VERSION_1, 0, 0, NULL, NULL, NULL, NULL}
+  removed: native/include/rgn/native_api.h: #define RGN_RESERVATION_CONFLICT_INIT {sizeof(RgnReservationConflict), RGN_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0}
+  removed: native/include/rgn/native_api.h: #define RGN_RESERVATION_INFO_INIT {sizeof(RgnReservationInfo), RGN_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0}
+  removed: native/include/rgn/native_api.h: #define RGN_RESERVATION_SAMPLE_INIT {sizeof(RgnReservationSample), RGN_NATIVE_STRUCT_VERSION_1, 0, 0, {0, 0, 0}, {0, 0, 0}, 0, 0, 0}
+  removed: native/include/rgn/native_api.h: #define RGN_TRAFFIC_FORECAST_INIT {sizeof(RgnTrafficForecast), RGN_NATIVE_STRUCT_VERSION_1, RGN_PATH_SUCCESS, 0u, NULL, NULL, 0u, NULL, 0u, 0.0f, {0.0f,0.0f,0.0f}}
+  removed: native/include/rgn/native_api.h: #define RGN_TRAFFIC_INFO_INIT {sizeof(RgnTrafficInfo), RGN_NATIVE_STRUCT_VERSION_1, RGN_TRAFFIC_DEFERRED, RGN_PATH_SUCCESS, 0, 0, 0}
+  removed: native/include/rgn/native_api.h: #define RGN_TRAFFIC_SETTINGS_INIT {sizeof(RgnTrafficSettings), RGN_NATIVE_STRUCT_VERSION_1, RGN_CONFIG_RUNTIME_TRAFFIC_ENABLED, 0, RGN_CONFIG_RUNTIME_TRAFFIC_INTERVAL_SECONDS, RGN_CONFIG_RUNTIME_TRAFFIC_COOLDOWN_SECONDS, RGN_CONFIG_RUNTIME_TRAFFIC_MINIMUM_GAIN_SECONDS, RGN_CONFIG_RUNTIME_TRAFFIC_MINIMUM_GAIN_RATIO, RGN_CONFIG_RUNTIME_TRAFFIC_FORECAST_TIME_STEP, 0, RGN_CONFIG_RUNTIME_TRAFFIC_MAXIMUM_FORECAST_STEPS}
+  removed: native/include/rgn/native_api.h: enum { RGN_AVOIDANCE_STEP_SUCCESS = 0, RGN_AVOIDANCE_STEP_INVALID_INPUT = 1, RGN_AVOIDANCE_STEP_UNSUPPORTED_CAPABILITY = 2, RGN_AVOIDANCE_STEP_BUDGET_EXHAUSTED = 3, RGN_AVOIDANCE_STEP_TERRAIN_REJECTED = 4, RGN_AVOIDANCE_STEP_COLLISION_REJECTED = 5 };
+  removed: native/include/rgn/native_api.h: {sizeof(RgnMotionScheduleSettings), RGN_NATIVE_STRUCT_VERSION_1, 0.0, \
+  removed: native/include/rgn/native_api.h: {sizeof(RgnMovingFormationInfo), RGN_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0, 0, 0, 0, 0, 0, RGN_RESERVATION_CONFLICT_INIT, 0, 0, 0, 0}
+  removed: native/include/rgn/native_api.h: {sizeof(RgnMovingFormationSettings), RGN_NATIVE_STRUCT_VERSION_1, RGN_CONFIG_MOTION_MOVING_FORMATION_MODE, 0, NULL, NULL, RGN_CONFIG_MOTION_MOVING_FORMATION_MAXIMUM_PROBE_DISTANCE, RGN_CONFIG_MOTION_MOVING_FORMATION_PROBE_RESOLUTION, RGN_CONFIG_MOTION_MOVING_FORMATION_LOOK_AHEAD_DISTANCE, 0, RGN_CONFIG_MOTION_MOVING_FORMATION_MAXIMUM_FRAMES, RGN_CONFIG_MOTION_MOVING_FORMATION_MAXIMUM_CHECKS, RGN_CONFIG_MOTION_MOVING_FORMATION_EXECUTION_MODE, 0, NULL, NULL, RGN_CONFIG_MOTION_MOVING_FORMATION_MAXIMUM_RETIMING_PASSES, RGN_CONFIG_MOTION_MOVING_FORMATION_RETIMING_SCALE, 0, NULL, NULL}

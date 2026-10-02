@@ -245,6 +245,17 @@ prototypes stricts, exports et portabilité ; pas de suppressions générales.
 <a id="reg-002"></a>
 ## REG-002 — Mesures et qualification multiplateforme
 
+Le contrôle numérique compare les déclarations complètes plutôt que leur
+formatage : 181 en-têtes aux tokens identiques, baseline de 168 déclarations
+extraite de la copie non formatée, 16 régressions et deux contrats intégrés
+conformes. Outillage Linux : 135 exécutés, trois ignorés ; Windows refusé
+sur 11 tests d'infrastructure faute de Ninja local.
+Le comparatif natif s'arrête sur la référence à 369/373 (ancien contrôle
+numérique, deux replays Recast, escalier retour) ; aucune mesure comparée
+du candidat qualifiée. Les contrats de benchmark séparés passent 20/21,
+streaming `query_total_ms=363.485` au-dessus du plafond inchangé de 320 ms.
+[Résultats, entrées et refus](test/benchmarks/reports/numeric-default-format-20261002/README.md).
+
 Les lanceurs de formatage excluent les sources archivées dans les rapports :
 découverte Linux/Windows identique, seules six preuves retirées de la sélection.
 [Contrôle](test/benchmarks/reports/format-evidence-ownership-20261002/README.md).

@@ -118,7 +118,9 @@ chronologique. Les succès historiques restent dans leurs rapports versionnés.
   historique passe 369/371 ; ses deux refus concernent la même arrivée Recast.
   L’extension géométrique ajoute un refus d’escalier (8/9 variantes), conservé
   dans un nouveau contrat. Java FFM passe. La comparaison temporelle native
-  reste à qualifier, sans contournement des refus de la référence.
+  reste refusée sur la référence (369/373) ; les contrats de benchmark séparés
+  passent 20/21, streaming 363,485 ms > 320. Ne pas contourner ces refus.
+  [Comparatif arrêté et mesures](test/benchmarks/reports/numeric-default-format-20261002/README.md).
   Windows natif, macOS, Vulkan et laboratoire ne sont pas qualifiés par ce lot.
   Les captures, dépendances et Foxglove sont préservés.
 
@@ -138,6 +140,10 @@ chronologique. Les succès historiques restent dans leurs rapports versionnés.
 - [ ] Confirmer la validation Linux globale après les anomalies WSL, y compris le correctif du saut de l'éditeur : dernier lot ciblé 5/5 et Java réussi ; le refus antérieur 137/140 reste sous REG-002. Ubuntu a depuis redémarré pour ces tests ciblés ; ils ne remplacent pas la campagne complète. [Preuves](test/benchmarks/reports/postprocess-api-20260921/README.md).
 - [ ] Auditer les chemins de production qui reconstruiraient encore tout le monde ou un Engine par requête ; garder le monolithique comme oracle de test.
 - [ ] Finir l'audit des valeurs de politique : budgets, subdivisions, réparations, coutures, batches et tolérances configurables ; laisser locales les constantes mathématiques et de format.
+- [x] Rendre le contrôle numérique indépendant du formatage sans modifier les
+  valeurs : 181 en-têtes aux tokens identiques, 168 déclarations complètes,
+  16 régressions, deux contrats intégrés et outillage Linux validés
+  ([preuve et limites](test/benchmarks/reports/numeric-default-format-20261002/README.md)).
 - [ ] Remplacer le vocabulaire fermé de `NavSemantic` par des identités extensibles et des règles de composition déterministes, sans allocation par expansion (SEM-001).
 - [ ] Migrer les consommateurs C++/C/Java et tester catégories personnalisées, combinaisons, restrictions, priorités, coûts et limites de ressources.
 - [ ] Lire et traiter le résultat complet du linter sur le périmètre first-party, pas seulement les fichiers du dernier patch ; justifier toute suppression ciblée.

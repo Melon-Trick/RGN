@@ -6,6 +6,11 @@ native complète historique passe 369/371 ; deux tests gardent la même arrivée
 Recast incomplète à 1 800 pas. L’escalier original passe ses quatre replays,
 mais son extension transformée ajoute un contrat refusé (8/9 variantes).
 [Prévision physique, contre-exemples et rejeux](../test/benchmarks/reports/motion-support-forecast-20261002/README.md).
+Le comparatif contrôlé s'arrête sur la référence à 369/373 ; les 21 contrats
+de benchmark séparés passent 20/21 (streaming 363,485 ms > 320). Le contrôle
+numérique sensible au formatage est corrigé et validé sur son périmètre,
+sans modifier la référence ni qualifier les mesures comparées manquantes.
+[Contrôle numérique et refus conservés](../test/benchmarks/reports/numeric-default-format-20261002/README.md).
 La suite Java FFM passe après
 [correction du consommateur de formation](../test/benchmarks/reports/java-formation-endpoint-20261002/README.md).
 [Rapport, reproductions et limites](../test/benchmarks/reports/rgn-identity-20261002/README.md).

@@ -470,6 +470,12 @@ corridor ; une violation durable remonte au replanificateur.
 
 ### Qualité
 
+Les gardes de valeurs publiques comparent les déclarations complètes après
+raccordement du préprocesseur, sans dépendre de leur formatage ; littéraux,
+suffixes et opérateurs restent significatifs. Une migration de baseline exige
+une comparaison aux entrées déjà revues, sans accepter un changement de valeur
+par simple régénération. [Preuve](test/benchmarks/reports/numeric-default-format-20261002/README.md).
+
 - 100 % des reports rejouables deviennent des tests déterministes ;
 - aucun saut, step, fall ou changement de domaine ne peut être ignoré par le curseur ;
 - zéro cycle de coût nul et zéro sortie du corridor validé ;

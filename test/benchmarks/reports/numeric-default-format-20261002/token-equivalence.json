@@ -1,0 +1,8 @@
+{
+  "header_count": 181,
+  "different_headers": [],
+  "candidates_identical": true,
+  "candidate_count": 168,
+  "snapshot_head": "8e9ead9128cc053096ff070f4951f1efd18d1e51",
+  "scope": "C/C++ tokens excluding whitespace/comments after preprocessing line splicing"
+}
