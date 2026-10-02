@@ -13,6 +13,7 @@
 #include <beyond_the_stars/navigation/foundation/distance.h>
 #include <beyond_the_stars/planning/coordination/navigation_reservations.h>
 #include <beyond_the_stars/planning/coordination/reservation_conflict_cache.h>
+#include <beyond_the_stars/planning/coordination/reservation_contact_band.h>
 #include <beyond_the_stars/planning/coordination/reservation_trajectory_index.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 #include <beyond_the_stars/planning/core/query_failure.h>
@@ -302,14 +303,16 @@ NavigationReservationRecovery coordination_detail::ReservationCbsScheduler::prev
             throw Failure(PathStatus::budgetExceeded);
         return value;
     };
+    const auto pairRadius = [&](std::size_t a, Option first, std::size_t b, Option second) {
+        return static_cast<double>(agents.routes(a)[first.route].execution.radius
+                                   + recovery.trackingMargin)
+               + static_cast<double>(agents.routes(b)[second.route].execution.radius
+                                     + recovery.trackingMargin);
+    };
     const auto testPair =
         [&](std::size_t a, Option first, std::size_t b, Option second, const auto& query) {
-            const double radius =
-                static_cast<double>(agents.routes(a)[first.route].execution.radius
-                                    + recovery.trackingMargin)
-                + static_cast<double>(agents.routes(b)[second.route].execution.radius
-                                      + recovery.trackingMargin);
-            const auto hit = query(indexed(a, first), indexed(b, second), radius, expand);
+            const auto hit = query(
+                indexed(a, first), indexed(b, second), pairRadius(a, first, b, second), expand);
             if (hit) {
                 ++metrics.conflictWitnesses;
                 result.conflict = {
@@ -357,7 +360,28 @@ NavigationReservationRecovery coordination_detail::ReservationCbsScheduler::prev
                     };
                     return testPair(x, p, y, q, probe);
                 };
-                return relativeConflicts.conflict(a, first, b, second, witness, expand);
+                const auto enrich = [&](std::size_t x,
+                                        Option p,
+                                        std::size_t y,
+                                        Option q,
+                                        const auto& hit,
+                                        std::uint64_t known,
+                                        std::uint64_t hits) {
+                    const auto moving = q.tick ? indexed(y, q) : indexed(x, p);
+                    const auto fixed = q.tick ? indexed(x, p) : indexed(y, q);
+                    return coordination_detail::ReservationContactBand::certify(
+                        moving,
+                        fixed,
+                        pairRadius(x, p, y, q),
+                        *hit,
+                        quantum,
+                        std::max(p.tick, q.tick),
+                        delaySteps,
+                        known,
+                        hits,
+                        expand);
+                };
+                return relativeConflicts.conflict(a, first, b, second, witness, expand, enrich);
             });
         solved = coordination_detail::searchReservationCbs(relativeContext, domain);
     } else

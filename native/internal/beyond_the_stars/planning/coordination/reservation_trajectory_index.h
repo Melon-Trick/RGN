@@ -44,6 +44,22 @@ public:
         double delay{}, horizon{};
         bool held{};
     };
+    std::span<const NavigationTimedPoint> points() const noexcept {
+        return points_;
+    }
+    static NavigationTimedPoint point(View view, std::size_t index) {
+        auto result = view.index->points_[index];
+        result.seconds = view.held && index + 1 == view.index->points_.size()
+                             ? view.horizon
+                             : result.seconds + view.delay;
+        return result;
+    }
+    // End zero denotes the initial waiting segment; other ends identify real leaves.
+    static std::pair<NavigationTimedPoint, NavigationTimedPoint> segment(View view,
+                                                                         std::size_t end) {
+        return end ? std::pair{point(view, end - 1), point(view, end)}
+                   : std::pair{view.index->points_.front(), point(view, 0)};
+    }
     template <class Expand>
     static std::optional<double>
     conflict(View first, View second, double radius, const Expand& expand) {
@@ -161,11 +177,7 @@ private:
             return point;
         }
         const auto index = end ? range.last : range.first;
-        auto point = view.index->points_[index];
-        point.seconds = view.held && index + 1 == view.index->points_.size()
-                            ? view.horizon
-                            : point.seconds + view.delay;
-        return point;
+        return point(view, index);
     }
     static ReservationSpatialBounds bounds(View view, Range range) {
         if (range.waiting) {

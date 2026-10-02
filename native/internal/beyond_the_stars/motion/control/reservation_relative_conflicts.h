@@ -4,13 +4,23 @@
 
 #include <algorithm>
 #include <array>
+#include <concepts>
 #include <cstddef>
 #include <cstdint>
 #include <memory_resource>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
 namespace beyond_the_stars::coordination_detail {
+template <class Enrich, class Witness>
+concept ReservationContactEnrichment = requires(const Enrich& enrich,
+                                                std::size_t agent,
+                                                motion_detail::ReservationDepartureOption option,
+                                                const Witness& witness,
+                                                std::uint64_t mask) {
+    { enrich(agent, option, agent, option, witness, mask, mask) } -> std::same_as<std::uint64_t>;
+};
 // Existence only, for a domain already certified by ReservationDelayBands::supported.
 // A shared departure shift preserves collisions, but not their first contact time.
 // Each entry packs 64 relative departures; eviction never changes the oracle result.
@@ -35,6 +45,24 @@ public:
                   Option second,
                   const Conflict& oracle,
                   const Expand& expand) {
+        const auto unchanged = [](auto, auto, auto, auto, const auto&, auto, auto) {
+            return std::uint64_t{};
+        };
+        return conflict(a, first, b, second, oracle, expand, unchanged);
+    }
+    // Enrichment may add only positive results certified by the same physical oracle.
+    // A failed witness does not establish clearance and must leave its bit unknown.
+    template <class Conflict, class Expand, class Enrich>
+        requires ReservationContactEnrichment<
+            Enrich,
+            std::invoke_result_t<Conflict, std::size_t, Option, std::size_t, Option>>
+    bool conflict(std::size_t a,
+                  Option first,
+                  std::size_t b,
+                  Option second,
+                  const Conflict& oracle,
+                  const Expand& expand,
+                  const Enrich& enrich) {
         if (a > b) {
             std::swap(a, b);
             std::swap(first, second);
@@ -63,10 +91,15 @@ public:
         }
         // The unchanged oracle accounts for misses; hits still check the common
         // cancellation/work budget without charging the same lookup twice.
-        const bool hit = static_cast<bool>(oracle(a, first, b, second));
+        const auto witness = oracle(a, first, b, second);
+        const bool hit = static_cast<bool>(witness);
         entry.known |= bit;
-        if (hit)
+        if (hit) {
             entry.hits |= bit;
+            const auto certified = enrich(a, first, b, second, witness, entry.known, entry.hits);
+            entry.known |= certified;
+            entry.hits |= certified;
+        }
         return hit;
     }
 

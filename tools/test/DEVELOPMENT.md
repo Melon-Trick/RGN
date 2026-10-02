@@ -65,12 +65,12 @@ ne remplace pas les grandes formations ou une mesure de performance contrôlée.
 
 `cbs-bounds` vérifie rapidement les bornes, caches, partitions, les oracles
 exhaustifs d'optimalité et les anciennes exécutions CBS Studio. Il relie aussi
-`editor-report` pour les sondes de scènes. Sept tests, sans Java ; compléter par
+`editor-report` pour les sondes de scènes. Huit tests, sans Java ; compléter par
 `cbs-scale`, `coordination` et les comparatifs contrôlés avant de livrer une
 modification de comportement ou de performance.
 
-Les gardes `cbs-trajectory-index` et `cbs-difference-bounds` comparent le rejet
-spatial à l’oracle continu exhaustif et les contraintes incrémentales à une
+Les gardes `cbs-trajectory-index`, `cbs-contact-band` et `cbs-difference-bounds` comparent le rejet
+spatial et les certificats de départs voisins à l’oracle continu, puis les contraintes incrémentales à une
 fermeture complète, avec des plafonds de travail dédiés.
 
 `cbs-scale` vérifie les catalogues jusqu'à 128 participants, les oracles de

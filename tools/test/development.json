@@ -719,7 +719,8 @@
         "beyond-the-stars.cbs-optimality-fixed",
         "beyond-the-stars.cbs-optimality-catalog",
         "beyond-the-stars.cbs-trajectory-index",
-        "beyond-the-stars.cbs-difference-bounds"
+        "beyond-the-stars.cbs-difference-bounds",
+        "beyond-the-stars.cbs-contact-band"
       ],
       "tests": [
         "cbs-catalog",
@@ -737,7 +738,8 @@
         "cbs-physical-catalog.undulating-8",
         "cbs-physical-catalog.undulating-16",
         "cbs-trajectory-index",
-        "cbs-difference-bounds"
+        "cbs-difference-bounds",
+        "cbs-contact-band"
       ],
       "java": false,
       "python": false
@@ -801,7 +803,8 @@
         "beyond-the-stars.editor-cbs-reservation-tests",
         "beyond-the-stars.editor-report",
         "beyond-the-stars.cbs-trajectory-index",
-        "beyond-the-stars.cbs-difference-bounds"
+        "beyond-the-stars.cbs-difference-bounds",
+        "beyond-the-stars.cbs-contact-band"
       ],
       "tests": [
         "cbs-catalog",
@@ -810,7 +813,8 @@
         "cbs-optimality-catalog",
         "editor-cbs-reservations",
         "cbs-trajectory-index",
-        "cbs-difference-bounds"
+        "cbs-difference-bounds",
+        "cbs-contact-band"
       ],
       "java": false,
       "python": false

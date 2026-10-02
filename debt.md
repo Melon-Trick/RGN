@@ -1,19 +1,15 @@
 # Dette technique suivie
 
-PLAN-001, 2 octobre : le cache relatif et une recherche rapide de témoins sur
-les vrais segments réduisent le travail CBS, sans remplacer son oracle continu.
-Croisement Studio : **20 545 → 15 410 expansions**, mêmes trajectoires. Le coût
-Undulating augmente de 1,7 % avec la sonde, tout en restant sous le niveau avant
-le cache ; aucun gain global de temps revendiqué. **16 CBS/Recast, 34 coordination
-+ Java, trois suites Studio (76/76 arrivées), 21 benchmarks historiques** passent ;
-clang-tidy propre, aucune nouvelle duplication algorithmique identifiée.
-[Preuves et compromis](test/benchmarks/reports/cbs-witness-20261002/README.md),
-[cache relatif](test/benchmarks/reports/cbs-relative-cache-20261002/README.md).
-Catalogues Volume : les allers 12/24 et les deux nouveaux retours restent refusés
-à 1 000 000 expansions ; 48/96 routes préparées. La borne héritée a été essayée
-puis écartée faute de gain. Prochaine action : qualifier la faisabilité des
-catalogues et certifier les intervalles de départ entre deux routes.
-Neuf blocages Ground et autres limites ouverts ; aucun des quatre lots clos.
+PLAN-001, 2 octobre : les départs voisins sont certifiés par les segments réels,
+sous le même contrat de collision continue. Croisement Studio : **15 410 → 12 633
+expansions**, trajectoires et mémoire inchangées. **17 CBS/Recast, 34 coordination
++ Java et 21 benchmarks historiques** passent ; clang-tidy propre, aucun nouveau
+groupe de duplication substantielle. [Preuves](test/benchmarks/reports/cbs-contact-band-20261002/README.md).
+Les quatre catalogues Volume 12/24 restent refusés au quota original. À une seule
+route, 12 agents arrivent dans les deux sens ; 24 sont impossibles dans la fenêtre
+configurée, sans conclusion sur les alternatives. Suite : éviter les réévaluations
+des combinaisons de routes et qualifier leur faisabilité. Neuf blocages Ground,
+fluidité, capacités mixtes et limites GPU restent ouverts ; aucun des quatre lots clos.
 
 PLAN-001, 2 octobre : restent la fluidité et les capacités mixtes des formations,
 ainsi que les neuf blocages collectifs Ground. Le retour Volume 28 est corrigé
