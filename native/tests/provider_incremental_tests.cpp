@@ -235,6 +235,21 @@ void exercise(IncrementalAlgorithm algorithm, bool flow, bool reverse) {
         NavigationProviderRoutes copy(retained);
         require(options.execution.memoryBudget->used() > originalBytes,
                 "independent solver copy is charged to the same retained budget");
+        const auto changedGoal = copy.find(goal, crossStart, options);
+        require(changedGoal.status == PathStatus::success,
+                "copied context supports an independent destination");
+        const auto mutableBound = 65536 + 128 * copy.info().nodeCount;
+        const auto additional = options.execution.memoryBudget->used() - originalBytes;
+        std::cout << "retarget bytes=" << additional << " bound=" << mutableBound << '\n';
+        require(additional <= mutableBound,
+                "changing destination must retain shared edges and only allocate node state");
+        const auto referenceReverse = provider->findPath(goal, crossStart, options);
+        require(referenceReverse.status == PathStatus::success
+                    && std::abs(referenceReverse.path.cost - changedGoal.path.cost) < 1.e-4F,
+                "retargeted costs agree with an independent fresh search");
+        require(retained.find(crossStart, goal, options).status == PathStatus::success
+                    && retained.info().expandedNodes == 0,
+                "changing a copy destination preserves the original solved costs");
         copy.clear();
         require(options.execution.memoryBudget->used() == originalBytes,
                 "copy clear releases only its mutable search storage");

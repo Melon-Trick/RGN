@@ -49,6 +49,7 @@ def replay(executable, output, name, scene):
                "cold": formation.get("routing_cold_queries", 0),
                "warm": formation.get("routing_warm_queries", 0),
                "costs": formation["costs_seconds"], "formation_ms": formation["calculation_ms"],
+               "retained_memory": data["retained_routing_memory"],
                **physical}
     (output / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
     count = len(scene["actors"])
@@ -81,6 +82,17 @@ def main():
         result = replay(args.executable.resolve(), output / name, name,
                         scenario(6, flight, 0, True, mixed=True, reverse=True))
         assert result["cold"] == 36 and result["warm"] == 0, result
+        results.append(result)
+    # This used to refuse the seventh destination under the unchanged 128 MiB budget.
+    # Each agent owns its costs/forecast, while immutable terrain is shared.
+    for reverse in (False, True):
+        name = f"volume-12-retarget-{reverse}"
+        scene = scenario(12, True, 0, True, reverse=reverse)
+        scene["formation"]["settings"]["columns"] = 6
+        result = replay(args.executable.resolve(), output / name, name, scene)
+        memory = result["retained_memory"]
+        assert memory["bounded"] and memory["maximum_bytes"] == 128 * 1024 * 1024, memory
+        assert 0 < memory["used_bytes"] < memory["maximum_bytes"], memory
         results.append(result)
     (output / "summary.json").write_text(json.dumps(results, indent=2), encoding="utf-8")
 

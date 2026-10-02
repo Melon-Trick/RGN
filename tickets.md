@@ -1,14 +1,14 @@
 # État des tickets
 
-PLAN-001, 2 octobre : affectations de formation regroupées par destination,
-avec contexte retenu borné et prévisions physiques indépendantes. Huit nouveaux
-replays arrivent et gardent exactement leurs coûts/affectations/positions ;
-Volume six membres : préparation médiane 3 208,63 → 1 450,26 ms (−54,8 %),
-huit alternances contrôlées. Ground 12/24 arrive aussi. Les nouveaux cas Volume
-12/24 révèlent une duplication de capture par destination : refus mémoire au
-septième membre, avant CBS, sous le budget original de 128 Mio. Prochaine action :
-raccorder les copies à topologie partagée lors du changement de destination.
-Aucun des quatre lots clos ; [preuves](test/benchmarks/reports/formation-routing-20261002/README.md).
+PLAN-001, 2 octobre : les destinations compatibles partagent désormais la capture
+et les arêtes immuables, avec coûts et recherches indépendants. Dix scènes Studio :
+**72/72 arrivées** ; Volume 12 passe dans les deux sens sous 128 Mio (23,4 Mo
+retenus), contre un refus au septième membre auparavant. 21 contrats natifs,
+Java et huit tests CPU/GPU passent. Préparation six membres : 1 458,53 → 942,60 ms
+sur huit alternances contrôlées, traces identiques. Prochaine action : libérer les
+graphes temporaires des variantes CBS, puis traiter le refus d'horaires Volume 24.
+Les neuf blocages Ground restent ouverts ; aucun des quatre lots clos.
+[Preuves](test/benchmarks/reports/routing-topology-20261002/README.md).
 
 PLAN-001, 2 octobre : les formations inédites 20/28 passent désormais **8/8**.
 Le retour Volume 28 atteint sa destination sous le quota original : 980 494

@@ -198,36 +198,14 @@ struct State {
     }
 };
 
-std::shared_ptr<State> prepare(connectivity_detail::Snapshot snapshot,
-                               NavigationTopologyNodeId goal,
-                               const State* previous,
-                               const RetainedMemoryBudget* budget,
-                               bool batch) {
-    auto state = std::allocate_shared<State>(SharedBudgetAllocator<State>(budget), budget);
+std::shared_ptr<const Topology> prepareTopology(const connectivity_detail::Snapshot& snapshot,
+                                                const RetainedMemoryBudget* budget) {
     auto topology = std::allocate_shared<Topology>(SharedBudgetAllocator<Topology>(budget), budget);
-    state->topology = topology;
-    topology->snapshot = std::move(snapshot);
+    topology->snapshot = snapshot;
     const auto count = topology->snapshot.nodes.size();
     topology->incoming.reserve(count);
     for (std::size_t i = 0; i < count; ++i)
         topology->incoming.emplace_back(SharedBudgetAllocator<std::size_t>(budget));
-    state->g.resize(count);
-    state->rhs.resize(count);
-    state->keys.resize(count);
-    state->best.resize(count, absent);
-    state->positions.resize(count, absent);
-    state->heap.reserve(count);
-    state->goal = topology->indices().at(goal);
-    const bool reuse =
-        !batch && previous && previous->topology->snapshot.nodes[previous->goal].id == goal;
-    for (std::size_t i = 0; reuse && i < count; ++i) {
-        const auto old = previous->topology->indices().find(topology->snapshot.nodes[i].id);
-        if (old != previous->topology->indices().end()) {
-            state->g[i] = previous->g[old->second];
-            if (std::isfinite(state->g[i].cost))
-                ++state->reused;
-        }
-    }
     topology->edges.reserve(topology->snapshot.portals.size());
     double scale = 1.0;
     for (const auto& portal : topology->snapshot.portals) {
@@ -253,6 +231,40 @@ std::shared_ptr<State> prepare(connectivity_detail::Snapshot snapshot,
     // conservative scale from EVERY directed edge, including free/teleport-like links.
     topology->distanceScale =
         scale * (1.0 - 8.0 * static_cast<double>(std::numeric_limits<float>::epsilon()));
+    return topology;
+}
+std::shared_ptr<State> prepare(const connectivity_detail::Snapshot& snapshot,
+                               NavigationTopologyNodeId goal,
+                               const State* previous,
+                               const RetainedMemoryBudget* budget,
+                               bool batch) {
+    auto state = std::allocate_shared<State>(SharedBudgetAllocator<State>(budget), budget);
+    // Retargeting invalidates costs, not the immutable edge geometry. Identity matters:
+    // two independent publications may have the same generation but different topology.
+    const bool sameTopology = previous && previous->topology->snapshot.storage == snapshot.storage
+                              && previous->topology->snapshot.generation == snapshot.generation
+                              && previous->topology->snapshot.costMode == snapshot.costMode;
+    state->topology =
+        sameTopology ? previous->topology : prepareTopology(snapshot, budget);
+    const auto& topology = state->topology;
+    const auto count = topology->snapshot.nodes.size();
+    state->g.resize(count);
+    state->rhs.resize(count);
+    state->keys.resize(count);
+    state->best.resize(count, absent);
+    state->positions.resize(count, absent);
+    state->heap.reserve(count);
+    state->goal = topology->indices().at(goal);
+    const bool reuse =
+        !batch && previous && previous->topology->snapshot.nodes[previous->goal].id == goal;
+    for (std::size_t i = 0; reuse && i < count; ++i) {
+        const auto old = previous->topology->indices().find(topology->snapshot.nodes[i].id);
+        if (old != previous->topology->indices().end()) {
+            state->g[i] = previous->g[old->second];
+            if (std::isfinite(state->g[i].cost))
+                ++state->reused;
+        }
+    }
     if (batch) {
         state->g[state->goal] = {0.0, 0};
         state->rhs[state->goal] = {0.0, 0};
@@ -406,7 +418,7 @@ PathStatus NavigationIncrementalRoutes::refresh(NavigationTopologyNodeId goal) {
     if (!impl_->state || impl_->state->topology->snapshot.generation != snapshot.generation
         || impl_->state->topology->snapshot.nodes[impl_->state->goal].id != goal) {
         try {
-            auto replacement = prepare(std::move(snapshot),
+            auto replacement = prepare(snapshot,
                                        goal,
                                        impl_->state.get(),
                                        impl_->settings.memoryBudget.get(),

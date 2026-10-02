@@ -44,15 +44,18 @@ PathResult Runner::findRoute(ActorState& state,
     auto settings = definition.incremental;
     if (routingBudget_)
         settings.memory(routingBudget_);
-    const auto compatible = [&](const auto& entry) {
+    const auto compatible = [&](const auto& entry, bool sameGoal = true) {
         return entry && entry->provider->domain() == definition.navigationDomain
                && entry->settings == settings && entry->flow == definition.incrementalFlow
-               && entry->goal == destination && entry->policy == options.pathPolicy()
+               && (!sameGoal || entry->goal == destination) && entry->policy == options.pathPolicy()
                && entry->custom == options.policies;
     };
-    const auto matches = [&](const auto& entry, const ActorState& owner) {
-        return owner.groundProvider == state.groundProvider && compatible(entry);
+    const auto matches = [&](const auto& entry, const ActorState& owner, bool sameGoal = true) {
+        return owner.groundProvider == state.groundProvider && compatible(entry, sameGoal);
     };
+    std::shared_ptr<const RetainedActorRouting> topologySeed;
+    if (matches(state.retainedRouting, state, false))
+        topologySeed = state.retainedRouting;
     if (!matches(state.retainedRouting, state)) {
         state.retainedRouting.reset();
         // Live agents bound the retained catalog. No extra per-goal archive grows over time.
@@ -60,7 +63,8 @@ PathResult Runner::findRoute(ActorState& state,
             if (matches(other.retainedRouting, other)) {
                 state.retainedRouting = other.retainedRouting;
                 break;
-            }
+            } else if (!topologySeed && matches(other.retainedRouting, other, false))
+                topologySeed = other.retainedRouting;
     }
     if (!state.retainedRouting) {
         std::shared_ptr<const INavigationProvider> provider = state.groundProvider;
@@ -77,13 +81,21 @@ PathResult Runner::findRoute(ActorState& state,
         entry->policy = options.pathPolicy();
         entry->custom = options.policies;
         entry->provider = std::move(provider);
-        for (const auto& seed : routingSeeds_)
-            if (compatible(seed)) {
-                entry->routes = std::make_shared<NavigationProviderRoutes>(*seed->routes);
-                if (!entry->routes->source(entry->provider))
-                    entry->routes.reset();
-                break;
-            }
+        if (topologySeed) {
+            // Different destinations need independent solver state, but not another capture
+            // of the same immutable terrain. A live seed belongs to this exact runner world;
+            // retaining its provider avoids rebinding (and recapturing) Volume wrappers.
+            entry->provider = topologySeed->provider;
+            entry->routes = std::make_shared<NavigationProviderRoutes>(*topologySeed->routes);
+        } else {
+            for (const auto& seed : routingSeeds_)
+                if (compatible(seed)) {
+                    entry->routes = std::make_shared<NavigationProviderRoutes>(*seed->routes);
+                    if (!entry->routes->source(entry->provider))
+                        entry->routes.reset();
+                    break;
+                }
+        }
         if (!entry->routes)
             entry->routes = std::make_shared<NavigationProviderRoutes>(
                 entry->provider, entry->settings, entry->flow);

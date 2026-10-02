@@ -1,0 +1,22 @@
+{
+  "reference": "80a12576",
+  "native_tests": 21,
+  "java_passed": true,
+  "gpu_tests": 8,
+  "studio_tests": 3,
+  "new_physical_cases": 10,
+  "new_physical_arrivals": 72,
+  "retarget_bytes_before": 194432,
+  "retarget_bytes_after": 51528,
+  "volume_12_retained_bytes": 23439752,
+  "volume_24_retained_bytes": 28358888,
+  "budget_bytes": 134217728,
+  "formation_median_ms_reference": 1458.5309,
+  "formation_median_ms_candidate": 942.6023,
+  "timing_alternations": 8,
+  "limits": [
+    "24 Volume fixed-route CBS noPath under original 100-step departure horizon",
+    "Volume route catalog still exhausts retained memory with distinct candidate policies",
+    "Existing nine Ground crowd failures remain"
+  ]
+}
