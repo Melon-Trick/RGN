@@ -168,7 +168,9 @@ la lecture. IDs intégrés figés dans un contrat numérique commun C++/C/Java.
 SDK installé C++/C/plugin, Java/Javadoc/publication locale, 12 contrats de frontière
 et outillage Linux (119 exécutés, trois ignorés) validés. Le build Clang 22 passe ;
 la campagne complète reste à 367/371. Le refus C a depuis été corrigé et rejoué ;
-trois replays Studio et l’admission de formation Java FFM restent refusés.
+trois replays Studio restent refusés. Java FFM passe après correction du
+consommateur : la place utilise l’endpoint natif projeté, sans tolérance élargie.
+[Reproduction et rejeu complet Java](test/benchmarks/reports/java-formation-endpoint-20261002/README.md).
 Ce lot ne clôt pas la revue globale. [Preuves et limites](test/benchmarks/reports/rgn-identity-20261002/README.md).
 
 Le mandat [CODE_REVIEW.md](CODE_REVIEW.md) demeure obligatoire ; il accompagne

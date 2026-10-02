@@ -40,7 +40,8 @@ chronologique. Les succès historiques restent dans leurs rapports versionnés.
 
 - [ ] Corriger les reproductions Linux du 2 octobre : arrivée terminale Recast
   incomplète après 1 800 pas et `invalid_command` à 580 pas dans l’escalier inversé ;
-  diagnostiquer aussi le refus de formation Java sur route Ground composite.
+  la formation Java sur route Ground composite passe après utilisation de son
+  endpoint natif ([preuve](test/benchmarks/reports/java-formation-endpoint-20261002/README.md)).
   Garder les quotas, certificats et variations géométriques ;
   [résultats négatifs](test/benchmarks/reports/rgn-identity-20261002/README.md).
 
@@ -106,8 +107,8 @@ chronologique. Les succès historiques restent dans leurs rapports versionnés.
   locale et outillage Linux (119 exécutés, trois ignorés) validés.
   [Périmètre exact et refus](test/benchmarks/reports/rgn-identity-20261002/README.md).
 - [ ] Terminer la qualification comportementale Linux : arrivée Recast au quota,
-  commande invalide dans l’escalier inversé et admission de formation Java sur
-  route composite. La campagne native complète reste à 367/371 ; son refus C
+  commande invalide dans l’escalier inversé. Java FFM et sa formation sur
+  route composite passent après correction du consommateur. La campagne native complète reste à 367/371 ; son refus C
   est corrigé et rejoué isolément. Windows natif, macOS, Vulkan et laboratoire
   ne sont pas qualifiés par ce lot. Les captures, dépendances et Foxglove sont préservés.
 

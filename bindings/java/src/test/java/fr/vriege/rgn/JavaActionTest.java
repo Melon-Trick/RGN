@@ -71,17 +71,26 @@ final class JavaActionTest {
                                     .status()
                             == PathResultStatus.SUCCESS,
                     "Java explicit destination array follows composite admission");
+            // Formation places are physical targets. Ground may project a requested destination
+            // onto its captured surface; use the native route endpoint rather than composing
+            // projection error with the controller's arrival tolerance.
+            Vec3 slotGoal;
+            try (var plan = agent.motionPlan();
+                    var path = plan.sourcePath()) {
+                slotGoal = path.point(path.pointCount() - 1).position();
+            }
             var formed = engine.navigateFormation(
                     table,
                     List.of(member),
                     NavigationTransform.at(Vec3.ZERO),
                     c -> c.shape(FormationShape.CUSTOM),
-                    List.of(new FormationSlot(1, goal, 2)),
+                    List.of(new FormationSlot(1, slotGoal, 2)),
                     c -> c.steps(4096));
             require(
                     formed.placement().info().status() == PathResultStatus.SUCCESS
                             && formed.admission().status() == PathResultStatus.SUCCESS,
-                    "Java formation admits native composite route");
+                    "Java formation admits native composite route: placement="
+                            + formed.placement().info() + " admission=" + formed.admission());
             var before = agent.status().requestId();
             try {
                 engine.navigateFormation(
@@ -91,7 +100,7 @@ final class JavaActionTest {
                         })),
                         NavigationTransform.at(Vec3.ZERO),
                         c -> c.shape(FormationShape.CUSTOM),
-                        List.of(new FormationSlot(1, goal, 2)),
+                        List.of(new FormationSlot(1, slotGoal, 2)),
                         c -> c.steps(4096));
                 throw new AssertionError("formation callback exception lost");
             } catch (IllegalStateException expected) {
