@@ -63,4 +63,6 @@ SpaceAfterCStyleCast: false
 SpaceBeforeParens: ControlStatements
 SpacesInAngles: Never
 SpacesInContainerLiterals: false
+# Declarative X tables keep one stable entry per line.
+StatementMacros: [X]
 ...

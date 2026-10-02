@@ -1,0 +1,10 @@
+{
+  "scope": "declarative macro formatting and ordered loader-entry identity",
+  "compiler": "clang-format 22.1.8",
+  "entries_before": 55,
+  "entries_after": 55,
+  "ordered_entries_unchanged": true,
+  "second_format_equals_first": true,
+  "entry_names_sha256": "71fa7d8a4c0f60a8318bab6b01b748541262621ceb65f8197f742edddcc0a419",
+  "vulkan_hardware_qualified": false
+}

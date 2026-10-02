@@ -193,6 +193,10 @@ zones superposées/restrictions. Ajouter un enum ou renommer ne ferme pas ce tic
 <a id="lint-002"></a>
 ## LINT-002 — Analyse statique globale à requalifier
 
+La table déclarative Vulkan garde ses 55 entrées ordonnées ; la convention
+de statement X rend clang-format 22 idempotent sur cette table.
+[Preuve](test/benchmarks/reports/format-macro-stability-20261002/README.md).
+
 Deux masquages de paramètres de trafic réservé sont corrigés : compilation
 C++20 GCC 13 avec `-Wshadow -Werror` refusée avant, acceptée après. Le refus
 Release distinct dans `addBoundaryRuns`/`vector::insert` reste à qualifier.
