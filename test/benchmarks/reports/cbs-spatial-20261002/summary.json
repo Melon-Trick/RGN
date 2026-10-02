@@ -1,0 +1,51 @@
+{
+  "reference": "fcbd0823",
+  "diagonal_visits": {
+    "before": 3067,
+    "after": 1
+  },
+  "crossing": {
+    "expansions_before": 28593,
+    "expansions_after": 20575,
+    "search_bytes_before": 735656,
+    "search_bytes_after": 957224,
+    "track_checksum": 249954386549781,
+    "recovery_ms_reference": 1078.23255,
+    "recovery_ms_candidate": 1078.30035
+  },
+  "validation": {
+    "cbs": 16,
+    "coordination": 34,
+    "java": true,
+    "studio_arrivals": 76,
+    "studio_suites": 3,
+    "historical": 21,
+    "new_substantial_duplication": 0
+  },
+  "open_catalogs": {
+    "12": {
+      "admitted_nodes": 293,
+      "arrival_seconds": 0.0,
+      "conflicts": 9304,
+      "expansions": 1000000,
+      "fine_queries": 48,
+      "preparation_bytes": 962496,
+      "prepared_routes": 48,
+      "search_bytes": 2829552,
+      "selected_routes": [],
+      "status": 4
+    },
+    "24": {
+      "admitted_nodes": 11,
+      "arrival_seconds": 0.0,
+      "conflicts": 8316,
+      "expansions": 1000000,
+      "fine_queries": 96,
+      "preparation_bytes": 1903680,
+      "prepared_routes": 96,
+      "search_bytes": 4785496,
+      "selected_routes": [],
+      "status": 4
+    }
+  }
+}

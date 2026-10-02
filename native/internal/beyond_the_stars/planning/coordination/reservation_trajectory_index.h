@@ -1,6 +1,7 @@
 #pragma once
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/coordination/continuous_reservation_collision.h>
+#include <beyond_the_stars/planning/coordination/reservation_spatial_bounds.h>
 #include <beyond_the_stars/planning/core/query_failure.h>
 
 #include <algorithm>
@@ -88,28 +89,15 @@ private:
     void build(std::size_t node, std::size_t first, std::size_t last, const Expand& expand) {
         expand();
         if (last - first == 1) {
-            bounds_[node] = box(points_[first].position, points_[last].position);
+            bounds_[node] =
+                ReservationSpatialBounds::segment(points_[first].position, points_[last].position);
             return;
         }
         const auto middle = first + (last - first) / 2;
         const auto right = node + 2 * (middle - first);
         build(node + 1, first, middle, expand);
         build(right, middle, last, expand);
-        bounds_[node] = join(bounds_[node + 1], bounds_[right]);
-    }
-    static Aabb box(Vec3 a, Vec3 b) {
-        return {{std::min(a.x, b.x), std::min(a.y, b.y), std::min(a.z, b.z)},
-                {std::max(a.x, b.x), std::max(a.y, b.y), std::max(a.z, b.z)}};
-    }
-    static Aabb join(Aabb a, Aabb b) {
-        return {box(a.min, b.min).min, box(a.max, b.max).max};
-    }
-    static Aabb bounds(View view, Range range) {
-        if (range.waiting) {
-            const auto p = view.index->points_.front().position;
-            return {p, p};
-        }
-        return view.index->bounds_[range.node];
+        bounds_[node] = ReservationSpatialBounds::join(bounds_[node + 1], bounds_[right]);
     }
     static NavigationTimedPoint endpoint(View view, Range range, bool end) {
         if (range.waiting) {
@@ -125,15 +113,12 @@ private:
                             : point.seconds + view.delay;
         return point;
     }
-    static bool disjoint(Aabb a, Aabb b, double radius) {
-        const auto greater = [&](float low, float high) {
-            // Round the expanded bound outwards; exact leaf checks retain contact semantics.
-            return static_cast<double>(low) > std::nextafter(
-                       static_cast<double>(high) + radius, std::numeric_limits<double>::infinity());
-        };
-        return greater(a.min.x, b.max.x) || greater(b.min.x, a.max.x) || greater(a.min.y, b.max.y)
-               || greater(b.min.y, a.max.y) || greater(a.min.z, b.max.z)
-               || greater(b.min.z, a.max.z);
+    static ReservationSpatialBounds bounds(View view, Range range) {
+        if (range.waiting) {
+            const auto p = view.index->points_.front().position;
+            return ReservationSpatialBounds::segment(p, p);
+        }
+        return view.index->bounds_[range.node];
     }
     template <class Expand>
     static std::optional<double>
@@ -142,7 +127,7 @@ private:
         const auto af = endpoint(a, ar, false), al = endpoint(a, ar, true);
         const auto bf = endpoint(b, br, false), bl = endpoint(b, br, true);
         if (std::min(al.seconds, bl.seconds) <= std::max(af.seconds, bf.seconds)
-            || disjoint(bounds(a, ar), bounds(b, br), radius))
+            || ReservationSpatialBounds::disjoint(bounds(a, ar), bounds(b, br), radius))
             return {};
         if (ar.leaf() && br.leaf())
             return firstConflict(af, al, bf, bl, radius);
@@ -155,6 +140,6 @@ private:
     }
     std::size_t identity_;
     std::span<const NavigationTimedPoint> points_;
-    std::pmr::vector<Aabb> bounds_;
+    std::pmr::vector<ReservationSpatialBounds> bounds_;
 };
 } // namespace beyond_the_stars::coordination_detail

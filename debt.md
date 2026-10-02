@@ -1,24 +1,17 @@
 # Dette technique suivie
 
-PLAN-001, 2 octobre : la fermeture des contraintes temporelles CBS devient
-incrémentale après chaque ajout : 4 097 opérations à 64 participants, contre
-262 144 triplets auparavant. Les 2 688 insertions comparées au recalcul complet
-conservent matrices et refus. [Preuve](test/benchmarks/reports/cbs-closure-20261002/README.md).
-Les catalogues physiques 12/24 restent ouverts ; aucun lot global clos.
-
-PLAN-001, 2 octobre : partage de terrain et durée de vie des variantes corrigés ;
-**76/76 arrivées** sur douze nouveaux replays Studio. Les bornes CBS éliminent les
-estimations dominées et distinguent cache partiel/exact : croisement **50 162 →
-28 593 expansions**, mêmes trajectoires. **21 benchmarks historiques, 14 contrats
-CBS, 34 contrats coordination, Java et trois suites Studio passent** ; huit tests
-CPU/GPU ont aussi validé le partage de topologie. Le profil court `cbs-bounds`
-prend environ sept secondes ; les corpus étendus restent requis avant livraison.
-Restent les catalogues Volume 12/24 : 26/4 admissions mais refus au plafond original
-de 1 000 000 expansions, ainsi que les neuf blocages Ground et les limites des lots
-ci-dessous. Prochaine action : poursuivre la coordination des grands catalogues.
-Aucun des quatre lots clos. [Topologie](test/benchmarks/reports/routing-topology-20261002/README.md),
-[captures CBS](test/benchmarks/reports/catalog-memory-20261002/README.md),
-[bornes et contre-tests](test/benchmarks/reports/cbs-bounds-20261002/README.md).
+PLAN-001, 2 octobre : CBS conserve son oracle continu et ajoute un filtrage
+spatial conservatif ainsi qu’une fermeture temporelle incrémentale. Croisement :
+**28 593 → 20 575 expansions**, mêmes trajectoires ; temps global stable, pic
+mémoire 735 656 → 957 224 octets sous le budget original. **16 contrats CBS,
+34 coordination + Java, trois suites Studio (76/76 arrivées) et 21 benchmarks
+historiques passent**. Clang-tidy et audit de duplication sans nouvel écart.
+[Preuves et contre-tests](test/benchmarks/reports/cbs-spatial-20261002/README.md),
+[matrices](test/benchmarks/reports/cbs-closure-20261002/README.md).
+Les catalogues Volume 12/24 restent refusés à 1 000 000 expansions : 293/11
+admissions, 48/96 routes préparées. Prochaine action : réduire l’exploration des
+grands catalogues ; neuf blocages Ground et autres limites restent ouverts.
+Aucun des quatre lots clos.
 
 PLAN-001, 2 octobre : restent la fluidité et les capacités mixtes des formations,
 ainsi que les neuf blocages collectifs Ground. Le retour Volume 28 est corrigé

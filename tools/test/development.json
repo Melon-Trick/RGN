@@ -718,6 +718,7 @@
         "beyond-the-stars.cbs-domain-contracts",
         "beyond-the-stars.cbs-optimality-fixed",
         "beyond-the-stars.cbs-optimality-catalog",
+        "beyond-the-stars.cbs-trajectory-index",
         "beyond-the-stars.cbs-difference-bounds"
       ],
       "tests": [
@@ -735,6 +736,7 @@
         "cbs-physical-catalog.undulating-4",
         "cbs-physical-catalog.undulating-8",
         "cbs-physical-catalog.undulating-16",
+        "cbs-trajectory-index",
         "cbs-difference-bounds"
       ],
       "java": false,
@@ -798,6 +800,7 @@
         "beyond-the-stars.cbs-optimality-catalog",
         "beyond-the-stars.editor-cbs-reservation-tests",
         "beyond-the-stars.editor-report",
+        "beyond-the-stars.cbs-trajectory-index",
         "beyond-the-stars.cbs-difference-bounds"
       ],
       "tests": [
@@ -806,6 +809,7 @@
         "cbs-optimality-fixed",
         "cbs-optimality-catalog",
         "editor-cbs-reservations",
+        "cbs-trajectory-index",
         "cbs-difference-bounds"
       ],
       "java": false,
