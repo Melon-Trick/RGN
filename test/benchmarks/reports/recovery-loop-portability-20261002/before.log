@@ -1,0 +1,4 @@
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/recovery-loop-proof/before.cpp:374:12: error: variables 'frame' and 'delayed' used in loop condition not modified in loop body [-Werror,-Wfor-loop-analysis]
+  374 |     for (; frame < (delayed ? 40U : 20U);)
+      |            ^~~~~    ~~~~~~~
+1 error generated.

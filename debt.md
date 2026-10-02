@@ -16,6 +16,9 @@ Cette correction de déclaration ne qualifie pas toute la navigation Linux.
 Le catalogue de génération des alternatives applique la même déclaration
 explicite, avec compilation Clang 22/libstdc++ 13 refusée avant puis acceptée.
 [Preuve](test/benchmarks/reports/route-catalog-portability-20261002/README.md).
+Le test de récupération rend explicite son compteur de préchauffage, sans
+changer les pas simulés : Clang 22 refuse avant et accepte après.
+[Preuve](test/benchmarks/reports/recovery-loop-portability-20261002/README.md).
 
 Les quatre chantiers sont **partiels**. Les services et consommateurs existent ;
 la présence d'une API ne garantit ni progression collective universelle, ni

@@ -371,7 +371,7 @@ void coordinatedBraking(bool delayed = false, bool reverse = false) {
             integrate(observation.observed, output.movement, dt);
         }
     };
-    for (; frame < (delayed ? 40U : 20U);)
+    for (std::size_t warmup = 0; warmup < (delayed ? 40U : 20U); ++warmup)
         step();
     require(table->advance(1, static_cast<double>(frame) * static_cast<double>(dt))
                 == ReservationStatus::success,
