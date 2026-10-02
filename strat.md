@@ -1,21 +1,17 @@
 # Stratégie de navigation
 
-PLAN-001, 2 octobre : CBS conserve son oracle continu et ajoute un filtrage
-spatial conservatif ainsi qu’une fermeture temporelle incrémentale. Croisement :
-**28 593 → 20 545 expansions**, mêmes trajectoires ; temps global stable, pic
-mémoire 735 656 → 1 022 760 octets sous le budget original. **16 contrats CBS,
-34 coordination + Java, trois suites Studio (76/76 arrivées) et 21 benchmarks
-historiques passent**. Clang-tidy et audit de duplication sans nouvel écart.
-[Preuves et contre-tests](test/benchmarks/reports/cbs-spatial-20261002/README.md),
-[matrices](test/benchmarks/reports/cbs-closure-20261002/README.md).
-Les catalogues Volume 12/24 restent refusés à 1 000 000 expansions : 356/11
-admissions, 48/96 routes préparées. Les bornes tiennent désormais compte des
-départs imposés, en gardant l’ancienne borne comme plancher : 7 820 800 →
-7 602 740 expansions sur l’aller Undulating 16 ; retour 1 578 407 → 1 610 316,
-trajectoires identiques. [Détails et essais écartés](test/benchmarks/reports/cbs-minima-20261002/README.md).
-Prochaine action : analyser les conflits récurrents des grands catalogues avant
-une nouvelle décomposition ; neuf blocages Ground et autres limites restent ouverts.
-Aucun des quatre lots clos.
+PLAN-001, 2 octobre : cache compact des conflits de départ relatifs, activé
+uniquement dans le domaine temporel certifié. Undulating 16 : **7 602 740 →
+5 605 347 expansions** à l’aller, **1 610 316 → 1 518 980** au retour ; mêmes
+trajectoires. Mémoire supplémentaire bornée et comptabilisée, aucun gain de temps
+global revendiqué. **16 CBS/Recast, 34 coordination + Java, trois suites Studio
+(76/76 arrivées), 21 benchmarks historiques**, clang-tidy et audit AST validés.
+[Preuves, métriques et limites](test/benchmarks/reports/cbs-relative-cache-20261002/README.md).
+Les catalogues Volume 12/24 restent refusés à 1 000 000 expansions : 507/13
+admissions ; 48/96 routes préparées. Le diagnostic confirme le coût géométrique
+et des bornes qui baissent après partition. Prochaine action : vérifier la
+conservation des bornes héritées, sans changer l’optimalité ni les budgets.
+Neuf blocages Ground et autres limites ouverts ; aucun des quatre lots clos.
 
 PLAN-001, 2 octobre : séparer la faisabilité cinématique d'un essai de timing
 et sa certification géométrique. Le précontrôle est borné par les pas du rollout,

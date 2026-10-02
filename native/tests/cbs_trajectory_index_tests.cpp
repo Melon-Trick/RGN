@@ -1,3 +1,5 @@
+#include <beyond_the_stars/motion/control/reservation_departure_options.h>
+#include <beyond_the_stars/motion/control/reservation_relative_conflicts.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/coordination/continuous_reservation_collision.h>
 #include <beyond_the_stars/planning/coordination/navigation_reservations.h>
@@ -105,12 +107,68 @@ void diagonalRejection() {
     if (work > 4)
         throw std::runtime_error("separated diagonal trajectories descend into the segment tree");
 }
+void relativeConflicts() {
+    using Option = motion_detail::ReservationDepartureOption;
+    auto* memory = std::pmr::get_default_resource();
+    std::size_t comparisons{};
+    for (float scale : {.001F, 1.F, 10000.F}) {
+        const Points a{{{-scale, 0, 0}, 0}, {{scale, 0, 0}, 1}, {{scale, 0, 0}, 2}};
+        const Points b{{{0, -scale, 0}, 0}, {{0, scale, 0}, 1}, {{0, scale, 0}, 2}};
+        const auto oracle = [&](std::size_t first, Option x, std::size_t, Option y) {
+            return brute(shifted(first == 0 ? a : b, double(x.tick) / 64., true),
+                         shifted(first == 0 ? b : a, double(y.tick) / 64., true),
+                         double(scale) * .25);
+        };
+        for (std::size_t capacity : {0U, 1U, 4096U}) {
+            ReservationRelativeConflicts cache(capacity, std::size_t{4} * 1024 * 1024, memory);
+            for (std::size_t first : {0U, 1U, 2U, 63U, 64U, 65U, 127U, 128U})
+                for (std::size_t second : {0U, 1U, 2U, 63U, 64U, 65U, 127U, 128U})
+                    for (std::size_t common : {0U, 3U, 129U}) {
+                        const Option x{0, first + common}, y{0, second + common};
+                        const bool expected = oracle(0, x, 1, y).has_value();
+                        if (cache.conflict(0, x, 1, y, oracle, [] {}) != expected
+                            || cache.conflict(1, y, 0, x, oracle, [] {}) != expected)
+                            throw std::runtime_error("relative cache disagrees with swept bodies");
+                        comparisons += 2;
+                    }
+        }
+    }
+    std::size_t calls{}, charged{};
+    ReservationRelativeConflicts cache(4096, std::size_t{4} * 1024 * 1024, memory);
+    const auto predicate = [&](std::size_t a, Option x, std::size_t b, Option y) {
+        ++calls;
+        ++charged;
+        return (a + b + x.route + y.route + x.tick + y.tick) % 3 == 0;
+    };
+    for (std::size_t common = 0; common < 32; ++common)
+        for (std::size_t tick = 0; tick < 129; ++tick) {
+            const bool expected = (1 + tick) % 3 == 0;
+            if (cache.conflict(0, {0, common + tick}, 1, {0, common}, predicate, [&] { ++charged; })
+                != expected)
+                throw std::runtime_error("relative bit cache changed a retained result");
+        }
+    if (calls != 129 || charged != std::size_t{32} * 129)
+        throw std::runtime_error("shared departure shifts repeat collision geometry");
+    // A single slot forces every identity collision; routes and agent IDs must survive.
+    ReservationRelativeConflicts eviction(1, std::size_t{4} * 1024 * 1024, memory);
+    for (std::size_t a = 0; a < 8; ++a)
+        for (std::size_t route = 0; route < 4; ++route)
+            for (std::size_t tick = 0; tick < 130; ++tick) {
+                const Option x{route, tick}, y{3 - route, 0};
+                const bool expected = predicate(a, x, a + 1, y);
+                if (eviction.conflict(a, x, a + 1, y, predicate, [] {}) != expected)
+                    throw std::runtime_error("relative cache eviction changed route identity");
+            }
+    std::cout << "relative swept comparisons=" << comparisons
+              << "; shared-shift oracle calls=129/4128\n";
+}
 } // namespace
 int main() {
     try {
         variedTrajectories();
         boundaryContacts();
         diagonalRejection();
+        relativeConflicts();
         std::cout
             << "continuous oracle, shifts, held goals, scales and contact boundaries passed\n";
     } catch (const std::exception& error) {

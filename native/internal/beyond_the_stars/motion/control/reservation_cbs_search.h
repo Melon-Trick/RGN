@@ -58,6 +58,11 @@ struct CbsSearchContext {
     Cost cost;
     Expand expand;
     Validate validate;
+    template <class Predicate>
+    auto withConflict(Predicate predicate) const {
+        return CbsSearchContext<Earliest, Predicate, Cost, Expand, Validate>{
+            count, maximumNodes, admitted, memory, earliest, predicate, cost, expand, validate};
+    }
     template <class Node>
     std::shared_ptr<Node> makeNode() const {
         return std::allocate_shared<Node>(std::pmr::polymorphic_allocator<Node>(memory), memory);

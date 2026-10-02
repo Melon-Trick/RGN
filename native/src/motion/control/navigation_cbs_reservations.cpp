@@ -9,6 +9,7 @@
 #include <beyond_the_stars/motion/control/reservation_cbs_scheduler.h>
 #include <beyond_the_stars/motion/control/reservation_cbs_search.h>
 #include <beyond_the_stars/motion/control/reservation_departure_search.h>
+#include <beyond_the_stars/motion/control/reservation_relative_conflicts.h>
 #include <beyond_the_stars/navigation/foundation/distance.h>
 #include <beyond_the_stars/planning/coordination/navigation_reservations.h>
 #include <beyond_the_stars/planning/coordination/reservation_conflict_cache.h>
@@ -340,7 +341,13 @@ NavigationReservationRecovery coordination_detail::ReservationCbsScheduler::prev
     if (coordination_detail::ReservationDelayBands::supported(
             agents, delaySteps, quantum, horizon, stamp.seconds, expand)) {
         coordination_detail::ReservationCbsRelativeDomain domain(agents, delaySteps, memory);
-        solved = coordination_detail::searchReservationCbs(context, domain);
+        coordination_detail::ReservationRelativeConflicts relativeConflicts(
+            settings.maximumNodes, settings.maximumBytes, memory);
+        auto relativeContext =
+            context.withConflict([&](std::size_t a, Option first, std::size_t b, Option second) {
+                return relativeConflicts.conflict(a, first, b, second, pairConflict, expand);
+            });
+        solved = coordination_detail::searchReservationCbs(relativeContext, domain);
     } else
         solved.status = coordination_detail::CbsSearchStatus::restartGeneral;
     if (solved.status == coordination_detail::CbsSearchStatus::restartGeneral) {
