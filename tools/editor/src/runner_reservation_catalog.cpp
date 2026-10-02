@@ -39,6 +39,11 @@ bool Runner::prepareReservationCatalog(const Document& document) {
     settings.step(timeStep);
     const auto reject = [&](std::size_t index, PathStatus status, const char* reason) {
         reservationCatalog.catalog.recovery.status = status;
+        // Exhausting a physical route catalog can reject only this assignment. Keep the
+        // native witness so the shared formation loop may try its configured alternatives.
+        // Capacity, cancellation and invalid-input failures must not trigger that retry.
+        if (status == PathStatus::noPath)
+            actors_[index].reservationResult = reservationCatalog.catalog.recovery.conflict;
         reservationRecoveryMs = elapsedMilliseconds(started);
         return failReservation(index, "reservation_catalog_failed", reason);
     };

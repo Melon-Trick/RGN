@@ -835,6 +835,22 @@
       "java": false,
       "python": false
     },
+    "coordination-maps": {
+      "targets": [
+        "rgn.editor-report",
+        "rgn.editor-formation-tests"
+      ],
+      "tests": [
+        "editor-coordination-maps-ground",
+        "editor-coordination-maps-volume",
+        "editor-coordination-map-contracts",
+        "editor-coordination-map-capacity",
+        "editor-crowd-audit",
+        "editor-formations"
+      ],
+      "java": false,
+      "python": false
+    },
     "coordination-variants": {
       "targets": [
         "rgn.editor-report"

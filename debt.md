@@ -1,7 +1,7 @@
 # Diagnostics ouverts
 
-État du **2 octobre 2026**, avec les
-[résultats RGN limités](test/benchmarks/reports/rgn-identity-20261002/README.md).
+État du **3 octobre 2026**, avec les
+[résultats Studio limités](test/benchmarks/reports/studio-coordination-maps-20261003/README.md).
 Ce document distingue défaut reproduit, limite contractuelle et validation
 manquante. Aucun ticket n'est clos par cette migration. Les anciennes
 chroniques sont dans Git ; les rapports et régressions restent versionnés.
@@ -39,7 +39,18 @@ fluidité, ni gain de performance.
 | GPU | Vulkan Bellman–Ford matériel livré ; CPU pour LPA*/D* Lite, construction terrain et réparation. Aucun gain global établi sur Adreno ARM64 ; autres matériels/plateformes non qualifiés | [Contrat](docs/gpu_routing.md), [replays](test/benchmarks/reports/gpu-replay-20261001/README.md) |
 | Résidence, lots et carving | Leases automatiques des corridors, cache de build Ground, consommateurs Studio, débits/pics des lots restent à qualifier/raccorder ; carving géométrique dynamique non livré | [Résidence](docs/terrain_residency.md), [lots](docs/path_batches.md), [actions](remaining.md#planification-avancee) |
 
-Dernier lot : pression spatiale autour des départs/buts partagée Engine/Studio,
+L'admission Studio consomme maintenant le témoin natif de conflit du catalogue
+pour essayer les autres affectations configurées. Régression rouge avant,
+quatre cas de cible occupée Ground/Volume aller/retour verts après ; les scènes
+Ground finales passent de 6/8 à 8/8 sans changement d'entrée. Douze scènes sur
+quatre terrains : 36 arrivées, audits de séparation continus conformes. Huit
+grands graphes fins Volume refusés à 65 536 nœuds vérifient un arrêt explicite
+avant mouvement ; les quatre scènes Volume réussies sélectionnent le mode
+ordinaire explicitement. Contrats 35/35 et Java/publication, anciens consommateurs
+5/5, Studio élargi 10/10 et benchmarks séparés 21/21 passent. Aucun gain ni
+progression universelle annoncé. [Preuves](test/benchmarks/reports/studio-coordination-maps-20261003/README.md).
+
+Lot antérieur : pression spatiale autour des départs/buts partagée Engine/Studio,
 62 scènes / 236 arrivées. Les anciens retours Volume avec mur et les deux
 catalogues à 12 passent, sans relâcher les quotas. Sur un croisement contrôlé,
 coût de récupération +6,8 %, dans la garde de 10 % ; aucun gain de vitesse annoncé.
@@ -168,6 +179,11 @@ sous Windows. Diagnostic enrichi et rejeu passé ; cause non établie, pas de
 correction certifiée par ce seul passage.
 [Sauvegarde](test/benchmarks/reports/scene-save-diagnostic-20260918/README.md).
 
+Le catalogue 24/24 est rejoué sous Linux avec les corpus/rapports Recast, mondes
+édités et deux sens. Douze nouvelles scènes coordonnées passent après correction
+du consommateur de conflit ; huit refus de capacité restent visibles et testés.
+GUI/headless partagent ce runner, sans qualification des interactions graphiques.
+[Preuves actuelles](test/benchmarks/reports/studio-coordination-maps-20261003/README.md).
 Le catalogue historique 24/24 et ses variantes ne couvrent pas toutes les foules.
 Le saut hors portée est corrigé sous Windows ; Linux ciblé ultérieur ne vaut pas
 qualification globale. `physics=not_simulated` doit rester explicite : les
@@ -193,6 +209,12 @@ tolérance élargie ni copie d'algorithme.
 [Qualification actuelle du suivi](test/benchmarks/reports/motion-continuous-projection-20261002/README.md).
 [Reproduction et rejeu complet Java](test/benchmarks/reports/java-formation-endpoint-20261002/README.md).
 Ce lot ne clôt pas la revue globale. [Preuves et limites](test/benchmarks/reports/rgn-identity-20261002/README.md).
+
+Le consommateur Studio conserve aussi le témoin natif de conflit pour la boucle
+commune d'affectations, avec refus de capacité distinct et remise à zéro des
+réservations initiales à chaque tentative. Contrats publics et stratégies restent
+chez leurs propriétaires ; A9 documente la revue et ses limites.
+[Preuves](test/benchmarks/reports/studio-coordination-maps-20261003/README.md).
 
 Le mandat [CODE_REVIEW.md](CODE_REVIEW.md) demeure obligatoire ; il accompagne
 PLAN-001 et n'en bloque pas la reprise. Kernel/transport, codecs Java et nombreuses

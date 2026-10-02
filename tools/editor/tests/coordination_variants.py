@@ -61,9 +61,14 @@ def verify_consumers(report, scene):
     assert len(traffic["observations"]) == len(scene["actors"]), traffic
     for actor, config in zip(data["agents"], scene["actors"]):
         incremental = actor["incremental"]
-        assert incremental["nodes"] > 0 and incremental["status"] == 0, incremental
         assert incremental["settings"] == config["incremental"], incremental
         assert incremental["flow"] == config["incrementalFlow"], incremental
+        if config["incremental"]["useFineGraph"]:
+            assert incremental["nodes"] > 0 and incremental["status"] == 0, incremental
+        else:
+            # Ordinary queries do not create a retained solver or a field. Inactive
+            # metadata must not be mistaken for a failed ordinary navigation query.
+            assert incremental["nodes"] == 0 and incremental["portals"] == 0, incremental
 
 
 def physical_variants():

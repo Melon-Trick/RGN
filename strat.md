@@ -29,6 +29,13 @@ physiques exigent encore leurs contrats propres. La migration
 fige les identités numériques intégrées ; le hash des noms applicatifs reste inchangé.
 [Qualification et limites](test/benchmarks/reports/motion-continuous-projection-20261002/README.md).
 
+La validation des autres cartes Studio utilise le même runner et les oracles
+existants. Le témoin natif de conflit est conservé pour l'admission commune des
+affectations configurées, sans recopier CBS ni masquer les erreurs de capacité.
+Douze scènes coordonnées passent ; huit grands graphes fins Volume restent
+refusés au quota. Un mode ordinaire explicitement choisi ne qualifie pas la
+capacité du graphe fin. [Preuves](test/benchmarks/reports/studio-coordination-maps-20261003/README.md).
+
 Point de reprise PLAN-001 : catalogues CBS Volume à 24 agents, recherche bornée
 et sélection des conflits. Conserver les anciens seuils et l'objectif exact ;
 une expérience à budget augmenté reste un diagnostic distinct. Puis traiter

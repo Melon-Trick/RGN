@@ -5,7 +5,10 @@
 les 375 contrats fonctionnels Linux et les 21 contrats de benchmark séparés
 passent après correction du suivi. Mesures comparées et autres plateformes restent
 ouvertes. [Preuves](test/benchmarks/reports/motion-continuous-projection-20261002/README.md),
-[prise en main et rejeux](docs/HANDOFF.md).
+[prise en main et rejeux](docs/HANDOFF.md). La vérification Studio du 3 octobre
+ajoute 12 scènes coordonnées / 36 arrivées et huit contrats de refus de capacité,
+après correction de l'admission des alternatives catalogue.
+[Cartes, tests et limites](test/benchmarks/reports/studio-coordination-maps-20261003/README.md).
 
 Priorité : **PLAN-001, un chantier à la fois**, avec les règles ARCH-001
 appliquées à chaque changement. Les quatre chantiers restent partiels.
@@ -206,6 +209,14 @@ Git conserve les anciens états. Ne pas convertir les cases en taux de maturité
 
 ## Éditeur de bureau — EDIT-001
 
+- [x] Conserver le témoin natif de conflit catalogue dans l'admission Studio
+  pour essayer les affectations autorisées ; régression rouge avant, quatre cas
+  Ground/Volume aller/retour verts après. Douze scènes sur quatre terrains et
+  catalogue 24/24 passent ; huit refus des graphes fins Volume au quota sont
+  vérifiés séparément. [Preuves](test/benchmarks/reports/studio-coordination-maps-20261003/README.md).
+- [ ] Qualifier les graphes fins de ces grands volumes avec un budget adapté
+  explicitement, puis mesurer mémoire et coût ; le lot ordinaire Volume ne
+  démontre pas leur capacité au plafond de 65 536 nœuds.
 - [ ] Reproduire ou qualifier l'échec intermittent Windows de remplacement de
   `permission-roundtrip.json` ; le diagnostic a été enrichi, mais la cause
   initiale n'est pas établie. [Preuve](test/benchmarks/reports/scene-save-diagnostic-20260918/README.md).

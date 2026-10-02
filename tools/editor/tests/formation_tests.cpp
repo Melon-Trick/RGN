@@ -74,7 +74,8 @@ Document scene(const std::filesystem::path& input,
 void occupiedTarget(const std::filesystem::path& input,
                     const std::filesystem::path& output,
                     bool flight,
-                    bool reverse) {
+                    bool reverse,
+                    bool catalog = false) {
     auto document = scene(input, flight, reverse, NavigationFormationShape::custom, false);
     document.actors.resize(2);
     const float sign = reverse ? -1.F : 1.F;
@@ -87,11 +88,13 @@ void occupiedTarget(const std::filesystem::path& input,
     document.formation.settings.assignments(1);
     document.reservationDelaySteps = 0;
     document.reservationRecovery.delay(false);
+    document.reservationRouteCatalogEnabled = catalog;
     Runner refused;
     require(refused.rebuild(document) && refused.report().failed()
                 && refused.formationResult.assignments.front().slot == 11,
             "one matching reproduces the occupied target failure");
-    const auto name = std::string(flight ? "volume" : "ground") + (reverse ? "-return" : "-out");
+    const auto name = std::string(flight ? "volume" : "ground") + (reverse ? "-return" : "-out")
+                      + (catalog ? "-catalog" : "");
     saveRunReport(document, refused, output / (name + "-occupied-before.json"), true);
     document.formation.settings.assignments(8);
     const auto path = output / (name + "-occupied-scene.json");
@@ -191,6 +194,9 @@ int main(int argc, char** argv) {
         for (bool flight : {false, true})
             for (bool reverse : {false, true})
                 occupiedTarget(argv[1], output, flight, reverse);
+        for (bool flight : {false, true})
+            for (bool reverse : {false, true})
+                occupiedTarget(argv[1], output, flight, reverse, true);
         {
             auto blocked = scene(argv[1], false, false, NavigationFormationShape::column, true);
             blocked.formation.frame.translation.x = 4;

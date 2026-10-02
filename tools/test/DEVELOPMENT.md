@@ -80,6 +80,16 @@ Les réglages consommés et observations sont vérifiés dans les rapports ; les
 balayés et limites cinématiques utilisent l'oracle indépendant de la matrice de foule.
 Ces scénarios libres ne certifient pas les grands catalogues ou passages contraints.
 
+`coordination-maps` ajoute douze scènes à trois agents sur entrepôt, corniche,
+anneaux décalés et puits : LPA*/D* Lite/champs Ground, recherche ordinaire Volume,
+aller/retour et ordre inverse. Les corps balayés, profils, configuration consommée
+et places finales sont contrôlés par les helpers existants. Le test C++ de formation
+rejoue aussi les places occupées avec le catalogue CBS et les alternatives autorisées.
+Huit contrôles distincts exigent le refus `budgetExceeded` des graphes fins Volume
+au plafond original de 65 536 nœuds ; ils ne constituent pas huit arrivées.
+Le mode ordinaire est explicite, sans fallback ni changement de résolution/budget.
+Les six contrats CTest ne certifient ni les contacts hôtes ni les catalogues à 24.
+
 `cbs-bounds` vérifie rapidement les bornes, caches, partitions, les oracles
 exhaustifs d'optimalité et les anciennes exécutions CBS Studio. Il relie aussi
 `editor-report` pour les sondes de scènes. Dix tests, sans Java, incluant les

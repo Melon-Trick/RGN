@@ -219,6 +219,16 @@ de rapports ; un second lancement n'écrase pas les preuves du premier.
 Ces bornes détectent les régressions du catalogue, sans certifier un mouvement
 optimal ou une simulation physique complète dans tout monde.
 
+La portée `python tools/test/development.py --scope coordination-maps` ajoute
+douze scènes coordonnées sur entrepôt, corniche, anneaux et puits, avec trois
+agents, aller/retour et ordre inversé. Les scènes et rapports restent ouvrables
+dans Studio. Ground utilise les champs LPA*/D* Lite ; Volume utilise explicitement
+la recherche ordinaire. Les tests de capacité conservent séparément huit refus
+de capture du graphe fin Volume, sans bascule automatique ni quota élargi.
+Le catalogue CBS transmet désormais son conflit à la boucle commune des
+affectations : elle peut essayer les alternatives demandées par la configuration.
+[Preuves et limites](../../test/benchmarks/reports/studio-coordination-maps-20261003/README.md).
+
 Le code de sortie Python vaut 0 uniquement si toutes les arrivées attendues sont
 obtenues sans échec détecté. Cela ne certifie pas la dynamique physique.
 Les métriques incluent distance, vitesse, accélération, jerk, temps d'arrivée et

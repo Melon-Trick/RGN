@@ -1,12 +1,12 @@
 # Revue transversale d'architecture — ARCH-001
 
 **ARCH-001 reste ouvert.** Jobs, construction, rendu et admission Studio ont des
-frontières séparées et testées. Dernier contrôle : **21/21**, 144 rapports natifs
+frontières séparées et testées. Contrôle de reconstruction : **21/21**, 144 rapports natifs
 équivalents hors durées ; [preuves](../test/benchmarks/reports/studio-reconstruction-20260930/README.md).
 Commandes depuis découplées d’Application via `ISelectionHost` : sept contrôles
 ciblés supplémentaires passent. Suite : responsabilités de session et audit transversal. [Carte et portée des tranches](architecture_refactor.md).
 
-État de travail du 29 septembre 2026, selon [CODE_REVIEW.md](../CODE_REVIEW.md).
+État de travail du 3 octobre 2026, selon [CODE_REVIEW.md](../CODE_REVIEW.md).
 Cette matrice décrit la couverture de revue, pas une conformité globale. Les sources
 vendored, les sorties générées et les fixtures Foxglove sont exclues des corrections.
 Le coordinateur conserve l'intégration Git et les validations partagées.
@@ -92,6 +92,7 @@ gardent leurs chemins d'origine ; les déplacer ne réécrit pas leur observatio
 | A6 | `tools/editor/src/scene_object.cpp`, génération géométrique | Générateurs ramp/stairs/ladder/column/bridge et choix de mode réunis ; fallback default dessine une boîte, ce qui masque un mode non inscrit. | Contrat de générateur local, table exhaustive ; transformation et validation partagées, refus explicite d'identité inconnue. | Livré par `5d5948f6` : huit identités, six générateurs, 32 variantes avant/après à empreinte identique, CTest dédié et neuf unités clang-tidy. [Preuves](../test/benchmarks/reports/scene-geometry-strategies-20260929/README.md). Format JSON inchangé. |
 | A7 | `.clang-tidy`, `native/cmake/check_source_size.cmake` | La limite de lignes ne mesure ni complexité cognitive ni imbrication. Les checks de complexité ne sont pas activés. Une extraction sous 600 lignes ne prouve pas SRP. | Rapport AST initial, seuils justifiés par famille puis garde différentielle des nouvelles violations. Ne pas accepter automatiquement tous les dépassements comme baseline verte. | Inventaire AST produit sur dix unités ciblées ; aucun seuil annoncé comme validé. Voir mesures ci-dessous. |
 | A8 / KIN-001 | `motion/control/movement_prediction.cpp`, `motion/following/trajectory_projection.h`, `MovementController::update` | La courbure optimisée désactivait la prévision physique ; le rayon d'arrivée sélectionnait aussi une projection grossière, perturbant courbure et freinage. | Prévision du contrôleur réel et projection continue communes ; oracle retenu, curseurs transactionnels, progression monotone et budget public inchangés ; aucune branche de scène ni algorithme Java. | Régression rouge avant correction ; cinq contrats ciblés, escalier 4/4, extension 9/9, deux corpus Recast et 375/375 fonctionnels Linux validés avec Java FFM/publication ; 21/21 benchmarks séparés. Contacts, mutations et coût comparé restent ouverts. [Preuves et diagnostics](../test/benchmarks/reports/motion-continuous-projection-20261002/README.md). |
+| A9 / PLAN-001 / EDIT-001 | `runner_reservation_catalog.cpp`, `Runner::admitGroup` / `nextFormation` | Le catalogue natif retourne un témoin de conflit, perdu par Studio : la boucle commune n'essaie plus les autres affectations autorisées. Warehouse aller LPA*/D* Lite : zéro arrivée avant. | Transporter le témoin sur `noPath`, laisser capacité/annulation/invalidité distinctes ; réutiliser le matcher et l'admission existants. `prepareReservations` réinitialise les holds et résultats à chaque tentative. Aucun algorithme, branche de fixture, identité ou ABI ajouté. | Régression C++ rouge avant, quatre cas catalogue Ground/Volume aller/retour après ; scènes Ground identiques 6/8 → 8/8, 12 scènes / 36 arrivées, huit refus de capacité, Studio élargi 10/10, C++/C/Java 35/35 et benchmarks séparés 21/21. Revue étendue aux consommateurs existants 5/5 et corpus Recast ; conformité globale toujours ouverte. [Preuves](../test/benchmarks/reports/studio-coordination-maps-20261003/README.md). |
 
 ## Réentrance des extensions hôtes — priorité haute
 

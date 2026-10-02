@@ -591,6 +591,28 @@ foreach(_comfort_case IN ITEMS stair-terrace ramp-catwalk avoidance-patrols
 endforeach()
 
 if(Python3_Interpreter_FOUND)
+    add_test(NAME rgn.editor-coordination-maps-ground COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/coordination_maps.py"
+        "$<TARGET_FILE:rgn.editor-report>" "${CMAKE_CURRENT_SOURCE_DIR}/examples/campaign"
+        "${CMAKE_CURRENT_BINARY_DIR}/coordination-maps-ground"
+        --case warehouse-chicanes --case canyon-ledge)
+    add_test(NAME rgn.editor-coordination-maps-volume COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/coordination_maps.py"
+        "$<TARGET_FILE:rgn.editor-report>" "${CMAKE_CURRENT_SOURCE_DIR}/examples/campaign"
+        "${CMAKE_CURRENT_BINARY_DIR}/coordination-maps-volume"
+        --ordinary-volume --case flight-offset-rings --case flight-shaft)
+    add_test(NAME rgn.editor-coordination-map-contracts COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/coordination_map_contracts.py")
+    add_test(NAME rgn.editor-coordination-map-capacity COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/coordination_capacity_contracts.py"
+        "$<TARGET_FILE:rgn.editor-report>" "${CMAKE_CURRENT_SOURCE_DIR}/examples/campaign"
+        "${CMAKE_CURRENT_BINARY_DIR}/coordination-map-capacity")
+    set_tests_properties(rgn.editor-coordination-maps-ground rgn.editor-coordination-maps-volume
+        PROPERTIES LABELS "editor;navigation;reservations;regression" TIMEOUT 240)
+    set_tests_properties(rgn.editor-coordination-map-contracts PROPERTIES
+        LABELS "editor;contracts" TIMEOUT 30)
+    set_tests_properties(rgn.editor-coordination-map-capacity PROPERTIES
+        LABELS "editor;navigation;memory;regression" TIMEOUT 120)
     add_test(NAME rgn.editor-support-forecast-generality COMMAND "${Python3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/support_forecast_generality.py"
         "$<TARGET_FILE:rgn.editor-report>"

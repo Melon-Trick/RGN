@@ -1,0 +1,15 @@
+{
+  "sources_utf8_lf": {
+    "tools/editor/src/runner_reservation_catalog.cpp": "2d961abcddcbf07d44264b8e3daa7ca6fb29b879f929028849708ae1c1cd51b9",
+    "tools/editor/tests/formation_tests.cpp": "963583d81cb3a503201f8e2ddcd301483c0217f5e7fb7de295f3f6f5b9fb6279",
+    "tools/editor/tests/coordination_variants.py": "66cf44b2b2df4ae5c6662ef99e6e445882b9bcbaff29b2a0c88c22be31f43bc3",
+    "tools/editor/tests/coordination_maps.py": "2d7eae2b67ab1ff0b99a41450c58444ccb3defb4da765bbd301245d4f9be10ec",
+    "tools/editor/tests/coordination_map_contracts.py": "9864cb9f52937d755ac8b878bad68d3335ad33cf85ae5831dae32ee6074c48be",
+    "tools/editor/tests/coordination_capacity_contracts.py": "8102771d5bd762bf7f02d34b13532f8681ca64acff1ffa55972e6d89081b6cb4",
+    "tools/editor/CMakeLists.txt": "d66a2b73d573af481e294e68b73462b1dc8a56d5dbbdd3dbc2dcce8000a444fd",
+    "tools/test/development.json": "ff2e4865eea56bcf33461b123434288995f07219af6a36d69f7bc85689c76523"
+  },
+  "before_main": "cfde61e160f5c1ef748814b385b0fea717254bb5",
+  "snapshot_head": "8e9ead9128cc053096ff070f4951f1efd18d1e51",
+  "snapshot_note": "working changes; HEAD alone is not the tested source"
+}

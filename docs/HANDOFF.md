@@ -16,6 +16,15 @@ les autres plateformes/configurations restent ouvertes.
 La suite Java FFM passe après
 [correction du consommateur de formation](../test/benchmarks/reports/java-formation-endpoint-20261002/README.md).
 [Rapport, reproductions et limites](../test/benchmarks/reports/rgn-identity-20261002/README.md).
+Le lot Studio du 3 octobre conserve le conflit natif catalogue pour l'admission
+des autres affectations configurées : régression rouge avant, quatre cas occupés
+verts après. Douze nouvelles scènes coordonnées / 36 arrivées et le catalogue
+24/24 passent. Les huit graphes fins Volume dépassant leur quota vérifient un
+refus explicite ; les quatre arrivées Volume choisissent le mode ordinaire.
+Validations ciblées : 5/5, consommateurs historiques 5/5, Studio élargi 10/10,
+coordination 35/35 avec Java/publication, benchmarks séparés 21/21. Ce lot ne
+réannonce pas les 375 tests précédents comme une campagne globale actuelle.
+[Cartes, avant/après et limites](../test/benchmarks/reports/studio-coordination-maps-20261003/README.md).
 Les quatre chantiers PLAN-001 restent **partiels**.
 
 ## Lecture et source de vérité
@@ -108,6 +117,7 @@ Sur l'arbre Windows existant, depuis la racine :
 ```sh
 python tools/test/development.py --scope cbs-bounds --build build/Windows/native-dev --jobs 4
 python tools/test/development.py --scope coordination-variants --build build/Windows/native-dev --jobs 4
+python tools/test/development.py --scope coordination-maps --build build/Windows/native-dev --jobs 2
 python tools/test/development.py --scope cbs-scale --build build/Windows/native-dev --jobs 4
 python tools/test/development.py --scope coordination --build build/Windows/native-dev --jobs 4
 ```
