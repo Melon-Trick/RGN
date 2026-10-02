@@ -24,7 +24,8 @@
         "java-api-parity",
         "java-parity-guard",
         "java-transport-boundaries",
-        "configuration-contract"
+        "configuration-contract",
+        "java-import-style"
       ],
       "java": true,
       "python": false
@@ -78,7 +79,8 @@
         "java-api-parity",
         "java-parity-guard",
         "java-transport-boundaries",
-        "configuration-contract"
+        "configuration-contract",
+        "java-import-style"
       ],
       "java": true,
       "python": false
@@ -124,7 +126,8 @@
         "java-api-parity",
         "java-parity-guard",
         "java-transport-boundaries",
-        "configuration-contract"
+        "configuration-contract",
+        "java-import-style"
       ],
       "java": true,
       "python": false
@@ -146,7 +149,8 @@
         "c-api-v1-7-layout",
         "java-api-parity",
         "java-parity-guard",
-        "configuration-contract"
+        "configuration-contract",
+        "java-import-style"
       ],
       "java": true,
       "python": false
@@ -166,7 +170,8 @@
         "c-api-v1-7-layout",
         "java-api-parity",
         "java-parity-guard",
-        "configuration-contract"
+        "configuration-contract",
+        "java-import-style"
       ],
       "java": true,
       "python": false
@@ -236,7 +241,8 @@
         "reachable-velocity",
         "intent-preparation",
         "prepared-avoidance-api",
-        "moving-separation"
+        "moving-separation",
+        "java-import-style"
       ],
       "java": true,
       "python": false
@@ -668,7 +674,8 @@
         "java-abi-layout",
         "java-api-parity",
         "java-parity-guard",
-        "configuration-contract"
+        "configuration-contract",
+        "java-import-style"
       ],
       "java": true,
       "python": false
@@ -697,7 +704,8 @@
         "ground-motion-corpus",
         "editor-reports",
         "editor-replan-corpus",
-        "editor-support-forecast-generality"
+        "editor-support-forecast-generality",
+        "java-import-style"
       ],
       "java": true,
       "python": false

@@ -127,6 +127,9 @@ chronologique. Les succès historiques restent dans leurs rapports versionnés.
 - [x] Corriger le refus GCC 13 Release d’ajout des knots de bord, sans suppression
   de warning ; module mouvement compilé et sept contrats Clang/Java FFM validés
   ([preuve](test/benchmarks/reports/trajectory-gcc-portability-20261002/README.md)).
+- [x] Réserver les qualifications de types Java aux imports : 33 usages
+  corrigés, conventions impératives, contrôle automatique et Java FFM/Javadoc/
+  publication locale validés ([preuve](test/benchmarks/reports/java-import-style-20261002/README.md)).
 - [ ] Requalifier les 21 diagnostics sur 16 unités du scan global du 11 septembre
   (LINT-002) sur le commit repris ; les scans ciblés propres ne sont pas un scan
   global actuel. [Diagnostic](debt.md#lint-002).

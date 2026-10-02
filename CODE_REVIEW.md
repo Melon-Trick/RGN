@@ -163,7 +163,9 @@ dépendances vendored, génération et preuves de validation.
 Les capacités publiques et configurations restent accessibles en C++, C ABI
 et Java par les chaînes de configuration existantes. Un wrapper vide ou un enum
 sans transport effectif ne satisfait pas la parité. Java ne recopie pas les
-algorithmes natifs. Préférer des imports lisibles aux qualifications répétées.
+algorithmes natifs. En Java, les qualifications de types par package vont
+uniquement dans les imports ; signatures, méthodes, annotations et Javadoc
+utilisent des noms simples. Appliquer les précisions de [convention.md](convention.md).
 
 Contrôler valeurs par défaut, identifiants stables, tailles/offsets ABI,
 sérialisation, exceptions, libération et callbacks. Ne pas casser la compatibilité

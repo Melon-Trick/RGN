@@ -750,7 +750,7 @@ public final class RGN {
      * Creates an initially empty navigation volume.
      *
      * <p>Geometry importers normally use {@link NavigationVolume#replaceOccupied(Bounds3,
-     * java.util.List)} for regional ingestion and reserve single-cell mutations for small dynamic
+     * List)} for regional ingestion and reserve single-cell mutations for small dynamic
      * changes. Allocation and distance-field limits are enforced natively; exceeding them is
      * reported with {@link NativeException}.</p>
      * @param config bounds, resolution and memory limits

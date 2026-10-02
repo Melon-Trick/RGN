@@ -10,10 +10,10 @@
  * in Java 25; it does not require JNI, generated JNI headers or a Java-specific native shim.</p>
  *
  * <p>The public API deliberately models native ownership. Every object that owns a native handle
- * implements {@link java.lang.AutoCloseable}. Applications should therefore use
+ * implements {@link AutoCloseable}. Applications should therefore use
  * {@code try}-with-resources and should regard a closed object as permanently unusable. Calling
  * {@code close()} more than once is safe, but every other operation after close throws
- * {@link java.lang.IllegalStateException} before entering native code.</p>
+ * {@link IllegalStateException} before entering native code.</p>
  *
  * <h2>Runtime requirements and loading</h2>
  *
@@ -31,9 +31,9 @@
  * {@code --enable-native-access=ALL-UNNAMED}. The binding never downloads a native binary and never
  * changes the process library path.</p>
  *
- * <p>{@link fr.vriege.rgn.RGN#load(java.nio.file.Path)} is recommended in
+ * <p>{@link RGN#load(Path)} is recommended in
  * production because it makes the selected binary explicit. For tools and local development,
- * {@link fr.vriege.rgn.RGN#loadDefault()} searches, in order:</p>
+ * {@link RGN#loadDefault()} searches, in order:</p>
  *
  * <ol>
  *   <li>the {@code rgn.native.library} system property;</li>
@@ -43,7 +43,7 @@
  *
  * <p>The loader validates the ABI immediately. A library with a different ABI major, an ABI minor
  * older than 1.8, or missing required symbols is rejected during loading rather than failing during
- * a later gameplay request. {@link fr.vriege.rgn.RGN#version()} reports the
+ * a later gameplay request. {@link RGN#version()} reports the
  * exact product version and optional capabilities of the selected binary.</p>
  *
  * <h2>Coordinates, units and identifiers</h2>
@@ -51,12 +51,12 @@
  * <p>The SDK does not impose an engine coordinate convention. A host may use Y-up or Z-up as long
  * as every volume, query, movement state and obstacle uses the same convention. Coordinates,
  * distances, radii, heights, speeds and accelerations are expressed in host-defined world units.
- * Time values passed to {@link fr.vriege.rgn.navigation.movement.MovementController#update(
- * fr.vriege.rgn.navigation.movement.MovementState, float)} are seconds. Scheduler budgets and wait timeouts
- * use {@link java.time.Duration}. Angles are radians.</p>
+ * Time values passed to {@link MovementController#update(
+ * MovementState, float)} are seconds. Scheduler budgets and wait timeouts
+ * use {@link Duration}. Angles are radians.</p>
  *
- * <p>Traversal domains and actions in {@link fr.vriege.rgn.navigation.AgentProfile} are stable
- * 64-bit identifiers. {@link fr.vriege.rgn.navigation.NavigationDomains} publishes the
+ * <p>Traversal domains and actions in {@link AgentProfile} are stable
+ * 64-bit identifiers. {@link NavigationDomains} publishes the
  * three built-in Ground, Volume and Surface domains; applications and plugins may derive additional
  * identifiers from stable names without changing the Java binding.</p>
  *
@@ -85,16 +85,16 @@
  * }
  * }
  *
- * <p>A {@link fr.vriege.rgn.runtime.NativeException} means the native runtime rejected or failed
- * the operation. Inspect {@link fr.vriege.rgn.runtime.NativeException#status()} to distinguish a
+ * <p>A {@link NativeException} means the native runtime rejected or failed
+ * the operation. Inspect {@link NativeException#status()} to distinguish a
  * missing path from invalid input, an exhausted budget or an internal failure. Java-side contract
  * violations such as a negative radius, null argument, invalid bounds or use-after-close are
  * reported with standard Java exceptions before native code is called.</p>
  *
  * <h2>World snapshots and asynchronous queries</h2>
  *
- * <p>{@link fr.vriege.rgn.navigation.world.NavigationWorld} is a mutable assembly surface. Add active
- * volumes, remove retired volumes, then capture a {@link fr.vriege.rgn.navigation.world.NavigationSnapshot}
+ * <p>{@link NavigationWorld} is a mutable assembly surface. Add active
+ * volumes, remove retired volumes, then capture a {@link NavigationSnapshot}
  * for query work. A snapshot is immutable: subsequent world edits do not alter requests already
  * using it. This gives a simulation tick, server job or AI batch a coherent navigation view while
  * streaming and reconstruction continue on the mutable side.</p>
@@ -126,19 +126,19 @@
  * }
  *
  * <p>A zero queue or runtime budget means the native scheduler default/no-limit behavior defined by
- * ABI 1.2; it does not mean immediate cancellation. {@link fr.vriege.rgn.navigation.query.NavigationQuery#await(
- * java.time.Duration)} returning {@code false} only means the supplied wait interval elapsed. It
+ * ABI 1.2; it does not mean immediate cancellation. {@link NavigationQuery#await(
+ * Duration)} returning {@code false} only means the supplied wait interval elapsed. It
  * does not cancel the query and is distinct from a query whose state is
- * {@link fr.vriege.rgn.navigation.query.QueryState#TIMED_OUT}. Call
- * {@link fr.vriege.rgn.navigation.query.NavigationQuery#cancel()} explicitly when the result is no longer
+ * {@link QueryState#TIMED_OUT}. Call
+ * {@link NavigationQuery#cancel()} explicitly when the result is no longer
  * useful.</p>
  *
  * <h2>Trajectories and movement integration</h2>
  *
- * <p>A {@link fr.vriege.rgn.navigation.query.NavigationPath} is a discrete spatial solution. A
- * {@link fr.vriege.rgn.navigation.trajectory.NavigationTrajectory} adds continuous distance-based sampling,
+ * <p>A {@link NavigationPath} is a discrete spatial solution. A
+ * {@link NavigationTrajectory} adds continuous distance-based sampling,
  * tangents, facing and curvature suitable for locomotion. A
- * {@link fr.vriege.rgn.navigation.movement.MovementController} goes one step further and converts a path or
+ * {@link MovementController} goes one step further and converts a path or
  * trajectory plus the host's current physical state into desired velocity, acceleration, jerk,
  * orientation and target commands.</p>
  *
@@ -203,12 +203,12 @@
  *
  * <p>FFM calls avoid JNI glue but still cross a language boundary. Prefer batch-oriented work:
  * capture one snapshot for a group of queries, reuse one scheduler, and read
- * {@link fr.vriege.rgn.navigation.query.PathInfo} before materializing every point. The convenience method
- * {@link fr.vriege.rgn.navigation.query.NavigationPath#points()} performs one native call per point and is
+ * {@link PathInfo} before materializing every point. The convenience method
+ * {@link NavigationPath#points()} performs one native call per point and is
  * intended for consumption or debugging, not a per-frame hot loop over thousands of paths.</p>
  *
  * <p>Keep mutable geometry updates separate from read-heavy query phases. Use scheduler queue and
- * runtime budgets to bound latency, and inspect {@link fr.vriege.rgn.navigation.scheduler.SchedulerStats} for
+ * runtime budgets to bound latency, and inspect {@link SchedulerStats} for
  * saturation. Do not create a scheduler per request: scheduler construction owns worker threads
  * and is intended to be application- or world-scoped.</p>
  *
@@ -220,10 +220,28 @@
  * A future ABI major requires a deliberate Java binding update. Public Java source and binary
  * compatibility follows semantic versioning once the Java artifact reaches 1.0.</p>
  *
- * @see fr.vriege.rgn.RGN
- * @see fr.vriege.rgn.navigation.world.NavigationVolume
- * @see fr.vriege.rgn.navigation.world.NavigationSnapshot
- * @see fr.vriege.rgn.navigation.scheduler.NavigationScheduler
- * @see fr.vriege.rgn.navigation.movement.MovementController
+ * @see RGN
+ * @see NavigationVolume
+ * @see NavigationSnapshot
+ * @see NavigationScheduler
+ * @see MovementController
  */
 package fr.vriege.rgn;
+
+import fr.vriege.rgn.navigation.AgentProfile;
+import fr.vriege.rgn.navigation.NavigationDomains;
+import fr.vriege.rgn.navigation.movement.MovementController;
+import fr.vriege.rgn.navigation.movement.MovementState;
+import fr.vriege.rgn.navigation.query.NavigationPath;
+import fr.vriege.rgn.navigation.query.NavigationQuery;
+import fr.vriege.rgn.navigation.query.PathInfo;
+import fr.vriege.rgn.navigation.query.QueryState;
+import fr.vriege.rgn.navigation.scheduler.NavigationScheduler;
+import fr.vriege.rgn.navigation.scheduler.SchedulerStats;
+import fr.vriege.rgn.navigation.trajectory.NavigationTrajectory;
+import fr.vriege.rgn.navigation.world.NavigationSnapshot;
+import fr.vriege.rgn.navigation.world.NavigationVolume;
+import fr.vriege.rgn.navigation.world.NavigationWorld;
+import fr.vriege.rgn.runtime.NativeException;
+import java.nio.file.Path;
+import java.time.Duration;

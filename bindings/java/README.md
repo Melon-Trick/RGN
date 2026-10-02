@@ -288,6 +288,11 @@ and performance guidance.
 
 ## Build and Javadoc
 
+Package-qualified type names belong in imports; use simple names in signatures,
+methods and Javadoc, as required by [the repository conventions](../../convention.md).
+`python tools/lint/check_java_imports.py` checks this rule; CTest and the Java
+development scopes run it automatically.
+
 The checked-in, checksum-pinned Gradle Wrapper builds the binary, source and
 Javadoc jars without requiring a system Gradle installation:
 

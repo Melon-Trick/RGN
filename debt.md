@@ -221,6 +221,12 @@ zones superposées/restrictions. Ajouter un enum ou renommer ne ferme pas ce tic
 <a id="lint-002"></a>
 ## LINT-002 — Analyse statique globale à requalifier
 
+Les qualifications de types Java sont déplacées dans les imports (33 usages
+dans quatre fichiers, dont un corps de méthode). Règle obligatoire et garde
+CTest/scopes Java ; sept contrats de frontière, Java FFM/publication locale
+et 142 tests d'outillage Linux passent (trois ignorés).
+[Périmètre et preuve](test/benchmarks/reports/java-import-style-20261002/README.md).
+
 La table déclarative Vulkan garde ses 55 entrées ordonnées ; la convention
 de statement X rend clang-format 22 idempotent sur cette table.
 [Preuve](test/benchmarks/reports/format-macro-stability-20261002/README.md).

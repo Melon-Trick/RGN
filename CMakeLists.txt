@@ -32,6 +32,9 @@ if(PROJECT_IS_TOP_LEVEL)
         add_test(NAME rgn.java-transport-boundaries
             COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test/test_java_transport.py")
         set_tests_properties(rgn.java-transport-boundaries PROPERTIES LABELS "architecture;bindings")
+        add_test(NAME rgn.java-import-style
+            COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/lint/check_java_imports.py")
+        set_tests_properties(rgn.java-import-style PROPERTIES LABELS "quality;bindings")
         if(WIN32)
             add_test(NAME rgn.java-output-safety
                 COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test/test_java_runner_output.py")

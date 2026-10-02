@@ -1,5 +1,18 @@
 # Conventions du dépôt
 
+## Références de types Java
+
+Les noms de types qualifiés par leur package vont uniquement dans les imports.
+Utiliser les noms simples dans les signatures, méthodes, annotations et Javadoc ;
+les imports statiques et explicites remplacent les qualifications répétées.
+Conserver les qualifications syntaxiquement nécessaires des déclarations de
+package et du descripteur de module. Les types imbriqués peuvent être nommés
+depuis leur propriétaire importé (`NativeAbi.StructureHeader`). En cas de
+collision de noms, séparer les responsabilités dans leurs fichiers propriétaires.
+Cette règle vise Java ; elle ne change pas les conventions des espaces de noms C++.
+Le contrôle `tools/lint/check_java_imports.py` fait partie de CTest et des
+scopes Java de `tools/test/development.py`.
+
 ## Titres des commits
 
 Pour un travail suivi dans [tickets.md](tickets.md), utiliser :

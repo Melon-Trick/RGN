@@ -175,6 +175,10 @@ transformations, corps, dynamique et topologie pour tout correctif générique.
   Ne pas ajouter les worktrees de référence sous `build/` aux racines VCS de l'IDE.
   Contrôle : `python tools/lint/check_ide_vcs.py`.
 - Ne pas modifier `test/integrations/foxglove`. Garder Java indépendant des hôtes.
+- Java : qualifications de types par package uniquement dans les imports,
+  noms simples dans signatures, méthodes et Javadoc. Le garde
+  `tools/lint/check_java_imports.py` est inclus dans CTest et les scopes Java.
+  [Preuve](../test/benchmarks/reports/java-import-style-20261002/README.md).
 - Les règles de lint sont dans le [README](../README.md#build)
   et l'[audit de duplication](../tools/lint/DUPLICATION.md). CLion est optionnel ;
   l'index MCP n'est pas un oracle sémantique. Aucun « zéro warning/duplication »

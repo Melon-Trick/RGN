@@ -22,6 +22,7 @@ import fr.vriege.rgn.navigation.providers.NavigationProvider;
 import fr.vriege.rgn.navigation.query.NavigationPath;
 import fr.vriege.rgn.navigation.query.PathQuery;
 import fr.vriege.rgn.navigation.query.QueryableNavigation;
+import fr.vriege.rgn.runtime.NativeException;
 import fr.vriege.rgn.runtime.NativeResource;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
@@ -114,7 +115,7 @@ public final class SurfaceStreaming extends NativeResource implements QueryableN
     /** Retains the current tile as a common queryable provider.
      * @param id resident tile identity
      * @return independently owned provider
-     * @throws fr.vriege.rgn.runtime.NativeException if the tile is not resident */
+     * @throws NativeException if the tile is not resident */
     public NavigationProvider tile(long id) {
         return NativeHandles.create(
                 arena -> nativeFunctions().surface().surfaceStreamingTile(handle(), id, arena),

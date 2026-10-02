@@ -15,6 +15,10 @@ python tools/test/development.py --scope editor-actors
 python tools/test/development.py --scope full
 ```
 
+Les scopes qui valident Java ajoutent `rgn.java-import-style` : les types
+qualifiés par leur package vont dans les imports, y compris pour Javadoc.
+Le contrôle direct est `python tools/lint/check_java_imports.py`.
+
 `actions` construit cinq cibles et leurs dépendances, lance neuf contrats CTest,
 puis **toute la suite Java FFM**, les contrats Java, Spotless et Javadoc.
 Gradle compile une seule fois ; il réutilise ses classes pour `nativeTest`.

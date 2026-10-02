@@ -1,6 +1,9 @@
 # Repository instructions
 
 Follow the ticket, commit-title and evidence conventions in [convention.md](convention.md).
+Java package-qualified type names belong only in imports; use simple names in
+signatures, method bodies, annotations and Javadoc. Keep package/module syntax
+and nested types through their imported owner; this rule does not change C++ namespaces.
 For tracked work, prefix new commits with the existing issue ID, for example
 `[STREAM-001] fix: preserve action endpoints`. Use one type per commit.
 Update `tickets.md`, `remaining.md`, `debt.md` and `strat.md` as applicable; check only work

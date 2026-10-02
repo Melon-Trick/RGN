@@ -12,6 +12,7 @@ import fr.vriege.rgn.navigation.coordination.FormationSlot;
 import fr.vriege.rgn.navigation.coordination.MotionScheduleConfig;
 import fr.vriege.rgn.navigation.coordination.ReservationExecution;
 import fr.vriege.rgn.navigation.coordination.ReservationRecoveryConfig;
+import fr.vriege.rgn.navigation.coordination.ReservationRouteCatalogConfig;
 import fr.vriege.rgn.navigation.engine.NavigationEngineAgentState;
 import fr.vriege.rgn.navigation.engine.NavigationEngineConfig;
 import fr.vriege.rgn.navigation.engine.NavigationReservationObservation;
@@ -216,7 +217,7 @@ final class JavaEngineDrivenTest {
             c.step(dt).steps(4096).points(10000).hold(2);
             if (catalog) c.cbs();
         });
-        var routes = fr.vriege.rgn.navigation.coordination.ReservationRouteCatalogConfig.configure(c -> c.routes(2));
+        var routes = ReservationRouteCatalogConfig.configure(c -> c.routes(2));
         var stopping = ReservationRecoveryConfig.configure(
                 c -> c.step(dt).steps(4096).points(10000).hold(2).brake(true));
         var state = new DrivenState(
