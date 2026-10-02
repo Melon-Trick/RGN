@@ -1,17 +1,18 @@
 # Dette technique suivie
 
-PLAN-001, 2 octobre : correction Studio du catalogue CBS qui perdait la place
-assignée et déclarait des arrivées au-delà de sa tolérance. Huit nouveaux cas
-Ground CPU/Vulkan avec obstacle passent, ainsi que les trois suites de formations
-historiques. [Preuves avant/après](test/benchmarks/reports/catalog-slot-20261002/README.md).
-Les trois retours Volume avec ce mur restent refusés. L'oracle indépendant
-confirme l'incompatibilité d'une paire dans les quatre routes proposées ; les
-catalogues à 8/16 restent refusés. Suite : candidats guidés par les conflits
-physiques, sous contrats et budgets communs Engine/Studio.
-[Diagnostic et prototypes rejetés](test/benchmarks/reports/catalog-feasibility-20261002/README.md). Les quatre catalogues Volume 12/24, neuf blocages Ground,
-fluidité, capacités mixtes et limites GPU restent ouverts : aucun des quatre lots clos.
-La certification des contacts précédente reste validée :
-[CBS/Recast, Java, benchmarks](test/benchmarks/reports/cbs-contact-band-20261002/README.md).
+PLAN-001, 2 octobre : les alternatives partagées Engine/Studio ajoutent un
+coût autour des corps de départ/but, avec noyau commun de congestion et budgets
+contrôlés. **62 scènes Studio / 236 arrivées** : les trois retours Volume avec mur
+et les deux catalogues à douze agents auparavant refusés passent, aux mêmes quotas.
+**10 CBS ciblés, 17 CBS/Recast, 34 coordination + Java, 10 GPU, trois suites de
+formations et 21 benchmarks** passent ; clang-tidy propre, aucune nouvelle
+duplication substantielle. Sur le croisement contrôlé, coût de récupération +6,8 %,
+dans la garde historique de 10 %, traces inchangées.
+[Preuves, scènes et image](test/benchmarks/reports/cbs-occupancy-20261002/README.md).
+Restent les deux catalogues Volume à 24 agents au million de contrôles, neuf
+blocages locaux Ground, fluidité/modèles mixtes et limites GPU. Suite : réduire
+la combinatoire des catalogues à 24 et qualifier leurs alternatives physiques.
+Aucun des quatre chantiers PLAN-001 n'est clos.
 
 Nouvelles combinaisons Studio : **32/32 scènes, 128/128 arrivées**, trafic et
 réservations avec LPA*, D* Lite, champs CPU/Vulkan, profils mixtes et transformations.

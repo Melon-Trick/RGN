@@ -1,5 +1,6 @@
 """Replay new Studio combinations; each generated scene remains editable in the GUI."""
 import argparse
+import copy
 import json
 from pathlib import Path
 import subprocess
@@ -65,6 +66,39 @@ def verify_consumers(report, scene):
         assert incremental["flow"] == config["incrementalFlow"], incremental
 
 
+def physical_variants():
+    """Vary body envelopes, obstacle width and input ordering independently."""
+    for base_name, base in variants(False, True):
+        if "lpa-field" not in base_name:
+            continue
+        for mode in ("mixed", "wider", "order"):
+            scene = copy.deepcopy(base)
+            if mode == "mixed":
+                for i, actor in enumerate(scene["actors"]):
+                    radius, speed = (.23, .27, .32)[i], (2.2, 2.7, 3.)[i]
+                    actor.update(radius=radius, speed=speed)
+                    actor["profile"].update(radius=radius, height=radius * 2,
+                                              maximumSpeed=speed)
+            elif mode == "wider":
+                # The final two triangles are the wall. Its tangent rotates with the scene.
+                axis = 0 if "True" in base_name else 1
+                center = 48 if axis == 0 else 0
+                for triangle in scene["triangles"][-2:]:
+                    for point in triangle:
+                        point[axis] = center + (point[axis] - center) * 1.4
+            else:
+                scene["actors"] = scene["actors"][1:] + scene["actors"][:1]
+            yield base_name + "-" + mode, scene
+
+
+def large_catalog_variants():
+    for reverse in (False, True):
+        scene = scenario(12, True, 0, True, reverse=reverse)
+        scene["formation"]["settings"]["columns"] = 6
+        scene["reservations"]["route_catalog"]["enabled"] = True
+        yield f"catalog-12-volume-{reverse}", scene
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("executable", type=Path)
@@ -72,15 +106,21 @@ def main():
     parser.add_argument("--gpu", action="store_true", help="Require the hardware Vulkan backend")
     parser.add_argument("--obstacles", action="store_true", help="Add a wall across the centre lane")
     parser.add_argument("--domain", choices=("all", "ground", "volume"), default="all")
+    parser.add_argument("--physical-variants", action="store_true")
+    parser.add_argument("--large-catalog", action="store_true")
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     output = Path(tempfile.mkdtemp(prefix="run-", dir=args.output))
     results = []
-    for name, scene in variants(args.gpu, args.obstacles, args.domain):
+    scenes = physical_variants() if args.physical_variants else variants(args.gpu, args.obstacles, args.domain)
+    if args.large_catalog:
+        scenes = large_catalog_variants()
+    for name, scene in scenes:
         work = output / name
         try:
             result = replay(args.executable.resolve(), work, name, scene)
-            verify_consumers(work / "report.json", scene)
+            if not args.large_catalog:
+                verify_consumers(work / "report.json", scene)
             result["passed"] = True
         except (AssertionError, subprocess.TimeoutExpired, OSError, ValueError, KeyError) as error:
             summary = work / "summary.json"

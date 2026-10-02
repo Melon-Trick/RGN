@@ -67,17 +67,19 @@ ne remplace pas les grandes formations ou une mesure de performance contrôlée.
 CBS et formations : LPA*, D* Lite et champs Bellman–Ford CPU, Ground/Volume,
 3/5 agents, profils mixtes, inversion des agents et rotation/translation.
 `compute-gpu` rejoue les huit variantes correspondantes sur Vulkan matériel.
-Les mêmes scopes ajoutent respectivement six et deux cas Ground avec un mur et
-un catalogue CBS : la distance finale à la place assignée doit rester dans la
-tolérance originale. `coordination_variants.py --obstacles` sans filtre de domaine
-rejoue aussi les retours Volume encore refusés, et renvoie un échec.
+Les mêmes scopes ajoutent respectivement douze et quatre cas Ground/Volume avec
+un mur et un catalogue CBS. La distance finale à la place assignée reste dans la
+tolérance originale. `coordination-variants` ajoute douze variations de corps,
+vitesses, largeur de mur et ordre, puis les anciens catalogues à douze agents
+dans les deux sens. Toutes les scènes restent ouvrables dans Studio.
 Les réglages consommés et observations sont vérifiés dans les rapports ; les corps
 balayés et limites cinématiques utilisent l'oracle indépendant de la matrice de foule.
 Ces scénarios libres ne certifient pas les grands catalogues ou passages contraints.
 
 `cbs-bounds` vérifie rapidement les bornes, caches, partitions, les oracles
 exhaustifs d'optimalité et les anciennes exécutions CBS Studio. Il relie aussi
-`editor-report` pour les sondes de scènes. Huit tests, sans Java ; compléter par
+`editor-report` pour les sondes de scènes. Dix tests, sans Java, incluant les
+coûts d'occupation, leur ownership/budgets et l'exécution Engine ; compléter par
 `cbs-scale`, `coordination` et les comparatifs contrôlés avant de livrer une
 modification de comportement ou de performance.
 

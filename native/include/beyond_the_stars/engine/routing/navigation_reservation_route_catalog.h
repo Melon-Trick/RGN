@@ -10,6 +10,10 @@
 namespace beyond_the_stars {
 class MotionPlan;
 /// Native profile-aware fine-route candidate generation, independent from CBS admission.
+/// Engine/Studio group catalogs bias alternatives away from other bodies' start/goal regions
+/// using unit additive spatial pressure in fixed-world provider spans. The original candidate
+/// stays available; only continuous physical CBS admission certifies separation. C/Java group
+/// entry points use the same native composition and settings.
 enum class NavigationReservationRouteAlgorithm : std::uint32_t {
     spatialExclusion = 0
 };

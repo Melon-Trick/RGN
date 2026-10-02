@@ -51,6 +51,7 @@ set(BEYONDTHESTARS_NATIVE_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/session/navigation_service_reservation_candidate.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/session/navigation_service_reservation_catalog.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/session/navigation_reservation_spatial_candidates.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/session/navigation_reservation_occupancy.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/control/navigation_reservation_admission.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/planning/coordination/navigation_mapf.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/planning/coordination/mapf_pair_search.cpp"

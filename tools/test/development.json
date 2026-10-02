@@ -807,7 +807,9 @@
         "beyond-the-stars.editor-report",
         "beyond-the-stars.cbs-trajectory-index",
         "beyond-the-stars.cbs-contact-band",
-        "beyond-the-stars.cbs-difference-bounds"
+        "beyond-the-stars.cbs-difference-bounds",
+        "beyond-the-stars.cbs-occupancy",
+        "beyond-the-stars.cbs-catalog-engine"
       ],
       "tests": [
         "cbs-catalog",
@@ -817,7 +819,9 @@
         "editor-cbs-reservations",
         "cbs-trajectory-index",
         "cbs-contact-band",
-        "cbs-difference-bounds"
+        "cbs-difference-bounds",
+        "cbs-occupancy",
+        "cbs-catalog-engine"
       ],
       "java": false,
       "python": false
@@ -829,6 +833,8 @@
       "tests": [
         "editor-coordination-variants",
         "editor-catalog-slot",
+        "editor-catalog-occupancy-variants",
+        "editor-catalog-12",
         "editor-crowd-audit"
       ],
       "java": false,

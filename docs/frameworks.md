@@ -6,6 +6,15 @@ Les règles permanentes sont dans [CODE_REVIEW.md](../CODE_REVIEW.md).
 
 ## Fondations et services natifs
 
+Les alternatives CBS d'Engine et Studio utilisent le contrat privé
+[`reservation_route_occupancy.h`](../native/internal/beyond_the_stars/engine/session/reservation_route_occupancy.h).
+Sa politique immutable `NavigationQueryPolicy` ajoute un coût aux régions de
+départ/but des autres corps ; elle ne remplace pas la certification temporelle.
+Le noyau [`spatial_pressure.h`](../native/internal/beyond_the_stars/planning/coordination/spatial_pressure.h)
+calcule l'intégrale de pression partagée avec la congestion. Les captures sont
+facturées aux budgets de préparation et partagés ; les repères mobiles ne
+reçoivent pas de pression exprimée dans le monde fixe.
+
 Les contrats publics sont sous `native/include/beyond_the_stars`, les helpers
 privés sous `native/internal/beyond_the_stars`, les implémentations sous
 `native/src`. Ces trois arbres suivent les mêmes propriétaires de fonctionnalités.

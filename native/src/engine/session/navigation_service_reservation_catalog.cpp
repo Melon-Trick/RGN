@@ -1,9 +1,11 @@
 #include <beyond_the_stars/engine/session/reservation_replacement.h>
+#include <beyond_the_stars/engine/session/reservation_route_occupancy.h>
 #include <beyond_the_stars/framework/memory/budget_memory_resource.h>
 #include <beyond_the_stars/motion/control/reservation_catalog_publication.h>
 #include <beyond_the_stars/motion/control/reservation_recovery_forecast.h>
 #include <beyond_the_stars/planning/core/navigation_path.h>
 #include <beyond_the_stars/planning/core/query_interruption.h>
+#include <beyond_the_stars/planning/core/query_options.h>
 
 #include <algorithm>
 #include <chrono>
@@ -100,6 +102,18 @@ NavigationReservationRouteCatalogResult ServicePlanning::replanReservationCatalo
         };
         auto nextRequest = implementation->nextRequest;
         const auto stamp = table.info();
+        std::pmr::vector<ReservationRouteOccupant> occupants(&memory);
+        occupants.reserve(requests.size());
+        for (const auto& request : requests) {
+            const auto* body = implementation->resolve(request.observation.agent);
+            if (!body || !body->reservationExecution)
+                return result;
+            const auto position = request.observation.state().position;
+            occupants.push_back({position,
+                                 request.destination.value_or(position),
+                                 body->reservationExecution->centerOffset,
+                                 body->reservationExecution->radius});
+        }
         std::size_t points{};
         for (std::size_t agent = 0; agent < requests.size(); ++agent) {
             recovery.failedAgent = agent;
@@ -110,16 +124,28 @@ NavigationReservationRouteCatalogResult ServicePlanning::replanReservationCatalo
                 return result;
             const auto begin = prepared.size();
             offsets.push_back(begin);
+            std::optional<QueryOptions> occupancy;
             for (std::size_t option = 0; option < catalogSettings.maximumRoutes; ++option) {
                 auto candidate = request;
                 if (option) {
                     if (!request.destination || !replacements[begin].work.plan)
                         break;
-                    const auto query =
-                        makeReservationRouteCandidateQuery(*replacements[begin].work.plan,
-                                                           request.settings.pathfinding,
-                                                           option,
-                                                           catalogSettings);
+                    if (!occupancy) {
+                        occupancy =
+                            reservationOccupancyQuery(*replacements[begin].work.plan,
+                                                      request.settings.pathfinding,
+                                                      occupants,
+                                                      agent,
+                                                      settings.trackingMargin,
+                                                      preparationBudget,
+                                                      settings.cbsSettings.sharedMemory().get());
+                        if (!occupancy) {
+                            fail(PathStatus::invalidRequest, agent);
+                            return result;
+                        }
+                    }
+                    const auto query = makeReservationRouteCandidateQuery(
+                        *replacements[begin].work.plan, *occupancy, option, catalogSettings);
                     if (!query)
                         continue;
                     candidate.settings.pathfinding = *query;

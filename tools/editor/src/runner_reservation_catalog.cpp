@@ -1,4 +1,5 @@
 #include <beyond_the_stars/engine/routing/navigation_reservation_route_catalog.h>
+#include <beyond_the_stars/engine/session/reservation_route_occupancy.h>
 #include <beyond_the_stars/motion/control/navigation_reservation_catalog.h>
 #include <beyond_the_stars/planning/core/navigation_path.h>
 
@@ -7,13 +8,15 @@
 #include <cstddef>
 #include <limits>
 #include <memory>
+#include <new>
+#include <optional>
 #include <span>
 #include <string>
 #include <utility>
 #include <vector>
 
-#include <bts_editor/runner.h>
 #include <bts_editor/actors/runtime/actor_state.h>
+#include <bts_editor/runner.h>
 #include <bts_editor/timing.h>
 
 #include "beyond_the_stars/motion/control/movement_controller.h"
@@ -68,6 +71,21 @@ bool Runner::prepareReservationCatalog(const Document& document) {
     if (capacity > limits.maximumBytes / overhead)
         return reject(indices.front(), PathStatus::budgetExceeded, "Catalogue : plafond memoire");
     auto retained = budget.tryReserve(capacity * overhead);
+    std::vector<engine_detail::ReservationRouteOccupant> occupants;
+    if (indices.size() > (limits.maximumBytes - retained->bytes())
+                             / sizeof(engine_detail::ReservationRouteOccupant)
+        || !retained->resize(retained->bytes()
+                             + indices.size() * sizeof(engine_detail::ReservationRouteOccupant)))
+        return reject(indices.front(), PathStatus::budgetExceeded, "Catalogue : plafond de corps");
+    occupants.reserve(indices.size());
+    for (const auto index : indices) {
+        const auto& actor = actors_[index];
+        occupants.push_back(
+            {actor.position,
+             actor.targets.empty() ? actor.position : actor.targets[actor.targetIndex],
+             actor.reservation->centerOffset,
+             actor.reservation->radius});
+    }
     candidates.reserve(capacity);
     prepared.reserve(capacity);
     offsets.reserve(indices.size());
@@ -82,6 +100,7 @@ bool Runner::prepareReservationCatalog(const Document& document) {
         const auto begin = prepared.size();
         offsets.push_back(begin);
         const auto movable = live.runnable && !live.arrived && !live.parked;
+        std::optional<QueryOptions> occupancy;
         for (std::size_t route = 0; route < (movable ? limits.maximumRoutes : 1); ++route) {
             auto queryDefinition = definition;
             auto& execution = queryDefinition.query.execution;
@@ -98,8 +117,26 @@ bool Runner::prepareReservationCatalog(const Document& document) {
                     base.actions ? base.actions->motionPlan() : base.controller.motionPlan();
                 if (!plan)
                     break;
+                if (!occupancy) {
+                    try {
+                        occupancy = engine_detail::reservationOccupancyQuery(
+                            *plan,
+                            queryDefinition.query,
+                            occupants,
+                            catalogs.size(),
+                            settings.trackingMargin,
+                            budget,
+                            settings.cbsSettings.sharedMemory().get());
+                    } catch (const std::bad_alloc&) {
+                        return reject(
+                            index, PathStatus::budgetExceeded, "Catalogue : plafond de corps");
+                    }
+                    if (!occupancy)
+                        return reject(
+                            index, PathStatus::invalidRequest, "Catalogue : corps invalide");
+                }
                 const auto options =
-                    makeReservationRouteCandidateQuery(*plan, queryDefinition.query, route, limits);
+                    makeReservationRouteCandidateQuery(*plan, *occupancy, route, limits);
                 if (!options)
                     continue;
                 queryDefinition.query = *options;
@@ -187,9 +224,9 @@ bool Runner::prepareReservationCatalog(const Document& document) {
                                 plan ? plan->path().points.back().position : live.position,
                                 plan ? definition.controller.effectiveArrivalTolerance() : 0.F}});
     }
-    reservationCatalog.peakRetainedPreparationBytes = retained->bytes();
+    reservationCatalog.peakRetainedPreparationBytes = budget.used();
     auto cbs = settings.cbsSettings;
-    cbs.maximumBytes = std::min(cbs.maximumBytes, limits.maximumBytes - retained->bytes());
+    cbs.maximumBytes = std::min(cbs.maximumBytes, limits.maximumBytes - budget.used());
     if (cbs.maximumBytes == 0)
         return reject(indices.front(), PathStatus::budgetExceeded, "Catalogue : plafond CBS");
     reservationCatalog.catalog =

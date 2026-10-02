@@ -1,5 +1,6 @@
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/coordination/navigation_congestion.h>
+#include <beyond_the_stars/planning/coordination/spatial_pressure.h>
 #include <beyond_the_stars/planning/core/navigation_query_policy.h>
 #include <beyond_the_stars/world/geometry/trajectory_constraint.h>
 
@@ -44,15 +45,11 @@ public:
         if (context.operation != QueryPolicyOperation::traversalCost || !std::isfinite(value)
             || value < 0)
             return value;
-        const double length = static_cast<double>(distance(context.from, context.to));
         double cost = static_cast<double>(value);
-        for (const auto& observation : observations_) {
-            const auto interval =
-                intersectSegmentAabb(context.from, context.to, observation.bounds);
-            if (interval.hit)
-                cost += length * static_cast<double>(interval.exit - interval.entry)
-                        * static_cast<double>(observation.pressure);
-        }
+        for (const auto& observation : observations_)
+            cost +=
+                planning_detail::spatialPressureLength(context.from, context.to, observation.bounds)
+                * static_cast<double>(observation.pressure);
         // Overflow is an explicit invalid policy result, never a cheap edge.
         return cost <= static_cast<double>(std::numeric_limits<float>::max())
                    ? static_cast<float>(cost)
