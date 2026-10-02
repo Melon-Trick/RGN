@@ -10,15 +10,15 @@
 
 namespace rgn::motion_detail {
 
-// Refine sampled chords inside the ordered search window. A chord only proposes
-// an arc coordinate: the actual curve sample decides whether it improves the fit.
+// Continuously project inside the ordered search window, independently of arrival policy.
+// Each sampled chord proposes at most one arc coordinate; the actual curve sample decides
+// whether it improves the fit. No allocations or additional oracle queries are required.
 inline float projectTrajectory(const NavigationTrajectory& trajectory,
                                Vec3 position,
                                float start,
                                float end,
                                float step,
-                               float fallback,
-                               bool refine) {
+                               float fallback) {
     float closest = fallback;
     float squared = std::numeric_limits<float>::infinity();
     const auto consider = [&](const NavigationTrajectorySample& sample, float arc) {
@@ -36,7 +36,7 @@ inline float projectTrajectory(const NavigationTrajectory& trajectory,
         const auto sample = trajectory.sample(arc);
         if (sample) {
             consider(*sample, arc);
-            if (refine && previous) {
+            if (previous) {
                 const Vec3 chord = sample->position - previous->position;
                 const float lengthSquared = chord.lengthSquared();
                 const float fraction =

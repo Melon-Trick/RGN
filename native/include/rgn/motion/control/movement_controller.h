@@ -122,6 +122,8 @@ public:
         return agent_;
     }
     /// Certified-curve arrival requires both endpoint proximity and ordered arc progress.
+    /// Geometric progress uses continuous projection for every arrival policy; the final
+    /// acceptance radius does not select a different tracking or anticipation algorithm.
     /// Proximity alone cannot consume a loop or a returning span's untraversed prefix.
     /// After shortening, arc progress is bounded by the new length; endpoint distance
     /// keeps steering active until the host observation satisfies arrival tolerance.

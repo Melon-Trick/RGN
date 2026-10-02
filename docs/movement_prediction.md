@@ -52,6 +52,13 @@ compris les optimiseurs de knots. Leur anticipation géométrique de courbure ne
 certifie pas la réponse dynamique filtrée ; elle ne désactive donc pas la
 prévision physique. Aucun mode ne reçoit une tolérance ou un quota différent.
 
+La projection géométrique sur la courbe affine chaque intervalle échantillonné
+par une proposition sur sa corde, puis compare un point de la courbe réelle.
+Elle reste dans la fenêtre ordonnée et ne dépend pas du rayon d'arrivée : un
+rayon nul ne sélectionne pas un autre algorithme de suivi. Cela évite les sauts
+de phase qui décalent l'anticipation des virages et le freinage terminal. La
+tolérance ne définit que l'acceptation finale, avec la progression ordonnée.
+
 Cette prévision locale ne garantit pas une arrivée sur toute route : elle ne
 simule ni les futures décisions d'avoidance de l'hôte, ni les contacts, ni les
 actions. Les réservations utilisent le même contrôleur et son intégration de

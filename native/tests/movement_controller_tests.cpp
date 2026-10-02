@@ -186,6 +186,46 @@ bool terminalCurve() {
     return false;
 }
 
+bool arrivalRegionDoesNotChangeCruiseProjection() {
+    using namespace rgn;
+    const auto world = Volume::empty({{-2, -2, -2}, {12, 12, 4}}, {.5F, 0, 1000000});
+    if (!world)
+        return false;
+    auto constraint =
+        std::make_shared<VolumeTrajectoryConstraint>(world.volume->immutableSnapshot());
+    Path path;
+    path.points = {{{0, 0, 1}}, {{8, 0, 1}}, {{8, 8, 1}}};
+    const auto plan = MotionPlan::buildConstrained(path, constraint, .3F);
+    if (!plan.trajectory())
+        return false;
+    MovementControllerSettings precise, regional;
+    regional.arrivalRadius(.15F);
+    MovementController exact({}, precise), region({}, regional);
+    if (!exact.setMotionPlan(plan) || !region.setMotionPlan(plan))
+        return false;
+    for (int index = 0; index <= 40; ++index) {
+        const auto sample = plan.trajectory()->sampleNormalized(static_cast<float>(index) / 100);
+        if (!sample)
+            return false;
+        MovementState state;
+        state.position = sample->position;
+        state.velocity = sample->tangent;
+        state.forward = sample->tangent;
+        const auto first = exact.update(state, 1.F / 60);
+        const auto second = region.update(state, 1.F / 60);
+        // These observations are far outside either acceptance region; only projection differs
+        // in the old implementation. Destination tolerance must not select a tracking algorithm.
+        if (!first.valid || !second.valid || first.reachedPathEnd || second.reachedPathEnd
+            || first.target != second.target || first.remainingDistance != second.remainingDistance
+            || first.desiredVelocity != second.desiredVelocity
+            || first.desiredAcceleration != second.desiredAcceleration) {
+            std::cerr << "arrival policy changed cruising projection at sample=" << index << '\n';
+            return false;
+        }
+    }
+    return true;
+}
+
 bool preciseArrival() {
     using namespace rgn;
     auto world = Volume::empty({{-24, -24, 0}, {24, 24, 32}}, {1.F, 0.F, 1000000});
@@ -369,6 +409,8 @@ int main() {
     ok &= require(
         terminalCurve(),
         "a sharp terminal curve must arrive without creep, overshoot stall or invalid commands");
+    ok &= require(arrivalRegionDoesNotChangeCruiseProjection(),
+                  "arrival acceptance radius must not select the cruising projection algorithm");
     constexpr NavDomain zeroGravity = NavDomain::fromName("test.zero-gravity");
     NavigationAgentProfile directionalAgent;
     directionalAgent.domains = NavigationDomainSet{zeroGravity};

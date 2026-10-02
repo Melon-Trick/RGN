@@ -1,8 +1,11 @@
 # Travail restant — RGN
 
-État du **2 octobre 2026**. La migration RGN dispose d’une
+État du **3 octobre 2026**. La migration RGN dispose d’une
 [qualification limitée et de refus conservés](test/benchmarks/reports/rgn-identity-20261002/README.md) ;
-la campagne native complète n’est pas verte. [Prise en main et rejeux](docs/HANDOFF.md).
+les 375 contrats fonctionnels Linux et les 21 contrats de benchmark séparés
+passent après correction du suivi. Mesures comparées et autres plateformes restent
+ouvertes. [Preuves](test/benchmarks/reports/motion-continuous-projection-20261002/README.md),
+[prise en main et rejeux](docs/HANDOFF.md).
 
 Priorité : **PLAN-001, un chantier à la fois**, avec les règles ARCH-001
 appliquées à chaque changement. Les quatre chantiers restent partiels.
@@ -42,18 +45,18 @@ chronologique. Les succès historiques restent dans leurs rapports versionnés.
   partagée avec les modes optimisés, quatre replays initial/édité et aller/retour
   réussis aux mêmes quotas. Java FFM et six contrats de bindings passent.
   [Preuve et limites](test/benchmarks/reports/motion-support-forecast-20261002/README.md).
-- [ ] Corriger le contre-exemple d’escalier tourné/translaté à vitesse maximale :
-  `invalid_command` à 499 pas ; huit des neuf variantes passent. Le nouveau
-  contrat `editor-support-forecast-generality` conserve ce refus. Un plafond
-  tenant compte du délai de jerk a été rejeté : il déplace le refus vers deux
-  autres variantes. Ne pas élargir les tolérances ni désactiver le contrat.
-- [ ] Résoudre l’arrivée Recast incomplète au budget de 1 800 pas : la dernière
-  commande arrête la vitesse, mais sa décélération doit encore revenir à zéro.
-  Les deux tests de rapport/corpus gardent ce même refus ; garder leurs quotas
-  et certificats. La formation Java sur route composite passe après utilisation
+- [x] Corriger le contre-exemple d’escalier tourné/translaté à vitesse maximale :
+  projection continue commune, extension `editor-support-forecast-generality`
+  9/9 aux mêmes scènes, quotas et tolérances. Les prototypes rejetés restent
+  conservés. [Preuves](test/benchmarks/reports/motion-continuous-projection-20261002/README.md).
+- [x] Résoudre l’arrivée Recast incomplète au budget de 1 800 pas : les deux
+  corpus rejouent chacun 32 cas, avant/après édition et aller/retour ; vitesse
+  et accélération sont nulles à l'arrivée, quotas et certificats inchangés.
+  [Preuves](test/benchmarks/reports/motion-continuous-projection-20261002/README.md).
+  La formation Java sur route composite passe après utilisation
   de son endpoint natif ([preuve](test/benchmarks/reports/java-formation-endpoint-20261002/README.md)).
 
-- [ ] Assurer la continuité dynamique entre déplacement, lancement et réception d'une action : le runner réinitialise encore la vitesse à la réception ; les contacts et la conservation de l'élan restent à traiter. Étendre les mesures de fluidité aux routes Recast encore incomplètes.
+- [ ] Assurer la continuité dynamique entre déplacement, lancement et réception d'une action : le runner réinitialise encore la vitesse à la réception ; les contacts et la conservation de l'élan restent à traiter. Étendre les mesures de fluidité aux transitions Recast et aux contraintes d'avoidance.
 
 ### Divergence streaming / monolithique
 
@@ -114,12 +117,13 @@ chronologique. Les succès historiques restent dans leurs rapports versionnés.
   archives. SDK installé C++/C/plugin, 12 contrats de frontière, Java/publication
   locale et outillage Linux (119 exécutés, trois ignorés) validés.
   [Périmètre exact et refus](test/benchmarks/reports/rgn-identity-20261002/README.md).
-- [ ] Terminer la qualification comportementale Linux : la campagne complète
-  historique passe 369/371 ; ses deux refus concernent la même arrivée Recast.
-  L’extension géométrique ajoute un refus d’escalier (8/9 variantes), conservé
-  dans un nouveau contrat. Java FFM passe. La comparaison temporelle native
-  reste refusée sur la référence (369/373) ; les contrats de benchmark séparés
-  passent 20/21, streaming 363,485 ms > 320. Ne pas contourner ces refus.
+- [x] Qualifier le lot RGN et suivi physique sur Linux Clang 22 Release :
+  build complet, 375/375 fonctionnels, Java FFM/Javadoc/publication locale et
+  campagne séparée 21/21 contrats de benchmark. GCC 13 valide seulement
+  l'objet contrôleur modifié. [Preuves](test/benchmarks/reports/motion-continuous-projection-20261002/README.md).
+- [ ] Qualifier la comparaison temporelle et les autres configurations : le
+  framework antérieur s'arrête sur sa référence (369/373) ; son streaming
+  363,485 ms > 320 reste conservé. Un passage récent ne clôt pas ce refus.
   [Comparatif arrêté et mesures](test/benchmarks/reports/numeric-default-format-20261002/README.md).
   Windows natif, macOS, Vulkan et laboratoire ne sont pas qualifiés par ce lot.
   Les captures, dépendances et Foxglove sont préservés.

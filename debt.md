@@ -91,14 +91,18 @@ Le refus Linux de l’escalier inversé à 580 pas est corrigé : les optimiseur
 de knots ne désactivent plus la prévision physique du contrôleur. Les quatre
 replays initial/édité et aller/retour passent, sans modification des quotas,
 limites dynamiques ni oracle retenu ; Java FFM et six contrats de bindings passent.
-La campagne complète historique atteint 369/371, avec deux refus de la même
-arrivée Recast à 1 800 pas : vitesse nulle au dernier pas, accélération résiduelle.
-L’extension géométrique révèle un autre refus à 499 pas après rotation/translation,
-à vitesse maximale ; 8/9 variantes passent. Ce nouveau contrat reste refusé.
-Le prototype de plafond incluant le délai de jerk a été rejeté (7/9), conservé
-avec les sorties. Examiner anticipation de la réponse filtrée et support au
-changement de pente ; ne pas substituer une tolérance de pénétration.
-[Replays, contrat et limites](test/benchmarks/reports/motion-support-forecast-20261002/README.md).
+Les deux arrivées Recast incomplètes et l'escalier transformé à 499 pas sont
+corrigés par la projection continue commune, indépendante du rayon final.
+La projection grossière sélectionnée par le rayon nul déplaçait les fenêtres
+de courbure/freinage. Régression rouge avant correction, cinq contrats ciblés,
+extension 9/9 et chacun des deux corpus Recast de 32 cas passent, aux quotas,
+tolérances et limites inchangés. Le build complet et 375/375 contrats Linux,
+Java FFM/publication et 21/21 benchmarks séparés passent. GCC 13 valide l'objet
+contrôleur seulement ; performances comparées et autres plateformes restent ouvertes.
+Les anciennes campagnes 369/371 et 8/9, ainsi que les prototypes de plafond,
+priorité terminale et prévision systématique rejetés, sont conservés.
+[Projection, contrats et limites](test/benchmarks/reports/motion-continuous-projection-20261002/README.md),
+[prévision et premier contre-exemple](test/benchmarks/reports/motion-support-forecast-20261002/README.md).
 
 Le corpus lissage conserve six routes indisponibles et quatre incomplètes.
 Le corpus réservé du 24 septembre conserve 41/96 arrivées, 20 refus au premier
@@ -179,13 +183,14 @@ Migration RGN demandée le 2 octobre : contrats et consommateurs C++/C/Java/CMak
 Studio renommés ensemble ; garde d’identité ajouté, anciens formats réservés à
 la lecture. IDs intégrés figés dans un contrat numérique commun C++/C/Java.
 SDK installé C++/C/plugin, Java/Javadoc/publication locale, 12 contrats de frontière
-et outillage Linux (119 exécutés, trois ignorés) validés. Le build Clang 22 passe ;
-la campagne complète historique passe désormais 369/371 : deux refus de
-l’arrivée Recast restent. Un nouveau contrat d’escalier transformé est refusé
-(8/9 variantes) sous KIN-001 ; la réponse dynamique filtrée doit être anticipée
-sans tolérance ni exception de scène. Java FFM passe après correction du
-consommateur : la place utilise l’endpoint natif projeté, sans tolérance élargie.
-[Qualification du suivi et contre-exemples](test/benchmarks/reports/motion-support-forecast-20261002/README.md).
+et outillage Linux (119 exécutés, trois ignorés) validés dans le lot de migration.
+La correction KIN-001 partage la projection continue indépendamment de l'arrivée,
+avec la prévision physique et ses budgets conservés : 375/375 fonctionnels
+Clang 22, Java FFM/publication et 21/21 benchmarks séparés passent. Cela ne
+certifie pas un gain temporel ni la conformité architecturale du projet entier.
+Le consommateur Java de formation utilise l'endpoint natif projeté, sans
+tolérance élargie ni copie d'algorithme.
+[Qualification actuelle du suivi](test/benchmarks/reports/motion-continuous-projection-20261002/README.md).
 [Reproduction et rejeu complet Java](test/benchmarks/reports/java-formation-endpoint-20261002/README.md).
 Ce lot ne clôt pas la revue globale. [Preuves et limites](test/benchmarks/reports/rgn-identity-20261002/README.md).
 
@@ -256,11 +261,14 @@ formatage : 181 en-têtes aux tokens identiques, baseline de 168 déclarations
 extraite de la copie non formatée, 16 régressions et deux contrats intégrés
 conformes. Outillage Linux : 135 exécutés, trois ignorés ; Windows refusé
 sur 11 tests d'infrastructure faute de Ninja local.
-Le comparatif natif s'arrête sur la référence à 369/373 (ancien contrôle
+Le lot projection passe 375/375 contrats fonctionnels Linux et, dans une campagne
+distincte, 21/21 contrats de benchmark ; Java FFM/publication passent également.
+[Campagnes et périmètre](test/benchmarks/reports/motion-continuous-projection-20261002/README.md).
+Le comparatif antérieur s'arrête sur sa référence à 369/373 (ancien contrôle
 numérique, deux replays Recast, escalier retour) ; aucune mesure comparée
-du candidat qualifiée. Les contrats de benchmark séparés passent 20/21,
-streaming `query_total_ms=363.485` au-dessus du plafond inchangé de 320 ms.
-[Résultats, entrées et refus](test/benchmarks/reports/numeric-default-format-20261002/README.md).
+du candidat n'est qualifiée. Son résultat 20/21, streaming
+`query_total_ms=363.485` au-dessus du plafond inchangé de 320 ms, reste conservé.
+[Entrées et refus historiques](test/benchmarks/reports/numeric-default-format-20261002/README.md).
 
 Les lanceurs de formatage excluent les sources archivées dans les rapports :
 découverte Linux/Windows identique, seules six preuves retirées de la sélection.

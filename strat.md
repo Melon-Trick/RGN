@@ -1,6 +1,6 @@
 # Stratégie et décisions de développement
 
-Consolidation du **2 octobre 2026**. Ce document porte les décisions et objectifs,
+Consolidation du **3 octobre 2026**. Ce document porte les décisions et objectifs,
 pas un journal de livraison. [tickets.md](tickets.md) est l'état courant,
 [remaining.md](remaining.md) les actions, [debt.md](debt.md) les diagnostics.
 [Passation et commandes](docs/HANDOFF.md).
@@ -18,14 +18,16 @@ l'ordre congestion/réservations, incrémental/champs, formations/CBS, GPU ;
 appliquer ARCH-001 dans chaque lot. La consigne historique « architecture avant
 toute fonctionnalité » est remplacée par cet ordre. Ne pas rouvrir une équipe.
 
-Les replays Linux RGN gardent deux refus de la même arrivée Recast ; le nouvel
-escalier transformé ajoute un contrat refusé. La prévision physique est commune
-aux modes optimisés : leur courbure géométrique ne certifie pas la réponse filtrée.
-Java FFM passe après correction de sa place de formation, dérivée du plan natif
-projeté. Corriger les causes partagées avec les contrats de mouvement
-et coordination, sans exceptions de scène ni relâchement de quotas. La migration
+La projection géométrique du suivi est commune, indépendante de l'acceptation
+finale : le rayon ne sélectionne plus une projection grossière. Les deux corpus
+Recast et l'escalier transformé passent aux quotas conservés, ainsi que 375/375
+fonctionnels Linux et Java FFM/publication. La prévision physique reste commune
+aux modes optimisés : la courbure géométrique ne certifie pas la réponse filtrée.
+Les 21 contrats de benchmark séparés passent ; les mesures comparées et refus
+temporels historiques restent ouverts. Les contacts, mutations et modèles
+physiques exigent encore leurs contrats propres. La migration
 fige les identités numériques intégrées ; le hash des noms applicatifs reste inchangé.
-[Qualification et limites](test/benchmarks/reports/rgn-identity-20261002/README.md).
+[Qualification et limites](test/benchmarks/reports/motion-continuous-projection-20261002/README.md).
 
 Point de reprise PLAN-001 : catalogues CBS Volume à 24 agents, recherche bornée
 et sélection des conflits. Conserver les anciens seuils et l'objectif exact ;

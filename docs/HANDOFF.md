@@ -1,15 +1,17 @@
 # Reprendre RGN
 
-Passation du **2 octobre 2026**. La migration RGN compile sous Clang 22 ;
-le SDK installé C++/C/plugin et les contrats de frontière passent. La campagne
-native complète historique passe 369/371 ; deux tests gardent la même arrivée
-Recast incomplète à 1 800 pas. L’escalier original passe ses quatre replays,
-mais son extension transformée ajoute un contrat refusé (8/9 variantes).
-[Prévision physique, contre-exemples et rejeux](../test/benchmarks/reports/motion-support-forecast-20261002/README.md).
-Le comparatif contrôlé s'arrête sur la référence à 369/373 ; les 21 contrats
-de benchmark séparés passent 20/21 (streaming 363,485 ms > 320). Le contrôle
-numérique sensible au formatage est corrigé et validé sur son périmètre,
-sans modifier la référence ni qualifier les mesures comparées manquantes.
+Passation du **3 octobre 2026**. RGN compile sous Clang 22 Release ; SDK
+installé C++/C/plugin et contrats de frontière validés dans le lot de migration.
+La projection continue commune corrige les deux arrivées Recast à 1 800 pas
+et l'escalier transformé : quatre replays originaux et neuf variantes passent.
+Le build complet, **375/375 fonctionnels Linux**, Java FFM/Javadoc/publication
+et la campagne séparée **21/21 benchmarks** passent. GCC 13 compile seulement
+l'objet contrôleur modifié, sans qualification globale GCC.
+[Projection, contre-exemples et rejeux](../test/benchmarks/reports/motion-continuous-projection-20261002/README.md).
+Le comparatif antérieur s'arrête sur sa référence à 369/373 ; son résultat
+20/21 (streaming 363,485 ms > 320) reste conservé. Le contrôle numérique
+sensible au formatage est corrigé ; les mesures comparées manquantes et
+les autres plateformes/configurations restent ouvertes.
 [Contrôle numérique et refus conservés](../test/benchmarks/reports/numeric-default-format-20261002/README.md).
 La suite Java FFM passe après
 [correction du consommateur de formation](../test/benchmarks/reports/java-formation-endpoint-20261002/README.md).

@@ -161,18 +161,12 @@ NavigationDesiredMotion followTrajectory(const NavigationTrajectory& trajectory,
     const float searchEnd = std::min(
         length, cursor + settings.lookAheadDistance * 2.0F + currentVelocity.length() * deltaTime);
     const float searchStep = std::max(0.025F, settings.lookAheadDistance / 24.0F);
-    // Explicit destination regions use continuous progress all along the approach:
-    // sample-phase jumps otherwise disturb the braking/spacing of converging actors.
-    // Intermediate link endpoints retain their waypoint approach contract.
-    cursor = std::max(
-        cursor,
-        motion_detail::projectTrajectory(trajectory,
-                                         position,
-                                         searchStart,
-                                         searchEnd,
-                                         searchStep,
-                                         cursor,
-                                         finalDestination && settings.arrivalTolerance > 0));
+    // Continuous geometric progress is independent of destination acceptance policy.
+    // Sample-phase jumps otherwise disturb curvature anticipation and terminal braking.
+    // Intermediate link endpoints still retain their waypoint approach contract below.
+    cursor = std::max(cursor,
+                      motion_detail::projectTrajectory(
+                          trajectory, position, searchStart, searchEnd, searchStep, cursor));
     const auto endpoint = trajectory.sample(length);
     if (!endpoint)
         return result;
