@@ -10,8 +10,8 @@ duplication substantielle. Sur le croisement contrôlé, coût de récupération
 dans la garde historique de 10 %, traces inchangées.
 [Preuves, scènes et image](test/benchmarks/reports/cbs-occupancy-20261002/README.md).
 Restent les deux catalogues Volume à 24 agents au million de contrôles, neuf
-blocages locaux Ground, fluidité/modèles mixtes et limites GPU. Suite : réduire
-la combinatoire des catalogues à 24 et qualifier leurs alternatives physiques.
+blocages locaux Ground, fluidité/modèles mixtes et limites GPU. La fusion des branchements a été rejetée après essais ; suite : renforcer les
+bornes et la sélection des conflits à 24, sans changer optimalité ni quotas.
 Aucun des quatre chantiers PLAN-001 n'est clos.
 
 Nouvelles combinaisons Studio : **32/32 scènes, 128/128 arrivées**, trafic et

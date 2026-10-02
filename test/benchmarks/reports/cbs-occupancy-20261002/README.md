@@ -58,3 +58,18 @@ des quatre chantiers n'est clos par ce commit.
 `summary.json` contient les résultats Studio ; `evidence.zip` contient leurs
 scènes, rapports, audits, validations et mesures. `manifest.json` conserve les
 tailles et SHA-256. Les preuves antérieures restent inchangées.
+
+## Prototype supplémentaire rejeté : fusion des branchements
+
+Fixer les deux identités de route et appliquer immédiatement la contrainte
+temporelle évite des états intermédiaires, tout en partitionnant les mêmes choix.
+Le prototype passe les dix contrats, mais ne résout aucun des deux catalogues
+à 24 agents (250/134 états, toujours un million de contrôles). À douze agents,
+l'aller descend à 677 272 contrôles mais le retour monte à 234 725, contre
+184 081 dans la version livrée. Cette piste seule n'est donc pas intégrée.
+
+Les deux headers et le binaire ont été restaurés automatiquement, hashes vérifiés,
+puis les dix contrats ont été rejoués avec succès. Sources expérimentaux, scènes,
+résultats et traces de restauration figurent dans `rejected-fused-branches.zip` ;
+son manifeste est séparé. La suite porte sur les bornes et la sélection des
+conflits, sans affaiblir la garantie d'optimalité ni augmenter les quotas.
