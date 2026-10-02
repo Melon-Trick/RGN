@@ -97,10 +97,16 @@ std::array<bool, 2> addBoundaryRuns(std::vector<Vec3>& points,
     const float radius = settings.agentRadius + settings.maximumCurveDeviation;
     guards[0] = !constraint.permitsSegment(points.front(), points.front(), radius);
     guards[1] = !constraint.permitsSegment(points.back(), points.back(), radius);
-    if (guards[0])
-        points.insert(points.begin() + 1, lerp(points[0], points[1], .25F));
-    if (guards[1])
-        points.insert(points.end() - 1, lerp(points.back(), points[points.size() - 2], .25F));
+    // Append into owned storage before permuting: GCC 13's optimized vector insertion
+    // diagnoses a possible null relocation despite the nonempty input contract.
+    if (guards[0]) {
+        points.push_back(lerp(points[0], points[1], .25F));
+        std::rotate(points.begin() + 1, points.end() - 1, points.end());
+    }
+    if (guards[1]) {
+        points.push_back(lerp(points.back(), points[points.size() - 2], .25F));
+        std::iter_swap(points.end() - 2, points.end() - 1);
+    }
     return guards;
 }
 

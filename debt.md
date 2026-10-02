@@ -211,7 +211,11 @@ de statement X rend clang-format 22 idempotent sur cette table.
 
 Deux masquages de paramètres de trafic réservé sont corrigés : compilation
 C++20 GCC 13 avec `-Wshadow -Werror` refusée avant, acceptée après. Le refus
-Release distinct dans `addBoundaryRuns`/`vector::insert` reste à qualifier.
+Release dans `addBoundaryRuns`/`vector::insert` est corrigé en ajoutant puis
+permutant les mêmes points. GCC 13 strict compile le module mouvement ; sept
+contrats Clang et toute la suite Java FFM passent, sorties identiques au relevé
+antérieur. Pas de qualification globale GCC ni de gain temporel annoncé.
+[Preuve](test/benchmarks/reports/trajectory-gcc-portability-20261002/README.md).
 [Preuves ciblées](test/benchmarks/reports/reserved-traffic-shadow-20261002/README.md).
 
 Scan du **11 septembre**, pas état mesuré du code actuel : 254/270 unités passent,

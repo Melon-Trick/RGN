@@ -1,0 +1,9 @@
+{
+  "rgn.action-trajectory": true,
+  "rgn.movement-controller": true,
+  "rgn.steering-visibility": true,
+  "rgn.volume-motion": true,
+  "rgn.trajectory-shape": true,
+  "rgn.ground-trajectory": true,
+  "rgn.java-abi-layout": true
+}

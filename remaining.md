@@ -112,6 +112,9 @@ chronologique. Les succès historiques restent dans leurs rapports versionnés.
   est corrigé et rejoué isolément. Windows natif, macOS, Vulkan et laboratoire
   ne sont pas qualifiés par ce lot. Les captures, dépendances et Foxglove sont préservés.
 
+- [x] Corriger le refus GCC 13 Release d’ajout des knots de bord, sans suppression
+  de warning ; module mouvement compilé et sept contrats Clang/Java FFM validés
+  ([preuve](test/benchmarks/reports/trajectory-gcc-portability-20261002/README.md)).
 - [ ] Requalifier les 21 diagnostics sur 16 unités du scan global du 11 septembre
   (LINT-002) sur le commit repris ; les scans ciblés propres ne sont pas un scan
   global actuel. [Diagnostic](debt.md#lint-002).
