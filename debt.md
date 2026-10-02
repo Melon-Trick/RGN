@@ -4,9 +4,11 @@ PLAN-001, 2 octobre : correction Studio du catalogue CBS qui perdait la place
 assignée et déclarait des arrivées au-delà de sa tolérance. Huit nouveaux cas
 Ground CPU/Vulkan avec obstacle passent, ainsi que les trois suites de formations
 historiques. [Preuves avant/après](test/benchmarks/reports/catalog-slot-20261002/README.md).
-Les trois retours Volume avec ce mur restent refusés, même avec une attente
-étendue ; prochaine action : qualifier les conflits aux départs/buts et la
-diversité des candidats. Les quatre catalogues Volume 12/24, neuf blocages Ground,
+Les trois retours Volume avec ce mur restent refusés. L'oracle indépendant
+confirme l'incompatibilité d'une paire dans les quatre routes proposées ; les
+catalogues à 8/16 restent refusés. Suite : candidats guidés par les conflits
+physiques, sous contrats et budgets communs Engine/Studio.
+[Diagnostic et prototypes rejetés](test/benchmarks/reports/catalog-feasibility-20261002/README.md). Les quatre catalogues Volume 12/24, neuf blocages Ground,
 fluidité, capacités mixtes et limites GPU restent ouverts : aucun des quatre lots clos.
 La certification des contacts précédente reste validée :
 [CBS/Recast, Java, benchmarks](test/benchmarks/reports/cbs-contact-band-20261002/README.md).
