@@ -145,7 +145,7 @@ motion_detail::compareReservedTrafficChecked(const NavigationReservations& table
         const auto prepare = [&](NavigationReservations& snapshot,
                                  bool alternative,
                                  const NavigationReservationRecoverySettings& bounded,
-                                 const auto& check) {
+                                 const auto& interruption) {
             std::vector<NavigationReservationRecoveryAgent> group;
             std::vector<RecoveryForecast> forecasts;
             const auto input = alternative ? candidateForecasts : currentForecasts;
@@ -166,16 +166,16 @@ motion_detail::compareReservedTrafficChecked(const NavigationReservations& table
                     forecasts[i] = forecast->motion;
             }
             return recoverMotionReservationsChecked(
-                snapshot, group, bounded, check, check, forecasts);
+                snapshot, group, bounded, interruption, interruption, forecasts);
         };
-        const auto score = [&](bool alternative, const auto& schedules, auto& decision) {
+        const auto score = [&](bool alternative, const auto& schedules, auto& scored) {
             const auto forecasts = alternative ? candidateForecasts : currentForecasts;
-            auto& total = alternative ? decision.candidateSeconds : decision.currentSeconds;
+            auto& total = alternative ? scored.candidateSeconds : scored.currentSeconds;
             for (std::size_t i = 0; i < agents.size(); ++i) {
                 if (schedules[i].steps
-                    > std::numeric_limits<std::size_t>::max() - decision.forecastSteps)
+                    > std::numeric_limits<std::size_t>::max() - scored.forecastSteps)
                     throw Failure{PathStatus::budgetExceeded};
-                decision.forecastSteps += schedules[i].steps;
+                scored.forecastSteps += schedules[i].steps;
                 const auto* forecast = custom(forecasts, i);
                 const auto* controller = alternative ? agents[i].candidate : agents[i].current;
                 if (!controller && !forecast)

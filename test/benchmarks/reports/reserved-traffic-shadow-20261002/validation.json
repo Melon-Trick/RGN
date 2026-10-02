@@ -1,0 +1,10 @@
+{
+  "reference": "0c782e33",
+  "compiler": "GCC 13.3",
+  "before_exit": 1,
+  "after_exit": 0,
+  "scope": "strict C++20 syntax compilation",
+  "global_lint_qualified": false,
+  "performance_gate": false,
+  "remaining": "GCC Release null-dereference diagnostic in addBoundaryRuns/vector::insert"
+}

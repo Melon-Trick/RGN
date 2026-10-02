@@ -183,6 +183,11 @@ zones superposées/restrictions. Ajouter un enum ou renommer ne ferme pas ce tic
 <a id="lint-002"></a>
 ## LINT-002 — Analyse statique globale à requalifier
 
+Deux masquages de paramètres de trafic réservé sont corrigés : compilation
+C++20 GCC 13 avec `-Wshadow -Werror` refusée avant, acceptée après. Le refus
+Release distinct dans `addBoundaryRuns`/`vector::insert` reste à qualifier.
+[Preuves ciblées](test/benchmarks/reports/reserved-traffic-shadow-20261002/README.md).
+
 Scan du **11 septembre**, pas état mesuré du code actuel : 254/270 unités passent,
 21 diagnostics sur 16 unités (bitwise et mémoire de fixtures, autres diagnostics).
 Les scans propres des fichiers modifiés ne le remplacent pas. Refaire le scan
