@@ -1,6 +1,7 @@
 #pragma once
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/coordination/continuous_reservation_collision.h>
+#include <beyond_the_stars/planning/coordination/linear_separation.h>
 #include <beyond_the_stars/planning/coordination/reservation_spatial_bounds.h>
 #include <beyond_the_stars/planning/core/query_failure.h>
 
@@ -11,6 +12,7 @@
 #include <memory_resource>
 #include <optional>
 #include <span>
+#include <utility>
 #include <vector>
 namespace beyond_the_stars::coordination_detail {
 // Immutable per-forecast broad phase. Leaves retain the existing exact continuous oracle;
@@ -60,6 +62,46 @@ public:
         remember(compare(first, Range::whole(first), second, Range::whole(second), radius, expand));
         return result;
     }
+    // A witness need not be the earliest contact. Guessing a time can only select
+    // real segments for the unchanged oracle; a missed guess falls back completely.
+    template <class Expand>
+    static std::optional<double> witness(View a, View b, double radius, const Expand& expand) {
+        const auto fallback = [](View first, View second, double clearance, const auto& charge) {
+            return conflict(first, second, clearance, charge);
+        };
+        return witness(a, b, radius, expand, fallback);
+    }
+    template <class Expand, class Fallback>
+    static std::optional<double>
+    witness(View a, View b, double radius, const Expand& expand, const Fallback& fallback) {
+        expand();
+        if (ReservationSpatialBounds::disjoint(
+                bounds(a, Range::whole(a)), bounds(b, Range::whole(b)), radius))
+            return {};
+        const auto chord = [](View view) {
+            auto first = view.index->points_.front();
+            auto last = view.index->points_[view.index->points_.size() - 2];
+            first.seconds += view.delay;
+            last.seconds += view.delay;
+            return std::pair{first, last};
+        };
+        const auto [af, al] = chord(a);
+        const auto [bf, bl] = chord(b);
+        const double begin = std::max(af.seconds, bf.seconds);
+        const double end = std::min(al.seconds, bl.seconds);
+        if (end > begin) {
+            const auto p = position(af, al, begin), q = position(bf, bl, begin);
+            const auto r = position(af, al, end), s = position(bf, bl, end);
+            const LinearSeparation separation(p, q, r, s);
+            if (separation.closestSquared() <= radius * radius) {
+                const double time = std::lerp(begin, end, separation.closestFraction());
+                const auto ar = segmentAt(a, time, expand), br = segmentAt(b, time, expand);
+                if (const auto hit = compare(a, ar, b, br, radius, expand))
+                    return hit;
+            }
+        }
+        return fallback(a, b, radius, expand);
+    }
 
 private:
     struct Range {
@@ -85,6 +127,18 @@ private:
             return {node + 2 * (middle - first), middle, last, false};
         }
     };
+    template <class Expand>
+    static Range segmentAt(View view, double time, const Expand& expand) {
+        auto range = Range::whole(view);
+        if (time < view.index->points_.front().seconds + view.delay)
+            return Range::wait();
+        while (!range.leaf()) {
+            expand();
+            const auto left = range.left();
+            range = time < endpoint(view, left, true).seconds ? left : range.right();
+        }
+        return range;
+    }
     template <class Expand>
     void build(std::size_t node, std::size_t first, std::size_t last, const Expand& expand) {
         expand();

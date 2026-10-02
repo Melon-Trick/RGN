@@ -1,16 +1,18 @@
 # Stratégie de navigation
 
-PLAN-001, 2 octobre : cache compact des conflits de départ relatifs, activé
-uniquement dans le domaine temporel certifié. Undulating 16 : **7 602 740 →
-5 605 347 expansions** à l’aller, **1 610 316 → 1 518 980** au retour ; mêmes
-trajectoires. Mémoire supplémentaire bornée et comptabilisée, aucun gain de temps
-global revendiqué. **16 CBS/Recast, 34 coordination + Java, trois suites Studio
-(76/76 arrivées), 21 benchmarks historiques**, clang-tidy et audit AST validés.
-[Preuves, métriques et limites](test/benchmarks/reports/cbs-relative-cache-20261002/README.md).
-Les catalogues Volume 12/24 restent refusés à 1 000 000 expansions : 507/13
-admissions ; 48/96 routes préparées. Le diagnostic confirme le coût géométrique
-et des bornes qui baissent après partition. Prochaine action : vérifier la
-conservation des bornes héritées, sans changer l’optimalité ni les budgets.
+PLAN-001, 2 octobre : le cache relatif et une recherche rapide de témoins sur
+les vrais segments réduisent le travail CBS, sans remplacer son oracle continu.
+Croisement Studio : **20 545 → 15 410 expansions**, mêmes trajectoires. Le coût
+Undulating augmente de 1,7 % avec la sonde, tout en restant sous le niveau avant
+le cache ; aucun gain global de temps revendiqué. **16 CBS/Recast, 34 coordination
++ Java, trois suites Studio (76/76 arrivées), 21 benchmarks historiques** passent ;
+clang-tidy propre, aucune nouvelle duplication algorithmique identifiée.
+[Preuves et compromis](test/benchmarks/reports/cbs-witness-20261002/README.md),
+[cache relatif](test/benchmarks/reports/cbs-relative-cache-20261002/README.md).
+Catalogues Volume : les allers 12/24 et les deux nouveaux retours restent refusés
+à 1 000 000 expansions ; 48/96 routes préparées. La borne héritée a été essayée
+puis écartée faute de gain. Prochaine action : qualifier la faisabilité des
+catalogues et certifier les intervalles de départ entre deux routes.
 Neuf blocages Ground et autres limites ouverts ; aucun des quatre lots clos.
 
 PLAN-001, 2 octobre : séparer la faisabilité cinématique d'un essai de timing

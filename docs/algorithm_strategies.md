@@ -139,3 +139,14 @@ les réglages publics ni les optimiseurs de trajectoire, dont Catmull–Rom cent
 La préférence de distance aux bords reste distincte de la certification dure.
 
 Validation ciblée : `python tools/test/development.py --scope post-processing`.
+
+### Prédicats de collision CBS
+
+Le contexte commun remplace son prédicat par `withConflict` sans dupliquer la
+recherche. Le domaine général conserve les premiers contacts absolus ; le domaine
+relatif certifié utilise un cache d’existence compact et peut chercher un témoin
+sur de vrais segments avant le parcours complet. `LinearSeparation` centralise
+le calcul partagé avec l’oracle continu ; une corde approximative ne constitue
+jamais un certificat. Ces détails internes ne sont pas des modes publics.
+La séparation permet de changer la proposition d’un témoin tout en conservant
+rayons, oracle, annulation, budgets, C ABI, Java et consommateurs Studio.

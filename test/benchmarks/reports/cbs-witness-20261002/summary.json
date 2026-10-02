@@ -1,0 +1,97 @@
+{
+  "reference": "391be9da",
+  "cbs_tests": 16,
+  "coordination_tests": 34,
+  "java_ffm_spotless_javadoc": true,
+  "studio_suites": 3,
+  "studio_arrivals": 76,
+  "historical_benchmarks": 21,
+  "crossing": {
+    "expansions": [
+      20545,
+      15410
+    ],
+    "median_recovery_ms": [
+      1087.92365,
+      1099.70035
+    ],
+    "reference_control_median_ms": 1098.08215,
+    "search_bytes": [
+      1252136,
+      1252136
+    ],
+    "timing_gate": "passed"
+  },
+  "undulating_16": {
+    "forward_expansions": [
+      5605347,
+      5702070
+    ],
+    "return_expansions": [
+      1518980,
+      1543244
+    ],
+    "admissions": [
+      1420,
+      67
+    ],
+    "physical_csv_identical": true
+  },
+  "positive_witness_probe": {
+    "indexed_work": 33,
+    "witness_work": 20
+  },
+  "catalog_failures": {
+    "catalog-12-volume-False": {
+      "admitted_nodes": 784,
+      "arrival_seconds": 0.0,
+      "conflicts": 7262,
+      "expansions": 1000000,
+      "fine_queries": 48,
+      "preparation_bytes": 962496,
+      "prepared_routes": 48,
+      "search_bytes": 3495320,
+      "selected_routes": [],
+      "status": 4
+    },
+    "catalog-12-volume-True": {
+      "admitted_nodes": 815,
+      "arrival_seconds": 0.0,
+      "conflicts": 7381,
+      "expansions": 1000000,
+      "fine_queries": 48,
+      "preparation_bytes": 1036064,
+      "prepared_routes": 48,
+      "search_bytes": 3544328,
+      "selected_routes": [],
+      "status": 4
+    },
+    "catalog-24-volume-False": {
+      "admitted_nodes": 42,
+      "arrival_seconds": 0.0,
+      "conflicts": 10162,
+      "expansions": 1000000,
+      "fine_queries": 96,
+      "preparation_bytes": 1903680,
+      "prepared_routes": 96,
+      "search_bytes": 5147560,
+      "selected_routes": [],
+      "status": 4
+    },
+    "catalog-24-volume-True": {
+      "admitted_nodes": 11,
+      "arrival_seconds": 0.0,
+      "conflicts": 10624,
+      "expansions": 1000000,
+      "fine_queries": 96,
+      "preparation_bytes": 1956352,
+      "prepared_routes": 96,
+      "search_bytes": 5105032,
+      "selected_routes": [],
+      "status": 4
+    }
+  },
+  "known_ground_failures": 9,
+  "production_duplication_candidates": 0,
+  "verification_normalized_candidate": "two independent test mains; reviewed harness shape, no shared algorithm"
+}

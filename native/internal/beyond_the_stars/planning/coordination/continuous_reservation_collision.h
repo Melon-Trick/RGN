@@ -1,4 +1,5 @@
 #pragma once
+#include <beyond_the_stars/planning/coordination/linear_separation.h>
 #include <beyond_the_stars/planning/coordination/navigation_reservations.h>
 
 #include <algorithm>
@@ -25,22 +26,12 @@ inline std::optional<double> firstConflict(const NavigationTimedPoint& a,
         return {};
     const auto p = position(a, b, begin), q = position(c, d, begin);
     const auto r = position(a, b, end), s = position(c, d, end);
-    double lengthSquared = 0, dotProduct = 0, initialSquared = 0;
-    for (std::size_t axis = 0; axis < 3; ++axis) {
-        const double offset = p[axis] - q[axis];
-        const double delta = (r[axis] - s[axis]) - offset;
-        lengthSquared += delta * delta;
-        dotProduct += offset * delta;
-        initialSquared += offset * offset;
-    }
-    const double t = lengthSquared > 0 ? std::clamp(-dotProduct / lengthSquared, 0., 1.) : 0;
-    double closestSquared = 0;
-    for (std::size_t axis = 0; axis < 3; ++axis) {
-        const double offset = std::lerp(p[axis] - q[axis], r[axis] - s[axis], t);
-        closestSquared += offset * offset;
-    }
-    if (closestSquared > radius * radius)
+    const LinearSeparation separation(p, q, r, s);
+    if (separation.closestSquared() > radius * radius)
         return {};
+    const auto lengthSquared = separation.lengthSquared;
+    const auto dotProduct = separation.dotProduct;
+    const auto initialSquared = separation.initialSquared;
     if (initialSquared <= radius * radius)
         return begin;
     const double discriminant =

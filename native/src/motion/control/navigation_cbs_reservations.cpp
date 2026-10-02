@@ -302,21 +302,23 @@ NavigationReservationRecovery coordination_detail::ReservationCbsScheduler::prev
             throw Failure(PathStatus::budgetExceeded);
         return value;
     };
+    const auto testPair =
+        [&](std::size_t a, Option first, std::size_t b, Option second, const auto& query) {
+            const double radius =
+                static_cast<double>(agents.routes(a)[first.route].execution.radius
+                                    + recovery.trackingMargin)
+                + static_cast<double>(agents.routes(b)[second.route].execution.radius
+                                      + recovery.trackingMargin);
+            const auto hit = query(indexed(a, first), indexed(b, second), radius, expand);
+            if (hit) {
+                ++metrics.conflictWitnesses;
+                result.conflict = {
+                    ReservationStatus::conflict, agents.routes(b).front().execution.identity, *hit};
+            }
+            return hit;
+        };
     const auto pairConflict = [&](std::size_t a, Option first, std::size_t b, Option second) {
-        const auto hit =
-            cachedConflict(indexed(a, first),
-                           indexed(b, second),
-                           static_cast<double>(agents.routes(a)[first.route].execution.radius
-                                               + recovery.trackingMargin)
-                               + static_cast<double>(agents.routes(b)[second.route].execution.radius
-                                                     + recovery.trackingMargin),
-                           expand);
-        if (hit) {
-            ++metrics.conflictWitnesses;
-            result.conflict = {
-                ReservationStatus::conflict, agents.routes(b).front().execution.identity, *hit};
-        }
-        return hit;
+        return testPair(a, first, b, second, cachedConflict);
     };
     const auto validateNode = [&](std::span<const Option> options) {
         std::size_t points{};
@@ -345,7 +347,17 @@ NavigationReservationRecovery coordination_detail::ReservationCbsScheduler::prev
             settings.maximumNodes, settings.maximumBytes, memory);
         auto relativeContext =
             context.withConflict([&](std::size_t a, Option first, std::size_t b, Option second) {
-                return relativeConflicts.conflict(a, first, b, second, pairConflict, expand);
+                const auto witness = [&](std::size_t x, Option p, std::size_t y, Option q) {
+                    const auto probe = [&](Index::View firstView,
+                                           Index::View secondView,
+                                           double radius,
+                                           const auto& charge) {
+                        return Index::witness(
+                            firstView, secondView, radius, charge, cachedConflict);
+                    };
+                    return testPair(x, p, y, q, probe);
+                };
+                return relativeConflicts.conflict(a, first, b, second, witness, expand);
             });
         solved = coordination_detail::searchReservationCbs(relativeContext, domain);
     } else

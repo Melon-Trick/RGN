@@ -52,6 +52,10 @@ void compare(const Points& a, const Points& b, double radius, double delay, bool
             || (actual && std::abs(*actual - *expected) > 1e-9))
             throw std::runtime_error(
                 "spatial index changed a continuous collision or contact time");
+        const auto witness = ReservationTrajectoryIndex::witness(
+            reverse ? bv : av, reverse ? av : bv, radius, [] {});
+        if (witness.has_value() != expected.has_value())
+            throw std::runtime_error("positive probe changed continuous collision existence");
     }
 }
 void variedTrajectories() {
@@ -162,6 +166,42 @@ void relativeConflicts() {
     std::cout << "relative swept comparisons=" << comparisons
               << "; shared-shift oracle calls=129/4128\n";
 }
+void positiveWitness() {
+    Points a, b;
+    for (std::size_t i = 0; i <= 512; ++i) {
+        const float coordinate = -16.F + static_cast<float>(i) * .0625F;
+        const double time = static_cast<double>(i) * .0625;
+        a.push_back({{coordinate, 0, 0}, time});
+        b.push_back({{0, coordinate, 0}, time});
+    }
+    a.push_back({a.back().position, 33});
+    b.push_back({b.back().position, 33});
+    auto* memory = std::pmr::get_default_resource();
+    const ReservationTrajectoryIndex first(a, memory, [] {}, 0), second(b, memory, [] {}, 1);
+    std::size_t original{}, probed{};
+    const auto earliest =
+        ReservationTrajectoryIndex::conflict({&first}, {&second}, 1., [&] { ++original; });
+    const auto witness =
+        ReservationTrajectoryIndex::witness({&first}, {&second}, 1., [&] { ++probed; });
+    if (!earliest || !witness || *earliest >= *witness || probed >= original)
+        throw std::runtime_error("positive witness must save work without replacing first contact");
+    std::cout << "positive witness work=" << original << " -> " << probed << '\n';
+}
+void probeFallbacks() {
+    const Points a{{{-2, 0, 0}, 0}, {{0, 0, 0}, 1}, {{2, 0, 0}, 2}, {{2, 0, 0}, 3}};
+    const Points hidden{{{0, -2, 0}, 0}, {{0, 0, 0}, 1}, {{0, -2, 0}, 2}, {{0, -2, 0}, 3}};
+    const Points detour{
+        {{0, -2, 0}, 0}, {{5, -2, 0}, .5}, {{5, 2, 0}, 1.5}, {{0, 2, 0}, 2}, {{0, 2, 0}, 3}};
+    auto* memory = std::pmr::get_default_resource();
+    const ReservationTrajectoryIndex first(a, memory, [] {}, 0);
+    for (const auto* points : {&hidden, &detour}) {
+        const ReservationTrajectoryIndex second(*points, memory, [] {}, 1);
+        const auto expected = brute(a, *points, .5);
+        const auto actual = ReservationTrajectoryIndex::witness({&first}, {&second}, .5, [] {});
+        if (actual.has_value() != expected.has_value() || actual.has_value() != (points == &hidden))
+            throw std::runtime_error("a coarse chord cannot certify either contact or clearance");
+    }
+}
 } // namespace
 int main() {
     try {
@@ -169,6 +209,8 @@ int main() {
         boundaryContacts();
         diagonalRejection();
         relativeConflicts();
+        positiveWitness();
+        probeFallbacks();
         std::cout
             << "continuous oracle, shifts, held goals, scales and contact boundaries passed\n";
     } catch (const std::exception& error) {
