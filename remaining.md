@@ -36,8 +36,11 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   conversion 3/1/4, métadonnées/holds/identités/ownership et refus d'allocation
   caractérisés ; préparation 102 → 97, contrôles et publication conservés.
   [Preuves](test/benchmarks/reports/cbs-output-payload-20261003/README.md).
+- [x] Extraire le certificat géométrique des extrémités CBS fixes : fenêtres de
+  destination distinctes, témoins/ordre/contrôles conservés, kernel 12 ;
+  préparation 97 → 86. [Preuves](test/benchmarks/reports/cbs-fixed-endpoints-20261003/README.md).
 - [ ] Poursuivre la préparation CBS native en phases de capture/admission et
-  services géométriques empruntés : complexité 97 après séparation de la sortie.
+  services géométriques empruntés : complexité 86 après certificat d'extrémités.
   Préserver ownership, verrou, budgets et callbacks ; A11 sous ARCH-001/PLAN-001.
 - [x] Isoler le rejeu Studio Volume coûteux et vérifier `coordination-maps`
   à deux workers : 6/6, Volume 176 s, refus antérieur 5/6 conservé à 240,02 s.

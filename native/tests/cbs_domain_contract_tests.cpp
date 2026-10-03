@@ -16,6 +16,7 @@
 #include <vector>
 
 #include "cbs_conflict_selection_fixture.h"
+#include "cbs_fixed_endpoints_fixture.h"
 #include "cbs_output_admission_fixture.h"
 #include "cbs_output_payload_fixture.h"
 #include "cbs_time_domain_fixture.h"
@@ -317,6 +318,9 @@ int main() {
         cbs_test::outputAdmissionRefusal();
         cbs_test::outputPayloadOwnership();
         cbs_test::outputScratchRefusal();
+        cbs_test::fixedEndpointCertificates();
+        cbs_test::fixedEndpointCapabilities();
+        cbs_test::fixedEndpointPairAccounting();
         std::cout << "CBS domain guards and exact partition passed\n";
     } catch (const std::exception& e) {
         std::cerr << e.what() << '\n';

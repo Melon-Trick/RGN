@@ -1,6 +1,7 @@
 #include <rgn/framework/memory/budget_memory_resource.h>
 #include <rgn/framework/memory/retained_memory_budget.h>
 #include <rgn/motion/control/cbs/first_conflict.h>
+#include <rgn/motion/control/cbs/fixed_endpoints.h>
 #include <rgn/motion/control/cbs/output_admission.h>
 #include <rgn/motion/control/cbs/output_payload.h>
 #include <rgn/motion/control/cbs/time_domain.h>
@@ -14,7 +15,6 @@
 #include <rgn/motion/control/reservation_cbs_search.h>
 #include <rgn/motion/control/reservation_departure_search.h>
 #include <rgn/motion/control/reservation_relative_conflicts.h>
-#include <rgn/navigation/foundation/distance.h>
 #include <rgn/planning/coordination/navigation_reservations.h>
 #include <rgn/planning/coordination/reservation_conflict_cache.h>
 #include <rgn/planning/coordination/reservation_contact_band.h>
@@ -126,34 +126,13 @@ NavigationReservationRecovery coordination_detail::ReservationCbsScheduler::prev
     const auto delaySteps = window->steps;
     const auto quantum = window->quantum;
     const auto horizon = *admittedHorizon;
-    // Neither departure time nor route timing can separate coincident initial or held goals.
-    for (std::size_t a = 0; a < agents.size(); ++a)
-        for (std::size_t b = a + 1; b < agents.size(); ++b) {
-            expand();
-            const auto firstRoutes = agents.routes(a);
-            const auto secondRoutes = agents.routes(b);
-            const auto separation =
-                static_cast<double>(firstRoutes.front().execution.radius + recovery.trackingMargin)
-                + static_cast<double>(secondRoutes.front().execution.radius
-                                      + recovery.trackingMargin);
-            const auto& first = firstRoutes.front().schedule.points;
-            const auto& second = secondRoutes.front().schedule.points;
-            const bool initial =
-                geometry_detail::distanceDouble(first.front().position, second.front().position)
-                <= separation;
-            if (initial
-                || (!agents.destination(a) && !agents.destination(b)
-                    && geometry_detail::distanceDouble(first.back().position,
-                                                       second.back().position)
-                           <= separation)) {
-                ++metrics.conflictWitnesses;
-                result.status = PathStatus::noPath;
-                result.conflict = {ReservationStatus::conflict,
-                                   secondRoutes.front().execution.identity,
-                                   initial ? stamp.seconds : horizon};
-                return result;
-            }
-        }
+    if (const auto conflict = coordination_detail::cbsFixedEndpointConflict(
+            agents, recovery.trackingMargin, stamp.seconds, horizon, expand)) {
+        ++metrics.conflictWitnesses;
+        result.status = PathStatus::noPath;
+        result.conflict = *conflict;
+        return result;
+    }
     std::pmr::vector<std::uint64_t> owners(memory);
     for (std::size_t a = 0; a < agents.size(); ++a)
         owners.push_back(agents.routes(a).front().execution.identity);
