@@ -44,11 +44,15 @@ sémantiques. Moteur 39 → 22 ; la préparation se découpe par phases sous le
 contrat de transaction existant, sans changer les budgets.
 La préparation compose des contrats de valeur : fenêtre/horizon (3/13),
 étendue/leases de sortie (5/5), scratch possédé/copie standard (3/1/4) et
-certificat des extrémités fixes (12). Complexité de préparation 125 → 86.
+certificat des extrémités fixes (12). Le contrôle d'occupation dépend du concept
+`CbsOccupancyOracle` : parcours physique (8) et diagnostic consommateur (3)
+distincts, callbacks/vues empruntés, aucune allocation supplémentaire.
+Complexité de préparation 125 → 68.
 Scratch et leases restent vivants jusqu'au contrôle final ; la publication
 reste dans l'orchestrateur existant. Un certificat de buts fixes n'impose pas
 ces buts aux catalogues à région variable et ne certifie pas les mouvements.
-Services géométriques empruntés et capture restent la prochaine séparation.
+Capture/capacité et services de paires empruntés restent la prochaine séparation.
+[Occupation et diagnostics](test/benchmarks/reports/cbs-occupancy-contract-20261003/README.md).
 [Extrémités fixes](test/benchmarks/reports/cbs-fixed-endpoints-20261003/README.md).
 [Matérialisation](test/benchmarks/reports/cbs-output-payload-20261003/README.md).
 [Admission de sortie](test/benchmarks/reports/cbs-output-admission-20261003/README.md).

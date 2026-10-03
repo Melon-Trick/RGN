@@ -100,7 +100,9 @@ contrats de sélection substituable, d'admission temporelle (alignement,
 débordements, vues fixe/catalogue, ordre des knots et annulation) et de sortie
 (étendue, leases locale/partagée, refus/rollback sans rappel hôte, ownership du
 scratch et copie des holds/métadonnées/identités), ainsi que les certificats
-d'extrémités fixes (axes/échelles/ordre, régions variables, témoins et contrôles).
+d'extrémités fixes (axes/échelles/ordre, régions variables, témoins et contrôles)
+et d'occupation : substitution d'oracle, diagnostics tiers/participant,
+ordre/marges/holds/charges, annulation et croisements transformés.
 Il relie aussi
 `editor-report` pour les sondes de scènes. Dix tests, sans Java, incluant les
 coûts d'occupation, leur ownership/budgets et l'exécution Engine ; compléter par

@@ -155,6 +155,14 @@ un futur mode public exige encore identités/configurations C++/C/Java/Studio.
 Les conflits topologiques MAPF gardent leur sémantique distincte de mouvements,
 portails et holds ; partager la frontière CBS n'unifie pas ces deux domaines.
 
+Le contrôle unaire d'occupation possède son concept `CbsOccupancyOracle` dans
+`reservation_cbs_occupancy.h`. `cbs/physical_occupancy.h` emprunte indices,
+cache et contrôle pour certifier tiers puis participants fixés.
+`cbs/occupancy_admission.h` consomme le résultat et conserve la distinction des
+diagnostics : un rejet tiers remplace le témoin, une restriction de participant
+le conserve. Composition statique, sans allocation/rétention de callback ni
+nouveau mode public. La capture et les services de conflits de paires restent A11.
+
 Le contexte commun remplace son prédicat par `withConflict` sans dupliquer la
 recherche. Le domaine général conserve les premiers contacts absolus ; le domaine
 relatif certifié utilise un cache d’existence compact et peut chercher un témoin

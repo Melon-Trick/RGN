@@ -1,0 +1,828 @@
+{
+  "reference_commit": "f8027ac03751186b9b33bcc9cd5ca79af2042d6f",
+  "validation_checkout_head": "c738208ce6e18a2b83eb3d1b52e892d73479ad5f",
+  "candidate_sources_utf8_lf": {
+    "native/internal/rgn/motion/control/reservation_cbs_occupancy.h": "261008a835a2e1662a7e256b39f735bf93bbad7732a8c5f8a7a11c7e7efd0bbe",
+    "native/internal/rgn/motion/control/cbs/occupancy_admission.h": "b84c72a6f2ed2a5c98f913d2df9e2a174ba77bb3d9ac99bdc082bae5dff72e40",
+    "native/internal/rgn/motion/control/cbs/physical_occupancy.h": "d3fcbc3a9cdceeb629e32a3f8f3d9ea17356622cbc368b58f4264c3db838cf28",
+    "native/internal/rgn/motion/control/reservation_cbs_search.h": "d9e39d1f5149864b5f99322ebe6e551f861e9bdf9e618c7d9a6381c58e107617",
+    "native/src/motion/control/navigation_cbs_reservations.cpp": "15b2dc5b6b5e1d11e7bb8a9f7d312d25e4f585c0cc241e32d5db3aebd3d124e6",
+    "native/tests/cbs_occupancy_fixture.h": "24eb12edef29219fa96efcd78c861bdb0a17e967a3564888701b1c36a9ed8d64",
+    "native/tests/cbs_domain_contract_tests.cpp": "126a65e7db2ed87e92e62656d539ff0f062a6841c3ef1131e5e10357c2008f00"
+  },
+  "archive": {
+    "path": "evidence.zip",
+    "bytes": 2225340,
+    "sha256": "6572b144cc6ea5710178cc3e26624824f42b14654e3e6e69741113e366a8c3e3"
+  },
+  "entries": {
+    "inputs/CMakeCache.txt": {
+      "bytes": 50663,
+      "sha256": "883f83a56def213fcbce41bf0002f27d4d9497e5e4890e0513f82ba30ea71128"
+    },
+    "inputs/candidate/native/internal/rgn/motion/control/cbs/occupancy_admission.h": {
+      "bytes": 1262,
+      "sha256": "b84c72a6f2ed2a5c98f913d2df9e2a174ba77bb3d9ac99bdc082bae5dff72e40"
+    },
+    "inputs/candidate/native/internal/rgn/motion/control/cbs/physical_occupancy.h": {
+      "bytes": 3070,
+      "sha256": "d3fcbc3a9cdceeb629e32a3f8f3d9ea17356622cbc368b58f4264c3db838cf28"
+    },
+    "inputs/candidate/native/internal/rgn/motion/control/reservation_cbs_occupancy.h": {
+      "bytes": 1426,
+      "sha256": "261008a835a2e1662a7e256b39f735bf93bbad7732a8c5f8a7a11c7e7efd0bbe"
+    },
+    "inputs/candidate/native/internal/rgn/motion/control/reservation_cbs_search.h": {
+      "bytes": 7683,
+      "sha256": "d9e39d1f5149864b5f99322ebe6e551f861e9bdf9e618c7d9a6381c58e107617"
+    },
+    "inputs/candidate/native/src/motion/control/navigation_cbs_reservations.cpp": {
+      "bytes": 17233,
+      "sha256": "15b2dc5b6b5e1d11e7bb8a9f7d312d25e4f585c0cc241e32d5db3aebd3d124e6"
+    },
+    "inputs/candidate/native/tests/cbs_domain_contract_tests.cpp": {
+      "bytes": 16190,
+      "sha256": "126a65e7db2ed87e92e62656d539ff0f062a6841c3ef1131e5e10357c2008f00"
+    },
+    "inputs/candidate/native/tests/cbs_occupancy_fixture.h": {
+      "bytes": 10593,
+      "sha256": "24eb12edef29219fa96efcd78c861bdb0a17e967a3564888701b1c36a9ed8d64"
+    },
+    "inputs/native-common.json": {
+      "bytes": 1693,
+      "sha256": "88e95f815b4c1cef18a9aec4cb19c4b94aa043b857d0d5b6739e476692d83069"
+    },
+    "inputs/reference/native/internal/rgn/motion/control/reservation_cbs_search.h": {
+      "bytes": 7702,
+      "sha256": "f44f4f062f9b125ee0265a189a5994b9c245f1bdc1af9ddff482149b0d20d07f"
+    },
+    "inputs/reference/native/src/motion/control/navigation_cbs_reservations.cpp": {
+      "bytes": 18194,
+      "sha256": "d54065e6cb438e2ea78f3cb0713ff78aa95aa84b1187e7b6c00634f28aa7aeaa"
+    },
+    "inputs/reference/native/tests/cbs_domain_contract_tests.cpp": {
+      "bytes": 15958,
+      "sha256": "89ca72d6a1a9065ab865c11be4ca83b8e1453483c92ae4e52fd73b26a5b26b6e"
+    },
+    "producers/cbs_occupancy_cognitive.py": {
+      "bytes": 2592,
+      "sha256": "3801cef6f20a4cf5424f1083087fcb5d4faddec6b7e6ed1dbce4429fbfc63ee4"
+    },
+    "producers/cbs_occupancy_lint.py": {
+      "bytes": 1416,
+      "sha256": "d5c5ee4abfc30f730d4e259760f23d0e7e3267ddcdf3cbf76a0cd6fcfea42c2a"
+    },
+    "producers/cbs_occupancy_relocation.py": {
+      "bytes": 1143,
+      "sha256": "9045b97d108151b0cfde8789b2a58b488825b2d4de906660d48a18e861a5bb29"
+    },
+    "producers/cbs_occupancy_timing.py": {
+      "bytes": 2605,
+      "sha256": "d894c446190f60056dfec00fb1abd4ca96b7adba9a73bebc584a32dc1b27e9aa"
+    },
+    "producers/format_cbs_occupancy.py": {
+      "bytes": 656,
+      "sha256": "b7bbd97d1f0e7cdd9dd8d609fe53fc4a7675fc0e515d87af7a57696cc600a7ce"
+    },
+    "producers/make_cbs_occupancy_pack.py": {
+      "bytes": 1564,
+      "sha256": "4cde76b5e3ff57860ea0bc078abe1a640f6e7c41e71fb76a561ab18004004c35"
+    },
+    "producers/pack_cbs_occupancy.py": {
+      "bytes": 4517,
+      "sha256": "8a452921075a02cd9a9d7bf64199b53ded63862678571cd01ec6af07b23d7360"
+    },
+    "producers/prove_cbs_occupancy.py": {
+      "bytes": 3613,
+      "sha256": "dad0338055cab41df59b1015c6abb798d3e99758480aed73bb535249284bd4c8"
+    },
+    "producers/run_cbs_occupancy.py": {
+      "bytes": 936,
+      "sha256": "366e9bb7a0499a4ca4bfd86e35c0baebd7fcc7db4adada3b05e42b6f757a234b"
+    },
+    "producers/sync_cbs_occupancy.py": {
+      "bytes": 1757,
+      "sha256": "80dfa96f766b21554bb7b11006db37ea79386092c8f1741d9d06669ad3b541ac"
+    },
+    "receipts/baseline/20261003-115913-5269e736/build.log": {
+      "bytes": 63,
+      "sha256": "c2ed93ffd93c840755c0e91392ae593b1b52de9b7aaf6c208123feaceb1dde2e"
+    },
+    "receipts/baseline/20261003-115913-5269e736/catalog.log": {
+      "bytes": 294786,
+      "sha256": "62eeca3df41a0dd9ead49691fcd51e618b6b2f3134d99f7ab5570831ce7ec474"
+    },
+    "receipts/baseline/20261003-115913-5269e736/diff.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "receipts/baseline/20261003-115913-5269e736/regression.json": {
+      "bytes": 13175,
+      "sha256": "9e2bcae9a9cdd30e9903cd32802f84f2fd84d92d6a795a6d026ab85604b47039"
+    },
+    "receipts/baseline/20261003-115913-5269e736/revision.log": {
+      "bytes": 41,
+      "sha256": "fe26d92aac7881cb67c8477bd816c3fac5975005ac004520e70417ae27c8132b"
+    },
+    "receipts/baseline/20261003-115913-5269e736/tests.log": {
+      "bytes": 1609,
+      "sha256": "fb03f8d07d3186ca86186ca4fe4c35aac38889dc7a69c7bff4089f89f1eb2c9b"
+    },
+    "receipts/baseline/20261003-115913-5269e736/tests.xml": {
+      "bytes": 5583,
+      "sha256": "2a7bd818bd8712df8ee2a23e69de948304f455c2d4cc146ca398935f4cd03deb"
+    },
+    "receipts/bounds/20261003-120353-8ccb3342/build.log": {
+      "bytes": 1946,
+      "sha256": "9db7a5dce925d426a5762d7f7c1b47431268a8b40533d06c49e67222118354d7"
+    },
+    "receipts/bounds/20261003-120353-8ccb3342/diff.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "receipts/bounds/20261003-120353-8ccb3342/regression.json": {
+      "bytes": 12033,
+      "sha256": "5795615638211244ff9fb886f718e77f1d5e290fd0bff367870227c858ea9f18"
+    },
+    "receipts/bounds/20261003-120353-8ccb3342/revision.log": {
+      "bytes": 41,
+      "sha256": "fe26d92aac7881cb67c8477bd816c3fac5975005ac004520e70417ae27c8132b"
+    },
+    "receipts/bounds/20261003-120520-2c061fc7/build.log": {
+      "bytes": 944,
+      "sha256": "96d35ffb1c179896f7489cb7d098e773f5716b2f8f27ff03c04d0e522d38fc7c"
+    },
+    "receipts/bounds/20261003-120520-2c061fc7/catalog.log": {
+      "bytes": 294786,
+      "sha256": "62eeca3df41a0dd9ead49691fcd51e618b6b2f3134d99f7ab5570831ce7ec474"
+    },
+    "receipts/bounds/20261003-120520-2c061fc7/diff.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "receipts/bounds/20261003-120520-2c061fc7/regression.json": {
+      "bytes": 13420,
+      "sha256": "4a129ba86a5c6ab446fd3f90abb65b1b4a9fd6804209688e8863850439d15cf9"
+    },
+    "receipts/bounds/20261003-120520-2c061fc7/revision.log": {
+      "bytes": 41,
+      "sha256": "fe26d92aac7881cb67c8477bd816c3fac5975005ac004520e70417ae27c8132b"
+    },
+    "receipts/bounds/20261003-120520-2c061fc7/tests.log": {
+      "bytes": 1609,
+      "sha256": "d10501e5d159736738b9d0f097ec16ff09c12c8915a2d44af641fd3dabefa96f"
+    },
+    "receipts/bounds/20261003-120520-2c061fc7/tests.xml": {
+      "bytes": 5583,
+      "sha256": "f34c8103a708e21ec54fb2b2369a63c77ed809b8b5f91a92984e5ac736d305c5"
+    },
+    "receipts/bounds/20261003-121133-67378ab3/build.log": {
+      "bytes": 1339,
+      "sha256": "e73980a71976731433532a5a0d1ea750c6521b316b08c3b6ae333b5774395d19"
+    },
+    "receipts/bounds/20261003-121133-67378ab3/catalog.log": {
+      "bytes": 294786,
+      "sha256": "62eeca3df41a0dd9ead49691fcd51e618b6b2f3134d99f7ab5570831ce7ec474"
+    },
+    "receipts/bounds/20261003-121133-67378ab3/diff.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "receipts/bounds/20261003-121133-67378ab3/regression.json": {
+      "bytes": 13489,
+      "sha256": "907112519336eb41d11a924466196aecf72ef2aa0b1bd024abf0e325b21fc0ca"
+    },
+    "receipts/bounds/20261003-121133-67378ab3/revision.log": {
+      "bytes": 41,
+      "sha256": "fe26d92aac7881cb67c8477bd816c3fac5975005ac004520e70417ae27c8132b"
+    },
+    "receipts/bounds/20261003-121133-67378ab3/tests.log": {
+      "bytes": 1609,
+      "sha256": "e184eeebe40a8f5ffb94c6fa61e03e243d0c4f63fcff31b23c78aa49fa477e7b"
+    },
+    "receipts/bounds/20261003-121133-67378ab3/tests.xml": {
+      "bytes": 5584,
+      "sha256": "3ebed111446c8936e9afe286f5b7870e1464f7e658a9929746b8f4f8428848d8"
+    },
+    "receipts/bounds/20261003-121353-30dbbf8c/build.log": {
+      "bytes": 1058,
+      "sha256": "d9715b9edfdc17ddee7cb4db510bcb584da5618491a0f58883e17aff624704fe"
+    },
+    "receipts/bounds/20261003-121353-30dbbf8c/catalog.log": {
+      "bytes": 294786,
+      "sha256": "62eeca3df41a0dd9ead49691fcd51e618b6b2f3134d99f7ab5570831ce7ec474"
+    },
+    "receipts/bounds/20261003-121353-30dbbf8c/diff.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "receipts/bounds/20261003-121353-30dbbf8c/regression.json": {
+      "bytes": 13489,
+      "sha256": "5efc3a3fdaee1e454994bf74766d4bcda2c40d7a91010fcce35251f9694b35fa"
+    },
+    "receipts/bounds/20261003-121353-30dbbf8c/revision.log": {
+      "bytes": 41,
+      "sha256": "fe26d92aac7881cb67c8477bd816c3fac5975005ac004520e70417ae27c8132b"
+    },
+    "receipts/bounds/20261003-121353-30dbbf8c/tests.log": {
+      "bytes": 1609,
+      "sha256": "68d4f4e95d95fbe614abb57a6f3c16f0cb4b28cf3b73fb9a8a0326eb91170f1e"
+    },
+    "receipts/bounds/20261003-121353-30dbbf8c/tests.xml": {
+      "bytes": 5582,
+      "sha256": "a23c26e464f3702fed1ae6e8d089cfacdeda235c18d466da3e9da1ad6f274223"
+    },
+    "receipts/cbs-scale/20261003-120621-4673381c/build.log": {
+      "bytes": 107,
+      "sha256": "3960e85320dd8e411df83fecd6baf450953ee33fc72b760fc1f8f42f65bedfb8"
+    },
+    "receipts/cbs-scale/20261003-120621-4673381c/catalog.log": {
+      "bytes": 294786,
+      "sha256": "62eeca3df41a0dd9ead49691fcd51e618b6b2f3134d99f7ab5570831ce7ec474"
+    },
+    "receipts/cbs-scale/20261003-120621-4673381c/diff.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "receipts/cbs-scale/20261003-120621-4673381c/regression.json": {
+      "bytes": 14269,
+      "sha256": "1c66e6a23151e9fd8b776d12d4e8ef7b356422895c7d21c6ccba2a287a7cfac6"
+    },
+    "receipts/cbs-scale/20261003-120621-4673381c/revision.log": {
+      "bytes": 41,
+      "sha256": "fe26d92aac7881cb67c8477bd816c3fac5975005ac004520e70417ae27c8132b"
+    },
+    "receipts/cbs-scale/20261003-120621-4673381c/tests.log": {
+      "bytes": 2672,
+      "sha256": "f6bb86f94b0bcaa8893808457bb1810c1e1865199ae0f359ce13f65c4e3dd36c"
+    },
+    "receipts/cbs-scale/20261003-120621-4673381c/tests.xml": {
+      "bytes": 16905,
+      "sha256": "99e195729d7aa50c8d46822df5194d9284c147935abbc189f601dfd0eb1fb04b"
+    },
+    "receipts/cognitive-before/compile_commands.json": {
+      "bytes": 1156,
+      "sha256": "7d620601ca1e0f44471adecba0a278095f7356068aecbc527f1a89ccfda7520b"
+    },
+    "receipts/cognitive-before/config.yaml": {
+      "bytes": 149,
+      "sha256": "27040727b3dd2d20dfb4b07248be51438647d8599b09ff05ede87fe41573fa2b"
+    },
+    "receipts/cognitive-before/inventory.json": {
+      "bytes": 1767,
+      "sha256": "e1dd3696357391428b684bf4482764dc926624c5541241d127cecc866bb81ea7"
+    },
+    "receipts/cognitive-before/inventory.log": {
+      "bytes": 50354,
+      "sha256": "7de178782367a2b9bca1d176809679768133ee07d97a7e892c32bc21f2b06145"
+    },
+    "receipts/cognitive-before/native/internal/rgn/motion/control/reservation_cbs_search.h": {
+      "bytes": 7702,
+      "sha256": "f44f4f062f9b125ee0265a189a5994b9c245f1bdc1af9ddff482149b0d20d07f"
+    },
+    "receipts/cognitive-before/native/src/motion/control/navigation_cbs_reservations.cpp": {
+      "bytes": 18194,
+      "sha256": "d54065e6cb438e2ea78f3cb0713ff78aa95aa84b1187e7b6c00634f28aa7aeaa"
+    },
+    "receipts/cognitive-final/config.yaml": {
+      "bytes": 149,
+      "sha256": "27040727b3dd2d20dfb4b07248be51438647d8599b09ff05ede87fe41573fa2b"
+    },
+    "receipts/cognitive-final/inventory.json": {
+      "bytes": 1863,
+      "sha256": "752ab57c3945207e1d11ad86cdb035193f9cc47c5201d4c1a07929d1165604da"
+    },
+    "receipts/cognitive-final/inventory.log": {
+      "bytes": 45006,
+      "sha256": "c20d0ca8276687ad914199eb9fcb7f116e119f2f5080e1e3ef360caa821e7d93"
+    },
+    "receipts/coordination-maps/20261003-120722-79e82500/build.log": {
+      "bytes": 110,
+      "sha256": "369793dbfdf5262fb130217e6e9d9dad64e3f9ff8696ad438b3c18b9cbadfff9"
+    },
+    "receipts/coordination-maps/20261003-120722-79e82500/catalog.log": {
+      "bytes": 294786,
+      "sha256": "62eeca3df41a0dd9ead49691fcd51e618b6b2f3134d99f7ab5570831ce7ec474"
+    },
+    "receipts/coordination-maps/20261003-120722-79e82500/diff.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "receipts/coordination-maps/20261003-120722-79e82500/regression.json": {
+      "bytes": 12656,
+      "sha256": "832ab396ceb8734e2e4270078cd5ee85bfbd5644f950a8da32addf5f360a2a15"
+    },
+    "receipts/coordination-maps/20261003-120722-79e82500/revision.log": {
+      "bytes": 41,
+      "sha256": "fe26d92aac7881cb67c8477bd816c3fac5975005ac004520e70417ae27c8132b"
+    },
+    "receipts/coordination-maps/20261003-120722-79e82500/tests.log": {
+      "bytes": 1312,
+      "sha256": "17dfe94f3ee6b0a2c8c011895cc136caba79ec6b5763e8b2d5e7da3244748a35"
+    },
+    "receipts/coordination-maps/20261003-120722-79e82500/tests.xml": {
+      "bytes": 3882,
+      "sha256": "034ec326d1bb8f7dd896ae7d6325002410a0cfe2d2e926335dea25427b303b36"
+    },
+    "receipts/coordination/20261003-120645-19df6f31/build.log": {
+      "bytes": 2031,
+      "sha256": "da6e87cd6a9032fc7acc3099e8b972299a1e68a1cfffa5498642b7671e71ad4a"
+    },
+    "receipts/coordination/20261003-120645-19df6f31/catalog.log": {
+      "bytes": 294786,
+      "sha256": "62eeca3df41a0dd9ead49691fcd51e618b6b2f3134d99f7ab5570831ce7ec474"
+    },
+    "receipts/coordination/20261003-120645-19df6f31/diff.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "receipts/coordination/20261003-120645-19df6f31/java.log": {
+      "bytes": 2067,
+      "sha256": "e3f15979a01c69581d4a195e34d614eccc43961694704d24b1f947a8928f8329"
+    },
+    "receipts/coordination/20261003-120645-19df6f31/regression.json": {
+      "bytes": 17229,
+      "sha256": "cd5a3414f1c5141489ff7aae58822f571acc8393a633b3de993082ae32a7f5bc"
+    },
+    "receipts/coordination/20261003-120645-19df6f31/revision.log": {
+      "bytes": 41,
+      "sha256": "fe26d92aac7881cb67c8477bd816c3fac5975005ac004520e70417ae27c8132b"
+    },
+    "receipts/coordination/20261003-120645-19df6f31/tests.log": {
+      "bytes": 4637,
+      "sha256": "c3dc80304b47473d8ffd4865660c600f7d49ab0b1807424603d673cee608451e"
+    },
+    "receipts/coordination/20261003-120645-19df6f31/tests.xml": {
+      "bytes": 14087,
+      "sha256": "ca0fd687c6e6356d925b5eceb0c795ee4ffb77cc5cbc8870722183487e17cf9f"
+    },
+    "receipts/equivalence/results.json": {
+      "bytes": 419,
+      "sha256": "b820d2562e5bfdff669e9413a5bbe9eba2b99546924351073554b6356564b83c"
+    },
+    "receipts/exact-metrics.json": {
+      "bytes": 2597,
+      "sha256": "b4a98eda278c6801590e50752d159cd6558bab4d6c3b06d8c8f3a6b360cbb31b"
+    },
+    "receipts/inputs/sources.json": {
+      "bytes": 959,
+      "sha256": "88911aff9c7d2c6b6d11166f2700a0264eb2bd0e430770014849895558062917"
+    },
+    "receipts/lint/cbs_domain_contract_tests.log": {
+      "bytes": 228,
+      "sha256": "3a290a0a6adeef987613df060685a1e63ee9bd6c44df3baa2f6a0a3fc1b2af41"
+    },
+    "receipts/lint/compile_commands.json": {
+      "bytes": 2101,
+      "sha256": "0c63cecc2a68f85156d0039eeeeb84b3dc46ccd36d8b1104279cca424e13ea6a"
+    },
+    "receipts/lint/navigation_cbs_reservations.log": {
+      "bytes": 228,
+      "sha256": "3a290a0a6adeef987613df060685a1e63ee9bd6c44df3baa2f6a0a3fc1b2af41"
+    },
+    "receipts/lint/results.json": {
+      "bytes": 637,
+      "sha256": "97c5ab24433c243c62d248eea315997245fc0bef90b038a1a68414df34a88e7a"
+    },
+    "receipts/relocation/before.json": {
+      "bytes": 434,
+      "sha256": "663f3b138047d6afb3e8e2042b1f0494b2d2ca8c2b14773863459d629147eb4c"
+    },
+    "receipts/relocation/results.json": {
+      "bytes": 1118,
+      "sha256": "fce4bb9d903bbb81721857fad09f053b5e234a91297faf3be71b70664a88a0c4"
+    },
+    "receipts/timing/metrics-physical-catalogs-1-candidate.log": {
+      "bytes": 906,
+      "sha256": "e1c23735ac03d775476c40783758e1879a9c6e62681bb19bf4033a7a91329898"
+    },
+    "receipts/timing/metrics-physical-catalogs-1-reference.log": {
+      "bytes": 906,
+      "sha256": "27a86b6ef6739de8f424d8e4e6e8ae00a67e22dc8a263f7b85cbae7c4578dbc2"
+    },
+    "receipts/timing/metrics-physical-catalogs-1-reference_control.log": {
+      "bytes": 906,
+      "sha256": "5d2070abed3eb2df2a2db48f141f00e3891081d5a1cc77b7997211ffffc79a24"
+    },
+    "receipts/timing/metrics-physical-catalogs-2-candidate.log": {
+      "bytes": 906,
+      "sha256": "c1c86ae478c5592bbc6df4153b2bbe990d60200fa356d08000a3ad8b13d2cc55"
+    },
+    "receipts/timing/metrics-physical-catalogs-2-reference.log": {
+      "bytes": 906,
+      "sha256": "e3f672006ab8342158d36b0540144c6839548a05b60fd4aa68a5bcf96bdeb44e"
+    },
+    "receipts/timing/metrics-physical-catalogs-2-reference_control.log": {
+      "bytes": 906,
+      "sha256": "fc77496bf01c1b87c535b6592636ede8bc54c11935f335adc587ee456630b975"
+    },
+    "receipts/timing/metrics-physical-catalogs-3-candidate.log": {
+      "bytes": 906,
+      "sha256": "121e61b0db8a64bc485dfed8a68ff49ef1a9a43cbbff21fa691485494e0e907d"
+    },
+    "receipts/timing/metrics-physical-catalogs-3-reference.log": {
+      "bytes": 906,
+      "sha256": "8d3a0c5366c0596c3c485074683317af38f721c0d1c1e6ccef75b7c4a7268be0"
+    },
+    "receipts/timing/metrics-physical-catalogs-3-reference_control.log": {
+      "bytes": 905,
+      "sha256": "b49488fbd698f46e9a286f747abd8d5e60ecfd7c348c0f74990ee30df6e7c9b4"
+    },
+    "receipts/timing/metrics-physical-catalogs-4-candidate.log": {
+      "bytes": 906,
+      "sha256": "38a76237f4f28c2c3fd6751846bc0cb6dac63cb138ac1416f391a1543d7daa07"
+    },
+    "receipts/timing/metrics-physical-catalogs-4-reference.log": {
+      "bytes": 906,
+      "sha256": "162109108fd8407fcd1b537873f33515ed9030d6c84b4a15288fae758ab4f6e8"
+    },
+    "receipts/timing/metrics-physical-catalogs-4-reference_control.log": {
+      "bytes": 906,
+      "sha256": "7d0d7e15a5f10e130aa7adee95741a2b4e011fdc7e64b3fa5812f71ac5fb43c7"
+    },
+    "receipts/timing/metrics-physical-catalogs-5-candidate.log": {
+      "bytes": 906,
+      "sha256": "f6876fcc0b3b6022bab825efe308174f61ed1500a4699ccaf08b27e72634af7d"
+    },
+    "receipts/timing/metrics-physical-catalogs-5-reference.log": {
+      "bytes": 906,
+      "sha256": "05bee1b9ae7685f435adecb5103556e1d1e25bf61f05233cd85f4d144a13b67c"
+    },
+    "receipts/timing/metrics-physical-catalogs-5-reference_control.log": {
+      "bytes": 906,
+      "sha256": "9e77c008740db0e1addb24a39c8d186b9f7e9f7b6c5d57a07506fca68ff6b450"
+    },
+    "receipts/timing/metrics-physical-catalogs-6-candidate.log": {
+      "bytes": 905,
+      "sha256": "14f2c4891385713a4a52b32aed190e8b32251af43e1ff2a47e61b86cef16c7f1"
+    },
+    "receipts/timing/metrics-physical-catalogs-6-reference.log": {
+      "bytes": 906,
+      "sha256": "73fa3c5dad9ee3634971ec059cf76023920b3baf3dd47bbda5cbd8b01ca019f0"
+    },
+    "receipts/timing/metrics-physical-catalogs-6-reference_control.log": {
+      "bytes": 906,
+      "sha256": "94317f825bcbe63f40d5c2be1e0e3735731c4e8d33e676d21871a16d477ed794"
+    },
+    "receipts/timing/metrics-physical-catalogs-7-candidate.log": {
+      "bytes": 906,
+      "sha256": "bbc553ae11c56e731f8191636538a07af49eb1cfe4ac2fea6f7c70df0c535a73"
+    },
+    "receipts/timing/metrics-physical-catalogs-7-reference.log": {
+      "bytes": 906,
+      "sha256": "bbf132bf42fd155e633d7aecdcf95e2d957efca2f023433b8b4383519e9804ce"
+    },
+    "receipts/timing/metrics-physical-catalogs-7-reference_control.log": {
+      "bytes": 906,
+      "sha256": "7e69a79122df0365d8fb1df044b2e5cdbbee5d7ea0effb408ffc0aebeb10aee7"
+    },
+    "receipts/timing/metrics-physical-catalogs-8-candidate.log": {
+      "bytes": 906,
+      "sha256": "78556382b920585fba1d616d11af6116cbbc0a5fc7b807dc027660ea0e7d88ad"
+    },
+    "receipts/timing/metrics-physical-catalogs-8-reference.log": {
+      "bytes": 906,
+      "sha256": "18a9d9d831854686d369ab73d019b2df887bc4b32b1f286064ef8b330eb7740d"
+    },
+    "receipts/timing/metrics-physical-catalogs-8-reference_control.log": {
+      "bytes": 906,
+      "sha256": "c890b62b650fb8e55284e387537c6237ab07cda03cc8b55a4a283e289d794d52"
+    },
+    "receipts/timing/regression.json": {
+      "bytes": 58908,
+      "sha256": "78b67ee3826e7ad30fb3f8845bbea622ac4b9da8341639c822c1841a7dde7a4e"
+    },
+    "receipts/timing/warmup-physical-catalogs-1-candidate.log": {
+      "bytes": 906,
+      "sha256": "e06621c9d7ec4fd2327e1e220c00c566556fa4533ee8a96a489f34d6f79f8929"
+    },
+    "receipts/timing/warmup-physical-catalogs-1-reference.log": {
+      "bytes": 906,
+      "sha256": "4637568d08596bb7f6b275c2af3e687aaf5c1f9816eb728b5034952b5cfad479"
+    },
+    "receipts/windows-guards.json": {
+      "bytes": 685,
+      "sha256": "710ba6a34661d957904240520ad19f642c1f90353eef431b56f252ee42a60c5e"
+    },
+    "reference/binary.sha256": {
+      "bytes": 117,
+      "sha256": "78135b4f4f913a0d3f1cdfdbe3c30efce7556a37a1d0425e3d980f68e2d2fe44"
+    },
+    "reference/commit.txt": {
+      "bytes": 41,
+      "sha256": "ca8145165ee9c3c13c666ab228a499581c1edcd867c3916ebcde142969a332e5"
+    },
+    "reference/initial-candidate.o": {
+      "bytes": 242184,
+      "sha256": "16016cb922c223857dde62d26dbd6fd93a99c35c5a760d43efcee9ea6bde7b9b"
+    },
+    "reference/navigation_cbs_reservations.cpp": {
+      "bytes": 18194,
+      "sha256": "d54065e6cb438e2ea78f3cb0713ff78aa95aa84b1187e7b6c00634f28aa7aeaa"
+    },
+    "reference/rgn.cbs-catalog": {
+      "bytes": 761896,
+      "sha256": "13be0a2745d85997871c7c39c76174800961c9e7dd968013bceed02e42bba694"
+    },
+    "studio-raw/coordination-map-capacity/run-6_q4lv28/flight-offset-rings-0-False/report.json": {
+      "bytes": 34551,
+      "sha256": "8da53c744b39b1961f6f1e23a5faf1f68a7bae92206dce4a98ee242b814bbddc"
+    },
+    "studio-raw/coordination-map-capacity/run-6_q4lv28/flight-offset-rings-0-False/run.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "studio-raw/coordination-map-capacity/run-6_q4lv28/flight-offset-rings-0-False/scene.json": {
+      "bytes": 19923,
+      "sha256": "eb6609f95e921d3b361cf7097370972cd32404666a276f9e5e9c13dff97310c2"
+    },
+    "studio-raw/coordination-map-capacity/run-6_q4lv28/flight-offset-rings-0-True/report.json": {
+      "bytes": 34566,
+      "sha256": "cc4624bafad51def05891e0061333b486ed40e98cbb449f14c1746b50c0d874e"
+    },
+    "studio-raw/coordination-map-capacity/run-6_q4lv28/flight-offset-rings-0-True/run.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "studio-raw/coordination-map-capacity/run-6_q4lv28/flight-offset-rings-0-True/scene.json": {
+      "bytes": 19933,
+      "sha256": "ba74ef1805bae084789bd27d9318039cccb879e89f862f3adaf8d9f36ea14584"
+    },
+    "studio-raw/coordination-map-capacity/run-6_q4lv28/flight-offset-rings-1-False/report.json": {
+      "bytes": 34553,
+      "sha256": "7ccc7cbdd0c111a49146002bf06721733c9838e165bdec08a5d68a537008d308"
+    },
+    "studio-raw/coordination-map-capacity/run-6_q4lv28/flight-offset-rings-1-False/run.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "studio-raw/coordination-map-capacity/run-6_q4lv28/flight-offset-rings-1-False/scene.json": {
+      "bytes": 19923,
+      "sha256": "786e760c5b13babbc97c197b2787afada99f1720b47600cc85d4c5f87e51d8c2"
+    },
+    "studio-raw/coordination-map-capacity/run-6_q4lv28/flight-offset-rings-1-True/report.json": {
+      "bytes": 34565,
+      "sha256": "2e1beffa824f0f347863dbf2a172cec6ddfe4dca57606811ef5f15496080aca4"
+    },
+    "studio-raw/coordination-map-capacity/run-6_q4lv28/flight-offset-rings-1-True/run.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "studio-raw/coordination-map-capacity/run-6_q4lv28/flight-offset-rings-1-True/scene.json": {
+      "bytes": 19933,
+      "sha256": "30efcd7fc9079cb123e95dbceb86afc1c7c8b568c19533915f9abf95d0a01aac"
+    },
+    "studio-raw/coordination-map-capacity/run-6_q4lv28/flight-shaft-0-False/report.json": {
+      "bytes": 33018,
+      "sha256": "001c95dc768f194944558e5699c76299e94c2b8d4a50a4b530941df868928b96"
+    },
+    "studio-raw/coordination-map-capacity/run-6_q4lv28/flight-shaft-0-False/run.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "studio-raw/coordination-map-capacity/run-6_q4lv28/flight-shaft-0-False/scene.json": {
+      "bytes": 18396,
+      "sha256": "e95d794a8a0d76f176e8280d81a573e1d4b48532ce53e9b37fecee495727a4e4"
+    },
+    "studio-raw/coordination-map-capacity/run-6_q4lv28/flight-shaft-0-True/report.json": {
+      "bytes": 33014,
+      "sha256": "3e4e9db4c6ffd62dc513a867cee0f708881b2d60edaf9b2029d28152153307cd"
+    },
+    "studio-raw/coordination-map-capacity/run-6_q4lv28/flight-shaft-0-True/run.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "studio-raw/coordination-map-capacity/run-6_q4lv28/flight-shaft-0-True/scene.json": {
+      "bytes": 18396,
+      "sha256": "3f61af96128f045f9a25caab3b6eeda1a4299dce0235444ee3f16a775b6f21ae"
+    },
+    "studio-raw/coordination-map-capacity/run-6_q4lv28/flight-shaft-1-False/report.json": {
+      "bytes": 33017,
+      "sha256": "5f1812472d34b0b7e35cb60b1b85e008470e47a6ce3449ee6896d83203ec8e7c"
+    },
+    "studio-raw/coordination-map-capacity/run-6_q4lv28/flight-shaft-1-False/run.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "studio-raw/coordination-map-capacity/run-6_q4lv28/flight-shaft-1-False/scene.json": {
+      "bytes": 18396,
+      "sha256": "5d0520912e69e843a3a7d94ae4f2c9e23d5fc3497d5799ad7dbd142966f76d1a"
+    },
+    "studio-raw/coordination-map-capacity/run-6_q4lv28/flight-shaft-1-True/report.json": {
+      "bytes": 33013,
+      "sha256": "e5c87a917f6bb623eaedb3318b4e5b6744eedb1d4cf4cc3d9939822e0087275b"
+    },
+    "studio-raw/coordination-map-capacity/run-6_q4lv28/flight-shaft-1-True/run.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "studio-raw/coordination-map-capacity/run-6_q4lv28/flight-shaft-1-True/scene.json": {
+      "bytes": 18396,
+      "sha256": "5b28cc3ad64c88e6fbbec01d994dba48c58b343b9a846d12965fe5b2ac466d11"
+    },
+    "studio-raw/coordination-map-capacity/run-6_q4lv28/summary.json": {
+      "bytes": 4483,
+      "sha256": "13e8d7c72034e25b2278cede37315b8b540aab9b7fe4a04ce63d27900762a95a"
+    },
+    "studio-raw/coordination-maps-ground/run-gbh30uka/canyon-ledge-dstar-field-outbound/report.json": {
+      "bytes": 441979,
+      "sha256": "ab366e317b64c50e8c6bce8af1b8cc2a411f3182fb57d74a37eb87322c3dbb28"
+    },
+    "studio-raw/coordination-maps-ground/run-gbh30uka/canyon-ledge-dstar-field-outbound/run.log": {
+      "bytes": 33,
+      "sha256": "04077454b3062be72d487614fa482179f0966c5f272877bd7af3b9d16fc1e229"
+    },
+    "studio-raw/coordination-maps-ground/run-gbh30uka/canyon-ledge-dstar-field-outbound/scene.json": {
+      "bytes": 17921,
+      "sha256": "7cd44626eacdec66bd8d60f5cd63f0b28634fc9a05f8a63c096966ce239bbfd8"
+    },
+    "studio-raw/coordination-maps-ground/run-gbh30uka/canyon-ledge-dstar-field-outbound/summary.json": {
+      "bytes": 1035,
+      "sha256": "38c7d8e6252f676e40d35fe71997321ad0409e839736c7aa509a1a9eea039268"
+    },
+    "studio-raw/coordination-maps-ground/run-gbh30uka/canyon-ledge-dstar-field-return/report.json": {
+      "bytes": 424378,
+      "sha256": "0fd9aaccfcbd807a0b1542f3549ea7a51d3de845c40ddf3577e01569896c8576"
+    },
+    "studio-raw/coordination-maps-ground/run-gbh30uka/canyon-ledge-dstar-field-return/run.log": {
+      "bytes": 33,
+      "sha256": "04077454b3062be72d487614fa482179f0966c5f272877bd7af3b9d16fc1e229"
+    },
+    "studio-raw/coordination-maps-ground/run-gbh30uka/canyon-ledge-dstar-field-return/scene.json": {
+      "bytes": 17932,
+      "sha256": "97ef55c4d4de62a599104aedfcff1870a45e4e1f7020c23e404bb3d8610261c1"
+    },
+    "studio-raw/coordination-maps-ground/run-gbh30uka/canyon-ledge-dstar-field-return/summary.json": {
+      "bytes": 1015,
+      "sha256": "7468aef3b6050870f031681c2b78f2f20d4303941ac95862959e7abc54800be0"
+    },
+    "studio-raw/coordination-maps-ground/run-gbh30uka/canyon-ledge-lpa-field-outbound/report.json": {
+      "bytes": 441979,
+      "sha256": "702a327af981cf33b74be6de99da93e34b68b7474fddf1ce338a1eeee08bb3b5"
+    },
+    "studio-raw/coordination-maps-ground/run-gbh30uka/canyon-ledge-lpa-field-outbound/run.log": {
+      "bytes": 33,
+      "sha256": "04077454b3062be72d487614fa482179f0966c5f272877bd7af3b9d16fc1e229"
+    },
+    "studio-raw/coordination-maps-ground/run-gbh30uka/canyon-ledge-lpa-field-outbound/scene.json": {
+      "bytes": 17921,
+      "sha256": "3afa22a852b4ccb2e5d88e16daf40d948070ccb5d48807715c878f70f184e380"
+    },
+    "studio-raw/coordination-maps-ground/run-gbh30uka/canyon-ledge-lpa-field-outbound/summary.json": {
+      "bytes": 1033,
+      "sha256": "c025e578f0ce482219e4c6f64863c03ee3b5a1fa3d593e2a4bc3975fd0e0fe7c"
+    },
+    "studio-raw/coordination-maps-ground/run-gbh30uka/canyon-ledge-lpa-field-return/report.json": {
+      "bytes": 424381,
+      "sha256": "f12b33df59e0323c882c1359aa2028aec2a7074dc19b4ffc6e8fc9921c36bccc"
+    },
+    "studio-raw/coordination-maps-ground/run-gbh30uka/canyon-ledge-lpa-field-return/run.log": {
+      "bytes": 33,
+      "sha256": "04077454b3062be72d487614fa482179f0966c5f272877bd7af3b9d16fc1e229"
+    },
+    "studio-raw/coordination-maps-ground/run-gbh30uka/canyon-ledge-lpa-field-return/scene.json": {
+      "bytes": 17932,
+      "sha256": "10e62e4c86cfbc1d64893cd8f621b6c345fdca2a989c41ce781e765005b77413"
+    },
+    "studio-raw/coordination-maps-ground/run-gbh30uka/canyon-ledge-lpa-field-return/summary.json": {
+      "bytes": 1014,
+      "sha256": "beb6d144c8c649706665221ad204d707786cefb65ff202246dc13ac770aee459"
+    },
+    "studio-raw/coordination-maps-ground/run-gbh30uka/summary.json": {
+      "bytes": 9948,
+      "sha256": "f3180fcad826d21be241385ac678905cdfa2523bfb23ff47b166bb8d3c03b344"
+    },
+    "studio-raw/coordination-maps-ground/run-gbh30uka/warehouse-chicanes-dstar-field-outbound/report.json": {
+      "bytes": 496796,
+      "sha256": "fbf5fa5a34fe2efaa55943ccb7996f03fa261342048049a91f6281867ce366c5"
+    },
+    "studio-raw/coordination-maps-ground/run-gbh30uka/warehouse-chicanes-dstar-field-outbound/run.log": {
+      "bytes": 33,
+      "sha256": "04077454b3062be72d487614fa482179f0966c5f272877bd7af3b9d16fc1e229"
+    },
+    "studio-raw/coordination-maps-ground/run-gbh30uka/warehouse-chicanes-dstar-field-outbound/scene.json": {
+      "bytes": 19713,
+      "sha256": "dce4077b9dc9511fcb372c95f30ff41d81a80d15f1351c60fba7f55171929fa4"
+    },
+    "studio-raw/coordination-maps-ground/run-gbh30uka/warehouse-chicanes-dstar-field-outbound/summary.json": {
+      "bytes": 1042,
+      "sha256": "2a2f04bb0e34859f41138d7a182b9e23f6ce3511212267a4751275472cbdeefe"
+    },
+    "studio-raw/coordination-maps-ground/run-gbh30uka/warehouse-chicanes-dstar-field-return/report.json": {
+      "bytes": 436916,
+      "sha256": "fd96fc50e08a439ff47c94b81c703ab685079f4cf4d6d394b73acd2729593936"
+    },
+    "studio-raw/coordination-maps-ground/run-gbh30uka/warehouse-chicanes-dstar-field-return/run.log": {
+      "bytes": 33,
+      "sha256": "04077454b3062be72d487614fa482179f0966c5f272877bd7af3b9d16fc1e229"
+    },
+    "studio-raw/coordination-maps-ground/run-gbh30uka/warehouse-chicanes-dstar-field-return/scene.json": {
+      "bytes": 19724,
+      "sha256": "8da9a93493e29b84bf7eb855ca047892e362ee1a8a7905176694df89194ee6b2"
+    },
+    "studio-raw/coordination-maps-ground/run-gbh30uka/warehouse-chicanes-dstar-field-return/summary.json": {
+      "bytes": 1023,
+      "sha256": "fbe02b75613cee8b6c199a822c263cc563a1f0c80faac3ec80cebb6c50cd0881"
+    },
+    "studio-raw/coordination-maps-ground/run-gbh30uka/warehouse-chicanes-lpa-field-outbound/report.json": {
+      "bytes": 496797,
+      "sha256": "2aa2e6baa719c7d2cef48b3e7b826d9dea47383663f511464bef2581c270787f"
+    },
+    "studio-raw/coordination-maps-ground/run-gbh30uka/warehouse-chicanes-lpa-field-outbound/run.log": {
+      "bytes": 33,
+      "sha256": "04077454b3062be72d487614fa482179f0966c5f272877bd7af3b9d16fc1e229"
+    },
+    "studio-raw/coordination-maps-ground/run-gbh30uka/warehouse-chicanes-lpa-field-outbound/scene.json": {
+      "bytes": 19713,
+      "sha256": "34e29ac4b515a621aee03a533581c4ccbd900eed6af3d74885ebb4fdeab9a9a5"
+    },
+    "studio-raw/coordination-maps-ground/run-gbh30uka/warehouse-chicanes-lpa-field-outbound/summary.json": {
+      "bytes": 1040,
+      "sha256": "5202d356fc5f989367db43c84569a7d42dd63d647aec280df8c6e7bec894574a"
+    },
+    "studio-raw/coordination-maps-ground/run-gbh30uka/warehouse-chicanes-lpa-field-return/report.json": {
+      "bytes": 436918,
+      "sha256": "087027da0e3e1390d134f711f1d09a30ed0a556f2fac414d5e88f67bff340995"
+    },
+    "studio-raw/coordination-maps-ground/run-gbh30uka/warehouse-chicanes-lpa-field-return/run.log": {
+      "bytes": 33,
+      "sha256": "04077454b3062be72d487614fa482179f0966c5f272877bd7af3b9d16fc1e229"
+    },
+    "studio-raw/coordination-maps-ground/run-gbh30uka/warehouse-chicanes-lpa-field-return/scene.json": {
+      "bytes": 19724,
+      "sha256": "88c6f1b5d56206eb6d5f89eca98715e0681af9ab1b558f7be7697e161c5b702a"
+    },
+    "studio-raw/coordination-maps-ground/run-gbh30uka/warehouse-chicanes-lpa-field-return/summary.json": {
+      "bytes": 1023,
+      "sha256": "161024d0788f8530c905f986c82f4dd17dd0cf143d3f84214e9321a1199fe21e"
+    },
+    "studio-raw/coordination-maps-volume/run-ph8js1tv/flight-offset-rings-ordinary-outbound/report.json": {
+      "bytes": 321209,
+      "sha256": "e587dfbc48042e6335f24b49e33d4d8e661f1f13c2cb647c3bb5fd7b46c351a8"
+    },
+    "studio-raw/coordination-maps-volume/run-ph8js1tv/flight-offset-rings-ordinary-outbound/run.log": {
+      "bytes": 33,
+      "sha256": "04077454b3062be72d487614fa482179f0966c5f272877bd7af3b9d16fc1e229"
+    },
+    "studio-raw/coordination-maps-volume/run-ph8js1tv/flight-offset-rings-ordinary-outbound/scene.json": {
+      "bytes": 19928,
+      "sha256": "4b2d897de52e1c25e9a59b192f8455ca572f36438e685287afbd54fbc681eac0"
+    },
+    "studio-raw/coordination-maps-volume/run-ph8js1tv/flight-offset-rings-ordinary-outbound/summary.json": {
+      "bytes": 1040,
+      "sha256": "8c76318fc483c80828c802f7d25ba233ecff00d0a1f575d7da271a3d401e9124"
+    },
+    "studio-raw/coordination-maps-volume/run-ph8js1tv/flight-offset-rings-ordinary-return/report.json": {
+      "bytes": 311523,
+      "sha256": "57df6afc15d9357d53ba06d91559a9c5f51ede82f9e5d5b9f8f4431f8d2e87ef"
+    },
+    "studio-raw/coordination-maps-volume/run-ph8js1tv/flight-offset-rings-ordinary-return/run.log": {
+      "bytes": 33,
+      "sha256": "04077454b3062be72d487614fa482179f0966c5f272877bd7af3b9d16fc1e229"
+    },
+    "studio-raw/coordination-maps-volume/run-ph8js1tv/flight-offset-rings-ordinary-return/scene.json": {
+      "bytes": 19938,
+      "sha256": "e0c47968475138181f18d67b2651a9f1ea755bb9a6dc314ae2a509dddc2fee32"
+    },
+    "studio-raw/coordination-maps-volume/run-ph8js1tv/flight-offset-rings-ordinary-return/summary.json": {
+      "bytes": 1016,
+      "sha256": "6b60e71392f2c300051fb2265ce4020f71eb5ad489674ffa4fe863709c093823"
+    },
+    "studio-raw/coordination-maps-volume/run-ph8js1tv/flight-shaft-ordinary-outbound/report.json": {
+      "bytes": 265812,
+      "sha256": "56a753a547c9ce57b60b58876bdc6d3f7d388720631ae95e2ee1fff986149fc5"
+    },
+    "studio-raw/coordination-maps-volume/run-ph8js1tv/flight-shaft-ordinary-outbound/run.log": {
+      "bytes": 33,
+      "sha256": "04077454b3062be72d487614fa482179f0966c5f272877bd7af3b9d16fc1e229"
+    },
+    "studio-raw/coordination-maps-volume/run-ph8js1tv/flight-shaft-ordinary-outbound/scene.json": {
+      "bytes": 18401,
+      "sha256": "d89c536b083f462520792851c28419a1174dbbd3f376a5a16e3e9e7867eff1c3"
+    },
+    "studio-raw/coordination-maps-volume/run-ph8js1tv/flight-shaft-ordinary-outbound/summary.json": {
+      "bytes": 1034,
+      "sha256": "d98e3016396e675a1f1cc63ecae18a2d3fc5c8b61b5a38033b0f95a2007cf016"
+    },
+    "studio-raw/coordination-maps-volume/run-ph8js1tv/flight-shaft-ordinary-return/report.json": {
+      "bytes": 273466,
+      "sha256": "180d02b2c3a926421b71e29e8b6c22a0e077791fb702490953ba70f0bd74f392"
+    },
+    "studio-raw/coordination-maps-volume/run-ph8js1tv/flight-shaft-ordinary-return/run.log": {
+      "bytes": 33,
+      "sha256": "04077454b3062be72d487614fa482179f0966c5f272877bd7af3b9d16fc1e229"
+    },
+    "studio-raw/coordination-maps-volume/run-ph8js1tv/flight-shaft-ordinary-return/scene.json": {
+      "bytes": 18401,
+      "sha256": "6f6b5d0c8ba1d9ae6dceef65ef52bd33c89b259f265f7bb8cdf700c5447b7586"
+    },
+    "studio-raw/coordination-maps-volume/run-ph8js1tv/flight-shaft-ordinary-return/summary.json": {
+      "bytes": 1011,
+      "sha256": "c0e99ef0d080c43e43d67068469ca3be65351628d7f61f4c7263ad76a8c19c93"
+    },
+    "studio-raw/coordination-maps-volume/run-ph8js1tv/summary.json": {
+      "bytes": 4964,
+      "sha256": "92105cd63871635870a4a812203fa500cdbd22cd42e705c1ef180df227681810"
+    }
+  }
+}

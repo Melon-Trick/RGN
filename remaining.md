@@ -39,8 +39,12 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
 - [x] Extraire le certificat géométrique des extrémités CBS fixes : fenêtres de
   destination distinctes, témoins/ordre/contrôles conservés, kernel 12 ;
   préparation 97 → 86. [Preuves](test/benchmarks/reports/cbs-fixed-endpoints-20261003/README.md).
-- [ ] Poursuivre la préparation CBS native en phases de capture/admission et
-  services géométriques empruntés : complexité 86 après certificat d'extrémités.
+- [x] Séparer le contrôle d'occupation CBS de ses diagnostics : contrat statique,
+  implémentation physique et consommateur distincts ; préparation 86 → 68,
+  contrôles 8/3, ordre/marges/témoins/charges conservés.
+  [Preuves](test/benchmarks/reports/cbs-occupancy-contract-20261003/README.md).
+- [ ] Poursuivre la préparation CBS native en phases de capture/capacité et
+  services de conflits de paires empruntés : complexité 68 après occupation.
   Préserver ownership, verrou, budgets et callbacks ; A11 sous ARCH-001/PLAN-001.
 - [x] Isoler le rejeu Studio Volume coûteux et vérifier `coordination-maps`
   à deux workers : 6/6, Volume 176 s, refus antérieur 5/6 conservé à 240,02 s.

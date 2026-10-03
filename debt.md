@@ -31,7 +31,7 @@ fluidité, ni gain de performance.
 
 | Problème / limite | État et prochaine action | Preuve reproductible |
 | --- | --- | --- |
-| Orchestration physique CBS | Choix du conflit sous concept, borne commune ; moteur 39 → 22. Temps (3/13), admission (5/5), copie (3/1/4) et extrémités fixes (12) séparés ; préparation 125 → 86. Poursuivre capture/services avec ownership et budgets conservés | [Extrémités A11](test/benchmarks/reports/cbs-fixed-endpoints-20261003/README.md), [sortie](test/benchmarks/reports/cbs-output-payload-20261003/README.md), [contrats A10](test/benchmarks/reports/cbs-conflict-contract-20261003/README.md) |
+| Orchestration physique CBS | Choix du conflit sous concept, borne commune ; moteur 39 → 22. Temps, sortie, extrémités et occupation/diagnostics (8/3) séparés ; préparation 125 → 68. Poursuivre capture/paires avec ownership et budgets conservés | [Occupation A11](test/benchmarks/reports/cbs-occupancy-contract-20261003/README.md), [sortie](test/benchmarks/reports/cbs-output-payload-20261003/README.md), [contrats A10](test/benchmarks/reports/cbs-conflict-contract-20261003/README.md) |
 | Catalogues physiques Volume à 24 agents, aller/retour | `budgetExceeded` à 1 000 000 contrôles, 333/183 états admis. Renforcer les bornes/sélection des conflits à objectif et quotas constants. Ce refus ne prouve pas l'impossibilité du trajet | [Catalogue, scènes et essais rejetés](test/benchmarks/reports/cbs-occupancy-20261002/README.md) |
 | Foules locales Ground | Passage 23–25/64, trou 0/64, flux opposés 0/64 dans trois ordres : 18/27, y compris transformé. Trafic et réservations sont désactivés dans ces fixtures. Coordonner la progression persistante sans sacrifier les certificats | [Rejeu complet](tools/editor/tests/CROWD_MATRIX.md), [récupération](test/benchmarks/reports/crowd-tracking-recovery-20261001/README.md) |
 | Fluidité des formations | 20/28 : 8/8 arrivées ; retour Volume 28 : 104,65 s simulées et 980 494 contrôles. Réduire les arrêts et qualifier les capacités mixtes/tiers mobiles | [Formation 28](test/benchmarks/reports/formation-budget-20261002/README.md) |
@@ -218,15 +218,20 @@ contrats CBS/Recast et parité C++/C/Java validés.
 [Contrats et limites](test/benchmarks/reports/cbs-conflict-contract-20261003/README.md).
 La préparation compose maintenant temps (3/13), admission de sortie (5/5),
 scratch/copie (3/1/4) et certificat d'extrémités fixes (12), avec des contrats
-de valeur privés. Complexité 125 → 86. Rollback, contrôle final, refus des
+de valeur privés. Le contrôle d'occupation suit un concept statique distinct
+de son implémentation physique et des diagnostics (8/3). Complexité 125 → 68.
+Ordre des tiers/restrictions, marges et témoin précédent conservés ; contrôles
+substituables et dix-huit croisements transformés caractérisés.
+Rollback, contrôle final, refus des
 allocations scratch et ownership sont caractérisés ; absence de certificat
 d'extrémité distincte de la certification des trajectoires mobiles.
-A11 reste ouvert sur capture/admission/services, avec ownership,
+A11 reste ouvert sur capture/capacité, admission de recherche et services de paires, avec ownership,
 ordre des contrôles et budgets conservés.
 [Phase et caractérisation](test/benchmarks/reports/cbs-time-domain-20261003/README.md).
 [Admission de sortie](test/benchmarks/reports/cbs-output-admission-20261003/README.md).
 [Matérialisation](test/benchmarks/reports/cbs-output-payload-20261003/README.md).
 [Extrémités fixes](test/benchmarks/reports/cbs-fixed-endpoints-20261003/README.md).
+[Occupation et diagnostics](test/benchmarks/reports/cbs-occupancy-contract-20261003/README.md).
 [Sources et choix d'expériences](docs/cbs_scalability.md).
 
 Le consommateur Studio conserve aussi le témoin natif de conflit pour la boucle

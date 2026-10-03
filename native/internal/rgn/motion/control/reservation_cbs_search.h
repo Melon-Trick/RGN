@@ -1,5 +1,6 @@
 #pragma once
 #include <rgn/motion/control/reservation_cbs_conflict_selection.h>
+#include <rgn/motion/control/reservation_cbs_occupancy.h>
 #include <rgn/planning/coordination/cbs_frontier.h>
 #include <rgn/planning/core/query_failure.h>
 
@@ -17,10 +18,6 @@
 
 namespace rgn::coordination_detail {
 using CbsOption = motion_detail::ReservationDepartureOption;
-struct CbsFixedOccupancy {
-    std::size_t agent{};
-    CbsOption option;
-};
 // Constraints belong to the selected domain; the search only compares immutable keys.
 template <class State>
 struct CbsSearchNode {

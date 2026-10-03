@@ -1,4 +1,5 @@
 #include <rgn/motion/control/cbs/first_conflict.h>
+#include <rgn/motion/control/reservation_cbs_occupancy.h>
 #include <rgn/motion/control/reservation_cbs_option_domain.h>
 #include <rgn/motion/control/reservation_cbs_relative_domain.h>
 
@@ -17,6 +18,7 @@
 
 #include "cbs_conflict_selection_fixture.h"
 #include "cbs_fixed_endpoints_fixture.h"
+#include "cbs_occupancy_fixture.h"
 #include "cbs_output_admission_fixture.h"
 #include "cbs_output_payload_fixture.h"
 #include "cbs_time_domain_fixture.h"
@@ -321,6 +323,9 @@ int main() {
         cbs_test::fixedEndpointCertificates();
         cbs_test::fixedEndpointCapabilities();
         cbs_test::fixedEndpointPairAccounting();
+        cbs_test::occupancyDiagnostics();
+        cbs_test::occupancyOrderAndCharges();
+        cbs_test::physicalOccupancyCertificates();
         std::cout << "CBS domain guards and exact partition passed\n";
     } catch (const std::exception& e) {
         std::cerr << e.what() << '\n';

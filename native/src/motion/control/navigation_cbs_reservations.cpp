@@ -2,13 +2,16 @@
 #include <rgn/framework/memory/retained_memory_budget.h>
 #include <rgn/motion/control/cbs/first_conflict.h>
 #include <rgn/motion/control/cbs/fixed_endpoints.h>
+#include <rgn/motion/control/cbs/occupancy_admission.h>
 #include <rgn/motion/control/cbs/output_admission.h>
 #include <rgn/motion/control/cbs/output_payload.h>
+#include <rgn/motion/control/cbs/physical_occupancy.h>
 #include <rgn/motion/control/cbs/time_domain.h>
 #include <rgn/motion/control/navigation_reservation_cbs_settings.h>
 #include <rgn/motion/control/navigation_reservation_recovery.h>
 #include <rgn/motion/control/reservation_candidate_validation.h>
 #include <rgn/motion/control/reservation_cbs_control.h>
+#include <rgn/motion/control/reservation_cbs_occupancy.h>
 #include <rgn/motion/control/reservation_cbs_option_domain.h>
 #include <rgn/motion/control/reservation_cbs_relative_domain.h>
 #include <rgn/motion/control/reservation_cbs_scheduler.h>
@@ -165,12 +168,7 @@ NavigationReservationRecovery coordination_detail::ReservationCbsScheduler::prev
         for (const auto& route : routes)
             indices.emplace_back(route.schedule.points, memory, expand, indexIdentity++);
     }
-    struct Occupant {
-        std::uint64_t identity;
-        float radius;
-        Index trajectory;
-    };
-    std::pmr::vector<Occupant> obstacles(memory);
+    std::pmr::vector<coordination_detail::CbsIndexedOccupant> obstacles(memory);
     obstacles.reserve(thirdAgents);
     for (const auto& [identity, reservation] : table.reservations_)
         if (!std::ranges::binary_search(owners, identity))
@@ -184,6 +182,13 @@ NavigationReservationRecovery coordination_detail::ReservationCbsScheduler::prev
                            horizon,
                            true};
     };
+    const coordination_detail::CbsPhysicalOccupancy occupancy(
+        agents,
+        std::span<const coordination_detail::CbsIndexedOccupant>(obstacles),
+        recovery.trackingMargin,
+        indexed,
+        cachedConflict,
+        expand);
     const auto earliest = [&](std::size_t agentIndex,
                               std::optional<Option> after,
                               std::span<const coordination_detail::CbsFixedOccupancy> restrictions,
@@ -191,36 +196,8 @@ NavigationReservationRecovery coordination_detail::ReservationCbsScheduler::prev
                               std::optional<std::size_t> selectedRoute = std::nullopt) {
         const auto routes = agents.routes(agentIndex);
         const auto accept = [&](Option option) {
-            const auto& candidate = routes[option.route];
-            const auto selected = indexed(agentIndex, option);
-            for (const auto& obstacle : obstacles) {
-                const auto hit = cachedConflict(
-                    selected,
-                    {&obstacle.trajectory},
-                    static_cast<double>(candidate.execution.radius + recovery.trackingMargin)
-                        + static_cast<double>(obstacle.radius),
-                    expand);
-                if (hit) {
-                    ++metrics.conflictWitnesses;
-                    result.conflict = {ReservationStatus::conflict, obstacle.identity, *hit};
-                    return false;
-                }
-            }
-            for (const auto& fixed : restrictions) {
-                if (fixed.agent == agentIndex)
-                    continue;
-                const auto& route = agents.routes(fixed.agent)[fixed.option.route];
-                if (cachedConflict(
-                        selected,
-                        indexed(fixed.agent, fixed.option),
-                        static_cast<double>(candidate.execution.radius + recovery.trackingMargin)
-                            + static_cast<double>(route.execution.radius + recovery.trackingMargin),
-                        expand)) {
-                    ++metrics.conflictWitnesses;
-                    return false;
-                }
-            }
-            return true;
+            return coordination_detail::acceptCbsOccupancy(
+                occupancy, agentIndex, option, restrictions, metrics, result);
         };
         if (!after && minimum && (!selectedRoute || minimum->route == *selectedRoute)) {
             const auto& candidate = routes[minimum->route];
