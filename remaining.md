@@ -82,6 +82,12 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   régression 3 → 1 visite, 150 000 paires, CBS 11/18, coordination 35 et Java,
   dix scènes Studio et timing contrôlé. Aucun gain CPU annoncé.
   [Cinq catégories et limites](test/benchmarks/reports/cbs-joint-projections-20261003/README.md).
+- [x] Conserver le plancher admissible du parent avant admission CBS : helper
+  de calcul distinct, aucune allocation/oracle ajouté ; régression 3 → 2 visites,
+  ensembles imbriqués et optima finis, CBS 11/18, coordination 35 et Java.
+  Le retour à 12 passe de 183 261 à 172 570 contrôles ; aller +14, quota et
+  routes/coûts conservés, aucun 24 résolu ni gain CPU annoncé.
+  [Cinq catégories et compromis](test/benchmarks/reports/cbs-inherited-bound-20261004/README.md).
 - [ ] Résoudre les deux catalogues CBS Volume à 24 agents refusés à
   1 000 000 contrôles ; renforcer les bornes/sélection des conflits avec
   optimalité et quotas conservés ; [critères et sources](docs/cbs_scalability.md).
@@ -97,8 +103,11 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   équilibrées sont aussi rejetées. La relaxation fractionnaire conserve
   l'optimum fini mais fait échouer l'aller à 12 ; rejetée. Le rejet conjoint
   des projections est intégré : 739 510/183 261 contrôles sur les 12, routes,
-  coûts et mémoire identiques. Les huit refus à 24 restent ouverts ; mesurer
-  les baisses de bornes parent/enfant. Deux ordres d'égalité testés et rejetés :
+  coûts et mémoire identiques sur ce lot. Le plancher hérité réduit ensuite
+  le retour à 172 570 contrôles / 53 états, mémoire 2 988 384 octets ; aller
+  739 524 / 907, coût et routes conservés. Les baisses de bornes sont mesurées
+  (24/7 sur les 24), le helper est intégré. Les huit refus à 24 restent ouverts ;
+  mesurer les minima de paires répétés par masques de routes et leurs plafonds. Deux ordres d'égalité testés et rejetés :
   même optimum fini, surcoût à 12, aucun 24 résolu ; 36 égalités exactes
   sur le 24 aller, aucune sur le retour. [Diagnostic et contrats](test/benchmarks/reports/cbs-priority-experiments-20261004/README.md). [Mesures](test/benchmarks/reports/cbs-work-profile-20261003/README.md).
   [Essais rejetés](test/benchmarks/reports/cbs-impact-experiments-20261003/README.md).

@@ -123,8 +123,13 @@ leurs contrats ; les huit refus à 24 persistent. Aucun gain CPU annoncé.
 Les quatre diagnostics conservent toutes les métriques non temporelles :
 36 égalités borne/coût sur le 24 aller, aucune au retour. Deux ordres sous
 contrat partagé conservent chacun 512 optima/noPath finis, mais ajoutent du
-travail à 12 sans résoudre de 24 : rejetés. Mesurer les baisses de borne
-parent/enfant avant d’étudier un plancher hérité. [Preuves](test/benchmarks/reports/cbs-priority-experiments-20261004/README.md). [Preuves et limites](test/benchmarks/reports/cbs-joint-projections-20261003/README.md).
+travail à 12 sans résoudre de 24 : rejetés. Les baisses de borne sont mesurées
+(24/7 sur les 24). Le plancher hérité est intégré sous contrat de calcul pur,
+avant la file : 172 570 contrôles / 53 états au retour à 12, aller +14 ;
+routes/coûts exacts, mémoire 2 988 384 octets au retour. CBS 11/18, coordination
+35 et Java, dix replays, timing contrôlé ; aucun 24 résolu ni gain CPU annoncé.
+Mesurer la réutilisation des minima de paires par masques de routes et leurs
+plafonds avant d’ajouter un cache. [Qualification et limites](test/benchmarks/reports/cbs-inherited-bound-20261004/README.md). [Preuves](test/benchmarks/reports/cbs-priority-experiments-20261004/README.md). [Preuves et limites](test/benchmarks/reports/cbs-joint-projections-20261003/README.md).
 [Relaxation et refus](test/benchmarks/reports/cbs-fractional-bound-20261003/README.md).
 [Oracles et mesures](test/benchmarks/reports/cbs-wide-catalogs-20261003/README.md).
 [Contrats, mesures et refus](test/benchmarks/reports/cbs-cache-experiments-20261003/README.md).

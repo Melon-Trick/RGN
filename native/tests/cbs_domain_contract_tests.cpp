@@ -19,6 +19,7 @@
 #include "cbs_conflict_selection_fixture.h"
 #include "cbs_departure_fixture.h"
 #include "cbs_fixed_endpoints_fixture.h"
+#include "cbs_inherited_bound_fixture.h"
 #include "cbs_occupancy_fixture.h"
 #include "cbs_output_admission_fixture.h"
 #include "cbs_output_payload_fixture.h"
@@ -318,6 +319,8 @@ int main() {
         forecastIdentity();
         pairBound();
         cbs_test::boundAdmission();
+        cbs_test::inheritedLowerBoundContract();
+        cbs_test::inheritedLowerBoundSearch();
         cbs_test::selectionCertificates();
         cbs_test::conflictSelection();
         cbs_test::timeDomainAdmission();

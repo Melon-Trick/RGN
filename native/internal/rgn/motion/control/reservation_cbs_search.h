@@ -1,4 +1,5 @@
 #pragma once
+#include <rgn/motion/control/cbs/inherited_lower_bound.h>
 #include <rgn/motion/control/reservation_cbs_conflict_selection.h>
 #include <rgn/motion/control/reservation_cbs_departure.h>
 #include <rgn/motion/control/reservation_cbs_occupancy.h>
@@ -87,9 +88,13 @@ struct CbsSearchContext {
         }
     }
 };
-// lowerBound is deterministic for State+options, admissible, and equals the actual cost
-// on conflict-free leaves. These properties permit immutable-key deduplication and stopping
-// at the first goal without reopening previously admitted states.
+// The domain's lowerBound is deterministic for State+options, admissible, and equals
+// the actual cost on conflict-free leaves. Splits are disjoint exhaustive subsets
+// of the parent's feasible set; restartGeneral starts a fresh domain instead.
+// Search may inherit an admissible ancestor floor before insertion. Such priorities
+// can differ by path, but canonical State+options still have the same descendants.
+// Retaining one representative preserves their feasible leaves; admissible immutable
+// priorities and exact goal costs permit stopping at the first goal without reopening.
 template <class Domain, class Context>
 concept ReservationCbsDomain =
     requires(Domain& domain, Context& context, CbsSearchNode<typename Domain::State>& node) {
@@ -187,6 +192,8 @@ CbsSearchResult searchReservationCbs(Context& context, Domain& domain, const Sel
             if (child) {
                 if (!assignCbsLowerBound(context, domain, *child))
                     continue;
+                child->lowerBound =
+                    CbsInheritedLowerBound::combine(child->lowerBound, node->lowerBound);
                 if (!frontier.admit(child))
                     continue;
                 child->serial = context.admitted;
