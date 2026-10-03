@@ -107,7 +107,10 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   le retour à 172 570 contrôles / 53 états, mémoire 2 988 384 octets ; aller
   739 524 / 907, coût et routes conservés. Les baisses de bornes sont mesurées
   (24/7 sur les 24), le helper est intégré. Les huit refus à 24 restent ouverts ;
-  mesurer les minima de paires répétés par masques de routes et leurs plafonds. Deux ordres d'égalité testés et rejetés :
+  les minima répétés sont mesurés sur quatre originaux exacts. Cache partagé
+  rejeté : nouveau refus au quota de 251, certificats/oracles finis conservés.
+  Étudier une première lecture partagée en comptant chaque lecture réelle.
+  [Diagnostic et refus](test/benchmarks/reports/cbs-mask-cache-experiment-20261004/README.md). Deux ordres d'égalité testés et rejetés :
   même optimum fini, surcoût à 12, aucun 24 résolu ; 36 égalités exactes
   sur le 24 aller, aucune sur le retour. [Diagnostic et contrats](test/benchmarks/reports/cbs-priority-experiments-20261004/README.md). [Mesures](test/benchmarks/reports/cbs-work-profile-20261003/README.md).
   [Essais rejetés](test/benchmarks/reports/cbs-impact-experiments-20261003/README.md).
