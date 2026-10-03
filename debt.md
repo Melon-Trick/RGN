@@ -232,6 +232,12 @@ allocations scratch et ownership sont caractérisés ; absence de certificat
 d'extrémité distincte de la certification des trajectoires mobiles.
 A11 reste ouvert sur admission de recherche et services de paires, avec ownership,
 ordre des contrôles et budgets conservés.
+Le rejeu historique sur b89937cf passe 400/400 Linux x86_64, outillage et Java ;
+les quatre catalogues archivés conservent leurs arrivées/refus. L'objet CBS
+antérieur aux captures capacité/indices produit exactement les mêmes métriques
+sur ces quatre cas. Cela ne remplace pas l'audit global ; les deux refus à 24
+et les écarts antérieurs avec Windows ARM64 restent suivis avec REG-002.
+[Rejeu et isolation des captures](test/benchmarks/reports/historical-replay-20261003/README.md).
 [Phase et caractérisation](test/benchmarks/reports/cbs-time-domain-20261003/README.md).
 [Admission de sortie](test/benchmarks/reports/cbs-output-admission-20261003/README.md).
 [Matérialisation](test/benchmarks/reports/cbs-output-payload-20261003/README.md).
@@ -356,11 +362,22 @@ ont dépassé les gardes (`world-state`, `bounded-wall-pressure-64`, streaming
 Une divergence d'environ 9 % des horloges Windows/WSL a été observée hors moteur :
 ne pas soustraire CPU/écoulé pour attribuer une attente ni appliquer une correction empirique.
 
-Linux a conservé 137/140 dans le lot spatial : attente `clock_nanosleep`,
-compteurs scheduler, timeout headless/Python. Les reprises ciblées 5/5 et Java
-ne remplacent pas une campagne globale. Qualifier environnement/horloge,
-conserver refus et contrôles, puis rejouer le périmètre pertinent sans relances
+Linux ARM64 a conservé 137/140 dans le lot spatial : attente `clock_nanosleep`,
+compteurs scheduler, timeout headless/Python. La reprise globale du 3 octobre
+qualifie b89937cf sur Linux x86_64 Clang 22 Release : 379/379 fonctionnels,
+21/21 benchmarks dans le même CTest, 142 tests d'outillage exécutés / trois
+ignorés et Java/publication locale. Les 396 anciens tests sont conservés,
+timeouts identiques ; scheduler, headless, post-traitement et saut Studio passent.
+Cette configuration est qualifiée, sans établir la cause de l'ancien refus
+ARM64 ni des variations d'horloge. Les quatre catalogues Studio archivés
+conservent leurs statuts, sélections et coûts ; préparation +24 octets par route
+et sept contrôles de moins sur l'aller à 12 face à Windows restent à expliquer.
+Une substitution isolée de l'objet CBS 859b4569 reproduit exactement toutes les
+métriques actuelles : écarts antérieurs aux deux dernières captures, pas une
+régression de celles-ci ni une qualification complète interplateformes.
+Qualifier environnement/horloge, conserver refus et contrôles ; pas de relances
 jusqu'au vert. `inconclusive` reste bloquant.
+[Rejeu complet, sources et contre-exemples](test/benchmarks/reports/historical-replay-20261003/README.md),
 [Horloges](test/benchmarks/reports/stream-diagnostic-20260914/README.md),
 [refus Linux](test/benchmarks/reports/spatial-api-20260921/README.md),
 [protocole](tools/test/NATIVE_REGRESSION.md).

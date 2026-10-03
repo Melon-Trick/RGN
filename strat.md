@@ -75,6 +75,15 @@ Les limites de ressources des comparatifs sont décimales exactes ; l'égalité
 fonctionnelle conserve le texte brut, les politiques de timing restent
 séparées. [Contrat de précision](test/benchmarks/reports/resource-integer-guard-20261003/README.md).
 
+Les anciens lots sont rejoués sur b89937cf : 400/400 CTest Linux x86_64
+(379 fonctionnels, 21 benchmarks), outillage et Java/publication locale passent.
+Les 396 anciens tests et leurs timeouts sont conservés. Les quatre catalogues
+archivés vérifient deux arrivées à 12 et deux refus à 24 ; l'objet CBS antérieur
+aux captures reproduit exactement les métriques actuelles. Les écarts face à
+Windows ARM64 et la cause des anomalies d'horloge restent sous REG-002 ; aucune
+conformité architecturale globale déduite des passes.
+[Qualification historique actuelle](test/benchmarks/reports/historical-replay-20261003/README.md).
+
 Point de reprise PLAN-001 : découper la préparation CBS (A11), puis traiter les
 catalogues CBS Volume à 24 agents, recherche bornée
 et sélection des conflits. Conserver les anciens seuils et l'objectif exact ;

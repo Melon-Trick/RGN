@@ -184,7 +184,14 @@ chronologique. Les succès historiques restent dans leurs rapports versionnés.
 - [ ] Appliquer le [mandat permanent de revue](CODE_REVIEW.md) (ARCH-001) : corriger l'architecture des lots actifs, cartographier les contrats/dépendances du projet entier, migrer par tranches validées et automatiser les gardes. Document rédigé le 29 septembre ; conformité globale non démontrée.
 - [ ] Terminer les frontières Studio restantes (autres responsabilités de session et consommateurs de commandes), puis vérifier chaque famille de fonctionnalités. Composition de reconstruction, admission des agents, commandes de sélection/édition découplées d’Application, contrôleurs de viewport, backend graphique propriétaire, caméra et recettes de rendu, jobs de préparation, construction de navigation, chargement/édition de scène, publication corporelle, contrôle coopératif technique et étapes d’exécution Engine sont désormais séparés et validés ; ne pas les réimplémenter. Les autres responsabilités de session et l’audit global restent ouverts. [Carte des frameworks et helpers](docs/frameworks.md).
 - [ ] Poursuivre les extractions de stratégies identifiées par l'[audit transversal](docs/algorithm_strategies.md) : partitions Ground, orchestration des frames Studio et unités des modèles physiques. Conserver contrats partagés, IDs C/Java, budgets, persistance et validations comportementales ; steering, courbes, optimiseurs, dispositions de formation et dispatch de recherche sont désormais séparés.
-- [ ] Confirmer la validation Linux globale après les anomalies WSL, y compris le correctif du saut de l'éditeur : dernier lot ciblé 5/5 et Java réussi ; le refus antérieur 137/140 reste sous REG-002. Ubuntu a depuis redémarré pour ces tests ciblés ; ils ne remplacent pas la campagne complète. [Preuves](test/benchmarks/reports/postprocess-api-20260921/README.md).
+- [x] Rejouer les anciens lots sur Linux x86_64 Clang 22 Release : build complet,
+  379/379 fonctionnels (dont saut Studio), 21/21 benchmarks, 142 tests d'outillage
+  exécutés / trois ignorés et Java/publication locale réussis. Les 396 anciens
+  tests et leurs timeouts sont conservés ; quatre tests ajoutés, 400/400 actuels.
+  Les deux catalogues à 12 arrivent ; les deux refus à 24 restent au million.
+  Ce périmètre ferme la reprise globale Linux, pas les anomalies d'horloge,
+  l'ancien ARM64 137/140 ou les autres configurations sous REG-002.
+  [Rejeu, comparaison et limites](test/benchmarks/reports/historical-replay-20261003/README.md).
 - [ ] Auditer les chemins de production qui reconstruiraient encore tout le monde ou un Engine par requête ; garder le monolithique comme oracle de test.
 - [ ] Finir l'audit des valeurs de politique : budgets, subdivisions, réparations, coutures, batches et tolérances configurables ; laisser locales les constantes mathématiques et de format.
 - [x] Rendre le contrôle numérique indépendant du formatage sans modifier les

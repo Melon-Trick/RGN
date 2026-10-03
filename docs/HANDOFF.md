@@ -4,9 +4,16 @@ Passation du **3 octobre 2026**. RGN compile sous Clang 22 Release ; SDK
 installé C++/C/plugin et contrats de frontière validés dans le lot de migration.
 La projection continue commune corrige les deux arrivées Recast à 1 800 pas
 et l'escalier transformé : quatre replays originaux et neuf variantes passent.
-Le build complet, **375/375 fonctionnels Linux**, Java FFM/Javadoc/publication
-et la campagne séparée **21/21 benchmarks** passent. GCC 13 compile seulement
-l'objet contrôleur modifié, sans qualification globale GCC.
+Le rejeu historique sur b89937cf passe le build complet et **400/400 CTest Linux
+x86_64** : 379 fonctionnels, 21 benchmarks dans la même campagne ; les 396 anciens
+tests sont conservés avec leurs timeouts. Outillage : 142 exécutés / trois
+ignorés ; Java FFM/Javadoc/publication locale passent. Les deux catalogues
+archivés à 12 arrivent ; les deux cas à 24 restent au million de contrôles,
+333/183 états. Une substitution isolée de l'objet CBS antérieur aux deux
+captures reproduit exactement leurs métriques ; les écarts avec Windows ARM64
+restent à expliquer, sans qualification globale d'architecture ou d'horloge.
+[Rejeu complet actuel et limites](../test/benchmarks/reports/historical-replay-20261003/README.md).
+GCC 13 compile seulement l'objet contrôleur modifié, sans qualification globale GCC.
 [Projection, contre-exemples et rejeux](../test/benchmarks/reports/motion-continuous-projection-20261002/README.md).
 Le comparatif antérieur s'arrête sur sa référence à 369/373 ; son résultat
 20/21 (streaming 363,485 ms > 320) reste conservé. Le contrôle numérique
