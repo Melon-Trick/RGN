@@ -29,10 +29,10 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
 - [ ] Découper la préparation CBS native en phases de capture/admission,
   services empruntés et publication : complexité cognitive mesurée 125.
   Préserver ownership, verrou, budgets et callbacks ; A11 sous ARCH-001/PLAN-001.
-- [ ] Isoler le rejeu Studio Volume coûteux et vérifier `coordination-maps`
-  à deux workers : 6/6 isolé, refus parallèle 5/6 conservé à 240,02 s.
-  Garder scènes, quotas et timeout inchangés (REG-002/EDIT-001).
-  [Preuves](test/benchmarks/reports/cbs-conflict-contract-20261003/README.md).
+- [x] Isoler le rejeu Studio Volume coûteux et vérifier `coordination-maps`
+  à deux workers : 6/6, Volume 176 s, refus antérieur 5/6 conservé à 240,02 s.
+  Scènes, commandes, quotas et timeout inchangés (REG-002/EDIT-001).
+  [Preuves](test/benchmarks/reports/studio-volume-isolation-20261003/README.md).
 - [ ] Résoudre les deux catalogues CBS Volume à 24 agents refusés à
   1 000 000 contrôles ; renforcer les bornes/sélection des conflits avec
   optimalité et quotas conservés. Les deux cas à 12 passent. La fusion des

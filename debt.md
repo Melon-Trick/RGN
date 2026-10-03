@@ -297,9 +297,13 @@ distincte, 21/21 contrats de benchmark ; Java FFM/publication passent également
 Le lot de contrats CBS compare huit catalogues physiques : 41 métriques exactes
 conservées, huit rondes et contrôles de référence conformes au garde 10 % / 5 ms
 (médiane native +4,27 %, dispersion visible). Studio final passe 6/6 isolé ; le
-rejeu à deux workers conserve 5/6 et le timeout Volume à 240,02 s. Isoler ce
-test coûteux puis vérifier le scope parallèle, sans relever sa limite.
+rejeu à deux workers conserve 5/6 et le timeout Volume à 240,02 s.
 [Mesures, sorties et refus](test/benchmarks/reports/cbs-conflict-contract-20261003/README.md).
+Depuis, le scope à deux workers passe 6/6 avec le seul rejeu Volume `RUN_SERIAL`
+(176 s) ; commandes, quotas et délai 240 s identiques. Les autres tests gardent
+leurs workers parallèles. Cela qualifie cet ordonnancement, sans prouver un
+temps universel ni corriger les anomalies d'horloge historiques.
+[Isolation et métadonnées comparées](test/benchmarks/reports/studio-volume-isolation-20261003/README.md).
 Le comparatif antérieur s'arrête sur sa référence à 369/373 (ancien contrôle
 numérique, deux replays Recast, escalier retour) ; aucune mesure comparée
 du candidat n'est qualifiée. Son résultat 20/21, streaming

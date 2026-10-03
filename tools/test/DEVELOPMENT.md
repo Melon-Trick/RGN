@@ -88,6 +88,10 @@ rejoue aussi les places occupées avec le catalogue CBS et les alternatives auto
 Huit contrôles distincts exigent le refus `budgetExceeded` des graphes fins Volume
 au plafond original de 65 536 nœuds ; ils ne constituent pas huit arrivées.
 Le mode ordinaire est explicite, sans fallback ni changement de résolution/budget.
+Le rejeu Volume utilise `RUN_SERIAL` dans CTest : il ne chevauche pas les autres
+tests, même avec `--jobs 2`. Son timeout reste 240 s ; les autres contrats du
+scope peuvent conserver leurs workers parallèles. Cette isolation évite de
+confondre contention de validation et faisabilité simulée.
 Les six contrats CTest ne certifient ni les contacts hôtes ni les catalogues à 24.
 
 `cbs-bounds` vérifie rapidement les bornes, caches, partitions, les oracles

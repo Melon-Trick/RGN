@@ -43,6 +43,10 @@ les contrats de domaine et de sélection. MAPF topologique conserve ses propres
 sémantiques. Moteur 39 → 22 ; préparation native encore à 125, à découper par
 phases sous le contrat de transaction existant, sans changer les budgets.
 [Décision et preuves](test/benchmarks/reports/cbs-conflict-contract-20261003/README.md).
+Les replays Studio Volume coûteux s'exécutent seuls dans CTest, tout en
+conservant les autres workers du scope : ressources de validation explicites,
+sans augmenter les timeouts ni réduire la charge. `coordination-maps` passe
+6/6 à deux workers ; [preuve](test/benchmarks/reports/studio-volume-isolation-20261003/README.md).
 
 Point de reprise PLAN-001 : découper la préparation CBS (A11), puis traiter les
 catalogues CBS Volume à 24 agents, recherche bornée

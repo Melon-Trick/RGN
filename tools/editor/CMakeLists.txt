@@ -609,6 +609,9 @@ if(Python3_Interpreter_FOUND)
         "${CMAKE_CURRENT_BINARY_DIR}/coordination-map-capacity")
     set_tests_properties(rgn.editor-coordination-maps-ground rgn.editor-coordination-maps-volume
         PROPERTIES LABELS "editor;navigation;reservations;regression" TIMEOUT 240)
+    # Volume's bounded native replay needs an isolated worker; concurrent formation
+    # replay can exhaust its wall deadline without changing simulation feasibility.
+    set_tests_properties(rgn.editor-coordination-maps-volume PROPERTIES RUN_SERIAL TRUE)
     set_tests_properties(rgn.editor-coordination-map-contracts PROPERTIES
         LABELS "editor;contracts" TIMEOUT 30)
     set_tests_properties(rgn.editor-coordination-map-capacity PROPERTIES
