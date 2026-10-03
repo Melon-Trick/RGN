@@ -1,5 +1,5 @@
 #pragma once
-#include <rgn/motion/control/reservation_departure_options.h>
+#include <rgn/motion/control/reservation_cbs_conflict_selection.h>
 #include <rgn/planning/coordination/cbs_frontier.h>
 #include <rgn/planning/core/query_failure.h>
 
@@ -123,11 +123,25 @@ struct CbsNodeGreater {
                                               : a->serial > b->serial;
     }
 };
+// Common admission of the domain's estimate, for roots and children alike. The domain
+// owns admissibility; this boundary rejects absent, nonfinite or sub-objective estimates
+// before the frontier can retain a node. No allocation or policy selection belongs here.
+template <class Context, class Domain, class Node>
+bool assignCbsLowerBound(Context& context, Domain& domain, Node& node) {
+    const auto bound = domain.lowerBound(context, node);
+    if (!bound)
+        return false;
+    if (!std::isfinite(*bound) || *bound < node.cost)
+        throw query_detail::QueryFailure(PathStatus::budgetExceeded);
+    node.lowerBound = *bound;
+    return true;
+}
 // The single best-first loop owns admission, deduplication, tie ordering and result selection.
 // Both domains provide lower-bound optima and disjoint exhaustive conflict partitions.
-template <class Context, class Domain>
+template <class Context, class Domain, class Selector>
     requires ReservationCbsDomain<Domain, Context>
-CbsSearchResult searchReservationCbs(Context& context, Domain& domain) {
+             && ReservationCbsConflictSelector<Selector, Context>
+CbsSearchResult searchReservationCbs(Context& context, Domain& domain, const Selector& selector) {
     using Node = CbsSearchNode<typename Domain::State>;
     CbsSearchResult result(context.memory);
     CbsFrontier<std::shared_ptr<Node>,
@@ -146,25 +160,15 @@ CbsSearchResult searchReservationCbs(Context& context, Domain& domain) {
     }
     context.assignCost(*root);
     domain.initialize(context, *root);
-    const auto initialBound = domain.lowerBound(context, *root);
-    if (!initialBound)
+    if (!assignCbsLowerBound(context, domain, *root))
         return result;
-    if (!std::isfinite(*initialBound) || *initialBound < root->cost)
-        throw query_detail::QueryFailure(PathStatus::budgetExceeded);
-    root->lowerBound = *initialBound;
     frontier.admit(root);
     frontier.push(std::move(root));
     while (!frontier.empty()) {
         context.expand();
         auto node = frontier.pop();
         context.validate(node->options);
-        std::optional<std::pair<std::size_t, std::size_t>> conflict;
-        for (std::size_t a = 0; a < context.count && !conflict; ++a)
-            for (std::size_t b = a + 1; b < context.count; ++b)
-                if (context.conflict(a, node->options[a], b, node->options[b])) {
-                    conflict = {a, b};
-                    break;
-                }
+        const auto conflict = selector.select(context, node->options);
         if (!conflict) {
             result.status = CbsSearchStatus::success;
             result.options = node->options;
@@ -178,12 +182,8 @@ CbsSearchResult searchReservationCbs(Context& context, Domain& domain) {
         }
         for (auto& child : branches.children)
             if (child) {
-                const auto bound = domain.lowerBound(context, *child);
-                if (!bound)
+                if (!assignCbsLowerBound(context, domain, *child))
                     continue;
-                if (!std::isfinite(*bound) || *bound < child->cost)
-                    throw query_detail::QueryFailure(PathStatus::budgetExceeded);
-                child->lowerBound = *bound;
                 if (!frontier.admit(child))
                     continue;
                 child->serial = context.admitted;

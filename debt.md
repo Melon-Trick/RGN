@@ -31,6 +31,7 @@ fluidité, ni gain de performance.
 
 | Problème / limite | État et prochaine action | Preuve reproductible |
 | --- | --- | --- |
+| Orchestration physique CBS | Choix du conflit derrière un concept statique, borne commune ; moteur 39 → 22, sélection 6 et admission 3. Préparation `preview` encore à 125 : extraire capture/admission/services/publication avec ownership et budgets conservés | [Contrats et inventaire A10/A11](test/benchmarks/reports/cbs-conflict-contract-20261003/README.md) |
 | Catalogues physiques Volume à 24 agents, aller/retour | `budgetExceeded` à 1 000 000 contrôles, 333/183 états admis. Renforcer les bornes/sélection des conflits à objectif et quotas constants. Ce refus ne prouve pas l'impossibilité du trajet | [Catalogue, scènes et essais rejetés](test/benchmarks/reports/cbs-occupancy-20261002/README.md) |
 | Foules locales Ground | Passage 23–25/64, trou 0/64, flux opposés 0/64 dans trois ordres : 18/27, y compris transformé. Trafic et réservations sont désactivés dans ces fixtures. Coordonner la progression persistante sans sacrifier les certificats | [Rejeu complet](tools/editor/tests/CROWD_MATRIX.md), [récupération](test/benchmarks/reports/crowd-tracking-recovery-20261001/README.md) |
 | Fluidité des formations | 20/28 : 8/8 arrivées ; retour Volume 28 : 104,65 s simulées et 980 494 contrôles. Réduire les arrêts et qualifier les capacités mixtes/tiers mobiles | [Formation 28](test/benchmarks/reports/formation-budget-20261002/README.md) |
@@ -210,6 +211,13 @@ tolérance élargie ni copie d'algorithme.
 [Reproduction et rejeu complet Java](test/benchmarks/reports/java-formation-endpoint-20261002/README.md).
 Ce lot ne clôt pas la revue globale. [Preuves et limites](test/benchmarks/reports/rgn-identity-20261002/README.md).
 
+La recherche CBS ne choisit plus elle-même son conflit : concept statique,
+implémentation sans état et composition explicite, avec validation commune des
+bornes racine/enfants. Moteur 39 → 22, 128 substitutions et optimum indépendant,
+contrats CBS/Recast et parité C++/C/Java validés. La préparation native demeure
+à 125 ; A11 précise les phases, ownership et budgets à préserver lors de son
+extraction. [Contrats et limites](test/benchmarks/reports/cbs-conflict-contract-20261003/README.md).
+
 Le consommateur Studio conserve aussi le témoin natif de conflit pour la boucle
 commune d'affectations, avec refus de capacité distinct et remise à zéro des
 réservations initiales à chaque tentative. Contrats publics et stratégies restent
@@ -286,6 +294,12 @@ sur 11 tests d'infrastructure faute de Ninja local.
 Le lot projection passe 375/375 contrats fonctionnels Linux et, dans une campagne
 distincte, 21/21 contrats de benchmark ; Java FFM/publication passent également.
 [Campagnes et périmètre](test/benchmarks/reports/motion-continuous-projection-20261002/README.md).
+Le lot de contrats CBS compare huit catalogues physiques : 41 métriques exactes
+conservées, huit rondes et contrôles de référence conformes au garde 10 % / 5 ms
+(médiane native +4,27 %, dispersion visible). Studio final passe 6/6 isolé ; le
+rejeu à deux workers conserve 5/6 et le timeout Volume à 240,02 s. Isoler ce
+test coûteux puis vérifier le scope parallèle, sans relever sa limite.
+[Mesures, sorties et refus](test/benchmarks/reports/cbs-conflict-contract-20261003/README.md).
 Le comparatif antérieur s'arrête sur sa référence à 369/373 (ancien contrôle
 numérique, deux replays Recast, escalier retour) ; aucune mesure comparée
 du candidat n'est qualifiée. Son résultat 20/21, streaming

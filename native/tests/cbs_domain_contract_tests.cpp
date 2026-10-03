@@ -1,3 +1,4 @@
+#include <rgn/motion/control/cbs/first_conflict.h>
 #include <rgn/motion/control/reservation_cbs_option_domain.h>
 #include <rgn/motion/control/reservation_cbs_relative_domain.h>
 
@@ -14,6 +15,7 @@
 #include <stdexcept>
 #include <vector>
 
+#include "cbs_conflict_selection_fixture.h"
 #include "rgn/motion/control/navigation_reservation_catalog.h"
 #include "rgn/motion/control/navigation_reservation_recovery.h"
 #include "rgn/motion/control/reservation_candidate_view.h"
@@ -100,7 +102,7 @@ void finiteObjective() {
     ReservationCbsOptionDomain domain;
     bool rejected = false;
     try {
-        static_cast<void>(searchReservationCbs(context, domain));
+        static_cast<void>(searchReservationCbs(context, domain, FirstReservationConflict{}));
     } catch (const query_detail::QueryFailure& e) {
         rejected = e.status == PathStatus::budgetExceeded;
     }
@@ -303,6 +305,9 @@ int main() {
         catalogEligibility();
         forecastIdentity();
         pairBound();
+        cbs_test::boundAdmission();
+        cbs_test::selectionCertificates();
+        cbs_test::conflictSelection();
         std::cout << "CBS domain guards and exact partition passed\n";
     } catch (const std::exception& e) {
         std::cerr << e.what() << '\n';

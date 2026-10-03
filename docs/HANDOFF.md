@@ -26,6 +26,15 @@ coordination 35/35 avec Java/publication, benchmarks séparés 21/21. Ce lot ne
 réannonce pas les 375 tests précédents comme une campagne globale actuelle.
 [Cartes, avant/après et limites](../test/benchmarks/reports/studio-coordination-maps-20261003/README.md).
 Les quatre chantiers PLAN-001 restent **partiels**.
+CBS physique : choix de conflit sous contrat statique, borne commune,
+complexité moteur 39 → 22 ; contrats CBS ciblés 10/10, élargis/Recast 17/17,
+parité 35/35 et Java/publication validés. La préparation native reste à 125 :
+prochaine extraction A11, ownership/verrou/budgets conservés, puis reprise
+des catalogues à 24. Le comparatif des huit catalogues conserve 41 métriques
+exactes et respecte les gardes existants. Studio final : 6/6 isolé, mais 5/6
+à deux workers avec timeout Volume à 240,02 s ; isoler ce test coûteux dans
+CTest avant de qualifier ce scope parallèle.
+[Contrats et limites](../test/benchmarks/reports/cbs-conflict-contract-20261003/README.md).
 
 ## Lecture et source de vérité
 
@@ -61,7 +70,7 @@ simulées**, avec des arrêts. Ces ensembles mesurent des propriétés différen
 [Dernières preuves](../test/benchmarks/reports/cbs-occupancy-20261002/README.md).
 
 Priorité de travail : PLAN-001 un chantier à la fois, seul ; architecture appliquée
-dans chaque lot. Point technique laissé ouvert : renforcer les bornes et le
+dans chaque lot. Extraire d'abord les phases de préparation CBS (A11), puis renforcer les bornes et le
 choix des conflits CBS à 24, en conservant optimalité et budgets. La fusion des
 branchements a été rejetée et restaurée ; ne pas la réintégrer sans nouvelle preuve.
 Les autres défauts (streaming, Surface, physique, lint, mémoire) restent dans le

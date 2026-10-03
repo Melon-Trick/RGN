@@ -93,7 +93,7 @@ ne prétend pas déduire toute la sémantique du projet d'une recherche textuell
 | Ground/Surface/Volume, requêtes et inspection | Providers et adaptateurs séparés. Garder leurs sémantiques de domaine derrière les contrats communs. |
 | Modèles physiques | Contrat polymorphe et registre retenu déjà disponibles. Véhicule et six degrés de liberté cohabitent encore dans `navigation_motion_model.cpp` : séparation physique des unités à poursuivre, sans second registre. |
 | LPA* inverse / D* Lite | Corrigé le 1er octobre : politiques dans leurs fichiers, derrière `SearchPolicy` et un catalogue immuable. Le moteur de réparation commun reste partagé. Bellman–Ford en lots suit le même contrat de préparation. |
-| CBS | Orchestration, recherche de conflits et recherche de paires déjà séparées. Les stratégies futures doivent préserver les mêmes contraintes et budgets. |
+| CBS | Domaines, prédicats et recherche partagés ; choix de conflit physique sous concept statique et admission de borne commune. Moteur 39 → 22 ; préparation native à 125 encore à découper (A11). Les stratégies futures doivent préserver les mêmes contraintes et budgets. |
 | Formations | Dispositions extraites dans le catalogue ci-dessus ; dimensions, quotas, corps et affectation restent partagés. L'énumération de Murty est isolée dans `formation/alternatives.cpp` et réutilise le matcher hongrois ; Engine et Studio conservent l'admission physique. |
 | Construction Ground | Le wrapper sélectionne watershed/monotone/layers ; l'implémentation des partitions reste regroupée dans le backend dérivé de Recast. Prévoir un contrat de partition séparé avant d'étendre cette famille ; préserver provenance et tests externes. |
 | Objets Studio | `scene_object.cpp` regroupe rampe, escaliers, échelle, colonne, pont et boîtes. Extraire les générateurs derrière un contrat géométrique, garder transformations et validation communes. |
@@ -141,6 +141,19 @@ La préférence de distance aux bords reste distincte de la certification dure.
 Validation ciblée : `python tools/test/development.py --scope post-processing`.
 
 ### Prédicats de collision CBS
+
+Le choix du conflit physique a son contrat privé `ReservationCbsConflictSelector`
+dans `motion/control/reservation_cbs_conflict_selection.h`. La politique sans
+état `cbs/first_conflict.h` conserve l'ordre historique des participants ;
+`ReservationCbsScheduler` la compose explicitement. `searchReservationCbs`
+ne connaît ni cette implémentation ni son ordre : il partage admission, budgets,
+objectif et partitions des domaines relatif/général. Les appels sont statiques,
+les options empruntées, les certificats produits par le prédicat commun.
+Le contrat exige une paire certifiée ou l'absence certifiée de tout conflit,
+sans mutation des options. Toute future politique vit dans sa propre unité ;
+un futur mode public exige encore identités/configurations C++/C/Java/Studio.
+Les conflits topologiques MAPF gardent leur sémantique distincte de mouvements,
+portails et holds ; partager la frontière CBS n'unifie pas ces deux domaines.
 
 Le contexte commun remplace son prédicat par `withConflict` sans dupliquer la
 recherche. Le domaine général conserve les premiers contacts absolus ; le domaine

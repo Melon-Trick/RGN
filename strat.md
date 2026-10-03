@@ -36,7 +36,16 @@ Douze scènes coordonnées passent ; huit grands graphes fins Volume restent
 refusés au quota. Un mode ordinaire explicitement choisi ne qualifie pas la
 capacité du graphe fin. [Preuves](test/benchmarks/reports/studio-coordination-maps-20261003/README.md).
 
-Point de reprise PLAN-001 : catalogues CBS Volume à 24 agents, recherche bornée
+La sélection CBS physique est composée explicitement derrière un concept
+statique : aucune allocation de callback ou dispatch virtuel dans le choix.
+L'admission des bornes racine/enfants est commune ; le moteur ne connaît que
+les contrats de domaine et de sélection. MAPF topologique conserve ses propres
+sémantiques. Moteur 39 → 22 ; préparation native encore à 125, à découper par
+phases sous le contrat de transaction existant, sans changer les budgets.
+[Décision et preuves](test/benchmarks/reports/cbs-conflict-contract-20261003/README.md).
+
+Point de reprise PLAN-001 : découper la préparation CBS (A11), puis traiter les
+catalogues CBS Volume à 24 agents, recherche bornée
 et sélection des conflits. Conserver les anciens seuils et l'objectif exact ;
 une expérience à budget augmenté reste un diagnostic distinct. Puis traiter
 les blocages de foule et les autres limites des quatre lots selon le suivi actif.

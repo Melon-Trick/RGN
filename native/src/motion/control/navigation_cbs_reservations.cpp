@@ -1,5 +1,6 @@
 #include <rgn/framework/memory/budget_memory_resource.h>
 #include <rgn/framework/memory/retained_memory_budget.h>
+#include <rgn/motion/control/cbs/first_conflict.h>
 #include <rgn/motion/control/navigation_reservation_cbs_settings.h>
 #include <rgn/motion/control/navigation_reservation_recovery.h>
 #include <rgn/motion/control/reservation_candidate_validation.h>
@@ -343,6 +344,7 @@ NavigationReservationRecovery coordination_detail::ReservationCbsScheduler::prev
                                                   expand,
                                                   validateNode};
     coordination_detail::CbsSearchResult solved(memory);
+    const coordination_detail::FirstReservationConflict conflictSelection;
     if (coordination_detail::ReservationDelayBands::supported(
             agents, delaySteps, quantum, horizon, stamp.seconds, expand)) {
         coordination_detail::ReservationCbsRelativeDomain domain(agents, delaySteps, memory);
@@ -383,7 +385,8 @@ NavigationReservationRecovery coordination_detail::ReservationCbsScheduler::prev
                 };
                 return relativeConflicts.conflict(a, first, b, second, witness, expand, enrich);
             });
-        solved = coordination_detail::searchReservationCbs(relativeContext, domain);
+        solved =
+            coordination_detail::searchReservationCbs(relativeContext, domain, conflictSelection);
     } else
         solved.status = coordination_detail::CbsSearchStatus::restartGeneral;
     if (solved.status == coordination_detail::CbsSearchStatus::restartGeneral) {
@@ -391,7 +394,7 @@ NavigationReservationRecovery coordination_detail::ReservationCbsScheduler::prev
         // recorded peak, work and node admissions remain; forbidden reclamation disables
         // host eviction callbacks under participant locks, not ordinary deallocation.
         coordination_detail::ReservationCbsOptionDomain domain;
-        solved = coordination_detail::searchReservationCbs(context, domain);
+        solved = coordination_detail::searchReservationCbs(context, domain, conflictSelection);
     }
     if (solved.status != coordination_detail::CbsSearchStatus::success) {
         result.status = PathStatus::noPath;
