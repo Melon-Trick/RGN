@@ -73,6 +73,10 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   à deux workers : 6/6, Volume 176 s, refus antérieur 5/6 conservé à 240,02 s.
   Scènes, commandes, quotas et timeout inchangés (REG-002/EDIT-001).
   [Preuves](test/benchmarks/reports/studio-volume-isolation-20261003/README.md).
+- [x] Étendre l'oracle exhaustif aux catalogues à trois/quatre routes :
+  512 cas, optimum exact ou `noPath`, kernel physique partagé ; CMake et
+  scopes CBS raccordés, 11/11 contrats ciblés.
+  [Preuves et limites](test/benchmarks/reports/cbs-wide-catalogs-20261003/README.md).
 - [ ] Résoudre les deux catalogues CBS Volume à 24 agents refusés à
   1 000 000 contrôles ; renforcer les bornes/sélection des conflits avec
   optimalité et quotas conservés ; [critères et sources](docs/cbs_scalability.md).
@@ -84,11 +88,14 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   contre-exemples et ressources conservés. Partition par conflit et caches
   associatifs aussi rejetés : douze replays, contrats finis, quatre diagnostics
   exacts ; 936 clés relatives provoquent 5 884 évictions sur le 24 aller.
-  Examiner leurs collisions de hash avant un autre rangement ; huit refus
+  Aucune collision du hash complet sur les clés observées ; les partitions
+  équilibrées sont aussi rejetées. Comparer une relaxation fractionnaire des
+  coûts de paires sous contrat partagé ; huit refus
   à 24 restent ouverts. [Mesures](test/benchmarks/reports/cbs-work-profile-20261003/README.md).
   [Essais rejetés](test/benchmarks/reports/cbs-impact-experiments-20261003/README.md).
   [Parcours et complétions](test/benchmarks/reports/cbs-completion-experiments-20261003/README.md).
   [Partitions et caches](test/benchmarks/reports/cbs-cache-experiments-20261003/README.md).
+  [Oracles larges et distributions exactes](test/benchmarks/reports/cbs-wide-catalogs-20261003/README.md).
   Les deux cas à 12 passent. La fusion des
   branchements a été essayée puis rejetée, sans intégration.
   [Scènes, résultats et prototype](test/benchmarks/reports/cbs-occupancy-20261002/README.md).

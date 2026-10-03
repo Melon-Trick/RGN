@@ -60,6 +60,16 @@ physiques ; ce n'est pas un simple changement de sélection.
    [Mesures, contrats et contre-exemples](../test/benchmarks/reports/cbs-cache-experiments-20261003/README.md).
    Une classification à un départ ne prouve pas l’incompatibilité d’une route
    pour les départs futurs ; conserver toutes les alternatives dans les branches.
+   Partitions équilibrées ensuite rejetées ; aucun hash complet commun aux
+   clés observées. Un oracle retenu à trois/quatre routes couvre 512 catalogues
+   finis, distincts des grands replays Studio.
+   [Contrats et hashes natifs](../test/benchmarks/reports/cbs-wide-catalogs-20261003/README.md).
+7. Comparer une relaxation fractionnaire des coûts de paires. Une combinaison
+   pondérée de contraintes de paires ne peut charger un agent au-delà d’une
+   unité ; conserver le plancher historique, la certification physique et
+   des additions conservatrices. Solver et adaptation physique séparés,
+   scratch PMR et chaque sonde sous les quotas communs ; optimum fini indépendant
+   et refus à chaque admission avant les replays originaux.
 
 Chaque stratégie sélectionnable a sa propre unité, contrat explicite et
 composition centrale. Moteur, budgets, objectif et géométrie restent partagés.

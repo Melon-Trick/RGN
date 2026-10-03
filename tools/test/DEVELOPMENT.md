@@ -96,6 +96,10 @@ Les six contrats CTest ne certifient ni les contacts hôtes ni les catalogues à
 
 `cbs-bounds` vérifie rapidement les bornes, caches, partitions, les oracles
 exhaustifs d'optimalité et les anciennes exécutions CBS Studio, ainsi que les
+catalogues à trois/quatre routes par agent : 256 cas par largeur, comparés
+aux 3 375/8 000 affectations physiques et départs possibles, avec optimum exact
+ou refus `noPath` sur les catalogues finis fournis. Ce garde ne qualifie pas
+les catalogues Studio à 24 ni tous les chemins géométriques. Il conserve les
 contrats de sélection substituable, d'admission temporelle (alignement,
 débordements, vues fixe/catalogue, ordre des knots et annulation) et de sortie
 (étendue, leases locale/partagée, refus/rollback sans rappel hôte, ownership du

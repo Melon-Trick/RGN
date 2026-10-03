@@ -118,8 +118,12 @@ contrats finis et contre-exemples conservés.
 Partition par conflit et caches associatifs sont rejetés : douze replays,
 contrats finis et quatre diagnostics exacts conservés.
 [Preuves](../test/benchmarks/reports/cbs-cache-experiments-20261003/README.md).
-Examiner les collisions de hash des clés observées : 936 clés relatives,
-5 884 évictions sur le 24 aller ; optimalité et budgets conservés. La fusion des
+Le nouvel oracle à trois/quatre routes passe : 512 catalogues finis,
+11/11 contrats CBS ; partitions équilibrées rejetées et 5 782 hashes exacts,
+sans collision complète observée. Comparer une relaxation fractionnaire des
+coûts de paires avec optimalité et budgets conservés.
+[Preuves](../test/benchmarks/reports/cbs-wide-catalogs-20261003/README.md).
+La fusion des
 branchements a été rejetée et restaurée ; ne pas la réintégrer sans nouvelle preuve.
 Les autres défauts (streaming, Surface, physique, lint, mémoire) restent dans le
 suivi actif, sans promesse de « zéro bug ».
