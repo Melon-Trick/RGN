@@ -107,8 +107,13 @@ conformité architecturale globale déduite des passes.
 Point de reprise PLAN-001 : les parcours temporels et complétions sont rejetés,
 sans 24 résolu et avec surcoûts ou nouveau refus à 12.
 [Contre-exemples](test/benchmarks/reports/cbs-completion-experiments-20261003/README.md).
-Après la partition par classes de conflit, mesurer les hits/misses/évictions
-des caches avant un autre choix de stratégie. Garder les anciens seuils et l'objectif exact ;
+Partition par conflit et caches associatifs sont rejetés : plus de travail
+sur les 12, aucun 24 résolu ; les sondages supplémentaires restent chargés.
+Quatre diagnostics reproduisent exactement les originaux ; 936 clés relatives
+provoquent 5 884 évictions sur le 24 aller. Examiner les collisions de hash
+observées avant de changer le rangement direct.
+[Contrats, mesures et refus](test/benchmarks/reports/cbs-cache-experiments-20261003/README.md).
+Garder les anciens seuils et l'objectif exact ;
 une expérience à budget augmenté reste un diagnostic distinct. Puis traiter
 les blocages de foule et les autres limites des quatre lots selon le suivi actif.
 

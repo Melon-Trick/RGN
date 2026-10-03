@@ -1,0 +1,19 @@
+{
+  "experiments": 3,
+  "original_replays": 12,
+  "successful_replays": 6,
+  "quota_refusals": 6,
+  "diagnostic_original_replays": 4,
+  "diagnostic_all_non_timing_metrics_exact": true,
+  "route_partition_cases": 3584,
+  "route_partition_plans": 7168,
+  "placement_cases": 6528,
+  "cache_result_comparisons": 20160,
+  "physical_contact_comparisons_per_cache": 76368,
+  "all_rejected": true,
+  "integrated_native_changes": false,
+  "live_artifacts_and_sources_unchanged": true,
+  "performance_qualification": false,
+  "global_qualification": false,
+  "next_action": "inspect observed key hash aliasing before changing cache hashing"
+}

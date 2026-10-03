@@ -81,11 +81,14 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   rejetés : aucun 24 résolu, surcoût ou nouvelle régression à 12. Comparer
   le balayage temporel exact au parcours des indices sous contrat partagé.
   Ces parcours et trois complétions sont aussi rejetés : vingt replays,
-  contre-exemples et ressources conservés. Mesurer les évictions/réutilisations
-  des caches après l’essai de partitions par conflit ; huit refus
+  contre-exemples et ressources conservés. Partition par conflit et caches
+  associatifs aussi rejetés : douze replays, contrats finis, quatre diagnostics
+  exacts ; 936 clés relatives provoquent 5 884 évictions sur le 24 aller.
+  Examiner leurs collisions de hash avant un autre rangement ; huit refus
   à 24 restent ouverts. [Mesures](test/benchmarks/reports/cbs-work-profile-20261003/README.md).
   [Essais rejetés](test/benchmarks/reports/cbs-impact-experiments-20261003/README.md).
   [Parcours et complétions](test/benchmarks/reports/cbs-completion-experiments-20261003/README.md).
+  [Partitions et caches](test/benchmarks/reports/cbs-cache-experiments-20261003/README.md).
   Les deux cas à 12 passent. La fusion des
   branchements a été essayée puis rejetée, sans intégration.
   [Scènes, résultats et prototype](test/benchmarks/reports/cbs-occupancy-20261002/README.md).

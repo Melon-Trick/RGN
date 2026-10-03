@@ -115,8 +115,11 @@ ou nouveau refus à 12. [Preuves](../test/benchmarks/reports/cbs-impact-experime
 Parcours temporels et trois complétions sont aussi rejetés : vingt replays,
 contrats finis et contre-exemples conservés.
 [Preuves](../test/benchmarks/reports/cbs-completion-experiments-20261003/README.md).
-Après la partition par classes de conflit, mesurer les hits/misses/évictions
-des caches, avec optimalité et budgets conservés. La fusion des
+Partition par conflit et caches associatifs sont rejetés : douze replays,
+contrats finis et quatre diagnostics exacts conservés.
+[Preuves](../test/benchmarks/reports/cbs-cache-experiments-20261003/README.md).
+Examiner les collisions de hash des clés observées : 936 clés relatives,
+5 884 évictions sur le 24 aller ; optimalité et budgets conservés. La fusion des
 branchements a été rejetée et restaurée ; ne pas la réintégrer sans nouvelle preuve.
 Les autres défauts (streaming, Surface, physique, lint, mémoire) restent dans le
 suivi actif, sans promesse de « zéro bug ».

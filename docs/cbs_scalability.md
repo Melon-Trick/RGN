@@ -51,8 +51,13 @@ physiques ; ce n'est pas un simple changement de sélection.
    Ces deux parcours et trois complétions sont ensuite rejetés : surcoût,
    absence d’effet ou nouveau refus à 12, aucun 24 résolu.
    [Vingt replays et contrats indépendants](../test/benchmarks/reports/cbs-completion-experiments-20261003/README.md).
-6. Évaluer les partitions disjointes par classe de conflit, puis mesurer les
-   hits/misses/évictions des caches avant de modifier leur réutilisation.
+6. Partition par classe de conflit et caches associatifs évalués puis rejetés :
+   douze replays, contrats finis, plus de travail sur les 12, aucun 24 résolu.
+   Quatre diagnostics de cache reproduisent exactement les métriques natives :
+   936 clés relatives mais 5 884 évictions sur le 24 aller. Examiner les collisions
+   de hash observées avant de modifier le rangement direct ; chaque sondage
+   supplémentaire compte dans le quota.
+   [Mesures, contrats et contre-exemples](../test/benchmarks/reports/cbs-cache-experiments-20261003/README.md).
    Une classification à un départ ne prouve pas l’incompatibilité d’une route
    pour les départs futurs ; conserver toutes les alternatives dans les branches.
 
