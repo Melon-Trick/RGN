@@ -129,6 +129,18 @@ python tools/editor/headless.py --all
 
 ## Valider sans reconstruire tout le projet
 
+La copie WSL du 3 octobre est `/tmp/rgn-validation-20261003`, build Clang 22
+Release `build/Linux/clang-dev`, source `c738208c`. Un cache local ignoré
+`build/rgn-validation-20261003.tar.gz` conserve sources et build avec timestamps ;
+son hash et son inventaire vérifiés sont dans
+`build/rgn-validation-20261003-cache.json`. S'il faut le restaurer, conserver
+exactement ce chemin Linux et vérifier le HEAD/configuration avant campagne.
+Les rapports historiques et sorties Gradle sont exclus du cache : les preuves
+versionnées restent dans le dépôt. Les binaires de référence sont aussi retenus
+localement sous `build/rgn-cbs-reference-303b88e3` et
+`build/rgn-cbs-preview-reference-a91a4d0c`. Ces caches facilitent la reprise ;
+ils ne qualifient aucun scénario supplémentaire.
+
 Sur l'arbre Windows existant, depuis la racine :
 
 ```sh
