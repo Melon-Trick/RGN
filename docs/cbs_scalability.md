@@ -48,6 +48,13 @@ physiques ; ce n'est pas un simple changement de sélection.
    sous contrat de premier contact, avec cache et quadratic continus partagés.
    Garder waits/holds, identités, annulation et charges ; ne pas substituer
    un témoin tardif dans un cache promettant le premier contact.
+   Ces deux parcours et trois complétions sont ensuite rejetés : surcoût,
+   absence d’effet ou nouveau refus à 12, aucun 24 résolu.
+   [Vingt replays et contrats indépendants](../test/benchmarks/reports/cbs-completion-experiments-20261003/README.md).
+6. Évaluer les partitions disjointes par classe de conflit, puis mesurer les
+   hits/misses/évictions des caches avant de modifier leur réutilisation.
+   Une classification à un départ ne prouve pas l’incompatibilité d’une route
+   pour les départs futurs ; conserver toutes les alternatives dans les branches.
 
 Chaque stratégie sélectionnable a sa propre unité, contrat explicite et
 composition centrale. Moteur, budgets, objectif et géométrie restent partagés.

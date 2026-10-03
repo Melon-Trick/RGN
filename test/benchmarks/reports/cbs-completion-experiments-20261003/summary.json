@@ -1,0 +1,18 @@
+{
+  "source_commit": "8a8e49ee49ebac454af445d1e8c08fc3d8cbf50d",
+  "experiments": 5,
+  "original_replays": 20,
+  "successful_replays": 9,
+  "quota_refusals": 11,
+  "geometric_first_contact_comparisons_each": 3474,
+  "floor_completion_domains": 384,
+  "floor_completion_assignments": 98304,
+  "weighted_csp_domains": 2496,
+  "weighted_csp_assignments": 202176,
+  "all_rejected": true,
+  "integrated_native_changes": false,
+  "live_artifacts_and_sources_unchanged": true,
+  "performance_qualification": false,
+  "global_qualification": false,
+  "next_action": "compare conflict-class route partitions behind a shared contract"
+}

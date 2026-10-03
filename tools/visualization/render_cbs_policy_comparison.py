@@ -40,12 +40,16 @@ def render(experiments, output):
                           f"{summary['catalog']['expansions']:,}\n"
                           f"{summary['arrived']} arrivées",
                           ha='center', va='bottom', fontsize=9)
-    figure.suptitle('CBS · essais isolés à objectif et quotas conservés', fontsize=17)
-    figure.text(.5, .935, 'Linux · Clang 22 Release · CPU · comptes natifs, sans verdict temporel',
+    height_pixels = figure.get_figheight() * 140
+    figure.suptitle('CBS · essais isolés à objectif et quotas conservés', fontsize=17,
+                   y=1 - 10 / height_pixels, va='top')
+    figure.text(.5, 1 - 55 / height_pixels,
+                'Linux · Clang 22 Release · CPU · comptes natifs, sans verdict temporel',
                 ha='center', fontsize=10)
     figure.text(.5, .028, 'Bleu : arrivée vérifiée · rouge : refus au quota · échelle commune',
                 ha='center', fontsize=10)
-    figure.subplots_adjust(top=.88, bottom=.1, left=.11, right=.98, hspace=.32, wspace=.36)
+    figure.subplots_adjust(top=1 - 105 / height_pixels, bottom=.1,
+                           left=.11, right=.98, hspace=.32, wspace=.36)
     for index, experiment in enumerate(experiments):
         box = axes[index, 0].get_position()
         figure.text(.024, box.y0 + box.height / 2, experiment['name'], rotation=90,

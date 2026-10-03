@@ -104,9 +104,11 @@ Windows ARM64 et la cause des anomalies d'horloge restent sous REG-002 ; aucune
 conformité architecturale globale déduite des passes.
 [Qualification historique actuelle](test/benchmarks/reports/historical-replay-20261003/README.md).
 
-Point de reprise PLAN-001 : comparer le balayage temporel exact au parcours
-des indices sous un contrat de premier contact partagé, avec cache et kernel
-continu conservés. Garder les anciens seuils et l'objectif exact ;
+Point de reprise PLAN-001 : les parcours temporels et complétions sont rejetés,
+sans 24 résolu et avec surcoûts ou nouveau refus à 12.
+[Contre-exemples](test/benchmarks/reports/cbs-completion-experiments-20261003/README.md).
+Après la partition par classes de conflit, mesurer les hits/misses/évictions
+des caches avant un autre choix de stratégie. Garder les anciens seuils et l'objectif exact ;
 une expérience à budget augmenté reste un diagnostic distinct. Puis traiter
 les blocages de foule et les autres limites des quatre lots selon le suivi actif.
 
