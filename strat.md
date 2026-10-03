@@ -114,8 +114,11 @@ provoquent 5 884 évictions sur le 24 aller. Les hashes natifs ne révèlent auc
 collision complète sur les clés observées ; le mélange par champ ne justifie
 pas de modification. Les partitions équilibrées sont aussi rejetées.
 Un oracle retenu à trois/quatre routes ajoute 512 catalogues finis,
-11/11 contrats CBS passent. Comparer une relaxation fractionnaire des coûts
-de paires sous contrat, avec plancher historique et ressources communes.
+11/11 contrats CBS passent. Relaxation fractionnaire rejetée : oracle fini
+conforme, mais nouveau refus à 12 ; solver distinct, plancher et quotas conservés.
+Comparer un rejet conservateur utilisant conjointement les projections
+géométriques déjà stockées, avec feuilles exactes et aucun stockage ajouté.
+[Relaxation et refus](test/benchmarks/reports/cbs-fractional-bound-20261003/README.md).
 [Oracles et mesures](test/benchmarks/reports/cbs-wide-catalogs-20261003/README.md).
 [Contrats, mesures et refus](test/benchmarks/reports/cbs-cache-experiments-20261003/README.md).
 Garder les anciens seuils et l'objectif exact ;

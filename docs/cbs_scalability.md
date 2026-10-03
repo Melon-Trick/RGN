@@ -70,6 +70,12 @@ physiques ; ce n'est pas un simple changement de sélection.
    des additions conservatrices. Solver et adaptation physique séparés,
    scratch PMR et chaque sonde sous les quotas communs ; optimum fini indépendant
    et refus à chaque admission avant les replays originaux.
+   Essai rejeté : optimum fini conforme, mais nouveau refus à 12 et aucun 24
+   résolu. [Algèbre, physique et ressources](../test/benchmarks/reports/cbs-fractional-bound-20261003/README.md).
+8. Comparer le rejet conjoint des projections spatiales déjà stockées : normes
+   conservatives de transformation, arrondis externes, feuilles exactes et
+   stockage inchangé. Une baisse de visites ne suffit pas ; replay varié,
+   contrats historiques et timing contrôlé avant toute intégration.
 
 Chaque stratégie sélectionnable a sa propre unité, contrat explicite et
 composition centrale. Moteur, budgets, objectif et géométrie restent partagés.

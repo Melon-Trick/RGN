@@ -89,13 +89,15 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   associatifs aussi rejetés : douze replays, contrats finis, quatre diagnostics
   exacts ; 936 clés relatives provoquent 5 884 évictions sur le 24 aller.
   Aucune collision du hash complet sur les clés observées ; les partitions
-  équilibrées sont aussi rejetées. Comparer une relaxation fractionnaire des
-  coûts de paires sous contrat partagé ; huit refus
+  équilibrées sont aussi rejetées. La relaxation fractionnaire conserve
+  l'optimum fini mais fait échouer l'aller à 12 ; rejetée. Comparer le rejet
+  conservateur des projections géométriques déjà stockées ; huit refus
   à 24 restent ouverts. [Mesures](test/benchmarks/reports/cbs-work-profile-20261003/README.md).
   [Essais rejetés](test/benchmarks/reports/cbs-impact-experiments-20261003/README.md).
   [Parcours et complétions](test/benchmarks/reports/cbs-completion-experiments-20261003/README.md).
   [Partitions et caches](test/benchmarks/reports/cbs-cache-experiments-20261003/README.md).
   [Oracles larges et distributions exactes](test/benchmarks/reports/cbs-wide-catalogs-20261003/README.md).
+  [Relaxation et ressources](test/benchmarks/reports/cbs-fractional-bound-20261003/README.md).
   Les deux cas à 12 passent. La fusion des
   branchements a été essayée puis rejetée, sans intégration.
   [Scènes, résultats et prototype](test/benchmarks/reports/cbs-occupancy-20261002/README.md).

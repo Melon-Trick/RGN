@@ -16,7 +16,7 @@ def render(experiments, output):
     if not cases or any([row['name'] for row in item['runs']] != cases for item in experiments):
         raise ValueError('Experiments must compare the same ordered cases')
     figure, axes = plt.subplots(len(experiments), len(cases), squeeze=False,
-                                figsize=(3.6 * len(cases), 3.1 * len(experiments)),
+                                figsize=(3.6 * len(cases), max(4., 3.1 * len(experiments))),
                                 facecolor='#f4f7fa')
     largest = max(summary['catalog']['expansions'] for item in experiments
                   for row in item['runs'] for summary in (row['baseline'], row['candidate']))
@@ -46,9 +46,10 @@ def render(experiments, output):
     figure.text(.5, 1 - 55 / height_pixels,
                 'Linux · Clang 22 Release · CPU · comptes natifs, sans verdict temporel',
                 ha='center', fontsize=10)
-    figure.text(.5, .028, 'Bleu : arrivée vérifiée · rouge : refus au quota · échelle commune',
-                ha='center', fontsize=10)
-    figure.subplots_adjust(top=1 - 105 / height_pixels, bottom=.1,
+    figure.text(.5, 16 / height_pixels,
+                'Bleu : arrivée vérifiée · rouge : refus au quota · échelle commune',
+                ha='center', va='bottom', fontsize=10)
+    figure.subplots_adjust(top=1 - 105 / height_pixels, bottom=80 / height_pixels,
                            left=.11, right=.98, hspace=.32, wspace=.36)
     for index, experiment in enumerate(experiments):
         box = axes[index, 0].get_position()

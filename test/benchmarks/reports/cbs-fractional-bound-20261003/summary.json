@@ -1,0 +1,28 @@
+{
+  "source_commit": "423e62c22707aef7e5474bdacb13b48e4df0ad6b",
+  "finite_graphs": 729,
+  "assignment_permutations": 17496,
+  "extra_cost_assignments": 59049,
+  "feasible_extra_cost_assignments": 28347,
+  "cancellation_points": 94,
+  "allocation_failure_points": 8,
+  "physical_catalogs": 256,
+  "physical_assignments_each": 8000,
+  "physical_feasible": 240,
+  "original_replays": 4,
+  "successful_replays": 1,
+  "quota_refusals": 3,
+  "tools_executed": 142,
+  "tools_windows_skips": 3,
+  "renderer_rows_inspected": [
+    1,
+    2,
+    3
+  ],
+  "rejected_new_failure_at_12": true,
+  "integrated_native_changes": false,
+  "live_artifacts_and_sources_unchanged": true,
+  "global_qualification": false,
+  "performance_qualification": false,
+  "next_action": "compare conservative joint projection rejection using unchanged spatial bound storage"
+}

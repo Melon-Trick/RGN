@@ -120,8 +120,10 @@ contrats finis et quatre diagnostics exacts conservés.
 [Preuves](../test/benchmarks/reports/cbs-cache-experiments-20261003/README.md).
 Le nouvel oracle à trois/quatre routes passe : 512 catalogues finis,
 11/11 contrats CBS ; partitions équilibrées rejetées et 5 782 hashes exacts,
-sans collision complète observée. Comparer une relaxation fractionnaire des
-coûts de paires avec optimalité et budgets conservés.
+sans collision complète observée. Relaxation fractionnaire rejetée : optimum
+fini conservé, nouveau refus à 12, aucun 24 résolu ; comparer un rejet conservateur
+utilisant conjointement les projections géométriques déjà stockées.
+[Preuves](../test/benchmarks/reports/cbs-fractional-bound-20261003/README.md).
 [Preuves](../test/benchmarks/reports/cbs-wide-catalogs-20261003/README.md).
 La fusion des
 branchements a été rejetée et restaurée ; ne pas la réintégrer sans nouvelle preuve.
