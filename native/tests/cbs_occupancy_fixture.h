@@ -1,5 +1,6 @@
 #pragma once
 
+#include <rgn/motion/control/cbs/indexed_occupant.h>
 #include <rgn/motion/control/cbs/occupancy_admission.h>
 #include <rgn/motion/control/cbs/physical_occupancy.h>
 #include <rgn/planning/core/query_failure.h>

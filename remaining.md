@@ -46,8 +46,12 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
 - [x] Extraire la capture des propriétaires/capacités retenues CBS : valeur PMR
   possédée, calculs/refus/soustractions et croissance conservés ; préparation
   68 → 62, calcul 6. [Preuves](test/benchmarks/reports/cbs-retained-capacity-20261003/README.md).
-- [ ] Poursuivre la préparation CBS native : construction des indices, services
-  de conflits de paires empruntés et admission de recherche ; complexité 62.
+- [x] Isoler la capture des indices CBS : conteneurs/bornes PMR possédés,
+  points empruntés, ordre/identités/charges et libération sur neuf allocations
+  refusées / quinze annulations caractérisés ; préparation 62 → 56, capture 6.
+  [Cinq catégories validées](test/benchmarks/reports/cbs-trajectory-capture-20261003/README.md).
+- [ ] Poursuivre la préparation CBS native : services de conflits de paires
+  empruntés et admission de recherche ; complexité 56.
   Préserver ownership, verrou, budgets et callbacks ; A11 sous ARCH-001/PLAN-001.
 - [x] Isoler le rejeu Studio Volume coûteux et vérifier `coordination-maps`
   à deux workers : 6/6, Volume 176 s, refus antérieur 5/6 conservé à 240,02 s.

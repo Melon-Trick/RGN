@@ -23,6 +23,7 @@
 #include "cbs_output_payload_fixture.h"
 #include "cbs_retained_capacity_fixture.h"
 #include "cbs_time_domain_fixture.h"
+#include "cbs_trajectory_capture_fixture.h"
 #include "rgn/motion/control/navigation_reservation_catalog.h"
 #include "rgn/motion/control/navigation_reservation_recovery.h"
 #include "rgn/motion/control/reservation_candidate_view.h"
@@ -330,6 +331,8 @@ int main() {
         cbs_test::retainedCapacityOwnership();
         cbs_test::retainedCapacityRefusal();
         cbs_test::retainedCapacityAllocationOrder();
+        cbs_test::trajectoryCaptureOwnership();
+        cbs_test::trajectoryCaptureFailures();
         std::cout << "CBS domain guards and exact partition passed\n";
     } catch (const std::exception& e) {
         std::cerr << e.what() << '\n';

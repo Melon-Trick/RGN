@@ -2,12 +2,14 @@
 #include <rgn/framework/memory/retained_memory_budget.h>
 #include <rgn/motion/control/cbs/first_conflict.h>
 #include <rgn/motion/control/cbs/fixed_endpoints.h>
+#include <rgn/motion/control/cbs/indexed_occupant.h>
 #include <rgn/motion/control/cbs/occupancy_admission.h>
 #include <rgn/motion/control/cbs/output_admission.h>
 #include <rgn/motion/control/cbs/output_payload.h>
 #include <rgn/motion/control/cbs/physical_occupancy.h>
 #include <rgn/motion/control/cbs/retained_capacity.h>
 #include <rgn/motion/control/cbs/time_domain.h>
+#include <rgn/motion/control/cbs/trajectory_capture.h>
 #include <rgn/motion/control/navigation_reservation_cbs_settings.h>
 #include <rgn/motion/control/navigation_reservation_recovery.h>
 #include <rgn/motion/control/reservation_candidate_validation.h>
@@ -37,7 +39,6 @@
 #include <optional>
 #include <shared_mutex>
 #include <span>
-#include <utility>
 #include <vector>
 
 #include "rgn/motion/control/navigation_reservation_catalog.h"
@@ -141,39 +142,24 @@ NavigationReservationRecovery coordination_detail::ReservationCbsScheduler::prev
         agents, table.reservations_, table.settings_, recovery.maximumPoints, memory);
     const auto maximumPoints = retained.maximumPoints;
     using Index = coordination_detail::ReservationTrajectoryIndex;
-    std::size_t indexIdentity{};
     coordination_detail::ReservationConflictCache cache(
         memory, settings.maximumNodes, settings.maximumBytes);
     const auto cachedConflict =
         [&](Index::View a, Index::View b, double radius, const auto& charge) {
             return cache.conflict(a, b, radius, charge);
         };
-    std::pmr::vector<std::pmr::vector<Index>> routeIndices(memory);
-    routeIndices.reserve(agents.size());
-    for (std::size_t agent = 0; agent < agents.size(); ++agent) {
-        const auto routes = agents.routes(agent);
-        auto& indices = routeIndices.emplace_back();
-        indices.reserve(routes.size());
-        for (const auto& route : routes)
-            indices.emplace_back(route.schedule.points, memory, expand, indexIdentity++);
-    }
-    std::pmr::vector<coordination_detail::CbsIndexedOccupant> obstacles(memory);
-    obstacles.reserve(retained.thirdPartyAgents);
-    for (const auto& [identity, reservation] : table.reservations_)
-        if (!retained.owns(identity))
-            obstacles.push_back({identity,
-                                 reservation.radius,
-                                 Index(reservation.points, memory, expand, indexIdentity++)});
+    const auto captured = coordination_detail::captureCbsTrajectories(
+        agents, table.reservations_, retained, memory, expand);
     using Option = motion_detail::ReservationDepartureOption;
     const auto indexed = [&](std::size_t agent, Option option) {
-        return Index::View{&routeIndices[agent][option.route],
+        return Index::View{&captured.routes[agent][option.route],
                            static_cast<double>(option.tick) * quantum,
                            horizon,
                            true};
     };
     const coordination_detail::CbsPhysicalOccupancy occupancy(
         agents,
-        std::span<const coordination_detail::CbsIndexedOccupant>(obstacles),
+        std::span<const coordination_detail::CbsIndexedOccupant>(captured.obstacles),
         recovery.trackingMargin,
         indexed,
         cachedConflict,

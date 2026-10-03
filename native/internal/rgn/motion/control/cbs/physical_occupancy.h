@@ -1,19 +1,13 @@
 #pragma once
 
+#include <rgn/motion/control/cbs/indexed_occupant.h>
 #include <rgn/motion/control/reservation_candidate_view.h>
 #include <rgn/motion/control/reservation_cbs_occupancy.h>
 #include <rgn/planning/coordination/reservation_trajectory_index.h>
 
-#include <cstdint>
 #include <span>
 
 namespace rgn::coordination_detail {
-struct CbsIndexedOccupant {
-    std::uint64_t identity;
-    float radius;
-    ReservationTrajectoryIndex trajectory;
-};
-
 // Stateless physical implementation of CbsOccupancyOracle. All views and
 // callbacks are borrowed for this preview only; the caller owns their storage,
 // cache, accounting and lock. No allocation or new charge is introduced here.

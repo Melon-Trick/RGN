@@ -6,27 +6,9 @@
 #include <new>
 #include <stdexcept>
 
-namespace cbs_test {
-class OutputScratch final : public std::pmr::memory_resource {
-public:
-    std::size_t failAt{}, allocations{}, liveBytes{};
+#include "cbs_scratch_resource.h"
 
-private:
-    void* do_allocate(std::size_t bytes, std::size_t alignment) override {
-        if (++allocations == failAt)
-            throw std::bad_alloc();
-        auto* result = std::pmr::get_default_resource()->allocate(bytes, alignment);
-        liveBytes += bytes;
-        return result;
-    }
-    void do_deallocate(void* pointer, std::size_t bytes, std::size_t alignment) override {
-        liveBytes -= bytes;
-        std::pmr::get_default_resource()->deallocate(pointer, bytes, alignment);
-    }
-    bool do_is_equal(const std::pmr::memory_resource& other) const noexcept override {
-        return this == &other;
-    }
-};
+namespace cbs_test {
 
 inline std::array<rgn::NavigationPreparedReservation, 2> outputForecasts() {
     using namespace rgn;
@@ -55,7 +37,7 @@ inline void outputPayloadOwnership() {
     const std::array<NavigationPreparedReservationCatalog, 2> catalogs{{{first}, {second}}};
     const motion_detail::ReservationCandidateView agents(catalogs);
     const std::array<motion_detail::ReservationDepartureOption, 2> options{{{1, 3}, {0, 0}}};
-    OutputScratch memory;
+    CbsScratchResource memory;
     RetainedMemoryBudget budget(4096);
     std::size_t peak{};
     std::vector<NavigationMotionSchedule> schedules;
@@ -92,7 +74,7 @@ inline void outputScratchRefusal() {
     const motion_detail::ReservationCandidateView view(agents);
     const std::array<motion_detail::ReservationDepartureOption, 2> options{{{0, 0}, {0, 2}}};
     for (std::size_t failAt = 1; failAt <= 3; ++failAt) {
-        OutputScratch memory;
+        CbsScratchResource memory;
         memory.failAt = failAt;
         bool refused = false;
         try {
@@ -104,7 +86,7 @@ inline void outputScratchRefusal() {
             throw std::runtime_error(
                 "CBS scratch allocation failure leaked partially built trajectories");
     }
-    OutputScratch memory;
+    CbsScratchResource memory;
     const auto trajectories = makeCbsOutputTrajectories(view, options, .25, 7, &memory);
     RetainedMemoryBudget budget(4096);
     std::size_t peak{};
