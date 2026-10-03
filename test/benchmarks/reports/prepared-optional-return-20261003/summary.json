@@ -1,0 +1,125 @@
+{
+  "reference_commit": "7a7e4623920d29bc5a394aee7d16231b1ac8d716",
+  "native_contracts": {
+    "bounds": 10,
+    "coordination": 35
+  },
+  "strict_lint_units": 2,
+  "same_binaries": false,
+  "restored_qualified_reference_hashes": true,
+  "studio_exact_cases": 4,
+  "successful_arrival_cases": 2,
+  "expected_quota_refusals": 2,
+  "exact_metrics": 41,
+  "timing_logs": 26,
+  "timing": {
+    "passed": true,
+    "reference_median_ms": 1189.8227159981616,
+    "candidate_median_ms": 1186.7401264989894,
+    "maximum_allowed_median_ms": 1308.8049875979777,
+    "maximum_median_regression_percent": 10,
+    "jitter_allowance_ms": 5,
+    "candidate_within_limit": true,
+    "distributions": {
+      "reference": {
+        "count": 8,
+        "min_ms": 1149.037874998612,
+        "median_ms": 1189.8227159981616,
+        "max_ms": 1655.5442830031097,
+        "median_absolute_deviation_ms": 34.09786950032867
+      },
+      "candidate": {
+        "count": 8,
+        "min_ms": 1142.9974540005787,
+        "median_ms": 1186.7401264989894,
+        "max_ms": 1516.2447420007084,
+        "median_absolute_deviation_ms": 28.503165498477756
+      },
+      "reference_control": {
+        "count": 8,
+        "min_ms": 1132.441330999427,
+        "median_ms": 1192.542989499998,
+        "max_ms": 1507.6066969995736,
+        "median_absolute_deviation_ms": 41.23933300070348
+      }
+    },
+    "reference_control": {
+      "passed": true,
+      "forward": {
+        "passed": true,
+        "reference_median_ms": 1189.8227159981616,
+        "candidate_median_ms": 1192.542989499998,
+        "maximum_allowed_median_ms": 1308.8049875979777,
+        "maximum_median_regression_percent": 10,
+        "jitter_allowance_ms": 5
+      },
+      "reverse": {
+        "passed": true,
+        "reference_median_ms": 1192.542989499998,
+        "candidate_median_ms": 1189.8227159981616,
+        "maximum_allowed_median_ms": 1311.7972884499977,
+        "maximum_median_regression_percent": 10,
+        "jitter_allowance_ms": 5
+      }
+    },
+    "verdict": "passed"
+  },
+  "native_timing": {
+    "passed": true,
+    "reference_median_ms": 1137.7642920015205,
+    "candidate_median_ms": 1136.2862804999168,
+    "maximum_allowed_median_ms": 1251.5407212016726,
+    "maximum_median_regression_percent": 10,
+    "jitter_allowance_ms": 5,
+    "candidate_within_limit": true,
+    "distributions": {
+      "reference": {
+        "count": 8,
+        "min_ms": 1101.3950540000224,
+        "median_ms": 1137.7642920015205,
+        "max_ms": 1547.9722509990097,
+        "median_absolute_deviation_ms": 29.253524000523612
+      },
+      "candidate": {
+        "count": 8,
+        "min_ms": 1095.919106999645,
+        "median_ms": 1136.2862804999168,
+        "max_ms": 1454.050445001485,
+        "median_absolute_deviation_ms": 29.52872099922388
+      },
+      "reference_control": {
+        "count": 8,
+        "min_ms": 1084.6304390033765,
+        "median_ms": 1141.6617795002821,
+        "max_ms": 1423.133639000298,
+        "median_absolute_deviation_ms": 42.626807999113225
+      }
+    },
+    "reference_control": {
+      "passed": true,
+      "forward": {
+        "passed": true,
+        "reference_median_ms": 1137.7642920015205,
+        "candidate_median_ms": 1141.6617795002821,
+        "maximum_allowed_median_ms": 1251.5407212016726,
+        "maximum_median_regression_percent": 10,
+        "jitter_allowance_ms": 5
+      },
+      "reverse": {
+        "passed": true,
+        "reference_median_ms": 1141.6617795002821,
+        "candidate_median_ms": 1137.7642920015205,
+        "maximum_allowed_median_ms": 1255.8279574503104,
+        "maximum_median_regression_percent": 10,
+        "jitter_allowance_ms": 5
+      }
+    },
+    "verdict": "passed",
+    "metric": "native_ms",
+    "ceiling_ms": null,
+    "ceiling_violations": []
+  },
+  "candidate_source_utf8_lf_sha256": "d6dd7c345f707233212c490372d10586253db8e653bcfbff43f978cd8dd3aaf4",
+  "passed": true,
+  "global_qualification": false
+}

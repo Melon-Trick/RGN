@@ -311,11 +311,13 @@ antérieur. Pas de qualification globale GCC ni de gain temporel annoncé.
 [Preuve](test/benchmarks/reports/trajectory-gcc-portability-20261002/README.md).
 [Preuves ciblées](test/benchmarks/reports/reserved-traffic-shadow-20261002/README.md).
 
-Le contrôle du 3 octobre reproduit un diagnostic `bugprone-optional-value-conversion`
-sur le retour de `invalidPreparedReservations`, identique sur 05b049fa et le
-consommateur prioritaire courant. Corriger ce retour dans un commit distinct ;
-le lint CBS/tests est propre, sans qualification globale.
-[Diagnostic retenu](test/benchmarks/reports/cbs-departure-admission-20261003/README.md).
+Le retour de `invalidPreparedReservations` conserve directement son optional :
+diagnostic `bugprone-optional-value-conversion` reproduit sur la référence, puis
+lint strict propre sur deux unités. 10/35 contrats natifs, Java/publication,
+quatre catalogues physiques et comparatif contrôlé rejoués. Les binaires
+diffèrent ; leur identité n'est pas revendiquée. La référence restaurée retrouve
+les deux empreintes qualifiées antérieures. Aucun scan global actuel certifié.
+[Retour, diagnostic et preuves](test/benchmarks/reports/prepared-optional-return-20261003/README.md).
 
 Scan du **11 septembre**, pas état mesuré du code actuel : 254/270 unités passent,
 21 diagnostics sur 16 unités (bitwise et mémoire de fixtures, autres diagnostics).

@@ -63,6 +63,10 @@ ces buts aux catalogues à région variable et ne certifie pas les mouvements.
 Admission de travail, objectif, validation des nœuds et composition mémoire
 restent les prochaines séparations A11.
 [Départs et caractérisation](test/benchmarks/reports/cbs-departure-admission-20261003/README.md).
+Le retour optional du mode prioritaire conserve directement son type ; ce
+correctif LINT-002 ne change ni stratégie ni ordre de validation. Son code
+généré diffère ; contrats, catalogues et comparatif sont rejoués séparément.
+[Preuve locale](test/benchmarks/reports/prepared-optional-return-20261003/README.md).
 [Services de paires](test/benchmarks/reports/cbs-pair-contact-20261003/README.md).
 [Capacité retenue](test/benchmarks/reports/cbs-retained-capacity-20261003/README.md).
 [Capture des indices](test/benchmarks/reports/cbs-trajectory-capture-20261003/README.md).

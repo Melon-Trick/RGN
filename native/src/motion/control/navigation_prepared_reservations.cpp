@@ -26,7 +26,7 @@ motion_detail::invalidPreparedReservations(const NavigationReservations& table,
                                            std::pmr::memory_resource* memory) {
     NavigationReservationRecovery result;
     if (const auto invalid = motion_detail::invalidRecoveryGroup(agents.size(), settings))
-        return *invalid;
+        return invalid;
     std::size_t pointCount{};
     std::pmr::vector<std::uint64_t> identities(memory);
     identities.reserve(agents.size());

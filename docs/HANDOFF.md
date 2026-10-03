@@ -54,8 +54,10 @@ conservés. Les deux refus à 24 restent au million de contrôles ; le 400/400
 global sur b89937cf précède cette extraction, aucune qualification globale actuelle.
 Départs : 36 864 domaines finis, capacités de repos partagées avec la priorité,
 charges/exclusions/annulation conservées ; binaires identiques après partage
-final du prédicat. Lint CBS/tests propre ; un diagnostic optional du consommateur
-prioritaire est reproduit sur 05b049fa et reste sous LINT-002 pour un commit distinct.
+final du prédicat. Le diagnostic optional prioritaire est ensuite corrigé sous
+LINT-002 : lint strict propre sur deux unités, 10/35 et Java, catalogues et
+comparatif contrôlé rejoués. Les binaires diffèrent ; aucun scan global actuel.
+[Correction distincte et preuve](../test/benchmarks/reports/prepared-optional-return-20261003/README.md).
 [Contrats et limites](../test/benchmarks/reports/cbs-conflict-contract-20261003/README.md).
 [Phase temporelle](../test/benchmarks/reports/cbs-time-domain-20261003/README.md).
 [Admission de sortie et périmètre actuel](../test/benchmarks/reports/cbs-output-admission-20261003/README.md).

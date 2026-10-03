@@ -183,6 +183,9 @@ chronologique. Les succès historiques restent dans leurs rapports versionnés.
 - [x] Réserver les qualifications de types Java aux imports : 33 usages
   corrigés, conventions impératives, contrôle automatique et Java FFM/Javadoc/
   publication locale validés ([preuve](test/benchmarks/reports/java-import-style-20261002/README.md)).
+- [x] Corriger le retour optional du mode prioritaire sans conversion intermédiaire :
+  lint strict propre, 10/35 et Java, catalogues et garde contrôlé rejoués ;
+  [preuve locale](test/benchmarks/reports/prepared-optional-return-20261003/README.md).
 - [ ] Requalifier les 21 diagnostics sur 16 unités du scan global du 11 septembre
   (LINT-002) sur le commit repris ; les scans ciblés propres ne sont pas un scan
   global actuel. [Diagnostic](debt.md#lint-002).
