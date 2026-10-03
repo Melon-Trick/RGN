@@ -1,6 +1,6 @@
 # Reprendre RGN
 
-Passation du **3 octobre 2026**. RGN compile sous Clang 22 Release ; SDK
+Passation du **4 octobre 2026**. RGN compile sous Clang 22 Release ; SDK
 installé C++/C/plugin et contrats de frontière validés dans le lot de migration.
 La projection continue commune corrige les deux arrivées Recast à 1 800 pas
 et l'escalier transformé : quatre replays originaux et neuf variantes passent.
@@ -121,8 +121,11 @@ contrats finis et quatre diagnostics exacts conservés.
 Le nouvel oracle à trois/quatre routes passe : 512 catalogues finis,
 11/11 contrats CBS ; partitions équilibrées rejetées et 5 782 hashes exacts,
 sans collision complète observée. Relaxation fractionnaire rejetée : optimum
-fini conservé, nouveau refus à 12, aucun 24 résolu ; comparer un rejet conservateur
-utilisant conjointement les projections géométriques déjà stockées.
+fini conservé, nouveau refus à 12, aucun 24 résolu. Rejet conjoint des projections
+intégré : 739 510/183 261 contrôles sur les 12, routes/coûts/mémoire conservés,
+aucun gain CPU annoncé. CBS 11/18, coordination 35 et Java, dix scènes
+Studio ; huit refus à 24 persistent. Mesurer les égalités de priorité et
+l’ambiguïté des routes. [Cinq catégories](../test/benchmarks/reports/cbs-joint-projections-20261003/README.md).
 [Preuves](../test/benchmarks/reports/cbs-fractional-bound-20261003/README.md).
 [Preuves](../test/benchmarks/reports/cbs-wide-catalogs-20261003/README.md).
 La fusion des

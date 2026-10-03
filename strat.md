@@ -1,6 +1,6 @@
 # Stratégie et décisions de développement
 
-Consolidation du **3 octobre 2026**. Ce document porte les décisions et objectifs,
+Consolidation du **4 octobre 2026**. Ce document porte les décisions et objectifs,
 pas un journal de livraison. [tickets.md](tickets.md) est l'état courant,
 [remaining.md](remaining.md) les actions, [debt.md](debt.md) les diagnostics.
 [Passation et commandes](docs/HANDOFF.md).
@@ -116,8 +116,12 @@ pas de modification. Les partitions équilibrées sont aussi rejetées.
 Un oracle retenu à trois/quatre routes ajoute 512 catalogues finis,
 11/11 contrats CBS passent. Relaxation fractionnaire rejetée : oracle fini
 conforme, mais nouveau refus à 12 ; solver distinct, plancher et quotas conservés.
-Comparer un rejet conservateur utilisant conjointement les projections
-géométriques déjà stockées, avec feuilles exactes et aucun stockage ajouté.
+Le rejet conjoint des projections déjà stockées est intégré : 739 510/183 261
+contrôles sur les 12, mêmes routes, coût et mémoire, feuilles exactes ; 72 octets
+par borne conservés. Dix scènes, CBS 11/18, coordination 35 et Java passent
+leurs contrats ; les huit refus à 24 persistent. Aucun gain CPU annoncé.
+Mesurer les égalités de priorité et l’ambiguïté des routes avant de sélectionner
+une politique sous contrat partagé. [Preuves et limites](test/benchmarks/reports/cbs-joint-projections-20261003/README.md).
 [Relaxation et refus](test/benchmarks/reports/cbs-fractional-bound-20261003/README.md).
 [Oracles et mesures](test/benchmarks/reports/cbs-wide-catalogs-20261003/README.md).
 [Contrats, mesures et refus](test/benchmarks/reports/cbs-cache-experiments-20261003/README.md).

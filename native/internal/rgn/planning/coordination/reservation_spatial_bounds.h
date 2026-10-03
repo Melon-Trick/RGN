@@ -60,6 +60,20 @@ struct ReservationSpatialBounds {
             squared = std::nextafter(squared + std::nextafter(value * value, 0.), 0.);
         return squared > std::nextafter(radius * radius, std::numeric_limits<double>::infinity());
     }
+    static bool
+    jointlyDisjoint(ReservationSpatialBounds a, ReservationSpatialBounds b, double radius) {
+        // For v=(x,y,z), positive projections have squared norm
+        // |v|^2+(x+y+z)^2 <= 4|v|^2; negative projections have squared norm
+        // 3|v|^2-(x+y+z)^2 <= 3|v|^2. Rounded gap distances therefore reject
+        // only definite separation at the outward-rounded projected radii.
+        const double positiveRadius =
+            std::nextafter(radius * 2., std::numeric_limits<double>::infinity());
+        const double negativeRadius = std::nextafter(
+            radius * std::nextafter(std::sqrt(3.), std::numeric_limits<double>::infinity()),
+            std::numeric_limits<double>::infinity());
+        return disjoint(a.positive, b.positive, positiveRadius)
+               || disjoint(a.negative, b.negative, negativeRadius);
+    }
     static bool disjoint(ReservationSpatialBounds a, ReservationSpatialBounds b, double radius) {
         if (disjoint(a.cartesian, b.cartesian, radius))
             return true;
@@ -76,7 +90,8 @@ struct ReservationSpatialBounds {
                    || greater(first.min.y, second.max.y) || greater(second.min.y, first.max.y)
                    || greater(first.min.z, second.max.z) || greater(second.min.z, first.max.z);
         };
-        return separated(a.positive, b.positive) || separated(a.negative, b.negative);
+        return separated(a.positive, b.positive) || separated(a.negative, b.negative)
+               || jointlyDisjoint(a, b, radius);
     }
 };
 } // namespace rgn::coordination_detail

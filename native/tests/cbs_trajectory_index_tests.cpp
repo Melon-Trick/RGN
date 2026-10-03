@@ -187,6 +187,56 @@ void positiveWitness() {
         throw std::runtime_error("positive witness must save work without replacing first contact");
     std::cout << "positive witness work=" << original << " -> " << probed << '\n';
 }
+void jointProjectionRejection() {
+    for (float scale : {.001F, 1.F, 10000.F}) {
+        const Vec3 startA{.375F, .625F, .125F}, endA{-4.F, -3.25F, -2.F};
+        const Vec3 startB{-1.875F, .625F, -1.5F}, endB{-1.625F, 1.375F, -3.75F};
+        const auto curve = [scale](Vec3 first, Vec3 last) {
+            Points points;
+            for (std::size_t i = 0; i <= 32; ++i) {
+                const float fraction = static_cast<float>(i) / 32.F;
+                points.push_back({{std::lerp(first.x, last.x, fraction) * scale,
+                                   std::lerp(first.y, last.y, fraction) * scale,
+                                   std::lerp(first.z, last.z, fraction) * scale},
+                                  static_cast<double>(i) / 32.});
+            }
+            points.push_back({points.back().position, 2});
+            return points;
+        };
+        const auto a = curve(startA, endA), b = curve(startB, endB);
+        const double radius = 1.375 * static_cast<double>(scale);
+        if (brute(a, b, radius))
+            throw std::runtime_error("joint projection fixture must remain physically clear");
+        auto* memory = std::pmr::get_default_resource();
+        const ReservationTrajectoryIndex first(a, memory, [] {}, 0), second(b, memory, [] {}, 1);
+        for (bool reverse : {false, true}) {
+            std::size_t work{};
+            const ReservationTrajectoryIndex::View av{&first}, bv{&second};
+            const auto hit = ReservationTrajectoryIndex::conflict(
+                reverse ? bv : av, reverse ? av : bv, radius, [&] { ++work; });
+            std::cout << "joint projection scale=" << scale << " reverse=" << reverse
+                      << " work=" << work << '\n';
+            if (hit || work != 1)
+                throw std::runtime_error(
+                    "joint projections must reject the root without leaf searches");
+        }
+        for (double delay : {0., .375, 1.5})
+            for (bool held : {false, true})
+                compare(a, b, radius, delay, held);
+        // A rigid transform changes the projection groups; clearance still agrees
+        // with the continuous oracle, regardless of which broad bound rejects it.
+        auto transformedA = a, transformedB = b;
+        const auto transform = [scale](Points& points) {
+            for (auto& point : points) {
+                const auto p = point.position;
+                point.position = {-p.y + 17.F * scale, p.x - 9.F * scale, p.z + 5.F * scale};
+            }
+        };
+        transform(transformedA);
+        transform(transformedB);
+        compare(transformedA, transformedB, radius, .375, true);
+    }
+}
 void probeFallbacks() {
     const Points a{{{-2, 0, 0}, 0}, {{0, 0, 0}, 1}, {{2, 0, 0}, 2}, {{2, 0, 0}, 3}};
     const Points hidden{{{0, -2, 0}, 0}, {{0, 0, 0}, 1}, {{0, -2, 0}, 2}, {{0, -2, 0}, 3}};
@@ -210,6 +260,7 @@ int main() {
         diagonalRejection();
         relativeConflicts();
         positiveWitness();
+        jointProjectionRejection();
         probeFallbacks();
         std::cout
             << "continuous oracle, shifts, held goals, scales and contact boundaries passed\n";

@@ -1,0 +1,131 @@
+{
+  "reference_commit": "701df4ac",
+  "scope_counts": {
+    "bounds": 11,
+    "scale": 18,
+    "coordination": 35
+  },
+  "finite_segment_pairs": 150000,
+  "extra_rejections": 47,
+  "contacts_preserved": 9893,
+  "spatial_bound_bytes": 72,
+  "first_contact_comparisons": 3516,
+  "root_visits_before": 3,
+  "root_visits_after": 1,
+  "studio_cases": 10,
+  "successes": 2,
+  "budget_refusals": 8,
+  "native_catalog_metrics_exact": 41,
+  "timing_logs": 26,
+  "timing": {
+    "passed": true,
+    "reference_median_ms": 1180.735542999173,
+    "candidate_median_ms": 1190.2961824998783,
+    "maximum_allowed_median_ms": 1298.8090972990904,
+    "maximum_median_regression_percent": 10,
+    "jitter_allowance_ms": 5,
+    "candidate_within_limit": true,
+    "distributions": {
+      "reference": {
+        "count": 8,
+        "min_ms": 1149.8712660031742,
+        "median_ms": 1180.735542999173,
+        "max_ms": 1280.7517339970218,
+        "median_absolute_deviation_ms": 20.12615049534361
+      },
+      "candidate": {
+        "count": 8,
+        "min_ms": 1175.6741470017005,
+        "median_ms": 1190.2961824998783,
+        "max_ms": 1237.794530003157,
+        "median_absolute_deviation_ms": 7.848330500564771
+      },
+      "reference_control": {
+        "count": 8,
+        "min_ms": 1158.6863880002056,
+        "median_ms": 1167.994165502023,
+        "max_ms": 1229.5819749997463,
+        "median_absolute_deviation_ms": 3.803187999437796
+      }
+    },
+    "reference_control": {
+      "passed": true,
+      "forward": {
+        "passed": true,
+        "reference_median_ms": 1180.735542999173,
+        "candidate_median_ms": 1167.994165502023,
+        "maximum_allowed_median_ms": 1298.8090972990904,
+        "maximum_median_regression_percent": 10,
+        "jitter_allowance_ms": 5
+      },
+      "reverse": {
+        "passed": true,
+        "reference_median_ms": 1167.994165502023,
+        "candidate_median_ms": 1180.735542999173,
+        "maximum_allowed_median_ms": 1284.7935820522252,
+        "maximum_median_regression_percent": 10,
+        "jitter_allowance_ms": 5
+      }
+    },
+    "verdict": "passed"
+  },
+  "native_timing": {
+    "passed": true,
+    "reference_median_ms": 1070.0764850007545,
+    "candidate_median_ms": 1075.7090779989085,
+    "maximum_allowed_median_ms": 1177.08413350083,
+    "maximum_median_regression_percent": 10,
+    "jitter_allowance_ms": 5,
+    "candidate_within_limit": true,
+    "distributions": {
+      "reference": {
+        "count": 8,
+        "min_ms": 1040.4392729979008,
+        "median_ms": 1070.0764850007545,
+        "max_ms": 1167.0661380048841,
+        "median_absolute_deviation_ms": 9.81885549845174
+      },
+      "candidate": {
+        "count": 8,
+        "min_ms": 1066.3671910006087,
+        "median_ms": 1075.7090779989085,
+        "max_ms": 1116.5676610035007,
+        "median_absolute_deviation_ms": 4.927027996018296
+      },
+      "reference_control": {
+        "count": 8,
+        "min_ms": 1051.277659003972,
+        "median_ms": 1060.1712765019329,
+        "max_ms": 1103.5642879942316,
+        "median_absolute_deviation_ms": 4.382078001071932
+      }
+    },
+    "reference_control": {
+      "passed": true,
+      "forward": {
+        "passed": true,
+        "reference_median_ms": 1070.0764850007545,
+        "candidate_median_ms": 1060.1712765019329,
+        "maximum_allowed_median_ms": 1177.08413350083,
+        "maximum_median_regression_percent": 10,
+        "jitter_allowance_ms": 5
+      },
+      "reverse": {
+        "passed": true,
+        "reference_median_ms": 1060.1712765019329,
+        "candidate_median_ms": 1070.0764850007545,
+        "maximum_allowed_median_ms": 1166.1884041521262,
+        "maximum_median_regression_percent": 10,
+        "jitter_allowance_ms": 5
+      }
+    },
+    "verdict": "passed",
+    "metric": "native_ms",
+    "ceiling_ms": null,
+    "ceiling_violations": []
+  },
+  "host_physics": "not_simulated",
+  "global_qualification": false,
+  "cpu_gain_claimed": false,
+  "next_action": "measure immutable priority ties and route ambiguity before choosing a shared ordering policy"
+}

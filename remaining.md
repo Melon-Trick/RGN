@@ -1,6 +1,6 @@
 # Travail restant — RGN
 
-État du **3 octobre 2026**. La migration RGN dispose d’une
+État du **4 octobre 2026**. La migration RGN dispose d’une
 [qualification limitée et de refus conservés](test/benchmarks/reports/rgn-identity-20261002/README.md) ;
 les 375 contrats fonctionnels Linux et les 21 contrats de benchmark séparés
 passent après correction du suivi. Mesures comparées et autres plateformes restent
@@ -77,6 +77,11 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   512 cas, optimum exact ou `noPath`, kernel physique partagé ; CMake et
   scopes CBS raccordés, 11/11 contrats ciblés.
   [Preuves et limites](test/benchmarks/reports/cbs-wide-catalogs-20261003/README.md).
+- [x] Renforcer le rejet spatial CBS avec les projections déjà stockées :
+  contrat géométrique conservateur, feuilles exactes et 72 octets inchangés ;
+  régression 3 → 1 visite, 150 000 paires, CBS 11/18, coordination 35 et Java,
+  dix scènes Studio et timing contrôlé. Aucun gain CPU annoncé.
+  [Cinq catégories et limites](test/benchmarks/reports/cbs-joint-projections-20261003/README.md).
 - [ ] Résoudre les deux catalogues CBS Volume à 24 agents refusés à
   1 000 000 contrôles ; renforcer les bornes/sélection des conflits avec
   optimalité et quotas conservés ; [critères et sources](docs/cbs_scalability.md).
@@ -90,9 +95,10 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   exacts ; 936 clés relatives provoquent 5 884 évictions sur le 24 aller.
   Aucune collision du hash complet sur les clés observées ; les partitions
   équilibrées sont aussi rejetées. La relaxation fractionnaire conserve
-  l'optimum fini mais fait échouer l'aller à 12 ; rejetée. Comparer le rejet
-  conservateur des projections géométriques déjà stockées ; huit refus
-  à 24 restent ouverts. [Mesures](test/benchmarks/reports/cbs-work-profile-20261003/README.md).
+  l'optimum fini mais fait échouer l'aller à 12 ; rejetée. Le rejet conjoint
+  des projections est intégré : 739 510/183 261 contrôles sur les 12, routes,
+  coûts et mémoire identiques. Les huit refus à 24 restent ouverts ; mesurer
+  les égalités de priorité et l'ambiguïté des routes avant de modifier l'ordre. [Mesures](test/benchmarks/reports/cbs-work-profile-20261003/README.md).
   [Essais rejetés](test/benchmarks/reports/cbs-impact-experiments-20261003/README.md).
   [Parcours et complétions](test/benchmarks/reports/cbs-completion-experiments-20261003/README.md).
   [Partitions et caches](test/benchmarks/reports/cbs-cache-experiments-20261003/README.md).
