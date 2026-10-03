@@ -51,12 +51,14 @@ La capacité retenue est une valeur PMR non copiable : identités possédées,
 comptage des tiers/caps partagé, calcul 6 ; snapshot et verrou restent empruntés.
 La capture des indices possède conteneurs/bornes PMR mais emprunte les points ;
 ordre, identités et charges du builder partagé conservés, calcul 6.
-Complexité de préparation 125 → 56.
+Les contacts des paires séparent géométrie, premier contact/témoin sous contrats,
+diagnostic (1) et enrichissement positif (2), sans copie du kernel continu.
+Complexité de préparation 125 → 46.
 Scratch et leases restent vivants jusqu'au contrôle final ; la publication
 reste dans l'orchestrateur existant. Un certificat de buts fixes n'impose pas
 ces buts aux catalogues à région variable et ne certifie pas les mouvements.
-Services de paires et admission de recherche restent
-la prochaine séparation.
+L'admission de recherche reste la prochaine séparation.
+[Services de paires](test/benchmarks/reports/cbs-pair-contact-20261003/README.md).
 [Capacité retenue](test/benchmarks/reports/cbs-retained-capacity-20261003/README.md).
 [Capture des indices](test/benchmarks/reports/cbs-trajectory-capture-20261003/README.md).
 [Occupation et diagnostics](test/benchmarks/reports/cbs-occupancy-contract-20261003/README.md).

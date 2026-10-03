@@ -107,6 +107,9 @@ La capture de capacité retenue vérifie aussi les propriétaires possédés,
 caps/refus/soustractions, croissance PMR avec chevauchement et libération.
 La capture des indices caractérise les points empruntés, identités/ordre,
 allocations/charges exactes et libération sur refus/annulation à chaque étape.
+Les services de paires distinguent premier contact et témoin : substitution,
+diagnostic sur zéro/clairance/exception, fallback continu transformé et
+certificats positifs des deux blocs relatifs, bornes et annulation à chaque charge.
 Il relie aussi
 `editor-report` pour les sondes de scènes. Dix tests, sans Java, incluant les
 coûts d'occupation, leur ownership/budgets et l'exécution Engine ; compléter par

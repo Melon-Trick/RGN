@@ -50,8 +50,11 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   points empruntés, ordre/identités/charges et libération sur neuf allocations
   refusées / quinze annulations caractérisés ; préparation 62 → 56, capture 6.
   [Cinq catégories validées](test/benchmarks/reports/cbs-trajectory-capture-20261003/README.md).
-- [ ] Poursuivre la préparation CBS native : services de conflits de paires
-  empruntés et admission de recherche ; complexité 56.
+- [x] Séparer les services de paires CBS : contrats premier contact/témoin,
+  géométrie empruntée, diagnostic et enrichissement positif ; préparation 56 → 46.
+  Cinq catégories et quatre catalogues historiques exactement conservés.
+  [Preuves et limites](test/benchmarks/reports/cbs-pair-contact-20261003/README.md).
+- [ ] Poursuivre la préparation CBS native : admission de recherche ; complexité 46.
   Préserver ownership, verrou, budgets et callbacks ; A11 sous ARCH-001/PLAN-001.
 - [x] Isoler le rejeu Studio Volume coûteux et vérifier `coordination-maps`
   à deux workers : 6/6, Volume 176 s, refus antérieur 5/6 conservé à 240,02 s.

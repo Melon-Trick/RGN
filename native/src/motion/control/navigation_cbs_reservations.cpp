@@ -1,11 +1,16 @@
 #include <rgn/framework/memory/budget_memory_resource.h>
 #include <rgn/framework/memory/retained_memory_budget.h>
+#include <rgn/motion/control/cbs/cached_first_contact.h>
 #include <rgn/motion/control/cbs/first_conflict.h>
 #include <rgn/motion/control/cbs/fixed_endpoints.h>
 #include <rgn/motion/control/cbs/indexed_occupant.h>
 #include <rgn/motion/control/cbs/occupancy_admission.h>
 #include <rgn/motion/control/cbs/output_admission.h>
 #include <rgn/motion/control/cbs/output_payload.h>
+#include <rgn/motion/control/cbs/pair_contact_diagnostic.h>
+#include <rgn/motion/control/cbs/pair_contact_enrichment.h>
+#include <rgn/motion/control/cbs/pair_geometry.h>
+#include <rgn/motion/control/cbs/pair_witness.h>
 #include <rgn/motion/control/cbs/physical_occupancy.h>
 #include <rgn/motion/control/cbs/retained_capacity.h>
 #include <rgn/motion/control/cbs/time_domain.h>
@@ -23,8 +28,6 @@
 #include <rgn/motion/control/reservation_relative_conflicts.h>
 #include <rgn/planning/coordination/navigation_reservations.h>
 #include <rgn/planning/coordination/reservation_conflict_cache.h>
-#include <rgn/planning/coordination/reservation_contact_band.h>
-#include <rgn/planning/coordination/reservation_trajectory_index.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
 #include <rgn/planning/core/query_failure.h>
 #include <rgn/planning/core/query_options.h>
@@ -32,7 +35,6 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
-#include <cstdint>
 #include <functional>
 #include <memory>
 #include <memory_resource>
@@ -141,21 +143,16 @@ NavigationReservationRecovery coordination_detail::ReservationCbsScheduler::prev
     const auto retained = coordination_detail::captureCbsRetainedCapacity(
         agents, table.reservations_, table.settings_, recovery.maximumPoints, memory);
     const auto maximumPoints = retained.maximumPoints;
-    using Index = coordination_detail::ReservationTrajectoryIndex;
     coordination_detail::ReservationConflictCache cache(
         memory, settings.maximumNodes, settings.maximumBytes);
-    const auto cachedConflict =
-        [&](Index::View a, Index::View b, double radius, const auto& charge) {
-            return cache.conflict(a, b, radius, charge);
-        };
+    const coordination_detail::CbsCachedFirstContact cachedConflict(cache);
     const auto captured = coordination_detail::captureCbsTrajectories(
         agents, table.reservations_, retained, memory, expand);
     using Option = motion_detail::ReservationDepartureOption;
+    const coordination_detail::CbsPairGeometry pairGeometry{
+        agents, captured, quantum, horizon, recovery.trackingMargin};
     const auto indexed = [&](std::size_t agent, Option option) {
-        return Index::View{&captured.routes[agent][option.route],
-                           static_cast<double>(option.tick) * quantum,
-                           horizon,
-                           true};
+        return pairGeometry.view(agent, option);
     };
     const coordination_detail::CbsPhysicalOccupancy occupancy(
         agents,
@@ -206,25 +203,9 @@ NavigationReservationRecovery coordination_detail::ReservationCbsScheduler::prev
             throw Failure(PathStatus::budgetExceeded);
         return value;
     };
-    const auto pairRadius = [&](std::size_t a, Option first, std::size_t b, Option second) {
-        return static_cast<double>(agents.routes(a)[first.route].execution.radius
-                                   + recovery.trackingMargin)
-               + static_cast<double>(agents.routes(b)[second.route].execution.radius
-                                     + recovery.trackingMargin);
-    };
-    const auto testPair =
-        [&](std::size_t a, Option first, std::size_t b, Option second, const auto& query) {
-            const auto hit = query(
-                indexed(a, first), indexed(b, second), pairRadius(a, first, b, second), expand);
-            if (hit) {
-                ++metrics.conflictWitnesses;
-                result.conflict = {
-                    ReservationStatus::conflict, agents.routes(b).front().execution.identity, *hit};
-            }
-            return hit;
-        };
     const auto pairConflict = [&](std::size_t a, Option first, std::size_t b, Option second) {
-        return testPair(a, first, b, second, cachedConflict);
+        return coordination_detail::testCbsPairContact(
+            pairGeometry, a, first, b, second, cachedConflict, expand, metrics, result);
     };
     const auto validateNode = [&](std::span<const Option> options) {
         std::size_t points{};
@@ -252,39 +233,15 @@ NavigationReservationRecovery coordination_detail::ReservationCbsScheduler::prev
         coordination_detail::ReservationCbsRelativeDomain domain(agents, delaySteps, memory);
         coordination_detail::ReservationRelativeConflicts relativeConflicts(
             settings.maximumNodes, settings.maximumBytes, memory);
+        const coordination_detail::CbsPairWitness contactWitness(cachedConflict);
+        const coordination_detail::CbsPairContactEnrichment enrich(
+            pairGeometry, delaySteps, expand);
+        const auto witness = [&](std::size_t a, Option first, std::size_t b, Option second) {
+            return coordination_detail::testCbsPairContact(
+                pairGeometry, a, first, b, second, contactWitness, expand, metrics, result);
+        };
         auto relativeContext =
             context.withConflict([&](std::size_t a, Option first, std::size_t b, Option second) {
-                const auto witness = [&](std::size_t x, Option p, std::size_t y, Option q) {
-                    const auto probe = [&](Index::View firstView,
-                                           Index::View secondView,
-                                           double radius,
-                                           const auto& charge) {
-                        return Index::witness(
-                            firstView, secondView, radius, charge, cachedConflict);
-                    };
-                    return testPair(x, p, y, q, probe);
-                };
-                const auto enrich = [&](std::size_t x,
-                                        Option p,
-                                        std::size_t y,
-                                        Option q,
-                                        const auto& hit,
-                                        std::uint64_t known,
-                                        std::uint64_t hits) {
-                    const auto moving = q.tick ? indexed(y, q) : indexed(x, p);
-                    const auto fixed = q.tick ? indexed(x, p) : indexed(y, q);
-                    return coordination_detail::ReservationContactBand::certify(
-                        moving,
-                        fixed,
-                        pairRadius(x, p, y, q),
-                        *hit,
-                        quantum,
-                        std::max(p.tick, q.tick),
-                        delaySteps,
-                        known,
-                        hits,
-                        expand);
-                };
                 return relativeConflicts.conflict(a, first, b, second, witness, expand, enrich);
             });
         solved =

@@ -21,6 +21,7 @@
 #include "cbs_occupancy_fixture.h"
 #include "cbs_output_admission_fixture.h"
 #include "cbs_output_payload_fixture.h"
+#include "cbs_pair_contact_fixture.h"
 #include "cbs_retained_capacity_fixture.h"
 #include "cbs_time_domain_fixture.h"
 #include "cbs_trajectory_capture_fixture.h"
@@ -333,6 +334,9 @@ int main() {
         cbs_test::retainedCapacityAllocationOrder();
         cbs_test::trajectoryCaptureOwnership();
         cbs_test::trajectoryCaptureFailures();
+        cbs_test::pairGeometryAndDiagnostics();
+        cbs_test::pairWitnessCertificates();
+        cbs_test::pairEnrichmentCertificates();
         std::cout << "CBS domain guards and exact partition passed\n";
     } catch (const std::exception& e) {
         std::cerr << e.what() << '\n';

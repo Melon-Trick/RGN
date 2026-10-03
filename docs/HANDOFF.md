@@ -36,16 +36,21 @@ Les quatre chantiers PLAN-001 restent **partiels**.
 CBS physique : choix de conflit sous contrat statique, borne commune,
 complexité moteur 39 → 22 ; contrats CBS ciblés 10/10, élargis/Recast 17/17,
 parité 35/35 et Java/publication validés. Phase temporelle isolée depuis (3/13),
-préparation 125 → 56 : admission de sortie (5/5), matérialisation (3/1/4),
+préparation 125 → 46 : admission de sortie (5/5), matérialisation (3/1/4),
 extrémités fixes (12), occupation/diagnostic sous contrat statique (8/3) et
-capacité retenue (6) et capture des indices sous contrat de valeur PMR (6) ;
-prochaine extraction des services de paires et de l'admission de recherche
+capacité retenue (6), capture des indices sous contrat de valeur PMR (6) et
+services de paires sous contrats premier contact/témoin, diagnostic (1),
+enrichissement positif (2) ; prochaine extraction de l'admission de recherche
 sous A11, ownership/verrou/budgets conservés, puis reprise
 des catalogues à 24. Le comparatif des huit catalogues conserve 41 métriques
 exactes et respecte les gardes existants. Le timeout Studio à deux workers
 (5/6, Volume 240,02 s) reste conservé. L'isolation CTest du seul test Volume
 qualifie ensuite ce scope à deux workers : 6/6, Volume 176 s, délais inchangés.
 [Isolation et rejeu](../test/benchmarks/reports/studio-volume-isolation-20261003/README.md).
+[Phase actuelle et cinq catégories](../test/benchmarks/reports/cbs-pair-contact-20261003/README.md) :
+10/17/35 avec Java, Studio 6/6 et quatre catalogues historiques exactement
+conservés. Les deux refus à 24 restent au million de contrôles ; le 400/400
+global sur b89937cf précède cette extraction, aucune qualification globale actuelle.
 [Contrats et limites](../test/benchmarks/reports/cbs-conflict-contract-20261003/README.md).
 [Phase temporelle](../test/benchmarks/reports/cbs-time-domain-20261003/README.md).
 [Admission de sortie et périmètre actuel](../test/benchmarks/reports/cbs-output-admission-20261003/README.md).
