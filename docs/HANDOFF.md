@@ -29,7 +29,8 @@ Les quatre chantiers PLAN-001 restent **partiels**.
 CBS physique : choix de conflit sous contrat statique, borne commune,
 complexité moteur 39 → 22 ; contrats CBS ciblés 10/10, élargis/Recast 17/17,
 parité 35/35 et Java/publication validés. Phase temporelle isolée depuis (3/13),
-préparation 125 → 111 ; prochaine extraction des services géométriques/sortie
+préparation 125 → 111 → 102 après admission de sortie (5/5) ; prochaine
+extraction des services géométriques/capture/matérialisation
 sous A11, ownership/verrou/budgets conservés, puis reprise
 des catalogues à 24. Le comparatif des huit catalogues conserve 41 métriques
 exactes et respecte les gardes existants. Le timeout Studio à deux workers
@@ -38,6 +39,8 @@ qualifie ensuite ce scope à deux workers : 6/6, Volume 176 s, délais inchangé
 [Isolation et rejeu](../test/benchmarks/reports/studio-volume-isolation-20261003/README.md).
 [Contrats et limites](../test/benchmarks/reports/cbs-conflict-contract-20261003/README.md).
 [Phase temporelle](../test/benchmarks/reports/cbs-time-domain-20261003/README.md).
+[Admission de sortie et périmètre actuel](../test/benchmarks/reports/cbs-output-admission-20261003/README.md).
+[Sources et critères CBS](cbs_scalability.md).
 Le garde partagé de ressources utilise des décimales exactes : hausse d'une
 unité au-delà de 2^53 refusée, 142 tests d'outillage exécutés (trois ignorés),
 52 logs CBS rejoués. Les métriques fonctionnelles restent des textes exacts ;

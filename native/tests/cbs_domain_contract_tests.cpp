@@ -16,6 +16,7 @@
 #include <vector>
 
 #include "cbs_conflict_selection_fixture.h"
+#include "cbs_output_admission_fixture.h"
 #include "cbs_time_domain_fixture.h"
 #include "rgn/motion/control/navigation_reservation_catalog.h"
 #include "rgn/motion/control/navigation_reservation_recovery.h"
@@ -310,6 +311,9 @@ int main() {
         cbs_test::selectionCertificates();
         cbs_test::conflictSelection();
         cbs_test::timeDomainAdmission();
+        cbs_test::outputByteExtent();
+        cbs_test::outputAdmissionLifetime();
+        cbs_test::outputAdmissionRefusal();
         std::cout << "CBS domain guards and exact partition passed\n";
     } catch (const std::exception& e) {
         std::cerr << e.what() << '\n';

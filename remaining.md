@@ -29,8 +29,11 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
 - [x] Extraire la validation temporelle CBS : fenêtre/horizon, complexités 3/13,
   préconditions et contrats de valeur, calculs/ordre inchangés.
   [Preuves](test/benchmarks/reports/cbs-time-domain-20261003/README.md).
+- [x] Séparer l'étendue et les leases d'admission de sortie CBS : refus/rollback,
+  annulation et budgets sans rappel hôte ; calculs 5/5, préparation 111 → 102.
+  [Preuves](test/benchmarks/reports/cbs-output-admission-20261003/README.md).
 - [ ] Poursuivre la préparation CBS native en phases de capture/admission,
-  services empruntés et publication : complexité 111 après la phase temporelle.
+  services empruntés et matérialisation : complexité 102 après admission de sortie.
   Préserver ownership, verrou, budgets et callbacks ; A11 sous ARCH-001/PLAN-001.
 - [x] Isoler le rejeu Studio Volume coûteux et vérifier `coordination-maps`
   à deux workers : 6/6, Volume 176 s, refus antérieur 5/6 conservé à 240,02 s.
@@ -38,7 +41,8 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   [Preuves](test/benchmarks/reports/studio-volume-isolation-20261003/README.md).
 - [ ] Résoudre les deux catalogues CBS Volume à 24 agents refusés à
   1 000 000 contrôles ; renforcer les bornes/sélection des conflits avec
-  optimalité et quotas conservés. Les deux cas à 12 passent. La fusion des
+  optimalité et quotas conservés ; [critères et sources](docs/cbs_scalability.md).
+  Les deux cas à 12 passent. La fusion des
   branchements a été essayée puis rejetée, sans intégration.
   [Scènes, résultats et prototype](test/benchmarks/reports/cbs-occupancy-20261002/README.md).
 - [ ] Résoudre les neuf blocages locaux Ground : passage (23–25/64 arrivées),

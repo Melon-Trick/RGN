@@ -31,7 +31,7 @@ fluidité, ni gain de performance.
 
 | Problème / limite | État et prochaine action | Preuve reproductible |
 | --- | --- | --- |
-| Orchestration physique CBS | Choix du conflit sous concept, borne commune ; moteur 39 → 22. Phase temporelle isolée (3/13), préparation 125 → 111 ; poursuivre capture/admission/services/publication avec ownership et budgets conservés | [Phase temporelle A11](test/benchmarks/reports/cbs-time-domain-20261003/README.md), [contrats A10](test/benchmarks/reports/cbs-conflict-contract-20261003/README.md) |
+| Orchestration physique CBS | Choix du conflit sous concept, borne commune ; moteur 39 → 22. Temps isolé (3/13) et admission de sortie (5/5), préparation 125 → 111 → 102 ; poursuivre capture/services/matérialisation avec ownership et budgets conservés | [Admission A11](test/benchmarks/reports/cbs-output-admission-20261003/README.md), [temps](test/benchmarks/reports/cbs-time-domain-20261003/README.md), [contrats A10](test/benchmarks/reports/cbs-conflict-contract-20261003/README.md) |
 | Catalogues physiques Volume à 24 agents, aller/retour | `budgetExceeded` à 1 000 000 contrôles, 333/183 états admis. Renforcer les bornes/sélection des conflits à objectif et quotas constants. Ce refus ne prouve pas l'impossibilité du trajet | [Catalogue, scènes et essais rejetés](test/benchmarks/reports/cbs-occupancy-20261002/README.md) |
 | Foules locales Ground | Passage 23–25/64, trou 0/64, flux opposés 0/64 dans trois ordres : 18/27, y compris transformé. Trafic et réservations sont désactivés dans ces fixtures. Coordonner la progression persistante sans sacrifier les certificats | [Rejeu complet](tools/editor/tests/CROWD_MATRIX.md), [récupération](test/benchmarks/reports/crowd-tracking-recovery-20261001/README.md) |
 | Fluidité des formations | 20/28 : 8/8 arrivées ; retour Volume 28 : 104,65 s simulées et 980 494 contrôles. Réduire les arrêts et qualifier les capacités mixtes/tiers mobiles | [Formation 28](test/benchmarks/reports/formation-budget-20261002/README.md) |
@@ -218,9 +218,13 @@ contrats CBS/Recast et parité C++/C/Java validés.
 [Contrats et limites](test/benchmarks/reports/cbs-conflict-contract-20261003/README.md).
 La phase temporelle a depuis ses contrats de valeur privés (complexités 3/13),
 sans allocation ni rétention de callback. La préparation passe 125 → 111 ;
-A11 reste ouvert sur capture/admission/services/publication, avec ownership,
+l'étendue et les leases de sortie sont ensuite isolées (5/5), 111 → 102,
+avec rollback et portée jusqu'au dernier contrôle caractérisés.
+A11 reste ouvert sur capture/admission/services/matérialisation, avec ownership,
 ordre des contrôles et budgets conservés.
 [Phase et caractérisation](test/benchmarks/reports/cbs-time-domain-20261003/README.md).
+[Admission de sortie](test/benchmarks/reports/cbs-output-admission-20261003/README.md).
+[Sources et choix d'expériences](docs/cbs_scalability.md).
 
 Le consommateur Studio conserve aussi le témoin natif de conflit pour la boucle
 commune d'affectations, avec refus de capacité distinct et remise à zéro des

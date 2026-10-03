@@ -43,8 +43,13 @@ les contrats de domaine et de sélection. MAPF topologique conserve ses propres
 sémantiques. Moteur 39 → 22 ; la préparation se découpe par phases sous le
 contrat de transaction existant, sans changer les budgets.
 La première tranche isole les contrats de valeur fenêtre/horizon (3/13), sans
-ownership ni allocations supplémentaires ; préparation 125 → 111. Les services
-géométriques et la sortie restent la prochaine séparation.
+ownership ni allocations supplémentaires ; préparation 125 → 111. L'étendue et
+les leases de sortie sont ensuite isolées (5/5), préparation 111 → 102 ; portée
+d'admission conservée jusqu'au dernier contrôle. Les services géométriques,
+la capture et la matérialisation restent la prochaine séparation.
+[Admission de sortie](test/benchmarks/reports/cbs-output-admission-20261003/README.md).
+[Sources et critères CBS](docs/cbs_scalability.md) : mesurer le travail avant de
+choisir une sélection par impact ou un matching de bornes plus fort.
 [Phase temporelle](test/benchmarks/reports/cbs-time-domain-20261003/README.md).
 [Décision et preuves](test/benchmarks/reports/cbs-conflict-contract-20261003/README.md).
 Les replays Studio Volume coûteux s'exécutent seuls dans CTest, tout en

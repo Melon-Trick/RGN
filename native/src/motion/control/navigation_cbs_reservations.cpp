@@ -1,6 +1,7 @@
 #include <rgn/framework/memory/budget_memory_resource.h>
 #include <rgn/framework/memory/retained_memory_budget.h>
 #include <rgn/motion/control/cbs/first_conflict.h>
+#include <rgn/motion/control/cbs/output_admission.h>
 #include <rgn/motion/control/cbs/time_domain.h>
 #include <rgn/motion/control/navigation_reservation_cbs_settings.h>
 #include <rgn/motion/control/navigation_reservation_recovery.h>
@@ -26,7 +27,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <functional>
-#include <limits>
 #include <memory>
 #include <memory_resource>
 #include <optional>
@@ -392,28 +392,12 @@ NavigationReservationRecovery coordination_detail::ReservationCbsScheduler::prev
                 trajectories[a]);
         points += trajectories[a].size();
     }
-    // Admit output payload before standard-vector allocation. The result owns it
-    // after this synchronous call; the input is borrowed throughout the search.
-    if (points > std::numeric_limits<std::size_t>::max() / sizeof(NavigationTimedPoint)
-        || agents.size()
-               > std::numeric_limits<std::size_t>::max() / sizeof(NavigationMotionSchedule))
-        throw Failure(PathStatus::budgetExceeded);
-    const auto pointBytes = points * sizeof(NavigationTimedPoint);
-    const auto scheduleBytes = agents.size() * sizeof(NavigationMotionSchedule);
-    if (scheduleBytes > std::numeric_limits<std::size_t>::max() - pointBytes)
-        throw Failure(PathStatus::budgetExceeded);
-    const auto routeBytes = selectedRoutes ? agents.size() * sizeof(std::size_t) : 0;
-    if (routeBytes > std::numeric_limits<std::size_t>::max() - pointBytes - scheduleBytes)
-        throw Failure(PathStatus::budgetExceeded);
-    const auto bytes = pointBytes + scheduleBytes + routeBytes;
-    auto outputCharge = localBudget.tryReserve(bytes);
-    if (!outputCharge)
-        throw Failure(PathStatus::budgetExceeded);
-    auto sharedCharge = sharedBudget ? sharedBudget->tryReserve(bytes)
-                                     : std::optional<RetainedMemoryBudget::Reservation>{};
-    if (sharedBudget && !sharedCharge)
-        throw Failure(PathStatus::budgetExceeded);
-    metrics.peakAdmittedBytes = std::max(metrics.peakAdmittedBytes, localBudget.used());
+    const auto outputAdmission = coordination_detail::admitCbsOutput(agents.size(),
+                                                                     points,
+                                                                     selectedRoutes != nullptr,
+                                                                     localBudget,
+                                                                     sharedBudget.get(),
+                                                                     metrics.peakAdmittedBytes);
     result.schedules.reserve(agents.size());
     if (selectedRoutes)
         selectedRoutes->reserve(agents.size());

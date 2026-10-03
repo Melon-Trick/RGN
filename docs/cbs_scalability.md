@@ -1,0 +1,52 @@
+# CBS physique : sources et critères de choix
+
+Décision de travail du **3 octobre 2026**, ARCH-001 / PLAN-001. Cette note
+propose des expériences après A11, sans certifier de nouvel algorithme.
+
+[CCBS original](https://arxiv.org/abs/1901.05506) raisonne sur des actions et
+intervalles continus. Les [améliorations CCBS](https://arxiv.org/abs/2101.09723)
+adaptent sélection de conflits, partitions disjointes et bornes admissibles.
+Leur sélection privilégie l'impact de coût inévitable. Des paires disjointes
+évitent le double compte du surcoût d'un agent ; une relaxation linéaire traite
+les paires se recouvrant, avec un coût de calcul supérieur. Leurs résultats
+publiés ne qualifient pas RGN.
+
+RGN conserve des prévisions physiques finies, des départs quantifiés, des
+fenêtres bornées, des catalogues fournis, corps/dynamique/tiers/holds. Le coût
+est la somme des arrivées au repos, pas l'horizon de collision. Les hypothèses
+de vitesse constante ou d'attente à tout sommet ne remplacent pas ces contrats.
+Une attente au milieu d'une trajectoire demanderait prévision et certification
+physiques ; ce n'est pas un simple changement de sélection.
+
+## Expériences ordonnées
+
+1. Terminer A11 sans modifier les décisions : calculs purs, ressources,
+   services empruntés et publication séparés. Les [C++ Core Guidelines I.1/R.1](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines)
+   appuient contrats explicites et leases RAII, sans hiérarchie artificielle.
+2. Mesurer les postes qui consomment le million de contrôles : certificats,
+   bornes, fermeture des contraintes et admissions. Réutiliser les compteurs et
+   le framework de régression ; moins d'états peut cacher davantage de travail.
+3. Évaluer une sélection par impact derrière `ReservationCbsConflictSelector`.
+   Toute paire reste certifiée ; l'absence exige toutes les paires certifiées.
+   Sondes sous quotas communs. Une estimation sur une seule route ne constitue
+   pas une borne pour les autres routes encore permises par le catalogue.
+4. Comparer un matching de bornes par paires ordonné par impact au glouton
+   actuel. Paires disjointes pour additionner les surcoûts ; garder la borne
+   précédente comme plancher, car un autre matching glouton peut la diminuer.
+   Relaxation ou matching exact seulement après mesure du coût.
+
+Chaque stratégie sélectionnable a sa propre unité, contrat explicite et
+composition centrale. Moteur, budgets, objectif et géométrie restent partagés.
+Les callbacks sont empruntés durant l'appel. Une extension publique exige
+configuration/identités C++/C/Java/Studio et refus explicites de capacités.
+
+## Critères d'intégration
+
+Conserver les originaux 12/24, varier ordre, transformations, rayons, dynamique,
+catalogues, topologie et sens, rejouer Recast édité et Studio. Comparer à
+l'optimum exhaustif de catalogues finis indépendants. Les bornes restent
+admissibles sous les contraintes du nœud ; aucune somme de paires partageant
+un agent sans relaxation démontrée. Vérifier refus, annulation, absence de
+publication partielle et libération des budgets. Gardes exacts de ressources
+et temps contrôlés inchangés ; conserver les refus historiques. Aucune hausse
+de quotas ou branche de fixture ; un timing inconclusif ne permet pas l'intégration.
