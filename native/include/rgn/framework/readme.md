@@ -9,7 +9,7 @@ dépendance est ajoutée au registre CMake.
 | `identity` | Identifiants typés et ensembles ; les noms et significations restent propres aux fonctionnalités. |
 | `scheduling` (interne) | File prioritaire stable, retrait transactionnel et capacité réservée ; Engine possède admission, annulation et exécution. |
 | `execution` | Vue empruntée des signaux d’annulation, composition des propriétaires et échéance monotone ; aucun observateur ou statut métier. |
-| `memory` | Admission partagée, réservations RAII, allocateurs et ressources PMR. Les algorithmes gardent leurs quotas et leurs décisions de repli. |
+| `memory` | Admission partagée, réservations RAII, allocateurs et ressources PMR ; adaptateur interne de pic admis, indépendant du domaine. Les algorithmes gardent leurs quotas et leurs décisions de repli. |
 | `registry` | Handles à génération, retrait sans rebouclage et stockage transactionnel générique. Les registres typés de providers/modèles restent dans Engine. |
 | `dispatch` (interne) | Table de stratégies immuable avec clés explicites ; chaque fonctionnalité possède son catalogue et ses implémentations. |
 | `concurrency` (interne) | Publication de snapshots partagés et workers à durée de vie bornée ; le propriétaire gère erreurs et annulation. |

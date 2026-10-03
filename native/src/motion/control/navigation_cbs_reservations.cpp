@@ -1,5 +1,3 @@
-#include <rgn/framework/memory/budget_memory_resource.h>
-#include <rgn/framework/memory/retained_memory_budget.h>
 #include <rgn/motion/control/cbs/arrival_objective.h>
 #include <rgn/motion/control/cbs/cached_first_contact.h>
 #include <rgn/motion/control/cbs/earliest_departure.h>
@@ -17,6 +15,7 @@
 #include <rgn/motion/control/cbs/physical_occupancy.h>
 #include <rgn/motion/control/cbs/point_admission.h>
 #include <rgn/motion/control/cbs/retained_capacity.h>
+#include <rgn/motion/control/cbs/search_memory.h>
 #include <rgn/motion/control/cbs/time_domain.h>
 #include <rgn/motion/control/cbs/trajectory_capture.h>
 #include <rgn/motion/control/navigation_reservation_cbs_settings.h>
@@ -34,11 +33,8 @@
 #include <rgn/planning/core/navigation_pathing_types.h>
 #include <rgn/planning/core/query_options.h>
 
-#include <algorithm>
 #include <cstddef>
 #include <functional>
-#include <memory>
-#include <memory_resource>
 #include <optional>
 #include <shared_mutex>
 #include <span>
@@ -50,33 +46,6 @@
 #include "rgn/motion/control/reservation_departure_options.h"
 
 namespace rgn {
-namespace {
-// Samples each admitted PMR allocation before vector growth releases old storage.
-class PeakResource final : public std::pmr::memory_resource {
-public:
-    PeakResource(std::pmr::memory_resource& source,
-                 const RetainedMemoryBudget& budget,
-                 std::size_t& peak)
-        : source_(source), budget_(budget), peak_(peak) {}
-
-private:
-    void* do_allocate(std::size_t bytes, std::size_t alignment) override {
-        auto* result = source_.allocate(bytes, alignment);
-        peak_ = std::max(peak_, budget_.used());
-        return result;
-    }
-    void do_deallocate(void* pointer, std::size_t bytes, std::size_t alignment) override {
-        source_.deallocate(pointer, bytes, alignment);
-    }
-    bool do_is_equal(const std::pmr::memory_resource& other) const noexcept override {
-        return this == &other;
-    }
-    std::pmr::memory_resource& source_;
-    const RetainedMemoryBudget& budget_;
-    std::size_t& peak_;
-};
-} // namespace
-
 NavigationReservationRecovery coordination_detail::ReservationCbsScheduler::preview(
     const NavigationReservations& table,
     motion_detail::ReservationCandidateView agents,
@@ -95,17 +64,8 @@ NavigationReservationRecovery coordination_detail::ReservationCbsScheduler::prev
     std::shared_lock lock(table.mutex_);
     const NavigationReservationInfo stamp{
         table.revision_, table.seconds_, table.reservations_.size(), table.pointCount_};
-    RetainedMemoryBudget localBudget(settings.maximumBytes);
-    // Two admission ledgers compose without a second allocation or a per-block registry.
-    const auto sharedBudget = control.memoryBudget ? control.memoryBudget : settings.sharedMemory();
-    foundation_detail::BudgetMemoryResource sharedMemory(sharedBudget ? *sharedBudget
-                                                                      : localBudget);
-    foundation_detail::BudgetMemoryResource localMemory(
-        localBudget,
-        foundation_detail::BudgetMemoryResource::Reclamation::forbidden,
-        sharedBudget ? &sharedMemory : std::pmr::get_default_resource());
-    PeakResource measured(localMemory, localBudget, metrics.peakAdmittedBytes);
-    auto* memory = &measured;
+    coordination_detail::CbsSearchMemory searchMemory(control, settings, metrics.peakAdmittedBytes);
+    auto* memory = &searchMemory.resource();
     auto& admitted = metrics.highLevelAdmissions;
     const coordination_detail::CbsExecutionAdmission expand(
         control, settings, admissionControl, metrics.expansions);
@@ -169,7 +129,7 @@ NavigationReservationRecovery coordination_detail::ReservationCbsScheduler::prev
     coordination_detail::CbsSearchContext context{agents.size(),
                                                   settings.maximumNodes,
                                                   admitted,
-                                                  static_cast<std::pmr::memory_resource*>(memory),
+                                                  memory,
                                                   earliest,
                                                   pairConflict,
                                                   cost,
@@ -213,8 +173,8 @@ NavigationReservationRecovery coordination_detail::ReservationCbsScheduler::prev
     const auto outputAdmission = coordination_detail::admitCbsOutput(agents.size(),
                                                                      trajectories.pointCount,
                                                                      selectedRoutes != nullptr,
-                                                                     localBudget,
-                                                                     sharedBudget.get(),
+                                                                     searchMemory.localBudget(),
+                                                                     searchMemory.sharedBudget(),
                                                                      metrics.peakAdmittedBytes);
     coordination_detail::writeCbsOutput(
         agents, solved.options, trajectories, outputAdmission, result.schedules, selectedRoutes);

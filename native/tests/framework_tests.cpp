@@ -4,6 +4,7 @@
 #include <rgn/framework/execution/cooperative_control.h>
 #include <rgn/framework/identity/typed_identifier.h>
 #include <rgn/framework/memory/budget_memory_resource.h>
+#include <rgn/framework/memory/peak_budget_memory_resource.h>
 #include <rgn/framework/memory/retained_memory_budget.h>
 #include <rgn/framework/memory/shared_budget_allocator.h>
 #include <rgn/framework/registry/generational_handle.h>
@@ -63,6 +64,49 @@ void memoryContracts() {
     require(weak.expired() && budget.used() > 0, "weak owner retains the control-block charge");
     weak.reset();
     require(budget.used() == 0, "last owner releases every retained byte");
+}
+
+void peakMemoryContracts() {
+    RetainedMemoryBudget budget(96);
+    foundation_detail::BudgetMemoryResource admitted(budget);
+    std::size_t peak = 3;
+    foundation_detail::PeakBudgetMemoryResource measured(admitted, budget, peak);
+    std::pmr::memory_resource& port = measured;
+    require(port.is_equal(port) && !port.is_equal(admitted),
+            "PMR equality preserves resource identity");
+    {
+        std::pmr::vector<std::byte> payload(&port);
+        payload.reserve(16);
+        payload.reserve(64);
+        require(budget.used() == 64 && peak == 80, "peak samples old/new storage before release");
+        bool refused = false;
+        try {
+            payload.reserve(128);
+        } catch (const foundation_detail::MemoryBudgetExceeded&) {
+            refused = true;
+        }
+        require(refused && budget.used() == 64 && peak == 80 && payload.capacity() == 64,
+                "refused growth preserves allocation, ledger and peak");
+    }
+    require(budget.used() == 0 && peak == 80, "deallocation releases charge but retains peak");
+    RefusingResource refusing;
+    foundation_detail::BudgetMemoryResource refusedSource(
+        budget, foundation_detail::BudgetMemoryResource::Reclamation::forbidden, &refusing);
+    foundation_detail::PeakBudgetMemoryResource failed(refusedSource, budget, peak);
+    bool rejected = false;
+    try {
+        static_cast<void>(failed.allocate(32, 256));
+    } catch (const std::bad_alloc&) {
+        rejected = true;
+    }
+    require(rejected && budget.used() == 0 && peak == 80,
+            "upstream failure is not a measured peak");
+    auto* aligned = port.allocate(32, 256);
+    require(reinterpret_cast<std::uintptr_t>(aligned) % 256 == 0 && budget.used() == 32
+                && peak == 80,
+            "peak adapter forwards over-alignment without metadata or another charge");
+    port.deallocate(aligned, 32, 256);
+    require(budget.used() == 0, "aligned allocation releases its exact charge");
 }
 
 void workerContracts() {
@@ -167,6 +211,7 @@ static_assert(strategies.find(static_cast<Choice>(2)) == nullptr);
 int main() {
     try {
         memoryContracts();
+        peakMemoryContracts();
         workerContracts();
         schedulingContracts();
         executionContracts();

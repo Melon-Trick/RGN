@@ -31,7 +31,7 @@ fluidité, ni gain de performance.
 
 | Problème / limite | État et prochaine action | Preuve reproductible |
 | --- | --- | --- |
-| Orchestration physique CBS | Choix du conflit sous concept, borne commune ; moteur 39 → 22. Temps, sortie, extrémités, occupation, capacité, indices, paires, départs et admissions de recherche séparés ; préparation 125 → 14. Poursuivre la composition mémoire avec ownership et budgets conservés | [Admissions A11](test/benchmarks/reports/cbs-search-admission-20261003/README.md), [paires](test/benchmarks/reports/cbs-pair-contact-20261003/README.md), [contrats A10](test/benchmarks/reports/cbs-conflict-contract-20261003/README.md) |
+| Orchestration physique CBS | Choix du conflit sous concept, borne commune ; moteur 39 → 22. Temps, sortie, extrémités, occupation, capacité, indices, paires, départs et admissions de recherche séparés ; préparation 125 → 11. Composition mémoire RAII stable, pic PMR dans le framework ; A11 intégré dans ce périmètre, audit global ouvert | [Composition mémoire A11](test/benchmarks/reports/cbs-memory-composition-20261003/README.md), [paires](test/benchmarks/reports/cbs-pair-contact-20261003/README.md), [contrats A10](test/benchmarks/reports/cbs-conflict-contract-20261003/README.md) |
 | Catalogues physiques Volume à 24 agents, aller/retour | `budgetExceeded` à 1 000 000 contrôles, 333/183 états admis. Renforcer les bornes/sélection des conflits à objectif et quotas constants. Ce refus ne prouve pas l'impossibilité du trajet | [Catalogue, scènes et essais rejetés](test/benchmarks/reports/cbs-occupancy-20261002/README.md) |
 | Foules locales Ground | Passage 23–25/64, trou 0/64, flux opposés 0/64 dans trois ordres : 18/27, y compris transformé. Trafic et réservations sont désactivés dans ces fixtures. Coordonner la progression persistante sans sacrifier les certificats | [Rejeu complet](tools/editor/tests/CROWD_MATRIX.md), [récupération](test/benchmarks/reports/crowd-tracking-recovery-20261001/README.md) |
 | Fluidité des formations | 20/28 : 8/8 arrivées ; retour Volume 28 : 104,65 s simulées et 980 494 contrôles. Réduire les arrêts et qualifier les capacités mixtes/tiers mobiles | [Formation 28](test/benchmarks/reports/formation-budget-20261002/README.md) |
@@ -230,7 +230,9 @@ Kernels continus et bande partagés. L'admission des départs (10) satisfait des
 contrats ordinaire/route imposée ; acceptation injectée, repos physique partagé
 avec la priorité, 36 864 comparaisons à un oracle indépendant. Travail/objectif/capacité des nœuds sont aussi séparés sous contrats statiques
 consommés par le contexte commun, avec refus et compteurs conservés.
-Complexité 125 → 14. Cinq catégories
+Composition mémoire RAII stable (3), mécanisme de pic sous contrat PMR dans le
+framework ; ressources/leases restent vivants jusqu’au contrôle final.
+Complexité 125 → 11. Cinq catégories
 qualifiées et quatre anciens catalogues exactement conservés.
 [Services et limites](test/benchmarks/reports/cbs-pair-contact-20261003/README.md).
 [Départs et contrats](test/benchmarks/reports/cbs-departure-admission-20261003/README.md).
@@ -240,8 +242,9 @@ substituables et dix-huit croisements transformés caractérisés.
 Rollback, contrôle final, refus des
 allocations scratch et ownership sont caractérisés ; absence de certificat
 d'extrémité distincte de la certification des trajectoires mobiles.
-A11 reste ouvert sur la composition mémoire, avec ownership,
-ordre des contrôles et budgets conservés.
+A11 est intégré dans le périmètre de préparation, avec ownership, ordre des
+contrôles et budgets conservés ; l’audit global ARCH-001 reste ouvert.
+[Composition mémoire et limites](test/benchmarks/reports/cbs-memory-composition-20261003/README.md).
 Le rejeu historique sur b89937cf passe 400/400 Linux x86_64, outillage et Java ;
 les quatre catalogues archivés conservent leurs arrivées/refus. L'objet CBS
 antérieur aux captures capacité/indices produit exactement les mêmes métriques

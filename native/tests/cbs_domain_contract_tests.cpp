@@ -25,6 +25,7 @@
 #include "cbs_pair_contact_fixture.h"
 #include "cbs_retained_capacity_fixture.h"
 #include "cbs_search_admission_fixture.h"
+#include "cbs_search_memory_fixture.h"
 #include "cbs_time_domain_fixture.h"
 #include "cbs_trajectory_capture_fixture.h"
 #include "rgn/motion/control/navigation_reservation_catalog.h"
@@ -346,6 +347,9 @@ int main() {
         cbs_test::searchWorkOwnership();
         cbs_test::searchArrivalObjective();
         cbs_test::searchPointCapacity();
+        cbs_test::searchMemoryComposition();
+        cbs_test::searchMemoryRefusal();
+        cbs_test::searchMemoryLifetime();
         std::cout << "CBS domain guards and exact partition passed\n";
     } catch (const std::exception& e) {
         std::cerr << e.what() << '\n';

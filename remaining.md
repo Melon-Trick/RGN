@@ -64,9 +64,11 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   compteurs retenus, coûts finis et limites exactes caractérisés. Préparation
   32 → 14 ; cinq catégories et quatre catalogues archivés exactement conservés.
   [Preuves et limites](test/benchmarks/reports/cbs-search-admission-20261003/README.md).
-- [ ] Extraire la composition mémoire CBS : budgets, ressources PMR et pic
-  admis ; complexité de préparation 14.
-  Préserver ownership, verrou, budgets et callbacks ; A11 sous ARCH-001/PLAN-001.
+- [x] Extraire la composition mémoire CBS : propriétaire stable RAII,
+  budgets local/partagé, pic par contrat PMR du framework ; refus, croissance,
+  alignement et annulation avec leases actifs caractérisés. Préparation 14 → 11,
+  composition 3 ; A11 conclu dans ce périmètre, ARCH-001 reste ouvert.
+  [Cinq catégories et limites](test/benchmarks/reports/cbs-memory-composition-20261003/README.md).
 - [x] Isoler le rejeu Studio Volume coûteux et vérifier `coordination-maps`
   à deux workers : 6/6, Volume 176 s, refus antérieur 5/6 conservé à 240,02 s.
   Scènes, commandes, quotas et timeout inchangés (REG-002/EDIT-001).

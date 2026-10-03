@@ -59,12 +59,14 @@ le mode prioritaire sans modifier son admission collective.
 Travail, arrivée physique et capacité des nœuds satisfont des contrats
 consommés par le contexte commun ; services synchrones sans allocation, ordre
 configuré/appelant/hôte/quota conservé, aucune copie de l’algorithme.
-Complexité de préparation 125 → 14.
+La composition mémoire stable possède ledger local, propriétaire partagé et
+ressources ; le pic PMR appartient au framework, sans dépendance métier.
+Complexité de préparation 125 → 11.
 Scratch et leases restent vivants jusqu'au contrôle final ; la publication
 reste dans l'orchestrateur existant. Un certificat de buts fixes n'impose pas
 ces buts aux catalogues à région variable et ne certifie pas les mouvements.
-La composition mémoire reste la prochaine séparation A11.
-[Admissions et caractérisation](test/benchmarks/reports/cbs-search-admission-20261003/README.md).
+A11 est intégré dans ce périmètre ; ARCH-001 et l’audit transversal restent ouverts.
+[Composition mémoire et caractérisation](test/benchmarks/reports/cbs-memory-composition-20261003/README.md).
 Le retour optional du mode prioritaire conserve directement son type ; ce
 correctif LINT-002 ne change ni stratégie ni ordre de validation. Son code
 généré diffère ; contrats, catalogues et comparatif sont rejoués séparément.
@@ -97,8 +99,8 @@ Windows ARM64 et la cause des anomalies d'horloge restent sous REG-002 ; aucune
 conformité architecturale globale déduite des passes.
 [Qualification historique actuelle](test/benchmarks/reports/historical-replay-20261003/README.md).
 
-Point de reprise PLAN-001 : découper la préparation CBS (A11), puis traiter les
-catalogues CBS Volume à 24 agents, recherche bornée
+Point de reprise PLAN-001 : mesurer les postes du million de contrôles des
+catalogues CBS Volume à 24 agents, puis renforcer la recherche bornée
 et sélection des conflits. Conserver les anciens seuils et l'objectif exact ;
 une expérience à budget augmenté reste un diagnostic distinct. Puis traiter
 les blocages de foule et les autres limites des quatre lots selon le suivi actif.
