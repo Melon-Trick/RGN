@@ -45,8 +45,11 @@ contrat de transaction existant, sans changer les budgets.
 La première tranche isole les contrats de valeur fenêtre/horizon (3/13), sans
 ownership ni allocations supplémentaires ; préparation 125 → 111. L'étendue et
 les leases de sortie sont ensuite isolées (5/5), préparation 111 → 102 ; portée
-d'admission conservée jusqu'au dernier contrôle. Les services géométriques,
-la capture et la matérialisation restent la prochaine séparation.
+d'admission conservée jusqu'au dernier contrôle. La matérialisation sépare
+ensuite scratch possédé et copie standard (3/1/4), préparation 102 → 97 ;
+contrôle final et publication restent au scheduler. Les services géométriques
+et la capture restent la prochaine séparation.
+[Matérialisation](test/benchmarks/reports/cbs-output-payload-20261003/README.md).
 [Admission de sortie](test/benchmarks/reports/cbs-output-admission-20261003/README.md).
 [Sources et critères CBS](docs/cbs_scalability.md) : mesurer le travail avant de
 choisir une sélection par impact ou un matching de bornes plus fort.

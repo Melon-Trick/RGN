@@ -32,8 +32,12 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
 - [x] Séparer l'étendue et les leases d'admission de sortie CBS : refus/rollback,
   annulation et budgets sans rappel hôte ; calculs 5/5, préparation 111 → 102.
   [Preuves](test/benchmarks/reports/cbs-output-admission-20261003/README.md).
-- [ ] Poursuivre la préparation CBS native en phases de capture/admission,
-  services empruntés et matérialisation : complexité 102 après admission de sortie.
+- [x] Isoler scratch de trajectoires et copie du résultat CBS : contrats de
+  conversion 3/1/4, métadonnées/holds/identités/ownership et refus d'allocation
+  caractérisés ; préparation 102 → 97, contrôles et publication conservés.
+  [Preuves](test/benchmarks/reports/cbs-output-payload-20261003/README.md).
+- [ ] Poursuivre la préparation CBS native en phases de capture/admission et
+  services géométriques empruntés : complexité 97 après séparation de la sortie.
   Préserver ownership, verrou, budgets et callbacks ; A11 sous ARCH-001/PLAN-001.
 - [x] Isoler le rejeu Studio Volume coûteux et vérifier `coordination-maps`
   à deux workers : 6/6, Volume 176 s, refus antérieur 5/6 conservé à 240,02 s.

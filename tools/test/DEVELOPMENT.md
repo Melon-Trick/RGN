@@ -98,7 +98,8 @@ Les six contrats CTest ne certifient ni les contacts hôtes ni les catalogues à
 exhaustifs d'optimalité et les anciennes exécutions CBS Studio, ainsi que les
 contrats de sélection substituable, d'admission temporelle (alignement,
 débordements, vues fixe/catalogue, ordre des knots et annulation) et de sortie
-(étendue, leases locale/partagée, refus/rollback sans rappel hôte). Il relie aussi
+(étendue, leases locale/partagée, refus/rollback sans rappel hôte, ownership du
+scratch et copie des holds/métadonnées/identités). Il relie aussi
 `editor-report` pour les sondes de scènes. Dix tests, sans Java, incluant les
 coûts d'occupation, leur ownership/budgets et l'exécution Engine ; compléter par
 `cbs-scale`, `coordination` et les comparatifs contrôlés avant de livrer une

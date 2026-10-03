@@ -2,6 +2,7 @@
 #include <rgn/framework/memory/retained_memory_budget.h>
 #include <rgn/motion/control/cbs/first_conflict.h>
 #include <rgn/motion/control/cbs/output_admission.h>
+#include <rgn/motion/control/cbs/output_payload.h>
 #include <rgn/motion/control/cbs/time_domain.h>
 #include <rgn/motion/control/navigation_reservation_cbs_settings.h>
 #include <rgn/motion/control/navigation_reservation_recovery.h>
@@ -67,18 +68,6 @@ private:
     const RetainedMemoryBudget& budget_;
     std::size_t& peak_;
 };
-void shifted(std::span<const NavigationTimedPoint> source,
-             double delay,
-             double horizon,
-             std::pmr::vector<NavigationTimedPoint>& points) {
-    points.clear();
-    points.reserve(source.size() + (delay > 0 ? 1 : 0));
-    if (delay > 0)
-        points.push_back(source.front());
-    for (const auto& point : source)
-        points.push_back({point.position, point.seconds + delay});
-    points.back().seconds = horizon;
-}
 } // namespace
 
 NavigationReservationRecovery coordination_detail::ReservationCbsScheduler::preview(
@@ -382,35 +371,16 @@ NavigationReservationRecovery coordination_detail::ReservationCbsScheduler::prev
         result.status = PathStatus::noPath;
         return result;
     }
-    std::pmr::vector<std::pmr::vector<NavigationTimedPoint>> trajectories(memory);
-    trajectories.resize(agents.size());
-    std::size_t points{};
-    for (std::size_t a = 0; a < agents.size(); ++a) {
-        shifted(agents.routes(a)[solved.options[a].route].schedule.points,
-                static_cast<double>(solved.options[a].tick) * quantum,
-                horizon,
-                trajectories[a]);
-        points += trajectories[a].size();
-    }
+    const auto trajectories = coordination_detail::makeCbsOutputTrajectories(
+        agents, solved.options, quantum, horizon, memory);
     const auto outputAdmission = coordination_detail::admitCbsOutput(agents.size(),
-                                                                     points,
+                                                                     trajectories.pointCount,
                                                                      selectedRoutes != nullptr,
                                                                      localBudget,
                                                                      sharedBudget.get(),
                                                                      metrics.peakAdmittedBytes);
-    result.schedules.reserve(agents.size());
-    if (selectedRoutes)
-        selectedRoutes->reserve(agents.size());
-    for (std::size_t a = 0; a < agents.size(); ++a) {
-        NavigationMotionSchedule schedule;
-        schedule.status = PathStatus::success;
-        schedule.steps = agents.routes(a)[solved.options[a].route].schedule.steps;
-        schedule.terminal = agents.routes(a)[solved.options[a].route].schedule.terminal;
-        schedule.points.assign(trajectories[a].begin(), trajectories[a].end());
-        result.schedules.push_back(std::move(schedule));
-        if (selectedRoutes)
-            selectedRoutes->push_back(solved.options[a].route);
-    }
+    coordination_detail::writeCbsOutput(
+        agents, solved.options, trajectories, outputAdmission, result.schedules, selectedRoutes);
     motion_detail::checkCbsExecution(control, settings);
     result.status = PathStatus::success;
     metrics.totalArrivalSeconds = solved.cost;
