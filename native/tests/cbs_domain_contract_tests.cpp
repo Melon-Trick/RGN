@@ -24,6 +24,7 @@
 #include "cbs_output_payload_fixture.h"
 #include "cbs_pair_contact_fixture.h"
 #include "cbs_retained_capacity_fixture.h"
+#include "cbs_search_admission_fixture.h"
 #include "cbs_time_domain_fixture.h"
 #include "cbs_trajectory_capture_fixture.h"
 #include "rgn/motion/control/navigation_reservation_catalog.h"
@@ -341,6 +342,10 @@ int main() {
         cbs_test::departureWaitCapabilities();
         cbs_test::departureFiniteContracts();
         cbs_test::departureChargesAndControl();
+        cbs_test::searchWorkAdmission();
+        cbs_test::searchWorkOwnership();
+        cbs_test::searchArrivalObjective();
+        cbs_test::searchPointCapacity();
         std::cout << "CBS domain guards and exact partition passed\n";
     } catch (const std::exception& e) {
         std::cerr << e.what() << '\n';

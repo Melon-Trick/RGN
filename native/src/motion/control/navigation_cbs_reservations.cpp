@@ -1,7 +1,9 @@
 #include <rgn/framework/memory/budget_memory_resource.h>
 #include <rgn/framework/memory/retained_memory_budget.h>
+#include <rgn/motion/control/cbs/arrival_objective.h>
 #include <rgn/motion/control/cbs/cached_first_contact.h>
 #include <rgn/motion/control/cbs/earliest_departure.h>
+#include <rgn/motion/control/cbs/execution_admission.h>
 #include <rgn/motion/control/cbs/first_conflict.h>
 #include <rgn/motion/control/cbs/fixed_endpoints.h>
 #include <rgn/motion/control/cbs/indexed_occupant.h>
@@ -13,6 +15,7 @@
 #include <rgn/motion/control/cbs/pair_geometry.h>
 #include <rgn/motion/control/cbs/pair_witness.h>
 #include <rgn/motion/control/cbs/physical_occupancy.h>
+#include <rgn/motion/control/cbs/point_admission.h>
 #include <rgn/motion/control/cbs/retained_capacity.h>
 #include <rgn/motion/control/cbs/time_domain.h>
 #include <rgn/motion/control/cbs/trajectory_capture.h>
@@ -29,11 +32,9 @@
 #include <rgn/planning/coordination/navigation_reservations.h>
 #include <rgn/planning/coordination/reservation_conflict_cache.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
-#include <rgn/planning/core/query_failure.h>
 #include <rgn/planning/core/query_options.h>
 
 #include <algorithm>
-#include <cmath>
 #include <cstddef>
 #include <functional>
 #include <memory>
@@ -50,7 +51,6 @@
 
 namespace rgn {
 namespace {
-using Failure = query_detail::QueryFailure;
 // Samples each admitted PMR allocation before vector growth releases old storage.
 class PeakResource final : public std::pmr::memory_resource {
 public:
@@ -106,19 +106,9 @@ NavigationReservationRecovery coordination_detail::ReservationCbsScheduler::prev
         sharedBudget ? &sharedMemory : std::pmr::get_default_resource());
     PeakResource measured(localMemory, localBudget, metrics.peakAdmittedBytes);
     auto* memory = &measured;
-    auto& expanded = metrics.expansions;
     auto& admitted = metrics.highLevelAdmissions;
-    const auto expand = [&]() {
-        motion_detail::checkCbsExecution(control, settings);
-        if (admissionControl) {
-            const auto status = admissionControl();
-            if (status != PathStatus::success)
-                throw Failure(status);
-        }
-        if (expanded >= settings.maximumExpansions)
-            throw Failure(PathStatus::budgetExceeded);
-        ++expanded;
-    };
+    const coordination_detail::CbsExecutionAdmission expand(
+        control, settings, admissionControl, metrics.expansions);
     if (const auto invalid = motion_detail::invalidReservationCandidates(
             table, agents, recovery, stamp, memory, expand))
         return *invalid;
@@ -170,28 +160,12 @@ NavigationReservationRecovery coordination_detail::ReservationCbsScheduler::prev
         };
     const coordination_detail::CbsEarliestDeparture earliest(
         agents, recovery, delaySteps, quantum, acceptDeparture, expand);
-    const auto cost = [&](std::size_t agentIndex, Option option) {
-        const auto value =
-            motion_detail::reservationArrival(agents.routes(agentIndex), option, quantum)
-            - stamp.seconds;
-        if (!std::isfinite(value) || value < 0)
-            throw Failure(PathStatus::budgetExceeded);
-        return value;
-    };
+    const coordination_detail::CbsArrivalCost cost(agents, quantum, stamp.seconds);
     const auto pairConflict = [&](std::size_t a, Option first, std::size_t b, Option second) {
         return coordination_detail::testCbsPairContact(
             pairGeometry, a, first, b, second, cachedConflict, expand, metrics, result);
     };
-    const auto validateNode = [&](std::span<const Option> options) {
-        std::size_t points{};
-        for (std::size_t a = 0; a < agents.size(); ++a) {
-            const auto count = agents.routes(a)[options[a].route].schedule.points.size()
-                               + (options[a].tick > 0 ? 1 : 0);
-            if (count > maximumPoints - points)
-                throw Failure(PathStatus::budgetExceeded);
-            points += count;
-        }
-    };
+    const coordination_detail::CbsPointAdmission validateNode(agents, maximumPoints);
     coordination_detail::CbsSearchContext context{agents.size(),
                                                   settings.maximumNodes,
                                                   admitted,

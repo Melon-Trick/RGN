@@ -56,13 +56,15 @@ diagnostic (1) et enrichissement positif (2), sans copie du kernel continu.
 L'admission des départs est un service sous contrats ordinaire/route imposée,
 acceptation injectée et kernel partagé (10). Le repos physique est partagé avec
 le mode prioritaire sans modifier son admission collective.
-Complexité de préparation 125 → 32.
+Travail, arrivée physique et capacité des nœuds satisfont des contrats
+consommés par le contexte commun ; services synchrones sans allocation, ordre
+configuré/appelant/hôte/quota conservé, aucune copie de l’algorithme.
+Complexité de préparation 125 → 14.
 Scratch et leases restent vivants jusqu'au contrôle final ; la publication
 reste dans l'orchestrateur existant. Un certificat de buts fixes n'impose pas
 ces buts aux catalogues à région variable et ne certifie pas les mouvements.
-Admission de travail, objectif, validation des nœuds et composition mémoire
-restent les prochaines séparations A11.
-[Départs et caractérisation](test/benchmarks/reports/cbs-departure-admission-20261003/README.md).
+La composition mémoire reste la prochaine séparation A11.
+[Admissions et caractérisation](test/benchmarks/reports/cbs-search-admission-20261003/README.md).
 Le retour optional du mode prioritaire conserve directement son type ; ce
 correctif LINT-002 ne change ni stratégie ni ordre de validation. Son code
 généré diffère ; contrats, catalogues et comparatif sont rejoués séparément.

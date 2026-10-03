@@ -59,8 +59,13 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   repos commun au mode prioritaire ; 36 864 comparaisons exhaustives, charges
   et annulation conservées ; préparation 46 → 32, service 10.
   [Preuves et limites](test/benchmarks/reports/cbs-departure-admission-20261003/README.md).
-- [ ] Poursuivre la préparation CBS native : admission de travail, objectif,
-  validation des nœuds et composition mémoire ; complexité 32.
+- [x] Séparer travail, objectif d’arrivée et capacité des nœuds CBS sous
+  contrats statiques consommés par le contexte commun ; priorité des refus,
+  compteurs retenus, coûts finis et limites exactes caractérisés. Préparation
+  32 → 14 ; cinq catégories et quatre catalogues archivés exactement conservés.
+  [Preuves et limites](test/benchmarks/reports/cbs-search-admission-20261003/README.md).
+- [ ] Extraire la composition mémoire CBS : budgets, ressources PMR et pic
+  admis ; complexité de préparation 14.
   Préserver ownership, verrou, budgets et callbacks ; A11 sous ARCH-001/PLAN-001.
 - [x] Isoler le rejeu Studio Volume coûteux et vérifier `coordination-maps`
   à deux workers : 6/6, Volume 176 s, refus antérieur 5/6 conservé à 240,02 s.
