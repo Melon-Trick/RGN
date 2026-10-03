@@ -98,7 +98,9 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   l'optimum fini mais fait échouer l'aller à 12 ; rejetée. Le rejet conjoint
   des projections est intégré : 739 510/183 261 contrôles sur les 12, routes,
   coûts et mémoire identiques. Les huit refus à 24 restent ouverts ; mesurer
-  les égalités de priorité et l'ambiguïté des routes avant de modifier l'ordre. [Mesures](test/benchmarks/reports/cbs-work-profile-20261003/README.md).
+  les baisses de bornes parent/enfant. Deux ordres d'égalité testés et rejetés :
+  même optimum fini, surcoût à 12, aucun 24 résolu ; 36 égalités exactes
+  sur le 24 aller, aucune sur le retour. [Diagnostic et contrats](test/benchmarks/reports/cbs-priority-experiments-20261004/README.md). [Mesures](test/benchmarks/reports/cbs-work-profile-20261003/README.md).
   [Essais rejetés](test/benchmarks/reports/cbs-impact-experiments-20261003/README.md).
   [Parcours et complétions](test/benchmarks/reports/cbs-completion-experiments-20261003/README.md).
   [Partitions et caches](test/benchmarks/reports/cbs-cache-experiments-20261003/README.md).

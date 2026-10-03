@@ -120,8 +120,11 @@ Le rejet conjoint des projections déjà stockées est intégré : 739 510/183 2
 contrôles sur les 12, mêmes routes, coût et mémoire, feuilles exactes ; 72 octets
 par borne conservés. Dix scènes, CBS 11/18, coordination 35 et Java passent
 leurs contrats ; les huit refus à 24 persistent. Aucun gain CPU annoncé.
-Mesurer les égalités de priorité et l’ambiguïté des routes avant de sélectionner
-une politique sous contrat partagé. [Preuves et limites](test/benchmarks/reports/cbs-joint-projections-20261003/README.md).
+Les quatre diagnostics conservent toutes les métriques non temporelles :
+36 égalités borne/coût sur le 24 aller, aucune au retour. Deux ordres sous
+contrat partagé conservent chacun 512 optima/noPath finis, mais ajoutent du
+travail à 12 sans résoudre de 24 : rejetés. Mesurer les baisses de borne
+parent/enfant avant d’étudier un plancher hérité. [Preuves](test/benchmarks/reports/cbs-priority-experiments-20261004/README.md). [Preuves et limites](test/benchmarks/reports/cbs-joint-projections-20261003/README.md).
 [Relaxation et refus](test/benchmarks/reports/cbs-fractional-bound-20261003/README.md).
 [Oracles et mesures](test/benchmarks/reports/cbs-wide-catalogs-20261003/README.md).
 [Contrats, mesures et refus](test/benchmarks/reports/cbs-cache-experiments-20261003/README.md).

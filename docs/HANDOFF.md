@@ -124,8 +124,10 @@ sans collision complète observée. Relaxation fractionnaire rejetée : optimum
 fini conservé, nouveau refus à 12, aucun 24 résolu. Rejet conjoint des projections
 intégré : 739 510/183 261 contrôles sur les 12, routes/coûts/mémoire conservés,
 aucun gain CPU annoncé. CBS 11/18, coordination 35 et Java, dix scènes
-Studio ; huit refus à 24 persistent. Mesurer les égalités de priorité et
-l’ambiguïté des routes. [Cinq catégories](../test/benchmarks/reports/cbs-joint-projections-20261003/README.md).
+Studio ; huit refus à 24 persistent. Les égalités borne/coût sont mesurées
+sur quatre originaux exactement reproduits : 36/0 sur les 24. Deux ordres
+sont rejetés, avec oracles physiques et huit replays ; mesurer les baisses
+de borne parent/enfant. [Diagnostic et essais](../test/benchmarks/reports/cbs-priority-experiments-20261004/README.md). [Cinq catégories](../test/benchmarks/reports/cbs-joint-projections-20261003/README.md).
 [Preuves](../test/benchmarks/reports/cbs-fractional-bound-20261003/README.md).
 [Preuves](../test/benchmarks/reports/cbs-wide-catalogs-20261003/README.md).
 La fusion des
