@@ -1,6 +1,7 @@
 #include <rgn/framework/memory/budget_memory_resource.h>
 #include <rgn/framework/memory/retained_memory_budget.h>
 #include <rgn/motion/control/cbs/first_conflict.h>
+#include <rgn/motion/control/cbs/time_domain.h>
 #include <rgn/motion/control/navigation_reservation_cbs_settings.h>
 #include <rgn/motion/control/navigation_reservation_recovery.h>
 #include <rgn/motion/control/reservation_candidate_validation.h>
@@ -125,36 +126,17 @@ NavigationReservationRecovery coordination_detail::ReservationCbsScheduler::prev
     if (const auto invalid = motion_detail::invalidReservationCandidates(
             table, agents, recovery, stamp, memory, expand))
         return *invalid;
-    const double maximumDelay =
-        static_cast<double>(table.settings_.maximumDelaySteps) * table.settings_.delayStepSeconds;
-    const double quantum =
-        std::ceil(table.settings_.delayStepSeconds / static_cast<double>(recovery.timeStep))
-        * static_cast<double>(recovery.timeStep);
-    const double rawSteps = std::floor(maximumDelay / quantum);
-    if (!std::isfinite(maximumDelay) || !std::isfinite(quantum) || quantum <= 0
-        || !std::isfinite(rawSteps)
-        || rawSteps >= static_cast<double>(std::numeric_limits<std::size_t>::max()))
+    const auto window =
+        coordination_detail::cbsDelayWindow(table.settings_, recovery, agents.size());
+    if (!window)
         return result;
-    const auto delaySteps =
-        std::min(table.settings_.maximumDelaySteps, static_cast<std::size_t>(rawSteps));
-    if (delaySteps > std::numeric_limits<std::size_t>::max() / agents.size())
+    const auto admittedHorizon =
+        coordination_detail::cbsRouteHorizon(agents, stamp.seconds, *window, expand);
+    if (!admittedHorizon)
         return result;
-    double horizon = stamp.seconds;
-    for (std::size_t a = 0; a < agents.size(); ++a) {
-        for (const auto& route : agents.routes(a)) {
-            const auto& points = route.schedule.points;
-            for (std::size_t i = 0; i < points.size(); ++i) {
-                expand();
-                if (!points[i].position.finite() || !std::isfinite(points[i].seconds)
-                    || (i > 0 && points[i].seconds <= points[i - 1].seconds))
-                    return result;
-            }
-            horizon = std::max(horizon, points.back().seconds);
-        }
-    }
-    horizon += static_cast<double>(delaySteps) * quantum;
-    if (!std::isfinite(horizon))
-        return result;
+    const auto delaySteps = window->steps;
+    const auto quantum = window->quantum;
+    const auto horizon = *admittedHorizon;
     // Neither departure time nor route timing can separate coincident initial or held goals.
     for (std::size_t a = 0; a < agents.size(); ++a)
         for (std::size_t b = a + 1; b < agents.size(); ++b) {

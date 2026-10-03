@@ -40,8 +40,12 @@ La sélection CBS physique est composée explicitement derrière un concept
 statique : aucune allocation de callback ou dispatch virtuel dans le choix.
 L'admission des bornes racine/enfants est commune ; le moteur ne connaît que
 les contrats de domaine et de sélection. MAPF topologique conserve ses propres
-sémantiques. Moteur 39 → 22 ; préparation native encore à 125, à découper par
-phases sous le contrat de transaction existant, sans changer les budgets.
+sémantiques. Moteur 39 → 22 ; la préparation se découpe par phases sous le
+contrat de transaction existant, sans changer les budgets.
+La première tranche isole les contrats de valeur fenêtre/horizon (3/13), sans
+ownership ni allocations supplémentaires ; préparation 125 → 111. Les services
+géométriques et la sortie restent la prochaine séparation.
+[Phase temporelle](test/benchmarks/reports/cbs-time-domain-20261003/README.md).
 [Décision et preuves](test/benchmarks/reports/cbs-conflict-contract-20261003/README.md).
 Les replays Studio Volume coûteux s'exécutent seuls dans CTest, tout en
 conservant les autres workers du scope : ressources de validation explicites,

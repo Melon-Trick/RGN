@@ -26,8 +26,11 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   aux domaines relatif/général. Complexité moteur 39 → 22 ; substitutions et
   optimum exhaustif, contrats CBS/Recast et C++/C/Java validés.
   [Preuves](test/benchmarks/reports/cbs-conflict-contract-20261003/README.md).
-- [ ] Découper la préparation CBS native en phases de capture/admission,
-  services empruntés et publication : complexité cognitive mesurée 125.
+- [x] Extraire la validation temporelle CBS : fenêtre/horizon, complexités 3/13,
+  préconditions et contrats de valeur, calculs/ordre inchangés.
+  [Preuves](test/benchmarks/reports/cbs-time-domain-20261003/README.md).
+- [ ] Poursuivre la préparation CBS native en phases de capture/admission,
+  services empruntés et publication : complexité 111 après la phase temporelle.
   Préserver ownership, verrou, budgets et callbacks ; A11 sous ARCH-001/PLAN-001.
 - [x] Isoler le rejeu Studio Volume coûteux et vérifier `coordination-maps`
   à deux workers : 6/6, Volume 176 s, refus antérieur 5/6 conservé à 240,02 s.
@@ -199,6 +202,11 @@ chronologique. Les succès historiques restent dans leurs rapports versionnés.
 - [ ] Reprendre les flamegraphs sur les goulets mesurés, vérifier avant/après à fonctionnalités égales et committer les gains avec `[TICKET-ID] perf(flamegraph): <amélioration> <gain mesuré> et cause`, selon [convention.md](convention.md).
 - [ ] Établir une horloge de référence fiable pour cette machine avant d'attribuer les pics streaming à l'ordonnancement, au CPU ou à la virtualisation. Ne pas soustraire directement les temps CPU/écoulé observés ni appliquer un facteur de correction de 9 % ; la divergence ne prouve pas la cause des pics.
 - [ ] Ajouter des seuils de régression appropriés aux machines de référence ; un schéma de benchmark valide n'est pas une preuve de performance. REG-002 conserve un refus sur deux binaires identiques puis des contrôles conformes, sans assouplissement : caractériser la stabilité des mesures, [preuve](test/benchmarks/reports/morton-lut/README.md).
+- [ ] Préserver la largeur entière des métriques de régression (REG-002) : le
+  parseur générique utilise des flottants, arrondissant les grandes valeurs.
+  Les deux comparatifs CBS disposent d'une égalité exacte vérifiée séparément
+  sur leurs logs bruts ; durcir le mécanisme partagé avec une régression au-delà
+  de 2^53. [Preuves](test/benchmarks/reports/cbs-time-domain-20261003/README.md).
 
 ## 8. Conditions de clôture de l'objectif
 

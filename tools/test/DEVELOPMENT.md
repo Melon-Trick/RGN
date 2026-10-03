@@ -95,7 +95,9 @@ confondre contention de validation et faisabilité simulée.
 Les six contrats CTest ne certifient ni les contacts hôtes ni les catalogues à 24.
 
 `cbs-bounds` vérifie rapidement les bornes, caches, partitions, les oracles
-exhaustifs d'optimalité et les anciennes exécutions CBS Studio. Il relie aussi
+exhaustifs d'optimalité et les anciennes exécutions CBS Studio, ainsi que les
+contrats de sélection substituable et d'admission temporelle (alignement,
+débordements, vues fixe/catalogue, ordre des knots et annulation). Il relie aussi
 `editor-report` pour les sondes de scènes. Dix tests, sans Java, incluant les
 coûts d'occupation, leur ownership/budgets et l'exécution Engine ; compléter par
 `cbs-scale`, `coordination` et les comparatifs contrôlés avant de livrer une

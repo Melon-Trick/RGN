@@ -31,7 +31,7 @@ fluidité, ni gain de performance.
 
 | Problème / limite | État et prochaine action | Preuve reproductible |
 | --- | --- | --- |
-| Orchestration physique CBS | Choix du conflit derrière un concept statique, borne commune ; moteur 39 → 22, sélection 6 et admission 3. Préparation `preview` encore à 125 : extraire capture/admission/services/publication avec ownership et budgets conservés | [Contrats et inventaire A10/A11](test/benchmarks/reports/cbs-conflict-contract-20261003/README.md) |
+| Orchestration physique CBS | Choix du conflit sous concept, borne commune ; moteur 39 → 22. Phase temporelle isolée (3/13), préparation 125 → 111 ; poursuivre capture/admission/services/publication avec ownership et budgets conservés | [Phase temporelle A11](test/benchmarks/reports/cbs-time-domain-20261003/README.md), [contrats A10](test/benchmarks/reports/cbs-conflict-contract-20261003/README.md) |
 | Catalogues physiques Volume à 24 agents, aller/retour | `budgetExceeded` à 1 000 000 contrôles, 333/183 états admis. Renforcer les bornes/sélection des conflits à objectif et quotas constants. Ce refus ne prouve pas l'impossibilité du trajet | [Catalogue, scènes et essais rejetés](test/benchmarks/reports/cbs-occupancy-20261002/README.md) |
 | Foules locales Ground | Passage 23–25/64, trou 0/64, flux opposés 0/64 dans trois ordres : 18/27, y compris transformé. Trafic et réservations sont désactivés dans ces fixtures. Coordonner la progression persistante sans sacrifier les certificats | [Rejeu complet](tools/editor/tests/CROWD_MATRIX.md), [récupération](test/benchmarks/reports/crowd-tracking-recovery-20261001/README.md) |
 | Fluidité des formations | 20/28 : 8/8 arrivées ; retour Volume 28 : 104,65 s simulées et 980 494 contrôles. Réduire les arrêts et qualifier les capacités mixtes/tiers mobiles | [Formation 28](test/benchmarks/reports/formation-budget-20261002/README.md) |
@@ -214,9 +214,13 @@ Ce lot ne clôt pas la revue globale. [Preuves et limites](test/benchmarks/repor
 La recherche CBS ne choisit plus elle-même son conflit : concept statique,
 implémentation sans état et composition explicite, avec validation commune des
 bornes racine/enfants. Moteur 39 → 22, 128 substitutions et optimum indépendant,
-contrats CBS/Recast et parité C++/C/Java validés. La préparation native demeure
-à 125 ; A11 précise les phases, ownership et budgets à préserver lors de son
-extraction. [Contrats et limites](test/benchmarks/reports/cbs-conflict-contract-20261003/README.md).
+contrats CBS/Recast et parité C++/C/Java validés.
+[Contrats et limites](test/benchmarks/reports/cbs-conflict-contract-20261003/README.md).
+La phase temporelle a depuis ses contrats de valeur privés (complexités 3/13),
+sans allocation ni rétention de callback. La préparation passe 125 → 111 ;
+A11 reste ouvert sur capture/admission/services/publication, avec ownership,
+ordre des contrôles et budgets conservés.
+[Phase et caractérisation](test/benchmarks/reports/cbs-time-domain-20261003/README.md).
 
 Le consommateur Studio conserve aussi le témoin natif de conflit pour la boucle
 commune d'affectations, avec refus de capacité distinct et remise à zéro des
@@ -304,6 +308,12 @@ Depuis, le scope à deux workers passe 6/6 avec le seul rejeu Volume `RUN_SERIAL
 leurs workers parallèles. Cela qualifie cet ordonnancement, sans prouver un
 temps universel ni corriger les anomalies d'horloge historiques.
 [Isolation et métadonnées comparées](test/benchmarks/reports/studio-volume-isolation-20261003/README.md).
+La phase temporelle CBS conserve ensuite 41 métriques exactes, avec médiane
+native +2,09 % et contrôles conformes au même garde. Les 26 logs bruts de chacun
+des deux comparatifs sont comparés en pleine largeur indépendamment du parseur
+générique flottant. Celui-ci doit encore préserver les entiers au-delà de 2^53 ;
+ne pas prendre sa conversion du digest numérique pour une preuve pleine largeur.
+[Vérification exacte et phase actuelle](test/benchmarks/reports/cbs-time-domain-20261003/README.md).
 Le comparatif antérieur s'arrête sur sa référence à 369/373 (ancien contrôle
 numérique, deux replays Recast, escalier retour) ; aucune mesure comparée
 du candidat n'est qualifiée. Son résultat 20/21, streaming
