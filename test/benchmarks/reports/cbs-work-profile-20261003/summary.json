@@ -1,0 +1,13 @@
+{
+  "commit": "6413051a89ee47ff8300f8c877a8bad5f3143c2b",
+  "cases": 10,
+  "originals_exact": 4,
+  "varied_baselines_exact": 6,
+  "arrived_cases": 2,
+  "quota_refusals": 8,
+  "all_charges_accounted": true,
+  "live_binary_and_library_unchanged": true,
+  "performance_qualification": false,
+  "global_qualification": false,
+  "attributed_source_files": 13
+}

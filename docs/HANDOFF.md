@@ -43,7 +43,10 @@ services de paires sous contrats premier contact/témoin, diagnostic (1),
 enrichissement positif (2), départs (10), travail (4), arrivée (2), capacité
 des nœuds (5), sous contrats consommés ; composition mémoire RAII stable (3),
 pic PMR dans le framework. A11 intégré dans ce périmètre, ownership/verrou/budgets
-conservés ; reprise des catalogues à 24 par mesure des postes de travail. Le comparatif des huit catalogues conserve 41 métriques
+conservés ; charges attribuées sur dix scènes, quatre originaux et six variantes
+exactement reproduits sans instrumentation. Les huit cas à 24 restent refusés ;
+aucun verdict de vitesse. [Mesures](../test/benchmarks/reports/cbs-work-profile-20261003/README.md).
+Le comparatif des huit catalogues conserve 41 métriques
 exactes et respecte les gardes existants. Le timeout Studio à deux workers
 (5/6, Volume 240,02 s) reste conservé. L'isolation CTest du seul test Volume
 qualifie ensuite ce scope à deux workers : 6/6, Volume 176 s, délais inchangés.
@@ -107,8 +110,9 @@ simulées**, avec des arrêts. Ces ensembles mesurent des propriétés différen
 [Dernières preuves](../test/benchmarks/reports/cbs-occupancy-20261002/README.md).
 
 Priorité de travail : PLAN-001 un chantier à la fois, seul ; architecture appliquée
-dans chaque lot. Mesurer les postes de travail, puis renforcer les bornes et le
-choix des conflits CBS à 24, en conservant optimalité et budgets. La fusion des
+dans chaque lot. Comparer un matching disjoint ordonné par surcoût certifié au
+glouton actuel, conserver sa borne comme plancher ; puis renforcer le choix
+des conflits CBS à 24, avec optimalité et budgets conservés. La fusion des
 branchements a été rejetée et restaurée ; ne pas la réintégrer sans nouvelle preuve.
 Les autres défauts (streaming, Surface, physique, lint, mémoire) restent dans le
 suivi actif, sans promesse de « zéro bug ».

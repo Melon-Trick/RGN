@@ -1,7 +1,8 @@
 # CBS physique : sources et critères de choix
 
 Décision de travail du **3 octobre 2026**, ARCH-001 / PLAN-001. Cette note
-propose des expériences après A11, sans certifier de nouvel algorithme.
+propose des expériences après A11, intégré dans le périmètre de préparation,
+sans certifier de nouvel algorithme.
 
 [CCBS original](https://arxiv.org/abs/1901.05506) raisonne sur des actions et
 intervalles continus. Les [améliorations CCBS](https://arxiv.org/abs/2101.09723)
@@ -20,12 +21,17 @@ physiques ; ce n'est pas un simple changement de sélection.
 
 ## Expériences ordonnées
 
-1. Terminer A11 sans modifier les décisions : calculs purs, ressources,
-   services empruntés et publication séparés. Les [C++ Core Guidelines I.1/R.1](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines)
+1. A11 est intégré : calculs purs, ressources, services empruntés et publication
+   séparés ; [preuves de composition](../test/benchmarks/reports/cbs-memory-composition-20261003/README.md).
+   Les [C++ Core Guidelines I.1/R.1](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines)
    appuient contrats explicites et leases RAII, sans hiérarchie artificielle.
-2. Mesurer les postes qui consomment le million de contrôles : certificats,
-   bornes, fermeture des contraintes et admissions. Réutiliser les compteurs et
-   le framework de régression ; moins d'états peut cacher davantage de travail.
+2. Mesure retenue sur dix scènes, avec quatre originaux exacts et six variantes
+   comparées au runner non instrumenté : somme exacte de toutes les charges,
+   comparaison d’indices 28,37 % à l’aller et 47,15 % au retour des deux 24.
+   Bandes, cache et bornes contribuent aussi ; aucune mesure de vitesse issue de
+   l’instrumentation. [Profils](../test/benchmarks/reports/cbs-work-profile-20261003/README.md).
+   Réutiliser les compteurs et le framework de régression ; moins d'états peut
+   cacher davantage de travail.
 3. Évaluer une sélection par impact derrière `ReservationCbsConflictSelector`.
    Toute paire reste certifiée ; l'absence exige toutes les paires certifiées.
    Sondes sous quotas communs. Une estimation sur une seule route ne constitue
