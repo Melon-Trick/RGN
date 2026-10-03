@@ -77,9 +77,11 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   1 000 000 contrôles ; renforcer les bornes/sélection des conflits avec
   optimalité et quotas conservés ; [critères et sources](docs/cbs_scalability.md).
   Dix scènes ont leurs charges attribuées exactement : quatre originaux et
-  six variantes reproduits sans instrumentation. Essayer le matching disjoint
-  par surcoût certifié, avec la borne existante comme plancher ; huit refus
+  six variantes reproduits sans instrumentation. Trois essais d’impact
+  rejetés : aucun 24 résolu, surcoût ou nouvelle régression à 12. Comparer
+  le balayage temporel exact au parcours des indices sous contrat partagé ; huit refus
   à 24 restent ouverts. [Mesures](test/benchmarks/reports/cbs-work-profile-20261003/README.md).
+  [Essais rejetés](test/benchmarks/reports/cbs-impact-experiments-20261003/README.md).
   Les deux cas à 12 passent. La fusion des
   branchements a été essayée puis rejetée, sans intégration.
   [Scènes, résultats et prototype](test/benchmarks/reports/cbs-occupancy-20261002/README.md).

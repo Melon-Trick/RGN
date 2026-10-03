@@ -1,0 +1,16 @@
+{
+  "source_commit": "c402652a2ea261605de06f5e452ccd03fca849db",
+  "experiments": 3,
+  "original_replays": 12,
+  "successful_replays": 5,
+  "quota_refusals": 7,
+  "bound_domains": 729,
+  "bound_assignments": 59049,
+  "selection_graphs_each": 64,
+  "selection_departures_each": 16384,
+  "all_rejected": true,
+  "integrated_native_changes": false,
+  "performance_qualification": false,
+  "global_qualification": false,
+  "next_action": "compare exact temporal sweep and indexed first-contact under a shared kernel contract"
+}

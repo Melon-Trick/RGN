@@ -80,10 +80,11 @@ généré diffère ; contrats, catalogues et comparatif sont rejoués séparéme
 [Admission de sortie](test/benchmarks/reports/cbs-output-admission-20261003/README.md).
 [Sources et critères CBS](docs/cbs_scalability.md) : les dix profils attribuent
 toutes les charges, avec quatre originaux et six variantes reproduits sans
-instrumentation. Comparer d'abord un matching disjoint par surcoût certifié,
-avec le matching actuel comme plancher. Les comptes ne mesurent pas le temps
+instrumentation. Matching disjoint et deux sélecteurs d’impact sont rejetés :
+aucun 24 résolu, surcoût ou nouveau refus à 12. Les comptes ne mesurent pas le temps
 CPU ; aucun gain ni progrès des huit cas à 24 annoncé.
 [Mesures retenues](test/benchmarks/reports/cbs-work-profile-20261003/README.md).
+[Essais et contrats finis](test/benchmarks/reports/cbs-impact-experiments-20261003/README.md).
 [Phase temporelle](test/benchmarks/reports/cbs-time-domain-20261003/README.md).
 [Décision et preuves](test/benchmarks/reports/cbs-conflict-contract-20261003/README.md).
 Les replays Studio Volume coûteux s'exécutent seuls dans CTest, tout en
@@ -103,9 +104,9 @@ Windows ARM64 et la cause des anomalies d'horloge restent sous REG-002 ; aucune
 conformité architecturale globale déduite des passes.
 [Qualification historique actuelle](test/benchmarks/reports/historical-replay-20261003/README.md).
 
-Point de reprise PLAN-001 : comparer le matching disjoint ordonné par surcoût
-certifié au glouton actuel, puis la sélection des conflits CBS. Conserver
-la borne actuelle comme plancher, les anciens seuils et l'objectif exact ;
+Point de reprise PLAN-001 : comparer le balayage temporel exact au parcours
+des indices sous un contrat de premier contact partagé, avec cache et kernel
+continu conservés. Garder les anciens seuils et l'objectif exact ;
 une expérience à budget augmenté reste un diagnostic distinct. Puis traiter
 les blocages de foule et les autres limites des quatre lots selon le suivi actif.
 

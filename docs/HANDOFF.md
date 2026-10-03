@@ -110,9 +110,10 @@ simulées**, avec des arrêts. Ces ensembles mesurent des propriétés différen
 [Dernières preuves](../test/benchmarks/reports/cbs-occupancy-20261002/README.md).
 
 Priorité de travail : PLAN-001 un chantier à la fois, seul ; architecture appliquée
-dans chaque lot. Comparer un matching disjoint ordonné par surcoût certifié au
-glouton actuel, conserver sa borne comme plancher ; puis renforcer le choix
-des conflits CBS à 24, avec optimalité et budgets conservés. La fusion des
+dans chaque lot. Trois essais d’impact sont rejetés : aucun 24 résolu, surcoût
+ou nouveau refus à 12. [Preuves](../test/benchmarks/reports/cbs-impact-experiments-20261003/README.md).
+Comparer maintenant le balayage temporel exact au parcours des indices sous
+contrat de premier contact partagé, avec optimalité et budgets conservés. La fusion des
 branchements a été rejetée et restaurée ; ne pas la réintégrer sans nouvelle preuve.
 Les autres défauts (streaming, Surface, physique, lint, mémoire) restent dans le
 suivi actif, sans promesse de « zéro bug ».

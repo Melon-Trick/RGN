@@ -32,14 +32,22 @@ physiques ; ce n'est pas un simple changement de sélection.
    l’instrumentation. [Profils](../test/benchmarks/reports/cbs-work-profile-20261003/README.md).
    Réutiliser les compteurs et le framework de régression ; moins d'états peut
    cacher davantage de travail.
-3. Évaluer une sélection par impact derrière `ReservationCbsConflictSelector`.
+3. Sélections par impact évaluées et rejetées : maximum/degré fait échouer
+   l’aller à 12 ; premier impact positif ajoute du travail sans résoudre les 24.
+   [Trois essais isolés](../test/benchmarks/reports/cbs-impact-experiments-20261003/README.md).
+   Toute nouvelle sélection reste derrière `ReservationCbsConflictSelector`.
    Toute paire reste certifiée ; l'absence exige toutes les paires certifiées.
    Sondes sous quotas communs. Une estimation sur une seule route ne constitue
    pas une borne pour les autres routes encore permises par le catalogue.
-4. Comparer un matching de bornes par paires ordonné par impact au glouton
-   actuel. Paires disjointes pour additionner les surcoûts ; garder la borne
+4. Matching ordonné par impact évalué et rejeté : moins d’états mais plus de
+   travail sur les deux 12 ; deux 24 toujours refusés. Paires disjointes pour
+   additionner les surcoûts ; garder la borne
    précédente comme plancher, car un autre matching glouton peut la diminuer.
    Relaxation ou matching exact seulement après mesure du coût.
+5. Comparer le balayage temporel exact des segments au parcours des indices,
+   sous contrat de premier contact, avec cache et quadratic continus partagés.
+   Garder waits/holds, identités, annulation et charges ; ne pas substituer
+   un témoin tardif dans un cache promettant le premier contact.
 
 Chaque stratégie sélectionnable a sa propre unité, contrat explicite et
 composition centrale. Moteur, budgets, objectif et géométrie restent partagés.
