@@ -6,6 +6,7 @@
 #include <rgn/motion/control/cbs/output_admission.h>
 #include <rgn/motion/control/cbs/output_payload.h>
 #include <rgn/motion/control/cbs/physical_occupancy.h>
+#include <rgn/motion/control/cbs/retained_capacity.h>
 #include <rgn/motion/control/cbs/time_domain.h>
 #include <rgn/motion/control/navigation_reservation_cbs_settings.h>
 #include <rgn/motion/control/navigation_reservation_recovery.h>
@@ -136,21 +137,9 @@ NavigationReservationRecovery coordination_detail::ReservationCbsScheduler::prev
         result.conflict = *conflict;
         return result;
     }
-    std::pmr::vector<std::uint64_t> owners(memory);
-    for (std::size_t a = 0; a < agents.size(); ++a)
-        owners.push_back(agents.routes(a).front().execution.identity);
-    std::ranges::sort(owners);
-    std::size_t thirdAgents{}, thirdPoints{};
-    for (const auto& [identity, reservation] : table.reservations_)
-        if (!std::ranges::binary_search(owners, identity)) {
-            ++thirdAgents;
-            thirdPoints += reservation.points.size();
-        }
-    if (thirdAgents > table.settings_.maximumAgents || thirdPoints > table.settings_.maximumPoints
-        || agents.size() > table.settings_.maximumAgents - thirdAgents)
-        throw Failure(PathStatus::budgetExceeded);
-    const auto maximumPoints =
-        std::min(recovery.maximumPoints, table.settings_.maximumPoints - thirdPoints);
+    const auto retained = coordination_detail::captureCbsRetainedCapacity(
+        agents, table.reservations_, table.settings_, recovery.maximumPoints, memory);
+    const auto maximumPoints = retained.maximumPoints;
     using Index = coordination_detail::ReservationTrajectoryIndex;
     std::size_t indexIdentity{};
     coordination_detail::ReservationConflictCache cache(
@@ -169,9 +158,9 @@ NavigationReservationRecovery coordination_detail::ReservationCbsScheduler::prev
             indices.emplace_back(route.schedule.points, memory, expand, indexIdentity++);
     }
     std::pmr::vector<coordination_detail::CbsIndexedOccupant> obstacles(memory);
-    obstacles.reserve(thirdAgents);
+    obstacles.reserve(retained.thirdPartyAgents);
     for (const auto& [identity, reservation] : table.reservations_)
-        if (!std::ranges::binary_search(owners, identity))
+        if (!retained.owns(identity))
             obstacles.push_back({identity,
                                  reservation.radius,
                                  Index(reservation.points, memory, expand, indexIdentity++)});

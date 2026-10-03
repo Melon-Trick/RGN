@@ -43,8 +43,11 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   implémentation physique et consommateur distincts ; préparation 86 → 68,
   contrôles 8/3, ordre/marges/témoins/charges conservés.
   [Preuves](test/benchmarks/reports/cbs-occupancy-contract-20261003/README.md).
-- [ ] Poursuivre la préparation CBS native en phases de capture/capacité et
-  services de conflits de paires empruntés : complexité 68 après occupation.
+- [x] Extraire la capture des propriétaires/capacités retenues CBS : valeur PMR
+  possédée, calculs/refus/soustractions et croissance conservés ; préparation
+  68 → 62, calcul 6. [Preuves](test/benchmarks/reports/cbs-retained-capacity-20261003/README.md).
+- [ ] Poursuivre la préparation CBS native : construction des indices, services
+  de conflits de paires empruntés et admission de recherche ; complexité 62.
   Préserver ownership, verrou, budgets et callbacks ; A11 sous ARCH-001/PLAN-001.
 - [x] Isoler le rejeu Studio Volume coûteux et vérifier `coordination-maps`
   à deux workers : 6/6, Volume 176 s, refus antérieur 5/6 conservé à 240,02 s.

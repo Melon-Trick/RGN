@@ -47,11 +47,15 @@ La préparation compose des contrats de valeur : fenêtre/horizon (3/13),
 certificat des extrémités fixes (12). Le contrôle d'occupation dépend du concept
 `CbsOccupancyOracle` : parcours physique (8) et diagnostic consommateur (3)
 distincts, callbacks/vues empruntés, aucune allocation supplémentaire.
-Complexité de préparation 125 → 68.
+La capacité retenue est une valeur PMR non copiable : identités possédées,
+comptage des tiers/caps partagé, calcul 6 ; snapshot et verrou restent empruntés.
+Complexité de préparation 125 → 62.
 Scratch et leases restent vivants jusqu'au contrôle final ; la publication
 reste dans l'orchestrateur existant. Un certificat de buts fixes n'impose pas
 ces buts aux catalogues à région variable et ne certifie pas les mouvements.
-Capture/capacité et services de paires empruntés restent la prochaine séparation.
+Construction des indices, services de paires et admission de recherche restent
+la prochaine séparation.
+[Capacité retenue](test/benchmarks/reports/cbs-retained-capacity-20261003/README.md).
 [Occupation et diagnostics](test/benchmarks/reports/cbs-occupancy-contract-20261003/README.md).
 [Extrémités fixes](test/benchmarks/reports/cbs-fixed-endpoints-20261003/README.md).
 [Matérialisation](test/benchmarks/reports/cbs-output-payload-20261003/README.md).
