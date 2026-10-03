@@ -51,6 +51,9 @@ Les replays Studio Volume coûteux s'exécutent seuls dans CTest, tout en
 conservant les autres workers du scope : ressources de validation explicites,
 sans augmenter les timeouts ni réduire la charge. `coordination-maps` passe
 6/6 à deux workers ; [preuve](test/benchmarks/reports/studio-volume-isolation-20261003/README.md).
+Les limites de ressources des comparatifs sont décimales exactes ; l'égalité
+fonctionnelle conserve le texte brut, les politiques de timing restent
+séparées. [Contrat de précision](test/benchmarks/reports/resource-integer-guard-20261003/README.md).
 
 Point de reprise PLAN-001 : découper la préparation CBS (A11), puis traiter les
 catalogues CBS Volume à 24 agents, recherche bornée

@@ -90,6 +90,37 @@ class BenchmarkContractTests(unittest.TestCase):
 
 
 class ComparisonTests(unittest.TestCase):
+    def test_resource_guard_preserves_large_integer_increments(self):
+        for key in ("allocations", "allocated_bytes", "retained_bytes", "peak_bytes"):
+            for limit in (2**53, 2**63, 2**64 - 2, 2**256):
+                with self.subTest(key=key, limit=limit):
+                    before = parse_metrics(f"{key}={limit}")
+                    self.assertEqual(before[key], str(limit))
+                    with self.assertRaisesRegex(ValueError, "Resource regression"):
+                        compare_metrics(before, parse_metrics(f"{key}={limit + 1}"))
+                    self.assertEqual(compare_metrics(before, parse_metrics(f"{key}={limit - 1}")), 1)
+                    self.assertEqual(compare_metrics(before, before), 1)
+
+    def test_resource_guard_compares_decimal_and_exponent_values_exactly(self):
+        for limit, larger, smaller in (
+            ("9007199254740992.5", "9007199254740992.6", "9007199254740992.4"),
+            ("1e20", "1.00000000000000000001e20", "0.99999999999999999999e20"),
+        ):
+            with self.subTest(limit=limit):
+                before = parse_metrics(f"retained_bytes={limit}")
+                with self.assertRaisesRegex(ValueError, "Resource regression"):
+                    compare_metrics(before, parse_metrics(f"retained_bytes={larger}"))
+                self.assertEqual(compare_metrics(before, parse_metrics(f"retained_bytes={smaller}")), 1)
+        self.assertEqual(compare_metrics(parse_metrics("retained_bytes=1e20"),
+                                         parse_metrics("retained_bytes=100000000000000000000")), 1)
+
+    def test_functional_digest_retains_full_width_text(self):
+        value = 2**256
+        before = parse_metrics(f"stdout_digest={value}")
+        self.assertEqual(before["stdout_digest"], str(value))
+        with self.assertRaisesRegex(ValueError, "Functional metric changed"):
+            compare_metrics(before, parse_metrics(f"stdout_digest={value + 1}"))
+
     def test_reviewed_text_ignores_checkout_newlines_but_not_changed_limits(self):
         with tempfile.TemporaryDirectory() as directory:
             before, after = Path(directory) / "before", Path(directory) / "after"

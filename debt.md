@@ -311,9 +311,15 @@ temps universel ni corriger les anomalies d'horloge historiques.
 La phase temporelle CBS conserve ensuite 41 métriques exactes, avec médiane
 native +2,09 % et contrôles conformes au même garde. Les 26 logs bruts de chacun
 des deux comparatifs sont comparés en pleine largeur indépendamment du parseur
-générique flottant. Celui-ci doit encore préserver les entiers au-delà de 2^53 ;
-ne pas prendre sa conversion du digest numérique pour une preuve pleine largeur.
+générique. Celui-ci conserve déjà le texte des métriques fonctionnelles : leur
+égalité, dont le digest numérique, est exacte. Seul le garde numérique de
+ressources les convertissait en flottants et perdait les hausses au-delà de 2^53.
 [Vérification exacte et phase actuelle](test/benchmarks/reports/cbs-time-domain-20261003/README.md).
+Le garde de ressources est désormais décimal exact : 18 refus manquants
+reproduits avant, puis 145 tests recensés / 142 exécutés / trois ignorés
+conformes et 52 logs CBS rejoués. Seul ce défaut est corrigé ; validation des
+timings et limites historiques restent identiques.
+[Correction, source et rejeu](test/benchmarks/reports/resource-integer-guard-20261003/README.md).
 Le comparatif antérieur s'arrête sur sa référence à 369/373 (ancien contrôle
 numérique, deux replays Recast, escalier retour) ; aucune mesure comparée
 du candidat n'est qualifiée. Son résultat 20/21, streaming

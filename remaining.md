@@ -202,11 +202,11 @@ chronologique. Les succès historiques restent dans leurs rapports versionnés.
 - [ ] Reprendre les flamegraphs sur les goulets mesurés, vérifier avant/après à fonctionnalités égales et committer les gains avec `[TICKET-ID] perf(flamegraph): <amélioration> <gain mesuré> et cause`, selon [convention.md](convention.md).
 - [ ] Établir une horloge de référence fiable pour cette machine avant d'attribuer les pics streaming à l'ordonnancement, au CPU ou à la virtualisation. Ne pas soustraire directement les temps CPU/écoulé observés ni appliquer un facteur de correction de 9 % ; la divergence ne prouve pas la cause des pics.
 - [ ] Ajouter des seuils de régression appropriés aux machines de référence ; un schéma de benchmark valide n'est pas une preuve de performance. REG-002 conserve un refus sur deux binaires identiques puis des contrôles conformes, sans assouplissement : caractériser la stabilité des mesures, [preuve](test/benchmarks/reports/morton-lut/README.md).
-- [ ] Préserver la largeur entière des métriques de régression (REG-002) : le
-  parseur générique utilise des flottants, arrondissant les grandes valeurs.
-  Les deux comparatifs CBS disposent d'une égalité exacte vérifiée séparément
-  sur leurs logs bruts ; durcir le mécanisme partagé avec une régression au-delà
-  de 2^53. [Preuves](test/benchmarks/reports/cbs-time-domain-20261003/README.md).
+- [x] Préserver la précision des gardes de ressources (REG-002) : comparaison
+  décimale exacte, hausse d'une unité au-delà de 2^53 refusée. Les métriques
+  fonctionnelles conservent déjà leur texte exact. Régression rouge puis suite
+  d'outillage 145 recensés / 142 exécutés / trois ignorés ; 52 logs CBS rejoués.
+  [Preuves](test/benchmarks/reports/resource-integer-guard-20261003/README.md).
 
 ## 8. Conditions de clôture de l'objectif
 

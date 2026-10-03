@@ -54,10 +54,11 @@ contrôles de référence, garde commun **10 % / 5 ms** inchangé :
 deux sens ; aucune accélération ou absence universelle de coût n'est annoncée.
 **41 métriques identiques**, admissions/travail/pic mémoire et digest complet.
 Les 26 logs bruts de chaque comparatif CBS sont aussi comparés comme entiers
-pleine largeur : le parseur générique les convertissait en flottants, ce qui
-arrondit le digest numérique. Cette vérification indépendante établit son
-égalité exacte pour les deux campagnes ; le durcissement du parseur reste
-une correction REG-002 distincte. Les 21 benchmarks globaux ne sont pas requalifiés.
+pleine largeur. Précision du diagnostic : le parseur vérifie leur finitude avec
+un flottant mais conserve le texte original ; l'égalité fonctionnelle du digest
+était donc déjà exacte. L'arrondi concerne la comparaison numérique des seuls
+compteurs de ressources. Leur durcissement est une correction REG-002 distincte.
+Les 21 benchmarks globaux ne sont pas requalifiés.
 
 ```sh
 python tools/test/development.py --scope cbs-bounds --build build/Linux/clang-dev --configuration Release --jobs 2

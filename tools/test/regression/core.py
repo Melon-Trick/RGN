@@ -3,6 +3,7 @@
 import hashlib
 import json
 import math
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 import re
 import statistics
@@ -153,7 +154,15 @@ def compare_metrics(before, after, rules):
             continue
         checked += 1
         if re.search(rules["resource_pattern"], key):
-            if not 0 <= float(after[key]) <= float(value):
+            # Preserve exact decimal resource limits, including one-unit regressions
+            # above binary floating-point precision. Functional values retain raw text.
+            try:
+                reference, candidate = Decimal(value), Decimal(after[key])
+                accepted = (reference.is_finite() and candidate.is_finite()
+                            and 0 <= candidate <= reference)
+            except InvalidOperation:
+                accepted = False
+            if not accepted:
                 raise ValueError(f"Resource regression: {key} {value} -> {after[key]}")
         elif after[key] != value:
             raise ValueError(f"Functional metric changed: {key} {value} -> {after[key]}")

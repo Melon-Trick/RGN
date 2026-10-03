@@ -38,6 +38,11 @@ qualifie ensuite ce scope à deux workers : 6/6, Volume 176 s, délais inchangé
 [Isolation et rejeu](../test/benchmarks/reports/studio-volume-isolation-20261003/README.md).
 [Contrats et limites](../test/benchmarks/reports/cbs-conflict-contract-20261003/README.md).
 [Phase temporelle](../test/benchmarks/reports/cbs-time-domain-20261003/README.md).
+Le garde partagé de ressources utilise des décimales exactes : hausse d'une
+unité au-delà de 2^53 refusée, 142 tests d'outillage exécutés (trois ignorés),
+52 logs CBS rejoués. Les métriques fonctionnelles restent des textes exacts ;
+les mesures de timing ne sont pas relancées pour ce lot d'outillage.
+[Garde et régression](../test/benchmarks/reports/resource-integer-guard-20261003/README.md).
 
 ## Lecture et source de vérité
 

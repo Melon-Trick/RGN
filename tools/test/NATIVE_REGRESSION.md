@@ -99,6 +99,9 @@ workloads and failure reporting remain unchanged.
   and a suitable reference before their timing comparison can be accepted.
 - A changed non-timing metric, including path sizes/checksums and geometry counts,
   or increased allocation/byte counters. Lower resource counters are accepted.
+  Resource bounds use exact decimal comparisons, preserving one-unit increases
+  above 2^53 and equivalent decimal/exponent notation. Functional metrics retain
+  their original text for exact equality; finite/timing validation is unchanged.
 - A median process duration above the reference median plus the larger of 10%
   or 5 ms, using the configured alternating pairs after warmup for every historical
   benchmark. The 5 ms allowance covers startup noise for small executables.
