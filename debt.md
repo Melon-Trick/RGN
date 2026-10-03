@@ -31,7 +31,7 @@ fluidité, ni gain de performance.
 
 | Problème / limite | État et prochaine action | Preuve reproductible |
 | --- | --- | --- |
-| Orchestration physique CBS | Choix du conflit sous concept, borne commune ; moteur 39 → 22. Temps, sortie, extrémités, occupation, capacité, indices et services de paires séparés ; préparation 125 → 46. Poursuivre admission avec ownership et budgets conservés | [Paires A11](test/benchmarks/reports/cbs-pair-contact-20261003/README.md), [indices](test/benchmarks/reports/cbs-trajectory-capture-20261003/README.md), [contrats A10](test/benchmarks/reports/cbs-conflict-contract-20261003/README.md) |
+| Orchestration physique CBS | Choix du conflit sous concept, borne commune ; moteur 39 → 22. Temps, sortie, extrémités, occupation, capacité, indices, paires et départs séparés ; préparation 125 → 32. Poursuivre travail/objectif/nœuds/mémoire avec ownership et budgets conservés | [Départs A11](test/benchmarks/reports/cbs-departure-admission-20261003/README.md), [paires](test/benchmarks/reports/cbs-pair-contact-20261003/README.md), [contrats A10](test/benchmarks/reports/cbs-conflict-contract-20261003/README.md) |
 | Catalogues physiques Volume à 24 agents, aller/retour | `budgetExceeded` à 1 000 000 contrôles, 333/183 états admis. Renforcer les bornes/sélection des conflits à objectif et quotas constants. Ce refus ne prouve pas l'impossibilité du trajet | [Catalogue, scènes et essais rejetés](test/benchmarks/reports/cbs-occupancy-20261002/README.md) |
 | Foules locales Ground | Passage 23–25/64, trou 0/64, flux opposés 0/64 dans trois ordres : 18/27, y compris transformé. Trafic et réservations sont désactivés dans ces fixtures. Coordonner la progression persistante sans sacrifier les certificats | [Rejeu complet](tools/editor/tests/CROWD_MATRIX.md), [récupération](test/benchmarks/reports/crowd-tracking-recovery-20261001/README.md) |
 | Fluidité des formations | 20/28 : 8/8 arrivées ; retour Volume 28 : 104,65 s simulées et 980 494 contrôles. Réduire les arrêts et qualifier les capacités mixtes/tiers mobiles | [Formation 28](test/benchmarks/reports/formation-budget-20261002/README.md) |
@@ -226,15 +226,18 @@ indices possède conteneurs/bornes PMR et emprunte les points, calcul 6 : ordre,
 identités, neuf refus d'allocation et quinze annulations caractérisés.
 Les services de paires distinguent premier contact et témoin sous contrats
 statiques : géométrie empruntée, diagnostic (1) et enrichissement positif (2).
-Kernels continus et bande partagés ; complexité 125 → 46. Cinq catégories
+Kernels continus et bande partagés. L'admission des départs (10) satisfait des
+contrats ordinaire/route imposée ; acceptation injectée, repos physique partagé
+avec la priorité, 36 864 comparaisons à un oracle indépendant. Complexité 125 → 32. Cinq catégories
 qualifiées et quatre anciens catalogues exactement conservés.
 [Services et limites](test/benchmarks/reports/cbs-pair-contact-20261003/README.md).
+[Départs et contrats](test/benchmarks/reports/cbs-departure-admission-20261003/README.md).
 Ordre des tiers/restrictions, marges et témoin précédent conservés ; contrôles
 substituables et dix-huit croisements transformés caractérisés.
 Rollback, contrôle final, refus des
 allocations scratch et ownership sont caractérisés ; absence de certificat
 d'extrémité distincte de la certification des trajectoires mobiles.
-A11 reste ouvert sur admission de recherche, avec ownership,
+A11 reste ouvert sur admission de travail, objectif, nœuds et composition mémoire, avec ownership,
 ordre des contrôles et budgets conservés.
 Le rejeu historique sur b89937cf passe 400/400 Linux x86_64, outillage et Java ;
 les quatre catalogues archivés conservent leurs arrivées/refus. L'objet CBS
@@ -307,6 +310,12 @@ contrats Clang et toute la suite Java FFM passent, sorties identiques au relevé
 antérieur. Pas de qualification globale GCC ni de gain temporel annoncé.
 [Preuve](test/benchmarks/reports/trajectory-gcc-portability-20261002/README.md).
 [Preuves ciblées](test/benchmarks/reports/reserved-traffic-shadow-20261002/README.md).
+
+Le contrôle du 3 octobre reproduit un diagnostic `bugprone-optional-value-conversion`
+sur le retour de `invalidPreparedReservations`, identique sur 05b049fa et le
+consommateur prioritaire courant. Corriger ce retour dans un commit distinct ;
+le lint CBS/tests est propre, sans qualification globale.
+[Diagnostic retenu](test/benchmarks/reports/cbs-departure-admission-20261003/README.md).
 
 Scan du **11 septembre**, pas état mesuré du code actuel : 254/270 unités passent,
 21 diagnostics sur 16 unités (bitwise et mémoire de fixtures, autres diagnostics).

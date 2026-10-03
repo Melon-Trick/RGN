@@ -1,6 +1,7 @@
 #include <rgn/framework/memory/budget_memory_resource.h>
 #include <rgn/framework/memory/retained_memory_budget.h>
 #include <rgn/motion/control/cbs/cached_first_contact.h>
+#include <rgn/motion/control/cbs/earliest_departure.h>
 #include <rgn/motion/control/cbs/first_conflict.h>
 #include <rgn/motion/control/cbs/fixed_endpoints.h>
 #include <rgn/motion/control/cbs/indexed_occupant.h>
@@ -24,7 +25,6 @@
 #include <rgn/motion/control/reservation_cbs_relative_domain.h>
 #include <rgn/motion/control/reservation_cbs_scheduler.h>
 #include <rgn/motion/control/reservation_cbs_search.h>
-#include <rgn/motion/control/reservation_departure_search.h>
 #include <rgn/motion/control/reservation_relative_conflicts.h>
 #include <rgn/planning/coordination/navigation_reservations.h>
 #include <rgn/planning/coordination/reservation_conflict_cache.h>
@@ -161,40 +161,15 @@ NavigationReservationRecovery coordination_detail::ReservationCbsScheduler::prev
         indexed,
         cachedConflict,
         expand);
-    const auto earliest = [&](std::size_t agentIndex,
-                              std::optional<Option> after,
-                              std::span<const coordination_detail::CbsFixedOccupancy> restrictions,
-                              std::optional<Option> minimum,
-                              std::optional<std::size_t> selectedRoute = std::nullopt) {
-        const auto routes = agents.routes(agentIndex);
-        const auto accept = [&](Option option) {
+    const auto acceptDeparture =
+        [&](std::size_t agent,
+            Option option,
+            std::span<const coordination_detail::CbsFixedOccupancy> fixed) {
             return coordination_detail::acceptCbsOccupancy(
-                occupancy, agentIndex, option, restrictions, metrics, result);
+                occupancy, agent, option, fixed, metrics, result);
         };
-        if (!after && minimum && (!selectedRoute || minimum->route == *selectedRoute)) {
-            const auto& candidate = routes[minimum->route];
-            const bool canWait = recovery.delayDeparture && !recovery.braking && candidate.canWait
-                                 && candidate.observed.velocity == Vec3{}
-                                 && candidate.observed.acceleration == Vec3{};
-            if (minimum->tick <= (canWait ? delaySteps : 0) && accept(*minimum))
-                return minimum;
-            after = minimum;
-        }
-        return motion_detail::earliestReservationDeparture(
-            routes,
-            after,
-            recovery,
-            delaySteps,
-            quantum,
-            [&](Option option) {
-                return (!minimum
-                        || !motion_detail::reservationOptionBefore(
-                            routes, option, *minimum, quantum))
-                       && accept(option);
-            },
-            expand,
-            selectedRoute);
-    };
+    const coordination_detail::CbsEarliestDeparture earliest(
+        agents, recovery, delaySteps, quantum, acceptDeparture, expand);
     const auto cost = [&](std::size_t agentIndex, Option option) {
         const auto value =
             motion_detail::reservationArrival(agents.routes(agentIndex), option, quantum)

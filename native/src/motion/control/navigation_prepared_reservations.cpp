@@ -1,4 +1,5 @@
 #include <rgn/motion/control/navigation_reservation_recovery.h>
+#include <rgn/motion/control/reservation_departure_options.h>
 #include <rgn/motion/control/reservation_recovery_validation.h>
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/planning/coordination/navigation_reservations.h>
@@ -103,8 +104,7 @@ NavigationReservationRecovery motion_detail::publishPriorityMotionReservationsCh
         }
     }
     const bool resting = std::ranges::all_of(agents, [](const auto& agent) {
-        return agent.canWait && agent.observed.velocity == Vec3{}
-               && agent.observed.acceleration == Vec3{};
+        return motion_detail::reservationCanHoldDeparture(agent);
     });
     if (settings.delayDeparture && !settings.braking && resting) {
         std::vector<coordination_detail::MutableReservationRequest> scheduled;

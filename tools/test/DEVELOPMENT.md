@@ -110,6 +110,10 @@ allocations/charges exactes et libération sur refus/annulation à chaque étape
 Les services de paires distinguent premier contact et témoin : substitution,
 diagnostic sur zéro/clairance/exception, fallback continu transformé et
 certificats positifs des deux blocs relatifs, bornes et annulation à chaque charge.
+L'admission des départs compare 36 864 domaines finis avec une énumération
+indépendante : horloges/quantums, alternatives, minima/exclusions, route imposée,
+trous d'occupation et plafonds. Capacités physiques de repos (y compris zéro
+signé et non-zéro minuscule), charges exactes et annulation sont caractérisées.
 Il relie aussi
 `editor-report` pour les sondes de scènes. Dix tests, sans Java, incluant les
 coûts d'occupation, leur ownership/budgets et l'exécution Engine ; compléter par

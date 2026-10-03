@@ -1,5 +1,6 @@
 #pragma once
 #include <rgn/motion/control/reservation_cbs_conflict_selection.h>
+#include <rgn/motion/control/reservation_cbs_departure.h>
 #include <rgn/motion/control/reservation_cbs_occupancy.h>
 #include <rgn/planning/coordination/cbs_frontier.h>
 #include <rgn/planning/core/query_failure.h>
@@ -45,7 +46,7 @@ struct CbsBranches {
 };
 // Borrowed services share geometry, option ordering, objective and accounting. No domain state
 // or domain selection belongs here. Callback types avoid unaccounted std::function allocations.
-template <class Earliest, class Conflict, class Cost, class Expand, class Validate>
+template <CbsDepartureOracle Earliest, class Conflict, class Cost, class Expand, class Validate>
 struct CbsSearchContext {
     std::size_t count, maximumNodes;
     std::size_t& admitted;

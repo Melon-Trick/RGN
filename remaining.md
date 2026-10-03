@@ -54,7 +54,13 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   géométrie empruntée, diagnostic et enrichissement positif ; préparation 56 → 46.
   Cinq catégories et quatre catalogues historiques exactement conservés.
   [Preuves et limites](test/benchmarks/reports/cbs-pair-contact-20261003/README.md).
-- [ ] Poursuivre la préparation CBS native : admission de recherche ; complexité 46.
+- [x] Isoler l'admission des départs CBS sous contrats ordinaire/route imposée,
+  acceptation injectée et kernel d'énumération partagé. Invariant physique de
+  repos commun au mode prioritaire ; 36 864 comparaisons exhaustives, charges
+  et annulation conservées ; préparation 46 → 32, service 10.
+  [Preuves et limites](test/benchmarks/reports/cbs-departure-admission-20261003/README.md).
+- [ ] Poursuivre la préparation CBS native : admission de travail, objectif,
+  validation des nœuds et composition mémoire ; complexité 32.
   Préserver ownership, verrou, budgets et callbacks ; A11 sous ARCH-001/PLAN-001.
 - [x] Isoler le rejeu Studio Volume coûteux et vérifier `coordination-maps`
   à deux workers : 6/6, Volume 176 s, refus antérieur 5/6 conservé à 240,02 s.

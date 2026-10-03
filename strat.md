@@ -53,11 +53,16 @@ La capture des indices possède conteneurs/bornes PMR mais emprunte les points ;
 ordre, identités et charges du builder partagé conservés, calcul 6.
 Les contacts des paires séparent géométrie, premier contact/témoin sous contrats,
 diagnostic (1) et enrichissement positif (2), sans copie du kernel continu.
-Complexité de préparation 125 → 46.
+L'admission des départs est un service sous contrats ordinaire/route imposée,
+acceptation injectée et kernel partagé (10). Le repos physique est partagé avec
+le mode prioritaire sans modifier son admission collective.
+Complexité de préparation 125 → 32.
 Scratch et leases restent vivants jusqu'au contrôle final ; la publication
 reste dans l'orchestrateur existant. Un certificat de buts fixes n'impose pas
 ces buts aux catalogues à région variable et ne certifie pas les mouvements.
-L'admission de recherche reste la prochaine séparation.
+Admission de travail, objectif, validation des nœuds et composition mémoire
+restent les prochaines séparations A11.
+[Départs et caractérisation](test/benchmarks/reports/cbs-departure-admission-20261003/README.md).
 [Services de paires](test/benchmarks/reports/cbs-pair-contact-20261003/README.md).
 [Capacité retenue](test/benchmarks/reports/cbs-retained-capacity-20261003/README.md).
 [Capture des indices](test/benchmarks/reports/cbs-trajectory-capture-20261003/README.md).

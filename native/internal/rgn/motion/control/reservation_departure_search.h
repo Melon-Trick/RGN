@@ -26,9 +26,7 @@ earliestReservationDeparture(std::span<const NavigationPreparedReservation> rout
         if (selectedRoute && *selectedRoute != route)
             continue;
         const auto& candidate = routes[route];
-        const bool canWait = recovery.delayDeparture && !recovery.braking && candidate.canWait
-                             && candidate.observed.velocity == Vec3{}
-                             && candidate.observed.acceleration == Vec3{};
+        const bool canWait = reservationCanDelay(candidate, recovery);
         const auto maximum = canWait ? delaySteps : 0;
         std::size_t first{};
         if (after) {

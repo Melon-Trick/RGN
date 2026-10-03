@@ -17,6 +17,7 @@
 #include <vector>
 
 #include "cbs_conflict_selection_fixture.h"
+#include "cbs_departure_fixture.h"
 #include "cbs_fixed_endpoints_fixture.h"
 #include "cbs_occupancy_fixture.h"
 #include "cbs_output_admission_fixture.h"
@@ -337,6 +338,9 @@ int main() {
         cbs_test::pairGeometryAndDiagnostics();
         cbs_test::pairWitnessCertificates();
         cbs_test::pairEnrichmentCertificates();
+        cbs_test::departureWaitCapabilities();
+        cbs_test::departureFiniteContracts();
+        cbs_test::departureChargesAndControl();
         std::cout << "CBS domain guards and exact partition passed\n";
     } catch (const std::exception& e) {
         std::cerr << e.what() << '\n';

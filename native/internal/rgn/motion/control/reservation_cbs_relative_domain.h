@@ -53,6 +53,7 @@ public:
     }
     template <class Context>
     void initialize(Context& context, Node& node) const {
+        static_assert(CbsRoutedDepartureOracle<decltype(context.earliest)>);
         auto bounds = std::allocate_shared<State::Bounds>(
             std::pmr::polymorphic_allocator<State::Bounds>(context.memory));
         bands_.initialize(*bounds);
