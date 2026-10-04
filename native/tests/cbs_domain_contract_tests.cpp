@@ -16,6 +16,7 @@
 #include <stdexcept>
 #include <vector>
 
+#include "cbs_compact_pair_cache_fixture.h"
 #include "cbs_conflict_selection_fixture.h"
 #include "cbs_contact_phase_fixture.h"
 #include "cbs_departure_fixture.h"
@@ -332,6 +333,7 @@ int main() {
         cbs_test::pair_cost_bound::verify();
         cbs_test::full_mask_probe::verify();
         cbs_test::pair_minimum::verify();
+        cbs_test::compact_pair_cache::verify();
         cbs_test::pair_slot::verify();
         cbs_test::inheritedLowerBoundContract();
         cbs_test::inheritedLowerBoundSearch();

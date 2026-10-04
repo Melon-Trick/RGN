@@ -1,6 +1,7 @@
 #pragma once
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/planning/coordination/contact_phases/chronological_first.h>
+#include <rgn/planning/coordination/contact_ranges/default_range.h>
 #include <rgn/planning/coordination/continuous_reservation_collision.h>
 #include <rgn/planning/coordination/linear_separation.h>
 #include <rgn/planning/coordination/reservation_spatial_bounds.h>
@@ -71,13 +72,23 @@ public:
     template <class Expand, class Strategy>
     static std::optional<double> conflict(
         View first, View second, double radius, const Expand& expand, const Strategy& strategy) {
+        return conflict(first, second, radius, expand, strategy, ReservationDefaultContactRange{});
+    }
+    template <class Expand, class Strategy, class Reduction>
+    static std::optional<double> conflict(View first,
+                                          View second,
+                                          double radius,
+                                          const Expand& expand,
+                                          const Strategy& strategy,
+                                          const Reduction& reduction) {
         const auto oracle = [&](ReservationContactPhase phase) {
             return compare(first,
                            phase.firstWaiting ? Range::wait() : Range::whole(first),
                            second,
                            phase.secondWaiting ? Range::wait() : Range::whole(second),
                            radius,
-                           expand);
+                           expand,
+                           reduction);
         };
         static_assert(ReservationFirstContactPhaseStrategy<decltype(strategy), decltype(oracle)>);
         return strategy(first.delay > 0, second.delay > 0, oracle);
@@ -190,23 +201,45 @@ private:
         }
         return view.index->bounds_[range.node];
     }
-    template <class Expand>
-    static std::optional<double>
-    compare(View a, Range ar, View b, Range br, double radius, const Expand& expand) {
+    template <class Expand, class Reduction = ReservationDefaultContactRange>
+    static std::optional<double> compare(View a,
+                                         Range ar,
+                                         View b,
+                                         Range br,
+                                         double radius,
+                                         const Expand& expand,
+                                         const Reduction& reduction = {}) {
         expand();
         const auto af = endpoint(a, ar, false), al = endpoint(a, ar, true);
         const auto bf = endpoint(b, br, false), bl = endpoint(b, br, true);
         if (std::min(al.seconds, bl.seconds) <= std::max(af.seconds, bf.seconds)
             || ReservationSpatialBounds::disjoint(bounds(a, ar), bounds(b, br), radius))
             return {};
+        const auto firstEndpoint = [a](Range range, bool end) {
+            return endpoint(a, range, end).seconds;
+        };
+        const auto secondEndpoint = [b](Range range, bool end) {
+            return endpoint(b, range, end).seconds;
+        };
+        static_assert(
+            ReservationContactRangeReduction<Reduction, Range, decltype(firstEndpoint), Expand>);
+        static_assert(
+            ReservationContactRangeReduction<Reduction, Range, decltype(secondEndpoint), Expand>);
+        const double begin = std::max(af.seconds, bf.seconds),
+                     end = std::min(al.seconds, bl.seconds);
+        const auto reducedFirst = reduction(ar, begin, end, firstEndpoint, expand);
+        const auto reducedSecond = reduction(br, begin, end, secondEndpoint, expand);
+        if (reducedFirst.first != ar.first || reducedFirst.last != ar.last
+            || reducedSecond.first != br.first || reducedSecond.last != br.last)
+            return compare(a, reducedFirst, b, reducedSecond, radius, expand, reduction);
         if (ar.leaf() && br.leaf())
             return firstConflict(af, al, bf, bl, radius);
         if (!ar.leaf() && (br.leaf() || ar.width() >= br.width())) {
-            auto first = compare(a, ar.left(), b, br, radius, expand);
-            return first ? first : compare(a, ar.right(), b, br, radius, expand);
+            auto first = compare(a, ar.left(), b, br, radius, expand, reduction);
+            return first ? first : compare(a, ar.right(), b, br, radius, expand, reduction);
         }
-        auto first = compare(a, ar, b, br.left(), radius, expand);
-        return first ? first : compare(a, ar, b, br.right(), radius, expand);
+        auto first = compare(a, ar, b, br.left(), radius, expand, reduction);
+        return first ? first : compare(a, ar, b, br.right(), radius, expand, reduction);
     }
     std::size_t identity_;
     std::span<const NavigationTimedPoint> points_;

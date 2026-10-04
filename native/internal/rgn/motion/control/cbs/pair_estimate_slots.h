@@ -18,6 +18,9 @@ class CbsPairEstimateSlots {
         bool exact{true};
         bool hasCost{};
     };
+    // Private fixed-capacity memoization, independent of public node/work limits.
+    // Fewer slots may recompute values, never restore an evicted certificate.
+    static constexpr std::size_t maximumRetainedEntries = 2048;
     std::pmr::vector<Entry> entries_;
     // Presence is independent of the entire IEEE payload, including signed zero.
     // No numeric sentinel is used. Copies reconstruct the unchanged value contract.
@@ -56,7 +59,7 @@ class CbsPairEstimateSlots {
         if (!maximum)
             throw query_detail::QueryFailure(PathStatus::budgetExceeded);
         if (entries_.empty())
-            entries_.resize(std::min<std::size_t>(4096, maximum));
+            entries_.resize(std::min(maximumRetainedEntries, maximum));
         return entries_[hash % entries_.size()];
     }
 

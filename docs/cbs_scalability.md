@@ -160,7 +160,7 @@ physiques ; ce n'est pas un simple changement de sélection.
     aucun gain CPU revendiqué. Les huit 24 restent au million, originaux
     354/187 admissions. Slots 64 octets et une lecture payée/primée inchangés.
     [Cinq catégories et compromis](../test/benchmarks/reports/cbs-full-mask-probe-20261004/README.md).
-    Attribution courante exacte sur dix replays : comparaisons d’index
+    Attribution au HEAD 8efaeb19, avant ce lot, sur dix replays : comparaisons d’index
     301 394/473 973, 30,14 %/47,40 % sur les originaux 24 ; 24 cas d’admission
     réelle et isolation des threads, aucun gain CPU revendiqué.
     [Cinq catégories et données](../test/benchmarks/reports/cbs-current-work-profile-20261004/README.md).
@@ -170,9 +170,17 @@ physiques ; ce n'est pas un simple changement de sélection.
     moins d’états explorés. Corpus non uniforme commun conservé (5 184 cas),
     CBS 11/11 et lint strict. Aucun candidat ni seuil intégré/modifié.
     [Quatre catégories et refus](../test/benchmarks/reports/cbs-temporal-split-rejected-20261004/README.md).
-    Prochaine action : comparer la réduction conservatrice des plages à leur
-    fenêtre commune sous contrat, choix par nombre de segments, même oracle
-    continu, charges et budgets. Garder froid 251 et seuils.
+    Réduction à fenêtre commune intégrée : contrats de plages/ports, policies
+    distinctes, composition et kernel exact partagé ; chaque descente et paire
+    réduite payée. Cache privé 4 096 → 2 048 slots de 64 octets, public inchangé.
+    66 000 plages, deux corpus de 5 184 cas, 60 cas mémoire rouge/vert ; CBS
+    11/18, coordination 35/Java/publication, dix scènes, 21 comparatifs et huit
+    catalogues physiques contrôlés passent. Contrôles 12 −2,02 %/−2,99 %,
+    dix pics scratch en baisse ; huit 24 au million, originaux 371/198 admissions,
+    aucun gain CPU revendiqué. Essai 4 096 slots rejeté pour huit pics en hausse.
+    [Cinq catégories et limites](../test/benchmarks/reports/cbs-overlap-compact-20261004/README.md).
+    Prochaine action : réattribuer le travail après ce lot avant prochain kernel.
+    Les parts ci-dessus précèdent la réduction ; garder froid 251 et seuils.
     [Mesures et trois catégories](../test/benchmarks/reports/cbs-support-shortcuts-20261004/README.md).
 
 Chaque stratégie sélectionnable a sa propre unité, contrat explicite et

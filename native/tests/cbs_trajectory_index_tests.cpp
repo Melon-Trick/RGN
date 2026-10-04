@@ -16,6 +16,7 @@
 #include <stdexcept>
 #include <vector>
 
+#include "cbs_contact_range_fixture.h"
 #include "cbs_nonuniform_index_fixture.h"
 
 using namespace rgn;
@@ -257,6 +258,7 @@ void probeFallbacks() {
 } // namespace
 int main() {
     try {
+        cbs_test::contact_range::verify();
         cbs_test::nonuniform_index::verify();
         variedTrajectories();
         boundaryContacts();

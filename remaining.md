@@ -113,8 +113,17 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   21 comparatifs et huit catalogues physiques contrôlés passent. Sept pics
   scratch baissent, trois égaux ; contrôles des 12 −878/+627 sans gain CPU.
   [Cinq catégories et compromis](test/benchmarks/reports/cbs-full-mask-probe-20261004/README.md).
+- [x] Réduire conservativement les plages à leur fenêtre temporelle commune :
+  contrat pur, deux politiques dans leurs unités, kernel exact partagé ; chaque
+  descente et paire réduite payée. Cache privé 4 096 → 2 048 slots de 64 octets,
+  quotas publics inchangés. 66 000 plages, 28 320 refus de descente, deux corpus
+  non uniformes de 5 184 cas, 60 cas mémoire rouge/vert ; CBS 11/18, coordination
+  35/Java/publication, dix scènes, 21 comparatifs et huit catalogues contrôlés
+  passent. Contrôles des 12 −2,02 %/−2,99 %, dix pics en baisse, aucun gain CPU.
+  Essai à 4 096 slots conservé et rejeté pour huit pics en hausse.
+  [Cinq catégories et limites](test/benchmarks/reports/cbs-overlap-compact-20261004/README.md).
 - [ ] Résoudre les deux catalogues CBS Volume à 24 agents refusés à
-  1 000 000 contrôles ; état courant 354/187 admissions, huit refus avec variantes
+  1 000 000 contrôles ; état courant 371/198 admissions, huit refus avec variantes
   ordre/transformation/corps, sans preuve d’impossibilité. Les deux 12 arrivent
   avec les mêmes routes/coûts et moins de mémoire. Diagnostic isolé exact sur
   dix scènes : 36 cas / 72 ledgers, 12/12 appels sur les originaux 24 permettent
@@ -132,17 +141,18 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   dix scènes avec un observateur de cache réel, 32 cas / 64 ledgers : 70/44
   misses après minima complets déjà publiés sur les originaux 24, aucun gain
   prédit. Adresse sur masque complet intégrée et validée dans le lot ci-dessus.
-  Attribution exacte courante : comparaisons d’index 301 394/473 973,
+  Attribution avant ce lot, HEAD 8efaeb19 : comparaisons d’index 301 394/473 973,
   30,14 %/47,40 % ; dix replays exacts, 24 cas d’admission réelle/isolation,
   sans gain CPU revendiqué. Subdivision temporelle rejetée : deux 12 +1,67 %/
   +3,07 % de contrôles, aucun 24 résolu ; 5 184 cas exacts par deux politiques,
   cinq anciens consommateurs et dix replays, aucun seuil modifié. Corpus non
-  uniforme commun conservé (5 184 cas), CBS 11/11 et lint strict. Comparer une
-  réduction conservatrice à la fenêtre temporelle commune sous contrat, choix
-  par nombre de segments et oracle continu partagé ; garder froid 251, annulation
+  uniforme commun conservé (5 184 cas), CBS 11/11 et lint strict. Réduction à
+  fenêtre commune intégrée avec cache privé compact dans le lot ci-dessus.
+  Réattribuer le travail après ce lot sur les originaux et six variantes, puis
+  traiter le poste dominant sous contrat ; garder froid 251, annulation
   et absence de publication partielle. [Diagnostic et trois catégories](test/benchmarks/reports/cbs-support-shortcuts-20261004/README.md).
   [Subdivision rejetée et quatre catégories](test/benchmarks/reports/cbs-temporal-split-rejected-20261004/README.md).
-  [Charges courantes et cinq catégories](test/benchmarks/reports/cbs-current-work-profile-20261004/README.md).
+  [Charges datées 8efaeb19 et cinq catégories](test/benchmarks/reports/cbs-current-work-profile-20261004/README.md).
   [Slots mesurés et trois catégories](test/benchmarks/reports/cbs-pair-slot-profile-20261004/README.md).
   [Refus payé et quatre catégories](test/benchmarks/reports/cbs-band-reuse-rejected-20261004/README.md).
   [Mesures et trois catégories](test/benchmarks/reports/cbs-band-reuse-profile-20261004/README.md).

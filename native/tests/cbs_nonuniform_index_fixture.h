@@ -1,5 +1,6 @@
 #pragma once
-
+#include <rgn/planning/coordination/contact_ranges/full_range.h>
+#include <rgn/planning/coordination/contact_ranges/overlap_window.h>
 #include <rgn/planning/coordination/reservation_trajectory_index.h>
 
 #include <cmath>
@@ -70,6 +71,15 @@ inline void compare(const Points& first,
                                            materialize(second, .375, origin + 32., held),
                                            radius);
     const auto actual = Index::conflict(reverse ? bv : av, reverse ? av : bv, radius, [] {});
+    const auto full = Index::conflict(
+        reverse ? bv : av,
+        reverse ? av : bv,
+        radius,
+        [] {},
+        rgn::coordination_detail::ChronologicalFirstReservationContact{},
+        rgn::coordination_detail::ReservationFullContactRange{});
+    if (full != actual)
+        throw std::runtime_error("range policies changed exact earliest contact");
     if (expected.has_value() != actual.has_value()
         || (expected && std::abs(*expected - *actual) > 1e-9))
         throw std::runtime_error("nonuniform indexed range lost its earliest continuous contact");
