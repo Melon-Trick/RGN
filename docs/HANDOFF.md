@@ -110,8 +110,8 @@ simulées**, avec des arrêts. Ces ensembles mesurent des propriétés différen
 [Dernières preuves](../test/benchmarks/reports/cbs-occupancy-20261002/README.md).
 
 Priorité de travail : PLAN-001 un chantier à la fois, seul ; architecture
-appliquée dans chaque lot. État au 5 octobre : Certificat physique en ordre de contexte essayé hors main : deux substitutions chacune 2 016 cas/16 128 préfixes, 18 plafonds PMR et trois refus hôte/étendue/overflow, leases 0 ; services objectif/capacité partagés et cinq anciens consommateurs passent. Lint 2 propre après revue SRP (campagne47→2, helpers6/6/7), objet natif Studio exact après réparation de déclarations. Un certificat sur quatre, coût 58,283336 contre optimum 57,516670 sur 12 aller ; construction non optimale, inconnu distinct de noPath. Routes/arrivées12 exactes, mais contrôles +104 934/+162 959 ; essai rejeté au garde de travail. Deux 24 restent au million sans arrivée, scratch non accru ; pas de variantes/CPU/global, aucun code intégré. Production 6de4268a conserve les matrices int8 et ses preuves datées ; huit 24 et streaming échec/inconclusif restent ouverts. Mesurer hors main les enfants de coût exactement égal au parent et les possibilités de réduction de conflits ; avant tout bypass, prouver la conservation des domaines/feuilles, des clés immuables et de l’optimalité, sans epsilon, puis appliquer contrats exhaustifs et gardes de travail/scratch courants.
-[Cinq catégories et refus](../test/benchmarks/reports/cbs-incumbent-probe-rejected-20261005/README.md).
+appliquée dans chaque lot. État au 5 octobre : Profil de coût des enfants hors main : 1 542 construits/1 525 préparés ; 527/517 égalités, toutes avec options inchangées, aucun enfant observé candidat à un remplacement de trajet à coût égal. Port readonly/noexcept, no-op et rapport séparés, quatre originaux exacts sur tous les champs hors temps, deux substitutions de valeurs chacune 2 800 cas, deux observateurs chacun 16 préfixes/trois propriétaires, cinq anciens consommateurs et lint 2 passent. Source/binaires natifs 95f4fa78 identiques à 6de4268a ; preuves globales datées conservées, aucun mode/algorithme intégré. Le bypass n’est pas ajouté ; constat limité aux préfixes générés, 24 toujours au million sans arrivée, huit 24 et streaming échec/inconclusif ouverts. Évaluer une borne de couplage admissible pour les cycles de conflits, sous contrat de couverture fractionnaire distinct du matching disjoint ; partager certificats de paires, objectifs, normalisation et budgets, prouver le calcul par énumération indépendante puis appliquer les quatre gardes Studio courants.
+[Cinq catégories et limites](../test/benchmarks/reports/cbs-equal-cost-profile-20261005/README.md).
 La référence b89937cf et ses 333/183 états en introduction sont historiques,
 pas les compteurs actuels. La qualification courante couvre les scopes retenus,
 sans nouveau rejeu global ni qualification des horloges Windows ARM64.
@@ -172,7 +172,7 @@ python tools/editor/headless.py --all
 ## Valider sans reconstruire tout le projet
 
 La copie active restaurée le 4 octobre garde `/tmp/rgn-validation-20261003`,
-build Clang 22 Release `build/Linux/clang-dev`, index privé promu à `6de4268a` après contrôle des sources matricielles
+build Clang 22 Release `build/Linux/clang-dev`, index privé promu à `95f4fa78` (documents seulement) après contrôle des sources matricielles
 qualifiées dans [ce rapport](../test/benchmarks/reports/cbs-byte-bounds-20261004/README.md) ; son backing
 Linux persistant est `/home/riege/rgn-matrix-validation-20261004`.
 Recréer les liens `/tmp` avec le producteur `persist_cbs_matrix_paths.py`
@@ -183,6 +183,8 @@ matriciel ; les hashes du build courant et la reprise Java sont dans le nouveau 
 Les liens du lot matriciel sont créés par `build_cbs_byte_bounds_trial.py`, archivé avec ses preuves.
 Les liens du prototype de certificat ont le même backing Linux ; sources, producteurs et
 refus sont conservés dans [son rapport](../test/benchmarks/reports/cbs-incumbent-probe-rejected-20261005/README.md). Ne pas intégrer son .a ni son runner.
+Le profil de coût égal utilise les liens `rgn-cbs-equal-cost-profile-*-20261005`,
+avec le même backing ; [producteurs/preuves](../test/benchmarks/reports/cbs-equal-cost-profile-20261005/README.md). Aucun changement de recherche livré.
 Le cache historique local ignoré `build/rgn-validation-20261003.tar.gz`
 conserve la source `c738208c` et son build avec timestamps ; hash/inventaire
 dans `build/rgn-validation-20261003-cache.json`. Il permet une restauration
