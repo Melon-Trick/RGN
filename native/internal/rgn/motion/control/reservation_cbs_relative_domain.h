@@ -1,6 +1,7 @@
 #pragma once
 #include <rgn/motion/control/cbs/complete_route_support.h>
 #include <rgn/motion/control/cbs/difference_bounds_layout.h>
+#include <rgn/motion/control/cbs/pair_matching.h>
 #include <rgn/motion/control/cbs/route_support_normalization.h>
 #include <rgn/motion/control/cbs/shared_probe_route_pair_minimum.h>
 #include <rgn/motion/control/reservation_cbs_search.h>
@@ -19,7 +20,8 @@ namespace rgn::coordination_detail {
 // Route partitions are disjoint. Difference constraints are introduced only
 // after both participating route identities are fixed, so their physical
 // trajectories never change.
-template <ReservationDifferenceBoundsLayout Layout = CbsDefaultDifferenceBoundsLayout>
+template <ReservationDifferenceBoundsLayout Layout = CbsDefaultDifferenceBoundsLayout,
+          class Matching = CbsDefaultPairMatching>
 class ReservationCbsRelativeStorageDomain {
 public:
     struct State {
@@ -150,35 +152,19 @@ private:
     template <class Context>
     std::optional<double>
     matchingBound(Context& context, Node& node, bool propagated, bool& changed) {
-        std::pmr::vector<bool> used(context.count, false, context.memory);
-        double bound = node.cost;
-        for (std::size_t a = 0; a < context.count; ++a) {
-            if (used[a])
-                continue;
-            for (std::size_t b = a + 1; b < context.count; ++b) {
-                context.expand();
-                if (used[b] || !context.conflict(a, node.options[a], b, node.options[b]))
-                    continue;
-                const double current =
-                    context.cost(a, node.options[a]) + context.cost(b, node.options[b]);
-                const auto pair =
-                    minimumPairCost(context, node, a, b, current, propagated, changed);
-                if (!pair)
-                    return std::nullopt;
-                if (changed)
-                    return node.cost;
-                if (*pair > current) {
-                    bound += *pair - current;
-                    if (!std::isfinite(bound))
-                        throw query_detail::QueryFailure(PathStatus::budgetExceeded);
-                    used[a] = true;
-                    used[b] = true;
-                    break;
-                }
-            }
-        }
-        return bound;
+        const Matching matching;
+        const auto certificate = [&](std::size_t first, std::size_t second, double current) {
+            bool normalized = false;
+            const auto value =
+                minimumPairCost(context, node, first, second, current, propagated, normalized);
+            return CbsMatchingPairCertificate{value, normalized};
+        };
+        static_assert(CbsPairMatchingPolicy<Matching, Context, Node, decltype(certificate)>);
+        const auto result = matching(context, node, certificate);
+        changed = result.normalized;
+        return result.lowerBound;
     }
+
     template <class Context>
     std::optional<double> minimumPairCost(Context& context,
                                           Node& node,

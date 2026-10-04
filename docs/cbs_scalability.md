@@ -224,8 +224,17 @@ physiques ; ce n'est pas un simple changement de sélection.
     par identité des 19 binaires inchangés, streaming refusé/inconclusif
     conservé sous REG-002, aucun gain CPU ni résolution24.
     [Cinq catégories et limites](../test/benchmarks/reports/cbs-bounded-storage-20261004/README.md).
-    Prochaine action : matching de borne/mutations sous contrat consommé, puis
-    sélection plus informative sans requêtes physiques superflues.
+    Matching séparé sous contrats oracle/politique/résultats : stratégie premier
+    positif disjoint et composition centrale, domaine injecté ; certification
+    physique/normalisation chez le port, PMR/charges/ownership conservés.
+    1 728 traces exactes anciennes, deux substitutions144/1440 et24 PMR ;
+    CBS11/Recast18/coordination35/Java/lint3, cinq consommateurs, dix Studio
+    strictement exacts et huit catalogues/navigation-engine contrôlés passent.
+    Traversée cohésive22 dans sa stratégie, adaptateur du domaine sans
+    complexité positive signalée ; huit24 toujours refusés, aucun gain CPU.
+    [Cinq catégories et limites](../test/benchmarks/reports/cbs-matching-contract-20261004/README.md).
+    Prochaine action : borne des contraintes relatives fermées sous contrat
+    distinct, sans sommer les chevauchements ni requêtes physiques superflues.
     Garder les limites physiques et seuils ; froid historique 251 puis 242
     dans le lot réduction/compaction, sans changement de quotas.
     [Mesures et trois catégories](../test/benchmarks/reports/cbs-support-shortcuts-20261004/README.md).

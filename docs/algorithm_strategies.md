@@ -187,3 +187,16 @@ propagation restent dans un seul kernel : chaque contrôle et l’arithmétique
 int64 sont conservés, la diagonale vaut toujours zéro sur une matrice fermée.
 Pas de mode public supplémentaire ni de copie Java. Les contrats communs
 comparent valeurs/ordre/refus/admission réelle à l’oracle dense indépendant.
+
+### Matching privé de borne CBS
+
+`CbsMatchingPairOracle` fournit une borne de paire et un résultat explicite de
+normalisation ; `CbsPairMatchingPolicy` consomme ce port, le contexte partagé
+et le nœud non admis. Premier positif disjoint dans `pair_matching/`, choix
+central `cbs/pair_matching.h`, politique injectée au domaine relatif. La
+stratégie agrège uniquement des paires disjointes et possède un scratch PMR
+local ; le port de paire garde certification physique et mutation des routes.
+Une normalisation arrête le matching et oblige la reprise avant admission.
+Les mêmes contrats testent les substitutions, refus, libérations et enveloppe
+de matching disjoint indépendante ; les ordres spécifiques restent dans la
+régression du premier positif. Aucun mode public ou algorithme Java ajouté.

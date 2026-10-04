@@ -1,5 +1,6 @@
 #include <rgn/motion/control/cbs/first_conflict.h>
 #include <rgn/motion/control/difference_bounds/bounded_int16.h>
+#include <rgn/motion/control/difference_bounds/zero_diagonal.h>
 #include <rgn/motion/control/reservation_cbs_occupancy.h>
 #include <rgn/motion/control/reservation_cbs_option_domain.h>
 #include <rgn/motion/control/reservation_cbs_relative_domain.h>
@@ -30,6 +31,7 @@
 #include "cbs_output_payload_fixture.h"
 #include "cbs_pair_contact_fixture.h"
 #include "cbs_pair_cost_bound_fixture.h"
+#include "cbs_pair_matching_fixture.h"
 #include "cbs_pair_minimum_fixture.h"
 #include "cbs_pair_slot_fixture.h"
 #include "cbs_retained_capacity_fixture.h"
@@ -328,6 +330,13 @@ int main() {
         catalogEligibility();
         forecastIdentity();
         pairBound();
+        cbs_test::pair_matching::substitutions();
+        pairBound<
+            ReservationCbsRelativeStorageDomain<ReservationZeroDiagonalDifferenceBoundsLayout,
+                                                cbs_test::pair_matching::ForwardedMatching>>();
+        pairBound<
+            ReservationCbsRelativeStorageDomain<ReservationBoundedInt16DifferenceBoundsLayout,
+                                                cbs_test::pair_matching::ForwardedMatching>>();
         pairBound<
             ReservationCbsRelativeStorageDomain<ReservationBoundedInt16DifferenceBoundsLayout>>();
         cbs_test::boundAdmission();

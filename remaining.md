@@ -182,10 +182,18 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   octets, toujours refusés au million avec 371/198 états. Huit catalogues et
   navigation-engine contrôlés passent ; pas de gain CPU. 20/21 absolus par
   identité des 19 binaires inchangés, streaming en échec/inconclusif conservé.
-  Isoler matching de borne et mutations sous contrat avant sélection plus
-  informative, sans requêtes physiques superflues ; garder froid actuel 242
+  Matching/certification/mutations séparés sous contrats, stratégie et composition
+  isolées ; domaine dépendant d’une politique injectée. 1 728 traces anciennes
+  exactes, deux substitutions144/1440 et24 PMR/libérations ; CBS11/Recast18/
+  coordination35/Java/lint3, cinq consommateurs et dix Studio strictement exacts.
+  Traversée cohésive22 hors du domaine, adaptateur sans complexité positive
+  signalée. Huit catalogues/navigation-engine contrôlés conformes, aucun gain CPU.
+  Comparer une borne des contraintes relatives fermées sous contrat distinct,
+  sans sommer des contributions chevauchantes ni requêtes physiques superflues ;
+  garder froid actuel 242
   (historique 251), fallback complet, annulation
   et absence de publication partielle. [Diagnostic et trois catégories](test/benchmarks/reports/cbs-support-shortcuts-20261004/README.md).
+  [Matching séparé et cinq catégories](test/benchmarks/reports/cbs-matching-contract-20261004/README.md).
   [Porteurs certifiés et cinq catégories](test/benchmarks/reports/cbs-bounded-storage-20261004/README.md).
   [Matrices et cinq catégories](test/benchmarks/reports/cbs-zero-diagonal-20261004/README.md).
   [Admission rejetée et quatre catégories](test/benchmarks/reports/cbs-observed-enrichment-rejected-20261004/README.md).

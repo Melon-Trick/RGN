@@ -165,6 +165,9 @@ class BoundedMemory final : public std::pmr::memory_resource {
 public:
     explicit BoundedMemory(std::size_t limit) : limit_(limit) {}
     std::size_t peak{};
+    std::size_t liveBytes() const {
+        return used_;
+    }
 
 private:
     void* do_allocate(std::size_t bytes, std::size_t alignment) override {
