@@ -188,11 +188,19 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   coordination35/Java/lint3, cinq consommateurs et dix Studio strictement exacts.
   Traversée cohésive22 hors du domaine, adaptateur sans complexité positive
   signalée. Huit catalogues/navigation-engine contrôlés conformes, aucun gain CPU.
-  Comparer une borne des contraintes relatives fermées sous contrat distinct,
-  sans sommer des contributions chevauchantes ni requêtes physiques superflues ;
-  garder froid actuel 242
+  Deux bornes globales sur contraintes fermées rejetées : chacune13 692 cas
+  exhaustifs/4 440 renforcements, cinq consommateurs et dix Studio fonctionnels.
+  Calcul simplifié12 −195/+621 contrôles ; huit24 toujours refusés, zéro arrivée.
+  Main garde les régressions de propagation sur trois porteurs (3 ×3 423 cas,
+  3 ×35 951 préfixes) et du double comptage3+3>5 ; CBS11 et lint3 passent.
+  Production bit-identique, campagnes élargies/Java/benchmarks inchangées
+  rattachées par identité ; aucun nouveau gain CPU ou mode public.
+  Examiner l’admission des arêtes impossibles avant clone PMR sous contrat,
+  avec refus/annulation payés ; aucune économie présumée sans mesure.
+  Garder froid actuel 242
   (historique 251), fallback complet, annulation
   et absence de publication partielle. [Diagnostic et trois catégories](test/benchmarks/reports/cbs-support-shortcuts-20261004/README.md).
+  [Bornes globales rejetées et cinq catégories](test/benchmarks/reports/cbs-closed-pair-rejected-20261004/README.md).
   [Matching séparé et cinq catégories](test/benchmarks/reports/cbs-matching-contract-20261004/README.md).
   [Porteurs certifiés et cinq catégories](test/benchmarks/reports/cbs-bounded-storage-20261004/README.md).
   [Matrices et cinq catégories](test/benchmarks/reports/cbs-zero-diagonal-20261004/README.md).

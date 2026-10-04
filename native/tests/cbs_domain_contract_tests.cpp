@@ -1,5 +1,6 @@
 #include <rgn/motion/control/cbs/first_conflict.h>
 #include <rgn/motion/control/difference_bounds/bounded_int16.h>
+#include <rgn/motion/control/difference_bounds/dense.h>
 #include <rgn/motion/control/difference_bounds/zero_diagonal.h>
 #include <rgn/motion/control/reservation_cbs_occupancy.h>
 #include <rgn/motion/control/reservation_cbs_option_domain.h>
@@ -18,6 +19,7 @@
 #include <stdexcept>
 #include <vector>
 
+#include "cbs_closed_influence_fixture.h"
 #include "cbs_compact_pair_cache_fixture.h"
 #include "cbs_conflict_selection_fixture.h"
 #include "cbs_contact_phase_fixture.h"
@@ -330,6 +332,10 @@ int main() {
         catalogEligibility();
         forecastIdentity();
         pairBound();
+        cbs_test::closed_influence::finite(ReservationDenseDifferenceBoundsLayout{});
+        cbs_test::closed_influence::finite(ReservationZeroDiagonalDifferenceBoundsLayout{});
+        cbs_test::closed_influence::finite(ReservationBoundedInt16DifferenceBoundsLayout{});
+        cbs_test::closed_influence::overlappingGlobalBounds();
         cbs_test::pair_matching::substitutions();
         pairBound<
             ReservationCbsRelativeStorageDomain<ReservationZeroDiagonalDifferenceBoundsLayout,

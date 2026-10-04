@@ -197,6 +197,11 @@ central `cbs/pair_matching.h`, politique injectée au domaine relatif. La
 stratégie agrège uniquement des paires disjointes et possède un scratch PMR
 local ; le port de paire garde certification physique et mutation des routes.
 Une normalisation arrête le matching et oblige la reprise avant admission.
+Une borne globale issue d’une paire inclut ses agents en aval : les bornes
+globales de paires différentes se combinent par maximum, même si les deux
+paires sources sont disjointes. Leur somme peut doubler un agent partagé ;
+la régression5 agents conserve3+3>5 face à l’optimum exhaustif. Cela ne change
+pas la somme admissible des améliorations strictement locales du matching.
 Les mêmes contrats testent les substitutions, refus, libérations et enveloppe
 de matching disjoint indépendante ; les ordres spécifiques restent dans la
 régression du premier positif. Aucun mode public ou algorithme Java ajouté.

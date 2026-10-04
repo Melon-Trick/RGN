@@ -233,8 +233,17 @@ physiques ; ce n'est pas un simple changement de sélection.
     Traversée cohésive22 dans sa stratégie, adaptateur du domaine sans
     complexité positive signalée ; huit24 toujours refusés, aucun gain CPU.
     [Cinq catégories et limites](../test/benchmarks/reports/cbs-matching-contract-20261004/README.md).
-    Prochaine action : borne des contraintes relatives fermées sous contrat
-    distinct, sans sommer les chevauchements ni requêtes physiques superflues.
+    Deux relaxations globales de paire essayées sous contrat hors main,
+    maximum seulement : oracle exhaustif13 692 chacune, cinq consommateurs
+    et dix Studio chacune passent fonctionnellement sans hausse scratch.
+    Premier calcul12 +14 975/+1 079, dérivée entière simplifiée −195/+621 ;
+    huit24 encore refusés au million. Essais rejetés, pas de politique intégrée.
+    Propagation partagée sur trois porteurs qualifiée par3 ×3 423 cas/35 951
+    préfixes et double comptage3+3>5 conservé ; CBS11 et lint3 passent.
+    Bibliothèque/runner inchangés, aucune nouvelle mesure CPU globale.
+    [Cinq catégories, preuve d’admissibilité et limites](../test/benchmarks/reports/cbs-closed-pair-rejected-20261004/README.md).
+    Prochaine action : admission des arêtes impossibles avant clone PMR,
+    sous contrat partagé avec refus/annulation payés, puis mesure réelle.
     Garder les limites physiques et seuils ; froid historique 251 puis 242
     dans le lot réduction/compaction, sans changement de quotas.
     [Mesures et trois catégories](../test/benchmarks/reports/cbs-support-shortcuts-20261004/README.md).
