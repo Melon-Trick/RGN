@@ -121,8 +121,13 @@ physiques ; ce n'est pas un simple changement de sélection.
     Les 24 restent refusés au million (358/189 admissions), sans impossibilité
     certifiée ; aucun gain de vitesse Studio annoncé.
     [Cinq catégories, essais et limites](../test/benchmarks/reports/cbs-route-support-20261004/README.md).
-    Prochaine action : profiler les preuves complètes perdues sur raccourcis
-    agrégés dans les originaux 24 avant toute rétention ou sonde supplémentaire.
+    Diagnostic isolé : dix replays exactement conservés et 36 cas / 72 ledgers.
+    Dans chacun des originaux 24, douze appels disposent déjà d’un scalaire
+    complet noPath suffisant à un retrait, perdu sur raccourci agrégé. Ce sont
+    des appels, pas des routes uniques ni une économie prédite. Prochaine action :
+    transmettre cette preuve par observateur synchrone sous contrat, sans lecture
+    ou rétention supplémentaire ; optima, quotas et replays avant intégration.
+    [Mesures et trois catégories](../test/benchmarks/reports/cbs-support-shortcuts-20261004/README.md).
 
 Chaque stratégie sélectionnable a sa propre unité, contrat explicite et
 composition centrale. Moteur, budgets, objectif et géométrie restent partagés.

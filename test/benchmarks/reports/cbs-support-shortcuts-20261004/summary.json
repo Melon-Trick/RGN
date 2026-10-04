@@ -1,0 +1,374 @@
+{
+  "reference_commit": "71c75935792612ade22a3baf2297dcfc67b031e9",
+  "validation_checkout_revision": "c738208ce6e18a2b83eb3d1b52e892d73479ad5f",
+  "categories": {
+    "independent_observer_cases": 36,
+    "preview_ledgers": 72,
+    "exact_current_studio_replays": 10,
+    "live_source_library_binary_integrity": true
+  },
+  "cases": [
+    {
+      "name": "catalog-12-volume-False",
+      "profile": {
+        "charges": 719643,
+        "queries": 2866,
+        "shortcuts": 2004,
+        "exact_shortcuts": 1991,
+        "partial_shortcuts": 13,
+        "no_path_shortcuts": 0,
+        "zero_floor_finite_shortcuts": 1901,
+        "complete_scalar_no_path": 0,
+        "prunable_calls": 0,
+        "prunable_values": 0,
+        "shapes": [
+          0,
+          622,
+          2,
+          1277
+        ]
+      },
+      "catalog": {
+        "admitted_nodes": 907,
+        "arrival_seconds": 57.51666966639459,
+        "conflicts": 1852,
+        "expansions": 719643,
+        "fine_queries": 48,
+        "preparation_bytes": 986720,
+        "prepared_routes": 48,
+        "search_bytes": 3719168,
+        "selected_routes": [
+          0,
+          3,
+          3,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          3,
+          3,
+          0
+        ],
+        "status": 0
+      }
+    },
+    {
+      "name": "catalog-12-volume-True",
+      "profile": {
+        "charges": 168400,
+        "queries": 309,
+        "shortcuts": 247,
+        "exact_shortcuts": 247,
+        "partial_shortcuts": 0,
+        "no_path_shortcuts": 0,
+        "zero_floor_finite_shortcuts": 247,
+        "complete_scalar_no_path": 0,
+        "prunable_calls": 0,
+        "prunable_values": 0,
+        "shapes": [
+          0,
+          20,
+          0,
+          227
+        ]
+      },
+      "catalog": {
+        "admitted_nodes": 53,
+        "arrival_seconds": 57.51666966639459,
+        "conflicts": 604,
+        "expansions": 168400,
+        "fine_queries": 48,
+        "preparation_bytes": 1102048,
+        "prepared_routes": 48,
+        "search_bytes": 2955616,
+        "selected_routes": [
+          0,
+          2,
+          0,
+          1,
+          1,
+          0,
+          1,
+          0,
+          1,
+          0,
+          2,
+          0
+        ],
+        "status": 0
+      }
+    },
+    {
+      "name": "catalog-24-volume-False",
+      "profile": {
+        "charges": 1000000,
+        "queries": 6198,
+        "shortcuts": 5754,
+        "exact_shortcuts": 5737,
+        "partial_shortcuts": 17,
+        "no_path_shortcuts": 0,
+        "zero_floor_finite_shortcuts": 5717,
+        "complete_scalar_no_path": 39,
+        "prunable_calls": 12,
+        "prunable_values": 12,
+        "shapes": [
+          0,
+          261,
+          17,
+          5439
+        ]
+      },
+      "catalog": {
+        "admitted_nodes": 358,
+        "arrival_seconds": 0.0,
+        "conflicts": 4483,
+        "expansions": 1000000,
+        "fine_queries": 96,
+        "preparation_bytes": 2008512,
+        "prepared_routes": 96,
+        "search_bytes": 5970168,
+        "selected_routes": [],
+        "status": 4
+      }
+    },
+    {
+      "name": "catalog-24-volume-True",
+      "profile": {
+        "charges": 1000000,
+        "queries": 3128,
+        "shortcuts": 2818,
+        "exact_shortcuts": 2793,
+        "partial_shortcuts": 25,
+        "no_path_shortcuts": 3,
+        "zero_floor_finite_shortcuts": 2800,
+        "complete_scalar_no_path": 48,
+        "prunable_calls": 12,
+        "prunable_values": 12,
+        "shapes": [
+          0,
+          101,
+          20,
+          2679
+        ]
+      },
+      "catalog": {
+        "admitted_nodes": 189,
+        "arrival_seconds": 0.0,
+        "conflicts": 6448,
+        "expansions": 1000000,
+        "fine_queries": 96,
+        "preparation_bytes": 2100480,
+        "prepared_routes": 96,
+        "search_bytes": 5649200,
+        "selected_routes": [],
+        "status": 4
+      }
+    },
+    {
+      "name": "catalog-24-volume-False-mixed",
+      "profile": {
+        "charges": 1000000,
+        "queries": 7256,
+        "shortcuts": 6693,
+        "exact_shortcuts": 6641,
+        "partial_shortcuts": 52,
+        "no_path_shortcuts": 0,
+        "zero_floor_finite_shortcuts": 6578,
+        "complete_scalar_no_path": 0,
+        "prunable_calls": 0,
+        "prunable_values": 0,
+        "shapes": [
+          0,
+          348,
+          108,
+          6122
+        ]
+      },
+      "catalog": {
+        "admitted_nodes": 548,
+        "arrival_seconds": 0.0,
+        "conflicts": 2277,
+        "expansions": 1000000,
+        "fine_queries": 96,
+        "preparation_bytes": 2145520,
+        "prepared_routes": 96,
+        "search_bytes": 6744416,
+        "selected_routes": [],
+        "status": 4
+      }
+    },
+    {
+      "name": "catalog-24-volume-False-order",
+      "profile": {
+        "charges": 1000000,
+        "queries": 6180,
+        "shortcuts": 5718,
+        "exact_shortcuts": 5699,
+        "partial_shortcuts": 19,
+        "no_path_shortcuts": 0,
+        "zero_floor_finite_shortcuts": 5689,
+        "complete_scalar_no_path": 40,
+        "prunable_calls": 13,
+        "prunable_values": 13,
+        "shapes": [
+          0,
+          256,
+          22,
+          5411
+        ]
+      },
+      "catalog": {
+        "admitted_nodes": 357,
+        "arrival_seconds": 0.0,
+        "conflicts": 4616,
+        "expansions": 1000000,
+        "fine_queries": 96,
+        "preparation_bytes": 2008512,
+        "prepared_routes": 96,
+        "search_bytes": 5954768,
+        "selected_routes": [],
+        "status": 4
+      }
+    },
+    {
+      "name": "catalog-24-volume-False-transform",
+      "profile": {
+        "charges": 1000000,
+        "queries": 6128,
+        "shortcuts": 5680,
+        "exact_shortcuts": 5665,
+        "partial_shortcuts": 15,
+        "no_path_shortcuts": 1,
+        "zero_floor_finite_shortcuts": 5655,
+        "complete_scalar_no_path": 34,
+        "prunable_calls": 8,
+        "prunable_values": 8,
+        "shapes": [
+          0,
+          274,
+          18,
+          5363
+        ]
+      },
+      "catalog": {
+        "admitted_nodes": 350,
+        "arrival_seconds": 0.0,
+        "conflicts": 4905,
+        "expansions": 1000000,
+        "fine_queries": 96,
+        "preparation_bytes": 1986080,
+        "prepared_routes": 94,
+        "search_bytes": 5850864,
+        "selected_routes": [],
+        "status": 4
+      }
+    },
+    {
+      "name": "catalog-24-volume-True-mixed",
+      "profile": {
+        "charges": 1000000,
+        "queries": 5139,
+        "shortcuts": 4689,
+        "exact_shortcuts": 4621,
+        "partial_shortcuts": 68,
+        "no_path_shortcuts": 0,
+        "zero_floor_finite_shortcuts": 4631,
+        "complete_scalar_no_path": 0,
+        "prunable_calls": 0,
+        "prunable_values": 0,
+        "shapes": [
+          0,
+          310,
+          38,
+          4283
+        ]
+      },
+      "catalog": {
+        "admitted_nodes": 425,
+        "arrival_seconds": 0.0,
+        "conflicts": 3327,
+        "expansions": 1000000,
+        "fine_queries": 96,
+        "preparation_bytes": 2222304,
+        "prepared_routes": 96,
+        "search_bytes": 6576320,
+        "selected_routes": [],
+        "status": 4
+      }
+    },
+    {
+      "name": "catalog-24-volume-True-order",
+      "profile": {
+        "charges": 1000000,
+        "queries": 3335,
+        "shortcuts": 3001,
+        "exact_shortcuts": 2967,
+        "partial_shortcuts": 34,
+        "no_path_shortcuts": 3,
+        "zero_floor_finite_shortcuts": 2981,
+        "complete_scalar_no_path": 41,
+        "prunable_calls": 8,
+        "prunable_values": 8,
+        "shapes": [
+          0,
+          106,
+          23,
+          2852
+        ]
+      },
+      "catalog": {
+        "admitted_nodes": 199,
+        "arrival_seconds": 0.0,
+        "conflicts": 6333,
+        "expansions": 1000000,
+        "fine_queries": 96,
+        "preparation_bytes": 2099328,
+        "prepared_routes": 96,
+        "search_bytes": 5690376,
+        "selected_routes": [],
+        "status": 4
+      }
+    },
+    {
+      "name": "catalog-24-volume-True-transform",
+      "profile": {
+        "charges": 1000000,
+        "queries": 3665,
+        "shortcuts": 3330,
+        "exact_shortcuts": 3303,
+        "partial_shortcuts": 27,
+        "no_path_shortcuts": 3,
+        "zero_floor_finite_shortcuts": 3305,
+        "complete_scalar_no_path": 41,
+        "prunable_calls": 9,
+        "prunable_values": 9,
+        "shapes": [
+          0,
+          131,
+          21,
+          3153
+        ]
+      },
+      "catalog": {
+        "admitted_nodes": 218,
+        "arrival_seconds": 0.0,
+        "conflicts": 6286,
+        "expansions": 1000000,
+        "fine_queries": 96,
+        "preparation_bytes": 2100096,
+        "prepared_routes": 96,
+        "search_bytes": 5714560,
+        "selected_routes": [],
+        "status": 4
+      }
+    }
+  ],
+  "counter_scope": "per-preview call counts; repeated certificates are not unique route removals or predicted savings",
+  "production_changed": false,
+  "global_qualification": false,
+  "performance_qualification": false,
+  "host_physics": "not_simulated",
+  "next_action": "prototype an explicit synchronous observer for the scalar certificate already returned by the shared cache probe, without adding reads or changing quota admission; preserve unknown/partial/positive-floor cases and replay original 24 and historical consumers"
+}
