@@ -179,8 +179,15 @@ physiques ; ce n'est pas un simple changement de sélection.
     dix pics scratch en baisse ; huit 24 au million, originaux 371/198 admissions,
     aucun gain CPU revendiqué. Essai 4 096 slots rejeté pour huit pics en hausse.
     [Cinq catégories et limites](../test/benchmarks/reports/cbs-overlap-compact-20261004/README.md).
-    Prochaine action : réattribuer le travail après ce lot avant prochain kernel.
-    Les parts ci-dessus précèdent la réduction ; garder froid 251 et seuils.
+    Charges exactes après réduction sur dix replays : comparaison plus toutes
+    les descentes temporelles 278 967/446 339, 27,90 %/44,63 % sur les originaux
+    24 ; 24 admissions réelles, isolation des threads, 50 ledgers. Aucun verdict
+    CPU ; les anciennes parts décrivent 8efaeb19.
+    [Cinq catégories et charges](../test/benchmarks/reports/cbs-post-overlap-work-profile-20261004/README.md).
+    Prochaine unité : calcul conservateur du premier tick sous contrat pur
+    partagé, kernel d’énumération/ordre/charges conservés, oracles et consommateurs.
+    Garder les limites physiques et seuils ; froid historique 251 puis 242
+    dans le lot réduction/compaction, sans changement de quotas.
     [Mesures et trois catégories](../test/benchmarks/reports/cbs-support-shortcuts-20261004/README.md).
 
 Chaque stratégie sélectionnable a sa propre unité, contrat explicite et

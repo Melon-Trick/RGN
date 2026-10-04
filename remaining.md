@@ -2,8 +2,8 @@
 
 État du **4 octobre 2026**. La migration RGN dispose d’une
 [qualification limitée et de refus conservés](test/benchmarks/reports/rgn-identity-20261002/README.md) ;
-les 375 contrats fonctionnels Linux et les 21 contrats de benchmark séparés
-passent après correction du suivi. Mesures comparées et autres plateformes restent
+le lot daté du 2 octobre conserve 375 contrats fonctionnels Linux et
+21 contrats de benchmark séparés après correction du suivi. Mesures comparées et autres plateformes restent
 ouvertes. [Preuves](test/benchmarks/reports/motion-continuous-projection-20261002/README.md),
 [prise en main et rejeux](docs/HANDOFF.md). La vérification Studio du 3 octobre
 ajoute 12 scènes coordonnées / 36 arrivées et huit contrats de refus de capacité,
@@ -148,10 +148,13 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   cinq anciens consommateurs et dix replays, aucun seuil modifié. Corpus non
   uniforme commun conservé (5 184 cas), CBS 11/11 et lint strict. Réduction à
   fenêtre commune intégrée avec cache privé compact dans le lot ci-dessus.
-  Réattribuer le travail après ce lot sur les originaux et six variantes, puis
-  traiter le poste dominant sous contrat ; garder froid 251, annulation
+  Charges exactes courantes : comparaison/descentes 278 967/446 339,
+  27,90 %/44,63 %, dix replays exacts et 50 ledgers d’admission/isolation.
+  Séparer le premier tick conservateur sous contrat pur partagé, conserver
+  énumération/ordre/charges ; garder froid historique 251, annulation
   et absence de publication partielle. [Diagnostic et trois catégories](test/benchmarks/reports/cbs-support-shortcuts-20261004/README.md).
   [Subdivision rejetée et quatre catégories](test/benchmarks/reports/cbs-temporal-split-rejected-20261004/README.md).
+  [Charges actuelles et cinq catégories](test/benchmarks/reports/cbs-post-overlap-work-profile-20261004/README.md).
   [Charges datées 8efaeb19 et cinq catégories](test/benchmarks/reports/cbs-current-work-profile-20261004/README.md).
   [Slots mesurés et trois catégories](test/benchmarks/reports/cbs-pair-slot-profile-20261004/README.md).
   [Refus payé et quatre catégories](test/benchmarks/reports/cbs-band-reuse-rejected-20261004/README.md).
