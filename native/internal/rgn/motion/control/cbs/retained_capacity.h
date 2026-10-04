@@ -12,8 +12,9 @@
 
 namespace rgn::coordination_detail {
 // Own only the sorted replacement identities in the supplied PMR resource;
-// the resource must outlive this value. Counts describe the unchanged retained
-// table snapshot, not route feasibility or a publication reservation.
+// the resource must outlive this value. MaximumRoutes also certifies the unchanged validated
+// catalog cardinality. Counts describe the unchanged retained table snapshot, not route feasibility
+// or a publication reservation.
 struct CbsRetainedCapacity {
     explicit CbsRetainedCapacity(std::pmr::memory_resource* memory) : owners(memory) {}
     ~CbsRetainedCapacity() = default;
@@ -25,7 +26,7 @@ struct CbsRetainedCapacity {
         return std::ranges::binary_search(owners, identity);
     }
     std::pmr::vector<std::uint64_t> owners;
-    std::size_t thirdPartyAgents{}, thirdPartyPoints{}, maximumPoints{};
+    std::size_t thirdPartyAgents{}, thirdPartyPoints{}, maximumPoints{}, maximumRoutes{};
 };
 
 // Borrow validated nonempty catalogs and a retained identity/points range under
@@ -42,8 +43,11 @@ captureCbsRetainedCapacity(motion_detail::ReservationCandidateView agents,
                            std::size_t maximumPoints,
                            std::pmr::memory_resource* memory) {
     CbsRetainedCapacity result(memory);
-    for (std::size_t a = 0; a < agents.size(); ++a)
-        result.owners.push_back(agents.routes(a).front().execution.identity);
+    for (std::size_t a = 0; a < agents.size(); ++a) {
+        const auto routes = agents.routes(a);
+        result.owners.push_back(routes.front().execution.identity);
+        result.maximumRoutes = std::max(result.maximumRoutes, routes.size());
+    }
     std::ranges::sort(result.owners);
     for (const auto& [identity, reservation] : reservations)
         if (!result.owns(identity)) {

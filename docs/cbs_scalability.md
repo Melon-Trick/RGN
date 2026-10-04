@@ -282,8 +282,18 @@ physiques ; ce n'est pas un simple changement de sélection.
     un état supplémentaire24 par sens augmente le scratch1 912/1 904 octets.
     Essai rejeté, gardes inchangés, pas de campagne CPU/broad après refus.
     [Cinq catégories et limites](../test/benchmarks/reports/cbs-off-diagonal-closure-rejected-20261004/README.md).
-    Prochaine action : certifier les masques de routes par cardinalité capturée,
-    avec fallback uint64 complet, ordre/mutations, charges et PMR conservés.
+    Masques de routes certifiés intégrés : octet jusqu’à huit routes, fallback
+    uint64 complet ; cardinalité capturée sans nouvelle boucle/charge/allocation.
+    Kernel de mutation partagé, ordre/calculs uint64 conservés, refus explicite
+    d’une disposition privée trop étroite.323 cas/156 préfixes,64 identités,
+    65 536 ordres et cinq plafonds mémoire rouge/vert. CBS11/Recast18/
+    coordination35/Java, cinq anciens consommateurs, lint3/2 et dix Studio
+    passent ; travail/états exacts, dix pics−4 480 à−93 968 octets.
+    Huit catalogues/navigation-engine contrôlés passent, aucun gain CPU ;
+    20/21 absolus et huit24 refusés restent ouverts.
+    [Cinq catégories et capacités](../test/benchmarks/reports/cbs-route-mask-storage-20261004/README.md).
+    Prochaine action : mesurer fermeture/propagation utiles et réutilisations
+    de matrices sous contrat, sans hausse du scratch courant.
     Garder les limites physiques et seuils ; froid historique 251 puis 242
     dans le lot réduction/compaction, sans changement de quotas.
     [Mesures et trois catégories](../test/benchmarks/reports/cbs-support-shortcuts-20261004/README.md).

@@ -41,6 +41,7 @@
 #include "cbs_relative_band_fixture.h"
 #include "cbs_relative_cache_sparse_fixture.h"
 #include "cbs_retained_capacity_fixture.h"
+#include "cbs_route_mask_storage_fixture.h"
 #include "cbs_route_normalization_fixture.h"
 #include "cbs_route_support_fixture.h"
 #include "cbs_search_admission_fixture.h"
@@ -355,6 +356,7 @@ int main() {
             ReservationCbsRelativeStorageDomain<ReservationBoundedInt16DifferenceBoundsLayout>>();
         cbs_test::boundAdmission();
         cbs_test::contact_phase::verify();
+        cbs_test::route_mask_storage::verify();
         cbs_test::route_support::masks();
         cbs_test::route_support::normalization();
         cbs_test::route_support::normalization<

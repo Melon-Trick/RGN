@@ -1,0 +1,1173 @@
+{
+  "archive": {
+    "path": "evidence.zip",
+    "bytes": 1368241,
+    "sha256": "ca84f65a1c8cbd775eb471926b221a48a2c6aabb93a71fb2d8d91feb0f89e027"
+  },
+  "entries": {
+    "final-source/native/internal/rgn/motion/control/cbs/retained_capacity.h": {
+      "bytes": 3121,
+      "sha256": "4e1a9b6b44323e2ca0d8e70f93b1cce300017aa989997a2403085e4f821a306d"
+    },
+    "final-source/native/internal/rgn/motion/control/cbs/route_mask_storage.h": {
+      "bytes": 700,
+      "sha256": "0ad88b85d17a0b57afc07559d69571bdf625b5c25d9417a61fc01c23743476fd"
+    },
+    "final-source/native/internal/rgn/motion/control/cbs/route_support_normalization.h": {
+      "bytes": 1693,
+      "sha256": "7cc13d85d16ce64f57df856b47afe273fca6ee2854cbd1ef9d457826c05b361d"
+    },
+    "final-source/native/internal/rgn/motion/control/reservation_cbs_relative_domain.h": {
+      "bytes": 12953,
+      "sha256": "5d92f85575b1dcbc340cb3bbb312d10610ee6897860c2c85b4d4ff7a1af7e93d"
+    },
+    "final-source/native/internal/rgn/motion/control/reservation_route_mask_storage_contract.h": {
+      "bytes": 1516,
+      "sha256": "61fde805397afbbc7f26be33e3b107d1832be4858b0fd143a52191f66be07fcd"
+    },
+    "final-source/native/internal/rgn/motion/control/route_masks/certified_byte.h": {
+      "bytes": 339,
+      "sha256": "a42b76b1fd59e1e7947783bcaa1393d22ad12717baf186086be9179e2c084708"
+    },
+    "final-source/native/internal/rgn/motion/control/route_masks/full_word.h": {
+      "bytes": 330,
+      "sha256": "a6a6a3076f18e4c4f7f8ec1d7ca760f7b334d2d6ec602daafff5ab3ee81a77b4"
+    },
+    "final-source/native/internal/rgn/motion/control/route_masks/unsigned_word.h": {
+      "bytes": 498,
+      "sha256": "0b371a68719edafda9cc2daa66b0e69a0decf08170b42470e99750442e3838ce"
+    },
+    "final-source/native/src/motion/control/navigation_cbs_reservations.cpp": {
+      "bytes": 10852,
+      "sha256": "bb180d95436523dbe5b5794d430f0f1631ca00a3e59e4a8230ccd3f67cddd3f8"
+    },
+    "final-source/native/tests/cbs_domain_contract_tests.cpp": {
+      "bytes": 19931,
+      "sha256": "17ff88b8f00f7949d85d9357b8df9e342009a8c6f1b1aba57d369b3641d00313"
+    },
+    "final-source/native/tests/cbs_route_mask_storage_fixture.h": {
+      "bytes": 13015,
+      "sha256": "b1da5e86223f570ff3dcf9046281d0f1d43356a224688ba86c6fb8274eb4f437"
+    },
+    "guards.json": {
+      "bytes": 650,
+      "sha256": "615549b7117ee549dea5c5ef110521a6f2e209d3f87dd4d3e6fb5a01eb645f2e"
+    },
+    "inputs/CMakeCache.txt": {
+      "bytes": 50663,
+      "sha256": "883f83a56def213fcbce41bf0002f27d4d9497e5e4890e0513f82ba30ea71128"
+    },
+    "inputs/native/tests/cbs_catalog_tests.cpp": {
+      "bytes": 7762,
+      "sha256": "1b8dde897515a7a46a573e73ae5b7e74c96590556fcc6ce377f7001b4bd60e0d"
+    },
+    "inputs/previous-benchmark-identity-proofs.json": {
+      "bytes": 8911,
+      "sha256": "10e652352c883dbcf04debc713ac1727006e9bc6238aff7c27d0d1c446c7e4bb"
+    },
+    "inputs/tools/test/regression/profiles/native-common.json": {
+      "bytes": 1693,
+      "sha256": "88e95f815b4c1cef18a9aec4cb19c4b94aa043b857d0d5b6739e476692d83069"
+    },
+    "inputs/tools/visualization/render_cbs_resource_deltas.py": {
+      "bytes": 2163,
+      "sha256": "2621ed760c4553bc2eb02d45942b72b7fb932b145fb2450347273886ade2c37d"
+    },
+    "producers/build_cbs_route_mask_storage_trial.py": {
+      "bytes": 8516,
+      "sha256": "2a350ea447d7ba97a98c043eda5ec6c821effcd34d37e8d8f54f16b29fd63633"
+    },
+    "producers/build_cbs_temporal_split_trial.py": {
+      "bytes": 7498,
+      "sha256": "171a073b639a0a0287a84ca1fdff8634c2d53caf3c686bcf9eca872c0785ebe1"
+    },
+    "producers/cbs-route-mask-storage-guards.json": {
+      "bytes": 685,
+      "sha256": "883753635572d14bd93f37047dc7ca83c64748b0bfad20a295949f3c1fd986a7"
+    },
+    "producers/cbs-route-mask-storage-owned.json": {
+      "bytes": 725,
+      "sha256": "91b3d75d7057c16c7a56ea5a67fdecbf80ead89adb3ab866c4f877d444945315"
+    },
+    "producers/cbs-route-mask-storage-windows-state.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "producers/cbs_bounded_storage_benchmarks.py": {
+      "bytes": 5114,
+      "sha256": "be74f0ab266e541a6eb5be2b4300a230a5d53de572675d44344b7ffd07217ed6"
+    },
+    "producers/cbs_constraint_admission_lint.py": {
+      "bytes": 500,
+      "sha256": "aedf93c36c463eaf7d6669c829ebe258d98749bff90c695d51f470df19ac3e59"
+    },
+    "producers/cbs_memory_lint.py": {
+      "bytes": 1432,
+      "sha256": "03ee0a341f6a217f8e3e297e9d601b4c8af57f358b290cff6d245858c64366e6"
+    },
+    "producers/cbs_occupancy_guards.py": {
+      "bytes": 782,
+      "sha256": "79e1aeb2346100eb24c16eb6a898e2e03f85c98dec92684c013c8d7013eb16c1"
+    },
+    "producers/cbs_route_mask_storage_benchmarks.py": {
+      "bytes": 747,
+      "sha256": "b3602daf83bf9980b4a21b7a333b26b6bd6a94f4fa4facda5c71aa316d15e12e"
+    },
+    "producers/cbs_route_mask_storage_main_lint.py": {
+      "bytes": 306,
+      "sha256": "39b7de36826b004b45b97cb4cd9975bbb291eee0933444813f46516ed0d59cfa"
+    },
+    "producers/cbs_route_support_catalog_timing.py": {
+      "bytes": 5040,
+      "sha256": "3f691213d13f31e6287a1a705ce742797fd28b9ee179f45fb97138f4ee0e45a5"
+    },
+    "producers/check_cbs_zero_diagonal_compiled_consumers.py": {
+      "bytes": 2210,
+      "sha256": "85e43c379d9530b86aad8b5e4623515d93e14a06eec8e471588779ccc3c9c2f7"
+    },
+    "producers/collect_cbs_route_mask_storage_domain_output.py": {
+      "bytes": 909,
+      "sha256": "ba70dcea613a49d6c1dc8088d975d0f510f8dcdc80b3691d2b851edc1df8805d"
+    },
+    "producers/integrate_cbs_route_mask_storage.py": {
+      "bytes": 2584,
+      "sha256": "8cdb192ab9480ca7cdd6d0c4855e7225bacaa190e0c5318195218be9e9fc463b"
+    },
+    "producers/lint_cbs_route_mask_storage_trial.py": {
+      "bytes": 2234,
+      "sha256": "40ba589c76ca84f997fbe1944233959c85983d0efeebd4923aafc220cf106b2e"
+    },
+    "producers/pack_cbs_route_mask_storage_report.py": {
+      "bytes": 13006,
+      "sha256": "733562bea8857f1382af5b2a2831a70901dc1653f19fd5d28401682c0aa8f64d"
+    },
+    "producers/prepare_cbs_route_mask_storage_timing.py": {
+      "bytes": 2100,
+      "sha256": "69dea49f2b38adea966103ee2df8fe6f992c0e228c80ed12c5f1cf3c63619d73"
+    },
+    "producers/qualify_cbs_route_mask_storage.py": {
+      "bytes": 9816,
+      "sha256": "8be96e025929fe833cd8e02dddba24a42cb349be4ba1115b0aaf1b71c7cde170"
+    },
+    "producers/replay_cbs_route_mask_storage.py": {
+      "bytes": 942,
+      "sha256": "654e612c1467ace45cf1683465b7151807212d14d648b2c004a02627ead7b608"
+    },
+    "producers/replay_cbs_temporal_split_trial.py": {
+      "bytes": 2627,
+      "sha256": "2578b1325009abcc6913c924ed3b8014e92e57b7234f66e85caab65f3da05eee"
+    },
+    "producers/review_cbs_route_mask_storage_fixture.py": {
+      "bytes": 4941,
+      "sha256": "4c3c3b8b2f6fb817c27fb246403dae402179165c403cf48622062bafe458d8ab"
+    },
+    "producers/run_cbs_band_certification_integration.py": {
+      "bytes": 1831,
+      "sha256": "4325507ea643f098549b46b5928d7d3bd1eedd5f3b6533bbf3821d0b51761705"
+    },
+    "producers/run_cbs_route_mask_storage_consumers.py": {
+      "bytes": 418,
+      "sha256": "ea3915ae7f78a3b0252d714634d9e41ca75de7b557c2a78bf97ca1e59f9a722a"
+    },
+    "producers/run_cbs_route_mask_storage_integration.py": {
+      "bytes": 363,
+      "sha256": "4b7d8f383a1a32fce45b4f9b70c6a69d8d1c2f794de52aed3dec2bbd63df8341"
+    },
+    "producers/update_cbs_route_mask_storage_tracking.py": {
+      "bytes": 7945,
+      "sha256": "a30f443f8aabfdb1a1653c84161a8662d238d0cbef85a5cce991948b1aa52590"
+    },
+    "rgn-cbs-route-mask-storage-artifacts-20261004/build.json": {
+      "bytes": 1820,
+      "sha256": "97524c54cf6b2497faeb619774c8955b9ac65597d36baa52a565a13dd2b98120"
+    },
+    "rgn-cbs-route-mask-storage-benchmarks-20261004/build-benchmarks.log": {
+      "bytes": 1614,
+      "sha256": "928d335324f9f1d55e8e5b49231b9c4df2408263b0d665dd0635eef46c3d1e30"
+    },
+    "rgn-cbs-route-mask-storage-benchmarks-20261004/contract-navigation-engine.log": {
+      "bytes": 323,
+      "sha256": "07ac8277d537b27fa9a26721cb92c256c4ac2361988c4bc893e35f14d3c97484"
+    },
+    "rgn-cbs-route-mask-storage-benchmarks-20261004/link-candidate-advanced-runtime.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-route-mask-storage-benchmarks-20261004/link-candidate-avoidance.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-route-mask-storage-benchmarks-20261004/link-candidate-clearance.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-route-mask-storage-benchmarks-20261004/link-candidate-ground-navigation.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-route-mask-storage-benchmarks-20261004/link-candidate-ground-scenarios.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-route-mask-storage-benchmarks-20261004/link-candidate-ground-streaming.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-route-mask-storage-benchmarks-20261004/link-candidate-kinematic-pathfinding.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-route-mask-storage-benchmarks-20261004/link-candidate-multi-domain.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-route-mask-storage-benchmarks-20261004/link-candidate-navigation-engine.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-route-mask-storage-benchmarks-20261004/link-candidate-navigation-pipeline.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-route-mask-storage-benchmarks-20261004/link-candidate-path-following.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-route-mask-storage-benchmarks-20261004/link-candidate-production-runtime.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-route-mask-storage-benchmarks-20261004/link-candidate-registry-pipeline.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-route-mask-storage-benchmarks-20261004/link-candidate-runtime-scalability.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-route-mask-storage-benchmarks-20261004/link-candidate-snapshot-cow.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-route-mask-storage-benchmarks-20261004/link-candidate-surface-navigation.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-route-mask-storage-benchmarks-20261004/link-candidate-trajectory-retarget.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-route-mask-storage-benchmarks-20261004/link-candidate-trajectory.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-route-mask-storage-benchmarks-20261004/link-candidate-volume-query.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-route-mask-storage-benchmarks-20261004/link-candidate-world-state.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-route-mask-storage-benchmarks-20261004/link-reference-advanced-runtime.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-route-mask-storage-benchmarks-20261004/link-reference-avoidance.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-route-mask-storage-benchmarks-20261004/link-reference-clearance.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-route-mask-storage-benchmarks-20261004/link-reference-ground-navigation.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-route-mask-storage-benchmarks-20261004/link-reference-ground-scenarios.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-route-mask-storage-benchmarks-20261004/link-reference-ground-streaming.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-route-mask-storage-benchmarks-20261004/link-reference-kinematic-pathfinding.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-route-mask-storage-benchmarks-20261004/link-reference-multi-domain.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-route-mask-storage-benchmarks-20261004/link-reference-navigation-engine.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-route-mask-storage-benchmarks-20261004/link-reference-navigation-pipeline.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-route-mask-storage-benchmarks-20261004/link-reference-path-following.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-route-mask-storage-benchmarks-20261004/link-reference-production-runtime.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-route-mask-storage-benchmarks-20261004/link-reference-registry-pipeline.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-route-mask-storage-benchmarks-20261004/link-reference-runtime-scalability.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-route-mask-storage-benchmarks-20261004/link-reference-snapshot-cow.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-route-mask-storage-benchmarks-20261004/link-reference-surface-navigation.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-route-mask-storage-benchmarks-20261004/link-reference-trajectory-retarget.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-route-mask-storage-benchmarks-20261004/link-reference-trajectory.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-route-mask-storage-benchmarks-20261004/link-reference-volume-query.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-route-mask-storage-benchmarks-20261004/link-reference-world-state.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-route-mask-storage-benchmarks-20261004/metrics-navigation-engine-1-candidate.log": {
+      "bytes": 320,
+      "sha256": "275adfea2375e70fb883f40d7189c5bd6f9e2ac05cb5a5b79ecb8c7d13c58477"
+    },
+    "rgn-cbs-route-mask-storage-benchmarks-20261004/metrics-navigation-engine-1-reference.log": {
+      "bytes": 320,
+      "sha256": "f703751530e59ddc89f123d570886b07cf5fd1dfb2f267adf0cc63fb1e6a5054"
+    },
+    "rgn-cbs-route-mask-storage-benchmarks-20261004/metrics-navigation-engine-1-reference_control.log": {
+      "bytes": 320,
+      "sha256": "38b4455c799ba1e4fa0fcb1d1f94ee6a0dd64c080f931d8d7e4ebfd31c910a13"
+    },
+    "rgn-cbs-route-mask-storage-benchmarks-20261004/metrics-navigation-engine-2-candidate.log": {
+      "bytes": 320,
+      "sha256": "8aaae62568aea62003d9af19e73b4b3e9f1f174102efdcab31e1de3d50ef9409"
+    },
+    "rgn-cbs-route-mask-storage-benchmarks-20261004/metrics-navigation-engine-2-reference.log": {
+      "bytes": 320,
+      "sha256": "56a05984790d4ce73bb1a0c843c0469b1100a7f8c334969ef03f650b096c43d2"
+    },
+    "rgn-cbs-route-mask-storage-benchmarks-20261004/metrics-navigation-engine-2-reference_control.log": {
+      "bytes": 320,
+      "sha256": "22799b8f27a8dee86b6c9c32c3a5ead7e411ef6c1411705d067890126dbd894f"
+    },
+    "rgn-cbs-route-mask-storage-benchmarks-20261004/metrics-navigation-engine-3-candidate.log": {
+      "bytes": 320,
+      "sha256": "254bf8985209b4091153d55a4efdf5b36f8bf3be0575cfdeb789ad0e43bd0080"
+    },
+    "rgn-cbs-route-mask-storage-benchmarks-20261004/metrics-navigation-engine-3-reference.log": {
+      "bytes": 320,
+      "sha256": "89002519632c0431b0dc6352e538afef46a6ff076301bac994fc64422f42b12b"
+    },
+    "rgn-cbs-route-mask-storage-benchmarks-20261004/metrics-navigation-engine-3-reference_control.log": {
+      "bytes": 319,
+      "sha256": "2076fbf6f1ed81f280b0b3eb5e3730aa48ffcee783e45b4af56f83a694c52fe5"
+    },
+    "rgn-cbs-route-mask-storage-benchmarks-20261004/metrics-navigation-engine-4-candidate.log": {
+      "bytes": 317,
+      "sha256": "5197fe0458379747d65553b6f293c17b04796be4e0886137fbf428fd5c8771cb"
+    },
+    "rgn-cbs-route-mask-storage-benchmarks-20261004/metrics-navigation-engine-4-reference.log": {
+      "bytes": 320,
+      "sha256": "73997eb00a363a1232109379f6cdb0ed6c92ecd9c989b03895e7caefc0a65c09"
+    },
+    "rgn-cbs-route-mask-storage-benchmarks-20261004/metrics-navigation-engine-4-reference_control.log": {
+      "bytes": 320,
+      "sha256": "0ec534e7029111a3974b735070f5d0faf0d8940edc2e7c2cdb5d5d866ab0d6ea"
+    },
+    "rgn-cbs-route-mask-storage-benchmarks-20261004/metrics-navigation-engine-5-candidate.log": {
+      "bytes": 320,
+      "sha256": "ffb2cc119bffbae34b3624456c7e8c2b9c76a41e94ba0612867d4895787433a4"
+    },
+    "rgn-cbs-route-mask-storage-benchmarks-20261004/metrics-navigation-engine-5-reference.log": {
+      "bytes": 320,
+      "sha256": "d8fff75fe3cd26c9b0f5f91767a310b9aa2c2c7b95ba9aebc230b73552593d98"
+    },
+    "rgn-cbs-route-mask-storage-benchmarks-20261004/metrics-navigation-engine-5-reference_control.log": {
+      "bytes": 318,
+      "sha256": "0877b145c39b5b08cc8ff29c6373d5aee91ae59e6d806318d4f0d688b175c383"
+    },
+    "rgn-cbs-route-mask-storage-benchmarks-20261004/metrics-navigation-engine-6-candidate.log": {
+      "bytes": 318,
+      "sha256": "67869dee0cd02d5cf29097866acbe6912e400189d1e417b8418ba0fc9c75a02d"
+    },
+    "rgn-cbs-route-mask-storage-benchmarks-20261004/metrics-navigation-engine-6-reference.log": {
+      "bytes": 320,
+      "sha256": "1808b5a4f367a697f429b80b0885da72d923240335f2a9b5327ae1e21f3ca29d"
+    },
+    "rgn-cbs-route-mask-storage-benchmarks-20261004/metrics-navigation-engine-6-reference_control.log": {
+      "bytes": 320,
+      "sha256": "97245fa04f9172db9bbe072d2583b34c91295b415f91252e94f6f90edc5ebe70"
+    },
+    "rgn-cbs-route-mask-storage-benchmarks-20261004/metrics-navigation-engine-7-candidate.log": {
+      "bytes": 320,
+      "sha256": "1623f5cf34c2611b2b48de8007eca480516e8451f3e1821afb1fa26568558f34"
+    },
+    "rgn-cbs-route-mask-storage-benchmarks-20261004/metrics-navigation-engine-7-reference.log": {
+      "bytes": 320,
+      "sha256": "19f83cde9cae187ad11364fa3ba02c682cc782d1958c6d086ad3f781b5c29331"
+    },
+    "rgn-cbs-route-mask-storage-benchmarks-20261004/metrics-navigation-engine-7-reference_control.log": {
+      "bytes": 320,
+      "sha256": "8d14a109ae02c6b47d2d832ed6f25a58f1204776378b9a2ec3370ad2e7f99b4c"
+    },
+    "rgn-cbs-route-mask-storage-benchmarks-20261004/metrics-navigation-engine-8-candidate.log": {
+      "bytes": 320,
+      "sha256": "7500f0398ca2b3e8b5ffbde0b66b566c3aa15c4c5d95998dbdd1c994f71968c0"
+    },
+    "rgn-cbs-route-mask-storage-benchmarks-20261004/metrics-navigation-engine-8-reference.log": {
+      "bytes": 320,
+      "sha256": "47cce1e2d1362d8124f7592004a9e3c9baadb34dec4c86627499143305e06ae8"
+    },
+    "rgn-cbs-route-mask-storage-benchmarks-20261004/metrics-navigation-engine-8-reference_control.log": {
+      "bytes": 320,
+      "sha256": "7f4708f448a468f8b430a638ca6804abbbfe3107ac18f6f06bb135ed8afef96f"
+    },
+    "rgn-cbs-route-mask-storage-benchmarks-20261004/regression.json": {
+      "bytes": 96694,
+      "sha256": "141a09d1ade5e2f982eefacc38556f89e053f9b5f1f66e67aac62390dd465de5"
+    },
+    "rgn-cbs-route-mask-storage-benchmarks-20261004/warmup-navigation-engine-1-candidate.log": {
+      "bytes": 320,
+      "sha256": "f246232c2f4efe0f7c7d94a35240d0ab645c749b8ef8d90b1a1391e0a40accee"
+    },
+    "rgn-cbs-route-mask-storage-benchmarks-20261004/warmup-navigation-engine-1-reference.log": {
+      "bytes": 320,
+      "sha256": "9451dcd68e0fd6c46838904fc47352097eee8d6a72adadc9f151dbc9b48bf05d"
+    },
+    "rgn-cbs-route-mask-storage-cbs-bounds-20261004/20261004-153711-ea8f0861/build.log": {
+      "bytes": 1407,
+      "sha256": "2522e4055b9284358103981e6ab23d0033b9cd0b0ad767860e1aed12edddd949"
+    },
+    "rgn-cbs-route-mask-storage-cbs-bounds-20261004/20261004-153711-ea8f0861/catalog.log": {
+      "bytes": 348478,
+      "sha256": "401a8a0ef5ead46d9796bb8364e8daf2a9d19b3088c95d1b7ce26174a1cca058"
+    },
+    "rgn-cbs-route-mask-storage-cbs-bounds-20261004/20261004-153711-ea8f0861/diff.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-route-mask-storage-cbs-bounds-20261004/20261004-153711-ea8f0861/regression.json": {
+      "bytes": 21153,
+      "sha256": "703984011d9998074d9617bb5fa816fe26f284dd4f96062290d7257213a1ad9b"
+    },
+    "rgn-cbs-route-mask-storage-cbs-bounds-20261004/20261004-153711-ea8f0861/revision.log": {
+      "bytes": 41,
+      "sha256": "fe26d92aac7881cb67c8477bd816c3fac5975005ac004520e70417ae27c8132b"
+    },
+    "rgn-cbs-route-mask-storage-cbs-bounds-20261004/20261004-153711-ea8f0861/tests.log": {
+      "bytes": 1723,
+      "sha256": "284f39918d64be14d9ac4417aa83757fbd6fcf2be806f982284681aeba74d66d"
+    },
+    "rgn-cbs-route-mask-storage-cbs-bounds-20261004/20261004-153711-ea8f0861/tests.xml": {
+      "bytes": 8263,
+      "sha256": "92f8582afbbdf34d7a0d4949cb42492f824b55dc84ed24a4dc3577bc851e4928"
+    },
+    "rgn-cbs-route-mask-storage-cbs-scale-20261004/20261004-153749-6ea797ae/build.log": {
+      "bytes": 107,
+      "sha256": "3960e85320dd8e411df83fecd6baf450953ee33fc72b760fc1f8f42f65bedfb8"
+    },
+    "rgn-cbs-route-mask-storage-cbs-scale-20261004/20261004-153749-6ea797ae/catalog.log": {
+      "bytes": 348478,
+      "sha256": "401a8a0ef5ead46d9796bb8364e8daf2a9d19b3088c95d1b7ce26174a1cca058"
+    },
+    "rgn-cbs-route-mask-storage-cbs-scale-20261004/20261004-153749-6ea797ae/diff.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-route-mask-storage-cbs-scale-20261004/20261004-153749-6ea797ae/regression.json": {
+      "bytes": 21998,
+      "sha256": "e5c61cf72c8ec4d83c423982aabdfb498f3aa3df9a1b0d92681c49f63a04f3f3"
+    },
+    "rgn-cbs-route-mask-storage-cbs-scale-20261004/20261004-153749-6ea797ae/revision.log": {
+      "bytes": 41,
+      "sha256": "fe26d92aac7881cb67c8477bd816c3fac5975005ac004520e70417ae27c8132b"
+    },
+    "rgn-cbs-route-mask-storage-cbs-scale-20261004/20261004-153749-6ea797ae/tests.log": {
+      "bytes": 2794,
+      "sha256": "79d0dcd90e3e85042c2e1d671305ff88124a4ee7e5b4607d40c5f5c7f35dba61"
+    },
+    "rgn-cbs-route-mask-storage-cbs-scale-20261004/20261004-153749-6ea797ae/tests.xml": {
+      "bytes": 19583,
+      "sha256": "e2d64c5fe0106b66bdf243fbd67fccc757be133ecad7a315af8bedb33b33744c"
+    },
+    "rgn-cbs-route-mask-storage-consumers-20261004/cbs_catalog_engine_tests.cpp.d": {
+      "bytes": 31850,
+      "sha256": "2de7d8a0ccf8d14e4890cd8862b7be41a5f2f34c40ab7e3b5236738b5e1b28c8"
+    },
+    "rgn-cbs-route-mask-storage-consumers-20261004/cbs_catalog_tests.cpp.d": {
+      "bytes": 27098,
+      "sha256": "b58c83f9eff71b28b59309f5c3838240f4dffdadfc70b666cf3f6d85edc22c53"
+    },
+    "rgn-cbs-route-mask-storage-consumers-20261004/cbs_optimality_catalog_tests.cpp.d": {
+      "bytes": 27905,
+      "sha256": "c235b963094f790e7b320c6d17b2b3f0bb77e1bf667f9eab2a9ac6daf2a0c25c"
+    },
+    "rgn-cbs-route-mask-storage-consumers-20261004/cbs_optimality_fixed_tests.cpp.d": {
+      "bytes": 27899,
+      "sha256": "de1ead44d858ba3151c761cfc23a5b038adde0b434e8986a0d80e0367dbcde3d"
+    },
+    "rgn-cbs-route-mask-storage-consumers-20261004/cbs_optimality_wide_tests.cpp.d": {
+      "bytes": 27896,
+      "sha256": "299074f707c33f618139fb8ca703fd19128423dd0e5139cf2a701576b47e78d5"
+    },
+    "rgn-cbs-route-mask-storage-consumers-20261004/receipt.json": {
+      "bytes": 9602,
+      "sha256": "bc4cea00b2fa8dce08b86e8170653defd88ee738cb3c709b6b01b22d75fa6fe3"
+    },
+    "rgn-cbs-route-mask-storage-consumers-20261004/rgn.cbs-catalog-engine_cbs_catalog_engine_tests.cpp_compile.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-route-mask-storage-consumers-20261004/rgn.cbs-catalog-engine_link.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-route-mask-storage-consumers-20261004/rgn.cbs-catalog-engine_run.log": {
+      "bytes": 116,
+      "sha256": "8c921f2684f10b1620c233f3c7ed25a9ec7efc684283ca659f467287b1036d2e"
+    },
+    "rgn-cbs-route-mask-storage-consumers-20261004/rgn.cbs-catalog_cbs_catalog_tests.cpp_compile.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-route-mask-storage-consumers-20261004/rgn.cbs-catalog_link.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-route-mask-storage-consumers-20261004/rgn.cbs-catalog_run.log": {
+      "bytes": 854,
+      "sha256": "7e1da3bdb1f0bbc36f8cbd4824a254f6fc8f5b4e00cae4c04013cee490a7608d"
+    },
+    "rgn-cbs-route-mask-storage-consumers-20261004/rgn.cbs-optimality-catalog_cbs_optimality_catalog_tests.cpp_compile.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-route-mask-storage-consumers-20261004/rgn.cbs-optimality-catalog_link.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-route-mask-storage-consumers-20261004/rgn.cbs-optimality-catalog_run.log": {
+      "bytes": 69,
+      "sha256": "5fab203a4f9c2c7d60a8895d1d8a4f36371664440f1921791cc416c8f495b706"
+    },
+    "rgn-cbs-route-mask-storage-consumers-20261004/rgn.cbs-optimality-fixed_cbs_optimality_fixed_tests.cpp_compile.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-route-mask-storage-consumers-20261004/rgn.cbs-optimality-fixed_link.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-route-mask-storage-consumers-20261004/rgn.cbs-optimality-fixed_run.log": {
+      "bytes": 68,
+      "sha256": "38b8886aa1888b862a6b9acb0fbabfae0bd354f470a610744a21b0b886a0af5f"
+    },
+    "rgn-cbs-route-mask-storage-consumers-20261004/rgn.cbs-optimality-wide_cbs_optimality_wide_tests.cpp_compile.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-route-mask-storage-consumers-20261004/rgn.cbs-optimality-wide_link.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-route-mask-storage-consumers-20261004/rgn.cbs-optimality-wide_run.log": {
+      "bytes": 138,
+      "sha256": "6aff866a0288d4cb64563683c5cf599bf1773bdc3526464599e2e4199261993c"
+    },
+    "rgn-cbs-route-mask-storage-contracts-20261004/compile.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-route-mask-storage-contracts-20261004/contracts.cpp": {
+      "bytes": 11742,
+      "sha256": "2384d8bde8f4aa8697208aae6548f9f501c2726a0dde4404fdb416a05b9e4009"
+    },
+    "rgn-cbs-route-mask-storage-contracts-20261004/receipt.json": {
+      "bytes": 589,
+      "sha256": "30b12a3d09f6073897f18c5ff4d1437bdc342087aa946d18138856aa4cf303ff"
+    },
+    "rgn-cbs-route-mask-storage-contracts-20261004/run.log": {
+      "bytes": 157,
+      "sha256": "51b6d80777e8198b1530831aa3fe9f43b9f631a23ef741e18aae266d9aad0de6"
+    },
+    "rgn-cbs-route-mask-storage-coordination-20261004/20261004-153811-ba58fa45/build.log": {
+      "bytes": 2031,
+      "sha256": "da6e87cd6a9032fc7acc3099e8b972299a1e68a1cfffa5498642b7671e71ad4a"
+    },
+    "rgn-cbs-route-mask-storage-coordination-20261004/20261004-153811-ba58fa45/catalog.log": {
+      "bytes": 348478,
+      "sha256": "401a8a0ef5ead46d9796bb8364e8daf2a9d19b3088c95d1b7ce26174a1cca058"
+    },
+    "rgn-cbs-route-mask-storage-coordination-20261004/20261004-153811-ba58fa45/diff.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-route-mask-storage-coordination-20261004/20261004-153811-ba58fa45/java.log": {
+      "bytes": 2067,
+      "sha256": "c535bf90c23c3d72a2b75841e5dc2671d412a060427fbd9f59eb059a8fd9ce20"
+    },
+    "rgn-cbs-route-mask-storage-coordination-20261004/20261004-153811-ba58fa45/regression.json": {
+      "bytes": 24806,
+      "sha256": "259ea1cc5be289714d3e11a08dc48fcece1f722945d43adc792b7e657a39e328"
+    },
+    "rgn-cbs-route-mask-storage-coordination-20261004/20261004-153811-ba58fa45/revision.log": {
+      "bytes": 41,
+      "sha256": "fe26d92aac7881cb67c8477bd816c3fac5975005ac004520e70417ae27c8132b"
+    },
+    "rgn-cbs-route-mask-storage-coordination-20261004/20261004-153811-ba58fa45/tests.log": {
+      "bytes": 4637,
+      "sha256": "a69619a288a52eecf165eaa89f4bad841102369be03a9cda89de7ec4f6af6ff2"
+    },
+    "rgn-cbs-route-mask-storage-coordination-20261004/20261004-153811-ba58fa45/tests.xml": {
+      "bytes": 14092,
+      "sha256": "7bf49ae540d9bb0cebaf881587c9b64ac3affd443b1d9e2d85a37d3dc14b9bb7"
+    },
+    "rgn-cbs-route-mask-storage-domain-output-20261004/domain-contract-output.log": {
+      "bytes": 2443,
+      "sha256": "cc0dd2e29d3ea0aca09157100b32eac09e81072f973dcc399a8713b402db44b0"
+    },
+    "rgn-cbs-route-mask-storage-domain-output-20261004/regression.json": {
+      "bytes": 580,
+      "sha256": "8d0878bab0dbd2727d77858530ad2b1760dada0f6dd401954648a436a7283980"
+    },
+    "rgn-cbs-route-mask-storage-fixture-final-20261004/cbs_route_mask_storage_fixture.h": {
+      "bytes": 13015,
+      "sha256": "b1da5e86223f570ff3dcf9046281d0f1d43356a224688ba86c6fb8274eb4f437"
+    },
+    "rgn-cbs-route-mask-storage-fixture-final-20261004/compile.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-route-mask-storage-fixture-final-20261004/contracts.cpp": {
+      "bytes": 262,
+      "sha256": "5473b7cdee5fd3a422023479c388922dcba44a10825fd7eb7663ec5b7a927f14"
+    },
+    "rgn-cbs-route-mask-storage-fixture-final-20261004/receipt.json": {
+      "bytes": 666,
+      "sha256": "66272157d3276260faa3923ddec45d6fddf362f01fc57d6b978525548f1f372c"
+    },
+    "rgn-cbs-route-mask-storage-fixture-final-20261004/run.log": {
+      "bytes": 174,
+      "sha256": "d0d6afa954b42ec7c2dcf6247d1b75e0d025097140792b941d9c37475ab8ca8f"
+    },
+    "rgn-cbs-route-mask-storage-main-lint-20261004/cbs_difference_bounds_tests.log": {
+      "bytes": 228,
+      "sha256": "3a290a0a6adeef987613df060685a1e63ee9bd6c44df3baa2f6a0a3fc1b2af41"
+    },
+    "rgn-cbs-route-mask-storage-main-lint-20261004/cbs_domain_contract_tests.log": {
+      "bytes": 228,
+      "sha256": "3a290a0a6adeef987613df060685a1e63ee9bd6c44df3baa2f6a0a3fc1b2af41"
+    },
+    "rgn-cbs-route-mask-storage-main-lint-20261004/compile_commands.json": {
+      "bytes": 3169,
+      "sha256": "0f80b32d82dcf46895bd956cf3950522d996b1976bce7229f4c06d260daf06ad"
+    },
+    "rgn-cbs-route-mask-storage-main-lint-20261004/navigation_cbs_reservations.log": {
+      "bytes": 228,
+      "sha256": "3a290a0a6adeef987613df060685a1e63ee9bd6c44df3baa2f6a0a3fc1b2af41"
+    },
+    "rgn-cbs-route-mask-storage-main-lint-20261004/results.json": {
+      "bytes": 985,
+      "sha256": "ddda020020791b43d62369532c9be0e07e6195beac481fe0b1cb22675d9e0d6c"
+    },
+    "rgn-cbs-route-mask-storage-reference-20261004/receipt.json": {
+      "bytes": 350,
+      "sha256": "181c7acaa4375b8be5db5c5238fc4f28e576d0dcc1391155c439ae1bbe5642d8"
+    },
+    "rgn-cbs-route-mask-storage-replays-20261004/receipt.json": {
+      "bytes": 151,
+      "sha256": "134383dd08149cb0fcba1752d67b3bbecd266b01b9ff6084282e427f0536e07e"
+    },
+    "rgn-cbs-route-mask-storage-replays-20261004/runs/catalog-12-volume-False/report.json": {
+      "bytes": 778588,
+      "sha256": "b4433761c3c24e73d07e59026d6df8a3c179151bbc5a6743b3cb5c704b10bb36"
+    },
+    "rgn-cbs-route-mask-storage-replays-20261004/runs/catalog-12-volume-False/run.log": {
+      "bytes": 33,
+      "sha256": "04077454b3062be72d487614fa482179f0966c5f272877bd7af3b9d16fc1e229"
+    },
+    "rgn-cbs-route-mask-storage-replays-20261004/runs/catalog-12-volume-False/scene.json": {
+      "bytes": 550353,
+      "sha256": "a8def6a76eb163f33df27595d3ce64888041e1dea0b9f5a0a400f91c6c9c4258"
+    },
+    "rgn-cbs-route-mask-storage-replays-20261004/runs/catalog-12-volume-False/summary.json": {
+      "bytes": 4198,
+      "sha256": "bfe706572369711762a9710067816e134bc205637eb9f4e4dae18c2286f81a66"
+    },
+    "rgn-cbs-route-mask-storage-replays-20261004/runs/catalog-12-volume-True/report.json": {
+      "bytes": 762710,
+      "sha256": "8a8d387858089992dfdb9dbac03727b67d8b12a5cb7da2cea9992e1bc9ebfd27"
+    },
+    "rgn-cbs-route-mask-storage-replays-20261004/runs/catalog-12-volume-True/run.log": {
+      "bytes": 33,
+      "sha256": "04077454b3062be72d487614fa482179f0966c5f272877bd7af3b9d16fc1e229"
+    },
+    "rgn-cbs-route-mask-storage-replays-20261004/runs/catalog-12-volume-True/scene.json": {
+      "bytes": 550355,
+      "sha256": "55c50c7c65ebed5c56c0949f5022cdfe9a4d28d29d28fad1049da7af5f7a2cb6"
+    },
+    "rgn-cbs-route-mask-storage-replays-20261004/runs/catalog-12-volume-True/summary.json": {
+      "bytes": 4196,
+      "sha256": "20db128094fbbd59cae825a652c0571da35b26e10b50f5027669ebac2080a8ce"
+    },
+    "rgn-cbs-route-mask-storage-replays-20261004/runs/catalog-24-volume-False-mixed/report.json": {
+      "bytes": 630161,
+      "sha256": "72526e670f672982f6ac302a69367b43b014c5c6fe1e4d2dd0d618e206f89e94"
+    },
+    "rgn-cbs-route-mask-storage-replays-20261004/runs/catalog-24-volume-False-mixed/run.log": {
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    "rgn-cbs-route-mask-storage-replays-20261004/runs/catalog-24-volume-False-mixed/scene.json": {
+      "bytes": 602557,
+      "sha256": "3d578872aefdab69095f5bc582d9708ae4ca1e0732bd78fd95c9cf6070502854"
+    },
+    "rgn-cbs-route-mask-storage-replays-20261004/runs/catalog-24-volume-False-mixed/summary.json": {
+      "bytes": 14018,
+      "sha256": "570e98767074041b443b847b3d3e1265264343ecac14918bf3bd56417ff99e55"
+    },
+    "rgn-cbs-route-mask-storage-replays-20261004/runs/catalog-24-volume-False-order/report.json": {
+      "bytes": 629514,
+      "sha256": "4ae8bd5b4206c8bc945ce1c62f2303cec24db8227da779249addd1bb95e57f05"
+    },
+    "rgn-cbs-route-mask-storage-replays-20261004/runs/catalog-24-volume-False-order/run.log": {
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    "rgn-cbs-route-mask-storage-replays-20261004/runs/catalog-24-volume-False-order/scene.json": {
+      "bytes": 603613,
+      "sha256": "058f37dd723894521b304841adb08ccbf4bfcdf9aeaca052530c0452bf69b1b1"
+    },
+    "rgn-cbs-route-mask-storage-replays-20261004/runs/catalog-24-volume-False-order/summary.json": {
+      "bytes": 13978,
+      "sha256": "d590fc7df3628dcd1ba5ea57f57d76e07677d8bc4c3b31666470149b81b3ee1d"
+    },
+    "rgn-cbs-route-mask-storage-replays-20261004/runs/catalog-24-volume-False-transform/report.json": {
+      "bytes": 635301,
+      "sha256": "335d7419b4fc46e13f1cd651e5735869cf736c64584ee1552577739844af6547"
+    },
+    "rgn-cbs-route-mask-storage-replays-20261004/runs/catalog-24-volume-False-transform/run.log": {
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    "rgn-cbs-route-mask-storage-replays-20261004/runs/catalog-24-volume-False-transform/scene.json": {
+      "bytes": 608974,
+      "sha256": "70b997df563146e8aba0d04b4b251b234e2a4f47ea9ab5aa55019151c3df3a43"
+    },
+    "rgn-cbs-route-mask-storage-replays-20261004/runs/catalog-24-volume-False-transform/summary.json": {
+      "bytes": 13982,
+      "sha256": "a9affdfa8265468ccca28f31bce518be501e17aa05264708d6e1d0a517abf696"
+    },
+    "rgn-cbs-route-mask-storage-replays-20261004/runs/catalog-24-volume-False/report.json": {
+      "bytes": 629518,
+      "sha256": "0246a28ba4a7908799b4b1f7680d5105401effc0f93402059563992b5db83d03"
+    },
+    "rgn-cbs-route-mask-storage-replays-20261004/runs/catalog-24-volume-False/run.log": {
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    "rgn-cbs-route-mask-storage-replays-20261004/runs/catalog-24-volume-False/scene.json": {
+      "bytes": 603613,
+      "sha256": "76e2023129a76ceb4cc1b4eba7c4e0d937b28a34c9c59fed9fe565f33cb6bc52"
+    },
+    "rgn-cbs-route-mask-storage-replays-20261004/runs/catalog-24-volume-False/summary.json": {
+      "bytes": 13972,
+      "sha256": "a2c9af9cdb0c7cb2a34366e5fad3aa07de7c0a7280c2e3847c14eac1ec4fdef9"
+    },
+    "rgn-cbs-route-mask-storage-replays-20261004/runs/catalog-24-volume-True-mixed/report.json": {
+      "bytes": 630133,
+      "sha256": "da9f1cb66bb81ef9b9c131e31c969cc9c07e73c626be72cad9ff979a4f859694"
+    },
+    "rgn-cbs-route-mask-storage-replays-20261004/runs/catalog-24-volume-True-mixed/run.log": {
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    "rgn-cbs-route-mask-storage-replays-20261004/runs/catalog-24-volume-True-mixed/scene.json": {
+      "bytes": 602559,
+      "sha256": "40d93a2522204af59a62b12addd648280bbf7c4b2c9bbcda7a64b8c4d9f95b2a"
+    },
+    "rgn-cbs-route-mask-storage-replays-20261004/runs/catalog-24-volume-True-mixed/summary.json": {
+      "bytes": 14017,
+      "sha256": "d817af6ee70416c0bf6c68ef9be64f9b5cd92b3eedc44e7b6dbf94f38693a031"
+    },
+    "rgn-cbs-route-mask-storage-replays-20261004/runs/catalog-24-volume-True-order/report.json": {
+      "bytes": 629489,
+      "sha256": "00c86fd28c3d695c3d8673dc58223dd9542c7d403e416a1b8a134da7996aecbb"
+    },
+    "rgn-cbs-route-mask-storage-replays-20261004/runs/catalog-24-volume-True-order/run.log": {
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    "rgn-cbs-route-mask-storage-replays-20261004/runs/catalog-24-volume-True-order/scene.json": {
+      "bytes": 603615,
+      "sha256": "976f0ae7ef6d40c470739a835840ade78954d66bbcff0e44329412a1c67c0077"
+    },
+    "rgn-cbs-route-mask-storage-replays-20261004/runs/catalog-24-volume-True-order/summary.json": {
+      "bytes": 13977,
+      "sha256": "1409978cfd889279b8b04ea8ecd2bf7f72820c8e3196cfebff00c873a54b59ee"
+    },
+    "rgn-cbs-route-mask-storage-replays-20261004/runs/catalog-24-volume-True-transform/report.json": {
+      "bytes": 635296,
+      "sha256": "d446f16c1e2612c0845f18cfd59c630e7b20d8ce4e91632c62deb79e2764a920"
+    },
+    "rgn-cbs-route-mask-storage-replays-20261004/runs/catalog-24-volume-True-transform/run.log": {
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    "rgn-cbs-route-mask-storage-replays-20261004/runs/catalog-24-volume-True-transform/scene.json": {
+      "bytes": 608975,
+      "sha256": "db61a6b1390e6a526ab594247f48f65a20f8d4bf694dbeb008b65a2600e56ae2"
+    },
+    "rgn-cbs-route-mask-storage-replays-20261004/runs/catalog-24-volume-True-transform/summary.json": {
+      "bytes": 13981,
+      "sha256": "74b76469c763ce8277a07b57c9541b8f9553e73796e9b78c118920f45a59d9eb"
+    },
+    "rgn-cbs-route-mask-storage-replays-20261004/runs/catalog-24-volume-True/report.json": {
+      "bytes": 629489,
+      "sha256": "81578a39c1bc78c0c7640cbc4ef3a16a84fa4f21b6dc837a6223ba9b7803e209"
+    },
+    "rgn-cbs-route-mask-storage-replays-20261004/runs/catalog-24-volume-True/run.log": {
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    "rgn-cbs-route-mask-storage-replays-20261004/runs/catalog-24-volume-True/scene.json": {
+      "bytes": 603615,
+      "sha256": "8d1c8c8f72a8bb4a4f993cf10b373b7d31bbc12d955f4520617698cee623f0c7"
+    },
+    "rgn-cbs-route-mask-storage-replays-20261004/runs/catalog-24-volume-True/summary.json": {
+      "bytes": 13971,
+      "sha256": "e7b5cb888a5bafd66c7570c165e5ad61bbb4daaa76686a036b1858c9a438f58d"
+    },
+    "rgn-cbs-route-mask-storage-replays-20261004/summary.json": {
+      "bytes": 284508,
+      "sha256": "f9cb20357b72c7d65569eacdf5e980cdfa2bb98b513871bc019dff3a80ac002f"
+    },
+    "rgn-cbs-route-mask-storage-trial-20261004/build.json": {
+      "bytes": 4489,
+      "sha256": "2b8ee5823bada969ca0d237ea2264997a5c3922beaf4578974cd5fc563e9aaee"
+    },
+    "rgn-cbs-route-mask-storage-trial-20261004/candidate.d": {
+      "bytes": 37665,
+      "sha256": "8d59470a82de393191aaed34b9388250b964e1cccaf8a8e1e9e54d710ee050cd"
+    },
+    "rgn-cbs-route-mask-storage-trial-20261004/candidate/native/internal/rgn/motion/control/cbs/retained_capacity.h": {
+      "bytes": 3121,
+      "sha256": "4e1a9b6b44323e2ca0d8e70f93b1cce300017aa989997a2403085e4f821a306d"
+    },
+    "rgn-cbs-route-mask-storage-trial-20261004/candidate/native/internal/rgn/motion/control/cbs/route_mask_storage.h": {
+      "bytes": 700,
+      "sha256": "0ad88b85d17a0b57afc07559d69571bdf625b5c25d9417a61fc01c23743476fd"
+    },
+    "rgn-cbs-route-mask-storage-trial-20261004/candidate/native/internal/rgn/motion/control/cbs/route_support_normalization.h": {
+      "bytes": 1693,
+      "sha256": "7cc13d85d16ce64f57df856b47afe273fca6ee2854cbd1ef9d457826c05b361d"
+    },
+    "rgn-cbs-route-mask-storage-trial-20261004/candidate/native/internal/rgn/motion/control/reservation_cbs_relative_domain.h": {
+      "bytes": 12953,
+      "sha256": "5d92f85575b1dcbc340cb3bbb312d10610ee6897860c2c85b4d4ff7a1af7e93d"
+    },
+    "rgn-cbs-route-mask-storage-trial-20261004/candidate/native/internal/rgn/motion/control/reservation_route_mask_storage_contract.h": {
+      "bytes": 1516,
+      "sha256": "61fde805397afbbc7f26be33e3b107d1832be4858b0fd143a52191f66be07fcd"
+    },
+    "rgn-cbs-route-mask-storage-trial-20261004/candidate/native/internal/rgn/motion/control/route_masks/certified_byte.h": {
+      "bytes": 339,
+      "sha256": "a42b76b1fd59e1e7947783bcaa1393d22ad12717baf186086be9179e2c084708"
+    },
+    "rgn-cbs-route-mask-storage-trial-20261004/candidate/native/internal/rgn/motion/control/route_masks/full_word.h": {
+      "bytes": 330,
+      "sha256": "a6a6a3076f18e4c4f7f8ec1d7ca760f7b334d2d6ec602daafff5ab3ee81a77b4"
+    },
+    "rgn-cbs-route-mask-storage-trial-20261004/candidate/native/internal/rgn/motion/control/route_masks/unsigned_word.h": {
+      "bytes": 498,
+      "sha256": "0b371a68719edafda9cc2daa66b0e69a0decf08170b42470e99750442e3838ce"
+    },
+    "rgn-cbs-route-mask-storage-trial-20261004/candidate/native/src/motion/control/navigation_cbs_reservations.cpp": {
+      "bytes": 10852,
+      "sha256": "bb180d95436523dbe5b5794d430f0f1631ca00a3e59e4a8230ccd3f67cddd3f8"
+    },
+    "rgn-cbs-route-mask-storage-trial-20261004/compile.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-route-mask-storage-trial-20261004/link.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-route-mask-storage-trial-20261004/original/native/internal/rgn/motion/control/cbs/retained_capacity.h": {
+      "bytes": 2905,
+      "sha256": "a552ea8d7538d0815c6f4ed2759f2e2cb8adc9b83fad33e176710ebeae22b023"
+    },
+    "rgn-cbs-route-mask-storage-trial-20261004/original/native/internal/rgn/motion/control/cbs/route_support_normalization.h": {
+      "bytes": 1594,
+      "sha256": "f973cb2a8a8c8c32fe0a1907df57741b37bfd1679741dbfbe6028fe171aaca4f"
+    },
+    "rgn-cbs-route-mask-storage-trial-20261004/original/native/internal/rgn/motion/control/reservation_cbs_relative_domain.h": {
+      "bytes": 12499,
+      "sha256": "744822a11541b126d7b7a3a3f07e7ff1c35709892946a78c5de02772186f60c1"
+    },
+    "rgn-cbs-route-mask-storage-trial-20261004/original/native/src/motion/control/navigation_cbs_reservations.cpp": {
+      "bytes": 10394,
+      "sha256": "0721ce1fbbb2c39c5b6fc88fb98242fdcef810d9132fd42143df486a47365dfb"
+    },
+    "rgn-cbs-route-mask-storage-trial-20261004/owned.json": {
+      "bytes": 626,
+      "sha256": "42d97b61700609d216e206c99bf786798866269530aa731ec79d6850a95a8528"
+    },
+    "rgn-cbs-route-mask-storage-trial-lint-20261004/0-cognitive.log": {
+      "bytes": 27147,
+      "sha256": "8544f69a638d2414e0af69dcd502499eb821f92cca6d80d4a56b1bb4f9e3817f"
+    },
+    "rgn-cbs-route-mask-storage-trial-lint-20261004/0.log": {
+      "bytes": 228,
+      "sha256": "3a290a0a6adeef987613df060685a1e63ee9bd6c44df3baa2f6a0a3fc1b2af41"
+    },
+    "rgn-cbs-route-mask-storage-trial-lint-20261004/1-cognitive.log": {
+      "bytes": 33800,
+      "sha256": "fce8735129f4cf10348aaaf5933995ac9a6126ac1d9a1df56e0576d6929e894c"
+    },
+    "rgn-cbs-route-mask-storage-trial-lint-20261004/1.log": {
+      "bytes": 4433,
+      "sha256": "c13e1214c2a93f01f9a49136ce7d1c662a84b47fbe49b4cac1b1f138b00c1180"
+    },
+    "rgn-cbs-route-mask-storage-trial-lint-20261004/compile_commands.json": {
+      "bytes": 2036,
+      "sha256": "9bc8f2836120bbfa1b1327285dc797014fced6ed85bd886e1b3a954968eb1525"
+    },
+    "rgn-cbs-route-mask-storage-trial-lint-20261004/config.yaml": {
+      "bytes": 149,
+      "sha256": "27040727b3dd2d20dfb4b07248be51438647d8599b09ff05ede87fe41573fa2b"
+    },
+    "rgn-cbs-route-mask-storage-trial-lint-20261004/inventory.json": {
+      "bytes": 3697,
+      "sha256": "55546cea5b360df8308936c8ded71b7df0cf06de5140713c88ce97c829f869bd"
+    },
+    "rgn-cbs-route-mask-storage-trial-lint-20261004/results.json": {
+      "bytes": 887,
+      "sha256": "9459f673580f83f3e0e72212f00a895145e6606a8a3c4c34e330d71556073bc6"
+    },
+    "rgn-cbs-route-mask-storage-trial-lint-final-20261004/0-cognitive.log": {
+      "bytes": 27147,
+      "sha256": "8544f69a638d2414e0af69dcd502499eb821f92cca6d80d4a56b1bb4f9e3817f"
+    },
+    "rgn-cbs-route-mask-storage-trial-lint-final-20261004/0.log": {
+      "bytes": 228,
+      "sha256": "3a290a0a6adeef987613df060685a1e63ee9bd6c44df3baa2f6a0a3fc1b2af41"
+    },
+    "rgn-cbs-route-mask-storage-trial-lint-final-20261004/1-cognitive.log": {
+      "bytes": 36910,
+      "sha256": "e8e7c6f977c3d54acb18f05b1a3f561f1bdc6d00fe8c67e9dafa61c0d779c9fc"
+    },
+    "rgn-cbs-route-mask-storage-trial-lint-final-20261004/1.log": {
+      "bytes": 228,
+      "sha256": "3a290a0a6adeef987613df060685a1e63ee9bd6c44df3baa2f6a0a3fc1b2af41"
+    },
+    "rgn-cbs-route-mask-storage-trial-lint-final-20261004/compile_commands.json": {
+      "bytes": 2048,
+      "sha256": "4092c812e9007905d0f8768b4af80200c5d4b471916d3b99271394179bbee64c"
+    },
+    "rgn-cbs-route-mask-storage-trial-lint-final-20261004/config.yaml": {
+      "bytes": 149,
+      "sha256": "27040727b3dd2d20dfb4b07248be51438647d8599b09ff05ede87fe41573fa2b"
+    },
+    "rgn-cbs-route-mask-storage-trial-lint-final-20261004/inventory.json": {
+      "bytes": 4102,
+      "sha256": "7df48ba0116ab7579e15cda067a03f7cfd0022ffa2b6eaf1f27e1efeddd62520"
+    },
+    "rgn-cbs-route-mask-storage-trial-lint-final-20261004/results.json": {
+      "bytes": 965,
+      "sha256": "c48c57d091aeb3d300755d8a2ece0d8f31330faee7a06859442747424c483941"
+    },
+    "rgn-cbs-route-mask-storage-trial-lint-reviewed-20261004/0-cognitive.log": {
+      "bytes": 27147,
+      "sha256": "8544f69a638d2414e0af69dcd502499eb821f92cca6d80d4a56b1bb4f9e3817f"
+    },
+    "rgn-cbs-route-mask-storage-trial-lint-reviewed-20261004/0.log": {
+      "bytes": 228,
+      "sha256": "3a290a0a6adeef987613df060685a1e63ee9bd6c44df3baa2f6a0a3fc1b2af41"
+    },
+    "rgn-cbs-route-mask-storage-trial-lint-reviewed-20261004/1-cognitive.log": {
+      "bytes": 35959,
+      "sha256": "26e5822a37978a3200c36a7fe3e1c5608108f4dd126c3229ba394ed9c34c87b5"
+    },
+    "rgn-cbs-route-mask-storage-trial-lint-reviewed-20261004/1.log": {
+      "bytes": 228,
+      "sha256": "3a290a0a6adeef987613df060685a1e63ee9bd6c44df3baa2f6a0a3fc1b2af41"
+    },
+    "rgn-cbs-route-mask-storage-trial-lint-reviewed-20261004/compile_commands.json": {
+      "bytes": 2048,
+      "sha256": "4092c812e9007905d0f8768b4af80200c5d4b471916d3b99271394179bbee64c"
+    },
+    "rgn-cbs-route-mask-storage-trial-lint-reviewed-20261004/config.yaml": {
+      "bytes": 149,
+      "sha256": "27040727b3dd2d20dfb4b07248be51438647d8599b09ff05ede87fe41573fa2b"
+    },
+    "rgn-cbs-route-mask-storage-trial-lint-reviewed-20261004/inventory.json": {
+      "bytes": 4035,
+      "sha256": "e0ea96e2c249f0f765100ab9f8aa46908090f90bbfbe50a42b2279e82151e9ec"
+    },
+    "rgn-cbs-route-mask-storage-trial-lint-reviewed-20261004/results.json": {
+      "bytes": 971,
+      "sha256": "e7ad5bede42ff2fac8108916c2df84e7bd8a8c136c0a61800672a39c0b4aa289"
+    },
+    "rgn-cbs-route-mask-storage-trial-timing-20261004/catalog.cpp": {
+      "bytes": 7683,
+      "sha256": "3f180685aee04a5e81128d514df69224e8f1ad948d506641f15d4c4df9e1a892"
+    },
+    "rgn-cbs-route-mask-storage-trial-timing-20261004/catalog.d": {
+      "bytes": 27026,
+      "sha256": "078096a22916a4c231ea0804649078f6930c1d5065b895685d4ecabdd6df998b"
+    },
+    "rgn-cbs-route-mask-storage-trial-timing-20261004/compile.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-route-mask-storage-trial-timing-20261004/link-candidate.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-route-mask-storage-trial-timing-20261004/link-reference.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-route-mask-storage-trial-timing-20261004/regression.json": {
+      "bytes": 47097,
+      "sha256": "accd34a29456aaf9ecfacecd5dae807763212671c7be13474cd45ce4c9440f1e"
+    },
+    "rgn-cbs-route-mask-storage-trial-timing-20261004/sample-1-candidate.log": {
+      "bytes": 854,
+      "sha256": "7e1da3bdb1f0bbc36f8cbd4824a254f6fc8f5b4e00cae4c04013cee490a7608d"
+    },
+    "rgn-cbs-route-mask-storage-trial-timing-20261004/sample-1-reference.log": {
+      "bytes": 854,
+      "sha256": "3e7a830f7d4e55d1bdd7e5196da7069adfb9ba10ae871070ea78cc8b2837cd48"
+    },
+    "rgn-cbs-route-mask-storage-trial-timing-20261004/sample-1-reference_control.log": {
+      "bytes": 854,
+      "sha256": "3e7a830f7d4e55d1bdd7e5196da7069adfb9ba10ae871070ea78cc8b2837cd48"
+    },
+    "rgn-cbs-route-mask-storage-trial-timing-20261004/sample-2-candidate.log": {
+      "bytes": 854,
+      "sha256": "7e1da3bdb1f0bbc36f8cbd4824a254f6fc8f5b4e00cae4c04013cee490a7608d"
+    },
+    "rgn-cbs-route-mask-storage-trial-timing-20261004/sample-2-reference.log": {
+      "bytes": 854,
+      "sha256": "3e7a830f7d4e55d1bdd7e5196da7069adfb9ba10ae871070ea78cc8b2837cd48"
+    },
+    "rgn-cbs-route-mask-storage-trial-timing-20261004/sample-2-reference_control.log": {
+      "bytes": 854,
+      "sha256": "3e7a830f7d4e55d1bdd7e5196da7069adfb9ba10ae871070ea78cc8b2837cd48"
+    },
+    "rgn-cbs-route-mask-storage-trial-timing-20261004/sample-3-candidate.log": {
+      "bytes": 854,
+      "sha256": "7e1da3bdb1f0bbc36f8cbd4824a254f6fc8f5b4e00cae4c04013cee490a7608d"
+    },
+    "rgn-cbs-route-mask-storage-trial-timing-20261004/sample-3-reference.log": {
+      "bytes": 854,
+      "sha256": "3e7a830f7d4e55d1bdd7e5196da7069adfb9ba10ae871070ea78cc8b2837cd48"
+    },
+    "rgn-cbs-route-mask-storage-trial-timing-20261004/sample-3-reference_control.log": {
+      "bytes": 854,
+      "sha256": "3e7a830f7d4e55d1bdd7e5196da7069adfb9ba10ae871070ea78cc8b2837cd48"
+    },
+    "rgn-cbs-route-mask-storage-trial-timing-20261004/sample-4-candidate.log": {
+      "bytes": 854,
+      "sha256": "7e1da3bdb1f0bbc36f8cbd4824a254f6fc8f5b4e00cae4c04013cee490a7608d"
+    },
+    "rgn-cbs-route-mask-storage-trial-timing-20261004/sample-4-reference.log": {
+      "bytes": 854,
+      "sha256": "3e7a830f7d4e55d1bdd7e5196da7069adfb9ba10ae871070ea78cc8b2837cd48"
+    },
+    "rgn-cbs-route-mask-storage-trial-timing-20261004/sample-4-reference_control.log": {
+      "bytes": 854,
+      "sha256": "3e7a830f7d4e55d1bdd7e5196da7069adfb9ba10ae871070ea78cc8b2837cd48"
+    },
+    "rgn-cbs-route-mask-storage-trial-timing-20261004/sample-5-candidate.log": {
+      "bytes": 854,
+      "sha256": "7e1da3bdb1f0bbc36f8cbd4824a254f6fc8f5b4e00cae4c04013cee490a7608d"
+    },
+    "rgn-cbs-route-mask-storage-trial-timing-20261004/sample-5-reference.log": {
+      "bytes": 854,
+      "sha256": "3e7a830f7d4e55d1bdd7e5196da7069adfb9ba10ae871070ea78cc8b2837cd48"
+    },
+    "rgn-cbs-route-mask-storage-trial-timing-20261004/sample-5-reference_control.log": {
+      "bytes": 854,
+      "sha256": "3e7a830f7d4e55d1bdd7e5196da7069adfb9ba10ae871070ea78cc8b2837cd48"
+    },
+    "rgn-cbs-route-mask-storage-trial-timing-20261004/sample-6-candidate.log": {
+      "bytes": 854,
+      "sha256": "7e1da3bdb1f0bbc36f8cbd4824a254f6fc8f5b4e00cae4c04013cee490a7608d"
+    },
+    "rgn-cbs-route-mask-storage-trial-timing-20261004/sample-6-reference.log": {
+      "bytes": 854,
+      "sha256": "3e7a830f7d4e55d1bdd7e5196da7069adfb9ba10ae871070ea78cc8b2837cd48"
+    },
+    "rgn-cbs-route-mask-storage-trial-timing-20261004/sample-6-reference_control.log": {
+      "bytes": 854,
+      "sha256": "3e7a830f7d4e55d1bdd7e5196da7069adfb9ba10ae871070ea78cc8b2837cd48"
+    },
+    "rgn-cbs-route-mask-storage-trial-timing-20261004/sample-7-candidate.log": {
+      "bytes": 854,
+      "sha256": "7e1da3bdb1f0bbc36f8cbd4824a254f6fc8f5b4e00cae4c04013cee490a7608d"
+    },
+    "rgn-cbs-route-mask-storage-trial-timing-20261004/sample-7-reference.log": {
+      "bytes": 854,
+      "sha256": "3e7a830f7d4e55d1bdd7e5196da7069adfb9ba10ae871070ea78cc8b2837cd48"
+    },
+    "rgn-cbs-route-mask-storage-trial-timing-20261004/sample-7-reference_control.log": {
+      "bytes": 854,
+      "sha256": "3e7a830f7d4e55d1bdd7e5196da7069adfb9ba10ae871070ea78cc8b2837cd48"
+    },
+    "rgn-cbs-route-mask-storage-trial-timing-20261004/sample-8-candidate.log": {
+      "bytes": 854,
+      "sha256": "7e1da3bdb1f0bbc36f8cbd4824a254f6fc8f5b4e00cae4c04013cee490a7608d"
+    },
+    "rgn-cbs-route-mask-storage-trial-timing-20261004/sample-8-reference.log": {
+      "bytes": 854,
+      "sha256": "3e7a830f7d4e55d1bdd7e5196da7069adfb9ba10ae871070ea78cc8b2837cd48"
+    },
+    "rgn-cbs-route-mask-storage-trial-timing-20261004/sample-8-reference_control.log": {
+      "bytes": 854,
+      "sha256": "3e7a830f7d4e55d1bdd7e5196da7069adfb9ba10ae871070ea78cc8b2837cd48"
+    },
+    "rgn-cbs-route-mask-storage-trial-timing-20261004/warmup-candidate.log": {
+      "bytes": 854,
+      "sha256": "7e1da3bdb1f0bbc36f8cbd4824a254f6fc8f5b4e00cae4c04013cee490a7608d"
+    },
+    "rgn-cbs-route-mask-storage-trial-timing-20261004/warmup-reference.log": {
+      "bytes": 854,
+      "sha256": "3e7a830f7d4e55d1bdd7e5196da7069adfb9ba10ae871070ea78cc8b2837cd48"
+    },
+    "rgn-cbs-route-mask-storage-visualization-20261004/render.py": {
+      "bytes": 2159,
+      "sha256": "21778814507d0f0f77191f5d703a6ae5d10554db70b6169e5b76371082b3a97b"
+    },
+    "summary.json": {
+      "bytes": 5176,
+      "sha256": "40c9f3e02ddeb849d9d9af642548ecd44835f82c3d8b8e6836a33c2d2eed0ef0"
+    }
+  }
+}

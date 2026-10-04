@@ -1,6 +1,7 @@
 #pragma once
 #include <rgn/motion/control/cbs/route_mask_departure.h>
 #include <rgn/motion/control/reservation_cbs_route_support_contract.h>
+#include <rgn/motion/control/reservation_route_mask_storage_contract.h>
 
 #include <array>
 #include <utility>
@@ -19,7 +20,7 @@ struct CbsRouteSupportNormalization {
              std::array{std::pair{a, reduced.first}, std::pair{b, reduced.second}}) {
             if (mask == node.constraints.routes[agent])
                 continue;
-            node.constraints.routes[agent] = mask;
+            assignReservationRouteMask(node.constraints.routes[agent], mask);
             changed = true;
             if (!(mask & (std::uint64_t{1} << node.options[agent].route))) {
                 const auto option = cbsRouteMaskDeparture(context, agent, mask);

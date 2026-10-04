@@ -12,10 +12,12 @@
 #include <rgn/motion/control/cbs/pair_contact_diagnostic.h>
 #include <rgn/motion/control/cbs/pair_contact_enrichment.h>
 #include <rgn/motion/control/cbs/pair_geometry.h>
+#include <rgn/motion/control/cbs/pair_matching.h>
 #include <rgn/motion/control/cbs/pair_witness.h>
 #include <rgn/motion/control/cbs/physical_occupancy.h>
 #include <rgn/motion/control/cbs/point_admission.h>
 #include <rgn/motion/control/cbs/retained_capacity.h>
+#include <rgn/motion/control/cbs/route_mask_storage.h>
 #include <rgn/motion/control/cbs/search_memory.h>
 #include <rgn/motion/control/cbs/time_domain.h>
 #include <rgn/motion/control/cbs/trajectory_capture.h>
@@ -153,12 +155,18 @@ NavigationReservationRecovery coordination_detail::ReservationCbsScheduler::prev
             context.withConflict([&](std::size_t a, Option first, std::size_t b, Option second) {
                 return relativeConflicts.conflict(a, first, b, second, witness, expand, enrich);
             });
-        solved = coordination_detail::withCbsDifferenceBoundsLayout(
-            delaySteps, [&]<class Layout>(const Layout&) {
-                coordination_detail::ReservationCbsRelativeStorageDomain<Layout> domain(
-                    agents, delaySteps, memory);
-                return coordination_detail::searchReservationCbs(
-                    relativeContext, domain, conflictSelection);
+        solved = coordination_detail::withCbsRouteMaskStorage(
+            retained.maximumRoutes, [&]<class RouteMasks>(const RouteMasks&) {
+                return coordination_detail::withCbsDifferenceBoundsLayout(
+                    delaySteps, [&]<class Layout>(const Layout&) {
+                        coordination_detail::ReservationCbsRelativeStorageDomain<
+                            Layout,
+                            coordination_detail::CbsDefaultPairMatching,
+                            RouteMasks>
+                            domain(agents, delaySteps, memory);
+                        return coordination_detail::searchReservationCbs(
+                            relativeContext, domain, conflictSelection);
+                    });
             });
     } else
         solved.status = coordination_detail::CbsSearchStatus::restartGeneral;

@@ -2,6 +2,7 @@
 #include <rgn/motion/control/cbs/complete_route_support.h>
 #include <rgn/motion/control/cbs/difference_bounds_layout.h>
 #include <rgn/motion/control/cbs/pair_matching.h>
+#include <rgn/motion/control/cbs/route_mask_storage.h>
 #include <rgn/motion/control/cbs/route_support_normalization.h>
 #include <rgn/motion/control/cbs/shared_probe_route_pair_minimum.h>
 #include <rgn/motion/control/reservation_cbs_search.h>
@@ -9,6 +10,7 @@
 #include <rgn/motion/control/reservation_difference_constraint_contract.h>
 #include <rgn/motion/control/reservation_forecast_identity.h>
 #include <rgn/motion/control/reservation_pair_cost_bounds.h>
+#include <rgn/motion/control/reservation_route_mask_storage_contract.h>
 
 #include <algorithm>
 #include <bit>
@@ -22,13 +24,14 @@ namespace rgn::coordination_detail {
 // after both participating route identities are fixed, so their physical
 // trajectories never change.
 template <ReservationDifferenceBoundsReadableLayout Layout = CbsDefaultDifferenceBoundsLayout,
-          class Matching = CbsDefaultPairMatching>
+          class Matching = CbsDefaultPairMatching,
+          ReservationRouteMaskStorage RouteMasks = CbsDefaultRouteMaskStorage>
 class ReservationCbsRelativeStorageDomain {
 public:
     struct State {
         using Bounds = std::pmr::vector<typename Layout::Storage>;
         explicit State(std::pmr::memory_resource* memory) : routes(memory) {}
-        std::pmr::vector<std::uint64_t> routes;
+        std::pmr::vector<typename RouteMasks::Storage> routes;
         // Route partitions share their unchanged matrix. A temporal branch
         // publishes a new immutable matrix only after constraint closure has
         // succeeded.
@@ -76,6 +79,8 @@ public:
         node.constraints.bounds = std::move(bounds);
         for (std::size_t a = 0; a < context.count; ++a) {
             const auto count = agents_.routes(a).size();
+            if (!RouteMasks{}.supports(count))
+                throw query_detail::QueryFailure(PathStatus::invalidRequest);
             std::uint64_t mask{};
             const auto routes = agents_.routes(a);
             for (std::size_t route = 0; route < count; ++route) {
@@ -87,7 +92,7 @@ public:
                 if (!duplicate)
                     mask |= std::uint64_t{1} << route;
             }
-            node.constraints.routes.push_back(mask);
+            node.constraints.routes.push_back(RouteMasks{}.store(mask));
         }
     }
     template <class Context>
@@ -234,12 +239,12 @@ private:
         // Fixing the already minimal route preserves the parent's lower bound
         // exactly.
         auto fixed = context.clone(node);
-        fixed->constraints.routes[agent] = chosen;
+        assignReservationRouteMask(fixed->constraints.routes[agent], chosen);
         context.assignCost(*fixed);
         result.add(std::move(fixed));
         auto alternative = context.clone(node);
         auto& mask = alternative->constraints.routes[agent];
-        mask &= ~chosen;
+        assignReservationRouteMask(mask, static_cast<std::uint64_t>(mask) & ~chosen);
         const auto best = cbsRouteMaskDeparture(context, agent, mask);
         if (best) {
             alternative->options[agent] = *best;

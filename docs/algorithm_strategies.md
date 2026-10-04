@@ -186,6 +186,23 @@ produire des composantes disjointes : ne jamais combler un départ sûr entre el
 La campagne partage le vrai oracle continu, avec substitution et capture de
 l’ancien parcours dans les seules preuves ; aucun nouveau mode public/ABI/Java.
 
+### Dispositions privées des masques de routes CBS
+
+`ReservationRouteMaskStorage` décrit une largeur choisie une fois à partir de
+la cardinalité maximale du catalogue validé, capturée dans la boucle existante
+de capacité retenue. `route_masks/certified_byte.h` couvre jusqu’à huit routes ;
+`route_masks/full_word.h` conserve les64 identités. Les deux utilisent le kernel
+`unsigned_word.h` et les mutations de valeur partagées par le domaine et la
+normalisation. Aucun calcul de recherche n’est recopié : les masques sont élargis
+en uint64 avant les algorithmes, les mutations sont des sous-ensembles admis.
+Le vecteur PMR et les clés immuables appartiennent au domaine, l’ordre numérique
+reste identique. Une disposition privée trop étroite refuse son catalogue ;
+les capacités publiques inchangées gardent le fallback général.
+Le choix dans `cbs/route_mask_storage.h` utilise une composition typée parce que
+la largeur fait partie du type de State, comme celle des matrices ; il ne
+disperse pas des branches de mode dans les algorithmes/consommateurs. Aucun
+nouveau mode ABI/C/Java, registre runtime ou callback retenu n’est ajouté.
+
 ### Dispositions privées des matrices CBS
 
 `ReservationDifferenceBoundsView` et `ReservationDifferenceBoundsLayout`
