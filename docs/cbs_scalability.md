@@ -124,9 +124,13 @@ physiques ; ce n'est pas un simple changement de sélection.
     Diagnostic isolé : dix replays exactement conservés et 36 cas / 72 ledgers.
     Dans chacun des originaux 24, douze appels disposent déjà d’un scalaire
     complet noPath suffisant à un retrait, perdu sur raccourci agrégé. Ce sont
-    des appels, pas des routes uniques ni une économie prédite. Prochaine action :
-    transmettre cette preuve par observateur synchrone sous contrat, sans lecture
-    ou rétention supplémentaire ; optima, quotas et replays avant intégration.
+    des appels, pas des routes uniques ni une économie prédite. Transmission
+    essayée sous contrat puis rejetée : 80 cas valides, cinq consommateurs et dix
+    scènes fonctionnellement conformes, trois pics mémoire supérieurs ; aucun
+    24 résolu. Aucun candidat intégré ni seuil relâché.
+    [Quatre catégories et refus](../test/benchmarks/reports/cbs-cached-support-rejected-20261004/README.md).
+    Prochaine action : mesurer le réemploi des bandes de retard déjà certifiées
+    dans les requêtes radiales des minima, avant toute sonde ou rétention ajoutée.
     [Mesures et trois catégories](../test/benchmarks/reports/cbs-support-shortcuts-20261004/README.md).
 
 Chaque stratégie sélectionnable a sa propre unité, contrat explicite et

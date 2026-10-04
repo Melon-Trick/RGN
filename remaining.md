@@ -104,9 +104,13 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   avec les mêmes routes/coûts et moins de mémoire. Diagnostic isolé exact sur
   dix scènes : 36 cas / 72 ledgers, 12/12 appels sur les originaux 24 permettent
   un retrait à partir du scalaire déjà lu, perdu par le raccourci. Ces compteurs
-  ne prédisent aucune économie. Essayer sa transmission par observateur synchrone
-  sous contrat, sans nouvelle lecture ni stockage ; conserver le froid 251, annulation
+  ne prédisent aucune économie. Transmission essayée puis rejetée : 80 contrats,
+  cinq anciens consommateurs, dix replays fonctionnels, trois pics mémoire en
+  hausse (+2 800/+5 416/+13 088 octets), aucun 24 résolu. Aucun candidat intégré.
+  Mesurer maintenant les bandes déjà certifiées couvrant les requêtes radiales
+  de minima, avant nouvelle sonde ou stockage ; conserver le froid 251, annulation
   et absence de publication partielle. [Diagnostic et trois catégories](test/benchmarks/reports/cbs-support-shortcuts-20261004/README.md).
+  [Quatre catégories et refus](test/benchmarks/reports/cbs-cached-support-rejected-20261004/README.md).
   [Critères et sources](docs/cbs_scalability.md).
   Les essais différés, d’impact, parcours/complétions, partitions, caches,
   relaxation fractionnaire et égalités ont été rejetés ; leurs anciens résultats
