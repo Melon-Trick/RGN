@@ -1,0 +1,35 @@
+#pragma once
+#include <rgn/motion/control/reservation_difference_bounds_contract.h>
+
+#include <limits>
+namespace rgn::coordination_detail {
+class ReservationDenseDifferenceBoundsView {
+    std::span<ReservationDifferenceBound> values_;
+    std::size_t count_;
+
+public:
+    ReservationDenseDifferenceBoundsView(std::span<ReservationDifferenceBound> values,
+                                         std::size_t count)
+        : values_(values), count_(count) {}
+    ReservationDifferenceBound get(std::size_t from, std::size_t to) const {
+        return values_[from * count_ + to];
+    }
+    void set(std::size_t from, std::size_t to, ReservationDifferenceBound value) const {
+        values_[from * count_ + to] = value;
+    }
+    std::span<const ReservationDifferenceBound> values() const {
+        return values_;
+    }
+};
+struct ReservationDenseDifferenceBoundsLayout {
+    std::optional<std::size_t> extent(std::size_t count) const {
+        if (count && count > std::numeric_limits<std::size_t>::max() / count)
+            return std::nullopt;
+        return count * count;
+    }
+    auto view(std::span<ReservationDifferenceBound> values, std::size_t count) const {
+        return ReservationDenseDifferenceBoundsView(values, count);
+    }
+};
+static_assert(ReservationDifferenceBoundsLayout<ReservationDenseDifferenceBoundsLayout>);
+} // namespace rgn::coordination_detail

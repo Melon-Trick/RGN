@@ -205,8 +205,17 @@ physiques ; ce n'est pas un simple changement de sélection.
     quatre pics en hausse, aucun 24 résolu ; deux fois 76 368 requêtes physiques,
     cinq consommateurs/dix replays ; main conserve 75 336 requêtes sans
     anticipation, CBS 11/11/lint strict. [Quatre catégories](../test/benchmarks/reports/cbs-observed-enrichment-rejected-20261004/README.md).
-    Prochaine action : diagonale nulle implicite sous contrat de vue, mêmes kernels/int64/charges et quotas
-    inchangés ; comparer oracles finis, variantes et refus historiques.
+    Diagonale implicite intégrée sous contrats de vue/disposition, dense et
+    compact dans leurs fichiers, composition centrale ; kernel int64 et charges
+    communs. 2 688 insertions/126 cas larges/1 008 préfixes/56 admissions PMR,
+    CBS 11, Recast 18, coordination 35/Java et cinq consommateurs recompilés.
+    Dix Studio exacts, dix pics réduits ; 24 originaux 5 840 056/5 535 472
+    octets, toujours 371/198 états au million. Huit catalogues et seul benchmark
+    modifié navigation-engine passent le comparatif contrôlé ; 20/21 absolus,
+    streaming bit-identique inconclusif conservé sous REG-002, aucun gain CPU.
+    [Cinq catégories et limites](../test/benchmarks/reports/cbs-zero-diagonal-20261004/README.md).
+    Prochaine action : porteur de bornes adapté au maximum certifié avec fallback
+    int64, mêmes kernels/charges/ordre et quotas ; comparer oracles et préfixes.
     Garder les limites physiques et seuils ; froid historique 251 puis 242
     dans le lot réduction/compaction, sans changement de quotas.
     [Mesures et trois catégories](../test/benchmarks/reports/cbs-support-shortcuts-20261004/README.md).

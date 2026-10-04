@@ -1,3 +1,4 @@
+#include <rgn/motion/control/difference_bounds/zero_diagonal.h>
 #include <rgn/motion/control/reservation_delay_bands.h>
 
 #include <algorithm>
@@ -10,6 +11,8 @@
 #include <stdexcept>
 #include <utility>
 #include <vector>
+
+#include "cbs_difference_bounds_fixture.h"
 
 using namespace rgn::coordination_detail;
 namespace {
@@ -34,6 +37,8 @@ void differential(std::size_t count, std::uint32_t seed) {
     ReservationDelayBands domain(count, static_cast<std::size_t>(maximum), memory);
     std::pmr::vector<Bound> actual(memory);
     domain.initialize(actual);
+    std::pmr::vector<Bound> packed(memory);
+    domain.initialize(packed, ReservationZeroDiagonalDifferenceBoundsLayout{});
     std::vector<Bound> expected(actual.begin(), actual.end());
     const auto sample = [&] {
         seed = seed * 1664525U + 1013904223U;
@@ -48,16 +53,20 @@ void differential(std::size_t count, std::uint32_t seed) {
             lower ? ReservationDelayBands::Band{from, to, 1 - gap, 1 - gap}
                   : ReservationDelayBands::Band{to, from, gap - 1, gap - 1};
         auto candidate = actual;
+        auto compact = packed;
         auto reference = expected;
         reference[from * count + to] = std::max(reference[from * count + to], gap);
         std::size_t work{};
-        const bool accepted = domain.constrain(candidate, band, lower, [&] { ++work; });
+        const bool accepted = cbs_test::difference_bounds::compareStep(
+            domain, candidate, compact, count, band, lower, work);
         if (accepted != close(reference, count)
             || (accepted && !std::ranges::equal(candidate, reference)))
             throw std::runtime_error("incremental constraint closure differs from full closure");
         if (work == 0 || work > 1 + count * count)
             throw std::runtime_error("one constraint exceeded its quadratic work bound");
         if (accepted) {
+            cbs_test::difference_bounds::verifyOrder(candidate, actual, compact, packed);
+            packed = std::move(compact);
             actual = std::move(candidate);
             expected = std::move(reference);
         }
@@ -69,7 +78,8 @@ void quadraticWork() {
     std::pmr::vector<Bound> matrix(memory);
     domain.initialize(matrix);
     std::size_t work{};
-    if (!domain.constrain(matrix, {0, 63, -1, 2}, true, [&] { ++work; }) || work != 4097)
+    const bool accepted = domain.constrain(matrix, {0, 63, -1, 2}, true, [&] { ++work; });
+    if (!accepted || work != 4097)
         throw std::runtime_error("large constraint update did not use bounded incremental closure");
     std::cout << "64-agent matrix update=" << work << " charged operations; full closure=262144\n";
 }
@@ -80,6 +90,7 @@ int main() {
             for (std::uint32_t seed : {17U, 81U, 2209U, 9191U})
                 differential(count, seed);
         quadraticWork();
+        cbs_test::difference_bounds::verify();
         std::cout << "2688 constraint insertions match full closure, including refusals\n";
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';

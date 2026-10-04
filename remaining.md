@@ -173,10 +173,19 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   +6 035/+5 021 contrôles, quatre pics en hausse, aucun 24 résolu ; deux fois
   76 368 requêtes physiques, cinq consommateurs/dix scènes fonctionnelles.
   Main conserve 75 336 requêtes sans anticipation, CBS 11/11 et lint strict.
-  Comparer la diagonale nulle implicite des matrices derrière une vue sous
-  contrat, kernels/charges/ordre/int64 conservés ; garder froid actuel 242
+  Diagonale implicite intégrée sous contrats vue/disposition, dense conservé,
+  kernel int64/charges/ordre partagés. 2 688 insertions, 126 cas larges,
+  1 008 préfixes et 56 admissions PMR ; CBS 11, Recast 18, coordination 35/
+  Java/publication, cinq anciens consommateurs recompilés et lint strict passent.
+  Dix Studio exacts avec dix pics réduits ; originaux 24 : 5 840 056/
+  5 535 472 octets, toujours refusés au million avec 371/198 états.
+  Huit catalogues et navigation-engine passent le comparatif contrôlé ; aucun
+  gain CPU. 20/21 gardes absolus, streaming identique inconclusif sous REG-002.
+  Étudier porteur de bornes adapté au maximum certifié avec fallback int64,
+  oracles/préfixes/ordre exacts ; garder froid actuel 242
   (historique 251), fallback complet, annulation
   et absence de publication partielle. [Diagnostic et trois catégories](test/benchmarks/reports/cbs-support-shortcuts-20261004/README.md).
+  [Matrices et cinq catégories](test/benchmarks/reports/cbs-zero-diagonal-20261004/README.md).
   [Admission rejetée et quatre catégories](test/benchmarks/reports/cbs-observed-enrichment-rejected-20261004/README.md).
   [Provenance positive et trois catégories](test/benchmarks/reports/cbs-positive-reuse-profile-20261004/README.md).
   [Deux témoins rejetés et quatre catégories](test/benchmarks/reports/cbs-witness-rejected-20261004/README.md).

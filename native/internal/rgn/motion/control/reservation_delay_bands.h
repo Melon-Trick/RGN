@@ -1,5 +1,5 @@
 #pragma once
-
+#include <rgn/motion/control/difference_bounds/dense.h>
 #include <rgn/motion/control/reservation_candidate_view.h>
 #include <rgn/planning/core/query_failure.h>
 
@@ -19,7 +19,7 @@ namespace rgn::coordination_detail {
 // excludes relative departures, without fixing either member's absolute departure.
 class ReservationDelayBands {
 public:
-    using Bound = std::int64_t;
+    using Bound = ReservationDifferenceBound;
     struct Band {
         std::size_t first{}, second{};
         Bound lower{}, upper{};
@@ -84,12 +84,18 @@ public:
     }
 
     void initialize(std::pmr::vector<Bound>& bounds) const {
-        if (count_ == 0 || count_ > std::numeric_limits<std::size_t>::max() / count_
-            || count_ * count_ > std::numeric_limits<std::size_t>::max() / sizeof(Bound))
+        initialize(bounds, ReservationDenseDifferenceBoundsLayout{});
+    }
+    template <ReservationDifferenceBoundsLayout Layout>
+    void initialize(std::pmr::vector<Bound>& bounds, const Layout& layout) const {
+        const auto extent = layout.extent(count_);
+        if (count_ == 0 || !extent
+            || *extent > std::numeric_limits<std::size_t>::max() / sizeof(Bound))
             throw query_detail::QueryFailure(PathStatus::budgetExceeded);
-        bounds.assign(count_ * count_, -maximum_);
+        bounds.assign(*extent, -maximum_);
+        const auto view = layout.view(bounds, count_);
         for (std::size_t agent = 0; agent < count_; ++agent)
-            bounds[agent * count_ + agent] = 0;
+            view.set(agent, agent, 0);
     }
 
     template <class Conflict, class Expand>
@@ -123,13 +129,17 @@ public:
     template <class Expand>
     bool
     constrain(std::span<Bound> bounds, const Band& band, bool lower, const Expand& expand) const {
+        return constrain(ReservationDenseDifferenceBoundsView(bounds, count_), band, lower, expand);
+    }
+    template <ReservationDifferenceBoundsView View, class Expand>
+    bool constrain(View bounds, const Band& band, bool lower, const Expand& expand) const {
         expand();
         const auto from = lower ? band.first : band.second;
         const auto to = lower ? band.second : band.first;
         const auto gap = lower ? 1 - band.lower : band.upper + 1;
-        if (gap <= bounds[from * count_ + to])
+        if (gap <= bounds.get(from, to))
             return true;
-        if (gap > maximum_ || gap + bounds[to * count_ + from] > 0)
+        if (gap > maximum_ || gap + bounds.get(to, from) > 0)
             return false;
         // The parent is already closed. Every new longest path uses the new edge
         // at most once, since its only possible new cycle has non-positive weight.
@@ -137,11 +147,10 @@ public:
         for (std::size_t first = 0; first < count_; ++first)
             for (std::size_t last = 0; last < count_; ++last) {
                 expand();
-                const auto bound = bounds[first * count_ + from] + gap + bounds[to * count_ + last];
+                const auto bound = bounds.get(first, from) + gap + bounds.get(to, last);
                 if (bound > maximum_)
                     return false;
-                auto& value = bounds[first * count_ + last];
-                value = std::max(value, bound);
+                bounds.set(first, last, std::max(bounds.get(first, last), bound));
             }
         return true;
     }
@@ -151,7 +160,11 @@ public:
                    const Tick& tick,
                    const Raise& raise,
                    const Expand& expand) const {
-        for (const auto bound : bounds)
+        return propagate(ReservationDenseDifferenceBoundsView(bounds, count_), tick, raise, expand);
+    }
+    template <ReservationDifferenceBoundsView View, class Tick, class Raise, class Expand>
+    bool propagate(View bounds, const Tick& tick, const Raise& raise, const Expand& expand) const {
+        for (const auto bound : bounds.values())
             if (bound > maximum_)
                 return false;
         bool changed = true;
@@ -161,8 +174,8 @@ public:
                 auto minimum = static_cast<Bound>(tick(to));
                 for (std::size_t from = 0; from < count_; ++from) {
                     expand();
-                    minimum = std::max(minimum,
-                                       static_cast<Bound>(tick(from)) + bounds[from * count_ + to]);
+                    minimum =
+                        std::max(minimum, static_cast<Bound>(tick(from)) + bounds.get(from, to));
                 }
                 if (minimum > maximum_)
                     return false;

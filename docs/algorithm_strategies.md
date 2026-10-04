@@ -171,3 +171,15 @@ le calcul partagé avec l’oracle continu ; une corde approximative ne constitu
 jamais un certificat. Ces détails internes ne sont pas des modes publics.
 La séparation permet de changer la proposition d’un témoin tout en conservant
 rayons, oracle, annulation, budgets, C ABI, Java et consommateurs Studio.
+
+### Dispositions privées des matrices CBS
+
+`ReservationDifferenceBoundsView` et `ReservationDifferenceBoundsLayout`
+définissent lecture/écriture/stockage empruntés et admission d’étendue.
+Dense et diagonale implicite ont chacun leur fichier dans `motion/control/
+difference_bounds/` ; `cbs/difference_bounds_layout.h` compose le choix privé.
+Le domaine relatif possède ses snapshots PMR immuables. La fermeture et la
+propagation restent dans un seul kernel : chaque contrôle et l’arithmétique
+int64 sont conservés, la diagonale vaut toujours zéro sur une matrice fermée.
+Pas de mode public supplémentaire ni de copie Java. Les contrats communs
+comparent valeurs/ordre/refus/admission réelle à l’oracle dense indépendant.

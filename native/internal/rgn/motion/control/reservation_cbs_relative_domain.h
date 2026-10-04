@@ -1,5 +1,6 @@
 #pragma once
 #include <rgn/motion/control/cbs/complete_route_support.h>
+#include <rgn/motion/control/cbs/difference_bounds_layout.h>
 #include <rgn/motion/control/cbs/route_support_normalization.h>
 #include <rgn/motion/control/cbs/shared_probe_route_pair_minimum.h>
 #include <rgn/motion/control/reservation_cbs_search.h>
@@ -67,7 +68,7 @@ public:
         static_assert(CbsRoutedDepartureOracle<decltype(context.earliest)>);
         auto bounds = std::allocate_shared<State::Bounds>(
             std::pmr::polymorphic_allocator<State::Bounds>(context.memory));
-        bands_.initialize(*bounds);
+        bands_.initialize(*bounds, CbsDefaultDifferenceBoundsLayout{});
         node.constraints.bounds = std::move(bounds);
         for (std::size_t a = 0; a < context.count; ++a) {
             const auto count = agents_.routes(a).size();
@@ -118,7 +119,10 @@ public:
             auto bounds = std::allocate_shared<State::Bounds>(
                 std::pmr::polymorphic_allocator<State::Bounds>(context.memory),
                 *node.constraints.bounds);
-            if (!bands_.constrain(*bounds, *band, lower, context.expand))
+            if (!bands_.constrain(CbsDefaultDifferenceBoundsLayout{}.view(*bounds, agents_.size()),
+                                  *band,
+                                  lower,
+                                  context.expand))
                 continue;
             const auto tick = [&](std::size_t agent) { return child->options[agent].tick; };
             const auto raise = [&](std::size_t agent, std::size_t minimum) {
@@ -133,7 +137,10 @@ public:
                 child->options[agent] = *option;
                 return true;
             };
-            if (bands_.propagate(*bounds, tick, raise, context.expand)) {
+            if (bands_.propagate(CbsDefaultDifferenceBoundsLayout{}.view(*bounds, agents_.size()),
+                                 tick,
+                                 raise,
+                                 context.expand)) {
                 child->constraints.bounds = std::move(bounds);
                 context.assignCost(*child);
                 result.add(std::move(child));
