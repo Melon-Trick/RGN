@@ -196,7 +196,12 @@ physiques ; ce n'est pas un simple changement de sélection.
     Deux fois 5 184 contrats/817 344 racines exactes, cinq consommateurs/dix
     scènes ; main conserve 5 184 témoins et 144 préfixes, CBS 11/11/lint strict.
     [Quatre catégories et refus](../test/benchmarks/reports/cbs-witness-rejected-20261004/README.md).
-    Prochaine action : attribuer l’enrichissement positif des délais sous contrat et quotas
+    Provenance positive mesurée : originaux 24, 142 494/149 806 charges,
+    29 629/14 650 nouveaux bits, 6 369/10 259 utilisés au moins une fois,
+    22 426/3 311 évincés sans lecture ; dix métriques de replay exactes.
+    72 traces identiques (cache/admission/PMR), attribution vivante/isolation,
+    146 ledgers, aucun gain prédit. [Trois catégories](../test/benchmarks/reports/cbs-positive-reuse-profile-20261004/README.md).
+    Prochaine action : admission d’enrichissement par observation du bloc, sans stockage ajouté, sous contrat et quotas
     inchangés ; comparer oracles finis, variantes et refus historiques.
     Garder les limites physiques et seuils ; froid historique 251 puis 242
     dans le lot réduction/compaction, sans changement de quotas.

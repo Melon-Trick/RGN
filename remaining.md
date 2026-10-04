@@ -165,9 +165,15 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   mais +5 368 octets sur le retour transformé. Deux fois 5 184 contrats,
   817 344 racines exactes, cinq consommateurs et dix scènes, aucun 24 résolu.
   Main : 5 184 témoins et 144 préfixes budget/annulation, CBS 11/11, lint strict.
-  Mesurer le bénéfice réel de l’enrichissement des délais voisins sous contrat,
-  garder froid actuel 242 (historique 251), fallback complet, annulation
+  Provenance positive mesurée sur dix replays exacts : 142 494/149 806 charges,
+  29 629/14 650 bits nouveaux, 6 369/10 259 lus au moins une fois,
+  22 426/3 311 évincés sans lecture sur les originaux 24. 72 traces cache/
+  admission/PMR exactes, attribution vivante/isolation, 146 ledgers ; aucun gain
+  prédit. Comparer l’admission d’enrichissement par observation antérieure du
+  même bloc sous contrat pur, sans stockage ajouté ; garder froid actuel 242
+  (historique 251), fallback complet, annulation
   et absence de publication partielle. [Diagnostic et trois catégories](test/benchmarks/reports/cbs-support-shortcuts-20261004/README.md).
+  [Provenance positive et trois catégories](test/benchmarks/reports/cbs-positive-reuse-profile-20261004/README.md).
   [Deux témoins rejetés et quatre catégories](test/benchmarks/reports/cbs-witness-rejected-20261004/README.md).
   [Subdivision rejetée et quatre catégories](test/benchmarks/reports/cbs-temporal-split-rejected-20261004/README.md).
   [Charges actuelles et cinq catégories](test/benchmarks/reports/cbs-post-overlap-work-profile-20261004/README.md).

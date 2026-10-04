@@ -1,0 +1,35 @@
+[
+  {
+    "command": [
+      "python",
+      "tools/lint/check_ide_vcs.py"
+    ],
+    "exit_code": 0,
+    "output": "IDE VCS roots: main repository only\r\n   : Git\r\n"
+  },
+  {
+    "command": [
+      "python",
+      "tools/lint/check_java_imports.py"
+    ],
+    "exit_code": 0,
+    "output": "Java type qualifications confined to imports\r\n"
+  },
+  {
+    "command": [
+      "python",
+      "tools/lint/check_product_identity.py"
+    ],
+    "exit_code": 0,
+    "output": "RGN product identity: 5043 owned text files checked\r\n"
+  },
+  {
+    "command": [
+      "git",
+      "diff",
+      "--check"
+    ],
+    "exit_code": 0,
+    "output": ""
+  }
+]
