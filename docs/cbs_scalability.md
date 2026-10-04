@@ -201,7 +201,11 @@ physiques ; ce n'est pas un simple changement de sélection.
     22 426/3 311 évincés sans lecture ; dix métriques de replay exactes.
     72 traces identiques (cache/admission/PMR), attribution vivante/isolation,
     146 ledgers, aucun gain prédit. [Trois catégories](../test/benchmarks/reports/cbs-positive-reuse-profile-20261004/README.md).
-    Prochaine action : admission d’enrichissement par observation du bloc, sans stockage ajouté, sous contrat et quotas
+    Admission par observation rejetée : deux 12 +6 035/+5 021 contrôles,
+    quatre pics en hausse, aucun 24 résolu ; deux fois 76 368 requêtes physiques,
+    cinq consommateurs/dix replays ; main conserve 75 336 requêtes sans
+    anticipation, CBS 11/11/lint strict. [Quatre catégories](../test/benchmarks/reports/cbs-observed-enrichment-rejected-20261004/README.md).
+    Prochaine action : diagonale nulle implicite sous contrat de vue, mêmes kernels/int64/charges et quotas
     inchangés ; comparer oracles finis, variantes et refus historiques.
     Garder les limites physiques et seuils ; froid historique 251 puis 242
     dans le lot réduction/compaction, sans changement de quotas.

@@ -26,8 +26,8 @@ using Index = ReservationTrajectoryIndex;
 constexpr double quantum = 1. / 64.;
 constexpr std::size_t maximum = 128;
 
-std::pair<std::size_t, std::size_t>
-compare(const Points& a, const Points& b, double radius, std::size_t capacity) {
+std::pair<std::size_t, std::size_t> compare(
+    const Points& a, const Points& b, double radius, std::size_t capacity, bool anticipate = true) {
     auto* memory = std::pmr::get_default_resource();
     const std::array indices{Index(a, memory, [] {}, 0), Index(b, memory, [] {}, 1)};
     ReservationRelativeConflicts cache(capacity, std::size_t{4} * 1024 * 1024, memory);
@@ -46,6 +46,8 @@ compare(const Points& a, const Points& b, double radius, std::size_t capacity) {
                             const auto& hit,
                             std::uint64_t known,
                             std::uint64_t hits) {
+        if (!anticipate)
+            return std::uint64_t{};
         const auto moving = q.tick ? view(y, q) : view(x, p);
         const auto fixed = q.tick ? view(x, p) : view(y, q);
         const auto mask = ReservationContactBand::certify(moving,
@@ -103,6 +105,7 @@ void varied() {
             a.back().position = a[a.size() - 2].position;
             b.back().position = b[b.size() - 2].position;
             compare(a, b, .75 * static_cast<double>(scale), trial % 2 ? 1 : 4096);
+            compare(a, b, .75 * static_cast<double>(scale), trial % 2 ? 1 : 4096, false);
         }
 }
 void reduction() {
@@ -120,6 +123,9 @@ void reduction() {
         throw std::runtime_error(
             "adjacent certified departures repeated complete trajectory searches");
     compare(a, b, 1., 0);
+    const auto [ordinaryCalls, empty] = compare(a, b, 1., 4096, false);
+    if (empty || ordinaryCalls <= calls)
+        throw std::runtime_error("optional empty enrichment must retain the full exact oracle");
 }
 } // namespace
 int main() {

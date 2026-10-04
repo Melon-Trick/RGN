@@ -169,10 +169,15 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   29 629/14 650 bits nouveaux, 6 369/10 259 lus au moins une fois,
   22 426/3 311 évincés sans lecture sur les originaux 24. 72 traces cache/
   admission/PMR exactes, attribution vivante/isolation, 146 ledgers ; aucun gain
-  prédit. Comparer l’admission d’enrichissement par observation antérieure du
-  même bloc sous contrat pur, sans stockage ajouté ; garder froid actuel 242
+  prédit. Admission par observation essayée sous contrat puis rejetée : deux 12
+  +6 035/+5 021 contrôles, quatre pics en hausse, aucun 24 résolu ; deux fois
+  76 368 requêtes physiques, cinq consommateurs/dix scènes fonctionnelles.
+  Main conserve 75 336 requêtes sans anticipation, CBS 11/11 et lint strict.
+  Comparer la diagonale nulle implicite des matrices derrière une vue sous
+  contrat, kernels/charges/ordre/int64 conservés ; garder froid actuel 242
   (historique 251), fallback complet, annulation
   et absence de publication partielle. [Diagnostic et trois catégories](test/benchmarks/reports/cbs-support-shortcuts-20261004/README.md).
+  [Admission rejetée et quatre catégories](test/benchmarks/reports/cbs-observed-enrichment-rejected-20261004/README.md).
   [Provenance positive et trois catégories](test/benchmarks/reports/cbs-positive-reuse-profile-20261004/README.md).
   [Deux témoins rejetés et quatre catégories](test/benchmarks/reports/cbs-witness-rejected-20261004/README.md).
   [Subdivision rejetée et quatre catégories](test/benchmarks/reports/cbs-temporal-split-rejected-20261004/README.md).
