@@ -18,6 +18,7 @@
 #include <vector>
 
 #include "cbs_difference_bounds_fixture.h"
+#include "cbs_pair_matching_reference.h"
 namespace cbs_test::pair_matching {
 using Certificate = rgn::coordination_detail::CbsMatchingPairCertificate;
 using Result = rgn::coordination_detail::CbsPairMatchingResult;
@@ -204,6 +205,7 @@ inline void substitutions() {
     verify(first);
     verify(second);
     equivalence(first, second);
+    equivalence(rgn::coordination_detail::CbsLegacyPairMatchingReference{}, first);
     std::size_t cases{};
     for (std::size_t count : {0U, 1U, 2U, 3U, 8U, 24U}) {
         const auto expected = std::vector<bool>(count).capacity() / CHAR_BIT;

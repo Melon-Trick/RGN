@@ -1,0 +1,397 @@
+{
+  "archive": {
+    "path": "evidence.zip",
+    "bytes": 646724,
+    "sha256": "ba028669f7be409eabfe9a9417b0575be8482973eb0c60dc67d9da3ff7467629"
+  },
+  "entries": {
+    "guards.json": {
+      "bytes": 1653,
+      "sha256": "7ca9ba0ab32453700fc232d4ca39f4fb54110bc3f77167b32d47c2052008e8da"
+    },
+    "inputs/.clang-format": {
+      "bytes": 1781,
+      "sha256": "9b9d3e1e7e64335578b8125ef01b99cb8b3af8d8c7e42f39083ffb142f468889"
+    },
+    "inputs/.clang-tidy": {
+      "bytes": 2954,
+      "sha256": "e36ef082c5444454a84f60aec0254a1bc56062d6229705aaec9cf884770c0551"
+    },
+    "inputs/native/internal/rgn/motion/control/reservation_pair_matching_contract.h": {
+      "bytes": 1776,
+      "sha256": "38f4d9e00fd9060fe056ac23f326843b413d5dbbf035263c099dc1d1172435cc"
+    },
+    "inputs/native/tests/cbs_difference_bounds_fixture.h": {
+      "bytes": 10509,
+      "sha256": "aa29d3fb607ad789d3853298208ee6baef48f62ae31d3a77ef26eb0c49b894ad"
+    },
+    "inputs/render_cbs_traversal_evidence.py": {
+      "bytes": 2494,
+      "sha256": "0d75485a2d84efd59dfb0a3f7868fc2c11344c11e7e08b175d725612ea72907c"
+    },
+    "inputs/tools/editor/tests/formation_routing.py": {
+      "bytes": 5833,
+      "sha256": "3206c69d7af098f1677d9bb64f82e0b82ee920986f647d482212c5470cff4251"
+    },
+    "measurements.json": {
+      "bytes": 86119,
+      "sha256": "202f01bc2085b98577008c1a3c84291edecfc69fe212d6461deca19b5363dc54"
+    },
+    "producers/build_cbs_group_extraction.py": {
+      "bytes": 2066,
+      "sha256": "d817dc1071481836ec3870fddf629af313153dc6e21efb59abbffe7b97db2ae8"
+    },
+    "producers/cbs_occupancy_guards.py": {
+      "bytes": 782,
+      "sha256": "79e1aeb2346100eb24c16eb6a898e2e03f85c98dec92684c013c8d7013eb16c1"
+    },
+    "producers/lint_cbs_group_extraction.py": {
+      "bytes": 577,
+      "sha256": "9526e3f1213da0c2b34eecc3d4fabb4229a46e73a9275bb2beea7b2934709c57"
+    },
+    "producers/pack_cbs_group_extraction.py": {
+      "bytes": 9451,
+      "sha256": "624472aeb162bf73a8c34ed23353a644315c7b36e5eb5f931cd081487595fe14"
+    },
+    "producers/qualify_cbs_group_extraction.py": {
+      "bytes": 1976,
+      "sha256": "cadcc193fc5cb0da666f9f32fdf77f15a94fc0c11c79028122aac7533f475086"
+    },
+    "producers/replay_cbs_group_extraction.py": {
+      "bytes": 2111,
+      "sha256": "d3a91a6c94d4a7d5f4c211d0e18c8f8731043dc8214b3b3f0629815f63535d4f"
+    },
+    "producers/reused_build_cbs_temporal_split_trial.py": {
+      "bytes": 7498,
+      "sha256": "171a073b639a0a0287a84ca1fdff8634c2d53caf3c686bcf9eca872c0785ebe1"
+    },
+    "producers/reused_check_cbs_zero_diagonal_compiled_consumers.py": {
+      "bytes": 2210,
+      "sha256": "85e43c379d9530b86aad8b5e4623515d93e14a06eec8e471588779ccc3c9c2f7"
+    },
+    "producers/reused_lint_cbs_closed_propagation.py": {
+      "bytes": 2328,
+      "sha256": "90121d980f85865b9b64f119c0d293c5a27350cd7edf8bf61f5b6f16c6612896"
+    },
+    "producers/run_cbs_group_extraction_consumers.py": {
+      "bytes": 479,
+      "sha256": "62d89b08fe8f53748cd748c511657e36f8b77d8ae631deb4ce0e70d3f3d0f069"
+    },
+    "producers/stage_cbs_group_extraction_validation.py": {
+      "bytes": 893,
+      "sha256": "513155f46f77957a1c5af82492d106fd2ba48f34e30c67b4e6428a8d944f1368"
+    },
+    "producers/update_cbs_group_extraction_tracking.py": {
+      "bytes": 6625,
+      "sha256": "ca20f45117ecbcd0f3aa4d9228106b8e426e57413232f01b60e44b55d5f441eb"
+    },
+    "rgn-cbs-group-extraction-consumers-20261005/cbs_catalog_engine_tests.cpp.d": {
+      "bytes": 31850,
+      "sha256": "2de7d8a0ccf8d14e4890cd8862b7be41a5f2f34c40ab7e3b5236738b5e1b28c8"
+    },
+    "rgn-cbs-group-extraction-consumers-20261005/cbs_catalog_tests.cpp.d": {
+      "bytes": 27098,
+      "sha256": "b58c83f9eff71b28b59309f5c3838240f4dffdadfc70b666cf3f6d85edc22c53"
+    },
+    "rgn-cbs-group-extraction-consumers-20261005/cbs_optimality_catalog_tests.cpp.d": {
+      "bytes": 27905,
+      "sha256": "c235b963094f790e7b320c6d17b2b3f0bb77e1bf667f9eab2a9ac6daf2a0c25c"
+    },
+    "rgn-cbs-group-extraction-consumers-20261005/cbs_optimality_fixed_tests.cpp.d": {
+      "bytes": 27899,
+      "sha256": "de1ead44d858ba3151c761cfc23a5b038adde0b434e8986a0d80e0367dbcde3d"
+    },
+    "rgn-cbs-group-extraction-consumers-20261005/cbs_optimality_wide_tests.cpp.d": {
+      "bytes": 27896,
+      "sha256": "299074f707c33f618139fb8ca703fd19128423dd0e5139cf2a701576b47e78d5"
+    },
+    "rgn-cbs-group-extraction-consumers-20261005/receipt.json": {
+      "bytes": 9532,
+      "sha256": "3d005495976baf36038a6c9eb7458dbed0be72627670523aa4da19ed9dc232db"
+    },
+    "rgn-cbs-group-extraction-consumers-20261005/rgn.cbs-catalog-engine_cbs_catalog_engine_tests.cpp_compile.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-group-extraction-consumers-20261005/rgn.cbs-catalog-engine_link.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-group-extraction-consumers-20261005/rgn.cbs-catalog-engine_run.log": {
+      "bytes": 116,
+      "sha256": "8c921f2684f10b1620c233f3c7ed25a9ec7efc684283ca659f467287b1036d2e"
+    },
+    "rgn-cbs-group-extraction-consumers-20261005/rgn.cbs-catalog_cbs_catalog_tests.cpp_compile.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-group-extraction-consumers-20261005/rgn.cbs-catalog_link.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-group-extraction-consumers-20261005/rgn.cbs-catalog_run.log": {
+      "bytes": 854,
+      "sha256": "6e642bbafd8cbfe67aae9f1a36c4a3a1d8c3e2b70df9cdc35d64b17bb5b21d4a"
+    },
+    "rgn-cbs-group-extraction-consumers-20261005/rgn.cbs-optimality-catalog_cbs_optimality_catalog_tests.cpp_compile.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-group-extraction-consumers-20261005/rgn.cbs-optimality-catalog_link.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-group-extraction-consumers-20261005/rgn.cbs-optimality-catalog_run.log": {
+      "bytes": 69,
+      "sha256": "5fab203a4f9c2c7d60a8895d1d8a4f36371664440f1921791cc416c8f495b706"
+    },
+    "rgn-cbs-group-extraction-consumers-20261005/rgn.cbs-optimality-fixed_cbs_optimality_fixed_tests.cpp_compile.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-group-extraction-consumers-20261005/rgn.cbs-optimality-fixed_link.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-group-extraction-consumers-20261005/rgn.cbs-optimality-fixed_run.log": {
+      "bytes": 68,
+      "sha256": "38b8886aa1888b862a6b9acb0fbabfae0bd354f470a610744a21b0b886a0af5f"
+    },
+    "rgn-cbs-group-extraction-consumers-20261005/rgn.cbs-optimality-wide_cbs_optimality_wide_tests.cpp_compile.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-group-extraction-consumers-20261005/rgn.cbs-optimality-wide_link.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-group-extraction-consumers-20261005/rgn.cbs-optimality-wide_run.log": {
+      "bytes": 138,
+      "sha256": "6aff866a0288d4cb64563683c5cf599bf1773bdc3526464599e2e4199261993c"
+    },
+    "rgn-cbs-group-extraction-contracts-20261005/compile.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-group-extraction-contracts-20261005/contracts.cpp": {
+      "bytes": 298,
+      "sha256": "5aef7c9d37d6aacd54b49529dbf664ca115a4065db18ff93587e308f2c7e3c25"
+    },
+    "rgn-cbs-group-extraction-contracts-20261005/development.json/20261004-233801-e58977b2/build.log": {
+      "bytes": 1406,
+      "sha256": "c9ec91f3471f9864a48618229e2c76f69e789fe6e610be8b23c57396bc106c95"
+    },
+    "rgn-cbs-group-extraction-contracts-20261005/development.json/20261004-233801-e58977b2/catalog.log": {
+      "bytes": 277195,
+      "sha256": "4f7bec94acba093ed4888a2a8a0a140d20fb875a2048652f30e8ffe4b481f661"
+    },
+    "rgn-cbs-group-extraction-contracts-20261005/development.json/20261004-233801-e58977b2/diff.log": {
+      "bytes": 3133,
+      "sha256": "4b50da0c56d59170c59dddda649c1d485c22daf0e645f116a336c6ac52b16051"
+    },
+    "rgn-cbs-group-extraction-contracts-20261005/development.json/20261004-233801-e58977b2/regression.json": {
+      "bytes": 52750,
+      "sha256": "8d91a6080ca353c7de0a1c374f563bcd7e9cb7867eda322cd7b4cd4622685d45"
+    },
+    "rgn-cbs-group-extraction-contracts-20261005/development.json/20261004-233801-e58977b2/revision.log": {
+      "bytes": 41,
+      "sha256": "fea79eb5da241dd2d3425e28741b84935dccddf159d45a436e1943008d1417dc"
+    },
+    "rgn-cbs-group-extraction-contracts-20261005/development.json/20261004-233801-e58977b2/tests.log": {
+      "bytes": 1799,
+      "sha256": "717d84cd2a1f922bb080874783945a7c951cd3427516b96b16a5d42045d7bf2e"
+    },
+    "rgn-cbs-group-extraction-contracts-20261005/development.json/20261004-233801-e58977b2/tests.xml": {
+      "bytes": 8263,
+      "sha256": "8b681b41dba5dc1bc7138ae3b990a887f7e9cedc775ca2c92de945218db7849e"
+    },
+    "rgn-cbs-group-extraction-contracts-20261005/receipt.json": {
+      "bytes": 725,
+      "sha256": "50575e3231f0dc9c11c2affbb2645c85bc9c04d187f51c8b095897412e5c419a"
+    },
+    "rgn-cbs-group-extraction-contracts-20261005/run.log": {
+      "bytes": 671,
+      "sha256": "9c53a15a8200b7bb313d127981427c39930deee6088ba4922013420c90f2c414"
+    },
+    "rgn-cbs-group-extraction-review-20261005/0-cognitive.log": {
+      "bytes": 12367,
+      "sha256": "93b38b9b991954dbde1e2492174f1d5a5be0a584ecbdaa91cec8506b0d2e3c25"
+    },
+    "rgn-cbs-group-extraction-review-20261005/0-strict.log": {
+      "bytes": 228,
+      "sha256": "3a290a0a6adeef987613df060685a1e63ee9bd6c44df3baa2f6a0a3fc1b2af41"
+    },
+    "rgn-cbs-group-extraction-review-20261005/1-cognitive.log": {
+      "bytes": 23202,
+      "sha256": "008c2caf334cc6294ecd1cf587f4990e9a57fbae29eefdea274d6e2973d77f37"
+    },
+    "rgn-cbs-group-extraction-review-20261005/1-strict.log": {
+      "bytes": 228,
+      "sha256": "3a290a0a6adeef987613df060685a1e63ee9bd6c44df3baa2f6a0a3fc1b2af41"
+    },
+    "rgn-cbs-group-extraction-review-20261005/compile_commands.json": {
+      "bytes": 2097,
+      "sha256": "8d0e234ef51d2b7c7bd2898fa31d2cf38f9f9f5aa3a4ca06a6edade06f250b04"
+    },
+    "rgn-cbs-group-extraction-review-20261005/inventory.json": {
+      "bytes": 2525,
+      "sha256": "fef5c54cce27fc50cb15af44db958e111a3a5bc66e84c429eb78cefa73d58120"
+    },
+    "rgn-cbs-group-extraction-review-20261005/inventory.yaml": {
+      "bytes": 149,
+      "sha256": "27040727b3dd2d20dfb4b07248be51438647d8599b09ff05ede87fe41573fa2b"
+    },
+    "rgn-cbs-group-extraction-review-20261005/results.json": {
+      "bytes": 877,
+      "sha256": "4b8cf0ae1f082c702527c205159ab71a0877704544c0d1a7e04f792e6397df04"
+    },
+    "rgn-cbs-group-extraction-screen-20261005/receipt.json": {
+      "bytes": 140,
+      "sha256": "a3fb2c67fe2110c475e32beee527907bd5d7bf0566031f05b7bdc79cb5da09aa"
+    },
+    "rgn-cbs-group-extraction-screen-20261005/runs/catalog-12-volume-False/report.json": {
+      "bytes": 778586,
+      "sha256": "2f05e285d4e72b67dba42473b946c1ad83404e93721d48d55740a4c35f67d405"
+    },
+    "rgn-cbs-group-extraction-screen-20261005/runs/catalog-12-volume-False/run.log": {
+      "bytes": 33,
+      "sha256": "04077454b3062be72d487614fa482179f0966c5f272877bd7af3b9d16fc1e229"
+    },
+    "rgn-cbs-group-extraction-screen-20261005/runs/catalog-12-volume-False/scene.json": {
+      "bytes": 550353,
+      "sha256": "a8def6a76eb163f33df27595d3ce64888041e1dea0b9f5a0a400f91c6c9c4258"
+    },
+    "rgn-cbs-group-extraction-screen-20261005/runs/catalog-12-volume-False/summary.json": {
+      "bytes": 4198,
+      "sha256": "5c2ea79a22a14436533f3d290c0e639b64b64faa0270d6e180749cccd439a026"
+    },
+    "rgn-cbs-group-extraction-screen-20261005/runs/catalog-12-volume-True/report.json": {
+      "bytes": 762712,
+      "sha256": "1010079651d600f660b33769ea8245716346a2dccc43118d8f19fa0cb4035b4e"
+    },
+    "rgn-cbs-group-extraction-screen-20261005/runs/catalog-12-volume-True/run.log": {
+      "bytes": 33,
+      "sha256": "04077454b3062be72d487614fa482179f0966c5f272877bd7af3b9d16fc1e229"
+    },
+    "rgn-cbs-group-extraction-screen-20261005/runs/catalog-12-volume-True/scene.json": {
+      "bytes": 550355,
+      "sha256": "55c50c7c65ebed5c56c0949f5022cdfe9a4d28d29d28fad1049da7af5f7a2cb6"
+    },
+    "rgn-cbs-group-extraction-screen-20261005/runs/catalog-12-volume-True/summary.json": {
+      "bytes": 4196,
+      "sha256": "5f770c6217cbe6137f34d07688d915947dfea03cccaeb58d6b480bdcf3f06f77"
+    },
+    "rgn-cbs-group-extraction-screen-20261005/runs/catalog-24-volume-False/report.json": {
+      "bytes": 629513,
+      "sha256": "00d549e92a47c4e1181f4d1b86be0dc1fc79177615c6f593b743a9a60b051407"
+    },
+    "rgn-cbs-group-extraction-screen-20261005/runs/catalog-24-volume-False/run.log": {
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    "rgn-cbs-group-extraction-screen-20261005/runs/catalog-24-volume-False/scene.json": {
+      "bytes": 603613,
+      "sha256": "76e2023129a76ceb4cc1b4eba7c4e0d937b28a34c9c59fed9fe565f33cb6bc52"
+    },
+    "rgn-cbs-group-extraction-screen-20261005/runs/catalog-24-volume-False/summary.json": {
+      "bytes": 13972,
+      "sha256": "56db7afe95c7352f5df0c4235d34dd7082f666791a8817d8f5a1dcdea1a670ab"
+    },
+    "rgn-cbs-group-extraction-screen-20261005/runs/catalog-24-volume-True/report.json": {
+      "bytes": 629489,
+      "sha256": "5c6034100264ee52ce671373e7e6e8b539c8435834a88674151cf1b77d40fd51"
+    },
+    "rgn-cbs-group-extraction-screen-20261005/runs/catalog-24-volume-True/run.log": {
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    "rgn-cbs-group-extraction-screen-20261005/runs/catalog-24-volume-True/scene.json": {
+      "bytes": 603615,
+      "sha256": "8d1c8c8f72a8bb4a4f993cf10b373b7d31bbc12d955f4520617698cee623f0c7"
+    },
+    "rgn-cbs-group-extraction-screen-20261005/runs/catalog-24-volume-True/summary.json": {
+      "bytes": 13971,
+      "sha256": "4b6b030d18f51f615d419fa4fd704823f6481b01538c0ddd4b08bb3eb96e5dea"
+    },
+    "rgn-cbs-group-extraction-screen-20261005/summary.json": {
+      "bytes": 86119,
+      "sha256": "202f01bc2085b98577008c1a3c84291edecfc69fe212d6461deca19b5363dc54"
+    },
+    "rgn-cbs-group-extraction-trial-20261005/build.json": {
+      "bytes": 4109,
+      "sha256": "216c7e047f48bef47d6052fbb0ac0288a510e0347d00f45d5921fbcd83f67415"
+    },
+    "rgn-cbs-group-extraction-trial-20261005/candidate.d": {
+      "bytes": 38205,
+      "sha256": "826a8daf38374a1c38368ed6e42c61ceaf346f84f73b88734281bb6e94be949e"
+    },
+    "rgn-cbs-group-extraction-trial-20261005/candidate/native/internal/rgn/motion/control/coupling_bounds/first_positive_disjoint_groups.h": {
+      "bytes": 3916,
+      "sha256": "aa406f51020b1a06a995f3cceb6ea10144fabdcfaeef9cd330d11227b32f8850"
+    },
+    "rgn-cbs-group-extraction-trial-20261005/candidate/native/internal/rgn/motion/control/coupling_bounds/native_objective_sum.h": {
+      "bytes": 760,
+      "sha256": "96828c38235557a3bd240aa582ff492fa53aa72749fe0df8eb8994d39089aeb1"
+    },
+    "rgn-cbs-group-extraction-trial-20261005/candidate/native/internal/rgn/motion/control/pair_matching/first_positive_disjoint.h": {
+      "bytes": 1180,
+      "sha256": "1ae38aba110b450fa7d2ce01f5fb5fd7607e8d976f8c8ba5beafaefdb85661f8"
+    },
+    "rgn-cbs-group-extraction-trial-20261005/candidate/native/internal/rgn/motion/control/pair_matching/positive_pair_group.h": {
+      "bytes": 492,
+      "sha256": "e97616b4e2eaaba8334fea494d291d2f6ba263f746fd0ebd27b2b3d6abcd1572"
+    },
+    "rgn-cbs-group-extraction-trial-20261005/candidate/native/internal/rgn/motion/control/reservation_disjoint_group_contract.h": {
+      "bytes": 3518,
+      "sha256": "36856f35b97822fe691a55db80579f18ed6800e060f9fd6e5106f07025c38125"
+    },
+    "rgn-cbs-group-extraction-trial-20261005/candidate/native/src/motion/control/navigation_cbs_reservations.cpp": {
+      "bytes": 10852,
+      "sha256": "bb180d95436523dbe5b5794d430f0f1631ca00a3e59e4a8230ccd3f67cddd3f8"
+    },
+    "rgn-cbs-group-extraction-trial-20261005/candidate/native/tests/cbs_disjoint_group_fixture.h": {
+      "bytes": 8753,
+      "sha256": "9308f8aaf73126d540e141b4702578d7e971ae0762429dd4b6174070be4fe78d"
+    },
+    "rgn-cbs-group-extraction-trial-20261005/candidate/native/tests/cbs_domain_contract_tests.cpp": {
+      "bytes": 21094,
+      "sha256": "6f4911183305e6fb2894764d2041595e7343beaa559bb29412f916bc290564ae"
+    },
+    "rgn-cbs-group-extraction-trial-20261005/candidate/native/tests/cbs_pair_matching_fixture.h": {
+      "bytes": 9818,
+      "sha256": "08df0d64392020bec5ea8d3959456a9f73b0694a31246c712278bf102c167cf5"
+    },
+    "rgn-cbs-group-extraction-trial-20261005/candidate/native/tests/cbs_pair_matching_reference.h": {
+      "bytes": 1992,
+      "sha256": "8cf62f159f29db449ee90e92271d4129728f7225545d7cb3b8e166fc20da6a08"
+    },
+    "rgn-cbs-group-extraction-trial-20261005/compile.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-group-extraction-trial-20261005/link.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-group-extraction-trial-20261005/original/native/internal/rgn/motion/control/pair_matching/first_positive_disjoint.h": {
+      "bytes": 1939,
+      "sha256": "954ba42e499eea8f9434c111281ee150051b34668daf5a637bbcd627cf9632cb"
+    },
+    "rgn-cbs-group-extraction-trial-20261005/original/native/src/motion/control/navigation_cbs_reservations.cpp": {
+      "bytes": 10852,
+      "sha256": "bb180d95436523dbe5b5794d430f0f1631ca00a3e59e4a8230ccd3f67cddd3f8"
+    },
+    "rgn-cbs-group-extraction-trial-20261005/original/native/tests/cbs_pair_matching_fixture.h": {
+      "bytes": 9693,
+      "sha256": "5fdbf9296b421309fbcfc6c78211a010535c7795ea3cfee34bdb4009d90ddca1"
+    },
+    "rgn-cbs-group-extraction-trial-20261005/owned.json": {
+      "bytes": 657,
+      "sha256": "7a474f829634371fb35884e325325a37433ea839e680e623bdca9f3203867b12"
+    },
+    "summary.json": {
+      "bytes": 6547,
+      "sha256": "f94f45c63fa058957e7f58f1f49df192b14c70ea8382a97cebe95d8c512aa9b1"
+    }
+  }
+}

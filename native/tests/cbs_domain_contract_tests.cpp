@@ -31,6 +31,7 @@
 #include "cbs_contact_phase_fixture.h"
 #include "cbs_departure_fixture.h"
 #include "cbs_departure_search_fixture.h"
+#include "cbs_disjoint_group_fixture.h"
 #include "cbs_fixed_endpoints_fixture.h"
 #include "cbs_full_mask_probe_fixture.h"
 #include "cbs_inherited_bound_fixture.h"
@@ -353,6 +354,7 @@ int main() {
         cbs_test::closed_influence::finite(ReservationBoundedInt8DifferenceBoundsLayout{});
         cbs_test::closed_influence::overlappingGlobalBounds();
         cbs_test::pair_matching::substitutions();
+        cbs_test::disjoint_groups::substitutions();
         pairBound<
             ReservationCbsRelativeStorageDomain<ReservationZeroDiagonalDifferenceBoundsLayout,
                                                 cbs_test::pair_matching::ForwardedMatching>>();

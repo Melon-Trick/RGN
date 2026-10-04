@@ -1,45 +1,22 @@
 #pragma once
-#include <rgn/motion/control/reservation_pair_matching_contract.h>
-#include <rgn/planning/core/query_failure.h>
-
-#include <cmath>
-#include <memory_resource>
-#include <vector>
+#include <rgn/motion/control/coupling_bounds/first_positive_disjoint_groups.h>
+#include <rgn/motion/control/coupling_bounds/native_objective_sum.h>
+#include <rgn/motion/control/pair_matching/positive_pair_group.h>
 namespace rgn::coordination_detail {
-// Fixed context order, first positive admissible pair per unused agent.
-// Pair certification/normalization is a separate borrowed port. No physical
-// algorithm or route-support logic belongs to the matching traversal.
+// Composition of the existing pair selection/objective with shared traversal.
 struct CbsFirstPositiveDisjointPairMatching {
     template <class Context, class Node, CbsMatchingPairOracle Oracle>
     CbsPairMatchingResult
     operator()(Context& context, Node& node, const Oracle& certificate) const {
-        std::pmr::vector<bool> used(context.count, false, context.memory);
-        double bound = node.cost;
-        for (std::size_t a = 0; a < context.count; ++a) {
-            if (used[a])
-                continue;
-            for (std::size_t b = a + 1; b < context.count; ++b) {
-                context.expand();
-                if (used[b] || !context.conflict(a, node.options[a], b, node.options[b]))
-                    continue;
-                const double current =
-                    context.cost(a, node.options[a]) + context.cost(b, node.options[b]);
-                const auto pair = certificate(a, b, current);
-                if (!pair.lowerBound)
-                    return {std::nullopt, pair.normalized};
-                if (pair.normalized)
-                    return {node.cost, true};
-                if (*pair.lowerBound > current) {
-                    bound += *pair.lowerBound - current;
-                    if (!std::isfinite(bound))
-                        throw query_detail::QueryFailure(PathStatus::budgetExceeded);
-                    used[a] = true;
-                    used[b] = true;
-                    break;
-                }
-            }
-        }
-        return {bound, false};
+        CbsNativeGroupObjectiveSum sum(node.cost);
+        static_assert(CbsDisjointGroupTraversal<CbsFirstPositiveDisjointGroups,
+                                                Context,
+                                                Node,
+                                                Oracle,
+                                                CbsPositivePairGroup,
+                                                CbsNativeGroupObjectiveSum>);
+        return CbsFirstPositiveDisjointGroups{}(
+            context, node, certificate, CbsPositivePairGroup{}, sum);
     }
 };
 } // namespace rgn::coordination_detail
