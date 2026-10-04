@@ -84,7 +84,13 @@ physiques ; ce n'est pas un simple changement de sélection.
    196 608 paires conservent les bits du premier contact ; le retour à 12 passe
    de 169 163 à 168 400 contrôles, routes/coûts/mémoire conservés. Les huit 24
    restent refusés. [Cinq catégories](../test/benchmarks/reports/cbs-chronological-contact-20261004/README.md).
-10. Essayer ensuite l’évaluation différée de la borne coûteuse. La
+10. Le diagnostic courant reproduit exactement les quatre originaux :
+   155 450/43 342 charges de bornes sur des nœuds jamais retirés pour les 12,
+   167 347/227 937 pour les 24. Six contrats indépendants couvrent l’attribution,
+   réemplois d’adresses, domaines et refus ; sources/binaires courants inchangés.
+   Aucune économie prédite ni qualification temporelle.
+   [Mesures et trois catégories](../test/benchmarks/reports/cbs-lazy-bound-profile-20261004/README.md).
+   Essayer ensuite l’évaluation différée de la borne coûteuse. La
    [publication IJCAI 2019, §6](https://www.ijcai.org/proceedings/2019/0063.pdf)
    décrit une première insertion avec borne peu coûteuse, puis raffinement et
    réinsertion lors du retrait. Application proposée à RGN : maximum du coût

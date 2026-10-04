@@ -1,0 +1,104 @@
+{
+  "reference_commit": "7124e667",
+  "validation_checkout_revision": "c738208ce6e18a2b83eb3d1b52e892d73479ad5f",
+  "scope": "diagnostic only; no native algorithm change",
+  "categories": {
+    "exact_original_studio_replays": 4,
+    "independent_ledger_cases": 6,
+    "live_source_binary_and_policy_integrity": true
+  },
+  "cases": [
+    {
+      "name": "catalog-12-volume-False",
+      "queued_bound_calls": 359,
+      "queued_bound_charges": 155450,
+      "fraction_of_all_charges": 0.2160098826779389,
+      "measurements": {
+        "total_charges": 719643,
+        "domains": 1,
+        "bound_calls": 907,
+        "bound_charges": 368385,
+        "admitted_calls": 907,
+        "admitted_charges": 368385,
+        "popped_calls": 548,
+        "popped_charges": 212935,
+        "queued_calls": 359,
+        "queued_charges": 155450,
+        "duplicate_calls": 0,
+        "duplicate_charges": 0,
+        "incomplete_calls": 0,
+        "incomplete_charges": 0
+      }
+    },
+    {
+      "name": "catalog-12-volume-True",
+      "queued_bound_calls": 23,
+      "queued_bound_charges": 43342,
+      "fraction_of_all_charges": 0.257375296912114,
+      "measurements": {
+        "total_charges": 168400,
+        "domains": 1,
+        "bound_calls": 53,
+        "bound_charges": 88793,
+        "admitted_calls": 53,
+        "admitted_charges": 88793,
+        "popped_calls": 30,
+        "popped_charges": 45451,
+        "queued_calls": 23,
+        "queued_charges": 43342,
+        "duplicate_calls": 0,
+        "duplicate_charges": 0,
+        "incomplete_calls": 0,
+        "incomplete_charges": 0
+      }
+    },
+    {
+      "name": "catalog-24-volume-False",
+      "queued_bound_calls": 122,
+      "queued_bound_charges": 167347,
+      "fraction_of_all_charges": 0.167347,
+      "measurements": {
+        "total_charges": 1000000,
+        "domains": 1,
+        "bound_calls": 381,
+        "bound_charges": 607265,
+        "admitted_calls": 360,
+        "admitted_charges": 601284,
+        "popped_calls": 238,
+        "popped_charges": 433937,
+        "queued_calls": 122,
+        "queued_charges": 167347,
+        "duplicate_calls": 0,
+        "duplicate_charges": 0,
+        "incomplete_calls": 21,
+        "incomplete_charges": 5981
+      }
+    },
+    {
+      "name": "catalog-24-volume-True",
+      "queued_bound_calls": 56,
+      "queued_bound_charges": 227937,
+      "fraction_of_all_charges": 0.227937,
+      "measurements": {
+        "total_charges": 1000000,
+        "domains": 1,
+        "bound_calls": 224,
+        "bound_charges": 687468,
+        "admitted_calls": 201,
+        "admitted_charges": 662696,
+        "popped_calls": 145,
+        "popped_charges": 434759,
+        "queued_calls": 56,
+        "queued_charges": 227937,
+        "duplicate_calls": 0,
+        "duplicate_charges": 0,
+        "incomplete_calls": 23,
+        "incomplete_charges": 24772
+      }
+    }
+  ],
+  "global_qualification": false,
+  "performance_qualification": false,
+  "host_physics": "not_simulated",
+  "next_action": "test lazy exact-bound evaluation behind explicit contracts with immutable queue priorities; reject new cold quota/resource failures and replay finite optima and original catalogs"
+}

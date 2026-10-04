@@ -118,8 +118,12 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   parité 35 et Java, dix replays et 21 benchmarks contrôlés. Retour à 12 :
   168 400 contrôles, aller 719 643, mêmes routes/coûts/mémoire. Les 24 restent
   refusés au million, 360/201 états ; aucun gain CPU annoncé.
-  Évaluer ensuite la borne coûteuse à la sortie de file, en essai isolé ;
-  garder identités, priorités stables, annulation, refus et quotas.
+  Diagnostic exact sur quatre originaux : bornes de nœuds jamais retirés,
+  155 450/43 342 charges sur les 12, 167 347/227 937 sur les 24. Six cas de ledger
+  et intégrité des sources/binaires validés ; aucune économie ou vitesse prédite.
+  Essayer l’évaluation différée sous contrat ; garder priorités immuables en
+  file, identités canoniques, annulation/refus et quotas, y compris le froid 251.
+  [Diagnostic et critères](test/benchmarks/reports/cbs-lazy-bound-profile-20261004/README.md).
   [Phases, cinq catégories et limites](test/benchmarks/reports/cbs-chronological-contact-20261004/README.md).
   [Cinq catégories et limites](test/benchmarks/reports/cbs-shared-probe-20261004/README.md).
   [Diagnostic et refus](test/benchmarks/reports/cbs-mask-cache-experiment-20261004/README.md). Deux ordres d'égalité testés et rejetés :
