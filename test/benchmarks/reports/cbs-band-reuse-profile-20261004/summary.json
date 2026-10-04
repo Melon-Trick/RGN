@@ -1,0 +1,294 @@
+{
+  "reference_commit": "b34abfc5c5cc1506a35f4e5b7856c760f39da20b",
+  "validation_checkout_revision": "c738208ce6e18a2b83eb3d1b52e892d73479ad5f",
+  "categories": {
+    "independent_observer_cases": 36,
+    "preview_ledgers": 72,
+    "exact_current_studio_replays": 10,
+    "live_source_library_binary_integrity": true
+  },
+  "cases": [
+    {
+      "name": "catalog-12-volume-False",
+      "profile": {
+        "charges": 719643,
+        "radial_queries": 2861,
+        "inside_certified_band": 110,
+        "certified_safe_endpoint": 11,
+        "unknown": 2740,
+        "violations": 0,
+        "reversed_hits": 0,
+        "retained_bands": 29
+      },
+      "catalog": {
+        "admitted_nodes": 907,
+        "arrival_seconds": 57.51666966639459,
+        "conflicts": 1852,
+        "expansions": 719643,
+        "fine_queries": 48,
+        "preparation_bytes": 986720,
+        "prepared_routes": 48,
+        "search_bytes": 3719168,
+        "selected_routes": [
+          0,
+          3,
+          3,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          3,
+          3,
+          0
+        ],
+        "status": 0
+      }
+    },
+    {
+      "name": "catalog-12-volume-True",
+      "profile": {
+        "charges": 168400,
+        "radial_queries": 1584,
+        "inside_certified_band": 0,
+        "certified_safe_endpoint": 0,
+        "unknown": 1584,
+        "violations": 0,
+        "reversed_hits": 0,
+        "retained_bands": 6
+      },
+      "catalog": {
+        "admitted_nodes": 53,
+        "arrival_seconds": 57.51666966639459,
+        "conflicts": 604,
+        "expansions": 168400,
+        "fine_queries": 48,
+        "preparation_bytes": 1102048,
+        "prepared_routes": 48,
+        "search_bytes": 2955616,
+        "selected_routes": [
+          0,
+          2,
+          0,
+          1,
+          1,
+          0,
+          1,
+          0,
+          1,
+          0,
+          2,
+          0
+        ],
+        "status": 0
+      }
+    },
+    {
+      "name": "catalog-24-volume-False",
+      "profile": {
+        "charges": 1000000,
+        "radial_queries": 15092,
+        "inside_certified_band": 1462,
+        "certified_safe_endpoint": 22,
+        "unknown": 13608,
+        "violations": 0,
+        "reversed_hits": 0,
+        "retained_bands": 39
+      },
+      "catalog": {
+        "admitted_nodes": 358,
+        "arrival_seconds": 0.0,
+        "conflicts": 4483,
+        "expansions": 1000000,
+        "fine_queries": 96,
+        "preparation_bytes": 2008512,
+        "prepared_routes": 96,
+        "search_bytes": 5970168,
+        "selected_routes": [],
+        "status": 4
+      }
+    },
+    {
+      "name": "catalog-24-volume-True",
+      "profile": {
+        "charges": 1000000,
+        "radial_queries": 25162,
+        "inside_certified_band": 2792,
+        "certified_safe_endpoint": 17,
+        "unknown": 22353,
+        "violations": 0,
+        "reversed_hits": 0,
+        "retained_bands": 49
+      },
+      "catalog": {
+        "admitted_nodes": 189,
+        "arrival_seconds": 0.0,
+        "conflicts": 6448,
+        "expansions": 1000000,
+        "fine_queries": 96,
+        "preparation_bytes": 2100480,
+        "prepared_routes": 96,
+        "search_bytes": 5649200,
+        "selected_routes": [],
+        "status": 4
+      }
+    },
+    {
+      "name": "catalog-24-volume-False-mixed",
+      "profile": {
+        "charges": 1000000,
+        "radial_queries": 6128,
+        "inside_certified_band": 856,
+        "certified_safe_endpoint": 7,
+        "unknown": 5265,
+        "violations": 0,
+        "reversed_hits": 0,
+        "retained_bands": 21
+      },
+      "catalog": {
+        "admitted_nodes": 548,
+        "arrival_seconds": 0.0,
+        "conflicts": 2277,
+        "expansions": 1000000,
+        "fine_queries": 96,
+        "preparation_bytes": 2145520,
+        "prepared_routes": 96,
+        "search_bytes": 6744416,
+        "selected_routes": [],
+        "status": 4
+      }
+    },
+    {
+      "name": "catalog-24-volume-False-order",
+      "profile": {
+        "charges": 1000000,
+        "radial_queries": 15400,
+        "inside_certified_band": 1462,
+        "certified_safe_endpoint": 22,
+        "unknown": 13916,
+        "violations": 0,
+        "reversed_hits": 0,
+        "retained_bands": 39
+      },
+      "catalog": {
+        "admitted_nodes": 357,
+        "arrival_seconds": 0.0,
+        "conflicts": 4616,
+        "expansions": 1000000,
+        "fine_queries": 96,
+        "preparation_bytes": 2008512,
+        "prepared_routes": 96,
+        "search_bytes": 5954768,
+        "selected_routes": [],
+        "status": 4
+      }
+    },
+    {
+      "name": "catalog-24-volume-False-transform",
+      "profile": {
+        "charges": 1000000,
+        "radial_queries": 15081,
+        "inside_certified_band": 1396,
+        "certified_safe_endpoint": 20,
+        "unknown": 13665,
+        "violations": 0,
+        "reversed_hits": 0,
+        "retained_bands": 42
+      },
+      "catalog": {
+        "admitted_nodes": 350,
+        "arrival_seconds": 0.0,
+        "conflicts": 4905,
+        "expansions": 1000000,
+        "fine_queries": 96,
+        "preparation_bytes": 1986080,
+        "prepared_routes": 94,
+        "search_bytes": 5850864,
+        "selected_routes": [],
+        "status": 4
+      }
+    },
+    {
+      "name": "catalog-24-volume-True-mixed",
+      "profile": {
+        "charges": 1000000,
+        "radial_queries": 10480,
+        "inside_certified_band": 134,
+        "certified_safe_endpoint": 2,
+        "unknown": 10344,
+        "violations": 0,
+        "reversed_hits": 0,
+        "retained_bands": 35
+      },
+      "catalog": {
+        "admitted_nodes": 425,
+        "arrival_seconds": 0.0,
+        "conflicts": 3327,
+        "expansions": 1000000,
+        "fine_queries": 96,
+        "preparation_bytes": 2222304,
+        "prepared_routes": 96,
+        "search_bytes": 6576320,
+        "selected_routes": [],
+        "status": 4
+      }
+    },
+    {
+      "name": "catalog-24-volume-True-order",
+      "profile": {
+        "charges": 1000000,
+        "radial_queries": 24082,
+        "inside_certified_band": 3004,
+        "certified_safe_endpoint": 21,
+        "unknown": 21057,
+        "violations": 0,
+        "reversed_hits": 0,
+        "retained_bands": 51
+      },
+      "catalog": {
+        "admitted_nodes": 199,
+        "arrival_seconds": 0.0,
+        "conflicts": 6333,
+        "expansions": 1000000,
+        "fine_queries": 96,
+        "preparation_bytes": 2099328,
+        "prepared_routes": 96,
+        "search_bytes": 5690376,
+        "selected_routes": [],
+        "status": 4
+      }
+    },
+    {
+      "name": "catalog-24-volume-True-transform",
+      "profile": {
+        "charges": 1000000,
+        "radial_queries": 22871,
+        "inside_certified_band": 2526,
+        "certified_safe_endpoint": 15,
+        "unknown": 20330,
+        "violations": 0,
+        "reversed_hits": 0,
+        "retained_bands": 49
+      },
+      "catalog": {
+        "admitted_nodes": 218,
+        "arrival_seconds": 0.0,
+        "conflicts": 6286,
+        "expansions": 1000000,
+        "fine_queries": 96,
+        "preparation_bytes": 2100096,
+        "prepared_routes": 96,
+        "search_bytes": 5714560,
+        "selected_routes": [],
+        "status": 4
+      }
+    }
+  ],
+  "counter_scope": "radial oracle calls covered by previously certified bands in the same snapshot/window; no predicted work/memory/time savings",
+  "production_changed": false,
+  "global_qualification": false,
+  "performance_qualification": false,
+  "host_physics": "not_simulated",
+  "next_action": "prototype a same-snapshot certified-band lookup and nearest-exit bound behind explicit contracts with paid reads, fallback to the current radial kernel, untouched cold quotas and no added retained storage"
+}

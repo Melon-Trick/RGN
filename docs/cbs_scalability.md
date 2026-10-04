@@ -129,8 +129,15 @@ physiques ; ce n'est pas un simple changement de sélection.
     scènes fonctionnellement conformes, trois pics mémoire supérieurs ; aucun
     24 résolu. Aucun candidat intégré ni seuil relâché.
     [Quatre catégories et refus](../test/benchmarks/reports/cbs-cached-support-rejected-20261004/README.md).
-    Prochaine action : mesurer le réemploi des bandes de retard déjà certifiées
-    dans les requêtes radiales des minima, avant toute sonde ou rétention ajoutée.
+    Réemploi potentiel mesuré sans modifier la production : dix scènes exactes,
+    36 cas / 72 ledgers et intégrité des sources/binaires. Sur les originaux 24,
+    1 462/2 792 requêtes radiales tombent dans une bande déjà certifiée, sorties
+    sûres 22/17, zéro contradiction. Aucun gain CPU/mémoire/quota prédit.
+    [Mesures et trois catégories](../test/benchmarks/reports/cbs-band-reuse-profile-20261004/README.md).
+    Prochaine action : essayer un port de consultation payée des bandes et une
+    borne du plus proche départ de sortie sous contrats, fallback radial partagé
+    et aucun stockage supplémentaire. Respecter identité/snapshot/fenêtre,
+    plafonds de coûts, annulation et froid 251 ; replays et gardes avant intégration.
     [Mesures et trois catégories](../test/benchmarks/reports/cbs-support-shortcuts-20261004/README.md).
 
 Chaque stratégie sélectionnable a sa propre unité, contrat explicite et

@@ -107,9 +107,13 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   ne prédisent aucune économie. Transmission essayée puis rejetée : 80 contrats,
   cinq anciens consommateurs, dix replays fonctionnels, trois pics mémoire en
   hausse (+2 800/+5 416/+13 088 octets), aucun 24 résolu. Aucun candidat intégré.
-  Mesurer maintenant les bandes déjà certifiées couvrant les requêtes radiales
-  de minima, avant nouvelle sonde ou stockage ; conserver le froid 251, annulation
+  Bandes mesurées sur dix replays exacts, 36 cas / 72 ledgers : 1 462/2 792
+  requêtes radiales couvertes sur les originaux 24, sorties sûres 22/17, zéro
+  contradiction ; aucun gain prédit. Essayer une consultation payée et une
+  borne du départ de sortie sous contrats, repli sur le kernel radial actuel,
+  sans cache/crédit ajouté ; conserver le froid 251, annulation
   et absence de publication partielle. [Diagnostic et trois catégories](test/benchmarks/reports/cbs-support-shortcuts-20261004/README.md).
+  [Mesures et trois catégories](test/benchmarks/reports/cbs-band-reuse-profile-20261004/README.md).
   [Quatre catégories et refus](test/benchmarks/reports/cbs-cached-support-rejected-20261004/README.md).
   [Critères et sources](docs/cbs_scalability.md).
   Les essais différés, d’impact, parcours/complétions, partitions, caches,
