@@ -1,13 +1,16 @@
 #pragma once
+#include <rgn/motion/control/cbs/full_mask_pair_slot.h>
 #include <rgn/motion/control/cbs/pair_query_identity.h>
 #include <rgn/motion/control/cbs/route_pair_minimum.h>
 
 #include <utility>
 namespace rgn::coordination_detail {
-// Shared first-slot read, canonical kernel unchanged. On a cold miss its first scalar
+// Shared primed read, canonical kernel unchanged. On a cold miss its first scalar
 // query consumes that read, so neither a hidden quota credit nor an extra read is used.
-// Full mask identity remains checked even though the index shares the first scalar hash.
+// Address selection never replaces identity checks on the masks or first scalar.
+template <CbsPairSlotSelection SelectSlot = CbsFullMaskPairSlot>
 struct CbsSharedProbeRoutePairMinimum {
+    SelectSlot selectSlot{};
     template <class Context,
               CbsPairMinimumProbeStorage Storage,
               CbsPairEstimateOracle Oracle,
@@ -31,7 +34,7 @@ struct CbsSharedProbeRoutePairMinimum {
                                      query.secondRoutes,
                                      query.firstTick,
                                      query.secondTick};
-        const auto slot = CbsPairQueryIdentity::slot(scalarKey);
+        const auto slot = selectSlot(scalarKey, key);
         const auto probe =
             storage.probe(key, scalarKey, slot, context.maximumNodes, context.expand);
         if (probe.minimum

@@ -153,9 +153,16 @@ physiques ; ce n'est pas un simple changement de sélection.
     partagées par certains masques au même premier scalaire, sans attribution
     de chaque perte à cette cause ni économie prédite.
     [Mesures et trois catégories](../test/benchmarks/reports/cbs-pair-slot-profile-20261004/README.md).
-    Prochaine action : essayer une adresse sur masque complet, une seule lecture
-    payée/primée et le même pool. Vérifier le surcoût possible des scalaires
-    éloignés, froid 251, complétudes, quotas et dix scènes/gardes avant intégration.
+    Adresse sur masque complet intégrée sous contrat : 5 120 cas partagés,
+    quatre régressions rouge/vert, CBS 11/18 et coordination 35/Java/publication,
+    dix replays, 21 comparatifs et huit catalogues physiques contrôlés passent.
+    Sept pics scratch baissent, trois égaux ; contrôles des 12 −878/+627,
+    aucun gain CPU revendiqué. Les huit 24 restent au million, originaux
+    354/187 admissions. Slots 64 octets et une lecture payée/primée inchangés.
+    [Cinq catégories et compromis](../test/benchmarks/reports/cbs-full-mask-probe-20261004/README.md).
+    Prochaine action : réattribuer les charges courantes sur les originaux 24
+    et six variantes avant nouvelle borne/géométrie. Les anciens pourcentages
+    ne sont pas une mesure du code courant ; froid 251 et seuils conservés.
     [Mesures et trois catégories](../test/benchmarks/reports/cbs-support-shortcuts-20261004/README.md).
 
 Chaque stratégie sélectionnable a sa propre unité, contrat explicite et

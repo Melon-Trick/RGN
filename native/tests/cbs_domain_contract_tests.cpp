@@ -20,6 +20,7 @@
 #include "cbs_contact_phase_fixture.h"
 #include "cbs_departure_fixture.h"
 #include "cbs_fixed_endpoints_fixture.h"
+#include "cbs_full_mask_probe_fixture.h"
 #include "cbs_inherited_bound_fixture.h"
 #include "cbs_occupancy_fixture.h"
 #include "cbs_output_admission_fixture.h"
@@ -329,6 +330,7 @@ int main() {
         cbs_test::route_support::masks();
         cbs_test::route_support::normalization();
         cbs_test::pair_cost_bound::verify();
+        cbs_test::full_mask_probe::verify();
         cbs_test::pair_minimum::verify();
         cbs_test::pair_slot::verify();
         cbs_test::inheritedLowerBoundContract();

@@ -106,8 +106,15 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   comptes exacts et contrôle stable, aucun gain CPU revendiqué. Pics Studio exacts.
   Le kernel départ 38 et l’audit global restent ouverts.
   [Cinq catégories et limites](test/benchmarks/reports/cbs-pair-bound-contracts-20261004/README.md).
+- [x] Sélectionner les adresses des minima sur masque complet sous contrat,
+  politiques distinctes et kernel de hash partagé ; une lecture payée/primée,
+  slots 64 octets et identités exactes inchangés. 5 120 cas partagés, quatre
+  régressions rouge/vert, CBS 11/18, coordination 35/Java/publication, dix scènes,
+  21 comparatifs et huit catalogues physiques contrôlés passent. Sept pics
+  scratch baissent, trois égaux ; contrôles des 12 −878/+627 sans gain CPU.
+  [Cinq catégories et compromis](test/benchmarks/reports/cbs-full-mask-probe-20261004/README.md).
 - [ ] Résoudre les deux catalogues CBS Volume à 24 agents refusés à
-  1 000 000 contrôles ; état courant 358/189 admissions, huit refus avec variantes
+  1 000 000 contrôles ; état courant 354/187 admissions, huit refus avec variantes
   ordre/transformation/corps, sans preuve d’impossibilité. Les deux 12 arrivent
   avec les mêmes routes/coûts et moins de mémoire. Diagnostic isolé exact sur
   dix scènes : 36 cas / 72 ledgers, 12/12 appels sur les originaux 24 permettent
@@ -124,8 +131,9 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   Coûts/cache séparés et validés sans changement de comportement. Diagnostic sur
   dix scènes avec un observateur de cache réel, 32 cas / 64 ledgers : 70/44
   misses après minima complets déjà publiés sur les originaux 24, aucun gain
-  prédit. Essayer une adresse sur masque complet, une lecture payée/primée et
-  pool inchangé ; garder quotas, complétudes et dix scènes/gardes, froid 251, annulation
+  prédit. Adresse sur masque complet intégrée et validée dans le lot ci-dessus.
+  Réattribuer les charges sur les originaux 24 et six variantes courantes avant
+  prochaine borne/géométrie ; garder froid 251, annulation
   et absence de publication partielle. [Diagnostic et trois catégories](test/benchmarks/reports/cbs-support-shortcuts-20261004/README.md).
   [Slots mesurés et trois catégories](test/benchmarks/reports/cbs-pair-slot-profile-20261004/README.md).
   [Refus payé et quatre catégories](test/benchmarks/reports/cbs-band-reuse-rejected-20261004/README.md).
