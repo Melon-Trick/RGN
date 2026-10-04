@@ -277,9 +277,13 @@ physiques ; ce n'est pas un simple changement de sélection.
     overflow explicite, ownership et lint4 passent. Production inchangée,
     aucun gain CPU/mémoire totale ni qualification globale.
     [Cinq catégories et mesures](../test/benchmarks/reports/cbs-injected-profiles-20261004/README.md).
-    Prochaine action : comparer une fermeture sous contrat omettant les
-    diagonales garanties nulles d’un parent fermé, puis vérifier matrices
-    int64, contrôles payés, PMR et consommateurs historiques avant intégration.
+    Fermeture sans diagonales essayée sous contrat : deux politiques chacune
+    2 520 cas/26 940 préfixes, matrices Floyd/PMR exacts. Travail12−3 600/−72 ;
+    un état supplémentaire24 par sens augmente le scratch1 912/1 904 octets.
+    Essai rejeté, gardes inchangés, pas de campagne CPU/broad après refus.
+    [Cinq catégories et limites](../test/benchmarks/reports/cbs-off-diagonal-closure-rejected-20261004/README.md).
+    Prochaine action : certifier les masques de routes par cardinalité capturée,
+    avec fallback uint64 complet, ordre/mutations, charges et PMR conservés.
     Garder les limites physiques et seuils ; froid historique 251 puis 242
     dans le lot réduction/compaction, sans changement de quotas.
     [Mesures et trois catégories](../test/benchmarks/reports/cbs-support-shortcuts-20261004/README.md).
