@@ -17,6 +17,7 @@
 #include <vector>
 
 #include "cbs_conflict_selection_fixture.h"
+#include "cbs_contact_phase_fixture.h"
 #include "cbs_departure_fixture.h"
 #include "cbs_fixed_endpoints_fixture.h"
 #include "cbs_inherited_bound_fixture.h"
@@ -321,6 +322,7 @@ int main() {
         forecastIdentity();
         pairBound();
         cbs_test::boundAdmission();
+        cbs_test::contact_phase::verify();
         cbs_test::pair_minimum::verify();
         cbs_test::pair_slot::verify();
         cbs_test::inheritedLowerBoundContract();

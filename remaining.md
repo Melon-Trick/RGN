@@ -111,7 +111,16 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   251 restauré. Les 12 gardent routes/coûts/mémoire : 719 643/169 163 contrôles.
   CBS 11/18, coordination 35 et Java, dix replays, 21 benchmarks contrôlés ;
   ancien garde stdout/travail en échec conservé. Les 24 restent au million,
-  360/200 états. Rafraîchir les contacts premier/témoin avant toute translation.
+  360/200 états dans ce lot. Les contacts sont maintenant rafraîchis : aucun
+  départ commun positif observé, aucune réutilisation décalée introduite. Phases
+  chronologiques sous contrats substituables : 36 régressions, 20 736 phases /
+  196 608 paires, premier contact bit-à-bit, sans allocation de phase. CBS 11/18,
+  parité 35 et Java, dix replays et 21 benchmarks contrôlés. Retour à 12 :
+  168 400 contrôles, aller 719 643, mêmes routes/coûts/mémoire. Les 24 restent
+  refusés au million, 360/201 états ; aucun gain CPU annoncé.
+  Évaluer ensuite la borne coûteuse à la sortie de file, en essai isolé ;
+  garder identités, priorités stables, annulation, refus et quotas.
+  [Phases, cinq catégories et limites](test/benchmarks/reports/cbs-chronological-contact-20261004/README.md).
   [Cinq catégories et limites](test/benchmarks/reports/cbs-shared-probe-20261004/README.md).
   [Diagnostic et refus](test/benchmarks/reports/cbs-mask-cache-experiment-20261004/README.md). Deux ordres d'égalité testés et rejetés :
   même optimum fini, surcoût à 12, aucun 24 résolu ; 36 égalités exactes

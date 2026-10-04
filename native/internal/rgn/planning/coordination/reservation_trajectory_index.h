@@ -1,5 +1,6 @@
 #pragma once
 #include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/coordination/contact_phases/chronological_first.h>
 #include <rgn/planning/coordination/continuous_reservation_collision.h>
 #include <rgn/planning/coordination/linear_separation.h>
 #include <rgn/planning/coordination/reservation_spatial_bounds.h>
@@ -63,20 +64,23 @@ public:
     template <class Expand>
     static std::optional<double>
     conflict(View first, View second, double radius, const Expand& expand) {
-        std::optional<double> result;
-        const auto remember = [&](std::optional<double> hit) {
-            if (hit && (!result || *hit < *result))
-                result = hit;
+        return conflict(first, second, radius, expand, ChronologicalFirstReservationContact{});
+    }
+    // Composition selects the phase strategy; this adapter owns the existing indexed
+    // ranges, exact leaf oracle and work charges. Borrowed callbacks never escape.
+    template <class Expand, class Strategy>
+    static std::optional<double> conflict(
+        View first, View second, double radius, const Expand& expand, const Strategy& strategy) {
+        const auto oracle = [&](ReservationContactPhase phase) {
+            return compare(first,
+                           phase.firstWaiting ? Range::wait() : Range::whole(first),
+                           second,
+                           phase.secondWaiting ? Range::wait() : Range::whole(second),
+                           radius,
+                           expand);
         };
-        if (first.delay > 0) {
-            remember(compare(first, Range::wait(), second, Range::whole(second), radius, expand));
-            if (second.delay > 0)
-                remember(compare(first, Range::wait(), second, Range::wait(), radius, expand));
-        }
-        if (second.delay > 0)
-            remember(compare(first, Range::whole(first), second, Range::wait(), radius, expand));
-        remember(compare(first, Range::whole(first), second, Range::whole(second), radius, expand));
-        return result;
+        static_assert(ReservationFirstContactPhaseStrategy<decltype(strategy), decltype(oracle)>);
+        return strategy(first.delay > 0, second.delay > 0, oracle);
     }
     // A witness need not be the earliest contact. Guessing a time can only select
     // real segments for the unchanged oracle; a missed guess falls back completely.

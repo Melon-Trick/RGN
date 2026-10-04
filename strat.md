@@ -136,7 +136,8 @@ deux sens ; 13 500 minima / 491 520 identités, CBS 11/18, parité 35 et Java,
 dix replays et 21 benchmarks contrôlés. Sur les 12 : 719 643/169 163 contrôles,
 coûts/routes/mémoire inchangés ; aucun 24 résolu (360/200 états). L’ancien
 garde stdout/travail reste en échec, aucune métrique renommée ni seuil changé.
-Rafraîchir les contacts premier/témoin avant toute réutilisation par translation.
+Contacts rafraîchis : aucun départ commun positif ni réemploi décalé observé. Phases chronologiques intégrées sous contrats substituables ; 36 régressions, 20 736 phases / 196 608 paires bit-à-bit, sans allocation de phase. CBS 11/18, parité 35 et Java, dix replays et 21 benchmarks contrôlés. Retour à 12 : 168 400 contrôles, routes/coûts/mémoire conservés ; aller 719 643. Les 24 restent au million, 360/201 états, huit refus ; aucun gain CPU annoncé. Évaluer ensuite, isolément, la borne coûteuse à la sortie de la file plutôt qu’à chaque enfant ; conserver clés canoniques, priorités de file stables, refus, annulation et quotas.
+[Phases et cinq catégories](test/benchmarks/reports/cbs-chronological-contact-20261004/README.md).
 [Cinq catégories et architecture](test/benchmarks/reports/cbs-shared-probe-20261004/README.md).
 [Diagnostic et contre-exemple](test/benchmarks/reports/cbs-mask-cache-experiment-20261004/README.md). [Qualification et limites](test/benchmarks/reports/cbs-inherited-bound-20261004/README.md). [Preuves](test/benchmarks/reports/cbs-priority-experiments-20261004/README.md). [Preuves et limites](test/benchmarks/reports/cbs-joint-projections-20261003/README.md).
 [Relaxation et refus](test/benchmarks/reports/cbs-fractional-bound-20261003/README.md).

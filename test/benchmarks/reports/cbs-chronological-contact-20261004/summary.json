@@ -1,0 +1,59 @@
+{
+  "reference_commit": "bd3ea969",
+  "scope_counts": {
+    "cbs-bounds": 11,
+    "cbs-scale": 18,
+    "coordination": 35
+  },
+  "focused_regressions": 36,
+  "finite_phase_cases": 20736,
+  "physical_pairs": 196608,
+  "physical_contacts": 61056,
+  "first_contact_bits_preserved": true,
+  "phase_storage_allocations": 0,
+  "strategy_substitution_verified": true,
+  "studio_cases": 10,
+  "studio_successes": 2,
+  "studio_quota_refusals": 8,
+  "original_12_controls": {
+    "forward": [
+      719643,
+      719643
+    ],
+    "reverse": [
+      169163,
+      168400
+    ]
+  },
+  "original_24_admissions": {
+    "forward": [
+      360,
+      360
+    ],
+    "reverse": [
+      200,
+      201
+    ]
+  },
+  "benchmarks": 21,
+  "benchmark_control_rounds": 8,
+  "benchmark_raw_logs": 546,
+  "benchmark_thresholds_changed": false,
+  "timed_library_exact": true,
+  "catalog_exact_metric_gate_passed": true,
+  "catalog_exact_metric_rejection": null,
+  "lint_units": 2,
+  "include_guard_tests": 7,
+  "cognitive": {
+    "phase_strategy": 10,
+    "indexed_adapter": 4,
+    "search": 22,
+    "preview": 11
+  },
+  "contact_diagnostic_positive_common_start": 0,
+  "contact_diagnostic_shifted_reuse": 0,
+  "cpu_gain_claimed": false,
+  "global_qualification": false,
+  "host_physics": "not_simulated",
+  "next_action": "profile reusable lower-bound certificates between parent and child on the current 24-agent catalogs; keep exact objective, budgets and disjointness"
+}

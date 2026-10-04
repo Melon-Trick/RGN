@@ -77,6 +77,24 @@ physiques ; ce n'est pas un simple changement de sélection.
    stockage inchangé. Une baisse de visites ne suffit pas ; replay varié,
    contrats historiques et timing contrôlé avant toute intégration.
 
+9. Rafraîchir les contacts : les quatre diagnostics ne voient aucun départ commun
+   positif ; aucune réutilisation de temps par translation n’est introduite.
+   L’ordre temporel des phases permet un arrêt après contact d’attente certifié,
+   avant les mouvements ultérieurs ; stratégie séparée et oracle exact partagé.
+   196 608 paires conservent les bits du premier contact ; le retour à 12 passe
+   de 169 163 à 168 400 contrôles, routes/coûts/mémoire conservés. Les huit 24
+   restent refusés. [Cinq catégories](../test/benchmarks/reports/cbs-chronological-contact-20261004/README.md).
+10. Essayer ensuite l’évaluation différée de la borne coûteuse. La
+   [publication IJCAI 2019, §6](https://www.ijcai.org/proceedings/2019/0063.pdf)
+   décrit une première insertion avec borne peu coûteuse, puis raffinement et
+   réinsertion lors du retrait. Application proposée à RGN : maximum du coût
+   courant et du plancher parent avant la file ; borne de domaine avant toute
+   expansion ou résultat. Les identités canoniques ne changent jamais ; aucune
+   priorité ne mute dans la file. Compter réinsertions, mémoire retenue, états
+   refusés et annulation sous les quotas existants. Les hypothèses du MAPF sur
+   grille ne remplacent pas les catalogues, corps et holds de RGN. Aucun essai
+   ni résultat intégré ne certifie encore cette proposition.
+
 Chaque stratégie sélectionnable a sa propre unité, contrat explicite et
 composition centrale. Moteur, budgets, objectif et géométrie restent partagés.
 Les callbacks sont empruntés durant l'appel. Une extension publique exige
