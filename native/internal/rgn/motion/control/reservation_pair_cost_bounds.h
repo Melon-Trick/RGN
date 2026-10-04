@@ -12,8 +12,9 @@
 #include <optional>
 #include <vector>
 namespace rgn::coordination_detail {
-// Lower bounds only: unary feasible minima, then the nearest escape from their exclusion.
-// Ignoring later unary holes and other bands can only underestimate pair travel cost.
+// Lower bounds only: unary feasible minima, then the nearest escape from their
+// exclusion. Ignoring later unary holes and other bands can only underestimate
+// pair travel cost.
 class ReservationPairCostBounds {
     using Estimate = CbsPairEstimate;
 
@@ -27,14 +28,24 @@ public:
                                    CbsOption minimumA,
                                    CbsOption minimumB,
                                    double ceiling = std::numeric_limits<double>::infinity()) {
+        return certificate(context, a, b, minimumA, minimumB, ceiling).cost;
+    }
+    template <class Context>
+    CbsPairEstimate certificate(Context& context,
+                                std::size_t a,
+                                std::size_t b,
+                                CbsOption minimumA,
+                                CbsOption minimumB,
+                                double ceiling) {
         const auto key = CbsPairQueryIdentity::scalar(a, b, minimumA, minimumB);
         const auto hash = CbsPairQueryIdentity::slot(key);
         const auto cached = costs_.lookup(
             key, CbsPairEstimateKind::route, hash, context.maximumNodes, context.expand);
-        return estimateAfterProbe(context, a, b, minimumA, minimumB, ceiling, cached).cost;
+        return estimateAfterProbe(context, a, b, minimumA, minimumB, ceiling, cached);
     }
-    // Synchronous same-key probe result. The caller has charged and read this slot once;
-    // calculate on a miss without another lookup, then publish the scalar certificate.
+    // Synchronous same-key probe result. The caller has charged and read this
+    // slot once; calculate on a miss without another lookup, then publish the
+    // scalar certificate.
     template <class Context>
     CbsPairEstimate estimateAfterProbe(Context& context,
                                        std::size_t a,
@@ -87,8 +98,8 @@ private:
                 };
                 const auto relative =
                     static_cast<Bound>(first->tick) - static_cast<Bound>(second->tick);
-                // A lower bound needs only the nearest exit from this certified exclusion,
-                // not the full far side of the maximal interval.
+                // A lower bound needs only the nearest exit from this certified
+                // exclusion, not the full far side of the maximal interval.
                 for (std::size_t radius = 1; radius <= maximum_; ++radius) {
                     context.expand();
                     const bool moveFirst = radius <= maximum_ - first->tick;

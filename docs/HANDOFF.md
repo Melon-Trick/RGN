@@ -12,7 +12,7 @@ archivés à 12 arrivent ; les deux cas à 24 restent au million de contrôles,
 333/183 états. Une substitution isolée de l'objet CBS antérieur aux deux
 captures reproduit exactement leurs métriques ; les écarts avec Windows ARM64
 restent à expliquer, sans qualification globale d'architecture ou d'horloge.
-[Rejeu complet actuel et limites](../test/benchmarks/reports/historical-replay-20261003/README.md).
+[Rejeu complet daté b89937cf et limites](../test/benchmarks/reports/historical-replay-20261003/README.md).
 GCC 13 compile seulement l'objet contrôleur modifié, sans qualification globale GCC.
 [Projection, contre-exemples et rejeux](../test/benchmarks/reports/motion-continuous-projection-20261002/README.md).
 Le comparatif antérieur s'arrête sur sa référence à 369/373 ; son résultat
@@ -109,40 +109,22 @@ Les formations 20/28 passent **8/8**, mais le retour Volume 28 dure **104,65 s
 simulées**, avec des arrêts. Ces ensembles mesurent des propriétés différentes.
 [Dernières preuves](../test/benchmarks/reports/cbs-occupancy-20261002/README.md).
 
-Priorité de travail : PLAN-001 un chantier à la fois, seul ; architecture appliquée
-dans chaque lot. Trois essais d’impact sont rejetés : aucun 24 résolu, surcoût
-ou nouveau refus à 12. [Preuves](../test/benchmarks/reports/cbs-impact-experiments-20261003/README.md).
-Parcours temporels et trois complétions sont aussi rejetés : vingt replays,
-contrats finis et contre-exemples conservés.
-[Preuves](../test/benchmarks/reports/cbs-completion-experiments-20261003/README.md).
-Partition par conflit et caches associatifs sont rejetés : douze replays,
-contrats finis et quatre diagnostics exacts conservés.
-[Preuves](../test/benchmarks/reports/cbs-cache-experiments-20261003/README.md).
-Le nouvel oracle à trois/quatre routes passe : 512 catalogues finis,
-11/11 contrats CBS ; partitions équilibrées rejetées et 5 782 hashes exacts,
-sans collision complète observée. Relaxation fractionnaire rejetée : optimum
-fini conservé, nouveau refus à 12, aucun 24 résolu. Rejet conjoint des projections
-intégré : 739 510/183 261 contrôles sur les 12, routes/coûts/mémoire conservés,
-aucun gain CPU annoncé. CBS 11/18, coordination 35 et Java, dix scènes
-Studio ; huit refus à 24 persistent. Les égalités borne/coût sont mesurées
-sur quatre originaux exactement reproduits : 36/0 sur les 24. Deux ordres
-sont rejetés, avec oracles physiques et huit replays. Baisses de borne mesurées
-(24/7 sur les 24), plancher hérité intégré : retour à 12, 172 570 contrôles /
-53 états et 2 988 384 octets ; aller +14, routes/coûts conservés. CBS 11/18,
-coordination 35 et Java, dix replays et timing contrôlé ; aucun 24 résolu ni
-gain CPU annoncé. Cache initial rejeté au quota de 251 ; première lecture
-partagée et premier scalaire conservé intégrés sous contrats. Quota 251
-restauré, 13 500 minima / 491 520 identités ; CBS 11/18, parité 35 et Java,
-dix scènes, 21 benchmarks contrôlés. Les 12 gardent routes/coûts/mémoire avec
-719 643/169 163 contrôles ; les 24 restent au quota, 360/200 états. Ancien
-garde stdout/travail en échec conservé ; Contacts rafraîchis : aucun départ commun positif ni réemploi décalé observé. Phases chronologiques intégrées sous contrats substituables ; 36 régressions, 20 736 phases / 196 608 paires bit-à-bit, sans allocation de phase. CBS 11/18, parité 35 et Java, dix replays et 21 benchmarks contrôlés. Retour à 12 : 168 400 contrôles, routes/coûts/mémoire conservés ; aller 719 643. Les 24 restent au million, 360/201 états, huit refus ; aucun gain CPU annoncé. Diagnostic des bornes en file exact sur quatre originaux : 155 450/43 342 contrôles sur les 12, 167 347/227 937 sur les 24 ; six contrats du ledger et intégrité des sources/binaires validés, sans mesure de vitesse. Évaluation différée rejetée : 24 nouveaux refus sur 48 catalogues physiques au quota inchangé, mémoire supérieure sur les quatre originaux ; aucune intégration. Régression permanente verte sur la production et rouge sur le candidat, CBS 11/11 et lint ciblé. Examiner ensuite les routes sans support à partir de certificats complets noPath déjà calculés, avant admission. [Cinq catégories et refus](../test/benchmarks/reports/cbs-lazy-bound-rejected-20261004/README.md). [Mesures et critères](../test/benchmarks/reports/cbs-lazy-bound-profile-20261004/README.md).
-[Phases et cinq catégories](../test/benchmarks/reports/cbs-chronological-contact-20261004/README.md). [Qualification bornée](../test/benchmarks/reports/cbs-shared-probe-20261004/README.md). [Preuves](../test/benchmarks/reports/cbs-mask-cache-experiment-20261004/README.md). [Cinq catégories](../test/benchmarks/reports/cbs-inherited-bound-20261004/README.md). [Diagnostic et essais](../test/benchmarks/reports/cbs-priority-experiments-20261004/README.md). [Cinq catégories](../test/benchmarks/reports/cbs-joint-projections-20261003/README.md).
-[Preuves](../test/benchmarks/reports/cbs-fractional-bound-20261003/README.md).
-[Preuves](../test/benchmarks/reports/cbs-wide-catalogs-20261003/README.md).
-La fusion des
-branchements a été rejetée et restaurée ; ne pas la réintégrer sans nouvelle preuve.
-Les autres défauts (streaming, Surface, physique, lint, mémoire) restent dans le
-suivi actif, sans promesse de « zéro bug ».
+Priorité de travail : PLAN-001 un chantier à la fois, seul ; architecture
+appliquée dans chaque lot. État au 4 octobre : Préparation des routes sous contrats : élimination uniquement sur certificats complets noPath à départ nul, avant admission ; inconnus conservés et clés retenues immuables. Slots 72 → 64 octets, présence indépendante des bits du coût ; aucun sondage supplémentaire. 1 312 500 cas de supports, 72 variantes physiques dont 24 au quota d’un nœud ; CBS 11/18, coordination 35 et Java, dix scènes et 21 comparatifs contrôlés. Huit catalogues natifs existants : médiane 997,45 → 382,71 ms (−61,6 %), contrôle stable. Ce gain ne qualifie pas la vitesse Studio. Les 12 arrivent avec routes/coûts exacts ; les 24 restent au million, 358/189 états, huit refus sans preuve d’impossibilité. Les dix gardes mémoire d’origine passent ; étape initiale à slots 72 rejetée sur trois pics, conservée. Prochaine action : mesurer les certificats complets perdus par les raccourcis de minima agrégés sur les 24, avant tout stockage ou lecture supplémentaire.
+[Preuves courantes bornées](../test/benchmarks/reports/cbs-route-support-20261004/README.md).
+La référence b89937cf et ses 333/183 états en introduction sont historiques,
+pas les compteurs actuels. La qualification courante couvre les scopes retenus,
+sans nouveau rejeu global ni qualification des horloges Windows ARM64.
+
+Conserver les services partagés, le contrat de préparation des nœuds et les
+clés immuables après admission. Régression permanente au quota d’un nœud :
+verte sur la production courante, rouge sur la précédente. Ne pas reprendre
+l’évaluation différée rejetée : 24 nouveaux refus physiques aux quotas 2/3 et
+mémoire supérieure, aucun candidat intégré.
+[Refus conservés](../test/benchmarks/reports/cbs-lazy-bound-rejected-20261004/README.md).
+Les autres essais rejetés et leurs limites restent dans
+[les critères CBS](cbs_scalability.md). Streaming, Surface, physique, lint,
+mémoire, foule et GPU restent dans le suivi actif ; aucun ticket clos par ce lot.
 
 ## Démarrer et construire
 

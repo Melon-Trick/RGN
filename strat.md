@@ -104,48 +104,34 @@ Windows ARM64 et la cause des anomalies d'horloge restent sous REG-002 ; aucune
 conformité architecturale globale déduite des passes.
 [Qualification historique actuelle](test/benchmarks/reports/historical-replay-20261003/README.md).
 
-Point de reprise PLAN-001 : les parcours temporels et complétions sont rejetés,
-sans 24 résolu et avec surcoûts ou nouveau refus à 12.
-[Contre-exemples](test/benchmarks/reports/cbs-completion-experiments-20261003/README.md).
-Partition par conflit et caches associatifs sont rejetés : plus de travail
-sur les 12, aucun 24 résolu ; les sondages supplémentaires restent chargés.
-Quatre diagnostics reproduisent exactement les originaux ; 936 clés relatives
-provoquent 5 884 évictions sur le 24 aller. Les hashes natifs ne révèlent aucune
-collision complète sur les clés observées ; le mélange par champ ne justifie
-pas de modification. Les partitions équilibrées sont aussi rejetées.
-Un oracle retenu à trois/quatre routes ajoute 512 catalogues finis,
-11/11 contrats CBS passent. Relaxation fractionnaire rejetée : oracle fini
-conforme, mais nouveau refus à 12 ; solver distinct, plancher et quotas conservés.
-Le rejet conjoint des projections déjà stockées est intégré : 739 510/183 261
-contrôles sur les 12, mêmes routes, coût et mémoire, feuilles exactes ; 72 octets
-par borne conservés. Dix scènes, CBS 11/18, coordination 35 et Java passent
-leurs contrats ; les huit refus à 24 persistent. Aucun gain CPU annoncé.
-Les quatre diagnostics conservent toutes les métriques non temporelles :
-36 égalités borne/coût sur le 24 aller, aucune au retour. Deux ordres sous
-contrat partagé conservent chacun 512 optima/noPath finis, mais ajoutent du
-travail à 12 sans résoudre de 24 : rejetés. Les baisses de borne sont mesurées
-(24/7 sur les 24). Le plancher hérité est intégré sous contrat de calcul pur,
-avant la file : 172 570 contrôles / 53 états au retour à 12, aller +14 ;
-routes/coûts exacts, mémoire 2 988 384 octets au retour. CBS 11/18, coordination
-35 et Java, dix replays, timing contrôlé ; aucun 24 résolu ni gain CPU annoncé.
-Le cache initial est rejeté au quota de 251. La composition retenue partage
-la première lecture et conserve son scalaire dans les mêmes slots de 72 octets.
-Contrats de minimum, oracle primé, stockage et encodage séparés ; complétudes
-indépendantes, chaque lecture réelle chargée. Le quota 251 réussit dans les
-deux sens ; 13 500 minima / 491 520 identités, CBS 11/18, parité 35 et Java,
-dix replays et 21 benchmarks contrôlés. Sur les 12 : 719 643/169 163 contrôles,
-coûts/routes/mémoire inchangés ; aucun 24 résolu (360/200 états). L’ancien
-garde stdout/travail reste en échec, aucune métrique renommée ni seuil changé.
-Contacts rafraîchis : aucun départ commun positif ni réemploi décalé observé. Phases chronologiques intégrées sous contrats substituables ; 36 régressions, 20 736 phases / 196 608 paires bit-à-bit, sans allocation de phase. CBS 11/18, parité 35 et Java, dix replays et 21 benchmarks contrôlés. Retour à 12 : 168 400 contrôles, routes/coûts/mémoire conservés ; aller 719 643. Les 24 restent au million, 360/201 états, huit refus ; aucun gain CPU annoncé. Diagnostic des bornes en file exact sur quatre originaux : 155 450/43 342 contrôles sur les 12, 167 347/227 937 sur les 24 ; six contrats du ledger et intégrité des sources/binaires validés, sans mesure de vitesse. Évaluation différée rejetée : 24 nouveaux refus sur 48 catalogues physiques au quota inchangé, mémoire supérieure sur les quatre originaux ; aucune intégration. Régression permanente verte sur la production et rouge sur le candidat, CBS 11/11 et lint ciblé. Examiner ensuite les routes sans support à partir de certificats complets noPath déjà calculés, avant admission. [Cinq catégories et refus](test/benchmarks/reports/cbs-lazy-bound-rejected-20261004/README.md). [Mesures et critères](test/benchmarks/reports/cbs-lazy-bound-profile-20261004/README.md).
-[Phases et cinq catégories](test/benchmarks/reports/cbs-chronological-contact-20261004/README.md).
-[Cinq catégories et architecture](test/benchmarks/reports/cbs-shared-probe-20261004/README.md).
-[Diagnostic et contre-exemple](test/benchmarks/reports/cbs-mask-cache-experiment-20261004/README.md). [Qualification et limites](test/benchmarks/reports/cbs-inherited-bound-20261004/README.md). [Preuves](test/benchmarks/reports/cbs-priority-experiments-20261004/README.md). [Preuves et limites](test/benchmarks/reports/cbs-joint-projections-20261003/README.md).
-[Relaxation et refus](test/benchmarks/reports/cbs-fractional-bound-20261003/README.md).
-[Oracles et mesures](test/benchmarks/reports/cbs-wide-catalogs-20261003/README.md).
-[Contrats, mesures et refus](test/benchmarks/reports/cbs-cache-experiments-20261003/README.md).
-Garder les anciens seuils et l'objectif exact ;
-une expérience à budget augmenté reste un diagnostic distinct. Puis traiter
-les blocages de foule et les autres limites des quatre lots selon le suivi actif.
+Point de reprise PLAN-001 au 4 octobre : Préparation des routes sous contrats : élimination uniquement sur certificats complets noPath à départ nul, avant admission ; inconnus conservés et clés retenues immuables. Slots 72 → 64 octets, présence indépendante des bits du coût ; aucun sondage supplémentaire. 1 312 500 cas de supports, 72 variantes physiques dont 24 au quota d’un nœud ; CBS 11/18, coordination 35 et Java, dix scènes et 21 comparatifs contrôlés. Huit catalogues natifs existants : médiane 997,45 → 382,71 ms (−61,6 %), contrôle stable. Ce gain ne qualifie pas la vitesse Studio. Les 12 arrivent avec routes/coûts exacts ; les 24 restent au million, 358/189 états, huit refus sans preuve d’impossibilité. Les dix gardes mémoire d’origine passent ; étape initiale à slots 72 rejetée sur trois pics, conservée. Prochaine action : mesurer les certificats complets perdus par les raccourcis de minima agrégés sur les 24, avant tout stockage ou lecture supplémentaire.
+[Cinq catégories et limites](test/benchmarks/reports/cbs-route-support-20261004/README.md).
+
+Collecteur de preuves, normalisation et sélection unaire sont des responsabilités
+distinctes sous contrats. Le domaine relatif compose ces services ; le moteur
+commun fige les contraintes/options à l’admission et conserve le plancher parent.
+Chaque réduction stricte recommence le matching depuis l’objectif unaire actuel.
+Les preuves sont empruntées sur un snapshot immuable et une fenêtre validée ;
+1 024 octets de stack, aucun callback/indice alloué ou conservé. Cette réduction
+de domaines ne certifie ni faisabilité globale ni optimalité hors catalogue.
+Le général, les budgets, les modes/identités ABI et les consommateurs C/Java/Studio
+restent partagés ; aucun algorithme Java ajouté. Les allocations PMR du cache
+compact gardent les charges et la capacité ; les coûts conservent tous leurs bits.
+
+Les essais différés restent rejetés avec régression permanente rouge/verte ;
+les refus historiques d’impact, parcours, complétions, caches, partitions,
+relaxation et égalités restent archivés. Ne pas réintroduire ces changements sans
+nouvelle preuve ; conserver workloads, seuils et objectif exact.
+[Refus différés](test/benchmarks/reports/cbs-lazy-bound-rejected-20261004/README.md),
+[phases](test/benchmarks/reports/cbs-chronological-contact-20261004/README.md),
+[lecture partagée](test/benchmarks/reports/cbs-shared-probe-20261004/README.md),
+[parcours/complétions](test/benchmarks/reports/cbs-completion-experiments-20261003/README.md),
+[partitions/caches](test/benchmarks/reports/cbs-cache-experiments-20261003/README.md),
+[oracles larges](test/benchmarks/reports/cbs-wide-catalogs-20261003/README.md),
+[relaxation](test/benchmarks/reports/cbs-fractional-bound-20261003/README.md),
+[égalités](test/benchmarks/reports/cbs-priority-experiments-20261004/README.md).
+Puis traiter les blocages de foule et les autres limites des quatre lots selon
+le suivi actif. Aucun ancien rejeu ne qualifie globalement l’architecture actuelle.
 
 ## Décisions acquises à conserver
 

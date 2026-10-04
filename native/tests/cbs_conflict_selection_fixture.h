@@ -41,7 +41,7 @@ struct BoundProbe {
     template <class Context>
     void initialize(Context&, CbsSearchNode<State>&) const {}
     template <class Context>
-    std::optional<double> lowerBound(Context&, const CbsSearchNode<State>&) const {
+    std::optional<double> prepare(Context&, const CbsSearchNode<State>&) const {
         return value;
     }
     template <class Context>

@@ -92,7 +92,9 @@ void catalog(bool reverse, std::size_t pairs) {
                 && published.selectedRoutes == preview.selectedRoutes
                 && table->info().agents == pairs * 2,
             "all selected physical schedules publish atomically");
-    require(published.metrics.highLevelAdmissions == pairs + 1
+    // Every direct route has complete noPath evidence against its sole opposing
+    // route. Preparation removes them all before the root enters the frontier.
+    require(published.metrics.highLevelAdmissions == 1
                 && published.metrics.conflictWitnesses >= pairs && published.metrics.expansions > 0
                 && published.metrics.peakAdmittedBytes > 0
                 && published.metrics.peakAdmittedBytes <= limits.maximumBytes

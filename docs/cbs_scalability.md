@@ -101,15 +101,28 @@ physiques ; ce n'est pas un simple changement de sélection.
    expansion ou résultat. Les identités canoniques ne changent jamais ; aucune
    priorité ne mute dans la file. Compter réinsertions, mémoire retenue, états
    refusés et annulation sous les quotas existants. Les hypothèses du MAPF sur
-   grille ne remplacent pas les catalogues, corps et holds de RGN. Aucun essai
-   ni résultat intégré ne certifie encore cette proposition.
-11. Examiner ensuite les routes sans support dans un autre domaine à partir
-    de certificats complets noPath déjà payés. La
-    [cohérence d’arcs, §4.3](https://artint.info/3e/html/ArtInt3e.Ch4.S3.html)
-    inspire cet essai ; son adaptation physique reste à prouver. Aucun résultat
-    inconnu/incomplet ne permet une élimination. Normaliser uniquement avant
-    admission, préserver fenêtres/masques/ownership et charges ; garder le quota
-    froid 251, les catalogues larges et les crédits de nœuds historiques.
+   grille ne remplacent pas les catalogues, corps et holds de RGN. L’essai est rejeté dans les limites mesurées ci-dessus ; aucun résultat
+   intégré ne certifie cette proposition.
+11. Supports de routes intégrés : collecter uniquement les certificats complets
+    noPath scalaires déjà payés à départ nul ; normaliser avant admission puis
+    recommencer la borne sur les masques réduits. Contrat, collecteur, normalisation
+    et sélection unaire séparés ; inconnus conservés, clés retenues figées.
+    La [cohérence d’arcs, §4.3](https://artint.info/3e/html/ArtInt3e.Ch4.S3.html)
+    inspire cette adaptation ; une valeur sans support dans un autre domaine
+    peut être supprimée, mais cette cohérence ne certifie pas une solution globale.
+    L’adaptation RGN repose sur les certificats physiques, fenêtres et budgets
+    existants, pas sur une hypothèse de grille. 1 312 500 cas finis, 72 variantes
+    physiques dont 24 au quota d’un nœud ; quotas froid et historiques conservés.
+    L’étape à slots 72 octets a été rejetée sur trois pics Studio ; compactage
+    générique à 64 sans sentinelle ni lecture supplémentaire, tous bits conservés.
+    Les dix gardes mémoire initiaux passent. Huit catalogues natifs existants :
+    médiane 997,45 → 382,71 ms, −61,6 %, huit tours avec contrôle stable.
+    CBS 11/18, coordination 35/Java, dix scènes et 21 comparatifs contrôlés passent.
+    Les 24 restent refusés au million (358/189 admissions), sans impossibilité
+    certifiée ; aucun gain de vitesse Studio annoncé.
+    [Cinq catégories, essais et limites](../test/benchmarks/reports/cbs-route-support-20261004/README.md).
+    Prochaine action : profiler les preuves complètes perdues sur raccourcis
+    agrégés dans les originaux 24 avant toute rétention ou sonde supplémentaire.
 
 Chaque stratégie sélectionnable a sa propre unité, contrat explicite et
 composition centrale. Moteur, budgets, objectif et géométrie restent partagés.

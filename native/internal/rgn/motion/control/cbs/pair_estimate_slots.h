@@ -13,17 +13,33 @@ namespace rgn::coordination_detail {
 class CbsPairEstimateSlots {
     struct Entry {
         CbsPairEstimateKey key{};
-        std::optional<double> cost;
+        std::uint64_t costBits{};
         CbsPairEstimateKind kind{CbsPairEstimateKind::empty};
         bool exact{true};
+        bool hasCost{};
     };
     std::pmr::vector<Entry> entries_;
+    // Presence is independent of the entire IEEE payload, including signed zero.
+    // No numeric sentinel is used. Copies reconstruct the unchanged value contract.
+    static CbsPairEstimate value(const Entry& entry) {
+        return {entry.hasCost ? std::optional<double>{std::bit_cast<double>(entry.costBits)}
+                              : std::nullopt,
+                entry.exact};
+    }
+    static Entry
+    encoded(const CbsPairEstimateKey& key, CbsPairEstimateKind kind, CbsPairEstimate estimate) {
+        return {key,
+                estimate.cost ? std::bit_cast<std::uint64_t>(*estimate.cost) : 0,
+                kind,
+                estimate.exact,
+                estimate.cost.has_value()};
+    }
     static bool aggregate(const Entry& e) {
         return e.kind != CbsPairEstimateKind::empty && e.kind != CbsPairEstimateKind::route;
     }
     static std::optional<CbsPairEstimate> scalar(const Entry& e, const CbsPairEstimateKey& key) {
         if (e.kind == CbsPairEstimateKind::route && e.key == key)
-            return CbsPairEstimate{e.cost, e.exact};
+            return value(e);
         if (aggregate(e) && CbsPairSlotEncoding::firstScalar(e.key) == key) {
             const bool complete = e.kind != CbsPairEstimateKind::maskPartial
                                   && e.kind != CbsPairEstimateKind::maskNoPathPartial;
@@ -45,6 +61,7 @@ class CbsPairEstimateSlots {
     }
 
 public:
+    static constexpr std::size_t entryBytes = sizeof(Entry);
     explicit CbsPairEstimateSlots(std::pmr::memory_resource* memory) : entries_(memory) {}
     ~CbsPairEstimateSlots() = default;
     CbsPairEstimateSlots(const CbsPairEstimateSlots&) = delete;
@@ -61,7 +78,7 @@ public:
         if (kind == CbsPairEstimateKind::route)
             return scalar(entry, key);
         if (aggregate(entry) && CbsPairSlotEncoding::equal(entry.key, key))
-            return CbsPairEstimate{entry.cost, entry.exact};
+            return value(entry);
         return std::nullopt;
     }
     template <class Expand>
@@ -73,7 +90,7 @@ public:
         const auto& entry = read(hash, maximum, expand);
         CbsPairMinimumProbe result;
         if (aggregate(entry) && CbsPairSlotEncoding::equal(entry.key, minimum))
-            result.minimum = CbsPairEstimate{entry.cost, entry.exact};
+            result.minimum = value(entry);
         result.scalar = scalar(entry, first);
         return result;
     }
@@ -82,7 +99,7 @@ public:
                   std::size_t hash,
                   CbsPairEstimate value) {
         assert(kind == CbsPairEstimateKind::route && !entries_.empty());
-        entries_[hash % entries_.size()] = {key, value.cost, kind, value.exact};
+        entries_[hash % entries_.size()] = encoded(key, kind, value);
     }
     void rememberMinimum(const CbsPairEstimateKey& key,
                          std::size_t hash,
@@ -96,7 +113,7 @@ public:
                                                     : CbsPairEstimateKind::maskPartial)
                                      : (first.exact ? CbsPairEstimateKind::maskNoPath
                                                     : CbsPairEstimateKind::maskNoPathPartial);
-        entries_[hash % entries_.size()] = {compact, value.cost, kind, value.exact};
+        entries_[hash % entries_.size()] = encoded(compact, kind, value);
     }
 };
 static_assert(CbsPairEstimateStorage<CbsPairEstimateSlots>);

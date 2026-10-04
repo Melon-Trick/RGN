@@ -30,7 +30,7 @@ struct RefinementBoundProbe {
         node.constraints.push_back(0);
     }
     template <class Context>
-    std::optional<double> lowerBound(Context&, const CbsSearchNode<State>& node) const {
+    std::optional<double> prepare(Context&, const CbsSearchNode<State>& node) const {
         const auto route = node.options.front().route;
         return (route == 0 ? 10. : route == 1 ? 9. : route == 2 ? 10. : 11.) * scale;
     }

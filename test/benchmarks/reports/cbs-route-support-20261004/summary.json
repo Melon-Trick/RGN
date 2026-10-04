@@ -1,0 +1,481 @@
+{
+  "reference_commit": "686f7d26",
+  "integrated": true,
+  "categories": {
+    "finite_support_masks": 1312500,
+    "normalization_cases": 12,
+    "physical_quota_variants": 72,
+    "new_single_node_successes": 24,
+    "old_two_three_node_variants_retained": 48,
+    "current_cbs_tests": 11,
+    "expanded_cbs_recast_tests": 18,
+    "coordination_tests": 35,
+    "java_ffm_javadoc_publication": true,
+    "studio_replays": 10,
+    "studio_successful_scenes": 2,
+    "studio_arrivals": 24,
+    "studio_quota_refusals": 8,
+    "unchanged_benchmark_contracts": 21,
+    "controlled_benchmark_comparisons": 21,
+    "additional_controlled_physical_catalog_comparison": 1,
+    "lint_units": 3
+  },
+  "native_catalogs": [
+    {
+      "agents": 2,
+      "reference": {
+        "agents": 2,
+        "status": 0,
+        "admissions": 2,
+        "expansions": 251,
+        "bytes": 919416
+      },
+      "candidate": {
+        "agents": 2,
+        "status": 0,
+        "admissions": 1,
+        "expansions": 246,
+        "bytes": 886280
+      }
+    },
+    {
+      "agents": 16,
+      "reference": {
+        "agents": 16,
+        "status": 0,
+        "admissions": 9,
+        "expansions": 5617,
+        "bytes": 934648
+      },
+      "candidate": {
+        "agents": 16,
+        "status": 0,
+        "admissions": 1,
+        "expansions": 3585,
+        "bytes": 897144
+      }
+    },
+    {
+      "agents": 64,
+      "reference": {
+        "agents": 64,
+        "status": 0,
+        "admissions": 33,
+        "expansions": 231208,
+        "bytes": 1046392
+      },
+      "candidate": {
+        "agents": 64,
+        "status": 0,
+        "admissions": 1,
+        "expansions": 100822,
+        "bytes": 958200
+      }
+    },
+    {
+      "agents": 128,
+      "reference": {
+        "agents": 128,
+        "status": 0,
+        "admissions": 65,
+        "expansions": 1821394,
+        "bytes": 1338744
+      },
+      "candidate": {
+        "agents": 128,
+        "status": 0,
+        "admissions": 1,
+        "expansions": 742276,
+        "bytes": 1096952
+      }
+    }
+  ],
+  "catalog_timing": {
+    "passed": true,
+    "reference_median_ms": 997.4479130032705,
+    "candidate_median_ms": 382.71428550069686,
+    "maximum_allowed_median_ms": 1097.1927043035976,
+    "maximum_median_regression_percent": 10,
+    "jitter_allowance_ms": 5,
+    "candidate_within_limit": true,
+    "distributions": {
+      "reference": {
+        "count": 8,
+        "min_ms": 985.265242998139,
+        "median_ms": 997.4479130032705,
+        "max_ms": 1057.2435979993315,
+        "median_absolute_deviation_ms": 1.908703001390677
+      },
+      "candidate": {
+        "count": 8,
+        "min_ms": 380.6590329913888,
+        "median_ms": 382.71428550069686,
+        "max_ms": 388.4540430008201,
+        "median_absolute_deviation_ms": 1.4404245011974126
+      },
+      "reference_control": {
+        "count": 8,
+        "min_ms": 991.3148069899762,
+        "median_ms": 994.4929034973029,
+        "max_ms": 1004.8300839989679,
+        "median_absolute_deviation_ms": 1.891662999696564
+      }
+    },
+    "reference_control": {
+      "passed": true,
+      "forward": {
+        "passed": true,
+        "reference_median_ms": 997.4479130032705,
+        "candidate_median_ms": 994.4929034973029,
+        "maximum_allowed_median_ms": 1097.1927043035976,
+        "maximum_median_regression_percent": 10,
+        "jitter_allowance_ms": 5
+      },
+      "reverse": {
+        "passed": true,
+        "reference_median_ms": 994.4929034973029,
+        "candidate_median_ms": 997.4479130032705,
+        "maximum_allowed_median_ms": 1093.9421938470332,
+        "maximum_median_regression_percent": 10,
+        "jitter_allowance_ms": 5
+      }
+    },
+    "verdict": "passed"
+  },
+  "studio_cases": [
+    {
+      "name": "catalog-12-volume-False",
+      "reference": {
+        "admitted_nodes": 907,
+        "arrival_seconds": 57.51666966639459,
+        "conflicts": 1852,
+        "expansions": 719643,
+        "fine_queries": 48,
+        "preparation_bytes": 986720,
+        "prepared_routes": 48,
+        "search_bytes": 3751936,
+        "selected_routes": [
+          0,
+          3,
+          3,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          3,
+          3,
+          0
+        ],
+        "status": 0
+      },
+      "candidate": {
+        "admitted_nodes": 907,
+        "arrival_seconds": 57.51666966639459,
+        "conflicts": 1852,
+        "expansions": 719643,
+        "fine_queries": 48,
+        "preparation_bytes": 986720,
+        "prepared_routes": 48,
+        "search_bytes": 3719168,
+        "selected_routes": [
+          0,
+          3,
+          3,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          3,
+          3,
+          0
+        ],
+        "status": 0
+      }
+    },
+    {
+      "name": "catalog-12-volume-True",
+      "reference": {
+        "admitted_nodes": 53,
+        "arrival_seconds": 57.51666966639459,
+        "conflicts": 604,
+        "expansions": 168400,
+        "fine_queries": 48,
+        "preparation_bytes": 1102048,
+        "prepared_routes": 48,
+        "search_bytes": 2988384,
+        "selected_routes": [
+          0,
+          2,
+          0,
+          1,
+          1,
+          0,
+          1,
+          0,
+          1,
+          0,
+          2,
+          0
+        ],
+        "status": 0
+      },
+      "candidate": {
+        "admitted_nodes": 53,
+        "arrival_seconds": 57.51666966639459,
+        "conflicts": 604,
+        "expansions": 168400,
+        "fine_queries": 48,
+        "preparation_bytes": 1102048,
+        "prepared_routes": 48,
+        "search_bytes": 2955616,
+        "selected_routes": [
+          0,
+          2,
+          0,
+          1,
+          1,
+          0,
+          1,
+          0,
+          1,
+          0,
+          2,
+          0
+        ],
+        "status": 0
+      }
+    },
+    {
+      "name": "catalog-24-volume-False",
+      "reference": {
+        "admitted_nodes": 360,
+        "arrival_seconds": 0.0,
+        "conflicts": 4639,
+        "expansions": 1000000,
+        "fine_queries": 96,
+        "preparation_bytes": 2008512,
+        "prepared_routes": 96,
+        "search_bytes": 5986592,
+        "selected_routes": [],
+        "status": 4
+      },
+      "candidate": {
+        "admitted_nodes": 358,
+        "arrival_seconds": 0.0,
+        "conflicts": 4483,
+        "expansions": 1000000,
+        "fine_queries": 96,
+        "preparation_bytes": 2008512,
+        "prepared_routes": 96,
+        "search_bytes": 5970168,
+        "selected_routes": [],
+        "status": 4
+      }
+    },
+    {
+      "name": "catalog-24-volume-True",
+      "reference": {
+        "admitted_nodes": 201,
+        "arrival_seconds": 0.0,
+        "conflicts": 6376,
+        "expansions": 1000000,
+        "fine_queries": 96,
+        "preparation_bytes": 2100480,
+        "prepared_routes": 96,
+        "search_bytes": 5690936,
+        "selected_routes": [],
+        "status": 4
+      },
+      "candidate": {
+        "admitted_nodes": 189,
+        "arrival_seconds": 0.0,
+        "conflicts": 6448,
+        "expansions": 1000000,
+        "fine_queries": 96,
+        "preparation_bytes": 2100480,
+        "prepared_routes": 96,
+        "search_bytes": 5649200,
+        "selected_routes": [],
+        "status": 4
+      }
+    },
+    {
+      "name": "catalog-24-volume-False-mixed",
+      "reference": {
+        "admitted_nodes": 548,
+        "arrival_seconds": 0.0,
+        "conflicts": 2276,
+        "expansions": 1000000,
+        "fine_queries": 96,
+        "preparation_bytes": 2145520,
+        "prepared_routes": 96,
+        "search_bytes": 6777896,
+        "selected_routes": [],
+        "status": 4
+      },
+      "candidate": {
+        "admitted_nodes": 548,
+        "arrival_seconds": 0.0,
+        "conflicts": 2277,
+        "expansions": 1000000,
+        "fine_queries": 96,
+        "preparation_bytes": 2145520,
+        "prepared_routes": 96,
+        "search_bytes": 6744416,
+        "selected_routes": [],
+        "status": 4
+      }
+    },
+    {
+      "name": "catalog-24-volume-False-order",
+      "reference": {
+        "admitted_nodes": 360,
+        "arrival_seconds": 0.0,
+        "conflicts": 4740,
+        "expansions": 1000000,
+        "fine_queries": 96,
+        "preparation_bytes": 2008512,
+        "prepared_routes": 96,
+        "search_bytes": 5973752,
+        "selected_routes": [],
+        "status": 4
+      },
+      "candidate": {
+        "admitted_nodes": 357,
+        "arrival_seconds": 0.0,
+        "conflicts": 4616,
+        "expansions": 1000000,
+        "fine_queries": 96,
+        "preparation_bytes": 2008512,
+        "prepared_routes": 96,
+        "search_bytes": 5954768,
+        "selected_routes": [],
+        "status": 4
+      }
+    },
+    {
+      "name": "catalog-24-volume-False-transform",
+      "reference": {
+        "admitted_nodes": 358,
+        "arrival_seconds": 0.0,
+        "conflicts": 4960,
+        "expansions": 1000000,
+        "fine_queries": 96,
+        "preparation_bytes": 1986080,
+        "prepared_routes": 94,
+        "search_bytes": 5877216,
+        "selected_routes": [],
+        "status": 4
+      },
+      "candidate": {
+        "admitted_nodes": 350,
+        "arrival_seconds": 0.0,
+        "conflicts": 4905,
+        "expansions": 1000000,
+        "fine_queries": 96,
+        "preparation_bytes": 1986080,
+        "prepared_routes": 94,
+        "search_bytes": 5850864,
+        "selected_routes": [],
+        "status": 4
+      }
+    },
+    {
+      "name": "catalog-24-volume-True-mixed",
+      "reference": {
+        "admitted_nodes": 426,
+        "arrival_seconds": 0.0,
+        "conflicts": 3333,
+        "expansions": 1000000,
+        "fine_queries": 96,
+        "preparation_bytes": 2222304,
+        "prepared_routes": 96,
+        "search_bytes": 6609840,
+        "selected_routes": [],
+        "status": 4
+      },
+      "candidate": {
+        "admitted_nodes": 425,
+        "arrival_seconds": 0.0,
+        "conflicts": 3327,
+        "expansions": 1000000,
+        "fine_queries": 96,
+        "preparation_bytes": 2222304,
+        "prepared_routes": 96,
+        "search_bytes": 6576320,
+        "selected_routes": [],
+        "status": 4
+      }
+    },
+    {
+      "name": "catalog-24-volume-True-order",
+      "reference": {
+        "admitted_nodes": 217,
+        "arrival_seconds": 0.0,
+        "conflicts": 6206,
+        "expansions": 1000000,
+        "fine_queries": 96,
+        "preparation_bytes": 2099328,
+        "prepared_routes": 96,
+        "search_bytes": 5736680,
+        "selected_routes": [],
+        "status": 4
+      },
+      "candidate": {
+        "admitted_nodes": 199,
+        "arrival_seconds": 0.0,
+        "conflicts": 6333,
+        "expansions": 1000000,
+        "fine_queries": 96,
+        "preparation_bytes": 2099328,
+        "prepared_routes": 96,
+        "search_bytes": 5690376,
+        "selected_routes": [],
+        "status": 4
+      }
+    },
+    {
+      "name": "catalog-24-volume-True-transform",
+      "reference": {
+        "admitted_nodes": 231,
+        "arrival_seconds": 0.0,
+        "conflicts": 6246,
+        "expansions": 1000000,
+        "fine_queries": 96,
+        "preparation_bytes": 2100096,
+        "prepared_routes": 96,
+        "search_bytes": 5761768,
+        "selected_routes": [],
+        "status": 4
+      },
+      "candidate": {
+        "admitted_nodes": 218,
+        "arrival_seconds": 0.0,
+        "conflicts": 6286,
+        "expansions": 1000000,
+        "fine_queries": 96,
+        "preparation_bytes": 2100096,
+        "prepared_routes": 96,
+        "search_bytes": 5714560,
+        "selected_routes": [],
+        "status": 4
+      }
+    }
+  ],
+  "rejected_initial_studio_resource_cases": 3,
+  "stored_value_bit_cases": 256,
+  "slot_bytes_before": 72,
+  "slot_bytes_after": 64,
+  "slot64_fixed_budget_red_green": true,
+  "scratch_stack_bytes": 1024,
+  "retained_cache_bytes_saved_at_4096_slots": 32768,
+  "cpu_gain_scope": "eight existing physical catalogs only; no Studio or global CPU gain claimed",
+  "public_modes_or_abi_added": false,
+  "public_thresholds_changed": false,
+  "global_qualification": false,
+  "next_action": "profile reuse opportunities for complete route-exclusion certificates lost by aggregate cache shortcuts on original 24 catalogs before changing cache storage or introducing extra reads"
+}

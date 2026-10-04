@@ -28,6 +28,8 @@
 #include "cbs_pair_minimum_fixture.h"
 #include "cbs_pair_slot_fixture.h"
 #include "cbs_retained_capacity_fixture.h"
+#include "cbs_route_normalization_fixture.h"
+#include "cbs_route_support_fixture.h"
 #include "cbs_search_admission_fixture.h"
 #include "cbs_search_memory_fixture.h"
 #include "cbs_time_domain_fixture.h"
@@ -165,11 +167,11 @@ void constrainedPairBounds(Context& context,
                            ReservationCbsRelativeDomain::Node& node) {
     node.options = {{0, 2}, {0, 2}};
     context.assignCost(node);
-    require(domain.lowerBound(context, node) == 11.,
+    require(domain.prepare(context, node) == 11.,
             "propagated departure minima strengthen the bound beyond obsolete initial departures");
     node.options = {{0, 0}, {0, 0}};
     context.assignCost(node);
-    require(domain.lowerBound(context, node) == 7.,
+    require(domain.prepare(context, node) == 7.,
             "a tightened departure estimate cannot poison an unconstrained sibling");
     for (std::size_t minimumA = 0; minimumA <= 5; ++minimumA)
         for (std::size_t minimumB = 0; minimumB <= 5; ++minimumB) {
@@ -262,13 +264,13 @@ void pairBound() {
     node.constraints.routes = {15, 15};
     context.assignCost(node);
     oracleCalls = 0;
-    const auto relaxed = domain.lowerBound(context, node);
+    const auto relaxed = domain.prepare(context, node);
     require(relaxed && *relaxed >= node.cost && *relaxed <= 7.,
             "catalog bound remains admissible against the exhaustive two-agent optimum");
     std::cout << "catalog bound collision calls=" << oracleCalls << '\n';
     require(oracleCalls < 10, "unresolved catalog bounds do not monopolize collision work");
     node.constraints.routes = {1, 1};
-    require(domain.lowerBound(context, node) == 7.,
+    require(domain.prepare(context, node) == 7.,
             "fixed routes retain the stronger physical pair bound");
     constrainedPairBounds(context, bounds, domain, node);
 }
@@ -323,6 +325,8 @@ int main() {
         pairBound();
         cbs_test::boundAdmission();
         cbs_test::contact_phase::verify();
+        cbs_test::route_support::masks();
+        cbs_test::route_support::normalization();
         cbs_test::pair_minimum::verify();
         cbs_test::pair_slot::verify();
         cbs_test::inheritedLowerBoundContract();

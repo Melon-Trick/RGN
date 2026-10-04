@@ -88,59 +88,31 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   Le retour à 12 passe de 183 261 à 172 570 contrôles ; aller +14, quota et
   routes/coûts conservés, aucun 24 résolu ni gain CPU annoncé.
   [Cinq catégories et compromis](test/benchmarks/reports/cbs-inherited-bound-20261004/README.md).
+- [x] Normaliser les routes sans support avant admission, uniquement sur
+  certificats complets noPath déjà payés ; abstractions, collecte, normalisation
+  et minimum unaire séparés, moteur commun et géométrie conservés. 1 312 500 cas
+  finis, 12 normalisations, 72 variantes physiques dont 24 au quota d’un nœud.
+  Slots 72 → 64 octets sans sentinelle numérique ; 256 cas de bits, 13 500 minima,
+  491 520 identités et 2 457 600 lectures historiques conservés. CBS 11/18,
+  coordination 35 et Java, dix scènes et 21 comparatifs contrôlés passent.
+  Huit catalogues natifs : 997,45 → 382,71 ms, −61,6 % ; aucun gain CPU Studio
+  annoncé. Dix gardes mémoire d’origine passent ; trois régressions de l’étape
+  à slots 72 sont conservées. [Cinq catégories et limites](test/benchmarks/reports/cbs-route-support-20261004/README.md).
 - [ ] Résoudre les deux catalogues CBS Volume à 24 agents refusés à
-  1 000 000 contrôles ; renforcer les bornes/sélection des conflits avec
-  optimalité et quotas conservés ; [critères et sources](docs/cbs_scalability.md).
-  Dix scènes ont leurs charges attribuées exactement : quatre originaux et
-  six variantes reproduits sans instrumentation. Trois essais d’impact
-  rejetés : aucun 24 résolu, surcoût ou nouvelle régression à 12. Comparer
-  le balayage temporel exact au parcours des indices sous contrat partagé.
-  Ces parcours et trois complétions sont aussi rejetés : vingt replays,
-  contre-exemples et ressources conservés. Partition par conflit et caches
-  associatifs aussi rejetés : douze replays, contrats finis, quatre diagnostics
-  exacts ; 936 clés relatives provoquent 5 884 évictions sur le 24 aller.
-  Aucune collision du hash complet sur les clés observées ; les partitions
-  équilibrées sont aussi rejetées. La relaxation fractionnaire conserve
-  l'optimum fini mais fait échouer l'aller à 12 ; rejetée. Le rejet conjoint
-  des projections est intégré : 739 510/183 261 contrôles sur les 12, routes,
-  coûts et mémoire identiques sur ce lot. Le plancher hérité réduit ensuite
-  le retour à 172 570 contrôles / 53 états, mémoire 2 988 384 octets ; aller
-  739 524 / 907, coût et routes conservés. Les baisses de bornes sont mesurées
-  (24/7 sur les 24), le helper est intégré. Les huit refus à 24 restent ouverts ;
-  lecture partagée et premier scalaire conservé intégrés sous contrats, quota
-  251 restauré. Les 12 gardent routes/coûts/mémoire : 719 643/169 163 contrôles.
-  CBS 11/18, coordination 35 et Java, dix replays, 21 benchmarks contrôlés ;
-  ancien garde stdout/travail en échec conservé. Les 24 restent au million,
-  360/200 états dans ce lot. Les contacts sont maintenant rafraîchis : aucun
-  départ commun positif observé, aucune réutilisation décalée introduite. Phases
-  chronologiques sous contrats substituables : 36 régressions, 20 736 phases /
-  196 608 paires, premier contact bit-à-bit, sans allocation de phase. CBS 11/18,
-  parité 35 et Java, dix replays et 21 benchmarks contrôlés. Retour à 12 :
-  168 400 contrôles, aller 719 643, mêmes routes/coûts/mémoire. Les 24 restent
-  refusés au million, 360/201 états ; aucun gain CPU annoncé.
-  Diagnostic exact sur quatre originaux : bornes de nœuds jamais retirés,
-  155 450/43 342 charges sur les 12, 167 347/227 937 sur les 24. Six cas de ledger
-  et intégrité des sources/binaires validés ; aucune économie ou vitesse prédite.
-  Évaluation différée rejetée : 24 nouveaux refus physiques sur 48 au quota
-  inchangé et mémoire supérieure sur les quatre originaux. Régression retenue
-  verte sur la production, rouge sur le candidat ; CBS 11/11 et lint ciblé.
-  Examiner les routes sans support par certificats complets noPath déjà calculés,
-  avant admission ; conserver masques, annulation/refus et quotas dont le froid 251.
-  [Cinq catégories et refus](test/benchmarks/reports/cbs-lazy-bound-rejected-20261004/README.md).
-  [Diagnostic et critères](test/benchmarks/reports/cbs-lazy-bound-profile-20261004/README.md).
-  [Phases, cinq catégories et limites](test/benchmarks/reports/cbs-chronological-contact-20261004/README.md).
-  [Cinq catégories et limites](test/benchmarks/reports/cbs-shared-probe-20261004/README.md).
-  [Diagnostic et refus](test/benchmarks/reports/cbs-mask-cache-experiment-20261004/README.md). Deux ordres d'égalité testés et rejetés :
-  même optimum fini, surcoût à 12, aucun 24 résolu ; 36 égalités exactes
-  sur le 24 aller, aucune sur le retour. [Diagnostic et contrats](test/benchmarks/reports/cbs-priority-experiments-20261004/README.md). [Mesures](test/benchmarks/reports/cbs-work-profile-20261003/README.md).
-  [Essais rejetés](test/benchmarks/reports/cbs-impact-experiments-20261003/README.md).
-  [Parcours et complétions](test/benchmarks/reports/cbs-completion-experiments-20261003/README.md).
-  [Partitions et caches](test/benchmarks/reports/cbs-cache-experiments-20261003/README.md).
-  [Oracles larges et distributions exactes](test/benchmarks/reports/cbs-wide-catalogs-20261003/README.md).
-  [Relaxation et ressources](test/benchmarks/reports/cbs-fractional-bound-20261003/README.md).
-  Les deux cas à 12 passent. La fusion des
-  branchements a été essayée puis rejetée, sans intégration.
-  [Scènes, résultats et prototype](test/benchmarks/reports/cbs-occupancy-20261002/README.md).
+  1 000 000 contrôles ; état courant 358/189 admissions, huit refus avec variantes
+  ordre/transformation/corps, sans preuve d’impossibilité. Les deux 12 arrivent
+  avec les mêmes routes/coûts et moins de mémoire. Mesurer le réemploi des
+  certificats complets perdu par les raccourcis agrégés, avant tout stockage
+  ou sondage supplémentaire ; conserver les quotas dont le froid 251, annulation
+  et absence de publication partielle. [Critères et sources](docs/cbs_scalability.md).
+  Les essais différés, d’impact, parcours/complétions, partitions, caches,
+  relaxation fractionnaire et égalités ont été rejetés ; leurs anciens résultats
+  ne sont pas des passes du code courant. [Refus différés](test/benchmarks/reports/cbs-lazy-bound-rejected-20261004/README.md),
+  [parcours/complétions](test/benchmarks/reports/cbs-completion-experiments-20261003/README.md),
+  [partitions/caches](test/benchmarks/reports/cbs-cache-experiments-20261003/README.md),
+  [oracles larges](test/benchmarks/reports/cbs-wide-catalogs-20261003/README.md),
+  [relaxation](test/benchmarks/reports/cbs-fractional-bound-20261003/README.md),
+  [égalités](test/benchmarks/reports/cbs-priority-experiments-20261004/README.md).
 - [ ] Résoudre les neuf blocages locaux Ground : passage (23–25/64 arrivées),
   contournement du vide (0/64) et flux opposés (0/64), chacun dans trois ordres.
   Les matrices originale et transformée restent à 18/27. Elles isolent

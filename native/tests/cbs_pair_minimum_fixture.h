@@ -17,11 +17,12 @@ using namespace rgn;
 using namespace rgn::coordination_detail;
 struct Memory : std::pmr::memory_resource {
     std::size_t live{}, peak{}, allocations{};
+    std::size_t maximum{std::numeric_limits<std::size_t>::max()};
     bool fail{};
 
 private:
     void* do_allocate(std::size_t bytes, std::size_t alignment) override {
-        if (fail)
+        if (fail || bytes > maximum - live)
             throw std::bad_alloc{};
         auto* p = std::pmr::new_delete_resource()->allocate(bytes, alignment);
         live += bytes;
@@ -61,6 +62,7 @@ struct OriginalSlot {
 };
 inline void coldProbeAndScalarReuse() {
     Memory memory;
+    memory.maximum = 64;
     std::size_t calls{}, firstCalls{}, calculated{}, ordinaryCalls{};
     Context context{1, Work{&calls}};
     CbsPairEstimateSlots storage(&memory);
@@ -97,7 +99,8 @@ inline void coldProbeAndScalarReuse() {
         || calculated != 1 || ordinaryCalls != 1)
         throw std::runtime_error(
             "stricter minimum must reuse scalar and charge the next real read");
-    if (memory.peak != sizeof(OriginalSlot) || memory.allocations != 1)
+    if (memory.peak != CbsPairEstimateSlots::entryBytes || memory.allocations != 1
+        || memory.peak > 64)
         throw std::runtime_error("cold minimum must not add retained storage");
 }
 inline void verify() {
@@ -207,7 +210,8 @@ inline void verify() {
                                 }
                             }
                         }
-            if (memory.peak != capacity * sizeof(OriginalSlot) || memory.allocations != 1)
+            if (memory.peak != capacity * CbsPairEstimateSlots::entryBytes
+                || CbsPairEstimateSlots::entryBytes > 64 || memory.allocations != 1)
                 throw std::runtime_error("shared slot pool grew");
         }
         if (memory.live)
@@ -247,6 +251,7 @@ inline void verify() {
     std::cout << "queries=" << checked << " exact_impacts=" << exact
               << " cutoff_certificates=" << cutoff << " no_path=" << empty
               << " old_slot_bytes=" << sizeof(OriginalSlot)
+              << " current_slot_bytes=" << CbsPairEstimateSlots::entryBytes
               << "; shared mask certificate/storage contract passed\n";
 }
 

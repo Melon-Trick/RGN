@@ -21,7 +21,8 @@
 
 namespace rgn::coordination_detail {
 using CbsOption = motion_detail::ReservationDepartureOption;
-// Constraints belong to the selected domain; the search only compares immutable keys.
+// Constraints belong to the selected domain; the search only compares immutable
+// keys.
 template <class State>
 struct CbsSearchNode {
     explicit CbsSearchNode(std::pmr::memory_resource* memory)
@@ -46,8 +47,9 @@ struct CbsBranches {
         status = CbsBranchStatus::children;
     }
 };
-// Borrowed services share geometry, option ordering, objective and accounting. No domain state
-// or domain selection belongs here. Callback types avoid unaccounted std::function allocations.
+// Borrowed services share geometry, option ordering, objective and accounting.
+// No domain state or domain selection belongs here. Callback types avoid
+// unaccounted std::function allocations.
 template <CbsDepartureOracle Earliest,
           CbsPairConflictOracle Conflict,
           CbsArrivalObjective Cost,
@@ -88,18 +90,22 @@ struct CbsSearchContext {
         }
     }
 };
-// The domain's lowerBound is deterministic for State+options, admissible, and equals
-// the actual cost on conflict-free leaves. Splits are disjoint exhaustive subsets
-// of the parent's feasible set; restartGeneral starts a fresh domain instead.
-// Search may inherit an admissible ancestor floor before insertion. Such priorities
-// can differ by path, but canonical State+options still have the same descendants.
-// Retaining one representative preserves their feasible leaves; admissible immutable
-// priorities and exact goal costs permit stopping at the first goal without reopening.
+// The domain prepares only unadmitted nodes and may strictly shrink route masks
+// using complete exclusion proofs. Unknown evidence keeps every possible route.
+// Keys/options are frozen on admission; preparation preserves all feasible
+// leaves, returns an admissible estimate, and equals the actual cost on
+// conflict-free leaves. Splits are disjoint exhaustive subsets of the parent's
+// feasible set; restartGeneral starts a fresh domain instead. Search may
+// inherit an admissible ancestor floor before insertion. Such priorities can
+// differ by path, but canonical State+options still have the same descendants.
+// Retaining one representative preserves their feasible leaves; admissible
+// immutable priorities and exact goal costs permit stopping at the first goal
+// without reopening.
 template <class Domain, class Context>
 concept ReservationCbsDomain =
     requires(Domain& domain, Context& context, CbsSearchNode<typename Domain::State>& node) {
         { domain.initialize(context, node) } -> std::same_as<void>;
-        { domain.lowerBound(context, node) } -> std::same_as<std::optional<double>>;
+        { domain.prepare(context, node) } -> std::same_as<std::optional<double>>;
         {
             domain.split(context, node, std::size_t{}, std::size_t{})
         } -> std::same_as<CbsBranches<CbsSearchNode<typename Domain::State>>>;
@@ -131,12 +137,13 @@ struct CbsNodeGreater {
                                               : a->serial > b->serial;
     }
 };
-// Common admission of the domain's estimate, for roots and children alike. The domain
-// owns admissibility; this boundary rejects absent, nonfinite or sub-objective estimates
-// before the frontier can retain a node. No allocation or policy selection belongs here.
+// Common admission of the domain's estimate, for roots and children alike. The
+// domain owns admissibility; this boundary rejects absent, nonfinite or
+// sub-objective estimates before the frontier can retain a node. No allocation
+// or policy selection belongs here.
 template <class Context, class Domain, class Node>
 bool assignCbsLowerBound(Context& context, Domain& domain, Node& node) {
-    const auto bound = domain.lowerBound(context, node);
+    const auto bound = domain.prepare(context, node);
     if (!bound)
         return false;
     if (!std::isfinite(*bound) || *bound < node.cost)
@@ -144,8 +151,9 @@ bool assignCbsLowerBound(Context& context, Domain& domain, Node& node) {
     node.lowerBound = *bound;
     return true;
 }
-// The single best-first loop owns admission, deduplication, tie ordering and result selection.
-// Both domains provide lower-bound optima and disjoint exhaustive conflict partitions.
+// The single best-first loop owns admission, deduplication, tie ordering and
+// result selection. Both domains provide lower-bound optima and disjoint
+// exhaustive conflict partitions.
 template <class Context, class Domain, class Selector>
     requires ReservationCbsDomain<Domain, Context>
              && ReservationCbsConflictSelector<Selector, Context>

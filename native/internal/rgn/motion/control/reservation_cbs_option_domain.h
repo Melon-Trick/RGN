@@ -4,8 +4,9 @@
 #include <compare>
 #include <cstdint>
 namespace rgn::coordination_detail {
-// Finite route/departure catalog: each fixed equality removes one dimension. The other branch
-// retains the whole strictly greater option tail. Both branches preserve the common objective.
+// Finite route/departure catalog: each fixed equality removes one dimension.
+// The other branch retains the whole strictly greater option tail. Both
+// branches preserve the common objective.
 class ReservationCbsOptionDomain {
 public:
     struct State {
@@ -15,7 +16,7 @@ public:
     };
     using Node = CbsSearchNode<State>;
     template <class Context>
-    std::optional<double> lowerBound(Context&, const Node& node) const {
+    std::optional<double> prepare(Context&, const Node& node) const {
         return node.cost;
     }
     template <class Context>

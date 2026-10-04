@@ -61,13 +61,13 @@ makeCatalogQuotaWorld(const Factory& factory, float scale, bool turn, bool rever
 template <CatalogQuotaForecastFactory Factory>
 void catalogQuota(const Factory& factory) {
     using namespace rgn;
-    // Root plus one feasible child is sufficient. The fixed head-on alternative
-    // has no solution and must not consume the public admission credit first.
+    // Complete support preparation now resolves this catalog at the root even
+    // with a single admission. Preserve the original two/three-credit cases too.
     for (float scale : {.5F, 1.F, 2.F})
         for (bool turn : {false, true})
             for (bool reverse : {false, true})
                 for (float radius : {.1F, .2F})
-                    for (std::size_t cap : {2U, 3U}) {
+                    for (std::size_t cap : {1U, 2U, 3U}) {
                         const auto world =
                             makeCatalogQuotaWorld(factory, scale, turn, reverse, radius);
                         const std::array<NavigationPreparedReservationCatalog, 2> agents{
@@ -89,7 +89,9 @@ void catalogQuota(const Factory& factory) {
                         const auto preview =
                             previewCbsReservationCatalog(*world.table, agents, recovery, limits);
                         if (preview.recovery.status != PathStatus::success
-                            || preview.metrics.highLevelAdmissions != 2
+                            || preview.metrics.highLevelAdmissions == 0
+                            || preview.metrics.highLevelAdmissions > cap
+                            || preview.metrics.highLevelAdmissions > 2
                             || preview.metrics.totalArrivalSeconds != 6
                             || preview.selectedRoutes
                                    != std::vector<std::size_t>{reverse ? 0U : 1U,

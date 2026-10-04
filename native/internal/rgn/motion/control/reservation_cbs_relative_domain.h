@@ -1,4 +1,6 @@
 #pragma once
+#include <rgn/motion/control/cbs/complete_route_support.h>
+#include <rgn/motion/control/cbs/route_support_normalization.h>
 #include <rgn/motion/control/cbs/shared_probe_route_pair_minimum.h>
 #include <rgn/motion/control/reservation_cbs_search.h>
 #include <rgn/motion/control/reservation_delay_bands.h>
@@ -13,16 +15,18 @@
 #include <memory>
 
 namespace rgn::coordination_detail {
-// Route partitions are disjoint. Difference constraints are introduced only after both
-// participating route identities are fixed, so their physical trajectories never change.
+// Route partitions are disjoint. Difference constraints are introduced only
+// after both participating route identities are fixed, so their physical
+// trajectories never change.
 class ReservationCbsRelativeDomain {
 public:
     struct State {
         using Bounds = std::pmr::vector<ReservationDelayBands::Bound>;
         explicit State(std::pmr::memory_resource* memory) : routes(memory) {}
         std::pmr::vector<std::uint64_t> routes;
-        // Route partitions share their unchanged matrix. A temporal branch publishes
-        // a new immutable matrix only after constraint closure has succeeded.
+        // Route partitions share their unchanged matrix. A temporal branch
+        // publishes a new immutable matrix only after constraint closure has
+        // succeeded.
         std::shared_ptr<const Bounds> bounds;
         auto operator<=>(const State& other) const {
             if (const auto order = routes <=> other.routes; order != 0)
@@ -40,17 +44,23 @@ public:
                                  std::size_t maximum,
                                  std::pmr::memory_resource* memory)
         : agents_(agents), bands_(agents.size(), maximum, memory), pairCosts_(maximum, memory) {}
+    // Only unadmitted mutable nodes are normalized. Each pass strictly removes
+    // routes; recompute the matching from the new unary objective before reuse.
     template <class Context>
-    std::optional<double> lowerBound(Context& context, const Node& node) {
-        // Stronger pair estimates can change a greedy matching and weaken its sum.
-        // Keep the original matching bound as a floor, then refine propagated departures.
-        const auto original = matchingBound(context, node, false);
-        if (!original)
-            return std::nullopt;
-        if (std::ranges::none_of(node.options, [](const auto& option) { return option.tick != 0; }))
-            return original;
-        const auto refined = matchingBound(context, node, true);
-        return refined ? std::optional<double>{std::max(*original, *refined)} : std::nullopt;
+    std::optional<double> prepare(Context& context, Node& node) {
+        for (;;) {
+            bool changed = false;
+            const auto original = matchingBound(context, node, false, changed);
+            if (!original)
+                return std::nullopt;
+            if (changed)
+                continue;
+            if (std::ranges::none_of(node.options,
+                                     [](const auto& option) { return option.tick != 0; }))
+                return original;
+            const auto refined = matchingBound(context, node, true, changed);
+            return refined ? std::optional<double>{std::max(*original, *refined)} : std::nullopt;
+        }
     }
     template <class Context>
     void initialize(Context& context, Node& node) const {
@@ -134,7 +144,8 @@ public:
 
 private:
     template <class Context>
-    std::optional<double> matchingBound(Context& context, const Node& node, bool propagated) {
+    std::optional<double>
+    matchingBound(Context& context, Node& node, bool propagated, bool& changed) {
         std::pmr::vector<bool> used(context.count, false, context.memory);
         double bound = node.cost;
         for (std::size_t a = 0; a < context.count; ++a) {
@@ -146,9 +157,12 @@ private:
                     continue;
                 const double current =
                     context.cost(a, node.options[a]) + context.cost(b, node.options[b]);
-                const auto pair = minimumPairCost(context, node, a, b, current, propagated);
+                const auto pair =
+                    minimumPairCost(context, node, a, b, current, propagated, changed);
                 if (!pair)
                     return std::nullopt;
+                if (changed)
+                    return node.cost;
                 if (*pair > current) {
                     bound += *pair - current;
                     if (!std::isfinite(bound))
@@ -163,11 +177,12 @@ private:
     }
     template <class Context>
     std::optional<double> minimumPairCost(Context& context,
-                                          const Node& node,
+                                          Node& node,
                                           std::size_t a,
                                           std::size_t b,
                                           double current,
-                                          bool propagated) {
+                                          bool propagated,
+                                          bool& changed) {
         const CbsRoutePairQuery query{
             a,
             b,
@@ -177,14 +192,23 @@ private:
                                                                           : 0,
             propagated && std::has_single_bit(node.constraints.routes[b]) ? node.options[b].tick
                                                                           : 0};
+        CbsCompleteRouteSupport support;
+        static_assert(CbsCompleteRouteSupportStrategy<decltype(support)>);
         const auto oracle = [&](CbsOption first, CbsOption second, double ceiling) {
-            return pairCosts_.estimate(context, a, b, first, second, ceiling);
+            const auto value = pairCosts_.certificate(context, a, b, first, second, ceiling);
+            if (!propagated)
+                support.record(first, second, value);
+            return value.cost;
         };
         const auto firstOracle = [&](CbsOption first,
                                      CbsOption second,
                                      double ceiling,
                                      std::optional<CbsPairEstimate> cached) {
-            return pairCosts_.estimateAfterProbe(context, a, b, first, second, ceiling, cached);
+            const auto value =
+                pairCosts_.estimateAfterProbe(context, a, b, first, second, ceiling, cached);
+            if (!propagated)
+                support.record(first, second, value);
+            return value;
         };
         const CbsSharedProbeRoutePairMinimum strategy;
         static_assert(CbsRoutePairMinimumStrategy<decltype(strategy),
@@ -192,13 +216,25 @@ private:
                                                   CbsPairEstimateSlots,
                                                   decltype(oracle),
                                                   decltype(firstOracle)>);
-        return strategy(context, query, current, pairCosts_.cacheSlots(), oracle, firstOracle);
+        const auto value =
+            strategy(context, query, current, pairCosts_.cacheSlots(), oracle, firstOracle);
+        if (!value || propagated)
+            return value;
+        const auto reduced = support.reduce(query.firstRoutes, query.secondRoutes);
+        const CbsRouteSupportNormalization normalize;
+        static_assert(CbsRouteSupportNormalizer<decltype(normalize), Context, Node>);
+        const auto status = normalize(context, node, a, b, reduced);
+        if (status == CbsRouteNormalizationStatus::infeasible)
+            return std::nullopt;
+        changed = status == CbsRouteNormalizationStatus::changed;
+        return value;
     }
     template <class Context>
     CbsBranches<Node> partition(Context& context, const Node& node, std::size_t agent) const {
         CbsBranches<Node> result;
         const auto chosen = std::uint64_t{1} << node.options[agent].route;
-        // Fixing the already minimal route preserves the parent's lower bound exactly.
+        // Fixing the already minimal route preserves the parent's lower bound
+        // exactly.
         auto fixed = context.clone(node);
         fixed->constraints.routes[agent] = chosen;
         context.assignCost(*fixed);
@@ -206,21 +242,7 @@ private:
         auto alternative = context.clone(node);
         auto& mask = alternative->constraints.routes[agent];
         mask &= ~chosen;
-        std::optional<CbsOption> best;
-        double bestCost{};
-        for (auto remaining = mask; remaining; remaining &= remaining - 1) {
-            context.expand();
-            const auto route = static_cast<std::size_t>(std::countr_zero(remaining));
-            const auto option = context.earliest(
-                agent, std::nullopt, std::span<const CbsFixedOccupancy>{}, std::nullopt, route);
-            if (!option)
-                continue;
-            const double cost = context.cost(agent, *option);
-            if (!best || cost < bestCost || (cost == bestCost && *option < *best)) {
-                best = option;
-                bestCost = cost;
-            }
-        }
+        const auto best = cbsRouteMaskDeparture(context, agent, mask);
         if (best) {
             alternative->options[agent] = *best;
             context.assignCost(*alternative);

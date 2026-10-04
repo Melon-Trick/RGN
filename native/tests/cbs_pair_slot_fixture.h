@@ -13,7 +13,53 @@ namespace cbs_test::pair_slot {
 using namespace rgn::coordination_detail;
 static_assert(!std::is_copy_constructible_v<CbsPairEstimateSlots>);
 static_assert(!std::is_move_constructible_v<CbsPairEstimateSlots>);
+inline void storedValueBits() {
+    const std::array<std::optional<double>, 8> values{
+        std::nullopt,
+        0.,
+        -0.,
+        std::numeric_limits<double>::denorm_min(),
+        std::numeric_limits<double>::max(),
+        std::numeric_limits<double>::infinity(),
+        std::bit_cast<double>(std::uint64_t{0x7ff8000000000042}),
+        std::bit_cast<double>(std::uint64_t{0xfff8000000000053})};
+    const auto matches =
+        [](std::optional<CbsPairEstimate> observed, std::optional<double> expected, bool exact) {
+            return observed && observed->exact == exact
+                   && observed->cost.has_value() == expected.has_value()
+                   && (!expected
+                       || std::bit_cast<std::uint64_t>(*observed->cost)
+                              == std::bit_cast<std::uint64_t>(*expected));
+        };
+    CbsPairEstimateSlots storage(std::pmr::new_delete_resource());
+    const CbsPairEstimateKey key{0, 1, 3, 1, 0, std::numeric_limits<std::uint64_t>::max()};
+    const auto first = CbsPairSlotEncoding::firstScalar(CbsPairSlotEncoding::compact(key));
+    std::size_t calls{};
+    const auto expand = [&] { ++calls; };
+    for (auto aggregate : values)
+        for (auto scalar : values)
+            for (bool aggregateExact : {false, true})
+                for (bool scalarExact : {false, true}) {
+                    static_cast<void>(storage.probe(key, first, 0, 1, expand));
+                    storage.rememberMinimum(
+                        key, 0, {aggregate, aggregateExact}, {scalar, scalarExact});
+                    const auto copy = storage.probe(key, first, 0, 1, expand);
+                    if (!matches(copy.minimum, aggregate, aggregateExact)
+                        || !matches(copy.scalar, scalar, scalarExact))
+                        throw std::runtime_error("compact certificate payload or presence lost");
+                    storage.remember(
+                        first, CbsPairEstimateKind::route, 0, {aggregate, aggregateExact});
+                    if (!matches(storage.lookup(first, CbsPairEstimateKind::route, 0, 1, expand),
+                                 aggregate,
+                                 aggregateExact)
+                        || !matches(copy.minimum, aggregate, aggregateExact))
+                        throw std::runtime_error("compact scalar or retained value copy lost");
+                }
+    if (calls != 3 * values.size() * values.size() * 4)
+        throw std::runtime_error("compact values changed the charged read contract");
+}
 inline void verify() {
+    storedValueBits();
     std::size_t checked{}, calls{};
     const auto expand = [&] { ++calls; };
     CbsPairEstimateSlots storage(std::pmr::new_delete_resource());
