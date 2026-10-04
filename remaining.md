@@ -104,7 +104,8 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   64 cas de substitution/refus, CBS 11/18, coordination 35/Java/publication,
   dix scènes et 21 comparatifs contrôlés ; huit catalogues physiques mesurés,
   comptes exacts et contrôle stable, aucun gain CPU revendiqué. Pics Studio exacts.
-  Le kernel départ 38 et l’audit global restent ouverts.
+  Le kernel départ 38 de ce lot est ensuite séparé et corrigé ci-dessous ;
+  l’audit global reste ouvert.
   [Cinq catégories et limites](test/benchmarks/reports/cbs-pair-bound-contracts-20261004/README.md).
 - [x] Sélectionner les adresses des minima sur masque complet sous contrat,
   politiques distinctes et kernel de hash partagé ; une lecture payée/primée,
@@ -122,6 +123,15 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   passent. Contrôles des 12 −2,02 %/−2,99 %, dix pics en baisse, aucun gain CPU.
   Essai à 4 096 slots conservé et rejeté pour huit pics en hausse.
   [Cinq catégories et limites](test/benchmarks/reports/cbs-overlap-compact-20261004/README.md).
+- [x] Séparer graine conservatrice, recherche par route et parcours du catalogue
+  sous contrats statiques, composition canonique et objectif/repos partagés.
+  Corriger le premier départ à arrivée égale sous horloge grossière : graine
+  rapide conditionnée par la précision, sinon scan paresseux payé depuis zéro.
+  18 432 substitutions/optima, 1 920 optima rouge/vert, 3 780 couvertures,
+  limites numériques, refus et préfixes historiques ; CBS 11/18, coordination
+  35/Java/publication, dix replays exacts, 21+8 comparatifs contrôlés passent.
+  Les huit 24 restent au quota ; audit global ouvert, aucune hausse de limites.
+  [Cinq catégories et correction](test/benchmarks/reports/cbs-departure-tick-safe-20261004/README.md).
 - [ ] Résoudre les deux catalogues CBS Volume à 24 agents refusés à
   1 000 000 contrôles ; état courant 371/198 admissions, huit refus avec variantes
   ordre/transformation/corps, sans preuve d’impossibilité. Les deux 12 arrivent
@@ -150,8 +160,8 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   fenêtre commune intégrée avec cache privé compact dans le lot ci-dessus.
   Charges exactes courantes : comparaison/descentes 278 967/446 339,
   27,90 %/44,63 %, dix replays exacts et 50 ledgers d’admission/isolation.
-  Séparer le premier tick conservateur sous contrat pur partagé, conserver
-  énumération/ordre/charges ; garder froid historique 251, annulation
+  Premier tick séparé et précision corrigée dans le lot ci-dessus ; poursuivre
+  contact/contraintes sous contrat, garder froid actuel 242 (historique 251), annulation
   et absence de publication partielle. [Diagnostic et trois catégories](test/benchmarks/reports/cbs-support-shortcuts-20261004/README.md).
   [Subdivision rejetée et quatre catégories](test/benchmarks/reports/cbs-temporal-split-rejected-20261004/README.md).
   [Charges actuelles et cinq catégories](test/benchmarks/reports/cbs-post-overlap-work-profile-20261004/README.md).

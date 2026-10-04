@@ -20,6 +20,7 @@
 #include "cbs_conflict_selection_fixture.h"
 #include "cbs_contact_phase_fixture.h"
 #include "cbs_departure_fixture.h"
+#include "cbs_departure_search_fixture.h"
 #include "cbs_fixed_endpoints_fixture.h"
 #include "cbs_full_mask_probe_fixture.h"
 #include "cbs_inherited_bound_fixture.h"
@@ -362,6 +363,7 @@ int main() {
         cbs_test::departureWaitCapabilities();
         cbs_test::departureFiniteContracts();
         cbs_test::departureChargesAndControl();
+        cbs_test::departure_search::verify();
         cbs_test::searchWorkAdmission();
         cbs_test::searchWorkOwnership();
         cbs_test::searchArrivalObjective();

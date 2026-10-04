@@ -1,0 +1,186 @@
+{
+  "measured": {
+    "before_tick": 8191,
+    "after_tick": 8184,
+    "before_work": 1,
+    "after_work": 8185
+  },
+  "rows": [
+    {
+      "tick": "8176",
+      "arrival_delta": "1022",
+      "threshold_delta": "1024"
+    },
+    {
+      "tick": "8177",
+      "arrival_delta": "1022",
+      "threshold_delta": "1024"
+    },
+    {
+      "tick": "8178",
+      "arrival_delta": "1022",
+      "threshold_delta": "1024"
+    },
+    {
+      "tick": "8179",
+      "arrival_delta": "1022",
+      "threshold_delta": "1024"
+    },
+    {
+      "tick": "8180",
+      "arrival_delta": "1022",
+      "threshold_delta": "1024"
+    },
+    {
+      "tick": "8181",
+      "arrival_delta": "1022",
+      "threshold_delta": "1024"
+    },
+    {
+      "tick": "8182",
+      "arrival_delta": "1022",
+      "threshold_delta": "1024"
+    },
+    {
+      "tick": "8183",
+      "arrival_delta": "1022",
+      "threshold_delta": "1024"
+    },
+    {
+      "tick": "8184",
+      "arrival_delta": "1024",
+      "threshold_delta": "1024"
+    },
+    {
+      "tick": "8185",
+      "arrival_delta": "1024",
+      "threshold_delta": "1024"
+    },
+    {
+      "tick": "8186",
+      "arrival_delta": "1024",
+      "threshold_delta": "1024"
+    },
+    {
+      "tick": "8187",
+      "arrival_delta": "1024",
+      "threshold_delta": "1024"
+    },
+    {
+      "tick": "8188",
+      "arrival_delta": "1024",
+      "threshold_delta": "1024"
+    },
+    {
+      "tick": "8189",
+      "arrival_delta": "1024",
+      "threshold_delta": "1024"
+    },
+    {
+      "tick": "8190",
+      "arrival_delta": "1024",
+      "threshold_delta": "1024"
+    },
+    {
+      "tick": "8191",
+      "arrival_delta": "1024",
+      "threshold_delta": "1024"
+    },
+    {
+      "tick": "8192",
+      "arrival_delta": "1024",
+      "threshold_delta": "1024"
+    },
+    {
+      "tick": "8193",
+      "arrival_delta": "1024",
+      "threshold_delta": "1024"
+    },
+    {
+      "tick": "8194",
+      "arrival_delta": "1024",
+      "threshold_delta": "1024"
+    },
+    {
+      "tick": "8195",
+      "arrival_delta": "1024",
+      "threshold_delta": "1024"
+    },
+    {
+      "tick": "8196",
+      "arrival_delta": "1024",
+      "threshold_delta": "1024"
+    },
+    {
+      "tick": "8197",
+      "arrival_delta": "1024",
+      "threshold_delta": "1024"
+    },
+    {
+      "tick": "8198",
+      "arrival_delta": "1024",
+      "threshold_delta": "1024"
+    },
+    {
+      "tick": "8199",
+      "arrival_delta": "1024",
+      "threshold_delta": "1024"
+    },
+    {
+      "tick": "8200",
+      "arrival_delta": "1024",
+      "threshold_delta": "1024"
+    },
+    {
+      "tick": "8201",
+      "arrival_delta": "1026",
+      "threshold_delta": "1024"
+    },
+    {
+      "tick": "8202",
+      "arrival_delta": "1026",
+      "threshold_delta": "1024"
+    },
+    {
+      "tick": "8203",
+      "arrival_delta": "1026",
+      "threshold_delta": "1024"
+    },
+    {
+      "tick": "8204",
+      "arrival_delta": "1026",
+      "threshold_delta": "1024"
+    },
+    {
+      "tick": "8205",
+      "arrival_delta": "1026",
+      "threshold_delta": "1024"
+    },
+    {
+      "tick": "8206",
+      "arrival_delta": "1026",
+      "threshold_delta": "1024"
+    },
+    {
+      "tick": "8207",
+      "arrival_delta": "1026",
+      "threshold_delta": "1024"
+    },
+    {
+      "tick": "8208",
+      "arrival_delta": "1026",
+      "threshold_delta": "1024"
+    }
+  ],
+  "base_seconds": 1e+16,
+  "quantum_seconds": 0.125,
+  "selected_route": 1,
+  "excluded_option": {
+    "route": 0,
+    "tick": 8192
+  },
+  "cap": 8192,
+  "equal_arrival_delta": 1024,
+  "fallback_is_paid": true,
+  "global_performance_claim": false
+}
