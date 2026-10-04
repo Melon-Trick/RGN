@@ -268,7 +268,18 @@ physiques ; ce n'est pas un simple changement de sélection.
     CBS11/lint2 passent, production identique et anciennes preuves rattachées
     par identité, pas de nouvelle qualification globale.
     [Cinq catégories et capacités](../test/benchmarks/reports/cbs-negative-block-rejected-20261004/README.md).
-    Prochaine action : Mesurer les recherches et réutilisations du cache de bandes, puis comparer une recherche indexée sous contrat, avec comparaisons/déplacements payés et PMR conservé.
+    Mesures actuelles sous ports d’observation injectés : dix profils de bandes
+    et quatre attributions complètes, tous les champs non temporels exacts.
+    Lectures de bandes ≤0,233 % du quota sur les huit cas à24 ; indexation
+    écartée à ce stade. Géométrie/descentes24 :278 967/446 339 contrôles ;
+    fermeture/propagation :193 536/120 960. Admission originale déléguée,
+    compteurs sans allocation et I/O après verrou, aucun singleton ; contrats,
+    overflow explicite, ownership et lint4 passent. Production inchangée,
+    aucun gain CPU/mémoire totale ni qualification globale.
+    [Cinq catégories et mesures](../test/benchmarks/reports/cbs-injected-profiles-20261004/README.md).
+    Prochaine action : comparer une fermeture sous contrat omettant les
+    diagonales garanties nulles d’un parent fermé, puis vérifier matrices
+    int64, contrôles payés, PMR et consommateurs historiques avant intégration.
     Garder les limites physiques et seuils ; froid historique 251 puis 242
     dans le lot réduction/compaction, sans changement de quotas.
     [Mesures et trois catégories](../test/benchmarks/reports/cbs-support-shortcuts-20261004/README.md).

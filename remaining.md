@@ -217,7 +217,9 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   CBS11 et lint2 passent, production bit-identique. Les anciennes campagnes
   Recast18/coordination35/Java/Studio10/benchmarks20/21 restent datées, rattachées
   par identité.
-  Mesurer les recherches et réutilisations du cache de bandes, puis comparer une recherche indexée sous contrat, avec comparaisons/déplacements payés et PMR conservé.
+  Mesures injectées hors main : dix profils de bandes et quatre attributions complètes, tous les champs non temporels exacts. Cache maximal 52 bandes, lectures ≤0,233 % du quota sur les huit24 : indexation écartée à ce stade. Géométrie+descentes24 aller/retour : 278 967/446 339 contrôles ; fermeture+propagation : 193 536/120 960. Contrats observés : deux politiques physiques chacune216/20 952/198 préfixes avec trace exacte,24 admissions/120 paires d’appels, isolation des propriétaires et overflow explicite. Ports injectés/noexcept, I/O après verrou, aucun singleton ; lint strict4 passe, exécutables instrumentés identiques après revue. Production native/runner et20 benchmarks inchangés : preuves Recast18/coordination35/Java/CBS11/timings conservées par identité, aucun nouveau run global/CPU. Le certificat négatif précédent reste rejeté ; main garde sa régression sparse. Streaming en échec/inconclusif et huit24 refusés restent ouverts.
+  Comparer une fermeture sous contrat omettant les diagonales garanties nulles d’un parent fermé : matrices int64, contrôles payés, PMR et consommateurs historiques avant intégration.
+  [Mesures injectées et cinq catégories](test/benchmarks/reports/cbs-injected-profiles-20261004/README.md).
   Garder froid actuel 242
   (historique 251), fallback complet, annulation
   et absence de publication partielle. [Diagnostic et trois catégories](test/benchmarks/reports/cbs-support-shortcuts-20261004/README.md).
