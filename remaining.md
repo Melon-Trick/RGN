@@ -109,10 +109,14 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   hausse (+2 800/+5 416/+13 088 octets), aucun 24 résolu. Aucun candidat intégré.
   Bandes mesurées sur dix replays exacts, 36 cas / 72 ledgers : 1 462/2 792
   requêtes radiales couvertes sur les originaux 24, sorties sûres 22/17, zéro
-  contradiction ; aucun gain prédit. Essayer une consultation payée et une
-  borne du départ de sortie sous contrats, repli sur le kernel radial actuel,
-  sans cache/crédit ajouté ; conserver le froid 251, annulation
+  contradiction ; aucun gain prédit. Consultation payée rejetée : 263 160
+  affectations, contrat historique et cinq consommateurs passent ; dix replays
+  fonctionnels conformes, mais contrôles des 12 en hausse et trois pics mémoire
+  augmentés de 40/1 464/5 416 octets. Aucun candidat intégré ni seuil modifié.
+  Séparer maintenant composition des coûts de paires, kernel radial et cache
+  sous contrats, sans changement de comportement ; conserver froid 251, annulation
   et absence de publication partielle. [Diagnostic et trois catégories](test/benchmarks/reports/cbs-support-shortcuts-20261004/README.md).
+  [Refus payé et quatre catégories](test/benchmarks/reports/cbs-band-reuse-rejected-20261004/README.md).
   [Mesures et trois catégories](test/benchmarks/reports/cbs-band-reuse-profile-20261004/README.md).
   [Quatre catégories et refus](test/benchmarks/reports/cbs-cached-support-rejected-20261004/README.md).
   [Critères et sources](docs/cbs_scalability.md).

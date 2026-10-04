@@ -134,10 +134,16 @@ physiques ; ce n'est pas un simple changement de sélection.
     1 462/2 792 requêtes radiales tombent dans une bande déjà certifiée, sorties
     sûres 22/17, zéro contradiction. Aucun gain CPU/mémoire/quota prédit.
     [Mesures et trois catégories](../test/benchmarks/reports/cbs-band-reuse-profile-20261004/README.md).
-    Prochaine action : essayer un port de consultation payée des bandes et une
-    borne du plus proche départ de sortie sous contrats, fallback radial partagé
-    et aucun stockage supplémentaire. Respecter identité/snapshot/fenêtre,
-    plafonds de coûts, annulation et froid 251 ; replays et gardes avant intégration.
+    Consultation payée essayée puis rejetée : 263 160 affectations indépendantes,
+    contrat historique complet et cinq consommateurs passent ; dix replays
+    fonctionnels conformes, mais les contrôles des 12 augmentent et trois pics
+    mémoire montent (+40/+1 464/+5 416 octets). Aucun 24 résolu ni candidat intégré.
+    Le coût partagé suppose une même unité positive par tick ; l'essai ne prouve
+    pas une borne générale pour des objectifs pondérés. Seuils inchangés.
+    [Refus et quatre catégories](../test/benchmarks/reports/cbs-band-reuse-rejected-20261004/README.md).
+    Prochaine action : séparer composition des coûts de paires, kernel radial et
+    mémorisation sous contrats, sans changement de comportement. Substitution,
+    anciens lots, dix replays et gardes avant intégration ; froid 251 et quotas conservés.
     [Mesures et trois catégories](../test/benchmarks/reports/cbs-support-shortcuts-20261004/README.md).
 
 Chaque stratégie sélectionnable a sa propre unité, contrat explicite et
