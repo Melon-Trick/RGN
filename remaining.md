@@ -121,11 +121,13 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   affectations, contrat historique et cinq consommateurs passent ; dix replays
   fonctionnels conformes, mais contrôles des 12 en hausse et trois pics mémoire
   augmentés de 40/1 464/5 416 octets. Aucun candidat intégré ni seuil modifié.
-  Coûts/cache séparés et validés sans changement de comportement. Mesurer
-  maintenant collisions entre scalaires et minima agrégés, certificats complets/
-  partiels recalculés sur dix scènes exactes avant nouveau stockage ou sondage ;
-  conserver froid 251, annulation
+  Coûts/cache séparés et validés sans changement de comportement. Diagnostic sur
+  dix scènes avec un observateur de cache réel, 32 cas / 64 ledgers : 70/44
+  misses après minima complets déjà publiés sur les originaux 24, aucun gain
+  prédit. Essayer une adresse sur masque complet, une lecture payée/primée et
+  pool inchangé ; garder quotas, complétudes et dix scènes/gardes, froid 251, annulation
   et absence de publication partielle. [Diagnostic et trois catégories](test/benchmarks/reports/cbs-support-shortcuts-20261004/README.md).
+  [Slots mesurés et trois catégories](test/benchmarks/reports/cbs-pair-slot-profile-20261004/README.md).
   [Refus payé et quatre catégories](test/benchmarks/reports/cbs-band-reuse-rejected-20261004/README.md).
   [Mesures et trois catégories](test/benchmarks/reports/cbs-band-reuse-profile-20261004/README.md).
   [Quatre catégories et refus](test/benchmarks/reports/cbs-cached-support-rejected-20261004/README.md).

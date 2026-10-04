@@ -148,9 +148,14 @@ physiques ; ce n'est pas un simple changement de sélection.
     dix scènes exactes, 21 comparatifs et huit catalogues physiques contrôlés.
     Aucun gain CPU revendiqué ; kernel départ 38 et audit global ouverts.
     [Cinq catégories courantes](../test/benchmarks/reports/cbs-pair-bound-contracts-20261004/README.md).
-    Prochaine action : mesurer collisions scalaires/minima agrégés et certificats
-    complets/partiels recalculés sur les dix scènes actuelles. Chaque lecture
-    reste payée ; aucune économie déduite du seul nombre de collisions.
+    Diagnostic courant : dix replays exacts, 32 cas sur cache réel / 64 ledgers.
+    Originaux 24 : 70/44 misses après minima complets déjà publiés ; adresses
+    partagées par certains masques au même premier scalaire, sans attribution
+    de chaque perte à cette cause ni économie prédite.
+    [Mesures et trois catégories](../test/benchmarks/reports/cbs-pair-slot-profile-20261004/README.md).
+    Prochaine action : essayer une adresse sur masque complet, une seule lecture
+    payée/primée et le même pool. Vérifier le surcoût possible des scalaires
+    éloignés, froid 251, complétudes, quotas et dix scènes/gardes avant intégration.
     [Mesures et trois catégories](../test/benchmarks/reports/cbs-support-shortcuts-20261004/README.md).
 
 Chaque stratégie sélectionnable a sa propre unité, contrat explicite et
