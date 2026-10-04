@@ -110,8 +110,8 @@ simulées**, avec des arrêts. Ces ensembles mesurent des propriétés différen
 [Dernières preuves](../test/benchmarks/reports/cbs-occupancy-20261002/README.md).
 
 Priorité de travail : PLAN-001 un chantier à la fois, seul ; architecture
-appliquée dans chaque lot. État au 4 octobre : Masques privés CBS sous contrat intégrés : cardinalité capturée dans la boucle existante, octet jusqu’à huit routes puis fallback uint64 complet, mutations/ordre et calculs natifs partagés. 510 masques/9 840 sous-ensembles/65 536 ordres,323 cas de domaine/156 préfixes,64 identités,24 normalisations et cinq plafonds mémoire rouge/vert. CBS11/Recast18/coordination35/Java/publication, cinq anciens consommateurs, lint main3/trial2 et dix Studio passent. Tous les champs hors timing/scratch exacts ; les dix pics baissent4 480–93 968 octets, masques192→24 octets à24 agents. Huit catalogues/navigation-engine contrôlés passent, aucun gain CPU revendiqué ;20/21 absolus avec streaming inchangé en échec/inconclusif. Sources et .a/runner intégrés identiques au prototype qualifié ; huit24 encore refusés au million. Fermeture sans diagonales précédente reste rejetée au garde mémoire, aucun code de cet essai intégré. Mesurer les opérations de fermeture/propagation réellement utiles et les réutilisations de matrices sous contrat ; retenir seulement une variante qui améliore le travail sans augmenter le scratch courant.
-[Cinq catégories et limites](../test/benchmarks/reports/cbs-route-mask-storage-20261004/README.md).
+appliquée dans chaque lot. État au 4 octobre : Profil matriciel isolé sur266ccd31 : deux substitutions chacune2 520 cas/27 240 préfixes, oracle Floyd et matrices partielles exacts ; propagation540 cas/7 560 préfixes,35 grilles incompatibles refusées au quota. Cinq anciens consommateurs et CBS11 reconstruits passent ; dix Studio reproduisent exactement routes/états/travail/scratch et diagnostics. 1 303 relèvements physiques exacts, aucun saut ni admission redondante observés sur ces scènes. Port emprunté noexcept, compteurs locaux sans allocation, helpers diagnostiques séparés ; split13/fermeture8/propagation19, lint strict3 passe et figure inspectée. Bibliothèque/runner de production bit-identiques ; Recast18/coordination35/Java et timings restent les preuves datées du lot des masques, pas une nouvelle qualification globale. Les masques192→24 octets et leurs gains scratch sont conservés ; fermeture sans diagonales reste rejetée, huit24 refusés et streaming en échec/inconclusif ouverts. Stockage Linux persistant après disparition de /tmp, résultats finaux archivés ; aucun code expérimental intégré ni gain CPU/mémoire totale annoncé. Comparer sous contrat une propagation de matrice fermée terminant après une passe uniquement si tous les relèvements physiques sont exacts ; conserver le kernel original pour les sauts/refus, puis appliquer les gardes de scratch courant et les consommateurs historiques.
+[Profil matriciel et cinq catégories](../test/benchmarks/reports/cbs-matrix-profile-20261004/README.md).
 La référence b89937cf et ses 333/183 états en introduction sont historiques,
 pas les compteurs actuels. La qualification courante couvre les scopes retenus,
 sans nouveau rejeu global ni qualification des horloges Windows ARM64.
@@ -171,12 +171,17 @@ python tools/editor/headless.py --all
 
 ## Valider sans reconstruire tout le projet
 
-La copie WSL du 3 octobre est `/tmp/rgn-validation-20261003`, build Clang 22
-Release `build/Linux/clang-dev`, source `c738208c`. Un cache local ignoré
-`build/rgn-validation-20261003.tar.gz` conserve sources et build avec timestamps ;
-son hash et son inventaire vérifiés sont dans
-`build/rgn-validation-20261003-cache.json`. S'il faut le restaurer, conserver
-exactement ce chemin Linux et vérifier le HEAD/configuration avant campagne.
+La copie active restaurée le 4 octobre garde `/tmp/rgn-validation-20261003`,
+build Clang 22 Release `build/Linux/clang-dev`, source `266ccd31` ; son backing
+Linux persistant est `/home/riege/rgn-matrix-validation-20261004`.
+Recréer les liens `/tmp` avec le producteur `persist_cbs_matrix_paths.py`
+conservé dans [le rapport matriciel](../test/benchmarks/reports/cbs-matrix-profile-20261004/README.md).
+Vérifier le HEAD/configuration et les hashes avant chaque campagne ; le scope
+CBS11 restauré et les identités natives sont conservés dans ce rapport.
+Le cache historique local ignoré `build/rgn-validation-20261003.tar.gz`
+conserve la source `c738208c` et son build avec timestamps ; hash/inventaire
+dans `build/rgn-validation-20261003-cache.json`. Il permet une restauration
+rapide mais doit être synchronisé avec les sources actuelles avant qualification.
 Les rapports historiques et sorties Gradle sont exclus du cache : les preuves
 versionnées restent dans le dépôt. Les binaires de référence sont aussi retenus
 localement sous `build/rgn-cbs-reference-303b88e3` et

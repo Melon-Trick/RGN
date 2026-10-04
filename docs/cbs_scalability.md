@@ -292,8 +292,9 @@ physiques ; ce n'est pas un simple changement de sélection.
     Huit catalogues/navigation-engine contrôlés passent, aucun gain CPU ;
     20/21 absolus et huit24 refusés restent ouverts.
     [Cinq catégories et capacités](../test/benchmarks/reports/cbs-route-mask-storage-20261004/README.md).
-    Prochaine action : mesurer fermeture/propagation utiles et réutilisations
-    de matrices sous contrat, sans hausse du scratch courant.
+    Profil matriciel isolé sur266ccd31 : deux substitutions chacune2 520 cas/27 240 préfixes, oracle Floyd et matrices partielles exacts ; propagation540 cas/7 560 préfixes,35 grilles incompatibles refusées au quota. Cinq anciens consommateurs et CBS11 reconstruits passent ; dix Studio reproduisent exactement routes/états/travail/scratch et diagnostics. 1 303 relèvements physiques exacts, aucun saut ni admission redondante observés sur ces scènes. Port emprunté noexcept, compteurs locaux sans allocation, helpers diagnostiques séparés ; split13/fermeture8/propagation19, lint strict3 passe et figure inspectée. Bibliothèque/runner de production bit-identiques ; Recast18/coordination35/Java et timings restent les preuves datées du lot des masques, pas une nouvelle qualification globale. Les masques192→24 octets et leurs gains scratch sont conservés ; fermeture sans diagonales reste rejetée, huit24 refusés et streaming en échec/inconclusif ouverts. Stockage Linux persistant après disparition de /tmp, résultats finaux archivés ; aucun code expérimental intégré ni gain CPU/mémoire totale annoncé.
+    Prochaine action : Comparer sous contrat une propagation de matrice fermée terminant après une passe uniquement si tous les relèvements physiques sont exacts ; conserver le kernel original pour les sauts/refus, puis appliquer les gardes de scratch courant et les consommateurs historiques.
+    [Profil matriciel et cinq catégories](../test/benchmarks/reports/cbs-matrix-profile-20261004/README.md).
     Garder les limites physiques et seuils ; froid historique 251 puis 242
     dans le lot réduction/compaction, sans changement de quotas.
     [Mesures et trois catégories](../test/benchmarks/reports/cbs-support-shortcuts-20261004/README.md).
