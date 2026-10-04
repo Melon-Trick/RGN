@@ -110,8 +110,8 @@ simulées**, avec des arrêts. Ces ensembles mesurent des propriétés différen
 [Dernières preuves](../test/benchmarks/reports/cbs-occupancy-20261002/README.md).
 
 Priorité de travail : PLAN-001 un chantier à la fois, seul ; architecture
-appliquée dans chaque lot. État au 5 octobre : Profil de coût des enfants hors main : 1 542 construits/1 525 préparés ; 527/517 égalités, toutes avec options inchangées, aucun enfant observé candidat à un remplacement de trajet à coût égal. Port readonly/noexcept, no-op et rapport séparés, quatre originaux exacts sur tous les champs hors temps, deux substitutions de valeurs chacune 2 800 cas, deux observateurs chacun 16 préfixes/trois propriétaires, cinq anciens consommateurs et lint 2 passent. Source/binaires natifs 95f4fa78 identiques à 6de4268a ; preuves globales datées conservées, aucun mode/algorithme intégré. Le bypass n’est pas ajouté ; constat limité aux préfixes générés, 24 toujours au million sans arrivée, huit 24 et streaming échec/inconclusif ouverts. Évaluer une borne de couplage admissible pour les cycles de conflits, sous contrat de couverture fractionnaire distinct du matching disjoint ; partager certificats de paires, objectifs, normalisation et budgets, prouver le calcul par énumération indépendante puis appliquer les quatre gardes Studio courants.
-[Cinq catégories et limites](../test/benchmarks/reports/cbs-equal-cost-profile-20261005/README.md).
+appliquée dans chaque lot. État au 5 octobre : Primitives de coût triangulaire qualifiées hors main, sans connexion au solveur : deux substitutions chacune 1 680 cas/26 208 comparaisons de feuilles, 1 680 contrôles duaux rationnels, 22 refus numériques runtime ; 847 cas du helper technique/3 388 contrôles rationnels, compilé sans navigation. Deux unités strictes passent, gain/plancher et arrondis séparés derrière contrats ; modes non nearest et FTZ/DAZ refusés, build fast-math refusé conservé. Triangle unitaire : borne 4,75→5,249999999999992, optimum indépendant 5,75 ; gain de borne seul, aucun gain CPU/Studio. Hypothèses de minima unaires/certificats et arrondis restent à vérifier dans le vrai parcours. Profil antérieur : 517 égalités préparées, toutes avec options inchangées, aucun bypass ajouté. Source/binaires natifs 21c186fd identiques à 6de4268a, preuves globales datées conservées ; huit 24 et streaming échec/inconclusif ouverts. Composer une politique de groupes triangulaires disjoints avec un parcours partagé conservant la stratégie de paires originale ; qualifier contrôles, normalisations, ownership PMR et les quatre originaux Studio sous les gardes courants, sans recopier les oracles ni muter une clé admise.
+[Cinq catégories et limites](../test/benchmarks/reports/cbs-fractional-triangle-values-20261005/README.md).
 La référence b89937cf et ses 333/183 états en introduction sont historiques,
 pas les compteurs actuels. La qualification courante couvre les scopes retenus,
 sans nouveau rejeu global ni qualification des horloges Windows ARM64.
@@ -172,7 +172,7 @@ python tools/editor/headless.py --all
 ## Valider sans reconstruire tout le projet
 
 La copie active restaurée le 4 octobre garde `/tmp/rgn-validation-20261003`,
-build Clang 22 Release `build/Linux/clang-dev`, index privé promu à `95f4fa78` (documents seulement) après contrôle des sources matricielles
+build Clang 22 Release `build/Linux/clang-dev`, index privé promu à `21c186fd` (documents seulement) après contrôle des sources matricielles
 qualifiées dans [ce rapport](../test/benchmarks/reports/cbs-byte-bounds-20261004/README.md) ; son backing
 Linux persistant est `/home/riege/rgn-matrix-validation-20261004`.
 Recréer les liens `/tmp` avec le producteur `persist_cbs_matrix_paths.py`
@@ -185,6 +185,10 @@ Les liens du prototype de certificat ont le même backing Linux ; sources, produ
 refus sont conservés dans [son rapport](../test/benchmarks/reports/cbs-incumbent-probe-rejected-20261005/README.md). Ne pas intégrer son .a ni son runner.
 Le profil de coût égal utilise les liens `rgn-cbs-equal-cost-profile-*-20261005`,
 avec le même backing ; [producteurs/preuves](../test/benchmarks/reports/cbs-equal-cost-profile-20261005/README.md). Aucun changement de recherche livré.
+Les primitives numériques utilisent `rgn-cbs-fractional-triangle-values-20261005`
+et le même backing ; [sources/producteurs/preuves](../test/benchmarks/reports/cbs-fractional-triangle-values-20261005/README.md).
+Ces helpers sont archivés hors main, sans caller CBS : ne pas les présenter comme
+une optimisation qualifiée des catalogues Studio.
 Le cache historique local ignoré `build/rgn-validation-20261003.tar.gz`
 conserve la source `c738208c` et son build avec timestamps ; hash/inventaire
 dans `build/rgn-validation-20261003-cache.json`. Il permet une restauration

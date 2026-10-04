@@ -1,0 +1,169 @@
+{
+  "archive": {
+    "path": "evidence.zip",
+    "bytes": 105550,
+    "sha256": "23a4cd74251e0f2c6be47fea0001768b91ab42dad6a43d0e48fc42fea23ea9d6"
+  },
+  "entries": {
+    "guards.json": {
+      "bytes": 1419,
+      "sha256": "cbbc99987740efb628d1f17473634c00819739a42dd18c46948ea7bd0d120e5f"
+    },
+    "inputs/.clang-format": {
+      "bytes": 1781,
+      "sha256": "9b9d3e1e7e64335578b8125ef01b99cb8b3af8d8c7e42f39083ffb142f468889"
+    },
+    "inputs/.clang-tidy": {
+      "bytes": 2954,
+      "sha256": "e36ef082c5444454a84f60aec0254a1bc56062d6229705aaec9cf884770c0551"
+    },
+    "inputs/render_cbs_resource_deltas.py": {
+      "bytes": 2163,
+      "sha256": "2621ed760c4553bc2eb02d45942b72b7fb932b145fb2450347273886ade2c37d"
+    },
+    "producers/cbs_occupancy_guards.py": {
+      "bytes": 782,
+      "sha256": "79e1aeb2346100eb24c16eb6a898e2e03f85c98dec92684c013c8d7013eb16c1"
+    },
+    "producers/lint_cbs_fractional_triangle_values.py": {
+      "bytes": 2273,
+      "sha256": "f13eba9b25d336924c63f9fae09be6697caed47dcdc0e019220f63df0f229ddb"
+    },
+    "producers/pack_cbs_fractional_triangle_values.py": {
+      "bytes": 10684,
+      "sha256": "3f7cd2c83a0c9bfa78e5e82707c3aef16d21f7059219887f294ceb436cf6c844"
+    },
+    "producers/qualify_cbs_fractional_rounding_kernel.py": {
+      "bytes": 4403,
+      "sha256": "dd665f6800cdcf4031bbe430095924113894e5460ddaa3de641297627367a96a"
+    },
+    "producers/qualify_cbs_fractional_triangle_values.py": {
+      "bytes": 14610,
+      "sha256": "22fb712a6540d1de52c2e650c2241a7ba8d94b32940a497db2efe8bc30a59d81"
+    },
+    "producers/update_cbs_fractional_triangle_values_tracking.py": {
+      "bytes": 6056,
+      "sha256": "4c696b70d2d7edfac0c36ed9fa440eba900887bd6416116fe6b3987529fa90bc"
+    },
+    "rgn-cbs-fractional-triangle-values-20261005/bound-samples.json": {
+      "bytes": 723,
+      "sha256": "9e5e406d56b304e90d54debda1156933525e324eba8f19853ece5d3ea02382b6"
+    },
+    "rgn-cbs-fractional-triangle-values-20261005/candidate/native/internal/rgn/framework/math/nonnegative_float_bounds.h": {
+      "bytes": 2688,
+      "sha256": "fe24f34c2ca4157a00956fa024ad0e8278997e217bfb7a7e694d2dad2c4e99b9"
+    },
+    "rgn-cbs-fractional-triangle-values-20261005/candidate/native/internal/rgn/motion/control/cbs/coupling_objective_floor.h": {
+      "bytes": 1285,
+      "sha256": "afd358b99820f9b1c76e9f7ec41b9f20247b62f636ea9ffc42b3122aa43a61f7"
+    },
+    "rgn-cbs-fractional-triangle-values-20261005/candidate/native/internal/rgn/motion/control/coupling_bounds/fractional_triangle_cost.h": {
+      "bytes": 1377,
+      "sha256": "49b828d17a481025334568e66d75493a4cff89e242ef4d8fcca62fbd06d64de9"
+    },
+    "rgn-cbs-fractional-triangle-values-20261005/candidate/native/internal/rgn/motion/control/reservation_coupling_cost_contract.h": {
+      "bytes": 1262,
+      "sha256": "e13b74eba9e3072a9af3ac0d22703b9a451c9dcc597900e424496148ae22322c"
+    },
+    "rgn-cbs-fractional-triangle-values-20261005/compile.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-fractional-triangle-values-20261005/contracts.cpp": {
+      "bytes": 3514,
+      "sha256": "22ece6e63fa2f99806bf8210fb7ecfc472f80b8fb3825161e7a4f79e49d51f6b"
+    },
+    "rgn-cbs-fractional-triangle-values-20261005/foundation-compile.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-fractional-triangle-values-20261005/foundation-inputs.txt": {
+      "bytes": 29436,
+      "sha256": "60369f7b65d73fd04acfc9d5204ee5ceda68f419e14efa0e14fcbb8b52e3c649"
+    },
+    "rgn-cbs-fractional-triangle-values-20261005/foundation-output.txt": {
+      "bytes": 57694,
+      "sha256": "9250f29263c8acabefea879794282dcae2c818cc07eb2716207ac23b382b7a38"
+    },
+    "rgn-cbs-fractional-triangle-values-20261005/foundation-receipt.json": {
+      "bytes": 1169,
+      "sha256": "f0f913203b2a60aed0c4ec4317d6892edfd9c85fa16949fe13137b802a3f53fd"
+    },
+    "rgn-cbs-fractional-triangle-values-20261005/foundation-run.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-fractional-triangle-values-20261005/foundation.cpp": {
+      "bytes": 941,
+      "sha256": "86636d41649ed4d39f7cc64c81a7daea294b1c8c1fc3d0893ecc9bcf1e808f1a"
+    },
+    "rgn-cbs-fractional-triangle-values-20261005/inputs.txt": {
+      "bytes": 217739,
+      "sha256": "6bcb383c59cc226165c1b34fb6022e5eb81ced3eefe06694e9c5bdf59c6e643c"
+    },
+    "rgn-cbs-fractional-triangle-values-20261005/measurements.json": {
+      "bytes": 1503200,
+      "sha256": "0220d7c4306a4b7c8adfbfc8bb2ca31b392a88d64508053ed279e9753ad34160"
+    },
+    "rgn-cbs-fractional-triangle-values-20261005/output.txt": {
+      "bytes": 63766,
+      "sha256": "5147a92a41741d8bd540e5add0fbb6c852183a9a99247d921f052ebf3de4b173"
+    },
+    "rgn-cbs-fractional-triangle-values-20261005/receipt.json": {
+      "bytes": 3568,
+      "sha256": "2c844dc89e28abc15cb80341c265b1a69bb99b039636b59d4004d3108e89eb8f"
+    },
+    "rgn-cbs-fractional-triangle-values-20261005/render.py": {
+      "bytes": 2090,
+      "sha256": "3683a8cc32b254c0f3c0a079e63076360c5aa2959a0a00c14a527e12680dd127"
+    },
+    "rgn-cbs-fractional-triangle-values-20261005/review/cognitive.log": {
+      "bytes": 9780,
+      "sha256": "02b0618573473972917f881e0918488ce761ff6a5b8ab731e68b2290338fbfb3"
+    },
+    "rgn-cbs-fractional-triangle-values-20261005/review/compile_commands.json": {
+      "bytes": 1148,
+      "sha256": "91a6b1b104d8634363e222c2f2a57764d087d30cf59677f3f91d8ba45db6047a"
+    },
+    "rgn-cbs-fractional-triangle-values-20261005/review/foundation-strict.json": {
+      "bytes": 319,
+      "sha256": "49079b28d27f46bbce7f687eea95625c6986384012b5fcde0c469f9d74415d24"
+    },
+    "rgn-cbs-fractional-triangle-values-20261005/review/foundation-strict.log": {
+      "bytes": 228,
+      "sha256": "99ee2fa35d5ca188ff07dbd5ccb905a0d5da67d5a94ac8a3294b2b0b49af8c29"
+    },
+    "rgn-cbs-fractional-triangle-values-20261005/review/inventory.json": {
+      "bytes": 1120,
+      "sha256": "c331015f7684d826c285091360d50f94a91acb3ce28ca7cc1f9ed86e76ec4b06"
+    },
+    "rgn-cbs-fractional-triangle-values-20261005/review/inventory.yaml": {
+      "bytes": 149,
+      "sha256": "27040727b3dd2d20dfb4b07248be51438647d8599b09ff05ede87fe41573fa2b"
+    },
+    "rgn-cbs-fractional-triangle-values-20261005/review/strict.json": {
+      "bytes": 393,
+      "sha256": "41a5830b7ae692e4beb79d7bd7f8dec3e962dcb571c65ba495db4d13fa485b72"
+    },
+    "rgn-cbs-fractional-triangle-values-20261005/review/strict.log": {
+      "bytes": 228,
+      "sha256": "5ba089e57647be790bc45f3f21c82666f6c7f31fb2d0efb650cddeaa914e9180"
+    },
+    "rgn-cbs-fractional-triangle-values-20261005/run.log": {
+      "bytes": 49,
+      "sha256": "ee133570218064f53e1dcdaa89e4e6ed4526ae857d71a6467882e4916c2966c4"
+    },
+    "rgn-cbs-fractional-triangle-values-20261005/unsupported-fast-compile.log": {
+      "bytes": 1337,
+      "sha256": "d947da3c044b6b2e395f1543ffcf093217f236290d25a0a1d25a373d496ca4a1"
+    },
+    "rgn-cbs-fractional-triangle-values-20261005/unsupported-fast.cpp": {
+      "bytes": 468,
+      "sha256": "471cdf319916b6e94f80aee122fb3cfac35470145dc2ca4b015356811d68db35"
+    },
+    "summary.json": {
+      "bytes": 5721,
+      "sha256": "96e85f73b88b5d90119d8ccc26982b2b2bc118caa7c342b772d7f54c96d9639f"
+    }
+  }
+}
