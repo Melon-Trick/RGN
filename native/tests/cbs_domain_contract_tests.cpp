@@ -22,6 +22,8 @@
 #include "cbs_closed_influence_fixture.h"
 #include "cbs_compact_pair_cache_fixture.h"
 #include "cbs_conflict_selection_fixture.h"
+#include "cbs_constraint_admission_fixture.h"
+#include "cbs_constraint_no_clone_fixture.h"
 #include "cbs_contact_phase_fixture.h"
 #include "cbs_departure_fixture.h"
 #include "cbs_departure_search_fixture.h"
@@ -331,6 +333,8 @@ int main() {
         eligibility();
         catalogEligibility();
         forecastIdentity();
+        cbs_test::constraint_no_clone::verify();
+        cbs_test::constraint_admission::substitutions();
         pairBound();
         cbs_test::closed_influence::finite(ReservationDenseDifferenceBoundsLayout{});
         cbs_test::closed_influence::finite(ReservationZeroDiagonalDifferenceBoundsLayout{});

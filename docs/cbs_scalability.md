@@ -242,8 +242,16 @@ physiques ; ce n'est pas un simple changement de sélection.
     préfixes et double comptage3+3>5 conservé ; CBS11 et lint3 passent.
     Bibliothèque/runner inchangés, aucune nouvelle mesure CPU globale.
     [Cinq catégories, preuve d’admissibilité et limites](../test/benchmarks/reports/cbs-closed-pair-rejected-20261004/README.md).
-    Prochaine action : admission des arêtes impossibles avant clone PMR,
-    sous contrat partagé avec refus/annulation payés, puis mesure réelle.
+    Admission des contraintes avant clone intégrée sous contrat pur, vues
+    immuables et composition centrale ; fermeture/propagation partagées.
+    144 rouge/vert, deux politiques2520/20160, cinq anciens consommateurs,
+    CBS11/Recast18/coordination35/Java et dix Studio passent. Quatre pics
+    baissent496/496/1856/1856 octets, six égaux ; contrôles/états exacts.
+    Huit catalogues/navigation-engine contrôlés passent, pas de gain CPU ;
+    20/21 absolus par identité, streaming inchangé en échec/inconclusif.
+    Les huit24 restent au million, zéro arrivée.
+    [Cinq catégories et capacités](../test/benchmarks/reports/cbs-constraint-admission-20261004/README.md).
+    Prochaine action : Examiner les coûts géométriques des bandes relatives et les capacités d’un certificat conservateur par segments, avec fallback complet, preuve numérique et budgets conservés ; comparer avant intégration.
     Garder les limites physiques et seuils ; froid historique 251 puis 242
     dans le lot réduction/compaction, sans changement de quotas.
     [Mesures et trois catégories](../test/benchmarks/reports/cbs-support-shortcuts-20261004/README.md).

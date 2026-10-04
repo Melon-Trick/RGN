@@ -6,6 +6,7 @@
 #include <rgn/motion/control/cbs/shared_probe_route_pair_minimum.h>
 #include <rgn/motion/control/reservation_cbs_search.h>
 #include <rgn/motion/control/reservation_delay_bands.h>
+#include <rgn/motion/control/reservation_difference_constraint_contract.h>
 #include <rgn/motion/control/reservation_forecast_identity.h>
 #include <rgn/motion/control/reservation_pair_cost_bounds.h>
 
@@ -20,7 +21,7 @@ namespace rgn::coordination_detail {
 // Route partitions are disjoint. Difference constraints are introduced only
 // after both participating route identities are fixed, so their physical
 // trajectories never change.
-template <ReservationDifferenceBoundsLayout Layout = CbsDefaultDifferenceBoundsLayout,
+template <ReservationDifferenceBoundsReadableLayout Layout = CbsDefaultDifferenceBoundsLayout,
           class Matching = CbsDefaultPairMatching>
 class ReservationCbsRelativeStorageDomain {
 public:
@@ -118,12 +119,19 @@ public:
             return result;
         }
         for (bool lower : {false, true}) {
+            const auto prepared =
+                bands_.admitConstraint(Layout{}.readView(*node.constraints.bounds, agents_.size()),
+                                       *band,
+                                       lower,
+                                       context.expand);
+            if (prepared.status == ReservationDifferenceConstraintStatus::contradiction)
+                continue;
             auto child = context.clone(node);
             auto bounds = std::allocate_shared<typename State::Bounds>(
                 std::pmr::polymorphic_allocator<typename State::Bounds>(context.memory),
                 *node.constraints.bounds);
-            if (!bands_.constrain(
-                    Layout{}.view(*bounds, agents_.size()), *band, lower, context.expand))
+            if (!bands_.constrainAdmitted(
+                    Layout{}.view(*bounds, agents_.size()), prepared, context.expand))
                 continue;
             const auto tick = [&](std::size_t agent) { return child->options[agent].tick; };
             const auto raise = [&](std::size_t agent, std::size_t minimum) {

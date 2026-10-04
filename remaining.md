@@ -195,11 +195,17 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   3 ×35 951 préfixes) et du double comptage3+3>5 ; CBS11 et lint3 passent.
   Production bit-identique, campagnes élargies/Java/benchmarks inchangées
   rattachées par identité ; aucun nouveau gain CPU ou mode public.
-  Examiner l’admission des arêtes impossibles avant clone PMR sous contrat,
-  avec refus/annulation payés ; aucune économie présumée sans mesure.
+  Admission avant clone intégrée sous contrat pur/vue immuable :144 rouge/vert,
+  deux politiques2520/20160 ; anciennes charges et parents immuables conservés.
+  CBS11/Recast18/coordination35/Java, cinq consommateurs et dix Studio passent.
+  Quatre pics baissent496/496/1856/1856 octets, six égaux ; contrôles/états exacts.
+  Huit catalogues/navigation-engine contrôlés passent, aucun gain CPU ;20/21
+  absolus par identité, streaming toujours en échec/inconclusif. Huit24 refusés.
+  Examiner les coûts géométriques des bandes relatives et les capacités d’un certificat conservateur par segments, avec fallback complet, preuve numérique et budgets conservés ; comparer avant intégration.
   Garder froid actuel 242
   (historique 251), fallback complet, annulation
   et absence de publication partielle. [Diagnostic et trois catégories](test/benchmarks/reports/cbs-support-shortcuts-20261004/README.md).
+  [Admission avant clone et cinq catégories](test/benchmarks/reports/cbs-constraint-admission-20261004/README.md).
   [Bornes globales rejetées et cinq catégories](test/benchmarks/reports/cbs-closed-pair-rejected-20261004/README.md).
   [Matching séparé et cinq catégories](test/benchmarks/reports/cbs-matching-contract-20261004/README.md).
   [Porteurs certifiés et cinq catégories](test/benchmarks/reports/cbs-bounded-storage-20261004/README.md).

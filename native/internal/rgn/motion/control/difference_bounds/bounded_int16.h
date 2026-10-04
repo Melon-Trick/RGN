@@ -14,6 +14,10 @@ struct ReservationBoundedInt16DifferenceBoundsLayout {
     auto view(std::span<Storage> values, std::size_t count) const {
         return ReservationZeroDiagonalDifferenceBoundsStorageView<Storage>(values, count);
     }
+    auto readView(std::span<const Storage> values, std::size_t count) const {
+        return ReservationZeroDiagonalDifferenceBoundsStorageView<const Storage>(values, count);
+    }
 };
-static_assert(ReservationDifferenceBoundsLayout<ReservationBoundedInt16DifferenceBoundsLayout>);
+static_assert(
+    ReservationDifferenceBoundsReadableLayout<ReservationBoundedInt16DifferenceBoundsLayout>);
 } // namespace rgn::coordination_detail

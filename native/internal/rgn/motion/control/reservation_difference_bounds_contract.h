@@ -13,6 +13,17 @@ using ReservationDifferenceBound = std::int64_t;
 // Storage width is certified once before allocation; values() exposes physical storage
 // for the common maximum check, not a second logical ordering. No allocation,
 // retained callback, work charge, clock or native algorithm belongs to a view.
+// Borrowed read facet; mutable views may satisfy it during common orchestration.
+// Layout.readView returns a snapshot with no set/mutable storage and shares
+// the indexing kernel with its transient mutable view.
+template <class View>
+concept ReservationDifferenceBoundsReadView =
+    std::signed_integral<typename View::Storage>
+    && sizeof(typename View::Storage) <= sizeof(ReservationDifferenceBound)
+    && requires(const View& view, std::size_t from, std::size_t to) {
+           { view.get(from, to) } -> std::same_as<ReservationDifferenceBound>;
+           { view.values() } -> std::same_as<std::span<const typename View::Storage>>;
+       };
 template <class View>
 concept ReservationDifferenceBoundsView =
     std::signed_integral<typename View::Storage>
@@ -34,4 +45,14 @@ concept ReservationDifferenceBoundsLayout =
         { layout.extent(count) } -> std::same_as<std::optional<std::size_t>>;
         requires ReservationDifferenceBoundsView<decltype(layout.view(values, count))>;
     };
+} // namespace rgn::coordination_detail
+
+namespace rgn::coordination_detail {
+template <class Layout>
+concept ReservationDifferenceBoundsReadableLayout =
+    ReservationDifferenceBoundsLayout<Layout>
+    && requires(
+        const Layout& layout, std::span<const typename Layout::Storage> values, std::size_t count) {
+           requires ReservationDifferenceBoundsReadView<decltype(layout.readView(values, count))>;
+       };
 } // namespace rgn::coordination_detail

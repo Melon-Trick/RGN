@@ -1,6 +1,8 @@
 #pragma once
+#include <rgn/motion/control/cbs/difference_constraint_admission.h>
 #include <rgn/motion/control/difference_bounds/dense.h>
 #include <rgn/motion/control/reservation_candidate_view.h>
+#include <rgn/motion/control/reservation_difference_constraint_contract.h>
 #include <rgn/planning/core/query_failure.h>
 
 #include <algorithm>
@@ -134,14 +136,33 @@ public:
     }
     template <ReservationDifferenceBoundsView View, class Expand>
     bool constrain(View bounds, const Band& band, bool lower, const Expand& expand) const {
+        return constrainAdmitted(bounds, admitConstraint(bounds, band, lower, expand), expand);
+    }
+    template <ReservationDifferenceBoundsReadView View,
+              class Expand,
+              class Admission = CbsDefaultDifferenceConstraintAdmission>
+    ReservationPreparedDifferenceConstraint admitConstraint(View bounds,
+                                                            const Band& band,
+                                                            bool lower,
+                                                            const Expand& expand,
+                                                            const Admission& admission = {}) const {
+        static_assert(ReservationDifferenceConstraintAdmission<Admission, View>);
         expand();
-        const auto from = lower ? band.first : band.second;
-        const auto to = lower ? band.second : band.first;
-        const auto gap = lower ? 1 - band.lower : band.upper + 1;
-        if (gap <= bounds.get(from, to))
+        const ReservationDifferenceEdge edge{lower ? band.first : band.second,
+                                             lower ? band.second : band.first,
+                                             lower ? 1 - band.lower : band.upper + 1};
+        return admission(bounds, edge, maximum_);
+    }
+    template <ReservationDifferenceBoundsView View, class Expand>
+    bool constrainAdmitted(View bounds,
+                           const ReservationPreparedDifferenceConstraint& prepared,
+                           const Expand& expand) const {
+        using Status = ReservationDifferenceConstraintStatus;
+        if (prepared.status == Status::redundant)
             return true;
-        if (gap > maximum_ || gap + bounds.get(to, from) > 0)
+        if (prepared.status == Status::contradiction)
             return false;
+        const auto [from, to, gap] = prepared.edge;
         // The parent is already closed. Every new longest path uses the new edge
         // at most once, since its only possible new cycle has non-positive weight.
         // Distances into `from` and out of `to` therefore remain unchanged in place.

@@ -185,6 +185,14 @@ L’indexation empruntée est générique et partagée. Le domaine relatif param
 possède ses snapshots PMR immuables. La fermeture et la
 propagation restent dans un seul kernel : chaque contrôle et l’arithmétique
 int64 sont conservés, la diagonale vaut toujours zéro sur une matrice fermée.
+Admission des arêtes séparée sous `ReservationDifferenceConstraintAdmission` :
+stratégie pure `difference_bounds/closed_edge_admission.h`, composition
+`cbs/difference_constraint_admission.h`, vue immuable `Layout.readView`.
+La charge commune précède la classification ; le domaine rejette une
+contradiction avant clone PMR. La décision ne retient que des valeurs, à
+consommer sur la même matrice fermée ou sa copie exacte avant autre insertion.
+La fermeture conserve son unique kernel et ses charges par cellule ; les
+branches redondantes conservent propagation et ordre de travail.
 Pas de mode public supplémentaire ni de copie Java. Les contrats communs
 comparent valeurs/ordre/refus/admission réelle à l’oracle dense indépendant.
 

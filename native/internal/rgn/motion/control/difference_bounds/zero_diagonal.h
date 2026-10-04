@@ -19,6 +19,11 @@ struct ReservationZeroDiagonalDifferenceBoundsLayout {
     auto view(std::span<ReservationDifferenceBound> values, std::size_t count) const {
         return ReservationZeroDiagonalDifferenceBoundsView(values, count);
     }
+    auto readView(std::span<const ReservationDifferenceBound> values, std::size_t count) const {
+        return ReservationZeroDiagonalDifferenceBoundsStorageView<const ReservationDifferenceBound>(
+            values, count);
+    }
 };
-static_assert(ReservationDifferenceBoundsLayout<ReservationZeroDiagonalDifferenceBoundsLayout>);
+static_assert(
+    ReservationDifferenceBoundsReadableLayout<ReservationZeroDiagonalDifferenceBoundsLayout>);
 } // namespace rgn::coordination_detail
