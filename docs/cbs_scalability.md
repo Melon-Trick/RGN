@@ -25,7 +25,7 @@ physiques ; ce n'est pas un simple changement de sélection.
    séparés ; [preuves de composition](../test/benchmarks/reports/cbs-memory-composition-20261003/README.md).
    Les [C++ Core Guidelines I.1/R.1](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines)
    appuient contrats explicites et leases RAII, sans hiérarchie artificielle.
-2. Mesure retenue sur dix scènes, avec quatre originaux exacts et six variantes
+2. Mesure historique au HEAD 6413051a, retenue sur dix scènes, avec quatre originaux exacts et six variantes
    comparées au runner non instrumenté : somme exacte de toutes les charges,
    comparaison d’indices 28,37 % à l’aller et 47,15 % au retour des deux 24.
    Bandes, cache et bornes contribuent aussi ; aucune mesure de vitesse issue de
@@ -164,8 +164,15 @@ physiques ; ce n'est pas un simple changement de sélection.
     301 394/473 973, 30,14 %/47,40 % sur les originaux 24 ; 24 cas d’admission
     réelle et isolation des threads, aucun gain CPU revendiqué.
     [Cinq catégories et données](../test/benchmarks/reports/cbs-current-work-profile-20261004/README.md).
-    Prochaine action : comparer subdivision temporelle/segments sous contrat,
-    oracle continu et budgets inchangés ; garder froid 251 et seuils.
+    Subdivision temporelle sous contrat essayée puis rejetée : 5 184 cas exacts
+    pour deux politiques, cinq consommateurs et dix replays ; contrôles des 12
+    +12 016/+5 186 (+1,67 %/+3,07 %), aucun 24 résolu, sept pics plus bas mais
+    moins d’états explorés. Corpus non uniforme commun conservé (5 184 cas),
+    CBS 11/11 et lint strict. Aucun candidat ni seuil intégré/modifié.
+    [Quatre catégories et refus](../test/benchmarks/reports/cbs-temporal-split-rejected-20261004/README.md).
+    Prochaine action : comparer la réduction conservatrice des plages à leur
+    fenêtre commune sous contrat, choix par nombre de segments, même oracle
+    continu, charges et budgets. Garder froid 251 et seuils.
     [Mesures et trois catégories](../test/benchmarks/reports/cbs-support-shortcuts-20261004/README.md).
 
 Chaque stratégie sélectionnable a sa propre unité, contrat explicite et

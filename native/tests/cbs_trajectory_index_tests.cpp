@@ -16,6 +16,8 @@
 #include <stdexcept>
 #include <vector>
 
+#include "cbs_nonuniform_index_fixture.h"
+
 using namespace rgn;
 using namespace rgn::coordination_detail;
 namespace {
@@ -255,6 +257,7 @@ void probeFallbacks() {
 } // namespace
 int main() {
     try {
+        cbs_test::nonuniform_index::verify();
         variedTrajectories();
         boundaryContacts();
         diagonalRejection();
