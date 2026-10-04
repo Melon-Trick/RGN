@@ -1,4 +1,6 @@
 #pragma once
+#include <rgn/motion/control/cbs/pair_estimate_slots.h>
+#include <rgn/motion/control/cbs/pair_query_identity.h>
 #include <rgn/motion/control/reservation_cbs_search.h>
 #include <rgn/motion/control/reservation_delay_bands.h>
 
@@ -13,10 +15,7 @@ namespace rgn::coordination_detail {
 // Lower bounds only: unary feasible minima, then the nearest escape from their exclusion.
 // Ignoring later unary holes and other bands can only underestimate pair travel cost.
 class ReservationPairCostBounds {
-    struct Estimate {
-        std::optional<double> cost;
-        bool exact{true};
-    };
+    using Estimate = CbsPairEstimate;
 
 public:
     ReservationPairCostBounds(std::size_t maximum, std::pmr::memory_resource* memory)
@@ -28,23 +27,32 @@ public:
                                    CbsOption minimumA,
                                    CbsOption minimumB,
                                    double ceiling = std::numeric_limits<double>::infinity()) {
-        context.expand();
-        if (context.maximumNodes == 0)
-            throw query_detail::QueryFailure(PathStatus::budgetExceeded);
-        if (costs_.empty())
-            costs_.resize(std::min<std::size_t>(4096, context.maximumNodes));
-        const auto hash =
-            ((((a * 131 + b) * 67 + minimumA.route) * 67 + minimumB.route) * 131 + minimumA.tick)
-                * 131
-            + minimumB.tick;
-        auto& cached = costs_[hash % costs_.size()];
-        if (cached.valid && cached.a == a && cached.b == b && cached.minimumA == minimumA
-            && cached.minimumB == minimumB
-            && (cached.exact || (cached.cost && *cached.cost >= ceiling)))
-            return cached.cost;
+        const auto key = CbsPairQueryIdentity::scalar(a, b, minimumA, minimumB);
+        const auto hash = CbsPairQueryIdentity::slot(key);
+        const auto cached = costs_.lookup(
+            key, CbsPairEstimateKind::route, hash, context.maximumNodes, context.expand);
+        return estimateAfterProbe(context, a, b, minimumA, minimumB, ceiling, cached).cost;
+    }
+    // Synchronous same-key probe result. The caller has charged and read this slot once;
+    // calculate on a miss without another lookup, then publish the scalar certificate.
+    template <class Context>
+    CbsPairEstimate estimateAfterProbe(Context& context,
+                                       std::size_t a,
+                                       std::size_t b,
+                                       CbsOption minimumA,
+                                       CbsOption minimumB,
+                                       double ceiling,
+                                       std::optional<CbsPairEstimate> cached) {
+        if (cached && (cached->exact || (cached->cost && *cached->cost >= ceiling)))
+            return *cached;
         const auto result = calculate(context, a, b, minimumA, minimumB, ceiling);
-        cached = {a, b, minimumA, minimumB, result.cost, true, result.exact};
-        return result.cost;
+        const auto key = CbsPairQueryIdentity::scalar(a, b, minimumA, minimumB);
+        costs_.remember(key, CbsPairEstimateKind::route, CbsPairQueryIdentity::slot(key), result);
+        return result;
+    }
+
+    CbsPairEstimateSlots& cacheSlots() {
+        return costs_;
     }
 
 private:
@@ -113,14 +121,7 @@ private:
         return {value};
     }
 
-    struct PairCost {
-        std::size_t a, b;
-        CbsOption minimumA, minimumB;
-        std::optional<double> cost;
-        bool valid{};
-        bool exact{true};
-    };
     std::size_t maximum_;
-    std::pmr::vector<PairCost> costs_;
+    CbsPairEstimateSlots costs_;
 };
 } // namespace rgn::coordination_detail

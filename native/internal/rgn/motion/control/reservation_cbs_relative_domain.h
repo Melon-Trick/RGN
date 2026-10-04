@@ -1,4 +1,5 @@
 #pragma once
+#include <rgn/motion/control/cbs/shared_probe_route_pair_minimum.h>
 #include <rgn/motion/control/reservation_cbs_search.h>
 #include <rgn/motion/control/reservation_delay_bands.h>
 #include <rgn/motion/control/reservation_forecast_identity.h>
@@ -167,39 +168,31 @@ private:
                                           std::size_t b,
                                           double current,
                                           bool propagated) {
-        std::optional<double> best;
-        for (auto first = node.constraints.routes[a]; first; first &= first - 1)
-            for (auto second = node.constraints.routes[b]; second; second &= second - 1) {
-                const auto routeA = static_cast<std::size_t>(std::countr_zero(first));
-                const auto routeB = static_cast<std::size_t>(std::countr_zero(second));
-                // Waiting and unary restrictions cannot reduce the zero-delay arrival sum.
-                // Skip only estimates that cannot improve the best bound already certified.
-                const double unconstrained =
-                    context.cost(a, {routeA, 0}) + context.cost(b, {routeB, 0});
-                if (best && unconstrained >= *best) {
-                    context.expand();
-                    continue;
-                }
-                const auto value = pairCosts_.estimate(
-                    context,
-                    a,
-                    b,
-                    {routeA,
-                     propagated && std::has_single_bit(node.constraints.routes[a])
-                         ? node.options[a].tick
-                         : 0},
-                    {routeB,
-                     propagated && std::has_single_bit(node.constraints.routes[b])
-                         ? node.options[b].tick
-                         : 0},
-                    best.value_or(std::numeric_limits<double>::infinity()));
-                if (value && (!best || *value < *best))
-                    best = value;
-                // The outer bound adds only a positive difference from the current sum.
-                if (best && *best <= current)
-                    return best;
-            }
-        return best;
+        const CbsRoutePairQuery query{
+            a,
+            b,
+            node.constraints.routes[a],
+            node.constraints.routes[b],
+            propagated && std::has_single_bit(node.constraints.routes[a]) ? node.options[a].tick
+                                                                          : 0,
+            propagated && std::has_single_bit(node.constraints.routes[b]) ? node.options[b].tick
+                                                                          : 0};
+        const auto oracle = [&](CbsOption first, CbsOption second, double ceiling) {
+            return pairCosts_.estimate(context, a, b, first, second, ceiling);
+        };
+        const auto firstOracle = [&](CbsOption first,
+                                     CbsOption second,
+                                     double ceiling,
+                                     std::optional<CbsPairEstimate> cached) {
+            return pairCosts_.estimateAfterProbe(context, a, b, first, second, ceiling, cached);
+        };
+        const CbsSharedProbeRoutePairMinimum strategy;
+        static_assert(CbsRoutePairMinimumStrategy<decltype(strategy),
+                                                  Context,
+                                                  CbsPairEstimateSlots,
+                                                  decltype(oracle),
+                                                  decltype(firstOracle)>);
+        return strategy(context, query, current, pairCosts_.cacheSlots(), oracle, firstOracle);
     }
     template <class Context>
     CbsBranches<Node> partition(Context& context, const Node& node, std::size_t agent) const {

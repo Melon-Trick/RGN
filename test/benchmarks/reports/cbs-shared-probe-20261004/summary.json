@@ -1,0 +1,63 @@
+{
+  "reference_commit": "26a35568",
+  "scope_counts": {
+    "identity-final": 11,
+    "scale": 18,
+    "coordination": 35
+  },
+  "finite_minimum_queries": 13500,
+  "slot_identities": 491520,
+  "charged_slot_reads": 2457600,
+  "slot_bytes": 72,
+  "physical_catalogs": 512,
+  "physical_feasible": 480,
+  "physical_no_path": 32,
+  "cold_budget_251_preserved_both_directions": true,
+  "studio_cases": 10,
+  "studio_successes": 2,
+  "studio_quota_refusals": 8,
+  "original_12_controls": {
+    "forward": [
+      739524,
+      719643
+    ],
+    "reverse": [
+      172570,
+      169163
+    ]
+  },
+  "original_24_admissions": {
+    "forward": [
+      333,
+      360
+    ],
+    "reverse": [
+      186,
+      200
+    ]
+  },
+  "benchmarks": 21,
+  "benchmark_control_rounds": 8,
+  "benchmark_raw_measurement_logs": 546,
+  "benchmark_thresholds_changed": false,
+  "timed_library_exact": true,
+  "previous_exact_work_gate_passed": false,
+  "previous_gate_rejection": "Functional metric changed: case_2_expansions 5645 -> 5617",
+  "lint_units": 2,
+  "include_guard_tests": 7,
+  "cognitive": {
+    "minimum_composition": 4,
+    "minimum_strategy": 8,
+    "minimum_kernel": 16,
+    "scalar_lookup": 3,
+    "slot_read": 2,
+    "slot_scalar_certificate": 8,
+    "pair_calculate_existing": 33,
+    "search": 22,
+    "preview": 11
+  },
+  "global_qualification": false,
+  "cpu_gain_claimed": false,
+  "host_physics": "not_simulated",
+  "next_action": "refresh contact-cache diagnostic on this composition, distinguish absolute first contacts from reusable shifted witnesses before considering any certificate reuse"
+}

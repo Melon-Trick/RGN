@@ -128,11 +128,16 @@ travail à 12 sans résoudre de 24 : rejetés. Les baisses de borne sont mesuré
 avant la file : 172 570 contrôles / 53 états au retour à 12, aller +14 ;
 routes/coûts exacts, mémoire 2 988 384 octets au retour. CBS 11/18, coordination
 35 et Java, dix replays, timing contrôlé ; aucun 24 résolu ni gain CPU annoncé.
-Les minima répétés sont mesurés sur quatre originaux exacts. Le prototype
-partage le pool scalaire de 72 octets par slot ; 13 500 certificats et 512
-optima/noPath finis passent, mais une lecture froide supplémentaire provoque
-un nouveau refus au quota de 251 : rejeté. Étudier une première lecture
-partagée sous contrat explicite, en facturant toutes les lectures réelles.
+Le cache initial est rejeté au quota de 251. La composition retenue partage
+la première lecture et conserve son scalaire dans les mêmes slots de 72 octets.
+Contrats de minimum, oracle primé, stockage et encodage séparés ; complétudes
+indépendantes, chaque lecture réelle chargée. Le quota 251 réussit dans les
+deux sens ; 13 500 minima / 491 520 identités, CBS 11/18, parité 35 et Java,
+dix replays et 21 benchmarks contrôlés. Sur les 12 : 719 643/169 163 contrôles,
+coûts/routes/mémoire inchangés ; aucun 24 résolu (360/200 états). L’ancien
+garde stdout/travail reste en échec, aucune métrique renommée ni seuil changé.
+Rafraîchir les contacts premier/témoin avant toute réutilisation par translation.
+[Cinq catégories et architecture](test/benchmarks/reports/cbs-shared-probe-20261004/README.md).
 [Diagnostic et contre-exemple](test/benchmarks/reports/cbs-mask-cache-experiment-20261004/README.md). [Qualification et limites](test/benchmarks/reports/cbs-inherited-bound-20261004/README.md). [Preuves](test/benchmarks/reports/cbs-priority-experiments-20261004/README.md). [Preuves et limites](test/benchmarks/reports/cbs-joint-projections-20261003/README.md).
 [Relaxation et refus](test/benchmarks/reports/cbs-fractional-bound-20261003/README.md).
 [Oracles et mesures](test/benchmarks/reports/cbs-wide-catalogs-20261003/README.md).

@@ -130,10 +130,13 @@ sont rejetés, avec oracles physiques et huit replays. Baisses de borne mesurée
 (24/7 sur les 24), plancher hérité intégré : retour à 12, 172 570 contrôles /
 53 états et 2 988 384 octets ; aller +14, routes/coûts conservés. CBS 11/18,
 coordination 35 et Java, dix replays et timing contrôlé ; aucun 24 résolu ni
-gain CPU annoncé. Minima répétés mesurés sur quatre originaux exacts ; cache
-partagé rejeté à cause d’un nouveau refus au quota de 251. Les 13 500
-certificats et 512 optima/noPath finis restent conservés ; étudier une première
-lecture partagée sous contrat sans masquer de charges. [Preuves](../test/benchmarks/reports/cbs-mask-cache-experiment-20261004/README.md). [Cinq catégories](../test/benchmarks/reports/cbs-inherited-bound-20261004/README.md). [Diagnostic et essais](../test/benchmarks/reports/cbs-priority-experiments-20261004/README.md). [Cinq catégories](../test/benchmarks/reports/cbs-joint-projections-20261003/README.md).
+gain CPU annoncé. Cache initial rejeté au quota de 251 ; première lecture
+partagée et premier scalaire conservé intégrés sous contrats. Quota 251
+restauré, 13 500 minima / 491 520 identités ; CBS 11/18, parité 35 et Java,
+dix scènes, 21 benchmarks contrôlés. Les 12 gardent routes/coûts/mémoire avec
+719 643/169 163 contrôles ; les 24 restent au quota, 360/200 états. Ancien
+garde stdout/travail en échec conservé ; rafraîchir les contacts premier/témoin
+avant toute translation. [Qualification bornée](../test/benchmarks/reports/cbs-shared-probe-20261004/README.md). [Preuves](../test/benchmarks/reports/cbs-mask-cache-experiment-20261004/README.md). [Cinq catégories](../test/benchmarks/reports/cbs-inherited-bound-20261004/README.md). [Diagnostic et essais](../test/benchmarks/reports/cbs-priority-experiments-20261004/README.md). [Cinq catégories](../test/benchmarks/reports/cbs-joint-projections-20261003/README.md).
 [Preuves](../test/benchmarks/reports/cbs-fractional-bound-20261003/README.md).
 [Preuves](../test/benchmarks/reports/cbs-wide-catalogs-20261003/README.md).
 La fusion des

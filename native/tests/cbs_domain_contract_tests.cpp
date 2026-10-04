@@ -24,6 +24,8 @@
 #include "cbs_output_admission_fixture.h"
 #include "cbs_output_payload_fixture.h"
 #include "cbs_pair_contact_fixture.h"
+#include "cbs_pair_minimum_fixture.h"
+#include "cbs_pair_slot_fixture.h"
 #include "cbs_retained_capacity_fixture.h"
 #include "cbs_search_admission_fixture.h"
 #include "cbs_search_memory_fixture.h"
@@ -319,6 +321,8 @@ int main() {
         forecastIdentity();
         pairBound();
         cbs_test::boundAdmission();
+        cbs_test::pair_minimum::verify();
+        cbs_test::pair_slot::verify();
         cbs_test::inheritedLowerBoundContract();
         cbs_test::inheritedLowerBoundSearch();
         cbs_test::selectionCertificates();

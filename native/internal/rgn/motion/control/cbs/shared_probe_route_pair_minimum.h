@@ -1,0 +1,56 @@
+#pragma once
+#include <rgn/motion/control/cbs/pair_query_identity.h>
+#include <rgn/motion/control/cbs/route_pair_minimum.h>
+
+#include <utility>
+namespace rgn::coordination_detail {
+// Shared first-slot read, canonical kernel unchanged. On a cold miss its first scalar
+// query consumes that read, so neither a hidden quota credit nor an extra read is used.
+// Full mask identity remains checked even though the index shares the first scalar hash.
+struct CbsSharedProbeRoutePairMinimum {
+    template <class Context,
+              CbsPairMinimumProbeStorage Storage,
+              CbsPairEstimateOracle Oracle,
+              CbsPrimedPairEstimateOracle First>
+    std::optional<double> operator()(Context& context,
+                                     const CbsRoutePairQuery& query,
+                                     double current,
+                                     Storage& storage,
+                                     const Oracle& oracle,
+                                     const First& firstOracle) const {
+        const CbsRoutePairMinimum kernel;
+        if (std::has_single_bit(query.firstRoutes) && std::has_single_bit(query.secondRoutes))
+            return kernel(context, query, current, oracle).cost;
+        const auto a = static_cast<std::size_t>(std::countr_zero(query.firstRoutes)),
+                   b = static_cast<std::size_t>(std::countr_zero(query.secondRoutes));
+        const auto scalarKey = CbsPairQueryIdentity::scalar(
+            query.a, query.b, {a, query.firstTick}, {b, query.secondTick});
+        const CbsPairEstimateKey key{query.a,
+                                     query.b,
+                                     query.firstRoutes,
+                                     query.secondRoutes,
+                                     query.firstTick,
+                                     query.secondTick};
+        const auto slot = CbsPairQueryIdentity::slot(scalarKey);
+        const auto probe =
+            storage.probe(key, scalarKey, slot, context.maximumNodes, context.expand);
+        if (probe.minimum
+            && (probe.minimum->exact || (probe.minimum->cost && *probe.minimum->cost <= current)))
+            return probe.minimum->cost;
+        bool first = true;
+        CbsPairEstimate firstValue;
+        const auto primed = [&](motion_detail::ReservationDepartureOption x,
+                                motion_detail::ReservationDepartureOption y,
+                                double ceiling) {
+            if (std::exchange(first, false)) {
+                firstValue = firstOracle(x, y, ceiling, probe.scalar);
+                return firstValue.cost;
+            }
+            return oracle(x, y, ceiling);
+        };
+        const auto result = kernel(context, query, current, primed);
+        storage.rememberMinimum(key, slot, result, firstValue);
+        return result.cost;
+    }
+};
+} // namespace rgn::coordination_detail

@@ -107,9 +107,12 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   le retour à 172 570 contrôles / 53 états, mémoire 2 988 384 octets ; aller
   739 524 / 907, coût et routes conservés. Les baisses de bornes sont mesurées
   (24/7 sur les 24), le helper est intégré. Les huit refus à 24 restent ouverts ;
-  les minima répétés sont mesurés sur quatre originaux exacts. Cache partagé
-  rejeté : nouveau refus au quota de 251, certificats/oracles finis conservés.
-  Étudier une première lecture partagée en comptant chaque lecture réelle.
+  lecture partagée et premier scalaire conservé intégrés sous contrats, quota
+  251 restauré. Les 12 gardent routes/coûts/mémoire : 719 643/169 163 contrôles.
+  CBS 11/18, coordination 35 et Java, dix replays, 21 benchmarks contrôlés ;
+  ancien garde stdout/travail en échec conservé. Les 24 restent au million,
+  360/200 états. Rafraîchir les contacts premier/témoin avant toute translation.
+  [Cinq catégories et limites](test/benchmarks/reports/cbs-shared-probe-20261004/README.md).
   [Diagnostic et refus](test/benchmarks/reports/cbs-mask-cache-experiment-20261004/README.md). Deux ordres d'égalité testés et rejetés :
   même optimum fini, surcoût à 12, aucun 24 résolu ; 36 égalités exactes
   sur le 24 aller, aucune sur le retour. [Diagnostic et contrats](test/benchmarks/reports/cbs-priority-experiments-20261004/README.md). [Mesures](test/benchmarks/reports/cbs-work-profile-20261003/README.md).
