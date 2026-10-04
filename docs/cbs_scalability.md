@@ -90,7 +90,10 @@ physiques ; ce n'est pas un simple changement de sélection.
    réemplois d’adresses, domaines et refus ; sources/binaires courants inchangés.
    Aucune économie prédite ni qualification temporelle.
    [Mesures et trois catégories](../test/benchmarks/reports/cbs-lazy-bound-profile-20261004/README.md).
-   Essayer ensuite l’évaluation différée de la borne coûteuse. La
+   Évaluation différée rejetée : six nouveaux refus abstraits, 24/48 physiques,
+   mémoire supérieure sur les quatre originaux ; 11/11 CBS et régression
+   permanente verte/rouge. Aucun candidat intégré.
+   [Cinq catégories et refus](../test/benchmarks/reports/cbs-lazy-bound-rejected-20261004/README.md). La
    [publication IJCAI 2019, §6](https://www.ijcai.org/proceedings/2019/0063.pdf)
    décrit une première insertion avec borne peu coûteuse, puis raffinement et
    réinsertion lors du retrait. Application proposée à RGN : maximum du coût
@@ -100,6 +103,13 @@ physiques ; ce n'est pas un simple changement de sélection.
    refusés et annulation sous les quotas existants. Les hypothèses du MAPF sur
    grille ne remplacent pas les catalogues, corps et holds de RGN. Aucun essai
    ni résultat intégré ne certifie encore cette proposition.
+11. Examiner ensuite les routes sans support dans un autre domaine à partir
+    de certificats complets noPath déjà payés. La
+    [cohérence d’arcs, §4.3](https://artint.info/3e/html/ArtInt3e.Ch4.S3.html)
+    inspire cet essai ; son adaptation physique reste à prouver. Aucun résultat
+    inconnu/incomplet ne permet une élimination. Normaliser uniquement avant
+    admission, préserver fenêtres/masques/ownership et charges ; garder le quota
+    froid 251, les catalogues larges et les crédits de nœuds historiques.
 
 Chaque stratégie sélectionnable a sa propre unité, contrat explicite et
 composition centrale. Moteur, budgets, objectif et géométrie restent partagés.

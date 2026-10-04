@@ -121,8 +121,12 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   Diagnostic exact sur quatre originaux : bornes de nœuds jamais retirés,
   155 450/43 342 charges sur les 12, 167 347/227 937 sur les 24. Six cas de ledger
   et intégrité des sources/binaires validés ; aucune économie ou vitesse prédite.
-  Essayer l’évaluation différée sous contrat ; garder priorités immuables en
-  file, identités canoniques, annulation/refus et quotas, y compris le froid 251.
+  Évaluation différée rejetée : 24 nouveaux refus physiques sur 48 au quota
+  inchangé et mémoire supérieure sur les quatre originaux. Régression retenue
+  verte sur la production, rouge sur le candidat ; CBS 11/11 et lint ciblé.
+  Examiner les routes sans support par certificats complets noPath déjà calculés,
+  avant admission ; conserver masques, annulation/refus et quotas dont le froid 251.
+  [Cinq catégories et refus](test/benchmarks/reports/cbs-lazy-bound-rejected-20261004/README.md).
   [Diagnostic et critères](test/benchmarks/reports/cbs-lazy-bound-profile-20261004/README.md).
   [Phases, cinq catégories et limites](test/benchmarks/reports/cbs-chronological-contact-20261004/README.md).
   [Cinq catégories et limites](test/benchmarks/reports/cbs-shared-probe-20261004/README.md).

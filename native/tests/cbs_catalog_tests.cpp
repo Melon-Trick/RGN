@@ -9,6 +9,7 @@
 #include <stdexcept>
 #include <vector>
 
+#include "cbs_catalog_quota_fixture.h"
 #include "rgn/framework/memory/retained_memory_budget.h"
 #include "rgn/motion/control/navigation_cbs_reservations.h"
 #include "rgn/motion/control/navigation_reservation_recovery.h"
@@ -131,6 +132,7 @@ void catalog(bool reverse, std::size_t pairs) {
 } // namespace
 int main() {
     try {
+        cbs_test::catalogQuota(forecast);
         for (const auto pairs : {std::size_t{1}, std::size_t{8}, std::size_t{32}, std::size_t{64}})
             for (bool reverse : {false, true})
                 catalog(reverse, pairs);
