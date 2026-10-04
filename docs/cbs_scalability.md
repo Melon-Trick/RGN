@@ -160,9 +160,12 @@ physiques ; ce n'est pas un simple changement de sélection.
     aucun gain CPU revendiqué. Les huit 24 restent au million, originaux
     354/187 admissions. Slots 64 octets et une lecture payée/primée inchangés.
     [Cinq catégories et compromis](../test/benchmarks/reports/cbs-full-mask-probe-20261004/README.md).
-    Prochaine action : réattribuer les charges courantes sur les originaux 24
-    et six variantes avant nouvelle borne/géométrie. Les anciens pourcentages
-    ne sont pas une mesure du code courant ; froid 251 et seuils conservés.
+    Attribution courante exacte sur dix replays : comparaisons d’index
+    301 394/473 973, 30,14 %/47,40 % sur les originaux 24 ; 24 cas d’admission
+    réelle et isolation des threads, aucun gain CPU revendiqué.
+    [Cinq catégories et données](../test/benchmarks/reports/cbs-current-work-profile-20261004/README.md).
+    Prochaine action : comparer subdivision temporelle/segments sous contrat,
+    oracle continu et budgets inchangés ; garder froid 251 et seuils.
     [Mesures et trois catégories](../test/benchmarks/reports/cbs-support-shortcuts-20261004/README.md).
 
 Chaque stratégie sélectionnable a sa propre unité, contrat explicite et

@@ -132,9 +132,12 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   dix scènes avec un observateur de cache réel, 32 cas / 64 ledgers : 70/44
   misses après minima complets déjà publiés sur les originaux 24, aucun gain
   prédit. Adresse sur masque complet intégrée et validée dans le lot ci-dessus.
-  Réattribuer les charges sur les originaux 24 et six variantes courantes avant
-  prochaine borne/géométrie ; garder froid 251, annulation
+  Attribution exacte courante : comparaisons d’index 301 394/473 973,
+  30,14 %/47,40 % ; dix replays exacts, 24 cas d’admission réelle/isolation,
+  sans gain CPU revendiqué. Comparer subdivision temporelle/segments sous
+  contrat et oracle continu partagé ; garder froid 251, annulation
   et absence de publication partielle. [Diagnostic et trois catégories](test/benchmarks/reports/cbs-support-shortcuts-20261004/README.md).
+  [Charges courantes et cinq catégories](test/benchmarks/reports/cbs-current-work-profile-20261004/README.md).
   [Slots mesurés et trois catégories](test/benchmarks/reports/cbs-pair-slot-profile-20261004/README.md).
   [Refus payé et quatre catégories](test/benchmarks/reports/cbs-band-reuse-rejected-20261004/README.md).
   [Mesures et trois catégories](test/benchmarks/reports/cbs-band-reuse-profile-20261004/README.md).

@@ -1,0 +1,1714 @@
+{
+  "commit": "8efaeb196431a28135418cce9799491850a602fa",
+  "cases": 10,
+  "all_metrics_exact": true,
+  "all_charges_accounted": true,
+  "work_admission_cases": 24,
+  "thread_isolation_cases": 1,
+  "preview_contract_ledgers": 50,
+  "tools_executed": 142,
+  "tools_skipped": 3,
+  "live_source_library_binary_unchanged": true,
+  "pmr_storage_unchanged": true,
+  "performance_qualification": false,
+  "global_qualification": false,
+  "renderer_owner_aliases": {
+    "pair_estimate_slots.h": "reservation_pair_cost_bounds.h",
+    "radial_pair_exclusion_bound.h": "reservation_pair_cost_bounds.h",
+    "route_mask_departure.h": "reservation_cbs_relative_domain.h",
+    "route_pair_minimum.h": "reservation_pair_cost_bounds.h",
+    "reservation_departure_search.h": "reservation_pair_cost_bounds.h",
+    "time_domain.h": "reservation_delay_bands.h"
+  },
+  "sites": {
+    "catalog-12-volume-False": [
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_trajectory_index.h",
+        "line": 196,
+        "charges": 215486,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_relative_conflicts.h",
+        "line": 89,
+        "charges": 144374,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_cbs_relative_domain.h",
+        "line": 155,
+        "charges": 109986,
+        "source_line": "context.expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_delay_bands.h",
+        "line": 163,
+        "charges": 86400,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_delay_bands.h",
+        "line": 139,
+        "charges": 43200,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_contact_band.h",
+        "line": 23,
+        "charges": 29466,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_trajectory_index.h",
+        "line": 164,
+        "charges": 28270,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/cbs/time_domain.h",
+        "line": 53,
+        "charges": 14207,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_delay_bands.h",
+        "line": 71,
+        "charges": 14207,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_trajectory_index.h",
+        "line": 156,
+        "charges": 6595,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_contact_band.h",
+        "line": 85,
+        "charges": 4244,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_contact_band.h",
+        "line": 37,
+        "charges": 4123,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_delay_bands.h",
+        "line": 104,
+        "charges": 3622,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_trajectory_index.h",
+        "line": 97,
+        "charges": 3462,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/cbs/pair_estimate_slots.h",
+        "line": 55,
+        "charges": 2937,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_conflict_cache.h",
+        "line": 33,
+        "charges": 2374,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/cbs/radial_pair_exclusion_bound.h",
+        "line": 38,
+        "charges": 1695,
+        "source_line": "context.expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_departure_search.h",
+        "line": 49,
+        "charges": 799,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/cbs/route_mask_departure.h",
+        "line": 18,
+        "charges": 751,
+        "source_line": "context.expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_forecast_identity.h",
+        "line": 37,
+        "charges": 621,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_cbs_search.h",
+        "line": 184,
+        "charges": 548,
+        "source_line": "context.expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_delay_bands.h",
+        "line": 126,
+        "charges": 488,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_contact_band.h",
+        "line": 33,
+        "charges": 478,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/cbs/route_pair_minimum.h",
+        "line": 24,
+        "charges": 234,
+        "source_line": "context.expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_forecast_identity.h",
+        "line": 15,
+        "charges": 72,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/cbs/fixed_endpoints.h",
+        "line": 24,
+        "charges": 66,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_candidate_validation.h",
+        "line": 42,
+        "charges": 48,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_delay_bands.h",
+        "line": 61,
+        "charges": 12,
+        "source_line": "expand();"
+      }
+    ],
+    "catalog-12-volume-True": [
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_trajectory_index.h",
+        "line": 196,
+        "charges": 73974,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_trajectory_index.h",
+        "line": 164,
+        "charges": 28224,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/cbs/time_domain.h",
+        "line": 53,
+        "charges": 14184,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_delay_bands.h",
+        "line": 71,
+        "charges": 14184,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_contact_band.h",
+        "line": 23,
+        "charges": 9784,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_relative_conflicts.h",
+        "line": 89,
+        "charges": 7668,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_cbs_relative_domain.h",
+        "line": 155,
+        "charges": 4686,
+        "source_line": "context.expand();"
+      },
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_trajectory_index.h",
+        "line": 156,
+        "charges": 4241,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_contact_band.h",
+        "line": 85,
+        "charges": 2888,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_contact_band.h",
+        "line": 37,
+        "charges": 2769,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_delay_bands.h",
+        "line": 163,
+        "charges": 1728,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/cbs/radial_pair_exclusion_bound.h",
+        "line": 38,
+        "charges": 1039,
+        "source_line": "context.expand();"
+      },
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_trajectory_index.h",
+        "line": 97,
+        "charges": 1005,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_delay_bands.h",
+        "line": 139,
+        "charges": 864,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_conflict_cache.h",
+        "line": 33,
+        "charges": 693,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/cbs/pair_estimate_slots.h",
+        "line": 55,
+        "charges": 362,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/cbs/route_pair_minimum.h",
+        "line": 24,
+        "charges": 195,
+        "source_line": "context.expand();"
+      },
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_contact_band.h",
+        "line": 33,
+        "charges": 128,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_departure_search.h",
+        "line": 49,
+        "charges": 102,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_forecast_identity.h",
+        "line": 15,
+        "charges": 72,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/cbs/fixed_endpoints.h",
+        "line": 24,
+        "charges": 66,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/cbs/route_mask_departure.h",
+        "line": 18,
+        "charges": 54,
+        "source_line": "context.expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_candidate_validation.h",
+        "line": 42,
+        "charges": 48,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_cbs_search.h",
+        "line": 184,
+        "charges": 30,
+        "source_line": "context.expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_delay_bands.h",
+        "line": 104,
+        "charges": 15,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_delay_bands.h",
+        "line": 61,
+        "charges": 12,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_delay_bands.h",
+        "line": 126,
+        "charges": 12,
+        "source_line": "expand();"
+      }
+    ],
+    "catalog-24-volume-False": [
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_trajectory_index.h",
+        "line": 196,
+        "charges": 301394,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_delay_bands.h",
+        "line": 163,
+        "charges": 125568,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_relative_conflicts.h",
+        "line": 89,
+        "charges": 112797,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_cbs_relative_domain.h",
+        "line": 155,
+        "charges": 81593,
+        "source_line": "context.expand();"
+      },
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_contact_band.h",
+        "line": 23,
+        "charges": 72251,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_delay_bands.h",
+        "line": 139,
+        "charges": 62784,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_trajectory_index.h",
+        "line": 164,
+        "charges": 59542,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_contact_band.h",
+        "line": 85,
+        "charges": 32929,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/cbs/time_domain.h",
+        "line": 53,
+        "charges": 29915,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_delay_bands.h",
+        "line": 71,
+        "charges": 29915,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_contact_band.h",
+        "line": 37,
+        "charges": 29906,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_trajectory_index.h",
+        "line": 156,
+        "charges": 17344,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_trajectory_index.h",
+        "line": 97,
+        "charges": 12533,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/cbs/radial_pair_exclusion_bound.h",
+        "line": 38,
+        "charges": 10376,
+        "source_line": "context.expand();"
+      },
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_conflict_cache.h",
+        "line": 33,
+        "charges": 6792,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/cbs/pair_estimate_slots.h",
+        "line": 55,
+        "charges": 6328,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_contact_band.h",
+        "line": 33,
+        "charges": 3038,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_delay_bands.h",
+        "line": 104,
+        "charges": 1757,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_forecast_identity.h",
+        "line": 37,
+        "charges": 1344,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_departure_search.h",
+        "line": 49,
+        "charges": 380,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/cbs/route_mask_departure.h",
+        "line": 18,
+        "charges": 284,
+        "source_line": "context.expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/cbs/fixed_endpoints.h",
+        "line": 24,
+        "charges": 276,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/cbs/route_pair_minimum.h",
+        "line": 24,
+        "charges": 254,
+        "source_line": "context.expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_cbs_search.h",
+        "line": 184,
+        "charges": 229,
+        "source_line": "context.expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_delay_bands.h",
+        "line": 126,
+        "charges": 208,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_forecast_identity.h",
+        "line": 15,
+        "charges": 143,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_candidate_validation.h",
+        "line": 42,
+        "charges": 96,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_delay_bands.h",
+        "line": 61,
+        "charges": 24,
+        "source_line": "expand();"
+      }
+    ],
+    "catalog-24-volume-True": [
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_trajectory_index.h",
+        "line": 196,
+        "charges": 473973,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_contact_band.h",
+        "line": 23,
+        "charges": 104455,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_delay_bands.h",
+        "line": 163,
+        "charges": 74257,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_relative_conflicts.h",
+        "line": 89,
+        "charges": 66669,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_trajectory_index.h",
+        "line": 164,
+        "charges": 59832,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_delay_bands.h",
+        "line": 139,
+        "charges": 37440,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_cbs_relative_domain.h",
+        "line": 155,
+        "charges": 31634,
+        "source_line": "context.expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/cbs/time_domain.h",
+        "line": 53,
+        "charges": 30060,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_delay_bands.h",
+        "line": 71,
+        "charges": 30060,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_contact_band.h",
+        "line": 85,
+        "charges": 20580,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/cbs/radial_pair_exclusion_bound.h",
+        "line": 38,
+        "charges": 16272,
+        "source_line": "context.expand();"
+      },
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_contact_band.h",
+        "line": 37,
+        "charges": 15124,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_trajectory_index.h",
+        "line": 156,
+        "charges": 13197,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_trajectory_index.h",
+        "line": 97,
+        "charges": 8778,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_conflict_cache.h",
+        "line": 33,
+        "charges": 6917,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/cbs/pair_estimate_slots.h",
+        "line": 55,
+        "charges": 3354,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_contact_band.h",
+        "line": 33,
+        "charges": 2731,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_forecast_identity.h",
+        "line": 37,
+        "charges": 1650,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_delay_bands.h",
+        "line": 104,
+        "charges": 1473,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/cbs/route_pair_minimum.h",
+        "line": 24,
+        "charges": 282,
+        "source_line": "context.expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_departure_search.h",
+        "line": 49,
+        "charges": 279,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/cbs/fixed_endpoints.h",
+        "line": 24,
+        "charges": 276,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/cbs/route_mask_departure.h",
+        "line": 18,
+        "charges": 183,
+        "source_line": "context.expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_forecast_identity.h",
+        "line": 15,
+        "charges": 143,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_cbs_search.h",
+        "line": 184,
+        "charges": 131,
+        "source_line": "context.expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_delay_bands.h",
+        "line": 126,
+        "charges": 130,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_candidate_validation.h",
+        "line": 42,
+        "charges": 96,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_delay_bands.h",
+        "line": 61,
+        "charges": 24,
+        "source_line": "expand();"
+      }
+    ],
+    "catalog-24-volume-False-mixed": [
+      {
+        "file": "native/internal/rgn/motion/control/reservation_relative_conflicts.h",
+        "line": 89,
+        "charges": 205380,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_cbs_relative_domain.h",
+        "line": 155,
+        "charges": 165321,
+        "source_line": "context.expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_delay_bands.h",
+        "line": 163,
+        "charges": 162432,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_trajectory_index.h",
+        "line": 196,
+        "charges": 146165,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_delay_bands.h",
+        "line": 139,
+        "charges": 81216,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_trajectory_index.h",
+        "line": 164,
+        "charges": 66424,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_contact_band.h",
+        "line": 23,
+        "charges": 36737,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/cbs/time_domain.h",
+        "line": 53,
+        "charges": 33356,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_delay_bands.h",
+        "line": 71,
+        "charges": 33356,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_trajectory_index.h",
+        "line": 156,
+        "charges": 14944,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_trajectory_index.h",
+        "line": 97,
+        "charges": 13194,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_contact_band.h",
+        "line": 85,
+        "charges": 11817,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_contact_band.h",
+        "line": 37,
+        "charges": 11220,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/cbs/pair_estimate_slots.h",
+        "line": 55,
+        "charges": 7354,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/cbs/radial_pair_exclusion_bound.h",
+        "line": 38,
+        "charges": 3615,
+        "source_line": "context.expand();"
+      },
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_conflict_cache.h",
+        "line": 33,
+        "charges": 2746,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_delay_bands.h",
+        "line": 104,
+        "charges": 1668,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_contact_band.h",
+        "line": 33,
+        "charges": 595,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_departure_search.h",
+        "line": 49,
+        "charges": 564,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/cbs/route_mask_departure.h",
+        "line": 18,
+        "charges": 468,
+        "source_line": "context.expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_cbs_search.h",
+        "line": 184,
+        "charges": 350,
+        "source_line": "context.expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_delay_bands.h",
+        "line": 126,
+        "charges": 280,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/cbs/fixed_endpoints.h",
+        "line": 24,
+        "charges": 276,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/cbs/route_pair_minimum.h",
+        "line": 24,
+        "charges": 258,
+        "source_line": "context.expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_forecast_identity.h",
+        "line": 15,
+        "charges": 144,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_candidate_validation.h",
+        "line": 42,
+        "charges": 96,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_delay_bands.h",
+        "line": 61,
+        "charges": 24,
+        "source_line": "expand();"
+      }
+    ],
+    "catalog-24-volume-False-order": [
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_trajectory_index.h",
+        "line": 196,
+        "charges": 307290,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_delay_bands.h",
+        "line": 163,
+        "charges": 120960,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_relative_conflicts.h",
+        "line": 89,
+        "charges": 112775,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_cbs_relative_domain.h",
+        "line": 155,
+        "charges": 81984,
+        "source_line": "context.expand();"
+      },
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_contact_band.h",
+        "line": 23,
+        "charges": 74867,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_delay_bands.h",
+        "line": 139,
+        "charges": 60480,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_trajectory_index.h",
+        "line": 164,
+        "charges": 59494,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_contact_band.h",
+        "line": 85,
+        "charges": 31576,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/cbs/time_domain.h",
+        "line": 53,
+        "charges": 29891,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_delay_bands.h",
+        "line": 71,
+        "charges": 29891,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_contact_band.h",
+        "line": 37,
+        "charges": 28587,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_trajectory_index.h",
+        "line": 156,
+        "charges": 17199,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_trajectory_index.h",
+        "line": 97,
+        "charges": 12932,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/cbs/radial_pair_exclusion_bound.h",
+        "line": 38,
+        "charges": 10845,
+        "source_line": "context.expand();"
+      },
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_conflict_cache.h",
+        "line": 33,
+        "charges": 6928,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/cbs/pair_estimate_slots.h",
+        "line": 55,
+        "charges": 6350,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_contact_band.h",
+        "line": 33,
+        "charges": 3025,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_delay_bands.h",
+        "line": 104,
+        "charges": 1678,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_forecast_identity.h",
+        "line": 37,
+        "charges": 1328,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_departure_search.h",
+        "line": 49,
+        "charges": 387,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/cbs/route_mask_departure.h",
+        "line": 18,
+        "charges": 291,
+        "source_line": "context.expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/cbs/fixed_endpoints.h",
+        "line": 24,
+        "charges": 276,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/cbs/route_pair_minimum.h",
+        "line": 24,
+        "charges": 275,
+        "source_line": "context.expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_cbs_search.h",
+        "line": 184,
+        "charges": 228,
+        "source_line": "context.expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_delay_bands.h",
+        "line": 126,
+        "charges": 200,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_forecast_identity.h",
+        "line": 15,
+        "charges": 143,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_candidate_validation.h",
+        "line": 42,
+        "charges": 96,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_delay_bands.h",
+        "line": 61,
+        "charges": 24,
+        "source_line": "expand();"
+      }
+    ],
+    "catalog-24-volume-False-transform": [
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_trajectory_index.h",
+        "line": 196,
+        "charges": 321277,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_delay_bands.h",
+        "line": 163,
+        "charges": 117504,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_relative_conflicts.h",
+        "line": 89,
+        "charges": 107783,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_contact_band.h",
+        "line": 23,
+        "charges": 78770,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_cbs_relative_domain.h",
+        "line": 155,
+        "charges": 77794,
+        "source_line": "context.expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_delay_bands.h",
+        "line": 139,
+        "charges": 59277,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_trajectory_index.h",
+        "line": 164,
+        "charges": 58434,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_contact_band.h",
+        "line": 85,
+        "charges": 30469,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/cbs/time_domain.h",
+        "line": 53,
+        "charges": 29358,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_delay_bands.h",
+        "line": 71,
+        "charges": 29358,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_contact_band.h",
+        "line": 37,
+        "charges": 27559,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_trajectory_index.h",
+        "line": 156,
+        "charges": 17937,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_trajectory_index.h",
+        "line": 97,
+        "charges": 12792,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/cbs/radial_pair_exclusion_bound.h",
+        "line": 38,
+        "charges": 10424,
+        "source_line": "context.expand();"
+      },
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_conflict_cache.h",
+        "line": 33,
+        "charges": 7195,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/cbs/pair_estimate_slots.h",
+        "line": 55,
+        "charges": 6335,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_contact_band.h",
+        "line": 33,
+        "charges": 2748,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_delay_bands.h",
+        "line": 104,
+        "charges": 1785,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_forecast_identity.h",
+        "line": 37,
+        "charges": 1326,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_departure_search.h",
+        "line": 49,
+        "charges": 377,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/cbs/route_mask_departure.h",
+        "line": 18,
+        "charges": 283,
+        "source_line": "context.expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/cbs/fixed_endpoints.h",
+        "line": 24,
+        "charges": 276,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/cbs/route_pair_minimum.h",
+        "line": 24,
+        "charges": 264,
+        "source_line": "context.expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_cbs_search.h",
+        "line": 184,
+        "charges": 225,
+        "source_line": "context.expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_delay_bands.h",
+        "line": 126,
+        "charges": 195,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_forecast_identity.h",
+        "line": 15,
+        "charges": 137,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_candidate_validation.h",
+        "line": 42,
+        "charges": 94,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_delay_bands.h",
+        "line": 61,
+        "charges": 24,
+        "source_line": "expand();"
+      }
+    ],
+    "catalog-24-volume-True-mixed": [
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_trajectory_index.h",
+        "line": 196,
+        "charges": 231138,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_relative_conflicts.h",
+        "line": 89,
+        "charges": 173851,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_delay_bands.h",
+        "line": 163,
+        "charges": 137088,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_cbs_relative_domain.h",
+        "line": 155,
+        "charges": 133494,
+        "source_line": "context.expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_delay_bands.h",
+        "line": 139,
+        "charges": 68544,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_trajectory_index.h",
+        "line": 164,
+        "charges": 66660,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_contact_band.h",
+        "line": 23,
+        "charges": 53916,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/cbs/time_domain.h",
+        "line": 53,
+        "charges": 33474,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_delay_bands.h",
+        "line": 71,
+        "charges": 33474,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_trajectory_index.h",
+        "line": 97,
+        "charges": 12170,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_contact_band.h",
+        "line": 85,
+        "charges": 11504,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_trajectory_index.h",
+        "line": 156,
+        "charges": 9865,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_contact_band.h",
+        "line": 37,
+        "charges": 9460,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/cbs/radial_pair_exclusion_bound.h",
+        "line": 38,
+        "charges": 6188,
+        "source_line": "context.expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/cbs/pair_estimate_slots.h",
+        "line": 55,
+        "charges": 5266,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_conflict_cache.h",
+        "line": 33,
+        "charges": 4331,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_forecast_identity.h",
+        "line": 37,
+        "charges": 2754,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_contact_band.h",
+        "line": 33,
+        "charges": 2532,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_delay_bands.h",
+        "line": 104,
+        "charges": 2195,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_departure_search.h",
+        "line": 49,
+        "charges": 433,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/cbs/route_mask_departure.h",
+        "line": 18,
+        "charges": 337,
+        "source_line": "context.expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/cbs/route_pair_minimum.h",
+        "line": 24,
+        "charges": 286,
+        "source_line": "context.expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/cbs/fixed_endpoints.h",
+        "line": 24,
+        "charges": 276,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_cbs_search.h",
+        "line": 184,
+        "charges": 269,
+        "source_line": "context.expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_delay_bands.h",
+        "line": 126,
+        "charges": 232,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_forecast_identity.h",
+        "line": 15,
+        "charges": 143,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_candidate_validation.h",
+        "line": 42,
+        "charges": 96,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_delay_bands.h",
+        "line": 61,
+        "charges": 24,
+        "source_line": "expand();"
+      }
+    ],
+    "catalog-24-volume-True-order": [
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_trajectory_index.h",
+        "line": 196,
+        "charges": 458257,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_contact_band.h",
+        "line": 23,
+        "charges": 102356,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_delay_bands.h",
+        "line": 163,
+        "charges": 81792,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_relative_conflicts.h",
+        "line": 89,
+        "charges": 69733,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_trajectory_index.h",
+        "line": 164,
+        "charges": 59846,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_delay_bands.h",
+        "line": 139,
+        "charges": 40896,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_cbs_relative_domain.h",
+        "line": 155,
+        "charges": 34383,
+        "source_line": "context.expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/cbs/time_domain.h",
+        "line": 53,
+        "charges": 30067,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_delay_bands.h",
+        "line": 71,
+        "charges": 30067,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_contact_band.h",
+        "line": 85,
+        "charges": 20554,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/cbs/radial_pair_exclusion_bound.h",
+        "line": 38,
+        "charges": 16079,
+        "source_line": "context.expand();"
+      },
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_contact_band.h",
+        "line": 37,
+        "charges": 15003,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_trajectory_index.h",
+        "line": 156,
+        "charges": 13489,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_trajectory_index.h",
+        "line": 97,
+        "charges": 8854,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_conflict_cache.h",
+        "line": 33,
+        "charges": 6821,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/cbs/pair_estimate_slots.h",
+        "line": 55,
+        "charges": 3642,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_contact_band.h",
+        "line": 33,
+        "charges": 3010,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_forecast_identity.h",
+        "line": 37,
+        "charges": 1892,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_delay_bands.h",
+        "line": 104,
+        "charges": 1679,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/cbs/route_pair_minimum.h",
+        "line": 24,
+        "charges": 292,
+        "source_line": "context.expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_departure_search.h",
+        "line": 49,
+        "charges": 283,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/cbs/fixed_endpoints.h",
+        "line": 24,
+        "charges": 276,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/cbs/route_mask_departure.h",
+        "line": 18,
+        "charges": 187,
+        "source_line": "context.expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_forecast_identity.h",
+        "line": 15,
+        "charges": 143,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_delay_bands.h",
+        "line": 126,
+        "charges": 140,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_cbs_search.h",
+        "line": 184,
+        "charges": 139,
+        "source_line": "context.expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_candidate_validation.h",
+        "line": 42,
+        "charges": 96,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_delay_bands.h",
+        "line": 61,
+        "charges": 24,
+        "source_line": "expand();"
+      }
+    ],
+    "catalog-24-volume-True-transform": [
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_trajectory_index.h",
+        "line": 196,
+        "charges": 450781,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_contact_band.h",
+        "line": 23,
+        "charges": 103526,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_delay_bands.h",
+        "line": 163,
+        "charges": 81792,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_relative_conflicts.h",
+        "line": 89,
+        "charges": 72851,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_trajectory_index.h",
+        "line": 164,
+        "charges": 59830,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_delay_bands.h",
+        "line": 139,
+        "charges": 40896,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_cbs_relative_domain.h",
+        "line": 155,
+        "charges": 38194,
+        "source_line": "context.expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/cbs/time_domain.h",
+        "line": 53,
+        "charges": 30059,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_delay_bands.h",
+        "line": 71,
+        "charges": 30059,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_contact_band.h",
+        "line": 85,
+        "charges": 20786,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/cbs/radial_pair_exclusion_bound.h",
+        "line": 38,
+        "charges": 15246,
+        "source_line": "context.expand();"
+      },
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_contact_band.h",
+        "line": 37,
+        "charges": 15231,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_trajectory_index.h",
+        "line": 156,
+        "charges": 13710,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_trajectory_index.h",
+        "line": 97,
+        "charges": 8989,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_conflict_cache.h",
+        "line": 33,
+        "charges": 6843,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/cbs/pair_estimate_slots.h",
+        "line": 55,
+        "charges": 3867,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/planning/coordination/reservation_contact_band.h",
+        "line": 33,
+        "charges": 2302,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_forecast_identity.h",
+        "line": 37,
+        "charges": 1892,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_delay_bands.h",
+        "line": 104,
+        "charges": 1527,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_departure_search.h",
+        "line": 49,
+        "charges": 298,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/cbs/route_pair_minimum.h",
+        "line": 24,
+        "charges": 297,
+        "source_line": "context.expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/cbs/fixed_endpoints.h",
+        "line": 24,
+        "charges": 276,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/cbs/route_mask_departure.h",
+        "line": 18,
+        "charges": 202,
+        "source_line": "context.expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_cbs_search.h",
+        "line": 184,
+        "charges": 145,
+        "source_line": "context.expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_forecast_identity.h",
+        "line": 15,
+        "charges": 143,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_delay_bands.h",
+        "line": 126,
+        "charges": 138,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_candidate_validation.h",
+        "line": 42,
+        "charges": 96,
+        "source_line": "expand();"
+      },
+      {
+        "file": "native/internal/rgn/motion/control/reservation_delay_bands.h",
+        "line": 61,
+        "charges": 24,
+        "source_line": "expand();"
+      }
+    ]
+  },
+  "next_action": "compare temporal-extent versus segment-count split selection behind a contract, using the same exact continuous leaf oracle and fixed budgets"
+}
