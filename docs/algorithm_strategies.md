@@ -207,11 +207,12 @@ nouveau mode ABI/C/Java, registre runtime ou callback retenu n’est ajouté.
 
 `ReservationDifferenceBoundsView` et `ReservationDifferenceBoundsLayout`
 définissent lecture/écriture/stockage empruntés et admission d’étendue.
-Dense, diagonale implicite int64 et adaptateur int16 certifié ont chacun leur
+Dense, diagonale implicite int64 et adaptateurs int8/int16 certifiés ont chacun leur
 fichier dans `motion/control/difference_bounds/` ;
 `cbs/difference_bounds_layout.h` compose le choix privé.
-La composition sélectionne une fois int16 seulement si toute la plage de
-ticks est admise, sinon int64 ; pas de branche de largeur dans les consommateurs.
+La composition sélectionne une fois int8 jusqu’au cap127, int16 jusqu’à32 767,
+puis int64, d’après la plage entière admise. Les adaptateurs partagent
+`difference_bounds/bounded_word.h` ; pas de branche de largeur dans les consommateurs.
 L’indexation empruntée est générique et partagée. Le domaine relatif paramétré
 possède ses snapshots PMR immuables. La fermeture et la
 propagation restent dans un seul kernel : chaque contrôle et l’arithmétique

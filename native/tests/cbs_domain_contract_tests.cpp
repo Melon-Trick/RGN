@@ -1,10 +1,13 @@
 #include <rgn/motion/control/cbs/first_conflict.h>
+#include <rgn/motion/control/cbs/pair_matching.h>
 #include <rgn/motion/control/difference_bounds/bounded_int16.h>
+#include <rgn/motion/control/difference_bounds/bounded_int8.h>
 #include <rgn/motion/control/difference_bounds/dense.h>
 #include <rgn/motion/control/difference_bounds/zero_diagonal.h>
 #include <rgn/motion/control/reservation_cbs_occupancy.h>
 #include <rgn/motion/control/reservation_cbs_option_domain.h>
 #include <rgn/motion/control/reservation_cbs_relative_domain.h>
+#include <rgn/motion/control/route_masks/certified_byte.h>
 
 #include <array>
 #include <cmath>
@@ -19,6 +22,7 @@
 #include <stdexcept>
 #include <vector>
 
+#include "cbs_byte_admission_fixture.h"
 #include "cbs_closed_influence_fixture.h"
 #include "cbs_compact_pair_cache_fixture.h"
 #include "cbs_conflict_selection_fixture.h"
@@ -339,11 +343,14 @@ int main() {
         cbs_test::relative_band::verify();
         cbs_test::relative_cache_sparse::verify();
         cbs_test::constraint_no_clone::verify();
+        cbs_test::constraint_no_clone::matrix<ReservationBoundedInt8DifferenceBoundsLayout>();
+        cbs_test::byte_admission::verify();
         cbs_test::constraint_admission::substitutions();
         pairBound();
         cbs_test::closed_influence::finite(ReservationDenseDifferenceBoundsLayout{});
         cbs_test::closed_influence::finite(ReservationZeroDiagonalDifferenceBoundsLayout{});
         cbs_test::closed_influence::finite(ReservationBoundedInt16DifferenceBoundsLayout{});
+        cbs_test::closed_influence::finite(ReservationBoundedInt8DifferenceBoundsLayout{});
         cbs_test::closed_influence::overlappingGlobalBounds();
         cbs_test::pair_matching::substitutions();
         pairBound<
@@ -354,6 +361,11 @@ int main() {
                                                 cbs_test::pair_matching::ForwardedMatching>>();
         pairBound<
             ReservationCbsRelativeStorageDomain<ReservationBoundedInt16DifferenceBoundsLayout>>();
+        pairBound<
+            ReservationCbsRelativeStorageDomain<ReservationBoundedInt8DifferenceBoundsLayout,
+                                                cbs_test::pair_matching::ForwardedMatching>>();
+        pairBound<
+            ReservationCbsRelativeStorageDomain<ReservationBoundedInt8DifferenceBoundsLayout>>();
         cbs_test::boundAdmission();
         cbs_test::contact_phase::verify();
         cbs_test::route_mask_storage::verify();
@@ -361,6 +373,10 @@ int main() {
         cbs_test::route_support::normalization();
         cbs_test::route_support::normalization<
             ReservationCbsRelativeStorageDomain<ReservationBoundedInt16DifferenceBoundsLayout>>();
+        cbs_test::route_support::normalization<
+            ReservationCbsRelativeStorageDomain<ReservationBoundedInt8DifferenceBoundsLayout,
+                                                CbsDefaultPairMatching,
+                                                ReservationCertifiedByteRouteMasks>>();
         cbs_test::pair_cost_bound::verify();
         cbs_test::full_mask_probe::verify();
         cbs_test::pair_minimum::verify();

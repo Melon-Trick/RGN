@@ -1,0 +1,43 @@
+relative_band_scenes=216 band_requests=20952 paid_prefixes=198 identities=5 trace=15076468333398571159
+relative_band_scenes=216 band_requests=20952 paid_prefixes=198 identities=5 trace=15076468333398571159
+sparse_cache_scenes=324 requests=125712 budget_and_unknown_guards=3
+no_clone_contradiction_control_cases=48
+no_clone_contradiction_control_cases=48
+no_clone_contradiction_control_cases=48
+no_clone_contradiction_control_cases=48
+byte_constraint_admission_cases=504 paid_prefixes=4032
+byte_constraint_admission_cases=504 paid_prefixes=4032
+constraint_admission_cases=2520 paid_prefixes=20160
+constraint_admission_cases=2520 paid_prefixes=20160
+catalog bound collision calls=7
+closed_influence_cases=3423 schedules=178608 strict=1110 paid_prefixes=35951
+closed_influence_cases=3423 schedules=178608 strict=1110 paid_prefixes=35951
+closed_influence_cases=3423 schedules=178608 strict=1110 paid_prefixes=35951
+closed_influence_cases=3423 schedules=178608 strict=1110 paid_prefixes=35951
+closed_global_overlap_regression=1 pair_matching=4 max_global=3 joint=5 forbidden_sum=6
+matching_finite_cases=144 paid_prefixes=1440
+matching_finite_cases=144 paid_prefixes=1440
+matching_legacy_trace_cases=1728
+matching_pmr_cases=24
+catalog bound collision calls=7
+catalog bound collision calls=7
+catalog bound collision calls=7
+catalog bound collision calls=7
+catalog bound collision calls=7
+focused=36 phase_cases=20736 physical_pairs=196608 contacts=61056; first-contact bits, origins, holds, delays, bodies, transforms and refusal passed
+mask_values=510 subsets=9840 ordering_pairs=65536 domain_cases=323 paid_prefixes=156 captured_counts=6 dispatch_cases=9 normalizations=24 high_identities=64 footprint_caps=5
+queries=1312500 removed_values=512000 preserved_possible_pairs=2400000 stack_bytes=1024; exact support masks passed
+queries=13500 exact_impacts=8037 cutoff_certificates=5223 no_path=240 old_slot_bytes=72 current_slot_bytes=64; shared mask certificate/storage contract passed
+identities=491520 charged_reads=2457600; all 64 mask bits, full singleton ticks, both certificate kinds, signed zero, noPath, collisions and copied lifetime passed
+inherited bound subsets=6305 estimates=56745
+inherited bound scale=0.125 reverse=0 visits=2 admitted=3
+inherited bound scale=0.125 reverse=1 visits=2 admitted=3
+inherited bound scale=1 reverse=0 visits=2 admitted=3
+inherited bound scale=1 reverse=1 visits=2 admitted=3
+inherited bound scale=8 reverse=0 visits=2 admitted=3
+inherited bound scale=8 reverse=1 visits=2 admitted=3
+selector substitutions=128, exhaustive departure combinations=16384, feasible graphs=56
+departure_search_cases=18432
+coarse_clock_optima=1920
+seed_coverage_domains=3780
+CBS domain guards and exact partition passed
