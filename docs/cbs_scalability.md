@@ -251,7 +251,16 @@ physiques ; ce n'est pas un simple changement de sélection.
     20/21 absolus par identité, streaming inchangé en échec/inconclusif.
     Les huit24 restent au million, zéro arrivée.
     [Cinq catégories et capacités](../test/benchmarks/reports/cbs-constraint-admission-20261004/README.md).
-    Prochaine action : Examiner les coûts géométriques des bandes relatives et les capacités d’un certificat conservateur par segments, avec fallback complet, preuve numérique et budgets conservés ; comparer avant intégration.
+    Certification des bandes séparée : contrat explicite, politique
+    relative_bands/exact_contiguous et composition cbs/band_certification ;
+    cache/PMR/publication chez l’orchestrateur. Trois parcours216/20952/41904/198
+    exacts, régression physique des deux composantes séparées par un départ sûr.
+    CBS11/Recast18/coordination35/Java et cinq anciens consommateurs passent ;
+    dix Studio et huit catalogues/navigation-engine contrôlés conservent leurs
+    gardes. Travail/états/scratch Studio exacts, aucun gain CPU ;20/21 absolus,
+    streaming en échec/inconclusif et huit24 encore refusés.
+    [Cinq catégories et capacités](../test/benchmarks/reports/cbs-band-certification-20261004/README.md).
+    Prochaine action : Comparer un certificat conservateur par paires de segments sans combler les départs sûrs, avec oracle complet, preuve numérique, budgets et contrôles des anciens lots.
     Garder les limites physiques et seuils ; froid historique 251 puis 242
     dans le lot réduction/compaction, sans changement de quotas.
     [Mesures et trois catégories](../test/benchmarks/reports/cbs-support-shortcuts-20261004/README.md).

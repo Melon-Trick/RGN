@@ -1,8 +1,10 @@
 #pragma once
+#include <rgn/motion/control/cbs/band_certification.h>
 #include <rgn/motion/control/cbs/difference_constraint_admission.h>
 #include <rgn/motion/control/difference_bounds/dense.h>
 #include <rgn/motion/control/reservation_candidate_view.h>
 #include <rgn/motion/control/reservation_difference_constraint_contract.h>
+#include <rgn/motion/control/reservation_relative_band_contract.h>
 #include <rgn/planning/core/query_failure.h>
 
 #include <algorithm>
@@ -22,11 +24,7 @@ namespace rgn::coordination_detail {
 class ReservationDelayBands {
 public:
     using Bound = ReservationDifferenceBound;
-    struct Band {
-        std::size_t first{}, second{};
-        Bound lower{}, upper{};
-        std::size_t firstRoute{}, secondRoute{};
-    };
+    using Band = ReservationRelativeDelayBand;
     ReservationDelayBands(std::size_t count, std::size_t maximum, std::pmr::memory_resource* memory)
         : count_(count), maximum_(maximum <= maximumBound ? static_cast<Bound>(maximum) : 0),
           bands_(memory) {}
@@ -101,32 +99,29 @@ public:
             view.set(agent, agent, 0);
     }
 
-    template <class Conflict, class Expand>
+    template <class Conflict,
+              class Expand,
+              class Certification = CbsDefaultRelativeBandCertification>
     std::optional<Band> certify(std::size_t first,
                                 std::size_t second,
                                 Bound relative,
                                 const Conflict& conflict,
                                 const Expand& expand,
                                 std::size_t firstRoute = 0,
-                                std::size_t secondRoute = 0) {
-        for (const auto& band : bands_) {
-            expand();
-            if (band.first == first && band.second == second && band.firstRoute == firstRoute
-                && band.secondRoute == secondRoute && band.lower <= relative
-                && relative <= band.upper)
-                return band;
-        }
-        // Every examined tick uses the unchanged, charged continuous collision oracle.
-        // A violated invariant asks the orchestrator to restart the complete general domain.
-        if (!conflict(first, second, relative))
+                                std::size_t secondRoute = 0,
+                                const Certification& certification = {}) {
+        static_assert(ReservationRelativeBandCertification<Certification, Conflict, Expand>);
+        const auto result = certification(
+            std::span<const Band>(bands_),
+            ReservationRelativeBandQuery{first, second, relative, firstRoute, secondRoute},
+            maximum_,
+            conflict,
+            expand);
+        if (!result)
             return {};
-        Band result{first, second, relative, relative, firstRoute, secondRoute};
-        while (result.lower > -maximum_ && conflict(first, second, result.lower - 1))
-            --result.lower;
-        while (result.upper < maximum_ && conflict(first, second, result.upper + 1))
-            ++result.upper;
-        bands_.push_back(result);
-        return result;
+        if (!result->cached)
+            bands_.push_back(result->band);
+        return result->band;
     }
 
     template <class Expand>

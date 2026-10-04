@@ -201,10 +201,19 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   Quatre pics baissent496/496/1856/1856 octets, six égaux ; contrôles/états exacts.
   Huit catalogues/navigation-engine contrôlés passent, aucun gain CPU ;20/21
   absolus par identité, streaming toujours en échec/inconclusif. Huit24 refusés.
-  Examiner les coûts géométriques des bandes relatives et les capacités d’un certificat conservateur par segments, avec fallback complet, preuve numérique et budgets conservés ; comparer avant intégration.
+  Certification des bandes sous contrat séparé, politique propriétaire et
+  composition centrale ; cache/PMR/publication chez l’orchestrateur.
+  Ancien/natif/substitution :216 configurations,20 952 demandes/41 904
+  vérifications de référence/198 préfixes chacun, traces exactes. Régression
+  physique[-2,2]/[14,18], départ8 sûr : hull invalide rejeté.
+  CBS11/Recast18/coordination35/Java, cinq anciens consommateurs et dix Studio
+  passent ; travail/états/scratch exacts. Huit catalogues/navigation-engine
+  contrôlés passent ;20/21 absolus conservés, streaming en échec/inconclusif.
+  Comparer un certificat conservateur par paires de segments sans combler les départs sûrs, avec oracle complet, preuve numérique, budgets et contrôles des anciens lots.
   Garder froid actuel 242
   (historique 251), fallback complet, annulation
   et absence de publication partielle. [Diagnostic et trois catégories](test/benchmarks/reports/cbs-support-shortcuts-20261004/README.md).
+  [Certification des bandes et cinq catégories](test/benchmarks/reports/cbs-band-certification-20261004/README.md).
   [Admission avant clone et cinq catégories](test/benchmarks/reports/cbs-constraint-admission-20261004/README.md).
   [Bornes globales rejetées et cinq catégories](test/benchmarks/reports/cbs-closed-pair-rejected-20261004/README.md).
   [Matching séparé et cinq catégories](test/benchmarks/reports/cbs-matching-contract-20261004/README.md).

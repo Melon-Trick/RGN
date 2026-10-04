@@ -172,6 +172,20 @@ jamais un certificat. Ces détails internes ne sont pas des modes publics.
 La séparation permet de changer la proposition d’un témoin tout en conservant
 rayons, oracle, annulation, budgets, C ABI, Java et consommateurs Studio.
 
+### Certification privée des bandes relatives CBS
+
+`ReservationRelativeBandCertification` emprunte le cache et l’oracle continu
+sur un domaine relatif déjà admis. La politique exacte possède son fichier
+`relative_bands/exact_contiguous.h`, la composition son alias
+`cbs/band_certification.h`. `ReservationDelayBands` garde allocation/cache et
+insertion après certification complète. Chaque lookup/physical query conserve
+sa charge ; les refus ne publient pas de composante partielle.
+Le résultat est une valeur, sans rétention de cache/oracle. Agents/routes et
+orientations appartiennent à la clé. Plusieurs paires de segments peuvent
+produire des composantes disjointes : ne jamais combler un départ sûr entre elles.
+La campagne partage le vrai oracle continu, avec substitution et capture de
+l’ancien parcours dans les seules preuves ; aucun nouveau mode public/ABI/Java.
+
 ### Dispositions privées des matrices CBS
 
 `ReservationDifferenceBoundsView` et `ReservationDifferenceBoundsLayout`
