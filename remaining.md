@@ -98,6 +98,14 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   Huit catalogues natifs : 997,45 → 382,71 ms, −61,6 % ; aucun gain CPU Studio
   annoncé. Dix gardes mémoire d’origine passent ; trois régressions de l’étape
   à slots 72 sont conservées. [Cinq catégories et limites](test/benchmarks/reports/cbs-route-support-20261004/README.md).
+- [x] Séparer composition des coûts de paires, exclusion radiale et cache :
+  contrats statiques, stratégies substituables, choix canonique dans la composition.
+  Complexités 4/14/4 au lieu du calcul mélangé 33 ; aucun moteur dupliqué.
+  64 cas de substitution/refus, CBS 11/18, coordination 35/Java/publication,
+  dix scènes et 21 comparatifs contrôlés ; huit catalogues physiques mesurés,
+  comptes exacts et contrôle stable, aucun gain CPU revendiqué. Pics Studio exacts.
+  Le kernel départ 38 et l’audit global restent ouverts.
+  [Cinq catégories et limites](test/benchmarks/reports/cbs-pair-bound-contracts-20261004/README.md).
 - [ ] Résoudre les deux catalogues CBS Volume à 24 agents refusés à
   1 000 000 contrôles ; état courant 358/189 admissions, huit refus avec variantes
   ordre/transformation/corps, sans preuve d’impossibilité. Les deux 12 arrivent
@@ -113,8 +121,10 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   affectations, contrat historique et cinq consommateurs passent ; dix replays
   fonctionnels conformes, mais contrôles des 12 en hausse et trois pics mémoire
   augmentés de 40/1 464/5 416 octets. Aucun candidat intégré ni seuil modifié.
-  Séparer maintenant composition des coûts de paires, kernel radial et cache
-  sous contrats, sans changement de comportement ; conserver froid 251, annulation
+  Coûts/cache séparés et validés sans changement de comportement. Mesurer
+  maintenant collisions entre scalaires et minima agrégés, certificats complets/
+  partiels recalculés sur dix scènes exactes avant nouveau stockage ou sondage ;
+  conserver froid 251, annulation
   et absence de publication partielle. [Diagnostic et trois catégories](test/benchmarks/reports/cbs-support-shortcuts-20261004/README.md).
   [Refus payé et quatre catégories](test/benchmarks/reports/cbs-band-reuse-rejected-20261004/README.md).
   [Mesures et trois catégories](test/benchmarks/reports/cbs-band-reuse-profile-20261004/README.md).

@@ -141,9 +141,16 @@ physiques ; ce n'est pas un simple changement de sélection.
     Le coût partagé suppose une même unité positive par tick ; l'essai ne prouve
     pas une borne générale pour des objectifs pondérés. Seuils inchangés.
     [Refus et quatre catégories](../test/benchmarks/reports/cbs-band-reuse-rejected-20261004/README.md).
-    Prochaine action : séparer composition des coûts de paires, kernel radial et
-    mémorisation sous contrats, sans changement de comportement. Substitution,
-    anciens lots, dix replays et gardes avant intégration ; froid 251 et quotas conservés.
+    Extraction intégrée sous contrats : composition à routes fixes, kernel radial
+    et mémorisation substituable dans leurs unités, choix canonique explicite.
+    Complexités 4/14/4, calcul mélangé 33 retiré ; mêmes coûts/quanta, priorités,
+    contrôles et refus. 64 substitutions, CBS 11/18, coordination 35/Java,
+    dix scènes exactes, 21 comparatifs et huit catalogues physiques contrôlés.
+    Aucun gain CPU revendiqué ; kernel départ 38 et audit global ouverts.
+    [Cinq catégories courantes](../test/benchmarks/reports/cbs-pair-bound-contracts-20261004/README.md).
+    Prochaine action : mesurer collisions scalaires/minima agrégés et certificats
+    complets/partiels recalculés sur les dix scènes actuelles. Chaque lecture
+    reste payée ; aucune économie déduite du seul nombre de collisions.
     [Mesures et trois catégories](../test/benchmarks/reports/cbs-support-shortcuts-20261004/README.md).
 
 Chaque stratégie sélectionnable a sa propre unité, contrat explicite et
