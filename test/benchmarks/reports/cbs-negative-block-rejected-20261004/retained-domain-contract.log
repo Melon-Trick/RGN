@@ -1,0 +1,19 @@
+relative_band_scenes=216 band_requests=20952 paid_prefixes=198 identities=5 trace=15076468333398571159
+relative_band_scenes=216 band_requests=20952 paid_prefixes=198 identities=5 trace=15076468333398571159
+sparse_cache_scenes=324 requests=125712 budget_and_unknown_guards=3
+no_clone_contradiction_control_cases=48
+no_clone_contradiction_control_cases=48
+no_clone_contradiction_control_cases=48
+constraint_admission_cases=2520 paid_prefixes=20160
+constraint_admission_cases=2520 paid_prefixes=20160
+catalog bound collision calls=7
+closed_influence_cases=3423 schedules=178608 strict=1110 paid_prefixes=35951
+closed_influence_cases=3423 schedules=178608 strict=1110 paid_prefixes=35951
+closed_influence_cases=3423 schedules=178608 strict=1110 paid_prefixes=35951
+closed_global_overlap_regression=1 pair_matching=4 max_global=3 joint=5 forbidden_sum=6
+matching_finite_cases=144 paid_prefixes=1440
+matching_finite_cases=144 paid_prefixes=1440
+matching_legacy_trace_cases=1728
+matching_pmr_cases=24
+catalog bound collision calls=...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]

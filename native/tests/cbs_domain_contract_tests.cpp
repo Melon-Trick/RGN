@@ -39,6 +39,7 @@
 #include "cbs_pair_minimum_fixture.h"
 #include "cbs_pair_slot_fixture.h"
 #include "cbs_relative_band_fixture.h"
+#include "cbs_relative_cache_sparse_fixture.h"
 #include "cbs_retained_capacity_fixture.h"
 #include "cbs_route_normalization_fixture.h"
 #include "cbs_route_support_fixture.h"
@@ -335,6 +336,7 @@ int main() {
         catalogEligibility();
         forecastIdentity();
         cbs_test::relative_band::verify();
+        cbs_test::relative_cache_sparse::verify();
         cbs_test::constraint_no_clone::verify();
         cbs_test::constraint_admission::substitutions();
         pairBound();

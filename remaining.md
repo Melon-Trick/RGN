@@ -209,10 +209,19 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   CBS11/Recast18/coordination35/Java, cinq anciens consommateurs et dix Studio
   passent ; travail/états/scratch exacts. Huit catalogues/navigation-engine
   contrôlés passent ;20/21 absolus conservés, streaming en échec/inconclusif.
-  Comparer un certificat conservateur par paires de segments sans combler les départs sûrs, avec oracle complet, preuve numérique, budgets et contrôles des anciens lots.
+  Blocs négatifs conservateurs essayés : deux politiques1 460 blocs/49 922
+  départs,24 310 exclusions sûres/432 préfixes chacun contre deux oracles.
+  Consommation après deux clear sans PMR ajouté rejetée : aller12 perd sa
+  solution au million, retour+575 contrôles ; pas de nouveau run24/CPU.
+  Main garde324/125 712 demandes de cache sparse et trois gardes budget/inconnu ;
+  CBS11 et lint2 passent, production bit-identique. Les anciennes campagnes
+  Recast18/coordination35/Java/Studio10/benchmarks20/21 restent datées, rattachées
+  par identité.
+  Mesurer les recherches et réutilisations du cache de bandes, puis comparer une recherche indexée sous contrat, avec comparaisons/déplacements payés et PMR conservé.
   Garder froid actuel 242
   (historique 251), fallback complet, annulation
   et absence de publication partielle. [Diagnostic et trois catégories](test/benchmarks/reports/cbs-support-shortcuts-20261004/README.md).
+  [Blocs négatifs rejetés et cinq catégories](test/benchmarks/reports/cbs-negative-block-rejected-20261004/README.md).
   [Certification des bandes et cinq catégories](test/benchmarks/reports/cbs-band-certification-20261004/README.md).
   [Admission avant clone et cinq catégories](test/benchmarks/reports/cbs-constraint-admission-20261004/README.md).
   [Bornes globales rejetées et cinq catégories](test/benchmarks/reports/cbs-closed-pair-rejected-20261004/README.md).

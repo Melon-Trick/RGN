@@ -260,7 +260,15 @@ physiques ; ce n'est pas un simple changement de sélection.
     gardes. Travail/états/scratch Studio exacts, aucun gain CPU ;20/21 absolus,
     streaming en échec/inconclusif et huit24 encore refusés.
     [Cinq catégories et capacités](../test/benchmarks/reports/cbs-band-certification-20261004/README.md).
-    Prochaine action : Comparer un certificat conservateur par paires de segments sans combler les départs sûrs, avec oracle complet, preuve numérique, budgets et contrôles des anciens lots.
+    Certificat négatif de blocs sous contrats essayé hors main : deux politiques
+    1 460 blocs/49 922 départs contre deux oracles,24 310 exclusions/432 préfixes
+    chacune. Consommation après deux clear sans PMR ajouté rejetée sur12 : aller
+    perd sa solution au million, retour+575 contrôles. Pas de campagne24/CPU.
+    Cache sparse retenu324/125 712, trois gardes budget/inconnu et libération ;
+    CBS11/lint2 passent, production identique et anciennes preuves rattachées
+    par identité, pas de nouvelle qualification globale.
+    [Cinq catégories et capacités](../test/benchmarks/reports/cbs-negative-block-rejected-20261004/README.md).
+    Prochaine action : Mesurer les recherches et réutilisations du cache de bandes, puis comparer une recherche indexée sous contrat, avec comparaisons/déplacements payés et PMR conservé.
     Garder les limites physiques et seuils ; froid historique 251 puis 242
     dans le lot réduction/compaction, sans changement de quotas.
     [Mesures et trois catégories](../test/benchmarks/reports/cbs-support-shortcuts-20261004/README.md).
