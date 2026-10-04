@@ -18,6 +18,7 @@
 
 #include "cbs_contact_range_fixture.h"
 #include "cbs_nonuniform_index_fixture.h"
+#include "cbs_witness_limits_fixture.h"
 
 using namespace rgn;
 using namespace rgn::coordination_detail;
@@ -260,6 +261,7 @@ int main() {
     try {
         cbs_test::contact_range::verify();
         cbs_test::nonuniform_index::verify();
+        cbs_test::witness_limits::verify();
         variedTrajectories();
         boundaryContacts();
         diagonalRejection();

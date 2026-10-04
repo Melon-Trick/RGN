@@ -160,9 +160,15 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   fenêtre commune intégrée avec cache privé compact dans le lot ci-dessus.
   Charges exactes courantes : comparaison/descentes 278 967/446 339,
   27,90 %/44,63 %, dix replays exacts et 50 ledgers d’admission/isolation.
-  Premier tick séparé et précision corrigée dans le lot ci-dessus ; poursuivre
-  contact/contraintes sous contrat, garder froid actuel 242 (historique 251), annulation
+  Premier tick séparé et précision corrigée dans le lot ci-dessus. Deux témoins
+  rejetés : entrée +19,85 %/+81,21 % de contrôles sur les 12 ; centré −318/−205
+  mais +5 368 octets sur le retour transformé. Deux fois 5 184 contrats,
+  817 344 racines exactes, cinq consommateurs et dix scènes, aucun 24 résolu.
+  Main : 5 184 témoins et 144 préfixes budget/annulation, CBS 11/11, lint strict.
+  Mesurer le bénéfice réel de l’enrichissement des délais voisins sous contrat,
+  garder froid actuel 242 (historique 251), fallback complet, annulation
   et absence de publication partielle. [Diagnostic et trois catégories](test/benchmarks/reports/cbs-support-shortcuts-20261004/README.md).
+  [Deux témoins rejetés et quatre catégories](test/benchmarks/reports/cbs-witness-rejected-20261004/README.md).
   [Subdivision rejetée et quatre catégories](test/benchmarks/reports/cbs-temporal-split-rejected-20261004/README.md).
   [Charges actuelles et cinq catégories](test/benchmarks/reports/cbs-post-overlap-work-profile-20261004/README.md).
   [Charges datées 8efaeb19 et cinq catégories](test/benchmarks/reports/cbs-current-work-profile-20261004/README.md).

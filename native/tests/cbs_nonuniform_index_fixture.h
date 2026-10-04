@@ -83,6 +83,9 @@ inline void compare(const Points& first,
     if (expected.has_value() != actual.has_value()
         || (expected && std::abs(*expected - *actual) > 1e-9))
         throw std::runtime_error("nonuniform indexed range lost its earliest continuous contact");
+    const auto witness = Index::witness(reverse ? bv : av, reverse ? av : bv, radius, [] {});
+    if (witness.has_value() != expected.has_value() || (witness && *witness + 1e-9 < *expected))
+        throw std::runtime_error("nonuniform witness lost contact or preceded the first contact");
 }
 
 inline std::size_t verifyCatalog(std::size_t count, float scale, double origin) {

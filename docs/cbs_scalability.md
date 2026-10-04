@@ -191,7 +191,12 @@ physiques ; ce n'est pas un simple changement de sélection.
     CBS 11/18, coordination 35/Java/publication, dix scènes exactes et 21+8
     comparatifs contrôlés passent ; aucune résolution des huit 24.
     [Cinq catégories et correction](../test/benchmarks/reports/cbs-departure-tick-safe-20261004/README.md).
-    Prochaine action : poursuivre contact/contraintes sous contrat et quotas
+    Deux témoins rejetés : entrée +19,85 %/+81,21 % de contrôles sur les 12 ;
+    centré −318/−205 mais +5 368 octets retour transformé, aucun 24 résolu.
+    Deux fois 5 184 contrats/817 344 racines exactes, cinq consommateurs/dix
+    scènes ; main conserve 5 184 témoins et 144 préfixes, CBS 11/11/lint strict.
+    [Quatre catégories et refus](../test/benchmarks/reports/cbs-witness-rejected-20261004/README.md).
+    Prochaine action : attribuer l’enrichissement positif des délais sous contrat et quotas
     inchangés ; comparer oracles finis, variantes et refus historiques.
     Garder les limites physiques et seuils ; froid historique 251 puis 242
     dans le lot réduction/compaction, sans changement de quotas.
