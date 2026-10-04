@@ -8,9 +8,11 @@
 #include <stdexcept>
 
 namespace cbs_test::route_support {
+template <class Domain = rgn::coordination_detail::ReservationCbsRelativeDomain>
 inline void normalization() {
     using namespace rgn;
     using namespace rgn::coordination_detail;
+    using Node = typename Domain::Node;
     // Independent expected unary minima, then cancellation at each visited route.
     // All mutations concern a clone that has not entered a frontier.
     for (bool reverse : {false, true})
@@ -45,16 +47,14 @@ inline void normalization() {
                                                      PathStatus::cancelled);
                                          },
                                          [](std::span<const CbsOption>) {}};
-                ReservationCbsRelativeDomain::Node parent(&memory);
+                Node parent(&memory);
                 parent.options = {{0, 0}, {0, 0}};
                 parent.constraints.routes = {3, 3};
                 context.assignCost(parent);
                 auto child = context.clone(parent);
                 const auto a = reverse ? 1U : 0U, b = reverse ? 0U : 1U;
                 const CbsRouteSupportNormalization policy;
-                static_assert(CbsRouteSupportNormalizer<decltype(policy),
-                                                        decltype(context),
-                                                        ReservationCbsRelativeDomain::Node>);
+                static_assert(CbsRouteSupportNormalizer<decltype(policy), decltype(context), Node>);
                 const std::size_t expectedWork = keepSecond ? 1 : 2;
                 bool cancelled = false;
                 try {

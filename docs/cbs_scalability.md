@@ -214,8 +214,18 @@ physiques ; ce n'est pas un simple changement de sélection.
     modifié navigation-engine passent le comparatif contrôlé ; 20/21 absolus,
     streaming bit-identique inconclusif conservé sous REG-002, aucun gain CPU.
     [Cinq catégories et limites](../test/benchmarks/reports/cbs-zero-diagonal-20261004/README.md).
-    Prochaine action : porteur de bornes adapté au maximum certifié avec fallback
-    int64, mêmes kernels/charges/ordre et quotas ; comparer oracles et préfixes.
+    Porteur certifié intégré : int16 sur plage complète cap ≤ 32 767, sinon
+    int64, domaine paramétré et sélection unique dans la composition ; noyaux
+    et indexation int64 partagés. 2 688 insertions nouvelles, 252 cas,
+    2 016 préfixes/56 admissions PMR, deux substitutions directes du domaine.
+    CBS11/Recast18/coordination35/Java/lint3, cinq consommateurs et dix Studio
+    exacts, dix pics réduits : 24 originaux 5 465 800/5 303 632 octets.
+    Huit catalogues et navigation-engine contrôlés passent ; 20/21 absolus
+    par identité des 19 binaires inchangés, streaming refusé/inconclusif
+    conservé sous REG-002, aucun gain CPU ni résolution24.
+    [Cinq catégories et limites](../test/benchmarks/reports/cbs-bounded-storage-20261004/README.md).
+    Prochaine action : matching de borne/mutations sous contrat consommé, puis
+    sélection plus informative sans requêtes physiques superflues.
     Garder les limites physiques et seuils ; froid historique 251 puis 242
     dans le lot réduction/compaction, sans changement de quotas.
     [Mesures et trois catégories](../test/benchmarks/reports/cbs-support-shortcuts-20261004/README.md).

@@ -24,8 +24,9 @@ Aucun mode public, ABI, algorithme Java, callback retenu ou quota ajouté.
    deux sens, coordination **35/35**, Java FFM/Javadoc/publication locale.
    Cinq consommateurs recompilés contre les headers candidats : optima fixes,
    catalogues, domaines larges, Engine et catalogues physiques. La première
-   reliaison des anciens objets ne suffisait pas pour les domaines inline ;
-   sa preuve est conservée, puis les cinq sont recompilés. Dernier CBS11 après
+   reliaison et la recompilation sont conservées. Ces cinq consommateurs passent
+   par l’API native ; les domaines inline sont contrôlés séparément par CBS11.
+   Dernier CBS11 après
    corrections de tests seulement ; librairie/runner finaux bit-identiques au
    candidat isolé rejoué, pas de campagne large répétée sans changement.
 3. **Studio/ressources** : dix scènes (12/24, aller/retour, corps, ordre,

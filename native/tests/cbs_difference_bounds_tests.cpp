@@ -12,6 +12,7 @@
 #include <utility>
 #include <vector>
 
+#include "cbs_bounded_storage_fixture.h"
 #include "cbs_difference_bounds_fixture.h"
 
 using namespace rgn::coordination_detail;
@@ -90,6 +91,7 @@ int main() {
             for (std::uint32_t seed : {17U, 81U, 2209U, 9191U})
                 differential(count, seed);
         quadraticWork();
+        cbs_test::bounded_storage::verify();
         cbs_test::difference_bounds::verify();
         std::cout << "2688 constraint insertions match full closure, including refusals\n";
     } catch (const std::exception& error) {

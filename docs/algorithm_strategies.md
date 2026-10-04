@@ -176,9 +176,13 @@ rayons, oracle, annulation, budgets, C ABI, Java et consommateurs Studio.
 
 `ReservationDifferenceBoundsView` et `ReservationDifferenceBoundsLayout`
 définissent lecture/écriture/stockage empruntés et admission d’étendue.
-Dense et diagonale implicite ont chacun leur fichier dans `motion/control/
-difference_bounds/` ; `cbs/difference_bounds_layout.h` compose le choix privé.
-Le domaine relatif possède ses snapshots PMR immuables. La fermeture et la
+Dense, diagonale implicite int64 et adaptateur int16 certifié ont chacun leur
+fichier dans `motion/control/difference_bounds/` ;
+`cbs/difference_bounds_layout.h` compose le choix privé.
+La composition sélectionne une fois int16 seulement si toute la plage de
+ticks est admise, sinon int64 ; pas de branche de largeur dans les consommateurs.
+L’indexation empruntée est générique et partagée. Le domaine relatif paramétré
+possède ses snapshots PMR immuables. La fermeture et la
 propagation restent dans un seul kernel : chaque contrôle et l’arithmétique
 int64 sont conservés, la diagonale vaut toujours zéro sur une matrice fermée.
 Pas de mode public supplémentaire ni de copie Java. Les contrats communs

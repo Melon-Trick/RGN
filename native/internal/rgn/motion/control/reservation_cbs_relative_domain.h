@@ -19,10 +19,11 @@ namespace rgn::coordination_detail {
 // Route partitions are disjoint. Difference constraints are introduced only
 // after both participating route identities are fixed, so their physical
 // trajectories never change.
-class ReservationCbsRelativeDomain {
+template <ReservationDifferenceBoundsLayout Layout = CbsDefaultDifferenceBoundsLayout>
+class ReservationCbsRelativeStorageDomain {
 public:
     struct State {
-        using Bounds = std::pmr::vector<ReservationDelayBands::Bound>;
+        using Bounds = std::pmr::vector<typename Layout::Storage>;
         explicit State(std::pmr::memory_resource* memory) : routes(memory) {}
         std::pmr::vector<std::uint64_t> routes;
         // Route partitions share their unchanged matrix. A temporal branch
@@ -41,9 +42,9 @@ public:
         }
     };
     using Node = CbsSearchNode<State>;
-    ReservationCbsRelativeDomain(motion_detail::ReservationCandidateView agents,
-                                 std::size_t maximum,
-                                 std::pmr::memory_resource* memory)
+    ReservationCbsRelativeStorageDomain(motion_detail::ReservationCandidateView agents,
+                                        std::size_t maximum,
+                                        std::pmr::memory_resource* memory)
         : agents_(agents), bands_(agents.size(), maximum, memory), pairCosts_(maximum, memory) {}
     // Only unadmitted mutable nodes are normalized. Each pass strictly removes
     // routes; recompute the matching from the new unary objective before reuse.
@@ -66,9 +67,9 @@ public:
     template <class Context>
     void initialize(Context& context, Node& node) const {
         static_assert(CbsRoutedDepartureOracle<decltype(context.earliest)>);
-        auto bounds = std::allocate_shared<State::Bounds>(
-            std::pmr::polymorphic_allocator<State::Bounds>(context.memory));
-        bands_.initialize(*bounds, CbsDefaultDifferenceBoundsLayout{});
+        auto bounds = std::allocate_shared<typename State::Bounds>(
+            std::pmr::polymorphic_allocator<typename State::Bounds>(context.memory));
+        bands_.initialize(*bounds, Layout{});
         node.constraints.bounds = std::move(bounds);
         for (std::size_t a = 0; a < context.count; ++a) {
             const auto count = agents_.routes(a).size();
@@ -116,13 +117,11 @@ public:
         }
         for (bool lower : {false, true}) {
             auto child = context.clone(node);
-            auto bounds = std::allocate_shared<State::Bounds>(
-                std::pmr::polymorphic_allocator<State::Bounds>(context.memory),
+            auto bounds = std::allocate_shared<typename State::Bounds>(
+                std::pmr::polymorphic_allocator<typename State::Bounds>(context.memory),
                 *node.constraints.bounds);
-            if (!bands_.constrain(CbsDefaultDifferenceBoundsLayout{}.view(*bounds, agents_.size()),
-                                  *band,
-                                  lower,
-                                  context.expand))
+            if (!bands_.constrain(
+                    Layout{}.view(*bounds, agents_.size()), *band, lower, context.expand))
                 continue;
             const auto tick = [&](std::size_t agent) { return child->options[agent].tick; };
             const auto raise = [&](std::size_t agent, std::size_t minimum) {
@@ -137,10 +136,8 @@ public:
                 child->options[agent] = *option;
                 return true;
             };
-            if (bands_.propagate(CbsDefaultDifferenceBoundsLayout{}.view(*bounds, agents_.size()),
-                                 tick,
-                                 raise,
-                                 context.expand)) {
+            if (bands_.propagate(
+                    Layout{}.view(*bounds, agents_.size()), tick, raise, context.expand)) {
                 child->constraints.bounds = std::move(bounds);
                 context.assignCost(*child);
                 result.add(std::move(child));
@@ -261,4 +258,5 @@ private:
     ReservationDelayBands bands_;
     ReservationPairCostBounds pairCosts_;
 };
+using ReservationCbsRelativeDomain = ReservationCbsRelativeStorageDomain<>;
 } // namespace rgn::coordination_detail

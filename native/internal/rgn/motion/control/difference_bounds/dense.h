@@ -8,6 +8,7 @@ class ReservationDenseDifferenceBoundsView {
     std::size_t count_;
 
 public:
+    using Storage = ReservationDifferenceBound;
     ReservationDenseDifferenceBoundsView(std::span<ReservationDifferenceBound> values,
                                          std::size_t count)
         : values_(values), count_(count) {}
@@ -22,6 +23,10 @@ public:
     }
 };
 struct ReservationDenseDifferenceBoundsLayout {
+    using Storage = ReservationDifferenceBound;
+    bool supports(std::size_t maximum) const {
+        return maximum <= static_cast<std::size_t>(std::numeric_limits<Storage>::max());
+    }
     std::optional<std::size_t> extent(std::size_t count) const {
         if (count && count > std::numeric_limits<std::size_t>::max() / count)
             return std::nullopt;

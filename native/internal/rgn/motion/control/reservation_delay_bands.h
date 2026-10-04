@@ -87,12 +87,13 @@ public:
         initialize(bounds, ReservationDenseDifferenceBoundsLayout{});
     }
     template <ReservationDifferenceBoundsLayout Layout>
-    void initialize(std::pmr::vector<Bound>& bounds, const Layout& layout) const {
+    void initialize(std::pmr::vector<typename Layout::Storage>& bounds,
+                    const Layout& layout) const {
         const auto extent = layout.extent(count_);
-        if (count_ == 0 || !extent
-            || *extent > std::numeric_limits<std::size_t>::max() / sizeof(Bound))
+        if (count_ == 0 || !layout.supports(static_cast<std::size_t>(maximum_)) || !extent
+            || *extent > std::numeric_limits<std::size_t>::max() / sizeof(typename Layout::Storage))
             throw query_detail::QueryFailure(PathStatus::budgetExceeded);
-        bounds.assign(*extent, -maximum_);
+        bounds.assign(*extent, static_cast<typename Layout::Storage>(-maximum_));
         const auto view = layout.view(bounds, count_);
         for (std::size_t agent = 0; agent < count_; ++agent)
             view.set(agent, agent, 0);

@@ -1,4 +1,5 @@
 #include <rgn/motion/control/cbs/first_conflict.h>
+#include <rgn/motion/control/difference_bounds/bounded_int16.h>
 #include <rgn/motion/control/reservation_cbs_occupancy.h>
 #include <rgn/motion/control/reservation_cbs_option_domain.h>
 #include <rgn/motion/control/reservation_cbs_relative_domain.h>
@@ -164,11 +165,11 @@ void forecastIdentity() {
     require(!identicalReservationForecast(first, second, expand), "position identity is bitwise");
     require(work > 0, "identity comparisons consume query work");
 }
-template <class Context>
+template <class Context, class Domain>
 void constrainedPairBounds(Context& context,
                            ReservationPairCostBounds& bounds,
-                           ReservationCbsRelativeDomain& domain,
-                           ReservationCbsRelativeDomain::Node& node) {
+                           Domain& domain,
+                           typename Domain::Node& node) {
     node.options = {{0, 2}, {0, 2}};
     context.assignCost(node);
     require(domain.prepare(context, node) == 11.,
@@ -192,6 +193,7 @@ void constrainedPairBounds(Context& context,
                     "constrained pair estimate agrees with exhaustive departure enumeration");
         }
 }
+template <class Domain = ReservationCbsRelativeDomain>
 void pairBound() {
     auto* memory = std::pmr::get_default_resource();
     std::size_t work{}, admitted{};
@@ -261,9 +263,8 @@ void pairBound() {
     // must stay independent of their number, while the bound retains its exact value.
     std::array<NavigationPreparedReservation, 4> alternatives;
     std::array<NavigationPreparedReservationCatalog, 2> catalogs{{{alternatives}, {alternatives}}};
-    ReservationCbsRelativeDomain domain(
-        motion_detail::ReservationCandidateView(catalogs), 5, memory);
-    ReservationCbsRelativeDomain::Node node(memory);
+    Domain domain(motion_detail::ReservationCandidateView(catalogs), 5, memory);
+    typename Domain::Node node(memory);
     node.options = {{0, 0}, {0, 0}};
     node.constraints.routes = {15, 15};
     context.assignCost(node);
@@ -327,10 +328,14 @@ int main() {
         catalogEligibility();
         forecastIdentity();
         pairBound();
+        pairBound<
+            ReservationCbsRelativeStorageDomain<ReservationBoundedInt16DifferenceBoundsLayout>>();
         cbs_test::boundAdmission();
         cbs_test::contact_phase::verify();
         cbs_test::route_support::masks();
         cbs_test::route_support::normalization();
+        cbs_test::route_support::normalization<
+            ReservationCbsRelativeStorageDomain<ReservationBoundedInt16DifferenceBoundsLayout>>();
         cbs_test::pair_cost_bound::verify();
         cbs_test::full_mask_probe::verify();
         cbs_test::pair_minimum::verify();

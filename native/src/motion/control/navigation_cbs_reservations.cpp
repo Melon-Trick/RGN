@@ -1,5 +1,6 @@
 #include <rgn/motion/control/cbs/arrival_objective.h>
 #include <rgn/motion/control/cbs/cached_first_contact.h>
+#include <rgn/motion/control/cbs/difference_bounds_layout.h>
 #include <rgn/motion/control/cbs/earliest_departure.h>
 #include <rgn/motion/control/cbs/execution_admission.h>
 #include <rgn/motion/control/cbs/first_conflict.h>
@@ -139,7 +140,6 @@ NavigationReservationRecovery coordination_detail::ReservationCbsScheduler::prev
     const coordination_detail::FirstReservationConflict conflictSelection;
     if (coordination_detail::ReservationDelayBands::supported(
             agents, delaySteps, quantum, horizon, stamp.seconds, expand)) {
-        coordination_detail::ReservationCbsRelativeDomain domain(agents, delaySteps, memory);
         coordination_detail::ReservationRelativeConflicts relativeConflicts(
             settings.maximumNodes, settings.maximumBytes, memory);
         const coordination_detail::CbsPairWitness contactWitness(cachedConflict);
@@ -153,8 +153,13 @@ NavigationReservationRecovery coordination_detail::ReservationCbsScheduler::prev
             context.withConflict([&](std::size_t a, Option first, std::size_t b, Option second) {
                 return relativeConflicts.conflict(a, first, b, second, witness, expand, enrich);
             });
-        solved =
-            coordination_detail::searchReservationCbs(relativeContext, domain, conflictSelection);
+        solved = coordination_detail::withCbsDifferenceBoundsLayout(
+            delaySteps, [&]<class Layout>(const Layout&) {
+                coordination_detail::ReservationCbsRelativeStorageDomain<Layout> domain(
+                    agents, delaySteps, memory);
+                return coordination_detail::searchReservationCbs(
+                    relativeContext, domain, conflictSelection);
+            });
     } else
         solved.status = coordination_detail::CbsSearchStatus::restartGeneral;
     if (solved.status == coordination_detail::CbsSearchStatus::restartGeneral) {
