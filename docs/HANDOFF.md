@@ -110,8 +110,8 @@ simulées**, avec des arrêts. Ces ensembles mesurent des propriétés différen
 [Dernières preuves](../test/benchmarks/reports/cbs-occupancy-20261002/README.md).
 
 Priorité de travail : PLAN-001 un chantier à la fois, seul ; architecture
-appliquée dans chaque lot. État au 4 octobre : Matrices CBS signées int8 jusqu’au cap127, fallback int16/int64, intégrées sous les contrats de disposition existants ; mot signé et indexation communs, algorithmes/arithmétique/ordre/contrôles inchangés. Matrice24 :1 104→552 octets ; dix Studio gardent tous les champs hors timing/scratch, dix pics plus bas (924–78 384 octets). Valeurs255/ordres65 025,378 cas/3 024 préfixes,5 376 insertions,112 admissions PMR/six plafonds rouge-vert ; deux substitutions d’admission byte504/4 032 chacune et anciens consommateurs appliqués. CBS11/Recast18/coordination35 et Java/publication passent ; le droit d’exécution du wrapper restauré a été réparé dans la seule copie Linux, refus initial gardé et natif non répété. Lint main3/trial3 propre, helpers séparés (numérique29→17, mémoire25→1), cinq consommateurs historiques passent. Huit catalogues et benchmark navigation-engine passent le comparatif contrôlé ;19 autres binaires exacts conservent leurs preuves,20/21 avec streaming en échec/inconclusif retenu. Aucun gain CPU/global revendiqué ; huit24 restent refusés au million, zéro arrivée, physique non simulée. Fermeture/propagation expérimentales rejetées restent exclues de main ; PLAN-001/ARCH-001/REG-002 ouverts. Étudier sous contrat un certificat de solution physique réalisable comme plafond d’objectif CBS, construit avec les oracles partagés ; vérifier complétude, optimalité et refus avant tout prunage, puis appliquer les gardes de travail/scratch courants aux quatre originaux et aux variantes.
-[Cinq catégories et limites](../test/benchmarks/reports/cbs-byte-bounds-20261004/README.md).
+appliquée dans chaque lot. État au 5 octobre : Certificat physique en ordre de contexte essayé hors main : deux substitutions chacune 2 016 cas/16 128 préfixes, 18 plafonds PMR et trois refus hôte/étendue/overflow, leases 0 ; services objectif/capacité partagés et cinq anciens consommateurs passent. Lint 2 propre après revue SRP (campagne47→2, helpers6/6/7), objet natif Studio exact après réparation de déclarations. Un certificat sur quatre, coût 58,283336 contre optimum 57,516670 sur 12 aller ; construction non optimale, inconnu distinct de noPath. Routes/arrivées12 exactes, mais contrôles +104 934/+162 959 ; essai rejeté au garde de travail. Deux 24 restent au million sans arrivée, scratch non accru ; pas de variantes/CPU/global, aucun code intégré. Production 6de4268a conserve les matrices int8 et ses preuves datées ; huit 24 et streaming échec/inconclusif restent ouverts. Mesurer hors main les enfants de coût exactement égal au parent et les possibilités de réduction de conflits ; avant tout bypass, prouver la conservation des domaines/feuilles, des clés immuables et de l’optimalité, sans epsilon, puis appliquer contrats exhaustifs et gardes de travail/scratch courants.
+[Cinq catégories et refus](../test/benchmarks/reports/cbs-incumbent-probe-rejected-20261005/README.md).
 La référence b89937cf et ses 333/183 états en introduction sont historiques,
 pas les compteurs actuels. La qualification courante couvre les scopes retenus,
 sans nouveau rejeu global ni qualification des horloges Windows ARM64.
@@ -172,7 +172,7 @@ python tools/editor/headless.py --all
 ## Valider sans reconstruire tout le projet
 
 La copie active restaurée le 4 octobre garde `/tmp/rgn-validation-20261003`,
-build Clang 22 Release `build/Linux/clang-dev`, index de référence `266ccd31` avec les sources matricielles
+build Clang 22 Release `build/Linux/clang-dev`, index privé promu à `6de4268a` après contrôle des sources matricielles
 qualifiées dans [ce rapport](../test/benchmarks/reports/cbs-byte-bounds-20261004/README.md) ; son backing
 Linux persistant est `/home/riege/rgn-matrix-validation-20261004`.
 Recréer les liens `/tmp` avec le producteur `persist_cbs_matrix_paths.py`
@@ -180,7 +180,9 @@ conservé dans [le rapport matriciel](../test/benchmarks/reports/cbs-matrix-prof
 Vérifier le HEAD/configuration et les hashes avant chaque campagne ; le scope
 CBS11 restauré et les identités natives initiales sont conservés dans le rapport
 matriciel ; les hashes du build courant et la reprise Java sont dans le nouveau lot.
-Les liens de ce lot sont créés par `build_cbs_byte_bounds_trial.py`, archivé avec ses preuves.
+Les liens du lot matriciel sont créés par `build_cbs_byte_bounds_trial.py`, archivé avec ses preuves.
+Les liens du prototype de certificat ont le même backing Linux ; sources, producteurs et
+refus sont conservés dans [son rapport](../test/benchmarks/reports/cbs-incumbent-probe-rejected-20261005/README.md). Ne pas intégrer son .a ni son runner.
 Le cache historique local ignoré `build/rgn-validation-20261003.tar.gz`
 conserve la source `c738208c` et son build avec timestamps ; hash/inventaire
 dans `build/rgn-validation-20261003-cache.json`. Il permet une restauration

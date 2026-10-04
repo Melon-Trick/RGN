@@ -1,0 +1,489 @@
+{
+  "archive": {
+    "path": "evidence.zip",
+    "bytes": 684860,
+    "sha256": "55a36beffe9d47d0a8cea7126f379cce706990e00feaf06e04c6c544c9354453"
+  },
+  "entries": {
+    "guards.json": {
+      "bytes": 1419,
+      "sha256": "cbbc99987740efb628d1f17473634c00819739a42dd18c46948ea7bd0d120e5f"
+    },
+    "inputs/.clang-format": {
+      "bytes": 1781,
+      "sha256": "9b9d3e1e7e64335578b8125ef01b99cb8b3af8d8c7e42f39083ffb142f468889"
+    },
+    "inputs/.clang-tidy": {
+      "bytes": 2954,
+      "sha256": "e36ef082c5444454a84f60aec0254a1bc56062d6229705aaec9cf884770c0551"
+    },
+    "inputs/CMakeCache.txt": {
+      "bytes": 24559,
+      "sha256": "dcb22df389969500766fdec0ee4b6c0eb230280d562c41d8d0eff2288aff154f"
+    },
+    "inputs/cbs_difference_bounds_fixture.h": {
+      "bytes": 10509,
+      "sha256": "aa29d3fb607ad789d3853298208ee6baef48f62ae31d3a77ef26eb0c49b894ad"
+    },
+    "inputs/render_cbs_resource_deltas.py": {
+      "bytes": 2163,
+      "sha256": "2621ed760c4553bc2eb02d45942b72b7fb932b145fb2450347273886ade2c37d"
+    },
+    "producers/build_cbs_incumbent_probe.py": {
+      "bytes": 9944,
+      "sha256": "01a6aae13e65b322c957b1a4b26af8c802d26eafdcdbcd2fe47326c7788939e3"
+    },
+    "producers/build_cbs_temporal_split_trial.py": {
+      "bytes": 7498,
+      "sha256": "171a073b639a0a0287a84ca1fdff8634c2d53caf3c686bcf9eca872c0785ebe1"
+    },
+    "producers/cbs_occupancy_guards.py": {
+      "bytes": 782,
+      "sha256": "79e1aeb2346100eb24c16eb6a898e2e03f85c98dec92684c013c8d7013eb16c1"
+    },
+    "producers/check_cbs_incumbent_probe_identity.py": {
+      "bytes": 1735,
+      "sha256": "efd523fac047d61255ca88ef40c8eadd261ff11d0864dfaecce8a7887d83c14d"
+    },
+    "producers/check_cbs_zero_diagonal_compiled_consumers.py": {
+      "bytes": 2210,
+      "sha256": "85e43c379d9530b86aad8b5e4623515d93e14a06eec8e471588779ccc3c9c2f7"
+    },
+    "producers/lint_cbs_closed_propagation.py": {
+      "bytes": 2328,
+      "sha256": "90121d980f85865b9b64f119c0d293c5a27350cd7edf8bf61f5b6f16c6612896"
+    },
+    "producers/lint_cbs_incumbent_probe.py": {
+      "bytes": 535,
+      "sha256": "396c7a30d412210a4c3723b9906d4211df672551b738559a58abbbe6263fba11"
+    },
+    "producers/pack_cbs_incumbent_probe.py": {
+      "bytes": 11555,
+      "sha256": "3091042d65e45df6bef6ca512657a80dcedf6a6c970ee2407abeb10404c53829"
+    },
+    "producers/qualify_cbs_incumbent_probe.py": {
+      "bytes": 10785,
+      "sha256": "3d29b7fe6a19c290a9c3597a379125f239d37cc436f30f14cfe9acc2848c1616"
+    },
+    "producers/repair_cbs_incumbent_probe_objective.py": {
+      "bytes": 2131,
+      "sha256": "eacd903e9ef4e3e152c6ef195d75340cec917945e2ef13055899953b4e62040a"
+    },
+    "producers/repair_cbs_incumbent_probe_review.py": {
+      "bytes": 7360,
+      "sha256": "f9e2ee0482cc9eaf99abefa9613488f81c8ccc9a2038228d80b69213fc2bda11"
+    },
+    "producers/replay_cbs_incumbent_probe.py": {
+      "bytes": 3131,
+      "sha256": "8ad1c1151e98330aa06cbafa4230e477f5928138484213c5cbbef22115a8a3a3"
+    },
+    "producers/resume_cbs_incumbent_contract_review.py": {
+      "bytes": 337,
+      "sha256": "cd0091bc4fbe9f8c340b73f0d89126627f2aebbf5db039d9b86f3027405d0929"
+    },
+    "producers/review_cbs_incumbent_probe.py": {
+      "bytes": 4775,
+      "sha256": "402e3fa368fa386b706dd5f85f19508c044c116e515fd8fa4ec93f53424e4c28"
+    },
+    "producers/run_cbs_incumbent_probe_consumers.py": {
+      "bytes": 476,
+      "sha256": "394ee0d7903e9e0e591fa39180e914ddbdc48f4ab38ac59a2a9d0c6a8309f223"
+    },
+    "producers/update_cbs_incumbent_probe_tracking.py": {
+      "bytes": 5880,
+      "sha256": "a4eac86281cb02670dadc98f18825c66ce452dee7f5c0ec4b3575f825558bf59"
+    },
+    "production-inputs/native/internal/rgn/motion/control/cbs/point_admission.h": {
+      "bytes": 1393,
+      "sha256": "6e634ed7662fb128a9ec44e907e936ffb0e415ed072d062688e03dbb523484d9"
+    },
+    "production-inputs/native/internal/rgn/motion/control/reservation_cbs_search.h": {
+      "bytes": 8652,
+      "sha256": "cad11c8671401bed3e9f959a768abe368201af0719b6fe502c82b0079c1b2a26"
+    },
+    "production-inputs/native/src/motion/control/navigation_cbs_reservations.cpp": {
+      "bytes": 10852,
+      "sha256": "bb180d95436523dbe5b5794d430f0f1631ca00a3e59e4a8230ccd3f67cddd3f8"
+    },
+    "rgn-cbs-incumbent-probe-artifacts-20261004/render-scratch.py": {
+      "bytes": 2168,
+      "sha256": "ab6811fe118d7e75e2c7a80229988dae149bbe67b2a6a5b7e04b07e4d5d09e0a"
+    },
+    "rgn-cbs-incumbent-probe-artifacts-20261004/render-work.py": {
+      "bytes": 2162,
+      "sha256": "9c37f5508530200415a19b95ebfffe1ea3771881c5ebf84f388e5d0005ae176e"
+    },
+    "rgn-cbs-incumbent-probe-consumers-20261004/cbs_catalog_engine_tests.cpp.d": {
+      "bytes": 31850,
+      "sha256": "2de7d8a0ccf8d14e4890cd8862b7be41a5f2f34c40ab7e3b5236738b5e1b28c8"
+    },
+    "rgn-cbs-incumbent-probe-consumers-20261004/cbs_catalog_tests.cpp.d": {
+      "bytes": 27098,
+      "sha256": "b58c83f9eff71b28b59309f5c3838240f4dffdadfc70b666cf3f6d85edc22c53"
+    },
+    "rgn-cbs-incumbent-probe-consumers-20261004/cbs_optimality_catalog_tests.cpp.d": {
+      "bytes": 27905,
+      "sha256": "c235b963094f790e7b320c6d17b2b3f0bb77e1bf667f9eab2a9ac6daf2a0c25c"
+    },
+    "rgn-cbs-incumbent-probe-consumers-20261004/cbs_optimality_fixed_tests.cpp.d": {
+      "bytes": 27899,
+      "sha256": "de1ead44d858ba3151c761cfc23a5b038adde0b434e8986a0d80e0367dbcde3d"
+    },
+    "rgn-cbs-incumbent-probe-consumers-20261004/cbs_optimality_wide_tests.cpp.d": {
+      "bytes": 27896,
+      "sha256": "299074f707c33f618139fb8ca703fd19128423dd0e5139cf2a701576b47e78d5"
+    },
+    "rgn-cbs-incumbent-probe-consumers-20261004/receipt.json": {
+      "bytes": 9497,
+      "sha256": "99c03bf05be0174b9020a77a733caba8e1d4498fe3bf4730547ac94ae31429c2"
+    },
+    "rgn-cbs-incumbent-probe-consumers-20261004/rgn.cbs-catalog-engine_cbs_catalog_engine_tests.cpp_compile.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-incumbent-probe-consumers-20261004/rgn.cbs-catalog-engine_link.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-incumbent-probe-consumers-20261004/rgn.cbs-catalog-engine_run.log": {
+      "bytes": 272,
+      "sha256": "462ad7e696898b54a9d4173cd7520a00e1833cb03b8cc4a091bdcf447f7e97c8"
+    },
+    "rgn-cbs-incumbent-probe-consumers-20261004/rgn.cbs-catalog_cbs_catalog_tests.cpp_compile.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-incumbent-probe-consumers-20261004/rgn.cbs-catalog_link.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-incumbent-probe-consumers-20261004/rgn.cbs-catalog_run.log": {
+      "bytes": 10742,
+      "sha256": "89993a3ac0803bd30734a85b20e318b494a191a3c25734b4b429c524266f0fcd"
+    },
+    "rgn-cbs-incumbent-probe-consumers-20261004/rgn.cbs-optimality-catalog_cbs_optimality_catalog_tests.cpp_compile.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-incumbent-probe-consumers-20261004/rgn.cbs-optimality-catalog_link.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-incumbent-probe-consumers-20261004/rgn.cbs-optimality-catalog_run.log": {
+      "bytes": 19148,
+      "sha256": "65d9ff5457009ee73e6a4c22874799d526a973951bc4dd7399adca9846537d54"
+    },
+    "rgn-cbs-incumbent-probe-consumers-20261004/rgn.cbs-optimality-fixed_cbs_optimality_fixed_tests.cpp_compile.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-incumbent-probe-consumers-20261004/rgn.cbs-optimality-fixed_link.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-incumbent-probe-consumers-20261004/rgn.cbs-optimality-fixed_run.log": {
+      "bytes": 19034,
+      "sha256": "a14a86f29705445a99f856174c5947ede523833529b47bd4e4e0b5fec8a5b6c1"
+    },
+    "rgn-cbs-incumbent-probe-consumers-20261004/rgn.cbs-optimality-wide_cbs_optimality_wide_tests.cpp_compile.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-incumbent-probe-consumers-20261004/rgn.cbs-optimality-wide_link.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-incumbent-probe-consumers-20261004/rgn.cbs-optimality-wide_run.log": {
+      "bytes": 38349,
+      "sha256": "93b4931fa2e200f037d3a38ed5b9f7aef9052c224991643b2414b9be0d1890e4"
+    },
+    "rgn-cbs-incumbent-probe-contracts-20261004/compile.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-incumbent-probe-contracts-20261004/contracts.cpp": {
+      "bytes": 15882,
+      "sha256": "4e25f97ced234e508b4f1e8423b35cc379b706ece270e90f1e684497e1f9b9b6"
+    },
+    "rgn-cbs-incumbent-probe-contracts-20261004/initial-contracts.cpp": {
+      "bytes": 15878,
+      "sha256": "b254598a11b03346357e840fb0664313d1250996996f1d5d896732e688521457"
+    },
+    "rgn-cbs-incumbent-probe-contracts-20261004/receipt.json": {
+      "bytes": 770,
+      "sha256": "46789715c020714fbaf1c7126d3a35f049c1fbfac7344bdb9c6687d06c7aa987"
+    },
+    "rgn-cbs-incumbent-probe-contracts-20261004/run.log": {
+      "bytes": 250,
+      "sha256": "a5cb8d8d2be02f4356d6716d085e20adbc778bbc873efd4f187d7728ba019924"
+    },
+    "rgn-cbs-incumbent-probe-review-20261004/0-cognitive.log": {
+      "bytes": 21481,
+      "sha256": "1486e2f1cf763352f4b6bafe63fd718988cdd9f2c5af16cab9b348816c6e602a"
+    },
+    "rgn-cbs-incumbent-probe-review-20261004/0-strict.log": {
+      "bytes": 228,
+      "sha256": "3a290a0a6adeef987613df060685a1e63ee9bd6c44df3baa2f6a0a3fc1b2af41"
+    },
+    "rgn-cbs-incumbent-probe-review-20261004/1-cognitive.log": {
+      "bytes": 29492,
+      "sha256": "b87d9f25d0be1524cc0a92106c329f6c97da2dfe557df8b3198e08c31cfdb06a"
+    },
+    "rgn-cbs-incumbent-probe-review-20261004/1-strict.log": {
+      "bytes": 228,
+      "sha256": "3a290a0a6adeef987613df060685a1e63ee9bd6c44df3baa2f6a0a3fc1b2af41"
+    },
+    "rgn-cbs-incumbent-probe-review-20261004/compile_commands.json": {
+      "bytes": 2009,
+      "sha256": "77e2d63def1c78d2c9bbf37534816ebd111cb5e136af2d5cfb7aa80b684c9d09"
+    },
+    "rgn-cbs-incumbent-probe-review-20261004/initial-strict/0-cognitive.log": {
+      "bytes": 21481,
+      "sha256": "1486e2f1cf763352f4b6bafe63fd718988cdd9f2c5af16cab9b348816c6e602a"
+    },
+    "rgn-cbs-incumbent-probe-review-20261004/initial-strict/0-strict.log": {
+      "bytes": 693,
+      "sha256": "a3aa8c475d7b46b749d60b47f58b71c024bbe1bc4084c7aff1f516518001c9a0"
+    },
+    "rgn-cbs-incumbent-probe-review-20261004/initial-strict/1-cognitive.log": {
+      "bytes": 26834,
+      "sha256": "e90b476a74ef99440afea242a4321dade9a246626112e06793fa71b454de6f54"
+    },
+    "rgn-cbs-incumbent-probe-review-20261004/initial-strict/1-strict.log": {
+      "bytes": 10968,
+      "sha256": "80c3291e2e1319856b6d29212a0dc8e423ecd4b843cb157e43680882a12506a0"
+    },
+    "rgn-cbs-incumbent-probe-review-20261004/initial-strict/compile_commands.json": {
+      "bytes": 2009,
+      "sha256": "77e2d63def1c78d2c9bbf37534816ebd111cb5e136af2d5cfb7aa80b684c9d09"
+    },
+    "rgn-cbs-incumbent-probe-review-20261004/initial-strict/inventory.json": {
+      "bytes": 4085,
+      "sha256": "6bc2054b1993a61f442530ca9c78a0c6cb8f498f74a2068e630d5732c71a01cd"
+    },
+    "rgn-cbs-incumbent-probe-review-20261004/initial-strict/results.json": {
+      "bytes": 807,
+      "sha256": "d2f887fdafd7fb5acffdd2a8dff49a80c354ee0c7e9bea46791c336655e0d4cc"
+    },
+    "rgn-cbs-incumbent-probe-review-20261004/inventory.json": {
+      "bytes": 4413,
+      "sha256": "8c2f5208056a472c29e897dec37cf56c28e73a4a920f96d672892466ab91be06"
+    },
+    "rgn-cbs-incumbent-probe-review-20261004/inventory.yaml": {
+      "bytes": 149,
+      "sha256": "27040727b3dd2d20dfb4b07248be51438647d8599b09ff05ede87fe41573fa2b"
+    },
+    "rgn-cbs-incumbent-probe-review-20261004/observer-before-explicit-special-members.h": {
+      "bytes": 655,
+      "sha256": "a854890f87a097cf119cffd5dc1a1f7a382a5ae5eb52e710c2c507867df28887"
+    },
+    "rgn-cbs-incumbent-probe-review-20261004/pre-declaration-repair-compile.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-incumbent-probe-review-20261004/pre-declaration-repair.d": {
+      "bytes": 38666,
+      "sha256": "b3cd7e47904954e021fe2a3a589268b88d288dc6da9acd46eb101a746f8aa06e"
+    },
+    "rgn-cbs-incumbent-probe-review-20261004/results.json": {
+      "bytes": 807,
+      "sha256": "f24691045f6876948d6d132148d8c47ac05aa3b6926765079b71393fe5a25854"
+    },
+    "rgn-cbs-incumbent-probe-review-20261004/studio-native-identity.json": {
+      "bytes": 1409,
+      "sha256": "d93e2bb5482671c3ce4d87d65121274cb09ea1c8a7066ad146e9fca15ecbdf09"
+    },
+    "rgn-cbs-incumbent-probe-screen-20261004/receipt.json": {
+      "bytes": 211,
+      "sha256": "2389dcf9e3df9429ed163390e8850d82f59621cc153e269d5072e36c08904f74"
+    },
+    "rgn-cbs-incumbent-probe-screen-20261004/runs/catalog-12-volume-False/report.json": {
+      "bytes": 778588,
+      "sha256": "737140caee0b8fa0e166323fd27e4833d1b9aa48b3f4ee62ae898a04fd1616ca"
+    },
+    "rgn-cbs-incumbent-probe-screen-20261004/runs/catalog-12-volume-False/run.log": {
+      "bytes": 128,
+      "sha256": "3913d1b65fbdb83859dc82b442b3768e58e9cf0cbf90889fdd114cc6d1813ced"
+    },
+    "rgn-cbs-incumbent-probe-screen-20261004/runs/catalog-12-volume-False/scene.json": {
+      "bytes": 550353,
+      "sha256": "a8def6a76eb163f33df27595d3ce64888041e1dea0b9f5a0a400f91c6c9c4258"
+    },
+    "rgn-cbs-incumbent-probe-screen-20261004/runs/catalog-12-volume-False/summary.json": {
+      "bytes": 4198,
+      "sha256": "af790540cac15380968866e8090e5d6d1b610d0fc74d76f63899e66633dcf36b"
+    },
+    "rgn-cbs-incumbent-probe-screen-20261004/runs/catalog-12-volume-True/report.json": {
+      "bytes": 762714,
+      "sha256": "b7767d631ee1626cf0ac52991be253eaeb79c05e896ee6877774d2b8a36adce5"
+    },
+    "rgn-cbs-incumbent-probe-screen-20261004/runs/catalog-12-volume-True/run.log": {
+      "bytes": 110,
+      "sha256": "1aa2ad2fe3108cf5ca151165a0f169fff2679efb5ce18353b8ad8b5c8a64f1ff"
+    },
+    "rgn-cbs-incumbent-probe-screen-20261004/runs/catalog-12-volume-True/scene.json": {
+      "bytes": 550355,
+      "sha256": "55c50c7c65ebed5c56c0949f5022cdfe9a4d28d29d28fad1049da7af5f7a2cb6"
+    },
+    "rgn-cbs-incumbent-probe-screen-20261004/runs/catalog-12-volume-True/summary.json": {
+      "bytes": 4197,
+      "sha256": "6f42a6577fcf309b7a374e5a7877b034c2266558b50d136903cd3e92fda7f499"
+    },
+    "rgn-cbs-incumbent-probe-screen-20261004/runs/catalog-24-volume-False/report.json": {
+      "bytes": 629518,
+      "sha256": "580f3ceda9536c6d89ce9118d815bab0ae4c9ad419ae9e8ed75e9c730f919e60"
+    },
+    "rgn-cbs-incumbent-probe-screen-20261004/runs/catalog-24-volume-False/run.log": {
+      "bytes": 106,
+      "sha256": "20a6f84310bb57d167a17f0d16d516ee4933711c45a3c72b091bbf7f1d554e0f"
+    },
+    "rgn-cbs-incumbent-probe-screen-20261004/runs/catalog-24-volume-False/scene.json": {
+      "bytes": 603613,
+      "sha256": "76e2023129a76ceb4cc1b4eba7c4e0d937b28a34c9c59fed9fe565f33cb6bc52"
+    },
+    "rgn-cbs-incumbent-probe-screen-20261004/runs/catalog-24-volume-False/summary.json": {
+      "bytes": 13971,
+      "sha256": "4d2de5af5b8a27965ac88a429aaa1124805603d18cbc1419acee2bf701fbb5ed"
+    },
+    "rgn-cbs-incumbent-probe-screen-20261004/runs/catalog-24-volume-True/report.json": {
+      "bytes": 629491,
+      "sha256": "594eedff02979b410a97671b08cc94679c2fcee4ca6418a58081f2603fdae73a"
+    },
+    "rgn-cbs-incumbent-probe-screen-20261004/runs/catalog-24-volume-True/run.log": {
+      "bytes": 106,
+      "sha256": "3a9736ba7d1c3cb3b13a145222289fc1c2fc395b0ea0df66d8a0e5eb7ffe3707"
+    },
+    "rgn-cbs-incumbent-probe-screen-20261004/runs/catalog-24-volume-True/scene.json": {
+      "bytes": 603615,
+      "sha256": "8d1c8c8f72a8bb4a4f993cf10b373b7d31bbc12d955f4520617698cee623f0c7"
+    },
+    "rgn-cbs-incumbent-probe-screen-20261004/runs/catalog-24-volume-True/summary.json": {
+      "bytes": 13971,
+      "sha256": "d4d14a0ac46df76f68e84b55a74db6580c990224f6f3a9bc33057e97583fb47d"
+    },
+    "rgn-cbs-incumbent-probe-screen-20261004/summary.json": {
+      "bytes": 87177,
+      "sha256": "8ba5130c912325bdfe7a3d8187b709a30f76e2bfcdfb9d223da991d9b5be5c87"
+    },
+    "rgn-cbs-incumbent-probe-trial-20261004/build.json": {
+      "bytes": 4515,
+      "sha256": "e2a8fa288b387ac5ee85b1b3fe0d4115cbd83cd576b3e9cf30f463c61847f393"
+    },
+    "rgn-cbs-incumbent-probe-trial-20261004/candidate.d": {
+      "bytes": 38666,
+      "sha256": "b3cd7e47904954e021fe2a3a589268b88d288dc6da9acd46eb101a746f8aa06e"
+    },
+    "rgn-cbs-incumbent-probe-trial-20261004/candidate/native/internal/rgn/motion/control/cbs/arrival_objective_sum.h": {
+      "bytes": 895,
+      "sha256": "e3637eec601e3df4d85c44f8803902e522f2cbbef27473973780649d12ef4d72"
+    },
+    "rgn-cbs-incumbent-probe-trial-20261004/candidate/native/internal/rgn/motion/control/cbs/incumbent_builder.h": {
+      "bytes": 170,
+      "sha256": "5e58be4c99cb04727aee88e1c507afb7e0fba24cd0f0c7de131fd91eba12003d"
+    },
+    "rgn-cbs-incumbent-probe-trial-20261004/candidate/native/internal/rgn/motion/control/cbs/incumbent_observation.h": {
+      "bytes": 949,
+      "sha256": "1476c59de5836daab5147a076eca8cf0ba1cd12a26354e9ae2da4ab938086153"
+    },
+    "rgn-cbs-incumbent-probe-trial-20261004/candidate/native/internal/rgn/motion/control/cbs/incumbent_probe_report.h": {
+      "bytes": 1378,
+      "sha256": "de1c39062344202732a131ae3bb429434b083ae0aba66b58b4032bdb2f25966b"
+    },
+    "rgn-cbs-incumbent-probe-trial-20261004/candidate/native/internal/rgn/motion/control/cbs/point_admission.h": {
+      "bytes": 1657,
+      "sha256": "f67f00773bae04ca1b1062d1620d3a9442ab27462ae3960d02a1e17b133da762"
+    },
+    "rgn-cbs-incumbent-probe-trial-20261004/candidate/native/internal/rgn/motion/control/incumbents/certify.h": {
+      "bytes": 1372,
+      "sha256": "650fc5503cb1401b3a875f1fab3bcf7fb864bdcb61cbcb6375304efadcc8efff"
+    },
+    "rgn-cbs-incumbent-probe-trial-20261004/candidate/native/internal/rgn/motion/control/incumbents/context_order.h": {
+      "bytes": 1630,
+      "sha256": "8a3f21b7eb3fdd1c90dc60dfdb646834901edf47bc7958a147d2a4d784061584"
+    },
+    "rgn-cbs-incumbent-probe-trial-20261004/candidate/native/internal/rgn/motion/control/reservation_cbs_search.h": {
+      "bytes": 8611,
+      "sha256": "c997441a5760a19bdd56f9c369668c9c53722a314bdb930c5af93cdc835a1e60"
+    },
+    "rgn-cbs-incumbent-probe-trial-20261004/candidate/native/internal/rgn/motion/control/reservation_incumbent_contract.h": {
+      "bytes": 2030,
+      "sha256": "2b7300e28b94da10fe7c740bfd3aad0993fb207b65e0a47191f186fcdd7c344e"
+    },
+    "rgn-cbs-incumbent-probe-trial-20261004/candidate/native/internal/rgn/motion/control/reservation_incumbent_observer_contract.h": {
+      "bytes": 961,
+      "sha256": "af7cb9307e4fccc1c7fe751bf3293cb264b31a7651f7da988e79ab284db29cda"
+    },
+    "rgn-cbs-incumbent-probe-trial-20261004/candidate/native/src/motion/control/navigation_cbs_reservations.cpp": {
+      "bytes": 11445,
+      "sha256": "9c292caf4b6f62703e02bc5fb2f85f87abb669e8612b4bee161a7d34e7beb516"
+    },
+    "rgn-cbs-incumbent-probe-trial-20261004/compile.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-incumbent-probe-trial-20261004/initial/native/internal/rgn/motion/control/cbs/incumbent_builder.h": {
+      "bytes": 170,
+      "sha256": "5e58be4c99cb04727aee88e1c507afb7e0fba24cd0f0c7de131fd91eba12003d"
+    },
+    "rgn-cbs-incumbent-probe-trial-20261004/initial/native/internal/rgn/motion/control/cbs/incumbent_probe_report.h": {
+      "bytes": 1378,
+      "sha256": "de1c39062344202732a131ae3bb429434b083ae0aba66b58b4032bdb2f25966b"
+    },
+    "rgn-cbs-incumbent-probe-trial-20261004/initial/native/internal/rgn/motion/control/cbs/point_admission.h": {
+      "bytes": 1657,
+      "sha256": "f67f00773bae04ca1b1062d1620d3a9442ab27462ae3960d02a1e17b133da762"
+    },
+    "rgn-cbs-incumbent-probe-trial-20261004/initial/native/internal/rgn/motion/control/incumbents/certify.h": {
+      "bytes": 1343,
+      "sha256": "e2647f11a34deebbaaa336206ddd8771a9e0fb82b838a17a67242c81ab16e667"
+    },
+    "rgn-cbs-incumbent-probe-trial-20261004/initial/native/internal/rgn/motion/control/incumbents/context_order.h": {
+      "bytes": 1630,
+      "sha256": "8a3f21b7eb3fdd1c90dc60dfdb646834901edf47bc7958a147d2a4d784061584"
+    },
+    "rgn-cbs-incumbent-probe-trial-20261004/initial/native/internal/rgn/motion/control/reservation_incumbent_contract.h": {
+      "bytes": 2030,
+      "sha256": "2b7300e28b94da10fe7c740bfd3aad0993fb207b65e0a47191f186fcdd7c344e"
+    },
+    "rgn-cbs-incumbent-probe-trial-20261004/initial/native/internal/rgn/motion/control/reservation_incumbent_observer_contract.h": {
+      "bytes": 655,
+      "sha256": "a854890f87a097cf119cffd5dc1a1f7a382a5ae5eb52e710c2c507867df28887"
+    },
+    "rgn-cbs-incumbent-probe-trial-20261004/initial/native/src/motion/control/navigation_cbs_reservations.cpp": {
+      "bytes": 11768,
+      "sha256": "07c08125ae49e19d81a5cab5881dd4c8b97cd7e58c787a7fe695637eceef1bc5"
+    },
+    "rgn-cbs-incumbent-probe-trial-20261004/link.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-incumbent-probe-trial-20261004/objective-name-repair.json": {
+      "bytes": 385,
+      "sha256": "09c2acb39e7b330afe83353f54009b85e56f40673379c42f6533f13c240a2612"
+    },
+    "rgn-cbs-incumbent-probe-trial-20261004/original/native/internal/rgn/motion/control/cbs/arrival_objective.h": {
+      "bytes": 1240,
+      "sha256": "fd9aa14aef851e4cb17fa7c445e645f914bbf98ce79442633509a110c5790608"
+    },
+    "rgn-cbs-incumbent-probe-trial-20261004/original/native/internal/rgn/motion/control/cbs/point_admission.h": {
+      "bytes": 1393,
+      "sha256": "6e634ed7662fb128a9ec44e907e936ffb0e415ed072d062688e03dbb523484d9"
+    },
+    "rgn-cbs-incumbent-probe-trial-20261004/original/native/internal/rgn/motion/control/reservation_cbs_search.h": {
+      "bytes": 8652,
+      "sha256": "cad11c8671401bed3e9f959a768abe368201af0719b6fe502c82b0079c1b2a26"
+    },
+    "rgn-cbs-incumbent-probe-trial-20261004/original/native/src/motion/control/navigation_cbs_reservations.cpp": {
+      "bytes": 10852,
+      "sha256": "bb180d95436523dbe5b5794d430f0f1631ca00a3e59e4a8230ccd3f67cddd3f8"
+    },
+    "rgn-cbs-incumbent-probe-trial-20261004/owned.json": {
+      "bytes": 745,
+      "sha256": "2051412771d87c5ca305ef686c71327d1843224d42291f8c6f55d53e2445188b"
+    },
+    "summary.json": {
+      "bytes": 95349,
+      "sha256": "d4a129cc0e617a1a748f1cca4d98106d778bc67104172c905df9ff19d7012918"
+    }
+  }
+}
