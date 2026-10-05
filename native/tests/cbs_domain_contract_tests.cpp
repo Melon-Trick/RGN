@@ -23,6 +23,7 @@
 #include <vector>
 
 #include "cbs_byte_admission_fixture.h"
+#include "cbs_cache_key_layout_fixture.h"
 #include "cbs_canonical_objective_fixture.h"
 #include "cbs_closed_influence_fixture.h"
 #include "cbs_compact_pair_cache_fixture.h"
@@ -47,8 +48,8 @@
 #include "cbs_pair_minimum_fixture.h"
 #include "cbs_pair_slot_fixture.h"
 #include "cbs_relative_band_fixture.h"
-#include "cbs_relative_time_admission_fixture.h"
 #include "cbs_relative_cache_sparse_fixture.h"
+#include "cbs_relative_time_admission_fixture.h"
 #include "cbs_retained_capacity_fixture.h"
 #include "cbs_route_mask_storage_fixture.h"
 #include "cbs_route_normalization_fixture.h"
@@ -394,6 +395,7 @@ int main() {
         cbs_test::pair_minimum::verify();
         cbs_test::compact_pair_cache::verify();
         cbs_test::pair_slot::verify();
+        cbs_test::cache_key_layout::verify();
         cbs_test::inheritedLowerBoundContract();
         cbs_test::inheritedLowerBoundSearch();
         cbs_test::selectionCertificates();

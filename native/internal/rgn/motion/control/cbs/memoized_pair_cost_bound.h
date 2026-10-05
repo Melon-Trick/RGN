@@ -15,7 +15,7 @@ namespace rgn::coordination_detail {
 // Query-local owner: the strategy is stored by value, context is synchronous
 // and never retained. Empty built-in strategies add no storage. This mutable
 // cache is not a service shared across simultaneous previews.
-template <class Strategy>
+template <class Strategy, CbsPairMinimumProbeStorage Storage = CbsPairEstimateSlots>
 class CbsMemoizedPairCostBound {
 public:
     CbsMemoizedPairCostBound(std::size_t maximum,
@@ -64,13 +64,13 @@ public:
         return result;
     }
 
-    CbsPairEstimateSlots& cacheSlots() {
+    Storage& cacheSlots() {
         return costs_;
     }
 
 private:
     std::size_t maximum_;
-    CbsPairEstimateSlots costs_;
+    Storage costs_;
     [[no_unique_address]] Strategy strategy_;
 };
 } // namespace rgn::coordination_detail

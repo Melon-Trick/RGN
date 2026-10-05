@@ -4,5 +4,8 @@
 namespace rgn::coordination_detail {
 // Relative-domain composition selects the canonical scalar relaxation. The
 // reusable memoization owner depends only on its strategy contract.
-using ReservationPairCostBounds = CbsMemoizedPairCostBound<CbsFixedRoutePairCostBound<>>;
+template <CbsPairMinimumProbeStorage Storage>
+using ReservationPairCostBoundStorage =
+    CbsMemoizedPairCostBound<CbsFixedRoutePairCostBound<>, Storage>;
+using ReservationPairCostBounds = ReservationPairCostBoundStorage<CbsPairEstimateSlots>;
 } // namespace rgn::coordination_detail

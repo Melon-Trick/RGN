@@ -25,7 +25,8 @@ namespace rgn::coordination_detail {
 // trajectories never change.
 template <ReservationDifferenceBoundsReadableLayout Layout = CbsDefaultDifferenceBoundsLayout,
           class Matching = CbsDefaultPairMatching,
-          ReservationRouteMaskStorage RouteMasks = CbsDefaultRouteMaskStorage>
+          ReservationRouteMaskStorage RouteMasks = CbsDefaultRouteMaskStorage,
+          CbsPairMinimumProbeStorage CacheStorage = CbsPairEstimateSlots>
 class ReservationCbsRelativeStorageDomain {
 public:
     struct State {
@@ -217,7 +218,7 @@ private:
         const CbsSharedProbeRoutePairMinimum strategy;
         static_assert(CbsRoutePairMinimumStrategy<decltype(strategy),
                                                   Context,
-                                                  CbsPairEstimateSlots,
+                                                  CacheStorage,
                                                   decltype(oracle),
                                                   decltype(firstOracle)>);
         const auto value =
@@ -256,7 +257,7 @@ private:
     }
     motion_detail::ReservationCandidateView agents_;
     ReservationDelayBands bands_;
-    ReservationPairCostBounds pairCosts_;
+    ReservationPairCostBoundStorage<CacheStorage> pairCosts_;
     [[no_unique_address]] Matching matching_;
 };
 using ReservationCbsRelativeDomain = ReservationCbsRelativeStorageDomain<>;

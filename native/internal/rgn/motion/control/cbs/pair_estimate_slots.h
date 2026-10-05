@@ -1,4 +1,6 @@
 #pragma once
+#include <rgn/motion/control/cbs/pair_cache_keys/full_width.h>
+#include <rgn/motion/control/cbs/pair_cache_keys/packed_actor32.h>
 #include <rgn/motion/control/cbs/pair_slot_encoding.h>
 #include <rgn/planning/core/query_failure.h>
 
@@ -10,9 +12,10 @@ namespace rgn::coordination_detail {
 // One immutable-capacity PMR pool and one charged physical read per probe. Copies escape,
 // never entry references. Aggregate slots retain their first scalar certificate and its own
 // completeness. Nested writes may evict entries; only completed calculations publish replacements.
-class CbsPairEstimateSlots {
+template <CbsPairCacheKeyLayout KeyLayout = CbsFullWidthPairCacheKey>
+class CbsPairEstimateSlotStorage {
     struct Entry {
-        CbsPairEstimateKey key{};
+        typename KeyLayout::StoredKey key{};
         std::uint64_t costBits{};
         CbsPairEstimateKind kind{CbsPairEstimateKind::empty};
         bool exact{true};
@@ -31,7 +34,10 @@ class CbsPairEstimateSlots {
     }
     static Entry
     encoded(const CbsPairEstimateKey& key, CbsPairEstimateKind kind, CbsPairEstimate estimate) {
-        return {key,
+        const auto stored = KeyLayout{}.encode(key);
+        if (!stored)
+            throw query_detail::QueryFailure(PathStatus::invalidRequest);
+        return {*stored,
                 estimate.cost ? std::bit_cast<std::uint64_t>(*estimate.cost) : 0,
                 kind,
                 estimate.exact,
@@ -41,23 +47,30 @@ class CbsPairEstimateSlots {
         return e.kind != CbsPairEstimateKind::empty && e.kind != CbsPairEstimateKind::route;
     }
     static std::optional<CbsPairEstimate> scalar(const Entry& e, const CbsPairEstimateKey& key) {
-        if (e.kind == CbsPairEstimateKind::route && e.key == key)
+        const auto stored = KeyLayout{}.decode(e.key);
+        if (e.kind == CbsPairEstimateKind::route && stored == key)
             return value(e);
-        if (aggregate(e) && CbsPairSlotEncoding::firstScalar(e.key) == key) {
+        if (aggregate(e) && CbsPairSlotEncoding::firstScalar(stored) == key) {
             const bool complete = e.kind != CbsPairEstimateKind::maskPartial
                                   && e.kind != CbsPairEstimateKind::maskNoPathPartial;
             if (e.kind == CbsPairEstimateKind::maskNoPath
                 || e.kind == CbsPairEstimateKind::maskNoPathPartial)
                 return CbsPairEstimate{std::nullopt, complete};
-            return CbsPairEstimate{std::bit_cast<double>(e.key[5]), complete};
+            return CbsPairEstimate{std::bit_cast<double>(stored[5]), complete};
         }
         return std::nullopt;
     }
     template <class Expand>
-    const Entry& read(std::size_t hash, std::size_t maximum, const Expand& expand) {
+    const Entry& read(std::size_t hash,
+                      std::size_t maximum,
+                      const Expand& expand,
+                      const CbsPairEstimateKey& key,
+                      const CbsPairEstimateKey& first) {
         expand();
         if (!maximum)
             throw query_detail::QueryFailure(PathStatus::budgetExceeded);
+        if (!KeyLayout{}.supports(key) || !KeyLayout{}.supports(first))
+            throw query_detail::QueryFailure(PathStatus::invalidRequest);
         if (entries_.empty())
             entries_.resize(std::min(maximumRetainedEntries, maximum));
         return entries_[hash % entries_.size()];
@@ -65,22 +78,22 @@ class CbsPairEstimateSlots {
 
 public:
     static constexpr std::size_t entryBytes = sizeof(Entry);
-    explicit CbsPairEstimateSlots(std::pmr::memory_resource* memory) : entries_(memory) {}
-    ~CbsPairEstimateSlots() = default;
-    CbsPairEstimateSlots(const CbsPairEstimateSlots&) = delete;
-    CbsPairEstimateSlots& operator=(const CbsPairEstimateSlots&) = delete;
-    CbsPairEstimateSlots(CbsPairEstimateSlots&&) = delete;
-    CbsPairEstimateSlots& operator=(CbsPairEstimateSlots&&) = delete;
+    explicit CbsPairEstimateSlotStorage(std::pmr::memory_resource* memory) : entries_(memory) {}
+    ~CbsPairEstimateSlotStorage() = default;
+    CbsPairEstimateSlotStorage(const CbsPairEstimateSlotStorage&) = delete;
+    CbsPairEstimateSlotStorage& operator=(const CbsPairEstimateSlotStorage&) = delete;
+    CbsPairEstimateSlotStorage(CbsPairEstimateSlotStorage&&) = delete;
+    CbsPairEstimateSlotStorage& operator=(CbsPairEstimateSlotStorage&&) = delete;
     template <class Expand>
     std::optional<CbsPairEstimate> lookup(const CbsPairEstimateKey& key,
                                           CbsPairEstimateKind kind,
                                           std::size_t hash,
                                           std::size_t maximum,
                                           const Expand& expand) {
-        const auto& entry = read(hash, maximum, expand);
+        const auto& entry = read(hash, maximum, expand, key, key);
         if (kind == CbsPairEstimateKind::route)
             return scalar(entry, key);
-        if (aggregate(entry) && CbsPairSlotEncoding::equal(entry.key, key))
+        if (aggregate(entry) && CbsPairSlotEncoding::equal(KeyLayout{}.decode(entry.key), key))
             return value(entry);
         return std::nullopt;
     }
@@ -90,9 +103,9 @@ public:
                               std::size_t hash,
                               std::size_t maximum,
                               const Expand& expand) {
-        const auto& entry = read(hash, maximum, expand);
+        const auto& entry = read(hash, maximum, expand, minimum, first);
         CbsPairMinimumProbe result;
-        if (aggregate(entry) && CbsPairSlotEncoding::equal(entry.key, minimum))
+        if (aggregate(entry) && CbsPairSlotEncoding::equal(KeyLayout{}.decode(entry.key), minimum))
             result.minimum = value(entry);
         result.scalar = scalar(entry, first);
         return result;
@@ -119,5 +132,8 @@ public:
         entries_[hash % entries_.size()] = encoded(compact, kind, value);
     }
 };
-static_assert(CbsPairEstimateStorage<CbsPairEstimateSlots>);
+using CbsPairEstimateSlots = CbsPairEstimateSlotStorage<CbsFullWidthPairCacheKey>;
+using CbsPackedActorPairEstimateSlots = CbsPairEstimateSlotStorage<CbsPackedActor32PairCacheKey>;
+static_assert(CbsPairMinimumProbeStorage<CbsPairEstimateSlots>);
+static_assert(CbsPairMinimumProbeStorage<CbsPackedActorPairEstimateSlots>);
 } // namespace rgn::coordination_detail

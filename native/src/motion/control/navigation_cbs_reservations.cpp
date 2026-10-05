@@ -9,6 +9,7 @@
 #include <rgn/motion/control/cbs/occupancy_admission.h>
 #include <rgn/motion/control/cbs/output_admission.h>
 #include <rgn/motion/control/cbs/output_payload.h>
+#include <rgn/motion/control/cbs/pair_cache_storage.h>
 #include <rgn/motion/control/cbs/pair_contact_diagnostic.h>
 #include <rgn/motion/control/cbs/pair_contact_enrichment.h>
 #include <rgn/motion/control/cbs/pair_geometry.h>
@@ -41,6 +42,7 @@
 #include <optional>
 #include <shared_mutex>
 #include <span>
+#include <type_traits>
 #include <vector>
 
 #include "rgn/motion/control/navigation_reservation_catalog.h"
@@ -160,11 +162,18 @@ NavigationReservationRecovery coordination_detail::ReservationCbsScheduler::prev
                 retained.maximumRoutes, [&]<class RouteMasks>(const RouteMasks&) {
                     return coordination_detail::withCbsDifferenceBoundsLayout(
                         delaySteps, [&]<class Layout>(const Layout&) {
-                            coordination_detail::
-                                ReservationCbsRelativeStorageDomain<Layout, Matching, RouteMasks>
-                                    domain(agents, delaySteps, memory, matching);
-                            return coordination_detail::searchReservationCbs(
-                                relativeContext, domain, conflictSelection);
+                            return coordination_detail::withCbsPairCacheStorage(
+                                agents.size(),
+                                [&]<class CacheStorage>(std::type_identity<CacheStorage>) {
+                                    coordination_detail::ReservationCbsRelativeStorageDomain<
+                                        Layout,
+                                        Matching,
+                                        RouteMasks,
+                                        CacheStorage>
+                                        domain(agents, delaySteps, memory, matching);
+                                    return coordination_detail::searchReservationCbs(
+                                        relativeContext, domain, conflictSelection);
+                                });
                         });
                 });
         };

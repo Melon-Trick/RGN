@@ -13,6 +13,7 @@ namespace cbs_test::pair_slot {
 using namespace rgn::coordination_detail;
 static_assert(!std::is_copy_constructible_v<CbsPairEstimateSlots>);
 static_assert(!std::is_move_constructible_v<CbsPairEstimateSlots>);
+template <class Slots = CbsPairEstimateSlots>
 inline void storedValueBits() {
     const std::array<std::optional<double>, 8> values{
         std::nullopt,
@@ -31,7 +32,7 @@ inline void storedValueBits() {
                        || std::bit_cast<std::uint64_t>(*observed->cost)
                               == std::bit_cast<std::uint64_t>(*expected));
         };
-    CbsPairEstimateSlots storage(std::pmr::new_delete_resource());
+    Slots storage(std::pmr::new_delete_resource());
     const CbsPairEstimateKey key{0, 1, 3, 1, 0, std::numeric_limits<std::uint64_t>::max()};
     const auto first = CbsPairSlotEncoding::firstScalar(CbsPairSlotEncoding::compact(key));
     std::size_t calls{};
@@ -58,11 +59,15 @@ inline void storedValueBits() {
     if (calls != 3 * values.size() * values.size() * 4)
         throw std::runtime_error("compact values changed the charged read contract");
 }
+template <class Slots = CbsPairEstimateSlots,
+          std::uint64_t actorMaximum = std::numeric_limits<std::uint64_t>::max()>
 inline void verify() {
-    storedValueBits();
+    static_assert(!std::is_copy_constructible_v<Slots>);
+    static_assert(!std::is_move_constructible_v<Slots>);
+    storedValueBits<Slots>();
     std::size_t checked{}, calls{};
     const auto expand = [&] { ++calls; };
-    CbsPairEstimateSlots storage(std::pmr::new_delete_resource());
+    Slots storage(std::pmr::new_delete_resource());
     const std::array<std::uint64_t, 4> ticks{
         0, 2, std::uint64_t{1} << 63, std::numeric_limits<std::uint64_t>::max()};
     const std::array<std::optional<double>, 5> values{
@@ -75,7 +80,7 @@ inline void verify() {
                                        | (mode != 0 ? std::uint64_t{1} << ((a + 1) % 64) : 0);
                     const auto maskB = (std::uint64_t{1} << b)
                                        | (mode != 1 ? std::uint64_t{1} << ((b + 1) % 64) : 0);
-                    const CbsPairEstimateKey key{std::numeric_limits<std::uint64_t>::max(),
+                    const CbsPairEstimateKey key{actorMaximum,
                                                  7,
                                                  maskA,
                                                  maskB,

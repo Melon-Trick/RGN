@@ -23,8 +23,9 @@ struct Context {
         return double(agent) + .25 * double(o.route + o.tick);
     }
 };
+template <class Slots = CbsPairEstimateSlots>
 struct Storage {
-    CbsPairEstimateSlots slots{std::pmr::new_delete_resource()};
+    Slots slots{std::pmr::new_delete_resource()};
     std::size_t reads{};
     template <class Expand>
     auto lookup(CbsPairEstimateKey key,
@@ -57,7 +58,7 @@ struct Storage {
         slots.rememberMinimum(key, hash, value, first);
     }
 };
-template <class Selector>
+template <class Selector, class Slots = CbsPairEstimateSlots>
 inline void verifyPolicy() {
     std::size_t cases{};
     for (bool reverse : {false, true})
@@ -79,7 +80,7 @@ inline void verifyPolicy() {
                             };
                             std::size_t work{}, firstCalls{}, ordinaryCalls{};
                             Context context{cap, &work, {&work}};
-                            Storage storage;
+                            Storage<Slots> storage;
                             CbsRoutePairQuery q{reverse ? 1U : 0U,
                                                 reverse ? 0U : 1U,
                                                 mask(ma),
@@ -134,7 +135,7 @@ inline void verifyPolicy() {
                             const CbsSharedProbeRoutePairMinimum<Selector> strategy;
                             static_assert(CbsRoutePairMinimumStrategy<decltype(strategy),
                                                                       Context,
-                                                                      Storage,
+                                                                      Storage<Slots>,
                                                                       decltype(ordinary),
                                                                       decltype(first)>);
                             if (strategy(context,
@@ -178,13 +179,13 @@ inline void verifyPolicy() {
     if (cases != 2560)
         throw std::runtime_error("full-mask finite matrix incomplete");
 }
-template <class Selector>
+template <class Selector, class Slots = CbsPairEstimateSlots>
 inline void verifyPrefixReuse() {
     for (bool reverse : {false, true})
         for (bool high : {false, true}) {
             std::size_t work{};
             Context context{4096, &work, {&work}};
-            Storage storage;
+            Storage<Slots> storage;
             const auto firstRoute = high ? 30U : 1U, secondRoute = high ? 63U : 2U;
             const CbsRoutePairQuery a{reverse ? 1U : 0U,
                                       reverse ? 0U : 1U,
