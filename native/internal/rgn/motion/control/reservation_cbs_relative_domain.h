@@ -50,8 +50,10 @@ public:
     using Node = CbsSearchNode<State>;
     ReservationCbsRelativeStorageDomain(motion_detail::ReservationCandidateView agents,
                                         std::size_t maximum,
-                                        std::pmr::memory_resource* memory)
-        : agents_(agents), bands_(agents.size(), maximum, memory), pairCosts_(maximum, memory) {}
+                                        std::pmr::memory_resource* memory,
+                                        Matching matching = {})
+        : agents_(agents), bands_(agents.size(), maximum, memory), pairCosts_(maximum, memory),
+          matching_(matching) {}
     // Only unadmitted mutable nodes are normalized. Each pass strictly removes
     // routes; recompute the matching from the new unary objective before reuse.
     template <class Context>
@@ -165,7 +167,6 @@ private:
     template <class Context>
     std::optional<double>
     matchingBound(Context& context, Node& node, bool propagated, bool& changed) {
-        const Matching matching;
         const auto certificate = [&](std::size_t first, std::size_t second, double current) {
             bool normalized = false;
             const auto value =
@@ -173,7 +174,7 @@ private:
             return CbsMatchingPairCertificate{value, normalized};
         };
         static_assert(CbsPairMatchingPolicy<Matching, Context, Node, decltype(certificate)>);
-        const auto result = matching(context, node, certificate);
+        const auto result = matching_(context, node, certificate);
         changed = result.normalized;
         return result.lowerBound;
     }
@@ -256,6 +257,7 @@ private:
     motion_detail::ReservationCandidateView agents_;
     ReservationDelayBands bands_;
     ReservationPairCostBounds pairCosts_;
+    [[no_unique_address]] Matching matching_;
 };
 using ReservationCbsRelativeDomain = ReservationCbsRelativeStorageDomain<>;
 } // namespace rgn::coordination_detail

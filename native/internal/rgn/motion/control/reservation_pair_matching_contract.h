@@ -27,6 +27,11 @@ concept CbsMatchingPairOracle =
 // or exception. expand admits work/cancellation before each candidate pair;
 // no callback/node/PMR resource or geometry is retained or independently queried.
 // Consumers freeze keys only after normalization and matching have completed.
+// Pair objectives are rounded canonical two-term sums. Raw pair differences do
+// not certify an n-term canonical objective; exact aggregation requires the
+// same-snapshot complete lattice proof. The default conservatively encloses
+// the whole objective, refusing unsupported numeric modes before PMR/oracles.
+// Costs are nonnegative monotone unary minima; callbacks preserve numeric mode.
 template <class Policy, class Context, class Node, class Oracle>
 concept CbsPairMatchingPolicy =
     CbsMatchingPairOracle<Oracle>

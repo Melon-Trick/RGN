@@ -205,7 +205,12 @@ inline void substitutions() {
     verify(first);
     verify(second);
     equivalence(first, second);
-    equivalence(rgn::coordination_detail::CbsLegacyPairMatchingReference{}, first);
+    const auto exact = rgn::framework_detail::ExactDyadicSumCertificate::admit(24, 0, 1, 1024, 0);
+    if (!exact)
+        throw std::runtime_error("integer matching fixture proof refused");
+    const rgn::coordination_detail::CbsExactDyadicDisjointPairMatching certified(*exact);
+    verify(certified);
+    equivalence(rgn::coordination_detail::CbsLegacyPairMatchingReference{}, certified);
     std::size_t cases{};
     for (std::size_t count : {0U, 1U, 2U, 3U, 8U, 24U}) {
         const auto expected = std::vector<bool>(count).capacity() / CHAR_BIT;

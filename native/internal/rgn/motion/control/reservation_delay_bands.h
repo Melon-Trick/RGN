@@ -1,6 +1,7 @@
 #pragma once
 #include <rgn/motion/control/cbs/band_certification.h>
 #include <rgn/motion/control/cbs/difference_constraint_admission.h>
+#include <rgn/motion/control/cbs/lattice_relative_time_admission.h>
 #include <rgn/motion/control/difference_bounds/dense.h>
 #include <rgn/motion/control/reservation_candidate_view.h>
 #include <rgn/motion/control/reservation_difference_constraint_contract.h>
@@ -8,8 +9,6 @@
 #include <rgn/planning/core/query_failure.h>
 
 #include <algorithm>
-#include <bit>
-#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <limits>
@@ -29,8 +28,6 @@ public:
         : count_(count), maximum_(maximum <= maximumBound ? static_cast<Bound>(maximum) : 0),
           bands_(memory) {}
 
-    // Receives schedules already validated by the common candidate boundary: at least
-    // two finite, strictly ordered points and finite positive departure quantum.
     template <class Expand>
     static bool supported(motion_detail::ReservationCandidateView agents,
                           std::size_t maximum,
@@ -38,51 +35,20 @@ public:
                           double horizon,
                           double seconds,
                           const Expand& expand) {
-        if (maximum > maximumBound)
-            return false;
-        int gridExponent = 1024;
-        double magnitude = std::max(std::abs(horizon), std::abs(seconds));
-        const auto inspect = [&](double value) {
-            if (value == 0)
-                return;
-            const auto bits = std::bit_cast<std::uint64_t>(std::abs(value));
-            const auto exponent = (bits >> 52U) & 2047U;
-            const auto fraction = bits & ((std::uint64_t{1} << 52U) - 1);
-            const auto mantissa = fraction | (exponent ? std::uint64_t{1} << 52U : 0);
-            const int power = (exponent ? static_cast<int>(exponent) - 1023 - 52 : -1074)
-                              + std::countr_zero(mantissa);
-            gridExponent = std::min(gridExponent, power);
-            magnitude = std::max(magnitude, std::abs(value));
-        };
-        inspect(quantum);
-        inspect(horizon);
-        inspect(seconds);
-        for (std::size_t agent = 0; agent < agents.size(); ++agent) {
-            expand();
-            const auto routes = agents.routes(agent);
-            if (routes.empty() || routes.size() > 64)
-                return false;
-            for (const auto& route : routes) {
-                const auto& points = route.schedule.points;
-                if (points.front().seconds != seconds
-                    || points.back().position != points[points.size() - 2].position)
-                    return false;
-                for (const auto& point : points) {
-                    expand();
-                    inspect(point.seconds);
-                }
-            }
-        }
-        // The dyadic lattice makes shifted timestamps and their differences exact.
-        // Normalization removes only a common initial hold at separated starts.
-        // The unchanged horizon only extends an already stationary final hold.
-        // This proves conflict existence, not a bitwise translated contact time.
-        const int countExponent =
-            agents.size() > 1 ? static_cast<int>(std::bit_width(agents.size() - 1)) : 0;
-        const double scaled = std::ldexp(magnitude, 2 - gridExponent + countExponent);
-        return std::isfinite(scaled) && scaled <= 0x1p52;
+        return admit(agents, maximum, quantum, horizon, seconds, expand).has_value();
     }
-
+    template <class Expand, class Admission = CbsLatticeRelativeTimeAdmission>
+    static std::optional<CbsRelativeTimeCertificate>
+    admit(motion_detail::ReservationCandidateView agents,
+          std::size_t maximum,
+          double quantum,
+          double horizon,
+          double seconds,
+          const Expand& expand,
+          const Admission& admission = {}) {
+        static_assert(CbsRelativeTimeAdmission<Admission, Expand>);
+        return admission({agents, maximum, maximumBound, quantum, horizon, seconds}, expand);
+    }
     void initialize(std::pmr::vector<Bound>& bounds) const {
         initialize(bounds, ReservationDenseDifferenceBoundsLayout{});
     }

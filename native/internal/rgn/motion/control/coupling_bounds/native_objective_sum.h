@@ -4,7 +4,8 @@
 
 #include <cmath>
 namespace rgn::coordination_detail {
-// Preserves the existing pair strategy's native-double sum and overflow refusal.
+// Raw arithmetic requires the exact same-objective lattice proof when published
+// as an admissible bound. Conservative composition retains its overflow refusal.
 class CbsNativeGroupObjectiveSum {
 public:
     explicit CbsNativeGroupObjectiveSum(double cost) : bound_(cost) {}

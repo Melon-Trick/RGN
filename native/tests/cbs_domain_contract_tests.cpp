@@ -23,6 +23,7 @@
 #include <vector>
 
 #include "cbs_byte_admission_fixture.h"
+#include "cbs_canonical_objective_fixture.h"
 #include "cbs_closed_influence_fixture.h"
 #include "cbs_compact_pair_cache_fixture.h"
 #include "cbs_conflict_selection_fixture.h"
@@ -46,6 +47,7 @@
 #include "cbs_pair_minimum_fixture.h"
 #include "cbs_pair_slot_fixture.h"
 #include "cbs_relative_band_fixture.h"
+#include "cbs_relative_time_admission_fixture.h"
 #include "cbs_relative_cache_sparse_fixture.h"
 #include "cbs_retained_capacity_fixture.h"
 #include "cbs_route_mask_storage_fixture.h"
@@ -357,6 +359,8 @@ int main() {
         cbs_test::closed_influence::finite(ReservationBoundedInt8DifferenceBoundsLayout{});
         cbs_test::closed_influence::overlappingGlobalBounds();
         cbs_test::pair_matching::substitutions();
+        cbs_test::canonical_objective::verify();
+        cbs_test::relative_time_admission::verify();
         cbs_test::disjoint_groups::substitutions();
         pairBound<
             ReservationCbsRelativeStorageDomain<ReservationZeroDiagonalDifferenceBoundsLayout,

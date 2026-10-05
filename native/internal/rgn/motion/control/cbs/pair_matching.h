@@ -1,5 +1,14 @@
 #pragma once
+#include <rgn/motion/control/pair_matching/exact_dyadic_disjoint.h>
 #include <rgn/motion/control/pair_matching/first_positive_disjoint.h>
+#include <rgn/motion/control/reservation_relative_time_admission_contract.h>
 namespace rgn::coordination_detail {
 using CbsDefaultPairMatching = CbsFirstPositiveDisjointPairMatching;
+template <class Action>
+decltype(auto) withCbsPairMatching(const CbsRelativeTimeCertificate& admission,
+                                   const Action& action) {
+    if (admission.exactObjective)
+        return action(CbsExactDyadicDisjointPairMatching(*admission.exactObjective));
+    return action(CbsDefaultPairMatching{});
 }
+} // namespace rgn::coordination_detail

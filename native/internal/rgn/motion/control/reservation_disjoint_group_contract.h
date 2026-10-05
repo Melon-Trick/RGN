@@ -18,6 +18,19 @@ enum class CbsGroupSelectionState {
 struct CbsDisjointGroup {
     double gain{};
     std::optional<std::size_t> additional;
+    // Optional real-sum improvement, separately certified and downward bounded.
+    // gain remains the original native pair improvement; a coupling accumulator
+    // encloses the whole canonical objective before using realGain.
+    std::optional<double> realGain;
+    // Complete canonical two-term floor, usable directly only when the whole
+    // objective consists of this pair. Never add this absolute floor to a sum.
+    std::optional<double> pairFloor;
+    CbsDisjointGroup() = default;
+    CbsDisjointGroup(double nativeGain,
+                     std::optional<std::size_t> third,
+                     std::optional<double> real = std::nullopt,
+                     std::optional<double> floor = std::nullopt)
+        : gain(nativeGain), additional(third), realGain(real), pairFloor(floor) {}
 };
 struct CbsGroupSelection {
     CbsGroupSelectionState state{CbsGroupSelectionState::absent};

@@ -1,4 +1,6 @@
 #pragma once
+#include <rgn/framework/math/exact_dyadic_sum.h>
+#include <rgn/motion/control/pair_matching/exact_dyadic_disjoint.h>
 #include <rgn/motion/control/pair_matching/first_positive_disjoint.h>
 #include <rgn/motion/control/reservation_delay_bands.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
@@ -256,7 +258,9 @@ inline void overlappingGlobalBounds() {
     };
     Context context{count, std::pmr::get_default_resource()};
     Node node{std::vector<Option>(count)};
-    const rgn::coordination_detail::CbsFirstPositiveDisjointPairMatching matching;
+    const auto exact = rgn::framework_detail::ExactDyadicSumCertificate::admit(count, cap, 1, 2, 0);
+    require(exact.has_value(), "integer overlap fixture must have exact objective arithmetic");
+    const rgn::coordination_detail::CbsExactDyadicDisjointPairMatching matching(*exact);
     const auto result = matching(context, node, [](std::size_t, std::size_t, double) {
         return rgn::coordination_detail::CbsMatchingPairCertificate{2.0, false};
     });

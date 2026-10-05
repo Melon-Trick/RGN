@@ -140,7 +140,7 @@ NavigationReservationRecovery coordination_detail::ReservationCbsScheduler::prev
                                                   validateNode};
     coordination_detail::CbsSearchResult solved(memory);
     const coordination_detail::FirstReservationConflict conflictSelection;
-    if (coordination_detail::ReservationDelayBands::supported(
+    if (const auto admission = coordination_detail::ReservationDelayBands::admit(
             agents, delaySteps, quantum, horizon, stamp.seconds, expand)) {
         coordination_detail::ReservationRelativeConflicts relativeConflicts(
             settings.maximumNodes, settings.maximumBytes, memory);
@@ -155,19 +155,20 @@ NavigationReservationRecovery coordination_detail::ReservationCbsScheduler::prev
             context.withConflict([&](std::size_t a, Option first, std::size_t b, Option second) {
                 return relativeConflicts.conflict(a, first, b, second, witness, expand, enrich);
             });
-        solved = coordination_detail::withCbsRouteMaskStorage(
-            retained.maximumRoutes, [&]<class RouteMasks>(const RouteMasks&) {
-                return coordination_detail::withCbsDifferenceBoundsLayout(
-                    delaySteps, [&]<class Layout>(const Layout&) {
-                        coordination_detail::ReservationCbsRelativeStorageDomain<
-                            Layout,
-                            coordination_detail::CbsDefaultPairMatching,
-                            RouteMasks>
-                            domain(agents, delaySteps, memory);
-                        return coordination_detail::searchReservationCbs(
-                            relativeContext, domain, conflictSelection);
-                    });
-            });
+        const auto runRelative = [&]<class Matching>(const Matching& matching) {
+            return coordination_detail::withCbsRouteMaskStorage(
+                retained.maximumRoutes, [&]<class RouteMasks>(const RouteMasks&) {
+                    return coordination_detail::withCbsDifferenceBoundsLayout(
+                        delaySteps, [&]<class Layout>(const Layout&) {
+                            coordination_detail::
+                                ReservationCbsRelativeStorageDomain<Layout, Matching, RouteMasks>
+                                    domain(agents, delaySteps, memory, matching);
+                            return coordination_detail::searchReservationCbs(
+                                relativeContext, domain, conflictSelection);
+                        });
+                });
+        };
+        solved = coordination_detail::withCbsPairMatching(*admission, runRelative);
     } else
         solved.status = coordination_detail::CbsSearchStatus::restartGeneral;
     if (solved.status == coordination_detail::CbsSearchStatus::restartGeneral) {
