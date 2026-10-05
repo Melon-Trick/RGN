@@ -1,0 +1,618 @@
+{
+  "reference_commit": "00a6006ec454b0695bb4163d264480108aac0b0c",
+  "integrated": true,
+  "scope": "shared unary admission and fixed-route componentwise envelope; all-route aggregate and canonical matching repair remain open",
+  "global_scheduler_still_uses_scalar_composition": true,
+  "metrics": {
+    "cases": 52992,
+    "feasible": 48000,
+    "paid_prefixes": 387096,
+    "partial": 17640,
+    "unary": 13608,
+    "delayed": 7146,
+    "radial_partial": 4032
+  },
+  "compiled_historical_consumers": 5,
+  "development_scopes": {
+    "cbs-bounds": {
+      "passed": true,
+      "tests": 11,
+      "report": "/home/riege/rgn-matrix-validation-20261004/rgn-cbs-fixed-envelope-contracts-20261005/cbs-bounds/20261005-153255-3159fa40/regression.json"
+    },
+    "cbs-scale": {
+      "passed": true,
+      "tests": 18,
+      "report": "/home/riege/rgn-matrix-validation-20261004/rgn-cbs-fixed-envelope-contracts-20261005/cbs-scale/20261005-153356-5142c43b/regression.json"
+    },
+    "coordination": {
+      "passed": true,
+      "tests": 35,
+      "report": "/home/riege/rgn-matrix-validation-20261004/rgn-cbs-fixed-envelope-contracts-20261005/coordination/20261005-153429-c0f4c17c/regression.json"
+    }
+  },
+  "gradle_native_test_javadoc_publication_passed": true,
+  "studio_originals_exact": 4,
+  "platforms": [
+    "Linux x86_64 Clang 22.1.8 O2/O3",
+    "Windows x86_64 GCC 13.1.0 O2 fixture only"
+  ],
+  "strict_units": 2,
+  "complexity": {
+    "admission": 3,
+    "scalar_composition": 1,
+    "envelope_composition": 4,
+    "lower_corners": 2,
+    "native_preview_unchanged": 11,
+    "fixture_maximum": 18
+  },
+  "cache_entry_bytes_unchanged": 64,
+  "public_abi_or_java_changes": false,
+  "final_source_sha256": {
+    "native/internal/rgn/motion/control/reservation_fixed_pair_envelope_contract.h": "2da83c86d0dc0a6a461c019f3664f3e69229b6fcd8eaa2451aa8ec38c7a3215f",
+    "native/internal/rgn/motion/control/cbs/earliest_fixed_pair_admission.h": "7cd6c7b67be5991e03cf2c5e1c544d9c264b373337a68137bb2814e04edbcb2b",
+    "native/internal/rgn/motion/control/cbs/fixed_route_pair_envelope.h": "f98ca24fdfa89fece0ab977b024a26bb4a8ba3c89d4dedd605124c7816b5276f",
+    "native/internal/rgn/motion/control/cbs/fixed_route_pair_cost_bound.h": "3d3ab035c9a597e6c039138a959d7db8c4710447dbb4bd7b469ee486890eee40",
+    "native/tests/cbs_fixed_pair_envelope_fixture.h": "d9370ad552a8880da157067e9a9b04c8ed2c6444eb6b0f8fba9ebc85ae6a0028",
+    "native/tests/cbs_fixed_pair_envelope_reference.h": "2858684e7078c6c70b2f0e1625f0d7fc374aea9c2865f072e5a6952456a453b9",
+    "native/tests/cbs_domain_contract_tests.cpp": "db01d88a9fb4bd6da63c66f38169b62108ab7bc688285ebe5abd44573a4875e6",
+    "native/src/motion/control/navigation_cbs_reservations.cpp": "bb180d95436523dbe5b5794d430f0f1631ca00a3e59e4a8230ccd3f67cddd3f8"
+  },
+  "build": {
+    "commit": "00a6006ec454b0695bb4163d264480108aac0b0c",
+    "compile": [
+      "/usr/bin/clang++-22",
+      "-I/tmp/rgn-cbs-fixed-envelope-trial-20261005/candidate/native/internal",
+      "-I/tmp/rgn-validation-20261003/native/internal",
+      "-I/tmp/rgn-validation-20261003/native/include",
+      "-O3",
+      "-DNDEBUG",
+      "-std=c++20",
+      "-fPIC",
+      "-fvisibility=hidden",
+      "-fvisibility-inlines-hidden",
+      "-Wall",
+      "-Wextra",
+      "-Wpedantic",
+      "-Wconversion",
+      "-Wshadow",
+      "-Wformat=2",
+      "-Wundef",
+      "-Wsign-conversion",
+      "-Wnon-virtual-dtor",
+      "-Woverloaded-virtual",
+      "-Wold-style-cast",
+      "-Wnull-dereference",
+      "-Wdouble-promotion",
+      "-Werror",
+      "-MD",
+      "-MT",
+      "native/CMakeFiles/rgn_motion.dir/src/motion/control/navigation_cbs_reservations.cpp.o",
+      "-MF",
+      "/tmp/rgn-cbs-fixed-envelope-trial-20261005/candidate.d",
+      "-o",
+      "/tmp/rgn-cbs-fixed-envelope-trial-20261005/navigation_cbs_reservations.cpp.o",
+      "-c",
+      "/tmp/rgn-cbs-fixed-envelope-trial-20261005/candidate/native/src/motion/control/navigation_cbs_reservations.cpp"
+    ],
+    "link": [
+      "/usr/bin/clang++-22",
+      "-O3",
+      "-DNDEBUG",
+      "-pthread",
+      "tools/editor/CMakeFiles/rgn.editor-report.dir/src/report_main.cpp.o",
+      "-o",
+      "/tmp/rgn-cbs-fixed-envelope-trial-20261005/rgn.editor-report",
+      "tools/editor/librgn_editor_jobs.a",
+      "tools/editor/librgn_editor_simulation.a",
+      "tools/editor/librgn_editor_timeline.a",
+      "tools/editor/librgn_editor_reporting.a",
+      "tools/editor/librgn_editor_scene.a",
+      "tools/editor/librgn_editor_view.a",
+      "tools/editor/librgn_editor_io.a",
+      "tools/editor/librgn_editor_actor_codec.a",
+      "tools/editor/librgn_editor_terrain_brush.a",
+      "tools/editor/librgn_editor_actor_motion.a",
+      "tools/editor/librgn_editor_avoidance_runtime.a",
+      "tools/editor/librgn_editor_navigation_build.a",
+      "tools/editor/librgn_editor_actors.a",
+      "tools/editor/librgn_editor_geometry.a",
+      "/tmp/rgn-cbs-fixed-envelope-trial-20261005/librgn_native.a",
+      "-ldl",
+      "dependencies/jolt/libJolt.a"
+    ],
+    "baseline_binary_sha256": "465af20fdfe25c408969c0c1e8160f35d2335daa060b480b41bb1e3582ff8607",
+    "live_library_sha256": "a05c67ebf99fb311fbea6715bf5a760bd83d2cb69800815639f39858d4e56363",
+    "candidate_library_sha256": "1d946270794e1af6dd166d471e29bd26044137db606c76ee182cf9a8daff4acc",
+    "inputs_sha256": {
+      "native/internal/rgn/motion/control/cbs/fixed_route_pair_cost_bound.h": "1404d3d2231d876c4a5cb4b606eb62bac17fda0a90d6b57a616083776e13e2fa",
+      "native/tests/cbs_domain_contract_tests.cpp": "594171f1ddedc7b6fc771dc3635ec0f1ef31eb0079bf4adcbc2efa8a58aabde5",
+      "native/src/motion/control/navigation_cbs_reservations.cpp": "bb180d95436523dbe5b5794d430f0f1631ca00a3e59e4a8230ccd3f67cddd3f8"
+    },
+    "candidate_source_sha256": {
+      "native/internal/rgn/motion/control/reservation_fixed_pair_envelope_contract.h": "2da83c86d0dc0a6a461c019f3664f3e69229b6fcd8eaa2451aa8ec38c7a3215f",
+      "native/internal/rgn/motion/control/cbs/earliest_fixed_pair_admission.h": "7cd6c7b67be5991e03cf2c5e1c544d9c264b373337a68137bb2814e04edbcb2b",
+      "native/internal/rgn/motion/control/cbs/fixed_route_pair_envelope.h": "f98ca24fdfa89fece0ab977b024a26bb4a8ba3c89d4dedd605124c7816b5276f",
+      "native/internal/rgn/motion/control/cbs/fixed_route_pair_cost_bound.h": "3d3ab035c9a597e6c039138a959d7db8c4710447dbb4bd7b469ee486890eee40",
+      "native/tests/cbs_fixed_pair_envelope_fixture.h": "d9370ad552a8880da157067e9a9b04c8ed2c6444eb6b0f8fba9ebc85ae6a0028",
+      "native/tests/cbs_fixed_pair_envelope_reference.h": "2858684e7078c6c70b2f0e1625f0d7fc374aea9c2865f072e5a6952456a453b9",
+      "native/tests/cbs_domain_contract_tests.cpp": "db01d88a9fb4bd6da63c66f38169b62108ab7bc688285ebe5abd44573a4875e6",
+      "native/src/motion/control/navigation_cbs_reservations.cpp": "bb180d95436523dbe5b5794d430f0f1631ca00a3e59e4a8230ccd3f67cddd3f8"
+    },
+    "scope": "shared fixed-route unary admission and departure envelope; scalar/cache compatibility; no numerical matching repair"
+  },
+  "pre_extraction_library_sha256": "a05c67ebf99fb311fbea6715bf5a760bd83d2cb69800815639f39858d4e56363",
+  "changed_benchmarks": [
+    "navigation-engine"
+  ],
+  "unchanged_benchmarks": 19,
+  "controlled_timing": {
+    "benchmarks": {
+      "navigation-engine": {
+        "timing": {
+          "passed": true,
+          "reference_median_ms": 35.20007699944472,
+          "candidate_median_ms": 35.04125799963731,
+          "maximum_allowed_median_ms": 40.20007699944472,
+          "maximum_median_regression_percent": 10,
+          "jitter_allowance_ms": 5,
+          "candidate_within_limit": true,
+          "distributions": {
+            "reference": {
+              "count": 8,
+              "min_ms": 34.19530300016049,
+              "median_ms": 35.20007699944472,
+              "max_ms": 35.87508500004333,
+              "median_absolute_deviation_ms": 0.5247190006230085
+            },
+            "candidate": {
+              "count": 8,
+              "min_ms": 34.241600000314065,
+              "median_ms": 35.04125799963731,
+              "max_ms": 37.73445100068784,
+              "median_absolute_deviation_ms": 0.5572135000875278
+            },
+            "reference_control": {
+              "count": 8,
+              "min_ms": 34.70525800003088,
+              "median_ms": 35.47764649965757,
+              "max_ms": 36.002634999931615,
+              "median_absolute_deviation_ms": 0.24910149977586116
+            }
+          },
+          "reference_control": {
+            "passed": true,
+            "forward": {
+              "passed": true,
+              "reference_median_ms": 35.20007699944472,
+              "candidate_median_ms": 35.47764649965757,
+              "maximum_allowed_median_ms": 40.20007699944472,
+              "maximum_median_regression_percent": 10,
+              "jitter_allowance_ms": 5
+            },
+            "reverse": {
+              "passed": true,
+              "reference_median_ms": 35.47764649965757,
+              "candidate_median_ms": 35.20007699944472,
+              "maximum_allowed_median_ms": 40.47764649965757,
+              "maximum_median_regression_percent": 10,
+              "jitter_allowance_ms": 5
+            }
+          },
+          "verdict": "passed"
+        }
+      }
+    },
+    "catalogs": {
+      "physical-catalogs": {
+        "timing": {
+          "passed": true,
+          "reference_median_ms": 652.4299175002852,
+          "candidate_median_ms": 606.7165204999583,
+          "maximum_allowed_median_ms": 717.6729092503139,
+          "maximum_median_regression_percent": 10,
+          "jitter_allowance_ms": 5,
+          "candidate_within_limit": true,
+          "distributions": {
+            "reference": {
+              "count": 8,
+              "min_ms": 581.02013899952,
+              "median_ms": 652.4299175002852,
+              "max_ms": 686.3013719994342,
+              "median_absolute_deviation_ms": 15.66436450002584
+            },
+            "candidate": {
+              "count": 8,
+              "min_ms": 574.1407420000542,
+              "median_ms": 606.7165204999583,
+              "max_ms": 641.7978129993571,
+              "median_absolute_deviation_ms": 23.855947500123875
+            },
+            "reference_control": {
+              "count": 8,
+              "min_ms": 605.19758800001,
+              "median_ms": 623.9060709999649,
+              "max_ms": 655.4942379998465,
+              "median_absolute_deviation_ms": 17.44075350006824
+            }
+          },
+          "reference_control": {
+            "passed": true,
+            "forward": {
+              "passed": true,
+              "reference_median_ms": 652.4299175002852,
+              "candidate_median_ms": 623.9060709999649,
+              "maximum_allowed_median_ms": 717.6729092503139,
+              "maximum_median_regression_percent": 10,
+              "jitter_allowance_ms": 5
+            },
+            "reverse": {
+              "passed": true,
+              "reference_median_ms": 623.9060709999649,
+              "candidate_median_ms": 652.4299175002852,
+              "maximum_allowed_median_ms": 686.2966780999614,
+              "maximum_median_regression_percent": 10,
+              "jitter_allowance_ms": 5
+            }
+          },
+          "verdict": "passed"
+        },
+        "native_timing": {
+          "passed": true,
+          "reference_median_ms": 530.070260499997,
+          "candidate_median_ms": 496.15256700008104,
+          "maximum_allowed_median_ms": 583.0772865499966,
+          "maximum_median_regression_percent": 10,
+          "jitter_allowance_ms": 5,
+          "candidate_within_limit": true,
+          "distributions": {
+            "reference": {
+              "count": 8,
+              "min_ms": 470.5970889999662,
+              "median_ms": 530.070260499997,
+              "max_ms": 560.4664719994616,
+              "median_absolute_deviation_ms": 13.549315499403747
+            },
+            "candidate": {
+              "count": 8,
+              "min_ms": 477.18217200053914,
+              "median_ms": 496.15256700008104,
+              "max_ms": 520.4095769995547,
+              "median_absolute_deviation_ms": 16.590115999861155
+            },
+            "reference_control": {
+              "count": 8,
+              "min_ms": 476.5172600000369,
+              "median_ms": 514.6277180001562,
+              "max_ms": 534.128196999518,
+              "median_absolute_deviation_ms": 15.92672249989846
+            }
+          },
+          "reference_control": {
+            "passed": true,
+            "forward": {
+              "passed": true,
+              "reference_median_ms": 530.070260499997,
+              "candidate_median_ms": 514.6277180001562,
+              "maximum_allowed_median_ms": 583.0772865499966,
+              "maximum_median_regression_percent": 10,
+              "jitter_allowance_ms": 5
+            },
+            "reverse": {
+              "passed": true,
+              "reference_median_ms": 514.6277180001562,
+              "candidate_median_ms": 530.070260499997,
+              "maximum_allowed_median_ms": 566.0904898001718,
+              "maximum_median_regression_percent": 10,
+              "jitter_allowance_ms": 5
+            }
+          },
+          "verdict": "passed",
+          "metric": "native_ms",
+          "ceiling_ms": null,
+          "ceiling_violations": []
+        }
+      }
+    }
+  },
+  "speed_improvement_claimed": false,
+  "global_qualification": false,
+  "confirmed_numeric_counterexamples_still_open": 6,
+  "numeric": {
+    "reference_commit": "00a6006ec454b0695bb4163d264480108aac0b0c",
+    "compiled_accepted_headers": true,
+    "compile": [
+      "clang++-22",
+      "-std=c++20",
+      "-O2",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-Wconversion",
+      "-fno-fast-math",
+      "-frounding-math",
+      "-I/tmp/rgn-validation-20261003/native/tests",
+      "-I/tmp/rgn-validation-20261003/native/internal",
+      "-I/tmp/rgn-validation-20261003/native/include",
+      "/tmp/rgn-cbs-fixed-envelope-contracts-20261005/numeric/accepted-policy-values.cpp",
+      "-o",
+      "/tmp/rgn-cbs-fixed-envelope-contracts-20261005/numeric/accepted-policy-values"
+    ],
+    "cases": 6720,
+    "confirmed_multiactor_overestimates": [
+      {
+        "index": 1177,
+        "input": {
+          "terms": 24,
+          "exponent": 1000,
+          "seed": 1,
+          "positions": [
+            0,
+            1,
+            2
+          ],
+          "magnitude_mode": 1,
+          "base": 1.3929611893421483e+302,
+          "unary": [
+            9.516908214257812e+285,
+            1.0715086071862673e+301,
+            1.0715086071862673e+301
+          ],
+          "pair_lower": [
+            2.1430172143725356e+301,
+            3.214525821558802e+301,
+            1.0715086071862683e+301
+          ],
+          "goals": [
+            1.5001120500607746e+302,
+            1.6072629107794014e+302,
+            1.714413771498028e+302,
+            1.6072629107794014e+302,
+            1.714413771498028e+302,
+            1.821564632216655e+302,
+            1.6072629107794014e+302,
+            1.714413771498028e+302,
+            1.6072629107794014e+302,
+            1.714413771498028e+302,
+            1.821564632216655e+302,
+            1.714413771498028e+302,
+            1.821564632216655e+302,
+            1.928715492935281e+302,
+            1.714413771498028e+302,
+            1.821564632216655e+302,
+            1.714413771498028e+302,
+            1.821564632216655e+302,
+            1.928715492935281e+302,
+            1.821564632216655e+302,
+            1.928715492935281e+302,
+            2.035866353653908e+302
+          ],
+          "optimum": 1.5001120500607746e+302,
+          "gain": 1.0715086071862665e+301,
+          "bound": 1.5001120500607664e+302
+        },
+        "accepted_bound": 1.500112050060775e+302,
+        "overestimate": 3.806763285703125e+286
+      },
+      {
+        "index": 1189,
+        "input": {
+          "terms": 24,
+          "exponent": 1000,
+          "seed": 3,
+          "positions": [
+            0,
+            1,
+            2
+          ],
+          "magnitude_mode": 1,
+          "base": 1.3929611893421483e+302,
+          "unary": [
+            9.516908214257812e+285,
+            1.0715086071862673e+301,
+            1.0715086071862673e+301
+          ],
+          "pair_lower": [
+            1.0715086071862683e+301,
+            3.214525821558802e+301,
+            1.0715086071862683e+301
+          ],
+          "goals": [
+            1.5001120500607746e+302,
+            1.6072629107794014e+302,
+            1.714413771498028e+302,
+            1.6072629107794014e+302,
+            1.714413771498028e+302,
+            1.821564632216655e+302,
+            1.714413771498028e+302,
+            1.928715492935281e+302,
+            1.821564632216655e+302
+          ],
+          "optimum": 1.5001120500607746e+302,
+          "gain": 1.0715086071862663e+301,
+          "bound": 1.5001120500607663e+302
+        },
+        "accepted_bound": 1.500112050060775e+302,
+        "overestimate": 3.806763285703125e+286
+      },
+      {
+        "index": 1193,
+        "input": {
+          "terms": 24,
+          "exponent": 1000,
+          "seed": 3,
+          "positions": [
+            12,
+            23,
+            0
+          ],
+          "magnitude_mode": 1,
+          "base": 1.3929611893421483e+302,
+          "unary": [
+            9.516908214257812e+285,
+            1.0715086071862673e+301,
+            1.0715086071862673e+301
+          ],
+          "pair_lower": [
+            1.0715086071862683e+301,
+            3.214525821558802e+301,
+            1.0715086071862683e+301
+          ],
+          "goals": [
+            1.5001120500607746e+302,
+            1.6072629107794017e+302,
+            1.714413771498028e+302,
+            1.6072629107794014e+302,
+            1.714413771498028e+302,
+            1.821564632216655e+302,
+            1.7144137714980285e+302,
+            1.9287154929352816e+302,
+            1.8215646322166552e+302
+          ],
+          "optimum": 1.5001120500607746e+302,
+          "gain": 1.0715086071862663e+301,
+          "bound": 1.5001120500607663e+302
+        },
+        "accepted_bound": 1.500112050060775e+302,
+        "overestimate": 3.806763285703125e+286
+      },
+      {
+        "index": 1417,
+        "input": {
+          "terms": 64,
+          "exponent": 1000,
+          "seed": 1,
+          "positions": [
+            0,
+            1,
+            2
+          ],
+          "magnitude_mode": 1,
+          "base": 3.535978403714683e+302,
+          "unary": [
+            9.516908214257812e+285,
+            1.0715086071862673e+301,
+            1.0715086071862673e+301
+          ],
+          "pair_lower": [
+            2.1430172143725356e+301,
+            3.214525821558802e+301,
+            1.0715086071862683e+301
+          ],
+          "goals": [
+            3.643129264433309e+302,
+            3.750280125151936e+302,
+            3.857430985870562e+302,
+            3.750280125151936e+302,
+            3.857430985870562e+302,
+            3.964581846589189e+302,
+            3.750280125151936e+302,
+            3.857430985870562e+302,
+            3.750280125151936e+302,
+            3.857430985870562e+302,
+            3.964581846589189e+302,
+            3.857430985870562e+302,
+            3.964581846589189e+302,
+            4.071732707307816e+302,
+            3.857430985870562e+302,
+            3.964581846589189e+302,
+            3.857430985870562e+302,
+            3.964581846589189e+302,
+            4.071732707307816e+302,
+            3.964581846589189e+302,
+            4.071732707307816e+302,
+            4.1788835680264426e+302
+          ],
+          "optimum": 3.643129264433309e+302,
+          "gain": 1.0715086071862665e+301,
+          "bound": 3.6431292644332556e+302
+        },
+        "accepted_bound": 3.64312926443331e+302,
+        "overestimate": 7.61352657140625e+286
+      },
+      {
+        "index": 1429,
+        "input": {
+          "terms": 64,
+          "exponent": 1000,
+          "seed": 3,
+          "positions": [
+            0,
+            1,
+            2
+          ],
+          "magnitude_mode": 1,
+          "base": 3.535978403714683e+302,
+          "unary": [
+            9.516908214257812e+285,
+            1.0715086071862673e+301,
+            1.0715086071862673e+301
+          ],
+          "pair_lower": [
+            1.0715086071862683e+301,
+            3.214525821558802e+301,
+            1.0715086071862683e+301
+          ],
+          "goals": [
+            3.643129264433309e+302,
+            3.750280125151936e+302,
+            3.857430985870562e+302,
+            3.750280125151936e+302,
+            3.857430985870562e+302,
+            3.964581846589189e+302,
+            3.857430985870562e+302,
+            4.071732707307816e+302,
+            3.964581846589189e+302
+          ],
+          "optimum": 3.643129264433309e+302,
+          "gain": 1.0715086071862663e+301,
+          "bound": 3.6431292644332556e+302
+        },
+        "accepted_bound": 3.64312926443331e+302,
+        "overestimate": 7.61352657140625e+286
+      },
+      {
+        "index": 1433,
+        "input": {
+          "terms": 64,
+          "exponent": 1000,
+          "seed": 3,
+          "positions": [
+            32,
+            63,
+            0
+          ],
+          "magnitude_mode": 1,
+          "base": 3.535978403714683e+302,
+          "unary": [
+            9.516908214257812e+285,
+            1.0715086071862673e+301,
+            1.0715086071862673e+301
+          ],
+          "pair_lower": [
+            1.0715086071862683e+301,
+            3.214525821558802e+301,
+            1.0715086071862683e+301
+          ],
+          "goals": [
+            3.643129264433309e+302,
+            3.7502801251519364e+302,
+            3.857430985870562e+302,
+            3.750280125151936e+302,
+            3.857430985870562e+302,
+            3.964581846589189e+302,
+            3.857430985870563e+302,
+            4.071732707307816e+302,
+            3.96458184658919e+302
+          ],
+          "optimum": 3.643129264433309e+302,
+          "gain": 1.0715086071862663e+301,
+          "bound": 3.6431292644332556e+302
+        },
+        "accepted_bound": 3.64312926443331e+302,
+        "overestimate": 7.61352657140625e+286
+      }
+    ],
+    "current_production_bug_unfixed": true
+  },
+  "known_24_budget_refusals_and_streaming_failure_inconclusive_retained": true
+}

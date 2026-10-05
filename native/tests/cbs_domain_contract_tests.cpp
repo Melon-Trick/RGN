@@ -33,6 +33,7 @@
 #include "cbs_departure_search_fixture.h"
 #include "cbs_disjoint_group_fixture.h"
 #include "cbs_fixed_endpoints_fixture.h"
+#include "cbs_fixed_pair_envelope_fixture.h"
 #include "cbs_full_mask_probe_fixture.h"
 #include "cbs_inherited_bound_fixture.h"
 #include "cbs_occupancy_fixture.h"
@@ -382,6 +383,7 @@ int main() {
                                                 ReservationCertifiedByteRouteMasks>>();
         cbs_test::pair_cost_bound::verify();
         cbs_test::pair_escape::verify();
+        cbs_test::fixed_pair_envelope::verify();
         cbs_test::full_mask_probe::verify();
         cbs_test::pair_minimum::verify();
         cbs_test::compact_pair_cache::verify();

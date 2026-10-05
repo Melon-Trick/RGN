@@ -1,7 +1,6 @@
 #pragma once
+#include <rgn/motion/control/cbs/earliest_fixed_pair_admission.h>
 #include <rgn/motion/control/cbs/radial_pair_exclusion_bound.h>
-#include <rgn/motion/control/reservation_cbs_departure.h>
-#include <rgn/motion/control/reservation_cbs_search_admission.h>
 namespace rgn::coordination_detail {
 // Composition owns only its stateless exclusion strategy. All execution,
 // routed departure, objective and initial-conflict ports are borrowed.
@@ -17,22 +16,13 @@ struct CbsFixedRoutePairCostBound {
                                std::size_t maximum,
                                double ceiling) const {
         static_assert(CbsPairExclusionBoundStrategy<Exclusion, Context>);
-        static_assert(CbsRoutedDepartureOracle<decltype(context.earliest)>);
-        static_assert(CbsArrivalObjective<decltype(context.cost)>);
-        static_assert(CbsWorkAdmission<decltype(context.expand)>);
-        static_assert(CbsPairConflictOracle<decltype(context.conflict)>);
-        const auto first = context.earliest(
-            a, std::nullopt, std::span<const CbsFixedOccupancy>{}, minimumA, minimumA.route);
-        const auto second = context.earliest(
-            b, std::nullopt, std::span<const CbsFixedOccupancy>{}, minimumB, minimumB.route);
-        if (!first || !second)
-            return {};
-        const auto base = context.cost(a, *first) + context.cost(b, *second);
-        if (base >= ceiling)
-            return {ceiling, false};
-        if (!context.conflict(a, *first, b, *second))
-            return {base};
-        return exclusion(context, a, b, *first, *second, maximum, ceiling);
+        static_assert(CbsFixedPairAdmissionStrategy<CbsEarliestFixedPairAdmission, Context>);
+        const auto admitted =
+            CbsEarliestFixedPairAdmission{}(context, a, b, minimumA, minimumB, ceiling);
+        if (!admitted.conflicted)
+            return admitted.scalar;
+        return exclusion(
+            context, a, b, admitted.options->first, admitted.options->second, maximum, ceiling);
     }
 };
 } // namespace rgn::coordination_detail
