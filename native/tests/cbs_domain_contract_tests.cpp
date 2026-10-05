@@ -50,6 +50,7 @@
 #include "cbs_retained_capacity_fixture.h"
 #include "cbs_route_mask_storage_fixture.h"
 #include "cbs_route_normalization_fixture.h"
+#include "cbs_route_pair_envelope_fixture.h"
 #include "cbs_route_support_fixture.h"
 #include "cbs_search_admission_fixture.h"
 #include "cbs_search_memory_fixture.h"
@@ -384,6 +385,7 @@ int main() {
         cbs_test::pair_cost_bound::verify();
         cbs_test::pair_escape::verify();
         cbs_test::fixed_pair_envelope::verify();
+        cbs_test::route_pair_envelope::verify();
         cbs_test::full_mask_probe::verify();
         cbs_test::pair_minimum::verify();
         cbs_test::compact_pair_cache::verify();

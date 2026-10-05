@@ -1,0 +1,154 @@
+{
+  "reference_commit": "fbe380168c014c108ba3facb4a6147a67719be73",
+  "scope": "complete route-pair coverage and injected canonical whole-objective corner reduction",
+  "metrics": {
+    "cases": 38160,
+    "feasible": 163860,
+    "probes": 64800,
+    "corners": 62532,
+    "paid_prefixes": 1888,
+    "empty": 19020
+  },
+  "sampled_cases_for_all_paid_prefixes": 149,
+  "platforms": [
+    {
+      "name": "Clang 22 / Linux x86_64",
+      "metrics": {
+        "cases": 38160,
+        "feasible": 163860,
+        "probes": 64800,
+        "corners": 62532,
+        "paid_prefixes": 1888,
+        "empty": 19020
+      }
+    },
+    {
+      "name": "GCC 13 / Windows x86_64",
+      "metrics": {
+        "cases": 38160,
+        "feasible": 163860,
+        "probes": 64800,
+        "corners": 62532,
+        "paid_prefixes": 1888,
+        "empty": 19020
+      }
+    }
+  ],
+  "development": {
+    "scope": "cbs-bounds",
+    "tests": 11,
+    "passed": true,
+    "report": "/home/riege/rgn-matrix-validation-20261004/rgn-cbs-route-envelope-20261005/development/20261005-163925-be444554/regression.json"
+  },
+  "strict_units": 2,
+  "complexity": {
+    "fixed_objective_reduction": 8,
+    "route_traversal": 11,
+    "fixture_maximum": 16,
+    "fixture_execution": 12,
+    "legacy_constrained_pair_fixture_unchanged": 22
+  },
+  "first_pair_cutoff_mutant_rejected": true,
+  "unknown_pair_variations": 9,
+  "full_width_empty_route_pairs": 4096,
+  "ordinary_cpp_new_and_new_array_denied": true,
+  "runtime_identity": {
+    "before": {
+      "native/librgn_native.a": "1d946270794e1af6dd166d471e29bd26044137db606c76ee182cf9a8daff4acc",
+      "tools/editor/rgn.editor-report": "b3a23936b18ef0dfc8a6d391fd5f3fc45847a2790b1f3a53c38ea0be1107b9fd",
+      "native/benchmarks/rgn.advanced-runtime-benchmark": "3cba247142a6c2fb54d94d7c7f2152aa8a887554fcf18835770c0399dd25987e",
+      "native/benchmarks/rgn.avoidance-benchmark": "8f2db4b7e0657c8b7210d245644c632033c1cdda768d9cf6a9533fadd0da338d",
+      "native/benchmarks/rgn.clearance-benchmark": "4900d42da909c4f1278a955b302434db79e37b70aa214e9dce5bf5dfa98ef8c0",
+      "native/benchmarks/rgn.ground-navigation-benchmark": "4a9a336c2e02f474bad06ecacfb931ec4ef5d6f247a8b295caa6e981194215fa",
+      "native/benchmarks/rgn.ground-scenarios-benchmark": "664fc8c5f96cc940328ea46efc04c807f1fabfa18d03bd3fafafa53431c731cf",
+      "native/benchmarks/rgn.ground-streaming-benchmark": "db6f44b1176ff208d8a6434c3ff902a742a80856bf700916c248f7c1b6d6acfe",
+      "native/benchmarks/rgn.kinematic-pathfinding-benchmark": "3f8d37214872b4d0a48baf4528477ec2a9e1bd92c5f4badf4c35c958e360b4a1",
+      "native/benchmarks/rgn.multi-domain-benchmark": "029a9193146ba570f9811ff2ddb644f670e3228567ed39efcfc18950d6f2ca5e",
+      "native/benchmarks/rgn.navigation-engine-benchmark": "569d1a504f02db195114ea3f0b66d725537fad85476a52d7a17b954eb161a2db",
+      "native/benchmarks/rgn.navigation-pipeline-benchmark": "e7dbce05ccd301452e632aa2f02cef8d0ac46ac44ec6ad42fcbcbcc90b700ed9",
+      "native/benchmarks/rgn.path-following-benchmark": "2584e259f8b3b68ea3ff15aa685f701ba34b3bff6879aa221e89626cb64098b3",
+      "native/benchmarks/rgn.production-runtime-benchmark": "15b047df47346b529295410ed4098ed760b3e8eca6a4bccb897a934a55a1b5e7",
+      "native/benchmarks/rgn.registry-pipeline-benchmark": "871fb963cee7999e9ef0d07c7cb8dbe6216e1da5f15a45b4cb385081e054a0a4",
+      "native/benchmarks/rgn.runtime-scalability-benchmark": "7736260b1f094a26112a4611c2c5aa5f4392e732ee098649a0f415f044c0e160",
+      "native/benchmarks/rgn.snapshot-cow-benchmark": "77e2cfb30a3315da3a3f4359114ba982f1570f079e11ca140684b623124b291b",
+      "native/benchmarks/rgn.surface-navigation-benchmark": "28713301f6e97c6ca484f2aaa9b1260d56fd4989c102c10dfd19ba6d8dff57e4",
+      "native/benchmarks/rgn.trajectory-benchmark": "f1c419580c276842b33ac4c755cbb102643e61f92b077be81889524856e23390",
+      "native/benchmarks/rgn.trajectory-retarget-benchmark": "b25c8faeb486aa8d17630324c2593d06f44964b23a16bb5cb64e58c051146481",
+      "native/benchmarks/rgn.volume-query-benchmark": "9f1a4124a6eeef0aa49ccd7725feea2f7af72913a7d14458069140e64a1bd53a",
+      "native/benchmarks/rgn.world-state-benchmark": "45b6f81826953772447bacce8420a5f3cf4943cc46dcf65b49999f679e265766",
+      "native/tests/rgn.cbs-optimality-fixed": "3f5fe9bc8db929d3154e3f6a2c37f3298baac34100d53fbe8ff05001ccdfe8d8",
+      "native/tests/rgn.cbs-optimality-catalog": "c1d77ff3621385b9c66d7a658bcb42362bfb967f1c8578a8e88eb8dcb503dbde",
+      "native/tests/rgn.cbs-optimality-wide": "50f3dba319cd15f2ace5d7ac733819ae7dca5e28309e7c13e50131a6de172c5c",
+      "native/tests/rgn.cbs-catalog-engine": "9865f4764751fa1bd383c8b145ead8a15ef6825c95ec7c9491acb03e2b18a59c",
+      "native/tests/rgn.cbs-catalog": "90d527a99b08e590981e8846cff83f9d969504b2d7d1cd25efc082994ec5d9f9"
+    },
+    "after": {
+      "native/librgn_native.a": "1d946270794e1af6dd166d471e29bd26044137db606c76ee182cf9a8daff4acc",
+      "tools/editor/rgn.editor-report": "b3a23936b18ef0dfc8a6d391fd5f3fc45847a2790b1f3a53c38ea0be1107b9fd",
+      "native/benchmarks/rgn.advanced-runtime-benchmark": "3cba247142a6c2fb54d94d7c7f2152aa8a887554fcf18835770c0399dd25987e",
+      "native/benchmarks/rgn.avoidance-benchmark": "8f2db4b7e0657c8b7210d245644c632033c1cdda768d9cf6a9533fadd0da338d",
+      "native/benchmarks/rgn.clearance-benchmark": "4900d42da909c4f1278a955b302434db79e37b70aa214e9dce5bf5dfa98ef8c0",
+      "native/benchmarks/rgn.ground-navigation-benchmark": "4a9a336c2e02f474bad06ecacfb931ec4ef5d6f247a8b295caa6e981194215fa",
+      "native/benchmarks/rgn.ground-scenarios-benchmark": "664fc8c5f96cc940328ea46efc04c807f1fabfa18d03bd3fafafa53431c731cf",
+      "native/benchmarks/rgn.ground-streaming-benchmark": "db6f44b1176ff208d8a6434c3ff902a742a80856bf700916c248f7c1b6d6acfe",
+      "native/benchmarks/rgn.kinematic-pathfinding-benchmark": "3f8d37214872b4d0a48baf4528477ec2a9e1bd92c5f4badf4c35c958e360b4a1",
+      "native/benchmarks/rgn.multi-domain-benchmark": "029a9193146ba570f9811ff2ddb644f670e3228567ed39efcfc18950d6f2ca5e",
+      "native/benchmarks/rgn.navigation-engine-benchmark": "569d1a504f02db195114ea3f0b66d725537fad85476a52d7a17b954eb161a2db",
+      "native/benchmarks/rgn.navigation-pipeline-benchmark": "e7dbce05ccd301452e632aa2f02cef8d0ac46ac44ec6ad42fcbcbcc90b700ed9",
+      "native/benchmarks/rgn.path-following-benchmark": "2584e259f8b3b68ea3ff15aa685f701ba34b3bff6879aa221e89626cb64098b3",
+      "native/benchmarks/rgn.production-runtime-benchmark": "15b047df47346b529295410ed4098ed760b3e8eca6a4bccb897a934a55a1b5e7",
+      "native/benchmarks/rgn.registry-pipeline-benchmark": "871fb963cee7999e9ef0d07c7cb8dbe6216e1da5f15a45b4cb385081e054a0a4",
+      "native/benchmarks/rgn.runtime-scalability-benchmark": "7736260b1f094a26112a4611c2c5aa5f4392e732ee098649a0f415f044c0e160",
+      "native/benchmarks/rgn.snapshot-cow-benchmark": "77e2cfb30a3315da3a3f4359114ba982f1570f079e11ca140684b623124b291b",
+      "native/benchmarks/rgn.surface-navigation-benchmark": "28713301f6e97c6ca484f2aaa9b1260d56fd4989c102c10dfd19ba6d8dff57e4",
+      "native/benchmarks/rgn.trajectory-benchmark": "f1c419580c276842b33ac4c755cbb102643e61f92b077be81889524856e23390",
+      "native/benchmarks/rgn.trajectory-retarget-benchmark": "b25c8faeb486aa8d17630324c2593d06f44964b23a16bb5cb64e58c051146481",
+      "native/benchmarks/rgn.volume-query-benchmark": "9f1a4124a6eeef0aa49ccd7725feea2f7af72913a7d14458069140e64a1bd53a",
+      "native/benchmarks/rgn.world-state-benchmark": "45b6f81826953772447bacce8420a5f3cf4943cc46dcf65b49999f679e265766",
+      "native/tests/rgn.cbs-optimality-fixed": "3f5fe9bc8db929d3154e3f6a2c37f3298baac34100d53fbe8ff05001ccdfe8d8",
+      "native/tests/rgn.cbs-optimality-catalog": "c1d77ff3621385b9c66d7a658bcb42362bfb967f1c8578a8e88eb8dcb503dbde",
+      "native/tests/rgn.cbs-optimality-wide": "50f3dba319cd15f2ace5d7ac733819ae7dca5e28309e7c13e50131a6de172c5c",
+      "native/tests/rgn.cbs-catalog-engine": "9865f4764751fa1bd383c8b145ead8a15ef6825c95ec7c9491acb03e2b18a59c",
+      "native/tests/rgn.cbs-catalog": "90d527a99b08e590981e8846cff83f9d969504b2d7d1cd25efc082994ec5d9f9"
+    },
+    "same_runtime_binaries": true,
+    "native_tracked_input_files_compared": 1054,
+    "native_input_mismatches": [],
+    "private_head_before": "fbe380168c014c108ba3facb4a6147a67719be73",
+    "validation_head": "fbe380168c014c108ba3facb4a6147a67719be73",
+    "runtime_strategy_not_wired_yet": true
+  },
+  "final_source_sha256": {
+    "native/internal/rgn/motion/control/reservation_route_pair_envelope_contract.h": "b747b96c01db94d9cb6b82bb7c668861a97cafc1e450cf74b0a57e6d2510ded8",
+    "native/internal/rgn/motion/control/cbs/fixed_pair_objective_floor.h": "d33509d7d24292b8f9ec33f5128643b2cef76d7992b2d8b6e7b7b7c97c204701",
+    "native/internal/rgn/motion/control/cbs/route_pair_envelope_minimum.h": "b407b8dcbbcfbe1e50d4be8ef78e29d88a76418671e40dc7fef4f60e75e58769",
+    "native/tests/cbs_route_pair_envelope_fixture.h": "8c29914467320350ede98f35f468901e16f119763569a17371de82162fd4facb",
+    "native/tests/cbs_domain_contract_tests.cpp": "c453d6166e2fe52f3c81ff364f225820f94d46d732ff4ec1fcec23942b4033be"
+  },
+  "inherited_validation": {
+    "report": "../cbs-fixed-route-envelope-20261005/README.md",
+    "manifest_sha256": "c81dcf4859886930be89bd65c717ac110c7c580db1d5d280efe779e1828ce80e",
+    "same_native_library_as_previous_qualified_lot": true,
+    "recast_tests": 18,
+    "coordination_tests": 35,
+    "java_publication": true,
+    "studio_exact_scenes": 4,
+    "new_broad_or_timing_campaign": false
+  },
+  "scheduler_still_scalar": true,
+  "matching_counterexamples_retained_not_rerun": 6,
+  "public_abi_or_java_changed": false,
+  "global_qualification": false,
+  "speed_or_arrival_improvement_claimed": false,
+  "visual_evidence_inspected": true,
+  "visualization": {
+    "command": [
+      "python3",
+      "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/tools/visualization/render_cbs_envelope_contracts.py",
+      "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/test/benchmarks/reports/cbs-route-envelope-20261005/summary.json",
+      "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/test/benchmarks/reports/cbs-route-envelope-20261005/coverage.png"
+    ],
+    "image_sha256": "37c4e705721da8794b7e4ba6e9a6a410dcda40b7ce1b54170964c0bd8f5659dc",
+    "inspection": "Legible labels and counts; shared count axes per group with scientific scaling; finite coverage only."
+  }
+}

@@ -1,0 +1,317 @@
+{
+  "archive": {
+    "path": "evidence.zip",
+    "bytes": 226315,
+    "sha256": "2531992616c5fa22aacd7d307a7fcbed503e92ab6ffcd73c5d2e78a23e145487"
+  },
+  "entries": {
+    "coverage.png": {
+      "bytes": 89779,
+      "sha256": "37c4e705721da8794b7e4ba6e9a6a410dcda40b7ce1b54170964c0bd8f5659dc"
+    },
+    "guards.json": {
+      "bytes": 663,
+      "sha256": "275aaa6d4c03c96174a9f011caf57c2e9932a88b1025b7fc0ee04203d1a52273"
+    },
+    "inherited/fixed-route-summary.json": {
+      "bytes": 22375,
+      "sha256": "9d9e691b11a8fdbd25bdff156e1a504095bcf06334acf6cd787fbf6a1f7f242b"
+    },
+    "inputs/.clang-format": {
+      "bytes": 1781,
+      "sha256": "9b9d3e1e7e64335578b8125ef01b99cb8b3af8d8c7e42f39083ffb142f468889"
+    },
+    "inputs/.clang-tidy": {
+      "bytes": 2954,
+      "sha256": "e36ef082c5444454a84f60aec0254a1bc56062d6229705aaec9cf884770c0551"
+    },
+    "inputs/native/internal/rgn/motion/control/cbs/earliest_fixed_pair_admission.h": {
+      "bytes": 1926,
+      "sha256": "7cd6c7b67be5991e03cf2c5e1c544d9c264b373337a68137bb2814e04edbcb2b"
+    },
+    "inputs/native/internal/rgn/motion/control/cbs/fixed_route_pair_envelope.h": {
+      "bytes": 2338,
+      "sha256": "f98ca24fdfa89fece0ab977b024a26bb4a8ba3c89d4dedd605124c7816b5276f"
+    },
+    "inputs/native/internal/rgn/motion/control/cbs/nearest_radial_pair_escape.h": {
+      "bytes": 3309,
+      "sha256": "23ed2751a6f666a3c12830d1b670e2cd74ad76843194884935552a1de7d3ce7c"
+    },
+    "inputs/native/internal/rgn/motion/control/reservation_fixed_pair_envelope_contract.h": {
+      "bytes": 3714,
+      "sha256": "2da83c86d0dc0a6a461c019f3664f3e69229b6fcd8eaa2451aa8ec38c7a3215f"
+    },
+    "inputs/native/internal/rgn/motion/control/reservation_pair_estimate_contract.h": {
+      "bytes": 4364,
+      "sha256": "014d888dbac551db0d20dc61e24dae324322fdfb1bc63741f87930d607ea5b5d"
+    },
+    "inputs/tools/test/DEVELOPMENT.md": {
+      "bytes": 20338,
+      "sha256": "b3ccfdb56d2dfba2281c83df6ab8b31a5c1534acce41b16b6994708b6d230c9b"
+    },
+    "inputs/tools/test/development.json": {
+      "bytes": 23479,
+      "sha256": "d12df3468496d92c4d8deaab50f6568d4e83132bd2b730d53c31f2bab99afcf8"
+    },
+    "inputs/tools/test/development.py": {
+      "bytes": 11160,
+      "sha256": "daf4a1f5aef317d47ee5160badc796dcdcfb3fd1fa2331ac59f53560524b2009"
+    },
+    "inputs/tools/visualization/render_cbs_envelope_contracts.py": {
+      "bytes": 2577,
+      "sha256": "13d979d651fb72b1d44e5968335249dfc65fe88d5e4431c99af11916bf832f09"
+    },
+    "linux/allocation-compile.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "linux/allocation-guard.cpp": {
+      "bytes": 1105,
+      "sha256": "b54932ef102fce5f92e9a18c3a17b0e03e5ed27622b4fe5241b3abf006eb298e"
+    },
+    "linux/allocation-receipt.json": {
+      "bytes": 679,
+      "sha256": "269ea679145bf05c5ed7a2c5ebf7e2b5b3d0813d33f13497bf731a6dc03292c6"
+    },
+    "linux/allocation-run.log": {
+      "bytes": 86,
+      "sha256": "13c1596dddc2e924966cdecec4130e92757362698dbc9a67d2fc735e1a700e0d"
+    },
+    "linux/compile.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "linux/contracts.cpp": {
+      "bytes": 220,
+      "sha256": "e7a59be89dbd59cda08e769444debc955a3943f489d7762ca7483d3ecb06dfbc"
+    },
+    "linux/development.log": {
+      "bytes": 330568,
+      "sha256": "6db15698a478b4d1bc345f1d8f8f4389c3d3ae3493c1b58833ff4d3c3489f1e8"
+    },
+    "linux/development/20261005-163356-9d795f89/build.log": {
+      "bytes": 499,
+      "sha256": "877da742183f2bcfcca9303d3dc2279555b2811c45b4a443979087985f322c1b"
+    },
+    "linux/development/20261005-163356-9d795f89/catalog.log": {
+      "bytes": 284111,
+      "sha256": "a1d9ad2b220dffa8c57193dfef4aab3c2cb23f9ed02674cb83f8fa8d62bab28f"
+    },
+    "linux/development/20261005-163356-9d795f89/diff.log": {
+      "bytes": 3133,
+      "sha256": "4b50da0c56d59170c59dddda649c1d485c22daf0e645f116a336c6ac52b16051"
+    },
+    "linux/development/20261005-163356-9d795f89/regression.json": {
+      "bytes": 56794,
+      "sha256": "076297836f80b6b45758d8dbc17cd2144d011dbc48a02397979396a35f0cd5d0"
+    },
+    "linux/development/20261005-163356-9d795f89/revision.log": {
+      "bytes": 41,
+      "sha256": "735fee2a40c8f8af85186b81e94be73b4ad76ccd37152bc509fee8a885e27761"
+    },
+    "linux/development/20261005-163356-9d795f89/tests.log": {
+      "bytes": 1799,
+      "sha256": "2d818aadddf70d8f684f78a86221a5d87b8e9fc2fb7d29dc2bd35176e7618a0d"
+    },
+    "linux/development/20261005-163356-9d795f89/tests.xml": {
+      "bytes": 8264,
+      "sha256": "94801096419d00227a7f68527e6e1ef7b39796072cbb827cc73cd8fa1550f4dc"
+    },
+    "linux/development/20261005-163925-be444554/build.log": {
+      "bytes": 219,
+      "sha256": "4ecc453aeabb555c3d816fec1b930a7ece90a25500d6dc86b152f957b4721fcd"
+    },
+    "linux/development/20261005-163925-be444554/catalog.log": {
+      "bytes": 284111,
+      "sha256": "a1d9ad2b220dffa8c57193dfef4aab3c2cb23f9ed02674cb83f8fa8d62bab28f"
+    },
+    "linux/development/20261005-163925-be444554/diff.log": {
+      "bytes": 3133,
+      "sha256": "4b50da0c56d59170c59dddda649c1d485c22daf0e645f116a336c6ac52b16051"
+    },
+    "linux/development/20261005-163925-be444554/regression.json": {
+      "bytes": 56801,
+      "sha256": "ec7f131e1ff9eb67df28bbc9ba875b57900e06eabed707d6dccab03624ca7c66"
+    },
+    "linux/development/20261005-163925-be444554/revision.log": {
+      "bytes": 41,
+      "sha256": "735fee2a40c8f8af85186b81e94be73b4ad76ccd37152bc509fee8a885e27761"
+    },
+    "linux/development/20261005-163925-be444554/tests.log": {
+      "bytes": 1799,
+      "sha256": "ec7280fef64e848e9dfcc841b6328c0d6ad46beffcb3dff435d79fad56c4311c"
+    },
+    "linux/development/20261005-163925-be444554/tests.xml": {
+      "bytes": 8263,
+      "sha256": "c52c3e2e2bca63d5e78a25e89b45400e0348cb1f18568d167fd8b20608c60386"
+    },
+    "linux/initial-review/0-cognitive.log": {
+      "bytes": 42027,
+      "sha256": "6ac9a215560c656c01fd7bbf266312c65e3a5e4f7b7e6ee7d288ad1c85f4eb5e"
+    },
+    "linux/initial-review/0-strict.log": {
+      "bytes": 1399,
+      "sha256": "33393305f28dfdf8fe3bab4a90171a237eba407f36685dac96a73486db11335e"
+    },
+    "linux/initial-review/1-cognitive.log": {
+      "bytes": 55458,
+      "sha256": "257f27154830d61ebce16633205e6984b835ff7f569b75fc411fc434f5ffb4ed"
+    },
+    "linux/initial-review/1-strict.log": {
+      "bytes": 584,
+      "sha256": "a5fae9fd5e571272ec06bc6d2bac4851606aa3e1b2ddf90e1c62fd210d25173b"
+    },
+    "linux/initial-review/compile_commands.json": {
+      "bytes": 1497,
+      "sha256": "bfa5009055180185a961e47fa4f555d18cc11d036729180b6a6c57ef59087aaa"
+    },
+    "linux/initial-review/contracts.cpp": {
+      "bytes": 179,
+      "sha256": "4a59da83f2e9766eacc1dc47b2ab9874f53f5e12d583b62283c74340178a3069"
+    },
+    "linux/initial-review/fixture.h": {
+      "bytes": 14655,
+      "sha256": "0de206c0609087010170ed1fb537828884bdaf678f223c966a3769dcf74d8fea"
+    },
+    "linux/initial-review/inventory.json": {
+      "bytes": 5262,
+      "sha256": "ef442e53f90d7ca247e992e6cba5cdcbf2ac662f40bcf239397bffea778b97f9"
+    },
+    "linux/initial-review/inventory.yaml": {
+      "bytes": 149,
+      "sha256": "27040727b3dd2d20dfb4b07248be51438647d8599b09ff05ede87fe41573fa2b"
+    },
+    "linux/initial-review/results.json": {
+      "bytes": 706,
+      "sha256": "978484ed04256856effc4601e4dab18f842004ead12c86d26729ce76a0cdad36"
+    },
+    "linux/mutant-compile.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "linux/mutant-receipt.json": {
+      "bytes": 609,
+      "sha256": "cc6c35ac89dae1dfdf0c7512a0fd47186f6acdf8994f103abf49091128a843e0"
+    },
+    "linux/mutant-run.log": {
+      "bytes": 60,
+      "sha256": "18406c588a016bc8c3e13699b8accc69388872abce6ddc70e46935792078677c"
+    },
+    "linux/mutant/rgn/motion/control/cbs/route_pair_envelope_minimum.h": {
+      "bytes": 1789,
+      "sha256": "b0ea6aea5ecd095e51ddd882f68c69d4fcfce1711bef8e3b381aad1a621cf6d7"
+    },
+    "linux/receipt.json": {
+      "bytes": 1614,
+      "sha256": "4c37f0e13ae2c25b52dedf2a278a0033506db4738ff189f184becf4b6d45accd"
+    },
+    "linux/review/0-cognitive.log": {
+      "bytes": 41631,
+      "sha256": "5365a52d291085424ad53cd00d998b7a650905220fed32a98ced5c69cc7e42f5"
+    },
+    "linux/review/0-strict.log": {
+      "bytes": 228,
+      "sha256": "3a290a0a6adeef987613df060685a1e63ee9bd6c44df3baa2f6a0a3fc1b2af41"
+    },
+    "linux/review/1-cognitive.log": {
+      "bytes": 55062,
+      "sha256": "d0a3967bae30d8a832326cbb474657f98c2a0e7d891b6b1209576be9c120d6ac"
+    },
+    "linux/review/1-strict.log": {
+      "bytes": 228,
+      "sha256": "3a290a0a6adeef987613df060685a1e63ee9bd6c44df3baa2f6a0a3fc1b2af41"
+    },
+    "linux/review/compile_commands.json": {
+      "bytes": 1497,
+      "sha256": "bfa5009055180185a961e47fa4f555d18cc11d036729180b6a6c57ef59087aaa"
+    },
+    "linux/review/inventory.json": {
+      "bytes": 5586,
+      "sha256": "362037825eef0601b12257a2f1a49210df099054dc1a545a9de4ea4669dd17b8"
+    },
+    "linux/review/inventory.yaml": {
+      "bytes": 149,
+      "sha256": "27040727b3dd2d20dfb4b07248be51438647d8599b09ff05ede87fe41573fa2b"
+    },
+    "linux/review/results.json": {
+      "bytes": 706,
+      "sha256": "ee378be50cc0f61411281ef125dacf8c59483ed6fccc531d785b8a1674270d9e"
+    },
+    "linux/run.log": {
+      "bytes": 107,
+      "sha256": "c8a15421d3236618dd1f000fa16fa95ae6a8c692e34dedbd9da57940cfa2a3d7"
+    },
+    "linux/runtime-identity.json": {
+      "bytes": 6769,
+      "sha256": "f4111247f4a6cc20fd67b6f55aa05b7f7ef7d7072eaefbc151f181af06a11a50"
+    },
+    "producers/check_cbs_route_envelope_allocations.py": {
+      "bytes": 2709,
+      "sha256": "e3b5d4ca2d1fa80458de3b57f535489a4cc52bf681a8b4fb3b06f6dbc2ef917b"
+    },
+    "producers/check_cbs_route_envelope_windows.py": {
+      "bytes": 1641,
+      "sha256": "3060143c665b092cfb4fc28aff5889a6820db1eedd6f7b508a37eaea646a0285"
+    },
+    "producers/guard_studio_launch_repair.py": {
+      "bytes": 656,
+      "sha256": "3f7d96801930c3ae208b0c64547b13d6146fb41bd65db8eda3629c43c308e7b2"
+    },
+    "producers/pack_cbs_route_envelope.py": {
+      "bytes": 12743,
+      "sha256": "34666c6115f3b8f5dc0589becfbb802fcda9be22d93388f91fe3f5bdc841ef6c"
+    },
+    "producers/qualify_cbs_route_envelope.py": {
+      "bytes": 4936,
+      "sha256": "0d556a4b91a27da36cbe6cc6dcc1d4110fb4c82fcc4da4841d13659d04822947"
+    },
+    "producers/update_cbs_route_envelope_tracking.py": {
+      "bytes": 6401,
+      "sha256": "69b228523f1193d53c70786782231ceb6993934d0d4177ed1109c92d4e5f247b"
+    },
+    "producers/validate_cbs_route_envelope.py": {
+      "bytes": 3616,
+      "sha256": "b92b1bddb5ec184c286d851bee763a8d62d663f28fcc943511afbd9156a70f97"
+    },
+    "source/native/internal/rgn/motion/control/cbs/fixed_pair_objective_floor.h": {
+      "bytes": 1164,
+      "sha256": "d33509d7d24292b8f9ec33f5128643b2cef76d7992b2d8b6e7b7b7c97c204701"
+    },
+    "source/native/internal/rgn/motion/control/cbs/route_pair_envelope_minimum.h": {
+      "bytes": 1758,
+      "sha256": "b407b8dcbbcfbe1e50d4be8ef78e29d88a76418671e40dc7fef4f60e75e58769"
+    },
+    "source/native/internal/rgn/motion/control/reservation_route_pair_envelope_contract.h": {
+      "bytes": 2452,
+      "sha256": "b747b96c01db94d9cb6b82bb7c668861a97cafc1e450cf74b0a57e6d2510ded8"
+    },
+    "source/native/tests/cbs_domain_contract_tests.cpp": {
+      "bytes": 21360,
+      "sha256": "c453d6166e2fe52f3c81ff364f225820f94d46d732ff4ec1fcec23942b4033be"
+    },
+    "source/native/tests/cbs_route_pair_envelope_fixture.h": {
+      "bytes": 15221,
+      "sha256": "8c29914467320350ede98f35f468901e16f119763569a17371de82162fd4facb"
+    },
+    "summary.json": {
+      "bytes": 10426,
+      "sha256": "8dc47e01e8a75c8cb90ce8cbe52c8ba26eb4610e1f6991b7d7fed35e4a727f91"
+    },
+    "windows/compile.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "windows/contracts.cpp": {
+      "bytes": 224,
+      "sha256": "216d53db821e324685b4483f368579155125c69f50a6dc654c2e83a58c41677d"
+    },
+    "windows/receipt.json": {
+      "bytes": 1222,
+      "sha256": "7832fe0e854521488dca871a8a07026d4bfc406f2a0b9eb7c10e27797e1df32d"
+    },
+    "windows/run.log": {
+      "bytes": 108,
+      "sha256": "8a906920ef204b5297fbf593e3ec0cf48ed15b74d8cde41f64c0e8e0395d859a"
+    }
+  }
+}
