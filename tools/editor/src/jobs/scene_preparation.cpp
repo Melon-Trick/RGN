@@ -21,14 +21,17 @@ public:
         try {
             result.runner = std::make_unique<Runner>(std::move(request.models));
             const auto* continuation = request.continuation ? &*request.continuation : nullptr;
-            if (!result.runner->rebuild(
-                    request.document, continuation, request.routing ? &*request.routing : nullptr)
-                || result.runner->report().failed()) {
-                result.error = result.runner->message;
+            const bool rebuilt = result.runner->rebuild(
+                request.document, continuation, request.routing ? &*request.routing : nullptr);
+            if (!rebuilt || result.runner->report().failed()) {
+                result.error = result.runner->report().error;
+                if (!rebuilt && result.error.empty())
+                    result.error = result.runner->message;
                 if (continuation)
                     result.runner.reset();
             }
-            if (result.runner && result.error.empty() && !continuation)
+            if (result.runner && result.error.empty() && !continuation
+                && !result.runner->report().failed())
                 result.initialIntents = RunnerIntentPreparation::prepare(
                     *result.runner, request.document, cancellation);
             if (request.imported)

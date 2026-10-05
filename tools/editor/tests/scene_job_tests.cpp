@@ -34,6 +34,43 @@ PreparedScene wait(SceneJob& job) {
     }
     throw std::runtime_error("scene job timeout");
 }
+void refusedActorScene(const std::filesystem::path& output, bool flight, bool reverse) {
+    using namespace rgn;
+    Document scene(InitialScene::empty);
+    scene.actors.assign(2, {});
+    for (std::size_t index = 0; index < scene.actors.size(); ++index) {
+        auto& actor = scene.actors[index];
+        const float y = index == 0 ? -3.F : 3.F;
+        actor.start = {-4, y, flight ? 4.F : 0.F};
+        actor.goal = {4, y, flight ? 4.F : 0.F};
+        actor.query.search.allowPartial = false;
+        if (flight) {
+            actor.navigationDomain = navigation_domains::volume;
+            actor.profile.domains = {navigation_domains::volume};
+        }
+    }
+    const std::size_t failed = reverse ? 1U : 0U;
+    if (flight)
+        scene.actors[failed].profile.domains = {navigation_domains::ground};
+    else
+        scene.actors[failed].goal.x = reverse ? -64.F : 64.F;
+    SceneJob job;
+    require(job.build(scene), "submit scene containing a refused actor");
+    auto result = wait(job);
+    require(result.runner && result.runner->reportCurrent(scene) && result.runner->report().failed()
+                && result.runner->report().error.empty(),
+            "actor refusal stays in a current per-agent report");
+    require(result.error.empty() && !result.initialIntents,
+            "actor refusal is not a preparation error or initial-intent opportunity");
+    const auto path = output / "refused actor scene.json";
+    saveDocument(scene, path);
+    require(job.import(path, scene.revision), "import valid scene with refused actor");
+    result = wait(job);
+    require(result.imported && result.runner && result.error.empty()
+                && result.runner->reportCurrent(*result.imported)
+                && result.runner->report().failed() && !result.initialIntents,
+            "valid imported terrain and actor diagnostics remain editable");
+}
 void continueAfterEdit(const std::filesystem::path& output, bool reverse, bool flight) {
     using namespace rgn;
     Document scene(InitialScene::empty);
@@ -156,6 +193,9 @@ int main(int argc, char** argv) {
         require(argc == 2, "scene job output directory");
         const std::filesystem::path output = argv[1];
         std::filesystem::create_directories(output);
+        for (bool flight : {false, true})
+            for (bool reverse : {false, true})
+                refusedActorScene(output, flight, reverse);
         for (bool flight : {false, true})
             for (bool reverse : {false, true})
                 continueAfterEdit(output, reverse, flight);

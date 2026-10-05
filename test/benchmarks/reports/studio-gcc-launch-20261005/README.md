@@ -35,7 +35,7 @@ PLAN-001. L'identité polygonale est à9. Ce lot n'est pas un audit global SRP,
 une qualification MSVC/ARM64/macOS ou une mesure de vitesse. Les six bornes
 canoniques CBS, catalogues Studio24, et échec/contrôles streaming restent ouverts.
 Le défaut indépendant d'import avec un acteur refusé est conservé dans le
-premier smoke et reste un correctif distinct de préparation.
+premier smoke et corrigé dans le [lot de préparation](../studio-actor-import-20261005/README.md).
 
 ![Studio lancé après le build strict, terrain procédural 2 048 triangles](desktop.png)
 

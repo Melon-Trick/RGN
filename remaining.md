@@ -459,6 +459,11 @@ Git conserve les anciens états. Ne pas convertir les cases en taux de maturité
 
 ## Éditeur de bureau — EDIT-001
 
+- [x] Distinguer refus d’acteur et erreur d’import/préparation ; huit admissions
+  build/import Ground/Volume et ordre inverse, reprises historiques, Windows6,
+  Linux7 et launcher réel3/3. Deux captures inspectées et refus initiaux conservés.
+  [Preuves](test/benchmarks/reports/studio-actor-import-20261005/README.md).
+
 - [x] Restaurer la compilation desktop GCC13 x86_64 Release utilisée par
   `tools/editor/run.ps1` et vérifier le vrai lancement/capture ; aucun warning
   désactivé. Coordination35/Java/publication, incrémental22 et CBS/Recast18

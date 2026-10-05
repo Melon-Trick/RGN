@@ -14,6 +14,12 @@ ordre canonique. Les contrats publics et stratégies natives restent partagés ;
 la restauration Windows ne démontre pas SRP globale ni performance.
 [Qualification bornée](test/benchmarks/reports/studio-gcc-launch-20261005/README.md).
 
+`IScenePreparer` distingue erreur globale et refus d’acteur du rapport courant.
+Un import valide reste éditable ; pas de prévision initiale sur rapport échoué
+ni publication de continuation refusée. I/O, tâche, stratégie et publication
+restent dans leurs propriétaires, sans branche de fixture ni nouvel algorithme.
+[Régression et consommateurs](test/benchmarks/reports/studio-actor-import-20261005/README.md).
+
 La demande du 2 octobre place la migration des identités vers RGN avant la
 reprise de PLAN-001. Elle porte sur les contrats et tous leurs consommateurs,
 sans modifier les modes ni les quotas. Les archives historiques restent lisibles ;

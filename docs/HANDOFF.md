@@ -79,7 +79,10 @@ les mesures de timing ne sont pas relancées pour ce lot d'outillage.
 Studio Windows : `tools/editor/run.ps1` compile et lance à nouveau le desktop
 GCC13 x86_64 strict ; capture inspectée, neuf unités natives strictes et
 coordination35/Java/publication, incrémental22, CBS/Recast18 passent.
-L’import d’un acteur refusé reste un défaut indépendant de préparation.
+L’import d’un acteur refusé conserve maintenant le document et son rapport
+courant : rouge avant/vert après, Windows6, Linux7 et launcher3/3, deux captures
+inspectées. Continuations et refus globaux conservés, pas de session longue
+ou de qualification multiplateforme/globale. [Import et limites](../test/benchmarks/reports/studio-actor-import-20261005/README.md).
 [Build et limites](../test/benchmarks/reports/studio-gcc-launch-20261005/README.md).
 
 ## Lecture et source de vérité

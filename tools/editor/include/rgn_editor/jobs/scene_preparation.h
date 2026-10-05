@@ -12,6 +12,9 @@ namespace rgn_editor {
 struct PreparedScene {
     std::unique_ptr<Document> imported;
     std::unique_ptr<Runner> runner;
+    // Preparation/global navigation errors. Per-agent refusals remain in the
+    // current runner report and must not turn a valid imported scene into an
+    // import error. Continuations still require whole-report success.
     std::string error;
     std::uint64_t revision{};
     double importMs{};

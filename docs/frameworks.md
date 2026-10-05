@@ -92,7 +92,7 @@ privés sous `native/internal/rgn`, les implémentations sous
 | Studio : contrôles de viewport | [viewport](../tools/editor/src/viewport/README.md) : étapes UI, contrôles de caméra, gizmo, palette et gestes, sans backend Sokol |
 | Studio : backend de viewport | [IViewportRenderer](../tools/editor/include/rgn_editor/rendering/viewport_renderer.h), implémentation [Sokol](../tools/editor/src/viewport/sokol) ; textures empruntées, ressources RAII possédées par Application |
 | Studio : recettes de rendu | [rendering](../tools/editor/include/rgn_editor/rendering/README.md) : vues empruntées `ISceneView`, sortie `IRenderSink`, budget/primitives partagés ; sans orchestrateurs ni backend graphique |
-| Studio : jobs de préparation | [jobs](../tools/editor/include/rgn_editor/jobs/README.md) : `IScenePreparer`, candidat propriétaire ; publication dans Application |
+| Studio : jobs de préparation | [jobs](../tools/editor/include/rgn_editor/jobs/README.md) : `IScenePreparer`, candidat propriétaire, erreur globale distincte du rapport d’acteur ; prévision initiale sur succès, continuation entièrement admise, publication dans Application |
 | Studio : durée de vie d’une tâche différée | [framework/tasks](../tools/editor/include/rgn_editor/framework/tasks) : admission unique, signal partagé, résultat consommé une fois et jointure RAII, sans domaine |
 | Studio : stratégies de comportement et géométrie | [actors/behavior](../tools/editor/include/rgn_editor/actors/behavior/README.md), [geometry/primitives](../tools/editor/src/geometry/primitives) |
 | Tests et régressions partagés | [development](../tools/test/DEVELOPMENT.md), [framework de régression](../tools/test/NATIVE_REGRESSION.md) |

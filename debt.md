@@ -173,7 +173,11 @@ MinGW x86_64 Release : copies, masquages, invariants nullable explicites et
 tri lexicographique du tableau de six sommets corrigés sans warning désactivé.
 Build desktop/capture inspectée, coordination35/Java/publication, incrémental22
 et CBS/Recast18 passent ; neuf unités natives strictes. Le refus d’import
-avec un acteur non admis est distinct et encore à corriger. Aucune qualification
+avec un acteur non admis est corrigé sous `IScenePreparer` : erreur globale
+distincte du rapport d’acteur, huit admissions build/import Ground/Volume et
+ordre inverse ; rouge avant/vert après, Windows6/Linux7, launcher3/3 et deux
+captures inspectées. Les continuations refusées et prévisions restent gardées.
+[Préparation et limites](test/benchmarks/reports/studio-actor-import-20261005/README.md). Aucune qualification
 globale GCC/SRP/CPU ; formation42, récupération49, évitement Volume36 et
 build de graphe60 restent à séparer sous ARCH-001/PLAN-001.
 [Build, refus conservés et limites](test/benchmarks/reports/studio-gcc-launch-20261005/README.md).
