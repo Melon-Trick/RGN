@@ -1,0 +1,610 @@
+{
+  "archive_sha256": "87d2228eae411010f547ce0e21b80c0c3ece806f687e34ea637b170c08818ccd",
+  "archive_bytes": 906114,
+  "entries": {
+    "prototype/build.json": {
+      "bytes": 5275,
+      "sha256": "d26ca21c7f9fb5f946f360236e627d1ca1d8c69ecdc8f9ddde1bebb1b2b09bd1"
+    },
+    "prototype/candidate/native/internal/rgn/framework/math/exact_dyadic_sum.h": {
+      "bytes": 3407,
+      "sha256": "151f2ec25a808902e919e17b07b74500962b6262fbec4413a38a73751198537a"
+    },
+    "prototype/candidate/native/internal/rgn/motion/control/cbs/pair_history_storage.h": {
+      "bytes": 925,
+      "sha256": "e2f7754d0b25dfe37c871a233cef1db6e78da000abc65346b871a2590c453ae1"
+    },
+    "prototype/candidate/native/internal/rgn/motion/control/cbs/pair_matching.h": {
+      "bytes": 778,
+      "sha256": "770790f1ca238ee46d5658970a3765f9335d6c4b8ff263260a5fdbcae401485b"
+    },
+    "prototype/candidate/native/internal/rgn/motion/control/cbs/retained_complete_pair_minimum.h": {
+      "bytes": 2141,
+      "sha256": "77b99bac7cfe8303ec6788da58c7f3ff6bc9c0a3886d724a21f58c91a12be3e7"
+    },
+    "prototype/candidate/native/internal/rgn/motion/control/coupling_bounds/first_improving_integral_triangle_group.h": {
+      "bytes": 3648,
+      "sha256": "ce9041d9d13946446a2ab3d9bf798b011735b7acdc754da5cd81e425f2e1c949"
+    },
+    "prototype/candidate/native/internal/rgn/motion/control/coupling_bounds/integral_triangle_cost.h": {
+      "bytes": 1701,
+      "sha256": "8a3da3eef40be3ecf6551ccf21e90f2ac22ff55d90b5baea58e61446108edb12"
+    },
+    "prototype/candidate/native/internal/rgn/motion/control/coupling_bounds/positive_triangle_edge.h": {
+      "bytes": 1300,
+      "sha256": "c386c5e7f18dddbdf7bbfab18bffd172c16c78fe7845c2896c834050c2ffab2f"
+    },
+    "prototype/candidate/native/internal/rgn/motion/control/coupling_bounds/retained_pair_cycle_hint.h": {
+      "bytes": 4318,
+      "sha256": "7b9030b3389d3f0aadb0e0692966d847cb87a0afe09166ff7ab58edb0d9dae6c"
+    },
+    "prototype/candidate/native/internal/rgn/motion/control/pair_matching/integral_triangle_disjoint.h": {
+      "bytes": 1070,
+      "sha256": "202aa201c85ba65c8314a0f4119c57e995d0fd0681f3a13cf59659e27cb3dfd4"
+    },
+    "prototype/candidate/native/internal/rgn/motion/control/reservation_cbs_relative_domain.h": {
+      "bytes": 14652,
+      "sha256": "9891b0fd4d503926ac78ea50d4bf04877711e0e7073548d6e3be126cc918f34f"
+    },
+    "prototype/candidate/native/internal/rgn/motion/control/reservation_integral_triangle_contract.h": {
+      "bytes": 993,
+      "sha256": "419f5b95e5f1ca6108b543cebf7857b97579749849bc3934c2cfc3217b575a15"
+    },
+    "prototype/candidate/native/internal/rgn/motion/control/reservation_retained_matching_pair_contract.h": {
+      "bytes": 1850,
+      "sha256": "a123dc7239a7ea54c78cf790eb7c997b21787c8cbcd6125cf08c1b080ffe0b2c"
+    },
+    "prototype/candidate/native/internal/rgn/motion/control/reservation_triangle_hint_contract.h": {
+      "bytes": 2491,
+      "sha256": "bb951f978797d378daba47c38e77b6b5c664394c5a2dbcae145aeb287bd87f86"
+    },
+    "prototype/candidate/native/src/motion/control/navigation_cbs_reservations.cpp": {
+      "bytes": 11516,
+      "sha256": "75062f67da7dc3bbc23ec482141caaee185c69d87b5851d13386e7e206d7b7bb"
+    },
+    "prototype/compile.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "prototype/final-contract-compile.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "prototype/final-contract-link.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "prototype/link.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "prototype/optional-return-compile.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "prototype/optional-return-link.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "prototype/original/native/internal/rgn/framework/math/exact_dyadic_sum.h": {
+      "bytes": 2684,
+      "sha256": "92508eba28aef8aae680c36f56ddb9f6df78f1b151fbc8592f7e86da43c061e3"
+    },
+    "prototype/original/native/internal/rgn/motion/control/cbs/pair_matching.h": {
+      "bytes": 704,
+      "sha256": "0bfd995f7997f7e4cfa2ce86431602f59c91240b17b95c72b6026b434998f7da"
+    },
+    "prototype/original/native/internal/rgn/motion/control/reservation_cbs_relative_domain.h": {
+      "bytes": 13148,
+      "sha256": "5853be9810d8d11356a303ef0490cd2becd5a2050e842979cd9afc8f80801c0d"
+    },
+    "prototype/original/native/src/motion/control/navigation_cbs_reservations.cpp": {
+      "bytes": 11516,
+      "sha256": "75062f67da7dc3bbc23ec482141caaee185c69d87b5851d13386e7e206d7b7bb"
+    },
+    "prototype/owned.json": {
+      "bytes": 1073,
+      "sha256": "a3cbd23afffdadcd4e6881b836200becfef66d59bb302b8adcc67f0d8effe6b1"
+    },
+    "contracts/compile.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "contracts/contracts.cpp": {
+      "bytes": 12311,
+      "sha256": "b49cabc40155e713b1f54b69359b81e4e045327953a369f80e861c2de53ff018"
+    },
+    "contracts/final-contract-receipt.json": {
+      "bytes": 2597,
+      "sha256": "0b07cdf72f775c7a9a679834ef9f01cb42d43135736d1fefedd5ccf9fc1bee1d"
+    },
+    "contracts/final-validation.json": {
+      "bytes": 2442,
+      "sha256": "4e23befcb627493ebd8a48225a3a226220f618bc7fd8c2543642178cbbc22379"
+    },
+    "contracts/history-compile.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "contracts/history-receipt.json": {
+      "bytes": 2856,
+      "sha256": "f490198b27e9da99c7a4341d69c565dd9a73d22ee7e245abb96058938d41347b"
+    },
+    "contracts/history-receipt.json-final-compile.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "contracts/history-receipt.json-recompile.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "contracts/history-run.log": {
+      "bytes": 90,
+      "sha256": "5348fd021b1abafa6fc943ba164a3cedc5f67e480c3887fdd67c6d508a8fb142"
+    },
+    "contracts/history.cpp": {
+      "bytes": 6950,
+      "sha256": "b26ff79d795f4a99eba33c976f8d9e5da3703eaec28e30493a3837be6792fd71"
+    },
+    "contracts/initial-build.json": {
+      "bytes": 5275,
+      "sha256": "39469993cb6dd89140745aa532ceeaa9f8469a1996d1b38b95b909fee92debad"
+    },
+    "contracts/initial-contracts.cpp": {
+      "bytes": 11981,
+      "sha256": "b11f154857e076db0779bd479f12660b95c028913de9b8f02d5d000975cadca6"
+    },
+    "contracts/initial-history.cpp": {
+      "bytes": 6532,
+      "sha256": "5c63031deee2b7879288cb4b0b9948947fcfbbba41d5b315e4b15c2403d910a8"
+    },
+    "contracts/initial-native-source/native/internal/rgn/framework/math/exact_dyadic_sum.h": {
+      "bytes": 3407,
+      "sha256": "151f2ec25a808902e919e17b07b74500962b6262fbec4413a38a73751198537a"
+    },
+    "contracts/initial-native-source/native/internal/rgn/motion/control/cbs/pair_history_storage.h": {
+      "bytes": 925,
+      "sha256": "e2f7754d0b25dfe37c871a233cef1db6e78da000abc65346b871a2590c453ae1"
+    },
+    "contracts/initial-native-source/native/internal/rgn/motion/control/cbs/pair_matching.h": {
+      "bytes": 778,
+      "sha256": "770790f1ca238ee46d5658970a3765f9335d6c4b8ff263260a5fdbcae401485b"
+    },
+    "contracts/initial-native-source/native/internal/rgn/motion/control/cbs/retained_complete_pair_minimum.h": {
+      "bytes": 2141,
+      "sha256": "77b99bac7cfe8303ec6788da58c7f3ff6bc9c0a3886d724a21f58c91a12be3e7"
+    },
+    "contracts/initial-native-source/native/internal/rgn/motion/control/coupling_bounds/first_improving_integral_triangle_group.h": {
+      "bytes": 3627,
+      "sha256": "53c3108e07d9c8707ea5227b103a6516fc756617796b8c236c29888db3760ae0"
+    },
+    "contracts/initial-native-source/native/internal/rgn/motion/control/coupling_bounds/integral_triangle_cost.h": {
+      "bytes": 1701,
+      "sha256": "8a3da3eef40be3ecf6551ccf21e90f2ac22ff55d90b5baea58e61446108edb12"
+    },
+    "contracts/initial-native-source/native/internal/rgn/motion/control/coupling_bounds/positive_triangle_edge.h": {
+      "bytes": 1300,
+      "sha256": "c386c5e7f18dddbdf7bbfab18bffd172c16c78fe7845c2896c834050c2ffab2f"
+    },
+    "contracts/initial-native-source/native/internal/rgn/motion/control/coupling_bounds/retained_pair_cycle_hint.h": {
+      "bytes": 4318,
+      "sha256": "7b9030b3389d3f0aadb0e0692966d847cb87a0afe09166ff7ab58edb0d9dae6c"
+    },
+    "contracts/initial-native-source/native/internal/rgn/motion/control/pair_matching/integral_triangle_disjoint.h": {
+      "bytes": 986,
+      "sha256": "6cf3fdd52fb51d26ab89d21ab321ebf8b51399a32d276a40f25efc9f886ded80"
+    },
+    "contracts/initial-native-source/native/internal/rgn/motion/control/reservation_cbs_relative_domain.h": {
+      "bytes": 14633,
+      "sha256": "e11811b6bc54a532a90ab6ad7e4d26183b80a6b3dd2a152088499eb4164eb782"
+    },
+    "contracts/initial-native-source/native/internal/rgn/motion/control/reservation_integral_triangle_contract.h": {
+      "bytes": 993,
+      "sha256": "419f5b95e5f1ca6108b543cebf7857b97579749849bc3934c2cfc3217b575a15"
+    },
+    "contracts/initial-native-source/native/internal/rgn/motion/control/reservation_retained_matching_pair_contract.h": {
+      "bytes": 1850,
+      "sha256": "a123dc7239a7ea54c78cf790eb7c997b21787c8cbcd6125cf08c1b080ffe0b2c"
+    },
+    "contracts/initial-native-source/native/internal/rgn/motion/control/reservation_triangle_hint_contract.h": {
+      "bytes": 2491,
+      "sha256": "bb951f978797d378daba47c38e77b6b5c664394c5a2dbcae145aeb287bd87f86"
+    },
+    "contracts/initial-native-source/native/src/motion/control/navigation_cbs_reservations.cpp": {
+      "bytes": 11516,
+      "sha256": "75062f67da7dc3bbc23ec482141caaee185c69d87b5851d13386e7e206d7b7bb"
+    },
+    "contracts/initial-optional-return.h": {
+      "bytes": 3627,
+      "sha256": "53c3108e07d9c8707ea5227b103a6516fc756617796b8c236c29888db3760ae0"
+    },
+    "contracts/input.txt": {
+      "bytes": 2741212,
+      "sha256": "c5df852f16da3b755931ec6f958ef781d6bb337da95f0d3b60b0041f8b2bfbdf"
+    },
+    "contracts/optional-return-receipt.json": {
+      "bytes": 463,
+      "sha256": "8e9c55ced1b76bf033117c023efc608d72c6f16e82c508deee81e66aa85708a0"
+    },
+    "contracts/receipt.json": {
+      "bytes": 2798,
+      "sha256": "7ec3a7bdcb2d5fc3edf640598439df260a7cb320be149cf3aaa08ec23ade0c9d"
+    },
+    "contracts/receipt.json-final-compile.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "contracts/receipt.json-recompile.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "contracts/run.log": {
+      "bytes": 105,
+      "sha256": "6ce71062ad711456a13d99d1534513291e1e67edbf75d293fbae8c41bae8b798"
+    },
+    "contracts/values.txt": {
+      "bytes": 125205,
+      "sha256": "309b64d2a01d0e5b64f847dde3ea1ce83a6ef6c27c2ffc10d86980e24943d0a7"
+    },
+    "review/0-cognitive.log": {
+      "bytes": 22423,
+      "sha256": "b7494c83d4b47ca33931b5c20158c8c6c410a8c1c4dcd834200b5c040269e648"
+    },
+    "review/0-strict.log": {
+      "bytes": 22423,
+      "sha256": "b7494c83d4b47ca33931b5c20158c8c6c410a8c1c4dcd834200b5c040269e648"
+    },
+    "review/1-cognitive.log": {
+      "bytes": 45505,
+      "sha256": "a784319102b927257fe7da4af1d660083220f81583928c914fa7ce47662cc48c"
+    },
+    "review/1-final-strict.log": {
+      "bytes": 45505,
+      "sha256": "53088aed2c3bb5f3606611f54f9a3b821301af03772e18ed507ec0690f4aa2c2"
+    },
+    "review/1-strict.log": {
+      "bytes": 228,
+      "sha256": "3a290a0a6adeef987613df060685a1e63ee9bd6c44df3baa2f6a0a3fc1b2af41"
+    },
+    "review/2-cognitive.log": {
+      "bytes": 31680,
+      "sha256": "e4e591afad47e051f436494e133454b0d4b43e4c4f17b4f9fd2845330437bb80"
+    },
+    "review/2-final-strict.log": {
+      "bytes": 31680,
+      "sha256": "e4e591afad47e051f436494e133454b0d4b43e4c4f17b4f9fd2845330437bb80"
+    },
+    "review/2-strict.log": {
+      "bytes": 31680,
+      "sha256": "e4e591afad47e051f436494e133454b0d4b43e4c4f17b4f9fd2845330437bb80"
+    },
+    "review/compile_commands.json": {
+      "bytes": 2990,
+      "sha256": "314b6cbc13ae232914beaf999c1736f6f6f38bff0bbf62e0add1a397ceec47ae"
+    },
+    "review/initial-0-strict.log": {
+      "bytes": 3641,
+      "sha256": "2790d35e02f23205ca61f2742fe6c6a04f286a41abcd71efee24ef426ef67bee"
+    },
+    "review/initial-2-strict.log": {
+      "bytes": 1960,
+      "sha256": "2b7887e8256e2ddfaa241ce7025e07230a8a751a832246632903f4469fbff3e3"
+    },
+    "review/initial-inventory.json": {
+      "bytes": 4930,
+      "sha256": "adf7b587a07e72a0131724c6fbf1b3dd602dd9f7892c0785615c272ec96a5e61"
+    },
+    "review/initial-results.json": {
+      "bytes": 2671,
+      "sha256": "a889d9dc260b22784002b2eec09d5c4754095931f1caf56e0d142cc696ce7317"
+    },
+    "review/inventory.json": {
+      "bytes": 4930,
+      "sha256": "c68cb28abc96c432f3f4fc5af01b13564cad0c466106565521e4d868a9019cd7"
+    },
+    "review/inventory.yaml": {
+      "bytes": 149,
+      "sha256": "27040727b3dd2d20dfb4b07248be51438647d8599b09ff05ede87fe41573fa2b"
+    },
+    "review/results.json": {
+      "bytes": 2671,
+      "sha256": "f083c2ef43466bf421d0497721a9f4f39a35a2219587e96865b685f64f4fed13"
+    },
+    "guards/receipt.json": {
+      "bytes": 146,
+      "sha256": "d29adc1d490a0b724a94f7c444b0445c3cc9f30db18611338607722e4650fafd"
+    },
+    "guards/runs/catalog-12-volume-False/report.json": {
+      "bytes": 778586,
+      "sha256": "95d54abefc272e7c5c566ef3555302534ef6c0eabc3757183903d2791eb973f6"
+    },
+    "guards/runs/catalog-12-volume-False/run.log": {
+      "bytes": 33,
+      "sha256": "04077454b3062be72d487614fa482179f0966c5f272877bd7af3b9d16fc1e229"
+    },
+    "guards/runs/catalog-12-volume-False/scene.json": {
+      "bytes": 550353,
+      "sha256": "a8def6a76eb163f33df27595d3ce64888041e1dea0b9f5a0a400f91c6c9c4258"
+    },
+    "guards/runs/catalog-12-volume-False/summary.json": {
+      "bytes": 4198,
+      "sha256": "3bd9e4e994d5659cea35a2c92d1adffc8491d99a444c5ddf6d2ed666acf272d8"
+    },
+    "guards/runs/catalog-12-volume-True/report.json": {
+      "bytes": 762711,
+      "sha256": "dc6396162b6e22dbb019f444dfe1799f149c59dbd014ba542a9433833a01de4f"
+    },
+    "guards/runs/catalog-12-volume-True/run.log": {
+      "bytes": 33,
+      "sha256": "04077454b3062be72d487614fa482179f0966c5f272877bd7af3b9d16fc1e229"
+    },
+    "guards/runs/catalog-12-volume-True/scene.json": {
+      "bytes": 550355,
+      "sha256": "55c50c7c65ebed5c56c0949f5022cdfe9a4d28d29d28fad1049da7af5f7a2cb6"
+    },
+    "guards/runs/catalog-12-volume-True/summary.json": {
+      "bytes": 4195,
+      "sha256": "ae02e6c34997bb3efe0df36dcce3b5204ba680728af5b28ce268ad32fb1328d5"
+    },
+    "guards/runs/catalog-24-volume-False/report.json": {
+      "bytes": 629515,
+      "sha256": "adac863eb04904f1100ead6bb7b7e94462721b125503846a387669bbd92b820b"
+    },
+    "guards/runs/catalog-24-volume-False/run.log": {
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    "guards/runs/catalog-24-volume-False/scene.json": {
+      "bytes": 603613,
+      "sha256": "76e2023129a76ceb4cc1b4eba7c4e0d937b28a34c9c59fed9fe565f33cb6bc52"
+    },
+    "guards/runs/catalog-24-volume-False/summary.json": {
+      "bytes": 13972,
+      "sha256": "4e4d1f00d30cab886dab9dc3908835ddc5c261ba7caa9c4b5a9ec4a053af8f12"
+    },
+    "guards/summary.json": {
+      "bytes": 53813,
+      "sha256": "3b9347c1be6ddcbea2a32978f2c08c09aadf16f1239b80152734efb478447577"
+    },
+    "memory-diagnostic/analysis.json": {
+      "bytes": 3927,
+      "sha256": "68329466f56d1bbde26df0177afc3b61e4de8429e72e28484fe3d2df68e1139e"
+    },
+    "memory-diagnostic/candidate/compile.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "memory-diagnostic/candidate/link.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "memory-diagnostic/candidate/run/report.json": {
+      "bytes": 629516,
+      "sha256": "f651d7bf06cd968ddef0640c7892192b47303fb44bb08d1a81ef1ae38ddf81c7"
+    },
+    "memory-diagnostic/candidate/run/run.log": {
+      "bytes": 2889,
+      "sha256": "6528ab05ad62b5f4fe09f646c440bf17823375c37d5b2ef95f78ac22fc7342b5"
+    },
+    "memory-diagnostic/candidate/run/scene.json": {
+      "bytes": 603613,
+      "sha256": "76e2023129a76ceb4cc1b4eba7c4e0d937b28a34c9c59fed9fe565f33cb6bc52"
+    },
+    "memory-diagnostic/candidate/run/summary.json": {
+      "bytes": 13972,
+      "sha256": "3bb0ba0b7e42e1bbbd08286ecb878fbfda2f8b49eaa09f519a23cbc998e7c61f"
+    },
+    "memory-diagnostic/candidate/source/native/internal/rgn/framework/memory/peak_budget_memory_resource.h": {
+      "bytes": 2550,
+      "sha256": "2c0d1e82250f2efd11d3d618e85b697fce8a80c4c247a7af5937d6483305c8a9"
+    },
+    "memory-diagnostic/candidate/source/native/src/motion/control/navigation_cbs_reservations.cpp": {
+      "bytes": 11516,
+      "sha256": "75062f67da7dc3bbc23ec482141caaee185c69d87b5851d13386e7e206d7b7bb"
+    },
+    "memory-diagnostic/receipt.json": {
+      "bytes": 41099,
+      "sha256": "1b42aad1f98bf99e55b9235ec84f92d078ee7de5aa56091530268b72938bbd0f"
+    },
+    "memory-diagnostic/reference/compile.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "memory-diagnostic/reference/link.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "memory-diagnostic/reference/run/report.json": {
+      "bytes": 629516,
+      "sha256": "d3e3d4441b0c34d7ce652eac1cd06dff269eeff1c9f1f1af54e6a4eda95e517e"
+    },
+    "memory-diagnostic/reference/run/run.log": {
+      "bytes": 2889,
+      "sha256": "1473ae19eb32a6fd065453ed592dcdbd4d8b954e8328c03c462917640810b3ae"
+    },
+    "memory-diagnostic/reference/run/scene.json": {
+      "bytes": 603613,
+      "sha256": "76e2023129a76ceb4cc1b4eba7c4e0d937b28a34c9c59fed9fe565f33cb6bc52"
+    },
+    "memory-diagnostic/reference/run/summary.json": {
+      "bytes": 13972,
+      "sha256": "20e4df8f9fff9101ac4f5e84681bcfcc86576fbd3e5bf6c562216a80c8e6d1e6"
+    },
+    "memory-diagnostic/reference/source/native/internal/rgn/framework/memory/peak_budget_memory_resource.h": {
+      "bytes": 2550,
+      "sha256": "2c0d1e82250f2efd11d3d618e85b697fce8a80c4c247a7af5937d6483305c8a9"
+    },
+    "memory-diagnostic/reference/source/native/src/motion/control/navigation_cbs_reservations.cpp": {
+      "bytes": 11516,
+      "sha256": "75062f67da7dc3bbc23ec482141caaee185c69d87b5851d13386e7e206d7b7bb"
+    },
+    "windows/candidate/native/internal/rgn/framework/math/exact_dyadic_sum.h": {
+      "bytes": 3407,
+      "sha256": "151f2ec25a808902e919e17b07b74500962b6262fbec4413a38a73751198537a"
+    },
+    "windows/candidate/native/internal/rgn/motion/control/cbs/pair_history_storage.h": {
+      "bytes": 925,
+      "sha256": "e2f7754d0b25dfe37c871a233cef1db6e78da000abc65346b871a2590c453ae1"
+    },
+    "windows/candidate/native/internal/rgn/motion/control/cbs/pair_matching.h": {
+      "bytes": 778,
+      "sha256": "770790f1ca238ee46d5658970a3765f9335d6c4b8ff263260a5fdbcae401485b"
+    },
+    "windows/candidate/native/internal/rgn/motion/control/cbs/retained_complete_pair_minimum.h": {
+      "bytes": 2141,
+      "sha256": "77b99bac7cfe8303ec6788da58c7f3ff6bc9c0a3886d724a21f58c91a12be3e7"
+    },
+    "windows/candidate/native/internal/rgn/motion/control/coupling_bounds/first_improving_integral_triangle_group.h": {
+      "bytes": 3648,
+      "sha256": "ce9041d9d13946446a2ab3d9bf798b011735b7acdc754da5cd81e425f2e1c949"
+    },
+    "windows/candidate/native/internal/rgn/motion/control/coupling_bounds/integral_triangle_cost.h": {
+      "bytes": 1701,
+      "sha256": "8a3da3eef40be3ecf6551ccf21e90f2ac22ff55d90b5baea58e61446108edb12"
+    },
+    "windows/candidate/native/internal/rgn/motion/control/coupling_bounds/positive_triangle_edge.h": {
+      "bytes": 1300,
+      "sha256": "c386c5e7f18dddbdf7bbfab18bffd172c16c78fe7845c2896c834050c2ffab2f"
+    },
+    "windows/candidate/native/internal/rgn/motion/control/coupling_bounds/retained_pair_cycle_hint.h": {
+      "bytes": 4318,
+      "sha256": "7b9030b3389d3f0aadb0e0692966d847cb87a0afe09166ff7ab58edb0d9dae6c"
+    },
+    "windows/candidate/native/internal/rgn/motion/control/pair_matching/integral_triangle_disjoint.h": {
+      "bytes": 1070,
+      "sha256": "202aa201c85ba65c8314a0f4119c57e995d0fd0681f3a13cf59659e27cb3dfd4"
+    },
+    "windows/candidate/native/internal/rgn/motion/control/reservation_cbs_relative_domain.h": {
+      "bytes": 14652,
+      "sha256": "9891b0fd4d503926ac78ea50d4bf04877711e0e7073548d6e3be126cc918f34f"
+    },
+    "windows/candidate/native/internal/rgn/motion/control/reservation_integral_triangle_contract.h": {
+      "bytes": 993,
+      "sha256": "419f5b95e5f1ca6108b543cebf7857b97579749849bc3934c2cfc3217b575a15"
+    },
+    "windows/candidate/native/internal/rgn/motion/control/reservation_retained_matching_pair_contract.h": {
+      "bytes": 1850,
+      "sha256": "a123dc7239a7ea54c78cf790eb7c997b21787c8cbcd6125cf08c1b080ffe0b2c"
+    },
+    "windows/candidate/native/internal/rgn/motion/control/reservation_triangle_hint_contract.h": {
+      "bytes": 2491,
+      "sha256": "bb951f978797d378daba47c38e77b6b5c664394c5a2dbcae145aeb287bd87f86"
+    },
+    "windows/candidate/native/src/motion/control/navigation_cbs_reservations.cpp": {
+      "bytes": 11516,
+      "sha256": "75062f67da7dc3bbc23ec482141caaee185c69d87b5851d13386e7e206d7b7bb"
+    },
+    "windows/contracts-compile.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "windows/contracts-run.log": {
+      "bytes": 129848,
+      "sha256": "d0b85d04245bdcc46dd87390841f32f813a1ec8879565987da165a7567c9c230"
+    },
+    "windows/contracts.cpp": {
+      "bytes": 12311,
+      "sha256": "b49cabc40155e713b1f54b69359b81e4e045327953a369f80e861c2de53ff018"
+    },
+    "windows/history-compile.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "windows/history-run.log": {
+      "bytes": 91,
+      "sha256": "6c85c13daecb2f717f089baa62654e4e7383643596f4181ea62e4119f8a84239"
+    },
+    "windows/history.cpp": {
+      "bytes": 6950,
+      "sha256": "b26ff79d795f4a99eba33c976f8d9e5da3703eaec28e30493a3837be6792fd71"
+    },
+    "windows/input.txt": {
+      "bytes": 2741212,
+      "sha256": "c5df852f16da3b755931ec6f958ef781d6bb337da95f0d3b60b0041f8b2bfbdf"
+    },
+    "windows/receipt.json": {
+      "bytes": 350221,
+      "sha256": "6f8ff4bc094ff191bb944effe13aca722740c0c449e414a9c9e9f3ecde181cf6"
+    },
+    "windows/values.txt": {
+      "bytes": 125205,
+      "sha256": "309b64d2a01d0e5b64f847dde3ea1ce83a6ef6c27c2ffc10d86980e24943d0a7"
+    },
+    "producers/analyze_cbs_word_history_memory.py": {
+      "bytes": 1607,
+      "sha256": "c7ec8020ff4dd014caecd836e366e510a64474a31ee7e4a120d34aa0e75456a5"
+    },
+    "producers/build_cbs_word_history_trial.py": {
+      "bytes": 10944,
+      "sha256": "5ba00ee0270dc3a364ad573f8ed7872901e1aaf9334c5e0261dddad46ec544a4"
+    },
+    "producers/check_cbs_word_history.py": {
+      "bytes": 6581,
+      "sha256": "91b42dbbef5ab6210ab16deec89a2f685c630065eec5f537eaf49945f8a4eea1"
+    },
+    "producers/check_cbs_word_history_windows.py": {
+      "bytes": 2081,
+      "sha256": "7f80ad6fdfbf62cda1f3de0804c8522d716b1c51486be9a7faab6d4684c7cd70"
+    },
+    "producers/finalize_cbs_word_history_validation.py": {
+      "bytes": 2512,
+      "sha256": "a2220fc0fbe1b9c1ff12f9c366b915a946119d334d7aee2f20de08f714658525"
+    },
+    "producers/fix_cbs_word_history_optional_return.py": {
+      "bytes": 2254,
+      "sha256": "466afde6a4ae16c26d51a8986a0f789552e4e766dd0822f058967a203d9b17f3"
+    },
+    "producers/prepare_cbs_word_history_windows.py": {
+      "bytes": 563,
+      "sha256": "11b0ba68a071efc5560eef53df95e5d4a2f1e1d8fafc522d561dd6ebb6b510e8"
+    },
+    "producers/profile_cbs_word_history_memory.py": {
+      "bytes": 5342,
+      "sha256": "4a8be0e847183d3a15d685d6303b4f44b1c35efe56cf2a203c0ea189e5cef967"
+    },
+    "producers/repair_cbs_word_history_review_drivers.py": {
+      "bytes": 3522,
+      "sha256": "98cafaad97e69ff5d5dcf981fcc7273cfa2af990a62df2090d2549e994c090be"
+    },
+    "producers/replay_cbs_word_history_guards.py": {
+      "bytes": 713,
+      "sha256": "48220ecb28d83bd8730f59bb31420e8708ad9ce7fb772f321e044d9c99aae505"
+    },
+    "producers/report_cbs_word_history_refusal.py": {
+      "bytes": 8770,
+      "sha256": "fb4c3ff0616c0610c7268d101a0583ae3327bf51e9a9c97e9981cda56167920c"
+    },
+    "producers/review_cbs_word_history_trial.py": {
+      "bytes": 2683,
+      "sha256": "91a4396201ebd7cf28cfcf6acdee3224ab97356d8c95999673c30c2909a93e4b"
+    },
+    "producers/strengthen_cbs_word_history_contracts.py": {
+      "bytes": 2801,
+      "sha256": "9b92707b963aff58c43b9e33cf792bbaea12d76e7dd07445337ab1fa08094b55"
+    },
+    "producers/update_cbs_word_history_tracking.py": {
+      "bytes": 2871,
+      "sha256": "88a0191b47b3b8bd069fb08a296c580258818143b90fddcc6e4ccab449f3cdfc"
+    },
+    "producers/build_cbs_temporal_split_trial.py": {
+      "bytes": 7498,
+      "sha256": "171a073b639a0a0287a84ca1fdff8634c2d53caf3c686bcf9eca872c0785ebe1"
+    },
+    "producers/check_cbs_integral_triangle.py": {
+      "bytes": 4694,
+      "sha256": "1c569cbd7039d3eb29b682d1a95c1cbf813e320105052bfc1b2490f752400fc4"
+    },
+    "producers/check_cbs_integral_triangle_indexed.py": {
+      "bytes": 1525,
+      "sha256": "baea3ceb98503cef442d45e40e8acd44d3afd1e7d71a5cf4e27681cd5f5a4986"
+    },
+    "producers/replay_cbs_integral_triangle.py": {
+      "bytes": 2784,
+      "sha256": "bf21452f091a90e67d13a3ff9f2a2fcd600dfee24e3f72e1277fd9f6fb0b7dad"
+    },
+    "producers/render_cbs_word_history_refusal.py": {
+      "bytes": 2384,
+      "sha256": "fdec8e745a45a02f98ce95c7dac4d3d73995cecc0ec30097291567fce68cb30d"
+    }
+  }
+}
