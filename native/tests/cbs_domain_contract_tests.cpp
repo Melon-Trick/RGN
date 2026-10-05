@@ -45,6 +45,7 @@
 #include "cbs_pair_cost_bound_fixture.h"
 #include "cbs_pair_escape_fixture.h"
 #include "cbs_pair_matching_fixture.h"
+#include "cbs_pair_metadata_fixture.h"
 #include "cbs_pair_minimum_fixture.h"
 #include "cbs_pair_slot_fixture.h"
 #include "cbs_relative_band_fixture.h"
@@ -396,6 +397,7 @@ int main() {
         cbs_test::compact_pair_cache::verify();
         cbs_test::pair_slot::verify();
         cbs_test::cache_key_layout::verify();
+        cbs_test::pair_metadata::verify();
         cbs_test::inheritedLowerBoundContract();
         cbs_test::inheritedLowerBoundSearch();
         cbs_test::selectionCertificates();

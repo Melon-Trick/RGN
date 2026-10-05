@@ -1,12 +1,16 @@
 #pragma once
+#include <rgn/framework/memory/member_word_view.h>
 #include <rgn/motion/control/cbs/pair_cache_keys/full_width.h>
 #include <rgn/motion/control/cbs/pair_cache_keys/packed_actor32.h>
 #include <rgn/motion/control/cbs/pair_slot_encoding.h>
+#include <rgn/motion/control/reservation_pair_metadata_contract.h>
 #include <rgn/planning/core/query_failure.h>
 
 #include <algorithm>
 #include <cassert>
+#include <cstdint>
 #include <memory_resource>
+#include <span>
 #include <vector>
 namespace rgn::coordination_detail {
 // One immutable-capacity PMR pool and one charged physical read per probe. Copies escape,
@@ -20,6 +24,7 @@ class CbsPairEstimateSlotStorage {
         CbsPairEstimateKind kind{CbsPairEstimateKind::empty};
         bool exact{true};
         bool hasCost{};
+        std::uint32_t metadataWord{};
     };
     // Private fixed-capacity memoization, independent of public node/work limits.
     // Fewer slots may recompute values, never restore an evicted certificate.
@@ -42,6 +47,11 @@ class CbsPairEstimateSlotStorage {
                 kind,
                 estimate.exact,
                 estimate.cost.has_value()};
+    }
+    static void publish(Entry& destination, Entry estimate) {
+        const auto metadata = destination.metadataWord;
+        destination = estimate;
+        destination.metadataWord = metadata;
     }
     static bool aggregate(const Entry& e) {
         return e.kind != CbsPairEstimateKind::empty && e.kind != CbsPairEstimateKind::route;
@@ -78,6 +88,15 @@ class CbsPairEstimateSlotStorage {
 
 public:
     static constexpr std::size_t entryBytes = sizeof(Entry);
+    auto metadataWords() noexcept {
+        return foundation_detail::MemberWordView<Entry, &Entry::metadataWord>(
+            std::span<Entry>(entries_));
+    }
+    auto metadataWords() const noexcept {
+        return foundation_detail::MemberWordView<const Entry, &Entry::metadataWord>(
+            std::span<const Entry>(entries_));
+    }
+
     explicit CbsPairEstimateSlotStorage(std::pmr::memory_resource* memory) : entries_(memory) {}
     ~CbsPairEstimateSlotStorage() = default;
     CbsPairEstimateSlotStorage(const CbsPairEstimateSlotStorage&) = delete;
@@ -115,7 +134,7 @@ public:
                   std::size_t hash,
                   CbsPairEstimate value) {
         assert(kind == CbsPairEstimateKind::route && !entries_.empty());
-        entries_[hash % entries_.size()] = encoded(key, kind, value);
+        publish(entries_[hash % entries_.size()], encoded(key, kind, value));
     }
     void rememberMinimum(const CbsPairEstimateKey& key,
                          std::size_t hash,
@@ -129,11 +148,13 @@ public:
                                                     : CbsPairEstimateKind::maskPartial)
                                      : (first.exact ? CbsPairEstimateKind::maskNoPath
                                                     : CbsPairEstimateKind::maskNoPathPartial);
-        entries_[hash % entries_.size()] = encoded(compact, kind, value);
+        publish(entries_[hash % entries_.size()], encoded(compact, kind, value));
     }
 };
 using CbsPairEstimateSlots = CbsPairEstimateSlotStorage<CbsFullWidthPairCacheKey>;
 using CbsPackedActorPairEstimateSlots = CbsPairEstimateSlotStorage<CbsPackedActor32PairCacheKey>;
 static_assert(CbsPairMinimumProbeStorage<CbsPairEstimateSlots>);
+static_assert(CbsPairMetadataOwner<CbsPairEstimateSlots>);
+static_assert(CbsPairMetadataOwner<CbsPackedActorPairEstimateSlots>);
 static_assert(CbsPairMinimumProbeStorage<CbsPackedActorPairEstimateSlots>);
 } // namespace rgn::coordination_detail

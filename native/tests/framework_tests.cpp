@@ -27,6 +27,8 @@
 #include <utility>
 #include <vector>
 
+#include "framework_word_storage_fixture.h"
+
 namespace {
 using namespace rgn;
 
@@ -211,6 +213,7 @@ static_assert(strategies.find(static_cast<Choice>(2)) == nullptr);
 int main() {
     try {
         memoryContracts();
+        rgn_test::word_storage::verify();
         peakMemoryContracts();
         workerContracts();
         schedulingContracts();

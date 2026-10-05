@@ -9,17 +9,19 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 
-def render(rows, output):
+def render(rows, output, *, reference_key="baseline", candidate_label="Clés compactes",
+           title="CBS · même recherche · 16 384 octets de scratch économisés",
+           legend_label="cache compact"):
     labels = [row["name"].replace("catalog-", "").replace("-volume-False", " aller")
               .replace("-volume-True", " retour").replace("mixed", "mixte")
               .replace("order", "ordre").replace("transform", "rotation") for row in rows]
-    old = [row["baseline"]["catalog"]["search_bytes"] / (1024 * 1024) for row in rows]
+    old = [row[reference_key]["catalog"]["search_bytes"] / (1024 * 1024) for row in rows]
     new = [row["candidate"]["catalog"]["search_bytes"] / (1024 * 1024) for row in rows]
     figure, axes = plt.subplots(1, 2, figsize=(12, 6), gridspec_kw={"width_ratios": [2, 1]})
     axis, work = axes
     positions = list(range(len(rows)))
     axis.barh([i - .18 for i in positions], old, height=.35, color="#a8adb7", label="Référence")
-    axis.barh([i + .18 for i in positions], new, height=.35, color="#25835b", label="Clés compactes")
+    axis.barh([i + .18 for i in positions], new, height=.35, color="#25835b", label=candidate_label)
     axis.set_yticks(positions, labels)
     axis.set_xlim(0, max(old) * 1.08)
     axis.set_xlabel("Pic scratch PMR · Mio")
@@ -39,9 +41,9 @@ def render(rows, output):
         panel.invert_yaxis()
         panel.grid(axis="x", alpha=.2)
         panel.set_axisbelow(True)
-    figure.suptitle("CBS · même recherche · 16 384 octets de scratch économisés", fontsize=14)
+    figure.suptitle(title, fontsize=14)
     figure.text(.5, .915, "Clang 22 · Linux x86_64 · Release CPU · mêmes scènes et quotas", ha="center")
-    figure.text(.5, .025, "Gris : référence · vert : cache compact · bleu : travail inchangé\n"
+    figure.text(.5, .025, f"Gris : référence · vert : {legend_label} · bleu : travail inchangé\n"
                 "Deux scènes à 12 arrivent ; huit scènes à 24 restent refusées au quota.", ha="center")
     figure.tight_layout(rect=(0, .075, 1, .90))
     figure.savefig(output, dpi=160)
