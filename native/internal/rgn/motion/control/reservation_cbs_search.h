@@ -1,8 +1,11 @@
 #pragma once
+#include <rgn/motion/control/cbs/canonical_search_key.h>
 #include <rgn/motion/control/cbs/inherited_lower_bound.h>
+#include <rgn/motion/control/cbs/node_retention.h>
 #include <rgn/motion/control/reservation_cbs_conflict_selection.h>
 #include <rgn/motion/control/reservation_cbs_departure.h>
 #include <rgn/motion/control/reservation_cbs_occupancy.h>
+#include <rgn/motion/control/reservation_cbs_retention_contract.h>
 #include <rgn/motion/control/reservation_cbs_search_admission.h>
 #include <rgn/planning/coordination/cbs_frontier.h>
 #include <rgn/planning/core/query_failure.h>
@@ -24,11 +27,9 @@ using CbsOption = motion_detail::ReservationDepartureOption;
 // Constraints belong to the selected domain; the search only compares immutable
 // keys.
 template <class State>
-struct CbsSearchNode {
-    explicit CbsSearchNode(std::pmr::memory_resource* memory)
-        : options(memory), constraints(memory) {}
-    std::pmr::vector<CbsOption> options;
-    State constraints;
+struct CbsSearchNode : CbsCanonicalSearchKey<State, CbsOption> {
+    using CanonicalKey = CbsCanonicalSearchKey<State, CbsOption>;
+    explicit CbsSearchNode(std::pmr::memory_resource* memory) : CanonicalKey(memory) {}
     double cost{}, lowerBound{};
     std::size_t serial{};
 };
@@ -154,16 +155,20 @@ bool assignCbsLowerBound(Context& context, Domain& domain, Node& node) {
 // The single best-first loop owns admission, deduplication, tie ordering and
 // result selection. Both domains provide lower-bound optima and disjoint
 // exhaustive conflict partitions.
-template <class Context, class Domain, class Selector>
+template <class Context, class Domain, class Selector, class Retention = CbsDefaultNodeRetention>
     requires ReservationCbsDomain<Domain, Context>
              && ReservationCbsConflictSelector<Selector, Context>
-CbsSearchResult searchReservationCbs(Context& context, Domain& domain, const Selector& selector) {
+CbsSearchResult searchReservationCbs(Context& context,
+                                     Domain& domain,
+                                     const Selector& selector,
+                                     const Retention& retention = {}) {
     using Node = CbsSearchNode<typename Domain::State>;
+    using Key = typename Node::CanonicalKey;
     CbsSearchResult result(context.memory);
     CbsFrontier<std::shared_ptr<Node>,
-                std::shared_ptr<Node>,
+                std::shared_ptr<const Key>,
                 CbsNodeGreater<Node>,
-                CbsNodeLess<Node>>
+                CbsNodeLess<const Key>>
         frontier(context.maximumNodes, context.admitted, context.memory);
     auto root = context.template makeNode<Node>();
     root->options.reserve(context.count);
@@ -207,6 +212,8 @@ CbsSearchResult searchReservationCbs(Context& context, Domain& domain, const Sel
                 child->serial = context.admitted;
                 frontier.push(std::move(child));
             }
+        static_assert(CbsExpandedNodeRetention<Retention, Context, decltype(frontier), Node>);
+        static_cast<void>(retention(context, frontier, node));
     }
     return result;
 }

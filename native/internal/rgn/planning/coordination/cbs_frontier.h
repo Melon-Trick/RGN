@@ -2,6 +2,7 @@
 
 #include <rgn/planning/core/query_failure.h>
 
+#include <concepts>
 #include <cstddef>
 #include <memory_resource>
 #include <queue>
@@ -26,6 +27,28 @@ public:
             return false;
         charge();
         seen_.insert(key);
+        return true;
+    }
+    // Serial same-container ownership transition. Transform must preserve the
+    // full comparison key and provide the strong guarantee before returning;
+    // it may move fields only after all potentially throwing construction.
+    // Extract before transformation: keys are never mutated inside the tree.
+    // Allocation failures restore the original node handle without re-admission.
+    template <class Transform>
+        requires requires(const Transform& transform) {
+            { transform() } -> std::same_as<Key>;
+        }
+    bool rebindKey(const Key& key, const Transform& transform) {
+        auto retained = seen_.extract(key);
+        if (retained.empty())
+            return false;
+        try {
+            retained.value() = transform();
+        } catch (...) {
+            seen_.insert(std::move(retained));
+            throw;
+        }
+        seen_.insert(std::move(retained));
         return true;
     }
     void charge() {

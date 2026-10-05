@@ -38,6 +38,7 @@
 #include "cbs_fixed_pair_envelope_fixture.h"
 #include "cbs_full_mask_probe_fixture.h"
 #include "cbs_inherited_bound_fixture.h"
+#include "cbs_node_retention_fixture.h"
 #include "cbs_occupancy_fixture.h"
 #include "cbs_output_admission_fixture.h"
 #include "cbs_output_payload_fixture.h"
@@ -400,6 +401,7 @@ int main() {
         cbs_test::pair_metadata::verify();
         cbs_test::inheritedLowerBoundContract();
         cbs_test::inheritedLowerBoundSearch();
+        cbs_test::node_retention::verify();
         cbs_test::selectionCertificates();
         cbs_test::conflictSelection();
         cbs_test::timeDomainAdmission();
