@@ -1,4 +1,5 @@
 #pragma once
+#include <rgn/framework/ordering/integral_sequence.h>
 #include <rgn/motion/control/cbs/complete_route_support.h>
 #include <rgn/motion/control/cbs/difference_bounds_layout.h>
 #include <rgn/motion/control/cbs/pair_matching.h>
@@ -37,14 +38,18 @@ public:
         // publishes a new immutable matrix only after constraint closure has
         // succeeded.
         std::shared_ptr<const Bounds> bounds;
-        auto operator<=>(const State& other) const {
-            if (const auto order = routes <=> other.routes; order != 0)
+        auto operator<=>(const State& other) const noexcept {
+            if (const auto order =
+                    foundation_detail::compareIntegralSequences<typename RouteMasks::Storage>(
+                        routes, other.routes);
+                order != 0)
                 return order;
             if (bounds == other.bounds)
                 return std::strong_ordering::equal;
-            return *bounds <=> *other.bounds;
+            return foundation_detail::compareIntegralSequences<typename Layout::Storage>(
+                *bounds, *other.bounds);
         }
-        bool operator==(const State& other) const {
+        bool operator==(const State& other) const noexcept {
             return (*this <=> other) == 0;
         }
     };

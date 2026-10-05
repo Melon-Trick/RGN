@@ -27,6 +27,7 @@
 #include <utility>
 #include <vector>
 
+#include "framework_integral_order_fixture.h"
 #include "framework_word_storage_fixture.h"
 
 namespace {
@@ -214,6 +215,7 @@ int main() {
     try {
         memoryContracts();
         rgn_test::word_storage::verify();
+        rgn_test::integral_order::verify();
         peakMemoryContracts();
         workerContracts();
         schedulingContracts();

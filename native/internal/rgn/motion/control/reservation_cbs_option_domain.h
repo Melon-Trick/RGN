@@ -1,4 +1,5 @@
 #pragma once
+#include <rgn/framework/ordering/integral_sequence.h>
 #include <rgn/motion/control/reservation_cbs_search.h>
 
 #include <compare>
@@ -12,7 +13,12 @@ public:
     struct State {
         explicit State(std::pmr::memory_resource* memory) : fixed(memory) {}
         std::pmr::vector<std::uint8_t> fixed;
-        auto operator<=>(const State&) const = default;
+        auto operator<=>(const State& other) const noexcept {
+            return foundation_detail::compareIntegralSequences<std::uint8_t>(fixed, other.fixed);
+        }
+        bool operator==(const State& other) const noexcept {
+            return (*this <=> other) == 0;
+        }
     };
     using Node = CbsSearchNode<State>;
     template <class Context>
