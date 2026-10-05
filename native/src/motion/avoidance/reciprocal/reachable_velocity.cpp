@@ -116,9 +116,9 @@ bool reachableVelocity(std::span<const Plane> planes,
     const auto certifyBraking = [&] {
         if (!independent)
             return false;
-        const auto velocity = brakingVelocity(v, a, motion.maximumJerk, timeStep);
-        const auto point = integrateKinematicPosition(anchor, velocity, timeStep);
-        return certifyVelocity(velocity) || visitFloatLattice(point, 1, certify);
+        const auto brake = brakingVelocity(v, a, motion.maximumJerk, timeStep);
+        const auto point = integrateKinematicPosition(anchor, brake, timeStep);
+        return certifyVelocity(brake) || visitFloatLattice(point, 1, certify);
     };
     const Vec3 q{adjacentCoordinate(anchor.x, 1) - anchor.x,
                  adjacentCoordinate(anchor.y, 1) - anchor.y,

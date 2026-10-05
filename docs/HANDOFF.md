@@ -1,6 +1,6 @@
 # Reprendre RGN
 
-Passation du **4 octobre 2026**. RGN compile sous Clang 22 Release ; SDK
+Passation du **5 octobre 2026**. RGN compile sous Clang 22 Release ; SDK
 installé C++/C/plugin et contrats de frontière validés dans le lot de migration.
 La projection continue commune corrige les deux arrivées Recast à 1 800 pas
 et l'escalier transformé : quatre replays originaux et neuf variantes passent.
@@ -75,6 +75,12 @@ unité au-delà de 2^53 refusée, 142 tests d'outillage exécutés (trois ignor�
 52 logs CBS rejoués. Les métriques fonctionnelles restent des textes exacts ;
 les mesures de timing ne sont pas relancées pour ce lot d'outillage.
 [Garde et régression](../test/benchmarks/reports/resource-integer-guard-20261003/README.md).
+
+Studio Windows : `tools/editor/run.ps1` compile et lance à nouveau le desktop
+GCC13 x86_64 strict ; capture inspectée, neuf unités natives strictes et
+coordination35/Java/publication, incrémental22, CBS/Recast18 passent.
+L’import d’un acteur refusé reste un défaut indépendant de préparation.
+[Build et limites](../test/benchmarks/reports/studio-gcc-launch-20261005/README.md).
 
 ## Lecture et source de vérité
 

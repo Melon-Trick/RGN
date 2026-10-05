@@ -136,6 +136,13 @@ NavigationServiceMovingFormation NavigationService::prepareMovingFormation(
         // All retained storage precedes admission. Shared-pointer installation cannot allocate.
         for (const auto& member : program.members) {
             auto* agent = implementation_->resolve(member.handle);
+            // Admission cannot mutate this single-owner service's registry.
+            // Make the validated-handle invariant explicit at the dereference.
+            if (!agent) {
+                program.timeline.status = PathStatus::staleVolume;
+                program.timeline.failure = NavigationMovingFormationFailure::terrain;
+                return result;
+            }
             agent->formationExecution = result.implementation_;
             agent->destination =
                 program.timeline.tracks[static_cast<std::size_t>(&member - program.members.data())]

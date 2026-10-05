@@ -244,7 +244,10 @@ struct GraphAccess {
                 const auto* p = tile.verts + static_cast<std::size_t>(polygon.verts[i]) * 3U;
                 vertices[i] = {p[0], p[1], p[2]};
             }
-            std::sort(vertices.begin(), vertices.begin() + polygon.vertCount);
+            // Heap ordering keeps the same lexicographic identity without the
+            // standard library's 16-element insertion-sort tail on this small array.
+            const auto end = vertices.begin() + polygon.vertCount;
+            std::partial_sort(vertices.begin(), end, end);
             std::uint64_t hash = foundation_detail::mixHash64(polygon.getType());
             const auto append = [&](std::uint64_t value) {
                 hash = foundation_detail::mixHash64(hash ^ value);

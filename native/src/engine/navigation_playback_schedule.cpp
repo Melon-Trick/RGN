@@ -53,7 +53,10 @@ NavigationMotionSchedule NavigationService::Implementation::forecastPlayback(
     const auto plan = copy->motionPlan(handle);
     if (!plan)
         return result;
-    copy->implementation_->resolve(handle)->controller.braking(settings.braking);
+    auto* agent = copy->implementation_->resolve(handle);
+    if (!agent)
+        return {};
+    agent->controller.braking(settings.braking);
     auto state = initial;
     std::vector<NavigationTimedPoint> points{
         {initial.position + settings.centerOffset, settings.startSeconds}};

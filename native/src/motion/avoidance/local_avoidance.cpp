@@ -185,33 +185,37 @@ std::optional<Vec3> LocalAvoidanceSystem::preferredVelocity(AgentId agent) const
 bool LocalAvoidanceSystem::step() {
     if (!valid())
         return false;
-    implementation_->intents.invalidatePending();
-    if (!implementation_->prepare())
+    auto* state = implementation_.get();
+    if (!state)
         return false;
-    implementation_->commit();
+    state->intents.invalidatePending();
+    if (!state->prepare())
+        return false;
+    state->commit();
     return true;
 }
 
 bool LocalAvoidanceSystem::step(const Volume& navigationVolume, float boundaryPadding) {
     if (!valid() || !std::isfinite(boundaryPadding) || boundaryPadding < 0.0F)
         return false;
-    implementation_->intents.invalidatePending();
-    if (!implementation_->motion.empty()) {
-        if (!implementation_->prepare())
+    auto* state = implementation_.get();
+    if (!state)
+        return false;
+    state->intents.invalidatePending();
+    if (!state->motion.empty()) {
+        if (!state->prepare())
             return false;
         for (std::size_t index = 0; index < agentCount(); ++index) {
-            const auto from = convert(implementation_->simulator.getAgentPosition(index));
-            const auto to = from
-                            + convert(implementation_->simulator.proposedVelocity(index))
-                                  * implementation_->timeStep;
-            const auto radius = implementation_->simulator.getAgentRadius(index) + boundaryPadding;
+            const auto from = convert(state->simulator.getAgentPosition(index));
+            const auto to =
+                from + convert(state->simulator.proposedVelocity(index)) * state->timeStep;
+            const auto radius = state->simulator.getAgentRadius(index) + boundaryPadding;
             if (NavigationRaycaster::trace(navigationVolume, from, to, radius, false).blocked) {
-                implementation_->last = {AvoidanceStepStatus::terrainRejected,
-                                         implementation_->idByIndex[index]};
+                state->last = {AvoidanceStepStatus::terrainRejected, state->idByIndex[index]};
                 return false;
             }
         }
-        implementation_->commit();
+        state->commit();
         return true;
     }
     std::vector<Vec3> previous;
@@ -219,16 +223,14 @@ bool LocalAvoidanceSystem::step(const Volume& navigationVolume, float boundaryPa
     previous.reserve(agentCount());
     originalPreferredVelocities.reserve(agentCount());
     for (std::size_t index = 0; index < agentCount(); ++index) {
-        const Vec3 agentPosition = convert(implementation_->simulator.getAgentPosition(index));
-        const Vec3 preferredVelocity =
-            convert(implementation_->simulator.getAgentPrefVelocity(index));
+        const Vec3 agentPosition = convert(state->simulator.getAgentPosition(index));
+        const Vec3 preferredVelocity = convert(state->simulator.getAgentPrefVelocity(index));
         previous.push_back(agentPosition);
         originalPreferredVelocities.push_back(preferredVelocity);
 
-        const float radius = implementation_->simulator.getAgentRadius(index);
-        const float maximumSpeed = implementation_->simulator.getAgentMaxSpeed(index);
-        const float desiredClearance =
-            radius + boundaryPadding + maximumSpeed * implementation_->timeStep;
+        const float radius = state->simulator.getAgentRadius(index);
+        const float maximumSpeed = state->simulator.getAgentMaxSpeed(index);
+        const float desiredClearance = radius + boundaryPadding + maximumSpeed * state->timeStep;
         const auto coordinate = navigationVolume.worldToVoxel(agentPosition);
         if (!coordinate || desiredClearance <= 0.0F)
             continue;
@@ -248,17 +250,16 @@ bool LocalAvoidanceSystem::step(const Volume& navigationVolume, float boundaryPa
         correctedPreference += gradient * (maximumSpeed * pressure);
         if (correctedPreference.lengthSquared() > maximumSpeed * maximumSpeed)
             correctedPreference = correctedPreference.normalized() * maximumSpeed;
-        implementation_->simulator.setAgentPrefVelocity(index, convert(correctedPreference));
+        state->simulator.setAgentPrefVelocity(index, convert(correctedPreference));
     }
-    static_cast<void>(implementation_->simulator.doStep());
+    static_cast<void>(state->simulator.doStep());
 
     for (std::size_t index = 0; index < agentCount(); ++index)
-        implementation_->simulator.setAgentPrefVelocity(
-            index, convert(originalPreferredVelocities[index]));
+        state->simulator.setAgentPrefVelocity(index, convert(originalPreferredVelocities[index]));
 
     for (std::size_t index = 0; index < agentCount(); ++index) {
-        const Vec3 candidate = convert(implementation_->simulator.getAgentPosition(index));
-        const float radius = implementation_->simulator.getAgentRadius(index) + boundaryPadding;
+        const Vec3 candidate = convert(state->simulator.getAgentPosition(index));
+        const float radius = state->simulator.getAgentRadius(index) + boundaryPadding;
         const auto targetVoxel = navigationVolume.worldToVoxel(candidate);
         const bool targetValid = targetVoxel && navigationVolume.traversable(*targetVoxel, radius);
         const RaycastHit hit =
@@ -278,9 +279,9 @@ bool LocalAvoidanceSystem::step(const Volume& navigationVolume, float boundaryPa
                 && !slideHit.blocked)
                 corrected = slideTarget;
         }
-        implementation_->simulator.setAgentPosition(index, convert(corrected));
-        implementation_->simulator.setAgentVelocity(
-            index, convert((corrected - previous[index]) / implementation_->timeStep));
+        state->simulator.setAgentPosition(index, convert(corrected));
+        state->simulator.setAgentVelocity(index,
+                                          convert((corrected - previous[index]) / state->timeStep));
     }
     return true;
 }

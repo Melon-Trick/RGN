@@ -28,7 +28,10 @@ NavigationDrivenSchedule NavigationService::Implementation::forecastDrivenPlayba
     const auto plan = copy->motionPlan(handle);
     if (!plan)
         return {};
-    copy->implementation_->resolve(handle)->controller.braking(settings.braking);
+    auto* agent = copy->implementation_->resolve(handle);
+    if (!agent)
+        return {};
+    agent->controller.braking(settings.braking);
     auto forecast = initial;
     std::vector<TrajectoryConstraintStamp> provenance;
     auto result = motion_detail::rolloutDriven(

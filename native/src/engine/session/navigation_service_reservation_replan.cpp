@@ -67,12 +67,12 @@ ServicePlanning::replanReservations(NavigationService& service,
              observed = request.observation.observed,
              predict = request.observation.actionPrediction,
              dynamics = request.observation.dynamics,
-             stamps](const NavigationMotionScheduleSettings& settings) {
+             stamps](const NavigationMotionScheduleSettings& preview) {
                 return dynamics ? NavigationService::Implementation::forecastDrivenPlayback(
-                                      playback, handle, *dynamics, settings, stamps.get())
+                                      playback, handle, *dynamics, preview, stamps.get())
                                       .schedule
                                 : NavigationService::Implementation::forecastPlayback(
-                                      playback, handle, observed, settings, predict, stamps.get());
+                                      playback, handle, observed, preview, predict, stamps.get());
             },
             true};
         forecast.score = [stamps,

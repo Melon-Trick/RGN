@@ -16,7 +16,7 @@ struct CbsRouteSupportNormalization {
         if (!reduced.first || !reduced.second)
             return CbsRouteNormalizationStatus::infeasible;
         bool changed = false;
-        for (const auto [agent, mask] :
+        for (const auto& [agent, mask] :
              std::array{std::pair{a, reduced.first}, std::pair{b, reduced.second}}) {
             if (mask == node.constraints.routes[agent])
                 continue;

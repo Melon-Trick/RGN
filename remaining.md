@@ -459,6 +459,11 @@ Git conserve les anciens états. Ne pas convertir les cases en taux de maturité
 
 ## Éditeur de bureau — EDIT-001
 
+- [x] Restaurer la compilation desktop GCC13 x86_64 Release utilisée par
+  `tools/editor/run.ps1` et vérifier le vrai lancement/capture ; aucun warning
+  désactivé. Coordination35/Java/publication, incrémental22 et CBS/Recast18
+  passent ; neuf unités natives strictes. [Preuves](test/benchmarks/reports/studio-gcc-launch-20261005/README.md).
+
 - [x] Conserver le témoin natif de conflit catalogue dans l'admission Studio
   pour essayer les affectations autorisées ; régression rouge avant, quatre cas
   Ground/Volume aller/retour verts après. Douze scènes sur quatre terrains et

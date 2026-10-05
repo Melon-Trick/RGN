@@ -168,6 +168,16 @@ trous, étages voisins et corps positifs jusqu'à Engine/C/Java.
 <a id="edit-001"></a>
 ## EDIT-001 — Studio et parité physique
 
+Le lancement Windows par `tools/editor/run.ps1` est restauré sur GCC13
+MinGW x86_64 Release : copies, masquages, invariants nullable explicites et
+tri lexicographique du tableau de six sommets corrigés sans warning désactivé.
+Build desktop/capture inspectée, coordination35/Java/publication, incrémental22
+et CBS/Recast18 passent ; neuf unités natives strictes. Le refus d’import
+avec un acteur non admis est distinct et encore à corriger. Aucune qualification
+globale GCC/SRP/CPU ; formation42, récupération49, évitement Volume36 et
+build de graphe60 restent à séparer sous ARCH-001/PLAN-001.
+[Build, refus conservés et limites](test/benchmarks/reports/studio-gcc-launch-20261005/README.md).
+
 GUI et headless partagent le runner. Import/build sont asynchrones ; annuler
 la publication n'interrompt pas encore tout calcul natif de construction.
 Restent copie des gros documents, deux builds du detail mesh du port, picking,
@@ -297,6 +307,11 @@ zones superposées/restrictions. Ajouter un enum ou renommer ne ferme pas ce tic
 
 <a id="lint-002"></a>
 ## LINT-002 — Analyse statique globale à requalifier
+
+Le build desktop GCC13 du launcher est restauré sans désactiver les warnings ;
+neuf unités natives passent Clang-tidy strict. Les méthodes héritées complexes
+restent sous ARCH-001/PLAN-001, sans nouveau scan global certifié.
+[Preuves](test/benchmarks/reports/studio-gcc-launch-20261005/README.md).
 
 Les qualifications de types Java sont déplacées dans les imports (33 usages
 dans quatre fichiers, dont un corps de méthode). Règle obligatoire et garde

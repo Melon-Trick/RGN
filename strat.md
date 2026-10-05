@@ -1,11 +1,18 @@
 # Stratégie et décisions de développement
 
-Consolidation du **4 octobre 2026**. Ce document porte les décisions et objectifs,
+Consolidation du **5 octobre 2026**. Ce document porte les décisions et objectifs,
 pas un journal de livraison. [tickets.md](tickets.md) est l'état courant,
 [remaining.md](remaining.md) les actions, [debt.md](debt.md) les diagnostics.
 [Passation et commandes](docs/HANDOFF.md).
 
 ## Ordre d'exécution actuel
+
+Le launcher Studio doit produire son exécutable avec les warnings stricts du
+toolchain configuré. Les invariants d’accès emprunté sont explicites, la
+publication reste sur le propriétaire et les clés du graphe conservent leur
+ordre canonique. Les contrats publics et stratégies natives restent partagés ;
+la restauration Windows ne démontre pas SRP globale ni performance.
+[Qualification bornée](test/benchmarks/reports/studio-gcc-launch-20261005/README.md).
 
 La demande du 2 octobre place la migration des identités vers RGN avant la
 reprise de PLAN-001. Elle porte sur les contrats et tous leurs consommateurs,

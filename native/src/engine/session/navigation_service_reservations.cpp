@@ -166,6 +166,11 @@ NavigationReservationRecovery NavigationService::recoverReservations(
     // the rejected frame was rolled back; no route or physical observation is fabricated here.
     for (const auto& observation : observations) {
         auto* agent = implementation_->resolve(observation.agent);
+        if (!agent) {
+            result.status = PathStatus::staleVolume;
+            result.conflict.status = ReservationStatus::stale;
+            return result;
+        }
         if (agent->reservationRecoverable) {
             agent->state = NavigationServiceState::followingPath;
             agent->pathStatus = agent->route.query.status;
