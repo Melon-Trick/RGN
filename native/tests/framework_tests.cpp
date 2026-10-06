@@ -32,6 +32,7 @@
 #include "framework_integral_order_fixture.h"
 #include "framework_word_storage_fixture.h"
 #include "linear_assignment_fixture.h"
+#include "triangle_free_cycle_fixture.h"
 #include "unsigned_word_pair_fixture.h"
 
 namespace {
@@ -219,6 +220,7 @@ int main() {
     try {
         framework_test::linear_assignment::verify();
         assignment_cycle_test::verify();
+        framework_test::triangle_free_cycle::verify();
         memoryContracts();
         rgn_test::word_storage::verify();
         framework_test::unsigned_word_pair::verify();

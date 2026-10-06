@@ -75,6 +75,7 @@
 #include "cbs_search_memory_fixture.h"
 #include "cbs_time_domain_fixture.h"
 #include "cbs_trajectory_capture_fixture.h"
+#include "cbs_triangle_free_cycle_fixture.h"
 #include "rgn/motion/control/navigation_reservation_catalog.h"
 #include "rgn/motion/control/navigation_reservation_recovery.h"
 #include "rgn/motion/control/reservation_candidate_view.h"
@@ -417,6 +418,7 @@ int main() {
         static_cast<void>(cbs_test::greedy_group_loss::verify());
         cbs_test::pair_work_eligibility::verify();
         cbs_test::assignment_bound_refinement::verify();
+        cbs_test::triangle_free_cycle::verify();
         cbs_test::assignment_bound_protocol::verify();
         cbs_test::refinement_composition::verify();
         cbs_test::pair_retained_identity::verify();
