@@ -69,6 +69,7 @@
 #include "cbs_pair_work_eligibility_fixture.h"
 #include "cbs_relative_band_fixture.h"
 #include "cbs_relative_cache_sparse_fixture.h"
+#include "cbs_relative_slot_contract_fixture.h"
 #include "cbs_relative_time_admission_fixture.h"
 #include "cbs_retained_capacity_fixture.h"
 #include "cbs_route_mask_storage_fixture.h"
@@ -370,6 +371,7 @@ int main() {
         forecastIdentity();
         cbs_test::relative_band::verify();
         cbs_test::relative_cache_sparse::verify();
+        relative_contract_test::verify();
         cbs_test::constraint_no_clone::verify();
         cbs_test::constraint_no_clone::matrix<ReservationBoundedInt8DifferenceBoundsLayout>();
         cbs_test::byte_admission::verify();

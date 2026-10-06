@@ -89,12 +89,20 @@ Ce nombre est une possibilité diagnostique optimiste, pas un gain exploitable
 dans un cache borné. Les bandes observées viennent des splits temporels ;
 les certificats radiaux du matcher ne sont pas assimilés à ces intervalles.
 
+Le [contrat de sélection relative](../test/benchmarks/reports/cbs-relative-slot-contract-20261006/README.md)
+est qualifié et intégré avec la stratégie directe d'origine. Le prototype à
+deux slots fait progresser les préfixes24 (+45/+21/+54 états) sans les résoudre,
+et économise2726/71 contrôles sur les12 ; son pic PMR augmente de37008/17704/
+35504 octets. Le pool est constant, mais le frontier retient plus d'états.
+Ce prototype reste refusé. Les champs de production directe sont exacts,
+les anciens consommateurs, C/Java/Studio et comparatifs contrôlés passent.
+
 Les prochaines expériences sont ordonnées ainsi :
 
-1. Mesurer une rétention du cache relatif à capacité constante, derrière un
-   contrat de sélection. Garder les identités, les consultations de payload
-   facturées, l'oracle physique et la mémoire ; déterminer si les évictions
-   causent réellement des requêtes répétées et conserver les anciens contrats.
+1. Réduire sans perte les clés privées relatives à capacité constante. Garder
+   le hash de l'identité complète, tous les bits temporels, les lectures payées
+   et un fallback hors domaine d'encodage. Séparer le gain de stockage de la
+   sélection à deux slots pour mesurer leurs effets et les pics de recherche.
 2. Certifier les bandes communes aux groupes de routes dont le coût justifie
    une partition. Une bande valable pour toutes les routes doit accompagner
    une propagation qui conserve les choix de routes et toutes les feuilles
@@ -105,5 +113,9 @@ Les prochaines expériences sont ordonnées ainsi :
    C++/C/Java/Studio et tests partagés. Aucune substitution silencieuse du
    mode exact et aucune vitesse publiée transférée au modèle RGN.
 
+Les références WDG et EECBS ont été relues le6 octobre : le coût de leurs
+heuristiques doit être amorti et le choix de file EECBS change la garantie
+publique. Les trajectoires physiques, catalogues et budgets RGN conservent
+leurs contrats. Aucun solver externe ni CPU du prototype deux slots mesuré.
 Les huit refus24, Ground/modèles mixtes, GPU et la revue architecturale globale
 restent ouverts. Les campagnes finies conservent leurs configurations et limites.
