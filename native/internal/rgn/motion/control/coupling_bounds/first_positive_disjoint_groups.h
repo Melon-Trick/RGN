@@ -1,4 +1,5 @@
 #pragma once
+#include <rgn/motion/control/pair_matching/physical_pair_work.h>
 #include <rgn/motion/control/reservation_disjoint_group_contract.h>
 #include <rgn/planning/core/query_failure.h>
 
@@ -10,17 +11,19 @@ struct CbsFirstPositiveDisjointGroups {
               class Node,
               CbsMatchingPairOracle Oracle,
               class Selector,
-              CbsDisjointGroupObjective Accumulator>
+              CbsDisjointGroupObjective Accumulator,
+              CbsPairWorkEligibility<Context, Node> Eligibility = CbsPhysicalPairWorkEligibility>
     CbsPairMatchingResult operator()(Context& context,
                                      Node& node,
                                      const Oracle& certificate,
                                      const Selector& select,
-                                     Accumulator& sum) const {
+                                     Accumulator& sum,
+                                     const Eligibility& eligible = {}) const {
         std::pmr::vector<bool> used(context.count, false, context.memory);
         for (std::size_t a = 0; a < context.count; ++a) {
             if (used[a])
                 continue;
-            const auto choice = firstGroup(context, node, certificate, select, used, a);
+            const auto choice = firstGroup(context, node, certificate, select, used, a, eligible);
             if (choice.state == CbsGroupSelectionState::infeasible)
                 return {std::nullopt, choice.normalized};
             if (choice.state == CbsGroupSelectionState::normalized)
@@ -38,19 +41,20 @@ struct CbsFirstPositiveDisjointGroups {
     }
 
 private:
-    template <class Context, class Node, class Oracle, class Selector>
+    template <class Context, class Node, class Oracle, class Selector, class Eligibility>
     static CbsGroupSelection firstGroup(Context& context,
                                         Node& node,
                                         const Oracle& certificate,
                                         const Selector& select,
                                         std::pmr::vector<bool>& used,
-                                        std::size_t a) {
+                                        std::size_t a,
+                                        const Eligibility& eligible) {
         const auto occupied = [&](std::size_t agent) { return bool(used[agent]); };
         static_assert(
             CbsDisjointGroupSelection<Selector, Context, Node, Oracle, decltype(occupied)>);
         for (std::size_t b = a + 1; b < context.count; ++b) {
             context.expand();
-            if (used[b] || !context.conflict(a, node.options[a], b, node.options[b]))
+            if (used[b] || !eligible(context, node, a, b))
                 continue;
             const double current =
                 context.cost(a, node.options[a]) + context.cost(b, node.options[b]);

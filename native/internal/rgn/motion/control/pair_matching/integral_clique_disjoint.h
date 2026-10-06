@@ -9,11 +9,17 @@ class CbsIntegralCliqueDisjointMatching {
 public:
     explicit CbsIntegralCliqueDisjointMatching(framework_detail::ExactDyadicSumCertificate proof)
         : proof_(proof) {}
-    template <class Context, class Node, CbsRetainedMatchingPairOracle Oracle>
-    CbsPairMatchingResult operator()(Context& context, Node& node, const Oracle& oracle) const {
+    template <class Context,
+              class Node,
+              CbsRetainedMatchingPairOracle Oracle,
+              CbsPairWorkEligibility<Context, Node> Eligibility = CbsPhysicalPairWorkEligibility>
+    CbsPairMatchingResult operator()(Context& context,
+                                     Node& node,
+                                     const Oracle& oracle,
+                                     const Eligibility& eligible = {}) const {
         CbsNativeGroupObjectiveSum sum(node.cost);
         return CbsFirstPositiveDisjointGroups{}(
-            context, node, oracle, CbsFirstImprovingIntegralCliqueGroup(proof_), sum);
+            context, node, oracle, CbsFirstImprovingIntegralCliqueGroup(proof_), sum, eligible);
     }
 
 private:

@@ -59,6 +59,7 @@
 #include "cbs_pair_positive_observation_fixture.h"
 #include "cbs_pair_retained_identity_fixture.h"
 #include "cbs_pair_slot_fixture.h"
+#include "cbs_pair_work_eligibility_fixture.h"
 #include "cbs_relative_band_fixture.h"
 #include "cbs_relative_cache_sparse_fixture.h"
 #include "cbs_relative_time_admission_fixture.h"
@@ -411,6 +412,7 @@ int main() {
         cbs_test::pair_metadata::verify();
         cbs_test::pair_positive_observation::verify();
         static_cast<void>(cbs_test::greedy_group_loss::verify());
+        cbs_test::pair_work_eligibility::verify();
         cbs_test::pair_retained_identity::verify();
         cbs_test::pair_cycle_retention::verify();
         cbs_test::inheritedLowerBoundContract();
