@@ -50,6 +50,7 @@
 #include "cbs_pair_contact_fixture.h"
 #include "cbs_pair_cost_bound_fixture.h"
 #include "cbs_pair_escape_fixture.h"
+#include "cbs_pair_history_extent_fixture.h"
 #include "cbs_pair_matching_fixture.h"
 #include "cbs_pair_metadata_fixture.h"
 #include "cbs_pair_minimum_fixture.h"
@@ -412,6 +413,7 @@ int main() {
         cbs_test::admitted_pair_history::verify();
         cbs_test::integral_clique_transitions::verify();
         cbs_test::node_retention::verify();
+        cbs_test::pair_history_extent::verify();
         cbs_test::selectionCertificates();
         cbs_test::conflictSelection();
         cbs_test::timeDomainAdmission();

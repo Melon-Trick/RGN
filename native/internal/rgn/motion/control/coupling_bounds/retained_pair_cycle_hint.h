@@ -20,6 +20,8 @@ class CbsWordPairCycleHint {
     static constexpr std::size_t actors = std::numeric_limits<std::uint64_t>::digits;
     static constexpr std::size_t graphWords = 2 * actors;
     static constexpr std::size_t keyWords = 12, recordWords = keyWords + 1;
+    static_assert(Extent::minimumRecords
+                  <= (std::numeric_limits<std::size_t>::max() - graphWords) / recordWords);
     Source source_;
     template <class View>
     static std::uint64_t read64(const View& view, std::size_t start) noexcept {
@@ -44,7 +46,7 @@ class CbsWordPairCycleHint {
         const auto words = source_();
         const auto count = Extent{}(words.size(), graphWords, recordWords);
         using Result = decltype(words.prefix(0));
-        if (!count || words.size() < graphWords
+        if (count < Extent::minimumRecords || words.size() < graphWords
             || count > (words.size() - graphWords) / recordWords)
             return Result{};
         return words.prefix(graphWords + count * recordWords);

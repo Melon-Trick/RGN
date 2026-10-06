@@ -8,10 +8,15 @@ namespace rgn::coordination_detail {
 // Result <= (total-prefix)/record when total>=prefix and record>0; no allocation,
 // host, work or ownership. The query owner keeps this extent stable after first
 // ordinary paid admission. A selected layout never truncates identity fields.
+// minimumRecords is a positive constant size_t defining the smallest supported
+// extent. Nonzero results contain at least this many complete records.
 template <class Policy>
 concept CbsPairHistoryExtent =
     std::is_empty_v<Policy> && std::default_initializable<Policy>
     && requires(const Policy& policy, std::size_t total, std::size_t prefix, std::size_t record) {
+           requires std::same_as<std::remove_cv_t<decltype(Policy::minimumRecords)>, std::size_t>;
+           typename std::integral_constant<std::size_t, Policy::minimumRecords>;
+           requires(Policy::minimumRecords > 0);
            { policy(total, prefix, record) } noexcept -> std::same_as<std::size_t>;
        };
 } // namespace rgn::coordination_detail
