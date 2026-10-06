@@ -22,7 +22,9 @@
 #include <stdexcept>
 #include <vector>
 
+#include "assignment_bound_protocol_fixture.h"
 #include "cbs_admitted_pair_history_fixture.h"
+#include "cbs_assignment_bound_refinement_fixture.h"
 #include "cbs_byte_admission_fixture.h"
 #include "cbs_cache_key_layout_fixture.h"
 #include "cbs_canonical_objective_fixture.h"
@@ -44,6 +46,7 @@
 #include "cbs_integral_clique_floor_fixture.h"
 #include "cbs_integral_clique_matching_fixture.h"
 #include "cbs_integral_clique_transitions_fixture.h"
+#include "cbs_matching_refinement_composition_fixture.h"
 #include "cbs_node_retention_fixture.h"
 #include "cbs_occupancy_fixture.h"
 #include "cbs_output_admission_fixture.h"
@@ -413,6 +416,9 @@ int main() {
         cbs_test::pair_positive_observation::verify();
         static_cast<void>(cbs_test::greedy_group_loss::verify());
         cbs_test::pair_work_eligibility::verify();
+        cbs_test::assignment_bound_refinement::verify();
+        cbs_test::assignment_bound_protocol::verify();
+        cbs_test::refinement_composition::verify();
         cbs_test::pair_retained_identity::verify();
         cbs_test::pair_cycle_retention::verify();
         cbs_test::inheritedLowerBoundContract();

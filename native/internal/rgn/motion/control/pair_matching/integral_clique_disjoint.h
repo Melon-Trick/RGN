@@ -22,6 +22,10 @@ public:
             context, node, oracle, CbsFirstImprovingIntegralCliqueGroup(proof_), sum, eligible);
     }
 
+    framework_detail::ExactDyadicSumCertificate completeObjectiveProof() const noexcept {
+        return proof_;
+    }
+
 private:
     framework_detail::ExactDyadicSumCertificate proof_;
 };

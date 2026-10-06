@@ -2,6 +2,7 @@
 #include <rgn/framework/ordering/integral_sequence.h>
 #include <rgn/motion/control/cbs/complete_route_support.h>
 #include <rgn/motion/control/cbs/difference_bounds_layout.h>
+#include <rgn/motion/control/cbs/matching_refinement.h>
 #include <rgn/motion/control/cbs/pair_history_storage.h>
 #include <rgn/motion/control/cbs/pair_matching.h>
 #include <rgn/motion/control/cbs/retained_complete_pair_minimum.h>
@@ -12,6 +13,7 @@
 #include <rgn/motion/control/reservation_delay_bands.h>
 #include <rgn/motion/control/reservation_difference_constraint_contract.h>
 #include <rgn/motion/control/reservation_forecast_identity.h>
+#include <rgn/motion/control/reservation_matching_objective_proof_contract.h>
 #include <rgn/motion/control/reservation_pair_cost_bounds.h>
 #include <rgn/motion/control/reservation_route_mask_storage_contract.h>
 
@@ -31,7 +33,9 @@ template <ReservationDifferenceBoundsReadableLayout Layout = CbsDefaultDifferenc
           class Matching = CbsDefaultPairMatching,
           ReservationRouteMaskStorage RouteMasks = CbsDefaultRouteMaskStorage,
           CbsPairMetadataOwner CacheStorage = CbsPairEstimateSlots,
-          class HintFactory = CbsWordPairHistoryFactory>
+          class HintFactory = CbsWordPairHistoryFactory,
+          class Refinement = CbsDefaultMatchingRefinement,
+          class RefinementEligibility = CbsDefaultMatchingRefinementEligibility>
 class ReservationCbsRelativeStorageDomain {
     static_assert(CbsPairHistoryFactory<HintFactory, CacheStorage>);
     using Hints = decltype(HintFactory{}(std::declval<CacheStorage&>()));
@@ -64,9 +68,12 @@ public:
     ReservationCbsRelativeStorageDomain(motion_detail::ReservationCandidateView agents,
                                         std::size_t maximum,
                                         std::pmr::memory_resource* memory,
-                                        Matching matching = {})
+                                        Matching matching = {},
+                                        Refinement refinement = {},
+                                        RefinementEligibility eligibility = {})
         : agents_(agents), bands_(agents.size(), maximum, memory), pairCosts_(maximum, memory),
-          matching_(matching), hints_(HintFactory{}(pairCosts_.cacheSlots())) {}
+          matching_(matching), hints_(HintFactory{}(pairCosts_.cacheSlots())),
+          refinement_(std::move(refinement)), refinementEligibility_(std::move(eligibility)) {}
     // Only unadmitted mutable nodes are normalized. Each pass strictly removes
     // routes; recompute the matching from the new unary objective before reuse.
     template <class Context>
@@ -201,7 +208,40 @@ private:
         };
         const CbsRetainedMatchingPairAdapter adapter(certificate, retained, hint);
         static_assert(CbsPairMatchingPolicy<Matching, Context, Node, decltype(adapter)>);
-        const auto result = matching_(context, node, adapter);
+        const auto query = [&](std::size_t a, std::size_t b) noexcept {
+            return pairQuery(node, a, b, false);
+        };
+        bool opportunity = false;
+        if (!propagated) {
+            const CbsPairMetadataSource source(pairCosts_.cacheSlots());
+            if constexpr (CbsPairCachedHistorySource<decltype(source)>
+                          && CbsMatchingObjectiveProofProvider<Matching>) {
+                static_assert(CbsMatchingRefinementEligibility<RefinementEligibility,
+                                                               decltype(source),
+                                                               decltype(hints_),
+                                                               decltype(query)>);
+                opportunity = refinementEligibility_(source, hints_, query, context.count);
+            }
+        }
+        auto result = matching_(context, node, adapter);
+        if (!propagated) {
+            static_assert(
+                CbsMatchingRefinement<Refinement,
+                                      Matching,
+                                      Context,
+                                      Node,
+                                      std::remove_reference_t<decltype(pairCosts_.cacheSlots())>,
+                                      decltype(query),
+                                      decltype(retained)>);
+            result = refinement_(matching_,
+                                 opportunity,
+                                 result,
+                                 context,
+                                 node,
+                                 pairCosts_.cacheSlots(),
+                                 query,
+                                 retained);
+        }
         changed = result.normalized;
         return result.lowerBound;
     }
@@ -289,6 +329,8 @@ private:
     ReservationPairCostBoundStorage<CacheStorage> pairCosts_;
     [[no_unique_address]] Matching matching_;
     Hints hints_;
+    [[no_unique_address]] Refinement refinement_;
+    [[no_unique_address]] RefinementEligibility refinementEligibility_;
 };
 using ReservationCbsRelativeDomain = ReservationCbsRelativeStorageDomain<>;
 } // namespace rgn::coordination_detail
