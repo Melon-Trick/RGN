@@ -12,7 +12,7 @@ toolchain configuré. Les invariants d’accès emprunté sont explicites, la
 publication reste sur le propriétaire et les clés du graphe conservent leur
 ordre canonique. Les contrats publics et stratégies natives restent partagés ;
 la restauration Windows ne démontre pas SRP globale ni performance.
-[Qualification bornée](test/benchmarks/reports/studio-gcc-launch-20261005/README.md).
+[Qualification bornée](test/benchmarks/reports/studio-gcc-launch-20261005/README.md). Deux refus GCC historiques des fixtures CBS corrigés (copie de boucle et masquage du membre mémoire), rouge/vert conservé, trois layouts et capacité3, CTest de domaine et launcher3/captures inspectées ; seuils inchangés. [Preuve GCC actuelle](test/benchmarks/reports/cbs-fixture-portability-20261006/README.md).
 
 `IScenePreparer` distingue erreur globale et refus d’acteur du rapport courant.
 Un import valide reste éditable ; pas de prévision initiale sur rapport échoué

@@ -59,7 +59,7 @@ template <class Base>
 struct CloneGate : Base {
     Memory& storage;
     std::size_t clones{};
-    CloneGate(Base base, Memory& memory) : Base(std::move(base)), storage(memory) {}
+    CloneGate(Base base, Memory& resource) : Base(std::move(base)), storage(resource) {}
     template <class Node>
     auto clone(const Node& node) {
         ++clones;

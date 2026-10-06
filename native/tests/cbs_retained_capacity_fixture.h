@@ -76,7 +76,7 @@ inline void retainedCapacityRefusal() {
     std::map<std::uint64_t, CapacityOccupant> reservations;
     reservations[13].points.resize(2);
     reservations[17].points.resize(3);
-    for (const auto [maximumAgents, maximumPoints] :
+    for (const auto& [maximumAgents, maximumPoints] :
          {std::pair{1U, 10U}, std::pair{4U, 4U}, std::pair{3U, 10U}}) {
         RetainedMemoryBudget budget(128);
         foundation_detail::BudgetMemoryResource memory(budget);

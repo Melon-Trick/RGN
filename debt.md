@@ -319,7 +319,7 @@ zones superposées/restrictions. Ajouter un enum ou renommer ne ferme pas ce tic
 Le build desktop GCC13 du launcher est restauré sans désactiver les warnings ;
 neuf unités natives passent Clang-tidy strict. Les méthodes héritées complexes
 restent sous ARCH-001/PLAN-001, sans nouveau scan global certifié.
-[Preuves](test/benchmarks/reports/studio-gcc-launch-20261005/README.md).
+[Preuves](test/benchmarks/reports/studio-gcc-launch-20261005/README.md). Deux refus GCC historiques des fixtures CBS corrigés (copie de boucle et masquage du membre mémoire), rouge/vert conservé, trois layouts et capacité3, CTest de domaine et launcher3/captures inspectées ; seuils inchangés. [Preuve GCC actuelle](test/benchmarks/reports/cbs-fixture-portability-20261006/README.md).
 
 Les qualifications de types Java sont déplacées dans les imports (33 usages
 dans quatre fichiers, dont un corps de méthode). Règle obligatoire et garde
