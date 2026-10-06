@@ -1,7 +1,7 @@
 # CBS : diagnostic et choix des prochaines expériences
 
 État du **6 octobre 2026**, PLAN-001 / ARCH-001. Sources consultées le même
-jour ; mesures sur les sources natives de `ac8a0b86`, identiques au lot
+jour ; mesures sur les sources natives de `bdb0791c`, identiques au lot
 `35cd5573`. Les cinq scènes ci-dessous ne remplacent pas les huit grands cas
 suivis ni une campagne globale. [Preuves et replays](../test/benchmarks/reports/cbs-cover-diagnosis-20261006/README.md).
 
@@ -75,21 +75,35 @@ arrivent à nouveau, mais restent plus coûteux que la production (+134 660 et
 +1 992 contrôles), avec+3 752 octets PMR au retour. Les trois24 restent au
 quota. **Le prototype reste refusé et hors du comportement de main.**
 
+Le [réemploi canonique et le profil des intervalles](../test/benchmarks/reports/cbs-canonical-reuse-20261006/README.md)
+ont maintenant été mesurés. Les deux buffers et le snapshot privés sont
+supprimés, mais l'essai reste plus coûteux : +140499 contrôles à l'aller12,
++2281 au retour12 et +296 octets PMR au retour. Les trois24 restent au quota.
+Les21 anciens consommateurs passent ; aucun changement comportemental activé.
+
+Le profil des bandes conserve exactement tous les champs non temporels de
+production. Il observe279/23/140/68/129 partitions ambiguës sur ces cinq scènes.
+Les bandes déjà calculées couvrent intégralement seulement deux partitions,
+dans le repère transformé, même avec tout l'historique conservé hors moteur.
+Ce nombre est une possibilité diagnostique optimiste, pas un gain exploitable
+dans un cache borné. Les bandes observées viennent des splits temporels ;
+les certificats radiaux du matcher ne sont pas assimilés à ces intervalles.
+
 Les prochaines expériences sont ordonnées ainsi :
 
-1. Réutiliser les minima du stockage canonique déjà admis, sous lectures payées,
-   pour supprimer les deux buffers privés et comparer le coût froid et retenu.
-   Garder le filtre comme stratégie indépendante seulement s'il reste utile.
-2. Mesurer les incompatibilités récurrentes entre ensembles de routes et leurs
-   bandes temporelles. Avant tout regroupement inspiré de CCBS+DK, prouver un
-   intervalle commun certifié et une partition exhaustive ; utiliser les
-   oracles/kernels existants, jamais un second moteur physique.
-3. Évaluer séparément une recherche à sous-optimalité bornée inspirée d'EECBS,
-   avec contrat d'objectif, identité/configuration publique, ordonnancement,
-   contrôle des ressources et parité. Comparer à garantie égale, sans relâcher
-   les quotas du CBS exact pour annoncer une réussite.
+1. Mesurer une rétention du cache relatif à capacité constante, derrière un
+   contrat de sélection. Garder les identités, les consultations de payload
+   facturées, l'oracle physique et la mémoire ; déterminer si les évictions
+   causent réellement des requêtes répétées et conserver les anciens contrats.
+2. Certifier les bandes communes aux groupes de routes dont le coût justifie
+   une partition. Une bande valable pour toutes les routes doit accompagner
+   une propagation qui conserve les choix de routes et toutes les feuilles
+   faisables. Les paires non observées restent inconnues ; mesurer ce coût
+   supplémentaire avant toute activation.
+3. Garder EECBS comme famille distincte si un mode à sous-optimalité bornée
+   est développé : facteur et capacités publics, oracle final physique,
+   C++/C/Java/Studio et tests partagés. Aucune substitution silencieuse du
+   mode exact et aucune vitesse publiée transférée au modèle RGN.
 
-Chaque changement conserve les anciens contrats CBS/Recast, mondes édités,
-deux sens, variantes de corps/ordre/repère, budgets et métriques. Les campagnes
-de timing restent distinctes de cette observation instrumentée. ARCH-001 et
-PLAN-001 restent ouverts ; aucune conformité ou progression universelle.
+Les huit refus24, Ground/modèles mixtes, GPU et la revue architecturale globale
+restent ouverts. Les campagnes finies conservent leurs configurations et limites.

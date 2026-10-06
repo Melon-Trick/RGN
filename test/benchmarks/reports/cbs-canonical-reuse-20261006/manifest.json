@@ -1,0 +1,1165 @@
+{
+  "archive_sha256": "c622e40e273103e7a93f9eec61bb0896533e6a46553d2b41817e4ce68b20159c",
+  "entries": {
+    "rgn-cbs-canonical-reuse-20261006/build.json": {
+      "bytes": 203973,
+      "sha256": "f99999e29079da779e9cd08d45c442e776338a4edaafe07449170e789d7d9e46"
+    },
+    "rgn-cbs-canonical-reuse-20261006/candidate/native/internal/rgn/framework/math/integral_greedy_cover.h": {
+      "bytes": 1987,
+      "sha256": "4dc3f3b483d3fdbe5c4739e39e47fae8fc1b329f8d0daafb6ab05f89172f91a1"
+    },
+    "rgn-cbs-canonical-reuse-20261006/candidate/native/internal/rgn/motion/control/cbs/canonical_inherited_domain.h": {
+      "bytes": 2559,
+      "sha256": "ba774fcc70ca60d379961128a91f42b4dd9926f7274ac8dd4d0b54d2d859ecc0"
+    },
+    "rgn-cbs-canonical-reuse-20261006/candidate/native/internal/rgn/motion/control/cbs/canonical_inherited_search.h": {
+      "bytes": 2422,
+      "sha256": "fc86007cd4de54cbb01ca6d5925364c658e9bd1bae0f356182944112b6b65fb7"
+    },
+    "rgn-cbs-canonical-reuse-20261006/candidate/native/internal/rgn/motion/control/cbs/canonical_minimum_contract.h": {
+      "bytes": 1827,
+      "sha256": "bc71fc6d4560f1181b20ee4f9cf5eab3b56b6f3a19e5538f045ca622e22bbbca"
+    },
+    "rgn-cbs-canonical-reuse-20261006/candidate/native/internal/rgn/motion/control/cbs/canonical_minimum_decoder.h": {
+      "bytes": 2258,
+      "sha256": "9e16bf32970f3cf28721658940cea5cdd9d7797dd2538ed599413dd60f9ff31b"
+    },
+    "rgn-cbs-canonical-reuse-20261006/candidate/native/internal/rgn/motion/control/cbs/canonical_minimum_indices.h": {
+      "bytes": 3021,
+      "sha256": "77b82f49d367edc90484087b5355ed536122a2ae0a6eb3612124ba8fc3ebc811"
+    },
+    "rgn-cbs-canonical-reuse-20261006/candidate/native/internal/rgn/motion/control/cbs/canonical_minimum_observer.h": {
+      "bytes": 1359,
+      "sha256": "6ae4d0631d245356bb2a3bed1fb7e0f9c9aaf638b0620e5f4ab2a3277d0554e4"
+    },
+    "rgn-cbs-canonical-reuse-20261006/candidate/native/internal/rgn/motion/control/cbs/canonical_observed_minimum.h": {
+      "bytes": 1317,
+      "sha256": "63b41bae976baf89d5e31135dd66b5f59ad8df321282594b0596dd80b2633c97"
+    },
+    "rgn-cbs-canonical-reuse-20261006/candidate/native/internal/rgn/motion/control/cbs/canonical_reuse_report.h": {
+      "bytes": 1391,
+      "sha256": "203437fd9c545e0f957af2082d55685314be5786de09bbb21d71047f233335c9"
+    },
+    "rgn-cbs-canonical-reuse-20261006/candidate/native/internal/rgn/motion/control/cbs/paid_fold_guard.h": {
+      "bytes": 695,
+      "sha256": "3a428da5bd16a06fa7fbd515865f0d820532f9366a3995499aad4f15ad41bfe1"
+    },
+    "rgn-cbs-canonical-reuse-20261006/candidate/native/internal/rgn/motion/control/cbs/paid_fold_matching.h": {
+      "bytes": 1697,
+      "sha256": "fea63bf5cb7cc657e40a67702b0792f39985e68d740b883fb4b02e694010b28e"
+    },
+    "rgn-cbs-canonical-reuse-20261006/candidate/native/internal/rgn/motion/control/cbs/paid_fold_oracle.h": {
+      "bytes": 1034,
+      "sha256": "e0b82258bf6f9ba0977ff80f53b35ba566214ac036f2d945dcdc644802f99faf"
+    },
+    "rgn-cbs-canonical-reuse-20261006/candidate/native/internal/rgn/motion/control/cbs/paid_fold_refinement.h": {
+      "bytes": 2112,
+      "sha256": "943a875b03637e37e3e5097f307fac4b1706b826727b7c69daaab1cb6b22b57d"
+    },
+    "rgn-cbs-canonical-reuse-20261006/candidate/native/internal/rgn/motion/control/cbs/pair_estimate_slots.h": {
+      "bytes": 10976,
+      "sha256": "a7336c7f46c642906707eb01e02822e53a08848a096a79e49200efc7baced962"
+    },
+    "rgn-cbs-canonical-reuse-20261006/candidate/native/internal/rgn/motion/control/cbs/same_tick_subset_pair_floor.h": {
+      "bytes": 3052,
+      "sha256": "23384bb5021e81ec51f8cd3fde6935b8031f9f3308e58e50b0887c8871f70b86"
+    },
+    "rgn-cbs-canonical-reuse-20261006/candidate/native/internal/rgn/motion/control/coupling_bounds/canonical_inherited_floor.h": {
+      "bytes": 5021,
+      "sha256": "07f55f611b64ede5139be1cf8b49340cab179803e2860cbef1c5b57a3acdefef"
+    },
+    "rgn-cbs-canonical-reuse-20261006/candidate/native/internal/rgn/motion/control/coupling_bounds/feasible_cover_dominance.h": {
+      "bytes": 1467,
+      "sha256": "2b273c836477540dd7e390e3a8568fac4b54dc2acc45d588ca425490b5c70d75"
+    },
+    "rgn-cbs-canonical-reuse-20261006/candidate/native/internal/rgn/motion/control/reservation_graph_dominance_contract.h": {
+      "bytes": 1308,
+      "sha256": "0c773e31753598e58608f59f1c995779f0fc1fab7c0d8197c44e81af43ed63eb"
+    },
+    "rgn-cbs-canonical-reuse-20261006/candidate/native/internal/rgn/motion/control/reservation_paid_fold_observation_contract.h": {
+      "bytes": 1843,
+      "sha256": "b2195109b0e4ea3ad8cbd49b181797aaf733faf8bf93cfb29f3af4ca06ed7c48"
+    },
+    "rgn-cbs-canonical-reuse-20261006/candidate/native/src/motion/control/navigation_cbs_reservations.cpp": {
+      "bytes": 14450,
+      "sha256": "7c9bf95818a319e3fb6ff9aebdcdfbd5ed5291b948846c353830ac13e24cbce3"
+    },
+    "rgn-cbs-canonical-reuse-20261006/candidate-initial-refused/native/internal/rgn/framework/math/integral_greedy_cover.h": {
+      "bytes": 1987,
+      "sha256": "4dc3f3b483d3fdbe5c4739e39e47fae8fc1b329f8d0daafb6ab05f89172f91a1"
+    },
+    "rgn-cbs-canonical-reuse-20261006/candidate-initial-refused/native/internal/rgn/motion/control/cbs/canonical_inherited_domain.h": {
+      "bytes": 2492,
+      "sha256": "6065a60670cf1d2a466564c6dd4b28865d1da1b5b54e51a45414d204ae47b4ab"
+    },
+    "rgn-cbs-canonical-reuse-20261006/candidate-initial-refused/native/internal/rgn/motion/control/cbs/canonical_inherited_search.h": {
+      "bytes": 2422,
+      "sha256": "fc86007cd4de54cbb01ca6d5925364c658e9bd1bae0f356182944112b6b65fb7"
+    },
+    "rgn-cbs-canonical-reuse-20261006/candidate-initial-refused/native/internal/rgn/motion/control/cbs/canonical_minimum_contract.h": {
+      "bytes": 1827,
+      "sha256": "bc71fc6d4560f1181b20ee4f9cf5eab3b56b6f3a19e5538f045ca622e22bbbca"
+    },
+    "rgn-cbs-canonical-reuse-20261006/candidate-initial-refused/native/internal/rgn/motion/control/cbs/canonical_minimum_decoder.h": {
+      "bytes": 2258,
+      "sha256": "9e16bf32970f3cf28721658940cea5cdd9d7797dd2538ed599413dd60f9ff31b"
+    },
+    "rgn-cbs-canonical-reuse-20261006/candidate-initial-refused/native/internal/rgn/motion/control/cbs/canonical_minimum_indices.h": {
+      "bytes": 3021,
+      "sha256": "77b82f49d367edc90484087b5355ed536122a2ae0a6eb3612124ba8fc3ebc811"
+    },
+    "rgn-cbs-canonical-reuse-20261006/candidate-initial-refused/native/internal/rgn/motion/control/cbs/canonical_minimum_observer.h": {
+      "bytes": 1359,
+      "sha256": "6ae4d0631d245356bb2a3bed1fb7e0f9c9aaf638b0620e5f4ab2a3277d0554e4"
+    },
+    "rgn-cbs-canonical-reuse-20261006/candidate-initial-refused/native/internal/rgn/motion/control/cbs/canonical_observed_minimum.h": {
+      "bytes": 1317,
+      "sha256": "63b41bae976baf89d5e31135dd66b5f59ad8df321282594b0596dd80b2633c97"
+    },
+    "rgn-cbs-canonical-reuse-20261006/candidate-initial-refused/native/internal/rgn/motion/control/cbs/canonical_reuse_report.h": {
+      "bytes": 1391,
+      "sha256": "203437fd9c545e0f957af2082d55685314be5786de09bbb21d71047f233335c9"
+    },
+    "rgn-cbs-canonical-reuse-20261006/candidate-initial-refused/native/internal/rgn/motion/control/cbs/paid_fold_guard.h": {
+      "bytes": 695,
+      "sha256": "3a428da5bd16a06fa7fbd515865f0d820532f9366a3995499aad4f15ad41bfe1"
+    },
+    "rgn-cbs-canonical-reuse-20261006/candidate-initial-refused/native/internal/rgn/motion/control/cbs/paid_fold_matching.h": {
+      "bytes": 1697,
+      "sha256": "fea63bf5cb7cc657e40a67702b0792f39985e68d740b883fb4b02e694010b28e"
+    },
+    "rgn-cbs-canonical-reuse-20261006/candidate-initial-refused/native/internal/rgn/motion/control/cbs/paid_fold_oracle.h": {
+      "bytes": 1034,
+      "sha256": "e0b82258bf6f9ba0977ff80f53b35ba566214ac036f2d945dcdc644802f99faf"
+    },
+    "rgn-cbs-canonical-reuse-20261006/candidate-initial-refused/native/internal/rgn/motion/control/cbs/paid_fold_refinement.h": {
+      "bytes": 2112,
+      "sha256": "943a875b03637e37e3e5097f307fac4b1706b826727b7c69daaab1cb6b22b57d"
+    },
+    "rgn-cbs-canonical-reuse-20261006/candidate-initial-refused/native/internal/rgn/motion/control/cbs/pair_estimate_slots.h": {
+      "bytes": 10976,
+      "sha256": "a7336c7f46c642906707eb01e02822e53a08848a096a79e49200efc7baced962"
+    },
+    "rgn-cbs-canonical-reuse-20261006/candidate-initial-refused/native/internal/rgn/motion/control/cbs/same_tick_subset_pair_floor.h": {
+      "bytes": 3052,
+      "sha256": "23384bb5021e81ec51f8cd3fde6935b8031f9f3308e58e50b0887c8871f70b86"
+    },
+    "rgn-cbs-canonical-reuse-20261006/candidate-initial-refused/native/internal/rgn/motion/control/coupling_bounds/canonical_inherited_floor.h": {
+      "bytes": 5021,
+      "sha256": "07f55f611b64ede5139be1cf8b49340cab179803e2860cbef1c5b57a3acdefef"
+    },
+    "rgn-cbs-canonical-reuse-20261006/candidate-initial-refused/native/internal/rgn/motion/control/coupling_bounds/feasible_cover_dominance.h": {
+      "bytes": 1467,
+      "sha256": "2b273c836477540dd7e390e3a8568fac4b54dc2acc45d588ca425490b5c70d75"
+    },
+    "rgn-cbs-canonical-reuse-20261006/candidate-initial-refused/native/internal/rgn/motion/control/reservation_graph_dominance_contract.h": {
+      "bytes": 1308,
+      "sha256": "0c773e31753598e58608f59f1c995779f0fc1fab7c0d8197c44e81af43ed63eb"
+    },
+    "rgn-cbs-canonical-reuse-20261006/candidate-initial-refused/native/internal/rgn/motion/control/reservation_paid_fold_observation_contract.h": {
+      "bytes": 1843,
+      "sha256": "b2195109b0e4ea3ad8cbd49b181797aaf733faf8bf93cfb29f3af4ca06ed7c48"
+    },
+    "rgn-cbs-canonical-reuse-20261006/candidate-initial-refused/native/src/motion/control/navigation_cbs_reservations.cpp": {
+      "bytes": 14450,
+      "sha256": "7c9bf95818a319e3fb6ff9aebdcdfbd5ed5291b948846c353830ac13e24cbce3"
+    },
+    "rgn-cbs-canonical-reuse-20261006/candidate.d": {
+      "bytes": 58274,
+      "sha256": "ab41b7bf1a35da63644c4fe119b02108b6807e5fa67888c82cecfe9049f96cc3"
+    },
+    "rgn-cbs-canonical-reuse-20261006/compile-initial-refused.log": {
+      "bytes": 1286,
+      "sha256": "2a027a2256fdfe4614700ff229202a784e3d32f9bf01c4d86122c7e33d1fd185"
+    },
+    "rgn-cbs-canonical-reuse-20261006/compile.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-canonical-reuse-20261006/link.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-canonical-reuse-20261006/owned.json": {
+      "bytes": 1436,
+      "sha256": "6b3a2dd1cb2e7959475d44c44bf724a2c3cb04da1c2b5ccb87b0b4cda6880dfc"
+    },
+    "rgn-cbs-canonical-reuse-contracts-20261006/canonical.cpp": {
+      "bytes": 151,
+      "sha256": "281539aa684536085610eac3ff9e186e821694fddb692ed5c2122e636726d34f"
+    },
+    "rgn-cbs-canonical-reuse-contracts-20261006/cbs_canonical_reuse_fixture.h": {
+      "bytes": 10697,
+      "sha256": "c0091a00d1490d1e333330717015f3b57d187fdcbd73e4209f84ce944ecacdf5"
+    },
+    "rgn-cbs-canonical-reuse-contracts-20261006/cbs_cover_filter_fixture.h": {
+      "bytes": 6216,
+      "sha256": "41a212a8e40110865a229a686105abfdc0be0871872d614eed721a174de732fb"
+    },
+    "rgn-cbs-canonical-reuse-contracts-20261006/clang-build.log": {
+      "bytes": 5666,
+      "sha256": "1abf57fc621a76dc5addb1aa564181e5e6316b4f8525ff0ef6e337c786160060"
+    },
+    "rgn-cbs-canonical-reuse-contracts-final-20261006/canonical.cpp": {
+      "bytes": 151,
+      "sha256": "281539aa684536085610eac3ff9e186e821694fddb692ed5c2122e636726d34f"
+    },
+    "rgn-cbs-canonical-reuse-contracts-final-20261006/cbs_canonical_reuse_fixture.h": {
+      "bytes": 10837,
+      "sha256": "9ab8d961b48f43e8916f9d993a458100a0ab41d84814d4bfea2a79ddef59e112"
+    },
+    "rgn-cbs-canonical-reuse-contracts-final-20261006/cbs_cover_filter_fixture.h": {
+      "bytes": 6216,
+      "sha256": "41a212a8e40110865a229a686105abfdc0be0871872d614eed721a174de732fb"
+    },
+    "rgn-cbs-canonical-reuse-contracts-final-20261006/clang-build.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-canonical-reuse-contracts-final-20261006/clang-run.log": {
+      "bytes": 90,
+      "sha256": "462cb69c28e2e39e36da60e7d96ed04ca7dc3bbd6af16c71d66ba6c2f44079fa"
+    },
+    "rgn-cbs-canonical-reuse-contracts-repaired-20261006/canonical.cpp": {
+      "bytes": 151,
+      "sha256": "281539aa684536085610eac3ff9e186e821694fddb692ed5c2122e636726d34f"
+    },
+    "rgn-cbs-canonical-reuse-contracts-repaired-20261006/cbs_canonical_reuse_fixture.h": {
+      "bytes": 10917,
+      "sha256": "45f7552a3f586b657e225515377ece8f029521a21952e9c23cdb15a097f2f7b2"
+    },
+    "rgn-cbs-canonical-reuse-contracts-repaired-20261006/cbs_cover_filter_fixture.h": {
+      "bytes": 6216,
+      "sha256": "41a212a8e40110865a229a686105abfdc0be0871872d614eed721a174de732fb"
+    },
+    "rgn-cbs-canonical-reuse-contracts-repaired-20261006/clang-build.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-canonical-reuse-contracts-repaired-20261006/clang-run.log": {
+      "bytes": 314,
+      "sha256": "472af22c7846ad08eff0ba865175a356f7aed066e3ee8a639ebb7521ff10c2ac"
+    },
+    "rgn-cbs-canonical-reuse-contracts-repaired-20261006/gcc-build.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-canonical-reuse-contracts-repaired-20261006/gcc-run.log": {
+      "bytes": 314,
+      "sha256": "472af22c7846ad08eff0ba865175a356f7aed066e3ee8a639ebb7521ff10c2ac"
+    },
+    "rgn-cbs-canonical-reuse-contracts-repaired-20261006/receipt.json": {
+      "bytes": 3905,
+      "sha256": "d4ba0774e793f87fa12aeea3f28eafa69dbbbb8dcfca9a67e722362ed67e63f2"
+    },
+    "rgn-cbs-canonical-reuse-contracts-repaired-20261006/sanitizers-build.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-canonical-reuse-contracts-repaired-20261006/sanitizers-run.log": {
+      "bytes": 314,
+      "sha256": "472af22c7846ad08eff0ba865175a356f7aed066e3ee8a639ebb7521ff10c2ac"
+    },
+    "rgn-cbs-canonical-reuse-contracts-qualified-20261006/canonical.cpp": {
+      "bytes": 151,
+      "sha256": "281539aa684536085610eac3ff9e186e821694fddb692ed5c2122e636726d34f"
+    },
+    "rgn-cbs-canonical-reuse-contracts-qualified-20261006/cbs_canonical_reuse_fixture.h": {
+      "bytes": 11056,
+      "sha256": "48ad72c4fd896988ee304df53e1ce234f865b18a0a06c25f218f97c440d51a2d"
+    },
+    "rgn-cbs-canonical-reuse-contracts-qualified-20261006/cbs_cover_filter_fixture.h": {
+      "bytes": 6216,
+      "sha256": "41a212a8e40110865a229a686105abfdc0be0871872d614eed721a174de732fb"
+    },
+    "rgn-cbs-canonical-reuse-contracts-qualified-20261006/clang-build.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-canonical-reuse-contracts-qualified-20261006/clang-run.log": {
+      "bytes": 314,
+      "sha256": "472af22c7846ad08eff0ba865175a356f7aed066e3ee8a639ebb7521ff10c2ac"
+    },
+    "rgn-cbs-canonical-reuse-contracts-qualified-20261006/gcc-build.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-canonical-reuse-contracts-qualified-20261006/gcc-run.log": {
+      "bytes": 314,
+      "sha256": "472af22c7846ad08eff0ba865175a356f7aed066e3ee8a639ebb7521ff10c2ac"
+    },
+    "rgn-cbs-canonical-reuse-contracts-qualified-20261006/receipt.json": {
+      "bytes": 3911,
+      "sha256": "378396c274072e6a278510908b9dc85afa122a8a05756787ad322c04f4a7b3eb"
+    },
+    "rgn-cbs-canonical-reuse-contracts-qualified-20261006/sanitizers-build.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-canonical-reuse-contracts-qualified-20261006/sanitizers-run.log": {
+      "bytes": 314,
+      "sha256": "472af22c7846ad08eff0ba865175a356f7aed066e3ee8a639ebb7521ff10c2ac"
+    },
+    "rgn-cbs-canonical-reuse-contracts-complete-20261006/canonical.cpp": {
+      "bytes": 151,
+      "sha256": "281539aa684536085610eac3ff9e186e821694fddb692ed5c2122e636726d34f"
+    },
+    "rgn-cbs-canonical-reuse-contracts-complete-20261006/cbs_canonical_reuse_fixture.h": {
+      "bytes": 13358,
+      "sha256": "864b30ba1d263af9eb4d1e7569e39fd54e7b9d5c63324a67b1a74fff82660b64"
+    },
+    "rgn-cbs-canonical-reuse-contracts-complete-20261006/cbs_cover_filter_fixture.h": {
+      "bytes": 6216,
+      "sha256": "41a212a8e40110865a229a686105abfdc0be0871872d614eed721a174de732fb"
+    },
+    "rgn-cbs-canonical-reuse-contracts-complete-20261006/clang-build.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-canonical-reuse-contracts-complete-20261006/clang-run.log": {
+      "bytes": 314,
+      "sha256": "472af22c7846ad08eff0ba865175a356f7aed066e3ee8a639ebb7521ff10c2ac"
+    },
+    "rgn-cbs-canonical-reuse-contracts-complete-20261006/gcc-build.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-canonical-reuse-contracts-complete-20261006/gcc-run.log": {
+      "bytes": 314,
+      "sha256": "472af22c7846ad08eff0ba865175a356f7aed066e3ee8a639ebb7521ff10c2ac"
+    },
+    "rgn-cbs-canonical-reuse-contracts-complete-20261006/receipt.json": {
+      "bytes": 3905,
+      "sha256": "59577b0262fa26fdb57185b72474b1a7ecf6adbd861297c45bbf85b20f53cd1a"
+    },
+    "rgn-cbs-canonical-reuse-contracts-complete-20261006/sanitizers-build.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-canonical-reuse-contracts-complete-20261006/sanitizers-run.log": {
+      "bytes": 314,
+      "sha256": "472af22c7846ad08eff0ba865175a356f7aed066e3ee8a639ebb7521ff10c2ac"
+    },
+    "rgn-cbs-canonical-reuse-review-20261006/0-cognitive.log": {
+      "bytes": 53466,
+      "sha256": "26833dc64438cecd515bdc2b231255206722adb2f4a39dea393be38a34671f45"
+    },
+    "rgn-cbs-canonical-reuse-review-20261006/0-strict.log": {
+      "bytes": 228,
+      "sha256": "3a290a0a6adeef987613df060685a1e63ee9bd6c44df3baa2f6a0a3fc1b2af41"
+    },
+    "rgn-cbs-canonical-reuse-review-20261006/1-cognitive.log": {
+      "bytes": 58109,
+      "sha256": "04327b510d4c5a36ba9153fe7b54775c7af2efaaf933aa8e96b9c54371e6ead7"
+    },
+    "rgn-cbs-canonical-reuse-review-20261006/1-strict.log": {
+      "bytes": 228,
+      "sha256": "3a290a0a6adeef987613df060685a1e63ee9bd6c44df3baa2f6a0a3fc1b2af41"
+    },
+    "rgn-cbs-canonical-reuse-review-20261006/compile_commands.json": {
+      "bytes": 2688,
+      "sha256": "6c271e72c1d86c08803b1836bc8cec17b1d57997accefb85cfe6b83cd50672cf"
+    },
+    "rgn-cbs-canonical-reuse-review-20261006/inventory.json": {
+      "bytes": 5415,
+      "sha256": "a6a3c2a159a4dfd97b637aea5640e5b326059f3090bb32d4b68798055104bcdd"
+    },
+    "rgn-cbs-canonical-reuse-review-20261006/inventory.yaml": {
+      "bytes": 149,
+      "sha256": "27040727b3dd2d20dfb4b07248be51438647d8599b09ff05ede87fe41573fa2b"
+    },
+    "rgn-cbs-canonical-reuse-review-20261006/receipt.json": {
+      "bytes": 2169,
+      "sha256": "6e656a7967e0039339d2c94e61a6884050d91a658b9cccb4868dee4d1c6abe9a"
+    },
+    "rgn-cbs-canonical-reuse-review-final-20261006/0-cognitive.log": {
+      "bytes": 53466,
+      "sha256": "26833dc64438cecd515bdc2b231255206722adb2f4a39dea393be38a34671f45"
+    },
+    "rgn-cbs-canonical-reuse-review-final-20261006/0-strict.log": {
+      "bytes": 228,
+      "sha256": "3a290a0a6adeef987613df060685a1e63ee9bd6c44df3baa2f6a0a3fc1b2af41"
+    },
+    "rgn-cbs-canonical-reuse-review-final-20261006/1-cognitive.log": {
+      "bytes": 58294,
+      "sha256": "f735982f7568cede0fb3e9d669f0ede31fa420ba824ad55fb0e9f88c6b48078c"
+    },
+    "rgn-cbs-canonical-reuse-review-final-20261006/1-strict.log": {
+      "bytes": 228,
+      "sha256": "3a290a0a6adeef987613df060685a1e63ee9bd6c44df3baa2f6a0a3fc1b2af41"
+    },
+    "rgn-cbs-canonical-reuse-review-final-20261006/compile_commands.json": {
+      "bytes": 2692,
+      "sha256": "0086d85a8087fe16ad969ecd7a77e630af0d323fcb6cbaa2daa5f49d2fb0af6e"
+    },
+    "rgn-cbs-canonical-reuse-review-final-20261006/inventory.json": {
+      "bytes": 5489,
+      "sha256": "d85325f0fd873403224301351e79bc5925f10baec060e3b796fdac8f75629fd1"
+    },
+    "rgn-cbs-canonical-reuse-review-final-20261006/inventory.yaml": {
+      "bytes": 149,
+      "sha256": "27040727b3dd2d20dfb4b07248be51438647d8599b09ff05ede87fe41573fa2b"
+    },
+    "rgn-cbs-canonical-reuse-review-final-20261006/receipt.json": {
+      "bytes": 2194,
+      "sha256": "7f6d7c33af9a33fa90f7f7f65e06338ed14aa161f14c5b925f8390893d5a1e3f"
+    },
+    "rgn-cbs-canonical-reuse-review-complete-20261006/0-cognitive.log": {
+      "bytes": 53466,
+      "sha256": "26833dc64438cecd515bdc2b231255206722adb2f4a39dea393be38a34671f45"
+    },
+    "rgn-cbs-canonical-reuse-review-complete-20261006/0-strict.log": {
+      "bytes": 228,
+      "sha256": "3a290a0a6adeef987613df060685a1e63ee9bd6c44df3baa2f6a0a3fc1b2af41"
+    },
+    "rgn-cbs-canonical-reuse-review-complete-20261006/1-cognitive.log": {
+      "bytes": 59587,
+      "sha256": "66072293fc2c2c518db0cdcfb7e155146437fe44c56a1822e1c365fb73dddc03"
+    },
+    "rgn-cbs-canonical-reuse-review-complete-20261006/1-strict.log": {
+      "bytes": 228,
+      "sha256": "3a290a0a6adeef987613df060685a1e63ee9bd6c44df3baa2f6a0a3fc1b2af41"
+    },
+    "rgn-cbs-canonical-reuse-review-complete-20261006/compile_commands.json": {
+      "bytes": 2688,
+      "sha256": "2c13ea6f39e17735e8f78536ba4d9d9ab26a368d7381254a095c5d10fdc99e4b"
+    },
+    "rgn-cbs-canonical-reuse-review-complete-20261006/inventory.json": {
+      "bytes": 5559,
+      "sha256": "1e0fb9198ada31a6196bf5e1ef7ad2ce46ef0fb002301e83a3450829f7fc086a"
+    },
+    "rgn-cbs-canonical-reuse-review-complete-20261006/inventory.yaml": {
+      "bytes": 149,
+      "sha256": "27040727b3dd2d20dfb4b07248be51438647d8599b09ff05ede87fe41573fa2b"
+    },
+    "rgn-cbs-canonical-reuse-review-complete-20261006/receipt.json": {
+      "bytes": 2205,
+      "sha256": "6aa9be46dd2d28ff55b782b4dc0d2eb786ef105b78922b58b71046378a623b58"
+    },
+    "rgn-cbs-canonical-reuse-replay-20261006/receipt.json": {
+      "bytes": 145,
+      "sha256": "3bfd0de7649eec73fd7b8f2f9a6dad30696687fc0cb48a5d51ce829c57a3d360"
+    },
+    "rgn-cbs-canonical-reuse-replay-20261006/runs/catalog-12-volume-False/report.json": {
+      "bytes": 778590,
+      "sha256": "db242c71b0410b277941b382b32c6e2a61dc4084a41e0d7355ee23bcd4fb2cdf"
+    },
+    "rgn-cbs-canonical-reuse-replay-20261006/runs/catalog-12-volume-False/run.log": {
+      "bytes": 217,
+      "sha256": "0835ce58f74cbe329eab94d8695c2f400ee76605bd5f49b967d55baed423eaf8"
+    },
+    "rgn-cbs-canonical-reuse-replay-20261006/runs/catalog-12-volume-False/scene.json": {
+      "bytes": 550353,
+      "sha256": "a8def6a76eb163f33df27595d3ce64888041e1dea0b9f5a0a400f91c6c9c4258"
+    },
+    "rgn-cbs-canonical-reuse-replay-20261006/runs/catalog-12-volume-False/summary.json": {
+      "bytes": 4198,
+      "sha256": "af51956babd70c7e5a0b842c646d0d8dacea0d0589984c06a16d909423ddca27"
+    },
+    "rgn-cbs-canonical-reuse-replay-20261006/runs/catalog-12-volume-True/report.json": {
+      "bytes": 762711,
+      "sha256": "5a9cea6dcd9aabedb4d3ebf2c47c8f30b3e9ee0457d8ded8c587552472771558"
+    },
+    "rgn-cbs-canonical-reuse-replay-20261006/runs/catalog-12-volume-True/run.log": {
+      "bytes": 205,
+      "sha256": "b63775d2f311c11e487eef6bb32f3d207b21321d4b558f328da2763eb2f74e89"
+    },
+    "rgn-cbs-canonical-reuse-replay-20261006/runs/catalog-12-volume-True/scene.json": {
+      "bytes": 550355,
+      "sha256": "55c50c7c65ebed5c56c0949f5022cdfe9a4d28d29d28fad1049da7af5f7a2cb6"
+    },
+    "rgn-cbs-canonical-reuse-replay-20261006/runs/catalog-12-volume-True/summary.json": {
+      "bytes": 4196,
+      "sha256": "ec8d3c368c972082f595eb4387bf0fb6ce0d80cbb64298ac4ca4715dc7c8d7bc"
+    },
+    "rgn-cbs-canonical-reuse-replay-20261006/runs/catalog-24-volume-False/report.json": {
+      "bytes": 629516,
+      "sha256": "1094961f0bec386855a7fea9438a5ce71458e155dc705572f3e2928f54c5a13e"
+    },
+    "rgn-cbs-canonical-reuse-replay-20261006/runs/catalog-24-volume-False/run.log": {
+      "bytes": 210,
+      "sha256": "f086bfb45c14f608bcf66556b1c8e57e25ef50fa1c7807ea63dcf297efc74b15"
+    },
+    "rgn-cbs-canonical-reuse-replay-20261006/runs/catalog-24-volume-False/scene.json": {
+      "bytes": 603613,
+      "sha256": "76e2023129a76ceb4cc1b4eba7c4e0d937b28a34c9c59fed9fe565f33cb6bc52"
+    },
+    "rgn-cbs-canonical-reuse-replay-20261006/runs/catalog-24-volume-False/summary.json": {
+      "bytes": 13972,
+      "sha256": "ed826fad51a865660e6138b3e8655a33110eeeff576838faee0667fb14dab892"
+    },
+    "rgn-cbs-canonical-reuse-replay-20261006/runs/catalog-24-volume-False-transform/report.json": {
+      "bytes": 635302,
+      "sha256": "e6ec0f38b62b01c0796af8b5a38721323f395241495003b0055a4b209cc723c6"
+    },
+    "rgn-cbs-canonical-reuse-replay-20261006/runs/catalog-24-volume-False-transform/run.log": {
+      "bytes": 210,
+      "sha256": "384d750a069bb730cc32c766f1bbc3724a5503f2b0ca69aafb0a9792b3088a1c"
+    },
+    "rgn-cbs-canonical-reuse-replay-20261006/runs/catalog-24-volume-False-transform/scene.json": {
+      "bytes": 608974,
+      "sha256": "70b997df563146e8aba0d04b4b251b234e2a4f47ea9ab5aa55019151c3df3a43"
+    },
+    "rgn-cbs-canonical-reuse-replay-20261006/runs/catalog-24-volume-False-transform/summary.json": {
+      "bytes": 13982,
+      "sha256": "78238f50ad7dac4d554f3c6937628127887dee4153bac9e0e2e632ddd024b797"
+    },
+    "rgn-cbs-canonical-reuse-replay-20261006/runs/catalog-24-volume-True/report.json": {
+      "bytes": 629483,
+      "sha256": "7a5e0ecc66d6b9f96b958a4d979a82f70c2dca9c7db729da88c5df81677ec76f"
+    },
+    "rgn-cbs-canonical-reuse-replay-20261006/runs/catalog-24-volume-True/run.log": {
+      "bytes": 210,
+      "sha256": "88cd542adb9a43f83c686f034769130deeae324202cdd2f11b2f2323d1507554"
+    },
+    "rgn-cbs-canonical-reuse-replay-20261006/runs/catalog-24-volume-True/scene.json": {
+      "bytes": 603615,
+      "sha256": "8d1c8c8f72a8bb4a4f993cf10b373b7d31bbc12d955f4520617698cee623f0c7"
+    },
+    "rgn-cbs-canonical-reuse-replay-20261006/runs/catalog-24-volume-True/summary.json": {
+      "bytes": 13971,
+      "sha256": "3ac9c36c54cafe807cade6ee4adbac03ff7318044589cb972f93d56874da9d68"
+    },
+    "rgn-cbs-canonical-reuse-replay-20261006/summary.json": {
+      "bytes": 122397,
+      "sha256": "38ae44d3f414b6bb4530d35ed915cdd12b047df00192086968dd978d32eb702d"
+    },
+    "rgn-cbs-canonical-reuse-consumers-20261006/CTestTestfile.cmake": {
+      "bytes": 12025,
+      "sha256": "70152840dd366cecb4a1ca4b4d99b285357e37e107fe9d5c9c53d3d68a4c5e2b"
+    },
+    "rgn-cbs-canonical-reuse-consumers-20261006/Testing/Temporary/CTestCostData.txt": {
+      "bytes": 847,
+      "sha256": "5227b6f6df63d4c01ef97c72a307a26b3957dcd1e2fdb888f71aa5306d46b079"
+    },
+    "rgn-cbs-canonical-reuse-consumers-20261006/Testing/Temporary/LastTest.log": {
+      "bytes": 257291,
+      "sha256": "b99450560892e06bf9847fb4c63f308ca3e144234a9deca1cba09283470f8211"
+    },
+    "rgn-cbs-canonical-reuse-consumers-20261006/links.json": {
+      "bytes": 9212,
+      "sha256": "a5bd079471e99289b66e829c81c4fa81bbcc5cfbf37103bff57bfe09681fc436"
+    },
+    "rgn-cbs-canonical-reuse-consumers-20261006/receipt.json": {
+      "bytes": 650,
+      "sha256": "8fff5c71750e66414b833224780b9fecc9d2293861596bf8b3dcec7217d71968"
+    },
+    "rgn-cbs-canonical-reuse-consumers-20261006/results/cbs-dungeon-catalog-16.csv": {
+      "bytes": 1448443,
+      "sha256": "84056094c2853445a395b29139a0cbd5b1e148382423af713998c795c75eb93a"
+    },
+    "rgn-cbs-canonical-reuse-consumers-20261006/results/cbs-dungeon-catalog-2.csv": {
+      "bytes": 185171,
+      "sha256": "89f344fada265c2e72bf385d2affe054ab9313a09c29eac6a1e2a187fa48d736"
+    },
+    "rgn-cbs-canonical-reuse-consumers-20261006/results/cbs-dungeon-catalog-4.csv": {
+      "bytes": 404336,
+      "sha256": "906f54b2957648fd201d1f3d0854df7030630439e03d35698808c5b3890b43ee"
+    },
+    "rgn-cbs-canonical-reuse-consumers-20261006/results/cbs-dungeon-catalog-8.csv": {
+      "bytes": 671853,
+      "sha256": "a89e9d66745ac3850971ad93db8ab04639833a8a067ed56cf3e0827f962370e6"
+    },
+    "rgn-cbs-canonical-reuse-consumers-20261006/results/cbs-dungeon.csv": {
+      "bytes": 185171,
+      "sha256": "68dda37645c7d9e5a46566d0f7ba91385cb2791271b2049adc88418b01d89e4b"
+    },
+    "rgn-cbs-canonical-reuse-consumers-20261006/results/cbs-undulating-catalog-16.csv": {
+      "bytes": 3298329,
+      "sha256": "3e23361a60264b6143aecdb5b826538d20ff3f03be2550ac17a1c233141997cb"
+    },
+    "rgn-cbs-canonical-reuse-consumers-20261006/results/cbs-undulating-catalog-2.csv": {
+      "bytes": 476275,
+      "sha256": "7a66aff4026a20be4c872ca91119b578ab0c5ffe050f7ccb987291d6ac412bd0"
+    },
+    "rgn-cbs-canonical-reuse-consumers-20261006/results/cbs-undulating-catalog-4.csv": {
+      "bytes": 985577,
+      "sha256": "8992889d4f8f87ada3acc2d6e8aabb736de1d8093f44ef3cd5f86d44dc023e83"
+    },
+    "rgn-cbs-canonical-reuse-consumers-20261006/results/cbs-undulating-catalog-8.csv": {
+      "bytes": 1593111,
+      "sha256": "10a116ae1f8ed2ae688dd44aa9dd08937f6f1513091db493ed162917f07f5460"
+    },
+    "rgn-cbs-canonical-reuse-consumers-20261006/results/cbs-undulating.csv": {
+      "bytes": 475495,
+      "sha256": "a58d0e5e2ace50974c8adddc50ea99ed3d40d4578c7bd0b132e51d7073c86bf3"
+    },
+    "rgn-cbs-canonical-reuse-consumers-20261006/rgn.cbs-catalog-engine-link.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-canonical-reuse-consumers-20261006/rgn.cbs-catalog-link.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-canonical-reuse-consumers-20261006/rgn.cbs-contact-band-link.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-canonical-reuse-consumers-20261006/rgn.cbs-difference-bounds-link.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-canonical-reuse-consumers-20261006/rgn.cbs-domain-contracts-link.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-canonical-reuse-consumers-20261006/rgn.cbs-occupancy-link.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-canonical-reuse-consumers-20261006/rgn.cbs-optimality-catalog-link.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-canonical-reuse-consumers-20261006/rgn.cbs-optimality-fixed-link.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-canonical-reuse-consumers-20261006/rgn.cbs-optimality-wide-link.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-canonical-reuse-consumers-20261006/rgn.cbs-physical-corpus-link.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-canonical-reuse-consumers-20261006/rgn.cbs-trajectory-index-link.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-canonical-reuse-consumers-20261006/rgn.editor-cbs-reservation-tests-link.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-canonical-reuse-consumers-20261006/source_catalog.json": {
+      "bytes": 14837,
+      "sha256": "f8c4496a403bcc939e7f074cd5a117ca86aea6040af1c179d781fc5e1e440388"
+    },
+    "rgn-cbs-canonical-reuse-consumers-20261006/tests.log": {
+      "bytes": 3271,
+      "sha256": "854884e308798847e288b3c4be3019c99bc7fbf71ecd1c7ffa869f5a278a209a"
+    },
+    "rgn-cbs-canonical-reuse-consumers-20261006/tests.xml": {
+      "bytes": 26694,
+      "sha256": "832c49f5ce0edf0073208100be7a0d1b0312f6f127dd1fc92684a1ca59b85b9d"
+    },
+    "rgn-cbs-route-band-profile-20261006/analysis.json": {
+      "bytes": 10070,
+      "sha256": "68d2813d61f73b3e24db2d6f8d631a8ebc01717e7d2dacc2e27e318f6390854a"
+    },
+    "rgn-cbs-route-band-profile-20261006/build.json": {
+      "bytes": 202005,
+      "sha256": "57a0c285efcf516153ab95683f803a294a18ae6886693498c0ac4a89f6206429"
+    },
+    "rgn-cbs-route-band-profile-20261006/candidate/native/internal/rgn/motion/control/cbs/band_certification.h": {
+      "bytes": 383,
+      "sha256": "6a106f418073bd543d15989ea475429e80573491695db479c40de23737b795d2"
+    },
+    "rgn-cbs-route-band-profile-20261006/candidate/native/internal/rgn/motion/control/cbs/route_band_observation_contract.h": {
+      "bytes": 728,
+      "sha256": "441e1555b4149106bd25071616024ed32c2a57d023a2b29e94230ee7e83b2e17"
+    },
+    "rgn-cbs-route-band-profile-20261006/candidate/native/internal/rgn/motion/control/cbs/route_band_report.h": {
+      "bytes": 2000,
+      "sha256": "342b9143b30067ac01bf36ab7727d1aa8f0848ff2271fa02a3584f3a1fd19b48"
+    },
+    "rgn-cbs-route-band-profile-20261006/candidate/native/internal/rgn/motion/control/relative_bands/observed_certification.h": {
+      "bytes": 1206,
+      "sha256": "7d5a01e6b4d7c508339dad5b8cee10ae83def68037e41d759fe30681399155b4"
+    },
+    "rgn-cbs-route-band-profile-20261006/candidate/native/internal/rgn/motion/control/reservation_cbs_relative_domain.h": {
+      "bytes": 17804,
+      "sha256": "a040d5f5c038e7990dfc82be8ca050562b2c8b9bd296c4bf27d891594f53d8e5"
+    },
+    "rgn-cbs-route-band-profile-20261006/candidate/native/src/motion/control/navigation_cbs_reservations.cpp": {
+      "bytes": 11655,
+      "sha256": "f52e80cc7a2c73a6e1c47a030b7cd3d8191600e9f1fad8cd3104d678daddde0e"
+    },
+    "rgn-cbs-route-band-profile-20261006/candidate.d": {
+      "bytes": 55954,
+      "sha256": "2bd829923c4f0b1873051a2ad4754cfc8cdd229b76bef9f521565746e12d3f60"
+    },
+    "rgn-cbs-route-band-profile-20261006/compile.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-route-band-profile-20261006/contracts/canonical.cpp": {
+      "bytes": 99,
+      "sha256": "0dce93f2fa4762f03b22b8df847155c89039c91249bf7009abd484bc113b4c37"
+    },
+    "rgn-cbs-route-band-profile-20261006/contracts/cbs_route_band_observation_fixture.h": {
+      "bytes": 6424,
+      "sha256": "cede62893934aa0806a173899396a4fd1a3b674180ca569ce613e66a82f5d9b1"
+    },
+    "rgn-cbs-route-band-profile-20261006/contracts/clang-build.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-route-band-profile-20261006/contracts/clang-run.log": {
+      "bytes": 118,
+      "sha256": "0c6fc186fa6b28723b685a000fe7df68a6e7a61f759d2c19bf1c04a3a98eac65"
+    },
+    "rgn-cbs-route-band-profile-20261006/contracts/gcc-build.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-route-band-profile-20261006/contracts/gcc-run.log": {
+      "bytes": 118,
+      "sha256": "0c6fc186fa6b28723b685a000fe7df68a6e7a61f759d2c19bf1c04a3a98eac65"
+    },
+    "rgn-cbs-route-band-profile-20261006/contracts/receipt.json": {
+      "bytes": 3002,
+      "sha256": "46a73f003e734ed0ddf8953eddae60408c05e5fef640b8d385ed367569146de8"
+    },
+    "rgn-cbs-route-band-profile-20261006/contracts/sanitizers-build.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-route-band-profile-20261006/contracts/sanitizers-run.log": {
+      "bytes": 118,
+      "sha256": "0c6fc186fa6b28723b685a000fe7df68a6e7a61f759d2c19bf1c04a3a98eac65"
+    },
+    "rgn-cbs-route-band-profile-20261006/link.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rgn-cbs-route-band-profile-20261006/owned.json": {
+      "bytes": 427,
+      "sha256": "ebe819e9d1088b0a5bd1f36e114a585c42ec48433b4a7256fefc9aa94ae3b96b"
+    },
+    "rgn-cbs-route-band-profile-20261006/replay/receipt.json": {
+      "bytes": 106,
+      "sha256": "61cd3c18fafe5dda33da989ec5910408c53c2d7fdc8c99e0d283ae31aa07247b"
+    },
+    "rgn-cbs-route-band-profile-20261006/replay/runs/catalog-12-volume-False/report.json": {
+      "bytes": 778588,
+      "sha256": "de82b4b007641554b2f6f8989e302489028407eff97fdec5d33b2593ed6f487b"
+    },
+    "rgn-cbs-route-band-profile-20261006/replay/runs/catalog-12-volume-False/run.log": {
+      "bytes": 51197,
+      "sha256": "c64e29f8924c1ce48291924e50a28506772626dda7d198cbd973dec239291e4e"
+    },
+    "rgn-cbs-route-band-profile-20261006/replay/runs/catalog-12-volume-False/scene.json": {
+      "bytes": 550353,
+      "sha256": "a8def6a76eb163f33df27595d3ce64888041e1dea0b9f5a0a400f91c6c9c4258"
+    },
+    "rgn-cbs-route-band-profile-20261006/replay/runs/catalog-12-volume-False/summary.json": {
+      "bytes": 4198,
+      "sha256": "0cdc72fca88d9b00e993c716b032fe154e097ffa365d4f65cc28f74fea916c02"
+    },
+    "rgn-cbs-route-band-profile-20261006/replay/runs/catalog-12-volume-True/report.json": {
+      "bytes": 762708,
+      "sha256": "c705d482b539635a8081ef66287ffbbb70ab24b779bb5eddd8b0d06220c4a3c4"
+    },
+    "rgn-cbs-route-band-profile-20261006/replay/runs/catalog-12-volume-True/run.log": {
+      "bytes": 2578,
+      "sha256": "e00160c747fc1419ddaa56433560cb85b1929afb0c37ce810dee570b33dd1455"
+    },
+    "rgn-cbs-route-band-profile-20261006/replay/runs/catalog-12-volume-True/scene.json": {
+      "bytes": 550355,
+      "sha256": "55c50c7c65ebed5c56c0949f5022cdfe9a4d28d29d28fad1049da7af5f7a2cb6"
+    },
+    "rgn-cbs-route-band-profile-20261006/replay/runs/catalog-12-volume-True/summary.json": {
+      "bytes": 4195,
+      "sha256": "c7ea35ed13e7cff3f9d98ccdb4280262ace32f71c110ebaa2453ab51f7767b97"
+    },
+    "rgn-cbs-route-band-profile-20261006/replay/runs/catalog-24-volume-False/report.json": {
+      "bytes": 629515,
+      "sha256": "e557dccfc9e2193f28f55aaa7456d85626bf1a8bcf77398df8d606dda2322536"
+    },
+    "rgn-cbs-route-band-profile-20261006/replay/runs/catalog-24-volume-False/run.log": {
+      "bytes": 24035,
+      "sha256": "0632f487b2e5c2ce7155a7a06b054df5988e1e9083b6bbe93bcd2074922978de"
+    },
+    "rgn-cbs-route-band-profile-20261006/replay/runs/catalog-24-volume-False/scene.json": {
+      "bytes": 603613,
+      "sha256": "76e2023129a76ceb4cc1b4eba7c4e0d937b28a34c9c59fed9fe565f33cb6bc52"
+    },
+    "rgn-cbs-route-band-profile-20261006/replay/runs/catalog-24-volume-False/summary.json": {
+      "bytes": 13972,
+      "sha256": "2feae14a305ea921d6e8ef91f3eeebab7ddd38ddd862a35022cd7c2f92e9f00f"
+    },
+    "rgn-cbs-route-band-profile-20261006/replay/runs/catalog-24-volume-False-transform/report.json": {
+      "bytes": 635298,
+      "sha256": "050edd375158b7482b11cc0d6e66d6d72821222b9e92f3034f29335b5afbedfc"
+    },
+    "rgn-cbs-route-band-profile-20261006/replay/runs/catalog-24-volume-False-transform/run.log": {
+      "bytes": 21913,
+      "sha256": "e6b8e8a70fb353b3ac67ad8f547abd2a8336d016492ae0550403f9ee1a4d34a8"
+    },
+    "rgn-cbs-route-band-profile-20261006/replay/runs/catalog-24-volume-False-transform/scene.json": {
+      "bytes": 608974,
+      "sha256": "70b997df563146e8aba0d04b4b251b234e2a4f47ea9ab5aa55019151c3df3a43"
+    },
+    "rgn-cbs-route-band-profile-20261006/replay/runs/catalog-24-volume-False-transform/summary.json": {
+      "bytes": 13982,
+      "sha256": "0be0e10751114fe8106f8069f534268b56156708115400346ac1e7a7dcef6f7b"
+    },
+    "rgn-cbs-route-band-profile-20261006/replay/runs/catalog-24-volume-True/report.json": {
+      "bytes": 629497,
+      "sha256": "e88184b06cf8477f932f103c4447b354a236a5e6a059918af92729fe5b2b1689"
+    },
+    "rgn-cbs-route-band-profile-20261006/replay/runs/catalog-24-volume-True/run.log": {
+      "bytes": 15027,
+      "sha256": "2436a6f0e7406db069571604b0bdea5acf2e35720aa404d97bd2e978c717a65a"
+    },
+    "rgn-cbs-route-band-profile-20261006/replay/runs/catalog-24-volume-True/scene.json": {
+      "bytes": 603615,
+      "sha256": "8d1c8c8f72a8bb4a4f993cf10b373b7d31bbc12d955f4520617698cee623f0c7"
+    },
+    "rgn-cbs-route-band-profile-20261006/replay/runs/catalog-24-volume-True/summary.json": {
+      "bytes": 13971,
+      "sha256": "64286105742bacb131597c2733932e262a4896aaeafe4f6793d700a1d7df0920"
+    },
+    "rgn-cbs-route-band-profile-20261006/replay/summary.json": {
+      "bytes": 119134,
+      "sha256": "813a809a54d1f60fcdcd0910242f9b47a8898f0d3cb36f0461c4cb46b81dc575"
+    },
+    "rgn-cbs-route-band-profile-20261006/review/0-cognitive.log": {
+      "bytes": 30398,
+      "sha256": "24ec0d71f213048199ee9acb7623c28cd111cd7c08c8cb55c64bfaee524af984"
+    },
+    "rgn-cbs-route-band-profile-20261006/review/0-strict.log": {
+      "bytes": 228,
+      "sha256": "3a290a0a6adeef987613df060685a1e63ee9bd6c44df3baa2f6a0a3fc1b2af41"
+    },
+    "rgn-cbs-route-band-profile-20261006/review/1-cognitive.log": {
+      "bytes": 5898,
+      "sha256": "57d37a72521f6a3f0cbb226f49f7e6d27fdaf4a5a3e8c9476c2370907d075d0c"
+    },
+    "rgn-cbs-route-band-profile-20261006/review/1-strict.log": {
+      "bytes": 228,
+      "sha256": "900a52ea5da7bcabc9e77f9cf6ede26e77f606e711534d2d64615a5f1fb97c45"
+    },
+    "rgn-cbs-route-band-profile-20261006/review/compile_commands.json": {
+      "bytes": 2591,
+      "sha256": "7b8ca0950b61407c13f2f9610c3b8641fd7d499afb07d2f16c1170c991cd76cc"
+    },
+    "rgn-cbs-route-band-profile-20261006/review/inventory.json": {
+      "bytes": 1462,
+      "sha256": "12f31cf2075f65c8a865b7ede785015fd874ce2a06997ada9c494c525eeceafa"
+    },
+    "rgn-cbs-route-band-profile-20261006/review/inventory.yaml": {
+      "bytes": 149,
+      "sha256": "27040727b3dd2d20dfb4b07248be51438647d8599b09ff05ede87fe41573fa2b"
+    },
+    "rgn-cbs-route-band-profile-20261006/review/receipt.json": {
+      "bytes": 1362,
+      "sha256": "d5035f4afd6a084a5d16cc63f5358d69805130f30559bce1929cf15f3214c9f8"
+    },
+    "windows/cbs-canonical-reuse-windows-20261006/build.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "windows/cbs-canonical-reuse-windows-20261006/canonical.cpp": {
+      "bytes": 151,
+      "sha256": "281539aa684536085610eac3ff9e186e821694fddb692ed5c2122e636726d34f"
+    },
+    "windows/cbs-canonical-reuse-windows-20261006/cbs_canonical_reuse_fixture.h": {
+      "bytes": 11056,
+      "sha256": "48ad72c4fd896988ee304df53e1ce234f865b18a0a06c25f218f97c440d51a2d"
+    },
+    "windows/cbs-canonical-reuse-windows-20261006/cbs_cover_filter_fixture.h": {
+      "bytes": 6216,
+      "sha256": "41a212a8e40110865a229a686105abfdc0be0871872d614eed721a174de732fb"
+    },
+    "windows/cbs-canonical-reuse-windows-20261006/overlay/rgn/framework/math/integral_greedy_cover.h": {
+      "bytes": 1987,
+      "sha256": "4dc3f3b483d3fdbe5c4739e39e47fae8fc1b329f8d0daafb6ab05f89172f91a1"
+    },
+    "windows/cbs-canonical-reuse-windows-20261006/overlay/rgn/motion/control/cbs/canonical_inherited_domain.h": {
+      "bytes": 2559,
+      "sha256": "ba774fcc70ca60d379961128a91f42b4dd9926f7274ac8dd4d0b54d2d859ecc0"
+    },
+    "windows/cbs-canonical-reuse-windows-20261006/overlay/rgn/motion/control/cbs/canonical_inherited_search.h": {
+      "bytes": 2422,
+      "sha256": "fc86007cd4de54cbb01ca6d5925364c658e9bd1bae0f356182944112b6b65fb7"
+    },
+    "windows/cbs-canonical-reuse-windows-20261006/overlay/rgn/motion/control/cbs/canonical_minimum_contract.h": {
+      "bytes": 1827,
+      "sha256": "bc71fc6d4560f1181b20ee4f9cf5eab3b56b6f3a19e5538f045ca622e22bbbca"
+    },
+    "windows/cbs-canonical-reuse-windows-20261006/overlay/rgn/motion/control/cbs/canonical_minimum_decoder.h": {
+      "bytes": 2258,
+      "sha256": "9e16bf32970f3cf28721658940cea5cdd9d7797dd2538ed599413dd60f9ff31b"
+    },
+    "windows/cbs-canonical-reuse-windows-20261006/overlay/rgn/motion/control/cbs/canonical_minimum_indices.h": {
+      "bytes": 3021,
+      "sha256": "77b82f49d367edc90484087b5355ed536122a2ae0a6eb3612124ba8fc3ebc811"
+    },
+    "windows/cbs-canonical-reuse-windows-20261006/overlay/rgn/motion/control/cbs/canonical_minimum_observer.h": {
+      "bytes": 1359,
+      "sha256": "6ae4d0631d245356bb2a3bed1fb7e0f9c9aaf638b0620e5f4ab2a3277d0554e4"
+    },
+    "windows/cbs-canonical-reuse-windows-20261006/overlay/rgn/motion/control/cbs/canonical_observed_minimum.h": {
+      "bytes": 1317,
+      "sha256": "63b41bae976baf89d5e31135dd66b5f59ad8df321282594b0596dd80b2633c97"
+    },
+    "windows/cbs-canonical-reuse-windows-20261006/overlay/rgn/motion/control/cbs/canonical_reuse_report.h": {
+      "bytes": 1391,
+      "sha256": "203437fd9c545e0f957af2082d55685314be5786de09bbb21d71047f233335c9"
+    },
+    "windows/cbs-canonical-reuse-windows-20261006/overlay/rgn/motion/control/cbs/paid_fold_guard.h": {
+      "bytes": 695,
+      "sha256": "3a428da5bd16a06fa7fbd515865f0d820532f9366a3995499aad4f15ad41bfe1"
+    },
+    "windows/cbs-canonical-reuse-windows-20261006/overlay/rgn/motion/control/cbs/paid_fold_matching.h": {
+      "bytes": 1697,
+      "sha256": "fea63bf5cb7cc657e40a67702b0792f39985e68d740b883fb4b02e694010b28e"
+    },
+    "windows/cbs-canonical-reuse-windows-20261006/overlay/rgn/motion/control/cbs/paid_fold_oracle.h": {
+      "bytes": 1034,
+      "sha256": "e0b82258bf6f9ba0977ff80f53b35ba566214ac036f2d945dcdc644802f99faf"
+    },
+    "windows/cbs-canonical-reuse-windows-20261006/overlay/rgn/motion/control/cbs/paid_fold_refinement.h": {
+      "bytes": 2112,
+      "sha256": "943a875b03637e37e3e5097f307fac4b1706b826727b7c69daaab1cb6b22b57d"
+    },
+    "windows/cbs-canonical-reuse-windows-20261006/overlay/rgn/motion/control/cbs/pair_estimate_slots.h": {
+      "bytes": 10976,
+      "sha256": "a7336c7f46c642906707eb01e02822e53a08848a096a79e49200efc7baced962"
+    },
+    "windows/cbs-canonical-reuse-windows-20261006/overlay/rgn/motion/control/cbs/same_tick_subset_pair_floor.h": {
+      "bytes": 3052,
+      "sha256": "23384bb5021e81ec51f8cd3fde6935b8031f9f3308e58e50b0887c8871f70b86"
+    },
+    "windows/cbs-canonical-reuse-windows-20261006/overlay/rgn/motion/control/coupling_bounds/canonical_inherited_floor.h": {
+      "bytes": 5021,
+      "sha256": "07f55f611b64ede5139be1cf8b49340cab179803e2860cbef1c5b57a3acdefef"
+    },
+    "windows/cbs-canonical-reuse-windows-20261006/overlay/rgn/motion/control/coupling_bounds/feasible_cover_dominance.h": {
+      "bytes": 1467,
+      "sha256": "2b273c836477540dd7e390e3a8568fac4b54dc2acc45d588ca425490b5c70d75"
+    },
+    "windows/cbs-canonical-reuse-windows-20261006/overlay/rgn/motion/control/reservation_graph_dominance_contract.h": {
+      "bytes": 1308,
+      "sha256": "0c773e31753598e58608f59f1c995779f0fc1fab7c0d8197c44e81af43ed63eb"
+    },
+    "windows/cbs-canonical-reuse-windows-20261006/overlay/rgn/motion/control/reservation_paid_fold_observation_contract.h": {
+      "bytes": 1843,
+      "sha256": "b2195109b0e4ea3ad8cbd49b181797aaf733faf8bf93cfb29f3af4ca06ed7c48"
+    },
+    "windows/cbs-canonical-reuse-windows-20261006/receipt.json": {
+      "bytes": 1309,
+      "sha256": "5800ff3e9d20e5dd45bf7f427b7ee43aad6b091089f8071f49596d9d3a869c84"
+    },
+    "windows/cbs-canonical-reuse-windows-20261006/run.log": {
+      "bytes": 318,
+      "sha256": "93d2f7b46ede90fc00526d7f75fbae8f6915b42263430904f38c4604b08e7c96"
+    },
+    "windows/cbs-canonical-reuse-windows-complete-20261006/build.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "windows/cbs-canonical-reuse-windows-complete-20261006/canonical.cpp": {
+      "bytes": 151,
+      "sha256": "281539aa684536085610eac3ff9e186e821694fddb692ed5c2122e636726d34f"
+    },
+    "windows/cbs-canonical-reuse-windows-complete-20261006/cbs_canonical_reuse_fixture.h": {
+      "bytes": 13358,
+      "sha256": "864b30ba1d263af9eb4d1e7569e39fd54e7b9d5c63324a67b1a74fff82660b64"
+    },
+    "windows/cbs-canonical-reuse-windows-complete-20261006/cbs_cover_filter_fixture.h": {
+      "bytes": 6216,
+      "sha256": "41a212a8e40110865a229a686105abfdc0be0871872d614eed721a174de732fb"
+    },
+    "windows/cbs-canonical-reuse-windows-complete-20261006/overlay/rgn/framework/math/integral_greedy_cover.h": {
+      "bytes": 1987,
+      "sha256": "4dc3f3b483d3fdbe5c4739e39e47fae8fc1b329f8d0daafb6ab05f89172f91a1"
+    },
+    "windows/cbs-canonical-reuse-windows-complete-20261006/overlay/rgn/motion/control/cbs/canonical_inherited_domain.h": {
+      "bytes": 2559,
+      "sha256": "ba774fcc70ca60d379961128a91f42b4dd9926f7274ac8dd4d0b54d2d859ecc0"
+    },
+    "windows/cbs-canonical-reuse-windows-complete-20261006/overlay/rgn/motion/control/cbs/canonical_inherited_search.h": {
+      "bytes": 2422,
+      "sha256": "fc86007cd4de54cbb01ca6d5925364c658e9bd1bae0f356182944112b6b65fb7"
+    },
+    "windows/cbs-canonical-reuse-windows-complete-20261006/overlay/rgn/motion/control/cbs/canonical_minimum_contract.h": {
+      "bytes": 1827,
+      "sha256": "bc71fc6d4560f1181b20ee4f9cf5eab3b56b6f3a19e5538f045ca622e22bbbca"
+    },
+    "windows/cbs-canonical-reuse-windows-complete-20261006/overlay/rgn/motion/control/cbs/canonical_minimum_decoder.h": {
+      "bytes": 2258,
+      "sha256": "9e16bf32970f3cf28721658940cea5cdd9d7797dd2538ed599413dd60f9ff31b"
+    },
+    "windows/cbs-canonical-reuse-windows-complete-20261006/overlay/rgn/motion/control/cbs/canonical_minimum_indices.h": {
+      "bytes": 3021,
+      "sha256": "77b82f49d367edc90484087b5355ed536122a2ae0a6eb3612124ba8fc3ebc811"
+    },
+    "windows/cbs-canonical-reuse-windows-complete-20261006/overlay/rgn/motion/control/cbs/canonical_minimum_observer.h": {
+      "bytes": 1359,
+      "sha256": "6ae4d0631d245356bb2a3bed1fb7e0f9c9aaf638b0620e5f4ab2a3277d0554e4"
+    },
+    "windows/cbs-canonical-reuse-windows-complete-20261006/overlay/rgn/motion/control/cbs/canonical_observed_minimum.h": {
+      "bytes": 1317,
+      "sha256": "63b41bae976baf89d5e31135dd66b5f59ad8df321282594b0596dd80b2633c97"
+    },
+    "windows/cbs-canonical-reuse-windows-complete-20261006/overlay/rgn/motion/control/cbs/canonical_reuse_report.h": {
+      "bytes": 1391,
+      "sha256": "203437fd9c545e0f957af2082d55685314be5786de09bbb21d71047f233335c9"
+    },
+    "windows/cbs-canonical-reuse-windows-complete-20261006/overlay/rgn/motion/control/cbs/paid_fold_guard.h": {
+      "bytes": 695,
+      "sha256": "3a428da5bd16a06fa7fbd515865f0d820532f9366a3995499aad4f15ad41bfe1"
+    },
+    "windows/cbs-canonical-reuse-windows-complete-20261006/overlay/rgn/motion/control/cbs/paid_fold_matching.h": {
+      "bytes": 1697,
+      "sha256": "fea63bf5cb7cc657e40a67702b0792f39985e68d740b883fb4b02e694010b28e"
+    },
+    "windows/cbs-canonical-reuse-windows-complete-20261006/overlay/rgn/motion/control/cbs/paid_fold_oracle.h": {
+      "bytes": 1034,
+      "sha256": "e0b82258bf6f9ba0977ff80f53b35ba566214ac036f2d945dcdc644802f99faf"
+    },
+    "windows/cbs-canonical-reuse-windows-complete-20261006/overlay/rgn/motion/control/cbs/paid_fold_refinement.h": {
+      "bytes": 2112,
+      "sha256": "943a875b03637e37e3e5097f307fac4b1706b826727b7c69daaab1cb6b22b57d"
+    },
+    "windows/cbs-canonical-reuse-windows-complete-20261006/overlay/rgn/motion/control/cbs/pair_estimate_slots.h": {
+      "bytes": 10976,
+      "sha256": "a7336c7f46c642906707eb01e02822e53a08848a096a79e49200efc7baced962"
+    },
+    "windows/cbs-canonical-reuse-windows-complete-20261006/overlay/rgn/motion/control/cbs/same_tick_subset_pair_floor.h": {
+      "bytes": 3052,
+      "sha256": "23384bb5021e81ec51f8cd3fde6935b8031f9f3308e58e50b0887c8871f70b86"
+    },
+    "windows/cbs-canonical-reuse-windows-complete-20261006/overlay/rgn/motion/control/coupling_bounds/canonical_inherited_floor.h": {
+      "bytes": 5021,
+      "sha256": "07f55f611b64ede5139be1cf8b49340cab179803e2860cbef1c5b57a3acdefef"
+    },
+    "windows/cbs-canonical-reuse-windows-complete-20261006/overlay/rgn/motion/control/coupling_bounds/feasible_cover_dominance.h": {
+      "bytes": 1467,
+      "sha256": "2b273c836477540dd7e390e3a8568fac4b54dc2acc45d588ca425490b5c70d75"
+    },
+    "windows/cbs-canonical-reuse-windows-complete-20261006/overlay/rgn/motion/control/reservation_graph_dominance_contract.h": {
+      "bytes": 1308,
+      "sha256": "0c773e31753598e58608f59f1c995779f0fc1fab7c0d8197c44e81af43ed63eb"
+    },
+    "windows/cbs-canonical-reuse-windows-complete-20261006/overlay/rgn/motion/control/reservation_paid_fold_observation_contract.h": {
+      "bytes": 1843,
+      "sha256": "b2195109b0e4ea3ad8cbd49b181797aaf733faf8bf93cfb29f3af4ca06ed7c48"
+    },
+    "windows/cbs-canonical-reuse-windows-complete-20261006/receipt.json": {
+      "bytes": 1336,
+      "sha256": "f570447263cba5be75c40c22b05534038b290b85e0ef8e38dedc2ae5764eb83e"
+    },
+    "windows/cbs-canonical-reuse-windows-complete-20261006/run.log": {
+      "bytes": 318,
+      "sha256": "93d2f7b46ede90fc00526d7f75fbae8f6915b42263430904f38c4604b08e7c96"
+    },
+    "windows/cbs-route-band-windows-20261006/build.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "windows/cbs-route-band-windows-20261006/canonical.cpp": {
+      "bytes": 99,
+      "sha256": "0dce93f2fa4762f03b22b8df847155c89039c91249bf7009abd484bc113b4c37"
+    },
+    "windows/cbs-route-band-windows-20261006/cbs_route_band_observation_fixture.h": {
+      "bytes": 6424,
+      "sha256": "cede62893934aa0806a173899396a4fd1a3b674180ca569ce613e66a82f5d9b1"
+    },
+    "windows/cbs-route-band-windows-20261006/overlay/rgn/motion/control/cbs/band_certification.h": {
+      "bytes": 383,
+      "sha256": "6a106f418073bd543d15989ea475429e80573491695db479c40de23737b795d2"
+    },
+    "windows/cbs-route-band-windows-20261006/overlay/rgn/motion/control/cbs/route_band_observation_contract.h": {
+      "bytes": 728,
+      "sha256": "441e1555b4149106bd25071616024ed32c2a57d023a2b29e94230ee7e83b2e17"
+    },
+    "windows/cbs-route-band-windows-20261006/overlay/rgn/motion/control/cbs/route_band_report.h": {
+      "bytes": 2000,
+      "sha256": "342b9143b30067ac01bf36ab7727d1aa8f0848ff2271fa02a3584f3a1fd19b48"
+    },
+    "windows/cbs-route-band-windows-20261006/overlay/rgn/motion/control/relative_bands/observed_certification.h": {
+      "bytes": 1206,
+      "sha256": "7d5a01e6b4d7c508339dad5b8cee10ae83def68037e41d759fe30681399155b4"
+    },
+    "windows/cbs-route-band-windows-20261006/overlay/rgn/motion/control/reservation_cbs_relative_domain.h": {
+      "bytes": 17804,
+      "sha256": "a040d5f5c038e7990dfc82be8ca050562b2c8b9bd296c4bf27d891594f53d8e5"
+    },
+    "windows/cbs-route-band-windows-20261006/receipt.json": {
+      "bytes": 1095,
+      "sha256": "b69972c6c54d0746bbb56b4428f7dc57f1baa649376892f38082a8cbab19b632"
+    },
+    "windows/cbs-route-band-windows-20261006/run.log": {
+      "bytes": 119,
+      "sha256": "c6d60fe110f7e3a66f65fada5de3aad81490c96ea81cdee6cd5ed11784cbce08"
+    },
+    "producers/cbs_canonical_reuse.py": {
+      "bytes": 13182,
+      "sha256": "953f70f3c2e559419267d8348abb918a4b23ec98534e1cb4bd22e1dc4300c408"
+    },
+    "producers/cbs_canonical_reuse_headers.py": {
+      "bytes": 15075,
+      "sha256": "bba1a587498dd32542e7f36b23a8ff6354e61fcc73c87bc6b791980eca2638e9"
+    },
+    "producers/cbs_canonical_reuse_fixture.h": {
+      "bytes": 11051,
+      "sha256": "722fc36961ba056fe886fe250a5ec14edafeef3dea93899e1c7c74964fdb6393"
+    },
+    "producers/cbs_route_band_profile.py": {
+      "bytes": 12975,
+      "sha256": "e59a24a5d7b8a65134fa2fd5bfdc1fb4366f8cdb6408a35d2a1674b9dfa8c787"
+    },
+    "producers/cbs_route_band_observation_fixture.h": {
+      "bytes": 5253,
+      "sha256": "c613025fb83aef1e61864fd66ed6bd2101309039b9a3f759746a7cb74eadd2a3"
+    },
+    "producers/check_cbs_canonical_reuse_windows.py": {
+      "bytes": 1193,
+      "sha256": "2d63f8091c7a0ef295ca8742660c9346b5090be6efd173320b2906126b08b95b"
+    },
+    "producers/check_cbs_canonical_reuse_windows_complete.py": {
+      "bytes": 1204,
+      "sha256": "605ee2ae6ccb48d737720b2bc0dcbb892592dc808b0ae1daf4ca1baa7dc7f7cd"
+    },
+    "producers/check_cbs_route_band_windows.py": {
+      "bytes": 1190,
+      "sha256": "cb2164a20de20e96e43b9aa42ff9608fcbc61f3385a094c9e74f5fdfb26108a4"
+    },
+    "producers/report_cbs_canonical_reuse.py": {
+      "bytes": 5646,
+      "sha256": "6010549a19fee5a070fa0186fc3a4c02d7544e4a356f0591570916b7d2a1272f"
+    },
+    "producers/replay_inherited_history.py": {
+      "bytes": 2197,
+      "sha256": "042eec6664c48e89fd729db34d7d58f3c2a1a9e9de1c4c42d9c55ccb59a2649f"
+    },
+    "producers/review_inherited_history.py": {
+      "bytes": 2212,
+      "sha256": "3da2cf8a33d8455ed8bf04b61c2b8101711e1750aed2aeb7c15f5db12cc60927"
+    },
+    "producers/qualify_inherited_history_consumers.py": {
+      "bytes": 3809,
+      "sha256": "0188984211548159168d8b73d67fd19d6777dfb6dce76fd2092a75fe286a48d1"
+    },
+    "configuration/.clang-format": {
+      "bytes": 1781,
+      "sha256": "9b9d3e1e7e64335578b8125ef01b99cb8b3af8d8c7e42f39083ffb142f468889"
+    },
+    "configuration/.clang-tidy": {
+      "bytes": 2954,
+      "sha256": "e36ef082c5444454a84f60aec0254a1bc56062d6229705aaec9cf884770c0551"
+    },
+    "configuration/tools/test/DEVELOPMENT.md": {
+      "bytes": 20338,
+      "sha256": "b3ccfdb56d2dfba2281c83df6ab8b31a5c1534acce41b16b6994708b6d230c9b"
+    },
+    "configuration/tools/test/development.json": {
+      "bytes": 23479,
+      "sha256": "d12df3468496d92c4d8deaab50f6568d4e83132bd2b730d53c31f2bab99afcf8"
+    },
+    "configuration/tools/test/NATIVE_REGRESSION.md": {
+      "bytes": 16817,
+      "sha256": "7cb9866dcc4c91d8c1cbd791bdbaf0c925917c867cc758946956e9b6c67f90fd"
+    },
+    "configuration/tools/visualization/render_cbs_admitted_history.py": {
+      "bytes": 2826,
+      "sha256": "5a25cea1b33a6a02911798ef63805765b532e9cfc965e18420a9ba2b06b44e71"
+    }
+  }
+}
