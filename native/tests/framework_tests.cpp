@@ -30,6 +30,7 @@
 #include "cbs_integral_clique_floor_fixture.h"
 #include "framework_integral_order_fixture.h"
 #include "framework_word_storage_fixture.h"
+#include "linear_assignment_fixture.h"
 #include "unsigned_word_pair_fixture.h"
 
 namespace {
@@ -215,6 +216,7 @@ static_assert(strategies.find(static_cast<Choice>(2)) == nullptr);
 
 int main() {
     try {
+        framework_test::linear_assignment::verify();
         memoryContracts();
         rgn_test::word_storage::verify();
         framework_test::unsigned_word_pair::verify();

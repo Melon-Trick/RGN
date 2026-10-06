@@ -1,3 +1,6 @@
+#include <rgn/framework/assignment/linear_assignment_contract.h>
+#include <rgn/framework/assignment/linear_assignment_workspace.h>
+#include <rgn/framework/assignment/primal_dual_assignment.h>
 #include <rgn/navigation/foundation/distance.h>
 #include <rgn/planning/coordination/formation_alternatives.h>
 #include <rgn/planning/coordination/formation_layout.h>
@@ -25,13 +28,16 @@ namespace {
 constexpr double infinity = std::numeric_limits<double>::infinity();
 using Failure = query_detail::QueryFailure;
 using geometry_detail::distanceDouble;
+template <class Matching>
 class Placement {
 public:
     Placement(std::span<const NavigationFormationAgent> input,
               const NavigationFormationSettings& settings,
               const QueryControl& control,
-              NavigationFormationResult& result)
-        : agents(input), config(settings), execution(control), output(result) {}
+              NavigationFormationResult& result,
+              const Matching& matching)
+        : agents(input), config(settings), execution(control), output(result), matching_(matching) {
+    }
     void check() {
         formation_detail::check(config, execution, output);
     }
@@ -122,52 +128,18 @@ public:
     }
     void assign() {
         const auto n = rows.size(), m = columns.size();
-        std::vector<double> u(n + 1), v(m + 1), minimum(m + 1);
-        std::vector<std::size_t> owner(m + 1), previous(m + 1);
-        std::vector<bool> used(m + 1);
-        for (std::size_t i = 1; i <= n; ++i) {
-            check();
-            owner[0] = i;
-            std::fill(minimum.begin(), minimum.end(), infinity);
-            std::fill(used.begin(), used.end(), false);
-            std::size_t current{};
-            do {
-                used[current] = true;
-                const auto row = owner[current];
-                double delta = infinity;
-                std::size_t next{};
-                for (std::size_t j = 1; j <= m; ++j)
-                    if (!used[j]) {
-                        const double reduced = cost(row - 1, j - 1) - u[row] - v[j];
-                        if (reduced < minimum[j]) {
-                            minimum[j] = reduced;
-                            previous[j] = current;
-                        }
-                        if (minimum[j] < delta) {
-                            delta = minimum[j];
-                            next = j;
-                        }
-                    }
-                if (!std::isfinite(delta))
-                    throw Failure{PathStatus::noPath};
-                for (std::size_t j = 0; j <= m; ++j) {
-                    check();
-                    if (used[j]) {
-                        u[owner[j]] += delta;
-                        v[j] -= delta;
-                        if (!std::isfinite(u[owner[j]]) || !std::isfinite(v[j]))
-                            throw Failure{PathStatus::invalidRequest};
-                    } else
-                        minimum[j] -= delta;
-                }
-                current = next;
-            } while (owner[current] != 0);
-            do {
-                const auto next = previous[current];
-                owner[current] = owner[next];
-                current = next;
-            } while (current);
-        }
+        const auto extent = framework_detail::LinearAssignmentExtent::admit(n, m);
+        if (!extent)
+            throw Failure{PathStatus::invalidRequest};
+        framework_detail::LinearAssignmentWorkspace storage(*extent);
+        static_assert(framework_detail::
+                          LinearAssignmentPolicy<Matching, Placement, std::allocator<std::byte>>);
+        const auto status = matching_(*this, storage);
+        if (status == framework_detail::LinearAssignmentStatus::noAssignment)
+            throw Failure{PathStatus::noPath};
+        if (status == framework_detail::LinearAssignmentStatus::nonFinitePotential)
+            throw Failure{PathStatus::invalidRequest};
+        const auto& owner = storage.owner;
         output.assignments.resize(n);
         for (std::size_t j = 1; j <= m; ++j)
             if (owner[j]) {
@@ -186,6 +158,7 @@ public:
     const NavigationFormationSettings& config;
     const QueryControl& execution;
     NavigationFormationResult& output;
+    const Matching& matching_;
     float bodyRadius{};
     std::vector<NavigationFormationSlot> generated;
     std::span<const NavigationFormationSlot> slots;
@@ -202,7 +175,8 @@ NavigationFormationResult formation_detail::place(std::span<const NavigationForm
     NavigationFormationResult result;
     result.shape = config.shape;
     try {
-        Placement placement(agents, config, control, result);
+        const framework_detail::PrimalDualAssignment matching;
+        Placement placement(agents, config, control, result, matching);
         placement.validate(frame, slots, costs);
         placement.assign();
     } catch (const Failure& failure) {
