@@ -4,6 +4,7 @@
 #include <rgn/motion/control/cbs/pair_cache_keys/packed_actor32.h>
 #include <rgn/motion/control/cbs/pair_slot_encoding.h>
 #include <rgn/motion/control/reservation_pair_metadata_contract.h>
+#include <rgn/motion/control/reservation_pair_positive_observation_contract.h>
 #include <rgn/motion/control/reservation_pair_retained_identity_contract.h>
 #include <rgn/planning/core/query_failure.h>
 
@@ -25,6 +26,7 @@ class CbsPairEstimateSlotStorage {
         CbsPairEstimateKind kind{CbsPairEstimateKind::empty};
         bool exact{true};
         bool hasCost{};
+        std::uint8_t positiveKinds{};
         std::uint32_t metadataWord{};
     };
     // Private fixed-capacity memoization, independent of public node/work limits.
@@ -53,6 +55,19 @@ class CbsPairEstimateSlotStorage {
         const auto metadata = destination.metadataWord;
         destination = estimate;
         destination.metadataWord = metadata;
+    }
+    static std::uint8_t positiveBit(CbsPairEstimateKind kind) noexcept {
+        return kind == CbsPairEstimateKind::route ? 1 : kind == CbsPairEstimateKind::mask ? 2 : 0;
+    }
+    bool canRecordPositive(const CbsPairEstimateKey& key,
+                           CbsPairEstimateKind kind,
+                           std::size_t hash) const noexcept {
+        if (!retainsComplete(key, kind, hash))
+            return false;
+        const auto& entry = entries_[hash % entries_.size()];
+        if (kind == CbsPairEstimateKind::route)
+            return scalar(entry, key)->cost.has_value();
+        return entry.hasCost;
     }
     static bool aggregate(const Entry& e) {
         return e.kind != CbsPairEstimateKind::empty && e.kind != CbsPairEstimateKind::route;
@@ -120,6 +135,18 @@ public:
         return kind == CbsPairEstimateKind::mask && CbsPairSlotEncoding::admitted(key)
                && entry.exact && minimumIdentity(entry, key);
     }
+    void recordPositive(const CbsPairEstimateKey& key,
+                        CbsPairEstimateKind kind,
+                        std::size_t hash) noexcept {
+        if (canRecordPositive(key, kind, hash))
+            entries_[hash % entries_.size()].positiveKinds |= positiveBit(kind);
+    }
+    bool retainsPositive(const CbsPairEstimateKey& key,
+                         CbsPairEstimateKind kind,
+                         std::size_t hash) const noexcept {
+        return retainsComplete(key, kind, hash)
+               && (entries_[hash % entries_.size()].positiveKinds & positiveBit(kind)) != 0;
+    }
     template <class Expand>
     std::optional<CbsPairEstimate> lookup(const CbsPairEstimateKey& key,
                                           CbsPairEstimateKind kind,
@@ -175,5 +202,7 @@ static_assert(CbsPairMetadataOwner<CbsPairEstimateSlots>);
 static_assert(CbsPairMetadataOwner<CbsPackedActorPairEstimateSlots>);
 static_assert(CbsPairMinimumProbeStorage<CbsPackedActorPairEstimateSlots>);
 static_assert(CbsPairRetainedIdentityStorage<CbsPairEstimateSlots>);
+static_assert(CbsPairPositiveObservationStorage<CbsPairEstimateSlots>);
+static_assert(CbsPairPositiveObservationStorage<CbsPackedActorPairEstimateSlots>);
 static_assert(CbsPairRetainedIdentityStorage<CbsPackedActorPairEstimateSlots>);
 } // namespace rgn::coordination_detail

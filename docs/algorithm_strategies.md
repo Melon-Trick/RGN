@@ -254,6 +254,14 @@ Les deux contrats exigent la construction par défaut nonthrowing dans les
 opérations noexcept ; aucun pool, champ supplémentaire ou callback retenu.
 [Refactor qualifié, cinq catégories](../test/benchmarks/reports/cbs-cycle-retention-20261006/README.md).
 [Qualification bornée et refus conservés](../test/benchmarks/reports/cbs-admitted-clique-20261006/README.md).
+Le port `CbsPairPositiveObservationStorage` sépare la provenance d’un
+événement positif payé de la présence complète : bits route/minimum chez
+le propriétaire, invalidés à toute publication, sans nouveau pool. Ce sont
+des transitions de métadonnées, pas un certificat ni un nouvel algorithme.
+La stratégie en mots reste composée ; les sélecteurs privés de présence et
+de provenance refusent tous deux une variante à +2 000 octets.
+[Contrat qualifié/refus, cinq catégories](../test/benchmarks/reports/cbs-positive-observation-20261006/README.md).
+
 Le port `CbsPairRetainedIdentityStorage` expose maintenant une présence
 complète actuelle const/noexcept, partagée par les deux dispositions de cache.
 Il ne retourne ni coût ni certificat : toute utilisation mathématique reste
