@@ -1,8 +1,10 @@
 #pragma once
+#include <rgn/motion/control/relative_conflicts/boolean_storage.h>
 #include <rgn/motion/control/relative_conflicts/direct_slot.h>
+#include <rgn/motion/control/relative_conflicts/key_layout_contract.h>
+#include <rgn/motion/control/relative_conflicts/keys/full_width.h>
 #include <rgn/motion/control/relative_conflicts/slot_selection_contract.h>
 #include <rgn/motion/control/reservation_departure_options.h>
-#include <rgn/motion/control/reservation_relative_conflicts.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
 #include <rgn/planning/core/query_failure.h>
 
@@ -68,12 +70,12 @@ void request(Cache& cache,
     require(actual == expected,
             "selected relative slot changed shared-shift/swapped physical result");
 }
-template <class Selection>
+template <class Selection, CbsRelativeConflictKeyLayout Layout = CbsFullRelativeConflictKey>
 void trace(std::size_t capacity, std::size_t& queries) {
     cbs_test::difference_bounds::BoundedMemory memory(1000000);
     std::size_t work{}, calls{};
     {
-        ReservationRelativeConflictStorage<Selection> cache(capacity, 4000000, &memory);
+        ReservationRelativeConflictStorage<Selection, Layout> cache(capacity, 4000000, &memory);
         static_assert(!std::is_copy_constructible_v<decltype(cache)>);
         static_assert(!std::is_move_constructible_v<decltype(cache)>);
         for (std::size_t ordinal = 0; ordinal < std::size_t{8} * 4 * 129; ++ordinal) {
@@ -90,10 +92,10 @@ void trace(std::size_t capacity, std::size_t& queries) {
     }
     require(memory.liveBytes() == 0, "slot strategy or cache retained PMR lease");
 }
-template <class Selection>
+template <class Selection, CbsRelativeConflictKeyLayout Layout = CbsFullRelativeConflictKey>
 void refused(rgn::PathStatus status) {
     cbs_test::difference_bounds::BoundedMemory memory(10000);
-    ReservationRelativeConflictStorage<Selection> cache(7, 1000000, &memory);
+    ReservationRelativeConflictStorage<Selection, Layout> cache(7, 1000000, &memory);
     std::size_t calls{};
     const auto clear = [&](auto, auto, auto, auto) {
         ++calls;
@@ -111,15 +113,16 @@ void refused(rgn::PathStatus status) {
     require(!cache.conflict(1, {0, 100}, 0, {0, 100}, clear, [] {}) && calls == 1,
             "refused hit changed canonical retained identity");
 }
-inline void verify() {
+template <CbsRelativeConflictKeyLayout Layout = CbsFullRelativeConflictKey>
+void verify() {
     std::size_t queries{};
     for (std::size_t capacity : {0U, 1U, 2U, 7U, 4096U}) {
-        trace<CbsDirectRelativeConflictSlot>(capacity, queries);
-        trace<OwnedOffset>(capacity, queries);
+        trace<CbsDirectRelativeConflictSlot, Layout>(capacity, queries);
+        trace<OwnedOffset, Layout>(capacity, queries);
     }
     for (auto status : {rgn::PathStatus::budgetExceeded, rgn::PathStatus::cancelled}) {
-        refused<CbsDirectRelativeConflictSlot>(status);
-        refused<OwnedOffset>(status);
+        refused<CbsDirectRelativeConflictSlot, Layout>(status);
+        refused<OwnedOffset, Layout>(status);
     }
     require(queries == 165120, "relative slot contract coverage changed");
     std::cout << "relative_slot_contract_requests=" << queries

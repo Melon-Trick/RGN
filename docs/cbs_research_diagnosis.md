@@ -97,21 +97,31 @@ et économise2726/71 contrôles sur les12 ; son pic PMR augmente de37008/17704/
 Ce prototype reste refusé. Les champs de production directe sont exacts,
 les anciens consommateurs, C/Java/Studio et comparatifs contrôlés passent.
 
+Le [compactage relatif sans perte](../test/benchmarks/reports/cbs-relative-key-layout-20261006/README.md)
+est intégré :56→32 octets par slot, capacité constante et98304 octets PMR
+économisés dans chacun des cinq replays. Routes, états, travail et autres champs
+non temporels sont conservés ; hash complet et fallback physique payé. Le
+prototype compact à deux slots conserve ses hausses37008/17704/35504 octets
+contre cette nouvelle référence et reste privé refusé. Ses contrats corrigés
+passent sous Linux Clang/GCC/ASan ; pas de timing, Windows ou revue stricte
+fraîche de ce dernier harness. La première qualification de substitution erronée
+reste conservée comme supersédée, sans preuve héritée de cette fixture.
+
 Les prochaines expériences sont ordonnées ainsi :
 
-1. Réduire sans perte les clés privées relatives à capacité constante. Garder
-   le hash de l'identité complète, tous les bits temporels, les lectures payées
-   et un fallback hors domaine d'encodage. Séparer le gain de stockage de la
-   sélection à deux slots pour mesurer leurs effets et les pics de recherche.
+1. Mesurer une politique de frontier bornée sous contrat séparé, sans changer
+   le mode exact. Le facteur, le traitement numérique conservateur et la
+   garantie sur l'objectif doivent être prouvés indépendamment de l'oracle.
+   Un simple focal search ne constitue pas EECBS : celui-ci compose estimations
+   apprises et plusieurs files. Toute famille publique exige parité et capacités
+   C++/C/Java/Studio avant activation, puis budgets/PMR et anciens consommateurs.
 2. Certifier les bandes communes aux groupes de routes dont le coût justifie
    une partition. Une bande valable pour toutes les routes doit accompagner
-   une propagation qui conserve les choix de routes et toutes les feuilles
-   faisables. Les paires non observées restent inconnues ; mesurer ce coût
-   supplémentaire avant toute activation.
-3. Garder EECBS comme famille distincte si un mode à sous-optimalité bornée
-   est développé : facteur et capacités publics, oracle final physique,
-   C++/C/Java/Studio et tests partagés. Aucune substitution silencieuse du
-   mode exact et aucune vitesse publiée transférée au modèle RGN.
+   une propagation conservant leurs choix et toutes les feuilles faisables.
+   Les paires non observées restent inconnues ; mesurer le coût supplémentaire.
+3. Comparer une famille EECBS distincte si les estimations apprises deviennent
+   pertinentes pour RGN, avec facteur public et certificat final physique.
+   Aucune vitesse publiée transférée au modèle et aux catalogues RGN.
 
 Les références WDG et EECBS ont été relues le6 octobre : le coût de leurs
 heuristiques doit être amorti et le choix de file EECBS change la garantie

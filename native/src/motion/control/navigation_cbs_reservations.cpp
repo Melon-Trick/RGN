@@ -24,6 +24,9 @@
 #include <rgn/motion/control/cbs/trajectory_capture.h>
 #include <rgn/motion/control/navigation_reservation_cbs_settings.h>
 #include <rgn/motion/control/navigation_reservation_recovery.h>
+#include <rgn/motion/control/relative_conflicts/boolean_storage.h>
+#include <rgn/motion/control/relative_conflicts/direct_slot.h>
+#include <rgn/motion/control/relative_conflicts/key_layout_selection.h>
 #include <rgn/motion/control/reservation_candidate_validation.h>
 #include <rgn/motion/control/reservation_cbs_control.h>
 #include <rgn/motion/control/reservation_cbs_occupancy.h>
@@ -31,7 +34,6 @@
 #include <rgn/motion/control/reservation_cbs_relative_domain.h>
 #include <rgn/motion/control/reservation_cbs_scheduler.h>
 #include <rgn/motion/control/reservation_cbs_search.h>
-#include <rgn/motion/control/reservation_relative_conflicts.h>
 #include <rgn/planning/coordination/navigation_reservations.h>
 #include <rgn/planning/coordination/reservation_conflict_cache.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
@@ -144,40 +146,51 @@ NavigationReservationRecovery coordination_detail::ReservationCbsScheduler::prev
     const coordination_detail::FirstReservationConflict conflictSelection;
     if (const auto admission = coordination_detail::ReservationDelayBands::admit(
             agents, delaySteps, quantum, horizon, stamp.seconds, expand)) {
-        coordination_detail::ReservationRelativeConflicts relativeConflicts(
-            settings.maximumNodes, settings.maximumBytes, memory);
-        const coordination_detail::CbsPairWitness contactWitness(cachedConflict);
-        const coordination_detail::CbsPairContactEnrichment enrich(
-            pairGeometry, delaySteps, expand);
-        const auto witness = [&](std::size_t a, Option first, std::size_t b, Option second) {
-            return coordination_detail::testCbsPairContact(
-                pairGeometry, a, first, b, second, contactWitness, expand, metrics, result);
-        };
-        auto relativeContext =
-            context.withConflict([&](std::size_t a, Option first, std::size_t b, Option second) {
-                return relativeConflicts.conflict(a, first, b, second, witness, expand, enrich);
-            });
-        const auto runRelative = [&]<class Matching>(const Matching& matching) {
-            return coordination_detail::withCbsRouteMaskStorage(
-                retained.maximumRoutes, [&]<class RouteMasks>(const RouteMasks&) {
-                    return coordination_detail::withCbsDifferenceBoundsLayout(
-                        delaySteps, [&]<class Layout>(const Layout&) {
-                            return coordination_detail::withCbsPairCacheStorage(
-                                agents.size(),
-                                [&]<class CacheStorage>(std::type_identity<CacheStorage>) {
-                                    coordination_detail::ReservationCbsRelativeStorageDomain<
-                                        Layout,
-                                        Matching,
-                                        RouteMasks,
-                                        CacheStorage>
-                                        domain(agents, delaySteps, memory, matching);
-                                    return coordination_detail::searchReservationCbs(
-                                        relativeContext, domain, conflictSelection);
+        solved = coordination_detail::withCbsRelativeConflictKeyLayout(
+            agents.size(),
+            retained.maximumRoutes,
+            [&]<class KeyLayout>(std::type_identity<KeyLayout>) {
+                coordination_detail::ReservationRelativeConflictStorage<
+                    coordination_detail::CbsDirectRelativeConflictSlot,
+                    KeyLayout>
+                    relativeConflicts(settings.maximumNodes, settings.maximumBytes, memory);
+                const coordination_detail::CbsPairWitness contactWitness(cachedConflict);
+                const coordination_detail::CbsPairContactEnrichment enrich(
+                    pairGeometry, delaySteps, expand);
+                const auto witness = [&](std::size_t a,
+                                         Option first,
+                                         std::size_t b,
+                                         Option second) {
+                    return coordination_detail::testCbsPairContact(
+                        pairGeometry, a, first, b, second, contactWitness, expand, metrics, result);
+                };
+                auto relativeContext = context.withConflict(
+                    [&](std::size_t a, Option first, std::size_t b, Option second) {
+                        return relativeConflicts.conflict(
+                            a, first, b, second, witness, expand, enrich);
+                    });
+                const auto runRelative = [&]<class Matching>(const Matching& matching) {
+                    return coordination_detail::withCbsRouteMaskStorage(
+                        retained.maximumRoutes, [&]<class RouteMasks>(const RouteMasks&) {
+                            return coordination_detail::withCbsDifferenceBoundsLayout(
+                                delaySteps, [&]<class Layout>(const Layout&) {
+                                    return coordination_detail::withCbsPairCacheStorage(
+                                        agents.size(),
+                                        [&]<class CacheStorage>(std::type_identity<CacheStorage>) {
+                                            coordination_detail::
+                                                ReservationCbsRelativeStorageDomain<Layout,
+                                                                                    Matching,
+                                                                                    RouteMasks,
+                                                                                    CacheStorage>
+                                                    domain(agents, delaySteps, memory, matching);
+                                            return coordination_detail::searchReservationCbs(
+                                                relativeContext, domain, conflictSelection);
+                                        });
                                 });
                         });
-                });
-        };
-        solved = coordination_detail::withCbsPairMatching(*admission, runRelative);
+                };
+                return coordination_detail::withCbsPairMatching(*admission, runRelative);
+            });
     } else
         solved.status = coordination_detail::CbsSearchStatus::restartGeneral;
     if (solved.status == coordination_detail::CbsSearchStatus::restartGeneral) {

@@ -2,6 +2,7 @@
 #include <rgn/framework/hashing/hash_mix.h>
 #include <rgn/motion/control/relative_conflicts/direct_slot.h>
 #include <rgn/motion/control/relative_conflicts/enrichment_contract.h>
+#include <rgn/motion/control/relative_conflicts/keys/full_width.h>
 #include <rgn/motion/control/relative_conflicts/slot_selection_contract.h>
 #include <rgn/motion/control/reservation_departure_options.h>
 
@@ -18,11 +19,16 @@ namespace rgn::coordination_detail {
 // Existence only, for a domain already certified by ReservationDelayBands::supported.
 // A shared departure shift preserves collisions, but not their first contact time.
 // Each entry packs 64 relative departures; eviction never changes the oracle result.
-template <class Selection = CbsDirectRelativeConflictSlot>
+template <class Selection = CbsDirectRelativeConflictSlot,
+          CbsRelativeConflictKeyLayout Layout = CbsFullRelativeConflictKey>
 class ReservationRelativeConflictStorage {
     using Option = motion_detail::ReservationDepartureOption;
+    struct FullEntry {
+        CbsRelativeConflictKey key{};
+        std::uint64_t known{}, hits{};
+    };
     struct Entry {
-        std::array<std::size_t, 5> key{};
+        typename Layout::StoredKey key{};
         std::uint64_t known{}, hits{};
     };
 
@@ -32,7 +38,7 @@ public:
                                        std::pmr::memory_resource* memory,
                                        Selection selection = {})
         : entries_(memory), selection_(std::move(selection)) {
-        entries_.resize(std::min(nodes, bytes / (16 * sizeof(Entry))));
+        entries_.resize(std::min(nodes, bytes / (16 * sizeof(FullEntry))));
     }
     ~ReservationRelativeConflictStorage() = default;
     ReservationRelativeConflictStorage(const ReservationRelativeConflictStorage&) = delete;
@@ -79,18 +85,21 @@ public:
         const auto magnitude = std::max(first.tick, second.tick);
         const std::array<std::size_t, 5> key{
             a, b, first.route, second.route, (magnitude / 64) * 2 + (second.tick != 0)};
+        const auto stored = Layout{}.encode(key);
+        if (!stored)
+            return static_cast<bool>(oracle(a, first, b, second));
         std::size_t hash{};
         for (auto word : key)
             hash = foundation_detail::combineHash(hash, word);
         hash = foundation_detail::mixHash64(hash);
         const auto metadata = [&](std::size_t index) noexcept {
             const auto& slot = entries_[index];
-            return CbsRelativeConflictMetadata{slot.key, slot.known};
+            return CbsRelativeConflictMetadata{Layout{}.decode(slot.key), slot.known};
         };
         static_assert(CbsRelativeConflictSlotSelection<Selection, decltype(metadata)>);
         auto& entry = entries_[std::as_const(selection_)(entries_.size(), hash, key, metadata)];
-        if (entry.key != key)
-            entry = {key};
+        if (entry.key != *stored)
+            entry = {*stored};
         const auto bit = std::uint64_t{1} << (magnitude % 64);
         if ((entry.known & bit) != 0) {
             expand();
