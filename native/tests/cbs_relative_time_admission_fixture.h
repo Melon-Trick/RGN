@@ -4,6 +4,7 @@
 #include <rgn/motion/control/cbs/pair_matching.h>
 #include <rgn/motion/control/navigation_reservation_catalog.h>
 #include <rgn/motion/control/navigation_reservation_recovery.h>
+#include <rgn/motion/control/pair_matching/integral_clique_disjoint.h>
 #include <rgn/motion/control/reservation_candidate_view.h>
 #include <rgn/motion/control/reservation_relative_time_admission_contract.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
@@ -99,7 +100,7 @@ inline std::size_t verifyQuery(CbsRelativeTimeQuery query, std::size_t mode) {
 }
 inline void composition() {
     const auto selected = []<class Strategy>(const Strategy&) {
-        return std::is_same_v<Strategy, CbsExactDyadicDisjointPairMatching>;
+        return std::is_same_v<Strategy, CbsIntegralCliqueDisjointMatching>;
     };
     const auto proof = framework_detail::ExactDyadicSumCertificate::admit(3, 8, .5, 16, -1);
     if (!proof || !withCbsPairMatching(CbsRelativeTimeCertificate{proof}, selected)

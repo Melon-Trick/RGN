@@ -233,8 +233,8 @@ comparent valeurs/ordre/refus/admission réelle à l’oracle dense indépendant
 `CbsMatchingPairOracle` fournit une borne de paire et un résultat explicite de
 normalisation ; `CbsPairMatchingPolicy` consomme ce port, le contexte partagé
 et le nœud non admis. Premier positif disjoint dans `pair_matching/`, choix
-central `cbs/pair_matching.h`, politique injectée au domaine relatif. La
-stratégie agrège uniquement des paires disjointes et possède un scratch PMR
+central `cbs/pair_matching.h`, politique injectée au domaine relatif. Les
+stratégies agrègent des groupes disjoints et possèdent un scratch PMR
 local ; le port de paire garde certification physique et mutation des routes.
 Une normalisation arrête le matching et oblige la reprise avant admission.
 Le parcours partagé `coupling_bounds/first_positive_disjoint_groups.h` consomme
@@ -242,8 +242,15 @@ Le parcours partagé `coupling_bounds/first_positive_disjoint_groups.h` consomme
 `CbsDisjointGroupTraversal`. Sélection paire et somme native possèdent leurs
 propres unités ; le wrapper conserve la stratégie d’origine. Scratch PMR et
 admission des candidats sont communs ; membre supplémentaire invalide refusé
-avant indexation. Aucun triangle branché. Les gains des fixtures de groupes
-restent ceux de leur paire, sans revendication d’un certificat triangulaire.
+avant indexation. La composition complète d’objectif entier sélectionne
+la famille retained : triangle et extension uniforme à quatre, algorithmes
+distincts réutilisant le même parcours et les probes positives. Les contrats
+de gain exigent la grille complète et toutes les paires ; inconnus déclinent,
+normalisation/refus arrêtent les probes. L’étendue fixe/admise de l’historique
+est choisie sous contrat stateless, avec un moteur d’identité unique, sans pool.
+[Qualification bornée et refus conservés](../test/benchmarks/reports/cbs-admitted-clique-20261006/README.md).
+Les gains des anciennes fixtures de groupes restent ceux de leur paire ;
+les nouveaux cas partagent l’oracle entier indépendant et couvrent quatre membres.
 [Référence historique, substitution, PMR, quatre Studio et scope CBS](../test/benchmarks/reports/cbs-disjoint-group-traversal-20261005/README.md).
 Une borne globale issue d’une paire inclut ses agents en aval : les bornes
 globales de paires différentes se combinent par maximum, même si les deux

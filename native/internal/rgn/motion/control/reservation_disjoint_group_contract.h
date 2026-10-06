@@ -1,6 +1,7 @@
 #pragma once
 #include <rgn/motion/control/reservation_pair_matching_contract.h>
 
+#include <array>
 #include <concepts>
 #include <cstddef>
 #include <optional>
@@ -17,7 +18,7 @@ enum class CbsGroupSelectionState {
 };
 struct CbsDisjointGroup {
     double gain{};
-    std::optional<std::size_t> additional;
+    std::array<std::optional<std::size_t>, 2> additional{};
     // Optional real-sum improvement, separately certified and downward bounded.
     // gain remains the original native pair improvement; a coupling accumulator
     // encloses the whole canonical objective before using realGain.
@@ -30,7 +31,7 @@ struct CbsDisjointGroup {
                      std::optional<std::size_t> third,
                      std::optional<double> real = std::nullopt,
                      std::optional<double> floor = std::nullopt)
-        : gain(nativeGain), additional(third), realGain(real), pairFloor(floor) {}
+        : gain(nativeGain), additional{{third, std::nullopt}}, realGain(real), pairFloor(floor) {}
 };
 struct CbsGroupSelection {
     CbsGroupSelectionState state{CbsGroupSelectionState::absent};
@@ -39,7 +40,7 @@ struct CbsGroupSelection {
 };
 // A selector borrows a certified positive pair, query/node/oracle and a readonly
 // membership predicate. It returns an admissible objective improvement using
-// those two agents and at most one additional unused agent. It owns no retained
+// those two agents and up to two additional unused agents. It owns no retained
 // context, node, callback or PMR resource. Extra queries must be admitted by
 // context.expand; physical certification/normalization remains in the oracle.
 // Infeasible and normalized are distinct; an absent group changes no state.

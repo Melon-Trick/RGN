@@ -2,7 +2,9 @@
 #include <rgn/framework/ordering/integral_sequence.h>
 #include <rgn/motion/control/cbs/complete_route_support.h>
 #include <rgn/motion/control/cbs/difference_bounds_layout.h>
+#include <rgn/motion/control/cbs/pair_history_storage.h>
 #include <rgn/motion/control/cbs/pair_matching.h>
+#include <rgn/motion/control/cbs/retained_complete_pair_minimum.h>
 #include <rgn/motion/control/cbs/route_mask_storage.h>
 #include <rgn/motion/control/cbs/route_support_normalization.h>
 #include <rgn/motion/control/cbs/shared_probe_route_pair_minimum.h>
@@ -19,6 +21,7 @@
 #include <cstdint>
 #include <limits>
 #include <memory>
+#include <utility>
 
 namespace rgn::coordination_detail {
 // Route partitions are disjoint. Difference constraints are introduced only
@@ -27,8 +30,12 @@ namespace rgn::coordination_detail {
 template <ReservationDifferenceBoundsReadableLayout Layout = CbsDefaultDifferenceBoundsLayout,
           class Matching = CbsDefaultPairMatching,
           ReservationRouteMaskStorage RouteMasks = CbsDefaultRouteMaskStorage,
-          CbsPairMinimumProbeStorage CacheStorage = CbsPairEstimateSlots>
+          CbsPairMetadataOwner CacheStorage = CbsPairEstimateSlots,
+          class HintFactory = CbsWordPairHistoryFactory>
 class ReservationCbsRelativeStorageDomain {
+    static_assert(CbsPairHistoryFactory<HintFactory, CacheStorage>);
+    using Hints = decltype(HintFactory{}(std::declval<CacheStorage&>()));
+
 public:
     struct State {
         using Bounds = std::pmr::vector<typename Layout::Storage>;
@@ -59,7 +66,7 @@ public:
                                         std::pmr::memory_resource* memory,
                                         Matching matching = {})
         : agents_(agents), bands_(agents.size(), maximum, memory), pairCosts_(maximum, memory),
-          matching_(matching) {}
+          matching_(matching), hints_(HintFactory{}(pairCosts_.cacheSlots())) {}
     // Only unadmitted mutable nodes are normalized. Each pass strictly removes
     // routes; recompute the matching from the new unary objective before reuse.
     template <class Context>
@@ -177,14 +184,39 @@ private:
             bool normalized = false;
             const auto value =
                 minimumPairCost(context, node, first, second, current, propagated, normalized);
+            if (value && !normalized && *value > current)
+                hints_.record(pairQuery(node, first, second, propagated));
             return CbsMatchingPairCertificate{value, normalized};
         };
-        static_assert(CbsPairMatchingPolicy<Matching, Context, Node, decltype(certificate)>);
-        const auto result = matching_(context, node, certificate);
+        const auto retained = [&](std::size_t first, std::size_t second, double) {
+            return CbsRetainedCompletePairMinimum{}(
+                context, pairQuery(node, first, second, propagated), pairCosts_.cacheSlots());
+        };
+        const auto hint = [&](std::size_t first, std::size_t second) {
+            return propagated ? std::uint64_t{0}
+                              : hints_.candidates(pairQuery(node, first, second, propagated),
+                                                  [&](std::size_t a, std::size_t b) noexcept {
+                                                      return pairQuery(node, a, b, propagated);
+                                                  });
+        };
+        const CbsRetainedMatchingPairAdapter adapter(certificate, retained, hint);
+        static_assert(CbsPairMatchingPolicy<Matching, Context, Node, decltype(adapter)>);
+        const auto result = matching_(context, node, adapter);
         changed = result.normalized;
         return result.lowerBound;
     }
 
+    static CbsRoutePairQuery
+    pairQuery(const Node& node, std::size_t a, std::size_t b, bool propagated) noexcept {
+        return {a,
+                b,
+                node.constraints.routes[a],
+                node.constraints.routes[b],
+                propagated && std::has_single_bit(node.constraints.routes[a]) ? node.options[a].tick
+                                                                              : 0,
+                propagated && std::has_single_bit(node.constraints.routes[b]) ? node.options[b].tick
+                                                                              : 0};
+    }
     template <class Context>
     std::optional<double> minimumPairCost(Context& context,
                                           Node& node,
@@ -193,15 +225,7 @@ private:
                                           double current,
                                           bool propagated,
                                           bool& changed) {
-        const CbsRoutePairQuery query{
-            a,
-            b,
-            node.constraints.routes[a],
-            node.constraints.routes[b],
-            propagated && std::has_single_bit(node.constraints.routes[a]) ? node.options[a].tick
-                                                                          : 0,
-            propagated && std::has_single_bit(node.constraints.routes[b]) ? node.options[b].tick
-                                                                          : 0};
+        const auto query = pairQuery(node, a, b, propagated);
         CbsCompleteRouteSupport support;
         static_assert(CbsCompleteRouteSupportStrategy<decltype(support)>);
         const auto oracle = [&](CbsOption first, CbsOption second, double ceiling) {
@@ -264,6 +288,7 @@ private:
     ReservationDelayBands bands_;
     ReservationPairCostBoundStorage<CacheStorage> pairCosts_;
     [[no_unique_address]] Matching matching_;
+    Hints hints_;
 };
 using ReservationCbsRelativeDomain = ReservationCbsRelativeStorageDomain<>;
 } // namespace rgn::coordination_detail

@@ -29,8 +29,9 @@ struct CbsFirstPositiveDisjointGroups {
                 sum.add(choice.group);
                 used[a] = true;
                 // firstGroup records the selected second agent before returning.
-                if (choice.group.additional)
-                    used[*choice.group.additional] = true;
+                for (const auto additional : choice.group.additional)
+                    if (additional)
+                        used[*additional] = true;
             }
         }
         return {sum.value(), false};
@@ -71,14 +72,19 @@ private:
         }
         return {};
     }
-    static void validateAdditional(std::optional<std::size_t> additional,
+    static void validateAdditional(const std::array<std::optional<std::size_t>, 2>& members,
                                    const std::pmr::vector<bool>& used,
                                    std::size_t a,
                                    std::size_t b) {
-        if (additional
-            && (*additional >= used.size() || *additional == a || *additional == b
-                || used[*additional]))
-            throw query_detail::QueryFailure(PathStatus::invalidRequest);
+        for (const auto additional : members)
+            if (additional
+                && (*additional >= used.size() || *additional == a || *additional == b
+                    || used[*additional]))
+                throw query_detail::QueryFailure(PathStatus::invalidRequest);
+        for (std::size_t i = 0; i < members.size(); ++i)
+            for (std::size_t j = i + 1; j < members.size(); ++j)
+                if (members[i] && members[i] == members[j])
+                    throw query_detail::QueryFailure(PathStatus::invalidRequest);
     }
 };
 } // namespace rgn::coordination_detail

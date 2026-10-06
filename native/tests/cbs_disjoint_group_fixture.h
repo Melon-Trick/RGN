@@ -30,15 +30,15 @@ struct Selector {
             return {};
         CbsDisjointGroup group{pair.lowerBound - pair.current, std::nullopt};
         if (mode == 1)
-            group.additional = unused(context, pair, used);
+            group.additional[0] = unused(context, pair, used);
         if (mode == 6)
-            group.additional = context.count;
+            group.additional[0] = context.count;
         if (mode == 7)
-            group.additional = pair.first;
+            group.additional[0] = pair.first;
         if (mode == 8)
-            group.additional = pair.second;
+            group.additional[0] = pair.second;
         if (mode == 9 && used(0))
-            group.additional = 0;
+            group.additional[0] = 0;
         if (mode == 10)
             throw std::runtime_error("group host failure");
         return {CbsGroupSelectionState::ready, group, false};

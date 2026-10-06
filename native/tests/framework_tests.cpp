@@ -27,6 +27,7 @@
 #include <utility>
 #include <vector>
 
+#include "cbs_integral_clique_floor_fixture.h"
 #include "framework_integral_order_fixture.h"
 #include "framework_word_storage_fixture.h"
 
@@ -215,6 +216,7 @@ int main() {
     try {
         memoryContracts();
         rgn_test::word_storage::verify();
+        cbs_test::integral_clique_floor::verify();
         rgn_test::integral_order::verify();
         peakMemoryContracts();
         workerContracts();

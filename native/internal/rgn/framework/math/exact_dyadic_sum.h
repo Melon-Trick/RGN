@@ -38,14 +38,29 @@ public:
         const auto remaining = limit - 2 * *extent;
         if (maximum > remaining / *step)
             return std::nullopt;
-        return ExactDyadicSumCertificate{};
+        return ExactDyadicSumCertificate(exponent);
+    }
+
+    std::optional<std::uint64_t> integerUnits(double value) const noexcept {
+        if (!NonnegativeFloatBounds::supported() || !NonnegativeFloatBounds::valid(value))
+            return std::nullopt;
+        return units(value, exponent_);
+    }
+    std::optional<double> valueForUnits(std::uint64_t value) const noexcept {
+        if (!NonnegativeFloatBounds::supported() || value >= (std::uint64_t{1} << 53U))
+            return std::nullopt;
+        const auto scaled = std::ldexp(static_cast<double>(value), exponent_);
+        return std::isfinite(scaled) ? std::optional<double>{scaled} : std::nullopt;
     }
 
 private:
-    ExactDyadicSumCertificate() = default;
+    explicit ExactDyadicSumCertificate(int exponent) : exponent_(exponent) {}
+    int exponent_;
+
     static std::optional<std::uint64_t> units(double value, int exponent) noexcept {
         const double scaled = std::ldexp(value, -exponent);
-        if (!std::isfinite(scaled) || scaled >= 0x1p53 || std::floor(scaled) != scaled)
+        if (!std::isfinite(scaled) || (scaled == 0 && value != 0) || scaled >= 0x1p53
+            || std::floor(scaled) != scaled)
             return std::nullopt;
         return static_cast<std::uint64_t>(scaled);
     }

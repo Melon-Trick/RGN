@@ -22,6 +22,7 @@
 #include <stdexcept>
 #include <vector>
 
+#include "cbs_admitted_pair_history_fixture.h"
 #include "cbs_byte_admission_fixture.h"
 #include "cbs_cache_key_layout_fixture.h"
 #include "cbs_canonical_objective_fixture.h"
@@ -38,6 +39,10 @@
 #include "cbs_fixed_pair_envelope_fixture.h"
 #include "cbs_full_mask_probe_fixture.h"
 #include "cbs_inherited_bound_fixture.h"
+#include "cbs_integral_clique_cost_fixture.h"
+#include "cbs_integral_clique_floor_fixture.h"
+#include "cbs_integral_clique_matching_fixture.h"
+#include "cbs_integral_clique_transitions_fixture.h"
 #include "cbs_node_retention_fixture.h"
 #include "cbs_occupancy_fixture.h"
 #include "cbs_output_admission_fixture.h"
@@ -401,6 +406,11 @@ int main() {
         cbs_test::pair_metadata::verify();
         cbs_test::inheritedLowerBoundContract();
         cbs_test::inheritedLowerBoundSearch();
+        cbs_test::integral_clique_floor::verify();
+        cbs_test::integral_clique_cost::verify();
+        cbs_test::integral_clique_matching::verify();
+        cbs_test::admitted_pair_history::verify();
+        cbs_test::integral_clique_transitions::verify();
         cbs_test::node_retention::verify();
         cbs_test::selectionCertificates();
         cbs_test::conflictSelection();
