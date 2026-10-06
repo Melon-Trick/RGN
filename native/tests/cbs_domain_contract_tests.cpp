@@ -59,6 +59,7 @@
 #include "cbs_pair_history_extent_fixture.h"
 #include "cbs_pair_matching_fixture.h"
 #include "cbs_pair_metadata_fixture.h"
+#include "cbs_pair_minimum_composition_fixture.h"
 #include "cbs_pair_minimum_fixture.h"
 #include "cbs_pair_positive_observation_fixture.h"
 #include "cbs_pair_retained_identity_fixture.h"
@@ -412,6 +413,7 @@ int main() {
         cbs_test::full_mask_probe::verify();
         cbs_test::pair_minimum::verify();
         cbs_test::paid_estimate::verify();
+        cbs_test::minimum_composition::verify();
         cbs_test::compact_pair_cache::verify();
         cbs_test::pair_slot::verify();
         cbs_test::cache_key_layout::verify();

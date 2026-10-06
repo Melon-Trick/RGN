@@ -78,6 +78,9 @@ concept CbsPairMinimumProbeStorage =
            } -> std::same_as<void>;
        };
 template <class Strategy, class Context, class Storage, class Oracle, class First>
+// Composition owns the strategy for the synchronous domain lifetime. Invocation
+// is const; move-only state is allowed. All query/oracle/storage ports are borrowed
+// only for the call. Substitutions preserve paid reads, errors, units and priming.
 concept CbsRoutePairMinimumStrategy = requires(const Strategy& strategy,
                                                Context& context,
                                                const CbsRoutePairQuery& query,

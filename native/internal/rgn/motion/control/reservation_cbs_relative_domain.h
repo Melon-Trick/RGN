@@ -35,7 +35,8 @@ template <ReservationDifferenceBoundsReadableLayout Layout = CbsDefaultDifferenc
           CbsPairMetadataOwner CacheStorage = CbsPairEstimateSlots,
           class HintFactory = CbsWordPairHistoryFactory,
           class Refinement = CbsDefaultMatchingRefinement,
-          class RefinementEligibility = CbsDefaultMatchingRefinementEligibility>
+          class RefinementEligibility = CbsDefaultMatchingRefinementEligibility,
+          class PairMinimum = CbsSharedProbeRoutePairMinimum<>>
 class ReservationCbsRelativeStorageDomain {
     static_assert(CbsPairHistoryFactory<HintFactory, CacheStorage>);
     using Hints = decltype(HintFactory{}(std::declval<CacheStorage&>()));
@@ -70,10 +71,12 @@ public:
                                         std::pmr::memory_resource* memory,
                                         Matching matching = {},
                                         Refinement refinement = {},
-                                        RefinementEligibility eligibility = {})
+                                        RefinementEligibility eligibility = {},
+                                        PairMinimum pairMinimum = {})
         : agents_(agents), bands_(agents.size(), maximum, memory), pairCosts_(maximum, memory),
           matching_(matching), hints_(HintFactory{}(pairCosts_.cacheSlots())),
-          refinement_(std::move(refinement)), refinementEligibility_(std::move(eligibility)) {}
+          refinement_(std::move(refinement)), refinementEligibility_(std::move(eligibility)),
+          pairMinimum_(std::move(pairMinimum)) {}
     // Only unadmitted mutable nodes are normalized. Each pass strictly removes
     // routes; recompute the matching from the new unary objective before reuse.
     template <class Context>
@@ -284,14 +287,13 @@ private:
                 support.record(first, second, value);
             return value;
         };
-        const CbsSharedProbeRoutePairMinimum strategy;
-        static_assert(CbsRoutePairMinimumStrategy<decltype(strategy),
+        static_assert(CbsRoutePairMinimumStrategy<PairMinimum,
                                                   Context,
                                                   CacheStorage,
                                                   decltype(oracle),
                                                   decltype(firstOracle)>);
-        const auto value =
-            strategy(context, query, current, pairCosts_.cacheSlots(), oracle, firstOracle);
+        const auto value = std::as_const(pairMinimum_)(
+            context, query, current, pairCosts_.cacheSlots(), oracle, firstOracle);
         if (!value || propagated)
             return value;
         const auto reduced = support.reduce(query.firstRoutes, query.secondRoutes);
@@ -331,6 +333,7 @@ private:
     Hints hints_;
     [[no_unique_address]] Refinement refinement_;
     [[no_unique_address]] RefinementEligibility refinementEligibility_;
+    [[no_unique_address]] PairMinimum pairMinimum_;
 };
 using ReservationCbsRelativeDomain = ReservationCbsRelativeStorageDomain<>;
 } // namespace rgn::coordination_detail
