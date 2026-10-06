@@ -1,0 +1,137 @@
+{
+  "archive_sha256": "b720a75ce1c0db77da4e6a00d4025e5fe581a5e58ac2347da6178da7749958fa",
+  "entries": {
+    "sources/native/internal/rgn/framework/math/integral_permutation_cycle_floor.h": {
+      "bytes": 3278,
+      "sha256": "2d5e546834dd4550596ddc7bbd7dc7ddf99f17d69abd3ee718b93036ae22b935"
+    },
+    "sources/native/tests/assignment_cycle_floor_fixture.h": {
+      "bytes": 6730,
+      "sha256": "875f7017c24bd9ba79545a4072ed76687ad0cf1d34eaab4578314ab3f2c257b9"
+    },
+    "sources/native/tests/framework_tests.cpp": {
+      "bytes": 10038,
+      "sha256": "0bbc4b8bf68442e725ba267db09f11fd064c014a82d9348eb34407682f0c3779"
+    },
+    "sources/initial-integral-cycle-floor.h": {
+      "bytes": 2713,
+      "sha256": "8473e02dc40ab7dbd346b2187cf8ea00b9b76c43481ea23c8f38b9f9de6cebca"
+    },
+    "main/source.json": {
+      "bytes": 371,
+      "sha256": "c7a5acadf379b8d202db89edd54e2449df4ffcbbc455c31bac043e25422c45d6"
+    },
+    "main/receipt.json": {
+      "bytes": 517,
+      "sha256": "d43c308e5ea60756191c0f29dab9ec85343827948ffcf252e8f97d6e71f7f9f5"
+    },
+    "main/framework.log": {
+      "bytes": 368,
+      "sha256": "09c2df74a9ae58d886aea866fda92a35d6ded05df0b31904c83fdedb6f3b40ab"
+    },
+    "oracle/cycles.cpp": {
+      "bytes": 96,
+      "sha256": "e4fd0cfaf3a2f41763c08e3c6994125905acd7ebe8b6235e4f61ca8dcd95e874"
+    },
+    "oracle/compile.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "oracle/run.log": {
+      "bytes": 115,
+      "sha256": "3f8801bc46ca6b3df70168e992f6eff9b2224db0b91864334a08e35aeb2858c6"
+    },
+    "oracle/cycle-receipt.json": {
+      "bytes": 1764,
+      "sha256": "dd7cc4ea927bbf09dbcdc0e88649136fe82c3fb0111464d2aa5ceec7d84d15bb"
+    },
+    "oracle/sanitizer-compile.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "oracle/sanitizer-run.log": {
+      "bytes": 115,
+      "sha256": "3f8801bc46ca6b3df70168e992f6eff9b2224db0b91864334a08e35aeb2858c6"
+    },
+    "gcc/cycles.cpp": {
+      "bytes": 96,
+      "sha256": "e4fd0cfaf3a2f41763c08e3c6994125905acd7ebe8b6235e4f61ca8dcd95e874"
+    },
+    "gcc/cycle-compile.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "gcc/cycle-run.log": {
+      "bytes": 116,
+      "sha256": "0c28415ab8fec72a0339294bca71200ee1f38cb4c84a89cab35f98badda465ee"
+    },
+    "gcc/cycle-receipt.json": {
+      "bytes": 941,
+      "sha256": "11b6d5435a2c4e3820e837a760df9f69da31faebd7333361e095cb6c26b016f2"
+    },
+    "review/1-strict.log": {
+      "bytes": 228,
+      "sha256": "7a0dd430710ff5f68962957fd55de9bbb431771bebb46d3cf773cb6756da3a01"
+    },
+    "review/1-cognitive.log": {
+      "bytes": 16452,
+      "sha256": "b2dc442ede9fc3b5377b6373836d74b865b864f1b969994e75a7ffa5d6c3e50b"
+    },
+    "review/inventory.json": {
+      "bytes": 9667,
+      "sha256": "b995b3ec225880d9210af1f7340342087aea0741e66b18e5cf7ab1ddcadea7d6"
+    },
+    "review/results.json": {
+      "bytes": 5418,
+      "sha256": "05d3a8c24d14b4b35252cb3ed89f279a124be0619ab21485d53d4ac968d2a956"
+    },
+    "independent/receipt.json": {
+      "bytes": 490,
+      "sha256": "cf40f75196a9ff97b11f0e7b9c80dea4f834853bfed6831f5751eebc030e1a01"
+    },
+    "framework/20261006-061852-6be8d348/regression.json": {
+      "bytes": 66931,
+      "sha256": "9e4ef8a57d6a91061dd688c0e59c5ebe50d5d1f873ec2e168bd81e49333e4c2e"
+    },
+    "framework/20261006-061852-6be8d348/revision.log": {
+      "bytes": 41,
+      "sha256": "59165a074ecdf36b1910b4d94407c862f0823d74e74ec335139f0d959030a3c2"
+    },
+    "framework/20261006-061852-6be8d348/tests.log": {
+      "bytes": 517,
+      "sha256": "f09a00546d6526ea8703a6ac36ace82b175ff4bb3acb8debb76235cd83848ae8"
+    },
+    "framework/20261006-061852-6be8d348/diff.log": {
+      "bytes": 3575,
+      "sha256": "314224b18ef624ac0c92863cfa79bc9e7251322f74cc801786f95f0559820c36"
+    },
+    "framework/20261006-061852-6be8d348/build.log": {
+      "bytes": 467,
+      "sha256": "2cc0a5e2cce91858e7c7ec75e20de34aaa497eda5845fb9e5b6a0998a855ca06"
+    },
+    "framework/20261006-061852-6be8d348/catalog.log": {
+      "bytes": 284954,
+      "sha256": "fed45c1bc51ff625101d96237dc5955336284b3a5cf85284753f4e789359674e"
+    },
+    "producers/integrate_cycle_floor.py": {
+      "bytes": 2499,
+      "sha256": "93615218fe15771e6a1c647f3ca9166ee5816b6fe6dc094bf0ae52416a4cb8be"
+    },
+    "producers/report_cycle_floor.py": {
+      "bytes": 6163,
+      "sha256": "c9c7c4f4882dea41eb28dcf814ea13006f3f31f25f6f1bccc954dcbf586409b1"
+    },
+    "producers/check_assignment_cycle_floor.py": {
+      "bytes": 2239,
+      "sha256": "7164289cd0dcaa3e3648f38192d58a5081ee858bb8a23e62c6d7a6b5a8ef2f49"
+    },
+    "producers/check_assignment_cycle_windows.py": {
+      "bytes": 1118,
+      "sha256": "bec9d397986d7891b20dd44580135b99b8d58164699e5ebb776a0db35be875cc"
+    },
+    "producers/prove_assignment_cycle_floor.py": {
+      "bytes": 1923,
+      "sha256": "d51230f7a7e7c7ee08999674c251766cd9ed012c2b579fedc2e12dfdb38f13c0"
+    }
+  }
+}

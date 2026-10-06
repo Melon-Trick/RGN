@@ -27,6 +27,7 @@
 #include <utility>
 #include <vector>
 
+#include "assignment_cycle_floor_fixture.h"
 #include "cbs_integral_clique_floor_fixture.h"
 #include "framework_integral_order_fixture.h"
 #include "framework_word_storage_fixture.h"
@@ -217,6 +218,7 @@ static_assert(strategies.find(static_cast<Choice>(2)) == nullptr);
 int main() {
     try {
         framework_test::linear_assignment::verify();
+        assignment_cycle_test::verify();
         memoryContracts();
         rgn_test::word_storage::verify();
         framework_test::unsigned_word_pair::verify();

@@ -1,0 +1,101 @@
+{
+  "reference_commit": "9cbf48b0097a179bbb2cecd2e9b45efdffbc10c9",
+  "categories": 4,
+  "receipts": {
+    "oracle_portability": {
+      "passed": true,
+      "command": [
+        "clang++-22",
+        "-std=c++20",
+        "-O2",
+        "-Wall",
+        "-Wextra",
+        "-Wpedantic",
+        "-Wconversion",
+        "-Wshadow",
+        "-Werror",
+        "-I/home/riege/rgn-matrix-validation-20261004/rgn-cbs-assignment-bound-trial-20261006/candidate/native/internal",
+        "-I/home/riege/rgn-matrix-validation-20261004/rgn-validation-20261003/native/internal",
+        "-I/home/riege/rgn-matrix-validation-20261004/rgn-cbs-assignment-bound-trial-20261006/candidate/native/tests",
+        "/home/riege/rgn-matrix-validation-20261004/rgn-cbs-assignment-bound-contracts-20261006/cycles.cpp",
+        "-o",
+        "/home/riege/rgn-matrix-validation-20261004/rgn-cbs-assignment-bound-contracts-20261006/cycles"
+      ],
+      "result": "global_cycle_graphs=5120 permutations=all integer_oracle=independent refusals=5 actor_boundary=64 odd_components=4\n",
+      "sanitizer_passed": true,
+      "sanitizer_command": [
+        "clang++-22",
+        "-fsanitize=address,undefined",
+        "-fno-omit-frame-pointer",
+        "-std=c++20",
+        "-O1",
+        "-Wall",
+        "-Wextra",
+        "-Wpedantic",
+        "-Wconversion",
+        "-Wshadow",
+        "-Werror",
+        "-I/home/riege/rgn-matrix-validation-20261004/rgn-cbs-assignment-bound-trial-20261006/candidate/native/internal",
+        "-I/home/riege/rgn-matrix-validation-20261004/rgn-validation-20261003/native/internal",
+        "-I/home/riege/rgn-matrix-validation-20261004/rgn-cbs-assignment-bound-trial-20261006/candidate/native/tests",
+        "/home/riege/rgn-matrix-validation-20261004/rgn-cbs-assignment-bound-contracts-20261006/cycles.cpp",
+        "-o",
+        "/home/riege/rgn-matrix-validation-20261004/rgn-cbs-assignment-bound-contracts-20261006/cycles-sanitized"
+      ],
+      "fixture_sha256": "875f7017c24bd9ba79545a4072ed76687ad0cf1d34eaab4578314ab3f2c257b9"
+    },
+    "gcc": {
+      "passed": true,
+      "command": [
+        "C:\\Program Files\\JetBrains\\CLion 2025.3\\bin\\mingw\\bin\\g++.exe",
+        "-std=c++20",
+        "-O2",
+        "-Wall",
+        "-Wextra",
+        "-Wpedantic",
+        "-Wconversion",
+        "-Wshadow",
+        "-Werror",
+        "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\cbs-assignment-bound-windows-20261006\\candidate\\native\\internal",
+        "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\native\\internal",
+        "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\cbs-assignment-bound-windows-20261006\\candidate\\native\\tests",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\cbs-assignment-bound-windows-20261006\\cycles.cpp",
+        "-o",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\cbs-assignment-bound-windows-20261006\\cycles.exe"
+      ],
+      "outputs_match_linux": true
+    },
+    "framework": {
+      "passed": true,
+      "command": [
+        "python3",
+        "tools/test/development.py",
+        "--scope",
+        "framework-core",
+        "--build",
+        "/home/riege/rgn-matrix-validation-20261004/rgn-validation-20261003/build/Linux/clang-dev",
+        "--jobs",
+        "2",
+        "--output",
+        "/home/riege/rgn-matrix-validation-20261004/rgn-cycle-floor-integration-20261006/framework-core"
+      ],
+      "production_selector_not_activated": true,
+      "native_library_sha256": "1d08af0fb8ea92c45ba2aaec2ff339e9379533717d619464c158c39ff2371860"
+    }
+  },
+  "source_sha256": {
+    "native/internal/rgn/framework/math/integral_permutation_cycle_floor.h": "2d5e546834dd4550596ddc7bbd7dc7ddf99f17d69abd3ee718b93036ae22b935",
+    "native/tests/assignment_cycle_floor_fixture.h": "875f7017c24bd9ba79545a4072ed76687ad0cf1d34eaab4578314ab3f2c257b9",
+    "native/tests/framework_tests.cpp": "0bbc4b8bf68442e725ba267db09f11fd064c014a82d9348eb34407682f0c3779"
+  },
+  "strict_units": 2,
+  "kernel_cognitive_complexity": {
+    "bijection": 4,
+    "cycle": 5,
+    "integralPermutationCycleFloor": 8
+  },
+  "navigation_behavior_changed": false,
+  "cbs_refinement_activated": false,
+  "global_qualification": false,
+  "next_action": "Qualify retained CBS assignment refinement against all native consumers, Studio and controlled timing before activation."
+}
