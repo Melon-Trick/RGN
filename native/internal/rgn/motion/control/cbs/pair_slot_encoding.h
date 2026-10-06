@@ -9,11 +9,13 @@ namespace rgn::coordination_detail {
 // cost bits. A kind discriminator retains scalar noPath without a numeric sentinel.
 // Both 64-bit masks and the singleton side's full tick are preserved, never truncated.
 struct CbsPairSlotEncoding {
+    static bool admitted(const CbsPairEstimateKey& key) noexcept {
+        const bool a = std::has_single_bit(key[2]), b = std::has_single_bit(key[3]);
+        return key[2] && key[3] && !(a && b) && (a || key[4] == 0) && (b || key[5] == 0);
+    }
     static CbsPairEstimateKey compact(const CbsPairEstimateKey& key) {
         const bool a = std::has_single_bit(key[2]), b = std::has_single_bit(key[3]);
-        assert(key[2] && key[3] && !(a && b));
-        assert(a || key[4] == 0);
-        assert(b || key[5] == 0);
+        assert(admitted(key));
         return {key[0], key[1], key[2], key[3], a ? key[4] : (b ? key[5] : 0), 0};
     }
     static bool equal(const CbsPairEstimateKey& stored, const CbsPairEstimateKey& query) {

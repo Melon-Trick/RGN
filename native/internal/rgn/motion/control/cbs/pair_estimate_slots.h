@@ -4,6 +4,7 @@
 #include <rgn/motion/control/cbs/pair_cache_keys/packed_actor32.h>
 #include <rgn/motion/control/cbs/pair_slot_encoding.h>
 #include <rgn/motion/control/reservation_pair_metadata_contract.h>
+#include <rgn/motion/control/reservation_pair_retained_identity_contract.h>
 #include <rgn/planning/core/query_failure.h>
 
 #include <algorithm>
@@ -56,6 +57,9 @@ class CbsPairEstimateSlotStorage {
     static bool aggregate(const Entry& e) {
         return e.kind != CbsPairEstimateKind::empty && e.kind != CbsPairEstimateKind::route;
     }
+    static bool minimumIdentity(const Entry& entry, const CbsPairEstimateKey& key) {
+        return aggregate(entry) && CbsPairSlotEncoding::equal(KeyLayout{}.decode(entry.key), key);
+    }
     static std::optional<CbsPairEstimate> scalar(const Entry& e, const CbsPairEstimateKey& key) {
         const auto stored = KeyLayout{}.decode(e.key);
         if (e.kind == CbsPairEstimateKind::route && stored == key)
@@ -103,6 +107,19 @@ public:
     CbsPairEstimateSlotStorage& operator=(const CbsPairEstimateSlotStorage&) = delete;
     CbsPairEstimateSlotStorage(CbsPairEstimateSlotStorage&&) = delete;
     CbsPairEstimateSlotStorage& operator=(CbsPairEstimateSlotStorage&&) = delete;
+    bool retainsComplete(const CbsPairEstimateKey& key,
+                         CbsPairEstimateKind kind,
+                         std::size_t hash) const noexcept {
+        if (entries_.empty() || !KeyLayout{}.supports(key))
+            return false;
+        const auto& entry = entries_[hash % entries_.size()];
+        if (kind == CbsPairEstimateKind::route) {
+            const auto retained = scalar(entry, key);
+            return retained && retained->exact;
+        }
+        return kind == CbsPairEstimateKind::mask && CbsPairSlotEncoding::admitted(key)
+               && entry.exact && minimumIdentity(entry, key);
+    }
     template <class Expand>
     std::optional<CbsPairEstimate> lookup(const CbsPairEstimateKey& key,
                                           CbsPairEstimateKind kind,
@@ -112,7 +129,7 @@ public:
         const auto& entry = read(hash, maximum, expand, key, key);
         if (kind == CbsPairEstimateKind::route)
             return scalar(entry, key);
-        if (aggregate(entry) && CbsPairSlotEncoding::equal(KeyLayout{}.decode(entry.key), key))
+        if (minimumIdentity(entry, key))
             return value(entry);
         return std::nullopt;
     }
@@ -124,7 +141,7 @@ public:
                               const Expand& expand) {
         const auto& entry = read(hash, maximum, expand, minimum, first);
         CbsPairMinimumProbe result;
-        if (aggregate(entry) && CbsPairSlotEncoding::equal(KeyLayout{}.decode(entry.key), minimum))
+        if (minimumIdentity(entry, minimum))
             result.minimum = value(entry);
         result.scalar = scalar(entry, first);
         return result;
@@ -157,4 +174,6 @@ static_assert(CbsPairMinimumProbeStorage<CbsPairEstimateSlots>);
 static_assert(CbsPairMetadataOwner<CbsPairEstimateSlots>);
 static_assert(CbsPairMetadataOwner<CbsPackedActorPairEstimateSlots>);
 static_assert(CbsPairMinimumProbeStorage<CbsPackedActorPairEstimateSlots>);
+static_assert(CbsPairRetainedIdentityStorage<CbsPairEstimateSlots>);
+static_assert(CbsPairRetainedIdentityStorage<CbsPackedActorPairEstimateSlots>);
 } // namespace rgn::coordination_detail

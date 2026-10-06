@@ -249,6 +249,12 @@ de gain exigent la grille complète et toutes les paires ; inconnus déclinent,
 normalisation/refus arrêtent les probes. L’étendue fixe/admise de l’historique
 est choisie sous contrat stateless, avec un moteur d’identité unique, sans pool.
 [Qualification bornée et refus conservés](../test/benchmarks/reports/cbs-admitted-clique-20261006/README.md).
+Le port `CbsPairRetainedIdentityStorage` expose maintenant une présence
+complète actuelle const/noexcept, partagée par les deux dispositions de cache.
+Il ne retourne ni coût ni certificat : toute utilisation mathématique reste
+dans les probes payées. La sélection par identité du cache n’est pas encore
+activée ; le diagnostic des quatre originaux ne trouve aucun quatrième hint.
+[Contrats et diagnostic retenus](../test/benchmarks/reports/cbs-retained-identity-20261006/README.md).
 Les gains des anciennes fixtures de groupes restent ceux de leur paire ;
 les nouveaux cas partagent l’oracle entier indépendant et couvrent quatre membres.
 [Référence historique, substitution, PMR, quatre Studio et scope CBS](../test/benchmarks/reports/cbs-disjoint-group-traversal-20261005/README.md).
