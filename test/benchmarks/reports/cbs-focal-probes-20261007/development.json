@@ -1,0 +1,62 @@
+{
+  "passed": true,
+  "stages": [
+    {
+      "name": "diff",
+      "command": [
+        "git",
+        "-C",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars",
+        "diff",
+        "--check",
+        "HEAD",
+        "--"
+      ],
+      "passed": true,
+      "elapsed_ms": 83.69300000049407,
+      "exit_code": 0
+    },
+    {
+      "name": "revision",
+      "command": [
+        "git",
+        "-C",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars",
+        "rev-parse",
+        "HEAD"
+      ],
+      "passed": true,
+      "elapsed_ms": 40.9261000022525,
+      "exit_code": 0
+    }
+  ],
+  "kind": "development-feedback",
+  "scope": "docs",
+  "requested_scope": "docs",
+  "changed_files": [
+    "debt.md",
+    "docs/HANDOFF.md",
+    "docs/architecture_review_findings.md",
+    "docs/cbs_research_diagnosis.md",
+    "docs/cbs_scalability.md",
+    "remaining.md",
+    "strat.md",
+    "test/benchmarks/reports/cbs-focal-probes-20261007/README.md",
+    "test/benchmarks/reports/cbs-focal-probes-20261007/evidence.zip",
+    "test/benchmarks/reports/cbs-focal-probes-20261007/manifest.json",
+    "test/benchmarks/reports/cbs-focal-probes-20261007/resources.png",
+    "test/benchmarks/reports/cbs-focal-probes-20261007/summary.json",
+    "tickets.md"
+  ],
+  "policy_sha256": "d12df3468496d92c4d8deaab50f6568d4e83132bd2b730d53c31f2bab99afcf8",
+  "selection": {
+    "targets": [],
+    "tests": [],
+    "java": false,
+    "python": false
+  },
+  "performance_gate": false,
+  "publication": false,
+  "head": "97da8b22f36e150d2c2916d27c4f963f0a322418",
+  "elapsed_seconds": 0.3848656000009214
+}

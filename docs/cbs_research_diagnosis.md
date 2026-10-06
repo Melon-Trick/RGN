@@ -107,25 +107,37 @@ passent sous Linux Clang/GCC/ASan ; pas de timing, Windows ou revue stricte
 fraîche de ce dernier harness. La première qualification de substitution erronée
 reste conservée comme supersédée, sans preuve héritée de cette fixture.
 
+Le [profil focal privé](../test/benchmarks/reports/cbs-focal-probes-20261007/README.md)
+qualifie la borne et la sépare de la priorité ordinale. Coût1,25 produit quatre
+arrivées sur cinq, dont24 aller/transformé sous le million et sûrs. Retour24
+reste au quota et retour12 coûte109714 contrôles/7072 octets PMR supplémentaires.
+La priorité par écart économise davantage sur les12 mais aucun24 n'arrive.
+Élargir à1,5 donne exactement les mêmes champs non temporels que1,25 sur ces
+cinq scènes :aucun gain observé ne justifie cette relaxation supplémentaire.
+
+Les21 anciens consommateurs donnent18/21 avec la variante bornée, les trois
+minimums exacts refusant comme requis ;facteur1 redonne21/21. Les contrats
+bornés utilisent384 recherches comparées à49152 combinaisons exhaustives,
+refus PMR et4096 plafonds par fractions exactes.1626 dépassements du produit
+arrondi naïf sont conservés puis corrigés. Clang/GCC/Windows/ASan et deux unités
+strictes passent pour coût1,25. Ces résultats ne publient aucun mode ni ABI.
+Le premier replay chevauché par une reconstruction reste supersédé ;seuls les
+binaires figés ensuite et leurs snapshots/SHA soutiennent les mesures retenues.
+
 Les prochaines expériences sont ordonnées ainsi :
 
-1. Mesurer une politique de frontier bornée sous contrat séparé, sans changer
-   le mode exact. Le facteur, le traitement numérique conservateur et la
-   garantie sur l'objectif doivent être prouvés indépendamment de l'oracle.
-   Un simple focal search ne constitue pas EECBS : celui-ci compose estimations
-   apprises et plusieurs files. Toute famille publique exige parité et capacités
-   C++/C/Java/Studio avant activation, puis budgets/PMR et anciens consommateurs.
-2. Certifier les bandes communes aux groupes de routes dont le coût justifie
-   une partition. Une bande valable pour toutes les routes doit accompagner
-   une propagation conservant leurs choix et toutes les feuilles faisables.
-   Les paires non observées restent inconnues ; mesurer le coût supplémentaire.
-3. Comparer une famille EECBS distincte si les estimations apprises deviennent
-   pertinentes pour RGN, avec facteur public et certificat final physique.
-   Aucune vitesse publiée transférée au modèle et aux catalogues RGN.
+1. Composer le propriétaire d'Open sous contrat, en conservant le heap exact,
+   l'admission canonique et la rétention partagée. Le focal ordinal coûteux ne
+   remplace pas la garantie exacte :les modes ont leurs propres implémentations.
+2. Préparer une famille bornée explicitement sélectionnée, facteur et diagnostic
+   de garantie publics. Garder les préfixes C ABI, anciens constructeurs Java et
+   documents Studio rétrocompatibles ;exposer les capacités/refus par les quatre
+   interfaces, puis varier corps/dynamique/topologie et reprendre les huit24.
+3. Mesurer les priorités guidées et estimations apprises si le retour24 le justifie.
+   Le focal actuel n'est pas EECBS :ce dernier compose l'apprentissage et plusieurs
+   files EES. Les groupes de routes restent pertinents si leurs preuves s'amortissent.
 
-Les références WDG et EECBS ont été relues le6 octobre : le coût de leurs
-heuristiques doit être amorti et le choix de file EECBS change la garantie
-publique. Les trajectoires physiques, catalogues et budgets RGN conservent
-leurs contrats. Aucun solver externe ni CPU du prototype deux slots mesuré.
-Les huit refus24, Ground/modèles mixtes, GPU et la revue architecturale globale
-restent ouverts. Les campagnes finies conservent leurs configurations et limites.
+Les références WDG et EECBS ont été relues le6 octobre. Aucun solver externe,
+CPU contrôlé ou parité publique du focal mesurés. Les huit refus24 de production
+exacte, Ground/modèles mixtes, GPU et revue ARCH-001 restent ouverts. Les deux
+arrivées privées ne ferment aucun ticket. Une campagne finie garde ses limites.
