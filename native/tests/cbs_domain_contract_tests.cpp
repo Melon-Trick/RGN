@@ -40,8 +40,10 @@
 #include "cbs_fixed_endpoints_fixture.h"
 #include "cbs_fixed_pair_envelope_fixture.h"
 #include "cbs_full_mask_probe_fixture.h"
+#include "cbs_graph_bound_composition_fixture.h"
 #include "cbs_greedy_group_loss_fixture.h"
 #include "cbs_inherited_bound_fixture.h"
+#include "cbs_integer_weight_bound_fixture.h"
 #include "cbs_integral_clique_cost_fixture.h"
 #include "cbs_integral_clique_floor_fixture.h"
 #include "cbs_integral_clique_matching_fixture.h"
@@ -424,6 +426,8 @@ int main() {
         cbs_test::assignment_bound_refinement::verify();
         cbs_test::triangle_free_cycle::verify();
         cbs_test::assignment_bound_protocol::verify();
+        cbs_test::integer_weight_bound::verify();
+        cbs_test::graph_bound_composition::verify();
         cbs_test::refinement_composition::verify();
         cbs_test::pair_retained_identity::verify();
         cbs_test::pair_cycle_retention::verify();
