@@ -38,6 +38,7 @@
 #include "cbs_fixed_endpoints_fixture.h"
 #include "cbs_fixed_pair_envelope_fixture.h"
 #include "cbs_full_mask_probe_fixture.h"
+#include "cbs_greedy_group_loss_fixture.h"
 #include "cbs_inherited_bound_fixture.h"
 #include "cbs_integral_clique_cost_fixture.h"
 #include "cbs_integral_clique_floor_fixture.h"
@@ -409,6 +410,7 @@ int main() {
         cbs_test::cache_key_layout::verify();
         cbs_test::pair_metadata::verify();
         cbs_test::pair_positive_observation::verify();
+        static_cast<void>(cbs_test::greedy_group_loss::verify());
         cbs_test::pair_retained_identity::verify();
         cbs_test::pair_cycle_retention::verify();
         cbs_test::inheritedLowerBoundContract();
