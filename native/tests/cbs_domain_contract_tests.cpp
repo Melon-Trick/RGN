@@ -51,6 +51,7 @@
 #include "cbs_occupancy_fixture.h"
 #include "cbs_output_admission_fixture.h"
 #include "cbs_output_payload_fixture.h"
+#include "cbs_paid_estimate_fixture.h"
 #include "cbs_pair_contact_fixture.h"
 #include "cbs_pair_cost_bound_fixture.h"
 #include "cbs_pair_cycle_retention_fixture.h"
@@ -410,6 +411,7 @@ int main() {
         cbs_test::route_pair_envelope::verify();
         cbs_test::full_mask_probe::verify();
         cbs_test::pair_minimum::verify();
+        cbs_test::paid_estimate::verify();
         cbs_test::compact_pair_cache::verify();
         cbs_test::pair_slot::verify();
         cbs_test::cache_key_layout::verify();
