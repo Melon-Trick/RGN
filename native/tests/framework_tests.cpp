@@ -30,6 +30,7 @@
 #include "cbs_integral_clique_floor_fixture.h"
 #include "framework_integral_order_fixture.h"
 #include "framework_word_storage_fixture.h"
+#include "unsigned_word_pair_fixture.h"
 
 namespace {
 using namespace rgn;
@@ -216,6 +217,7 @@ int main() {
     try {
         memoryContracts();
         rgn_test::word_storage::verify();
+        framework_test::unsigned_word_pair::verify();
         cbs_test::integral_clique_floor::verify();
         rgn_test::integral_order::verify();
         peakMemoryContracts();

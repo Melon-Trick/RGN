@@ -27,10 +27,15 @@ struct ZeroMinimum : MissingMinimum {
 struct NonconstantMinimum : MissingMinimum {
     static const std::size_t minimumRecords;
 };
+struct ThrowingConstructor : MissingMinimum {
+    static constexpr std::size_t minimumRecords = 1;
+    ThrowingConstructor() noexcept(false);
+};
 static_assert(!CbsPairHistoryExtent<MissingMinimum>);
 static_assert(!CbsPairHistoryExtent<FloatingMinimum>);
 static_assert(!CbsPairHistoryExtent<ZeroMinimum>);
 static_assert(!CbsPairHistoryExtent<NonconstantMinimum>);
+static_assert(!CbsPairHistoryExtent<ThrowingConstructor>);
 template <std::size_t Count>
 struct InvalidResult {
     static constexpr std::size_t minimumRecords = 2;
@@ -65,6 +70,6 @@ inline void verify() {
     refused<0>();
     refused<1>();
     refused<2048>();
-    std::cout << "history_extent_structure_refusals=4 result_refusals=3 cells_each=2050\n";
+    std::cout << "history_extent_structure_refusals=5 result_refusals=3 cells_each=2050\n";
 }
 } // namespace cbs_test::pair_history_extent

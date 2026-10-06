@@ -49,6 +49,7 @@
 #include "cbs_output_payload_fixture.h"
 #include "cbs_pair_contact_fixture.h"
 #include "cbs_pair_cost_bound_fixture.h"
+#include "cbs_pair_cycle_retention_fixture.h"
 #include "cbs_pair_escape_fixture.h"
 #include "cbs_pair_history_extent_fixture.h"
 #include "cbs_pair_matching_fixture.h"
@@ -407,6 +408,7 @@ int main() {
         cbs_test::cache_key_layout::verify();
         cbs_test::pair_metadata::verify();
         cbs_test::pair_retained_identity::verify();
+        cbs_test::pair_cycle_retention::verify();
         cbs_test::inheritedLowerBoundContract();
         cbs_test::inheritedLowerBoundSearch();
         cbs_test::integral_clique_floor::verify();

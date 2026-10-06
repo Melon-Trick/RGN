@@ -246,8 +246,13 @@ avant indexation. La composition complète d’objectif entier sélectionne
 la famille retained : triangle et extension uniforme à quatre, algorithmes
 distincts réutilisant le même parcours et les probes positives. Les contrats
 de gain exigent la grille complète et toutes les paires ; inconnus déclinent,
-normalisation/refus arrêtent les probes. L’étendue fixe/admise de l’historique
-est choisie sous contrat stateless, avec un moteur d’identité unique, sans pool.
+normalisation/refus arrêtent les probes. Le graphe et son parcours commun dans `pair_cycle_hint.h` consomment
+`CbsPairCycleIdentityRetention`. La stratégie en mots possède le ring complet
+et injecte l’étendue fixe/admise ; la façade existante conserve les appels.
+La conversion de deux mots appartient au framework et sert graphe/ring.
+Les deux contrats exigent la construction par défaut nonthrowing dans les
+opérations noexcept ; aucun pool, champ supplémentaire ou callback retenu.
+[Refactor qualifié, cinq catégories](../test/benchmarks/reports/cbs-cycle-retention-20261006/README.md).
 [Qualification bornée et refus conservés](../test/benchmarks/reports/cbs-admitted-clique-20261006/README.md).
 Le port `CbsPairRetainedIdentityStorage` expose maintenant une présence
 complète actuelle const/noexcept, partagée par les deux dispositions de cache.
