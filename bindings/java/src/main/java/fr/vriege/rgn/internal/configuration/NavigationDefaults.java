@@ -94,6 +94,8 @@ public final class NavigationDefaults {
         }
 
         public static final class ReservationCbs {
+            public static final int SEARCH_ALGORITHM = 0;
+            public static final double MAXIMUM_OBJECTIVE_FACTOR = 1.0;
             public static final long MAXIMUM_NODES = 4_096L;
             public static final long MAXIMUM_EXPANSIONS = 1_000_000L;
             public static final long MAXIMUM_BYTES = 67_108_864L;

@@ -23,8 +23,10 @@ struct Graph {
     unsigned bits;
     std::size_t maximum;
     double quantum;
-    explicit Graph(unsigned graph)
-        : bits(graph), maximum(graph % 3 ? 3 : 1), quantum(graph % 2 ? .5 : 2.) {}
+    double scale;
+    explicit Graph(unsigned graph, double units = 1.)
+        : bits(graph), maximum(graph % 3 ? 3 : 1), quantum((graph % 2 ? .5 : 2.) * units),
+          scale(units) {}
     bool unary(std::size_t actor, std::size_t tick) const {
         return tick <= maximum && (tick != 1 || (bits + actor) % 5 != 0);
     }
@@ -33,7 +35,7 @@ struct Graph {
         return ((bits >> bit) & 1U) && a.tick == b.tick;
     }
     double objective(CbsOption option) const {
-        return 1. + double(option.tick) * quantum;
+        return scale + double(option.tick) * quantum;
     }
     bool combination(unsigned encoded, double& cost) const {
         std::array<CbsOption, 4> options;
@@ -93,7 +95,11 @@ struct Callbacks {
     }
 };
 template <class Context, class Selector, class Factory>
-void verify(Context& context, const Selector& selector, const Factory& factory, double optimum) {
+void verify(Context& context,
+            const Selector& selector,
+            const Factory& factory,
+            double optimum,
+            double factor = 1.) {
     context.admitted = 0;
     ReservationCbsOptionDomain domain;
     const auto result =
@@ -103,14 +109,19 @@ void verify(Context& context, const Selector& selector, const Factory& factory, 
             throw std::runtime_error("selector accepted an infeasible departure window");
         return;
     }
-    if (result.status != CbsSearchStatus::success || result.cost != optimum)
+    if (result.status != CbsSearchStatus::success || result.cost < optimum
+        || result.cost > factor * optimum)
         throw std::runtime_error("selector substitution lost feasibility or exact optimum");
     if (selector.select(context, result.options))
         throw std::runtime_error("selector accepted a conflicted solution");
 }
 template <class Factory, class AlternateSelector>
-bool run(const Factory& factory, unsigned bits, const AlternateSelector& alternate) {
-    const Graph graph(bits);
+bool run(const Factory& factory,
+         unsigned bits,
+         const AlternateSelector& alternate,
+         double scale = 1.,
+         double factor = 1.) {
+    const Graph graph(bits, scale);
     const double optimum = graph.optimum();
     Callbacks callbacks{graph};
     std::size_t admitted{};
@@ -132,8 +143,8 @@ bool run(const Factory& factory, unsigned bits, const AlternateSelector& alterna
                              [](std::span<const CbsOption>) {}};
     static_assert(ReservationCbsConflictSelector<FirstReservationConflict, decltype(context)>);
     static_assert(ReservationCbsConflictSelector<AlternateSelector, decltype(context)>);
-    verify(context, FirstReservationConflict{}, factory, optimum);
-    verify(context, alternate, factory, optimum);
+    verify(context, FirstReservationConflict{}, factory, optimum, factor);
+    verify(context, alternate, factory, optimum, factor);
     if (callbacks.work == 0)
         throw std::runtime_error("selector lost common work accounting");
     return std::isfinite(optimum);

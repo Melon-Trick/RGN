@@ -11,7 +11,9 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 
-def render(experiments, output):
+def render(experiments, output, *,
+           title='CBS · essais isolés à objectif et quotas conservés',
+           comparison_labels=('Livré', 'Essai')):
     cases = [row['name'] for row in experiments[0]['runs']]
     if not cases or any([row['name'] for row in item['runs']] != cases for item in experiments):
         raise ValueError('Experiments must compare the same ordered cases')
@@ -29,7 +31,7 @@ def render(experiments, output):
                       for summary in summaries]
             bars = axis.bar(np.arange(2), work, color=colors, width=.55)
             axis.set(ylim=(0, largest * 1.23), xticks=(0, 1),
-                     xticklabels=('Livré', 'Essai'), ylabel='Contrôles' if column == 0 else '')
+                     xticklabels=comparison_labels, ylabel='Contrôles' if column == 0 else '')
             axis.ticklabel_format(axis='y', style='plain')
             axis.grid(axis='y', alpha=.15)
             axis.set_axisbelow(True)
@@ -41,7 +43,7 @@ def render(experiments, output):
                           f"{summary['arrived']} arrivées",
                           ha='center', va='bottom', fontsize=9)
     height_pixels = figure.get_figheight() * 140
-    figure.suptitle('CBS · essais isolés à objectif et quotas conservés', fontsize=17,
+    figure.suptitle(title, fontsize=17,
                    y=1 - 10 / height_pixels, va='top')
     figure.text(.5, 1 - 55 / height_pixels,
                 'Linux · Clang 22 Release · CPU · comptes natifs, sans verdict temporel',

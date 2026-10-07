@@ -15,6 +15,8 @@ This file is generated from `config/navigation.schema.json`. Defaults are materi
 | `runtime.reservationRouteCatalog.maximumRoutes` | uint64 | `4` | 1 .. - | count | setting | Maximum retained route candidates per agent. |
 | `runtime.reservationRouteCatalog.exclusionRadius` | float | `1.0` | 0.0 .. - | world_unit | setting | Positive radius of a spatial exclusion while generating alternatives. |
 | `runtime.reservationRouteCatalog.maximumBytes` | uint64 | `67108864` | 1 .. - | bytes | setting | Maximum retained bytes admitted by route alternative generation. |
+| `runtime.reservationCbs.searchAlgorithm` | int32 | `0` | 0 .. 1 | enum | setting | Physical CBS search family: exact (0) or bounded prepared arrival objective (1). |
+| `runtime.reservationCbs.maximumObjectiveFactor` | double | `1.0` | 1.0 .. - | ratio | setting | Finite prepared catalog objective factor, at least one; exact search requires one. |
 | `runtime.reservationCbs.maximumNodes` | uint64 | `4096` | - | count | setting | Maximum admitted CBS constraint-tree nodes. |
 | `runtime.reservationCbs.maximumExpansions` | uint64 | `1000000` | - | count | setting | Maximum physical CBS low-level and collision work. |
 | `runtime.reservationCbs.maximumBytes` | uint64 | `67108864` | - | bytes | setting | Maximum physical CBS admitted search payload. |

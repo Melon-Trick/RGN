@@ -38,7 +38,10 @@ struct NavigationReservationCatalogRecovery {
     NavigationReservationCbsMetrics metrics;
 };
 
-/// Shared physical CBS over a finite catalog, minimizing the sum of physical arrival times.
+/// Shared physical CBS over a finite catalog. Exact search minimizes the sum of
+/// prepared physical arrival times; boundedArrival guarantees at most the configured
+/// maximumObjectiveFactor times that finite-catalog optimum. This does not bound
+/// observed execution latency or prove global optimality outside the supplied routes.
 /// maximumPoints bounds all supplied forecast knots, including unselected alternatives;
 /// CBS byte/work/node quotas include catalog enumeration and the common search frontier.
 /// This is complete only within the supplied routes and the configured departure horizon.

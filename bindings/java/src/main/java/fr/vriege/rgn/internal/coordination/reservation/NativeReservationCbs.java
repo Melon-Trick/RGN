@@ -1,6 +1,8 @@
 package fr.vriege.rgn.internal.coordination.reservation;
 
 import static java.lang.foreign.ValueLayout.ADDRESS;
+import static java.lang.foreign.ValueLayout.JAVA_DOUBLE;
+import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
 import fr.vriege.rgn.internal.calls.NativeFunctions;
@@ -22,6 +24,14 @@ public final class NativeReservationCbs {
         result.set(JAVA_LONG, NativeAbi.ReservationCbsSettings.MAXIMUM_NODES, config.maximumNodes());
         result.set(JAVA_LONG, NativeAbi.ReservationCbsSettings.MAXIMUM_EXPANSIONS, config.maximumExpansions());
         result.set(JAVA_LONG, NativeAbi.ReservationCbsSettings.MAXIMUM_BYTES, config.maximumBytes());
+        result.set(
+                JAVA_INT,
+                NativeAbi.ReservationCbsSettings.SEARCH_ALGORITHM,
+                config.searchAlgorithm().nativeValue());
+        result.set(
+                JAVA_DOUBLE,
+                NativeAbi.ReservationCbsSettings.MAXIMUM_OBJECTIVE_FACTOR,
+                config.maximumObjectiveFactor());
         return result;
     }
 

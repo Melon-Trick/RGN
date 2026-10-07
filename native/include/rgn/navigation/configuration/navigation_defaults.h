@@ -32,6 +32,8 @@ inline constexpr std::uint64_t maximumBytes = RGN_CONFIG_RUNTIME_RESERVATION_ROU
 } // namespace runtime::reservationRouteCatalog
 
 namespace runtime::reservationCbs {
+inline constexpr int searchAlgorithm = RGN_CONFIG_RUNTIME_RESERVATION_CBS_SEARCH_ALGORITHM;
+inline constexpr double maximumObjectiveFactor = RGN_CONFIG_RUNTIME_RESERVATION_CBS_MAXIMUM_OBJECTIVE_FACTOR;
 inline constexpr std::uint64_t maximumNodes = RGN_CONFIG_RUNTIME_RESERVATION_CBS_MAXIMUM_NODES;
 inline constexpr std::uint64_t maximumExpansions = RGN_CONFIG_RUNTIME_RESERVATION_CBS_MAXIMUM_EXPANSIONS;
 inline constexpr std::uint64_t maximumBytes = RGN_CONFIG_RUNTIME_RESERVATION_CBS_MAXIMUM_BYTES;

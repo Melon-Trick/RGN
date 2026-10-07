@@ -41,6 +41,11 @@ class ConfigurationParityTest(unittest.TestCase):
     def test_removed_configuration_fields_and_setters(self):
         read = parity.source
         mutations = (
+            ("algorithms.h", "NavigationReservationCbsSearchAlgorithm::boundedArrival,",
+             "NavigationReservationCbsSearchAlgorithm::exact,"),
+            ("ReservationCbsSearchAlgorithm.java", "BOUNDED_ARRIVAL(1)", "BOUNDED_ARRIVAL(9)"),
+            ("native_api.h", "RGN_RESERVATION_CBS_SEARCH_BOUNDED_ARRIVAL = 1",
+             "RGN_RESERVATION_CBS_SEARCH_BOUNDED_ARRIVAL = 9"),
             ("SixDofMotionConfig.java", "float gravityScale", "float unknownScale"),
             ("SixDofMotionSetup.java", " gravityScale(", " unknownScale("),
             ("motion_model_setup.h", "& gravityScale(", "& unknownScale("),

@@ -54,8 +54,8 @@ speedup on the tested workloads.
 ## Shared navigation contracts
 
 C++, the stable C ABI and Java share query policies, retained results, ownership,
-extension callbacks and configuration builders. ABI 1.121 exposes 551 functions;
-the parity guard checks 50 configuration families and editor policy codecs.
+extension callbacks and configuration builders. ABI 1.122 exposes 551 functions;
+the parity guard checks 51 configuration families and editor policy codecs.
 
 Volume and Surface share an optional [terrain residency policy](docs/terrain_residency.md)
 with motion prediction, corridor pins and eviction weighted by rebuild cost.

@@ -6,7 +6,10 @@
 
 namespace rgn {
 /// CBS on complete, physically predicted routes. Resolves conflicts by branching on each
-/// participant's departure tick, minimizing total delay within the table's delay horizon.
+/// participant's departure tick. Exact search minimizes total delay within the
+/// table's delay horizon; boundedArrival limits the prepared arrival-sum objective
+/// by maximumObjectiveFactor relative to that finite optimum. It does not bound
+/// observed physical execution latency.
 /// Waits require canWait and an observed body at rest. Trajectories, acceleration, actions
 /// and per-agent capabilities are preserved exactly; no retiming or intermediate stop occurs.
 /// Goals stay occupied through the common latest possible completion. This does not choose

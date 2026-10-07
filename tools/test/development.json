@@ -193,6 +193,7 @@
         "rgn.mapf-api",
         "rgn.java-abi-layout",
         "rgn.c-api-prepared-reservations",
+        "rgn.c-api-cbs-search-defaults",
         "rgn.engine-driven-interruption",
         "rgn.engine-composite-traffic",
         "rgn.moving-deformation",
@@ -227,6 +228,7 @@
         "java-parity-guard",
         "configuration-contract",
         "c-api-prepared-reservations",
+        "c-api-cbs-search-defaults",
         "numeric-default-baseline",
         "c-api-exports",
         "engine-driven-interruption",
@@ -821,7 +823,9 @@
         "rgn.cbs-contact-band",
         "rgn.cbs-difference-bounds",
         "rgn.cbs-occupancy",
-        "rgn.cbs-catalog-engine"
+        "rgn.cbs-catalog-engine",
+        "rgn.cbs-bounded-optimality",
+        "rgn.editor-cbs-bounded-tests"
       ],
       "tests": [
         "cbs-catalog",
@@ -834,7 +838,11 @@
         "cbs-contact-band",
         "cbs-difference-bounds",
         "cbs-occupancy",
-        "cbs-catalog-engine"
+        "cbs-catalog-engine",
+        "cbs-bounded-optimality",
+        "cbs-bounded-optimality.1.25",
+        "cbs-bounded-optimality.2",
+        "editor-cbs-bounded"
       ],
       "java": false,
       "python": false

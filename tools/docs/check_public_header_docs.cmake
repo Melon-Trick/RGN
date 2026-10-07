@@ -28,6 +28,7 @@ endif()
 set(strategy_contract_headers
     "motion/avoidance/context_steering.h"
     "motion/avoidance/local_avoidance.h"
+    "motion/control/navigation_reservation_cbs_search.h"
     "engine/navigation_engine.h"
     "world/geometry/geometry_provider.h"
     "engine/streaming/ground/ground_navigation_stream.h"

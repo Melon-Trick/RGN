@@ -19,6 +19,7 @@
 #include <rgn/motion/control/cbs/point_admission.h>
 #include <rgn/motion/control/cbs/retained_capacity.h>
 #include <rgn/motion/control/cbs/route_mask_storage.h>
+#include <rgn/motion/control/cbs/search/algorithms.h>
 #include <rgn/motion/control/cbs/search_memory.h>
 #include <rgn/motion/control/cbs/time_domain.h>
 #include <rgn/motion/control/cbs/trajectory_capture.h>
@@ -183,8 +184,11 @@ NavigationReservationRecovery coordination_detail::ReservationCbsScheduler::prev
                                                                                     RouteMasks,
                                                                                     CacheStorage>
                                                     domain(agents, delaySteps, memory, matching);
-                                            return coordination_detail::searchReservationCbs(
-                                                relativeContext, domain, conflictSelection);
+                                            return coordination_detail::
+                                                searchConfiguredReservationCbs(relativeContext,
+                                                                               domain,
+                                                                               conflictSelection,
+                                                                               settings);
                                         });
                                 });
                         });
@@ -198,7 +202,8 @@ NavigationReservationRecovery coordination_detail::ReservationCbsScheduler::prev
         // recorded peak, work and node admissions remain; forbidden reclamation disables
         // host eviction callbacks under participant locks, not ordinary deallocation.
         coordination_detail::ReservationCbsOptionDomain domain;
-        solved = coordination_detail::searchReservationCbs(context, domain, conflictSelection);
+        solved = coordination_detail::searchConfiguredReservationCbs(
+            context, domain, conflictSelection, settings);
     }
     if (solved.status != coordination_detail::CbsSearchStatus::success) {
         result.status = PathStatus::noPath;

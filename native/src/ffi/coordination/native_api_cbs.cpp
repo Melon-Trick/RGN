@@ -2,7 +2,6 @@
 #include <rgn/motion/control/navigation_cbs_reservations.h>
 #include <rgn/native_api.h>
 
-#include <cstddef>
 #include <cstdint>
 
 using namespace rgn;

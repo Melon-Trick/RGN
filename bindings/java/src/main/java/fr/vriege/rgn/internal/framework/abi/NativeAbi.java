@@ -2,7 +2,7 @@ package fr.vriege.rgn.internal.framework.abi;
 
 import java.util.Map;
 
-/** Canonical 64-bit memory contract for native ABI 1.121. */
+/** Canonical 64-bit memory contract for native ABI 1.122. */
 public final class NativeAbi {
     public static final class ReservationRecoveryBuffer {
         public static final int SIZE = 48;
@@ -80,14 +80,17 @@ public final class NativeAbi {
     }
 
     public static final class ReservationCbsSettings {
-        public static final int SIZE = 48;
+        public static final int SIZE = 64;
         public static final long STRUCT_SIZE = 0,
                 STRUCT_VERSION = 4,
                 MAXIMUM_NODES = 8,
                 MAXIMUM_EXPANSIONS = 16,
                 MAXIMUM_BYTES = 24,
                 MEMORY_BUDGET = 32,
-                EXECUTION = 40;
+                EXECUTION = 40,
+                SEARCH_ALGORITHM = 48,
+                RESERVED = 52,
+                MAXIMUM_OBJECTIVE_FACTOR = 56;
 
         private ReservationCbsSettings() {}
     }
@@ -3841,6 +3844,11 @@ public final class NativeAbi {
                 entry("RgnReservationCbsSettings.maximum_bytes", ReservationCbsSettings.MAXIMUM_BYTES),
                 entry("RgnReservationCbsSettings.memory_budget", ReservationCbsSettings.MEMORY_BUDGET),
                 entry("RgnReservationCbsSettings.execution", ReservationCbsSettings.EXECUTION),
+                entry("RgnReservationCbsSettings.search_algorithm", ReservationCbsSettings.SEARCH_ALGORITHM),
+                entry("RgnReservationCbsSettings.reserved", ReservationCbsSettings.RESERVED),
+                entry(
+                        "RgnReservationCbsSettings.maximum_objective_factor",
+                        ReservationCbsSettings.MAXIMUM_OBJECTIVE_FACTOR),
                 entry("RgnReservationRecoverySettings.algorithm", ReservationRecoverySettings.ALGORITHM),
                 entry("RgnReservationRecoverySettings.reserved5", ReservationRecoverySettings.RESERVED5),
                 entry("RgnReservationRecoverySettings.cbs_settings", ReservationRecoverySettings.CBS_SETTINGS),

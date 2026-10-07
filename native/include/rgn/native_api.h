@@ -85,7 +85,7 @@ enum {
     RGN_PRODUCT_VERSION_MINOR = 2,
     RGN_PRODUCT_VERSION_PATCH = 0,
     RGN_NATIVE_ABI_VERSION_MAJOR = 1,
-    RGN_NATIVE_ABI_VERSION_MINOR = 121,
+    RGN_NATIVE_ABI_VERSION_MINOR = 122,
     RGN_NATIVE_ABI_VERSION_PATCH = 0,
     RGN_NATIVE_API_VERSION_MAJOR = RGN_NATIVE_ABI_VERSION_MAJOR,
     RGN_NATIVE_API_VERSION_MINOR = RGN_NATIVE_ABI_VERSION_MINOR,
@@ -4992,12 +4992,20 @@ typedef struct RgnExecutionControl {
 #define RGN_EXECUTION_CONTROL_INIT                                                                 \
     {sizeof(RgnExecutionControl), RGN_NATIVE_STRUCT_VERSION_1, NULL, NULL, 0.0}
 
+typedef enum RgnReservationCbsSearchAlgorithm {
+    RGN_RESERVATION_CBS_SEARCH_EXACT = 0,
+    RGN_RESERVATION_CBS_SEARCH_BOUNDED_ARRIVAL = 1
+} RgnReservationCbsSearchAlgorithm;
 typedef struct RgnReservationCbsSettings {
     uint32_t struct_size, struct_version;
     uint64_t maximum_nodes, maximum_expansions, maximum_bytes;
     const RgnRetainedBudget* memory_budget;
     /** ABI 1.117: optional control shared by preparation, search and publication. */
     const RgnExecutionControl* execution;
+    /** ABI 1.122: explicit search family; older 40/48-byte callers use exact/factor one. */
+    uint32_t search_algorithm, reserved;
+    /** Finite >=1; exact requires 1. Bounds the prepared catalog objective, not run latency. */
+    double maximum_objective_factor;
 } RgnReservationCbsSettings;
 #define RGN_RESERVATION_CBS_SETTINGS_INIT                                                          \
     {sizeof(RgnReservationCbsSettings),                                                            \
@@ -5006,7 +5014,10 @@ typedef struct RgnReservationCbsSettings {
      RGN_CONFIG_RUNTIME_RESERVATION_CBS_MAXIMUM_EXPANSIONS,                                        \
      RGN_CONFIG_RUNTIME_RESERVATION_CBS_MAXIMUM_BYTES,                                             \
      NULL,                                                                                         \
-     NULL}
+     NULL,                                                                                         \
+     RGN_CONFIG_RUNTIME_RESERVATION_CBS_SEARCH_ALGORITHM,                                          \
+     0,                                                                                            \
+     RGN_CONFIG_RUNTIME_RESERVATION_CBS_MAXIMUM_OBJECTIVE_FACTOR}
 typedef struct RgnReservationRecoverySettings {
     uint32_t struct_size, struct_version;
     float time_step, tracking_margin;

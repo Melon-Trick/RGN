@@ -8,15 +8,20 @@
 
 #include <nlohmann/json.hpp>
 
+#include "cbs_search_json.h"
+
 namespace rgn_editor {
 inline nlohmann::json
 reservationCbsJson(const rgn::NavigationReservationRecoverySettings& settings) {
-    return {{"algorithm",
-             settings.algorithm == rgn::NavigationReservationAlgorithm::cbs ? "cbs" : "priority"},
-            {"cbs",
-             {{"maximum_nodes", settings.cbsSettings.maximumNodes},
-              {"maximum_expansions", settings.cbsSettings.maximumExpansions},
-              {"maximum_bytes", settings.cbsSettings.maximumBytes}}}};
+    nlohmann::json result{
+        {"algorithm",
+         settings.algorithm == rgn::NavigationReservationAlgorithm::cbs ? "cbs" : "priority"},
+        {"cbs",
+         {{"maximum_nodes", settings.cbsSettings.maximumNodes},
+          {"maximum_expansions", settings.cbsSettings.maximumExpansions},
+          {"maximum_bytes", settings.cbsSettings.maximumBytes}}}};
+    writeCbsSearchJson(result["cbs"], settings.cbsSettings);
+    return result;
 }
 inline void readReservationCbsJson(const nlohmann::json& input,
                                    rgn::NavigationReservationRecoverySettings& settings) {
@@ -27,9 +32,12 @@ inline void readReservationCbsJson(const nlohmann::json& input,
         settings.cbs();
     else
         throw std::runtime_error("Algorithme de reservations inconnu");
-    if (!input.contains("cbs"))
+    if (!input.contains("cbs")) {
+        readCbsSearchJson(nlohmann::json::object(), settings.cbsSettings);
         return;
+    }
     const auto& cbs = input.at("cbs");
+    readCbsSearchJson(cbs, settings.cbsSettings);
     const auto limit = [&](const char* key, std::size_t fallback) {
         const auto value = cbs.value(key, nlohmann::json(fallback));
         if (!value.is_number_unsigned() || value.get<std::uint64_t>() == 0

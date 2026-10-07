@@ -10,6 +10,7 @@
 #include <rgn_editor/application.h>
 #include <rgn_editor/file_dialog.h>
 #include <rgn_editor/reporting/run_report.h>
+#include <rgn_editor/view/reservation_cbs_controls.h>
 
 namespace rgn_editor {
 namespace {
@@ -160,6 +161,7 @@ void drawRunnerControls(Application& app) {
                         catalog.fineQueries,
                         catalog.catalog.metrics.totalArrivalSeconds);
         }
+        changed |= drawReservationCbsSearchControls(document.reservationRecovery.cbsSettings);
         if (ImGui::Button("Reprendre / recaler"))
             app.runner.requestReservationRecovery();
         ImGui::SameLine();

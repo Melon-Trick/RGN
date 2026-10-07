@@ -132,135 +132,29 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   35/Java/publication, dix replays exacts, 21+8 comparatifs contrôlés passent.
   Les huit 24 restent au quota ; audit global ouvert, aucune hausse de limites.
   [Cinq catégories et correction](test/benchmarks/reports/cbs-departure-tick-safe-20261004/README.md).
-- [ ] Résoudre les deux catalogues CBS Volume à 24 agents refusés à
-  1 000 000 contrôles ; état courant 371/198 admissions, huit refus avec variantes
-  ordre/transformation/corps, sans preuve d’impossibilité. Les deux 12 arrivent
-  avec les mêmes routes/coûts et moins de mémoire. Diagnostic isolé exact sur
-  dix scènes : 36 cas / 72 ledgers, 12/12 appels sur les originaux 24 permettent
-  un retrait à partir du scalaire déjà lu, perdu par le raccourci. Ces compteurs
-  ne prédisent aucune économie. Transmission essayée puis rejetée : 80 contrats,
-  cinq anciens consommateurs, dix replays fonctionnels, trois pics mémoire en
-  hausse (+2 800/+5 416/+13 088 octets), aucun 24 résolu. Aucun candidat intégré.
-  Bandes mesurées sur dix replays exacts, 36 cas / 72 ledgers : 1 462/2 792
-  requêtes radiales couvertes sur les originaux 24, sorties sûres 22/17, zéro
-  contradiction ; aucun gain prédit. Consultation payée rejetée : 263 160
-  affectations, contrat historique et cinq consommateurs passent ; dix replays
-  fonctionnels conformes, mais contrôles des 12 en hausse et trois pics mémoire
-  augmentés de 40/1 464/5 416 octets. Aucun candidat intégré ni seuil modifié.
-  Coûts/cache séparés et validés sans changement de comportement. Diagnostic sur
-  dix scènes avec un observateur de cache réel, 32 cas / 64 ledgers : 70/44
-  misses après minima complets déjà publiés sur les originaux 24, aucun gain
-  prédit. Adresse sur masque complet intégrée et validée dans le lot ci-dessus.
-  Attribution avant ce lot, HEAD 8efaeb19 : comparaisons d’index 301 394/473 973,
-  30,14 %/47,40 % ; dix replays exacts, 24 cas d’admission réelle/isolation,
-  sans gain CPU revendiqué. Subdivision temporelle rejetée : deux 12 +1,67 %/
-  +3,07 % de contrôles, aucun 24 résolu ; 5 184 cas exacts par deux politiques,
-  cinq anciens consommateurs et dix replays, aucun seuil modifié. Corpus non
-  uniforme commun conservé (5 184 cas), CBS 11/11 et lint strict. Réduction à
-  fenêtre commune intégrée avec cache privé compact dans le lot ci-dessus.
-  Charges exactes courantes : comparaison/descentes 278 967/446 339,
-  27,90 %/44,63 %, dix replays exacts et 50 ledgers d’admission/isolation.
-  Premier tick séparé et précision corrigée dans le lot ci-dessus. Deux témoins
-  rejetés : entrée +19,85 %/+81,21 % de contrôles sur les 12 ; centré −318/−205
-  mais +5 368 octets sur le retour transformé. Deux fois 5 184 contrats,
-  817 344 racines exactes, cinq consommateurs et dix scènes, aucun 24 résolu.
-  Main : 5 184 témoins et 144 préfixes budget/annulation, CBS 11/11, lint strict.
-  Provenance positive mesurée sur dix replays exacts : 142 494/149 806 charges,
-  29 629/14 650 bits nouveaux, 6 369/10 259 lus au moins une fois,
-  22 426/3 311 évincés sans lecture sur les originaux 24. 72 traces cache/
-  admission/PMR exactes, attribution vivante/isolation, 146 ledgers ; aucun gain
-  prédit. Admission par observation essayée sous contrat puis rejetée : deux 12
-  +6 035/+5 021 contrôles, quatre pics en hausse, aucun 24 résolu ; deux fois
-  76 368 requêtes physiques, cinq consommateurs/dix scènes fonctionnelles.
-  Main conserve 75 336 requêtes sans anticipation, CBS 11/11 et lint strict.
-  Premier lot de porteur certifié : int16 si cap ≤ 32 767, sinon int64, un choix dans
-  la composition et noyaux/indexation int64 partagés, même ordre/refus/ownership.
-  2 688 insertions nouvelles/252 cas larges/2 016 préfixes/56 admissions PMR ;
-  anciens tests conservés. Deux domaines substitués, cinq consommateurs, CBS11,
-  Recast18, coordination35/Java/publication et lint strict3 passent.
-  Dix Studio exacts avec dix pics réduits : 24 originaux 5 465 800/5 303 632
-  octets, toujours refusés au million avec 371/198 états. Huit catalogues et
-  navigation-engine contrôlés passent ; pas de gain CPU. 20/21 absolus par
-  identité des 19 binaires inchangés, streaming en échec/inconclusif conservé.
-  Matching/certification/mutations séparés sous contrats, stratégie et composition
-  isolées ; domaine dépendant d’une politique injectée. 1 728 traces anciennes
-  exactes, deux substitutions144/1440 et24 PMR/libérations ; CBS11/Recast18/
-  coordination35/Java/lint3, cinq consommateurs et dix Studio strictement exacts.
-  Traversée cohésive22 hors du domaine, adaptateur sans complexité positive
-  signalée. Huit catalogues/navigation-engine contrôlés conformes, aucun gain CPU.
-  Deux bornes globales sur contraintes fermées rejetées : chacune13 692 cas
-  exhaustifs/4 440 renforcements, cinq consommateurs et dix Studio fonctionnels.
-  Calcul simplifié12 −195/+621 contrôles ; huit24 toujours refusés, zéro arrivée.
-  Main garde les régressions de propagation sur trois porteurs (3 ×3 423 cas,
-  3 ×35 951 préfixes) et du double comptage3+3>5 ; CBS11 et lint3 passent.
-  Production bit-identique, campagnes élargies/Java/benchmarks inchangées
-  rattachées par identité ; aucun nouveau gain CPU ou mode public.
-  Admission avant clone intégrée sous contrat pur/vue immuable :144 rouge/vert,
-  deux politiques2520/20160 ; anciennes charges et parents immuables conservés.
-  CBS11/Recast18/coordination35/Java, cinq consommateurs et dix Studio passent.
-  Quatre pics baissent496/496/1856/1856 octets, six égaux ; contrôles/états exacts.
-  Huit catalogues/navigation-engine contrôlés passent, aucun gain CPU ;20/21
-  absolus par identité, streaming toujours en échec/inconclusif. Huit24 refusés.
-  Certification des bandes sous contrat séparé, politique propriétaire et
-  composition centrale ; cache/PMR/publication chez l’orchestrateur.
-  Ancien/natif/substitution :216 configurations,20 952 demandes/41 904
-  vérifications de référence/198 préfixes chacun, traces exactes. Régression
-  physique[-2,2]/[14,18], départ8 sûr : hull invalide rejeté.
-  CBS11/Recast18/coordination35/Java, cinq anciens consommateurs et dix Studio
-  passent ; travail/états/scratch exacts. Huit catalogues/navigation-engine
-  contrôlés passent ;20/21 absolus conservés, streaming en échec/inconclusif.
-  Blocs négatifs conservateurs essayés : deux politiques1 460 blocs/49 922
-  départs,24 310 exclusions sûres/432 préfixes chacun contre deux oracles.
-  Consommation après deux clear sans PMR ajouté rejetée : aller12 perd sa
-  solution au million, retour+575 contrôles ; pas de nouveau run24/CPU.
-  Main garde324/125 712 demandes de cache sparse et trois gardes budget/inconnu ;
-  CBS11 et lint2 passent, production bit-identique. Les anciennes campagnes
-  Recast18/coordination35/Java/Studio10/benchmarks20/21 restent datées, rattachées
-  par identité.
-  Mesures injectées hors main : dix profils de bandes et quatre attributions complètes, tous les champs non temporels exacts. Cache maximal 52 bandes, lectures ≤0,233 % du quota sur les huit24 : indexation écartée à ce stade. Géométrie+descentes24 aller/retour : 278 967/446 339 contrôles ; fermeture+propagation : 193 536/120 960. Contrats observés : deux politiques physiques chacune216/20 952/198 préfixes avec trace exacte,24 admissions/120 paires d’appels, isolation des propriétaires et overflow explicite. Ports injectés/noexcept, I/O après verrou, aucun singleton ; lint strict4 passe, exécutables instrumentés identiques après revue. Production native/runner et20 benchmarks inchangés : preuves Recast18/coordination35/Java/CBS11/timings conservées par identité, aucun nouveau run global/CPU. Le certificat négatif précédent reste rejeté ; main garde sa régression sparse. Streaming en échec/inconclusif et huit24 refusés restent ouverts.
-  Fermeture sans diagonales essayée hors main sous contrat : deux politiques chacune2 520 cas/26 940 préfixes, matrice Floyd indépendante exacte, parent/PMR conservés ;12 gagne3 600/72 contrôles. À24 un état de plus par sens et scratch+1 912/+1 904 octets : essai rejeté, garde mémoire inchangé. Aucun nouveau code expérimental intégré ni timing/broad relancé ; référence historique105d12f8. Mesures injectées conservées : lectures de bandes ≤0,233 % du quota24, géométrie/descentes278 967/446 339. Huit24 refusés et streaming en échec/inconclusif restent ouverts.
-  Objectif canonique corrigé dans la composition CBS : admission temporelle sous contrat, preuve dyadique complète et famille exacte/conservatrice séparées, parcours unique et slots64 conservés. Six régressions rouge/verte, deux substitutions chacune6 720 cas/31 248 feuilles, 12 240 admissions rationnelles et helper847/3 388. 405 domaines temporels/11 664 préfixes, arrivée physique vérifiée, chacun1 722 préfixes matching/48 transitions/48 seuils PMR/576 refus numériques ; 1 728 traces historiques exactes. Clang22/Linux et GCC13/Windows, CBS11/Recast18/coordination35 et Java/publication passent ; strict3, admission17/preuve7/plancher3/somme6/dispatch1, fixtures nouvelles≤17 après verify27→15. Dix Studio exacts, deux12 arrivées et huit24 refusés au quota ; 19 benchmarks identiques, navigation-engine et catalogues passent les comparatifs contrôlés sans gain CPU revendiqué. Les enveloppes toutes routes restent qualifiées hors moteur : la preuve exacte + encadrement corrige le coût global sans repayer leur couverture. Streaming échec/inconclusif, autres domaines/plateformes et SRP globale restent ouverts ; aucune qualification globale.
-  Cache CBS courant : représentation relative sans perte56→32 octets,4096 slots inchangés sur les cinq replays ; cache premier contact2048 distinct, historique147 et objectif dyadique conservés. Contrat de représentation explicite, Full/Packed dans leurs fichiers et composition centrale par capacités, hash complet et fallback facturé ; aucune identité opaque hôte tronquée. Sélection directe possédée const, stockage/enrichissement/kernel partagés, propriétaire PMR non copiable/mobile ; aucun mode public ni ABI changé. Cinq catégories :3125 frontières,25 pools,16 dispatchs et départs extrêmes ;165120 requêtes et324 mondes/125712 requêtes physiques par représentation avec stratégies directe/possédée, transformations/échelles/quanta/ordres et refus hit. Clang/GCC Linux-Windows/ASan/UBSan, NDEBUG actif ; deux unités réelles strictes, nouvelles fonctions≤15/seuil17. Fonctions historiques constrainedPairBounds22 et retainedCapacityOwnership23 restent sous ARCH-001. CBS11/Recast18/coordination35/Gradle check-nativeTest-publication passent sur sources intégrées ;21 anciens consommateurs et cinq Studio par identité SHA bibliothèque/headless. Seul champ modifié dans les cinq replays : pic PMR−98304 octets ; comparateur exact initial rouge conservé, autres champs non temporels égaux, deux12 arrivées et trois24 au quota. Studio Windows réel, CTest domaine et launcher3 passent, deux captures inspectées.19/20 benchmarks byte identiques ; moteur absolu et huit rondes contrôlées, huit catalogues2/16/64/128 aller/retour avec41 métriques et timings natif/processus passent, seuils inchangés. Deux slots compact privé refusé contre cette nouvelle référence :24 pics PMR+37008/+17704/+35504, états+45/+21/+54 au million ;12 travail−2726/−71. Harness privé initial de substitution supersédé conservé puis corrigé :247680 requêtes/Direct-OwnedOffset-TwoChoice, collision3→2 et refus ; Linux Clang/GCC/ASan passent, Windows/strict/timing privés non qualifiés. Essais canoniques/intervalles toujours privés refusés ; seulement deux partitions couvertes sous historique optimiste, aucune garantie externe transférée. Focal privé mesuré le7 octobre :contrats Open/priorités et kernel/admission/rétention partagés ;256 traces/12288 pops,384 recherches/49152 combinaisons et56745 estimations héritées, refus numériques/PMR/ownership. 4096 plafonds rationnels, rouge1626 corrigé, Clang/GCC Linux-Windows/ASan pour coût1,25 ; strict contrôleur≤11/fixture≤7, seuil17 et recherche historique22 conservés. Coût1,25 :4/5 arrivées,24 aller920890 et transformé853290 contrôles/sécurité, retour24 au quota ;12 retour+109714 contrôles/+7072 PMR. Écart1,25 améliore les12 mais les trois24 restent au quota ;1,5 égale1,25 dans tous les champs non temporels de ces cinq scènes. Anciens consommateurs bornés18/21 :trois minimums exacts refusés, aucune substitution activée ;facteur1 reprend21/21 et les contrats exacts. Premier replay supersédé pour reconstruction chevauchée conservé ;mesures retenues sur binaires figés avec snapshots/SHA. Archive focal333 entrées/11604330 octets CRC/SHA Linux-Windows ; aucun CPU contrôlé, solver externe, mode public ou parité C/Java focal qualifiés ;main natif inchangé, les huit refus24 exacts restent ouverts. Open exact intégré le7 octobre :contrats Queue/Order/Factory séparés, heap PMR possédé non copiable/mobile, CbsFrontier conserve admission/quota/rebind/rétention ;CBS physique et MAPF consomment le même port, aucune variante focale ni ABI activée. Cinq catégories :48 traces/33952 opérations, ties/pointeurs/allocations/pics identiques au heap original ;état de factory move-only détruit avant utilisation, refus/canonical quota/clear/reprise et ownership ;Clang/GCC Linux-Windows/ASan/UBSan NDEBUG et anciens56/60 cas/128 recherches/16384 combinaisons/six bornes. Fixture stricte≤8 et nouveaux headers intégrés≤17 ;trois diagnostics initiaux conservés puis corrigés. Revue ciblée de deux unités intégrées, portée headers privée explicite ;inventaire élargi propriétaires inchangés searchReservationCbs22, MAPF path29/conflicts21/run67 reste ARCH-001/PLAN-001. Sources intégrées CBS11/Recast18/coordination35/Gradle check-nativeTest-publication et Studio Windows/CTest domaine/launcher3 passent, deux captures inspectées.23 anciens consommateurs C++/C CBS-Recast-MAPF et cinq Studio transférés par identité SHA bibliothèque/headless ;tous champs non temporels exacts, deux12 arrivées et trois24 au quota. 19/20 benchmarks byte identiques ;moteur absolu/huit rondes et huit catalogues2/16/64/128 aller-retour/41 métriques natif-processus passent sous contrôles stables/seuils inchangés ;moteur33.975→35.151ms, processus524.117→521.666ms, natif425.260→426.246ms, aucun gain CPU annoncé. Archive Open311 entrées/4526740 octets CRC/SHA Linux-Windows ;1486/1488 entrées natives source-like de référence inchangées, pas de qualification globale. Études ordinales privées et matrice complète le7 octobre :noyau focal sous Open possédé courant, borne/plancher/préférences séparés dans leurs fichiers ;512 traces/24576 pops coût/ties,768/36864 serial principal,16 ties forcés,4096 plafonds rationnels par compilation,384 recherches/49152 combinaisons et refus/ownership. Clang/GCC Linux-Windows/ASan/UBSan NDEBUG, deux unités strictes par variante, max11/17/11 et seuil17 inchangé. Inversion des ties égale le coût précédent dans tous les champs non temporels des cinq scènes ;serial principal3/5, perd24 aller, retour24 quota, transformé833189/coût132,683340. Coût guidé sur huit24 historiques :5/8 arrivées privées, travail920890/544321/870307/853290 aller-simple/mixte/ordre/repère et556050 retour mixte ;trois retours standard/ordre/repère au million. Deux12 arrivent, soit7/10 contre2/10 exact ;objectifs modifiés, oracle corps balayés sûr et quotas inchangés. Cinq références exactes complémentaires fraîchement rejouées, cinq héritées par identité SHA Open ;sources et binaires figés/vérifiés. Anciens21 consommateurs par variante18/21, trois minimums exacts toujours refusés et retenus. Topologies Studio :12/12 exact et12/12 coût privé sur entrepôt/corniche/anneaux/puits, aller-retour, LPA*/D* Lite Ground et Volume ordinaire explicite ;consommateurs/configuration/finalité/sécurité vérifiés sans relaxer les graphes fins. Archive ordinal472 entrées/19219734 octets CRC/SHA Linux-Windows ; aucun CPU contrôlé, mode public ou parité focale C/Java/Studio ;production native a147327f inchangée, ses huit refus24 exacts restent ouverts. Composition du moteur CBS intégrée le7 octobre :contrat de factory lié aux types de recherche, heap exact par défaut/comparateur dans son fichier ;préparation racine4 et admission enfant2 séparées, moteur22→11, configuration possédée sans emprunt après construction. Cinq catégories :deux factories exactes/deux sélecteurs,256 recherches/32768 combinaisons indépendantes, ancien56/60 et six recherches/6305 sous-ensembles/56745 estimations ;état move-only détruit dans le premier callback, admission/work/ownership/leaks et mauvais bind refusé. Clang/GCC Linux-Windows/ASan/UBSan NDEBUG passent ;fixture intégrée fraîche sur quatre configurations. Revue deux unités intégrées stricte, fonctions modifiées≤15/seuil17 inchangé ;fixture historique conflictSelection68 séparée en oracle/callbacks/vérification, refus initial/imports/compilation conservés. MAPF path29/conflicts21/run67, constrainedPairBounds22 et retainedCapacityOwnership23 restent ARCH-001/PLAN-001. CBS11/Recast18/coordination35/Gradle check-nativeTest-publication passent ;Studio Windows/CTest domaine/launcher3, deux captures inspectées. 21 anciens consommateurs et cinq Studio transférés par identité SHA bibliothèque/headless ;tous champs non temporels/routes/coûts/work/PMR exacts, deux12 arrivées/trois24 quota. 19/20 benchmarks byte identiques, moteur absolu/huit rondes contrôlées et huit catalogues2/16/64/128 aller-retour/41 métriques et timings passent sous gardes originaux ;aucun gain CPU annoncé. Archive composition359 entrées/4565799 octets CRC/SHA Linux-Windows ;1489/1492 entrées natives source-like de référence inchangées. Aucun focal ni ABI activé, aucune qualification globale. Prochaine action :famille bornée explicite/facteur/garantie via catalogue central et kernel commun, préserver heap exact et préfixes ABI-constructeurs Java-documents Studio rétrocompatibles ;garder les trois retours refusés, varier corps/dynamique hors sphères et traiter les propriétaires complexes sous ARCH-001/PLAN-001. Archive409 entrées/8300437 octets vérifiée Linux-Windows, 1450/1455 entrées natives de référence inchangées ; onze tickets/huit grands refus24, Ground/GPU/streaming et ARCH global ouverts ; aucun gain CPU annoncé, aucune conformité universelle ni dossier propriétaire vidé.
-  [Composition du moteur et admission, cinq catégories](test/benchmarks/reports/cbs-search-composition-20261007/README.md), [Guidage privé, huit grands cas et quatre cartes](test/benchmarks/reports/cbs-focal-ordinal-20261007/README.md), [File exacte possédée, cinq catégories](test/benchmarks/reports/cbs-open-contract-20261007/README.md), [Focal privé, cinq catégories et refus exacts](test/benchmarks/reports/cbs-focal-probes-20261007/README.md), [Clés relatives compactes, cinq catégories](test/benchmarks/reports/cbs-relative-key-layout-20261006/README.md), [Sélection relative, cinq catégories](test/benchmarks/reports/cbs-relative-slot-contract-20261006/README.md), [Cache canonique refusé et intervalles, cinq catégories](test/benchmarks/reports/cbs-canonical-reuse-20261006/README.md), [Filtre refusé et diagnostic courant, cinq catégories](test/benchmarks/reports/cbs-cover-diagnosis-20261006/README.md), [Historique PMR16 refusé, cinq catégories](test/benchmarks/reports/cbs-inherited-history-refused-20261006/README.md), [Noyau partagé CBS, cinq catégories](test/benchmarks/reports/cbs-shared-graph-kernel-20261006/README.md), [Publication et inclusion, quatre catégories](test/benchmarks/reports/cbs-minimum-publication-20261006/README.md), [Pli payé observé, quatre catégories](test/benchmarks/reports/cbs-paid-fold-observation-20261006/README.md), [Composition du minimum, cinq catégories](test/benchmarks/reports/cbs-minimum-composition-20261006/README.md), [Résultat payé typé, cinq catégories](test/benchmarks/reports/cbs-paid-estimate-contract-20261006/README.md), [Forêts payées, refus et cinq catégories](test/benchmarks/reports/cbs-forest-opportunity-refused-20261006/README.md), [Opportunité cyclique, cinq catégories](test/benchmarks/reports/cbs-triangle-free-cycle-20261006/README.md), [Éligibilité retenue, quatre catégories](test/benchmarks/reports/cbs-retained-eligibility-20261006/README.md), [Graphes retenus certifiés, quatre catégories](test/benchmarks/reports/cbs-retained-graph-certificate-20261006/README.md), [Raffinement retenu CBS, cinq catégories](test/benchmarks/reports/cbs-retained-assignment-20261006/README.md), [Plancher entier partagé, quatre catégories](test/benchmarks/reports/integral-cycle-floor-20261006/README.md), [Matcher partagé, cinq catégories](test/benchmarks/reports/shared-assignment-20261006/README.md), [Raffinement refusé, quatre catégories](test/benchmarks/reports/cbs-refinement-refusals-20261006/README.md), [Sélection du travail et bornes natives, cinq catégories](test/benchmarks/reports/cbs-pair-work-20261006/README.md), [Perte gloutonne et diagnostic, quatre catégories](test/benchmarks/reports/cbs-greedy-group-loss-20261006/README.md), [Provenance positive et refus, cinq catégories](test/benchmarks/reports/cbs-positive-observation-20261006/README.md), [Présence du cache refusée, quatre catégories](test/benchmarks/reports/cbs-cached-identity-refused-20261006/README.md), [Graphe partagé et rétention, cinq catégories](test/benchmarks/reports/cbs-cycle-retention-20261006/README.md), [Présence du cache et diagnostic, quatre catégories](test/benchmarks/reports/cbs-retained-identity-20261006/README.md), [Contrat d’étendue, quatre catégories](test/benchmarks/reports/cbs-history-extent-contract-20261006/README.md), [Historique admis et groupes bornés, cinq catégories](test/benchmarks/reports/cbs-admitted-clique-20261006/README.md), [Groupe après rétention, refus conservé](test/benchmarks/reports/cbs-word-history-retention-rejected-20261006/README.md), [Rétention des clés, cinq catégories](test/benchmarks/reports/cbs-node-retention-20261006/README.md), [Ordre portable et Studio, cinq catégories](test/benchmarks/reports/cbs-integral-order-20261006/README.md), [Historique et refus, quatre catégories](test/benchmarks/reports/cbs-word-history-rejected-20261005/README.md), [Métadonnées, cinq catégories](test/benchmarks/reports/cbs-pair-metadata-20261005/README.md), [Priming, quatre catégories](test/benchmarks/reports/cbs-mask-fixture-srp-20261005/README.md), [Slots, quatre catégories](test/benchmarks/reports/cbs-slot-fixture-srp-20261005/README.md), [Cache compact, cinq catégories](test/benchmarks/reports/cbs-cache-keys-20261005/README.md), [Groupes entiers, refus conservés](test/benchmarks/reports/cbs-integral-groups-rejected-20261005/README.md), [Objectif certifié, cinq catégories](test/benchmarks/reports/cbs-certified-objective-20261005/README.md), [Toutes routes, cinq catégories](test/benchmarks/reports/cbs-route-envelope-20261005/README.md), [Routes fixes, cinq catégories](test/benchmarks/reports/cbs-fixed-route-envelope-20261005/README.md), [Certificat radial, cinq catégories](test/benchmarks/reports/cbs-radial-escape-envelope-20261005/README.md), [défaut numérique retenu](test/benchmarks/reports/cbs-canonical-objective-probes-20261005/README.md).
-  [Parcours partagé, cinq catégories](test/benchmarks/reports/cbs-disjoint-group-traversal-20261005/README.md).
-  [Primitives de borne, cinq catégories et hypothèses](test/benchmarks/reports/cbs-fractional-triangle-values-20261005/README.md).
-  [Profil des égalités et cinq catégories](test/benchmarks/reports/cbs-equal-cost-profile-20261005/README.md).
-  [Certificat essayé, cinq catégories et rejet](test/benchmarks/reports/cbs-incumbent-probe-rejected-20261005/README.md).
-  [Matrices sur octet et cinq catégories](test/benchmarks/reports/cbs-byte-bounds-20261004/README.md).
-  [Propagation rejetée et cinq catégories](test/benchmarks/reports/cbs-closed-propagation-rejected-20261004/README.md).
-  [Profil matriciel et cinq catégories](test/benchmarks/reports/cbs-matrix-profile-20261004/README.md).
-  [Masques certifiés et cinq catégories](test/benchmarks/reports/cbs-route-mask-storage-20261004/README.md).
-  [Fermeture rejetée et cinq catégories](test/benchmarks/reports/cbs-off-diagonal-closure-rejected-20261004/README.md).
-  [Mesures injectées et cinq catégories](test/benchmarks/reports/cbs-injected-profiles-20261004/README.md).
-  Garder froid actuel 242
-  (historique 251), fallback complet, annulation
-  et absence de publication partielle. [Diagnostic et trois catégories](test/benchmarks/reports/cbs-support-shortcuts-20261004/README.md).
-  [Blocs négatifs rejetés et cinq catégories](test/benchmarks/reports/cbs-negative-block-rejected-20261004/README.md).
-  [Certification des bandes et cinq catégories](test/benchmarks/reports/cbs-band-certification-20261004/README.md).
-  [Admission avant clone et cinq catégories](test/benchmarks/reports/cbs-constraint-admission-20261004/README.md).
-  [Bornes globales rejetées et cinq catégories](test/benchmarks/reports/cbs-closed-pair-rejected-20261004/README.md).
-  [Matching séparé et cinq catégories](test/benchmarks/reports/cbs-matching-contract-20261004/README.md).
-  [Porteurs certifiés et cinq catégories](test/benchmarks/reports/cbs-bounded-storage-20261004/README.md).
-  [Matrices et cinq catégories](test/benchmarks/reports/cbs-zero-diagonal-20261004/README.md).
-  [Admission rejetée et quatre catégories](test/benchmarks/reports/cbs-observed-enrichment-rejected-20261004/README.md).
-  [Provenance positive et trois catégories](test/benchmarks/reports/cbs-positive-reuse-profile-20261004/README.md).
-  [Deux témoins rejetés et quatre catégories](test/benchmarks/reports/cbs-witness-rejected-20261004/README.md).
-  [Subdivision rejetée et quatre catégories](test/benchmarks/reports/cbs-temporal-split-rejected-20261004/README.md).
-  [Charges actuelles et cinq catégories](test/benchmarks/reports/cbs-post-overlap-work-profile-20261004/README.md).
-  [Charges datées 8efaeb19 et cinq catégories](test/benchmarks/reports/cbs-current-work-profile-20261004/README.md).
-  [Slots mesurés et trois catégories](test/benchmarks/reports/cbs-pair-slot-profile-20261004/README.md).
-  [Refus payé et quatre catégories](test/benchmarks/reports/cbs-band-reuse-rejected-20261004/README.md).
-  [Mesures et trois catégories](test/benchmarks/reports/cbs-band-reuse-profile-20261004/README.md).
-  [Quatre catégories et refus](test/benchmarks/reports/cbs-cached-support-rejected-20261004/README.md).
-  [Critères et sources](docs/cbs_scalability.md).
-  Les essais différés, d’impact, parcours/complétions, partitions, caches,
-  relaxation fractionnaire et égalités ont été rejetés ; leurs anciens résultats
-  ne sont pas des passes du code courant. [Refus différés](test/benchmarks/reports/cbs-lazy-bound-rejected-20261004/README.md),
-  [parcours/complétions](test/benchmarks/reports/cbs-completion-experiments-20261003/README.md),
-  [partitions/caches](test/benchmarks/reports/cbs-cache-experiments-20261003/README.md),
-  [oracles larges](test/benchmarks/reports/cbs-wide-catalogs-20261003/README.md),
-  [relaxation](test/benchmarks/reports/cbs-fractional-bound-20261003/README.md),
-  [égalités](test/benchmarks/reports/cbs-priority-experiments-20261004/README.md).
+- [x] Exposer les familles CBS physiques exact/boundedArrival sous contrat,
+  table immuable et kernel partagé :C++/C ABI1.122/Java/Studio, schéma central,
+  préfixes40/48, anciens constructeurs et documents préservés. Facteur possédé,
+  PMR sous contrat, contrôle d'environnement numérique sans mutation appelante.
+  Cinq catégories qualifiées :plafonds/ownership sur quatre builds, objectifs et
+  sécurité exhaustifs, CBS15/Recast18/coordination36/Java/publication,49 replays
+  et Studio Windows/launcher3, benchmarks exacts et huit catalogues contrôlés.
+  Seuils et quotas inchangés ;aucun gain CPU du focal ni qualification globale.
+  [Preuves, reproductions et limites](test/benchmarks/reports/cbs-bounded-public-20261007/README.md).
+- [ ] Terminer les grands catalogues CBS physiques :exact refuse encore les huit
+  cas à24. Borné1,25 arrive dans cinq des huit ;retours standard/ordre/repère
+  restent au million de contrôles, y compris aux facteurs1,5/2. Les deux12
+  arrivent dans les deux modes. La borne concerne l'objectif du catalogue fini
+  préparé, pas toutes les routes ni la durée physique observée.
+  Prochaine action :mesurer les observations de conflits déjà payées sous un
+  contrat de valeur, comparer leur guidage au coût puis rejouer la matrice,
+  les transformations, corps/dynamiques, les consommateurs et les gardes.
+  Garder le mode exact et les trois refus comme références ;aucun coût physique
+  gratuit, exception de fixture ou hausse de quota. Ground/capacités mixtes
+  hors corpus et architecture transversale restent ouverts. Les diagnostics et
+  essais refusés sont conservés dans les rapports et l'historique Git.
+  [État CBS actuel](docs/cbs_research_diagnosis.md),
+  [matrice et cinq catégories](test/benchmarks/reports/cbs-bounded-public-20261007/README.md).
 - [x] Transporter le certificat radial dans la composition à routes fixes : contrat de valeur, admission partagée, substitutions et cinq catégories qualifiés ; agrégation toutes routes qualifiée séparément ; objectif canonique corrigé via preuve dyadique et encadrement, service d’enveloppes hors moteur.
   [Preuves et limites](test/benchmarks/reports/cbs-fixed-route-envelope-20261005/README.md).
 

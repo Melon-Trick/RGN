@@ -5,6 +5,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+#include "c_api_cbs_search_contracts.h"
 #include "c_api_test_check.h"
 int main(void) {
     int ok = 1;
@@ -67,37 +68,7 @@ int main(void) {
     rgn_test_accumulate(&ok,
                         rgn_navigation_reservations_info(table, &empty) == RGN_NAVIGATION_SUCCESS
                             && empty.agents == 0 && empty.points == 0);
-    RgnCancellationToken* token = NULL;
-    RgnExecutionControl execution = RGN_EXECUTION_CONTROL_INIT;
-    rgn_test_accumulate(&ok, rgn_navigation_cancellation_create(&token) == RGN_NAVIGATION_SUCCESS);
-    rgn_test_accumulate(&ok, rgn_navigation_cancellation_cancel(token) == RGN_NAVIGATION_SUCCESS);
-    execution.cancellation = token;
-    cbs.execution = &execution;
-    rgn_test_accumulate(&ok,
-                        rgn_reservations_preview_cbs(table, agents, 2, &config, &output)
-                                == RGN_NAVIGATION_SUCCESS
-                            && info.path_status == RGN_PATH_CANCELLED && info.point_count == 0);
-    cbs.struct_size = 40; /* Published ABI1.116 prefix must ignore the appended control. */
-    rgn_test_accumulate(&ok,
-                        rgn_reservations_preview_cbs(table, agents, 2, &config, &output)
-                                == RGN_NAVIGATION_SUCCESS
-                            && info.path_status == RGN_PATH_SUCCESS);
-    cbs.struct_size = 44; /* A partial pointer tail is never dereferenced. */
-    rgn_test_accumulate(&ok,
-                        rgn_reservations_preview_cbs(table, agents, 2, &config, &output)
-                            == RGN_NAVIGATION_INVALID_ARGUMENT);
-    cbs.struct_size = sizeof(cbs);
-    execution.cancellation = NULL;
-    execution.maximum_seconds = 1e-300;
-    rgn_test_accumulate(&ok,
-                        rgn_reservations_publish_prepared(table, agents, 2, &config, &output)
-                                == RGN_NAVIGATION_SUCCESS
-                            && info.path_status == RGN_PATH_TIMED_OUT && info.point_count == 0);
-    rgn_test_accumulate(&ok,
-                        rgn_navigation_reservations_info(table, &empty) == RGN_NAVIGATION_SUCCESS
-                            && empty.agents == 0 && empty.points == 0);
-    cbs.execution = NULL;
-    rgn_navigation_cancellation_destroy(token);
+    rgn_test_accumulate(&ok, verifyCbsExecution(table, agents, &config, &output, &cbs));
     RgnTimedPoint detourPoints[5] = {{{-2, 0, 0}, 0, 0},
                                      {{-2, 3, 0}, 0, 1},
                                      {{2, 3, 0}, 0, 5},
@@ -125,6 +96,7 @@ int main(void) {
                             && selected[0] == 1 && selected[1] == 0
                             && catalog.total_arrival_seconds == 10 && catalog.expansions > 0
                             && catalog.conflict_witnesses > 0);
+    rgn_test_accumulate(&ok, verifyBoundedCbsCatalog(table, catalogs, &config, &catalog, &cbs));
     rgn_test_accumulate(&ok,
                         rgn_navigation_reservations_info(table, &empty) == RGN_NAVIGATION_SUCCESS
                             && empty.agents == 0);

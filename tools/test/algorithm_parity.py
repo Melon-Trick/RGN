@@ -46,6 +46,8 @@ def audit(root: Path, source: Callable[[Path], str]) -> list[str]:
     java = root / "bindings/java/src/main/java/fr/vriege/rgn/navigation"
     header = source(native / "native_api.h")
     families = (
+        ("NavigationReservationCbsSearchAlgorithm", "motion/control/navigation_reservation_cbs_search.h", "coordination/ReservationCbsSearchAlgorithm.java",
+         "internal/rgn/motion/control/cbs/search/algorithms.h", "RGN_RESERVATION_CBS_SEARCH_", 0),
         ("AvoidanceMotionAlgorithm", "motion/avoidance/avoidance_motion_algorithm.h", "avoidance/AvoidanceMotionAlgorithm.java",
          "motion/avoidance/reciprocal/physical_modes.cpp", "RGN_AVOIDANCE_MOTION_", 0),
         ("NavigationReservationRouteAlgorithm", "engine/routing/navigation_reservation_route_catalog.h", "coordination/ReservationRouteAlgorithm.java",
@@ -74,12 +76,12 @@ def audit(root: Path, source: Callable[[Path], str]) -> list[str]:
         if list(native_values.values()) != list(range(len(expected))):
             failures.append(f"{enum}: native enum IDs no longer match the dense dispatch contract")
         java_enum = {"NavigationReservationRouteAlgorithm": "ReservationRouteAlgorithm", "NavigationMovingFormationExecution": "MovingFormationExecution", "NavigationReservationAlgorithm": "ReservationAlgorithm", "NavigationFormationShape": "FormationShape",
-                     "NavigationMovingFormationMode": "MovingFormationMode"}.get(enum, enum)
+                     "NavigationMovingFormationMode": "MovingFormationMode", "NavigationReservationCbsSearchAlgorithm": "ReservationCbsSearchAlgorithm"}.get(enum, enum)
         actual = _names(source(java / binding), java_enum)
         if actual != [_upper(name) for name in expected]:
             failures.append(f"{enum}: C++/Java algorithm identities differ")
         registrations = re.findall(r"std::pair\s*\{\s*" + enum + r"::(\w+)\s*,",
-                                   source(root / "native/src" / implementation))
+                                   source(root / ("native" if implementation.startswith("internal/") else "native/src") / implementation))
         registered_modes = [mode for mode in expected if not (enum == "NavigationFormationShape" and mode == "custom")]
         if sorted(registrations) != sorted(registered_modes):
             failures.append(f"{enum}: native algorithm registration missing, duplicate or unknown")
@@ -88,7 +90,7 @@ def audit(root: Path, source: Callable[[Path], str]) -> list[str]:
             wanted = {_upper(name): str(i + offset) for i, name in enumerate(expected)}
             if c_values != wanted:
                 failures.append(f"{enum}: C ABI algorithm values differ")
-        if enum in {"SteeringMode", "NavigationMovingFormationMode", "NavigationMovingFormationExecution"}:
+        if enum in {"SteeringMode", "NavigationMovingFormationMode", "NavigationMovingFormationExecution", "NavigationReservationCbsSearchAlgorithm"}:
             values = dict(re.findall(r"\b([A-Z_]+)\((\d+)\)", source(java / binding)))
             if values != {_upper(name): str(i) for i, name in enumerate(expected)}:
                 failures.append(f"{enum}: Java native values differ")

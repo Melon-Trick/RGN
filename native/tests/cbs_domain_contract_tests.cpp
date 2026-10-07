@@ -25,6 +25,9 @@
 #include "assignment_bound_protocol_fixture.h"
 #include "cbs_admitted_pair_history_fixture.h"
 #include "cbs_assignment_bound_refinement_fixture.h"
+#include "cbs_bounded_numeric_fixture.h"
+#include "cbs_bounded_open_fixture.h"
+#include "cbs_bounded_search_fixture.h"
 #include "cbs_byte_admission_fixture.h"
 #include "cbs_cache_key_layout_fixture.h"
 #include "cbs_canonical_objective_fixture.h"
@@ -447,6 +450,9 @@ int main() {
         cbs_test::node_retention::verify();
         cbs_test::open_queue::verify();
         cbs_test::search_composition::verify();
+        cbs_test::bounded_open::verify();
+        cbs_test::bounded_numeric::verify();
+        cbs_test::bounded_search::verify();
         cbs_test::pair_history_extent::verify();
         cbs_test::selectionCertificates();
         cbs_test::conflictSelection();

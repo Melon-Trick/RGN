@@ -52,7 +52,9 @@ final class JavaPreparedReservationsTest {
                         cbs.maximumExpansions(),
                         cbs.maximumBytes(),
                         cbs.memoryBudget(),
-                        execution));
+                        execution,
+                        cbs.searchAlgorithm(),
+                        cbs.maximumObjectiveFactor()));
     }
 
     static void run() {
@@ -186,6 +188,7 @@ final class JavaPreparedReservationsTest {
                             && catalogPreview.metrics().conflictWitnesses() > 0
                             && beforeCatalog.equals(table.info()),
                     "native route catalog pure selection");
+            JavaBoundedCbsContract.verify(table, catalogs, cbs);
             var catalogPublished = table.publishCatalog(catalogs, cbs);
             require(
                     catalogPublished.recovery().status() == PathResultStatus.SUCCESS

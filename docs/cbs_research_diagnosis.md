@@ -137,7 +137,7 @@ oracle inchangés. Le mode Volume ordinaire est explicite, sans relaxation des
 quotas de graphes fins. Les corps restent des sphères dans cette matrice ;elle
 ne qualifie pas les dynamiques générales, API publique ou temps CPU du focal.
 
-Les prochaines expériences sont ordonnées ainsi :
+État et prochaines expériences :
 
 1. Le [propriétaire Open exact](../test/benchmarks/reports/cbs-open-contract-20261007/README.md)
    est intégré sous contrats Queue/Order/Factory ;CBS physique et MAPF gardent
@@ -151,15 +151,18 @@ Les prochaines expériences sont ordonnées ainsi :
    256 recherches/32768 combinaisons,ownership et quatre configurations passent.
    Revue stricte deux unités intégrées≤15 ;fixture historique68 séparée, refus
    conservé,21 anciens consommateurs/cinq replays exacts et gardes inchangés.
-2. Préparer une famille bornée explicitement sélectionnée, facteur et diagnostic
-   de garantie publics. Garder les préfixes C ABI, anciens constructeurs Java et
-   documents Studio rétrocompatibles ;exposer les capacités/refus par les quatre
-   interfaces, puis varier corps/dynamique hors sphères et garder les trois retours24 refusés.
+2. La famille bornée est publique :contrat explicite, facteur/garantie,
+   C++/C ABI1.122/Java/Studio et schéma commun ;préfixes40/48/64,
+   constructeurs4/5 et anciens documents conservés. Varier maintenant
+   corps/dynamique hors sphères, avec les trois retours24 refusés conservés.
 3. Mesurer les priorités guidées et estimations apprises si le retour24 le justifie.
    Le focal actuel n'est pas EECBS :ce dernier compose l'apprentissage et plusieurs
    files EES. Les groupes de routes restent pertinents si leurs preuves s'amortissent.
 
-Les références WDG et EECBS ont été relues le6 octobre. Aucun solver externe,
-CPU contrôlé ou parité publique du focal mesurés. Les huit refus24 de production
-exacte, Ground/modèles mixtes, GPU et revue ARCH-001 restent ouverts. Les deux
-arrivées privées ne ferment aucun ticket. Une campagne finie garde ses limites.
+Les références WDG et EECBS ont été relues les6/7 octobre. La
+[famille publique](../test/benchmarks/reports/cbs-bounded-public-20261007/README.md)
+passe CBS15/Recast18/coordination36/Java/publication,49 replays et cinq catégories.
+Cinq24 bornés1,25 arrivent ;trois retours restent au quota, y compris les six
+essais facteurs1,5/2. Aucun gain CPU du focal ou solveur externe qualifié.
+Les huit refus24 exacts, Ground/modèles mixtes, GPU et revue ARCH-001 restent
+ouverts. Aucun ticket clos ;une campagne finie garde ses limites.

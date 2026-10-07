@@ -84,7 +84,7 @@ son propre catalogue préparé, et d'autres générateurs natifs peuvent être
 ajoutés sans copier l'arbre de recherche. La stratégie actuelle n'énumère pas
 toutes les classes de chemins possibles, notamment dans les espaces étroits.
 
-Le CBS minimise la somme des arrivées sur ce catalogue fini et les départs
+Le CBS exact minimise la somme des arrivées sur ce catalogue fini et les départs
 autorisés. Les attentes finales d'occupation ne constituent pas un coût de trajet.
 La recherche partage ses oracles, objectifs et quotas entre ses domaines internes.
 Quand les dates permettent des opérations temporelles exactes, elle partitionne
@@ -93,8 +93,38 @@ paires disjointes accélère la recherche sans changer l'objectif. Des prévisio
 strictement identiques peuvent partager un représentant ; son indice et ses
 contrats hôtes restent ceux du catalogue fourni. Les cas hors des préconditions
 de cette optimisation conservent la recherche générale, sans supprimer de chemin
-ni réinitialiser les budgets. Aucun réglage public supplémentaire n'est nécessaire.
+ni réinitialiser les budgets.
 [Contrats, oracles et replays conservés](../test/benchmarks/reports/physical-cbs-relative-domains-20260929/catalogs/README.md).
+
+La famille `boundedArrival` est sélectionnable séparément de la génération des
+routes. Elle réutilise le même moteur, les minorants admissibles, les conflits,
+les partitions et la publication. Elle considère les nœuds dont le minorant
+ne dépasse pas le facteur configuré multiplié par le minimum courant ; parmi
+eux, elle privilégie le coût d'arrivée le plus élevé, puis le minorant le plus
+faible et l'ordre d'admission. Cette préférence guide la recherche ; elle ne
+certifie pas la faisabilité. Le plafond conservateur possède son facteur par valeur.
+
+Pour un catalogue fini complet, une recherche réussie garantit une somme des
+arrivées préparées au plus égale à `maximumObjectiveFactor` fois l'optimum de ce
+catalogue. Elle ne borne pas le temps d'exécution observé, ni l'optimum de tous
+les chemins du monde. Annulation, délai, nœuds, travail et octets peuvent toujours
+refuser une recherche ; augmenter le facteur ne garantit pas sa terminaison sous
+un quota. Les trajectoires restent soumises à la même certification physique.
+Le facteur doit être fini et au moins un ; la famille exacte exige un.
+Le mode borné exige IEEE binary64, un arrondi au plus proche et des subnormales
+graduelles pendant la requête. Son admission refuse un environnement incompatible
+avec `invalidRequest`, sans modifier le mode d'arrondi de l'appelant ; les callbacks
+hôtes doivent conserver cet environnement pendant leur exécution.
+Le schéma commun fournit les defaults exact/un. Au facteur un, la famille bornée
+reprend l'ordre exact et son objectif ; les quotas restent identiques, tandis que
+la disposition PMR de la file peut différer. Son retrait parcourt la file en
+O(nombre de nœuds ouverts), sans nouveau contrôle géométrique non facturé.
+
+```cpp
+recovery.cbs(NavigationReservationCbsSettings{}
+                 .search(NavigationReservationCbsSearchAlgorithm::boundedArrival)
+                 .factor(1.25));
+```
 
 ## Utilisation Java et C
 
@@ -114,6 +144,14 @@ l'Engine et aux récupérations avec modèle dynamique. Un
 `RetainedMemoryBudget` optionnel se configure avec `s.memory(budget)` ; le
 transport conserve son emprunt pendant l'appel natif.
 
+```java
+var recovery = ReservationRecoveryConfig.configure(c -> c.cbs(s -> s
+        .search(ReservationCbsSearchAlgorithm.BOUNDED_ARRIVAL).factor(1.25)));
+```
+
+Les constructeurs Java historiques à quatre/cinq champs conservent exact/un.
+Le calcul reste natif.
+
 En C, initialiser `RgnReservationCbsSettings` avec
 `RGN_RESERVATION_CBS_SETTINGS_INIT`, puis renseigner
 `RgnReservationRecoverySettings.algorithm = RGN_RESERVATION_ALGORITHM_CBS` et
@@ -121,8 +159,19 @@ En C, initialiser `RgnReservationCbsSettings` avec
 `rgn_reservations_publish_prepared` publie selon l'algorithme configuré. Les
 capacités des buffers de sortie sont vérifiées avant la publication. Les anciens
 préfixes de la structure de récupération conservent le mode à priorités.
+Depuis ABI 1.122, les réglages CBS ajoutent `search_algorithm`, `reserved` nul
+et `maximum_objective_factor`. Utiliser `RGN_RESERVATION_CBS_SEARCH_BOUNDED_ARRIVAL`
+et un facteur fini au moins un pour choisir cette famille. Les anciens préfixes
+CBS 40/48 octets conservent exact/un ; celui de 48 conserve son contrôle d'exécution.
+Une queue partielle entre les préfixes est refusée avant lecture.
 
 ## Studio
+
+Le sélecteur de recherche et le facteur consomment le catalogue natif de capacités.
+La scène, son snapshot et le rapport conservent `reservations.cbs.search_algorithm`
+(`exact` ou `bounded_arrival`) et `maximum_objective_factor`. Les anciens documents
+sans ces champs reprennent exact/un ; une famille inconnue ou un facteur invalide
+est refusé. Le facteur de la famille exacte est fixé à un dans le panneau.
 
 Le panneau des réservations propose `Priorites` et `CBS - departs physiques`, puis les quotas de
 nœuds, d'expansions et de mémoire du CBS. La scène enregistre `algorithm` et

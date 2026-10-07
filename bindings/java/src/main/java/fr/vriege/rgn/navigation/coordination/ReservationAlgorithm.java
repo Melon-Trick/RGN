@@ -4,6 +4,6 @@ package fr.vriege.rgn.navigation.coordination;
 public enum ReservationAlgorithm {
     /** Bounded permutations of departure priorities. */
     PRIORITY,
-    /** Conflict-based search minimizing total departure delay on prepared routes. */
+    /** Configured conflict-based search over prepared routes; exact by default. */
     CBS
 }

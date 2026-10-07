@@ -11,6 +11,23 @@ public final class ReservationCbsSetup {
     private long maximumBytes = NavigationDefaults.Runtime.ReservationCbs.MAXIMUM_BYTES;
     private RetainedMemoryBudget memoryBudget;
     private ExecutionControl execution = ExecutionControl.defaults();
+    private ReservationCbsSearchAlgorithm searchAlgorithm =
+            ReservationCbsSearchAlgorithm.fromNative(NavigationDefaults.Runtime.ReservationCbs.SEARCH_ALGORITHM);
+    private double maximumObjectiveFactor = NavigationDefaults.Runtime.ReservationCbs.MAXIMUM_OBJECTIVE_FACTOR;
+    /** Selects the native search family.
+     * @param value explicit family
+     * @return this setup */
+    public ReservationCbsSetup search(ReservationCbsSearchAlgorithm value) {
+        searchAlgorithm = value;
+        return this;
+    }
+    /** Bounds the prepared catalog objective relative to its exact optimum.
+     * @param value finite factor at least one; exact requires one
+     * @return this setup */
+    public ReservationCbsSetup factor(double value) {
+        maximumObjectiveFactor = value;
+        return this;
+    }
     /** Controls native cancellation and deadlines throughout CBS preparation and admission.
      * @param value shared execution control
      * @return this setup */
@@ -51,6 +68,13 @@ public final class ReservationCbsSetup {
     /** Returns validated settings.
      * @return immutable configuration */
     public ReservationCbsConfig settings() {
-        return new ReservationCbsConfig(maximumNodes, maximumExpansions, maximumBytes, memoryBudget, execution);
+        return new ReservationCbsConfig(
+                maximumNodes,
+                maximumExpansions,
+                maximumBytes,
+                memoryBudget,
+                execution,
+                searchAlgorithm,
+                maximumObjectiveFactor);
     }
 }

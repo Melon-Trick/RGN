@@ -240,7 +240,7 @@ target_link_libraries(rgn.editor-selection-tests PRIVATE rgn_editor_selection)
 rgn_enable_clang_tidy(rgn.editor-selection-tests)
 add_test(NAME rgn.editor-selection COMMAND rgn.editor-selection-tests)
 
-add_library(rgn_editor_interaction STATIC src/application_state.cpp src/application_jobs.cpp src/viewport/input/selection.cpp src/file_dialog.cpp src/agent_capability_panel.cpp src/dynamics_panel.cpp src/runner_panel.cpp src/timeline_panel.cpp)
+add_library(rgn_editor_interaction STATIC src/application_state.cpp src/application_jobs.cpp src/viewport/input/selection.cpp src/file_dialog.cpp src/agent_capability_panel.cpp src/dynamics_panel.cpp src/runner_panel.cpp src/runner_cbs_search_panel.cpp src/timeline_panel.cpp)
 target_sources(rgn_editor_interaction PRIVATE src/formation_panel.cpp)
 target_sources(rgn_editor_interaction PRIVATE src/avoidance_panel.cpp)
 target_link_libraries(rgn_editor_interaction PUBLIC rgn_editor_model rgn_editor_graphics rgn_editor_camera rgn_editor_selection)
@@ -668,6 +668,12 @@ rgn_enable_clang_tidy(rgn.editor-cbs-reservation-tests)
 add_test(NAME rgn.editor-cbs-reservations COMMAND rgn.editor-cbs-reservation-tests
     "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/imported-plane.json" "${CMAKE_CURRENT_BINARY_DIR}/cbs-reservation-tests")
 set_tests_properties(rgn.editor-cbs-reservations PROPERTIES LABELS "editor;navigation;regression" TIMEOUT 120)
+add_executable(rgn.editor-cbs-bounded-tests tests/cbs_bounded_tests.cpp)
+target_link_libraries(rgn.editor-cbs-bounded-tests PRIVATE rgn_editor_model)
+rgn_enable_clang_tidy(rgn.editor-cbs-bounded-tests)
+add_test(NAME rgn.editor-cbs-bounded COMMAND rgn.editor-cbs-bounded-tests
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/imported-plane.json" "${CMAKE_CURRENT_BINARY_DIR}/cbs-bounded-tests")
+set_tests_properties(rgn.editor-cbs-bounded PROPERTIES LABELS "editor;navigation;regression" TIMEOUT 120)
 
 # Compile every Studio consumer after internal contract/package migrations.
 get_property(rgn_editor_owned_targets DIRECTORY PROPERTY BUILDSYSTEM_TARGETS)
