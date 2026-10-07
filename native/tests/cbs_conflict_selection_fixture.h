@@ -1,7 +1,7 @@
 #pragma once
-
 #include <rgn/motion/control/cbs/first_conflict.h>
 #include <rgn/motion/control/reservation_cbs_option_domain.h>
+#include <rgn/planning/coordination/frontier/binary_heap_factory.h>
 
 #include <algorithm>
 #include <array>
@@ -14,6 +14,8 @@
 #include <span>
 #include <stdexcept>
 #include <vector>
+
+#include "cbs_departure_graph_fixture.h"
 
 namespace cbs_test {
 using namespace rgn;
@@ -65,6 +67,7 @@ inline void boundAdmission() {
         [](std::size_t, CbsOption) { return 2.5; },
         [] {},
         [](std::span<const CbsOption>) {}};
+    static_assert(!ReservationCbsConflictSelector<WrongResult, decltype(context)>);
     BoundProbe missing;
     if (searchReservationCbs(context, missing, FirstReservationConflict{}).status
             != CbsSearchStatus::exhausted
@@ -127,99 +130,14 @@ inline void selectionCertificates() {
     if (!cancelled)
         throw std::runtime_error("conflict selector swallowed query cancellation");
 }
-inline void conflictSelection() {
-    auto* memory = std::pmr::get_default_resource();
+template <class OpenFactory = CbsBinaryHeapOpenFactory>
+void conflictSelection(const OpenFactory& factory = {}) {
     std::size_t feasible{};
-    // Every four-participant conflict graph, including infeasible departure windows,
-    // different physical time units and unary holes. The independent oracle enumerates
-    // all departure combinations; neither selector nor the CBS domain computes its result.
-    for (unsigned graph = 0; graph < 64; ++graph) {
-        const std::size_t maximum = graph % 3 ? 3 : 1;
-        const double quantum = graph % 2 ? .5 : 2.;
-        const auto unary = [&](std::size_t agent, std::size_t tick) {
-            return tick <= maximum && (tick != 1 || (graph + agent) % 5 != 0);
-        };
-        const auto collision =
-            [&](std::size_t first, CbsOption a, std::size_t second, CbsOption b) {
-                const auto bit = first * (7 - first) / 2 + second - first - 1;
-                return ((graph >> bit) & 1U) && a.tick == b.tick;
-            };
-        double optimum = std::numeric_limits<double>::infinity();
-        for (std::size_t encoded = 0; encoded < 256; ++encoded) {
-            std::array<CbsOption, 4> options;
-            double cost{};
-            bool valid = true;
-            for (std::size_t agent = 0; agent < options.size(); ++agent) {
-                options[agent].tick = (encoded >> (2 * agent)) & 3U;
-                valid = valid && unary(agent, options[agent].tick);
-                cost += 1. + double(options[agent].tick) * quantum;
-                for (std::size_t previous = 0; previous < agent; ++previous)
-                    valid = valid && !collision(previous, options[previous], agent, options[agent]);
-            }
-            if (valid)
-                optimum = std::min(optimum, cost);
-        }
-        feasible += std::isfinite(optimum);
-        std::size_t work{}, admitted{};
-        const auto expand = [&] {
-            if (++work > 100000)
-                throw std::runtime_error("conflict selection exceeded the bounded test work");
-        };
-        const auto conflict = [&](std::size_t a, CbsOption first, std::size_t b, CbsOption second) {
-            expand();
-            return collision(a, first, b, second) ? std::optional<double>{0.} : std::nullopt;
-        };
-        const auto earliest = [&](std::size_t agent,
-                                  std::optional<CbsOption> after,
-                                  std::span<const CbsFixedOccupancy> fixed,
-                                  std::optional<CbsOption> minimum) -> std::optional<CbsOption> {
-            const auto start = std::max(after ? after->tick + 1 : 0, minimum ? minimum->tick : 0);
-            for (std::size_t tick = start; tick <= maximum; ++tick) {
-                expand();
-                if (unary(agent, tick) && std::ranges::none_of(fixed, [&](const auto& other) {
-                        return other.agent != agent
-                               && conflict(std::min(agent, other.agent),
-                                           agent < other.agent ? CbsOption{0, tick} : other.option,
-                                           std::max(agent, other.agent),
-                                           agent < other.agent ? other.option : CbsOption{0, tick});
-                    }))
-                    return CbsOption{0, tick};
-            }
-            return std::nullopt;
-        };
-        CbsSearchContext context{
-            std::size_t{4},
-            std::size_t{4096},
-            admitted,
-            memory,
-            earliest,
-            conflict,
-            [&](std::size_t, CbsOption option) { return 1. + double(option.tick) * quantum; },
-            expand,
-            [](std::span<const CbsOption>) {}};
-        static_assert(ReservationCbsConflictSelector<FirstReservationConflict, decltype(context)>);
-        static_assert(ReservationCbsConflictSelector<LastConflict, decltype(context)>);
-        static_assert(!ReservationCbsConflictSelector<WrongResult, decltype(context)>);
-        const auto verify = [&](const auto& selector) {
-            admitted = 0;
-            ReservationCbsOptionDomain domain;
-            const auto result = searchReservationCbs(context, domain, selector);
-            if (std::isfinite(optimum)) {
-                if (result.status != CbsSearchStatus::success || result.cost != optimum)
-                    throw std::runtime_error(
-                        "selector substitution lost feasibility or exact optimum");
-                if (selector.select(context, result.options))
-                    throw std::runtime_error("selector accepted a conflicted solution");
-            } else if (result.status != CbsSearchStatus::exhausted)
-                throw std::runtime_error("selector accepted an infeasible departure window");
-        };
-        verify(FirstReservationConflict{});
-        verify(LastConflict{});
-        if (work == 0)
-            throw std::runtime_error("selector lost common work accounting");
-    }
+    for (unsigned graph = 0; graph < 64; ++graph)
+        feasible += departure_graph::run(factory, graph, LastConflict{});
     std::cout
         << "selector substitutions=128, exhaustive departure combinations=16384, feasible graphs="
         << feasible << '\n';
 }
+
 } // namespace cbs_test

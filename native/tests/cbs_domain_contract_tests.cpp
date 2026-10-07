@@ -79,6 +79,7 @@
 #include "cbs_route_pair_envelope_fixture.h"
 #include "cbs_route_support_fixture.h"
 #include "cbs_search_admission_fixture.h"
+#include "cbs_search_composition_fixture.h"
 #include "cbs_search_memory_fixture.h"
 #include "cbs_time_domain_fixture.h"
 #include "cbs_trajectory_capture_fixture.h"
@@ -445,6 +446,7 @@ int main() {
         cbs_test::integral_clique_transitions::verify();
         cbs_test::node_retention::verify();
         cbs_test::open_queue::verify();
+        cbs_test::search_composition::verify();
         cbs_test::pair_history_extent::verify();
         cbs_test::selectionCertificates();
         cbs_test::conflictSelection();

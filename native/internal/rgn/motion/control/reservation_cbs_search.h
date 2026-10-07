@@ -2,12 +2,15 @@
 #include <rgn/motion/control/cbs/canonical_search_key.h>
 #include <rgn/motion/control/cbs/inherited_lower_bound.h>
 #include <rgn/motion/control/cbs/node_retention.h>
+#include <rgn/motion/control/cbs/search/exact_order.h>
 #include <rgn/motion/control/reservation_cbs_conflict_selection.h>
 #include <rgn/motion/control/reservation_cbs_departure.h>
 #include <rgn/motion/control/reservation_cbs_occupancy.h>
 #include <rgn/motion/control/reservation_cbs_retention_contract.h>
 #include <rgn/motion/control/reservation_cbs_search_admission.h>
 #include <rgn/planning/coordination/cbs_frontier.h>
+#include <rgn/planning/coordination/frontier/binary_heap_factory.h>
+#include <rgn/planning/coordination/frontier/search_factory_contract.h>
 #include <rgn/planning/core/query_failure.h>
 
 #include <array>
@@ -130,14 +133,6 @@ struct CbsNodeLess {
         return a->options < b->options;
     }
 };
-template <class Node>
-struct CbsNodeGreater {
-    bool operator()(const std::shared_ptr<Node>& a, const std::shared_ptr<Node>& b) const {
-        return a->lowerBound != b->lowerBound ? a->lowerBound > b->lowerBound
-               : a->cost != b->cost           ? a->cost < b->cost
-                                              : a->serial > b->serial;
-    }
-};
 // Common admission of the domain's estimate, for roots and children alike. The
 // domain owns admissibility; this boundary rejects absent, nonfinite or
 // sub-objective estimates before the frontier can retain a node. No allocation
@@ -155,33 +150,71 @@ bool assignCbsLowerBound(Context& context, Domain& domain, Node& node) {
 // The single best-first loop owns admission, deduplication, tie ordering and
 // result selection. Both domains provide lower-bound optima and disjoint
 // exhaustive conflict partitions.
-template <class Context, class Domain, class Selector, class Retention = CbsDefaultNodeRetention>
-    requires ReservationCbsDomain<Domain, Context>
-             && ReservationCbsConflictSelector<Selector, Context>
-CbsSearchResult searchReservationCbs(Context& context,
-                                     Domain& domain,
-                                     const Selector& selector,
-                                     const Retention& retention = {}) {
+// Root preparation has one ownership boundary: query-local node, earliest
+// options and objective precede domain initialization/lower-bound admission.
+// Absence releases the node without canonical admission or publication.
+template <class Context, class Domain>
+auto prepareCbsSearchRoot(Context& context, Domain& domain) {
     using Node = CbsSearchNode<typename Domain::State>;
-    using Key = typename Node::CanonicalKey;
-    CbsSearchResult result(context.memory);
-    CbsFrontier<std::shared_ptr<Node>,
-                std::shared_ptr<const Key>,
-                CbsNodeGreater<Node>,
-                CbsNodeLess<const Key>>
-        frontier(context.maximumNodes, context.admitted, context.memory);
     auto root = context.template makeNode<Node>();
     root->options.reserve(context.count);
-    for (std::size_t a = 0; a < context.count; ++a) {
-        const auto option =
-            context.earliest(a, std::nullopt, std::span<const CbsFixedOccupancy>{}, std::nullopt);
+    for (std::size_t actor = 0; actor < context.count; ++actor) {
+        const auto option = context.earliest(
+            actor, std::nullopt, std::span<const CbsFixedOccupancy>{}, std::nullopt);
         if (!option)
-            return result;
+            return std::shared_ptr<Node>{};
         root->options.push_back(*option);
     }
     context.assignCost(*root);
     domain.initialize(context, *root);
     if (!assignCbsLowerBound(context, domain, *root))
+        return std::shared_ptr<Node>{};
+    return root;
+}
+// A non-null, unadmitted child receives the shared domain/ancestor bound before
+// its canonical key is frozen. Duplicate/absent children keep their caller's
+// ownership; an admitted child transfers exactly once to the Open owner.
+template <class Context, class Domain, class Frontier, class Node>
+void admitCbsSearchChild(Context& context,
+                         Domain& domain,
+                         Frontier& frontier,
+                         const Node& parent,
+                         std::shared_ptr<Node>& child) {
+    if (!assignCbsLowerBound(context, domain, *child))
+        return;
+    child->lowerBound = CbsInheritedLowerBound::combine(child->lowerBound, parent.lowerBound);
+    if (!frontier.admit(child))
+        return;
+    child->serial = context.admitted;
+    frontier.push(std::move(child));
+}
+
+template <class Context,
+          class Domain,
+          class Selector,
+          class Retention = CbsDefaultNodeRetention,
+          class OpenFactory = CbsBinaryHeapOpenFactory>
+    requires ReservationCbsDomain<Domain, Context>
+             && ReservationCbsConflictSelector<Selector, Context>
+CbsSearchResult searchReservationCbs(Context& context,
+                                     Domain& domain,
+                                     const Selector& selector,
+                                     const Retention& retention = {},
+                                     const OpenFactory& openPolicy = {}) {
+    using Node = CbsSearchNode<typename Domain::State>;
+    using Key = typename Node::CanonicalKey;
+    CbsSearchResult result(context.memory);
+    static_assert(CbsSearchOpenFactory<OpenFactory, std::shared_ptr<Node>, CbsNodeGreater<Node>>);
+    auto openFactory = openPolicy.template bind<std::shared_ptr<Node>, CbsNodeGreater<Node>>();
+    using Open = typename decltype(openFactory)::Open;
+    CbsFrontier<std::shared_ptr<Node>,
+                std::shared_ptr<const Key>,
+                CbsNodeGreater<Node>,
+                CbsNodeLess<const Key>,
+                Open>
+        frontier(context.maximumNodes, context.admitted, context.memory, openFactory);
+    auto root = prepareCbsSearchRoot(context, domain);
+    if (!root)
         return result;
     frontier.admit(root);
     frontier.push(std::move(root));
@@ -202,16 +235,8 @@ CbsSearchResult searchReservationCbs(Context& context,
             return result;
         }
         for (auto& child : branches.children)
-            if (child) {
-                if (!assignCbsLowerBound(context, domain, *child))
-                    continue;
-                child->lowerBound =
-                    CbsInheritedLowerBound::combine(child->lowerBound, node->lowerBound);
-                if (!frontier.admit(child))
-                    continue;
-                child->serial = context.admitted;
-                frontier.push(std::move(child));
-            }
+            if (child)
+                admitCbsSearchChild(context, domain, frontier, *node, child);
         static_assert(CbsExpandedNodeRetention<Retention, Context, decltype(frontier), Node>);
         static_cast<void>(retention(context, frontier, node));
     }
