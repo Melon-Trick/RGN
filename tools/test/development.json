@@ -722,6 +722,18 @@
       "java": false,
       "python": false
     },
+    "cbs-arrivals": {
+      "targets": [
+        "rgn.editor-report"
+      ],
+      "tests": [
+        "editor-cbs-arrival-standard",
+        "editor-cbs-arrival-order",
+        "editor-cbs-arrival-transform"
+      ],
+      "java": false,
+      "python": false
+    },
     "cbs-scale": {
       "targets": [
         "rgn.cbs-conflict-rank",

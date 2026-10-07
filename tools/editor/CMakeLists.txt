@@ -346,6 +346,14 @@ if(Python3_Interpreter_FOUND)
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/coordination_variants.py"
         "$<TARGET_FILE:rgn.editor-report>" "${CMAKE_CURRENT_BINARY_DIR}/catalog-12" --large-catalog)
     set_tests_properties(rgn.editor-catalog-12 PROPERTIES LABELS "editor;navigation;regression" TIMEOUT 240)
+    foreach(variation IN ITEMS standard order transform)
+      add_test(NAME rgn.editor-cbs-arrival-${variation} COMMAND "${Python3_EXECUTABLE}"
+          "${CMAKE_CURRENT_SOURCE_DIR}/tests/cbs_conflict_arrivals.py"
+          "$<TARGET_FILE:rgn.editor-report>" "${CMAKE_CURRENT_BINARY_DIR}/cbs-arrivals"
+          "${variation}")
+      set_tests_properties(rgn.editor-cbs-arrival-${variation}
+          PROPERTIES LABELS "editor;navigation;coordination;regression" TIMEOUT 120 RUN_SERIAL TRUE)
+    endforeach()
     if(RGN_NATIVE_ENABLE_VULKAN)
       add_test(NAME rgn.editor-coordination-variants-gpu COMMAND "${Python3_EXECUTABLE}"
           "${CMAKE_CURRENT_SOURCE_DIR}/tests/coordination_variants.py"

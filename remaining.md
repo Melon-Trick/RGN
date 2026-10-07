@@ -150,6 +150,10 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   coordination36/Java/publication et Studio Windows, benchmarks/catalogues exacts
   contrôlés. Aucun gain CPU du borné ni progrès universel qualifié.
   [Preuves et refus conservés](test/benchmarks/reports/cbs-arrival-conflicts-20261007/README.md).
+  Trois gardes Studio automatiques sous scope cbs-arrivals :scènes originales,
+  rouge/vert ancien binaire, corps balayés/configuration/caps et CTest3 passent.
+  Binaires identiques, qualification datée transférée ;
+  [quatre catégories](test/benchmarks/reports/cbs-arrival-regressions-20261007/README.md).
 - [ ] Terminer la qualification CBS physique exacte :les huit catalogues24
   refusent encore au budget original. Essayer le choix des conflits dans un
   candidat isolé, vérifier optimum indépendant/anciens consommateurs et garder

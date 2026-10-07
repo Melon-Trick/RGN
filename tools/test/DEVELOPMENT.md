@@ -101,10 +101,20 @@ aux 125/1 000/8 000 affectations physiques et départs possibles, avec optimum e
 ou refus `noPath` sur les catalogues finis fournis. Ce garde ne qualifie pas
 le projet entier. Il conserve onze contrats historiques avec trois facteurs
 d'optimalité physique bornée (un, 1,25 et deux) et le consommateur Studio
-Ground/Volume aller-retour : quinze tests. `cbs-scale` complète par Recast ;
+Ground/Volume aller-retour et le contrat de rang des conflits : seize tests.
+`cbs-scale` complète par Recast ;
 `coordination --publication` vérifie séparément préfixes C, layout et Java FFM.
 Ces sélections ne qualifient pas les catalogues Studio à 24 ni tous les chemins
-géométriques. Elles conservent les
+géométriques.
+
+`cbs-arrivals` exécute les trois retours Studio à24 auparavant refusés, sous
+boundedArrival/facteur1,25 et les caps originaux :standard, ordre inversé,
+rotation/translation du repère complet. La génération réutilise les fixtures
+de formation ;configurations consommées, arrivées, corps balayés et budgets
+sont vérifiés. Chaque CTest reste au timeout120 du helper et s'exécute en série.
+Ce scope ne certifie ni progrès universel, ni l'optimum exact de ces24 agents.
+
+Ces scopes conservent les
 contrats de sélection substituable, d'admission temporelle (alignement,
 débordements, vues fixe/catalogue, ordre des knots et annulation) et de sortie
 (étendue, leases locale/partagée, refus/rollback sans rappel hôte, ownership du
