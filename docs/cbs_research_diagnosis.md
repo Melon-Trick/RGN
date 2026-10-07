@@ -124,6 +124,19 @@ strictes passent pour coût1,25. Ces résultats ne publient aucun mode ni ABI.
 Le premier replay chevauché par une reconstruction reste supersédé ;seuls les
 binaires figés ensuite et leurs snapshots/SHA soutiennent les mesures retenues.
 
+La [matrice ordinale élargie](../test/benchmarks/reports/cbs-focal-ordinal-20261007/README.md)
+réutilise désormais Open possédé et sépare chaque préférence de la borne. Le
+serial inversé sur égalité ne change aucun champ non temporel sur cinq scènes.
+Le serial principal perd24 aller ;coût guidé reste préférable sur ce périmètre.
+Sur les huit grands cas historiques, coût1,25 arrive5/8 :quatre allers et retour
+mixte. Retours standard/ordre/repère restent au million. Avec les deux12,7/10
+cas arrivent contre2/10 exact. Aucun de ces objectifs différents du minimum
+exact n'est activé silencieusement ;les trois anciens minimums refusent toujours.
+Quatre cartes Studio donnent12/12 exact puis12/12 borné privé, avec budgets et
+oracle inchangés. Le mode Volume ordinaire est explicite, sans relaxation des
+quotas de graphes fins. Les corps restent des sphères dans cette matrice ;elle
+ne qualifie pas les dynamiques générales, API publique ou temps CPU du focal.
+
 Les prochaines expériences sont ordonnées ainsi :
 
 1. Le [propriétaire Open exact](../test/benchmarks/reports/cbs-open-contract-20261007/README.md)
@@ -135,7 +148,7 @@ Les prochaines expériences sont ordonnées ainsi :
 2. Préparer une famille bornée explicitement sélectionnée, facteur et diagnostic
    de garantie publics. Garder les préfixes C ABI, anciens constructeurs Java et
    documents Studio rétrocompatibles ;exposer les capacités/refus par les quatre
-   interfaces, puis varier corps/dynamique/topologie et reprendre les huit24.
+   interfaces, puis varier corps/dynamique hors sphères et garder les trois retours24 refusés.
 3. Mesurer les priorités guidées et estimations apprises si le retour24 le justifie.
    Le focal actuel n'est pas EECBS :ce dernier compose l'apprentissage et plusieurs
    files EES. Les groupes de routes restent pertinents si leurs preuves s'amortissent.
