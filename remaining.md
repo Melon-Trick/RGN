@@ -188,10 +188,16 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   et22569 absentes/incomplètes ;ces dernières ne prouvent pas un gain manquant.
   Deux12 arrivent,quatre24 au quota,quatre autres grands cas non rejoués.
   [Matrices et cinq catégories](test/benchmarks/reports/cbs-paid-weight-graphs-20261008/README.md).
-  Distinguer maintenant les NoPath complets des coûts présents non marqués
-  par capacité metadata readonly séparée ;clés/collisions/partiels et lectures
-  payées à qualifier avant un essai d’admission. Aucune simple présence du
-  cache admise comme preuve. Node88/104 et ABI conservés,aucune activation.
+  NoPath distingués en quatre catégories :393216 identités étendues/quatre
+  builds,strict2,six replays identiques hors temps,matrices et certificats exacts.
+  Les226 complètes non marquées contiennent toutes un coût,aucun NoPath dans
+  les132 matrices sélectionnées ;aucune opportunité d’élimination établie.
+  [NoPath et quatre catégories](test/benchmarks/reports/cbs-no-path-metadata-20261008/README.md).
+  Capturer maintenant les publications déjà payées avec pleine identité,puis
+  joindre sélection/unaires exactes hors ligne :valeur non positive ou marque
+  invalidée par republication à distinguer. Port readonly,snapshots copiés,
+  pertes comptées ;aucune simple présence du cache admise comme preuve.
+  Node88/104 et ABI conservés,aucune activation.
   Aucun solve gratuit,crédit de travail ou quota augmenté.
   Garder refus/métriques/chemins modifiés ;aucune hausse de quota ou règle de fixture.
   Les deux12 arrivent. La borne vise le catalogue fini préparé, pas toutes les
