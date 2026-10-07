@@ -241,16 +241,21 @@ ni un optimum CBS global. Sur24252 observations,1457 certificats sont payés,
 226 identités sont complètes sans marque positive et22569 absentes/incomplètes.
 Ces dernières peuvent résulter d’évictions,d’absence de sonde ou d’un cutoff
 suffisant pour décliner un gain ;ne pas les appeler conflits manquants.
-Le [diagnostic NoPath](../test/benchmarks/reports/cbs-no-path-metadata-20261008/README.md)
-qualifie quatre catégories :393216 identités/quatre builds,strict2,six replays
-identiques hors temps et encadrements exacts. Les226 identités complètes non
-marquées contiennent toutes un coût,aucun NoPath dans ces132 matrices ;aucune
-opportunité d’élimination établie ni activation. La suite capture les
-publications déjà payées avec pleine identité pour les joindre hors ligne
-à la sélection/unaires exactes :valeur non positive ou marque invalidée par
-republication. Port readonly,snapshots copiés,pertes comptées ;la provenance
-positive reste distincte de la simple présence refusée. Aucun solve gratuit,
-Node agrandi ou quota augmenté ;aucun CPU ou progrès universel acquis.
+Les [publications payées](../test/benchmarks/reports/cbs-paid-publications-20261008/README.md)
+qualifient quatre catégories :contrats/512 substitutions/quatre builds,strict2
+explicite et binaires finaux identiques,six replays identiques hors temps,
+jointures exactes/figure inspectée.2361 publications/1683 sélections complètes ;
+1457 marquées reproduisent les poids,226 non marquées sans gain courant.
+Dix observations suivent une invalidation de marque positive,également sans
+gain. Aucun NoPath complet ni borne positive retenue perdue dans ces132 matrices ;
+absentes/incomplètes et autres nœuds indéterminés. Aucune activation ou CPU/global.
+La suite prépare un contrat distinct de relaxation physique sur trois agents
+projetés,avec indices/contraintes parentes mappés,services et moteur CBS partagés,
+objectif exact et solve payé. Oracle fini indépendant,ordre/transformations/
+domaines et refus de capacité/budgets avant mesure d’un gain de borne. Ne pas
+ajouter ce solve au contrat du raffinement retenu,qui l’interdit. La littérature
+WDG/CCBS+DK motive l’expérience,pas un gain RGN ou une garantie transférée.
+Aucun Node agrandi ou quota augmenté ;aucun progrès universel acquis.
 Seules les partitions choisies sont observées ;absence/interruption restent
 non classées, pas de certificat de cardinalité ou gain CPU qualifié.
 Les durées ordinales seules ne fournissent pas cette classification.

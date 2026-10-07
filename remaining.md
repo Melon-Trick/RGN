@@ -193,11 +193,19 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   Les226 complètes non marquées contiennent toutes un coût,aucun NoPath dans
   les132 matrices sélectionnées ;aucune opportunité d’élimination établie.
   [NoPath et quatre catégories](test/benchmarks/reports/cbs-no-path-metadata-20261008/README.md).
-  Capturer maintenant les publications déjà payées avec pleine identité,puis
-  joindre sélection/unaires exactes hors ligne :valeur non positive ou marque
-  invalidée par republication à distinguer. Port readonly,snapshots copiés,
-  pertes comptées ;aucune simple présence du cache admise comme preuve.
-  Node88/104 et ABI conservés,aucune activation.
+  Publications déjà payées jointes en quatre catégories :contrats/512
+  substitutions/quatre builds,strict2 et binaires finaux identiques,six replays
+  identiques hors temps,jointures complètes et rationnelles/figure inspectée.
+  Sur2361 publications,1683 sélections complètes :1457 marquées reproduisent
+  les poids,226 non marquées sans gain ;dix après invalidation d’une marque,
+  gain nul aussi. Aucune borne positive retenue perdue dans ce scope.
+  [Publications et quatre catégories](test/benchmarks/reports/cbs-paid-publications-20261008/README.md).
+  Préparer maintenant une relaxation physique distincte sur trois agents
+  projetés :indices/contraintes parentes mappés,services et moteur CBS partagés,
+  objectif exact et solve payé. Oracle fini indépendant,ordre/transformations/
+  domaines/refus de capacité et budgets avant mesure d’un gain de borne.
+  Le raffinement retenu actuel interdit un nouveau solve :contrats séparés.
+  Node88/104-entrées64/56 et ABI conservés,aucune activation ni CPU/global.
   Aucun solve gratuit,crédit de travail ou quota augmenté.
   Garder refus/métriques/chemins modifiés ;aucune hausse de quota ou règle de fixture.
   Les deux12 arrivent. La borne vise le catalogue fini préparé, pas toutes les
