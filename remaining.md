@@ -179,17 +179,20 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   six différés sûrs,deux12 avec moins de travail mais six pics PMR plus hauts
   et aucun des quatre24 essayé résolu. Aucun changement activé.
   [Quatre catégories et compromis](test/benchmarks/reports/cbs-deferred-preparation-refused-20261008/README.md).
-  Couverture du raffinement observée en quatre catégories :contrats/port readonly,
-  quatre builds/288 optima/64 frontières et interruptions/revue stricte ;six
-  contrôles identiques hors temps et six essais après calcul sûrs. Certificat
-  disponible sur1861/1861 passages originaux stables,105 bornes relevées ;
-  cinq opportunités nouvelles après calcul,aucun gain de borne sur les quatre24
-  et travail12 aller690750→691192. Déplacement refusé,aucune activation.
-  [Mesures et quatre catégories](test/benchmarks/reports/cbs-refinement-timing-refused-20261008/README.md).
-  Capturer maintenant les matrices pondérées déjà payées sous port readonly
-  pour mesurer couverture/marge d’agrégation hors ligne ;contrôle nul,optima et
-  replays identiques. Relaxation sans certificat exact :diagnostic seulement.
-  Aucun solve/oracle gratuit,Node agrandi,crédit de travail ou quota augmenté.
+  Matrices pondérées payées capturées en cinq catégories :contrats/ownership,
+  quatre builds/optima/substitutions,strict2,douze replays identiques hors temps
+  et certificats hors ligne exacts sur128 graphes énumérés/neuf cliques.
+  Sur132 matrices sélectionnées,borne native égale à l’optimum entier vérifié
+  avec ces contraintes ;aucune marge de réagrégation,aucun optimum CBS global.
+  Sur24252 observations,1457 certificats payés,226 complètes sans marque positive
+  et22569 absentes/incomplètes ;ces dernières ne prouvent pas un gain manquant.
+  Deux12 arrivent,quatre24 au quota,quatre autres grands cas non rejoués.
+  [Matrices et cinq catégories](test/benchmarks/reports/cbs-paid-weight-graphs-20261008/README.md).
+  Distinguer maintenant les NoPath complets des coûts présents non marqués
+  par capacité metadata readonly séparée ;clés/collisions/partiels et lectures
+  payées à qualifier avant un essai d’admission. Aucune simple présence du
+  cache admise comme preuve. Node88/104 et ABI conservés,aucune activation.
+  Aucun solve gratuit,crédit de travail ou quota augmenté.
   Garder refus/métriques/chemins modifiés ;aucune hausse de quota ou règle de fixture.
   Les deux12 arrivent. La borne vise le catalogue fini préparé, pas toutes les
   routes ou la durée continue ;970613 contrôles sur un cas borné laisse peu

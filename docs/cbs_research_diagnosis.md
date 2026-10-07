@@ -231,20 +231,21 @@ vérifiés dans [l’essai différé](../test/benchmarks/reports/cbs-deferred-pr
 Quatre builds/optima/domaines State-only et normalisation/revue passent.
 Les petits cas baissent en travail,mais les six pics PMR montent et les quatre
 grands cas essayés restent au quota :pas de promotion ni CPU qualifié.
-La [couverture du raffinement](../test/benchmarks/reports/cbs-refinement-timing-refused-20261008/README.md)
-est maintenant mesurée en quatre catégories :port readonly/politiques sous
-contrat,quatre builds/optima/frontières/revue et douze replays sûrs. Sur1861
-passages originaux stables livrés,certificat disponible partout et105 bornes
-relevées ;cinq opportunités apparaissent après calcul,aucune ne relève la
-borne des quatre grands cas. Les six contrôles gardent toutes les métriques
-hors temps ;l’essai après ajoute442 contrôles sur12 aller et refuse encore
-les quatre24 :aucune activation ou CPU qualifié. Une capacité numérique
-manquante n’explique donc pas ces préfixes achevés ;la force/complétude des
-bornes et les couplages de plus de deux agents restent à examiner.
-La suite capture les matrices pondérées déjà payées via port readonly,
-pour mesurer couverture/marge d’agrégation hors ligne avant une nouvelle
-borne. Sans certificat exact,une relaxation reste diagnostique ;aucun
-oracle gratuit,Node agrandi ou quota augmenté. Aucun progrès universel acquis.
+Les [matrices payées](../test/benchmarks/reports/cbs-paid-weight-graphs-20261008/README.md)
+sont capturées en cinq catégories :contrats/ownership,quatre builds de
+substitution/optima,strict2,douze replays identiques hors temps et certificats
+hors ligne exacts. Sur132 matrices sélectionnées,la borne native atteint
+l’optimum entier vérifié avec ces contraintes ;leur seule réagrégation ne
+renforcerait pas le fold livré. Cela ne prouve ni la complétude des dépendances,
+ni un optimum CBS global. Sur24252 observations,1457 certificats sont payés,
+226 identités sont complètes sans marque positive et22569 absentes/incomplètes.
+Ces dernières peuvent résulter d’évictions,d’absence de sonde ou d’un cutoff
+suffisant pour décliner un gain ;ne pas les appeler conflits manquants.
+La suite distingue les NoPath complets des coûts présents non marqués par
+capacité metadata readonly séparée ;clés/collisions/partiels et lectures payées
+à qualifier avant un essai d’admission. La provenance positive reste distincte
+de la simple présence du cache refusée auparavant. Aucun solve gratuit,Node
+agrandi ou quota augmenté ;aucun CPU ou progrès universel acquis.
 Seules les partitions choisies sont observées ;absence/interruption restent
 non classées, pas de certificat de cardinalité ou gain CPU qualifié.
 Les durées ordinales seules ne fournissent pas cette classification.
