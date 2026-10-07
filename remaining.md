@@ -174,10 +174,15 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   Clés avant normalisation possédées/capacité inconnue/absence/interruption,
   choix de partition partagé ;binaire final différent,six replays frais.
   [Quatre catégories et limites](test/benchmarks/reports/cbs-preparation-reuse-refused-20261007/README.md).
-  Tester la préparation différée sous contrat :placeholder admissible,
-  clone pour clés gelées,requeue avant géométrie/publication et admission
-  normalisée comptée ;contrôle historique,optimum,normalisation/refus/ownership
-  puis six replays. Aucun Node agrandi ou quota augmenté.
+  Préparation différée essayée et refusée :quatre builds/optima/domaines
+  State-only et normalisation/revue stricte ;six contrôles historiques identiques,
+  six différés sûrs,deux12 avec moins de travail mais six pics PMR plus hauts
+  et aucun des quatre24 essayé résolu. Aucun changement activé.
+  [Quatre catégories et compromis](test/benchmarks/reports/cbs-deferred-preparation-refused-20261008/README.md).
+  Observer maintenant couverture/relèvements du raffinement retenu et position
+  de son éligibilité par rapport au fold enrichissant le cache,sous port
+  readonly et sans oracle repassé ;contrôle nul,optima et six replays.
+  Aucun Node agrandi,crédit de travail ou quota augmenté.
   Garder refus/métriques/chemins modifiés ;aucune hausse de quota ou règle de fixture.
   Les deux12 arrivent. La borne vise le catalogue fini préparé, pas toutes les
   routes ou la durée continue ;970613 contrôles sur un cas borné laisse peu

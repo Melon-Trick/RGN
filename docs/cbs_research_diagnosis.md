@@ -226,8 +226,15 @@ contrats/optima/revue et douze replays sûrs,petits cas plus chers que le livré
 aucun grand cas résolu. Le helper de choix est partagé avec le split ;binaire
 final différent,six replays frais et métriques hors temps identiques au premier
 unique. La piste suivante diffère la préparation derrière son contrat de
-cycle de vie ;elle doit préserver clés gelées,bornes admissibles,requeue et
-admissions payées. Aucun gain CPU ou progrès universel acquis.
+cycle de vie ;clés gelées,bornes admissibles,requeue et admissions payées sont
+vérifiés dans [l’essai différé](../test/benchmarks/reports/cbs-deferred-preparation-refused-20261008/README.md).
+Quatre builds/optima/domaines State-only et normalisation/revue passent.
+Les petits cas baissent en travail,mais les six pics PMR montent et les quatre
+grands cas essayés restent au quota :pas de promotion ni CPU qualifié.
+La suite mesure la couverture/les relèvements effectifs du raffinement retenu,
+notamment la position de l’éligibilité avant le fold qui enrichit le cache.
+Une insuffisance de preuve/borne reste une hypothèse,à vérifier sans repayer
+d’oracles ni modifier Node/quotas. Aucun progrès universel acquis.
 Seules les partitions choisies sont observées ;absence/interruption restent
 non classées, pas de certificat de cardinalité ou gain CPU qualifié.
 Les durées ordinales seules ne fournissent pas cette classification.

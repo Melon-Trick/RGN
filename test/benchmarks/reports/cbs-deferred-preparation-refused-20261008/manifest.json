@@ -1,0 +1,503 @@
+{
+  "archive_sha256": "41d73e4392ae5b8876b95c791569cc75fedc94a31263138ffe48964baf903df6",
+  "entries": {
+    "cbs-deferred-preparation-linux-20261007/build.json": {
+      "bytes": 4527,
+      "sha256": "f198cccb30533053046d339857285f91fae3ea87722ccc4d452a6744bbac99a0"
+    },
+    "cbs-deferred-preparation-linux-20261007/candidate/native/internal/rgn/motion/control/cbs/search/exact_search.h": {
+      "bytes": 1079,
+      "sha256": "562ddc3244ced997be835ea058f793858ddf0c977d484aade7b5f17d86009606"
+    },
+    "cbs-deferred-preparation-linux-20261007/candidate/native/internal/rgn/motion/control/cbs/search/preparation/contract.h": {
+      "bytes": 1288,
+      "sha256": "92e695aa32351fce102ed40598fdfb8740404bbd1bf952d3ca53da8849846367"
+    },
+    "cbs-deferred-preparation-linux-20261007/candidate/native/internal/rgn/motion/control/cbs/search/preparation/deferred.h": {
+      "bytes": 2699,
+      "sha256": "042f24206c74f71356b45be152738faef6e6b8b1706942cd41a18339a47a1ca7"
+    },
+    "cbs-deferred-preparation-linux-20261007/candidate/native/internal/rgn/motion/control/cbs/search/preparation/eager.h": {
+      "bytes": 1210,
+      "sha256": "44f7b7fde894c21901350910fc9194f2c58aec63b24cad54dc8e977b11a75213"
+    },
+    "cbs-deferred-preparation-linux-20261007/candidate/native/internal/rgn/motion/control/reservation_cbs_search.h": {
+      "bytes": 11890,
+      "sha256": "55b73a285f0504d37de669ecab099b461002014de52507378df5ef5158f0b222"
+    },
+    "cbs-deferred-preparation-linux-20261007/candidate/native/src/motion/control/navigation_cbs_reservations.cpp": {
+      "bytes": 12890,
+      "sha256": "3d60b258e987ca349696faf5f158ad3f1e61bb2fec8dd1e283850dfc8cb28f0d"
+    },
+    "cbs-deferred-preparation-linux-20261007/candidate/native/tests/cbs_prepared_floor_tests.cpp": {
+      "bytes": 2072,
+      "sha256": "50895c1926913b6b5821aee3761ccbce5ed2665a7c6d05047487e7351f97b827"
+    },
+    "cbs-deferred-preparation-linux-20261007/contracts/0-clang-compile.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "cbs-deferred-preparation-linux-20261007/contracts/0-clang-run.log": {
+      "bytes": 112,
+      "sha256": "8fed38a8cf8d0b87a38ee6e4be953c127b9260736a80a41cd22e64c9e9d57fd8"
+    },
+    "cbs-deferred-preparation-linux-20261007/contracts/0-gcc-compile.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "cbs-deferred-preparation-linux-20261007/contracts/0-gcc-run.log": {
+      "bytes": 112,
+      "sha256": "8fed38a8cf8d0b87a38ee6e4be953c127b9260736a80a41cd22e64c9e9d57fd8"
+    },
+    "cbs-deferred-preparation-linux-20261007/contracts/0-sanitizers-compile.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "cbs-deferred-preparation-linux-20261007/contracts/0-sanitizers-run.log": {
+      "bytes": 112,
+      "sha256": "8fed38a8cf8d0b87a38ee6e4be953c127b9260736a80a41cd22e64c9e9d57fd8"
+    },
+    "cbs-deferred-preparation-linux-20261007/contracts/1-clang-compile.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "cbs-deferred-preparation-linux-20261007/contracts/1-clang-run.log": {
+      "bytes": 112,
+      "sha256": "8fed38a8cf8d0b87a38ee6e4be953c127b9260736a80a41cd22e64c9e9d57fd8"
+    },
+    "cbs-deferred-preparation-linux-20261007/contracts/1-gcc-compile.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "cbs-deferred-preparation-linux-20261007/contracts/1-gcc-run.log": {
+      "bytes": 112,
+      "sha256": "8fed38a8cf8d0b87a38ee6e4be953c127b9260736a80a41cd22e64c9e9d57fd8"
+    },
+    "cbs-deferred-preparation-linux-20261007/contracts/1-sanitizers-compile.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "cbs-deferred-preparation-linux-20261007/contracts/1-sanitizers-run.log": {
+      "bytes": 112,
+      "sha256": "8fed38a8cf8d0b87a38ee6e4be953c127b9260736a80a41cd22e64c9e9d57fd8"
+    },
+    "cbs-deferred-preparation-linux-20261007/contracts/receipt.json": {
+      "bytes": 7649,
+      "sha256": "4f97bd7c861c1f11a57e4dd75b965a6704f80022037f3b2edd59620e933495e9"
+    },
+    "cbs-deferred-preparation-linux-20261007/control/compile.json": {
+      "bytes": 925,
+      "sha256": "6729a3d2ad9100e88e18300253faae59db000319d2e1812ce2d2b125df6c3c9d"
+    },
+    "cbs-deferred-preparation-linux-20261007/control/compile.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "cbs-deferred-preparation-linux-20261007/control/link.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "cbs-deferred-preparation-linux-20261007/deferred/compile.json": {
+      "bytes": 926,
+      "sha256": "b17c83c139876dca833281254a62d4530b6229c4440f8d5985ec90d8f723b3d1"
+    },
+    "cbs-deferred-preparation-linux-20261007/deferred/compile.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "cbs-deferred-preparation-linux-20261007/deferred/link.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "cbs-deferred-preparation-linux-20261007/prepared.json": {
+      "bytes": 10676,
+      "sha256": "3f237a9a9ed962623db39015338523916b7ea98eef4fe12b7007114d2f804f3a"
+    },
+    "cbs-deferred-preparation-linux-20261007/screen/control/catalog-12-volume-False/report.json": {
+      "bytes": 778704,
+      "sha256": "df9781fd6aa4a50681f605ab55a0049a034d3fd3fa4bde3f7a088027d66c3887"
+    },
+    "cbs-deferred-preparation-linux-20261007/screen/control/catalog-12-volume-False/run.log": {
+      "bytes": 33,
+      "sha256": "04077454b3062be72d487614fa482179f0966c5f272877bd7af3b9d16fc1e229"
+    },
+    "cbs-deferred-preparation-linux-20261007/screen/control/catalog-12-volume-False/scene.json": {
+      "bytes": 550415,
+      "sha256": "d729a04d4962d0d738780ced1c3c740a562db3b8ae4015d29fdd4d919670c174"
+    },
+    "cbs-deferred-preparation-linux-20261007/screen/control/catalog-12-volume-False/summary.json": {
+      "bytes": 4198,
+      "sha256": "8317dae33ec0958daecf851f36f9a11d9d4624fbc14aa9cdcd93007d2f00549d"
+    },
+    "cbs-deferred-preparation-linux-20261007/screen/control/catalog-12-volume-True/report.json": {
+      "bytes": 762829,
+      "sha256": "74fc4006ab15b3b1e2010b77c639724f7cc960f1ec4ce2546c268ab90178d74d"
+    },
+    "cbs-deferred-preparation-linux-20261007/screen/control/catalog-12-volume-True/run.log": {
+      "bytes": 33,
+      "sha256": "04077454b3062be72d487614fa482179f0966c5f272877bd7af3b9d16fc1e229"
+    },
+    "cbs-deferred-preparation-linux-20261007/screen/control/catalog-12-volume-True/scene.json": {
+      "bytes": 550417,
+      "sha256": "2e894b6d105afa47f0e9f62622358c0c639e4a14d48431d14ea2bcfc44891bf0"
+    },
+    "cbs-deferred-preparation-linux-20261007/screen/control/catalog-12-volume-True/summary.json": {
+      "bytes": 4196,
+      "sha256": "767593ada40bab1399542631d5306f4fe243f8de920ea21cac7e3da3fa1668a4"
+    },
+    "cbs-deferred-preparation-linux-20261007/screen/control/catalog-24-volume-False/report.json": {
+      "bytes": 629629,
+      "sha256": "2a04921bd50aab8f9cf4981c93e8b1cbef18cdca43ce23f89d3ca5209b4a801b"
+    },
+    "cbs-deferred-preparation-linux-20261007/screen/control/catalog-24-volume-False/run.log": {
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    "cbs-deferred-preparation-linux-20261007/screen/control/catalog-24-volume-False/scene.json": {
+      "bytes": 603675,
+      "sha256": "11996dd5518bb3657a4f95c1736325f947c6b1e4b1822947ca657041d3771231"
+    },
+    "cbs-deferred-preparation-linux-20261007/screen/control/catalog-24-volume-False/summary.json": {
+      "bytes": 13972,
+      "sha256": "de706301fc2e8e2e6af70f2c20adabfc917f1636e3cb77308617b921dbab70aa"
+    },
+    "cbs-deferred-preparation-linux-20261007/screen/control/catalog-24-volume-True/report.json": {
+      "bytes": 629613,
+      "sha256": "7e9abd7bbf61de85a5ad5d3d0d3e540fd73f6f0658ef9df4ad425b2d91e8d918"
+    },
+    "cbs-deferred-preparation-linux-20261007/screen/control/catalog-24-volume-True/run.log": {
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    "cbs-deferred-preparation-linux-20261007/screen/control/catalog-24-volume-True/scene.json": {
+      "bytes": 603677,
+      "sha256": "e3219d045aa34e641bf20ac8d22f8ea7036bd1b576ea767965dcf4432647262b"
+    },
+    "cbs-deferred-preparation-linux-20261007/screen/control/catalog-24-volume-True/summary.json": {
+      "bytes": 13971,
+      "sha256": "caf25b984312d0ff818fb1ae023d541967b10030cb60dd8c6e3f60fe6bde94b7"
+    },
+    "cbs-deferred-preparation-linux-20261007/screen/control/catalog-24-volume-True-order/report.json": {
+      "bytes": 629600,
+      "sha256": "b8e1d41c124e35b29c63e22899571a10df15cc8ac134e81b3d360277e04cf4ab"
+    },
+    "cbs-deferred-preparation-linux-20261007/screen/control/catalog-24-volume-True-order/run.log": {
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    "cbs-deferred-preparation-linux-20261007/screen/control/catalog-24-volume-True-order/scene.json": {
+      "bytes": 603677,
+      "sha256": "6a775c955ba5a88859a6795208bcb7dbf5a69755cc405b8312a9ebba12e3c820"
+    },
+    "cbs-deferred-preparation-linux-20261007/screen/control/catalog-24-volume-True-order/summary.json": {
+      "bytes": 13977,
+      "sha256": "e3ab96f71098321016f03a8f98871b9dd7c4b78e3b35d7720eedc6120b050fc6"
+    },
+    "cbs-deferred-preparation-linux-20261007/screen/control/catalog-24-volume-True-transform/report.json": {
+      "bytes": 635411,
+      "sha256": "24d3f458a661522191c991bf52a1b5cc77747e76a5114b8db955d0c36556e4b8"
+    },
+    "cbs-deferred-preparation-linux-20261007/screen/control/catalog-24-volume-True-transform/run.log": {
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    "cbs-deferred-preparation-linux-20261007/screen/control/catalog-24-volume-True-transform/scene.json": {
+      "bytes": 609037,
+      "sha256": "13f630dcec81eafc33f275629c2883c3497402718a57f083e12dbce292bd5ca2"
+    },
+    "cbs-deferred-preparation-linux-20261007/screen/control/catalog-24-volume-True-transform/summary.json": {
+      "bytes": 13981,
+      "sha256": "1c64fdf89abeda48d1fbe164400dfe61370d101b780f57e50ddb436529527060"
+    },
+    "cbs-deferred-preparation-linux-20261007/screen/deferred/catalog-12-volume-False/report.json": {
+      "bytes": 778705,
+      "sha256": "e3d03e90f6322d3ca84a1e67cb45528875914116e5057872748c69ee89e35405"
+    },
+    "cbs-deferred-preparation-linux-20261007/screen/deferred/catalog-12-volume-False/run.log": {
+      "bytes": 33,
+      "sha256": "04077454b3062be72d487614fa482179f0966c5f272877bd7af3b9d16fc1e229"
+    },
+    "cbs-deferred-preparation-linux-20261007/screen/deferred/catalog-12-volume-False/scene.json": {
+      "bytes": 550415,
+      "sha256": "d729a04d4962d0d738780ced1c3c740a562db3b8ae4015d29fdd4d919670c174"
+    },
+    "cbs-deferred-preparation-linux-20261007/screen/deferred/catalog-12-volume-False/summary.json": {
+      "bytes": 4198,
+      "sha256": "adda033f4fd1848cb981eb8d396f4caa028306d967d8ec0b011e452b40172155"
+    },
+    "cbs-deferred-preparation-linux-20261007/screen/deferred/catalog-12-volume-True/report.json": {
+      "bytes": 762828,
+      "sha256": "f9837c7847dcf1c418b0d60464e41904127c44b6c563d3d3bbe904479c2ddf81"
+    },
+    "cbs-deferred-preparation-linux-20261007/screen/deferred/catalog-12-volume-True/run.log": {
+      "bytes": 33,
+      "sha256": "04077454b3062be72d487614fa482179f0966c5f272877bd7af3b9d16fc1e229"
+    },
+    "cbs-deferred-preparation-linux-20261007/screen/deferred/catalog-12-volume-True/scene.json": {
+      "bytes": 550417,
+      "sha256": "2e894b6d105afa47f0e9f62622358c0c639e4a14d48431d14ea2bcfc44891bf0"
+    },
+    "cbs-deferred-preparation-linux-20261007/screen/deferred/catalog-12-volume-True/summary.json": {
+      "bytes": 4196,
+      "sha256": "b920d56e7e0b2eff9641b633bd59fc34d9127fee18ab8a7838db74d852077523"
+    },
+    "cbs-deferred-preparation-linux-20261007/screen/deferred/catalog-24-volume-False/report.json": {
+      "bytes": 629636,
+      "sha256": "b0857967b53a5c63caaef782dc5ebbfaa6a1e5310611778adea1724f1e8e8c80"
+    },
+    "cbs-deferred-preparation-linux-20261007/screen/deferred/catalog-24-volume-False/run.log": {
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    "cbs-deferred-preparation-linux-20261007/screen/deferred/catalog-24-volume-False/scene.json": {
+      "bytes": 603675,
+      "sha256": "11996dd5518bb3657a4f95c1736325f947c6b1e4b1822947ca657041d3771231"
+    },
+    "cbs-deferred-preparation-linux-20261007/screen/deferred/catalog-24-volume-False/summary.json": {
+      "bytes": 13972,
+      "sha256": "27cf1fc15ccc3a2d2ce02478126d1191f2a20f6c606d67bd1cfebf2b11b60573"
+    },
+    "cbs-deferred-preparation-linux-20261007/screen/deferred/catalog-24-volume-True/report.json": {
+      "bytes": 629601,
+      "sha256": "ab820d9c2e41b7b7a4e4b01957d0cca4083f6aba1437834e938e114b877386af"
+    },
+    "cbs-deferred-preparation-linux-20261007/screen/deferred/catalog-24-volume-True/run.log": {
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    "cbs-deferred-preparation-linux-20261007/screen/deferred/catalog-24-volume-True/scene.json": {
+      "bytes": 603677,
+      "sha256": "e3219d045aa34e641bf20ac8d22f8ea7036bd1b576ea767965dcf4432647262b"
+    },
+    "cbs-deferred-preparation-linux-20261007/screen/deferred/catalog-24-volume-True/summary.json": {
+      "bytes": 13971,
+      "sha256": "6b9f5e5a4c0e94471ae1ae94592d0c3c4e40a00ed155361ed6ede64a59df153e"
+    },
+    "cbs-deferred-preparation-linux-20261007/screen/deferred/catalog-24-volume-True-order/report.json": {
+      "bytes": 629600,
+      "sha256": "07e413527d5b73eb3c83ec5adf3bbc56fd6bc9d234029683f2051df040e697f7"
+    },
+    "cbs-deferred-preparation-linux-20261007/screen/deferred/catalog-24-volume-True-order/run.log": {
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    "cbs-deferred-preparation-linux-20261007/screen/deferred/catalog-24-volume-True-order/scene.json": {
+      "bytes": 603677,
+      "sha256": "6a775c955ba5a88859a6795208bcb7dbf5a69755cc405b8312a9ebba12e3c820"
+    },
+    "cbs-deferred-preparation-linux-20261007/screen/deferred/catalog-24-volume-True-order/summary.json": {
+      "bytes": 13975,
+      "sha256": "bfbe76a358f001e01e68cc39b90a411bb907950ee700c432dc1ba54d68ede8c4"
+    },
+    "cbs-deferred-preparation-linux-20261007/screen/deferred/catalog-24-volume-True-transform/report.json": {
+      "bytes": 635410,
+      "sha256": "d97b54083f9a0d110091e1fa4553c46ba401fee21b0dd91bf2afba1d2a9b914d"
+    },
+    "cbs-deferred-preparation-linux-20261007/screen/deferred/catalog-24-volume-True-transform/run.log": {
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    "cbs-deferred-preparation-linux-20261007/screen/deferred/catalog-24-volume-True-transform/scene.json": {
+      "bytes": 609037,
+      "sha256": "13f630dcec81eafc33f275629c2883c3497402718a57f083e12dbce292bd5ca2"
+    },
+    "cbs-deferred-preparation-linux-20261007/screen/deferred/catalog-24-volume-True-transform/summary.json": {
+      "bytes": 13981,
+      "sha256": "1d457a5e84f0ee29816164d5f8914d8d5f9f7cd8664bd493dd6d585848054362"
+    },
+    "cbs-deferred-preparation-linux-20261007/screen/receipt.json": {
+      "bytes": 217,
+      "sha256": "3085a79fad9b61bb5bd45ac3440b5f40beaeadd0f6c2b74cf27b292a3926c608"
+    },
+    "cbs-deferred-preparation-linux-20261007/screen/summary.json": {
+      "bytes": 307949,
+      "sha256": "f67a20d5822ece238a30ea3b6c28082f8830feebec52e1a63905482d0b443d0e"
+    },
+    "cbs-deferred-preparation-contract-stage-20261007/candidate/native/internal/rgn/motion/control/cbs/search/exact_search.h": {
+      "bytes": 1079,
+      "sha256": "562ddc3244ced997be835ea058f793858ddf0c977d484aade7b5f17d86009606"
+    },
+    "cbs-deferred-preparation-contract-stage-20261007/candidate/native/internal/rgn/motion/control/cbs/search/preparation/contract.h": {
+      "bytes": 1288,
+      "sha256": "92e695aa32351fce102ed40598fdfb8740404bbd1bf952d3ca53da8849846367"
+    },
+    "cbs-deferred-preparation-contract-stage-20261007/candidate/native/internal/rgn/motion/control/cbs/search/preparation/deferred.h": {
+      "bytes": 2699,
+      "sha256": "042f24206c74f71356b45be152738faef6e6b8b1706942cd41a18339a47a1ca7"
+    },
+    "cbs-deferred-preparation-contract-stage-20261007/candidate/native/internal/rgn/motion/control/cbs/search/preparation/eager.h": {
+      "bytes": 1210,
+      "sha256": "44f7b7fde894c21901350910fc9194f2c58aec63b24cad54dc8e977b11a75213"
+    },
+    "cbs-deferred-preparation-contract-stage-20261007/candidate/native/internal/rgn/motion/control/reservation_cbs_search.h": {
+      "bytes": 11890,
+      "sha256": "55b73a285f0504d37de669ecab099b461002014de52507378df5ef5158f0b222"
+    },
+    "cbs-deferred-preparation-contract-stage-20261007/candidate/native/src/motion/control/navigation_cbs_reservations.cpp": {
+      "bytes": 12890,
+      "sha256": "3d60b258e987ca349696faf5f158ad3f1e61bb2fec8dd1e283850dfc8cb28f0d"
+    },
+    "cbs-deferred-preparation-contract-stage-20261007/candidate/native/tests/cbs_conflict_rank_graph_fixture.h": {
+      "bytes": 4576,
+      "sha256": "39299327aa0b6b59639718d999abeac756c6da276673368479cd0c6011cac9f4"
+    },
+    "cbs-deferred-preparation-contract-stage-20261007/candidate/native/tests/cbs_deferred_domain_fixture.h": {
+      "bytes": 1894,
+      "sha256": "24823c9ac1a0c594c5d833bfc480c986410dc256ab60bba293d0cf64caf9f00f"
+    },
+    "cbs-deferred-preparation-contract-stage-20261007/candidate/native/tests/cbs_prepared_floor_tests.cpp": {
+      "bytes": 2578,
+      "sha256": "fe79ec6348eb7b0076383c4032d35c0209a3c7326c9577f8d10ecc60404ef274"
+    },
+    "cbs-deferred-preparation-contract-stage-20261007/contracts-linux/0-clang-compile.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "cbs-deferred-preparation-contract-stage-20261007/contracts-linux/0-clang-run.log": {
+      "bytes": 112,
+      "sha256": "8fed38a8cf8d0b87a38ee6e4be953c127b9260736a80a41cd22e64c9e9d57fd8"
+    },
+    "cbs-deferred-preparation-contract-stage-20261007/contracts-linux/0-gcc-compile.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "cbs-deferred-preparation-contract-stage-20261007/contracts-linux/0-gcc-run.log": {
+      "bytes": 112,
+      "sha256": "8fed38a8cf8d0b87a38ee6e4be953c127b9260736a80a41cd22e64c9e9d57fd8"
+    },
+    "cbs-deferred-preparation-contract-stage-20261007/contracts-linux/0-sanitizers-compile.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "cbs-deferred-preparation-contract-stage-20261007/contracts-linux/0-sanitizers-run.log": {
+      "bytes": 112,
+      "sha256": "8fed38a8cf8d0b87a38ee6e4be953c127b9260736a80a41cd22e64c9e9d57fd8"
+    },
+    "cbs-deferred-preparation-contract-stage-20261007/contracts-linux/1-clang-compile.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "cbs-deferred-preparation-contract-stage-20261007/contracts-linux/1-clang-run.log": {
+      "bytes": 112,
+      "sha256": "8fed38a8cf8d0b87a38ee6e4be953c127b9260736a80a41cd22e64c9e9d57fd8"
+    },
+    "cbs-deferred-preparation-contract-stage-20261007/contracts-linux/1-gcc-compile.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "cbs-deferred-preparation-contract-stage-20261007/contracts-linux/1-gcc-run.log": {
+      "bytes": 112,
+      "sha256": "8fed38a8cf8d0b87a38ee6e4be953c127b9260736a80a41cd22e64c9e9d57fd8"
+    },
+    "cbs-deferred-preparation-contract-stage-20261007/contracts-linux/1-sanitizers-compile.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "cbs-deferred-preparation-contract-stage-20261007/contracts-linux/1-sanitizers-run.log": {
+      "bytes": 112,
+      "sha256": "8fed38a8cf8d0b87a38ee6e4be953c127b9260736a80a41cd22e64c9e9d57fd8"
+    },
+    "cbs-deferred-preparation-contract-stage-20261007/contracts-linux/receipt.json": {
+      "bytes": 10540,
+      "sha256": "f39d63da9b185affcc935a594fda12ae6b1c6c930ca0e71b540aa3e19d2ab26d"
+    },
+    "cbs-deferred-preparation-contract-stage-20261007/contracts-windows/0-gcc-compile.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "cbs-deferred-preparation-contract-stage-20261007/contracts-windows/0-gcc-run.log": {
+      "bytes": 113,
+      "sha256": "1c0b75bc5e5bbbde5aff4702aec9cd55d5ff71f51c5a80f4de2099a00ffaa8ce"
+    },
+    "cbs-deferred-preparation-contract-stage-20261007/contracts-windows/1-gcc-compile.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "cbs-deferred-preparation-contract-stage-20261007/contracts-windows/1-gcc-run.log": {
+      "bytes": 113,
+      "sha256": "1c0b75bc5e5bbbde5aff4702aec9cd55d5ff71f51c5a80f4de2099a00ffaa8ce"
+    },
+    "cbs-deferred-preparation-contract-stage-20261007/contracts-windows/receipt.json": {
+      "bytes": 3712,
+      "sha256": "e465dac47a9b14bf414f3c74618bc6c79e6cc259b3e827c93dd952a2e1ef2fd4"
+    },
+    "cbs-deferred-preparation-contract-stage-20261007/review/fixture/compile_commands.json": {
+      "bytes": 1640,
+      "sha256": "dbada2633d5f20832ac5f7a4786295d94b6187139c47aa4b0b1d270813b1875f"
+    },
+    "cbs-deferred-preparation-contract-stage-20261007/review/fixture/strict.log": {
+      "bytes": 228,
+      "sha256": "3a290a0a6adeef987613df060685a1e63ee9bd6c44df3baa2f6a0a3fc1b2af41"
+    },
+    "cbs-deferred-preparation-contract-stage-20261007/review/native/compile_commands.json": {
+      "bytes": 1637,
+      "sha256": "d1c3c2055927a048e008eed87b52d20e10db1b444d59d9899eed2b1d97d1820b"
+    },
+    "cbs-deferred-preparation-contract-stage-20261007/review/native/strict.log": {
+      "bytes": 228,
+      "sha256": "3a290a0a6adeef987613df060685a1e63ee9bd6c44df3baa2f6a0a3fc1b2af41"
+    },
+    "cbs-deferred-preparation-contract-stage-20261007/review/receipt.json": {
+      "bytes": 1520,
+      "sha256": "e99d7636efdb2c41bf3783e62b901afbdcf4d42c8d573bb22892dd19275f5b0e"
+    },
+    "producers/probe_cbs_deferred_preparation.py": {
+      "bytes": 10897,
+      "sha256": "9115664d2b0b1069814882869e41198cfc2b1f9f554ca4fb825b755b5979baf8"
+    },
+    "producers/prepare_cbs_deferred_contracts.py": {
+      "bytes": 1343,
+      "sha256": "f27d532aee09e9d25eb467d048cb5fce1fe22827a4b28e0c4209794ad0f239b7"
+    },
+    "producers/qualify_cbs_prepared_floor_contract.py": {
+      "bytes": 2382,
+      "sha256": "8ae8b5be2460556ba0499b430ecd24e4439bbe07b65ee68ab2f3d0ac37948aa3"
+    },
+    "producers/review_cbs_prepared_floor.py": {
+      "bytes": 2318,
+      "sha256": "51a4838d94d516f885aeb0dd0c2a8f58e8b39aa149501cda8e92beb556eb0d17"
+    },
+    "producers/build_cbs_paid_guidance.py": {
+      "bytes": 2806,
+      "sha256": "dad9a0bb6fd4075d795d231a4ee88d22d505027f8ddafe90f0ce1f331f32b621"
+    },
+    "producers/report_cbs_deferred_preparation.py": {
+      "bytes": 8320,
+      "sha256": "a034db5da4eef1df7d89a497327e0df26aa0bb75ccddec66804d788aa22157c1"
+    },
+    "production-comparison/native/internal/rgn/motion/control/reservation_cbs_search.h": {
+      "bytes": 10559,
+      "sha256": "68c59a8e1f96b4db4d0a353e0db7fdd6df6323eb4873038933ca6f157cc8f50a"
+    },
+    "production-comparison/native/internal/rgn/motion/control/cbs/search/exact_search.h": {
+      "bytes": 582,
+      "sha256": "eda9aa585bb052b8d8af50b6c0b2cebe72ff591240915fe440db0f7841085e52"
+    },
+    "production-comparison/native/src/motion/control/navigation_cbs_reservations.cpp": {
+      "bytes": 12890,
+      "sha256": "3d60b258e987ca349696faf5f158ad3f1e61bb2fec8dd1e283850dfc8cb28f0d"
+    }
+  },
+  "files": {
+    "deferred-1.png": {
+      "bytes": 81434,
+      "sha256": "21840168cca4593a3447b3083f2bf411b2a618fe77a94c536355baa6d29f61f7"
+    },
+    "deferred-2.png": {
+      "bytes": 68123,
+      "sha256": "861bae9aa10947a956fe870d800e493bf850f79bda29c2f4305b0e83514f875a"
+    },
+    "evidence.zip": {
+      "bytes": 1490177,
+      "sha256": "41d73e4392ae5b8876b95c791569cc75fedc94a31263138ffe48964baf903df6"
+    },
+    "README.md": {
+      "bytes": 4966,
+      "sha256": "4e93ca0cd4d7efa35ec835b975bbb6dcca4f6ae2e438e6de9a0414c1ff69df28"
+    },
+    "summary.json": {
+      "bytes": 364010,
+      "sha256": "01b8b3d7528360a8c35f3cb43a882a639c26a43696298b07fdefcc949fe14054"
+    }
+  }
+}
