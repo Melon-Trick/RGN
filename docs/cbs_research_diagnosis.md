@@ -186,9 +186,10 @@ ne qualifie pas les dynamiques générales, API publique ou temps CPU du focal.
    [bornes affaiblies](../test/benchmarks/reports/cbs-bound-effort-refused-20261007/README.md)
    abaissent le travail12 mais refusent encore les retours24 avec PMR augmenté.
    Quatre builds de contrats de politique/revue, dix replays par identité finale,
-   sans optimum fini élargi ni activation. Qualifier maintenant la sélection du
-   conflit aux arrivées cumulées maximales ;elle reste un rang ordinal, pas la
-   classification f-aware des coûts/planchers des enfants d'ICBS. Les choix d'enfant hors ligne ne sont pas
+   sans optimum fini élargi ni activation. La sélection du conflit aux arrivées
+   cumulées maximales est maintenant intégrée dans la famille bornée ;elle reste
+   un rang ordinal, pas la classification f-aware des coûts/planchers des enfants
+   d'ICBS. Les choix d'enfant hors ligne ne sont pas
    les meilleurs enfants EECBS ;moyennes conditionnées aux préparations réussies.
    Report2752512 octets heap hors PMR, aucune mémoire totale ni CPU qualifiés.
    Même complet, ce compte n'est pas une distance de recherche fiable observée,
@@ -196,10 +197,15 @@ ne qualifie pas les dynamiques générales, API publique ou temps CPU du focal.
    Le focal actuel n'est pas EECBS :ce dernier compose apprentissage et files EES.
    Les groupes de routes restent pertinents si leurs preuves s'amortissent.
 
-Les références WDG et EECBS ont été relues les6/7 octobre. La
-[famille publique](../test/benchmarks/reports/cbs-bounded-public-20261007/README.md)
-passe CBS15/Recast18/coordination36/Java/publication,49 replays et cinq catégories.
-Cinq24 bornés1,25 arrivent ;trois retours restent au quota, y compris les six
-essais facteurs1,5/2. Aucun gain CPU du focal ou solveur externe qualifié.
-Les huit refus24 exacts, Ground/modèles mixtes, GPU et revue ARCH-001 restent
-ouverts. Aucun ticket clos ;une campagne finie garde ses limites.
+La [sélection bornée intégrée](../test/benchmarks/reports/cbs-arrival-conflicts-20261007/README.md)
+passe cinq catégories :contrats/optima/quatre builds, ablations/revue11,
+55 replays physiques, CBS16/Recast19/coordination36/Java/publication et Studio,
+benchmarks exacts contrôlés. Les huit24 bornés1,25 arrivent, ainsi que les six
+retours1,5/2 ;exact/facteur1 gardent leurs champs non temporels. Le scan complet
+choisit une partition certifiée selon les arrivées cumulées, sans changer les
+preuves ni ajouter du travail gratuit. Il ne s'agit pas d'une classification
+cardinale ou f-aware ;aucun gain CPU du borné qualifié.
+
+Les huit refus24 exacts restent ouverts, prochaine cible d'un essai isolé.
+Ground/modèles mixtes hors corpus, mémoire transversale, GPU et revue globale
+ARCH-001 restent ouverts. Aucun ticket clos ;une campagne finie garde ses limites.

@@ -1,9 +1,9 @@
 #include <rgn/motion/control/cbs/arrival_objective.h>
 #include <rgn/motion/control/cbs/cached_first_contact.h>
+#include <rgn/motion/control/cbs/conflict_selection/configured.h>
 #include <rgn/motion/control/cbs/difference_bounds_layout.h>
 #include <rgn/motion/control/cbs/earliest_departure.h>
 #include <rgn/motion/control/cbs/execution_admission.h>
-#include <rgn/motion/control/cbs/first_conflict.h>
 #include <rgn/motion/control/cbs/fixed_endpoints.h>
 #include <rgn/motion/control/cbs/indexed_occupant.h>
 #include <rgn/motion/control/cbs/occupancy_admission.h>
@@ -144,7 +144,7 @@ NavigationReservationRecovery coordination_detail::ReservationCbsScheduler::prev
                                                   expand,
                                                   validateNode};
     coordination_detail::CbsSearchResult solved(memory);
-    const coordination_detail::FirstReservationConflict conflictSelection;
+    const coordination_detail::CbsConfiguredConflictSelector conflictSelection(settings);
     if (const auto admission = coordination_detail::ReservationDelayBands::admit(
             agents, delaySteps, quantum, horizon, stamp.seconds, expand)) {
         solved = coordination_detail::withCbsRelativeConflictKeyLayout(

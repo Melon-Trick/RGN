@@ -141,57 +141,24 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   et Studio Windows/launcher3, benchmarks exacts et huit catalogues contrôlés.
   Seuils et quotas inchangés ;aucun gain CPU du focal ni qualification globale.
   [Preuves, reproductions et limites](test/benchmarks/reports/cbs-bounded-public-20261007/README.md).
-- [ ] Terminer les grands catalogues CBS physiques :exact refuse encore les huit
-  cas à24. Borné1,25 arrive dans cinq des huit ;retours standard/ordre/repère
-  restent au million de contrôles, y compris aux facteurs1,5/2. Les deux12
-  arrivent dans les deux modes. La borne concerne l'objectif du catalogue fini
-  préparé, pas toutes les routes ni la durée physique observée.
-  Observations courantes payées qualifiées sous contrat :aucun relevé complet
-  sur les trois retours, couvertures moyennes68,81%/62,40%/62,40% ;ne pas traiter
-  les paires inconnues comme libres ni ce compteur comme une distance exacte.
-  Dix replays égaux hors temps, quatre builds,384 graphes appariés et revue11,
-  production78fc4abe/SHA inchangée ;aucun guidage activé ni gain CPU mesuré.
-  [Diagnostic et cinq catégories](test/benchmarks/reports/cbs-paid-current-observation-20261007/README.md).
-  Guidages basse/haute/milieu et complet payé refusés :20 replays1,25 et six
-  retours1,5/2 sûrs, aucun retour24 débloqué. Quatre builds/oracles et revue12 ;
-  complet diminue le travail12 mais croissance du nœud8 octets et régressions
-  PMR de certaines préférences ;aucune activation ni qualification CPU.
-  [Comparaison et cinq catégories](test/benchmarks/reports/cbs-paid-guidance-20261007/README.md).
-  Transitions de recherche observées sous port de valeurs copiées :quatre
-  builds/NDEBUG et768 graphes appariés par build conservent résultat/travail/PMR ;
-  revue réelle13/seuil17 et cinq replays identiques hors temps au relevé complet.
-  Retours24 :107/142/142 parents sélectionnés au million, conflits diminuant dans
-  30,3%/26,8%/26,8% des enfants préparés ;beaucoup de routes encore ouvertes.
-  Buffer privé2752512 octets hors PMR ;aucune activation/qualification CPU.
-  [Transitions et cinq catégories](test/benchmarks/reports/cbs-search-transitions-20261007/README.md).
-  Travail livré par phase vérifié :préparations691603/645078/645469, partitions
-  162789/209309/208950 sur les retours au million ;absences/interruption incluses,
-  union sans double compte, aucune nouvelle paire lue ni Node agrandi. Quatre
-  builds/NDEBUG et768 graphes appariés égaux par build, revue13/seuil17 ;cinq
-  replays égaux hors temps. Ports corrigés puis binaires privés byte identiques,
-  transfert par SHA ;buffer327680 octets hors PMR, aucune activation/CPU qualifié.
-  [Travail par phase et cinq catégories](test/benchmarks/reports/cbs-work-scopes-20261007/README.md).
-  Priorités plancher/axes/choix refusées :quatre builds,768 graphes appariés par
-  priorité/build,384 paires exact/facteur1 identiques, Node88/104, ordre strict
-  et revue11/seuil17 ;quinze Studio sûrs aux caps originaux. Deux12 arrivent par
-  priorité, trois24 retours au million avec PMR augmenté. Aucun gain CPU ni
-  activation ;sources/binaires livrés inchangés, figure inspectée/CRC-SHA.
-  [Priorités et cinq catégories](test/benchmarks/reports/cbs-progress-preferences-20261007/README.md).
-  Bornes unaire/retenue refusées :dix Studio sûrs, deux12 arrivées par politique,
-  trois24 retours au million avec PMR augmenté ;quatre builds/NDEBUG, dimensions/
-  refus numériques/cycle de vie/cache/interruption et revue12/13,seuil17. Aucun
-  Node agrandi, activation/CPU/optimum fini élargi qualifié ;copies corrigées,
-  sources/binaires finaux et dix replays transférés par SHA, figure inspectée.
-  [Bornes affaiblies, quatre catégories](test/benchmarks/reports/cbs-bound-effort-refused-20261007/README.md).
-  Prochaine action :qualifier la sélection du conflit aux arrivées cumulées
-  maximales sur tous les catalogues, anciens consommateurs/Recast/Java et timings,
-  puis intégrer le lot validé ;un rang ordinal n'est pas une preuve de coût.
-  Garder le mode exact et les trois refus comme références ;aucun coût physique
-  gratuit, exception de fixture ou hausse de quota. Ground/capacités mixtes
-  hors corpus et architecture transversale restent ouverts. Les diagnostics et
-  essais refusés sont conservés dans les rapports et l'historique Git.
-  [État CBS actuel](docs/cbs_research_diagnosis.md),
-  [matrice et cinq catégories](test/benchmarks/reports/cbs-bounded-public-20261007/README.md).
+- [x] Résoudre les huit grands catalogues24 bornés1,25 sous les caps originaux,
+  en choisissant les conflits par arrivées cumulées maximales :contrat de rang,
+  scan payé/annulable, composition possédée/table immuable et kernels communs.
+  Exact/facteur1 gardent leur ordre ;Node88/104/ABI1.122 conservés. Cinq catégories :
+  optimum indépendant sur quatre builds, ablations/revue stricte11,55 replays
+  sûrs/configurations consommées dont six retours1,5/2, CBS16/Recast19/
+  coordination36/Java/publication et Studio Windows, benchmarks/catalogues exacts
+  contrôlés. Aucun gain CPU du borné ni progrès universel qualifié.
+  [Preuves et refus conservés](test/benchmarks/reports/cbs-arrival-conflicts-20261007/README.md).
+- [ ] Terminer la qualification CBS physique exacte :les huit catalogues24
+  refusent encore au budget original. Essayer le choix des conflits dans un
+  candidat isolé, vérifier optimum indépendant/anciens consommateurs et garder
+  refus/métriques/chemins modifiés ;aucune hausse de quota ou règle de fixture.
+  Les deux12 arrivent. La borne vise le catalogue fini préparé, pas toutes les
+  routes ou la durée continue ;970613 contrôles sur un cas borné laisse peu
+  de marge, coût/PMR parfois augmentés. Ground/capacités mixtes hors corpus,
+  mémoire transversale et architecture globale restent ouverts.
+  [Diagnostic actuel et essais refusés](docs/cbs_research_diagnosis.md).
 - [x] Transporter le certificat radial dans la composition à routes fixes : contrat de valeur, admission partagée, substitutions et cinq catégories qualifiés ; agrégation toutes routes qualifiée séparément ; objectif canonique corrigé via preuve dyadique et encadrement, service d’enveloppes hors moteur.
   [Preuves et limites](test/benchmarks/reports/cbs-fixed-route-envelope-20261005/README.md).
 

@@ -724,6 +724,7 @@
     },
     "cbs-scale": {
       "targets": [
+        "rgn.cbs-conflict-rank",
         "rgn.cbs-catalog",
         "rgn.cbs-physical-corpus",
         "rgn.cbs-domain-contracts",
@@ -735,6 +736,7 @@
         "rgn.cbs-difference-bounds"
       ],
       "tests": [
+        "cbs-conflict-rank",
         "cbs-catalog",
         "cbs-domain-contracts",
         "cbs-optimality-fixed",
@@ -812,6 +814,7 @@
     },
     "cbs-bounds": {
       "targets": [
+        "rgn.cbs-conflict-rank",
         "rgn.cbs-catalog",
         "rgn.cbs-domain-contracts",
         "rgn.cbs-optimality-fixed",
@@ -828,6 +831,7 @@
         "rgn.editor-cbs-bounded-tests"
       ],
       "tests": [
+        "cbs-conflict-rank",
         "cbs-catalog",
         "cbs-domain-contracts",
         "cbs-optimality-fixed",

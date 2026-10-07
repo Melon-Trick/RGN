@@ -144,8 +144,17 @@ Validation ciblée : `python tools/test/development.py --scope post-processing`.
 
 Le choix du conflit physique a son contrat privé `ReservationCbsConflictSelector`
 dans `motion/control/reservation_cbs_conflict_selection.h`. La politique sans
-état `cbs/first_conflict.h` conserve l'ordre historique des participants ;
-`ReservationCbsScheduler` la compose explicitement. `searchReservationCbs`
+état `cbs/first_conflict.h` conserve l'ordre historique des participants pour
+exact et facteur1. `cbs/conflict_selection/ranked.h` parcourt les paires via
+le prédicat payé/annulable original et satisfait le même port ;son rang pur
+`CbsConflictRank` a l'implémentation `largest_arrival.h`, somme des arrivées
+canoniques des deux participants. Une égalité garde l'ordre historique.
+`conflict_selection/configured.h` possède le choix par valeur et compose ces
+politiques par une table immuable typée :boundedArrival/facteur>1 prend le rang
+maximal, exact/facteur1 le premier conflit. Aucun mode public ou ABI ajouté,
+aucune allocation, rétention d'options, géométrie ou métadonnée de nœud ajoutée.
+Un rang ordinal ne prouve ni cardinalité, ni borne, ni absence de conflit.
+`ReservationCbsScheduler` compose le sélecteur configuré. `searchReservationCbs`
 ne connaît ni cette implémentation ni son ordre : il partage admission, budgets,
 objectif et partitions des domaines relatif/général. Les appels sont statiques,
 les options empruntées, les certificats produits par le prédicat commun.
