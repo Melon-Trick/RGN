@@ -155,9 +155,14 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   Binaires identiques, qualification datée transférée ;
   [quatre catégories](test/benchmarks/reports/cbs-arrival-regressions-20261007/README.md).
 - [ ] Terminer la qualification CBS physique exacte :les huit catalogues24
-  refusent encore au budget original. Essayer le choix des conflits dans un
-  candidat isolé, vérifier optimum indépendant/anciens consommateurs et garder
-  refus/métriques/chemins modifiés ;aucune hausse de quota ou règle de fixture.
+  refusent encore au budget original. Rang d'arrivée exact essayé puis refusé :
+  optimum indépendant/quatre builds/revue et six replays sûrs, aucun des quatre
+  grands cas essayés résolu ;aucun sélecteur exact activé.
+  [Quatre catégories et refus](test/benchmarks/reports/cbs-exact-arrival-refused-20261007/README.md).
+  Observer maintenant les plateaux des bornes des enfants déjà préparés sous
+  le port de transitions readonly/copiant ses valeurs, sans repayer les oracles
+  ni agrandir Node ;préserver absence/interruption avant un classement f-aware.
+  Garder refus/métriques/chemins modifiés ;aucune hausse de quota ou règle de fixture.
   Les deux12 arrivent. La borne vise le catalogue fini préparé, pas toutes les
   routes ou la durée continue ;970613 contrôles sur un cas borné laisse peu
   de marge, coût/PMR parfois augmentés. Ground/capacités mixtes hors corpus,

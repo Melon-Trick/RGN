@@ -206,6 +206,13 @@ choisit une partition certifiée selon les arrivées cumulées, sans changer les
 preuves ni ajouter du travail gratuit. Il ne s'agit pas d'une classification
 cardinale ou f-aware ;aucun gain CPU du borné qualifié.
 
-Les huit refus24 exacts restent ouverts, prochaine cible d'un essai isolé.
+Les huit refus24 exacts restent ouverts. Le
+[rang ordinal exact privé](../test/benchmarks/reports/cbs-exact-arrival-refused-20261007/README.md)
+réduit le travail du12 aller mais ne résout aucun des quatre grands cas essayés.
+Quatre builds/optima/revue et six replays sûrs ;aucune promotion ni CPU qualifié.
+La suite observe les bornes des enfants déjà préparés, sous le port de
+transitions et sans nouveau paiement géométrique/Node agrandi, avant de définir
+une classification f-aware avec sa préparation/admission et ses certificats.
+Les durées ordinales seules ne fournissent pas cette classification.
 Ground/modèles mixtes hors corpus, mémoire transversale, GPU et revue globale
 ARCH-001 restent ouverts. Aucun ticket clos ;une campagne finie garde ses limites.
