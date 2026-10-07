@@ -168,10 +168,16 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   six contrôles historiques identiques mais petit aller12 perdu et aucun grand
   cas résolu. Aucun changement activé.
   [Quatre catégories et contre-exemples](test/benchmarks/reports/cbs-prepared-floor-refused-20261007/README.md).
-  Essayer la réutilisation de préparation des clés canoniques identiques avant
-  normalisation,scope parent/query immutable et clé/résultat possédés ;tester
-  absence/interruption/comparaisons payées,optimum puis six contre-exemples.
-  Aucun Node agrandi ou double préparation.
+  Réutilisation de préparation et admission unique essayées puis refusées :
+  quatre builds/contrats/optima/revue stricte et douze replays sûrs,deux12
+  arrivés mais plus coûteux que le livré,aucun des quatre24 essayés résolu.
+  Clés avant normalisation possédées/capacité inconnue/absence/interruption,
+  choix de partition partagé ;binaire final différent,six replays frais.
+  [Quatre catégories et limites](test/benchmarks/reports/cbs-preparation-reuse-refused-20261007/README.md).
+  Tester la préparation différée sous contrat :placeholder admissible,
+  clone pour clés gelées,requeue avant géométrie/publication et admission
+  normalisée comptée ;contrôle historique,optimum,normalisation/refus/ownership
+  puis six replays. Aucun Node agrandi ou quota augmenté.
   Garder refus/métriques/chemins modifiés ;aucune hausse de quota ou règle de fixture.
   Les deux12 arrivent. La borne vise le catalogue fini préparé, pas toutes les
   routes ou la durée continue ;970613 contrôles sur un cas borné laisse peu

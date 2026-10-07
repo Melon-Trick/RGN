@@ -220,6 +220,14 @@ et ne résout aucun des quatre grands cas essayés. Six contrôles historiques
 gardent toutes leurs métriques hors temps ;aucune activation. La suite essaie
 une réutilisation sous clé canonique complète avant normalisation et ownership
 query-local,sans présumer que deux conflits ont le même sous-problème.
+La [réutilisation complète](../test/benchmarks/reports/cbs-preparation-reuse-refused-20261007/README.md)
+et l'admission de partitions identiques sont depuis refusées :quatre builds/
+contrats/optima/revue et douze replays sûrs,petits cas plus chers que le livré,
+aucun grand cas résolu. Le helper de choix est partagé avec le split ;binaire
+final différent,six replays frais et métriques hors temps identiques au premier
+unique. La piste suivante diffère la préparation derrière son contrat de
+cycle de vie ;elle doit préserver clés gelées,bornes admissibles,requeue et
+admissions payées. Aucun gain CPU ou progrès universel acquis.
 Seules les partitions choisies sont observées ;absence/interruption restent
 non classées, pas de certificat de cardinalité ou gain CPU qualifié.
 Les durées ordinales seules ne fournissent pas cette classification.
