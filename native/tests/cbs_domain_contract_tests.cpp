@@ -51,6 +51,7 @@
 #include "cbs_matching_refinement_composition_fixture.h"
 #include "cbs_node_retention_fixture.h"
 #include "cbs_occupancy_fixture.h"
+#include "cbs_open_queue_fixture.h"
 #include "cbs_output_admission_fixture.h"
 #include "cbs_output_payload_fixture.h"
 #include "cbs_paid_estimate_fixture.h"
@@ -443,6 +444,7 @@ int main() {
         cbs_test::admitted_pair_history::verify();
         cbs_test::integral_clique_transitions::verify();
         cbs_test::node_retention::verify();
+        cbs_test::open_queue::verify();
         cbs_test::pair_history_extent::verify();
         cbs_test::selectionCertificates();
         cbs_test::conflictSelection();

@@ -126,9 +126,12 @@ binaires figés ensuite et leurs snapshots/SHA soutiennent les mesures retenues.
 
 Les prochaines expériences sont ordonnées ainsi :
 
-1. Composer le propriétaire d'Open sous contrat, en conservant le heap exact,
-   l'admission canonique et la rétention partagée. Le focal ordinal coûteux ne
-   remplace pas la garantie exacte :les modes ont leurs propres implémentations.
+1. Le [propriétaire Open exact](../test/benchmarks/reports/cbs-open-contract-20261007/README.md)
+   est intégré sous contrats Queue/Order/Factory ;CBS physique et MAPF gardent
+   le heap, l'admission canonique et la rétention partagée.48 traces/33952
+   opérations et allocations identiques,23 anciens consommateurs, cinq replays
+   exacts et gardes contrôlés. Les anciennes fonctions MAPF path29/conflicts21/
+   run67 et CBS search22 restent sous ARCH-001/PLAN-001 ;aucune conformité globale.
 2. Préparer une famille bornée explicitement sélectionnée, facteur et diagnostic
    de garantie publics. Garder les préfixes C ABI, anciens constructeurs Java et
    documents Studio rétrocompatibles ;exposer les capacités/refus par les quatre
