@@ -116,6 +116,9 @@ décrit le solveur de propositions numériques ;les vérifications entières de
 ce lot établissent les encadrements. Aucun gain de ces publications transféré.
 
 Sources, commandes, refus et logs dans evidence.zip ;binaires exclus mais
-SHA et copies build retenus. CRC/SHA Windows/Linux/objets Git vérifiés.
+SHA et copies build retenus. CRC/SHA Windows/Linux/objets Git vérifiés. Le premier garde des objets Git
+refusait sept sources CRLF normalisées en LF par Git :refus conservé,
+ledger des octets compilés et ledger des objets versionnés désormais séparés,
+identité après normalisation exacte vérifiée. Sources et binaires inchangés.
 Aucun solve gratuit en production, Node agrandi, crédit ou quota augmenté.
 PLAN-001/ARCH-001 et les obligations restantes restent ouverts.
