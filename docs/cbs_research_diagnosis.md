@@ -155,9 +155,18 @@ ne qualifie pas les dynamiques générales, API publique ou temps CPU du focal.
    C++/C ABI1.122/Java/Studio et schéma commun ;préfixes40/48/64,
    constructeurs4/5 et anciens documents conservés. Varier maintenant
    corps/dynamique hors sphères, avec les trois retours24 refusés conservés.
-3. Mesurer les priorités guidées et estimations apprises si le retour24 le justifie.
-   Le focal actuel n'est pas EECBS :ce dernier compose l'apprentissage et plusieurs
-   files EES. Les groupes de routes restent pertinents si leurs preuves s'amortissent.
+3. L'[observation courante payée](../test/benchmarks/reports/cbs-paid-current-observation-20261007/README.md)
+   est qualifiée :aucun relevé complet sur154/192/192 préparations présentes des
+   trois retours ;paires connues moyennes68,81%/62,40%/62,40%. Les autres requêtes
+   du matcher ne sont pas les conflits du nœud. Toute option normalisée invalide
+   la capture ;préfixes interrompus/noPath distincts. Dix champs non temporels
+   égaux, quatre builds,384 graphes appariés et strict11 ;production inchangée.
+   Comparer maintenant en privé les préférences basse/haute/milieu de l'intervalle
+   [conflits connus, conflits connus+paires inconnues], au même facteur1,25.
+   Ce n'est ni une distance exacte, ni un coût futur, ni une permission de relire
+   gratuitement ;aucune activation ou performance mesurée du guidage.
+   Le focal actuel n'est pas EECBS :ce dernier compose apprentissage et files EES.
+   Les groupes de routes restent pertinents si leurs preuves s'amortissent.
 
 Les références WDG et EECBS ont été relues les6/7 octobre. La
 [famille publique](../test/benchmarks/reports/cbs-bounded-public-20261007/README.md)

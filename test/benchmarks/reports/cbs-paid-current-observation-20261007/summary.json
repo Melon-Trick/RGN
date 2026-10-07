@@ -1,0 +1,441 @@
+{
+  "production_commit": "78fc4abe4cca89ccfdadc697894b9ffa94625882",
+  "production_identity": {
+    "library_sha256": "26cbf72213c70a2403378dc14e3600e9e10ad9b3204c5518f115627be946a2ca",
+    "headless_sha256": "884ab9573f073610274d63f3c831a2ff78fcad0da35d725366e29bc142e0dd1a"
+  },
+  "observer_capacity": 128,
+  "node_capture_stack_bytes": 6224,
+  "scope": "only returned paid bool/optional-witness predicate results during domain preparation, at initial concrete options; discarded on option normalization; partial observations, no exact distance estimate",
+  "contracts": {
+    "passed": true,
+    "rows": [
+      {
+        "command": [
+          "clang++-22",
+          "-std=c++20",
+          "-O2",
+          "-DNDEBUG",
+          "-Wall",
+          "-Wextra",
+          "-Wpedantic",
+          "-Wconversion",
+          "-Wshadow",
+          "-Wsign-conversion",
+          "-Wdouble-promotion",
+          "-Wold-style-cast",
+          "-Werror",
+          "-pthread",
+          "-I/tmp/rgn-cbs-paid-current-observation-20261007/candidate/native/internal",
+          "-I/home/riege/rgn-matrix-validation-20261004/rgn-validation-20261003/native/internal",
+          "-I/home/riege/rgn-matrix-validation-20261004/rgn-validation-20261003/native/include",
+          "-I/home/riege/rgn-matrix-validation-20261004/rgn-validation-20261003/native/tests",
+          "/tmp/rgn-cbs-paid-current-observation-20261007/contracts-final/contracts.cpp",
+          "/home/riege/rgn-matrix-validation-20261004/rgn-validation-20261003/native/src/framework/memory/retained_memory_budget.cpp",
+          "-o",
+          "/tmp/rgn-cbs-paid-current-observation-20261007/contracts-final/clang"
+        ],
+        "compile_exit_code": 0,
+        "passed": true,
+        "run_summary": "paid_current identity_dimensions=9 protocol_calls=10 per_thread=isolated paired_graphs=384 searches=768 independent_combinations=196608 stack_capture_bytes=6224\n"
+      },
+      {
+        "command": [
+          "g++",
+          "-std=c++20",
+          "-O2",
+          "-DNDEBUG",
+          "-Wall",
+          "-Wextra",
+          "-Wpedantic",
+          "-Wconversion",
+          "-Wshadow",
+          "-Wsign-conversion",
+          "-Wdouble-promotion",
+          "-Wold-style-cast",
+          "-Werror",
+          "-pthread",
+          "-I/tmp/rgn-cbs-paid-current-observation-20261007/candidate/native/internal",
+          "-I/home/riege/rgn-matrix-validation-20261004/rgn-validation-20261003/native/internal",
+          "-I/home/riege/rgn-matrix-validation-20261004/rgn-validation-20261003/native/include",
+          "-I/home/riege/rgn-matrix-validation-20261004/rgn-validation-20261003/native/tests",
+          "/tmp/rgn-cbs-paid-current-observation-20261007/contracts-final/contracts.cpp",
+          "/home/riege/rgn-matrix-validation-20261004/rgn-validation-20261003/native/src/framework/memory/retained_memory_budget.cpp",
+          "-o",
+          "/tmp/rgn-cbs-paid-current-observation-20261007/contracts-final/gcc"
+        ],
+        "compile_exit_code": 0,
+        "passed": true,
+        "run_summary": "paid_current identity_dimensions=9 protocol_calls=10 per_thread=isolated paired_graphs=384 searches=768 independent_combinations=196608 stack_capture_bytes=6224\n"
+      },
+      {
+        "command": [
+          "clang++-22",
+          "-std=c++20",
+          "-O2",
+          "-DNDEBUG",
+          "-Wall",
+          "-Wextra",
+          "-Wpedantic",
+          "-Wconversion",
+          "-Wshadow",
+          "-Wsign-conversion",
+          "-Wdouble-promotion",
+          "-Wold-style-cast",
+          "-Werror",
+          "-pthread",
+          "-I/tmp/rgn-cbs-paid-current-observation-20261007/candidate/native/internal",
+          "-I/home/riege/rgn-matrix-validation-20261004/rgn-validation-20261003/native/internal",
+          "-I/home/riege/rgn-matrix-validation-20261004/rgn-validation-20261003/native/include",
+          "-I/home/riege/rgn-matrix-validation-20261004/rgn-validation-20261003/native/tests",
+          "/tmp/rgn-cbs-paid-current-observation-20261007/contracts-final/contracts.cpp",
+          "/home/riege/rgn-matrix-validation-20261004/rgn-validation-20261003/native/src/framework/memory/retained_memory_budget.cpp",
+          "-o",
+          "/tmp/rgn-cbs-paid-current-observation-20261007/contracts-final/sanitizers",
+          "-fsanitize=address,undefined",
+          "-fno-omit-frame-pointer"
+        ],
+        "compile_exit_code": 0,
+        "passed": true,
+        "run_summary": "paid_current identity_dimensions=9 protocol_calls=10 per_thread=isolated paired_graphs=384 searches=768 independent_combinations=196608 stack_capture_bytes=6224\n"
+      }
+    ],
+    "NDEBUG": true,
+    "no_CPU_qualification": true
+  },
+  "windows_contracts": {
+    "passed": true,
+    "rows": [
+      {
+        "command": [
+          "C:/Program Files/JetBrains/CLion 2025.3/bin/mingw/bin/g++.exe",
+          "-std=c++20",
+          "-O2",
+          "-DNDEBUG",
+          "-Wall",
+          "-Wextra",
+          "-Wpedantic",
+          "-Wconversion",
+          "-Wshadow",
+          "-Wsign-conversion",
+          "-Wdouble-promotion",
+          "-Wold-style-cast",
+          "-Werror",
+          "-pthread",
+          "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\cbs-paid-current-windows-20261007\\candidate\\native\\internal",
+          "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\native\\internal",
+          "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\native\\include",
+          "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\native\\tests",
+          "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\cbs-paid-current-windows-20261007\\contracts-final\\contracts.cpp",
+          "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\native\\src\\framework\\memory\\retained_memory_budget.cpp",
+          "-o",
+          "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\cbs-paid-current-windows-20261007\\contracts-final\\windows-gcc.exe"
+        ],
+        "compile_exit_code": 0,
+        "passed": true,
+        "run_summary": "paid_current identity_dimensions=9 protocol_calls=10 per_thread=isolated paired_graphs=384 searches=768 independent_combinations=196608 stack_capture_bytes=6224\n"
+      }
+    ],
+    "NDEBUG": true,
+    "no_CPU_qualification": true
+  },
+  "review": {
+    "passed": true,
+    "strict_exit_code": 0,
+    "functions": [
+      {
+        "name": "observeCbsPaidPreparation",
+        "complexity": 1,
+        "location": "/tmp/rgn-cbs-paid-current-observation-20261007/candidate/native/internal/rgn/motion/control/cbs/observations/observe_preparation.h:8:6"
+      },
+      {
+        "name": "CbsPaidNodeCapture",
+        "complexity": 2,
+        "location": "/tmp/rgn-cbs-paid-current-observation-20261007/candidate/native/internal/rgn/motion/control/cbs/observations/paid_node_capture.h:21:5"
+      },
+      {
+        "name": "record",
+        "complexity": 8,
+        "location": "/tmp/rgn-cbs-paid-current-observation-20261007/candidate/native/internal/rgn/motion/control/cbs/observations/paid_node_capture.h:37:10"
+      },
+      {
+        "name": "finish",
+        "complexity": 2,
+        "location": "/tmp/rgn-cbs-paid-current-observation-20261007/candidate/native/internal/rgn/motion/control/cbs/observations/paid_node_capture.h:63:10"
+      },
+      {
+        "name": "~CbsPaidNodeReport",
+        "complexity": 1,
+        "location": "/tmp/rgn-cbs-paid-current-observation-20261007/candidate/native/internal/rgn/motion/control/cbs/observations/paid_node_report.h:27:5"
+      },
+      {
+        "name": "record",
+        "complexity": 2,
+        "location": "/tmp/rgn-cbs-paid-current-observation-20261007/candidate/native/internal/rgn/motion/control/cbs/observations/paid_node_report.h:60:10"
+      },
+      {
+        "name": "coverageBucket",
+        "complexity": 2,
+        "location": "/tmp/rgn-cbs-paid-current-observation-20261007/candidate/native/internal/rgn/motion/control/cbs/observations/paid_node_report.h:83:24"
+      },
+      {
+        "name": "add",
+        "complexity": 1,
+        "location": "/tmp/rgn-cbs-paid-current-observation-20261007/candidate/native/internal/rgn/motion/control/reservation_cbs_search.h:49:10"
+      },
+      {
+        "name": "assignCost",
+        "complexity": 3,
+        "location": "/tmp/rgn-cbs-paid-current-observation-20261007/candidate/native/internal/rgn/motion/control/reservation_cbs_search.h:98:10"
+      },
+      {
+        "name": "operator()",
+        "complexity": 1,
+        "location": "/tmp/rgn-cbs-paid-current-observation-20261007/candidate/native/internal/rgn/motion/control/reservation_cbs_search.h:140:10"
+      },
+      {
+        "name": "assignCbsLowerBound",
+        "complexity": 3,
+        "location": "/tmp/rgn-cbs-paid-current-observation-20261007/candidate/native/internal/rgn/motion/control/reservation_cbs_search.h:151:6"
+      },
+      {
+        "name": "prepareCbsSearchRoot",
+        "complexity": 4,
+        "location": "/tmp/rgn-cbs-paid-current-observation-20261007/candidate/native/internal/rgn/motion/control/reservation_cbs_search.h:167:6"
+      },
+      {
+        "name": "admitCbsSearchChild",
+        "complexity": 2,
+        "location": "/tmp/rgn-cbs-paid-current-observation-20261007/candidate/native/internal/rgn/motion/control/reservation_cbs_search.h:188:6"
+      },
+      {
+        "name": "searchReservationCbs",
+        "complexity": 11,
+        "location": "/tmp/rgn-cbs-paid-current-observation-20261007/candidate/native/internal/rgn/motion/control/reservation_cbs_search.h:209:17"
+      },
+      {
+        "name": "preview",
+        "complexity": 11,
+        "location": "/tmp/rgn-cbs-paid-current-observation-20261007/candidate/native/src/motion/control/navigation_cbs_reservations.cpp:58:77"
+      }
+    ],
+    "maximum": 11,
+    "threshold_unchanged": 17,
+    "no_global_qualification": true
+  },
+  "replay_receipt": {
+    "completed": true,
+    "cases": 10,
+    "all_non_timing_fields_exact": true,
+    "safety_passed": true,
+    "no_production_source_or_binary_mutation": true,
+    "no_CPU_qualification": true,
+    "candidate_binary_sha256": "7a40ebf521312247696fcaa357446b3aaabccbeca3cb4712dc67d16a12116c1d"
+  },
+  "measurements": [
+    {
+      "name": "catalog-12-volume-False",
+      "arrived": 12,
+      "work": 220537,
+      "returned_value_nodes": 67,
+      "unchanged_eligible_nodes": 67,
+      "known_pairs": 3182,
+      "possible_pairs": 4422,
+      "known_pair_fraction": 0.7195838986883764,
+      "complete_nodes": 13,
+      "changed_nodes": 0,
+      "coverage_buckets": [
+        0,
+        4,
+        11,
+        13,
+        26,
+        13
+      ]
+    },
+    {
+      "name": "catalog-12-volume-True",
+      "arrived": 12,
+      "work": 273689,
+      "returned_value_nodes": 67,
+      "unchanged_eligible_nodes": 65,
+      "known_pairs": 3083,
+      "possible_pairs": 4290,
+      "known_pair_fraction": 0.7186480186480186,
+      "complete_nodes": 1,
+      "changed_nodes": 2,
+      "coverage_buckets": [
+        0,
+        6,
+        9,
+        10,
+        39,
+        1
+      ]
+    },
+    {
+      "name": "catalog-24-volume-False",
+      "arrived": 24,
+      "work": 920890,
+      "returned_value_nodes": 146,
+      "unchanged_eligible_nodes": 142,
+      "known_pairs": 29500,
+      "possible_pairs": 39192,
+      "known_pair_fraction": 0.7527046335986937,
+      "complete_nodes": 6,
+      "changed_nodes": 4,
+      "coverage_buckets": [
+        0,
+        8,
+        8,
+        47,
+        73,
+        6
+      ]
+    },
+    {
+      "name": "catalog-24-volume-True",
+      "arrived": 0,
+      "work": 1000000,
+      "returned_value_nodes": 157,
+      "unchanged_eligible_nodes": 154,
+      "known_pairs": 29246,
+      "possible_pairs": 42504,
+      "known_pair_fraction": 0.6880764163372859,
+      "complete_nodes": 0,
+      "changed_nodes": 3,
+      "coverage_buckets": [
+        0,
+        9,
+        25,
+        41,
+        79,
+        0
+      ]
+    },
+    {
+      "name": "catalog-24-volume-False-mixed",
+      "arrived": 24,
+      "work": 544321,
+      "returned_value_nodes": 115,
+      "unchanged_eligible_nodes": 113,
+      "known_pairs": 25403,
+      "possible_pairs": 31188,
+      "known_pair_fraction": 0.8145119917917147,
+      "complete_nodes": 8,
+      "changed_nodes": 2,
+      "coverage_buckets": [
+        0,
+        1,
+        14,
+        22,
+        68,
+        8
+      ]
+    },
+    {
+      "name": "catalog-24-volume-False-order",
+      "arrived": 24,
+      "work": 870307,
+      "returned_value_nodes": 128,
+      "unchanged_eligible_nodes": 123,
+      "known_pairs": 26570,
+      "possible_pairs": 33948,
+      "known_pair_fraction": 0.7826676092847885,
+      "complete_nodes": 10,
+      "changed_nodes": 5,
+      "coverage_buckets": [
+        0,
+        8,
+        6,
+        31,
+        68,
+        10
+      ]
+    },
+    {
+      "name": "catalog-24-volume-False-transform",
+      "arrived": 24,
+      "work": 853290,
+      "returned_value_nodes": 127,
+      "unchanged_eligible_nodes": 124,
+      "known_pairs": 26425,
+      "possible_pairs": 34224,
+      "known_pair_fraction": 0.7721189808321646,
+      "complete_nodes": 8,
+      "changed_nodes": 3,
+      "coverage_buckets": [
+        0,
+        8,
+        6,
+        36,
+        66,
+        8
+      ]
+    },
+    {
+      "name": "catalog-24-volume-True-mixed",
+      "arrived": 24,
+      "work": 556050,
+      "returned_value_nodes": 95,
+      "unchanged_eligible_nodes": 93,
+      "known_pairs": 20728,
+      "possible_pairs": 25668,
+      "known_pair_fraction": 0.8075424653264766,
+      "complete_nodes": 6,
+      "changed_nodes": 2,
+      "coverage_buckets": [
+        0,
+        1,
+        17,
+        6,
+        63,
+        6
+      ]
+    },
+    {
+      "name": "catalog-24-volume-True-order",
+      "arrived": 0,
+      "work": 1000000,
+      "returned_value_nodes": 195,
+      "unchanged_eligible_nodes": 192,
+      "known_pairs": 33068,
+      "possible_pairs": 52992,
+      "known_pair_fraction": 0.6240187198067633,
+      "complete_nodes": 0,
+      "changed_nodes": 3,
+      "coverage_buckets": [
+        0,
+        9,
+        48,
+        82,
+        53,
+        0
+      ]
+    },
+    {
+      "name": "catalog-24-volume-True-transform",
+      "arrived": 0,
+      "work": 1000000,
+      "returned_value_nodes": 195,
+      "unchanged_eligible_nodes": 192,
+      "known_pairs": 33068,
+      "possible_pairs": 52992,
+      "known_pair_fraction": 0.6240187198067633,
+      "complete_nodes": 0,
+      "changed_nodes": 3,
+      "coverage_buckets": [
+        0,
+        9,
+        48,
+        82,
+        53,
+        0
+      ]
+    }
+  ],
+  "production_source_and_binaries_unchanged": true,
+  "CPU_or_total_memory_qualified": false,
+  "guidance_activated": false,
+  "not_global_qualification": true
+}

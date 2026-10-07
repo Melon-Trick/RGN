@@ -146,9 +146,15 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   restent au million de contrôles, y compris aux facteurs1,5/2. Les deux12
   arrivent dans les deux modes. La borne concerne l'objectif du catalogue fini
   préparé, pas toutes les routes ni la durée physique observée.
-  Prochaine action :mesurer les observations de conflits déjà payées sous un
-  contrat de valeur, comparer leur guidage au coût puis rejouer la matrice,
-  les transformations, corps/dynamiques, les consommateurs et les gardes.
+  Observations courantes payées qualifiées sous contrat :aucun relevé complet
+  sur les trois retours, couvertures moyennes68,81%/62,40%/62,40% ;ne pas traiter
+  les paires inconnues comme libres ni ce compteur comme une distance exacte.
+  Dix replays égaux hors temps, quatre builds,384 graphes appariés et revue11,
+  production78fc4abe/SHA inchangée ;aucun guidage activé ni gain CPU mesuré.
+  [Diagnostic et cinq catégories](test/benchmarks/reports/cbs-paid-current-observation-20261007/README.md).
+  Prochaine action :comparer en privé les préférences basse/haute/milieu de
+  l'intervalle de conflits au coût guidé, même facteur1,25 et mêmes quotas ;
+  rejouer la matrice, les transformations/corps, consommateurs et gardes.
   Garder le mode exact et les trois refus comme références ;aucun coût physique
   gratuit, exception de fixture ou hausse de quota. Ground/capacités mixtes
   hors corpus et architecture transversale restent ouverts. Les diagnostics et
