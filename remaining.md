@@ -164,9 +164,16 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   30,3%/26,8%/26,8% des enfants préparés ;beaucoup de routes encore ouvertes.
   Buffer privé2752512 octets hors PMR ;aucune activation/qualification CPU.
   [Transitions et cinq catégories](test/benchmarks/reports/cbs-search-transitions-20261007/README.md).
-  Prochaine action :observer le travail facturé par préparation/partition,
-  y compris absence/interruption, puis comparer une sélection estimée sous
-  contrat au coût guidé, mêmes garanties et quotas.
+  Travail livré par phase vérifié :préparations691603/645078/645469, partitions
+  162789/209309/208950 sur les retours au million ;absences/interruption incluses,
+  union sans double compte, aucune nouvelle paire lue ni Node agrandi. Quatre
+  builds/NDEBUG et768 graphes appariés égaux par build, revue13/seuil17 ;cinq
+  replays égaux hors temps. Ports corrigés puis binaires privés byte identiques,
+  transfert par SHA ;buffer327680 octets hors PMR, aucune activation/CPU qualifié.
+  [Travail par phase et cinq catégories](test/benchmarks/reports/cbs-work-scopes-20261007/README.md).
+  Prochaine action :comparer les priorités de plancher/progression de routes et
+  le coût des preuves de borne sous contrat au coût guidé, garanties et quotas
+  conservés ;un rang ordinal ne constitue pas une distance admissible.
   Garder le mode exact et les trois refus comme références ;aucun coût physique
   gratuit, exception de fixture ou hausse de quota. Ground/capacités mixtes
   hors corpus et architecture transversale restent ouverts. Les diagnostics et

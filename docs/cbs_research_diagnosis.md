@@ -171,9 +171,15 @@ ne qualifie pas les dynamiques générales, API publique ou temps CPU du focal.
    appariés par build, revue13/seuil17 et cinq replays égaux hors temps. Retours :
    107/142/142 parents sélectionnés,132/164/164 enfants préparés ;conflits réduits
    30,3%/26,8%/26,8%, routes encore ouvertes. Leur million compte surtout le
-   travail des oracles, pas les seuls pops. Observer maintenant le travail
-   facturé par préparation/partition, y compris refus/interruption, puis comparer
-   une sélection estimée sous contrat. Les choix d'enfant hors ligne ne sont pas
+   travail des oracles, pas les seuls pops. Les
+   [scopes du produit](../test/benchmarks/reports/cbs-work-scopes-20261007/README.md)
+   mesurent maintenant691603/645078/645469 unités de préparation et
+   162789/209309/208950 de partition sur les retours, y compris absence/interruption.
+   Quatre builds et768 graphes appariés par build égaux, revue13, cinq replays
+   exacts hors temps, scopes sans double compte. Buffer privé327680 octets hors
+   PMR, aucun Node agrandi ni géométrie supplémentaire ;premier refus de cycle
+   de vie corrigé et binaires finaux identiques. Comparer maintenant les priorités
+   de plancher/progression des routes et le coût des preuves de borne sous contrat. Les choix d'enfant hors ligne ne sont pas
    les meilleurs enfants EECBS ;moyennes conditionnées aux préparations réussies.
    Report2752512 octets heap hors PMR, aucune mémoire totale ni CPU qualifiés.
    Même complet, ce compte n'est pas une distance de recherche fiable observée,
