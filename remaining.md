@@ -159,9 +159,13 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   optimum indépendant/quatre builds/revue et six replays sûrs, aucun des quatre
   grands cas essayés résolu ;aucun sélecteur exact activé.
   [Quatre catégories et refus](test/benchmarks/reports/cbs-exact-arrival-refused-20261007/README.md).
-  Observer maintenant les plateaux des bornes des enfants déjà préparés sous
-  le port de transitions readonly/copiant ses valeurs, sans repayer les oracles
-  ni agrandir Node ;préserver absence/interruption avant un classement f-aware.
+  Plateaux observés sous port readonly :quatre builds/768 identités métriques
+  par build, revue stricte et six replays identiques hors temps ;partitions
+  choisies seulement, absence/interruption non classées, aucune activation.
+  [Quatre catégories et limites](test/benchmarks/reports/cbs-exact-floor-plateaus-20261007/README.md).
+  Essayer la sélection par effet sur les bornes avec enfants préparés réutilisés
+  dans l’admission commune ;comparer politique historique/optimum indépendant
+  et six replays. Aucun Node agrandi ou double préparation.
   Garder refus/métriques/chemins modifiés ;aucune hausse de quota ou règle de fixture.
   Les deux12 arrivent. La borne vise le catalogue fini préparé, pas toutes les
   routes ou la durée continue ;970613 contrôles sur un cas borné laisse peu

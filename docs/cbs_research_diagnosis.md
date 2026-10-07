@@ -210,9 +210,13 @@ Les huit refus24 exacts restent ouverts. Le
 [rang ordinal exact privé](../test/benchmarks/reports/cbs-exact-arrival-refused-20261007/README.md)
 réduit le travail du12 aller mais ne résout aucun des quatre grands cas essayés.
 Quatre builds/optima/revue et six replays sûrs ;aucune promotion ni CPU qualifié.
-La suite observe les bornes des enfants déjà préparés, sous le port de
-transitions et sans nouveau paiement géométrique/Node agrandi, avant de définir
-une classification f-aware avec sa préparation/admission et ses certificats.
+Les [bornes déjà préparées](../test/benchmarks/reports/cbs-exact-floor-plateaus-20261007/README.md)
+sont maintenant observées sous le port de transitions :quatre builds/768
+identités métriques par build, revue stricte et six replays identiques hors temps.
+Les plateaux motivent l’essai d’une sélection par effet sur ces bornes, avec
+ownership/préparation/admission communs et sans double paiement/Node agrandi.
+Seules les partitions choisies sont observées ;absence/interruption restent
+non classées, pas de certificat de cardinalité ou gain CPU qualifié.
 Les durées ordinales seules ne fournissent pas cette classification.
 Ground/modèles mixtes hors corpus, mémoire transversale, GPU et revue globale
 ARCH-001 restent ouverts. Aucun ticket clos ;une campagne finie garde ses limites.
