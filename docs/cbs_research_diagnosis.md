@@ -182,8 +182,13 @@ ne qualifie pas les dynamiques générales, API publique ou temps CPU du focal.
    [trois priorités ordinales](../test/benchmarks/reports/cbs-progress-preferences-20261007/README.md)
    réduisent le travail12 mais refusent toujours les retours24, avec PMR augmenté.
    Ordres/optimum/refus/facteur1 qualifiés sur quatre builds, quinze scènes sûres,
-   aucune activation ni distance admissible démontrée. Comparer maintenant le coût
-   des preuves facultatives de borne, minimum unaire et certificats retenus payés. Les choix d'enfant hors ligne ne sont pas
+   aucune activation ni distance admissible démontrée. Les
+   [bornes affaiblies](../test/benchmarks/reports/cbs-bound-effort-refused-20261007/README.md)
+   abaissent le travail12 mais refusent encore les retours24 avec PMR augmenté.
+   Quatre builds de contrats de politique/revue, dix replays par identité finale,
+   sans optimum fini élargi ni activation. Qualifier maintenant la sélection du
+   conflit aux arrivées cumulées maximales ;elle reste un rang ordinal, pas la
+   classification f-aware des coûts/planchers des enfants d'ICBS. Les choix d'enfant hors ligne ne sont pas
    les meilleurs enfants EECBS ;moyennes conditionnées aux préparations réussies.
    Report2752512 octets heap hors PMR, aucune mémoire totale ni CPU qualifiés.
    Même complet, ce compte n'est pas une distance de recherche fiable observée,

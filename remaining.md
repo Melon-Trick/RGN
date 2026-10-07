@@ -177,8 +177,15 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   priorité, trois24 retours au million avec PMR augmenté. Aucun gain CPU ni
   activation ;sources/binaires livrés inchangés, figure inspectée/CRC-SHA.
   [Priorités et cinq catégories](test/benchmarks/reports/cbs-progress-preferences-20261007/README.md).
-  Prochaine action :réduire le coût des preuves facultatives de borne, minimum
-  unaire et certificats retenus payés ;un cache inconnu ne certifie pas une paire libre.
+  Bornes unaire/retenue refusées :dix Studio sûrs, deux12 arrivées par politique,
+  trois24 retours au million avec PMR augmenté ;quatre builds/NDEBUG, dimensions/
+  refus numériques/cycle de vie/cache/interruption et revue12/13,seuil17. Aucun
+  Node agrandi, activation/CPU/optimum fini élargi qualifié ;copies corrigées,
+  sources/binaires finaux et dix replays transférés par SHA, figure inspectée.
+  [Bornes affaiblies, quatre catégories](test/benchmarks/reports/cbs-bound-effort-refused-20261007/README.md).
+  Prochaine action :qualifier la sélection du conflit aux arrivées cumulées
+  maximales sur tous les catalogues, anciens consommateurs/Recast/Java et timings,
+  puis intégrer le lot validé ;un rang ordinal n'est pas une preuve de coût.
   Garder le mode exact et les trois refus comme références ;aucun coût physique
   gratuit, exception de fixture ou hausse de quota. Ground/capacités mixtes
   hors corpus et architecture transversale restent ouverts. Les diagnostics et
