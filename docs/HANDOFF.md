@@ -97,6 +97,12 @@ ou de qualification multiplateforme/globale. [Import et limites](../test/benchma
    [régressions contrôlées](../tools/test/NATIVE_REGRESSION.md) et
    [Studio](../tools/editor/README.md).
 
+Documentation publique :douze contrats manquants corrigés, garde182 headers/15
+stratégies passant Windows/Linux ;36 flux C++20/macros identiques Clang/GCC
+Linux-Windows et feedback docs. Les21 diagnostics/16 unités statiques historiques
+restent à requalifier ;ce garde documentaire n'est pas ce scan.
+[Trois catégories](../test/benchmarks/reports/public-header-contracts-20261007/README.md).
+
 Un résultat daté qualifie son commit, sa configuration et ses scénarios, pas
 tout le dépôt actuel. Une case ouverte peut être une validation manquante.
 Les rapports négatifs sont conservés ; `budgetExceeded`, `noPath` et

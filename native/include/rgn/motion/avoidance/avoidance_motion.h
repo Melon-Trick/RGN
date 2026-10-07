@@ -6,6 +6,11 @@
 
 #include <memory>
 namespace rgn {
+/// Physical-step configuration consumed through IPhysicalAvoidance.
+/// The selected plane strategy and projection iterations constrain actual motion.
+/// Terrain support is retained by shared ownership; clearanceRadius is in world
+/// distance units and centerOffset maps the observed anchor to the collision body.
+/// Setting values does not validate or publish a step; refusals are reported below.
 struct AvoidanceMotionSettings {
     AvoidanceMotionAlgorithm algorithm{static_cast<AvoidanceMotionAlgorithm>(
         configuration::defaults::avoidance::motion::algorithm)};
@@ -32,6 +37,8 @@ struct AvoidanceMotionSettings {
         return *this;
     }
 };
+/// Explicit physical-step outcome. Only success denotes atomic state publication;
+/// invalid, unsupported, exhausted and rejected outcomes preserve prior states.
 enum class AvoidanceStepStatus {
     success,
     invalidInput,
@@ -40,6 +47,8 @@ enum class AvoidanceStepStatus {
     terrainRejected,
     collisionRejected
 };
+/// Value diagnostic for a solver step; agent identifies a reported participant,
+/// not an owned body. iterations reports solver work, not a progress guarantee.
 struct AvoidanceStepResult {
     AvoidanceStepStatus status{AvoidanceStepStatus::success};
     std::uint64_t agent{};

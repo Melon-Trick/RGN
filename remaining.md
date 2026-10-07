@@ -289,6 +289,10 @@ chronologique. Les succès historiques restent dans leurs rapports versionnés.
 - [x] Corriger le retour optional du mode prioritaire sans conversion intermédiaire :
   lint strict propre, 10/35 et Java, catalogues et garde contrôlé rejoués ;
   [preuve locale](test/benchmarks/reports/prepared-optional-return-20261003/README.md).
+- [x] Documenter les douze contrats publics manquants :garde182 en-têtes/15
+  stratégies Windows/Linux,36 flux C++20/macros identiques Clang/GCC Linux-Windows,
+  feedback docs ;commentaires uniquement, sans qualification statique globale.
+  [Trois catégories](test/benchmarks/reports/public-header-contracts-20261007/README.md).
 - [ ] Requalifier les 21 diagnostics sur 16 unités du scan global du 11 septembre
   (LINT-002) sur le commit repris ; les scans ciblés propres ne sont pas un scan
   global actuel. [Diagnostic](debt.md#lint-002).

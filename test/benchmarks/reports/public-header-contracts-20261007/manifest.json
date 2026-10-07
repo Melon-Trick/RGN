@@ -1,0 +1,765 @@
+{
+  "archive_sha256": "57ebf9c2579c2fda2d02150308a429b1ef03e4007625759e5f4b171cfae6dc59",
+  "entries": {
+    "windows/development/20261007-162756-cc2427c7/diff.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "windows/development/20261007-162756-cc2427c7/regression.json": {
+      "bytes": 2001,
+      "sha256": "b45de158112497212b9193093389c65809eea99dac367452444c91340434a08e"
+    },
+    "windows/development/20261007-162756-cc2427c7/revision.log": {
+      "bytes": 41,
+      "sha256": "9c7c0a39344d84aec5c71d8ac64c0749904423e2a11d98a71c405ffc54f1ba42"
+    },
+    "windows/initial-public-header-docs.json": {
+      "bytes": 365,
+      "sha256": "edd02bc70bb95221eabe87863d0656f1d9d2bfe7b4b56680c3ed29fd6ad89623"
+    },
+    "windows/initial-public-header-docs.log": {
+      "bytes": 86,
+      "sha256": "bee0a5ea95c29ab003462d34dd2b19db96fb3f59885fd35f1e5dbad2e5a7de8a"
+    },
+    "windows/initial-receipt.json": {
+      "bytes": 20061,
+      "sha256": "11b1eb3ac468d09dd253908873ee3a996843b0baccfb9edc763f4a9a6bcc926b"
+    },
+    "windows/initial-source.json": {
+      "bytes": 3262,
+      "sha256": "ceb9eb83a5d1ec76bda4381510d0a46566b590b4773a30b7075b88d1d25675e4"
+    },
+    "windows/original/rgn/engine/agents/navigation_reservation_execution.h": {
+      "bytes": 166,
+      "sha256": "f930ec12263e2fbeecddbb50ea2e59fb7d309387423a9436d5131f05c4a971d0"
+    },
+    "windows/original/rgn/engine/configuration/navigation_link_physics.h": {
+      "bytes": 146,
+      "sha256": "12e1b4fa19f5d0ebbd26a54439099b7508000ac4d9595b536787cfa74ebb816e"
+    },
+    "windows/original/rgn/engine/configuration/route_preferences_setup.h": {
+      "bytes": 788,
+      "sha256": "c02318d16948616133e1a04c11d4e7ca6290ffc925c6c44fd898e7e7968836a3"
+    },
+    "windows/original/rgn/engine/configuration/smoothing_setup.h": {
+      "bytes": 1527,
+      "sha256": "e53870f0843ae29f4894f94a6adef2dde320a296562daa959b187c4ab4437867"
+    },
+    "windows/original/rgn/motion/avoidance/avoidance_motion.h": {
+      "bytes": 1591,
+      "sha256": "e97383185f4491e3dcbf7bc0d85c675f61e6e1f46462bab9c9db5742b2fc44cf"
+    },
+    "windows/original/rgn/motion/control/driven_motion_setup.h": {
+      "bytes": 3032,
+      "sha256": "11e690e39e1515796b5e97800773bf8d8e4296f549db43c079719fce5c57cd56"
+    },
+    "windows/original/rgn/navigation/foundation/generational_handle.h": {
+      "bytes": 178,
+      "sha256": "023760c42712a4f339b2d0102171d7c6e599063085b7db9e594d99690e50a600"
+    },
+    "windows/original/rgn/navigation/foundation/memory/retained_memory_budget.h": {
+      "bytes": 179,
+      "sha256": "d9a4c609aa2ac590b9b748a1305a42d5d6feca76b135dbbcbd8f5fa4bf44c611"
+    },
+    "windows/original/rgn/navigation/foundation/memory/shared_budget_allocator.h": {
+      "bytes": 180,
+      "sha256": "23cd9061ffb7cff73a2ebe01b965ee6a985ac653249cd708db430997ffbe59c6"
+    },
+    "windows/original/rgn/navigation/foundation/navigation_identifier.h": {
+      "bytes": 155,
+      "sha256": "6230da277b91f254d31ef6167047398d4d0f304ee83f1cb9541320cad1896328"
+    },
+    "windows/original/rgn/navigation/foundation/navigation_identity_values.h": {
+      "bytes": 609,
+      "sha256": "6ab952d8ccdcaac53ec006b311be9cb3efcee6a3269815267362d5d3e3a2a934"
+    },
+    "windows/original/rgn/navigation/foundation/planar_orientation.h": {
+      "bytes": 583,
+      "sha256": "34e396f9ffbc9392933fe0b3e4bb6c1c5ff965a8aed7ec41792214e7adbeb6b9"
+    },
+    "windows/preprocess/avoidance_motion.cpp": {
+      "bytes": 52,
+      "sha256": "f7e45e5cf16cd7172e12e7de435e6177128eac4a82d89ad0e5be3d560dcb6f8f"
+    },
+    "windows/preprocess/driven_motion_setup.cpp": {
+      "bytes": 53,
+      "sha256": "7109310b9dd60530b713b924981d42ffd3a3c54bc75632dd5324252afe1cdf0a"
+    },
+    "windows/preprocess/generational_handle.cpp": {
+      "bytes": 60,
+      "sha256": "78f96dda7d37e523888e56bae17196366d914cee034095295f3a64cfb7ac3a2f"
+    },
+    "windows/preprocess/navigation_identifier.cpp": {
+      "bytes": 62,
+      "sha256": "f9ee51a0a76798b7bd00f91abb6874ebee127df51b21a81d1ad891d73dbc75ca"
+    },
+    "windows/preprocess/navigation_identity_values.cpp": {
+      "bytes": 67,
+      "sha256": "502e2dc0d6c3027fd29be173faed098ba24f4c07d8c60b9bf11617431753e0a8"
+    },
+    "windows/preprocess/navigation_link_physics.cpp": {
+      "bytes": 63,
+      "sha256": "b9720e6c696755c7d724b41af76ed91a57bbe7139f40ab5f67d1c2164ceb8484"
+    },
+    "windows/preprocess/navigation_reservation_execution.cpp": {
+      "bytes": 65,
+      "sha256": "3139d2424dbc6385da3bce908f1d30f0aa7ccfd684d51f2091002261e40330f2"
+    },
+    "windows/preprocess/planar_orientation.cpp": {
+      "bytes": 59,
+      "sha256": "64208fcd26c963f9914d32d66da6bb3704e34c071317539fc487be306cb63015"
+    },
+    "windows/preprocess/retained_memory_budget.cpp": {
+      "bytes": 70,
+      "sha256": "01797a84f28fd80e8bf5ad6969f3c2a702880a98e072ae71f3473d0af946ca99"
+    },
+    "windows/preprocess/route_preferences_setup.cpp": {
+      "bytes": 63,
+      "sha256": "6ccd742923e12e79a4a961c3ee523ab1a89887da55e810172ca7a8a64835676c"
+    },
+    "windows/preprocess/shared_budget_allocator.cpp": {
+      "bytes": 71,
+      "sha256": "e54f97b9cb6d5e739ed9cf9e116ca020e9388fe175f0a4fdb58dc508764fd007"
+    },
+    "windows/preprocess/smoothing_setup.cpp": {
+      "bytes": 55,
+      "sha256": "33e88fae55c5eb6dd870121e5c99daf7e2bf769c7b0735b89aec901ea1dc005f"
+    },
+    "windows/preprocess/windows-gcc-avoidance_motion-after.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "windows/preprocess/windows-gcc-avoidance_motion-before.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "windows/preprocess/windows-gcc-driven_motion_setup-after.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "windows/preprocess/windows-gcc-driven_motion_setup-before.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "windows/preprocess/windows-gcc-generational_handle-after.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "windows/preprocess/windows-gcc-generational_handle-before.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "windows/preprocess/windows-gcc-navigation_identifier-after.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "windows/preprocess/windows-gcc-navigation_identifier-before.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "windows/preprocess/windows-gcc-navigation_identity_values-after.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "windows/preprocess/windows-gcc-navigation_identity_values-before.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "windows/preprocess/windows-gcc-navigation_link_physics-after.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "windows/preprocess/windows-gcc-navigation_link_physics-before.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "windows/preprocess/windows-gcc-navigation_reservation_execution-after.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "windows/preprocess/windows-gcc-navigation_reservation_execution-before.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "windows/preprocess/windows-gcc-planar_orientation-after.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "windows/preprocess/windows-gcc-planar_orientation-before.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "windows/preprocess/windows-gcc-retained_memory_budget-after.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "windows/preprocess/windows-gcc-retained_memory_budget-before.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "windows/preprocess/windows-gcc-route_preferences_setup-after.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "windows/preprocess/windows-gcc-route_preferences_setup-before.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "windows/preprocess/windows-gcc-shared_budget_allocator-after.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "windows/preprocess/windows-gcc-shared_budget_allocator-before.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "windows/preprocess/windows-gcc-smoothing_setup-after.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "windows/preprocess/windows-gcc-smoothing_setup-before.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "windows/preprocess-final/avoidance_motion.cpp": {
+      "bytes": 52,
+      "sha256": "f7e45e5cf16cd7172e12e7de435e6177128eac4a82d89ad0e5be3d560dcb6f8f"
+    },
+    "windows/preprocess-final/driven_motion_setup.cpp": {
+      "bytes": 53,
+      "sha256": "7109310b9dd60530b713b924981d42ffd3a3c54bc75632dd5324252afe1cdf0a"
+    },
+    "windows/preprocess-final/generational_handle.cpp": {
+      "bytes": 60,
+      "sha256": "78f96dda7d37e523888e56bae17196366d914cee034095295f3a64cfb7ac3a2f"
+    },
+    "windows/preprocess-final/navigation_identifier.cpp": {
+      "bytes": 62,
+      "sha256": "f9ee51a0a76798b7bd00f91abb6874ebee127df51b21a81d1ad891d73dbc75ca"
+    },
+    "windows/preprocess-final/navigation_identity_values.cpp": {
+      "bytes": 67,
+      "sha256": "502e2dc0d6c3027fd29be173faed098ba24f4c07d8c60b9bf11617431753e0a8"
+    },
+    "windows/preprocess-final/navigation_link_physics.cpp": {
+      "bytes": 63,
+      "sha256": "b9720e6c696755c7d724b41af76ed91a57bbe7139f40ab5f67d1c2164ceb8484"
+    },
+    "windows/preprocess-final/navigation_reservation_execution.cpp": {
+      "bytes": 65,
+      "sha256": "3139d2424dbc6385da3bce908f1d30f0aa7ccfd684d51f2091002261e40330f2"
+    },
+    "windows/preprocess-final/planar_orientation.cpp": {
+      "bytes": 59,
+      "sha256": "64208fcd26c963f9914d32d66da6bb3704e34c071317539fc487be306cb63015"
+    },
+    "windows/preprocess-final/retained_memory_budget.cpp": {
+      "bytes": 70,
+      "sha256": "01797a84f28fd80e8bf5ad6969f3c2a702880a98e072ae71f3473d0af946ca99"
+    },
+    "windows/preprocess-final/route_preferences_setup.cpp": {
+      "bytes": 63,
+      "sha256": "6ccd742923e12e79a4a961c3ee523ab1a89887da55e810172ca7a8a64835676c"
+    },
+    "windows/preprocess-final/shared_budget_allocator.cpp": {
+      "bytes": 71,
+      "sha256": "e54f97b9cb6d5e739ed9cf9e116ca020e9388fe175f0a4fdb58dc508764fd007"
+    },
+    "windows/preprocess-final/smoothing_setup.cpp": {
+      "bytes": 55,
+      "sha256": "33e88fae55c5eb6dd870121e5c99daf7e2bf769c7b0735b89aec901ea1dc005f"
+    },
+    "windows/preprocess-final/windows-gcc-avoidance_motion-after.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "windows/preprocess-final/windows-gcc-avoidance_motion-before.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "windows/preprocess-final/windows-gcc-driven_motion_setup-after.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "windows/preprocess-final/windows-gcc-driven_motion_setup-before.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "windows/preprocess-final/windows-gcc-generational_handle-after.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "windows/preprocess-final/windows-gcc-generational_handle-before.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "windows/preprocess-final/windows-gcc-navigation_identifier-after.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "windows/preprocess-final/windows-gcc-navigation_identifier-before.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "windows/preprocess-final/windows-gcc-navigation_identity_values-after.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "windows/preprocess-final/windows-gcc-navigation_identity_values-before.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "windows/preprocess-final/windows-gcc-navigation_link_physics-after.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "windows/preprocess-final/windows-gcc-navigation_link_physics-before.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "windows/preprocess-final/windows-gcc-navigation_reservation_execution-after.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "windows/preprocess-final/windows-gcc-navigation_reservation_execution-before.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "windows/preprocess-final/windows-gcc-planar_orientation-after.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "windows/preprocess-final/windows-gcc-planar_orientation-before.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "windows/preprocess-final/windows-gcc-retained_memory_budget-after.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "windows/preprocess-final/windows-gcc-retained_memory_budget-before.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "windows/preprocess-final/windows-gcc-route_preferences_setup-after.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "windows/preprocess-final/windows-gcc-route_preferences_setup-before.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "windows/preprocess-final/windows-gcc-shared_budget_allocator-after.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "windows/preprocess-final/windows-gcc-shared_budget_allocator-before.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "windows/preprocess-final/windows-gcc-smoothing_setup-after.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "windows/preprocess-final/windows-gcc-smoothing_setup-before.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "windows/public-header-docs.json": {
+      "bytes": 365,
+      "sha256": "edd02bc70bb95221eabe87863d0656f1d9d2bfe7b4b56680c3ed29fd6ad89623"
+    },
+    "windows/public-header-docs.log": {
+      "bytes": 86,
+      "sha256": "bee0a5ea95c29ab003462d34dd2b19db96fb3f59885fd35f1e5dbad2e5a7de8a"
+    },
+    "windows/receipt.json": {
+      "bytes": 20205,
+      "sha256": "95e2aba2ad17a1292695d8200a68a047e093f42dede0d66171729eba4f9eaf02"
+    },
+    "windows/refused-commit-producer.py": {
+      "bytes": 6523,
+      "sha256": "6667463f297beca601aeb42a0408ac5c1d591445c38b281068f91bb527ed16ef"
+    },
+    "windows/source.json": {
+      "bytes": 3262,
+      "sha256": "8e2e7327a3264c9cdbf154bc2a152994b45258e9ee597ae6066723804c2dbcbe"
+    },
+    "linux/original/rgn/engine/agents/navigation_reservation_execution.h": {
+      "bytes": 166,
+      "sha256": "f930ec12263e2fbeecddbb50ea2e59fb7d309387423a9436d5131f05c4a971d0"
+    },
+    "linux/original/rgn/engine/configuration/navigation_link_physics.h": {
+      "bytes": 146,
+      "sha256": "12e1b4fa19f5d0ebbd26a54439099b7508000ac4d9595b536787cfa74ebb816e"
+    },
+    "linux/original/rgn/engine/configuration/route_preferences_setup.h": {
+      "bytes": 788,
+      "sha256": "c02318d16948616133e1a04c11d4e7ca6290ffc925c6c44fd898e7e7968836a3"
+    },
+    "linux/original/rgn/engine/configuration/smoothing_setup.h": {
+      "bytes": 1527,
+      "sha256": "e53870f0843ae29f4894f94a6adef2dde320a296562daa959b187c4ab4437867"
+    },
+    "linux/original/rgn/motion/avoidance/avoidance_motion.h": {
+      "bytes": 1591,
+      "sha256": "e97383185f4491e3dcbf7bc0d85c675f61e6e1f46462bab9c9db5742b2fc44cf"
+    },
+    "linux/original/rgn/motion/control/driven_motion_setup.h": {
+      "bytes": 3032,
+      "sha256": "11e690e39e1515796b5e97800773bf8d8e4296f549db43c079719fce5c57cd56"
+    },
+    "linux/original/rgn/navigation/foundation/generational_handle.h": {
+      "bytes": 178,
+      "sha256": "023760c42712a4f339b2d0102171d7c6e599063085b7db9e594d99690e50a600"
+    },
+    "linux/original/rgn/navigation/foundation/memory/retained_memory_budget.h": {
+      "bytes": 179,
+      "sha256": "d9a4c609aa2ac590b9b748a1305a42d5d6feca76b135dbbcbd8f5fa4bf44c611"
+    },
+    "linux/original/rgn/navigation/foundation/memory/shared_budget_allocator.h": {
+      "bytes": 180,
+      "sha256": "23cd9061ffb7cff73a2ebe01b965ee6a985ac653249cd708db430997ffbe59c6"
+    },
+    "linux/original/rgn/navigation/foundation/navigation_identifier.h": {
+      "bytes": 155,
+      "sha256": "6230da277b91f254d31ef6167047398d4d0f304ee83f1cb9541320cad1896328"
+    },
+    "linux/original/rgn/navigation/foundation/navigation_identity_values.h": {
+      "bytes": 609,
+      "sha256": "6ab952d8ccdcaac53ec006b311be9cb3efcee6a3269815267362d5d3e3a2a934"
+    },
+    "linux/original/rgn/navigation/foundation/planar_orientation.h": {
+      "bytes": 583,
+      "sha256": "34e396f9ffbc9392933fe0b3e4bb6c1c5ff965a8aed7ec41792214e7adbeb6b9"
+    },
+    "linux/preprocess-final/avoidance_motion.cpp": {
+      "bytes": 51,
+      "sha256": "cf5dc521129bc5d12aab5113852cc95a900ad2eb355b7f67fe284c61d21c7faf"
+    },
+    "linux/preprocess-final/clang-avoidance_motion-after.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "linux/preprocess-final/clang-avoidance_motion-before.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "linux/preprocess-final/clang-driven_motion_setup-after.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "linux/preprocess-final/clang-driven_motion_setup-before.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "linux/preprocess-final/clang-generational_handle-after.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "linux/preprocess-final/clang-generational_handle-before.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "linux/preprocess-final/clang-navigation_identifier-after.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "linux/preprocess-final/clang-navigation_identifier-before.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "linux/preprocess-final/clang-navigation_identity_values-after.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "linux/preprocess-final/clang-navigation_identity_values-before.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "linux/preprocess-final/clang-navigation_link_physics-after.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "linux/preprocess-final/clang-navigation_link_physics-before.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "linux/preprocess-final/clang-navigation_reservation_execution-after.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "linux/preprocess-final/clang-navigation_reservation_execution-before.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "linux/preprocess-final/clang-planar_orientation-after.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "linux/preprocess-final/clang-planar_orientation-before.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "linux/preprocess-final/clang-retained_memory_budget-after.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "linux/preprocess-final/clang-retained_memory_budget-before.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "linux/preprocess-final/clang-route_preferences_setup-after.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "linux/preprocess-final/clang-route_preferences_setup-before.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "linux/preprocess-final/clang-shared_budget_allocator-after.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "linux/preprocess-final/clang-shared_budget_allocator-before.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "linux/preprocess-final/clang-smoothing_setup-after.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "linux/preprocess-final/clang-smoothing_setup-before.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "linux/preprocess-final/driven_motion_setup.cpp": {
+      "bytes": 52,
+      "sha256": "ce555ce321961bbb843836ec6e247bd602d196af91f882836e30fe153a06b238"
+    },
+    "linux/preprocess-final/gcc-avoidance_motion-after.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "linux/preprocess-final/gcc-avoidance_motion-before.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "linux/preprocess-final/gcc-driven_motion_setup-after.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "linux/preprocess-final/gcc-driven_motion_setup-before.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "linux/preprocess-final/gcc-generational_handle-after.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "linux/preprocess-final/gcc-generational_handle-before.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "linux/preprocess-final/gcc-navigation_identifier-after.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "linux/preprocess-final/gcc-navigation_identifier-before.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "linux/preprocess-final/gcc-navigation_identity_values-after.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "linux/preprocess-final/gcc-navigation_identity_values-before.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "linux/preprocess-final/gcc-navigation_link_physics-after.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "linux/preprocess-final/gcc-navigation_link_physics-before.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "linux/preprocess-final/gcc-navigation_reservation_execution-after.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "linux/preprocess-final/gcc-navigation_reservation_execution-before.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "linux/preprocess-final/gcc-planar_orientation-after.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "linux/preprocess-final/gcc-planar_orientation-before.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "linux/preprocess-final/gcc-retained_memory_budget-after.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "linux/preprocess-final/gcc-retained_memory_budget-before.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "linux/preprocess-final/gcc-route_preferences_setup-after.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "linux/preprocess-final/gcc-route_preferences_setup-before.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "linux/preprocess-final/gcc-shared_budget_allocator-after.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "linux/preprocess-final/gcc-shared_budget_allocator-before.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "linux/preprocess-final/gcc-smoothing_setup-after.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "linux/preprocess-final/gcc-smoothing_setup-before.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "linux/preprocess-final/generational_handle.cpp": {
+      "bytes": 59,
+      "sha256": "c2f99ce2631cad001794fd47e5d652b3ba9b9292405c0462e1a5f8677b93228c"
+    },
+    "linux/preprocess-final/navigation_identifier.cpp": {
+      "bytes": 61,
+      "sha256": "efb407fcbd0f286dcf20c6234dbec4fd256da0135e6fe4532fc2780ff75268bb"
+    },
+    "linux/preprocess-final/navigation_identity_values.cpp": {
+      "bytes": 66,
+      "sha256": "aebe26e7af17955cb02f680e295408d329524c9f2520ab60aa36c2a72f6847ce"
+    },
+    "linux/preprocess-final/navigation_link_physics.cpp": {
+      "bytes": 62,
+      "sha256": "ebf734ba065ebcf9d476e164d4764dd60f17dc48796177c82c4d0600462ebe81"
+    },
+    "linux/preprocess-final/navigation_reservation_execution.cpp": {
+      "bytes": 64,
+      "sha256": "23a6f6e8a569576fdb7670940e3de3c25161e32d2194c3bdb851883f2fd99593"
+    },
+    "linux/preprocess-final/planar_orientation.cpp": {
+      "bytes": 58,
+      "sha256": "b41deda3f514c9993ab7472e4686b17411a30b88f14fbe32da82a6bf6809500c"
+    },
+    "linux/preprocess-final/retained_memory_budget.cpp": {
+      "bytes": 69,
+      "sha256": "c1be465bf9420a0db2c674384abe41fab7f77026ae0816c71a562bb629529da5"
+    },
+    "linux/preprocess-final/route_preferences_setup.cpp": {
+      "bytes": 62,
+      "sha256": "57bd215bda06dd7a25c39d9ff6e1953b7c316dba51f18b35be2e70688313b3ce"
+    },
+    "linux/preprocess-final/shared_budget_allocator.cpp": {
+      "bytes": 70,
+      "sha256": "3c3e35f1109685cd8f69054316c7fa949b2f97e81d3adfa613c47d6d4bf37504"
+    },
+    "linux/preprocess-final/smoothing_setup.cpp": {
+      "bytes": 54,
+      "sha256": "75b92d45a6f270c6e800ed8adc89c83beb9279d1f4ca6a7c25db00010db82d32"
+    },
+    "linux/public-header-docs.json": {
+      "bytes": 313,
+      "sha256": "f3168c157bfa656714b59d8ba526a9d6a25de5a06a46845a523a150c8f768a84"
+    },
+    "linux/public-header-docs.log": {
+      "bytes": 85,
+      "sha256": "a1704a72f71b570312db0f07a53ed12ef1c5ba96c2f1432e59743caae11d2a83"
+    },
+    "linux/receipt.json": {
+      "bytes": 31624,
+      "sha256": "de79dc66b350707e90f628a1be7eab4da2d7ec1dbd47ecad0201547759b54d64"
+    },
+    "linux/source.json": {
+      "bytes": 3209,
+      "sha256": "d23036d90046590bab69c278f382093f9780eebada72d83c796e4f1231f97f6f"
+    },
+    "documented/native/include/rgn/engine/agents/navigation_reservation_execution.h": {
+      "bytes": 338,
+      "sha256": "d3457e75fa1d59e86b1845f4a4ac6315e5945dd4f03d4b97e3714639cf12d37a"
+    },
+    "documented/native/include/rgn/engine/configuration/navigation_link_physics.h": {
+      "bytes": 322,
+      "sha256": "0e011b4b207a48782b9beb2ff7036815c84d2553ee86b0b64b31593d4459766b"
+    },
+    "documented/native/include/rgn/engine/configuration/route_preferences_setup.h": {
+      "bytes": 1413,
+      "sha256": "1ed6db339bfda267b24e0a1d6a41daf16636d78e0e10efbd9b71bfba4d4c66be"
+    },
+    "documented/native/include/rgn/engine/configuration/smoothing_setup.h": {
+      "bytes": 2515,
+      "sha256": "7929da70888af23e6f75fe25ca5d8d7698c7fd6d3f76ace5cc7c204fd3a32ef3"
+    },
+    "documented/native/include/rgn/motion/avoidance/avoidance_motion.h": {
+      "bytes": 2319,
+      "sha256": "c4b887d7c3d96d349053c173b369834468740f76ff1608222f02a0fca75d951e"
+    },
+    "documented/native/include/rgn/motion/control/driven_motion_setup.h": {
+      "bytes": 4256,
+      "sha256": "c6ce698d710f85f63419ca79c40dc07788e9ce8362994751903decabd85db8a4"
+    },
+    "documented/native/include/rgn/navigation/foundation/generational_handle.h": {
+      "bytes": 340,
+      "sha256": "a0d5346cef6d927e053d00d5192321a35e85c45266ccc379e1f8a40e6569b28c"
+    },
+    "documented/native/include/rgn/navigation/foundation/navigation_identifier.h": {
+      "bytes": 358,
+      "sha256": "831a88404080092bc93f607785bb48abc12e2f29e77dff3a51f2172d8b9d53a7"
+    },
+    "documented/native/include/rgn/navigation/foundation/navigation_identity_values.h": {
+      "bytes": 1003,
+      "sha256": "aed7498ebcc2044d717ad4ee8ef7540f390d23a787a680e557411483b5b29701"
+    },
+    "documented/native/include/rgn/navigation/foundation/planar_orientation.h": {
+      "bytes": 900,
+      "sha256": "04f6a19a8782684d38dc6d56bfd23ef6b01082f2967823a0267f0db90ec5630e"
+    },
+    "documented/native/include/rgn/navigation/foundation/memory/retained_memory_budget.h": {
+      "bytes": 336,
+      "sha256": "5dbdffc6985fe2a99061f8ec3f8484b4cf40178ed882f1f7818ad1fba821f695"
+    },
+    "documented/native/include/rgn/navigation/foundation/memory/shared_budget_allocator.h": {
+      "bytes": 367,
+      "sha256": "d486bb58d5c5b362cff87bd6cbd062c87e3d8d1c41b3281d40c1f837a168c651"
+    },
+    "producers/commit_public_header_contracts.py": {
+      "bytes": 6575,
+      "sha256": "e39bb1eb095ec8ada718c24c45d5555d01290e672d1d5dcd289b6572893cfaa2"
+    },
+    "producers/qualify_public_header_contracts.py": {
+      "bytes": 3343,
+      "sha256": "7d04c4e1f5ad9a3d1a26ae4e53309d5b3b95777e897193d5616461953ca9c822"
+    },
+    "producers/qualify_public_header_contracts_final.py": {
+      "bytes": 1013,
+      "sha256": "c6c3cf776bdb94ae6a1bbdc75a07616b616b20106c6dd37533dbdca5f645bee6"
+    },
+    "producers/report_public_header_contracts.py": {
+      "bytes": 5071,
+      "sha256": "99b014f25f6f1beb0cb04329f3bf1e45a3e8ddbc7da0d57d162f00875118ede7"
+    },
+    "original-red/global-docs.log": {
+      "bytes": 759,
+      "sha256": "6caf687ccc69a35ea3d96ab188abf7083e62c9e20f6cc6904739aaa22831915f"
+    },
+    "original-red/receipt.json": {
+      "bytes": 1645,
+      "sha256": "cf26a52a886246942a7069aef224e7e778c0f6e51583cca193f0798f838506df"
+    }
+  }
+}

@@ -7,6 +7,10 @@
 #include <utility>
 
 namespace rgn {
+/// Value-owned configuration for the shared driven-motion implementation.
+/// Action prediction retains the supplied callable; it must satisfy the stateless,
+/// concurrent-preview contract of NavigationDrivenSettings. Parking is an explicit
+/// host promise to hold the settled body, not an inferred lack of movement commands.
 class DrivenSetup final {
 public:
     DrivenSetup& actions(NavigationDrivenActionPredictor value) {
@@ -49,6 +53,8 @@ public:
 private:
     NavigationDrivenSettings value_;
 };
+/// Applies a synchronous optional setup callback and returns its owned settings value.
+/// The callback is not retained; settings retain only the configured prediction callable.
 [[nodiscard]] inline NavigationDrivenSettings
 drivenSettings(const std::function<void(DrivenSetup&)>& configure) {
     DrivenSetup setup;
@@ -56,6 +62,9 @@ drivenSettings(const std::function<void(DrivenSetup&)>& configure) {
         configure(setup);
     return setup.settings();
 }
+/// Configures and delegates one step to the shared driveMovement contract.
+/// Model/terrain refusal preserves controller progress; the caller checks neighbours
+/// and reservations before applying the returned physical state.
 [[nodiscard]] inline NavigationDrivenMovement
 driveMovement(MovementController& controller,
               const INavigationMotionModel& model,
@@ -64,6 +73,9 @@ driveMovement(MovementController& controller,
               const std::function<void(DrivenSetup&)>& configure) {
     return driveMovement(controller, model, drivenSettings(configure), observed, dt);
 }
+/// Configures and delegates an isolated forecast to the shared schedule builder.
+/// The builder publishes no partial schedule on failure and requires explicit parking
+/// for a stationary terminal hold; this wrapper does not move the live body.
 [[nodiscard]] inline NavigationDrivenSchedule
 buildDrivenSchedule(const MovementController& controller,
                     const INavigationMotionModel& model,
@@ -72,6 +84,9 @@ buildDrivenSchedule(const MovementController& controller,
                     const std::function<void(DrivenSetup&)>& configure) {
     return buildDrivenSchedule(controller, model, drivenSettings(configure), observed, schedule);
 }
+/// Configures and delegates a reserved physical step to the shared executor.
+/// The owning execution contract controls reservation checks and atomic progress;
+/// this wrapper neither retimes the schedule nor bypasses collision admission.
 [[nodiscard]] inline NavigationReservedDrivenMovement
 executeReservedDrivenMovement(MovementController& controller,
                               const INavigationMotionModel& model,

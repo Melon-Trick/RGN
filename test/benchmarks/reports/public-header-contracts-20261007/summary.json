@@ -1,0 +1,1347 @@
+{
+  "base_commit": "0b8f874c7882e72927ec325529c12de4b3f715a8",
+  "files": {
+    "native/include/rgn/engine/agents/navigation_reservation_execution.h": {
+      "before_sha256": "f930ec12263e2fbeecddbb50ea2e59fb7d309387423a9436d5131f05c4a971d0",
+      "after_sha256": "d3457e75fa1d59e86b1845f4a4ac6315e5945dd4f03d4b97e3714639cf12d37a"
+    },
+    "native/include/rgn/engine/configuration/navigation_link_physics.h": {
+      "before_sha256": "12e1b4fa19f5d0ebbd26a54439099b7508000ac4d9595b536787cfa74ebb816e",
+      "after_sha256": "0e011b4b207a48782b9beb2ff7036815c84d2553ee86b0b64b31593d4459766b"
+    },
+    "native/include/rgn/engine/configuration/route_preferences_setup.h": {
+      "before_sha256": "c02318d16948616133e1a04c11d4e7ca6290ffc925c6c44fd898e7e7968836a3",
+      "after_sha256": "1ed6db339bfda267b24e0a1d6a41daf16636d78e0e10efbd9b71bfba4d4c66be"
+    },
+    "native/include/rgn/engine/configuration/smoothing_setup.h": {
+      "before_sha256": "e53870f0843ae29f4894f94a6adef2dde320a296562daa959b187c4ab4437867",
+      "after_sha256": "7929da70888af23e6f75fe25ca5d8d7698c7fd6d3f76ace5cc7c204fd3a32ef3"
+    },
+    "native/include/rgn/motion/avoidance/avoidance_motion.h": {
+      "before_sha256": "e97383185f4491e3dcbf7bc0d85c675f61e6e1f46462bab9c9db5742b2fc44cf",
+      "after_sha256": "c4b887d7c3d96d349053c173b369834468740f76ff1608222f02a0fca75d951e"
+    },
+    "native/include/rgn/motion/control/driven_motion_setup.h": {
+      "before_sha256": "11e690e39e1515796b5e97800773bf8d8e4296f549db43c079719fce5c57cd56",
+      "after_sha256": "c6ce698d710f85f63419ca79c40dc07788e9ce8362994751903decabd85db8a4"
+    },
+    "native/include/rgn/navigation/foundation/generational_handle.h": {
+      "before_sha256": "023760c42712a4f339b2d0102171d7c6e599063085b7db9e594d99690e50a600",
+      "after_sha256": "a0d5346cef6d927e053d00d5192321a35e85c45266ccc379e1f8a40e6569b28c"
+    },
+    "native/include/rgn/navigation/foundation/navigation_identifier.h": {
+      "before_sha256": "6230da277b91f254d31ef6167047398d4d0f304ee83f1cb9541320cad1896328",
+      "after_sha256": "831a88404080092bc93f607785bb48abc12e2f29e77dff3a51f2172d8b9d53a7"
+    },
+    "native/include/rgn/navigation/foundation/navigation_identity_values.h": {
+      "before_sha256": "6ab952d8ccdcaac53ec006b311be9cb3efcee6a3269815267362d5d3e3a2a934",
+      "after_sha256": "aed7498ebcc2044d717ad4ee8ef7540f390d23a787a680e557411483b5b29701"
+    },
+    "native/include/rgn/navigation/foundation/planar_orientation.h": {
+      "before_sha256": "34e396f9ffbc9392933fe0b3e4bb6c1c5ff965a8aed7ec41792214e7adbeb6b9",
+      "after_sha256": "04f6a19a8782684d38dc6d56bfd23ef6b01082f2967823a0267f0db90ec5630e"
+    },
+    "native/include/rgn/navigation/foundation/memory/retained_memory_budget.h": {
+      "before_sha256": "d9a4c609aa2ac590b9b748a1305a42d5d6feca76b135dbbcbd8f5fa4bf44c611",
+      "after_sha256": "5dbdffc6985fe2a99061f8ec3f8484b4cf40178ed882f1f7818ad1fba821f695"
+    },
+    "native/include/rgn/navigation/foundation/memory/shared_budget_allocator.h": {
+      "before_sha256": "23cd9061ffb7cff73a2ebe01b965ee6a985ac653249cd708db430997ffbe59c6",
+      "after_sha256": "d486bb58d5c5b362cff87bd6cbd062c87e3d8d1c41b3281d40c1f837a168c651"
+    }
+  },
+  "windows": {
+    "passed": true,
+    "files": 12,
+    "rows": [
+      {
+        "compiler": "windows-gcc",
+        "name": "native/include/rgn/engine/agents/navigation_reservation_execution.h",
+        "commands": [
+          [
+            "C:/Program Files/JetBrains/CLion 2025.3/bin/mingw/bin/g++.exe",
+            "-std=c++20",
+            "-E",
+            "-P",
+            "-dD",
+            "-Werror",
+            "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\public-header-contracts-20261007\\original",
+            "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\native\\include",
+            "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\native\\internal",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\public-header-contracts-20261007\\preprocess-final\\navigation_reservation_execution.cpp"
+          ],
+          [
+            "C:/Program Files/JetBrains/CLion 2025.3/bin/mingw/bin/g++.exe",
+            "-std=c++20",
+            "-E",
+            "-P",
+            "-dD",
+            "-Werror",
+            "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\native\\include",
+            "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\native\\include",
+            "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\native\\internal",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\public-header-contracts-20261007\\preprocess-final\\navigation_reservation_execution.cpp"
+          ]
+        ],
+        "token_stream_with_definitions_identical": true,
+        "preprocessed_sha256": "6faaf964e5387ca7cd03f05730a6284102733c25c26911efe7f544bd9ea8421f",
+        "bytes": 3121535
+      },
+      {
+        "compiler": "windows-gcc",
+        "name": "native/include/rgn/engine/configuration/navigation_link_physics.h",
+        "commands": [
+          [
+            "C:/Program Files/JetBrains/CLion 2025.3/bin/mingw/bin/g++.exe",
+            "-std=c++20",
+            "-E",
+            "-P",
+            "-dD",
+            "-Werror",
+            "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\public-header-contracts-20261007\\original",
+            "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\native\\include",
+            "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\native\\internal",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\public-header-contracts-20261007\\preprocess-final\\navigation_link_physics.cpp"
+          ],
+          [
+            "C:/Program Files/JetBrains/CLion 2025.3/bin/mingw/bin/g++.exe",
+            "-std=c++20",
+            "-E",
+            "-P",
+            "-dD",
+            "-Werror",
+            "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\native\\include",
+            "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\native\\include",
+            "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\native\\internal",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\public-header-contracts-20261007\\preprocess-final\\navigation_link_physics.cpp"
+          ]
+        ],
+        "token_stream_with_definitions_identical": true,
+        "preprocessed_sha256": "b413f24fabd0ac511435b31c22da4408c14ed197c1f6d600ed09f6d9d5dd8a44",
+        "bytes": 2973303
+      },
+      {
+        "compiler": "windows-gcc",
+        "name": "native/include/rgn/engine/configuration/route_preferences_setup.h",
+        "commands": [
+          [
+            "C:/Program Files/JetBrains/CLion 2025.3/bin/mingw/bin/g++.exe",
+            "-std=c++20",
+            "-E",
+            "-P",
+            "-dD",
+            "-Werror",
+            "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\public-header-contracts-20261007\\original",
+            "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\native\\include",
+            "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\native\\internal",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\public-header-contracts-20261007\\preprocess-final\\route_preferences_setup.cpp"
+          ],
+          [
+            "C:/Program Files/JetBrains/CLion 2025.3/bin/mingw/bin/g++.exe",
+            "-std=c++20",
+            "-E",
+            "-P",
+            "-dD",
+            "-Werror",
+            "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\native\\include",
+            "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\native\\include",
+            "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\native\\internal",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\public-header-contracts-20261007\\preprocess-final\\route_preferences_setup.cpp"
+          ]
+        ],
+        "token_stream_with_definitions_identical": true,
+        "preprocessed_sha256": "192ea06decd2ad013f9ab4b59b0312a04c1243089a95b243bd5d83a80ca2911f",
+        "bytes": 2731087
+      },
+      {
+        "compiler": "windows-gcc",
+        "name": "native/include/rgn/engine/configuration/smoothing_setup.h",
+        "commands": [
+          [
+            "C:/Program Files/JetBrains/CLion 2025.3/bin/mingw/bin/g++.exe",
+            "-std=c++20",
+            "-E",
+            "-P",
+            "-dD",
+            "-Werror",
+            "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\public-header-contracts-20261007\\original",
+            "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\native\\include",
+            "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\native\\internal",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\public-header-contracts-20261007\\preprocess-final\\smoothing_setup.cpp"
+          ],
+          [
+            "C:/Program Files/JetBrains/CLion 2025.3/bin/mingw/bin/g++.exe",
+            "-std=c++20",
+            "-E",
+            "-P",
+            "-dD",
+            "-Werror",
+            "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\native\\include",
+            "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\native\\include",
+            "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\native\\internal",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\public-header-contracts-20261007\\preprocess-final\\smoothing_setup.cpp"
+          ]
+        ],
+        "token_stream_with_definitions_identical": true,
+        "preprocessed_sha256": "b7fc8bfe2da3d2e41cd3bc72a24502ed59bcaf9765a343d931583551cb5361e5",
+        "bytes": 2316492
+      },
+      {
+        "compiler": "windows-gcc",
+        "name": "native/include/rgn/motion/avoidance/avoidance_motion.h",
+        "commands": [
+          [
+            "C:/Program Files/JetBrains/CLion 2025.3/bin/mingw/bin/g++.exe",
+            "-std=c++20",
+            "-E",
+            "-P",
+            "-dD",
+            "-Werror",
+            "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\public-header-contracts-20261007\\original",
+            "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\native\\include",
+            "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\native\\internal",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\public-header-contracts-20261007\\preprocess-final\\avoidance_motion.cpp"
+          ],
+          [
+            "C:/Program Files/JetBrains/CLion 2025.3/bin/mingw/bin/g++.exe",
+            "-std=c++20",
+            "-E",
+            "-P",
+            "-dD",
+            "-Werror",
+            "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\native\\include",
+            "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\native\\include",
+            "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\native\\internal",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\public-header-contracts-20261007\\preprocess-final\\avoidance_motion.cpp"
+          ]
+        ],
+        "token_stream_with_definitions_identical": true,
+        "preprocessed_sha256": "6d42d0cf1279d3656dfd017c25914ecee5ece33b6702c800e2888b8fae7d38f9",
+        "bytes": 3002245
+      },
+      {
+        "compiler": "windows-gcc",
+        "name": "native/include/rgn/motion/control/driven_motion_setup.h",
+        "commands": [
+          [
+            "C:/Program Files/JetBrains/CLion 2025.3/bin/mingw/bin/g++.exe",
+            "-std=c++20",
+            "-E",
+            "-P",
+            "-dD",
+            "-Werror",
+            "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\public-header-contracts-20261007\\original",
+            "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\native\\include",
+            "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\native\\internal",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\public-header-contracts-20261007\\preprocess-final\\driven_motion_setup.cpp"
+          ],
+          [
+            "C:/Program Files/JetBrains/CLion 2025.3/bin/mingw/bin/g++.exe",
+            "-std=c++20",
+            "-E",
+            "-P",
+            "-dD",
+            "-Werror",
+            "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\native\\include",
+            "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\native\\include",
+            "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\native\\internal",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\public-header-contracts-20261007\\preprocess-final\\driven_motion_setup.cpp"
+          ]
+        ],
+        "token_stream_with_definitions_identical": true,
+        "preprocessed_sha256": "c6bb003020be316ba7f1ed10d4dca21c0b862e31030496d686f0a7abafd78e7a",
+        "bytes": 3145344
+      },
+      {
+        "compiler": "windows-gcc",
+        "name": "native/include/rgn/navigation/foundation/generational_handle.h",
+        "commands": [
+          [
+            "C:/Program Files/JetBrains/CLion 2025.3/bin/mingw/bin/g++.exe",
+            "-std=c++20",
+            "-E",
+            "-P",
+            "-dD",
+            "-Werror",
+            "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\public-header-contracts-20261007\\original",
+            "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\native\\include",
+            "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\native\\internal",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\public-header-contracts-20261007\\preprocess-final\\generational_handle.cpp"
+          ],
+          [
+            "C:/Program Files/JetBrains/CLion 2025.3/bin/mingw/bin/g++.exe",
+            "-std=c++20",
+            "-E",
+            "-P",
+            "-dD",
+            "-Werror",
+            "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\native\\include",
+            "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\native\\include",
+            "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\native\\internal",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\public-header-contracts-20261007\\preprocess-final\\generational_handle.cpp"
+          ]
+        ],
+        "token_stream_with_definitions_identical": true,
+        "preprocessed_sha256": "5020ae0eefd6759e60f83e4b0b3137bd2d80742531b88b9d59dbc17f83dcc958",
+        "bytes": 113006
+      },
+      {
+        "compiler": "windows-gcc",
+        "name": "native/include/rgn/navigation/foundation/navigation_identifier.h",
+        "commands": [
+          [
+            "C:/Program Files/JetBrains/CLion 2025.3/bin/mingw/bin/g++.exe",
+            "-std=c++20",
+            "-E",
+            "-P",
+            "-dD",
+            "-Werror",
+            "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\public-header-contracts-20261007\\original",
+            "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\native\\include",
+            "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\native\\internal",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\public-header-contracts-20261007\\preprocess-final\\navigation_identifier.cpp"
+          ],
+          [
+            "C:/Program Files/JetBrains/CLion 2025.3/bin/mingw/bin/g++.exe",
+            "-std=c++20",
+            "-E",
+            "-P",
+            "-dD",
+            "-Werror",
+            "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\native\\include",
+            "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\native\\include",
+            "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\native\\internal",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\public-header-contracts-20261007\\preprocess-final\\navigation_identifier.cpp"
+          ]
+        ],
+        "token_stream_with_definitions_identical": true,
+        "preprocessed_sha256": "15a0966a0056a08f8fffc30be7697033c4a111a84323417e198dcce0f958536b",
+        "bytes": 1477435
+      },
+      {
+        "compiler": "windows-gcc",
+        "name": "native/include/rgn/navigation/foundation/navigation_identity_values.h",
+        "commands": [
+          [
+            "C:/Program Files/JetBrains/CLion 2025.3/bin/mingw/bin/g++.exe",
+            "-std=c++20",
+            "-E",
+            "-P",
+            "-dD",
+            "-Werror",
+            "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\public-header-contracts-20261007\\original",
+            "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\native\\include",
+            "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\native\\internal",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\public-header-contracts-20261007\\preprocess-final\\navigation_identity_values.cpp"
+          ],
+          [
+            "C:/Program Files/JetBrains/CLion 2025.3/bin/mingw/bin/g++.exe",
+            "-std=c++20",
+            "-E",
+            "-P",
+            "-dD",
+            "-Werror",
+            "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\native\\include",
+            "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\native\\include",
+            "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\native\\internal",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\public-header-contracts-20261007\\preprocess-final\\navigation_identity_values.cpp"
+          ]
+        ],
+        "token_stream_with_definitions_identical": true,
+        "preprocessed_sha256": "3db8c5f400457f80af9a74bb940a128be92179813c04171338d432557c821b1c",
+        "bytes": 42276
+      },
+      {
+        "compiler": "windows-gcc",
+        "name": "native/include/rgn/navigation/foundation/planar_orientation.h",
+        "commands": [
+          [
+            "C:/Program Files/JetBrains/CLion 2025.3/bin/mingw/bin/g++.exe",
+            "-std=c++20",
+            "-E",
+            "-P",
+            "-dD",
+            "-Werror",
+            "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\public-header-contracts-20261007\\original",
+            "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\native\\include",
+            "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\native\\internal",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\public-header-contracts-20261007\\preprocess-final\\planar_orientation.cpp"
+          ],
+          [
+            "C:/Program Files/JetBrains/CLion 2025.3/bin/mingw/bin/g++.exe",
+            "-std=c++20",
+            "-E",
+            "-P",
+            "-dD",
+            "-Werror",
+            "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\native\\include",
+            "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\native\\include",
+            "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\native\\internal",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\public-header-contracts-20261007\\preprocess-final\\planar_orientation.cpp"
+          ]
+        ],
+        "token_stream_with_definitions_identical": true,
+        "preprocessed_sha256": "5a3aa60bad35e075afe14cb96eccbb4e7b61fda7c7b81277286862c3fc66903d",
+        "bytes": 1318691
+      },
+      {
+        "compiler": "windows-gcc",
+        "name": "native/include/rgn/navigation/foundation/memory/retained_memory_budget.h",
+        "commands": [
+          [
+            "C:/Program Files/JetBrains/CLion 2025.3/bin/mingw/bin/g++.exe",
+            "-std=c++20",
+            "-E",
+            "-P",
+            "-dD",
+            "-Werror",
+            "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\public-header-contracts-20261007\\original",
+            "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\native\\include",
+            "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\native\\internal",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\public-header-contracts-20261007\\preprocess-final\\retained_memory_budget.cpp"
+          ],
+          [
+            "C:/Program Files/JetBrains/CLion 2025.3/bin/mingw/bin/g++.exe",
+            "-std=c++20",
+            "-E",
+            "-P",
+            "-dD",
+            "-Werror",
+            "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\native\\include",
+            "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\native\\include",
+            "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\native\\internal",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\public-header-contracts-20261007\\preprocess-final\\retained_memory_budget.cpp"
+          ]
+        ],
+        "token_stream_with_definitions_identical": true,
+        "preprocessed_sha256": "02dccc31ed56f44562bf2422582a1e91d22b3b51733ae9939f150931e210f363",
+        "bytes": 1498865
+      },
+      {
+        "compiler": "windows-gcc",
+        "name": "native/include/rgn/navigation/foundation/memory/shared_budget_allocator.h",
+        "commands": [
+          [
+            "C:/Program Files/JetBrains/CLion 2025.3/bin/mingw/bin/g++.exe",
+            "-std=c++20",
+            "-E",
+            "-P",
+            "-dD",
+            "-Werror",
+            "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\public-header-contracts-20261007\\original",
+            "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\native\\include",
+            "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\native\\internal",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\public-header-contracts-20261007\\preprocess-final\\shared_budget_allocator.cpp"
+          ],
+          [
+            "C:/Program Files/JetBrains/CLion 2025.3/bin/mingw/bin/g++.exe",
+            "-std=c++20",
+            "-E",
+            "-P",
+            "-dD",
+            "-Werror",
+            "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\native\\include",
+            "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\native\\include",
+            "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\native\\internal",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\public-header-contracts-20261007\\preprocess-final\\shared_budget_allocator.cpp"
+          ]
+        ],
+        "token_stream_with_definitions_identical": true,
+        "preprocessed_sha256": "1818ef7f7af816afdcc6759bd30d9c5b5dcf247cf380548564906299b896f521",
+        "bytes": 1922631
+      }
+    ],
+    "SOURCE_DATE_EPOCH": 0,
+    "includes_and_macro_definitions_preserved": true
+  },
+  "linux": {
+    "passed": true,
+    "files": 12,
+    "rows": [
+      {
+        "compiler": "clang",
+        "name": "native/include/rgn/engine/agents/navigation_reservation_execution.h",
+        "commands": [
+          [
+            "clang++-22",
+            "-std=c++20",
+            "-E",
+            "-P",
+            "-dD",
+            "-Werror",
+            "-I/tmp/rgn-public-header-contracts-20261007/original",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+            "/tmp/rgn-public-header-contracts-20261007/preprocess-final/navigation_reservation_execution.cpp"
+          ],
+          [
+            "clang++-22",
+            "-std=c++20",
+            "-E",
+            "-P",
+            "-dD",
+            "-Werror",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+            "/tmp/rgn-public-header-contracts-20261007/preprocess-final/navigation_reservation_execution.cpp"
+          ]
+        ],
+        "token_stream_with_definitions_identical": true,
+        "preprocessed_sha256": "cc00d81413b11960300b4b9dc99801ea2bd1e88b09897e46880ff1a1cb2a08f9",
+        "bytes": 3185056
+      },
+      {
+        "compiler": "clang",
+        "name": "native/include/rgn/engine/configuration/navigation_link_physics.h",
+        "commands": [
+          [
+            "clang++-22",
+            "-std=c++20",
+            "-E",
+            "-P",
+            "-dD",
+            "-Werror",
+            "-I/tmp/rgn-public-header-contracts-20261007/original",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+            "/tmp/rgn-public-header-contracts-20261007/preprocess-final/navigation_link_physics.cpp"
+          ],
+          [
+            "clang++-22",
+            "-std=c++20",
+            "-E",
+            "-P",
+            "-dD",
+            "-Werror",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+            "/tmp/rgn-public-header-contracts-20261007/preprocess-final/navigation_link_physics.cpp"
+          ]
+        ],
+        "token_stream_with_definitions_identical": true,
+        "preprocessed_sha256": "2f21f1013bbaaea64b6f517feb97ed248440068bd1bdb7614b9e6ce6b478f233",
+        "bytes": 3039373
+      },
+      {
+        "compiler": "clang",
+        "name": "native/include/rgn/engine/configuration/route_preferences_setup.h",
+        "commands": [
+          [
+            "clang++-22",
+            "-std=c++20",
+            "-E",
+            "-P",
+            "-dD",
+            "-Werror",
+            "-I/tmp/rgn-public-header-contracts-20261007/original",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+            "/tmp/rgn-public-header-contracts-20261007/preprocess-final/route_preferences_setup.cpp"
+          ],
+          [
+            "clang++-22",
+            "-std=c++20",
+            "-E",
+            "-P",
+            "-dD",
+            "-Werror",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+            "/tmp/rgn-public-header-contracts-20261007/preprocess-final/route_preferences_setup.cpp"
+          ]
+        ],
+        "token_stream_with_definitions_identical": true,
+        "preprocessed_sha256": "f3288f3f539dd522df400725b14cf8d3f0a0176e37bf5c5cd763bb166c44ea72",
+        "bytes": 2802696
+      },
+      {
+        "compiler": "clang",
+        "name": "native/include/rgn/engine/configuration/smoothing_setup.h",
+        "commands": [
+          [
+            "clang++-22",
+            "-std=c++20",
+            "-E",
+            "-P",
+            "-dD",
+            "-Werror",
+            "-I/tmp/rgn-public-header-contracts-20261007/original",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+            "/tmp/rgn-public-header-contracts-20261007/preprocess-final/smoothing_setup.cpp"
+          ],
+          [
+            "clang++-22",
+            "-std=c++20",
+            "-E",
+            "-P",
+            "-dD",
+            "-Werror",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+            "/tmp/rgn-public-header-contracts-20261007/preprocess-final/smoothing_setup.cpp"
+          ]
+        ],
+        "token_stream_with_definitions_identical": true,
+        "preprocessed_sha256": "5bdf95a5606be92a42048bc9fbfa280cf3500db0ab5df12a7a45b5d8ca365381",
+        "bytes": 2393150
+      },
+      {
+        "compiler": "clang",
+        "name": "native/include/rgn/motion/avoidance/avoidance_motion.h",
+        "commands": [
+          [
+            "clang++-22",
+            "-std=c++20",
+            "-E",
+            "-P",
+            "-dD",
+            "-Werror",
+            "-I/tmp/rgn-public-header-contracts-20261007/original",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+            "/tmp/rgn-public-header-contracts-20261007/preprocess-final/avoidance_motion.cpp"
+          ],
+          [
+            "clang++-22",
+            "-std=c++20",
+            "-E",
+            "-P",
+            "-dD",
+            "-Werror",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+            "/tmp/rgn-public-header-contracts-20261007/preprocess-final/avoidance_motion.cpp"
+          ]
+        ],
+        "token_stream_with_definitions_identical": true,
+        "preprocessed_sha256": "aeb86ab7f1559850ae8fbebd33e6e25903ed1176070dd5c7ffc15d31df6a9fc2",
+        "bytes": 3067543
+      },
+      {
+        "compiler": "clang",
+        "name": "native/include/rgn/motion/control/driven_motion_setup.h",
+        "commands": [
+          [
+            "clang++-22",
+            "-std=c++20",
+            "-E",
+            "-P",
+            "-dD",
+            "-Werror",
+            "-I/tmp/rgn-public-header-contracts-20261007/original",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+            "/tmp/rgn-public-header-contracts-20261007/preprocess-final/driven_motion_setup.cpp"
+          ],
+          [
+            "clang++-22",
+            "-std=c++20",
+            "-E",
+            "-P",
+            "-dD",
+            "-Werror",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+            "/tmp/rgn-public-header-contracts-20261007/preprocess-final/driven_motion_setup.cpp"
+          ]
+        ],
+        "token_stream_with_definitions_identical": true,
+        "preprocessed_sha256": "f4da3e712f579893d4ddbbe98087836c40f1daf73457942368d541ca0f4cf010",
+        "bytes": 3208254
+      },
+      {
+        "compiler": "clang",
+        "name": "native/include/rgn/navigation/foundation/generational_handle.h",
+        "commands": [
+          [
+            "clang++-22",
+            "-std=c++20",
+            "-E",
+            "-P",
+            "-dD",
+            "-Werror",
+            "-I/tmp/rgn-public-header-contracts-20261007/original",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+            "/tmp/rgn-public-header-contracts-20261007/preprocess-final/generational_handle.cpp"
+          ],
+          [
+            "clang++-22",
+            "-std=c++20",
+            "-E",
+            "-P",
+            "-dD",
+            "-Werror",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+            "/tmp/rgn-public-header-contracts-20261007/preprocess-final/generational_handle.cpp"
+          ]
+        ],
+        "token_stream_with_definitions_identical": true,
+        "preprocessed_sha256": "1be3d44c57e358a3163f947fa4b21180f2131f2bff67ac1af41abe1129ec46da",
+        "bytes": 106510
+      },
+      {
+        "compiler": "clang",
+        "name": "native/include/rgn/navigation/foundation/navigation_identifier.h",
+        "commands": [
+          [
+            "clang++-22",
+            "-std=c++20",
+            "-E",
+            "-P",
+            "-dD",
+            "-Werror",
+            "-I/tmp/rgn-public-header-contracts-20261007/original",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+            "/tmp/rgn-public-header-contracts-20261007/preprocess-final/navigation_identifier.cpp"
+          ],
+          [
+            "clang++-22",
+            "-std=c++20",
+            "-E",
+            "-P",
+            "-dD",
+            "-Werror",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+            "/tmp/rgn-public-header-contracts-20261007/preprocess-final/navigation_identifier.cpp"
+          ]
+        ],
+        "token_stream_with_definitions_identical": true,
+        "preprocessed_sha256": "d9596b656be37655975cd5383e73534307a22fcb2e18c8ec3ed83468287a39a6",
+        "bytes": 1396564
+      },
+      {
+        "compiler": "clang",
+        "name": "native/include/rgn/navigation/foundation/navigation_identity_values.h",
+        "commands": [
+          [
+            "clang++-22",
+            "-std=c++20",
+            "-E",
+            "-P",
+            "-dD",
+            "-Werror",
+            "-I/tmp/rgn-public-header-contracts-20261007/original",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+            "/tmp/rgn-public-header-contracts-20261007/preprocess-final/navigation_identity_values.cpp"
+          ],
+          [
+            "clang++-22",
+            "-std=c++20",
+            "-E",
+            "-P",
+            "-dD",
+            "-Werror",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+            "/tmp/rgn-public-header-contracts-20261007/preprocess-final/navigation_identity_values.cpp"
+          ]
+        ],
+        "token_stream_with_definitions_identical": true,
+        "preprocessed_sha256": "6487c57081d6d65cd7c8b9addc575328b8c630ebd3c16756b50df15350f5e539",
+        "bytes": 34710
+      },
+      {
+        "compiler": "clang",
+        "name": "native/include/rgn/navigation/foundation/planar_orientation.h",
+        "commands": [
+          [
+            "clang++-22",
+            "-std=c++20",
+            "-E",
+            "-P",
+            "-dD",
+            "-Werror",
+            "-I/tmp/rgn-public-header-contracts-20261007/original",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+            "/tmp/rgn-public-header-contracts-20261007/preprocess-final/planar_orientation.cpp"
+          ],
+          [
+            "clang++-22",
+            "-std=c++20",
+            "-E",
+            "-P",
+            "-dD",
+            "-Werror",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+            "/tmp/rgn-public-header-contracts-20261007/preprocess-final/planar_orientation.cpp"
+          ]
+        ],
+        "token_stream_with_definitions_identical": true,
+        "preprocessed_sha256": "7c5987d0f257d56288b2ff6aa97ae1dbc984a8a67d486e36c8c2366509a3ba9c",
+        "bytes": 1392009
+      },
+      {
+        "compiler": "clang",
+        "name": "native/include/rgn/navigation/foundation/memory/retained_memory_budget.h",
+        "commands": [
+          [
+            "clang++-22",
+            "-std=c++20",
+            "-E",
+            "-P",
+            "-dD",
+            "-Werror",
+            "-I/tmp/rgn-public-header-contracts-20261007/original",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+            "/tmp/rgn-public-header-contracts-20261007/preprocess-final/retained_memory_budget.cpp"
+          ],
+          [
+            "clang++-22",
+            "-std=c++20",
+            "-E",
+            "-P",
+            "-dD",
+            "-Werror",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+            "/tmp/rgn-public-header-contracts-20261007/preprocess-final/retained_memory_budget.cpp"
+          ]
+        ],
+        "token_stream_with_definitions_identical": true,
+        "preprocessed_sha256": "f4d16be36e0c9ce4a6dfaadb662ae9ad38fc3fa316a70266264230fd1b1b2df2",
+        "bytes": 1481657
+      },
+      {
+        "compiler": "clang",
+        "name": "native/include/rgn/navigation/foundation/memory/shared_budget_allocator.h",
+        "commands": [
+          [
+            "clang++-22",
+            "-std=c++20",
+            "-E",
+            "-P",
+            "-dD",
+            "-Werror",
+            "-I/tmp/rgn-public-header-contracts-20261007/original",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+            "/tmp/rgn-public-header-contracts-20261007/preprocess-final/shared_budget_allocator.cpp"
+          ],
+          [
+            "clang++-22",
+            "-std=c++20",
+            "-E",
+            "-P",
+            "-dD",
+            "-Werror",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+            "/tmp/rgn-public-header-contracts-20261007/preprocess-final/shared_budget_allocator.cpp"
+          ]
+        ],
+        "token_stream_with_definitions_identical": true,
+        "preprocessed_sha256": "d9b199ad9a52e446f820c4298c448159889a5be875d4ae4445bdddc7efe7a3c5",
+        "bytes": 1896449
+      },
+      {
+        "compiler": "gcc",
+        "name": "native/include/rgn/engine/agents/navigation_reservation_execution.h",
+        "commands": [
+          [
+            "g++",
+            "-std=c++20",
+            "-E",
+            "-P",
+            "-dD",
+            "-Werror",
+            "-I/tmp/rgn-public-header-contracts-20261007/original",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+            "/tmp/rgn-public-header-contracts-20261007/preprocess-final/navigation_reservation_execution.cpp"
+          ],
+          [
+            "g++",
+            "-std=c++20",
+            "-E",
+            "-P",
+            "-dD",
+            "-Werror",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+            "/tmp/rgn-public-header-contracts-20261007/preprocess-final/navigation_reservation_execution.cpp"
+          ]
+        ],
+        "token_stream_with_definitions_identical": true,
+        "preprocessed_sha256": "90301f7531f15f3cd1b39efa4a0097a5a118af1d19264469730d1d06c888ccdd",
+        "bytes": 3194441
+      },
+      {
+        "compiler": "gcc",
+        "name": "native/include/rgn/engine/configuration/navigation_link_physics.h",
+        "commands": [
+          [
+            "g++",
+            "-std=c++20",
+            "-E",
+            "-P",
+            "-dD",
+            "-Werror",
+            "-I/tmp/rgn-public-header-contracts-20261007/original",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+            "/tmp/rgn-public-header-contracts-20261007/preprocess-final/navigation_link_physics.cpp"
+          ],
+          [
+            "g++",
+            "-std=c++20",
+            "-E",
+            "-P",
+            "-dD",
+            "-Werror",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+            "/tmp/rgn-public-header-contracts-20261007/preprocess-final/navigation_link_physics.cpp"
+          ]
+        ],
+        "token_stream_with_definitions_identical": true,
+        "preprocessed_sha256": "cec5599ed7e6713f0d46d9f6fe165658f49e3f4178cf92bc1025c9f8b1797093",
+        "bytes": 3048644
+      },
+      {
+        "compiler": "gcc",
+        "name": "native/include/rgn/engine/configuration/route_preferences_setup.h",
+        "commands": [
+          [
+            "g++",
+            "-std=c++20",
+            "-E",
+            "-P",
+            "-dD",
+            "-Werror",
+            "-I/tmp/rgn-public-header-contracts-20261007/original",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+            "/tmp/rgn-public-header-contracts-20261007/preprocess-final/route_preferences_setup.cpp"
+          ],
+          [
+            "g++",
+            "-std=c++20",
+            "-E",
+            "-P",
+            "-dD",
+            "-Werror",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+            "/tmp/rgn-public-header-contracts-20261007/preprocess-final/route_preferences_setup.cpp"
+          ]
+        ],
+        "token_stream_with_definitions_identical": true,
+        "preprocessed_sha256": "ea9ccb49bc3f2d977034a3d4a7717c9ef549c5549d0dd40de66141ed27c6d058",
+        "bytes": 2812846
+      },
+      {
+        "compiler": "gcc",
+        "name": "native/include/rgn/engine/configuration/smoothing_setup.h",
+        "commands": [
+          [
+            "g++",
+            "-std=c++20",
+            "-E",
+            "-P",
+            "-dD",
+            "-Werror",
+            "-I/tmp/rgn-public-header-contracts-20261007/original",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+            "/tmp/rgn-public-header-contracts-20261007/preprocess-final/smoothing_setup.cpp"
+          ],
+          [
+            "g++",
+            "-std=c++20",
+            "-E",
+            "-P",
+            "-dD",
+            "-Werror",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+            "/tmp/rgn-public-header-contracts-20261007/preprocess-final/smoothing_setup.cpp"
+          ]
+        ],
+        "token_stream_with_definitions_identical": true,
+        "preprocessed_sha256": "9f3b009838f06680a6de3b3d76d0e681c406d9a92e4919ecb56f4839101f5d4e",
+        "bytes": 2400688
+      },
+      {
+        "compiler": "gcc",
+        "name": "native/include/rgn/motion/avoidance/avoidance_motion.h",
+        "commands": [
+          [
+            "g++",
+            "-std=c++20",
+            "-E",
+            "-P",
+            "-dD",
+            "-Werror",
+            "-I/tmp/rgn-public-header-contracts-20261007/original",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+            "/tmp/rgn-public-header-contracts-20261007/preprocess-final/avoidance_motion.cpp"
+          ],
+          [
+            "g++",
+            "-std=c++20",
+            "-E",
+            "-P",
+            "-dD",
+            "-Werror",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+            "/tmp/rgn-public-header-contracts-20261007/preprocess-final/avoidance_motion.cpp"
+          ]
+        ],
+        "token_stream_with_definitions_identical": true,
+        "preprocessed_sha256": "70ee8a9f7f6c29ddc52fbefa19814ad3ba23667dbd62a3f802162f930dbbb4df",
+        "bytes": 3076941
+      },
+      {
+        "compiler": "gcc",
+        "name": "native/include/rgn/motion/control/driven_motion_setup.h",
+        "commands": [
+          [
+            "g++",
+            "-std=c++20",
+            "-E",
+            "-P",
+            "-dD",
+            "-Werror",
+            "-I/tmp/rgn-public-header-contracts-20261007/original",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+            "/tmp/rgn-public-header-contracts-20261007/preprocess-final/driven_motion_setup.cpp"
+          ],
+          [
+            "g++",
+            "-std=c++20",
+            "-E",
+            "-P",
+            "-dD",
+            "-Werror",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+            "/tmp/rgn-public-header-contracts-20261007/preprocess-final/driven_motion_setup.cpp"
+          ]
+        ],
+        "token_stream_with_definitions_identical": true,
+        "preprocessed_sha256": "e5a6d09880376e0f3cb1d80ccf610778f5043d30b4afc9d6374f5c7d98e3dbd4",
+        "bytes": 3217679
+      },
+      {
+        "compiler": "gcc",
+        "name": "native/include/rgn/navigation/foundation/generational_handle.h",
+        "commands": [
+          [
+            "g++",
+            "-std=c++20",
+            "-E",
+            "-P",
+            "-dD",
+            "-Werror",
+            "-I/tmp/rgn-public-header-contracts-20261007/original",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+            "/tmp/rgn-public-header-contracts-20261007/preprocess-final/generational_handle.cpp"
+          ],
+          [
+            "g++",
+            "-std=c++20",
+            "-E",
+            "-P",
+            "-dD",
+            "-Werror",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+            "/tmp/rgn-public-header-contracts-20261007/preprocess-final/generational_handle.cpp"
+          ]
+        ],
+        "token_stream_with_definitions_identical": true,
+        "preprocessed_sha256": "d34b453ae36c500027dafe09e2386d0f07f8d60b19272d293cce04208a30624e",
+        "bytes": 108146
+      },
+      {
+        "compiler": "gcc",
+        "name": "native/include/rgn/navigation/foundation/navigation_identifier.h",
+        "commands": [
+          [
+            "g++",
+            "-std=c++20",
+            "-E",
+            "-P",
+            "-dD",
+            "-Werror",
+            "-I/tmp/rgn-public-header-contracts-20261007/original",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+            "/tmp/rgn-public-header-contracts-20261007/preprocess-final/navigation_identifier.cpp"
+          ],
+          [
+            "g++",
+            "-std=c++20",
+            "-E",
+            "-P",
+            "-dD",
+            "-Werror",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+            "/tmp/rgn-public-header-contracts-20261007/preprocess-final/navigation_identifier.cpp"
+          ]
+        ],
+        "token_stream_with_definitions_identical": true,
+        "preprocessed_sha256": "30b304853a0b5a4629f960be76edbb7ef85205e460611698d85aacd8d2182869",
+        "bytes": 1386000
+      },
+      {
+        "compiler": "gcc",
+        "name": "native/include/rgn/navigation/foundation/navigation_identity_values.h",
+        "commands": [
+          [
+            "g++",
+            "-std=c++20",
+            "-E",
+            "-P",
+            "-dD",
+            "-Werror",
+            "-I/tmp/rgn-public-header-contracts-20261007/original",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+            "/tmp/rgn-public-header-contracts-20261007/preprocess-final/navigation_identity_values.cpp"
+          ],
+          [
+            "g++",
+            "-std=c++20",
+            "-E",
+            "-P",
+            "-dD",
+            "-Werror",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+            "/tmp/rgn-public-header-contracts-20261007/preprocess-final/navigation_identity_values.cpp"
+          ]
+        ],
+        "token_stream_with_definitions_identical": true,
+        "preprocessed_sha256": "684d4d9df722c121434e5e66a25861e4bea8803b23e28f95e1afc8900fb06f14",
+        "bytes": 36055
+      },
+      {
+        "compiler": "gcc",
+        "name": "native/include/rgn/navigation/foundation/planar_orientation.h",
+        "commands": [
+          [
+            "g++",
+            "-std=c++20",
+            "-E",
+            "-P",
+            "-dD",
+            "-Werror",
+            "-I/tmp/rgn-public-header-contracts-20261007/original",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+            "/tmp/rgn-public-header-contracts-20261007/preprocess-final/planar_orientation.cpp"
+          ],
+          [
+            "g++",
+            "-std=c++20",
+            "-E",
+            "-P",
+            "-dD",
+            "-Werror",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+            "/tmp/rgn-public-header-contracts-20261007/preprocess-final/planar_orientation.cpp"
+          ]
+        ],
+        "token_stream_with_definitions_identical": true,
+        "preprocessed_sha256": "b8a5d5c8ee4f4a28108c1edd22467f6cb91141ba08306b5224c26b93defc65c8",
+        "bytes": 1401422
+      },
+      {
+        "compiler": "gcc",
+        "name": "native/include/rgn/navigation/foundation/memory/retained_memory_budget.h",
+        "commands": [
+          [
+            "g++",
+            "-std=c++20",
+            "-E",
+            "-P",
+            "-dD",
+            "-Werror",
+            "-I/tmp/rgn-public-header-contracts-20261007/original",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+            "/tmp/rgn-public-header-contracts-20261007/preprocess-final/retained_memory_budget.cpp"
+          ],
+          [
+            "g++",
+            "-std=c++20",
+            "-E",
+            "-P",
+            "-dD",
+            "-Werror",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+            "/tmp/rgn-public-header-contracts-20261007/preprocess-final/retained_memory_budget.cpp"
+          ]
+        ],
+        "token_stream_with_definitions_identical": true,
+        "preprocessed_sha256": "18e6e47497ed219267a748dd23f88662ce203a666fc1defa7bef02e59bca99d0",
+        "bytes": 1482035
+      },
+      {
+        "compiler": "gcc",
+        "name": "native/include/rgn/navigation/foundation/memory/shared_budget_allocator.h",
+        "commands": [
+          [
+            "g++",
+            "-std=c++20",
+            "-E",
+            "-P",
+            "-dD",
+            "-Werror",
+            "-I/tmp/rgn-public-header-contracts-20261007/original",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+            "/tmp/rgn-public-header-contracts-20261007/preprocess-final/shared_budget_allocator.cpp"
+          ],
+          [
+            "g++",
+            "-std=c++20",
+            "-E",
+            "-P",
+            "-dD",
+            "-Werror",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+            "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+            "/tmp/rgn-public-header-contracts-20261007/preprocess-final/shared_budget_allocator.cpp"
+          ]
+        ],
+        "token_stream_with_definitions_identical": true,
+        "preprocessed_sha256": "fd88efdeed565f3953e7544b4af169f10b1109743bb851239cd54af4e14c1db6",
+        "bytes": 1895907
+      }
+    ],
+    "SOURCE_DATE_EPOCH": 0,
+    "includes_and_macro_definitions_preserved": true
+  },
+  "global_documentation_guard": {
+    "public_headers": 182,
+    "strategy_contracts": 15,
+    "windows": {
+      "command": [
+        "C:/Program Files/CMake/bin/cmake.exe",
+        "-DROOT=C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\native\\include\\rgn",
+        "-P",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\tools\\docs\\check_public_header_docs.cmake"
+      ],
+      "exit_code": 0,
+      "passed": true,
+      "guard_unmodified": true
+    },
+    "linux": {
+      "command": [
+        "cmake",
+        "-DROOT=/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include/rgn",
+        "-P",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/tools/docs/check_public_header_docs.cmake"
+      ],
+      "exit_code": 0,
+      "passed": true,
+      "guard_unmodified": true
+    }
+  },
+  "development": {
+    "passed": true,
+    "stages": [
+      {
+        "name": "diff",
+        "command": [
+          "git",
+          "-C",
+          "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars",
+          "diff",
+          "--check",
+          "HEAD",
+          "--"
+        ],
+        "passed": true,
+        "elapsed_ms": 58.58309999996436,
+        "exit_code": 0
+      },
+      {
+        "name": "revision",
+        "command": [
+          "git",
+          "-C",
+          "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars",
+          "rev-parse",
+          "HEAD"
+        ],
+        "passed": true,
+        "elapsed_ms": 28.987700000016048,
+        "exit_code": 0
+      }
+    ],
+    "kind": "development-feedback",
+    "scope": "docs",
+    "requested_scope": "docs",
+    "changed_files": [
+      "native/include/rgn/engine/agents/navigation_reservation_execution.h",
+      "native/include/rgn/engine/configuration/navigation_link_physics.h",
+      "native/include/rgn/engine/configuration/route_preferences_setup.h",
+      "native/include/rgn/engine/configuration/smoothing_setup.h",
+      "native/include/rgn/motion/avoidance/avoidance_motion.h",
+      "native/include/rgn/motion/control/driven_motion_setup.h",
+      "native/include/rgn/navigation/foundation/generational_handle.h",
+      "native/include/rgn/navigation/foundation/memory/retained_memory_budget.h",
+      "native/include/rgn/navigation/foundation/memory/shared_budget_allocator.h",
+      "native/include/rgn/navigation/foundation/navigation_identifier.h",
+      "native/include/rgn/navigation/foundation/navigation_identity_values.h",
+      "native/include/rgn/navigation/foundation/planar_orientation.h"
+    ],
+    "policy_sha256": "be04e16172f295192bd3568b027e1ae6abcfdb5c186f0d83843cb9dafd27fec2",
+    "selection": {
+      "targets": [],
+      "tests": [],
+      "java": false,
+      "python": false
+    },
+    "performance_gate": false,
+    "publication": false,
+    "head": "0b8f874c7882e72927ec325529c12de4b3f715a8",
+    "elapsed_seconds": 0.31699109999999564
+  },
+  "comment_only_change": true,
+  "not_global_static_analysis": true,
+  "no_algorithm_or_ABI_change": true
+}

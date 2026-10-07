@@ -26,6 +26,13 @@ sans modifier les modes ni les quotas. Les archives historiques restent lisibles
 les captures et l’intégration Foxglove protégée restent intactes.
 [Contrat et périmètre](docs/product_identity.md).
 
+Les contrats publics précisent leur propriétaire, validation, unités et ownership.
+Les setters enregistrent une configuration ;les consommateurs la valident. Les
+points d'entrée de compatibilité ne dupliquent pas le framework ;les identités
+protocolaires restent fixes. Garde documentaire182/15 et36 flux C++20/macros
+identiques, sans qualification statique globale ni changement comportemental.
+[Périmètre validé](test/benchmarks/reports/public-header-contracts-20261007/README.md).
+
 Travail seul sur `main`, une unité validée par commit. Terminer PLAN-001 dans
 l'ordre congestion/réservations, incrémental/champs, formations/CBS, GPU ;
 appliquer ARCH-001 dans chaque lot. La consigne historique « architecture avant

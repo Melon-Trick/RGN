@@ -316,13 +316,16 @@ zones superposées/restrictions. Ajouter un enum ou renommer ne ferme pas ce tic
 <a id="lint-002"></a>
 ## LINT-002 — Analyse statique globale à requalifier
 
-Garde Doxygen du **7 octobre 2026** : les contrats CBS publics modifiés sont
-documentés et la nouvelle stratégie est enregistrée. Le garde global refuse
-encore douze en-têtes, chacun déjà non documenté dans la référence `71fe11e0`.
-Les chemins et diagnostics sont conservés dans le
-[lot CBS public](test/benchmarks/reports/cbs-bounded-public-20261007/README.md).
-Prochaine action de ce périmètre : documenter leurs contrats réels puis relancer
-le garde global, sans remplacer ce résultat par les passes ciblées de lint.
+Garde documentaire du **7 octobre 2026** : les douze contrats publics manquants
+sont documentés ;182 en-têtes et15 contrats de stratégie passent le garde existant
+Windows/Linux. Propriétaires de compatibilité, configuration/validation différées,
+ownership/callbacks, unités/refus et identités persistées décrits ;36 paires de
+prétraitement C++20/macros identiques sous Clang22/GCC Linux/GCC13 Windows, scope
+docs du feedback passant. Commentaires uniquement, aucun mode/ABI/default changé.
+Le rouge initial reste dans le lot CBS public ;pas de qualification globale
+Clang-tidy ou d'architecture. [Trois catégories et preuves](test/benchmarks/reports/public-header-contracts-20261007/README.md).
+Prochaine action :requalifier les21 diagnostics/16 unités du scan statique ancien,
+puis réparer ses findings actuels ;ne pas remplacer ce scan par le vert documentaire.
 
 Le build desktop GCC13 du launcher est restauré sans désactiver les warnings ;
 neuf unités natives passent Clang-tidy strict. Les méthodes héritées complexes
