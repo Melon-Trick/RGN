@@ -179,10 +179,17 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   six différés sûrs,deux12 avec moins de travail mais six pics PMR plus hauts
   et aucun des quatre24 essayé résolu. Aucun changement activé.
   [Quatre catégories et compromis](test/benchmarks/reports/cbs-deferred-preparation-refused-20261008/README.md).
-  Observer maintenant couverture/relèvements du raffinement retenu et position
-  de son éligibilité par rapport au fold enrichissant le cache,sous port
-  readonly et sans oracle repassé ;contrôle nul,optima et six replays.
-  Aucun Node agrandi,crédit de travail ou quota augmenté.
+  Couverture du raffinement observée en quatre catégories :contrats/port readonly,
+  quatre builds/288 optima/64 frontières et interruptions/revue stricte ;six
+  contrôles identiques hors temps et six essais après calcul sûrs. Certificat
+  disponible sur1861/1861 passages originaux stables,105 bornes relevées ;
+  cinq opportunités nouvelles après calcul,aucun gain de borne sur les quatre24
+  et travail12 aller690750→691192. Déplacement refusé,aucune activation.
+  [Mesures et quatre catégories](test/benchmarks/reports/cbs-refinement-timing-refused-20261008/README.md).
+  Capturer maintenant les matrices pondérées déjà payées sous port readonly
+  pour mesurer couverture/marge d’agrégation hors ligne ;contrôle nul,optima et
+  replays identiques. Relaxation sans certificat exact :diagnostic seulement.
+  Aucun solve/oracle gratuit,Node agrandi,crédit de travail ou quota augmenté.
   Garder refus/métriques/chemins modifiés ;aucune hausse de quota ou règle de fixture.
   Les deux12 arrivent. La borne vise le catalogue fini préparé, pas toutes les
   routes ou la durée continue ;970613 contrôles sur un cas borné laisse peu

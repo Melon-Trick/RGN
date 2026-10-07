@@ -231,10 +231,20 @@ vérifiés dans [l’essai différé](../test/benchmarks/reports/cbs-deferred-pr
 Quatre builds/optima/domaines State-only et normalisation/revue passent.
 Les petits cas baissent en travail,mais les six pics PMR montent et les quatre
 grands cas essayés restent au quota :pas de promotion ni CPU qualifié.
-La suite mesure la couverture/les relèvements effectifs du raffinement retenu,
-notamment la position de l’éligibilité avant le fold qui enrichit le cache.
-Une insuffisance de preuve/borne reste une hypothèse,à vérifier sans repayer
-d’oracles ni modifier Node/quotas. Aucun progrès universel acquis.
+La [couverture du raffinement](../test/benchmarks/reports/cbs-refinement-timing-refused-20261008/README.md)
+est maintenant mesurée en quatre catégories :port readonly/politiques sous
+contrat,quatre builds/optima/frontières/revue et douze replays sûrs. Sur1861
+passages originaux stables livrés,certificat disponible partout et105 bornes
+relevées ;cinq opportunités apparaissent après calcul,aucune ne relève la
+borne des quatre grands cas. Les six contrôles gardent toutes les métriques
+hors temps ;l’essai après ajoute442 contrôles sur12 aller et refuse encore
+les quatre24 :aucune activation ou CPU qualifié. Une capacité numérique
+manquante n’explique donc pas ces préfixes achevés ;la force/complétude des
+bornes et les couplages de plus de deux agents restent à examiner.
+La suite capture les matrices pondérées déjà payées via port readonly,
+pour mesurer couverture/marge d’agrégation hors ligne avant une nouvelle
+borne. Sans certificat exact,une relaxation reste diagnostique ;aucun
+oracle gratuit,Node agrandi ou quota augmenté. Aucun progrès universel acquis.
 Seules les partitions choisies sont observées ;absence/interruption restent
 non classées, pas de certificat de cardinalité ou gain CPU qualifié.
 Les durées ordinales seules ne fournissent pas cette classification.
