@@ -178,8 +178,12 @@ ne qualifie pas les dynamiques générales, API publique ou temps CPU du focal.
    Quatre builds et768 graphes appariés par build égaux, revue13, cinq replays
    exacts hors temps, scopes sans double compte. Buffer privé327680 octets hors
    PMR, aucun Node agrandi ni géométrie supplémentaire ;premier refus de cycle
-   de vie corrigé et binaires finaux identiques. Comparer maintenant les priorités
-   de plancher/progression des routes et le coût des preuves de borne sous contrat. Les choix d'enfant hors ligne ne sont pas
+   de vie corrigé et binaires finaux identiques. Les
+   [trois priorités ordinales](../test/benchmarks/reports/cbs-progress-preferences-20261007/README.md)
+   réduisent le travail12 mais refusent toujours les retours24, avec PMR augmenté.
+   Ordres/optimum/refus/facteur1 qualifiés sur quatre builds, quinze scènes sûres,
+   aucune activation ni distance admissible démontrée. Comparer maintenant le coût
+   des preuves facultatives de borne, minimum unaire et certificats retenus payés. Les choix d'enfant hors ligne ne sont pas
    les meilleurs enfants EECBS ;moyennes conditionnées aux préparations réussies.
    Report2752512 octets heap hors PMR, aucune mémoire totale ni CPU qualifiés.
    Même complet, ce compte n'est pas une distance de recherche fiable observée,

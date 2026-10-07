@@ -171,9 +171,14 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   replays égaux hors temps. Ports corrigés puis binaires privés byte identiques,
   transfert par SHA ;buffer327680 octets hors PMR, aucune activation/CPU qualifié.
   [Travail par phase et cinq catégories](test/benchmarks/reports/cbs-work-scopes-20261007/README.md).
-  Prochaine action :comparer les priorités de plancher/progression de routes et
-  le coût des preuves de borne sous contrat au coût guidé, garanties et quotas
-  conservés ;un rang ordinal ne constitue pas une distance admissible.
+  Priorités plancher/axes/choix refusées :quatre builds,768 graphes appariés par
+  priorité/build,384 paires exact/facteur1 identiques, Node88/104, ordre strict
+  et revue11/seuil17 ;quinze Studio sûrs aux caps originaux. Deux12 arrivent par
+  priorité, trois24 retours au million avec PMR augmenté. Aucun gain CPU ni
+  activation ;sources/binaires livrés inchangés, figure inspectée/CRC-SHA.
+  [Priorités et cinq catégories](test/benchmarks/reports/cbs-progress-preferences-20261007/README.md).
+  Prochaine action :réduire le coût des preuves facultatives de borne, minimum
+  unaire et certificats retenus payés ;un cache inconnu ne certifie pas une paire libre.
   Garder le mode exact et les trois refus comme références ;aucun coût physique
   gratuit, exception de fixture ou hausse de quota. Ground/capacités mixtes
   hors corpus et architecture transversale restent ouverts. Les diagnostics et
