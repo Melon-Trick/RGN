@@ -161,10 +161,15 @@ ne qualifie pas les dynamiques générales, API publique ou temps CPU du focal.
    du matcher ne sont pas les conflits du nœud. Toute option normalisée invalide
    la capture ;préfixes interrompus/noPath distincts. Dix champs non temporels
    égaux, quatre builds,384 graphes appariés et strict11 ;production inchangée.
-   Comparer maintenant en privé les préférences basse/haute/milieu de l'intervalle
-   [conflits connus, conflits connus+paires inconnues], au même facteur1,25.
-   Ce n'est ni une distance exacte, ni un coût futur, ni une permission de relire
-   gratuitement ;aucune activation ou performance mesurée du guidage.
+   Les [préférences privées](../test/benchmarks/reports/cbs-paid-guidance-20261007/README.md)
+   basse/haute/milieu et le nombre complet payé ne débloquent aucun retour24 :
+   20 replays1,25 et six retours1,5/2 sûrs, mêmes quotas. Le complet réduit le
+   travail12, sans verdict CPU ;certaines préférences augmentent PMR et le
+   prototype ajoute8 octets par nœud, même exact :aucune intégration.
+   Observer maintenant objectifs/planchers, erreurs parent-enfant et types de
+   partitions, puis comparer une sélection estimée sous contrat au coût guidé.
+   Même complet, ce compte n'est pas une distance de recherche fiable observée,
+   ni un coût futur ;aucune lecture gratuite ou règle de scène.
    Le focal actuel n'est pas EECBS :ce dernier compose apprentissage et files EES.
    Les groupes de routes restent pertinents si leurs preuves s'amortissent.
 

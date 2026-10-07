@@ -152,9 +152,14 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   Dix replays égaux hors temps, quatre builds,384 graphes appariés et revue11,
   production78fc4abe/SHA inchangée ;aucun guidage activé ni gain CPU mesuré.
   [Diagnostic et cinq catégories](test/benchmarks/reports/cbs-paid-current-observation-20261007/README.md).
-  Prochaine action :comparer en privé les préférences basse/haute/milieu de
-  l'intervalle de conflits au coût guidé, même facteur1,25 et mêmes quotas ;
-  rejouer la matrice, les transformations/corps, consommateurs et gardes.
+  Guidages basse/haute/milieu et complet payé refusés :20 replays1,25 et six
+  retours1,5/2 sûrs, aucun retour24 débloqué. Quatre builds/oracles et revue12 ;
+  complet diminue le travail12 mais croissance du nœud8 octets et régressions
+  PMR de certaines préférences ;aucune activation ni qualification CPU.
+  [Comparaison et cinq catégories](test/benchmarks/reports/cbs-paid-guidance-20261007/README.md).
+  Prochaine action :observer objectifs/planchers, erreurs parent-enfant et
+  types de partitions sur les retours ;comparer ensuite une sélection estimée
+  sous contrat au coût guidé, mêmes garanties et quotas.
   Garder le mode exact et les trois refus comme références ;aucun coût physique
   gratuit, exception de fixture ou hausse de quota. Ground/capacités mixtes
   hors corpus et architecture transversale restent ouverts. Les diagnostics et
