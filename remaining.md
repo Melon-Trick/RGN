@@ -163,9 +163,15 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   par build, revue stricte et six replays identiques hors temps ;partitions
   choisies seulement, absence/interruption non classées, aucune activation.
   [Quatre catégories et limites](test/benchmarks/reports/cbs-exact-floor-plateaus-20261007/README.md).
-  Essayer la sélection par effet sur les bornes avec enfants préparés réutilisés
-  dans l’admission commune ;comparer politique historique/optimum indépendant
-  et six replays. Aucun Node agrandi ou double préparation.
+  Priorité aux partitions préparées essayée puis refusée :quatre builds/deux
+  politiques/optimum indépendant/huit cas ownership et revue stricte passent,
+  six contrôles historiques identiques mais petit aller12 perdu et aucun grand
+  cas résolu. Aucun changement activé.
+  [Quatre catégories et contre-exemples](test/benchmarks/reports/cbs-prepared-floor-refused-20261007/README.md).
+  Essayer la réutilisation de préparation des clés canoniques identiques avant
+  normalisation,scope parent/query immutable et clé/résultat possédés ;tester
+  absence/interruption/comparaisons payées,optimum puis six contre-exemples.
+  Aucun Node agrandi ou double préparation.
   Garder refus/métriques/chemins modifiés ;aucune hausse de quota ou règle de fixture.
   Les deux12 arrivent. La borne vise le catalogue fini préparé, pas toutes les
   routes ou la durée continue ;970613 contrôles sur un cas borné laisse peu

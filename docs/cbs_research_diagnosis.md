@@ -213,8 +213,13 @@ Quatre builds/optima/revue et six replays sûrs ;aucune promotion ni CPU qualifi
 Les [bornes déjà préparées](../test/benchmarks/reports/cbs-exact-floor-plateaus-20261007/README.md)
 sont maintenant observées sous le port de transitions :quatre builds/768
 identités métriques par build, revue stricte et six replays identiques hors temps.
-Les plateaux motivent l’essai d’une sélection par effet sur ces bornes, avec
-ownership/préparation/admission communs et sans double paiement/Node agrandi.
+La [priorité aux partitions préparées](../test/benchmarks/reports/cbs-prepared-floor-refused-20261007/README.md)
+est essayée et refusée :architecture/contrats/quatre builds/huit refus et
+substitutions passent,mais le paiement des alternatives perd l’arrivée12 aller
+et ne résout aucun des quatre grands cas essayés. Six contrôles historiques
+gardent toutes leurs métriques hors temps ;aucune activation. La suite essaie
+une réutilisation sous clé canonique complète avant normalisation et ownership
+query-local,sans présumer que deux conflits ont le même sous-problème.
 Seules les partitions choisies sont observées ;absence/interruption restent
 non classées, pas de certificat de cardinalité ou gain CPU qualifié.
 Les durées ordinales seules ne fournissent pas cette classification.
