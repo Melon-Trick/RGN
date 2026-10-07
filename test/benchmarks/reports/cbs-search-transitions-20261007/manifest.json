@@ -1,0 +1,21 @@
+{
+  "entries": 102,
+  "files": {
+    "evidence.zip": {
+      "bytes": 852765,
+      "sha256": "f1a821170f9c04bbc7001ed3b8cee6123c6b89d0e39f57e0aaa39f204dcd02e0"
+    },
+    "README.md": {
+      "bytes": 7797,
+      "sha256": "de57ab938372ab7393b4bfb4c0048690920b4fd195acfcff5841da8c4008b7fc"
+    },
+    "summary.json": {
+      "bytes": 206886,
+      "sha256": "4d106bb06e9583e1e5544383a64fe6240250ec15ab5d55b92f75c757bef11654"
+    },
+    "transitions.png": {
+      "bytes": 89151,
+      "sha256": "4cc46c09a82ae344d5599bdc8020d014132cae5d6eebd7fb03c8390a8ec8f1c7"
+    }
+  }
+}

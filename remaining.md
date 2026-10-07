@@ -157,9 +157,16 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   complet diminue le travail12 mais croissance du nœud8 octets et régressions
   PMR de certaines préférences ;aucune activation ni qualification CPU.
   [Comparaison et cinq catégories](test/benchmarks/reports/cbs-paid-guidance-20261007/README.md).
-  Prochaine action :observer objectifs/planchers, erreurs parent-enfant et
-  types de partitions sur les retours ;comparer ensuite une sélection estimée
-  sous contrat au coût guidé, mêmes garanties et quotas.
+  Transitions de recherche observées sous port de valeurs copiées :quatre
+  builds/NDEBUG et768 graphes appariés par build conservent résultat/travail/PMR ;
+  revue réelle13/seuil17 et cinq replays identiques hors temps au relevé complet.
+  Retours24 :107/142/142 parents sélectionnés au million, conflits diminuant dans
+  30,3%/26,8%/26,8% des enfants préparés ;beaucoup de routes encore ouvertes.
+  Buffer privé2752512 octets hors PMR ;aucune activation/qualification CPU.
+  [Transitions et cinq catégories](test/benchmarks/reports/cbs-search-transitions-20261007/README.md).
+  Prochaine action :observer le travail facturé par préparation/partition,
+  y compris absence/interruption, puis comparer une sélection estimée sous
+  contrat au coût guidé, mêmes garanties et quotas.
   Garder le mode exact et les trois refus comme références ;aucun coût physique
   gratuit, exception de fixture ou hausse de quota. Ground/capacités mixtes
   hors corpus et architecture transversale restent ouverts. Les diagnostics et

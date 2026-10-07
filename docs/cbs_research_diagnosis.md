@@ -166,8 +166,16 @@ ne qualifie pas les dynamiques générales, API publique ou temps CPU du focal.
    20 replays1,25 et six retours1,5/2 sûrs, mêmes quotas. Le complet réduit le
    travail12, sans verdict CPU ;certaines préférences augmentent PMR et le
    prototype ajoute8 octets par nœud, même exact :aucune intégration.
-   Observer maintenant objectifs/planchers, erreurs parent-enfant et types de
-   partitions, puis comparer une sélection estimée sous contrat au coût guidé.
+   Les [transitions privées](../test/benchmarks/reports/cbs-search-transitions-20261007/README.md)
+   sont qualifiées sous port copiant les valeurs :quatre builds,768 graphes
+   appariés par build, revue13/seuil17 et cinq replays égaux hors temps. Retours :
+   107/142/142 parents sélectionnés,132/164/164 enfants préparés ;conflits réduits
+   30,3%/26,8%/26,8%, routes encore ouvertes. Leur million compte surtout le
+   travail des oracles, pas les seuls pops. Observer maintenant le travail
+   facturé par préparation/partition, y compris refus/interruption, puis comparer
+   une sélection estimée sous contrat. Les choix d'enfant hors ligne ne sont pas
+   les meilleurs enfants EECBS ;moyennes conditionnées aux préparations réussies.
+   Report2752512 octets heap hors PMR, aucune mémoire totale ni CPU qualifiés.
    Même complet, ce compte n'est pas une distance de recherche fiable observée,
    ni un coût futur ;aucune lecture gratuite ou règle de scène.
    Le focal actuel n'est pas EECBS :ce dernier compose apprentissage et files EES.
