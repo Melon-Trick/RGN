@@ -311,31 +311,35 @@ domaine ordinaire/relatif,deux configurations/quatre builds et anciens lots,
 24 frontières/route63,strict≤17/revue native/mutant du quatrième participant
 rouge/vert,54 sources/provenance. Mapping/objectif/budgets/recherche partagés,
 sous-projections sans instrumentation récursive ;aucun solveur à quatre copié.
-La [projection sur les floors actuels et les contre-exemples contraints](../test/benchmarks/reports/cbs-current-floor-projection-20261008/README.md)
-Projection privée sur les floors actuels du nœud : cinq catégories qualifiées, 1
-renforcement/0 projection vide,1784 inchangées,408 non classées et259 historiques
-absents/discordants. L’origine du rayon est conservée ; les corners sont intersectés
-avec les floors certifiés et la DBM, puis comparés au maximum des planchers radial et
-unary déjà acquis. Kernel entier partagé/politique typée/observateur et I/O séparés ;
-aucun coût/noPath relatif au nœud dans les caches,Node/ABI inchangés. 136530 nouveaux
-optima indépendants,197676 anciens optima,262144 entrées physiques et2096 DBM/quatre
-layouts/deux orientations par build ; quatre builds Windows/Linux/ASan-UBSan
-NDEBUG/Werror,strict native/fixtures≤17 et trois mutants compilables rouges. 18 contre-
-exemples du vrai kernel sur fenêtres8/12/24,échelles.125/1/16 et orientations inversées
-: la borne sûre donne5 ticks mais l’intervalle impose un minimum physique7,contre5 en
-fenêtre large. Cette faiblesse est démontrée sur ces fixtures ; elle n’est pas attribuée
-sans preuve aux huit refus historiques. 21 anciens consommateurs CBS/Recast relinkés et
-cinq recompilés ; dix CSV Dungeon/Undulating originaux/édités et aller/retour vérifiés.
-20 Studio exacts :deux12 arrivés/huit24 encore refusés au million,tous identiques hors
-temps aux historiques, caps1000000/4096/64MiB conservés. Prototype non activé au vu du
-gain rare ; historique indépendant du cache réel et preuves demandées/admis/scalaires
-gardées,aucun solve gratuit. Gardes/source/CRC/SHA vérifiés et trois figures inspectées
-; mémoire diagnostique hors PMR,aucun verdict CPU/mémoire totale/architecture globale.
-Prochaine action :définir une preuve de paire locale au nœud qui explore ses départs
-relatifs autorisés avec l’oracle physique partagé et son admission de travail, en
-partant de la régression5→7. Identité avec contraintes/routes/floors/cap/snapshot ;
-aucune rétention sous les clés scalaires actuelles sans intervalle. Toute publication de
-coût doit évaluer le fold canonique entier via son contrat. WDG/CBSH2-RTC/CCBS
+La [preuve de paire locale aux contraintes du nœud](../test/benchmarks/reports/cbs-allowed-relative-pair-20261008/README.md)
+Preuve privée des départs relatifs autorisés : cinq catégories qualifiées. Contrat de
+nœud,implémentations activée/désactivée,vue d’objectif canonique,kernel des
+corners,parcours et I/O séparés par responsabilité ;composition centrale,services
+physiques/budgets communs et ownership emprunté. 1913574 optima indépendants par build
+avec bandes disjointes/objectifs/arrondis ;18 régressions physiques5→7 contre5 en
+fenêtre libre,fenêtres8/12/24,échelles.125/1/16 et orientations inversées. Quatre builds
+Windows/Linux/ASan-UBSan NDEBUG/Werror,quatre layouts DBM,neuf points d’annulation,vrai
+SearchContext et modes désactivés ;strict native/fixtures≤17,trois mutants compilables
+rouges. 20 Studio exacts :deux12 arrivent,huit24 restent refusés au million ;717 preuves
+commencées/717 terminées,64 paires localement vides,0 préparations renforcées au-dessus
+du matching,28787 probes supplémentaires admis et0 résultats non classés. Les contrôles
+restent identiques aux historiques hors temps ;l’essai ajoute8992/22 contrôles aux
+deux12,sans changer817/53 admissions. Les refus locaux sont réels mais aucun des huit
+grands catalogues n’est résolu ;prototype non activé. Aucun résultat contraint écrit
+dans les caches scalaires/agrégés,aucune addition de gains chevauchants ni Node/ABI
+ajouté ;caps1000000/4096/64MiB conservés. 21 anciens consommateurs CBS/Recast
+relinkés,cinq recompilés,dix CSV Dungeon/Undulating originaux/édités et aller/retour
+vérifiés. Séparation des fichiers :bibliothèque/Studio identiques octet par octet,puis
+quatre contrats et cinq consommateurs recompilés sur les fichiers finaux ;gardes/CRC/SHA
+et trois figures inspectées. Compteurs privés hors PMR,aucun verdict CPU/mémoire
+totale/architecture globale. Prochaine action :faire consommer au matching existant une
+borne de paire contrainte locale,après la publication inchangée du minimum non contraint
+; distinguer sous contrats l’objectif de paire et l’objectif canonique complet,partager
+le parcours et laisser l’agrégation exacte/conservatrice certifier les groupes
+disjoints. Ne pas convertir un coût global en gain par soustraction ni retenir un
+résultat de nœud sous une clé sans contraintes/routes/floors/cap/snapshot. Évaluer les
+bandes physiques déjà certifiées pour éviter les scans redondants sous admission
+payée,avec régressions de bandes disjointes et interruption. WDG/CBSH2-RTC
 consultés,garanties non transférées. Java,desktopGUI et timings contrôlés non rejoués
 dans ce lot.
 
