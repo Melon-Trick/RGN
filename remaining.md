@@ -158,25 +158,24 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   refusés au budget original. Le borné1,25 conserve ses arrivées datées ;cela
   ne clôt pas l'exact, les modèles mixtes ou le progrès général.
   [Borné public](test/benchmarks/reports/cbs-bounded-public-20261007/README.md).
-  Dernière sélection privée :paire positive déjà certifiée et acteur en contact
-  courant,preuves et géométrie séparées derrière le contrat partagé. Cinq
-  catégories :294912 graphes indépendants/16 frontières sur deux configurations/
-  quatre builds et anciens lots,strict≤17 et mutant contact rouge/vert,18
-  replays/provenance/figure. Six contrôles et six sondes physiques historiques
-  identiques hors temps. Six nouveaux groupes résolus,une preuve positive et
-  deux absentes par groupe ;deux12 arrivent avec plus de travail/huit admissions
-  privées. Quatre24 restent au million,tentatives22508/85795/85001/85001 et
-  3/13/13/13 admissions privées. Marge conjointe sur les seules preuves connues
-  0,4/0,6 secondes d'objectif ;projection égale la borne livrée à l'aller et
-  inférieure ailleurs. Zéro gain utile,aucune comparaison avec tous les optima
-  de paire,aucune activation ni gain CPU. Node88/104 et ABI1.122 inchangés.
-  [Paire certifiée et contact](test/benchmarks/reports/cbs-paid-contact-group-20261008/README.md).
-  Prochaine action :capturer les contraintes déjà payées à cette même racine
-  et certifier hors ligne la marge possible d'une agrégation conservant les
-  liens croisés. Distinguer perte d'agrégation et projection insuffisante avant
-  tout nouveau calcul ;aucun solve gratuit,double comptage,crédit ou quota
-  augmenté. Les quatre autres grands cas,Recast,Java,GUI et timings ne sont
-  pas rejoués dans ce lot. Limites :970613 contrôles sur un cas borné,coût/PMR
+  Graphe payé à la même racine qualifié en cinq catégories :4608 graphes/29
+  frontières sur deux configurations/quatre builds et anciens lots,contrats
+  et PMR/capacités indépendantes,strict≤17 et mutant inconnu rouge/vert,18
+  replays/provenance/figure,512 modèles entiers/90 variations et frontières.
+  Six contrôles et six sélections historiques identiques hors temps. Deux12
+  arrivent,quatre24 au million ;capture146/578 contrôles,50320 octets de valeurs
+  avant locks,sans perte. Six graphes joints à leur groupe exact,6/12 paires
+  positives disjointes. Douze certificats primaux/duaux entiers,paires seules
+  et paires plus triplet,égaux à la borne livrée :marge minimale/maximale zéro.
+  Optimum du modèle de contraintes connues,pas faisabilité de chemins physiques.
+  Aucune activation ni gain CPU. Node88/104 et ABI1.122 inchangés.
+  [Graphe de racine et certificats](test/benchmarks/reports/cbs-root-paid-graph-20261008/README.md).
+  Prochaine action :tester une projection conservant les deux membres de
+  plusieurs dépendances payées en contact,derrière un contrat d'étendue explicite
+  et le kernel commun. Sélection dérivée du graphe/contacts et comparaison au
+  modèle connu avant activation ;aucun solve gratuit,double comptage,crédit
+  ou quota augmenté. Quatre autres grands cas,Recast,Java,GUI et timings non
+  rejoués dans ce lot. Limites :970613 contrôles sur un cas borné,coût/PMR
   parfois augmentés ;catalogue fini,pas toutes routes ni durée continue.
   Ground/capacités mixtes hors corpus,mémoire transversale,GPU et architecture
   globale restent ouverts. [Diagnostic et essais](docs/cbs_research_diagnosis.md).

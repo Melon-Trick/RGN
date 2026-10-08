@@ -291,21 +291,25 @@ Surcoût201 par tentative ;117,66667280346155/118,76667286083102 restent sous
 sous un contrat de borne distinct du solve et de la sélection ;aucun certificat
 absent inventé,aucune activation ou CPU/global revendiqué. L’agrégation
 extérieure first-positive n’est pas certifiée optimale.
-La [sélection paire certifiée/contact](../test/benchmarks/reports/cbs-paid-contact-group-20261008/README.md)
-qualifie cinq catégories :294912 graphes indépendants/16 frontières,deux
-configurations/quatre builds et anciens lots,contrats et prédicat partagé,
-ordre canonique/mapping,mutant contact rouge/vert,strict≤17,18 replays et
-provenance/figure. Six contrôles et six sondes physiques historiques identiques
-hors temps. Six nouveaux groupes résolus :une paire positive et deux absentes.
-Deux12 arrivent avec plus de travail et huit admissions privées ;quatre24 au
-million. Tentatives22508/85795/85001/85001,3/13/13/13 admissions privées.
-Marge conjointe sur les seules preuves connues0,4/0,6 secondes d'objectif,
-sans comparaison à tous les optima de paire. Projection égale la borne livrée
-à l'aller et dominée ailleurs,zéro gain utile. Aucune activation ni gain CPU.
-Suite :capturer les contraintes déjà payées à cette même racine et certifier
-hors ligne la marge possible d'une agrégation conservant les liens croisés.
-Distinguer projection insuffisante et perte d'agrégation avant tout nouveau
-calcul ;aucun solve gratuit,double comptage ou indépendance inventée.
+Le [graphe payé à la même racine](../test/benchmarks/reports/cbs-root-paid-graph-20261008/README.md)
+qualifie cinq catégories :4608 graphes/29 frontières,deux configurations/quatre
+builds et anciens lots,contrats/PMR/capacités indépendantes,strict≤17 et mutant
+inconnu rouge/vert,18 replays et provenance/figure,512 modèles entiers/90
+variations et frontières. Six contrôles et six sélections historiques identiques
+hors temps. Deux12 arrivent,quatre24 au million. Capture146/578 contrôles,
+50320 octets de valeurs avant locks,sans perte,53 sources finales.
+Six graphes joints à leur groupe exact :6/12 paires positives disjointes.
+Douze certificats primaux/duaux entiers,paires seules et paires plus triplet,
+égaux à la borne livrée :marge minimale/maximale zéro. À l'aller24,les gains
+des paires(0,2)/(1,3)125269886/214748376 totalisent340018262,exactement le
+gain conjoint de(0,1,2). Le primal répartit ces gains sur0/1,satisfaisant aussi
+le triplet. Conserver les liens croisés ne résout donc pas ce déficit ;aucun
+agrégateur coûteux ajouté. Optimum du modèle connu,pas faisabilité physique.
+Suite :tester une projection conservant les deux membres de plusieurs
+dépendances payées en contact,contrat d'étendue explicite et kernel commun.
+Sélection dérivée du graphe/contacts,comparaison au modèle connu avant activation ;
+aucun solve gratuit,double comptage,crédit ou exception de fixture.
+Aucune activation ni gain CPU,aucun ticket clos.
 Les [heuristiques WDG](https://www.ijcai.org/proceedings/2019/0063.pdf)
 distinguent les conflits actuels des dépendances entre alternatives,avec un
 coût de calcul. Le [MA-CBS original](https://ojs.aaai.org/index.php/SOCS/article/view/18244)
