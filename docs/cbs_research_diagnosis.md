@@ -311,36 +311,31 @@ domaine ordinaire/relatif,deux configurations/quatre builds et anciens lots,
 24 frontières/route63,strict≤17/revue native/mutant du quatrième participant
 rouge/vert,54 sources/provenance. Mapping/objectif/budgets/recherche partagés,
 sous-projections sans instrumentation récursive ;aucun solveur à quatre copié.
-La [lecture de certificats physiques par blocs](../test/benchmarks/reports/cbs-retained-relative-block-20261008/README.md)
-Certificats physiques retenus par blocs : cinq catégories qualifiées. Lecture synchrone
-payée avant accès, readonly sans allocation ni mutation ; unknown reste possible.
-Identités normalisées acteur/route/signe/bloc et snapshot partagé ; un seul parcours de
-corners derrière les contrats objectifs paire/complet et avancement physique. Probes
-scalaire/bloc, kernels, admission, adaptateurs, composition et I/O séparés ;
-propriétaires privés distincts. 7654296 optima indépendants par build, quatre niveaux de
-connaissance et 864 variantes de frontières/signes/ordre/coûts ; anciens 1913574 optima
-paire et complets, 18 écarts physiques et 72 agrégations conservés. La variante inversée
-a trouvé un défaut du prototype : sens normalisé avec les acteurs, régression rouge
-avant/verte après retenue ; zéro négatif non canonique inconnu. Quatre builds
-Windows/Linux/ASan-UBSan NDEBUG/Werror, revue stricte et fixtures/helpers≤17 ; quatre
-mutants compilés rouges, neuf annulations et deux layouts réels. Quatre domaines
-conservent coûts unaires/cache scalaire/métadonnées originales ; 330240 slots
-historiques, 324 scènes physiques et 125712 requêtes rejoués. 20 Studio exacts : deux12
-arrivent, huit24 refusés au million ; 725/725 preuves, 65 paires vides, zéro minimum
-renforcé, 2690 lectures payées et 397 fallback physiques. La somme brute47651 de
-longueurs binaires précède la fenêtre du nœud et ne mesure pas des sondages évités.
-Contrôles12 694323/163978 contre690750/163975 livrés (+3573/+3), soit−5419/−19 face au
-prototype précédent ; admissions817/53 inchangées. Aucun grand exact résolu : prototype
-non activé. Témoins historiques identiques hors temps, 21 CBS/Recast relinkés et cinq
-domaines recompilés ; dix CSV Dungeon/Undulating originaux/édités et aller/retour.
-Sources réellement compilées, gardes et candidate finaux identiques, CRC/SHA et trois
-figures inspectées. Node/ABI/caps1000000/4096/64MiB conservés ; compteurs privés hors
-PMR, aucun verdict CPU/mémoire totale/architecture globale. Prochaine action : mesurer
-la compatibilité des alternatives de routes au coût unaire courant dans de petits
-groupes, en conservant les inconnus possibles. Établir une éventuelle dépendance de
-groupe absente des minima de paire avant de choisir une heuristique ; hypothèse non
-démontrée. Réutiliser physique, objectifs, budgets et contrats partagés, sans scan
-gratuit ni quota caché. Java,desktopGUI et timings contrôlés non rejoués dans ce lot.
+Le [catalogue minimal et son oracle physique indépendant](../test/benchmarks/reports/cbs-minimum-catalog-profile-20261008/README.md)
+Catalogue minimal courant : quatre catégories qualifiées, diagnostic privé sans
+activation. 3364 captures dont3305 préparations présentes et59 absentes ;3295 présentes
+n’ont que des singletons à chaque coût unaire, un acteur a deux alternatives dans dix
+nœuds. Horloge/support/contacts/export/I-O/analyse séparés, propriétaires non copiables,
+aucune invocation native supplémentaire ni borrow retenu ;revue stricte et fixtures≤17.
+Quatre builds Windows/Linux/ASan-UBSan,1324 coûts natifs identiques par build,30368
+profils exhaustifs,4096 CSP ternaires et32768 cas singletons,112 identités ;trois
+mutants compilés rouges. Dix replays Studio et deux replays de capture additionnels
+conservent tous les champs non temporels :deux12 arrivent,huit24 restent au million.
+78457 résultats payés déjà retournés observés,16816 identités cohérentes ;les160
+inconnues sont résolues hors moteur avec160 contrôles,96 prévisions/30060 points exacts
+et les oracles natifs partagés. 1280 comparaisons physiques par build sur
+ordre/échelle×2/translation/axes, annulation sans publication ;budget du banc
+distinct1000000/8MiB,59832 contrôles d’indexation+13641 de sondage, aucun crédit de
+quota natif. 2530 triplets complets :430 déjà exclus par une paire,2100 témoins de
+géométrie de paire, zéro exclusion supplémentaire de triplet. Écarter une heuristique de
+triplet fondée seulement sur ces alternatives à coût égal. Les trous unaires/contraintes
+temporelles/autres acteurs restent relaxés :aucun témoin de plan complet ni plancher
+nouveau. Gardes/CRC/SHA et figures inspectées ;68 inputs livrés inchangés et anciens
+lots conservés, sans nouveau rejeu large revendiqué après instrumentation seule.
+Prochaine action : mesurer les échanges route/délai à coût supérieur contre les
+certificats canoniques de groupes disjoints déjà payés, partager
+support/objectif/physique et compter toute préparation avant une autre heuristique.
+Java,desktopGUI et timings contrôlés non rejoués dans ce lot.
 
 Aucune activation ni gain CPU,aucun ticket clos.
 Les [heuristiques WDG](https://www.ijcai.org/proceedings/2019/0063.pdf)
