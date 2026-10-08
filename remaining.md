@@ -207,11 +207,21 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   les paires à trois échelles et figure inspectée. Capacité routeMasks seulement ;
   différences temporelles parentes explicitement non supportées.
   [Projection privée et cinq catégories](test/benchmarks/reports/cbs-projected-group-contract-20261008/README.md).
-  Mesurer maintenant le solve payé sur un périmètre physique borné avec
-  sélection fondée sur les dépendances observées,caps originaux et comparaison
-  gain de borne/coût avant toute activation. Le raffinement retenu interdit
-  un nouveau solve :contrats séparés. Aucun gain Studio/CPU démontré,
-  Node88/104-entrées64/56 et ABI inchangés.
+  Sélection de triangle payé à la racine essayée puis refusée :quatre catégories,
+  quatre builds/64 graphes/six refus/douze cas de diagnostic,strict et ownership,
+  douze replays sûrs,mesures exactes/figure inspectée. Six contrôles identiques
+  hors temps,six sondes :deux12 arrivés,quatre24 au quota. Six scans complets
+  sans perte,aucun triangle complet positif,aucun groupe choisi et aucun solve
+  de groupe physique exécuté. Coût ajouté288 aux12/1218 aux24,trois admissions
+  perdues sur les grands cas. Cette sélection reste exclue de main ;l’oracle
+  fini précédent n’est pas rejeté. Verrous externes/mémoire totale non qualifiés.
+  [Sélection refusée et quatre catégories](test/benchmarks/reports/cbs-root-group-selection-refused-20261008/README.md).
+  Préparer maintenant une sélection distincte fondée sur les conflits physiques
+  observés,probes payés et contrat propre,ou un snapshot ultérieur réellement
+  éligible. Recomposer la borne conjointe avec des bornes payées sur des groupes
+  extérieurs disjoints. Oracle indépendant/refus/budgets puis mesure physique,
+  sans inventer un certificat positif. Aucun gain CPU ou activation démontré,
+  Node88/104-entrées64/56 et ABI produit inchangés.
   Aucun solve gratuit,crédit de travail ou quota augmenté.
   Garder refus/métriques/chemins modifiés ;aucune hausse de quota ou règle de fixture.
   Les deux12 arrivent. La borne vise le catalogue fini préparé, pas toutes les
