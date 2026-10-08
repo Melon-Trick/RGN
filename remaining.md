@@ -226,13 +226,23 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   quatre builds chacune,neuf frontières et anciens lots,strict des deux fixtures
   et natif,régression rouge/verte de couverture et provenance vérifiée. Un
   résultat sous contraintes étrangères ne produit aucune borne de routeMasks.
-  Aucun nouveau rejeu physique ni solve relatif qualifié.
   [Oracle injecté et quatre catégories](test/benchmarks/reports/cbs-projected-oracle-injection-20261008/README.md).
-  Composer maintenant avec le moteur relatif partagé sous sa propre preuve
-  temporelle du même snapshot. Qualifier masques/remappages/doublons/refus et
-  interruptions contre oracle indépendant avant mesure. Recomposer ensuite
-  avec les bornes payées de groupes extérieurs disjoints si une borne conjointe
-  complète est obtenue ;ne pas compter les mêmes agents deux fois.
+  Oracle relatif privé qualifié en cinq catégories :deux configurations sur
+  quatre builds chacune,18432 projections relatives contre oracle indépendant
+  plus18432 ordinaires et anciens lots,seize frontières,route63,cinq
+  configurations et deux factories ;strict des fixtures/headers≤17 et natif.
+  Contexte/remapping/classification partagés,moteur relatif sous contrat,
+  validation d’arrivée et preuve temporelle du même snapshot séparées.
+  Douze replays :six contrôles identiques hors temps,deux12 arrivés sans groupe,
+  quatre24 avec borne complète en71721–105208 contrôles de tentative et sept
+  admissions chacune. Tous restent aux caps originaux ;les quatre24 au million.
+  La composition avec seules unaires extérieures est dominée par la borne
+  livrée dans les quatre cas :aucune activation ni gain CPU. Figure inspectée
+  et ledgers vérifiés ;refus initiaux retenus.
+  [Projection relative et cinq catégories](test/benchmarks/reports/cbs-relative-projected-group-20261008/README.md).
+  Recomposer maintenant avec les certificats payés des groupes extérieurs
+  disjoints ;qualifier exclusions,incomplétudes et arrondis contre un oracle
+  indépendant avant mesure,ne pas compter les mêmes agents deux fois.
   Aucun solve gratuit,crédit de travail ou quota augmenté.
   Garder refus/métriques/chemins modifiés ;aucune hausse de quota ou règle de fixture.
   Les deux12 arrivent. La borne vise le catalogue fini préparé, pas toutes les

@@ -270,11 +270,19 @@ borne calculée sur les groupes physiques,aucun NoPath ou gain CPU certifié.
 La composition reste privée et refusée. L’[oracle est maintenant injecté](../test/benchmarks/reports/cbs-projected-oracle-injection-20261008/README.md)
 via son contrat :quatre catégories,deux politiques/quatre builds,neuf
 frontières et anciens lots,strict/ownership,garde de couverture rouge/verte
-et provenance ;aucun nouveau solve physique ni oracle relatif qualifié.
-La suite compose avec le moteur
-relatif partagé sous sa propre preuve temporelle du même snapshot :masques,
-remappages,doublons et interruptions contre oracle indépendant avant mesure,
-puis bornes payées extérieures disjointes si un solve complet est obtenu.
+et provenance. La [projection relative](../test/benchmarks/reports/cbs-relative-projected-group-20261008/README.md)
+qualifie cinq catégories :deux configurations/quatre builds,18432 optima
+relatifs indépendants en plus des ordinaires et anciens lots,seize frontières,
+route63,cinq configurations et deux factories ;strict/ownership communs.
+Douze replays :six contrôles identiques hors temps,deux12 sans groupe arrivés,
+quatre24 avec borne complète en71721–105208 contrôles de tentative/sept
+admissions chacune,mais refus au million inchangé. La composition avec seules
+unaires extérieures reste dominée par la borne livrée :zéro gain,aucune activation.
+Contexte/remapping/classification partagés,moteur relatif sans copie sous sa
+preuve temporelle du même snapshot et validation de l’objectif d’arrivée.
+Suite :recomposer avec les certificats payés des groupes extérieurs disjoints,
+qualifier exclusions/incomplétudes/arrondis contre oracle indépendant avant
+mesure ;ne compter aucun participant deux fois. Aucun gain CPU revendiqué.
 Les [heuristiques WDG](https://www.ijcai.org/proceedings/2019/0063.pdf)
 distinguent les conflits actuels des dépendances entre alternatives,avec un
 coût de calcul. Le [MA-CBS original](https://ojs.aaai.org/index.php/SOCS/article/view/18244)
