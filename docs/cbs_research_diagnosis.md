@@ -305,10 +305,16 @@ des paires(0,2)/(1,3)125269886/214748376 totalisent340018262,exactement le
 gain conjoint de(0,1,2). Le primal répartit ces gains sur0/1,satisfaisant aussi
 le triplet. Conserver les liens croisés ne résout donc pas ce déficit ;aucun
 agrégateur coûteux ajouté. Optimum du modèle connu,pas faisabilité physique.
-Suite :tester une projection conservant les deux membres de plusieurs
-dépendances payées en contact,contrat d'étendue explicite et kernel commun.
-Sélection dérivée du graphe/contacts,comparaison au modèle connu avant activation ;
-aucun solve gratuit,double comptage,crédit ou exception de fixture.
+Le [kernel à étendue explicite](../test/benchmarks/reports/cbs-projected-extent-20261008/README.md)
+qualifie quatre catégories sur2/3/4 :18432 nouveaux cas indépendants par
+domaine ordinaire/relatif,deux configurations/quatre builds et anciens lots,
+24 frontières/route63,strict≤17/revue native/mutant du quatrième participant
+rouge/vert,54 sources/provenance. Mapping/objectif/budgets/recherche partagés,
+sous-projections sans instrumentation récursive ;aucun solveur à quatre copié.
+Pas de nouveau rejeu physique ou mode produit. Suite :brancher la sélection
+de deux dépendances payées disjointes en contact,conserver leurs quatre membres,
+observer groupe/graphe à la même racine et mesurer marge/coût au budget original.
+Aucun solve gratuit,double comptage,crédit ou exception de fixture.
 Aucune activation ni gain CPU,aucun ticket clos.
 Les [heuristiques WDG](https://www.ijcai.org/proceedings/2019/0063.pdf)
 distinguent les conflits actuels des dépendances entre alternatives,avec un

@@ -1,6 +1,6 @@
 # Travail restant — RGN
 
-État du **7 octobre 2026**. La migration RGN dispose d’une
+État du **8 octobre 2026**. La migration RGN dispose d’une
 [qualification limitée et de refus conservés](test/benchmarks/reports/rgn-identity-20261002/README.md) ;
 le lot daté du 2 octobre conserve 375 contrats fonctionnels Linux et
 21 contrats de benchmark séparés après correction du suivi. Mesures comparées et autres plateformes restent
@@ -170,11 +170,18 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   Optimum du modèle de contraintes connues,pas faisabilité de chemins physiques.
   Aucune activation ni gain CPU. Node88/104 et ABI1.122 inchangés.
   [Graphe de racine et certificats](test/benchmarks/reports/cbs-root-paid-graph-20261008/README.md).
-  Prochaine action :tester une projection conservant les deux membres de
-  plusieurs dépendances payées en contact,derrière un contrat d'étendue explicite
-  et le kernel commun. Sélection dérivée du graphe/contacts et comparaison au
-  modèle connu avant activation ;aucun solve gratuit,double comptage,crédit
-  ou quota augmenté. Quatre autres grands cas,Recast,Java,GUI et timings non
+  Kernel privé à étendue explicite2/3/4 qualifié en quatre catégories :18432
+  nouveaux cas indépendants par domaine,deux configurations/quatre builds et
+  anciens lots,24 frontières et route63,strict≤17/revue native et mutant du
+  quatrième participant rouge/vert. Mapping/objectif/budgets/recherche communs ;
+  instrumentation récursive des sous-projections désactivée. Aucun solveur copié,
+  nouveau rejeu physique ou mode produit.
+  [Étendue partagée](test/benchmarks/reports/cbs-projected-extent-20261008/README.md).
+  Prochaine action :brancher la sélection de deux dépendances payées disjointes
+  en contact,conserver leurs quatre membres,observer groupe/graphe à la même
+  racine et mesurer marge/coût au budget original. Aucun solve gratuit,double
+  comptage,crédit ou exception de fixture. Quatre autres grands cas,Recast,Java,
+  GUI et timings non
   rejoués dans ce lot. Limites :970613 contrôles sur un cas borné,coût/PMR
   parfois augmentés ;catalogue fini,pas toutes routes ni durée continue.
   Ground/capacités mixtes hors corpus,mémoire transversale,GPU et architecture
