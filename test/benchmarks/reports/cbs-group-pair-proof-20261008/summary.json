@@ -18795,5 +18795,19 @@
     }
   ],
   "no_production_activation": true,
-  "no_CPU_or_global_qualification": true
+  "no_CPU_or_global_qualification": true,
+  "known_pair_local_order": [
+    [
+      0,
+      1
+    ],
+    [
+      1,
+      2
+    ],
+    [
+      0,
+      2
+    ]
+  ]
 }

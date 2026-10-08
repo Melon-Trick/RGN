@@ -1,9 +1,9 @@
 {
-  "archive_sha256": "da0a673e7f894c66fa7c37884026a44f0f2b584fdecea4013bf375a8e953fb8b",
+  "archive_sha256": "00ae3a45f85a1f6a58226cdaff48531c08037b01e91fbcad643ffcc7eadc0476",
   "entries": {
     "prototype/analysis-receipt.json": {
-      "bytes": 9701,
-      "sha256": "772911b3f2f6aaaaa5716341506e61e4074467ea796dad0c4de08cbf08c99011"
+      "bytes": 9798,
+      "sha256": "158f3840fd5ebd3b8833de8fb36c21d868a0badc39a8f959dea448dda1335a9b"
     },
     "prototype/analysis.json": {
       "bytes": 8406,
@@ -1126,16 +1126,16 @@
       "sha256": "2c67cae6ebe20209c446e182d84352558b3842edd2957ecc3c157766c45fd00b"
     },
     "producers/audit_cbs_paid_contact_group.py": {
-      "bytes": 2804,
-      "sha256": "9f0be411b4c59c31f0c01988646efff8d90c135f14321b8926b6136e0e62d1d9"
+      "bytes": 3102,
+      "sha256": "f6a8baf5997ff06050c8b45c587f9acbe965b14544c0b822ca7aabc1542807df"
     },
     "producers/red_cbs_paid_contact_group.py": {
       "bytes": 2146,
       "sha256": "26aa2302713b4743b56f0751a0eb8d93cd3c834b5070b3a23e210dcbb84fbe45"
     },
     "producers/report_cbs_paid_contact_group.py": {
-      "bytes": 6085,
-      "sha256": "e49670da98e0fa330eef045b5043af332be0173f8ebbaff266c592a389ee6c5e"
+      "bytes": 6130,
+      "sha256": "9b085604c99c6020997a9155908768facc70bdc8df85c5f5cfecf5236126d729"
     },
     "producers/prepare_cbs_paid_contact_group_report.py": {
       "bytes": 1914,
@@ -2272,20 +2272,20 @@
   },
   "files": {
     "evidence.zip": {
-      "bytes": 2743699,
-      "sha256": "da0a673e7f894c66fa7c37884026a44f0f2b584fdecea4013bf375a8e953fb8b"
+      "bytes": 2925378,
+      "sha256": "00ae3a45f85a1f6a58226cdaff48531c08037b01e91fbcad643ffcc7eadc0476"
     },
     "paid-contact-comparison.png": {
       "bytes": 148160,
       "sha256": "af8ad83cb278a6e51c2e43784076df41901c862ecf8b934b8f8fc8ef38d7f41b"
     },
     "README.md": {
-      "bytes": 5980,
-      "sha256": "9ca5289e94eda718ec034e01ea32412e3c2370bec0a50d9527d30921e67811fb"
+      "bytes": 6401,
+      "sha256": "c9589b67819cb1b8e438f5af2666cb385c9076baa1cca0c7d86e292801a7ccc3"
     },
     "summary.json": {
-      "bytes": 632068,
-      "sha256": "479daf61b868bdd1e67418ea92330c15b48b24ec9f634e796b71362392e908b3"
+      "bytes": 632297,
+      "sha256": "f30ba800297b0a5ea466393969ccef5a87a41dadf43ff6419ad8006375f9cf60"
     },
     "visual-input.json": {
       "bytes": 354638,

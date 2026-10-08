@@ -1310,7 +1310,9 @@
       ],
       "same_original_caps": true,
       "no_CPU_or_global_qualification": true,
-      "red_contact_policy_detected": true
+      "red_contact_policy_detected": true,
+      "asymmetric_pair_order_regression": true,
+      "legacy_asymmetric_false_positive_retained": true
     }
   },
   "analysis": [
@@ -19300,5 +19302,19 @@
     }
   ],
   "no_production_activation": true,
-  "no_CPU_or_global_qualification": true
+  "no_CPU_or_global_qualification": true,
+  "known_pair_local_order": [
+    [
+      0,
+      1
+    ],
+    [
+      1,
+      2
+    ],
+    [
+      0,
+      2
+    ]
+  ]
 }

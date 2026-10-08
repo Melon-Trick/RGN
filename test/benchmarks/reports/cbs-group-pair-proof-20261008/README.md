@@ -90,3 +90,11 @@ borné conserve ses arrivées datées. Aucun ticket clos ni qualification global
 
 Sources finales, delta, producteurs, scènes et refus dans evidence.zip ;
 binaires privés sous build avec SHA. Aucun seuil ni ancien test supprimé.
+
+Schéma du relevé :les tableaux `states` et `lower` suivent les paires locales
+(0,1),(1,2),(0,2),dans le groupe `actors`.
+
+Correction du schéma et du vérificateur :trois catégories,cas asymétrique
+rouge avant/vert après,lecture des traces avec ordre explicite,CRC/SHA et
+ledgers Windows/Linux/Git. Les données natives sont inchangées ;aucune
+nouvelle qualification de comportement ni campagne native répétée.
