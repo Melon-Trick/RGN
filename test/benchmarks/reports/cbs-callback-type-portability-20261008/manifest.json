@@ -1,5 +1,5 @@
 {
-  "archive_sha256": "17760cd7b2472b4184e0999a573bb2456e70cd2921d985dc7e10f759fa484ea6",
+  "archive_sha256": "d3df47b7515c92a2169a30cea14d5993284884022b407165e6abe62c560cb1cc",
   "entries": {
     "validation/prepared.json": {
       "bytes": 1162,
@@ -56,6 +56,18 @@
     "validation/before/native/tests/cbs_route_pair_envelope_fixture.h": {
       "bytes": 15221,
       "sha256": "8c29914467320350ede98f35f468901e16f119763569a17371de82162fd4facb"
+    },
+    "validation/development-docs/20261008-090908-91b0791b/diff.log": {
+      "bytes": 17303,
+      "sha256": "90415b10e62cc43eb7e94b58f7729d48350c3470093f2a8ac6dcd1bae027a366"
+    },
+    "validation/development-docs/20261008-090908-91b0791b/regression.json": {
+      "bytes": 2079,
+      "sha256": "f4719a8768e1aa613b6e1acd8e083cd014aedbe9f13b2ca8e7e0c100ea3c0ae6"
+    },
+    "validation/development-docs/20261008-090908-91b0791b/revision.log": {
+      "bytes": 41,
+      "sha256": "1c8e5c3c8cba86d49a88e115a464ec0543aab8512277753ae3fc48823b1c695b"
     },
     "development-windows/build.log": {
       "bytes": 228,
@@ -150,8 +162,8 @@
       "sha256": "31e1baef8fe73e77f8e165626ab48c543316ddedcb38041ae9a2071aeac9388f"
     },
     "producers/report_cbs_callback_type_portability.py": {
-      "bytes": 4515,
-      "sha256": "a758523eee17f19d1e314f6d2c26332d4ca83023bddafc28d42dab1215cd1b99"
+      "bytes": 4614,
+      "sha256": "7aba2a42d94b028e013917e3fba189c5ca122684b8b71e51aa28e4a7e9e69510"
     },
     "producers/update_cbs_callback_type_tracking.py": {
       "bytes": 1441,
@@ -164,12 +176,12 @@
   },
   "files": {
     "README.md": {
-      "bytes": 1753,
-      "sha256": "b73d2c8937fc2899613cc9d987e9d5cd222483ca1544065c054c700e1c3176c9"
+      "bytes": 1724,
+      "sha256": "c996b4dd6a14824b4063dc5542f3ab7e88438b9d18e82399d3ba828843674149"
     },
     "summary.json": {
-      "bytes": 6138,
-      "sha256": "40bcbf7b331208e0de72956d37814bf94007288b109b8a8510564644ad8a3475"
+      "bytes": 5966,
+      "sha256": "dc4c8a1233286047f523d9722a1661622caf36b8a4843ee8d5da8a5a8c8d11e9"
     }
   }
 }
