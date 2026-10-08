@@ -158,33 +158,33 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   refusés au budget original. Le borné1,25 conserve ses arrivées datées ;cela
   ne clôt pas l'exact, les modèles mixtes ou le progrès général.
   [Borné public](test/benchmarks/reports/cbs-bounded-public-20261007/README.md).
-  Sélections privées par dépendances retenues :cinq catégories,contrats/source
-  de nœud/parcours partagé,786432 cas ordinaux par politique sur quatre builds,
-  refus payés/capacités,strict avec fixture38→≤17/mutant rouge,18 replays,
-  provenance10 sources privées/68 gardes et figures. Sources natives finales
-  identiques à leur copie compilée ;commentaires PMR clarifiés puis recompilés,
-  trois bibliothèques/headless bit-identiques aux replays. Contrôles historiques
-  identiques hors temps. Première positive :12 aux mêmes objectifs,
-  673845/164055 contrôles et796/53 admissions,livré690750/163975 et817/53 ;
-  24 toujours au million,413/314/318/339 admissions. Plus grande positive :
-  12 aller perd l'arrivée au million/2132 admissions,retour154775/51 ;
-  24 au million,231/357/364/384 admissions. Aucune activation/gain CPU :
-  un gain local ne résout pas les grands cas et la seconde régresse.
-  Le modèle ordinal n'est pas un oracle de toute la recherche physique.
-  [Cinq catégories et refus](test/benchmarks/reports/cbs-paid-dependency-selection-20261008/README.md).
-  Borne active de racine précédente valide mais insuffisante et plus chère,
-  exclue de main. Référence scalaire dans les trois fixtures sous même contrat,
-  composition masque complet inchangée,quatre catégories dont CBS/Studio16/16
-  Windows et16/16 Linux GCC13 Release. Graphe81 headers/78 production/
-  3 enveloppes par tests conservées,aucun sans référence dans ce périmètre ;
-  aucune preuve d'utilité globale ou de duplication sémantique absente.
-  [Déplacement](test/benchmarks/reports/cbs-scalar-reference-20261008/README.md).
-  CBSH2-RTC/WDG/CCBS revérifiés,garanties non transférées. Prochaine action :
-  mesurer pendant les calculs payés l'intersection des exclusions radiales
-  certifiées avec les contraintes relatives courantes,avant un renforcement
-  ou une contradiction démontrable. Ne pas répéter les préparations de toutes
-  les branches/réutilisations refusées le7 octobre. Aucun solve gratuit,
-  double comptage,crédit ou exception de fixture.
+  Projection radiale du nœud :diagnostic privé, cinq catégories,contrats et
+  ownership emprunté,197676 optima entiers indépendants/262144 entrées physiques
+  par build sur quatre builds,17 gardes et interruption,strict native/fixture
+  ≤17 et mutant de signe rouge,12 replays,provenance9 sources privées finales/
+  68 gardes et figures inspectées. Six témoins/six diagnostics historiques
+  identiques hors temps :deux12 arrivés,quatre24 au million. Sources finales
+  identiques à leur copie compilée ;inclusions/fixtures revues puis rebuild,
+  deux bibliothèques/headless bit-identiques aux replays. 1495 exclusions
+  froides terminées inconnues sous le filtre routes fixées+scalaire complet,
+  186 aux routes fixées. Aucun exemple natif éligible ;cela ne prouve pas
+  l'absence d'une borne plus forte. Hits/calculs interrompus/paires non demandées
+  inconnus,buffer20KiB hors PMR et aucun verdict CPU/mémoire totale.
+  [Cinq catégories et limites](test/benchmarks/reports/cbs-node-radial-projection-20261008/README.md).
+  Sélections par dépendances et borne active de racine précédentes refusées :
+  grands cas non résolus et sélection de plus grande dépendance perdant une
+  arrivée12. Référence scalaire dans les trois fixtures sous contrat/kernel,
+  composition livrée inchangée,CBS/Studio16/16 Windows et16/16 Linux datés.
+  Graphe81 headers/78 production/3 enveloppes de tests,aucun sans référence
+  dans ce périmètre,aucune qualification sémantique globale.
+  Prochaine action :qualifier séparément le certificat de composantes d'un
+  rayon retourné après calcul terminé,même si le coût scalaire est partiel
+  au plafond ;puis mesurer sa projection au-delà des ticks courants. Ce rayon
+  typé ne se déduit pas d'une interruption/capture absente. Aucun coût/prune/
+  noPath publié ici ;ne pas réutiliser un coût contraint sous une clé sans matrice.
+  CBSH2-RTC/WDG/CCBS revérifiés,garanties non transférées. Préparations/reprises
+  refusées le7 octobre non répétées. Aucun solve gratuit,double comptage,
+  crédit ou exception de fixture,aucun code expérimental activé.
   Quatre autres grands cas,Recast,Java,GUI et timings contrôlés non rejoués. Limites :970613 contrôles sur un cas borné,coût/PMR
   parfois augmentés ;catalogue fini,pas toutes routes ni durée continue.
   Ground/capacités mixtes hors corpus,mémoire transversale,GPU et architecture

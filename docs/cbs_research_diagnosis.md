@@ -311,35 +311,36 @@ domaine ordinaire/relatif,deux configurations/quatre builds et anciens lots,
 24 frontières/route63,strict≤17/revue native/mutant du quatrième participant
 rouge/vert,54 sources/provenance. Mapping/objectif/budgets/recherche partagés,
 sous-projections sans instrumentation récursive ;aucun solveur à quatre copié.
-Les [sélections privées par dépendances retenues](../test/benchmarks/reports/cbs-paid-dependency-selection-20261008/README.md)
-qualifient cinq catégories :contrats et parcours partagé,786432 cas ordinaux
-par politique sur quatre builds,revue stricte avec fixture38→≤17/mutant rouge,
-18 replays,provenance et figures. Six contrôles sont identiques aux historiques
-hors temps. Première positive :deux12 aux mêmes objectifs,673845/164055
-contrôles contre690750/163975 livrés ;quatre24 au million. Plus grande :
-12 aller perd l'arrivée au million/2132 admissions,retour154775/51 ;quatre24
-au million. Aucune activation :le gain local ne résout pas les grands cas,
-la seconde régresse et aucun gain CPU démontré. Le modèle ordinal ne prouve
-pas toute la recherche physique. Sources finales natives identiques à leur
-copie compilée ;trois bibliothèques/headless bit-identiques après clarification
-des commentaires PMR,transfert des replays par ces identités vérifiées.
-La borne active de racine précédente était valide mais insuffisante et plus
-coûteuse ;elle reste exclue de main. La référence scalaire est maintenant
-dans les trois fixtures,sous le même contrat/kernel,composition masque complet
-inchangée,CBS/Studio16/16 Windows et16/16 Linux GCC13 Release. Graphe81 headers,
-78 production/3 enveloppes par tests conservées ;aucun sans référence dans ce
-périmètre,aucune qualification sémantique globale.
+Le [diagnostic de projection sous contraintes du nœud](../test/benchmarks/reports/cbs-node-radial-projection-20261008/README.md)
+qualifie cinq catégories :contrats/ports empruntés/helper pur/kernel partagé,
+197676 optima entiers et262144 entrées de collisions par build sur quatre
+builds,17 gardes et interruption,strict native/fixture≤17 et mutant de signe
+rouge,12 replays/provenance/figures inspectées. Sources finales identiques
+à la copie compilée ;deux bibliothèques/headless bit-identiques aux replays
+après revue des inclusions/fixtures. Six témoins et six diagnostics historiques
+identiques hors temps,deux12 arrivés/quatre24 au million,aucun changement
+des routes,travail,états et scratch. 1495 exclusions froides terminées inconnues
+sous le filtre routes fixées+scalaire complet ;186 aux routes fixées.
+Aucun exemple éligible à la projection native ;ce zéro ne prouve pas
+l'absence d'une borne plus forte. Le buffer20KiB hors PMR ne qualifie pas
+la mémoire totale,les timings ne donnent aucun verdict CPU. Cache hits,
+calculs interrompus et paires non demandées restent inconnus.
 
-WDG/CBSH2-RTC construisent leurs dépendances avec les contraintes du nœud.
-Le lecteur RGN utilise une relaxation encore plus large ;un gain positif
-n'est pas une preuve de cardinalité des deux branches. Les sources montrent
-que le minimum courant ne consomme pas l'intervalle relatif de la matrice.
-Sa faiblesse réelle reste à mesurer. Suite :capturer pendant les calculs déjà
-payés les exclusions radiales certifiées et leur intersection avec les
-contraintes relatives courantes,avant un renforcement ou une contradiction
-démontrable. Les préparations de toutes les branches et réutilisations refusées
-le7 octobre ne sont pas relancées. Capture partielle,éviction ou interruption
-ne permettent pas de conclure un état impossible.
+Suite :qualifier séparément le certificat de composantes associé au rayon
+retourné après calcul terminé,même si le scalaire est partiel au plafond.
+Le contrat existant porte ce rayon,mais sa consommation sous intervalle
+du nœud exige une preuve indépendante. Une interruption sans résultat ou
+une capture absente ne le fournit pas. Mesurer ensuite le gain au-delà
+des ticks déjà imposés ;aucun noPath/prune/coût publié ici. La clé scalaire
+actuelle ne contient pas la matrice :ne pas y mémoriser un coût contraint.
+Les sélections par dépendances et la borne active de racine précédentes
+restent refusées :grands cas non résolus,plus grande dépendance perdant une
+arrivée12. Les préparations/reprises refusées le7 octobre ne sont pas relancées.
+La référence scalaire reste dans les trois fixtures sous le même contrat/kernel,
+CBS/Studio16/16 Windows et16/16 Linux GCC13 datés. Graphe81 headers/78
+production/3 enveloppes de tests conservées,aucun sans référence scoped ;
+aucune qualification sémantique globale. WDG/CBSH2-RTC imposent les contraintes
+du nœud aux minima joints ;nos domaines/caps/catalogues sont distincts.
 Aucun solve gratuit,double comptage,crédit ou exception de fixture.
 Aucune activation ni gain CPU,aucun ticket clos.
 Les [heuristiques WDG](https://www.ijcai.org/proceedings/2019/0063.pdf)
