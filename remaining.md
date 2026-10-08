@@ -158,29 +158,27 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   refusés au budget original. Le borné1,25 conserve ses arrivées datées ;cela
   ne clôt pas l'exact, les modèles mixtes ou le progrès général.
   [Borné public](test/benchmarks/reports/cbs-bounded-public-20261007/README.md).
-  Deux dépendances complètes en contact qualifiées en cinq catégories :294912
-  sélections/49152 parcours,deux configurations/quatre builds et anciens lots,
-  contrats/capacités/frontières/refus,strict≤17/revue native/deux mutants rouges,
-  18 replays,640 modèles exacts/72 variations et anciens512/90,provenance62 sources
-  et figure inspectée. Six contrôles et six captures historiques identiques hors
-  temps ;deux12 arrivés,quatre24 au million. Six groupes complets à quatre membres,
-  douze certificats primaux/duaux entiers à la même racine :marge0,0833333377s
-  sur12 aller,0,0666666701s sur trois24 retour/ordre/repère,zéro sur les deux autres.
-  Travail de tentative24291–62328 et3–34 admissions,capture146/578 contrôles,
-  paquets50320+1664 octets avant locks,sans perte. Admission parent empruntée,
-  compteur copié rouge/vert et service non copiable ;faiblesse du prototype,
-  pas défaut établi du contrôleur livré. Port diagnostic neutre en étendue et
-  orchestration/kernel communs,aucun solveur copié. Sources natives identiques
-  aux builds,trois déclarations de fixture post-link qualifiées séparément.
-  Modèle de contraintes connues,pas chemin physique. Gain faible et petits cas
-  plus coûteux,aucune activation ou gain CPU. Node88/104 et ABI1.122 inchangés.
-  [Cinq catégories et limites](test/benchmarks/reports/cbs-closed-pair-group-20261008/README.md).
-  Triplets de marge nulle et étendue2/3/4 restent dans leurs rapports.
-  Prochaine action :comparer les groupes de même étendue selon leur couplage
-  observé,derrière le contrat existant,mesurer marge/coût avant tout élargissement.
+  Classement des groupes par contacts croisés qualifié en cinq catégories :
+  deux sélecteurs294912 cas/deux parcours49152 cas,chacun,deux configurations
+  sur quatre builds et anciens lots,8 capacités/12 frontières/16 métadonnées/
+  14 refus,strict≤17/revue native/mutant rouge,18 replays,12 certificats exacts,
+  anciens contrats mathématiques640/72 et512/90 hérités par identité de sources,
+  provenance68 sources identiques aux builds et figure inspectée. Six contrôles
+  et six premiers groupes historiques identiques hors temps ;deux12 arrivent,
+  quatre24 au million. Marges du modèle connu contre la borne livrée :
+  0,0833333377s sur12 aller,zéro sur12 retour,0,5333333611s sur24 aller,
+  0,5166666936s sur24 retour/ordre,0,3833333533s sur24 repère.
+  Tentative26280–107589 contrôles,plus coûteuse ;capture146/578 contrôles,
+  paquets50320+1664 octets avant locks. Parcours/kernel partagés,politiques
+  séparées,ancien contrôle d'admission non copiable conservé. Hypothèse RGN,
+  pas politique MA-CBS transférée. Projection diagnostique :borne non transmise
+  à la file,aucune activation ni gain CPU. Node88/104 et ABI1.122 inchangés.
+  [Cinq catégories et limites](test/benchmarks/reports/cbs-contact-rank-group-20261008/README.md).
+  Prochaine action :composer la borne certifiée dans la préparation privée de
+  recherche derrière un contrat explicite ;vérifier optimalité,héritage et
+  refus,puis rejouer aux quotas identiques. Diagnostic indépendant du calcul.
   Aucun solve gratuit,double comptage,crédit ou exception de fixture. Quatre
-  autres grands cas,Recast,Java,GUI et timings non
-  rejoués dans ce lot. Limites :970613 contrôles sur un cas borné,coût/PMR
+  autres grands cas,Recast,Java,GUI et timings contrôlés non rejoués dans ce lot. Limites :970613 contrôles sur un cas borné,coût/PMR
   parfois augmentés ;catalogue fini,pas toutes routes ni durée continue.
   Ground/capacités mixtes hors corpus,mémoire transversale,GPU et architecture
   globale restent ouverts. [Diagnostic et essais](docs/cbs_research_diagnosis.md).
