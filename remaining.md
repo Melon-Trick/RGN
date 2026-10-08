@@ -155,29 +155,29 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   Binaires identiques, qualification datée transférée ;
   [quatre catégories](test/benchmarks/reports/cbs-arrival-regressions-20261007/README.md).
 - [ ] Terminer la qualification CBS physique exacte : huit catalogues24 restent
-  refusés au budget original. Le borné1,25 conserve ses arrivées datées ; cette
-  qualification ne clôt pas l'exact, les modèles mixtes ou le progrès général.
-  [Borné public et limites](test/benchmarks/reports/cbs-bounded-public-20261007/README.md).
-  Dernier diagnostic privé, cinq catégories :144 graphes indépendants/17
-  frontières sur deux configurations/quatre builds, anciens lots conservés,
-  contrats/capture/ownership séparés, strict≤17 et ordre canonique rouge/vert,
-  18 replays et provenance/figure inspectée. Six contrôles et six compositions
-  extérieures reproduisent leurs métriques hors temps ;deux12 arrivent,
-  quatre24 restent au million sous les caps originaux. Trois preuves de paire
-  absentes dans chaque groupe sélectionné ;borne connue16,966667551547289,
-  égale aux unaires. Optimum conjoint17,800000928342342/18,23333428427577,
-  projection globale toujours dominée ;aucune dépendance supérieure à toutes
-  les paires ni indépendance certifiée. Cause de l'absence non établie.
-  Relevé+9 contrôles/sept admissions privées,4224 octets sur pile sans perte,
-  aucune activation, Node88/104 et ABI1.122 inchangés.
-  [Preuves et cinq catégories](test/benchmarks/reports/cbs-group-pair-proof-20261008/README.md).
-  Prochaine action :mesurer une sélection ancrée dans une paire positive déjà
-  certifiée et complétée par un contact courant,sous contrats et caps identiques.
-  Aucun solve gratuit,double comptage,crédit ou quota augmenté. Conserver les
-  refus, les chemins et les métriques des essais précédents dans leurs rapports.
-  Les quatre autres grands cas,Recast,Java,GUI et timings ne sont pas rejoués
-  dans ce lot. Limites :970613 contrôles sur un cas borné,coût/PMR parfois
-  augmentés ;catalogue fini préparé,pas toutes routes ni durée continue.
+  refusés au budget original. Le borné1,25 conserve ses arrivées datées ;cela
+  ne clôt pas l'exact, les modèles mixtes ou le progrès général.
+  [Borné public](test/benchmarks/reports/cbs-bounded-public-20261007/README.md).
+  Dernière sélection privée :paire positive déjà certifiée et acteur en contact
+  courant,preuves et géométrie séparées derrière le contrat partagé. Cinq
+  catégories :294912 graphes indépendants/16 frontières sur deux configurations/
+  quatre builds et anciens lots,strict≤17 et mutant contact rouge/vert,18
+  replays/provenance/figure. Six contrôles et six sondes physiques historiques
+  identiques hors temps. Six nouveaux groupes résolus,une preuve positive et
+  deux absentes par groupe ;deux12 arrivent avec plus de travail/huit admissions
+  privées. Quatre24 restent au million,tentatives22508/85795/85001/85001 et
+  3/13/13/13 admissions privées. Marge conjointe sur les seules preuves connues
+  0,4/0,6 secondes d'objectif ;projection égale la borne livrée à l'aller et
+  inférieure ailleurs. Zéro gain utile,aucune comparaison avec tous les optima
+  de paire,aucune activation ni gain CPU. Node88/104 et ABI1.122 inchangés.
+  [Paire certifiée et contact](test/benchmarks/reports/cbs-paid-contact-group-20261008/README.md).
+  Prochaine action :capturer les contraintes déjà payées à cette même racine
+  et certifier hors ligne la marge possible d'une agrégation conservant les
+  liens croisés. Distinguer perte d'agrégation et projection insuffisante avant
+  tout nouveau calcul ;aucun solve gratuit,double comptage,crédit ou quota
+  augmenté. Les quatre autres grands cas,Recast,Java,GUI et timings ne sont
+  pas rejoués dans ce lot. Limites :970613 contrôles sur un cas borné,coût/PMR
+  parfois augmentés ;catalogue fini,pas toutes routes ni durée continue.
   Ground/capacités mixtes hors corpus,mémoire transversale,GPU et architecture
   globale restent ouverts. [Diagnostic et essais](docs/cbs_research_diagnosis.md).
 - [x] Transporter le certificat radial dans la composition à routes fixes : contrat de valeur, admission partagée, substitutions et cinq catégories qualifiés ; agrégation toutes routes qualifiée séparément ; objectif canonique corrigé via preuve dyadique et encadrement, service d’enveloppes hors moteur.
