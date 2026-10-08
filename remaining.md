@@ -158,27 +158,29 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   refusés au budget original. Le borné1,25 conserve ses arrivées datées ;cela
   ne clôt pas l'exact, les modèles mixtes ou le progrès général.
   [Borné public](test/benchmarks/reports/cbs-bounded-public-20261007/README.md).
-  Classement des groupes par contacts croisés qualifié en cinq catégories :
-  deux sélecteurs294912 cas/deux parcours49152 cas,chacun,deux configurations
-  sur quatre builds et anciens lots,8 capacités/12 frontières/16 métadonnées/
-  14 refus,strict≤17/revue native/mutant rouge,18 replays,12 certificats exacts,
-  anciens contrats mathématiques640/72 et512/90 hérités par identité de sources,
-  provenance68 sources identiques aux builds et figure inspectée. Six contrôles
-  et six premiers groupes historiques identiques hors temps ;deux12 arrivent,
-  quatre24 au million. Marges du modèle connu contre la borne livrée :
-  0,0833333377s sur12 aller,zéro sur12 retour,0,5333333611s sur24 aller,
-  0,5166666936s sur24 retour/ordre,0,3833333533s sur24 repère.
-  Tentative26280–107589 contrôles,plus coûteuse ;capture146/578 contrôles,
-  paquets50320+1664 octets avant locks. Parcours/kernel partagés,politiques
-  séparées,ancien contrôle d'admission non copiable conservé. Hypothèse RGN,
-  pas politique MA-CBS transférée. Projection diagnostique :borne non transmise
-  à la file,aucune activation ni gain CPU. Node88/104 et ABI1.122 inchangés.
-  [Cinq catégories et limites](test/benchmarks/reports/cbs-contact-rank-group-20261008/README.md).
-  Prochaine action :composer la borne certifiée dans la préparation privée de
-  recherche derrière un contrat explicite ;vérifier optimalité,héritage et
-  refus,puis rejouer aux quotas identiques. Diagnostic indépendant du calcul.
-  Aucun solve gratuit,double comptage,crédit ou exception de fixture. Quatre
-  autres grands cas,Recast,Java,GUI et timings contrôlés non rejoués dans ce lot. Limites :970613 contrôles sur un cas borné,coût/PMR
+  Borne de groupe privée réellement raccordée à la recherche :cinq catégories,
+  1536 optima indépendants en deux variantes,9 frontières/8 capacités/3 statuts/
+  14 refus,contrats principaux et de refus sur quatre builds chacun et anciens
+  lots,strict≤17/revue native/mutant rouge,18 replays/12 certificats exacts,
+  provenance73 sources identiques aux builds et figure. Six contrôles et six
+  diagnostics historiques identiques hors temps,deux12 aux mêmes objectifs,
+  quatre24 au million. Actif697301/169059 contrôles et851/70 admissions sur12,
+  livré690750/163975 et817/53 ;24 :349/196/208/223 admissions comme le diagnostic.
+  Borne consommée à la préparation puis héritée,observateur facultatif ;
+  partitions/objectifs/solveurs/quotas conservés. Raccordement correct mais
+  insuffisant et plus coûteux que le livré :aucune activation ni gain CPU.
+  Marges de racine0,0833333377s/0 sur12,0,5333333611s/0,5166666936s/
+  0,5166666936s/0,3833333533s sur24. Couverture/coût par nœud encore ouverts.
+  Audit d'usages borné :82 headers,78 accessibles depuis sources de production,
+  4 par tests seulement,aucun sans référence ;une boucle/deux domaines,
+  aucune qualification architecturale globale. Références CBS/CCBS/CBSH2-RTC/
+  EECBS/LNS2/CBS-AA revérifiées,garanties non transférées entre domaines.
+  [Cinq catégories et limites](test/benchmarks/reports/cbs-active-root-floor-20261008/README.md).
+  Prochaine action :déplacer le choix de slot ancien vers les références de
+  tests,puis étudier les priorités de dépendances propres aux nœuds avec
+  preuves payées et contrat explicite. Ne pas répéter les guidages/bypass déjà
+  refusés. Aucun solve gratuit,double comptage,crédit ou exception de fixture.
+  Quatre autres grands cas,Recast,Java,GUI et timings contrôlés non rejoués. Limites :970613 contrôles sur un cas borné,coût/PMR
   parfois augmentés ;catalogue fini,pas toutes routes ni durée continue.
   Ground/capacités mixtes hors corpus,mémoire transversale,GPU et architecture
   globale restent ouverts. [Diagnostic et essais](docs/cbs_research_diagnosis.md).
