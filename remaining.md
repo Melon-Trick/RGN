@@ -240,9 +240,23 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   livrée dans les quatre cas :aucune activation ni gain CPU. Figure inspectée
   et ledgers vérifiés ;refus initiaux retenus.
   [Projection relative et cinq catégories](test/benchmarks/reports/cbs-relative-projected-group-20261008/README.md).
-  Recomposer maintenant avec les certificats payés des groupes extérieurs
-  disjoints ;qualifier exclusions,incomplétudes et arrondis contre un oracle
-  indépendant avant mesure,ne pas compter les mêmes agents deux fois.
+  Composition extérieure privée qualifiée en cinq catégories :deux
+  configurations/quatre builds,86016 optima indépendants,21 frontières et
+  anciens lots,six configurations/trois factories ;strict des fixtures/headers
+  ≤17 et natif,mutant de double comptage rouge/vert. Contrat de borne injecté
+  distinct du solve et de la sélection,lecteur/appartenance séparés et parcours
+  commun ;aucun matching copié,certificat absent ou gain inventé.
+  Dix-huit replays :six contrôles et six relatifs identiques hors temps,
+  six compositions extérieures aux caps originaux ;deux12 arrivés sans groupe,
+  quatre24 avec borne complète mais au million. Surcoût201 par tentative,
+  bornes117,66667280346155/118,76667286083102 toujours dominées :aucune
+  activation ou arrivée supplémentaire. Sources34/ledgers/delta/figure
+  inspectés et refus retenus,aucun CPU/global.
+  [Composition extérieure et cinq catégories](test/benchmarks/reports/cbs-relative-outside-groups-20261008/README.md).
+  Quantifier maintenant les trois certificats payés du groupe choisi et sa
+  marge conjointe au-delà de leur borne commune ;distinguer manque de preuve,
+  sélection peu informative et perte de composition extérieure avant de changer
+  le choix ou l’agrégation. Ne compter aucun participant deux fois.
   Aucun solve gratuit,crédit de travail ou quota augmenté.
   Garder refus/métriques/chemins modifiés ;aucune hausse de quota ou règle de fixture.
   Les deux12 arrivent. La borne vise le catalogue fini préparé, pas toutes les

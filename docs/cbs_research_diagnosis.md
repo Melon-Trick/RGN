@@ -280,9 +280,21 @@ admissions chacune,mais refus au million inchangé. La composition avec seules
 unaires extérieures reste dominée par la borne livrée :zéro gain,aucune activation.
 Contexte/remapping/classification partagés,moteur relatif sans copie sous sa
 preuve temporelle du même snapshot et validation de l’objectif d’arrivée.
-Suite :recomposer avec les certificats payés des groupes extérieurs disjoints,
-qualifier exclusions/incomplétudes/arrondis contre oracle indépendant avant
-mesure ;ne compter aucun participant deux fois. Aucun gain CPU revendiqué.
+La [composition extérieure](../test/benchmarks/reports/cbs-relative-outside-groups-20261008/README.md)
+qualifie cinq catégories :deux configurations/quatre builds,86016 compositions
+contre optima indépendants,21 frontières et anciens lots,six configurations/
+trois factories,strict/ownership et double comptage rouge/vert.
+Dix-huit replays :six contrôles et six relatifs identiques hors temps,deux12
+arrivés sans groupe,quatre24 avec borne complète mais refus au million.
+Surcoût201 par tentative ;117,66667280346155/118,76667286083102 restent sous
+117,73333947360516/119,00000620633364/119,13333954662085 (repère) livrés. Le parcours commun est réutilisé
+sous un contrat de borne distinct du solve et de la sélection ;aucun certificat
+absent inventé,aucune activation ou CPU/global revendiqué. L’agrégation
+extérieure first-positive n’est pas certifiée optimale.
+Suite :quantifier les trois certificats payés du groupe choisi et sa marge
+conjointe au-delà de leur borne commune,avant de changer sélection/agrégation.
+Distinguer manque de preuve,groupe peu informatif et perte de composition
+extérieure ;ne compter aucun participant deux fois.
 Les [heuristiques WDG](https://www.ijcai.org/proceedings/2019/0063.pdf)
 distinguent les conflits actuels des dépendances entre alternatives,avec un
 coût de calcul. Le [MA-CBS original](https://ojs.aaai.org/index.php/SOCS/article/view/18244)

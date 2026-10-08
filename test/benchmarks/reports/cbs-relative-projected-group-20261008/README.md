@@ -46,8 +46,8 @@ n’est intégré au produit. Les quatre grands catalogues restent au quota.
    803 072–810 908 contrôles sans résultat dans le précédent essai ordinaire.
    Le compteur comprend sélection/solve/composition, pas seulement le solve.
    Aucune vitesse CPU n’en est déduite. Borne complète115,63333936408162 /
-   116,06667272001505, contre117,73333947360516 /119,00000620633364 déjà
-   livrés : zéro gain de borne. Sur les12, les comptes1397 et résultats
+   116,06667272001505, contre117,73333947360516 /119,00000620633364 et
+   119,13333954662085 pour le cas transformé déjà livrés : zéro gain de borne. Sur les12, les comptes1397 et résultats
    précédents sont conservés. Les changements de PMR et d’admissions des24
    ne constituent pas une réussite d’arrivée. `status=0` sans groupe est le
    résultat par défaut, pas une preuve NoPath.
