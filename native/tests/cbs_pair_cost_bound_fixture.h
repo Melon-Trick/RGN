@@ -142,9 +142,10 @@ inline void memoization() {
                     if (cancelRead)
                         throw query_detail::QueryFailure(PathStatus::cancelled);
                 };
+                using Expand = decltype(expand);
                 struct Context {
                     std::size_t maximumNodes;
-                    decltype(expand) expand;
+                    Expand expand;
                 };
                 Context context{mode == 5 ? 0U : 1U, expand};
                 const Scalar strategy{&calls, &expected, &cancelStrategy};

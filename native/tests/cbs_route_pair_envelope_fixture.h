@@ -106,11 +106,15 @@ inline Observation execute(const Specification& spec,
             throw std::runtime_error("route envelope actor identity changed");
         return spec.blocked(first, second);
     };
+    using Expand = decltype(expand);
+    using Earliest = decltype(earliest);
+    using Cost = decltype(cost);
+    using Conflict = decltype(conflict);
     struct Context {
-        decltype(expand) expand;
-        decltype(earliest) earliest;
-        decltype(cost) cost;
-        decltype(conflict) conflict;
+        Expand expand;
+        Earliest earliest;
+        Cost cost;
+        Conflict conflict;
     };
     Context context{expand, earliest, cost, conflict};
     const auto oracle = [&](Option first, Option second, double ceiling) {

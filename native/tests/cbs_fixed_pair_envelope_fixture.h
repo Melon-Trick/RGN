@@ -124,11 +124,15 @@ Observation execute(const Specification& spec,
             throw std::runtime_error("fixed pair lost actor/route identity");
         return spec.blocked(first.tick, second.tick) ? std::optional<double>{0.} : std::nullopt;
     };
+    using Expand = decltype(expand);
+    using Earliest = decltype(earliest);
+    using Cost = decltype(cost);
+    using Conflict = decltype(conflict);
     struct Context {
-        decltype(expand) expand;
-        decltype(earliest) earliest;
-        decltype(cost) cost;
-        decltype(conflict) conflict;
+        Expand expand;
+        Earliest earliest;
+        Cost cost;
+        Conflict conflict;
     };
     Context context{expand, earliest, cost, conflict};
     try {

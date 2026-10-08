@@ -73,10 +73,13 @@ Observation execute(const Specification& spec,
             throw std::runtime_error("radial escape lost route/actor identity");
         return spec.blocked(first.tick, second.tick) ? std::optional<double>{0.} : std::nullopt;
     };
+    using Expand = decltype(expand);
+    using Cost = decltype(cost);
+    using Conflict = decltype(conflict);
     struct Context {
-        decltype(expand) expand;
-        decltype(cost) cost;
-        decltype(conflict) conflict;
+        Expand expand;
+        Cost cost;
+        Conflict conflict;
     };
     Context context{expand, cost, conflict};
     try {

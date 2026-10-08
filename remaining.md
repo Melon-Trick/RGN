@@ -403,7 +403,7 @@ Git conserve les anciens états. Ne pas convertir les cases en taux de maturité
 - [x] Restaurer la compilation desktop GCC13 x86_64 Release utilisée par
   `tools/editor/run.ps1` et vérifier le vrai lancement/capture ; aucun warning
   désactivé. Coordination35/Java/publication, incrémental22 et CBS/Recast18
-  passent ; neuf unités natives strictes. [Preuves](test/benchmarks/reports/studio-gcc-launch-20261005/README.md). Deux refus GCC historiques des fixtures CBS corrigés (copie de boucle et masquage du membre mémoire), rouge/vert conservé, trois layouts et capacité3, CTest de domaine et launcher3/captures inspectées ; seuils inchangés. [Preuve GCC actuelle](test/benchmarks/reports/cbs-fixture-portability-20261006/README.md).
+  passent ; neuf unités natives strictes. [Preuves](test/benchmarks/reports/studio-gcc-launch-20261005/README.md). Deux refus GCC historiques des fixtures CBS corrigés (copie de boucle et masquage du membre mémoire), rouge/vert conservé, trois layouts et capacité3, CTest de domaine et launcher3/captures inspectées ; seuils inchangés. [Preuve GCC actuelle](test/benchmarks/reports/cbs-fixture-portability-20261006/README.md). Quatre contextes historiques de fixtures CBS corrigés par alias de types de callbacks :12 refus GCC13 Linux reproduits puis corrigés,Clang avant/après et revue stricte inchangée ;CBS/Studio16/16 Windows et16/16 Linux Release. Source de production inchangée,aucun scan global actuel. [Types de callbacks, quatre catégories](test/benchmarks/reports/cbs-callback-type-portability-20261008/README.md).
 
 - [x] Conserver le témoin natif de conflit catalogue dans l'admission Studio
   pour essayer les affectations autorisées ; régression rouge avant, quatre cas
