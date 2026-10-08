@@ -154,116 +154,32 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   rouge/vert ancien binaire, corps balayés/configuration/caps et CTest3 passent.
   Binaires identiques, qualification datée transférée ;
   [quatre catégories](test/benchmarks/reports/cbs-arrival-regressions-20261007/README.md).
-- [ ] Terminer la qualification CBS physique exacte :les huit catalogues24
-  refusent encore au budget original. Rang d'arrivée exact essayé puis refusé :
-  optimum indépendant/quatre builds/revue et six replays sûrs, aucun des quatre
-  grands cas essayés résolu ;aucun sélecteur exact activé.
-  [Quatre catégories et refus](test/benchmarks/reports/cbs-exact-arrival-refused-20261007/README.md).
-  Plateaux observés sous port readonly :quatre builds/768 identités métriques
-  par build, revue stricte et six replays identiques hors temps ;partitions
-  choisies seulement, absence/interruption non classées, aucune activation.
-  [Quatre catégories et limites](test/benchmarks/reports/cbs-exact-floor-plateaus-20261007/README.md).
-  Priorité aux partitions préparées essayée puis refusée :quatre builds/deux
-  politiques/optimum indépendant/huit cas ownership et revue stricte passent,
-  six contrôles historiques identiques mais petit aller12 perdu et aucun grand
-  cas résolu. Aucun changement activé.
-  [Quatre catégories et contre-exemples](test/benchmarks/reports/cbs-prepared-floor-refused-20261007/README.md).
-  Réutilisation de préparation et admission unique essayées puis refusées :
-  quatre builds/contrats/optima/revue stricte et douze replays sûrs,deux12
-  arrivés mais plus coûteux que le livré,aucun des quatre24 essayés résolu.
-  Clés avant normalisation possédées/capacité inconnue/absence/interruption,
-  choix de partition partagé ;binaire final différent,six replays frais.
-  [Quatre catégories et limites](test/benchmarks/reports/cbs-preparation-reuse-refused-20261007/README.md).
-  Préparation différée essayée et refusée :quatre builds/optima/domaines
-  State-only et normalisation/revue stricte ;six contrôles historiques identiques,
-  six différés sûrs,deux12 avec moins de travail mais six pics PMR plus hauts
-  et aucun des quatre24 essayé résolu. Aucun changement activé.
-  [Quatre catégories et compromis](test/benchmarks/reports/cbs-deferred-preparation-refused-20261008/README.md).
-  Matrices pondérées payées capturées en cinq catégories :contrats/ownership,
-  quatre builds/optima/substitutions,strict2,douze replays identiques hors temps
-  et certificats hors ligne exacts sur128 graphes énumérés/neuf cliques.
-  Sur132 matrices sélectionnées,borne native égale à l’optimum entier vérifié
-  avec ces contraintes ;aucune marge de réagrégation,aucun optimum CBS global.
-  Sur24252 observations,1457 certificats payés,226 complètes sans marque positive
-  et22569 absentes/incomplètes ;ces dernières ne prouvent pas un gain manquant.
-  Deux12 arrivent,quatre24 au quota,quatre autres grands cas non rejoués.
-  [Matrices et cinq catégories](test/benchmarks/reports/cbs-paid-weight-graphs-20261008/README.md).
-  NoPath distingués en quatre catégories :393216 identités étendues/quatre
-  builds,strict2,six replays identiques hors temps,matrices et certificats exacts.
-  Les226 complètes non marquées contiennent toutes un coût,aucun NoPath dans
-  les132 matrices sélectionnées ;aucune opportunité d’élimination établie.
-  [NoPath et quatre catégories](test/benchmarks/reports/cbs-no-path-metadata-20261008/README.md).
-  Publications déjà payées jointes en quatre catégories :contrats/512
-  substitutions/quatre builds,strict2 et binaires finaux identiques,six replays
-  identiques hors temps,jointures complètes et rationnelles/figure inspectée.
-  Sur2361 publications,1683 sélections complètes :1457 marquées reproduisent
-  les poids,226 non marquées sans gain ;dix après invalidation d’une marque,
-  gain nul aussi. Aucune borne positive retenue perdue dans ce scope.
-  [Publications et quatre catégories](test/benchmarks/reports/cbs-paid-publications-20261008/README.md).
-  Contrat privé de projection trois agents qualifié en cinq catégories :
-  quatre builds avec les sources courantes,18432 optima indépendants par build,
-  11 refus/sept interruptions/substitutions/bit63,strict et complexité≤17,
-  anciens768 graphes/288 optima/393216 identités rejoués,couplage plus fort que
-  les paires à trois échelles et figure inspectée. Capacité routeMasks seulement ;
-  différences temporelles parentes explicitement non supportées.
-  [Projection privée et cinq catégories](test/benchmarks/reports/cbs-projected-group-contract-20261008/README.md).
-  Sélection physique mesurée en cinq catégories :deux politiques/quatre builds
-  chacune,anciens optima/identités,64 graphes/sept frontières et douze cas de
-  diagnostic ;strict des deux fixtures/headers-cognitive≤17 et natif propres.
-  Dispatch immuable,lecteur de coût injecté seulement à sa politique et
-  parcours partagé. Dix-huit replays sûrs aux caps originaux :six contrôles
-  identiques hors temps,six certificats reproduisant l’essai précédent,
-  six sondes physiques. Les deux12 arrivent sans triangle :scan1397,surcoût
-  total328/689,mêmes admissions/pic PMR. Les quatre24 choisissent un groupe,
-  mais son solve fini consomme803072–810908 contrôles de tentative et
-  31/35/37/37 admissions avant interruption au million. Aucune borne conjointe
-  calculée,aucun NoPath certifié ;composition refusée et exclue de main.
-  Figure issue du framework inspectée,provenance vérifiée ;Node88/104,
-  entrées64/56 et ABI produit inchangés. Verrous externes/mémoire totale/CPU
-  et qualification globale non établis.
-  [Groupe physique et cinq catégories](test/benchmarks/reports/cbs-current-physical-group-20261008/README.md).
-  Oracle privé injecté via son contrat en quatre catégories :deux politiques/
-  quatre builds chacune,neuf frontières et anciens lots,strict des deux fixtures
-  et natif,régression rouge/verte de couverture et provenance vérifiée. Un
-  résultat sous contraintes étrangères ne produit aucune borne de routeMasks.
-  [Oracle injecté et quatre catégories](test/benchmarks/reports/cbs-projected-oracle-injection-20261008/README.md).
-  Oracle relatif privé qualifié en cinq catégories :deux configurations sur
-  quatre builds chacune,18432 projections relatives contre oracle indépendant
-  plus18432 ordinaires et anciens lots,seize frontières,route63,cinq
-  configurations et deux factories ;strict des fixtures/headers≤17 et natif.
-  Contexte/remapping/classification partagés,moteur relatif sous contrat,
-  validation d’arrivée et preuve temporelle du même snapshot séparées.
-  Douze replays :six contrôles identiques hors temps,deux12 arrivés sans groupe,
-  quatre24 avec borne complète en71721–105208 contrôles de tentative et sept
-  admissions chacune. Tous restent aux caps originaux ;les quatre24 au million.
-  La composition avec seules unaires extérieures est dominée par la borne
-  livrée dans les quatre cas :aucune activation ni gain CPU. Figure inspectée
-  et ledgers vérifiés ;refus initiaux retenus.
-  [Projection relative et cinq catégories](test/benchmarks/reports/cbs-relative-projected-group-20261008/README.md).
-  Composition extérieure privée qualifiée en cinq catégories :deux
-  configurations/quatre builds,86016 optima indépendants,21 frontières et
-  anciens lots,six configurations/trois factories ;strict des fixtures/headers
-  ≤17 et natif,mutant de double comptage rouge/vert. Contrat de borne injecté
-  distinct du solve et de la sélection,lecteur/appartenance séparés et parcours
-  commun ;aucun matching copié,certificat absent ou gain inventé.
-  Dix-huit replays :six contrôles et six relatifs identiques hors temps,
-  six compositions extérieures aux caps originaux ;deux12 arrivés sans groupe,
-  quatre24 avec borne complète mais au million. Surcoût201 par tentative,
-  bornes117,66667280346155/118,76667286083102 toujours dominées :aucune
-  activation ou arrivée supplémentaire. Sources34/ledgers/delta/figure
-  inspectés et refus retenus,aucun CPU/global.
-  [Composition extérieure et cinq catégories](test/benchmarks/reports/cbs-relative-outside-groups-20261008/README.md).
-  Quantifier maintenant les trois certificats payés du groupe choisi et sa
-  marge conjointe au-delà de leur borne commune ;distinguer manque de preuve,
-  sélection peu informative et perte de composition extérieure avant de changer
-  le choix ou l’agrégation. Ne compter aucun participant deux fois.
-  Aucun solve gratuit,crédit de travail ou quota augmenté.
-  Garder refus/métriques/chemins modifiés ;aucune hausse de quota ou règle de fixture.
-  Les deux12 arrivent. La borne vise le catalogue fini préparé, pas toutes les
-  routes ou la durée continue ;970613 contrôles sur un cas borné laisse peu
-  de marge, coût/PMR parfois augmentés. Ground/capacités mixtes hors corpus,
-  mémoire transversale et architecture globale restent ouverts.
-  [Diagnostic actuel et essais refusés](docs/cbs_research_diagnosis.md).
+- [ ] Terminer la qualification CBS physique exacte : huit catalogues24 restent
+  refusés au budget original. Le borné1,25 conserve ses arrivées datées ; cette
+  qualification ne clôt pas l'exact, les modèles mixtes ou le progrès général.
+  [Borné public et limites](test/benchmarks/reports/cbs-bounded-public-20261007/README.md).
+  Dernier diagnostic privé, cinq catégories :144 graphes indépendants/17
+  frontières sur deux configurations/quatre builds, anciens lots conservés,
+  contrats/capture/ownership séparés, strict≤17 et ordre canonique rouge/vert,
+  18 replays et provenance/figure inspectée. Six contrôles et six compositions
+  extérieures reproduisent leurs métriques hors temps ;deux12 arrivent,
+  quatre24 restent au million sous les caps originaux. Trois preuves de paire
+  absentes dans chaque groupe sélectionné ;borne connue16,966667551547289,
+  égale aux unaires. Optimum conjoint17,800000928342342/18,23333428427577,
+  projection globale toujours dominée ;aucune dépendance supérieure à toutes
+  les paires ni indépendance certifiée. Cause de l'absence non établie.
+  Relevé+9 contrôles/sept admissions privées,4224 octets sur pile sans perte,
+  aucune activation, Node88/104 et ABI1.122 inchangés.
+  [Preuves et cinq catégories](test/benchmarks/reports/cbs-group-pair-proof-20261008/README.md).
+  Prochaine action :mesurer une sélection ancrée dans une paire positive déjà
+  certifiée et complétée par un contact courant,sous contrats et caps identiques.
+  Aucun solve gratuit,double comptage,crédit ou quota augmenté. Conserver les
+  refus, les chemins et les métriques des essais précédents dans leurs rapports.
+  Les quatre autres grands cas,Recast,Java,GUI et timings ne sont pas rejoués
+  dans ce lot. Limites :970613 contrôles sur un cas borné,coût/PMR parfois
+  augmentés ;catalogue fini préparé,pas toutes routes ni durée continue.
+  Ground/capacités mixtes hors corpus,mémoire transversale,GPU et architecture
+  globale restent ouverts. [Diagnostic et essais](docs/cbs_research_diagnosis.md).
 - [x] Transporter le certificat radial dans la composition à routes fixes : contrat de valeur, admission partagée, substitutions et cinq catégories qualifiés ; agrégation toutes routes qualifiée séparément ; objectif canonique corrigé via preuve dyadique et encadrement, service d’enveloppes hors moteur.
   [Preuves et limites](test/benchmarks/reports/cbs-fixed-route-envelope-20261005/README.md).
 

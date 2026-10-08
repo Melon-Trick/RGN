@@ -291,10 +291,19 @@ Surcoût201 par tentative ;117,66667280346155/118,76667286083102 restent sous
 sous un contrat de borne distinct du solve et de la sélection ;aucun certificat
 absent inventé,aucune activation ou CPU/global revendiqué. L’agrégation
 extérieure first-positive n’est pas certifiée optimale.
-Suite :quantifier les trois certificats payés du groupe choisi et sa marge
-conjointe au-delà de leur borne commune,avant de changer sélection/agrégation.
-Distinguer manque de preuve,groupe peu informatif et perte de composition
-extérieure ;ne compter aucun participant deux fois.
+Le [relevé des preuves du groupe](../test/benchmarks/reports/cbs-group-pair-proof-20261008/README.md)
+qualifie cinq catégories :144 graphes indépendants/17 frontières,deux
+configurations/quatre builds et anciens lots,contrats et capture séparés,
+ordre canonique rouge/vert,strict≤17,18 replays et provenance/figure.
+Les trois preuves de paire sont absentes dans chacun des quatre grands groupes.
+La borne connue16,966667551547289 égale les unaires ;la marge conjointe
+0,83333337679505348/1,2666667327284813 ne prouve pas une dépendance supérieure
+à toutes les paires. La projection globale reste dominée ;neuf contrôles
+supplémentaires,aucune activation ni gain CPU. Cause de l'absence non établie.
+Suite :mesurer une sélection ancrée dans une paire positive déjà certifiée et
+complétée par un contact courant,sous contrats et caps identiques. Distinguer
+preuve de dépendance et collision actuelle ;aucune paire absente ne devient
+indépendante,aucun solve gratuit ou participant compté deux fois.
 Les [heuristiques WDG](https://www.ijcai.org/proceedings/2019/0063.pdf)
 distinguent les conflits actuels des dépendances entre alternatives,avec un
 coût de calcul. Le [MA-CBS original](https://ojs.aaai.org/index.php/SOCS/article/view/18244)
