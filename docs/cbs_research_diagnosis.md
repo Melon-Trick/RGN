@@ -311,26 +311,28 @@ domaine ordinaire/relatif,deux configurations/quatre builds et anciens lots,
 24 frontières/route63,strict≤17/revue native/mutant du quatrième participant
 rouge/vert,54 sources/provenance. Mapping/objectif/budgets/recherche partagés,
 sous-projections sans instrumentation récursive ;aucun solveur à quatre copié.
-Les [unions et supports optimaux](../test/benchmarks/reports/cbs-pair-union-survey-20261008/README.md)
-Supports aux minima des paires : cinq catégories qualifiées, banc privé sans activation.
-Snapshot réel24 retour,96 routes/30060 points,holding/trous unaires/DBM/autres
-participants relaxés ;les12 minima de paire reproduisent exactement leurs certificats
-natifs payés. 66 unions complètes :13 utiles,meilleure marge1,416666741 s,packing
-disjoint3,200000167 s contre la borne119,000006206 s ;aucun témoin de plan global. Le
-support optimal détecte exactement53 unions possibles/13 incompatibles ;son petit
-successeur ne vaut pas la marge complète des quartets. Quatre toolchains et
-ordre/échelle/axes :1248 optima et1056 relations finales identiques,288 modèles
-exhaustifs/65536 matrices/quatre refus par build,deux mutants compilés rouges. Domaine
-ordinaire :66 optima confirmés/12 refus au million,conservés.
-Contrats/objectifs/physique/recherche
-communs,transformations/mapping/support/successeur/I-O séparés,ownership non copiable
-;strict et complexité≤17 sans suppression. Scan complet4 803 691 contrôles cumulés
-;détection330899→181148 dans un banc séparé dont129792 de reconstruction,aucun crédit
-natif ni verdict CPU/mémoire totale. 218 dépendances compilées et gardes précédentes
-égales à HEAD,preuves CRC/SHA et figure inspectée. Prochaine action : port natif privé
-de supports aux minima de paires certifiées,capacités réelles et preuve de coût complet
-;détecter les incompatibilités avant le solve conjoint puis tester une borne active aux
-quotas originaux,sans sélection par identité de fixture. Java,desktopGUI et timings
+Les [supports sur ports natifs](../test/benchmarks/reports/cbs-native-pair-support-20261008/README.md) prolongent les [unions et supports optimaux](../test/benchmarks/reports/cbs-pair-union-survey-20261008/README.md)
+Supports de coût sur ports natifs : cinq catégories qualifiées, service interne sans
+activation dans la recherche. Contrats séparés pour résultat, énumération unaire,
+jointure exacte et compatibilité disjointe ; callbacks natifs empruntés, ownership PMR
+non copiable, aucun moteur copié ni nouvelle identité ABI. 27648 comparaisons
+exhaustives sur quatre toolchains,65536 matrices par build,314 interruptions et16 refus
+d’allocation par build sans fuite ni résultat partiel ;deux mutants compilés rouges.
+Revue stricte et complexité≤17 sans suppression ;118 dépendances compilées
+vérifiées,services historiques inchangés. Anciens contrats CBS/Studio :16/16 Windows
+Release ;rejeu historique Linux interrompu dans la régénération après696,86 s,non
+qualifié. Les contrats neufs passent Clang/GCC/ASan-UBSan Linux séparément. Snapshot
+géométrique24 retour,96 routes/30060 points :192 supports et1056 relations identiques
+sous ordre/échelle/axes,53 unions possibles/13 incompatibles ;holding
+élargi,obstacles/DBM/autres participants relaxés dans ce banc. Les capacités réelles et
+trous unaires passent sur les fixtures natives distinctes ;un support vide au coût
+annoncé ne prouve pas l’absence de solution à coût supérieur. 363725 contrôles
+dont240984 pour les supports,plus coûteux que le banc spécialisé précédent ;aucun crédit
+de requête complète ni verdict CPU/RSS. Les66 optima conjoints et packing
+disjoint3,200000167 s du lot précédent restent des preuves datées,aucun plan global
+déduit. Prochaine action : brancher le contrat dans le sélecteur privé de groupes sur
+des minima réellement payés et leurs identités complètes,puis mesurer la borne active
+aux quotas originaux,sans sélection par fixture. Java,desktopGUI,Recast et timings
 contrôlés non rejoués dans ce lot.
 
 Aucune activation ni gain CPU,aucun ticket clos.

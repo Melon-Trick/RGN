@@ -60,6 +60,7 @@
 #include "cbs_paid_estimate_fixture.h"
 #include "cbs_pair_contact_fixture.h"
 #include "cbs_pair_cost_bound_fixture.h"
+#include "cbs_pair_cost_support_tests.h"
 #include "cbs_pair_cycle_retention_fixture.h"
 #include "cbs_pair_escape_fixture.h"
 #include "cbs_pair_history_extent_fixture.h"
@@ -410,6 +411,7 @@ int main() {
         cbs_test::contact_phase::verify();
         cbs_test::route_mask_storage::verify();
         cbs_test::route_support::masks();
+        verifyCbsPairCostSupport();
         cbs_test::route_support::normalization();
         cbs_test::route_support::normalization<
             ReservationCbsRelativeStorageDomain<ReservationBoundedInt16DifferenceBoundsLayout>>();
