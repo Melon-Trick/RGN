@@ -249,12 +249,21 @@ jointures exactes/figure inspectée.2361 publications/1683 sélections complète
 Dix observations suivent une invalidation de marque positive,également sans
 gain. Aucun NoPath complet ni borne positive retenue perdue dans ces132 matrices ;
 absentes/incomplètes et autres nœuds indéterminés. Aucune activation ou CPU/global.
-La suite prépare un contrat distinct de relaxation physique sur trois agents
-projetés,avec indices/contraintes parentes mappés,services et moteur CBS partagés,
-objectif exact et solve payé. Oracle fini indépendant,ordre/transformations/
-domaines et refus de capacité/budgets avant mesure d’un gain de borne. Ne pas
-ajouter ce solve au contrat du raffinement retenu,qui l’interdit. La littérature
-WDG/CCBS+DK motive l’expérience,pas un gain RGN ou une garantie transférée.
+La [projection privée](../test/benchmarks/reports/cbs-projected-group-contract-20261008/README.md)
+qualifie cinq catégories :quatre builds avec les sources courantes/18432 optima
+indépendants par build (18234 faisables/198 impossibles),11 refus/sept
+interruptions/substitutions/bit63,strict et complexité≤17,anciens768 graphes/
+288 optima/393216 identités,couplage conjoint plus fort que la couverture optimale
+des paires à trois échelles et figure inspectée. Contrat payé distinct,mapping
+des indices et occupations,PMR/compteurs parents,moteur CBS partagé. Capacité
+routeMasks seulement ;différences temporelles parentes explicitement non
+supportées. Aucun gain sur les catalogues physiques,activation ou CPU démontré.
+La suite mesure ce solve payé dans un périmètre physique borné,sélection fondée
+sur les dépendances observées et caps originaux,avant enregistrement produit.
+Le raffinement retenu interdit ce nouveau solve :contrats séparés.
+[MA-CBS original](https://ojs.aaai.org/index.php/SOCS/article/view/18244)
+utilise des solves conjoints de groupes ;ce prototype calcule une relaxation
+de borne,il n’implémente pas MA-CBS et ne transfère pas ses gains à RGN.
 Aucun Node agrandi ou quota augmenté ;aucun progrès universel acquis.
 Seules les partitions choisies sont observées ;absence/interruption restent
 non classées, pas de certificat de cardinalité ou gain CPU qualifié.

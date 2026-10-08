@@ -1,0 +1,1179 @@
+{
+  "archive_sha256": "833b21ec65e7875fd1538d275f6f273d7bd8c9f452d21238a81b1569a952fccf",
+  "entries": {
+    "prototype/candidate/native/internal/rgn/motion/control/cbs/projected_group/contract.h": {
+      "bytes": 3041,
+      "sha256": "5f425e9fc93b558d6b481840bfb6e66fd185df401404bf4e108a07bacff48b78"
+    },
+    "prototype/candidate/native/internal/rgn/motion/control/cbs/projected_group/finite_option_search.h": {
+      "bytes": 2925,
+      "sha256": "0a75b626f603fd424535626185edfa37e81d88dd768b03fb377ad3bf6bb3cb72"
+    },
+    "prototype/candidate/native/internal/rgn/motion/control/cbs/projected_group/mapped_departure.h": {
+      "bytes": 2986,
+      "sha256": "6dbb59e6c225d520663235878c5e527c06a23333229794943a8071b14e3c44ed"
+    },
+    "prototype/candidate/native/internal/rgn/motion/control/cbs/projected_group/problem.h": {
+      "bytes": 892,
+      "sha256": "a035ac969a6fb95615c3f123a3bd464a528c3c31836999fc1883ca8c97d937b1"
+    },
+    "prototype/candidate/native/internal/rgn/motion/control/cbs/projected_group/unpublished_admission.h": {
+      "bytes": 669,
+      "sha256": "3817abae0cb03bae4d88b0622c283a496452b6d8e0a1db3d33aa0cb705cb9712"
+    },
+    "prototype/candidate/native/tests/cbs_projected_group_tests.cpp": {
+      "bytes": 20770,
+      "sha256": "b6e809568c7bc1dc0531212360ded4666d61d7565351470822ef5aeaddf57b1a"
+    },
+    "prototype/contracts-linux-current/clang-compile.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "prototype/contracts-linux-current/clang-run.log": {
+      "bytes": 410,
+      "sha256": "917fa112efd22eca79368532a8b906a201cbdd8e6cb88b19157243ae83f6b729"
+    },
+    "prototype/contracts-linux-current/gcc-compile.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "prototype/contracts-linux-current/gcc-run.log": {
+      "bytes": 410,
+      "sha256": "917fa112efd22eca79368532a8b906a201cbdd8e6cb88b19157243ae83f6b729"
+    },
+    "prototype/contracts-linux-current/receipt.json": {
+      "bytes": 5307,
+      "sha256": "045ac179edc96023129322488e92757c9f29c0bafdc62fe02db5189a911f3b87"
+    },
+    "prototype/contracts-linux-current/sanitizers-compile.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "prototype/contracts-linux-current/sanitizers-run.log": {
+      "bytes": 410,
+      "sha256": "917fa112efd22eca79368532a8b906a201cbdd8e6cb88b19157243ae83f6b729"
+    },
+    "prototype/contracts-linux-final/clang-compile.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "prototype/contracts-linux-final/clang-run.log": {
+      "bytes": 410,
+      "sha256": "917fa112efd22eca79368532a8b906a201cbdd8e6cb88b19157243ae83f6b729"
+    },
+    "prototype/contracts-linux-final/gcc-compile.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "prototype/contracts-linux-final/gcc-run.log": {
+      "bytes": 410,
+      "sha256": "917fa112efd22eca79368532a8b906a201cbdd8e6cb88b19157243ae83f6b729"
+    },
+    "prototype/contracts-linux-final/receipt.json": {
+      "bytes": 5373,
+      "sha256": "0e8a2d1938d6ed7e95abb9154c4bf38c5980472aeefa75f53dc8a92f30cee33a"
+    },
+    "prototype/contracts-linux-final/sanitizers-compile.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "prototype/contracts-linux-final/sanitizers-run.log": {
+      "bytes": 410,
+      "sha256": "917fa112efd22eca79368532a8b906a201cbdd8e6cb88b19157243ae83f6b729"
+    },
+    "prototype/contracts-linux-fixed/clang-compile.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "prototype/contracts-linux-fixed/clang-run.log": {
+      "bytes": 84,
+      "sha256": "ca8c1d612c791f7b7d296ac3f87a5abae30b1c5fff9f847fc241dd895ecdbe27"
+    },
+    "prototype/contracts-linux-fixed/gcc-compile.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "prototype/contracts-linux-fixed/gcc-run.log": {
+      "bytes": 84,
+      "sha256": "ca8c1d612c791f7b7d296ac3f87a5abae30b1c5fff9f847fc241dd895ecdbe27"
+    },
+    "prototype/contracts-linux-fixed/receipt.json": {
+      "bytes": 4389,
+      "sha256": "4ed21ab07802b2ec32b89e723b1e9dc88a28fc8bfdd7da9847ec8752914a83ac"
+    },
+    "prototype/contracts-linux-fixed/sanitizers-compile.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "prototype/contracts-linux-fixed/sanitizers-run.log": {
+      "bytes": 84,
+      "sha256": "ca8c1d612c791f7b7d296ac3f87a5abae30b1c5fff9f847fc241dd895ecdbe27"
+    },
+    "prototype/contracts-linux-initial/clang-compile.log": {
+      "bytes": 502,
+      "sha256": "c1cefef0b29cf75e8df8feb340815d3f1c05cd82d4702122e4991e2d7ad4cad7"
+    },
+    "prototype/contracts-linux-initial/receipt.json": {
+      "bytes": 1256,
+      "sha256": "aa2e157ca0fef67a8f3cdc7c92d76e3da28219fb22bf925467fe694b7bab0bb6"
+    },
+    "prototype/contracts-windows-final/gcc-compile.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "prototype/contracts-windows-final/gcc-run.log": {
+      "bytes": 413,
+      "sha256": "90cb2e672c510694ae9d7da979ca9167cef571be3b54f6e07a944847a961b4d1"
+    },
+    "prototype/contracts-windows-final/receipt.json": {
+      "bytes": 2008,
+      "sha256": "32f4d765b3e4dfb1ca7fcfee07225b29a25fceaab14b8bd3cb780c381fac3311"
+    },
+    "prototype/contracts-windows-fixed/gcc-compile.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "prototype/contracts-windows-fixed/gcc-run.log": {
+      "bytes": 85,
+      "sha256": "07d6c9ff933f37aa7eced21d19000c03610c6456a9e889b1bd453327646f6153"
+    },
+    "prototype/contracts-windows-fixed/receipt.json": {
+      "bytes": 1676,
+      "sha256": "d71491540dbbf17d6385ba8c6001d839a5320c7713c492b6d7cdff75c8163edd"
+    },
+    "prototype/contracts-windows-initial/gcc-compile.log": {
+      "bytes": 4032,
+      "sha256": "eb9bce9409f3436a303ff227188934a19134d5c1e005dc43b0749ae11f506dd5"
+    },
+    "prototype/contracts-windows-initial/receipt.json": {
+      "bytes": 1452,
+      "sha256": "a920e3983fb87feed4b59959d82abb9df4df841008e4061c9e4946e2c94773cf"
+    },
+    "prototype/dependency-ledger-refused.json": {
+      "bytes": 446,
+      "sha256": "6dda7248d281c82b5aab90da973b3ac3d779904e7811d49ceb11471538370844"
+    },
+    "prototype/final-source-ledger.json": {
+      "bytes": 64186,
+      "sha256": "ad1ba6c7aba9cc8e85199c6331363d541cc50e1f035a7da25b620b5016a1d833"
+    },
+    "prototype/prepared.json": {
+      "bytes": 904,
+      "sha256": "fed68257f85a9b7868ed40908301aeca6d17b27380eacdedff7d0a1230507918"
+    },
+    "prototype/review-admission/compile_commands.json": {
+      "bytes": 847,
+      "sha256": "de83c02bee2cd39518b833de9ae6b944bb5adcde5eef6867df02addc97a051e2"
+    },
+    "prototype/review-admission/config.yaml": {
+      "bytes": 2934,
+      "sha256": "764c10728e823d1413b501c506d98fd96c6f1a383c70822dd7973490c61c33f8"
+    },
+    "prototype/review-admission/receipt.json": {
+      "bytes": 582,
+      "sha256": "7760592a24fdf372335843fe46a52ccea13bcdd93a282b6c0b870caadbd7da4f"
+    },
+    "prototype/review-admission/strict.log": {
+      "bytes": 228,
+      "sha256": "3c6f0977be8daed5230fda23ba66ff9b2446135a9203dd3c4573e417be54f05f"
+    },
+    "prototype/review-cognitive/compile_commands.json": {
+      "bytes": 847,
+      "sha256": "c22374dc1e9260790e2a78e22089fa6d3dce91203069d34b8682aa0084230911"
+    },
+    "prototype/review-cognitive/config.yaml": {
+      "bytes": 2934,
+      "sha256": "764c10728e823d1413b501c506d98fd96c6f1a383c70822dd7973490c61c33f8"
+    },
+    "prototype/review-cognitive/receipt.json": {
+      "bytes": 583,
+      "sha256": "e208e2f133ef905a9b6cc365974f587d624285c58ea89e594067a3a8566d8e3d"
+    },
+    "prototype/review-cognitive/strict.log": {
+      "bytes": 6532,
+      "sha256": "56af6e3d836a985232fe2437e790918146b1e92d0c19f086800d561cc9d3cf30"
+    },
+    "prototype/review-current/compile_commands.json": {
+      "bytes": 827,
+      "sha256": "655033ac25969c15b5dcb5af6be67fb025c21b347ca7455a4adcf9e4f4e9234f"
+    },
+    "prototype/review-current/config.yaml": {
+      "bytes": 2934,
+      "sha256": "764c10728e823d1413b501c506d98fd96c6f1a383c70822dd7973490c61c33f8"
+    },
+    "prototype/review-current/receipt.json": {
+      "bytes": 578,
+      "sha256": "5879fb9bff1e15a1490a00f3f006ef17915cc5e92eb8134952852efda29af484"
+    },
+    "prototype/review-current/strict.log": {
+      "bytes": 228,
+      "sha256": "3c6f0977be8daed5230fda23ba66ff9b2446135a9203dd3c4573e417be54f05f"
+    },
+    "prototype/review-final/compile_commands.json": {
+      "bytes": 843,
+      "sha256": "0084369747ccf63cccca81dfbafe245775e17e6273b0237ccb7d24fc8829377c"
+    },
+    "prototype/review-final/config.yaml": {
+      "bytes": 2934,
+      "sha256": "764c10728e823d1413b501c506d98fd96c6f1a383c70822dd7973490c61c33f8"
+    },
+    "prototype/review-final/receipt.json": {
+      "bytes": 574,
+      "sha256": "e0eefab784ff055b54bf518b5bc733fe0b991ea2be2212f646c3e59a17d6ce4e"
+    },
+    "prototype/review-final/strict.log": {
+      "bytes": 228,
+      "sha256": "3c6f0977be8daed5230fda23ba66ff9b2446135a9203dd3c4573e417be54f05f"
+    },
+    "prototype/review-initial/compile_commands.json": {
+      "bytes": 845,
+      "sha256": "e52570a8637d46cd1703a79f11bb68ce678189134fe897cf2c5911ef3b1331b6"
+    },
+    "prototype/review-initial/receipt.json": {
+      "bytes": 548,
+      "sha256": "44f52fa5dca02c481a2889d50c588ab964255c2715422a0523a7301a0d3fce75"
+    },
+    "prototype/review-initial/strict.log": {
+      "bytes": 14741,
+      "sha256": "495387fba82bc0f6d54b9e98c89db727a7f7bb578caf60d6780f5f1aac7534d3"
+    },
+    "prototype/review-split/compile_commands.json": {
+      "bytes": 843,
+      "sha256": "e872c2a55d04348b6f2bc4d5d65eb722a65dbf29e170fef4abf354df1bf1b994"
+    },
+    "prototype/review-split/config.yaml": {
+      "bytes": 2934,
+      "sha256": "764c10728e823d1413b501c506d98fd96c6f1a383c70822dd7973490c61c33f8"
+    },
+    "prototype/review-split/receipt.json": {
+      "bytes": 575,
+      "sha256": "086f39533ab578b089595bb833d692cb493a0966602eb81496fa6b449880dbbb"
+    },
+    "prototype/review-split/strict.log": {
+      "bytes": 1136,
+      "sha256": "9c71e6e5ca98cac7f9f227d412e9dc01c41725e13972a559d4f91a0ca74b3410"
+    },
+    "producers/prepare_cbs_projected_group.py": {
+      "bytes": 9329,
+      "sha256": "fc547a051d900d2e9710579a075dc754a98271abada44d914f1abbcfcfce39a7"
+    },
+    "producers/qualify_cbs_projected_group.py": {
+      "bytes": 2727,
+      "sha256": "b925a2652d78decee913b08b3e6c240a376795e5aa8dab1d44b11b6291c67a9d"
+    },
+    "producers/review_cbs_projected_group.py": {
+      "bytes": 2053,
+      "sha256": "16f58d3cc86d87ac1e34da4c214bc9a32ddc6bae4c038cec1925e1ba2f92005e"
+    },
+    "producers/repair_cbs_projected_fixture.py": {
+      "bytes": 3769,
+      "sha256": "2c3d3b9bc267c3fa5ed1cbdcbdba352266d34c5235e0268ee867bc0c924cf62a"
+    },
+    "producers/refine_cbs_projected_fixture.py": {
+      "bytes": 4901,
+      "sha256": "c8049b38a685eec97534c7f5b156299f341a79282707e1b1e14e93029857b239"
+    },
+    "producers/report_cbs_projected_group.py": {
+      "bytes": 11604,
+      "sha256": "cdd00f12c4df5c0f6af5c063d93738a9e7c8baa6072edfd2bc81fe16399bb1f0"
+    },
+    "producers/verify_cbs_report.py": {
+      "bytes": 1302,
+      "sha256": "d229baa77159224a16e89d28dd9c8933c4921a8969ebabea69b29bba715e45b5"
+    },
+    "production-dependencies/native/internal/rgn/framework/math/exact_dyadic_sum.h": {
+      "bytes": 3407,
+      "sha256": "151f2ec25a808902e919e17b07b74500962b6262fbec4413a38a73751198537a"
+    },
+    "production-dependencies/native/internal/rgn/framework/math/nonnegative_float_bounds.h": {
+      "bytes": 2688,
+      "sha256": "fe24f34c2ca4157a00956fa024ad0e8278997e217bfb7a7e694d2dad2c4e99b9"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/reservation_cbs_departure.h": {
+      "bytes": 2314,
+      "sha256": "a7a6d083ffd8d1da411d683b5713f58b73ad584652f37e8736db97d541fca14c"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/reservation_cbs_occupancy.h": {
+      "bytes": 1426,
+      "sha256": "261008a835a2e1662a7e256b39f735bf93bbad7732a8c5f8a7a11c7e7efd0bbe"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/reservation_departure_options.h": {
+      "bytes": 2434,
+      "sha256": "029b617d49e4bcb2fb167e5fa246c7becce41d575d4d28b0f1067c0343391496"
+    },
+    "production-dependencies/native/include/rgn/motion/control/navigation_reservation_recovery.h": {
+      "bytes": 7786,
+      "sha256": "ca32c52db08b0d629b2cce386f1140d01de98e0183038b47c29728151c066aa3"
+    },
+    "production-dependencies/native/include/rgn/motion/actions/navigation_action_prediction.h": {
+      "bytes": 911,
+      "sha256": "fc014357552973bdab340a2ebb82f15171457b871785660052196453f5d10880"
+    },
+    "production-dependencies/native/include/rgn/motion/actions/navigation_action_system.h": {
+      "bytes": 12345,
+      "sha256": "98d1d02f81e0a0cab380ce1db70a16231ee5f2ba5abcc628d8e28166755a15a3"
+    },
+    "production-dependencies/native/include/rgn/framework/memory/retained_memory_budget.h": {
+      "bytes": 5935,
+      "sha256": "692315e5c0d2e7a2015a1e331bcae3ba4e1fd0d507e42e82e5cba439e8b565f2"
+    },
+    "production-dependencies/native/include/rgn/motion/models/navigation_support_state.h": {
+      "bytes": 705,
+      "sha256": "bbd8ad4e538dbda59c05c89feb63a83d57c935821d84307615f3dbbb43f1ddcf"
+    },
+    "production-dependencies/native/include/rgn/navigation/configuration/navigation_defaults.h": {
+      "bytes": 38511,
+      "sha256": "3c9e3770f655cc2b501d866681b1d7a46a2427a6fc58701f58a849fac5321dea"
+    },
+    "production-dependencies/native/include/rgn/configuration_defaults.h": {
+      "bytes": 23331,
+      "sha256": "01332192b9422e1da68634bbb89fa87182f75c23581f879d82578058fc3a95e8"
+    },
+    "production-dependencies/native/include/rgn/planning/core/navigation_domain_route.h": {
+      "bytes": 3927,
+      "sha256": "c40fdde092b662057520b59d743349d027a166a84a6f9b6e7cca9ff5651b324f"
+    },
+    "production-dependencies/native/include/rgn/navigation/foundation/math_constants.h": {
+      "bytes": 561,
+      "sha256": "36123dee2b4ba710daf9dc4cb6bd5dc3678d20f29a7cf0d1371047ac178f74aa"
+    },
+    "production-dependencies/native/include/rgn/navigation/foundation/navigation_action.h": {
+      "bytes": 1316,
+      "sha256": "cc75706f37029c84eca86c533b20747191aa6b3475849252e4f60e4316e48f72"
+    },
+    "production-dependencies/native/include/rgn/framework/identity/typed_identifier.h": {
+      "bytes": 6158,
+      "sha256": "636530f880a61116c3f4c06f36237216f6cc3cb388a6db2f719c5b6d62c72801"
+    },
+    "production-dependencies/native/include/rgn/navigation/foundation/navigation_identity_values.h": {
+      "bytes": 1003,
+      "sha256": "aed7498ebcc2044d717ad4ee8ef7540f390d23a787a680e557411483b5b29701"
+    },
+    "production-dependencies/native/include/rgn/planning/core/navigation_pathing_types.h": {
+      "bytes": 5546,
+      "sha256": "18ba6d0dd7ba8e26eba6c364ea1b2d08b57ec47745088d4a354cebf6098acd00"
+    },
+    "production-dependencies/native/include/rgn/navigation/foundation/navigation_topology.h": {
+      "bytes": 2720,
+      "sha256": "582134c2d87ef2188a82b35b5c947e8b6bfccb99c13021db173c15ddb77243cb"
+    },
+    "production-dependencies/native/include/rgn/navigation/foundation/navigation_types.h": {
+      "bytes": 8886,
+      "sha256": "0e1680bfa32667dd58e7c4e5d6adb31a9416a93f80be024878e4f1c297023b66"
+    },
+    "production-dependencies/native/include/rgn/navigation/foundation/navigation_transform.h": {
+      "bytes": 1954,
+      "sha256": "71fbf70103a9e5cec8aff841086417eb5139b4ef15edef118566efe688de63ab"
+    },
+    "production-dependencies/native/include/rgn/planning/core/navigation_corridor.h": {
+      "bytes": 4937,
+      "sha256": "ac01f0c18061cefb9c2f3565027c2ce3dbc93c171f918bf68c4dac56a3534a67"
+    },
+    "production-dependencies/native/include/rgn/navigation/foundation/navigation_domain.h": {
+      "bytes": 1032,
+      "sha256": "cf9af9705c6749dbac831edfa2823cc13d9e9ba86e1f62acb695e017f75b5c58"
+    },
+    "production-dependencies/native/include/rgn/planning/core/query_options.h": {
+      "bytes": 14431,
+      "sha256": "1f22ac08705ab9f288082552a0a96f9aaa76be415675279f514af250e6c5cef1"
+    },
+    "production-dependencies/native/include/rgn/framework/execution/cooperative_control.h": {
+      "bytes": 1986,
+      "sha256": "56b7bd830661d083217b694513451ceb7d11eb0c628678c3b3c1f7f2e86ee0b3"
+    },
+    "production-dependencies/native/include/rgn/motion/control/movement_controller.h": {
+      "bytes": 9272,
+      "sha256": "e279db459819a8138a7f75062d3eacf87b0ea12cc6a6cdbb25b7bf246e8f2c94"
+    },
+    "production-dependencies/native/include/rgn/motion/agent/agent_profile.h": {
+      "bytes": 2049,
+      "sha256": "07e3760cec77a85afac13987449848dddd6d8a9e445dc7aa79e72e8fda3cb35f"
+    },
+    "production-dependencies/native/include/rgn/motion/following/navigation_path_follower.h": {
+      "bytes": 4060,
+      "sha256": "1e00f0c6a5272ae0235cc509bf59e798c939afe5c1ca2c555d4ab792e6cfd90e"
+    },
+    "production-dependencies/native/include/rgn/motion/following/navigation_progress_monitor.h": {
+      "bytes": 2864,
+      "sha256": "b73046bf83d2e8b391d1bb939002ccf441173e4fc04bb6b132283049beaae2bc"
+    },
+    "production-dependencies/native/include/rgn/motion/trajectory/motion_plan.h": {
+      "bytes": 6659,
+      "sha256": "a04f3867c6ae3933b4a8bb52a57808d39b31e4f20aa2b7beb80d291aa6fb2b15"
+    },
+    "production-dependencies/native/include/rgn/motion/trajectory/navigation_trajectory.h": {
+      "bytes": 8197,
+      "sha256": "f5ec6f7cc854ea1d9167906edcb648c6e5f5d2553587cea2f0b8844c59a743a4"
+    },
+    "production-dependencies/native/include/rgn/motion/trajectory/smoothing_settings.h": {
+      "bytes": 1681,
+      "sha256": "bc4f671415634f06046825c5287820847a55d9486f7747e9bec39d14e0d97111"
+    },
+    "production-dependencies/native/include/rgn/motion/trajectory/smoothing_mode.h": {
+      "bytes": 3882,
+      "sha256": "40e83b0bdc9409a42b84c2b804386678df8a3afad8e98624a02ac3289aee22a4"
+    },
+    "production-dependencies/native/include/rgn/motion/trajectory/smoothing_strategy.h": {
+      "bytes": 990,
+      "sha256": "372b58893ca81d0f518af765cf357f93e1c2cca9939f6198190497bd092f1619"
+    },
+    "production-dependencies/native/include/rgn/world/geometry/trajectory_constraint.h": {
+      "bytes": 3851,
+      "sha256": "15b2ca433f9e7e49e38517f85003ff58092cc478308b3ad5a9a38035903b2c4c"
+    },
+    "production-dependencies/native/include/rgn/world/geometry/trajectory_constraint_execution.h": {
+      "bytes": 947,
+      "sha256": "32a955d8b876784a8870c7950b71b1dd3a4b70bf8e157eeaeda515494cc0e8d7"
+    },
+    "production-dependencies/native/include/rgn/planning/core/route_preferences.h": {
+      "bytes": 1134,
+      "sha256": "ab4b6ffc52319b5b67ab352db667f8b40271e441d0f4ea1e9abaab3a25d7792e"
+    },
+    "production-dependencies/native/include/rgn/motion/trajectory/navigation_trajectory_tracker.h": {
+      "bytes": 2165,
+      "sha256": "39c11d5abc6e311bbe9c1d519032a6bc6d7929aa97b53a29e1ded58cfd492a59"
+    },
+    "production-dependencies/native/include/rgn/motion/control/navigation_driven_motion.h": {
+      "bytes": 7351,
+      "sha256": "bf28aedcfc93a66df16cebfbbae289d54fd3a659151dda2f463e7b865497df28"
+    },
+    "production-dependencies/native/include/rgn/motion/control/navigation_motion_schedule.h": {
+      "bytes": 3264,
+      "sha256": "3cd3ecc51a56c9785cd91974b7acb8bf424fb9f01b9a6cdf1c5cbea67669c07f"
+    },
+    "production-dependencies/native/include/rgn/planning/coordination/navigation_reservations.h": {
+      "bytes": 7871,
+      "sha256": "82f5efd32e96e5354092456247a04e078de8525430a3863adfc5d469135b808d"
+    },
+    "production-dependencies/native/include/rgn/motion/control/navigation_reservation_execution.h": {
+      "bytes": 3391,
+      "sha256": "03d213de5956713b802f1d3edc78f74fe02dd066654ccdac1477c3a0e186a7df"
+    },
+    "production-dependencies/native/include/rgn/motion/models/navigation_motion_driver.h": {
+      "bytes": 1730,
+      "sha256": "afacabf5e6bb058af93c88a91b2fcbc553c24ee81cd37701a92590ab74372d8a"
+    },
+    "production-dependencies/native/include/rgn/motion/models/navigation_motion_model.h": {
+      "bytes": 8952,
+      "sha256": "4a959e0cf26cb1e7e8041495dd032245ce7322f8ceab4ad72cb2cdf7374cea07"
+    },
+    "production-dependencies/native/include/rgn/motion/control/navigation_reservation_cbs_settings.h": {
+      "bytes": 3066,
+      "sha256": "76f1370643dcd7f7dd7f4f0f493d3bbc2d68d4b18ea1fc4f42f266bae209ea91"
+    },
+    "production-dependencies/native/include/rgn/motion/control/navigation_reservation_cbs_search.h": {
+      "bytes": 2233,
+      "sha256": "0f7aec2bc6fc88ae430bf13e887dac346c476a978186ffd2cafc129b9c776f0f"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/reservation_cbs_search_admission.h": {
+      "bytes": 2485,
+      "sha256": "2d5e54a66f5847c1e992d0fe4754294d34e3fdd471240a30a18e393333ded63e"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/cbs/first_conflict.h": {
+      "bytes": 943,
+      "sha256": "3f6e718e4d30ea8a5a7c606fe213249c62a8fbbddf904ace9c9e09b1301a11bb"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/reservation_cbs_conflict_selection.h": {
+      "bytes": 1225,
+      "sha256": "94517d6e99f1bcab636ad05a37f84bffb8c1bced58e30bd48784b251a07bd2e9"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/reservation_cbs_option_domain.h": {
+      "bytes": 2785,
+      "sha256": "47553156a20ad11671b74a2b2ffef34779327f9ddd77cb67aa40779f51ae7d10"
+    },
+    "production-dependencies/native/internal/rgn/framework/ordering/integral_sequence.h": {
+      "bytes": 974,
+      "sha256": "26faa7dd6b275a319a435f4ac96e74b141a286501f635f560cd3a2601f5450b4"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/reservation_cbs_search.h": {
+      "bytes": 10559,
+      "sha256": "68c59a8e1f96b4db4d0a353e0db7fdd6df6323eb4873038933ca6f157cc8f50a"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/cbs/canonical_search_key.h": {
+      "bytes": 537,
+      "sha256": "3260cc60726bb6c4d46331970ab1eae3f897d95915a34e776f1c2328b34cc5d6"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/reservation_cbs_retention_contract.h": {
+      "bytes": 2050,
+      "sha256": "f033cacfaf83dc831ab6f5352a17c70e1be1267c1f4e95abba60389ca0661b60"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/cbs/inherited_lower_bound.h": {
+      "bytes": 660,
+      "sha256": "57a49c9908f3566ccdf9fcc1cb78dda06b83a75a8bad1f2e170e722ca7073a40"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/cbs/node_retention.h": {
+      "bytes": 346,
+      "sha256": "f25a9687379db9d1a78cf621158b849d0ce49bde6cb9a354f6220ce37aa26167"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/node_retention/canonical_key.h": {
+      "bytes": 1804,
+      "sha256": "3d3554b45644fb904cb406d08e8fa80db262c6919387bda806c89c9028817dde"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/node_retention/whole_node.h": {
+      "bytes": 400,
+      "sha256": "01121cb3062cd7468765b4915465f254076a4d07431879930b60b445477b709c"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/cbs/search/exact_order.h": {
+      "bytes": 629,
+      "sha256": "31b424d8dc41f53e34ed1a55bd2067a9a9cdb5b17a1ce0b3ea1990183cc0d502"
+    },
+    "production-dependencies/native/internal/rgn/planning/coordination/cbs_frontier.h": {
+      "bytes": 3281,
+      "sha256": "5596fca5947fb33eab0bf7d3670141e80062f7d1dd34317ee6fbe9e38e50171c"
+    },
+    "production-dependencies/native/internal/rgn/planning/coordination/frontier/binary_heap.h": {
+      "bytes": 1215,
+      "sha256": "76579a263862a6130c6af830d38a784cbcacbc84baec228593e79be7311672fe"
+    },
+    "production-dependencies/native/internal/rgn/planning/coordination/frontier/order_contract.h": {
+      "bytes": 485,
+      "sha256": "5de1acf391759e55f3589e37dac1aba07d5c170c9af855e43637026457a55f3f"
+    },
+    "production-dependencies/native/internal/rgn/planning/coordination/frontier/open_contract.h": {
+      "bytes": 1415,
+      "sha256": "b409ec2643cd1e6e16c0ca02d26c489e13ecf46f655cd5f790d54685bb2d740d"
+    },
+    "production-dependencies/native/internal/rgn/planning/core/query_failure.h": {
+      "bytes": 374,
+      "sha256": "8684956b2d988dfdf9e1fe6afe9f9287de3f089de967e2df2c254fd00730fff5"
+    },
+    "production-dependencies/native/internal/rgn/planning/coordination/frontier/binary_heap_factory.h": {
+      "bytes": 705,
+      "sha256": "21ee3cbc8d96c509dd205b7264206b6fc6add5f6a66bc58e7e5279ffd0f9c482"
+    },
+    "production-dependencies/native/internal/rgn/planning/coordination/frontier/search_factory_contract.h": {
+      "bytes": 1174,
+      "sha256": "8c40d6b62c2c78b071710e6e0918969922452df56b1ab69ced0bee03d6368d0f"
+    },
+    "production-dependencies/native/tests/cbs_assignment_bound_refinement_fixture.h": {
+      "bytes": 11204,
+      "sha256": "f2d14d32738242ae6c65e1564e488abf70c02e1d5643516bbca389d3d6a6f038"
+    },
+    "production-dependencies/native/internal/rgn/framework/assignment/linear_assignment_workspace.h": {
+      "bytes": 2375,
+      "sha256": "652c8fe37aa43e3f686a0b456d63f11304221107f44503922e03fa7040f6bbb4"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/cbs/pair_estimate_slots.h": {
+      "bytes": 10399,
+      "sha256": "9e34ad2b5d29cc24dbc470891d2dd23da0a8df6ea554a7ce3bb5fcfd626613e5"
+    },
+    "production-dependencies/native/internal/rgn/framework/memory/member_word_view.h": {
+      "bytes": 1484,
+      "sha256": "45051489233bfc67b8c4417dff32af69c4c21c16c568a81a79ccbfb226e8ef81"
+    },
+    "production-dependencies/native/internal/rgn/framework/memory/word_storage_contract.h": {
+      "bytes": 1214,
+      "sha256": "752a6949a2a25f985c79ac1db907b97b46f8d820a340ce5a0985d84f07aee238"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/cbs/pair_cache_keys/full_width.h": {
+      "bytes": 604,
+      "sha256": "6b6c6bb8e1ea19365f1b4ece37a62d03a6f18b32b3fb5f5758bb1f2772bdc45b"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/reservation_pair_cache_key_contract.h": {
+      "bytes": 1255,
+      "sha256": "2246dadb9d224c2694dc9f1d310e924c5a7518f43243a70e29c5a399f4cacd4a"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/reservation_pair_estimate_contract.h": {
+      "bytes": 4614,
+      "sha256": "84e9ae81588d3f15e8c693518c1cf93746cccda88bdb84a452fc92b50f7d6beb"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/cbs/pair_cache_keys/packed_actor32.h": {
+      "bytes": 1092,
+      "sha256": "605c0e1f0439ec12a665254467fb37ee24b8a38167d51eda51075b6f6627c632"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/cbs/pair_slot_encoding.h": {
+      "bytes": 1769,
+      "sha256": "01af5119f571925dc62f406909d6c7a5efe08b96196bde002e6a1a35e57c3eaf"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/cbs/pair_query_identity.h": {
+      "bytes": 809,
+      "sha256": "00a4f2140b78bf3f7797761d9f8ddcceccb003ef6ab2c24aafb57233e36e74ab"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/reservation_pair_metadata_contract.h": {
+      "bytes": 1213,
+      "sha256": "ee3a29232a2eb0c6d33d563939a956cd6ef5264583aa2eb36ae762566a9115d6"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/reservation_pair_positive_observation_contract.h": {
+      "bytes": 1669,
+      "sha256": "ec09e638a92de8641b88ed1da82096a4cd6f6f422c5b3b1bbd07279b4de8ac89"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/reservation_pair_retained_identity_contract.h": {
+      "bytes": 1119,
+      "sha256": "ffa26036e7c887f5f8bd4740d7867e1f25d2502eca97dbb81737b304d6f8b73a"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/cbs/pair_history_storage.h": {
+      "bytes": 969,
+      "sha256": "bf93b86c3b43af14c7e2921ab53a4b103c044a946909f6734eaf5efd22728408"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/cbs/pair_metadata_source.h": {
+      "bytes": 1235,
+      "sha256": "634e5b09ffc26c6e06aced65dfaad0b1537983682dc53150292e6937f53ec3ae"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/cbs/retained_pair_probe_address.h": {
+      "bytes": 1882,
+      "sha256": "ba767f9afc5bd53875140d65c5c0a2f601a12a975502907c3f558dfdb607bf9f"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/cbs/full_mask_pair_slot.h": {
+      "bytes": 576,
+      "sha256": "ad4cbf4516ba71b10348d02694751c89820d267c0bbb37213989d72fd149ecd1"
+    },
+    "production-dependencies/native/internal/rgn/framework/hashing/hash_mix.h": {
+      "bytes": 604,
+      "sha256": "5ecec1e9573bbbaf803f73b1337a501852de556b66a9d16f38ea9bd41214f5dd"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/reservation_pair_slot_selection_contract.h": {
+      "bytes": 867,
+      "sha256": "cdf32630bbc027cc50c23ccae54fa67bc3c7d20b4cb64c96fbbaced66a47bc9d"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/coupling_bounds/admitted_pair_history_extent.h": {
+      "bytes": 540,
+      "sha256": "e6ba52b25d43cea27a92a9aa63aa0c6141861266101d8904b29cf936819fdd6d"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/reservation_pair_history_extent_contract.h": {
+      "bytes": 1375,
+      "sha256": "e08bb3d185f621dc955ea252d8b99383ae1f41343b4429a896eb7cc08b5147b7"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/coupling_bounds/positive_word_identity_retention.h": {
+      "bytes": 751,
+      "sha256": "bfef438ba1918430715107b316048e6dfe5a547207b753fc97267121bb8409fc"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/coupling_bounds/word_pair_identity_retention.h": {
+      "bytes": 3057,
+      "sha256": "18a83ce6abb03d0950f9444a011cd1f6a79b5d5f25799148c8b565cbac0b7dc1"
+    },
+    "production-dependencies/native/internal/rgn/framework/memory/unsigned_word_pair.h": {
+      "bytes": 881,
+      "sha256": "442e727cec48053e0ae729a19c6e81b56a1070b2c7aec5f8dcf62187f19998bb"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/coupling_bounds/fixed_pair_history_extent.h": {
+      "bytes": 652,
+      "sha256": "633246e1625a28149f88ccd89f5ca434f527d74c1cdeab03362daa8a94a5ad40"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/reservation_pair_cycle_retention_contract.h": {
+      "bytes": 1947,
+      "sha256": "547bf9ee41248d15f0138cef2fc1f63a45c4873ed70ba73c1247f7b36060fd09"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/reservation_triangle_hint_contract.h": {
+      "bytes": 2491,
+      "sha256": "bb951f978797d378daba47c38e77b6b5c664394c5a2dbcae145aeb287bd87f86"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/reservation_pair_cached_history_source_contract.h": {
+      "bytes": 699,
+      "sha256": "c1c1348f3e1bc7e33d4fa07f9bbf2a95d3f97ff5851fe75efc4c502c90e208a9"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/coupling_bounds/retained_pair_cycle_hint.h": {
+      "bytes": 827,
+      "sha256": "ea6e2db27ff63730838868abebf24d1f5adf582e31f5a59dbf9a66113491767a"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/coupling_bounds/pair_cycle_hint.h": {
+      "bytes": 3191,
+      "sha256": "32ed9bc192d2fba82b80cd99e9249b152d3c156a06775a5219450ebb026d5b6a"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/pair_matching/exact_dyadic_disjoint.h": {
+      "bytes": 1095,
+      "sha256": "332aca6e10b0328aa04027b0795ffa45490631fbd7b42093d235f70b98d8fb7a"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/coupling_bounds/first_positive_disjoint_groups.h": {
+      "bytes": 4618,
+      "sha256": "2f74c5ea0314bba690d9a85d26f7112b6f48802784b585a8a55911c48e36f04a"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/pair_matching/physical_pair_work.h": {
+      "bytes": 428,
+      "sha256": "7a84692e44703d65c8971c86616fdb0fa04e0dd8ce3634e6000a5526b3c66c95"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/reservation_pair_work_eligibility_contract.h": {
+      "bytes": 1121,
+      "sha256": "3a0cabf816b5f1efb2923266b11ed01e4e7082fe42923834221240bec6a1dd28"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/reservation_disjoint_group_contract.h": {
+      "bytes": 4370,
+      "sha256": "3589c6e0be9fcbfcb4650a8a85073fbaa1e0231916640dc4696f8ff5e3f7e801"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/reservation_pair_matching_contract.h": {
+      "bytes": 2170,
+      "sha256": "fb3e38f70707b4c801d8c08cde0ffd653404dd5622315a203c05858b9d90c8dd"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/coupling_bounds/native_objective_sum.h": {
+      "bytes": 841,
+      "sha256": "1f97726e0ac6dff0f42bcc9a454765d9dd8502d7e4ff5de0cd0e9a3731122eed"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/pair_matching/positive_pair_group.h": {
+      "bytes": 492,
+      "sha256": "e97616b4e2eaaba8334fea494d291d2f6ba263f746fd0ebd27b2b3d6abcd1572"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/pair_matching/monotone_retained_refinement.h": {
+      "bytes": 2573,
+      "sha256": "5179f2467a640de6be0a43a54fca316d48cf3fe10ae896509126c8dbad1e1625"
+    },
+    "production-dependencies/native/internal/rgn/framework/assignment/primal_dual_assignment.h": {
+      "bytes": 3595,
+      "sha256": "22d5330d7fb198d9e639953fdeb5d12267e1871ed3e1671b8cd650027f228164"
+    },
+    "production-dependencies/native/internal/rgn/framework/assignment/linear_assignment_contract.h": {
+      "bytes": 1606,
+      "sha256": "ed4bab480c7708b2317570dbf176bd5673514f601946de64399491f9406d9857"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/coupling_bounds/retained_assignment_bound.h": {
+      "bytes": 5103,
+      "sha256": "57698fbecece523380616c5143cb871bf7a5e6b293fb19b6e41bd25ee26659bf"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/coupling_bounds/exact_unary_arrival_units.h": {
+      "bytes": 1052,
+      "sha256": "a01e0abc527eb581bc4fba2fbf44e821e30a1be0841fef905459b21d38cf8e99"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/reservation_exact_unary_units_contract.h": {
+      "bytes": 834,
+      "sha256": "738b7ef6943804a43931c0b8916b4e9d12c3901e85368b97ff95af16ade42a5e"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/coupling_bounds/integer_weight_assignment_bound.h": {
+      "bytes": 3596,
+      "sha256": "1febaae0a98d03fc3721546a7e8bf3a90da4f201f1ae73687c416525231a3c98"
+    },
+    "production-dependencies/native/internal/rgn/framework/math/integral_permutation_cycle_floor.h": {
+      "bytes": 3278,
+      "sha256": "2d5e546834dd4550596ddc7bbd7dc7ddf99f17d69abd3ee718b93036ae22b935"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/coupling_bounds/integer_weight_assignment_domain.h": {
+      "bytes": 1554,
+      "sha256": "b83ec268815c571570103761f19b78fa0e9beacfd3be56838b408fa4faa872f6"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/reservation_integer_weight_graph_bound_contract.h": {
+      "bytes": 1130,
+      "sha256": "a3feecd04860f117be0a1c0c3b9fd31de14f05d9ccef09b37ec8ede8f68de198"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/reservation_retained_graph_bound_contract.h": {
+      "bytes": 1702,
+      "sha256": "29cc7d5fdaf4d657a63a39c63db1947e3e80298643986b6f79973318665c7ada"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/reservation_matching_objective_proof_contract.h": {
+      "bytes": 635,
+      "sha256": "1e31d595326a9eca98c9cf6192dce1dc42a62f965f3eb9197eb7146ae9da54ad"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/reservation_matching_refinement_contract.h": {
+      "bytes": 1350,
+      "sha256": "cdbf9ea2a4e953a4ccfb5aaf0091f454d04ed28fbf4c77f32a8a43e2272f1d6c"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/pair_matching/retained_identity_opportunity.h": {
+      "bytes": 1598,
+      "sha256": "e91cb9f40b7d79a3202f3c3c9ccb6b93f01c7966e1087afaa88753f7fa13f83e"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/cbs/borrowed_cached_pair_source.h": {
+      "bytes": 814,
+      "sha256": "e33a6cfdb41ba898862a1cf2d87e6812e37a702a602566b7e471e687917a3382"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/coupling_bounds/cache_pair_identity_retention.h": {
+      "bytes": 1172,
+      "sha256": "a724ac4398f6e2f29759dddf47d38d13b663276c9ba7cf133e108e2e2c42d544"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/reservation_matching_refinement_eligibility_contract.h": {
+      "bytes": 1274,
+      "sha256": "82ae0c285df515f6c5a7217b453259ad8c8fdf468def81d950599bdae86b8154"
+    },
+    "production-dependencies/native/tests/cbs_greedy_group_loss_fixture.h": {
+      "bytes": 5825,
+      "sha256": "f0b720a18bea782333f5f119f28928c227a51a2d241e2723ffe85d8781b7dbce"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/pair_matching/integral_clique_disjoint.h": {
+      "bytes": 1463,
+      "sha256": "024ab523e194e2131bb0321b282294e6d0491f3692774389436a589c985f3e6b"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/coupling_bounds/first_improving_integral_clique_group.h": {
+      "bytes": 4083,
+      "sha256": "9aa9bee3392a85d8d026ebbe5873d1359610cfaa2f2b5b561bb79567a8500ac3"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/coupling_bounds/first_improving_integral_triangle_group.h": {
+      "bytes": 3651,
+      "sha256": "52929ba2e0c7a80d2d717c9b80acd3505ed3f202b1b1e92ab3f31e5073cc1bcf"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/coupling_bounds/integral_triangle_cost.h": {
+      "bytes": 1701,
+      "sha256": "8a3da3eef40be3ecf6551ccf21e90f2ac22ff55d90b5baea58e61446108edb12"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/reservation_integral_triangle_contract.h": {
+      "bytes": 993,
+      "sha256": "419f5b95e5f1ca6108b543cebf7857b97579749849bc3934c2cfc3217b575a15"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/coupling_bounds/positive_triangle_edge.h": {
+      "bytes": 1300,
+      "sha256": "c386c5e7f18dddbdf7bbfab18bffd172c16c78fe7845c2896c834050c2ffab2f"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/reservation_retained_matching_pair_contract.h": {
+      "bytes": 1850,
+      "sha256": "a123dc7239a7ea54c78cf790eb7c997b21787c8cbcd6125cf08c1b080ffe0b2c"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/coupling_bounds/integral_clique_cost.h": {
+      "bytes": 2385,
+      "sha256": "715633a2f81ae15082279eb7b1f145d47aa41757b731021d087caa12b0473701"
+    },
+    "production-dependencies/native/internal/rgn/framework/math/integral_clique_floor.h": {
+      "bytes": 1075,
+      "sha256": "0d852446b6feef1c37163056f6f32b13ca329930eda9a703ffc1b97bf172de80"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/reservation_integral_clique_contract.h": {
+      "bytes": 1017,
+      "sha256": "10a3e68db0beeefd2eb6234768174eea449e48b5e7876c547b9fcdb599e59f3c"
+    },
+    "production-dependencies/native/tests/cbs_difference_bounds_fixture.h": {
+      "bytes": 10509,
+      "sha256": "aa29d3fb607ad789d3853298208ee6baef48f62ae31d3a77ef26eb0c49b894ad"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/difference_bounds/zero_diagonal.h": {
+      "bytes": 1383,
+      "sha256": "ccee971c9247862d83680314100a26a53e609207aad59e9d854cfaadc36260c9"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/difference_bounds/zero_diagonal_view.h": {
+      "bytes": 1649,
+      "sha256": "b572b1439e636fe1fc4d2a8b5e0d5ac2334d337748b2293df2d0459919ddd507"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/reservation_difference_bounds_contract.h": {
+      "bytes": 3138,
+      "sha256": "1f728ec8e16c595c9aa3301211bbfb371389cefbf60c8c2aa198f4e234aa4abe"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/reservation_delay_bands.h": {
+      "bytes": 8674,
+      "sha256": "b2cdf6d30780bca6c7fd38ac342074402941bcd465ab1de0e3fd54de8e2684e4"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/cbs/band_certification.h": {
+      "bytes": 200,
+      "sha256": "2ff81e4946390642af29f9089db7f234a7facd5ef5d6b0b8adde753bd38e658a"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/relative_bands/exact_contiguous.h": {
+      "bytes": 1708,
+      "sha256": "76ffb5b11085e347cd204721d58a79691f9d2ce71bd0a90373db13ad173cc00f"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/reservation_relative_band_contract.h": {
+      "bytes": 2135,
+      "sha256": "05c110ea7f82bbd01b26e4abc87a4de989fc9b6bb8ecb542e765411b09ec24a1"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/cbs/difference_constraint_admission.h": {
+      "bytes": 204,
+      "sha256": "e998d9d7f4acac57a28d59f8350bc6125ebbf12ecc4490542b4986fbcebae2c5"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/difference_bounds/closed_edge_admission.h": {
+      "bytes": 853,
+      "sha256": "df8662bcb4b150114ef0f57d24e9f8c8a3054194de89070f434df4d9ebf5bc31"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/reservation_difference_constraint_contract.h": {
+      "bytes": 1485,
+      "sha256": "bcf6e3a16e62e194453af6ea00cc71c8bf40d4b123067e18973c3260504a8c30"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/cbs/lattice_relative_time_admission.h": {
+      "bytes": 2346,
+      "sha256": "71e132e883586d2c205ab89b803f99d67843a1a9841a522e7ff27464bae5b2d6"
+    },
+    "production-dependencies/native/internal/rgn/framework/math/dyadic_lattice.h": {
+      "bytes": 1248,
+      "sha256": "a09757ff4c09ffc9c96e94afa50e43573c3381765b59424f42f08f28711d1995"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/reservation_relative_time_admission_contract.h": {
+      "bytes": 1515,
+      "sha256": "f1d313f245dedbaf504bff150f48d58a6c82dbfde167e470bedf8e4e60f926c6"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/reservation_candidate_view.h": {
+      "bytes": 2587,
+      "sha256": "daec1d7835c965ce8184a5b9380efd3d8a5619382b9d61d401ecad0a3dc6f123"
+    },
+    "production-dependencies/native/include/rgn/motion/control/navigation_reservation_catalog.h": {
+      "bytes": 3482,
+      "sha256": "3da0b83920c700f978c64edc7f5a6af7369dc8679ed0299815a8eab74c4482dd"
+    },
+    "production-dependencies/native/include/rgn/motion/control/navigation_cbs_reservations.h": {
+      "bytes": 2285,
+      "sha256": "be0f52ff8917db07263f84a57e3372f18afe011c9e37516ac92c964b8b8e0209"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/difference_bounds/dense.h": {
+      "bytes": 2137,
+      "sha256": "0130653f6cbeabd752a3f4611c6f4849ef315aacd407e2091d5aad20b1641b02"
+    },
+    "production-dependencies/native/tests/cbs_integral_clique_matching_fixture.h": {
+      "bytes": 7515,
+      "sha256": "9868ec2b5260724bc3e855b1b3e8621eb9aa9fa70b8cbdf45b33af9c30903632"
+    },
+    "production-dependencies/native/tests/cbs_disjoint_group_fixture.h": {
+      "bytes": 8575,
+      "sha256": "cc3b736ab4a68e60fa56129d3b0717c58f2c8234d079cc1655b4c08a06f84ac6"
+    },
+    "production-dependencies/native/tests/cbs_pair_matching_fixture.h": {
+      "bytes": 10126,
+      "sha256": "a6683ead0a2c14dde3152a054fb6eacd1660491ac452ea2673085b4184235961"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/cbs/pair_matching.h": {
+      "bytes": 774,
+      "sha256": "d22468c98e5c4992cf488d34180c722e797adf18cdb1fe5f30059fee8d939f72"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/pair_matching/first_positive_disjoint.h": {
+      "bytes": 1911,
+      "sha256": "fa74291c0bd6081843ef826f28a3d77142a18315ab6e153cdcf43d71db616764"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/coupling_bounds/conservative_objective_sum.h": {
+      "bytes": 1980,
+      "sha256": "458b57d5e225420147d5f60f78eb1e685be1de4f0b900aca822fd81fbc09932e"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/cbs/coupling_objective_floor.h": {
+      "bytes": 1285,
+      "sha256": "afd358b99820f9b1c76e9f7ec41b9f20247b62f636ea9ffc42b3122aa43a61f7"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/coupling_bounds/conservative_pair_group.h": {
+      "bytes": 1330,
+      "sha256": "c7ecb54f68bf51b80edfe33e1fece526636e4cf2eeaeceefd2a30b7b45da8cff"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/coupling_bounds/pair_real_cost_gain.h": {
+      "bytes": 736,
+      "sha256": "cca84a66d7752496dbd116fcad8211fb4de57ec80da41f35a77e0e46271794c9"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/reservation_pair_coupling_cost_contract.h": {
+      "bytes": 766,
+      "sha256": "a81ca54e2eedaad348de784d61be86dee41c9a6ff2e20f84de64a0897916357e"
+    },
+    "production-dependencies/native/tests/cbs_pair_matching_reference.h": {
+      "bytes": 1992,
+      "sha256": "8cf62f159f29db449ee90e92271d4129728f7225545d7cb3b8e166fc20da6a08"
+    },
+    "production-dependencies/native/tests/cbs_integral_clique_oracle_fixture.h": {
+      "bytes": 1375,
+      "sha256": "aec6a73b28f2e6e6a40fc959e19d44c51e997ed9eaa7987d76ecf94ad57343b7"
+    },
+    "production-dependencies/native/tests/cbs_conflict_rank_graph_fixture.h": {
+      "bytes": 4546,
+      "sha256": "127c7c4c719cea36cb8cb56bfc0d53f776c590febc285aeb0e7eaa012ba37b1d"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/cbs/conflict_selection/configured.h": {
+      "bytes": 2154,
+      "sha256": "64e6bfa13e742f5687759950b08d8b21613ce1dedd7a6cdb372ba0dad9e867be"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/cbs/conflict_selection/largest_arrival.h": {
+      "bytes": 784,
+      "sha256": "84963bcd6c56087a85a15c10a63026c01a0ca6197666e458846691f37957bb7c"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/cbs/conflict_selection/rank_contract.h": {
+      "bytes": 825,
+      "sha256": "e04b97e774fb3ce8b31b2c1b93ffd4a3ecbfcedf223d8ce3065c60bd21ee80c0"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/cbs/conflict_selection/ranked.h": {
+      "bytes": 1433,
+      "sha256": "7ae28ea7b6e2ca341bb5ba7302f5546acd4ca0cc1964fecb405300cbad3e5410"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/cbs/search/algorithms.h": {
+      "bytes": 2245,
+      "sha256": "91aad50e997dc87d5a6c326e4aeb3aeda0c9e2e53e98a77f06522851a2f6cca8"
+    },
+    "production-dependencies/native/internal/rgn/framework/dispatch/static_algorithm_table.h": {
+      "bytes": 1236,
+      "sha256": "d084633df8172daafcf411d64ccdfca5e72fd26b63ee3ac29f2e88e1315d79a3"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/cbs/search/bounded_search.h": {
+      "bytes": 954,
+      "sha256": "f1a3c849df56d3f42efbebd141cf4ee183688b2d2f2e0ebb6c705ece5900f60a"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/cbs/search/bounded_factory.h": {
+      "bytes": 1172,
+      "sha256": "7001f865879c5910979052f1d6535a032ac74575825ae1afadab81b3a286588b"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/cbs/search/arrival_floor.h": {
+      "bytes": 245,
+      "sha256": "84b4962b89db4efd109c93dd09c45e523431f8a399679d9afe9c636f969be566"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/cbs/search/arrival_preference.h": {
+      "bytes": 597,
+      "sha256": "a3ca861eca8ed587e74bfc4914d51a3efa8ae3946b1cf9e66df7f6cd12975a38"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/cbs/search/factor_bound.h": {
+      "bytes": 765,
+      "sha256": "7f7537fc5579046b6ce52849bbea19edfe670ef81921b8e439a3c73298385e01"
+    },
+    "production-dependencies/native/internal/rgn/framework/numeric/conservative_factor_ceiling.h": {
+      "bytes": 1005,
+      "sha256": "86ec89451f7519939a2ac528944ed365e2c9837ce5de5e8f018e55a5bb58e72a"
+    },
+    "production-dependencies/native/internal/rgn/planning/coordination/frontier/focal.h": {
+      "bytes": 2477,
+      "sha256": "bf851553f08b2fe02f80269882fc8fff5dcbef408ecfbe93f86711890f2b288f"
+    },
+    "production-dependencies/native/internal/rgn/planning/coordination/frontier/focal_contract.h": {
+      "bytes": 1083,
+      "sha256": "de79b7b3c1cec7ffc942e5281a27248914411171e76fcfc08b083b06895f8ce4"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/cbs/search/exact_search.h": {
+      "bytes": 582,
+      "sha256": "eda9aa585bb052b8d8af50b6c0b2cebe72ff591240915fe440db0f7841085e52"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/cbs/search/strategy_contract.h": {
+      "bytes": 900,
+      "sha256": "2c9be95569125e0f01cb5bad0ba0efe45533c00d2e75cb7d95fed340cba7fe85"
+    },
+    "production-dependencies/native/tests/cbs_conflict_rank_selector_fixture.h": {
+      "bytes": 3243,
+      "sha256": "c87fd83b5391f08caca3de5e20efce5db043acae0f18a52c1ee187f71b0336e3"
+    },
+    "production-dependencies/native/tests/cbs_departure_graph_fixture.h": {
+      "bytes": 6833,
+      "sha256": "603dfd248c0cf9821a046fed9163a0aeec453fb21ecc470b510b92eb1b4ecfb2"
+    },
+    "production-dependencies/native/tests/cbs_node_retention_fixture.h": {
+      "bytes": 15991,
+      "sha256": "b2fafe4ea98821738a742b5af22e6e7cffcb326190464e5766adaeb8203d0006"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/cbs/difference_bounds_layout.h": {
+      "bytes": 857,
+      "sha256": "451ead5b7cdc89390af6d3b0b81552e1083d03bb3edf39f00a36faec9df23a5d"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/difference_bounds/bounded_int16.h": {
+      "bytes": 375,
+      "sha256": "cfb7e6dcfb2cb7d70f91cf93af3a49cba7d86aa2035f331cdf897abc06cb34cf"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/difference_bounds/bounded_word.h": {
+      "bytes": 1282,
+      "sha256": "a8f1a03c16d5c3cca108ebb6805b6096ae0f0639b60e8d2897a93b766eff6678"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/difference_bounds/bounded_int8.h": {
+      "bytes": 372,
+      "sha256": "d8b92190e30ad995ba9fef5fc4ff763d776c495656e83772b7e42f946b5f702f"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/cbs/route_mask_storage.h": {
+      "bytes": 700,
+      "sha256": "0ad88b85d17a0b57afc07559d69571bdf625b5c25d9417a61fc01c23743476fd"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/route_masks/certified_byte.h": {
+      "bytes": 339,
+      "sha256": "a42b76b1fd59e1e7947783bcaa1393d22ad12717baf186086be9179e2c084708"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/route_masks/unsigned_word.h": {
+      "bytes": 498,
+      "sha256": "0b371a68719edafda9cc2daa66b0e69a0decf08170b42470e99750442e3838ce"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/reservation_route_mask_storage_contract.h": {
+      "bytes": 1516,
+      "sha256": "61fde805397afbbc7f26be33e3b107d1832be4858b0fd143a52191f66be07fcd"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/route_masks/full_word.h": {
+      "bytes": 330,
+      "sha256": "a6a6a3076f18e4c4f7f8ec1d7ca760f7b334d2d6ec602daafff5ab3ee81a77b4"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/reservation_cbs_relative_domain.h": {
+      "bytes": 17445,
+      "sha256": "6c78898d3fdc9faa61e06588e7e2c9975cf93f5b7eeb1f074f1b650b12bec1bc"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/cbs/complete_route_support.h": {
+      "bytes": 1615,
+      "sha256": "ea9c47f5c7e29a84a708fe4db877781d3d7ea19714264a738bfb29a1883e81d0"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/reservation_cbs_route_support_contract.h": {
+      "bytes": 2344,
+      "sha256": "087db375dfc8dd0bb14627f9cac25dffa9b02a2e879003e7c88d1b45ab86f2b5"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/cbs/matching_refinement.h": {
+      "bytes": 624,
+      "sha256": "6976c68134203b7ef319f63019d66405c1ece59db278ecac80dacbce52ea5b2c"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/pair_matching/triangle_free_cycle_opportunity.h": {
+      "bytes": 1274,
+      "sha256": "443bdeda3683653bf753ba80527e39f3098df3262e84f324319cc920def5e7ca"
+    },
+    "production-dependencies/native/internal/rgn/framework/graph/triangle_free_cycle.h": {
+      "bytes": 2787,
+      "sha256": "3493aa019212ec750a2428a17c57ef5bb85a1e6266d3aa9e6c152b2548f385a8"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/coupling_bounds/current_retained_identity_graph.h": {
+      "bytes": 2164,
+      "sha256": "e29d504d69dbf7816af4b911793821889ccec4273fa721719fc9ee6aca0972b5"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/cbs/retained_complete_pair_minimum.h": {
+      "bytes": 1603,
+      "sha256": "62ef9c8029e183969a9dcbf37a644732cf73ff092d01dbd40b29a89c716d6ae2"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/cbs/route_support_normalization.h": {
+      "bytes": 1694,
+      "sha256": "a9e18783001c843db90c1ca06860b61c90c0057dfa81ef326b1b568f06833c83"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/cbs/route_mask_departure.h": {
+      "bytes": 1288,
+      "sha256": "af5f4ed75501bdc635ce854fe75b0e32bcde85b27252912f9d7e2cb93dcd785d"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/cbs/shared_probe_route_pair_minimum.h": {
+      "bytes": 4162,
+      "sha256": "93914d3631d379c9bb1c809a822dd7561cc3612eaf9d6828a0a83c63b625f280"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/cbs/route_pair_minimum.h": {
+      "bytes": 1868,
+      "sha256": "1ce934eb8863f932cea8f917cf20699122920f5906df571cd15cd47e74889ba5"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/reservation_route_pair_paid_estimate_contract.h": {
+      "bytes": 1421,
+      "sha256": "3c884499b141c6d6cbe8802160e7e6dd56891d590699c33599973f39b32ecbac"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/reservation_forecast_identity.h": {
+      "bytes": 2196,
+      "sha256": "1f7364f402fc7f4e6765c8c36a330019d183f1c0a6bcdf0b74288c0568efc819"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/reservation_pair_cost_bounds.h": {
+      "bytes": 604,
+      "sha256": "8a9687823f45bbfdfee0506230c51c4cbd6fd277960752046eb5c8da290fccc8"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/cbs/fixed_route_pair_cost_bound.h": {
+      "bytes": 1418,
+      "sha256": "3d3ab035c9a597e6c039138a959d7db8c4710447dbb4bd7b469ee486890eee40"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/cbs/earliest_fixed_pair_admission.h": {
+      "bytes": 1926,
+      "sha256": "7cd6c7b67be5991e03cf2c5e1c544d9c264b373337a68137bb2814e04edbcb2b"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/reservation_fixed_pair_envelope_contract.h": {
+      "bytes": 3714,
+      "sha256": "2da83c86d0dc0a6a461c019f3664f3e69229b6fcd8eaa2451aa8ec38c7a3215f"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/cbs/radial_pair_exclusion_bound.h": {
+      "bytes": 1047,
+      "sha256": "30d833ea07db98a5c69c780180676d77b47995eb1bc707b4aeeb6daf28fc80c8"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/cbs/nearest_radial_pair_escape.h": {
+      "bytes": 3309,
+      "sha256": "23ed2751a6f666a3c12830d1b670e2cd74ad76843194884935552a1de7d3ce7c"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/reservation_pair_escape_contract.h": {
+      "bytes": 1978,
+      "sha256": "9c7ebaee695d3d34fea84444d5f0f05b9ea7c67fa2eb1bfc18bc1ab7fc8b580a"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/reservation_pair_cost_bound_contract.h": {
+      "bytes": 2069,
+      "sha256": "b4463afef8f923c9cb9a689071b2af25fd1b38e1cedbcd0daf78c638ca83057a"
+    },
+    "production-dependencies/native/internal/rgn/motion/control/cbs/memoized_pair_cost_bound.h": {
+      "bytes": 3832,
+      "sha256": "84c050c37c79a21fe9f2f57ffd70507ae429255a8dd3c8a406df6623d079421b"
+    },
+    "production-dependencies/native/tests/cbs_pair_retained_identity_fixture.h": {
+      "bytes": 8124,
+      "sha256": "9663c97444bf49ea3b271a21b92c336c87af510c058998cca8739331ebf5c06b"
+    },
+    "production-dependencies/native/tests/cbs_pair_metadata_fixture.h": {
+      "bytes": 7729,
+      "sha256": "0fb070eb72ebae9d6642d5d64d68bad00c87123c7bda11f14a0fb5a80ac66860"
+    },
+    "production-dependencies/native/tests/cbs_pair_slot_fixture.h": {
+      "bytes": 8829,
+      "sha256": "00eca592f2c196bbe71ecc02336e28e05b476c3e4c3b44f9366727dae9658980"
+    },
+    "production-dependencies/native/src/framework/memory/retained_memory_budget.cpp": {
+      "bytes": 4207,
+      "sha256": "b176b85d23900a216ecf78933b3900df5be6106c004050519f48995160d73e10"
+    }
+  },
+  "files": {
+    "evidence.zip": {
+      "bytes": 331230,
+      "sha256": "833b21ec65e7875fd1538d275f6f273d7bd8c9f452d21238a81b1569a952fccf"
+    },
+    "group-coupling.png": {
+      "bytes": 61740,
+      "sha256": "742164a2d89d2162f86c3802d382693bd844d59fb5d90b985e41e3741d503420"
+    },
+    "README.md": {
+      "bytes": 6394,
+      "sha256": "7cd94e93c57bda3ef1b53820cd974a950eb3ff8ae1a35195735ab1c0cfc2a341"
+    },
+    "summary.json": {
+      "bytes": 72277,
+      "sha256": "33b321e119f67136f44208c58caf175540a646be40b76b924f62bbe7c7b82b38"
+    }
+  }
+}

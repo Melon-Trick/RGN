@@ -200,12 +200,18 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   les poids,226 non marquées sans gain ;dix après invalidation d’une marque,
   gain nul aussi. Aucune borne positive retenue perdue dans ce scope.
   [Publications et quatre catégories](test/benchmarks/reports/cbs-paid-publications-20261008/README.md).
-  Préparer maintenant une relaxation physique distincte sur trois agents
-  projetés :indices/contraintes parentes mappés,services et moteur CBS partagés,
-  objectif exact et solve payé. Oracle fini indépendant,ordre/transformations/
-  domaines/refus de capacité et budgets avant mesure d’un gain de borne.
-  Le raffinement retenu actuel interdit un nouveau solve :contrats séparés.
-  Node88/104-entrées64/56 et ABI conservés,aucune activation ni CPU/global.
+  Contrat privé de projection trois agents qualifié en cinq catégories :
+  quatre builds avec les sources courantes,18432 optima indépendants par build,
+  11 refus/sept interruptions/substitutions/bit63,strict et complexité≤17,
+  anciens768 graphes/288 optima/393216 identités rejoués,couplage plus fort que
+  les paires à trois échelles et figure inspectée. Capacité routeMasks seulement ;
+  différences temporelles parentes explicitement non supportées.
+  [Projection privée et cinq catégories](test/benchmarks/reports/cbs-projected-group-contract-20261008/README.md).
+  Mesurer maintenant le solve payé sur un périmètre physique borné avec
+  sélection fondée sur les dépendances observées,caps originaux et comparaison
+  gain de borne/coût avant toute activation. Le raffinement retenu interdit
+  un nouveau solve :contrats séparés. Aucun gain Studio/CPU démontré,
+  Node88/104-entrées64/56 et ABI inchangés.
   Aucun solve gratuit,crédit de travail ou quota augmenté.
   Garder refus/métriques/chemins modifiés ;aucune hausse de quota ou règle de fixture.
   Les deux12 arrivent. La borne vise le catalogue fini préparé, pas toutes les
