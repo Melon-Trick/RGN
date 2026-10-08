@@ -330,12 +330,15 @@ Marges contre la borne livrée :0,0833333377s/0 sur12,0,5333333611s/
 La [revue des codes et articles primaires](../test/benchmarks/reports/cbs-active-root-floor-20261008/research-review.md)
 compare CBS/CCBS,CBSH2-RTC,EECBS,LNS2 et CBS-AA. Les codes auteurs évaluent
 aussi les dépendances des nœuds descendants ;le présent lot apporte une
-borne de racine héritée,pas ces variantes complètes. Le graphe d'usages de82
-headers donne78 accessibles depuis sources de production et4 par tests seulement,
-sans header sans référence ;ce n'est pas un audit sémantique global.
-Suite :déplacer le slot ancien vers les références de tests,puis étudier les
-priorités de dépendances par nœud derrière un contrat payé,avec contrôle des
-conditions de preuve et des refus antérieurs. Un coût joint positif ne prouve
+borne de racine héritée,pas ces variantes complètes. Le [déplacement de la référence de slot](../test/benchmarks/reports/cbs-scalar-reference-20261008/README.md)
+conserve les trois fixtures sous le même contrat/kernel et la composition
+masque complet. Quatre catégories qualifiées,dont CBS/Studio16/16 sur GCC13
+Windows et16/16 sur GCC13 Linux Release. Le graphe courant contient81 headers,
+78 accessibles depuis sources de production et3 enveloppes par tests seulement,
+conservées hors moteur. Aucun header sans référence dans ce périmètre ;aucune
+qualification sémantique globale. Suite :qualifier les sélections de conflits
+par dépendances payées propres aux nœuds,avec contrat explicite et repli commun.
+Un coût joint positif ne prouve
 pas à lui seul que les deux branches d'un conflit sont cardinales.
 Aucun solve gratuit,double comptage,crédit ou exception de fixture.
 Aucune activation ni gain CPU,aucun ticket clos.

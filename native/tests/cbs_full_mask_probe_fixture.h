@@ -1,5 +1,4 @@
 #pragma once
-#include <rgn/motion/control/cbs/first_scalar_pair_slot.h>
 #include <rgn/motion/control/cbs/full_mask_pair_slot.h>
 #include <rgn/motion/control/cbs/pair_estimate_slots.h>
 #include <rgn/motion/control/cbs/pair_query_identity.h>
@@ -13,6 +12,8 @@
 #include <limits>
 #include <optional>
 #include <stdexcept>
+
+#include "cbs_first_scalar_pair_slot_reference.h"
 namespace cbs_test::full_mask_probe {
 using namespace rgn::coordination_detail;
 using Option = rgn::motion_detail::ReservationDepartureOption;
@@ -189,7 +190,8 @@ inline void firstScalarIdentity(const CbsRoutePairQuery& q) {
         {static_cast<std::size_t>(std::countr_zero(q.secondRoutes)), q.secondTick});
     const CbsPairEstimateKey fullKey{
         q.a, q.b, q.firstRoutes, q.secondRoutes, q.firstTick, q.secondTick};
-    if (CbsFirstScalarPairSlot{}(firstKey, fullKey) != CbsPairQueryIdentity::slot(firstKey))
+    if (pair_slot_reference::FirstScalarPairSlot{}(firstKey, fullKey)
+        != CbsPairQueryIdentity::slot(firstKey))
         throw std::runtime_error("retained first-scalar policy changed");
 }
 template <class Selector, class Slots>
@@ -279,7 +281,7 @@ inline void verifyPrefixReuse() {
             verifyPrefixCase<Selector, Slots>(reverse, high);
 }
 inline void verify() {
-    verifyPolicy<CbsFirstScalarPairSlot>();
+    verifyPolicy<pair_slot_reference::FirstScalarPairSlot>();
     verifyPolicy<CbsFullMaskPairSlot>();
     verifyPrefixReuse<CbsFullMaskPairSlot>();
 }

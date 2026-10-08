@@ -14,6 +14,7 @@
 #include <type_traits>
 
 #include "cbs_difference_bounds_fixture.h"
+#include "cbs_first_scalar_pair_slot_reference.h"
 #include "cbs_full_mask_probe_fixture.h"
 #include "cbs_pair_slot_fixture.h"
 namespace cbs_test::cache_key_layout {
@@ -221,7 +222,8 @@ inline void verify() {
               << " compositions=" << composition() << '\n';
     invalidWrites();
     pair_slot::verify<CbsPackedActorPairEstimateSlots, std::numeric_limits<std::uint32_t>::max()>();
-    full_mask_probe::verifyPolicy<CbsFirstScalarPairSlot, CbsPackedActorPairEstimateSlots>();
+    full_mask_probe::verifyPolicy<pair_slot_reference::FirstScalarPairSlot,
+                                  CbsPackedActorPairEstimateSlots>();
     full_mask_probe::verifyPolicy<CbsFullMaskPairSlot, CbsPackedActorPairEstimateSlots>();
     full_mask_probe::verifyPrefixReuse<CbsFullMaskPairSlot, CbsPackedActorPairEstimateSlots>();
 }

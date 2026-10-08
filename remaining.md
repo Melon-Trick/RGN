@@ -171,15 +171,19 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   insuffisant et plus coûteux que le livré :aucune activation ni gain CPU.
   Marges de racine0,0833333377s/0 sur12,0,5333333611s/0,5166666936s/
   0,5166666936s/0,3833333533s sur24. Couverture/coût par nœud encore ouverts.
-  Audit d'usages borné :82 headers,78 accessibles depuis sources de production,
-  4 par tests seulement,aucun sans référence ;une boucle/deux domaines,
-  aucune qualification architecturale globale. Références CBS/CCBS/CBSH2-RTC/
-  EECBS/LNS2/CBS-AA revérifiées,garanties non transférées entre domaines.
-  [Cinq catégories et limites](test/benchmarks/reports/cbs-active-root-floor-20261008/README.md).
-  Prochaine action :déplacer le choix de slot ancien vers les références de
-  tests,puis étudier les priorités de dépendances propres aux nœuds avec
-  preuves payées et contrat explicite. Ne pas répéter les guidages/bypass déjà
-  refusés. Aucun solve gratuit,double comptage,crédit ou exception de fixture.
+  Référence de slot scalaire déplacée vers les trois fixtures de tests,
+  contrat/kernel partagés et composition masque complet inchangée. Quatre
+  catégories :liens actifs,graphe81 headers/78 production/3 enveloppes par
+  tests conservées,CBS/Studio16/16 Windows et16/16 Linux GCC13 Release,
+  provenance/CRC/SHA. Aucun header sans référence dans ce périmètre ;ce graphe
+  ne prouve ni utilité globale ni absence de duplication sémantique.
+  [Déplacement et limites](test/benchmarks/reports/cbs-scalar-reference-20261008/README.md).
+  [Borne active privée](test/benchmarks/reports/cbs-active-root-floor-20261008/README.md).
+  Références CBS/CCBS/CBSH2-RTC/EECBS/LNS2/CBS-AA revérifiées,garanties non
+  transférées entre domaines. Prochaine action :qualifier les sélections de
+  conflits par dépendances payées propres aux nœuds,avec contrat et repli
+  commun. Ne pas répéter les guidages/bypass refusés. Aucun solve gratuit,
+  double comptage,crédit ou exception de fixture.
   Quatre autres grands cas,Recast,Java,GUI et timings contrôlés non rejoués. Limites :970613 contrôles sur un cas borné,coût/PMR
   parfois augmentés ;catalogue fini,pas toutes routes ni durée continue.
   Ground/capacités mixtes hors corpus,mémoire transversale,GPU et architecture

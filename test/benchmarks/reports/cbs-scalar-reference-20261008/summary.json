@@ -1,0 +1,46 @@
+{
+  "reference_commit": "4b628c53",
+  "test_only_relocation": true,
+  "production_composition_unchanged": true,
+  "tests_per_platform": {
+    "windows": 16,
+    "linux": 16
+  },
+  "selected_tests": [
+    "rgn.cbs-bounded-optimality",
+    "rgn.cbs-bounded-optimality.1.25",
+    "rgn.cbs-bounded-optimality.2",
+    "rgn.cbs-catalog",
+    "rgn.cbs-catalog-engine",
+    "rgn.cbs-conflict-rank",
+    "rgn.cbs-contact-band",
+    "rgn.cbs-difference-bounds",
+    "rgn.cbs-domain-contracts",
+    "rgn.cbs-occupancy",
+    "rgn.cbs-optimality-catalog",
+    "rgn.cbs-optimality-fixed",
+    "rgn.cbs-optimality-wide",
+    "rgn.cbs-trajectory-index",
+    "rgn.editor-cbs-bounded",
+    "rgn.editor-cbs-reservations"
+  ],
+  "source_git_sha256": {
+    "native/tests/cbs_first_scalar_pair_slot_reference.h": "1790054d81037cdd297b602851c82bf57b5a1b9bd6416d72c743399dcff95aa2",
+    "native/tests/cbs_cache_key_layout_fixture.h": "a83c999c5865e8a48d734219cbe24a4c9d18e6b931e15dd44f47fa1e5c7b51b7",
+    "native/tests/cbs_full_mask_probe_fixture.h": "0dfff6fbb5d83cf13dae80b0e411dbb3caddcdc829e3a54163e34d5f05c11dac",
+    "native/tests/cbs_paid_estimate_fixture.h": "1b4590758f9f42d61bebde500ed6f398a532408d2eb3dab1642ba58acac9b6c2",
+    "native/internal/rgn/motion/control/cbs/shared_probe_route_pair_minimum.h": "93914d3631d379c9bb1c809a822dd7561cc3612eaf9d6828a0a83c63b625f280",
+    "native/internal/rgn/motion/control/cbs/pair_query_identity.h": "00a4f2140b78bf3f7797761d9f8ddcceccb003ef6ab2c24aafb57233e36e74ab",
+    "native/internal/rgn/motion/control/reservation_pair_slot_selection_contract.h": "cdf32630bbc027cc50c23ccae54fa67bc3c7d20b4cb64c96fbbaced66a47bc9d",
+    "native/tests/cbs_domain_contract_tests.cpp": "3d99caa7c31e6a03fb08167c2ffd04119046e6a063c78e9c1e25b8d8014bac71",
+    "native/tests/CMakeLists.txt": "ff593fda4b91be513f35066cbd79ac4d10c4e7b14615a7c95119ae5be99682c3"
+  },
+  "owned_headers": 81,
+  "production_source_reachable": 78,
+  "test_only_envelopes_retained": [
+    "native/internal/rgn/motion/control/cbs/fixed_pair_objective_floor.h",
+    "native/internal/rgn/motion/control/cbs/fixed_route_pair_envelope.h",
+    "native/internal/rgn/motion/control/cbs/route_pair_envelope_minimum.h"
+  ],
+  "no_global_qualification": true
+}

@@ -1,5 +1,4 @@
 #pragma once
-#include <rgn/motion/control/cbs/first_scalar_pair_slot.h>
 #include <rgn/motion/control/cbs/full_mask_pair_slot.h>
 #include <rgn/motion/control/cbs/pair_estimate_slots.h>
 #include <rgn/motion/control/cbs/shared_probe_route_pair_minimum.h>
@@ -15,6 +14,7 @@
 #include <optional>
 #include <stdexcept>
 
+#include "cbs_first_scalar_pair_slot_reference.h"
 #include "cbs_full_mask_probe_fixture.h"
 #include "cbs_pair_minimum_fixture.h"
 namespace cbs_test::paid_estimate {
@@ -187,10 +187,11 @@ void refusals() {
     memory<Slots>(1, false, true);
 }
 inline void verify() {
-    const auto count = finite<CbsFirstScalarPairSlot, CbsPairEstimateSlots>()
-                       + finite<CbsFullMaskPairSlot, CbsPairEstimateSlots>()
-                       + finite<CbsFirstScalarPairSlot, CbsPackedActorPairEstimateSlots>()
-                       + finite<CbsFullMaskPairSlot, CbsPackedActorPairEstimateSlots>();
+    const auto count =
+        finite<pair_slot_reference::FirstScalarPairSlot, CbsPairEstimateSlots>()
+        + finite<CbsFullMaskPairSlot, CbsPairEstimateSlots>()
+        + finite<pair_slot_reference::FirstScalarPairSlot, CbsPackedActorPairEstimateSlots>()
+        + finite<CbsFullMaskPairSlot, CbsPackedActorPairEstimateSlots>();
     refusals<CbsPairEstimateSlots>();
     refusals<CbsPackedActorPairEstimateSlots>();
     std::cout
