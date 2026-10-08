@@ -158,34 +158,33 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   refusés au budget original. Le borné1,25 conserve ses arrivées datées ;cela
   ne clôt pas l'exact, les modèles mixtes ou le progrès général.
   [Borné public](test/benchmarks/reports/cbs-bounded-public-20261007/README.md).
-  Refus local privé par projection vide de composantes : cinq catégories qualifiées,
-  contrat noexcept/politiques séparées/table immuable/kernel partagé, preuve locale à
-  identité/cap/paire copiés et ports empruntés. Aucun résultat contraint dans les caches
-  scalaires/agrégés ; Node/ABI inchangés,cap privé8 octets et preuve sur stack. 2096
-  vraies DBM/quatre layouts/deux orientations,197676 optima et262144 entrées physiques
-  par build sur quatre builds, 11 gardes d’identité et huit préparations du vrai domaine
-  vérifiant l’isolation froid/chaud. Strict native/fixture≤17 sans nouveau suppressor ;
-  mutants de composition,snapshot et écriture illégale du cache rouges. 21 consommateurs
-  CBS/Recast relinkés, cinq de ces consommateurs recompilés contre les headers candidats
-  ; dix CSV Dungeon/Undulating avant/après édition et aller/retour vérifiés. 20 replays
-  Studio :dix témoins/dix essais,deux12 arrivés et huit24 refusés au million,
-  caps1000000/4096/64MiB inchangés. Tous les témoins et les deux12 candidats identiques
-  aux historiques hors temps. Deux retours24 explorent chacun un nœud de plus (202→203
-  et224→225), trois retours changent conflits/scratch ; les huit refus exacts restent
-  ouverts,aucun gain CPU ni progrès universel établi. Vingt sources finales identiques
-  aux builds/headers stricts,68 gardes,CRC/SHA et trois figures inspectées. Prototype
-  non activé au vu du gain limité ; tests,archives et erratum DBM précédent conservés.
-  Le CBS livré n’utilisait pas l’adaptateur diagnostic erroné. Buffer25KiB hors
-  PMR,aucun verdict mémoire totale/architecture globale. Hits sans rayon conservé et
-  calculs interrompus restent inconnus,aucun solve gratuit/crédit/exception de fixture.
-  Prochaine action :mesurer les composantes lors des lectures déjà payées du cache
-  scalaire avec la même clé/routes/floors/snapshot et provenance explicite,puis comparer
-  leur projection aux ticks imposés. Ne pas déduire un rayon d’un coût/absence/noPath,ni
-  mémoriser un résultat relatif au nœud sous les clés actuelles sans matrice. Tout
-  renforcement de coût exige le certificat canonique entier. WDG/CBSH2-RTC/CCBS
-  consultés,garanties non transférées. Java,desktopGUI et timings contrôlés non rejoués
-  dans ce lot.
-  [Cinq catégories et limites](test/benchmarks/reports/cbs-cold-component-prune-20261008/README.md). Limites :970613 contrôles sur un cas borné,coût/PMR
+  Diagnostic privé des lectures scalaires payées : cinq catégories qualifiées, 1785
+  projections inchangées,408 non classées,259 historiques absents/discordants,0
+  renforcements/0 projections vides. Historique borné indépendant du cache réel, clé
+  demandée entière distincte des départs admis, cap et bits du scalaire/exactitude
+  vérifiés ; snapshot/routes immuables et ownership de requête, notifications noexcept
+  sans solve ni lecture/charge supplémentaires. Kernel radial/projection partagé,
+  contrats et I/O séparés, aucune publication de coût/noPath relatif au nœud dans les
+  caches. 197676 optima,262144 entrées physiques,2096 DBM/quatre layouts/deux
+  orientations par build ; quatre builds Windows/Linux/sanitizers NDEBUG/Werror, strict
+  native/fixtures≤17 et trois mutants compilables rouges. Vrai kernel/adaptateur et
+  memoizer vérifient original demandé(0,0),admis(0,2),rayon3 et lectures
+  froides/primées/partielles. 21 consommateurs CBS/Recast relinkés et cinq recompilés ;
+  dix CSV Dungeon/Undulating originaux/édités aller/retour vérifiés. 20 Studio exacts
+  :tous identiques hors temps aux historiques,deux12 arrivés/huit24 encore refusés au
+  million, caps1000000/4096/64MiB inchangés. Diagnostic non activé : la rétention du
+  rayon seule ne résout pas ces refus ; historique absent/écrasé,hit agrégé et
+  interruption restent inconnus. Node/ABI inchangés,cap privé8 octets,historique442368
+  octets/samples chauds26624 octets plus buffer froid hors PMR ; aucun verdict
+  CPU/mémoire totale/architecture globale. Sources finales/gardes/CRC/SHA vérifiés,trois
+  figures inspectées,précédent refus froid et erratum diagnostic conservés. Prochaine
+  action :intersecter les corners d’origine avec les floors certifiés du nœud
+  actuel,sans déplacer l’origine puis réajouter le rayon. Comparer au maximum du
+  plancher radial original et de la somme des floors actuels,afin d’exclure les gains
+  déjà propagés. Toute publication de coût exige le certificat canonique entier.
+  WDG/CBSH2-RTC consultés,garanties non transférées. Java,desktopGUI et timings
+  contrôlés non rejoués dans ce lot.
+  [Cinq catégories et limites](test/benchmarks/reports/cbs-warm-radial-probe-20261008/README.md). Limites :970613 contrôles sur un cas borné,coût/PMR
   parfois augmentés ;catalogue fini,pas toutes routes ni durée continue.
   Ground/capacités mixtes hors corpus,mémoire transversale,GPU et architecture
   globale restent ouverts. [Diagnostic et essais](docs/cbs_research_diagnosis.md).
