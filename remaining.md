@@ -158,33 +158,27 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   refusés au budget original. Le borné1,25 conserve ses arrivées datées ;cela
   ne clôt pas l'exact, les modèles mixtes ou le progrès général.
   [Borné public](test/benchmarks/reports/cbs-bounded-public-20261007/README.md).
-  Projection radiale du nœud :diagnostic privé, cinq catégories,contrats et
-  ownership emprunté,197676 optima entiers indépendants/262144 entrées physiques
-  par build sur quatre builds,17 gardes et interruption,strict native/fixture
-  ≤17 et mutant de signe rouge,12 replays,provenance9 sources privées finales/
-  68 gardes et figures inspectées. Six témoins/six diagnostics historiques
-  identiques hors temps :deux12 arrivés,quatre24 au million. Sources finales
-  identiques à leur copie compilée ;inclusions/fixtures revues puis rebuild,
-  deux bibliothèques/headless bit-identiques aux replays. 1495 exclusions
-  froides terminées inconnues sous le filtre routes fixées+scalaire complet,
-  186 aux routes fixées. Aucun exemple natif éligible ;cela ne prouve pas
-  l'absence d'une borne plus forte. Hits/calculs interrompus/paires non demandées
-  inconnus,buffer20KiB hors PMR et aucun verdict CPU/mémoire totale.
-  [Cinq catégories et limites](test/benchmarks/reports/cbs-node-radial-projection-20261008/README.md).
-  Sélections par dépendances et borne active de racine précédentes refusées :
-  grands cas non résolus et sélection de plus grande dépendance perdant une
-  arrivée12. Référence scalaire dans les trois fixtures sous contrat/kernel,
-  composition livrée inchangée,CBS/Studio16/16 Windows et16/16 Linux datés.
-  Graphe81 headers/78 production/3 enveloppes de tests,aucun sans référence
-  dans ce périmètre,aucune qualification sémantique globale.
-  Prochaine action :qualifier séparément le certificat de composantes d'un
-  rayon retourné après calcul terminé,même si le coût scalaire est partiel
-  au plafond ;puis mesurer sa projection au-delà des ticks courants. Ce rayon
-  typé ne se déduit pas d'une interruption/capture absente. Aucun coût/prune/
-  noPath publié ici ;ne pas réutiliser un coût contraint sous une clé sans matrice.
-  CBSH2-RTC/WDG/CCBS revérifiés,garanties non transférées. Préparations/reprises
-  refusées le7 octobre non répétées. Aucun solve gratuit,double comptage,
-  crédit ou exception de fixture,aucun code expérimental activé.
+  Diagnostic privé de composantes radiales : cinq catégories,2096 intervalles de vraies
+  DBM sur quatre layouts/deux orientations,197676 optima/262144 entrées physiques par
+  build sur quatre builds,gardes/interruption,strict native/fixture≤17 et mutants de
+  composition/DBM rouges. Contrats/politiques séparés,kernel partagé,ports empruntés,I/O
+  après verrou ; 14 sources finales identiques aux builds,68 gardes et figures
+  inspectées. Douze replays corrigés historiques identiques hors temps :deux12
+  arrivés/quatre24 au million. Captures froides :1315 inconnues/170 inchangées/0
+  renforcées/10 projections vides ; routes fixées :180 scalaires complets finis/0
+  partiels/6 noPath sans rayon. Gain composante supplémentaire échantillonné maximal :0
+  tick. Erratum :l’ancien adaptateur diagnostic inversait l’intervalle DBM ;la
+  conclusion de zéro d’éligibilité est retirée,archives et échecs conservés. CBS livré
+  inchangé. Hits/calculs interrompus/paires non demandées inconnus ;buffer25KiB hors
+  PMR,aucun verdict CPU/mémoire totale. Prochaine action :Qualifier un refus de nœud par
+  projection vide des composantes froides terminées, séparé des caches scalaires/agrégés
+  dont les clés ne contiennent pas la matrice ; screen sous caps originaux. Aucun
+  coût/prune/noPath publié ;ne pas mémoriser un coût contraint sous une clé sans
+  matrice,ni déduire un rayon d’un scalaire. Les sélections et bornes actives
+  précédentes restent refusées. Régressions anciennes conservées,aucune activation/solve
+  gratuit/crédit ou exception de fixture. WDG/CBSH2-RTC/CCBS consultés,garanties non
+  transférées.
+  [Cinq catégories et erratum](test/benchmarks/reports/cbs-node-radial-component-20261008/README.md).
   Quatre autres grands cas,Recast,Java,GUI et timings contrôlés non rejoués. Limites :970613 contrôles sur un cas borné,coût/PMR
   parfois augmentés ;catalogue fini,pas toutes routes ni durée continue.
   Ground/capacités mixtes hors corpus,mémoire transversale,GPU et architecture

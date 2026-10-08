@@ -9,7 +9,9 @@ Diagnostic privé ; aucun algorithme ou ABI ajouté à main, aucun ticket clos.
    contexte empruntant les quatre callbacks sans copie, un helper entier pur,
    consommateur du kernel radial existant, I/O séparée après les verrous.
    Matrice `get(a,b)` signifie `tick(b)-tick(a)>=borne` ; l'intervalle
-   pour `tick(a)-tick(b)` est donc `[-get(a,b),get(b,a)]`.
+   pour `tick(a)-tick(b)` est `[get(b,a),-get(a,b)]`.
+   **Erratum : le candidat archivé utilisait ces deux bornes dans l'ordre
+   inverse.** Son adaptateur diagnostic était erroné ; le CBS livré ne l'était pas.
    Pour un corner `(X,Y)` et `L<=x-y<=U`, sa fermeture minimale est
    `x=max(X,Y+L),y=max(Y,X-U)`, puis vérification des caps. Le radius certifié
    fournit deux orthants inférieurs ; leur projection reste une relaxation.
@@ -62,9 +64,21 @@ Les exemples complets sont revérifiés par énumération indépendante Python
 des départs du premier agent et admission minimale du second. Le dernier
 compte est limité aux exemples conservés et ne mesure pas toute la recherche.
 Ne pas confondre renforcement de la relaxation et hausse de la borne déjà livrée.
-Sur ces captures, aucun calcul ne satisfait le filtre « routes fixées et
-scalaire complet fini » :1495 inconnus,186 routes fixées parmi eux. Zéro exemple
-éligible à cette énumération native ; ce zéro ne prouve pas une borne suffisante.
+**Erratum de diagnostic du même lot :** les 1495 résultats inconnus ne
+mesurent pas l'éligibilité du certificat. L'adaptateur inversait les bornes
+relatives de la vraie matrice ; par exemple une fenêtre valide `[-79,100]`
+devenait `[100,-79]`. Parmi les 186 captures aux routes fixées, le diagnostic
+suivant distingue 180 résultats scalaires complets finis avec rayon et six
+noPath sans rayon. La conclusion initiale « aucun scalaire complet aux routes
+fixées » était donc fausse et est retirée. Les données brutes et l'archive
+initiale restent conservées comme reproduction de cet échec.
+
+L'oracle entier pur et les replays historiques identiques restent valides
+dans leurs périmètres ; ils n'avaient pas testé cet adaptateur. Le
+[lot corrigé](../cbs-node-radial-component-20261008/README.md) ajoute 2096
+intervalles issus de vraies matrices dans quatre layouts, les deux orientations
+et un mutant compilable de l'adaptateur initial qui échoue. Seules ses captures
+corrigées peuvent servir à mesurer le gain sous contraintes du nœud.
 
 ## Sources primaires et suite
 
@@ -78,15 +92,11 @@ replanifie sous contraintes temporelles. Ces solveurs n'ont pas le même domaine
 que nos catalogues finis/départs quantifiés/corps continus ; garanties non transférées.
 Les sources ont été revérifiées lors du lot, sans code externe copié.
 
-Prochaine action : qualifier séparément le certificat de composantes porté
-par un rayon retourné après un calcul terminé, même si le scalaire est partiel
-au plafond. Le contrat existant `CbsPairEscapeEstimate` autorise ce rayon,
-mais ce lot le filtre volontairement ; une interruption sans résultat, une
-capture absente ou un noPath scalaire ne remplace pas ce certificat typé.
-Mesurer ensuite le gain au-delà des ticks déjà imposés au nœud. Avant tout
-raccordement, établir
-le certificat canonique entier et la provenance de la même matrice ; puis
-screen sous les budgets originaux. Ne pas réutiliser un coût contraint sous
-la clé scalaire actuelle sans cette matrice : cette clé n'inclut pas ses bornes.
+Suite : utiliser les mesures du lot corrigé et distinguer le rayon typé du
+coût scalaire. Une interruption sans résultat, une capture absente ou un noPath
+scalaire ne remplace pas ce certificat. Avant tout raccordement, établir le
+certificat canonique entier et sa provenance, puis le rejouer sous les budgets
+originaux. Ne pas réutiliser un coût contraint sous la clé scalaire actuelle
+sans cette matrice : cette clé n'inclut pas ses bornes.
 Huit refus exacts large toujours ouverts. Le borné1,25 conserve sa qualification
 datée ; quatre autres grands cas,Recast,Java,GUI et timings non rejoués ici.

@@ -15210,5 +15210,13 @@
     "The integer projection is a lower bound on a union of corners, not a feasible pair or whole-objective float certificate.",
     "Four other large exact cases, Recast, Java, GUI and controlled timing were not replayed for this diagnostic-only lot.",
     "Diagnostic buffer allocated before locks and outside PMR; no total memory or CPU verdict."
-  ]
+  ],
+  "diagnostic_erratum": {
+    "original_adapter_inverted_interval": true,
+    "correct_interval": "[get(second,first), -get(first,second)]",
+    "original_unknown_counts_do_not_measure_certificate_eligibility": true,
+    "production_CBS_unchanged": true,
+    "original_archive_preserved": true,
+    "corrected_report": "../cbs-node-radial-component-20261008/README.md"
+  }
 }

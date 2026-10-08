@@ -836,12 +836,12 @@
   },
   "files": {
     "README.md": {
-      "bytes": 5984,
-      "sha256": "a9ed33486c75163ea798ba173d6aee9661754a372ac3c28b987761fbca8f3576"
+      "bytes": 6680,
+      "sha256": "91e1461fc3adb72cf0a118b147a22dfd3195686ede6acb596aab5ccba2e87840"
     },
     "summary.json": {
-      "bytes": 439945,
-      "sha256": "dca2cfb990aa291419b025ef333f054a4ae7d8f8fdee2ae140415aad26e58034"
+      "bytes": 440319,
+      "sha256": "88ae7629ce5ec4dca1ce1d8339b8330aa408745bd23a99cc39257091677d8a3f"
     },
     "small.png": {
       "bytes": 73648,
