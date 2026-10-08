@@ -311,32 +311,33 @@ domaine ordinaire/relatif,deux configurations/quatre builds et anciens lots,
 24 frontières/route63,strict≤17/revue native/mutant du quatrième participant
 rouge/vert,54 sources/provenance. Mapping/objectif/budgets/recherche partagés,
 sous-projections sans instrumentation récursive ;aucun solveur à quatre copié.
-Le [diagnostic corrigé de composantes](../test/benchmarks/reports/cbs-node-radial-component-20261008/README.md)
-Diagnostic privé de composantes radiales et adaptateur DBM corrigé : cinq catégories,
-contrats et politiques séparés, kernel partagé, ports empruntés et I/O après verrou.
-2096 intervalles de vraies matrices sur quatre layouts/deux orientations, 197676 optima
-indépendants et262144 entrées physiques par build sur quatre builds ;
-gardes/capacités/interruption, strict native/fixture≤17 et deux mutants compilables
-rouges. 14 sources finales identiques aux builds/68 gardes, CRC/SHA et figures
-inspectées. Douze replays corrigés : six témoins/six diagnostics identiques aux
-historiques hors temps, deux12 arrivés/quatre24 au million, caps1000000/4096/64MiB
-inchangés. Captures froides terminées : 1315 inconnues, 170 inchangées, 0 renforcées et
-10 projections vides ; 180 scalaires complets finis sur routes fixées, 0 partiels, 6
-noPath sans rayon. Gain supplémentaire composante échantillonné maximal : 0 tick ; 0
-exemples renforcés au-delà des ticks courants. Erratum du rapport précédent :
-l’adaptateur diagnostic inversait l’intervalle DBM ; son zéro d’éligibilité ne mesurait
-pas la qualité de la borne. Archive et passage erroné conservés, CBS livré inchangé.
-Rayon typé terminé distinct du coût scalaire ; aucun noPath/prune/coût publié. Hits de
-cache, calculs interrompus et paires non demandées inconnus ; buffer25KiB hors PMR,
-aucun verdict CPU/mémoire totale ni conformité globale. Sélections de conflits et borne
-active précédentes refusées ; référence scalaire et trois enveloppes de tests conservées
-avec leurs preuves datées. WDG/CBSH2-RTC/CCBS consultés, garanties non transférées.
-Prochaine action : Qualifier un refus de nœud par projection vide des composantes
-froides terminées, séparé des caches scalaires/agrégés dont les clés ne contiennent pas
-la matrice ; screen sous caps originaux. Ne pas déduire un rayon d’un
-coût/absence/noPath, ni mémoriser un coût contraint sous une clé sans matrice. Aucun
-code expérimental activé, solve gratuit, double comptage, crédit ou exception de
-fixture.
+Le [refus local sous contraintes du nœud](../test/benchmarks/reports/cbs-cold-component-prune-20261008/README.md)
+Refus local privé par projection vide de composantes : cinq catégories qualifiées,
+contrat noexcept/politiques séparées/table immuable/kernel partagé, preuve locale à
+identité/cap/paire copiés et ports empruntés. Aucun résultat contraint dans les caches
+scalaires/agrégés ; Node/ABI inchangés,cap privé8 octets et preuve sur stack. 2096
+vraies DBM/quatre layouts/deux orientations,197676 optima et262144 entrées physiques par
+build sur quatre builds, 11 gardes d’identité et huit préparations du vrai domaine
+vérifiant l’isolation froid/chaud. Strict native/fixture≤17 sans nouveau suppressor ;
+mutants de composition,snapshot et écriture illégale du cache rouges. 21 consommateurs
+CBS/Recast relinkés, cinq de ces consommateurs recompilés contre les headers candidats ;
+dix CSV Dungeon/Undulating avant/après édition et aller/retour vérifiés. 20 replays
+Studio :dix témoins/dix essais,deux12 arrivés et huit24 refusés au million,
+caps1000000/4096/64MiB inchangés. Tous les témoins et les deux12 candidats identiques
+aux historiques hors temps. Deux retours24 explorent chacun un nœud de plus (202→203
+et224→225), trois retours changent conflits/scratch ; les huit refus exacts restent
+ouverts,aucun gain CPU ni progrès universel établi. Vingt sources finales identiques aux
+builds/headers stricts,68 gardes,CRC/SHA et trois figures inspectées. Prototype non
+activé au vu du gain limité ; tests,archives et erratum DBM précédent conservés. Le CBS
+livré n’utilisait pas l’adaptateur diagnostic erroné. Buffer25KiB hors PMR,aucun verdict
+mémoire totale/architecture globale. Hits sans rayon conservé et calculs interrompus
+restent inconnus,aucun solve gratuit/crédit/exception de fixture. Prochaine action
+:mesurer les composantes lors des lectures déjà payées du cache scalaire avec la même
+clé/routes/floors/snapshot et provenance explicite,puis comparer leur projection aux
+ticks imposés. Ne pas déduire un rayon d’un coût/absence/noPath,ni mémoriser un résultat
+relatif au nœud sous les clés actuelles sans matrice. Tout renforcement de coût exige le
+certificat canonique entier. WDG/CBSH2-RTC/CCBS consultés,garanties non transférées.
+Java,desktopGUI et timings contrôlés non rejoués dans ce lot.
 
 Aucune activation ni gain CPU,aucun ticket clos.
 Les [heuristiques WDG](https://www.ijcai.org/proceedings/2019/0063.pdf)
