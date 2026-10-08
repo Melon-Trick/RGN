@@ -158,31 +158,32 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   refusés au budget original. Le borné1,25 conserve ses arrivées datées ;cela
   ne clôt pas l'exact, les modèles mixtes ou le progrès général.
   [Borné public](test/benchmarks/reports/cbs-bounded-public-20261007/README.md).
-  Borne de groupe privée réellement raccordée à la recherche :cinq catégories,
-  1536 optima indépendants en deux variantes,9 frontières/8 capacités/3 statuts/
-  14 refus,contrats principaux et de refus sur quatre builds chacun et anciens
-  lots,strict≤17/revue native/mutant rouge,18 replays/12 certificats exacts,
-  provenance73 sources identiques aux builds et figure. Six contrôles et six
-  diagnostics historiques identiques hors temps,deux12 aux mêmes objectifs,
-  quatre24 au million. Actif697301/169059 contrôles et851/70 admissions sur12,
-  livré690750/163975 et817/53 ;24 :349/196/208/223 admissions comme le diagnostic.
-  Borne consommée à la préparation puis héritée,observateur facultatif ;
-  partitions/objectifs/solveurs/quotas conservés. Raccordement correct mais
-  insuffisant et plus coûteux que le livré :aucune activation ni gain CPU.
-  Marges de racine0,0833333377s/0 sur12,0,5333333611s/0,5166666936s/
-  0,5166666936s/0,3833333533s sur24. Couverture/coût par nœud encore ouverts.
-  Référence de slot scalaire déplacée vers les trois fixtures de tests,
-  contrat/kernel partagés et composition masque complet inchangée. Quatre
-  catégories :liens actifs,graphe81 headers/78 production/3 enveloppes par
-  tests conservées,CBS/Studio16/16 Windows et16/16 Linux GCC13 Release,
-  provenance/CRC/SHA. Aucun header sans référence dans ce périmètre ;ce graphe
-  ne prouve ni utilité globale ni absence de duplication sémantique.
-  [Déplacement et limites](test/benchmarks/reports/cbs-scalar-reference-20261008/README.md).
-  [Borne active privée](test/benchmarks/reports/cbs-active-root-floor-20261008/README.md).
-  Références CBS/CCBS/CBSH2-RTC/EECBS/LNS2/CBS-AA revérifiées,garanties non
-  transférées entre domaines. Prochaine action :qualifier les sélections de
-  conflits par dépendances payées propres aux nœuds,avec contrat et repli
-  commun. Ne pas répéter les guidages/bypass refusés. Aucun solve gratuit,
+  Sélections privées par dépendances retenues :cinq catégories,contrats/source
+  de nœud/parcours partagé,786432 cas ordinaux par politique sur quatre builds,
+  refus payés/capacités,strict avec fixture38→≤17/mutant rouge,18 replays,
+  provenance10 sources privées/68 gardes et figures. Sources natives finales
+  identiques à leur copie compilée ;commentaires PMR clarifiés puis recompilés,
+  trois bibliothèques/headless bit-identiques aux replays. Contrôles historiques
+  identiques hors temps. Première positive :12 aux mêmes objectifs,
+  673845/164055 contrôles et796/53 admissions,livré690750/163975 et817/53 ;
+  24 toujours au million,413/314/318/339 admissions. Plus grande positive :
+  12 aller perd l'arrivée au million/2132 admissions,retour154775/51 ;
+  24 au million,231/357/364/384 admissions. Aucune activation/gain CPU :
+  un gain local ne résout pas les grands cas et la seconde régresse.
+  Le modèle ordinal n'est pas un oracle de toute la recherche physique.
+  [Cinq catégories et refus](test/benchmarks/reports/cbs-paid-dependency-selection-20261008/README.md).
+  Borne active de racine précédente valide mais insuffisante et plus chère,
+  exclue de main. Référence scalaire dans les trois fixtures sous même contrat,
+  composition masque complet inchangée,quatre catégories dont CBS/Studio16/16
+  Windows et16/16 Linux GCC13 Release. Graphe81 headers/78 production/
+  3 enveloppes par tests conservées,aucun sans référence dans ce périmètre ;
+  aucune preuve d'utilité globale ou de duplication sémantique absente.
+  [Déplacement](test/benchmarks/reports/cbs-scalar-reference-20261008/README.md).
+  CBSH2-RTC/WDG/CCBS revérifiés,garanties non transférées. Prochaine action :
+  mesurer pendant les calculs payés l'intersection des exclusions radiales
+  certifiées avec les contraintes relatives courantes,avant un renforcement
+  ou une contradiction démontrable. Ne pas répéter les préparations de toutes
+  les branches/réutilisations refusées le7 octobre. Aucun solve gratuit,
   double comptage,crédit ou exception de fixture.
   Quatre autres grands cas,Recast,Java,GUI et timings contrôlés non rejoués. Limites :970613 contrôles sur un cas borné,coût/PMR
   parfois augmentés ;catalogue fini,pas toutes routes ni durée continue.

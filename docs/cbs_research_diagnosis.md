@@ -311,35 +311,35 @@ domaine ordinaire/relatif,deux configurations/quatre builds et anciens lots,
 24 frontières/route63,strict≤17/revue native/mutant du quatrième participant
 rouge/vert,54 sources/provenance. Mapping/objectif/budgets/recherche partagés,
 sous-projections sans instrumentation récursive ;aucun solveur à quatre copié.
-Le [raccordement actif privé](../test/benchmarks/reports/cbs-active-root-floor-20261008/README.md)
-qualifie cinq catégories :1536 optima indépendants en deux variantes,
-publication/capacités/refus sur quatre builds pour chacune des deux suites,
-revue stricte/mutant compilable rouge,18 replays/12 certificats de même racine,
-provenance73 sources identiques aux builds et figure. Les diagnostics
-précédents enregistraient la borne sans la transmettre à la file :ils ne
-mesuraient pas son effet sur la recherche. Ce lot corrige cette consommation
-dans le prototype derrière un contrat explicite,avec diagnostic facultatif,
-préparation/héritage partagés et objectif/partitions/quotas inchangés.
-Six contrôles et six diagnostics classés historiques identiques hors temps.
-Les deux12 arrivent aux mêmes objectifs ;quatre24 au million. Sur12,l'actif
-consomme697301/169059 contrôles et851/70 admissions,contre690750/163975 et817/53
-pour le livré. Les24 conservent349/196/208/223 admissions,comme le diagnostic.
-La borne de racine est valide et consommée mais reste insuffisante ici.
-Marges contre la borne livrée :0,0833333377s/0 sur12,0,5333333611s/
-0,5166666936s/0,5166666936s/0,3833333533s sur24. Aucun gain CPU démontré.
-La [revue des codes et articles primaires](../test/benchmarks/reports/cbs-active-root-floor-20261008/research-review.md)
-compare CBS/CCBS,CBSH2-RTC,EECBS,LNS2 et CBS-AA. Les codes auteurs évaluent
-aussi les dépendances des nœuds descendants ;le présent lot apporte une
-borne de racine héritée,pas ces variantes complètes. Le [déplacement de la référence de slot](../test/benchmarks/reports/cbs-scalar-reference-20261008/README.md)
-conserve les trois fixtures sous le même contrat/kernel et la composition
-masque complet. Quatre catégories qualifiées,dont CBS/Studio16/16 sur GCC13
-Windows et16/16 sur GCC13 Linux Release. Le graphe courant contient81 headers,
-78 accessibles depuis sources de production et3 enveloppes par tests seulement,
-conservées hors moteur. Aucun header sans référence dans ce périmètre ;aucune
-qualification sémantique globale. Suite :qualifier les sélections de conflits
-par dépendances payées propres aux nœuds,avec contrat explicite et repli commun.
-Un coût joint positif ne prouve
-pas à lui seul que les deux branches d'un conflit sont cardinales.
+Les [sélections privées par dépendances retenues](../test/benchmarks/reports/cbs-paid-dependency-selection-20261008/README.md)
+qualifient cinq catégories :contrats et parcours partagé,786432 cas ordinaux
+par politique sur quatre builds,revue stricte avec fixture38→≤17/mutant rouge,
+18 replays,provenance et figures. Six contrôles sont identiques aux historiques
+hors temps. Première positive :deux12 aux mêmes objectifs,673845/164055
+contrôles contre690750/163975 livrés ;quatre24 au million. Plus grande :
+12 aller perd l'arrivée au million/2132 admissions,retour154775/51 ;quatre24
+au million. Aucune activation :le gain local ne résout pas les grands cas,
+la seconde régresse et aucun gain CPU démontré. Le modèle ordinal ne prouve
+pas toute la recherche physique. Sources finales natives identiques à leur
+copie compilée ;trois bibliothèques/headless bit-identiques après clarification
+des commentaires PMR,transfert des replays par ces identités vérifiées.
+La borne active de racine précédente était valide mais insuffisante et plus
+coûteuse ;elle reste exclue de main. La référence scalaire est maintenant
+dans les trois fixtures,sous le même contrat/kernel,composition masque complet
+inchangée,CBS/Studio16/16 Windows et16/16 Linux GCC13 Release. Graphe81 headers,
+78 production/3 enveloppes par tests conservées ;aucun sans référence dans ce
+périmètre,aucune qualification sémantique globale.
+
+WDG/CBSH2-RTC construisent leurs dépendances avec les contraintes du nœud.
+Le lecteur RGN utilise une relaxation encore plus large ;un gain positif
+n'est pas une preuve de cardinalité des deux branches. Les sources montrent
+que le minimum courant ne consomme pas l'intervalle relatif de la matrice.
+Sa faiblesse réelle reste à mesurer. Suite :capturer pendant les calculs déjà
+payés les exclusions radiales certifiées et leur intersection avec les
+contraintes relatives courantes,avant un renforcement ou une contradiction
+démontrable. Les préparations de toutes les branches et réutilisations refusées
+le7 octobre ne sont pas relancées. Capture partielle,éviction ou interruption
+ne permettent pas de conclure un état impossible.
 Aucun solve gratuit,double comptage,crédit ou exception de fixture.
 Aucune activation ni gain CPU,aucun ticket clos.
 Les [heuristiques WDG](https://www.ijcai.org/proceedings/2019/0063.pdf)
