@@ -207,21 +207,27 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   les paires à trois échelles et figure inspectée. Capacité routeMasks seulement ;
   différences temporelles parentes explicitement non supportées.
   [Projection privée et cinq catégories](test/benchmarks/reports/cbs-projected-group-contract-20261008/README.md).
-  Sélection de triangle payé à la racine essayée puis refusée :quatre catégories,
-  quatre builds/64 graphes/six refus/douze cas de diagnostic,strict et ownership,
-  douze replays sûrs,mesures exactes/figure inspectée. Six contrôles identiques
-  hors temps,six sondes :deux12 arrivés,quatre24 au quota. Six scans complets
-  sans perte,aucun triangle complet positif,aucun groupe choisi et aucun solve
-  de groupe physique exécuté. Coût ajouté288 aux12/1218 aux24,trois admissions
-  perdues sur les grands cas. Cette sélection reste exclue de main ;l’oracle
-  fini précédent n’est pas rejeté. Verrous externes/mémoire totale non qualifiés.
-  [Sélection refusée et quatre catégories](test/benchmarks/reports/cbs-root-group-selection-refused-20261008/README.md).
-  Préparer maintenant une sélection distincte fondée sur les conflits physiques
-  observés,probes payés et contrat propre,ou un snapshot ultérieur réellement
-  éligible. Recomposer la borne conjointe avec des bornes payées sur des groupes
-  extérieurs disjoints. Oracle indépendant/refus/budgets puis mesure physique,
-  sans inventer un certificat positif. Aucun gain CPU ou activation démontré,
-  Node88/104-entrées64/56 et ABI produit inchangés.
+  Sélection physique mesurée en cinq catégories :deux politiques/quatre builds
+  chacune,anciens optima/identités,64 graphes/sept frontières et douze cas de
+  diagnostic ;strict des deux fixtures/headers-cognitive≤17 et natif propres.
+  Dispatch immuable,lecteur de coût injecté seulement à sa politique et
+  parcours partagé. Dix-huit replays sûrs aux caps originaux :six contrôles
+  identiques hors temps,six certificats reproduisant l’essai précédent,
+  six sondes physiques. Les deux12 arrivent sans triangle :scan1397,surcoût
+  total328/689,mêmes admissions/pic PMR. Les quatre24 choisissent un groupe,
+  mais son solve fini consomme803072–810908 contrôles de tentative et
+  31/35/37/37 admissions avant interruption au million. Aucune borne conjointe
+  calculée,aucun NoPath certifié ;composition refusée et exclue de main.
+  Figure issue du framework inspectée,provenance vérifiée ;Node88/104,
+  entrées64/56 et ABI produit inchangés. Verrous externes/mémoire totale/CPU
+  et qualification globale non établis.
+  [Groupe physique et cinq catégories](test/benchmarks/reports/cbs-current-physical-group-20261008/README.md).
+  Injecter maintenant l’oracle via son contrat puis composer avec le moteur
+  relatif partagé sous sa propre preuve
+  temporelle du même snapshot. Qualifier masques/remappages/doublons/refus et
+  interruptions contre oracle indépendant avant mesure. Recomposer ensuite
+  avec les bornes payées de groupes extérieurs disjoints si une borne conjointe
+  complète est obtenue ;ne pas compter les mêmes agents deux fois.
   Aucun solve gratuit,crédit de travail ou quota augmenté.
   Garder refus/métriques/chemins modifiés ;aucune hausse de quota ou règle de fixture.
   Les deux12 arrivent. La borne vise le catalogue fini préparé, pas toutes les

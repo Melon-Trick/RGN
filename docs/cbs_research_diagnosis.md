@@ -258,23 +258,25 @@ des paires à trois échelles et figure inspectée. Contrat payé distinct,mappi
 des indices et occupations,PMR/compteurs parents,moteur CBS partagé. Capacité
 routeMasks seulement ;différences temporelles parentes explicitement non
 supportées. Aucun gain sur les catalogues physiques,activation ou CPU démontré.
-La [sélection à la racine](../test/benchmarks/reports/cbs-root-group-selection-refused-20261008/README.md)
-est essayée et refusée en quatre catégories :quatre builds/64 graphes/six refus/
-douze cas de diagnostic,strict et ownership,douze replays sûrs,mesures et figure
-inspectée. Les six contrôles reproduisent les champs historiques hors temps ;
-deux12 arrivent et quatre24 restent au quota dans les sondes. Six scans complets
-sans perte,aucun triangle positif complet disponible,aucun groupe choisi et
-aucun solve physique de groupe exécuté. Coût ajouté288 aux12/1218 aux24 ;trois
-admissions perdues. La préparation retenue initiale ne fournit pas le groupe
-attendu par cette sélection ;cela ne réfute pas l’oracle fini ni les conflits
-physiques communs. Aucune activation ;verrous externes et mémoire totale non
-qualifiés. La suite prépare une sélection distincte fondée sur des conflits
-physiques observés avec probes payés,ou un snapshot ultérieur réellement éligible,
-puis recompose la borne conjointe avec des groupes extérieurs disjoints.
-Oracle indépendant/refus/budgets avant mesure,aucun certificat inventé.
-[MA-CBS original](https://ojs.aaai.org/index.php/SOCS/article/view/18244)
-utilise des solves conjoints de groupes ;le prototype vise une relaxation de
-borne,il n’implémente pas MA-CBS et ne transfère pas ses gains à RGN.
+La [sélection physique de groupe](../test/benchmarks/reports/cbs-current-physical-group-20261008/README.md)
+trouve un groupe sur les quatre grands cas rejoués,mais le solve fini consomme
+le budget restant avant de fournir sa borne :803072–810908 contrôles de
+tentative et31/35/37/37 admissions. Les deux12 arrivent,sans triangle
+sélectionné,scan1397 et surcoût final328/689. Cinq catégories :deux politiques
+sur quatre builds,anciens optima/identités,strict/ownership,dix-huit replays,
+mesures/provenance/figure du framework. Six contrôles identiques hors temps ;
+les certificats reproduisent l’essai précédent. Aucun quota augmenté,aucune
+borne calculée sur les groupes physiques,aucun NoPath ou gain CPU certifié.
+La composition reste privée et refusée. La suite injecte l’oracle via son
+contrat et compose avec le moteur
+relatif partagé sous sa propre preuve temporelle du même snapshot :masques,
+remappages,doublons et interruptions contre oracle indépendant avant mesure,
+puis bornes payées extérieures disjointes si un solve complet est obtenu.
+Les [heuristiques WDG](https://www.ijcai.org/proceedings/2019/0063.pdf)
+distinguent les conflits actuels des dépendances entre alternatives,avec un
+coût de calcul. Le [MA-CBS original](https://ojs.aaai.org/index.php/SOCS/article/view/18244)
+utilise des solves conjoints ;le prototype vise une relaxation de borne,
+il n’implémente pas MA-CBS et ne transfère pas ses gains à RGN.
 Aucun Node agrandi ou quota augmenté ;aucun progrès universel acquis.
 Seules les partitions choisies sont observées ;absence/interruption restent
 non classées, pas de certificat de cardinalité ou gain CPU qualifié.
