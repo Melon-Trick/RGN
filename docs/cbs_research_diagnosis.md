@@ -311,9 +311,28 @@ domaine ordinaire/relatif,deux configurations/quatre builds et anciens lots,
 24 frontières/route63,strict≤17/revue native/mutant du quatrième participant
 rouge/vert,54 sources/provenance. Mapping/objectif/budgets/recherche partagés,
 sous-projections sans instrumentation récursive ;aucun solveur à quatre copié.
-Pas de nouveau rejeu physique ou mode produit. Suite :brancher la sélection
-de deux dépendances payées disjointes en contact,conserver leurs quatre membres,
-observer groupe/graphe à la même racine et mesurer marge/coût au budget original.
+La [projection de deux dépendances complètes](../test/benchmarks/reports/cbs-closed-pair-group-20261008/README.md)
+qualifie cinq catégories :294912 sélections/49152 parcours,deux configurations
+sur quatre builds et anciens lots,contrats/frontières/capacités/refus,strict≤17
+et revue native/deux mutants rouges,18 replays,640 modèles entiers/72 variations
+plus anciens512/90,provenance62 sources et figure inspectée. Six contrôles et
+six captures historiques identiques hors temps ;deux12 arrivés,quatre24 au million.
+Six groupes complets à quatre membres joints au graphe de la même racine,douze
+certificats primaux/duaux entiers du modèle connu. Marge0,0833333377s sur12 aller,
+0,0666666701s sur les trois24 retour/ordre/repère,zéro sur12 retour/24 aller.
+Le quatrième membre révèle donc un surcoût collectif absent des seules paires,
+mais le gain reste insuffisant ici. Tentative24291–62328 contrôles/3–34 admissions,
+capture146/578 contrôles,paquets50320+1664 octets avant locks,sans perte.
+Le prototype corrige l'emprunt du service d'admission parent :compteur copié
+rouge/vert et service non copiable substituable. Ce défaut n'est pas établi dans
+le contrôleur livré,qui capturait déjà le compteur partagé. Port diagnostic
+neutre en étendue et orchestration/kernel communs,sources natives identiques aux
+builds,trois déclarations de fixture post-link qualifiées séparément.
+Pas de solveur copié ni chemin physique prouvé par le primal auxiliaire.
+Suite :comparer les groupes de même étendue selon leur couplage observé,derrière
+le contrat existant,mesurer marge/coût avant tout élargissement. Les
+[politiques de fusion](https://cdn.aaai.org/ojs/21747/21747-77-25790-1-2-20220717.pdf)
+étudient ce compromis en MAPF discret ;piste pour RGN,pas transfert de vitesse.
 Aucun solve gratuit,double comptage,crédit ou exception de fixture.
 Aucune activation ni gain CPU,aucun ticket clos.
 Les [heuristiques WDG](https://www.ijcai.org/proceedings/2019/0063.pdf)

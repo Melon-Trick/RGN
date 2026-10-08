@@ -158,30 +158,28 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   refusés au budget original. Le borné1,25 conserve ses arrivées datées ;cela
   ne clôt pas l'exact, les modèles mixtes ou le progrès général.
   [Borné public](test/benchmarks/reports/cbs-bounded-public-20261007/README.md).
-  Graphe payé à la même racine qualifié en cinq catégories :4608 graphes/29
-  frontières sur deux configurations/quatre builds et anciens lots,contrats
-  et PMR/capacités indépendantes,strict≤17 et mutant inconnu rouge/vert,18
-  replays/provenance/figure,512 modèles entiers/90 variations et frontières.
-  Six contrôles et six sélections historiques identiques hors temps. Deux12
-  arrivent,quatre24 au million ;capture146/578 contrôles,50320 octets de valeurs
-  avant locks,sans perte. Six graphes joints à leur groupe exact,6/12 paires
-  positives disjointes. Douze certificats primaux/duaux entiers,paires seules
-  et paires plus triplet,égaux à la borne livrée :marge minimale/maximale zéro.
-  Optimum du modèle de contraintes connues,pas faisabilité de chemins physiques.
-  Aucune activation ni gain CPU. Node88/104 et ABI1.122 inchangés.
-  [Graphe de racine et certificats](test/benchmarks/reports/cbs-root-paid-graph-20261008/README.md).
-  Kernel privé à étendue explicite2/3/4 qualifié en quatre catégories :18432
-  nouveaux cas indépendants par domaine,deux configurations/quatre builds et
-  anciens lots,24 frontières et route63,strict≤17/revue native et mutant du
-  quatrième participant rouge/vert. Mapping/objectif/budgets/recherche communs ;
-  instrumentation récursive des sous-projections désactivée. Aucun solveur copié,
-  nouveau rejeu physique ou mode produit.
-  [Étendue partagée](test/benchmarks/reports/cbs-projected-extent-20261008/README.md).
-  Prochaine action :brancher la sélection de deux dépendances payées disjointes
-  en contact,conserver leurs quatre membres,observer groupe/graphe à la même
-  racine et mesurer marge/coût au budget original. Aucun solve gratuit,double
-  comptage,crédit ou exception de fixture. Quatre autres grands cas,Recast,Java,
-  GUI et timings non
+  Deux dépendances complètes en contact qualifiées en cinq catégories :294912
+  sélections/49152 parcours,deux configurations/quatre builds et anciens lots,
+  contrats/capacités/frontières/refus,strict≤17/revue native/deux mutants rouges,
+  18 replays,640 modèles exacts/72 variations et anciens512/90,provenance62 sources
+  et figure inspectée. Six contrôles et six captures historiques identiques hors
+  temps ;deux12 arrivés,quatre24 au million. Six groupes complets à quatre membres,
+  douze certificats primaux/duaux entiers à la même racine :marge0,0833333377s
+  sur12 aller,0,0666666701s sur trois24 retour/ordre/repère,zéro sur les deux autres.
+  Travail de tentative24291–62328 et3–34 admissions,capture146/578 contrôles,
+  paquets50320+1664 octets avant locks,sans perte. Admission parent empruntée,
+  compteur copié rouge/vert et service non copiable ;faiblesse du prototype,
+  pas défaut établi du contrôleur livré. Port diagnostic neutre en étendue et
+  orchestration/kernel communs,aucun solveur copié. Sources natives identiques
+  aux builds,trois déclarations de fixture post-link qualifiées séparément.
+  Modèle de contraintes connues,pas chemin physique. Gain faible et petits cas
+  plus coûteux,aucune activation ou gain CPU. Node88/104 et ABI1.122 inchangés.
+  [Cinq catégories et limites](test/benchmarks/reports/cbs-closed-pair-group-20261008/README.md).
+  Triplets de marge nulle et étendue2/3/4 restent dans leurs rapports.
+  Prochaine action :comparer les groupes de même étendue selon leur couplage
+  observé,derrière le contrat existant,mesurer marge/coût avant tout élargissement.
+  Aucun solve gratuit,double comptage,crédit ou exception de fixture. Quatre
+  autres grands cas,Recast,Java,GUI et timings non
   rejoués dans ce lot. Limites :970613 contrôles sur un cas borné,coût/PMR
   parfois augmentés ;catalogue fini,pas toutes routes ni durée continue.
   Ground/capacités mixtes hors corpus,mémoire transversale,GPU et architecture
