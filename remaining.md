@@ -158,38 +158,37 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   refusés au budget original. Le borné1,25 conserve ses arrivées datées ;cela
   ne clôt pas l'exact, les modèles mixtes ou le progrès général.
   [Borné public](test/benchmarks/reports/cbs-bounded-public-20261007/README.md).
-  Borne privée de paire contrainte consommée par le matching : cinq catégories
-  qualifiées. Objectifs de paire/complet fortement distincts,un seul kernel de corners
-  et parcours,contrats/implémentations activée-
-  désactivée/adaptateurs/composition/mesures/I-O séparés ;matching exact/conservateur et
-  ports natifs communs,ownership emprunté. 1913574 optima de paire et1913574 optima
-  complets indépendants par build,bandes disjointes/échelles/arrondis ;18 écarts
-  physiques5→7,72 variantes réelles d’agrégation disjointe10→14 exact et≤14
-  conservateur,quatre layouts/caps/orientations. Régression dans le vrai domaine :1e16+2
-  original contre1e16+4 contraint,coût unaire/cache scalaire/historique original
-  inchangés. Publication du cache ET des métadonnées positives avant raffinement local
-  ;aucun gain global soustrait ni résultat contraint retenu dans les clés originales.
-  Quatre builds Windows/Linux/ASan-UBSan NDEBUG/Werror et strict native/fixtures≤17
-  ;quatre mutants compilés rouges,neuf points d’annulation et refus/noPath/modes
-  désactivés. 20 Studio exacts :deux12 arrivent,huit24 restent refusés au million
-  ;717/717 preuves,64 paires vides,0 minima de PAIRE renforcés,28787 probes
-  supplémentaires et0 résultats non classés. Les dix résultats non temporels du
-  prototype sont identiques à la preuve complète privée précédente ;les témoins
-  reproduisent les historiques. Contrôles12 +8992/+22,admissions817/53 inchangées ;aucun
-  progrès grand exact,prototype non activé. 21 anciens consommateurs CBS/Recast
-  relinkés,cinq recompilés,dix CSV Dungeon/Undulating originaux/édités et aller/retour
-  vérifiés. Extensions finales de fixtures seulement :tous les inputs natifs des
-  binaires identiques,gardes/CRC/SHA et trois figures inspectées.
-  Node/ABI/caps1000000/4096/64MiB inchangés ;compteurs privés hors PMR,aucun verdict
-  CPU/mémoire totale/architecture globale. Prochaine action :mesurer sous contrat la
-  lecture payée de certificats physiques déjà retenus par bloc de départs relatifs,pour
-  éviter de sonder un par un les corners déjà certifiés. Réutiliser le
-  stockage/oracle/kernel partagés,identités paire-routes-snapshot,bandes disjointes et
-  budget ;unknown ne prouve rien,annulation sans publication. Comparer le coût des
-  lectures avant toute activation ;ne pas ajouter un scan gratuit des bandes ni crédit
-  caché de quota. WDG/CBSH2-RTC consultés,garanties non transférées. Java,desktopGUI et
-  timings contrôlés non rejoués dans ce lot.
-  [Cinq catégories et limites](test/benchmarks/reports/cbs-constrained-pair-matching-20261008/README.md). Limites :970613 contrôles sur un cas borné,coût/PMR
+  Certificats physiques retenus par blocs : cinq catégories qualifiées. Lecture
+  synchrone payée avant accès, readonly sans allocation ni mutation ; unknown reste
+  possible. Identités normalisées acteur/route/signe/bloc et snapshot partagé ; un seul
+  parcours de corners derrière les contrats objectifs paire/complet et avancement
+  physique. Probes scalaire/bloc, kernels, admission, adaptateurs, composition et I/O
+  séparés ; propriétaires privés distincts. 7654296 optima indépendants par build,
+  quatre niveaux de connaissance et 864 variantes de frontières/signes/ordre/coûts ;
+  anciens 1913574 optima paire et complets, 18 écarts physiques et 72 agrégations
+  conservés. La variante inversée a trouvé un défaut du prototype : sens normalisé avec
+  les acteurs, régression rouge avant/verte après retenue ; zéro négatif non canonique
+  inconnu. Quatre builds Windows/Linux/ASan-UBSan NDEBUG/Werror, revue stricte et
+  fixtures/helpers≤17 ; quatre mutants compilés rouges, neuf annulations et deux layouts
+  réels. Quatre domaines conservent coûts unaires/cache scalaire/métadonnées originales
+  ; 330240 slots historiques, 324 scènes physiques et 125712 requêtes rejoués. 20 Studio
+  exacts : deux12 arrivent, huit24 refusés au million ; 725/725 preuves, 65 paires
+  vides, zéro minimum renforcé, 2690 lectures payées et 397 fallback physiques. La somme
+  brute47651 de longueurs binaires précède la fenêtre du nœud et ne mesure pas des
+  sondages évités. Contrôles12 694323/163978 contre690750/163975 livrés (+3573/+3),
+  soit−5419/−19 face au prototype précédent ; admissions817/53 inchangées. Aucun grand
+  exact résolu : prototype non activé. Témoins historiques identiques hors temps, 21
+  CBS/Recast relinkés et cinq domaines recompilés ; dix CSV Dungeon/Undulating
+  originaux/édités et aller/retour. Sources réellement compilées, gardes et candidate
+  finaux identiques, CRC/SHA et trois figures inspectées.
+  Node/ABI/caps1000000/4096/64MiB conservés ; compteurs privés hors PMR, aucun verdict
+  CPU/mémoire totale/architecture globale. Prochaine action : mesurer la compatibilité
+  des alternatives de routes au coût unaire courant dans de petits groupes, en
+  conservant les inconnus possibles. Établir une éventuelle dépendance de groupe absente
+  des minima de paire avant de choisir une heuristique ; hypothèse non démontrée.
+  Réutiliser physique, objectifs, budgets et contrats partagés, sans scan gratuit ni
+  quota caché. Java,desktopGUI et timings contrôlés non rejoués dans ce lot.
+  [Cinq catégories et limites](test/benchmarks/reports/cbs-retained-relative-block-20261008/README.md). Limites :970613 contrôles sur un cas borné,coût/PMR
   parfois augmentés ;catalogue fini,pas toutes routes ni durée continue.
   Ground/capacités mixtes hors corpus,mémoire transversale,GPU et architecture
   globale restent ouverts. [Diagnostic et essais](docs/cbs_research_diagnosis.md).
