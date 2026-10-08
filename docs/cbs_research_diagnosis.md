@@ -267,8 +267,11 @@ sur quatre builds,anciens optima/identités,strict/ownership,dix-huit replays,
 mesures/provenance/figure du framework. Six contrôles identiques hors temps ;
 les certificats reproduisent l’essai précédent. Aucun quota augmenté,aucune
 borne calculée sur les groupes physiques,aucun NoPath ou gain CPU certifié.
-La composition reste privée et refusée. La suite injecte l’oracle via son
-contrat et compose avec le moteur
+La composition reste privée et refusée. L’[oracle est maintenant injecté](../test/benchmarks/reports/cbs-projected-oracle-injection-20261008/README.md)
+via son contrat :quatre catégories,deux politiques/quatre builds,neuf
+frontières et anciens lots,strict/ownership,garde de couverture rouge/verte
+et provenance ;aucun nouveau solve physique ni oracle relatif qualifié.
+La suite compose avec le moteur
 relatif partagé sous sa propre preuve temporelle du même snapshot :masques,
 remappages,doublons et interruptions contre oracle indépendant avant mesure,
 puis bornes payées extérieures disjointes si un solve complet est obtenu.

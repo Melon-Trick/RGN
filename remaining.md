@@ -222,8 +222,13 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   entrées64/56 et ABI produit inchangés. Verrous externes/mémoire totale/CPU
   et qualification globale non établis.
   [Groupe physique et cinq catégories](test/benchmarks/reports/cbs-current-physical-group-20261008/README.md).
-  Injecter maintenant l’oracle via son contrat puis composer avec le moteur
-  relatif partagé sous sa propre preuve
+  Oracle privé injecté via son contrat en quatre catégories :deux politiques/
+  quatre builds chacune,neuf frontières et anciens lots,strict des deux fixtures
+  et natif,régression rouge/verte de couverture et provenance vérifiée. Un
+  résultat sous contraintes étrangères ne produit aucune borne de routeMasks.
+  Aucun nouveau rejeu physique ni solve relatif qualifié.
+  [Oracle injecté et quatre catégories](test/benchmarks/reports/cbs-projected-oracle-injection-20261008/README.md).
+  Composer maintenant avec le moteur relatif partagé sous sa propre preuve
   temporelle du même snapshot. Qualifier masques/remappages/doublons/refus et
   interruptions contre oracle indépendant avant mesure. Recomposer ensuite
   avec les bornes payées de groupes extérieurs disjoints si une borne conjointe
