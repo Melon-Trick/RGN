@@ -158,31 +158,27 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   refusés au budget original. Le borné1,25 conserve ses arrivées datées ;cela
   ne clôt pas l'exact, les modèles mixtes ou le progrès général.
   [Borné public](test/benchmarks/reports/cbs-bounded-public-20261007/README.md).
-  Catalogue minimal courant : quatre catégories qualifiées, diagnostic privé sans
-  activation. 3364 captures dont3305 préparations présentes et59 absentes ;3295
-  présentes n’ont que des singletons à chaque coût unaire, un acteur a deux alternatives
-  dans dix nœuds. Horloge/support/contacts/export/I-O/analyse séparés, propriétaires non
-  copiables, aucune invocation native supplémentaire ni borrow retenu ;revue stricte et
-  fixtures≤17. Quatre builds Windows/Linux/ASan-UBSan,1324 coûts natifs identiques par
-  build,30368 profils exhaustifs,4096 CSP ternaires et32768 cas singletons,112 identités
-  ;trois mutants compilés rouges. Dix replays Studio et deux replays de capture
-  additionnels conservent tous les champs non temporels :deux12 arrivent,huit24 restent
-  au million. 78457 résultats payés déjà retournés observés,16816 identités cohérentes
-  ;les160 inconnues sont résolues hors moteur avec160 contrôles,96 prévisions/30060
-  points exacts et les oracles natifs partagés. 1280 comparaisons physiques par build sur
-  ordre/échelle×2/translation/axes, annulation sans publication ;budget du banc
-  distinct1000000/8MiB,59832 contrôles d’indexation+13641 de sondage, aucun crédit de
-  quota natif. 2530 triplets complets :430 déjà exclus par une paire,2100 témoins de
-  géométrie de paire, zéro exclusion supplémentaire de triplet. Écarter une heuristique
-  de triplet fondée seulement sur ces alternatives à coût égal. Les trous
-  unaires/contraintes temporelles/autres acteurs restent relaxés :aucun témoin de plan
-  complet ni plancher nouveau. Gardes/CRC/SHA et figures inspectées ;68 inputs livrés
-  inchangés et anciens lots conservés, sans nouveau rejeu large revendiqué après
-  instrumentation seule. Prochaine action : mesurer les échanges route/délai à coût
-  supérieur contre les certificats canoniques de groupes disjoints déjà payés, partager
-  support/objectif/physique et compter toute préparation avant une autre heuristique.
-  Java,desktopGUI et timings contrôlés non rejoués dans ce lot.
-  [Quatre catégories et limites](test/benchmarks/reports/cbs-minimum-catalog-profile-20261008/README.md). Limites :970613 contrôles sur un cas borné,coût/PMR
+  Supports aux minima des paires : cinq catégories qualifiées, banc privé sans
+  activation. Snapshot réel24 retour,96 routes/30060 points,holding/trous
+  unaires/DBM/autres participants relaxés ;les12 minima de paire reproduisent exactement
+  leurs certificats natifs payés. 66 unions complètes :13 utiles,meilleure
+  marge1,416666741 s,packing disjoint3,200000167 s contre la borne119,000006206 s ;aucun
+  témoin de plan global. Le support optimal détecte exactement53 unions possibles/13
+  incompatibles ;son petit successeur ne vaut pas la marge complète des quartets. Quatre
+  toolchains et ordre/échelle/axes :1248 optima et1056 relations finales identiques,288
+  modèles exhaustifs/65536 matrices/quatre refus par build,deux mutants compilés rouges.
+  Domaine ordinaire :66 optima confirmés/12 refus au million,conservés.
+  Contrats/objectifs/physique/recherche
+  communs,transformations/mapping/support/successeur/I-O séparés,ownership non copiable
+  ;strict et complexité≤17 sans suppression. Scan complet4 803 691 contrôles cumulés
+  ;détection330899→181148 dans un banc séparé dont129792 de reconstruction,aucun crédit
+  natif ni verdict CPU/mémoire totale. 218 dépendances compilées et gardes précédentes
+  égales à HEAD,preuves CRC/SHA et figure inspectée. Prochaine action : port natif privé
+  de supports aux minima de paires certifiées,capacités réelles et preuve de coût
+  complet ;détecter les incompatibilités avant le solve conjoint puis tester une borne
+  active aux quotas originaux,sans sélection par identité de fixture. Java,desktopGUI et
+  timings contrôlés non rejoués dans ce lot.
+  [Cinq catégories et limites](test/benchmarks/reports/cbs-pair-union-survey-20261008/README.md). Limites :970613 contrôles sur un cas borné,coût/PMR
   parfois augmentés ;catalogue fini,pas toutes routes ni durée continue.
   Ground/capacités mixtes hors corpus,mémoire transversale,GPU et architecture
   globale restent ouverts. [Diagnostic et essais](docs/cbs_research_diagnosis.md).
