@@ -1,0 +1,2034 @@
+{
+  "date": "2026-10-09",
+  "rgn_revision": "f1d557cd87a4c923ab9c755c0a834b7d35a21d7b",
+  "eecbs_revision": "06ec70585dc4ad73177580a4ef91138335fd4d24",
+  "rgn": {
+    "private_cbs": {
+      "files": 170,
+      "lines": 6850,
+      "manifest": [
+        {
+          "path": "native/internal/rgn/motion/control/cbs/arrival_objective.h",
+          "lines": 31,
+          "sha256": "2287f6c3a8a89a0a2bab19ba9a5cce71192a1f7bae6b58a5c3158157efb2a08f"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/band_certification.h",
+          "lines": 5,
+          "sha256": "1f934f5f08dd906f35b71baba6ccabc7c636aa84b8bed74bba399aac7a90aa46"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/canonical_search_key.h",
+          "lines": 16,
+          "sha256": "3aa7e944ce5f8becbedf890e69d43414fdd70f9d9ab1c983c81ec24dc6f8ed21"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/conflict_selection/configured.h",
+          "lines": 44,
+          "sha256": "64e6bfa13e742f5687759950b08d8b21613ce1dedd7a6cdb372ba0dad9e867be"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/conflict_selection/largest_arrival.h",
+          "lines": 16,
+          "sha256": "84963bcd6c56087a85a15c10a63026c01a0ca6197666e458846691f37957bb7c"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/conflict_selection/rank_contract.h",
+          "lines": 17,
+          "sha256": "6088331412111c3251ed84f92c2ac583d403a301333cd4a443b365ded7bb82dd"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/conflict_selection/ranked.h",
+          "lines": 32,
+          "sha256": "7ae28ea7b6e2ca341bb5ba7302f5546acd4ca0cc1964fecb405300cbad3e5410"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/coupling_bounds/admitted_pair_history_extent.h",
+          "lines": 14,
+          "sha256": "9a3559f81cd3088169fde87594aa7614040581fbee7d23bf8331252790963122"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/coupling_bounds/cache_pair_identity_retention.h",
+          "lines": 23,
+          "sha256": "c5cabc95324b6c9bb8f5a2dc704fb26d8995630face235253e0d87dce7709bf0"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/coupling_bounds/cached_history_source_contract.h",
+          "lines": 13,
+          "sha256": "3910f3be25acc01a8407c584f018aa53ee4fcd9d260f558d2714dfb1c9d9e623"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/coupling_bounds/conservative_objective_sum.h",
+          "lines": 46,
+          "sha256": "d5546bf2e0908f9a2314240c4a2c6e973a2e523d3663dfe72c7bdc8794c1274a"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/coupling_bounds/conservative_pair_group.h",
+          "lines": 26,
+          "sha256": "9556706bcac7195eac3846804f54273ff40cc1b39d07dc205e1999f89cfc3d9c"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/coupling_bounds/coupling_cost_contract.h",
+          "lines": 15,
+          "sha256": "a81ca54e2eedaad348de784d61be86dee41c9a6ff2e20f84de64a0897916357e"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/coupling_bounds/current_retained_identity_graph.h",
+          "lines": 48,
+          "sha256": "3baae7b1540cfcf6d60035a92f5f73b3cb141a950930cfb7c095d1178dbac918"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/coupling_bounds/cycle_retention_contract.h",
+          "lines": 34,
+          "sha256": "f3739811ded89833ebb375791445d74314e757f429e9ba729a113bd97af34754"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/coupling_bounds/disjoint_group_contract.h",
+          "lines": 87,
+          "sha256": "9a414068562d457829024ee0aa09afe73bf659a0b10de5cc022a159ee74a9954"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/coupling_bounds/exact_unary_arrival_units.h",
+          "lines": 27,
+          "sha256": "ffc2c19e2d3ea8f18c52ca1bc93d687d07ecdab97afcec1ff8b669eb5dced860"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/coupling_bounds/exact_unary_units_contract.h",
+          "lines": 17,
+          "sha256": "738b7ef6943804a43931c0b8916b4e9d12c3901e85368b97ff95af16ade42a5e"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/coupling_bounds/first_improving_integral_clique_group.h",
+          "lines": 84,
+          "sha256": "2942d590556606a2a52e24b3e7239db1f53b48c6d95d503ba075b9edb178f4ef"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/coupling_bounds/first_improving_integral_triangle_group.h",
+          "lines": 77,
+          "sha256": "255558e5cbf7aaf10dc4791f4cf2bcac781c23ab59c24964612e35be4242eda9"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/coupling_bounds/first_positive_disjoint_groups.h",
+          "lines": 94,
+          "sha256": "858ea1ea73b4511e336f0108623bddd69e3a8eaf8587b982f806d8e726e868af"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/coupling_bounds/fixed_pair_history_extent.h",
+          "lines": 17,
+          "sha256": "d3de7f7bc94fe90d61654570289d7ca93b75fca8fe82a89b407a9958f770241f"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/coupling_bounds/history_extent_contract.h",
+          "lines": 24,
+          "sha256": "e08bb3d185f621dc955ea252d8b99383ae1f41343b4429a896eb7cc08b5147b7"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/coupling_bounds/integer_weight_assignment_bound.h",
+          "lines": 69,
+          "sha256": "7f213e4e139967cb366e22d2e9bc20f914e368483e502413ab6bf576e971b446"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/coupling_bounds/integer_weight_assignment_domain.h",
+          "lines": 36,
+          "sha256": "b83ec268815c571570103761f19b78fa0e9beacfd3be56838b408fa4faa872f6"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/coupling_bounds/integer_weight_graph_bound_contract.h",
+          "lines": 22,
+          "sha256": "920d5da9b1505520e76804a91566fbd674bfa6bf6a4927685ae8ee1ac2f52e40"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/coupling_bounds/integral_clique_contract.h",
+          "lines": 22,
+          "sha256": "10a3e68db0beeefd2eb6234768174eea449e48b5e7876c547b9fcdb599e59f3c"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/coupling_bounds/integral_clique_cost.h",
+          "lines": 51,
+          "sha256": "900afe39ef467639fe65f34fecd2357dd52993851e48111a72dd31e8691ae04d"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/coupling_bounds/integral_triangle_contract.h",
+          "lines": 21,
+          "sha256": "419f5b95e5f1ca6108b543cebf7857b97579749849bc3934c2cfc3217b575a15"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/coupling_bounds/integral_triangle_cost.h",
+          "lines": 40,
+          "sha256": "35fcbd202481e67c8a96fa02407e45b43a7768fa80f1621b9c4d1cd2ae3fd6d6"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/coupling_bounds/native_objective_sum.h",
+          "lines": 25,
+          "sha256": "2d1e30df03845d6d02a6d7fd0042cfac0b0b508fa9c9e1a468ba8d5d60373576"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/coupling_bounds/pair_cycle_hint.h",
+          "lines": 77,
+          "sha256": "470fe51fce9ba666422fe7871e0077bcac42414ec6eebee5c337cf1e9033d371"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/coupling_bounds/pair_real_cost_gain.h",
+          "lines": 17,
+          "sha256": "5edb2516561f827e7adc300f3ce76d9cf0a0d43fc7191250cb1ea6ea4643b6c8"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/coupling_bounds/positive_triangle_edge.h",
+          "lines": 33,
+          "sha256": "458e14d70f3a6c766f3292051804a4f2ee451ecd9bb928979c6edf8b12869516"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/coupling_bounds/positive_word_identity_retention.h",
+          "lines": 15,
+          "sha256": "2b2bc3888b09abd3e1ce6b7b1c3b19af4089c47764d05b93c355aedd8c1103a6"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/coupling_bounds/retained_assignment_bound.h",
+          "lines": 104,
+          "sha256": "da6af045704d13fd7953cc00c101f7295fde14a3553e415e84f6248263dcca81"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/coupling_bounds/retained_graph_bound_contract.h",
+          "lines": 33,
+          "sha256": "ca5f7912091331a7c2f2242a175a3ebd53d04ffe05322e4d930e8978df9b56ca"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/coupling_bounds/retained_pair_cycle_hint.h",
+          "lines": 16,
+          "sha256": "345939408b827d4438d616c153c9d341b75faa717184e6eb5a31219b5e62c4bd"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/coupling_bounds/triangle_hint_contract.h",
+          "lines": 46,
+          "sha256": "8a8597cc1ad37cedb3eef8e86a0d1f1a6c78418964a574aeae1fc8b34d17baa0"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/coupling_bounds/word_pair_identity_retention.h",
+          "lines": 57,
+          "sha256": "fc4811cf0431a0f30c6b2152c86669f210deecc1bb721ccf9f02804c9112a82a"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/coupling_objective_floor.h",
+          "lines": 27,
+          "sha256": "afd358b99820f9b1c76e9f7ec41b9f20247b62f636ea9ffc42b3122aa43a61f7"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/difference_bounds/bounded_int16.h",
+          "lines": 8,
+          "sha256": "b1351dac0eb0242045dce29e65c06a4ad82cd310fbbbad152aa1294bd0a08fa5"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/difference_bounds/bounded_int8.h",
+          "lines": 8,
+          "sha256": "ccf0f5d29e7444f8fb967bf00987abaa5729a0a538eff12abf2a0e394a24334b"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/difference_bounds/bounded_word.h",
+          "lines": 25,
+          "sha256": "ea800c677c4589290c79a359137d843c491281e5193ffbeb65293ecf3d9231d5"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/difference_bounds/bounds_contract.h",
+          "lines": 58,
+          "sha256": "1f728ec8e16c595c9aa3301211bbfb371389cefbf60c8c2aa198f4e234aa4abe"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/difference_bounds/closed_edge_admission.h",
+          "lines": 17,
+          "sha256": "4b414e5a65309e1f44292bb3459f63ddf21a87a88ca49d5e537a809693cef91a"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/difference_bounds/constraint_contract.h",
+          "lines": 36,
+          "sha256": "f7345348c13ae6acea62c13b0e377cf4f30d23da155dc413151574751f4dc2df"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/difference_bounds/dense.h",
+          "lines": 50,
+          "sha256": "ac3b101d798cd1c35deb7fb9912b036618610935b2ea1c3874ad2f6f0f881325"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/difference_bounds/zero_diagonal.h",
+          "lines": 29,
+          "sha256": "67abbd322dca193185370758a2f571bd41fdfdc109aa45ad594a5b31c97ca1ef"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/difference_bounds/zero_diagonal_view.h",
+          "lines": 41,
+          "sha256": "21006581f6a9b791bfa489edd65308520d342a7b40d46cf279c0506acbc6b99e"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/difference_bounds_layout.h",
+          "lines": 18,
+          "sha256": "557eb6e447fe78c8516cec264768bd32c0c2a42e052c9d67e7709eef570f75e8"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/difference_constraint_admission.h",
+          "lines": 5,
+          "sha256": "a94073d5e4eb8dd15530098349b0f962d008239ec38d3c2678990590314f9663"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/domain_composition.h",
+          "lines": 112,
+          "sha256": "449713656e22d07ead356f76be0d47b5931e597698bdb8166c56d63c982b6903"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/domains/options.h",
+          "lines": 69,
+          "sha256": "a01508f6ad6e95f3e9f8913892c3f0148d85089f3795d30e60bf6ceecc8321d7"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/domains/relative.h",
+          "lines": 339,
+          "sha256": "019582eb7b4e9b5098b55de58252ca8a8e574076ba73838e7d8a696f1d614a16"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/domains/time_admission_contract.h",
+          "lines": 31,
+          "sha256": "f2fc2418f6c16fa87687225deed862ea8c783f0284bfbf39161dc65fde5c1338"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/earliest_departure.h",
+          "lines": 67,
+          "sha256": "e36f628ecda72856ed123515f02500e3cd85d745c24af368cc9a407eae48a6a8"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/execution_admission.h",
+          "lines": 39,
+          "sha256": "8003505ec2e729168510932ff7d19e8826aa2f70e9ac53a448d1f5ab7425337b"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/execution_control.h",
+          "lines": 17,
+          "sha256": "a92229242b9fdc0f25832f6e828e3c446f9c5cad11c4299ba1e03cfe234ff7db"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/first_conflict.h",
+          "lines": 23,
+          "sha256": "97231ce4caa1df1d6f50d765575b699413b24207f5fc8c5796701aeaa0281cd0"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/fixed_endpoints.h",
+          "lines": 47,
+          "sha256": "3569d97054102d95bcca9ba105caae9714ce345148d31855cafba88836003814"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/fixed_pair_objective_floor.h",
+          "lines": 25,
+          "sha256": "c191bad61b7c4ef2ba11fc421f231263cb47e6cb1421d6d2ab2701d5523bdb09"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/indexed_occupant.h",
+          "lines": 15,
+          "sha256": "2df1e19c0fefea97a3ea708a307c4cd0759bd0ecacd7437ce2961666856faeff"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/inherited_lower_bound.h",
+          "lines": 16,
+          "sha256": "57a49c9908f3566ccdf9fcc1cb78dda06b83a75a8bad1f2e170e722ca7073a40"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/lattice_relative_time_admission.h",
+          "lines": 49,
+          "sha256": "76e92bcaaa63cdd77cd23a67b632462b94c4ef7b79d3601a88a200db9019f62b"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/matching_refinement.h",
+          "lines": 10,
+          "sha256": "cd9f3ad64f13db13683f6e13401a0dd525d0f9a03caab7d99adc0f33c92146b9"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/node_retention.h",
+          "lines": 7,
+          "sha256": "75f5c2eb438f6b607f1f2a7ef42f0714e49955b9a1d3a1838cfb38fda390374e"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/occupancy_admission.h",
+          "lines": 26,
+          "sha256": "b89eee9c91ebb785682ef61aee77b5e99751d4e6d00168814642846df2e680a6"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/output_admission.h",
+          "lines": 63,
+          "sha256": "be576a07b21f1936066fed730945e818e07fbe5c124c2c2a5e8bde235737a0c9"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/output_payload.h",
+          "lines": 89,
+          "sha256": "7e25339aeace5121902ecf12c0acc14e4c802e2235fa8fa27ddf977e6a53d645"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pair_cache_keys/full_width.h",
+          "lines": 17,
+          "sha256": "a20fc5bdc80c8f6600dd59d304b1248b36293d054c28f52c74d7232b9e87b0ae"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pair_cache_keys/packed_actor32.h",
+          "lines": 29,
+          "sha256": "7951e02dc0bbaf5797f5959484bdd1467f73fb8af286bdc56ce290531504fcad"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pair_matching/exact_dyadic_disjoint.h",
+          "lines": 21,
+          "sha256": "1d1c1da07c0178356b9193aa7f609635b1cdff7fe81b3b981732b80312e1a535"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pair_matching/first_positive_disjoint.h",
+          "lines": 33,
+          "sha256": "f3fb767f185b9aea12fb413d4d8ab31c49cf5797c471cde92eb7520e220f1c6b"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pair_matching/integral_clique_disjoint.h",
+          "lines": 32,
+          "sha256": "d6bbdd6f04ce9e946cc7bd2f2be50a9dfe7c3a70725da287776d90b7b5745339"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pair_matching/integral_triangle_disjoint.h",
+          "lines": 22,
+          "sha256": "fcf5d4e4f62350f59b5c737c094d5455cdb5102536ac4052c39982a5aa6fe762"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pair_matching/matching_contract.h",
+          "lines": 41,
+          "sha256": "fb3e38f70707b4c801d8c08cde0ffd653404dd5622315a203c05858b9d90c8dd"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pair_matching/matching_objective_proof_contract.h",
+          "lines": 15,
+          "sha256": "1e31d595326a9eca98c9cf6192dce1dc42a62f965f3eb9197eb7146ae9da54ad"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pair_matching/matching_refinement_contract.h",
+          "lines": 28,
+          "sha256": "a1da4939e1a46f3c48b1667f1bfc157cb6e390abda83604a3ca4ef2088816c61"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pair_matching/matching_refinement_eligibility_contract.h",
+          "lines": 19,
+          "sha256": "5f7aa14bd933ee738eba4e169a1b306a52625c6e948c79a50b26406cf31629a2"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pair_matching/monotone_retained_refinement.h",
+          "lines": 49,
+          "sha256": "8e29430302dd9f0e0af1a74f60b998d312f02b5eebd7179c3e2cc05a71e654f8"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pair_matching/physical_pair_work.h",
+          "lines": 10,
+          "sha256": "53b0aa5233671478cdf2aa2c526a036e4130d69f7845a33de0dc5d384d8be5f0"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pair_matching/positive_pair_group.h",
+          "lines": 12,
+          "sha256": "3a25628eeff62ccf8da1b634c0eba7da2fed8907e9aecadc1e4518eadac788b5"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pair_matching/retained_identity_opportunity.h",
+          "lines": 31,
+          "sha256": "43fabf352cc179621957dca777be83e146e852d42f8d943e3e68f69258296841"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pair_matching/retained_matching_pair_contract.h",
+          "lines": 44,
+          "sha256": "7eaddb9cb0cf2c43b54e478ca60c811072658774721dfc16cfe9580140821c54"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pair_matching/triangle_free_cycle_opportunity.h",
+          "lines": 24,
+          "sha256": "e4413f13e3ccc50dff7ca59b04d6b2ad96a0f053335b47951f2940fcb7f6f061"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pair_matching/work_eligibility_contract.h",
+          "lines": 20,
+          "sha256": "3a0cabf816b5f1efb2923266b11ed01e4e7082fe42923834221240bec6a1dd28"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pairs/borrowed_cached_pair_source.h",
+          "lines": 22,
+          "sha256": "4c0603a1714385a8c3084b5dcc56c50147a9a952502833f4e0772927ee162c22"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pairs/cache_key_contract.h",
+          "lines": 25,
+          "sha256": "2580fd34c3b354f52b8b6c8a2e31cdb180508060d9e2ff02afabed24a8c90502"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pairs/cached_first_contact.h",
+          "lines": 25,
+          "sha256": "8e3327adabde791c7c7cb8af2afc7df663bf6c3d86abfed625c72acffa274703"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pairs/complete_pair_cost_support.h",
+          "lines": 62,
+          "sha256": "f3ef8e6e8295ef9ad3bb3f6db9620f7692035877804014a1f5af80d5d7e7b0e2"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pairs/contact_contract.h",
+          "lines": 33,
+          "sha256": "048ce56f0ef154662a312df4665bd93324e11fd54843e6539e16eb133e4a647e"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pairs/cost_bound_contract.h",
+          "lines": 31,
+          "sha256": "236f7ca5e0882f725d4d48bb730289af879d4725b483d28365e7d0480c0f48f9"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pairs/cost_bounds.h",
+          "lines": 11,
+          "sha256": "c646a8cdfa43760f6cea240d357fe6928dbde6b3c012dba0a6bf1456097bf012"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pairs/disjoint_pair_support_compatibility.h",
+          "lines": 37,
+          "sha256": "42aa87f42f7133b9428214ef47af6627d907fd9d46c35d9ae705b5272f4561fa"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pairs/earliest_fixed_pair_admission.h",
+          "lines": 33,
+          "sha256": "cf6a30d585a3b539e0fa549abcb1c8e04d853135d3695b805379d65b89ace6db"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pairs/escape_contract.h",
+          "lines": 37,
+          "sha256": "cfd89c392b2f6702722e263816dd29312fac863ce9bf55ca6a38e3bc3afea51c"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pairs/estimate_contract.h",
+          "lines": 95,
+          "sha256": "10af5936ad73d0f6a7a2b3929ff54736be591903f46a762afeec736d9e002fb1"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pairs/fixed_pair_envelope_contract.h",
+          "lines": 70,
+          "sha256": "073e17d08b23e4c96c2f4b512223d7c40e896bb9be10eef96099eee366b357b9"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pairs/fixed_route_pair_cost_bound.h",
+          "lines": 28,
+          "sha256": "83fca2e0e10eba439841d3eb32fe77a7a6ff6e1c1f4590e17fcc406c9b8a5d77"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pairs/fixed_route_pair_envelope.h",
+          "lines": 40,
+          "sha256": "ce4d636b589e91e366504a89221f3ad0341b6c48878bc66b21d27896f94901ad"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pairs/full_mask_pair_slot.h",
+          "lines": 14,
+          "sha256": "0970eee60f098dbaeb667587d912001d5ab6e8c6b74aa528e333d89cd7b40251"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pairs/memoized_pair_cost_bound.h",
+          "lines": 76,
+          "sha256": "ba8abc3a9e0e1a2ec9ce1718137ef072956c827d72ba825bc5efa4e268404220"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pairs/metadata_contract.h",
+          "lines": 20,
+          "sha256": "02feea0851b62c8c7b11e661803eaf64060dc27a3bd1dd2bd6b36095d3ce1b7f"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pairs/nearest_radial_pair_escape.h",
+          "lines": 63,
+          "sha256": "09af42ec50f7c8d85ac412043eb9c31ed9922cc97d6bc42eede066444cdc5750"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pairs/pair_cache_storage.h",
+          "lines": 19,
+          "sha256": "fa27df7e513d209b8fcef9558778052852dd4d2a9e9c2f09aa7593af45bc166e"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pairs/pair_contact_diagnostic.h",
+          "lines": 37,
+          "sha256": "1ac3b86e291356adcbf70d7aee6d9c1374ccb46b2c1207480891bc0678a8441b"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pairs/pair_contact_enrichment.h",
+          "lines": 49,
+          "sha256": "7fef94b905bea6d6f8787fa60114aed2d96880980b53191b508cf022fec9f3fe"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pairs/pair_cost_support_contract.h",
+          "lines": 72,
+          "sha256": "16a2d01e8b96ffbcf49443fe7a2cdb27686a430075bbc5347da7fd10c7a436af"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pairs/pair_estimate_slots.h",
+          "lines": 208,
+          "sha256": "10617212fa678ed4e46f9c7c60cb61fca3a3634c6e0d8d1dc66a66863dc94919"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pairs/pair_geometry.h",
+          "lines": 33,
+          "sha256": "35505ec8328816fc49b410e23bbe6031f099a676bb38a6926a1fe3b94780e4e8"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pairs/pair_history_storage.h",
+          "lines": 19,
+          "sha256": "537be80461dccd883d3f29eeffeb2cd34c6ca011dd41a7078a1d5ddb3ddd236a"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pairs/pair_matching.h",
+          "lines": 15,
+          "sha256": "e1efe34154da5b78fae4841cc28cc86a319ad91eaa17733ec3b217fcc98e7cd9"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pairs/pair_metadata_source.h",
+          "lines": 30,
+          "sha256": "0df4602a13c55db06ae702beb33a0e2e5e12f2ca9ea191d9209635cb89abfc14"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pairs/pair_query_identity.h",
+          "lines": 17,
+          "sha256": "ef1065b53da980c8e06a26c81cfb5d513dc3bb6f58f215b14cb29c16e3800946"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pairs/pair_slot_encoding.h",
+          "lines": 37,
+          "sha256": "f2738a2d4192d0b21305e308b7a859185449c34d06e6a338a7a092a8a5e007ec"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pairs/pair_witness.h",
+          "lines": 27,
+          "sha256": "0ae672f59f27b119cfeb38147db11517f775caca78a30cc3b263638a4e77c73d"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pairs/positive_observation_contract.h",
+          "lines": 24,
+          "sha256": "67d50fd9204b5d2d080b530f53d41b966e22dd46f5f42643877e55f6d24c5cfd"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pairs/radial_pair_exclusion_bound.h",
+          "lines": 20,
+          "sha256": "844698accb5fc72904a1bb0e3d16770d0a81afeaf1a5fe0acd447260659a03b8"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pairs/retained_complete_pair_minimum.h",
+          "lines": 31,
+          "sha256": "f75f85f03d1836090ae7922832541709e327ce62522fc0ce2b3904e6578182e7"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pairs/retained_identity_contract.h",
+          "lines": 19,
+          "sha256": "d26ac256bbd1853a5f37fcdb00afe86b0f0ca5aebb557b71a6f3a0bf4720d48e"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pairs/retained_pair_probe_address.h",
+          "lines": 38,
+          "sha256": "6a388dd6f41869b4232606138219452c86d6a054e40c32392711fb2e6f19a0d7"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pairs/route_pair_envelope_contract.h",
+          "lines": 42,
+          "sha256": "10d4235dfa9d219364812d210b78aa4fac1f94dc247f8041442fab788225f7e0"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pairs/route_pair_envelope_minimum.h",
+          "lines": 33,
+          "sha256": "b407b8dcbbcfbe1e50d4be8ef78e29d88a76418671e40dc7fef4f60e75e58769"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pairs/route_pair_minimum.h",
+          "lines": 38,
+          "sha256": "176840447bfdececed6936cf4261879567e221441a6e46e6274e66ed82c5b318"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pairs/route_pair_paid_estimate_contract.h",
+          "lines": 23,
+          "sha256": "87db2f1027718b8910696fa9fcf137ccde8a174573c5ab2c3104f8fbdb282997"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pairs/shared_probe_route_pair_minimum.h",
+          "lines": 79,
+          "sha256": "99b104eb4e76f64770d696f41fb4ce071420c4633adcaae088db246e9fa846c3"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pairs/slot_selection_contract.h",
+          "lines": 15,
+          "sha256": "890d15a27c127cadfee79fbdedc2cb7f5dff3f723a6925b3478aad1b1b863ea4"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/physical_occupancy.h",
+          "lines": 65,
+          "sha256": "46f6ed0c39a80f74d54e15229795f400ada02cd2e553c03a3487eb35143b82d7"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/point_admission.h",
+          "lines": 32,
+          "sha256": "59c83ebf3858fc77d101482bd5d8997f962002c3d9751ba1d5c4e41d1eacd815"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/relative_bands/contract.h",
+          "lines": 47,
+          "sha256": "4571633bf53c93171ae52bede16827d8758079b036a1a8bb3a0b87b0b547e83f"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/relative_bands/delay_bands.h",
+          "lines": 182,
+          "sha256": "00dd644ff2cc5f758c6d72955e2a60dc66150b7f01e2c287fa9bd5df96453046"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/relative_bands/exact_contiguous.h",
+          "lines": 34,
+          "sha256": "e64e80d509450555f305fb3d187c4dac1ac48cb419f0b2e0d5310c62efbd1818"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/relative_conflicts/boolean_storage.h",
+          "lines": 126,
+          "sha256": "bb4a60483a0c9e8acb07c48485fa68cb693f382fb0f013d96034b3d7327a87af"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/relative_conflicts/cache.h",
+          "lines": 5,
+          "sha256": "12b163772ce03c75bf2b80e37ffb3f9d582bf4121c15b56c781e8d5791d84093"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/relative_conflicts/direct_slot.h",
+          "lines": 13,
+          "sha256": "2cd7f46d8fdddc07af967398b9c273db0bed885c320ddbba2874cd830db26afc"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/relative_conflicts/enrichment_contract.h",
+          "lines": 15,
+          "sha256": "f27f2e79bb2d8b958f9971f3f53475b3db566119a0f2554d95b6994c78c6f06f"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/relative_conflicts/key_layout_contract.h",
+          "lines": 23,
+          "sha256": "3f9f28d324095455372bb2ea35e2cf5e7203b8a2e22add60bed5133c110d0934"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/relative_conflicts/key_layout_selection.h",
+          "lines": 19,
+          "sha256": "045ac93dd24b85f56a0c20474341f5328526c72a2fb1c2eb850c9b494afd9d9d"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/relative_conflicts/keys/full_width.h",
+          "lines": 17,
+          "sha256": "7e5b356622070b99c29a7d75e28a5f945f5cfa40bf1e0c3b6bac76b0151aeb0c"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/relative_conflicts/keys/packed_actor16_routes6.h",
+          "lines": 32,
+          "sha256": "a5319bc6616c05e1b170a1d8343bb3797a7880aea4ea8a11d19bb4eca5a960d3"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/relative_conflicts/slot_selection_contract.h",
+          "lines": 27,
+          "sha256": "59ddb3511592414bd3dbda1f603f57b15ca0c16fad6e05b0358779d78fefcc39"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/retained_capacity.h",
+          "lines": 65,
+          "sha256": "6f5cb85869166cdb5482ec775ebdc127d66dca5eb52e25d950b8c5007510fe25"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/route_mask_storage.h",
+          "lines": 15,
+          "sha256": "ab0f1bde3d556d3b566b9fed38011fb8398148d279585915125c508a20040d60"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/route_masks/certified_byte.h",
+          "lines": 8,
+          "sha256": "66857c91ed04ea5e16a9a7e93a841b8fb1a683a35d3fcbb2b873a65d3c189855"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/route_masks/full_word.h",
+          "lines": 8,
+          "sha256": "5505f5dd526b16de919ee9991047c9b175ab462fe9f21f428b9ecb248f17147e"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/route_masks/storage_contract.h",
+          "lines": 32,
+          "sha256": "61fde805397afbbc7f26be33e3b107d1832be4858b0fd143a52191f66be07fcd"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/route_masks/unsigned_word.h",
+          "lines": 14,
+          "sha256": "1b96fd2d55d06f51124e55ac8c660763b0e4ef8a05763e9e2d1655ab180eda11"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/routed_cost_options.h",
+          "lines": 73,
+          "sha256": "3b92a4273fe4733223b9371cb5d3844ec7bdae6a5fd6b7e1f8c12a0d537ffe91"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/routes/complete_route_support.h",
+          "lines": 36,
+          "sha256": "60b5743af6bac95a712f13e9b49fc8ed48a60a7697f0e7fb0016317f24ef21b5"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/routes/route_mask_departure.h",
+          "lines": 32,
+          "sha256": "d22d98a3dd345a897bbed752e5745e6040f71032db80d1aaea627a8c7ab2e416"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/routes/route_support_normalization.h",
+          "lines": 38,
+          "sha256": "89464b58ea901124e44007facf321b5e72ac0324712e33c5eb9da35a43b0fb7a"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/routes/support_contract.h",
+          "lines": 45,
+          "sha256": "7e0348c299359a3b2b7ebd916a544c08ec17c6591c7fdbb28d913ce1262d3a44"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/scheduler.h",
+          "lines": 22,
+          "sha256": "7d46028c74e8ad175e8a248947c6d837ae3e5d0a0c0da10784eddd7b1d1cbc21"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/search/algorithms.h",
+          "lines": 40,
+          "sha256": "4b8ecef87998abab85c94211cad07d6f3c1b737d10f550be5656d56cc32faa91"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/search/arrival_floor.h",
+          "lines": 9,
+          "sha256": "84b4962b89db4efd109c93dd09c45e523431f8a399679d9afe9c636f969be566"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/search/arrival_preference.h",
+          "lines": 13,
+          "sha256": "a3ca861eca8ed587e74bfc4914d51a3efa8ae3946b1cf9e66df7f6cd12975a38"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/search/bounded_factory.h",
+          "lines": 31,
+          "sha256": "7001f865879c5910979052f1d6535a032ac74575825ae1afadab81b3a286588b"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/search/bounded_search.h",
+          "lines": 19,
+          "sha256": "5d0e5857aed7fb5d9095633e8b1b006e37d680b4a792bb68b0392693853f9e25"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/search/contract.h",
+          "lines": 245,
+          "sha256": "7b1bbaeaed55e094db960770fe48271b034fcf118e9b73d923322b82d895d9d9"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/search/exact_order.h",
+          "lines": 14,
+          "sha256": "31b424d8dc41f53e34ed1a55bd2067a9a9cdb5b17a1ce0b3ea1990183cc0d502"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/search/exact_search.h",
+          "lines": 14,
+          "sha256": "0d9a03575d74037385763bae3371d051cf89034bf096f7fa4ad3713985601162"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/search/factor_bound.h",
+          "lines": 25,
+          "sha256": "7f7537fc5579046b6ce52849bbea19edfe670ef81921b8e439a3c73298385e01"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/search/kernel.h",
+          "lines": 185,
+          "sha256": "7f77cc6e8e579e4b9fb5a60dda7217bda721126b0c8cc5f83758085aaac0bd9d"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/search/retention/canonical_key.h",
+          "lines": 46,
+          "sha256": "063ebb32d97cbc54a086f9ab16b49f426d33a9b3fd98b523f766a18f130b9c3f"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/search/retention/contract.h",
+          "lines": 42,
+          "sha256": "f033cacfaf83dc831ab6f5352a17c70e1be1267c1f4e95abba60389ca0661b60"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/search/retention/whole_node.h",
+          "lines": 10,
+          "sha256": "18a0098c58d9efca2083f75150017974258a1c825ce107e0e3c94a1e7a645165"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/search_memory.h",
+          "lines": 54,
+          "sha256": "5f3c2fd2438fd7a9c707d292182006a15875a0520cc0d9a92ccb07a6cd63d802"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/time_domain.h",
+          "lines": 66,
+          "sha256": "5aaf791f26910272b0df92eace0085d2f3305f5d8f25ab687ce59e2f410e5caf"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/trajectory_capture.h",
+          "lines": 61,
+          "sha256": "4112a669c373f9d3b3e6e8e7938cfa4ec0f66b37b0f27dde2d3a743a2c3f992e"
+        }
+      ]
+    },
+    "search_and_retention": {
+      "files": 13,
+      "lines": 693,
+      "manifest": [
+        {
+          "path": "native/internal/rgn/motion/control/cbs/search/algorithms.h",
+          "lines": 40,
+          "sha256": "4b8ecef87998abab85c94211cad07d6f3c1b737d10f550be5656d56cc32faa91"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/search/arrival_floor.h",
+          "lines": 9,
+          "sha256": "84b4962b89db4efd109c93dd09c45e523431f8a399679d9afe9c636f969be566"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/search/arrival_preference.h",
+          "lines": 13,
+          "sha256": "a3ca861eca8ed587e74bfc4914d51a3efa8ae3946b1cf9e66df7f6cd12975a38"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/search/bounded_factory.h",
+          "lines": 31,
+          "sha256": "7001f865879c5910979052f1d6535a032ac74575825ae1afadab81b3a286588b"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/search/bounded_search.h",
+          "lines": 19,
+          "sha256": "5d0e5857aed7fb5d9095633e8b1b006e37d680b4a792bb68b0392693853f9e25"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/search/contract.h",
+          "lines": 245,
+          "sha256": "7b1bbaeaed55e094db960770fe48271b034fcf118e9b73d923322b82d895d9d9"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/search/exact_order.h",
+          "lines": 14,
+          "sha256": "31b424d8dc41f53e34ed1a55bd2067a9a9cdb5b17a1ce0b3ea1990183cc0d502"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/search/exact_search.h",
+          "lines": 14,
+          "sha256": "0d9a03575d74037385763bae3371d051cf89034bf096f7fa4ad3713985601162"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/search/factor_bound.h",
+          "lines": 25,
+          "sha256": "7f7537fc5579046b6ce52849bbea19edfe670ef81921b8e439a3c73298385e01"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/search/kernel.h",
+          "lines": 185,
+          "sha256": "7f77cc6e8e579e4b9fb5a60dda7217bda721126b0c8cc5f83758085aaac0bd9d"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/search/retention/canonical_key.h",
+          "lines": 46,
+          "sha256": "063ebb32d97cbc54a086f9ab16b49f426d33a9b3fd98b523f766a18f130b9c3f"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/search/retention/contract.h",
+          "lines": 42,
+          "sha256": "f033cacfaf83dc831ab6f5352a17c70e1be1267c1f4e95abba60389ca0661b60"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/search/retention/whole_node.h",
+          "lines": 10,
+          "sha256": "18a0098c58d9efca2083f75150017974258a1c825ce107e0e3c94a1e7a645165"
+        }
+      ]
+    },
+    "production_lexically_reachable": {
+      "files": 160,
+      "lines": 6439,
+      "manifest": [
+        {
+          "path": "native/internal/rgn/motion/control/cbs/arrival_objective.h",
+          "lines": 31,
+          "sha256": "2287f6c3a8a89a0a2bab19ba9a5cce71192a1f7bae6b58a5c3158157efb2a08f"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/band_certification.h",
+          "lines": 5,
+          "sha256": "1f934f5f08dd906f35b71baba6ccabc7c636aa84b8bed74bba399aac7a90aa46"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/canonical_search_key.h",
+          "lines": 16,
+          "sha256": "3aa7e944ce5f8becbedf890e69d43414fdd70f9d9ab1c983c81ec24dc6f8ed21"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/conflict_selection/configured.h",
+          "lines": 44,
+          "sha256": "64e6bfa13e742f5687759950b08d8b21613ce1dedd7a6cdb372ba0dad9e867be"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/conflict_selection/largest_arrival.h",
+          "lines": 16,
+          "sha256": "84963bcd6c56087a85a15c10a63026c01a0ca6197666e458846691f37957bb7c"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/conflict_selection/rank_contract.h",
+          "lines": 17,
+          "sha256": "6088331412111c3251ed84f92c2ac583d403a301333cd4a443b365ded7bb82dd"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/conflict_selection/ranked.h",
+          "lines": 32,
+          "sha256": "7ae28ea7b6e2ca341bb5ba7302f5546acd4ca0cc1964fecb405300cbad3e5410"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/coupling_bounds/admitted_pair_history_extent.h",
+          "lines": 14,
+          "sha256": "9a3559f81cd3088169fde87594aa7614040581fbee7d23bf8331252790963122"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/coupling_bounds/cache_pair_identity_retention.h",
+          "lines": 23,
+          "sha256": "c5cabc95324b6c9bb8f5a2dc704fb26d8995630face235253e0d87dce7709bf0"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/coupling_bounds/cached_history_source_contract.h",
+          "lines": 13,
+          "sha256": "3910f3be25acc01a8407c584f018aa53ee4fcd9d260f558d2714dfb1c9d9e623"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/coupling_bounds/conservative_objective_sum.h",
+          "lines": 46,
+          "sha256": "d5546bf2e0908f9a2314240c4a2c6e973a2e523d3663dfe72c7bdc8794c1274a"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/coupling_bounds/conservative_pair_group.h",
+          "lines": 26,
+          "sha256": "9556706bcac7195eac3846804f54273ff40cc1b39d07dc205e1999f89cfc3d9c"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/coupling_bounds/coupling_cost_contract.h",
+          "lines": 15,
+          "sha256": "a81ca54e2eedaad348de784d61be86dee41c9a6ff2e20f84de64a0897916357e"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/coupling_bounds/current_retained_identity_graph.h",
+          "lines": 48,
+          "sha256": "3baae7b1540cfcf6d60035a92f5f73b3cb141a950930cfb7c095d1178dbac918"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/coupling_bounds/cycle_retention_contract.h",
+          "lines": 34,
+          "sha256": "f3739811ded89833ebb375791445d74314e757f429e9ba729a113bd97af34754"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/coupling_bounds/disjoint_group_contract.h",
+          "lines": 87,
+          "sha256": "9a414068562d457829024ee0aa09afe73bf659a0b10de5cc022a159ee74a9954"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/coupling_bounds/exact_unary_arrival_units.h",
+          "lines": 27,
+          "sha256": "ffc2c19e2d3ea8f18c52ca1bc93d687d07ecdab97afcec1ff8b669eb5dced860"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/coupling_bounds/exact_unary_units_contract.h",
+          "lines": 17,
+          "sha256": "738b7ef6943804a43931c0b8916b4e9d12c3901e85368b97ff95af16ade42a5e"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/coupling_bounds/first_improving_integral_clique_group.h",
+          "lines": 84,
+          "sha256": "2942d590556606a2a52e24b3e7239db1f53b48c6d95d503ba075b9edb178f4ef"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/coupling_bounds/first_improving_integral_triangle_group.h",
+          "lines": 77,
+          "sha256": "255558e5cbf7aaf10dc4791f4cf2bcac781c23ab59c24964612e35be4242eda9"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/coupling_bounds/first_positive_disjoint_groups.h",
+          "lines": 94,
+          "sha256": "858ea1ea73b4511e336f0108623bddd69e3a8eaf8587b982f806d8e726e868af"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/coupling_bounds/fixed_pair_history_extent.h",
+          "lines": 17,
+          "sha256": "d3de7f7bc94fe90d61654570289d7ca93b75fca8fe82a89b407a9958f770241f"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/coupling_bounds/history_extent_contract.h",
+          "lines": 24,
+          "sha256": "e08bb3d185f621dc955ea252d8b99383ae1f41343b4429a896eb7cc08b5147b7"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/coupling_bounds/integer_weight_assignment_bound.h",
+          "lines": 69,
+          "sha256": "7f213e4e139967cb366e22d2e9bc20f914e368483e502413ab6bf576e971b446"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/coupling_bounds/integer_weight_assignment_domain.h",
+          "lines": 36,
+          "sha256": "b83ec268815c571570103761f19b78fa0e9beacfd3be56838b408fa4faa872f6"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/coupling_bounds/integer_weight_graph_bound_contract.h",
+          "lines": 22,
+          "sha256": "920d5da9b1505520e76804a91566fbd674bfa6bf6a4927685ae8ee1ac2f52e40"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/coupling_bounds/integral_clique_contract.h",
+          "lines": 22,
+          "sha256": "10a3e68db0beeefd2eb6234768174eea449e48b5e7876c547b9fcdb599e59f3c"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/coupling_bounds/integral_clique_cost.h",
+          "lines": 51,
+          "sha256": "900afe39ef467639fe65f34fecd2357dd52993851e48111a72dd31e8691ae04d"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/coupling_bounds/integral_triangle_contract.h",
+          "lines": 21,
+          "sha256": "419f5b95e5f1ca6108b543cebf7857b97579749849bc3934c2cfc3217b575a15"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/coupling_bounds/integral_triangle_cost.h",
+          "lines": 40,
+          "sha256": "35fcbd202481e67c8a96fa02407e45b43a7768fa80f1621b9c4d1cd2ae3fd6d6"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/coupling_bounds/native_objective_sum.h",
+          "lines": 25,
+          "sha256": "2d1e30df03845d6d02a6d7fd0042cfac0b0b508fa9c9e1a468ba8d5d60373576"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/coupling_bounds/pair_cycle_hint.h",
+          "lines": 77,
+          "sha256": "470fe51fce9ba666422fe7871e0077bcac42414ec6eebee5c337cf1e9033d371"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/coupling_bounds/pair_real_cost_gain.h",
+          "lines": 17,
+          "sha256": "5edb2516561f827e7adc300f3ce76d9cf0a0d43fc7191250cb1ea6ea4643b6c8"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/coupling_bounds/positive_triangle_edge.h",
+          "lines": 33,
+          "sha256": "458e14d70f3a6c766f3292051804a4f2ee451ecd9bb928979c6edf8b12869516"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/coupling_bounds/positive_word_identity_retention.h",
+          "lines": 15,
+          "sha256": "2b2bc3888b09abd3e1ce6b7b1c3b19af4089c47764d05b93c355aedd8c1103a6"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/coupling_bounds/retained_assignment_bound.h",
+          "lines": 104,
+          "sha256": "da6af045704d13fd7953cc00c101f7295fde14a3553e415e84f6248263dcca81"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/coupling_bounds/retained_graph_bound_contract.h",
+          "lines": 33,
+          "sha256": "ca5f7912091331a7c2f2242a175a3ebd53d04ffe05322e4d930e8978df9b56ca"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/coupling_bounds/retained_pair_cycle_hint.h",
+          "lines": 16,
+          "sha256": "345939408b827d4438d616c153c9d341b75faa717184e6eb5a31219b5e62c4bd"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/coupling_bounds/triangle_hint_contract.h",
+          "lines": 46,
+          "sha256": "8a8597cc1ad37cedb3eef8e86a0d1f1a6c78418964a574aeae1fc8b34d17baa0"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/coupling_bounds/word_pair_identity_retention.h",
+          "lines": 57,
+          "sha256": "fc4811cf0431a0f30c6b2152c86669f210deecc1bb721ccf9f02804c9112a82a"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/coupling_objective_floor.h",
+          "lines": 27,
+          "sha256": "afd358b99820f9b1c76e9f7ec41b9f20247b62f636ea9ffc42b3122aa43a61f7"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/difference_bounds/bounded_int16.h",
+          "lines": 8,
+          "sha256": "b1351dac0eb0242045dce29e65c06a4ad82cd310fbbbad152aa1294bd0a08fa5"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/difference_bounds/bounded_int8.h",
+          "lines": 8,
+          "sha256": "ccf0f5d29e7444f8fb967bf00987abaa5729a0a538eff12abf2a0e394a24334b"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/difference_bounds/bounded_word.h",
+          "lines": 25,
+          "sha256": "ea800c677c4589290c79a359137d843c491281e5193ffbeb65293ecf3d9231d5"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/difference_bounds/bounds_contract.h",
+          "lines": 58,
+          "sha256": "1f728ec8e16c595c9aa3301211bbfb371389cefbf60c8c2aa198f4e234aa4abe"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/difference_bounds/closed_edge_admission.h",
+          "lines": 17,
+          "sha256": "4b414e5a65309e1f44292bb3459f63ddf21a87a88ca49d5e537a809693cef91a"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/difference_bounds/constraint_contract.h",
+          "lines": 36,
+          "sha256": "f7345348c13ae6acea62c13b0e377cf4f30d23da155dc413151574751f4dc2df"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/difference_bounds/dense.h",
+          "lines": 50,
+          "sha256": "ac3b101d798cd1c35deb7fb9912b036618610935b2ea1c3874ad2f6f0f881325"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/difference_bounds/zero_diagonal.h",
+          "lines": 29,
+          "sha256": "67abbd322dca193185370758a2f571bd41fdfdc109aa45ad594a5b31c97ca1ef"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/difference_bounds/zero_diagonal_view.h",
+          "lines": 41,
+          "sha256": "21006581f6a9b791bfa489edd65308520d342a7b40d46cf279c0506acbc6b99e"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/difference_bounds_layout.h",
+          "lines": 18,
+          "sha256": "557eb6e447fe78c8516cec264768bd32c0c2a42e052c9d67e7709eef570f75e8"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/difference_constraint_admission.h",
+          "lines": 5,
+          "sha256": "a94073d5e4eb8dd15530098349b0f962d008239ec38d3c2678990590314f9663"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/domain_composition.h",
+          "lines": 112,
+          "sha256": "449713656e22d07ead356f76be0d47b5931e597698bdb8166c56d63c982b6903"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/domains/options.h",
+          "lines": 69,
+          "sha256": "a01508f6ad6e95f3e9f8913892c3f0148d85089f3795d30e60bf6ceecc8321d7"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/domains/relative.h",
+          "lines": 339,
+          "sha256": "019582eb7b4e9b5098b55de58252ca8a8e574076ba73838e7d8a696f1d614a16"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/domains/time_admission_contract.h",
+          "lines": 31,
+          "sha256": "f2fc2418f6c16fa87687225deed862ea8c783f0284bfbf39161dc65fde5c1338"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/earliest_departure.h",
+          "lines": 67,
+          "sha256": "e36f628ecda72856ed123515f02500e3cd85d745c24af368cc9a407eae48a6a8"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/execution_admission.h",
+          "lines": 39,
+          "sha256": "8003505ec2e729168510932ff7d19e8826aa2f70e9ac53a448d1f5ab7425337b"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/execution_control.h",
+          "lines": 17,
+          "sha256": "a92229242b9fdc0f25832f6e828e3c446f9c5cad11c4299ba1e03cfe234ff7db"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/first_conflict.h",
+          "lines": 23,
+          "sha256": "97231ce4caa1df1d6f50d765575b699413b24207f5fc8c5796701aeaa0281cd0"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/fixed_endpoints.h",
+          "lines": 47,
+          "sha256": "3569d97054102d95bcca9ba105caae9714ce345148d31855cafba88836003814"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/indexed_occupant.h",
+          "lines": 15,
+          "sha256": "2df1e19c0fefea97a3ea708a307c4cd0759bd0ecacd7437ce2961666856faeff"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/inherited_lower_bound.h",
+          "lines": 16,
+          "sha256": "57a49c9908f3566ccdf9fcc1cb78dda06b83a75a8bad1f2e170e722ca7073a40"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/lattice_relative_time_admission.h",
+          "lines": 49,
+          "sha256": "76e92bcaaa63cdd77cd23a67b632462b94c4ef7b79d3601a88a200db9019f62b"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/matching_refinement.h",
+          "lines": 10,
+          "sha256": "cd9f3ad64f13db13683f6e13401a0dd525d0f9a03caab7d99adc0f33c92146b9"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/node_retention.h",
+          "lines": 7,
+          "sha256": "75f5c2eb438f6b607f1f2a7ef42f0714e49955b9a1d3a1838cfb38fda390374e"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/occupancy_admission.h",
+          "lines": 26,
+          "sha256": "b89eee9c91ebb785682ef61aee77b5e99751d4e6d00168814642846df2e680a6"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/output_admission.h",
+          "lines": 63,
+          "sha256": "be576a07b21f1936066fed730945e818e07fbe5c124c2c2a5e8bde235737a0c9"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/output_payload.h",
+          "lines": 89,
+          "sha256": "7e25339aeace5121902ecf12c0acc14e4c802e2235fa8fa27ddf977e6a53d645"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pair_cache_keys/full_width.h",
+          "lines": 17,
+          "sha256": "a20fc5bdc80c8f6600dd59d304b1248b36293d054c28f52c74d7232b9e87b0ae"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pair_cache_keys/packed_actor32.h",
+          "lines": 29,
+          "sha256": "7951e02dc0bbaf5797f5959484bdd1467f73fb8af286bdc56ce290531504fcad"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pair_matching/exact_dyadic_disjoint.h",
+          "lines": 21,
+          "sha256": "1d1c1da07c0178356b9193aa7f609635b1cdff7fe81b3b981732b80312e1a535"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pair_matching/first_positive_disjoint.h",
+          "lines": 33,
+          "sha256": "f3fb767f185b9aea12fb413d4d8ab31c49cf5797c471cde92eb7520e220f1c6b"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pair_matching/integral_clique_disjoint.h",
+          "lines": 32,
+          "sha256": "d6bbdd6f04ce9e946cc7bd2f2be50a9dfe7c3a70725da287776d90b7b5745339"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pair_matching/matching_contract.h",
+          "lines": 41,
+          "sha256": "fb3e38f70707b4c801d8c08cde0ffd653404dd5622315a203c05858b9d90c8dd"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pair_matching/matching_objective_proof_contract.h",
+          "lines": 15,
+          "sha256": "1e31d595326a9eca98c9cf6192dce1dc42a62f965f3eb9197eb7146ae9da54ad"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pair_matching/matching_refinement_contract.h",
+          "lines": 28,
+          "sha256": "a1da4939e1a46f3c48b1667f1bfc157cb6e390abda83604a3ca4ef2088816c61"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pair_matching/matching_refinement_eligibility_contract.h",
+          "lines": 19,
+          "sha256": "5f7aa14bd933ee738eba4e169a1b306a52625c6e948c79a50b26406cf31629a2"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pair_matching/monotone_retained_refinement.h",
+          "lines": 49,
+          "sha256": "8e29430302dd9f0e0af1a74f60b998d312f02b5eebd7179c3e2cc05a71e654f8"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pair_matching/physical_pair_work.h",
+          "lines": 10,
+          "sha256": "53b0aa5233671478cdf2aa2c526a036e4130d69f7845a33de0dc5d384d8be5f0"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pair_matching/positive_pair_group.h",
+          "lines": 12,
+          "sha256": "3a25628eeff62ccf8da1b634c0eba7da2fed8907e9aecadc1e4518eadac788b5"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pair_matching/retained_identity_opportunity.h",
+          "lines": 31,
+          "sha256": "43fabf352cc179621957dca777be83e146e852d42f8d943e3e68f69258296841"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pair_matching/retained_matching_pair_contract.h",
+          "lines": 44,
+          "sha256": "7eaddb9cb0cf2c43b54e478ca60c811072658774721dfc16cfe9580140821c54"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pair_matching/triangle_free_cycle_opportunity.h",
+          "lines": 24,
+          "sha256": "e4413f13e3ccc50dff7ca59b04d6b2ad96a0f053335b47951f2940fcb7f6f061"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pair_matching/work_eligibility_contract.h",
+          "lines": 20,
+          "sha256": "3a0cabf816b5f1efb2923266b11ed01e4e7082fe42923834221240bec6a1dd28"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pairs/borrowed_cached_pair_source.h",
+          "lines": 22,
+          "sha256": "4c0603a1714385a8c3084b5dcc56c50147a9a952502833f4e0772927ee162c22"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pairs/cache_key_contract.h",
+          "lines": 25,
+          "sha256": "2580fd34c3b354f52b8b6c8a2e31cdb180508060d9e2ff02afabed24a8c90502"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pairs/cached_first_contact.h",
+          "lines": 25,
+          "sha256": "8e3327adabde791c7c7cb8af2afc7df663bf6c3d86abfed625c72acffa274703"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pairs/contact_contract.h",
+          "lines": 33,
+          "sha256": "048ce56f0ef154662a312df4665bd93324e11fd54843e6539e16eb133e4a647e"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pairs/cost_bound_contract.h",
+          "lines": 31,
+          "sha256": "236f7ca5e0882f725d4d48bb730289af879d4725b483d28365e7d0480c0f48f9"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pairs/cost_bounds.h",
+          "lines": 11,
+          "sha256": "c646a8cdfa43760f6cea240d357fe6928dbde6b3c012dba0a6bf1456097bf012"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pairs/earliest_fixed_pair_admission.h",
+          "lines": 33,
+          "sha256": "cf6a30d585a3b539e0fa549abcb1c8e04d853135d3695b805379d65b89ace6db"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pairs/escape_contract.h",
+          "lines": 37,
+          "sha256": "cfd89c392b2f6702722e263816dd29312fac863ce9bf55ca6a38e3bc3afea51c"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pairs/estimate_contract.h",
+          "lines": 95,
+          "sha256": "10af5936ad73d0f6a7a2b3929ff54736be591903f46a762afeec736d9e002fb1"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pairs/fixed_pair_envelope_contract.h",
+          "lines": 70,
+          "sha256": "073e17d08b23e4c96c2f4b512223d7c40e896bb9be10eef96099eee366b357b9"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pairs/fixed_route_pair_cost_bound.h",
+          "lines": 28,
+          "sha256": "83fca2e0e10eba439841d3eb32fe77a7a6ff6e1c1f4590e17fcc406c9b8a5d77"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pairs/full_mask_pair_slot.h",
+          "lines": 14,
+          "sha256": "0970eee60f098dbaeb667587d912001d5ab6e8c6b74aa528e333d89cd7b40251"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pairs/memoized_pair_cost_bound.h",
+          "lines": 76,
+          "sha256": "ba8abc3a9e0e1a2ec9ce1718137ef072956c827d72ba825bc5efa4e268404220"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pairs/metadata_contract.h",
+          "lines": 20,
+          "sha256": "02feea0851b62c8c7b11e661803eaf64060dc27a3bd1dd2bd6b36095d3ce1b7f"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pairs/nearest_radial_pair_escape.h",
+          "lines": 63,
+          "sha256": "09af42ec50f7c8d85ac412043eb9c31ed9922cc97d6bc42eede066444cdc5750"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pairs/pair_cache_storage.h",
+          "lines": 19,
+          "sha256": "fa27df7e513d209b8fcef9558778052852dd4d2a9e9c2f09aa7593af45bc166e"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pairs/pair_contact_diagnostic.h",
+          "lines": 37,
+          "sha256": "1ac3b86e291356adcbf70d7aee6d9c1374ccb46b2c1207480891bc0678a8441b"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pairs/pair_contact_enrichment.h",
+          "lines": 49,
+          "sha256": "7fef94b905bea6d6f8787fa60114aed2d96880980b53191b508cf022fec9f3fe"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pairs/pair_estimate_slots.h",
+          "lines": 208,
+          "sha256": "10617212fa678ed4e46f9c7c60cb61fca3a3634c6e0d8d1dc66a66863dc94919"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pairs/pair_geometry.h",
+          "lines": 33,
+          "sha256": "35505ec8328816fc49b410e23bbe6031f099a676bb38a6926a1fe3b94780e4e8"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pairs/pair_history_storage.h",
+          "lines": 19,
+          "sha256": "537be80461dccd883d3f29eeffeb2cd34c6ca011dd41a7078a1d5ddb3ddd236a"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pairs/pair_matching.h",
+          "lines": 15,
+          "sha256": "e1efe34154da5b78fae4841cc28cc86a319ad91eaa17733ec3b217fcc98e7cd9"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pairs/pair_metadata_source.h",
+          "lines": 30,
+          "sha256": "0df4602a13c55db06ae702beb33a0e2e5e12f2ca9ea191d9209635cb89abfc14"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pairs/pair_query_identity.h",
+          "lines": 17,
+          "sha256": "ef1065b53da980c8e06a26c81cfb5d513dc3bb6f58f215b14cb29c16e3800946"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pairs/pair_slot_encoding.h",
+          "lines": 37,
+          "sha256": "f2738a2d4192d0b21305e308b7a859185449c34d06e6a338a7a092a8a5e007ec"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pairs/pair_witness.h",
+          "lines": 27,
+          "sha256": "0ae672f59f27b119cfeb38147db11517f775caca78a30cc3b263638a4e77c73d"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pairs/positive_observation_contract.h",
+          "lines": 24,
+          "sha256": "67d50fd9204b5d2d080b530f53d41b966e22dd46f5f42643877e55f6d24c5cfd"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pairs/radial_pair_exclusion_bound.h",
+          "lines": 20,
+          "sha256": "844698accb5fc72904a1bb0e3d16770d0a81afeaf1a5fe0acd447260659a03b8"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pairs/retained_complete_pair_minimum.h",
+          "lines": 31,
+          "sha256": "f75f85f03d1836090ae7922832541709e327ce62522fc0ce2b3904e6578182e7"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pairs/retained_identity_contract.h",
+          "lines": 19,
+          "sha256": "d26ac256bbd1853a5f37fcdb00afe86b0f0ca5aebb557b71a6f3a0bf4720d48e"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pairs/retained_pair_probe_address.h",
+          "lines": 38,
+          "sha256": "6a388dd6f41869b4232606138219452c86d6a054e40c32392711fb2e6f19a0d7"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pairs/route_pair_minimum.h",
+          "lines": 38,
+          "sha256": "176840447bfdececed6936cf4261879567e221441a6e46e6274e66ed82c5b318"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pairs/route_pair_paid_estimate_contract.h",
+          "lines": 23,
+          "sha256": "87db2f1027718b8910696fa9fcf137ccde8a174573c5ab2c3104f8fbdb282997"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pairs/shared_probe_route_pair_minimum.h",
+          "lines": 79,
+          "sha256": "99b104eb4e76f64770d696f41fb4ce071420c4633adcaae088db246e9fa846c3"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pairs/slot_selection_contract.h",
+          "lines": 15,
+          "sha256": "890d15a27c127cadfee79fbdedc2cb7f5dff3f723a6925b3478aad1b1b863ea4"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/physical_occupancy.h",
+          "lines": 65,
+          "sha256": "46f6ed0c39a80f74d54e15229795f400ada02cd2e553c03a3487eb35143b82d7"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/point_admission.h",
+          "lines": 32,
+          "sha256": "59c83ebf3858fc77d101482bd5d8997f962002c3d9751ba1d5c4e41d1eacd815"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/relative_bands/contract.h",
+          "lines": 47,
+          "sha256": "4571633bf53c93171ae52bede16827d8758079b036a1a8bb3a0b87b0b547e83f"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/relative_bands/delay_bands.h",
+          "lines": 182,
+          "sha256": "00dd644ff2cc5f758c6d72955e2a60dc66150b7f01e2c287fa9bd5df96453046"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/relative_bands/exact_contiguous.h",
+          "lines": 34,
+          "sha256": "e64e80d509450555f305fb3d187c4dac1ac48cb419f0b2e0d5310c62efbd1818"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/relative_conflicts/boolean_storage.h",
+          "lines": 126,
+          "sha256": "bb4a60483a0c9e8acb07c48485fa68cb693f382fb0f013d96034b3d7327a87af"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/relative_conflicts/direct_slot.h",
+          "lines": 13,
+          "sha256": "2cd7f46d8fdddc07af967398b9c273db0bed885c320ddbba2874cd830db26afc"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/relative_conflicts/enrichment_contract.h",
+          "lines": 15,
+          "sha256": "f27f2e79bb2d8b958f9971f3f53475b3db566119a0f2554d95b6994c78c6f06f"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/relative_conflicts/key_layout_contract.h",
+          "lines": 23,
+          "sha256": "3f9f28d324095455372bb2ea35e2cf5e7203b8a2e22add60bed5133c110d0934"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/relative_conflicts/key_layout_selection.h",
+          "lines": 19,
+          "sha256": "045ac93dd24b85f56a0c20474341f5328526c72a2fb1c2eb850c9b494afd9d9d"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/relative_conflicts/keys/full_width.h",
+          "lines": 17,
+          "sha256": "7e5b356622070b99c29a7d75e28a5f945f5cfa40bf1e0c3b6bac76b0151aeb0c"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/relative_conflicts/keys/packed_actor16_routes6.h",
+          "lines": 32,
+          "sha256": "a5319bc6616c05e1b170a1d8343bb3797a7880aea4ea8a11d19bb4eca5a960d3"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/relative_conflicts/slot_selection_contract.h",
+          "lines": 27,
+          "sha256": "59ddb3511592414bd3dbda1f603f57b15ca0c16fad6e05b0358779d78fefcc39"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/retained_capacity.h",
+          "lines": 65,
+          "sha256": "6f5cb85869166cdb5482ec775ebdc127d66dca5eb52e25d950b8c5007510fe25"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/route_mask_storage.h",
+          "lines": 15,
+          "sha256": "ab0f1bde3d556d3b566b9fed38011fb8398148d279585915125c508a20040d60"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/route_masks/certified_byte.h",
+          "lines": 8,
+          "sha256": "66857c91ed04ea5e16a9a7e93a841b8fb1a683a35d3fcbb2b873a65d3c189855"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/route_masks/full_word.h",
+          "lines": 8,
+          "sha256": "5505f5dd526b16de919ee9991047c9b175ab462fe9f21f428b9ecb248f17147e"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/route_masks/storage_contract.h",
+          "lines": 32,
+          "sha256": "61fde805397afbbc7f26be33e3b107d1832be4858b0fd143a52191f66be07fcd"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/route_masks/unsigned_word.h",
+          "lines": 14,
+          "sha256": "1b96fd2d55d06f51124e55ac8c660763b0e4ef8a05763e9e2d1655ab180eda11"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/routes/complete_route_support.h",
+          "lines": 36,
+          "sha256": "60b5743af6bac95a712f13e9b49fc8ed48a60a7697f0e7fb0016317f24ef21b5"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/routes/route_mask_departure.h",
+          "lines": 32,
+          "sha256": "d22d98a3dd345a897bbed752e5745e6040f71032db80d1aaea627a8c7ab2e416"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/routes/route_support_normalization.h",
+          "lines": 38,
+          "sha256": "89464b58ea901124e44007facf321b5e72ac0324712e33c5eb9da35a43b0fb7a"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/routes/support_contract.h",
+          "lines": 45,
+          "sha256": "7e0348c299359a3b2b7ebd916a544c08ec17c6591c7fdbb28d913ce1262d3a44"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/scheduler.h",
+          "lines": 22,
+          "sha256": "7d46028c74e8ad175e8a248947c6d837ae3e5d0a0c0da10784eddd7b1d1cbc21"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/search/algorithms.h",
+          "lines": 40,
+          "sha256": "4b8ecef87998abab85c94211cad07d6f3c1b737d10f550be5656d56cc32faa91"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/search/arrival_floor.h",
+          "lines": 9,
+          "sha256": "84b4962b89db4efd109c93dd09c45e523431f8a399679d9afe9c636f969be566"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/search/arrival_preference.h",
+          "lines": 13,
+          "sha256": "a3ca861eca8ed587e74bfc4914d51a3efa8ae3946b1cf9e66df7f6cd12975a38"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/search/bounded_factory.h",
+          "lines": 31,
+          "sha256": "7001f865879c5910979052f1d6535a032ac74575825ae1afadab81b3a286588b"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/search/bounded_search.h",
+          "lines": 19,
+          "sha256": "5d0e5857aed7fb5d9095633e8b1b006e37d680b4a792bb68b0392693853f9e25"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/search/contract.h",
+          "lines": 245,
+          "sha256": "7b1bbaeaed55e094db960770fe48271b034fcf118e9b73d923322b82d895d9d9"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/search/exact_order.h",
+          "lines": 14,
+          "sha256": "31b424d8dc41f53e34ed1a55bd2067a9a9cdb5b17a1ce0b3ea1990183cc0d502"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/search/exact_search.h",
+          "lines": 14,
+          "sha256": "0d9a03575d74037385763bae3371d051cf89034bf096f7fa4ad3713985601162"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/search/factor_bound.h",
+          "lines": 25,
+          "sha256": "7f7537fc5579046b6ce52849bbea19edfe670ef81921b8e439a3c73298385e01"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/search/kernel.h",
+          "lines": 185,
+          "sha256": "7f77cc6e8e579e4b9fb5a60dda7217bda721126b0c8cc5f83758085aaac0bd9d"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/search/retention/canonical_key.h",
+          "lines": 46,
+          "sha256": "063ebb32d97cbc54a086f9ab16b49f426d33a9b3fd98b523f766a18f130b9c3f"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/search/retention/contract.h",
+          "lines": 42,
+          "sha256": "f033cacfaf83dc831ab6f5352a17c70e1be1267c1f4e95abba60389ca0661b60"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/search/retention/whole_node.h",
+          "lines": 10,
+          "sha256": "18a0098c58d9efca2083f75150017974258a1c825ce107e0e3c94a1e7a645165"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/search_memory.h",
+          "lines": 54,
+          "sha256": "5f3c2fd2438fd7a9c707d292182006a15875a0520cc0d9a92ccb07a6cd63d802"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/time_domain.h",
+          "lines": 66,
+          "sha256": "5aaf791f26910272b0df92eace0085d2f3305f5d8f25ab687ce59e2f410e5caf"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/trajectory_capture.h",
+          "lines": 61,
+          "sha256": "4112a669c373f9d3b3e6e8e7938cfa4ec0f66b37b0f27dde2d3a743a2c3f992e"
+        }
+      ]
+    },
+    "test_tool_only_lexically": {
+      "files": 9,
+      "lines": 389,
+      "manifest": [
+        {
+          "path": "native/internal/rgn/motion/control/cbs/fixed_pair_objective_floor.h",
+          "lines": 25,
+          "sha256": "c191bad61b7c4ef2ba11fc421f231263cb47e6cb1421d6d2ab2701d5523bdb09"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pairs/complete_pair_cost_support.h",
+          "lines": 62,
+          "sha256": "f3ef8e6e8295ef9ad3bb3f6db9620f7692035877804014a1f5af80d5d7e7b0e2"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pairs/disjoint_pair_support_compatibility.h",
+          "lines": 37,
+          "sha256": "42aa87f42f7133b9428214ef47af6627d907fd9d46c35d9ae705b5272f4561fa"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pairs/fixed_route_pair_envelope.h",
+          "lines": 40,
+          "sha256": "ce4d636b589e91e366504a89221f3ad0341b6c48878bc66b21d27896f94901ad"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pairs/pair_cost_support_contract.h",
+          "lines": 72,
+          "sha256": "16a2d01e8b96ffbcf49443fe7a2cdb27686a430075bbc5347da7fd10c7a436af"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pairs/route_pair_envelope_contract.h",
+          "lines": 42,
+          "sha256": "10d4235dfa9d219364812d210b78aa4fac1f94dc247f8041442fab788225f7e0"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pairs/route_pair_envelope_minimum.h",
+          "lines": 33,
+          "sha256": "b407b8dcbbcfbe1e50d4be8ef78e29d88a76418671e40dc7fef4f60e75e58769"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/relative_conflicts/cache.h",
+          "lines": 5,
+          "sha256": "12b163772ce03c75bf2b80e37ffb3f9d582bf4121c15b56c781e8d5791d84093"
+        },
+        {
+          "path": "native/internal/rgn/motion/control/cbs/routed_cost_options.h",
+          "lines": 73,
+          "sha256": "3b92a4273fe4733223b9371cb5d3844ec7bdae6a5fd6b7e1f8c12a0d537ffe91"
+        }
+      ]
+    },
+    "not_reached_by_selected_roots": {
+      "files": 1,
+      "lines": 22,
+      "manifest": [
+        {
+          "path": "native/internal/rgn/motion/control/cbs/pair_matching/integral_triangle_disjoint.h",
+          "lines": 22,
+          "sha256": "fcf5d4e4f62350f59b5c737c094d5455cdb5102536ac4052c39982a5aa6fe762"
+        }
+      ]
+    }
+  },
+  "eecbs": {
+    "inc": {
+      "files": 19,
+      "lines": 1924,
+      "manifest": [
+        {
+          "path": "inc/CBS.h",
+          "lines": 183,
+          "sha256": "f2a3c789a2d7fd291e48964df73a5abc8dfb283ebdb6bdcb11855eaa3b009405"
+        },
+        {
+          "path": "inc/CBSHeuristic.h",
+          "lines": 256,
+          "sha256": "268cde6bfb0cd0252c066a8ce663c8498c108a943e5a0248f262ecabfcedc679"
+        },
+        {
+          "path": "inc/CBSNode.h",
+          "lines": 249,
+          "sha256": "624bb9466f9b044a7cc128626cad6cb0dd5eddc5149a824b6eb81899055932ed"
+        },
+        {
+          "path": "inc/common.h",
+          "lines": 76,
+          "sha256": "cf268868ce4f851f0e64d119c5793192808fb7f5a97ac421b5f93610ecc4e72f"
+        },
+        {
+          "path": "inc/Conflict.h",
+          "lines": 113,
+          "sha256": "df04dfa5678c762c07a26a62046771642177c4a9f7b0b993cc9f9f9128e1c27e"
+        },
+        {
+          "path": "inc/ConstraintPropagation.h",
+          "lines": 79,
+          "sha256": "6610247ec8505a123785eb0d9dd91e8bbec9332a587f254c931ef9087d6a6da5"
+        },
+        {
+          "path": "inc/ConstraintTable.h",
+          "lines": 60,
+          "sha256": "795b885901c8d01b05d122cd549a41a5f050bc84297e396e06982a95598d3dfc"
+        },
+        {
+          "path": "inc/CorridorReasoning.h",
+          "lines": 44,
+          "sha256": "c72b4713c9af249b7a53f37b9e37c21c4fa0c1a9eb429a937f3f098e8dbc3e99"
+        },
+        {
+          "path": "inc/ECBS.h",
+          "lines": 44,
+          "sha256": "b17dcb669e4f1a7be7a8561bbfe668807c6f400b52ec89bbd1d3647045660e99"
+        },
+        {
+          "path": "inc/ECBSNode.h",
+          "lines": 88,
+          "sha256": "5886cd9a39b99bbadc9473d983ea9f4078299b71ff416c835ae03279ab5d6eed"
+        },
+        {
+          "path": "inc/IncrementalPairwiseMutexPropagation.hpp",
+          "lines": 38,
+          "sha256": "2d71355e94948413e0403f152fec453e444664a66638bae7eea81a261d8557f1"
+        },
+        {
+          "path": "inc/Instance.h",
+          "lines": 92,
+          "sha256": "06d607025c19f3095c29237ef51f00c9500df7c8000fca95225dc477fae8c5f3"
+        },
+        {
+          "path": "inc/MDD.h",
+          "lines": 138,
+          "sha256": "83de8a4005f90619cf472877156acda3b4a54994f6bffc53482ac082e4cbeb8a"
+        },
+        {
+          "path": "inc/MutexReasoning.h",
+          "lines": 30,
+          "sha256": "757322c6fc4d407a53c306f25f025c0d53da53a9036a36e7e6998da7fe356379"
+        },
+        {
+          "path": "inc/RectangleReasoning.h",
+          "lines": 79,
+          "sha256": "d70fd89bd9a631df9c33655e55c11415b4920f3d765e6a44ae18d476a65bc0a4"
+        },
+        {
+          "path": "inc/ReservationTable.h",
+          "lines": 31,
+          "sha256": "dad7efba077c268ffba1933460b4c422efaa177d0fb2d079648be491eced7735"
+        },
+        {
+          "path": "inc/SingleAgentSolver.h",
+          "lines": 127,
+          "sha256": "807f70c232cf357f9cc303f11361e00d7a9cbbf1f60801c0348fb5214c9fa928"
+        },
+        {
+          "path": "inc/SIPP.h",
+          "lines": 110,
+          "sha256": "2e0d753da8c618db0f277f253d8662a2508d65c4bea26329e69235d446177ac7"
+        },
+        {
+          "path": "inc/SpaceTimeAStar.h",
+          "lines": 87,
+          "sha256": "0e3e3620b5434d4756b38820ace8c47cb69ad36447fdd97cb9fa23b717161c78"
+        }
+      ]
+    },
+    "src": {
+      "files": 19,
+      "lines": 9189,
+      "manifest": [
+        {
+          "path": "src/CBS.cpp",
+          "lines": 1708,
+          "sha256": "6e3b6327d935cd1092aa37bbb09760ce8e51b7eb805abcd65616fbcabc8d271c"
+        },
+        {
+          "path": "src/CBSHeuristic.cpp",
+          "lines": 1529,
+          "sha256": "ec099bb09b5d3f510235ecd995205de5da4572b4906fc47d12e5b8a62a2cdd27"
+        },
+        {
+          "path": "src/CBSNode.cpp",
+          "lines": 79,
+          "sha256": "bcc4f1f10d5e3580b3f357806afc3e6d0e7cbd54a267d71fe46377edbb579a19"
+        },
+        {
+          "path": "src/common.cpp",
+          "lines": 23,
+          "sha256": "ae3604684df679085cbd89628e84f8eafc5f0d7634b7f61bdbc91a2c55ecde4b"
+        },
+        {
+          "path": "src/Conflict.cpp",
+          "lines": 106,
+          "sha256": "024a06da183d07875c868ac77bfd9e2d01a9d273c10eed2e9f4c8f2ca356d4d2"
+        },
+        {
+          "path": "src/ConstraintPropagation.cpp",
+          "lines": 565,
+          "sha256": "067ba965071b7196e15b6ae4046925556ef4bc6f8527fb4c9aa61a46acc2138d"
+        },
+        {
+          "path": "src/ConstraintTable.cpp",
+          "lines": 342,
+          "sha256": "24a250dcc39c78254e63b164343752915afd79ecb01b690f868180e9e5681c31"
+        },
+        {
+          "path": "src/CorridorReasoning.cpp",
+          "lines": 451,
+          "sha256": "396338048454fa3a5ac337ce32034c125fb9d514b052bea1242cd4e639ab5c47"
+        },
+        {
+          "path": "src/driver.cpp",
+          "lines": 226,
+          "sha256": "366ee76b9826ed3f1d1e5fc83bb9b297d238babe339f8613d2be8c6346fc5d6a"
+        },
+        {
+          "path": "src/ECBS.cpp",
+          "lines": 788,
+          "sha256": "03289977674d22cea2f6e308a745c8cd622b19de16073a9a99d9930c55a1e3ca"
+        },
+        {
+          "path": "src/IncrementalPairwiseMutexPropagation.cpp",
+          "lines": 92,
+          "sha256": "0591dff3b93e844af77a5bf51b4ef1addbae725f337cd9a7247ea3690070ad61"
+        },
+        {
+          "path": "src/Instance.cpp",
+          "lines": 456,
+          "sha256": "4850938ecde274dbfa6969202cb7dbb1b1737695624570e0b7b0d26bbef044f2"
+        },
+        {
+          "path": "src/MDD.cpp",
+          "lines": 675,
+          "sha256": "92a824750a2c494684bc5d162c719d35fcae44c53a6c5f3b4a5ab4658f1e48c3"
+        },
+        {
+          "path": "src/MutexReasoning.cpp",
+          "lines": 84,
+          "sha256": "0531a0704d3b09176b0b2d35a90e36a105653492d550ff84e82b6a0206b47ddc"
+        },
+        {
+          "path": "src/RectangleReasoning.cpp",
+          "lines": 907,
+          "sha256": "83626a3ad0e7fd3c5df7b1ff387abe470db1582851f008e63341c48b2174043b"
+        },
+        {
+          "path": "src/ReservationTable.cpp",
+          "lines": 318,
+          "sha256": "7ad492cb171d068074f632b501696e4a1bd415b0ef4033b02491cbbd56f48dee"
+        },
+        {
+          "path": "src/SingleAgentSolver.cpp",
+          "lines": 54,
+          "sha256": "b343fd4d60aaf6dd1215545e1191ddee1ba8f6afe4d771b3b293dad5922c5f66"
+        },
+        {
+          "path": "src/SIPP.cpp",
+          "lines": 512,
+          "sha256": "4bb80e7690127f69e1bb054b0c6d0851fb7d209565aee321b9c2f320361faa6e"
+        },
+        {
+          "path": "src/SpaceTimeAStar.cpp",
+          "lines": 274,
+          "sha256": "5525067671414fcf9418b2a94796cf09aa9010e55271062605461c46b2dd8961"
+        }
+      ]
+    },
+    "documentation": {
+      "files": 3,
+      "lines": 123,
+      "manifest": [
+        {
+          "path": "CMakeLists.txt",
+          "lines": 18,
+          "sha256": "f277491876b7b401052ac9786f7e82ef35ae669e4ac4b08b792dc81728844d48"
+        },
+        {
+          "path": "license.md",
+          "lines": 17,
+          "sha256": "649a7ce267a02550349b47b26cc14350e5d5a6af0d9d6cecdbe49abf6fa7581a"
+        },
+        {
+          "path": "README.md",
+          "lines": 88,
+          "sha256": "169526c66f6b43aa6287b097398a784814b6b8a640d35104b901f069de785b70"
+        }
+      ]
+    }
+  },
+  "limits": [
+    "Line counts include comments and blank lines; scopes differ.",
+    "RGN shared services, public API and scheduler are outside private_cbs.",
+    "Lexical includes are an upper bound, without preprocessing/instantiation.",
+    "Unreached headers require full CMake/CI/script/import/docs discovery before removal.",
+    "No solver execution, CPU/RSS measurement or architectural certification."
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "kind": "source-contract-research",
+  "date": "2026-10-09",
+  "rgn_revision": "f1d557cd87a4c923ab9c755c0a834b7d35a21d7b",
+  "eecbs_revision": "06ec70585dc4ad73177580a4ef91138335fd4d24",
+  "review": [
+    "published algorithm",
+    "low-level/collision contracts",
+    "ownership/resource admission",
+    "source inventory and consumer boundaries"
+  ],
+  "checks": {
+    "inventory": "inventory.json",
+    "ide_roots": "ide-vcs.log",
+    "docs_workflow": "workflow-regression.json",
+    "local_evidence_links": 3,
+    "report_whitespace": "passed",
+    "production_diff": "none"
+  },
+  "negative": "development-invocation-refused.log",
+  "not_run": [
+    "EECBS solver",
+    "new native behavioral tests",
+    "CPU/RSS benchmark",
+    "EES C/Java/Studio parity"
+  ],
+  "not_claimed": [
+    "EECBS gains in RGN",
+    "globally optimal domain composition",
+    "global architectural qualification",
+    "ticket closure"
+  ]
+}

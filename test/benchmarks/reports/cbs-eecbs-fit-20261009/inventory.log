@@ -1,0 +1,38 @@
+{
+  "rgn": {
+    "private_cbs": {
+      "files": 170,
+      "lines": 6850
+    },
+    "search_and_retention": {
+      "files": 13,
+      "lines": 693
+    },
+    "production_lexically_reachable": {
+      "files": 160,
+      "lines": 6439
+    },
+    "test_tool_only_lexically": {
+      "files": 9,
+      "lines": 389
+    },
+    "not_reached_by_selected_roots": {
+      "files": 1,
+      "lines": 22
+    }
+  },
+  "eecbs": {
+    "inc": {
+      "files": 19,
+      "lines": 1924
+    },
+    "src": {
+      "files": 19,
+      "lines": 9189
+    },
+    "documentation": {
+      "files": 3,
+      "lines": 123
+    }
+  }
+}

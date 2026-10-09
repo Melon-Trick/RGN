@@ -1,0 +1,60 @@
+{
+  "passed": true,
+  "stages": [
+    {
+      "name": "diff",
+      "command": [
+        "git",
+        "-C",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars",
+        "diff",
+        "--check",
+        "HEAD",
+        "--"
+      ],
+      "passed": true,
+      "elapsed_ms": 122.16389999957755,
+      "exit_code": 0
+    },
+    {
+      "name": "revision",
+      "command": [
+        "git",
+        "-C",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars",
+        "rev-parse",
+        "HEAD"
+      ],
+      "passed": true,
+      "elapsed_ms": 48.05880000003526,
+      "exit_code": 0
+    }
+  ],
+  "kind": "development-feedback",
+  "scope": "docs",
+  "requested_scope": "docs",
+  "changed_files": [
+    "debt.md",
+    "docs/HANDOFF.md",
+    "docs/cbs_research_diagnosis.md",
+    "remaining.md",
+    "strat.md",
+    "test/benchmarks/reports/cbs-eecbs-fit-20261009/README.md",
+    "test/benchmarks/reports/cbs-eecbs-fit-20261009/audit_inventory.py",
+    "test/benchmarks/reports/cbs-eecbs-fit-20261009/ide-vcs.log",
+    "test/benchmarks/reports/cbs-eecbs-fit-20261009/inventory.json",
+    "test/benchmarks/reports/cbs-eecbs-fit-20261009/inventory.log",
+    "tickets.md"
+  ],
+  "policy_sha256": "a0f8ee2b132fb3c04539dc09bf6eb3f1dab575fe79e2e54faee015d3b30a6298",
+  "selection": {
+    "targets": [],
+    "tests": [],
+    "java": false,
+    "python": false
+  },
+  "performance_gate": false,
+  "publication": false,
+  "head": "f1d557cd87a4c923ab9c755c0a834b7d35a21d7b",
+  "elapsed_seconds": 0.6513254999999845
+}
