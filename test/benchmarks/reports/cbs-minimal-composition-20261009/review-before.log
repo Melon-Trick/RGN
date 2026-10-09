@@ -1,0 +1,23 @@
+61 warnings generated.
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_minimal_composition_tests.cpp:45:1: error: included header optional is not used directly [misc-include-cleaner,-warnings-as-errors]
+   45 | #include <optional>
+      | ^~~~~~~~~~~~~~~~~~~
+   46 | #include <random>
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_minimal_composition_tests.cpp:219:48: error: the parameter 'settings' of type 'NavigationReservationCbsSettings' is copied for each invocation but only used as a const reference; consider making it a const reference [performance-unnecessary-value-param,-warnings-as-errors]
+  219 |               NavigationReservationCbsSettings settings, double clock, const Composition& composition) {
+      |                                                ^
+      |               const                           &
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_minimal_composition_tests.cpp:266:28: error: performing an implicit widening conversion to type 'std::size_t' (aka 'unsigned long') of a multiplication performed in type 'int' [bugprone-implicit-widening-of-multiplication-result,-warnings-as-errors]
+  266 |                     .bytes(64 * 1024 * 1024).factor(factor);
+      |                            ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_minimal_composition_tests.cpp:266:28: note: make conversion explicit to silence this warning
+  266 |                     .bytes(64 * 1024 * 1024).factor(factor);
+      |                            ^~~~~~~~~~~~~~~~
+      |                            static_cast<std::size_t>( )
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_minimal_composition_tests.cpp:266:28: note: perform multiplication in a wider type
+  266 |                     .bytes(64 * 1024 * 1024).factor(factor);
+      |                            ^~~~~~~~~
+      |                            static_cast<long>( )
+Suppressed 56 warnings (52 in non-user code, 4 NOLINT).
+Use -header-filter=.* or leave it as default to display errors from all non-system headers. Use -system-headers to display errors from system headers as well.
+3 warnings treated as errors

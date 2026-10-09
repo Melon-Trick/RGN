@@ -14,8 +14,15 @@
       "python": true
     },
     "cbs-composition": {
-      "targets": ["rgn.cbs-domain-composition"],
-      "tests": ["cbs-domain-composition", "motion-control-packages"],
+      "targets": [
+        "rgn.cbs-domain-composition",
+        "rgn.cbs-minimal-composition"
+      ],
+      "tests": [
+        "cbs-domain-composition",
+        "cbs-minimal-composition",
+        "motion-control-packages"
+      ],
       "java": false,
       "python": false
     },
@@ -756,7 +763,8 @@
         "rgn.cbs-trajectory-index",
         "rgn.cbs-contact-band",
         "rgn.cbs-difference-bounds",
-        "rgn.cbs-domain-composition"
+        "rgn.cbs-domain-composition",
+        "rgn.cbs-minimal-composition"
       ],
       "tests": [
         "cbs-conflict-rank",
@@ -779,7 +787,8 @@
         "cbs-contact-band",
         "cbs-difference-bounds",
         "motion-control-packages",
-        "cbs-domain-composition"
+        "cbs-domain-composition",
+        "cbs-minimal-composition"
       ],
       "java": false,
       "python": false
@@ -855,7 +864,8 @@
         "rgn.cbs-catalog-engine",
         "rgn.cbs-bounded-optimality",
         "rgn.editor-cbs-bounded-tests",
-        "rgn.cbs-domain-composition"
+        "rgn.cbs-domain-composition",
+        "rgn.cbs-minimal-composition"
       ],
       "tests": [
         "cbs-conflict-rank",
@@ -875,7 +885,8 @@
         "cbs-bounded-optimality.2",
         "editor-cbs-bounded",
         "motion-control-packages",
-        "cbs-domain-composition"
+        "cbs-domain-composition",
+        "cbs-minimal-composition"
       ],
       "java": false,
       "python": false

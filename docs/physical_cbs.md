@@ -31,15 +31,21 @@ module sélectionne les représentations et libère leurs ressources avant une
 reprise explicite. Géométrie, budgets, diagnostics et publication restent séparés.
 [Quatre catégories et limites](../test/benchmarks/reports/cbs-domain-composition-20261009/README.md).
 
+Une référence minimale de composition est retenue uniquement dans les tests.
+Elle injecte le domaine fini d'options dans le moteur partagé. Un oracle
+exhaustif indépendant vérifie les objectifs et collisions : 3 456 paires passent,
+avec modes exact/borné, ordre, transformations, gabarit et horloge variés.
+Le relatif paie davantage de mémoire sur tous ces petits cas, et davantage de
+contrôles sur 3 320 ; aucune sélection universelle n'en découle.
+[Mesures, quatre catégories et limites](../test/benchmarks/reports/cbs-minimal-composition-20261009/README.md).
+
 La suite du chantier se traite dans cet ordre :
 
-1. Retenir un chemin de référence minimal : domaine fini des options, conflit
-   certifié, objectif d'arrivée, partitions exhaustives et boucle unique. Comparer
-   les domaines optimisés à cette référence sur de petits problèmes exhaustifs,
-   puis sur les consommateurs historiques et les mondes édités.
-2. Mesurer les coûts de préparation, les recherches et les octets vivants avant
-   d'activer une optimisation. Réemployer les primitives communes ; ne pas
-   intégrer les prototypes privés simplement parce qu'une scène devient verte.
+1. Caractériser le dimensionnement/admission des caches et les services utilisés.
+   Réemployer les primitives communes sous contrat, garder les quotas/refus.
+2. Étendre la comparaison aux grands catalogues historiques avant sélection ou
+   retrait en production ; mesurer travail, mémoire et temps contrôlé. Ne pas
+   activer les prototypes privés simplement parce qu'une scène devient verte.
 
 La frontière du problème reste explicite : `noPath` signifie épuisement du
 domaine admis, pas impossibilité dans le monde. Une interruption ou un quota

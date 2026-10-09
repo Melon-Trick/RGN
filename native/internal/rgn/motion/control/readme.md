@@ -25,8 +25,11 @@ contrat. [Le scheduler](cbs/scheduler.h) est le port transactionnel de l'adaptat
 physique ; le scheduler fournit les services à
 [la composition des domaines](cbs/domain_composition.h), sous contrat statique.
 Ce module choisit les représentations et gère leur durée de vie sans inclure le
-moteur ou ses stratégies. La comparaison avec une référence minimale reste
-suivie sous PLAN-001 / ARCH-001.
+moteur ou ses stratégies. Une composition minimale du domaine d'options est
+conservée uniquement dans les tests, face à l'oracle exhaustif indépendant :
+[3 456 paires et mesures](../../../../../test/benchmarks/reports/cbs-minimal-composition-20261009/README.md).
+Dimensionnement des caches et comparaison des grands catalogues restent
+suivis sous PLAN-001 / ARCH-001.
 Ce rangement ne prétend pas résoudre les grands cas exacts ni retirer les
 services dont l'utilité algorithmique doit encore être mesurée.
 

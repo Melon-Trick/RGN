@@ -113,6 +113,11 @@ géométriques.
 
 `cbs-composition` vérifie les substitutions de composition CBS, la durée de vie
 du scratch, les redémarrages et refus ainsi que les frontières des packages.
+Il compare aussi le domaine minimal d'options au domaine relatif sous le moteur
+commun : 3 456 paires face à l'oracle physique exhaustif, variations d'ordre,
+transformations, gabarit et horloge, modes exact/borné et 24 refus de ressources.
+Le binaire `rgn.cbs-minimal-composition` accepte un chemin CSV optionnel pour
+retenir travail, admissions et pic PMR ; aucune durée CPU n'est mesurée.
 Ce retour court ne remplace pas `cbs-bounds`, `cbs-scale` ni les consommateurs
 C/Java de `coordination --publication` avant l'intégration d'un comportement.
 
