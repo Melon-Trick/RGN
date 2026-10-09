@@ -173,7 +173,7 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   consommateur après discovery CMake/CI/scripts/imports/docs/tests ; kernels
   triangulaires réellement utilisés et régressions conservés.
   [Preuve du retrait](test/benchmarks/reports/cbs-unused-matching-20261009/README.md).
-- [x] Implémenter et évaluer le guidage EES natif sous le moteur partagé :
+- [x] Évaluation historique du guidage EES natif, retiré ensuite sur demande :
   oracle3456 paires par mode, 24 refus, ressources communes et régression51840
   valeurs historiques identiques ; CBS/Recast25 et consommateurs41/Java passent.
   Matrice EES1,25 :7/10 arrivées, trois refus sûrs conservés ; aucune bibliothèque
@@ -199,7 +199,8 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   [Quatre catégories et limites](test/benchmarks/reports/cbs-cache-effects-20261009/README.md).
 - [x] Éviter la préparation géométrique des bandes sans sonde accessible :19683 états, deux corpus3456, CBS/Recast25, coordination41, Java et vingt grands replays ;mêmes résultats et aucune hausse de travail.
   [Quatre catégories et limites](test/benchmarks/reports/cbs-contact-band-guard-20261009/README.md).
-- [ ] Résoudre les trois grands retours EES refusés au million, en attribuant les autres charges et le parcours sous le guidage actuel ; aucune exception de scène ou hausse de quota.
+- [x] Retirer EES et ses surfaces C++/C/Java/Studio ; conserver les identités exact0/borné1, refuser2 et les documents EES, préserver les régressions utiles.
+  [Périmètre du retrait](test/benchmarks/reports/cbs-ees-removal-20261009/README.md).
 - [ ] Caractériser l'admission et le dimensionnement des caches et isoler les
   minima de paires/raffinements dans le domaine relatif, puis consolider leurs
   helpers cohérents. Les petits et grands catalogues montrent des compromis
@@ -208,7 +209,7 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   refusés au budget original. Le borné1,25 conserve ses arrivées datées ;cela
   ne clôt pas l'exact, les modèles mixtes ou le progrès général.
   [Borné public](test/benchmarks/reports/cbs-bounded-public-20261007/README.md).
-  CBS physique actuel (9 octobre, ABI1.123) :moteur commun, contrats explicites et packages propriétaires ;composition/domaines/transport séparés. [Architecture et limites](docs/physical_cbs.md). Préparation des bandes de contact sans sonde accessible corrigée dans le kernel partagé, sans scratch ni nouveau package natif :19683 états, ASan/UBSan et complexité17 ;CBS/Recast25 et coordination41 passent. Java CBS :propriété déclarée,13 gardes et bindings7/7, FFM/Javadoc/publication locale. Deux corpus3456 :103680 valeurs contrôlées, coûts/statuts/admissions/pics exacts, aucune hausse de travail ;74/10 cas diminués. Vingt grands replays actuels, mêmes caps1000000 contrôles/4096 admissions/64MiB :borné1,25 dix arrivés (huit24 et deux12), EES7/10. Les retours24 standard/ordre/repère EES restent au quota avec sorties vides ;huit grands exacts historiquement refusés restent ouverts sans nouveau rejeu. [Correctif et quatre catégories](test/benchmarks/reports/cbs-contact-band-guard-20261009/README.md). Effets de cache attribués sur28 contre-exemples :mêmes partitions, consultations déplacées vers les bornes ;le standard EES explore87 partitions de routes/136 temporelles contre57/41 pour le borné arrivant. [Mesures](test/benchmarks/reports/cbs-cache-effects-20261009/README.md). Prochaine action :évaluer un signal de progression des partitions séparé du comptage exact des conflits, par injection privée sous contrats avant intégration ;conserver évaluations EES complètes, quotas, optima et gardes négatives des essais antérieurs. [Diagnostic](docs/cbs_research_diagnosis.md). Aucun gain CPU/process memory, progrès universel ni qualification globale ;Ground/capacités hors corpus, mémoire transversale, GPU, GUI interactive et autres plateformes restent ouverts. Aucun ticket clos.
+  CBS physique actuel (9 octobre, ABI1.124) : seuls exact et boundedArrival restent publics. EES retiré sur demande après son comparatif7/10 contre borné10/10 ; identité2 et clé persistée refusées sans fallback. Modèle, observations complètes, lifecycle spécialisé et tests exclusivement EES supprimés ; moteur, domaines, contrats de sélection/Open/rétention, budgets et géométrie restent partagés. Les douze cartes Studio sont conservées en borné1,25. Validation actuelle :CBS/Recast22 et complément7, coordination38 native, bindings7 et Java FFM/publication ;12 cartes/36 arrivées, corpus3456/51840 champs exacts, dix grands bornés arrivés avec100 valeurs natives exactes avant/après. [Retrait et validation](test/benchmarks/reports/cbs-ees-removal-20261009/README.md). Les huit grands exacts historiquement refusés restent ouverts. Prochaine action : caractériser les caches et les minima de paires sous exact/borné avant toute simplification supplémentaire, avec gardes individuelles de coûts/travail/admissions/PMR et anciens essais négatifs conservés. Aucun ticket clos ; progrès universel, CPU, mémoire totale, Ground hors corpus, GPU et autres plateformes restent non qualifiés.
   [Cinq catégories et limites](test/benchmarks/reports/cbs-lazy-support-selection-20261009/README.md). Limites :970613 contrôles sur un cas borné,coût/PMR
   parfois augmentés ;catalogue fini,pas toutes routes ni durée continue.
   Ground/capacités mixtes hors corpus,mémoire transversale,GPU et architecture

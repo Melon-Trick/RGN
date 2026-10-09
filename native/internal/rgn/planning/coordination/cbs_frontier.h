@@ -18,7 +18,7 @@ template <class Node,
           class Greater,
           class KeyLess,
           class Open = CbsBinaryHeapOpen<Node, Greater>>
-    requires(CbsOpenQueue<Open, Node> || CbsObservedOpenQueue<Open, Node>)
+    requires CbsOpenQueue<Open, Node>
 class CbsFrontier final {
 public:
     CbsFrontier(std::size_t maximum,
@@ -80,22 +80,6 @@ public:
         requires CbsOpenQueue<Open, Node>
     {
         open_.push(std::move(node));
-    }
-    template <class Observation>
-    void push(Node node, Observation observation)
-        requires CbsObservedOpenQueue<Open, Node>
-    {
-        open_.push(std::move(node), observation);
-    }
-    auto selectedObservation() const
-        requires CbsObservedOpenQueue<Open, Node>
-    {
-        return open_.selectedObservation();
-    }
-    void finishExpansion()
-        requires CbsObservedOpenQueue<Open, Node>
-    {
-        open_.finishExpansion();
     }
     Node pop() {
         return open_.pop();

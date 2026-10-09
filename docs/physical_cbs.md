@@ -49,37 +49,14 @@ passe ; les créneaux interdits restent donc pris en compte. Toutes les arêtes
 inspectées gardent leur charge et leur annulation. Aucun pool ni queue ajouté.
 [Régression, oracles et limites](../test/benchmarks/reports/cbs-closed-departure-20261009/README.md).
 
-La suite du chantier se traite dans cet ordre :
-
-1. Évaluer un signal de progression des partitions séparé du comptage exact
-   des conflits, sous contrat de guidage injecté. Le [profil actuel](../test/benchmarks/reports/cbs-ees-phase-profile-20261009/README.md)
-   conserve50 métriques :FOCAL seul sur les retours EES observés ;les états
-   sans enfant ne pèsent qu’environ1% sur les trois refus. Aucun nouveau
-   solve ni gain garanti par cette observation. La [priorité retenue](../test/benchmarks/reports/cbs-retained-conflict-priority-rejected-20261009/README.md)
-   est rejetée :nouvelle régression sur gabarits. Le retrait des appels
-   de sélection sans amélioration possible est également [refusé](../test/benchmarks/reports/cbs-dominated-selection-rejected-20261009/README.md) :
-   28 hausses de travail ;production restaurée, variations de classement
-   gardées. Les [effets des caches sont attribués](../test/benchmarks/reports/cbs-cache-effects-20261009/README.md) :
-   mêmes partitions, mais misses déplacés vers les bornes ; −32 contrôles de
-   sélection puis +34 en bornes sur le premier refus. Les préparations
-   d’enrichissement sans sonde accessible sont [corrigées](../test/benchmarks/reports/cbs-contact-band-guard-20261009/README.md) :
-   kernel partagé, résultats conservés, quatre catégories vérifiées ; vingt
-   grands replays donnent encore borné10/10 et EES7/10. Conserver le comptage
-   complet EES et l’échauffement certifié utile.
-   Réemployer les primitives communes sous contrat, garder les quotas/refus.
-2. Étendre la comparaison aux grands catalogues historiques avant sélection ou
-   retrait en production ; mesurer travail, mémoire et temps contrôlé. Ne pas
-   activer les prototypes privés simplement parce qu'une scène devient verte.
-
-Les cinq [ablations relatif/EES](../test/benchmarks/reports/cbs-relative-ablations-20261009/README.md)
-ne débloquent pas les trois retours24 EES ; le repli du modèle n'est pas observé
-sur le retour transformé refusé. Le retrait du matching échoue à une garde de
-conservation des ressources. Les helpers restent donc composés et les anciens
-contre-exemples du différé restent exigés pour tout nouvel essai.
-Le [profil des bornes EES](../test/benchmarks/reports/cbs-ees-bound-profile-20261009/README.md)
-mesure seulement0,97/2,16/1,66% du quota sur les états en file des trois refus.
-La différence de parcours et les charges hors préparation restent à attribuer ;
-aucune nouvelle préparation différée intégrée.
+La suite porte sur l’admission et le dimensionnement des caches, puis les
+minima de paires et raffinements, sous exact/borné. Les consultations alimentent
+des certificats : les supprimer peut déplacer des misses vers les bornes et
+augmenter le travail individuel. Conserver les anciens contre-exemples,
+l’échauffement utile, les quotas, les optima et les mesures de PMR.
+[Diagnostic des caches](../test/benchmarks/reports/cbs-cache-effects-20261009/README.md).
+EES est retiré sur demande ; les études et refus historiques restent dans leurs
+rapports. Aucun retour EES refusé n’est reclassé en réussite.
 
 La frontière du problème reste explicite : `noPath` signifie épuisement du
 domaine admis, pas impossibilité dans le monde. Une interruption ou un quota
@@ -216,32 +193,15 @@ recovery.cbs(NavigationReservationCbsSettings{}
 
 ## Utilisation Java et C
 
-Depuis ABI 1.123, `estimatedArrival` ajoute un guidage EES natif indépendant,
-inspiré du [papier EECBS](https://doi.org/10.1609/aaai.v35i14.17466).
-Il conserve le catalogue fini, le bas niveau exact, les partitions et le moteur
-RGN. Il ne constitue pas le solver EECBS complet et n'utilise aucune bibliothèque
-EECBS. Une seule collection PMR possède les nœuds ouverts : CLEANUP sélectionne
-le plancher admissible, OPEN l'estimation apprise et FOCAL le nombre de conflits
-dans le plafond estimé. FOCAL puis OPEN ne sont choisis que si leur coût réel
-respecte le facteur multiplié par le plancher global ; sinon CLEANUP est choisi.
-
-L'observation compte toutes les paires conflictuelles, en utilisant l'oracle et
-le budget communs avant l'insertion. Elle n'ajoute aucune collision gratuite.
-Les erreurs moyennes de coût/distance sont propres à la requête et mises à jour
-après une expansion terminée, depuis le meilleur enfant effectivement inséré.
-Les scores déjà insérés restent figés. Sans observation informative, le guidage
-reprend le plancher ; un débordement d'estimation sature. Un sélecteur privé sans
-capacité d'évaluation complète refuse ce mode avec `invalidRequest`.
-
-Les garanties et limites du catalogue borné ci-dessus s'appliquent également.
-Au facteur un, EES conserve l'objectif exact mais peut choisir un autre ordre
-et consommer davantage de travail. Il ne remplace pas le réglage exact par défaut.
-Son retrait coûte O(nœuds ouverts) et son stockage O(nœuds ouverts). Aucune
-amélioration systématique de mémoire, de travail ou de temps n'est promise.
-Les identités sont `estimatedArrival` en C++, `ESTIMATED_ARRIVAL` en Java,
-`RGN_RESERVATION_CBS_SEARCH_ESTIMATED_ARRIVAL` en C et `estimated_arrival` dans
-les documents/rapports Studio. Taille de structure et anciens préfixes restent
-inchangés ; Java exige désormais le runtime ABI 1.123.
+ABI1.124 retire EES du catalogue : exact0 et boundedArrival1 restent stables.
+L’identité numérique2 et la clé Studio `estimated_arrival` sont désormais
+refusées explicitement ; elles ne sont ni réutilisées ni converties en borné.
+Les tailles de structures et préfixes historiques conservent leur contrat.
+Java exige le runtime1.124 et ne propose plus cette constante. Le modèle appris,
+les observations complètes et les hooks d’expansion spécifiques sont supprimés.
+Les mécanismes communs Open, admission, domaines et rétention restent sous
+leurs contrats ; les oracles de sélection payés conservent leur ordre.
+[Retrait et périmètre](../test/benchmarks/reports/cbs-ees-removal-20261009/README.md).
 
 Java transporte les paramètres et les prévisions ; aucun algorithme CBS n'y est
 réimplémenté :
@@ -284,7 +244,7 @@ Une queue partielle entre les préfixes est refusée avant lecture.
 
 Le sélecteur de recherche et le facteur consomment le catalogue natif de capacités.
 La scène, son snapshot et le rapport conservent `reservations.cbs.search_algorithm`
-(`exact`, `bounded_arrival` ou `estimated_arrival`) et `maximum_objective_factor`. Les anciens documents
+(`exact` ou `bounded_arrival`) et `maximum_objective_factor`. Les anciens documents
 sans ces champs reprennent exact/un ; une famille inconnue ou un facteur invalide
 est refusé. Le facteur de la famille exacte est fixé à un dans le panneau.
 

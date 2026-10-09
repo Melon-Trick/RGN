@@ -1,0 +1,662 @@
+[
+  {
+    "domain": "ground",
+    "summary": [
+      {
+        "name": "warehouse-chicanes-lpa-field-outbound",
+        "source_sha256": "dee6a7ea41603cf6f5b95faf5134d639715650ba57a4978cc38ed6147b668016",
+        "passed": true,
+        "returncode": 3,
+        "navigation": "succeeded",
+        "arrived": 3,
+        "cold": 3,
+        "warm": 6,
+        "costs": [
+          21.216667721047997,
+          20.916667705401778,
+          20.61666768975556,
+          21.833334419876337,
+          21.533334404230118,
+          21.2333343885839,
+          22.18333443813026,
+          21.88333442248404,
+          21.58333440683782
+        ],
+        "formation_ms": 259.1237,
+        "retained_memory": {
+          "bounded": true,
+          "maximum_bytes": 134217728,
+          "used_bytes": 51520
+        },
+        "catalog": {
+          "admitted_nodes": 8,
+          "arrival_seconds": 71.00000370293856,
+          "conflicts": 189,
+          "expansions": 133493,
+          "fine_queries": 12,
+          "preparation_bytes": 1041196,
+          "prepared_routes": 12,
+          "search_bytes": 3091243,
+          "selected_routes": [
+            1,
+            1,
+            0
+          ],
+          "status": 0
+        },
+        "safety_passed": true,
+        "errors": [],
+        "minimum_swept_clearance_m": 0.10705800245742092,
+        "closest_pair": {
+          "agents": [
+            0,
+            1
+          ],
+          "step": 1199,
+          "fraction": 0.9694142166525495
+        }
+      },
+      {
+        "name": "warehouse-chicanes-lpa-field-return",
+        "source_sha256": "dee6a7ea41603cf6f5b95faf5134d639715650ba57a4978cc38ed6147b668016",
+        "passed": true,
+        "returncode": 3,
+        "navigation": "succeeded",
+        "arrived": 3,
+        "cold": 3,
+        "warm": 6,
+        "costs": [
+          23.200001157820225,
+          22.733334466814995,
+          22.68333446420729,
+          22.8000011369586,
+          22.466667786240578,
+          22.36666778102517,
+          22.550001123920083,
+          22.116667767986655,
+          22.01666776277125
+        ],
+        "formation_ms": 304.3414,
+        "retained_memory": {
+          "bounded": true,
+          "maximum_bytes": 134217728,
+          "used_bytes": 51520
+        },
+        "catalog": {
+          "admitted_nodes": 4,
+          "arrival_seconds": 65.83333676680923,
+          "conflicts": 594,
+          "expansions": 209684,
+          "fine_queries": 12,
+          "preparation_bytes": 1034784,
+          "prepared_routes": 12,
+          "search_bytes": 3003502,
+          "selected_routes": [
+            0,
+            3,
+            1
+          ],
+          "status": 0
+        },
+        "safety_passed": true,
+        "errors": [],
+        "minimum_swept_clearance_m": 0.2700714402068566,
+        "closest_pair": {
+          "agents": [
+            1,
+            2
+          ],
+          "step": 19,
+          "fraction": 0.9680586128942757
+        }
+      },
+      {
+        "name": "warehouse-chicanes-dstar-field-outbound",
+        "source_sha256": "dee6a7ea41603cf6f5b95faf5134d639715650ba57a4978cc38ed6147b668016",
+        "passed": true,
+        "returncode": 3,
+        "navigation": "succeeded",
+        "arrived": 3,
+        "cold": 3,
+        "warm": 6,
+        "costs": [
+          21.216667721047997,
+          20.916667705401778,
+          20.61666768975556,
+          21.833334419876337,
+          21.533334404230118,
+          21.2333343885839,
+          22.18333443813026,
+          21.88333442248404,
+          21.58333440683782
+        ],
+        "formation_ms": 260.95550000000003,
+        "retained_memory": {
+          "bounded": true,
+          "maximum_bytes": 134217728,
+          "used_bytes": 51520
+        },
+        "catalog": {
+          "admitted_nodes": 8,
+          "arrival_seconds": 71.00000370293856,
+          "conflicts": 189,
+          "expansions": 133493,
+          "fine_queries": 12,
+          "preparation_bytes": 1041196,
+          "prepared_routes": 12,
+          "search_bytes": 3091243,
+          "selected_routes": [
+            1,
+            1,
+            0
+          ],
+          "status": 0
+        },
+        "safety_passed": true,
+        "errors": [],
+        "minimum_swept_clearance_m": 0.10705800245742092,
+        "closest_pair": {
+          "agents": [
+            0,
+            1
+          ],
+          "step": 1199,
+          "fraction": 0.9694142166525495
+        }
+      },
+      {
+        "name": "warehouse-chicanes-dstar-field-return",
+        "source_sha256": "dee6a7ea41603cf6f5b95faf5134d639715650ba57a4978cc38ed6147b668016",
+        "passed": true,
+        "returncode": 3,
+        "navigation": "succeeded",
+        "arrived": 3,
+        "cold": 3,
+        "warm": 6,
+        "costs": [
+          23.200001157820225,
+          22.733334466814995,
+          22.68333446420729,
+          22.8000011369586,
+          22.466667786240578,
+          22.36666778102517,
+          22.550001123920083,
+          22.116667767986655,
+          22.01666776277125
+        ],
+        "formation_ms": 309.2722,
+        "retained_memory": {
+          "bounded": true,
+          "maximum_bytes": 134217728,
+          "used_bytes": 51520
+        },
+        "catalog": {
+          "admitted_nodes": 4,
+          "arrival_seconds": 65.83333676680923,
+          "conflicts": 594,
+          "expansions": 209684,
+          "fine_queries": 12,
+          "preparation_bytes": 1034784,
+          "prepared_routes": 12,
+          "search_bytes": 3003502,
+          "selected_routes": [
+            0,
+            3,
+            1
+          ],
+          "status": 0
+        },
+        "safety_passed": true,
+        "errors": [],
+        "minimum_swept_clearance_m": 0.2700714402068566,
+        "closest_pair": {
+          "agents": [
+            1,
+            2
+          ],
+          "step": 19,
+          "fraction": 0.9680586128942757
+        }
+      },
+      {
+        "name": "canyon-ledge-lpa-field-outbound",
+        "source_sha256": "4ad57de5b47127a16628cd3825685ae74fac56df26a41b5a0b13ce15cee4ecc8",
+        "passed": true,
+        "returncode": 3,
+        "navigation": "succeeded",
+        "arrived": 3,
+        "cold": 3,
+        "warm": 6,
+        "costs": [
+          21.71666774712503,
+          21.43333439901471,
+          21.133334383368492,
+          22.100001100450754,
+          21.800001084804535,
+          21.516667736694217,
+          22.400001116096973,
+          22.116667767986655,
+          21.816667752340436
+        ],
+        "formation_ms": 367.4208,
+        "retained_memory": {
+          "bounded": true,
+          "maximum_bytes": 134217728,
+          "used_bytes": 18744
+        },
+        "catalog": {
+          "admitted_nodes": 9,
+          "arrival_seconds": 65.05000339262187,
+          "conflicts": 415,
+          "expansions": 165859,
+          "fine_queries": 12,
+          "preparation_bytes": 531200,
+          "prepared_routes": 6,
+          "search_bytes": 1743314,
+          "selected_routes": [
+            1,
+            1,
+            0
+          ],
+          "status": 0
+        },
+        "safety_passed": true,
+        "errors": [],
+        "minimum_swept_clearance_m": 0.1223624682417741,
+        "closest_pair": {
+          "agents": [
+            1,
+            2
+          ],
+          "step": 43,
+          "fraction": 0.7530409829153387
+        }
+      },
+      {
+        "name": "canyon-ledge-lpa-field-return",
+        "source_sha256": "4ad57de5b47127a16628cd3825685ae74fac56df26a41b5a0b13ce15cee4ecc8",
+        "passed": true,
+        "returncode": 3,
+        "navigation": "succeeded",
+        "arrived": 3,
+        "cold": 3,
+        "warm": 6,
+        "costs": [
+          22.01666776277125,
+          21.766667749732733,
+          21.500001069158316,
+          21.666667744517326,
+          21.41666773147881,
+          21.166667718440294,
+          21.366667728871107,
+          21.11666771583259,
+          20.850001035258174
+        ],
+        "formation_ms": 339.9587,
+        "retained_memory": {
+          "bounded": true,
+          "maximum_bytes": 134217728,
+          "used_bytes": 0
+        },
+        "catalog": {
+          "admitted_nodes": 9,
+          "arrival_seconds": 66.01667010970414,
+          "conflicts": 55,
+          "expansions": 75344,
+          "fine_queries": 12,
+          "preparation_bytes": 532480,
+          "prepared_routes": 6,
+          "search_bytes": 1737534,
+          "selected_routes": [
+            1,
+            1,
+            1
+          ],
+          "status": 0
+        },
+        "safety_passed": true,
+        "errors": [],
+        "minimum_swept_clearance_m": 0.11126590528357772,
+        "closest_pair": {
+          "agents": [
+            1,
+            2
+          ],
+          "step": 952,
+          "fraction": 1.0
+        }
+      },
+      {
+        "name": "canyon-ledge-dstar-field-outbound",
+        "source_sha256": "4ad57de5b47127a16628cd3825685ae74fac56df26a41b5a0b13ce15cee4ecc8",
+        "passed": true,
+        "returncode": 3,
+        "navigation": "succeeded",
+        "arrived": 3,
+        "cold": 3,
+        "warm": 6,
+        "costs": [
+          21.71666774712503,
+          21.43333439901471,
+          21.133334383368492,
+          22.100001100450754,
+          21.800001084804535,
+          21.516667736694217,
+          22.400001116096973,
+          22.116667767986655,
+          21.816667752340436
+        ],
+        "formation_ms": 363.41,
+        "retained_memory": {
+          "bounded": true,
+          "maximum_bytes": 134217728,
+          "used_bytes": 18744
+        },
+        "catalog": {
+          "admitted_nodes": 9,
+          "arrival_seconds": 65.05000339262187,
+          "conflicts": 415,
+          "expansions": 165859,
+          "fine_queries": 12,
+          "preparation_bytes": 531200,
+          "prepared_routes": 6,
+          "search_bytes": 1743314,
+          "selected_routes": [
+            1,
+            1,
+            0
+          ],
+          "status": 0
+        },
+        "safety_passed": true,
+        "errors": [],
+        "minimum_swept_clearance_m": 0.1223624682417741,
+        "closest_pair": {
+          "agents": [
+            1,
+            2
+          ],
+          "step": 43,
+          "fraction": 0.7530409829153387
+        }
+      },
+      {
+        "name": "canyon-ledge-dstar-field-return",
+        "source_sha256": "4ad57de5b47127a16628cd3825685ae74fac56df26a41b5a0b13ce15cee4ecc8",
+        "passed": true,
+        "returncode": 3,
+        "navigation": "succeeded",
+        "arrived": 3,
+        "cold": 3,
+        "warm": 6,
+        "costs": [
+          22.01666776277125,
+          21.766667749732733,
+          21.500001069158316,
+          21.666667744517326,
+          21.41666773147881,
+          21.166667718440294,
+          21.366667728871107,
+          21.11666771583259,
+          20.850001035258174
+        ],
+        "formation_ms": 331.8295,
+        "retained_memory": {
+          "bounded": true,
+          "maximum_bytes": 134217728,
+          "used_bytes": 0
+        },
+        "catalog": {
+          "admitted_nodes": 9,
+          "arrival_seconds": 66.01667010970414,
+          "conflicts": 55,
+          "expansions": 75344,
+          "fine_queries": 12,
+          "preparation_bytes": 532480,
+          "prepared_routes": 6,
+          "search_bytes": 1737534,
+          "selected_routes": [
+            1,
+            1,
+            1
+          ],
+          "status": 0
+        },
+        "safety_passed": true,
+        "errors": [],
+        "minimum_swept_clearance_m": 0.11126590528357772,
+        "closest_pair": {
+          "agents": [
+            1,
+            2
+          ],
+          "step": 952,
+          "fraction": 1.0
+        }
+      }
+    ],
+    "source_folder": "build\\Windows\\editor\\tools\\editor\\cbs-bounded-maps-ground\\run-13f3cmqt"
+  },
+  {
+    "domain": "volume",
+    "summary": [
+      {
+        "name": "flight-offset-rings-ordinary-outbound",
+        "source_sha256": "e659369e02cf85a66d1d56ae203420b4176e2c1517e3b30b90bc86e0e3e1fdb3",
+        "passed": true,
+        "returncode": 3,
+        "navigation": "succeeded",
+        "arrived": 3,
+        "cold": 0,
+        "warm": 0,
+        "costs": [
+          17.466667525470257,
+          16.983334166929126,
+          16.516667475923896,
+          18.100000891834497,
+          17.600000865757465,
+          17.06666750460863,
+          18.733334258198738,
+          18.216667564585805,
+          17.716667538508773
+        ],
+        "formation_ms": 14073.0292,
+        "retained_memory": {
+          "bounded": true,
+          "maximum_bytes": 134217728,
+          "used_bytes": 0
+        },
+        "catalog": {
+          "admitted_nodes": 14,
+          "arrival_seconds": 51.13333600014448,
+          "conflicts": 881,
+          "expansions": 300073,
+          "fine_queries": 12,
+          "preparation_bytes": 1430648,
+          "prepared_routes": 12,
+          "search_bytes": 2378991,
+          "selected_routes": [
+            0,
+            3,
+            1
+          ],
+          "status": 0
+        },
+        "safety_passed": true,
+        "errors": [],
+        "minimum_swept_clearance_m": 0.722025823122602,
+        "closest_pair": {
+          "agents": [
+            1,
+            2
+          ],
+          "step": 975,
+          "fraction": 1.0
+        }
+      },
+      {
+        "name": "flight-offset-rings-ordinary-return",
+        "source_sha256": "e659369e02cf85a66d1d56ae203420b4176e2c1517e3b30b90bc86e0e3e1fdb3",
+        "passed": true,
+        "returncode": 3,
+        "navigation": "succeeded",
+        "arrived": 3,
+        "cold": 0,
+        "warm": 0,
+        "costs": [
+          18.516667580232024,
+          18.033334221690893,
+          17.53333419561386,
+          18.016667554154992,
+          17.51666752807796,
+          17.016667502000928,
+          17.50000086054206,
+          17.03333416953683,
+          16.533334143459797
+        ],
+        "formation_ms": 13714.7443,
+        "retained_memory": {
+          "bounded": true,
+          "maximum_bytes": 134217728,
+          "used_bytes": 0
+        },
+        "catalog": {
+          "admitted_nodes": 1,
+          "arrival_seconds": 49.55000258423388,
+          "conflicts": 0,
+          "expansions": 52713,
+          "fine_queries": 12,
+          "preparation_bytes": 1429944,
+          "prepared_routes": 12,
+          "search_bytes": 2268368,
+          "selected_routes": [
+            0,
+            0,
+            0
+          ],
+          "status": 0
+        },
+        "safety_passed": true,
+        "errors": [],
+        "minimum_swept_clearance_m": 0.8158033815524437,
+        "closest_pair": {
+          "agents": [
+            1,
+            2
+          ],
+          "step": 695,
+          "fraction": 1.0
+        }
+      },
+      {
+        "name": "flight-shaft-ordinary-outbound",
+        "source_sha256": "2ff5b5ea3feebcfe6ae00f45ae7df5df6a32e00689cc9e8d436aef25838bc1b3",
+        "passed": true,
+        "returncode": 3,
+        "navigation": "succeeded",
+        "arrived": 3,
+        "cold": 0,
+        "warm": 0,
+        "costs": [
+          14.350000696256757,
+          13.850000670179725,
+          13.350000644102693,
+          14.616667376831174,
+          14.133334018290043,
+          13.650000659748912,
+          16.950000831857324,
+          16.41666747070849,
+          15.900000777095556
+        ],
+        "formation_ms": 5345.0922,
+        "retained_memory": {
+          "bounded": true,
+          "maximum_bytes": 134217728,
+          "used_bytes": 0
+        },
+        "catalog": {
+          "admitted_nodes": 9,
+          "arrival_seconds": 43.35000226087868,
+          "conflicts": 280,
+          "expansions": 126368,
+          "fine_queries": 12,
+          "preparation_bytes": 1312344,
+          "prepared_routes": 12,
+          "search_bytes": 2108682,
+          "selected_routes": [
+            0,
+            2,
+            1
+          ],
+          "status": 0
+        },
+        "safety_passed": true,
+        "errors": [],
+        "minimum_swept_clearance_m": 0.7669175462058211,
+        "closest_pair": {
+          "agents": [
+            0,
+            1
+          ],
+          "step": 141,
+          "fraction": 0.8661408419816498
+        }
+      },
+      {
+        "name": "flight-shaft-ordinary-return",
+        "source_sha256": "2ff5b5ea3feebcfe6ae00f45ae7df5df6a32e00689cc9e8d436aef25838bc1b3",
+        "passed": true,
+        "returncode": 3,
+        "navigation": "succeeded",
+        "arrived": 3,
+        "cold": 0,
+        "warm": 0,
+        "costs": [
+          16.233334127813578,
+          15.666667431592941,
+          15.65000076405704,
+          15.48333408869803,
+          14.916667392477393,
+          15.300000745803118,
+          14.533334039151669,
+          14.150000685825944,
+          14.533334039151669
+        ],
+        "formation_ms": 32241.1975,
+        "retained_memory": {
+          "bounded": true,
+          "maximum_bytes": 134217728,
+          "used_bytes": 0
+        },
+        "catalog": {
+          "admitted_nodes": 1,
+          "arrival_seconds": 42.0500021930784,
+          "conflicts": 0,
+          "expansions": 42053,
+          "fine_queries": 12,
+          "preparation_bytes": 1294728,
+          "prepared_routes": 12,
+          "search_bytes": 2000578,
+          "selected_routes": [
+            2,
+            0,
+            3
+          ],
+          "status": 0
+        },
+        "safety_passed": true,
+        "errors": [],
+        "minimum_swept_clearance_m": 0.8492486748652734,
+        "closest_pair": {
+          "agents": [
+            0,
+            1
+          ],
+          "step": 874,
+          "fraction": 1.0
+        }
+      }
+    ],
+    "source_folder": "build\\Windows\\editor\\tools\\editor\\cbs-bounded-maps-volume\\run-qbdebev9"
+  }
+]

@@ -85,7 +85,7 @@ enum {
     RGN_PRODUCT_VERSION_MINOR = 2,
     RGN_PRODUCT_VERSION_PATCH = 0,
     RGN_NATIVE_ABI_VERSION_MAJOR = 1,
-    RGN_NATIVE_ABI_VERSION_MINOR = 123,
+    RGN_NATIVE_ABI_VERSION_MINOR = 124,
     RGN_NATIVE_ABI_VERSION_PATCH = 0,
     RGN_NATIVE_API_VERSION_MAJOR = RGN_NATIVE_ABI_VERSION_MAJOR,
     RGN_NATIVE_API_VERSION_MINOR = RGN_NATIVE_ABI_VERSION_MINOR,
@@ -4994,9 +4994,8 @@ typedef struct RgnExecutionControl {
 
 typedef enum RgnReservationCbsSearchAlgorithm {
     RGN_RESERVATION_CBS_SEARCH_EXACT = 0,
-    RGN_RESERVATION_CBS_SEARCH_BOUNDED_ARRIVAL = 1,
-    /** ABI 1.123: native EES guidance, same finite physical objective and factor. */
-    RGN_RESERVATION_CBS_SEARCH_ESTIMATED_ARRIVAL = 2
+    /* ABI 1.124: identity 2 is retired, rejected and must never be reused. */
+    RGN_RESERVATION_CBS_SEARCH_BOUNDED_ARRIVAL = 1
 } RgnReservationCbsSearchAlgorithm;
 typedef struct RgnReservationCbsSettings {
     uint32_t struct_size, struct_version;

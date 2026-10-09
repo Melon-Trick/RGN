@@ -353,12 +353,6 @@ if(Python3_Interpreter_FOUND)
           "${variation}")
       set_tests_properties(rgn.editor-cbs-arrival-${variation}
           PROPERTIES LABELS "editor;navigation;coordination;regression" TIMEOUT 120 RUN_SERIAL TRUE)
-      add_test(NAME rgn.editor-cbs-ees-arrival-${variation} COMMAND "${Python3_EXECUTABLE}"
-          "${CMAKE_CURRENT_SOURCE_DIR}/tests/cbs_conflict_arrivals.py"
-          "$<TARGET_FILE:rgn.editor-report>" "${CMAKE_CURRENT_BINARY_DIR}/cbs-ees-arrivals"
-          "${variation}" --cbs-search estimated_arrival --validate-budget-refusal)
-      set_tests_properties(rgn.editor-cbs-ees-arrival-${variation}
-          PROPERTIES LABELS "editor;navigation;coordination;regression" TIMEOUT 120 RUN_SERIAL TRUE)
     endforeach()
     if(RGN_NATIVE_ENABLE_VULKAN)
       add_test(NAME rgn.editor-coordination-variants-gpu COMMAND "${Python3_EXECUTABLE}"
@@ -626,19 +620,19 @@ if(Python3_Interpreter_FOUND)
     # Volume's bounded native replay needs an isolated worker; concurrent formation
     # replay can exhaust its wall deadline without changing simulation feasibility.
     set_tests_properties(rgn.editor-coordination-maps-volume PROPERTIES RUN_SERIAL TRUE)
-    add_test(NAME rgn.editor-cbs-ees-maps-ground COMMAND "${Python3_EXECUTABLE}"
+    add_test(NAME rgn.editor-cbs-bounded-maps-ground COMMAND "${Python3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/coordination_maps.py"
         "$<TARGET_FILE:rgn.editor-report>" "${CMAKE_CURRENT_SOURCE_DIR}/examples/campaign"
-        "${CMAKE_CURRENT_BINARY_DIR}/cbs-ees-maps-ground"
+        "${CMAKE_CURRENT_BINARY_DIR}/cbs-bounded-maps-ground"
         --case warehouse-chicanes --case canyon-ledge
-        --cbs-search estimated_arrival --objective-factor 1.25)
-    add_test(NAME rgn.editor-cbs-ees-maps-volume COMMAND "${Python3_EXECUTABLE}"
+        --cbs-search bounded_arrival --objective-factor 1.25)
+    add_test(NAME rgn.editor-cbs-bounded-maps-volume COMMAND "${Python3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/coordination_maps.py"
         "$<TARGET_FILE:rgn.editor-report>" "${CMAKE_CURRENT_SOURCE_DIR}/examples/campaign"
-        "${CMAKE_CURRENT_BINARY_DIR}/cbs-ees-maps-volume"
+        "${CMAKE_CURRENT_BINARY_DIR}/cbs-bounded-maps-volume"
         --ordinary-volume --case flight-offset-rings --case flight-shaft
-        --cbs-search estimated_arrival --objective-factor 1.25)
-    set_tests_properties(rgn.editor-cbs-ees-maps-ground rgn.editor-cbs-ees-maps-volume PROPERTIES
+        --cbs-search bounded_arrival --objective-factor 1.25)
+    set_tests_properties(rgn.editor-cbs-bounded-maps-ground rgn.editor-cbs-bounded-maps-volume PROPERTIES
         LABELS "editor;navigation;reservations;regression" TIMEOUT 240 RUN_SERIAL TRUE)
     set_tests_properties(rgn.editor-coordination-map-contracts PROPERTIES
         LABELS "editor;contracts" TIMEOUT 30)
@@ -702,9 +696,6 @@ rgn_enable_clang_tidy(rgn.editor-cbs-bounded-tests)
 add_test(NAME rgn.editor-cbs-bounded COMMAND rgn.editor-cbs-bounded-tests
     "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/imported-plane.json" "${CMAKE_CURRENT_BINARY_DIR}/cbs-bounded-tests")
 set_tests_properties(rgn.editor-cbs-bounded PROPERTIES LABELS "editor;navigation;regression" TIMEOUT 120)
-add_test(NAME rgn.editor-cbs-ees COMMAND rgn.editor-cbs-bounded-tests
-    "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/imported-plane.json" "${CMAKE_CURRENT_BINARY_DIR}/cbs-ees-tests" ees)
-set_tests_properties(rgn.editor-cbs-ees PROPERTIES LABELS "editor;navigation;regression" TIMEOUT 120)
 
 # Compile every Studio consumer after internal contract/package migrations.
 get_property(rgn_editor_owned_targets DIRECTORY PROPERTY BUILDSYSTEM_TARGETS)

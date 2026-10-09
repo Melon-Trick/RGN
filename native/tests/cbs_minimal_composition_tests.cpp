@@ -45,7 +45,6 @@
 #include <random>
 #include <span>
 #include <stdexcept>
-#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -309,7 +308,7 @@ void row(std::ostream* output,
     *output << '\n';
 }
 template <std::size_t Routes>
-std::size_t corpus(std::ostream* output, bool estimated) {
+std::size_t corpus(std::ostream* output) {
     auto table = std::make_shared<NavigationReservations>(
         NavigationReservationSettings{}.agents(8).points(4096).delayStep(.5).delaySteps(4));
     require(table->advance(1, 0) == ReservationStatus::success, "fixture clock");
@@ -330,9 +329,7 @@ std::size_t corpus(std::ostream* output, bool estimated) {
                                     .expansions(1000000)
                                     .bytes(std::size_t{64} * 1024 * 1024)
                                     .factor(factor);
-                if (estimated)
-                    settings.search(NavigationReservationCbsSearchAlgorithm::estimatedArrival);
-                else if (factor > 1)
+                if (factor > 1)
                     settings.search(NavigationReservationCbsSearchAlgorithm::boundedArrival);
                 const auto minimal = solve(inputs, settings, clock, MinimalComposition{});
                 const auto optimized =
@@ -359,9 +356,9 @@ std::size_t corpus(std::ostream* output, bool estimated) {
 
 int main(int argc, char** argv) {
     try {
+        require(argc <= 2 && (argc == 1 || argv[1][0] != '-'), "expected optional CSV output path");
         std::ofstream output;
-        const bool estimated = argc > 1 && std::string_view(argv[argc - 1]) == "--ees";
-        const bool write = argc > 1 && std::string_view(argv[1]) != "--ees";
+        const bool write = argc > 1;
         if (write) {
             output.open(argv[1]);
             require(output.good(), "cannot open comparison receipt");
@@ -371,11 +368,9 @@ int main(int argc, char** argv) {
                    "optimized_nodes,optimized_peak\n";
         }
         auto* rows = write ? &output : nullptr;
-        const auto cases =
-            corpus<1>(rows, estimated) + corpus<2>(rows, estimated) + corpus<4>(rows, estimated);
+        const auto cases = corpus<1>(rows) + corpus<2>(rows) + corpus<4>(rows);
         require(!rows || output.good(), "comparison receipt write failed");
-        std::cout << "minimal_composition_pairs=" << cases
-                  << " guidance=" << (estimated ? "ees" : "configured")
+        std::cout << "minimal_composition_pairs=" << cases << " guidance=configured"
                   << " oracle=passed physical_safety=passed"
                      " refusals=24 shared_leases=released\n";
     } catch (const std::exception& error) {

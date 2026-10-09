@@ -1,0 +1,11 @@
+{
+  "passed": true,
+  "reference_sha": "269d7c3c0db8fc36c3112ca6813b517a0ee78e0c",
+  "reference_csv_sha256": "a1fd8cb08c653af3cc221b4a349682beb888aa4771b8612b5de06b3a46f18eaf",
+  "candidate_csv_sha256": "a1fd8cb08c653af3cc221b4a349682beb888aa4771b8612b5de06b3a46f18eaf",
+  "binary_sha256": "274703f93effec6700110c2a41f56afc20a47fbe2c9092004050ef1a2096810b",
+  "rows": 3456,
+  "checked": 51840,
+  "all_fields_exact": true,
+  "CPU_qualification": false
+}

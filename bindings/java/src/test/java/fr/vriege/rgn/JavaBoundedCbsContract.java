@@ -96,13 +96,20 @@ final class JavaBoundedCbsContract {
     }
 
     static void verify(Reservations table, List<PreparedReservationCatalog> catalogs, ReservationRecoveryConfig exact) {
+        for (int retired : new int[] {2, -1, Integer.MAX_VALUE}) {
+            boolean rejected = false;
+            try {
+                ReservationCbsSearchAlgorithm.fromNative(retired);
+            } catch (IllegalArgumentException expected) {
+                rejected = true;
+            }
+            require(rejected, "unsupported CBS identity rejected");
+        }
         var before = table.info();
         var reference = table.previewCatalog(catalogs, exact);
         require(reference.recovery().status() == PathResultStatus.SUCCESS, "bounded CBS requires a feasible oracle");
         double optimum = reference.metrics().totalArrivalSeconds();
-        for (var algorithm : new ReservationCbsSearchAlgorithm[] {
-            ReservationCbsSearchAlgorithm.BOUNDED_ARRIVAL, ReservationCbsSearchAlgorithm.ESTIMATED_ARRIVAL
-        }) {
+        for (var algorithm : new ReservationCbsSearchAlgorithm[] {ReservationCbsSearchAlgorithm.BOUNDED_ARRIVAL}) {
             for (double factor : new double[] {1., Math.nextUp(1.), 1.01, 1.25, 2.}) {
                 var config = configured(exact, factor, algorithm);
                 var result = table.previewCatalog(catalogs, config);
@@ -123,9 +130,7 @@ final class JavaBoundedCbsContract {
                             "factor one native exact parity");
             }
         }
-        for (var algorithm : new ReservationCbsSearchAlgorithm[] {
-            ReservationCbsSearchAlgorithm.BOUNDED_ARRIVAL, ReservationCbsSearchAlgorithm.ESTIMATED_ARRIVAL
-        }) {
+        for (var algorithm : new ReservationCbsSearchAlgorithm[] {ReservationCbsSearchAlgorithm.BOUNDED_ARRIVAL}) {
             var config = configured(exact, 1.25, algorithm);
             var preview = table.previewCatalog(catalogs, config);
             var published = table.publishCatalog(catalogs, config);
@@ -155,7 +160,7 @@ final class JavaBoundedCbsContract {
         for (double factor : new double[] {0., Math.nextDown(1.), Double.NaN, Double.POSITIVE_INFINITY}) {
             boolean rejected = false;
             try {
-                configured(exact, factor, ReservationCbsSearchAlgorithm.ESTIMATED_ARRIVAL);
+                configured(exact, factor, ReservationCbsSearchAlgorithm.BOUNDED_ARRIVAL);
             } catch (IllegalArgumentException expected) {
                 rejected = true;
             }

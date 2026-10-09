@@ -67,8 +67,7 @@ inline void cancellation() {
 inline void composition() {
     const std::array<Option, 4> options{};
     for (auto algorithm : {NavigationReservationCbsSearchAlgorithm::exact,
-                           NavigationReservationCbsSearchAlgorithm::boundedArrival,
-                           NavigationReservationCbsSearchAlgorithm::estimatedArrival})
+                           NavigationReservationCbsSearchAlgorithm::boundedArrival})
         for (double factor : {1., 1.25, 2.}) {
             auto settings = NavigationReservationCbsSettings{}.search(algorithm).factor(factor);
             const CbsConfiguredConflictSelector owned(settings);
@@ -110,9 +109,6 @@ inline void rankVariations() {
                 const CbsRankedConflictSelector<CbsLargestArrivalPairRank> selector;
                 const auto selected = selector.select(context, options);
                 require(selected == rankedOracle(bits, costs) && context.work == 6);
-                context.work = 0;
-                const auto complete = selector.assess(context, options);
-                require(complete.conflict == selected && context.work == 6);
             }
         } while (std::next_permutation(costs.begin(), costs.end()));
     }

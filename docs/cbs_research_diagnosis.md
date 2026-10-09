@@ -1,34 +1,17 @@
 # CBS : diagnostic et choix des prochaines expériences
 
-État courant du **9 octobre 2026**, PLAN-001 / ARCH-001 : propagation fermée
-corrigée sans scratch ajouté, borné1,25 dix grands arrivés ; EES7/10, trois
-retours24 refusés au million. Cinq probes relatifs/EES restent rejetés : le
-repli du modèle n'explique pas le refus du repère, qui n'en observe aucun ;
-retirer le matching modifie des ressources sur ordre. Aucun helper retiré
-sur ces seules ablations. [Diagnostic et gardes négatives](../test/benchmarks/reports/cbs-relative-ablations-20261009/README.md).
-Le [profil actuel](../test/benchmarks/reports/cbs-ees-bound-profile-20261009/README.md)
-conserve cinq replays exactement :sur les trois refus EES, les bornes en file
-ne pèsent que0,97/2,16/1,66% du quota. Le standard EES retire223 états contre99
-pour le borné arrivant ; leurs coûts de préparation sont proches. La suite
-a mesuré les [phases actuelles](../test/benchmarks/reports/cbs-ees-phase-profile-20261009/README.md) :
-FOCAL seul sur ces quatre retours EES ;les expansions complètes sans enfant
-pèsent0,99/1,13/1,54% des trois refus. Bornes57–58%, conflits12–14%,
-branches16–18%. Les anciens refus du différé restent conservés.
-La [priorité retenue](../test/benchmarks/reports/cbs-retained-conflict-priority-rejected-20261009/README.md)
-est rejetée :quatre retours au quota, dont une nouvelle régression gabarits.
-La [suppression des consultations dominées](../test/benchmarks/reports/cbs-dominated-selection-rejected-20261009/README.md)
-est aussi rejetée :28 hausses individuelles malgré-6908 contrôles agrégés.
-Ces appels peuvent alimenter les caches/certificats suivants. Les4608 variations
-de classement restent en test ;production restaurée,103680 valeurs finales
-exactes. Les [effets des caches sont maintenant attribués](../test/benchmarks/reports/cbs-cache-effects-20261009/README.md) :
-28 hausses reproduites, mêmes partitions ; misses déplacés vers les bornes.
-Cinq replays exacts et huit contrôles indépendants ; le standard EES explore
-87 partitions de routes/136 temporelles, le borné arrivant57/41. La suite
-porte maintenant sur un signal de progression des partitions distinct du
-comptage exact des conflits. Les préparations d’enrichissement sans sonde sont
-[corrigées](../test/benchmarks/reports/cbs-contact-band-guard-20261009/README.md) :
-quatre catégories vérifiées, 20 grands replays, borné10/10 et EES7/10 conservés.
-Ne pas présumer qu’un bool de collision serait une lecture pure.
+État courant du **9 octobre 2026**, PLAN-001 / ARCH-001 : EES retiré sur
+demande après le comparatif7/10 contre borné10/10 aux mêmes quotas. Exact et
+borné restent disponibles, identité2 refusée sans fallback (ABI1.124).
+[Retrait et validation](../test/benchmarks/reports/cbs-ees-removal-20261009/README.md).
+Les profils EES, ablations et trois refus restent des preuves historiques,
+pas des capacités actuelles. Aucun prototype rejeté n’est activé.
+La suite vise les caches/minima de paires sous exact et borné. Les
+[28 contre-exemples](../test/benchmarks/reports/cbs-cache-effects-20261009/README.md)
+montrent des consultations déplacées vers les bornes et des misses remplaçant
+des hits ; les réduire ne garantit pas une économie. Garder les contrôles
+individuels, les optima et les anciens refus du différé. Les enrichissements
+sans sonde accessible restent corrigés dans le kernel commun.
 
 Les mesures de la section suivante datent du **6 octobre 2026**, sources
 consultées ce jour ; sources natives de `bdb0791c`, identiques au lot
@@ -79,7 +62,7 @@ RGN dans ce lot.
 | [WDG, IJCAI2019, §5–6](https://www.ijcai.org/proceedings/2019/0063.pdf) | Dépendances pondérées, composantes, mémorisation et évaluation différée pour amortir les heuristiques coûteuses | Une bonne borne doit économiser plus de travail qu'elle n'en ajoute. Les essais différés et les lectures supplémentaires déjà refusés restent des contre-exemples RGN. |
 | [CBSH2-RTC, dépôt des auteurs](https://github.com/Jiaoyang-Li/CBSH2-RTC) | Priorisation, bypass, bornes CG/DG/WDG, raisonnement de symétrie et partitions disjointes | Référence de composition pour MAPF sur grille ; les rectangles et corridors ne constituent pas des certificats pour nos corps et prévisions génériques. RGN possède déjà des partitions disjointes et des bornes ; il faut mesurer leur coût et leur couverture. |
 | [CCBS+DK, SOCS2024](https://ojs.aaai.org/index.php/SOCS/article/view/31553), [détails des auteurs](https://arxiv.org/pdf/2312.16106) | Bypass de coût égal, bicliques dont les intervalles dangereux contiennent celui du conflit central, puis regroupement de plusieurs agents | Piste structurelle pour éviter de redécouvrir les mêmes conflits. Un contact à un instant ne certifie pas une incompatibilité entre catalogues. Le profil RGN de coût égal n'a trouvé aucun enfant à options modifiées de même coût dans ses préfixes observés ; cela ne prouve pas l'absence universelle de bypass. |
-| [EECBS, AAAI2021](https://arxiv.org/abs/2010.01367), [implémentation des auteurs](https://github.com/Jiaoyang-Li/EECBS) | Estimations apprises, sélection par plusieurs files et sous-optimalité bornée explicite | [Guidage EES natif indépendant](../test/benchmarks/reports/cbs-ees-20261009/README.md) intégré au moteur partagé, ABI1.123 et parité C/Java/Studio qualifiée dans ce lot. Ce n'est pas le solver grille complet. [Ablations actuelles](../test/benchmarks/reports/cbs-relative-ablations-20261009/README.md) : trois retours24 toujours refusés ; aucun gain CPU ou progrès des huit grands exacts établi. |
+| [EECBS, AAAI2021](https://arxiv.org/abs/2010.01367), [implémentation des auteurs](https://github.com/Jiaoyang-Li/EECBS) | Estimations apprises, sélection par plusieurs files et sous-optimalité bornée explicite | [Guidage EES natif évalué puis retiré](../test/benchmarks/reports/cbs-ees-removal-20261009/README.md) ; les mesures du lot ABI1.123 restent historiques. Ce n'est pas le solver grille complet. [Ablations actuelles](../test/benchmarks/reports/cbs-relative-ablations-20261009/README.md) : trois retours24 toujours refusés ; aucun gain CPU ou progrès des huit grands exacts établi. |
 | [CBS-AA, AAMAS2026, §2–4](https://arxiv.org/html/2603.18866v1) | Contraintes sur les occupations et plusieurs actions ; discussion de complétude des attentes continues dans CCBS | Son modèle occupe les deux sommets d'une arête pendant une action. Ses garanties ne se transfèrent pas automatiquement aux corps balayés de RGN. Notre catalogue et nos départs quantifiés sont finis ; les attentes au milieu d'un trajet restent une capacité distincte non implémentée. |
 
 Le modèle RGN conserve départs quantifiés, catalogue fourni, fenêtre bornée,

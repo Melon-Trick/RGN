@@ -74,7 +74,7 @@ def audit(native=ROOT / "native"):
         reached = set()
         dependencies(name, reached)
         forbidden = reached & {PREFIX + "cbs/search/" + file for file in
-                               ("kernel.h", "algorithms.h", "exact_search.h", "bounded_search.h", "ees_search.h")}
+                               ("kernel.h", "algorithms.h", "exact_search.h", "bounded_search.h")}
         if forbidden:
             failures.append(f"{name}: contract/domain imports search implementation {sorted(forbidden)}")
     return failures, len(sources)

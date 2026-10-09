@@ -64,7 +64,7 @@ def main():
     parser.add_argument("scenes", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--case", choices=MAPS, action="append")
-    parser.add_argument("--cbs-search", choices=("exact", "bounded_arrival", "estimated_arrival"),
+    parser.add_argument("--cbs-search", choices=("exact", "bounded_arrival"),
                         default="exact")
     parser.add_argument("--objective-factor", type=float, default=1.)
     parser.add_argument("--ordinary-volume", action="store_true",

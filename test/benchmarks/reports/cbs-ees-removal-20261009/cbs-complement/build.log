@@ -1,0 +1,10 @@
+[0/2] Re-checking globbed directories...
+[1/10] Building CXX object native/tests/CMakeFiles/rgn.cbs-catalog-engine.dir/cbs_catalog_engine_tests.cpp.obj
+[2/10] Building CXX object native/tests/CMakeFiles/rgn.cbs-bounded-optimality.dir/cbs_bounded_optimality_tests.cpp.obj
+[3/10] Building CXX object tools/editor/CMakeFiles/rgn.editor-report.dir/src/report_main.cpp.obj
+[4/10] Linking CXX executable native\tests\rgn.cbs-catalog-engine.exe
+[5/10] Linking CXX executable native\tests\rgn.cbs-bounded-optimality.exe
+[6/10] Linking CXX executable native\tests\rgn.cbs-occupancy.exe
+[7/10] Linking CXX executable tools\editor\rgn.editor-report.exe
+[8/10] Building CXX object tools/editor/CMakeFiles/rgn.editor-cbs-reservation-tests.dir/tests/cbs_reservation_tests.cpp.obj
+[9/10] Linking CXX executable tools\editor\rgn.editor-cbs-reservation-tests.exe

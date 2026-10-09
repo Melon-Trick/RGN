@@ -15,8 +15,7 @@ template <class Factory, class Node, class Greater>
 concept CbsSearchOpenFactory =
     requires(const Factory& factory) { factory.template bind<Node, Greater>(); }
     && requires { typename CbsBoundOpenFactory<Factory, Node, Greater>::Open; }
-    && (CbsOpenQueue<typename CbsBoundOpenFactory<Factory, Node, Greater>::Open, Node>
-        || CbsObservedOpenQueue<typename CbsBoundOpenFactory<Factory, Node, Greater>::Open, Node>)
+    && CbsOpenQueue<typename CbsBoundOpenFactory<Factory, Node, Greater>::Open, Node>
     && CbsOpenFactory<CbsBoundOpenFactory<Factory, Node, Greater>,
                       typename CbsBoundOpenFactory<Factory, Node, Greater>::Open>;
 } // namespace rgn::coordination_detail

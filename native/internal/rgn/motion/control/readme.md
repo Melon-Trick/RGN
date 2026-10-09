@@ -9,7 +9,7 @@ ne crée ni runtime, ni allocations, ni nouvelles identités ABI.
 | racine | Application de commande, transaction du contrôleur, enveloppe et intention de vitesse, position cinématique | Contrats publics et services kernel |
 | `reservation/` | Vues/certification des candidats, récupération/prévision, attente, publication | Réservations communes et contrats publics ; aucune implémentation CBS ou de consommateur |
 | `reservation/departure/` | Options, contrat et énumération canonique des départs | Réservations communes ; les stratégies injectées ne connaissent pas la recherche CBS |
-| `cbs/search/` | Contrat de recherche, moteur partagé, stratégies exacte/bornée/EES, rétention | CBS, réservations communes, budgets/runtime et kernel partagés |
+| `cbs/search/` | Contrat de recherche, moteur partagé, stratégies exacte/bornée, rétention | CBS, réservations communes, budgets/runtime et kernel partagés |
 | `cbs/domains/` | Adaptateurs du catalogue fini par options et différences relatives | Contrat partagé, services CBS et réservations ; aucune inclusion du moteur ou des stratégies de recherche |
 | `cbs/pairs/` | Contacts, certificats physiques, coûts, cache et minima par paire | Contrats/services CBS, géométrie partagée et réservations |
 | `cbs/coupling_bounds/`, `cbs/pair_matching/` | Bornes admissibles et groupes disjoints | Ports typés, kernel d'affectation/graphes/objectifs ; pas de duplication du moteur |

@@ -24,8 +24,10 @@ using namespace rgn;
 using namespace rgn_editor;
 using editor_tests::require;
 namespace {
-Document scene(const std::filesystem::path& input, bool flight, bool reverse,
-                NavigationReservationCbsSearchAlgorithm algorithm) {
+Document scene(const std::filesystem::path& input,
+               bool flight,
+               bool reverse,
+               NavigationReservationCbsSearchAlgorithm algorithm) {
     auto document = loadDocument(input);
     document.ground.maximumInspectionCells = 0;
     document.inspection.capacity(2048);
@@ -63,8 +65,7 @@ void execute(Document document, const std::filesystem::path& folder) {
     saveDocument(document, input);
     document = loadDocument(input);
     const auto snapshot = document.snapshot();
-    require(snapshot.reservationRecovery.cbsSettings.searchAlgorithm
-                    == algorithm
+    require(snapshot.reservationRecovery.cbsSettings.searchAlgorithm == algorithm
                 && snapshot.reservationRecovery.cbsSettings.maximumObjectiveFactor == 1.25,
             "bounded family/factor persist and reach worker snapshot");
     Runner runner;
@@ -104,6 +105,20 @@ void compatibility(const std::filesystem::path& input, const std::filesystem::pa
                     == NavigationReservationCbsSearchAlgorithm::exact
                 && loaded.reservationRecovery.cbsSettings.maximumObjectiveFactor == 1.,
             "legacy scene preserves exact defaults");
+    cbs["search_algorithm"] = "estimated_arrival"; // Retired persisted identity.
+    cbs["maximum_objective_factor"] = 1.25;
+    const auto retired = output / "retired.json";
+    {
+        std::ofstream file(retired);
+        file << json;
+    }
+    bool rejected = false;
+    try {
+        static_cast<void>(loadDocument(retired));
+    } catch (const std::exception&) {
+        rejected = true;
+    }
+    require(rejected, "retired search JSON must be rejected without fallback");
     for (const auto& invalid : nlohmann::json::array({0., .99, "1.25", nullptr})) {
         cbs["search_algorithm"] = "bounded_arrival";
         cbs["maximum_objective_factor"] = invalid;
@@ -112,21 +127,20 @@ void compatibility(const std::filesystem::path& input, const std::filesystem::pa
             std::ofstream file(path);
             file << json;
         }
-        bool rejected{};
+        bool invalidRejected{};
         try {
             static_cast<void>(loadDocument(path));
         } catch (const std::exception&) {
-            rejected = true;
+            invalidRejected = true;
         }
-        require(rejected, "invalid factor JSON rejected");
+        require(invalidRejected, "invalid factor JSON rejected");
     }
 }
 } // namespace
 int main(int argc, char** argv) {
     try {
-        require(argc == 3 || argc == 4, "scene/output required");
-        const auto algorithm = argc == 4 ? NavigationReservationCbsSearchAlgorithm::estimatedArrival
-                                         : NavigationReservationCbsSearchAlgorithm::boundedArrival;
+        require(argc == 3, "scene/output required");
+        const auto algorithm = NavigationReservationCbsSearchAlgorithm::boundedArrival;
         const std::filesystem::path output(argv[2]);
         std::filesystem::create_directories(output);
         compatibility(argv[1], output);

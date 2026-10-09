@@ -95,10 +95,13 @@ static int verifyBoundedCbsCatalog(const RgnReservations* table,
                                 && catalog->total_arrival_seconds >= 10
                                 && catalog->total_arrival_seconds <= 10 * factor);
     }
-    cbs->search_algorithm = UINT32_MAX;
-    rgn_test_accumulate(&ok,
-                        rgn_reservations_preview_catalog(table, catalogs, 2, config, catalog)
-                            == RGN_NAVIGATION_INVALID_ARGUMENT);
+    const uint32_t unsupported[2] = {2, UINT32_MAX}; /* Retired identity and unknown identity. */
+    for (unsigned index = 0; index < 2; ++index) {
+        cbs->search_algorithm = unsupported[index];
+        rgn_test_accumulate(&ok,
+                            rgn_reservations_preview_catalog(table, catalogs, 2, config, catalog)
+                                == RGN_NAVIGATION_INVALID_ARGUMENT);
+    }
     cbs->search_algorithm = RGN_RESERVATION_CBS_SEARCH_EXACT;
     rgn_test_accumulate(
         &ok,

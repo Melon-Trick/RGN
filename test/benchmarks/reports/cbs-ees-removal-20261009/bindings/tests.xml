@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="Win32-ninja"
+	tests="7"
+	failures="0"
+	disabled="0"
+	skipped="0"
+	hostname="riege"
+	time="13"
+	timestamp="2026-10-09T22:46:08"
+	>
+	<testcase name="rgn.java-parity-guard" classname="rgn.java-parity-guard" time="13.1225" status="run">
+		<properties>
+			<property name="cmake_labels" value="bindings;regression"/>
+		</properties>
+		<system-out>.....
+----------------------------------------------------------------------
+Ran 5 tests in 12.829s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="rgn.java-transport-boundaries" classname="rgn.java-transport-boundaries" time="0.401865" status="run">
+		<properties>
+			<property name="cmake_labels" value="architecture;bindings"/>
+		</properties>
+		<system-out>.............
+----------------------------------------------------------------------
+Ran 13 tests in 0.231s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="rgn.java-import-style" classname="rgn.java-import-style" time="0.609392" status="run">
+		<properties>
+			<property name="cmake_labels" value="bindings;quality"/>
+		</properties>
+		<system-out>Java type qualifications confined to imports
+</system-out>
+	</testcase>
+	<testcase name="rgn.java-api-parity" classname="rgn.java-api-parity" time="0.527318" status="run">
+		<properties>
+			<property name="cmake_labels" value="architecture;bindings"/>
+		</properties>
+		<system-out>Java parity: 551 C entries, 51 configurations; passed
+</system-out>
+	</testcase>
+	<testcase name="rgn.configuration-contract" classname="rgn.configuration-contract" time="0.127336" status="run">
+		<properties>
+			<property name="cmake_labels" value="architecture;configuration"/>
+		</properties>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="rgn.java-abi-layout" classname="rgn.java-abi-layout" time="0.0138066" status="run">
+		<properties/>
+		<system-out>pointer.size=8
+RgnNativeApi.engine_agent_create_configured=3584
+RgnNavigationObservationSettings.size=24
+RgnNavigationObservationSettings.struct_size=0
+RgnNavigationObservationSettings.struct_version=4
+RgnNavigationObservationSettings.no_locomotion=8
+RgnNavigationObservationSettings.replan_on_deviation=12
+RgnNavigationObservationSettings.maximum_deviation=16
+RgnNavigationObservationSettings.replan_interval_seconds=20
+RgnMovingFormationSettings.size=120
+RgnMovingFormationSettings.execution=112
+RgnExecutionControl.size=32
+RgnExecutionControl.memory_budget=8
+RgnExecutionControl.cancellation=16
+RgnExecutionControl.maximum_seconds=24
+RgnMovingFormationStepInfo.size=48
+RgnMovingFormationStepInfo.status=8
+RgnMovingFormationStepInfo.failure=12
+RgnMovingFormationStepInfo.next_point=16
+RgnMovingFormationStepInfo.seconds=24
+RgnMovingFormationStepInfo.completed=32
+RgnMovingFormationStepInfo.reserved=36
+RgnMovingFormationStepInfo.output_count=40
+RgnAvoidanceMotionIntent.size=32
+RgnAvoidanceMotionIntent.agent=8
+RgnAvoidanc...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="rgn.c-api-v1-7-layout" classname="rgn.c-api-v1-7-layout" time="0.0457892" status="run">
+		<properties/>
+		<system-out>-- C ABI 1.7 layout and dispatch baseline matches.
+</system-out>
+	</testcase>
+</testsuite>
