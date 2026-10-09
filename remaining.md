@@ -169,6 +169,10 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   niveau, mémoire/licence et inventaire du découpage ; aucun solver exécuté,
   aucune adoption ou performance qualifiée par cette étude.
   [Compatibilité et critères](test/benchmarks/reports/cbs-eecbs-fit-20261009/README.md).
+- [x] Retirer le wrapper privé `CbsIntegralTriangleDisjointMatching` sans
+  consommateur après discovery CMake/CI/scripts/imports/docs/tests ; kernels
+  triangulaires réellement utilisés et régressions conservés.
+  [Preuve du retrait](test/benchmarks/reports/cbs-unused-matching-20261009/README.md).
 - [ ] Évaluer une adaptation EES sur la référence minimale avec observations
   et ressources partagées, puis oracle, grands catalogues, consommateurs/parité
   et régression contrôlée. Les huit grands exacts restent ouverts.
