@@ -1,0 +1,312 @@
+{
+  "passed": true,
+  "scope": "private selector contracts and measured physical replays; large endpoint qualification is separate",
+  "head": "dc90cdf446efe63a9033dec3d068c9936cc6fd43",
+  "production_activation": false,
+  "categories": 5,
+  "selection_graphs_per_toolchain": 8192,
+  "toolchains": 4,
+  "selection_work_interruptions_per_toolchain": 322,
+  "selection_allocation_refusals_per_toolchain": 39,
+  "factory_capabilities_per_toolchain": 8,
+  "factory_scoped_refusals_per_toolchain": 14,
+  "compiled_red_mutants": 2,
+  "strict_threshold": 17,
+  "compiled_main_dependencies": 259,
+  "private_headers": 74,
+  "physical_include_reachable_headers": 74,
+  "historical_contract_builds": 4,
+  "physical_replays": 76,
+  "historical_scenes": 12,
+  "new_scenes": 6,
+  "new_scene_replays": 12,
+  "large_active_refusals": 8,
+  "exact_large_refusals_remaining": 8,
+  "large_catalogs": [
+    {
+      "name": "catalog-12-volume-False",
+      "label": "12 A",
+      "control": {
+        "nodes": 817,
+        "root_work": 0,
+        "arrived": 12,
+        "gain": null
+      },
+      "contact": {
+        "nodes": 851,
+        "root_work": 63895,
+        "arrived": 12,
+        "gain": 0.08333333767950535
+      },
+      "observed": {
+        "nodes": 851,
+        "root_work": 158860,
+        "arrived": 12,
+        "gain": 0.08333333767950535
+      },
+      "active": {
+        "nodes": 851,
+        "root_work": 158860,
+        "arrived": 12,
+        "gain": 0.08333333767950535
+      }
+    },
+    {
+      "name": "catalog-12-volume-True",
+      "label": "12 R",
+      "control": {
+        "nodes": 53,
+        "root_work": 0,
+        "arrived": 12,
+        "gain": null
+      },
+      "contact": {
+        "nodes": 70,
+        "root_work": 26280,
+        "arrived": 12,
+        "gain": 0.0
+      },
+      "observed": {
+        "nodes": 53,
+        "root_work": 104254,
+        "arrived": 12,
+        "gain": null
+      },
+      "active": {
+        "nodes": 53,
+        "root_work": 104254,
+        "arrived": 12,
+        "gain": null
+      }
+    },
+    {
+      "name": "catalog-24-volume-False",
+      "label": "24 A",
+      "control": {
+        "nodes": 369,
+        "root_work": 0,
+        "arrived": 0,
+        "gain": null
+      },
+      "contact": {
+        "nodes": 349,
+        "root_work": 84629,
+        "arrived": 0,
+        "gain": 0.5333333611488342
+      },
+      "observed": {
+        "nodes": 271,
+        "root_work": 242434,
+        "arrived": 0,
+        "gain": 0.4333333559334278
+      },
+      "active": {
+        "nodes": 271,
+        "root_work": 242434,
+        "arrived": 0,
+        "gain": 0.4333333559334278
+      }
+    },
+    {
+      "name": "catalog-24-volume-True",
+      "label": "24 R",
+      "control": {
+        "nodes": 191,
+        "root_work": 0,
+        "arrived": 0,
+        "gain": null
+      },
+      "contact": {
+        "nodes": 196,
+        "root_work": 107589,
+        "arrived": 0,
+        "gain": 0.5166666936129332
+      },
+      "observed": {
+        "nodes": 148,
+        "root_work": 236587,
+        "arrived": 0,
+        "gain": 0.06666667014360428
+      },
+      "active": {
+        "nodes": 148,
+        "root_work": 236587,
+        "arrived": 0,
+        "gain": 0.06666667014360428
+      }
+    },
+    {
+      "name": "catalog-24-volume-False-mixed",
+      "label": "24 A mixte",
+      "control": {
+        "nodes": 486,
+        "root_work": 0,
+        "arrived": 0,
+        "gain": null
+      },
+      "contact": {
+        "nodes": 483,
+        "root_work": 26919,
+        "arrived": 0,
+        "gain": 0.3333333507180214
+      },
+      "observed": {
+        "nodes": 376,
+        "root_work": 174666,
+        "arrived": 0,
+        "gain": 0.05000000260770321
+      },
+      "active": {
+        "nodes": 369,
+        "root_work": 174666,
+        "arrived": 0,
+        "gain": 0.05000000260770321
+      }
+    },
+    {
+      "name": "catalog-24-volume-False-order",
+      "label": "24 A ordre",
+      "control": {
+        "nodes": 349,
+        "root_work": 0,
+        "arrived": 0,
+        "gain": null
+      },
+      "contact": {
+        "nodes": 332,
+        "root_work": 84639,
+        "arrived": 0,
+        "gain": 0.5333333611488342
+      },
+      "observed": {
+        "nodes": 256,
+        "root_work": 242877,
+        "arrived": 0,
+        "gain": 0.4333333559334278
+      },
+      "active": {
+        "nodes": 256,
+        "root_work": 242877,
+        "arrived": 0,
+        "gain": 0.4333333559334278
+      }
+    },
+    {
+      "name": "catalog-24-volume-False-transform",
+      "label": "24 A rep\u00e8re",
+      "control": {
+        "nodes": 339,
+        "root_work": 0,
+        "arrived": 0,
+        "gain": null
+      },
+      "contact": {
+        "nodes": 331,
+        "root_work": 59385,
+        "arrived": 0,
+        "gain": 0.41666668839752674
+      },
+      "observed": {
+        "nodes": 264,
+        "root_work": 239698,
+        "arrived": 0,
+        "gain": 0.4333333559334278
+      },
+      "active": {
+        "nodes": 264,
+        "root_work": 239698,
+        "arrived": 0,
+        "gain": 0.4333333559334278
+      }
+    },
+    {
+      "name": "catalog-24-volume-True-mixed",
+      "label": "24 R mixte",
+      "control": {
+        "nodes": 275,
+        "root_work": 0,
+        "arrived": 0,
+        "gain": null
+      },
+      "contact": {
+        "nodes": 300,
+        "root_work": 64289,
+        "arrived": 0,
+        "gain": 0.6833333689719439
+      },
+      "observed": {
+        "nodes": 268,
+        "root_work": 179574,
+        "arrived": 0,
+        "gain": 0.18333334289491177
+      },
+      "active": {
+        "nodes": 264,
+        "root_work": 179574,
+        "arrived": 0,
+        "gain": 0.18333334289491177
+      }
+    },
+    {
+      "name": "catalog-24-volume-True-order",
+      "label": "24 R ordre",
+      "control": {
+        "nodes": 202,
+        "root_work": 0,
+        "arrived": 0,
+        "gain": null
+      },
+      "contact": {
+        "nodes": 208,
+        "root_work": 102280,
+        "arrived": 0,
+        "gain": 0.5166666936129332
+      },
+      "observed": {
+        "nodes": 154,
+        "root_work": 234118,
+        "arrived": 0,
+        "gain": 0.06666667014360428
+      },
+      "active": {
+        "nodes": 154,
+        "root_work": 234118,
+        "arrived": 0,
+        "gain": 0.06666667014360428
+      }
+    },
+    {
+      "name": "catalog-24-volume-True-transform",
+      "label": "24 R rep\u00e8re",
+      "control": {
+        "nodes": 224,
+        "root_work": 0,
+        "arrived": 0,
+        "gain": null
+      },
+      "contact": {
+        "nodes": 223,
+        "root_work": 96168,
+        "arrived": 0,
+        "gain": 0.3833333533257246
+      },
+      "observed": {
+        "nodes": 167,
+        "root_work": 233847,
+        "arrived": 0,
+        "gain": 0.06666667014360428
+      },
+      "active": {
+        "nodes": 167,
+        "root_work": 233847,
+        "arrived": 0,
+        "gain": 0.06666667014360428
+      }
+    }
+  ],
+  "CPU_RSS_qualified": false,
+  "Java_GUI_Recast_replayed": false,
+  "source_git_sha256": {
+    "tools/visualization/render_cbs_support_selection.py": "f28a89b5868f024b1933277b0768172f5c1b41f1d9a8adad4e91607aec9c5faa"
+  }
+}

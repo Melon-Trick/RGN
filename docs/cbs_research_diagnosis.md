@@ -311,28 +311,31 @@ domaine ordinaire/relatif,deux configurations/quatre builds et anciens lots,
 24 frontières/route63,strict≤17/revue native/mutant du quatrième participant
 rouge/vert,54 sources/provenance. Mapping/objectif/budgets/recherche partagés,
 sous-projections sans instrumentation récursive ;aucun solveur à quatre copié.
-Les [supports sur ports natifs](../test/benchmarks/reports/cbs-native-pair-support-20261008/README.md) prolongent les [unions et supports optimaux](../test/benchmarks/reports/cbs-pair-union-survey-20261008/README.md)
-Supports de coût sur ports natifs : cinq catégories qualifiées, service interne sans
-activation dans la recherche. Contrats séparés pour résultat, énumération unaire,
-jointure exacte et compatibilité disjointe ; callbacks natifs empruntés, ownership PMR
-non copiable, aucun moteur copié ni nouvelle identité ABI. 27648 comparaisons
-exhaustives sur quatre toolchains,65536 matrices par build,314 interruptions et16 refus
-d’allocation par build sans fuite ni résultat partiel ;deux mutants compilés rouges.
-Revue stricte et complexité≤17 sans suppression ;118 dépendances compilées
-vérifiées,services historiques inchangés. Anciens contrats CBS/Studio :16/16 Windows
-Release ;rejeu historique Linux interrompu dans la régénération après696,86 s,non
-qualifié. Les contrats neufs passent Clang/GCC/ASan-UBSan Linux séparément. Snapshot
-géométrique24 retour,96 routes/30060 points :192 supports et1056 relations identiques
-sous ordre/échelle/axes,53 unions possibles/13 incompatibles ;holding
-élargi,obstacles/DBM/autres participants relaxés dans ce banc. Les capacités réelles et
-trous unaires passent sur les fixtures natives distinctes ;un support vide au coût
-annoncé ne prouve pas l’absence de solution à coût supérieur. 363725 contrôles
-dont240984 pour les supports,plus coûteux que le banc spécialisé précédent ;aucun crédit
-de requête complète ni verdict CPU/RSS. Les66 optima conjoints et packing
-disjoint3,200000167 s du lot précédent restent des preuves datées,aucun plan global
-déduit. Prochaine action : brancher le contrat dans le sélecteur privé de groupes sur
-des minima réellement payés et leurs identités complètes,puis mesurer la borne active
-aux quotas originaux,sans sélection par fixture. Java,desktopGUI,Recast et timings
+La [sélection privée](../test/benchmarks/reports/cbs-support-selection-20261008/README.md) mesure les [supports sur ports natifs](../test/benchmarks/reports/cbs-native-pair-support-20261008/README.md) prolongent les [unions et supports optimaux](../test/benchmarks/reports/cbs-pair-union-survey-20261008/README.md)
+Sélection privée par supports natifs : cinq catégories qualifiées pour les contrats et
+la mesure, sans activation en production ni clôture des huit grands refus exacts.
+Collecte sur minima réellement payés du même masque racine ; supports natifs complets et
+sélection disjointe derrière des contrats indépendants ; oracle de groupe et borne
+extérieure réutilisés, ownership PMR et admission conservés, aucune branche par fixture
+ni ABI ajouté. 32 768 comparaisons indépendantes, 322 interruptions et 39 refus
+d’allocation par build ; huit capacités de composition et 14 refus par build ; quatre
+toolchains dont ASan/UBSan et anciens contrats de groupes/bornes. Deux mutants compilés
+rouges ; revue stricte et complexité ≤17 sans suppression ; 259 dépendances de main
+gardées et 74 headers privés atteints par les includes physiques, candidat compilé byte-
+identique. 76 replays Studio : dix catalogues sous quatre compositions et douze scènes
+historiques sur quatre topologies sous trois ; 22 contrôles identiques hors temps. Douze
+replays nouveaux, six scènes aller/retour avec corps, dynamique et ordre variés :
+arrivées, sécurité et objectifs exacts identiques au contrôle. La variante active refuse
+8 des dix grands catalogues ; ce résultat reste une limite, pas un pass d’arrivée. Le
+probe inclut le coût de collecte des supports, de sélection, de solve et de composition
+aux quotas d’origine ; aucune qualification CPU/RSS. Les capacités et obstacles sont
+ceux du Studio réel ; les différences entre participants restent relaxées dans les
+supports. Constat ARCH-001/PLAN-001 : le prédicat d’admission positif répète encore
+celui de l’adaptateur de contacts dans ce prototype ; extraction commune requise avant
+activation, la revue stricte ne clôt pas ce constat. Prochaine action : mutualiser cette
+admission et construire les supports à la demande, puis comparer une sélection mieux
+informée, avec les mêmes identités, oracle et quotas ; tout contrat futur de borne sur
+frontier partielle doit être prouvé séparément. Java,desktopGUI,Recast et timings
 contrôlés non rejoués dans ce lot.
 
 Aucune activation ni gain CPU,aucun ticket clos.
