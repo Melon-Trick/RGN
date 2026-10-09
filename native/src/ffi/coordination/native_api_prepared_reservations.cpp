@@ -29,8 +29,8 @@ rgn_reservations_publish_prepared(RgnReservations* table,
                                   const RgnReservationRecoverySettings* settings,
                                   RgnReservationRecoveryBuffer* output) {
     return withPreparedReservations(
-        table, agents, count, settings, output, [](auto& table, auto group, const auto& config) {
-            return publishMotionReservations(table, std::move(group), config);
+        table, agents, count, settings, output, [](auto& reservations, auto group, const auto& config) {
+            return publishMotionReservations(reservations, std::move(group), config);
         });
 }
 

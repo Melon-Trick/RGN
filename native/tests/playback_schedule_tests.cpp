@@ -300,8 +300,8 @@ void exercise(bool reverse, bool twoActions, const std::filesystem::path& output
     require(rejected.status == PathStatus::invalidRequest && rejected.points.empty(),
             "host collision refusal exposes no schedule");
     const auto unsupportedLanding = playback->schedule(
-        initial, settings, [](const auto& action, const auto& observed, float dt) {
-            auto result = predict(action, observed, dt);
+        initial, settings, [](const auto& pending, const auto& observed, float dt) {
+            auto result = predict(pending, observed, dt);
             result.state.support = NavigationSupportState::unsupported;
             return std::optional{result};
         });

@@ -316,12 +316,14 @@ zones superposées/restrictions. Ajouter un enum ou renommer ne ferme pas ce tic
 <a id="lint-002"></a>
 ## LINT-002 — Analyse statique globale à requalifier
 
-Transport C du **9 octobre 2026** : masquage du callback CBS et conversions
-enum/uint32 des flags compute réparés sans changer les valeurs ou le comportement.
-GCC13 Release, flags CMake stricts : deux unités refusées avant, acceptées après.
+Transport C et playback du **9 octobre 2026** : quatre masquages de callbacks
+et conversions enum/uint32 des flags compute réparés sans changer les valeurs
+ou le comportement. GCC13 Release, flags CMake stricts : cinq unités refusées
+avant, acceptées après.
 Qualification des consommateurs en reprise, pas de scan global ni de GPU matériel.
 [CBS](test/benchmarks/reports/ffi-gcc-portability-20261009/native_api_cbs.md),
-[Flags compute](test/benchmarks/reports/ffi-gcc-portability-20261009/native_api_compute.md).
+[Flags compute](test/benchmarks/reports/ffi-gcc-portability-20261009/native_api_compute.md),
+[Callbacks empruntés](test/benchmarks/reports/ffi-gcc-portability-20261009/borrowed_callbacks.md).
 
 Garde documentaire du **7 octobre 2026** : les douze contrats publics manquants
 sont documentés ;182 en-têtes et15 contrats de stratégie passent le garde existant

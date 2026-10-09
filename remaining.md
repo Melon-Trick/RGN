@@ -323,6 +323,9 @@ chronologique. Les succès historiques restent dans leurs rapports versionnés.
 - [x] Réparer les conversions enum/uint32 des flags compute C : GCC13 Release
   strict refuse avant et accepte après ; aucune valeur de bit changée ni
   qualification GPU matérielle. [Preuve](test/benchmarks/reports/ffi-gcc-portability-20261009/native_api_compute.md).
+- [x] Réparer les masquages de callbacks du mouvement piloté, de la publication
+  préparée et du playback historique : trois unités GCC13 Release refusées avant,
+  acceptées après, mêmes arguments et assertions. [Preuve](test/benchmarks/reports/ffi-gcc-portability-20261009/borrowed_callbacks.md).
 - [ ] Corriger la disponibilité de l'index Codebase Memory et qualifier ses
   relations C++ heuristiques (TOOL-001) ; ne pas en déduire l'absence de code mort
   ou de duplication. [Reproduction](debt.md#tool-001).

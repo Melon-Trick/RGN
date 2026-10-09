@@ -1,0 +1,8 @@
+C:\Users\riege\Documents\perso\MelonTrick\BeyondTheStars\build\cbs-clean-foundation-20261009\before-native_api_driven_motion.cpp: In lambda function:
+C:\Users\riege\Documents\perso\MelonTrick\BeyondTheStars\build\cbs-clean-foundation-20261009\before-native_api_driven_motion.cpp:92:24: error: declaration of 'const auto input' shadows a parameter [-Werror=shadow]
+   92 |             const auto input = encodeDriven(observed);
+      |                        ^~~~~
+C:\Users\riege\Documents\perso\MelonTrick\BeyondTheStars\build\cbs-clean-foundation-20261009\before-native_api_driven_motion.cpp:52:78: note: shadowed declaration is here
+   52 | std::optional<NavigationDrivenForecast> drivenForecast(const RgnDrivenInput* input,
+      |                                                        ~~~~~~~~~~~~~~~~~~~~~~^~~~~
+cc1plus.exe: all warnings being treated as errors

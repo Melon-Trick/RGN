@@ -89,10 +89,10 @@ std::optional<NavigationDrivenForecast> drivenForecast(const RgnDrivenInput* inp
                                     const NavigationDrivenState& observed,
                                     float dt) -> std::optional<NavigationDrivenActionPrediction> {
             const RgnNavigationAction request{pending};
-            const auto input = encodeDriven(observed);
+            const auto encoded = encodeDriven(observed);
             auto output = encodeDriven(NavigationDrivenState{});
             uint32_t complete{};
-            if (predict(context, &request, &input, dt, &output, &complete) != RGN_NAVIGATION_SUCCESS
+            if (predict(context, &request, &encoded, dt, &output, &complete) != RGN_NAVIGATION_SUCCESS
                 || complete > 2)
                 return {};
             const auto proposed = decodeDriven(output);

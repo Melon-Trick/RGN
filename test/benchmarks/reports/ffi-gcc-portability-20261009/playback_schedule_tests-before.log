@@ -1,0 +1,8 @@
+C:\Users\riege\Documents\perso\MelonTrick\BeyondTheStars\build\cbs-clean-foundation-20261009\before-playback_schedule_tests.cpp: In lambda function:
+C:\Users\riege\Documents\perso\MelonTrick\BeyondTheStars\build\cbs-clean-foundation-20261009\before-playback_schedule_tests.cpp:303:43: error: declaration of 'action' shadows a previous local [-Werror=shadow]
+  303 |         initial, settings, [](const auto& action, const auto& observed, float dt) {
+      |                               ~~~~~~~~~~~~^~~~~~
+C:\Users\riege\Documents\perso\MelonTrick\BeyondTheStars\build\cbs-clean-foundation-20261009\before-playback_schedule_tests.cpp:216:16: note: shadowed declaration is here
+  216 |     const auto action = NavAction::fromName("test.forecast-flight");
+      |                ^~~~~~
+cc1plus.exe: all warnings being treated as errors
