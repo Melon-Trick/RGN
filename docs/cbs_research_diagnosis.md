@@ -18,8 +18,12 @@ prioriser les conflits, lectures payées et inconnus explicites. Aucun
 nouveau solve physique ni cardinalité complète présumée ;anciens refus
 du différé conservés. La [priorité retenue](../test/benchmarks/reports/cbs-retained-conflict-priority-rejected-20261009/README.md)
 est rejetée :quatre retours au quota, dont une nouvelle régression gabarits.
-La suite réduit les consultations de sélection incapables d’améliorer le rang,
-puis mesure les partitions réelles ;l’évaluation complète EES reste nécessaire.
+La [suppression des consultations dominées](../test/benchmarks/reports/cbs-dominated-selection-rejected-20261009/README.md)
+est aussi rejetée :28 hausses individuelles malgré-6908 contrôles agrégés.
+Ces appels peuvent alimenter les caches/certificats suivants. Les4608 variations
+de classement restent en test ;production restaurée,103680 valeurs finales
+exactes. La suite attribue les effets de cache et les partitions réelles,
+sans présumer qu’un bool de collision serait une lecture pure.
 
 Les mesures de la section suivante datent du **6 octobre 2026**, sources
 consultées ce jour ; sources natives de `bdb0791c`, identiques au lot

@@ -1,0 +1,17 @@
+{
+  "ees.csv": {
+    "retained_path": "../cbs-closed-departure-20261009/ees.csv",
+    "sha256": "cac9a8279118eb556249c7bc9a44bfba2888cb95b0ba56019861f77069536272",
+    "identical_bytes": true
+  },
+  "final-ees.csv": {
+    "retained_path": "../cbs-closed-departure-20261009/ees.csv",
+    "sha256": "cac9a8279118eb556249c7bc9a44bfba2888cb95b0ba56019861f77069536272",
+    "identical_bytes": true
+  },
+  "final-configured.csv": {
+    "retained_path": "../cbs-closed-departure-20261009/configured.csv",
+    "sha256": "fa47c5e86f35e163bb2ecee55dfea7128b9a92f4c6d6ced062a7534c5e1c3aa9",
+    "identical_bytes": true
+  }
+}

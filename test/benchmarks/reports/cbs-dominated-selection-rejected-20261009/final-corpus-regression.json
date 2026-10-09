@@ -1,0 +1,20 @@
+{
+  "passed": true,
+  "modes": [
+    {
+      "mode": "configured",
+      "rows": 3456,
+      "checked": 51840,
+      "all_values_exact": true
+    },
+    {
+      "mode": "ees",
+      "rows": 3456,
+      "checked": 51840,
+      "all_values_exact": true
+    }
+  ],
+  "main_header_restored": true,
+  "archive_sha256": "a54f18973f9a3128fba635bdbb211a437dd9dac06a1809d4932bbdb7e4718560",
+  "main_runner_sha256": "70aa2324bb1b2d56d5ed13dd206c8939c066bfb772d7306b2d8600bcc458da08"
+}

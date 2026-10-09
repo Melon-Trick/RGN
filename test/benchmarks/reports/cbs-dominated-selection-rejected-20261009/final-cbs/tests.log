@@ -1,0 +1,66 @@
+Test project C:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/Windows/editor
+      Start 240: rgn.cbs-physical-catalog.undulating-16
+      Start 239: rgn.cbs-physical-catalog.undulating-8
+ 1/25 Test #239: rgn.cbs-physical-catalog.undulating-8 ....   Passed    7.52 sec
+      Start  54: rgn.cbs-domain-contracts
+ 2/25 Test  #54: rgn.cbs-domain-contracts .................   Passed    7.09 sec
+      Start 238: rgn.cbs-physical-catalog.undulating-4
+ 3/25 Test #238: rgn.cbs-physical-catalog.undulating-4 ....   Passed    4.73 sec
+      Start 237: rgn.cbs-physical-catalog.undulating-2
+ 4/25 Test #237: rgn.cbs-physical-catalog.undulating-2 ....   Passed    2.37 sec
+      Start 236: rgn.cbs-physical-catalog.dungeon-16
+ 5/25 Test #236: rgn.cbs-physical-catalog.dungeon-16 ......   Passed    2.07 sec
+      Start  65: rgn.cbs-minimal-composition.ees
+ 6/25 Test  #65: rgn.cbs-minimal-composition.ees ..........   Passed    1.75 sec
+      Start  64: rgn.cbs-minimal-composition
+ 7/25 Test  #64: rgn.cbs-minimal-composition ..............   Passed    1.92 sec
+      Start 399: rgn.editor-cbs-ees
+ 8/25 Test #399: rgn.editor-cbs-ees .......................   Passed    1.27 sec
+      Start 232: rgn.cbs-physical-corpus.undulating
+ 9/25 Test #232: rgn.cbs-physical-corpus.undulating .......   Passed    1.22 sec
+      Start  57: rgn.cbs-optimality-wide
+10/25 Test  #57: rgn.cbs-optimality-wide ..................   Passed    1.01 sec
+      Start 235: rgn.cbs-physical-catalog.dungeon-8
+11/25 Test #235: rgn.cbs-physical-catalog.dungeon-8 .......   Passed    1.01 sec
+      Start  48: rgn.cbs-catalog
+12/25 Test  #48: rgn.cbs-catalog ..........................   Passed    0.65 sec
+      Start 234: rgn.cbs-physical-catalog.dungeon-4
+13/25 Test #234: rgn.cbs-physical-catalog.dungeon-4 .......   Passed    0.60 sec
+      Start  59: rgn.cbs-contact-band
+14/25 Test  #59: rgn.cbs-contact-band .....................   Passed    0.51 sec
+      Start   2: rgn.motion-control-packages
+15/25 Test   #2: rgn.motion-control-packages ..............   Passed    0.54 sec
+      Start 233: rgn.cbs-physical-catalog.dungeon-2
+16/25 Test #233: rgn.cbs-physical-catalog.dungeon-2 .......   Passed    0.37 sec
+      Start 231: rgn.cbs-physical-corpus.dungeon
+17/25 Test #231: rgn.cbs-physical-corpus.dungeon ..........   Passed    0.43 sec
+      Start  58: rgn.cbs-trajectory-index
+18/25 Test  #58: rgn.cbs-trajectory-index .................   Passed    0.29 sec
+      Start  60: rgn.cbs-difference-bounds
+19/25 Test  #60: rgn.cbs-difference-bounds ................   Passed    0.23 sec
+      Start  56: rgn.cbs-optimality-catalog
+20/25 Test  #56: rgn.cbs-optimality-catalog ...............   Passed    0.15 sec
+      Start  55: rgn.cbs-optimality-fixed
+21/25 Test  #55: rgn.cbs-optimality-fixed .................   Passed    0.08 sec
+      Start  61: rgn.cbs-conflict-rank
+22/25 Test  #61: rgn.cbs-conflict-rank ....................   Passed    0.02 sec
+      Start  63: rgn.cbs-domain-composition
+23/25 Test  #63: rgn.cbs-domain-composition ...............   Passed    0.02 sec
+      Start  66: rgn.cbs-ees
+24/25 Test  #66: rgn.cbs-ees ..............................   Passed    0.02 sec
+25/25 Test #240: rgn.cbs-physical-catalog.undulating-16 ...   Passed   36.41 sec
+
+100% tests passed out of 25
+
+Label Time Summary:
+architecture    =   4.24 sec*proc (5 tests)
+cbs             =   0.54 sec*proc (1 test)
+coordination    =  70.48 sec*proc (23 tests)
+corpus          =  56.74 sec*proc (10 tests)
+editor          =   1.27 sec*proc (1 test)
+motion          =   1.18 sec*proc (2 tests)
+navigation      =   1.27 sec*proc (1 test)
+regression      =  71.75 sec*proc (24 tests)
+scale           =  55.08 sec*proc (8 tests)
+
+Total Test time (real) =  36.44 sec

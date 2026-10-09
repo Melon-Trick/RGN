@@ -1,0 +1,20 @@
+{
+  "candidate_rejected": true,
+  "resource_regressions": 28,
+  "new_selector_cases": 4608,
+  "final_cbs_tests": 25,
+  "final_coordination_tests": 41,
+  "Java_publication_passed": true,
+  "production_header_restored": true,
+  "production_algorithm_changed": false,
+  "final_corpus_values_checked": 103680,
+  "CPU_qualification": false,
+  "reference_commit": "0ae391d2",
+  "source_snapshots_sha256": {
+    "cbs_conflict_rank_selector_fixture.h.txt": "fca8bbb71895a452530abe9f1177c120793ac1e92ac7d5cb43e5f2a67f11d9ea",
+    "cbs_conflict_rank_tests.cpp.txt": "22d1898dcbaea7727170aecde629625480b9a3e3bd787da62f12ba867a0798a1",
+    "pruning.cpp.txt": "9ef6fe59792d8ba6cc2e3327dba0974340b5a2fb52561a5e5b9583fd8bd92e3f",
+    "ranked.h.txt": "a9c9b56e92e9952c00968c5b810b6d3114f550a74765365cfb1693141de90443",
+    "reference-ranked.h.txt": "d122b7183ba6b31be8967ea9e32035ff9edc251858f04e994752f5c84ae01ef8"
+  }
+}

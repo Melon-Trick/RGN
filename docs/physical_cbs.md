@@ -56,8 +56,11 @@ La suite du chantier se traite dans cet ordre :
    conserve50 métriques :FOCAL seul sur les retours EES observés ;les états
    sans enfant ne pèsent qu’environ1% sur les trois refus. Aucun nouveau
    solve ni gain garanti par cette observation. La [priorité retenue](../test/benchmarks/reports/cbs-retained-conflict-priority-rejected-20261009/README.md)
-   est rejetée :nouvelle régression sur gabarits. Réduire uniquement les appels
-   de sélection sans amélioration possible, conserver le comptage complet EES.
+   est rejetée :nouvelle régression sur gabarits. Le retrait des appels
+   de sélection sans amélioration possible est également [refusé](../test/benchmarks/reports/cbs-dominated-selection-rejected-20261009/README.md) :
+   28 hausses de travail ;production restaurée, variations de classement
+   gardées. Attribuer les effets des caches/certificats derrière leurs ports ;
+   conserver le comptage complet EES.
    Réemployer les primitives communes sous contrat, garder les quotas/refus.
 2. Étendre la comparaison aux grands catalogues historiques avant sélection ou
    retrait en production ; mesurer travail, mémoire et temps contrôlé. Ne pas

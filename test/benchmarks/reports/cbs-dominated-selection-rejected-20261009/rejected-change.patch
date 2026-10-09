@@ -1,0 +1,108 @@
+--- a/native/internal/rgn/motion/control/cbs/conflict_selection/ranked.h
++++ b/native/internal/rgn/motion/control/cbs/conflict_selection/ranked.h
+@@ -17,4 +17,6 @@
+-// Implements ReservationCbsConflictSelector through the original charged and
+-// cancellable conflict service. Every pair is checked; absence means all pairs
+-// are clear. A selected pair is certified and ordered first < second. Ties retain
+-// the original participant order. No domain mutation, scratch or free geometry.
++// Implements ReservationCbsConflictSelector through the charged and cancellable
++// conflict service. Selection checks pairs that can improve its retained rank;
++// skipped pairs still receive one work/control admission. Absence means all
++// pairs are clear. Complete assessment checks every pair. Selected pairs are
++// certified and ordered first < second; ties retain the original participant
++// order. No domain mutation, scratch or free geometry.
+@@ -24 +26,3 @@
+-        requires CbsConflictRank<Rank, Context>
++        requires CbsConflictRank<Rank, Context> && requires(Context& query) {
++            { query.expand() } -> std::same_as<void>;
++        }
+@@ -28 +32,19 @@
+-        return assess(context, options).conflict;
++        assert(options.size() == context.count);
++        std::optional<CbsConflict> selected;
++        double score{};
++        for (std::size_t first = 0; first < context.count; ++first)
++            for (std::size_t second = first + 1; second < context.count; ++second) {
++                const auto value = Rank{}(context, options, first, second);
++                // A pure ordinal rank certifies that an equal/lower pair cannot
++                // replace the retained conflict. Its geometry is not required
++                // for selection; full conflict counts still belong to assess.
++                if (selected && !(value > score)) {
++                    context.expand();
++                    continue;
++                }
++                if (context.conflict(first, options[first], second, options[second])) {
++                    selected = CbsConflict{first, second};
++                    score = value;
++                }
++            }
++        return selected;
+--- a/native/tests/cbs_conflict_rank_selector_fixture.h
++++ b/native/tests/cbs_conflict_rank_selector_fixture.h
+@@ -3,0 +4 @@
++#include <algorithm>
+@@ -20 +21,3 @@
+-    bool conflict(std::size_t first, Option, std::size_t second, Option) {
++    std::array<double, 4> costs{10, 20, 30, 40};
++    std::size_t pairCalls{};
++    void expand() {
+@@ -23,0 +27,4 @@
++    }
++    bool conflict(std::size_t first, Option, std::size_t second, Option) {
++        expand();
++        ++pairCalls;
+@@ -28 +35 @@
+-        return double(actor + 1) * 10;
++        return costs[actor];
+@@ -81,0 +89,43 @@
++inline std::optional<CbsConflict> rankedOracle(unsigned bits, const std::array<double, 4>& costs) {
++    struct Candidate {
++        CbsConflict pair;
++        double score;
++    };
++    std::array<Candidate, 6> candidates{};
++    std::size_t count{}, bit{};
++    for (std::size_t a = 0; a < 4; ++a)
++        for (std::size_t b = a + 1; b < 4; ++b, ++bit)
++            if ((bits >> bit) & 1U)
++                candidates[count++] = {{a, b}, costs[a] + costs[b]};
++    if (!count)
++        return std::nullopt;
++    const auto best =
++        std::max_element(candidates.begin(),
++                         candidates.begin() + count,
++                         [](const auto& a, const auto& b) { return a.score < b.score; });
++    return best->pair;
++}
++inline void rankPruning() {
++    const std::array<Option, 4> options{};
++    for (double scale : {.125, 1., 8.}) {
++        std::array<double, 4> costs{scale, 2 * scale, 3 * scale, 4 * scale};
++        do {
++            for (unsigned bits = 0; bits < 64; ++bits) {
++                SelectionContext context{4, 0, 6, bits, costs};
++                const CbsRankedConflictSelector<CbsLargestArrivalPairRank> selector;
++                const auto selected = selector.select(context, options);
++                require(selected == rankedOracle(bits, costs) && context.work == 6);
++                context.work = 0;
++                const auto complete = selector.assess(context, options);
++                require(complete.conflict == selected && context.work == 6);
++            }
++        } while (std::next_permutation(costs.begin(), costs.end()));
++    }
++    for (const auto costs :
++         {std::array<double, 4>{40, 30, 20, 10}, std::array<double, 4>{10, 10, 10, 10}}) {
++        SelectionContext context{4, 0, 6, 63, costs};
++        require(CbsRankedConflictSelector<CbsLargestArrivalPairRank>{}.select(context, options)
++                    == std::optional<CbsConflict>{{0, 1}}
++                && context.pairCalls == 1 && context.work == 6);
++    }
++}
+--- a/native/tests/cbs_conflict_rank_tests.cpp
++++ b/native/tests/cbs_conflict_rank_tests.cpp
+@@ -6,0 +7 @@
++    cbs_test::conflict_rank::rankPruning();
+@@ -10 +11,2 @@
+-    std::cout << "conflict_masks=64 paid_pair_scans=6 cancellation=3 owned_compositions=6 "
++    std::cout << "conflict_masks=64 ranked_variations=4608 full_assessment=6 "
++                 "dominated_pruning=passed cancellation=3 owned_compositions=6 "

@@ -1,0 +1,44 @@
+[
+  {
+    "phase": "red",
+    "returncode": 1,
+    "compile": [
+      "C:/Program Files/JetBrains/CLion 2025.3/bin/mingw/bin/g++.exe",
+      "-std=c++20",
+      "-O2",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\cbs-rank-pruning-20261009\\reference",
+      "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\cbs-rank-pruning-20261009\\candidate-sources",
+      "-Inative/include",
+      "-Inative/internal",
+      "-Inative/tests",
+      "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\cbs-rank-pruning-20261009\\pruning.cpp",
+      "-o",
+      "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\cbs-rank-pruning-20261009\\red.exe"
+    ],
+    "output": "CBS conflict rank contract"
+  },
+  {
+    "phase": "green",
+    "returncode": 0,
+    "compile": [
+      "C:/Program Files/JetBrains/CLion 2025.3/bin/mingw/bin/g++.exe",
+      "-std=c++20",
+      "-O2",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\cbs-rank-pruning-20261009\\candidate",
+      "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\cbs-rank-pruning-20261009\\candidate-sources",
+      "-Inative/include",
+      "-Inative/internal",
+      "-Inative/tests",
+      "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\cbs-rank-pruning-20261009\\pruning.cpp",
+      "-o",
+      "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\cbs-rank-pruning-20261009\\green.exe"
+    ],
+    "output": ""
+  }
+]

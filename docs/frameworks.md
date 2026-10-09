@@ -18,6 +18,15 @@ et son [implémentation sur matrice fermée](../native/internal/rgn/motion/contr
 Callbacks empruntés, minimum unaire monotone, arêtes facturées, aucun scratch
 supplémentaire ; `ReservationDelayBands` compose ce service sans recopier sa boucle.
 
+Le port `CbsPairConflictOracle` du [contrat CBS](../native/internal/rgn/motion/control/cbs/search/contract.h)
+certifie une paire ;son service peut aussi alimenter les caches de la
+[composition relative](../native/internal/rgn/motion/control/cbs/domain_composition.h).
+La géométrie et l’enrichissement restent chez ce propriétaire, avec les charges
+partagées. Une consultation sans effet sur le rang n’est pas une lecture
+inutile :le [garde des ressources](../test/benchmarks/reports/cbs-dominated-selection-rejected-20261009/README.md)
+conserve28 contre-exemples. Inspection readonly/résolution et effets de cache
+restent à caractériser sous ARCH-001 ;aucun nouveau port public ajouté.
+
 Les alternatives CBS d'Engine et Studio utilisent le contrat privé
 [`reservation_route_occupancy.h`](../native/internal/rgn/engine/session/reservation_route_occupancy.h).
 Sa politique immutable `NavigationQueryPolicy` ajoute un coût aux régions de
