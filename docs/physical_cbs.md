@@ -51,11 +51,18 @@ inspectées gardent leur charge et leur annulation. Aucun pool ni queue ajouté.
 
 La suite du chantier se traite dans cet ordre :
 
-1. Caractériser le dimensionnement/admission des caches et les services utilisés.
+1. Attribuer le travail des bornes aux nœuds EES retirés/en file, puis
+   caractériser le dimensionnement/admission des caches et les services utilisés.
    Réemployer les primitives communes sous contrat, garder les quotas/refus.
 2. Étendre la comparaison aux grands catalogues historiques avant sélection ou
    retrait en production ; mesurer travail, mémoire et temps contrôlé. Ne pas
    activer les prototypes privés simplement parce qu'une scène devient verte.
+
+Les cinq [ablations relatif/EES](../test/benchmarks/reports/cbs-relative-ablations-20261009/README.md)
+ne débloquent pas les trois retours24 EES ; le repli du modèle n'est pas observé
+sur le retour transformé refusé. Le retrait du matching échoue à une garde de
+conservation des ressources. Les helpers restent donc composés et les anciens
+contre-exemples du différé restent exigés pour tout nouvel essai.
 
 La frontière du problème reste explicite : `noPath` signifie épuisement du
 domaine admis, pas impossibilité dans le monde. Une interruption ou un quota

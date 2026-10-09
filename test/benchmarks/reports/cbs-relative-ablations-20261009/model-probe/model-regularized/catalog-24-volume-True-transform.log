@@ -1,0 +1,3 @@
+failed; physics=not_simulated
+rgn_ees_model regulated=1 samples=0 estimates=0 divergent=0 cost_error=0 distance_error=0
+rgn_ees_model regulated=1 samples=166 estimates=229 divergent=0 cost_error=0.36757030029478202 distance_error=0.51807228915662651
