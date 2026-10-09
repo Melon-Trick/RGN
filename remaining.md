@@ -317,6 +317,9 @@ chronologique. Les succès historiques restent dans leurs rapports versionnés.
 - [ ] Requalifier les 21 diagnostics sur 16 unités du scan global du 11 septembre
   (LINT-002) sur le commit repris ; les scans ciblés propres ne sont pas un scan
   global actuel. [Diagnostic](debt.md#lint-002).
+- [x] Réparer le masquage du paramètre de preview CBS dans le transport C :
+  compilation GCC13 Release refusée avant, acceptée après avec les flags CMake
+  stricts, sans scan global. [Preuve](test/benchmarks/reports/ffi-gcc-portability-20261009/native_api_cbs.md).
 - [ ] Corriger la disponibilité de l'index Codebase Memory et qualifier ses
   relations C++ heuristiques (TOOL-001) ; ne pas en déduire l'absence de code mort
   ou de duplication. [Reproduction](debt.md#tool-001).

@@ -316,6 +316,11 @@ zones superposées/restrictions. Ajouter un enum ou renommer ne ferme pas ce tic
 <a id="lint-002"></a>
 ## LINT-002 — Analyse statique globale à requalifier
 
+Transport CBS C du **9 octobre 2026** : masquage de `table` réparé sans
+changement de comportement. GCC13 Release, flags CMake `-Wshadow -Werror` :
+compilation isolée refusée avant, acceptée après. Qualification des consommateurs
+en reprise, pas de scan global. [Preuve](test/benchmarks/reports/ffi-gcc-portability-20261009/native_api_cbs.md).
+
 Garde documentaire du **7 octobre 2026** : les douze contrats publics manquants
 sont documentés ;182 en-têtes et15 contrats de stratégie passent le garde existant
 Windows/Linux. Propriétaires de compatibilité, configuration/validation différées,

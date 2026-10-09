@@ -13,7 +13,7 @@ rgn_reservations_preview_cbs(const RgnReservations* table,
                              const RgnReservationRecoverySettings* settings,
                              RgnReservationRecoveryBuffer* output) {
     return withPreparedReservations(
-        table, agents, count, settings, output, [](auto& table, auto group, const auto& config) {
-            return previewCbsMotionReservations(table, group, config, config.cbsSettings);
+        table, agents, count, settings, output, [](auto& reservations, auto group, const auto& config) {
+            return previewCbsMotionReservations(reservations, group, config, config.cbsSettings);
         });
 }
