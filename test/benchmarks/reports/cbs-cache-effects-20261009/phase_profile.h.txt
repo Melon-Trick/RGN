@@ -1,0 +1,123 @@
+#pragma once
+#include <array>
+#include <bit>
+#include <cstddef>
+#include <cstdio>
+#include <vector>
+
+namespace rgn::coordination_detail::phase_profile {
+// Diagnostic only: exclusive accounting of accepted work, no oracle replay.
+// Nesting restores the previous owner even on refusal. An interrupted expansion
+// stays separate from a completed expansion with no successfully queued child.
+enum Phase : std::size_t { other, setup, bound, assessment, split, retention, phases };
+enum Service : std::size_t { residual, relativeHit, relativeMiss, enrichment, contactLookup, contactMiss, services };
+enum Event : std::size_t { relativeHits, relativeMisses, relativeEvictions, contactHits, contactMisses, contactEvictions, enrichCalls, enrichBits, events };
+struct Expansion {
+    std::size_t serial{}, children{}, count{}, family{}, work{};
+    double cost{}, floor{}, estimate{};
+    bool complete{};
+    std::size_t kind{}, fixedRoutes{}, routeChoices{}, firstChoices{}, secondChoices{};
+};
+struct Ledger {
+    std::array<std::size_t, phases> work{};
+    Phase phase{other};
+    Service service{residual};
+    std::array<std::array<std::size_t, services>, phases> serviceWork{};
+    std::array<std::array<std::size_t, events>, phases> eventCounts{};
+    std::vector<Expansion> expansions;
+    std::size_t total() const noexcept {
+        std::size_t result{};
+        for (auto value : work) result += value;
+        return result;
+    }
+    void print() const noexcept {
+        std::fprintf(stderr, "RGN_CBS_PHASE_PROFILE{\"work\":[%zu,%zu,%zu,%zu,%zu,%zu],\"expansions\":[",
+                     work[other], work[setup], work[bound], work[assessment], work[split], work[retention]);
+        bool first = true;
+        for (const auto& e : expansions) {
+            std::fprintf(stderr, "%s{\"serial\":%zu,\"children\":%zu,\"count\":%zu,\"family\":%zu,\"work\":%zu,\"cost\":%.17g,\"floor\":%.17g,\"estimate\":%.17g,\"complete\":%s",
+                         first ? "" : ",", e.serial, e.children, e.count, e.family, e.work,
+                         e.cost, e.floor, e.estimate, e.complete ? "true" : "false");
+            std::fprintf(stderr, ",\"partition\":{\"kind\":%zu,\"fixed_routes\":%zu,\"route_choices\":%zu,\"first_choices\":%zu,\"second_choices\":%zu}",
+                         e.kind, e.fixedRoutes, e.routeChoices, e.firstChoices, e.secondChoices);
+            std::fprintf(stderr, "}");
+            first = false;
+        }
+        std::fprintf(stderr, "],\"service_work\":[");
+        for (std::size_t p=0; p<phases; ++p) {
+            std::fprintf(stderr, "%s[", p ? "," : "");
+            for (std::size_t s=0;s<services;++s) std::fprintf(stderr,"%s%zu",s?",":"",serviceWork[p][s]);
+            std::fprintf(stderr,"]");
+        }
+        std::fprintf(stderr, "],\"events\":[");
+        for (std::size_t p=0;p<phases;++p) {
+            std::fprintf(stderr,"%s[",p?",":"");
+            for(std::size_t v=0;v<events;++v) std::fprintf(stderr,"%s%zu",v?",":"",eventCounts[p][v]);
+            std::fprintf(stderr,"]");
+        }
+        std::fprintf(stderr,"]}\n");
+    }
+};
+inline thread_local Ledger ledger;
+inline void charge() noexcept {
+    ++ledger.work[ledger.phase];
+    ++ledger.serviceWork[ledger.phase][ledger.service];
+}
+inline void event(Event value, std::size_t count=1) noexcept { ledger.eventCounts[ledger.phase][value]+=count; }
+class ServiceScope {
+public:
+    explicit ServiceScope(Service next) noexcept : previous_(ledger.service) { ledger.service=next; }
+    ~ServiceScope() { ledger.service=previous_; }
+private:
+    Service previous_;
+};
+template <class Node> void partition(const Node& node, std::size_t a, std::size_t b) noexcept {
+    if(ledger.expansions.empty()) return;
+    auto& e=ledger.expansions.back();
+    for(auto mask:node.constraints.routes) {
+        const auto choices=static_cast<std::size_t>(std::popcount(mask));
+        e.routeChoices+=choices;
+        e.fixedRoutes+=(choices==1);
+    }
+    e.firstChoices=static_cast<std::size_t>(std::popcount(node.constraints.routes[a]));
+    e.secondChoices=static_cast<std::size_t>(std::popcount(node.constraints.routes[b]));
+    e.kind=(e.firstChoices>1||e.secondChoices>1)?1:2;
+}
+class Scope {
+public:
+    explicit Scope(Phase next) noexcept : previous_(ledger.phase) { ledger.phase = next; }
+    ~Scope() { ledger.phase = previous_; }
+private:
+    Phase previous_;
+};
+inline void selected(std::size_t count, std::size_t family, double estimate) noexcept {
+    auto& e = ledger.expansions.back();
+    e.count = count; e.family = family; e.estimate = estimate;
+}
+inline void child() noexcept { if (!ledger.expansions.empty()) ++ledger.expansions.back().children; }
+class ExpansionScope {
+public:
+    ExpansionScope() : index_(ledger.expansions.size()), before_(ledger.total()) {
+        ledger.expansions.emplace_back();
+    }
+    template <class Node> void node(const Node& node) noexcept {
+        auto& e = ledger.expansions[index_];
+        e.serial = node.serial; e.cost = node.cost; e.floor = node.lowerBound;
+    }
+    void complete() noexcept { ledger.expansions[index_].complete = true; }
+    ~ExpansionScope() { ledger.expansions[index_].work = ledger.total() - before_; }
+private:
+    std::size_t index_, before_;
+};
+class Session {
+public:
+    explicit Session(const std::size_t& expanded) : expanded_(expanded), before_(expanded) { ledger = {}; }
+    ~Session() {
+        if (ledger.total() != expanded_ - before_) std::fprintf(stderr, "RGN_CBS_PHASE_MISMATCH\n");
+        ledger.print();
+    }
+private:
+    const std::size_t& expanded_;
+    std::size_t before_;
+};
+}

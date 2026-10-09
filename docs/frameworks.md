@@ -24,8 +24,11 @@ certifie une paire ;son service peut aussi alimenter les caches de la
 La géométrie et l’enrichissement restent chez ce propriétaire, avec les charges
 partagées. Une consultation sans effet sur le rang n’est pas une lecture
 inutile :le [garde des ressources](../test/benchmarks/reports/cbs-dominated-selection-rejected-20261009/README.md)
-conserve28 contre-exemples. Inspection readonly/résolution et effets de cache
-restent à caractériser sous ARCH-001 ;aucun nouveau port public ajouté.
+conserve28 contre-exemples. Leurs [effets sont attribués](../test/benchmarks/reports/cbs-cache-effects-20261009/README.md) :
+consultations déplacées vers les bornes, misses remplaçant les hits, mêmes
+partitions. Une séparation inspection/résolution reste à vérifier sous
+ARCH-001 ; aucun nouveau port public ajouté. L’enrichissement positif
+réutilise `ReservationContactBand` dans les services communs de coordination.
 
 Les alternatives CBS d'Engine et Studio utilisent le contrat privé
 [`reservation_route_occupancy.h`](../native/internal/rgn/engine/session/reservation_route_occupancy.h).

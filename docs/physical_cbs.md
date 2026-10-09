@@ -59,8 +59,11 @@ La suite du chantier se traite dans cet ordre :
    est rejetée :nouvelle régression sur gabarits. Le retrait des appels
    de sélection sans amélioration possible est également [refusé](../test/benchmarks/reports/cbs-dominated-selection-rejected-20261009/README.md) :
    28 hausses de travail ;production restaurée, variations de classement
-   gardées. Attribuer les effets des caches/certificats derrière leurs ports ;
-   conserver le comptage complet EES.
+   gardées. Les [effets des caches sont attribués](../test/benchmarks/reports/cbs-cache-effects-20261009/README.md) :
+   mêmes partitions, mais misses déplacés vers les bornes ; −32 contrôles de
+   sélection puis +34 en bornes sur le premier refus. Vérifier les préparations
+   d’enrichissement sans sonde utile et le guidage des partitions ; conserver
+   le comptage complet EES et l’échauffement certifié utile.
    Réemployer les primitives communes sous contrat, garder les quotas/refus.
 2. Étendre la comparaison aux grands catalogues historiques avant sélection ou
    retrait en production ; mesurer travail, mémoire et temps contrôlé. Ne pas

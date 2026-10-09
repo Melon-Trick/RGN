@@ -13,17 +13,19 @@ pour le borné arrivant ; leurs coûts de préparation sont proches. La suite
 a mesuré les [phases actuelles](../test/benchmarks/reports/cbs-ees-phase-profile-20261009/README.md) :
 FOCAL seul sur ces quatre retours EES ;les expansions complètes sans enfant
 pèsent0,99/1,13/1,54% des trois refus. Bornes57–58%, conflits12–14%,
-branches16–18%. Prochaine expérience :certificats de paire retenus pour
-prioriser les conflits, lectures payées et inconnus explicites. Aucun
-nouveau solve physique ni cardinalité complète présumée ;anciens refus
-du différé conservés. La [priorité retenue](../test/benchmarks/reports/cbs-retained-conflict-priority-rejected-20261009/README.md)
+branches16–18%. Les anciens refus du différé restent conservés.
+La [priorité retenue](../test/benchmarks/reports/cbs-retained-conflict-priority-rejected-20261009/README.md)
 est rejetée :quatre retours au quota, dont une nouvelle régression gabarits.
 La [suppression des consultations dominées](../test/benchmarks/reports/cbs-dominated-selection-rejected-20261009/README.md)
 est aussi rejetée :28 hausses individuelles malgré-6908 contrôles agrégés.
 Ces appels peuvent alimenter les caches/certificats suivants. Les4608 variations
 de classement restent en test ;production restaurée,103680 valeurs finales
-exactes. La suite attribue les effets de cache et les partitions réelles,
-sans présumer qu’un bool de collision serait une lecture pure.
+exactes. Les [effets des caches sont maintenant attribués](../test/benchmarks/reports/cbs-cache-effects-20261009/README.md) :
+28 hausses reproduites, mêmes partitions ; misses déplacés vers les bornes.
+Cinq replays exacts et huit contrôles indépendants ; le standard EES explore
+87 partitions de routes/136 temporelles, le borné arrivant57/41. La suite
+vérifie les préparations d’enrichissement sans sonde puis le guidage des
+partitions, sans présumer qu’un bool de collision serait une lecture pure.
 
 Les mesures de la section suivante datent du **6 octobre 2026**, sources
 consultées ce jour ; sources natives de `bdb0791c`, identiques au lot
