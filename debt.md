@@ -168,6 +168,12 @@ trous, étages voisins et corps positifs jusqu'à Engine/C/Java.
 <a id="edit-001"></a>
 ## EDIT-001 — Studio et parité physique
 
+Le panneau CBS dépend des réglages natifs dans `panels`, séparé des valeurs
+visuelles `view` ; l'adaptateur est lié dans `rgn_editor_interaction`, anciens
+chemins supprimés. Refus initial21/22 conservé, desktop strict compilé,
+Studio22/22, injections24/24 et CBS22/22. Pas de capture interactive nouvelle.
+[Frontière et limites](test/benchmarks/reports/studio-cbs-panel-boundary-20261009/README.md).
+
 Le lancement Windows par `tools/editor/run.ps1` est restauré sur GCC13
 MinGW x86_64 Release : copies, masquages, invariants nullable explicites et
 tri lexicographique du tableau de six sommets corrigés sans warning désactivé.
@@ -209,6 +215,12 @@ balayages de corps et arrivées ne constituent pas un moteur physique hôte comp
 
 <a id="arch-001"></a>
 ## ARCH-001 — Revue transversale et parité
+
+La frontière isolée `view` ne contient plus l'adaptateur de configuration CBS.
+Le contrat emprunté et l'implémentation GUI sont sous `panels`, hors des valeurs
+de vue ; garde inchangée et réimport transitif refusé. Quatre catégories bornées
+passent, sans conformité globale établie.
+[Correction Studio](test/benchmarks/reports/studio-cbs-panel-boundary-20261009/README.md).
 
 Migration RGN demandée le 2 octobre : contrats et consommateurs C++/C/Java/CMake/
 Studio renommés ensemble ; garde d’identité ajouté, anciens formats réservés à

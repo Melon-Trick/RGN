@@ -114,6 +114,7 @@ privés sous `native/internal/rgn`, les implémentations sous
 | Studio : codec et identité canonique des acteurs | [actors/serialization](../tools/editor/include/rgn_editor/actors/serialization) ; partagé entre scènes et continuation, sans dépendance Document/Runner/Jolt |
 | Studio : capture de l’historique | [timeline](../tools/editor/include/rgn_editor/timeline) ; `rgn_editor_timeline` lié sans runner, Jolt ni GUI, ownership des snapshots testé |
 | Studio : options de vue et catalogue visuel | [view](../tools/editor/include/rgn_editor/view) ; cible `rgn_editor_view` sans Engine/physique/backend graphique |
+| Studio : adaptateurs de configuration des panneaux | [panels](../tools/editor/include/rgn_editor/panels) ; adaptateur CBS dans `rgn_editor_interaction`, réglages publics empruntés pendant le dessin, catalogue natif partagé ; hors des valeurs de vue isolées |
 | Studio : composition du runtime avoidance | [avoidance](../tools/editor/include/rgn_editor/avoidance/README.md), contrat `IAvoidanceRuntime` ; seul l’adaptateur possède le solveur concret |
 | Studio : construction de navigation | [navigation](../tools/editor/include/rgn_editor/navigation/README.md) : `INavigationBuilder`, cible sans Document/Runner/Jolt ; Ground, variantes et Volume séparés |
 | Studio : caméra | [presentation/camera.h](../tools/editor/include/rgn_editor/presentation/camera.h) : valeurs orbitales et matrices Z-up, sans fenêtre/backend |

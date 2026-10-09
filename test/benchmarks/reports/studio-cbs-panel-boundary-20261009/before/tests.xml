@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="Win32-ninja"
+	tests="22"
+	failures="1"
+	disabled="0"
+	skipped="0"
+	hostname="riege"
+	time="109"
+	timestamp="2026-10-09T17:13:04"
+	>
+	<testcase name="rgn.editor-view" classname="rgn.editor-view" time="0.017652" status="run">
+		<properties>
+			<property name="cmake_labels" value="architecture;editor"/>
+		</properties>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="rgn.editor-timeline" classname="rgn.editor-timeline" time="0.0257557" status="run">
+		<properties>
+			<property name="cmake_labels" value="architecture;editor"/>
+		</properties>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="rgn.editor-avoidance-runtime" classname="rgn.editor-avoidance-runtime" time="0.0197179" status="run">
+		<properties>
+			<property name="cmake_labels" value="architecture;avoidance;editor"/>
+		</properties>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="rgn.editor-actor-motion" classname="rgn.editor-actor-motion" time="0.0163072" status="run">
+		<properties>
+			<property name="cmake_labels" value="architecture;editor;motion"/>
+		</properties>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="rgn.editor-reporting" classname="rgn.editor-reporting" time="0.0299564" status="run">
+		<properties>
+			<property name="cmake_labels" value="architecture;editor"/>
+		</properties>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="rgn.editor-navigation-build" classname="rgn.editor-navigation-build" time="0.0480199" status="run">
+		<properties>
+			<property name="cmake_labels" value="architecture;build;editor"/>
+		</properties>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="rgn.editor-actor-admission" classname="rgn.editor-actor-admission" time="0.0170671" status="run">
+		<properties/>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="rgn.editor-actor-body" classname="rgn.editor-actor-body" time="0.0153779" status="run">
+		<properties>
+			<property name="cmake_labels" value="architecture;editor"/>
+		</properties>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="rgn.editor-actor-codec" classname="rgn.editor-actor-codec" time="0.0202987" status="run">
+		<properties>
+			<property name="cmake_labels" value="architecture;editor"/>
+		</properties>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="rgn.editor-terrain-brush" classname="rgn.editor-terrain-brush" time="0.0243728" status="run">
+		<properties>
+			<property name="cmake_labels" value="architecture;editor"/>
+		</properties>
+		<system-out>11597403891523545801
+15371101069474477117
+17184597254390774317
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-scene-edit" classname="rgn.editor-scene-edit" time="0.0539755" status="run">
+		<properties>
+			<property name="cmake_labels" value="architecture;editor;regression"/>
+		</properties>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="rgn.editor-camera" classname="rgn.editor-camera" time="0.0179098" status="run">
+		<properties>
+			<property name="cmake_labels" value="architecture;editor"/>
+		</properties>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="rgn.editor-rendering" classname="rgn.editor-rendering" time="0.0181526" status="run">
+		<properties>
+			<property name="cmake_labels" value="architecture;editor;rendering"/>
+		</properties>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="rgn.editor-tasks" classname="rgn.editor-tasks" time="0.0186127" status="run">
+		<properties>
+			<property name="cmake_labels" value="architecture;editor"/>
+		</properties>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="rgn.editor-selection" classname="rgn.editor-selection" time="0.0179561" status="run">
+		<properties/>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="rgn.editor-input" classname="rgn.editor-input" time="0.0627436" status="run">
+		<properties>
+			<property name="cmake_labels" value="editor;interaction"/>
+		</properties>
+		<system-out>ImGui agent input contracts passed
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-viewport-input" classname="rgn.editor-viewport-input" time="0.0456837" status="run">
+		<properties>
+			<property name="cmake_labels" value="architecture;editor;interaction"/>
+		</properties>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="rgn.editor-contracts" classname="rgn.editor-contracts" time="2.48568" status="run">
+		<properties>
+			<property name="cmake_labels" value="corpus;editor;navigation"/>
+		</properties>
+		<system-out>Crowd separation=0.00152206 blocked=0
+11.7514,0.97891,0.2 Arrive velocity=0 preferred=0 no_progress=0 goal=12,1
+-11.7577,0.980149,0.2 Arrive velocity=0 preferred=0 no_progress=0 goal=-12,1
+Hill direction=0 rendered=76 coarse=14 peak=3.2
+Hill direction=1 rendered=76 coarse=14 peak=3.2
+Editor contracts passed
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-boundaries" classname="rgn.editor-boundaries" time="22.4892" status="fail">
+		<failure message="Failed"/>
+		<properties>
+			<property name="cmake_labels" value="architecture;editor"/>
+		</properties>
+		<system-out>view: include/rgn_editor/view/reservation_cbs_controls.h depends on backend rgn/motion/control/navigation_reservation_cbs_settings.h
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-boundaries-guard" classname="rgn.editor-boundaries-guard" time="1.33635" status="run">
+		<properties>
+			<property name="cmake_labels" value="architecture;editor"/>
+		</properties>
+		<system-out>.......................
+----------------------------------------------------------------------
+Ran 23 tests in 1.119s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-headless-launcher" classname="rgn.editor-headless-launcher" time="4.29804" status="run">
+		<properties>
+			<property name="cmake_labels" value="editor;headless"/>
+		</properties>
+		<system-out>Native arrival, bounded run, changed inputs and evidence preservation passed
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-intent-step" classname="rgn.editor-intent-step" time="100.371" status="run">
+		<properties>
+			<property name="cmake_labels" value="async;avoidance;editor;regression"/>
+		</properties>
+		<system-out>avoidance-patrols-0-0-0 pending=7 later=7 polls=14 max_submit_ms=1.0089 max_poll_ms=0.0031 max_finish_ms=0.206 background_ms=202.422 exact_frame_equivalence=1
+avoidance-patrols-0-1-0 pending=8 later=8 polls=17 max_submit_ms=2.1515 max_poll_ms=0.0033 max_finish_ms=0.2696 background_ms=241.876 exact_frame_equivalence=1
+avoidance-patrols-1-0-0 pending=7 later=7 polls=15 max_submit_ms=3.1321 max_poll_ms=0.0038 max_finish_ms=0.1943 background_ms=211.558 exact_frame_equivalence=1
+avoidance-patrols-1-1-0 pending=7 later=7 polls=18 max_submit_ms=5.4013 max_poll_ms=0.0039 max_finish_ms=0.3359 background_ms=269.124 exact_frame_equivalence=1
+flight-swarm-0-0-0 pending=2 later=2 polls=245 max_submit_ms=18.9264 max_poll_ms=0.0533 max_finish_ms=0.3776 background_ms=3835.36 exact_frame_equivalence=1
+flight-swarm-0-1-0 pending=3 later=3 polls=389 max_submit_ms=21.0692 max_poll_ms=0.2218 max_finish_ms=0.4588 background_ms=6053.16 exact_frame_equivalence=1
+flight-swarm-1-0-0 pending=3 later=3 polls=340 max_submit_ms=16.556 max...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+</testsuite>

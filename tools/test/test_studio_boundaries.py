@@ -72,6 +72,21 @@ class StudioBoundaryTests(unittest.TestCase):
             "src/view/options.cpp": '#include <rgn/navigation/navigation.h>\n',
         }))
 
+    def test_configuration_panel_is_not_a_view_value(self):
+        panel = "include/rgn_editor/panels/reservation_cbs_controls.h"
+        sources = {
+            panel: '#include <rgn/motion/control/navigation_reservation_cbs_settings.h>\n',
+            "src/panels/reservation_cbs_controls.cpp":
+                '#include <rgn_editor/panels/reservation_cbs_controls.h>\n#include <imgui.h>\n',
+            "src/runner_panel.cpp": '#include <rgn_editor/panels/reservation_cbs_controls.h>\n',
+        }
+        self.assertEqual(self.check(sources), [])
+        sources["src/view/options.cpp"] = '#include <rgn_editor/panels/reservation_cbs_controls.h>\n'
+        errors = self.check(sources)
+        self.assertTrue(any(e.startswith("view:") and "another feature" in e for e in errors), errors)
+        self.assertTrue(any(e.startswith("view:") and "navigation_reservation_cbs_settings.h" in e
+                            for e in errors), errors)
+
     def test_actor_values_may_use_native_contracts(self):
         self.assertEqual(self.check({
             "include/rgn_editor/actors/definition.h": '#include <rgn/motion/agent/agent_profile.h>\n',

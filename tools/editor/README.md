@@ -508,11 +508,13 @@ dimensions, géométrie et forme native d'avoidance ;
 `terrain_brush` partage l'application des quatre pinceaux et soude le lissage par
 coordonnées communes. `scene_edit` possède le geste de déplacement testable sans interface ; `scene_input`
 traduit les événements souris, `actor_panel` possède les popups et programmes.
-`panels` gère les commandes et
-`object_panel` la palette/inspection ; `viewport`
+`panels` gère les commandes et `object_panel` la palette/inspection ; `viewport`
 partage les mêmes matrices entre rendu, sélection et ImGuizmo ; `render_target` isole le framebuffer. Le terrain
 procédural et les solides réutilisent `test/lab`, le lecteur OBJ est partagé dans
 `tools/scene`. Aucun algorithme de navigation n'est réimplémenté dans l'interface.
+`panels/reservation_cbs_controls` adapte les réglages publics au panneau CBS depuis
+le catalogue natif, dans `rgn_editor_interaction` ; `view` conserve seulement les
+valeurs visuelles indépendantes du SDK et du backend graphique.
 
 Ground monolithique et Volume sont disponibles. Le streaming des chunks, le détail
 hiérarchique complet, la simulation dynamique Jolt et l'inspection temporelle des anciennes

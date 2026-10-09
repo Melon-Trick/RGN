@@ -10,7 +10,7 @@
 #include <rgn_editor/application.h>
 #include <rgn_editor/file_dialog.h>
 #include <rgn_editor/reporting/run_report.h>
-#include <rgn_editor/view/reservation_cbs_controls.h>
+#include <rgn_editor/panels/reservation_cbs_controls.h>
 
 namespace rgn_editor {
 namespace {

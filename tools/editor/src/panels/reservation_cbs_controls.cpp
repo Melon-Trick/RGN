@@ -3,7 +3,7 @@
 
 #include <imgui.h>
 
-#include <rgn_editor/view/reservation_cbs_controls.h>
+#include <rgn_editor/panels/reservation_cbs_controls.h>
 namespace rgn_editor {
 bool drawReservationCbsSearchControls(rgn::NavigationReservationCbsSettings& settings) {
     const auto* current = rgn::reservationCbsSearchCapabilities(settings.searchAlgorithm);

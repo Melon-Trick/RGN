@@ -424,6 +424,11 @@ Git conserve les anciens états. Ne pas convertir les cases en taux de maturité
 
 ## Éditeur de bureau — EDIT-001
 
+- [x] Séparer l'adaptateur du panneau CBS des valeurs de vue isolées ; anciens
+  header/source retirés, garde inchangée, desktop strict compilé, Studio22,
+  injections24 et CBS22. Aucune nouvelle capture interactive ni clôture globale.
+  [Preuves](test/benchmarks/reports/studio-cbs-panel-boundary-20261009/README.md).
+
 - [x] Distinguer refus d’acteur et erreur d’import/préparation ; huit admissions
   build/import Ground/Volume et ordre inverse, reprises historiques, Windows6,
   Linux7 et launcher réel3/3. Deux captures inspectées et refus initiaux conservés.

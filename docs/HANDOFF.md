@@ -2,6 +2,10 @@
 
 Passation du **9 octobre 2026**. RGN compile sous Clang 22 Release ; SDK
 installé C++/C/plugin et contrats de frontière validés dans le lot de migration.
+Studio GCC13 Release : adaptateur CBS sous `panels`, ancien header de `view`
+et ancien source retirés ; garde inchangée. Desktop compilé, Studio22/22,
+injections24/24 et CBS22/22 ; aucun nouveau contrôle interactif/macOS.
+[Frontière et refus initial](../test/benchmarks/reports/studio-cbs-panel-boundary-20261009/README.md).
 La projection continue commune corrige les deux arrivées Recast à 1 800 pas
 et l'escalier transformé : quatre replays originaux et neuf variantes passent.
 Le rejeu historique sur b89937cf passe le build complet et **400/400 CTest Linux
