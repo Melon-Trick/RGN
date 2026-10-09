@@ -97,6 +97,11 @@ void numeric(const Layout& layout, std::size_t count, std::size_t maximum, std::
             ++cases;
         }
 }
+inline std::size_t expectedWidth(std::size_t maximum) {
+    if (maximum <= 127)
+        return 1;
+    return maximum <= 32767 ? 2 : 8;
+}
 inline void numerical() {
     std::size_t cases{}, dispatches{};
     for (std::size_t count : {2U, 3U, 8U})
@@ -112,7 +117,7 @@ inline void numerical() {
             rgn::coordination_detail::withCbsDifferenceBoundsLayout(
                 maximum, [&](const auto& layout) {
                     using Storage = typename std::remove_cvref_t<decltype(layout)>::Storage;
-                    if (sizeof(Storage) != (maximum <= 127 ? 1U : maximum <= 32767 ? 2U : 8U))
+                    if (sizeof(Storage) != expectedWidth(maximum))
                         throw std::runtime_error("width dispatch failed its certified boundary");
                     numeric(layout, count, maximum, cases);
                     ++dispatches;

@@ -1,0 +1,31 @@
+[0/2] Re-checking globbed directories...
+[1/31] Linking CXX executable native\tests\rgn.playback-schedule.exe
+[2/31] Linking CXX shared library native\librgn_c.dll
+[3/31] Linking CXX executable native\tests\rgn.mapf.exe
+[4/31] Linking CXX executable native\tests\rgn.mapf-api.exe
+[5/31] Linking CXX executable native\tests\rgn.reservation-batch.exe
+[6/31] Linking CXX executable native\tests\rgn.reserved-traffic.exe
+[7/31] Linking CXX executable native\tests\rgn.moving-formation.exe
+[8/31] Linking CXX executable native\tests\rgn.cbs-reservations.exe
+[9/31] Linking CXX executable native\tests\rgn.moving-deformation.exe
+[10/31] Linking CXX executable native\tests\rgn.moving-execution.exe
+[11/31] Linking CXX executable native\tests\rgn.moving-metric.exe
+[12/31] Linking CXX executable native\tests\rgn.moving-restoration.exe
+[13/31] Linking CXX executable native\tests\rgn.moving-formation-extent.exe
+[14/31] Linking CXX executable native\tests\rgn.moving-separation.exe
+[15/31] Linking CXX executable native\tests\rgn.reachable-velocity.exe
+[16/31] Linking CXX executable native\tests\rgn.physical-avoidance.exe
+[17/31] Linking CXX executable native\tests\rgn.physical-intents.exe
+[18/31] Linking CXX executable native\tests\rgn.intent-preparation.exe
+[19/31] Linking CXX executable native\tests\rgn.prepared-avoidance-api.exe
+[20/31] Linking CXX executable native\tests\rgn.moving-formation-api.exe
+[21/31] Linking CXX executable native\tests\rgn.engine-driven.exe
+[22/31] Linking CXX executable native\tests\rgn.engine-driven-interruption.exe
+[23/31] Linking CXX executable native\tests\rgn.engine-composite-traffic.exe
+[24/31] Linking CXX executable native\tests\rgn.driven-motion-api.exe
+[25/31] Linking CXX executable native\tests\rgn.reservation-execution.exe
+[26/31] Linking CXX executable native\tests\rgn.reservation-recovery.exe
+[27/31] Linking CXX executable native\tests\rgn.c-api-prepared-reservations.exe
+[28/31] Linking CXX executable native\tests\rgn.c-api-cbs-search-defaults.exe
+[29/31] Linking CXX executable native\tests\rgn.reservation-replan.exe
+[30/31] Linking CXX executable native\tests\rgn.java-abi-layout.exe

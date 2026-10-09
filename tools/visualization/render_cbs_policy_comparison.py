@@ -13,7 +13,8 @@ import numpy as np
 
 def render(experiments, output, *,
            title='CBS · essais isolés à objectif et quotas conservés',
-           comparison_labels=('Livré', 'Essai')):
+           comparison_labels=('Livré', 'Essai'),
+           configuration_label='Linux · Clang 22 Release · CPU · comptes natifs, sans verdict temporel'):
     cases = [row['name'] for row in experiments[0]['runs']]
     if not cases or any([row['name'] for row in item['runs']] != cases for item in experiments):
         raise ValueError('Experiments must compare the same ordered cases')
@@ -46,7 +47,7 @@ def render(experiments, output, *,
     figure.suptitle(title, fontsize=17,
                    y=1 - 10 / height_pixels, va='top')
     figure.text(.5, 1 - 55 / height_pixels,
-                'Linux · Clang 22 Release · CPU · comptes natifs, sans verdict temporel',
+                configuration_label,
                 ha='center', fontsize=10)
     figure.text(.5, 16 / height_pixels,
                 'Bleu : arrivée vérifiée · rouge : refus au quota · échelle commune',

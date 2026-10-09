@@ -39,6 +39,16 @@ Le relatif paie davantage de mémoire sur tous ces petits cas, et davantage de
 contrôles sur 3 320 ; aucune sélection universelle n'en découle.
 [Mesures, quatre catégories et limites](../test/benchmarks/reports/cbs-minimal-composition-20261009/README.md).
 
+La propagation des départs est composée sous
+`ReservationDifferenceDeparturePropagation` : la matrice max-plus doit être
+fermée, les départs finis, et chaque admission unaire doit installer le premier
+départ autorisé au moins égal à la demande. Une passe complète atteint l'enveloppe
+minimale si les augmentations sont exactes, car la fermeture est idempotente.
+Un saut au-delà de la demande introduit une nouvelle graine et impose une autre
+passe ; les créneaux interdits restent donc pris en compte. Toutes les arêtes
+inspectées gardent leur charge et leur annulation. Aucun pool ni queue ajouté.
+[Régression, oracles et limites](../test/benchmarks/reports/cbs-closed-departure-20261009/README.md).
+
 La suite du chantier se traite dans cet ordre :
 
 1. Caractériser le dimensionnement/admission des caches et les services utilisés.

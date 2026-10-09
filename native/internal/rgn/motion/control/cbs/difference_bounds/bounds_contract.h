@@ -34,6 +34,26 @@ concept ReservationDifferenceBoundsView =
            { view.set(from, to, value) } -> std::same_as<void>;
            { view.values() } -> std::same_as<std::span<const typename View::Storage>>;
        };
+// Synchronous propagation over a closed matrix and finite monotone unary
+// departure sets. tick reads the current departure; successful raise installs
+// the least admitted departure >= its request, or refuses. Each inspected
+// difference edge is charged through expand. Callbacks/storage stay borrowed;
+// failure may change transient ticks but never publishes a schedule.
+template <class Policy, class View, class Tick, class Raise, class Expand>
+concept ReservationDifferenceDeparturePropagation =
+    ReservationDifferenceBoundsReadView<View>
+    && requires(const Policy& policy,
+                View bounds,
+                std::size_t count,
+                ReservationDifferenceBound maximum,
+                const Tick& tick,
+                const Raise& raise,
+                const Expand& expand) {
+           { tick(count) } -> std::same_as<std::size_t>;
+           { raise(count, count) } -> std::same_as<bool>;
+           { expand() } -> std::same_as<void>;
+           { policy(bounds, count, maximum, tick, raise, expand) } -> std::same_as<bool>;
+       };
 // Pure storage extent and view construction. Empty extent rejects overflow;
 // caller rejects count zero and admits bytes before allocating the PMR vector.
 // Physical lexicographic order preserves logical row-major order when the

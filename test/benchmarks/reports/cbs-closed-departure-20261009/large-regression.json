@@ -1,0 +1,44 @@
+[
+  {
+    "name": "catalog-12-volume-False",
+    "checked": 9,
+    "before_work": 118593,
+    "after_work": 118305
+  },
+  {
+    "name": "catalog-12-volume-True",
+    "checked": 9,
+    "before_work": 163301,
+    "after_work": 162437
+  },
+  {
+    "name": "catalog-24-volume-False",
+    "checked": 9,
+    "before_work": 875809,
+    "after_work": 850465
+  },
+  {
+    "name": "catalog-24-volume-False-mixed",
+    "checked": 9,
+    "before_work": 280190,
+    "after_work": 277886
+  },
+  {
+    "name": "catalog-24-volume-False-order",
+    "checked": 9,
+    "before_work": 990005,
+    "after_work": 955445
+  },
+  {
+    "name": "catalog-24-volume-False-transform",
+    "checked": 9,
+    "before_work": 885202,
+    "after_work": 857554
+  },
+  {
+    "name": "catalog-24-volume-True-mixed",
+    "checked": 9,
+    "before_work": 462728,
+    "after_work": 458120
+  }
+]

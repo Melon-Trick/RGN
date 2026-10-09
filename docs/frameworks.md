@@ -12,6 +12,12 @@ réservations communes n'importent pas CBS. La garde CTest
 
 ## Fondations et services natifs
 
+La propagation des départs CBS utilise
+[`ReservationDifferenceDeparturePropagation`](../native/internal/rgn/motion/control/cbs/difference_bounds/bounds_contract.h)
+et son [implémentation sur matrice fermée](../native/internal/rgn/motion/control/cbs/difference_bounds/closed_departure_propagation.h).
+Callbacks empruntés, minimum unaire monotone, arêtes facturées, aucun scratch
+supplémentaire ; `ReservationDelayBands` compose ce service sans recopier sa boucle.
+
 Les alternatives CBS d'Engine et Studio utilisent le contrat privé
 [`reservation_route_occupancy.h`](../native/internal/rgn/engine/session/reservation_route_occupancy.h).
 Sa politique immutable `NavigationQueryPolicy` ajoute un coût aux régions de

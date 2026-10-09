@@ -1,0 +1,48 @@
+[
+  {
+    "phase": "reference",
+    "compile": [
+      "C:/Program Files/JetBrains/CLion 2025.3/bin/mingw/bin/g++.exe",
+      "-std=c++20",
+      "-O2",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-I",
+      "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\cbs-closed-departure-20261009\\reference",
+      "-I",
+      "native/include",
+      "-I",
+      "native/internal",
+      "-I",
+      "native/tests",
+      "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\cbs-closed-departure-20261009\\probe.cpp",
+      "-o",
+      "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\cbs-closed-departure-20261009\\reference.exe"
+    ],
+    "returncode": 1,
+    "output": "closed matrix without unary jumps must require only one charged sweep\n"
+  },
+  {
+    "phase": "candidate",
+    "compile": [
+      "C:/Program Files/JetBrains/CLion 2025.3/bin/mingw/bin/g++.exe",
+      "-std=c++20",
+      "-O2",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-I",
+      "native/include",
+      "-I",
+      "native/internal",
+      "-I",
+      "native/tests",
+      "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\cbs-closed-departure-20261009\\probe.cpp",
+      "-o",
+      "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\cbs-closed-departure-20261009\\candidate.exe"
+    ],
+    "returncode": 0,
+    "output": "departure_sweeps=2 charged_edges_per_sweep=576 typed_refusals=4\ndeparture_unary_holes=512 layouts=4 independent_schedules=enumerated\n"
+  }
+]

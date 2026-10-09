@@ -1,0 +1,133 @@
+52 warnings generated.
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_bounded_storage_fixture.h:100:13: error: function 'numerical' has cognitive complexity of 18 (threshold 17) [readability-function-cognitive-complexity,-warnings-as-errors]
+  100 | inline void numerical() {
+      |             ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_bounded_storage_fixture.h:102:5: note: +1, including nesting penalty of 0, nesting level increased to 1
+  102 |     for (std::size_t count : {2U, 3U, 8U})
+      |     ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_bounded_storage_fixture.h:103:9: note: +2, including nesting penalty of 1, nesting level increased to 2
+  103 |         for (std::size_t maximum : {std::size_t{7},
+      |         ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_bounded_storage_fixture.h:113:26: note: nesting level increased to 3
+  113 |                 maximum, [&](const auto& layout) {
+      |                          ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_bounded_storage_fixture.h:115:21: note: +4, including nesting penalty of 3, nesting level increased to 4
+  115 |                     if (sizeof(Storage) != (maximum <= 127 ? 1U : maximum <= 32767 ? 2U : 8U))
+      |                     ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_bounded_storage_fixture.h:115:60: note: +4, including nesting penalty of 3, nesting level increased to 4
+  115 |                     if (sizeof(Storage) != (maximum <= 127 ? 1U : maximum <= 32767 ? 2U : 8U))
+      |                                                            ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_bounded_storage_fixture.h:115:84: note: +5, including nesting penalty of 4, nesting level increased to 5
+  115 |                     if (sizeof(Storage) != (maximum <= 127 ? 1U : maximum <= 32767 ? 2U : 8U))
+      |                                                                                    ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_bounded_storage_fixture.h:122:5: note: +1, including nesting penalty of 0, nesting level increased to 1
+  122 |     if (cases != 378 || dispatches != 27)
+      |     ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_bounded_storage_fixture.h:122:22: note: +1
+  122 |     if (cases != 378 || dispatches != 27)
+      |                      ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_departure_propagation_fixture.h:27:6: error: function 'exhaustive' has cognitive complexity of 26 (threshold 17) [readability-function-cognitive-complexity,-warnings-as-errors]
+   27 | void exhaustive(const Layout& layout) {
+      |      ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_departure_propagation_fixture.h:29:5: note: +1, including nesting penalty of 0, nesting level increased to 1
+   29 |     for (std::size_t seed = 0; seed < 128; ++seed) {
+      |     ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_departure_propagation_fixture.h:33:9: note: +2, including nesting penalty of 1, nesting level increased to 2
+   33 |         for (std::size_t agent = 0; agent < count; ++agent)
+      |         ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_departure_propagation_fixture.h:36:9: note: +2, including nesting penalty of 1, nesting level increased to 2
+   36 |         for (const auto& schedule : all) {
+      |         ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_departure_propagation_fixture.h:38:13: note: +3, including nesting penalty of 2, nesting level increased to 3
+   38 |             for (std::size_t agent = 0; agent < count; ++agent)
+      |             ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_departure_propagation_fixture.h:39:37: note: +1
+   39 |                 admitted = admitted && (allowed[agent] & (1U << schedule[agent]));
+      |                                     ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_departure_propagation_fixture.h:40:13: note: +3, including nesting penalty of 2, nesting level increased to 3
+   40 |             if (admitted)
+      |             ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_departure_propagation_fixture.h:47:9: note: +2, including nesting penalty of 1, nesting level increased to 2
+   47 |         for (std::size_t from = 0; from < count; ++from)
+      |         ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_departure_propagation_fixture.h:48:13: note: +3, including nesting penalty of 2, nesting level increased to 3
+   48 |             for (std::size_t to = 0; to < count; ++to)
+      |             ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_departure_propagation_fixture.h:54:13: note: nesting level increased to 2
+   54 |             [&](std::size_t agent) { return ticks[agent]; },
+      |             ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_departure_propagation_fixture.h:55:13: note: nesting level increased to 2
+   55 |             [&](std::size_t agent, std::size_t minimum) {
+      |             ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_departure_propagation_fixture.h:56:17: note: +3, including nesting penalty of 2, nesting level increased to 3
+   56 |                 while (minimum <= cap && !(allowed[agent] & (1U << minimum)))
+      |                 ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_departure_propagation_fixture.h:56:39: note: +1
+   56 |                 while (minimum <= cap && !(allowed[agent] & (1U << minimum)))
+      |                                       ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_departure_propagation_fixture.h:58:17: note: +3, including nesting penalty of 2, nesting level increased to 3
+   58 |                 if (minimum > cap)
+      |                 ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_departure_propagation_fixture.h:63:13: note: nesting level increased to 2
+   63 |             [&] { ++work; });
+      |             ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_departure_propagation_fixture.h:65:9: note: +2, including nesting penalty of 1, nesting level increased to 2
+   65 |         if (result) {
+      |         ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_departure_propagation_fixture.h:73:13: error: function 'oneSweep' has cognitive complexity of 22 (threshold 17) [readability-function-cognitive-complexity,-warnings-as-errors]
+   73 | inline void oneSweep() {
+      |             ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_departure_propagation_fixture.h:79:5: note: +1, including nesting penalty of 0, nesting level increased to 1
+   79 |     for (bool reversed : {false, true}) {
+      |     ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_departure_propagation_fixture.h:80:31: note: nesting level increased to 2
+   80 |         const auto position = [&](std::size_t agent) { return reversed ? count - 1 - agent : agent; };
+      |                               ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_departure_propagation_fixture.h:80:72: note: +3, including nesting penalty of 2, nesting level increased to 3
+   80 |         const auto position = [&](std::size_t agent) { return reversed ? count - 1 - agent : agent; };
+      |                                                                        ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_departure_propagation_fixture.h:81:9: note: +2, including nesting penalty of 1, nesting level increased to 2
+   81 |         for (std::size_t from = 0; from < count; ++from)
+      |         ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_departure_propagation_fixture.h:82:13: note: +3, including nesting penalty of 2, nesting level increased to 3
+   82 |             for (std::size_t to = 0; to < count; ++to)
+      |             ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_departure_propagation_fixture.h:89:13: note: nesting level increased to 2
+   89 |             [&](std::size_t agent) { return ticks[agent]; },
+      |             ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_departure_propagation_fixture.h:90:13: note: nesting level increased to 2
+   90 |             [&](std::size_t agent, std::size_t minimum) {
+      |             ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_departure_propagation_fixture.h:94:13: note: nesting level increased to 2
+   94 |             [&] { ++work; });
+      |             ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_departure_propagation_fixture.h:95:24: note: +1
+   95 |         require(result && work == count * count,
+      |                        ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_departure_propagation_fixture.h:97:9: note: +2, including nesting penalty of 1, nesting level increased to 2
+   97 |         for (std::size_t agent = 0; agent < count; ++agent)
+      |         ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_departure_propagation_fixture.h:99:9: note: +2, including nesting penalty of 1, nesting level increased to 2
+   99 |         for (auto status : {rgn::PathStatus::cancelled, rgn::PathStatus::budgetExceeded}) {
+      |         ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_departure_propagation_fixture.h:106:21: note: nesting level increased to 3
+  106 |                     [&](std::size_t agent) { return ticks[agent]; },
+      |                     ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_departure_propagation_fixture.h:107:21: note: nesting level increased to 3
+  107 |                     [&](std::size_t agent, std::size_t minimum) {
+      |                     ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_departure_propagation_fixture.h:111:21: note: nesting level increased to 3
+  111 |                     [&] {
+      |                     ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_departure_propagation_fixture.h:112:25: note: +4, including nesting penalty of 3, nesting level increased to 4
+  112 |                         if (++work == 17)
+      |                         ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_departure_propagation_fixture.h:115:15: note: +3, including nesting penalty of 2, nesting level increased to 3
+  115 |             } catch (const rgn::query_detail::QueryFailure& error) {
+      |               ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_departure_propagation_fixture.h:118:29: note: +1
+  118 |             require(refused && work == 17, "edge admission must propagate the typed refusal");
+      |                             ^
+Suppressed 49 warnings (49 in non-user code).
+Use -header-filter=.* or leave it as default to display errors from all non-system headers. Use -system-headers to display errors from system headers as well.
+3 warnings treated as errors

@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "cbs_bounded_storage_fixture.h"
+#include "cbs_departure_propagation_fixture.h"
 #include "cbs_difference_bounds_fixture.h"
 
 using namespace rgn::coordination_detail;
@@ -93,6 +94,7 @@ int main() {
         quadraticWork();
         cbs_test::bounded_storage::verify();
         cbs_test::difference_bounds::verify();
+        cbs_test::departure_propagation::verify();
         std::cout << "2688 constraint insertions match full closure, including refusals\n";
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';

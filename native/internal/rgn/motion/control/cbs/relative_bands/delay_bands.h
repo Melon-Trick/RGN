@@ -1,11 +1,12 @@
 #pragma once
 #include <rgn/motion/control/cbs/band_certification.h>
+#include <rgn/motion/control/cbs/difference_bounds/closed_departure_propagation.h>
+#include <rgn/motion/control/cbs/difference_bounds/constraint_contract.h>
+#include <rgn/motion/control/cbs/difference_bounds/dense.h>
 #include <rgn/motion/control/cbs/difference_constraint_admission.h>
 #include <rgn/motion/control/cbs/lattice_relative_time_admission.h>
-#include <rgn/motion/control/cbs/difference_bounds/dense.h>
-#include <rgn/motion/control/reservation/candidate_view.h>
-#include <rgn/motion/control/cbs/difference_bounds/constraint_contract.h>
 #include <rgn/motion/control/cbs/relative_bands/contract.h>
+#include <rgn/motion/control/reservation/candidate_view.h>
 #include <rgn/planning/core/query_failure.h>
 
 #include <algorithm>
@@ -147,29 +148,13 @@ public:
     }
     template <ReservationDifferenceBoundsView View, class Tick, class Raise, class Expand>
     bool propagate(View bounds, const Tick& tick, const Raise& raise, const Expand& expand) const {
-        for (const auto bound : bounds.values())
-            if (bound > maximum_)
-                return false;
-        bool changed = true;
-        while (changed) {
-            changed = false;
-            for (std::size_t to = 0; to < count_; ++to) {
-                auto minimum = static_cast<Bound>(tick(to));
-                for (std::size_t from = 0; from < count_; ++from) {
-                    expand();
-                    minimum =
-                        std::max(minimum, static_cast<Bound>(tick(from)) + bounds.get(from, to));
-                }
-                if (minimum > maximum_)
-                    return false;
-                if (minimum > static_cast<Bound>(tick(to))) {
-                    if (!raise(to, static_cast<std::size_t>(minimum)))
-                        return false;
-                    changed = true;
-                }
-            }
-        }
-        return true;
+        const ReservationClosedDeparturePropagation propagation;
+        static_assert(ReservationDifferenceDeparturePropagation<decltype(propagation),
+                                                                View,
+                                                                Tick,
+                                                                Raise,
+                                                                Expand>);
+        return propagation(bounds, count_, maximum_, tick, raise, expand);
     }
 
 private:

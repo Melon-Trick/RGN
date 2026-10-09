@@ -3,6 +3,7 @@
 #include <rgn/motion/control/cbs/pair_matching/exact_dyadic_disjoint.h>
 #include <rgn/motion/control/cbs/pair_matching/first_positive_disjoint.h>
 #include <rgn/motion/control/cbs/relative_bands/delay_bands.h>
+#include <rgn/motion/control/reservation/departure/options.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
 #include <rgn/planning/core/query_failure.h>
 
