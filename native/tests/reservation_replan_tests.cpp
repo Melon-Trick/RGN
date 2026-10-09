@@ -255,10 +255,13 @@ void editedVolume(bool reverse, std::ostream* evidence) {
         for (const auto& point : oldRoute->path.points)
             *evidence << reverse << ",old,0,0," << point.position.x << ',' << point.position.y
                       << ',' << point.position.z << '\n';
-        for (std::size_t i = 0; i < group.size(); ++i)
-            for (const auto& point : engine.route(group[i].agent)->path.points)
+        for (std::size_t i = 0; i < group.size(); ++i) {
+            const auto route = engine.route(group[i].agent);
+            require(bool(route), "replanned route remains available during point validation");
+            for (const auto& point : route->path.points)
                 *evidence << reverse << ",route," << i << ",0," << point.position.x << ','
                           << point.position.y << ',' << point.position.z << '\n';
+        }
     }
     std::size_t frame{};
     for (; frame < 2048; ++frame) {
