@@ -1,0 +1,33 @@
+.F..........F
+======================================================================
+FAIL: test_cbs_transport_and_consumers_are_owned (__main__.JavaTransportTests.test_cbs_transport_and_consumers_are_owned)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\riege\Documents\perso\MelonTrick\BeyondTheStars\tools\test\test_java_transport.py", line 26, in test_cbs_transport_and_consumers_are_owned
+    self.assertEqual(check(sources, policy), [])
+AssertionError: Lists differ: ['Unowned Java transport package: internal[754 chars]cbs'] != []
+
+First list contains 7 additional elements.
+First extra element 0:
+'Unowned Java transport package: internal/coordination/cbs/NativeCbsQuery.java'
+
+Diff is 869 characters long. Set self.maxDiff to None to see it.
+
+======================================================================
+FAIL: test_repository (__main__.JavaTransportTests.test_repository)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\riege\Documents\perso\MelonTrick\BeyondTheStars\tools\test\test_java_transport.py", line 11, in test_repository
+    self.assertEqual(audit(), [])
+AssertionError: Lists differ: ['Unowned Java transport package: internal[1117 chars]cbs'] != []
+
+First list contains 9 additional elements.
+First extra element 0:
+'Unowned Java transport package: internal/coordination/cbs/NativeCbsQuery.java'
+
+Diff is 1250 characters long. Set self.maxDiff to None to see it.
+
+----------------------------------------------------------------------
+Ran 13 tests in 0.364s
+
+FAILED (failures=2)

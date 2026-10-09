@@ -216,6 +216,11 @@ balayages de corps et arrivées ne constituent pas un moteur physique hôte comp
 <a id="arch-001"></a>
 ## ARCH-001 — Revue transversale et parité
 
+La carte Java déclare maintenant le port `coordination.cbs` et ses six packages
+consommateurs. L’oubli de propriété est corrigé sans élargir les règles inverses ;
+13 gardes, 7 CTest bindings et FFM/publication passent. Aucun algorithme Java ajouté.
+[Propriété CBS Java](test/benchmarks/reports/java-cbs-transport-20261009/README.md).
+
 La frontière isolée `view` ne contient plus l'adaptateur de configuration CBS.
 Le contrat emprunté et l'implémentation GUI sont sous `panels`, hors des valeurs
 de vue ; garde inchangée et réimport transitif refusé. Quatre catégories bornées

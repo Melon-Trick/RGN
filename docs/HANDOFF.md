@@ -2,6 +2,9 @@
 
 Passation du **9 octobre 2026**. RGN compile sous Clang 22 Release ; SDK
 installé C++/C/plugin et contrats de frontière validés dans le lot de migration.
+Transport CBS Java : propriétaire et six packages consommateurs déclarés,
+13 gardes et bindings7/7, FFM/publication locale passent.
+[Périmètre Java](../test/benchmarks/reports/java-cbs-transport-20261009/README.md).
 Studio GCC13 Release : adaptateur CBS sous `panels`, ancien header de `view`
 et ancien source retirés ; garde inchangée. Desktop compilé, Studio22/22,
 injections24/24 et CBS22/22 ; aucun nouveau contrôle interactif/macOS.

@@ -1,0 +1,14 @@
+{
+  "passed": true,
+  "guard_tests": 13,
+  "bindings_CTest": 7,
+  "Java_FFM": true,
+  "local_publication": true,
+  "ABI_changed": false,
+  "source_sha256": {
+    "bindings\\java\\internal-packages.json": "6c5c64664d2f230aaed693917805e67b805a9859121725acae528ac71d8f101d",
+    "tools\\test\\test_java_transport.py": "cd04b108d395422aae804b8ba8e8509a0868937df3f3fe845ba3c9151b71e117",
+    "bindings\\java\\src\\main\\java\\fr\\vriege\\rgn\\internal\\coordination\\cbs\\NativeCbsQuery.java": "df37b98185510b6b2f88c9cc833976b8e055aa4fa43821ee2c4b8b2d78fcdd6b"
+  },
+  "native_library_sha256": "0e9756f8b2bbf757a3ed818b2512c37391ec036cdbeb4ff96e368ef10e885e0c"
+}

@@ -1,13 +1,37 @@
 """Reject architectural back edges without interpreting documentation as code."""
 
+import json
 import unittest
 
-from check_java_transport import audit, check
+from check_java_transport import POLICY, audit, check
 
 
 class JavaTransportTests(unittest.TestCase):
     def test_repository(self):
         self.assertEqual(audit(), [])
+
+    def test_cbs_transport_and_consumers_are_owned(self):
+        policy = json.loads(POLICY.read_text(encoding="utf-8"))["packages"]
+        sources = {f"internal/{owner}/Consumer.java":
+                   "import fr.vriege.rgn.internal.coordination.cbs.NativeCbsQuery;"
+                   for owner in ("coordination/catalog", "coordination/formation",
+                                 "coordination/playback", "coordination/reservation",
+                                 "coordination/traffic", "motion/execution")}
+        sources["internal/coordination/cbs/NativeCbsQuery.java"] = """
+            import fr.vriege.rgn.internal.calls.NativeFunctions;
+            import fr.vriege.rgn.internal.execution.NativeExecutionControl;
+            import fr.vriege.rgn.internal.framework.abi.NativeAbi;
+            import fr.vriege.rgn.internal.framework.memory.NativeStructures;
+        """
+        self.assertEqual(check(sources, policy), [])
+
+    def test_cbs_transport_cannot_depend_on_its_consumers(self):
+        policy = json.loads(POLICY.read_text(encoding="utf-8"))["packages"]
+        for owner in ("catalog", "formation", "playback", "reservation", "traffic"):
+            self.assertTrue(check({"internal/coordination/cbs/Bad.java":
+                                   f"import fr.vriege.rgn.internal.coordination.{owner}.Bad;"}, policy))
+        self.assertTrue(check({"internal/coordination/cbs/Bad.java":
+                               "import fr.vriege.rgn.internal.motion.execution.Bad;"}, policy))
 
     def test_memory_cannot_import_domain_policy(self):
         self.assertTrue(check({"internal/framework/memory/Bad.java":

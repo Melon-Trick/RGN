@@ -7,6 +7,11 @@ pas un journal de livraison. [tickets.md](tickets.md) est l'état courant,
 
 ## Ordre d'exécution actuel
 
+Le port Java CBS et ses consommateurs possèdent leurs entrées explicites dans
+la carte des packages ; les dépendances inverses restent refusées. Le transport
+partagé garde la durée de vie du ledger et ne recopie aucun algorithme natif.
+[Garde et qualification](test/benchmarks/reports/java-cbs-transport-20261009/README.md).
+
 Le launcher Studio doit produire son exécutable avec les warnings stricts du
 toolchain configuré. Les invariants d’accès emprunté sont explicites, la
 publication reste sur le propriétaire et les clés du graphe conservent leur

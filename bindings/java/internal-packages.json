@@ -61,14 +61,22 @@
     "configuration": [],
     "coordination.catalog": [
       "calls",
+      "coordination.cbs",
       "coordination.playback",
       "coordination.reservation",
       "framework.abi",
       "framework.memory",
       "geometry"
     ],
+    "coordination.cbs": [
+      "calls",
+      "execution",
+      "framework.abi",
+      "framework.memory"
+    ],
     "coordination.formation": [
       "calls",
+      "coordination.cbs",
       "coordination.playback",
       "coordination.reservation",
       "execution",
@@ -83,6 +91,7 @@
     ],
     "coordination.playback": [
       "calls",
+      "coordination.cbs",
       "coordination.reservation",
       "framework.abi",
       "framework.memory",
@@ -93,6 +102,7 @@
     ],
     "coordination.reservation": [
       "calls",
+      "coordination.cbs",
       "execution",
       "framework.abi",
       "framework.memory",
@@ -102,6 +112,7 @@
     ],
     "coordination.traffic": [
       "calls",
+      "coordination.cbs",
       "coordination.playback",
       "coordination.reservation",
       "execution",
@@ -177,6 +188,7 @@
     ],
     "motion.execution": [
       "calls",
+      "coordination.cbs",
       "coordination.reservation",
       "framework.abi",
       "framework.memory",

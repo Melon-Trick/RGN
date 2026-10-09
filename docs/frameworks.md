@@ -30,6 +30,11 @@ partitions. Une séparation inspection/résolution reste à vérifier sous
 ARCH-001 ; aucun nouveau port public ajouté. L’enrichissement positif
 réutilise `ReservationContactBand` dans les services communs de coordination.
 
+Le [transport CBS Java](../bindings/java/src/main/java/fr/vriege/rgn/internal/coordination/cbs/NativeCbsQuery.java)
+porte le codec ABI et l’emprunt synchrone du ledger. La carte de packages déclare
+ses quatre dépendances et ses six packages consommateurs ; les imports inverses
+restent refusés. [Garde corrigé](../test/benchmarks/reports/java-cbs-transport-20261009/README.md).
+
 Les alternatives CBS d'Engine et Studio utilisent le contrat privé
 [`reservation_route_occupancy.h`](../native/internal/rgn/engine/session/reservation_route_occupancy.h).
 Sa politique immutable `NavigationQueryPolicy` ajoute un coût aux régions de
