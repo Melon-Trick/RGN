@@ -1,0 +1,3 @@
+Initial producer classified the work counter as a functional equality:
+ValueError: Functional metric changed: expansions 935477 -> 935443
+Repaired classification: expansions is paid native work; only equality or decreases accepted. No increased resource value accepted, no numeric cap changed.

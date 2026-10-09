@@ -1,0 +1,18 @@
+[
+  {
+    "mode": "configured",
+    "retained_reference": "test\\benchmarks\\reports\\cbs-closed-departure-20261009\\configured.csv",
+    "reference_sha256": "fa47c5e86f35e163bb2ecee55dfea7128b9a92f4c6d6ced062a7534c5e1c3aa9",
+    "current_sha256": "a1fd8cb08c653af3cc221b4a349682beb888aa4771b8612b5de06b3a46f18eaf",
+    "current_reconstructed_exactly": true,
+    "rows": 3456
+  },
+  {
+    "mode": "ees",
+    "retained_reference": "test\\benchmarks\\reports\\cbs-closed-departure-20261009\\ees.csv",
+    "reference_sha256": "cac9a8279118eb556249c7bc9a44bfba2888cb95b0ba56019861f77069536272",
+    "current_sha256": "4638b37312d3a315cd070089bd7b319603803061376bf461b7b263e0404d3e08",
+    "current_reconstructed_exactly": true,
+    "rows": 3456
+  }
+]

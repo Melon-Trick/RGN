@@ -1,0 +1,110 @@
+2 warnings generated.
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_contact_band_tests.cpp:29:37: error: function 'compare' has cognitive complexity of 34 (threshold 17) [readability-function-cognitive-complexity,-warnings-as-errors]
+   29 | std::pair<std::size_t, std::size_t> compare(
+      |                                     ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_contact_band_tests.cpp:32:47: note: nesting level increased to 1
+   32 |     const std::array indices{Index(a, memory, [] {}, 0), Index(b, memory, [] {}, 1)};
+      |                                               ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_contact_band_tests.cpp:32:75: note: nesting level increased to 1
+   32 |     const std::array indices{Index(a, memory, [] {}, 0), Index(b, memory, [] {}, 1)};
+      |                                                                           ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_contact_band_tests.cpp:34:23: note: nesting level increased to 1
+   34 |     const auto view = [&](std::size_t agent, Option option) {
+      |                       ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_contact_band_tests.cpp:38:25: note: nesting level increased to 1
+   38 |     const auto oracle = [&](std::size_t x, Option p, std::size_t y, Option q) {
+      |                         ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_contact_band_tests.cpp:40:63: note: nesting level increased to 2
+   40 |         return Index::witness(view(x, p), view(y, q), radius, [] {});
+      |                                                               ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_contact_band_tests.cpp:42:25: note: nesting level increased to 1
+   42 |     const auto enrich = [&](std::size_t x,
+      |                         ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_contact_band_tests.cpp:49:9: note: +2, including nesting penalty of 1, nesting level increased to 2
+   49 |         if (!anticipate)
+      |         ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_contact_band_tests.cpp:51:36: note: +2, including nesting penalty of 1, nesting level increased to 2
+   51 |         const auto moving = q.tick ? view(y, q) : view(x, p);
+      |                                    ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_contact_band_tests.cpp:52:35: note: +2, including nesting penalty of 1, nesting level increased to 2
+   52 |         const auto fixed = q.tick ? view(x, p) : view(y, q);
+      |                                   ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_contact_band_tests.cpp:62:59: note: nesting level increased to 2
+   62 |                                                           [] {});
+      |                                                           ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_contact_band_tests.cpp:66:5: note: +1, including nesting penalty of 0, nesting level increased to 1
+   66 |     for (const std::size_t common : {0U, 137U})
+      |     ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_contact_band_tests.cpp:67:9: note: +2, including nesting penalty of 1, nesting level increased to 2
+   67 |         for (bool negative : {false, true})
+      |         ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_contact_band_tests.cpp:68:13: note: +3, including nesting penalty of 2, nesting level increased to 3
+   68 |             for (std::size_t i = 0; i <= maximum; ++i) {
+      |             ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_contact_band_tests.cpp:71:54: note: +4, including nesting penalty of 3, nesting level increased to 4
+   71 |                 const Option p{0, common + (negative ? 0 : tick)};
+      |                                                      ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_contact_band_tests.cpp:72:54: note: +4, including nesting penalty of 3, nesting level increased to 4
+   72 |                 const Option q{0, common + (negative ? tick : 0)};
+      |                                                      ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_contact_band_tests.cpp:74:69: note: nesting level increased to 4
+   74 |                     Index::conflict(view(0, p), view(1, q), radius, [] {}).has_value();
+      |                                                                     ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_contact_band_tests.cpp:75:17: note: +4, including nesting penalty of 3, nesting level increased to 4
+   75 |                 for (bool swapped : {false, true}) {
+      |                 ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_contact_band_tests.cpp:76:49: note: +5, including nesting penalty of 4, nesting level increased to 5
+   76 |                     const bool actual = swapped ? cache.conflict(
+      |                                                 ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_contact_band_tests.cpp:77:75: note: nesting level increased to 6
+   77 |                                                       1, q, 0, p, oracle, [] {}, enrich)
+      |                                                                           ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_contact_band_tests.cpp:78:86: note: nesting level increased to 6
+   78 |                                                 : cache.conflict(0, p, 1, q, oracle, [] {}, enrich);
+      |                                                                                      ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_contact_band_tests.cpp:79:21: note: +5, including nesting penalty of 4, nesting level increased to 5
+   79 |                     if (actual != expected)
+      |                     ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_contact_band_tests.cpp:144:6: error: function 'cachedProbeAdmission' has cognitive complexity of 37 (threshold 17) [readability-function-cognitive-complexity,-warnings-as-errors]
+  144 | void cachedProbeAdmission() {
+      |      ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_contact_band_tests.cpp:147:5: note: +1, including nesting penalty of 0, nesting level increased to 1
+  147 |     for (float scale : {.001F, 1.F, 10000.F}) {
+      |     ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_contact_band_tests.cpp:150:51: note: nesting level increased to 2
+  150 |         const std::array indices{Index(a, memory, [] {}, 0), Index(b, memory, [] {}, 1)};
+      |                                                   ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_contact_band_tests.cpp:150:79: note: nesting level increased to 2
+  150 |         const std::array indices{Index(a, memory, [] {}, 0), Index(b, memory, [] {}, 1)};
+      |                                                                               ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_contact_band_tests.cpp:151:9: note: +2, including nesting penalty of 1, nesting level increased to 2
+  151 |         for (const std::size_t origin : {0U, 3U, 7U})
+      |         ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_contact_band_tests.cpp:152:13: note: +3, including nesting penalty of 2, nesting level increased to 3
+  152 |             for (unsigned state = 0; state < 2187; ++state) {
+      |             ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_contact_band_tests.cpp:155:17: note: +4, including nesting penalty of 3, nesting level increased to 4
+  155 |                 for (std::size_t tick = 0; tick < 8; ++tick) {
+      |                 ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_contact_band_tests.cpp:156:21: note: +5, including nesting penalty of 4, nesting level increased to 5
+  156 |                     if (tick == origin)
+      |                     ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_contact_band_tests.cpp:161:21: note: +5, including nesting penalty of 4, nesting level increased to 5
+  161 |                     if (value != 0)
+      |                     ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_contact_band_tests.cpp:163:21: note: +5, including nesting penalty of 4, nesting level increased to 5
+  163 |                     if (value == 1)
+      |                     ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_contact_band_tests.cpp:178:25: note: nesting level increased to 4
+  178 |                         [] { throw ProbeAdmission{}; });
+      |                         ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_contact_band_tests.cpp:179:21: note: +4, including nesting penalty of 3, nesting level increased to 4
+  179 |                     if (result)
+      |                     ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_contact_band_tests.cpp:181:19: note: +4, including nesting penalty of 3, nesting level increased to 4
+  181 |                 } catch (const ProbeAdmission&) {
+      |                   ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_contact_band_tests.cpp:184:17: note: +4, including nesting penalty of 3, nesting level increased to 4
+  184 |                 if (admitted != reachableProbe(known, hits, origin))
+      |                 ^
+2 warnings treated as errors

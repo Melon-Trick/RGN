@@ -1,0 +1,359 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="Win32-ninja"
+	tests="41"
+	failures="0"
+	disabled="0"
+	skipped="0"
+	hostname="riege"
+	time="32"
+	timestamp="2026-10-09T21:49:22"
+	>
+	<testcase name="rgn.motion-control-packages" classname="rgn.motion-control-packages" time="0.569851" status="run">
+		<properties>
+			<property name="cmake_labels" value="architecture;cbs;motion"/>
+		</properties>
+		<system-out>.......
+----------------------------------------------------------------------
+Ran 7 tests in 0.133s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="rgn.java-parity-guard" classname="rgn.java-parity-guard" time="21.7509" status="run">
+		<properties>
+			<property name="cmake_labels" value="bindings;regression"/>
+		</properties>
+		<system-out>.....
+----------------------------------------------------------------------
+Ran 5 tests in 21.338s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="rgn.java-import-style" classname="rgn.java-import-style" time="0.728536" status="run">
+		<properties>
+			<property name="cmake_labels" value="bindings;quality"/>
+		</properties>
+		<system-out>Java type qualifications confined to imports
+</system-out>
+	</testcase>
+	<testcase name="rgn.java-api-parity" classname="rgn.java-api-parity" time="0.734538" status="run">
+		<properties>
+			<property name="cmake_labels" value="architecture;bindings"/>
+		</properties>
+		<system-out>Java parity: 551 C entries, 51 configurations; passed
+</system-out>
+	</testcase>
+	<testcase name="rgn.configuration-contract" classname="rgn.configuration-contract" time="0.172622" status="run">
+		<properties>
+			<property name="cmake_labels" value="architecture;configuration"/>
+		</properties>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="rgn.numeric-default-baseline" classname="rgn.numeric-default-baseline" time="0.546035" status="run">
+		<properties>
+			<property name="cmake_labels" value="architecture;configuration"/>
+		</properties>
+		<system-out>Numeric default baseline unchanged (169 candidates)
+</system-out>
+	</testcase>
+	<testcase name="rgn.playback-schedule" classname="rgn.playback-schedule" time="0.436012" status="run">
+		<properties/>
+		<system-out>group: complete forecasts, second-agent refusal/exception/budget preserve both routes
+reverse=0 actions=1 exact_ticks=143
+reverse=1 actions=1 exact_ticks=143
+reverse=0 actions=2 exact_ticks=241
+reverse=1 actions=2 exact_ticks=242
+</system-out>
+	</testcase>
+	<testcase name="rgn.mapf" classname="rgn.mapf" time="0.532186" status="run">
+		<properties/>
+		<system-out>joint-space comparisons=5193
+MAPF contracts passed
+</system-out>
+	</testcase>
+	<testcase name="rgn.mapf-api" classname="rgn.mapf-api" time="0.0208934" status="run">
+		<properties/>
+		<system-out>MAPF ABI contracts passed
+</system-out>
+	</testcase>
+	<testcase name="rgn.reserved-traffic" classname="rgn.reserved-traffic" time="17.9987" status="run">
+		<properties/>
+		<system-out>group_traffic reverse=0 isolated=1 conflict_retained=1
+group_traffic reverse=1 isolated=1 conflict_retained=1
+engine group agents=2 reverse=0 decision=2 status=0
+reserved_traffic_arrivals=2 reverse=0 steps=195
+engine group agents=2 reverse=1 decision=2 status=0
+reserved_traffic_arrivals=2 reverse=1 steps=195
+engine group agents=64 reverse=0 decision=2 status=0
+reserved_traffic_arrivals=64 reverse=0 steps=195
+engine group agents=64 reverse=1 decision=2 status=0
+reserved_traffic_arrivals=64 reverse=1 steps=195
+</system-out>
+	</testcase>
+	<testcase name="rgn.reservation-batch" classname="rgn.reservation-batch" time="0.0197113" status="run">
+		<properties>
+			<property name="cmake_labels" value="coordination;regression"/>
+		</properties>
+		<system-out>Atomic reservation group contracts passed
+</system-out>
+	</testcase>
+	<testcase name="rgn.cbs-reservations" classname="rgn.cbs-reservations" time="0.082771" status="run">
+		<properties/>
+		<system-out>CBS physical forward: 165 fixed frames, individual speeds 2/3
+CBS physical reverse: 165 fixed frames, individual speeds 2/3
+CBS: 11 ordinary allocation refusals passed
+Physical CBS reservations passed
+</system-out>
+	</testcase>
+	<testcase name="rgn.moving-formation" classname="rgn.moving-formation" time="0.0516379" status="run">
+		<properties/>
+		<system-out>Moving formation physical contracts passed
+</system-out>
+	</testcase>
+	<testcase name="rgn.moving-deformation" classname="rgn.moving-deformation" time="0.042484" status="run">
+		<properties/>
+		<system-out>8 grid4-&gt;3 radius=0.2 phases=3 minimum=0.5 bytes=696
+8 grid4-&gt;3 radius=0.35 phases=3 minimum=0.75 bytes=696
+8 grid4-&gt;2 radius=0.2 phases=2 minimum=0.5 bytes=592
+8 grid4-&gt;2 radius=0.35 phases=2 minimum=0.75 bytes=592
+8 grid4-&gt;1 radius=0.2 phases=2 minimum=0.5 bytes=592
+8 grid4-&gt;1 radius=0.35 phases=2 minimum=0.75 bytes=592
+16 grid4-&gt;3 radius=0.2 phases=3 minimum=0.5 bytes=1080
+16 grid4-&gt;3 radius=0.35 phases=3 minimum=0.75 bytes=1080
+16 grid4-&gt;2 radius=0.2 phases=2 minimum=0.5 bytes=880
+16 grid4-&gt;2 radius=0.35 phases=2 minimum=0.75 bytes=880
+16 grid4-&gt;1 radius=0.2 phases=2 minimum=0.5 bytes=880
+16 grid4-&gt;1 radius=0.35 phases=2 minimum=0.75 bytes=880
+</system-out>
+	</testcase>
+	<testcase name="rgn.moving-execution" classname="rgn.moving-execution" time="0.0211038" status="run">
+		<properties/>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="rgn.moving-metric" classname="rgn.moving-metric" time="0.0548608" status="run">
+		<properties/>
+		<system-out>metric identity, monotonic inverse, endpoints, knots, invalid input and ledger PASS checks=110030
+</system-out>
+	</testcase>
+	<testcase name="rgn.moving-restoration" classname="rgn.moving-restoration" time="0.0231864" status="run">
+		<properties/>
+		<system-out>Restoration physical success, ordinary rollback, quotas, cancellation and stale support PASS
+</system-out>
+	</testcase>
+	<testcase name="rgn.moving-formation-extent" classname="rgn.moving-formation-extent" time="0.0194658" status="run">
+		<properties/>
+		<system-out>generated footprint projections=6750
+</system-out>
+	</testcase>
+	<testcase name="rgn.moving-separation" classname="rgn.moving-separation" time="0.0505204" status="run">
+		<properties/>
+		<system-out>oracle cases=630 accepted=448 refused=182
+scale checks=382 scratch_bytes=7168
+</system-out>
+	</testcase>
+	<testcase name="rgn.cbs-domain-composition" classname="rgn.cbs-domain-composition" time="0.0133929" status="run">
+		<properties>
+			<property name="cmake_labels" value="architecture;coordination;regression"/>
+		</properties>
+		<system-out>domain_composition_cases=141 ownership=passed restart=passed refusal=passed representations=passed
+</system-out>
+	</testcase>
+	<testcase name="rgn.cbs-minimal-composition.ees" classname="rgn.cbs-minimal-composition.ees" time="1.85991" status="run">
+		<properties>
+			<property name="cmake_labels" value="architecture;coordination;regression"/>
+		</properties>
+		<system-out>minimal_composition_pairs=3456 guidance=ees oracle=passed physical_safety=passed refusals=24 shared_leases=released
+</system-out>
+	</testcase>
+	<testcase name="rgn.cbs-ees" classname="rgn.cbs-ees" time="0.0120801" status="run">
+		<properties>
+			<property name="cmake_labels" value="architecture;coordination;regression"/>
+		</properties>
+		<system-out>ees_priorities=3 learning=passed ownership=passed paid_assessment=passed
+</system-out>
+	</testcase>
+	<testcase name="rgn.reachable-velocity" classname="rgn.reachable-velocity" time="0.0161886" status="run">
+		<properties/>
+		<system-out>Narrow velocity slices retain exact physical certification
+</system-out>
+	</testcase>
+	<testcase name="rgn.physical-avoidance" classname="rgn.physical-avoidance" time="0.0426" status="run">
+		<properties/>
+		<system-out>stationary encounter algorithm=0 reversed=0 planar=1 progress=10.7016 separation=0.600302
+stationary encounter algorithm=0 reversed=0 planar=0 progress=10.7016 separation=0.600302
+stationary encounter algorithm=0 reversed=1 planar=1 progress=10.7016 separation=0.600302
+stationary encounter algorithm=0 reversed=1 planar=0 progress=10.7016 separation=0.600302
+stationary encounter algorithm=1 reversed=0 planar=1 progress=1.28578 separation=1.71422
+stationary encounter algorithm=1 reversed=0 planar=0 progress=1.28578 separation=1.71422
+stationary encounter algorithm=1 reversed=1 planar=1 progress=1.28578 separation=1.71422
+stationary encounter algorithm=1 reversed=1 planar=0 progress=1.28578 separation=1.71422
+crossing separation=2.64182
+symmetric physical crossing separation=0.600021
+</system-out>
+	</testcase>
+	<testcase name="rgn.physical-intents" classname="rgn.physical-intents" time="0.85294" status="run">
+		<properties/>
+		<system-out>Physical retained intent contracts passed
+</system-out>
+	</testcase>
+	<testcase name="rgn.intent-preparation" classname="rgn.intent-preparation" time="0.390639" status="run">
+		<properties>
+			<property name="cmake_labels" value="async;avoidance;regression"/>
+		</properties>
+		<system-out>owner_heartbeats=60 full_state_equivalence=1
+owner_heartbeats=60 full_state_equivalence=1
+Native prepared intent prototype passed
+</system-out>
+	</testcase>
+	<testcase name="rgn.prepared-avoidance-api" classname="rgn.prepared-avoidance-api" time="0.0273258" status="run">
+		<properties>
+			<property name="cmake_labels" value="async;avoidance;ffi;regression"/>
+		</properties>
+		<system-out>Prepared avoidance C transport lifecycle, quotas, publication and interruption passed
+</system-out>
+	</testcase>
+	<testcase name="rgn.moving-formation-api" classname="rgn.moving-formation-api" time="0.0210275" status="run">
+		<properties/>
+		<system-out>Moving formation ABI contracts passed
+</system-out>
+	</testcase>
+	<testcase name="rgn.engine-driven" classname="rgn.engine-driven" time="1.13209" status="run">
+		<properties/>
+		<system-out>flight=0 reverse=0 steps=296
+flight=0 reverse=1 steps=296
+flight=1 reverse=0 steps=298
+flight=1 reverse=1 steps=298
+</system-out>
+	</testcase>
+	<testcase name="rgn.engine-driven-interruption" classname="rgn.engine-driven-interruption" time="0.66902" status="run">
+		<properties/>
+		<system-out>physical interruption before landing and recovery passed reverse=0 failed=0 catalog=0
+physical interruption before landing and recovery passed reverse=0 failed=1 catalog=0
+fresh observation preserved reverse=0 failed=0
+queued interruption cancelled reverse=0
+physical interruption before landing and recovery passed reverse=0 failed=0 catalog=1
+physical interruption before landing and recovery passed reverse=1 failed=0 catalog=0
+physical interruption before landing and recovery passed reverse=1 failed=1 catalog=0
+fresh observation preserved reverse=1 failed=0
+queued interruption cancelled reverse=1
+physical interruption before landing and recovery passed reverse=1 failed=0 catalog=1
+</system-out>
+	</testcase>
+	<testcase name="rgn.engine-composite-traffic" classname="rgn.engine-composite-traffic" time="5.04428" status="run">
+		<properties/>
+		<system-out>reverse=0 mode=0 decision=2 status=0 costs=81.8438,14.5 steps=923
+reverse=0 mode=1 decision=4 status=4 costs=0,0 steps=1
+reverse=0 mode=2 decision=4 status=3 costs=81.8438,0 steps=652
+reverse=0 mode=3 decision=1 status=0 costs=81.8438,14.5 steps=923
+reverse=0 mode=4 decision=4 status=6 costs=81.8438,0 steps=652
+reverse=1 mode=0 decision=2 status=0 costs=81.875,14.5 steps=924
+reverse=1 mode=1 decision=4 status=4 costs=0,0 steps=1
+reverse=1 mode=2 decision=4 status=3 costs=81.875,0 steps=653
+reverse=1 mode=3 decision=1 status=0 costs=81.875,14.5 steps=924
+reverse=1 mode=4 decision=4 status=6 costs=81.875,0 steps=653
+</system-out>
+	</testcase>
+	<testcase name="rgn.driven-motion-api" classname="rgn.driven-motion-api" time="0.12384" status="run">
+		<properties/>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="rgn.reservation-execution" classname="rgn.reservation-execution" time="0.0555159" status="run">
+		<properties/>
+		<system-out>physical_schedule_steps=151
+reserved_flight_steps=151
+</system-out>
+	</testcase>
+	<testcase name="rgn.reservation-recovery" classname="rgn.reservation-recovery" time="7.87156" status="run">
+		<properties/>
+		<system-out>Coordinated recovery: two moving agents, atomic refusals, arrivals and retained peers passed
+preview_ms=253.49 admission_ms=19.3661
+group_agents=64 recovery_ms=286.594 points=9634
+fresh_group_agents=64 reverse=0 frame=48 recovery_ms=241.856
+fresh_group_agents=64 reverse=0 frame=96 recovery_ms=191.416
+recovered_arrivals=64 reverse=0 steps=215
+preview_ms=454.554 admission_ms=58.1593
+group_agents=128 recovery_ms=483.775 points=19202
+fresh_group_agents=128 reverse=0 frame=48 recovery_ms=389.612
+fresh_group_agents=128 reverse=0 frame=96 recovery_ms=296.132
+recovered_arrivals=128 reverse=0 steps=215
+preview_ms=392.458 admission_ms=54.0819
+group_agents=128 recovery_ms=456.539 points=19202
+fresh_group_agents=128 reverse=1 frame=48 recovery_ms=396.217
+fresh_group_agents=128 reverse=1 frame=96 recovery_ms=288.561
+recovered_arrivals=128 reverse=1 steps=215
+priority_reordered_arrivals=2 reverse=0 steps=215
+priority_reordered_arrivals=2 reverse=1 steps=215
+priority_reordered_arrivals=3 reverse=0 steps=215
+priority_reorder...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="rgn.reservation-replan" classname="rgn.reservation-replan" time="0.953002" status="run">
+		<properties/>
+		<system-out>atomic refusals: impossible route, cancellation, duplicate and untouched owner
+edited_volume reverse=0 steps=204 agents=2 replan_ms=81.7147
+edited_volume reverse=1 steps=204 agents=2 replan_ms=77.2533
+</system-out>
+	</testcase>
+	<testcase name="rgn.c-api-prepared-reservations" classname="rgn.c-api-prepared-reservations" time="0.0267883" status="run">
+		<properties/>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="rgn.c-api-cbs-search-defaults" classname="rgn.c-api-cbs-search-defaults" time="0.0200977" status="run">
+		<properties/>
+		<system-out>legacy prefixes preserve exact policy independently of product defaults
+</system-out>
+	</testcase>
+	<testcase name="rgn.java-abi-layout" classname="rgn.java-abi-layout" time="0.0249909" status="run">
+		<properties/>
+		<system-out>pointer.size=8
+RgnNativeApi.engine_agent_create_configured=3584
+RgnNavigationObservationSettings.size=24
+RgnNavigationObservationSettings.struct_size=0
+RgnNavigationObservationSettings.struct_version=4
+RgnNavigationObservationSettings.no_locomotion=8
+RgnNavigationObservationSettings.replan_on_deviation=12
+RgnNavigationObservationSettings.maximum_deviation=16
+RgnNavigationObservationSettings.replan_interval_seconds=20
+RgnMovingFormationSettings.size=120
+RgnMovingFormationSettings.execution=112
+RgnExecutionControl.size=32
+RgnExecutionControl.memory_budget=8
+RgnExecutionControl.cancellation=16
+RgnExecutionControl.maximum_seconds=24
+RgnMovingFormationStepInfo.size=48
+RgnMovingFormationStepInfo.status=8
+RgnMovingFormationStepInfo.failure=12
+RgnMovingFormationStepInfo.next_point=16
+RgnMovingFormationStepInfo.seconds=24
+RgnMovingFormationStepInfo.completed=32
+RgnMovingFormationStepInfo.reserved=36
+RgnMovingFormationStepInfo.output_count=40
+RgnAvoidanceMotionIntent.size=32
+RgnAvoidanceMotionIntent.agent=8
+RgnAvoidanc...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="rgn.c-api-v1-7-layout" classname="rgn.c-api-v1-7-layout" time="0.0547201" status="run">
+		<properties/>
+		<system-out>-- C ABI 1.7 layout and dispatch baseline matches.
+</system-out>
+	</testcase>
+	<testcase name="rgn.c-api-exports" classname="rgn.c-api-exports" time="1.06042" status="run">
+		<properties/>
+		<system-out>-- C ABI export baseline matches (556 symbols).
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-cbs-ees" classname="rgn.editor-cbs-ees" time="1.33276" status="run">
+		<properties>
+			<property name="cmake_labels" value="editor;navigation;regression"/>
+		</properties>
+		<system-out>ground-out bounded physical frames=297
+ground-return bounded physical frames=297
+volume-out bounded physical frames=308
+volume-return bounded physical frames=308
+</system-out>
+	</testcase>
+</testsuite>

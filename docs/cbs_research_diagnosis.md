@@ -24,8 +24,11 @@ exactes. Les [effets des caches sont maintenant attribués](../test/benchmarks/r
 28 hausses reproduites, mêmes partitions ; misses déplacés vers les bornes.
 Cinq replays exacts et huit contrôles indépendants ; le standard EES explore
 87 partitions de routes/136 temporelles, le borné arrivant57/41. La suite
-vérifie les préparations d’enrichissement sans sonde puis le guidage des
-partitions, sans présumer qu’un bool de collision serait une lecture pure.
+porte maintenant sur un signal de progression des partitions distinct du
+comptage exact des conflits. Les préparations d’enrichissement sans sonde sont
+[corrigées](../test/benchmarks/reports/cbs-contact-band-guard-20261009/README.md) :
+quatre catégories vérifiées, 20 grands replays, borné10/10 et EES7/10 conservés.
+Ne pas présumer qu’un bool de collision serait une lecture pure.
 
 Les mesures de la section suivante datent du **6 octobre 2026**, sources
 consultées ce jour ; sources natives de `bdb0791c`, identiques au lot

@@ -1,0 +1,23 @@
+{
+  "passed": true,
+  "cached_probe_states": 19683,
+  "blocked_states": 8286,
+  "cbs_CTest": 25,
+  "coordination_CTest": 41,
+  "Java_FFM_and_publication_evidence": "../java-cbs-transport-20261009/README.md",
+  "corpus_metrics_checked": 103680,
+  "large_metrics_checked": 200,
+  "large_non_work_metrics_exact": true,
+  "large_replays": 20,
+  "bounded_passed": 10,
+  "ees_passed": 7,
+  "CPU_qualification": false,
+  "process_memory_qualification": false,
+  "memory_storage_added": false,
+  "final_source_sha256": {
+    "native\\internal\\rgn\\planning\\coordination\\reservation_contact_band.h": "2acf9e36797943efa4df9c368ce27f786acf1f463f900ea8299f5b9b36408799",
+    "native\\tests\\cbs_contact_band_tests.cpp": "e6c1b4b8f4f8b5ce8eeed2ce2d542612950f5c70ce52211ec1f50fb40da3c6c4"
+  },
+  "final_archive_sha256": "b1032429a41e69b6c7748bdd888998e491b4d9f7c4097e3ddabc26f718dd5553",
+  "final_runner_sha256": "6e9ec57d5f75e8fb71f8438cb09e9940a1ac1fbb3998cdbaaef797a5d851fcec"
+}

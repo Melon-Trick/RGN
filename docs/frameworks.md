@@ -29,6 +29,9 @@ consultations déplacées vers les bornes, misses remplaçant les hits, mêmes
 partitions. Une séparation inspection/résolution reste à vérifier sous
 ARCH-001 ; aucun nouveau port public ajouté. L’enrichissement positif
 réutilise `ReservationContactBand` dans les services communs de coordination.
+Son admission pure lit la composante positive du témoin ; sans inconnu accessible,
+elle évite les curseurs et retourne le même zéro. Aucun nouveau port, mode ou
+stockage conservé. [Quatre catégories](../test/benchmarks/reports/cbs-contact-band-guard-20261009/README.md).
 
 Le [transport CBS Java](../bindings/java/src/main/java/fr/vriege/rgn/internal/coordination/cbs/NativeCbsQuery.java)
 porte le codec ABI et l’emprunt synchrone du ledger. La carte de packages déclare

@@ -11,6 +11,26 @@ namespace rgn::coordination_detail {
 // stops at a failed guess without claiming that the two full routes are clear.
 class ReservationContactBand {
     using Index = ReservationTrajectoryIndex;
+    // Pure admission of the existing positive-band scan. An unknown tick is
+    // reachable only through the witness's known-positive component; a known
+    // clear tick terminates that direction. If none is reachable, constructing
+    // geometry cursors cannot produce a certificate. No oracle or new charge.
+    static bool hasProbe(std::uint64_t known,
+                         std::uint64_t hits,
+                         std::size_t origin,
+                         std::size_t last) noexcept {
+        for (const int direction : {-1, 1})
+            for (auto tick = static_cast<int>(origin) + direction;
+                 tick >= 0 && tick <= static_cast<int>(last);
+                 tick += direction) {
+                const auto bit = std::uint64_t{1} << static_cast<unsigned>(tick);
+                if ((known & bit) == 0)
+                    return true;
+                if ((hits & bit) == 0)
+                    break;
+            }
+        return false;
+    }
     class Cursor {
     public:
         template <class Expand>
@@ -61,8 +81,7 @@ public:
                                  const Expand& expand) {
         const auto base = magnitude - magnitude % 64;
         const auto last = std::min<std::size_t>(63, maximum - base);
-        const auto valid = last == 63 ? ~std::uint64_t{} : (std::uint64_t{1} << (last + 1)) - 1;
-        if ((known & valid) == valid)
+        if (!hasProbe(known, hits, magnitude % 64, last))
             return 0;
         Cursor stationary(fixed, seconds, expand);
         const auto [bf, bl] = stationary.shifted(fixed.delay, seconds, expand);

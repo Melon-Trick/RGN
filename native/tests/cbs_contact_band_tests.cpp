@@ -1,5 +1,5 @@
-#include <rgn/motion/control/reservation/departure/options.h>
 #include <rgn/motion/control/cbs/relative_conflicts/cache.h>
+#include <rgn/motion/control/reservation/departure/options.h>
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/planning/coordination/navigation_reservations.h>
 #include <rgn/planning/coordination/reservation_contact_band.h>
@@ -26,6 +26,30 @@ using Index = ReservationTrajectoryIndex;
 constexpr double quantum = 1. / 64.;
 constexpr std::size_t maximum = 128;
 
+std::pair<Option, Option> shiftedDepartures(std::size_t tick, std::size_t common, bool negative) {
+    return {{0, common + (negative ? 0 : tick)}, {0, common + (negative ? tick : 0)}};
+}
+template <class Cache, class View, class Oracle, class Enrich>
+void verifyDeparturePair(Cache& cache, const View& view, const Oracle& oracle,
+                         const Enrich& enrich, double radius, Option p, Option q) {
+    const bool expected=Index::conflict(view(0,p),view(1,q),radius,[]{}).has_value();
+    for(bool swapped:{false,true}) {
+        const bool actual=swapped?cache.conflict(1,q,0,p,oracle,[]{},enrich)
+                                 :cache.conflict(0,p,1,q,oracle,[]{},enrich);
+        if(actual!=expected)
+            throw std::runtime_error("contact band changed continuous collision existence");
+    }
+}
+template <class Cache, class View, class Oracle, class Enrich>
+std::size_t verifyDepartureWindow(Cache& cache, const View& view, const Oracle& oracle,
+                                  const Enrich& enrich, double radius, std::size_t common, bool negative) {
+    for(std::size_t i=0;i<=maximum;++i) {
+        // Permutation visits block boundaries without sorted-request assumptions.
+        const auto [p,q]=shiftedDepartures((i*67)%(maximum+1),common,negative);
+        verifyDeparturePair(cache,view,oracle,enrich,radius,p,q);
+    }
+    return 2*(maximum+1);
+}
 std::pair<std::size_t, std::size_t> compare(
     const Points& a, const Points& b, double radius, std::size_t capacity, bool anticipate = true) {
     auto* memory = std::pmr::get_default_resource();
@@ -65,23 +89,7 @@ std::pair<std::size_t, std::size_t> compare(
     };
     for (const std::size_t common : {0U, 137U})
         for (bool negative : {false, true})
-            for (std::size_t i = 0; i <= maximum; ++i) {
-                // Permutation visits block boundaries and avoids assuming sorted requests.
-                const auto tick = (i * 67) % (maximum + 1);
-                const Option p{0, common + (negative ? 0 : tick)};
-                const Option q{0, common + (negative ? tick : 0)};
-                const bool expected =
-                    Index::conflict(view(0, p), view(1, q), radius, [] {}).has_value();
-                for (bool swapped : {false, true}) {
-                    const bool actual = swapped ? cache.conflict(
-                                                      1, q, 0, p, oracle, [] {}, enrich)
-                                                : cache.conflict(0, p, 1, q, oracle, [] {}, enrich);
-                    if (actual != expected)
-                        throw std::runtime_error(
-                            "contact band changed continuous collision existence");
-                    ++queries;
-                }
-            }
+            queries += verifyDepartureWindow(cache, view, oracle, enrich, radius, common, negative);
     std::cout << "queries=" << queries << " oracle=" << oracleCalls << " certified=" << certified
               << '\n';
     return {oracleCalls, certified};
@@ -127,9 +135,71 @@ void reduction() {
     if (empty || ordinaryCalls <= calls)
         throw std::runtime_error("optional empty enrichment must retain the full exact oracle");
 }
+// Independent bit-graph reachability: only known positive ticks connect the
+// admitted witness to an unknown tick. Known clear ticks stop the component.
+bool reachableProbe(std::uint64_t known, std::uint64_t hits, std::size_t origin) {
+    std::uint64_t frontier = std::uint64_t{1} << origin, visited{};
+    while (frontier) {
+        visited |= frontier;
+        const auto neighbors = ((frontier << 1) | (frontier >> 1)) & 255U & ~visited;
+        if (neighbors & ~known)
+            return true;
+        frontier = neighbors & hits;
+    }
+    return false;
+}
+struct ProbeAdmission {};
+std::pair<std::uint64_t, std::uint64_t> probeMask(std::size_t origin, unsigned encoded) {
+    std::uint64_t known=std::uint64_t{1}<<origin,hits=known;
+    for(std::size_t tick=0;tick<8;++tick) {
+        if(tick==origin) continue;
+        const auto value=encoded%3;encoded/=3;
+        const auto bit=std::uint64_t{1}<<tick;
+        if(value!=0)known|=bit;
+        if(value==1)hits|=bit;
+    }
+    return {known,hits};
+}
+bool probeAdmission(const std::array<Index,2>& indices,float scale,std::size_t origin,
+                     std::uint64_t known,std::uint64_t hits) {
+    try {
+        const auto result=ReservationContactBand::certify(
+            {&indices[0],static_cast<double>(origin)*quantum,8,false},
+            {&indices[1],0,8,false},static_cast<double>(scale),4,quantum,origin,7,known,hits,
+            []{throw ProbeAdmission{};});
+        if(result)throw std::runtime_error("blocked component published an unqueried bit");
+    } catch(const ProbeAdmission&) {return true;}
+    return false;
+}
+std::pair<std::size_t,std::size_t> probeStates(const std::array<Index,2>& indices,float scale) {
+    std::size_t checked{},blocked{};
+    for(const std::size_t origin:{0U,3U,7U})
+        for(unsigned state=0;state<2187;++state) {
+            const auto [known,hits]=probeMask(origin,state);
+            const bool admitted=probeAdmission(indices,scale,origin,known,hits);
+            if(admitted!=reachableProbe(known,hits,origin))
+                throw std::runtime_error("cached component started unnecessary geometry");
+            blocked+=!admitted;++checked;
+        }
+    return {checked,blocked};
+}
+void cachedProbeAdmission() {
+    auto* memory=std::pmr::get_default_resource();
+    std::size_t checked{},blocked{};
+    for(float scale:{.001F,1.F,10000.F}) {
+        const Points a{{{-4*scale,0,0},0},{{4*scale,0,0},8}};
+        const Points b{{{0,-4*scale,0},0},{{0,4*scale,0},8}};
+        const std::array indices{Index(a,memory,[]{},0),Index(b,memory,[]{},1)};
+        const auto [cases,stopped]=probeStates(indices,scale);
+        checked+=cases;blocked+=stopped;
+    }
+    std::cout<<"cached_probe_states="<<checked<<" blocked="<<blocked
+             <<" reachability=passed admission=passed\n";
+}
 } // namespace
 int main() {
     try {
+        cachedProbeAdmission();
         varied();
         reduction();
     } catch (const std::exception& error) {

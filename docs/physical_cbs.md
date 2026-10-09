@@ -51,8 +51,8 @@ inspectées gardent leur charge et leur annulation. Aucun pool ni queue ajouté.
 
 La suite du chantier se traite dans cet ordre :
 
-1. Évaluer les certificats de paire retenus comme priorité de conflit, avec
-   lectures chargées et inconnus explicites. Le [profil actuel](../test/benchmarks/reports/cbs-ees-phase-profile-20261009/README.md)
+1. Évaluer un signal de progression des partitions séparé du comptage exact
+   des conflits, sous contrat de guidage injecté. Le [profil actuel](../test/benchmarks/reports/cbs-ees-phase-profile-20261009/README.md)
    conserve50 métriques :FOCAL seul sur les retours EES observés ;les états
    sans enfant ne pèsent qu’environ1% sur les trois refus. Aucun nouveau
    solve ni gain garanti par cette observation. La [priorité retenue](../test/benchmarks/reports/cbs-retained-conflict-priority-rejected-20261009/README.md)
@@ -61,9 +61,11 @@ La suite du chantier se traite dans cet ordre :
    28 hausses de travail ;production restaurée, variations de classement
    gardées. Les [effets des caches sont attribués](../test/benchmarks/reports/cbs-cache-effects-20261009/README.md) :
    mêmes partitions, mais misses déplacés vers les bornes ; −32 contrôles de
-   sélection puis +34 en bornes sur le premier refus. Vérifier les préparations
-   d’enrichissement sans sonde utile et le guidage des partitions ; conserver
-   le comptage complet EES et l’échauffement certifié utile.
+   sélection puis +34 en bornes sur le premier refus. Les préparations
+   d’enrichissement sans sonde accessible sont [corrigées](../test/benchmarks/reports/cbs-contact-band-guard-20261009/README.md) :
+   kernel partagé, résultats conservés, quatre catégories vérifiées ; vingt
+   grands replays donnent encore borné10/10 et EES7/10. Conserver le comptage
+   complet EES et l’échauffement certifié utile.
    Réemployer les primitives communes sous contrat, garder les quotas/refus.
 2. Étendre la comparaison aux grands catalogues historiques avant sélection ou
    retrait en production ; mesurer travail, mémoire et temps contrôlé. Ne pas
