@@ -23,9 +23,13 @@ extern "C" RgnNavigationStatus RGN_NATIVE_CALL rgn_navigation_compute_capabiliti
         result.status = capabilities.support == NavigationComputeSupport::supported
                             ? RGN_NAVIGATION_SUCCESS
                             : RGN_NAVIGATION_NOT_SUPPORTED;
-        result.flags = (capabilities.hardware ? RGN_COMPUTE_HARDWARE : 0U)
-                       | (capabilities.binary64Costs ? RGN_COMPUTE_BINARY64_COSTS : 0U)
-                       | (capabilities.timestamps ? RGN_COMPUTE_TIMESTAMPS : 0U);
+        result.flags = (capabilities.hardware ? static_cast<uint32_t>(RGN_COMPUTE_HARDWARE) : 0U)
+                       | (capabilities.binary64Costs
+                              ? static_cast<uint32_t>(RGN_COMPUTE_BINARY64_COSTS)
+                              : 0U)
+                       | (capabilities.timestamps
+                              ? static_cast<uint32_t>(RGN_COMPUTE_TIMESTAMPS)
+                              : 0U);
         result.algorithm = algorithm;
         result.maximum_storage_bytes = capabilities.maximumStorageBytes;
         std::copy_n(capabilities.device.data(),

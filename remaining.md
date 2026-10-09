@@ -320,6 +320,9 @@ chronologique. Les succès historiques restent dans leurs rapports versionnés.
 - [x] Réparer le masquage du paramètre de preview CBS dans le transport C :
   compilation GCC13 Release refusée avant, acceptée après avec les flags CMake
   stricts, sans scan global. [Preuve](test/benchmarks/reports/ffi-gcc-portability-20261009/native_api_cbs.md).
+- [x] Réparer les conversions enum/uint32 des flags compute C : GCC13 Release
+  strict refuse avant et accepte après ; aucune valeur de bit changée ni
+  qualification GPU matérielle. [Preuve](test/benchmarks/reports/ffi-gcc-portability-20261009/native_api_compute.md).
 - [ ] Corriger la disponibilité de l'index Codebase Memory et qualifier ses
   relations C++ heuristiques (TOOL-001) ; ne pas en déduire l'absence de code mort
   ou de duplication. [Reproduction](debt.md#tool-001).
