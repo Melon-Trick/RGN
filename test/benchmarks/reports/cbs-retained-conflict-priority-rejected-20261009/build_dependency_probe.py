@@ -105,7 +105,7 @@ elif variant == 'dependency-rank':
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(code)
     override('domains/relative.h', {
-        '    template <class Context>\n    void initialize(': 
+        '    template <class Context>\n    void initialize(':
             """    template <class Context>
     double retainedGain(Context& context, const Node& node, std::size_t a, std::size_t b) {
         double gain{};
