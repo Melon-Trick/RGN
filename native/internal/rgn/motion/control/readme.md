@@ -22,16 +22,18 @@ ne crée ni runtime, ni allocations, ni nouvelles identités ABI.
 Le contrat [CBS partagé](cbs/search/contract.h) est utilisable sans moteur.
 Les stratégies restent dans leurs fichiers propriétaires et satisfont ce
 contrat. [Le scheduler](cbs/scheduler.h) est le port transactionnel de l'adaptateur
-physique ; la composition actuelle reste dans
-`native/src/motion/control/navigation_cbs_reservations.cpp`. Son extraction et
-la comparaison avec une référence minimale restent suivies sous PLAN-001 / ARCH-001.
+physique ; le scheduler fournit les services à
+[la composition des domaines](cbs/domain_composition.h), sous contrat statique.
+Ce module choisit les représentations et gère leur durée de vie sans inclure le
+moteur ou ses stratégies. La comparaison avec une référence minimale reste
+suivie sous PLAN-001 / ARCH-001.
 Ce rangement ne prétend pas résoudre les grands cas exacts ni retirer les
 services dont l'utilité algorithmique doit encore être mesurée.
 
 `tools/lint/check_motion_control_packages.py` vérifie le graphe privé complet :
 includes résolus, absence de cycles, réservations indépendantes de CBS,
 CBS indépendant des implémentations de formations/traffic/plannings/contrôleur,
-contrat/domaines indépendants du moteur. Ses cinq injections de fautes sont
+contrat/domaines/composition indépendants du moteur. Ses six injections de fautes sont
 enregistrées dans CTest sous `rgn.motion-control-packages` et dans les scopes
 de développement CBS, coordination et formations. La garde lexicale porte sur
 ces headers privés ; elle ne remplace pas la revue des autres modules.

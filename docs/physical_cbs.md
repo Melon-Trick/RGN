@@ -24,16 +24,20 @@ Il ne dépend pas des buffers de récupération. Catalogue, formations, trafic,
 playback, récupération et mouvement piloté utilisent cette même frontière.
 Les API publiques et l'ABI restent inchangés ; aucun solveur n'est copié en Java.
 
+La composition des domaines est maintenant dans
+`motion/control/cbs/domain_composition.h`, sous contrat statique commun.
+Le scheduler injecte la recherche configurée et les services physiques ; le
+module sélectionne les représentations et libère leurs ressources avant une
+reprise explicite. Géométrie, budgets, diagnostics et publication restent séparés.
+[Quatre catégories et limites](../test/benchmarks/reports/cbs-domain-composition-20261009/README.md).
+
 La suite du chantier se traite dans cet ordre :
 
-1. Centraliser la composition des domaines et ressources hors du scheduler.
-   Séparer la sélection des capacités de stockage, la recherche et la publication.
-   Garder les ports PMR, les quotas et les certificats physiques existants.
-2. Retenir un chemin de référence minimal : domaine fini des options, conflit
+1. Retenir un chemin de référence minimal : domaine fini des options, conflit
    certifié, objectif d'arrivée, partitions exhaustives et boucle unique. Comparer
    les domaines optimisés à cette référence sur de petits problèmes exhaustifs,
    puis sur les consommateurs historiques et les mondes édités.
-3. Mesurer les coûts de préparation, les recherches et les octets vivants avant
+2. Mesurer les coûts de préparation, les recherches et les octets vivants avant
    d'activer une optimisation. Réemployer les primitives communes ; ne pas
    intégrer les prototypes privés simplement parce qu'une scène devient verte.
 

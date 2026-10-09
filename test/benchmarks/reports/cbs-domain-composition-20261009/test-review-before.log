@@ -1,0 +1,48 @@
+63 warnings generated.
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_domain_composition_tests.cpp:6:1: error: included header algorithm is not used directly [misc-include-cleaner,-warnings-as-errors]
+    6 | #include <algorithm>
+      | ^~~~~~~~~~~~~~~~~~~~
+    7 | #include <cstddef>
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_domain_composition_tests.cpp:10:1: error: included header memory_resource is not used directly [misc-include-cleaner,-warnings-as-errors]
+   10 | #include <memory_resource>
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~
+   11 | #include <new>
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_domain_composition_tests.cpp:39:29: error: no header providing "rgn::NavigationPreparedReservation" is directly included [misc-include-cleaner,-warnings-as-errors]
+   21 |     std::vector<std::vector<NavigationPreparedReservation>> storage(2);
+      |                             ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_domain_composition_tests.cpp:40:17: error: no header providing "rgn::NavigationPreparedReservationCatalog" is directly included [misc-include-cleaner,-warnings-as-errors]
+   21 |     std::vector<NavigationPreparedReservationCatalog> agents(storage.size());
+      |                 ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_domain_composition_tests.cpp:49:26: error: no header providing "rgn::motion_detail::ReservationCandidateView" is directly included [misc-include-cleaner,-warnings-as-errors]
+   21 |     const motion_detail::ReservationCandidateView view(agents);
+      |                          ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_domain_composition_tests.cpp:55:57: error: no header providing "rgn::coordination_detail::CbsOption" is directly included [misc-include-cleaner,-warnings-as-errors]
+   21 |     const auto earliest = [](std::size_t, std::optional<CbsOption>,
+      |                                                         ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_domain_composition_tests.cpp:56:47: error: no header providing "rgn::coordination_detail::CbsFixedOccupancy" is directly included [misc-include-cleaner,-warnings-as-errors]
+   56 |                               std::span<const CbsFixedOccupancy>,
+      |                                               ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_domain_composition_tests.cpp:75:57: error: no header providing "rgn::coordination_detail::ReservationCbsOptionDomain" is directly included [misc-include-cleaner,-warnings-as-errors]
+   21 |         constexpr bool general = std::is_same_v<Domain, ReservationCbsOptionDomain>;
+      |                                                         ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_domain_composition_tests.cpp:90:52: error: no header providing "rgn::PathStatus" is directly included [misc-include-cleaner,-warnings-as-errors]
+   21 |                                                  ? PathStatus::cancelled : PathStatus::budgetExceeded);
+      |                                                    ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_domain_composition_tests.cpp:93:9: error: no header providing "rgn::coordination_detail::CbsSearchResult" is directly included [misc-include-cleaner,-warnings-as-errors]
+   93 |         CbsSearchResult result(active.memory);
+      |         ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_domain_composition_tests.cpp:94:67: error: no header providing "rgn::coordination_detail::CbsSearchStatus" is directly included [misc-include-cleaner,-warnings-as-errors]
+   94 |         result.status = !general && outcome == Outcome::restart ? CbsSearchStatus::restartGeneral
+      |                                                                   ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_domain_composition_tests.cpp:103:19: error: no header providing "rgn::coordination_detail::CbsDomainSearchOperation" is directly included [misc-include-cleaner,-warnings-as-errors]
+  103 |     static_assert(CbsDomainSearchOperation<decltype(search), decltype(context), ReservationCbsOptionDomain>);
+      |                   ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_domain_composition_tests.cpp:105:19: error: no header providing "rgn::coordination_detail::CbsDomainComposition" is directly included [misc-include-cleaner,-warnings-as-errors]
+  105 |     static_assert(CbsDomainComposition<CbsPhysicalDomainComposition, decltype(input), decltype(context),
+      |                   ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_domain_composition_tests.cpp:156:25: error: no header providing "std::exception" is directly included [misc-include-cleaner,-warnings-as-errors]
+    9 |     } catch (const std::exception& error) {
+      |                         ^
+Suppressed 49 warnings (49 in non-user code).
+Use -header-filter=.* or leave it as default to display errors from all non-system headers. Use -system-headers to display errors from system headers as well.
+14 warnings treated as errors

@@ -1,0 +1,238 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="Win32-ninja"
+	tests="18"
+	failures="0"
+	disabled="0"
+	skipped="0"
+	hostname="riege"
+	time="9"
+	timestamp="2026-10-09T14:22:05"
+	>
+	<testcase name="rgn.motion-control-packages" classname="rgn.motion-control-packages" time="0.517753" status="run">
+		<properties>
+			<property name="cmake_labels" value="architecture;cbs;motion"/>
+		</properties>
+		<system-out>.....
+----------------------------------------------------------------------
+Ran 5 tests in 0.081s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="rgn.cbs-catalog" classname="rgn.cbs-catalog" time="0.583645" status="run">
+		<properties>
+			<property name="cmake_labels" value="coordination;motion;regression"/>
+		</properties>
+		<system-out>preview agents=2 status=0 admissions=1 expansions=242 bytes=640476
+physical catalog agents=2 reverse=0
+preview agents=2 status=0 admissions=1 expansions=242 bytes=640476
+physical catalog agents=2 reverse=1
+preview agents=16 status=0 admissions=1 expansions=3553 bytes=649464
+physical catalog agents=16 reverse=0
+preview agents=16 status=0 admissions=1 expansions=3553 bytes=649464
+physical catalog agents=16 reverse=1
+preview agents=64 status=0 admissions=1 expansions=100694 bytes=683256
+physical catalog agents=64 reverse=0
+preview agents=64 status=0 admissions=1 expansions=100694 bytes=683256
+physical catalog agents=64 reverse=1
+preview agents=128 status=0 admissions=1 expansions=742020 bytes=735480
+physical catalog agents=128 reverse=0
+preview agents=128 status=0 admissions=1 expansions=742020 bytes=735480
+physical catalog agents=128 reverse=1
+</system-out>
+	</testcase>
+	<testcase name="rgn.cbs-catalog-engine" classname="rgn.cbs-catalog-engine" time="0.165903" status="run">
+		<properties/>
+		<system-out>engine catalog reverse=0 queries=8 prepared=8 cost=11.375
+engine catalog reverse=1 queries=8 prepared=8 cost=11.375
+</system-out>
+	</testcase>
+	<testcase name="rgn.cbs-bounded-optimality" classname="rgn.cbs-bounded-optimality" time="0.76696" status="run">
+		<properties>
+			<property name="cmake_labels" value="coordination;regression"/>
+		</properties>
+		<system-out>PASS256 catalogues,125 assignments each,feasible=240, objective_factor=1
+PASS256 catalogues,1000 assignments each,feasible=240, objective_factor=1
+PASS256 catalogues,8000 assignments each,feasible=240, objective_factor=1
+</system-out>
+	</testcase>
+	<testcase name="rgn.cbs-bounded-optimality.1.25" classname="rgn.cbs-bounded-optimality.1.25" time="0.91317" status="run">
+		<properties>
+			<property name="cmake_labels" value="coordination;regression"/>
+		</properties>
+		<system-out>PASS256 catalogues,125 assignments each,feasible=240, objective_factor=1.25
+PASS256 catalogues,1000 assignments each,feasible=240, objective_factor=1.25
+PASS256 catalogues,8000 assignments each,feasible=240, objective_factor=1.25
+</system-out>
+	</testcase>
+	<testcase name="rgn.cbs-bounded-optimality.2" classname="rgn.cbs-bounded-optimality.2" time="0.98511" status="run">
+		<properties>
+			<property name="cmake_labels" value="coordination;regression"/>
+		</properties>
+		<system-out>PASS256 catalogues,125 assignments each,feasible=240, objective_factor=2
+PASS256 catalogues,1000 assignments each,feasible=240, objective_factor=2
+PASS256 catalogues,8000 assignments each,feasible=240, objective_factor=2
+</system-out>
+	</testcase>
+	<testcase name="rgn.cbs-occupancy" classname="rgn.cbs-occupancy" time="0.0232802" status="run">
+		<properties/>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="rgn.cbs-domain-contracts" classname="rgn.cbs-domain-contracts" time="6.76625" status="run">
+		<properties>
+			<property name="cmake_labels" value="coordination;regression"/>
+		</properties>
+		<system-out>relative_band_scenes=216 band_requests=20952 paid_prefixes=198 identities=5 trace=15076468333398571159
+relative_band_scenes=216 band_requests=20952 paid_prefixes=198 identities=5 trace=15076468333398571159
+sparse_cache_scenes=324 requests=125712 budget_and_unknown_guards=3
+relative_slot_contract_requests=165120 capacities=5 owned_move_only=passed hit_refusals=4 no_payload_metadata=passed
+relative_slot_contract_requests=165120 capacities=5 owned_move_only=passed hit_refusals=4 no_payload_metadata=passed
+sparse_cache_scenes=324 requests=125712 budget_and_unknown_guards=3
+relative_packed_roundtrips=3125 pool_cases=25 dispatch=16 extreme_departures=passed hit_refusals=4 entry_bytes=56-&gt;32
+no_clone_contradiction_control_cases=48
+no_clone_contradiction_control_cases=48
+no_clone_contradiction_control_cases=48
+no_clone_contradiction_control_cases=48
+byte_constraint_admission_cases=504 paid_prefixes=4032
+byte_constraint_admission_cases=504 paid_prefixes=4032
+constraint_admission_cases=2520 paid_prefixes=20160
+constrai...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="rgn.cbs-optimality-fixed" classname="rgn.cbs-optimality-fixed" time="0.0863331" status="run">
+		<properties>
+			<property name="cmake_labels" value="coordination;regression"/>
+		</properties>
+		<system-out>PASS256 catalogues,125 assignments each,feasible=240, objective_factor=1
+</system-out>
+	</testcase>
+	<testcase name="rgn.cbs-optimality-catalog" classname="rgn.cbs-optimality-catalog" time="0.160794" status="run">
+		<properties>
+			<property name="cmake_labels" value="coordination;regression"/>
+		</properties>
+		<system-out>PASS256 catalogues,1000 assignments each,feasible=240, objective_factor=1
+</system-out>
+	</testcase>
+	<testcase name="rgn.cbs-optimality-wide" classname="rgn.cbs-optimality-wide" time="0.860089" status="run">
+		<properties>
+			<property name="cmake_labels" value="coordination;regression"/>
+		</properties>
+		<system-out>PASS256 catalogues,3375 assignments each,feasible=240, objective_factor=1
+PASS256 catalogues,8000 assignments each,feasible=240, objective_factor=1
+</system-out>
+	</testcase>
+	<testcase name="rgn.cbs-trajectory-index" classname="rgn.cbs-trajectory-index" time="0.242221" status="run">
+		<properties>
+			<property name="cmake_labels" value="coordination;regression"/>
+		</properties>
+		<system-out>range_port_cases=66000 refused_descents=28320
+nonuniform index cases=5184
+witness execution prefixes=144
+diagonal broad-phase work=1
+relative swept comparisons=3456; shared-shift oracle calls=129/4128
+positive witness work=37 -&gt; 20
+joint projection scale=0.001 reverse=0 work=1
+joint projection scale=0.001 reverse=1 work=1
+joint projection scale=1 reverse=0 work=1
+joint projection scale=1 reverse=1 work=1
+joint projection scale=10000 reverse=0 work=1
+joint projection scale=10000 reverse=1 work=1
+continuous oracle, shifts, held goals, scales and contact boundaries passed
+</system-out>
+	</testcase>
+	<testcase name="rgn.cbs-contact-band" classname="rgn.cbs-contact-band" time="0.415872" status="run">
+		<properties>
+			<property name="cmake_labels" value="coordination;regression"/>
+		</properties>
+		<system-out>queries=1032 oracle=237 certified=21
+queries=1032 oracle=257 certified=0
+queries=1032 oracle=516 certified=32
+queries=1032 oracle=516 certified=0
+queries=1032 oracle=243 certified=14
+queries=1032 oracle=257 certified=0
+queries=1032 oracle=516 certified=158
+queries=1032 oracle=516 certified=0
+queries=1032 oracle=247 certified=10
+queries=1032 oracle=257 certified=0
+queries=1032 oracle=516 certified=1456
+queries=1032 oracle=516 certified=0
+queries=1032 oracle=228 certified=30
+queries=1032 oracle=257 certified=0
+queries=1032 oracle=516 certified=64
+queries=1032 oracle=516 certified=0
+queries=1032 oracle=168 certified=89
+queries=1032 oracle=257 certified=0
+queries=1032 oracle=516 certified=16
+queries=1032 oracle=516 certified=0
+queries=1032 oracle=193 certified=64
+queries=1032 oracle=257 certified=0
+queries=1032 oracle=516 certified=442
+queries=1032 oracle=516 certified=0
+queries=1032 oracle=244 certified=13
+queries=1032 oracle=257 certified=0
+queries=1032 oracle=516 certified=258
+queries=1032 oracle=516 certified...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="rgn.cbs-difference-bounds" classname="rgn.cbs-difference-bounds" time="0.227271" status="run">
+		<properties>
+			<property name="cmake_labels" value="coordination;regression"/>
+		</properties>
+		<system-out>64-agent matrix update=4097 charged operations; full closure=262144
+byte_signed_values=255 byte_signed_order_pairs=65025 readonly_no_mutation=1
+certified_width_numeric_cases=378 refusal_prefixes=3024 dispatches=27
+certified_count=1 wide_word=8 wide_bytes=0 compact_word=2 compact_bytes=0
+certified_count=2 wide_word=8 wide_bytes=16 compact_word=2 compact_bytes=4
+certified_count=3 wide_word=8 wide_bytes=48 compact_word=2 compact_bytes=12
+certified_count=8 wide_word=8 wide_bytes=448 compact_word=2 compact_bytes=112
+certified_count=12 wide_word=8 wide_bytes=1056 compact_word=2 compact_bytes=264
+certified_count=24 wide_word=8 wide_bytes=4416 compact_word=2 compact_bytes=1104
+certified_count=64 wide_word=8 wide_bytes=32256 compact_word=2 compact_bytes=8064
+certified_count=1 wide_word=2 wide_bytes=0 compact_word=1 compact_bytes=0
+certified_count=2 wide_word=2 wide_bytes=4 compact_word=1 compact_bytes=2
+certified_count=3 wide_word=2 wide_bytes=12 compact_word=1 compact_bytes=6
+certified_count=8 wide_word=2 wide_bytes=...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="rgn.cbs-conflict-rank" classname="rgn.cbs-conflict-rank" time="0.027554" status="run">
+		<properties>
+			<property name="cmake_labels" value="coordination;regression"/>
+		</properties>
+		<system-out>conflict_masks=64 paid_pair_scans=6 cancellation=3 owned_compositions=6 paired_graphs=768 searches=1536 independent_combinations=393216 exact_factor1_identities=384
+</system-out>
+	</testcase>
+	<testcase name="rgn.cbs-domain-composition" classname="rgn.cbs-domain-composition" time="0.0164904" status="run">
+		<properties>
+			<property name="cmake_labels" value="architecture;coordination;regression"/>
+		</properties>
+		<system-out>domain_composition_cases=141 ownership=passed restart=passed refusal=passed representations=passed
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-cbs-reservations" classname="rgn.editor-cbs-reservations" time="4.68194" status="run">
+		<properties>
+			<property name="cmake_labels" value="editor;navigation;regression"/>
+		</properties>
+		<system-out>ground-out: 297 physical CBS frames
+ground-out-catalog: 300 physical CBS frames
+ground-return: 297 physical CBS frames
+ground-return-catalog: 311 physical CBS frames
+volume-out: 308 physical CBS frames
+volume-out-catalog: 289 physical CBS frames
+volume-return: 308 physical CBS frames
+volume-return-catalog: 289 physical CBS frames
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-cbs-bounded" classname="rgn.editor-cbs-bounded" time="1.30716" status="run">
+		<properties>
+			<property name="cmake_labels" value="editor;navigation;regression"/>
+		</properties>
+		<system-out>ground-out bounded physical frames=297
+ground-return bounded physical frames=297
+volume-out bounded physical frames=308
+volume-return bounded physical frames=308
+</system-out>
+	</testcase>
+</testsuite>

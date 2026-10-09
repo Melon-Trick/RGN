@@ -1,7 +1,7 @@
 #include <rgn/motion/control/cbs/arrival_objective.h>
+#include <rgn/motion/control/cbs/domain_composition.h>
 #include <rgn/motion/control/cbs/pairs/cached_first_contact.h>
 #include <rgn/motion/control/cbs/conflict_selection/configured.h>
-#include <rgn/motion/control/cbs/difference_bounds_layout.h>
 #include <rgn/motion/control/cbs/earliest_departure.h>
 #include <rgn/motion/control/cbs/execution_admission.h>
 #include <rgn/motion/control/cbs/fixed_endpoints.h>
@@ -9,30 +9,22 @@
 #include <rgn/motion/control/cbs/occupancy_admission.h>
 #include <rgn/motion/control/cbs/output_admission.h>
 #include <rgn/motion/control/cbs/output_payload.h>
-#include <rgn/motion/control/cbs/pairs/pair_cache_storage.h>
 #include <rgn/motion/control/cbs/pairs/pair_contact_diagnostic.h>
 #include <rgn/motion/control/cbs/pairs/pair_contact_enrichment.h>
 #include <rgn/motion/control/cbs/pairs/pair_geometry.h>
-#include <rgn/motion/control/cbs/pairs/pair_matching.h>
 #include <rgn/motion/control/cbs/pairs/pair_witness.h>
 #include <rgn/motion/control/cbs/physical_occupancy.h>
 #include <rgn/motion/control/cbs/point_admission.h>
 #include <rgn/motion/control/cbs/retained_capacity.h>
-#include <rgn/motion/control/cbs/route_mask_storage.h>
 #include <rgn/motion/control/cbs/search/algorithms.h>
 #include <rgn/motion/control/cbs/search_memory.h>
 #include <rgn/motion/control/cbs/time_domain.h>
 #include <rgn/motion/control/cbs/trajectory_capture.h>
 #include <rgn/motion/control/navigation_reservation_cbs_settings.h>
 #include <rgn/motion/control/navigation_reservation_recovery.h>
-#include <rgn/motion/control/cbs/relative_conflicts/boolean_storage.h>
-#include <rgn/motion/control/cbs/relative_conflicts/direct_slot.h>
-#include <rgn/motion/control/cbs/relative_conflicts/key_layout_selection.h>
 #include <rgn/motion/control/reservation/candidate_validation.h>
 #include <rgn/motion/control/cbs/execution_control.h>
 #include <rgn/motion/control/cbs/search/contract.h>
-#include <rgn/motion/control/cbs/domains/options.h>
-#include <rgn/motion/control/cbs/domains/relative.h>
 #include <rgn/motion/control/cbs/scheduler.h>
 #include <rgn/motion/control/cbs/search/kernel.h>
 #include <rgn/planning/coordination/navigation_reservations.h>
@@ -45,12 +37,10 @@
 #include <optional>
 #include <shared_mutex>
 #include <span>
-#include <type_traits>
 #include <vector>
 
 #include "rgn/motion/control/navigation_reservation_catalog.h"
 #include "rgn/motion/control/reservation/candidate_view.h"
-#include "rgn/motion/control/cbs/relative_bands/delay_bands.h"
 #include "rgn/motion/control/reservation/departure/options.h"
 
 namespace rgn {
@@ -143,68 +133,28 @@ NavigationReservationRecovery coordination_detail::ReservationCbsScheduler::prev
                                                   cost,
                                                   expand,
                                                   validateNode};
-    coordination_detail::CbsSearchResult solved(memory);
     const coordination_detail::CbsConfiguredConflictSelector conflictSelection(settings);
-    if (const auto admission = coordination_detail::ReservationDelayBands::admit(
-            agents, delaySteps, quantum, horizon, stamp.seconds, expand)) {
-        solved = coordination_detail::withCbsRelativeConflictKeyLayout(
-            agents.size(),
-            retained.maximumRoutes,
-            [&]<class KeyLayout>(std::type_identity<KeyLayout>) {
-                coordination_detail::ReservationRelativeConflictStorage<
-                    coordination_detail::CbsDirectRelativeConflictSlot,
-                    KeyLayout>
-                    relativeConflicts(settings.maximumNodes, settings.maximumBytes, memory);
-                const coordination_detail::CbsPairWitness contactWitness(cachedConflict);
-                const coordination_detail::CbsPairContactEnrichment enrich(
-                    pairGeometry, delaySteps, expand);
-                const auto witness = [&](std::size_t a,
-                                         Option first,
-                                         std::size_t b,
-                                         Option second) {
-                    return coordination_detail::testCbsPairContact(
-                        pairGeometry, a, first, b, second, contactWitness, expand, metrics, result);
-                };
-                auto relativeContext = context.withConflict(
-                    [&](std::size_t a, Option first, std::size_t b, Option second) {
-                        return relativeConflicts.conflict(
-                            a, first, b, second, witness, expand, enrich);
-                    });
-                const auto runRelative = [&]<class Matching>(const Matching& matching) {
-                    return coordination_detail::withCbsRouteMaskStorage(
-                        retained.maximumRoutes, [&]<class RouteMasks>(const RouteMasks&) {
-                            return coordination_detail::withCbsDifferenceBoundsLayout(
-                                delaySteps, [&]<class Layout>(const Layout&) {
-                                    return coordination_detail::withCbsPairCacheStorage(
-                                        agents.size(),
-                                        [&]<class CacheStorage>(std::type_identity<CacheStorage>) {
-                                            coordination_detail::
-                                                ReservationCbsRelativeStorageDomain<Layout,
-                                                                                    Matching,
-                                                                                    RouteMasks,
-                                                                                    CacheStorage>
-                                                    domain(agents, delaySteps, memory, matching);
-                                            return coordination_detail::
-                                                searchConfiguredReservationCbs(relativeContext,
-                                                                               domain,
-                                                                               conflictSelection,
-                                                                               settings);
-                                        });
-                                });
-                        });
-                };
-                return coordination_detail::withCbsPairMatching(*admission, runRelative);
-            });
-    } else
-        solved.status = coordination_detail::CbsSearchStatus::restartGeneral;
-    if (solved.status == coordination_detail::CbsSearchStatus::restartGeneral) {
-        // Search scratch is destroyed and its live byte charges released. The same PMR ledgers,
-        // recorded peak, work and node admissions remain; forbidden reclamation disables
-        // host eviction callbacks under participant locks, not ordinary deallocation.
-        coordination_detail::ReservationCbsOptionDomain domain;
-        solved = coordination_detail::searchConfiguredReservationCbs(
-            context, domain, conflictSelection, settings);
-    }
+    const coordination_detail::CbsPairWitness contactWitness(cachedConflict);
+    const coordination_detail::CbsPairContactEnrichment enrich(pairGeometry, delaySteps, expand);
+    const auto witness = [&](std::size_t a, Option first, std::size_t b, Option second) {
+        return coordination_detail::testCbsPairContact(
+            pairGeometry, a, first, b, second, contactWitness, expand, metrics, result);
+    };
+    const auto search = [&](auto& activeContext, auto& domain) {
+        return coordination_detail::searchConfiguredReservationCbs(
+            activeContext, domain, conflictSelection, settings);
+    };
+    const coordination_detail::CbsDomainCompositionInput compositionInput{
+        agents, settings, delaySteps, retained.maximumRoutes, quantum, horizon, stamp.seconds};
+    const coordination_detail::CbsPhysicalDomainComposition composition;
+    static_assert(coordination_detail::CbsDomainComposition<decltype(composition),
+                                                            decltype(compositionInput),
+                                                            decltype(context),
+                                                            decltype(witness),
+                                                            decltype(expand),
+                                                            decltype(enrich),
+                                                            decltype(search)>);
+    const auto solved = composition.run(compositionInput, context, witness, expand, enrich, search);
     if (solved.status != coordination_detail::CbsSearchStatus::success) {
         result.status = PathStatus::noPath;
         return result;

@@ -46,6 +46,12 @@ class MotionPackagesTest(unittest.TestCase):
         self.write("cbs/domains/options.h", "#include <rgn/motion/control/cbs/intermediate.h>\n")
         self.rejects("imports search implementation")
 
+    def test_composition_imports_strategy(self):
+        self.write("cbs/search/exact_search.h")
+        self.write("cbs/domain_composition.h",
+                   "#include <rgn/motion/control/cbs/search/exact_search.h>\n")
+        self.rejects("imports search implementation")
+
     def test_include_cycle(self):
         self.write("cbs/a.h", "#include <rgn/motion/control/cbs/b.h>\n")
         self.write("cbs/b.h", "#include <rgn/motion/control/cbs/a.h>\n")

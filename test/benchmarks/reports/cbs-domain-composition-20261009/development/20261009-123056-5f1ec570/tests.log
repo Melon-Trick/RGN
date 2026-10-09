@@ -1,0 +1,50 @@
+Test project C:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/Windows/editor
+      Start 389: rgn.editor-cbs-reservations
+      Start  54: rgn.cbs-domain-contracts
+ 1/18 Test #389: rgn.editor-cbs-reservations .......   Passed    4.70 sec
+      Start  57: rgn.cbs-optimality-wide
+ 2/18 Test  #57: rgn.cbs-optimality-wide ...........   Passed    0.82 sec
+      Start  50: rgn.cbs-bounded-optimality
+ 3/18 Test  #50: rgn.cbs-bounded-optimality ........   Passed    0.75 sec
+      Start  51: rgn.cbs-bounded-optimality.1.25
+ 4/18 Test  #51: rgn.cbs-bounded-optimality.1.25 ...   Passed    0.70 sec
+      Start  52: rgn.cbs-bounded-optimality.2
+ 5/18 Test  #54: rgn.cbs-domain-contracts ..........   Passed    7.58 sec
+      Start 390: rgn.editor-cbs-bounded
+ 6/18 Test  #52: rgn.cbs-bounded-optimality.2 ......   Passed    0.71 sec
+      Start  48: rgn.cbs-catalog
+ 7/18 Test  #48: rgn.cbs-catalog ...................   Passed    0.52 sec
+      Start  59: rgn.cbs-contact-band
+ 8/18 Test  #59: rgn.cbs-contact-band ..............   Passed    0.40 sec
+      Start   2: rgn.motion-control-packages
+ 9/18 Test #390: rgn.editor-cbs-bounded ............   Passed    1.05 sec
+      Start  58: rgn.cbs-trajectory-index
+10/18 Test  #58: rgn.cbs-trajectory-index ..........   Passed    0.24 sec
+      Start  60: rgn.cbs-difference-bounds
+11/18 Test   #2: rgn.motion-control-packages .......   Passed    0.41 sec
+      Start  49: rgn.cbs-catalog-engine
+12/18 Test  #60: rgn.cbs-difference-bounds .........   Passed    0.20 sec
+      Start  56: rgn.cbs-optimality-catalog
+13/18 Test  #49: rgn.cbs-catalog-engine ............   Passed    0.15 sec
+      Start  55: rgn.cbs-optimality-fixed
+14/18 Test  #55: rgn.cbs-optimality-fixed ..........   Passed    0.07 sec
+      Start  61: rgn.cbs-conflict-rank
+15/18 Test  #56: rgn.cbs-optimality-catalog ........   Passed    0.15 sec
+      Start  53: rgn.cbs-occupancy
+16/18 Test  #61: rgn.cbs-conflict-rank .............   Passed    0.02 sec
+      Start  63: rgn.cbs-domain-composition
+17/18 Test  #53: rgn.cbs-occupancy .................   Passed    0.02 sec
+18/18 Test  #63: rgn.cbs-domain-composition ........   Passed    0.02 sec
+
+100% tests passed out of 18
+
+Label Time Summary:
+architecture    =   0.42 sec*proc (2 tests)
+cbs             =   0.41 sec*proc (1 test)
+coordination    =  12.17 sec*proc (13 tests)
+editor          =   5.75 sec*proc (2 tests)
+motion          =   0.93 sec*proc (2 tests)
+navigation      =   5.75 sec*proc (2 tests)
+regression      =  17.92 sec*proc (15 tests)
+
+Total Test time (real) =   9.30 sec

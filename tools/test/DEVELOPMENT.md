@@ -111,6 +111,11 @@ supplémentaire ; elle ne constitue pas un nouveau scénario de navigation.
 Ces sélections ne qualifient pas les catalogues Studio à 24 ni tous les chemins
 géométriques.
 
+`cbs-composition` vérifie les substitutions de composition CBS, la durée de vie
+du scratch, les redémarrages et refus ainsi que les frontières des packages.
+Ce retour court ne remplace pas `cbs-bounds`, `cbs-scale` ni les consommateurs
+C/Java de `coordination --publication` avant l'intégration d'un comportement.
+
 `cbs-arrivals` exécute les trois retours Studio à24 auparavant refusés, sous
 boundedArrival/facteur1,25 et les caps originaux :standard, ordre inversé,
 rotation/translation du repère complet. La génération réutilise les fixtures

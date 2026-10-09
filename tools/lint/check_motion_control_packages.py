@@ -66,6 +66,7 @@ def audit(native=ROOT / "native"):
             dependencies(dependency, seen)
 
     independent = [name for name in graph if name.startswith(PREFIX + "cbs/domains/")]
+    independent.extend(name for name in graph if name == PREFIX + "cbs/domain_composition.h")
     independent.append(PREFIX + "cbs/search/contract.h")
     for name in independent:
         if name not in sources:

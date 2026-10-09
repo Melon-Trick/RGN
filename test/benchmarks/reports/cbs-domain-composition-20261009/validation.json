@@ -1,0 +1,47 @@
+{
+  "base": "bf4a358f",
+  "runs": [
+    {
+      "run": "20261009-121737-7487a9d6",
+      "scope": "cbs-bounds",
+      "passed": false,
+      "tests": null,
+      "seconds": 162.69370949999995
+    },
+    {
+      "run": "20261009-122154-f4eb5b15",
+      "scope": "cbs-bounds",
+      "passed": true,
+      "tests": 18,
+      "seconds": 21.144528300000047
+    },
+    {
+      "run": "20261009-122636-65e4ec60",
+      "scope": "cbs-scale",
+      "passed": true,
+      "tests": 21,
+      "seconds": 36.44366940000009
+    },
+    {
+      "run": "20261009-122925-a80c33e3",
+      "scope": "coordination",
+      "passed": true,
+      "tests": 38,
+      "seconds": 66.4534334
+    },
+    {
+      "run": "20261009-123056-5f1ec570",
+      "scope": "cbs-bounds",
+      "passed": true,
+      "tests": 18,
+      "seconds": 95.35890670000003
+    },
+    {
+      "run": "20261009-123328-1c148f72",
+      "scope": "cbs-composition",
+      "passed": true,
+      "tests": 2,
+      "seconds": 86.22905429999992
+    }
+  ]
+}

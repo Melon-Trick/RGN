@@ -214,4 +214,32 @@ concept CbsSearchStrategy = requires(Context& context,
         Strategy::run(context, domain, selector, retention, factor)
     } -> std::same_as<CbsSearchResult>;
 };
+
+// Synchronous search over one freshly composed domain. The operation borrows
+// its configured selector/strategy; context owns the shared accounting and PMR.
+// Returned options own their storage. Control/allocation failures propagate,
+// and neither the operation nor the domain may escape the query's lifetime.
+template <class Operation, class Context, class Domain>
+concept CbsDomainSearchOperation = requires(const Operation& operation,
+                                           Context& context,
+                                           Domain& domain) {
+    { operation(context, domain) } -> std::same_as<CbsSearchResult>;
+};
+
+// Compose supported domains and query-local representations, with explicit
+// fallback only on restartGeneral. Preserve the input's finite feasible set,
+// objective and shared work/node admissions; release relative scratch before
+// fallback. Refusal/exception never invokes another domain or publishes output.
+template <class Composition, class Input, class Context, class Witness,
+          class Expand, class Enrich, class Search>
+concept CbsDomainComposition = requires(const Composition& composition,
+                                        const Input& input,
+                                        Context& context,
+                                        const Witness& witness,
+                                        const Expand& expand,
+                                        const Enrich& enrich,
+                                        const Search& search) {
+    { composition.run(input, context, witness, expand, enrich, search) }
+        -> std::same_as<CbsSearchResult>;
+};
 } // namespace rgn::coordination_detail

@@ -13,6 +13,12 @@
       "java": false,
       "python": true
     },
+    "cbs-composition": {
+      "targets": ["rgn.cbs-domain-composition"],
+      "tests": ["cbs-domain-composition", "motion-control-packages"],
+      "java": false,
+      "python": false
+    },
     "bindings": {
       "targets": [
         "rgn_c",
@@ -207,7 +213,8 @@
         "rgn.reachable-velocity",
         "rgn.intent-preparation",
         "rgn.prepared-avoidance-api",
-        "rgn.moving-separation"
+        "rgn.moving-separation",
+        "rgn.cbs-domain-composition"
       ],
       "tests": [
         "cbs-reservations",
@@ -246,7 +253,8 @@
         "prepared-avoidance-api",
         "moving-separation",
         "java-import-style",
-        "motion-control-packages"
+        "motion-control-packages",
+        "cbs-domain-composition"
       ],
       "java": true,
       "python": false
@@ -747,7 +755,8 @@
         "rgn.cbs-optimality-wide",
         "rgn.cbs-trajectory-index",
         "rgn.cbs-contact-band",
-        "rgn.cbs-difference-bounds"
+        "rgn.cbs-difference-bounds",
+        "rgn.cbs-domain-composition"
       ],
       "tests": [
         "cbs-conflict-rank",
@@ -769,7 +778,8 @@
         "cbs-trajectory-index",
         "cbs-contact-band",
         "cbs-difference-bounds",
-        "motion-control-packages"
+        "motion-control-packages",
+        "cbs-domain-composition"
       ],
       "java": false,
       "python": false
@@ -844,7 +854,8 @@
         "rgn.cbs-occupancy",
         "rgn.cbs-catalog-engine",
         "rgn.cbs-bounded-optimality",
-        "rgn.editor-cbs-bounded-tests"
+        "rgn.editor-cbs-bounded-tests",
+        "rgn.cbs-domain-composition"
       ],
       "tests": [
         "cbs-conflict-rank",
@@ -863,7 +874,8 @@
         "cbs-bounded-optimality.1.25",
         "cbs-bounded-optimality.2",
         "editor-cbs-bounded",
-        "motion-control-packages"
+        "motion-control-packages",
+        "cbs-domain-composition"
       ],
       "java": false,
       "python": false
