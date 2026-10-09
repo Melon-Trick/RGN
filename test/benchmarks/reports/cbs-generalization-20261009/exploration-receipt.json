@@ -1,0 +1,9 @@
+{
+  "arrival_scenes": 24,
+  "arrived_agents": 72,
+  "initial_refusals": 4,
+  "cost_bound_pairs": 12,
+  "maximum_observed_cost_factor": 1.019419642857143,
+  "initial_all_arrivals_campaign_passed": false,
+  "arrival_and_cost_audit_passed": true
+}

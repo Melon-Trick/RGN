@@ -1,0 +1,14 @@
+{
+  "before": {
+    "native/librgn_native.a": "aec30c451f18223aa7888a0951b48c4d88ebe4612b00e9cb7dc964417029c071",
+    "native/librgn_c.dll": "0f6d0bb522e28855c9ab477f0ddad2a933901414392629ec571ad43731f595f6",
+    "tools/editor/rgn.editor-report.exe": "fc657cc492fc810caf6a54c79a0514ccfd7798dbba379818b4a247af09b2eb09"
+  },
+  "after": {
+    "native/librgn_native.a": "aec30c451f18223aa7888a0951b48c4d88ebe4612b00e9cb7dc964417029c071",
+    "native/librgn_c.dll": "0f6d0bb522e28855c9ab477f0ddad2a933901414392629ec571ad43731f595f6",
+    "tools/editor/rgn.editor-report.exe": "fc657cc492fc810caf6a54c79a0514ccfd7798dbba379818b4a247af09b2eb09"
+  },
+  "passed": true,
+  "baseline_report": "test\\benchmarks\\reports\\cbs-ees-removal-20261009\\source-fingerprints.json"
+}

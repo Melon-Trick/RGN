@@ -128,6 +128,16 @@ de formation ;configurations consommées, arrivées, corps balayés et budgets
 sont vérifiés. Chaque CTest reste au timeout120 du helper et s'exécute en série.
 Ce scope ne certifie ni progrès universel, ni l'optimum exact de ces24 agents.
 
+`cbs-generalization` ajoute quatre terrains Studio au corpus CBS : serpentine,
+slalom, immeubles et astéroïdes. Les modes exact et borné1,25, LPA*/D* Lite Ground,
+Volume ordinaire et les deux sens donnent24 scènes d'arrivée/72 agents. Quatre
+demandes distinctes sur les immeubles exigent un refus de formation : deux places
+recouvrent la géométrie avec leur clearance, oracle cercle/boîte indépendant,
+aucune affectation ni travail CBS publié. Ce refus n'est pas une arrivée.
+Le helper d'exécution native est partagé avec les anciens replays ; les defaults,
+scènes originales, quotas et timeouts restent inchangés. Huit CTest en série,
+avec le garde de composition étendu aux nouveaux terrains ; aucune mesure CPU.
+
 `cbs-bounded-maps` conserve les douze variantes sur entrepôt, corniche,
 anneaux et puits, Ground/Volume et aller/retour, avec borné1,25. Les huit cartes
 Ground et quatre Volume gardent leurs deux contrats de campagne,240 secondes

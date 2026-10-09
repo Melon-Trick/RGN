@@ -1,0 +1,62 @@
+[0/2] Re-checking globbed directories...
+[1/2] Re-running CMake...
+CMake Warning (policy) at native/cmake/include_resolution.cmake:22 (file):
+  Policy CMP0152 is not set: file(REAL_PATH) resolves symlinks before
+  collapsing ../ components.  Run "cmake --help-policy CMP0152" for policy
+  details.  Use the cmake_policy command to set the policy and suppress this
+  warning.
+
+  From input path:
+
+    C:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal/rgn/navigation/ground/build/../ground_vector_math.h
+
+  the policy OLD behavior produces path:
+
+    C:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal/rgn/navigation/ground/ground_vector_math.h
+
+  but the policy NEW behavior produces path:
+
+    C:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal/rgn/navigation/ground/build/../ground_vector_math.h
+
+  Since the policy is not set, CMake is using the OLD behavior for
+  compatibility.
+Call Stack (most recent call first):
+  native/cmake/validate_architecture.cmake:132 (rgn_native_include_namespace)
+  native/cmake/validate_architecture.cmake:290 (rgn_assert_declared_module_dependencies)
+  native/CMakeLists.txt:148 (include)
+This warning is for project developers.  Use -Wno-author or -Wno-policy to
+suppress it.
+
+CMake Warning (policy) at native/cmake/include_resolution.cmake:22 (file):
+  Policy CMP0152 is not set: file(REAL_PATH) resolves symlinks before
+  collapsing ../ components.  Run "cmake --help-policy CMP0152" for policy
+  details.  Use the cmake_policy command to set the policy and suppress this
+  warning.
+
+  From input path:
+
+    C:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal/rgn/navigation/ground/query/../ground_vector_math.h
+
+  the policy OLD behavior produces path:
+
+    C:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal/rgn/navigation/ground/ground_vector_math.h
+
+  but the policy NEW behavior produces path:
+
+    C:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal/rgn/navigation/ground/query/../ground_vector_math.h
+
+  Since the policy is not set, CMake is using the OLD behavior for
+  compatibility.
+Call Stack (most recent call first):
+  native/cmake/validate_architecture.cmake:132 (rgn_native_include_namespace)
+  native/cmake/validate_architecture.cmake:290 (rgn_assert_declared_module_dependencies)
+  native/CMakeLists.txt:148 (include)
+This warning is for project developers.  Use -Wno-author or -Wno-policy to
+suppress it.
+
+-- Configuring done (26.9s)
+-- Generating done (3.8s)
+-- Build files have been written to: C:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/Windows/editor
+[0/4] Re-checking globbed directories...
+[1/5] Building CXX object native/tests/CMakeFiles/rgn.cbs-domain-contracts.dir/cbs_domain_contract_tests.cpp.obj
+[2/5] Linking CXX executable native\tests\rgn.cbs-domain-contracts.exe

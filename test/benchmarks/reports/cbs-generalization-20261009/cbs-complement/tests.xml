@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="Win32-ninja"
+	tests="7"
+	failures="0"
+	disabled="0"
+	skipped="0"
+	hostname="riege"
+	time="5"
+	timestamp="2026-10-09T23:25:36"
+	>
+	<testcase name="rgn.cbs-catalog-engine" classname="rgn.cbs-catalog-engine" time="0.162009" status="run">
+		<properties/>
+		<system-out>engine catalog reverse=0 queries=8 prepared=8 cost=11.375
+engine catalog reverse=1 queries=8 prepared=8 cost=11.375
+</system-out>
+	</testcase>
+	<testcase name="rgn.cbs-bounded-optimality" classname="rgn.cbs-bounded-optimality" time="0.976872" status="run">
+		<properties>
+			<property name="cmake_labels" value="coordination;regression"/>
+		</properties>
+		<system-out>PASS256 catalogues,125 assignments each,feasible=240, objective_factor=1
+PASS256 catalogues,1000 assignments each,feasible=240, objective_factor=1
+PASS256 catalogues,8000 assignments each,feasible=240, objective_factor=1
+</system-out>
+	</testcase>
+	<testcase name="rgn.cbs-bounded-optimality.1.25" classname="rgn.cbs-bounded-optimality.1.25" time="0.927348" status="run">
+		<properties>
+			<property name="cmake_labels" value="coordination;regression"/>
+		</properties>
+		<system-out>PASS256 catalogues,125 assignments each,feasible=240, objective_factor=1.25
+PASS256 catalogues,1000 assignments each,feasible=240, objective_factor=1.25
+PASS256 catalogues,8000 assignments each,feasible=240, objective_factor=1.25
+</system-out>
+	</testcase>
+	<testcase name="rgn.cbs-bounded-optimality.2" classname="rgn.cbs-bounded-optimality.2" time="0.893264" status="run">
+		<properties>
+			<property name="cmake_labels" value="coordination;regression"/>
+		</properties>
+		<system-out>PASS256 catalogues,125 assignments each,feasible=240, objective_factor=2
+PASS256 catalogues,1000 assignments each,feasible=240, objective_factor=2
+PASS256 catalogues,8000 assignments each,feasible=240, objective_factor=2
+</system-out>
+	</testcase>
+	<testcase name="rgn.cbs-occupancy" classname="rgn.cbs-occupancy" time="0.0135645" status="run">
+		<properties/>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="rgn.editor-cbs-reservations" classname="rgn.editor-cbs-reservations" time="5.03082" status="run">
+		<properties>
+			<property name="cmake_labels" value="editor;navigation;regression"/>
+		</properties>
+		<system-out>ground-out: 297 physical CBS frames
+ground-out-catalog: 300 physical CBS frames
+ground-return: 297 physical CBS frames
+ground-return-catalog: 311 physical CBS frames
+volume-out: 308 physical CBS frames
+volume-out-catalog: 289 physical CBS frames
+volume-return: 308 physical CBS frames
+volume-return-catalog: 289 physical CBS frames
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-cbs-bounded" classname="rgn.editor-cbs-bounded" time="1.384" status="run">
+		<properties>
+			<property name="cmake_labels" value="editor;navigation;regression"/>
+		</properties>
+		<system-out>ground-out bounded physical frames=297
+ground-return bounded physical frames=297
+volume-out bounded physical frames=308
+volume-return bounded physical frames=308
+</system-out>
+	</testcase>
+</testsuite>

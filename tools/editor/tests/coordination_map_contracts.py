@@ -5,7 +5,9 @@ import math
 from pathlib import Path
 import unittest
 
-from coordination_maps import MAPS, map_scenario
+from coordination_maps import GENERALIZATION_MAPS, MAPS, map_scenario
+
+ALL_MAPS = MAPS + GENERALIZATION_MAPS
 
 
 class CoordinationMapContracts(unittest.TestCase):
@@ -14,7 +16,7 @@ class CoordinationMapContracts(unittest.TestCase):
         return json.loads(source.read_text(encoding="utf-8"))
 
     def test_terrain_and_author_are_unchanged(self):
-        for name in MAPS:
+        for name in ALL_MAPS:
             with self.subTest(name=name):
                 original = self.authored(name)
                 before = copy.deepcopy(original)
@@ -24,7 +26,7 @@ class CoordinationMapContracts(unittest.TestCase):
                     self.assertEqual(result[key], original[key])
 
     def test_return_swaps_the_trip_and_input_order(self):
-        for name in MAPS:
+        for name in ALL_MAPS:
             original = self.authored(name)
             outbound = map_scenario(original, 1, False)
             result = map_scenario(original, 1, True)
@@ -35,7 +37,7 @@ class CoordinationMapContracts(unittest.TestCase):
                              [-value for value in outbound["formation"]["forward"]])
 
     def test_bodies_start_separated_and_frames_are_orthonormal(self):
-        for name in MAPS:
+        for name in ALL_MAPS:
             for reverse in (False, True):
                 result = map_scenario(self.authored(name), 0, reverse)
                 frame = result["formation"]
@@ -47,7 +49,7 @@ class CoordinationMapContracts(unittest.TestCase):
                     self.assertGreater(math.dist(first["start"], second["start"]), radius * 2)
 
     def test_ordinary_volume_is_explicit_and_does_not_raise_quotas(self):
-        for name in MAPS:
+        for name in ALL_MAPS:
             original = self.authored(name)
             fine = map_scenario(original, 0, False)
             ordinary = map_scenario(original, 0, False, True)

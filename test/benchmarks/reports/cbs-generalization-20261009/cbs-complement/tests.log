@@ -1,0 +1,25 @@
+Test project C:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/Windows/editor
+    Start 399: rgn.editor-cbs-reservations
+    Start 400: rgn.editor-cbs-bounded
+1/7 Test #400: rgn.editor-cbs-bounded ............   Passed    1.38 sec
+    Start  50: rgn.cbs-bounded-optimality
+2/7 Test  #50: rgn.cbs-bounded-optimality ........   Passed    0.98 sec
+    Start  51: rgn.cbs-bounded-optimality.1.25
+3/7 Test  #51: rgn.cbs-bounded-optimality.1.25 ...   Passed    0.93 sec
+    Start  52: rgn.cbs-bounded-optimality.2
+4/7 Test  #52: rgn.cbs-bounded-optimality.2 ......   Passed    0.89 sec
+    Start  49: rgn.cbs-catalog-engine
+5/7 Test  #49: rgn.cbs-catalog-engine ............   Passed    0.16 sec
+    Start  53: rgn.cbs-occupancy
+6/7 Test  #53: rgn.cbs-occupancy .................   Passed    0.01 sec
+7/7 Test #399: rgn.editor-cbs-reservations .......   Passed    5.03 sec
+
+100% tests passed out of 7
+
+Label Time Summary:
+coordination    =   2.80 sec*proc (3 tests)
+editor          =   6.41 sec*proc (2 tests)
+navigation      =   6.41 sec*proc (2 tests)
+regression      =   9.21 sec*proc (5 tests)
+
+Total Test time (real) =   5.06 sec

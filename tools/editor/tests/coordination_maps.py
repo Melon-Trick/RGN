@@ -13,6 +13,7 @@ from formation_routing import replay, scenario
 
 
 MAPS = ("warehouse-chicanes", "canyon-ledge", "flight-offset-rings", "flight-shaft")
+GENERALIZATION_MAPS = ("city-blocks", "serpentine-walls", "slalom-gates", "flight-asteroids")
 
 
 def map_scenario(authored, algorithm, reverse, ordinary_volume=False):
@@ -63,7 +64,8 @@ def main():
     parser.add_argument("executable", type=Path)
     parser.add_argument("scenes", type=Path)
     parser.add_argument("output", type=Path)
-    parser.add_argument("--case", choices=MAPS, action="append")
+    parser.add_argument("--case", choices=MAPS + GENERALIZATION_MAPS, action="append")
+    parser.add_argument("--direction", choices=("both", "outbound", "return"), default="both")
     parser.add_argument("--cbs-search", choices=("exact", "bounded_arrival"),
                         default="exact")
     parser.add_argument("--objective-factor", type=float, default=1.)
@@ -79,7 +81,8 @@ def main():
         ordinary = args.ordinary_volume and not authored["ground_mode"]
         strategies = ((0, "ordinary"),) if ordinary else ((0, "lpa-field"), (1, "dstar-field"))
         for algorithm, label in strategies:
-            for reverse in (False, True):
+            directions = {"both": (False, True), "outbound": (False,), "return": (True,)}
+            for reverse in directions[args.direction]:
                 key = f"{name}-{label}-{'return' if reverse else 'outbound'}"
                 scene = map_scenario(authored, algorithm, reverse, args.ordinary_volume)
                 scene["reservations"]["cbs"].update(search_algorithm=args.cbs_search,

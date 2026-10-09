@@ -924,6 +924,23 @@
       "java": false,
       "python": false
     },
+    "cbs-generalization": {
+      "targets": [
+        "rgn.editor-report"
+      ],
+      "tests": [
+        "editor-cbs-generalization-ground-exact",
+        "editor-cbs-generalization-ground-bounded_arrival",
+        "editor-cbs-generalization-city-exact",
+        "editor-cbs-generalization-city-bounded_arrival",
+        "editor-cbs-generalization-volume-exact",
+        "editor-cbs-generalization-volume-bounded_arrival",
+        "editor-cbs-generalization-refusals",
+        "editor-coordination-map-contracts"
+      ],
+      "java": false,
+      "python": false
+    },
     "cbs-bounded-maps": {
       "targets": [
         "rgn.editor-report"

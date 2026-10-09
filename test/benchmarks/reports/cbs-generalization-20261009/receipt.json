@@ -1,0 +1,27 @@
+{
+  "reference": "88876f4409267b8246a9b09f621678fced9853f8",
+  "new_guard_scope_passed": true,
+  "scopes": {
+    "cbs-scale": 22,
+    "cbs-complement": 7,
+    "cbs-generalization": 8,
+    "cbs-bounded-maps-initial": null,
+    "cbs-historical-volume": null
+  },
+  "initial_historical_scope_passed": false,
+  "historical_ground_passed": true,
+  "isolated_historical_volume_passed": false,
+  "isolated_shaft_return_passed": true,
+  "historical_timing_gate_passed": false,
+  "new_arrival_scenes": 24,
+  "new_arrived_agents": 72,
+  "infeasible_formation_refusals": 4,
+  "historical_arrival_scenes": 12,
+  "historical_arrived_agents": 36,
+  "new_catalog_fields_equal_on_registered_replay": 240,
+  "historical_catalog_fields_equal": 120,
+  "pair_cache_admissions": 160,
+  "cache_recovery_sequences": 12,
+  "production_binary_identity": true,
+  "performance_gate": false
+}

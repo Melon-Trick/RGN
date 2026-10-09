@@ -634,6 +634,40 @@ if(Python3_Interpreter_FOUND)
         --cbs-search bounded_arrival --objective-factor 1.25)
     set_tests_properties(rgn.editor-cbs-bounded-maps-ground rgn.editor-cbs-bounded-maps-volume PROPERTIES
         LABELS "editor;navigation;reservations;regression" TIMEOUT 240 RUN_SERIAL TRUE)
+    foreach(search IN ITEMS exact bounded_arrival)
+        if(search STREQUAL "exact")
+            set(objective_factor 1)
+        else()
+            set(objective_factor 1.25)
+        endif()
+        add_test(NAME rgn.editor-cbs-generalization-ground-${search} COMMAND "${Python3_EXECUTABLE}"
+            "${CMAKE_CURRENT_SOURCE_DIR}/tests/coordination_maps.py"
+            "$<TARGET_FILE:rgn.editor-report>" "${CMAKE_CURRENT_SOURCE_DIR}/examples/campaign"
+            "${CMAKE_CURRENT_BINARY_DIR}/cbs-generalization-ground-${search}"
+            --case serpentine-walls --case slalom-gates
+            --cbs-search ${search} --objective-factor ${objective_factor})
+        add_test(NAME rgn.editor-cbs-generalization-city-${search} COMMAND "${Python3_EXECUTABLE}"
+            "${CMAKE_CURRENT_SOURCE_DIR}/tests/coordination_maps.py"
+            "$<TARGET_FILE:rgn.editor-report>" "${CMAKE_CURRENT_SOURCE_DIR}/examples/campaign"
+            "${CMAKE_CURRENT_BINARY_DIR}/cbs-generalization-city-${search}"
+            --case city-blocks --direction return
+            --cbs-search ${search} --objective-factor ${objective_factor})
+        add_test(NAME rgn.editor-cbs-generalization-volume-${search} COMMAND "${Python3_EXECUTABLE}"
+            "${CMAKE_CURRENT_SOURCE_DIR}/tests/coordination_maps.py"
+            "$<TARGET_FILE:rgn.editor-report>" "${CMAKE_CURRENT_SOURCE_DIR}/examples/campaign"
+            "${CMAKE_CURRENT_BINARY_DIR}/cbs-generalization-volume-${search}"
+            --case flight-asteroids --ordinary-volume
+            --cbs-search ${search} --objective-factor ${objective_factor})
+        set_tests_properties(rgn.editor-cbs-generalization-ground-${search}
+            rgn.editor-cbs-generalization-city-${search} rgn.editor-cbs-generalization-volume-${search}
+            PROPERTIES LABELS "editor;navigation;reservations;regression" TIMEOUT 240 RUN_SERIAL TRUE)
+    endforeach()
+    add_test(NAME rgn.editor-cbs-generalization-refusals COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/coordination_map_refusals.py"
+        "$<TARGET_FILE:rgn.editor-report>" "${CMAKE_CURRENT_SOURCE_DIR}/examples/campaign/city-blocks.json"
+        "${CMAKE_CURRENT_BINARY_DIR}/cbs-generalization-refusals")
+    set_tests_properties(rgn.editor-cbs-generalization-refusals PROPERTIES
+        LABELS "editor;navigation;reservations;contracts" TIMEOUT 120 RUN_SERIAL TRUE)
     set_tests_properties(rgn.editor-coordination-map-contracts PROPERTIES
         LABELS "editor;contracts" TIMEOUT 30)
     set_tests_properties(rgn.editor-coordination-map-capacity PROPERTIES

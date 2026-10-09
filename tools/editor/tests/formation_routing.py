@@ -34,7 +34,8 @@ def scenario(count, flight, algorithm, flow, mixed=False, reverse=False):
     return scene
 
 
-def replay(executable, output, name, scene):
+def execute(executable, output, scene):
+    """Save an editable input and execute the shared native report entry point."""
     output.mkdir(parents=True, exist_ok=False)
     source, report = output / "scene.json", output / "report.json"
     source.write_text(json.dumps(scene), encoding="utf-8")
@@ -42,6 +43,11 @@ def replay(executable, output, name, scene):
         process = subprocess.run([str(executable), str(source), str(report), "1800"],
                                  stdout=log, stderr=subprocess.STDOUT, timeout=120, check=False)
     data = json.loads(report.read_text(encoding="utf-8"))
+    return process, data
+
+
+def replay(executable, output, name, scene):
+    process, data = execute(executable, output, scene)
     physical = audit(data, scene)
     formation = data["formation"]
     summary = {"name": name, "returncode": process.returncode, "navigation": data["navigation"],
