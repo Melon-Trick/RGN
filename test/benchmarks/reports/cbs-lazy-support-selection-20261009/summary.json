@@ -1,0 +1,336 @@
+{
+  "passed": true,
+  "scope": "private deferred-support composition and scoped physical evidence; no production activation",
+  "head": "246c3abb981bd010deb17b0c6191f59c588c1394",
+  "production_activation": false,
+  "categories": 5,
+  "toolchains": 4,
+  "selection_graphs_per_toolchain": 8192,
+  "selection_work_interruptions_per_toolchain": 256,
+  "selection_allocation_refusals_per_toolchain": 28,
+  "cache_contracts_per_toolchain": 9,
+  "factory_capabilities_per_toolchain": 8,
+  "factory_scoped_refusals_per_toolchain": 14,
+  "compiled_red_mutants": 3,
+  "strict_threshold": 17,
+  "historical_contract_builds": 4,
+  "compiled_main_dependencies": 259,
+  "private_headers": 81,
+  "physical_include_reachable_headers": 81,
+  "physical_replays": 54,
+  "new_scene_replays": 12,
+  "historical_scenes": 12,
+  "new_scenes": 6,
+  "large_active_refusals": 8,
+  "exact_large_production_refusals_remaining": 8,
+  "large_catalogs": [
+    {
+      "name": "catalog-12-volume-False",
+      "label": "12 A",
+      "control": {
+        "nodes": 817,
+        "root_work": 0,
+        "arrived": 12,
+        "gain": null
+      },
+      "eager": {
+        "nodes": 851,
+        "root_work": 158860,
+        "arrived": 12,
+        "gain": 0.08333333767950535
+      },
+      "observed": {
+        "nodes": 851,
+        "root_work": 90385,
+        "gain": 0.08333333767950535,
+        "arrived": 12
+      },
+      "active": {
+        "nodes": 851,
+        "root_work": 90385,
+        "gain": 0.08333333767950535,
+        "arrived": 12
+      },
+      "saved_root_work": 68475,
+      "extra_nodes": 0
+    },
+    {
+      "name": "catalog-12-volume-True",
+      "label": "12 R",
+      "control": {
+        "nodes": 53,
+        "root_work": 0,
+        "arrived": 12,
+        "gain": null
+      },
+      "eager": {
+        "nodes": 53,
+        "root_work": 104254,
+        "arrived": 12,
+        "gain": null
+      },
+      "observed": {
+        "nodes": 53,
+        "root_work": 104266,
+        "gain": null,
+        "arrived": 12
+      },
+      "active": {
+        "nodes": 53,
+        "root_work": 104266,
+        "gain": null,
+        "arrived": 12
+      },
+      "saved_root_work": -12,
+      "extra_nodes": 0
+    },
+    {
+      "name": "catalog-24-volume-False",
+      "label": "24 A",
+      "control": {
+        "nodes": 369,
+        "root_work": 0,
+        "arrived": 0,
+        "gain": null
+      },
+      "eager": {
+        "nodes": 271,
+        "root_work": 242434,
+        "arrived": 0,
+        "gain": 0.4333333559334278
+      },
+      "observed": {
+        "nodes": 341,
+        "root_work": 102358,
+        "gain": 0.4333333559334278,
+        "arrived": 0
+      },
+      "active": {
+        "nodes": 341,
+        "root_work": 102358,
+        "gain": 0.4333333559334278,
+        "arrived": 0
+      },
+      "saved_root_work": 140076,
+      "extra_nodes": 70
+    },
+    {
+      "name": "catalog-24-volume-True",
+      "label": "24 R",
+      "control": {
+        "nodes": 191,
+        "root_work": 0,
+        "arrived": 0,
+        "gain": null
+      },
+      "eager": {
+        "nodes": 148,
+        "root_work": 236587,
+        "arrived": 0,
+        "gain": 0.06666667014360428
+      },
+      "observed": {
+        "nodes": 188,
+        "root_work": 74872,
+        "gain": 0.06666667014360428,
+        "arrived": 0
+      },
+      "active": {
+        "nodes": 188,
+        "root_work": 74872,
+        "gain": 0.06666667014360428,
+        "arrived": 0
+      },
+      "saved_root_work": 161715,
+      "extra_nodes": 40
+    },
+    {
+      "name": "catalog-24-volume-False-mixed",
+      "label": "24 A mixte",
+      "control": {
+        "nodes": 486,
+        "root_work": 0,
+        "arrived": 0,
+        "gain": null
+      },
+      "eager": {
+        "nodes": 369,
+        "root_work": 174666,
+        "arrived": 0,
+        "gain": 0.05000000260770321
+      },
+      "observed": {
+        "nodes": 472,
+        "root_work": 43727,
+        "gain": 0.05000000260770321,
+        "arrived": 0
+      },
+      "active": {
+        "nodes": 462,
+        "root_work": 43727,
+        "gain": 0.05000000260770321,
+        "arrived": 0
+      },
+      "saved_root_work": 130939,
+      "extra_nodes": 93
+    },
+    {
+      "name": "catalog-24-volume-False-order",
+      "label": "24 A ordre",
+      "control": {
+        "nodes": 349,
+        "root_work": 0,
+        "arrived": 0,
+        "gain": null
+      },
+      "eager": {
+        "nodes": 256,
+        "root_work": 242877,
+        "arrived": 0,
+        "gain": 0.4333333559334278
+      },
+      "observed": {
+        "nodes": 329,
+        "root_work": 102883,
+        "gain": 0.4333333559334278,
+        "arrived": 0
+      },
+      "active": {
+        "nodes": 329,
+        "root_work": 102883,
+        "gain": 0.4333333559334278,
+        "arrived": 0
+      },
+      "saved_root_work": 139994,
+      "extra_nodes": 73
+    },
+    {
+      "name": "catalog-24-volume-False-transform",
+      "label": "24 A rep\u00e8re",
+      "control": {
+        "nodes": 339,
+        "root_work": 0,
+        "arrived": 0,
+        "gain": null
+      },
+      "eager": {
+        "nodes": 264,
+        "root_work": 239698,
+        "arrived": 0,
+        "gain": 0.4333333559334278
+      },
+      "observed": {
+        "nodes": 324,
+        "root_work": 105841,
+        "gain": 0.4333333559334278,
+        "arrived": 0
+      },
+      "active": {
+        "nodes": 324,
+        "root_work": 105841,
+        "gain": 0.4333333559334278,
+        "arrived": 0
+      },
+      "saved_root_work": 133857,
+      "extra_nodes": 60
+    },
+    {
+      "name": "catalog-24-volume-True-mixed",
+      "label": "24 R mixte",
+      "control": {
+        "nodes": 275,
+        "root_work": 0,
+        "arrived": 0,
+        "gain": null
+      },
+      "eager": {
+        "nodes": 264,
+        "root_work": 179574,
+        "arrived": 0,
+        "gain": 0.18333334289491177
+      },
+      "observed": {
+        "nodes": 290,
+        "root_work": 57621,
+        "gain": 0.18333334289491177,
+        "arrived": 0
+      },
+      "active": {
+        "nodes": 285,
+        "root_work": 57621,
+        "gain": 0.18333334289491177,
+        "arrived": 0
+      },
+      "saved_root_work": 121953,
+      "extra_nodes": 21
+    },
+    {
+      "name": "catalog-24-volume-True-order",
+      "label": "24 R ordre",
+      "control": {
+        "nodes": 202,
+        "root_work": 0,
+        "arrived": 0,
+        "gain": null
+      },
+      "eager": {
+        "nodes": 154,
+        "root_work": 234118,
+        "arrived": 0,
+        "gain": 0.06666667014360428
+      },
+      "observed": {
+        "nodes": 201,
+        "root_work": 74632,
+        "gain": 0.06666667014360428,
+        "arrived": 0
+      },
+      "active": {
+        "nodes": 201,
+        "root_work": 74632,
+        "gain": 0.06666667014360428,
+        "arrived": 0
+      },
+      "saved_root_work": 159486,
+      "extra_nodes": 47
+    },
+    {
+      "name": "catalog-24-volume-True-transform",
+      "label": "24 R rep\u00e8re",
+      "control": {
+        "nodes": 224,
+        "root_work": 0,
+        "arrived": 0,
+        "gain": null
+      },
+      "eager": {
+        "nodes": 167,
+        "root_work": 233847,
+        "arrived": 0,
+        "gain": 0.06666667014360428
+      },
+      "observed": {
+        "nodes": 217,
+        "root_work": 74632,
+        "gain": 0.06666667014360428,
+        "arrived": 0
+      },
+      "active": {
+        "nodes": 217,
+        "root_work": 74632,
+        "gain": 0.06666667014360428,
+        "arrived": 0
+      },
+      "saved_root_work": 159215,
+      "extra_nodes": 50
+    }
+  ],
+  "same_selected_groups_and_floors": true,
+  "CPU_RSS_qualified": false,
+  "Java_GUI_Recast_replayed": false,
+  "reused_baseline_report": "cbs-support-selection-20261008",
+  "reused_baseline_commit": "246c3abb",
+  "source_git_sha256": {
+    "tools/visualization/render_cbs_support_selection.py": "7417d146da768a7c6a076e6a80f899ad704d47695c54d53405264359f0c72514"
+  }
+}

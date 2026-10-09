@@ -16,19 +16,19 @@ def render(source, output):
     fig, axes = plt.subplots(2, 1, figsize=(10, 8.2), layout="constrained")
     x = np.arange(len(rows))
     width = .19
-    policies = [("control", "Production", "#507eaf"),
-                ("contact", "Contacts actuels", "#ad81b4"),
-                ("observed", "Supports observés", "#df9d49"),
-                ("active", "Supports actifs", "#37a086")]
+    policies = data.get("policies", [("control", "Production", "#507eaf"),
+                                     ("contact", "Contacts actuels", "#ad81b4"),
+                                     ("observed", "Supports observés", "#df9d49"),
+                                     ("active", "Supports actifs", "#37a086")])
     for index, (key, label, color) in enumerate(policies):
-        offset = (index - 1.5) * width
+        offset = (index - (len(policies) - 1) / 2) * width
         axes[0].bar(x + offset, [row[key]["nodes"] for row in rows], width,
                     color=color, label=label)
     axes[0].set_ylabel("États admis dans le quota")
     axes[0].set_title("CBS exact : états admis après préparation de la racine")
     axes[0].legend(ncol=2, frameon=False)
     for index, (key, label, color) in enumerate(policies[1:]):
-        offset = (index - 1) * .25
+        offset = (index - (len(policies) - 2) / 2) * .25
         axes[1].bar(x + offset, [row[key]["root_work"] for row in rows], .25,
                     color=color, label=label)
     axes[1].set_ylabel("Contrôles payés pour le probe racine")

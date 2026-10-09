@@ -1,6 +1,6 @@
 # Travail restant — RGN
 
-État du **8 octobre 2026**. La migration RGN dispose d’une
+État du **9 octobre 2026**. La migration RGN dispose d’une
 [qualification limitée et de refus conservés](test/benchmarks/reports/rgn-identity-20261002/README.md) ;
 le lot daté du 2 octobre conserve 375 contrats fonctionnels Linux et
 21 contrats de benchmark séparés après correction du suivi. Mesures comparées et autres plateformes restent
@@ -158,32 +158,32 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   refusés au budget original. Le borné1,25 conserve ses arrivées datées ;cela
   ne clôt pas l'exact, les modèles mixtes ou le progrès général.
   [Borné public](test/benchmarks/reports/cbs-bounded-public-20261007/README.md).
-  Sélection privée par supports natifs : cinq catégories qualifiées pour les contrats et
-  la mesure, sans activation en production ni clôture des huit grands refus exacts.
-  Collecte sur minima réellement payés du même masque racine ; supports natifs complets
-  et sélection disjointe derrière des contrats indépendants ; oracle de groupe et borne
-  extérieure réutilisés, ownership PMR et admission conservés, aucune branche par
-  fixture ni ABI ajouté. 32 768 comparaisons indépendantes, 322 interruptions et 39
-  refus d’allocation par build ; huit capacités de composition et 14 refus par build ;
-  quatre toolchains dont ASan/UBSan et anciens contrats de groupes/bornes. Deux mutants
-  compilés rouges ; revue stricte et complexité ≤17 sans suppression ; 259 dépendances
-  de main gardées et 74 headers privés atteints par les includes physiques, candidat
-  compilé byte-identique. 76 replays Studio : dix catalogues sous quatre compositions et
-  douze scènes historiques sur quatre topologies sous trois ; 22 contrôles identiques
-  hors temps. Douze replays nouveaux, six scènes aller/retour avec corps, dynamique et
-  ordre variés : arrivées, sécurité et objectifs exacts identiques au contrôle. La
-  variante active refuse 8 des dix grands catalogues ; ce résultat reste une limite, pas
-  un pass d’arrivée. Le probe inclut le coût de collecte des supports, de sélection, de
-  solve et de composition aux quotas d’origine ; aucune qualification CPU/RSS. Les
-  capacités et obstacles sont ceux du Studio réel ; les différences entre participants
-  restent relaxées dans les supports. Constat ARCH-001/PLAN-001 : le prédicat
-  d’admission positif répète encore celui de l’adaptateur de contacts dans ce prototype
-  ; extraction commune requise avant activation, la revue stricte ne clôt pas ce
-  constat. Prochaine action : mutualiser cette admission et construire les supports à la
-  demande, puis comparer une sélection mieux informée, avec les mêmes identités, oracle
-  et quotas ; tout contrat futur de borne sur frontier partielle doit être prouvé
-  séparément. Java,desktopGUI,Recast et timings contrôlés non rejoués dans ce lot.
-  [Cinq catégories et limites](test/benchmarks/reports/cbs-support-selection-20261008/README.md). Limites :970613 contrôles sur un cas borné,coût/PMR
+  Sélection privée par supports natifs : au 9 octobre 2026, construction à la demande et admission commune
+  qualifiées dans cinq catégories, sans activation en production. Token immuable de
+  floor, cache PMR à pointeurs stables, inconnu mémorisé et vide complet distinct ;
+  supports construits une seule fois et détruits avant le solveur. Contacts anciens et
+  collecteurs partagent désormais l’admission positive ; sélecteurs immédiat et différé
+  réutilisent un noyau commun derrière des contrats indépendants. Le constat local de
+  duplication est réparé dans cette composition privée, sans clôture globale ARCH-001.
+  32 768 comparaisons indépendantes donnent les mêmes groupes que l’oracle brut et
+  l’immédiat ; 256 interruptions, 28 allocations refusées et neuf contrats d’accès par
+  build. Quatre toolchains dont ASan/UBSan, anciens contrats de groupes/bornes, huit
+  capacités et 14 refus de composition par build. Trois mutants compilés rouges ; revue
+  stricte, complexité ≤17 sans suppression et dépendances compilées gardées à HEAD. 54
+  nouveaux replays Studio : dix catalogues sous contacts et deux modes différés, douze
+  anciennes scènes sur quatre topologies sous les deux modes différés ; contacts
+  identiques hors temps. Douze replays de six nouvelles variantes aller/retour de corps,
+  dynamique et ordre : arrivées, sécurité et objectifs exacts conservés. Contrôles et
+  supports immédiats du lot précédent réutilisés avec leurs preuves, sans nouveau pass
+  annoncé. Groupes et bornes inchangés ; économie du probe actif de -12 à 161715
+  contrôles selon le catalogue, surcoût négatif conservé. Les huit cas exacts à 24
+  restent refusés au million, sans pass d’arrivée ni gain CPU certifié. Prochaine action
+  : comparer une sélection plus informative et qualifier un contrat de borne minimale de
+  frontier partielle dans le noyau partagé : arrêt entre expansions complètes, ordre
+  exact, partitions exhaustives, grille et distinction borne/optimum/NoPath. Les
+  exceptions de quota restent des refus. Java,desktopGUI,Recast et timings contrôlés non
+  rejoués dans ce lot.
+  [Cinq catégories et limites](test/benchmarks/reports/cbs-lazy-support-selection-20261009/README.md). Limites :970613 contrôles sur un cas borné,coût/PMR
   parfois augmentés ;catalogue fini,pas toutes routes ni durée continue.
   Ground/capacités mixtes hors corpus,mémoire transversale,GPU et architecture
   globale restent ouverts. [Diagnostic et essais](docs/cbs_research_diagnosis.md).
