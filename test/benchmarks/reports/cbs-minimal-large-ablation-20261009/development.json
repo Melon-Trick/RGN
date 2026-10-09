@@ -1,0 +1,69 @@
+{
+  "passed": true,
+  "stages": [
+    {
+      "name": "diff",
+      "command": [
+        "git",
+        "-C",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars",
+        "diff",
+        "--check",
+        "HEAD",
+        "--"
+      ],
+      "passed": true,
+      "elapsed_ms": 176.39199999939592,
+      "exit_code": 0
+    },
+    {
+      "name": "revision",
+      "command": [
+        "git",
+        "-C",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars",
+        "rev-parse",
+        "HEAD"
+      ],
+      "passed": true,
+      "elapsed_ms": 58.024800000566756,
+      "exit_code": 0
+    }
+  ],
+  "kind": "development-feedback",
+  "scope": "docs",
+  "requested_scope": "docs",
+  "changed_files": [
+    "debt.md",
+    "docs/HANDOFF.md",
+    "remaining.md",
+    "strat.md",
+    "test/benchmarks/reports/cbs-minimal-large-ablation-20261009/README.md",
+    "test/benchmarks/reports/cbs-minimal-large-ablation-20261009/archive-isolation.json",
+    "test/benchmarks/reports/cbs-minimal-large-ablation-20261009/build_minimal_probe.py",
+    "test/benchmarks/reports/cbs-minimal-large-ablation-20261009/candidate-receipt.json",
+    "test/benchmarks/reports/cbs-minimal-large-ablation-20261009/candidate-summary.json",
+    "test/benchmarks/reports/cbs-minimal-large-ablation-20261009/comparison.csv",
+    "test/benchmarks/reports/cbs-minimal-large-ablation-20261009/compile.log",
+    "test/benchmarks/reports/cbs-minimal-large-ablation-20261009/current-reference-receipt.json",
+    "test/benchmarks/reports/cbs-minimal-large-ablation-20261009/current-reference-summary.json",
+    "test/benchmarks/reports/cbs-minimal-large-ablation-20261009/diagnostic.json",
+    "test/benchmarks/reports/cbs-minimal-large-ablation-20261009/inputs.json",
+    "test/benchmarks/reports/cbs-minimal-large-ablation-20261009/link.log",
+    "test/benchmarks/reports/cbs-minimal-large-ablation-20261009/minimal-composition.h",
+    "test/benchmarks/reports/cbs-minimal-large-ablation-20261009/replay_current_reference.py",
+    "test/benchmarks/reports/cbs-minimal-large-ablation-20261009/replay_ees.py",
+    "tickets.md"
+  ],
+  "policy_sha256": "b1560da4550f7d2af25d8f05bdc2f98b5a99f78842bc1cca9ce5fcb915c7af9d",
+  "selection": {
+    "targets": [],
+    "tests": [],
+    "java": false,
+    "python": false
+  },
+  "performance_gate": false,
+  "publication": false,
+  "head": "af40668f661281e3fba7328462bb1b83e30e99ba",
+  "elapsed_seconds": 0.8759184999998979
+}

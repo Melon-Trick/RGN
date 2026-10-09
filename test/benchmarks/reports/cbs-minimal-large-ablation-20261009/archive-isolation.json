@@ -1,0 +1,8 @@
+{
+  "passed": true,
+  "members": 384,
+  "changed_members": [
+    "navigation_cbs_reservations.cpp.obj"
+  ],
+  "all_other_members_byte_identical": true
+}
