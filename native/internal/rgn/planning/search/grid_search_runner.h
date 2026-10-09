@@ -37,18 +37,19 @@ PathResult runGridSearch(const PreparedPathQuery& query,
         if (context.reachedGoal)
             break;
 
-        for (const Int3 neighbour :
-             query.volume.freeNeighbours(pending.coordinate,
-                                         neighbourStorage,
-                                         query.options.search.connectivity,
-                                         query.options.traversal.agentRadius)) {
+        const auto neighbours = query.volume.freeNeighbours(pending.coordinate,
+                                                            neighbourStorage,
+                                                            query.options.search.connectivity,
+                                                            query.options.traversal.agentRadius);
+        const GridNeighbourSupport support(pending.coordinate, neighbours);
+        for (const Int3 neighbour : neighbours) {
             if (!withinHierarchyCorridor(query, neighbour))
                 continue;
             if (query.options.policies.queryFilter
                 && !query.options.policies.queryFilter->allow(
                     query.volume, pending.coordinate, neighbour))
                 continue;
-            if (!diagonalTransitionAllowed(query, context, pending.coordinate, neighbour))
+            if (!diagonalTransitionAllowed(query, context, pending.coordinate, neighbour, support))
                 continue;
             relaxNeighbour(context, pending, *current, neighbour);
         }

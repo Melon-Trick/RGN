@@ -1,0 +1,14 @@
+[0/2] Re-checking globbed directories...
+[1/14] Linking CXX executable native\tests\rgn.cbs-domain-contracts.exe
+[2/14] Linking CXX executable native\tests\rgn.cbs-catalog.exe
+[3/14] Linking CXX executable native\tests\rgn.cbs-optimality-catalog.exe
+[4/14] Linking CXX executable native\tests\rgn.cbs-optimality-fixed.exe
+[5/14] Linking CXX executable native\tests\rgn.cbs-trajectory-index.exe
+[6/14] Linking CXX executable native\tests\rgn.cbs-optimality-wide.exe
+[7/14] Linking CXX executable native\tests\rgn.cbs-contact-band.exe
+[8/14] Linking CXX executable native\tests\rgn.cbs-difference-bounds.exe
+[9/14] Linking CXX executable native\tests\rgn.cbs-conflict-rank.exe
+[10/14] Linking CXX executable native\tests\rgn.cbs-domain-composition.exe
+[11/14] Linking CXX executable native\tests\rgn.cbs-minimal-composition.exe
+[12/14] Linking CXX executable native\tests\rgn.cbs-physical-corpus.exe
+[13/14] Linking CXX executable tools\editor\rgn.editor-cbs-bounded-tests.exe

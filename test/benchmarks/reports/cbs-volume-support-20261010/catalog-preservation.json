@@ -1,0 +1,47 @@
+{
+  "passed": true,
+  "retained_tests": 400,
+  "identical_properties": 400,
+  "available_commands_exact": 134,
+  "previous_unresolved_not_qualified": 266,
+  "added": [
+    "rgn.grid-neighbour-support"
+  ],
+  "current_catalog": 401,
+  "current_global_pass_claimed": false,
+  "catalogs": {
+    "post-processing": {
+      "sha256": "6f49a65d637ffab0d152bbfde27372e98c8393cbd868bef04071de002dec314e",
+      "original": "build\\cbs-volume-diagnostics-20261009\\post-processing\\20261009-220618-223f0a4f\\catalog.log"
+    },
+    "cbs-scale": {
+      "sha256": "6f49a65d637ffab0d152bbfde27372e98c8393cbd868bef04071de002dec314e",
+      "original": "build\\cbs-volume-diagnostics-20261009\\cbs-scale\\20261009-220810-b38d66a5\\catalog.log"
+    },
+    "incremental-scale": {
+      "sha256": "787af04a2bd4b990f77b70346dcbbeb480930c4b87bb36a0d60ebadf91f61565",
+      "original": "build\\cbs-volume-diagnostics-20261009\\incremental-scale\\20261009-220858-3eeeb272\\catalog.log"
+    },
+    "cbs-bounded-maps": {
+      "sha256": "787af04a2bd4b990f77b70346dcbbeb480930c4b87bb36a0d60ebadf91f61565",
+      "original": "build\\cbs-volume-diagnostics-20261009\\cbs-bounded-maps\\20261009-220915-2b878a2d\\catalog.log"
+    },
+    "cbs-generalization": {
+      "sha256": "787af04a2bd4b990f77b70346dcbbeb480930c4b87bb36a0d60ebadf91f61565",
+      "original": "build\\cbs-volume-diagnostics-20261009\\cbs-generalization\\20261009-221158-9fc2f931\\catalog.log"
+    },
+    "feedback/20261009-220029-f176b8e7": {
+      "sha256": "6211f503810c4b1664b8632fba44bf62bbbf1ffb3722092dd203047ae97a995a",
+      "original": "build\\cbs-volume-diagnostics-20261009\\feedback\\20261009-220029-f176b8e7\\catalog.log"
+    },
+    "feedback/20261009-220214-d94908ac": {
+      "sha256": "6211f503810c4b1664b8632fba44bf62bbbf1ffb3722092dd203047ae97a995a",
+      "original": "build\\cbs-volume-diagnostics-20261009\\feedback\\20261009-220214-d94908ac\\catalog.log"
+    },
+    "feedback/20261009-220254-a60f9597": {
+      "sha256": "6211f503810c4b1664b8632fba44bf62bbbf1ffb3722092dd203047ae97a995a",
+      "original": "build\\cbs-volume-diagnostics-20261009\\feedback\\20261009-220254-a60f9597\\catalog.log"
+    }
+  },
+  "retained_catalogs_archive": "catalogs.zip"
+}

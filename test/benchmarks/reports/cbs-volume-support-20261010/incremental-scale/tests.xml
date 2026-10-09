@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="Win32-ninja"
+	tests="5"
+	failures="0"
+	disabled="0"
+	skipped="0"
+	hostname="riege"
+	time="9"
+	timestamp="2026-10-10T00:09:04"
+	>
+	<testcase name="rgn.volume-capture" classname="rgn.volume-capture" time="0.079737" status="run">
+		<properties/>
+		<system-out>side=8,edited=0,nodes=512,portals=2688,clearance_queries=512,capture_ms=0.3965,retained_bytes=166912
+side=8,edited=1,nodes=400,portals=1932,clearance_queries=400,capture_ms=0.2462,retained_bytes=124576
+side=24,edited=0,nodes=13824,portals=79488,clearance_queries=13824,capture_ms=10.9759,retained_bytes=4975616
+side=24,edited=1,nodes=12720,portals=71852,clearance_queries=12720,capture_ms=10.4833,retained_bytes=4548000
+</system-out>
+	</testcase>
+	<testcase name="rgn.volume-capture-large" classname="rgn.volume-capture-large" time="0.763708" status="run">
+		<properties>
+			<property name="cmake_labels" value="regression;scale;volume"/>
+		</properties>
+		<system-out>side=64,edited=0,nodes=262144,portals=1548288,clearance_queries=262144,capture_ms=188.808,retained_bytes=95092736
+side=64,edited=1,nodes=254080,portals=1492092,clearance_queries=254080,capture_ms=183.756,retained_bytes=91945760
+</system-out>
+	</testcase>
+	<testcase name="rgn.volume-capture-extended" classname="rgn.volume-capture-extended" time="4.27152" status="run">
+		<properties>
+			<property name="cmake_labels" value="regression;scale;volume"/>
+		</properties>
+		<system-out>side=96,edited=0,nodes=884736,portals=5253120,clearance_queries=884736,capture_ms=753.919,retained_bytes=327729152
+side=96,edited=1,nodes=866496,portals=5125820,clearance_queries=866496,capture_ms=2455.87,retained_bytes=320600352
+</system-out>
+	</testcase>
+	<testcase name="rgn.retained-load.dungeon" classname="rgn.retained-load.dungeon" time="3.08161" status="run">
+		<properties>
+			<property name="cmake_labels" value="corpus;profiling;regression"/>
+		</properties>
+		<system-out>requests=1296 success=1224 repaired_fields=8 removed_triangles=134
+</system-out>
+	</testcase>
+	<testcase name="rgn.retained-load.undulating" classname="rgn.retained-load.undulating" time="2.53894" status="run">
+		<properties>
+			<property name="cmake_labels" value="corpus;profiling;regression"/>
+		</properties>
+		<system-out>requests=1296 success=1252 repaired_fields=8 removed_triangles=12
+</system-out>
+	</testcase>
+</testsuite>

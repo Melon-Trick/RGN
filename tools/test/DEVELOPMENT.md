@@ -54,6 +54,10 @@ avec Java FFM. Les foules et les comparatifs de performance restent complémenta
 les extrémités et le post-traitement transactionnel, avec recherche/politiques historiques
 et toute la suite Java FFM. Le raccourcissement précède le Catmull–Rom uniforme ;
 ce profil vérifie leur contrat sans remplacer une campagne de foule ou de performance.
+Il ajoute le contrat de support local des voisins Volume et la projection historique :
+18 144 transitions comparées au contrôle direct, callbacks identiques, absence de
+reconsultation de clearance, éditions et refus de génération périmée. Onze CTest,
+puis les mêmes tâches Gradle `check nativeTest` ; le certificat reste privé à Planning.
 
 `formations` couvre le matcher, les alternatives physiques rapides, C/Java et
 leurs contrats de configuration. Le cas historique `formation-navigation`

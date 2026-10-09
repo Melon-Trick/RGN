@@ -1,6 +1,6 @@
 # Reprendre RGN
 
-Passation du **9 octobre 2026**. RGN compile sous Clang 22 Release ; SDK
+Passation du **10 octobre 2026**. RGN compile sous Clang 22 Release ; SDK
 installé C++/C/plugin et contrats de frontière validés dans le lot de migration.
 Transport CBS Java : propriétaire et six packages consommateurs déclarés,
 13 gardes et bindings7/7, FFM/publication locale passent.
@@ -9,8 +9,13 @@ Studio GCC13 Release : adaptateur CBS sous `panels`, ancien header de `view`
 et ancien source retirés ; garde inchangée. Desktop compilé, Studio22/22,
 injections24/24 et CBS22/22 ; aucun nouveau contrôle interactif/macOS.
 [Frontière et refus initial](../test/benchmarks/reports/studio-cbs-panel-boundary-20261009/README.md).
-CBS actuel :exact et borné uniquement (ABI1.124) ;EES retiré. Quatre terrains supplémentaires :24 scènes arrivées, quatre formations inaccessibles refusées avant CBS ;gardes22/7/8 et caches160/12 passent. Ancien Volume deux timeouts240 ;dernier trajet seul passe à120. Huit grands exacts historiquement au quota restent ouverts.
-[Périmètre courant](../test/benchmarks/reports/cbs-generalization-20261009/README.md).
+CBS actuel : exact et borné uniquement (ABI1.124), EES retiré. Le support local
+des voisins du noyau de recherche corrige le timeout historique Volume :
+149,45 s sous 240 ; 36 rapports/108 arrivées et 360 champs de catalogue identiques.
+C++/C 11, Java FFM, CBS/Recast 22, routage édité 5 et Studio 2/8 passent.
+Benchmarks 20/21 ; streaming refusé sur code exécutable identique, preuve conservée.
+Huit grands exacts historiquement au quota restent ouverts.
+[Périmètre courant](../test/benchmarks/reports/cbs-volume-support-20261010/README.md).
 La projection continue commune corrige les deux arrivées Recast à 1 800 pas
 et l'escalier transformé : quatre replays originaux et neuf variantes passent.
 Le rejeu historique sur b89937cf passe le build complet et **400/400 CTest Linux
@@ -134,7 +139,7 @@ simulées**, avec des arrêts. Ces ensembles mesurent des propriétés différen
 [Dernières preuves](../test/benchmarks/reports/cbs-occupancy-20261002/README.md).
 
 Priorité de travail : PLAN-001 un chantier à la fois, seul ; architecture
-appliquée dans chaque lot. État au 9 octobre : CBS physique actuel (9 octobre, ABI1.124) : exact et boundedArrival seuls ; EES retiré, identité2 et clé persistée refusées sans fallback. Robustesse qualifiée :160 admissions de cache/12 reprises après refus, GCC strict et ASan/UBSan ;quatre terrains supplémentaires,24 scènes/72 arrivées et quatre refus de formation prouvés géométriquement avant CBS. Douze comparaisons exact/borné restent sous1,25 (maximum observé1,01942). CBS/Recast22, complément7, nouveaux gardes Studio8 passent ;ancien scope de cartes1/2 (Volume timeout240,04s), puis Volume seul de nouveau au timeout240,02s. Dernier trajet isolé au délai120 passe :douze cartes historiques/36 arrivées et120 champs de catalogue exacts, mais garde temporelle toujours refusée. Bibliothèque native, DLL et runner identiques au retrait EES ;les preuves C/Java, corpus3456 et dix grands bornés sont conservées par identité, sans nouveau rejeu de ces grands cas. [Quatre catégories et limites](../test/benchmarks/reports/cbs-generalization-20261009/README.md). Prochaine action :attribuer le délai du groupe Volume (construction/requêtes/exécution), puis les misses et recalculs de minima/raffinement sous exact/borné avant tout changement de politique ;les admissions ne montrent ni croissance à chaud ni fuite. Huit grands exacts historiquement refusés restent ouverts. Aucun ticket clos ;progrès universel, CPU, mémoire totale, capacités hôtes, GPU et autres plateformes restent non qualifiés.
+appliquée dans chaque lot. État au 10 octobre : CBS physique actuel (10 octobre, ABI1.124) : exact et boundedArrival seuls ; EES retiré. Le délai historique Volume est corrigé dans le noyau de recherche des routes : certificat géométrique local de quatre octets, sans stockage retenu ni verdict de politique mémorisé. Garde originale de cartes 2/2, Volume 149,45 s sous 240 ; les deux anciens timeouts restent conservés. Contrat sur 18 144 transitions, éditions et refus de révision périmée ; requêtes de clearance répétées 18→0 dans le garde local. Recherches Volume sur deux terrains/deux sens : médianes 36–55% plus basses, huit paires contrôlées par entrée, résultats et allocations identiques. C++/C 11 et Gradle check/nativeTest, CBS/Recast 22, routage retenu édité 5 et nouveaux gardes Studio 8 passent. Les 36 scènes positives/108 arrivées conservent exactement leurs rapports hors durées, dont 360 champs de catalogue ; quatre refus pré-CBS restent corrects. [Cinq catégories et limites](../test/benchmarks/reports/cbs-volume-support-20261010/README.md). Prochaine action : isoler les misses et recalculs des minima/raffinements sous exact/borné, puis traiter les huit grands catalogues exacts historiquement au quota. Les dix grands bornés gardent leur preuve datée ; ils ne sont pas rejoués dans ce lot. Aucun ticket clos ni qualification globale, mémoire processus ou progrès universel.
 [Cinq catégories et limites](../test/benchmarks/reports/cbs-fractional-triangle-values-20261005/README.md).
 La référence b89937cf et ses 333/183 états en introduction sont historiques,
 pas les compteurs actuels. La qualification courante couvre les scopes retenus,

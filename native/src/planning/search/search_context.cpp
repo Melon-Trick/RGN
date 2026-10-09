@@ -52,7 +52,8 @@ void closeSearchNode(const PreparedPathQuery& query,
 bool diagonalTransitionAllowed(const PreparedPathQuery& query,
                                SearchContext& context,
                                Int3 from,
-                               Int3 to) {
+                               Int3 to,
+                               std::optional<GridNeighbourSupport> support) {
     const Int3 offset = to - from;
     const int changedAxes = (offset.x != 0) + (offset.y != 0) + (offset.z != 0);
     if (changedAxes <= 1)
@@ -67,8 +68,11 @@ bool diagonalTransitionAllowed(const PreparedPathQuery& query,
                 intermediate = intermediate + components[axis];
         if (intermediate == from || intermediate == to)
             continue;
-        if (!query.volume.contains(intermediate)
-            || !query.volume.traversable(intermediate, query.options.traversal.agentRadius))
+        const auto passable = support ? support->containsOffset(intermediate - from)
+                                      : query.volume.contains(intermediate)
+                                            && query.volume.traversable(
+                                                intermediate, query.options.traversal.agentRadius);
+        if (!passable)
             return false;
         if (query.options.policies.queryFilter
             && (!query.options.policies.queryFilter->allow(query.volume, from, intermediate)

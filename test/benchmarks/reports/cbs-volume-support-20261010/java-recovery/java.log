@@ -1,0 +1,49 @@
+> Task :compileJava UP-TO-DATE
+> Task :processResources NO-SOURCE
+> Task :classes UP-TO-DATE
+> Task :compileTestJava UP-TO-DATE
+> Task :processTestResources NO-SOURCE
+> Task :testClasses UP-TO-DATE
+
+> Task :contractTest
+RGN Java API contract tests passed
+
+> Task :javadoc UP-TO-DATE
+> Task :spotlessJava UP-TO-DATE
+> Task :spotlessJavaCheck UP-TO-DATE
+> Task :spotlessCheck UP-TO-DATE
+> Task :test SKIPPED
+> Task :verifyArchitecture
+> Task :check
+
+> Task :nativeTest
+Java avoidance: 16 native mode campaigns, crossing, shapes, policies, lifecycle passed
+Java intent preparation: owning worker, affinity, borrow, cancellation, retain and exact admission passed
+Java removal budget sweep: 37 refused, 438 accepted
+Java prepared reservation contracts passed
+Java incremental/flow contracts passed
+Java incremental/flow contracts passed
+Java MAPF contracts passed
+Java formation contracts passed
+Java shared residency contracts passed
+Java path batch contracts passed
+Java Surface streaming contracts passed
+Java resolution contracts passed
+Java autonomous occlusion contracts passed
+Java direct provider contracts passed
+Java semantic generation contracts passed
+Java spatial query contracts passed
+Java exact raycast and cone contracts passed
+Java reachability contracts passed
+Java post-processing contracts passed
+Java tactical contracts passed
+Java trajectory tracker contracts passed
+Java autonomous navigator contracts passed
+Java route repair contracts passed
+Java archive contracts passed
+Java connectivity contracts passed
+RGN Java binding test suite passed
+
+BUILD SUCCESSFUL in 19s
+8 actionable tasks: 3 executed, 5 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.7.1/userguide/configuration_cache_enabling.html

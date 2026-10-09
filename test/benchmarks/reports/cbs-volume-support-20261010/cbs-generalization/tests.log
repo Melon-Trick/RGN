@@ -1,0 +1,28 @@
+Test project C:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/Windows/editor
+    Start 394: rgn.editor-cbs-generalization-volume-bounded_arrival
+1/8 Test #394: rgn.editor-cbs-generalization-volume-bounded_arrival ...   Passed  116.86 sec
+    Start 391: rgn.editor-cbs-generalization-volume-exact
+2/8 Test #391: rgn.editor-cbs-generalization-volume-exact .............   Passed  110.32 sec
+    Start 389: rgn.editor-cbs-generalization-ground-exact
+3/8 Test #389: rgn.editor-cbs-generalization-ground-exact .............   Passed   17.51 sec
+    Start 392: rgn.editor-cbs-generalization-ground-bounded_arrival
+4/8 Test #392: rgn.editor-cbs-generalization-ground-bounded_arrival ...   Passed   12.94 sec
+    Start 390: rgn.editor-cbs-generalization-city-exact
+5/8 Test #390: rgn.editor-cbs-generalization-city-exact ...............   Passed    2.31 sec
+    Start 393: rgn.editor-cbs-generalization-city-bounded_arrival
+6/8 Test #393: rgn.editor-cbs-generalization-city-bounded_arrival .....   Passed    2.26 sec
+    Start 385: rgn.editor-coordination-map-contracts
+7/8 Test #385: rgn.editor-coordination-map-contracts ..................   Passed    1.63 sec
+    Start 395: rgn.editor-cbs-generalization-refusals
+8/8 Test #395: rgn.editor-cbs-generalization-refusals .................   Passed    1.00 sec
+
+100% tests passed out of 8
+
+Label Time Summary:
+contracts       =   2.63 sec*proc (2 tests)
+editor          = 264.83 sec*proc (8 tests)
+navigation      = 263.19 sec*proc (7 tests)
+regression      = 262.19 sec*proc (6 tests)
+reservations    = 263.19 sec*proc (7 tests)
+
+Total Test time (real) = 264.86 sec

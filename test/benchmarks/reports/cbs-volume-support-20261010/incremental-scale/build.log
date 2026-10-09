@@ -1,0 +1,6 @@
+[0/2] Re-checking globbed directories...
+[1/6] Building CXX object native/tests/CMakeFiles/rgn.volume-capture.dir/volume_capture_tests.cpp.obj
+[2/6] Building CXX object native/tests/CMakeFiles/rgn.retained-load.dir/__/benchmarks/allocation_probe.cpp.obj
+[3/6] Linking CXX executable native\tests\rgn.volume-capture.exe
+[4/6] Building CXX object native/tests/CMakeFiles/rgn.retained-load.dir/retained_load_tests.cpp.obj
+[5/6] Linking CXX executable native\tests\rgn.retained-load.exe

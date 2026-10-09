@@ -1,0 +1,13 @@
+{
+  "reference": {
+    "text_sha256": "5e3895e12bc39a15412d69643351dea114e29e6fd0421f4eb028b0041a386a31",
+    "text_bytes": 910584,
+    "modified_kernel_symbols_present": false
+  },
+  "candidate": {
+    "text_sha256": "5e3895e12bc39a15412d69643351dea114e29e6fd0421f4eb028b0041a386a31",
+    "text_bytes": 910584,
+    "modified_kernel_symbols_present": false
+  },
+  "identical_text": true
+}

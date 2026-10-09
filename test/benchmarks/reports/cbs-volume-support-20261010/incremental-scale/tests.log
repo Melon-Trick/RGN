@@ -1,0 +1,22 @@
+Test project C:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/Windows/editor
+    Start  65: rgn.volume-capture
+    Start  79: rgn.volume-capture-large
+1/5 Test  #65: rgn.volume-capture ...............   Passed    0.08 sec
+    Start  80: rgn.volume-capture-extended
+2/5 Test  #79: rgn.volume-capture-large .........   Passed    0.76 sec
+3/5 Test  #80: rgn.volume-capture-extended ......   Passed    4.27 sec
+    Start 242: rgn.retained-load.dungeon
+4/5 Test #242: rgn.retained-load.dungeon ........   Passed    3.08 sec
+    Start 243: rgn.retained-load.undulating
+5/5 Test #243: rgn.retained-load.undulating .....   Passed    2.54 sec
+
+100% tests passed out of 5
+
+Label Time Summary:
+corpus        =   5.62 sec*proc (2 tests)
+profiling     =   5.62 sec*proc (2 tests)
+regression    =  10.66 sec*proc (4 tests)
+scale         =   5.04 sec*proc (2 tests)
+volume        =   5.04 sec*proc (2 tests)
+
+Total Test time (real) =  10.00 sec

@@ -12,6 +12,16 @@ réservations communes n'importent pas CBS. La garde CTest
 
 ## Fondations et services natifs
 
+Le noyau de recherche Volume réutilise `GridNeighbourSupport` dans
+[`search_context.h`](../native/internal/rgn/planning/search/search_context.h).
+Le producteur [`grid_search_runner.h`](../native/internal/rgn/planning/search/grid_search_runner.h)
+compose un certificat géométrique de quatre octets à partir des voisins de la même
+expansion, du même rayon et de la même connectivité. Les callbacks restent évalués
+dans leur ordre ; les contrôles de révision restent chez la publication de la recherche.
+Aucune conservation entre expansions ni sélection par terrain. La capture retenue
+continue d’utiliser le contrôle direct sans certificat.
+[Contrats et mesures](../test/benchmarks/reports/cbs-volume-support-20261010/README.md).
+
 La propagation des départs CBS utilise
 [`ReservationDifferenceDeparturePropagation`](../native/internal/rgn/motion/control/cbs/difference_bounds/bounds_contract.h)
 et son [implémentation sur matrice fermée](../native/internal/rgn/motion/control/cbs/difference_bounds/closed_departure_propagation.h).

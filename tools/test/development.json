@@ -680,6 +680,8 @@
     },
     "post-processing": {
       "targets": [
+        "rgn.grid-neighbour-support",
+        "rgn.volume-query",
         "rgn.post-process-api",
         "rgn.pathfinding",
         "rgn.semantic-navigation",
@@ -688,6 +690,8 @@
         "rgn.java-abi-layout"
       ],
       "tests": [
+        "grid-neighbour-support",
+        "volume-query",
         "post-process-api",
         "pathfinding",
         "semantic-navigation",

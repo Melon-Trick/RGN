@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="Win32-ninja"
+	tests="8"
+	failures="0"
+	disabled="0"
+	skipped="0"
+	hostname="riege"
+	time="264"
+	timestamp="2026-10-10T00:11:59"
+	>
+	<testcase name="rgn.editor-coordination-map-contracts" classname="rgn.editor-coordination-map-contracts" time="1.63378" status="run">
+		<properties>
+			<property name="cmake_labels" value="contracts;editor"/>
+		</properties>
+		<system-out>.....
+----------------------------------------------------------------------
+Ran 5 tests in 1.420s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-cbs-generalization-ground-exact" classname="rgn.editor-cbs-generalization-ground-exact" time="17.5111" status="run">
+		<properties>
+			<property name="cmake_labels" value="editor;navigation;regression;reservations"/>
+		</properties>
+		<system-out>serpentine-walls-lpa-field-outbound True 3
+serpentine-walls-lpa-field-return True 3
+serpentine-walls-dstar-field-outbound True 3
+serpentine-walls-dstar-field-return True 3
+slalom-gates-lpa-field-outbound True 3
+slalom-gates-lpa-field-return True 3
+slalom-gates-dstar-field-outbound True 3
+slalom-gates-dstar-field-return True 3
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-cbs-generalization-city-exact" classname="rgn.editor-cbs-generalization-city-exact" time="2.30824" status="run">
+		<properties>
+			<property name="cmake_labels" value="editor;navigation;regression;reservations"/>
+		</properties>
+		<system-out>city-blocks-lpa-field-return True 3
+city-blocks-dstar-field-return True 3
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-cbs-generalization-volume-exact" classname="rgn.editor-cbs-generalization-volume-exact" time="110.319" status="run">
+		<properties>
+			<property name="cmake_labels" value="editor;navigation;regression;reservations"/>
+		</properties>
+		<system-out>flight-asteroids-ordinary-outbound True 3
+flight-asteroids-ordinary-return True 3
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-cbs-generalization-ground-bounded_arrival" classname="rgn.editor-cbs-generalization-ground-bounded_arrival" time="12.9351" status="run">
+		<properties>
+			<property name="cmake_labels" value="editor;navigation;regression;reservations"/>
+		</properties>
+		<system-out>serpentine-walls-lpa-field-outbound True 3
+serpentine-walls-lpa-field-return True 3
+serpentine-walls-dstar-field-outbound True 3
+serpentine-walls-dstar-field-return True 3
+slalom-gates-lpa-field-outbound True 3
+slalom-gates-lpa-field-return True 3
+slalom-gates-dstar-field-outbound True 3
+slalom-gates-dstar-field-return True 3
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-cbs-generalization-city-bounded_arrival" classname="rgn.editor-cbs-generalization-city-bounded_arrival" time="2.261" status="run">
+		<properties>
+			<property name="cmake_labels" value="editor;navigation;regression;reservations"/>
+		</properties>
+		<system-out>city-blocks-lpa-field-return True 3
+city-blocks-dstar-field-return True 3
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-cbs-generalization-volume-bounded_arrival" classname="rgn.editor-cbs-generalization-volume-bounded_arrival" time="116.859" status="run">
+		<properties>
+			<property name="cmake_labels" value="editor;navigation;regression;reservations"/>
+		</properties>
+		<system-out>flight-asteroids-ordinary-outbound True 3
+flight-asteroids-ordinary-return True 3
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-cbs-generalization-refusals" classname="rgn.editor-cbs-generalization-refusals" time="0.999162" status="run">
+		<properties>
+			<property name="cmake_labels" value="contracts;editor;navigation;reservations"/>
+		</properties>
+		<system-out>exact-0 infeasible targets refused before CBS
+exact-1 infeasible targets refused before CBS
+bounded_arrival-0 infeasible targets refused before CBS
+bounded_arrival-1 infeasible targets refused before CBS
+</system-out>
+	</testcase>
+</testsuite>

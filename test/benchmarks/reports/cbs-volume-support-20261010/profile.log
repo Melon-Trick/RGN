@@ -1,0 +1,55 @@
+succeeded; physics=not_simulated
+QUERY projection=0.034 hierarchy=0.003 search=3489.370 corridor=0.129 expanded=104136 status=0
+LEG query=3489.593 remaining=11.351 runnable=1
+QUERY projection=0.003 hierarchy=0.001 search=2158.969 corridor=0.213 expanded=89297 status=0
+LEG query=2159.206 remaining=12.222 runnable=1
+QUERY projection=0.003 hierarchy=0.001 search=1611.754 corridor=0.086 expanded=69893 status=0
+LEG query=1611.864 remaining=15.488 runnable=1
+QUERY projection=0.003 hierarchy=0.001 search=2516.653 corridor=0.083 expanded=104136 status=0
+LEG query=2516.761 remaining=11.884 runnable=1
+QUERY projection=0.003 hierarchy=0.001 search=2165.367 corridor=0.088 expanded=89297 status=0
+LEG query=2165.482 remaining=12.484 runnable=1
+QUERY projection=0.003 hierarchy=0.001 search=1646.917 corridor=0.101 expanded=69893 status=0
+LEG query=1647.049 remaining=16.813 runnable=1
+QUERY projection=0.010 hierarchy=0.001 search=2682.271 corridor=0.096 expanded=105607 status=0
+LEG query=2682.401 remaining=23.071 runnable=1
+QUERY projection=0.003 hierarchy=0.001 search=2113.909 corridor=0.101 expanded=90753 status=0
+LEG query=2114.041 remaining=21.754 runnable=1
+QUERY projection=0.003 hierarchy=0.001 search=1674.259 corridor=0.079 expanded=71388 status=0
+LEG query=1674.363 remaining=20.595 runnable=1
+QUERY projection=0.011 hierarchy=0.001 search=2619.179 corridor=0.081 expanded=106255 status=0
+LEG query=2619.294 remaining=3.312 runnable=1
+QUERY projection=0.004 hierarchy=0.001 search=2171.031 corridor=0.074 expanded=91386 status=0
+LEG query=2171.130 remaining=14.850 runnable=1
+QUERY projection=0.003 hierarchy=0.001 search=1724.461 corridor=0.085 expanded=72302 status=0
+LEG query=1724.575 remaining=14.734 runnable=1
+QUERY projection=0.003 hierarchy=0.001 search=2536.807 corridor=0.087 expanded=106255 status=0
+LEG query=2536.922 remaining=3.203 runnable=1
+QUERY projection=0.003 hierarchy=0.001 search=2164.826 corridor=0.077 expanded=90753 status=0
+LEG query=2164.928 remaining=21.115 runnable=1
+QUERY projection=0.003 hierarchy=0.001 search=1616.600 corridor=0.108 expanded=69893 status=0
+LEG query=1616.737 remaining=18.660 runnable=1
+QUERY projection=0.003 hierarchy=0.001 search=2571.338 corridor=0.108 expanded=106255 status=0
+LEG query=2571.478 remaining=3.045 runnable=1
+QUERY projection=0.003 hierarchy=0.001 search=5189.147 corridor=0.194 expanded=110041 status=0
+LEG query=5189.375 remaining=44.714 runnable=1
+QUERY projection=0.003 hierarchy=0.001 search=5150.772 corridor=0.089 expanded=110073 status=0
+LEG query=5150.889 remaining=3.421 runnable=1
+QUERY projection=0.003 hierarchy=0.001 search=5170.421 corridor=0.127 expanded=109991 status=0
+LEG query=5170.596 remaining=3.150 runnable=1
+QUERY projection=0.003 hierarchy=0.001 search=2199.645 corridor=0.080 expanded=90753 status=0
+LEG query=2199.749 remaining=20.912 runnable=1
+QUERY projection=0.003 hierarchy=0.001 search=4939.007 corridor=0.083 expanded=99923 status=0
+LEG query=4939.118 remaining=13.128 runnable=1
+QUERY projection=0.003 hierarchy=0.001 search=4661.413 corridor=0.086 expanded=99881 status=0
+LEG query=4661.527 remaining=4.137 runnable=1
+QUERY projection=0.003 hierarchy=0.001 search=4673.379 corridor=0.090 expanded=99934 status=0
+LEG query=4673.498 remaining=3.058 runnable=1
+QUERY projection=0.003 hierarchy=0.001 search=1642.943 corridor=0.078 expanded=69893 status=0
+LEG query=1643.046 remaining=15.627 runnable=1
+QUERY projection=0.004 hierarchy=0.001 search=3899.255 corridor=0.094 expanded=80760 status=0
+LEG query=3899.380 remaining=9.622 runnable=1
+QUERY projection=0.003 hierarchy=0.001 search=4579.890 corridor=0.101 expanded=82313 status=0
+LEG query=4580.022 remaining=4.218 runnable=1
+QUERY projection=0.004 hierarchy=0.002 search=5071.575 corridor=0.086 expanded=80770 status=0
+LEG query=5071.693 remaining=4.164 runnable=1

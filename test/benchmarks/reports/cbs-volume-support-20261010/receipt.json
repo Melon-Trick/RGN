@@ -1,0 +1,144 @@
+{
+  "categories": {
+    "expansion_contract": true,
+    "controlled_volume_queries": true,
+    "historical_native_and_java_consumers": true,
+    "studio_functional_replays": true,
+    "historical_benchmarks": false
+  },
+  "global_qualification": false,
+  "reference_sha": "93e5384b08cf49115ef9996418e7f86a40ce04d8",
+  "reference_archive_sha256": "aec30c451f18223aa7888a0951b48c4d88ebe4612b00e9cb7dc964417029c071",
+  "candidate_archive_sha256": "c666aeb60075a89144d06f17bfdae4bbaf1f70bf833666ef9c9f402f4a31f81a",
+  "receipts": {
+    "post-processing": {
+      "passed": false,
+      "tests": 11,
+      "error": "java failed (1); see C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\cbs-volume-diagnostics-20261009\\post-processing\\20261009-220618-223f0a4f\\java.log",
+      "selection": [
+        "rgn.configuration-contract",
+        "rgn.grid-neighbour-support",
+        "rgn.java-abi-layout",
+        "rgn.java-api-parity",
+        "rgn.java-import-style",
+        "rgn.java-parity-guard",
+        "rgn.pathfinding",
+        "rgn.post-process-api",
+        "rgn.query-policy",
+        "rgn.semantic-navigation",
+        "rgn.volume-query"
+      ]
+    },
+    "cbs-scale": {
+      "passed": true,
+      "tests": 22,
+      "error": null,
+      "selection": [
+        "rgn.cbs-catalog",
+        "rgn.cbs-conflict-rank",
+        "rgn.cbs-contact-band",
+        "rgn.cbs-difference-bounds",
+        "rgn.cbs-domain-composition",
+        "rgn.cbs-domain-contracts",
+        "rgn.cbs-minimal-composition",
+        "rgn.cbs-optimality-catalog",
+        "rgn.cbs-optimality-fixed",
+        "rgn.cbs-optimality-wide",
+        "rgn.cbs-physical-catalog.dungeon-16",
+        "rgn.cbs-physical-catalog.dungeon-2",
+        "rgn.cbs-physical-catalog.dungeon-4",
+        "rgn.cbs-physical-catalog.dungeon-8",
+        "rgn.cbs-physical-catalog.undulating-16",
+        "rgn.cbs-physical-catalog.undulating-2",
+        "rgn.cbs-physical-catalog.undulating-4",
+        "rgn.cbs-physical-catalog.undulating-8",
+        "rgn.cbs-physical-corpus.dungeon",
+        "rgn.cbs-physical-corpus.undulating",
+        "rgn.cbs-trajectory-index",
+        "rgn.motion-control-packages"
+      ]
+    },
+    "incremental-scale": {
+      "passed": true,
+      "tests": 5,
+      "error": null,
+      "selection": [
+        "rgn.retained-load.dungeon",
+        "rgn.retained-load.undulating",
+        "rgn.volume-capture",
+        "rgn.volume-capture-extended",
+        "rgn.volume-capture-large"
+      ]
+    },
+    "cbs-bounded-maps": {
+      "passed": true,
+      "tests": 2,
+      "error": null,
+      "selection": [
+        "rgn.editor-cbs-bounded-maps-ground",
+        "rgn.editor-cbs-bounded-maps-volume"
+      ]
+    },
+    "cbs-generalization": {
+      "passed": true,
+      "tests": 8,
+      "error": null,
+      "selection": [
+        "rgn.editor-cbs-generalization-city-bounded_arrival",
+        "rgn.editor-cbs-generalization-city-exact",
+        "rgn.editor-cbs-generalization-ground-bounded_arrival",
+        "rgn.editor-cbs-generalization-ground-exact",
+        "rgn.editor-cbs-generalization-refusals",
+        "rgn.editor-cbs-generalization-volume-bounded_arrival",
+        "rgn.editor-cbs-generalization-volume-exact",
+        "rgn.editor-coordination-map-contracts"
+      ]
+    },
+    "feedback/20261009-220029-f176b8e7": {
+      "passed": false,
+      "tests": null,
+      "error": "tests failed (8); see C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\cbs-volume-diagnostics-20261009\\feedback\\20261009-220029-f176b8e7\\tests.log",
+      "selection": [
+        "rgn.grid-neighbour-support",
+        "rgn.query-policy",
+        "rgn.volume-query"
+      ]
+    },
+    "feedback/20261009-220214-d94908ac": {
+      "passed": true,
+      "tests": 3,
+      "error": null,
+      "selection": [
+        "rgn.grid-neighbour-support",
+        "rgn.query-policy",
+        "rgn.volume-query"
+      ]
+    },
+    "feedback/20261009-220254-a60f9597": {
+      "passed": true,
+      "tests": 3,
+      "error": null,
+      "selection": [
+        "rgn.grid-neighbour-support",
+        "rgn.query-policy",
+        "rgn.volume-query"
+      ]
+    }
+  },
+  "source_sha256": {
+    "native/internal/rgn/planning/search/search_context.h": "31d3a42c97455492c0a4d0c24ec4f2433048d09fda60c3d7814a7c26b614b398",
+    "native/internal/rgn/planning/search/grid_search_runner.h": "7f7bd6f051618efcac75f3fcfd9629ffcb2d9f2995dcfecd4ebc70a78cec6e25",
+    "native/src/planning/search/search_context.cpp": "d98d93916ffc3a31154e3a4a30774851e5e6384ec96b0cf306d6c5b4e85b6d12",
+    "native/tests/grid_neighbour_support_tests.cpp": "b38035473cafced10ddac9511ca9716772274f779b9d948dcfa04c96d7fe3787",
+    "native/tests/CMakeLists.txt": "f5b21912bf0caa0338d86b8c80da907ee48bf049928c3994b4f4afc2a35e913b",
+    "tools/test/development.json": "dc56183e9687a47fd1d666544c9c35f305dd108a434111915a457b77266dd3b7"
+  },
+  "negative_evidence": "Initial new fixture allocation and initial Java sandbox refusal retained. Historical Ground streaming absolute and relative limits refused on identical .text; no retry or threshold change.",
+  "sanitizers_scope": "Clang22 ASan/UBSan test plus six modified/dependent kernel objects; other Linux archive objects uninstrumented.",
+  "memory_scope": "Four-byte local certificate, unchanged emitted allocations and catalog PMR; no process RSS claim.",
+  "implementation_scope_passed": true,
+  "benchmark_campaign_passed": false,
+  "source_hash_normalization": "UTF-8 with LF line endings",
+  "native_reports_zip_sha256": "50e35895e871a7406b8f5499527c37dacdff72177ad773c78b1981f7a44fa2ce",
+  "evidence_formatting": "Catalog trailing whitespace and Ground error-log final empty lines removed; JSON values and refusal text unchanged. Original catalog hashes refer to original paths."
+}

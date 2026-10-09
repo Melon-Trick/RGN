@@ -1,0 +1,23 @@
+{
+  "passed": true,
+  "stages": [
+    {
+      "name": "java",
+      "command": [
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\bindings\\java\\gradlew.bat",
+        "-p",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\bindings\\java",
+        "--console=plain",
+        "check",
+        "nativeTest",
+        "-Drgn.native.library=C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\native\\librgn_c.dll",
+        "-Drgn.native.abi.layout.tool=C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\native\\tests\\rgn.java-abi-layout.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 20065.11550000141,
+      "exit_code": 0
+    }
+  ],
+  "native_receipt": "build\\cbs-volume-diagnostics-20261009\\post-processing\\20261009-220618-223f0a4f\\regression.json",
+  "reason": "Gradle wrapper lock denied by filesystem sandbox; same Java stage resumed with cache access."
+}
