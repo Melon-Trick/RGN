@@ -1,7 +1,6 @@
 #pragma once
 #include <rgn/framework/math/exact_dyadic_sum.h>
-#include <rgn/motion/control/reservation_cbs_departure.h>
-#include <rgn/motion/control/reservation_cbs_search_admission.h>
+#include <rgn/motion/control/cbs/search/contract.h>
 #include <rgn/motion/control/reservation_pair_estimate_contract.h>
 
 #include <array>

@@ -5,6 +5,7 @@
 #include <rgn/motion/control/coupling_bounds/native_objective_sum.h>
 #include <rgn/motion/control/pair_matching/positive_pair_group.h>
 #include <rgn/motion/control/reservation_cbs_relative_domain.h>
+#include <rgn/motion/control/reservation_cbs_search.h>
 #include <rgn/motion/control/reservation_pair_estimate_contract.h>
 #include <rgn/motion/control/reservation_route_pair_paid_estimate_contract.h>
 #include <rgn/planning/core/query_failure.h>

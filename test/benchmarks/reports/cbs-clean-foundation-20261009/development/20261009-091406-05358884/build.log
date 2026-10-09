@@ -1,0 +1,17 @@
+[0/2] Re-checking globbed directories...
+[1/65] Building CXX object native/CMakeFiles/rgn_c_api.dir/src/ffi/engine/native_api_runtime.cpp.obj
+[2/65] Building CXX object native/CMakeFiles/rgn_c_api.dir/src/ffi/coordination/native_api_prepared_reservations.cpp.obj
+[3/65] Linking CXX shared library native\librgn_c.dll
+[4/65] Building CXX object native/tests/CMakeFiles/rgn.playback-schedule.dir/playback_schedule_tests.cpp.obj
+FAILED: native/tests/CMakeFiles/rgn.playback-schedule.dir/playback_schedule_tests.cpp.obj 
+"C:\Program Files\JetBrains\CLion 2025.3\bin\mingw\bin\g++.exe" -DRGN_HAS_AVOIDANCE=1 -DRGN_HAS_GROUND=1 -IC:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include -IC:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/include -O3 -DNDEBUG -std=gnu++20 -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Wformat=2 -Wundef -Wsign-conversion -Wnon-virtual-dtor -Woverloaded-virtual -Wold-style-cast -Wnull-dereference -Wdouble-promotion -Werror -MD -MT native/tests/CMakeFiles/rgn.playback-schedule.dir/playback_schedule_tests.cpp.obj -MF native\tests\CMakeFiles\rgn.playback-schedule.dir\playback_schedule_tests.cpp.obj.d -o native/tests/CMakeFiles/rgn.playback-schedule.dir/playback_schedule_tests.cpp.obj -c C:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/playback_schedule_tests.cpp
+C:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/playback_schedule_tests.cpp: In lambda function:
+C:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/playback_schedule_tests.cpp:303:43: error: declaration of 'action' shadows a previous local [-Werror=shadow]
+  303 |         initial, settings, [](const auto& action, const auto& observed, float dt) {
+      |                               ~~~~~~~~~~~~^~~~~~
+C:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/playback_schedule_tests.cpp:216:16: note: shadowed declaration is here
+  216 |     const auto action = NavAction::fromName("test.forecast-flight");
+      |                ^~~~~~
+cc1plus.exe: all warnings being treated as errors
+[5/65] Building CXX object native/tests/CMakeFiles/rgn.mapf.dir/mapf_tests.cpp.obj
+ninja: build stopped: subcommand failed.

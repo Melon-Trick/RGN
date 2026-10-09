@@ -1,0 +1,20 @@
+[0/2] Re-checking globbed directories...
+[1/137] Building CXX object native/CMakeFiles/rgn_c_api.dir/src/ffi/world/vector_conversion.cpp.obj
+[2/137] Building CXX object native/CMakeFiles/rgn_c_api.dir/src/ffi/queries/path_conversion.cpp.obj
+[3/137] Building CXX object native/CMakeFiles/rgn_c_api.dir/src/ffi/engine/query_conversion.cpp.obj
+[4/137] Building CXX object native/CMakeFiles/rgn_c_api.dir/src/ffi/queries/native_api_paths.cpp.obj
+[5/137] Building CXX object native/CMakeFiles/rgn_c_api.dir/src/ffi/world/native_api_volume.cpp.obj
+[6/137] Building CXX object native/CMakeFiles/rgn_c_api.dir/src/ffi/framework/transport/error_boundary.cpp.obj
+[7/137] Building CXX object native/CMakeFiles/rgn_c_api.dir/src/ffi/coordination/native_api_cbs.cpp.obj
+FAILED: native/CMakeFiles/rgn_c_api.dir/src/ffi/coordination/native_api_cbs.cpp.obj 
+"C:\Program Files\JetBrains\CLion 2025.3\bin\mingw\bin\g++.exe" -DNOMINMAX -DRGN_HAS_AVOIDANCE=1 -DRGN_HAS_GROUND=1 -DRGN_NATIVE_BUILDING_LIBRARY=1 -DRGN_NATIVE_SHARED=1 -IC:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal -IC:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include -O3 -DNDEBUG -std=c++20 -fvisibility=hidden -fno-keep-inline-dllexport -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Wformat=2 -Wundef -Wsign-conversion -Wnon-virtual-dtor -Woverloaded-virtual -Wold-style-cast -Wnull-dereference -Wdouble-promotion -Werror -MD -MT native/CMakeFiles/rgn_c_api.dir/src/ffi/coordination/native_api_cbs.cpp.obj -MF native\CMakeFiles\rgn_c_api.dir\src\ffi\coordination\native_api_cbs.cpp.obj.d -o native/CMakeFiles/rgn_c_api.dir/src/ffi/coordination/native_api_cbs.cpp.obj -c C:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/src/ffi/coordination/native_api_cbs.cpp
+C:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/src/ffi/coordination/native_api_cbs.cpp: In lambda function:
+C:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/src/ffi/coordination/native_api_cbs.cpp:16:58: error: declaration of 'auto:49& table' shadows a parameter [-Werror=shadow]
+   16 |         table, agents, count, settings, output, [](auto& table, auto group, const auto& config) {
+      |                                                    ~~~~~~^~~~~
+C:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/src/ffi/coordination/native_api_cbs.cpp:10:53: note: shadowed declaration is here
+   10 | rgn_reservations_preview_cbs(const RgnReservations* table,
+      |                              ~~~~~~~~~~~~~~~~~~~~~~~^~~~~
+cc1plus.exe: all warnings being treated as errors
+[8/137] Building CXX object native/CMakeFiles/rgn_c_api.dir/src/ffi/coordination/native_api_coordination.cpp.obj
+ninja: build stopped: subcommand failed.

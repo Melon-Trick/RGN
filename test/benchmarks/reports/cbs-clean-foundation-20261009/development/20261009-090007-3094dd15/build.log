@@ -1,0 +1,116 @@
+[0/2] Re-checking globbed directories...
+-- GLOB mismatch!
+The following files were added:
+  +C:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal/rgn/motion/control/cbs/search/contract.h
+The following files were removed:
+  -C:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal/rgn/motion/control/cbs/search/strategy_contract.h
+  -C:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal/rgn/motion/control/reservation_cbs_conflict_selection.h
+  -C:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal/rgn/motion/control/reservation_cbs_departure.h
+  -C:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal/rgn/motion/control/reservation_cbs_occupancy.h
+  -C:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal/rgn/motion/control/reservation_cbs_search_admission.h
+-- GLOB mismatch!
+The following files were added:
+  +C:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal/rgn/motion/control/cbs/search/contract.h
+The following files were removed:
+  -C:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal/rgn/motion/control/cbs/search/strategy_contract.h
+  -C:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal/rgn/motion/control/reservation_cbs_conflict_selection.h
+  -C:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal/rgn/motion/control/reservation_cbs_departure.h
+  -C:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal/rgn/motion/control/reservation_cbs_occupancy.h
+  -C:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal/rgn/motion/control/reservation_cbs_search_admission.h
+-- GLOB mismatch!
+The following files were added:
+  +C:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal/rgn/motion/control/cbs/search/contract.h
+The following files were removed:
+  -C:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal/rgn/motion/control/cbs/search/strategy_contract.h
+  -C:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal/rgn/motion/control/reservation_cbs_conflict_selection.h
+  -C:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal/rgn/motion/control/reservation_cbs_departure.h
+  -C:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal/rgn/motion/control/reservation_cbs_occupancy.h
+  -C:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal/rgn/motion/control/reservation_cbs_search_admission.h
+-- GLOB mismatch!
+The following files were added:
+  +C:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal/rgn/motion/control/cbs/search/contract.h
+The following files were removed:
+  -C:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal/rgn/motion/control/cbs/search/strategy_contract.h
+  -C:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal/rgn/motion/control/reservation_cbs_conflict_selection.h
+  -C:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal/rgn/motion/control/reservation_cbs_departure.h
+  -C:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal/rgn/motion/control/reservation_cbs_occupancy.h
+  -C:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal/rgn/motion/control/reservation_cbs_search_admission.h
+[1/2] Re-running CMake...
+CMake Warning (policy) at native/cmake/include_resolution.cmake:22 (file):
+  Policy CMP0152 is not set: file(REAL_PATH) resolves symlinks before
+  collapsing ../ components.  Run "cmake --help-policy CMP0152" for policy
+  details.  Use the cmake_policy command to set the policy and suppress this
+  warning.
+
+  From input path:
+
+    C:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal/rgn/navigation/ground/build/../ground_vector_math.h
+
+  the policy OLD behavior produces path:
+
+    C:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal/rgn/navigation/ground/ground_vector_math.h
+
+  but the policy NEW behavior produces path:
+
+    C:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal/rgn/navigation/ground/build/../ground_vector_math.h
+
+  Since the policy is not set, CMake is using the OLD behavior for
+  compatibility.
+Call Stack (most recent call first):
+  native/cmake/validate_architecture.cmake:132 (rgn_native_include_namespace)
+  native/cmake/validate_architecture.cmake:290 (rgn_assert_declared_module_dependencies)
+  native/CMakeLists.txt:148 (include)
+This warning is for project developers.  Use -Wno-author or -Wno-policy to
+suppress it.
+
+CMake Warning (policy) at native/cmake/include_resolution.cmake:22 (file):
+  Policy CMP0152 is not set: file(REAL_PATH) resolves symlinks before
+  collapsing ../ components.  Run "cmake --help-policy CMP0152" for policy
+  details.  Use the cmake_policy command to set the policy and suppress this
+  warning.
+
+  From input path:
+
+    C:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal/rgn/navigation/ground/query/../ground_vector_math.h
+
+  the policy OLD behavior produces path:
+
+    C:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal/rgn/navigation/ground/ground_vector_math.h
+
+  but the policy NEW behavior produces path:
+
+    C:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal/rgn/navigation/ground/query/../ground_vector_math.h
+
+  Since the policy is not set, CMake is using the OLD behavior for
+  compatibility.
+Call Stack (most recent call first):
+  native/cmake/validate_architecture.cmake:132 (rgn_native_include_namespace)
+  native/cmake/validate_architecture.cmake:290 (rgn_assert_declared_module_dependencies)
+  native/CMakeLists.txt:148 (include)
+This warning is for project developers.  Use -Wno-author or -Wno-policy to
+suppress it.
+
+-- Configuring done (43.0s)
+-- Generating done (5.6s)
+-- Build files have been written to: C:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/Windows/editor
+[0/4] Re-checking globbed directories...
+[1/23] Building CXX object native/tests/CMakeFiles/rgn.cbs-domain-contracts.dir/cbs_domain_contract_tests.cpp.obj
+[2/23] Building CXX object native/CMakeFiles/rgn_motion.dir/src/motion/control/navigation_cbs_reservations.cpp.obj
+[3/23] Building CXX object native/tests/CMakeFiles/rgn.cbs-domain-contracts.dir/cbs_pair_cost_support_tests.cpp.obj
+[4/23] Linking CXX static library native\librgn_native.a
+[5/23] Linking CXX executable native\tests\rgn.cbs-catalog.exe
+[6/23] Linking CXX executable native\tests\rgn.cbs-catalog-engine.exe
+[7/23] Linking CXX executable native\tests\rgn.cbs-bounded-optimality.exe
+[8/23] Linking CXX executable native\tests\rgn.cbs-occupancy.exe
+[9/23] Linking CXX executable native\tests\rgn.cbs-domain-contracts.exe
+[10/23] Linking CXX executable native\tests\rgn.cbs-optimality-fixed.exe
+[11/23] Building CXX object native/tests/CMakeFiles/rgn.cbs-conflict-rank.dir/cbs_conflict_rank_tests.cpp.obj
+[12/23] Linking CXX executable native\tests\rgn.cbs-optimality-catalog.exe
+[13/23] Linking CXX executable native\tests\rgn.cbs-trajectory-index.exe
+[14/23] Linking CXX executable native\tests\rgn.cbs-optimality-wide.exe
+[15/23] Linking CXX executable native\tests\rgn.cbs-contact-band.exe
+[16/23] Linking CXX executable native\tests\rgn.cbs-difference-bounds.exe
+[17/23] Linking CXX executable native\tests\rgn.cbs-conflict-rank.exe
+[18/23] Linking CXX executable tools\editor\rgn.editor-report.exe
+[19/23] Linking CXX executable tools\editor\rgn.editor-cbs-reservation-tests.exe
+[20/23] Linking CXX executable tools\editor\rgn.editor-cbs-bounded-tests.exe

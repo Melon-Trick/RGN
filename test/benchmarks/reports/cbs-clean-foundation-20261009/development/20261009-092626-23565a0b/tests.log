@@ -1,0 +1,88 @@
+Test project C:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/Windows/editor
+      Start   4: rgn.java-parity-guard
+      Start   6: rgn.java-import-style
+ 1/36 Test   #6: rgn.java-import-style .............   Passed    0.67 sec
+      Start   8: rgn.java-api-parity
+ 2/36 Test   #8: rgn.java-api-parity ...............   Passed    0.47 sec
+      Start   9: rgn.configuration-contract
+ 3/36 Test   #9: rgn.configuration-contract ........   Passed    0.12 sec
+      Start  10: rgn.numeric-default-baseline
+ 4/36 Test  #10: rgn.numeric-default-baseline ......   Passed    0.41 sec
+      Start  14: rgn.playback-schedule
+ 5/36 Test  #14: rgn.playback-schedule .............   Passed    0.36 sec
+      Start  20: rgn.mapf
+ 6/36 Test  #20: rgn.mapf ..........................   Passed    0.47 sec
+      Start  21: rgn.mapf-api
+ 7/36 Test  #21: rgn.mapf-api ......................   Passed    0.02 sec
+      Start  34: rgn.reserved-traffic
+ 8/36 Test   #4: rgn.java-parity-guard .............   Passed   14.81 sec
+      Start  35: rgn.reservation-batch
+ 9/36 Test  #35: rgn.reservation-batch .............   Passed    0.02 sec
+      Start  36: rgn.cbs-reservations
+10/36 Test  #36: rgn.cbs-reservations ..............   Passed    0.06 sec
+      Start  37: rgn.moving-formation
+11/36 Test  #37: rgn.moving-formation ..............   Passed    0.03 sec
+      Start  38: rgn.moving-deformation
+12/36 Test  #38: rgn.moving-deformation ............   Passed    0.02 sec
+      Start  39: rgn.moving-execution
+13/36 Test  #39: rgn.moving-execution ..............   Passed    0.01 sec
+      Start  40: rgn.moving-metric
+14/36 Test  #40: rgn.moving-metric .................   Passed    0.05 sec
+      Start  41: rgn.moving-restoration
+15/36 Test  #41: rgn.moving-restoration ............   Passed    0.02 sec
+      Start  42: rgn.moving-formation-extent
+16/36 Test  #42: rgn.moving-formation-extent .......   Passed    0.01 sec
+      Start  43: rgn.moving-separation
+17/36 Test  #43: rgn.moving-separation .............   Passed    0.04 sec
+      Start  64: rgn.reachable-velocity
+18/36 Test  #64: rgn.reachable-velocity ............   Passed    0.01 sec
+      Start  65: rgn.physical-avoidance
+19/36 Test  #65: rgn.physical-avoidance ............   Passed    0.03 sec
+      Start  67: rgn.physical-intents
+20/36 Test  #67: rgn.physical-intents ..............   Passed    0.62 sec
+      Start  68: rgn.intent-preparation
+21/36 Test  #68: rgn.intent-preparation ............   Passed    0.29 sec
+      Start  69: rgn.prepared-avoidance-api
+22/36 Test  #69: rgn.prepared-avoidance-api ........   Passed    0.04 sec
+      Start  79: rgn.moving-formation-api
+23/36 Test  #79: rgn.moving-formation-api ..........   Passed    0.02 sec
+      Start  81: rgn.engine-driven
+24/36 Test  #81: rgn.engine-driven .................   Passed    0.97 sec
+      Start  82: rgn.engine-driven-interruption
+25/36 Test  #34: rgn.reserved-traffic ..............   Passed   14.80 sec
+      Start  83: rgn.engine-composite-traffic
+26/36 Test  #82: rgn.engine-driven-interruption ....   Passed    0.50 sec
+      Start  85: rgn.driven-motion-api
+27/36 Test  #85: rgn.driven-motion-api .............   Passed    0.11 sec
+      Start  86: rgn.reservation-execution
+28/36 Test  #86: rgn.reservation-execution .........   Passed    0.08 sec
+      Start  87: rgn.reservation-recovery
+29/36 Test  #83: rgn.engine-composite-traffic ......   Passed    3.96 sec
+      Start  88: rgn.reservation-replan
+30/36 Test  #88: rgn.reservation-replan ............   Passed    0.69 sec
+      Start 215: rgn.c-api-prepared-reservations
+31/36 Test #215: rgn.c-api-prepared-reservations ...   Passed    0.03 sec
+      Start 216: rgn.c-api-cbs-search-defaults
+32/36 Test #216: rgn.c-api-cbs-search-defaults .....   Passed    0.01 sec
+      Start 221: rgn.java-abi-layout
+33/36 Test #221: rgn.java-abi-layout ...............   Passed    0.02 sec
+      Start 222: rgn.c-api-v1-7-layout
+34/36 Test #222: rgn.c-api-v1-7-layout .............   Passed    0.05 sec
+      Start 224: rgn.c-api-exports
+35/36 Test #224: rgn.c-api-exports .................   Passed    0.84 sec
+36/36 Test  #87: rgn.reservation-recovery ..........   Passed    5.84 sec
+
+100% tests passed out of 36
+
+Label Time Summary:
+architecture     =   1.00 sec*proc (3 tests)
+async            =   0.33 sec*proc (2 tests)
+avoidance        =   0.33 sec*proc (2 tests)
+bindings         =  15.95 sec*proc (3 tests)
+configuration    =   0.53 sec*proc (2 tests)
+coordination     =   0.02 sec*proc (1 test)
+ffi              =   0.04 sec*proc (1 test)
+quality          =   0.67 sec*proc (1 test)
+regression       =  15.16 sec*proc (4 tests)
+
+Total Test time (real) =  23.65 sec

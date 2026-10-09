@@ -3,7 +3,7 @@
 #include <rgn/motion/control/cbs/node_retention.h>
 #include <rgn/motion/control/cbs/search/bounded_search.h>
 #include <rgn/motion/control/cbs/search/exact_search.h>
-#include <rgn/motion/control/cbs/search/strategy_contract.h>
+#include <rgn/motion/control/cbs/search/contract.h>
 #include <rgn/motion/control/navigation_reservation_cbs_search.h>
 #include <rgn/motion/control/navigation_reservation_cbs_settings.h>
 #include <rgn/motion/control/reservation_cbs_search.h>

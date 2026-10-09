@@ -3,7 +3,7 @@ package fr.vriege.rgn.internal.coordination.playback;
 import static java.lang.foreign.ValueLayout.ADDRESS;
 
 import fr.vriege.rgn.internal.calls.NativeFunctions;
-import fr.vriege.rgn.internal.coordination.reservation.NativeReservationCbs;
+import fr.vriege.rgn.internal.coordination.cbs.NativeCbsQuery;
 import fr.vriege.rgn.internal.coordination.reservation.NativeReservationRecovery;
 import fr.vriege.rgn.internal.framework.abi.NativeAbi;
 import fr.vriege.rgn.internal.framework.memory.NativeStructures;
@@ -82,9 +82,9 @@ public final class NativePlaybackSchedule {
         return withPredictors(functions, predictors, (arena, callbacks, contexts) -> {
             var buffers = NativeReservationRecovery.allocate(arena, predictors.size(), config);
             var output = NativeReservationRecovery.descriptor(arena, buffers, predictors.size());
-            return NativeReservationCbs.borrow(
+            return NativeCbsQuery.borrow(
                     functions,
-                    config,
+                    config.cbsSettings(),
                     () -> {
                         if (replan)
                             functions
@@ -113,7 +113,7 @@ public final class NativePlaybackSchedule {
                                             output);
                         return NativeReservationRecovery.read(buffers, predictors.size());
                     },
-                    buffers);
+                    buffers.cbsSettings());
         });
     }
 

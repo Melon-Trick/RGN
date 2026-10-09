@@ -7,6 +7,50 @@ Les contrôleurs exécutent ensuite les horaires publiés avec le contrôle cont
 des réservations. Le choix entre plusieurs chemins géométriques reste une étape
 distincte : ce mode ne constitue pas un CBS exhaustif dans le graphe fin du monde.
 
+## Base de reprise et frontières internes
+
+Reprise architecturale du **9 octobre 2026**, PLAN-001 / ARCH-001. Le contrat
+commun natif est `motion/control/cbs/search/contract.h` : occupation, départs,
+objectif, admission, conflits, domaine et résultat de recherche. Il peut être
+consommé sans inclure les algorithmes. Le moteur conserve l'admission des
+nœuds, leur ordre, les partitions et les ressources ; les domaines gardent
+leurs contraintes. Les stratégies exactes et bornées restent substituables
+derrière ce contrat, avec leurs garanties distinctes.
+
+Java possède un seul transport `internal/coordination/cbs/NativeCbsQuery`.
+Il reçoit `ReservationCbsConfig` et des segments de réglages CBS, emprunte un
+contrôle commun pour l'appel synchrone, puis rend le résultat du consommateur.
+Il ne dépend pas des buffers de récupération. Catalogue, formations, trafic,
+playback, récupération et mouvement piloté utilisent cette même frontière.
+Les API publiques et l'ABI restent inchangés ; aucun solveur n'est copié en Java.
+
+La suite du chantier se traite dans cet ordre :
+
+1. Centraliser la composition des domaines et ressources hors du scheduler.
+   Séparer la sélection des capacités de stockage, la recherche et la publication.
+   Garder les ports PMR, les quotas et les certificats physiques existants.
+2. Retenir un chemin de référence minimal : domaine fini des options, conflit
+   certifié, objectif d'arrivée, partitions exhaustives et boucle unique. Comparer
+   les domaines optimisés à cette référence sur de petits problèmes exhaustifs,
+   puis sur les consommateurs historiques et les mondes édités.
+3. Mesurer les coûts de préparation, les recherches et les octets vivants avant
+   d'activer une optimisation. Réemployer les primitives communes ; ne pas
+   intégrer les prototypes privés simplement parce qu'une scène devient verte.
+
+La frontière du problème reste explicite : `noPath` signifie épuisement du
+domaine admis, pas impossibilité dans le monde. Une interruption ou un quota
+épuisé est un refus, pas une preuve d'impossibilité. Des routes absentes ou des
+attentes intermédiaires demandent un contrat de génération/prévision physique.
+Les huit grands cas exacts historiquement refusés restent ouverts ; ce
+regroupement ne revendique aucun gain de travail, de temps ou de mémoire.
+
+Les références de la reprise sont le [CBS original](https://ojs.aaai.org/index.php/AAAI/article/view/8140),
+[CBSH2-RTC](https://github.com/Jiaoyang-Li/CBSH2-RTC) et
+[EECBS](https://github.com/Jiaoyang-Li/EECBS), consultés le 9 octobre. Elles
+distinguent la recherche de haut niveau des services de résolution sous
+contraintes et des heuristiques. Leurs hypothèses de MAPF ne certifient pas
+les corps, accélérations et actions physiques de RGN.
+
 ## Utilisation C++
 
 Les appels collectifs Engine utilisent les mêmes paramètres de récupération que

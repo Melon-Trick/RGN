@@ -1,7 +1,7 @@
 #pragma once
 
 #include <rgn/motion/control/reservation_cbs_control.h>
-#include <rgn/motion/control/reservation_cbs_search_admission.h>
+#include <rgn/motion/control/cbs/search/contract.h>
 
 #include <functional>
 

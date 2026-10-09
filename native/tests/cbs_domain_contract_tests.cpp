@@ -4,7 +4,7 @@
 #include <rgn/motion/control/difference_bounds/bounded_int8.h>
 #include <rgn/motion/control/difference_bounds/dense.h>
 #include <rgn/motion/control/difference_bounds/zero_diagonal.h>
-#include <rgn/motion/control/reservation_cbs_occupancy.h>
+#include <rgn/motion/control/cbs/search/contract.h>
 #include <rgn/motion/control/reservation_cbs_option_domain.h>
 #include <rgn/motion/control/reservation_cbs_relative_domain.h>
 #include <rgn/motion/control/route_masks/certified_byte.h>

@@ -6,8 +6,8 @@ import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
 import fr.vriege.rgn.internal.calls.NativeFunctions;
+import fr.vriege.rgn.internal.coordination.cbs.NativeCbsQuery;
 import fr.vriege.rgn.internal.coordination.reservation.NativeReservation;
-import fr.vriege.rgn.internal.coordination.reservation.NativeReservationCbs;
 import fr.vriege.rgn.internal.coordination.reservation.NativeReservationRecovery;
 import fr.vriege.rgn.internal.framework.abi.NativeAbi;
 import fr.vriege.rgn.internal.framework.memory.NativeStructures;
@@ -199,9 +199,9 @@ public final class NativeDrivenMotion {
                             agent.asSlice(NativeAbi.DrivenReservationAgent.BODY), entry.execution());
                 }
                 var buffers = NativeReservationRecovery.allocate(arena, observations.size(), config);
-                return NativeReservationCbs.borrow(
+                return NativeCbsQuery.borrow(
                         functions,
-                        config,
+                        config.cbsSettings(),
                         () -> {
                             functions
                                     .model()
@@ -213,7 +213,7 @@ public final class NativeDrivenMotion {
                                             NativeReservationRecovery.descriptor(arena, buffers, observations.size()));
                             return NativeReservationRecovery.read(buffers, observations.size());
                         },
-                        buffers);
+                        buffers.cbsSettings());
             }
         });
     }

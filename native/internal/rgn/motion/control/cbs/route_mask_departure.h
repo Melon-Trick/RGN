@@ -1,5 +1,5 @@
 #pragma once
-#include <rgn/motion/control/reservation_cbs_search.h>
+#include <rgn/motion/control/cbs/search/contract.h>
 
 #include <bit>
 namespace rgn::coordination_detail {

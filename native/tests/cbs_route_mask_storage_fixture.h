@@ -6,7 +6,7 @@
 #include <rgn/motion/control/navigation_reservation_catalog.h>
 #include <rgn/motion/control/navigation_reservation_recovery.h>
 #include <rgn/motion/control/reservation_candidate_view.h>
-#include <rgn/motion/control/reservation_cbs_occupancy.h>
+#include <rgn/motion/control/cbs/search/contract.h>
 #include <rgn/motion/control/reservation_cbs_relative_domain.h>
 #include <rgn/motion/control/reservation_cbs_search.h>
 #include <rgn/motion/control/reservation_route_mask_storage_contract.h>

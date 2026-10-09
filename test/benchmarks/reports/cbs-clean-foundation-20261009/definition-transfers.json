@@ -1,0 +1,34 @@
+{
+  "passed": true,
+  "reference": "9b1e26f5e14d04231dff3da2694d9e798b2c34af",
+  "ports": [
+    {
+      "old": "native/internal/rgn/motion/control/reservation_cbs_occupancy.h",
+      "definition_unchanged": true,
+      "sha256": "fabb94bad1033b00049ba6e233e7eec614b88bd855011288c19e3d4b763c9a36"
+    },
+    {
+      "old": "native/internal/rgn/motion/control/reservation_cbs_departure.h",
+      "definition_unchanged": true,
+      "sha256": "ea4f7a63a2c508c97a532633a7600e147b4d25ac60cff133048486fd0842b80b"
+    },
+    {
+      "old": "native/internal/rgn/motion/control/reservation_cbs_search_admission.h",
+      "definition_unchanged": true,
+      "sha256": "10a7eba02562e828219beb0b6d2edb68c807fd62fde1e0801e56b26aa6900a91"
+    },
+    {
+      "old": "native/internal/rgn/motion/control/reservation_cbs_conflict_selection.h",
+      "definition_unchanged": true,
+      "sha256": "961a73ff87e92478e82fabbb6fee37aa44a4d46d4c75c28fd8ced8bcad24f3ab"
+    },
+    {
+      "old": "native/internal/rgn/motion/control/cbs/search/strategy_contract.h",
+      "definition_unchanged": true,
+      "sha256": "b3bff91ceb549c9bd53bebb32e98f694fc29c21183cd41d46f465ba13eaf5706"
+    }
+  ],
+  "search_implementation_body_unchanged": true,
+  "node_domain_result_definitions_unchanged": true,
+  "standalone_dependencies_exclude_search_algorithms": true
+}

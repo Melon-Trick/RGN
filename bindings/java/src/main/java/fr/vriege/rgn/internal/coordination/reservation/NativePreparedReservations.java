@@ -5,6 +5,7 @@ import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
 import fr.vriege.rgn.internal.calls.NativeFunctions;
+import fr.vriege.rgn.internal.coordination.cbs.NativeCbsQuery;
 import fr.vriege.rgn.internal.framework.abi.NativeAbi;
 import fr.vriege.rgn.internal.framework.memory.NativeStructures;
 import fr.vriege.rgn.internal.motion.control.NativeControllerCodec;
@@ -50,9 +51,9 @@ public final class NativePreparedReservations {
                 var agents = write(arena, owner, forecasts, config);
                 int count = forecasts.size();
                 var buffers = NativeReservationRecovery.allocate(arena, count, config);
-                return NativeReservationCbs.borrow(
+                return NativeCbsQuery.borrow(
                         functions,
-                        config,
+                        config.cbsSettings(),
                         () -> {
                             if (preview)
                                 functions
@@ -74,7 +75,7 @@ public final class NativePreparedReservations {
                                                 NativeReservationRecovery.descriptor(arena, buffers, count));
                             return NativeReservationRecovery.read(buffers, count);
                         },
-                        buffers);
+                        buffers.cbsSettings());
             }
         });
     }

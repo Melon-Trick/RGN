@@ -1,11 +1,17 @@
 package fr.vriege.rgn;
 
+import static java.lang.foreign.ValueLayout.ADDRESS;
+
+import fr.vriege.rgn.internal.coordination.cbs.NativeCbsQuery;
+import fr.vriege.rgn.internal.framework.abi.NativeAbi;
 import fr.vriege.rgn.navigation.coordination.PreparedReservationCatalog;
 import fr.vriege.rgn.navigation.coordination.ReservationCbsConfig;
 import fr.vriege.rgn.navigation.coordination.ReservationCbsSearchAlgorithm;
 import fr.vriege.rgn.navigation.coordination.ReservationRecoveryConfig;
 import fr.vriege.rgn.navigation.coordination.Reservations;
 import fr.vriege.rgn.navigation.query.PathResultStatus;
+import fr.vriege.rgn.runtime.ExecutionControl;
+import java.lang.foreign.Arena;
 import java.util.List;
 
 final class JavaBoundedCbsContract {
@@ -13,6 +19,56 @@ final class JavaBoundedCbsContract {
 
     private static void require(boolean value, String message) {
         if (!value) throw new AssertionError(message);
+    }
+
+    static void verifyTransport() {
+        var defaults = ReservationCbsConfig.defaults();
+        var config = new ReservationCbsConfig(
+                defaults.maximumNodes(),
+                defaults.maximumExpansions(),
+                defaults.maximumBytes(),
+                null,
+                new ExecutionControl(null, null, 2.5),
+                ReservationCbsSearchAlgorithm.BOUNDED_ARRIVAL,
+                1.25);
+        try (var arena = Arena.ofConfined()) {
+            var first = NativeCbsQuery.write(arena, config);
+            var second = NativeCbsQuery.write(arena, config);
+            var marker = new Object();
+            var result = NativeCbsQuery.borrow(
+                    null,
+                    config,
+                    () -> {
+                        var control = first.get(ADDRESS, NativeAbi.ReservationCbsSettings.EXECUTION);
+                        require(
+                                control.address() != 0
+                                        && control.address()
+                                                == second.get(ADDRESS, NativeAbi.ReservationCbsSettings.EXECUTION)
+                                                        .address(),
+                                "independent CBS consumers borrow the same execution ledger");
+                        return marker;
+                    },
+                    first,
+                    second);
+            require(result == marker, "CBS operation returns its own result without a recovery buffer");
+            var failure = new IllegalStateException("operation rejected");
+            try {
+                NativeCbsQuery.borrow(
+                        null,
+                        config,
+                        () -> {
+                            throw failure;
+                        },
+                        first,
+                        second);
+                throw new AssertionError("CBS operation failure must escape");
+            } catch (IllegalStateException caught) {
+                require(caught == failure, "CBS borrowing preserves the operation failure");
+            }
+            require(
+                    NativeCbsQuery.borrow(null, config, () -> marker, first) == marker,
+                    "a new synchronous CBS operation remains possible after failure");
+        }
     }
 
     private static ReservationRecoveryConfig configured(ReservationRecoveryConfig source, double factor) {

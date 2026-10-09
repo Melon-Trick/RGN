@@ -1,6 +1,5 @@
 #pragma once
-#include <rgn/motion/control/reservation_cbs_departure.h>
-#include <rgn/motion/control/reservation_cbs_search_admission.h>
+#include <rgn/motion/control/cbs/search/contract.h>
 
 #include "cbs_pair_escape_reference.h"
 namespace cbs_test::fixed_pair_envelope {

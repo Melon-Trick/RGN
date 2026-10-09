@@ -1,0 +1,50 @@
+Test project C:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/Windows/editor
+      Start  53: rgn.cbs-domain-contracts
+      Start  56: rgn.cbs-optimality-wide
+ 1/19 Test  #56: rgn.cbs-optimality-wide ..................   Passed    0.87 sec
+      Start  47: rgn.cbs-catalog
+ 2/19 Test  #47: rgn.cbs-catalog ..........................   Passed    0.53 sec
+      Start  58: rgn.cbs-contact-band
+ 3/19 Test  #58: rgn.cbs-contact-band .....................   Passed    0.56 sec
+      Start  57: rgn.cbs-trajectory-index
+ 4/19 Test  #57: rgn.cbs-trajectory-index .................   Passed    0.27 sec
+      Start  59: rgn.cbs-difference-bounds
+ 5/19 Test  #59: rgn.cbs-difference-bounds ................   Passed    0.23 sec
+      Start  55: rgn.cbs-optimality-catalog
+ 6/19 Test  #55: rgn.cbs-optimality-catalog ...............   Passed    0.13 sec
+      Start  54: rgn.cbs-optimality-fixed
+ 7/19 Test  #54: rgn.cbs-optimality-fixed .................   Passed    0.07 sec
+      Start  60: rgn.cbs-conflict-rank
+ 8/19 Test  #60: rgn.cbs-conflict-rank ....................   Passed    0.02 sec
+      Start 226: rgn.cbs-physical-corpus.dungeon
+ 9/19 Test #226: rgn.cbs-physical-corpus.dungeon ..........   Passed    0.33 sec
+      Start 227: rgn.cbs-physical-corpus.undulating
+10/19 Test #227: rgn.cbs-physical-corpus.undulating .......   Passed    1.13 sec
+      Start 228: rgn.cbs-physical-catalog.dungeon-2
+11/19 Test #228: rgn.cbs-physical-catalog.dungeon-2 .......   Passed    0.32 sec
+      Start 229: rgn.cbs-physical-catalog.dungeon-4
+12/19 Test #229: rgn.cbs-physical-catalog.dungeon-4 .......   Passed    0.47 sec
+      Start 230: rgn.cbs-physical-catalog.dungeon-8
+13/19 Test #230: rgn.cbs-physical-catalog.dungeon-8 .......   Passed    0.78 sec
+      Start 231: rgn.cbs-physical-catalog.dungeon-16
+14/19 Test #231: rgn.cbs-physical-catalog.dungeon-16 ......   Passed    1.77 sec
+      Start 232: rgn.cbs-physical-catalog.undulating-2
+15/19 Test  #53: rgn.cbs-domain-contracts .................   Passed    8.23 sec
+      Start 233: rgn.cbs-physical-catalog.undulating-4
+16/19 Test #232: rgn.cbs-physical-catalog.undulating-2 ....   Passed    1.98 sec
+      Start 234: rgn.cbs-physical-catalog.undulating-8
+17/19 Test #233: rgn.cbs-physical-catalog.undulating-4 ....   Passed    5.07 sec
+      Start 235: rgn.cbs-physical-catalog.undulating-16
+18/19 Test #234: rgn.cbs-physical-catalog.undulating-8 ....   Passed   10.04 sec
+19/19 Test #235: rgn.cbs-physical-catalog.undulating-16 ...   Passed   49.44 sec
+
+100% tests passed out of 19
+
+Label Time Summary:
+coordination    =  82.26 sec*proc (19 tests)
+corpus          =  71.34 sec*proc (10 tests)
+motion          =   0.53 sec*proc (1 test)
+regression      =  82.26 sec*proc (19 tests)
+scale           =  69.88 sec*proc (8 tests)
+
+Total Test time (real) =  62.77 sec

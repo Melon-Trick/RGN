@@ -1,6 +1,6 @@
 #pragma once
 
-#include <rgn/motion/control/reservation_cbs_conflict_selection.h>
+#include <rgn/motion/control/cbs/search/contract.h>
 
 #include <cassert>
 

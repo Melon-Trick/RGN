@@ -141,7 +141,7 @@ foreach(case IN ITEMS domain-contracts optimality-fixed optimality-catalog optim
     set_tests_properties(rgn.cbs-${case} PROPERTIES LABELS "coordination;regression" TIMEOUT 120)
 endforeach()
 rgn_native_test(rgn.compute compute_tests.cpp)
-target_sources(rgn.cbs-domain-contracts PRIVATE cbs_pair_cost_support_tests.cpp)
+target_sources(rgn.cbs-domain-contracts PRIVATE cbs_pair_cost_support_tests.cpp cbs_search_contract_tests.cpp)
 rgn_native_test(rgn.volume-capture volume_capture_tests.cpp)
 rgn_native_test(rgn.velocity-envelope velocity_envelope_tests.cpp)
 if(RGN_NATIVE_ENABLE_AVOIDANCE)

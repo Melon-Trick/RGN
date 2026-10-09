@@ -5,8 +5,8 @@ import static java.lang.foreign.ValueLayout.JAVA_FLOAT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
 import fr.vriege.rgn.internal.calls.NativeFunctions;
+import fr.vriege.rgn.internal.coordination.cbs.NativeCbsQuery;
 import fr.vriege.rgn.internal.coordination.reservation.NativePreparedReservations;
-import fr.vriege.rgn.internal.coordination.reservation.NativeReservationCbs;
 import fr.vriege.rgn.internal.coordination.reservation.NativeReservationRecovery;
 import fr.vriege.rgn.internal.framework.abi.NativeAbi;
 import fr.vriege.rgn.internal.framework.memory.NativeStructures;
@@ -86,9 +86,9 @@ public final class NativePreparedTraffic {
                 var current = NativeReservationRecovery.allocate(arena, agents.size(), recovery);
                 var candidate = NativeReservationRecovery.allocate(arena, agents.size(), recovery);
                 var info = NativeStructures.structure(arena, NativeAbi.TrafficInfo.SIZE);
-                return NativeReservationCbs.borrow(
+                return NativeCbsQuery.borrow(
                         functions,
-                        recovery,
+                        recovery.cbsSettings(),
                         () -> {
                             functions
                                     .reservation()
@@ -107,8 +107,8 @@ public final class NativePreparedTraffic {
                                     NativeReservationRecovery.read(current, agents.size()),
                                     NativeReservationRecovery.read(candidate, agents.size()));
                         },
-                        current,
-                        candidate);
+                        current.cbsSettings(),
+                        candidate.cbsSettings());
             }
         });
     }

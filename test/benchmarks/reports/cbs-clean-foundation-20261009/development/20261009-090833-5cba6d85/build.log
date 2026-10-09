@@ -1,0 +1,63 @@
+[0/2] Re-checking globbed directories...
+[1/129] Building CXX object native/CMakeFiles/rgn_c_api.dir/src/ffi/planning/native_api_compute.cpp.obj
+[2/129] Building CXX object native/CMakeFiles/rgn_c_api.dir/src/ffi/coordination/native_api_catalog.cpp.obj
+[3/129] Building CXX object native/CMakeFiles/rgn_c_api.dir/src/ffi/coordination/native_api_reservation_recovery.cpp.obj
+[4/129] Building CXX object native/CMakeFiles/rgn_c_api.dir/src/ffi/planning/native_api_incremental.cpp.obj
+[5/129] Building CXX object native/CMakeFiles/rgn_c_api.dir/src/ffi/world/topology/native_api_domain_routes.cpp.obj
+[6/129] Building CXX object native/CMakeFiles/rgn_c_api.dir/src/ffi/world/topology/native_api_provider_routes.cpp.obj
+[7/129] Building CXX object native/CMakeFiles/rgn_c_api.dir/src/ffi/coordination/native_api_mapf.cpp.obj
+[8/129] Building CXX object native/CMakeFiles/rgn_c_api.dir/src/ffi/coordination/formations/native_api_formation.cpp.obj
+[9/129] Building CXX object native/CMakeFiles/rgn_c_api.dir/src/ffi/framework/execution/native_api_execution_control.cpp.obj
+[10/129] Building CXX object native/CMakeFiles/rgn_c_api.dir/src/ffi/coordination/native_api_traffic_forecasts.cpp.obj
+[11/129] Building CXX object native/CMakeFiles/rgn_c_api.dir/src/ffi/coordination/formations/native_api_moving_formation.cpp.obj
+[12/129] Building CXX object native/CMakeFiles/rgn_c_api.dir/src/ffi/coordination/native_api_traffic.cpp.obj
+[13/129] Building CXX object native/CMakeFiles/rgn_c_api.dir/src/ffi/coordination/native_api_reserved_traffic.cpp.obj
+[14/129] Building CXX object native/CMakeFiles/rgn_c_api.dir/src/ffi/abi/native_api_version.cpp.obj
+[15/129] Building CXX object native/CMakeFiles/rgn_c_api.dir/src/ffi/queries/native_api_path_batch.cpp.obj
+[16/129] Building CXX object native/CMakeFiles/rgn_c_api.dir/src/ffi/abi/native_api_dispatch.cpp.obj
+[17/129] Building CXX object native/CMakeFiles/rgn_c_api.dir/src/ffi/agents/native_api_movement_policy.cpp.obj
+[18/129] Building CXX object native/CMakeFiles/rgn_c_api.dir/src/ffi/engine/native_api_engine.cpp.obj
+[19/129] Building CXX object native/CMakeFiles/rgn_c_api.dir/src/ffi/engine/native_api_engine_runtime.cpp.obj
+[20/129] Building CXX object native/CMakeFiles/rgn_c_api.dir/src/ffi/engine/native_api_engine_links.cpp.obj
+[21/129] Building CXX object native/CMakeFiles/rgn_c_api.dir/src/ffi/engine/native_api_engine_regions.cpp.obj
+[22/129] Building CXX object native/CMakeFiles/rgn_c_api.dir/src/ffi/world/ground/native_api_ground.cpp.obj
+[23/129] Building CXX object native/CMakeFiles/rgn_c_api.dir/src/ffi/world/native_api_inspection.cpp.obj
+[24/129] Building CXX object native/CMakeFiles/rgn_c_api.dir/src/ffi/queries/native_api_query_policy.cpp.obj
+[25/129] Building CXX object native/CMakeFiles/rgn_c_api.dir/src/ffi/queries/native_api_query_capabilities.cpp.obj
+[26/129] Building CXX object native/CMakeFiles/rgn_c_api.dir/src/ffi/engine/native_api_observer.cpp.obj
+[27/129] Building CXX object native/CMakeFiles/rgn_c_api.dir/src/ffi/engine/native_api_events.cpp.obj
+[28/129] Building CXX object native/CMakeFiles/rgn_c_api.dir/src/ffi/world/streaming/native_api_streaming.cpp.obj
+[29/129] Building CXX object native/CMakeFiles/rgn_c_api.dir/src/ffi/queries/native_api_path_data.cpp.obj
+[30/129] Building CXX object native/CMakeFiles/rgn_c_api.dir/src/ffi/world/streaming/native_api_surface_streaming.cpp.obj
+[31/129] Building CXX object native/CMakeFiles/rgn_c_api.dir/src/ffi/world/streaming/native_api_resolution.cpp.obj
+[32/129] Building CXX object native/CMakeFiles/rgn_c_api.dir/src/ffi/world/native_api_modifiers.cpp.obj
+[33/129] Building CXX object native/CMakeFiles/rgn_c_api.dir/src/ffi/world/native_api_occlusion.cpp.obj
+[34/129] Building CXX object native/CMakeFiles/rgn_c_api.dir/src/ffi/agents/native_api_replan.cpp.obj
+[35/129] Building CXX object native/CMakeFiles/rgn_c_api.dir/src/ffi/queries/native_api_provider_services.cpp.obj
+[36/129] Building CXX object native/CMakeFiles/rgn_c_api.dir/src/ffi/queries/native_api_semantic.cpp.obj
+[37/129] Building CXX object native/CMakeFiles/rgn_c_api.dir/src/ffi/world/native_api_spatial.cpp.obj
+[38/129] Building CXX object native/CMakeFiles/rgn_c_api.dir/src/ffi/queries/native_api_post_process.cpp.obj
+[39/129] Building CXX object native/CMakeFiles/rgn_c_api.dir/src/ffi/agents/native_api_tracker.cpp.obj
+[40/129] Building CXX object native/CMakeFiles/rgn_c_api.dir/src/ffi/queries/native_api_tactical.cpp.obj
+[41/129] Building CXX object native/CMakeFiles/rgn_c_api.dir/src/ffi/agents/native_api_navigator.cpp.obj
+[42/129] Building CXX object native/CMakeFiles/rgn_c_api.dir/src/ffi/world/native_api_raycast.cpp.obj
+[43/129] Building CXX object native/CMakeFiles/rgn_c_api.dir/src/ffi/world/native_api_chunk.cpp.obj
+[44/129] Building CXX object native/CMakeFiles/rgn_c_api.dir/src/ffi/world/persistence/native_api_archive.cpp.obj
+[45/129] Building CXX object native/CMakeFiles/rgn_c_api.dir/src/ffi/world/topology/native_api_connectivity.cpp.obj
+[46/129] Building CXX object native/CMakeFiles/rgn_c_api.dir/src/ffi/world/persistence/native_api_archive_io.cpp.obj
+[47/129] Building CXX object native/CMakeFiles/rgn_c_api.dir/src/ffi/motion/native_api_motion_model.cpp.obj
+[48/129] Building CXX object native/CMakeFiles/rgn_c_api.dir/src/ffi/queries/native_api_smoothing_strategy.cpp.obj
+[49/129] Building CXX object native/CMakeFiles/rgn_c_api.dir/src/ffi/engine/native_api_engine_driven.cpp.obj
+[50/129] Building CXX object native/CMakeFiles/rgn_c_api.dir/src/ffi/agents/native_api_driven_motion.cpp.obj
+FAILED: native/CMakeFiles/rgn_c_api.dir/src/ffi/agents/native_api_driven_motion.cpp.obj 
+"C:\Program Files\JetBrains\CLion 2025.3\bin\mingw\bin\g++.exe" -DNOMINMAX -DRGN_HAS_AVOIDANCE=1 -DRGN_HAS_GROUND=1 -DRGN_NATIVE_BUILDING_LIBRARY=1 -DRGN_NATIVE_SHARED=1 -IC:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal -IC:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include -O3 -DNDEBUG -std=c++20 -fvisibility=hidden -fno-keep-inline-dllexport -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Wformat=2 -Wundef -Wsign-conversion -Wnon-virtual-dtor -Woverloaded-virtual -Wold-style-cast -Wnull-dereference -Wdouble-promotion -Werror -MD -MT native/CMakeFiles/rgn_c_api.dir/src/ffi/agents/native_api_driven_motion.cpp.obj -MF native\CMakeFiles\rgn_c_api.dir\src\ffi\agents\native_api_driven_motion.cpp.obj.d -o native/CMakeFiles/rgn_c_api.dir/src/ffi/agents/native_api_driven_motion.cpp.obj -c C:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/src/ffi/agents/native_api_driven_motion.cpp
+C:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/src/ffi/agents/native_api_driven_motion.cpp: In lambda function:
+C:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/src/ffi/agents/native_api_driven_motion.cpp:92:24: error: declaration of 'const auto input' shadows a parameter [-Werror=shadow]
+   92 |             const auto input = encodeDriven(observed);
+      |                        ^~~~~
+C:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/src/ffi/agents/native_api_driven_motion.cpp:52:78: note: shadowed declaration is here
+   52 | std::optional<NavigationDrivenForecast> drivenForecast(const RgnDrivenInput* input,
+      |                                                        ~~~~~~~~~~~~~~~~~~~~~~^~~~~
+cc1plus.exe: all warnings being treated as errors
+[51/129] Building CXX object native/CMakeFiles/rgn_c_api.dir/src/ffi/motion/actions/native_api_action_trajectory.cpp.obj
+ninja: build stopped: subcommand failed.

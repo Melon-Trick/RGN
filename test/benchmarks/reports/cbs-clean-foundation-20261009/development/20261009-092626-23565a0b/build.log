@@ -1,0 +1,25 @@
+[0/2] Re-checking globbed directories...
+[1/25] Linking CXX executable native\tests\rgn.moving-formation.exe
+[2/25] Linking CXX executable native\tests\rgn.moving-deformation.exe
+[3/25] Linking CXX executable native\tests\rgn.moving-execution.exe
+[4/25] Linking CXX executable native\tests\rgn.moving-metric.exe
+[5/25] Linking CXX executable native\tests\rgn.moving-restoration.exe
+[6/25] Linking CXX executable native\tests\rgn.moving-formation-extent.exe
+[7/25] Linking CXX executable native\tests\rgn.moving-separation.exe
+[8/25] Linking CXX executable native\tests\rgn.reachable-velocity.exe
+[9/25] Building CXX object native/tests/CMakeFiles/rgn.reservation-replan.dir/reservation_replan_tests.cpp.obj
+[10/25] Linking CXX executable native\tests\rgn.physical-avoidance.exe
+[11/25] Linking CXX executable native\tests\rgn.physical-intents.exe
+[12/25] Linking CXX executable native\tests\rgn.intent-preparation.exe
+[13/25] Linking CXX executable native\tests\rgn.prepared-avoidance-api.exe
+[14/25] Linking CXX executable native\tests\rgn.moving-formation-api.exe
+[15/25] Linking CXX executable native\tests\rgn.engine-driven.exe
+[16/25] Linking CXX executable native\tests\rgn.engine-driven-interruption.exe
+[17/25] Linking CXX executable native\tests\rgn.engine-composite-traffic.exe
+[18/25] Linking CXX executable native\tests\rgn.driven-motion-api.exe
+[19/25] Linking CXX executable native\tests\rgn.reservation-execution.exe
+[20/25] Linking CXX executable native\tests\rgn.reservation-recovery.exe
+[21/25] Linking CXX executable native\tests\rgn.c-api-prepared-reservations.exe
+[22/25] Linking CXX executable native\tests\rgn.c-api-cbs-search-defaults.exe
+[23/25] Linking CXX executable native\tests\rgn.reservation-replan.exe
+[24/25] Linking CXX executable native\tests\rgn.java-abi-layout.exe

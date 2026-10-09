@@ -143,7 +143,7 @@ Validation ciblée : `python tools/test/development.py --scope post-processing`.
 ### Prédicats de collision CBS
 
 Le choix du conflit physique a son contrat privé `ReservationCbsConflictSelector`
-dans `motion/control/reservation_cbs_conflict_selection.h`. La politique sans
+dans `motion/control/cbs/search/contract.h`. La politique sans
 état `cbs/first_conflict.h` conserve l'ordre historique des participants pour
 exact et facteur1. `cbs/conflict_selection/ranked.h` parcourt les paires via
 le prédicat payé/annulable original et satisfait le même port ;son rang pur
@@ -165,7 +165,7 @@ Les conflits topologiques MAPF gardent leur sémantique distincte de mouvements,
 portails et holds ; partager la frontière CBS n'unifie pas ces deux domaines.
 
 Le contrôle unaire d'occupation possède son concept `CbsOccupancyOracle` dans
-`reservation_cbs_occupancy.h`. `cbs/physical_occupancy.h` emprunte indices,
+`cbs/search/contract.h`. `cbs/physical_occupancy.h` emprunte indices,
 cache et contrôle pour certifier tiers puis participants fixés.
 `cbs/occupancy_admission.h` consomme le résultat et conserve la distinction des
 diagnostics : un rejet tiers remplace le témoin, une restriction de participant

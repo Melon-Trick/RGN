@@ -1,5 +1,5 @@
 #pragma once
-#include <rgn/motion/control/reservation_cbs_conflict_selection.h>
+#include <rgn/motion/control/cbs/search/contract.h>
 namespace rgn::coordination_detail {
 // Pure ordinal rank of an already certified conflict; higher is preferred.
 // Borrow the immutable options and canonical cost service synchronously. No

@@ -1,0 +1,35 @@
+Starting a Gradle Daemon, 5 busy and 10 incompatible and 10 stopped Daemons could not be reused, use --status for details
+> Task :compileJava
+> Task :processResources NO-SOURCE
+> Task :classes
+
+> Task :compileTestJava FAILED
+C:\Users\riege\Documents\perso\MelonTrick\BeyondTheStars\bindings\java\src\test\java\fr\vriege\rgn\JavaBoundedCbsContract.java:51: warning: [restricted] MemorySegment.reinterpret(long) is a restricted method.
+                                control.reinterpret(NativeAbi.ExecutionControl.SIZE)
+                                       ^
+  (Restricted methods are unsafe and, if used incorrectly, might crash the Java runtime or corrupt memory)
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+[Incubating] Problems report is available at: file:///C:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/bindings/java/build/reports/problems/problems-report.html
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':compileTestJava' (registered by plugin class 'org.gradle.api.plugins.JavaBasePlugin').
+> Compilation failed; see the compiler output below.
+  C:\Users\riege\Documents\perso\MelonTrick\BeyondTheStars\bindings\java\src\test\java\fr\vriege\rgn\JavaBoundedCbsContract.java:51: warning: [restricted] MemorySegment.reinterpret(long) is a restricted method.
+                                  control.reinterpret(NativeAbi.ExecutionControl.SIZE)
+                                         ^
+    (Restricted methods are unsafe and, if used incorrectly, might crash the Java runtime or corrupt memory)
+  error: warnings found and -Werror specified
+  1 error
+  1 warning
+
+* Try:
+> Check your code and dependencies to fix the compilation error(s)
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+BUILD FAILED in 17s
+2 actionable tasks: 2 executed

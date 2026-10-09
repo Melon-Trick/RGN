@@ -312,31 +312,7 @@ domaine ordinaire/relatif,deux configurations/quatre builds et anciens lots,
 rouge/vert,54 sources/provenance. Mapping/objectif/budgets/recherche partagés,
 sous-projections sans instrumentation récursive ;aucun solveur à quatre copié.
 La [sélection différée](../test/benchmarks/reports/cbs-lazy-support-selection-20261009/README.md) et la [sélection privée](../test/benchmarks/reports/cbs-support-selection-20261008/README.md) mesure les [supports sur ports natifs](../test/benchmarks/reports/cbs-native-pair-support-20261008/README.md) prolongent les [unions et supports optimaux](../test/benchmarks/reports/cbs-pair-union-survey-20261008/README.md)
-Sélection privée par supports natifs : au 9 octobre 2026, construction à la demande et admission commune
-qualifiées dans cinq catégories, sans activation en production. Token immuable de floor,
-cache PMR à pointeurs stables, inconnu mémorisé et vide complet distinct ; supports
-construits une seule fois et détruits avant le solveur. Contacts anciens et collecteurs
-partagent désormais l’admission positive ; sélecteurs immédiat et différé réutilisent un
-noyau commun derrière des contrats indépendants. Le constat local de duplication est
-réparé dans cette composition privée, sans clôture globale ARCH-001. 32 768 comparaisons
-indépendantes donnent les mêmes groupes que l’oracle brut et l’immédiat ; 256
-interruptions, 28 allocations refusées et neuf contrats d’accès par build. Quatre
-toolchains dont ASan/UBSan, anciens contrats de groupes/bornes, huit capacités et 14
-refus de composition par build. Trois mutants compilés rouges ; revue stricte,
-complexité ≤17 sans suppression et dépendances compilées gardées à HEAD. 54 nouveaux
-replays Studio : dix catalogues sous contacts et deux modes différés, douze anciennes
-scènes sur quatre topologies sous les deux modes différés ; contacts identiques hors
-temps. Douze replays de six nouvelles variantes aller/retour de corps, dynamique et
-ordre : arrivées, sécurité et objectifs exacts conservés. Contrôles et supports
-immédiats du lot précédent réutilisés avec leurs preuves, sans nouveau pass annoncé.
-Groupes et bornes inchangés ; économie du probe actif de -12 à 161715 contrôles selon le
-catalogue, surcoût négatif conservé. Les huit cas exacts à 24 restent refusés au
-million, sans pass d’arrivée ni gain CPU certifié. Prochaine action : comparer une
-sélection plus informative et qualifier un contrat de borne minimale de frontier
-partielle dans le noyau partagé : arrêt entre expansions complètes, ordre exact,
-partitions exhaustives, grille et distinction borne/optimum/NoPath. Les exceptions de
-quota restent des refus. Java,desktopGUI,Recast et timings contrôlés non rejoués dans ce
-lot.
+Reprise CBS sur une base commune au 9 octobre 2026 ([preuve du lot](../test/benchmarks/reports/cbs-clean-foundation-20261009/README.md)) : contrats natifs regroupés dans cbs/search/contract.h, cinq anciens headers retirés ; domaines et service de départ ne dépendent plus du moteur. Transport Java NativeCbsQuery indépendant des buffers de récupération, neuf appels de huit consommateurs migrés, ABI/API publiques inchangées. Quatre catégories ciblées : contrat/adaptateurs isolés GCC13 et Clang22, revue stricte au seuil17, CBS16 et corpus élargi/Recast19, consommateurs natifs36 et Java FFM/Javadoc/publication locale. Définitions de contrats et corps du moteur identiques à la référence ; aucune optimisation privée activée ni gain de ressources annoncé. Prochaine action autorisée : regrouper CBS, réservations et formations dans leurs souspackages propriétaires, puis isoler la composition des domaines et ressources du scheduler, comparer le chemin de référence minimal aux domaines optimisés avant tout nouveau guidage. Les huit grands exacts historiquement refusés restent ouverts ; quotas, mémoire transversale, GUI desktop, autres plateformes et architecture globale ne sont pas qualifiés par ce lot. Aucun ticket clos ni qualification globale.
 
 Aucune activation ni gain CPU,aucun ticket clos.
 Les [heuristiques WDG](https://www.ijcai.org/proceedings/2019/0063.pdf)

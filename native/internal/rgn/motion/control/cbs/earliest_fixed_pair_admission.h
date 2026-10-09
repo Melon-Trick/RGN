@@ -1,6 +1,5 @@
 #pragma once
-#include <rgn/motion/control/reservation_cbs_departure.h>
-#include <rgn/motion/control/reservation_cbs_search_admission.h>
+#include <rgn/motion/control/cbs/search/contract.h>
 #include <rgn/motion/control/reservation_fixed_pair_envelope_contract.h>
 namespace rgn::coordination_detail {
 // Shared admission kernel: preserve both unary queries, their canonical order,

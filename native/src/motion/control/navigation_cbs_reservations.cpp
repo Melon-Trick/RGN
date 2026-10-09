@@ -30,7 +30,7 @@
 #include <rgn/motion/control/relative_conflicts/key_layout_selection.h>
 #include <rgn/motion/control/reservation_candidate_validation.h>
 #include <rgn/motion/control/reservation_cbs_control.h>
-#include <rgn/motion/control/reservation_cbs_occupancy.h>
+#include <rgn/motion/control/cbs/search/contract.h>
 #include <rgn/motion/control/reservation_cbs_option_domain.h>
 #include <rgn/motion/control/reservation_cbs_relative_domain.h>
 #include <rgn/motion/control/reservation_cbs_scheduler.h>

@@ -1,8 +1,8 @@
 package fr.vriege.rgn.internal.coordination.traffic;
 
 import fr.vriege.rgn.internal.calls.NativeFunctions;
+import fr.vriege.rgn.internal.coordination.cbs.NativeCbsQuery;
 import fr.vriege.rgn.internal.coordination.playback.NativePlaybackSchedule;
-import fr.vriege.rgn.internal.coordination.reservation.NativeReservationCbs;
 import fr.vriege.rgn.internal.coordination.reservation.NativeReservationRecovery;
 import fr.vriege.rgn.internal.framework.abi.NativeAbi;
 import fr.vriege.rgn.internal.framework.memory.NativeStructures;
@@ -31,9 +31,9 @@ public final class NativeReservedTraffic {
             var current = NativeReservationRecovery.allocate(arena, count, recovery);
             var candidate = NativeReservationRecovery.allocate(arena, count, recovery);
             var info = NativeStructures.structure(arena, NativeAbi.TrafficInfo.SIZE);
-            return NativeReservationCbs.borrow(
+            return NativeCbsQuery.borrow(
                     functions,
-                    recovery,
+                    recovery.cbsSettings(),
                     () -> {
                         if (predictors.stream().anyMatch(Objects::nonNull))
                             functions
@@ -69,8 +69,8 @@ public final class NativeReservedTraffic {
                                 NativeReservationRecovery.read(current, count),
                                 NativeReservationRecovery.read(candidate, count));
                     },
-                    current,
-                    candidate);
+                    current.cbsSettings(),
+                    candidate.cbsSettings());
         });
     }
 }

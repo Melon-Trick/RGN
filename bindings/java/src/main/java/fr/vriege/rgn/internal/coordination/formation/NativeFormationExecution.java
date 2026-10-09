@@ -2,8 +2,8 @@ package fr.vriege.rgn.internal.coordination.formation;
 
 import fr.vriege.rgn.geometry.NavigationTransform;
 import fr.vriege.rgn.internal.calls.NativeFunctions;
+import fr.vriege.rgn.internal.coordination.cbs.NativeCbsQuery;
 import fr.vriege.rgn.internal.coordination.playback.NativePlaybackSchedule;
-import fr.vriege.rgn.internal.coordination.reservation.NativeReservationCbs;
 import fr.vriege.rgn.internal.coordination.reservation.NativeReservationRecovery;
 import fr.vriege.rgn.internal.framework.abi.NativeAbi;
 import fr.vriege.rgn.internal.framework.memory.NativeStructures;
@@ -37,9 +37,9 @@ public final class NativeFormationExecution {
             var buffers = NativeReservationRecovery.allocate(arena, count, recovery);
             var info = NativeStructures.structure(arena, NativeAbi.FormationInfo.SIZE);
             var assignments = arena.allocate(Math.multiplyExact((long) count, NativeAbi.FormationAssignment.SIZE), 8);
-            return NativeReservationCbs.borrow(
+            return NativeCbsQuery.borrow(
                     functions,
-                    recovery,
+                    recovery.cbsSettings(),
                     () -> {
                         if (predictors.stream().allMatch(Objects::isNull))
                             functions
@@ -91,7 +91,7 @@ public final class NativeFormationExecution {
                                         NativeFormation.readAssignments(assignments, placement.assignmentCount())),
                                 NativeReservationRecovery.read(buffers, count));
                     },
-                    buffers);
+                    buffers.cbsSettings());
         });
     }
 }

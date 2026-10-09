@@ -9,7 +9,7 @@
 #include <rgn/motion/control/cbs/route_mask_storage.h>
 #include <rgn/motion/control/cbs/route_support_normalization.h>
 #include <rgn/motion/control/cbs/shared_probe_route_pair_minimum.h>
-#include <rgn/motion/control/reservation_cbs_search.h>
+#include <rgn/motion/control/cbs/search/contract.h>
 #include <rgn/motion/control/reservation_delay_bands.h>
 #include <rgn/motion/control/reservation_difference_constraint_contract.h>
 #include <rgn/motion/control/reservation_forecast_identity.h>

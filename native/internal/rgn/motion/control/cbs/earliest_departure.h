@@ -1,7 +1,7 @@
 #pragma once
 
 #include <rgn/motion/control/reservation_candidate_view.h>
-#include <rgn/motion/control/reservation_cbs_departure.h>
+#include <rgn/motion/control/cbs/search/contract.h>
 #include <rgn/motion/control/reservation_departure_search.h>
 
 namespace rgn::coordination_detail {

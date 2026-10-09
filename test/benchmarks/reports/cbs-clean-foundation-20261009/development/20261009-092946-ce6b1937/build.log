@@ -1,0 +1,17 @@
+[0/2] Re-checking globbed directories...
+[1/17] Building CXX object native/tests/CMakeFiles/rgn.cbs-domain-contracts.dir/cbs_domain_contract_tests.cpp.obj
+[2/17] Building CXX object native/tests/CMakeFiles/rgn.cbs-domain-contracts.dir/cbs_search_contract_tests.cpp.obj
+[3/17] Building CXX object native/CMakeFiles/rgn_motion.dir/src/motion/control/navigation_cbs_reservations.cpp.obj
+[4/17] Linking CXX static library native\librgn_native.a
+[5/17] Building CXX object native/tests/CMakeFiles/rgn.cbs-conflict-rank.dir/cbs_conflict_rank_tests.cpp.obj
+[6/17] Linking CXX executable native\tests\rgn.cbs-catalog.exe
+[7/17] Linking CXX executable native\tests\rgn.cbs-domain-contracts.exe
+[8/17] Building CXX object native/tests/CMakeFiles/rgn.cbs-physical-corpus.dir/cbs_physical_corpus_tests.cpp.obj
+[9/17] Linking CXX executable native\tests\rgn.cbs-optimality-fixed.exe
+[10/17] Linking CXX executable native\tests\rgn.cbs-optimality-catalog.exe
+[11/17] Linking CXX executable native\tests\rgn.cbs-optimality-wide.exe
+[12/17] Linking CXX executable native\tests\rgn.cbs-trajectory-index.exe
+[13/17] Linking CXX executable native\tests\rgn.cbs-contact-band.exe
+[14/17] Linking CXX executable native\tests\rgn.cbs-difference-bounds.exe
+[15/17] Linking CXX executable native\tests\rgn.cbs-conflict-rank.exe
+[16/17] Linking CXX executable native\tests\rgn.cbs-physical-corpus.exe

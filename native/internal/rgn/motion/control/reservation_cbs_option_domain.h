@@ -1,6 +1,6 @@
 #pragma once
 #include <rgn/framework/ordering/integral_sequence.h>
-#include <rgn/motion/control/reservation_cbs_search.h>
+#include <rgn/motion/control/cbs/search/contract.h>
 
 #include <compare>
 #include <cstdint>

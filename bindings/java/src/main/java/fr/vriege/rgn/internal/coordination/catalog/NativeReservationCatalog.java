@@ -7,9 +7,9 @@ import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
 import fr.vriege.rgn.internal.calls.NativeFunctions;
+import fr.vriege.rgn.internal.coordination.cbs.NativeCbsQuery;
 import fr.vriege.rgn.internal.coordination.playback.NativePlaybackSchedule;
 import fr.vriege.rgn.internal.coordination.reservation.NativePreparedReservations;
-import fr.vriege.rgn.internal.coordination.reservation.NativeReservationCbs;
 import fr.vriege.rgn.internal.coordination.reservation.NativeReservationRecovery;
 import fr.vriege.rgn.internal.framework.abi.NativeAbi;
 import fr.vriege.rgn.internal.framework.memory.NativeStructures;
@@ -77,9 +77,9 @@ public final class NativeReservationCatalog {
                 }
                 var recovery = NativeReservationRecovery.allocate(arena, count, config);
                 var output = allocate(arena, recovery, count);
-                return NativeReservationCbs.borrow(
+                return NativeCbsQuery.borrow(
                         functions,
-                        config,
+                        config.cbsSettings(),
                         () -> {
                             functions
                                     .reservation()
@@ -92,7 +92,7 @@ public final class NativeReservationCatalog {
                                             output.descriptor());
                             return read(recovery, output, count);
                         },
-                        recovery);
+                        recovery.cbsSettings());
             }
         });
     }
@@ -119,9 +119,9 @@ public final class NativeReservationCatalog {
             settings.set(JAVA_LONG, NativeAbi.ReservationRouteCatalogSettings.MAXIMUM_BYTES, routes.maximumBytes());
             var recovery = NativeReservationRecovery.allocate(arena, count, config);
             var output = allocate(arena, recovery, count);
-            return NativeReservationCbs.borrow(
+            return NativeCbsQuery.borrow(
                     functions,
-                    config,
+                    config.cbsSettings(),
                     () -> {
                         functions
                                 .engineCoordination()
@@ -138,7 +138,7 @@ public final class NativeReservationCatalog {
                                         contexts);
                         return read(recovery, output, count);
                     },
-                    recovery);
+                    recovery.cbsSettings());
         });
     }
 

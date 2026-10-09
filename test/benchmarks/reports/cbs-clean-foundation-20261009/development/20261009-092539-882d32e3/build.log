@@ -1,0 +1,25 @@
+[0/2] Re-checking globbed directories...
+[1/31] Linking CXX executable native\tests\rgn.playback-schedule.exe
+[2/31] Linking CXX executable native\tests\rgn.mapf.exe
+[3/31] Linking CXX executable native\tests\rgn.mapf-api.exe
+[4/31] Linking CXX executable native\tests\rgn.reserved-traffic.exe
+[5/31] Linking CXX executable native\tests\rgn.reservation-batch.exe
+[6/31] Building CXX object native/tests/CMakeFiles/rgn.reservation-replan.dir/reservation_replan_tests.cpp.obj
+FAILED: native/tests/CMakeFiles/rgn.reservation-replan.dir/reservation_replan_tests.cpp.obj 
+"C:\Program Files\JetBrains\CLion 2025.3\bin\mingw\bin\g++.exe" -DRGN_HAS_AVOIDANCE=1 -DRGN_HAS_GROUND=1 -IC:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include -IC:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/include -O3 -DNDEBUG -std=gnu++20 -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Wformat=2 -Wundef -Wsign-conversion -Wnon-virtual-dtor -Woverloaded-virtual -Wold-style-cast -Wnull-dereference -Wdouble-promotion -Werror -MD -MT native/tests/CMakeFiles/rgn.reservation-replan.dir/reservation_replan_tests.cpp.obj -MF native\tests\CMakeFiles\rgn.reservation-replan.dir\reservation_replan_tests.cpp.obj.d -o native/tests/CMakeFiles/rgn.reservation-replan.dir/reservation_replan_tests.cpp.obj -c C:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/reservation_replan_tests.cpp
+C:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/reservation_replan_tests.cpp: In function 'void {anonymous}::editedVolume(bool, std::ostream*)':
+C:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/reservation_replan_tests.cpp:258:9: error: this 'for' clause does not guard... [-Werror=misleading-indentation]
+  258 |         for (std::size_t i = 0; i < group.size(); ++i)
+      |         ^~~
+C:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/reservation_replan_tests.cpp:260:13: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the 'for'
+  260 |             require(bool(route), "replanned route remains available during point validation");
+      |             ^~~~~~~
+C:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/reservation_replan_tests.cpp:260:26: error: 'route' was not declared in this scope
+  260 |             require(bool(route), "replanned route remains available during point validation");
+      |                          ^~~~~
+C:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/reservation_replan_tests.cpp:262:54: error: 'i' was not declared in this scope
+  262 |                 *evidence << reverse << ",route," << i << ",0," << point.position.x << ','
+      |                                                      ^
+cc1plus.exe: all warnings being treated as errors
+[7/31] Linking CXX executable native\tests\rgn.cbs-reservations.exe
+ninja: build stopped: subcommand failed.

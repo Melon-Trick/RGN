@@ -1,7 +1,7 @@
 #pragma once
 
 #include <rgn/motion/control/navigation_reservation_catalog.h>
-#include <rgn/motion/control/reservation_cbs_occupancy.h>
+#include <rgn/motion/control/cbs/search/contract.h>
 
 namespace rgn::coordination_detail {
 // Diagnostics consume the occupancy contract independently of its geometry.

@@ -7,6 +7,7 @@ import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
 import fr.vriege.rgn.internal.calls.NativeFunctions;
+import fr.vriege.rgn.internal.coordination.cbs.NativeCbsQuery;
 import fr.vriege.rgn.internal.framework.abi.NativeAbi;
 import fr.vriege.rgn.internal.framework.memory.NativeStructures;
 import fr.vriege.rgn.internal.motion.schedule.NativeMotionSchedules;
@@ -40,9 +41,9 @@ public final class NativeReservationRecovery {
             var schedules = buffers.schedules();
             var points = buffers.points();
             var info = buffers.info();
-            return NativeReservationCbs.borrow(
+            return NativeCbsQuery.borrow(
                     functions,
-                    config,
+                    config.cbsSettings(),
                     () -> {
                         if (!destinations.equals(MemorySegment.NULL)) {
                             functions
@@ -93,7 +94,7 @@ public final class NativeReservationRecovery {
                         }
                         return read(buffers, count);
                     },
-                    buffers);
+                    buffers.cbsSettings());
         }
     }
 
@@ -124,7 +125,7 @@ public final class NativeReservationRecovery {
                 JAVA_INT,
                 NativeAbi.ReservationRecoverySettings.ALGORITHM,
                 config.algorithm().ordinal());
-        var cbsSettings = NativeReservationCbs.write(arena, config.cbsSettings());
+        var cbsSettings = NativeCbsQuery.write(arena, config.cbsSettings());
         settings.set(ADDRESS, NativeAbi.ReservationRecoverySettings.CBS_SETTINGS, cbsSettings);
         var schedules = arena.allocate(Math.multiplyExact((long) count, NativeAbi.ReservationRecoverySchedule.SIZE), 8);
         var points = arena.allocate(Math.multiplyExact(config.maximumPoints(), NativeAbi.TimedPoint.SIZE), 8);
