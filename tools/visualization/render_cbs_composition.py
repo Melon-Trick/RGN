@@ -25,10 +25,11 @@ def grouped(source):
     return sorted(groups.items())
 
 
-def render(source, output):
+def render(source, output, guidance="configured"):
     groups = grouped(source)
     labels = [f"{routes} route{'s' if routes > 1 else ''} · "
-              + ("exact" if factor == 1 else f"borné {factor:g}")
+              + (f"EES {factor:g}" if guidance == "ees" else
+                 "exact" if factor == 1 else f"borné {factor:g}")
               for (routes, factor), _ in groups]
     positions = range(len(groups))
     figure, axes = plt.subplots(1, 2, figsize=(11, 6.5))
@@ -67,8 +68,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--guidance", choices=("configured", "ees"), default="configured")
     args = parser.parse_args()
-    render(args.source, args.output)
+    render(args.source, args.output, args.guidance)
 
 
 if __name__ == "__main__":

@@ -129,6 +129,17 @@ struct CbsConflict {
     std::size_t first{}, second{};
     bool operator==(const CbsConflict&) const = default;
 };
+// Complete paid pair assessment. Absence and count zero certify a goal; a
+// positive count has one certified selected pair. Immutable options permit
+// retaining this value until selection, without retaining geometry callbacks.
+struct CbsConflictAssessment {
+    std::optional<CbsConflict> conflict;
+    std::size_t count{};
+};
+struct CbsNodeObservation {
+    CbsConflictAssessment assessment;
+    double cost{}, lowerBound{};
+};
 // The options are borrowed for this call and cover context.count participants. A selector
 // returns a pair with first < second whose conflict is certified by context.conflict, or
 // no pair only after establishing that every pair is conflict-free. Oracle calls retain
@@ -142,6 +153,14 @@ concept ReservationCbsConflictSelector =
              std::span<const motion_detail::ReservationDepartureOption> options) {
         { selector.select(context, options) } -> std::same_as<std::optional<CbsConflict>>;
     };
+template <class Selector, class Context>
+concept CbsCompleteConflictSelector =
+    ReservationCbsConflictSelector<Selector, Context>
+    && requires(const Selector& selector,
+                Context& context,
+                std::span<const motion_detail::ReservationDepartureOption> options) {
+           { selector.assess(context, options) } -> std::same_as<CbsConflictAssessment>;
+       };
 
 using CbsOption = motion_detail::ReservationDepartureOption;
 // Constraints belong to the selected domain; the search only compares immutable
@@ -220,18 +239,38 @@ concept CbsSearchStrategy = requires(Context& context,
 // Returned options own their storage. Control/allocation failures propagate,
 // and neither the operation nor the domain may escape the query's lifetime.
 template <class Operation, class Context, class Domain>
-concept CbsDomainSearchOperation = requires(const Operation& operation,
-                                           Context& context,
-                                           Domain& domain) {
-    { operation(context, domain) } -> std::same_as<CbsSearchResult>;
+concept CbsDomainSearchOperation =
+    requires(const Operation& operation, Context& context, Domain& domain) {
+        { operation(context, domain) } -> std::same_as<CbsSearchResult>;
+    };
+// Search lifecycle separates deferred selection from evaluated insertion.
+// Enqueue borrows services synchronously and transfers a node to the frontier;
+// conflict returns a certified pair/goal; expanded records only already paid
+// child observations before retention. No accounting reset or key mutation.
+template <class Lifecycle, class Context, class Frontier, class Node, class Selector>
+concept CbsSearchLifecycle = requires(const Lifecycle& lifecycle,
+                                      Context& context,
+                                      Frontier& frontier,
+                                      std::shared_ptr<Node> node,
+                                      const Selector& selector) {
+    { lifecycle.enqueue(context, frontier, std::move(node), selector) } -> std::same_as<void>;
+    {
+        lifecycle.conflict(context, frontier, node, selector)
+    } -> std::same_as<std::optional<CbsConflict>>;
+    { lifecycle.expanded(frontier) } -> std::same_as<void>;
 };
 
 // Compose supported domains and query-local representations, with explicit
 // fallback only on restartGeneral. Preserve the input's finite feasible set,
 // objective and shared work/node admissions; release relative scratch before
 // fallback. Refusal/exception never invokes another domain or publishes output.
-template <class Composition, class Input, class Context, class Witness,
-          class Expand, class Enrich, class Search>
+template <class Composition,
+          class Input,
+          class Context,
+          class Witness,
+          class Expand,
+          class Enrich,
+          class Search>
 concept CbsDomainComposition = requires(const Composition& composition,
                                         const Input& input,
                                         Context& context,
@@ -239,7 +278,8 @@ concept CbsDomainComposition = requires(const Composition& composition,
                                         const Expand& expand,
                                         const Enrich& enrich,
                                         const Search& search) {
-    { composition.run(input, context, witness, expand, enrich, search) }
-        -> std::same_as<CbsSearchResult>;
+    {
+        composition.run(input, context, witness, expand, enrich, search)
+    } -> std::same_as<CbsSearchResult>;
 };
 } // namespace rgn::coordination_detail

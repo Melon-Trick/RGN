@@ -16,12 +16,15 @@
     "cbs-composition": {
       "targets": [
         "rgn.cbs-domain-composition",
-        "rgn.cbs-minimal-composition"
+        "rgn.cbs-minimal-composition",
+        "rgn.cbs-ees"
       ],
       "tests": [
         "cbs-domain-composition",
         "cbs-minimal-composition",
-        "motion-control-packages"
+        "motion-control-packages",
+        "cbs-minimal-composition.ees",
+        "cbs-ees"
       ],
       "java": false,
       "python": false
@@ -221,7 +224,10 @@
         "rgn.intent-preparation",
         "rgn.prepared-avoidance-api",
         "rgn.moving-separation",
-        "rgn.cbs-domain-composition"
+        "rgn.cbs-domain-composition",
+        "rgn.cbs-ees",
+        "rgn.cbs-minimal-composition",
+        "rgn.editor-cbs-bounded-tests"
       ],
       "tests": [
         "cbs-reservations",
@@ -261,7 +267,10 @@
         "moving-separation",
         "java-import-style",
         "motion-control-packages",
-        "cbs-domain-composition"
+        "cbs-domain-composition",
+        "cbs-ees",
+        "cbs-minimal-composition.ees",
+        "editor-cbs-ees"
       ],
       "java": true,
       "python": false
@@ -764,7 +773,9 @@
         "rgn.cbs-contact-band",
         "rgn.cbs-difference-bounds",
         "rgn.cbs-domain-composition",
-        "rgn.cbs-minimal-composition"
+        "rgn.cbs-minimal-composition",
+        "rgn.cbs-ees",
+        "rgn.editor-cbs-bounded-tests"
       ],
       "tests": [
         "cbs-conflict-rank",
@@ -788,7 +799,10 @@
         "cbs-difference-bounds",
         "motion-control-packages",
         "cbs-domain-composition",
-        "cbs-minimal-composition"
+        "cbs-minimal-composition",
+        "cbs-minimal-composition.ees",
+        "cbs-ees",
+        "editor-cbs-ees"
       ],
       "java": false,
       "python": false
@@ -865,7 +879,8 @@
         "rgn.cbs-bounded-optimality",
         "rgn.editor-cbs-bounded-tests",
         "rgn.cbs-domain-composition",
-        "rgn.cbs-minimal-composition"
+        "rgn.cbs-minimal-composition",
+        "rgn.cbs-ees"
       ],
       "tests": [
         "cbs-conflict-rank",
@@ -886,7 +901,10 @@
         "editor-cbs-bounded",
         "motion-control-packages",
         "cbs-domain-composition",
-        "cbs-minimal-composition"
+        "cbs-minimal-composition",
+        "cbs-minimal-composition.ees",
+        "cbs-ees",
+        "editor-cbs-ees"
       ],
       "java": false,
       "python": false
@@ -917,6 +935,33 @@
         "editor-catalog-occupancy-variants",
         "editor-catalog-12",
         "editor-crowd-audit"
+      ],
+      "java": false,
+      "python": false
+    },
+    "cbs-ees-studio": {
+      "targets": [
+        "rgn.editor-report",
+        "rgn.editor-cbs-bounded-tests"
+      ],
+      "tests": [
+        "editor-cbs-ees",
+        "editor-cbs-ees-arrival-standard",
+        "editor-cbs-ees-arrival-order",
+        "editor-cbs-ees-arrival-transform",
+        "editor-cbs-ees-maps-ground",
+        "editor-cbs-ees-maps-volume"
+      ],
+      "java": false,
+      "python": false
+    },
+    "cbs-ees-maps": {
+      "targets": [
+        "rgn.editor-report"
+      ],
+      "tests": [
+        "editor-cbs-ees-maps-ground",
+        "editor-cbs-ees-maps-volume"
       ],
       "java": false,
       "python": false

@@ -2,11 +2,12 @@
 #include <rgn/framework/dispatch/static_algorithm_table.h>
 #include <rgn/motion/control/cbs/node_retention.h>
 #include <rgn/motion/control/cbs/search/bounded_search.h>
-#include <rgn/motion/control/cbs/search/exact_search.h>
 #include <rgn/motion/control/cbs/search/contract.h>
+#include <rgn/motion/control/cbs/search/ees_search.h>
+#include <rgn/motion/control/cbs/search/exact_search.h>
+#include <rgn/motion/control/cbs/search/kernel.h>
 #include <rgn/motion/control/navigation_reservation_cbs_search.h>
 #include <rgn/motion/control/navigation_reservation_cbs_settings.h>
-#include <rgn/motion/control/cbs/search/kernel.h>
 #include <rgn/planning/core/query_failure.h>
 
 #include <array>
@@ -21,6 +22,7 @@ CbsSearchResult searchConfiguredReservationCbs(Context& context,
                                                const Retention& retention = {}) {
     static_assert(CbsSearchStrategy<CbsExactSearch, Context, Domain, Selector, Retention>);
     static_assert(CbsSearchStrategy<CbsBoundedArrivalSearch, Context, Domain, Selector, Retention>);
+    static_assert(CbsSearchStrategy<CbsEesArrivalSearch, Context, Domain, Selector, Retention>);
     using Operation =
         CbsSearchResult (*)(Context&, Domain&, const Selector&, const Retention&, double);
     static constexpr foundation_detail::StaticAlgorithmTable<
@@ -31,7 +33,9 @@ CbsSearchResult searchConfiguredReservationCbs(Context& context,
             std::pair{NavigationReservationCbsSearchAlgorithm::exact,
                       &CbsExactSearch::run<Context, Domain, Selector, Retention>},
             std::pair{NavigationReservationCbsSearchAlgorithm::boundedArrival,
-                      &CbsBoundedArrivalSearch::run<Context, Domain, Selector, Retention>}});
+                      &CbsBoundedArrivalSearch::run<Context, Domain, Selector, Retention>},
+            std::pair{NavigationReservationCbsSearchAlgorithm::estimatedArrival,
+                      &CbsEesArrivalSearch::run<Context, Domain, Selector, Retention>}});
     const auto* operation = strategies.find(settings.searchAlgorithm);
     if (!settings.valid() || !operation)
         throw query_detail::QueryFailure(PathStatus::invalidRequest);

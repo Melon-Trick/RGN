@@ -23,10 +23,19 @@ def catalog(variation):
     return scene
 
 
-def execute(executable, output, variation):
+def execute(executable, output, variation, search="bounded_arrival", validate_refusal=False):
     scene = catalog(variation)
+    scene["reservations"]["cbs"]["search_algorithm"] = search
     caps = copy.deepcopy(scene["reservations"]["cbs"])
-    result = replay(executable, output, "bounded-return-" + variation, scene)
+    try:
+        result = replay(executable, output, search + "-return-" + variation, scene)
+    except AssertionError:
+        if not validate_refusal:
+            raise
+        result = json.loads((output / "summary.json").read_text(encoding="utf-8"))
+        assert result["navigation"] == "failed" and result["catalog"]["status"] == 4, result
+        assert result["arrived"] == 0 and result["safety_passed"], result
+        assert result["catalog"]["selected_routes"] == [], result
     report = json.loads((output / "report.json").read_text(encoding="utf-8"))
     consumed = report["reservations"]["cbs"]
     assert consumed == caps, (consumed, caps)
@@ -42,11 +51,16 @@ def main():
     parser.add_argument("executable", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("variation", choices=("standard", "order", "transform"))
+    parser.add_argument("--cbs-search", choices=("bounded_arrival", "estimated_arrival"),
+                        default="bounded_arrival")
+    parser.add_argument("--validate-budget-refusal", action="store_true",
+                        help="Validate a typed, safe refusal separately from an arrival")
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     work = Path(tempfile.mkdtemp(prefix="run-", dir=args.output)) / args.variation
-    result = execute(args.executable.resolve(), work, args.variation)
-    print(args.variation, "arrived", result["arrived"], "work",
+    result = execute(args.executable.resolve(), work, args.variation, args.cbs_search,
+                     args.validate_budget_refusal)
+    print(args.variation, "status", result["catalog"]["status"], "arrived", result["arrived"], "work",
           result["catalog"]["expansions"], flush=True)
     return 0
 

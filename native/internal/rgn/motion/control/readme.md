@@ -9,7 +9,7 @@ ne crée ni runtime, ni allocations, ni nouvelles identités ABI.
 | racine | Application de commande, transaction du contrôleur, enveloppe et intention de vitesse, position cinématique | Contrats publics et services kernel |
 | `reservation/` | Vues/certification des candidats, récupération/prévision, attente, publication | Réservations communes et contrats publics ; aucune implémentation CBS ou de consommateur |
 | `reservation/departure/` | Options, contrat et énumération canonique des départs | Réservations communes ; les stratégies injectées ne connaissent pas la recherche CBS |
-| `cbs/search/` | Contrat de recherche, moteur partagé, stratégies exacte/bornée, rétention | CBS, réservations communes, budgets/runtime et kernel partagés |
+| `cbs/search/` | Contrat de recherche, moteur partagé, stratégies exacte/bornée/EES, rétention | CBS, réservations communes, budgets/runtime et kernel partagés |
 | `cbs/domains/` | Adaptateurs du catalogue fini par options et différences relatives | Contrat partagé, services CBS et réservations ; aucune inclusion du moteur ou des stratégies de recherche |
 | `cbs/pairs/` | Contacts, certificats physiques, coûts, cache et minima par paire | Contrats/services CBS, géométrie partagée et réservations |
 | `cbs/coupling_bounds/`, `cbs/pair_matching/` | Bornes admissibles et groupes disjoints | Ports typés, kernel d'affectation/graphes/objectifs ; pas de duplication du moteur |
@@ -36,7 +36,7 @@ services dont l'utilité algorithmique doit encore être mesurée.
 `tools/lint/check_motion_control_packages.py` vérifie le graphe privé complet :
 includes résolus, absence de cycles, réservations indépendantes de CBS,
 CBS indépendant des implémentations de formations/traffic/plannings/contrôleur,
-contrat/domaines/composition indépendants du moteur. Ses six injections de fautes sont
+contrat/domaines/composition indépendants du moteur. Ses sept injections de fautes sont
 enregistrées dans CTest sous `rgn.motion-control-packages` et dans les scopes
 de développement CBS, coordination et formations. La garde lexicale porte sur
 ces headers privés ; elle ne remplace pas la revue des autres modules.

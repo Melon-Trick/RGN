@@ -1,8 +1,8 @@
 #pragma once
 #include <rgn/motion/control/cbs/inherited_lower_bound.h>
 #include <rgn/motion/control/cbs/node_retention.h>
-#include <rgn/motion/control/cbs/search/exact_order.h>
 #include <rgn/motion/control/cbs/search/contract.h>
+#include <rgn/motion/control/cbs/search/exact_order.h>
 #include <rgn/motion/control/cbs/search/retention/contract.h>
 #include <rgn/planning/coordination/cbs_frontier.h>
 #include <rgn/planning/coordination/frontier/binary_heap_factory.h>
@@ -114,33 +114,58 @@ auto prepareCbsSearchRoot(Context& context, Domain& domain) {
 // A non-null, unadmitted child receives the shared domain/ancestor bound before
 // its canonical key is frozen. Duplicate/absent children keep their caller's
 // ownership; an admitted child transfers exactly once to the Open owner.
-template <class Context, class Domain, class Frontier, class Node>
+// Historical searches assess conflicts only after pop. This shared lifecycle
+// preserves their ordering and paid oracle calls; evaluated families substitute
+// the same port without adding fields to every search node.
+struct CbsDeferredSearchLifecycle {
+    template <class Context, class Frontier, class Node, class Selector>
+        requires requires(Frontier& frontier, std::shared_ptr<Node> node) {
+            frontier.push(std::move(node));
+        }
+    void enqueue(Context&, Frontier& frontier, std::shared_ptr<Node> node, const Selector&) const {
+        frontier.push(std::move(node));
+    }
+    template <class Context, class Frontier, class Node, class Selector>
+    std::optional<CbsConflict> conflict(Context& context,
+                                        Frontier&,
+                                        const std::shared_ptr<Node>& node,
+                                        const Selector& selector) const {
+        return selector.select(context, node->options);
+    }
+    template <class Frontier>
+    void expanded(Frontier&) const noexcept {}
+};
+template <class Context, class Domain, class Frontier, class Node, class Selector, class Lifecycle>
 void admitCbsSearchChild(Context& context,
                          Domain& domain,
                          Frontier& frontier,
                          const Node& parent,
-                         std::shared_ptr<Node>& child) {
+                         std::shared_ptr<Node>& child,
+                         const Selector& selector,
+                         const Lifecycle& lifecycle) {
     if (!assignCbsLowerBound(context, domain, *child))
         return;
     child->lowerBound = CbsInheritedLowerBound::combine(child->lowerBound, parent.lowerBound);
     if (!frontier.admit(child))
         return;
     child->serial = context.admitted;
-    frontier.push(std::move(child));
+    lifecycle.enqueue(context, frontier, std::move(child), selector);
 }
 
 template <class Context,
           class Domain,
           class Selector,
           class Retention = CbsDefaultNodeRetention,
-          class OpenFactory = CbsBinaryHeapOpenFactory>
+          class OpenFactory = CbsBinaryHeapOpenFactory,
+          class Lifecycle = CbsDeferredSearchLifecycle>
     requires ReservationCbsDomain<Domain, Context>
              && ReservationCbsConflictSelector<Selector, Context>
 CbsSearchResult searchReservationCbs(Context& context,
                                      Domain& domain,
                                      const Selector& selector,
                                      const Retention& retention = {},
-                                     const OpenFactory& openPolicy = {}) {
+                                     const OpenFactory& openPolicy = {},
+                                     const Lifecycle& lifecycle = {}) {
     using Node = CbsSearchNode<typename Domain::State>;
     using Key = typename Node::CanonicalKey;
     CbsSearchResult result(context.memory);
@@ -153,16 +178,17 @@ CbsSearchResult searchReservationCbs(Context& context,
                 CbsNodeLess<const Key>,
                 Open>
         frontier(context.maximumNodes, context.admitted, context.memory, openFactory);
+    static_assert(CbsSearchLifecycle<Lifecycle, Context, decltype(frontier), Node, Selector>);
     auto root = prepareCbsSearchRoot(context, domain);
     if (!root)
         return result;
     frontier.admit(root);
-    frontier.push(std::move(root));
+    lifecycle.enqueue(context, frontier, std::move(root), selector);
     while (!frontier.empty()) {
         context.expand();
         auto node = frontier.pop();
         context.validate(node->options);
-        const auto conflict = selector.select(context, node->options);
+        const auto conflict = lifecycle.conflict(context, frontier, node, selector);
         if (!conflict) {
             result.status = CbsSearchStatus::success;
             result.options = node->options;
@@ -176,7 +202,8 @@ CbsSearchResult searchReservationCbs(Context& context,
         }
         for (auto& child : branches.children)
             if (child)
-                admitCbsSearchChild(context, domain, frontier, *node, child);
+                admitCbsSearchChild(context, domain, frontier, *node, child, selector, lifecycle);
+        lifecycle.expanded(frontier);
         static_assert(CbsExpandedNodeRetention<Retention, Context, decltype(frontier), Node>);
         static_cast<void>(retention(context, frontier, node));
     }

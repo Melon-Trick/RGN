@@ -56,6 +56,10 @@ class MotionPackagesTest(unittest.TestCase):
         self.write("cbs/a.h", "#include <rgn/motion/control/cbs/b.h>\n")
         self.write("cbs/b.h", "#include <rgn/motion/control/cbs/a.h>\n")
         self.rejects("private include cycle")
+    def test_domain_imports_ees(self):
+        self.write("cbs/search/ees_search.h")
+        self.write("cbs/domains/options.h", "#include <rgn/motion/control/cbs/search/ees_search.h>\n")
+        self.rejects("imports search implementation")
 
 
 if __name__ == "__main__":

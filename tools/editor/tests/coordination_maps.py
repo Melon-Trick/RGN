@@ -64,6 +64,9 @@ def main():
     parser.add_argument("scenes", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--case", choices=MAPS, action="append")
+    parser.add_argument("--cbs-search", choices=("exact", "bounded_arrival", "estimated_arrival"),
+                        default="exact")
+    parser.add_argument("--objective-factor", type=float, default=1.)
     parser.add_argument("--ordinary-volume", action="store_true",
                         help="Explicit ordinary Volume queries; preserve world resolution and quotas")
     args = parser.parse_args()
@@ -79,12 +82,21 @@ def main():
             for reverse in (False, True):
                 key = f"{name}-{label}-{'return' if reverse else 'outbound'}"
                 scene = map_scenario(authored, algorithm, reverse, args.ordinary_volume)
+                scene["reservations"]["cbs"].update(search_algorithm=args.cbs_search,
+                                                     maximum_objective_factor=args.objective_factor)
                 work = output / key
                 row = {"name": key, "source_sha256": hashlib.sha256(source.read_bytes()).hexdigest(),
                        "passed": False}
                 try:
                     row.update(replay(args.executable.resolve(), work, key, scene))
                     verify_consumers(work / "report.json", scene)
+                    data = json.loads((work / "report.json").read_text(encoding="utf-8"))
+                    caps = scene["reservations"]["cbs"]
+                    assert data["reservations"]["cbs"] == caps, data["reservations"]["cbs"]
+                    measured = row["catalog"]
+                    assert measured["expansions"] <= caps["maximum_expansions"], measured
+                    assert measured["admitted_nodes"] <= caps["maximum_nodes"], measured
+                    assert measured["search_bytes"] <= caps["maximum_bytes"], measured
                     row["passed"] = True
                 except (AssertionError, subprocess.TimeoutExpired, OSError, ValueError, KeyError) as error:
                     receipt = work / "summary.json"

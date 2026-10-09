@@ -1,0 +1,12 @@
+test_cbs_imports_consumer (test_motion_control_packages.MotionPackagesTest.test_cbs_imports_consumer) ... ok
+test_composition_imports_strategy (test_motion_control_packages.MotionPackagesTest.test_composition_imports_strategy) ... ok
+test_domain_imports_ees (test_motion_control_packages.MotionPackagesTest.test_domain_imports_ees) ... ok
+test_domain_imports_kernel_transitively (test_motion_control_packages.MotionPackagesTest.test_domain_imports_kernel_transitively) ... ok
+test_flat_feature (test_motion_control_packages.MotionPackagesTest.test_flat_feature) ... ok
+test_include_cycle (test_motion_control_packages.MotionPackagesTest.test_include_cycle) ... ok
+test_reservation_imports_cbs (test_motion_control_packages.MotionPackagesTest.test_reservation_imports_cbs) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.170s
+
+OK

@@ -34,6 +34,10 @@ int main() {
         || destination.searchAlgorithm != NavigationReservationCbsSearchAlgorithm::boundedArrival
         || destination.maximumObjectiveFactor != 1.25)
         return 1;
+    source.search_algorithm = RGN_RESERVATION_CBS_SEARCH_ESTIMATED_ARRIVAL;
+    if (!ffi_detail::readCbsSearchFamily(source, destination) || !destination.valid()
+        || destination.searchAlgorithm != NavigationReservationCbsSearchAlgorithm::estimatedArrival)
+        return 1;
     std::cout << "legacy prefixes preserve exact policy independently of product defaults\n";
     return 0;
 }

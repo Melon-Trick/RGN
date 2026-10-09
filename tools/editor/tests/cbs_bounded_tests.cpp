@@ -24,7 +24,8 @@ using namespace rgn;
 using namespace rgn_editor;
 using editor_tests::require;
 namespace {
-Document scene(const std::filesystem::path& input, bool flight, bool reverse) {
+Document scene(const std::filesystem::path& input, bool flight, bool reverse,
+                NavigationReservationCbsSearchAlgorithm algorithm) {
     auto document = loadDocument(input);
     document.ground.maximumInspectionCells = 0;
     document.inspection.capacity(2048);
@@ -51,18 +52,19 @@ Document scene(const std::filesystem::path& input, bool flight, bool reverse) {
             .nodes(2048)
             .expansions(4000000)
             .bytes(8ULL * 1024 * 1024)
-            .search(NavigationReservationCbsSearchAlgorithm::boundedArrival)
+            .search(algorithm)
             .factor(1.25));
     return document;
 }
 void execute(Document document, const std::filesystem::path& folder) {
+    const auto algorithm = document.reservationRecovery.cbsSettings.searchAlgorithm;
     std::filesystem::create_directories(folder);
     const auto input = folder / "scene.json";
     saveDocument(document, input);
     document = loadDocument(input);
     const auto snapshot = document.snapshot();
     require(snapshot.reservationRecovery.cbsSettings.searchAlgorithm
-                    == NavigationReservationCbsSearchAlgorithm::boundedArrival
+                    == algorithm
                 && snapshot.reservationRecovery.cbsSettings.maximumObjectiveFactor == 1.25,
             "bounded family/factor persist and reach worker snapshot");
     Runner runner;
@@ -75,7 +77,8 @@ void execute(Document document, const std::filesystem::path& folder) {
     saveRunReport(document, runner, report, true);
     nlohmann::json data;
     std::ifstream(report) >> data;
-    require(data.at("reservations").at("cbs").at("search_algorithm") == "bounded_arrival"
+    require(data.at("reservations").at("cbs").at("search_algorithm")
+                    == reservationCbsSearchCapabilities(algorithm)->key
                 && data.at("reservations").at("cbs").at("maximum_objective_factor") == 1.25,
             "report states actual bounded search configuration");
     document.reservationRecovery.cbsSettings.bytes(1);
@@ -121,13 +124,15 @@ void compatibility(const std::filesystem::path& input, const std::filesystem::pa
 } // namespace
 int main(int argc, char** argv) {
     try {
-        require(argc == 3, "scene/output required");
+        require(argc == 3 || argc == 4, "scene/output required");
+        const auto algorithm = argc == 4 ? NavigationReservationCbsSearchAlgorithm::estimatedArrival
+                                         : NavigationReservationCbsSearchAlgorithm::boundedArrival;
         const std::filesystem::path output(argv[2]);
         std::filesystem::create_directories(output);
         compatibility(argv[1], output);
         for (bool flight : {false, true})
             for (bool reverse : {false, true})
-                execute(scene(argv[1], flight, reverse),
+                execute(scene(argv[1], flight, reverse, algorithm),
                         output
                             / (std::string(flight ? "volume" : "ground")
                                + (reverse ? "-return" : "-out")));

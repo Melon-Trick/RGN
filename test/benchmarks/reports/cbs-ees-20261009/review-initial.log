@@ -1,0 +1,106 @@
+57 warnings generated.
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_ees_tests.cpp:27:1: error: no header providing "rgn::coordination_detail::CbsNodeObservation" is directly included [misc-include-cleaner,-warnings-as-errors]
+   18 |
+   19 | namespace {
+   20 | using namespace rgn::coordination_detail;
+   21 | void require(bool condition, const char* message) {
+   22 |     if (!condition)
+   23 |         throw std::runtime_error(message);
+   24 | }
+   25 | struct Node { double cost, lowerBound; std::size_t serial; };
+   26 | using Ptr = std::shared_ptr<Node>;
+   27 | CbsNodeObservation observation(double cost, double floor, std::size_t conflicts) {
+      | ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_ees_tests.cpp:28:40: error: no header providing "rgn::coordination_detail::CbsConflict" is directly included [misc-include-cleaner,-warnings-as-errors]
+   28 |     return {{conflicts ? std::optional<CbsConflict>{{0, 1}} : std::nullopt, conflicts}, cost, floor};
+      |                                        ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_ees_tests.cpp:40:55: error: no header providing "rgn::coordination_detail::CbsFocalFactorBound" is directly included [misc-include-cleaner,-warnings-as-errors]
+   18 |         CbsEesOpen<Ptr, FixedEstimates> open(&memory, CbsFocalFactorBound(1.25));
+      |                                                       ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_ees_tests.cpp:41:23: error: no header providing "rgn::coordination_detail::CbsObservedOpenQueue" is directly included [misc-include-cleaner,-warnings-as-errors]
+   18 |         static_assert(CbsObservedOpenQueue<decltype(open), Ptr>);
+      |                       ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_ees_tests.cpp:42:24: error: no header providing "rgn::coordination_detail::CbsOpenQueue" is directly included [misc-include-cleaner,-warnings-as-errors]
+   42 |         static_assert(!CbsOpenQueue<decltype(open), Ptr>);
+      |                        ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_ees_tests.cpp:88:28: error: no header providing "std::move" is directly included [misc-include-cleaner,-warnings-as-errors]
+   16 |             open.push(std::move(value), observation(1, 1, 0));
+      |                            ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_ees_tests.cpp:110:38: error: no header providing "rgn::coordination_detail::CbsOption" is directly included [misc-include-cleaner,-warnings-as-errors]
+  110 |     auto conflict(std::size_t first, CbsOption, std::size_t second, CbsOption) {
+      |                                      ^
+native/internal/rgn/motion/control/cbs/search/ees_search.h:145:9: error: Undefined or garbage value returned to caller [clang-analyzer-core.uninitialized.UndefReturn,-warnings-as-errors]
+  145 |         return *selected;
+      |         ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_ees_tests.cpp:135:9: note: Calling 'selection'
+  135 |         selection(12, 12, 2);
+      |         ^~~~~~~~~~~~~~~~~~~~
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_ees_tests.cpp:43:25: note: Assuming '__begin2' is equal to '__end2'
+   43 |         for (auto value : {Node{10, 10, 0}, Node{openCost, openCost, 1},
+      |                         ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_ees_tests.cpp:47:17: note: Calling 'CbsEesOpen::pop'
+   47 |         require(open.pop()->serial == expected, "EES selected the wrong priority family");
+      |                 ^~~~~~~~~~
+native/internal/rgn/motion/control/cbs/search/ees_search.h:90:13: note: Assuming the condition is false
+   90 |         if (!std::isfinite(bound))
+      |             ^~~~~~~~~~~~~~~~~~~~~
+native/internal/rgn/motion/control/cbs/search/ees_search.h:90:9: note: Taking false branch
+   90 |         if (!std::isfinite(bound))
+      |         ^
+native/internal/rgn/motion/control/cbs/search/ees_search.h:92:28: note: Calling 'CbsEesOpen::bestFocal'
+   92 |         const auto focal = bestFocal(nodes_[open].estimate);
+      |                            ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+native/internal/rgn/motion/control/cbs/search/ees_search.h:140:37: note: Assuming the condition is false
+  140 |         for (std::size_t index = 0; index < nodes_.size(); ++index)
+      |                                     ^~~~~~~~~~~~~~~~~~~~~
+native/internal/rgn/motion/control/cbs/search/ees_search.h:140:9: note: Loop condition is false. Execution continues on line 144
+  140 |         for (std::size_t index = 0; index < nodes_.size(); ++index)
+      |         ^
+native/internal/rgn/motion/control/cbs/search/ees_search.h:145:16: note: Calling 'optional::operator*'
+  145 |         return *selected;
+      |                ^~~~~~~~~
+/usr/lib/gcc/x86_64-linux-gnu/13/../../../../include/c++/13/optional:976:16: note: Calling '_Optional_base_impl::_M_get'
+  976 |       { return this->_M_get(); }
+      |                ^~~~~~~~~~~~~~
+/usr/lib/gcc/x86_64-linux-gnu/13/../../../../include/c++/13/optional:479:2: note: Assuming the condition is false
+  479 |         __glibcxx_assert(this->_M_is_engaged());
+      |         ^
+/usr/lib/gcc/x86_64-linux-gnu/13/../../../../include/x86_64-linux-gnu/c++/13/bits/c++config.h:615:8: note: expanded from macro '__glibcxx_assert'
+  615 |   do { __glibcxx_constexpr_assert(cond); } while (false)
+      |        ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/usr/lib/gcc/x86_64-linux-gnu/13/../../../../include/x86_64-linux-gnu/c++/13/bits/c++config.h:569:7: note: expanded from macro '__glibcxx_constexpr_assert'
+  569 |   if (std::__is_constant_evaluated() && !bool(cond))    \
+      |       ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/usr/lib/gcc/x86_64-linux-gnu/13/../../../../include/c++/13/optional:479:2: note: Left side of '&&' is false
+  479 |         __glibcxx_assert(this->_M_is_engaged());
+      |         ^
+/usr/lib/gcc/x86_64-linux-gnu/13/../../../../include/x86_64-linux-gnu/c++/13/bits/c++config.h:615:8: note: expanded from macro '__glibcxx_assert'
+  615 |   do { __glibcxx_constexpr_assert(cond); } while (false)
+      |        ^
+/usr/lib/gcc/x86_64-linux-gnu/13/../../../../include/x86_64-linux-gnu/c++/13/bits/c++config.h:569:38: note: expanded from macro '__glibcxx_constexpr_assert'
+  569 |   if (std::__is_constant_evaluated() && !bool(cond))    \
+      |                                      ^
+/usr/lib/gcc/x86_64-linux-gnu/13/../../../../include/c++/13/optional:479:2: note: Loop condition is false.  Exiting loop
+  479 |         __glibcxx_assert(this->_M_is_engaged());
+      |         ^
+/usr/lib/gcc/x86_64-linux-gnu/13/../../../../include/x86_64-linux-gnu/c++/13/bits/c++config.h:615:3: note: expanded from macro '__glibcxx_assert'
+  615 |   do { __glibcxx_constexpr_assert(cond); } while (false)
+      |   ^
+/usr/lib/gcc/x86_64-linux-gnu/13/../../../../include/c++/13/optional:480:2: note: Returning pointer (reference to 'selected._M_payload._M_payload._M_value')
+  480 |         return static_cast<_Dp*>(this)->_M_payload._M_get();
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/usr/lib/gcc/x86_64-linux-gnu/13/../../../../include/c++/13/optional:976:16: note: Returning from '_Optional_base_impl::_M_get'
+  976 |       { return this->_M_get(); }
+      |                ^~~~~~~~~~~~~~
+/usr/lib/gcc/x86_64-linux-gnu/13/../../../../include/c++/13/optional:976:9: note: Returning pointer (reference to 'selected._M_payload._M_payload._M_value')
+  976 |       { return this->_M_get(); }
+      |         ^~~~~~~~~~~~~~~~~~~~~
+native/internal/rgn/motion/control/cbs/search/ees_search.h:145:16: note: Returning from 'optional::operator*'
+  145 |         return *selected;
+      |                ^~~~~~~~~
+native/internal/rgn/motion/control/cbs/search/ees_search.h:145:9: note: Undefined or garbage value returned to caller
+  145 |         return *selected;
+      |         ^      ~~~~~~~~~
+Suppressed 49 warnings (49 in non-user code).
+Use -header-filter=.* or leave it as default to display errors from all non-system headers. Use -system-headers to display errors from system headers as well.
+8 warnings treated as errors

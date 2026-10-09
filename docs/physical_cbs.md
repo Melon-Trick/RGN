@@ -182,6 +182,33 @@ recovery.cbs(NavigationReservationCbsSettings{}
 
 ## Utilisation Java et C
 
+Depuis ABI 1.123, `estimatedArrival` ajoute un guidage EES natif indépendant,
+inspiré du [papier EECBS](https://doi.org/10.1609/aaai.v35i14.17466).
+Il conserve le catalogue fini, le bas niveau exact, les partitions et le moteur
+RGN. Il ne constitue pas le solver EECBS complet et n'utilise aucune bibliothèque
+EECBS. Une seule collection PMR possède les nœuds ouverts : CLEANUP sélectionne
+le plancher admissible, OPEN l'estimation apprise et FOCAL le nombre de conflits
+dans le plafond estimé. FOCAL puis OPEN ne sont choisis que si leur coût réel
+respecte le facteur multiplié par le plancher global ; sinon CLEANUP est choisi.
+
+L'observation compte toutes les paires conflictuelles, en utilisant l'oracle et
+le budget communs avant l'insertion. Elle n'ajoute aucune collision gratuite.
+Les erreurs moyennes de coût/distance sont propres à la requête et mises à jour
+après une expansion terminée, depuis le meilleur enfant effectivement inséré.
+Les scores déjà insérés restent figés. Sans observation informative, le guidage
+reprend le plancher ; un débordement d'estimation sature. Un sélecteur privé sans
+capacité d'évaluation complète refuse ce mode avec `invalidRequest`.
+
+Les garanties et limites du catalogue borné ci-dessus s'appliquent également.
+Au facteur un, EES conserve l'objectif exact mais peut choisir un autre ordre
+et consommer davantage de travail. Il ne remplace pas le réglage exact par défaut.
+Son retrait coûte O(nœuds ouverts) et son stockage O(nœuds ouverts). Aucune
+amélioration systématique de mémoire, de travail ou de temps n'est promise.
+Les identités sont `estimatedArrival` en C++, `ESTIMATED_ARRIVAL` en Java,
+`RGN_RESERVATION_CBS_SEARCH_ESTIMATED_ARRIVAL` en C et `estimated_arrival` dans
+les documents/rapports Studio. Taille de structure et anciens préfixes restent
+inchangés ; Java exige désormais le runtime ABI 1.123.
+
 Java transporte les paramètres et les prévisions ; aucun algorithme CBS n'y est
 réimplémenté :
 
@@ -223,7 +250,7 @@ Une queue partielle entre les préfixes est refusée avant lecture.
 
 Le sélecteur de recherche et le facteur consomment le catalogue natif de capacités.
 La scène, son snapshot et le rapport conservent `reservations.cbs.search_algorithm`
-(`exact` ou `bounded_arrival`) et `maximum_objective_factor`. Les anciens documents
+(`exact`, `bounded_arrival` ou `estimated_arrival`) et `maximum_objective_factor`. Les anciens documents
 sans ces champs reprennent exact/un ; une famille inconnue ou un facteur invalide
 est refusé. Le facteur de la famille exacte est fixé à un dans le panneau.
 

@@ -71,7 +71,8 @@ final class JavaBoundedCbsContract {
         }
     }
 
-    private static ReservationRecoveryConfig configured(ReservationRecoveryConfig source, double factor) {
+    private static ReservationRecoveryConfig configured(
+            ReservationRecoveryConfig source, double factor, ReservationCbsSearchAlgorithm algorithm) {
         var cbs = source.cbsSettings();
         return new ReservationRecoveryConfig(
                 source.timeStep(),
@@ -90,7 +91,7 @@ final class JavaBoundedCbsContract {
                         cbs.maximumBytes(),
                         cbs.memoryBudget(),
                         cbs.execution(),
-                        ReservationCbsSearchAlgorithm.BOUNDED_ARRIVAL,
+                        algorithm,
                         factor));
     }
 
@@ -99,36 +100,44 @@ final class JavaBoundedCbsContract {
         var reference = table.previewCatalog(catalogs, exact);
         require(reference.recovery().status() == PathResultStatus.SUCCESS, "bounded CBS requires a feasible oracle");
         double optimum = reference.metrics().totalArrivalSeconds();
-        for (double factor : new double[] {1., Math.nextUp(1.), 1.01, 1.25, 2.}) {
-            var config = configured(exact, factor);
-            var result = table.previewCatalog(catalogs, config);
-            require(
-                    result.recovery().status() == PathResultStatus.SUCCESS
-                            && result.metrics().totalArrivalSeconds() >= optimum
-                            && result.metrics().totalArrivalSeconds() <= factor * optimum
-                            && before.equals(table.info()),
-                    "bounded native catalog guarantee and pure preview");
-            if (factor == 1.)
+        for (var algorithm : new ReservationCbsSearchAlgorithm[] {
+            ReservationCbsSearchAlgorithm.BOUNDED_ARRIVAL, ReservationCbsSearchAlgorithm.ESTIMATED_ARRIVAL
+        }) {
+            for (double factor : new double[] {1., Math.nextUp(1.), 1.01, 1.25, 2.}) {
+                var config = configured(exact, factor, algorithm);
+                var result = table.previewCatalog(catalogs, config);
                 require(
-                        result.selectedRoutes().equals(reference.selectedRoutes())
-                                && result.recovery()
-                                        .schedules()
-                                        .equals(reference.recovery().schedules())
-                                && result.metrics().expansions()
-                                        == reference.metrics().expansions(),
-                        "factor one native exact parity");
+                        result.recovery().status() == PathResultStatus.SUCCESS
+                                && result.metrics().totalArrivalSeconds() >= optimum
+                                && result.metrics().totalArrivalSeconds() <= factor * optimum
+                                && before.equals(table.info()),
+                        "bounded native catalog guarantee and pure preview");
+                if (factor == 1. && algorithm == ReservationCbsSearchAlgorithm.BOUNDED_ARRIVAL)
+                    require(
+                            result.selectedRoutes().equals(reference.selectedRoutes())
+                                    && result.recovery()
+                                            .schedules()
+                                            .equals(reference.recovery().schedules())
+                                    && result.metrics().expansions()
+                                            == reference.metrics().expansions(),
+                            "factor one native exact parity");
+            }
         }
-        var config = configured(exact, 1.25);
-        var preview = table.previewCatalog(catalogs, config);
-        var published = table.publishCatalog(catalogs, config);
-        require(
-                published.recovery().status() == PathResultStatus.SUCCESS
-                        && published.selectedRoutes().equals(preview.selectedRoutes())
-                        && published
-                                .recovery()
-                                .schedules()
-                                .equals(preview.recovery().schedules()),
-                "bounded native atomic publication matches preview");
+        for (var algorithm : new ReservationCbsSearchAlgorithm[] {
+            ReservationCbsSearchAlgorithm.BOUNDED_ARRIVAL, ReservationCbsSearchAlgorithm.ESTIMATED_ARRIVAL
+        }) {
+            var config = configured(exact, 1.25, algorithm);
+            var preview = table.previewCatalog(catalogs, config);
+            var published = table.publishCatalog(catalogs, config);
+            require(
+                    published.recovery().status() == PathResultStatus.SUCCESS
+                            && published.selectedRoutes().equals(preview.selectedRoutes())
+                            && published
+                                    .recovery()
+                                    .schedules()
+                                    .equals(preview.recovery().schedules()),
+                    "bounded native atomic publication matches preview");
+        }
         var cbs = exact.cbsSettings();
         require(
                 new ReservationCbsConfig(cbs.maximumNodes(), cbs.maximumExpansions(), cbs.maximumBytes(), null)
@@ -146,7 +155,7 @@ final class JavaBoundedCbsContract {
         for (double factor : new double[] {0., Math.nextDown(1.), Double.NaN, Double.POSITIVE_INFINITY}) {
             boolean rejected = false;
             try {
-                configured(exact, factor);
+                configured(exact, factor, ReservationCbsSearchAlgorithm.ESTIMATED_ARRIVAL);
             } catch (IllegalArgumentException expected) {
                 rejected = true;
             }

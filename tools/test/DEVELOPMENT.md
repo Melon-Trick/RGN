@@ -118,6 +118,11 @@ commun : 3 456 paires face à l'oracle physique exhaustif, variations d'ordre,
 transformations, gabarit et horloge, modes exact/borné et 24 refus de ressources.
 Le binaire `rgn.cbs-minimal-composition` accepte un chemin CSV optionnel pour
 retenir travail, admissions et pic PMR ; aucune durée CPU n'est mesurée.
+Le test `.ees` et l'argument `--ees` passent par la sélection publique
+`estimatedArrival` aux trois facteurs, avec les mêmes oracles et refus.
+`cbs-ees` vérifie séparément les trois sélections EES, les erreurs apprises,
+l'ownership PMR et les observations physiques payées. Ces contrats figurent
+également dans les scopes CBS et coordination.
 Ce retour court ne remplace pas `cbs-bounds`, `cbs-scale` ni les consommateurs
 C/Java de `coordination --publication` avant l'intégration d'un comportement.
 
@@ -127,6 +132,19 @@ rotation/translation du repère complet. La génération réutilise les fixtures
 de formation ;configurations consommées, arrivées, corps balayés et budgets
 sont vérifiés. Chaque CTest reste au timeout120 du helper et s'exécute en série.
 Ce scope ne certifie ni progrès universel, ni l'optimum exact de ces24 agents.
+
+`cbs-ees-studio` conserve la persistance/snapshot/rapport Ground/Volume et
+aller/retour, les trois retours à24 et douze variantes sur les quatre cartes
+Studio. Les trois grands retours contrôlent une arrivée sûre ou un refus typé
+`budgetExceeded`, sans routes partielles ni déplacement. Un refus n'est jamais
+compté comme une arrivée ; les trois anciens tests bornés exigent toujours
+24/24 arrivées. Il configure explicitement `estimated_arrival`/1,25 et réutilise les
+oracles de corps balayés, places finales et configuration consommée. Les caps
+et timeouts historiques restent inchangés. Ce scope n'est pas une comparaison
+CPU et ne transforme pas une arrivée bornée en résolution exacte à24.
+Les huit cartes Ground et quatre Volume gardent les deux contrats de campagne
+historiques, 240 secondes chacun, série ; chaque replay conserve 120 secondes.
+`cbs-ees-maps` sélectionne uniquement ces deux groupes pour un retour ciblé.
 
 Ces scopes conservent les
 contrats de sélection substituable, d'admission temporelle (alignement,

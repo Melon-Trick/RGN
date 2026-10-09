@@ -65,7 +65,8 @@ inline void cancellation() {
 inline void composition() {
     const std::array<Option, 4> options{};
     for (auto algorithm : {NavigationReservationCbsSearchAlgorithm::exact,
-                           NavigationReservationCbsSearchAlgorithm::boundedArrival})
+                           NavigationReservationCbsSearchAlgorithm::boundedArrival,
+                           NavigationReservationCbsSearchAlgorithm::estimatedArrival})
         for (double factor : {1., 1.25, 2.}) {
             auto settings = NavigationReservationCbsSettings{}.search(algorithm).factor(factor);
             const CbsConfiguredConflictSelector owned(settings);
@@ -73,7 +74,7 @@ inline void composition() {
             SelectionContext context{4, 0, 6, 63};
             const auto selected = owned.select(context, options);
             const bool ranked =
-                algorithm == NavigationReservationCbsSearchAlgorithm::boundedArrival && factor > 1.;
+                algorithm != NavigationReservationCbsSearchAlgorithm::exact && factor > 1.;
             require(selected == (ranked ? CbsConflict{2, 3} : CbsConflict{0, 1}));
             require(context.work == (ranked ? 6U : 1U));
         }
