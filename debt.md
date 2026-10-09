@@ -328,6 +328,9 @@ Quatre fixtures supplémentaires vérifient maintenant leur observer de plan
 via un accès commun : GCC13 Release objet optimisé refuse avant, accepte après ;
 36 contrats natifs coordination passent avec les mêmes assertions.
 [Plans empruntés](test/benchmarks/reports/ffi-gcc-portability-20261009/fixture_plans.md).
+Le test API C piloté distingue aussi son état initial des paramètres des
+callbacks : GCC13 strict refuse avant et accepte après, consommateur natif
+rejoué sans changement d'assertion. [Preuve](test/benchmarks/reports/ffi-gcc-portability-20261009/driven_initial.md).
 
 Garde documentaire du **7 octobre 2026** : les douze contrats publics manquants
 sont documentés ;182 en-têtes et15 contrats de stratégie passent le garde existant

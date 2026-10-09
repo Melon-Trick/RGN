@@ -125,11 +125,11 @@ int main() {
                                  .001F,
                                  nullptr,
                                  nullptr};
-        NavigationMotionStep initial;
-        initial.state.transform.translation = {-4, 0, 0};
+        NavigationMotionStep initialMotion;
+        initialMotion.state.transform.translation = {-4, 0, 0};
         RgnDrivenState observed{sizeof(RgnDrivenState),
                                 1,
-                                plugin_detail::convert(initial),
+                                plugin_detail::convert(initialMotion),
                                 plugin_detail::convert(NavigationMotionControl{}),
                                 {},
                                 0};

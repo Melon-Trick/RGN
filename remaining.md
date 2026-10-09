@@ -329,6 +329,9 @@ chronologique. Les succès historiques restent dans leurs rapports versionnés.
 - [x] Vérifier la présence des plans empruntés dans quatre fixtures historiques :
   accès commun, objets GCC13 optimisés rouges/verts, 36 contrats natifs coordination
   passants sans changer leurs assertions. [Preuve](test/benchmarks/reports/ffi-gcc-portability-20261009/fixture_plans.md).
+- [x] Distinguer l'état initial du test API C piloté de ses paramètres de
+  callbacks : GCC13 strict rouge/vert et rejeu natif coordination.
+  [Preuve](test/benchmarks/reports/ffi-gcc-portability-20261009/driven_initial.md).
 - [ ] Corriger la disponibilité de l'index Codebase Memory et qualifier ses
   relations C++ heuristiques (TOOL-001) ; ne pas en déduire l'absence de code mort
   ou de duplication. [Reproduction](debt.md#tool-001).
