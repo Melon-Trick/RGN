@@ -1,0 +1,18 @@
+[
+  {
+    "probe": "phase-profile-probe",
+    "members": 384,
+    "changed_payloads": [
+      "navigation_cbs_reservations.cpp.obj"
+    ],
+    "archive_sha256": "112bb4b15bd25bc7b86aa7eb48ab9d8e2d370223d71df755593672db0e314b7f"
+  },
+  {
+    "probe": "dependency-rank-probe",
+    "members": 384,
+    "changed_payloads": [
+      "navigation_cbs_reservations.cpp.obj"
+    ],
+    "archive_sha256": "aaf387371f89a8519c48f424cbdd2ff5b70491c03ac223856e5d51d675f85b75"
+  }
+]

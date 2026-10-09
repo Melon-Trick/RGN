@@ -51,8 +51,13 @@ inspectées gardent leur charge et leur annulation. Aucun pool ni queue ajouté.
 
 La suite du chantier se traite dans cet ordre :
 
-1. Attribuer le travail hors préparation et le parcours EES/borné, puis
-   caractériser le dimensionnement/admission des caches et les services utilisés.
+1. Évaluer les certificats de paire retenus comme priorité de conflit, avec
+   lectures chargées et inconnus explicites. Le [profil actuel](../test/benchmarks/reports/cbs-ees-phase-profile-20261009/README.md)
+   conserve50 métriques :FOCAL seul sur les retours EES observés ;les états
+   sans enfant ne pèsent qu’environ1% sur les trois refus. Aucun nouveau
+   solve ni gain garanti par cette observation. La [priorité retenue](../test/benchmarks/reports/cbs-retained-conflict-priority-rejected-20261009/README.md)
+   est rejetée :nouvelle régression sur gabarits. Réduire uniquement les appels
+   de sélection sans amélioration possible, conserver le comptage complet EES.
    Réemployer les primitives communes sous contrat, garder les quotas/refus.
 2. Étendre la comparaison aux grands catalogues historiques avant sélection ou
    retrait en production ; mesurer travail, mémoire et temps contrôlé. Ne pas

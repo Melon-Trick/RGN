@@ -10,8 +10,16 @@ Le [profil actuel](../test/benchmarks/reports/cbs-ees-bound-profile-20261009/REA
 conserve cinq replays exactement :sur les trois refus EES, les bornes en file
 ne pèsent que0,97/2,16/1,66% du quota. Le standard EES retire223 états contre99
 pour le borné arrivant ; leurs coûts de préparation sont proches. La suite
-attribue les autres contrôles et les états sans enfant admissible, puis observe
-les scores déjà calculés, en conservant les anciens refus du différé.
+a mesuré les [phases actuelles](../test/benchmarks/reports/cbs-ees-phase-profile-20261009/README.md) :
+FOCAL seul sur ces quatre retours EES ;les expansions complètes sans enfant
+pèsent0,99/1,13/1,54% des trois refus. Bornes57–58%, conflits12–14%,
+branches16–18%. Prochaine expérience :certificats de paire retenus pour
+prioriser les conflits, lectures payées et inconnus explicites. Aucun
+nouveau solve physique ni cardinalité complète présumée ;anciens refus
+du différé conservés. La [priorité retenue](../test/benchmarks/reports/cbs-retained-conflict-priority-rejected-20261009/README.md)
+est rejetée :quatre retours au quota, dont une nouvelle régression gabarits.
+La suite réduit les consultations de sélection incapables d’améliorer le rang,
+puis mesure les partitions réelles ;l’évaluation complète EES reste nécessaire.
 
 Les mesures de la section suivante datent du **6 octobre 2026**, sources
 consultées ce jour ; sources natives de `bdb0791c`, identiques au lot

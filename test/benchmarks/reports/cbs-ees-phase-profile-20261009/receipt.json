@@ -1,0 +1,19 @@
+{
+  "profiling_controls_passed": true,
+  "exact_replays": 5,
+  "catalog_metrics_checked": 50,
+  "independent_ledger_cases": 6,
+  "production_changed": false,
+  "CPU_qualification": false,
+  "main_runner_sha256": "70aa2324bb1b2d56d5ed13dd206c8939c066bfb772d7306b2d8600bcc458da08",
+  "profile_runner_sha256": "4a0842ec6d1d3456373989cf4749a3d551873c9c6a8902c7adc69de48168d825",
+  "diagnostic_sources_sha256": {
+    "ees_search.h.txt": "f54d68213cf62e7d046c8e0c0f21f6799e3b1d6deb29365b31f9a6f83f51373d",
+    "execution_admission.h.txt": "d3fdb47e3b02b4b5be86112ee9bb2df436840b9a33ffb3cb6a37c273ba7e68ac",
+    "kernel.h.txt": "f24b4c06892a0bdd09487829eeb760ed3f8e822af25728453c2594ae63d47aa9",
+    "ledger-ledger.cpp.txt": "9ef74c33d80e2a0ed372c485d3ed678731ed068ed58e2faf8db57213366b92e2",
+    "navigation_cbs_reservations.cpp.txt": "8f1f50c731bccb93a4915c88dae1141bec5b9686286040f80e26b6c9dd1da8c4",
+    "phase_profile.h.txt": "639f562d644242f777a3a2858cffa575a85036a3dd735b532feb6b312488e141",
+    "ranked.h.txt": "99360446c09cbfab1aad5d697f4649a83bab2fbcd4cdbdcf568350ac31004540"
+  }
+}

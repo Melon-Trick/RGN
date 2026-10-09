@@ -1,0 +1,7 @@
+{
+  "binary_sha256": "3823f15583a731c40ea34d7ee348da13928975e7998661a0182b6eaf94c4985d",
+  "cases": 4,
+  "all_passed": false,
+  "private_model_regularization": null,
+  "CPU_qualification": false
+}
