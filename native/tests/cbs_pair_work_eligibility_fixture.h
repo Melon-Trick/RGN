@@ -1,8 +1,8 @@
 #pragma once
-#include <rgn/motion/control/coupling_bounds/first_positive_disjoint_groups.h>
-#include <rgn/motion/control/coupling_bounds/native_objective_sum.h>
-#include <rgn/motion/control/pair_matching/physical_pair_work.h>
-#include <rgn/motion/control/reservation_pair_work_eligibility_contract.h>
+#include <rgn/motion/control/cbs/coupling_bounds/first_positive_disjoint_groups.h>
+#include <rgn/motion/control/cbs/coupling_bounds/native_objective_sum.h>
+#include <rgn/motion/control/cbs/pair_matching/physical_pair_work.h>
+#include <rgn/motion/control/cbs/pair_matching/work_eligibility_contract.h>
 
 #include <cstddef>
 #include <iostream>

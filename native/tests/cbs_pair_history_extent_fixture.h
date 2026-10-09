@@ -1,8 +1,8 @@
 #pragma once
 #include <rgn/framework/memory/member_word_view.h>
-#include <rgn/motion/control/coupling_bounds/retained_pair_cycle_hint.h>
-#include <rgn/motion/control/reservation_pair_estimate_contract.h>
-#include <rgn/motion/control/reservation_pair_history_extent_contract.h>
+#include <rgn/motion/control/cbs/coupling_bounds/retained_pair_cycle_hint.h>
+#include <rgn/motion/control/cbs/pairs/estimate_contract.h>
+#include <rgn/motion/control/cbs/coupling_bounds/history_extent_contract.h>
 
 #include <array>
 #include <cstddef>

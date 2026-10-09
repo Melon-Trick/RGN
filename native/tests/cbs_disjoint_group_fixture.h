@@ -1,7 +1,7 @@
 #pragma once
-#include <rgn/motion/control/coupling_bounds/first_positive_disjoint_groups.h>
-#include <rgn/motion/control/coupling_bounds/native_objective_sum.h>
-#include <rgn/motion/control/reservation_disjoint_group_contract.h>
+#include <rgn/motion/control/cbs/coupling_bounds/first_positive_disjoint_groups.h>
+#include <rgn/motion/control/cbs/coupling_bounds/native_objective_sum.h>
+#include <rgn/motion/control/cbs/coupling_bounds/disjoint_group_contract.h>
 #include <rgn/planning/core/query_failure.h>
 
 #include <array>

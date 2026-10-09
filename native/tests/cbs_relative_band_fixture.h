@@ -1,8 +1,8 @@
 #pragma once
 #include <rgn/framework/hashing/hash_mix.h>
 #include <rgn/motion/control/cbs/band_certification.h>
-#include <rgn/motion/control/reservation_delay_bands.h>
-#include <rgn/motion/control/reservation_relative_band_contract.h>
+#include <rgn/motion/control/cbs/relative_bands/delay_bands.h>
+#include <rgn/motion/control/cbs/relative_bands/contract.h>
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/planning/coordination/reservation_trajectory_index.h>
 #include <rgn/planning/core/query_failure.h>

@@ -4,7 +4,7 @@
 #include <rgn/engine/session/navigation_service.h>
 #include <rgn/motion/control/navigation_reserved_traffic.h>
 #include <rgn/motion/control/navigation_traffic_arbitration.h>
-#include <rgn/motion/control/traffic_forecast.h>
+#include <rgn/motion/control/traffic/forecast.h>
 #include <rgn/motion/trajectory/motion_plan.h>
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/planning/coordination/navigation_formation.h>

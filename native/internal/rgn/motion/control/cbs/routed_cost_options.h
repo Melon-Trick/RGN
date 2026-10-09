@@ -1,5 +1,5 @@
 #pragma once
-#include <rgn/motion/control/cbs/pair_cost_support_contract.h>
+#include <rgn/motion/control/cbs/pairs/pair_cost_support_contract.h>
 
 #include <algorithm>
 #include <bit>

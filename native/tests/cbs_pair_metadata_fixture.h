@@ -1,7 +1,7 @@
 #pragma once
-#include <rgn/motion/control/cbs/pair_estimate_slots.h>
-#include <rgn/motion/control/cbs/pair_slot_encoding.h>
-#include <rgn/motion/control/reservation_pair_metadata_contract.h>
+#include <rgn/motion/control/cbs/pairs/pair_estimate_slots.h>
+#include <rgn/motion/control/cbs/pairs/pair_slot_encoding.h>
+#include <rgn/motion/control/cbs/pairs/metadata_contract.h>
 #include <rgn/planning/core/query_failure.h>
 
 #include <algorithm>

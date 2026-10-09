@@ -1,7 +1,7 @@
-#include <rgn/motion/control/formation_motion_validation.h>
-#include <rgn/motion/control/moving_deformation_candidates.h>
-#include <rgn/motion/control/moving_formation_deformation.h>
-#include <rgn/motion/control/moving_formation_work.h>
+#include <rgn/motion/control/formation/motion_validation.h>
+#include <rgn/motion/control/formation/moving/deformation_candidates.h>
+#include <rgn/motion/control/formation/moving/deformation.h>
+#include <rgn/motion/control/formation/moving/work.h>
 
 #include <algorithm>
 #include <cmath>

@@ -28,12 +28,12 @@ temps CPU. Une baisse du nombre de nœuds ne démontre donc pas une baisse du
 coût : notre prototype hérité avec filtre admet 688 états à l'aller12 au lieu
 de817, mais consomme825 410 contrôles au lieu de690 750.
 
-Le [domaine relatif](../native/internal/rgn/motion/control/reservation_cbs_relative_domain.h)
+Le [domaine relatif](../native/internal/rgn/motion/control/cbs/domains/relative.h)
 partitionne d'abord les routes encore ouvertes d'une paire en conflit. Il
 introduit les contraintes de différence temporelle lorsque les deux routes
 sont fixées. Préparation, normalisation des supports, minima de paires,
 propagation et certification physique ont chacun un coût. Le
-[moteur commun](../native/internal/rgn/motion/control/reservation_cbs_search.h)
+[moteur commun](../native/internal/rgn/motion/control/cbs/search/kernel.h)
 conserve une priorité admissible et l'objectif exact. L'explosion des
 combinaisons et le coût des consultations sont deux causes distinctes à traiter.
 
@@ -312,7 +312,7 @@ domaine ordinaire/relatif,deux configurations/quatre builds et anciens lots,
 rouge/vert,54 sources/provenance. Mapping/objectif/budgets/recherche partagés,
 sous-projections sans instrumentation récursive ;aucun solveur à quatre copié.
 La [sélection différée](../test/benchmarks/reports/cbs-lazy-support-selection-20261009/README.md) et la [sélection privée](../test/benchmarks/reports/cbs-support-selection-20261008/README.md) mesure les [supports sur ports natifs](../test/benchmarks/reports/cbs-native-pair-support-20261008/README.md) prolongent les [unions et supports optimaux](../test/benchmarks/reports/cbs-pair-union-survey-20261008/README.md)
-Reprise CBS sur une base commune au 9 octobre 2026 ([preuve du lot](../test/benchmarks/reports/cbs-clean-foundation-20261009/README.md)) : contrats natifs regroupés dans cbs/search/contract.h, cinq anciens headers retirés ; domaines et service de départ ne dépendent plus du moteur. Transport Java NativeCbsQuery indépendant des buffers de récupération, neuf appels de huit consommateurs migrés, ABI/API publiques inchangées. Quatre catégories ciblées : contrat/adaptateurs isolés GCC13 et Clang22, revue stricte au seuil17, CBS16 et corpus élargi/Recast19, consommateurs natifs36 et Java FFM/Javadoc/publication locale. Définitions de contrats et corps du moteur identiques à la référence ; aucune optimisation privée activée ni gain de ressources annoncé. Prochaine action autorisée : regrouper CBS, réservations et formations dans leurs souspackages propriétaires, puis isoler la composition des domaines et ressources du scheduler, comparer le chemin de référence minimal aux domaines optimisés avant tout nouveau guidage. Les huit grands exacts historiquement refusés restent ouverts ; quotas, mémoire transversale, GUI desktop, autres plateformes et architecture globale ne sont pas qualifiés par ce lot. Aucun ticket clos ni qualification globale.
+Reprise CBS sur une base commune au 9 octobre 2026 ([preuve du lot](../test/benchmarks/reports/cbs-clean-foundation-20261009/README.md)) : contrats natifs regroupés dans cbs/search/contract.h, cinq anciens headers retirés ; domaines et service de départ ne dépendent plus du moteur. Transport Java NativeCbsQuery indépendant des buffers de récupération, neuf appels de huit consommateurs migrés, ABI/API publiques inchangées. Quatre catégories ciblées : contrat/adaptateurs isolés GCC13 et Clang22, revue stricte au seuil17, CBS16 et corpus élargi/Recast19, consommateurs natifs36 et Java FFM/Javadoc/publication locale. Définitions de contrats et corps du moteur identiques à la référence ; aucune optimisation privée activée ni gain de ressources annoncé. Rangement propriétaire effectué : 158 headers privés déplacés, racine motion/control de 78 à6 headers ; CBS/domaines, paires, bornes et rétention séparés des réservations communes, formations, trafic et plannings. Aucun wrapper aux anciens chemins. Garde des dépendances/cycles et cinq injections de fautes ; quatre catégories passées : CBS17, corpus/Recast20, coordination37 avec Java/publication, Studio formation-routing4 ([preuve](../test/benchmarks/reports/cbs-packages-20261009/README.md)). Prochaine action : isoler la composition des domaines et ressources du scheduler, comparer la référence minimale aux domaines optimisés avant tout nouveau guidage. Les huit grands exacts historiquement refusés restent ouverts ; quotas, mémoire transversale, GUI desktop, autres plateformes et architecture globale ne sont pas qualifiés par ce lot. Aucun ticket clos ni qualification globale.
 
 Aucune activation ni gain CPU,aucun ticket clos.
 Les [heuristiques WDG](https://www.ijcai.org/proceedings/2019/0063.pdf)

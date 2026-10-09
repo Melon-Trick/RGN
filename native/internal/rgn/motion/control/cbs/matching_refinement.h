@@ -1,6 +1,6 @@
 #pragma once
-#include <rgn/motion/control/pair_matching/monotone_retained_refinement.h>
-#include <rgn/motion/control/pair_matching/triangle_free_cycle_opportunity.h>
+#include <rgn/motion/control/cbs/pair_matching/monotone_retained_refinement.h>
+#include <rgn/motion/control/cbs/pair_matching/triangle_free_cycle_opportunity.h>
 namespace rgn::coordination_detail {
 // Central built-in composition of the optional synchronous refinement family.
 // The relative domain owns injected policies under the shared contracts; no

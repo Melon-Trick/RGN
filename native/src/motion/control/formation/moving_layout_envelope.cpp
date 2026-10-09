@@ -1,6 +1,6 @@
-#include <rgn/motion/control/moving_formation_modes.h>
-#include <rgn/motion/control/moving_formation_work.h>
-#include <rgn/motion/control/moving_layout_envelope.h>
+#include <rgn/motion/control/formation/moving/modes.h>
+#include <rgn/motion/control/formation/moving/work.h>
+#include <rgn/motion/control/formation/moving/layout_envelope.h>
 #include <rgn/planning/coordination/navigation_formation.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
 namespace rgn::moving_formation_detail {

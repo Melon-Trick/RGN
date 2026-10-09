@@ -1,8 +1,8 @@
 #pragma once
 
-#include <rgn/motion/control/cbs/route_support_normalization.h>
-#include <rgn/motion/control/reservation_cbs_relative_domain.h>
-#include <rgn/motion/control/reservation_cbs_search.h>
+#include <rgn/motion/control/cbs/routes/route_support_normalization.h>
+#include <rgn/motion/control/cbs/domains/relative.h>
+#include <rgn/motion/control/cbs/search/kernel.h>
 
 #include <array>
 #include <memory_resource>

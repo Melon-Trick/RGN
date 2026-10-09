@@ -1,10 +1,10 @@
 #pragma once
-#include <rgn/motion/control/relative_conflicts/boolean_storage.h>
-#include <rgn/motion/control/relative_conflicts/direct_slot.h>
-#include <rgn/motion/control/relative_conflicts/key_layout_contract.h>
-#include <rgn/motion/control/relative_conflicts/keys/full_width.h>
-#include <rgn/motion/control/relative_conflicts/slot_selection_contract.h>
-#include <rgn/motion/control/reservation_departure_options.h>
+#include <rgn/motion/control/cbs/relative_conflicts/boolean_storage.h>
+#include <rgn/motion/control/cbs/relative_conflicts/direct_slot.h>
+#include <rgn/motion/control/cbs/relative_conflicts/key_layout_contract.h>
+#include <rgn/motion/control/cbs/relative_conflicts/keys/full_width.h>
+#include <rgn/motion/control/cbs/relative_conflicts/slot_selection_contract.h>
+#include <rgn/motion/control/reservation/departure/options.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
 #include <rgn/planning/core/query_failure.h>
 

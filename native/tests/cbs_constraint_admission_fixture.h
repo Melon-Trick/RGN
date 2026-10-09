@@ -1,11 +1,11 @@
 #pragma once
 #include <rgn/motion/control/cbs/difference_constraint_admission.h>
-#include <rgn/motion/control/difference_bounds/bounded_int16.h>
-#include <rgn/motion/control/difference_bounds/dense.h>
-#include <rgn/motion/control/difference_bounds/zero_diagonal.h>
-#include <rgn/motion/control/reservation_delay_bands.h>
-#include <rgn/motion/control/reservation_difference_bounds_contract.h>
-#include <rgn/motion/control/reservation_difference_constraint_contract.h>
+#include <rgn/motion/control/cbs/difference_bounds/bounded_int16.h>
+#include <rgn/motion/control/cbs/difference_bounds/dense.h>
+#include <rgn/motion/control/cbs/difference_bounds/zero_diagonal.h>
+#include <rgn/motion/control/cbs/relative_bands/delay_bands.h>
+#include <rgn/motion/control/cbs/difference_bounds/bounds_contract.h>
+#include <rgn/motion/control/cbs/difference_bounds/constraint_contract.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
 #include <rgn/planning/core/query_failure.h>
 

@@ -1,5 +1,5 @@
 #pragma once
-#include <rgn/motion/control/reservation_cbs_retention_contract.h>
+#include <rgn/motion/control/cbs/search/retention/contract.h>
 
 #include <memory_resource>
 #include <vector>

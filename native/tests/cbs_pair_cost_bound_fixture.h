@@ -1,7 +1,7 @@
 #pragma once
-#include <rgn/motion/control/cbs/fixed_route_pair_cost_bound.h>
-#include <rgn/motion/control/cbs/memoized_pair_cost_bound.h>
-#include <rgn/motion/control/reservation_cbs_search.h>
+#include <rgn/motion/control/cbs/pairs/fixed_route_pair_cost_bound.h>
+#include <rgn/motion/control/cbs/pairs/memoized_pair_cost_bound.h>
+#include <rgn/motion/control/cbs/search/kernel.h>
 
 #include <array>
 #include <memory_resource>

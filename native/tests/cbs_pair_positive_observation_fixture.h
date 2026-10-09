@@ -1,7 +1,7 @@
 #pragma once
-#include <rgn/motion/control/cbs/pair_estimate_slots.h>
-#include <rgn/motion/control/reservation_pair_estimate_contract.h>
-#include <rgn/motion/control/reservation_pair_positive_observation_contract.h>
+#include <rgn/motion/control/cbs/pairs/pair_estimate_slots.h>
+#include <rgn/motion/control/cbs/pairs/estimate_contract.h>
+#include <rgn/motion/control/cbs/pairs/positive_observation_contract.h>
 
 #include <array>
 #include <cstddef>

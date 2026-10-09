@@ -1,6 +1,6 @@
 #include <rgn/framework/memory/retained_memory_budget.h>
-#include <rgn/motion/control/moving_formation_metric.h>
-#include <rgn/motion/control/moving_formation_work.h>
+#include <rgn/motion/control/formation/moving/metric.h>
+#include <rgn/motion/control/formation/moving/work.h>
 #include <rgn/motion/control/navigation_moving_formation.h>
 #include <rgn/planning/core/query_failure.h>
 #include <rgn/planning/core/query_options.h>

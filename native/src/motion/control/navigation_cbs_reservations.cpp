@@ -1,5 +1,5 @@
 #include <rgn/motion/control/cbs/arrival_objective.h>
-#include <rgn/motion/control/cbs/cached_first_contact.h>
+#include <rgn/motion/control/cbs/pairs/cached_first_contact.h>
 #include <rgn/motion/control/cbs/conflict_selection/configured.h>
 #include <rgn/motion/control/cbs/difference_bounds_layout.h>
 #include <rgn/motion/control/cbs/earliest_departure.h>
@@ -9,12 +9,12 @@
 #include <rgn/motion/control/cbs/occupancy_admission.h>
 #include <rgn/motion/control/cbs/output_admission.h>
 #include <rgn/motion/control/cbs/output_payload.h>
-#include <rgn/motion/control/cbs/pair_cache_storage.h>
-#include <rgn/motion/control/cbs/pair_contact_diagnostic.h>
-#include <rgn/motion/control/cbs/pair_contact_enrichment.h>
-#include <rgn/motion/control/cbs/pair_geometry.h>
-#include <rgn/motion/control/cbs/pair_matching.h>
-#include <rgn/motion/control/cbs/pair_witness.h>
+#include <rgn/motion/control/cbs/pairs/pair_cache_storage.h>
+#include <rgn/motion/control/cbs/pairs/pair_contact_diagnostic.h>
+#include <rgn/motion/control/cbs/pairs/pair_contact_enrichment.h>
+#include <rgn/motion/control/cbs/pairs/pair_geometry.h>
+#include <rgn/motion/control/cbs/pairs/pair_matching.h>
+#include <rgn/motion/control/cbs/pairs/pair_witness.h>
 #include <rgn/motion/control/cbs/physical_occupancy.h>
 #include <rgn/motion/control/cbs/point_admission.h>
 #include <rgn/motion/control/cbs/retained_capacity.h>
@@ -25,16 +25,16 @@
 #include <rgn/motion/control/cbs/trajectory_capture.h>
 #include <rgn/motion/control/navigation_reservation_cbs_settings.h>
 #include <rgn/motion/control/navigation_reservation_recovery.h>
-#include <rgn/motion/control/relative_conflicts/boolean_storage.h>
-#include <rgn/motion/control/relative_conflicts/direct_slot.h>
-#include <rgn/motion/control/relative_conflicts/key_layout_selection.h>
-#include <rgn/motion/control/reservation_candidate_validation.h>
-#include <rgn/motion/control/reservation_cbs_control.h>
+#include <rgn/motion/control/cbs/relative_conflicts/boolean_storage.h>
+#include <rgn/motion/control/cbs/relative_conflicts/direct_slot.h>
+#include <rgn/motion/control/cbs/relative_conflicts/key_layout_selection.h>
+#include <rgn/motion/control/reservation/candidate_validation.h>
+#include <rgn/motion/control/cbs/execution_control.h>
 #include <rgn/motion/control/cbs/search/contract.h>
-#include <rgn/motion/control/reservation_cbs_option_domain.h>
-#include <rgn/motion/control/reservation_cbs_relative_domain.h>
-#include <rgn/motion/control/reservation_cbs_scheduler.h>
-#include <rgn/motion/control/reservation_cbs_search.h>
+#include <rgn/motion/control/cbs/domains/options.h>
+#include <rgn/motion/control/cbs/domains/relative.h>
+#include <rgn/motion/control/cbs/scheduler.h>
+#include <rgn/motion/control/cbs/search/kernel.h>
 #include <rgn/planning/coordination/navigation_reservations.h>
 #include <rgn/planning/coordination/reservation_conflict_cache.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
@@ -49,9 +49,9 @@
 #include <vector>
 
 #include "rgn/motion/control/navigation_reservation_catalog.h"
-#include "rgn/motion/control/reservation_candidate_view.h"
-#include "rgn/motion/control/reservation_delay_bands.h"
-#include "rgn/motion/control/reservation_departure_options.h"
+#include "rgn/motion/control/reservation/candidate_view.h"
+#include "rgn/motion/control/cbs/relative_bands/delay_bands.h"
+#include "rgn/motion/control/reservation/departure/options.h"
 
 namespace rgn {
 NavigationReservationRecovery coordination_detail::ReservationCbsScheduler::preview(

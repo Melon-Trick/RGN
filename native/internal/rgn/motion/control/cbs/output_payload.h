@@ -1,8 +1,8 @@
 #pragma once
 
 #include <rgn/motion/control/cbs/output_admission.h>
-#include <rgn/motion/control/reservation_candidate_view.h>
-#include <rgn/motion/control/reservation_departure_options.h>
+#include <rgn/motion/control/reservation/candidate_view.h>
+#include <rgn/motion/control/reservation/departure/options.h>
 
 #include <cassert>
 #include <memory_resource>

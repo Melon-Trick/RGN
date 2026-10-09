@@ -4,7 +4,7 @@
 #include <rgn/motion/control/navigation_cbs_reservations.h>
 #include <rgn/motion/control/navigation_reservation_cbs_settings.h>
 #include <rgn/motion/control/navigation_reservation_recovery.h>
-#include <rgn/motion/control/reservation_recovery_validation.h>
+#include <rgn/motion/control/reservation/recovery_validation.h>
 #include <rgn/planning/coordination/navigation_reservations.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
 #include <rgn/planning/core/query_options.h>

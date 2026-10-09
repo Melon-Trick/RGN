@@ -1,14 +1,14 @@
 #pragma once
 #include <rgn/framework/assignment/linear_assignment_workspace.h>
-#include <rgn/motion/control/cbs/pair_estimate_slots.h>
-#include <rgn/motion/control/cbs/pair_history_storage.h>
-#include <rgn/motion/control/cbs/pair_metadata_source.h>
-#include <rgn/motion/control/cbs/retained_pair_probe_address.h>
-#include <rgn/motion/control/pair_matching/exact_dyadic_disjoint.h>
-#include <rgn/motion/control/pair_matching/monotone_retained_refinement.h>
-#include <rgn/motion/control/pair_matching/retained_identity_opportunity.h>
-#include <rgn/motion/control/reservation_matching_refinement_eligibility_contract.h>
-#include <rgn/motion/control/reservation_pair_estimate_contract.h>
+#include <rgn/motion/control/cbs/pairs/pair_estimate_slots.h>
+#include <rgn/motion/control/cbs/pairs/pair_history_storage.h>
+#include <rgn/motion/control/cbs/pairs/pair_metadata_source.h>
+#include <rgn/motion/control/cbs/pairs/retained_pair_probe_address.h>
+#include <rgn/motion/control/cbs/pair_matching/exact_dyadic_disjoint.h>
+#include <rgn/motion/control/cbs/pair_matching/monotone_retained_refinement.h>
+#include <rgn/motion/control/cbs/pair_matching/retained_identity_opportunity.h>
+#include <rgn/motion/control/cbs/pair_matching/matching_refinement_eligibility_contract.h>
+#include <rgn/motion/control/cbs/pairs/estimate_contract.h>
 
 #include <algorithm>
 #include <array>

@@ -1,7 +1,7 @@
 #include <rgn/motion/control/navigation_reserved_traffic.h>
-#include <rgn/motion/control/reservation_recovery_validation.h>
-#include <rgn/motion/control/traffic_forecast.h>
-#include <rgn/motion/control/traffic_schedule_score.h>
+#include <rgn/motion/control/reservation/recovery_validation.h>
+#include <rgn/motion/control/traffic/forecast.h>
+#include <rgn/motion/control/traffic/schedule_score.h>
 #include <rgn/planning/coordination/reservation_batch_scheduler.h>
 #include <rgn/planning/core/query_failure.h>
 #include <rgn/planning/core/query_interruption.h>

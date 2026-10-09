@@ -1,7 +1,7 @@
 #pragma once
-#include <rgn/motion/control/cbs/nearest_radial_pair_escape.h>
-#include <rgn/motion/control/cbs/radial_pair_exclusion_bound.h>
-#include <rgn/motion/control/reservation_pair_escape_contract.h>
+#include <rgn/motion/control/cbs/pairs/nearest_radial_pair_escape.h>
+#include <rgn/motion/control/cbs/pairs/radial_pair_exclusion_bound.h>
+#include <rgn/motion/control/cbs/pairs/escape_contract.h>
 #include <rgn/planning/core/query_failure.h>
 
 #include <algorithm>

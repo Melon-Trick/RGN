@@ -1,4 +1,4 @@
-#include <rgn/motion/control/driven_schedule_rollout.h>
+#include <rgn/motion/control/schedule/driven_rollout.h>
 #include <rgn/motion/control/movement_controller.h>
 #include <rgn/motion/control/navigation_driven_motion.h>
 #include <rgn/motion/control/navigation_motion_schedule.h>

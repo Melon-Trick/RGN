@@ -1,6 +1,6 @@
 #pragma once
-#include <rgn/motion/control/reservation_departure_options.h>
-#include <rgn/motion/control/reservation_relative_conflicts.h>
+#include <rgn/motion/control/reservation/departure/options.h>
+#include <rgn/motion/control/cbs/relative_conflicts/cache.h>
 #include <rgn/planning/coordination/reservation_trajectory_index.h>
 #include <rgn/planning/core/query_failure.h>
 

@@ -1,5 +1,5 @@
 #pragma once
-#include <rgn/motion/control/difference_bounds/bounded_int8.h>
+#include <rgn/motion/control/cbs/difference_bounds/bounded_int8.h>
 
 #include "cbs_constraint_admission_fixture.h"
 namespace cbs_test::byte_admission {

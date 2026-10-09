@@ -1,6 +1,6 @@
 #pragma once
 #include <rgn/framework/math/dyadic_lattice.h>
-#include <rgn/motion/control/reservation_relative_time_admission_contract.h>
+#include <rgn/motion/control/cbs/domains/time_admission_contract.h>
 
 #include <bit>
 #include <cmath>

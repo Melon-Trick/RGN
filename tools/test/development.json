@@ -171,7 +171,8 @@
         "java-api-parity",
         "java-parity-guard",
         "configuration-contract",
-        "java-import-style"
+        "java-import-style",
+        "motion-control-packages"
       ],
       "java": true,
       "python": false
@@ -244,7 +245,8 @@
         "intent-preparation",
         "prepared-avoidance-api",
         "moving-separation",
-        "java-import-style"
+        "java-import-style",
+        "motion-control-packages"
       ],
       "java": true,
       "python": false
@@ -766,7 +768,8 @@
         "cbs-physical-catalog.undulating-16",
         "cbs-trajectory-index",
         "cbs-contact-band",
-        "cbs-difference-bounds"
+        "cbs-difference-bounds",
+        "motion-control-packages"
       ],
       "java": false,
       "python": false
@@ -819,7 +822,8 @@
       "tests": [
         "editor-formation-routing",
         "editor-formations",
-        "editor-cbs-reservations"
+        "editor-cbs-reservations",
+        "motion-control-packages"
       ],
       "java": false,
       "python": false
@@ -858,7 +862,8 @@
         "cbs-bounded-optimality",
         "cbs-bounded-optimality.1.25",
         "cbs-bounded-optimality.2",
-        "editor-cbs-bounded"
+        "editor-cbs-bounded",
+        "motion-control-packages"
       ],
       "java": false,
       "python": false

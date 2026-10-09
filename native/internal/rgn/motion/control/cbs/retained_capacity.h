@@ -1,6 +1,6 @@
 #pragma once
 
-#include <rgn/motion/control/reservation_candidate_view.h>
+#include <rgn/motion/control/reservation/candidate_view.h>
 #include <rgn/planning/coordination/navigation_reservations.h>
 #include <rgn/planning/core/query_failure.h>
 

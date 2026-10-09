@@ -104,6 +104,10 @@ d'optimalité physique bornée (un, 1,25 et deux) et le consommateur Studio
 Ground/Volume aller-retour et le contrat de rang des conflits : seize tests.
 `cbs-scale` complète par Recast ;
 `coordination --publication` vérifie séparément préfixes C, layout et Java FFM.
+CBS, coordination, formations et formation-routing exécutent aussi
+`motion-control-packages` : graphe des headers privés, frontières et cinq
+injections de fautes. Les effectifs historiques ci-dessus précèdent cette garde
+supplémentaire ; elle ne constitue pas un nouveau scénario de navigation.
 Ces sélections ne qualifient pas les catalogues Studio à 24 ni tous les chemins
 géométriques.
 

@@ -1,6 +1,6 @@
 #include <rgn/engine/session/navigation_service_state.h>
 #include <rgn/engine/session/service_planning.h>
-#include <rgn/motion/control/reservation_recovery_validation.h>
+#include <rgn/motion/control/reservation/recovery_validation.h>
 
 #include <algorithm>
 #include <cstddef>
@@ -13,7 +13,7 @@
 #include "rgn/motion/control/navigation_reservation_recovery.h"
 #include "rgn/motion/control/navigation_reserved_traffic.h"
 #include "rgn/motion/control/navigation_traffic_arbitration.h"
-#include "rgn/motion/control/traffic_forecast.h"
+#include "rgn/motion/control/traffic/forecast.h"
 #include "rgn/planning/coordination/navigation_reservations.h"
 #include "rgn/planning/core/navigation_pathing_types.h"
 #include "rgn/planning/core/navigation_query_policy.h"

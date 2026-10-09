@@ -1,5 +1,5 @@
-#include <rgn/motion/control/moving_deformation_candidates.h>
-#include <rgn/motion/control/moving_formation_deformation.h>
+#include <rgn/motion/control/formation/moving/deformation_candidates.h>
+#include <rgn/motion/control/formation/moving/deformation.h>
 namespace rgn::moving_formation_detail::deformation_detail {
 DeformationSpan liftedLongitudinal(const DeformationInput& input) {
     return layered(input, longitudinalFirst, 1);

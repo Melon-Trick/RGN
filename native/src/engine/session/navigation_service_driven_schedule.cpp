@@ -1,6 +1,6 @@
 #include <rgn/engine/session/navigation_service.h>
 #include <rgn/engine/session/navigation_service_state.h>
-#include <rgn/motion/control/driven_schedule_rollout.h>
+#include <rgn/motion/control/schedule/driven_rollout.h>
 #include <rgn/motion/control/navigation_driven_motion.h>
 #include <rgn/motion/control/navigation_motion_schedule.h>
 #include <rgn/planning/core/navigation_pathing_types.h>

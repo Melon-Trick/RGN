@@ -1,7 +1,7 @@
 #include <rgn/motion/control/controller_step_transaction.h>
 #include <rgn/motion/control/movement_controller.h>
 #include <rgn/motion/control/navigation_reservation_execution.h>
-#include <rgn/motion/control/reservation_wait.h>
+#include <rgn/motion/control/reservation/wait.h>
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/planning/coordination/navigation_reservations.h>
 

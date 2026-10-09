@@ -1,7 +1,7 @@
 #include <rgn/engine/session/navigation_service_state.h>
 #include <rgn/engine/session/service_planning.h>
 #include <rgn/motion/control/navigation_driven_motion.h>
-#include <rgn/motion/control/traffic_schedule_score.h>
+#include <rgn/motion/control/traffic/schedule_score.h>
 #include <rgn/planning/coordination/traffic_query_policy.h>
 #include <rgn/planning/core/query_interruption.h>
 

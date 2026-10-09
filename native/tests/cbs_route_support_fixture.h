@@ -1,5 +1,5 @@
 #pragma once
-#include <rgn/motion/control/cbs/complete_route_support.h>
+#include <rgn/motion/control/cbs/routes/complete_route_support.h>
 
 #include <array>
 #include <cstdint>

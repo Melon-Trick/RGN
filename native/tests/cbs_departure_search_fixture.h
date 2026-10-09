@@ -1,6 +1,6 @@
 #pragma once
 
-#include <rgn/motion/control/departure/default_search.h>
+#include <rgn/motion/control/reservation/departure/default_search.h>
 
 #include <algorithm>
 #include <cmath>

@@ -1,4 +1,4 @@
-#include <rgn/motion/control/moving_formation_work.h>
+#include <rgn/motion/control/formation/moving/work.h>
 #include <rgn/planning/core/query_failure.h>
 
 #include <array>
@@ -12,7 +12,7 @@
 #include <vector>
 
 #include "rgn/framework/memory/retained_memory_budget.h"
-#include "rgn/motion/control/formation_separation_workspace.h"
+#include "rgn/motion/control/formation/separation_workspace.h"
 #include "rgn/motion/control/navigation_moving_formation.h"
 #include "rgn/navigation/foundation/navigation_types.h"
 #include "rgn/planning/core/navigation_pathing_types.h"

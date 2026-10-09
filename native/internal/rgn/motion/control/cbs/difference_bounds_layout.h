@@ -1,6 +1,6 @@
 #pragma once
-#include <rgn/motion/control/difference_bounds/bounded_int16.h>
-#include <rgn/motion/control/difference_bounds/bounded_int8.h>
+#include <rgn/motion/control/cbs/difference_bounds/bounded_int16.h>
+#include <rgn/motion/control/cbs/difference_bounds/bounded_int8.h>
 namespace rgn::coordination_detail {
 using CbsDefaultDifferenceBoundsLayout = ReservationZeroDiagonalDifferenceBoundsLayout;
 // Query-local composition only: dispatch once from the admitted cap, never

@@ -93,7 +93,7 @@ ne prétend pas déduire toute la sémantique du projet d'une recherche textuell
 | Ground/Surface/Volume, requêtes et inspection | Providers et adaptateurs séparés. Garder leurs sémantiques de domaine derrière les contrats communs. |
 | Modèles physiques | Contrat polymorphe et registre retenu déjà disponibles. Véhicule et six degrés de liberté cohabitent encore dans `navigation_motion_model.cpp` : séparation physique des unités à poursuivre, sans second registre. |
 | LPA* inverse / D* Lite | Corrigé le 1er octobre : politiques dans leurs fichiers, derrière `SearchPolicy` et un catalogue immuable. Le moteur de réparation commun reste partagé. Bellman–Ford en lots suit le même contrat de préparation. |
-| CBS | Préparation avant admission sous `ReservationCbsDomain`, collecteur/normalisation sous concepts explicites dans `cbs/complete_route_support.h` et `route_support_normalization.h` ; sélection unaire commune `route_mask_departure.h`, réduction sur preuves complètes uniquement, clés figées à l’admission. Coût scalaire composé sous `CbsPairCostBoundStrategy`, kernel radial distinct sous contrat d’exclusion, cache substituable `CbsMemoizedPairCostBound` ; choix canonique par composition, complexités 4/14/4. Sélection d’adresse agrégée sous `CbsPairSlotSelection` : politiques premier scalaire/masque complet dans leurs propres unités, composition choisissant le masque complet et hash du framework partagé ; 5 120 cas communs et quatre régressions rouge/vert. Minima ordinaire/primé, noyau, identité et slots PMR séparés sous contrats ; slots 64 octets, charges conservées. Phases de premier contact sous contrat oracle/stratégie et composition indexée, kernel géométrique partagé. Réduction des plages sous `ReservationContactRangeReduction`, policies plage entière/fenêtre commune dans `contact_ranges/`, composition canonique et kernel exact partagé ; aucune identité publique ajoutée. Descente et nouvelle paire payées ; 66 000 plages et corpus non uniformes communs. Capacité de memoization privée bornée à 2 048 slots, port de stockage/identités inchangés. Départs sous `ReservationDepartureTickSeed`/`ReservationRouteDepartureSearch`, graine et lazy route dans leurs unités `departure/`, composition canonique et parcours de catalogue distincts ; couverture des égalités flottantes, seed rapide seulement à granularité fiable, sinon scan payé depuis zéro. Aucun mode public nouveau ni moteur copié. Familles de recherche exact/boundedArrival dans leurs propres fichiers sous CbsSearchStrategy et table immuable centrale ;Open/factory/facteur possédés, géométrie/partitions/objectif/budgets communs. ABI1.122, C++/C/Java/Studio et schéma commun exposent mode/facteur ;consommateurs utilisent le catalogue de capacités. [Qualification publique](../test/benchmarks/reports/cbs-bounded-public-20261007/README.md). Moteur 11, préparation de routes 9, composition matching sans branche, premier groupe16/orchestration12, normalisation 10 ; audit global ouvert. [Coûts séparés, cinq catégories](../test/benchmarks/reports/cbs-pair-bound-contracts-20261004/README.md), [supports](../test/benchmarks/reports/cbs-route-support-20261004/README.md), [composition mémoire](../test/benchmarks/reports/cbs-memory-composition-20261003/README.md), [phases](../test/benchmarks/reports/cbs-chronological-contact-20261004/README.md), [lecture partagée](../test/benchmarks/reports/cbs-shared-probe-20261004/README.md). |
+| CBS | Préparation avant admission sous `ReservationCbsDomain`, collecteur/normalisation sous concepts explicites dans `cbs/routes/complete_route_support.h` et `route_support_normalization.h` ; sélection unaire commune `route_mask_departure.h`, réduction sur preuves complètes uniquement, clés figées à l’admission. Coût scalaire composé sous `CbsPairCostBoundStrategy`, kernel radial distinct sous contrat d’exclusion, cache substituable `CbsMemoizedPairCostBound` ; choix canonique par composition, complexités 4/14/4. Sélection d’adresse agrégée sous `CbsPairSlotSelection` : politiques premier scalaire/masque complet dans leurs propres unités, composition choisissant le masque complet et hash du framework partagé ; 5 120 cas communs et quatre régressions rouge/vert. Minima ordinaire/primé, noyau, identité et slots PMR séparés sous contrats ; slots 64 octets, charges conservées. Phases de premier contact sous contrat oracle/stratégie et composition indexée, kernel géométrique partagé. Réduction des plages sous `ReservationContactRangeReduction`, policies plage entière/fenêtre commune dans `contact_ranges/`, composition canonique et kernel exact partagé ; aucune identité publique ajoutée. Descente et nouvelle paire payées ; 66 000 plages et corpus non uniformes communs. Capacité de memoization privée bornée à 2 048 slots, port de stockage/identités inchangés. Départs sous `ReservationDepartureTickSeed`/`ReservationRouteDepartureSearch`, graine et lazy route dans leurs unités `departure/`, composition canonique et parcours de catalogue distincts ; couverture des égalités flottantes, seed rapide seulement à granularité fiable, sinon scan payé depuis zéro. Aucun mode public nouveau ni moteur copié. Familles de recherche exact/boundedArrival dans leurs propres fichiers sous CbsSearchStrategy et table immuable centrale ;Open/factory/facteur possédés, géométrie/partitions/objectif/budgets communs. ABI1.122, C++/C/Java/Studio et schéma commun exposent mode/facteur ;consommateurs utilisent le catalogue de capacités. [Qualification publique](../test/benchmarks/reports/cbs-bounded-public-20261007/README.md). Moteur 11, préparation de routes 9, composition matching sans branche, premier groupe16/orchestration12, normalisation 10 ; audit global ouvert. [Coûts séparés, cinq catégories](../test/benchmarks/reports/cbs-pair-bound-contracts-20261004/README.md), [supports](../test/benchmarks/reports/cbs-route-support-20261004/README.md), [composition mémoire](../test/benchmarks/reports/cbs-memory-composition-20261003/README.md), [phases](../test/benchmarks/reports/cbs-chronological-contact-20261004/README.md), [lecture partagée](../test/benchmarks/reports/cbs-shared-probe-20261004/README.md). |
 | Formations | Dispositions extraites dans le catalogue ci-dessus ; dimensions, quotas, corps et affectation restent partagés. L'énumération de Murty est isolée dans `formation/alternatives.cpp` et réutilise le matcher hongrois ; Engine et Studio conservent l'admission physique. |
 | Construction Ground | Le wrapper sélectionne watershed/monotone/layers ; l'implémentation des partitions reste regroupée dans le backend dérivé de Recast. Prévoir un contrat de partition séparé avant d'étendre cette famille ; préserver provenance et tests externes. |
 | Objets Studio | `scene_object.cpp` regroupe rampe, escaliers, échelle, colonne, pont et boîtes. Extraire les générateurs derrière un contrat géométrique, garder transformations et validation communes. |
@@ -185,7 +185,7 @@ rayons, oracle, annulation, budgets, C ABI, Java et consommateurs Studio.
 
 `ReservationRelativeBandCertification` emprunte le cache et l’oracle continu
 sur un domaine relatif déjà admis. La politique exacte possède son fichier
-`relative_bands/exact_contiguous.h`, la composition son alias
+`cbs/relative_bands/exact_contiguous.h`, la composition son alias
 `cbs/band_certification.h`. `ReservationDelayBands` garde allocation/cache et
 insertion après certification complète. Chaque lookup/physical query conserve
 sa charge ; les refus ne publient pas de composante partielle.
@@ -199,8 +199,8 @@ l’ancien parcours dans les seules preuves ; aucun nouveau mode public/ABI/Java
 
 `ReservationRouteMaskStorage` décrit une largeur choisie une fois à partir de
 la cardinalité maximale du catalogue validé, capturée dans la boucle existante
-de capacité retenue. `route_masks/certified_byte.h` couvre jusqu’à huit routes ;
-`route_masks/full_word.h` conserve les64 identités. Les deux utilisent le kernel
+de capacité retenue. `cbs/route_masks/certified_byte.h` couvre jusqu’à huit routes ;
+`cbs/route_masks/full_word.h` conserve les64 identités. Les deux utilisent le kernel
 `unsigned_word.h` et les mutations de valeur partagées par le domaine et la
 normalisation. Aucun calcul de recherche n’est recopié : les masques sont élargis
 en uint64 avant les algorithmes, les mutations sont des sous-ensembles admis.
@@ -217,17 +217,17 @@ nouveau mode ABI/C/Java, registre runtime ou callback retenu n’est ajouté.
 `ReservationDifferenceBoundsView` et `ReservationDifferenceBoundsLayout`
 définissent lecture/écriture/stockage empruntés et admission d’étendue.
 Dense, diagonale implicite int64 et adaptateurs int8/int16 certifiés ont chacun leur
-fichier dans `motion/control/difference_bounds/` ;
+fichier dans `motion/control/cbs/difference_bounds/` ;
 `cbs/difference_bounds_layout.h` compose le choix privé.
 La composition sélectionne une fois int8 jusqu’au cap127, int16 jusqu’à32 767,
 puis int64, d’après la plage entière admise. Les adaptateurs partagent
-`difference_bounds/bounded_word.h` ; pas de branche de largeur dans les consommateurs.
+`cbs/difference_bounds/bounded_word.h` ; pas de branche de largeur dans les consommateurs.
 L’indexation empruntée est générique et partagée. Le domaine relatif paramétré
 possède ses snapshots PMR immuables. La fermeture et la
 propagation restent dans un seul kernel : chaque contrôle et l’arithmétique
 int64 sont conservés, la diagonale vaut toujours zéro sur une matrice fermée.
 Admission des arêtes séparée sous `ReservationDifferenceConstraintAdmission` :
-stratégie pure `difference_bounds/closed_edge_admission.h`, composition
+stratégie pure `cbs/difference_bounds/closed_edge_admission.h`, composition
 `cbs/difference_constraint_admission.h`, vue immuable `Layout.readView`.
 La charge commune précède la classification ; le domaine rejette une
 contradiction avant clone PMR. La décision ne retient que des valeurs, à
@@ -242,11 +242,11 @@ comparent valeurs/ordre/refus/admission réelle à l’oracle dense indépendant
 `CbsMatchingPairOracle` fournit une borne de paire et un résultat explicite de
 normalisation ; `CbsPairMatchingPolicy` consomme ce port, le contexte partagé
 et le nœud non admis. Premier positif disjoint dans `pair_matching/`, choix
-central `cbs/pair_matching.h`, politique injectée au domaine relatif. Les
+central `cbs/pairs/pair_matching.h`, politique injectée au domaine relatif. Les
 stratégies agrègent des groupes disjoints et possèdent un scratch PMR
 local ; le port de paire garde certification physique et mutation des routes.
 Une normalisation arrête le matching et oblige la reprise avant admission.
-Le parcours partagé `coupling_bounds/first_positive_disjoint_groups.h` consomme
+Le parcours partagé `cbs/coupling_bounds/first_positive_disjoint_groups.h` consomme
 `CbsDisjointGroupSelection` et `CbsDisjointGroupObjective` ; lui-même satisfait
 `CbsDisjointGroupTraversal`. Sélection paire et somme native possèdent leurs
 propres unités ; le wrapper conserve la stratégie d’origine. Scratch PMR et

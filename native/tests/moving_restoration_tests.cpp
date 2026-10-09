@@ -1,8 +1,8 @@
 #include <rgn/framework/memory/retained_memory_budget.h>
-#include <rgn/motion/control/formation_motion_validation.h>
-#include <rgn/motion/control/moving_formation_failure.h>
-#include <rgn/motion/control/moving_formation_work.h>
-#include <rgn/motion/control/moving_progress_execution.h>
+#include <rgn/motion/control/formation/motion_validation.h>
+#include <rgn/motion/control/formation/moving/failure.h>
+#include <rgn/motion/control/formation/moving/work.h>
+#include <rgn/motion/control/formation/moving/progress_execution.h>
 #include <rgn/motion/control/navigation_moving_formation.h>
 #include <rgn/navigation/foundation/navigation_domain.h>
 #include <rgn/navigation/foundation/navigation_types.h>

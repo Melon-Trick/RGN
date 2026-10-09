@@ -1,8 +1,8 @@
 #pragma once
 #include <rgn/framework/math/exact_dyadic_sum.h>
-#include <rgn/motion/control/pair_matching/integral_clique_disjoint.h>
-#include <rgn/motion/control/reservation_pair_matching_contract.h>
-#include <rgn/motion/control/reservation_retained_matching_pair_contract.h>
+#include <rgn/motion/control/cbs/pair_matching/integral_clique_disjoint.h>
+#include <rgn/motion/control/cbs/pair_matching/matching_contract.h>
+#include <rgn/motion/control/cbs/pair_matching/retained_matching_pair_contract.h>
 
 #include <algorithm>
 #include <array>

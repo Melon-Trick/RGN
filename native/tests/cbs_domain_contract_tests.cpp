@@ -1,13 +1,13 @@
 #include <rgn/motion/control/cbs/first_conflict.h>
-#include <rgn/motion/control/cbs/pair_matching.h>
-#include <rgn/motion/control/difference_bounds/bounded_int16.h>
-#include <rgn/motion/control/difference_bounds/bounded_int8.h>
-#include <rgn/motion/control/difference_bounds/dense.h>
-#include <rgn/motion/control/difference_bounds/zero_diagonal.h>
+#include <rgn/motion/control/cbs/pairs/pair_matching.h>
+#include <rgn/motion/control/cbs/difference_bounds/bounded_int16.h>
+#include <rgn/motion/control/cbs/difference_bounds/bounded_int8.h>
+#include <rgn/motion/control/cbs/difference_bounds/dense.h>
+#include <rgn/motion/control/cbs/difference_bounds/zero_diagonal.h>
 #include <rgn/motion/control/cbs/search/contract.h>
-#include <rgn/motion/control/reservation_cbs_option_domain.h>
-#include <rgn/motion/control/reservation_cbs_relative_domain.h>
-#include <rgn/motion/control/route_masks/certified_byte.h>
+#include <rgn/motion/control/cbs/domains/options.h>
+#include <rgn/motion/control/cbs/domains/relative.h>
+#include <rgn/motion/control/cbs/route_masks/certified_byte.h>
 
 #include <array>
 #include <cmath>
@@ -90,11 +90,11 @@
 #include "cbs_triangle_free_cycle_fixture.h"
 #include "rgn/motion/control/navigation_reservation_catalog.h"
 #include "rgn/motion/control/navigation_reservation_recovery.h"
-#include "rgn/motion/control/reservation_candidate_view.h"
-#include "rgn/motion/control/reservation_cbs_search.h"
-#include "rgn/motion/control/reservation_delay_bands.h"
-#include "rgn/motion/control/reservation_forecast_identity.h"
-#include "rgn/motion/control/reservation_pair_cost_bounds.h"
+#include "rgn/motion/control/reservation/candidate_view.h"
+#include "rgn/motion/control/cbs/search/kernel.h"
+#include "rgn/motion/control/cbs/relative_bands/delay_bands.h"
+#include "rgn/motion/control/reservation/forecast_identity.h"
+#include "rgn/motion/control/cbs/pairs/cost_bounds.h"
 #include "rgn/planning/core/navigation_pathing_types.h"
 #include "rgn/planning/core/query_failure.h"
 using namespace rgn;

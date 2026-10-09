@@ -1,7 +1,7 @@
 #pragma once
 #include <rgn/motion/control/cbs/first_conflict.h>
-#include <rgn/motion/control/reservation_cbs_option_domain.h>
-#include <rgn/motion/control/reservation_cbs_search.h>
+#include <rgn/motion/control/cbs/domains/options.h>
+#include <rgn/motion/control/cbs/search/kernel.h>
 #include <rgn/planning/coordination/frontier/binary_heap_factory.h>
 
 #include <algorithm>

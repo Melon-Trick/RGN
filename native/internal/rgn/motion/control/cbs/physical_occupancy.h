@@ -1,7 +1,7 @@
 #pragma once
 
 #include <rgn/motion/control/cbs/indexed_occupant.h>
-#include <rgn/motion/control/reservation_candidate_view.h>
+#include <rgn/motion/control/reservation/candidate_view.h>
 #include <rgn/motion/control/cbs/search/contract.h>
 #include <rgn/planning/coordination/reservation_trajectory_index.h>
 

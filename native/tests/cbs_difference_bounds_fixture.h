@@ -1,6 +1,6 @@
 #pragma once
-#include <rgn/motion/control/difference_bounds/zero_diagonal.h>
-#include <rgn/motion/control/reservation_delay_bands.h>
+#include <rgn/motion/control/cbs/difference_bounds/zero_diagonal.h>
+#include <rgn/motion/control/cbs/relative_bands/delay_bands.h>
 
 #include <array>
 #include <compare>

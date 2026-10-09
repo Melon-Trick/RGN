@@ -1,9 +1,9 @@
 #pragma once
-#include <rgn/motion/control/cbs/pair_estimate_slots.h>
-#include <rgn/motion/control/cbs/pair_history_storage.h>
-#include <rgn/motion/control/cbs/pair_metadata_source.h>
-#include <rgn/motion/control/pair_matching/retained_identity_opportunity.h>
-#include <rgn/motion/control/pair_matching/triangle_free_cycle_opportunity.h>
+#include <rgn/motion/control/cbs/pairs/pair_estimate_slots.h>
+#include <rgn/motion/control/cbs/pairs/pair_history_storage.h>
+#include <rgn/motion/control/cbs/pairs/pair_metadata_source.h>
+#include <rgn/motion/control/cbs/pair_matching/retained_identity_opportunity.h>
+#include <rgn/motion/control/cbs/pair_matching/triangle_free_cycle_opportunity.h>
 
 #include <array>
 #include <cstddef>

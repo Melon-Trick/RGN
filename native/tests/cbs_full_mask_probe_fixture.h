@@ -1,9 +1,9 @@
 #pragma once
-#include <rgn/motion/control/cbs/full_mask_pair_slot.h>
-#include <rgn/motion/control/cbs/pair_estimate_slots.h>
-#include <rgn/motion/control/cbs/pair_query_identity.h>
-#include <rgn/motion/control/cbs/shared_probe_route_pair_minimum.h>
-#include <rgn/motion/control/reservation_pair_estimate_contract.h>
+#include <rgn/motion/control/cbs/pairs/full_mask_pair_slot.h>
+#include <rgn/motion/control/cbs/pairs/pair_estimate_slots.h>
+#include <rgn/motion/control/cbs/pairs/pair_query_identity.h>
+#include <rgn/motion/control/cbs/pairs/shared_probe_route_pair_minimum.h>
+#include <rgn/motion/control/cbs/pairs/estimate_contract.h>
 
 #include <array>
 #include <bit>

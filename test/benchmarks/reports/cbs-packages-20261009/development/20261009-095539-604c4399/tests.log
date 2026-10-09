@@ -1,0 +1,21 @@
+Test project C:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/Windows/editor
+    Start 388: rgn.editor-cbs-reservations
+    Start   2: rgn.motion-control-packages
+1/4 Test   #2: rgn.motion-control-packages ......   Passed    0.38 sec
+    Start 316: rgn.editor-formations
+2/4 Test #388: rgn.editor-cbs-reservations ......   Passed    4.62 sec
+    Start 323: rgn.editor-formation-routing
+3/4 Test #323: rgn.editor-formation-routing .....   Passed   39.09 sec
+4/4 Test #316: rgn.editor-formations ............   Passed  115.75 sec
+
+100% tests passed out of 4
+
+Label Time Summary:
+architecture    =   0.38 sec*proc (1 test)
+cbs             =   0.38 sec*proc (1 test)
+editor          = 159.46 sec*proc (3 tests)
+motion          =   0.38 sec*proc (1 test)
+navigation      = 159.46 sec*proc (3 tests)
+regression      = 159.46 sec*proc (3 tests)
+
+Total Test time (real) = 116.17 sec

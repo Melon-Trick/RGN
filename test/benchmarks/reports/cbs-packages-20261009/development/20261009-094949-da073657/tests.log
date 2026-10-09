@@ -1,0 +1,474 @@
+Test project C:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/Windows/editor
+      Start 236: rgn.cbs-physical-catalog.undulating-16
+      Start 235: rgn.cbs-physical-catalog.undulating-8
+ 1/20 Test #235: rgn.cbs-physical-catalog.undulating-8 ....   Passed    9.48 sec
+      Start 234: rgn.cbs-physical-catalog.undulating-4
+ 2/20 Test #234: rgn.cbs-physical-catalog.undulating-4 ....   Passed    4.52 sec
+      Start  54: rgn.cbs-domain-contracts
+ 3/20 Test  #54: rgn.cbs-domain-contracts .................   Passed    7.91 sec
+      Start 233: rgn.cbs-physical-catalog.undulating-2
+ 4/20 Test #233: rgn.cbs-physical-catalog.undulating-2 ....   Passed    1.94 sec
+      Start 232: rgn.cbs-physical-catalog.dungeon-16
+ 5/20 Test #232: rgn.cbs-physical-catalog.dungeon-16 ......   Passed    1.75 sec
+      Start 228: rgn.cbs-physical-corpus.undulating
+ 6/20 Test #228: rgn.cbs-physical-corpus.undulating .......   Passed    1.00 sec
+      Start  57: rgn.cbs-optimality-wide
+ 7/20 Test  #57: rgn.cbs-optimality-wide ..................   Passed    0.79 sec
+      Start 231: rgn.cbs-physical-catalog.dungeon-8
+ 8/20 Test #231: rgn.cbs-physical-catalog.dungeon-8 .......   Passed    0.78 sec
+      Start  48: rgn.cbs-catalog
+ 9/20 Test  #48: rgn.cbs-catalog ..........................   Passed    0.51 sec
+      Start  59: rgn.cbs-contact-band
+10/20 Test  #59: rgn.cbs-contact-band .....................   Passed    0.41 sec
+      Start 230: rgn.cbs-physical-catalog.dungeon-4
+11/20 Test #230: rgn.cbs-physical-catalog.dungeon-4 .......   Passed    0.51 sec
+      Start 227: rgn.cbs-physical-corpus.dungeon
+12/20 Test #227: rgn.cbs-physical-corpus.dungeon ..........   Passed    0.30 sec
+      Start 229: rgn.cbs-physical-catalog.dungeon-2
+13/20 Test #229: rgn.cbs-physical-catalog.dungeon-2 .......   Passed    0.31 sec
+      Start  58: rgn.cbs-trajectory-index
+14/20 Test  #58: rgn.cbs-trajectory-index .................   Passed    0.24 sec
+      Start   2: rgn.motion-control-packages
+15/20 Test   #2: rgn.motion-control-packages ..............***Failed    0.38 sec
+EEEEEEEEEE
+======================================================================
+ERROR: test_cbs_imports_consumer (__main__.MotionPackagesTest.test_cbs_imports_consumer)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\riege\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1311, in mkdir
+    os.mkdir(self, mode)
+FileNotFoundError: [WinError 3] Le chemin d’accès spécifié est introuvable: 'C:\\Users\\riege\\AppData\\Local\\Packages\\sandbox.{5ff2f9f9-99a9-4735-a10a-8ee06d74bf2e}\\AC\\Temp\\tmp25worysm\\internal\\rgn\\motion\\control\\cbs\\search'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\riege\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1311, in mkdir
+    os.mkdir(self, mode)
+FileNotFoundError: [WinError 3] Le chemin d’accès spécifié est introuvable: 'C:\\Users\\riege\\AppData\\Local\\Packages\\sandbox.{5ff2f9f9-99a9-4735-a10a-8ee06d74bf2e}\\AC\\Temp\\tmp25worysm\\internal\\rgn\\motion\\control\\cbs'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\riege\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1311, in mkdir
+    os.mkdir(self, mode)
+FileNotFoundError: [WinError 3] Le chemin d’accès spécifié est introuvable: 'C:\\Users\\riege\\AppData\\Local\\Packages\\sandbox.{5ff2f9f9-99a9-4735-a10a-8ee06d74bf2e}\\AC\\Temp\\tmp25worysm\\internal\\rgn\\motion\\control'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\riege\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1311, in mkdir
+    os.mkdir(self, mode)
+FileNotFoundError: [WinError 3] Le chemin d’accès spécifié est introuvable: 'C:\\Users\\riege\\AppData\\Local\\Packages\\sandbox.{5ff2f9f9-99a9-4735-a10a-8ee06d74bf2e}\\AC\\Temp\\tmp25worysm\\internal\\rgn\\motion'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\riege\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1311, in mkdir
+    os.mkdir(self, mode)
+FileNotFoundError: [WinError 3] Le chemin d’accès spécifié est introuvable: 'C:\\Users\\riege\\AppData\\Local\\Packages\\sandbox.{5ff2f9f9-99a9-4735-a10a-8ee06d74bf2e}\\AC\\Temp\\tmp25worysm\\internal\\rgn'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\riege\Documents\perso\MelonTrick\BeyondTheStars\tools\test\test_motion_control_packages.py", line 19, in setUp
+    self.write("cbs/search/contract.h")
+  File "C:\Users\riege\Documents\perso\MelonTrick\BeyondTheStars\tools\test\test_motion_control_packages.py", line 24, in write
+    path.parent.mkdir(parents=True, exist_ok=True)
+  File "C:\Users\riege\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1315, in mkdir
+    self.parent.mkdir(parents=True, exist_ok=True)
+  File "C:\Users\riege\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1315, in mkdir
+    self.parent.mkdir(parents=True, exist_ok=True)
+  File "C:\Users\riege\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1315, in mkdir
+    self.parent.mkdir(parents=True, exist_ok=True)
+  [Previous line repeated 2 more times]
+  File "C:\Users\riege\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1311, in mkdir
+    os.mkdir(self, mode)
+PermissionError: [WinError 5] Accès refusé: 'C:\\Users\\riege\\AppData\\Local\\Packages\\sandbox.{5ff2f9f9-99a9-4735-a10a-8ee06d74bf2e}\\AC\\Temp\\tmp25worysm\\internal'
+
+======================================================================
+ERROR: test_cbs_imports_consumer (__main__.MotionPackagesTest.test_cbs_imports_consumer)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\riege\AppData\Local\Programs\Python\Python312\Lib\shutil.py", line 637, in _rmtree_unsafe
+    os.rmdir(path)
+PermissionError: [WinError 5] Accès refusé: 'C:\\Users\\riege\\AppData\\Local\\Packages\\sandbox.{5ff2f9f9-99a9-4735-a10a-8ee06d74bf2e}\\AC\\Temp\\tmp25worysm'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\riege\AppData\Local\Programs\Python\Python312\Lib\tempfile.py", line 954, in cleanup
+    self._rmtree(self.name, ignore_errors=self._ignore_cleanup_errors)
+  File "C:\Users\riege\AppData\Local\Programs\Python\Python312\Lib\tempfile.py", line 934, in _rmtree
+    _shutil.rmtree(name, onexc=onexc)
+  File "C:\Users\riege\AppData\Local\Programs\Python\Python312\Lib\shutil.py", line 781, in rmtree
+    return _rmtree_unsafe(path, onexc)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\riege\AppData\Local\Programs\Python\Python312\Lib\shutil.py", line 639, in _rmtree_unsafe
+    onexc(os.rmdir, path, err)
+  File "C:\Users\riege\AppData\Local\Programs\Python\Python312\Lib\tempfile.py", line 906, in onexc
+    _resetperms(path)
+  File "C:\Users\riege\AppData\Local\Programs\Python\Python312\Lib\tempfile.py", line 286, in _resetperms
+    _dont_follow_symlinks(_os.chmod, path, 0o700)
+  File "C:\Users\riege\AppData\Local\Programs\Python\Python312\Lib\tempfile.py", line 277, in _dont_follow_symlinks
+    func(path, *args)
+PermissionError: [WinError 5] Accès refusé: 'C:\\Users\\riege\\AppData\\Local\\Packages\\sandbox.{5ff2f9f9-99a9-4735-a10a-8ee06d74bf2e}\\AC\\Temp\\tmp25worysm'
+
+======================================================================
+ERROR: test_domain_imports_kernel_transitively (__main__.MotionPackagesTest.test_domain_imports_kernel_transitively)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\riege\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1311, in mkdir
+    os.mkdir(self, mode)
+FileNotFoundError: [WinError 3] Le chemin d’accès spécifié est introuvable: 'C:\\Users\\riege\\AppData\\Local\\Packages\\sandbox.{5ff2f9f9-99a9-4735-a10a-8ee06d74bf2e}\\AC\\Temp\\tmpghq0u8lk\\internal\\rgn\\motion\\control\\cbs\\search'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\riege\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1311, in mkdir
+    os.mkdir(self, mode)
+FileNotFoundError: [WinError 3] Le chemin d’accès spécifié est introuvable: 'C:\\Users\\riege\\AppData\\Local\\Packages\\sandbox.{5ff2f9f9-99a9-4735-a10a-8ee06d74bf2e}\\AC\\Temp\\tmpghq0u8lk\\internal\\rgn\\motion\\control\\cbs'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\riege\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1311, in mkdir
+    os.mkdir(self, mode)
+FileNotFoundError: [WinError 3] Le chemin d’accès spécifié est introuvable: 'C:\\Users\\riege\\AppData\\Local\\Packages\\sandbox.{5ff2f9f9-99a9-4735-a10a-8ee06d74bf2e}\\AC\\Temp\\tmpghq0u8lk\\internal\\rgn\\motion\\control'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\riege\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1311, in mkdir
+    os.mkdir(self, mode)
+FileNotFoundError: [WinError 3] Le chemin d’accès spécifié est introuvable: 'C:\\Users\\riege\\AppData\\Local\\Packages\\sandbox.{5ff2f9f9-99a9-4735-a10a-8ee06d74bf2e}\\AC\\Temp\\tmpghq0u8lk\\internal\\rgn\\motion'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\riege\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1311, in mkdir
+    os.mkdir(self, mode)
+FileNotFoundError: [WinError 3] Le chemin d’accès spécifié est introuvable: 'C:\\Users\\riege\\AppData\\Local\\Packages\\sandbox.{5ff2f9f9-99a9-4735-a10a-8ee06d74bf2e}\\AC\\Temp\\tmpghq0u8lk\\internal\\rgn'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\riege\Documents\perso\MelonTrick\BeyondTheStars\tools\test\test_motion_control_packages.py", line 19, in setUp
+    self.write("cbs/search/contract.h")
+  File "C:\Users\riege\Documents\perso\MelonTrick\BeyondTheStars\tools\test\test_motion_control_packages.py", line 24, in write
+    path.parent.mkdir(parents=True, exist_ok=True)
+  File "C:\Users\riege\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1315, in mkdir
+    self.parent.mkdir(parents=True, exist_ok=True)
+  File "C:\Users\riege\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1315, in mkdir
+    self.parent.mkdir(parents=True, exist_ok=True)
+  File "C:\Users\riege\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1315, in mkdir
+    self.parent.mkdir(parents=True, exist_ok=True)
+  [Previous line repeated 2 more times]
+  File "C:\Users\riege\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1311, in mkdir
+    os.mkdir(self, mode)
+PermissionError: [WinError 5] Accès refusé: 'C:\\Users\\riege\\AppData\\Local\\Packages\\sandbox.{5ff2f9f9-99a9-4735-a10a-8ee06d74bf2e}\\AC\\Temp\\tmpghq0u8lk\\internal'
+
+======================================================================
+ERROR: test_domain_imports_kernel_transitively (__main__.MotionPackagesTest.test_domain_imports_kernel_transitively)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\riege\AppData\Local\Programs\Python\Python312\Lib\shutil.py", line 637, in _rmtree_unsafe
+    os.rmdir(path)
+PermissionError: [WinError 5] Accès refusé: 'C:\\Users\\riege\\AppData\\Local\\Packages\\sandbox.{5ff2f9f9-99a9-4735-a10a-8ee06d74bf2e}\\AC\\Temp\\tmpghq0u8lk'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\riege\AppData\Local\Programs\Python\Python312\Lib\tempfile.py", line 954, in cleanup
+    self._rmtree(self.name, ignore_errors=self._ignore_cleanup_errors)
+  File "C:\Users\riege\AppData\Local\Programs\Python\Python312\Lib\tempfile.py", line 934, in _rmtree
+    _shutil.rmtree(name, onexc=onexc)
+  File "C:\Users\riege\AppData\Local\Programs\Python\Python312\Lib\shutil.py", line 781, in rmtree
+    return _rmtree_unsafe(path, onexc)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\riege\AppData\Local\Programs\Python\Python312\Lib\shutil.py", line 639, in _rmtree_unsafe
+    onexc(os.rmdir, path, err)
+  File "C:\Users\riege\AppData\Local\Programs\Python\Python312\Lib\tempfile.py", line 906, in onexc
+    _resetperms(path)
+  File "C:\Users\riege\AppData\Local\Programs\Python\Python312\Lib\tempfile.py", line 286, in _resetperms
+    _dont_follow_symlinks(_os.chmod, path, 0o700)
+  File "C:\Users\riege\AppData\Local\Programs\Python\Python312\Lib\tempfile.py", line 277, in _dont_follow_symlinks
+    func(path, *args)
+PermissionError: [WinError 5] Accès refusé: 'C:\\Users\\riege\\AppData\\Local\\Packages\\sandbox.{5ff2f9f9-99a9-4735-a10a-8ee06d74bf2e}\\AC\\Temp\\tmpghq0u8lk'
+
+======================================================================
+ERROR: test_flat_feature (__main__.MotionPackagesTest.test_flat_feature)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\riege\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1311, in mkdir
+    os.mkdir(self, mode)
+FileNotFoundError: [WinError 3] Le chemin d’accès spécifié est introuvable: 'C:\\Users\\riege\\AppData\\Local\\Packages\\sandbox.{5ff2f9f9-99a9-4735-a10a-8ee06d74bf2e}\\AC\\Temp\\tmp470dmjeg\\internal\\rgn\\motion\\control\\cbs\\search'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\riege\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1311, in mkdir
+    os.mkdir(self, mode)
+FileNotFoundError: [WinError 3] Le chemin d’accès spécifié est introuvable: 'C:\\Users\\riege\\AppData\\Local\\Packages\\sandbox.{5ff2f9f9-99a9-4735-a10a-8ee06d74bf2e}\\AC\\Temp\\tmp470dmjeg\\internal\\rgn\\motion\\control\\cbs'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\riege\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1311, in mkdir
+    os.mkdir(self, mode)
+FileNotFoundError: [WinError 3] Le chemin d’accès spécifié est introuvable: 'C:\\Users\\riege\\AppData\\Local\\Packages\\sandbox.{5ff2f9f9-99a9-4735-a10a-8ee06d74bf2e}\\AC\\Temp\\tmp470dmjeg\\internal\\rgn\\motion\\control'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\riege\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1311, in mkdir
+    os.mkdir(self, mode)
+FileNotFoundError: [WinError 3] Le chemin d’accès spécifié est introuvable: 'C:\\Users\\riege\\AppData\\Local\\Packages\\sandbox.{5ff2f9f9-99a9-4735-a10a-8ee06d74bf2e}\\AC\\Temp\\tmp470dmjeg\\internal\\rgn\\motion'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\riege\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1311, in mkdir
+    os.mkdir(self, mode)
+FileNotFoundError: [WinError 3] Le chemin d’accès spécifié est introuvable: 'C:\\Users\\riege\\AppData\\Local\\Packages\\sandbox.{5ff2f9f9-99a9-4735-a10a-8ee06d74bf2e}\\AC\\Temp\\tmp470dmjeg\\internal\\rgn'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\riege\Documents\perso\MelonTrick\BeyondTheStars\tools\test\test_motion_control_packages.py", line 19, in setUp
+    self.write("cbs/search/contract.h")
+  File "C:\Users\riege\Documents\perso\MelonTrick\BeyondTheStars\tools\test\test_motion_control_packages.py", line 24, in write
+    path.parent.mkdir(parents=True, exist_ok=True)
+  File "C:\Users\riege\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1315, in mkdir
+    self.parent.mkdir(parents=True, exist_ok=True)
+  File "C:\Users\riege\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1315, in mkdir
+    self.parent.mkdir(parents=True, exist_ok=True)
+  File "C:\Users\riege\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1315, in mkdir
+    self.parent.mkdir(parents=True, exist_ok=True)
+  [Previous line repeated 2 more times]
+  File "C:\Users\riege\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1311, in mkdir
+    os.mkdir(self, mode)
+PermissionError: [WinError 5] Accès refusé: 'C:\\Users\\riege\\AppData\\Local\\Packages\\sandbox.{5ff2f9f9-99a9-4735-a10a-8ee06d74bf2e}\\AC\\Temp\\tmp470dmjeg\\internal'
+
+======================================================================
+ERROR: test_flat_feature (__main__.MotionPackagesTest.test_flat_feature)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\riege\AppData\Local\Programs\Python\Python312\Lib\shutil.py", line 637, in _rmtree_unsafe
+    os.rmdir(path)
+PermissionError: [WinError 5] Accès refusé: 'C:\\Users\\riege\\AppData\\Local\\Packages\\sandbox.{5ff2f9f9-99a9-4735-a10a-8ee06d74bf2e}\\AC\\Temp\\tmp470dmjeg'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\riege\AppData\Local\Programs\Python\Python312\Lib\tempfile.py", line 954, in cleanup
+    self._rmtree(self.name, ignore_errors=self._ignore_cleanup_errors)
+  File "C:\Users\riege\AppData\Local\Programs\Python\Python312\Lib\tempfile.py", line 934, in _rmtree
+    _shutil.rmtree(name, onexc=onexc)
+  File "C:\Users\riege\AppData\Local\Programs\Python\Python312\Lib\shutil.py", line 781, in rmtree
+    return _rmtree_unsafe(path, onexc)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\riege\AppData\Local\Programs\Python\Python312\Lib\shutil.py", line 639, in _rmtree_unsafe
+    onexc(os.rmdir, path, err)
+  File "C:\Users\riege\AppData\Local\Programs\Python\Python312\Lib\tempfile.py", line 906, in onexc
+    _resetperms(path)
+  File "C:\Users\riege\AppData\Local\Programs\Python\Python312\Lib\tempfile.py", line 286, in _resetperms
+    _dont_follow_symlinks(_os.chmod, path, 0o700)
+  File "C:\Users\riege\AppData\Local\Programs\Python\Python312\Lib\tempfile.py", line 277, in _dont_follow_symlinks
+    func(path, *args)
+PermissionError: [WinError 5] Accès refusé: 'C:\\Users\\riege\\AppData\\Local\\Packages\\sandbox.{5ff2f9f9-99a9-4735-a10a-8ee06d74bf2e}\\AC\\Temp\\tmp470dmjeg'
+
+======================================================================
+ERROR: test_include_cycle (__main__.MotionPackagesTest.test_include_cycle)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\riege\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1311, in mkdir
+    os.mkdir(self, mode)
+FileNotFoundError: [WinError 3] Le chemin d’accès spécifié est introuvable: 'C:\\Users\\riege\\AppData\\Local\\Packages\\sandbox.{5ff2f9f9-99a9-4735-a10a-8ee06d74bf2e}\\AC\\Temp\\tmpocw8u48p\\internal\\rgn\\motion\\control\\cbs\\search'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\riege\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1311, in mkdir
+    os.mkdir(self, mode)
+FileNotFoundError: [WinError 3] Le chemin d’accès spécifié est introuvable: 'C:\\Users\\riege\\AppData\\Local\\Packages\\sandbox.{5ff2f9f9-99a9-4735-a10a-8ee06d74bf2e}\\AC\\Temp\\tmpocw8u48p\\internal\\rgn\\motion\\control\\cbs'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\riege\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1311, in mkdir
+    os.mkdir(self, mode)
+FileNotFoundError: [WinError 3] Le chemin d’accès spécifié est introuvable: 'C:\\Users\\riege\\AppData\\Local\\Packages\\sandbox.{5ff2f9f9-99a9-4735-a10a-8ee06d74bf2e}\\AC\\Temp\\tmpocw8u48p\\internal\\rgn\\motion\\control'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\riege\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1311, in mkdir
+    os.mkdir(self, mode)
+FileNotFoundError: [WinError 3] Le chemin d’accès spécifié est introuvable: 'C:\\Users\\riege\\AppData\\Local\\Packages\\sandbox.{5ff2f9f9-99a9-4735-a10a-8ee06d74bf2e}\\AC\\Temp\\tmpocw8u48p\\internal\\rgn\\motion'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\riege\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1311, in mkdir
+    os.mkdir(self, mode)
+FileNotFoundError: [WinError 3] Le chemin d’accès spécifié est introuvable: 'C:\\Users\\riege\\AppData\\Local\\Packages\\sandbox.{5ff2f9f9-99a9-4735-a10a-8ee06d74bf2e}\\AC\\Temp\\tmpocw8u48p\\internal\\rgn'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\riege\Documents\perso\MelonTrick\BeyondTheStars\tools\test\test_motion_control_packages.py", line 19, in setUp
+    self.write("cbs/search/contract.h")
+  File "C:\Users\riege\Documents\perso\MelonTrick\BeyondTheStars\tools\test\test_motion_control_packages.py", line 24, in write
+    path.parent.mkdir(parents=True, exist_ok=True)
+  File "C:\Users\riege\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1315, in mkdir
+    self.parent.mkdir(parents=True, exist_ok=True)
+  File "C:\Users\riege\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1315, in mkdir
+    self.parent.mkdir(parents=True, exist_ok=True)
+  File "C:\Users\riege\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1315, in mkdir
+    self.parent.mkdir(parents=True, exist_ok=True)
+  [Previous line repeated 2 more times]
+  File "C:\Users\riege\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1311, in mkdir
+    os.mkdir(self, mode)
+PermissionError: [WinError 5] Accès refusé: 'C:\\Users\\riege\\AppData\\Local\\Packages\\sandbox.{5ff2f9f9-99a9-4735-a10a-8ee06d74bf2e}\\AC\\Temp\\tmpocw8u48p\\internal'
+
+======================================================================
+ERROR: test_include_cycle (__main__.MotionPackagesTest.test_include_cycle)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\riege\AppData\Local\Programs\Python\Python312\Lib\shutil.py", line 637, in _rmtree_unsafe
+    os.rmdir(path)
+PermissionError: [WinError 5] Accès refusé: 'C:\\Users\\riege\\AppData\\Local\\Packages\\sandbox.{5ff2f9f9-99a9-4735-a10a-8ee06d74bf2e}\\AC\\Temp\\tmpocw8u48p'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\riege\AppData\Local\Programs\Python\Python312\Lib\tempfile.py", line 954, in cleanup
+    self._rmtree(self.name, ignore_errors=self._ignore_cleanup_errors)
+  File "C:\Users\riege\AppData\Local\Programs\Python\Python312\Lib\tempfile.py", line 934, in _rmtree
+    _shutil.rmtree(name, onexc=onexc)
+  File "C:\Users\riege\AppData\Local\Programs\Python\Python312\Lib\shutil.py", line 781, in rmtree
+    return _rmtree_unsafe(path, onexc)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\riege\AppData\Local\Programs\Python\Python312\Lib\shutil.py", line 639, in _rmtree_unsafe
+    onexc(os.rmdir, path, err)
+  File "C:\Users\riege\AppData\Local\Programs\Python\Python312\Lib\tempfile.py", line 906, in onexc
+    _resetperms(path)
+  File "C:\Users\riege\AppData\Local\Programs\Python\Python312\Lib\tempfile.py", line 286, in _resetperms
+    _dont_follow_symlinks(_os.chmod, path, 0o700)
+  File "C:\Users\riege\AppData\Local\Programs\Python\Python312\Lib\tempfile.py", line 277, in _dont_follow_symlinks
+    func(path, *args)
+PermissionError: [WinError 5] Accès refusé: 'C:\\Users\\riege\\AppData\\Local\\Packages\\sandbox.{5ff2f9f9-99a9-4735-a10a-8ee06d74bf2e}\\AC\\Temp\\tmpocw8u48p'
+
+======================================================================
+ERROR: test_reservation_imports_cbs (__main__.MotionPackagesTest.test_reservation_imports_cbs)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\riege\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1311, in mkdir
+    os.mkdir(self, mode)
+FileNotFoundError: [WinError 3] Le chemin d’accès spécifié est introuvable: 'C:\\Users\\riege\\AppData\\Local\\Packages\\sandbox.{5ff2f9f9-99a9-4735-a10a-8ee06d74bf2e}\\AC\\Temp\\tmp0b34fl7b\\internal\\rgn\\motion\\control\\cbs\\search'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\riege\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1311, in mkdir
+    os.mkdir(self, mode)
+FileNotFoundError: [WinError 3] Le chemin d’accès spécifié est introuvable: 'C:\\Users\\riege\\AppData\\Local\\Packages\\sandbox.{5ff2f9f9-99a9-4735-a10a-8ee06d74bf2e}\\AC\\Temp\\tmp0b34fl7b\\internal\\rgn\\motion\\control\\cbs'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\riege\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1311, in mkdir
+    os.mkdir(self, mode)
+FileNotFoundError: [WinError 3] Le chemin d’accès spécifié est introuvable: 'C:\\Users\\riege\\AppData\\Local\\Packages\\sandbox.{5ff2f9f9-99a9-4735-a10a-8ee06d74bf2e}\\AC\\Temp\\tmp0b34fl7b\\internal\\rgn\\motion\\control'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\riege\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1311, in mkdir
+    os.mkdir(self, mode)
+FileNotFoundError: [WinError 3] Le chemin d’accès spécifié est introuvable: 'C:\\Users\\riege\\AppData\\Local\\Packages\\sandbox.{5ff2f9f9-99a9-4735-a10a-8ee06d74bf2e}\\AC\\Temp\\tmp0b34fl7b\\internal\\rgn\\motion'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\riege\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1311, in mkdir
+    os.mkdir(self, mode)
+FileNotFoundError: [WinError 3] Le chemin d’accès spécifié est introuvable: 'C:\\Users\\riege\\AppData\\Local\\Packages\\sandbox.{5ff2f9f9-99a9-4735-a10a-8ee06d74bf2e}\\AC\\Temp\\tmp0b34fl7b\\internal\\rgn'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\riege\Documents\perso\MelonTrick\BeyondTheStars\tools\test\test_motion_control_packages.py", line 19, in setUp
+    self.write("cbs/search/contract.h")
+  File "C:\Users\riege\Documents\perso\MelonTrick\BeyondTheStars\tools\test\test_motion_control_packages.py", line 24, in write
+    path.parent.mkdir(parents=True, exist_ok=True)
+  File "C:\Users\riege\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1315, in mkdir
+    self.parent.mkdir(parents=True, exist_ok=True)
+  File "C:\Users\riege\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1315, in mkdir
+    self.parent.mkdir(parents=True, exist_ok=True)
+  File "C:\Users\riege\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1315, in mkdir
+    self.parent.mkdir(parents=True, exist_ok=True)
+  [Previous line repeated 2 more times]
+  File "C:\Users\riege\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1311, in mkdir
+    os.mkdir(self, mode)
+PermissionError: [WinError 5] Accès refusé: 'C:\\Users\\riege\\AppData\\Local\\Packages\\sandbox.{5ff2f9f9-99a9-4735-a10a-8ee06d74bf2e}\\AC\\Temp\\tmp0b34fl7b\\internal'
+
+======================================================================
+ERROR: test_reservation_imports_cbs (__main__.MotionPackagesTest.test_reservation_imports_cbs)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\riege\AppData\Local\Programs\Python\Python312\Lib\shutil.py", line 637, in _rmtree_unsafe
+    os.rmdir(path)
+PermissionError: [WinError 5] Accès refusé: 'C:\\Users\\riege\\AppData\\Local\\Packages\\sandbox.{5ff2f9f9-99a9-4735-a10a-8ee06d74bf2e}\\AC\\Temp\\tmp0b34fl7b'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\riege\AppData\Local\Programs\Python\Python312\Lib\tempfile.py", line 954, in cleanup
+    self._rmtree(self.name, ignore_errors=self._ignore_cleanup_errors)
+  File "C:\Users\riege\AppData\Local\Programs\Python\Python312\Lib\tempfile.py", line 934, in _rmtree
+    _shutil.rmtree(name, onexc=onexc)
+  File "C:\Users\riege\AppData\Local\Programs\Python\Python312\Lib\shutil.py", line 781, in rmtree
+    return _rmtree_unsafe(path, onexc)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\riege\AppData\Local\Programs\Python\Python312\Lib\shutil.py", line 639, in _rmtree_unsafe
+    onexc(os.rmdir, path, err)
+  File "C:\Users\riege\AppData\Local\Programs\Python\Python312\Lib\tempfile.py", line 906, in onexc
+    _resetperms(path)
+  File "C:\Users\riege\AppData\Local\Programs\Python\Python312\Lib\tempfile.py", line 286, in _resetperms
+    _dont_follow_symlinks(_os.chmod, path, 0o700)
+  File "C:\Users\riege\AppData\Local\Programs\Python\Python312\Lib\tempfile.py", line 277, in _dont_follow_symlinks
+    func(path, *args)
+PermissionError: [WinError 5] Accès refusé: 'C:\\Users\\riege\\AppData\\Local\\Packages\\sandbox.{5ff2f9f9-99a9-4735-a10a-8ee06d74bf2e}\\AC\\Temp\\tmp0b34fl7b'
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.035s
+
+FAILED (errors=10)
+
+      Start  60: rgn.cbs-difference-bounds
+16/20 Test  #60: rgn.cbs-difference-bounds ................   Passed    0.20 sec
+      Start  56: rgn.cbs-optimality-catalog
+17/20 Test  #56: rgn.cbs-optimality-catalog ...............   Passed    0.13 sec
+      Start  55: rgn.cbs-optimality-fixed
+18/20 Test  #55: rgn.cbs-optimality-fixed .................   Passed    0.07 sec
+      Start  61: rgn.cbs-conflict-rank
+19/20 Test  #61: rgn.cbs-conflict-rank ....................   Passed    0.02 sec
+20/20 Test #236: rgn.cbs-physical-catalog.undulating-16 ...   Passed   43.59 sec
+
+95% tests passed, 1 tests failed out of 20
+
+Label Time Summary:
+architecture    =   0.38 sec*proc (1 test)
+cbs             =   0.38 sec*proc (1 test)
+coordination    =  74.46 sec*proc (19 tests)
+corpus          =  64.18 sec*proc (10 tests)
+motion          =   0.89 sec*proc (2 tests)
+regression      =  74.46 sec*proc (19 tests)
+scale           =  62.87 sec*proc (8 tests)
+
+Total Test time (real) =  43.61 sec
+
+The following tests FAILED:
+	  2 - rgn.motion-control-packages (Failed)              architecture cbs motion
+Errors while running CTest

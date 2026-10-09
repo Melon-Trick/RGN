@@ -1,6 +1,6 @@
 #include <rgn/motion/control/navigation_driven_motion.h>
 #include <rgn/motion/control/navigation_traffic_arbitration.h>
-#include <rgn/motion/control/traffic_schedule_score.h>
+#include <rgn/motion/control/traffic/schedule_score.h>
 #include <rgn/planning/core/query_interruption.h>
 
 #include <cmath>

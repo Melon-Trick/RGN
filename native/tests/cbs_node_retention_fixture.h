@@ -1,16 +1,16 @@
 #pragma once
 #include <rgn/motion/control/cbs/canonical_search_key.h>
 #include <rgn/motion/control/cbs/difference_bounds_layout.h>
-#include <rgn/motion/control/cbs/pair_matching.h>
+#include <rgn/motion/control/cbs/pairs/pair_matching.h>
 #include <rgn/motion/control/cbs/route_mask_storage.h>
-#include <rgn/motion/control/difference_bounds/bounded_int16.h>
-#include <rgn/motion/control/difference_bounds/bounded_int8.h>
-#include <rgn/motion/control/node_retention/canonical_key.h>
-#include <rgn/motion/control/node_retention/whole_node.h>
-#include <rgn/motion/control/reservation_cbs_relative_domain.h>
-#include <rgn/motion/control/reservation_cbs_retention_contract.h>
-#include <rgn/motion/control/reservation_cbs_search.h>
-#include <rgn/motion/control/route_masks/certified_byte.h>
+#include <rgn/motion/control/cbs/difference_bounds/bounded_int16.h>
+#include <rgn/motion/control/cbs/difference_bounds/bounded_int8.h>
+#include <rgn/motion/control/cbs/search/retention/canonical_key.h>
+#include <rgn/motion/control/cbs/search/retention/whole_node.h>
+#include <rgn/motion/control/cbs/domains/relative.h>
+#include <rgn/motion/control/cbs/search/retention/contract.h>
+#include <rgn/motion/control/cbs/search/kernel.h>
+#include <rgn/motion/control/cbs/route_masks/certified_byte.h>
 #include <rgn/planning/coordination/cbs_frontier.h>
 
 #include <algorithm>

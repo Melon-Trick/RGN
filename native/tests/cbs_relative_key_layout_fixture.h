@@ -1,6 +1,6 @@
 #pragma once
-#include <rgn/motion/control/relative_conflicts/boolean_storage.h>
-#include <rgn/motion/control/relative_conflicts/key_layout_selection.h>
+#include <rgn/motion/control/cbs/relative_conflicts/boolean_storage.h>
+#include <rgn/motion/control/cbs/relative_conflicts/key_layout_selection.h>
 #include <rgn/planning/core/query_failure.h>
 
 #include <array>

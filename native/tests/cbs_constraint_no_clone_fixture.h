@@ -1,12 +1,12 @@
 #pragma once
-#include <rgn/motion/control/difference_bounds/bounded_int16.h>
-#include <rgn/motion/control/difference_bounds/dense.h>
-#include <rgn/motion/control/difference_bounds/zero_diagonal.h>
+#include <rgn/motion/control/cbs/difference_bounds/bounded_int16.h>
+#include <rgn/motion/control/cbs/difference_bounds/dense.h>
+#include <rgn/motion/control/cbs/difference_bounds/zero_diagonal.h>
 #include <rgn/motion/control/navigation_reservation_recovery.h>
-#include <rgn/motion/control/reservation_candidate_view.h>
+#include <rgn/motion/control/reservation/candidate_view.h>
 #include <rgn/motion/control/cbs/search/contract.h>
-#include <rgn/motion/control/reservation_cbs_relative_domain.h>
-#include <rgn/motion/control/reservation_cbs_search.h>
+#include <rgn/motion/control/cbs/domains/relative.h>
+#include <rgn/motion/control/cbs/search/kernel.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
 #include <rgn/planning/core/query_failure.h>
 

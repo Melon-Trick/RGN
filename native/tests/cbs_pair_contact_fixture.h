@@ -1,11 +1,11 @@
 #pragma once
 
-#include <rgn/motion/control/cbs/cached_first_contact.h>
-#include <rgn/motion/control/cbs/pair_contact_diagnostic.h>
-#include <rgn/motion/control/cbs/pair_contact_enrichment.h>
-#include <rgn/motion/control/cbs/pair_geometry.h>
-#include <rgn/motion/control/cbs/pair_witness.h>
-#include <rgn/motion/control/reservation_relative_conflicts.h>
+#include <rgn/motion/control/cbs/pairs/cached_first_contact.h>
+#include <rgn/motion/control/cbs/pairs/pair_contact_diagnostic.h>
+#include <rgn/motion/control/cbs/pairs/pair_contact_enrichment.h>
+#include <rgn/motion/control/cbs/pairs/pair_geometry.h>
+#include <rgn/motion/control/cbs/pairs/pair_witness.h>
+#include <rgn/motion/control/cbs/relative_conflicts/cache.h>
 #include <rgn/planning/core/query_failure.h>
 
 #include <array>

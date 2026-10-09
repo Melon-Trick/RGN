@@ -1,6 +1,6 @@
-#include <rgn/motion/control/moving_deformation_candidates.h>
-#include <rgn/motion/control/moving_formation_deformation.h>
-#include <rgn/motion/control/moving_formation_work.h> // IWYU pragma: keep (Work member access)
+#include <rgn/motion/control/formation/moving/deformation_candidates.h>
+#include <rgn/motion/control/formation/moving/deformation.h>
+#include <rgn/motion/control/formation/moving/work.h> // IWYU pragma: keep (Work member access)
 
 #include <algorithm>
 #include <cmath>

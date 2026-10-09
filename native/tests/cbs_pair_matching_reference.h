@@ -1,5 +1,5 @@
 #pragma once
-#include <rgn/motion/control/reservation_pair_matching_contract.h>
+#include <rgn/motion/control/cbs/pair_matching/matching_contract.h>
 #include <rgn/planning/core/query_failure.h>
 
 #include <cmath>

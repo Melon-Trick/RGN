@@ -1,7 +1,7 @@
 #pragma once
 
 #include <rgn/motion/control/cbs/canonical_search_key.h>
-#include <rgn/motion/control/reservation_departure_options.h>
+#include <rgn/motion/control/reservation/departure/options.h>
 
 #include <array>
 #include <cassert>

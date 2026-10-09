@@ -1,6 +1,6 @@
-#include <rgn/motion/control/moving_deformation_candidates.h>
-#include <rgn/motion/control/moving_formation_deformation.h>
-#include <rgn/motion/control/moving_formation_work.h>
+#include <rgn/motion/control/formation/moving/deformation_candidates.h>
+#include <rgn/motion/control/formation/moving/deformation.h>
+#include <rgn/motion/control/formation/moving/work.h>
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
 

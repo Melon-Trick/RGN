@@ -1,4 +1,4 @@
-#include <rgn/motion/control/moving_formation_modes.h>
+#include <rgn/motion/control/formation/moving/modes.h>
 
 #include <algorithm>
 

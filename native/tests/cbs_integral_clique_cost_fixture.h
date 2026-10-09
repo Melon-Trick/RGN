@@ -1,6 +1,6 @@
 #pragma once
 #include <rgn/framework/math/exact_dyadic_sum.h>
-#include <rgn/motion/control/coupling_bounds/integral_clique_cost.h>
+#include <rgn/motion/control/cbs/coupling_bounds/integral_clique_cost.h>
 
 #include <algorithm>
 #include <array>

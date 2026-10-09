@@ -1,8 +1,8 @@
 #include <rgn/engine/session/reservation_replacement.h>
 #include <rgn/engine/session/reservation_route_occupancy.h>
 #include <rgn/framework/memory/budget_memory_resource.h>
-#include <rgn/motion/control/reservation_catalog_publication.h>
-#include <rgn/motion/control/reservation_recovery_forecast.h>
+#include <rgn/motion/control/reservation/catalog_publication.h>
+#include <rgn/motion/control/reservation/recovery_forecast.h>
 #include <rgn/planning/core/navigation_path.h>
 #include <rgn/planning/core/query_interruption.h>
 #include <rgn/planning/core/query_options.h>

@@ -1,6 +1,6 @@
 #pragma once
 #include <rgn/motion/control/cbs/difference_bounds_layout.h>
-#include <rgn/motion/control/reservation_delay_bands.h>
+#include <rgn/motion/control/cbs/relative_bands/delay_bands.h>
 
 #include <array>
 #include <type_traits>

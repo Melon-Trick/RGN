@@ -1,5 +1,5 @@
 #pragma once
-#include <rgn/motion/control/reservation_pair_retained_identity_contract.h>
+#include <rgn/motion/control/cbs/pairs/retained_identity_contract.h>
 
 #include <array>
 #include <cstddef>

@@ -1,4 +1,4 @@
-#include <rgn/motion/control/moving_formation_work.h>
+#include <rgn/motion/control/formation/moving/work.h>
 
 #include <cstddef>
 #include <span>

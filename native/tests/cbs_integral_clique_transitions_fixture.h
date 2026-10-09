@@ -1,9 +1,9 @@
 #pragma once
 #include <rgn/framework/math/exact_dyadic_sum.h>
-#include <rgn/motion/control/coupling_bounds/first_improving_integral_clique_group.h>
-#include <rgn/motion/control/reservation_disjoint_group_contract.h>
-#include <rgn/motion/control/reservation_pair_matching_contract.h>
-#include <rgn/motion/control/reservation_retained_matching_pair_contract.h>
+#include <rgn/motion/control/cbs/coupling_bounds/first_improving_integral_clique_group.h>
+#include <rgn/motion/control/cbs/coupling_bounds/disjoint_group_contract.h>
+#include <rgn/motion/control/cbs/pair_matching/matching_contract.h>
+#include <rgn/motion/control/cbs/pair_matching/retained_matching_pair_contract.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
 #include <rgn/planning/core/query_failure.h>
 

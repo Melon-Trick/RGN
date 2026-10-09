@@ -1,6 +1,6 @@
 #pragma once
-#include <rgn/motion/control/route_masks/certified_byte.h>
-#include <rgn/motion/control/route_masks/full_word.h>
+#include <rgn/motion/control/cbs/route_masks/certified_byte.h>
+#include <rgn/motion/control/cbs/route_masks/full_word.h>
 namespace rgn::coordination_detail {
 using CbsDefaultRouteMaskStorage = ReservationFullWordRouteMasks;
 // Cardinality captured once with the existing owner loop. Both policies use the

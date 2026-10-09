@@ -1,5 +1,5 @@
 #pragma once
-#include <rgn/motion/control/reservation_pair_cache_key_contract.h>
+#include <rgn/motion/control/cbs/pairs/cache_key_contract.h>
 namespace rgn::coordination_detail {
 struct CbsFullWidthPairCacheKey {
     using StoredKey = CbsPairEstimateKey;

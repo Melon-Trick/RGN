@@ -1,6 +1,6 @@
 #pragma once
 
-#include <rgn/motion/control/reservation_candidate_view.h>
+#include <rgn/motion/control/reservation/candidate_view.h>
 #include <rgn/navigation/foundation/distance.h>
 
 #include <optional>

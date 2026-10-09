@@ -1,9 +1,9 @@
 #pragma once
 #include <rgn/framework/assignment/primal_dual_assignment.h>
-#include <rgn/motion/control/cbs/pair_estimate_slots.h>
-#include <rgn/motion/control/cbs/pair_metadata_source.h>
-#include <rgn/motion/control/coupling_bounds/exact_unary_arrival_units.h>
-#include <rgn/motion/control/coupling_bounds/retained_assignment_bound.h>
+#include <rgn/motion/control/cbs/pairs/pair_estimate_slots.h>
+#include <rgn/motion/control/cbs/pairs/pair_metadata_source.h>
+#include <rgn/motion/control/cbs/coupling_bounds/exact_unary_arrival_units.h>
+#include <rgn/motion/control/cbs/coupling_bounds/retained_assignment_bound.h>
 
 #include <cstddef>
 #include <cstdint>

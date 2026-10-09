@@ -1,5 +1,5 @@
 #pragma once
-#include <rgn/motion/control/cbs/pair_cache_storage.h>
+#include <rgn/motion/control/cbs/pairs/pair_cache_storage.h>
 #include <rgn/planning/core/query_failure.h>
 
 #include <algorithm>

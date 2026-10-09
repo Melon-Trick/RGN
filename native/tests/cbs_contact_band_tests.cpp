@@ -1,5 +1,5 @@
-#include <rgn/motion/control/reservation_departure_options.h>
-#include <rgn/motion/control/reservation_relative_conflicts.h>
+#include <rgn/motion/control/reservation/departure/options.h>
+#include <rgn/motion/control/cbs/relative_conflicts/cache.h>
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/planning/coordination/navigation_reservations.h>
 #include <rgn/planning/coordination/reservation_contact_band.h>

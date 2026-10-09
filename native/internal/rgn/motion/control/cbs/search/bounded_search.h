@@ -1,6 +1,6 @@
 #pragma once
 #include <rgn/motion/control/cbs/search/bounded_factory.h>
-#include <rgn/motion/control/reservation_cbs_search.h>
+#include <rgn/motion/control/cbs/search/kernel.h>
 namespace rgn::coordination_detail {
 // On complete finite domains with admissible floors and exact goal costs, focal
 // eligibility guarantees goal cost <= factor * minimum feasible catalog objective.

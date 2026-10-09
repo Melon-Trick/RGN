@@ -1,7 +1,7 @@
 #pragma once
-#include <rgn/motion/control/cbs/pair_estimate_slots.h>
-#include <rgn/motion/control/cbs/shared_probe_route_pair_minimum.h>
-#include <rgn/motion/control/reservation_cbs_search.h>
+#include <rgn/motion/control/cbs/pairs/pair_estimate_slots.h>
+#include <rgn/motion/control/cbs/pairs/shared_probe_route_pair_minimum.h>
+#include <rgn/motion/control/cbs/search/kernel.h>
 
 #include <algorithm>
 #include <array>

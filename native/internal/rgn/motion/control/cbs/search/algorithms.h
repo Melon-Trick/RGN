@@ -6,7 +6,7 @@
 #include <rgn/motion/control/cbs/search/contract.h>
 #include <rgn/motion/control/navigation_reservation_cbs_search.h>
 #include <rgn/motion/control/navigation_reservation_cbs_settings.h>
-#include <rgn/motion/control/reservation_cbs_search.h>
+#include <rgn/motion/control/cbs/search/kernel.h>
 #include <rgn/planning/core/query_failure.h>
 
 #include <array>

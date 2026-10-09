@@ -1,6 +1,6 @@
-#include <rgn/motion/control/formation_transition.h>
-#include <rgn/motion/control/moving_formation_continuous.h>
-#include <rgn/motion/control/moving_formation_deformation.h>
+#include <rgn/motion/control/formation/transition.h>
+#include <rgn/motion/control/formation/moving/continuous.h>
+#include <rgn/motion/control/formation/moving/deformation.h>
 #include <rgn/motion/trajectory/navigation_trajectory.h>
 #include <rgn/navigation/foundation/navigation_transform.h>
 #include <rgn/navigation/foundation/navigation_types.h>

@@ -1,8 +1,8 @@
 #pragma once
 #include <rgn/framework/assignment/primal_dual_assignment.h>
 #include <rgn/framework/math/exact_dyadic_sum.h>
-#include <rgn/motion/control/coupling_bounds/exact_unary_arrival_units.h>
-#include <rgn/motion/control/coupling_bounds/integer_weight_assignment_bound.h>
+#include <rgn/motion/control/cbs/coupling_bounds/exact_unary_arrival_units.h>
+#include <rgn/motion/control/cbs/coupling_bounds/integer_weight_assignment_bound.h>
 
 #include <algorithm>
 #include <array>

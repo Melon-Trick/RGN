@@ -1,8 +1,8 @@
 #pragma once
 #include <rgn/framework/math/exact_dyadic_sum.h>
-#include <rgn/motion/control/pair_matching/exact_dyadic_disjoint.h>
-#include <rgn/motion/control/pair_matching/first_positive_disjoint.h>
-#include <rgn/motion/control/reservation_delay_bands.h>
+#include <rgn/motion/control/cbs/pair_matching/exact_dyadic_disjoint.h>
+#include <rgn/motion/control/cbs/pair_matching/first_positive_disjoint.h>
+#include <rgn/motion/control/cbs/relative_bands/delay_bands.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
 #include <rgn/planning/core/query_failure.h>
 

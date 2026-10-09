@@ -2,7 +2,7 @@
 
 #include <rgn/motion/control/cbs/first_conflict.h>
 #include <rgn/motion/control/cbs/inherited_lower_bound.h>
-#include <rgn/motion/control/reservation_cbs_search.h>
+#include <rgn/motion/control/cbs/search/kernel.h>
 
 #include <algorithm>
 #include <cmath>

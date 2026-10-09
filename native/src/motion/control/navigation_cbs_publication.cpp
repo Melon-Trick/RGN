@@ -4,11 +4,11 @@
 #include <rgn/motion/control/navigation_reservation_catalog.h>
 #include <rgn/motion/control/navigation_reservation_cbs_settings.h>
 #include <rgn/motion/control/navigation_reservation_recovery.h>
-#include <rgn/motion/control/reservation_candidate_view.h>
-#include <rgn/motion/control/reservation_catalog_publication.h>
-#include <rgn/motion/control/reservation_cbs_control.h>
-#include <rgn/motion/control/reservation_cbs_scheduler.h>
-#include <rgn/motion/control/reservation_recovery_validation.h>
+#include <rgn/motion/control/reservation/candidate_view.h>
+#include <rgn/motion/control/reservation/catalog_publication.h>
+#include <rgn/motion/control/cbs/execution_control.h>
+#include <rgn/motion/control/cbs/scheduler.h>
+#include <rgn/motion/control/reservation/recovery_validation.h>
 #include <rgn/planning/coordination/navigation_reservations.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
 #include <rgn/planning/core/query_failure.h>

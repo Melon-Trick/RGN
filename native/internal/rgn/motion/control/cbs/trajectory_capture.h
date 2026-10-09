@@ -2,7 +2,7 @@
 
 #include <rgn/motion/control/cbs/indexed_occupant.h>
 #include <rgn/motion/control/cbs/retained_capacity.h>
-#include <rgn/motion/control/reservation_candidate_view.h>
+#include <rgn/motion/control/reservation/candidate_view.h>
 #include <rgn/planning/coordination/reservation_trajectory_index.h>
 
 #include <cstddef>

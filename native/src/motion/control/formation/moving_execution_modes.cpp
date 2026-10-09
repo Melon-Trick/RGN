@@ -1,5 +1,5 @@
 #include <rgn/framework/dispatch/static_algorithm_table.h>
-#include <rgn/motion/control/moving_formation_work.h>
+#include <rgn/motion/control/formation/moving/work.h>
 
 #include <array>
 #include <utility>

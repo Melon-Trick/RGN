@@ -1,8 +1,8 @@
 // Deliberately import no algorithm: domain/strategy adapters must be able to
 // implement the shared boundary without depending on the search kernel.
 #include <rgn/motion/control/cbs/search/contract.h>
-#include <rgn/motion/control/reservation_cbs_option_domain.h>
-#include <rgn/motion/control/reservation_cbs_relative_domain.h>
+#include <rgn/motion/control/cbs/domains/options.h>
+#include <rgn/motion/control/cbs/domains/relative.h>
 
 #include <cstddef>
 #include <memory_resource>

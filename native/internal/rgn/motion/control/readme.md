@@ -1,0 +1,40 @@
+# Contrôle de mouvement privé
+
+Ces headers sont privés. Les chemins publics sous `native/include/rgn` restent
+stables. Les types conservent leurs namespaces et leur ownership ; le rangement
+ne crée ni runtime, ni allocations, ni nouvelles identités ABI.
+
+| Package | Responsabilité | Dépendances internes autorisées |
+| --- | --- | --- |
+| racine | Application de commande, transaction du contrôleur, enveloppe et intention de vitesse, position cinématique | Contrats publics et services kernel |
+| `reservation/` | Vues/certification des candidats, récupération/prévision, attente, publication | Réservations communes et contrats publics ; aucune implémentation CBS ou de consommateur |
+| `reservation/departure/` | Options, contrat et énumération canonique des départs | Réservations communes ; les stratégies injectées ne connaissent pas la recherche CBS |
+| `cbs/search/` | Contrat de recherche, moteur partagé, stratégies exacte/bornée, rétention | CBS, réservations communes, budgets/runtime et kernel partagés |
+| `cbs/domains/` | Adaptateurs du catalogue fini par options et différences relatives | Contrat partagé, services CBS et réservations ; aucune inclusion du moteur ou des stratégies de recherche |
+| `cbs/pairs/` | Contacts, certificats physiques, coûts, cache et minima par paire | Contrats/services CBS, géométrie partagée et réservations |
+| `cbs/coupling_bounds/`, `cbs/pair_matching/` | Bornes admissibles et groupes disjoints | Ports typés, kernel d'affectation/graphes/objectifs ; pas de duplication du moteur |
+| `cbs/difference_bounds/`, `cbs/relative_bands/`, `cbs/relative_conflicts/`, `cbs/route_masks/` | Représentations et certification des contraintes/domaines finis | Ports CBS, services partagés et réservations |
+| `cbs/routes/` | Support complet, normalisation et départ admissible des routes | Ports CBS, réservations ; certification avant gel de la clé |
+| `formation/`, `formation/moving/` | Admission, transitions, séparation et composition des formations mobiles | Contrats publics de mouvement, réservations et kernel partagé |
+| `traffic/` | Prévision du trafic et score de planning | Contrats publics et validation commune des réservations |
+| `schedule/` | Rollout des mouvements ordinaires/pilotés et holds communs | Contrats publics, commande du contrôleur et réservations |
+
+Le contrat [CBS partagé](cbs/search/contract.h) est utilisable sans moteur.
+Les stratégies restent dans leurs fichiers propriétaires et satisfont ce
+contrat. [Le scheduler](cbs/scheduler.h) est le port transactionnel de l'adaptateur
+physique ; la composition actuelle reste dans
+`native/src/motion/control/navigation_cbs_reservations.cpp`. Son extraction et
+la comparaison avec une référence minimale restent suivies sous PLAN-001 / ARCH-001.
+Ce rangement ne prétend pas résoudre les grands cas exacts ni retirer les
+services dont l'utilité algorithmique doit encore être mesurée.
+
+`tools/lint/check_motion_control_packages.py` vérifie le graphe privé complet :
+includes résolus, absence de cycles, réservations indépendantes de CBS,
+CBS indépendant des implémentations de formations/traffic/plannings/contrôleur,
+contrat/domaines indépendants du moteur. Ses cinq injections de fautes sont
+enregistrées dans CTest sous `rgn.motion-control-packages` et dans les scopes
+de développement CBS, coordination et formations. La garde lexicale porte sur
+ces headers privés ; elle ne remplace pas la revue des autres modules.
+
+Preuves de migration et rejeux :
+[rapport](../../../../../test/benchmarks/reports/cbs-packages-20261009/README.md).

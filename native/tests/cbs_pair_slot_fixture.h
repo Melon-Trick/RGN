@@ -1,5 +1,5 @@
 #pragma once
-#include <rgn/motion/control/cbs/pair_estimate_slots.h>
+#include <rgn/motion/control/cbs/pairs/pair_estimate_slots.h>
 
 #include <array>
 #include <bit>

@@ -1,6 +1,6 @@
 #pragma once
 #include <rgn/framework/memory/member_word_view.h>
-#include <rgn/motion/control/coupling_bounds/pair_cycle_hint.h>
+#include <rgn/motion/control/cbs/coupling_bounds/pair_cycle_hint.h>
 
 #include <array>
 #include <cstddef>

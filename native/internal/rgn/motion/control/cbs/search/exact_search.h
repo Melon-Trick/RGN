@@ -1,5 +1,5 @@
 #pragma once
-#include <rgn/motion/control/reservation_cbs_search.h>
+#include <rgn/motion/control/cbs/search/kernel.h>
 namespace rgn::coordination_detail {
 struct CbsExactSearch {
     template <class Context, class Domain, class Selector, class Retention>

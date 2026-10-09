@@ -1,7 +1,7 @@
 #include <rgn/motion/actions/navigation_action_schedule.h>
 #include <rgn/motion/actions/navigation_action_trajectory.h>
 #include <rgn/motion/control/navigation_motion_schedule.h>
-#include <rgn/motion/control/schedule_hold.h>
+#include <rgn/motion/control/schedule/hold.h>
 #include <rgn/planning/coordination/navigation_reservations.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
 

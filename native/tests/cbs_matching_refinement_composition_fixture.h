@@ -1,11 +1,11 @@
 #pragma once
 #include <rgn/framework/math/exact_dyadic_sum.h>
-#include <rgn/motion/control/cbs/pair_estimate_slots.h>
-#include <rgn/motion/control/cbs/pair_history_storage.h>
-#include <rgn/motion/control/pair_matching/integral_clique_disjoint.h>
-#include <rgn/motion/control/reservation_candidate_view.h>
-#include <rgn/motion/control/reservation_cbs_relative_domain.h>
-#include <rgn/motion/control/reservation_cbs_search.h>
+#include <rgn/motion/control/cbs/pairs/pair_estimate_slots.h>
+#include <rgn/motion/control/cbs/pairs/pair_history_storage.h>
+#include <rgn/motion/control/cbs/pair_matching/integral_clique_disjoint.h>
+#include <rgn/motion/control/reservation/candidate_view.h>
+#include <rgn/motion/control/cbs/domains/relative.h>
+#include <rgn/motion/control/cbs/search/kernel.h>
 
 #include <array>
 #include <cstddef>

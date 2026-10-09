@@ -1,7 +1,7 @@
 #pragma once
 #include <rgn/motion/control/cbs/search/contract.h>
-#include <rgn/motion/control/reservation_delay_bands.h>
-#include <rgn/motion/control/reservation_pair_cost_bound_contract.h>
+#include <rgn/motion/control/cbs/relative_bands/delay_bands.h>
+#include <rgn/motion/control/cbs/pairs/cost_bound_contract.h>
 
 #include <algorithm>
 #include <cmath>

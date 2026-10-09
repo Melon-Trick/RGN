@@ -20,6 +20,9 @@ if(PROJECT_IS_TOP_LEVEL)
 
     find_package(Python3 QUIET COMPONENTS Interpreter)
     if(Python3_Interpreter_FOUND)
+        add_test(NAME rgn.motion-control-packages
+            COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test/test_motion_control_packages.py")
+        set_tests_properties(rgn.motion-control-packages PROPERTIES LABELS "architecture;motion;cbs")
         add_test(NAME rgn.product-identity
             COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/lint/check_product_identity.py")
         set_tests_properties(rgn.product-identity PROPERTIES LABELS "architecture;packaging")

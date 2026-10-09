@@ -1,5 +1,5 @@
-#include <rgn/motion/control/moving_formation_work.h>
-#include <rgn/motion/control/moving_layout_support.h>
+#include <rgn/motion/control/formation/moving/work.h>
+#include <rgn/motion/control/formation/moving/layout_support.h>
 #include <rgn/motion/control/navigation_moving_formation.h>
 #include <rgn/navigation/foundation/navigation_transform.h>
 #include <rgn/navigation/foundation/navigation_types.h>

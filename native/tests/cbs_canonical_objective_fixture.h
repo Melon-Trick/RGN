@@ -1,8 +1,8 @@
 #pragma once
 #include <rgn/framework/math/exact_dyadic_sum.h>
-#include <rgn/motion/control/pair_matching/first_positive_disjoint.h>
-#include <rgn/motion/control/reservation_departure_options.h>
-#include <rgn/motion/control/reservation_pair_matching_contract.h>
+#include <rgn/motion/control/cbs/pair_matching/first_positive_disjoint.h>
+#include <rgn/motion/control/reservation/departure/options.h>
+#include <rgn/motion/control/cbs/pair_matching/matching_contract.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
 #include <rgn/planning/core/query_failure.h>
 

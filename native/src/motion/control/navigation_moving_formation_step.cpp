@@ -1,5 +1,5 @@
-#include <rgn/motion/control/formation_motion_validation.h>
-#include <rgn/motion/control/moving_formation_failure.h>
+#include <rgn/motion/control/formation/motion_validation.h>
+#include <rgn/motion/control/formation/moving/failure.h>
 #include <rgn/motion/control/navigation_moving_formation.h>
 #include <rgn/planning/core/query_failure.h>
 #include <rgn/planning/core/query_interruption.h>

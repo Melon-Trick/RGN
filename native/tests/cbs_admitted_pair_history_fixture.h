@@ -1,13 +1,13 @@
 #pragma once
 #include <rgn/framework/memory/member_word_view.h>
-#include <rgn/motion/control/cbs/pair_estimate_slots.h>
-#include <rgn/motion/control/cbs/pair_history_storage.h>
-#include <rgn/motion/control/cbs/pair_query_identity.h>
-#include <rgn/motion/control/coupling_bounds/admitted_pair_history_extent.h>
-#include <rgn/motion/control/coupling_bounds/fixed_pair_history_extent.h>
-#include <rgn/motion/control/coupling_bounds/retained_pair_cycle_hint.h>
-#include <rgn/motion/control/reservation_pair_estimate_contract.h>
-#include <rgn/motion/control/reservation_triangle_hint_contract.h>
+#include <rgn/motion/control/cbs/pairs/pair_estimate_slots.h>
+#include <rgn/motion/control/cbs/pairs/pair_history_storage.h>
+#include <rgn/motion/control/cbs/pairs/pair_query_identity.h>
+#include <rgn/motion/control/cbs/coupling_bounds/admitted_pair_history_extent.h>
+#include <rgn/motion/control/cbs/coupling_bounds/fixed_pair_history_extent.h>
+#include <rgn/motion/control/cbs/coupling_bounds/retained_pair_cycle_hint.h>
+#include <rgn/motion/control/cbs/pairs/estimate_contract.h>
+#include <rgn/motion/control/cbs/coupling_bounds/triangle_hint_contract.h>
 
 #include <algorithm>
 #include <array>

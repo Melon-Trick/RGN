@@ -1,7 +1,7 @@
 #include <rgn/engine/navigation_playback.h>
 #include <rgn/engine/session/navigation_service_state.h>
 #include <rgn/motion/control/command_application.h>
-#include <rgn/motion/control/schedule_hold.h>
+#include <rgn/motion/control/schedule/hold.h>
 #include <rgn/planning/core/query_interruption.h>
 
 #include <cmath>

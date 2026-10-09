@@ -1,6 +1,6 @@
 #include <rgn/engine/navigation_engine.h>
 #include <rgn/motion/control/navigation_reserved_traffic.h>
-#include <rgn/motion/control/traffic_schedule_score.h>
+#include <rgn/motion/control/traffic/schedule_score.h>
 #include <rgn/motion/trajectory/motion_plan.h>
 #include <rgn/planning/coordination/navigation_congestion.h>
 #include <rgn/world/volume/volume.h>

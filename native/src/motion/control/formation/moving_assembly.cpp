@@ -1,7 +1,7 @@
 #include <rgn/motion/agent/agent_profile.h>
-#include <rgn/motion/control/moving_formation_deformation.h>
-#include <rgn/motion/control/moving_formation_work.h>
-#include <rgn/motion/control/moving_progress_execution.h>
+#include <rgn/motion/control/formation/moving/deformation.h>
+#include <rgn/motion/control/formation/moving/work.h>
+#include <rgn/motion/control/formation/moving/progress_execution.h>
 #include <rgn/navigation/foundation/navigation_transform.h>
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/planning/core/navigation_pathing_types.h>

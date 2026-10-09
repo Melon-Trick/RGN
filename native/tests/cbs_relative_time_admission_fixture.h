@@ -1,12 +1,12 @@
 #pragma once
 #include <rgn/motion/control/cbs/arrival_objective.h>
 #include <rgn/motion/control/cbs/lattice_relative_time_admission.h>
-#include <rgn/motion/control/cbs/pair_matching.h>
+#include <rgn/motion/control/cbs/pairs/pair_matching.h>
 #include <rgn/motion/control/navigation_reservation_catalog.h>
 #include <rgn/motion/control/navigation_reservation_recovery.h>
-#include <rgn/motion/control/pair_matching/integral_clique_disjoint.h>
-#include <rgn/motion/control/reservation_candidate_view.h>
-#include <rgn/motion/control/reservation_relative_time_admission_contract.h>
+#include <rgn/motion/control/cbs/pair_matching/integral_clique_disjoint.h>
+#include <rgn/motion/control/reservation/candidate_view.h>
+#include <rgn/motion/control/cbs/domains/time_admission_contract.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
 #include <rgn/planning/core/query_failure.h>
 

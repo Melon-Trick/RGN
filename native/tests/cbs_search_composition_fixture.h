@@ -1,7 +1,7 @@
 #pragma once
 #include <rgn/motion/control/cbs/node_retention.h>
 #include <rgn/motion/control/cbs/search/exact_order.h>
-#include <rgn/motion/control/reservation_cbs_search.h>
+#include <rgn/motion/control/cbs/search/kernel.h>
 #include <rgn/planning/coordination/frontier/binary_heap.h>
 #include <rgn/planning/coordination/frontier/binary_heap_factory.h>
 #include <rgn/planning/coordination/frontier/search_factory_contract.h>

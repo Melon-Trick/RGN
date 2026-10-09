@@ -4,17 +4,17 @@
 #include <rgn/framework/memory/budget_memory_resource.h>
 #include <rgn/framework/memory/retained_memory_budget.h>
 #include <rgn/motion/control/cbs/arrival_objective.h>
-#include <rgn/motion/control/cbs/complete_pair_cost_support.h>
-#include <rgn/motion/control/cbs/disjoint_pair_support_compatibility.h>
+#include <rgn/motion/control/cbs/pairs/complete_pair_cost_support.h>
+#include <rgn/motion/control/cbs/pairs/disjoint_pair_support_compatibility.h>
 #include <rgn/motion/control/cbs/earliest_departure.h>
-#include <rgn/motion/control/cbs/pair_cost_support_contract.h>
+#include <rgn/motion/control/cbs/pairs/pair_cost_support_contract.h>
 #include <rgn/motion/control/navigation_reservation_catalog.h>
 #include <rgn/motion/control/navigation_reservation_recovery.h>
-#include <rgn/motion/control/reservation_candidate_view.h>
+#include <rgn/motion/control/reservation/candidate_view.h>
 #include <rgn/motion/control/cbs/search/contract.h>
-#include <rgn/motion/control/reservation_cbs_search.h>
-#include <rgn/motion/control/reservation_departure_options.h>
-#include <rgn/motion/control/reservation_pair_estimate_contract.h>
+#include <rgn/motion/control/cbs/search/kernel.h>
+#include <rgn/motion/control/reservation/departure/options.h>
+#include <rgn/motion/control/cbs/pairs/estimate_contract.h>
 
 #include <algorithm>
 #include <array>

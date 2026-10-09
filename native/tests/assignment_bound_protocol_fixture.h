@@ -1,14 +1,14 @@
 #pragma once
 #include <rgn/framework/assignment/primal_dual_assignment.h>
 #include <rgn/framework/math/exact_dyadic_sum.h>
-#include <rgn/motion/control/cbs/pair_estimate_slots.h>
-#include <rgn/motion/control/cbs/pair_history_storage.h>
-#include <rgn/motion/control/cbs/pair_metadata_source.h>
-#include <rgn/motion/control/cbs/retained_pair_probe_address.h>
-#include <rgn/motion/control/coupling_bounds/retained_assignment_bound.h>
-#include <rgn/motion/control/reservation_matching_objective_proof_contract.h>
-#include <rgn/motion/control/reservation_pair_estimate_contract.h>
-#include <rgn/motion/control/reservation_pair_matching_contract.h>
+#include <rgn/motion/control/cbs/pairs/pair_estimate_slots.h>
+#include <rgn/motion/control/cbs/pairs/pair_history_storage.h>
+#include <rgn/motion/control/cbs/pairs/pair_metadata_source.h>
+#include <rgn/motion/control/cbs/pairs/retained_pair_probe_address.h>
+#include <rgn/motion/control/cbs/coupling_bounds/retained_assignment_bound.h>
+#include <rgn/motion/control/cbs/pair_matching/matching_objective_proof_contract.h>
+#include <rgn/motion/control/cbs/pairs/estimate_contract.h>
+#include <rgn/motion/control/cbs/pair_matching/matching_contract.h>
 #include <rgn/planning/core/query_failure.h>
 
 #include <array>

@@ -1,8 +1,8 @@
 #pragma once
 
-#include <rgn/motion/control/reservation_candidate_view.h>
+#include <rgn/motion/control/reservation/candidate_view.h>
 #include <rgn/motion/control/cbs/search/contract.h>
-#include <rgn/motion/control/reservation_departure_search.h>
+#include <rgn/motion/control/reservation/departure/search.h>
 
 namespace rgn::coordination_detail {
 // Admit an already propagated minimum once before the shared lazy enumerator.

@@ -5,9 +5,9 @@
 #include <rgn/motion/actions/navigation_action_system.h>
 #include <rgn/motion/control/movement_controller.h>
 #include <rgn/motion/control/navigation_reservation_recovery.h>
-#include <rgn/motion/control/reservation_recovery_validation.h>
-#include <rgn/motion/control/traffic_forecast.h>
-#include <rgn/motion/control/traffic_schedule_score.h>
+#include <rgn/motion/control/reservation/recovery_validation.h>
+#include <rgn/motion/control/traffic/forecast.h>
+#include <rgn/motion/control/traffic/schedule_score.h>
 #include <rgn/motion/trajectory/motion_plan.h>
 #include <rgn/planning/coordination/navigation_reservations.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
