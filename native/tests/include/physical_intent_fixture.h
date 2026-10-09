@@ -12,6 +12,7 @@
 #include <rgn/navigation/foundation/navigation_domain.h>
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/test/motion_plan_fixture.h>
 #include <rgn/world/geometry/trajectory_constraint.h>
 
 #include <array>
@@ -33,6 +34,7 @@ inline void require(bool condition, const char* message) {
     if (!condition)
         throw std::runtime_error(message);
 }
+using test::requiredMotionPlan;
 class Support final : public TrajectoryConstraint {
 public:
     std::uint64_t revision{};

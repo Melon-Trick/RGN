@@ -11,6 +11,7 @@
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/planning/coordination/navigation_reservations.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/test/motion_plan_fixture.h>
 #include <rgn/world/geometry/triangle_soup.h>
 
 #include <array>
@@ -93,7 +94,7 @@ void execution(std::ostream* evidence) {
     require(exhausted.status == PathStatus::budgetExceeded && exhausted.points.empty(),
             "preview quota never returns a partial schedule");
     MovementController rejectedController(previewAgent.profile(), previewAgent.tracking);
-    require(rejectedController.setMotionPlan(*previewController.motionPlan()),
+    require(rejectedController.setMotionPlan(test::requiredMotionPlan(previewController)),
             "recovery keeps the retained plan");
     auto observed = initial();
     observed.position = {0, 1, 0};

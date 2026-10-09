@@ -326,6 +326,9 @@ chronologique. Les succès historiques restent dans leurs rapports versionnés.
 - [x] Réparer les masquages de callbacks du mouvement piloté, de la publication
   préparée et du playback historique : trois unités GCC13 Release refusées avant,
   acceptées après, mêmes arguments et assertions. [Preuve](test/benchmarks/reports/ffi-gcc-portability-20261009/borrowed_callbacks.md).
+- [x] Vérifier la présence des plans empruntés dans quatre fixtures historiques :
+  accès commun, objets GCC13 optimisés rouges/verts, 36 contrats natifs coordination
+  passants sans changer leurs assertions. [Preuve](test/benchmarks/reports/ffi-gcc-portability-20261009/fixture_plans.md).
 - [ ] Corriger la disponibilité de l'index Codebase Memory et qualifier ses
   relations C++ heuristiques (TOOL-001) ; ne pas en déduire l'absence de code mort
   ou de duplication. [Reproduction](debt.md#tool-001).

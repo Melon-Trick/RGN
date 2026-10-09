@@ -25,14 +25,14 @@ struct ArrivalFixture {
     MotionIntentCache cache{settings, 1.F / 60.F};
     std::array<AvoidanceMotionIntent, 2> sources{{{1, &controller, 1}, {2, &other, 1}}};
     ArrivalFixture() {
-        require(controller.setMotionPlan(*base.controller.motionPlan())
-                    && other.setMotionPlan(*base.controller.motionPlan()),
+        require(controller.setMotionPlan(requiredMotionPlan(base.controller))
+                    && other.setMotionPlan(requiredMotionPlan(base.controller)),
                 "arrival plans");
         cache.actors.reserve(2);
         for (std::size_t i = 0; i < 2; ++i) {
             auto& actor = cache.actors.emplace_back(&cache.resource);
             actor.id = i + 1;
-            actor.plan = controller.motionPlan()->sharedPath();
+            actor.plan = requiredMotionPlan(controller).sharedPath();
             actor.observation = base.runtime.agents[0];
             actor.observation.index = i;
         }
@@ -86,7 +86,7 @@ void arrivalGuards() {
             "returning arrival route");
     result = {};
     require(!f.propose(result), "region proximity cannot skip a returning route prefix");
-    require(f.controller.setMotionPlan(*f.base.controller.motionPlan(), false),
+    require(f.controller.setMotionPlan(requiredMotionPlan(f.base.controller), false),
             "intermediate span");
     require(!requiresStoppingArrival(f.sources) && !f.propose(result),
             "intermediate endpoints are not arrival regions");

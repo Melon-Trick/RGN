@@ -25,7 +25,7 @@ std::optional<float> unrelatedAdvance(std::size_t quota, bool detours) {
     auto profile = blocked.profile;
     profile.moveOnlyInFacingDirection = !detours;
     MovementController contender(profile);
-    require(contender.setMotionPlan(*blocked.controller.motionPlan()), "blocked proposal plan");
+    require(contender.setMotionPlan(requiredMotionPlan(blocked.controller)), "blocked proposal plan");
     Path path;
     path.points = {{{10, 0, 0}}, {{13, 0, 0}}};
     require(free.controller.setMotionPlan(
@@ -46,7 +46,7 @@ std::optional<float> unrelatedAdvance(std::size_t quota, bool detours) {
         actor.observation = i == 1 ? free.runtime.agents[0] : blocked.runtime.agents[0];
         actor.observation.index = i;
         if (sources[i].controller)
-            actor.plan = sources[i].controller->motionPlan()->sharedPath();
+            actor.plan = requiredMotionPlan(*sources[i].controller).sharedPath();
         else {
             actor.observation.state.position = {.40005F, 0, 0};
             actor.observation.preferred = {};
@@ -94,7 +94,7 @@ void proposalGuards() {
     auto constrained = f.profile;
     constrained.moveOnlyInFacingDirection = true;
     MovementController directional(constrained);
-    require(directional.setMotionPlan(*f.controller.motionPlan()), "directional detour guard");
+    require(directional.setMotionPlan(requiredMotionPlan(f.controller)), "directional detour guard");
     result = {};
     require(!stoppingDetourCommand(candidate, actor, directional, cache, 0, settings, result)
                 && result.forecastSteps == 0,

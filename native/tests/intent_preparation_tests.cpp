@@ -157,7 +157,7 @@ void initialObservationDoesNotAdvanceHost() {
     Fixture f;
     auto support = std::make_shared<WorkerSupport>();
     supportFixture(f, support);
-    const auto plan = *f.controller.motionPlan();
+    const auto plan = requiredMotionPlan(f.controller);
     require(f.controller.setMotionPlan(plan), "reset initial host tracking");
     f.runtime.agents[0].preferred = {};
     const auto before = f.controller.progress();
