@@ -6,8 +6,12 @@ retours24 refusés au million. Cinq probes relatifs/EES restent rejetés : le
 repli du modèle n'explique pas le refus du repère, qui n'en observe aucun ;
 retirer le matching modifie des ressources sur ordre. Aucun helper retiré
 sur ces seules ablations. [Diagnostic et gardes négatives](../test/benchmarks/reports/cbs-relative-ablations-20261009/README.md).
-La prochaine mesure concerne le travail préparé pour les nœuds EES retirés/en
-file, en conservant les anciens refus du différé.
+Le [profil actuel](../test/benchmarks/reports/cbs-ees-bound-profile-20261009/README.md)
+conserve cinq replays exactement :sur les trois refus EES, les bornes en file
+ne pèsent que0,97/2,16/1,66% du quota. Le standard EES retire223 états contre99
+pour le borné arrivant ; leurs coûts de préparation sont proches. La suite
+attribue les autres contrôles et les états sans enfant admissible, puis observe
+les scores déjà calculés, en conservant les anciens refus du différé.
 
 Les mesures de la section suivante datent du **6 octobre 2026**, sources
 consultées ce jour ; sources natives de `bdb0791c`, identiques au lot

@@ -51,7 +51,7 @@ inspectées gardent leur charge et leur annulation. Aucun pool ni queue ajouté.
 
 La suite du chantier se traite dans cet ordre :
 
-1. Attribuer le travail des bornes aux nœuds EES retirés/en file, puis
+1. Attribuer le travail hors préparation et le parcours EES/borné, puis
    caractériser le dimensionnement/admission des caches et les services utilisés.
    Réemployer les primitives communes sous contrat, garder les quotas/refus.
 2. Étendre la comparaison aux grands catalogues historiques avant sélection ou
@@ -63,6 +63,10 @@ ne débloquent pas les trois retours24 EES ; le repli du modèle n'est pas obser
 sur le retour transformé refusé. Le retrait du matching échoue à une garde de
 conservation des ressources. Les helpers restent donc composés et les anciens
 contre-exemples du différé restent exigés pour tout nouvel essai.
+Le [profil des bornes EES](../test/benchmarks/reports/cbs-ees-bound-profile-20261009/README.md)
+mesure seulement0,97/2,16/1,66% du quota sur les états en file des trois refus.
+La différence de parcours et les charges hors préparation restent à attribuer ;
+aucune nouvelle préparation différée intégrée.
 
 La frontière du problème reste explicite : `noPath` signifie épuisement du
 domaine admis, pas impossibilité dans le monde. Une interruption ou un quota
