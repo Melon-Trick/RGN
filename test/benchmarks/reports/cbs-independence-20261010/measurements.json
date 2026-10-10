@@ -1,0 +1,669 @@
+[
+  {
+    "trial": "cbs-independence",
+    "case": "catalog-24-volume-False-exact",
+    "before": {
+      "admitted_nodes": 521,
+      "arrival_seconds": 0.0,
+      "conflicts": 1629,
+      "expansions": 1000000,
+      "fine_queries": 96,
+      "preparation_bytes": 2008512,
+      "prepared_routes": 96,
+      "search_bytes": 5323400,
+      "selected_routes": [],
+      "status": 4
+    },
+    "after": {
+      "admitted_nodes": 276,
+      "arrival_seconds": 0.0,
+      "conflicts": 6469,
+      "expansions": 1000000,
+      "fine_queries": 96,
+      "preparation_bytes": 2008512,
+      "prepared_routes": 96,
+      "search_bytes": 4975648,
+      "selected_routes": [],
+      "status": 4
+    },
+    "arrived": 0
+  },
+  {
+    "trial": "cbs-independence",
+    "case": "catalog-24-volume-False-mixed-exact",
+    "before": {
+      "admitted_nodes": 602,
+      "arrival_seconds": 0.0,
+      "conflicts": 932,
+      "expansions": 1000000,
+      "fine_queries": 96,
+      "preparation_bytes": 2145520,
+      "prepared_routes": 96,
+      "search_bytes": 5868968,
+      "selected_routes": [],
+      "status": 4
+    },
+    "after": {
+      "admitted_nodes": 940,
+      "arrival_seconds": 0.0,
+      "conflicts": 4228,
+      "expansions": 1000000,
+      "fine_queries": 96,
+      "preparation_bytes": 2145520,
+      "prepared_routes": 96,
+      "search_bytes": 5567481,
+      "selected_routes": [],
+      "status": 4
+    },
+    "arrived": 0
+  },
+  {
+    "trial": "cbs-independence",
+    "case": "catalog-24-volume-False-order-exact",
+    "before": {
+      "admitted_nodes": 524,
+      "arrival_seconds": 0.0,
+      "conflicts": 1645,
+      "expansions": 1000000,
+      "fine_queries": 96,
+      "preparation_bytes": 2008512,
+      "prepared_routes": 96,
+      "search_bytes": 5326964,
+      "selected_routes": [],
+      "status": 4
+    },
+    "after": {
+      "admitted_nodes": 276,
+      "arrival_seconds": 0.0,
+      "conflicts": 6451,
+      "expansions": 1000000,
+      "fine_queries": 96,
+      "preparation_bytes": 2008512,
+      "prepared_routes": 96,
+      "search_bytes": 4972192,
+      "selected_routes": [],
+      "status": 4
+    },
+    "arrived": 0
+  },
+  {
+    "trial": "cbs-independence",
+    "case": "catalog-24-volume-False-transform-exact",
+    "before": {
+      "admitted_nodes": 539,
+      "arrival_seconds": 0.0,
+      "conflicts": 1617,
+      "expansions": 1000000,
+      "fine_queries": 96,
+      "preparation_bytes": 1986080,
+      "prepared_routes": 94,
+      "search_bytes": 5257836,
+      "selected_routes": [],
+      "status": 4
+    },
+    "after": {
+      "admitted_nodes": 252,
+      "arrival_seconds": 0.0,
+      "conflicts": 6731,
+      "expansions": 1000000,
+      "fine_queries": 96,
+      "preparation_bytes": 1986080,
+      "prepared_routes": 94,
+      "search_bytes": 4891160,
+      "selected_routes": [],
+      "status": 4
+    },
+    "arrived": 0
+  },
+  {
+    "trial": "cbs-independence",
+    "case": "catalog-24-volume-True-exact",
+    "before": {
+      "admitted_nodes": 416,
+      "arrival_seconds": 0.0,
+      "conflicts": 1514,
+      "expansions": 1000000,
+      "fine_queries": 96,
+      "preparation_bytes": 2100480,
+      "prepared_routes": 96,
+      "search_bytes": 5281836,
+      "selected_routes": [],
+      "status": 4
+    },
+    "after": {
+      "admitted_nodes": 191,
+      "arrival_seconds": 0.0,
+      "conflicts": 7959,
+      "expansions": 1000000,
+      "fine_queries": 96,
+      "preparation_bytes": 2100480,
+      "prepared_routes": 96,
+      "search_bytes": 4968198,
+      "selected_routes": [],
+      "status": 4
+    },
+    "arrived": 0
+  },
+  {
+    "trial": "cbs-independence",
+    "case": "catalog-24-volume-True-mixed-exact",
+    "before": {
+      "admitted_nodes": 427,
+      "arrival_seconds": 0.0,
+      "conflicts": 533,
+      "expansions": 1000000,
+      "fine_queries": 96,
+      "preparation_bytes": 2222304,
+      "prepared_routes": 96,
+      "search_bytes": 5769124,
+      "selected_routes": [],
+      "status": 4
+    },
+    "after": {
+      "admitted_nodes": 816,
+      "arrival_seconds": 0.0,
+      "conflicts": 7375,
+      "expansions": 1000000,
+      "fine_queries": 96,
+      "preparation_bytes": 2222304,
+      "prepared_routes": 96,
+      "search_bytes": 5533285,
+      "selected_routes": [],
+      "status": 4
+    },
+    "arrived": 0
+  },
+  {
+    "trial": "cbs-independence",
+    "case": "catalog-24-volume-True-order-exact",
+    "before": {
+      "admitted_nodes": 399,
+      "arrival_seconds": 0.0,
+      "conflicts": 1538,
+      "expansions": 1000000,
+      "fine_queries": 96,
+      "preparation_bytes": 2099328,
+      "prepared_routes": 96,
+      "search_bytes": 5280364,
+      "selected_routes": [],
+      "status": 4
+    },
+    "after": {
+      "admitted_nodes": 221,
+      "arrival_seconds": 0.0,
+      "conflicts": 7990,
+      "expansions": 1000000,
+      "fine_queries": 96,
+      "preparation_bytes": 2099328,
+      "prepared_routes": 96,
+      "search_bytes": 4977216,
+      "selected_routes": [],
+      "status": 4
+    },
+    "arrived": 0
+  },
+  {
+    "trial": "cbs-independence",
+    "case": "catalog-24-volume-True-transform-exact",
+    "before": {
+      "admitted_nodes": 411,
+      "arrival_seconds": 0.0,
+      "conflicts": 1533,
+      "expansions": 1000000,
+      "fine_queries": 96,
+      "preparation_bytes": 2100096,
+      "prepared_routes": 96,
+      "search_bytes": 5284388,
+      "selected_routes": [],
+      "status": 4
+    },
+    "after": {
+      "admitted_nodes": 218,
+      "arrival_seconds": 0.0,
+      "conflicts": 8037,
+      "expansions": 1000000,
+      "fine_queries": 96,
+      "preparation_bytes": 2100096,
+      "prepared_routes": 96,
+      "search_bytes": 4974916,
+      "selected_routes": [],
+      "status": 4
+    },
+    "arrived": 0
+  },
+  {
+    "trial": "cbs-independent-minima",
+    "case": "catalog-24-volume-False-exact",
+    "before": {
+      "admitted_nodes": 521,
+      "arrival_seconds": 0.0,
+      "conflicts": 1629,
+      "expansions": 1000000,
+      "fine_queries": 96,
+      "preparation_bytes": 2008512,
+      "prepared_routes": 96,
+      "search_bytes": 5323400,
+      "selected_routes": [],
+      "status": 4
+    },
+    "after": {
+      "admitted_nodes": 222,
+      "arrival_seconds": 0.0,
+      "conflicts": 11984,
+      "expansions": 1000000,
+      "fine_queries": 96,
+      "preparation_bytes": 2008512,
+      "prepared_routes": 96,
+      "search_bytes": 4945432,
+      "selected_routes": [],
+      "status": 4
+    },
+    "arrived": 0
+  },
+  {
+    "trial": "cbs-independent-minima",
+    "case": "catalog-24-volume-False-mixed-exact",
+    "before": {
+      "admitted_nodes": 602,
+      "arrival_seconds": 0.0,
+      "conflicts": 932,
+      "expansions": 1000000,
+      "fine_queries": 96,
+      "preparation_bytes": 2145520,
+      "prepared_routes": 96,
+      "search_bytes": 5868968,
+      "selected_routes": [],
+      "status": 4
+    },
+    "after": {
+      "admitted_nodes": 499,
+      "arrival_seconds": 0.0,
+      "conflicts": 9111,
+      "expansions": 1000000,
+      "fine_queries": 96,
+      "preparation_bytes": 2145520,
+      "prepared_routes": 96,
+      "search_bytes": 5489788,
+      "selected_routes": [],
+      "status": 4
+    },
+    "arrived": 0
+  },
+  {
+    "trial": "cbs-independent-minima",
+    "case": "catalog-24-volume-False-order-exact",
+    "before": {
+      "admitted_nodes": 524,
+      "arrival_seconds": 0.0,
+      "conflicts": 1645,
+      "expansions": 1000000,
+      "fine_queries": 96,
+      "preparation_bytes": 2008512,
+      "prepared_routes": 96,
+      "search_bytes": 5326964,
+      "selected_routes": [],
+      "status": 4
+    },
+    "after": {
+      "admitted_nodes": 222,
+      "arrival_seconds": 0.0,
+      "conflicts": 11883,
+      "expansions": 1000000,
+      "fine_queries": 96,
+      "preparation_bytes": 2008512,
+      "prepared_routes": 96,
+      "search_bytes": 4943978,
+      "selected_routes": [],
+      "status": 4
+    },
+    "arrived": 0
+  },
+  {
+    "trial": "cbs-independent-minima",
+    "case": "catalog-24-volume-False-transform-exact",
+    "before": {
+      "admitted_nodes": 539,
+      "arrival_seconds": 0.0,
+      "conflicts": 1617,
+      "expansions": 1000000,
+      "fine_queries": 96,
+      "preparation_bytes": 1986080,
+      "prepared_routes": 94,
+      "search_bytes": 5257836,
+      "selected_routes": [],
+      "status": 4
+    },
+    "after": {
+      "admitted_nodes": 205,
+      "arrival_seconds": 0.0,
+      "conflicts": 13175,
+      "expansions": 1000000,
+      "fine_queries": 96,
+      "preparation_bytes": 1986080,
+      "prepared_routes": 94,
+      "search_bytes": 4863952,
+      "selected_routes": [],
+      "status": 4
+    },
+    "arrived": 0
+  },
+  {
+    "trial": "cbs-independent-minima",
+    "case": "catalog-24-volume-True-exact",
+    "before": {
+      "admitted_nodes": 416,
+      "arrival_seconds": 0.0,
+      "conflicts": 1514,
+      "expansions": 1000000,
+      "fine_queries": 96,
+      "preparation_bytes": 2100480,
+      "prepared_routes": 96,
+      "search_bytes": 5281836,
+      "selected_routes": [],
+      "status": 4
+    },
+    "after": {
+      "admitted_nodes": 221,
+      "arrival_seconds": 0.0,
+      "conflicts": 12321,
+      "expansions": 1000000,
+      "fine_queries": 96,
+      "preparation_bytes": 2100480,
+      "prepared_routes": 96,
+      "search_bytes": 4966312,
+      "selected_routes": [],
+      "status": 4
+    },
+    "arrived": 0
+  },
+  {
+    "trial": "cbs-independent-minima",
+    "case": "catalog-24-volume-True-mixed-exact",
+    "before": {
+      "admitted_nodes": 427,
+      "arrival_seconds": 0.0,
+      "conflicts": 533,
+      "expansions": 1000000,
+      "fine_queries": 96,
+      "preparation_bytes": 2222304,
+      "prepared_routes": 96,
+      "search_bytes": 5769124,
+      "selected_routes": [],
+      "status": 4
+    },
+    "after": {
+      "admitted_nodes": 390,
+      "arrival_seconds": 0.0,
+      "conflicts": 7013,
+      "expansions": 1000000,
+      "fine_queries": 96,
+      "preparation_bytes": 2222304,
+      "prepared_routes": 96,
+      "search_bytes": 5510710,
+      "selected_routes": [],
+      "status": 4
+    },
+    "arrived": 0
+  },
+  {
+    "trial": "cbs-independent-minima",
+    "case": "catalog-24-volume-True-order-exact",
+    "before": {
+      "admitted_nodes": 399,
+      "arrival_seconds": 0.0,
+      "conflicts": 1538,
+      "expansions": 1000000,
+      "fine_queries": 96,
+      "preparation_bytes": 2099328,
+      "prepared_routes": 96,
+      "search_bytes": 5280364,
+      "selected_routes": [],
+      "status": 4
+    },
+    "after": {
+      "admitted_nodes": 215,
+      "arrival_seconds": 0.0,
+      "conflicts": 12403,
+      "expansions": 1000000,
+      "fine_queries": 96,
+      "preparation_bytes": 2099328,
+      "prepared_routes": 96,
+      "search_bytes": 4965928,
+      "selected_routes": [],
+      "status": 4
+    },
+    "arrived": 0
+  },
+  {
+    "trial": "cbs-independent-minima",
+    "case": "catalog-24-volume-True-transform-exact",
+    "before": {
+      "admitted_nodes": 411,
+      "arrival_seconds": 0.0,
+      "conflicts": 1533,
+      "expansions": 1000000,
+      "fine_queries": 96,
+      "preparation_bytes": 2100096,
+      "prepared_routes": 96,
+      "search_bytes": 5284388,
+      "selected_routes": [],
+      "status": 4
+    },
+    "after": {
+      "admitted_nodes": 216,
+      "arrival_seconds": 0.0,
+      "conflicts": 12059,
+      "expansions": 1000000,
+      "fine_queries": 96,
+      "preparation_bytes": 2100096,
+      "prepared_routes": 96,
+      "search_bytes": 4964776,
+      "selected_routes": [],
+      "status": 4
+    },
+    "arrived": 0
+  },
+  {
+    "trial": "cbs-independent-window",
+    "case": "catalog-24-volume-False-exact",
+    "before": {
+      "admitted_nodes": 521,
+      "arrival_seconds": 0.0,
+      "conflicts": 1629,
+      "expansions": 1000000,
+      "fine_queries": 96,
+      "preparation_bytes": 2008512,
+      "prepared_routes": 96,
+      "search_bytes": 5323400,
+      "selected_routes": [],
+      "status": 4
+    },
+    "after": {
+      "admitted_nodes": 487,
+      "arrival_seconds": 0.0,
+      "conflicts": 4552,
+      "expansions": 1000000,
+      "fine_queries": 96,
+      "preparation_bytes": 2008512,
+      "prepared_routes": 96,
+      "search_bytes": 4976224,
+      "selected_routes": [],
+      "status": 4
+    },
+    "arrived": 0
+  },
+  {
+    "trial": "cbs-independent-preference",
+    "case": "catalog-24-volume-False-exact",
+    "before": {
+      "admitted_nodes": 521,
+      "arrival_seconds": 0.0,
+      "conflicts": 1629,
+      "expansions": 1000000,
+      "fine_queries": 96,
+      "preparation_bytes": 2008512,
+      "prepared_routes": 96,
+      "search_bytes": 5323400,
+      "selected_routes": [],
+      "status": 4
+    },
+    "after": {
+      "admitted_nodes": 684,
+      "arrival_seconds": 0.0,
+      "conflicts": 4203,
+      "expansions": 1000000,
+      "fine_queries": 96,
+      "preparation_bytes": 2008512,
+      "prepared_routes": 96,
+      "search_bytes": 5000560,
+      "selected_routes": [],
+      "status": 4
+    },
+    "arrived": 0
+  },
+  {
+    "trial": "cbs-independent-foresight",
+    "case": "catalog-24-volume-False-exact",
+    "before": {
+      "admitted_nodes": 521,
+      "arrival_seconds": 0.0,
+      "conflicts": 1629,
+      "expansions": 1000000,
+      "fine_queries": 96,
+      "preparation_bytes": 2008512,
+      "prepared_routes": 96,
+      "search_bytes": 5323400,
+      "selected_routes": [],
+      "status": 4
+    },
+    "after": {
+      "admitted_nodes": 686,
+      "arrival_seconds": 0.0,
+      "conflicts": 4215,
+      "expansions": 1000000,
+      "fine_queries": 96,
+      "preparation_bytes": 2008512,
+      "prepared_routes": 96,
+      "search_bytes": 5001972,
+      "selected_routes": [],
+      "status": 4
+    },
+    "arrived": 0
+  },
+  {
+    "trial": "cbs-independent-participants",
+    "case": "catalog-24-volume-False-exact",
+    "before": {
+      "admitted_nodes": 521,
+      "arrival_seconds": 0.0,
+      "conflicts": 1629,
+      "expansions": 1000000,
+      "fine_queries": 96,
+      "preparation_bytes": 2008512,
+      "prepared_routes": 96,
+      "search_bytes": 5323400,
+      "selected_routes": [],
+      "status": 4
+    },
+    "after": {
+      "admitted_nodes": 843,
+      "arrival_seconds": 0.0,
+      "conflicts": 4427,
+      "expansions": 1000000,
+      "fine_queries": 96,
+      "preparation_bytes": 2008512,
+      "prepared_routes": 96,
+      "search_bytes": 5056516,
+      "selected_routes": [],
+      "status": 4
+    },
+    "arrived": 0
+  },
+  {
+    "trial": "cbs-independent-options",
+    "case": "catalog-24-volume-False-exact",
+    "before": {
+      "admitted_nodes": 521,
+      "arrival_seconds": 0.0,
+      "conflicts": 1629,
+      "expansions": 1000000,
+      "fine_queries": 96,
+      "preparation_bytes": 2008512,
+      "prepared_routes": 96,
+      "search_bytes": 5323400,
+      "selected_routes": [],
+      "status": 4
+    },
+    "after": {
+      "admitted_nodes": 1940,
+      "arrival_seconds": 0.0,
+      "conflicts": 163286,
+      "expansions": 1000000,
+      "fine_queries": 96,
+      "preparation_bytes": 2008512,
+      "prepared_routes": 96,
+      "search_bytes": 4974748,
+      "selected_routes": [],
+      "status": 4
+    },
+    "arrived": 0
+  },
+  {
+    "trial": "cbs-independent-root",
+    "case": "catalog-24-volume-False-exact",
+    "before": {
+      "admitted_nodes": 521,
+      "arrival_seconds": 0.0,
+      "conflicts": 1629,
+      "expansions": 1000000,
+      "fine_queries": 96,
+      "preparation_bytes": 2008512,
+      "prepared_routes": 96,
+      "search_bytes": 5323400,
+      "selected_routes": [],
+      "status": 4
+    },
+    "after": {
+      "admitted_nodes": 834,
+      "arrival_seconds": 0.0,
+      "conflicts": 4395,
+      "expansions": 1000000,
+      "fine_queries": 96,
+      "preparation_bytes": 2008512,
+      "prepared_routes": 96,
+      "search_bytes": 5052236,
+      "selected_routes": [],
+      "status": 4
+    },
+    "arrived": 0
+  },
+  {
+    "trial": "cbs-independent-pair-cache",
+    "case": "catalog-24-volume-False-exact",
+    "before": {
+      "admitted_nodes": 521,
+      "arrival_seconds": 0.0,
+      "conflicts": 1629,
+      "expansions": 1000000,
+      "fine_queries": 96,
+      "preparation_bytes": 2008512,
+      "prepared_routes": 96,
+      "search_bytes": 5323400,
+      "selected_routes": [],
+      "status": 4
+    },
+    "after": {
+      "admitted_nodes": 898,
+      "arrival_seconds": 0.0,
+      "conflicts": 4287,
+      "expansions": 1000000,
+      "fine_queries": 96,
+      "preparation_bytes": 2008512,
+      "prepared_routes": 96,
+      "search_bytes": 5106800,
+      "selected_routes": [],
+      "status": 4
+    },
+    "arrived": 0
+  }
+]

@@ -1,0 +1,78 @@
+{
+  "passed": true,
+  "base_sha256": "4e09f9c34868385efc79b33956f444be70556b1ddeea321cee4ecc4cba9a8c13",
+  "trials": [
+    {
+      "trial": "cbs-independence",
+      "members": 384,
+      "changed": [
+        "navigation_cbs_reservations.cpp.obj"
+      ],
+      "unchanged": 383
+    },
+    {
+      "trial": "cbs-independent-minima",
+      "members": 384,
+      "changed": [
+        "navigation_cbs_reservations.cpp.obj"
+      ],
+      "unchanged": 383
+    },
+    {
+      "trial": "cbs-independent-window",
+      "members": 384,
+      "changed": [
+        "navigation_cbs_reservations.cpp.obj"
+      ],
+      "unchanged": 383
+    },
+    {
+      "trial": "cbs-independent-preference",
+      "members": 384,
+      "changed": [
+        "navigation_cbs_reservations.cpp.obj"
+      ],
+      "unchanged": 383
+    },
+    {
+      "trial": "cbs-independent-foresight",
+      "members": 384,
+      "changed": [
+        "navigation_cbs_reservations.cpp.obj"
+      ],
+      "unchanged": 383
+    },
+    {
+      "trial": "cbs-independent-participants",
+      "members": 384,
+      "changed": [
+        "navigation_cbs_reservations.cpp.obj"
+      ],
+      "unchanged": 383
+    },
+    {
+      "trial": "cbs-independent-options",
+      "members": 384,
+      "changed": [
+        "navigation_cbs_reservations.cpp.obj"
+      ],
+      "unchanged": 383
+    },
+    {
+      "trial": "cbs-independent-root",
+      "members": 384,
+      "changed": [
+        "navigation_cbs_reservations.cpp.obj"
+      ],
+      "unchanged": 383
+    },
+    {
+      "trial": "cbs-independent-pair-cache",
+      "members": 384,
+      "changed": [
+        "navigation_cbs_reservations.cpp.obj"
+      ],
+      "unchanged": 383
+    }
+  ]
+}

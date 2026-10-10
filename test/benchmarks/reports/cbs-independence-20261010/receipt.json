@@ -1,0 +1,43 @@
+{
+  "production_reference": "fbf12659",
+  "physical_reference": "frozen accepted incremental-constraint archive; dated eight outputs reused",
+  "main_archive_sha256": "2b03378f317e244472eb8c6c0133261d1c102960c505d84ad89ba369aa8c2812",
+  "base_archive_sha256": "4e09f9c34868385efc79b33956f444be70556b1ddeea321cee4ecc4cba9a8c13",
+  "mode": "exact",
+  "platform": "Windows x86_64 GCC13 Release CPU",
+  "caps": {
+    "work": 1000000,
+    "nodes": 4096,
+    "bytes": 67108864,
+    "steps": 1800,
+    "timeout_seconds": 120
+  },
+  "full_campaigns": 2,
+  "physical_reports": 23,
+  "solved": 0,
+  "production_activation": false,
+  "historical_private_root_contracts": [
+    {
+      "target": "rgn.cbs-catalog",
+      "exit_code": 1,
+      "sha256": "e89e7aba92a25d0155e8b1bb9d9533f25c700870f310c9fd8ab2c64f4861eaa0"
+    },
+    {
+      "target": "rgn.cbs-reservations",
+      "exit_code": 0,
+      "sha256": "241b177f234eadbf41b10a7dd2dae80846445fb484016d84b61ed153daf1d066"
+    },
+    {
+      "target": "rgn.cbs-domain-composition",
+      "exit_code": 0,
+      "sha256": "1d3d5bad70924c03ecb93915b0a2ab3062c3c98d189ede0424d4bd54cbb25b57"
+    }
+  ],
+  "root_node_quota_qualification": false,
+  "strict_cognitive_review_qualification": false,
+  "fresh_java_recast_desktop_timing_qualification": false,
+  "zip_sha256": {
+    "evidence.zip": "0a5fe708d41e70bed61ce567bcdfffca6a728f854ba2402e37db67a814a591a3",
+    "producers.zip": "81a75b62bb8998bd33109919ff7aa686093e94a174e22c2f6d1d6ef9d05558ca"
+  }
+}
