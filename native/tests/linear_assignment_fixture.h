@@ -246,6 +246,7 @@ inline void extremes() {
                                       std::numeric_limits<double>::max()};
     compare(large, admittedExtent(2, 2), 10000, false);
 }
+template <class Assignment = PrimalDualAssignment>
 inline void pmr() {
     using Allocator = std::pmr::polymorphic_allocator<std::byte>;
     std::size_t successfulBytes = 0;
@@ -261,7 +262,7 @@ inline void pmr() {
             const auto before = ledger.used();
             const auto matrix = costs(3, 5, 7, 0, 0);
             Domain domain{matrix, 5, 10000, 0, {}};
-            require(PrimalDualAssignment{}(domain, storage) == Status::complete,
+            require(Assignment{}(domain, storage) == Status::complete,
                     "PMR assignment complete");
             require(ledger.used() == before && peak == before, "kernel has no extra allocation");
             successfulBytes = before;

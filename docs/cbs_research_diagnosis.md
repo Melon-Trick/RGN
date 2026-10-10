@@ -6,20 +6,7 @@ borné restent disponibles, identité2 refusée sans fallback (ABI1.124).
 [Retrait et validation](../test/benchmarks/reports/cbs-ees-removal-20261009/README.md).
 Les profils EES, ablations et trois refus restent des preuves historiques,
 pas des capacités actuelles. Aucun prototype rejeté n’est activé.
-Les minima sont désormais séparés du raffinement dans six configurations
-exact/borné, avec rapports complets conservés hors durées : trois bornés
-arrivent, trois exacts reproduisent le quota. Sur les standards, le scalaire
-consomme 35,8–57,8 % du travail ; le retour mixte exact dépense 35,1 % dans
-le raffinement. L'essai de borne partielle reste privé : oracle 8 736 et
-corpus 3 456 conservés, aucun gain de travail/mémoire sur les six grands cas.
-[Cinq catégories et matrice actuelle](../test/benchmarks/reports/cbs-pair-minima-20261010/README.md).
-Suite : isoler collecte/affectation dans le raffinement et attribuer les
-tentatives scalaires aux identités froides/partielles, puis comparer une
-reprise certifiée sans capacité supplémentaire. Les
-[28 contre-exemples](../test/benchmarks/reports/cbs-cache-effects-20261009/README.md)
-montrent que réduire les consultations peut déplacer le coût et perdre
-des hits utiles ; conserver leurs contrôles individuels. Les enrichissements
-sans sonde accessible restent corrigés dans le kernel commun.
+CBS actuel au 10 octobre, ABI1.124 : exact et boundedArrival seuls, EES retiré. Le raffinement injecte une préférence de colonne libre sous contrat dans le kernel Hungarian commun ; formations et traces historiques restent ascendantes. Cinq catégories : oracles 3 072 matrices / 5 120 graphes, 576 raffinements, 3 456 compositions et quinze champs identiques, interruption/PMR, strict et ASan/UBSan ; consommateurs C++/C/Java, Studio et Recast édité rejoués. Les dix grands bornés passent, 216 arrivées, 36 rapports référence/candidat retenus. Les huit grands exacts restent au million, zéro arrivée ; le pic PMR du front augmente légèrement. Benchmark modifié et contrôles passent ; 19 autres payloads identiques conservent leurs preuves datées, dont le refus streaming. Sélection par coût retenu et sonde de contact restent privées, aucun grand exact résolu. [Correctif, cinq catégories et limites](../test/benchmarks/reports/cbs-free-column-20261010/README.md). Prochaine action : classifier les délais relatifs dans la géométrie commune sans répétition inutile, sous contrats et caps inchangés ; le profil froid du retour standard attribue 376 383 contrôles à la géométrie et 110 756 à son enrichissement. ARCH-001 / PLAN-001 : constrainedPairBounds préexistant à 22 reste à séparer. Aucun ticket clos ni qualification globale, mémoire processus ou progrès universel.
 
 Les mesures de la section suivante datent du **6 octobre 2026**, sources
 consultées ce jour ; sources natives de `bdb0791c`, identiques au lot

@@ -10,7 +10,11 @@
 
 #include <algorithm>
 namespace rgn::coordination_detail {
+// Own the selected assignment policy; graph proof and workspace are borrowed
+// synchronously. Composition may substitute ties without changing collection.
+template <class Assignment = framework_detail::PrimalDualAssignment>
 struct CbsMonotoneRetainedRefinement {
+    [[no_unique_address]] Assignment assignment{};
     template <class Matching, class Context, class Node, class Owner, class Query, class Retained>
     CbsPairMatchingResult operator()(const Matching& matching,
                                      bool opportunity,
@@ -28,7 +32,6 @@ struct CbsMonotoneRetainedRefinement {
             return original;
         else {
             const CbsPairMetadataSource source(owner);
-            const framework_detail::PrimalDualAssignment assignment;
             const CbsRetainedAssignmentBound bound(matching.completeObjectiveProof(), assignment);
             static_assert(CbsRetainedGraphBound<decltype(bound),
                                                 Context,

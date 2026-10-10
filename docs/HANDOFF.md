@@ -9,17 +9,7 @@ Studio GCC13 Release : adaptateur CBS sous `panels`, ancien header de `view`
 et ancien source retirés ; garde inchangée. Desktop compilé, Studio22/22,
 injections24/24 et CBS22/22 ; aucun nouveau contrôle interactif/macOS.
 [Frontière et refus initial](../test/benchmarks/reports/studio-cbs-panel-boundary-20261009/README.md).
-CBS actuel : exact et borné uniquement (ABI1.124), EES retiré. Le support local
-des voisins du noyau de recherche corrige le timeout historique Volume :
-149,45 s sous 240 ; 36 rapports/108 arrivées et 360 champs de catalogue identiques.
-C++/C 11, Java FFM, CBS/Recast 22, routage édité 5 et Studio 2/8 passent.
-Benchmarks 20/21 ; streaming refusé sur code exécutable identique, preuve conservée.
-Attribution actuelle : six configurations exact/borné, trois bornés arrivés,
-trois exacts au quota ; minima scalaires et raffinement séparés, rapports
-conservés. La borne partielle privée n'économise ni travail ni mémoire.
-Huit grands exacts historiquement au quota restent ouverts. Suite : collecte
-du graphe retenu/affectation, puis reprises scalaires certifiées.
-[Périmètre courant](../test/benchmarks/reports/cbs-pair-minima-20261010/README.md).
+CBS actuel au 10 octobre, ABI1.124 : exact et boundedArrival seuls, EES retiré. Le raffinement injecte une préférence de colonne libre sous contrat dans le kernel Hungarian commun ; formations et traces historiques restent ascendantes. Cinq catégories : oracles 3 072 matrices / 5 120 graphes, 576 raffinements, 3 456 compositions et quinze champs identiques, interruption/PMR, strict et ASan/UBSan ; consommateurs C++/C/Java, Studio et Recast édité rejoués. Les dix grands bornés passent, 216 arrivées, 36 rapports référence/candidat retenus. Les huit grands exacts restent au million, zéro arrivée ; le pic PMR du front augmente légèrement. Benchmark modifié et contrôles passent ; 19 autres payloads identiques conservent leurs preuves datées, dont le refus streaming. Sélection par coût retenu et sonde de contact restent privées, aucun grand exact résolu. [Correctif, cinq catégories et limites](../test/benchmarks/reports/cbs-free-column-20261010/README.md). Prochaine action : classifier les délais relatifs dans la géométrie commune sans répétition inutile, sous contrats et caps inchangés ; le profil froid du retour standard attribue 376 383 contrôles à la géométrie et 110 756 à son enrichissement. ARCH-001 / PLAN-001 : constrainedPairBounds préexistant à 22 reste à séparer. Aucun ticket clos ni qualification globale, mémoire processus ou progrès universel.
 La projection continue commune corrige les deux arrivées Recast à 1 800 pas
 et l'escalier transformé : quatre replays originaux et neuf variantes passent.
 Le rejeu historique sur b89937cf passe le build complet et **400/400 CTest Linux

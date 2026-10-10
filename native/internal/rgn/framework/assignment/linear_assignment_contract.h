@@ -22,7 +22,7 @@ concept LinearAssignmentDomain = requires(Domain& domain, std::size_t row, std::
 
 /// Solve once using fresh zero-initialized storage of the admitted extent.
 /// On complete, owner[j] is a one-based row or zero, with every row appearing
-/// exactly once in columns1..m. Equal-cost ties scan ascending columns. Floating
+/// exactly once in columns1..m. Equal-cost ties follow the selected policy. Floating
 /// arithmetic may affect optimality outside the caller's numerical contract;
 /// consumers needing a certificate must independently verify original costs.
 /// No allocation/callback retention, world semantics, objective or ABI here.

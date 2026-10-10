@@ -6,6 +6,7 @@
 #include <rgn/motion/control/cbs/pairs/retained_pair_probe_address.h>
 #include <rgn/motion/control/cbs/pair_matching/exact_dyadic_disjoint.h>
 #include <rgn/motion/control/cbs/pair_matching/monotone_retained_refinement.h>
+#include <rgn/motion/control/cbs/matching_refinement.h>
 #include <rgn/motion/control/cbs/pair_matching/retained_identity_opportunity.h>
 #include <rgn/motion/control/cbs/pair_matching/matching_refinement_eligibility_contract.h>
 #include <rgn/motion/control/cbs/pairs/estimate_contract.h>
@@ -143,7 +144,7 @@ inline std::size_t scratchFootprint() {
     require(memory.liveBytes() == 0, "independent scratch control retained bytes");
     return memory.peak;
 }
-template <class Slots>
+template <class Slots, class Refinement = CbsMonotoneRetainedRefinement<>>
 void compare(const std::array<std::size_t, 4>& order, int exponent) {
     const auto quantum = std::ldexp(1., exponent);
     const auto proof = rgn::framework_detail::ExactDyadicSumCertificate::admit(
@@ -184,7 +185,7 @@ void compare(const std::array<std::size_t, 4>& order, int exponent) {
             return CbsMatchingPairCertificate{value->cost, false};
         };
         const CbsPairMatchingResult original{baseline.lower, false};
-        const CbsMonotoneRetainedRefinement refine;
+        const Refinement refine;
         auto result = refine(CbsIntegralCliqueDisjointMatching(*proof),
                              true,
                              original,
@@ -228,17 +229,22 @@ void compare(const std::array<std::size_t, 4>& order, int exponent) {
 inline void verify() {
     opportunity<CbsPairEstimateSlots>();
     opportunity<CbsPackedActorPairEstimateSlots>();
-    std::size_t cases{};
+    std::size_t cases{}, freeColumnCases{};
     for (int exponent : {-1074, -1022, -17, 0, 40, 900}) {
         std::array<std::size_t, 4> order{{0, 1, 2, 3}};
         do {
             compare<CbsPairEstimateSlots>(order, exponent);
             compare<CbsPackedActorPairEstimateSlots>(order, exponent);
             cases += 2;
+            compare<CbsPairEstimateSlots, CbsDefaultMatchingRefinement>(order, exponent);
+            compare<CbsPackedActorPairEstimateSlots, CbsDefaultMatchingRefinement>(order, exponent);
+            freeColumnCases += 2;
         } while (std::next_permutation(order.begin(), order.end()));
     }
     require(cases == 288, "monotone refinement coverage changed");
+    require(freeColumnCases == 288, "composed free-column refinement coverage changed");
     std::cout << "assignment_bound_refinement_cases=" << cases
+              << " free_column_cases=" << freeColumnCases
               << " layouts=2 opportunity_readonly=passed unsupported_and_declined=passed pools=1\n";
 }
 } // namespace cbs_test::assignment_bound_refinement

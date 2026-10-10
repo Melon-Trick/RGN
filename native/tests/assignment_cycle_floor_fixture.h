@@ -76,6 +76,7 @@ allPermutations(std::size_t count, std::span<const std::uint64_t> weights, std::
     } while (std::next_permutation(successor.begin(), successor.end()));
     return maximum;
 }
+template <class Assignment = PrimalDualAssignment>
 inline void
 solve(std::size_t count, std::span<const std::uint64_t> weights, std::uint64_t maximum) {
     const auto optimum = cover(count, weights, maximum);
@@ -84,7 +85,7 @@ solve(std::size_t count, std::span<const std::uint64_t> weights, std::uint64_t m
     require(bool(extent), "finite assignment extent");
     LinearAssignmentWorkspace storage(*extent);
     Domain domain{weights, count, maximum};
-    require(PrimalDualAssignment{}(domain, storage) == LinearAssignmentStatus::complete,
+    require(Assignment{}(domain, storage) == LinearAssignmentStatus::complete,
             "shared assignment refused finite weights");
     const auto next = [&](std::size_t a) noexcept { return storage.owner[a + 1] - 1; };
     const auto weight = [&](std::size_t a, std::size_t b) noexcept {
@@ -97,6 +98,7 @@ solve(std::size_t count, std::span<const std::uint64_t> weights, std::uint64_t m
     require(sum == expected && floor && *floor <= optimum && domain.checks > 0 && domain.reads > 0,
             "shared assignment/original integer certificate mismatch");
 }
+template <class Assignment = PrimalDualAssignment>
 inline std::size_t finite(std::size_t count, std::uint64_t maximum) {
     std::uint64_t extent = 1;
     for (std::size_t a = 0; a < count; ++a)
@@ -110,7 +112,7 @@ inline std::size_t finite(std::size_t count, std::uint64_t maximum) {
                 weights[a * count + b] = weights[b * count + a] = rest % (maximum + 1);
                 rest /= maximum + 1;
             }
-        solve(count, weights, maximum);
+        solve<Assignment>(count, weights, maximum);
     }
     return static_cast<std::size_t>(extent);
 }

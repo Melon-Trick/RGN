@@ -207,16 +207,19 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   raffinement relatif sous exact/borné : six configurations, rapports conservés,
   cinq catégories ; essai de borne partielle gardé privé sans gain de travail.
   [Attribution actuelle](test/benchmarks/reports/cbs-pair-minima-20261010/README.md).
+- [x] Séparer l'observation collecte/affectation et froid/partiel ; injecter le
+  départage libre dans le raffinement, kernel unique et traces des formations
+  conservées. [Cinq catégories et limites](test/benchmarks/reports/cbs-free-column-20261010/README.md).
 - [ ] Consolider l'admission et le dimensionnement des caches et les helpers
-  cohérents ; séparer collecte/affectation du raffinement, puis attribuer les
-  reprises scalaires et comparer leur continuation certifiée. Les petits et
+  cohérents ; comparer une classification géométrique des délais relatifs
+  partagée, sans hypothèse d'intervalle monotone ni hausse des caps. Les petits et
   grands catalogues montrent des compromis différents ; aucun gain CPU ou
   choix universel n'est démontré.
 - [ ] Terminer la qualification CBS physique exacte : huit catalogues24 restent
   refusés au budget original. Le borné1,25 conserve ses arrivées datées ;cela
   ne clôt pas l'exact, les modèles mixtes ou le progrès général.
   [Borné public](test/benchmarks/reports/cbs-bounded-public-20261007/README.md).
-  CBS actuel au 10 octobre, ABI1.124 : exact et boundedArrival seuls, EES retiré. Le support local de recherche Volume reste livré : garde historique 149,45 s sous 240, 36 rapports/108 arrivées conservés ; [qualification datée](test/benchmarks/reports/cbs-volume-support-20261010/README.md). Les minima et raffinements sont maintenant observés séparément sur six configurations actuelles : trois bornés arrivent avec 24 agents chacun, trois exacts reproduisent le quota original. Rapports complets conservés hors durées ; minima scalaires 35,8–57,8 % sur les standards, raffinement 35,1 % sur le retour mixte exact. Cinq catégories, oracle indépendant 8 736, corpus 3 456, observateur/mutation et ASan/UBSan ciblés ; aucun changement du CBS livré. L’essai de borne partielle reste privé : aucun gain de travail ou mémoire sur ces six cas. [Mesures et limites](test/benchmarks/reports/cbs-pair-minima-20261010/README.md). Prochaine action : séparer collecte du graphe et affectation dans le raffinement, puis attribuer les reprises scalaires aux identités froides/partielles et comparer une reprise certifiée sans mémoire supplémentaire ni perte d’échauffement. Huit grands exacts historiquement au quota restent ouverts ; seuls trois des dix grands bornés sont rejoués ici. Aucun ticket clos ni qualification globale, mémoire processus ou progrès universel.
+  CBS actuel au 10 octobre, ABI1.124 : exact et boundedArrival seuls, EES retiré. Le raffinement injecte une préférence de colonne libre sous contrat dans le kernel Hungarian commun ; formations et traces historiques restent ascendantes. Cinq catégories : oracles 3 072 matrices / 5 120 graphes, 576 raffinements, 3 456 compositions et quinze champs identiques, interruption/PMR, strict et ASan/UBSan ; consommateurs C++/C/Java, Studio et Recast édité rejoués. Les dix grands bornés passent, 216 arrivées, 36 rapports référence/candidat retenus. Les huit grands exacts restent au million, zéro arrivée ; le pic PMR du front augmente légèrement. Benchmark modifié et contrôles passent ; 19 autres payloads identiques conservent leurs preuves datées, dont le refus streaming. Sélection par coût retenu et sonde de contact restent privées, aucun grand exact résolu. [Correctif, cinq catégories et limites](test/benchmarks/reports/cbs-free-column-20261010/README.md). Prochaine action : classifier les délais relatifs dans la géométrie commune sans répétition inutile, sous contrats et caps inchangés ; le profil froid du retour standard attribue 376 383 contrôles à la géométrie et 110 756 à son enrichissement. ARCH-001 / PLAN-001 : constrainedPairBounds préexistant à 22 reste à séparer. Aucun ticket clos ni qualification globale, mémoire processus ou progrès universel.
   [Cinq catégories et limites](test/benchmarks/reports/cbs-lazy-support-selection-20261009/README.md). Limites :970613 contrôles sur un cas borné,coût/PMR
   parfois augmentés ;catalogue fini,pas toutes routes ni durée continue.
   Ground/capacités mixtes hors corpus,mémoire transversale,GPU et architecture

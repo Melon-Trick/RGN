@@ -32,6 +32,7 @@
 #include "framework_integral_order_fixture.h"
 #include "framework_word_storage_fixture.h"
 #include "linear_assignment_fixture.h"
+#include "free_column_assignment_fixture.h"
 #include "triangle_free_cycle_fixture.h"
 #include "unsigned_word_pair_fixture.h"
 
@@ -219,6 +220,7 @@ static_assert(strategies.find(static_cast<Choice>(2)) == nullptr);
 int main() {
     try {
         framework_test::linear_assignment::verify();
+        framework_test::free_column_assignment::verify();
         assignment_cycle_test::verify();
         framework_test::triangle_free_cycle::verify();
         memoryContracts();

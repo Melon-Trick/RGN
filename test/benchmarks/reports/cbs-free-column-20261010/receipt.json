@@ -1,0 +1,54 @@
+{
+  "reference": "58b4e17f35ba6a9642e5aeb30080e4e3a9000fd2",
+  "platform": "Windows x86_64 GCC 13 Release CPU",
+  "abi": "1.124",
+  "large_configurations": 18,
+  "large_reports": 36,
+  "bounded_arrivals_per_role": 216,
+  "exact_quota_refusals_per_role": 8,
+  "caps_unchanged": true,
+  "whole_report_comparison_excludes_only": [
+    "*_ms",
+    "*_ns"
+  ],
+  "categories": 5,
+  "legacy_rectangular_cases": 3840,
+  "free_rectangular_cases": 3072,
+  "integer_graph_cases": 5120,
+  "refinement_cases": 576,
+  "physical_corpus_cases": 3456,
+  "physical_csv_columns": 15,
+  "constant_matrix_work": [
+    [
+      2,
+      16,
+      12
+    ],
+    [
+      8,
+      536,
+      144
+    ],
+    [
+      24,
+      12424,
+      1200
+    ],
+    [
+      64,
+      224704,
+      8320
+    ]
+  ],
+  "scope_limits": "Targeted validation; exact large progress and process memory remain unqualified",
+  "rejected_private_trials": [
+    "contact-probe",
+    "retained-rank",
+    "rank-free-column",
+    "mask-rank-free-column"
+  ],
+  "archive_sha256": "c666aeb60075a89144d06f17bfdae4bbaf1f70bf833666ef9c9f402f4a31f81a",
+  "candidate_archive_sha256": "54c75eb51c40166ff692ed373326753d26f24a2a621170e712ac7e82b824afd6",
+  "evidence_zip_sha256": "e9057beb5496ac19692bc19077a61cee53a6b1305161572281127c9829079662",
+  "producers_zip_sha256": "a44a694f1cc809250968d69a64ff8900c7546791be7d2f60d2e76fafcd541e2a"
+}
