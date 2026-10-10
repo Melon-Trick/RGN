@@ -2,6 +2,8 @@
 #include <rgn/motion/control/reservation/departure/options.h>
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/planning/coordination/navigation_reservations.h>
+#include <rgn/planning/coordination/contact_bands/fixed_probe.h>
+#include <rgn/planning/coordination/contact_bands/positive_scan.h>
 #include <rgn/planning/coordination/reservation_contact_band.h>
 #include <rgn/planning/coordination/reservation_trajectory_index.h>
 
@@ -16,6 +18,9 @@
 #include <stdexcept>
 #include <utility>
 #include <vector>
+
+#include "cbs_contact_probe_limits_fixture.h"
+#include "cbs_following_contact_fixture.h"
 
 using namespace rgn;
 using namespace rgn::coordination_detail;
@@ -50,6 +55,7 @@ std::size_t verifyDepartureWindow(Cache& cache, const View& view, const Oracle& 
     }
     return 2*(maximum+1);
 }
+template <class Band = ReservationContactBand>
 std::pair<std::size_t, std::size_t> compare(
     const Points& a, const Points& b, double radius, std::size_t capacity, bool anticipate = true) {
     auto* memory = std::pmr::get_default_resource();
@@ -74,7 +80,7 @@ std::pair<std::size_t, std::size_t> compare(
             return std::uint64_t{};
         const auto moving = q.tick ? view(y, q) : view(x, p);
         const auto fixed = q.tick ? view(x, p) : view(y, q);
-        const auto mask = ReservationContactBand::certify(moving,
+        const auto mask = Band::certify(moving,
                                                           fixed,
                                                           radius,
                                                           *hit,
@@ -94,6 +100,7 @@ std::pair<std::size_t, std::size_t> compare(
               << '\n';
     return {oracleCalls, certified};
 }
+template <class Band = ReservationContactBand>
 void varied() {
     std::uint32_t seed = 199;
     const auto sample = [&] {
@@ -112,8 +119,8 @@ void varied() {
             }
             a.back().position = a[a.size() - 2].position;
             b.back().position = b[b.size() - 2].position;
-            compare(a, b, .75 * static_cast<double>(scale), trial % 2 ? 1 : 4096);
-            compare(a, b, .75 * static_cast<double>(scale), trial % 2 ? 1 : 4096, false);
+            compare<Band>(a, b, .75 * static_cast<double>(scale), trial % 2 ? 1 : 4096);
+            compare<Band>(a, b, .75 * static_cast<double>(scale), trial % 2 ? 1 : 4096, false);
         }
 }
 void reduction() {
@@ -160,10 +167,11 @@ std::pair<std::uint64_t, std::uint64_t> probeMask(std::size_t origin, unsigned e
     }
     return {known,hits};
 }
+template <class Band>
 bool probeAdmission(const std::array<Index,2>& indices,float scale,std::size_t origin,
                      std::uint64_t known,std::uint64_t hits) {
     try {
-        const auto result=ReservationContactBand::certify(
+        const auto result=Band::certify(
             {&indices[0],static_cast<double>(origin)*quantum,8,false},
             {&indices[1],0,8,false},static_cast<double>(scale),4,quantum,origin,7,known,hits,
             []{throw ProbeAdmission{};});
@@ -171,18 +179,20 @@ bool probeAdmission(const std::array<Index,2>& indices,float scale,std::size_t o
     } catch(const ProbeAdmission&) {return true;}
     return false;
 }
+template <class Band>
 std::pair<std::size_t,std::size_t> probeStates(const std::array<Index,2>& indices,float scale) {
     std::size_t checked{},blocked{};
     for(const std::size_t origin:{0U,3U,7U})
         for(unsigned state=0;state<2187;++state) {
             const auto [known,hits]=probeMask(origin,state);
-            const bool admitted=probeAdmission(indices,scale,origin,known,hits);
+            const bool admitted=probeAdmission<Band>(indices,scale,origin,known,hits);
             if(admitted!=reachableProbe(known,hits,origin))
                 throw std::runtime_error("cached component started unnecessary geometry");
             blocked+=!admitted;++checked;
         }
     return {checked,blocked};
 }
+template <class Band = ReservationContactBand>
 void cachedProbeAdmission() {
     auto* memory=std::pmr::get_default_resource();
     std::size_t checked{},blocked{};
@@ -190,7 +200,7 @@ void cachedProbeAdmission() {
         const Points a{{{-4*scale,0,0},0},{{4*scale,0,0},8}};
         const Points b{{{0,-4*scale,0},0},{{0,4*scale,0},8}};
         const std::array indices{Index(a,memory,[]{},0),Index(b,memory,[]{},1)};
-        const auto [cases,stopped]=probeStates(indices,scale);
+        const auto [cases,stopped]=probeStates<Band>(indices,scale);
         checked+=cases;blocked+=stopped;
     }
     std::cout<<"cached_probe_states="<<checked<<" blocked="<<blocked
@@ -199,8 +209,13 @@ void cachedProbeAdmission() {
 } // namespace
 int main() {
     try {
+        cbs_following_contact_fixture::run();
+        cbs_contact_probe_limits_fixture::run();
         cachedProbeAdmission();
         varied();
+        using FixedBand = ReservationPositiveContactBand<ReservationFixedContactProbeFactory>;
+        cachedProbeAdmission<FixedBand>();
+        varied<FixedBand>();
         reduction();
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';

@@ -38,10 +38,18 @@ conserve28 contre-exemples. Leurs [effets sont attribués](../test/benchmarks/re
 consultations déplacées vers les bornes, misses remplaçant les hits, mêmes
 partitions. Une séparation inspection/résolution reste à vérifier sous
 ARCH-001 ; aucun nouveau port public ajouté. L’enrichissement positif
-réutilise `ReservationContactBand` dans les services communs de coordination.
-Son admission pure lit la composante positive du témoin ; sans inconnu accessible,
-elle évite les curseurs et retourne le même zéro. Aucun nouveau port, mode ou
-stockage conservé. [Quatre catégories](../test/benchmarks/reports/cbs-contact-band-guard-20261009/README.md).
+compose `ReservationContactBand` dans les services communs de coordination.
+Le [contrat sonde/factory](../native/internal/rgn/planning/coordination/contact_bands/probe_contract.h)
+sépare le [parcours positif](../native/internal/rgn/planning/coordination/contact_bands/positive_scan.h),
+le [curseur](../native/internal/rgn/planning/coordination/contact_bands/cursor.h),
+la [sonde fixe](../native/internal/rgn/planning/coordination/contact_bands/fixed_probe.h)
+et le [suivi de contact](../native/internal/rgn/planning/coordination/contact_bands/following_probe.h).
+Le suivi consomme la sonde fixe ; ses prédictions sélectionnent des feuilles réelles,
+chaque bit positif passe par l’oracle canonique chargé. Admission locale pure,
+absence sans preuve de clearance, callbacks/vues empruntés synchrones et état local
+copiable ; aucune allocation ou nouvelle identité ABI. Le renderer reconnaît ce
+souspackage et conserve les noms historiques pour ses anciennes données.
+[Cinq catégories, ressources et limites](../test/benchmarks/reports/cbs-contact-following-20261010/README.md).
 
 Le [transport CBS Java](../bindings/java/src/main/java/fr/vriege/rgn/internal/coordination/cbs/NativeCbsQuery.java)
 porte le codec ABI et l’emprunt synchrone du ledger. La carte de packages déclare

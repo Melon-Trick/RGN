@@ -21,9 +21,11 @@ def shares(row):
     total = row["profile"]["charges"]
     values = [0] * len(CATEGORIES)
     for site in row["profile"]["sites"]:
-        owner = Path(site["file"]).name
-        if owner in ("reservation_trajectory_index.h", "reservation_contact_band.h",
-                     "reservation_conflict_cache.h"):
+        source = site["file"].replace("\\", "/")
+        owner = Path(source).name
+        if ("/planning/coordination/contact_bands/" in "/" + source
+                or owner in ("reservation_trajectory_index.h", "reservation_contact_band.h",
+                             "reservation_conflict_cache.h")):
             category = 0
         elif owner == "reservation_delay_bands.h":
             category = 1
