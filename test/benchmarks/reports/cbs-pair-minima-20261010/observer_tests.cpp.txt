@@ -1,0 +1,136 @@
+#include <rgn/motion/control/cbs/minimum_profile.h>
+#include <rgn/motion/control/cbs/pairs/memoized_pair_cost_bound.h>
+#include <algorithm>
+#include <array>
+#include <iostream>
+#include <memory_resource>
+#include <stdexcept>
+
+using namespace rgn::coordination_detail;
+namespace profile = rgn::coordination_detail::minimum_profile;
+using Option = rgn::motion_detail::ReservationDepartureOption;
+void require(bool value, const char* message) {
+    if (!value) throw std::runtime_error(message);
+}
+struct Work {
+    std::size_t* value;
+    bool refuse{};
+    void operator()() const {
+        if (refuse) throw std::runtime_error("private host refusal");
+        ++*value;
+        profile::charge();
+    }
+};
+struct Context {
+    std::size_t maximumNodes{1};
+    Work expand;
+};
+struct Strategy {
+    std::size_t* calls;
+    CbsPairEstimate operator()(Context& context, std::size_t, std::size_t, Option, Option,
+                               std::size_t, double ceiling) const {
+        ++*calls;
+        context.expand();
+        return {std::min(5., ceiling), 5. < ceiling};
+    }
+};
+void nested() {
+    for (const auto scale : {1U, 2U, 7U}) {
+        profile::ledger = {};
+        std::size_t work{};
+        const Work spend{&work};
+        spend();
+        {
+            profile::PhaseScope phase(profile::baseBound);
+            profile::ServiceScope service(profile::routeMinimum);
+            for (unsigned i=0;i<scale;++i) spend();
+            try {
+                profile::PhaseScope nestedPhase(profile::propagatedBound);
+                profile::ServiceScope nestedService(profile::scalarSolve);
+                for (unsigned i=0;i<2*scale;++i) spend();
+                throw 1;
+            } catch(int) {}
+            for (unsigned i=0;i<3*scale;++i) spend();
+        }
+        require(profile::ledger.phase==profile::other && profile::ledger.service==profile::residual,
+                "exception must restore both observer dimensions");
+        require(profile::ledger.work[profile::baseBound][profile::routeMinimum]==4*scale,
+                "exclusive outer work");
+        require(profile::ledger.work[profile::propagatedBound][profile::scalarSolve]==2*scale,
+                "exclusive nested work");
+        require(profile::ledger.total()==work,"observer accepted-work reconciliation");
+    }
+}
+void scalar() {
+    profile::ledger={};
+    std::size_t work{},calls{};
+    Context context{1,Work{&work}};
+    CbsMemoizedPairCostBound<Strategy> cache(100,std::pmr::get_default_resource(),Strategy{&calls});
+    profile::PhaseScope phase(profile::baseBound);
+    for (const double ceiling : {3.,2.,4.,6.,10.})
+        static_cast<void>(cache.certificate(context,0,1,{0,0},{0,0},ceiling));
+    static_cast<void>(cache.certificate(context,0,1,{1,0},{0,0},6.));
+    static_cast<void>(cache.certificate(context,0,1,{0,0},{0,0},6.));
+    const auto& events=profile::ledger.counters[profile::baseBound];
+    require(calls==5 && work==12,"observer must not replay scalar calculation");
+    require(events[profile::scalarReads]==7 && events[profile::scalarHits]==1
+                && events[profile::scalarPartialHits]==3,"scalar read classification");
+    require(events[profile::scalarReuses]==2 && events[profile::scalarAttempts]==5
+                && events[profile::scalarCompleted]==3 && events[profile::scalarPartial]==2,
+                "partial retry versus reusable completeness");
+    require(events[profile::scalarEvictions]==2,"scalar identity eviction");
+    require(profile::ledger.work[profile::baseBound][profile::pairRead]==7
+                && profile::ledger.work[profile::baseBound][profile::scalarSolve]==5,
+                "separate one paid read and cold solve");
+    require(profile::ledger.total()==work,"observer accepted-work reconciliation");
+}
+void aggregate() {
+    profile::ledger={};
+    std::size_t work{};
+    const Work spend{&work};
+    CbsPairEstimateSlots cache(std::pmr::get_default_resource());
+    const CbsPairEstimateKey key{0,1,3,1,0,0},first{0,1,0,0,0,0},other{0,1,5,1,0,0};
+    profile::PhaseScope phase(profile::propagatedBound);
+    require(!cache.probe(key,first,0,1,spend).minimum,"cold mask");
+    cache.rememberMinimum(key,0,{2.,false},{3.,false});
+    auto probe=cache.probe(key,first,0,1,spend);
+    require(probe.minimum && !probe.minimum->exact && probe.scalar && !probe.scalar->exact,
+                "mask and first scalar keep independent completeness");
+    static_cast<void>(cache.lookup(first,CbsPairEstimateKind::route,0,1,spend));
+    cache.rememberMinimum(key,0,{2.,true},{3.,true});
+    probe=cache.probe(key,first,0,1,spend);
+    require(probe.minimum && probe.minimum->exact && probe.scalar && probe.scalar->exact,
+                "complete mask publication");
+    static_cast<void>(cache.lookup(first,CbsPairEstimateKind::route,0,1,spend));
+    cache.rememberMinimum(other,0,{9.,true},{9.,true});
+    probe=cache.probe(key,first,0,1,spend);
+    require(!probe.minimum && probe.scalar && probe.scalar->cost==9.,
+                "different masks can retain the same first scalar, never the old minimum");
+    const auto& events=profile::ledger.counters[profile::propagatedBound];
+    require(events[profile::maskReads]==4 && events[profile::maskHits]==1
+                && events[profile::maskPartialHits]==1 && events[profile::primedScalarHits]==3,
+                "aggregate versus primed scalar events");
+    require(events[profile::scalarHits]==1 && events[profile::scalarPartialHits]==1
+                && events[profile::maskEvictions]==1,"aggregate eviction and scalar projections");
+    require(profile::ledger.total()==work && work==6,"observer accepted-work reconciliation");
+}
+void refusal() {
+    for (const bool host : {false,true}) {
+        profile::ledger={};
+        std::size_t work{};
+        CbsPairEstimateSlots cache(std::pmr::get_default_resource());
+        bool refused=false;
+        try {
+            static_cast<void>(cache.lookup({0,1,0,0,0,0},CbsPairEstimateKind::route,0,0,Work{&work,host}));
+        } catch(...) { refused=true; }
+        require(refused && work==(host?0U:1U),"host-before-quota work precedence");
+        require(profile::ledger.service==profile::residual,"read scope restored on refusal");
+        require(profile::ledger.total()==work,"observer accepted-work reconciliation");
+        require(cache.metadataWords().size()==0,"no observer-triggered allocation");
+    }
+}
+int main() {
+    try { nested();scalar();aggregate();refusal(); }
+    catch(const std::exception& error) { std::cerr<<error.what()<<'\n';return 1; }
+    std::cout<<"categories=4 cases=7 accepted_work_and_values=preserved\n";
+}

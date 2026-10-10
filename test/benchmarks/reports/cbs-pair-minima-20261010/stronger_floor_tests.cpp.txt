@@ -1,0 +1,96 @@
+#include <rgn/motion/control/cbs/pairs/memoized_pair_cost_bound.h>
+#include <rgn/motion/control/cbs/pairs/fixed_route_pair_cost_bound.h>
+#include <rgn/motion/control/cbs/search/kernel.h>
+#include <array>
+#include <cmath>
+#include <iostream>
+#include <limits>
+#include <stdexcept>
+using namespace rgn;
+using namespace rgn::coordination_detail;
+void require(bool ok,const char* message) { if(!ok)throw std::runtime_error(message); }
+void retainedFloors() {
+    std::size_t cases{};
+    for(const double quantum:{.03125,.5,2.})
+        for(const bool radial:{false,true})
+            for(const bool reverse:{false,true}) {
+                std::size_t admitted{},work{},departures{},contacts{};
+                const auto earliest=[&](std::size_t, std::optional<CbsOption>,
+                    std::span<const CbsFixedOccupancy>,std::optional<CbsOption> minimum,
+                    std::optional<std::size_t> =std::nullopt)->std::optional<CbsOption> {
+                    ++departures;return minimum;
+                };
+                const auto cost=[&](std::size_t actor,CbsOption option) {
+                    return quantum*(double(actor)+7.+double(option.tick));
+                };
+                const auto conflict=[&](std::size_t,CbsOption first,std::size_t,CbsOption second)->std::optional<double> {
+                    ++contacts;
+                    return first.tick==second.tick ? std::optional<double>{0.} : std::nullopt;
+                };
+                CbsSearchContext context{std::size_t{2},std::size_t{1},admitted,std::pmr::get_default_resource(),
+                    earliest,conflict,cost,[&]{++work;},[](std::span<const CbsOption>){}};
+                const std::size_t a=reverse?1U:0U,b=reverse?0U:1U;
+                const CbsOption first{reverse?63U:0U,0},second{reverse?31U:1U,0};
+                const double base=cost(a,first)+cost(b,second);
+                const double floor=base+(radial?quantum:0.);
+                CbsMemoizedPairCostBound<CbsFixedRoutePairCostBound<>> cache(7,std::pmr::get_default_resource());
+                const auto value=cache.certificate(context,a,b,first,second,floor-.75*quantum);
+                require(value.cost==floor && !value.exact,
+                        "partial certificate must retain its already established unary/radial floor");
+                const auto before=std::array{work,departures,contacts};
+                const auto reused=cache.certificate(context,a,b,first,second,floor-.5*quantum);
+                require(reused.cost==floor && !reused.exact && work==before[0]+1
+                            && departures==before[1] && contacts==before[2],
+                        "a stricter ceiling below the retained floor needs only one paid read");
+                const auto exact=cache.certificate(context,a,b,first,second,std::numeric_limits<double>::infinity());
+                require(exact.cost==base+quantum && exact.exact,
+                        "partial floor must remain incomplete until the unrestricted solve");
+                ++cases;
+            }
+    std::cout<<"retained_floor_cases="<<cases<<'\n';
+}
+void finiteOracle() {
+    std::size_t cases{};
+    for(const double quantum:{.03125,.5,2.})
+        for(std::size_t maximum=0;maximum<=5;++maximum)
+            for(std::size_t firstTick=0;firstTick<=maximum;++firstTick)
+                for(std::size_t secondTick=0;secondTick<=maximum;++secondTick)
+                    for(std::size_t exclusion=0;exclusion<=3;++exclusion)
+                        for(const bool reversed:{false,true}) {
+                            std::size_t admitted{},work{};
+                            const auto earliest=[](std::size_t,std::optional<CbsOption>,std::span<const CbsFixedOccupancy>,
+                                std::optional<CbsOption> minimum,std::optional<std::size_t> =std::nullopt)->std::optional<CbsOption>{return minimum;};
+                            const auto cost=[&](std::size_t actor,CbsOption option){return quantum*(double(actor)+7.+double(option.tick));};
+                            const auto conflict=[&](std::size_t,CbsOption first,std::size_t,CbsOption second)->std::optional<double>{
+                                const auto difference=static_cast<long long>(first.tick)-static_cast<long long>(second.tick);
+                                return std::abs(difference)<=static_cast<long long>(exclusion)?std::optional<double>{0.}:std::nullopt;
+                            };
+                            CbsSearchContext context{std::size_t{2},std::size_t{1},admitted,std::pmr::get_default_resource(),
+                                earliest,conflict,cost,[&]{++work;},[](std::span<const CbsOption>){}};
+                            const std::size_t a=reversed?1U:0U,b=reversed?0U:1U;
+                            const CbsOption first{63,firstTick},second{0,secondTick};
+                            std::optional<double> optimum;
+                            for(auto x=firstTick;x<=maximum;++x)
+                                for(auto y=secondTick;y<=maximum;++y)
+                                    if(!conflict(a,{63,x},b,{0,y})) {
+                                        const auto value=cost(a,{63,x})+cost(b,{0,y});
+                                        if(!optimum||value<*optimum)optimum=value;
+                                    }
+                            const CbsFixedRoutePairCostBound strategy;
+                            const auto full=strategy(context,a,b,first,second,maximum,std::numeric_limits<double>::infinity());
+                            require(full.exact && full.cost==optimum,"unrestricted scalar differs from independent joint enumeration");
+                            const auto base=cost(a,first)+cost(b,second);
+                            for(const double ceiling:{0.,base-.5*quantum,base+.25*quantum,base+1.25*quantum}) {
+                                const auto value=strategy(context,a,b,first,second,maximum,ceiling);
+                                require(!optimum || (value.cost && *value.cost<=*optimum),"partial floor exceeds independent optimum");
+                                if(value.exact)require(value.cost==optimum,"cutoff became false completeness");
+                                if(value.cost)require(std::isfinite(*value.cost),"unreachable corners produced an infinite cache value");
+                                ++cases;
+                            }
+                        }
+    std::cout<<"joint_oracle_cases="<<cases<<'\n';
+}
+int main() {
+    try {retainedFloors();finiteOracle();}
+    catch(const std::exception& error){std::cerr<<error.what()<<'\n';return 1;}
+}

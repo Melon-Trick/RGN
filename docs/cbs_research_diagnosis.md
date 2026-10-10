@@ -1,16 +1,24 @@
 # CBS : diagnostic et choix des prochaines expériences
 
-État courant du **9 octobre 2026**, PLAN-001 / ARCH-001 : EES retiré sur
+État courant du **10 octobre 2026**, PLAN-001 / ARCH-001 : EES retiré sur
 demande après le comparatif7/10 contre borné10/10 aux mêmes quotas. Exact et
 borné restent disponibles, identité2 refusée sans fallback (ABI1.124).
 [Retrait et validation](../test/benchmarks/reports/cbs-ees-removal-20261009/README.md).
 Les profils EES, ablations et trois refus restent des preuves historiques,
 pas des capacités actuelles. Aucun prototype rejeté n’est activé.
-La suite vise les caches/minima de paires sous exact et borné. Les
+Les minima sont désormais séparés du raffinement dans six configurations
+exact/borné, avec rapports complets conservés hors durées : trois bornés
+arrivent, trois exacts reproduisent le quota. Sur les standards, le scalaire
+consomme 35,8–57,8 % du travail ; le retour mixte exact dépense 35,1 % dans
+le raffinement. L'essai de borne partielle reste privé : oracle 8 736 et
+corpus 3 456 conservés, aucun gain de travail/mémoire sur les six grands cas.
+[Cinq catégories et matrice actuelle](../test/benchmarks/reports/cbs-pair-minima-20261010/README.md).
+Suite : isoler collecte/affectation dans le raffinement et attribuer les
+tentatives scalaires aux identités froides/partielles, puis comparer une
+reprise certifiée sans capacité supplémentaire. Les
 [28 contre-exemples](../test/benchmarks/reports/cbs-cache-effects-20261009/README.md)
-montrent des consultations déplacées vers les bornes et des misses remplaçant
-des hits ; les réduire ne garantit pas une économie. Garder les contrôles
-individuels, les optima et les anciens refus du différé. Les enrichissements
+montrent que réduire les consultations peut déplacer le coût et perdre
+des hits utiles ; conserver leurs contrôles individuels. Les enrichissements
 sans sonde accessible restent corrigés dans le kernel commun.
 
 Les mesures de la section suivante datent du **6 octobre 2026**, sources

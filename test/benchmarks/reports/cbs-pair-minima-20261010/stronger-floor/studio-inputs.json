@@ -1,0 +1,41 @@
+{
+  "reference_head": "feda28149c04abc40e5f4edf02695d1d1e97e197",
+  "production_before_after": {
+    "build\\Windows\\editor\\native\\librgn_native.a": "c666aeb60075a89144d06f17bfdae4bbaf1f70bf833666ef9c9f402f4a31f81a",
+    "build\\Windows\\editor\\tools\\editor\\rgn.editor-report.exe": "0364e59c3a4baafbdeea159369eeb66bba0f65eb81e0a7f6b7e6d26549b28954"
+  },
+  "private_runner_sha256": "24c7b8f7768977de27cbe8e2bfc207fdb63764a037af69219a194ae10e3fd123",
+  "compile_command": [
+    "C:\\Program Files\\JetBrains\\CLion 2025.3\\bin\\mingw\\bin\\g++.exe",
+    "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\cbs-pair-minima-20261010\\stronger-floor\\include",
+    "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\cbs-pair-minima-20261010\\include",
+    "-DNOMINMAX",
+    "-IC:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+    "-IC:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+    "-O3",
+    "-DNDEBUG",
+    "-std=c++20",
+    "-fvisibility=hidden",
+    "-fno-keep-inline-dllexport",
+    "-Wall",
+    "-Wextra",
+    "-Wpedantic",
+    "-Wconversion",
+    "-Wshadow",
+    "-Wformat=2",
+    "-Wundef",
+    "-Wsign-conversion",
+    "-Wnon-virtual-dtor",
+    "-Woverloaded-virtual",
+    "-Wold-style-cast",
+    "-Wnull-dereference",
+    "-Wdouble-promotion",
+    "-Werror",
+    "-o",
+    "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\cbs-pair-minima-20261010\\stronger-floor\\navigation_cbs_reservations.cpp.obj",
+    "-c",
+    "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\cbs-pair-minima-20261010\\navigation_cbs_reservations.cpp"
+  ],
+  "changed_archive_objects": 1,
+  "CPU_qualification": false
+}

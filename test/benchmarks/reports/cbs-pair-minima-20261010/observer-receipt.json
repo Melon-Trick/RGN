@@ -1,0 +1,8 @@
+{
+  "passed": true,
+  "categories": 4,
+  "cases": 7,
+  "observer_header_sha256": "8f3f99d3b3e267e85f7a5ee5068bd35d71ed1e5cc873910bd35fc5376d53f9f0",
+  "mutation_refused": true,
+  "kind": "Private observation guards; no progress or performance claim"
+}

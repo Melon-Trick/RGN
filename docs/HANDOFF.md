@@ -14,8 +14,12 @@ des voisins du noyau de recherche corrige le timeout historique Volume :
 149,45 s sous 240 ; 36 rapports/108 arrivées et 360 champs de catalogue identiques.
 C++/C 11, Java FFM, CBS/Recast 22, routage édité 5 et Studio 2/8 passent.
 Benchmarks 20/21 ; streaming refusé sur code exécutable identique, preuve conservée.
-Huit grands exacts historiquement au quota restent ouverts.
-[Périmètre courant](../test/benchmarks/reports/cbs-volume-support-20261010/README.md).
+Attribution actuelle : six configurations exact/borné, trois bornés arrivés,
+trois exacts au quota ; minima scalaires et raffinement séparés, rapports
+conservés. La borne partielle privée n'économise ni travail ni mémoire.
+Huit grands exacts historiquement au quota restent ouverts. Suite : collecte
+du graphe retenu/affectation, puis reprises scalaires certifiées.
+[Périmètre courant](../test/benchmarks/reports/cbs-pair-minima-20261010/README.md).
 La projection continue commune corrige les deux arrivées Recast à 1 800 pas
 et l'escalier transformé : quatre replays originaux et neuf variantes passent.
 Le rejeu historique sur b89937cf passe le build complet et **400/400 CTest Linux
@@ -139,7 +143,7 @@ simulées**, avec des arrêts. Ces ensembles mesurent des propriétés différen
 [Dernières preuves](../test/benchmarks/reports/cbs-occupancy-20261002/README.md).
 
 Priorité de travail : PLAN-001 un chantier à la fois, seul ; architecture
-appliquée dans chaque lot. État au 10 octobre : CBS physique actuel (10 octobre, ABI1.124) : exact et boundedArrival seuls ; EES retiré. Le délai historique Volume est corrigé dans le noyau de recherche des routes : certificat géométrique local de quatre octets, sans stockage retenu ni verdict de politique mémorisé. Garde originale de cartes 2/2, Volume 149,45 s sous 240 ; les deux anciens timeouts restent conservés. Contrat sur 18 144 transitions, éditions et refus de révision périmée ; requêtes de clearance répétées 18→0 dans le garde local. Recherches Volume sur deux terrains/deux sens : médianes 36–55% plus basses, huit paires contrôlées par entrée, résultats et allocations identiques. C++/C 11 et Gradle check/nativeTest, CBS/Recast 22, routage retenu édité 5 et nouveaux gardes Studio 8 passent. Les 36 scènes positives/108 arrivées conservent exactement leurs rapports hors durées, dont 360 champs de catalogue ; quatre refus pré-CBS restent corrects. [Cinq catégories et limites](../test/benchmarks/reports/cbs-volume-support-20261010/README.md). Prochaine action : isoler les misses et recalculs des minima/raffinements sous exact/borné, puis traiter les huit grands catalogues exacts historiquement au quota. Les dix grands bornés gardent leur preuve datée ; ils ne sont pas rejoués dans ce lot. Aucun ticket clos ni qualification globale, mémoire processus ou progrès universel.
+appliquée dans chaque lot. État au 10 octobre : CBS actuel au 10 octobre, ABI1.124 : exact et boundedArrival seuls, EES retiré. Le support local de recherche Volume reste livré : garde historique 149,45 s sous 240, 36 rapports/108 arrivées conservés ; [qualification datée](../test/benchmarks/reports/cbs-volume-support-20261010/README.md). Les minima et raffinements sont maintenant observés séparément sur six configurations actuelles : trois bornés arrivent avec 24 agents chacun, trois exacts reproduisent le quota original. Rapports complets conservés hors durées ; minima scalaires 35,8–57,8 % sur les standards, raffinement 35,1 % sur le retour mixte exact. Cinq catégories, oracle indépendant 8 736, corpus 3 456, observateur/mutation et ASan/UBSan ciblés ; aucun changement du CBS livré. L’essai de borne partielle reste privé : aucun gain de travail ou mémoire sur ces six cas. [Mesures et limites](../test/benchmarks/reports/cbs-pair-minima-20261010/README.md). Prochaine action : séparer collecte du graphe et affectation dans le raffinement, puis attribuer les reprises scalaires aux identités froides/partielles et comparer une reprise certifiée sans mémoire supplémentaire ni perte d’échauffement. Huit grands exacts historiquement au quota restent ouverts ; seuls trois des dix grands bornés sont rejoués ici. Aucun ticket clos ni qualification globale, mémoire processus ou progrès universel.
 [Cinq catégories et limites](../test/benchmarks/reports/cbs-fractional-triangle-values-20261005/README.md).
 La référence b89937cf et ses 333/183 états en introduction sont historiques,
 pas les compteurs actuels. La qualification courante couvre les scopes retenus,

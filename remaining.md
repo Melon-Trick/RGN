@@ -182,7 +182,7 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   [Contrats et limites](test/benchmarks/reports/cbs-ees-20261009/README.md).
 - [x] Comparer la composition minimale sur les dix grands catalogues :1/10
   arrivée et neuf refus sûrs ; trois contrôles sur la référence finale arrivent.
-  Un seul objet natif substitué sur384, source/archive/runner principal conservés.
+  Un seul objet natif substitué sur 384, source/archive/runner principal conservés.
   Retrait global du relatif rejeté ; cela ne prouve pas chaque helper utile.
   [Ablation retenue](test/benchmarks/reports/cbs-minimal-large-ablation-20261009/README.md).
 - [x] Corriger les balayages superflus de propagation sur matrice fermée : contrat emprunté, trous unaires conservés, quotas inchangés ; cinq catégories passent et borné1,25 arrive10/10. EES reste7/10.
@@ -197,21 +197,26 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
   [Trois catégories et limites](test/benchmarks/reports/cbs-dominated-selection-rejected-20261009/README.md).
 - [x] Attribuer les effets des caches et partitions :huit contrôles, cinq replays exacts et28 contre-exemples reproduits ;production inchangée.
   [Quatre catégories et limites](test/benchmarks/reports/cbs-cache-effects-20261009/README.md).
-- [x] Éviter la préparation géométrique des bandes sans sonde accessible :19683 états, deux corpus3456, CBS/Recast25, coordination41, Java et vingt grands replays ;mêmes résultats et aucune hausse de travail.
+- [x] Éviter la préparation géométrique des bandes sans sonde accessible :19683 états, deux corpus 3 456, CBS/Recast25, coordination41, Java et vingt grands replays ;mêmes résultats et aucune hausse de travail.
   [Quatre catégories et limites](test/benchmarks/reports/cbs-contact-band-guard-20261009/README.md).
 - [x] Qualifier les admissions/reprises des deux caches de minima et les formations sur quatre terrains supplémentaires :160 admissions/12 reprises, 24 scènes arrivées et quatre refus géométriques avant CBS ;ancien corpus de douze cartes rejoué, seuils inchangés. [Quatre catégories](test/benchmarks/reports/cbs-generalization-20261009/README.md).
 - [x] Corriger le délai historique Studio Volume en réutilisant le support géométrique de chaque expansion : garde 149,45 s sous 240, 36 rapports fonctionnels conservés et comparaisons contrôlées. [Preuves](test/benchmarks/reports/cbs-volume-support-20261010/README.md).
 - [x] Retirer EES et ses surfaces C++/C/Java/Studio ; conserver les identités exact0/borné1, refuser2 et les documents EES, préserver les régressions utiles.
   [Périmètre du retrait](test/benchmarks/reports/cbs-ees-removal-20261009/README.md).
-- [ ] Caractériser l'admission et le dimensionnement des caches et isoler les
-  minima de paires/raffinements dans le domaine relatif, puis consolider leurs
-  helpers cohérents. Les petits et grands catalogues montrent des compromis
-  différents ; aucun gain CPU ou choix universel n'est démontré.
+- [x] Isoler les contrôles des minima scalaires, sondes, réduction des routes et
+  raffinement relatif sous exact/borné : six configurations, rapports conservés,
+  cinq catégories ; essai de borne partielle gardé privé sans gain de travail.
+  [Attribution actuelle](test/benchmarks/reports/cbs-pair-minima-20261010/README.md).
+- [ ] Consolider l'admission et le dimensionnement des caches et les helpers
+  cohérents ; séparer collecte/affectation du raffinement, puis attribuer les
+  reprises scalaires et comparer leur continuation certifiée. Les petits et
+  grands catalogues montrent des compromis différents ; aucun gain CPU ou
+  choix universel n'est démontré.
 - [ ] Terminer la qualification CBS physique exacte : huit catalogues24 restent
   refusés au budget original. Le borné1,25 conserve ses arrivées datées ;cela
   ne clôt pas l'exact, les modèles mixtes ou le progrès général.
   [Borné public](test/benchmarks/reports/cbs-bounded-public-20261007/README.md).
-  CBS physique actuel (10 octobre, ABI1.124) : exact et boundedArrival seuls ; EES retiré. Le délai historique Volume est corrigé dans le noyau de recherche des routes : certificat géométrique local de quatre octets, sans stockage retenu ni verdict de politique mémorisé. Garde originale de cartes 2/2, Volume 149,45 s sous 240 ; les deux anciens timeouts restent conservés. Contrat sur 18 144 transitions, éditions et refus de révision périmée ; requêtes de clearance répétées 18→0 dans le garde local. Recherches Volume sur deux terrains/deux sens : médianes 36–55% plus basses, huit paires contrôlées par entrée, résultats et allocations identiques. C++/C 11 et Gradle check/nativeTest, CBS/Recast 22, routage retenu édité 5 et nouveaux gardes Studio 8 passent. Les 36 scènes positives/108 arrivées conservent exactement leurs rapports hors durées, dont 360 champs de catalogue ; quatre refus pré-CBS restent corrects. [Cinq catégories et limites](test/benchmarks/reports/cbs-volume-support-20261010/README.md). Prochaine action : isoler les misses et recalculs des minima/raffinements sous exact/borné, puis traiter les huit grands catalogues exacts historiquement au quota. Les dix grands bornés gardent leur preuve datée ; ils ne sont pas rejoués dans ce lot. Aucun ticket clos ni qualification globale, mémoire processus ou progrès universel.
+  CBS actuel au 10 octobre, ABI1.124 : exact et boundedArrival seuls, EES retiré. Le support local de recherche Volume reste livré : garde historique 149,45 s sous 240, 36 rapports/108 arrivées conservés ; [qualification datée](test/benchmarks/reports/cbs-volume-support-20261010/README.md). Les minima et raffinements sont maintenant observés séparément sur six configurations actuelles : trois bornés arrivent avec 24 agents chacun, trois exacts reproduisent le quota original. Rapports complets conservés hors durées ; minima scalaires 35,8–57,8 % sur les standards, raffinement 35,1 % sur le retour mixte exact. Cinq catégories, oracle indépendant 8 736, corpus 3 456, observateur/mutation et ASan/UBSan ciblés ; aucun changement du CBS livré. L’essai de borne partielle reste privé : aucun gain de travail ou mémoire sur ces six cas. [Mesures et limites](test/benchmarks/reports/cbs-pair-minima-20261010/README.md). Prochaine action : séparer collecte du graphe et affectation dans le raffinement, puis attribuer les reprises scalaires aux identités froides/partielles et comparer une reprise certifiée sans mémoire supplémentaire ni perte d’échauffement. Huit grands exacts historiquement au quota restent ouverts ; seuls trois des dix grands bornés sont rejoués ici. Aucun ticket clos ni qualification globale, mémoire processus ou progrès universel.
   [Cinq catégories et limites](test/benchmarks/reports/cbs-lazy-support-selection-20261009/README.md). Limites :970613 contrôles sur un cas borné,coût/PMR
   parfois augmentés ;catalogue fini,pas toutes routes ni durée continue.
   Ground/capacités mixtes hors corpus,mémoire transversale,GPU et architecture

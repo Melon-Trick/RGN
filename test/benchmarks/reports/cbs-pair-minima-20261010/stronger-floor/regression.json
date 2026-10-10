@@ -1,0 +1,13 @@
+{
+  "passed": true,
+  "cases": 3456,
+  "functional_fields_equal": true,
+  "changes": [],
+  "failures": [],
+  "private_candidate_only": true,
+  "reference_head": "feda28149c04abc40e5f4edf02695d1d1e97e197",
+  "sources": {
+    "include\\rgn\\motion\\control\\cbs\\pairs\\earliest_fixed_pair_admission.h": "6adc13e6cab7069c1e3d70fbcc3bf8d85b27cedfd6d9e478598be672354befe6",
+    "include\\rgn\\motion\\control\\cbs\\pairs\\nearest_radial_pair_escape.h": "93c47c329af813a1601196a79229c76f2189278ffd810c18ff3db42d4f078355"
+  }
+}
