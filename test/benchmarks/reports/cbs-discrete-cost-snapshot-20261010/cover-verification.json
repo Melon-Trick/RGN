@@ -1,0 +1,12 @@
+{
+  "passed": true,
+  "independent_of_scipy": true,
+  "finite_clipping_cut_models": 192,
+  "certified_optimum_ticks": 287,
+  "margin_seconds_exact": "1118481/134217728",
+  "margin_seconds": 0.00833333283662796,
+  "snapshot_sha256": "9605b28f74e80fdcfb08ab7c1025f80395950b35a9003050744241f97ddcfda5",
+  "analysis_sha256": "876758951fc7e349516a05918b98210275cbea77b83159bae3daa80e367185bc",
+  "physical_optimum_proven": false,
+  "scope": "captured pair-cost relaxation only"
+}

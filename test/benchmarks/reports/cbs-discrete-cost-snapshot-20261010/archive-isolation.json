@@ -1,0 +1,9 @@
+{
+  "passed": true,
+  "members": 384,
+  "unchanged": 383,
+  "changed": [
+    "navigation_cbs_reservations.cpp.obj"
+  ],
+  "base_sha256": "4e09f9c34868385efc79b33956f444be70556b1ddeea321cee4ecc4cba9a8c13"
+}
