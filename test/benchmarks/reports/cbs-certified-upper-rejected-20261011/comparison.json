@@ -1,0 +1,52 @@
+[
+  {
+    "case": "catalog-12-volume-False-bounded_arrival",
+    "differences": [
+      {
+        "path": "/reservations/catalog_result/expansions",
+        "before": 146691,
+        "after": 154058
+      }
+    ]
+  },
+  {
+    "case": "catalog-12-volume-True-bounded_arrival",
+    "differences": [
+      {
+        "path": "/reservations/catalog_result/expansions",
+        "before": 154861,
+        "after": 160875
+      }
+    ]
+  },
+  {
+    "case": "catalog-24-volume-False-bounded_arrival",
+    "differences": [
+      {
+        "path": "/reservations/catalog_result/expansions",
+        "before": 637713,
+        "after": 654779
+      }
+    ]
+  },
+  {
+    "case": "catalog-24-volume-False-exact",
+    "differences": [
+      {
+        "path": "/reservations/catalog_result/conflicts",
+        "before": 1523,
+        "after": 1501
+      },
+      {
+        "path": "/reservations/catalog_result/admitted_nodes",
+        "before": 607,
+        "after": 590
+      },
+      {
+        "path": "/reservations/catalog_result/search_bytes",
+        "before": 5383348,
+        "after": 5371740
+      }
+    ]
+  }
+]

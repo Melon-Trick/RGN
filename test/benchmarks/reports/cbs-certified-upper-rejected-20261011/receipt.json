@@ -1,0 +1,30 @@
+{
+  "reference": "4c246ff3",
+  "production_activation": false,
+  "production_archive_sha256": "f08f055b62ab98db1704eec1fa84c0280209c5008125a7bc6b511d4f45ba52a4",
+  "private_archive_sha256": "b160e495c9635ec4b189aec534dccd08e4f1c3ef35deaa18f0abcd1acb168d1d",
+  "archive_members": 384,
+  "unchanged": 383,
+  "changed": [
+    "navigation_cbs_reservations.cpp.obj"
+  ],
+  "models": 9216,
+  "independent_earliest_oracle": true,
+  "cancelled_prefixes": 27,
+  "refined_cancelled_prefixes": 35,
+  "upper_boundary_cases": 8,
+  "query_allocations": 0,
+  "asan_ubsan_leak_detection_fixture": true,
+  "physical_replays": 4,
+  "bounded_arrivals": 48,
+  "exact_arrivals": 0,
+  "native_clang_strict_cognitive_java_recast_gui_timing_rss_qualification": false,
+  "zip_sha256": {
+    "evidence.zip": "c4323e8e84a2e492d8aecf244317ab19bb6b2290a6c8e3654ef47f3d51564c5f",
+    "producers.zip": "5cfa6927f0af3adff8db6adce1cc188410ae0ffd9c95f6ac44cc6637cb216c79"
+  },
+  "artifacts": {
+    "evidence.zip": 27,
+    "producers.zip": 25
+  }
+}
