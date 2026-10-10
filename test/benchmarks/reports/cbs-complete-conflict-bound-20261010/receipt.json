@@ -1,0 +1,70 @@
+{
+  "production_head": "6f3b7981f36f2e02a0f7e7bd089fd35c32984181",
+  "production_code": "fbf12659",
+  "production_activation": false,
+  "platform": "Windows x86_64 GCC13 Release CPU",
+  "physical_probes": 4,
+  "new_full_eight_case_campaign": false,
+  "root_text_precision": "six significant digits; approximate scalar diagnostics",
+  "caps": {
+    "work": 1000000,
+    "nodes": 4096,
+    "bytes": 67108864,
+    "steps": 1800,
+    "timeout_seconds": 120
+  },
+  "pure_finite_models": 576,
+  "pure_exact_searches_by_scope": {
+    "all_prepared": 576,
+    "initial_root": 576
+  },
+  "observer_substitutions": 512,
+  "asan_ubsan_fixtures": 3,
+  "historical_consumers_by_archive": 3,
+  "production_archive_sha256": "2b03378f317e244472eb8c6c0133261d1c102960c505d84ad89ba369aa8c2812",
+  "base_archive_sha256": "4e09f9c34868385efc79b33956f444be70556b1ddeea321cee4ecc4cba9a8c13",
+  "mutants": [
+    {
+      "mutation": "double-count",
+      "compiled": true,
+      "rejected": true,
+      "exit_code": 1,
+      "source_sha256": "f2ab95e92948d3939fcf2723d85df426984a1db06d622f06f1b0e0a3c2d93c34",
+      "exe_sha256": "d8434c641cbf991d2ed4c761f630f40edd968485148daf20a1424bc0bfddbb56"
+    },
+    {
+      "mutation": "unknown-is-noPath",
+      "compiled": true,
+      "rejected": true,
+      "exit_code": 1,
+      "source_sha256": "261c0ec4a591b5f5a416097f4e3c219ca4cf18bff38278a277c997b395625def",
+      "exe_sha256": "cb56f7b1d0dbd60330aeafd86b4cd3b43502c19e7857dd38149bdcf821460328"
+    },
+    {
+      "mutation": "lost-normalization",
+      "compiled": true,
+      "rejected": true,
+      "exit_code": 1,
+      "source_sha256": "9a1be431875d11a5a6e8ad76345ed9a3d9d229cc5c0d54d4c52113385279a267",
+      "exe_sha256": "42a313ff8b1d3b4d4678d738a026cb7c10b799c9e14ab8568a70778c5c5e50ea"
+    },
+    {
+      "mutation": "root-scope-lost",
+      "compiled": true,
+      "rejected": true,
+      "exit_code": 1,
+      "source_sha256": "9a234b6c34bc72e8a4eebcc3b9c643cb4ac4a92b4936bbf7664e841408ec7314",
+      "exe_sha256": "715ff185a68aa019abc740aaa8007712020b99ce07ee3e100a7f5b030c11aebc"
+    }
+  ],
+  "scope_extraction_object_sha256": "2c0436fe5c3f94c50ce0b6894b693f6ca309590b069063eeb2638dfb23e9d772",
+  "new_native_clang_strict_cognitive_java_recast_gui_timing_rss_qualification": false,
+  "zip_sha256": {
+    "evidence.zip": "5214751214a157abbc1fa5c4cbf30e961397ea9cfd22f42717dd7e0145e0f79f",
+    "producers.zip": "20214c4b0ca5cbfe19a4a5644ed11213d53c69d562de51dbe877f53d41c26fdb"
+  },
+  "artifacts": {
+    "evidence.zip": 77,
+    "producers.zip": 73
+  }
+}
