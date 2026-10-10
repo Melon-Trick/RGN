@@ -1,0 +1,54 @@
+{
+  "passed": true,
+  "base_sha256": "4e09f9c34868385efc79b33956f444be70556b1ddeea321cee4ecc4cba9a8c13",
+  "trials": [
+    {
+      "trial": "cbs-independent-continuation",
+      "members": 384,
+      "unchanged": 383,
+      "changed": [
+        "navigation_cbs_reservations.cpp.obj"
+      ]
+    },
+    {
+      "trial": "cbs-departure-rectangles",
+      "members": 384,
+      "unchanged": 383,
+      "changed": [
+        "navigation_cbs_reservations.cpp.obj"
+      ]
+    },
+    {
+      "trial": "cbs-departure-intervals",
+      "members": 384,
+      "unchanged": 383,
+      "changed": [
+        "navigation_cbs_reservations.cpp.obj"
+      ]
+    },
+    {
+      "trial": "cbs-departure-scoped-bounds",
+      "members": 384,
+      "unchanged": 383,
+      "changed": [
+        "navigation_cbs_reservations.cpp.obj"
+      ]
+    },
+    {
+      "trial": "cbs-departure-bicliques",
+      "members": 384,
+      "unchanged": 383,
+      "changed": [
+        "navigation_cbs_reservations.cpp.obj"
+      ]
+    },
+    {
+      "trial": "cbs-actor-departure-index",
+      "members": 384,
+      "unchanged": 383,
+      "changed": [
+        "navigation_cbs_reservations.cpp.obj"
+      ]
+    }
+  ]
+}
