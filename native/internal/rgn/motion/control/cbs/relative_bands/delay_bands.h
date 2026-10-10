@@ -3,13 +3,14 @@
 #include <rgn/motion/control/cbs/difference_bounds/closed_departure_propagation.h>
 #include <rgn/motion/control/cbs/difference_bounds/constraint_contract.h>
 #include <rgn/motion/control/cbs/difference_bounds/dense.h>
+#include <rgn/motion/control/cbs/difference_bounds/dense_edge_closure.h>
+#include <rgn/motion/control/cbs/difference_bounds/seeded_propagation.h>
 #include <rgn/motion/control/cbs/difference_constraint_admission.h>
 #include <rgn/motion/control/cbs/lattice_relative_time_admission.h>
 #include <rgn/motion/control/cbs/relative_bands/contract.h>
 #include <rgn/motion/control/reservation/candidate_view.h>
 #include <rgn/planning/core/query_failure.h>
 
-#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <limits>
@@ -115,28 +116,15 @@ public:
                                              lower ? 1 - band.lower : band.upper + 1};
         return admission(bounds, edge, maximum_);
     }
-    template <ReservationDifferenceBoundsView View, class Expand>
+    template <ReservationDifferenceBoundsView View,
+              class Expand,
+              class Closure = ReservationDenseEdgeClosure>
     bool constrainAdmitted(View bounds,
                            const ReservationPreparedDifferenceConstraint& prepared,
-                           const Expand& expand) const {
-        using Status = ReservationDifferenceConstraintStatus;
-        if (prepared.status == Status::redundant)
-            return true;
-        if (prepared.status == Status::contradiction)
-            return false;
-        const auto [from, to, gap] = prepared.edge;
-        // The parent is already closed. Every new longest path uses the new edge
-        // at most once, since its only possible new cycle has non-positive weight.
-        // Distances into `from` and out of `to` therefore remain unchanged in place.
-        for (std::size_t first = 0; first < count_; ++first)
-            for (std::size_t last = 0; last < count_; ++last) {
-                expand();
-                const auto bound = bounds.get(first, from) + gap + bounds.get(to, last);
-                if (bound > maximum_)
-                    return false;
-                bounds.set(first, last, std::max(bounds.get(first, last), bound));
-            }
-        return true;
+                           const Expand& expand,
+                           const Closure& closure = {}) const {
+        static_assert(ReservationDifferenceEdgeClosure<Closure, View, Expand>);
+        return closure(bounds, count_, maximum_, prepared, expand);
     }
 
     template <class Tick, class Raise, class Expand>
@@ -155,6 +143,22 @@ public:
                                                                 Raise,
                                                                 Expand>);
         return propagation(bounds, count_, maximum_, tick, raise, expand);
+    }
+
+    template <ReservationDifferenceBoundsReadView View,
+              class Tick,
+              class Raise,
+              class Expand,
+              class Propagation = ReservationSeededClosedPropagation>
+    bool propagateAfterConstraint(View bounds,
+                                  ReservationPreparedDifferenceConstraint prepared,
+                                  const Tick& tick,
+                                  const Raise& raise,
+                                  const Expand& expand,
+                                  const Propagation& propagation = {}) const {
+        static_assert(
+            ReservationSeededDeparturePropagation<Propagation, View, Tick, Raise, Expand>);
+        return propagation(bounds, count_, maximum_, prepared, tick, raise, expand);
     }
 
 private:

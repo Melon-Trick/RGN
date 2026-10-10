@@ -1,0 +1,14 @@
+[
+  {
+    "mutant": "lost-unary-seed",
+    "compiled": true,
+    "exit_code": 1,
+    "diagnostic": "seeded/full result differs from exhaustive feasibility"
+  },
+  {
+    "mutant": "lost-interior-closure",
+    "compiled": true,
+    "exit_code": 1,
+    "diagnostic": "affected closure changed a canonical matrix cell"
+  }
+]

@@ -25,8 +25,18 @@ continue d’utiliser le contrôle direct sans certificat.
 La propagation des départs CBS utilise
 [`ReservationDifferenceDeparturePropagation`](../native/internal/rgn/motion/control/cbs/difference_bounds/bounds_contract.h)
 et son [implémentation sur matrice fermée](../native/internal/rgn/motion/control/cbs/difference_bounds/closed_departure_propagation.h).
-Callbacks empruntés, minimum unaire monotone, arêtes facturées, aucun scratch
-supplémentaire ; `ReservationDelayBands` compose ce service sans recopier sa boucle.
+Callbacks empruntés, minimum unaire monotone, arêtes facturées ; le parcours
+complet reste le repli au-delà de64. Après insertion d’une contrainte, le
+[contrat renforcé](../native/internal/rgn/motion/control/cbs/difference_bounds/seeded_contract.h)
+sépare la [propagation depuis la nouvelle demande](../native/internal/rgn/motion/control/cbs/difference_bounds/seeded_propagation.h).
+La [fermeture sous contrat](../native/internal/rgn/motion/control/cbs/difference_bounds/edge_closure_contract.h)
+admet le [parcours dense](../native/internal/rgn/motion/control/cbs/difference_bounds/dense_edge_closure.h)
+et les [cellules affectées](../native/internal/rgn/motion/control/cbs/difference_bounds/affected_edge_closure.h),
+injectées par le domaine relatif. Parent fermé/admis et départs satisfaits,
+vue enfant transitoire ; listes locales sans allocation, aucun callback échappé,
+clé canonique ou résultat publié muté. `ReservationDelayBands` consomme les
+contrats et garde l’admission commune, sans recopier les kernels.
+[Cinq catégories et limites](../test/benchmarks/reports/cbs-incremental-constraint-20261010/README.md).
 
 Le port `CbsPairConflictOracle` du [contrat CBS](../native/internal/rgn/motion/control/cbs/search/contract.h)
 certifie une paire ;son service peut aussi alimenter les caches de la

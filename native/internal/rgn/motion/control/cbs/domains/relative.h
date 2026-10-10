@@ -1,21 +1,22 @@
 #pragma once
 #include <rgn/framework/ordering/integral_sequence.h>
-#include <rgn/motion/control/cbs/routes/complete_route_support.h>
+#include <rgn/motion/control/cbs/difference_bounds/affected_edge_closure.h>
+#include <rgn/motion/control/cbs/difference_bounds/constraint_contract.h>
 #include <rgn/motion/control/cbs/difference_bounds_layout.h>
 #include <rgn/motion/control/cbs/matching_refinement.h>
+#include <rgn/motion/control/cbs/pair_matching/matching_objective_proof_contract.h>
+#include <rgn/motion/control/cbs/pairs/cost_bounds.h>
 #include <rgn/motion/control/cbs/pairs/pair_history_storage.h>
 #include <rgn/motion/control/cbs/pairs/pair_matching.h>
 #include <rgn/motion/control/cbs/pairs/retained_complete_pair_minimum.h>
-#include <rgn/motion/control/cbs/route_mask_storage.h>
-#include <rgn/motion/control/cbs/routes/route_support_normalization.h>
 #include <rgn/motion/control/cbs/pairs/shared_probe_route_pair_minimum.h>
-#include <rgn/motion/control/cbs/search/contract.h>
 #include <rgn/motion/control/cbs/relative_bands/delay_bands.h>
-#include <rgn/motion/control/cbs/difference_bounds/constraint_contract.h>
-#include <rgn/motion/control/reservation/forecast_identity.h>
-#include <rgn/motion/control/cbs/pair_matching/matching_objective_proof_contract.h>
-#include <rgn/motion/control/cbs/pairs/cost_bounds.h>
+#include <rgn/motion/control/cbs/route_mask_storage.h>
 #include <rgn/motion/control/cbs/route_masks/storage_contract.h>
+#include <rgn/motion/control/cbs/routes/complete_route_support.h>
+#include <rgn/motion/control/cbs/routes/route_support_normalization.h>
+#include <rgn/motion/control/cbs/search/contract.h>
+#include <rgn/motion/control/reservation/forecast_identity.h>
 
 #include <algorithm>
 #include <bit>
@@ -36,7 +37,8 @@ template <ReservationDifferenceBoundsReadableLayout Layout = CbsDefaultDifferenc
           class HintFactory = CbsWordPairHistoryFactory,
           class Refinement = CbsDefaultMatchingRefinement,
           class RefinementEligibility = CbsDefaultMatchingRefinementEligibility,
-          class PairMinimum = CbsSharedProbeRoutePairMinimum<>>
+          class PairMinimum = CbsSharedProbeRoutePairMinimum<>,
+          class Closure = ReservationAffectedEdgeClosure>
 class ReservationCbsRelativeStorageDomain {
     static_assert(CbsPairHistoryFactory<HintFactory, CacheStorage>);
     using Hints = decltype(HintFactory{}(std::declval<CacheStorage&>()));
@@ -72,11 +74,12 @@ public:
                                         Matching matching = {},
                                         Refinement refinement = {},
                                         RefinementEligibility eligibility = {},
-                                        PairMinimum pairMinimum = {})
+                                        PairMinimum pairMinimum = {},
+                                        Closure closure = {})
         : agents_(agents), bands_(agents.size(), maximum, memory), pairCosts_(maximum, memory),
           matching_(matching), hints_(HintFactory{}(pairCosts_.cacheSlots())),
           refinement_(std::move(refinement)), refinementEligibility_(std::move(eligibility)),
-          pairMinimum_(std::move(pairMinimum)) {}
+          pairMinimum_(std::move(pairMinimum)), closure_(std::move(closure)) {}
     // Only unadmitted mutable nodes are normalized. Each pass strictly removes
     // routes; recompute the matching from the new unary objective before reuse.
     template <class Context>
@@ -161,7 +164,7 @@ public:
                 std::pmr::polymorphic_allocator<typename State::Bounds>(context.memory),
                 *node.constraints.bounds);
             if (!bands_.constrainAdmitted(
-                    Layout{}.view(*bounds, agents_.size()), prepared, context.expand))
+                    Layout{}.view(*bounds, agents_.size()), prepared, context.expand, closure_))
                 continue;
             const auto tick = [&](std::size_t agent) { return child->options[agent].tick; };
             const auto raise = [&](std::size_t agent, std::size_t minimum) {
@@ -176,8 +179,11 @@ public:
                 child->options[agent] = *option;
                 return true;
             };
-            if (bands_.propagate(
-                    Layout{}.view(*bounds, agents_.size()), tick, raise, context.expand)) {
+            if (bands_.propagateAfterConstraint(Layout{}.view(*bounds, agents_.size()),
+                                                prepared,
+                                                tick,
+                                                raise,
+                                                context.expand)) {
                 child->constraints.bounds = std::move(bounds);
                 context.assignCost(*child);
                 result.add(std::move(child));
@@ -334,6 +340,7 @@ private:
     [[no_unique_address]] Refinement refinement_;
     [[no_unique_address]] RefinementEligibility refinementEligibility_;
     [[no_unique_address]] PairMinimum pairMinimum_;
+    [[no_unique_address]] Closure closure_;
 };
 using ReservationCbsRelativeDomain = ReservationCbsRelativeStorageDomain<>;
 } // namespace rgn::coordination_detail

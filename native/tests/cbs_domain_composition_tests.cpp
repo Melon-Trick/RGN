@@ -8,6 +8,7 @@
 #include <rgn/motion/control/reservation/candidate_view.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
 #include <rgn/planning/core/query_failure.h>
+#include <rgn/test/cbs_matrix_update.h>
 
 #include <cstddef>
 #include <cstdint>
@@ -219,6 +220,7 @@ void transitions(
 
 int main() {
     try {
+        rgn::test::cbsMatrixUpdateContracts();
         std::size_t cases{};
         for (auto outcome : {Outcome::success,
                              Outcome::restart,
