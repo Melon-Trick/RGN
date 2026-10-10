@@ -3,12 +3,13 @@
 #include <rgn/planning/coordination/contact_phases/chronological_first.h>
 #include <rgn/planning/coordination/contact_ranges/default_range.h>
 #include <rgn/planning/coordination/continuous_reservation_collision.h>
-#include <rgn/planning/coordination/linear_separation.h>
+#include <rgn/planning/coordination/navigation_reservations.h>
 #include <rgn/planning/coordination/reservation_spatial_bounds.h>
+#include <rgn/planning/coordination/witness_hints/contract.h>
+#include <rgn/planning/coordination/witness_hints/global_chord.h>
 #include <rgn/planning/core/query_failure.h>
 
 #include <algorithm>
-#include <cmath>
 #include <cstddef>
 #include <limits>
 #include <memory_resource>
@@ -105,32 +106,26 @@ public:
     template <class Expand, class Fallback>
     static std::optional<double>
     witness(View a, View b, double radius, const Expand& expand, const Fallback& fallback) {
+        return witness(a, b, radius, expand, fallback, ReservationGlobalChordWitnessHints{});
+    }
+    template <class Expand, class Fallback, class Hints>
+    static std::optional<double> witness(View a,
+                                         View b,
+                                         double radius,
+                                         const Expand& expand,
+                                         const Fallback& fallback,
+                                         const Hints& hints) {
         expand();
         if (ReservationSpatialBounds::disjoint(
                 bounds(a, Range::whole(a)), bounds(b, Range::whole(b)), radius))
             return {};
-        const auto chord = [](View view) {
-            auto first = view.index->points_.front();
-            auto last = view.index->points_[view.index->points_.size() - 2];
-            first.seconds += view.delay;
-            last.seconds += view.delay;
-            return std::pair{first, last};
+        const auto certify = [&](double time) {
+            const auto ar = segmentAt(a, time, expand), br = segmentAt(b, time, expand);
+            return compare(a, ar, b, br, radius, expand);
         };
-        const auto [af, al] = chord(a);
-        const auto [bf, bl] = chord(b);
-        const double begin = std::max(af.seconds, bf.seconds);
-        const double end = std::min(al.seconds, bl.seconds);
-        if (end > begin) {
-            const auto p = position(af, al, begin), q = position(bf, bl, begin);
-            const auto r = position(af, al, end), s = position(bf, bl, end);
-            const LinearSeparation separation(p, q, r, s);
-            if (separation.closestSquared() <= radius * radius) {
-                const double time = std::lerp(begin, end, separation.closestFraction());
-                const auto ar = segmentAt(a, time, expand), br = segmentAt(b, time, expand);
-                if (const auto hit = compare(a, ar, b, br, radius, expand))
-                    return hit;
-            }
-        }
+        static_assert(ReservationWitnessHintStrategy<Hints, View, Expand, decltype(certify)>);
+        if (const auto hit = hints(a, b, radius, expand, certify))
+            return hit;
         return fallback(a, b, radius, expand);
     }
 

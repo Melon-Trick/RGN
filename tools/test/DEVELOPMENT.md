@@ -106,6 +106,11 @@ ou refus `noPath` sur les catalogues finis fournis. Ce garde ne qualifie pas
 le projet entier. Il conserve onze contrats historiques avec trois facteurs
 d'optimalité physique bornée (un, 1,25 et deux) et le consommateur Studio
 Ground/Volume aller-retour et le contrat de rang des conflits : seize tests.
+Le contrat `cbs-witness-hint` conserve 9 216 modèles de trajectoires face à
+l’énumération des segments, 24 contacts de routes courbes, un faux contact
+de corde et 27 préfixes d’interruption. Il compare les deux propositions sous
+le même oracle ; deux injections possédées non copiables vérifient proposition
+et refus. Il conserve également le surcoût des raffinements déclinés.
 `cbs-scale` complète par Recast ;
 `coordination --publication` vérifie séparément préfixes C, layout et Java FFM.
 CBS, coordination, formations et formation-routing exécutent aussi

@@ -16,12 +16,14 @@
     "cbs-composition": {
       "targets": [
         "rgn.cbs-domain-composition",
-        "rgn.cbs-minimal-composition"
+        "rgn.cbs-minimal-composition",
+        "rgn.cbs-witness-hint"
       ],
       "tests": [
         "cbs-domain-composition",
         "cbs-minimal-composition",
-        "motion-control-packages"
+        "motion-control-packages",
+        "cbs-witness-hint"
       ],
       "java": false,
       "python": false
@@ -223,7 +225,8 @@
         "rgn.moving-separation",
         "rgn.cbs-domain-composition",
         "rgn.cbs-minimal-composition",
-        "rgn.editor-cbs-bounded-tests"
+        "rgn.editor-cbs-bounded-tests",
+        "rgn.cbs-witness-hint"
       ],
       "tests": [
         "cbs-reservations",
@@ -263,7 +266,8 @@
         "moving-separation",
         "java-import-style",
         "motion-control-packages",
-        "cbs-domain-composition"
+        "cbs-domain-composition",
+        "cbs-witness-hint"
       ],
       "java": true,
       "python": false
@@ -771,7 +775,8 @@
         "rgn.cbs-difference-bounds",
         "rgn.cbs-domain-composition",
         "rgn.cbs-minimal-composition",
-        "rgn.editor-cbs-bounded-tests"
+        "rgn.editor-cbs-bounded-tests",
+        "rgn.cbs-witness-hint"
       ],
       "tests": [
         "cbs-conflict-rank",
@@ -795,7 +800,8 @@
         "cbs-difference-bounds",
         "motion-control-packages",
         "cbs-domain-composition",
-        "cbs-minimal-composition"
+        "cbs-minimal-composition",
+        "cbs-witness-hint"
       ],
       "java": false,
       "python": false
@@ -872,7 +878,8 @@
         "rgn.cbs-bounded-optimality",
         "rgn.editor-cbs-bounded-tests",
         "rgn.cbs-domain-composition",
-        "rgn.cbs-minimal-composition"
+        "rgn.cbs-minimal-composition",
+        "rgn.cbs-witness-hint"
       ],
       "tests": [
         "cbs-conflict-rank",
@@ -893,7 +900,8 @@
         "editor-cbs-bounded",
         "motion-control-packages",
         "cbs-domain-composition",
-        "cbs-minimal-composition"
+        "cbs-minimal-composition",
+        "cbs-witness-hint"
       ],
       "java": false,
       "python": false

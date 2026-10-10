@@ -1,14 +1,15 @@
 #include <rgn/motion/control/cbs/arrival_objective.h>
-#include <rgn/motion/control/cbs/domain_composition.h>
-#include <rgn/motion/control/cbs/pairs/cached_first_contact.h>
 #include <rgn/motion/control/cbs/conflict_selection/configured.h>
+#include <rgn/motion/control/cbs/domain_composition.h>
 #include <rgn/motion/control/cbs/earliest_departure.h>
 #include <rgn/motion/control/cbs/execution_admission.h>
+#include <rgn/motion/control/cbs/execution_control.h>
 #include <rgn/motion/control/cbs/fixed_endpoints.h>
 #include <rgn/motion/control/cbs/indexed_occupant.h>
 #include <rgn/motion/control/cbs/occupancy_admission.h>
 #include <rgn/motion/control/cbs/output_admission.h>
 #include <rgn/motion/control/cbs/output_payload.h>
+#include <rgn/motion/control/cbs/pairs/cached_first_contact.h>
 #include <rgn/motion/control/cbs/pairs/pair_contact_diagnostic.h>
 #include <rgn/motion/control/cbs/pairs/pair_contact_enrichment.h>
 #include <rgn/motion/control/cbs/pairs/pair_geometry.h>
@@ -16,19 +17,19 @@
 #include <rgn/motion/control/cbs/physical_occupancy.h>
 #include <rgn/motion/control/cbs/point_admission.h>
 #include <rgn/motion/control/cbs/retained_capacity.h>
+#include <rgn/motion/control/cbs/scheduler.h>
 #include <rgn/motion/control/cbs/search/algorithms.h>
+#include <rgn/motion/control/cbs/search/contract.h>
+#include <rgn/motion/control/cbs/search/kernel.h>
 #include <rgn/motion/control/cbs/search_memory.h>
 #include <rgn/motion/control/cbs/time_domain.h>
 #include <rgn/motion/control/cbs/trajectory_capture.h>
 #include <rgn/motion/control/navigation_reservation_cbs_settings.h>
 #include <rgn/motion/control/navigation_reservation_recovery.h>
 #include <rgn/motion/control/reservation/candidate_validation.h>
-#include <rgn/motion/control/cbs/execution_control.h>
-#include <rgn/motion/control/cbs/search/contract.h>
-#include <rgn/motion/control/cbs/scheduler.h>
-#include <rgn/motion/control/cbs/search/kernel.h>
 #include <rgn/planning/coordination/navigation_reservations.h>
 #include <rgn/planning/coordination/reservation_conflict_cache.h>
+#include <rgn/planning/coordination/witness_hints/partitioned_chords.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
 #include <rgn/planning/core/query_options.h>
 
@@ -134,7 +135,10 @@ NavigationReservationRecovery coordination_detail::ReservationCbsScheduler::prev
                                                   expand,
                                                   validateNode};
     const coordination_detail::CbsConfiguredConflictSelector conflictSelection(settings);
-    const coordination_detail::CbsPairWitness contactWitness(cachedConflict);
+    const coordination_detail::CbsPairWitness<
+        decltype(cachedConflict),
+        coordination_detail::ReservationPartitionedChordWitnessHints>
+        contactWitness(cachedConflict);
     const coordination_detail::CbsPairContactEnrichment enrich(pairGeometry, delaySteps, expand);
     const auto witness = [&](std::size_t a, Option first, std::size_t b, Option second) {
         return coordination_detail::testCbsPairContact(
