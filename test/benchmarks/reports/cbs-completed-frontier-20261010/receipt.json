@@ -1,0 +1,31 @@
+{
+  "reference": "ca250a7e",
+  "production_changed": false,
+  "integration": false,
+  "large_configurations": 8,
+  "arrived": 0,
+  "caps_unchanged": true,
+  "reference_archive_sha256": "8b297f6be8d901ef8ff79c9ffe3e03405d214fc70e1bc63a683216a4a1ae11e3",
+  "reference_runner_sha256": "99854d068e5a94a6ed812f8eb33021f0d4ce5e123b27ba38f62eb95ae864896f",
+  "checkpoint_floor_checks": 156672,
+  "full_disjoint_domains": 768,
+  "disjoint_floor_checks": 1536,
+  "interruptions": 60,
+  "allocation_refusals": 48,
+  "mutants": [
+    {
+      "name": "overestimate",
+      "compile": true,
+      "exit": 1,
+      "diagnostic": "frontier floor exceeds independent optimum\n"
+    },
+    {
+      "name": "false-success",
+      "compile": true,
+      "exit": 1,
+      "diagnostic": "partial result conflated exhausted/success/suspension\n"
+    }
+  ],
+  "evidence_zip_sha256": "36cbb402ab65a2f2ab1b08386b6c812ec90706cf8a58f446b664f0b43c283548",
+  "producers_zip_sha256": "b8fa74e9ddd988109424ff5bffcc1f0e7ada1778cfc324b2523b6f24606765cf"
+}
