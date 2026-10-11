@@ -5,7 +5,7 @@
 #include <rgn/motion/control/cbs/pairs/pair_contact_enrichment.h>
 #include <rgn/motion/control/cbs/pairs/pair_geometry.h>
 #include <rgn/motion/control/cbs/pairs/pair_witness.h>
-#include <rgn/motion/control/cbs/relative_conflicts/cache.h>
+#include <rgn/motion/control/cbs/relative_conflicts/boolean_storage.h>
 #include <rgn/planning/core/query_failure.h>
 
 #include <array>

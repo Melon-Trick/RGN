@@ -1,5 +1,5 @@
 #include <rgn/motion/control/reservation/departure/options.h>
-#include <rgn/motion/control/cbs/relative_conflicts/cache.h>
+#include <rgn/motion/control/cbs/relative_conflicts/boolean_storage.h>
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/planning/coordination/continuous_reservation_collision.h>
 #include <rgn/planning/coordination/navigation_reservations.h>
@@ -128,7 +128,7 @@ void relativeConflicts() {
                          double(scale) * .25);
         };
         for (std::size_t capacity : {0U, 1U, 4096U}) {
-            ReservationRelativeConflicts cache(capacity, std::size_t{4} * 1024 * 1024, memory);
+            ReservationRelativeConflictStorage<> cache(capacity, std::size_t{4} * 1024 * 1024, memory);
             for (std::size_t first : {0U, 1U, 2U, 63U, 64U, 65U, 127U, 128U})
                 for (std::size_t second : {0U, 1U, 2U, 63U, 64U, 65U, 127U, 128U})
                     for (std::size_t common : {0U, 3U, 129U}) {
@@ -142,7 +142,7 @@ void relativeConflicts() {
         }
     }
     std::size_t calls{}, charged{};
-    ReservationRelativeConflicts cache(4096, std::size_t{4} * 1024 * 1024, memory);
+    ReservationRelativeConflictStorage<> cache(4096, std::size_t{4} * 1024 * 1024, memory);
     const auto predicate = [&](std::size_t a, Option x, std::size_t b, Option y) {
         ++calls;
         ++charged;
@@ -158,7 +158,7 @@ void relativeConflicts() {
     if (calls != 129 || charged != std::size_t{32} * 129)
         throw std::runtime_error("shared departure shifts repeat collision geometry");
     // A single slot forces every identity collision; routes and agent IDs must survive.
-    ReservationRelativeConflicts eviction(1, std::size_t{4} * 1024 * 1024, memory);
+    ReservationRelativeConflictStorage<> eviction(1, std::size_t{4} * 1024 * 1024, memory);
     for (std::size_t a = 0; a < 8; ++a)
         for (std::size_t route = 0; route < 4; ++route)
             for (std::size_t tick = 0; tick < 130; ++tick) {

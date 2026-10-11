@@ -1,4 +1,4 @@
-#include <rgn/motion/control/cbs/relative_conflicts/cache.h>
+#include <rgn/motion/control/cbs/relative_conflicts/boolean_storage.h>
 #include <rgn/motion/control/reservation/departure/options.h>
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/planning/coordination/navigation_reservations.h>
@@ -63,7 +63,7 @@ std::pair<std::size_t, std::size_t> compare(
     const Points& a, const Points& b, double radius, std::size_t capacity, bool anticipate = true) {
     auto* memory = std::pmr::get_default_resource();
     const std::array indices{Index(a, memory, [] {}, 0), Index(b, memory, [] {}, 1)};
-    ReservationRelativeConflicts cache(capacity, std::size_t{4} * 1024 * 1024, memory);
+    ReservationRelativeConflictStorage<> cache(capacity, std::size_t{4} * 1024 * 1024, memory);
     const auto view = [&](std::size_t agent, Option option) {
         return Index::View{&indices[agent], static_cast<double>(option.tick) * quantum, 32, true};
     };

@@ -1,0 +1,28 @@
+{
+  "categories": 4,
+  "removed_headers": 1,
+  "migrated_test_files": 4,
+  "public_API_changed": false,
+  "production_behavior_changed": false,
+  "runs": [
+    {
+      "path": "build\\cbs-core-guided-20261011\\development-bounds\\20261011-181711-9d3ade20\\regression.json",
+      "scope": "cbs-bounds",
+      "passed": false,
+      "tests": 0
+    },
+    {
+      "path": "build\\cbs-core-guided-20261011\\development-bounds\\20261011-181925-8d8399d9\\regression.json",
+      "scope": "cbs-bounds",
+      "passed": true,
+      "tests": 21
+    },
+    {
+      "path": "build\\cbs-core-guided-20261011\\development-scale\\20261011-182017-7369a923\\regression.json",
+      "scope": "cbs-scale",
+      "passed": true,
+      "tests": 24
+    }
+  ],
+  "global_qualification": false
+}

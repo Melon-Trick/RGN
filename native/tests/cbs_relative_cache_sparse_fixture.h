@@ -1,6 +1,6 @@
 #pragma once
 #include <rgn/motion/control/reservation/departure/options.h>
-#include <rgn/motion/control/cbs/relative_conflicts/cache.h>
+#include <rgn/motion/control/cbs/relative_conflicts/boolean_storage.h>
 #include <rgn/planning/coordination/reservation_trajectory_index.h>
 #include <rgn/planning/core/query_failure.h>
 
@@ -29,7 +29,7 @@ inline Index::View
 view(const std::array<Index, 2>& indices, const World& world, std::size_t agent, Option option) {
     return {&indices[agent], static_cast<double>(option.tick) * world.quantum, world.horizon, true};
 }
-template <class Cache = ReservationRelativeConflicts>
+template <class Cache = ReservationRelativeConflictStorage<>>
 inline void commonRequest(Cache& cache,
                           const std::array<Index, 2>& indices,
                           const World& world,
@@ -53,7 +53,7 @@ inline void commonRequest(Cache& cache,
         ++queries;
     }
 }
-template <class Cache = ReservationRelativeConflicts>
+template <class Cache = ReservationRelativeConflictStorage<>>
 inline void requests(Cache& cache,
                      const std::array<Index, 2>& indices,
                      const World& world,
@@ -66,7 +66,7 @@ inline void requests(Cache& cache,
             commonRequest(cache, indices, world, delta, common, queries);
     }
 }
-template <class Cache = ReservationRelativeConflicts>
+template <class Cache = ReservationRelativeConflictStorage<>>
 inline void sample(const World& world,
                    std::size_t capacity,
                    unsigned order,
@@ -82,20 +82,20 @@ inline void sample(const World& world,
     }
     require(memory.liveBytes() == 0, "sparse cache and index PMR leases must be released");
 }
-template <class Cache = ReservationRelativeConflicts>
+template <class Cache = ReservationRelativeConflictStorage<>>
 inline void capacityOrders(const World& world, std::size_t& scenes, std::size_t& queries) {
     for (std::size_t capacity : {0U, 1U, 4096U})
         for (unsigned order : {0U, 1U, 2U})
             sample<Cache>(world, capacity, order, scenes, queries);
 }
-template <class Cache = ReservationRelativeConflicts>
+template <class Cache = ReservationRelativeConflictStorage<>>
 inline void catalogs(float scale, unsigned transform, std::size_t& scenes, std::size_t& queries) {
     for (double origin : {0., 64.})
         for (double quantum : {.25, .5})
             capacityOrders<Cache>(
                 relative_band::shape(scale, transform, origin, quantum), scenes, queries);
 }
-template <class Cache = ReservationRelativeConflicts>
+template <class Cache = ReservationRelativeConflictStorage<>>
 inline void clearBudgetAndUnknown() {
     const auto world = relative_band::shape(1, 0, 0, .5);
     const std::array indices{Index(
@@ -131,7 +131,7 @@ inline void clearBudgetAndUnknown() {
     require(cache.conflict(0, unsafe, 1, fixed, oracle, expand) && calls == 1,
             "unknown unsafe departure must still invoke the full continuous oracle");
 }
-template <class Cache = ReservationRelativeConflicts>
+template <class Cache = ReservationRelativeConflictStorage<>>
 inline void unknownRefusal(PathStatus status) {
     const auto world = relative_band::shape(1, 0, 0, .5);
     const std::array indices{Index(
@@ -170,7 +170,7 @@ inline void unknownRefusal(PathStatus status) {
     require(cache.conflict(0, unsafe, 1, fixed, oracle, [] {}),
             "retry of unknown departure observes real contact");
 }
-template <class Cache = ReservationRelativeConflicts>
+template <class Cache = ReservationRelativeConflictStorage<>>
 inline void verify() {
     std::size_t scenes{}, queries{};
     for (float scale : {.001f, 1.f, 10000.f})
