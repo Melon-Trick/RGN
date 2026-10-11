@@ -116,6 +116,14 @@ l'article ne suffit pas à qualifier notre implémentation ni nos domaines physi
 La première indexation par arbre ordonné ajoute du travail sur les huit modèles
 et reste écartée avec ses sources et résultats ; les masques remplacent cet arbre
 dans la composition privée, sans second chemin de sélection vivant.
+La [réduction de clauses de MiniSAT](https://github.com/niklasso/minisat/blob/master/minisat/core/Solver.cc)
+est également confrontée au noyau par trois implémentations maison : récursive,
+directe et limitée aux raisons binaires, derrière un port de graphe de raisons
+readonly et un contrat de réduction en place. Le cas retour/corps descend
+à1147407 unités avec la version directe, mais reste refusé au million ; d'autres
+modèles régressent. Les24 replays à100M retrouvent leurs coûts de référence et
+les24 replays à1M refusent. Ces variantes restent des diagnostics écartés,
+sans qualification générale ou activation ; leurs sources/inputs sont retenus.
 
 ## Prochaine action et reproduction
 
