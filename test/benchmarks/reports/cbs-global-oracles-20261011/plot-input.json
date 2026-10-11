@@ -1,0 +1,495 @@
+[
+  {
+    "name": "R\u00e9f\u00e9rence globale",
+    "runs": [
+      {
+        "name": "catalog-24-volume-False-exact",
+        "label": "Aller standard",
+        "baseline": {
+          "navigation": "failed",
+          "catalog": {
+            "admitted_nodes": 651,
+            "arrival_seconds": 0.0,
+            "conflicts": 1445,
+            "expansions": 1000000,
+            "fine_queries": 96,
+            "preparation_bytes": 2008512,
+            "prepared_routes": 96,
+            "search_bytes": 5418004,
+            "selected_routes": [],
+            "status": 4
+          },
+          "arrived": 0
+        },
+        "candidate": {
+          "navigation": "succeeded",
+          "catalog": {
+            "admitted_nodes": 0,
+            "arrival_seconds": 123.48333977349102,
+            "conflicts": 883,
+            "expansions": 427755,
+            "fine_queries": 96,
+            "preparation_bytes": 2008512,
+            "prepared_routes": 96,
+            "search_bytes": 5042400,
+            "selected_routes": [
+              1,
+              2,
+              3,
+              1,
+              2,
+              1,
+              0,
+              3,
+              0,
+              3,
+              0,
+              0,
+              0,
+              0,
+              3,
+              0,
+              0,
+              0,
+              2,
+              2,
+              1,
+              3,
+              2,
+              1
+            ],
+            "status": 0
+          },
+          "arrived": 24
+        }
+      },
+      {
+        "name": "catalog-24-volume-False-mixed-exact",
+        "label": "Aller mixte",
+        "baseline": {
+          "navigation": "failed",
+          "catalog": {
+            "admitted_nodes": 706,
+            "arrival_seconds": 0.0,
+            "conflicts": 841,
+            "expansions": 1000000,
+            "fine_queries": 96,
+            "preparation_bytes": 2145520,
+            "prepared_routes": 96,
+            "search_bytes": 5951820,
+            "selected_routes": [],
+            "status": 4
+          },
+          "arrived": 0
+        },
+        "candidate": {
+          "navigation": "succeeded",
+          "catalog": {
+            "admitted_nodes": 0,
+            "arrival_seconds": 134.75000702776015,
+            "conflicts": 356,
+            "expansions": 283805,
+            "fine_queries": 96,
+            "preparation_bytes": 2145520,
+            "prepared_routes": 96,
+            "search_bytes": 5573808,
+            "selected_routes": [
+              0,
+              0,
+              0,
+              2,
+              2,
+              1,
+              0,
+              0,
+              3,
+              0,
+              0,
+              0,
+              3,
+              1,
+              0,
+              0,
+              0,
+              2,
+              0,
+              3,
+              0,
+              0,
+              2,
+              0
+            ],
+            "status": 0
+          },
+          "arrived": 24
+        }
+      },
+      {
+        "name": "catalog-24-volume-False-order-exact",
+        "label": "Aller ordre",
+        "baseline": {
+          "navigation": "failed",
+          "catalog": {
+            "admitted_nodes": 644,
+            "arrival_seconds": 0.0,
+            "conflicts": 1456,
+            "expansions": 1000000,
+            "fine_queries": 96,
+            "preparation_bytes": 2008512,
+            "prepared_routes": 96,
+            "search_bytes": 5414956,
+            "selected_routes": [],
+            "status": 4
+          },
+          "arrived": 0
+        },
+        "candidate": {
+          "navigation": "succeeded",
+          "catalog": {
+            "admitted_nodes": 0,
+            "arrival_seconds": 123.48333977349102,
+            "conflicts": 880,
+            "expansions": 424384,
+            "fine_queries": 96,
+            "preparation_bytes": 2008512,
+            "prepared_routes": 96,
+            "search_bytes": 5038944,
+            "selected_routes": [
+              1,
+              2,
+              3,
+              1,
+              2,
+              1,
+              0,
+              3,
+              0,
+              3,
+              0,
+              0,
+              0,
+              0,
+              3,
+              0,
+              0,
+              0,
+              2,
+              2,
+              1,
+              3,
+              2,
+              1
+            ],
+            "status": 0
+          },
+          "arrived": 24
+        }
+      },
+      {
+        "name": "catalog-24-volume-False-transform-exact",
+        "label": "Aller rep\u00e8re",
+        "baseline": {
+          "navigation": "failed",
+          "catalog": {
+            "admitted_nodes": 649,
+            "arrival_seconds": 0.0,
+            "conflicts": 1452,
+            "expansions": 1000000,
+            "fine_queries": 96,
+            "preparation_bytes": 1986080,
+            "prepared_routes": 94,
+            "search_bytes": 5340084,
+            "selected_routes": [],
+            "status": 4
+          },
+          "arrived": 0
+        },
+        "candidate": {
+          "navigation": "succeeded",
+          "catalog": {
+            "admitted_nodes": 0,
+            "arrival_seconds": 123.48333977349102,
+            "conflicts": 896,
+            "expansions": 436574,
+            "fine_queries": 96,
+            "preparation_bytes": 1986080,
+            "prepared_routes": 94,
+            "search_bytes": 4962224,
+            "selected_routes": [
+              1,
+              2,
+              3,
+              1,
+              2,
+              0,
+              0,
+              3,
+              0,
+              3,
+              0,
+              0,
+              0,
+              0,
+              3,
+              0,
+              0,
+              0,
+              2,
+              2,
+              1,
+              3,
+              2,
+              1
+            ],
+            "status": 0
+          },
+          "arrived": 24
+        }
+      },
+      {
+        "name": "catalog-24-volume-True-exact",
+        "label": "Retour standard",
+        "baseline": {
+          "navigation": "failed",
+          "catalog": {
+            "admitted_nodes": 579,
+            "arrival_seconds": 0.0,
+            "conflicts": 1017,
+            "expansions": 1000000,
+            "fine_queries": 96,
+            "preparation_bytes": 2100480,
+            "prepared_routes": 96,
+            "search_bytes": 5403252,
+            "selected_routes": [],
+            "status": 4
+          },
+          "arrived": 0
+        },
+        "candidate": {
+          "navigation": "succeeded",
+          "catalog": {
+            "admitted_nodes": 0,
+            "arrival_seconds": 126.36667325720191,
+            "conflicts": 988,
+            "expansions": 461430,
+            "fine_queries": 96,
+            "preparation_bytes": 2100480,
+            "prepared_routes": 96,
+            "search_bytes": 5066352,
+            "selected_routes": [
+              2,
+              3,
+              3,
+              3,
+              0,
+              2,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              0,
+              2,
+              0,
+              0,
+              0,
+              3,
+              2,
+              1,
+              3,
+              3,
+              2
+            ],
+            "status": 0
+          },
+          "arrived": 24
+        }
+      },
+      {
+        "name": "catalog-24-volume-True-mixed-exact",
+        "label": "Retour mixte",
+        "baseline": {
+          "navigation": "failed",
+          "catalog": {
+            "admitted_nodes": 473,
+            "arrival_seconds": 0.0,
+            "conflicts": 379,
+            "expansions": 1000000,
+            "fine_queries": 96,
+            "preparation_bytes": 2222304,
+            "prepared_routes": 96,
+            "search_bytes": 5802564,
+            "selected_routes": [],
+            "status": 4
+          },
+          "arrived": 0
+        },
+        "candidate": {
+          "navigation": "succeeded",
+          "catalog": {
+            "admitted_nodes": 0,
+            "arrival_seconds": 136.00000709295273,
+            "conflicts": 369,
+            "expansions": 282340,
+            "fine_queries": 96,
+            "preparation_bytes": 2222304,
+            "prepared_routes": 96,
+            "search_bytes": 5590512,
+            "selected_routes": [
+              0,
+              0,
+              3,
+              0,
+              0,
+              0,
+              0,
+              2,
+              2,
+              3,
+              0,
+              0,
+              3,
+              0,
+              2,
+              0,
+              3,
+              0,
+              0,
+              3,
+              0,
+              0,
+              1,
+              0
+            ],
+            "status": 0
+          },
+          "arrived": 24
+        }
+      },
+      {
+        "name": "catalog-24-volume-True-order-exact",
+        "label": "Retour ordre",
+        "baseline": {
+          "navigation": "failed",
+          "catalog": {
+            "admitted_nodes": 571,
+            "arrival_seconds": 0.0,
+            "conflicts": 1085,
+            "expansions": 1000000,
+            "fine_queries": 96,
+            "preparation_bytes": 2099328,
+            "prepared_routes": 96,
+            "search_bytes": 5409196,
+            "selected_routes": [],
+            "status": 4
+          },
+          "arrived": 0
+        },
+        "candidate": {
+          "navigation": "succeeded",
+          "catalog": {
+            "admitted_nodes": 0,
+            "arrival_seconds": 126.41667325980961,
+            "conflicts": 1012,
+            "expansions": 471511,
+            "fine_queries": 96,
+            "preparation_bytes": 2099328,
+            "prepared_routes": 96,
+            "search_bytes": 5067072,
+            "selected_routes": [
+              2,
+              3,
+              3,
+              3,
+              0,
+              2,
+              0,
+              0,
+              0,
+              3,
+              0,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              2,
+              2,
+              1,
+              3,
+              3,
+              2
+            ],
+            "status": 0
+          },
+          "arrived": 24
+        }
+      },
+      {
+        "name": "catalog-24-volume-True-transform-exact",
+        "label": "Retour rep\u00e8re",
+        "baseline": {
+          "navigation": "failed",
+          "catalog": {
+            "admitted_nodes": 577,
+            "arrival_seconds": 0.0,
+            "conflicts": 1080,
+            "expansions": 1000000,
+            "fine_queries": 96,
+            "preparation_bytes": 2100096,
+            "prepared_routes": 96,
+            "search_bytes": 5411548,
+            "selected_routes": [],
+            "status": 4
+          },
+          "arrived": 0
+        },
+        "candidate": {
+          "navigation": "succeeded",
+          "catalog": {
+            "admitted_nodes": 0,
+            "arrival_seconds": 126.41667325980961,
+            "conflicts": 972,
+            "expansions": 455480,
+            "fine_queries": 96,
+            "preparation_bytes": 2100096,
+            "prepared_routes": 96,
+            "search_bytes": 5065920,
+            "selected_routes": [
+              2,
+              3,
+              3,
+              3,
+              0,
+              2,
+              0,
+              0,
+              0,
+              3,
+              0,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1,
+              2,
+              1,
+              3,
+              3,
+              2
+            ],
+            "status": 0
+          },
+          "arrived": 24
+        }
+      }
+    ]
+  }
+]
