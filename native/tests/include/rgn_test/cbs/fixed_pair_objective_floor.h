@@ -1,5 +1,5 @@
 #pragma once
-#include <rgn/motion/control/cbs/pairs/route_pair_envelope_contract.h>
+#include <rgn_test/cbs/pairs/route_pair_envelope_contract.h>
 
 #include <algorithm>
 namespace rgn::coordination_detail {

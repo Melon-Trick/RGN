@@ -43,3 +43,7 @@ ces headers privés ; elle ne remplace pas la revue des autres modules.
 
 Preuves de migration et rejeux :
 [rapport](../../../../../test/benchmarks/reports/cbs-packages-20261009/README.md).
+
+Huit anciens services hors composition native sont désormais des [références de
+test](../../../../tests/include/rgn_test/cbs/readme.md). Les implémentations de
+production ne dépendent pas de ce package ; les régressions restent exécutées.

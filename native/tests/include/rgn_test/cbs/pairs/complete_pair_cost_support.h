@@ -1,5 +1,5 @@
 #pragma once
-#include <rgn/motion/control/cbs/routed_cost_options.h>
+#include <rgn_test/cbs/routed_cost_options.h>
 
 #include <algorithm>
 #include <bit>

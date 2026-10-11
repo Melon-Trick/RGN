@@ -1,6 +1,6 @@
 #pragma once
-#include <rgn/motion/control/cbs/pairs/fixed_route_pair_envelope.h>
-#include <rgn/motion/control/cbs/pairs/route_pair_envelope_minimum.h>
+#include <rgn_test/cbs/pairs/fixed_route_pair_envelope.h>
+#include <rgn_test/cbs/pairs/route_pair_envelope_minimum.h>
 #include <rgn/planning/core/query_failure.h>
 
 #include <algorithm>

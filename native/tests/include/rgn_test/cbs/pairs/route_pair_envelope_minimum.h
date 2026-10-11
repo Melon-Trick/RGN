@@ -1,5 +1,5 @@
 #pragma once
-#include <rgn/motion/control/cbs/fixed_pair_objective_floor.h>
+#include <rgn_test/cbs/fixed_pair_objective_floor.h>
 
 #include <bit>
 #include <limits>

@@ -4,10 +4,10 @@
 #include <rgn/framework/memory/budget_memory_resource.h>
 #include <rgn/framework/memory/retained_memory_budget.h>
 #include <rgn/motion/control/cbs/arrival_objective.h>
-#include <rgn/motion/control/cbs/pairs/complete_pair_cost_support.h>
-#include <rgn/motion/control/cbs/pairs/disjoint_pair_support_compatibility.h>
+#include <rgn_test/cbs/pairs/complete_pair_cost_support.h>
+#include <rgn_test/cbs/pairs/disjoint_pair_support_compatibility.h>
 #include <rgn/motion/control/cbs/earliest_departure.h>
-#include <rgn/motion/control/cbs/pairs/pair_cost_support_contract.h>
+#include <rgn_test/cbs/pairs/pair_cost_support_contract.h>
 #include <rgn/motion/control/navigation_reservation_catalog.h>
 #include <rgn/motion/control/navigation_reservation_recovery.h>
 #include <rgn/motion/control/reservation/candidate_view.h>

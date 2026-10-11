@@ -1,5 +1,5 @@
 #pragma once
-#include <rgn/motion/control/cbs/pairs/pair_cost_support_contract.h>
+#include <rgn_test/cbs/pairs/pair_cost_support_contract.h>
 
 namespace rgn::coordination_detail {
 struct CbsDisjointPairSupportCompatibility {
