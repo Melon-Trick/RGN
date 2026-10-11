@@ -1,0 +1,14 @@
+{
+  "reference_commit": "044bf2d6b5e7683cee6123449259cfcf0391ebcb",
+  "source_sha256": {
+    "native/internal/rgn/planning/coordination/contact_bands/following_probe.h": "f437c30090795420e208f2efc6fee53c0fbc238e13636fa4cdc3e1376dd8d926",
+    "native/tests/cbs_entry_prediction_fixture.h": "a4874027b51261a874f2841d9845d173d88eedecd40d544dffff737e86fb9950",
+    "native/tests/cbs_contact_band_tests.cpp": "e9e463146195f047293898c34f9fa8ef25fe23c61717e1e8782aa29ff7253e89",
+    "native/src/motion/control/navigation_cbs_reservations.cpp": "0077c135ebcc78b2ccf66406ccfa60c60ddf9f9e341c66873b194971941ed7eb"
+  },
+  "archive_sha256": "df4eac9727e11141b6e51a332cd2e826a51839367f2cad13263d82a2a991e8c0",
+  "private_main_archive_identical": true,
+  "runner_equal_except_PE_metadata": true,
+  "original_compiled_snapshot_retained": true,
+  "format_and_boolean_lint_repair_payload_identical": true
+}

@@ -1,6 +1,7 @@
 #pragma once
 #include <rgn/planning/coordination/contact_bands/fixed_probe.h>
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <limits>
@@ -31,16 +32,38 @@ class ReservationFollowingContactProbe {
                                       - static_cast<double>(pair.first.position.z))
                                          / duration};
     }
+    // A hint only: for an interior first contact between affine segments,
+    // implicit differentiation of |pa(t-D)-pb(t)|^2=r^2 gives
+    // dt/dD = dot(separation, va) / dot(separation, va-vb).
+    // Clipped/held endpoints and singular slopes retain the old hint;
+    // nonfinite predictions reuse the witness. CCD certifies every proposal.
     double predicted(double delay) const {
         const auto va = velocity(movingSegment_), vb = velocity(fixedSegment_);
-        double numerator{}, denominator{};
+        double closestNumerator{}, closestDenominator{};
+        double entryNumerator{}, entryDenominator{};
+        const auto begin = std::max(movingSegment_.first.seconds, fixedSegment_.first.seconds);
+        const auto end = std::min(movingSegment_.second.seconds, fixedSegment_.second.seconds);
+        const bool interior =
+            seconds_ > begin && seconds_ < end
+            && (!moving_.view().held || movingSegment_.second.seconds != moving_.view().horizon);
+        const auto a = movingSegment_.first.position, b = fixedSegment_.first.position;
+        const std::array<double, 3> offset{static_cast<double>(a.x) - static_cast<double>(b.x),
+                                           static_cast<double>(a.y) - static_cast<double>(b.y),
+                                           static_cast<double>(a.z) - static_cast<double>(b.z)};
         for (std::size_t axis = 0; axis < 3; ++axis) {
             const double relative = va[axis] - vb[axis];
-            numerator += va[axis] * relative;
-            denominator += relative * relative;
+            closestNumerator += va[axis] * relative;
+            closestDenominator += relative * relative;
+            const double separation = offset[axis]
+                                      + va[axis] * (seconds_ - movingSegment_.first.seconds)
+                                      - vb[axis] * (seconds_ - fixedSegment_.first.seconds);
+            entryNumerator += separation * va[axis];
+            entryDenominator += separation * relative;
         }
-        const double result =
-            denominator > 0 ? seconds_ + (delay - delay_) * numerator / denominator : seconds_;
+        const double closest = closestDenominator > 0 ? closestNumerator / closestDenominator : 0;
+        const double slope =
+            interior && entryDenominator < 0 ? entryNumerator / entryDenominator : closest;
+        const double result = seconds_ + (delay - delay_) * slope;
         return std::isfinite(result) ? result : seconds_;
     }
     void remember(std::pair<NavigationTimedPoint, NavigationTimedPoint> a,

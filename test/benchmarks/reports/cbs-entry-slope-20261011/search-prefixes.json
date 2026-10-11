@@ -1,0 +1,83 @@
+[
+  {
+    "case": "catalog-12-volume-False-bounded_arrival",
+    "all_non_timing_fields_equal": true,
+    "summaries": [],
+    "pops": 0,
+    "first": [],
+    "last": [],
+    "minimum_free_routes": null,
+    "maximum_delayed": null,
+    "details_in_evidence_zip": "prefix-observer/analysis.json"
+  },
+  {
+    "case": "catalog-24-volume-False-exact",
+    "all_non_timing_fields_equal": true,
+    "summaries": [
+      {
+        "preparations": 662,
+        "duplicates_before_prepare": 0,
+        "admitted_keys": 651
+      }
+    ],
+    "pops": 411,
+    "first": [
+      {
+        "serial": 0,
+        "cost": 114.8,
+        "floor": 117.733,
+        "free": 24,
+        "delayed": 0,
+        "ticks": 0
+      }
+    ],
+    "last": [
+      {
+        "serial": 521,
+        "cost": 117.833,
+        "floor": 120.267,
+        "free": 18,
+        "delayed": 3,
+        "ticks": 15
+      }
+    ],
+    "minimum_free_routes": 16,
+    "maximum_delayed": 5,
+    "details_in_evidence_zip": "prefix-observer/analysis.json"
+  },
+  {
+    "case": "catalog-24-volume-True-exact",
+    "all_non_timing_fields_equal": true,
+    "summaries": [
+      {
+        "preparations": 595,
+        "duplicates_before_prepare": 0,
+        "admitted_keys": 579
+      }
+    ],
+    "pops": 376,
+    "first": [
+      {
+        "serial": 0,
+        "cost": 114.8,
+        "floor": 119.0,
+        "free": 24,
+        "delayed": 0,
+        "ticks": 0
+      }
+    ],
+    "last": [
+      {
+        "serial": 569,
+        "cost": 119.75,
+        "floor": 122.067,
+        "free": 14,
+        "delayed": 4,
+        "ticks": 93
+      }
+    ],
+    "minimum_free_routes": 12,
+    "maximum_delayed": 5,
+    "details_in_evidence_zip": "prefix-observer/analysis.json"
+  }
+]
