@@ -17,13 +17,15 @@
       "targets": [
         "rgn.cbs-domain-composition",
         "rgn.cbs-minimal-composition",
-        "rgn.cbs-witness-hint"
+        "rgn.cbs-witness-hint",
+        "rgn.cbs-spatial-bounds"
       ],
       "tests": [
         "cbs-domain-composition",
         "cbs-minimal-composition",
         "motion-control-packages",
-        "cbs-witness-hint"
+        "cbs-witness-hint",
+        "cbs-spatial-bounds"
       ],
       "java": false,
       "python": false
@@ -226,7 +228,8 @@
         "rgn.cbs-domain-composition",
         "rgn.cbs-minimal-composition",
         "rgn.editor-cbs-bounded-tests",
-        "rgn.cbs-witness-hint"
+        "rgn.cbs-witness-hint",
+        "rgn.cbs-spatial-bounds"
       ],
       "tests": [
         "cbs-reservations",
@@ -267,7 +270,8 @@
         "java-import-style",
         "motion-control-packages",
         "cbs-domain-composition",
-        "cbs-witness-hint"
+        "cbs-witness-hint",
+        "cbs-spatial-bounds"
       ],
       "java": true,
       "python": false
@@ -776,7 +780,8 @@
         "rgn.cbs-domain-composition",
         "rgn.cbs-minimal-composition",
         "rgn.editor-cbs-bounded-tests",
-        "rgn.cbs-witness-hint"
+        "rgn.cbs-witness-hint",
+        "rgn.cbs-spatial-bounds"
       ],
       "tests": [
         "cbs-conflict-rank",
@@ -801,7 +806,8 @@
         "motion-control-packages",
         "cbs-domain-composition",
         "cbs-minimal-composition",
-        "cbs-witness-hint"
+        "cbs-witness-hint",
+        "cbs-spatial-bounds"
       ],
       "java": false,
       "python": false
@@ -879,7 +885,8 @@
         "rgn.editor-cbs-bounded-tests",
         "rgn.cbs-domain-composition",
         "rgn.cbs-minimal-composition",
-        "rgn.cbs-witness-hint"
+        "rgn.cbs-witness-hint",
+        "rgn.cbs-spatial-bounds"
       ],
       "tests": [
         "cbs-conflict-rank",
@@ -901,7 +908,8 @@
         "motion-control-packages",
         "cbs-domain-composition",
         "cbs-minimal-composition",
-        "cbs-witness-hint"
+        "cbs-witness-hint",
+        "cbs-spatial-bounds"
       ],
       "java": false,
       "python": false

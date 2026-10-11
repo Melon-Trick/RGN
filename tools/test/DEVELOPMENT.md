@@ -105,12 +105,17 @@ aux 125/1 000/8 000 affectations physiques et départs possibles, avec optimum e
 ou refus `noPath` sur les catalogues finis fournis. Ce garde ne qualifie pas
 le projet entier. Il conserve onze contrats historiques avec trois facteurs
 d'optimalité physique bornée (un, 1,25 et deux) et le consommateur Studio
-Ground/Volume aller-retour et le contrat de rang des conflits : seize tests.
+Ground/Volume aller-retour et le contrat de rang des conflits. Les effectifs
+exécutés figurent dans le reçu de chaque sélection.
 Le contrat `cbs-witness-hint` conserve 9 216 modèles de trajectoires face à
 l’énumération des segments, 24 contacts de routes courbes, un faux contact
 de corde et 27 préfixes d’interruption. Il compare les deux propositions sous
 le même oracle ; deux injections possédées non copiables vérifient proposition
 et refus. Il conserve également le surcoût des raffinements déclinés.
+Le contrat `cbs-spatial-bounds` contrôle la jointure des six projections déjà
+stockées : oracle indépendant de distance entre segments sur 150 000 modèles,
+18 variantes de la régression, 35 937 identités/contact limites et douze
+contrôles aux extrêmes des flottants ; payload inchangé à 72 octets.
 `cbs-scale` complète par Recast ;
 `coordination --publication` vérifie séparément préfixes C, layout et Java FFM.
 CBS, coordination, formations et formation-routing exécutent aussi

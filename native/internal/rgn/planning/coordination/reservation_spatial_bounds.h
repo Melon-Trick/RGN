@@ -43,7 +43,9 @@ struct ReservationSpatialBounds {
                 join(a.positive, b.positive),
                 join(a.negative, b.negative)};
     }
-    static bool disjoint(Aabb a, Aabb b, double radius) {
+    // Lower bound on squared distance between Cartesian interval products.
+    // Each subtraction/product/sum rounds toward zero; no rejection alone.
+    static double squaredGap(Aabb a, Aabb b) {
         const auto gap = [](float firstLow, float firstHigh, float secondLow, float secondHigh) {
             return std::max(
                 0.,
@@ -58,7 +60,11 @@ struct ReservationSpatialBounds {
         double squared = 0;
         for (double value : {x, y, z})
             squared = std::nextafter(squared + std::nextafter(value * value, 0.), 0.);
-        return squared > std::nextafter(radius * radius, std::numeric_limits<double>::infinity());
+        return squared;
+    }
+    static bool disjoint(Aabb a, Aabb b, double radius) {
+        return squaredGap(a, b)
+               > std::nextafter(radius * radius, std::numeric_limits<double>::infinity());
     }
     static bool
     jointlyDisjoint(ReservationSpatialBounds a, ReservationSpatialBounds b, double radius) {
@@ -71,8 +77,20 @@ struct ReservationSpatialBounds {
         const double negativeRadius = std::nextafter(
             radius * std::nextafter(std::sqrt(3.), std::numeric_limits<double>::infinity()),
             std::numeric_limits<double>::infinity());
-        return disjoint(a.positive, b.positive, positiveRadius)
-               || disjoint(a.negative, b.negative, negativeRadius);
+        const auto positive = squaredGap(a.positive, b.positive);
+        // P=(x+y,y+z,z+x), N=(x-y,y-z,z-x) satisfy
+        // |P(v)|^2+|N(v)|^2=4|v|^2. Every interval gap is <= the
+        // corresponding absolute projection of any actual displacement.
+        // Both independent norm bounds remain; the joined certificate adds
+        // no payload. Its sum rounds down, squared outward radius rounds up.
+        const auto threshold = std::nextafter(positiveRadius * positiveRadius,
+                                              std::numeric_limits<double>::infinity());
+        if (positive > threshold)
+            return true;
+        const auto negative = squaredGap(a.negative, b.negative);
+        return negative > std::nextafter(negativeRadius * negativeRadius,
+                                         std::numeric_limits<double>::infinity())
+               || std::nextafter(positive + negative, 0.) > threshold;
     }
     static bool disjoint(ReservationSpatialBounds a, ReservationSpatialBounds b, double radius) {
         if (disjoint(a.cartesian, b.cartesian, radius))
