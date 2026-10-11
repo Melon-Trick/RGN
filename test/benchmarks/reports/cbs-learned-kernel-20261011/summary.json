@@ -1,0 +1,39 @@
+{
+  "reference_commit": "454c3d2b1dbaee8ff8cf5550f5031191678ee1a6",
+  "categories": 5,
+  "production_changed": false,
+  "external_library_integrated": false,
+  "native_replays": 18,
+  "native_bounded_passes": 8,
+  "native_bounded_refusals": 2,
+  "native_exact_refusals": 8,
+  "native_arrivals": 168,
+  "main_bounded_passes_retained": 10,
+  "main_arrivals_retained": 216,
+  "boolean_models": 12000,
+  "conditional_boolean_models": 5243,
+  "finite_optima": 30000,
+  "cold_thresholds": 90000,
+  "component_merge_stages": 720,
+  "component_merge_thresholds": 2160,
+  "finite_global_optima_outside_native_caps": 8,
+  "finite_global_optima_at_1M": 0,
+  "core_sanitizers_passed": true,
+  "core_release_cognitive_limit": 25,
+  "global_architecture_qualified": false,
+  "CPU_gain_claimed": false,
+  "host_physics_qualified": false,
+  "native_query_caps": {
+    "work": 1000000,
+    "proposals": 4096,
+    "bytes": 67108864
+  },
+  "node_semantic_parity_qualified": false,
+  "isolation": {
+    "objects": 384,
+    "changed": [
+      "navigation_cbs_reservations.cpp.obj"
+    ],
+    "runner_sha256": "6a799ce25133826fe0cc998b302413255be0e6dbf8c1ebb8b797f0f5b4b32718"
+  }
+}
