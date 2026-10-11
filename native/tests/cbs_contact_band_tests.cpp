@@ -19,6 +19,7 @@
 #include <utility>
 #include <vector>
 
+#include "cbs_timestamp_lookup_fixture.h"
 #include "cbs_contact_probe_limits_fixture.h"
 #include "cbs_distinct_contact_fixture.h"
 #include "cbs_following_contact_fixture.h"
@@ -210,6 +211,7 @@ void cachedProbeAdmission() {
 } // namespace
 int main() {
     try {
+        cbs_test::timestamp_lookup::verify();
         cbs_following_contact_fixture::run();
         cbs_contact_probe_limits_fixture::run();
         cbs_distinct_contact_fixture::run();

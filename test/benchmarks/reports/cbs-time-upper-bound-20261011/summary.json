@@ -1,0 +1,78 @@
+{
+  "scopes": {
+    "framework-core": {
+      "tests": 1,
+      "receipt": "development-framework-core\\20261011-113743-c9a787dd\\regression.json"
+    },
+    "cbs-bounds": {
+      "tests": 21,
+      "receipt": "development-cbs-bounds\\20261011-113752-719c1949\\regression.json"
+    },
+    "cbs-scale": {
+      "tests": 24,
+      "receipt": "development-cbs-scale\\20261011-114044-3ba30908\\regression.json"
+    },
+    "coordination": {
+      "tests": 40,
+      "receipt": "development-coordination\\20261011-114114-7db1052f\\regression.json"
+    }
+  },
+  "bounded_arrivals": 216,
+  "exact_still_refused": 8,
+  "corpus_cases": 3456,
+  "corpus_work_changes": 0,
+  "corpus_work_increases": 0,
+  "timing": {
+    "passed": true,
+    "reference_median_ms": 35.27395000037359,
+    "candidate_median_ms": 35.360599999876285,
+    "maximum_allowed_median_ms": 40.27395000037359,
+    "maximum_median_regression_percent": 10,
+    "jitter_allowance_ms": 5,
+    "candidate_within_limit": true,
+    "distributions": {
+      "reference": {
+        "count": 8,
+        "min_ms": 34.25179999976535,
+        "median_ms": 35.27395000037359,
+        "max_ms": 36.433600000236765,
+        "median_absolute_deviation_ms": 0.9239000009984011
+      },
+      "candidate": {
+        "count": 8,
+        "min_ms": 34.87619999941671,
+        "median_ms": 35.360599999876285,
+        "max_ms": 37.1367999996437,
+        "median_absolute_deviation_ms": 0.3004500003953581
+      },
+      "reference_control": {
+        "count": 8,
+        "min_ms": 33.20789999997942,
+        "median_ms": 35.142949998771655,
+        "max_ms": 37.23080000054324,
+        "median_absolute_deviation_ms": 0.6121999995229999
+      }
+    },
+    "reference_control": {
+      "passed": true,
+      "forward": {
+        "passed": true,
+        "reference_median_ms": 35.27395000037359,
+        "candidate_median_ms": 35.142949998771655,
+        "maximum_allowed_median_ms": 40.27395000037359,
+        "maximum_median_regression_percent": 10,
+        "jitter_allowance_ms": 5
+      },
+      "reverse": {
+        "passed": true,
+        "reference_median_ms": 35.142949998771655,
+        "candidate_median_ms": 35.27395000037359,
+        "maximum_allowed_median_ms": 40.142949998771655,
+        "maximum_median_regression_percent": 10,
+        "jitter_allowance_ms": 5
+      }
+    },
+    "verdict": "passed"
+  },
+  "CPU_gain_claimed": false
+}

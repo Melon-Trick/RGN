@@ -1,7 +1,7 @@
 #pragma once
+#include <rgn/framework/ordering/upper_bound.h>
 #include <rgn/planning/coordination/reservation_trajectory_index.h>
 
-#include <algorithm>
 #include <cstddef>
 
 namespace rgn::coordination_detail {
@@ -12,14 +12,9 @@ public:
     template <class Expand>
     ReservationContactCursor(Index::View view, double seconds, const Expand& expand) : view_(view) {
         const auto points = view.index->points();
-        const auto end = std::upper_bound(points.begin(),
-                                          points.end() - 1,
-                                          seconds - view.delay,
-                                          [&](double time, const NavigationTimedPoint& point) {
-                                              expand();
-                                              return time < point.seconds;
-                                          });
-        end_ = static_cast<std::size_t>(end - points.begin());
+        const auto read = [&](std::size_t index) { return points[index].seconds; };
+        end_ = framework_detail::orderedUpperBound(
+            points.size() - 1, seconds - view.delay, read, expand);
     }
     template <class Expand>
     auto shifted(double delay, double time, const Expand& expand) {

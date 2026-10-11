@@ -1,0 +1,19 @@
+{
+  "reference_commit": "ee448514",
+  "source_sha256": {
+    "native/internal/rgn/framework/ordering/guarded_interpolation_upper_bound.h": "ded4f7568ecbc5de5e2261822785c6bc4450409d797d2bab517b72abbbbcd2b8",
+    "native/internal/rgn/framework/ordering/upper_bound.h": "c078a9f821cc55e5a6c929934880bca0dbf49d8b501ed989e9fd55e34af5b2b9",
+    "native/internal/rgn/framework/ordering/upper_bound_contract.h": "eaa137e395e1c778609e395b2ec3592147ad7fbf6b7952accae847340ac182e5",
+    "native/internal/rgn/planning/coordination/reservation_trajectory_index.h": "e0282dbc89e330804fab4d93ff5bb8b6a92090ce698d436fd55213cf2f0c8307",
+    "native/internal/rgn/planning/coordination/contact_bands/cursor.h": "478cf32d75297292f3c24dce13bf31de2dc9ad74992c512863227520ad548f8e",
+    "native/tests/framework_upper_bound_fixture.h": "f184a71d98bb489ae1fa360a74e62f3b7abb255b65ca2c013004a9ba292dd152",
+    "native/tests/cbs_timestamp_lookup_fixture.h": "715f52ba7554d417ee442eb1df24f00f9fe01b31145ca6262e99169e521747cc",
+    "native/tests/framework_tests.cpp": "92320543d1b79b7fd3e65e6cc164c5f6449abf6d2eb6da7242f2ff72b8614fe8",
+    "native/tests/cbs_contact_band_tests.cpp": "eb88bb4664a3aa52afde3e58a161574216d2387d98541d138b9832466311938c",
+    "native/src/motion/control/navigation_cbs_reservations.cpp": "0077c135ebcc78b2ccf66406ccfa60c60ddf9f9e341c66873b194971941ed7eb"
+  },
+  "candidate_archive_sha256": "f62d0a851def09f9fcf6a873b40a45e39a6df06c182e1653dc93820fb0689c67",
+  "private_main_archive_binary_identity": true,
+  "private_main_runner_identity_except_PE_timestamp_checksum": true,
+  "original_compiled_comment_retained": true
+}

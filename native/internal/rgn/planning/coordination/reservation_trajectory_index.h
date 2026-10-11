@@ -1,4 +1,5 @@
 #pragma once
+#include <rgn/framework/ordering/upper_bound.h>
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/planning/coordination/contact_phases/chronological_first.h>
 #include <rgn/planning/coordination/contact_ranges/default_range.h>
@@ -158,10 +159,17 @@ private:
         auto range = Range::whole(view);
         if (time < view.index->points_.front().seconds + view.delay)
             return Range::wait();
+        if (range.leaf())
+            return range;
+        const auto read = [&](std::size_t index) { return point(view, index).seconds; };
+        const auto end = framework_detail::orderedUpperBound(
+            view.index->points_.size() - 1, time, read, expand, true);
+        // The existing waiting check establishes end > 0. Computing a packed
+        // leaf address inspects no further timestamps or geometry.
+        const auto first = end - 1;
         while (!range.leaf()) {
-            expand();
             const auto left = range.left();
-            range = time < endpoint(view, left, true).seconds ? left : range.right();
+            range = first < left.last ? left : range.right();
         }
         return range;
     }

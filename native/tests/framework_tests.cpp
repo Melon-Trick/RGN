@@ -27,6 +27,7 @@
 #include <utility>
 #include <vector>
 
+#include "framework_upper_bound_fixture.h"
 #include "assignment_cycle_floor_fixture.h"
 #include "cbs_integral_clique_floor_fixture.h"
 #include "framework_integral_order_fixture.h"
@@ -219,6 +220,7 @@ static_assert(strategies.find(static_cast<Choice>(2)) == nullptr);
 
 int main() {
     try {
+        rgn_test::ordered_upper_bound::verify();
         framework_test::linear_assignment::verify();
         framework_test::free_column_assignment::verify();
         assignment_cycle_test::verify();

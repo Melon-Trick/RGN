@@ -1,0 +1,24 @@
+{
+  "passed": true,
+  "removed_exact_bracket_guard_rejected": true,
+  "compiler_command": [
+    "C:\\Program Files\\JetBrains\\CLion 2025.3\\bin\\mingw\\bin\\g++.exe",
+    "-std=c++20",
+    "-O2",
+    "-DNDEBUG",
+    "-Wall",
+    "-Wextra",
+    "-Wpedantic",
+    "-Wconversion",
+    "-Wshadow",
+    "-Werror",
+    "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\cbs-time-upper-bound-20261011\\mutant\\include",
+    "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\cbs-time-upper-bound-20261011",
+    "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\cbs-time-upper-bound-20261011\\include",
+    "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\native\\include",
+    "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\cbs-time-upper-bound-20261011\\mutant\\contracts.cpp",
+    "-o",
+    "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\cbs-time-upper-bound-20261011\\mutant\\contracts.exe"
+  ],
+  "run_exit": 1
+}

@@ -22,6 +22,17 @@ Aucune conservation entre expansions ni sélection par terrain. La capture reten
 continue d’utiliser le contrôle direct sans certificat.
 [Contrats et mesures](../test/benchmarks/reports/cbs-volume-support-20261010/README.md).
 
+Le [contrat `OrderedBinary64UpperBound`](../native/internal/rgn/framework/ordering/upper_bound_contract.h)
+porte une recherche ordonnée binary64 synchrone, sans allocation ni callback retenu.
+La [composition statique](../native/internal/rgn/framework/ordering/upper_bound.h)
+sélectionne l'[estimation vérifiée avec repli binaire](../native/internal/rgn/framework/ordering/guarded_interpolation_upper_bound.h).
+Chaque lecture est admise avant consultation. Les petites plages gardent leur
+recherche binaire ; un premier élément déjà exclu conserve son encadrement.
+Le curseur de contact et l'indice de trajectoire fournissent leurs comparaisons
+exactes sur horloges brute/décalée. Ni géométrie ni navigation dans ce service,
+aucun état partagé ou mode public supplémentaire.
+[Contrats, variantes et limites](../test/benchmarks/reports/cbs-time-upper-bound-20261011/README.md).
+
 La propagation des départs CBS utilise
 [`ReservationDifferenceDeparturePropagation`](../native/internal/rgn/motion/control/cbs/difference_bounds/bounds_contract.h)
 et son [implémentation sur matrice fermée](../native/internal/rgn/motion/control/cbs/difference_bounds/closed_departure_propagation.h).
