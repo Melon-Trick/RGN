@@ -192,7 +192,7 @@
     }
   },
   "producers.zip": {
-    "sha256": "afab043453e061e11ae14a9bd6922fda99fac670e58e65046cc4a9e39617b107",
+    "sha256": "b8384e271998b1228d96a579b71a4f2dae5602ad4d16d007c4c8e208a2ea15ef",
     "entries": {
       "retained/actor_cost_bounds.h": "a8ff3be83687be582a25590b7069c64358f6ce5c0ba456d979d115fc4a95d05a",
       "retained/budget_contract.h": "95ed96119f2bf8f8e294f1a8798c04ff1bbee84dbc06e2ad9f976f09623c3294",
@@ -217,7 +217,7 @@
       "retained/proof_workspace.h": "ac02e1049d0331715e3454a9952efe394005f874eee0b0b00ae24c043c10bce9",
       "retained/regression.cpp": "b36f6c50aa12f2a4b67bf0ae1f1792a9818a122ca30573af9ffc47e3479c4498",
       "retained/replay.py": "9c86767f5c551639a3b83e7898f5f59e48106e7a28cf7bdf9525ebdb24df1ea5",
-      "retained/retain_foundation.py": "2d25a4b5c169ef1993771a84dcb2b24a86d35e5391286ea05abd12235951e80c",
+      "retained/retain_foundation.py": "32269981d9984ea47c8ae08b867c3bf0ef4f2efa3f539a9a65c054d7d2c4669d",
       "retained/review_core.py": "a76abf504327cd0192a9b956c4d224d9d5078f1109405e927cba572da7e699f3",
       "retained/root_floor.h": "ee11566e61066c56b4eeff90cfb2cc237b01a18bc6cbf8836b6798c11558cfe0",
       "retained/temporal.h": "3f7d163fb499da09fa4c82a9cdbc3936d7287c47e74dfed7de9d8ad95ae11709",
@@ -290,7 +290,7 @@
     }
   },
   "summary.json": {
-    "sha256": "4a1a492e13897bb2ffaf16c3b60b4c736bc02dbca788ab4b6afe74381bc1fbfd"
+    "sha256": "9adc5777e08595f10d53b3ad64059f737362241973fd1f173528dfa4f70c8fca"
   },
   "README.md": {
     "sha256": "f2ffb7b39473fd6e5e19534ac276ebbb236f9b718c4f1e28c0189963a5e2cc41"
