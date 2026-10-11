@@ -1,0 +1,82 @@
+[
+  {
+    "variant": "cbs-minimal-large-20261011",
+    "production_objects": 384,
+    "changed": [
+      "navigation_cbs_reservations.cpp.obj"
+    ],
+    "archive_sha256": "3c2cc9e5f5d2e48bd5f56c6ff0b39953339ac4afd5cafc83309a729ef7432ef1",
+    "runner_sha256": "8674c9ffb3dde85e257a2a573be15a80b3ad3f9fe35a86119c6d8d96a593d160",
+    "translation_unit_sha256": "0077c135ebcc78b2ccf66406ccfa60c60ddf9f9e341c66873b194971941ed7eb"
+  },
+  {
+    "variant": "cbs-minimal-relative-20261011",
+    "production_objects": 384,
+    "changed": [
+      "navigation_cbs_reservations.cpp.obj"
+    ],
+    "archive_sha256": "e332b1b470e0b8882e5e71c6a166f68127a9d1f38286bfac70d723a3ed21325f",
+    "runner_sha256": "8736e256ddaf2d0753fa36988d5be960d19597530c6659d449e2eea30c2d79b9",
+    "translation_unit_sha256": "0077c135ebcc78b2ccf66406ccfa60c60ddf9f9e341c66873b194971941ed7eb"
+  },
+  {
+    "variant": "cbs-interval-domain-20261011",
+    "production_objects": 384,
+    "changed": [
+      "navigation_cbs_reservations.cpp.obj"
+    ],
+    "archive_sha256": "4527d537d9cceb768f43e60c63ffa9fd22a143fb8da8581030730918a8b0544a",
+    "runner_sha256": "34cda4726eabb0b83381dd80e480409d6a9c8aaf6eaf41656d2c39a20afdcf73",
+    "translation_unit_sha256": "0077c135ebcc78b2ccf66406ccfa60c60ddf9f9e341c66873b194971941ed7eb"
+  },
+  {
+    "variant": "cbs-catalog-biclique-20261011",
+    "production_objects": 384,
+    "changed": [
+      "navigation_cbs_reservations.cpp.obj"
+    ],
+    "archive_sha256": "395bf178062e8a5adadfd01db40e44a5c2200eab78d9b7b284716fa34544ac24",
+    "runner_sha256": "481d5e8f3634eb91c122c614e4fd59bcfa289f7bbf1c51f486d0ce45fb83b02a",
+    "translation_unit_sha256": "0077c135ebcc78b2ccf66406ccfa60c60ddf9f9e341c66873b194971941ed7eb"
+  },
+  {
+    "variant": "cbs-singleton-biclique-20261011",
+    "production_objects": 384,
+    "changed": [
+      "navigation_cbs_reservations.cpp.obj"
+    ],
+    "archive_sha256": "22671aa5ccb3ebd16a9ae57efef2902d88189b40bcccf9133a303310d19bb0f5",
+    "runner_sha256": "7e29a14003bd4464e3d27ff39b9979f36524d6138680e07dadc4004bbfbb05f5",
+    "translation_unit_sha256": "0077c135ebcc78b2ccf66406ccfa60c60ddf9f9e341c66873b194971941ed7eb"
+  },
+  {
+    "variant": "cbs-safe-interval-minimal-20261011",
+    "production_objects": 384,
+    "changed": [
+      "navigation_cbs_reservations.cpp.obj"
+    ],
+    "archive_sha256": "afc9e0715e000e4e3fe69a4884e77d8411c8704b7783dc39dbab8f7e1605f374",
+    "runner_sha256": "311ef14fd14b0d2b4514af0002b67d96dbe9c42da5d615ce0874729e46855dae",
+    "translation_unit_sha256": "0077c135ebcc78b2ccf66406ccfa60c60ddf9f9e341c66873b194971941ed7eb"
+  },
+  {
+    "variant": "cbs-keyed-safe-interval-20261011",
+    "production_objects": 384,
+    "changed": [
+      "navigation_cbs_reservations.cpp.obj"
+    ],
+    "archive_sha256": "8bfbbc2f2b67b1e624a75f44dfe96d2db4566ec92518d39740916467a1cad532",
+    "runner_sha256": "cb73be4cfc626603b75b0979656883e937b92966ff2ea1756a7df1c3ffa27da9",
+    "translation_unit_sha256": "0077c135ebcc78b2ccf66406ccfa60c60ddf9f9e341c66873b194971941ed7eb"
+  },
+  {
+    "variant": "cbs-degree-safe-interval-20261011",
+    "production_objects": 384,
+    "changed": [
+      "navigation_cbs_reservations.cpp.obj"
+    ],
+    "archive_sha256": "8339e2888f64dc83872b4b9db8a7ccd7bccb904c08090336d5e8befade654538",
+    "runner_sha256": "d4ba135241e8b4ca71b0d76ee6f6c621c5e52001980d58775c99fdf63e869d83",
+    "translation_unit_sha256": "0077c135ebcc78b2ccf66406ccfa60c60ddf9f9e341c66873b194971941ed7eb"
+  }
+]

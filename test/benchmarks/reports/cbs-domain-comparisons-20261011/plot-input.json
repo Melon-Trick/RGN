@@ -1,0 +1,996 @@
+[
+  {
+    "name": "Intervalles",
+    "runs": [
+      {
+        "name": "catalog-24-volume-False-exact",
+        "label": "Exact \u00b7 aller24",
+        "baseline": {
+          "catalog": {
+            "admitted_nodes": 651,
+            "arrival_seconds": 0.0,
+            "conflicts": 1445,
+            "expansions": 1000000,
+            "fine_queries": 96,
+            "preparation_bytes": 2008512,
+            "prepared_routes": 96,
+            "search_bytes": 5418004,
+            "selected_routes": [],
+            "status": 4
+          },
+          "navigation": "failed",
+          "arrived": 0
+        },
+        "candidate": {
+          "catalog": {
+            "admitted_nodes": 3314,
+            "arrival_seconds": 0.0,
+            "conflicts": 789,
+            "expansions": 1000000,
+            "fine_queries": 96,
+            "preparation_bytes": 2008512,
+            "prepared_routes": 96,
+            "search_bytes": 8401008,
+            "selected_routes": [],
+            "status": 4
+          },
+          "navigation": "failed",
+          "arrived": 0
+        }
+      },
+      {
+        "name": "catalog-24-volume-True-exact",
+        "label": "Exact \u00b7 retour24",
+        "baseline": {
+          "catalog": {
+            "admitted_nodes": 579,
+            "arrival_seconds": 0.0,
+            "conflicts": 1017,
+            "expansions": 1000000,
+            "fine_queries": 96,
+            "preparation_bytes": 2100480,
+            "prepared_routes": 96,
+            "search_bytes": 5403252,
+            "selected_routes": [],
+            "status": 4
+          },
+          "navigation": "failed",
+          "arrived": 0
+        },
+        "candidate": {
+          "catalog": {
+            "admitted_nodes": 2509,
+            "arrival_seconds": 0.0,
+            "conflicts": 1160,
+            "expansions": 1000000,
+            "fine_queries": 96,
+            "preparation_bytes": 2100480,
+            "prepared_routes": 96,
+            "search_bytes": 7572808,
+            "selected_routes": [],
+            "status": 4
+          },
+          "navigation": "failed",
+          "arrived": 0
+        }
+      },
+      {
+        "name": "catalog-24-volume-False-bounded_arrival",
+        "label": "Born\u00e9 \u00b7 aller24",
+        "baseline": {
+          "catalog": {
+            "admitted_nodes": 226,
+            "arrival_seconds": 133.41667362488806,
+            "conflicts": 827,
+            "expansions": 588893,
+            "fine_queries": 96,
+            "preparation_bytes": 2008512,
+            "prepared_routes": 96,
+            "search_bytes": 5100928,
+            "selected_routes": [
+              1,
+              2,
+              3,
+              1,
+              3,
+              3,
+              0,
+              1,
+              3,
+              1,
+              2,
+              1,
+              1,
+              2,
+              1,
+              2,
+              2,
+              1,
+              1,
+              3,
+              1,
+              3,
+              1,
+              1
+            ],
+            "status": 0
+          },
+          "navigation": "succeeded",
+          "arrived": 24
+        },
+        "candidate": {
+          "catalog": {
+            "admitted_nodes": 162,
+            "arrival_seconds": 129.1666734032333,
+            "conflicts": 686,
+            "expansions": 353991,
+            "fine_queries": 96,
+            "preparation_bytes": 2008512,
+            "prepared_routes": 96,
+            "search_bytes": 5051584,
+            "selected_routes": [
+              0,
+              1,
+              3,
+              2,
+              2,
+              0,
+              1,
+              1,
+              2,
+              0,
+              0,
+              2,
+              2,
+              0,
+              3,
+              0,
+              1,
+              3,
+              2,
+              1,
+              2,
+              3,
+              2,
+              1
+            ],
+            "status": 0
+          },
+          "navigation": "succeeded",
+          "arrived": 24
+        }
+      },
+      {
+        "name": "catalog-24-volume-True-bounded_arrival",
+        "label": "Born\u00e9 \u00b7 retour24",
+        "baseline": {
+          "catalog": {
+            "admitted_nodes": 147,
+            "arrival_seconds": 131.91667354665697,
+            "conflicts": 563,
+            "expansions": 469603,
+            "fine_queries": 96,
+            "preparation_bytes": 2100480,
+            "prepared_routes": 96,
+            "search_bytes": 5077264,
+            "selected_routes": [
+              2,
+              3,
+              3,
+              3,
+              0,
+              2,
+              0,
+              1,
+              3,
+              1,
+              2,
+              1,
+              0,
+              2,
+              1,
+              3,
+              0,
+              2,
+              1,
+              2,
+              1,
+              3,
+              3,
+              2
+            ],
+            "status": 0
+          },
+          "navigation": "succeeded",
+          "arrived": 24
+        },
+        "candidate": {
+          "catalog": {
+            "admitted_nodes": 890,
+            "arrival_seconds": 0.0,
+            "conflicts": 2421,
+            "expansions": 1000000,
+            "fine_queries": 96,
+            "preparation_bytes": 2100480,
+            "prepared_routes": 96,
+            "search_bytes": 5767456,
+            "selected_routes": [],
+            "status": 4
+          },
+          "navigation": "failed",
+          "arrived": 0
+        }
+      },
+      {
+        "name": "catalog-12-volume-False-bounded_arrival",
+        "label": "Born\u00e9 \u00b7 aller12",
+        "baseline": {
+          "catalog": {
+            "admitted_nodes": 67,
+            "arrival_seconds": 62.50000325962901,
+            "conflicts": 144,
+            "expansions": 126192,
+            "fine_queries": 48,
+            "preparation_bytes": 986720,
+            "prepared_routes": 48,
+            "search_bytes": 2705012,
+            "selected_routes": [
+              1,
+              1,
+              1,
+              3,
+              3,
+              0,
+              3,
+              2,
+              3,
+              1,
+              2,
+              1
+            ],
+            "status": 0
+          },
+          "navigation": "succeeded",
+          "arrived": 12
+        },
+        "candidate": {
+          "catalog": {
+            "admitted_nodes": 24,
+            "arrival_seconds": 59.01666974462569,
+            "conflicts": 68,
+            "expansions": 83062,
+            "fine_queries": 48,
+            "preparation_bytes": 986720,
+            "prepared_routes": 48,
+            "search_bytes": 2603456,
+            "selected_routes": [
+              3,
+              0,
+              3,
+              0,
+              0,
+              3,
+              2,
+              2,
+              0,
+              2,
+              0,
+              3
+            ],
+            "status": 0
+          },
+          "navigation": "succeeded",
+          "arrived": 12
+        }
+      },
+      {
+        "name": "catalog-12-volume-True-bounded_arrival",
+        "label": "Born\u00e9 \u00b7 retour12",
+        "baseline": {
+          "catalog": {
+            "admitted_nodes": 69,
+            "arrival_seconds": 62.90000328049064,
+            "conflicts": 174,
+            "expansions": 138871,
+            "fine_queries": 48,
+            "preparation_bytes": 1102048,
+            "prepared_routes": 48,
+            "search_bytes": 2702984,
+            "selected_routes": [
+              3,
+              1,
+              3,
+              3,
+              3,
+              0,
+              3,
+              3,
+              3,
+              1,
+              1,
+              1
+            ],
+            "status": 0
+          },
+          "navigation": "succeeded",
+          "arrived": 12
+        },
+        "candidate": {
+          "catalog": {
+            "admitted_nodes": 58,
+            "arrival_seconds": 58.966669742017984,
+            "conflicts": 160,
+            "expansions": 117531,
+            "fine_queries": 48,
+            "preparation_bytes": 1102048,
+            "prepared_routes": 48,
+            "search_bytes": 2605744,
+            "selected_routes": [
+              0,
+              1,
+              2,
+              0,
+              0,
+              3,
+              0,
+              3,
+              0,
+              2,
+              0,
+              1
+            ],
+            "status": 0
+          },
+          "navigation": "succeeded",
+          "arrived": 12
+        }
+      }
+    ]
+  },
+  {
+    "name": "Sauts index\u00e9s",
+    "runs": [
+      {
+        "name": "catalog-24-volume-False-exact",
+        "label": "Exact \u00b7 aller24",
+        "baseline": {
+          "catalog": {
+            "admitted_nodes": 651,
+            "arrival_seconds": 0.0,
+            "conflicts": 1445,
+            "expansions": 1000000,
+            "fine_queries": 96,
+            "preparation_bytes": 2008512,
+            "prepared_routes": 96,
+            "search_bytes": 5418004,
+            "selected_routes": [],
+            "status": 4
+          },
+          "navigation": "failed",
+          "arrived": 0
+        },
+        "candidate": {
+          "catalog": {
+            "admitted_nodes": 2620,
+            "arrival_seconds": 0.0,
+            "conflicts": 261,
+            "expansions": 1000000,
+            "fine_queries": 96,
+            "preparation_bytes": 2008512,
+            "prepared_routes": 96,
+            "search_bytes": 6313376,
+            "selected_routes": [],
+            "status": 4
+          },
+          "navigation": "failed",
+          "arrived": 0
+        }
+      },
+      {
+        "name": "catalog-24-volume-True-exact",
+        "label": "Exact \u00b7 retour24",
+        "baseline": {
+          "catalog": {
+            "admitted_nodes": 579,
+            "arrival_seconds": 0.0,
+            "conflicts": 1017,
+            "expansions": 1000000,
+            "fine_queries": 96,
+            "preparation_bytes": 2100480,
+            "prepared_routes": 96,
+            "search_bytes": 5403252,
+            "selected_routes": [],
+            "status": 4
+          },
+          "navigation": "failed",
+          "arrived": 0
+        },
+        "candidate": {
+          "catalog": {
+            "admitted_nodes": 2593,
+            "arrival_seconds": 0.0,
+            "conflicts": 253,
+            "expansions": 1000000,
+            "fine_queries": 96,
+            "preparation_bytes": 2100480,
+            "prepared_routes": 96,
+            "search_bytes": 6318184,
+            "selected_routes": [],
+            "status": 4
+          },
+          "navigation": "failed",
+          "arrived": 0
+        }
+      },
+      {
+        "name": "catalog-24-volume-False-bounded_arrival",
+        "label": "Born\u00e9 \u00b7 aller24",
+        "baseline": {
+          "catalog": {
+            "admitted_nodes": 226,
+            "arrival_seconds": 133.41667362488806,
+            "conflicts": 827,
+            "expansions": 588893,
+            "fine_queries": 96,
+            "preparation_bytes": 2008512,
+            "prepared_routes": 96,
+            "search_bytes": 5100928,
+            "selected_routes": [
+              1,
+              2,
+              3,
+              1,
+              3,
+              3,
+              0,
+              1,
+              3,
+              1,
+              2,
+              1,
+              1,
+              2,
+              1,
+              2,
+              2,
+              1,
+              1,
+              3,
+              1,
+              3,
+              1,
+              1
+            ],
+            "status": 0
+          },
+          "navigation": "succeeded",
+          "arrived": 24
+        },
+        "candidate": {
+          "catalog": {
+            "admitted_nodes": 608,
+            "arrival_seconds": 0.0,
+            "conflicts": 2077,
+            "expansions": 1000000,
+            "fine_queries": 96,
+            "preparation_bytes": 2008512,
+            "prepared_routes": 96,
+            "search_bytes": 5156720,
+            "selected_routes": [],
+            "status": 4
+          },
+          "navigation": "failed",
+          "arrived": 0
+        }
+      },
+      {
+        "name": "catalog-24-volume-True-bounded_arrival",
+        "label": "Born\u00e9 \u00b7 retour24",
+        "baseline": {
+          "catalog": {
+            "admitted_nodes": 147,
+            "arrival_seconds": 131.91667354665697,
+            "conflicts": 563,
+            "expansions": 469603,
+            "fine_queries": 96,
+            "preparation_bytes": 2100480,
+            "prepared_routes": 96,
+            "search_bytes": 5077264,
+            "selected_routes": [
+              2,
+              3,
+              3,
+              3,
+              0,
+              2,
+              0,
+              1,
+              3,
+              1,
+              2,
+              1,
+              0,
+              2,
+              1,
+              3,
+              0,
+              2,
+              1,
+              2,
+              1,
+              3,
+              3,
+              2
+            ],
+            "status": 0
+          },
+          "navigation": "succeeded",
+          "arrived": 24
+        },
+        "candidate": {
+          "catalog": {
+            "admitted_nodes": 698,
+            "arrival_seconds": 0.0,
+            "conflicts": 1919,
+            "expansions": 1000000,
+            "fine_queries": 96,
+            "preparation_bytes": 2100480,
+            "prepared_routes": 96,
+            "search_bytes": 5224104,
+            "selected_routes": [],
+            "status": 4
+          },
+          "navigation": "failed",
+          "arrived": 0
+        }
+      },
+      {
+        "name": "catalog-12-volume-False-bounded_arrival",
+        "label": "Born\u00e9 \u00b7 aller12",
+        "baseline": {
+          "catalog": {
+            "admitted_nodes": 67,
+            "arrival_seconds": 62.50000325962901,
+            "conflicts": 144,
+            "expansions": 126192,
+            "fine_queries": 48,
+            "preparation_bytes": 986720,
+            "prepared_routes": 48,
+            "search_bytes": 2705012,
+            "selected_routes": [
+              1,
+              1,
+              1,
+              3,
+              3,
+              0,
+              3,
+              2,
+              3,
+              1,
+              2,
+              1
+            ],
+            "status": 0
+          },
+          "navigation": "succeeded",
+          "arrived": 12
+        },
+        "candidate": {
+          "catalog": {
+            "admitted_nodes": 13,
+            "arrival_seconds": 57.750003011897206,
+            "conflicts": 93,
+            "expansions": 95511,
+            "fine_queries": 48,
+            "preparation_bytes": 986720,
+            "prepared_routes": 48,
+            "search_bytes": 2597360,
+            "selected_routes": [
+              3,
+              0,
+              3,
+              0,
+              0,
+              0,
+              0,
+              0,
+              3,
+              0,
+              3,
+              0
+            ],
+            "status": 0
+          },
+          "navigation": "succeeded",
+          "arrived": 12
+        }
+      },
+      {
+        "name": "catalog-12-volume-True-bounded_arrival",
+        "label": "Born\u00e9 \u00b7 retour12",
+        "baseline": {
+          "catalog": {
+            "admitted_nodes": 69,
+            "arrival_seconds": 62.90000328049064,
+            "conflicts": 174,
+            "expansions": 138871,
+            "fine_queries": 48,
+            "preparation_bytes": 1102048,
+            "prepared_routes": 48,
+            "search_bytes": 2702984,
+            "selected_routes": [
+              3,
+              1,
+              3,
+              3,
+              3,
+              0,
+              3,
+              3,
+              3,
+              1,
+              1,
+              1
+            ],
+            "status": 0
+          },
+          "navigation": "succeeded",
+          "arrived": 12
+        },
+        "candidate": {
+          "catalog": {
+            "admitted_nodes": 69,
+            "arrival_seconds": 57.96666968986392,
+            "conflicts": 139,
+            "expansions": 122962,
+            "fine_queries": 48,
+            "preparation_bytes": 1102048,
+            "prepared_routes": 48,
+            "search_bytes": 2592512,
+            "selected_routes": [
+              1,
+              0,
+              2,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              2,
+              0
+            ],
+            "status": 0
+          },
+          "navigation": "succeeded",
+          "arrived": 12
+        }
+      }
+    ]
+  },
+  {
+    "name": "Ancrage degr\u00e9",
+    "runs": [
+      {
+        "name": "catalog-24-volume-False-exact",
+        "label": "Exact \u00b7 aller24",
+        "baseline": {
+          "catalog": {
+            "admitted_nodes": 651,
+            "arrival_seconds": 0.0,
+            "conflicts": 1445,
+            "expansions": 1000000,
+            "fine_queries": 96,
+            "preparation_bytes": 2008512,
+            "prepared_routes": 96,
+            "search_bytes": 5418004,
+            "selected_routes": [],
+            "status": 4
+          },
+          "navigation": "failed",
+          "arrived": 0
+        },
+        "candidate": {
+          "catalog": {
+            "admitted_nodes": 2183,
+            "arrival_seconds": 0.0,
+            "conflicts": 331,
+            "expansions": 1000000,
+            "fine_queries": 96,
+            "preparation_bytes": 2008512,
+            "prepared_routes": 96,
+            "search_bytes": 6038360,
+            "selected_routes": [],
+            "status": 4
+          },
+          "navigation": "failed",
+          "arrived": 0
+        }
+      },
+      {
+        "name": "catalog-24-volume-True-exact",
+        "label": "Exact \u00b7 retour24",
+        "baseline": {
+          "catalog": {
+            "admitted_nodes": 579,
+            "arrival_seconds": 0.0,
+            "conflicts": 1017,
+            "expansions": 1000000,
+            "fine_queries": 96,
+            "preparation_bytes": 2100480,
+            "prepared_routes": 96,
+            "search_bytes": 5403252,
+            "selected_routes": [],
+            "status": 4
+          },
+          "navigation": "failed",
+          "arrived": 0
+        },
+        "candidate": {
+          "catalog": {
+            "admitted_nodes": 2244,
+            "arrival_seconds": 0.0,
+            "conflicts": 354,
+            "expansions": 1000000,
+            "fine_queries": 96,
+            "preparation_bytes": 2100480,
+            "prepared_routes": 96,
+            "search_bytes": 6104144,
+            "selected_routes": [],
+            "status": 4
+          },
+          "navigation": "failed",
+          "arrived": 0
+        }
+      },
+      {
+        "name": "catalog-24-volume-False-bounded_arrival",
+        "label": "Born\u00e9 \u00b7 aller24",
+        "baseline": {
+          "catalog": {
+            "admitted_nodes": 226,
+            "arrival_seconds": 133.41667362488806,
+            "conflicts": 827,
+            "expansions": 588893,
+            "fine_queries": 96,
+            "preparation_bytes": 2008512,
+            "prepared_routes": 96,
+            "search_bytes": 5100928,
+            "selected_routes": [
+              1,
+              2,
+              3,
+              1,
+              3,
+              3,
+              0,
+              1,
+              3,
+              1,
+              2,
+              1,
+              1,
+              2,
+              1,
+              2,
+              2,
+              1,
+              1,
+              3,
+              1,
+              3,
+              1,
+              1
+            ],
+            "status": 0
+          },
+          "navigation": "succeeded",
+          "arrived": 24
+        },
+        "candidate": {
+          "catalog": {
+            "admitted_nodes": 442,
+            "arrival_seconds": 0.0,
+            "conflicts": 1806,
+            "expansions": 1000000,
+            "fine_queries": 96,
+            "preparation_bytes": 2008512,
+            "prepared_routes": 96,
+            "search_bytes": 5071640,
+            "selected_routes": [],
+            "status": 4
+          },
+          "navigation": "failed",
+          "arrived": 0
+        }
+      },
+      {
+        "name": "catalog-24-volume-True-bounded_arrival",
+        "label": "Born\u00e9 \u00b7 retour24",
+        "baseline": {
+          "catalog": {
+            "admitted_nodes": 147,
+            "arrival_seconds": 131.91667354665697,
+            "conflicts": 563,
+            "expansions": 469603,
+            "fine_queries": 96,
+            "preparation_bytes": 2100480,
+            "prepared_routes": 96,
+            "search_bytes": 5077264,
+            "selected_routes": [
+              2,
+              3,
+              3,
+              3,
+              0,
+              2,
+              0,
+              1,
+              3,
+              1,
+              2,
+              1,
+              0,
+              2,
+              1,
+              3,
+              0,
+              2,
+              1,
+              2,
+              1,
+              3,
+              3,
+              2
+            ],
+            "status": 0
+          },
+          "navigation": "succeeded",
+          "arrived": 24
+        },
+        "candidate": {
+          "catalog": {
+            "admitted_nodes": 666,
+            "arrival_seconds": 0.0,
+            "conflicts": 1904,
+            "expansions": 1000000,
+            "fine_queries": 96,
+            "preparation_bytes": 2100480,
+            "prepared_routes": 96,
+            "search_bytes": 5207240,
+            "selected_routes": [],
+            "status": 4
+          },
+          "navigation": "failed",
+          "arrived": 0
+        }
+      },
+      {
+        "name": "catalog-12-volume-False-bounded_arrival",
+        "label": "Born\u00e9 \u00b7 aller12",
+        "baseline": {
+          "catalog": {
+            "admitted_nodes": 67,
+            "arrival_seconds": 62.50000325962901,
+            "conflicts": 144,
+            "expansions": 126192,
+            "fine_queries": 48,
+            "preparation_bytes": 986720,
+            "prepared_routes": 48,
+            "search_bytes": 2705012,
+            "selected_routes": [
+              1,
+              1,
+              1,
+              3,
+              3,
+              0,
+              3,
+              2,
+              3,
+              1,
+              2,
+              1
+            ],
+            "status": 0
+          },
+          "navigation": "succeeded",
+          "arrived": 12
+        },
+        "candidate": {
+          "catalog": {
+            "admitted_nodes": 9,
+            "arrival_seconds": 57.6833363417536,
+            "conflicts": 58,
+            "expansions": 80808,
+            "fine_queries": 48,
+            "preparation_bytes": 986720,
+            "prepared_routes": 48,
+            "search_bytes": 2598704,
+            "selected_routes": [
+              3,
+              0,
+              3,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              3,
+              0,
+              3
+            ],
+            "status": 0
+          },
+          "navigation": "succeeded",
+          "arrived": 12
+        }
+      },
+      {
+        "name": "catalog-12-volume-True-bounded_arrival",
+        "label": "Born\u00e9 \u00b7 retour12",
+        "baseline": {
+          "catalog": {
+            "admitted_nodes": 69,
+            "arrival_seconds": 62.90000328049064,
+            "conflicts": 174,
+            "expansions": 138871,
+            "fine_queries": 48,
+            "preparation_bytes": 1102048,
+            "prepared_routes": 48,
+            "search_bytes": 2702984,
+            "selected_routes": [
+              3,
+              1,
+              3,
+              3,
+              3,
+              0,
+              3,
+              3,
+              3,
+              1,
+              1,
+              1
+            ],
+            "status": 0
+          },
+          "navigation": "succeeded",
+          "arrived": 12
+        },
+        "candidate": {
+          "catalog": {
+            "admitted_nodes": 23,
+            "arrival_seconds": 57.51666966639459,
+            "conflicts": 118,
+            "expansions": 104532,
+            "fine_queries": 48,
+            "preparation_bytes": 1102048,
+            "prepared_routes": 48,
+            "search_bytes": 2591072,
+            "selected_routes": [
+              0,
+              2,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              2,
+              0
+            ],
+            "status": 0
+          },
+          "navigation": "succeeded",
+          "arrived": 12
+        }
+      }
+    ]
+  }
+]

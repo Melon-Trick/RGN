@@ -1,0 +1,11 @@
+{
+  "case": "catalog-24-volume-True-bounded_arrival",
+  "all_non_timing_fields_equal": true,
+  "calls": 10934,
+  "completed": 10933,
+  "cache_record_visits": 258780,
+  "largest_flat_cache": 34,
+  "total_work": 1000000,
+  "fraction_of_work": 0.25878,
+  "other_work_not_classified": true
+}

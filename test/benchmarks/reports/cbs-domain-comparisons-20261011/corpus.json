@@ -1,0 +1,90 @@
+[
+  {
+    "variant": "cbs-minimal-large-20261011",
+    "rows": 3456,
+    "independent_oracle_passed": true,
+    "contracts": [
+      "cbs-contact-band",
+      "cbs-domain-contracts",
+      "cbs-minimal-composition"
+    ],
+    "log": "minimal_composition_pairs=3456 guidance=configured oracle=passed physical_safety=passed refusals=24 shared_leases=released"
+  },
+  {
+    "variant": "cbs-minimal-relative-20261011",
+    "rows": 3456,
+    "independent_oracle_passed": true,
+    "contracts": [
+      "cbs-contact-band",
+      "cbs-domain-contracts",
+      "cbs-minimal-composition"
+    ],
+    "log": "minimal_composition_pairs=3456 guidance=configured oracle=passed physical_safety=passed refusals=24 shared_leases=released"
+  },
+  {
+    "variant": "cbs-interval-domain-20261011",
+    "rows": 3456,
+    "independent_oracle_passed": true,
+    "contracts": [
+      "cbs-contact-band",
+      "cbs-domain-contracts",
+      "cbs-minimal-composition"
+    ],
+    "log": "minimal_composition_pairs=3456 guidance=configured oracle=passed physical_safety=passed refusals=24 shared_leases=released"
+  },
+  {
+    "variant": "cbs-catalog-biclique-20261011",
+    "rows": 3456,
+    "independent_oracle_passed": true,
+    "contracts": [
+      "cbs-contact-band",
+      "cbs-domain-contracts",
+      "cbs-minimal-composition"
+    ],
+    "log": "minimal_composition_pairs=3456 guidance=configured oracle=passed physical_safety=passed refusals=24 shared_leases=released"
+  },
+  {
+    "variant": "cbs-singleton-biclique-20261011",
+    "rows": 3456,
+    "independent_oracle_passed": true,
+    "contracts": [
+      "cbs-contact-band",
+      "cbs-domain-contracts",
+      "cbs-minimal-composition"
+    ],
+    "log": "minimal_composition_pairs=3456 guidance=configured oracle=passed physical_safety=passed refusals=24 shared_leases=released"
+  },
+  {
+    "variant": "cbs-safe-interval-minimal-20261011",
+    "rows": 3456,
+    "independent_oracle_passed": true,
+    "contracts": [
+      "cbs-contact-band",
+      "cbs-domain-contracts",
+      "cbs-minimal-composition"
+    ],
+    "log": "minimal_composition_pairs=3456 guidance=configured oracle=passed physical_safety=passed refusals=24 shared_leases=released"
+  },
+  {
+    "variant": "cbs-keyed-safe-interval-20261011",
+    "rows": 3456,
+    "independent_oracle_passed": true,
+    "contracts": [
+      "cbs-contact-band",
+      "cbs-domain-contracts",
+      "cbs-minimal-composition"
+    ],
+    "log": "minimal_composition_pairs=3456 guidance=configured oracle=passed physical_safety=passed refusals=24 shared_leases=released"
+  },
+  {
+    "variant": "cbs-degree-safe-interval-20261011",
+    "rows": 3456,
+    "independent_oracle_passed": true,
+    "contracts": [
+      "cbs-contact-band",
+      "cbs-domain-contracts",
+      "cbs-minimal-composition"
+    ],
+    "log": "minimal_composition_pairs=3456 guidance=configured oracle=passed physical_safety=passed refusals=24 shared_leases=released"
+  }
+]
