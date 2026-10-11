@@ -75,6 +75,12 @@ class ReservationFollowingContactProbe {
                 if (ae == std::numeric_limits<std::size_t>::max()
                     || be == std::numeric_limits<std::size_t>::max())
                     continue;
+                // primary_ already tested these immutable leaves at this same
+                // delay/radius and declined. Cursor lookup times choose ends;
+                // they never change the segment geometry. Avoid its duplicate
+                // query and charge; every other neighbor stays in order.
+                if (ae == primary_.moving().end() && be == primary_.fixed().end())
+                    continue;
                 const auto a = Index::segment(moving_.view(), ae),
                            b = Index::segment(fixed_.view(), be);
                 expand();

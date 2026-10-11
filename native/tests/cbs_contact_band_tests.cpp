@@ -20,6 +20,7 @@
 #include <vector>
 
 #include "cbs_contact_probe_limits_fixture.h"
+#include "cbs_distinct_contact_fixture.h"
 #include "cbs_following_contact_fixture.h"
 
 using namespace rgn;
@@ -211,6 +212,7 @@ int main() {
     try {
         cbs_following_contact_fixture::run();
         cbs_contact_probe_limits_fixture::run();
+        cbs_distinct_contact_fixture::run();
         cachedProbeAdmission();
         varied();
         using FixedBand = ReservationPositiveContactBand<ReservationFixedContactProbeFactory>;
