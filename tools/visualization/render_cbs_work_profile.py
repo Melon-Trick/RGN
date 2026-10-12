@@ -27,11 +27,17 @@ def shares(row):
                 or owner in ("reservation_trajectory_index.h", "reservation_contact_band.h",
                              "reservation_conflict_cache.h")):
             category = 0
-        elif owner == "reservation_delay_bands.h":
+        elif (owner == "reservation_delay_bands.h"
+              or "/motion/control/cbs/difference_bounds/" in "/" + source
+              or "/motion/control/cbs/relative_bands/" in "/" + source):
             category = 1
-        elif owner == "reservation_relative_conflicts.h":
+        elif (owner == "reservation_relative_conflicts.h"
+              or "/motion/control/cbs/relative_conflicts/" in "/" + source):
             category = 2
-        elif owner in ("reservation_cbs_relative_domain.h", "reservation_pair_cost_bounds.h"):
+        elif (owner in ("reservation_cbs_relative_domain.h", "reservation_pair_cost_bounds.h")
+              or any(f"/motion/control/cbs/{package}/" in "/" + source
+                     for package in ("coupling_bounds", "pair_matching", "pairs", "domains",
+                                     "search", "conflict_selection"))):
             category = 3
         else:
             category = 4
@@ -45,10 +51,10 @@ def label(row):
     return (row["name"].replace("catalog-", "").replace("volume-", "")
             .replace("False", "aller").replace("True", "retour")
             .replace("-order", "\nordre").replace("-transform", "\nrepère")
-            .replace("-mixed", "\ncorps").replace("-", " "))
+            .replace("-mixed", "\ncorps").replace("bounded_arrival", "borné").replace("-", " "))
 
 
-def render(source, output):
+def render(source, output, configuration=None, preview=False):
     rows = json.loads(source.read_text(encoding="utf-8"))
     values = np.asarray([shares(row) for row in rows])
     figure, axes = plt.subplots(2, 1, figsize=(13, 9), sharex=True,
@@ -74,11 +80,12 @@ def render(source, output):
         axis.grid(axis="y", alpha=.18)
         axis.set_axisbelow(True)
     figure.suptitle("CBS · où passent les contrôles de travail", fontsize=19, y=.98)
-    figure.text(.5, .94, "Linux Clang 22 Release · quotas d’origine · dix scènes mesurées",
+    figure.text(.5, .94, configuration or "Charges natives observées",
                 ha="center", fontsize=11)
     figure.legend(loc="lower center", ncol=3, frameon=False, bbox_to_anchor=(.5, .06))
+    outcome = "aperçu admis" if preview else "arrivé"
     figure.text(.5, .018,
-                "Vert : arrivé · rouge : refus au budget · source-location : charges exactes, aucun verdict de vitesse",
+                f"Vert : {outcome} · rouge : refus au budget · charges exactes, aucun verdict de vitesse",
                 ha="center", fontsize=10)
     figure.subplots_adjust(top=.89, bottom=.19, left=.09, right=.98, hspace=.2)
     figure.savefig(output, dpi=140, facecolor=figure.get_facecolor())
@@ -89,8 +96,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--configuration", help="Actual platform, build and measured scope")
+    parser.add_argument("--preview", action="store_true", help="No physical execution in these reports")
     args = parser.parse_args()
-    render(args.source, args.output)
+    render(args.source, args.output, args.configuration, args.preview)
 
 
 if __name__ == "__main__":
