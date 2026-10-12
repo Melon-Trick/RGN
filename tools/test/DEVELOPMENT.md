@@ -47,7 +47,9 @@ retenues et ordinaires jusqu'à 64 requêtes par lot. Ce profil mesure les temps
 sans remplacer les comparatifs historiques ni l'exécution physique des foules.
 
 `volume-clearance` vérifie le fallback exact contre un oracle de boîtes occupées,
-les bornes de rangées et le nombre de consultations, puis les consommateurs Volume :
+les bornes de rangées et le nombre de consultations, les masques des pages
+statiques/dynamiques contre huit lectures indépendantes, les compteurs multiples
+et leurs snapshots après suppression, puis les consommateurs Volume :
 propagation, éditions statiques/dynamiques, snapshots, grands corps, capture fine,
 requêtes et trajectoires. Ce retour ciblé ne remplace pas les corpus Recast,
 les replays Studio, les bindings ou la comparaison de performance à une référence.

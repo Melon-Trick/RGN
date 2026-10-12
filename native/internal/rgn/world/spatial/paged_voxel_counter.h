@@ -24,6 +24,22 @@ public:
         return value(coordinate) != 0;
     }
 
+    /// Exact nonzero-counter x bits for a nonnegative, page-aligned row.
+    /// Counter multiplicity is preserved in storage; this read never mutates it.
+    [[nodiscard]] VoxelPageLayout::RowMask occupiedRowMask(Int3 rowStart) const noexcept {
+        if (size() == 0)
+            return 0;
+        const auto found = directory_->pages.find(VoxelPageLayout::pageCode(rowStart));
+        if (found == directory_->pages.end())
+            return 0;
+        const std::size_t first = VoxelPageLayout::localIndex(rowStart);
+        VoxelPageLayout::RowMask mask{};
+        for (std::size_t x = 0; x < VoxelPageLayout::widthSize; ++x)
+            if (found->second->values[first + x] != 0)
+                mask |= static_cast<VoxelPageLayout::RowMask>(1U << x);
+        return mask;
+    }
+
     void increment(Int3 coordinate) {
         detachDirectory();
         const SpatialCode code = VoxelPageLayout::pageCode(coordinate);

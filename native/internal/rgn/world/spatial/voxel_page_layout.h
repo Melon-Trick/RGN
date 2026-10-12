@@ -4,6 +4,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 
 namespace rgn {
 
@@ -11,6 +12,10 @@ struct VoxelPageLayout final {
     static constexpr std::int32_t width = 8;
     static constexpr std::size_t widthSize = 8U;
     static constexpr std::size_t voxelCount = widthSize * widthSize * widthSize;
+    // One x-aligned row of the existing 8^3 page fits exactly in one byte.
+    using RowMask = std::uint8_t;
+    static_assert(widthSize == std::numeric_limits<RowMask>::digits);
+    static constexpr RowMask fullRowMask = std::numeric_limits<RowMask>::max();
 
     [[nodiscard]] static SpatialCode pageCode(Int3 coordinate) noexcept {
         return spatialEncode({coordinate.x / width, coordinate.y / width, coordinate.z / width});

@@ -35,6 +35,8 @@ target_include_directories(rgn.framework PRIVATE "${PROJECT_SOURCE_DIR}/native/i
 rgn_native_test(rgn.inspection inspection_tests.cpp)
 rgn_native_test(rgn.voxel-clearance voxel_clearance_tests.cpp)
 target_include_directories(rgn.voxel-clearance PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
+rgn_native_test(rgn.voxel-row-masks voxel_row_masks_tests.cpp)
+target_include_directories(rgn.voxel-row-masks PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
 rgn_native_test(rgn.playback-schedule playback_schedule_tests.cpp "${PROJECT_BINARY_DIR}")
 rgn_native_test(rgn.multi-domain-cost multi_domain_cost_tests.cpp)
 rgn_native_test(rgn.formation formation_tests.cpp

@@ -92,12 +92,15 @@ mesuré appartient au service partagé [VolumeClearanceField](../native/internal
 implémenté dans [world/clearance](../native/src/world/clearance/volume_clearance_field.cpp)
 sur la vue empruntée [VolumeOccupancyView](../native/internal/rgn/world/occupancy/volume_occupancy_view.h).
 Le [kernel partagé](../native/internal/rgn/world/clearance/voxel_obstacle_distance.h)
-dépend du concept ReadonlyVoxelOccupancy : vue stable synchrone, empruntée ;
-borne arrondie identique aux feuilles, caches/propagation/verrouillage conservés
-dans le field. [Qualification bornée](../test/benchmarks/reports/volume-clearance-rows-20261012/README.md) :
-38 400 comparaisons bit à bit, trois builds et rouge/vert de consultations ;
-−20,3 % sur le grand mixte contrôlé. Aucun mode CBS ni cache hôte ajouté ;
-les huit grands exacts restent ouverts.
+dépend du concept ReadonlyVoxelOccupancy : vue stable synchrone, empruntée,
+lecture de cellules et masque exact des huit x d'une rangée de page alignée.
+Les stockages [PagedVoxelSet](../native/internal/rgn/world/spatial/paged_voxel_set.h)
+et [PagedVoxelCounter](../native/internal/rgn/world/spatial/paged_voxel_counter.h)
+portent cette lecture ; la vue réunit leurs bits sous le même snapshot, sans
+retenir de pointeur de page. Le kernel visite uniquement les bits occupés, dans
+l'ordre x initial, avec bornes de rangées et arithmétique arrondie identiques.
+Caches/propagation/verrouillage restent conservés
+dans le field. [Qualification par pages](../test/benchmarks/reports/volume-clearance-pages-20261012/README.md) : cinq catégories, rouge/vert, trois builds et replays conservés ; −21.1% sur le grand mixte contrôlé. Aucun mode CBS ni stockage ajouté ; les huit grands exacts restent ouverts.
 
 Le follower consomme les réglages typés de son propriétaire ; ses défauts
 proviennent des groupes runtime.controller/runtime.agent du schéma généré.

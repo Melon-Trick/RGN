@@ -17,6 +17,13 @@ public:
         return staticOccupancy_->contains(coordinate) || dynamicOccupancy_->contains(coordinate);
     }
 
+    /// Union of static bits and nonzero dynamic counts in one page-aligned x row.
+    /// Same stable borrowed snapshot as occupied(); duplicate owners yield one bit.
+    [[nodiscard]] VoxelPageLayout::RowMask occupiedRowMask(Int3 rowStart) const noexcept {
+        return static_cast<VoxelPageLayout::RowMask>(staticOccupancy_->occupiedRowMask(rowStart)
+                                                   | dynamicOccupancy_->occupiedRowMask(rowStart));
+    }
+
     /// Exact O(1) emptiness of the currently retained static and dynamic occupancy.
     /// No cached verdict survives a mutation or a different copy-on-write snapshot.
     [[nodiscard]] bool empty() const noexcept {

@@ -12,12 +12,12 @@ import matplotlib.pyplot as plt
 from matplotlib.ticker import MaxNLocator
 
 
-def render(source, destination, catalog, scenario, context, benchmark=None, metric=None):
+def render(source, destination, catalog, scenario, context, benchmark=None, metric=None, title=None):
     data = json.loads(source.read_text(encoding="utf-8"))
     roles = (("before", "#bc741d", "Référence · code avant"),
              ("after", "#007d91", "Candidat · code actuel"),
              ("before_control", "#7764a6", "Contrôle · même référence"))
-    title = "Évitement · stabilité des mesures"
+    heading = title or "Évitement · stabilité des mesures"
     warmups = {}
     if benchmark:
         entry = data["benchmarks"][benchmark]
@@ -28,7 +28,8 @@ def render(source, destination, catalog, scenario, context, benchmark=None, metr
         samples = {role: [float(row[metric]) for row in entry["samples"][alias]] for role, alias in aliases.items()}
         warmups = {role: [float(rows[alias][metric]) for rows in entry["warmups"] if alias in rows]
                    for role, alias in aliases.items()}
-        title, scenario = "Calibration · stabilité des mesures", f"{benchmark} · {metric}"
+        heading = title or "Calibration · stabilité des mesures"
+        scenario = f"{benchmark} · {metric}"
         roles = tuple((role, color, label.split(" · ")[0] + " · même binaire") for role, color, label in roles)
     else:
         entry = data["catalogs"][catalog]
@@ -49,7 +50,7 @@ def render(source, destination, catalog, scenario, context, benchmark=None, metr
         raise ValueError("Expected positive finite warmup times")
     plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 11})
     fig = plt.figure(figsize=(14, 8), facecolor="#f5f7fa")
-    fig.text(.07, .935, title, fontsize=24, weight="bold", color="#1e3043")
+    fig.text(.07, .935, heading, fontsize=24, weight="bold", color="#1e3043")
     fig.text(.07, .89, scenario, fontsize=14, color="#526779")
     ax = fig.add_axes((.09, .32, .84, .49), facecolor="#f5f7fa")
     for role, color, label in roles:
@@ -92,7 +93,9 @@ if __name__ == "__main__":
     parser.add_argument("--scenario")
     parser.add_argument("--metric-ms")
     parser.add_argument("--context", default="")
+    parser.add_argument("--title", help="Override the heading for a different measured feature")
     args = parser.parse_args()
     if (args.catalog and not args.scenario) or (args.benchmark and not args.metric_ms):
         parser.error("Use --catalog with --scenario, or --benchmark with --metric-ms")
-    render(args.source, args.destination, args.catalog, args.scenario, args.context, args.benchmark, args.metric_ms)
+    render(args.source, args.destination, args.catalog, args.scenario, args.context,
+           args.benchmark, args.metric_ms, args.title)

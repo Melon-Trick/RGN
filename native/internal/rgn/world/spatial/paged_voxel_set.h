@@ -24,6 +24,17 @@ public:
         return (found->second->words[word] & (std::uint64_t{1} << bit)) != 0;
     }
 
+    /// Exact occupied x bits for a nonnegative row whose x is page-aligned.
+    /// Borrowed synchronous read; no allocation or retained page pointer.
+    [[nodiscard]] VoxelPageLayout::RowMask occupiedRowMask(Int3 rowStart) const noexcept {
+        const auto found = directory_->pages.find(VoxelPageLayout::pageCode(rowStart));
+        if (found == directory_->pages.end())
+            return 0;
+        const auto [word, bit] = localBit(rowStart);
+        return static_cast<VoxelPageLayout::RowMask>((found->second->words[word] >> bit)
+                                                   & VoxelPageLayout::fullRowMask);
+    }
+
     [[nodiscard]] bool insert(Int3 coordinate) {
         if (contains(coordinate))
             return false;

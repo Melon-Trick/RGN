@@ -1,4 +1,5 @@
 #include <rgn/world/clearance/voxel_obstacle_distance.h>
+#include <rgn/world/spatial/voxel_page_layout.h>
 
 #include <algorithm>
 #include <array>
@@ -18,6 +19,7 @@ struct CountedOccupancy {
     std::vector<rgn::Int3> obstacles;
     std::vector<bool> cells;
     mutable std::uint64_t probes{};
+    mutable std::uint64_t rowProbes{};
 
     explicit CountedOccupancy(rgn::Int3 size)
         : dimensions(size), cells(static_cast<std::size_t>(size.x * size.y * size.z)) {}
@@ -36,6 +38,18 @@ struct CountedOccupancy {
         ++probes;
         return cells[static_cast<std::size_t>((cell.z * dimensions.y + cell.y) * dimensions.x
                                               + cell.x)];
+    }
+    [[nodiscard]] rgn::VoxelPageLayout::RowMask occupiedRowMask(rgn::Int3 row) const noexcept {
+        ++rowProbes;
+        rgn::VoxelPageLayout::RowMask mask{};
+        for (std::int32_t x = 0; x < rgn::VoxelPageLayout::width; ++x) {
+            const auto cellX = row.x + x;
+            if (cellX < dimensions.x
+                && cells[static_cast<std::size_t>((row.z * dimensions.y + row.y) * dimensions.x
+                                                  + cellX)])
+                mask |= static_cast<rgn::VoxelPageLayout::RowMask>(1U << x);
+        }
+        return mask;
     }
 };
 static_assert(rgn::detail::ReadonlyVoxelOccupancy<CountedOccupancy>);
@@ -155,6 +169,9 @@ bool pruningAndTransitions() {
     ok &= require(result == .5F && empty.probes < 19683 / 2,
                   "a nearby obstacle must prune provably irrelevant rows");
     std::cout << "nearby_obstacle_probes=" << empty.probes << " exhaustive_probes=19683\n";
+    ok &= require(empty.probes == 0 && empty.rowProbes < 6737 / 2,
+                  "page masks must replace per-cell occupancy probes in exact clearance");
+    std::cout << "nearby_obstacle_row_probes=" << empty.rowProbes << '\n';
     empty = CountedOccupancy(dimensions);
     ok &= require(
         detail::voxelObstacleDistance(point, cell, 12.F, 1.F, dimensions, {}, empty) == 12.F
