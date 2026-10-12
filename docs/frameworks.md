@@ -127,6 +127,14 @@ Volume10/CBS-Recast24/mouvement-Studio12, FFM et contrôle natif huit triplets ;
 Caches/propagation/verrouillage restent conservés
 dans le field. [Qualification par pages](../test/benchmarks/reports/volume-clearance-pages-20261012/README.md) : cinq catégories, rouge/vert, trois builds et replays conservés ; −21.1% sur le grand mixte contrôlé. Aucun mode CBS ni stockage ajouté ; les huit grands exacts restent ouverts.
 
+Le [sampler](../native/src/motion/trajectory/navigation_trajectory_sampling.cpp)
+lit un segment immuable durant chaque appel ; sa dérivée brute locale sert à
+la vitesse/courbure, tandis que le repli et la normalisation restent sur la
+tangente. Noyau polynômial partagé, aucune rétention/allocation ou sélection
+de mode ajoutée. [Sampling qualifié](../test/benchmarks/reports/trajectory-derivative-reuse-20261013/README.md) :
+cinq catégories, mouvement-Studio12/CBS-Recast24/FFM et comparatif huit triplets ;
+−1,8% sur cette préparation mixte, sans extrapolation au solveur.
+
 Le follower consomme les réglages typés de son propriétaire ; ses défauts
 proviennent des groupes runtime.controller/runtime.agent du schéma généré.
 La fabrique Java d’arrivée utilise ce même défaut ; les conversions C/Java

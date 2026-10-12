@@ -160,6 +160,52 @@ bool shortenedTrajectory() {
     return ok;
 }
 
+bool linearSamplingProperties() {
+    using namespace rgn;
+    const auto built = Volume::empty({{-128, -128, -128}, {128, 128, 128}}, {8.F, 0, 32768});
+    if (!require(static_cast<bool>(built), "sampling property volume must build"))
+        return false;
+    bool ok = true;
+    std::uint64_t checked{};
+    constexpr float tolerance = 2.0e-5F;
+    for (const Vec3 axis : {Vec3{1, 0, 0}, Vec3{0, 1, 0}, Vec3{0, 0, 1}})
+        for (const float sign : {-1.F, 1.F})
+            for (const float scale : {.0001F, .015625F, 1.F, 8.F})
+                for (const Vec3 origin : {Vec3{}, Vec3{13, -7, 17}}) {
+                    const Vec3 direction = axis * sign;
+                    Path path;
+                    path.points = {{origin}, {origin + direction * (5.F * scale)}};
+                    NavigationTrajectorySettings settings;
+                    settings.agentRadius = 0.F;
+                    auto curve = NavigationTrajectory::build(path, *built.volume, settings);
+                    if (!require(static_cast<bool>(curve), "scaled linear trajectory must build"))
+                        return false;
+                    for (int index = 0; index <= 64; ++index) {
+                        const float parameter = static_cast<float>(index) / 64.F;
+                        const auto sample = curve.trajectory->sampleSpan(0, parameter);
+                        ok &= require(
+                            sample && sample->curvature == 0.F
+                                && dot(sample->tangent, direction) >= 1.F - tolerance
+                                && sample->facing == sample->tangent,
+                            "linear spans keep zero curvature and orientation at every scale");
+                        if (sample) {
+                            const Vec3 displacement = sample->position - origin;
+                            ok &= require(cross(displacement, direction).lengthSquared() == 0.F,
+                                          "sampling must never create a transverse displacement");
+                        }
+                        ++checked;
+                    }
+                    const auto start = curve.trajectory->sampleSpan(0, 0.F);
+                    const auto end =
+                        curve.trajectory->sampleSpan(curve.trajectory->segmentCount() - 1, 1.F);
+                    ok &= require(start && end && start->position == path.points.front().position
+                                      && end->position == path.points.back().position,
+                                  "sampling retains exact endpoints for transformed linear spans");
+                }
+    std::cout << "linear_sampling_properties=" << checked << '\n';
+    return ok;
+}
+
 } // namespace
 
 int main() {
@@ -167,6 +213,7 @@ int main() {
     bool ok = true;
     ok &= retargetCache();
     ok &= shortenedTrajectory();
+    ok &= linearSamplingProperties();
 
     NarrowBandConstraint band;
     Path straight;

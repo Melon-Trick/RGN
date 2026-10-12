@@ -66,16 +66,18 @@ NavigationTrajectory::sampleSpan(std::size_t segmentIndex, float parameter) cons
 std::optional<NavigationTrajectorySample> NavigationTrajectory::sampleSpanAtDistance(
     std::size_t segmentIndex, float parameter, float selectedDistance) const noexcept {
     const CurveSegment& segment = implementation_->segments[segmentIndex];
-    Vec3 tangent = derivative(segment, parameter);
+    // One immutable span per synchronous sample. Keep the polynomial derivative
+    // before tangent fallback/normalization; curvature uses its original magnitude.
+    const Vec3 velocity = derivative(segment, parameter);
+    Vec3 tangent = velocity;
     if (tangent.lengthSquared() <= trajectoryEpsilon)
         tangent = segment.end - segment.start;
     tangent = tangent.normalized();
     const Vec3 acceleration = secondDerivative(segment, parameter);
-    const float speed = derivative(segment, parameter).length();
-    const float curvature =
-        speed > trajectoryEpsilon
-            ? cross(derivative(segment, parameter), acceleration).length() / (speed * speed * speed)
-            : 0.0F;
+    const float speed = velocity.length();
+    const float curvature = speed > trajectoryEpsilon
+                                ? cross(velocity, acceleration).length() / (speed * speed * speed)
+                                : 0.0F;
     NavigationTrajectorySample result{evaluate(segment, parameter),
                                       tangent,
                                       tangent,
