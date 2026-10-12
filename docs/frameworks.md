@@ -86,6 +86,14 @@ calcule l'intégrale de pression partagée avec la congestion. Les captures sont
 facturées aux budgets de préparation et partagés ; les repères mobiles ne
 reçoivent pas de pression exprimée dans le monde fixe.
 
+La [calibration CBS du 12 octobre](../test/benchmarks/reports/cbs-budget-calibration-20261012/README.md)
+sépare la préparation du monde, le catalogue et le scheduler. Le coût dominant
+mesuré appartient au service partagé [VolumeClearanceField](../native/internal/rgn/world/clearance/volume_clearance_field.h),
+implémenté dans [world/clearance](../native/src/world/clearance/volume_clearance_field.cpp)
+sur la vue empruntée [VolumeOccupancyView](../native/internal/rgn/world/occupancy/volume_occupancy_view.h).
+Prochaine correction : rejet conservateur des rangées du balayage, sans nouveau
+mode CBS ni cache hôte ; les huit grands exacts restent ouverts.
+
 Les contrats publics sont sous `native/include/rgn`, les helpers
 privés sous `native/internal/rgn`, les implémentations sous
 `native/src`. Ces trois arbres suivent les mêmes propriétaires de fonctionnalités.

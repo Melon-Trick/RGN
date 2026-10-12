@@ -1,0 +1,2006 @@
+<?xml version="1.0" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg version="1.1" width="1200" height="398" onload="init(evt)" viewBox="0 0 1200 398" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<!-- Flame graph stack visualization. See https://github.com/brendangregg/FlameGraph for latest version, and http://www.brendangregg.com/flamegraphs.html for examples. -->
+<!-- NOTES:  -->
+<defs>
+	<linearGradient id="background" y1="0" y2="1" x1="0" x2="0" >
+		<stop stop-color="#eeeeee" offset="5%" />
+		<stop stop-color="#eeeeb0" offset="95%" />
+	</linearGradient>
+</defs>
+<style type="text/css">
+	text { font-family:Verdana; font-size:12px; fill:rgb(0,0,0); }
+	#search, #ignorecase { opacity:0.1; cursor:pointer; }
+	#search:hover, #search.show, #ignorecase:hover, #ignorecase.show { opacity:1; }
+	#subtitle { text-anchor:middle; font-color:rgb(160,160,160); }
+	#title { text-anchor:middle; font-size:17px}
+	#unzoom { cursor:pointer; }
+	#frames > *:hover { stroke:black; stroke-width:0.5; cursor:pointer; }
+	.hide { display:none; }
+	.parent { opacity:0.5; }
+</style>
+<script type="text/ecmascript">
+<![CDATA[
+	"use strict";
+	var details, searchbtn, unzoombtn, matchedtxt, svg, searching, currentSearchTerm, ignorecase, ignorecaseBtn;
+	function init(evt) {
+		details = document.getElementById("details").firstChild;
+		searchbtn = document.getElementById("search");
+		ignorecaseBtn = document.getElementById("ignorecase");
+		unzoombtn = document.getElementById("unzoom");
+		matchedtxt = document.getElementById("matched");
+		svg = document.getElementsByTagName("svg")[0];
+		searching = 0;
+		currentSearchTerm = null;
+
+		// use GET parameters to restore a flamegraphs state.
+		var params = get_params();
+		if (params.x && params.y)
+			zoom(find_group(document.querySelector('[x="' + params.x + '"][y="' + params.y + '"]')));
+                if (params.s) search(params.s);
+	}
+
+	// event listeners
+	window.addEventListener("click", function(e) {
+		var target = find_group(e.target);
+		if (target) {
+			if (target.nodeName == "a") {
+				if (e.ctrlKey === false) return;
+				e.preventDefault();
+			}
+			if (target.classList.contains("parent")) unzoom(true);
+			zoom(target);
+			if (!document.querySelector('.parent')) {
+				// we have basically done a clearzoom so clear the url
+				var params = get_params();
+				if (params.x) delete params.x;
+				if (params.y) delete params.y;
+				history.replaceState(null, null, parse_params(params));
+				unzoombtn.classList.add("hide");
+				return;
+			}
+
+			// set parameters for zoom state
+			var el = target.querySelector("rect");
+			if (el && el.attributes && el.attributes.y && el.attributes._orig_x) {
+				var params = get_params()
+				params.x = el.attributes._orig_x.value;
+				params.y = el.attributes.y.value;
+				history.replaceState(null, null, parse_params(params));
+			}
+		}
+		else if (e.target.id == "unzoom") clearzoom();
+		else if (e.target.id == "search") search_prompt();
+		else if (e.target.id == "ignorecase") toggle_ignorecase();
+	}, false)
+
+	// mouse-over for info
+	// show
+	window.addEventListener("mouseover", function(e) {
+		var target = find_group(e.target);
+		if (target) details.nodeValue = "Function: " + g_to_text(target);
+	}, false)
+
+	// clear
+	window.addEventListener("mouseout", function(e) {
+		var target = find_group(e.target);
+		if (target) details.nodeValue = ' ';
+	}, false)
+
+	// ctrl-F for search
+	// ctrl-I to toggle case-sensitive search
+	window.addEventListener("keydown",function (e) {
+		if (e.keyCode === 114 || (e.ctrlKey && e.keyCode === 70)) {
+			e.preventDefault();
+			search_prompt();
+		}
+		else if (e.ctrlKey && e.keyCode === 73) {
+			e.preventDefault();
+			toggle_ignorecase();
+		}
+	}, false)
+
+	// functions
+	function get_params() {
+		var params = {};
+		var paramsarr = window.location.search.substr(1).split('&');
+		for (var i = 0; i < paramsarr.length; ++i) {
+			var tmp = paramsarr[i].split("=");
+			if (!tmp[0] || !tmp[1]) continue;
+			params[tmp[0]]  = decodeURIComponent(tmp[1]);
+		}
+		return params;
+	}
+	function parse_params(params) {
+		var uri = "?";
+		for (var key in params) {
+			uri += key + '=' + encodeURIComponent(params[key]) + '&';
+		}
+		if (uri.slice(-1) == "&")
+			uri = uri.substring(0, uri.length - 1);
+		if (uri == '?')
+			uri = window.location.href.split('?')[0];
+		return uri;
+	}
+	function find_child(node, selector) {
+		var children = node.querySelectorAll(selector);
+		if (children.length) return children[0];
+	}
+	function find_group(node) {
+		var parent = node.parentElement;
+		if (!parent) return;
+		if (parent.id == "frames") return node;
+		return find_group(parent);
+	}
+	function orig_save(e, attr, val) {
+		if (e.attributes["_orig_" + attr] != undefined) return;
+		if (e.attributes[attr] == undefined) return;
+		if (val == undefined) val = e.attributes[attr].value;
+		e.setAttribute("_orig_" + attr, val);
+	}
+	function orig_load(e, attr) {
+		if (e.attributes["_orig_"+attr] == undefined) return;
+		e.attributes[attr].value = e.attributes["_orig_" + attr].value;
+		e.removeAttribute("_orig_"+attr);
+	}
+	function g_to_text(e) {
+		var text = find_child(e, "title").firstChild.nodeValue;
+		return (text)
+	}
+	function g_to_func(e) {
+		var func = g_to_text(e);
+		// if there's any manipulation we want to do to the function
+		// name before it's searched, do it here before returning.
+		return (func);
+	}
+	function update_text(e) {
+		var r = find_child(e, "rect");
+		var t = find_child(e, "text");
+		var w = parseFloat(r.attributes.width.value) -3;
+		var txt = find_child(e, "title").textContent.replace(/\([^(]*\)$/,"");
+		t.attributes.x.value = parseFloat(r.attributes.x.value) + 3;
+
+		// Smaller than this size won't fit anything
+		if (w < 2 * 12 * 0.59) {
+			t.textContent = "";
+			return;
+		}
+
+		t.textContent = txt;
+		var sl = t.getSubStringLength(0, txt.length);
+		// check if only whitespace or if we can fit the entire string into width w
+		if (/^ *$/.test(txt) || sl < w)
+			return;
+
+		// this isn't perfect, but gives a good starting point
+		// and avoids calling getSubStringLength too often
+		var start = Math.floor((w/sl) * txt.length);
+		for (var x = start; x > 0; x = x-2) {
+			if (t.getSubStringLength(0, x + 2) <= w) {
+				t.textContent = txt.substring(0, x) + "..";
+				return;
+			}
+		}
+		t.textContent = "";
+	}
+
+	// zoom
+	function zoom_reset(e) {
+		if (e.attributes != undefined) {
+			orig_load(e, "x");
+			orig_load(e, "width");
+		}
+		if (e.childNodes == undefined) return;
+		for (var i = 0, c = e.childNodes; i < c.length; i++) {
+			zoom_reset(c[i]);
+		}
+	}
+	function zoom_child(e, x, ratio) {
+		if (e.attributes != undefined) {
+			if (e.attributes.x != undefined) {
+				orig_save(e, "x");
+				e.attributes.x.value = (parseFloat(e.attributes.x.value) - x - 10) * ratio + 10;
+				if (e.tagName == "text")
+					e.attributes.x.value = find_child(e.parentNode, "rect[x]").attributes.x.value + 3;
+			}
+			if (e.attributes.width != undefined) {
+				orig_save(e, "width");
+				e.attributes.width.value = parseFloat(e.attributes.width.value) * ratio;
+			}
+		}
+
+		if (e.childNodes == undefined) return;
+		for (var i = 0, c = e.childNodes; i < c.length; i++) {
+			zoom_child(c[i], x - 10, ratio);
+		}
+	}
+	function zoom_parent(e) {
+		if (e.attributes) {
+			if (e.attributes.x != undefined) {
+				orig_save(e, "x");
+				e.attributes.x.value = 10;
+			}
+			if (e.attributes.width != undefined) {
+				orig_save(e, "width");
+				e.attributes.width.value = parseInt(svg.width.baseVal.value) - (10 * 2);
+			}
+		}
+		if (e.childNodes == undefined) return;
+		for (var i = 0, c = e.childNodes; i < c.length; i++) {
+			zoom_parent(c[i]);
+		}
+	}
+	function zoom(node) {
+		var attr = find_child(node, "rect").attributes;
+		var width = parseFloat(attr.width.value);
+		var xmin = parseFloat(attr.x.value);
+		var xmax = parseFloat(xmin + width);
+		var ymin = parseFloat(attr.y.value);
+		var ratio = (svg.width.baseVal.value - 2 * 10) / width;
+
+		// XXX: Workaround for JavaScript float issues (fix me)
+		var fudge = 0.0001;
+
+		unzoombtn.classList.remove("hide");
+
+		var el = document.getElementById("frames").children;
+		for (var i = 0; i < el.length; i++) {
+			var e = el[i];
+			var a = find_child(e, "rect").attributes;
+			var ex = parseFloat(a.x.value);
+			var ew = parseFloat(a.width.value);
+			var upstack;
+			// Is it an ancestor
+			if (0 == 0) {
+				upstack = parseFloat(a.y.value) > ymin;
+			} else {
+				upstack = parseFloat(a.y.value) < ymin;
+			}
+			if (upstack) {
+				// Direct ancestor
+				if (ex <= xmin && (ex+ew+fudge) >= xmax) {
+					e.classList.add("parent");
+					zoom_parent(e);
+					update_text(e);
+				}
+				// not in current path
+				else
+					e.classList.add("hide");
+			}
+			// Children maybe
+			else {
+				// no common path
+				if (ex < xmin || ex + fudge >= xmax) {
+					e.classList.add("hide");
+				}
+				else {
+					zoom_child(e, xmin, ratio);
+					update_text(e);
+				}
+			}
+		}
+		search();
+	}
+	function unzoom(dont_update_text) {
+		unzoombtn.classList.add("hide");
+		var el = document.getElementById("frames").children;
+		for(var i = 0; i < el.length; i++) {
+			el[i].classList.remove("parent");
+			el[i].classList.remove("hide");
+			zoom_reset(el[i]);
+			if(!dont_update_text) update_text(el[i]);
+		}
+		search();
+	}
+	function clearzoom() {
+		unzoom();
+
+		// remove zoom state
+		var params = get_params();
+		if (params.x) delete params.x;
+		if (params.y) delete params.y;
+		history.replaceState(null, null, parse_params(params));
+	}
+
+	// search
+	function toggle_ignorecase() {
+		ignorecase = !ignorecase;
+		if (ignorecase) {
+			ignorecaseBtn.classList.add("show");
+		} else {
+			ignorecaseBtn.classList.remove("show");
+		}
+		reset_search();
+		search();
+	}
+	function reset_search() {
+		var el = document.querySelectorAll("#frames rect");
+		for (var i = 0; i < el.length; i++) {
+			orig_load(el[i], "fill")
+		}
+		var params = get_params();
+		delete params.s;
+		history.replaceState(null, null, parse_params(params));
+	}
+	function search_prompt() {
+		if (!searching) {
+			var term = prompt("Enter a search term (regexp " +
+			    "allowed, eg: ^ext4_)"
+			    + (ignorecase ? ", ignoring case" : "")
+			    + "\nPress Ctrl-i to toggle case sensitivity", "");
+			if (term != null) search(term);
+		} else {
+			reset_search();
+			searching = 0;
+			currentSearchTerm = null;
+			searchbtn.classList.remove("show");
+			searchbtn.firstChild.nodeValue = "Search"
+			matchedtxt.classList.add("hide");
+			matchedtxt.firstChild.nodeValue = ""
+		}
+	}
+	function search(term) {
+		if (term) currentSearchTerm = term;
+
+		var re = new RegExp(currentSearchTerm, ignorecase ? 'i' : '');
+		var el = document.getElementById("frames").children;
+		var matches = new Object();
+		var maxwidth = 0;
+		for (var i = 0; i < el.length; i++) {
+			var e = el[i];
+			var func = g_to_func(e);
+			var rect = find_child(e, "rect");
+			if (func == null || rect == null)
+				continue;
+
+			// Save max width. Only works as we have a root frame
+			var w = parseFloat(rect.attributes.width.value);
+			if (w > maxwidth)
+				maxwidth = w;
+
+			if (func.match(re)) {
+				// highlight
+				var x = parseFloat(rect.attributes.x.value);
+				orig_save(rect, "fill");
+				rect.attributes.fill.value = "rgb(230,0,230)";
+
+				// remember matches
+				if (matches[x] == undefined) {
+					matches[x] = w;
+				} else {
+					if (w > matches[x]) {
+						// overwrite with parent
+						matches[x] = w;
+					}
+				}
+				searching = 1;
+			}
+		}
+		if (!searching)
+			return;
+		var params = get_params();
+		params.s = currentSearchTerm;
+		history.replaceState(null, null, parse_params(params));
+
+		searchbtn.classList.add("show");
+		searchbtn.firstChild.nodeValue = "Reset Search";
+
+		// calculate percent matched, excluding vertical overlap
+		var count = 0;
+		var lastx = -1;
+		var lastw = 0;
+		var keys = Array();
+		for (k in matches) {
+			if (matches.hasOwnProperty(k))
+				keys.push(k);
+		}
+		// sort the matched frames by their x location
+		// ascending, then width descending
+		keys.sort(function(a, b){
+			return a - b;
+		});
+		// Step through frames saving only the biggest bottom-up frames
+		// thanks to the sort order. This relies on the tree property
+		// where children are always smaller than their parents.
+		var fudge = 0.0001;	// JavaScript floating point
+		for (var k in keys) {
+			var x = parseFloat(keys[k]);
+			var w = matches[keys[k]];
+			if (x >= lastx + lastw - fudge) {
+				count += w;
+				lastx = x;
+				lastw = w;
+			}
+		}
+		// display matched percent
+		matchedtxt.classList.remove("hide");
+		var pct = 100 * count / maxwidth;
+		if (pct != 100) pct = pct.toFixed(1)
+		matchedtxt.firstChild.nodeValue = "Matched: " + pct + "%";
+	}
+]]>
+</script>
+<rect x="0.0" y="0" width="1200.0" height="398.0" fill="url(#background)"  />
+<text id="title" x="600.00" y="24" >catalog-24-volume-False-transform-exact-FEASIBLE</text>
+<text id="subtitle" x="600.00" y="48" >GCC13 O3; cpu-clock:u 997 Hz; physical DWARF stacks; diagnostic</text>
+<text id="details" x="10.00" y="381" > </text>
+<text id="unzoom" x="10.00" y="24" class="hide">Reset Zoom</text>
+<text id="search" x="1090.00" y="24" >Search</text>
+<text id="ignorecase" x="1174.00" y="24" >ic</text>
+<text id="matched" x="1090.00" y="381" > </text>
+<g id="frames">
+<g >
+<title>candidate::TheoryAnswer candidate::Temporal&lt;candidate::AssignedCertificateFloor, candidate::OrderedObjectiveBounds, candidate::PredecessorCostCone, candidate::IndexedConditionalEdges&gt;::check&lt;candidate::CdclSolver&lt;candidate::ChargedDecisionQueue&gt; &gt; (743 ms CPU, 53.10%)</title><rect x="189.3" y="189" width="626.8" height="15.0" fill="rgb(239,106,37)" rx="2" ry="2" />
+<text  x="192.33" y="199.5" >candidate::TheoryAnswer candidate::Temporal&lt;candidate::AssignedCertificateFloor, candi..</text>
+</g>
+<g >
+<title>malloc (1 ms CPU, 0.07%)</title><rect x="478.6" y="93" width="0.9" height="15.0" fill="rgb(238,112,36)" rx="2" ry="2" />
+<text  x="481.62" y="103.5" ></text>
+</g>
+<g >
+<title>candidate::Temporal&lt;candidate::AssignedCertificateFloor, candidate::OrderedObjectiveBounds, candidate::PredecessorCostCone, candidate::IndexedConditionalEdges&gt;::~Temporal (29 ms CPU, 2.07%)</title><rect x="1022.5" y="205" width="24.5" height="15.0" fill="rgb(227,106,24)" rx="2" ry="2" />
+<text  x="1025.52" y="215.5" >c..</text>
+</g>
+<g >
+<title>__posix_memalign (1 ms CPU, 0.07%)</title><rect x="1009.8" y="141" width="0.9" height="15.0" fill="rgb(244,141,43)" rx="2" ry="2" />
+<text  x="1012.83" y="151.5" ></text>
+</g>
+<g >
+<title>candidate::Memory::do_allocate (1 ms CPU, 0.07%)</title><rect x="919.3" y="157" width="0.9" height="15.0" fill="rgb(245,106,45)" rx="2" ry="2" />
+<text  x="922.32" y="167.5" ></text>
+</g>
+<g >
+<title>candidate::Memory::do_allocate (5 ms CPU, 0.36%)</title><rect x="142.0" y="173" width="4.2" height="15.0" fill="rgb(245,106,45)" rx="2" ry="2" />
+<text  x="144.96" y="183.5" ></text>
+</g>
+<g >
+<title>malloc (2 ms CPU, 0.14%)</title><rect x="508.2" y="77" width="1.7" height="15.0" fill="rgb(238,112,36)" rx="2" ry="2" />
+<text  x="511.22" y="87.5" ></text>
+</g>
+<g >
+<title>__posix_memalign (7 ms CPU, 0.50%)</title><rect x="966.7" y="109" width="5.9" height="15.0" fill="rgb(244,141,43)" rx="2" ry="2" />
+<text  x="969.69" y="119.5" ></text>
+</g>
+<g >
+<title>cfree@GLIBC_2.2.5 (2 ms CPU, 0.14%)</title><rect x="937.9" y="157" width="1.7" height="15.0" fill="rgb(246,123,45)" rx="2" ry="2" />
+<text  x="940.93" y="167.5" ></text>
+</g>
+<g >
+<title>candidate::Memory::do_deallocate (1 ms CPU, 0.07%)</title><rect x="960.8" y="157" width="0.8" height="15.0" fill="rgb(245,106,45)" rx="2" ry="2" />
+<text  x="963.77" y="167.5" ></text>
+</g>
+<g >
+<title>operator new (38 ms CPU, 2.72%)</title><rect x="623.3" y="141" width="32.1" height="15.0" fill="rgb(235,195,33)" rx="2" ry="2" />
+<text  x="626.26" y="151.5" >op..</text>
+</g>
+<g >
+<title>bool candidate::Temporal&lt;candidate::AssignedCertificateFloor, candidate::OrderedObjectiveBounds, candidate::PredecessorCostCone, candidate::IndexedConditionalEdges&gt;::syncAllowed&lt;candidate::CdclSolver&lt;candidate::ChargedDecisionQueue&gt; &gt; (32 ms CPU, 2.29%)</title><rect x="458.3" y="173" width="27.1" height="15.0" fill="rgb(239,151,37)" rx="2" ry="2" />
+<text  x="461.32" y="183.5" >b..</text>
+</g>
+<g >
+<title>candidate::DecomposedCatalog&lt;candidate::AssignedCertificateFloor, candidate::ConnectedCertificates, candidate::Catalog&lt;candidate::AssignedCertificateFloor, candidate::LeastAdditionalDelay, candidate::CdclSolver&lt;candidate::ChargedDecisionQueue&gt;, candidate::OrderedObjectiveBounds&gt; &gt;::part (87 ms CPU, 6.22%)</title><rect x="939.6" y="205" width="73.6" height="15.0" fill="rgb(239,106,37)" rx="2" ry="2" />
+<text  x="942.62" y="215.5" >candidat..</text>
+</g>
+<g >
+<title>unlink_chunk.isra.0 (1 ms CPU, 0.07%)</title><rect x="935.4" y="93" width="0.8" height="15.0" fill="rgb(238,173,36)" rx="2" ry="2" />
+<text  x="938.39" y="103.5" ></text>
+</g>
+<g >
+<title>[libstdc++.so.6.0.33] (5 ms CPU, 0.36%)</title><rect x="1168.0" y="205" width="4.2" height="15.0" fill="rgb(240,147,38)" rx="2" ry="2" />
+<text  x="1171.01" y="215.5" ></text>
+</g>
+<g >
+<title>malloc (1 ms CPU, 0.07%)</title><rect x="900.7" y="125" width="0.9" height="15.0" fill="rgb(238,112,36)" rx="2" ry="2" />
+<text  x="903.71" y="135.5" ></text>
+</g>
+<g >
+<title>__posix_memalign (1 ms CPU, 0.07%)</title><rect x="500.6" y="109" width="0.9" height="15.0" fill="rgb(244,141,43)" rx="2" ry="2" />
+<text  x="503.61" y="119.5" ></text>
+</g>
+<g >
+<title>cfree@GLIBC_2.2.5 (2 ms CPU, 0.14%)</title><rect x="488.8" y="157" width="1.7" height="15.0" fill="rgb(246,123,45)" rx="2" ry="2" />
+<text  x="491.77" y="167.5" ></text>
+</g>
+<g >
+<title>__posix_memalign (1 ms CPU, 0.07%)</title><rect x="514.1" y="109" width="0.9" height="15.0" fill="rgb(244,141,43)" rx="2" ry="2" />
+<text  x="517.14" y="119.5" ></text>
+</g>
+<g >
+<title>std::vector&lt;unsigned long, std::pmr::polymorphic_allocator&lt;unsigned long&gt; &gt;* std::__uninitialized_copy_a&lt;std::move_iterator&lt;std::vector&lt;unsigned long, std::pmr::polymorphic_allocator&lt;unsigned long&gt; &gt;*&gt;, std::vector&lt;unsigned long, std::pmr::polymorphic_allocator&lt;unsigned long&gt; &gt;*, std::pmr::polymorphic_allocator&lt;std::vector&lt;unsigned long, std::pmr::polymorphic_allocator&lt;unsigned long&gt; &gt; &gt; &gt; (1 ms CPU, 0.07%)</title><rect x="1012.4" y="173" width="0.8" height="15.0" fill="rgb(239,146,37)" rx="2" ry="2" />
+<text  x="1015.37" y="183.5" ></text>
+</g>
+<g >
+<title>malloc (1 ms CPU, 0.07%)</title><rect x="1009.8" y="125" width="0.9" height="15.0" fill="rgb(238,112,36)" rx="2" ry="2" />
+<text  x="1012.83" y="135.5" ></text>
+</g>
+<g >
+<title>_int_malloc (2 ms CPU, 0.14%)</title><rect x="481.2" y="77" width="1.6" height="15.0" fill="rgb(238,153,36)" rx="2" ry="2" />
+<text  x="484.15" y="87.5" ></text>
+</g>
+<g >
+<title>candidate::Memory::do_deallocate (10 ms CPU, 0.71%)</title><rect x="987.0" y="173" width="8.4" height="15.0" fill="rgb(245,106,45)" rx="2" ry="2" />
+<text  x="989.99" y="183.5" ></text>
+</g>
+<g >
+<title>_mid_memalign.isra.0 (1 ms CPU, 0.07%)</title><rect x="983.6" y="125" width="0.9" height="15.0" fill="rgb(238,110,36)" rx="2" ry="2" />
+<text  x="986.61" y="135.5" ></text>
+</g>
+<g >
+<title>__posix_memalign (2 ms CPU, 0.14%)</title><rect x="912.6" y="125" width="1.6" height="15.0" fill="rgb(244,141,43)" rx="2" ry="2" />
+<text  x="915.55" y="135.5" ></text>
+</g>
+<g >
+<title>_int_free (3 ms CPU, 0.21%)</title><rect x="1039.4" y="141" width="2.6" height="15.0" fill="rgb(246,153,46)" rx="2" ry="2" />
+<text  x="1042.43" y="151.5" ></text>
+</g>
+<g >
+<title>_int_free (1 ms CPU, 0.07%)</title><rect x="1023.4" y="157" width="0.8" height="15.0" fill="rgb(246,153,46)" rx="2" ry="2" />
+<text  x="1026.36" y="167.5" ></text>
+</g>
+<g >
+<title>std::ostream::flush (11 ms CPU, 0.79%)</title><rect x="1070.7" y="205" width="9.3" height="15.0" fill="rgb(236,146,34)" rx="2" ry="2" />
+<text  x="1073.73" y="215.5" ></text>
+</g>
+<g >
+<title>malloc (3 ms CPU, 0.21%)</title><rect x="15.1" y="237" width="2.5" height="15.0" fill="rgb(238,112,36)" rx="2" ry="2" />
+<text  x="18.08" y="247.5" ></text>
+</g>
+<g >
+<title>cfree@GLIBC_2.2.5 (2 ms CPU, 0.14%)</title><rect x="1047.0" y="173" width="1.7" height="15.0" fill="rgb(246,123,45)" rx="2" ry="2" />
+<text  x="1050.05" y="183.5" ></text>
+</g>
+<g >
+<title>operator new (4 ms CPU, 0.29%)</title><rect x="998.8" y="173" width="3.4" height="15.0" fill="rgb(235,195,33)" rx="2" ry="2" />
+<text  x="1001.83" y="183.5" ></text>
+</g>
+<g >
+<title>std::basic_ios&lt;char, std::char_traits&lt;char&gt; &gt;::rdbuf (1 ms CPU, 0.07%)</title><rect x="1176.5" y="253" width="0.8" height="15.0" fill="rgb(242,146,41)" rx="2" ry="2" />
+<text  x="1179.47" y="263.5" ></text>
+</g>
+<g >
+<title>unsigned long&amp; std::vector&lt;unsigned long, std::pmr::polymorphic_allocator&lt;unsigned long&gt; &gt;::emplace_back&lt;unsigned long&gt; (1 ms CPU, 0.07%)</title><rect x="1179.8" y="301" width="0.9" height="15.0" fill="rgb(245,151,44)" rx="2" ry="2" />
+<text  x="1182.85" y="311.5" ></text>
+</g>
+<g >
+<title>candidate::Memory::do_allocate (4 ms CPU, 0.29%)</title><rect x="889.7" y="157" width="3.4" height="15.0" fill="rgb(245,106,45)" rx="2" ry="2" />
+<text  x="892.71" y="167.5" ></text>
+</g>
+<g >
+<title>_int_free_maybe_consolidate (8 ms CPU, 0.57%)</title><rect x="1024.2" y="157" width="6.8" height="15.0" fill="rgb(245,153,45)" rx="2" ry="2" />
+<text  x="1027.21" y="167.5" ></text>
+</g>
+<g >
+<title>candidate::PairFloorWorkspace::routes (5 ms CPU, 0.36%)</title><rect x="897.3" y="189" width="4.3" height="15.0" fill="rgb(238,106,36)" rx="2" ry="2" />
+<text  x="900.33" y="199.5" ></text>
+</g>
+<g >
+<title>_int_malloc (2 ms CPU, 0.14%)</title><rect x="600.4" y="93" width="1.7" height="15.0" fill="rgb(238,153,36)" rx="2" ry="2" />
+<text  x="603.42" y="103.5" ></text>
+</g>
+<g >
+<title>__memmove_avx_unaligned_erms (1 ms CPU, 0.07%)</title><rect x="14.2" y="253" width="0.9" height="15.0" fill="rgb(231,151,28)" rx="2" ry="2" />
+<text  x="17.23" y="263.5" ></text>
+</g>
+<g >
+<title>_start (1,383 ms CPU, 98.84%)</title><rect x="11.7" y="317" width="1166.5" height="15.0" fill="rgb(239,139,37)" rx="2" ry="2" />
+<text  x="14.69" y="327.5" >_start</text>
+</g>
+<g >
+<title>all (1,399 ms CPU, 100%)</title><rect x="10.0" y="349" width="1180.0" height="15.0" fill="rgb(255,230,55)" rx="2" ry="2" />
+<text  x="13.00" y="359.5" ></text>
+</g>
+<g >
+<title>cfree@GLIBC_2.2.5 (12 ms CPU, 0.86%)</title><rect x="1036.9" y="157" width="10.1" height="15.0" fill="rgb(246,123,45)" rx="2" ry="2" />
+<text  x="1039.90" y="167.5" ></text>
+</g>
+<g >
+<title>malloc (2 ms CPU, 0.14%)</title><rect x="912.6" y="109" width="1.6" height="15.0" fill="rgb(238,112,36)" rx="2" ry="2" />
+<text  x="915.55" y="119.5" ></text>
+</g>
+<g >
+<title>candidate::Memory::do_allocate (3 ms CPU, 0.21%)</title><rect x="480.3" y="141" width="2.5" height="15.0" fill="rgb(245,106,45)" rx="2" ry="2" />
+<text  x="483.31" y="151.5" ></text>
+</g>
+<g >
+<title>malloc (2 ms CPU, 0.14%)</title><rect x="481.2" y="93" width="1.6" height="15.0" fill="rgb(238,112,36)" rx="2" ry="2" />
+<text  x="484.15" y="103.5" ></text>
+</g>
+<g >
+<title>_int_free_maybe_consolidate (5 ms CPU, 0.36%)</title><rect x="1042.0" y="141" width="4.2" height="15.0" fill="rgb(245,153,45)" rx="2" ry="2" />
+<text  x="1044.97" y="151.5" ></text>
+</g>
+<g >
+<title>cfree@GLIBC_2.2.5 (15 ms CPU, 1.07%)</title><rect x="656.3" y="141" width="12.6" height="15.0" fill="rgb(246,123,45)" rx="2" ry="2" />
+<text  x="659.25" y="151.5" ></text>
+</g>
+<g >
+<title>__posix_memalign (32 ms CPU, 2.29%)</title><rect x="628.3" y="125" width="27.1" height="15.0" fill="rgb(244,141,43)" rx="2" ry="2" />
+<text  x="631.34" y="135.5" >_..</text>
+</g>
+<g >
+<title>operator new (3 ms CPU, 0.21%)</title><rect x="1003.9" y="157" width="2.5" height="15.0" fill="rgb(235,195,33)" rx="2" ry="2" />
+<text  x="1006.91" y="167.5" ></text>
+</g>
+<g >
+<title>_int_malloc (1 ms CPU, 0.07%)</title><rect x="1010.7" y="109" width="0.8" height="15.0" fill="rgb(238,153,36)" rx="2" ry="2" />
+<text  x="1013.67" y="119.5" ></text>
+</g>
+<g >
+<title>operator new (1 ms CPU, 0.07%)</title><rect x="902.4" y="157" width="0.8" height="15.0" fill="rgb(235,195,33)" rx="2" ry="2" />
+<text  x="905.40" y="167.5" ></text>
+</g>
+<g >
+<title>void std::vector&lt;std::vector&lt;int, std::pmr::polymorphic_allocator&lt;int&gt; &gt;, std::pmr::polymorphic_allocator&lt;std::vector&lt;int, std::pmr::polymorphic_allocator&lt;int&gt; &gt; &gt; &gt;::_M_realloc_insert&lt;&gt; (4 ms CPU, 0.29%)</title><rect x="1007.3" y="189" width="3.4" height="15.0" fill="rgb(240,131,38)" rx="2" ry="2" />
+<text  x="1010.29" y="199.5" ></text>
+</g>
+<g >
+<title>std::pmr::new_delete_resource (1 ms CPU, 0.07%)</title><rect x="602.1" y="141" width="0.9" height="15.0" fill="rgb(249,146,48)" rx="2" ry="2" />
+<text  x="605.11" y="151.5" ></text>
+</g>
+<g >
+<title>operator new (1 ms CPU, 0.07%)</title><rect x="1009.8" y="157" width="0.9" height="15.0" fill="rgb(235,195,33)" rx="2" ry="2" />
+<text  x="1012.83" y="167.5" ></text>
+</g>
+<g >
+<title>unlink_chunk.isra.0 (1 ms CPU, 0.07%)</title><rect x="1047.9" y="125" width="0.8" height="15.0" fill="rgb(238,173,36)" rx="2" ry="2" />
+<text  x="1050.89" y="135.5" ></text>
+</g>
+<g >
+<title>_int_malloc (1 ms CPU, 0.07%)</title><rect x="145.3" y="109" width="0.9" height="15.0" fill="rgb(238,153,36)" rx="2" ry="2" />
+<text  x="148.34" y="119.5" ></text>
+</g>
+<g >
+<title>candidate::Work::pay (1 ms CPU, 0.07%)</title><rect x="1006.4" y="189" width="0.9" height="15.0" fill="rgb(240,106,39)" rx="2" ry="2" />
+<text  x="1009.44" y="199.5" ></text>
+</g>
+<g >
+<title>malloc (1 ms CPU, 0.07%)</title><rect x="188.5" y="109" width="0.8" height="15.0" fill="rgb(238,112,36)" rx="2" ry="2" />
+<text  x="191.48" y="119.5" ></text>
+</g>
+<g >
+<title>candidate::Work::pay (100 ms CPU, 7.15%)</title><rect x="515.0" y="173" width="84.6" height="15.0" fill="rgb(240,106,39)" rx="2" ry="2" />
+<text  x="517.99" y="183.5" >candidate..</text>
+</g>
+<g >
+<title>std::vector&lt;unsigned long, std::pmr::polymorphic_allocator&lt;unsigned long&gt; &gt;* std::__uninitialized_copy_a&lt;std::move_iterator&lt;std::vector&lt;unsigned long, std::pmr::polymorphic_allocator&lt;unsigned long&gt; &gt;*&gt;, std::vector&lt;unsigned long, std::pmr::polymorphic_allocator&lt;unsigned long&gt; &gt;*, std::pmr::polymorphic_allocator&lt;std::vector&lt;unsigned long, std::pmr::polymorphic_allocator&lt;unsigned long&gt; &gt; &gt; &gt; (2 ms CPU, 0.14%)</title><rect x="921.9" y="157" width="1.6" height="15.0" fill="rgb(239,146,37)" rx="2" ry="2" />
+<text  x="924.86" y="167.5" ></text>
+</g>
+<g >
+<title>_int_malloc (3 ms CPU, 0.21%)</title><rect x="15.1" y="221" width="2.5" height="15.0" fill="rgb(238,153,36)" rx="2" ry="2" />
+<text  x="18.08" y="231.5" ></text>
+</g>
+<g >
+<title>__memset_avx2_unaligned_erms (1 ms CPU, 0.07%)</title><rect x="1015.7" y="205" width="0.9" height="15.0" fill="rgb(231,151,28)" rx="2" ry="2" />
+<text  x="1018.75" y="215.5" ></text>
+</g>
+<g >
+<title>operator new (2 ms CPU, 0.14%)</title><rect x="912.6" y="141" width="1.6" height="15.0" fill="rgb(235,195,33)" rx="2" ry="2" />
+<text  x="915.55" y="151.5" ></text>
+</g>
+<g >
+<title>candidate::Memory::do_deallocate (5 ms CPU, 0.36%)</title><rect x="972.6" y="141" width="4.2" height="15.0" fill="rgb(245,106,45)" rx="2" ry="2" />
+<text  x="975.61" y="151.5" ></text>
+</g>
+<g >
+<title>candidate::Memory::do_allocate (1 ms CPU, 0.07%)</title><rect x="902.4" y="173" width="0.8" height="15.0" fill="rgb(245,106,45)" rx="2" ry="2" />
+<text  x="905.40" y="183.5" ></text>
+</g>
+<g >
+<title>_IO_file_sync@@GLIBC_2.2.5 (2 ms CPU, 0.14%)</title><rect x="1076.7" y="173" width="1.6" height="15.0" fill="rgb(246,132,45)" rx="2" ry="2" />
+<text  x="1079.65" y="183.5" ></text>
+</g>
+<g >
+<title>std::vector&lt;int, std::pmr::polymorphic_allocator&lt;int&gt; &gt;::push_back (3 ms CPU, 0.21%)</title><rect x="179.2" y="173" width="2.5" height="15.0" fill="rgb(242,146,40)" rx="2" ry="2" />
+<text  x="182.18" y="183.5" ></text>
+</g>
+<g >
+<title>std::vector&lt;int, std::pmr::polymorphic_allocator&lt;int&gt; &gt;::push_back (18 ms CPU, 1.29%)</title><rect x="961.6" y="157" width="15.2" height="15.0" fill="rgb(242,146,40)" rx="2" ry="2" />
+<text  x="964.61" y="167.5" ></text>
+</g>
+<g >
+<title>candidate::Memory::do_deallocate (2 ms CPU, 0.14%)</title><rect x="1047.0" y="189" width="1.7" height="15.0" fill="rgb(245,106,45)" rx="2" ry="2" />
+<text  x="1050.05" y="199.5" ></text>
+</g>
+<g >
+<title>malloc (1 ms CPU, 0.07%)</title><rect x="996.3" y="109" width="0.8" height="15.0" fill="rgb(238,112,36)" rx="2" ry="2" />
+<text  x="999.29" y="119.5" ></text>
+</g>
+<g >
+<title>__posix_memalign (2 ms CPU, 0.14%)</title><rect x="600.4" y="125" width="1.7" height="15.0" fill="rgb(244,141,43)" rx="2" ry="2" />
+<text  x="603.42" y="135.5" ></text>
+</g>
+<g >
+<title>candidate::CdclSolver&lt;candidate::ChargedDecisionQueue&gt;::store (27 ms CPU, 1.93%)</title><rect x="954.0" y="173" width="22.8" height="15.0" fill="rgb(246,106,45)" rx="2" ry="2" />
+<text  x="957.00" y="183.5" >c..</text>
+</g>
+<g >
+<title>operator new (1 ms CPU, 0.07%)</title><rect x="493.8" y="141" width="0.9" height="15.0" fill="rgb(235,195,33)" rx="2" ry="2" />
+<text  x="496.84" y="151.5" ></text>
+</g>
+<g >
+<title>__posix_memalign (1 ms CPU, 0.07%)</title><rect x="183.4" y="141" width="0.9" height="15.0" fill="rgb(244,141,43)" rx="2" ry="2" />
+<text  x="186.41" y="151.5" ></text>
+</g>
+<g >
+<title>operator new (1 ms CPU, 0.07%)</title><rect x="886.3" y="157" width="0.9" height="15.0" fill="rgb(235,195,33)" rx="2" ry="2" />
+<text  x="889.33" y="167.5" ></text>
+</g>
+<g >
+<title>candidate::Work::pay (1 ms CPU, 0.07%)</title><rect x="1179.0" y="301" width="0.8" height="15.0" fill="rgb(240,106,39)" rx="2" ry="2" />
+<text  x="1182.00" y="311.5" ></text>
+</g>
+<g >
+<title>__posix_memalign (1 ms CPU, 0.07%)</title><rect x="902.4" y="141" width="0.8" height="15.0" fill="rgb(244,141,43)" rx="2" ry="2" />
+<text  x="905.40" y="151.5" ></text>
+</g>
+<g >
+<title>std::locale::locale (1 ms CPU, 0.07%)</title><rect x="1064.8" y="221" width="0.9" height="15.0" fill="rgb(242,146,41)" rx="2" ry="2" />
+<text  x="1067.81" y="231.5" ></text>
+</g>
+<g >
+<title>operator delete (2 ms CPU, 0.14%)</title><rect x="993.8" y="157" width="1.6" height="15.0" fill="rgb(243,195,42)" rx="2" ry="2" />
+<text  x="996.76" y="167.5" ></text>
+</g>
+<g >
+<title>_int_free (1 ms CPU, 0.07%)</title><rect x="992.9" y="141" width="0.9" height="15.0" fill="rgb(246,153,46)" rx="2" ry="2" />
+<text  x="995.91" y="151.5" ></text>
+</g>
+<g >
+<title>candidate::Temporal&lt;candidate::AssignedCertificateFloor, candidate::OrderedObjectiveBounds, candidate::PredecessorCostCone, candidate::IndexedConditionalEdges&gt;::Temporal (4 ms CPU, 0.29%)</title><rect x="1003.1" y="189" width="3.3" height="15.0" fill="rgb(227,106,24)" rx="2" ry="2" />
+<text  x="1006.06" y="199.5" ></text>
+</g>
+<g >
+<title>malloc (26 ms CPU, 1.86%)</title><rect x="633.4" y="109" width="22.0" height="15.0" fill="rgb(238,112,36)" rx="2" ry="2" />
+<text  x="636.41" y="119.5" >m..</text>
+</g>
+<g >
+<title>malloc (3 ms CPU, 0.21%)</title><rect x="933.7" y="125" width="2.5" height="15.0" fill="rgb(238,112,36)" rx="2" ry="2" />
+<text  x="936.70" y="135.5" ></text>
+</g>
+<g >
+<title>operator new (1 ms CPU, 0.07%)</title><rect x="996.3" y="141" width="0.8" height="15.0" fill="rgb(235,195,33)" rx="2" ry="2" />
+<text  x="999.29" y="151.5" ></text>
+</g>
+<g >
+<title>__posix_memalign (2 ms CPU, 0.14%)</title><rect x="187.6" y="125" width="1.7" height="15.0" fill="rgb(244,141,43)" rx="2" ry="2" />
+<text  x="190.63" y="135.5" ></text>
+</g>
+<g >
+<title>candidate::DecomposedCatalog&lt;candidate::AssignedCertificateFloor, candidate::ConnectedCertificates, candidate::Catalog&lt;candidate::AssignedCertificateFloor, candidate::LeastAdditionalDelay, candidate::CdclSolver&lt;candidate::ChargedDecisionQueue&gt;, candidate::OrderedObjectiveBounds&gt; &gt;::prepare (1,176 ms CPU, 84.05%)</title><rect x="23.5" y="221" width="991.4" height="15.0" fill="rgb(248,106,47)" rx="2" ry="2" />
+<text  x="26.53" y="231.5" >candidate::DecomposedCatalog&lt;candidate::AssignedCertificateFloor, candidate::ConnectedCertificates, candidate::Catalog&lt;candidate::Assigned..</text>
+</g>
+<g >
+<title>void std::vector&lt;std::vector&lt;unsigned long, std::pmr::polymorphic_allocator&lt;unsigned long&gt; &gt;, std::pmr::polymorphic_allocator&lt;std::vector&lt;unsigned long, std::pmr::polymorphic_allocator&lt;unsigned long&gt; &gt; &gt; &gt;::_M_realloc_insert&lt;&gt; (3 ms CPU, 0.21%)</title><rect x="1010.7" y="189" width="2.5" height="15.0" fill="rgb(240,131,38)" rx="2" ry="2" />
+<text  x="1013.67" y="199.5" ></text>
+</g>
+<g >
+<title>__posix_memalign (3 ms CPU, 0.21%)</title><rect x="999.7" y="157" width="2.5" height="15.0" fill="rgb(244,141,43)" rx="2" ry="2" />
+<text  x="1002.68" y="167.5" ></text>
+</g>
+<g >
+<title>candidate::Work::pay (5 ms CPU, 0.36%)</title><rect x="163.9" y="173" width="4.3" height="15.0" fill="rgb(240,106,39)" rx="2" ry="2" />
+<text  x="166.95" y="183.5" ></text>
+</g>
+<g >
+<title>cfree@GLIBC_2.2.5 (2 ms CPU, 0.14%)</title><rect x="895.6" y="141" width="1.7" height="15.0" fill="rgb(246,123,45)" rx="2" ry="2" />
+<text  x="898.63" y="151.5" ></text>
+</g>
+<g >
+<title>std::ostream::sentry::sentry (1 ms CPU, 0.07%)</title><rect x="1064.0" y="189" width="0.8" height="15.0" fill="rgb(243,146,42)" rx="2" ry="2" />
+<text  x="1066.96" y="199.5" ></text>
+</g>
+<g >
+<title>malloc (1 ms CPU, 0.07%)</title><rect x="886.3" y="125" width="0.9" height="15.0" fill="rgb(238,112,36)" rx="2" ry="2" />
+<text  x="889.33" y="135.5" ></text>
+</g>
+<g >
+<title>_int_free_merge_chunk (1 ms CPU, 0.07%)</title><rect x="1036.1" y="141" width="0.8" height="15.0" fill="rgb(236,153,34)" rx="2" ry="2" />
+<text  x="1039.05" y="151.5" ></text>
+</g>
+<g >
+<title>cfree@GLIBC_2.2.5 (1 ms CPU, 0.07%)</title><rect x="1002.2" y="173" width="0.9" height="15.0" fill="rgb(246,123,45)" rx="2" ry="2" />
+<text  x="1005.22" y="183.5" ></text>
+</g>
+<g >
+<title>void candidate::IndexedConditionalEdges::observe&lt;candidate::CdclSolver&lt;candidate::ChargedDecisionQueue&gt; &gt; (2 ms CPU, 0.14%)</title><rect x="1188.3" y="317" width="1.7" height="15.0" fill="rgb(239,131,37)" rx="2" ry="2" />
+<text  x="1191.31" y="327.5" ></text>
+</g>
+<g >
+<title>std::vector&lt;unsigned long, std::pmr::polymorphic_allocator&lt;unsigned long&gt; &gt;::push_back (78 ms CPU, 5.57%)</title><rect x="603.8" y="173" width="66.0" height="15.0" fill="rgb(242,146,40)" rx="2" ry="2" />
+<text  x="606.81" y="183.5" >std::ve..</text>
+</g>
+<g >
+<title>_int_free_maybe_consolidate (1 ms CPU, 0.07%)</title><rect x="1021.7" y="173" width="0.8" height="15.0" fill="rgb(245,153,45)" rx="2" ry="2" />
+<text  x="1024.67" y="183.5" ></text>
+</g>
+<g >
+<title>malloc (1 ms CPU, 0.07%)</title><rect x="493.0" y="93" width="0.8" height="15.0" fill="rgb(238,112,36)" rx="2" ry="2" />
+<text  x="496.00" y="103.5" ></text>
+</g>
+<g >
+<title>malloc (3 ms CPU, 0.21%)</title><rect x="485.4" y="125" width="2.5" height="15.0" fill="rgb(238,112,36)" rx="2" ry="2" />
+<text  x="488.38" y="135.5" ></text>
+</g>
+<g >
+<title>candidate::CdclSolver&lt;candidate::ChargedDecisionQueue&gt;::variable (16 ms CPU, 1.14%)</title><rect x="910.0" y="189" width="13.5" height="15.0" fill="rgb(241,106,40)" rx="2" ry="2" />
+<text  x="913.01" y="199.5" ></text>
+</g>
+<g >
+<title>candidate::CdclSolver&lt;candidate::ChargedDecisionQueue&gt;::analyze (20 ms CPU, 1.43%)</title><rect x="133.5" y="189" width="16.9" height="15.0" fill="rgb(251,106,51)" rx="2" ry="2" />
+<text  x="136.50" y="199.5" ></text>
+</g>
+<g >
+<title>unlink_chunk.isra.0 (1 ms CPU, 0.07%)</title><rect x="1021.7" y="141" width="0.8" height="15.0" fill="rgb(238,173,36)" rx="2" ry="2" />
+<text  x="1024.67" y="151.5" ></text>
+</g>
+<g >
+<title>operator new (3 ms CPU, 0.21%)</title><rect x="186.8" y="141" width="2.5" height="15.0" fill="rgb(235,195,33)" rx="2" ry="2" />
+<text  x="189.79" y="151.5" ></text>
+</g>
+<g >
+<title>candidate::Memory::do_allocate (5 ms CPU, 0.36%)</title><rect x="956.5" y="157" width="4.3" height="15.0" fill="rgb(245,106,45)" rx="2" ry="2" />
+<text  x="959.54" y="167.5" ></text>
+</g>
+<g >
+<title>candidate::Work::pay (63 ms CPU, 4.50%)</title><rect x="762.8" y="157" width="53.3" height="15.0" fill="rgb(240,106,39)" rx="2" ry="2" />
+<text  x="765.83" y="167.5" >candi..</text>
+</g>
+<g >
+<title>std::vector&lt;unsigned long, std::pmr::polymorphic_allocator&lt;unsigned long&gt; &gt;* std::__uninitialized_copy_a&lt;std::move_iterator&lt;std::vector&lt;unsigned long, std::pmr::polymorphic_allocator&lt;unsigned long&gt; &gt;*&gt;, std::vector&lt;unsigned long, std::pmr::polymorphic_allocator&lt;unsigned long&gt; &gt;*, std::pmr::polymorphic_allocator&lt;std::vector&lt;unsigned long, std::pmr::polymorphic_allocator&lt;unsigned long&gt; &gt; &gt; &gt; (1 ms CPU, 0.07%)</title><rect x="603.0" y="173" width="0.8" height="15.0" fill="rgb(239,146,37)" rx="2" ry="2" />
+<text  x="605.96" y="183.5" ></text>
+</g>
+<g >
+<title>operator delete (1 ms CPU, 0.07%)</title><rect x="1031.0" y="173" width="0.8" height="15.0" fill="rgb(243,195,42)" rx="2" ry="2" />
+<text  x="1033.97" y="183.5" ></text>
+</g>
+<g >
+<title>_int_free (1 ms CPU, 0.07%)</title><rect x="1002.2" y="157" width="0.9" height="15.0" fill="rgb(246,153,46)" rx="2" ry="2" />
+<text  x="1005.22" y="167.5" ></text>
+</g>
+<g >
+<title>std::locale::id::_M_id (1 ms CPU, 0.07%)</title><rect x="1175.6" y="221" width="0.9" height="15.0" fill="rgb(240,146,39)" rx="2" ry="2" />
+<text  x="1178.62" y="231.5" ></text>
+</g>
+<g >
+<title>candidate::Memory::do_allocate (47 ms CPU, 3.36%)</title><rect x="615.6" y="157" width="39.8" height="15.0" fill="rgb(245,106,45)" rx="2" ry="2" />
+<text  x="618.65" y="167.5" >can..</text>
+</g>
+<g >
+<title>[libstdc++.so.6.0.33] (2 ms CPU, 0.14%)</title><rect x="988.7" y="157" width="1.7" height="15.0" fill="rgb(240,147,38)" rx="2" ry="2" />
+<text  x="991.68" y="167.5" ></text>
+</g>
+<g >
+<title>std::ostreambuf_iterator&lt;char, std::char_traits&lt;char&gt; &gt; std::num_put&lt;char, std::ostreambuf_iterator&lt;char, std::char_traits&lt;char&gt; &gt; &gt;::_M_insert_int&lt;unsigned long&gt; (1 ms CPU, 0.07%)</title><rect x="1173.1" y="221" width="0.8" height="15.0" fill="rgb(245,146,44)" rx="2" ry="2" />
+<text  x="1176.08" y="231.5" ></text>
+</g>
+<g >
+<title>malloc (2 ms CPU, 0.14%)</title><rect x="600.4" y="109" width="1.7" height="15.0" fill="rgb(238,112,36)" rx="2" ry="2" />
+<text  x="603.42" y="119.5" ></text>
+</g>
+<g >
+<title>__posix_memalign (1 ms CPU, 0.07%)</title><rect x="915.1" y="141" width="0.8" height="15.0" fill="rgb(244,141,43)" rx="2" ry="2" />
+<text  x="918.09" y="151.5" ></text>
+</g>
+<g >
+<title>candidate::Memory::do_deallocate (1 ms CPU, 0.07%)</title><rect x="850.0" y="173" width="0.8" height="15.0" fill="rgb(245,106,45)" rx="2" ry="2" />
+<text  x="852.96" y="183.5" ></text>
+</g>
+<g >
+<title>__printf_buffer (2 ms CPU, 0.14%)</title><rect x="21.0" y="205" width="1.7" height="15.0" fill="rgb(241,141,40)" rx="2" ry="2" />
+<text  x="24.00" y="215.5" ></text>
+</g>
+<g >
+<title>candidate::Memory::do_deallocate (1 ms CPU, 0.07%)</title><rect x="509.9" y="125" width="0.9" height="15.0" fill="rgb(245,106,45)" rx="2" ry="2" />
+<text  x="512.91" y="135.5" ></text>
+</g>
+<g >
+<title>malloc (3 ms CPU, 0.21%)</title><rect x="873.6" y="141" width="2.6" height="15.0" fill="rgb(238,112,36)" rx="2" ry="2" />
+<text  x="876.64" y="151.5" ></text>
+</g>
+<g >
+<title>_int_malloc (1 ms CPU, 0.07%)</title><rect x="509.1" y="61" width="0.8" height="15.0" fill="rgb(238,153,36)" rx="2" ry="2" />
+<text  x="512.07" y="71.5" ></text>
+</g>
+<g >
+<title>candidate::Memory::do_allocate (1 ms CPU, 0.07%)</title><rect x="514.1" y="141" width="0.9" height="15.0" fill="rgb(245,106,45)" rx="2" ry="2" />
+<text  x="517.14" y="151.5" ></text>
+</g>
+<g >
+<title>malloc (3 ms CPU, 0.21%)</title><rect x="999.7" y="141" width="2.5" height="15.0" fill="rgb(238,112,36)" rx="2" ry="2" />
+<text  x="1002.68" y="151.5" ></text>
+</g>
+<g >
+<title>operator new (3 ms CPU, 0.21%)</title><rect x="1048.7" y="221" width="2.6" height="15.0" fill="rgb(235,195,33)" rx="2" ry="2" />
+<text  x="1051.74" y="231.5" ></text>
+</g>
+<g >
+<title>cfree@GLIBC_2.2.5 (5 ms CPU, 0.36%)</title><rect x="1032.7" y="157" width="4.2" height="15.0" fill="rgb(246,123,45)" rx="2" ry="2" />
+<text  x="1035.67" y="167.5" ></text>
+</g>
+<g >
+<title>candidate::Temporal&lt;candidate::AssignedCertificateFloor, candidate::OrderedObjectiveBounds, candidate::PredecessorCostCone, candidate::IndexedConditionalEdges&gt;::fact (13 ms CPU, 0.93%)</title><rect x="499.8" y="157" width="11.0" height="15.0" fill="rgb(243,106,42)" rx="2" ry="2" />
+<text  x="502.76" y="167.5" ></text>
+</g>
+<g >
+<title>candidate::Work::pay (3 ms CPU, 0.21%)</title><rect x="1181.5" y="301" width="2.6" height="15.0" fill="rgb(240,106,39)" rx="2" ry="2" />
+<text  x="1184.54" y="311.5" ></text>
+</g>
+<g >
+<title>cfree@GLIBC_2.2.5 (5 ms CPU, 0.36%)</title><rect x="972.6" y="125" width="4.2" height="15.0" fill="rgb(246,123,45)" rx="2" ry="2" />
+<text  x="975.61" y="135.5" ></text>
+</g>
+<g >
+<title>unsigned long&amp; std::vector&lt;unsigned long, std::pmr::polymorphic_allocator&lt;unsigned long&gt; &gt;::emplace_back&lt;unsigned long&gt; (3 ms CPU, 0.21%)</title><rect x="848.3" y="189" width="2.5" height="15.0" fill="rgb(245,151,44)" rx="2" ry="2" />
+<text  x="851.27" y="199.5" ></text>
+</g>
+<g >
+<title>candidate::Memory::do_allocate (3 ms CPU, 0.21%)</title><rect x="1003.9" y="173" width="2.5" height="15.0" fill="rgb(245,106,45)" rx="2" ry="2" />
+<text  x="1006.91" y="183.5" ></text>
+</g>
+<g >
+<title>std::ostream::sentry::sentry (1 ms CPU, 0.07%)</title><rect x="1174.8" y="221" width="0.8" height="15.0" fill="rgb(243,146,42)" rx="2" ry="2" />
+<text  x="1177.77" y="231.5" ></text>
+</g>
+<g >
+<title>candidate::Work::pay (6 ms CPU, 0.43%)</title><rect x="502.3" y="141" width="5.1" height="15.0" fill="rgb(240,106,39)" rx="2" ry="2" />
+<text  x="505.30" y="151.5" ></text>
+</g>
+<g >
+<title>candidate::Memory::do_deallocate (17 ms CPU, 1.21%)</title><rect x="655.4" y="157" width="14.4" height="15.0" fill="rgb(245,106,45)" rx="2" ry="2" />
+<text  x="658.41" y="167.5" ></text>
+</g>
+<g >
+<title>std::_Sp_counted_ptr_inplace&lt;candidate::Catalog&lt;candidate::AssignedCertificateFloor, candidate::LeastAdditionalDelay, candidate::CdclSolver&lt;candidate::ChargedDecisionQueue&gt;, candidate::OrderedObjectiveBounds&gt;, std::pmr::polymorphic_allocator&lt;candidate::Catalog&lt;candidate::AssignedCertificateFloor, candidate::LeastAdditionalDelay, candidate::CdclSolver&lt;candidate::ChargedDecisionQueue&gt;, candidate::OrderedObjectiveBounds&gt; &gt;,  (38 ms CPU, 2.72%)</title><rect x="1016.6" y="221" width="32.1" height="15.0" fill="rgb(250,146,49)" rx="2" ry="2" />
+<text  x="1019.59" y="231.5" >st..</text>
+</g>
+<g >
+<title>cfree@GLIBC_2.2.5 (1 ms CPU, 0.07%)</title><rect x="1011.5" y="157" width="0.9" height="15.0" fill="rgb(246,123,45)" rx="2" ry="2" />
+<text  x="1014.52" y="167.5" ></text>
+</g>
+<g >
+<title>candidate::Memory::do_allocate (5 ms CPU, 0.36%)</title><rect x="932.0" y="173" width="4.2" height="15.0" fill="rgb(245,106,45)" rx="2" ry="2" />
+<text  x="935.01" y="183.5" ></text>
+</g>
+<g >
+<title>candidate::PairFloorWorkspace::~PairFloorWorkspace (6 ms CPU, 0.43%)</title><rect x="1031.8" y="189" width="5.1" height="15.0" fill="rgb(252,106,52)" rx="2" ry="2" />
+<text  x="1034.82" y="199.5" ></text>
+</g>
+<g >
+<title>cfree@GLIBC_2.2.5 (4 ms CPU, 0.29%)</title><rect x="990.4" y="157" width="3.4" height="15.0" fill="rgb(246,123,45)" rx="2" ry="2" />
+<text  x="993.37" y="167.5" ></text>
+</g>
+<g >
+<title>candidate::Memory::do_allocate (1 ms CPU, 0.07%)</title><rect x="1010.7" y="173" width="0.8" height="15.0" fill="rgb(245,106,45)" rx="2" ry="2" />
+<text  x="1013.67" y="183.5" ></text>
+</g>
+<g >
+<title>candidate::Work::pay (2 ms CPU, 0.14%)</title><rect x="1188.3" y="301" width="1.7" height="15.0" fill="rgb(240,106,39)" rx="2" ry="2" />
+<text  x="1191.31" y="311.5" ></text>
+</g>
+<g >
+<title>std::istream::sentry::sentry (15 ms CPU, 1.07%)</title><rect x="1067.3" y="221" width="12.7" height="15.0" fill="rgb(243,146,42)" rx="2" ry="2" />
+<text  x="1070.35" y="231.5" ></text>
+</g>
+<g >
+<title>cfree@GLIBC_2.2.5 (1 ms CPU, 0.07%)</title><rect x="501.5" y="125" width="0.8" height="15.0" fill="rgb(246,123,45)" rx="2" ry="2" />
+<text  x="504.46" y="135.5" ></text>
+</g>
+<g >
+<title>malloc (2 ms CPU, 0.14%)</title><rect x="923.5" y="141" width="1.7" height="15.0" fill="rgb(238,112,36)" rx="2" ry="2" />
+<text  x="926.55" y="151.5" ></text>
+</g>
+<g >
+<title>candidate::Memory::do_deallocate (12 ms CPU, 0.86%)</title><rect x="1036.9" y="173" width="10.1" height="15.0" fill="rgb(245,106,45)" rx="2" ry="2" />
+<text  x="1039.90" y="183.5" ></text>
+</g>
+<g >
+<title>candidate::CdclSolver&lt;candidate::ChargedDecisionQueue&gt;::enqueue (16 ms CPU, 1.14%)</title><rect x="168.2" y="189" width="13.5" height="15.0" fill="rgb(242,106,40)" rx="2" ry="2" />
+<text  x="171.18" y="199.5" ></text>
+</g>
+<g >
+<title>std::ostream::flush (16 ms CPU, 1.14%)</title><rect x="1118.9" y="205" width="13.6" height="15.0" fill="rgb(236,146,34)" rx="2" ry="2" />
+<text  x="1121.95" y="215.5" ></text>
+</g>
+<g >
+<title>unlink_chunk.isra.0 (1 ms CPU, 0.07%)</title><rect x="1045.4" y="109" width="0.8" height="15.0" fill="rgb(238,173,36)" rx="2" ry="2" />
+<text  x="1048.35" y="119.5" ></text>
+</g>
+<g >
+<title>operator new (2 ms CPU, 0.14%)</title><rect x="899.9" y="157" width="1.7" height="15.0" fill="rgb(235,195,33)" rx="2" ry="2" />
+<text  x="902.86" y="167.5" ></text>
+</g>
+<g >
+<title>std::ios_base::ios_base (1 ms CPU, 0.07%)</title><rect x="1177.3" y="253" width="0.9" height="15.0" fill="rgb(247,146,46)" rx="2" ry="2" />
+<text  x="1180.31" y="263.5" ></text>
+</g>
+<g >
+<title>_int_malloc (1 ms CPU, 0.07%)</title><rect x="900.7" y="109" width="0.9" height="15.0" fill="rgb(238,153,36)" rx="2" ry="2" />
+<text  x="903.71" y="119.5" ></text>
+</g>
+<g >
+<title>candidate::Memory::do_allocate (2 ms CPU, 0.14%)</title><rect x="508.2" y="125" width="1.7" height="15.0" fill="rgb(245,106,45)" rx="2" ry="2" />
+<text  x="511.22" y="135.5" ></text>
+</g>
+<g >
+<title>candidate::Memory::do_allocate (12 ms CPU, 0.86%)</title><rect x="976.8" y="173" width="10.2" height="15.0" fill="rgb(245,106,45)" rx="2" ry="2" />
+<text  x="979.84" y="183.5" ></text>
+</g>
+<g >
+<title>candidate::Memory::do_allocate (4 ms CPU, 0.29%)</title><rect x="998.8" y="189" width="3.4" height="15.0" fill="rgb(245,106,45)" rx="2" ry="2" />
+<text  x="1001.83" y="199.5" ></text>
+</g>
+<g >
+<title>malloc_consolidate (8 ms CPU, 0.57%)</title><rect x="1024.2" y="141" width="6.8" height="15.0" fill="rgb(245,112,45)" rx="2" ry="2" />
+<text  x="1027.21" y="151.5" ></text>
+</g>
+<g >
+<title>operator new (8 ms CPU, 0.57%)</title><rect x="980.2" y="157" width="6.8" height="15.0" fill="rgb(235,195,33)" rx="2" ry="2" />
+<text  x="983.22" y="167.5" ></text>
+</g>
+<g >
+<title>std::ostream::flush (8 ms CPU, 0.57%)</title><rect x="1058.0" y="205" width="6.8" height="15.0" fill="rgb(236,146,34)" rx="2" ry="2" />
+<text  x="1061.04" y="215.5" ></text>
+</g>
+<g >
+<title>std::vector&lt;int, std::pmr::polymorphic_allocator&lt;int&gt; &gt;::push_back (4 ms CPU, 0.29%)</title><rect x="507.4" y="141" width="3.4" height="15.0" fill="rgb(242,146,40)" rx="2" ry="2" />
+<text  x="510.38" y="151.5" ></text>
+</g>
+<g >
+<title>std::istream&amp; std::istream::_M_extract&lt;long&gt; (44 ms CPU, 3.14%)</title><rect x="1065.7" y="237" width="37.2" height="15.0" fill="rgb(245,146,44)" rx="2" ry="2" />
+<text  x="1068.66" y="247.5" >std..</text>
+</g>
+<g >
+<title>std::vector&lt;int, std::pmr::polymorphic_allocator&lt;int&gt; &gt;::push_back (1 ms CPU, 0.07%)</title><rect x="996.3" y="173" width="0.8" height="15.0" fill="rgb(242,146,40)" rx="2" ry="2" />
+<text  x="999.29" y="183.5" ></text>
+</g>
+<g >
+<title>_int_malloc (17 ms CPU, 1.21%)</title><rect x="641.0" y="93" width="14.4" height="15.0" fill="rgb(238,153,36)" rx="2" ry="2" />
+<text  x="644.03" y="103.5" ></text>
+</g>
+<g >
+<title>operator new (3 ms CPU, 0.21%)</title><rect x="480.3" y="125" width="2.5" height="15.0" fill="rgb(235,195,33)" rx="2" ry="2" />
+<text  x="483.31" y="135.5" ></text>
+</g>
+<g >
+<title>bool candidate::Temporal&lt;candidate::AssignedCertificateFloor, candidate::OrderedObjectiveBounds, candidate::PredecessorCostCone, candidate::IndexedConditionalEdges&gt;::syncAllowed&lt;candidate::CdclSolver&lt;candidate::ChargedDecisionQueue&gt; &gt; (1 ms CPU, 0.07%)</title><rect x="1179.0" y="317" width="0.8" height="15.0" fill="rgb(239,151,37)" rx="2" ry="2" />
+<text  x="1182.00" y="327.5" ></text>
+</g>
+<g >
+<title>operator new (2 ms CPU, 0.14%)</title><rect x="508.2" y="109" width="1.7" height="15.0" fill="rgb(235,195,33)" rx="2" ry="2" />
+<text  x="511.22" y="119.5" ></text>
+</g>
+<g >
+<title>_int_free (1 ms CPU, 0.07%)</title><rect x="925.2" y="157" width="0.9" height="15.0" fill="rgb(246,153,46)" rx="2" ry="2" />
+<text  x="928.24" y="167.5" ></text>
+</g>
+<g >
+<title>std::vector&lt;unsigned long, std::pmr::polymorphic_allocator&lt;unsigned long&gt; &gt;::push_back (1 ms CPU, 0.07%)</title><rect x="1014.1" y="205" width="0.8" height="15.0" fill="rgb(242,146,40)" rx="2" ry="2" />
+<text  x="1017.06" y="215.5" ></text>
+</g>
+<g >
+<title>_int_malloc (5 ms CPU, 0.36%)</title><rect x="968.4" y="77" width="4.2" height="15.0" fill="rgb(238,153,36)" rx="2" ry="2" />
+<text  x="971.38" y="87.5" ></text>
+</g>
+<g >
+<title>std::ostream&amp; std::ostream::_M_insert&lt;unsigned long&gt; (2 ms CPU, 0.14%)</title><rect x="1172.2" y="237" width="1.7" height="15.0" fill="rgb(245,146,44)" rx="2" ry="2" />
+<text  x="1175.24" y="247.5" ></text>
+</g>
+<g >
+<title>operator new (1 ms CPU, 0.07%)</title><rect x="915.1" y="157" width="0.8" height="15.0" fill="rgb(235,195,33)" rx="2" ry="2" />
+<text  x="918.09" y="167.5" ></text>
+</g>
+<g >
+<title>_int_free (1 ms CPU, 0.07%)</title><rect x="489.6" y="141" width="0.9" height="15.0" fill="rgb(246,153,46)" rx="2" ry="2" />
+<text  x="492.61" y="151.5" ></text>
+</g>
+<g >
+<title>candidate::Memory::do_allocate (2 ms CPU, 0.14%)</title><rect x="899.9" y="173" width="1.7" height="15.0" fill="rgb(245,106,45)" rx="2" ry="2" />
+<text  x="902.86" y="183.5" ></text>
+</g>
+<g >
+<title>candidate::Memory::do_deallocate (1 ms CPU, 0.07%)</title><rect x="1014.1" y="189" width="0.8" height="15.0" fill="rgb(245,106,45)" rx="2" ry="2" />
+<text  x="1017.06" y="199.5" ></text>
+</g>
+<g >
+<title>__posix_memalign (2 ms CPU, 0.14%)</title><rect x="1004.8" y="141" width="1.6" height="15.0" fill="rgb(244,141,43)" rx="2" ry="2" />
+<text  x="1007.75" y="151.5" ></text>
+</g>
+<g >
+<title>operator new (2 ms CPU, 0.14%)</title><rect x="477.8" y="125" width="1.7" height="15.0" fill="rgb(235,195,33)" rx="2" ry="2" />
+<text  x="480.77" y="135.5" ></text>
+</g>
+<g >
+<title>candidate::Catalog&lt;candidate::AssignedCertificateFloor, candidate::LeastAdditionalDelay, candidate::CdclSolver&lt;candidate::ChargedDecisionQueue&gt;, candidate::OrderedObjectiveBounds&gt;::alternative (1 ms CPU, 0.07%)</title><rect x="1179.8" y="317" width="0.9" height="15.0" fill="rgb(238,106,36)" rx="2" ry="2" />
+<text  x="1182.85" y="327.5" ></text>
+</g>
+<g >
+<title>void candidate::IndexedConditionalEdges::observe&lt;candidate::CdclSolver&lt;candidate::ChargedDecisionQueue&gt; &gt; (5 ms CPU, 0.36%)</title><rect x="1184.1" y="301" width="4.2" height="15.0" fill="rgb(239,131,37)" rx="2" ry="2" />
+<text  x="1187.08" y="311.5" ></text>
+</g>
+<g >
+<title>malloc_consolidate (1 ms CPU, 0.07%)</title><rect x="924.4" y="109" width="0.8" height="15.0" fill="rgb(245,112,45)" rx="2" ry="2" />
+<text  x="927.39" y="119.5" ></text>
+</g>
+<g >
+<title>candidate::Memory::do_deallocate (2 ms CPU, 0.14%)</title><rect x="876.2" y="189" width="1.7" height="15.0" fill="rgb(245,106,45)" rx="2" ry="2" />
+<text  x="879.18" y="199.5" ></text>
+</g>
+<g >
+<title>std::_Optional_payload_base&lt;candidate::Model&gt;::_M_move_assign (1 ms CPU, 0.07%)</title><rect x="1013.2" y="205" width="0.9" height="15.0" fill="rgb(244,146,43)" rx="2" ry="2" />
+<text  x="1016.21" y="215.5" ></text>
+</g>
+<g >
+<title>candidate::Memory::do_allocate (2 ms CPU, 0.14%)</title><rect x="923.5" y="189" width="1.7" height="15.0" fill="rgb(245,106,45)" rx="2" ry="2" />
+<text  x="926.55" y="199.5" ></text>
+</g>
+<g >
+<title>candidate::Temporal&lt;candidate::AssignedCertificateFloor, candidate::OrderedObjectiveBounds, candidate::PredecessorCostCone, candidate::IndexedConditionalEdges&gt;::path (3 ms CPU, 0.21%)</title><rect x="510.8" y="157" width="2.5" height="15.0" fill="rgb(240,106,39)" rx="2" ry="2" />
+<text  x="513.76" y="167.5" ></text>
+</g>
+<g >
+<title>_int_malloc (1 ms CPU, 0.07%)</title><rect x="188.5" y="93" width="0.8" height="15.0" fill="rgb(238,153,36)" rx="2" ry="2" />
+<text  x="191.48" y="103.5" ></text>
+</g>
+<g >
+<title>_int_free_merge_chunk (1 ms CPU, 0.07%)</title><rect x="1046.2" y="141" width="0.8" height="15.0" fill="rgb(236,153,34)" rx="2" ry="2" />
+<text  x="1049.20" y="151.5" ></text>
+</g>
+<g >
+<title>operator delete (1 ms CPU, 0.07%)</title><rect x="998.0" y="157" width="0.8" height="15.0" fill="rgb(243,195,42)" rx="2" ry="2" />
+<text  x="1000.99" y="167.5" ></text>
+</g>
+<g >
+<title>__posix_memalign (1 ms CPU, 0.07%)</title><rect x="996.3" y="125" width="0.8" height="15.0" fill="rgb(244,141,43)" rx="2" ry="2" />
+<text  x="999.29" y="135.5" ></text>
+</g>
+<g >
+<title>candidate::PairFloorWorkspace::index (23 ms CPU, 1.64%)</title><rect x="877.9" y="189" width="19.4" height="15.0" fill="rgb(250,106,49)" rx="2" ry="2" />
+<text  x="880.87" y="199.5" ></text>
+</g>
+<g >
+<title>std::istream::sentry::sentry (11 ms CPU, 0.79%)</title><rect x="1055.5" y="221" width="9.3" height="15.0" fill="rgb(243,146,42)" rx="2" ry="2" />
+<text  x="1058.51" y="231.5" ></text>
+</g>
+<g >
+<title>_int_malloc (2 ms CPU, 0.14%)</title><rect x="1000.5" y="125" width="1.7" height="15.0" fill="rgb(238,153,36)" rx="2" ry="2" />
+<text  x="1003.52" y="135.5" ></text>
+</g>
+<g >
+<title>void std::vector&lt;std::vector&lt;unsigned long, std::pmr::polymorphic_allocator&lt;unsigned long&gt; &gt;, std::pmr::polymorphic_allocator&lt;std::vector&lt;unsigned long, std::pmr::polymorphic_allocator&lt;unsigned long&gt; &gt; &gt; &gt;::_M_realloc_insert&lt;&gt; (4 ms CPU, 0.29%)</title><rect x="920.2" y="173" width="3.3" height="15.0" fill="rgb(240,131,38)" rx="2" ry="2" />
+<text  x="923.16" y="183.5" ></text>
+</g>
+<g >
+<title>void std::__insertion_sort&lt;__gnu_cxx::__normal_iterator&lt;int*, std::vector&lt;int, std::pmr::polymorphic_allocator&lt;int&gt; &gt; &gt;, __gnu_cxx::__ops::_Iter_comp_iter&lt;candidate::CdclSolver&lt;candidate::ChargedDecisionQueue&gt;::theoryStep&lt;candidate::Temporal&lt;candidate::AssignedCertificateFloor, candidate::OrderedObjectiveBounds, candidate::PredecessorCostCone, candidate::IndexedConditionalEdges&gt; &gt; (1 ms CPU, 0.07%)</title><rect x="850.8" y="189" width="0.8" height="15.0" fill="rgb(239,131,37)" rx="2" ry="2" />
+<text  x="853.80" y="199.5" ></text>
+</g>
+<g >
+<title>candidate::Catalog&lt;candidate::AssignedCertificateFloor, candidate::LeastAdditionalDelay, candidate::CdclSolver&lt;candidate::ChargedDecisionQueue&gt;, candidate::OrderedObjectiveBounds&gt;::seal (62 ms CPU, 4.43%)</title><rect x="944.7" y="189" width="52.4" height="15.0" fill="rgb(227,106,24)" rx="2" ry="2" />
+<text  x="947.70" y="199.5" >candi..</text>
+</g>
+<g >
+<title>_int_free (8 ms CPU, 0.57%)</title><rect x="662.2" y="125" width="6.7" height="15.0" fill="rgb(246,153,46)" rx="2" ry="2" />
+<text  x="665.17" y="135.5" ></text>
+</g>
+<g >
+<title>std::vector&lt;int, std::pmr::polymorphic_allocator&lt;int&gt; &gt;::push_back (6 ms CPU, 0.43%)</title><rect x="184.3" y="173" width="5.0" height="15.0" fill="rgb(242,146,40)" rx="2" ry="2" />
+<text  x="187.25" y="183.5" ></text>
+</g>
+<g >
+<title>__gnu_cxx::stdio_sync_filebuf&lt;char, std::char_traits&lt;char&gt; &gt;::sync (1 ms CPU, 0.07%)</title><rect x="1063.1" y="189" width="0.9" height="15.0" fill="rgb(238,132,36)" rx="2" ry="2" />
+<text  x="1066.12" y="199.5" ></text>
+</g>
+<g >
+<title>candidate::Memory::do_allocate (1 ms CPU, 0.07%)</title><rect x="493.8" y="157" width="0.9" height="15.0" fill="rgb(245,106,45)" rx="2" ry="2" />
+<text  x="496.84" y="167.5" ></text>
+</g>
+<g >
+<title>unlink_chunk.isra.0 (2 ms CPU, 0.14%)</title><rect x="10.0" y="301" width="1.7" height="15.0" fill="rgb(238,173,36)" rx="2" ry="2" />
+<text  x="13.00" y="311.5" ></text>
+</g>
+<g >
+<title>candidate::Memory::do_allocate (2 ms CPU, 0.14%)</title><rect x="912.6" y="157" width="1.6" height="15.0" fill="rgb(245,106,45)" rx="2" ry="2" />
+<text  x="915.55" y="167.5" ></text>
+</g>
+<g >
+<title>candidate::Work::pay (1 ms CPU, 0.07%)</title><rect x="513.3" y="157" width="0.8" height="15.0" fill="rgb(240,106,39)" rx="2" ry="2" />
+<text  x="516.30" y="167.5" ></text>
+</g>
+<g >
+<title>__posix_memalign (2 ms CPU, 0.14%)</title><rect x="508.2" y="93" width="1.7" height="15.0" fill="rgb(244,141,43)" rx="2" ry="2" />
+<text  x="511.22" y="103.5" ></text>
+</g>
+<g >
+<title>std::vector&lt;unsigned long, std::pmr::polymorphic_allocator&lt;unsigned long&gt; &gt;::push_back (1 ms CPU, 0.07%)</title><rect x="514.1" y="157" width="0.9" height="15.0" fill="rgb(242,146,40)" rx="2" ry="2" />
+<text  x="517.14" y="167.5" ></text>
+</g>
+<g >
+<title>_int_malloc (1 ms CPU, 0.07%)</title><rect x="915.1" y="109" width="0.8" height="15.0" fill="rgb(238,153,36)" rx="2" ry="2" />
+<text  x="918.09" y="119.5" ></text>
+</g>
+<g >
+<title>std::istream&amp; std::istream::_M_extract&lt;unsigned long&gt; (82 ms CPU, 5.86%)</title><rect x="1102.9" y="237" width="69.3" height="15.0" fill="rgb(245,146,44)" rx="2" ry="2" />
+<text  x="1105.87" y="247.5" >std::is..</text>
+</g>
+<g >
+<title>operator new (2 ms CPU, 0.14%)</title><rect x="492.2" y="125" width="1.6" height="15.0" fill="rgb(235,195,33)" rx="2" ry="2" />
+<text  x="495.15" y="135.5" ></text>
+</g>
+<g >
+<title>malloc (1 ms CPU, 0.07%)</title><rect x="514.1" y="93" width="0.9" height="15.0" fill="rgb(238,112,36)" rx="2" ry="2" />
+<text  x="517.14" y="103.5" ></text>
+</g>
+<g >
+<title>malloc_consolidate (1 ms CPU, 0.07%)</title><rect x="1047.9" y="141" width="0.8" height="15.0" fill="rgb(245,112,45)" rx="2" ry="2" />
+<text  x="1050.89" y="151.5" ></text>
+</g>
+<g >
+<title>candidate::Memory::do_allocate (4 ms CPU, 0.29%)</title><rect x="185.9" y="157" width="3.4" height="15.0" fill="rgb(245,106,45)" rx="2" ry="2" />
+<text  x="188.94" y="167.5" ></text>
+</g>
+<g >
+<title>unlink_chunk.isra.0 (2 ms CPU, 0.14%)</title><rect x="15.9" y="189" width="1.7" height="15.0" fill="rgb(238,173,36)" rx="2" ry="2" />
+<text  x="18.92" y="199.5" ></text>
+</g>
+<g >
+<title>finite (1,399 ms CPU, 99.99%)</title><rect x="10.0" y="333" width="1180.0" height="15.0" fill="rgb(240,177,38)" rx="2" ry="2" />
+<text  x="13.00" y="343.5" >finite</text>
+</g>
+<g >
+<title>void candidate::IndexedConditionalEdges::observe&lt;candidate::CdclSolver&lt;candidate::ChargedDecisionQueue&gt; &gt; (174 ms CPU, 12.44%)</title><rect x="669.8" y="173" width="146.3" height="15.0" fill="rgb(239,131,37)" rx="2" ry="2" />
+<text  x="672.78" y="183.5" >void candidate::In..</text>
+</g>
+<g >
+<title>cfree@GLIBC_2.2.5 (3 ms CPU, 0.21%)</title><rect x="147.9" y="157" width="2.5" height="15.0" fill="rgb(246,123,45)" rx="2" ry="2" />
+<text  x="150.88" y="167.5" ></text>
+</g>
+<g >
+<title>_int_malloc (1 ms CPU, 0.07%)</title><rect x="892.3" y="93" width="0.8" height="15.0" fill="rgb(238,153,36)" rx="2" ry="2" />
+<text  x="895.25" y="103.5" ></text>
+</g>
+<g >
+<title>malloc (1 ms CPU, 0.07%)</title><rect x="921.0" y="109" width="0.9" height="15.0" fill="rgb(238,112,36)" rx="2" ry="2" />
+<text  x="924.01" y="119.5" ></text>
+</g>
+<g >
+<title>_IO_file_sync@@GLIBC_2.2.5 (5 ms CPU, 0.36%)</title><rect x="1124.9" y="173" width="4.2" height="15.0" fill="rgb(246,132,45)" rx="2" ry="2" />
+<text  x="1127.87" y="183.5" ></text>
+</g>
+<g >
+<title>_int_malloc (1 ms CPU, 0.07%)</title><rect x="886.3" y="109" width="0.9" height="15.0" fill="rgb(238,153,36)" rx="2" ry="2" />
+<text  x="889.33" y="119.5" ></text>
+</g>
+<g >
+<title>candidate::Work::pay (4 ms CPU, 0.29%)</title><rect x="474.4" y="157" width="3.4" height="15.0" fill="rgb(240,106,39)" rx="2" ry="2" />
+<text  x="477.39" y="167.5" ></text>
+</g>
+<g >
+<title>candidate::Memory::do_allocate (2 ms CPU, 0.14%)</title><rect x="182.6" y="173" width="1.7" height="15.0" fill="rgb(245,106,45)" rx="2" ry="2" />
+<text  x="185.56" y="183.5" ></text>
+</g>
+<g >
+<title>_int_malloc (1 ms CPU, 0.07%)</title><rect x="921.0" y="93" width="0.9" height="15.0" fill="rgb(238,153,36)" rx="2" ry="2" />
+<text  x="924.01" y="103.5" ></text>
+</g>
+<g >
+<title>candidate::Memory::do_allocate (11 ms CPU, 0.79%)</title><rect x="963.3" y="141" width="9.3" height="15.0" fill="rgb(245,106,45)" rx="2" ry="2" />
+<text  x="966.30" y="151.5" ></text>
+</g>
+<g >
+<title>std::vector&lt;unsigned long, std::pmr::polymorphic_allocator&lt;unsigned long&gt; &gt;::resize (1 ms CPU, 0.07%)</title><rect x="1015.7" y="221" width="0.9" height="15.0" fill="rgb(245,146,44)" rx="2" ry="2" />
+<text  x="1018.75" y="231.5" ></text>
+</g>
+<g >
+<title>bool candidate::CdclSolver&lt;candidate::ChargedDecisionQueue&gt;::solve&lt;candidate::Temporal&lt;candidate::AssignedCertificateFloor, candidate::OrderedObjectiveBounds, candidate::PredecessorCostCone, candidate::IndexedConditionalEdges&gt; &gt; (950 ms CPU, 67.90%)</title><rect x="50.6" y="205" width="801.0" height="15.0" fill="rgb(239,151,37)" rx="2" ry="2" />
+<text  x="53.60" y="215.5" >bool candidate::CdclSolver&lt;candidate::ChargedDecisionQueue&gt;::solve&lt;candidate::Temporal&lt;candidate::AssignedCerti..</text>
+</g>
+<g >
+<title>candidate::Work::pay (1 ms CPU, 0.07%)</title><rect x="901.6" y="189" width="0.8" height="15.0" fill="rgb(240,106,39)" rx="2" ry="2" />
+<text  x="904.56" y="199.5" ></text>
+</g>
+<g >
+<title>std::vector&lt;int, std::pmr::polymorphic_allocator&lt;int&gt; &gt;::push_back (3 ms CPU, 0.21%)</title><rect x="491.3" y="157" width="2.5" height="15.0" fill="rgb(242,146,40)" rx="2" ry="2" />
+<text  x="494.30" y="167.5" ></text>
+</g>
+<g >
+<title>__posix_memalign (2 ms CPU, 0.14%)</title><rect x="481.2" y="109" width="1.6" height="15.0" fill="rgb(244,141,43)" rx="2" ry="2" />
+<text  x="484.15" y="119.5" ></text>
+</g>
+<g >
+<title>malloc (2 ms CPU, 0.14%)</title><rect x="1049.6" y="189" width="1.7" height="15.0" fill="rgb(238,112,36)" rx="2" ry="2" />
+<text  x="1052.58" y="199.5" ></text>
+</g>
+<g >
+<title>candidate::Work::pay (1 ms CPU, 0.07%)</title><rect x="914.2" y="157" width="0.9" height="15.0" fill="rgb(240,106,39)" rx="2" ry="2" />
+<text  x="917.24" y="167.5" ></text>
+</g>
+<g >
+<title>_int_malloc (3 ms CPU, 0.21%)</title><rect x="984.5" y="109" width="2.5" height="15.0" fill="rgb(238,153,36)" rx="2" ry="2" />
+<text  x="987.45" y="119.5" ></text>
+</g>
+<g >
+<title>unsigned long&amp; std::vector&lt;unsigned long, std::pmr::polymorphic_allocator&lt;unsigned long&gt; &gt;::emplace_back&lt;unsigned long&gt; (15 ms CPU, 1.07%)</title><rect x="926.9" y="189" width="12.7" height="15.0" fill="rgb(245,151,44)" rx="2" ry="2" />
+<text  x="929.93" y="199.5" ></text>
+</g>
+<g >
+<title>__posix_memalign (3 ms CPU, 0.21%)</title><rect x="485.4" y="141" width="2.5" height="15.0" fill="rgb(244,141,43)" rx="2" ry="2" />
+<text  x="488.38" y="151.5" ></text>
+</g>
+<g >
+<title>candidate::Memory::do_deallocate (5 ms CPU, 0.36%)</title><rect x="893.1" y="157" width="4.2" height="15.0" fill="rgb(245,106,45)" rx="2" ry="2" />
+<text  x="896.10" y="167.5" ></text>
+</g>
+<g >
+<title>single (1,373 ms CPU, 98.13%)</title><rect x="17.6" y="253" width="1158.0" height="15.0" fill="rgb(238,153,36)" rx="2" ry="2" />
+<text  x="20.61" y="263.5" >single</text>
+</g>
+<g >
+<title>std::vector&lt;unsigned long, std::pmr::polymorphic_allocator&lt;unsigned long&gt; &gt;::push_back (6 ms CPU, 0.43%)</title><rect x="480.3" y="157" width="5.1" height="15.0" fill="rgb(242,146,40)" rx="2" ry="2" />
+<text  x="483.31" y="167.5" ></text>
+</g>
+<g >
+<title>candidate::Memory::do_deallocate (4 ms CPU, 0.29%)</title><rect x="1019.1" y="205" width="3.4" height="15.0" fill="rgb(245,106,45)" rx="2" ry="2" />
+<text  x="1022.13" y="215.5" ></text>
+</g>
+<g >
+<title>operator new (4 ms CPU, 0.29%)</title><rect x="932.9" y="157" width="3.3" height="15.0" fill="rgb(235,195,33)" rx="2" ry="2" />
+<text  x="935.85" y="167.5" ></text>
+</g>
+<g >
+<title>std::istreambuf_iterator&lt;char, std::char_traits&lt;char&gt; &gt; std::num_get&lt;char, std::istreambuf_iterator&lt;char, std::char_traits&lt;char&gt; &gt; &gt;::_M_extract_int&lt;unsigned long&gt; (47 ms CPU, 3.36%)</title><rect x="1132.5" y="221" width="39.7" height="15.0" fill="rgb(245,146,44)" rx="2" ry="2" />
+<text  x="1135.48" y="231.5" >std..</text>
+</g>
+<g >
+<title>candidate::AssignedCertificateFloor::operator (61 ms CPU, 4.36%)</title><rect x="851.6" y="205" width="51.6" height="15.0" fill="rgb(241,106,39)" rx="2" ry="2" />
+<text  x="854.65" y="215.5" >candi..</text>
+</g>
+<g >
+<title>__posix_memalign (3 ms CPU, 0.21%)</title><rect x="1048.7" y="205" width="2.6" height="15.0" fill="rgb(244,141,43)" rx="2" ry="2" />
+<text  x="1051.74" y="215.5" ></text>
+</g>
+<g >
+<title>__posix_memalign (2 ms CPU, 0.14%)</title><rect x="923.5" y="157" width="1.7" height="15.0" fill="rgb(244,141,43)" rx="2" ry="2" />
+<text  x="926.55" y="167.5" ></text>
+</g>
+<g >
+<title>__libc_start_main@@GLIBC_2.34 (1,383 ms CPU, 98.84%)</title><rect x="11.7" y="301" width="1166.5" height="15.0" fill="rgb(236,154,35)" rx="2" ry="2" />
+<text  x="14.69" y="311.5" >__libc_start_main@@GLIBC_2.34</text>
+</g>
+<g >
+<title>candidate::Memory::do_deallocate (3 ms CPU, 0.21%)</title><rect x="482.8" y="141" width="2.6" height="15.0" fill="rgb(245,106,45)" rx="2" ry="2" />
+<text  x="485.85" y="151.5" ></text>
+</g>
+<g >
+<title>candidate::Memory::do_allocate (4 ms CPU, 0.29%)</title><rect x="599.6" y="157" width="3.4" height="15.0" fill="rgb(245,106,45)" rx="2" ry="2" />
+<text  x="602.58" y="167.5" ></text>
+</g>
+<g >
+<title>_int_free (2 ms CPU, 0.14%)</title><rect x="1034.4" y="141" width="1.7" height="15.0" fill="rgb(246,153,46)" rx="2" ry="2" />
+<text  x="1037.36" y="151.5" ></text>
+</g>
+<g >
+<title>_int_free (2 ms CPU, 0.14%)</title><rect x="895.6" y="125" width="1.7" height="15.0" fill="rgb(246,153,46)" rx="2" ry="2" />
+<text  x="898.63" y="135.5" ></text>
+</g>
+<g >
+<title>_int_malloc (1 ms CPU, 0.07%)</title><rect x="493.8" y="93" width="0.9" height="15.0" fill="rgb(238,153,36)" rx="2" ry="2" />
+<text  x="496.84" y="103.5" ></text>
+</g>
+<g >
+<title>_int_free_maybe_consolidate (1 ms CPU, 0.07%)</title><rect x="1047.9" y="157" width="0.8" height="15.0" fill="rgb(245,153,45)" rx="2" ry="2" />
+<text  x="1050.89" y="167.5" ></text>
+</g>
+<g >
+<title>__posix_memalign (1 ms CPU, 0.07%)</title><rect x="886.3" y="141" width="0.9" height="15.0" fill="rgb(244,141,43)" rx="2" ry="2" />
+<text  x="889.33" y="151.5" ></text>
+</g>
+<g >
+<title>malloc (1 ms CPU, 0.07%)</title><rect x="915.1" y="125" width="0.8" height="15.0" fill="rgb(238,112,36)" rx="2" ry="2" />
+<text  x="918.09" y="135.5" ></text>
+</g>
+<g >
+<title>__posix_memalign (1 ms CPU, 0.07%)</title><rect x="478.6" y="109" width="0.9" height="15.0" fill="rgb(244,141,43)" rx="2" ry="2" />
+<text  x="481.62" y="119.5" ></text>
+</g>
+<g >
+<title>[libstdc++.so.6.0.33] (2 ms CPU, 0.14%)</title><rect x="621.6" y="141" width="1.7" height="15.0" fill="rgb(240,147,38)" rx="2" ry="2" />
+<text  x="624.57" y="151.5" ></text>
+</g>
+<g >
+<title>candidate::Memory::do_allocate (1 ms CPU, 0.07%)</title><rect x="500.6" y="141" width="0.9" height="15.0" fill="rgb(245,106,45)" rx="2" ry="2" />
+<text  x="503.61" y="151.5" ></text>
+</g>
+<g >
+<title>candidate::CdclSolver&lt;candidate::ChargedDecisionQueue&gt;::queue (4 ms CPU, 0.29%)</title><rect x="911.7" y="173" width="3.4" height="15.0" fill="rgb(242,106,40)" rx="2" ry="2" />
+<text  x="914.71" y="183.5" ></text>
+</g>
+<g >
+<title>_int_free (3 ms CPU, 0.21%)</title><rect x="147.9" y="141" width="2.5" height="15.0" fill="rgb(246,153,46)" rx="2" ry="2" />
+<text  x="150.88" y="151.5" ></text>
+</g>
+<g >
+<title>operator new (3 ms CPU, 0.21%)</title><rect x="599.6" y="141" width="2.5" height="15.0" fill="rgb(235,195,33)" rx="2" ry="2" />
+<text  x="602.58" y="151.5" ></text>
+</g>
+<g >
+<title>candidate::Memory::do_allocate (3 ms CPU, 0.21%)</title><rect x="485.4" y="173" width="2.5" height="15.0" fill="rgb(245,106,45)" rx="2" ry="2" />
+<text  x="488.38" y="183.5" ></text>
+</g>
+<g >
+<title>__libc_start_call_main (1,383 ms CPU, 98.84%)</title><rect x="11.7" y="285" width="1166.5" height="15.0" fill="rgb(247,154,46)" rx="2" ry="2" />
+<text  x="14.69" y="295.5" >__libc_start_call_main</text>
+</g>
+<g >
+<title>__posix_memalign (1 ms CPU, 0.07%)</title><rect x="493.8" y="125" width="0.9" height="15.0" fill="rgb(244,141,43)" rx="2" ry="2" />
+<text  x="496.84" y="135.5" ></text>
+</g>
+<g >
+<title>malloc (1 ms CPU, 0.07%)</title><rect x="145.3" y="125" width="0.9" height="15.0" fill="rgb(238,112,36)" rx="2" ry="2" />
+<text  x="148.34" y="135.5" ></text>
+</g>
+<g >
+<title>malloc (1 ms CPU, 0.07%)</title><rect x="493.8" y="109" width="0.9" height="15.0" fill="rgb(238,112,36)" rx="2" ry="2" />
+<text  x="496.84" y="119.5" ></text>
+</g>
+<g >
+<title>__posix_memalign (3 ms CPU, 0.21%)</title><rect x="873.6" y="157" width="2.6" height="15.0" fill="rgb(244,141,43)" rx="2" ry="2" />
+<text  x="876.64" y="167.5" ></text>
+</g>
+<g >
+<title>_int_malloc (2 ms CPU, 0.14%)</title><rect x="934.5" y="109" width="1.7" height="15.0" fill="rgb(238,153,36)" rx="2" ry="2" />
+<text  x="937.54" y="119.5" ></text>
+</g>
+<g >
+<title>candidate::Memory::do_deallocate (4 ms CPU, 0.29%)</title><rect x="936.2" y="173" width="3.4" height="15.0" fill="rgb(245,106,45)" rx="2" ry="2" />
+<text  x="939.24" y="183.5" ></text>
+</g>
+<g >
+<title>operator new (1 ms CPU, 0.07%)</title><rect x="514.1" y="125" width="0.9" height="15.0" fill="rgb(235,195,33)" rx="2" ry="2" />
+<text  x="517.14" y="135.5" ></text>
+</g>
+<g >
+<title>candidate::Memory::do_deallocate (5 ms CPU, 0.36%)</title><rect x="146.2" y="173" width="4.2" height="15.0" fill="rgb(245,106,45)" rx="2" ry="2" />
+<text  x="149.19" y="183.5" ></text>
+</g>
+<g >
+<title>_int_free_merge_chunk (1 ms CPU, 0.07%)</title><rect x="1011.5" y="141" width="0.9" height="15.0" fill="rgb(236,153,34)" rx="2" ry="2" />
+<text  x="1014.52" y="151.5" ></text>
+</g>
+<g >
+<title>_mid_memalign.isra.0 (1 ms CPU, 0.07%)</title><rect x="1048.7" y="189" width="0.9" height="15.0" fill="rgb(238,110,36)" rx="2" ry="2" />
+<text  x="1051.74" y="199.5" ></text>
+</g>
+<g >
+<title>__printf_fp_l_buffer (1 ms CPU, 0.07%)</title><rect x="21.8" y="189" width="0.9" height="15.0" fill="rgb(241,141,40)" rx="2" ry="2" />
+<text  x="24.84" y="199.5" ></text>
+</g>
+<g >
+<title>candidate::Memory::do_deallocate (1 ms CPU, 0.07%)</title><rect x="1011.5" y="173" width="0.9" height="15.0" fill="rgb(245,106,45)" rx="2" ry="2" />
+<text  x="1014.52" y="183.5" ></text>
+</g>
+<g >
+<title>candidate::NumericDomain candidate::admitNumericCatalog&lt;candidate::Route&gt; (1 ms CPU, 0.07%)</title><rect x="995.4" y="173" width="0.9" height="15.0" fill="rgb(243,106,42)" rx="2" ry="2" />
+<text  x="998.45" y="183.5" ></text>
+</g>
+<g >
+<title>operator new (1 ms CPU, 0.07%)</title><rect x="919.3" y="141" width="0.9" height="15.0" fill="rgb(235,195,33)" rx="2" ry="2" />
+<text  x="922.32" y="151.5" ></text>
+</g>
+<g >
+<title>__posix_memalign (1 ms CPU, 0.07%)</title><rect x="900.7" y="141" width="0.9" height="15.0" fill="rgb(244,141,43)" rx="2" ry="2" />
+<text  x="903.71" y="151.5" ></text>
+</g>
+<g >
+<title>__posix_memalign (4 ms CPU, 0.29%)</title><rect x="889.7" y="125" width="3.4" height="15.0" fill="rgb(244,141,43)" rx="2" ry="2" />
+<text  x="892.71" y="135.5" ></text>
+</g>
+<g >
+<title>_int_free (1 ms CPU, 0.07%)</title><rect x="1020.8" y="173" width="0.9" height="15.0" fill="rgb(246,153,46)" rx="2" ry="2" />
+<text  x="1023.82" y="183.5" ></text>
+</g>
+<g >
+<title>candidate::Work::pay (1 ms CPU, 0.07%)</title><rect x="178.3" y="157" width="0.9" height="15.0" fill="rgb(240,106,39)" rx="2" ry="2" />
+<text  x="181.33" y="167.5" ></text>
+</g>
+<g >
+<title>candidate::CdclSolver&lt;candidate::ChargedDecisionQueue&gt;::queue (2 ms CPU, 0.14%)</title><rect x="997.1" y="189" width="1.7" height="15.0" fill="rgb(242,106,40)" rx="2" ry="2" />
+<text  x="1000.14" y="199.5" ></text>
+</g>
+<g >
+<title>[libstdc++.so.6.0.33] (2 ms CPU, 0.14%)</title><rect x="1099.5" y="205" width="1.7" height="15.0" fill="rgb(240,147,38)" rx="2" ry="2" />
+<text  x="1102.49" y="215.5" ></text>
+</g>
+<g >
+<title>malloc_consolidate (2 ms CPU, 0.14%)</title><rect x="15.9" y="205" width="1.7" height="15.0" fill="rgb(245,112,45)" rx="2" ry="2" />
+<text  x="18.92" y="215.5" ></text>
+</g>
+<g >
+<title>candidate::Memory::do_deallocate (1 ms CPU, 0.07%)</title><rect x="998.0" y="173" width="0.8" height="15.0" fill="rgb(245,106,45)" rx="2" ry="2" />
+<text  x="1000.99" y="183.5" ></text>
+</g>
+<g >
+<title>unlink_chunk.isra.0 (3 ms CPU, 0.21%)</title><rect x="1028.4" y="125" width="2.6" height="15.0" fill="rgb(238,173,36)" rx="2" ry="2" />
+<text  x="1031.44" y="135.5" ></text>
+</g>
+<g >
+<title>candidate::Catalog&lt;candidate::AssignedCertificateFloor, candidate::LeastAdditionalDelay, candidate::CdclSolver&lt;candidate::ChargedDecisionQueue&gt;, candidate::OrderedObjectiveBounds&gt;::alternative (43 ms CPU, 3.07%)</title><rect x="903.2" y="205" width="36.4" height="15.0" fill="rgb(238,106,36)" rx="2" ry="2" />
+<text  x="906.25" y="215.5" >can..</text>
+</g>
+<g >
+<title>candidate::Memory::do_deallocate (2 ms CPU, 0.14%)</title><rect x="925.2" y="189" width="1.7" height="15.0" fill="rgb(245,106,45)" rx="2" ry="2" />
+<text  x="928.24" y="199.5" ></text>
+</g>
+<g >
+<title>candidate::Memory::do_allocate (2 ms CPU, 0.14%)</title><rect x="477.8" y="141" width="1.7" height="15.0" fill="rgb(245,106,45)" rx="2" ry="2" />
+<text  x="480.77" y="151.5" ></text>
+</g>
+<g >
+<title>_int_malloc (1 ms CPU, 0.07%)</title><rect x="902.4" y="109" width="0.8" height="15.0" fill="rgb(238,153,36)" rx="2" ry="2" />
+<text  x="905.40" y="119.5" ></text>
+</g>
+<g >
+<title>operator new (3 ms CPU, 0.21%)</title><rect x="15.1" y="253" width="2.5" height="15.0" fill="rgb(235,195,33)" rx="2" ry="2" />
+<text  x="18.08" y="263.5" ></text>
+</g>
+<g >
+<title>void std::vector&lt;std::vector&lt;int, std::pmr::polymorphic_allocator&lt;int&gt; &gt;, std::pmr::polymorphic_allocator&lt;std::vector&lt;int, std::pmr::polymorphic_allocator&lt;int&gt; &gt; &gt; &gt;::_M_realloc_insert&lt;&gt; (4 ms CPU, 0.29%)</title><rect x="916.8" y="173" width="3.4" height="15.0" fill="rgb(240,131,38)" rx="2" ry="2" />
+<text  x="919.78" y="183.5" ></text>
+</g>
+<g >
+<title>std::vector&lt;std::vector&lt;unsigned long, std::pmr::polymorphic_allocator&lt;unsigned long&gt; &gt;, std::pmr::polymorphic_allocator&lt;std::vector&lt;unsigned long, std::pmr::polymorphic_allocator&lt;unsigned long&gt; &gt; &gt; &gt;::_M_default_append (2 ms CPU, 0.14%)</title><rect x="477.8" y="157" width="1.7" height="15.0" fill="rgb(251,146,51)" rx="2" ry="2" />
+<text  x="480.77" y="167.5" ></text>
+</g>
+<g >
+<title>candidate::Work::pay (38 ms CPU, 2.72%)</title><rect x="816.1" y="189" width="32.2" height="15.0" fill="rgb(240,106,39)" rx="2" ry="2" />
+<text  x="819.12" y="199.5" >ca..</text>
+</g>
+<g >
+<title>cfree@GLIBC_2.2.5 (1 ms CPU, 0.07%)</title><rect x="1014.1" y="173" width="0.8" height="15.0" fill="rgb(246,123,45)" rx="2" ry="2" />
+<text  x="1017.06" y="183.5" ></text>
+</g>
+<g >
+<title>main (1,383 ms CPU, 98.84%)</title><rect x="11.7" y="269" width="1166.5" height="15.0" fill="rgb(247,83,46)" rx="2" ry="2" />
+<text  x="14.69" y="279.5" >main</text>
+</g>
+<g >
+<title>_int_malloc (2 ms CPU, 0.14%)</title><rect x="874.5" y="125" width="1.7" height="15.0" fill="rgb(238,153,36)" rx="2" ry="2" />
+<text  x="877.49" y="135.5" ></text>
+</g>
+<g >
+<title>candidate::Temporal&lt;candidate::AssignedCertificateFloor, candidate::OrderedObjectiveBounds, candidate::PredecessorCostCone, candidate::IndexedConditionalEdges&gt;::path (2 ms CPU, 0.14%)</title><rect x="493.8" y="173" width="1.7" height="15.0" fill="rgb(240,106,39)" rx="2" ry="2" />
+<text  x="496.84" y="183.5" ></text>
+</g>
+<g >
+<title>malloc (1 ms CPU, 0.07%)</title><rect x="1010.7" y="125" width="0.8" height="15.0" fill="rgb(238,112,36)" rx="2" ry="2" />
+<text  x="1013.67" y="135.5" ></text>
+</g>
+<g >
+<title>cfree@GLIBC_2.2.5 (2 ms CPU, 0.14%)</title><rect x="483.7" y="125" width="1.7" height="15.0" fill="rgb(246,123,45)" rx="2" ry="2" />
+<text  x="486.69" y="135.5" ></text>
+</g>
+<g >
+<title>candidate::Temporal&lt;candidate::AssignedCertificateFloor, candidate::OrderedObjectiveBounds, candidate::PredecessorCostCone, candidate::IndexedConditionalEdges&gt;::fact (1 ms CPU, 0.07%)</title><rect x="512.5" y="141" width="0.8" height="15.0" fill="rgb(243,106,42)" rx="2" ry="2" />
+<text  x="515.45" y="151.5" ></text>
+</g>
+<g >
+<title>_int_malloc (2 ms CPU, 0.14%)</title><rect x="923.5" y="125" width="1.7" height="15.0" fill="rgb(238,153,36)" rx="2" ry="2" />
+<text  x="926.55" y="135.5" ></text>
+</g>
+<g >
+<title>[libstdc++.so.6.0.33] (1 ms CPU, 0.07%)</title><rect x="1019.1" y="189" width="0.9" height="15.0" fill="rgb(240,147,38)" rx="2" ry="2" />
+<text  x="1022.13" y="199.5" ></text>
+</g>
+<g >
+<title>operator new (2 ms CPU, 0.14%)</title><rect x="959.1" y="141" width="1.7" height="15.0" fill="rgb(235,195,33)" rx="2" ry="2" />
+<text  x="962.08" y="151.5" ></text>
+</g>
+<g >
+<title>candidate::Memory::do_allocate (3 ms CPU, 0.21%)</title><rect x="1048.7" y="237" width="2.6" height="15.0" fill="rgb(245,106,45)" rx="2" ry="2" />
+<text  x="1051.74" y="247.5" ></text>
+</g>
+<g >
+<title>cfree@GLIBC_2.2.5 (1 ms CPU, 0.07%)</title><rect x="850.0" y="157" width="0.8" height="15.0" fill="rgb(246,123,45)" rx="2" ry="2" />
+<text  x="852.96" y="167.5" ></text>
+</g>
+<g >
+<title>operator new (1 ms CPU, 0.07%)</title><rect x="921.0" y="141" width="0.9" height="15.0" fill="rgb(235,195,33)" rx="2" ry="2" />
+<text  x="924.01" y="151.5" ></text>
+</g>
+<g >
+<title>__posix_memalign (1 ms CPU, 0.07%)</title><rect x="919.3" y="125" width="0.9" height="15.0" fill="rgb(244,141,43)" rx="2" ry="2" />
+<text  x="922.32" y="135.5" ></text>
+</g>
+<g >
+<title>unlink_chunk.isra.0 (1 ms CPU, 0.07%)</title><rect x="924.4" y="93" width="0.8" height="15.0" fill="rgb(238,173,36)" rx="2" ry="2" />
+<text  x="927.39" y="103.5" ></text>
+</g>
+<g >
+<title>[libstdc++.so.6.0.33] (1 ms CPU, 0.07%)</title><rect x="915.9" y="157" width="0.9" height="15.0" fill="rgb(240,147,38)" rx="2" ry="2" />
+<text  x="918.94" y="167.5" ></text>
+</g>
+<g >
+<title>malloc (1 ms CPU, 0.07%)</title><rect x="183.4" y="125" width="0.9" height="15.0" fill="rgb(238,112,36)" rx="2" ry="2" />
+<text  x="186.41" y="135.5" ></text>
+</g>
+<g >
+<title>candidate::Memory::do_deallocate (1 ms CPU, 0.07%)</title><rect x="1002.2" y="189" width="0.9" height="15.0" fill="rgb(245,106,45)" rx="2" ry="2" />
+<text  x="1005.22" y="199.5" ></text>
+</g>
+<g >
+<title>cfree@GLIBC_2.2.5 (2 ms CPU, 0.14%)</title><rect x="925.2" y="173" width="1.7" height="15.0" fill="rgb(246,123,45)" rx="2" ry="2" />
+<text  x="928.24" y="183.5" ></text>
+</g>
+<g >
+<title>candidate::Temporal&lt;candidate::AssignedCertificateFloor, candidate::OrderedObjectiveBounds, candidate::PredecessorCostCone, candidate::IndexedConditionalEdges&gt;::relax (1 ms CPU, 0.07%)</title><rect x="1180.7" y="301" width="0.8" height="15.0" fill="rgb(245,106,44)" rx="2" ry="2" />
+<text  x="1183.70" y="311.5" ></text>
+</g>
+<g >
+<title>operator new (11 ms CPU, 0.79%)</title><rect x="963.3" y="125" width="9.3" height="15.0" fill="rgb(235,195,33)" rx="2" ry="2" />
+<text  x="966.30" y="135.5" ></text>
+</g>
+<g >
+<title>operator new (3 ms CPU, 0.21%)</title><rect x="873.6" y="173" width="2.6" height="15.0" fill="rgb(235,195,33)" rx="2" ry="2" />
+<text  x="876.64" y="183.5" ></text>
+</g>
+<g >
+<title>operator new (4 ms CPU, 0.29%)</title><rect x="142.8" y="157" width="3.4" height="15.0" fill="rgb(235,195,33)" rx="2" ry="2" />
+<text  x="145.80" y="167.5" ></text>
+</g>
+<g >
+<title>malloc (3 ms CPU, 0.21%)</title><rect x="984.5" y="125" width="2.5" height="15.0" fill="rgb(238,112,36)" rx="2" ry="2" />
+<text  x="987.45" y="135.5" ></text>
+</g>
+<g >
+<title>candidate::Memory::do_allocate (1 ms CPU, 0.07%)</title><rect x="996.3" y="157" width="0.8" height="15.0" fill="rgb(245,106,45)" rx="2" ry="2" />
+<text  x="999.29" y="167.5" ></text>
+</g>
+<g >
+<title>_IO_fflush (5 ms CPU, 0.36%)</title><rect x="1074.1" y="189" width="4.2" height="15.0" fill="rgb(236,132,34)" rx="2" ry="2" />
+<text  x="1077.11" y="199.5" ></text>
+</g>
+<g >
+<title>candidate::Work::pay (1 ms CPU, 0.07%)</title><rect x="887.2" y="173" width="0.8" height="15.0" fill="rgb(240,106,39)" rx="2" ry="2" />
+<text  x="890.18" y="183.5" ></text>
+</g>
+<g >
+<title>candidate::Memory::do_allocate (1 ms CPU, 0.07%)</title><rect x="921.0" y="157" width="0.9" height="15.0" fill="rgb(245,106,45)" rx="2" ry="2" />
+<text  x="924.01" y="167.5" ></text>
+</g>
+<g >
+<title>std::pmr::new_delete_resource (1 ms CPU, 0.07%)</title><rect x="668.9" y="141" width="0.9" height="15.0" fill="rgb(249,146,48)" rx="2" ry="2" />
+<text  x="671.94" y="151.5" ></text>
+</g>
+<g >
+<title>unlink_chunk.isra.0 (1 ms CPU, 0.07%)</title><rect x="188.5" y="77" width="0.8" height="15.0" fill="rgb(238,173,36)" rx="2" ry="2" />
+<text  x="191.48" y="87.5" ></text>
+</g>
+<g >
+<title>cfree@GLIBC_2.2.5 (3 ms CPU, 0.21%)</title><rect x="1020.0" y="189" width="2.5" height="15.0" fill="rgb(246,123,45)" rx="2" ry="2" />
+<text  x="1022.98" y="199.5" ></text>
+</g>
+<g >
+<title>malloc (1 ms CPU, 0.07%)</title><rect x="902.4" y="125" width="0.8" height="15.0" fill="rgb(238,112,36)" rx="2" ry="2" />
+<text  x="905.40" y="135.5" ></text>
+</g>
+<g >
+<title>std::pmr::polymorphic_allocator&lt;unsigned long&gt;::allocate (4 ms CPU, 0.29%)</title><rect x="599.6" y="173" width="3.4" height="15.0" fill="rgb(245,146,45)" rx="2" ry="2" />
+<text  x="602.58" y="183.5" ></text>
+</g>
+<g >
+<title>__printf_fp_buffer_1.isra.0 (1 ms CPU, 0.07%)</title><rect x="21.8" y="173" width="0.9" height="15.0" fill="rgb(238,141,36)" rx="2" ry="2" />
+<text  x="24.84" y="183.5" ></text>
+</g>
+<g >
+<title>__posix_memalign (1 ms CPU, 0.07%)</title><rect x="959.9" y="125" width="0.9" height="15.0" fill="rgb(244,141,43)" rx="2" ry="2" />
+<text  x="962.92" y="135.5" ></text>
+</g>
+<g >
+<title>__posix_memalign (1 ms CPU, 0.07%)</title><rect x="1010.7" y="141" width="0.8" height="15.0" fill="rgb(244,141,43)" rx="2" ry="2" />
+<text  x="1013.67" y="151.5" ></text>
+</g>
+<g >
+<title>std::vector&lt;unsigned long, std::pmr::polymorphic_allocator&lt;unsigned long&gt; &gt;::push_back (11 ms CPU, 0.79%)</title><rect x="888.0" y="173" width="9.3" height="15.0" fill="rgb(242,146,40)" rx="2" ry="2" />
+<text  x="891.02" y="183.5" ></text>
+</g>
+<g >
+<title>std::vector&lt;unsigned long, std::pmr::polymorphic_allocator&lt;unsigned long&gt; &gt;::_M_fill_assign (1 ms CPU, 0.07%)</title><rect x="479.5" y="157" width="0.8" height="15.0" fill="rgb(244,146,43)" rx="2" ry="2" />
+<text  x="482.46" y="167.5" ></text>
+</g>
+<g >
+<title>_int_malloc (2 ms CPU, 0.14%)</title><rect x="1049.6" y="173" width="1.7" height="15.0" fill="rgb(238,153,36)" rx="2" ry="2" />
+<text  x="1052.58" y="183.5" ></text>
+</g>
+<g >
+<title>candidate::Memory::do_allocate (2 ms CPU, 0.14%)</title><rect x="1009.0" y="173" width="1.7" height="15.0" fill="rgb(245,106,45)" rx="2" ry="2" />
+<text  x="1011.98" y="183.5" ></text>
+</g>
+<g >
+<title>std::num_get&lt;char, std::istreambuf_iterator&lt;char, std::char_traits&lt;char&gt; &gt; &gt;::do_get (2 ms CPU, 0.14%)</title><rect x="1101.2" y="221" width="1.7" height="15.0" fill="rgb(237,146,35)" rx="2" ry="2" />
+<text  x="1104.18" y="231.5" ></text>
+</g>
+<g >
+<title>std::vector&lt;std::vector&lt;unsigned long, std::pmr::polymorphic_allocator&lt;unsigned long&gt; &gt;, std::pmr::polymorphic_allocator&lt;std::vector&lt;unsigned long, std::pmr::polymorphic_allocator&lt;unsigned long&gt; &gt; &gt; &gt;::~vector (2 ms CPU, 0.14%)</title><rect x="1047.0" y="205" width="1.7" height="15.0" fill="rgb(241,146,39)" rx="2" ry="2" />
+<text  x="1050.05" y="215.5" ></text>
+</g>
+<g >
+<title>malloc_consolidate (5 ms CPU, 0.36%)</title><rect x="1042.0" y="125" width="4.2" height="15.0" fill="rgb(245,112,45)" rx="2" ry="2" />
+<text  x="1044.97" y="135.5" ></text>
+</g>
+<g >
+<title>__posix_memalign (1 ms CPU, 0.07%)</title><rect x="493.0" y="109" width="0.8" height="15.0" fill="rgb(244,141,43)" rx="2" ry="2" />
+<text  x="496.00" y="119.5" ></text>
+</g>
+<g >
+<title>_IO_fflush (6 ms CPU, 0.43%)</title><rect x="1124.0" y="189" width="5.1" height="15.0" fill="rgb(236,132,34)" rx="2" ry="2" />
+<text  x="1127.02" y="199.5" ></text>
+</g>
+<g >
+<title>_int_malloc (2 ms CPU, 0.14%)</title><rect x="912.6" y="93" width="1.6" height="15.0" fill="rgb(238,153,36)" rx="2" ry="2" />
+<text  x="915.55" y="103.5" ></text>
+</g>
+<g >
+<title>__gnu_cxx::stdio_sync_filebuf&lt;char, std::char_traits&lt;char&gt; &gt;::sync (4 ms CPU, 0.29%)</title><rect x="1129.1" y="189" width="3.4" height="15.0" fill="rgb(238,132,36)" rx="2" ry="2" />
+<text  x="1132.10" y="199.5" ></text>
+</g>
+<g >
+<title>std::vector&lt;std::vector&lt;unsigned long, std::pmr::polymorphic_allocator&lt;unsigned long&gt; &gt;, std::pmr::polymorphic_allocator&lt;std::vector&lt;unsigned long, std::pmr::polymorphic_allocator&lt;unsigned long&gt; &gt; &gt; &gt;::~vector (12 ms CPU, 0.86%)</title><rect x="1036.9" y="189" width="10.1" height="15.0" fill="rgb(241,146,39)" rx="2" ry="2" />
+<text  x="1039.90" y="199.5" ></text>
+</g>
+<g >
+<title>candidate::DecomposedCatalog&lt;candidate::AssignedCertificateFloor, candidate::ConnectedCertificates, candidate::Catalog&lt;candidate::AssignedCertificateFloor, candidate::LeastAdditionalDelay, candidate::CdclSolver&lt;candidate::ChargedDecisionQueue&gt;, candidate::OrderedObjectiveBounds&gt; &gt;::satisfy (1,179 ms CPU, 84.26%)</title><rect x="22.7" y="237" width="993.9" height="15.0" fill="rgb(245,106,44)" rx="2" ry="2" />
+<text  x="25.69" y="247.5" >candidate::DecomposedCatalog&lt;candidate::AssignedCertificateFloor, candidate::ConnectedCertificates, candidate::Catalog&lt;candidate::Assigned..</text>
+</g>
+<g >
+<title>candidate::DecomposedCatalog&lt;candidate::AssignedCertificateFloor, candidate::ConnectedCertificates, candidate::Catalog&lt;candidate::AssignedCertificateFloor, candidate::LeastAdditionalDelay, candidate::CdclSolver&lt;candidate::ChargedDecisionQueue&gt;, candidate::OrderedObjectiveBounds&gt; &gt;::~DecomposedCatalog (38 ms CPU, 2.72%)</title><rect x="1016.6" y="237" width="32.1" height="15.0" fill="rgb(248,106,48)" rx="2" ry="2" />
+<text  x="1019.59" y="247.5" >ca..</text>
+</g>
+<g >
+<title>[libstdc++.so.6.0.33] (2 ms CPU, 0.14%)</title><rect x="978.5" y="157" width="1.7" height="15.0" fill="rgb(240,147,38)" rx="2" ry="2" />
+<text  x="981.53" y="167.5" ></text>
+</g>
+<g >
+<title>__posix_memalign (1 ms CPU, 0.07%)</title><rect x="921.0" y="125" width="0.9" height="15.0" fill="rgb(244,141,43)" rx="2" ry="2" />
+<text  x="924.01" y="135.5" ></text>
+</g>
+<g >
+<title>candidate::Memory::do_deallocate (5 ms CPU, 0.36%)</title><rect x="1032.7" y="173" width="4.2" height="15.0" fill="rgb(245,106,45)" rx="2" ry="2" />
+<text  x="1035.67" y="183.5" ></text>
+</g>
+<g >
+<title>candidate::CdclSolver&lt;candidate::ChargedDecisionQueue&gt;::store (9 ms CPU, 0.64%)</title><rect x="181.7" y="189" width="7.6" height="15.0" fill="rgb(246,106,45)" rx="2" ry="2" />
+<text  x="184.71" y="199.5" ></text>
+</g>
+<g >
+<title>candidate::Memory::do_deallocate (3 ms CPU, 0.21%)</title><rect x="487.9" y="173" width="2.6" height="15.0" fill="rgb(245,106,45)" rx="2" ry="2" />
+<text  x="490.92" y="183.5" ></text>
+</g>
+<g >
+<title>candidate::Work::pay (1 ms CPU, 0.07%)</title><rect x="995.4" y="157" width="0.9" height="15.0" fill="rgb(240,106,39)" rx="2" ry="2" />
+<text  x="998.45" y="167.5" ></text>
+</g>
+<g >
+<title>operator new (1 ms CPU, 0.07%)</title><rect x="500.6" y="125" width="0.9" height="15.0" fill="rgb(235,195,33)" rx="2" ry="2" />
+<text  x="503.61" y="135.5" ></text>
+</g>
+<g >
+<title>candidate::Memory::do_allocate (1 ms CPU, 0.07%)</title><rect x="180.9" y="157" width="0.8" height="15.0" fill="rgb(245,106,45)" rx="2" ry="2" />
+<text  x="183.87" y="167.5" ></text>
+</g>
+<g >
+<title>_int_malloc (3 ms CPU, 0.21%)</title><rect x="485.4" y="109" width="2.5" height="15.0" fill="rgb(238,153,36)" rx="2" ry="2" />
+<text  x="488.38" y="119.5" ></text>
+</g>
+<g >
+<title>_mid_memalign.isra.0 (1 ms CPU, 0.07%)</title><rect x="632.6" y="109" width="0.8" height="15.0" fill="rgb(238,110,36)" rx="2" ry="2" />
+<text  x="635.57" y="119.5" ></text>
+</g>
+<g >
+<title>malloc_consolidate (1 ms CPU, 0.07%)</title><rect x="1021.7" y="157" width="0.8" height="15.0" fill="rgb(245,112,45)" rx="2" ry="2" />
+<text  x="1024.67" y="167.5" ></text>
+</g>
+<g >
+<title>malloc (2 ms CPU, 0.14%)</title><rect x="1004.8" y="125" width="1.6" height="15.0" fill="rgb(238,112,36)" rx="2" ry="2" />
+<text  x="1007.75" y="135.5" ></text>
+</g>
+<g >
+<title>unlink_chunk.isra.0 (1 ms CPU, 0.07%)</title><rect x="487.1" y="93" width="0.8" height="15.0" fill="rgb(238,173,36)" rx="2" ry="2" />
+<text  x="490.08" y="103.5" ></text>
+</g>
+<g >
+<title>std::istream::sentry::sentry (30 ms CPU, 2.14%)</title><rect x="1107.1" y="221" width="25.4" height="15.0" fill="rgb(243,146,42)" rx="2" ry="2" />
+<text  x="1110.10" y="231.5" >s..</text>
+</g>
+<g >
+<title>_int_free (1 ms CPU, 0.07%)</title><rect x="976.0" y="109" width="0.8" height="15.0" fill="rgb(246,153,46)" rx="2" ry="2" />
+<text  x="978.99" y="119.5" ></text>
+</g>
+<g >
+<title>operator new (3 ms CPU, 0.21%)</title><rect x="485.4" y="157" width="2.5" height="15.0" fill="rgb(235,195,33)" rx="2" ry="2" />
+<text  x="488.38" y="167.5" ></text>
+</g>
+<g >
+<title>_int_malloc (1 ms CPU, 0.07%)</title><rect x="919.3" y="93" width="0.9" height="15.0" fill="rgb(238,153,36)" rx="2" ry="2" />
+<text  x="922.32" y="103.5" ></text>
+</g>
+<g >
+<title>_int_malloc (1 ms CPU, 0.07%)</title><rect x="478.6" y="77" width="0.9" height="15.0" fill="rgb(238,153,36)" rx="2" ry="2" />
+<text  x="481.62" y="87.5" ></text>
+</g>
+<g >
+<title>std::basic_ios&lt;char, std::char_traits&lt;char&gt; &gt;::_M_cache_locale (1 ms CPU, 0.07%)</title><rect x="1175.6" y="237" width="0.9" height="15.0" fill="rgb(242,146,41)" rx="2" ry="2" />
+<text  x="1178.62" y="247.5" ></text>
+</g>
+<g >
+<title>unlink_chunk.isra.0 (1 ms CPU, 0.07%)</title><rect x="654.6" y="77" width="0.8" height="15.0" fill="rgb(238,173,36)" rx="2" ry="2" />
+<text  x="657.56" y="87.5" ></text>
+</g>
+<g >
+<title>candidate::Memory::do_deallocate (1 ms CPU, 0.07%)</title><rect x="501.5" y="141" width="0.8" height="15.0" fill="rgb(245,106,45)" rx="2" ry="2" />
+<text  x="504.46" y="151.5" ></text>
+</g>
+<g >
+<title>__fprintf_chk (2 ms CPU, 0.14%)</title><rect x="21.0" y="237" width="1.7" height="15.0" fill="rgb(235,135,33)" rx="2" ry="2" />
+<text  x="24.00" y="247.5" ></text>
+</g>
+<g >
+<title>__posix_memalign (6 ms CPU, 0.43%)</title><rect x="981.9" y="141" width="5.1" height="15.0" fill="rgb(244,141,43)" rx="2" ry="2" />
+<text  x="984.91" y="151.5" ></text>
+</g>
+<g >
+<title>candidate::CdclSolver&lt;candidate::ChargedDecisionQueue&gt;::queue (5 ms CPU, 0.36%)</title><rect x="174.9" y="173" width="4.3" height="15.0" fill="rgb(242,106,40)" rx="2" ry="2" />
+<text  x="177.95" y="183.5" ></text>
+</g>
+<g >
+<title>candidate::Memory::do_allocate (2 ms CPU, 0.14%)</title><rect x="492.2" y="141" width="1.6" height="15.0" fill="rgb(245,106,45)" rx="2" ry="2" />
+<text  x="495.15" y="151.5" ></text>
+</g>
+<g >
+<title>std::basic_ios&lt;char, std::char_traits&lt;char&gt; &gt;::init (1 ms CPU, 0.07%)</title><rect x="1175.6" y="253" width="0.9" height="15.0" fill="rgb(236,146,34)" rx="2" ry="2" />
+<text  x="1178.62" y="263.5" ></text>
+</g>
+<g >
+<title>_int_free (2 ms CPU, 0.14%)</title><rect x="937.9" y="141" width="1.7" height="15.0" fill="rgb(246,153,46)" rx="2" ry="2" />
+<text  x="940.93" y="151.5" ></text>
+</g>
+<g >
+<title>operator new (4 ms CPU, 0.29%)</title><rect x="889.7" y="141" width="3.4" height="15.0" fill="rgb(235,195,33)" rx="2" ry="2" />
+<text  x="892.71" y="151.5" ></text>
+</g>
+<g >
+<title>candidate::Work::pay (1 ms CPU, 0.07%)</title><rect x="494.7" y="157" width="0.8" height="15.0" fill="rgb(240,106,39)" rx="2" ry="2" />
+<text  x="497.69" y="167.5" ></text>
+</g>
+<g >
+<title>std::ostream::sentry::sentry (2 ms CPU, 0.14%)</title><rect x="1078.3" y="189" width="1.7" height="15.0" fill="rgb(243,146,42)" rx="2" ry="2" />
+<text  x="1081.34" y="199.5" ></text>
+</g>
+<g >
+<title>candidate::CdclSolver&lt;candidate::ChargedDecisionQueue&gt;::backtrack (21 ms CPU, 1.50%)</title><rect x="150.4" y="189" width="17.8" height="15.0" fill="rgb(242,106,40)" rx="2" ry="2" />
+<text  x="153.42" y="199.5" ></text>
+</g>
+<g >
+<title>std::ostream::put (2 ms CPU, 0.14%)</title><rect x="1173.9" y="237" width="1.7" height="15.0" fill="rgb(234,146,31)" rx="2" ry="2" />
+<text  x="1176.93" y="247.5" ></text>
+</g>
+<g >
+<title>candidate::Memory::do_allocate (1 ms CPU, 0.07%)</title><rect x="886.3" y="173" width="0.9" height="15.0" fill="rgb(245,106,45)" rx="2" ry="2" />
+<text  x="889.33" y="183.5" ></text>
+</g>
+<g >
+<title>candidate::Work::pay (1 ms CPU, 0.07%)</title><rect x="1014.9" y="221" width="0.8" height="15.0" fill="rgb(240,106,39)" rx="2" ry="2" />
+<text  x="1017.90" y="231.5" ></text>
+</g>
+<g >
+<title>[libstdc++.so.6.0.33] (1 ms CPU, 0.07%)</title><rect x="937.1" y="157" width="0.8" height="15.0" fill="rgb(240,147,38)" rx="2" ry="2" />
+<text  x="940.08" y="167.5" ></text>
+</g>
+<g >
+<title>candidate::Temporal&lt;candidate::AssignedCertificateFloor, candidate::OrderedObjectiveBounds, candidate::PredecessorCostCone, candidate::IndexedConditionalEdges&gt;::relax (23 ms CPU, 1.64%)</title><rect x="495.5" y="173" width="19.5" height="15.0" fill="rgb(245,106,44)" rx="2" ry="2" />
+<text  x="498.53" y="183.5" ></text>
+</g>
+<g >
+<title>candidate::Memory::do_deallocate (1 ms CPU, 0.07%)</title><rect x="915.9" y="173" width="0.9" height="15.0" fill="rgb(245,106,45)" rx="2" ry="2" />
+<text  x="918.94" y="183.5" ></text>
+</g>
+<g >
+<title>malloc (1 ms CPU, 0.07%)</title><rect x="959.9" y="109" width="0.9" height="15.0" fill="rgb(238,112,36)" rx="2" ry="2" />
+<text  x="962.92" y="119.5" ></text>
+</g>
+<g >
+<title>candidate::Memory::do_allocate (1 ms CPU, 0.07%)</title><rect x="915.1" y="173" width="0.8" height="15.0" fill="rgb(245,106,45)" rx="2" ry="2" />
+<text  x="918.09" y="183.5" ></text>
+</g>
+<g >
+<title>candidate::Memory::do_allocate (3 ms CPU, 0.21%)</title><rect x="873.6" y="189" width="2.6" height="15.0" fill="rgb(245,106,45)" rx="2" ry="2" />
+<text  x="876.64" y="199.5" ></text>
+</g>
+<g >
+<title>candidate::Temporal&lt;candidate::AssignedCertificateFloor, candidate::OrderedObjectiveBounds, candidate::PredecessorCostCone, candidate::IndexedConditionalEdges&gt;::fact (4 ms CPU, 0.29%)</title><rect x="490.5" y="173" width="3.3" height="15.0" fill="rgb(243,106,42)" rx="2" ry="2" />
+<text  x="493.46" y="183.5" ></text>
+</g>
+<g >
+<title>candidate::TheoryAnswer candidate::Temporal&lt;candidate::AssignedCertificateFloor, candidate::OrderedObjectiveBounds, candidate::PredecessorCostCone, candidate::IndexedConditionalEdges&gt;::check&lt;candidate::CdclSolver&lt;candidate::ChargedDecisionQueue&gt; &gt; (9 ms CPU, 0.64%)</title><rect x="1180.7" y="317" width="7.6" height="15.0" fill="rgb(239,106,37)" rx="2" ry="2" />
+<text  x="1183.70" y="327.5" ></text>
+</g>
+<g >
+<title>operator new (2 ms CPU, 0.14%)</title><rect x="182.6" y="157" width="1.7" height="15.0" fill="rgb(235,195,33)" rx="2" ry="2" />
+<text  x="185.56" y="167.5" ></text>
+</g>
+<g >
+<title>std::vector&lt;unsigned long, std::pmr::polymorphic_allocator&lt;unsigned long&gt; &gt;::push_back (1 ms CPU, 0.07%)</title><rect x="902.4" y="189" width="0.8" height="15.0" fill="rgb(242,146,40)" rx="2" ry="2" />
+<text  x="905.40" y="199.5" ></text>
+</g>
+<g >
+<title>_int_free (1 ms CPU, 0.07%)</title><rect x="501.5" y="109" width="0.8" height="15.0" fill="rgb(246,153,46)" rx="2" ry="2" />
+<text  x="504.46" y="119.5" ></text>
+</g>
+<g >
+<title>__posix_memalign (3 ms CPU, 0.21%)</title><rect x="933.7" y="141" width="2.5" height="15.0" fill="rgb(244,141,43)" rx="2" ry="2" />
+<text  x="936.70" y="151.5" ></text>
+</g>
+<g >
+<title>cfree@GLIBC_2.2.5 (10 ms CPU, 0.71%)</title><rect x="1022.5" y="173" width="8.5" height="15.0" fill="rgb(246,123,45)" rx="2" ry="2" />
+<text  x="1025.52" y="183.5" ></text>
+</g>
+<g >
+<title>bool candidate::CdclSolver&lt;candidate::ChargedDecisionQueue&gt;::solve&lt;candidate::Temporal&lt;candidate::AssignedCertificateFloor, candidate::OrderedObjectiveBounds, candidate::PredecessorCostCone, candidate::IndexedConditionalEdges&gt; &gt; (1 ms CPU, 0.07%)</title><rect x="1178.2" y="317" width="0.8" height="15.0" fill="rgb(239,151,37)" rx="2" ry="2" />
+<text  x="1181.16" y="327.5" ></text>
+</g>
+<g >
+<title>candidate::CdclSolver&lt;candidate::ChargedDecisionQueue&gt;::backtrack (1 ms CPU, 0.07%)</title><rect x="1178.2" y="301" width="0.8" height="15.0" fill="rgb(242,106,40)" rx="2" ry="2" />
+<text  x="1181.16" y="311.5" ></text>
+</g>
+<g >
+<title>malloc (1 ms CPU, 0.07%)</title><rect x="919.3" y="109" width="0.9" height="15.0" fill="rgb(238,112,36)" rx="2" ry="2" />
+<text  x="922.32" y="119.5" ></text>
+</g>
+<g >
+<title>std::istreambuf_iterator&lt;char, std::char_traits&lt;char&gt; &gt; std::num_get&lt;char, std::istreambuf_iterator&lt;char, std::char_traits&lt;char&gt; &gt; &gt;::_M_extract_int&lt;long&gt; (25 ms CPU, 1.79%)</title><rect x="1080.0" y="221" width="21.2" height="15.0" fill="rgb(245,146,44)" rx="2" ry="2" />
+<text  x="1083.04" y="231.5" ></text>
+</g>
+<g >
+<title>_IO_fflush (3 ms CPU, 0.21%)</title><rect x="1060.6" y="189" width="2.5" height="15.0" fill="rgb(236,132,34)" rx="2" ry="2" />
+<text  x="1063.58" y="199.5" ></text>
+</g>
+<g >
+<title>_int_free_merge_chunk (1 ms CPU, 0.07%)</title><rect x="926.1" y="157" width="0.8" height="15.0" fill="rgb(236,153,34)" rx="2" ry="2" />
+<text  x="929.09" y="167.5" ></text>
+</g>
+<g >
+<title>std::basic_istream&lt;char, std::char_traits&lt;char&gt; &gt;&amp; std::operator&gt;&gt;&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt; (17 ms CPU, 1.21%)</title><rect x="1051.3" y="237" width="14.4" height="15.0" fill="rgb(239,146,37)" rx="2" ry="2" />
+<text  x="1054.28" y="247.5" ></text>
+</g>
+<g >
+<title>operator new (2 ms CPU, 0.14%)</title><rect x="923.5" y="173" width="1.7" height="15.0" fill="rgb(235,195,33)" rx="2" ry="2" />
+<text  x="926.55" y="183.5" ></text>
+</g>
+<g >
+<title>candidate::Memory::do_deallocate (11 ms CPU, 0.79%)</title><rect x="1022.5" y="189" width="9.3" height="15.0" fill="rgb(245,106,45)" rx="2" ry="2" />
+<text  x="1025.52" y="199.5" ></text>
+</g>
+<g >
+<title>malloc (5 ms CPU, 0.36%)</title><rect x="968.4" y="93" width="4.2" height="15.0" fill="rgb(238,112,36)" rx="2" ry="2" />
+<text  x="971.38" y="103.5" ></text>
+</g>
+<g >
+<title>__posix_memalign (4 ms CPU, 0.29%)</title><rect x="142.8" y="141" width="3.4" height="15.0" fill="rgb(244,141,43)" rx="2" ry="2" />
+<text  x="145.80" y="151.5" ></text>
+</g>
+<g >
+<title>malloc (4 ms CPU, 0.29%)</title><rect x="889.7" y="109" width="3.4" height="15.0" fill="rgb(238,112,36)" rx="2" ry="2" />
+<text  x="892.71" y="119.5" ></text>
+</g>
+<g >
+<title>operator new (1 ms CPU, 0.07%)</title><rect x="1010.7" y="157" width="0.8" height="15.0" fill="rgb(235,195,33)" rx="2" ry="2" />
+<text  x="1013.67" y="167.5" ></text>
+</g>
+<g >
+<title>_int_malloc (2 ms CPU, 0.14%)</title><rect x="10.0" y="317" width="1.7" height="15.0" fill="rgb(238,153,36)" rx="2" ry="2" />
+<text  x="13.00" y="327.5" ></text>
+</g>
+<g >
+<title>__vfprintf_internal (2 ms CPU, 0.14%)</title><rect x="21.0" y="221" width="1.7" height="15.0" fill="rgb(229,122,27)" rx="2" ry="2" />
+<text  x="24.00" y="231.5" ></text>
+</g>
+</g>
+</svg>
