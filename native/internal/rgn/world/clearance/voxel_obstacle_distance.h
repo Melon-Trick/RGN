@@ -1,5 +1,6 @@
 #pragma once
 
+#include <rgn/navigation/foundation/distance.h>
 #include <rgn/world/geometry/voxel_grid_geometry.h>
 #include <rgn/world/spatial/voxel_page_layout.h>
 
@@ -59,7 +60,8 @@ template <ReadonlyVoxelOccupancy Occupancy>
 /// already clipped to the world boundary. The radius and coordinate offsets must
 /// fit int32, as admitted by the owning field. Returns min(upper bound, distances
 /// to occupied voxel boxes in that radius); no allocation, caching or retention.
-/// Uses the same rounded distance kernel for row bounds and obstacle leaves.
+/// Row rejection preserves the rounded distance decision, with an exact squared
+/// threshold certificate before the original root; obstacle leaves are unchanged.
 template <ReadonlyVoxelOccupancy Occupancy>
 [[nodiscard]] float voxelObstacleDistance(Vec3 position,
                                           Int3 coordinate,
@@ -73,21 +75,23 @@ template <ReadonlyVoxelOccupancy Occupancy>
     const auto radius = static_cast<std::int32_t>(std::ceil(result / voxelSize)) + 1;
     const auto minimumX = std::max(0, coordinate.x - radius);
     const auto maximumX = std::min(dimensions.x - 1, coordinate.x + radius);
+    geometry_detail::RoundedDistanceThreshold threshold(result);
     for (std::int32_t z = -radius; z <= radius; ++z) {
         for (std::int32_t y = -radius; y <= radius; ++y) {
             const Int3 row = coordinate + Int3{0, y, z};
             if (row.y < 0 || row.z < 0 || row.y >= dimensions.y || row.z >= dimensions.z)
                 continue;
-            auto closest = gridVoxelBounds(origin, voxelSize, row).closestPoint(position);
-            // Every box in this row has the same y/z projection. Zeroing the x
-            // displacement gives a rounded lower bound using the SAME distance
-            // arithmetic, including underflow. Raw axis deltas are insufficient.
-            closest.x = position.x;
-            const float rowDistance = distance(position, closest);
-            if (rowDistance >= result)
+            // The shared grid projection ignores x. Use the same subtraction and
+            // dot kernel as distanceSquared, including its binary32 underflow.
+            const Vec3 closest = gridVoxelRowClosestPoint(origin, voxelSize, row, position);
+            const Vec3 displacement = position - closest;
+            if (threshold.reachedBySquaredNorm(dot(displacement, displacement)))
                 continue;
+            const float previous = result;
             result = voxelObstacleRowDistance(
                 position, row, result, minimumX, maximumX, voxelSize, origin, occupancy);
+            if (result != previous)
+                threshold = geometry_detail::RoundedDistanceThreshold(result);
         }
     }
     return result;

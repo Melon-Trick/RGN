@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <array>
 #include <bit>
+#include <cfenv>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -20,6 +21,7 @@ struct CountedOccupancy {
     std::vector<bool> cells;
     mutable std::uint64_t probes{};
     mutable std::uint64_t rowProbes{};
+    mutable rgn::Int3 lastRow{};
 
     explicit CountedOccupancy(rgn::Int3 size)
         : dimensions(size), cells(static_cast<std::size_t>(size.x * size.y * size.z)) {}
@@ -41,6 +43,7 @@ struct CountedOccupancy {
     }
     [[nodiscard]] rgn::VoxelPageLayout::RowMask occupiedRowMask(rgn::Int3 row) const noexcept {
         ++rowProbes;
+        lastRow = row;
         rgn::VoxelPageLayout::RowMask mask{};
         for (std::int32_t x = 0; x < rgn::VoxelPageLayout::width; ++x) {
             const auto cellX = row.x + x;
@@ -172,6 +175,8 @@ bool pruningAndTransitions() {
     ok &= require(empty.probes == 0 && empty.rowProbes < 6737 / 2,
                   "page masks must replace per-cell occupancy probes in exact clearance");
     std::cout << "nearby_obstacle_row_probes=" << empty.rowProbes << '\n';
+    ok &= require(empty.lastRow.z == cell.z && empty.lastRow.y == cell.y + 1,
+                  "a reduced distance must refresh the bound before visiting later rows");
     empty = CountedOccupancy(dimensions);
     ok &= require(
         detail::voxelObstacleDistance(point, cell, 12.F, 1.F, dimensions, {}, empty) == 12.F
@@ -187,10 +192,114 @@ bool pruningAndTransitions() {
     return ok;
 }
 
+bool roundedBounds() {
+    const auto initialRounding = std::fegetround();
+    bool ok = true;
+    std::uint32_t random = 953;
+    std::uint64_t checked{};
+    const auto next = [&] {
+        random = random * 1664525U + 1013904223U;
+        return std::bit_cast<float>(random & 0x7fffffffU);
+    };
+    const auto check = [&](float squared, float threshold) {
+        if (!std::isfinite(threshold))
+            return;
+        ok &= require(
+            rgn::geometry_detail::RoundedDistanceThreshold(threshold).reachedBySquaredNorm(squared)
+                == (std::sqrt(squared) >= threshold),
+            "squared rejection must preserve the rounded-root decision");
+        ++checked;
+    };
+    for (const auto rounding : {FE_TONEAREST, FE_DOWNWARD, FE_UPWARD, FE_TOWARDZERO}) {
+        ok &= require(std::fesetround(rounding) == 0, "rounding mode must be available");
+        for (int i = 0; i < 100000; ++i) {
+            const float squared = next();
+            check(squared, next());
+            const float root = std::sqrt(squared);
+            check(squared, root);
+            check(squared, std::nextafter(root, 0.F));
+            check(squared, std::nextafter(root, std::numeric_limits<float>::infinity()));
+        }
+        for (const float threshold : {0.F,
+                                      std::numeric_limits<float>::denorm_min(),
+                                      std::numeric_limits<float>::min(),
+                                      .1F,
+                                      .5F,
+                                      1.F,
+                                      std::numeric_limits<float>::max()}) {
+            for (const float squared : {0.F,
+                                        std::numeric_limits<float>::denorm_min(),
+                                        std::numeric_limits<float>::min(),
+                                        threshold * threshold,
+                                        std::numeric_limits<float>::max(),
+                                        std::numeric_limits<float>::infinity()})
+                check(squared, threshold);
+        }
+    }
+    ok &= require(std::fesetround(initialRounding) == 0, "restore the caller's rounding mode");
+    std::cout << "rounded_root_decisions=" << checked << '\n';
+    return ok;
+}
+
+bool rowGeometry() {
+    using namespace rgn;
+    const auto initialRounding = std::fegetround();
+    bool ok = true;
+    std::uint32_t random = 131;
+    std::uint64_t checked{};
+    const auto next = [&] {
+        random = random * 1664525U + 1013904223U;
+        return random;
+    };
+    for (const int mode : {FE_TONEAREST, FE_DOWNWARD, FE_UPWARD, FE_TOWARDZERO}) {
+        ok &= require(std::fesetround(mode) == 0, "rounding mode must be available");
+        for (int i = 0; i < 10000; ++i) {
+            const float size = std::bit_cast<float>(next() & 0x7fffffffU);
+            if (!(size > 0) || !std::isfinite(size))
+                continue;
+            const Vec3 origin{std::bit_cast<float>(next()),
+                              std::bit_cast<float>(next()),
+                              std::bit_cast<float>(next())};
+            const Int3 row{static_cast<int>(next() % 128),
+                           static_cast<int>(next() % 128),
+                           static_cast<int>(next() % 128)};
+            const auto bounds = detail::gridVoxelBounds(origin, size, row);
+            if (!bounds.valid())
+                continue;
+            for (const Vec3 point : {bounds.min,
+                                     bounds.max,
+                                     origin,
+                                     origin + Vec3{.5F, .25F, .75F} * size,
+                                     Vec3{std::bit_cast<float>(next()),
+                                          std::bit_cast<float>(next()),
+                                          std::bit_cast<float>(next())}}) {
+                if (!point.finite())
+                    continue;
+                auto expected = bounds.closestPoint(point);
+                expected.x = point.x;
+                const auto actual = detail::gridVoxelRowClosestPoint(origin, size, row, point);
+                ok &= require(std::bit_cast<std::array<std::uint32_t, 3>>(actual)
+                                  == std::bit_cast<std::array<std::uint32_t, 3>>(expected),
+                              "row projection must preserve the rounded box projection");
+                const Vec3 displacement = point - actual;
+                ok &= require(std::bit_cast<std::uint32_t>(dot(displacement, displacement))
+                                  == std::bit_cast<std::uint32_t>(distanceSquared(point, expected)),
+                              "inline norm must match the public distance kernel bit for bit");
+                ++checked;
+            }
+        }
+    }
+    ok &= require(std::fesetround(initialRounding) == 0, "restore the caller's rounding mode");
+    std::cout << "bit_exact_row_geometry=" << checked << '\n';
+    return ok;
+}
+
 } // namespace
 
 int main() {
     const bool differentialOk = differential();
     const bool pruningOk = pruningAndTransitions();
-    return differentialOk && pruningOk ? EXIT_SUCCESS : EXIT_FAILURE;
+    const bool roundedOk = roundedBounds();
+    const bool geometryOk = rowGeometry();
+    return differentialOk && pruningOk && roundedOk && geometryOk ? EXIT_SUCCESS : EXIT_FAILURE;
 }

@@ -116,6 +116,14 @@ et [PagedVoxelCounter](../native/internal/rgn/world/spatial/paged_voxel_counter.
 portent cette lecture ; la vue réunit leurs bits sous le même snapshot, sans
 retenir de pointeur de page. Le kernel visite uniquement les bits occupés, dans
 l'ordre x initial, avec bornes de rangées et arithmétique arrondie identiques.
+La projection de rangée appartient à `gridVoxelRowClosestPoint`, dans le même
+kernel de géométrie de grille ; le dot binary32 est la primitive existante.
+Le seuil [`RoundedDistanceThreshold`](../native/internal/rgn/navigation/foundation/distance.h)
+porte son contrat numérique et son carré binary64 exact, local à une requête,
+renouvelé après réduction, sans allocations/rétention.
+[Kernel qualifié](../test/benchmarks/reports/clearance-inline-row-kernel-20261013/README.md) :
+Volume10/CBS-Recast24/mouvement-Studio12, FFM et contrôle natif huit triplets ;
+−19,0% sur le mixte observé, aucun gain de travail abstrait CBS revendiqué.
 Caches/propagation/verrouillage restent conservés
 dans le field. [Qualification par pages](../test/benchmarks/reports/volume-clearance-pages-20261012/README.md) : cinq catégories, rouge/vert, trois builds et replays conservés ; −21.1% sur le grand mixte contrôlé. Aucun mode CBS ni stockage ajouté ; les huit grands exacts restent ouverts.
 

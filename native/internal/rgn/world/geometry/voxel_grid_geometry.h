@@ -78,4 +78,16 @@ gridWorldToVoxel(Aabb navigationBounds, float voxelSize, Int3 dimensions, Vec3 p
     return {minimum, minimum + extent};
 }
 
+/// Projection onto the infinite-x union of voxel boxes in this grid row.
+/// Same rounded y/z bounds and clamp as gridVoxelBounds(...).closestPoint;
+/// x is the input point. Grid bounds must be ordered as in gridVoxelBounds.
+/// Pure value calculation: no occupancy access, allocation or retained state.
+[[nodiscard]] inline Vec3
+gridVoxelRowClosestPoint(Vec3 origin, float voxelSize, Int3 row, Vec3 point) noexcept {
+    const auto bounds = gridVoxelBounds(origin, voxelSize, row);
+    return {point.x,
+            std::clamp(point.y, bounds.min.y, bounds.max.y),
+            std::clamp(point.z, bounds.min.z, bounds.max.z)};
+}
+
 } // namespace rgn::detail
