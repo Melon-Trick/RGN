@@ -16,6 +16,20 @@ namespace rgn::ffi_detail {
 inline constexpr auto cbsSearchFamilySize =
     offsetof(RgnReservationCbsSettings, maximum_objective_factor)
     + sizeof(RgnReservationCbsSettings::maximum_objective_factor);
+inline constexpr auto cbsBudgetFamilySize = offsetof(RgnReservationCbsSettings, maximum_seconds)
+                                            + sizeof(RgnReservationCbsSettings::maximum_seconds);
+inline bool readCbsBudgetFamily(const RgnReservationCbsSettings& source,
+                                NavigationReservationCbsSettings& result) {
+    if (source.struct_size == cbsSearchFamilySize || source.struct_size < cbsSearchFamilySize) {
+        result.budget(NavigationReservationCbsBudgetMode::fixed);
+        return true;
+    }
+    if (source.struct_size < cbsBudgetFamilySize || source.reserved_budget)
+        return false;
+    result.budget(static_cast<NavigationReservationCbsBudgetMode>(source.budget_mode))
+        .seconds(source.maximum_seconds);
+    return true;
+}
 // Read only after the common transport has admitted a complete 40/48/current
 // prefix. Historical prefixes retain their original exact/factor-one policy,
 // even if the current product defaults later select another search family.
@@ -57,7 +71,7 @@ cbsSettings(const RgnReservationCbsSettings* settings) {
             return std::nullopt;
         result.control(*control);
     }
-    if (!readCbsSearchFamily(*settings, result))
+    if (!readCbsSearchFamily(*settings, result) || !readCbsBudgetFamily(*settings, result))
         return std::nullopt;
     return result.valid() ? std::optional{std::move(result)} : std::nullopt;
 }

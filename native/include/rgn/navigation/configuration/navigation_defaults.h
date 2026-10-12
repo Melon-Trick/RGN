@@ -37,6 +37,8 @@ inline constexpr double maximumObjectiveFactor = RGN_CONFIG_RUNTIME_RESERVATION_
 inline constexpr std::uint64_t maximumNodes = RGN_CONFIG_RUNTIME_RESERVATION_CBS_MAXIMUM_NODES;
 inline constexpr std::uint64_t maximumExpansions = RGN_CONFIG_RUNTIME_RESERVATION_CBS_MAXIMUM_EXPANSIONS;
 inline constexpr std::uint64_t maximumBytes = RGN_CONFIG_RUNTIME_RESERVATION_CBS_MAXIMUM_BYTES;
+inline constexpr int budgetMode = RGN_CONFIG_RUNTIME_RESERVATION_CBS_BUDGET_MODE;
+inline constexpr double maximumSeconds = RGN_CONFIG_RUNTIME_RESERVATION_CBS_MAXIMUM_SECONDS;
 } // namespace runtime::reservationCbs
 
 namespace runtime::reservationRecovery {

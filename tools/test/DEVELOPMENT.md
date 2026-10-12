@@ -126,6 +126,12 @@ stockées : oracle indépendant de distance entre segments sur 150 000 modèles,
 contrôles aux extrêmes des flottants ; payload inchangé à 72 octets.
 `cbs-scale` complète par Recast ;
 `coordination --publication` vérifie séparément préfixes C, layout et Java FFM.
+`cbs-budget` rejoue les politiques de quotas fixes et de temps/mémoire, les
+échéances et refus, les catalogues physiques C++ et le décodage des préfixes
+40/48/64/80 octets. Studio ajoute quatre exécutions automatiques Ground/Volume
+aller/retour aux quatre bornées historiques. Ce retour ciblé ne qualifie pas
+les grands exacts ni le temps CPU ; compléter par `cbs-scale`, `bindings
+--publication`, les comparatifs et les profils natifs avant une clôture.
 CBS, coordination, formations et formation-routing exécutent aussi
 `motion-control-packages` : graphe des headers privés, frontières et cinq
 injections de fautes. Les effectifs historiques ci-dessus précèdent cette garde

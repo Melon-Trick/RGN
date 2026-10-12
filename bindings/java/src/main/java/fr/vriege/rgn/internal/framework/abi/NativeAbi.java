@@ -2,7 +2,7 @@ package fr.vriege.rgn.internal.framework.abi;
 
 import java.util.Map;
 
-/** Canonical 64-bit memory contract for native ABI 1.124. */
+/** Canonical 64-bit memory contract for native ABI 1.125. */
 public final class NativeAbi {
     public static final class ReservationRecoveryBuffer {
         public static final int SIZE = 48;
@@ -80,7 +80,7 @@ public final class NativeAbi {
     }
 
     public static final class ReservationCbsSettings {
-        public static final int SIZE = 64;
+        public static final int SIZE = 80;
         public static final long STRUCT_SIZE = 0,
                 STRUCT_VERSION = 4,
                 MAXIMUM_NODES = 8,
@@ -90,7 +90,10 @@ public final class NativeAbi {
                 EXECUTION = 40,
                 SEARCH_ALGORITHM = 48,
                 RESERVED = 52,
-                MAXIMUM_OBJECTIVE_FACTOR = 56;
+                MAXIMUM_OBJECTIVE_FACTOR = 56,
+                BUDGET_MODE = 64,
+                RESERVED_BUDGET = 68,
+                MAXIMUM_SECONDS = 72;
 
         private ReservationCbsSettings() {}
     }
@@ -3846,6 +3849,9 @@ public final class NativeAbi {
                 entry("RgnReservationCbsSettings.execution", ReservationCbsSettings.EXECUTION),
                 entry("RgnReservationCbsSettings.search_algorithm", ReservationCbsSettings.SEARCH_ALGORITHM),
                 entry("RgnReservationCbsSettings.reserved", ReservationCbsSettings.RESERVED),
+                entry("RgnReservationCbsSettings.budget_mode", ReservationCbsSettings.BUDGET_MODE),
+                entry("RgnReservationCbsSettings.reserved_budget", ReservationCbsSettings.RESERVED_BUDGET),
+                entry("RgnReservationCbsSettings.maximum_seconds", ReservationCbsSettings.MAXIMUM_SECONDS),
                 entry(
                         "RgnReservationCbsSettings.maximum_objective_factor",
                         ReservationCbsSettings.MAXIMUM_OBJECTIVE_FACTOR),

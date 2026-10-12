@@ -390,7 +390,8 @@ def _audit(source) -> dict:
                                "agents": "maximumAgents", "points": "maximumPoints", "brake": "braking", "delay": "delayDeparture",
                                "orders": "maximumPriorityOrders", "strategy": "algorithm", "priority": "algorithm", "cbs": "cbsSettings",
                                "nodes": "maximumNodes", "expansions": "maximumExpansions", "bytes": "maximumBytes", "memory": "memoryBudget", "control": "execution",
-                               "search": "searchAlgorithm", "factor": "maximumObjectiveFactor"}
+                               "search": "searchAlgorithm", "factor": "maximumObjectiveFactor",
+                               "budget": "budgetMode", "seconds": "maximumSeconds"}
                 native_setters = set(re.findall(native + r"\s*&\s*(\w+)\s*\(", settings))
                 if native_setters != setters:
                     failures.append(f"{setup} C++/Java setters differ")

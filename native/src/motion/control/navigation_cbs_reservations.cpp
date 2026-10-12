@@ -60,6 +60,7 @@ NavigationReservationRecovery coordination_detail::ReservationCbsScheduler::prev
             && control.memoryBudget != settings.execution.memoryBudget))
         return result;
     motion_detail::checkCbsExecution(control, settings);
+    const auto budget = coordination_detail::composeCbsBudget(settings);
     std::shared_lock lock(table.mutex_);
     const NavigationReservationInfo stamp{
         table.revision_, table.seconds_, table.reservations_.size(), table.pointCount_};
@@ -67,7 +68,7 @@ NavigationReservationRecovery coordination_detail::ReservationCbsScheduler::prev
     auto* memory = &searchMemory.resource();
     auto& admitted = metrics.highLevelAdmissions;
     const coordination_detail::CbsExecutionAdmission expand(
-        control, settings, admissionControl, metrics.expansions);
+        control, settings, admissionControl, metrics.expansions, budget);
     if (const auto invalid = motion_detail::invalidReservationCandidates(
             table, agents, recovery, stamp, memory, expand))
         return *invalid;
@@ -93,7 +94,10 @@ NavigationReservationRecovery coordination_detail::ReservationCbsScheduler::prev
         agents, table.reservations_, table.settings_, recovery.maximumPoints, memory);
     const auto maximumPoints = retained.maximumPoints;
     coordination_detail::ReservationConflictCache cache(
-        memory, settings.maximumNodes, settings.maximumBytes);
+        memory,
+        coordination_detail::composeCbsCacheCapacity(
+            settings, {agents.size(), retained.maximumRoutes, delaySteps}),
+        settings.maximumBytes);
     const coordination_detail::CbsCachedFirstContact cachedConflict(cache);
     const auto captured = coordination_detail::captureCbsTrajectories(
         agents, table.reservations_, retained, memory, expand);
@@ -126,7 +130,7 @@ NavigationReservationRecovery coordination_detail::ReservationCbsScheduler::prev
     };
     const coordination_detail::CbsPointAdmission validateNode(agents, maximumPoints);
     coordination_detail::CbsSearchContext context{agents.size(),
-                                                  settings.maximumNodes,
+                                                  expand.budget().maximumNodes,
                                                   admitted,
                                                   memory,
                                                   earliest,
@@ -173,7 +177,7 @@ NavigationReservationRecovery coordination_detail::ReservationCbsScheduler::prev
                                                                      metrics.peakAdmittedBytes);
     coordination_detail::writeCbsOutput(
         agents, solved.options, trajectories, outputAdmission, result.schedules, selectedRoutes);
-    motion_detail::checkCbsExecution(control, settings);
+    expand.check();
     result.status = PathStatus::success;
     metrics.totalArrivalSeconds = solved.cost;
     result.conflict = {};

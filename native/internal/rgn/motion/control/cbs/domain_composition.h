@@ -1,5 +1,6 @@
 #pragma once
 
+#include <rgn/motion/control/cbs/budget/contract.h>
 #include <rgn/motion/control/cbs/difference_bounds_layout.h>
 #include <rgn/motion/control/cbs/domains/options.h>
 #include <rgn/motion/control/cbs/domains/relative.h>
@@ -76,8 +77,11 @@ private:
             input.maximumRoutes,
             [&]<class KeyLayout>(std::type_identity<KeyLayout>) {
                 ReservationRelativeConflictStorage<CbsDirectRelativeConflictSlot, KeyLayout>
-                    conflicts(
-                        input.settings.maximumNodes, input.settings.maximumBytes, context.memory);
+                    conflicts(composeCbsCacheCapacity(
+                                  input.settings,
+                                  {input.agents.size(), input.maximumRoutes, input.delaySteps}),
+                              input.settings.maximumBytes,
+                              context.memory);
                 auto relativeContext = context.withConflict(
                     [&](std::size_t a, CbsOption first, std::size_t b, CbsOption second) {
                         return conflicts.conflict(a, first, b, second, witness, expand, enrich);

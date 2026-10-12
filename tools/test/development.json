@@ -997,6 +997,23 @@
       ],
       "java": false,
       "python": false
+    },
+    "cbs-budget": {
+      "targets": [
+        "rgn.cbs-domain-contracts",
+        "rgn.cbs-catalog",
+        "rgn.c-api-cbs-search-defaults",
+        "rgn.editor-cbs-bounded-tests"
+      ],
+      "tests": [
+        "cbs-domain-contracts",
+        "cbs-catalog",
+        "c-api-cbs-search-defaults",
+        "editor-cbs-bounded",
+        "motion-control-packages"
+      ],
+      "java": false,
+      "python": false
     }
   }
 }

@@ -531,3 +531,21 @@ chemins fins, contrôleurs et horaires ensemble. Il accepte aussi les agents
 inactifs déjà liés à la table. Les files et identités de requête ne changent qu'au
 succès ; un refus conserve l'état précédent de tous les membres. La configuration
 chaînée et les limites d'exécution sont les mêmes en C++, C et Java.
+
+## Budget du CBS physique
+
+`NavigationReservationCbsSettings{}.budget(NavigationReservationCbsBudgetMode::timeAndMemory).seconds(...).bytes(...)`
+autorise la croissance des comptes nœuds/travail sous durée et mémoire choisies
+par l'utilisateur. En Java, utiliser `ReservationCbsBudgetMode.TIME_AND_MEMORY`
+avec la configuration chaînée ; Studio expose les mêmes réglages. Les défauts
+du schéma et les anciennes scènes restent en quotas fixes.
+
+La durée démarre après préparation des routes, avant capture des participants.
+Les contrôles sont coopératifs : acquisition d'un verrou et opération admise
+ne sont pas préemptées. Le contrôle d'exécution extérieur couvre aussi la
+préparation et conserve sa priorité d'annulation/refus. La limite d'octets porte
+sur la mémoire de recherche admise, complétée par le ledger partagé éventuel ;
+elle ne plafonne pas le RSS du processus ou le stockage préalable du terrain.
+Les capacités des caches sont dérivées du domaine puis bornées en mémoire ;
+aucune estimation de faisabilité ni garantie de solution en temps fini n'est
+ajoutée. La stratégie exacte/bornée et son objectif sont indépendants du budget.

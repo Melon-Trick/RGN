@@ -41,6 +41,11 @@ class ConfigurationParityTest(unittest.TestCase):
     def test_removed_configuration_fields_and_setters(self):
         read = parity.source
         mutations = (
+            ("composition.cpp", "NavigationReservationCbsBudgetMode::timeAndMemory,",
+             "NavigationReservationCbsBudgetMode::fixed,"),
+            ("ReservationCbsBudgetMode.java", "TIME_AND_MEMORY(1)", "TIME_AND_MEMORY(9)"),
+            ("native_api.h", "RGN_RESERVATION_CBS_BUDGET_TIME_AND_MEMORY\n",
+             "RGN_RESERVATION_CBS_BUDGET_TIME_AND_MEMORY = 9"),
             ("algorithms.h", "NavigationReservationCbsSearchAlgorithm::boundedArrival,",
              "NavigationReservationCbsSearchAlgorithm::exact,"),
             ("ReservationCbsSearchAlgorithm.java", "BOUNDED_ARRIVAL(1)", "BOUNDED_ARRIVAL(9)"),

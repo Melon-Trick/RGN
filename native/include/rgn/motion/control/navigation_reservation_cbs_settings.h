@@ -1,6 +1,7 @@
 #pragma once
 
 #include <rgn/framework/memory/retained_memory_budget.h>
+#include <rgn/motion/control/navigation_reservation_cbs_budget.h>
 #include <rgn/motion/control/navigation_reservation_cbs_search.h>
 #include <rgn/navigation/configuration/navigation_defaults.h>
 #include <rgn/planning/core/query_options.h>
@@ -30,6 +31,23 @@ struct NavigationReservationCbsSettings {
             configuration::defaults::runtime::reservationCbs::searchAlgorithm)};
     double maximumObjectiveFactor{
         configuration::defaults::runtime::reservationCbs::maximumObjectiveFactor};
+    /// Fixed preserves node/work quotas. Automatic ignores those counts and
+    /// grows actual work until the preview duration or admitted memory is exhausted.
+    NavigationReservationCbsBudgetMode budgetMode{static_cast<NavigationReservationCbsBudgetMode>(
+        configuration::defaults::runtime::reservationCbs::budgetMode)};
+    /// Automatic preview duration, starting after catalog preparation, before
+    /// participant capture. Checks are cooperative; lock acquisition and a single
+    /// admitted operation are not preempted. Outer execution deadlines/cancellation
+    /// remain effective throughout preparation; fixed ignores this duration.
+    double maximumSeconds{configuration::defaults::runtime::reservationCbs::maximumSeconds};
+    NavigationReservationCbsSettings& budget(NavigationReservationCbsBudgetMode value) noexcept {
+        budgetMode = value;
+        return *this;
+    }
+    NavigationReservationCbsSettings& seconds(double value) noexcept {
+        maximumSeconds = value;
+        return *this;
+    }
     NavigationReservationCbsSettings&
     search(NavigationReservationCbsSearchAlgorithm value) noexcept {
         searchAlgorithm = value;
@@ -64,8 +82,11 @@ struct NavigationReservationCbsSettings {
     }
     [[nodiscard]] bool valid() const noexcept {
         const auto* capabilities = reservationCbsSearchCapabilities(searchAlgorithm);
+        const auto* budgetCapabilities = reservationCbsBudgetCapabilities(budgetMode);
         return capabilities && capabilities->acceptsFactor(maximumObjectiveFactor)
-               && maximumNodes > 0 && maximumExpansions > 0 && maximumBytes > 0
+               && budgetCapabilities && budgetCapabilities->acceptsSeconds(maximumSeconds)
+               && (!budgetCapabilities->fixedCounts || (maximumNodes > 0 && maximumExpansions > 0))
+               && maximumBytes > 0
                && (!memoryBudget || !execution.memoryBudget
                    || memoryBudget == execution.memoryBudget);
     }

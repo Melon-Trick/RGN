@@ -1,3 +1,16 @@
+## ABI 1.125 — Budget CBS temps/mémoire
+
+`RgnReservationCbsSettings` passe de 64 à 80 octets par ajout en fin de
+structure : mode à l'offset64, réservé nul à68, durée à72. Aucune entrée de
+dispatch ni aucun offset antérieur ne change. Les préfixes40/48/64 gardent
+leurs quotas fixes ; un suffixe partiel ou un mode inconnu est refusé.
+Java requiert1.125 pour transmettre le choix sans dégradation silencieuse.
+Le mode automatique ignore les comptes nœuds/travail et croît sous limites
+utilisateur de durée et mémoire. La durée coopérative démarre après préparation
+des routes, avant capture ; elle ne préempte pas un verrou ou une opération
+admise. Les contrôles d'exécution extérieurs restent actifs sur la préparation.
+Les anciennes scènes Studio et anciens constructeurs Java restent fixes.
+
 ## Identités RGN — migration du 2 octobre 2026
 
 Les includes, namespaces, symboles et packages utilisent les identités RGN.

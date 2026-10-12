@@ -240,7 +240,7 @@ target_link_libraries(rgn.editor-selection-tests PRIVATE rgn_editor_selection)
 rgn_enable_clang_tidy(rgn.editor-selection-tests)
 add_test(NAME rgn.editor-selection COMMAND rgn.editor-selection-tests)
 
-add_library(rgn_editor_interaction STATIC src/application_state.cpp src/application_jobs.cpp src/viewport/input/selection.cpp src/file_dialog.cpp src/agent_capability_panel.cpp src/dynamics_panel.cpp src/runner_panel.cpp src/panels/reservation_cbs_controls.cpp src/timeline_panel.cpp)
+add_library(rgn_editor_interaction STATIC src/application_state.cpp src/application_jobs.cpp src/viewport/input/selection.cpp src/file_dialog.cpp src/agent_capability_panel.cpp src/dynamics_panel.cpp src/runner_panel.cpp src/panels/reservation_cbs_controls.cpp src/panels/reservation_cbs_budget_controls.cpp src/timeline_panel.cpp)
 target_sources(rgn_editor_interaction PRIVATE src/formation_panel.cpp)
 target_sources(rgn_editor_interaction PRIVATE src/avoidance_panel.cpp)
 target_link_libraries(rgn_editor_interaction PUBLIC rgn_editor_model rgn_editor_graphics rgn_editor_camera rgn_editor_selection)

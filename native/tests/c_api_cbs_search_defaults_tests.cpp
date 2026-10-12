@@ -44,5 +44,38 @@ int main() {
             return 1;
     }
     std::cout << "legacy prefixes preserve exact policy independently of product defaults\n";
+    source = RGN_RESERVATION_CBS_SETTINGS_INIT;
+    source.budget_mode = RGN_RESERVATION_CBS_BUDGET_TIME_AND_MEMORY;
+    source.maximum_seconds = 2;
+    source.maximum_nodes = source.maximum_expansions = 0;
+    NavigationReservationCbsSettings automatic;
+    automatic.nodes(0).expansions(0);
+    if (!ffi_detail::readCbsBudgetFamily(source, automatic)
+        || automatic.budgetMode != NavigationReservationCbsBudgetMode::timeAndMemory
+        || automatic.maximumSeconds != 2 || !automatic.valid())
+        return 1;
+    for (std::uint32_t size = 65; size < 80; ++size) {
+        source.struct_size = size;
+        if (ffi_detail::readCbsBudgetFamily(source, automatic))
+            return 1;
+    }
+    source.struct_size = 64;
+    source.maximum_nodes = source.maximum_expansions = 1;
+    NavigationReservationCbsSettings legacy;
+    if (!ffi_detail::readCbsBudgetFamily(source, legacy)
+        || legacy.budgetMode != NavigationReservationCbsBudgetMode::fixed)
+        return 1;
+    source.struct_size = sizeof(source);
+    source.budget_mode = 99;
+    if (ffi_detail::readCbsBudgetFamily(source, automatic) && automatic.valid())
+        return 1;
+    source.budget_mode = RGN_RESERVATION_CBS_BUDGET_TIME_AND_MEMORY;
+    source.maximum_seconds = 0;
+    if (ffi_detail::readCbsBudgetFamily(source, automatic) && automatic.valid())
+        return 1;
+    source.maximum_seconds = 2;
+    source.reserved_budget = 1;
+    if (ffi_detail::readCbsBudgetFamily(source, automatic))
+        return 1;
     return 0;
 }

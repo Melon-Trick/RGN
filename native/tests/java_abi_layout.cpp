@@ -307,6 +307,9 @@ int main(int argumentCount, char** arguments) {
         RGN_EMIT_OFFSET(RgnReservationCbsSettings, search_algorithm);
         RGN_EMIT_OFFSET(RgnReservationCbsSettings, reserved);
         RGN_EMIT_OFFSET(RgnReservationCbsSettings, maximum_objective_factor);
+        RGN_EMIT_OFFSET(RgnReservationCbsSettings, budget_mode);
+        RGN_EMIT_OFFSET(RgnReservationCbsSettings, reserved_budget);
+        RGN_EMIT_OFFSET(RgnReservationCbsSettings, maximum_seconds);
         RGN_EMIT_OFFSET(RgnReservationRecoverySettings, algorithm);
         RGN_EMIT_OFFSET(RgnReservationRecoverySettings, reserved5);
         RGN_EMIT_OFFSET(RgnReservationRecoverySettings, cbs_settings);

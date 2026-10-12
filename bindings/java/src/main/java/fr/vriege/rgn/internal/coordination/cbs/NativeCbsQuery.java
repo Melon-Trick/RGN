@@ -25,6 +25,11 @@ public final class NativeCbsQuery {
         result.set(JAVA_LONG, NativeAbi.ReservationCbsSettings.MAXIMUM_BYTES, config.maximumBytes());
         result.set(
                 JAVA_INT,
+                NativeAbi.ReservationCbsSettings.BUDGET_MODE,
+                config.budgetMode().nativeValue());
+        result.set(JAVA_DOUBLE, NativeAbi.ReservationCbsSettings.MAXIMUM_SECONDS, config.maximumSeconds());
+        result.set(
+                JAVA_INT,
                 NativeAbi.ReservationCbsSettings.SEARCH_ALGORITHM,
                 config.searchAlgorithm().nativeValue());
         result.set(

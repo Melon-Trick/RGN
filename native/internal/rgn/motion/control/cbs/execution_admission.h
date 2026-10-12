@@ -1,5 +1,6 @@
 #pragma once
 
+#include <rgn/motion/control/cbs/budget/contract.h>
 #include <rgn/motion/control/cbs/execution_control.h>
 #include <rgn/motion/control/cbs/search/contract.h>
 
@@ -16,16 +17,34 @@ public:
                           const NavigationReservationCbsSettings& settings,
                           const std::function<PathStatus()>& host,
                           std::size_t& expanded)
-        : control_(control), settings_(settings), host_(host), expanded_(expanded) {}
+        : CbsExecutionAdmission(control, settings, host, expanded, composeCbsBudget(settings)) {}
+    CbsExecutionAdmission(const QueryControl& control,
+                          const NavigationReservationCbsSettings& settings,
+                          const std::function<PathStatus()>& host,
+                          std::size_t& expanded,
+                          CbsBudgetPlan budget)
+        : control_(control), settings_(settings), host_(host), expanded_(expanded),
+          budget_(budget) {}
 
-    void operator()() const {
+    [[nodiscard]] const CbsBudgetPlan& budget() const noexcept {
+        return budget_;
+    }
+
+    /// Boundary check without a host call or work charge, also used before output.
+    void check() const {
         motion_detail::checkCbsExecution(control_, settings_);
+        if (execution_detail::interruption({}, budget_.deadline)
+            == execution_detail::Interruption::timedOut)
+            throw query_detail::QueryFailure(PathStatus::timedOut);
+    }
+    void operator()() const {
+        check();
         if (host_) {
             const auto status = host_();
             if (status != PathStatus::success)
                 throw query_detail::QueryFailure(status);
         }
-        if (expanded_ >= settings_.maximumExpansions)
+        if (expanded_ >= budget_.maximumExpansions)
             throw query_detail::QueryFailure(PathStatus::budgetExceeded);
         ++expanded_;
     }
@@ -35,5 +54,6 @@ private:
     const NavigationReservationCbsSettings& settings_;
     const std::function<PathStatus()>& host_;
     std::size_t& expanded_;
+    const CbsBudgetPlan budget_;
 };
 } // namespace rgn::coordination_detail

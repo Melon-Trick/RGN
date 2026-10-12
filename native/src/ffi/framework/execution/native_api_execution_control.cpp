@@ -2,6 +2,7 @@
 #include <rgn/ffi/framework/execution/native_api_execution_control.h>
 #include <rgn/ffi/framework/transport/error_boundary.h>
 #include <rgn/ffi/framework/transport/structure_access.h>
+#include <rgn/framework/execution/relative_deadline.h>
 #include <rgn/native_api.h>
 #include <rgn/planning/core/query_options.h>
 
@@ -27,15 +28,11 @@ std::optional<QueryControl> executionControl(const RgnExecutionControl* source) 
     if (source->cancellation)
         result.cancellationFlag = source->cancellation->value;
     if (source->maximum_seconds > 0) {
-        const auto now = std::chrono::steady_clock::now();
-        const auto available =
-            std::chrono::duration<double>(std::chrono::steady_clock::time_point::max() - now)
-                .count();
-        if (source->maximum_seconds >= available)
+        const auto deadline = execution_detail::relativeDeadline(source->maximum_seconds,
+                                                                 std::chrono::steady_clock::now());
+        if (!deadline)
             return std::nullopt;
-        result.deadline = now
-                          + std::chrono::duration_cast<std::chrono::steady_clock::duration>(
-                              std::chrono::duration<double>(source->maximum_seconds));
+        result.deadline = *deadline;
     }
     return result;
 }

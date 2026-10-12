@@ -369,6 +369,9 @@ void eligibility() {
             "moving final segment cannot be treated as held tail");
 }
 } // namespace
+namespace cbs_test {
+void budgetContracts();
+}
 int main() {
     try {
         boundsAndPartition();
@@ -483,6 +486,7 @@ int main() {
         cbs_test::departureChargesAndControl();
         cbs_test::departure_search::verify();
         cbs_test::searchWorkAdmission();
+        cbs_test::budgetContracts();
         cbs_test::searchWorkOwnership();
         cbs_test::searchArrivalObjective();
         cbs_test::searchPointCapacity();

@@ -12,6 +12,18 @@ réservations communes n'importent pas CBS. La garde CTest
 
 ## Fondations et services natifs
 
+Le [contrat de budget CBS](../native/internal/rgn/motion/control/cbs/budget/contract.h)
+sépare les politiques fixe et temps/mémoire de leur composition immuable.
+L'admission d'exécution et les caches consomment ce port ; les ledgers PMR
+existants restent propriétaires des limites en octets. La capacité de cache
+automatique vient de la cardinalité du domaine et reste plafonnée en mémoire.
+Le [convertisseur d'échéance relative](../native/include/rgn/framework/execution/relative_deadline.h)
+est un calcul pur partagé entre cette politique et le transport C d'exécution :
+origine fournie, durée positive représentable, pas d'allocation ni lecture
+d'horloge. L'addition entière vérifie le débordement, y compris lorsque
+`long double` a la précision binary64. L'échéance est coopérative ; le nouveau
+délai couvre capture/recherche/sortie après préparation des routes.
+
 Le noyau de recherche Volume réutilise `GridNeighbourSupport` dans
 [`search_context.h`](../native/internal/rgn/planning/search/search_context.h).
 Le producteur [`grid_search_runner.h`](../native/internal/rgn/planning/search/grid_search_runner.h)

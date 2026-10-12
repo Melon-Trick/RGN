@@ -99,6 +99,8 @@ public final class NavigationDefaults {
             public static final long MAXIMUM_NODES = 4_096L;
             public static final long MAXIMUM_EXPANSIONS = 1_000_000L;
             public static final long MAXIMUM_BYTES = 67_108_864L;
+            public static final int BUDGET_MODE = 0;
+            public static final double MAXIMUM_SECONDS = 1.0;
 
             private ReservationCbs() {}
         }

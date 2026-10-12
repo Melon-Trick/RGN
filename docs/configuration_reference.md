@@ -17,9 +17,11 @@ This file is generated from `config/navigation.schema.json`. Defaults are materi
 | `runtime.reservationRouteCatalog.maximumBytes` | uint64 | `67108864` | 1 .. - | bytes | setting | Maximum retained bytes admitted by route alternative generation. |
 | `runtime.reservationCbs.searchAlgorithm` | int32 | `0` | 0 .. 1 | enum | setting | Physical CBS search family: exact (0) or bounded prepared arrival objective (1). |
 | `runtime.reservationCbs.maximumObjectiveFactor` | double | `1.0` | 1.0 .. - | ratio | setting | Finite prepared catalog objective factor, at least one; exact search requires one. |
-| `runtime.reservationCbs.maximumNodes` | uint64 | `4096` | - | count | setting | Maximum admitted CBS constraint-tree nodes. |
-| `runtime.reservationCbs.maximumExpansions` | uint64 | `1000000` | - | count | setting | Maximum physical CBS low-level and collision work. |
+| `runtime.reservationCbs.maximumNodes` | uint64 | `4096` | - | count | setting | Maximum admitted CBS constraint-tree nodes in fixed mode; ignored in automatic mode. |
+| `runtime.reservationCbs.maximumExpansions` | uint64 | `1000000` | - | count | setting | Maximum physical CBS low-level and collision work in fixed mode; ignored in automatic mode. |
 | `runtime.reservationCbs.maximumBytes` | uint64 | `67108864` | - | bytes | setting | Maximum physical CBS admitted search payload. |
+| `runtime.reservationCbs.budgetMode` | int32 | `0` | 0 .. 1 | enum | setting | Physical CBS resource policy: fixed node/work counts (0), or automatic growth within preview time and admitted memory (1). |
+| `runtime.reservationCbs.maximumSeconds` | double | `1.0` | 0 .. - | seconds | setting | Automatic CBS preview duration after route preparation; requires finite positive seconds in automatic mode, ignored by fixed mode. Outer deadlines remain effective. |
 | `runtime.reservationRecovery.algorithm` | int32 | `0` | 0 .. 1 | enum | setting | Physical reservation admission strategy: priorities or CBS. |
 | `motion.movingFormation.executionMode` | int32 | `1` | 0 .. 1 | enum | setting | Physical execution family: rest at guide knots (0) or continuous trajectories (1). |
 | `motion.movingFormation.maximumRetimingPasses` | uint64 | `8` | 1 .. 1024 | count | setting | Bounded shared retiming attempts for a synchronized continuous formation. |

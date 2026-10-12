@@ -87,6 +87,25 @@ void catalog(bool reverse, std::size_t pairs) {
     for (std::size_t pair = 0; pair < pairs; ++pair)
         require(preview.selectedRoutes[pair * 2] == 1 && preview.selectedRoutes[pair * 2 + 1] == 0,
                 "only the available physical bypass resolves each head-on conflict");
+    if (pairs <= 8) {
+        auto automatic = limits;
+        automatic.budget(NavigationReservationCbsBudgetMode::timeAndMemory)
+            .nodes(0)
+            .expansions(0)
+            .seconds(5);
+        const auto dynamic = previewCbsReservationCatalog(*table, agents, recovery, automatic);
+        require(dynamic.recovery.status == PathStatus::success
+                    && dynamic.selectedRoutes == preview.selectedRoutes
+                    && dynamic.metrics.totalArrivalSeconds == preview.metrics.totalArrivalSeconds
+                    && dynamic.metrics.peakAdmittedBytes <= automatic.maximumBytes
+                    && ledger->used() == 0 && table->info().agents == 0,
+                "automatic budget preserves catalog optimum, ownership and memory");
+        automatic.bytes(1);
+        require(previewCbsReservationCatalog(*table, agents, recovery, automatic).recovery.status
+                        == PathStatus::budgetExceeded
+                    && ledger->used() == 0,
+                "automatic still refuses admitted-memory exhaustion");
+    }
     const auto published = publishCbsReservationCatalog(*table, agents, recovery, limits);
     require(published.recovery.status == PathStatus::success
                 && published.selectedRoutes == preview.selectedRoutes

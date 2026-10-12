@@ -1,6 +1,6 @@
 # RGN Java SDK
 
-The Java package is a typed Java 25+ facade requiring native ABI 1.122. It uses the
+The Java package is a typed Java 25+ facade requiring native ABI 1.125. It uses the
 standard Foreign Function and Memory API and negotiates the versioned native
 dispatch table through `rgn_native_get_api`; it has no JNI glue and exposes no
 native pointer.
@@ -10,6 +10,12 @@ is configured with `MovementControllerConfig.defaults().predictionSteps(32)`;
 zero disables it. Pass that policy to the agent setup's `movement(...)` chain.
 
 See [congestion and temporal reservations](../../docs/navigation_coordination.md) for native cost policies, departure scheduling and the per-agent execution gate with fluent configurations.
+
+Physical CBS supports fixed quotas and automatic growth within user time/memory
+limits: `ReservationCbsConfig.configure(c -> c.budget(ReservationCbsBudgetMode.TIME_AND_MEMORY).seconds(2).bytes(64L << 20))`.
+The preview duration starts after route preparation and is checked cooperatively;
+outer execution controls still cover preparation. Node/work counts are ignored
+in automatic mode. The default and older constructors preserve fixed quotas.
 
 Use [collective traffic arbitration](../../docs/traffic_routing.md) to compare and
 atomically replace reserved routes with fluent traffic and scheduling limits.

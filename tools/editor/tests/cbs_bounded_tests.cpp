@@ -60,6 +60,8 @@ Document scene(const std::filesystem::path& input,
 }
 void execute(Document document, const std::filesystem::path& folder) {
     const auto algorithm = document.reservationRecovery.cbsSettings.searchAlgorithm;
+    const auto budgetMode = document.reservationRecovery.cbsSettings.budgetMode;
+    const auto maximumSeconds = document.reservationRecovery.cbsSettings.maximumSeconds;
     std::filesystem::create_directories(folder);
     const auto input = folder / "scene.json";
     saveDocument(document, input);
@@ -68,6 +70,9 @@ void execute(Document document, const std::filesystem::path& folder) {
     require(snapshot.reservationRecovery.cbsSettings.searchAlgorithm == algorithm
                 && snapshot.reservationRecovery.cbsSettings.maximumObjectiveFactor == 1.25,
             "bounded family/factor persist and reach worker snapshot");
+    require(snapshot.reservationRecovery.cbsSettings.budgetMode == budgetMode
+                && snapshot.reservationRecovery.cbsSettings.maximumSeconds == maximumSeconds,
+            "CBS budget mode/duration persist and reach worker snapshot");
     Runner runner;
     require(runner.rebuild(document) && !runner.report().failed(), "bounded Studio build");
     std::size_t frames{};
@@ -82,6 +87,10 @@ void execute(Document document, const std::filesystem::path& folder) {
                     == reservationCbsSearchCapabilities(algorithm)->key
                 && data.at("reservations").at("cbs").at("maximum_objective_factor") == 1.25,
             "report states actual bounded search configuration");
+    require(data.at("reservations").at("cbs").at("budget_mode")
+                    == reservationCbsBudgetCapabilities(budgetMode)->key
+                && data.at("reservations").at("cbs").at("maximum_seconds") == maximumSeconds,
+            "report states actual CBS budget policy and duration");
     document.reservationRecovery.cbsSettings.bytes(1);
     ++document.revision;
     Runner refused;
@@ -95,6 +104,8 @@ void compatibility(const std::filesystem::path& input, const std::filesystem::pa
     auto& cbs = json["reservations"]["cbs"];
     cbs.erase("search_algorithm");
     cbs.erase("maximum_objective_factor");
+    cbs.erase("budget_mode");
+    cbs.erase("maximum_seconds");
     const auto legacy = output / "legacy.json";
     {
         std::ofstream file(legacy);
@@ -105,6 +116,9 @@ void compatibility(const std::filesystem::path& input, const std::filesystem::pa
                     == NavigationReservationCbsSearchAlgorithm::exact
                 && loaded.reservationRecovery.cbsSettings.maximumObjectiveFactor == 1.,
             "legacy scene preserves exact defaults");
+    require(loaded.reservationRecovery.cbsSettings.budgetMode
+                == NavigationReservationCbsBudgetMode::fixed,
+            "legacy scene preserves fixed resource policy");
     cbs["search_algorithm"] = "estimated_arrival"; // Retired persisted identity.
     cbs["maximum_objective_factor"] = 1.25;
     const auto retired = output / "retired.json";
@@ -150,6 +164,19 @@ int main(int argc, char** argv) {
                         output
                             / (std::string(flight ? "volume" : "ground")
                                + (reverse ? "-return" : "-out")));
+        for (bool flight : {false, true})
+            for (bool reverse : {false, true}) {
+                auto automatic = scene(argv[1], flight, reverse, algorithm);
+                automatic.reservationRecovery.cbsSettings
+                    .budget(NavigationReservationCbsBudgetMode::timeAndMemory)
+                    .nodes(0)
+                    .expansions(0)
+                    .seconds(5);
+                execute(std::move(automatic),
+                        output
+                            / (std::string(flight ? "volume" : "ground")
+                               + (reverse ? "-return-automatic" : "-out-automatic")));
+            }
         return 0;
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';

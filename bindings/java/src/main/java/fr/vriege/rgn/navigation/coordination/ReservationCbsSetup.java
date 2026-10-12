@@ -14,6 +14,23 @@ public final class ReservationCbsSetup {
     private ReservationCbsSearchAlgorithm searchAlgorithm =
             ReservationCbsSearchAlgorithm.fromNative(NavigationDefaults.Runtime.ReservationCbs.SEARCH_ALGORITHM);
     private double maximumObjectiveFactor = NavigationDefaults.Runtime.ReservationCbs.MAXIMUM_OBJECTIVE_FACTOR;
+    private ReservationCbsBudgetMode budgetMode =
+            ReservationCbsBudgetMode.fromNative(NavigationDefaults.Runtime.ReservationCbs.BUDGET_MODE);
+    private double maximumSeconds = NavigationDefaults.Runtime.ReservationCbs.MAXIMUM_SECONDS;
+    /** Choose fixed counts or automatic time/memory admission.
+     * @param value native resource policy
+     * @return this setup */
+    public ReservationCbsSetup budget(ReservationCbsBudgetMode value) {
+        budgetMode = value;
+        return this;
+    }
+    /** Bound automatic preview duration after route preparation.
+     * @param value finite positive seconds in automatic mode
+     * @return this setup */
+    public ReservationCbsSetup seconds(double value) {
+        maximumSeconds = value;
+        return this;
+    }
     /** Selects the native search family.
      * @param value explicit family
      * @return this setup */
@@ -37,15 +54,15 @@ public final class ReservationCbsSetup {
     }
     /** Creates the native default limits. */
     public ReservationCbsSetup() {}
-    /** Bounds high-level nodes.
-     * @param value positive limit
+    /** Bounds high-level nodes in fixed mode; automatic mode ignores this count.
+     * @param value positive fixed limit, or nonnegative ignored automatic count
      * @return this setup */
     public ReservationCbsSetup nodes(long value) {
         maximumNodes = value;
         return this;
     }
-    /** Bounds trajectory comparisons and low-level work.
-     * @param value positive limit
+    /** Bounds trajectory comparisons and low-level work in fixed mode.
+     * @param value positive fixed limit, or nonnegative ignored automatic count
      * @return this setup */
     public ReservationCbsSetup expansions(long value) {
         maximumExpansions = value;
@@ -75,6 +92,8 @@ public final class ReservationCbsSetup {
                 memoryBudget,
                 execution,
                 searchAlgorithm,
-                maximumObjectiveFactor);
+                maximumObjectiveFactor,
+                budgetMode,
+                maximumSeconds);
     }
 }

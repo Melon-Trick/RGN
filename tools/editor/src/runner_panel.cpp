@@ -9,8 +9,8 @@
 
 #include <rgn_editor/application.h>
 #include <rgn_editor/file_dialog.h>
-#include <rgn_editor/reporting/run_report.h>
 #include <rgn_editor/panels/reservation_cbs_controls.h>
+#include <rgn_editor/reporting/run_report.h>
 
 namespace rgn_editor {
 namespace {
@@ -162,6 +162,7 @@ void drawRunnerControls(Application& app) {
                         catalog.catalog.metrics.totalArrivalSeconds);
         }
         changed |= drawReservationCbsSearchControls(document.reservationRecovery.cbsSettings);
+        changed |= drawReservationCbsBudgetControls(document.reservationRecovery.cbsSettings);
         if (ImGui::Button("Reprendre / recaler"))
             app.runner.requestReservationRecovery();
         ImGui::SameLine();
@@ -189,8 +190,6 @@ void drawRunnerControls(Application& app) {
             {"Ordres de priorite max", &document.reservationRecovery.maximumPriorityOrders},
             {"Agents reserves max", &document.reservationRecovery.maximumAgents},
             {"Points reserves max", &document.reservationRecovery.maximumPoints},
-            {"Noeuds CBS max", &document.reservationRecovery.cbsSettings.maximumNodes},
-            {"Comparaisons CBS max", &document.reservationRecovery.cbsSettings.maximumExpansions},
             {"Memoire CBS max (octets)", &document.reservationRecovery.cbsSettings.maximumBytes}};
         for (const auto& limit : limits) {
             auto value = static_cast<std::uint64_t>(*limit.value);

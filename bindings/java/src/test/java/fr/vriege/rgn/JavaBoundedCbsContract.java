@@ -22,6 +22,7 @@ final class JavaBoundedCbsContract {
     }
 
     static void verifyTransport() {
+        JavaCbsBudgetContract.transport();
         var defaults = ReservationCbsConfig.defaults();
         var config = new ReservationCbsConfig(
                 defaults.maximumNodes(),
@@ -96,6 +97,7 @@ final class JavaBoundedCbsContract {
     }
 
     static void verify(Reservations table, List<PreparedReservationCatalog> catalogs, ReservationRecoveryConfig exact) {
+        JavaCbsBudgetContract.behavior(table, catalogs, exact);
         for (int retired : new int[] {2, -1, Integer.MAX_VALUE}) {
             boolean rejected = false;
             try {
