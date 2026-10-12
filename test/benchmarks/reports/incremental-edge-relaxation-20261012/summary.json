@@ -1,0 +1,3452 @@
+{
+  "reference": {
+    "head": "a7ae4b168bb74260563f4836efb45a5bdd66fe1b",
+    "sources": {
+      "reference": "1cc3f417189a73953c522e79bd036d360a111a0b908c820616bbc061a41d10c4",
+      "candidate": "02145382600891cff1faefa8fd756cf91829c9e77e3e1a1b174328dd3ae0464e"
+    },
+    "binaries": {
+      "native/librgn_native.a": "48c5f465f7f4de02eec10700ea48de7a6dd5e7eb411bf09cc25010f109021d0d",
+      "tools/editor/rgn.editor-report.exe": "d5e2c322d56fbcfa810ef17cfe61e843ab36d332b5101949d7c91c7fb15cc8cf"
+    },
+    "status": "private trial; no production changes or qualification",
+    "candidate_review": "Reachability tie guarded before trial compilation; delivered source differs only by an additional precondition comment"
+  },
+  "kernels": [
+    {
+      "role": "reference",
+      "command": [
+        "C:\\Program Files\\JetBrains\\CLion 2025.3\\bin\\mingw\\bin\\g++.exe",
+        "-std=c++20",
+        "-O3",
+        "-DNDEBUG",
+        "-static",
+        "-Wall",
+        "-Wextra",
+        "-Wpedantic",
+        "-Wconversion",
+        "-Wshadow",
+        "-Werror",
+        "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\native\\include",
+        "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\native\\internal",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\incremental-edge-relaxation-20261012\\trial.cpp",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\incremental-edge-relaxation-20261012\\reference-observed.cpp",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\incremental-edge-relaxation-20261012\\reference\\native\\librgn_native.a",
+        "-o",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\incremental-edge-relaxation-20261012\\reference-trial.exe"
+      ],
+      "exit": 1,
+      "metrics": {
+        "dense_edges": "16256",
+        "dense_edge_probes": "2064512",
+        "queries": "82944",
+        "functional_hash": "13011342099778466373"
+      },
+      "source_sha256": "6697590b870c56fdd72c5a04951c047f1d54aeb94ec3da8696e1c346b1847aa4"
+    },
+    {
+      "role": "candidate",
+      "command": [
+        "C:\\Program Files\\JetBrains\\CLion 2025.3\\bin\\mingw\\bin\\g++.exe",
+        "-std=c++20",
+        "-O3",
+        "-DNDEBUG",
+        "-static",
+        "-Wall",
+        "-Wextra",
+        "-Wpedantic",
+        "-Wconversion",
+        "-Wshadow",
+        "-Werror",
+        "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\native\\include",
+        "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\native\\internal",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\incremental-edge-relaxation-20261012\\trial.cpp",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\incremental-edge-relaxation-20261012\\candidate-observed.cpp",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\incremental-edge-relaxation-20261012\\reference\\native\\librgn_native.a",
+        "-o",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\incremental-edge-relaxation-20261012\\candidate-trial.exe"
+      ],
+      "exit": 0,
+      "metrics": {
+        "dense_edges": "16256",
+        "dense_edge_probes": "32385",
+        "queries": "82944",
+        "functional_hash": "13011342099778466373"
+      },
+      "source_sha256": "a8f182c129b81a98811d4c279b20ad682acf6b7aae273d111cff93318e831fd6"
+    },
+    {
+      "name": "gcc-release",
+      "role": "reference",
+      "command": [
+        "/usr/bin/g++",
+        "-std=c++20",
+        "-O3",
+        "-DNDEBUG",
+        "-Wall",
+        "-Wextra",
+        "-Wpedantic",
+        "-Wconversion",
+        "-Wshadow",
+        "-Werror",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/incremental-edge-relaxation-20261012/trial.cpp",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/incremental-edge-relaxation-20261012/reference-observed.cpp",
+        "/home/riege/rgn-volume-profile-20261012/build/native/librgn_native.a",
+        "-o",
+        "/tmp/rgn-edge-controls-uxma139b/gcc-release-reference"
+      ],
+      "exit": 1,
+      "metrics": {
+        "dense_edges": "16256",
+        "dense_edge_probes": "2064512",
+        "queries": "82944",
+        "functional_hash": "13011342099778466373"
+      }
+    },
+    {
+      "name": "gcc-release",
+      "role": "candidate",
+      "command": [
+        "/usr/bin/g++",
+        "-std=c++20",
+        "-O3",
+        "-DNDEBUG",
+        "-Wall",
+        "-Wextra",
+        "-Wpedantic",
+        "-Wconversion",
+        "-Wshadow",
+        "-Werror",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/incremental-edge-relaxation-20261012/trial.cpp",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/incremental-edge-relaxation-20261012/candidate-observed.cpp",
+        "/home/riege/rgn-volume-profile-20261012/build/native/librgn_native.a",
+        "-o",
+        "/tmp/rgn-edge-controls-uxma139b/gcc-release-candidate"
+      ],
+      "exit": 0,
+      "metrics": {
+        "dense_edges": "16256",
+        "dense_edge_probes": "32385",
+        "queries": "82944",
+        "functional_hash": "13011342099778466373"
+      }
+    },
+    {
+      "name": "clang-sanitized",
+      "role": "reference",
+      "command": [
+        "/usr/bin/clang++-22",
+        "-std=c++20",
+        "-O1",
+        "-g",
+        "-fsanitize=address,undefined",
+        "-fno-omit-frame-pointer",
+        "-Wall",
+        "-Wextra",
+        "-Wpedantic",
+        "-Wconversion",
+        "-Wshadow",
+        "-Werror",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/incremental-edge-relaxation-20261012/trial.cpp",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/incremental-edge-relaxation-20261012/reference-observed.cpp",
+        "/home/riege/rgn-volume-profile-20261012/build/native/librgn_native.a",
+        "-o",
+        "/tmp/rgn-edge-controls-uxma139b/clang-sanitized-reference"
+      ],
+      "exit": 1,
+      "metrics": {
+        "dense_edges": "16256",
+        "dense_edge_probes": "2064512",
+        "queries": "82944",
+        "functional_hash": "13011342099778466373"
+      }
+    },
+    {
+      "name": "clang-sanitized",
+      "role": "candidate",
+      "command": [
+        "/usr/bin/clang++-22",
+        "-std=c++20",
+        "-O1",
+        "-g",
+        "-fsanitize=address,undefined",
+        "-fno-omit-frame-pointer",
+        "-Wall",
+        "-Wextra",
+        "-Wpedantic",
+        "-Wconversion",
+        "-Wshadow",
+        "-Werror",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/incremental-edge-relaxation-20261012/trial.cpp",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/incremental-edge-relaxation-20261012/candidate-observed.cpp",
+        "/home/riege/rgn-volume-profile-20261012/build/native/librgn_native.a",
+        "-o",
+        "/tmp/rgn-edge-controls-uxma139b/clang-sanitized-candidate"
+      ],
+      "exit": 0,
+      "metrics": {
+        "dense_edges": "16256",
+        "dense_edge_probes": "32385",
+        "queries": "82944",
+        "functional_hash": "13011342099778466373"
+      }
+    }
+  ],
+  "micro": {
+    "dense-lpa": {
+      "warmups": [
+        {
+          "reference": {
+            "solve_ms": "20.5594",
+            "nodes": "128",
+            "edges": "16256",
+            "checksum": "13871086852309580800",
+            "expanded": "1024",
+            "retained_bytes": "537088",
+            "allocations": "8288",
+            "allocated_bytes": "5404032"
+          },
+          "candidate": {
+            "solve_ms": "4.2911",
+            "nodes": "128",
+            "edges": "16256",
+            "checksum": "13871086852309580800",
+            "expanded": "1024",
+            "retained_bytes": "537088",
+            "allocations": "8288",
+            "allocated_bytes": "5404032"
+          }
+        }
+      ],
+      "samples": {
+        "reference": [
+          {
+            "solve_ms": "20.5139",
+            "nodes": "128",
+            "edges": "16256",
+            "checksum": "13871086852309580800",
+            "expanded": "1024",
+            "retained_bytes": "537088",
+            "allocations": "8288",
+            "allocated_bytes": "5404032"
+          },
+          {
+            "solve_ms": "20.3636",
+            "nodes": "128",
+            "edges": "16256",
+            "checksum": "13871086852309580800",
+            "expanded": "1024",
+            "retained_bytes": "537088",
+            "allocations": "8288",
+            "allocated_bytes": "5404032"
+          },
+          {
+            "solve_ms": "20.518",
+            "nodes": "128",
+            "edges": "16256",
+            "checksum": "13871086852309580800",
+            "expanded": "1024",
+            "retained_bytes": "537088",
+            "allocations": "8288",
+            "allocated_bytes": "5404032"
+          },
+          {
+            "solve_ms": "20.2406",
+            "nodes": "128",
+            "edges": "16256",
+            "checksum": "13871086852309580800",
+            "expanded": "1024",
+            "retained_bytes": "537088",
+            "allocations": "8288",
+            "allocated_bytes": "5404032"
+          },
+          {
+            "solve_ms": "20.8127",
+            "nodes": "128",
+            "edges": "16256",
+            "checksum": "13871086852309580800",
+            "expanded": "1024",
+            "retained_bytes": "537088",
+            "allocations": "8288",
+            "allocated_bytes": "5404032"
+          },
+          {
+            "solve_ms": "22.4312",
+            "nodes": "128",
+            "edges": "16256",
+            "checksum": "13871086852309580800",
+            "expanded": "1024",
+            "retained_bytes": "537088",
+            "allocations": "8288",
+            "allocated_bytes": "5404032"
+          },
+          {
+            "solve_ms": "22.3087",
+            "nodes": "128",
+            "edges": "16256",
+            "checksum": "13871086852309580800",
+            "expanded": "1024",
+            "retained_bytes": "537088",
+            "allocations": "8288",
+            "allocated_bytes": "5404032"
+          },
+          {
+            "solve_ms": "20.9057",
+            "nodes": "128",
+            "edges": "16256",
+            "checksum": "13871086852309580800",
+            "expanded": "1024",
+            "retained_bytes": "537088",
+            "allocations": "8288",
+            "allocated_bytes": "5404032"
+          }
+        ],
+        "candidate": [
+          {
+            "solve_ms": "4.3326",
+            "nodes": "128",
+            "edges": "16256",
+            "checksum": "13871086852309580800",
+            "expanded": "1024",
+            "retained_bytes": "537088",
+            "allocations": "8288",
+            "allocated_bytes": "5404032"
+          },
+          {
+            "solve_ms": "4.3292",
+            "nodes": "128",
+            "edges": "16256",
+            "checksum": "13871086852309580800",
+            "expanded": "1024",
+            "retained_bytes": "537088",
+            "allocations": "8288",
+            "allocated_bytes": "5404032"
+          },
+          {
+            "solve_ms": "4.6513",
+            "nodes": "128",
+            "edges": "16256",
+            "checksum": "13871086852309580800",
+            "expanded": "1024",
+            "retained_bytes": "537088",
+            "allocations": "8288",
+            "allocated_bytes": "5404032"
+          },
+          {
+            "solve_ms": "4.3299",
+            "nodes": "128",
+            "edges": "16256",
+            "checksum": "13871086852309580800",
+            "expanded": "1024",
+            "retained_bytes": "537088",
+            "allocations": "8288",
+            "allocated_bytes": "5404032"
+          },
+          {
+            "solve_ms": "4.3858",
+            "nodes": "128",
+            "edges": "16256",
+            "checksum": "13871086852309580800",
+            "expanded": "1024",
+            "retained_bytes": "537088",
+            "allocations": "8288",
+            "allocated_bytes": "5404032"
+          },
+          {
+            "solve_ms": "4.4329",
+            "nodes": "128",
+            "edges": "16256",
+            "checksum": "13871086852309580800",
+            "expanded": "1024",
+            "retained_bytes": "537088",
+            "allocations": "8288",
+            "allocated_bytes": "5404032"
+          },
+          {
+            "solve_ms": "4.4201",
+            "nodes": "128",
+            "edges": "16256",
+            "checksum": "13871086852309580800",
+            "expanded": "1024",
+            "retained_bytes": "537088",
+            "allocations": "8288",
+            "allocated_bytes": "5404032"
+          },
+          {
+            "solve_ms": "4.4149",
+            "nodes": "128",
+            "edges": "16256",
+            "checksum": "13871086852309580800",
+            "expanded": "1024",
+            "retained_bytes": "537088",
+            "allocations": "8288",
+            "allocated_bytes": "5404032"
+          }
+        ],
+        "reference_control": [
+          {
+            "solve_ms": "20.3901",
+            "nodes": "128",
+            "edges": "16256",
+            "checksum": "13871086852309580800",
+            "expanded": "1024",
+            "retained_bytes": "537088",
+            "allocations": "8288",
+            "allocated_bytes": "5404032"
+          },
+          {
+            "solve_ms": "20.9798",
+            "nodes": "128",
+            "edges": "16256",
+            "checksum": "13871086852309580800",
+            "expanded": "1024",
+            "retained_bytes": "537088",
+            "allocations": "8288",
+            "allocated_bytes": "5404032"
+          },
+          {
+            "solve_ms": "20.5266",
+            "nodes": "128",
+            "edges": "16256",
+            "checksum": "13871086852309580800",
+            "expanded": "1024",
+            "retained_bytes": "537088",
+            "allocations": "8288",
+            "allocated_bytes": "5404032"
+          },
+          {
+            "solve_ms": "20.1969",
+            "nodes": "128",
+            "edges": "16256",
+            "checksum": "13871086852309580800",
+            "expanded": "1024",
+            "retained_bytes": "537088",
+            "allocations": "8288",
+            "allocated_bytes": "5404032"
+          },
+          {
+            "solve_ms": "20.6561",
+            "nodes": "128",
+            "edges": "16256",
+            "checksum": "13871086852309580800",
+            "expanded": "1024",
+            "retained_bytes": "537088",
+            "allocations": "8288",
+            "allocated_bytes": "5404032"
+          },
+          {
+            "solve_ms": "20.8445",
+            "nodes": "128",
+            "edges": "16256",
+            "checksum": "13871086852309580800",
+            "expanded": "1024",
+            "retained_bytes": "537088",
+            "allocations": "8288",
+            "allocated_bytes": "5404032"
+          },
+          {
+            "solve_ms": "21.4246",
+            "nodes": "128",
+            "edges": "16256",
+            "checksum": "13871086852309580800",
+            "expanded": "1024",
+            "retained_bytes": "537088",
+            "allocations": "8288",
+            "allocated_bytes": "5404032"
+          },
+          {
+            "solve_ms": "20.9484",
+            "nodes": "128",
+            "edges": "16256",
+            "checksum": "13871086852309580800",
+            "expanded": "1024",
+            "retained_bytes": "537088",
+            "allocations": "8288",
+            "allocated_bytes": "5404032"
+          }
+        ]
+      },
+      "elapsed_ms": {
+        "reference": [
+          29.19819999988249,
+          29.481999999916297,
+          29.91539999948145,
+          28.973999999834632,
+          30.468500000097265,
+          32.23439999965194,
+          32.4454000001424,
+          29.933399999208632
+        ],
+        "candidate": [
+          12.703800000053889,
+          13.394699999480508,
+          14.65490000009595,
+          12.887699999737379,
+          12.965500000063912,
+          12.587899999743968,
+          14.506499999697553,
+          13.41989999946236
+        ],
+        "reference_control": [
+          29.83710000080464,
+          29.03130000049714,
+          29.604500000459666,
+          29.96369999982562,
+          30.176299999766343,
+          30.821100000139268,
+          31.049000000166416,
+          31.82180000021617
+        ]
+      },
+      "checked_metrics": 7,
+      "timing": {
+        "passed": true,
+        "reference_median_ms": 29.92439999934504,
+        "candidate_median_ms": 13.18009999977221,
+        "maximum_allowed_median_ms": 34.92439999934504,
+        "maximum_median_regression_percent": 10,
+        "jitter_allowance_ms": 5,
+        "candidate_within_limit": true,
+        "distributions": {
+          "reference": {
+            "count": 8,
+            "min_ms": 28.973999999834632,
+            "median_ms": 29.92439999934504,
+            "max_ms": 32.4454000001424,
+            "median_absolute_deviation_ms": 0.6351500001073873
+          },
+          "candidate": {
+            "count": 8,
+            "min_ms": 12.587899999743968,
+            "median_ms": 13.18009999977221,
+            "max_ms": 14.65490000009595,
+            "median_absolute_deviation_ms": 0.3843499998765765
+          },
+          "reference_control": {
+            "count": 8,
+            "min_ms": 29.03130000049714,
+            "median_ms": 30.069999999795982,
+            "max_ms": 31.82180000021617,
+            "median_absolute_deviation_ms": 0.6082999998398009
+          }
+        },
+        "reference_control": {
+          "passed": true,
+          "forward": {
+            "passed": true,
+            "reference_median_ms": 29.92439999934504,
+            "candidate_median_ms": 30.069999999795982,
+            "maximum_allowed_median_ms": 34.92439999934504,
+            "maximum_median_regression_percent": 10,
+            "jitter_allowance_ms": 5
+          },
+          "reverse": {
+            "passed": true,
+            "reference_median_ms": 30.069999999795982,
+            "candidate_median_ms": 29.92439999934504,
+            "maximum_allowed_median_ms": 35.06999999979598,
+            "maximum_median_regression_percent": 10,
+            "jitter_allowance_ms": 5
+          }
+        },
+        "verdict": "passed"
+      },
+      "internal_timing": {
+        "passed": true,
+        "reference_median_ms": 20.66535,
+        "candidate_median_ms": 4.4003499999999995,
+        "maximum_allowed_median_ms": 25.66535,
+        "maximum_median_regression_percent": 10,
+        "jitter_allowance_ms": 5,
+        "candidate_within_limit": true,
+        "distributions": {
+          "reference": {
+            "count": 8,
+            "min_ms": 20.2406,
+            "median_ms": 20.66535,
+            "max_ms": 22.4312,
+            "median_absolute_deviation_ms": 0.2710499999999989
+          },
+          "candidate": {
+            "count": 8,
+            "min_ms": 4.3292,
+            "median_ms": 4.4003499999999995,
+            "max_ms": 4.6513,
+            "median_absolute_deviation_ms": 0.05014999999999992
+          },
+          "reference_control": {
+            "count": 8,
+            "min_ms": 20.1969,
+            "median_ms": 20.7503,
+            "max_ms": 21.4246,
+            "median_absolute_deviation_ms": 0.22660000000000124
+          }
+        },
+        "reference_control": {
+          "passed": true,
+          "forward": {
+            "passed": true,
+            "reference_median_ms": 20.66535,
+            "candidate_median_ms": 20.7503,
+            "maximum_allowed_median_ms": 25.66535,
+            "maximum_median_regression_percent": 10,
+            "jitter_allowance_ms": 5
+          },
+          "reverse": {
+            "passed": true,
+            "reference_median_ms": 20.7503,
+            "candidate_median_ms": 20.66535,
+            "maximum_allowed_median_ms": 25.7503,
+            "maximum_median_regression_percent": 10,
+            "jitter_allowance_ms": 5
+          }
+        },
+        "verdict": "passed",
+        "metric": "solve_ms",
+        "ceiling_ms": null,
+        "ceiling_violations": []
+      }
+    },
+    "dense-dstar": {
+      "warmups": [
+        {
+          "reference": {
+            "solve_ms": "20.5444",
+            "nodes": "128",
+            "edges": "16256",
+            "checksum": "13871086852309580800",
+            "expanded": "1024",
+            "retained_bytes": "537088",
+            "allocations": "8288",
+            "allocated_bytes": "5404032"
+          },
+          "candidate": {
+            "solve_ms": "4.335",
+            "nodes": "128",
+            "edges": "16256",
+            "checksum": "13871086852309580800",
+            "expanded": "1024",
+            "retained_bytes": "537088",
+            "allocations": "8288",
+            "allocated_bytes": "5404032"
+          }
+        }
+      ],
+      "samples": {
+        "reference": [
+          {
+            "solve_ms": "22.6431",
+            "nodes": "128",
+            "edges": "16256",
+            "checksum": "13871086852309580800",
+            "expanded": "1024",
+            "retained_bytes": "537088",
+            "allocations": "8288",
+            "allocated_bytes": "5404032"
+          },
+          {
+            "solve_ms": "20.7853",
+            "nodes": "128",
+            "edges": "16256",
+            "checksum": "13871086852309580800",
+            "expanded": "1024",
+            "retained_bytes": "537088",
+            "allocations": "8288",
+            "allocated_bytes": "5404032"
+          },
+          {
+            "solve_ms": "20.8318",
+            "nodes": "128",
+            "edges": "16256",
+            "checksum": "13871086852309580800",
+            "expanded": "1024",
+            "retained_bytes": "537088",
+            "allocations": "8288",
+            "allocated_bytes": "5404032"
+          },
+          {
+            "solve_ms": "20.8183",
+            "nodes": "128",
+            "edges": "16256",
+            "checksum": "13871086852309580800",
+            "expanded": "1024",
+            "retained_bytes": "537088",
+            "allocations": "8288",
+            "allocated_bytes": "5404032"
+          },
+          {
+            "solve_ms": "20.6791",
+            "nodes": "128",
+            "edges": "16256",
+            "checksum": "13871086852309580800",
+            "expanded": "1024",
+            "retained_bytes": "537088",
+            "allocations": "8288",
+            "allocated_bytes": "5404032"
+          },
+          {
+            "solve_ms": "20.1985",
+            "nodes": "128",
+            "edges": "16256",
+            "checksum": "13871086852309580800",
+            "expanded": "1024",
+            "retained_bytes": "537088",
+            "allocations": "8288",
+            "allocated_bytes": "5404032"
+          },
+          {
+            "solve_ms": "20.3879",
+            "nodes": "128",
+            "edges": "16256",
+            "checksum": "13871086852309580800",
+            "expanded": "1024",
+            "retained_bytes": "537088",
+            "allocations": "8288",
+            "allocated_bytes": "5404032"
+          },
+          {
+            "solve_ms": "21.4123",
+            "nodes": "128",
+            "edges": "16256",
+            "checksum": "13871086852309580800",
+            "expanded": "1024",
+            "retained_bytes": "537088",
+            "allocations": "8288",
+            "allocated_bytes": "5404032"
+          }
+        ],
+        "candidate": [
+          {
+            "solve_ms": "4.6863",
+            "nodes": "128",
+            "edges": "16256",
+            "checksum": "13871086852309580800",
+            "expanded": "1024",
+            "retained_bytes": "537088",
+            "allocations": "8288",
+            "allocated_bytes": "5404032"
+          },
+          {
+            "solve_ms": "4.4097",
+            "nodes": "128",
+            "edges": "16256",
+            "checksum": "13871086852309580800",
+            "expanded": "1024",
+            "retained_bytes": "537088",
+            "allocations": "8288",
+            "allocated_bytes": "5404032"
+          },
+          {
+            "solve_ms": "4.4592",
+            "nodes": "128",
+            "edges": "16256",
+            "checksum": "13871086852309580800",
+            "expanded": "1024",
+            "retained_bytes": "537088",
+            "allocations": "8288",
+            "allocated_bytes": "5404032"
+          },
+          {
+            "solve_ms": "4.4623",
+            "nodes": "128",
+            "edges": "16256",
+            "checksum": "13871086852309580800",
+            "expanded": "1024",
+            "retained_bytes": "537088",
+            "allocations": "8288",
+            "allocated_bytes": "5404032"
+          },
+          {
+            "solve_ms": "4.3324",
+            "nodes": "128",
+            "edges": "16256",
+            "checksum": "13871086852309580800",
+            "expanded": "1024",
+            "retained_bytes": "537088",
+            "allocations": "8288",
+            "allocated_bytes": "5404032"
+          },
+          {
+            "solve_ms": "4.3269",
+            "nodes": "128",
+            "edges": "16256",
+            "checksum": "13871086852309580800",
+            "expanded": "1024",
+            "retained_bytes": "537088",
+            "allocations": "8288",
+            "allocated_bytes": "5404032"
+          },
+          {
+            "solve_ms": "4.3476",
+            "nodes": "128",
+            "edges": "16256",
+            "checksum": "13871086852309580800",
+            "expanded": "1024",
+            "retained_bytes": "537088",
+            "allocations": "8288",
+            "allocated_bytes": "5404032"
+          },
+          {
+            "solve_ms": "4.712",
+            "nodes": "128",
+            "edges": "16256",
+            "checksum": "13871086852309580800",
+            "expanded": "1024",
+            "retained_bytes": "537088",
+            "allocations": "8288",
+            "allocated_bytes": "5404032"
+          }
+        ],
+        "reference_control": [
+          {
+            "solve_ms": "20.9539",
+            "nodes": "128",
+            "edges": "16256",
+            "checksum": "13871086852309580800",
+            "expanded": "1024",
+            "retained_bytes": "537088",
+            "allocations": "8288",
+            "allocated_bytes": "5404032"
+          },
+          {
+            "solve_ms": "23.5468",
+            "nodes": "128",
+            "edges": "16256",
+            "checksum": "13871086852309580800",
+            "expanded": "1024",
+            "retained_bytes": "537088",
+            "allocations": "8288",
+            "allocated_bytes": "5404032"
+          },
+          {
+            "solve_ms": "20.4222",
+            "nodes": "128",
+            "edges": "16256",
+            "checksum": "13871086852309580800",
+            "expanded": "1024",
+            "retained_bytes": "537088",
+            "allocations": "8288",
+            "allocated_bytes": "5404032"
+          },
+          {
+            "solve_ms": "20.4256",
+            "nodes": "128",
+            "edges": "16256",
+            "checksum": "13871086852309580800",
+            "expanded": "1024",
+            "retained_bytes": "537088",
+            "allocations": "8288",
+            "allocated_bytes": "5404032"
+          },
+          {
+            "solve_ms": "20.3376",
+            "nodes": "128",
+            "edges": "16256",
+            "checksum": "13871086852309580800",
+            "expanded": "1024",
+            "retained_bytes": "537088",
+            "allocations": "8288",
+            "allocated_bytes": "5404032"
+          },
+          {
+            "solve_ms": "22.101",
+            "nodes": "128",
+            "edges": "16256",
+            "checksum": "13871086852309580800",
+            "expanded": "1024",
+            "retained_bytes": "537088",
+            "allocations": "8288",
+            "allocated_bytes": "5404032"
+          },
+          {
+            "solve_ms": "20.5335",
+            "nodes": "128",
+            "edges": "16256",
+            "checksum": "13871086852309580800",
+            "expanded": "1024",
+            "retained_bytes": "537088",
+            "allocations": "8288",
+            "allocated_bytes": "5404032"
+          },
+          {
+            "solve_ms": "20.9166",
+            "nodes": "128",
+            "edges": "16256",
+            "checksum": "13871086852309580800",
+            "expanded": "1024",
+            "retained_bytes": "537088",
+            "allocations": "8288",
+            "allocated_bytes": "5404032"
+          }
+        ]
+      },
+      "elapsed_ms": {
+        "reference": [
+          33.59100000034232,
+          30.488499999592023,
+          30.809599999884085,
+          29.88420000019687,
+          29.760699999314966,
+          29.15930000017397,
+          29.470299999957206,
+          31.90530000028957
+        ],
+        "candidate": [
+          14.816200000495883,
+          14.383599999746366,
+          13.199600000007194,
+          13.486699999702978,
+          12.619099999938044,
+          13.562699999965844,
+          13.690900000256079,
+          14.28239999950165
+        ],
+        "reference_control": [
+          30.569599999580532,
+          33.25349999977334,
+          30.87020000020857,
+          29.846899999938614,
+          29.11519999997836,
+          31.303400000069814,
+          29.387599999608938,
+          30.48820000003616
+        ]
+      },
+      "checked_metrics": 7,
+      "timing": {
+        "passed": true,
+        "reference_median_ms": 30.186349999894446,
+        "candidate_median_ms": 13.626800000110961,
+        "maximum_allowed_median_ms": 35.186349999894446,
+        "maximum_median_regression_percent": 10,
+        "jitter_allowance_ms": 5,
+        "candidate_within_limit": true,
+        "distributions": {
+          "reference": {
+            "count": 8,
+            "min_ms": 29.15930000017397,
+            "median_ms": 30.186349999894446,
+            "max_ms": 33.59100000034232,
+            "median_absolute_deviation_ms": 0.6696499999634398
+          },
+          "candidate": {
+            "count": 8,
+            "min_ms": 12.619099999938044,
+            "median_ms": 13.626800000110961,
+            "max_ms": 14.816200000495883,
+            "median_absolute_deviation_ms": 0.5413999997472274
+          },
+          "reference_control": {
+            "count": 8,
+            "min_ms": 29.11519999997836,
+            "median_ms": 30.528899999808345,
+            "max_ms": 33.25349999977334,
+            "median_absolute_deviation_ms": 0.7282500000656
+          }
+        },
+        "reference_control": {
+          "passed": true,
+          "forward": {
+            "passed": true,
+            "reference_median_ms": 30.186349999894446,
+            "candidate_median_ms": 30.528899999808345,
+            "maximum_allowed_median_ms": 35.186349999894446,
+            "maximum_median_regression_percent": 10,
+            "jitter_allowance_ms": 5
+          },
+          "reverse": {
+            "passed": true,
+            "reference_median_ms": 30.528899999808345,
+            "candidate_median_ms": 30.186349999894446,
+            "maximum_allowed_median_ms": 35.528899999808345,
+            "maximum_median_regression_percent": 10,
+            "jitter_allowance_ms": 5
+          }
+        },
+        "verdict": "passed"
+      },
+      "internal_timing": {
+        "passed": true,
+        "reference_median_ms": 20.8018,
+        "candidate_median_ms": 4.43445,
+        "maximum_allowed_median_ms": 25.8018,
+        "maximum_median_regression_percent": 10,
+        "jitter_allowance_ms": 5,
+        "candidate_within_limit": true,
+        "distributions": {
+          "reference": {
+            "count": 8,
+            "min_ms": 20.1985,
+            "median_ms": 20.8018,
+            "max_ms": 22.6431,
+            "median_absolute_deviation_ms": 0.26830000000000176
+          },
+          "candidate": {
+            "count": 8,
+            "min_ms": 4.3269,
+            "median_ms": 4.43445,
+            "max_ms": 4.712,
+            "median_absolute_deviation_ms": 0.09445000000000014
+          },
+          "reference_control": {
+            "count": 8,
+            "min_ms": 20.3376,
+            "median_ms": 20.72505,
+            "max_ms": 23.5468,
+            "median_absolute_deviation_ms": 0.3011499999999998
+          }
+        },
+        "reference_control": {
+          "passed": true,
+          "forward": {
+            "passed": true,
+            "reference_median_ms": 20.8018,
+            "candidate_median_ms": 20.72505,
+            "maximum_allowed_median_ms": 25.8018,
+            "maximum_median_regression_percent": 10,
+            "jitter_allowance_ms": 5
+          },
+          "reverse": {
+            "passed": true,
+            "reference_median_ms": 20.72505,
+            "candidate_median_ms": 20.8018,
+            "maximum_allowed_median_ms": 25.72505,
+            "maximum_median_regression_percent": 10,
+            "jitter_allowance_ms": 5
+          }
+        },
+        "verdict": "passed",
+        "metric": "solve_ms",
+        "ceiling_ms": null,
+        "ceiling_violations": []
+      }
+    },
+    "grid-lpa": {
+      "warmups": [
+        {
+          "reference": {
+            "solve_ms": "36.1036",
+            "nodes": "1728",
+            "edges": "37576",
+            "checksum": "915995028217671816",
+            "expanded": "13824",
+            "retained_bytes": "1535168",
+            "allocations": "81952",
+            "allocated_bytes": "16460672"
+          },
+          "candidate": {
+            "solve_ms": "17.4912",
+            "nodes": "1728",
+            "edges": "37576",
+            "checksum": "915995028217671816",
+            "expanded": "13824",
+            "retained_bytes": "1535168",
+            "allocations": "81952",
+            "allocated_bytes": "16460672"
+          }
+        }
+      ],
+      "samples": {
+        "reference": [
+          {
+            "solve_ms": "34.5043",
+            "nodes": "1728",
+            "edges": "37576",
+            "checksum": "915995028217671816",
+            "expanded": "13824",
+            "retained_bytes": "1535168",
+            "allocations": "81952",
+            "allocated_bytes": "16460672"
+          },
+          {
+            "solve_ms": "38.3582",
+            "nodes": "1728",
+            "edges": "37576",
+            "checksum": "915995028217671816",
+            "expanded": "13824",
+            "retained_bytes": "1535168",
+            "allocations": "81952",
+            "allocated_bytes": "16460672"
+          },
+          {
+            "solve_ms": "35.6986",
+            "nodes": "1728",
+            "edges": "37576",
+            "checksum": "915995028217671816",
+            "expanded": "13824",
+            "retained_bytes": "1535168",
+            "allocations": "81952",
+            "allocated_bytes": "16460672"
+          },
+          {
+            "solve_ms": "33.7806",
+            "nodes": "1728",
+            "edges": "37576",
+            "checksum": "915995028217671816",
+            "expanded": "13824",
+            "retained_bytes": "1535168",
+            "allocations": "81952",
+            "allocated_bytes": "16460672"
+          },
+          {
+            "solve_ms": "33.8079",
+            "nodes": "1728",
+            "edges": "37576",
+            "checksum": "915995028217671816",
+            "expanded": "13824",
+            "retained_bytes": "1535168",
+            "allocations": "81952",
+            "allocated_bytes": "16460672"
+          },
+          {
+            "solve_ms": "34.5845",
+            "nodes": "1728",
+            "edges": "37576",
+            "checksum": "915995028217671816",
+            "expanded": "13824",
+            "retained_bytes": "1535168",
+            "allocations": "81952",
+            "allocated_bytes": "16460672"
+          },
+          {
+            "solve_ms": "39.9694",
+            "nodes": "1728",
+            "edges": "37576",
+            "checksum": "915995028217671816",
+            "expanded": "13824",
+            "retained_bytes": "1535168",
+            "allocations": "81952",
+            "allocated_bytes": "16460672"
+          },
+          {
+            "solve_ms": "37.8868",
+            "nodes": "1728",
+            "edges": "37576",
+            "checksum": "915995028217671816",
+            "expanded": "13824",
+            "retained_bytes": "1535168",
+            "allocations": "81952",
+            "allocated_bytes": "16460672"
+          }
+        ],
+        "candidate": [
+          {
+            "solve_ms": "17.5778",
+            "nodes": "1728",
+            "edges": "37576",
+            "checksum": "915995028217671816",
+            "expanded": "13824",
+            "retained_bytes": "1535168",
+            "allocations": "81952",
+            "allocated_bytes": "16460672"
+          },
+          {
+            "solve_ms": "21.6401",
+            "nodes": "1728",
+            "edges": "37576",
+            "checksum": "915995028217671816",
+            "expanded": "13824",
+            "retained_bytes": "1535168",
+            "allocations": "81952",
+            "allocated_bytes": "16460672"
+          },
+          {
+            "solve_ms": "17.2357",
+            "nodes": "1728",
+            "edges": "37576",
+            "checksum": "915995028217671816",
+            "expanded": "13824",
+            "retained_bytes": "1535168",
+            "allocations": "81952",
+            "allocated_bytes": "16460672"
+          },
+          {
+            "solve_ms": "16.5243",
+            "nodes": "1728",
+            "edges": "37576",
+            "checksum": "915995028217671816",
+            "expanded": "13824",
+            "retained_bytes": "1535168",
+            "allocations": "81952",
+            "allocated_bytes": "16460672"
+          },
+          {
+            "solve_ms": "17.2422",
+            "nodes": "1728",
+            "edges": "37576",
+            "checksum": "915995028217671816",
+            "expanded": "13824",
+            "retained_bytes": "1535168",
+            "allocations": "81952",
+            "allocated_bytes": "16460672"
+          },
+          {
+            "solve_ms": "16.5251",
+            "nodes": "1728",
+            "edges": "37576",
+            "checksum": "915995028217671816",
+            "expanded": "13824",
+            "retained_bytes": "1535168",
+            "allocations": "81952",
+            "allocated_bytes": "16460672"
+          },
+          {
+            "solve_ms": "17.7659",
+            "nodes": "1728",
+            "edges": "37576",
+            "checksum": "915995028217671816",
+            "expanded": "13824",
+            "retained_bytes": "1535168",
+            "allocations": "81952",
+            "allocated_bytes": "16460672"
+          },
+          {
+            "solve_ms": "21.2564",
+            "nodes": "1728",
+            "edges": "37576",
+            "checksum": "915995028217671816",
+            "expanded": "13824",
+            "retained_bytes": "1535168",
+            "allocations": "81952",
+            "allocated_bytes": "16460672"
+          }
+        ],
+        "reference_control": [
+          {
+            "solve_ms": "34.2149",
+            "nodes": "1728",
+            "edges": "37576",
+            "checksum": "915995028217671816",
+            "expanded": "13824",
+            "retained_bytes": "1535168",
+            "allocations": "81952",
+            "allocated_bytes": "16460672"
+          },
+          {
+            "solve_ms": "34.2088",
+            "nodes": "1728",
+            "edges": "37576",
+            "checksum": "915995028217671816",
+            "expanded": "13824",
+            "retained_bytes": "1535168",
+            "allocations": "81952",
+            "allocated_bytes": "16460672"
+          },
+          {
+            "solve_ms": "37.9843",
+            "nodes": "1728",
+            "edges": "37576",
+            "checksum": "915995028217671816",
+            "expanded": "13824",
+            "retained_bytes": "1535168",
+            "allocations": "81952",
+            "allocated_bytes": "16460672"
+          },
+          {
+            "solve_ms": "33.8973",
+            "nodes": "1728",
+            "edges": "37576",
+            "checksum": "915995028217671816",
+            "expanded": "13824",
+            "retained_bytes": "1535168",
+            "allocations": "81952",
+            "allocated_bytes": "16460672"
+          },
+          {
+            "solve_ms": "34.9625",
+            "nodes": "1728",
+            "edges": "37576",
+            "checksum": "915995028217671816",
+            "expanded": "13824",
+            "retained_bytes": "1535168",
+            "allocations": "81952",
+            "allocated_bytes": "16460672"
+          },
+          {
+            "solve_ms": "35.2737",
+            "nodes": "1728",
+            "edges": "37576",
+            "checksum": "915995028217671816",
+            "expanded": "13824",
+            "retained_bytes": "1535168",
+            "allocations": "81952",
+            "allocated_bytes": "16460672"
+          },
+          {
+            "solve_ms": "36.3422",
+            "nodes": "1728",
+            "edges": "37576",
+            "checksum": "915995028217671816",
+            "expanded": "13824",
+            "retained_bytes": "1535168",
+            "allocations": "81952",
+            "allocated_bytes": "16460672"
+          },
+          {
+            "solve_ms": "34.868",
+            "nodes": "1728",
+            "edges": "37576",
+            "checksum": "915995028217671816",
+            "expanded": "13824",
+            "retained_bytes": "1535168",
+            "allocations": "81952",
+            "allocated_bytes": "16460672"
+          }
+        ]
+      },
+      "elapsed_ms": {
+        "reference": [
+          53.29170000004524,
+          58.23159999999916,
+          55.24449999938952,
+          51.781199999823,
+          52.31420000018261,
+          53.561400000035064,
+          58.36079999971844,
+          57.38350000046921
+        ],
+        "candidate": [
+          36.15570000056323,
+          40.07910000018455,
+          36.7140999996991,
+          33.84490000007645,
+          34.52029999971273,
+          34.89790000003268,
+          36.69250000075408,
+          41.76019999977143
+        ],
+        "reference_control": [
+          51.67579999942973,
+          52.68849999993108,
+          57.11129999963305,
+          52.192200000718,
+          52.777599999899394,
+          53.98239999976795,
+          55.63530000017636,
+          53.68429999998625
+        ]
+      },
+      "checked_metrics": 7,
+      "timing": {
+        "passed": true,
+        "reference_median_ms": 54.40294999971229,
+        "candidate_median_ms": 36.424100000658655,
+        "maximum_allowed_median_ms": 59.84324499968353,
+        "maximum_median_regression_percent": 10,
+        "jitter_allowance_ms": 5,
+        "candidate_within_limit": true,
+        "distributions": {
+          "reference": {
+            "count": 8,
+            "min_ms": 51.781199999823,
+            "median_ms": 54.40294999971229,
+            "max_ms": 58.36079999971844,
+            "median_absolute_deviation_ms": 2.3552499997094856
+          },
+          "candidate": {
+            "count": 8,
+            "min_ms": 33.84490000007645,
+            "median_ms": 36.424100000658655,
+            "max_ms": 41.76019999977143,
+            "median_absolute_deviation_ms": 1.715000000785949
+          },
+          "reference_control": {
+            "count": 8,
+            "min_ms": 51.67579999942973,
+            "median_ms": 53.23094999994282,
+            "max_ms": 57.11129999963305,
+            "median_absolute_deviation_ms": 0.8950999995249731
+          }
+        },
+        "reference_control": {
+          "passed": true,
+          "forward": {
+            "passed": true,
+            "reference_median_ms": 54.40294999971229,
+            "candidate_median_ms": 53.23094999994282,
+            "maximum_allowed_median_ms": 59.84324499968353,
+            "maximum_median_regression_percent": 10,
+            "jitter_allowance_ms": 5
+          },
+          "reverse": {
+            "passed": true,
+            "reference_median_ms": 53.23094999994282,
+            "candidate_median_ms": 54.40294999971229,
+            "maximum_allowed_median_ms": 58.55404499993711,
+            "maximum_median_regression_percent": 10,
+            "jitter_allowance_ms": 5
+          }
+        },
+        "verdict": "passed"
+      },
+      "internal_timing": {
+        "passed": true,
+        "reference_median_ms": 35.141549999999995,
+        "candidate_median_ms": 17.41,
+        "maximum_allowed_median_ms": 40.141549999999995,
+        "maximum_median_regression_percent": 10,
+        "jitter_allowance_ms": 5,
+        "candidate_within_limit": true,
+        "distributions": {
+          "reference": {
+            "count": 8,
+            "min_ms": 33.7806,
+            "median_ms": 35.141549999999995,
+            "max_ms": 39.9694,
+            "median_absolute_deviation_ms": 1.347299999999997
+          },
+          "candidate": {
+            "count": 8,
+            "min_ms": 16.5243,
+            "median_ms": 17.41,
+            "max_ms": 21.6401,
+            "median_absolute_deviation_ms": 0.6204000000000001
+          },
+          "reference_control": {
+            "count": 8,
+            "min_ms": 33.8973,
+            "median_ms": 34.91525,
+            "max_ms": 37.9843,
+            "median_absolute_deviation_ms": 0.703400000000002
+          }
+        },
+        "reference_control": {
+          "passed": true,
+          "forward": {
+            "passed": true,
+            "reference_median_ms": 35.141549999999995,
+            "candidate_median_ms": 34.91525,
+            "maximum_allowed_median_ms": 40.141549999999995,
+            "maximum_median_regression_percent": 10,
+            "jitter_allowance_ms": 5
+          },
+          "reverse": {
+            "passed": true,
+            "reference_median_ms": 34.91525,
+            "candidate_median_ms": 35.141549999999995,
+            "maximum_allowed_median_ms": 39.91525,
+            "maximum_median_regression_percent": 10,
+            "jitter_allowance_ms": 5
+          }
+        },
+        "verdict": "passed",
+        "metric": "solve_ms",
+        "ceiling_ms": null,
+        "ceiling_violations": []
+      }
+    },
+    "grid-dstar": {
+      "warmups": [
+        {
+          "reference": {
+            "solve_ms": "35.2341",
+            "nodes": "1728",
+            "edges": "37576",
+            "checksum": "915995028217671816",
+            "expanded": "13824",
+            "retained_bytes": "1535168",
+            "allocations": "81952",
+            "allocated_bytes": "16460672"
+          },
+          "candidate": {
+            "solve_ms": "17.2896",
+            "nodes": "1728",
+            "edges": "37576",
+            "checksum": "915995028217671816",
+            "expanded": "13824",
+            "retained_bytes": "1535168",
+            "allocations": "81952",
+            "allocated_bytes": "16460672"
+          }
+        }
+      ],
+      "samples": {
+        "reference": [
+          {
+            "solve_ms": "43.0418",
+            "nodes": "1728",
+            "edges": "37576",
+            "checksum": "915995028217671816",
+            "expanded": "13824",
+            "retained_bytes": "1535168",
+            "allocations": "81952",
+            "allocated_bytes": "16460672"
+          },
+          {
+            "solve_ms": "34.7336",
+            "nodes": "1728",
+            "edges": "37576",
+            "checksum": "915995028217671816",
+            "expanded": "13824",
+            "retained_bytes": "1535168",
+            "allocations": "81952",
+            "allocated_bytes": "16460672"
+          },
+          {
+            "solve_ms": "37.1936",
+            "nodes": "1728",
+            "edges": "37576",
+            "checksum": "915995028217671816",
+            "expanded": "13824",
+            "retained_bytes": "1535168",
+            "allocations": "81952",
+            "allocated_bytes": "16460672"
+          },
+          {
+            "solve_ms": "38.5207",
+            "nodes": "1728",
+            "edges": "37576",
+            "checksum": "915995028217671816",
+            "expanded": "13824",
+            "retained_bytes": "1535168",
+            "allocations": "81952",
+            "allocated_bytes": "16460672"
+          },
+          {
+            "solve_ms": "37.036",
+            "nodes": "1728",
+            "edges": "37576",
+            "checksum": "915995028217671816",
+            "expanded": "13824",
+            "retained_bytes": "1535168",
+            "allocations": "81952",
+            "allocated_bytes": "16460672"
+          },
+          {
+            "solve_ms": "41.3351",
+            "nodes": "1728",
+            "edges": "37576",
+            "checksum": "915995028217671816",
+            "expanded": "13824",
+            "retained_bytes": "1535168",
+            "allocations": "81952",
+            "allocated_bytes": "16460672"
+          },
+          {
+            "solve_ms": "36.4924",
+            "nodes": "1728",
+            "edges": "37576",
+            "checksum": "915995028217671816",
+            "expanded": "13824",
+            "retained_bytes": "1535168",
+            "allocations": "81952",
+            "allocated_bytes": "16460672"
+          },
+          {
+            "solve_ms": "36.2078",
+            "nodes": "1728",
+            "edges": "37576",
+            "checksum": "915995028217671816",
+            "expanded": "13824",
+            "retained_bytes": "1535168",
+            "allocations": "81952",
+            "allocated_bytes": "16460672"
+          }
+        ],
+        "candidate": [
+          {
+            "solve_ms": "19.1318",
+            "nodes": "1728",
+            "edges": "37576",
+            "checksum": "915995028217671816",
+            "expanded": "13824",
+            "retained_bytes": "1535168",
+            "allocations": "81952",
+            "allocated_bytes": "16460672"
+          },
+          {
+            "solve_ms": "17.8691",
+            "nodes": "1728",
+            "edges": "37576",
+            "checksum": "915995028217671816",
+            "expanded": "13824",
+            "retained_bytes": "1535168",
+            "allocations": "81952",
+            "allocated_bytes": "16460672"
+          },
+          {
+            "solve_ms": "18.2896",
+            "nodes": "1728",
+            "edges": "37576",
+            "checksum": "915995028217671816",
+            "expanded": "13824",
+            "retained_bytes": "1535168",
+            "allocations": "81952",
+            "allocated_bytes": "16460672"
+          },
+          {
+            "solve_ms": "18.4329",
+            "nodes": "1728",
+            "edges": "37576",
+            "checksum": "915995028217671816",
+            "expanded": "13824",
+            "retained_bytes": "1535168",
+            "allocations": "81952",
+            "allocated_bytes": "16460672"
+          },
+          {
+            "solve_ms": "17.3515",
+            "nodes": "1728",
+            "edges": "37576",
+            "checksum": "915995028217671816",
+            "expanded": "13824",
+            "retained_bytes": "1535168",
+            "allocations": "81952",
+            "allocated_bytes": "16460672"
+          },
+          {
+            "solve_ms": "17.3364",
+            "nodes": "1728",
+            "edges": "37576",
+            "checksum": "915995028217671816",
+            "expanded": "13824",
+            "retained_bytes": "1535168",
+            "allocations": "81952",
+            "allocated_bytes": "16460672"
+          },
+          {
+            "solve_ms": "22.173",
+            "nodes": "1728",
+            "edges": "37576",
+            "checksum": "915995028217671816",
+            "expanded": "13824",
+            "retained_bytes": "1535168",
+            "allocations": "81952",
+            "allocated_bytes": "16460672"
+          },
+          {
+            "solve_ms": "18.1172",
+            "nodes": "1728",
+            "edges": "37576",
+            "checksum": "915995028217671816",
+            "expanded": "13824",
+            "retained_bytes": "1535168",
+            "allocations": "81952",
+            "allocated_bytes": "16460672"
+          }
+        ],
+        "reference_control": [
+          {
+            "solve_ms": "41.7964",
+            "nodes": "1728",
+            "edges": "37576",
+            "checksum": "915995028217671816",
+            "expanded": "13824",
+            "retained_bytes": "1535168",
+            "allocations": "81952",
+            "allocated_bytes": "16460672"
+          },
+          {
+            "solve_ms": "37.1798",
+            "nodes": "1728",
+            "edges": "37576",
+            "checksum": "915995028217671816",
+            "expanded": "13824",
+            "retained_bytes": "1535168",
+            "allocations": "81952",
+            "allocated_bytes": "16460672"
+          },
+          {
+            "solve_ms": "39.7346",
+            "nodes": "1728",
+            "edges": "37576",
+            "checksum": "915995028217671816",
+            "expanded": "13824",
+            "retained_bytes": "1535168",
+            "allocations": "81952",
+            "allocated_bytes": "16460672"
+          },
+          {
+            "solve_ms": "36.7427",
+            "nodes": "1728",
+            "edges": "37576",
+            "checksum": "915995028217671816",
+            "expanded": "13824",
+            "retained_bytes": "1535168",
+            "allocations": "81952",
+            "allocated_bytes": "16460672"
+          },
+          {
+            "solve_ms": "34.8942",
+            "nodes": "1728",
+            "edges": "37576",
+            "checksum": "915995028217671816",
+            "expanded": "13824",
+            "retained_bytes": "1535168",
+            "allocations": "81952",
+            "allocated_bytes": "16460672"
+          },
+          {
+            "solve_ms": "33.5447",
+            "nodes": "1728",
+            "edges": "37576",
+            "checksum": "915995028217671816",
+            "expanded": "13824",
+            "retained_bytes": "1535168",
+            "allocations": "81952",
+            "allocated_bytes": "16460672"
+          },
+          {
+            "solve_ms": "37.4435",
+            "nodes": "1728",
+            "edges": "37576",
+            "checksum": "915995028217671816",
+            "expanded": "13824",
+            "retained_bytes": "1535168",
+            "allocations": "81952",
+            "allocated_bytes": "16460672"
+          },
+          {
+            "solve_ms": "35.5385",
+            "nodes": "1728",
+            "edges": "37576",
+            "checksum": "915995028217671816",
+            "expanded": "13824",
+            "retained_bytes": "1535168",
+            "allocations": "81952",
+            "allocated_bytes": "16460672"
+          }
+        ]
+      },
+      "elapsed_ms": {
+        "reference": [
+          63.44540000009147,
+          53.251699999236735,
+          57.093600000371225,
+          59.20920000062324,
+          56.13569999968604,
+          60.63040000026376,
+          56.375000000116415,
+          55.90840000058961
+        ],
+        "candidate": [
+          37.93940000014118,
+          37.239400000544265,
+          36.89010000016424,
+          38.301599999613245,
+          35.28600000026927,
+          36.202399999638146,
+          41.00190000008297,
+          36.52130000045872
+        ],
+        "reference_control": [
+          60.12850000024628,
+          55.69930000001477,
+          59.43569999999454,
+          56.70670000017708,
+          54.52489999970567,
+          52.33440000029077,
+          57.54590000015014,
+          54.157600000507955
+        ]
+      },
+      "checked_metrics": 7,
+      "timing": {
+        "passed": true,
+        "reference_median_ms": 56.73430000024382,
+        "candidate_median_ms": 37.06475000035425,
+        "maximum_allowed_median_ms": 62.40773000026821,
+        "maximum_median_regression_percent": 10,
+        "jitter_allowance_ms": 5,
+        "candidate_within_limit": true,
+        "distributions": {
+          "reference": {
+            "count": 8,
+            "min_ms": 53.251699999236735,
+            "median_ms": 56.73430000024382,
+            "max_ms": 63.44540000009147,
+            "median_absolute_deviation_ms": 1.6504000000168162
+          },
+          "candidate": {
+            "count": 8,
+            "min_ms": 35.28600000026927,
+            "median_ms": 37.06475000035425,
+            "max_ms": 41.00190000008297,
+            "median_absolute_deviation_ms": 0.8685000002515153
+          },
+          "reference_control": {
+            "count": 8,
+            "min_ms": 52.33440000029077,
+            "median_ms": 56.203000000095926,
+            "max_ms": 60.12850000024628,
+            "median_absolute_deviation_ms": 1.8617499999891152
+          }
+        },
+        "reference_control": {
+          "passed": true,
+          "forward": {
+            "passed": true,
+            "reference_median_ms": 56.73430000024382,
+            "candidate_median_ms": 56.203000000095926,
+            "maximum_allowed_median_ms": 62.40773000026821,
+            "maximum_median_regression_percent": 10,
+            "jitter_allowance_ms": 5
+          },
+          "reverse": {
+            "passed": true,
+            "reference_median_ms": 56.203000000095926,
+            "candidate_median_ms": 56.73430000024382,
+            "maximum_allowed_median_ms": 61.823300000105526,
+            "maximum_median_regression_percent": 10,
+            "jitter_allowance_ms": 5
+          }
+        },
+        "verdict": "passed"
+      },
+      "internal_timing": {
+        "passed": true,
+        "reference_median_ms": 37.1148,
+        "candidate_median_ms": 18.203400000000002,
+        "maximum_allowed_median_ms": 42.1148,
+        "maximum_median_regression_percent": 10,
+        "jitter_allowance_ms": 5,
+        "candidate_within_limit": true,
+        "distributions": {
+          "reference": {
+            "count": 8,
+            "min_ms": 34.7336,
+            "median_ms": 37.1148,
+            "max_ms": 43.0418,
+            "median_absolute_deviation_ms": 1.1564499999999995
+          },
+          "candidate": {
+            "count": 8,
+            "min_ms": 17.3364,
+            "median_ms": 18.203400000000002,
+            "max_ms": 22.173,
+            "median_absolute_deviation_ms": 0.5931000000000015
+          },
+          "reference_control": {
+            "count": 8,
+            "min_ms": 33.5447,
+            "median_ms": 36.96125,
+            "max_ms": 41.7964,
+            "median_absolute_deviation_ms": 1.7449000000000012
+          }
+        },
+        "reference_control": {
+          "passed": true,
+          "forward": {
+            "passed": true,
+            "reference_median_ms": 37.1148,
+            "candidate_median_ms": 36.96125,
+            "maximum_allowed_median_ms": 42.1148,
+            "maximum_median_regression_percent": 10,
+            "jitter_allowance_ms": 5
+          },
+          "reverse": {
+            "passed": true,
+            "reference_median_ms": 36.96125,
+            "candidate_median_ms": 37.1148,
+            "maximum_allowed_median_ms": 41.96125,
+            "maximum_median_regression_percent": 10,
+            "jitter_allowance_ms": 5
+          }
+        },
+        "verdict": "passed",
+        "metric": "solve_ms",
+        "ceiling_ms": null,
+        "ceiling_violations": []
+      }
+    },
+    "chain-lpa": {
+      "warmups": [
+        {
+          "reference": {
+            "solve_ms": "5.1721",
+            "nodes": "4096",
+            "edges": "4095",
+            "checksum": "18320643284344487928",
+            "expanded": "32768",
+            "retained_bytes": "623072",
+            "allocations": "32856",
+            "allocated_bytes": "7083136"
+          },
+          "candidate": {
+            "solve_ms": "5.3154",
+            "nodes": "4096",
+            "edges": "4095",
+            "checksum": "18320643284344487928",
+            "expanded": "32768",
+            "retained_bytes": "623072",
+            "allocations": "32856",
+            "allocated_bytes": "7083136"
+          }
+        }
+      ],
+      "samples": {
+        "reference": [
+          {
+            "solve_ms": "5.806",
+            "nodes": "4096",
+            "edges": "4095",
+            "checksum": "18320643284344487928",
+            "expanded": "32768",
+            "retained_bytes": "623072",
+            "allocations": "32856",
+            "allocated_bytes": "7083136"
+          },
+          {
+            "solve_ms": "5.4075",
+            "nodes": "4096",
+            "edges": "4095",
+            "checksum": "18320643284344487928",
+            "expanded": "32768",
+            "retained_bytes": "623072",
+            "allocations": "32856",
+            "allocated_bytes": "7083136"
+          },
+          {
+            "solve_ms": "5.2824",
+            "nodes": "4096",
+            "edges": "4095",
+            "checksum": "18320643284344487928",
+            "expanded": "32768",
+            "retained_bytes": "623072",
+            "allocations": "32856",
+            "allocated_bytes": "7083136"
+          },
+          {
+            "solve_ms": "5.9039",
+            "nodes": "4096",
+            "edges": "4095",
+            "checksum": "18320643284344487928",
+            "expanded": "32768",
+            "retained_bytes": "623072",
+            "allocations": "32856",
+            "allocated_bytes": "7083136"
+          },
+          {
+            "solve_ms": "5.4852",
+            "nodes": "4096",
+            "edges": "4095",
+            "checksum": "18320643284344487928",
+            "expanded": "32768",
+            "retained_bytes": "623072",
+            "allocations": "32856",
+            "allocated_bytes": "7083136"
+          },
+          {
+            "solve_ms": "5.1685",
+            "nodes": "4096",
+            "edges": "4095",
+            "checksum": "18320643284344487928",
+            "expanded": "32768",
+            "retained_bytes": "623072",
+            "allocations": "32856",
+            "allocated_bytes": "7083136"
+          },
+          {
+            "solve_ms": "5.4387",
+            "nodes": "4096",
+            "edges": "4095",
+            "checksum": "18320643284344487928",
+            "expanded": "32768",
+            "retained_bytes": "623072",
+            "allocations": "32856",
+            "allocated_bytes": "7083136"
+          },
+          {
+            "solve_ms": "5.2867",
+            "nodes": "4096",
+            "edges": "4095",
+            "checksum": "18320643284344487928",
+            "expanded": "32768",
+            "retained_bytes": "623072",
+            "allocations": "32856",
+            "allocated_bytes": "7083136"
+          }
+        ],
+        "candidate": [
+          {
+            "solve_ms": "5.1985",
+            "nodes": "4096",
+            "edges": "4095",
+            "checksum": "18320643284344487928",
+            "expanded": "32768",
+            "retained_bytes": "623072",
+            "allocations": "32856",
+            "allocated_bytes": "7083136"
+          },
+          {
+            "solve_ms": "5.886",
+            "nodes": "4096",
+            "edges": "4095",
+            "checksum": "18320643284344487928",
+            "expanded": "32768",
+            "retained_bytes": "623072",
+            "allocations": "32856",
+            "allocated_bytes": "7083136"
+          },
+          {
+            "solve_ms": "5.4843",
+            "nodes": "4096",
+            "edges": "4095",
+            "checksum": "18320643284344487928",
+            "expanded": "32768",
+            "retained_bytes": "623072",
+            "allocations": "32856",
+            "allocated_bytes": "7083136"
+          },
+          {
+            "solve_ms": "6.069",
+            "nodes": "4096",
+            "edges": "4095",
+            "checksum": "18320643284344487928",
+            "expanded": "32768",
+            "retained_bytes": "623072",
+            "allocations": "32856",
+            "allocated_bytes": "7083136"
+          },
+          {
+            "solve_ms": "5.5966",
+            "nodes": "4096",
+            "edges": "4095",
+            "checksum": "18320643284344487928",
+            "expanded": "32768",
+            "retained_bytes": "623072",
+            "allocations": "32856",
+            "allocated_bytes": "7083136"
+          },
+          {
+            "solve_ms": "5.2978",
+            "nodes": "4096",
+            "edges": "4095",
+            "checksum": "18320643284344487928",
+            "expanded": "32768",
+            "retained_bytes": "623072",
+            "allocations": "32856",
+            "allocated_bytes": "7083136"
+          },
+          {
+            "solve_ms": "5.0984",
+            "nodes": "4096",
+            "edges": "4095",
+            "checksum": "18320643284344487928",
+            "expanded": "32768",
+            "retained_bytes": "623072",
+            "allocations": "32856",
+            "allocated_bytes": "7083136"
+          },
+          {
+            "solve_ms": "5.1315",
+            "nodes": "4096",
+            "edges": "4095",
+            "checksum": "18320643284344487928",
+            "expanded": "32768",
+            "retained_bytes": "623072",
+            "allocations": "32856",
+            "allocated_bytes": "7083136"
+          }
+        ],
+        "reference_control": [
+          {
+            "solve_ms": "5.2492",
+            "nodes": "4096",
+            "edges": "4095",
+            "checksum": "18320643284344487928",
+            "expanded": "32768",
+            "retained_bytes": "623072",
+            "allocations": "32856",
+            "allocated_bytes": "7083136"
+          },
+          {
+            "solve_ms": "7.0585",
+            "nodes": "4096",
+            "edges": "4095",
+            "checksum": "18320643284344487928",
+            "expanded": "32768",
+            "retained_bytes": "623072",
+            "allocations": "32856",
+            "allocated_bytes": "7083136"
+          },
+          {
+            "solve_ms": "5.4005",
+            "nodes": "4096",
+            "edges": "4095",
+            "checksum": "18320643284344487928",
+            "expanded": "32768",
+            "retained_bytes": "623072",
+            "allocations": "32856",
+            "allocated_bytes": "7083136"
+          },
+          {
+            "solve_ms": "5.3498",
+            "nodes": "4096",
+            "edges": "4095",
+            "checksum": "18320643284344487928",
+            "expanded": "32768",
+            "retained_bytes": "623072",
+            "allocations": "32856",
+            "allocated_bytes": "7083136"
+          },
+          {
+            "solve_ms": "5.3339",
+            "nodes": "4096",
+            "edges": "4095",
+            "checksum": "18320643284344487928",
+            "expanded": "32768",
+            "retained_bytes": "623072",
+            "allocations": "32856",
+            "allocated_bytes": "7083136"
+          },
+          {
+            "solve_ms": "5.2018",
+            "nodes": "4096",
+            "edges": "4095",
+            "checksum": "18320643284344487928",
+            "expanded": "32768",
+            "retained_bytes": "623072",
+            "allocations": "32856",
+            "allocated_bytes": "7083136"
+          },
+          {
+            "solve_ms": "5.1129",
+            "nodes": "4096",
+            "edges": "4095",
+            "checksum": "18320643284344487928",
+            "expanded": "32768",
+            "retained_bytes": "623072",
+            "allocations": "32856",
+            "allocated_bytes": "7083136"
+          },
+          {
+            "solve_ms": "5.209",
+            "nodes": "4096",
+            "edges": "4095",
+            "checksum": "18320643284344487928",
+            "expanded": "32768",
+            "retained_bytes": "623072",
+            "allocations": "32856",
+            "allocated_bytes": "7083136"
+          }
+        ]
+      },
+      "elapsed_ms": {
+        "reference": [
+          45.45039999993605,
+          46.08250000001135,
+          45.1984999999695,
+          45.67670000051294,
+          45.467800000551506,
+          44.60870000002615,
+          44.543899999553105,
+          42.80829999970592
+        ],
+        "candidate": [
+          45.423200000186625,
+          46.379999999771826,
+          45.153600000048755,
+          45.63830000006419,
+          45.87569999966945,
+          44.14640000049985,
+          44.52930000024935,
+          44.660900000053516
+        ],
+        "reference_control": [
+          43.770499999482126,
+          46.98070000085863,
+          46.65649999969901,
+          44.012900000780064,
+          44.225900000128604,
+          43.948900000032154,
+          43.43319999952655,
+          42.737900000247464
+        ]
+      },
+      "checked_metrics": 7,
+      "timing": {
+        "passed": true,
+        "reference_median_ms": 45.324449999952776,
+        "candidate_median_ms": 45.28840000011769,
+        "maximum_allowed_median_ms": 50.324449999952776,
+        "maximum_median_regression_percent": 10,
+        "jitter_allowance_ms": 5,
+        "candidate_within_limit": true,
+        "distributions": {
+          "reference": {
+            "count": 8,
+            "min_ms": 42.80829999970592,
+            "median_ms": 45.324449999952776,
+            "max_ms": 46.08250000001135,
+            "median_absolute_deviation_ms": 0.5340000002433953
+          },
+          "candidate": {
+            "count": 8,
+            "min_ms": 44.14640000049985,
+            "median_ms": 45.28840000011769,
+            "max_ms": 46.379999999771826,
+            "median_absolute_deviation_ms": 0.6073999998079671
+          },
+          "reference_control": {
+            "count": 8,
+            "min_ms": 42.737900000247464,
+            "median_ms": 43.98090000040611,
+            "max_ms": 46.98070000085863,
+            "median_absolute_deviation_ms": 0.39635000030102674
+          }
+        },
+        "reference_control": {
+          "passed": true,
+          "forward": {
+            "passed": true,
+            "reference_median_ms": 45.324449999952776,
+            "candidate_median_ms": 43.98090000040611,
+            "maximum_allowed_median_ms": 50.324449999952776,
+            "maximum_median_regression_percent": 10,
+            "jitter_allowance_ms": 5
+          },
+          "reverse": {
+            "passed": true,
+            "reference_median_ms": 43.98090000040611,
+            "candidate_median_ms": 45.324449999952776,
+            "maximum_allowed_median_ms": 48.98090000040611,
+            "maximum_median_regression_percent": 10,
+            "jitter_allowance_ms": 5
+          }
+        },
+        "verdict": "passed"
+      },
+      "internal_timing": {
+        "passed": true,
+        "reference_median_ms": 5.4231,
+        "candidate_median_ms": 5.39105,
+        "maximum_allowed_median_ms": 10.4231,
+        "maximum_median_regression_percent": 10,
+        "jitter_allowance_ms": 5,
+        "candidate_within_limit": true,
+        "distributions": {
+          "reference": {
+            "count": 8,
+            "min_ms": 5.1685,
+            "median_ms": 5.4231,
+            "max_ms": 5.9039,
+            "median_absolute_deviation_ms": 0.13854999999999995
+          },
+          "candidate": {
+            "count": 8,
+            "min_ms": 5.0984,
+            "median_ms": 5.39105,
+            "max_ms": 6.069,
+            "median_absolute_deviation_ms": 0.2325499999999998
+          },
+          "reference_control": {
+            "count": 8,
+            "min_ms": 5.1129,
+            "median_ms": 5.29155,
+            "max_ms": 7.0585,
+            "median_absolute_deviation_ms": 0.08614999999999995
+          }
+        },
+        "reference_control": {
+          "passed": true,
+          "forward": {
+            "passed": true,
+            "reference_median_ms": 5.4231,
+            "candidate_median_ms": 5.29155,
+            "maximum_allowed_median_ms": 10.4231,
+            "maximum_median_regression_percent": 10,
+            "jitter_allowance_ms": 5
+          },
+          "reverse": {
+            "passed": true,
+            "reference_median_ms": 5.29155,
+            "candidate_median_ms": 5.4231,
+            "maximum_allowed_median_ms": 10.29155,
+            "maximum_median_regression_percent": 10,
+            "jitter_allowance_ms": 5
+          }
+        },
+        "verdict": "passed",
+        "metric": "solve_ms",
+        "ceiling_ms": null,
+        "ceiling_violations": []
+      }
+    },
+    "chain-dstar": {
+      "warmups": [
+        {
+          "reference": {
+            "solve_ms": "4.918",
+            "nodes": "4096",
+            "edges": "4095",
+            "checksum": "18320643284344487928",
+            "expanded": "32768",
+            "retained_bytes": "623072",
+            "allocations": "32856",
+            "allocated_bytes": "7083136"
+          },
+          "candidate": {
+            "solve_ms": "5.2123",
+            "nodes": "4096",
+            "edges": "4095",
+            "checksum": "18320643284344487928",
+            "expanded": "32768",
+            "retained_bytes": "623072",
+            "allocations": "32856",
+            "allocated_bytes": "7083136"
+          }
+        }
+      ],
+      "samples": {
+        "reference": [
+          {
+            "solve_ms": "5.213",
+            "nodes": "4096",
+            "edges": "4095",
+            "checksum": "18320643284344487928",
+            "expanded": "32768",
+            "retained_bytes": "623072",
+            "allocations": "32856",
+            "allocated_bytes": "7083136"
+          },
+          {
+            "solve_ms": "5.0796",
+            "nodes": "4096",
+            "edges": "4095",
+            "checksum": "18320643284344487928",
+            "expanded": "32768",
+            "retained_bytes": "623072",
+            "allocations": "32856",
+            "allocated_bytes": "7083136"
+          },
+          {
+            "solve_ms": "5.1261",
+            "nodes": "4096",
+            "edges": "4095",
+            "checksum": "18320643284344487928",
+            "expanded": "32768",
+            "retained_bytes": "623072",
+            "allocations": "32856",
+            "allocated_bytes": "7083136"
+          },
+          {
+            "solve_ms": "5.1367",
+            "nodes": "4096",
+            "edges": "4095",
+            "checksum": "18320643284344487928",
+            "expanded": "32768",
+            "retained_bytes": "623072",
+            "allocations": "32856",
+            "allocated_bytes": "7083136"
+          },
+          {
+            "solve_ms": "5.2455",
+            "nodes": "4096",
+            "edges": "4095",
+            "checksum": "18320643284344487928",
+            "expanded": "32768",
+            "retained_bytes": "623072",
+            "allocations": "32856",
+            "allocated_bytes": "7083136"
+          },
+          {
+            "solve_ms": "5.3833",
+            "nodes": "4096",
+            "edges": "4095",
+            "checksum": "18320643284344487928",
+            "expanded": "32768",
+            "retained_bytes": "623072",
+            "allocations": "32856",
+            "allocated_bytes": "7083136"
+          },
+          {
+            "solve_ms": "5.1162",
+            "nodes": "4096",
+            "edges": "4095",
+            "checksum": "18320643284344487928",
+            "expanded": "32768",
+            "retained_bytes": "623072",
+            "allocations": "32856",
+            "allocated_bytes": "7083136"
+          },
+          {
+            "solve_ms": "5.2657",
+            "nodes": "4096",
+            "edges": "4095",
+            "checksum": "18320643284344487928",
+            "expanded": "32768",
+            "retained_bytes": "623072",
+            "allocations": "32856",
+            "allocated_bytes": "7083136"
+          }
+        ],
+        "candidate": [
+          {
+            "solve_ms": "4.9997",
+            "nodes": "4096",
+            "edges": "4095",
+            "checksum": "18320643284344487928",
+            "expanded": "32768",
+            "retained_bytes": "623072",
+            "allocations": "32856",
+            "allocated_bytes": "7083136"
+          },
+          {
+            "solve_ms": "5.1524",
+            "nodes": "4096",
+            "edges": "4095",
+            "checksum": "18320643284344487928",
+            "expanded": "32768",
+            "retained_bytes": "623072",
+            "allocations": "32856",
+            "allocated_bytes": "7083136"
+          },
+          {
+            "solve_ms": "5.1667",
+            "nodes": "4096",
+            "edges": "4095",
+            "checksum": "18320643284344487928",
+            "expanded": "32768",
+            "retained_bytes": "623072",
+            "allocations": "32856",
+            "allocated_bytes": "7083136"
+          },
+          {
+            "solve_ms": "6.0747",
+            "nodes": "4096",
+            "edges": "4095",
+            "checksum": "18320643284344487928",
+            "expanded": "32768",
+            "retained_bytes": "623072",
+            "allocations": "32856",
+            "allocated_bytes": "7083136"
+          },
+          {
+            "solve_ms": "5.0392",
+            "nodes": "4096",
+            "edges": "4095",
+            "checksum": "18320643284344487928",
+            "expanded": "32768",
+            "retained_bytes": "623072",
+            "allocations": "32856",
+            "allocated_bytes": "7083136"
+          },
+          {
+            "solve_ms": "5.105",
+            "nodes": "4096",
+            "edges": "4095",
+            "checksum": "18320643284344487928",
+            "expanded": "32768",
+            "retained_bytes": "623072",
+            "allocations": "32856",
+            "allocated_bytes": "7083136"
+          },
+          {
+            "solve_ms": "5.17",
+            "nodes": "4096",
+            "edges": "4095",
+            "checksum": "18320643284344487928",
+            "expanded": "32768",
+            "retained_bytes": "623072",
+            "allocations": "32856",
+            "allocated_bytes": "7083136"
+          },
+          {
+            "solve_ms": "5.1657",
+            "nodes": "4096",
+            "edges": "4095",
+            "checksum": "18320643284344487928",
+            "expanded": "32768",
+            "retained_bytes": "623072",
+            "allocations": "32856",
+            "allocated_bytes": "7083136"
+          }
+        ],
+        "reference_control": [
+          {
+            "solve_ms": "5.1594",
+            "nodes": "4096",
+            "edges": "4095",
+            "checksum": "18320643284344487928",
+            "expanded": "32768",
+            "retained_bytes": "623072",
+            "allocations": "32856",
+            "allocated_bytes": "7083136"
+          },
+          {
+            "solve_ms": "6.1385",
+            "nodes": "4096",
+            "edges": "4095",
+            "checksum": "18320643284344487928",
+            "expanded": "32768",
+            "retained_bytes": "623072",
+            "allocations": "32856",
+            "allocated_bytes": "7083136"
+          },
+          {
+            "solve_ms": "7.9053",
+            "nodes": "4096",
+            "edges": "4095",
+            "checksum": "18320643284344487928",
+            "expanded": "32768",
+            "retained_bytes": "623072",
+            "allocations": "32856",
+            "allocated_bytes": "7083136"
+          },
+          {
+            "solve_ms": "5.288",
+            "nodes": "4096",
+            "edges": "4095",
+            "checksum": "18320643284344487928",
+            "expanded": "32768",
+            "retained_bytes": "623072",
+            "allocations": "32856",
+            "allocated_bytes": "7083136"
+          },
+          {
+            "solve_ms": "5.1114",
+            "nodes": "4096",
+            "edges": "4095",
+            "checksum": "18320643284344487928",
+            "expanded": "32768",
+            "retained_bytes": "623072",
+            "allocations": "32856",
+            "allocated_bytes": "7083136"
+          },
+          {
+            "solve_ms": "5.1846",
+            "nodes": "4096",
+            "edges": "4095",
+            "checksum": "18320643284344487928",
+            "expanded": "32768",
+            "retained_bytes": "623072",
+            "allocations": "32856",
+            "allocated_bytes": "7083136"
+          },
+          {
+            "solve_ms": "5.1575",
+            "nodes": "4096",
+            "edges": "4095",
+            "checksum": "18320643284344487928",
+            "expanded": "32768",
+            "retained_bytes": "623072",
+            "allocations": "32856",
+            "allocated_bytes": "7083136"
+          },
+          {
+            "solve_ms": "5.1317",
+            "nodes": "4096",
+            "edges": "4095",
+            "checksum": "18320643284344487928",
+            "expanded": "32768",
+            "retained_bytes": "623072",
+            "allocations": "32856",
+            "allocated_bytes": "7083136"
+          }
+        ]
+      },
+      "elapsed_ms": {
+        "reference": [
+          43.12159999972209,
+          41.799900000114576,
+          42.03169999982492,
+          43.80270000001474,
+          43.50390000035986,
+          42.2774999997273,
+          42.37560000001395,
+          44.501600000330654
+        ],
+        "candidate": [
+          43.09749999993073,
+          42.74840000016411,
+          43.0357000004733,
+          44.517199999972945,
+          43.52959999960149,
+          42.51549999935378,
+          43.50220000014815,
+          43.54530000000523
+        ],
+        "reference_control": [
+          42.95670000010432,
+          44.6698000005199,
+          48.12430000038148,
+          42.73899999952846,
+          42.7759000003789,
+          43.185400000766094,
+          43.01500000019587,
+          43.426300000646734
+        ]
+      },
+      "checked_metrics": 7,
+      "timing": {
+        "passed": true,
+        "reference_median_ms": 42.74859999986802,
+        "candidate_median_ms": 43.29985000003944,
+        "maximum_allowed_median_ms": 47.74859999986802,
+        "maximum_median_regression_percent": 10,
+        "jitter_allowance_ms": 5,
+        "candidate_within_limit": true,
+        "distributions": {
+          "reference": {
+            "count": 8,
+            "min_ms": 41.799900000114576,
+            "median_ms": 42.74859999986802,
+            "max_ms": 44.501600000330654,
+            "median_absolute_deviation_ms": 0.73610000026747
+          },
+          "candidate": {
+            "count": 8,
+            "min_ms": 42.51549999935378,
+            "median_ms": 43.29985000003944,
+            "max_ms": 44.517199999972945,
+            "median_absolute_deviation_ms": 0.25479999976596446
+          },
+          "reference_control": {
+            "count": 8,
+            "min_ms": 42.73899999952846,
+            "median_ms": 43.10020000048098,
+            "max_ms": 48.12430000038148,
+            "median_absolute_deviation_ms": 0.32520000013391837
+          }
+        },
+        "reference_control": {
+          "passed": true,
+          "forward": {
+            "passed": true,
+            "reference_median_ms": 42.74859999986802,
+            "candidate_median_ms": 43.10020000048098,
+            "maximum_allowed_median_ms": 47.74859999986802,
+            "maximum_median_regression_percent": 10,
+            "jitter_allowance_ms": 5
+          },
+          "reverse": {
+            "passed": true,
+            "reference_median_ms": 43.10020000048098,
+            "candidate_median_ms": 42.74859999986802,
+            "maximum_allowed_median_ms": 48.10020000048098,
+            "maximum_median_regression_percent": 10,
+            "jitter_allowance_ms": 5
+          }
+        },
+        "verdict": "passed"
+      },
+      "internal_timing": {
+        "passed": true,
+        "reference_median_ms": 5.17485,
+        "candidate_median_ms": 5.159050000000001,
+        "maximum_allowed_median_ms": 10.17485,
+        "maximum_median_regression_percent": 10,
+        "jitter_allowance_ms": 5,
+        "candidate_within_limit": true,
+        "distributions": {
+          "reference": {
+            "count": 8,
+            "min_ms": 5.0796,
+            "median_ms": 5.17485,
+            "max_ms": 5.3833,
+            "median_absolute_deviation_ms": 0.06464999999999987
+          },
+          "candidate": {
+            "count": 8,
+            "min_ms": 4.9997,
+            "median_ms": 5.159050000000001,
+            "max_ms": 6.0747,
+            "median_absolute_deviation_ms": 0.03249999999999975
+          },
+          "reference_control": {
+            "count": 8,
+            "min_ms": 5.1114,
+            "median_ms": 5.172,
+            "max_ms": 7.9053,
+            "median_absolute_deviation_ms": 0.05044999999999966
+          }
+        },
+        "reference_control": {
+          "passed": true,
+          "forward": {
+            "passed": true,
+            "reference_median_ms": 5.17485,
+            "candidate_median_ms": 5.172,
+            "maximum_allowed_median_ms": 10.17485,
+            "maximum_median_regression_percent": 10,
+            "jitter_allowance_ms": 5
+          },
+          "reverse": {
+            "passed": true,
+            "reference_median_ms": 5.172,
+            "candidate_median_ms": 5.17485,
+            "maximum_allowed_median_ms": 10.172,
+            "maximum_median_regression_percent": 10,
+            "jitter_allowance_ms": 5
+          }
+        },
+        "verdict": "passed",
+        "metric": "solve_ms",
+        "ceiling_ms": null,
+        "ceiling_violations": []
+      }
+    }
+  },
+  "mixed_controls": {
+    "passed": true,
+    "reference_median_ms": 35913.6163,
+    "candidate_median_ms": 30165.7605,
+    "maximum_allowed_median_ms": 39504.97793000001,
+    "maximum_median_regression_percent": 10,
+    "jitter_allowance_ms": 5,
+    "candidate_within_limit": true,
+    "distributions": {
+      "reference": {
+        "count": 3,
+        "min_ms": 35573.9821,
+        "median_ms": 35913.6163,
+        "max_ms": 36191.1489,
+        "median_absolute_deviation_ms": 277.53259999999864
+      },
+      "candidate": {
+        "count": 3,
+        "min_ms": 28731.6168,
+        "median_ms": 30165.7605,
+        "max_ms": 30233.8854,
+        "median_absolute_deviation_ms": 68.12489999999889
+      },
+      "reference_control": {
+        "count": 3,
+        "min_ms": 36280.1039,
+        "median_ms": 36413.0003,
+        "max_ms": 36998.0817,
+        "median_absolute_deviation_ms": 132.8963999999978
+      }
+    },
+    "reference_control": {
+      "passed": true,
+      "forward": {
+        "passed": true,
+        "reference_median_ms": 35913.6163,
+        "candidate_median_ms": 36413.0003,
+        "maximum_allowed_median_ms": 39504.97793000001,
+        "maximum_median_regression_percent": 10,
+        "jitter_allowance_ms": 5
+      },
+      "reverse": {
+        "passed": true,
+        "reference_median_ms": 36413.0003,
+        "candidate_median_ms": 35913.6163,
+        "maximum_allowed_median_ms": 40054.300330000005,
+        "maximum_median_regression_percent": 10,
+        "jitter_allowance_ms": 5
+      }
+    },
+    "verdict": "passed"
+  },
+  "native_original_pairs": [
+    {
+      "case": "catalog-24-volume-False-exact",
+      "role": "reference",
+      "command": [
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\incremental-edge-relaxation-20261012\\reference\\tools\\editor\\rgn.editor-report.exe",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\cbs-entry-slope-20261011\\maps\\catalog-24-volume-False-exact\\scene.json",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\incremental-edge-relaxation-20261012\\native-replays\\catalog-24-volume-False-exact\\reference\\report.json",
+        "0"
+      ],
+      "returncode": 1,
+      "wall_ms": 27023.188899999695,
+      "build_ms": 26894.3794,
+      "recovery_ms": 13576.9384,
+      "catalog": {
+        "admitted_nodes": 651,
+        "arrival_seconds": 0.0,
+        "conflicts": 1445,
+        "expansions": 1000000,
+        "fine_queries": 96,
+        "preparation_bytes": 2008512,
+        "prepared_routes": 96,
+        "search_bytes": 5418004,
+        "selected_routes": [],
+        "status": 4
+      },
+      "input_sha256": "11996dd5518bb3657a4f95c1736325f947c6b1e4b1822947ca657041d3771231",
+      "runner_sha256": "d5e2c322d56fbcfa810ef17cfe61e843ab36d332b5101949d7c91c7fb15cc8cf"
+    },
+    {
+      "case": "catalog-24-volume-False-exact",
+      "role": "candidate",
+      "command": [
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\rgn.editor-report.exe",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\cbs-entry-slope-20261011\\maps\\catalog-24-volume-False-exact\\scene.json",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\incremental-edge-relaxation-20261012\\native-replays\\catalog-24-volume-False-exact\\candidate\\report.json",
+        "0"
+      ],
+      "returncode": 1,
+      "wall_ms": 27169.505099999697,
+      "build_ms": 27028.1268,
+      "recovery_ms": 12635.5907,
+      "catalog": {
+        "admitted_nodes": 651,
+        "arrival_seconds": 0.0,
+        "conflicts": 1445,
+        "expansions": 1000000,
+        "fine_queries": 96,
+        "preparation_bytes": 2008512,
+        "prepared_routes": 96,
+        "search_bytes": 5418004,
+        "selected_routes": [],
+        "status": 4
+      },
+      "input_sha256": "11996dd5518bb3657a4f95c1736325f947c6b1e4b1822947ca657041d3771231",
+      "runner_sha256": "4f024b940272580ddbe63710b4d9ac9811bb8a87d6e397f4106ee81f1dbd934b"
+    },
+    {
+      "case": "catalog-24-volume-False-mixed-exact",
+      "role": "reference",
+      "command": [
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\incremental-edge-relaxation-20261012\\reference\\tools\\editor\\rgn.editor-report.exe",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\cbs-entry-slope-20261011\\maps\\catalog-24-volume-False-mixed-exact\\scene.json",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\incremental-edge-relaxation-20261012\\native-replays\\catalog-24-volume-False-mixed-exact\\reference\\report.json",
+        "0"
+      ],
+      "returncode": 1,
+      "wall_ms": 36823.757000000114,
+      "build_ms": 36690.766,
+      "recovery_ms": 13639.1324,
+      "catalog": {
+        "admitted_nodes": 706,
+        "arrival_seconds": 0.0,
+        "conflicts": 841,
+        "expansions": 1000000,
+        "fine_queries": 96,
+        "preparation_bytes": 2145520,
+        "prepared_routes": 96,
+        "search_bytes": 5951820,
+        "selected_routes": [],
+        "status": 4
+      },
+      "input_sha256": "515c79132d3cb6ae146191aac46509f02d24bc674df4471a9096a00a1aa25709",
+      "runner_sha256": "d5e2c322d56fbcfa810ef17cfe61e843ab36d332b5101949d7c91c7fb15cc8cf"
+    },
+    {
+      "case": "catalog-24-volume-False-mixed-exact",
+      "role": "candidate",
+      "command": [
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\rgn.editor-report.exe",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\cbs-entry-slope-20261011\\maps\\catalog-24-volume-False-mixed-exact\\scene.json",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\incremental-edge-relaxation-20261012\\native-replays\\catalog-24-volume-False-mixed-exact\\candidate\\report.json",
+        "0"
+      ],
+      "returncode": 1,
+      "wall_ms": 30701.270399999885,
+      "build_ms": 30571.5882,
+      "recovery_ms": 13120.7393,
+      "catalog": {
+        "admitted_nodes": 706,
+        "arrival_seconds": 0.0,
+        "conflicts": 841,
+        "expansions": 1000000,
+        "fine_queries": 96,
+        "preparation_bytes": 2145520,
+        "prepared_routes": 96,
+        "search_bytes": 5951820,
+        "selected_routes": [],
+        "status": 4
+      },
+      "input_sha256": "515c79132d3cb6ae146191aac46509f02d24bc674df4471a9096a00a1aa25709",
+      "runner_sha256": "4f024b940272580ddbe63710b4d9ac9811bb8a87d6e397f4106ee81f1dbd934b"
+    },
+    {
+      "case": "catalog-24-volume-True-order-bounded_arrival",
+      "role": "reference",
+      "command": [
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\incremental-edge-relaxation-20261012\\reference\\tools\\editor\\rgn.editor-report.exe",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\cbs-entry-slope-20261011\\maps\\catalog-24-volume-True-order-bounded_arrival\\scene.json",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\incremental-edge-relaxation-20261012\\native-replays\\catalog-24-volume-True-order-bounded_arrival\\reference\\report.json",
+        "0"
+      ],
+      "returncode": 3,
+      "wall_ms": 26426.999600000272,
+      "build_ms": 26244.8706,
+      "recovery_ms": 13320.0449,
+      "catalog": {
+        "admitted_nodes": 199,
+        "arrival_seconds": 134.95000703819096,
+        "conflicts": 641,
+        "expansions": 547194,
+        "fine_queries": 96,
+        "preparation_bytes": 2099328,
+        "prepared_routes": 96,
+        "search_bytes": 5107336,
+        "selected_routes": [
+          2,
+          3,
+          3,
+          1,
+          2,
+          2,
+          2,
+          2,
+          3,
+          1,
+          2,
+          0,
+          0,
+          2,
+          1,
+          3,
+          1,
+          1,
+          1,
+          2,
+          1,
+          3,
+          3,
+          2
+        ],
+        "status": 0
+      },
+      "input_sha256": "1390f87b9ad0ca356352b09690ddff7cdbaa4932fe2e2cac718abc30c4c1b842",
+      "runner_sha256": "d5e2c322d56fbcfa810ef17cfe61e843ab36d332b5101949d7c91c7fb15cc8cf"
+    },
+    {
+      "case": "catalog-24-volume-True-order-bounded_arrival",
+      "role": "candidate",
+      "command": [
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\rgn.editor-report.exe",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\cbs-entry-slope-20261011\\maps\\catalog-24-volume-True-order-bounded_arrival\\scene.json",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\incremental-edge-relaxation-20261012\\native-replays\\catalog-24-volume-True-order-bounded_arrival\\candidate\\report.json",
+        "0"
+      ],
+      "returncode": 3,
+      "wall_ms": 24401.981299999534,
+      "build_ms": 24218.4594,
+      "recovery_ms": 12215.3444,
+      "catalog": {
+        "admitted_nodes": 199,
+        "arrival_seconds": 134.95000703819096,
+        "conflicts": 641,
+        "expansions": 547194,
+        "fine_queries": 96,
+        "preparation_bytes": 2099328,
+        "prepared_routes": 96,
+        "search_bytes": 5107336,
+        "selected_routes": [
+          2,
+          3,
+          3,
+          1,
+          2,
+          2,
+          2,
+          2,
+          3,
+          1,
+          2,
+          0,
+          0,
+          2,
+          1,
+          3,
+          1,
+          1,
+          1,
+          2,
+          1,
+          3,
+          3,
+          2
+        ],
+        "status": 0
+      },
+      "input_sha256": "1390f87b9ad0ca356352b09690ddff7cdbaa4932fe2e2cac718abc30c4c1b842",
+      "runner_sha256": "4f024b940272580ddbe63710b4d9ac9811bb8a87d6e397f4106ee81f1dbd934b"
+    },
+    {
+      "case": "catalog-24-volume-True-transform-exact",
+      "role": "reference",
+      "command": [
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\incremental-edge-relaxation-20261012\\reference\\tools\\editor\\rgn.editor-report.exe",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\cbs-entry-slope-20261011\\maps\\catalog-24-volume-True-transform-exact\\scene.json",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\incremental-edge-relaxation-20261012\\native-replays\\catalog-24-volume-True-transform-exact\\reference\\report.json",
+        "0"
+      ],
+      "returncode": 1,
+      "wall_ms": 24686.07340000017,
+      "build_ms": 24553.8345,
+      "recovery_ms": 13324.1301,
+      "catalog": {
+        "admitted_nodes": 577,
+        "arrival_seconds": 0.0,
+        "conflicts": 1080,
+        "expansions": 1000000,
+        "fine_queries": 96,
+        "preparation_bytes": 2100096,
+        "prepared_routes": 96,
+        "search_bytes": 5411548,
+        "selected_routes": [],
+        "status": 4
+      },
+      "input_sha256": "13f630dcec81eafc33f275629c2883c3497402718a57f083e12dbce292bd5ca2",
+      "runner_sha256": "d5e2c322d56fbcfa810ef17cfe61e843ab36d332b5101949d7c91c7fb15cc8cf"
+    },
+    {
+      "case": "catalog-24-volume-True-transform-exact",
+      "role": "candidate",
+      "command": [
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\rgn.editor-report.exe",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\cbs-entry-slope-20261011\\maps\\catalog-24-volume-True-transform-exact\\scene.json",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\incremental-edge-relaxation-20261012\\native-replays\\catalog-24-volume-True-transform-exact\\candidate\\report.json",
+        "0"
+      ],
+      "returncode": 1,
+      "wall_ms": 25060.813199999757,
+      "build_ms": 24917.1881,
+      "recovery_ms": 12717.54,
+      "catalog": {
+        "admitted_nodes": 577,
+        "arrival_seconds": 0.0,
+        "conflicts": 1080,
+        "expansions": 1000000,
+        "fine_queries": 96,
+        "preparation_bytes": 2100096,
+        "prepared_routes": 96,
+        "search_bytes": 5411548,
+        "selected_routes": [],
+        "status": 4
+      },
+      "input_sha256": "13f630dcec81eafc33f275629c2883c3497402718a57f083e12dbce292bd5ca2",
+      "runner_sha256": "4f024b940272580ddbe63710b4d9ac9811bb8a87d6e397f4106ee81f1dbd934b"
+    }
+  ],
+  "scopes": [
+    {
+      "scope": "incremental",
+      "passed": true,
+      "tests": 22,
+      "stages": [
+        {
+          "name": "diff",
+          "command": [
+            "git",
+            "-C",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars",
+            "diff",
+            "--check",
+            "HEAD",
+            "--"
+          ],
+          "passed": true,
+          "elapsed_ms": 58.178099999622646,
+          "exit_code": 0
+        },
+        {
+          "name": "revision",
+          "command": [
+            "git",
+            "-C",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars",
+            "rev-parse",
+            "HEAD"
+          ],
+          "passed": true,
+          "elapsed_ms": 28.549000000111846,
+          "exit_code": 0
+        },
+        {
+          "name": "build",
+          "command": [
+            "C:/Program Files/CMake/bin\\cmake.EXE",
+            "--build",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor",
+            "--config",
+            "Release",
+            "--parallel",
+            "2",
+            "--target",
+            "rgn.incremental",
+            "rgn.compute",
+            "rgn.incremental-topology",
+            "rgn.domain-incremental",
+            "rgn.provider-incremental",
+            "rgn.provider-incremental-corpus",
+            "rgn.ground-incremental",
+            "rgn.surface-incremental",
+            "rgn_c",
+            "rgn.java-abi-layout"
+          ],
+          "passed": true,
+          "elapsed_ms": 24629.948700000114,
+          "exit_code": 0
+        },
+        {
+          "name": "catalog",
+          "command": [
+            "C:/Program Files/CMake/bin\\ctest.EXE",
+            "--test-dir",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor",
+            "-C",
+            "Release",
+            "--show-only=json-v1"
+          ],
+          "passed": true,
+          "elapsed_ms": 137.0166000001518,
+          "exit_code": 0
+        },
+        {
+          "name": "tests",
+          "command": [
+            "C:/Program Files/CMake/bin\\ctest.EXE",
+            "--test-dir",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor",
+            "-C",
+            "Release",
+            "--parallel",
+            "2",
+            "--output-on-failure",
+            "--no-tests=error",
+            "--output-junit",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\incremental-edge-relaxation-20261012\\development\\20261012-135009-8a132601\\tests.xml",
+            "-R",
+            "^(rgn\\.c\\-api\\-v1\\-7\\-layout|rgn\\.compute|rgn\\.configuration\\-contract|rgn\\.domain\\-incremental|rgn\\.ground\\-incremental|rgn\\.ground\\-incremental\\.dungeon|rgn\\.ground\\-incremental\\.undulating|rgn\\.incremental|rgn\\.incremental\\-topology|rgn\\.incremental\\.dungeon|rgn\\.incremental\\.undulating|rgn\\.java\\-abi\\-layout|rgn\\.java\\-api\\-parity|rgn\\.java\\-import\\-style|rgn\\.java\\-parity\\-guard|rgn\\.java\\-transport\\-boundaries|rgn\\.provider\\-incremental|rgn\\.provider\\-incremental\\.dungeon|rgn\\.provider\\-incremental\\.undulating|rgn\\.surface\\-incremental|rgn\\.surface\\-incremental\\.dungeon|rgn\\.surface\\-incremental\\.undulating)$"
+          ],
+          "passed": true,
+          "elapsed_ms": 15480.525200000102,
+          "exit_code": 0
+        },
+        {
+          "name": "java",
+          "command": [
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\bindings\\java\\gradlew.bat",
+            "-p",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\bindings\\java",
+            "--console=plain",
+            "check",
+            "nativeTest",
+            "-Drgn.native.library=C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\native\\librgn_c.dll",
+            "-Drgn.native.abi.layout.tool=C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\native\\tests\\rgn.java-abi-layout.exe"
+          ],
+          "passed": true,
+          "elapsed_ms": 19058.7430999999,
+          "exit_code": 0
+        }
+      ]
+    },
+    {
+      "scope": "motion-tracking",
+      "passed": true,
+      "tests": 12,
+      "stages": [
+        {
+          "name": "diff",
+          "command": [
+            "git",
+            "-C",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars",
+            "diff",
+            "--check",
+            "HEAD",
+            "--"
+          ],
+          "passed": true,
+          "elapsed_ms": 61.80629999971643,
+          "exit_code": 0
+        },
+        {
+          "name": "revision",
+          "command": [
+            "git",
+            "-C",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars",
+            "rev-parse",
+            "HEAD"
+          ],
+          "passed": true,
+          "elapsed_ms": 31.516999999894324,
+          "exit_code": 0
+        },
+        {
+          "name": "build",
+          "command": [
+            "C:/Program Files/CMake/bin\\cmake.EXE",
+            "--build",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor",
+            "--config",
+            "Release",
+            "--parallel",
+            "2",
+            "--target",
+            "rgn.steering-visibility",
+            "rgn.movement-controller",
+            "rgn.volume-motion",
+            "rgn.trajectory-shape",
+            "rgn.ground-trajectory",
+            "rgn.editor-report",
+            "rgn.java-abi-layout",
+            "rgn_c",
+            "rgn.ground-corpus",
+            "rgn.editor-report-tests"
+          ],
+          "passed": true,
+          "elapsed_ms": 2606.223599999794,
+          "exit_code": 0
+        },
+        {
+          "name": "catalog",
+          "command": [
+            "C:/Program Files/CMake/bin\\ctest.EXE",
+            "--test-dir",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor",
+            "-C",
+            "Release",
+            "--show-only=json-v1"
+          ],
+          "passed": true,
+          "elapsed_ms": 152.56849999968836,
+          "exit_code": 0
+        },
+        {
+          "name": "tests",
+          "command": [
+            "C:/Program Files/CMake/bin\\ctest.EXE",
+            "--test-dir",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor",
+            "-C",
+            "Release",
+            "--parallel",
+            "2",
+            "--output-on-failure",
+            "--no-tests=error",
+            "--output-junit",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\incremental-edge-relaxation-20261012\\development\\20261012-135230-c22d883b\\tests.xml",
+            "-R",
+            "^(rgn\\.configuration\\-contract|rgn\\.editor\\-replan\\-corpus|rgn\\.editor\\-reports|rgn\\.editor\\-support\\-forecast\\-generality|rgn\\.ground\\-motion\\-corpus|rgn\\.ground\\-trajectory|rgn\\.java\\-abi\\-layout|rgn\\.java\\-import\\-style|rgn\\.movement\\-controller|rgn\\.steering\\-visibility|rgn\\.trajectory\\-shape|rgn\\.volume\\-motion)$"
+          ],
+          "passed": true,
+          "elapsed_ms": 12108.58619999999,
+          "exit_code": 0
+        },
+        {
+          "name": "java",
+          "command": [
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\bindings\\java\\gradlew.bat",
+            "-p",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\bindings\\java",
+            "--console=plain",
+            "check",
+            "nativeTest",
+            "-Drgn.native.library=C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\native\\librgn_c.dll",
+            "-Drgn.native.abi.layout.tool=C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\native\\tests\\rgn.java-abi-layout.exe"
+          ],
+          "passed": true,
+          "elapsed_ms": 20320.02139999986,
+          "exit_code": 0
+        }
+      ]
+    },
+    {
+      "scope": "cbs-scale",
+      "passed": false,
+      "tests": null,
+      "stages": [
+        {
+          "name": "diff",
+          "command": [
+            "git",
+            "-C",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars",
+            "diff",
+            "--check",
+            "HEAD",
+            "--"
+          ],
+          "passed": true,
+          "elapsed_ms": 110.92459999963467,
+          "exit_code": 0
+        },
+        {
+          "name": "revision",
+          "command": [
+            "git",
+            "-C",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars",
+            "rev-parse",
+            "HEAD"
+          ],
+          "passed": true,
+          "elapsed_ms": 43.02640000014435,
+          "exit_code": 0
+        },
+        {
+          "name": "build",
+          "command": [
+            "C:/Program Files/CMake/bin\\cmake.EXE",
+            "--build",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor",
+            "--config",
+            "Release",
+            "--parallel",
+            "2",
+            "--target",
+            "rgn.cbs-conflict-rank",
+            "rgn.cbs-catalog",
+            "rgn.cbs-physical-corpus",
+            "rgn.cbs-domain-contracts",
+            "rgn.cbs-optimality-fixed",
+            "rgn.cbs-optimality-catalog",
+            "rgn.cbs-optimality-wide",
+            "rgn.cbs-trajectory-index",
+            "rgn.cbs-contact-band",
+            "rgn.cbs-difference-bounds",
+            "rgn.cbs-domain-composition",
+            "rgn.cbs-minimal-composition",
+            "rgn.editor-cbs-bounded-tests",
+            "rgn.cbs-witness-hint",
+            "rgn.cbs-spatial-bounds"
+          ],
+          "passed": true,
+          "elapsed_ms": 4826.253499999893,
+          "exit_code": 0
+        },
+        {
+          "name": "catalog",
+          "command": [
+            "C:/Program Files/CMake/bin\\ctest.EXE",
+            "--test-dir",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor",
+            "-C",
+            "Release",
+            "--show-only=json-v1"
+          ],
+          "passed": true,
+          "elapsed_ms": 274.6934000001602,
+          "exit_code": 0
+        },
+        {
+          "name": "tests",
+          "command": [
+            "C:/Program Files/CMake/bin\\ctest.EXE",
+            "--test-dir",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor",
+            "-C",
+            "Release",
+            "--parallel",
+            "2",
+            "--output-on-failure",
+            "--no-tests=error",
+            "--output-junit",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\incremental-edge-relaxation-20261012\\development\\20261012-135352-e4684216\\tests.xml",
+            "-R",
+            "^(rgn\\.cbs\\-catalog|rgn\\.cbs\\-conflict\\-rank|rgn\\.cbs\\-contact\\-band|rgn\\.cbs\\-difference\\-bounds|rgn\\.cbs\\-domain\\-composition|rgn\\.cbs\\-domain\\-contracts|rgn\\.cbs\\-minimal\\-composition|rgn\\.cbs\\-optimality\\-catalog|rgn\\.cbs\\-optimality\\-fixed|rgn\\.cbs\\-optimality\\-wide|rgn\\.cbs\\-physical\\-catalog\\.dungeon\\-16|rgn\\.cbs\\-physical\\-catalog\\.dungeon\\-2|rgn\\.cbs\\-physical\\-catalog\\.dungeon\\-4|rgn\\.cbs\\-physical\\-catalog\\.dungeon\\-8|rgn\\.cbs\\-physical\\-catalog\\.undulating\\-16|rgn\\.cbs\\-physical\\-catalog\\.undulating\\-2|rgn\\.cbs\\-physical\\-catalog\\.undulating\\-4|rgn\\.cbs\\-physical\\-catalog\\.undulating\\-8|rgn\\.cbs\\-physical\\-corpus\\.dungeon|rgn\\.cbs\\-physical\\-corpus\\.undulating|rgn\\.cbs\\-spatial\\-bounds|rgn\\.cbs\\-trajectory\\-index|rgn\\.cbs\\-witness\\-hint|rgn\\.motion\\-control\\-packages)$"
+          ],
+          "passed": false,
+          "elapsed_ms": 32945.84889999987,
+          "exit_code": 8
+        }
+      ]
+    },
+    {
+      "scope": "cbs-scale",
+      "passed": true,
+      "tests": 24,
+      "stages": [
+        {
+          "name": "diff",
+          "command": [
+            "git",
+            "-C",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars",
+            "diff",
+            "--check",
+            "HEAD",
+            "--"
+          ],
+          "passed": true,
+          "elapsed_ms": 124.29790000032881,
+          "exit_code": 0
+        },
+        {
+          "name": "revision",
+          "command": [
+            "git",
+            "-C",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars",
+            "rev-parse",
+            "HEAD"
+          ],
+          "passed": true,
+          "elapsed_ms": 40.21469999997862,
+          "exit_code": 0
+        },
+        {
+          "name": "build",
+          "command": [
+            "C:/Program Files/CMake/bin\\cmake.EXE",
+            "--build",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor",
+            "--config",
+            "Release",
+            "--parallel",
+            "2",
+            "--target",
+            "rgn.cbs-conflict-rank",
+            "rgn.cbs-catalog",
+            "rgn.cbs-physical-corpus",
+            "rgn.cbs-domain-contracts",
+            "rgn.cbs-optimality-fixed",
+            "rgn.cbs-optimality-catalog",
+            "rgn.cbs-optimality-wide",
+            "rgn.cbs-trajectory-index",
+            "rgn.cbs-contact-band",
+            "rgn.cbs-difference-bounds",
+            "rgn.cbs-domain-composition",
+            "rgn.cbs-minimal-composition",
+            "rgn.editor-cbs-bounded-tests",
+            "rgn.cbs-witness-hint",
+            "rgn.cbs-spatial-bounds"
+          ],
+          "passed": true,
+          "elapsed_ms": 502.6645000002645,
+          "exit_code": 0
+        },
+        {
+          "name": "catalog",
+          "command": [
+            "C:/Program Files/CMake/bin\\ctest.EXE",
+            "--test-dir",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor",
+            "-C",
+            "Release",
+            "--show-only=json-v1"
+          ],
+          "passed": true,
+          "elapsed_ms": 305.16039999974964,
+          "exit_code": 0
+        },
+        {
+          "name": "tests",
+          "command": [
+            "C:/Program Files/CMake/bin\\ctest.EXE",
+            "--test-dir",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor",
+            "-C",
+            "Release",
+            "--parallel",
+            "2",
+            "--output-on-failure",
+            "--no-tests=error",
+            "--output-junit",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\incremental-edge-relaxation-20261012\\development\\20261012-135519-613de336\\tests.xml",
+            "-R",
+            "^(rgn\\.cbs\\-catalog|rgn\\.cbs\\-conflict\\-rank|rgn\\.cbs\\-contact\\-band|rgn\\.cbs\\-difference\\-bounds|rgn\\.cbs\\-domain\\-composition|rgn\\.cbs\\-domain\\-contracts|rgn\\.cbs\\-minimal\\-composition|rgn\\.cbs\\-optimality\\-catalog|rgn\\.cbs\\-optimality\\-fixed|rgn\\.cbs\\-optimality\\-wide|rgn\\.cbs\\-physical\\-catalog\\.dungeon\\-16|rgn\\.cbs\\-physical\\-catalog\\.dungeon\\-2|rgn\\.cbs\\-physical\\-catalog\\.dungeon\\-4|rgn\\.cbs\\-physical\\-catalog\\.dungeon\\-8|rgn\\.cbs\\-physical\\-catalog\\.undulating\\-16|rgn\\.cbs\\-physical\\-catalog\\.undulating\\-2|rgn\\.cbs\\-physical\\-catalog\\.undulating\\-4|rgn\\.cbs\\-physical\\-catalog\\.undulating\\-8|rgn\\.cbs\\-physical\\-corpus\\.dungeon|rgn\\.cbs\\-physical\\-corpus\\.undulating|rgn\\.cbs\\-spatial\\-bounds|rgn\\.cbs\\-trajectory\\-index|rgn\\.cbs\\-witness\\-hint|rgn\\.motion\\-control\\-packages)$"
+          ],
+          "passed": true,
+          "elapsed_ms": 25592.47639999967,
+          "exit_code": 0
+        }
+      ]
+    }
+  ],
+  "limits": [
+    "Original eight large exact failures retained; zero simulation steps",
+    "Source annotations reuse the 32ba137e CPU capture; incremental source unchanged before this unit",
+    "Focused Clang instrumentation links an unsanitized GCC Linux reference library",
+    "Initial invalid self-loop fixture, benchmark compile and temporary-path refusals retained",
+    "No ABI, mode, settings, storage or numeric default baseline changes"
+  ]
+}

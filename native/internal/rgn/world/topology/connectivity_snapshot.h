@@ -9,6 +9,8 @@
 namespace rgn::connectivity_detail {
 // Published topology is immutable. Captures and independent graph handles may share it;
 // rebuilding a handle replaces its publication without changing existing readers.
+// Outgoing entries are ascending indices into the published portal array, preserving
+// the first-equal successor choice for incremental edge updates and complete scans.
 struct GraphStorage {
     using Adjacency = foundation_detail::SharedBudgetVector<std::size_t>;
     explicit GraphStorage(std::shared_ptr<RetainedMemoryBudget> ledger = {})

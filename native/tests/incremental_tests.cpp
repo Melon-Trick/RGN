@@ -110,6 +110,44 @@ void weighted(IncrementalAlgorithm algorithm) {
             "restore default costs");
     compare(planner, *graph, 1, 3);
 }
+void roundedSuccessorChanges(IncrementalAlgorithm algorithm) {
+    auto graph = std::make_shared<NavigationConnectivityGraph>();
+    std::vector<NavigationConnectivityNode> nodes;
+    for (std::uint64_t id = 1; id <= 5; ++id) {
+        const Vec3 point{static_cast<float>(id), 0, 0};
+        nodes.push_back({id, {point, point}});
+    }
+    const auto edge = [&](std::uint64_t from, std::uint64_t to, float cost) {
+        return NavigationPortal{
+            from, to, nodes[from - 1].bounds.center(), nodes[to - 1].bounds.center(), cost, 0};
+    };
+    std::vector<NavigationPortal> edges{
+        edge(1, 2, 1.e30F), edge(1, 4, 1.e30F), edge(2, 5, 10),
+        edge(2, 3, 20), edge(3, 5, 5), edge(4, 5, 8)};
+    require(graph->rebuild(nodes, edges, ConnectivityCostMode::explicitCost),
+            "rounded successor graph");
+    NavigationIncrementalRoutes solver(graph, NavigationIncrementalSettings{}.strategy(algorithm));
+    require(solver.refresh(5) == PathStatus::success, "rounded successor refresh");
+    const auto before = solver.find(1);
+    require(before.route && before.route.nodes == std::vector<std::uint64_t>{1, 2, 5},
+            "equal rounded scores retain the first published portal");
+    require(solver.flowField().info.status == PathStatus::success,
+            "retain all successor scores before editing");
+    edges[3].traversalCost = 4;
+    require(graph->rebuild(nodes, edges, ConnectivityCostMode::explicitCost)
+                && solver.refresh(5) == PathStatus::success,
+            "decrease successor cost while increasing its hops");
+    const auto after = solver.find(1);
+    require(after.route && after.route.nodes == std::vector<std::uint64_t>{1, 4, 5}
+                && after.route.estimatedCost == before.route.estimatedCost,
+            "rounded edge score worsens in hops despite a cheaper successor");
+    std::erase_if(edges, [](const auto& portal) { return portal.from == 1; });
+    require(graph->rebuild(nodes, edges, ConnectivityCostMode::explicitCost)
+                && solver.refresh(5) == PathStatus::success,
+            "remove every source successor");
+    require(solver.find(1).info.status == PathStatus::noPath,
+            "an absent successor must not win an infinite-score tie");
+}
 void mutations(IncrementalAlgorithm algorithm, ConnectivityCostMode costs) {
     auto graph = std::make_shared<NavigationConnectivityGraph>();
     // Repeatable graph mutations are necessary to reproduce failures.
@@ -338,6 +376,7 @@ int main(int argc, char** argv) {
              {IncrementalAlgorithm::reverseLpa, IncrementalAlgorithm::dStarLite}) {
             memoryAdmission(algorithm);
             weighted(algorithm);
+            roundedSuccessorChanges(algorithm);
             boundaries(algorithm);
             for (const auto costs :
                  {ConnectivityCostMode::geometric, ConnectivityCostMode::explicitCost}) {

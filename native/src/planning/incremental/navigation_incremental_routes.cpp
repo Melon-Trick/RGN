@@ -165,6 +165,34 @@ struct State {
         best[node] = selected;
         queue(node);
     }
+    // A changed successor affects only this edge. Published outgoing lists
+    // are in ascending portal order; the lowest index preserves the full scan's
+    // first-equal tie. Rescan if the selected edge worsens (including rounded
+    // costs with changed hops). Always refresh the queue, even for unchanged rhs,
+    // so D* Lite's lazy keys and bounded continuation keep their old semantics.
+    // Repair visits all incoming edges before its next budget check/publication.
+    void updateEdge(std::size_t index) {
+        const auto& edge = topology->edges[index];
+        const auto node = edge.from;
+        if (node == goal) {
+            queue(node);
+            return;
+        }
+        Score candidate;
+        const bool reachable = std::isfinite(g[edge.to].cost);
+        if (reachable)
+            candidate = {edge.cost + g[edge.to].cost, g[edge.to].hops + 1};
+        if (best[node] == index && candidate > rhs[node]) {
+            update(node);
+            return;
+        }
+        if (reachable
+            && (candidate < rhs[node] || (candidate == rhs[node] && index < best[node]))) {
+            rhs[node] = candidate;
+            best[node] = index;
+        }
+        queue(node);
+    }
     std::size_t repair(std::size_t start, std::size_t budget) {
         std::size_t expanded{};
         while (!heap.empty() && expanded < budget) {
@@ -187,7 +215,7 @@ struct State {
                 update(node);
             }
             for (const auto edge : topology->incoming[node])
-                update(topology->edges[edge].from);
+                updateEdge(edge);
         }
         return expanded;
     }
