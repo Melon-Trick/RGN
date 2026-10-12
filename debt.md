@@ -216,6 +216,8 @@ balayages de corps et arrivées ne constituent pas un moteur physique hôte comp
 <a id="arch-001"></a>
 ## ARCH-001 — Revue transversale et parité
 
+Règle permanente : hard coding métier interdit, choix utilisateur transmis sous contrat, défauts omis issus du schéma partagé. Cinq défauts C++ du follower migrés et fabrique Java d’arrivée centralisée ; schéma/audit16, follower3, mouvement12/12 et Gradle FFM passent. [Défauts du follower sous contrat](test/benchmarks/reports/follower-config-source-20261012/README.md). Préréglages/fallbacks Studio et classification des coefficients techniques de suivi restent à migrer/vérifier dans leurs propriétaires ; aucune qualification globale.
+
 La carte Java déclare maintenant le port `coordination.cbs` et ses six packages
 consommateurs. L’oubli de propriété est corrigé sans élargir les règles inverses ;
 13 gardes, 7 CTest bindings et FFM/publication passent. Aucun algorithme Java ajouté.

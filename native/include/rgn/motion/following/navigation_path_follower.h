@@ -15,11 +15,11 @@ class TrajectoryConstraint;
 
 /// Kinematic limits and waypoint tolerances for discrete path following.
 struct NavigationPathFollowerSettings {
-    float waypointTolerance{0.25F};
-    float lookAheadDistance{2.0F};
-    float maximumSpeed{2.0F};
-    float maximumAcceleration{8.0F};
-    float slowdownDistance{2.0F};
+    float waypointTolerance{configuration::defaults::runtime::controller::waypointTolerance};
+    float lookAheadDistance{configuration::defaults::runtime::controller::lookAheadDistance};
+    float maximumSpeed{configuration::defaults::runtime::agent::maximumSpeed};
+    float maximumAcceleration{configuration::defaults::runtime::agent::maximumAcceleration};
+    float slowdownDistance{configuration::defaults::runtime::controller::slowdownDistance};
     /// Final destination radius only; zero preserves the waypoint tolerance.
     float arrivalTolerance{configuration::defaults::runtime::controller::arrivalTolerance};
 

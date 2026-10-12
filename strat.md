@@ -5,6 +5,8 @@ pas un journal de livraison. [tickets.md](tickets.md) est l'état courant,
 [remaining.md](remaining.md) les actions, [debt.md](debt.md) les diagnostics.
 [Passation et commandes](docs/HANDOFF.md).
 
+Règle permanente : hard coding métier interdit, choix utilisateur transmis sous contrat, défauts omis issus du schéma partagé. Cinq défauts C++ du follower migrés et fabrique Java d’arrivée centralisée ; schéma/audit16, follower3, mouvement12/12 et Gradle FFM passent. [Défauts du follower sous contrat](test/benchmarks/reports/follower-config-source-20261012/README.md). Préréglages/fallbacks Studio et classification des coefficients techniques de suivi restent à migrer/vérifier dans leurs propriétaires ; aucune qualification globale.
+
 ## Ordre d'exécution actuel
 
 Le port Java CBS et ses consommateurs possèdent leurs entrées explicites dans

@@ -222,7 +222,7 @@ public record MovementControllerConfig(
     /**
      * Returns general-purpose follower defaults.
      *
-     * @return 0.25 waypoint tolerance and two-world-unit look-ahead/slowdown distances
+     * @return defaults from the shared navigation configuration schema
      */
     public static MovementControllerConfig defaults() {
         return new MovementControllerConfig(
@@ -231,6 +231,9 @@ public record MovementControllerConfig(
                 NavigationDefaults.Runtime.Controller.SLOWDOWN_DISTANCE,
                 NavigationDefaults.Runtime.Controller.MINIMUM_PROGRESS_DISTANCE,
                 NavigationDefaults.Runtime.Controller.STALL_TIMEOUT_SECONDS,
-                NavigationDefaults.Runtime.Controller.MAXIMUM_PROGRESS_SAMPLE_SECONDS);
+                NavigationDefaults.Runtime.Controller.MAXIMUM_PROGRESS_SAMPLE_SECONDS,
+                MotionPlanConfig.defaults(),
+                NavigationDefaults.Runtime.Controller.MAXIMUM_PREDICTION_STEPS,
+                NavigationDefaults.Runtime.Controller.ARRIVAL_TOLERANCE);
     }
 }

@@ -1,11 +1,6 @@
 [
   "native/include/rgn/engine/world/navigation_modifier_system.h: float spatialCellSize_ { 1.0F } ;",
   "native/include/rgn/motion/actions/navigation_action_system.h: std :: size_t capacity { 1 } ;",
-  "native/include/rgn/motion/following/navigation_path_follower.h: float lookAheadDistance { 2.0F } ;",
-  "native/include/rgn/motion/following/navigation_path_follower.h: float maximumAcceleration { 8.0F } ;",
-  "native/include/rgn/motion/following/navigation_path_follower.h: float maximumSpeed { 2.0F } ;",
-  "native/include/rgn/motion/following/navigation_path_follower.h: float slowdownDistance { 2.0F } ;",
-  "native/include/rgn/motion/following/navigation_path_follower.h: float waypointTolerance { 0.25F } ;",
   "native/include/rgn/native_api.h: # define RGN_AVOIDANCE_AGENT_STATE_INIT { sizeof ( RgnAvoidanceAgentState ) , RGN_NATIVE_STRUCT_VERSION_1 , { 0.0F , 0.0F , 0.0F } , { 0.0F , 0.0F , 0.0F } , { 0.0F , 0.0F , 0.0F } , 0.0F , 0 }",
   "native/include/rgn/native_api.h: # define RGN_AVOIDANCE_INTENT_INFO_INIT { sizeof ( RgnAvoidanceIntentInfo ) , RGN_NATIVE_STRUCT_VERSION_1 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0.0 , 0 , 0 , 0 }",
   "native/include/rgn/native_api.h: # define RGN_AVOIDANCE_MOTION_INTENT_INIT { sizeof ( RgnAvoidanceMotionIntent ) , RGN_NATIVE_STRUCT_VERSION_1 , 0 , NULL , 0 }",

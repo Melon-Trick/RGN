@@ -202,6 +202,25 @@ lourde inchangée pour un changement documentaire ; élargir selon le risque ré
 Préserver les échecs, les preuves négatives et les oracles indépendants.
 Ne pas détendre les seuils ni supprimer des cas pour valider une refactorisation.
 
+### Interdiction du hard coding métier
+
+Règle permanente du 12 octobre : les valeurs métier réglables sont choisies par
+l’utilisateur via la configuration publique de leur fonctionnalité. Vitesses,
+accélérations, tolérances, distances, poids, horizons et budgets ne sont ni imposés
+par des littéraux dans les algorithmes, ni remplacés silencieusement par un consommateur.
+Quand une valeur est omise, le défaut provient de `config/navigation.schema.json`
+et de ses constantes générées C++/C/Java ; aucune copie manuelle dans une structure,
+un builder, le transport, Studio ou la persistence. Préserver unités, validation
+et choix explicites sur tout le parcours jusqu’à l’implémentation.
+
+Les identités mathématiques et contraintes structurelles/ABI sont distinctes des
+réglages : nommer et justifier les constantes techniques non triviales par leur contrat, sans
+en faire une politique métier cachée. Les coordonnées et résultats attendus de
+fixtures restent dans les tests. Le baseline d’audit numérique décrit la dette
+existante ; l’étendre ne permet pas d’admettre de nouveaux réglages écrits à la main.
+Toute migration conserve les choix utilisateur et vérifie les consommateurs
+concernés ; une correction locale ne qualifie pas tout le projet.
+
 ### Corrections générales, sans surajustement aux scènes
 
 Règle permanente du 1er octobre : corriger la cause partagée derrière son contrat,

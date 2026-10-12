@@ -13,6 +13,16 @@ Cette règle vise Java ; elle ne change pas les conventions des espaces de noms 
 Le contrôle `tools/lint/check_java_imports.py` fait partie de CTest et des
 scopes Java de `tools/test/development.py`.
 
+## Valeurs métier et configuration
+
+Le hard coding des réglages métier est interdit. L’utilisateur choisit ses valeurs
+via le contrat public ; les défauts viennent du schéma `config/navigation.schema.json`
+et de ses constantes générées, sans littéraux recopiés ni overrides cachés dans les
+consommateurs. Appliquer le mandat détaillé de [CODE_REVIEW.md](CODE_REVIEW.md),
+y compris la justification des constantes mathématiques/structurelles et la
+conservation des choix C++/C/Java/Studio. Le baseline numérique ne sert pas à
+autoriser de nouveaux réglages manuels.
+
 ## Titres des commits
 
 Pour un travail suivi dans [tickets.md](tickets.md), utiliser :

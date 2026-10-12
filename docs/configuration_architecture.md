@@ -22,6 +22,12 @@ come from those existing records, and they add no C ABI layout or navigation alg
 Generated files are committed so consumers do not need Python. CTest verifies that they match the
 schema. Generation is deterministic and `--check` never modifies the checkout.
 
+Hard-coded behavioral settings are forbidden by [CODE_REVIEW.md](../CODE_REVIEW.md).
+The caller chooses public settings; schema defaults are fallbacks for omitted values.
+Consumers preserve those choices instead of restoring defaults. Mathematical and
+structural constants require a contract; a recorded numeric baseline is migration
+debt, not permission to introduce new handwritten settings.
+
 ## Ownership model
 
 Configuration moves through four stages:

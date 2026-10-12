@@ -13,6 +13,14 @@ do not maintain a separate closed-ticket archive. Preserve useful regression tes
 
 ## Working agreement
 
+- Hard-coded behavioral settings are forbidden. Users choose speeds, tolerances,
+  distances, weights, horizons and budgets through the owning public configuration;
+  omitted values use defaults from `config/navigation.schema.json` and its generated
+  C++/C/Java constants, never copied literals or hidden overrides in consumers.
+  Mathematical identities and structural/ABI invariants are allowed; non-obvious
+  technical constants must be named and justified by their contracts. Fixture
+  literals remain in tests. Do not enlarge the numeric
+  default baseline to admit new handwritten settings. See `CODE_REVIEW.md`.
 - The permanent architecture mandate in [CODE_REVIEW.md](CODE_REVIEW.md) is mandatory
   for every future change and agent. Every behavior implementation must satisfy an
   explicit interface contract; consumers depend on contracts, composition selects

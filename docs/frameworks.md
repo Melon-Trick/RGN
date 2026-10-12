@@ -99,6 +99,11 @@ dans le field. [Qualification bornée](../test/benchmarks/reports/volume-clearan
 −20,3 % sur le grand mixte contrôlé. Aucun mode CBS ni cache hôte ajouté ;
 les huit grands exacts restent ouverts.
 
+Le follower consomme les réglages typés de son propriétaire ; ses défauts
+proviennent des groupes runtime.controller/runtime.agent du schéma généré.
+La fabrique Java d’arrivée utilise ce même défaut ; les conversions C/Java
+et le contrôleur conservent les choix explicites. [Défauts du follower sous contrat](../test/benchmarks/reports/follower-config-source-20261012/README.md).
+
 Les contrats publics sont sous `native/include/rgn`, les helpers
 privés sous `native/internal/rgn`, les implémentations sous
 `native/src`. Ces trois arbres suivent les mêmes propriétaires de fonctionnalités.
