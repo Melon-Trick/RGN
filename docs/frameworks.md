@@ -97,6 +97,11 @@ Le noyau [`spatial_pressure.h`](../native/internal/rgn/planning/coordination/spa
 calcule l'intégrale de pression partagée avec la congestion. Les captures sont
 facturées aux budgets de préparation et partagés ; les repères mobiles ne
 reçoivent pas de pression exprimée dans le monde fixe.
+Son workspace `SpatialPressureSegment` reste local à un appel de politique :
+rejet conservateur du coût nul, oracle scalaire en repli, distance paresseuse
+réutilisée. Aucun certificat de collision, buffer retenu, callback ou réglage
+supplémentaire ; ordre des additions conservé.
+[Boucles, contrat et limites](../test/benchmarks/reports/spatial-pressure-loops-20261012/README.md).
 
 La [calibration CBS du 12 octobre](../test/benchmarks/reports/cbs-budget-calibration-20261012/README.md)
 sépare la préparation du monde, le catalogue et le scheduler. Le coût dominant

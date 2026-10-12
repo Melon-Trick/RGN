@@ -46,10 +46,10 @@ public:
             || value < 0)
             return value;
         double cost = static_cast<double>(value);
+        planning_detail::SpatialPressureSegment segment(context.from, context.to);
         for (const auto& observation : observations_)
-            cost +=
-                planning_detail::spatialPressureLength(context.from, context.to, observation.bounds)
-                * static_cast<double>(observation.pressure);
+            cost += segment.lengthThrough(observation.bounds)
+                    * static_cast<double>(observation.pressure);
         // Overflow is an explicit invalid policy result, never a cheap edge.
         return cost <= static_cast<double>(std::numeric_limits<float>::max())
                    ? static_cast<float>(cost)

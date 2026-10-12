@@ -16,6 +16,9 @@
 #include <new>
 #include <stdexcept>
 using namespace rgn;
+namespace rgn_test {
+void spatialPressureContracts();
+}
 namespace {
 void require(bool value, const char* message) {
     if (!value)
@@ -93,6 +96,7 @@ void check(const MotionPlan& plan, float scale) {
 } // namespace
 int main() {
     try {
+        rgn_test::spatialPressureContracts();
         auto built = Volume::build({{0, 0, 0}, {8, 8, 8}}, TriangleSoup{});
         require(bool(built), "volume");
         VolumeNavigationProvider provider(built.volume);

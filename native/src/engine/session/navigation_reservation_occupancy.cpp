@@ -39,8 +39,9 @@ public:
                    == scopes.end())
             return value;
         double cost = static_cast<double>(value);
+        planning_detail::SpatialPressureSegment segment(context.from, context.to);
         for (const auto& region : regions)
-            cost += planning_detail::spatialPressureLength(context.from, context.to, region);
+            cost += segment.lengthThrough(region);
         return cost <= static_cast<double>(std::numeric_limits<float>::max())
                    ? static_cast<float>(cost)
                    : std::numeric_limits<float>::quiet_NaN();
