@@ -1,0 +1,2483 @@
+{
+  "reference": {
+    "head": "32ba137eb97b3ff9ba63ecb82c5dff4841f67059",
+    "files": {
+      "native\\librgn_native.a": "fa670527fdfcc451cc40d5926e95e2e3a42c4e915c22a1eab068af7518b2a3f0",
+      "tools\\editor\\rgn.editor-report.exe": "d0ec6fb19c3b90a76579d13f478ffb5c3bc718b28c4731630abd47be36e05445",
+      "native\\tests\\rgn.c-api-cbs-search-defaults.exe": "b7f9faf7ef8b1842360fa029c63b4943b6dbb9be5bd45c569b89804110dde86d",
+      "native\\tests\\rgn.c-api-prepared-reservations.exe": "5569c0bed439b0dad35cf5cb14e17e437650d791711815050ab38783392dedc8",
+      "native\\tests\\rgn.cbs-bounded-optimality.exe": "46aac5ae187fa5552e7a5b23ee9dbc863fe4e1fcd2b34eb6106e4e2f44ee00b4",
+      "native\\tests\\rgn.cbs-catalog-engine.exe": "fe01b2f0bab04138ae9ab492627f3da71b3c81c0384418e3eb3ba4498eb5ce3c",
+      "native\\tests\\rgn.cbs-catalog.exe": "54901f735b7033e48a827008ff550047444c0b00676dcf5bd8ecd27efc3aef31",
+      "native\\tests\\rgn.cbs-conflict-rank.exe": "c674869fb563fdb2382e03f8dc86173615cdcb90cc780c327ba78dc680c397e7",
+      "native\\tests\\rgn.cbs-contact-band.exe": "525c923823134c8338660cd4fd764925153b253442cb3735774d9b06e60d2284",
+      "native\\tests\\rgn.cbs-difference-bounds.exe": "2d8534726717ba0cf15857b8695e94441751230b44a84b787f769e25edae2d1b",
+      "native\\tests\\rgn.cbs-domain-composition.exe": "15da58623bac526e670106a2d4e0eedd05efc93eba1ef343b8e48ca2768c70f9",
+      "native\\tests\\rgn.cbs-domain-contracts.exe": "ef25eb0da7cb30b6795b3613de1dfa4c52cdda4151220ad429995121608e6167",
+      "native\\tests\\rgn.cbs-ees.exe": "b18429cfa0305930d0a463d2e506b6b78c5366124eb7fa0e31ad5e01031887b8",
+      "native\\tests\\rgn.cbs-minimal-composition.exe": "0b008ea02d1c847773f314f9fdba5c0ba5f66d9edd7dc90271c075bf24c6df61",
+      "native\\tests\\rgn.cbs-occupancy.exe": "095f201fd395c0f94ba8d4207a9d5942e5d7acce10fb5f0b07148cb84b920834",
+      "native\\tests\\rgn.cbs-optimality-catalog.exe": "61ded3e37b78e1a1e4be4620b1d74a7c05fc48d1469d51566abeef73b5f31e1b",
+      "native\\tests\\rgn.cbs-optimality-fixed.exe": "d45cac089d271813d7a3eddda0e26ed50b0ef0462a8263a3b98bc853d573673d",
+      "native\\tests\\rgn.cbs-optimality-wide.exe": "60bb67cc3cdab654f9f355727328b68bfbf3138b34046d3735cddc07d5614440",
+      "native\\tests\\rgn.cbs-physical-corpus.exe": "9c9bd8515ebc76196a1f5bc86ada73033a1e5623432b47335b38f45704e45c9a",
+      "native\\tests\\rgn.cbs-reservations.exe": "dab1bf8eec624a7d546fb4edf445698b0315b9e7d133154515650df1de7b7204",
+      "native\\tests\\rgn.cbs-spatial-bounds.exe": "4b11a2e7498b45a79e78de9d30f842173ec90f335bc18bd08fb50043ab2c9294",
+      "native\\tests\\rgn.cbs-trajectory-index.exe": "be1216ac03031a8b0907e5f6627646c53c60544e7f5b74bb04086a681ee5ac0f",
+      "native\\tests\\rgn.cbs-witness-hint.exe": "6f7cf358659b8313b7b973670826a4fec8e651778c5320d75c579c9ec342fa43",
+      "native\\tests\\rgn.driven-motion-api.exe": "d885391804002bcc2a1c9b7b5097d5883d72a4630ed35cc28fe54918216a03aa",
+      "native\\tests\\rgn.engine-composite-traffic.exe": "2b80f4ecb5d947f5e893e9557705f4d8215d6343a530e93cd254d55662bd6ca9",
+      "native\\tests\\rgn.engine-driven-interruption.exe": "c384c95ecf8a792f9782e9e6823620c63c64feab000e51d5d0eb2808136fe9b1",
+      "native\\tests\\rgn.engine-driven.exe": "f4b5564b20de289d42273da6671f4190814d16eb635228e75c4e94e8a51eaaa8",
+      "native\\tests\\rgn.formation-api.exe": "3beb54694ca5884502e13acf4d294957bee573cd77712c14273e34ad81302f83",
+      "native\\tests\\rgn.formation-navigation.exe": "20d4837925a83a45680fcb6bbf47e7eb3af228ab03d22689a71603b8a558add3",
+      "native\\tests\\rgn.formation.exe": "e517b24c9d5377a4fcc849194e87eacfcd2f86e1fe1e6c926df30bac7447328c",
+      "native\\tests\\rgn.framework.exe": "3bb4a7cc86c57d3f76e171a40be99e76502bd9342e9e51d856f877037adae6d9",
+      "native\\tests\\rgn.grid-neighbour-support.exe": "4f7153c62276fa8dbe9a5496e0da003de5a829f6f2e58d5f1e5b2b9ce356e628",
+      "native\\tests\\rgn.ground-corpus.exe": "3d2b7512cb2c735739adec92e3429e10a1f4de53bc93e57ee46b204b799aca9d",
+      "native\\tests\\rgn.ground-trajectory.exe": "821ccc6bdb7c6515cd1a70033bee9980716bea797424a60f3dd1f593dedb5216",
+      "native\\tests\\rgn.intent-preparation.exe": "9a9cc274405621af1372b8d188b7df3af288671901c35cc258d05ba428d4b8b5",
+      "native\\tests\\rgn.java-abi-layout.exe": "3b06730abdde39abeb0d75c53db08b5d1a45a14d818d9e6bfb2bfa9c15561cd8",
+      "native\\tests\\rgn.large-body-clearance.exe": "c365c97d9472b5c19957d425169f8be7380ec3ce8ec40bedba9d55dc8c6e6a52",
+      "native\\tests\\rgn.mapf-api.exe": "b95fa669de0b61cd8c4259a0d53befcc274f7143dea03aa91b5620013fdec0c3",
+      "native\\tests\\rgn.mapf.exe": "3a6d8f66aa24d6057dd85e9b447db923b0277a5d64cd3ba0a95bfbc1f7f6a356",
+      "native\\tests\\rgn.math-svo.exe": "6b1b701d684d69e99270253f0c11a68a81d50023e4589f7deedc73b1ca61eb74",
+      "native\\tests\\rgn.movement-controller.exe": "66b1e431b82086c9f38d9f15992c446d2e0f0c397cfa8f5df01d6000160f2019",
+      "native\\tests\\rgn.moving-deformation.exe": "3442545b74b6eeeaa807624e448d5a78254f971d18edad101103b940a43055fb",
+      "native\\tests\\rgn.moving-execution.exe": "6297d18d047513f8baef5e08e5d3e4edca53f49919ae774480c4613bbb2db45f",
+      "native\\tests\\rgn.moving-formation-api.exe": "0acc588207c598d9b8839363a59cf2302d0282bc7d0a93125d908bd89f5c5f80",
+      "native\\tests\\rgn.moving-formation-extent.exe": "529aea92012b676408413f60840d174d743e9b3469b81d7a11082c9a089c93a5",
+      "native\\tests\\rgn.moving-formation.exe": "84aa2c52bc25df82425972920692d8cd2d7705816fa85934438824c84edd2d42",
+      "native\\tests\\rgn.moving-metric.exe": "5b2df4dfcff1f498a60976d14c05d6ee8b7f17b020bd1c7784559ca448c61566",
+      "native\\tests\\rgn.moving-restoration.exe": "4f6047ce8796842fbb01af227224296e3591daa2b84e6bb13a7f766fc12811cb",
+      "native\\tests\\rgn.moving-separation.exe": "f7eed69f5fc11b1d679cffd4b9ce673ede04e783622ab1a708474640874eed77",
+      "native\\tests\\rgn.occupancy-delta.exe": "3719aac6aa81904cfe38857cf8878c1a4633db73930c4a2da19fd09f12ce2184",
+      "native\\tests\\rgn.path-following.exe": "b66a2babc6a6a685280b47a002f79928d6b87812f2e3d70daa5422502ee7e26f",
+      "native\\tests\\rgn.pathfinding.exe": "36532eca1a1797748ed3f45ff13482cf2e78c7b3de2b89f097c063de0ea0e91a",
+      "native\\tests\\rgn.physical-avoidance.exe": "9a68fef80eaaf976ad19fa954d38b5573e4117ecc706a718a10e4d70ebf13268",
+      "native\\tests\\rgn.physical-intents.exe": "6c9a2adfb028a428de38e0185cdd0bb3284b9264438e61a76f047c416767527e",
+      "native\\tests\\rgn.playback-schedule.exe": "38c5f2a16386ea9f49296459d04986b689046774306c35f4001319a087c36e90",
+      "native\\tests\\rgn.post-process-api.exe": "755cdbb09a337280edf6d45d1b0dbc2b28dd06d13fca608fba931fe551526042",
+      "native\\tests\\rgn.prepared-avoidance-api.exe": "e058984ced13cf9ab8bf3c1515e54f16d35cb76bd34324648d0a38b40f2a8486",
+      "native\\tests\\rgn.query-policy.exe": "d965e2b0df0b5a1c67ada53b19933a7020b51fd13e3d9b6047298a9edab0fbf5",
+      "native\\tests\\rgn.reachable-velocity.exe": "15fc00abca1f9d9ac81fe611346aa7b21d25d4242c116df83fb5b5737a5a9832",
+      "native\\tests\\rgn.reservation-batch.exe": "472887c16a1941f6b6031af71a3cb179eee844ee0248fd08708648700ac574d0",
+      "native\\tests\\rgn.reservation-execution.exe": "4acca72a4fb9f3a6e03825acbb50ea6bd883d2d888fc326c07134a28294c7d88",
+      "native\\tests\\rgn.reservation-recovery.exe": "9de1660c1505cb85386b7d6ee2f90a554b9601bfb4a8128a22d41eaf913648c2",
+      "native\\tests\\rgn.reservation-replan.exe": "88df02db7d50155e917beba9acb1eb204099333794f237e98401e59809ad2a55",
+      "native\\tests\\rgn.reserved-traffic.exe": "5b9ca04761ba9c920c53665b64374932f49090d2178ef3ae0920780e713dfbc7",
+      "native\\tests\\rgn.retained-load.exe": "db006ddf332d6ede5c8b4797296aa1c9ac5805a838b620667fcf469456f5426c",
+      "native\\tests\\rgn.semantic-navigation.exe": "aedfb50e60f930445f111b99ae2157cd750eea79e7ba6b49582fa0943a793d62",
+      "native\\tests\\rgn.steering-visibility.exe": "3cb680f9df18547bd7a55eb794154ac2e9e57cdbf2040ad68c7181dbfc35b8b7",
+      "native\\tests\\rgn.trajectory-shape.exe": "48eed4dcd9364f7023c257ea5f727f3c4145ff3e56c6650d91dbbc6cb46d0e6c",
+      "native\\tests\\rgn.volume-capture.exe": "5861ba40a2e5c2062b3bfdfcd096390b1e1d4ffde4289dd961ad01d3442c2b35",
+      "native\\tests\\rgn.volume-motion.exe": "d29eb9291e0e71caaee73d2c1818e15a213c50ddc2f5dba5a3f0f0a332e430c0",
+      "native\\tests\\rgn.volume-query.exe": "c972312bb8f91fc33f4f72058a1b23776234fb0c30eaf68a7bb57fd39517fcaf",
+      "native\\tests\\rgn.voxel-clearance.exe": "179073f5d331e68a2be70a3f1b237f1801839de48a74a31929327e3280f966e5",
+      "native\\tests\\rgn.voxel-row-masks.exe": "64f8bdb1b3214894d4549b763d44ab4bb3c45669bc93dd83f378faaf3471da90"
+    }
+  },
+  "poll": {
+    "warmups": [
+      {
+        "reference": {
+          "polls": "1000000",
+          "unlimited_ms": "28.903000000",
+          "unlimited_checksum": "0",
+          "finite_ms": "28.908000000",
+          "finite_checksum": "0",
+          "expired_ms": "29.215600000",
+          "expired_checksum": "2000000",
+          "primary_cancelled_ms": "0.225200000",
+          "primary_cancelled_checksum": "1000000",
+          "runtime_cancelled_ms": "2.239400000",
+          "runtime_cancelled_checksum": "1000000"
+        },
+        "candidate": {
+          "polls": "1000000",
+          "unlimited_ms": "2.044000000",
+          "unlimited_checksum": "0",
+          "finite_ms": "28.382200000",
+          "finite_checksum": "0",
+          "expired_ms": "28.371100000",
+          "expired_checksum": "2000000",
+          "primary_cancelled_ms": "0.441700000",
+          "primary_cancelled_checksum": "1000000",
+          "runtime_cancelled_ms": "2.474100000",
+          "runtime_cancelled_checksum": "1000000"
+        }
+      }
+    ],
+    "samples": {
+      "reference": [
+        {
+          "polls": "1000000",
+          "unlimited_ms": "28.872800000",
+          "unlimited_checksum": "0",
+          "finite_ms": "28.703400000",
+          "finite_checksum": "0",
+          "expired_ms": "28.595700000",
+          "expired_checksum": "2000000",
+          "primary_cancelled_ms": "0.217900000",
+          "primary_cancelled_checksum": "1000000",
+          "runtime_cancelled_ms": "2.348700000",
+          "runtime_cancelled_checksum": "1000000"
+        },
+        {
+          "polls": "1000000",
+          "unlimited_ms": "28.612300000",
+          "unlimited_checksum": "0",
+          "finite_ms": "28.491900000",
+          "finite_checksum": "0",
+          "expired_ms": "28.776900000",
+          "expired_checksum": "2000000",
+          "primary_cancelled_ms": "0.220900000",
+          "primary_cancelled_checksum": "1000000",
+          "runtime_cancelled_ms": "2.193500000",
+          "runtime_cancelled_checksum": "1000000"
+        },
+        {
+          "polls": "1000000",
+          "unlimited_ms": "29.203400000",
+          "unlimited_checksum": "0",
+          "finite_ms": "29.210300000",
+          "finite_checksum": "0",
+          "expired_ms": "28.847200000",
+          "expired_checksum": "2000000",
+          "primary_cancelled_ms": "0.222700000",
+          "primary_cancelled_checksum": "1000000",
+          "runtime_cancelled_ms": "2.198500000",
+          "runtime_cancelled_checksum": "1000000"
+        },
+        {
+          "polls": "1000000",
+          "unlimited_ms": "28.748200000",
+          "unlimited_checksum": "0",
+          "finite_ms": "28.764700000",
+          "finite_checksum": "0",
+          "expired_ms": "28.671400000",
+          "expired_checksum": "2000000",
+          "primary_cancelled_ms": "0.221000000",
+          "primary_cancelled_checksum": "1000000",
+          "runtime_cancelled_ms": "2.203000000",
+          "runtime_cancelled_checksum": "1000000"
+        },
+        {
+          "polls": "1000000",
+          "unlimited_ms": "28.761300000",
+          "unlimited_checksum": "0",
+          "finite_ms": "28.734900000",
+          "finite_checksum": "0",
+          "expired_ms": "28.632600000",
+          "expired_checksum": "2000000",
+          "primary_cancelled_ms": "0.219100000",
+          "primary_cancelled_checksum": "1000000",
+          "runtime_cancelled_ms": "2.306700000",
+          "runtime_cancelled_checksum": "1000000"
+        },
+        {
+          "polls": "1000000",
+          "unlimited_ms": "29.024300000",
+          "unlimited_checksum": "0",
+          "finite_ms": "28.697300000",
+          "finite_checksum": "0",
+          "expired_ms": "28.624700000",
+          "expired_checksum": "2000000",
+          "primary_cancelled_ms": "0.219100000",
+          "primary_cancelled_checksum": "1000000",
+          "runtime_cancelled_ms": "2.212400000",
+          "runtime_cancelled_checksum": "1000000"
+        },
+        {
+          "polls": "1000000",
+          "unlimited_ms": "28.789000000",
+          "unlimited_checksum": "0",
+          "finite_ms": "28.764100000",
+          "finite_checksum": "0",
+          "expired_ms": "28.660300000",
+          "expired_checksum": "2000000",
+          "primary_cancelled_ms": "0.222700000",
+          "primary_cancelled_checksum": "1000000",
+          "runtime_cancelled_ms": "2.208400000",
+          "runtime_cancelled_checksum": "1000000"
+        },
+        {
+          "polls": "1000000",
+          "unlimited_ms": "28.637800000",
+          "unlimited_checksum": "0",
+          "finite_ms": "28.566900000",
+          "finite_checksum": "0",
+          "expired_ms": "28.711500000",
+          "expired_checksum": "2000000",
+          "primary_cancelled_ms": "0.222600000",
+          "primary_cancelled_checksum": "1000000",
+          "runtime_cancelled_ms": "2.201600000",
+          "runtime_cancelled_checksum": "1000000"
+        }
+      ],
+      "candidate": [
+        {
+          "polls": "1000000",
+          "unlimited_ms": "2.162500000",
+          "unlimited_checksum": "0",
+          "finite_ms": "28.237900000",
+          "finite_checksum": "0",
+          "expired_ms": "28.544400000",
+          "expired_checksum": "2000000",
+          "primary_cancelled_ms": "0.451100000",
+          "primary_cancelled_checksum": "1000000",
+          "runtime_cancelled_ms": "2.210300000",
+          "runtime_cancelled_checksum": "1000000"
+        },
+        {
+          "polls": "1000000",
+          "unlimited_ms": "2.087700000",
+          "unlimited_checksum": "0",
+          "finite_ms": "28.773500000",
+          "finite_checksum": "0",
+          "expired_ms": "28.093400000",
+          "expired_checksum": "2000000",
+          "primary_cancelled_ms": "0.499400000",
+          "primary_cancelled_checksum": "1000000",
+          "runtime_cancelled_ms": "2.443000000",
+          "runtime_cancelled_checksum": "1000000"
+        },
+        {
+          "polls": "1000000",
+          "unlimited_ms": "2.067100000",
+          "unlimited_checksum": "0",
+          "finite_ms": "28.126900000",
+          "finite_checksum": "0",
+          "expired_ms": "28.102300000",
+          "expired_checksum": "2000000",
+          "primary_cancelled_ms": "0.438100000",
+          "primary_cancelled_checksum": "1000000",
+          "runtime_cancelled_ms": "2.439100000",
+          "runtime_cancelled_checksum": "1000000"
+        },
+        {
+          "polls": "1000000",
+          "unlimited_ms": "2.001700000",
+          "unlimited_checksum": "0",
+          "finite_ms": "28.048400000",
+          "finite_checksum": "0",
+          "expired_ms": "28.104500000",
+          "expired_checksum": "2000000",
+          "primary_cancelled_ms": "0.445300000",
+          "primary_cancelled_checksum": "1000000",
+          "runtime_cancelled_ms": "2.455500000",
+          "runtime_cancelled_checksum": "1000000"
+        },
+        {
+          "polls": "1000000",
+          "unlimited_ms": "2.161300000",
+          "unlimited_checksum": "0",
+          "finite_ms": "28.211200000",
+          "finite_checksum": "0",
+          "expired_ms": "28.207300000",
+          "expired_checksum": "2000000",
+          "primary_cancelled_ms": "0.445400000",
+          "primary_cancelled_checksum": "1000000",
+          "runtime_cancelled_ms": "2.444100000",
+          "runtime_cancelled_checksum": "1000000"
+        },
+        {
+          "polls": "1000000",
+          "unlimited_ms": "2.006100000",
+          "unlimited_checksum": "0",
+          "finite_ms": "29.024100000",
+          "finite_checksum": "0",
+          "expired_ms": "28.136600000",
+          "expired_checksum": "2000000",
+          "primary_cancelled_ms": "0.446400000",
+          "primary_cancelled_checksum": "1000000",
+          "runtime_cancelled_ms": "2.388000000",
+          "runtime_cancelled_checksum": "1000000"
+        },
+        {
+          "polls": "1000000",
+          "unlimited_ms": "2.086600000",
+          "unlimited_checksum": "0",
+          "finite_ms": "28.232000000",
+          "finite_checksum": "0",
+          "expired_ms": "28.124700000",
+          "expired_checksum": "2000000",
+          "primary_cancelled_ms": "0.449800000",
+          "primary_cancelled_checksum": "1000000",
+          "runtime_cancelled_ms": "2.452700000",
+          "runtime_cancelled_checksum": "1000000"
+        },
+        {
+          "polls": "1000000",
+          "unlimited_ms": "2.000600000",
+          "unlimited_checksum": "0",
+          "finite_ms": "28.197900000",
+          "finite_checksum": "0",
+          "expired_ms": "28.130600000",
+          "expired_checksum": "2000000",
+          "primary_cancelled_ms": "0.450300000",
+          "primary_cancelled_checksum": "1000000",
+          "runtime_cancelled_ms": "2.418300000",
+          "runtime_cancelled_checksum": "1000000"
+        }
+      ],
+      "reference_control": [
+        {
+          "polls": "1000000",
+          "unlimited_ms": "28.887100000",
+          "unlimited_checksum": "0",
+          "finite_ms": "28.669600000",
+          "finite_checksum": "0",
+          "expired_ms": "28.912500000",
+          "expired_checksum": "2000000",
+          "primary_cancelled_ms": "0.219000000",
+          "primary_cancelled_checksum": "1000000",
+          "runtime_cancelled_ms": "2.195100000",
+          "runtime_cancelled_checksum": "1000000"
+        },
+        {
+          "polls": "1000000",
+          "unlimited_ms": "28.758100000",
+          "unlimited_checksum": "0",
+          "finite_ms": "28.583000000",
+          "finite_checksum": "0",
+          "expired_ms": "28.662900000",
+          "expired_checksum": "2000000",
+          "primary_cancelled_ms": "0.453500000",
+          "primary_cancelled_checksum": "1000000",
+          "runtime_cancelled_ms": "4.679100000",
+          "runtime_cancelled_checksum": "1000000"
+        },
+        {
+          "polls": "1000000",
+          "unlimited_ms": "29.595400000",
+          "unlimited_checksum": "0",
+          "finite_ms": "28.797100000",
+          "finite_checksum": "0",
+          "expired_ms": "28.718200000",
+          "expired_checksum": "2000000",
+          "primary_cancelled_ms": "0.219000000",
+          "primary_cancelled_checksum": "1000000",
+          "runtime_cancelled_ms": "2.192800000",
+          "runtime_cancelled_checksum": "1000000"
+        },
+        {
+          "polls": "1000000",
+          "unlimited_ms": "29.181100000",
+          "unlimited_checksum": "0",
+          "finite_ms": "28.953100000",
+          "finite_checksum": "0",
+          "expired_ms": "28.709400000",
+          "expired_checksum": "2000000",
+          "primary_cancelled_ms": "0.224000000",
+          "primary_cancelled_checksum": "1000000",
+          "runtime_cancelled_ms": "2.195500000",
+          "runtime_cancelled_checksum": "1000000"
+        },
+        {
+          "polls": "1000000",
+          "unlimited_ms": "30.168000000",
+          "unlimited_checksum": "0",
+          "finite_ms": "28.905700000",
+          "finite_checksum": "0",
+          "expired_ms": "28.602000000",
+          "expired_checksum": "2000000",
+          "primary_cancelled_ms": "0.219100000",
+          "primary_cancelled_checksum": "1000000",
+          "runtime_cancelled_ms": "2.492500000",
+          "runtime_cancelled_checksum": "1000000"
+        },
+        {
+          "polls": "1000000",
+          "unlimited_ms": "29.380400000",
+          "unlimited_checksum": "0",
+          "finite_ms": "28.608300000",
+          "finite_checksum": "0",
+          "expired_ms": "28.535700000",
+          "expired_checksum": "2000000",
+          "primary_cancelled_ms": "0.219000000",
+          "primary_cancelled_checksum": "1000000",
+          "runtime_cancelled_ms": "2.192000000",
+          "runtime_cancelled_checksum": "1000000"
+        },
+        {
+          "polls": "1000000",
+          "unlimited_ms": "29.317500000",
+          "unlimited_checksum": "0",
+          "finite_ms": "28.830700000",
+          "finite_checksum": "0",
+          "expired_ms": "28.925300000",
+          "expired_checksum": "2000000",
+          "primary_cancelled_ms": "0.219000000",
+          "primary_cancelled_checksum": "1000000",
+          "runtime_cancelled_ms": "2.275800000",
+          "runtime_cancelled_checksum": "1000000"
+        },
+        {
+          "polls": "1000000",
+          "unlimited_ms": "28.765900000",
+          "unlimited_checksum": "0",
+          "finite_ms": "28.898000000",
+          "finite_checksum": "0",
+          "expired_ms": "28.835900000",
+          "expired_checksum": "2000000",
+          "primary_cancelled_ms": "0.219000000",
+          "primary_cancelled_checksum": "1000000",
+          "runtime_cancelled_ms": "2.194300000",
+          "runtime_cancelled_checksum": "1000000"
+        }
+      ]
+    },
+    "elapsed_ms": {
+      "reference": [
+        96.51869999993323,
+        96.67310000008911,
+        97.5908000000345,
+        96.68190000002141,
+        96.06539999981578,
+        96.72300000011091,
+        96.54430000000502,
+        96.59069999997882
+      ],
+      "candidate": [
+        68.7855999999556,
+        70.4404999999042,
+        68.90040000007502,
+        68.66770000010547,
+        67.69329999997353,
+        69.22119999990173,
+        69.39910000005511,
+        68.98219999993671
+      ],
+      "reference_control": [
+        96.13500000000386,
+        98.75250000004598,
+        97.31429999987995,
+        97.3257000000558,
+        98.06679999996959,
+        96.35900000012043,
+        97.43660000003729,
+        96.69289999987996
+      ]
+    },
+    "checked_metrics": 6,
+    "timing": {
+      "passed": true,
+      "reference_median_ms": 96.63190000003397,
+      "candidate_median_ms": 68.94130000000587,
+      "maximum_allowed_median_ms": 106.29509000003738,
+      "maximum_median_regression_percent": 10,
+      "jitter_allowance_ms": 5,
+      "candidate_within_limit": true,
+      "distributions": {
+        "reference": {
+          "count": 8,
+          "min_ms": 96.06539999981578,
+          "median_ms": 96.63190000003397,
+          "max_ms": 97.5908000000345,
+          "median_absolute_deviation_ms": 0.08935000005294569
+        },
+        "candidate": {
+          "count": 8,
+          "min_ms": 67.69329999997353,
+          "median_ms": 68.94130000000587,
+          "max_ms": 70.4404999999042,
+          "median_absolute_deviation_ms": 0.2767499998981293
+        },
+        "reference_control": {
+          "count": 8,
+          "min_ms": 96.13500000000386,
+          "median_ms": 97.31999999996788,
+          "max_ms": 98.75250000004598,
+          "median_absolute_deviation_ms": 0.686950000044817
+        }
+      },
+      "reference_control": {
+        "passed": true,
+        "forward": {
+          "passed": true,
+          "reference_median_ms": 96.63190000003397,
+          "candidate_median_ms": 97.31999999996788,
+          "maximum_allowed_median_ms": 106.29509000003738,
+          "maximum_median_regression_percent": 10,
+          "jitter_allowance_ms": 5
+        },
+        "reverse": {
+          "passed": true,
+          "reference_median_ms": 97.31999999996788,
+          "candidate_median_ms": 96.63190000003397,
+          "maximum_allowed_median_ms": 107.05199999996468,
+          "maximum_median_regression_percent": 10,
+          "jitter_allowance_ms": 5
+        }
+      },
+      "verdict": "passed"
+    },
+    "internal_timers": {
+      "unlimited_ms": {
+        "passed": true,
+        "reference_median_ms": 28.77515,
+        "candidate_median_ms": 2.07685,
+        "maximum_allowed_median_ms": 33.77515,
+        "maximum_median_regression_percent": 10,
+        "jitter_allowance_ms": 5,
+        "candidate_within_limit": true,
+        "distributions": {
+          "reference": {
+            "count": 8,
+            "min_ms": 28.6123,
+            "median_ms": 28.77515,
+            "max_ms": 29.2034,
+            "median_absolute_deviation_ms": 0.11750000000000149
+          },
+          "candidate": {
+            "count": 8,
+            "min_ms": 2.0006,
+            "median_ms": 2.07685,
+            "max_ms": 2.1625,
+            "median_absolute_deviation_ms": 0.07294999999999985
+          },
+          "reference_control": {
+            "count": 8,
+            "min_ms": 28.7581,
+            "median_ms": 29.249299999999998,
+            "max_ms": 30.168,
+            "median_absolute_deviation_ms": 0.35415000000000063
+          }
+        },
+        "reference_control": {
+          "passed": true,
+          "forward": {
+            "passed": true,
+            "reference_median_ms": 28.77515,
+            "candidate_median_ms": 29.249299999999998,
+            "maximum_allowed_median_ms": 33.77515,
+            "maximum_median_regression_percent": 10,
+            "jitter_allowance_ms": 5
+          },
+          "reverse": {
+            "passed": true,
+            "reference_median_ms": 29.249299999999998,
+            "candidate_median_ms": 28.77515,
+            "maximum_allowed_median_ms": 34.2493,
+            "maximum_median_regression_percent": 10,
+            "jitter_allowance_ms": 5
+          }
+        },
+        "verdict": "passed",
+        "metric": "unlimited_ms",
+        "ceiling_ms": null,
+        "ceiling_violations": []
+      },
+      "finite_ms": {
+        "passed": true,
+        "reference_median_ms": 28.71915,
+        "candidate_median_ms": 28.221600000000002,
+        "maximum_allowed_median_ms": 33.71915,
+        "maximum_median_regression_percent": 10,
+        "jitter_allowance_ms": 5,
+        "candidate_within_limit": true,
+        "distributions": {
+          "reference": {
+            "count": 8,
+            "min_ms": 28.4919,
+            "median_ms": 28.71915,
+            "max_ms": 29.2103,
+            "median_absolute_deviation_ms": 0.04525000000000112
+          },
+          "candidate": {
+            "count": 8,
+            "min_ms": 28.0484,
+            "median_ms": 28.221600000000002,
+            "max_ms": 29.0241,
+            "median_absolute_deviation_ms": 0.05920000000000236
+          },
+          "reference_control": {
+            "count": 8,
+            "min_ms": 28.583,
+            "median_ms": 28.8139,
+            "max_ms": 28.9531,
+            "median_absolute_deviation_ms": 0.11549999999999905
+          }
+        },
+        "reference_control": {
+          "passed": true,
+          "forward": {
+            "passed": true,
+            "reference_median_ms": 28.71915,
+            "candidate_median_ms": 28.8139,
+            "maximum_allowed_median_ms": 33.71915,
+            "maximum_median_regression_percent": 10,
+            "jitter_allowance_ms": 5
+          },
+          "reverse": {
+            "passed": true,
+            "reference_median_ms": 28.8139,
+            "candidate_median_ms": 28.71915,
+            "maximum_allowed_median_ms": 33.813900000000004,
+            "maximum_median_regression_percent": 10,
+            "jitter_allowance_ms": 5
+          }
+        },
+        "verdict": "passed",
+        "metric": "finite_ms",
+        "ceiling_ms": null,
+        "ceiling_violations": []
+      },
+      "expired_ms": {
+        "passed": true,
+        "reference_median_ms": 28.66585,
+        "candidate_median_ms": 28.127650000000003,
+        "maximum_allowed_median_ms": 33.66585,
+        "maximum_median_regression_percent": 10,
+        "jitter_allowance_ms": 5,
+        "candidate_within_limit": true,
+        "distributions": {
+          "reference": {
+            "count": 8,
+            "min_ms": 28.5957,
+            "median_ms": 28.66585,
+            "max_ms": 28.8472,
+            "median_absolute_deviation_ms": 0.043400000000000105
+          },
+          "candidate": {
+            "count": 8,
+            "min_ms": 28.0934,
+            "median_ms": 28.127650000000003,
+            "max_ms": 28.5444,
+            "median_absolute_deviation_ms": 0.024250000000002103
+          },
+          "reference_control": {
+            "count": 8,
+            "min_ms": 28.5357,
+            "median_ms": 28.7138,
+            "max_ms": 28.9253,
+            "median_absolute_deviation_ms": 0.11694999999999922
+          }
+        },
+        "reference_control": {
+          "passed": true,
+          "forward": {
+            "passed": true,
+            "reference_median_ms": 28.66585,
+            "candidate_median_ms": 28.7138,
+            "maximum_allowed_median_ms": 33.66585,
+            "maximum_median_regression_percent": 10,
+            "jitter_allowance_ms": 5
+          },
+          "reverse": {
+            "passed": true,
+            "reference_median_ms": 28.7138,
+            "candidate_median_ms": 28.66585,
+            "maximum_allowed_median_ms": 33.7138,
+            "maximum_median_regression_percent": 10,
+            "jitter_allowance_ms": 5
+          }
+        },
+        "verdict": "passed",
+        "metric": "expired_ms",
+        "ceiling_ms": null,
+        "ceiling_violations": []
+      },
+      "primary_cancelled_ms": {
+        "passed": true,
+        "reference_median_ms": 0.22095,
+        "candidate_median_ms": 0.4481,
+        "maximum_allowed_median_ms": 5.22095,
+        "maximum_median_regression_percent": 10,
+        "jitter_allowance_ms": 5,
+        "candidate_within_limit": true,
+        "distributions": {
+          "reference": {
+            "count": 8,
+            "min_ms": 0.2179,
+            "median_ms": 0.22095,
+            "max_ms": 0.2227,
+            "median_absolute_deviation_ms": 0.0017500000000000016
+          },
+          "candidate": {
+            "count": 8,
+            "min_ms": 0.4381,
+            "median_ms": 0.4481,
+            "max_ms": 0.4994,
+            "median_absolute_deviation_ms": 0.0027500000000000024
+          },
+          "reference_control": {
+            "count": 8,
+            "min_ms": 0.219,
+            "median_ms": 0.219,
+            "max_ms": 0.4535,
+            "median_absolute_deviation_ms": 0.0
+          }
+        },
+        "reference_control": {
+          "passed": true,
+          "forward": {
+            "passed": true,
+            "reference_median_ms": 0.22095,
+            "candidate_median_ms": 0.219,
+            "maximum_allowed_median_ms": 5.22095,
+            "maximum_median_regression_percent": 10,
+            "jitter_allowance_ms": 5
+          },
+          "reverse": {
+            "passed": true,
+            "reference_median_ms": 0.219,
+            "candidate_median_ms": 0.22095,
+            "maximum_allowed_median_ms": 5.219,
+            "maximum_median_regression_percent": 10,
+            "jitter_allowance_ms": 5
+          }
+        },
+        "verdict": "passed",
+        "metric": "primary_cancelled_ms",
+        "ceiling_ms": null,
+        "ceiling_violations": []
+      },
+      "runtime_cancelled_ms": {
+        "passed": true,
+        "reference_median_ms": 2.2057,
+        "candidate_median_ms": 2.4410499999999997,
+        "maximum_allowed_median_ms": 7.2057,
+        "maximum_median_regression_percent": 10,
+        "jitter_allowance_ms": 5,
+        "candidate_within_limit": true,
+        "distributions": {
+          "reference": {
+            "count": 8,
+            "min_ms": 2.1935,
+            "median_ms": 2.2057,
+            "max_ms": 2.3487,
+            "median_absolute_deviation_ms": 0.006950000000000012
+          },
+          "candidate": {
+            "count": 8,
+            "min_ms": 2.2103,
+            "median_ms": 2.4410499999999997,
+            "max_ms": 2.4555,
+            "median_absolute_deviation_ms": 0.013050000000000228
+          },
+          "reference_control": {
+            "count": 8,
+            "min_ms": 2.192,
+            "median_ms": 2.1953,
+            "max_ms": 4.6791,
+            "median_absolute_deviation_ms": 0.0028999999999999027
+          }
+        },
+        "reference_control": {
+          "passed": true,
+          "forward": {
+            "passed": true,
+            "reference_median_ms": 2.2057,
+            "candidate_median_ms": 2.1953,
+            "maximum_allowed_median_ms": 7.2057,
+            "maximum_median_regression_percent": 10,
+            "jitter_allowance_ms": 5
+          },
+          "reverse": {
+            "passed": true,
+            "reference_median_ms": 2.1953,
+            "candidate_median_ms": 2.2057,
+            "maximum_allowed_median_ms": 7.1953,
+            "maximum_median_regression_percent": 10,
+            "jitter_allowance_ms": 5
+          }
+        },
+        "verdict": "passed",
+        "metric": "runtime_cancelled_ms",
+        "ceiling_ms": null,
+        "ceiling_violations": []
+      }
+    }
+  },
+  "volume_query": {
+    "volume-query": {
+      "warmups": [
+        {
+          "reference": {
+            "closest_free_per_voxel_lock_us": "20.32",
+            "closest_free_component_us": "20.08",
+            "closest_free_speedup": "1.01x",
+            "reachability_ms": "17.18",
+            "reachable_voxels": "16384",
+            "pruned_voxels": "15360",
+            "local_iterations": "10000",
+            "neighbour_checksum": "260000",
+            "neighbour_allocations": "0",
+            "neighbour_bytes": "0",
+            "neighbour_mean_us": "0.47",
+            "free_point_checksum": "10000",
+            "free_point_allocations": "0",
+            "free_point_bytes": "0",
+            "free_point_mean_us": "0.08"
+          },
+          "candidate": {
+            "closest_free_per_voxel_lock_us": "19.83",
+            "closest_free_component_us": "20.13",
+            "closest_free_speedup": "0.99x",
+            "reachability_ms": "17.77",
+            "reachable_voxels": "16384",
+            "pruned_voxels": "15360",
+            "local_iterations": "10000",
+            "neighbour_checksum": "260000",
+            "neighbour_allocations": "0",
+            "neighbour_bytes": "0",
+            "neighbour_mean_us": "0.48",
+            "free_point_checksum": "10000",
+            "free_point_allocations": "0",
+            "free_point_bytes": "0",
+            "free_point_mean_us": "0.08"
+          }
+        }
+      ],
+      "samples": {
+        "reference": [
+          {
+            "closest_free_per_voxel_lock_us": "20.75",
+            "closest_free_component_us": "21.31",
+            "closest_free_speedup": "0.97x",
+            "reachability_ms": "17.55",
+            "reachable_voxels": "16384",
+            "pruned_voxels": "15360",
+            "local_iterations": "10000",
+            "neighbour_checksum": "260000",
+            "neighbour_allocations": "0",
+            "neighbour_bytes": "0",
+            "neighbour_mean_us": "0.48",
+            "free_point_checksum": "10000",
+            "free_point_allocations": "0",
+            "free_point_bytes": "0",
+            "free_point_mean_us": "0.08"
+          },
+          {
+            "closest_free_per_voxel_lock_us": "19.82",
+            "closest_free_component_us": "20.17",
+            "closest_free_speedup": "0.98x",
+            "reachability_ms": "17.63",
+            "reachable_voxels": "16384",
+            "pruned_voxels": "15360",
+            "local_iterations": "10000",
+            "neighbour_checksum": "260000",
+            "neighbour_allocations": "0",
+            "neighbour_bytes": "0",
+            "neighbour_mean_us": "0.47",
+            "free_point_checksum": "10000",
+            "free_point_allocations": "0",
+            "free_point_bytes": "0",
+            "free_point_mean_us": "0.08"
+          },
+          {
+            "closest_free_per_voxel_lock_us": "20.78",
+            "closest_free_component_us": "20.51",
+            "closest_free_speedup": "1.01x",
+            "reachability_ms": "17.74",
+            "reachable_voxels": "16384",
+            "pruned_voxels": "15360",
+            "local_iterations": "10000",
+            "neighbour_checksum": "260000",
+            "neighbour_allocations": "0",
+            "neighbour_bytes": "0",
+            "neighbour_mean_us": "0.48",
+            "free_point_checksum": "10000",
+            "free_point_allocations": "0",
+            "free_point_bytes": "0",
+            "free_point_mean_us": "0.08"
+          },
+          {
+            "closest_free_per_voxel_lock_us": "21.25",
+            "closest_free_component_us": "21.71",
+            "closest_free_speedup": "0.98x",
+            "reachability_ms": "17.45",
+            "reachable_voxels": "16384",
+            "pruned_voxels": "15360",
+            "local_iterations": "10000",
+            "neighbour_checksum": "260000",
+            "neighbour_allocations": "0",
+            "neighbour_bytes": "0",
+            "neighbour_mean_us": "0.46",
+            "free_point_checksum": "10000",
+            "free_point_allocations": "0",
+            "free_point_bytes": "0",
+            "free_point_mean_us": "0.08"
+          },
+          {
+            "closest_free_per_voxel_lock_us": "20.02",
+            "closest_free_component_us": "19.83",
+            "closest_free_speedup": "1.01x",
+            "reachability_ms": "17.75",
+            "reachable_voxels": "16384",
+            "pruned_voxels": "15360",
+            "local_iterations": "10000",
+            "neighbour_checksum": "260000",
+            "neighbour_allocations": "0",
+            "neighbour_bytes": "0",
+            "neighbour_mean_us": "0.48",
+            "free_point_checksum": "10000",
+            "free_point_allocations": "0",
+            "free_point_bytes": "0",
+            "free_point_mean_us": "0.08"
+          },
+          {
+            "closest_free_per_voxel_lock_us": "19.86",
+            "closest_free_component_us": "19.87",
+            "closest_free_speedup": "1.00x",
+            "reachability_ms": "17.89",
+            "reachable_voxels": "16384",
+            "pruned_voxels": "15360",
+            "local_iterations": "10000",
+            "neighbour_checksum": "260000",
+            "neighbour_allocations": "0",
+            "neighbour_bytes": "0",
+            "neighbour_mean_us": "0.45",
+            "free_point_checksum": "10000",
+            "free_point_allocations": "0",
+            "free_point_bytes": "0",
+            "free_point_mean_us": "0.07"
+          },
+          {
+            "closest_free_per_voxel_lock_us": "20.24",
+            "closest_free_component_us": "20.04",
+            "closest_free_speedup": "1.01x",
+            "reachability_ms": "18.57",
+            "reachable_voxels": "16384",
+            "pruned_voxels": "15360",
+            "local_iterations": "10000",
+            "neighbour_checksum": "260000",
+            "neighbour_allocations": "0",
+            "neighbour_bytes": "0",
+            "neighbour_mean_us": "0.48",
+            "free_point_checksum": "10000",
+            "free_point_allocations": "0",
+            "free_point_bytes": "0",
+            "free_point_mean_us": "0.08"
+          },
+          {
+            "closest_free_per_voxel_lock_us": "19.79",
+            "closest_free_component_us": "19.74",
+            "closest_free_speedup": "1.00x",
+            "reachability_ms": "16.98",
+            "reachable_voxels": "16384",
+            "pruned_voxels": "15360",
+            "local_iterations": "10000",
+            "neighbour_checksum": "260000",
+            "neighbour_allocations": "0",
+            "neighbour_bytes": "0",
+            "neighbour_mean_us": "0.48",
+            "free_point_checksum": "10000",
+            "free_point_allocations": "0",
+            "free_point_bytes": "0",
+            "free_point_mean_us": "0.08"
+          }
+        ],
+        "candidate": [
+          {
+            "closest_free_per_voxel_lock_us": "20.55",
+            "closest_free_component_us": "20.84",
+            "closest_free_speedup": "0.99x",
+            "reachability_ms": "19.01",
+            "reachable_voxels": "16384",
+            "pruned_voxels": "15360",
+            "local_iterations": "10000",
+            "neighbour_checksum": "260000",
+            "neighbour_allocations": "0",
+            "neighbour_bytes": "0",
+            "neighbour_mean_us": "0.48",
+            "free_point_checksum": "10000",
+            "free_point_allocations": "0",
+            "free_point_bytes": "0",
+            "free_point_mean_us": "0.08"
+          },
+          {
+            "closest_free_per_voxel_lock_us": "20.40",
+            "closest_free_component_us": "20.41",
+            "closest_free_speedup": "1.00x",
+            "reachability_ms": "17.63",
+            "reachable_voxels": "16384",
+            "pruned_voxels": "15360",
+            "local_iterations": "10000",
+            "neighbour_checksum": "260000",
+            "neighbour_allocations": "0",
+            "neighbour_bytes": "0",
+            "neighbour_mean_us": "0.48",
+            "free_point_checksum": "10000",
+            "free_point_allocations": "0",
+            "free_point_bytes": "0",
+            "free_point_mean_us": "0.08"
+          },
+          {
+            "closest_free_per_voxel_lock_us": "19.77",
+            "closest_free_component_us": "20.63",
+            "closest_free_speedup": "0.96x",
+            "reachability_ms": "17.84",
+            "reachable_voxels": "16384",
+            "pruned_voxels": "15360",
+            "local_iterations": "10000",
+            "neighbour_checksum": "260000",
+            "neighbour_allocations": "0",
+            "neighbour_bytes": "0",
+            "neighbour_mean_us": "0.47",
+            "free_point_checksum": "10000",
+            "free_point_allocations": "0",
+            "free_point_bytes": "0",
+            "free_point_mean_us": "0.08"
+          },
+          {
+            "closest_free_per_voxel_lock_us": "19.88",
+            "closest_free_component_us": "19.72",
+            "closest_free_speedup": "1.01x",
+            "reachability_ms": "17.17",
+            "reachable_voxels": "16384",
+            "pruned_voxels": "15360",
+            "local_iterations": "10000",
+            "neighbour_checksum": "260000",
+            "neighbour_allocations": "0",
+            "neighbour_bytes": "0",
+            "neighbour_mean_us": "0.47",
+            "free_point_checksum": "10000",
+            "free_point_allocations": "0",
+            "free_point_bytes": "0",
+            "free_point_mean_us": "0.08"
+          },
+          {
+            "closest_free_per_voxel_lock_us": "20.74",
+            "closest_free_component_us": "20.17",
+            "closest_free_speedup": "1.03x",
+            "reachability_ms": "17.76",
+            "reachable_voxels": "16384",
+            "pruned_voxels": "15360",
+            "local_iterations": "10000",
+            "neighbour_checksum": "260000",
+            "neighbour_allocations": "0",
+            "neighbour_bytes": "0",
+            "neighbour_mean_us": "0.48",
+            "free_point_checksum": "10000",
+            "free_point_allocations": "0",
+            "free_point_bytes": "0",
+            "free_point_mean_us": "0.08"
+          },
+          {
+            "closest_free_per_voxel_lock_us": "20.07",
+            "closest_free_component_us": "22.60",
+            "closest_free_speedup": "0.89x",
+            "reachability_ms": "17.45",
+            "reachable_voxels": "16384",
+            "pruned_voxels": "15360",
+            "local_iterations": "10000",
+            "neighbour_checksum": "260000",
+            "neighbour_allocations": "0",
+            "neighbour_bytes": "0",
+            "neighbour_mean_us": "0.45",
+            "free_point_checksum": "10000",
+            "free_point_allocations": "0",
+            "free_point_bytes": "0",
+            "free_point_mean_us": "0.08"
+          },
+          {
+            "closest_free_per_voxel_lock_us": "19.86",
+            "closest_free_component_us": "20.61",
+            "closest_free_speedup": "0.96x",
+            "reachability_ms": "19.07",
+            "reachable_voxels": "16384",
+            "pruned_voxels": "15360",
+            "local_iterations": "10000",
+            "neighbour_checksum": "260000",
+            "neighbour_allocations": "0",
+            "neighbour_bytes": "0",
+            "neighbour_mean_us": "0.48",
+            "free_point_checksum": "10000",
+            "free_point_allocations": "0",
+            "free_point_bytes": "0",
+            "free_point_mean_us": "0.08"
+          },
+          {
+            "closest_free_per_voxel_lock_us": "19.96",
+            "closest_free_component_us": "20.99",
+            "closest_free_speedup": "0.95x",
+            "reachability_ms": "17.98",
+            "reachable_voxels": "16384",
+            "pruned_voxels": "15360",
+            "local_iterations": "10000",
+            "neighbour_checksum": "260000",
+            "neighbour_allocations": "0",
+            "neighbour_bytes": "0",
+            "neighbour_mean_us": "0.49",
+            "free_point_checksum": "10000",
+            "free_point_allocations": "0",
+            "free_point_bytes": "0",
+            "free_point_mean_us": "0.08"
+          }
+        ],
+        "reference_control": [
+          {
+            "closest_free_per_voxel_lock_us": "20.62",
+            "closest_free_component_us": "21.22",
+            "closest_free_speedup": "0.97x",
+            "reachability_ms": "17.72",
+            "reachable_voxels": "16384",
+            "pruned_voxels": "15360",
+            "local_iterations": "10000",
+            "neighbour_checksum": "260000",
+            "neighbour_allocations": "0",
+            "neighbour_bytes": "0",
+            "neighbour_mean_us": "0.48",
+            "free_point_checksum": "10000",
+            "free_point_allocations": "0",
+            "free_point_bytes": "0",
+            "free_point_mean_us": "0.08"
+          },
+          {
+            "closest_free_per_voxel_lock_us": "19.96",
+            "closest_free_component_us": "21.28",
+            "closest_free_speedup": "0.94x",
+            "reachability_ms": "18.16",
+            "reachable_voxels": "16384",
+            "pruned_voxels": "15360",
+            "local_iterations": "10000",
+            "neighbour_checksum": "260000",
+            "neighbour_allocations": "0",
+            "neighbour_bytes": "0",
+            "neighbour_mean_us": "0.48",
+            "free_point_checksum": "10000",
+            "free_point_allocations": "0",
+            "free_point_bytes": "0",
+            "free_point_mean_us": "0.08"
+          },
+          {
+            "closest_free_per_voxel_lock_us": "19.83",
+            "closest_free_component_us": "19.59",
+            "closest_free_speedup": "1.01x",
+            "reachability_ms": "18.04",
+            "reachable_voxels": "16384",
+            "pruned_voxels": "15360",
+            "local_iterations": "10000",
+            "neighbour_checksum": "260000",
+            "neighbour_allocations": "0",
+            "neighbour_bytes": "0",
+            "neighbour_mean_us": "0.48",
+            "free_point_checksum": "10000",
+            "free_point_allocations": "0",
+            "free_point_bytes": "0",
+            "free_point_mean_us": "0.08"
+          },
+          {
+            "closest_free_per_voxel_lock_us": "20.22",
+            "closest_free_component_us": "20.59",
+            "closest_free_speedup": "0.98x",
+            "reachability_ms": "18.24",
+            "reachable_voxels": "16384",
+            "pruned_voxels": "15360",
+            "local_iterations": "10000",
+            "neighbour_checksum": "260000",
+            "neighbour_allocations": "0",
+            "neighbour_bytes": "0",
+            "neighbour_mean_us": "0.48",
+            "free_point_checksum": "10000",
+            "free_point_allocations": "0",
+            "free_point_bytes": "0",
+            "free_point_mean_us": "0.08"
+          },
+          {
+            "closest_free_per_voxel_lock_us": "20.68",
+            "closest_free_component_us": "20.21",
+            "closest_free_speedup": "1.02x",
+            "reachability_ms": "18.14",
+            "reachable_voxels": "16384",
+            "pruned_voxels": "15360",
+            "local_iterations": "10000",
+            "neighbour_checksum": "260000",
+            "neighbour_allocations": "0",
+            "neighbour_bytes": "0",
+            "neighbour_mean_us": "0.48",
+            "free_point_checksum": "10000",
+            "free_point_allocations": "0",
+            "free_point_bytes": "0",
+            "free_point_mean_us": "0.08"
+          },
+          {
+            "closest_free_per_voxel_lock_us": "24.08",
+            "closest_free_component_us": "19.69",
+            "closest_free_speedup": "1.22x",
+            "reachability_ms": "17.18",
+            "reachable_voxels": "16384",
+            "pruned_voxels": "15360",
+            "local_iterations": "10000",
+            "neighbour_checksum": "260000",
+            "neighbour_allocations": "0",
+            "neighbour_bytes": "0",
+            "neighbour_mean_us": "0.46",
+            "free_point_checksum": "10000",
+            "free_point_allocations": "0",
+            "free_point_bytes": "0",
+            "free_point_mean_us": "0.08"
+          },
+          {
+            "closest_free_per_voxel_lock_us": "19.97",
+            "closest_free_component_us": "20.28",
+            "closest_free_speedup": "0.98x",
+            "reachability_ms": "17.65",
+            "reachable_voxels": "16384",
+            "pruned_voxels": "15360",
+            "local_iterations": "10000",
+            "neighbour_checksum": "260000",
+            "neighbour_allocations": "0",
+            "neighbour_bytes": "0",
+            "neighbour_mean_us": "0.47",
+            "free_point_checksum": "10000",
+            "free_point_allocations": "0",
+            "free_point_bytes": "0",
+            "free_point_mean_us": "0.08"
+          },
+          {
+            "closest_free_per_voxel_lock_us": "20.03",
+            "closest_free_component_us": "20.23",
+            "closest_free_speedup": "0.99x",
+            "reachability_ms": "18.00",
+            "reachable_voxels": "16384",
+            "pruned_voxels": "15360",
+            "local_iterations": "10000",
+            "neighbour_checksum": "260000",
+            "neighbour_allocations": "0",
+            "neighbour_bytes": "0",
+            "neighbour_mean_us": "0.48",
+            "free_point_checksum": "10000",
+            "free_point_allocations": "0",
+            "free_point_bytes": "0",
+            "free_point_mean_us": "0.08"
+          }
+        ]
+      },
+      "elapsed_ms": {
+        "reference": [
+          50.71849999990263,
+          50.7586999999603,
+          51.112300000113464,
+          51.203400000076726,
+          50.990500000125394,
+          51.192400000218186,
+          51.45000000015898,
+          50.23619999997209
+        ],
+        "candidate": [
+          52.64280000005783,
+          50.41090000008808,
+          50.98850000013044,
+          50.053899999966234,
+          50.26799999996001,
+          50.14280000000326,
+          51.88589999988835,
+          50.56570000010652
+        ],
+        "reference_control": [
+          50.388999999995576,
+          51.21299999996154,
+          49.10019999988435,
+          50.90129999985038,
+          51.17489999997815,
+          50.66720000013447,
+          50.48749999991742,
+          51.01490000015474
+        ]
+      },
+      "checked_metrics": 9,
+      "timing": {
+        "passed": true,
+        "reference_median_ms": 51.05140000011943,
+        "candidate_median_ms": 50.4883000000973,
+        "maximum_allowed_median_ms": 56.15654000013138,
+        "maximum_median_regression_percent": 10,
+        "jitter_allowance_ms": 5,
+        "candidate_within_limit": true,
+        "distributions": {
+          "reference": {
+            "count": 8,
+            "min_ms": 50.23619999997209,
+            "median_ms": 51.05140000011943,
+            "max_ms": 51.45000000015898,
+            "median_absolute_deviation_ms": 0.22235000005821348
+          },
+          "candidate": {
+            "count": 8,
+            "min_ms": 50.053899999966234,
+            "median_ms": 50.4883000000973,
+            "max_ms": 52.64280000005783,
+            "median_absolute_deviation_ms": 0.3899500001125489
+          },
+          "reference_control": {
+            "count": 8,
+            "min_ms": 49.10019999988435,
+            "median_ms": 50.784249999992426,
+            "max_ms": 51.21299999996154,
+            "median_absolute_deviation_ms": 0.34370000003036694
+          }
+        },
+        "reference_control": {
+          "passed": true,
+          "forward": {
+            "passed": true,
+            "reference_median_ms": 51.05140000011943,
+            "candidate_median_ms": 50.784249999992426,
+            "maximum_allowed_median_ms": 56.15654000013138,
+            "maximum_median_regression_percent": 10,
+            "jitter_allowance_ms": 5
+          },
+          "reverse": {
+            "passed": true,
+            "reference_median_ms": 50.784249999992426,
+            "candidate_median_ms": 51.05140000011943,
+            "maximum_allowed_median_ms": 55.862674999991675,
+            "maximum_median_regression_percent": 10,
+            "jitter_allowance_ms": 5
+          }
+        },
+        "verdict": "passed"
+      }
+    }
+  },
+  "mixed_controls": {
+    "passed": true,
+    "reference_median_ms": 42769.633,
+    "candidate_median_ms": 37737.8841,
+    "maximum_allowed_median_ms": 47046.596300000005,
+    "maximum_median_regression_percent": 10,
+    "jitter_allowance_ms": 5,
+    "candidate_within_limit": true,
+    "distributions": {
+      "reference": {
+        "count": 3,
+        "min_ms": 41937.7625,
+        "median_ms": 42769.633,
+        "max_ms": 42957.9362,
+        "median_absolute_deviation_ms": 188.30319999999483
+      },
+      "candidate": {
+        "count": 3,
+        "min_ms": 36183.2597,
+        "median_ms": 37737.8841,
+        "max_ms": 38768.3445,
+        "median_absolute_deviation_ms": 1030.4603999999963
+      },
+      "reference_control": {
+        "count": 3,
+        "min_ms": 42138.2006,
+        "median_ms": 43035.1056,
+        "max_ms": 44691.7295,
+        "median_absolute_deviation_ms": 896.9050000000061
+      }
+    },
+    "reference_control": {
+      "passed": true,
+      "forward": {
+        "passed": true,
+        "reference_median_ms": 42769.633,
+        "candidate_median_ms": 43035.1056,
+        "maximum_allowed_median_ms": 47046.596300000005,
+        "maximum_median_regression_percent": 10,
+        "jitter_allowance_ms": 5
+      },
+      "reverse": {
+        "passed": true,
+        "reference_median_ms": 43035.1056,
+        "candidate_median_ms": 42769.633,
+        "maximum_allowed_median_ms": 47338.616160000005,
+        "maximum_median_regression_percent": 10,
+        "jitter_allowance_ms": 5
+      }
+    },
+    "verdict": "passed"
+  },
+  "native_original_pairs": [
+    {
+      "case": "catalog-24-volume-False-exact",
+      "role": "reference",
+      "command": [
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\execution-unlimited-clock-20261012\\reference\\tools\\editor\\rgn.editor-report.exe",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\cbs-entry-slope-20261011\\maps\\catalog-24-volume-False-exact\\scene.json",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\execution-unlimited-clock-20261012\\native-replays\\catalog-24-volume-False-exact\\reference\\report.json",
+        "0"
+      ],
+      "returncode": 1,
+      "wall_ms": 37185.306099999936,
+      "build_ms": 36996.2849,
+      "recovery_ms": 22431.2634,
+      "catalog": {
+        "admitted_nodes": 651,
+        "arrival_seconds": 0.0,
+        "conflicts": 1445,
+        "expansions": 1000000,
+        "fine_queries": 96,
+        "preparation_bytes": 2008512,
+        "prepared_routes": 96,
+        "search_bytes": 5418004,
+        "selected_routes": [],
+        "status": 4
+      },
+      "input_sha256": "11996dd5518bb3657a4f95c1736325f947c6b1e4b1822947ca657041d3771231",
+      "runner_sha256": "d0ec6fb19c3b90a76579d13f478ffb5c3bc718b28c4731630abd47be36e05445"
+    },
+    {
+      "case": "catalog-24-volume-False-exact",
+      "role": "candidate",
+      "command": [
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\rgn.editor-report.exe",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\cbs-entry-slope-20261011\\maps\\catalog-24-volume-False-exact\\scene.json",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\execution-unlimited-clock-20261012\\native-replays\\catalog-24-volume-False-exact\\candidate\\report.json",
+        "0"
+      ],
+      "returncode": 1,
+      "wall_ms": 30761.408300000083,
+      "build_ms": 30602.7095,
+      "recovery_ms": 16466.1356,
+      "catalog": {
+        "admitted_nodes": 651,
+        "arrival_seconds": 0.0,
+        "conflicts": 1445,
+        "expansions": 1000000,
+        "fine_queries": 96,
+        "preparation_bytes": 2008512,
+        "prepared_routes": 96,
+        "search_bytes": 5418004,
+        "selected_routes": [],
+        "status": 4
+      },
+      "input_sha256": "11996dd5518bb3657a4f95c1736325f947c6b1e4b1822947ca657041d3771231",
+      "runner_sha256": "d5e2c322d56fbcfa810ef17cfe61e843ab36d332b5101949d7c91c7fb15cc8cf"
+    },
+    {
+      "case": "catalog-24-volume-False-mixed-exact",
+      "role": "reference",
+      "command": [
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\execution-unlimited-clock-20261012\\reference\\tools\\editor\\rgn.editor-report.exe",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\cbs-entry-slope-20261011\\maps\\catalog-24-volume-False-mixed-exact\\scene.json",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\execution-unlimited-clock-20261012\\native-replays\\catalog-24-volume-False-mixed-exact\\reference\\report.json",
+        "0"
+      ],
+      "returncode": 1,
+      "wall_ms": 41735.46450000003,
+      "build_ms": 41524.9814,
+      "recovery_ms": 18900.1672,
+      "catalog": {
+        "admitted_nodes": 706,
+        "arrival_seconds": 0.0,
+        "conflicts": 841,
+        "expansions": 1000000,
+        "fine_queries": 96,
+        "preparation_bytes": 2145520,
+        "prepared_routes": 96,
+        "search_bytes": 5951820,
+        "selected_routes": [],
+        "status": 4
+      },
+      "input_sha256": "515c79132d3cb6ae146191aac46509f02d24bc674df4471a9096a00a1aa25709",
+      "runner_sha256": "d0ec6fb19c3b90a76579d13f478ffb5c3bc718b28c4731630abd47be36e05445"
+    },
+    {
+      "case": "catalog-24-volume-False-mixed-exact",
+      "role": "candidate",
+      "command": [
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\rgn.editor-report.exe",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\cbs-entry-slope-20261011\\maps\\catalog-24-volume-False-mixed-exact\\scene.json",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\execution-unlimited-clock-20261012\\native-replays\\catalog-24-volume-False-mixed-exact\\candidate\\report.json",
+        "0"
+      ],
+      "returncode": 1,
+      "wall_ms": 39875.97589999996,
+      "build_ms": 39729.4862,
+      "recovery_ms": 14282.1603,
+      "catalog": {
+        "admitted_nodes": 706,
+        "arrival_seconds": 0.0,
+        "conflicts": 841,
+        "expansions": 1000000,
+        "fine_queries": 96,
+        "preparation_bytes": 2145520,
+        "prepared_routes": 96,
+        "search_bytes": 5951820,
+        "selected_routes": [],
+        "status": 4
+      },
+      "input_sha256": "515c79132d3cb6ae146191aac46509f02d24bc674df4471a9096a00a1aa25709",
+      "runner_sha256": "d5e2c322d56fbcfa810ef17cfe61e843ab36d332b5101949d7c91c7fb15cc8cf"
+    },
+    {
+      "case": "catalog-24-volume-True-order-bounded_arrival",
+      "role": "reference",
+      "command": [
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\execution-unlimited-clock-20261012\\reference\\tools\\editor\\rgn.editor-report.exe",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\cbs-entry-slope-20261011\\maps\\catalog-24-volume-True-order-bounded_arrival\\scene.json",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\execution-unlimited-clock-20261012\\native-replays\\catalog-24-volume-True-order-bounded_arrival\\reference\\report.json",
+        "0"
+      ],
+      "returncode": 3,
+      "wall_ms": 35258.41999999989,
+      "build_ms": 35104.4145,
+      "recovery_ms": 21947.0849,
+      "catalog": {
+        "admitted_nodes": 199,
+        "arrival_seconds": 134.95000703819096,
+        "conflicts": 641,
+        "expansions": 547194,
+        "fine_queries": 96,
+        "preparation_bytes": 2099328,
+        "prepared_routes": 96,
+        "search_bytes": 5107336,
+        "selected_routes": [
+          2,
+          3,
+          3,
+          1,
+          2,
+          2,
+          2,
+          2,
+          3,
+          1,
+          2,
+          0,
+          0,
+          2,
+          1,
+          3,
+          1,
+          1,
+          1,
+          2,
+          1,
+          3,
+          3,
+          2
+        ],
+        "status": 0
+      },
+      "input_sha256": "1390f87b9ad0ca356352b09690ddff7cdbaa4932fe2e2cac718abc30c4c1b842",
+      "runner_sha256": "d0ec6fb19c3b90a76579d13f478ffb5c3bc718b28c4731630abd47be36e05445"
+    },
+    {
+      "case": "catalog-24-volume-True-order-bounded_arrival",
+      "role": "candidate",
+      "command": [
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\rgn.editor-report.exe",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\cbs-entry-slope-20261011\\maps\\catalog-24-volume-True-order-bounded_arrival\\scene.json",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\execution-unlimited-clock-20261012\\native-replays\\catalog-24-volume-True-order-bounded_arrival\\candidate\\report.json",
+        "0"
+      ],
+      "returncode": 3,
+      "wall_ms": 27539.850099999967,
+      "build_ms": 27365.0938,
+      "recovery_ms": 14050.3377,
+      "catalog": {
+        "admitted_nodes": 199,
+        "arrival_seconds": 134.95000703819096,
+        "conflicts": 641,
+        "expansions": 547194,
+        "fine_queries": 96,
+        "preparation_bytes": 2099328,
+        "prepared_routes": 96,
+        "search_bytes": 5107336,
+        "selected_routes": [
+          2,
+          3,
+          3,
+          1,
+          2,
+          2,
+          2,
+          2,
+          3,
+          1,
+          2,
+          0,
+          0,
+          2,
+          1,
+          3,
+          1,
+          1,
+          1,
+          2,
+          1,
+          3,
+          3,
+          2
+        ],
+        "status": 0
+      },
+      "input_sha256": "1390f87b9ad0ca356352b09690ddff7cdbaa4932fe2e2cac718abc30c4c1b842",
+      "runner_sha256": "d5e2c322d56fbcfa810ef17cfe61e843ab36d332b5101949d7c91c7fb15cc8cf"
+    },
+    {
+      "case": "catalog-24-volume-True-transform-exact",
+      "role": "reference",
+      "command": [
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\execution-unlimited-clock-20261012\\reference\\tools\\editor\\rgn.editor-report.exe",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\cbs-entry-slope-20261011\\maps\\catalog-24-volume-True-transform-exact\\scene.json",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\execution-unlimited-clock-20261012\\native-replays\\catalog-24-volume-True-transform-exact\\reference\\report.json",
+        "0"
+      ],
+      "returncode": 1,
+      "wall_ms": 31833.964099999775,
+      "build_ms": 31652.1072,
+      "recovery_ms": 18563.4012,
+      "catalog": {
+        "admitted_nodes": 577,
+        "arrival_seconds": 0.0,
+        "conflicts": 1080,
+        "expansions": 1000000,
+        "fine_queries": 96,
+        "preparation_bytes": 2100096,
+        "prepared_routes": 96,
+        "search_bytes": 5411548,
+        "selected_routes": [],
+        "status": 4
+      },
+      "input_sha256": "13f630dcec81eafc33f275629c2883c3497402718a57f083e12dbce292bd5ca2",
+      "runner_sha256": "d0ec6fb19c3b90a76579d13f478ffb5c3bc718b28c4731630abd47be36e05445"
+    },
+    {
+      "case": "catalog-24-volume-True-transform-exact",
+      "role": "candidate",
+      "command": [
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\rgn.editor-report.exe",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\cbs-entry-slope-20261011\\maps\\catalog-24-volume-True-transform-exact\\scene.json",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\execution-unlimited-clock-20261012\\native-replays\\catalog-24-volume-True-transform-exact\\candidate\\report.json",
+        "0"
+      ],
+      "returncode": 1,
+      "wall_ms": 27476.470099999915,
+      "build_ms": 27336.9068,
+      "recovery_ms": 14361.7162,
+      "catalog": {
+        "admitted_nodes": 577,
+        "arrival_seconds": 0.0,
+        "conflicts": 1080,
+        "expansions": 1000000,
+        "fine_queries": 96,
+        "preparation_bytes": 2100096,
+        "prepared_routes": 96,
+        "search_bytes": 5411548,
+        "selected_routes": [],
+        "status": 4
+      },
+      "input_sha256": "13f630dcec81eafc33f275629c2883c3497402718a57f083e12dbce292bd5ca2",
+      "runner_sha256": "d5e2c322d56fbcfa810ef17cfe61e843ab36d332b5101949d7c91c7fb15cc8cf"
+    }
+  ],
+  "scopes": [
+    {
+      "scope": "framework",
+      "passed": false,
+      "tests": null,
+      "stages": [
+        {
+          "name": "diff",
+          "command": [
+            "git",
+            "-C",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars",
+            "diff",
+            "--check",
+            "HEAD",
+            "--"
+          ],
+          "passed": true,
+          "elapsed_ms": 63.45999999939522,
+          "exit_code": 0
+        },
+        {
+          "name": "revision",
+          "command": [
+            "git",
+            "-C",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars",
+            "rev-parse",
+            "HEAD"
+          ],
+          "passed": true,
+          "elapsed_ms": 31.439100000170583,
+          "exit_code": 0
+        },
+        {
+          "name": "build",
+          "command": [
+            "C:/Program Files/CMake/bin\\cmake.EXE",
+            "--build",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor",
+            "--config",
+            "Release",
+            "--parallel",
+            "2",
+            "--target",
+            "rgn.framework",
+            "rgn.graph-metadata-memory",
+            "rgn.slot-registry-reentrance",
+            "rgn.query-scratch-memory",
+            "rgn.engine-scheduler-memory",
+            "rgn.query-scheduler",
+            "rgn.query-scheduler-reentrance",
+            "rgn.engine-scheduler-reentrance",
+            "rgn_c",
+            "rgn.java-abi-layout"
+          ],
+          "passed": false,
+          "elapsed_ms": 257236.50429999997,
+          "exit_code": 2
+        }
+      ]
+    },
+    {
+      "scope": "framework",
+      "passed": true,
+      "tests": 29,
+      "stages": [
+        {
+          "name": "diff",
+          "command": [
+            "git",
+            "-C",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars",
+            "diff",
+            "--check",
+            "HEAD",
+            "--"
+          ],
+          "passed": true,
+          "elapsed_ms": 58.153300000071795,
+          "exit_code": 0
+        },
+        {
+          "name": "revision",
+          "command": [
+            "git",
+            "-C",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars",
+            "rev-parse",
+            "HEAD"
+          ],
+          "passed": true,
+          "elapsed_ms": 30.624499999930777,
+          "exit_code": 0
+        },
+        {
+          "name": "build",
+          "command": [
+            "C:/Program Files/CMake/bin\\cmake.EXE",
+            "--build",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor",
+            "--config",
+            "Release",
+            "--parallel",
+            "2",
+            "--target",
+            "rgn.framework",
+            "rgn.graph-metadata-memory",
+            "rgn.slot-registry-reentrance",
+            "rgn.query-scratch-memory",
+            "rgn.engine-scheduler-memory",
+            "rgn.query-scheduler",
+            "rgn.query-scheduler-reentrance",
+            "rgn.engine-scheduler-reentrance",
+            "rgn_c",
+            "rgn.java-abi-layout"
+          ],
+          "passed": true,
+          "elapsed_ms": 143886.41200000007,
+          "exit_code": 0
+        },
+        {
+          "name": "catalog",
+          "command": [
+            "C:/Program Files/CMake/bin\\ctest.EXE",
+            "--test-dir",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor",
+            "-C",
+            "Release",
+            "--show-only=json-v1"
+          ],
+          "passed": true,
+          "elapsed_ms": 171.2637000000541,
+          "exit_code": 0
+        },
+        {
+          "name": "tests",
+          "command": [
+            "C:/Program Files/CMake/bin\\ctest.EXE",
+            "--test-dir",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor",
+            "-C",
+            "Release",
+            "--parallel",
+            "2",
+            "--output-on-failure",
+            "--no-tests=error",
+            "--output-junit",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\execution-unlimited-clock-20261012\\development\\20261012-130547-3d06497d\\tests.xml",
+            "-R",
+            "^(rgn\\.c\\-api\\-v1\\-7\\-layout|rgn\\.configuration\\-contract|rgn\\.engine\\-scheduler\\-memory|rgn\\.engine\\-scheduler\\-reentrance|rgn\\.engine\\-scheduler\\-reentrance\\.admission|rgn\\.engine\\-scheduler\\-reentrance\\.allocation\\-free|rgn\\.engine\\-scheduler\\-reentrance\\.copy\\-detached|rgn\\.engine\\-scheduler\\-reentrance\\.copy\\-request|rgn\\.engine\\-scheduler\\-reentrance\\.copy\\-worker|rgn\\.engine\\-scheduler\\-reentrance\\.detached\\-admission|rgn\\.engine\\-scheduler\\-reentrance\\.requests|rgn\\.framework|rgn\\.graph\\-metadata\\-memory|rgn\\.java\\-abi\\-layout|rgn\\.java\\-api\\-parity|rgn\\.java\\-import\\-style|rgn\\.java\\-parity\\-guard|rgn\\.java\\-transport\\-boundaries|rgn\\.query\\-scheduler|rgn\\.query\\-scheduler\\-reentrance|rgn\\.query\\-scheduler\\-reentrance\\.admission|rgn\\.query\\-scheduler\\-reentrance\\.allocation\\-free|rgn\\.query\\-scheduler\\-reentrance\\.capacity|rgn\\.query\\-scratch\\-memory|rgn\\.slot\\-registry\\-reentrance|rgn\\.slot\\-registry\\-reentrance\\.allocation|rgn\\.slot\\-registry\\-reentrance\\.clear|rgn\\.slot\\-registry\\-reentrance\\.replace|rgn\\.slot\\-registry\\-reentrance\\.rollback)$"
+          ],
+          "passed": true,
+          "elapsed_ms": 13842.405599999893,
+          "exit_code": 0
+        },
+        {
+          "name": "java",
+          "command": [
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\bindings\\java\\gradlew.bat",
+            "-p",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\bindings\\java",
+            "--console=plain",
+            "check",
+            "nativeTest",
+            "-Drgn.native.library=C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\native\\librgn_c.dll",
+            "-Drgn.native.abi.layout.tool=C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\native\\tests\\rgn.java-abi-layout.exe"
+          ],
+          "passed": true,
+          "elapsed_ms": 24568.151699999817,
+          "exit_code": 0
+        }
+      ]
+    },
+    {
+      "scope": "motion-tracking",
+      "passed": true,
+      "tests": 12,
+      "stages": [
+        {
+          "name": "diff",
+          "command": [
+            "git",
+            "-C",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars",
+            "diff",
+            "--check",
+            "HEAD",
+            "--"
+          ],
+          "passed": true,
+          "elapsed_ms": 54.55009999991489,
+          "exit_code": 0
+        },
+        {
+          "name": "revision",
+          "command": [
+            "git",
+            "-C",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars",
+            "rev-parse",
+            "HEAD"
+          ],
+          "passed": true,
+          "elapsed_ms": 28.889500000104817,
+          "exit_code": 0
+        },
+        {
+          "name": "build",
+          "command": [
+            "C:/Program Files/CMake/bin\\cmake.EXE",
+            "--build",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor",
+            "--config",
+            "Release",
+            "--parallel",
+            "2",
+            "--target",
+            "rgn.steering-visibility",
+            "rgn.movement-controller",
+            "rgn.volume-motion",
+            "rgn.trajectory-shape",
+            "rgn.ground-trajectory",
+            "rgn.editor-report",
+            "rgn.java-abi-layout",
+            "rgn_c",
+            "rgn.ground-corpus",
+            "rgn.editor-report-tests"
+          ],
+          "passed": true,
+          "elapsed_ms": 138596.97230000005,
+          "exit_code": 0
+        },
+        {
+          "name": "catalog",
+          "command": [
+            "C:/Program Files/CMake/bin\\ctest.EXE",
+            "--test-dir",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor",
+            "-C",
+            "Release",
+            "--show-only=json-v1"
+          ],
+          "passed": true,
+          "elapsed_ms": 164.21390000004976,
+          "exit_code": 0
+        },
+        {
+          "name": "tests",
+          "command": [
+            "C:/Program Files/CMake/bin\\ctest.EXE",
+            "--test-dir",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor",
+            "-C",
+            "Release",
+            "--parallel",
+            "2",
+            "--output-on-failure",
+            "--no-tests=error",
+            "--output-junit",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\execution-unlimited-clock-20261012\\development\\20261012-131325-615ebf41\\tests.xml",
+            "-R",
+            "^(rgn\\.configuration\\-contract|rgn\\.editor\\-replan\\-corpus|rgn\\.editor\\-reports|rgn\\.editor\\-support\\-forecast\\-generality|rgn\\.ground\\-motion\\-corpus|rgn\\.ground\\-trajectory|rgn\\.java\\-abi\\-layout|rgn\\.java\\-import\\-style|rgn\\.movement\\-controller|rgn\\.steering\\-visibility|rgn\\.trajectory\\-shape|rgn\\.volume\\-motion)$"
+          ],
+          "passed": true,
+          "elapsed_ms": 13952.733900000112,
+          "exit_code": 0
+        },
+        {
+          "name": "java",
+          "command": [
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\bindings\\java\\gradlew.bat",
+            "-p",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\bindings\\java",
+            "--console=plain",
+            "check",
+            "nativeTest",
+            "-Drgn.native.library=C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\native\\librgn_c.dll",
+            "-Drgn.native.abi.layout.tool=C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\native\\tests\\rgn.java-abi-layout.exe"
+          ],
+          "passed": true,
+          "elapsed_ms": 20255.098999999973,
+          "exit_code": 0
+        }
+      ]
+    },
+    {
+      "scope": "cbs-scale",
+      "passed": true,
+      "tests": 24,
+      "stages": [
+        {
+          "name": "diff",
+          "command": [
+            "git",
+            "-C",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars",
+            "diff",
+            "--check",
+            "HEAD",
+            "--"
+          ],
+          "passed": true,
+          "elapsed_ms": 116.01350000000821,
+          "exit_code": 0
+        },
+        {
+          "name": "revision",
+          "command": [
+            "git",
+            "-C",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars",
+            "rev-parse",
+            "HEAD"
+          ],
+          "passed": true,
+          "elapsed_ms": 45.12049999993906,
+          "exit_code": 0
+        },
+        {
+          "name": "build",
+          "command": [
+            "C:/Program Files/CMake/bin\\cmake.EXE",
+            "--build",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor",
+            "--config",
+            "Release",
+            "--parallel",
+            "2",
+            "--target",
+            "rgn.cbs-conflict-rank",
+            "rgn.cbs-catalog",
+            "rgn.cbs-physical-corpus",
+            "rgn.cbs-domain-contracts",
+            "rgn.cbs-optimality-fixed",
+            "rgn.cbs-optimality-catalog",
+            "rgn.cbs-optimality-wide",
+            "rgn.cbs-trajectory-index",
+            "rgn.cbs-contact-band",
+            "rgn.cbs-difference-bounds",
+            "rgn.cbs-domain-composition",
+            "rgn.cbs-minimal-composition",
+            "rgn.editor-cbs-bounded-tests",
+            "rgn.cbs-witness-hint",
+            "rgn.cbs-spatial-bounds"
+          ],
+          "passed": true,
+          "elapsed_ms": 164072.4157000002,
+          "exit_code": 0
+        },
+        {
+          "name": "catalog",
+          "command": [
+            "C:/Program Files/CMake/bin\\ctest.EXE",
+            "--test-dir",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor",
+            "-C",
+            "Release",
+            "--show-only=json-v1"
+          ],
+          "passed": true,
+          "elapsed_ms": 317.2766000000138,
+          "exit_code": 0
+        },
+        {
+          "name": "tests",
+          "command": [
+            "C:/Program Files/CMake/bin\\ctest.EXE",
+            "--test-dir",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor",
+            "-C",
+            "Release",
+            "--parallel",
+            "2",
+            "--output-on-failure",
+            "--no-tests=error",
+            "--output-junit",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\execution-unlimited-clock-20261012\\development\\20261012-131644-f5ff57b0\\tests.xml",
+            "-R",
+            "^(rgn\\.cbs\\-catalog|rgn\\.cbs\\-conflict\\-rank|rgn\\.cbs\\-contact\\-band|rgn\\.cbs\\-difference\\-bounds|rgn\\.cbs\\-domain\\-composition|rgn\\.cbs\\-domain\\-contracts|rgn\\.cbs\\-minimal\\-composition|rgn\\.cbs\\-optimality\\-catalog|rgn\\.cbs\\-optimality\\-fixed|rgn\\.cbs\\-optimality\\-wide|rgn\\.cbs\\-physical\\-catalog\\.dungeon\\-16|rgn\\.cbs\\-physical\\-catalog\\.dungeon\\-2|rgn\\.cbs\\-physical\\-catalog\\.dungeon\\-4|rgn\\.cbs\\-physical\\-catalog\\.dungeon\\-8|rgn\\.cbs\\-physical\\-catalog\\.undulating\\-16|rgn\\.cbs\\-physical\\-catalog\\.undulating\\-2|rgn\\.cbs\\-physical\\-catalog\\.undulating\\-4|rgn\\.cbs\\-physical\\-catalog\\.undulating\\-8|rgn\\.cbs\\-physical\\-corpus\\.dungeon|rgn\\.cbs\\-physical\\-corpus\\.undulating|rgn\\.cbs\\-spatial\\-bounds|rgn\\.cbs\\-trajectory\\-index|rgn\\.cbs\\-witness\\-hint|rgn\\.motion\\-control\\-packages)$"
+          ],
+          "passed": true,
+          "elapsed_ms": 34789.80279999996,
+          "exit_code": 0
+        }
+      ]
+    }
+  ],
+  "kernel_controls": [
+    {
+      "configuration": "mingw-release",
+      "role": "reference",
+      "command": [
+        "C:\\Program Files\\JetBrains\\CLion 2025.3\\bin\\mingw\\bin\\g++.exe",
+        "-std=c++20",
+        "-O3",
+        "-DNDEBUG",
+        "-static",
+        "-Wall",
+        "-Wextra",
+        "-Wpedantic",
+        "-Wconversion",
+        "-Wshadow",
+        "-Wsign-conversion",
+        "-Wdouble-promotion",
+        "-Werror",
+        "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\execution-unlimited-clock-20261012\\kernel-windows\\reference",
+        "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\native\\include",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\execution-unlimited-clock-20261012\\clock_reads.cpp",
+        "-Wl,--wrap=_ZNSt6chrono3_V212steady_clock3nowEv",
+        "-o",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\execution-unlimited-clock-20261012\\kernel-windows\\mingw-release-reference.exe"
+      ],
+      "exit": 1,
+      "expected": true
+    },
+    {
+      "configuration": "mingw-release",
+      "role": "candidate",
+      "command": [
+        "C:\\Program Files\\JetBrains\\CLion 2025.3\\bin\\mingw\\bin\\g++.exe",
+        "-std=c++20",
+        "-O3",
+        "-DNDEBUG",
+        "-static",
+        "-Wall",
+        "-Wextra",
+        "-Wpedantic",
+        "-Wconversion",
+        "-Wshadow",
+        "-Wsign-conversion",
+        "-Wdouble-promotion",
+        "-Werror",
+        "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\native\\include",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\execution-unlimited-clock-20261012\\clock_reads.cpp",
+        "-Wl,--wrap=_ZNSt6chrono3_V212steady_clock3nowEv",
+        "-o",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\execution-unlimited-clock-20261012\\kernel-windows\\mingw-release-candidate.exe"
+      ],
+      "exit": 0,
+      "expected": true
+    },
+    {
+      "configuration": "gcc-release",
+      "role": "reference",
+      "command": [
+        "/usr/bin/g++",
+        "-std=c++20",
+        "-O3",
+        "-DNDEBUG",
+        "-Wall",
+        "-Wextra",
+        "-Wpedantic",
+        "-Wconversion",
+        "-Wshadow",
+        "-Wsign-conversion",
+        "-Wdouble-promotion",
+        "-Werror",
+        "-I/tmp/rgn-clock-controls-iq35oqfv/reference",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/execution-unlimited-clock-20261012/clock_reads.cpp",
+        "-Wl,--wrap=_ZNSt6chrono3_V212steady_clock3nowEv",
+        "-o",
+        "/tmp/rgn-clock-controls-iq35oqfv/gcc-release-reference"
+      ],
+      "exit": 1,
+      "expected": true
+    },
+    {
+      "configuration": "gcc-release",
+      "role": "candidate",
+      "command": [
+        "/usr/bin/g++",
+        "-std=c++20",
+        "-O3",
+        "-DNDEBUG",
+        "-Wall",
+        "-Wextra",
+        "-Wpedantic",
+        "-Wconversion",
+        "-Wshadow",
+        "-Wsign-conversion",
+        "-Wdouble-promotion",
+        "-Werror",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/execution-unlimited-clock-20261012/clock_reads.cpp",
+        "-Wl,--wrap=_ZNSt6chrono3_V212steady_clock3nowEv",
+        "-o",
+        "/tmp/rgn-clock-controls-iq35oqfv/gcc-release-candidate"
+      ],
+      "exit": 0,
+      "expected": true
+    },
+    {
+      "configuration": "clang-sanitized",
+      "role": "reference",
+      "command": [
+        "/usr/bin/clang++-22",
+        "-std=c++20",
+        "-O1",
+        "-g",
+        "-fsanitize=address,undefined",
+        "-fno-omit-frame-pointer",
+        "-Wall",
+        "-Wextra",
+        "-Wpedantic",
+        "-Wconversion",
+        "-Wshadow",
+        "-Wsign-conversion",
+        "-Wdouble-promotion",
+        "-Werror",
+        "-I/tmp/rgn-clock-controls-iq35oqfv/reference",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/execution-unlimited-clock-20261012/clock_reads.cpp",
+        "-Wl,--wrap=_ZNSt6chrono3_V212steady_clock3nowEv",
+        "-o",
+        "/tmp/rgn-clock-controls-iq35oqfv/clang-sanitized-reference"
+      ],
+      "exit": 1,
+      "expected": true
+    },
+    {
+      "configuration": "clang-sanitized",
+      "role": "candidate",
+      "command": [
+        "/usr/bin/clang++-22",
+        "-std=c++20",
+        "-O1",
+        "-g",
+        "-fsanitize=address,undefined",
+        "-fno-omit-frame-pointer",
+        "-Wall",
+        "-Wextra",
+        "-Wpedantic",
+        "-Wconversion",
+        "-Wshadow",
+        "-Wsign-conversion",
+        "-Wdouble-promotion",
+        "-Werror",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/execution-unlimited-clock-20261012/clock_reads.cpp",
+        "-Wl,--wrap=_ZNSt6chrono3_V212steady_clock3nowEv",
+        "-o",
+        "/tmp/rgn-clock-controls-iq35oqfv/clang-sanitized-candidate"
+      ],
+      "exit": 0,
+      "expected": true
+    }
+  ],
+  "reference_profiles": [
+    {
+      "case": "catalog-24-volume-False-mixed-exact",
+      "total_cpu_ns": 32931794497,
+      "unknown_leaf_cpu_ns": 0,
+      "clearance_inclusive_percent": 17.573782474948985,
+      "incremental_solve_inclusive_percent": 25.976913471202753,
+      "clock_leaf_percent": 9.265068680900313,
+      "clock_callers": [
+        {
+          "symbol": "rgn::pathfinding_detail::VolumeQueryPolicy::allow",
+          "cpu_ns": 2619859508,
+          "total_percent": 7.9554107148295925
+        },
+        {
+          "symbol": "non-virtual thunk to rgn::pathfinding_detail::VolumeQueryPolicy::cost",
+          "cpu_ns": 323971907,
+          "total_percent": 0.9837663326531234
+        },
+        {
+          "symbol": "rgn::pathfinding_detail::queryInterruption",
+          "cpu_ns": 63189567,
+          "total_percent": 0.19188012061036153
+        },
+        {
+          "symbol": "rgn::motion_detail::checkCbsExecution",
+          "cpu_ns": 23069207,
+          "total_percent": 0.07005147260378278
+        },
+        {
+          "symbol": "_ZNK3rgn19coordination_detail30CbsFirstPositiveDisjointGroupsclINS0_16CbsSearchContextINS0_20CbsEarliestDepartureIZNS0_23ReservationCbsScheduler7previewERKNS_22NavigationReservationsENS_13motion_detail24ReservationCandidateViewEPSt6vectorImSaImEERNS_31NavigationReservationCbsMetricsERKNS_37NavigationReservationRecoverySettingsERKNS_32NavigationReservationCbsSettingsERKNS_12QueryControlERKSt8functionIFNS_10PathStatusEvEEEUlmNS9_26ReservationDepartureOptionESt4spanIKNS0_17CbsFixedOccupancyELm18446744073709551615EEE_NS0_21CbsExecutionAdmissionEEEZZNS0_28CbsPhysicalDomainComposition8relativeINS3_IS13_ZNS5_7previewES8_SA_SE_SG_SJ_SM_SP_SV_EUlmSW_mSW_E_NS0_14CbsArrivalCostES12_NS0_17CbsPointAdmissionEEEZNS5_7previewES8_SA_SE_SG_SJ_SM_SP_SV_EUlmSW_mSW_E0_S12_NS0_24CbsPairContactEnrichmentIS12_EEZNS5_7previewES8_SA_SE_SG_SJ_SM_SP_SV_EUlRT_RT0_E_EENS0_15CbsSearchResultERKNS0_25CbsDomainCompositionInputES1E_RKNS0_26CbsRelativeTimeCertificateERKS1F_RKT1_RKT2_RKT3_ENKUlTySt13type_identityIS1D_EE_clINS0_41CbsPackedActor16Route6RelativeConflictKeyEEEDaS21_EUlmSW_mSW_E_S17_S12_S18_EENS0_13CbsSearchNodeINS0_35ReservationCbsRelativeStorageDomainINS0_38ReservationBoundedDifferenceBoundsWordIaEENS0_33CbsIntegralCliqueDisjointMatchingENS0_32ReservationUnsignedRouteMaskWordIhEENS0_26CbsPairEstimateSlotStorageINS0_28CbsPackedActor32PairCacheKeyEEENS0_25CbsWordPairHistoryFactoryENS0_29CbsMonotoneRetainedRefinementINS_16framework_detail26PrimalDualAssignmentKernelINS2J_30FreeAssignmentColumnPreferenceEEEEENS0_31CbsTriangleFreeCycleOpportunityENS0_30CbsSharedProbeRoutePairMinimumINS0_19CbsFullMaskPairSlotEEENS0_30ReservationAffectedEdgeClosureEE5StateEEENS0_30CbsRetainedMatchingPairAdapterIZNS2T_13matchingBoundIS26_EESt8optionalIdES1E_RS2V_bRbEUlmmdE_ZNS2X_IS26_EES2Z_S1E_S30_bS31_EUlmmdE0_ZNS2X_IS26_EES2Z_S1E_S30_bS31_EUlmmE_EENS0_36CbsFirstImprovingIntegralCliqueGroupENS0_26CbsNativeGroupObjectiveSumENS0_30CbsPhysicalPairWorkEligibilityEEENS0_21CbsPairMatchingResultES1E_S1G_S1T_S1W_RS1X_RKT4_.isra.0",
+          "cpu_ns": 10030090,
+          "total_percent": 0.030457162001644687
+        },
+        {
+          "symbol": "rgn::buildMotionSchedule",
+          "cpu_ns": 7021063,
+          "total_percent": 0.02132001340115128
+        },
+        {
+          "symbol": "auto rgn::coordination_detail::ReservationContactCursor::shifted<rgn::coordination_detail::CbsExecutionAdmission>",
+          "cpu_ns": 2006018,
+          "total_percent": 0.0060914324003289375
+        },
+        {
+          "symbol": "_ZNK3rgn19coordination_detail31CbsIntegerWeightAssignmentBoundINS_16framework_detail26PrimalDualAssignmentKernelINS2_30FreeAssignmentColumnPreferenceEEEE6assignINS0_16CbsSearchContextINS0_20CbsEarliestDepartureIZNS0_23ReservationCbsScheduler7previewERKNS_22NavigationReservationsENS_13motion_detail24ReservationCandidateViewEPSt6vectorImSaImEERNS_31NavigationReservationCbsMetricsERKNS_37NavigationReservationRecoverySettingsERKNS_32NavigationReservationCbsSettingsERKNS_12QueryControlERKSt8functionIFNS_10PathStatusEvEEEUlmNSE_26ReservationDepartureOptionESt4spanIKNS0_17CbsFixedOccupancyELm18446744073709551615EEE_NS0_21CbsExecutionAdmissionEEEZZNS0_28CbsPhysicalDomainComposition8relativeINS8_IS18_ZNSA_7previewESD_SF_SJ_SL_SO_SR_SU_S10_EUlmS11_mS11_E_NS0_14CbsArrivalCostES17_NS0_17CbsPointAdmissionEEEZNSA_7previewESD_SF_SJ_SL_SO_SR_SU_S10_EUlmS11_mS11_E0_S17_NS0_24CbsPairContactEnrichmentIS17_EEZNSA_7previewESD_SF_SJ_SL_SO_SR_SU_S10_EUlRT_RT0_E_EENS0_15CbsSearchResultERKNS0_25CbsDomainCompositionInputES1J_RKNS0_26CbsRelativeTimeCertificateERKS1K_RKT1_RKT2_RKT3_ENKUlTySt13type_identityIS1I_EE_clINS0_41CbsPackedActor16Route6RelativeConflictKeyEEEDaS26_EUlmS11_mS11_E_S1C_S17_S1D_EEEESt8optionalINS0_21CbsPairMatchingResultEES1J_S12_IKmLm18446744073709551615EENS2_22LinearAssignmentExtentEmm",
+          "cpu_ns": 1003009,
+          "total_percent": 0.0030457162001644687
+        },
+        {
+          "symbol": "rgn::formation_detail::place",
+          "cpu_ns": 1003009,
+          "total_percent": 0.0030457162001644687
+        }
+      ],
+      "self_hotspots": [
+        {
+          "symbol": "rgn::NavigationIncrementalRoutes::Impl::solve",
+          "cpu_ns": 8070210414,
+          "total_percent": 24.505832546523315
+        },
+        {
+          "symbol": "__vdso_clock_gettime_[k]",
+          "cpu_ns": 3051153378,
+          "total_percent": 9.265068680900313
+        },
+        {
+          "symbol": "rgn::intersectSegmentAabb",
+          "cpu_ns": 2827482371,
+          "total_percent": 8.585873968263638
+        },
+        {
+          "symbol": "rgn::distance",
+          "cpu_ns": 2388164429,
+          "total_percent": 7.2518502725916
+        },
+        {
+          "symbol": "float rgn::detail::voxelObstacleDistance<rgn::detail::VolumeOccupancyView>",
+          "cpu_ns": 1734202561,
+          "total_percent": 5.266043310084366
+        },
+        {
+          "symbol": "rgn::NavigationTrajectory::sampleSpanAtDistance",
+          "cpu_ns": 1410230654,
+          "total_percent": 4.282276977431243
+        },
+        {
+          "symbol": "float rgn::detail::voxelObstacleRowDistance<rgn::detail::VolumeOccupancyView>",
+          "cpu_ns": 1295887628,
+          "total_percent": 3.9350653306124936
+        },
+        {
+          "symbol": "rgn::Aabb::closestPoint",
+          "cpu_ns": 1281845502,
+          "total_percent": 3.892425303810191
+        },
+        {
+          "symbol": "rgn::pathfinding_detail::VolumeQueryPolicy::allow",
+          "cpu_ns": 958876604,
+          "total_percent": 2.911704687357232
+        },
+        {
+          "symbol": "rgn::NavigationTrajectory::sample",
+          "cpu_ns": 686058156,
+          "total_percent": 2.0832698809124968
+        },
+        {
+          "symbol": "rgn::detail::VolumeClearanceField::lookup",
+          "cpu_ns": 677031075,
+          "total_percent": 2.0558584351110163
+        },
+        {
+          "symbol": "rgn::Vec3::normalized",
+          "cpu_ns": 641925760,
+          "total_percent": 1.94925836810526
+        },
+        {
+          "symbol": "rgn::spatialEncode",
+          "cpu_ns": 607823454,
+          "total_percent": 1.845704017299668
+        },
+        {
+          "symbol": "rgn::MovementController::followIntent",
+          "cpu_ns": 590772301,
+          "total_percent": 1.7939268418968721
+        },
+        {
+          "symbol": "rgn::(anonymous namespace)::State::fix",
+          "cpu_ns": 484453347,
+          "total_percent": 1.4710809246794383
+        }
+      ]
+    },
+    {
+      "case": "catalog-24-volume-True-order-bounded_arrival",
+      "total_cpu_ns": 25416248060,
+      "unknown_leaf_cpu_ns": 0,
+      "clearance_inclusive_percent": 21.468034727703238,
+      "incremental_solve_inclusive_percent": 6.610102604577743,
+      "clock_leaf_percent": 12.45067087608524,
+      "clock_callers": [
+        {
+          "symbol": "rgn::pathfinding_detail::VolumeQueryPolicy::allow",
+          "cpu_ns": 2746238642,
+          "total_percent": 10.805051302288872
+        },
+        {
+          "symbol": "non-virtual thunk to rgn::pathfinding_detail::VolumeQueryPolicy::cost",
+          "cpu_ns": 312938808,
+          "total_percent": 1.2312549329123914
+        },
+        {
+          "symbol": "rgn::pathfinding_detail::queryInterruption",
+          "cpu_ns": 73219657,
+          "total_percent": 0.2880820836621942
+        },
+        {
+          "symbol": "rgn::motion_detail::checkCbsExecution",
+          "cpu_ns": 20060180,
+          "total_percent": 0.07892659826361484
+        },
+        {
+          "symbol": "rgn::buildMotionSchedule",
+          "cpu_ns": 5015045,
+          "total_percent": 0.01973164956590371
+        },
+        {
+          "symbol": "_ZNK3rgn19coordination_detail30CbsFirstPositiveDisjointGroupsclINS0_16CbsSearchContextINS0_20CbsEarliestDepartureIZNS0_23ReservationCbsScheduler7previewERKNS_22NavigationReservationsENS_13motion_detail24ReservationCandidateViewEPSt6vectorImSaImEERNS_31NavigationReservationCbsMetricsERKNS_37NavigationReservationRecoverySettingsERKNS_32NavigationReservationCbsSettingsERKNS_12QueryControlERKSt8functionIFNS_10PathStatusEvEEEUlmNS9_26ReservationDepartureOptionESt4spanIKNS0_17CbsFixedOccupancyELm18446744073709551615EEE_NS0_21CbsExecutionAdmissionEEEZZNS0_28CbsPhysicalDomainComposition8relativeINS3_IS13_ZNS5_7previewES8_SA_SE_SG_SJ_SM_SP_SV_EUlmSW_mSW_E_NS0_14CbsArrivalCostES12_NS0_17CbsPointAdmissionEEEZNS5_7previewES8_SA_SE_SG_SJ_SM_SP_SV_EUlmSW_mSW_E0_S12_NS0_24CbsPairContactEnrichmentIS12_EEZNS5_7previewES8_SA_SE_SG_SJ_SM_SP_SV_EUlRT_RT0_E_EENS0_15CbsSearchResultERKNS0_25CbsDomainCompositionInputES1E_RKNS0_26CbsRelativeTimeCertificateERKS1F_RKT1_RKT2_RKT3_ENKUlTySt13type_identityIS1D_EE_clINS0_41CbsPackedActor16Route6RelativeConflictKeyEEEDaS21_EUlmSW_mSW_E_S17_S12_S18_EENS0_13CbsSearchNodeINS0_35ReservationCbsRelativeStorageDomainINS0_38ReservationBoundedDifferenceBoundsWordIaEENS0_33CbsIntegralCliqueDisjointMatchingENS0_32ReservationUnsignedRouteMaskWordIhEENS0_26CbsPairEstimateSlotStorageINS0_28CbsPackedActor32PairCacheKeyEEENS0_25CbsWordPairHistoryFactoryENS0_29CbsMonotoneRetainedRefinementINS_16framework_detail26PrimalDualAssignmentKernelINS2J_30FreeAssignmentColumnPreferenceEEEEENS0_31CbsTriangleFreeCycleOpportunityENS0_30CbsSharedProbeRoutePairMinimumINS0_19CbsFullMaskPairSlotEEENS0_30ReservationAffectedEdgeClosureEE5StateEEENS0_30CbsRetainedMatchingPairAdapterIZNS2T_13matchingBoundIS26_EESt8optionalIdES1E_RS2V_bRbEUlmmdE_ZNS2X_IS26_EES2Z_S1E_S30_bS31_EUlmmdE0_ZNS2X_IS26_EES2Z_S1E_S30_bS31_EUlmmE_EENS0_36CbsFirstImprovingIntegralCliqueGroupENS0_26CbsNativeGroupObjectiveSumENS0_30CbsPhysicalPairWorkEligibilityEEENS0_21CbsPairMatchingResultES1E_S1G_S1T_S1W_RS1X_RKT4_.isra.0",
+          "cpu_ns": 4012036,
+          "total_percent": 0.01578531965272297
+        },
+        {
+          "symbol": "auto rgn::coordination_detail::ReservationContactCursor::shifted<rgn::coordination_detail::CbsExecutionAdmission>",
+          "cpu_ns": 2006018,
+          "total_percent": 0.007892659826361484
+        },
+        {
+          "symbol": "rgn::formation_detail::place",
+          "cpu_ns": 1003009,
+          "total_percent": 0.003946329913180742
+        }
+      ],
+      "self_hotspots": [
+        {
+          "symbol": "__vdso_clock_gettime_[k]",
+          "cpu_ns": 3164493395,
+          "total_percent": 12.45067087608524
+        },
+        {
+          "symbol": "rgn::intersectSegmentAabb",
+          "cpu_ns": 2986960802,
+          "total_percent": 11.75217048145225
+        },
+        {
+          "symbol": "rgn::distance",
+          "cpu_ns": 2222667944,
+          "total_percent": 8.745067087608524
+        },
+        {
+          "symbol": "float rgn::detail::voxelObstacleDistance<rgn::detail::VolumeOccupancyView>",
+          "cpu_ns": 1702106273,
+          "total_percent": 6.696921862667719
+        },
+        {
+          "symbol": "rgn::NavigationIncrementalRoutes::Impl::solve",
+          "cpu_ns": 1606820418,
+          "total_percent": 6.322020520915548
+        },
+        {
+          "symbol": "rgn::NavigationTrajectory::sampleSpanAtDistance",
+          "cpu_ns": 1285857538,
+          "total_percent": 5.059194948697711
+        },
+        {
+          "symbol": "float rgn::detail::voxelObstacleRowDistance<rgn::detail::VolumeOccupancyView>",
+          "cpu_ns": 1230692043,
+          "total_percent": 4.842146803472771
+        },
+        {
+          "symbol": "rgn::Aabb::closestPoint",
+          "cpu_ns": 1138415215,
+          "total_percent": 4.4790844514601424
+        },
+        {
+          "symbol": "rgn::pathfinding_detail::VolumeQueryPolicy::allow",
+          "cpu_ns": 1004012009,
+          "total_percent": 3.9502762430939224
+        },
+        {
+          "symbol": "rgn::detail::VolumeClearanceField::lookup",
+          "cpu_ns": 721163471,
+          "total_percent": 2.8374112075769533
+        },
+        {
+          "symbol": "rgn::NavigationTrajectory::sample",
+          "cpu_ns": 642928769,
+          "total_percent": 2.5295974743488556
+        },
+        {
+          "symbol": "rgn::spatialEncode",
+          "cpu_ns": 594784337,
+          "total_percent": 2.34017363851618
+        },
+        {
+          "symbol": "rgn::Vec3::normalized",
+          "cpu_ns": 585757256,
+          "total_percent": 2.3046566692975534
+        },
+        {
+          "symbol": "rgn::MovementController::followIntent",
+          "cpu_ns": 495486446,
+          "total_percent": 1.9494869771112866
+        },
+        {
+          "symbol": "rgn::detail::VolumeTraversalQuery::traversable",
+          "cpu_ns": 464393167,
+          "total_percent": 1.8271507498026835
+        }
+      ]
+    }
+  ],
+  "limits": [
+    "Original exact budget failures retained; zero native simulation steps",
+    "No CBS caps, algorithms, settings or ABI changed",
+    "No new large arrival or global architecture qualification",
+    "First profile campaign stopped before copying raw perf; not counted valid",
+    "Physical sampled CPU stacks; no unknown leaves, some unknown parents",
+    "Initial Clang wrapper C-linkage compile output not retained; final C++ wrapper retained"
+  ]
+}

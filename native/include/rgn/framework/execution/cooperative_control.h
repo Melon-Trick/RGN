@@ -45,14 +45,16 @@ enum class Interruption {
     timedOut
 };
 
-/// Cancellation has precedence; avoid reading the clock when already cancelled.
+/// Cancellation has precedence. A max deadline is disabled; neither it nor an
+/// already requested cancellation reads the clock. Finite deadlines poll normally.
 /// Domain adapters own status/error translation and any observer callbacks.
 [[nodiscard]] inline Interruption
 interruption(CancellationView cancellation,
              std::chrono::steady_clock::time_point deadline) noexcept {
     if (cancellation.requested())
         return Interruption::cancelled;
-    if (std::chrono::steady_clock::now() >= deadline)
+    if (deadline != std::chrono::steady_clock::time_point::max()
+        && std::chrono::steady_clock::now() >= deadline)
         return Interruption::timedOut;
     return Interruption::none;
 }
