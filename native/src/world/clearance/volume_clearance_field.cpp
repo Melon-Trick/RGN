@@ -1,6 +1,7 @@
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/world/clearance/distance_propagation.h>
 #include <rgn/world/clearance/volume_clearance_field.h>
+#include <rgn/world/clearance/voxel_obstacle_distance.h>
 #include <rgn/world/geometry/voxel_grid_geometry.h>
 #include <rgn/world/occupancy/volume_occupancy_view.h>
 #include <rgn/world/volume/volume.h>
@@ -23,33 +24,6 @@ bool intervalsOverlap(std::int64_t firstMinimum,
                       std::int64_t secondMinimum,
                       std::int64_t secondMaximum) noexcept {
     return firstMaximum >= secondMinimum && secondMaximum >= firstMinimum;
-}
-
-float exactObstacleDistance(Vec3 position,
-                            Int3 coordinate,
-                            float result,
-                            float voxelSize,
-                            Int3 dimensions,
-                            Vec3 origin,
-                            const VolumeOccupancyView& occupancy) {
-    // The caller has already clipped result against the requested world boundary.
-    // Empty static AND dynamic occupancy needs no voxel search; this observation is
-    // made through the same locked/snapshotted view as the exact fallback below.
-    if (occupancy.empty())
-        return result;
-    const auto radiusInVoxels = static_cast<std::int32_t>(std::ceil(result / voxelSize)) + 1;
-    for (std::int32_t z = -radiusInVoxels; z <= radiusInVoxels; ++z)
-        for (std::int32_t y = -radiusInVoxels; y <= radiusInVoxels; ++y)
-            for (std::int32_t x = -radiusInVoxels; x <= radiusInVoxels; ++x) {
-                const Int3 sample = coordinate + Int3{x, y, z};
-                if (!gridContains(dimensions, sample) || !occupancy.occupied(sample))
-                    continue;
-                result = std::min(
-                    result,
-                    distance(position,
-                             gridVoxelBounds(origin, voxelSize, sample).closestPoint(position)));
-            }
-    return result;
 }
 
 } // namespace
@@ -116,7 +90,7 @@ float VolumeClearanceField::clearance(Int3 coordinate,
             if (const auto propagated = propagatedDistance(coordinate, result)) {
                 result = std::min(result, *propagated);
             } else {
-                result = exactObstacleDistance(center,
+                result = voxelObstacleDistance(center,
                                                coordinate,
                                                result,
                                                voxelSize_,
@@ -162,7 +136,7 @@ float VolumeClearanceField::clearanceAt(Vec3 position,
             }
         }
     }
-    result = exactObstacleDistance(
+    result = voxelObstacleDistance(
         position, coordinate, result, voxelSize_, dimensions_, navigationOrigin_, occupancy);
     return std::clamp(result, 0.0F, maximumDistance);
 }

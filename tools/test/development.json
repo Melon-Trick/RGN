@@ -13,6 +13,30 @@
       "java": false,
       "python": true
     },
+    "volume-clearance": {
+      "targets": [
+        "rgn.voxel-clearance",
+        "rgn.math-svo",
+        "rgn.large-body-clearance",
+        "rgn.occupancy-delta",
+        "rgn.volume-capture",
+        "rgn.volume-query",
+        "rgn.volume-motion"
+      ],
+      "tests": [
+        "voxel-clearance",
+        "math-svo",
+        "large-body-clearance",
+        "occupancy-delta",
+        "volume-capture",
+        "volume-capture-large",
+        "volume-capture-extended",
+        "volume-query",
+        "volume-motion"
+      ],
+      "java": false,
+      "python": false
+    },
     "cbs-composition": {
       "targets": [
         "rgn.cbs-domain-composition",

@@ -91,8 +91,13 @@ sépare la préparation du monde, le catalogue et le scheduler. Le coût dominan
 mesuré appartient au service partagé [VolumeClearanceField](../native/internal/rgn/world/clearance/volume_clearance_field.h),
 implémenté dans [world/clearance](../native/src/world/clearance/volume_clearance_field.cpp)
 sur la vue empruntée [VolumeOccupancyView](../native/internal/rgn/world/occupancy/volume_occupancy_view.h).
-Prochaine correction : rejet conservateur des rangées du balayage, sans nouveau
-mode CBS ni cache hôte ; les huit grands exacts restent ouverts.
+Le [kernel partagé](../native/internal/rgn/world/clearance/voxel_obstacle_distance.h)
+dépend du concept ReadonlyVoxelOccupancy : vue stable synchrone, empruntée ;
+borne arrondie identique aux feuilles, caches/propagation/verrouillage conservés
+dans le field. [Qualification bornée](../test/benchmarks/reports/volume-clearance-rows-20261012/README.md) :
+38 400 comparaisons bit à bit, trois builds et rouge/vert de consultations ;
+−20,3 % sur le grand mixte contrôlé. Aucun mode CBS ni cache hôte ajouté ;
+les huit grands exacts restent ouverts.
 
 Les contrats publics sont sous `native/include/rgn`, les helpers
 privés sous `native/internal/rgn`, les implémentations sous
