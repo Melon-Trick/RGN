@@ -17,4 +17,19 @@ concept CbsPairWorkEligibility = requires(const Eligibility& eligible,
                                           std::size_t second) {
     { eligible(context, node, first, second) } -> std::same_as<bool>;
 };
+// Bounded value policy for the two matching passes of one prepare operation.
+// Construction owns option identities, never the node/context/callbacks or heap
+// scratch. A successful unchanged first pass enables optional clear-work reuse;
+// normalization starts a fresh policy. No positive proof or feasibility result
+// is carried across this boundary. Composition selects the policy type.
+template <class Eligibility, class Context, class Node>
+concept CbsMatchingPassWorkEligibility = CbsPairWorkEligibility<Eligibility, Context, Node>
+                                         && requires(Eligibility& eligible, const Node& node) {
+                                                {
+                                                    Eligibility{node.options}
+                                                } noexcept -> std::same_as<Eligibility>;
+                                                {
+                                                    eligible.reuseClearPairs()
+                                                } noexcept -> std::same_as<void>;
+                                            };
 } // namespace rgn::coordination_detail

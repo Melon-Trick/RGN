@@ -1,4 +1,6 @@
 #pragma once
+#include <rgn/motion/control/cbs/pair_matching/work_eligibility_contract.h>
+
 #include <concepts>
 #include <cstddef>
 #include <optional>
@@ -38,4 +40,20 @@ concept CbsPairMatchingPolicy =
     && requires(const Policy& policy, Context& context, Node& node, const Oracle& oracle) {
            { policy(context, node, oracle) } -> std::same_as<CbsPairMatchingResult>;
        };
+// Optional work-selection port. Policies supporting it preserve the shared
+// traversal's admission order and borrow the eligibility only for this call.
+// Legacy/injected three-argument policies remain substitutable; the domain
+// declines snapshot reuse for them rather than changing their implementation.
+template <class Policy, class Context, class Node, class Oracle, class Eligibility>
+concept CbsPairMatchingEligibilityPolicy = CbsPairMatchingPolicy<Policy, Context, Node, Oracle>
+                                           && CbsPairWorkEligibility<Eligibility, Context, Node>
+                                           && requires(const Policy& policy,
+                                                       Context& context,
+                                                       Node& node,
+                                                       const Oracle& oracle,
+                                                       const Eligibility& eligible) {
+                                                  {
+                                                      policy(context, node, oracle, eligible)
+                                                  } -> std::same_as<CbsPairMatchingResult>;
+                                              };
 } // namespace rgn::coordination_detail

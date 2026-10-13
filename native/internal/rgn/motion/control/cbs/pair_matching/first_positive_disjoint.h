@@ -10,12 +10,18 @@ namespace rgn::coordination_detail {
 // Same first-positive pair packing; enclose the whole floating objective rather
 // than publishing raw pair differences as a canonical n-term arrival floor.
 struct CbsFirstPositiveDisjointPairMatching {
-    template <class Context, class Node, CbsMatchingPairOracle Oracle>
-    CbsPairMatchingResult operator()(Context& context, Node& node, const Oracle& oracle) const {
+    template <class Context,
+              class Node,
+              CbsMatchingPairOracle Oracle,
+              CbsPairWorkEligibility<Context, Node> Eligibility = CbsPhysicalPairWorkEligibility>
+    CbsPairMatchingResult operator()(Context& context,
+                                     Node& node,
+                                     const Oracle& oracle,
+                                     const Eligibility& eligible = {}) const {
         if (context.count < 2) {
             CbsNativeGroupObjectiveSum sum(node.cost);
             return CbsFirstPositiveDisjointGroups{}(
-                context, node, oracle, CbsPositivePairGroup{}, sum);
+                context, node, oracle, CbsPositivePairGroup{}, sum, eligible);
         }
         if (!framework_detail::NonnegativeFloatBounds::sumRelativeError(context.count))
             throw query_detail::QueryFailure(PathStatus::invalidRequest);
@@ -27,7 +33,7 @@ struct CbsFirstPositiveDisjointPairMatching {
                                                 CbsConservativePairGroup,
                                                 CbsConservativeGroupObjectiveSum>);
         return CbsFirstPositiveDisjointGroups{}(
-            context, node, oracle, CbsConservativePairGroup{}, sum);
+            context, node, oracle, CbsConservativePairGroup{}, sum, eligible);
     }
 };
 } // namespace rgn::coordination_detail

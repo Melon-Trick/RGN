@@ -10,12 +10,17 @@ namespace rgn::coordination_detail {
 class CbsExactDyadicDisjointPairMatching {
 public:
     explicit CbsExactDyadicDisjointPairMatching(framework_detail::ExactDyadicSumCertificate) {}
-    template <class Context, class Node, CbsMatchingPairOracle Oracle>
-    CbsPairMatchingResult
-    operator()(Context& context, Node& node, const Oracle& certificate) const {
+    template <class Context,
+              class Node,
+              CbsMatchingPairOracle Oracle,
+              CbsPairWorkEligibility<Context, Node> Eligibility = CbsPhysicalPairWorkEligibility>
+    CbsPairMatchingResult operator()(Context& context,
+                                     Node& node,
+                                     const Oracle& certificate,
+                                     const Eligibility& eligible = {}) const {
         CbsNativeGroupObjectiveSum sum(node.cost);
         return CbsFirstPositiveDisjointGroups{}(
-            context, node, certificate, CbsPositivePairGroup{}, sum);
+            context, node, certificate, CbsPositivePairGroup{}, sum, eligible);
     }
 };
 } // namespace rgn::coordination_detail

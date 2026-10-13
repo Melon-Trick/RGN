@@ -5,6 +5,7 @@
 #include <rgn/motion/control/cbs/difference_bounds_layout.h>
 #include <rgn/motion/control/cbs/matching_refinement.h>
 #include <rgn/motion/control/cbs/pair_matching/matching_objective_proof_contract.h>
+#include <rgn/motion/control/cbs/pair_matching/snapshot_physical_pair_work.h>
 #include <rgn/motion/control/cbs/pairs/cost_bounds.h>
 #include <rgn/motion/control/cbs/pairs/pair_history_storage.h>
 #include <rgn/motion/control/cbs/pairs/pair_matching.h>
@@ -38,7 +39,8 @@ template <ReservationDifferenceBoundsReadableLayout Layout = CbsDefaultDifferenc
           class Refinement = CbsDefaultMatchingRefinement,
           class RefinementEligibility = CbsDefaultMatchingRefinementEligibility,
           class PairMinimum = CbsSharedProbeRoutePairMinimum<>,
-          class Closure = ReservationAffectedEdgeClosure>
+          class Closure = ReservationAffectedEdgeClosure,
+          class PassWork = CbsSnapshotPhysicalPairWork>
 class ReservationCbsRelativeStorageDomain {
     static_assert(CbsPairHistoryFactory<HintFactory, CacheStorage>);
     using Hints = decltype(HintFactory{}(std::declval<CacheStorage&>()));
@@ -84,9 +86,11 @@ public:
     // routes; recompute the matching from the new unary objective before reuse.
     template <class Context>
     std::optional<double> prepare(Context& context, Node& node) {
+        static_assert(CbsMatchingPassWorkEligibility<PassWork, Context, Node>);
         for (;;) {
+            PassWork eligibility(node.options);
             bool changed = false;
-            const auto original = matchingBound(context, node, false, changed);
+            const auto original = matchingBound(context, node, false, changed, eligibility);
             if (!original)
                 return std::nullopt;
             if (changed)
@@ -94,7 +98,8 @@ public:
             if (std::ranges::none_of(node.options,
                                      [](const auto& option) { return option.tick != 0; }))
                 return original;
-            const auto refined = matchingBound(context, node, true, changed);
+            eligibility.reuseClearPairs();
+            const auto refined = matchingBound(context, node, true, changed, eligibility);
             return refined ? std::optional<double>{std::max(*original, *refined)} : std::nullopt;
         }
     }
@@ -193,9 +198,12 @@ public:
     }
 
 private:
-    template <class Context>
-    std::optional<double>
-    matchingBound(Context& context, Node& node, bool propagated, bool& changed) {
+    template <class Context, class Eligibility>
+    std::optional<double> matchingBound(Context& context,
+                                        Node& node,
+                                        bool propagated,
+                                        bool& changed,
+                                        const Eligibility& eligibility) {
         const auto certificate = [&](std::size_t first, std::size_t second, double current) {
             bool normalized = false;
             const auto value =
@@ -232,7 +240,16 @@ private:
                 opportunity = refinementEligibility_(source, hints_, query, context.count);
             }
         }
-        auto result = matching_(context, node, adapter);
+        auto result = [&] {
+            if constexpr (CbsPairMatchingEligibilityPolicy<Matching,
+                                                           Context,
+                                                           Node,
+                                                           decltype(adapter),
+                                                           Eligibility>)
+                return matching_(context, node, adapter, eligibility);
+            else
+                return matching_(context, node, adapter);
+        }();
         if (!propagated) {
             static_assert(
                 CbsMatchingRefinement<Refinement,

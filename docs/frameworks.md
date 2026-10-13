@@ -84,6 +84,17 @@ copiable ; aucune allocation ou nouvelle identité ABI. Le renderer reconnaît c
 souspackage et conserve les noms historiques pour ses anciennes données.
 [Cinq catégories, ressources et limites](../test/benchmarks/reports/cbs-contact-following-20261010/README.md).
 
+La sélection de travail entre deux bornes CBS utilise
+[`CbsMatchingPassWorkEligibility`](../native/internal/rgn/motion/control/cbs/pair_matching/work_eligibility_contract.h)
+et le port optionnel de [matching](../native/internal/rgn/motion/control/cbs/pair_matching/matching_contract.h).
+Le domaine compose une politique valeur ;
+[`CbsSnapshotPhysicalPairWork`](../native/internal/rgn/motion/control/cbs/pair_matching/snapshot_physical_pair_work.h)
+possède ses identités route/départ et bits clairs pour un prepare, sans heap,
+callbacks ou nœuds retenus. Une normalisation recrée la politique ; chaque
+paire reste précédée de l'admission commune. Positifs et étendues non représentables
+utilisent la politique physique. Ce port ne certifie pas la faisabilité.
+[Substitutions, ressources et vrais profils](../test/benchmarks/reports/cbs-pass-clear-reuse-20261013/README.md).
+
 Le [transport CBS Java](../bindings/java/src/main/java/fr/vriege/rgn/internal/coordination/cbs/NativeCbsQuery.java)
 porte le codec ABI et l’emprunt synchrone du ledger. La carte de packages déclare
 ses quatre dépendances et ses six packages consommateurs ; les imports inverses
