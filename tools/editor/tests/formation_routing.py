@@ -31,6 +31,10 @@ def scenario(count, flight, algorithm, flow, mixed=False, reverse=False):
     scene["formation"]["settings"].update(columns=3, spacing=1.5, maximumAssignments=1)
     scene["reservations"].update(enabled=True, algorithm="cbs", delay_departure=True,
                                   brake_on_conflict=False)
+    # Explicit fixture choices keep the request/report contract complete while
+    # preserving the original fixed work/node/byte caps. Duration is inactive
+    # in fixed mode; the legacy compressed scene remains unchanged.
+    scene["reservations"]["cbs"].update(budget_mode="fixed", maximum_seconds=1.)
     return scene
 
 

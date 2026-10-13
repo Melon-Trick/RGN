@@ -6,6 +6,7 @@ from pathlib import Path
 import unittest
 
 from coordination_maps import GENERALIZATION_MAPS, MAPS, map_scenario
+from crowd_scenarios import base
 
 ALL_MAPS = MAPS + GENERALIZATION_MAPS
 
@@ -66,6 +67,18 @@ class CoordinationMapContracts(unittest.TestCase):
         original["actors"][0]["goal"] = list(original["actors"][0]["start"])
         with self.assertRaises(ValueError):
             map_scenario(original, 0, False)
+
+    def test_cbs_fixture_authors_the_complete_fixed_budget(self):
+        legacy = base()["reservations"]["cbs"]
+        fields = set(legacy) | {"budget_mode", "maximum_seconds"}
+        for name in ALL_MAPS:
+            for reverse in (False, True):
+                request = map_scenario(self.authored(name), 0, reverse)["reservations"]["cbs"]
+                self.assertEqual(set(request), fields)
+                self.assertEqual(request["budget_mode"], "fixed")
+                self.assertEqual(request["maximum_seconds"], 1.)
+                for key, value in legacy.items():
+                    self.assertEqual(request[key], value)
 
 
 if __name__ == "__main__":
