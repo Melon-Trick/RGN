@@ -477,6 +477,11 @@ Git conserve les anciens états. Ne pas convertir les cases en taux de maturité
 
 ## Éditeur de bureau — EDIT-001
 
+- [x] Rejouer les 102 tests Studio enregistrés et les 24 scènes du catalogue :
+  JUnit exact, qualité/quotas/refus historiques conservés, cinq catégories.
+  [Preuves et limites](test/benchmarks/reports/studio-full-suite-20261013/README.md). Aucun contrôle GUI interactif ni
+  qualification des huit grands optimums exacts.
+
 - [x] Séparer l'adaptateur du panneau CBS des valeurs de vue isolées ; anciens
   header/source retirés, garde inchangée, desktop strict compilé, Studio22,
   injections24 et CBS22. Aucune nouvelle capture interactive ni clôture globale.

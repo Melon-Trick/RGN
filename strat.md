@@ -9,6 +9,10 @@ Règle permanente : hard coding métier interdit, choix utilisateur transmis sou
 
 ## Ordre d'exécution actuel
 
+Qualification automatisée Studio actuelle : 102/102 tests enregistrés et 24/24 scènes du catalogue sous Windows GCC13 Release, sans échec/skip ni seuil modifié. Interface/modèles, acteurs/dynamiques, foules, formations/coordination, CBS et budgets rejoués ; JUnit et rapports natifs complets conservés. Aucun contrôle interactif GUI ni moteur physique hôte externe ; les huit grands exacts restent un objectif distinct au quota historique.
+[Preuves Studio](test/benchmarks/reports/studio-full-suite-20261013/README.md). Une campagne fonctionnelle ne remplace pas
+les mesures comparées des coûts de recherche/préparation.
+
 Le port Java CBS et ses consommateurs possèdent leurs entrées explicites dans
 la carte des packages ; les dépendances inverses restent refusées. Le transport
 partagé garde la durée de vie du ledger et ne recopie aucun algorithme natif.

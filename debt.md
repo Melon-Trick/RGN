@@ -168,11 +168,13 @@ trous, étages voisins et corps positifs jusqu'à Engine/C/Java.
 <a id="edit-001"></a>
 ## EDIT-001 — Studio et parité physique
 
+Qualification automatisée Studio actuelle : 102/102 tests enregistrés et 24/24 scènes du catalogue sous Windows GCC13 Release, sans échec/skip ni seuil modifié. Interface/modèles, acteurs/dynamiques, foules, formations/coordination, CBS et budgets rejoués ; JUnit et rapports natifs complets conservés. Aucun contrôle interactif GUI ni moteur physique hôte externe ; les huit grands exacts restent un objectif distinct au quota historique.
+[Couverture, preuves et limites](test/benchmarks/reports/studio-full-suite-20261013/README.md).
+
 Le panneau CBS dépend des réglages natifs dans `panels`, séparé des valeurs
-visuelles `view` ; l'adaptateur est lié dans `rgn_editor_interaction`, anciens
-chemins supprimés. Refus initial21/22 conservé, desktop strict compilé,
-Studio22/22, injections24/24 et CBS22/22. Pas de capture interactive nouvelle.
-[Frontière et limites](test/benchmarks/reports/studio-cbs-panel-boundary-20261009/README.md).
+visuelles `view` ; l’adaptateur est lié dans `rgn_editor_interaction`, anciens
+chemins supprimés. Refus initial conservé et contrats actuels inclus dans la
+suite Studio. [Frontière](test/benchmarks/reports/studio-cbs-panel-boundary-20261009/README.md).
 
 Le lancement Windows par `tools/editor/run.ps1` est restauré sur GCC13
 MinGW x86_64 Release : copies, masquages, invariants nullable explicites et
