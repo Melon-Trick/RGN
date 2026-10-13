@@ -1,4 +1,5 @@
 #pragma once
+#include <rgn/framework/math/normal_float_toward_zero.h>
 #include <rgn/navigation/foundation/navigation_types.h>
 
 #include <algorithm>
@@ -47,19 +48,18 @@ struct ReservationSpatialBounds {
     // Each subtraction/product/sum rounds toward zero; no rejection alone.
     static double squaredGap(Aabb a, Aabb b) {
         const auto gap = [](float firstLow, float firstHigh, float secondLow, float secondHigh) {
-            return std::max(
-                0.,
-                std::nextafter(
-                    std::max(static_cast<double>(firstLow) - static_cast<double>(secondHigh),
-                             static_cast<double>(secondLow) - static_cast<double>(firstHigh)),
-                    0.));
+            return std::max(0.,
+                            framework_detail::NormalFloatTowardZero::step(std::max(
+                                static_cast<double>(firstLow) - static_cast<double>(secondHigh),
+                                static_cast<double>(secondLow) - static_cast<double>(firstHigh))));
         };
         const double x = gap(a.min.x, a.max.x, b.min.x, b.max.x);
         const double y = gap(a.min.y, a.max.y, b.min.y, b.max.y);
         const double z = gap(a.min.z, a.max.z, b.min.z, b.max.z);
         double squared = 0;
         for (double value : {x, y, z})
-            squared = std::nextafter(squared + std::nextafter(value * value, 0.), 0.);
+            squared = framework_detail::NormalFloatTowardZero::step(
+                squared + framework_detail::NormalFloatTowardZero::step(value * value));
         return squared;
     }
     static bool disjoint(Aabb a, Aabb b, double radius) {
@@ -90,7 +90,7 @@ struct ReservationSpatialBounds {
         const auto negative = squaredGap(a.negative, b.negative);
         return negative > std::nextafter(negativeRadius * negativeRadius,
                                          std::numeric_limits<double>::infinity())
-               || std::nextafter(positive + negative, 0.) > threshold;
+               || framework_detail::NormalFloatTowardZero::step(positive + negative) > threshold;
     }
     static bool disjoint(ReservationSpatialBounds a, ReservationSpatialBounds b, double radius) {
         if (disjoint(a.cartesian, b.cartesian, radius))

@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <array>
 #include <bit>
+#include <cerrno>
 #include <cfenv>
 #include <cmath>
 #include <cstddef>
@@ -34,12 +35,14 @@ double originalSquaredGap(Aabb a, Aabb b) {
 }
 struct FloatingEnvironment {
     std::fenv_t saved{};
+    int savedError{errno};
     FloatingEnvironment() {
         if (std::fegetenv(&saved))
             throw std::runtime_error("cannot capture floating environment");
     }
     ~FloatingEnvironment() {
         std::fesetenv(&saved);
+        errno = savedError;
     }
 };
 void identicalGap(Aabb a, Aabb b) {
@@ -107,6 +110,50 @@ std::size_t gapRounding() {
             identicalGap(a, b);
             identicalGap(b, a);
             count += 2;
+        }
+    }
+    return count;
+}
+std::size_t normalSteps() {
+    const FloatingEnvironment environment;
+    std::size_t count{};
+    const auto check = [&](std::uint64_t bits) {
+        volatile double value = std::bit_cast<double>(bits);
+        std::feclearexcept(FE_ALL_EXCEPT);
+        errno = 0;
+        const auto expected = std::bit_cast<std::uint64_t>(std::nextafter(value, 0.));
+        const auto flags = std::fetestexcept(FE_ALL_EXCEPT), error = errno;
+        std::feclearexcept(FE_ALL_EXCEPT);
+        errno = 0;
+        const auto actual = std::bit_cast<std::uint64_t>(
+            framework_detail::NormalFloatTowardZero::step(double(value)));
+        if (actual != expected || std::fetestexcept(FE_ALL_EXCEPT) != flags || errno != error)
+            throw std::runtime_error("normal step changed bits, floating status or errno");
+        ++count;
+    };
+    for (int mode : {FE_TONEAREST, FE_DOWNWARD, FE_UPWARD, FE_TOWARDZERO}) {
+        if (std::fesetround(mode))
+            throw std::runtime_error("cannot select normal-step rounding mode");
+        for (double value : {0.,
+                             -0.,
+                             std::numeric_limits<double>::denorm_min(),
+                             std::numeric_limits<double>::min(),
+                             std::numeric_limits<double>::max(),
+                             std::numeric_limits<double>::infinity(),
+                             std::numeric_limits<double>::quiet_NaN(),
+                             std::numeric_limits<double>::signaling_NaN(),
+                             1.}) {
+            const auto bits = std::bit_cast<std::uint64_t>(value);
+            // Neighbors include both normal/subnormal transitions and NaN payloads.
+            for (auto candidate : {bits - 1, bits, bits + 1}) {
+                check(candidate);
+                check(candidate ^ (std::uint64_t{1} << 63));
+            }
+        }
+        std::uint64_t state = 139729U;
+        for (unsigned i = 0; i < 100000; ++i) {
+            state = state * 6364136223846793005ULL + 1442695040888963407ULL;
+            check(state);
         }
     }
     return count;
@@ -261,13 +308,14 @@ std::size_t jointRegression() {
 int main() {
     try {
         const auto roundingCount = gapRounding();
+        const auto normalCount = normalSteps();
         const auto regressions = jointRegression();
         const auto result = segmentModels();
         const auto count = boundaries();
         const auto extremeCount = extremes();
         if (sizeof(ReservationSpatialBounds) != 72)
             throw std::runtime_error("additional proofs or payload changed");
-        std::cout << "binary_and_fenv_gaps=" << roundingCount
+        std::cout << "binary_and_fenv_gaps=" << roundingCount << " normal_steps=" << normalCount
                   << " closest_segment_models=" << result.cases
                   << " joint_regressions=" << regressions
                   << " integer_identity_and_contacts=" << count

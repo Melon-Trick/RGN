@@ -129,6 +129,10 @@ avec les flags FENV, dans les quatre modes d'arrondi : axes nuls, zéros signés
 valeurs non finies et boîtes binary32 variées dans les deux sens. Les axes nuls
 conservent l'abaissement d'une somme positive ; le zéro négatif conserve l'appel
 à la bibliothèque pour préserver ses flags, notamment sous Windows.
+Le pas vers zéro partagé ajoute 400 216 voisins binary64 comparés à la
+bibliothèque, bits/flags/errno inclus dans quatre modes FENV. Les limites
+normales/subnormales, les deux signes, zéros et payloads NaN restent couverts ;
+les oracles historiques d'écarts et de capsules restent indépendants du kernel.
 `cbs-scale` complète par Recast ;
 `coordination --publication` vérifie séparément préfixes C, layout et Java FFM.
 `cbs-budget` rejoue les politiques de quotas fixes et de temps/mémoire, les
