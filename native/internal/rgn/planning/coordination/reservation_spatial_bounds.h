@@ -1,5 +1,5 @@
 #pragma once
-#include <rgn/framework/math/normal_float_toward_zero.h>
+#include <rgn/framework/math/normal_float_neighbor.h>
 #include <rgn/navigation/foundation/navigation_types.h>
 
 #include <algorithm>
@@ -49,7 +49,7 @@ struct ReservationSpatialBounds {
     static double squaredGap(Aabb a, Aabb b) {
         const auto gap = [](float firstLow, float firstHigh, float secondLow, float secondHigh) {
             return std::max(0.,
-                            framework_detail::NormalFloatTowardZero::step(std::max(
+                            framework_detail::NormalFloatNeighbor::towardZero(std::max(
                                 static_cast<double>(firstLow) - static_cast<double>(secondHigh),
                                 static_cast<double>(secondLow) - static_cast<double>(firstHigh))));
         };
@@ -58,13 +58,13 @@ struct ReservationSpatialBounds {
         const double z = gap(a.min.z, a.max.z, b.min.z, b.max.z);
         double squared = 0;
         for (double value : {x, y, z})
-            squared = framework_detail::NormalFloatTowardZero::step(
-                squared + framework_detail::NormalFloatTowardZero::step(value * value));
+            squared = framework_detail::NormalFloatNeighbor::towardZero(
+                squared + framework_detail::NormalFloatNeighbor::towardZero(value * value));
         return squared;
     }
     static bool disjoint(Aabb a, Aabb b, double radius) {
         return squaredGap(a, b)
-               > std::nextafter(radius * radius, std::numeric_limits<double>::infinity());
+               > framework_detail::NormalFloatNeighbor::towardPositiveInfinity(radius * radius);
     }
     static bool
     jointlyDisjoint(ReservationSpatialBounds a, ReservationSpatialBounds b, double radius) {
@@ -73,36 +73,36 @@ struct ReservationSpatialBounds {
         // 3|v|^2-(x+y+z)^2 <= 3|v|^2. Rounded gap distances therefore reject
         // only definite separation at the outward-rounded projected radii.
         const double positiveRadius =
-            std::nextafter(radius * 2., std::numeric_limits<double>::infinity());
-        const double negativeRadius = std::nextafter(
-            radius * std::nextafter(std::sqrt(3.), std::numeric_limits<double>::infinity()),
-            std::numeric_limits<double>::infinity());
+            framework_detail::NormalFloatNeighbor::towardPositiveInfinity(radius * 2.);
+        const double negativeRadius = framework_detail::NormalFloatNeighbor::towardPositiveInfinity(
+            radius * std::nextafter(std::sqrt(3.), std::numeric_limits<double>::infinity()));
         const auto positive = squaredGap(a.positive, b.positive);
         // P=(x+y,y+z,z+x), N=(x-y,y-z,z-x) satisfy
         // |P(v)|^2+|N(v)|^2=4|v|^2. Every interval gap is <= the
         // corresponding absolute projection of any actual displacement.
         // Both independent norm bounds remain; the joined certificate adds
         // no payload. Its sum rounds down, squared outward radius rounds up.
-        const auto threshold = std::nextafter(positiveRadius * positiveRadius,
-                                              std::numeric_limits<double>::infinity());
+        const auto threshold = framework_detail::NormalFloatNeighbor::towardPositiveInfinity(
+            positiveRadius * positiveRadius);
         if (positive > threshold)
             return true;
         const auto negative = squaredGap(a.negative, b.negative);
-        return negative > std::nextafter(negativeRadius * negativeRadius,
-                                         std::numeric_limits<double>::infinity())
-               || framework_detail::NormalFloatTowardZero::step(positive + negative) > threshold;
+        return negative > framework_detail::NormalFloatNeighbor::towardPositiveInfinity(
+                   negativeRadius * negativeRadius)
+               || framework_detail::NormalFloatNeighbor::towardZero(positive + negative)
+                      > threshold;
     }
     static bool disjoint(ReservationSpatialBounds a, ReservationSpatialBounds b, double radius) {
         if (disjoint(a.cartesian, b.cartesian, radius))
             return true;
-        const double projectedRadius = std::nextafter(
-            radius * std::nextafter(std::sqrt(2.), std::numeric_limits<double>::infinity()),
-            std::numeric_limits<double>::infinity());
+        const double projectedRadius =
+            framework_detail::NormalFloatNeighbor::towardPositiveInfinity(
+                radius * std::nextafter(std::sqrt(2.), std::numeric_limits<double>::infinity()));
         const auto separated = [projectedRadius](Aabb first, Aabb second) {
             const auto greater = [projectedRadius](float low, float high) {
                 return static_cast<double>(low)
-                       > std::nextafter(static_cast<double>(high) + projectedRadius,
-                                        std::numeric_limits<double>::infinity());
+                       > framework_detail::NormalFloatNeighbor::towardPositiveInfinity(
+                           static_cast<double>(high) + projectedRadius);
             };
             return greater(first.min.x, second.max.x) || greater(second.min.x, first.max.x)
                    || greater(first.min.y, second.max.y) || greater(second.min.y, first.max.y)

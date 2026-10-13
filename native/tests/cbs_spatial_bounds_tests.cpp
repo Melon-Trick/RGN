@@ -117,16 +117,19 @@ std::size_t gapRounding() {
 std::size_t normalSteps() {
     const FloatingEnvironment environment;
     std::size_t count{};
-    const auto check = [&](std::uint64_t bits) {
+    const auto check = [&](std::uint64_t bits, bool increasing) {
         volatile double value = std::bit_cast<double>(bits);
         std::feclearexcept(FE_ALL_EXCEPT);
         errno = 0;
-        const auto expected = std::bit_cast<std::uint64_t>(std::nextafter(value, 0.));
+        const auto expected = std::bit_cast<std::uint64_t>(
+            std::nextafter(value, increasing ? std::numeric_limits<double>::infinity() : 0.));
         const auto flags = std::fetestexcept(FE_ALL_EXCEPT), error = errno;
         std::feclearexcept(FE_ALL_EXCEPT);
         errno = 0;
         const auto actual = std::bit_cast<std::uint64_t>(
-            framework_detail::NormalFloatTowardZero::step(double(value)));
+            increasing
+                ? framework_detail::NormalFloatNeighbor::towardPositiveInfinity(double(value))
+                : framework_detail::NormalFloatNeighbor::towardZero(double(value)));
         if (actual != expected || std::fetestexcept(FE_ALL_EXCEPT) != flags || errno != error)
             throw std::runtime_error("normal step changed bits, floating status or errno");
         ++count;
@@ -146,14 +149,17 @@ std::size_t normalSteps() {
             const auto bits = std::bit_cast<std::uint64_t>(value);
             // Neighbors include both normal/subnormal transitions and NaN payloads.
             for (auto candidate : {bits - 1, bits, bits + 1}) {
-                check(candidate);
-                check(candidate ^ (std::uint64_t{1} << 63));
+                for (bool increasing : {false, true}) {
+                    check(candidate, increasing);
+                    check(candidate ^ (std::uint64_t{1} << 63), increasing);
+                }
             }
         }
         std::uint64_t state = 139729U;
         for (unsigned i = 0; i < 100000; ++i) {
             state = state * 6364136223846793005ULL + 1442695040888963407ULL;
-            check(state);
+            check(state, false);
+            check(state, true);
         }
     }
     return count;
