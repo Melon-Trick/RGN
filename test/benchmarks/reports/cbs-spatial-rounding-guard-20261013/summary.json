@@ -1,0 +1,1404 @@
+{
+  "reference_commit": "e5a9e7f6",
+  "decision": "reject-zero-elimination-prototype",
+  "production_source_unchanged": true,
+  "cpu_speedup_claimed": false,
+  "binary_and_fenv_cases_per_compiler": 200112,
+  "rounding_modes": 4,
+  "segment_models": 150000,
+  "contact_and_identity_boundaries": 35937,
+  "transformed_regressions": 18,
+  "extreme_checks": 12,
+  "payload_bytes": 72,
+  "probe_results": [
+    {
+      "compiler": "g++",
+      "role": "reference",
+      "test": "oracle",
+      "command": [
+        "g++",
+        "-std=c++20",
+        "-O2",
+        "-g",
+        "-frounding-math",
+        "-fno-fast-math",
+        "-fsanitize=undefined",
+        "-fno-sanitize-recover=all",
+        "-I/tmp/rgn-zero-round-probes-hdo0jsk7/g++-reference/include",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_spatial_bounds_tests.cpp",
+        "-o",
+        "/tmp/rgn-zero-round-probes-hdo0jsk7/g++-reference/oracle"
+      ],
+      "build_exit": 0,
+      "exit": 0,
+      "output": "binary_and_fenv_gaps=200112 closest_segment_models=150000 joint_regressions=18 integer_identity_and_contacts=35937 extreme_float_checks=12 payload_bytes=72\n",
+      "expected_failure": false
+    },
+    {
+      "compiler": "g++",
+      "role": "reference",
+      "test": "call-budget",
+      "command": [
+        "g++",
+        "-std=c++20",
+        "-O2",
+        "-g",
+        "-frounding-math",
+        "-fno-fast-math",
+        "-fsanitize=undefined",
+        "-fno-sanitize-recover=all",
+        "-I/tmp/rgn-zero-round-probes-hdo0jsk7/g++-reference/include",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+        "-fno-builtin-nextafter",
+        "-Wl,--wrap=nextafter",
+        "/tmp/rgn-zero-round-probes-hdo0jsk7/count.cpp",
+        "-o",
+        "/tmp/rgn-zero-round-probes-hdo0jsk7/g++-reference/call-budget"
+      ],
+      "build_exit": 0,
+      "exit": 1,
+      "output": "zero_gap_nextafter_calls=9 result=0\n",
+      "expected_failure": true
+    },
+    {
+      "compiler": "g++",
+      "role": "candidate",
+      "test": "oracle",
+      "command": [
+        "g++",
+        "-std=c++20",
+        "-O2",
+        "-g",
+        "-frounding-math",
+        "-fno-fast-math",
+        "-fsanitize=undefined",
+        "-fno-sanitize-recover=all",
+        "-I/tmp/rgn-zero-round-probes-hdo0jsk7/g++-candidate/include",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_spatial_bounds_tests.cpp",
+        "-o",
+        "/tmp/rgn-zero-round-probes-hdo0jsk7/g++-candidate/oracle"
+      ],
+      "build_exit": 0,
+      "exit": 0,
+      "output": "binary_and_fenv_gaps=200112 closest_segment_models=150000 joint_regressions=18 integer_identity_and_contacts=35937 extreme_float_checks=12 payload_bytes=72\n",
+      "expected_failure": false
+    },
+    {
+      "compiler": "g++",
+      "role": "candidate",
+      "test": "call-budget",
+      "command": [
+        "g++",
+        "-std=c++20",
+        "-O2",
+        "-g",
+        "-frounding-math",
+        "-fno-fast-math",
+        "-fsanitize=undefined",
+        "-fno-sanitize-recover=all",
+        "-I/tmp/rgn-zero-round-probes-hdo0jsk7/g++-candidate/include",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+        "-fno-builtin-nextafter",
+        "-Wl,--wrap=nextafter",
+        "/tmp/rgn-zero-round-probes-hdo0jsk7/count.cpp",
+        "-o",
+        "/tmp/rgn-zero-round-probes-hdo0jsk7/g++-candidate/call-budget"
+      ],
+      "build_exit": 0,
+      "exit": 0,
+      "output": "zero_gap_nextafter_calls=0 result=0\n",
+      "expected_failure": false
+    },
+    {
+      "compiler": "g++",
+      "role": "fault-drop-zero-axis",
+      "test": "oracle",
+      "command": [
+        "g++",
+        "-std=c++20",
+        "-O2",
+        "-g",
+        "-frounding-math",
+        "-fno-fast-math",
+        "-fsanitize=undefined",
+        "-fno-sanitize-recover=all",
+        "-I/tmp/rgn-zero-round-probes-hdo0jsk7/g++-fault-drop-zero-axis/include",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_spatial_bounds_tests.cpp",
+        "-o",
+        "/tmp/rgn-zero-round-probes-hdo0jsk7/g++-fault-drop-zero-axis/oracle"
+      ],
+      "build_exit": 0,
+      "exit": 1,
+      "output": "rounding=0 expected_bits=4607182418800017402 actual_bits=4607182418800017404 expected_flags=32 actual_flags=32\n0 0 0 0 0 0 1065353216 0 0 1065353216 0 0 \nsquared gap changed binary value or floating status\n",
+      "expected_failure": true
+    },
+    {
+      "compiler": "clang++-22",
+      "role": "reference",
+      "test": "oracle",
+      "command": [
+        "clang++-22",
+        "-std=c++20",
+        "-O2",
+        "-g",
+        "-frounding-math",
+        "-fno-fast-math",
+        "-fsanitize=undefined",
+        "-fno-sanitize-recover=all",
+        "-I/tmp/rgn-zero-round-probes-hdo0jsk7/clang++-22-reference/include",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_spatial_bounds_tests.cpp",
+        "-o",
+        "/tmp/rgn-zero-round-probes-hdo0jsk7/clang++-22-reference/oracle"
+      ],
+      "build_exit": 0,
+      "exit": 0,
+      "output": "binary_and_fenv_gaps=200112 closest_segment_models=150000 joint_regressions=18 integer_identity_and_contacts=35937 extreme_float_checks=12 payload_bytes=72\n",
+      "expected_failure": false
+    },
+    {
+      "compiler": "clang++-22",
+      "role": "reference",
+      "test": "call-budget",
+      "command": [
+        "clang++-22",
+        "-std=c++20",
+        "-O2",
+        "-g",
+        "-frounding-math",
+        "-fno-fast-math",
+        "-fsanitize=undefined",
+        "-fno-sanitize-recover=all",
+        "-I/tmp/rgn-zero-round-probes-hdo0jsk7/clang++-22-reference/include",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+        "-fno-builtin-nextafter",
+        "-Wl,--wrap=nextafter",
+        "/tmp/rgn-zero-round-probes-hdo0jsk7/count.cpp",
+        "-o",
+        "/tmp/rgn-zero-round-probes-hdo0jsk7/clang++-22-reference/call-budget"
+      ],
+      "build_exit": 0,
+      "exit": 1,
+      "output": "zero_gap_nextafter_calls=9 result=0\n",
+      "expected_failure": true
+    },
+    {
+      "compiler": "clang++-22",
+      "role": "candidate",
+      "test": "oracle",
+      "command": [
+        "clang++-22",
+        "-std=c++20",
+        "-O2",
+        "-g",
+        "-frounding-math",
+        "-fno-fast-math",
+        "-fsanitize=undefined",
+        "-fno-sanitize-recover=all",
+        "-I/tmp/rgn-zero-round-probes-hdo0jsk7/clang++-22-candidate/include",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_spatial_bounds_tests.cpp",
+        "-o",
+        "/tmp/rgn-zero-round-probes-hdo0jsk7/clang++-22-candidate/oracle"
+      ],
+      "build_exit": 0,
+      "exit": 0,
+      "output": "binary_and_fenv_gaps=200112 closest_segment_models=150000 joint_regressions=18 integer_identity_and_contacts=35937 extreme_float_checks=12 payload_bytes=72\n",
+      "expected_failure": false
+    },
+    {
+      "compiler": "clang++-22",
+      "role": "candidate",
+      "test": "call-budget",
+      "command": [
+        "clang++-22",
+        "-std=c++20",
+        "-O2",
+        "-g",
+        "-frounding-math",
+        "-fno-fast-math",
+        "-fsanitize=undefined",
+        "-fno-sanitize-recover=all",
+        "-I/tmp/rgn-zero-round-probes-hdo0jsk7/clang++-22-candidate/include",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+        "-fno-builtin-nextafter",
+        "-Wl,--wrap=nextafter",
+        "/tmp/rgn-zero-round-probes-hdo0jsk7/count.cpp",
+        "-o",
+        "/tmp/rgn-zero-round-probes-hdo0jsk7/clang++-22-candidate/call-budget"
+      ],
+      "build_exit": 0,
+      "exit": 0,
+      "output": "zero_gap_nextafter_calls=0 result=0\n",
+      "expected_failure": false
+    },
+    {
+      "compiler": "clang++-22",
+      "role": "fault-drop-zero-axis",
+      "test": "oracle",
+      "command": [
+        "clang++-22",
+        "-std=c++20",
+        "-O2",
+        "-g",
+        "-frounding-math",
+        "-fno-fast-math",
+        "-fsanitize=undefined",
+        "-fno-sanitize-recover=all",
+        "-I/tmp/rgn-zero-round-probes-hdo0jsk7/clang++-22-fault-drop-zero-axis/include",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_spatial_bounds_tests.cpp",
+        "-o",
+        "/tmp/rgn-zero-round-probes-hdo0jsk7/clang++-22-fault-drop-zero-axis/oracle"
+      ],
+      "build_exit": 0,
+      "exit": 1,
+      "output": "rounding=0 expected_bits=4607182418800017402 actual_bits=4607182418800017404 expected_flags=32 actual_flags=32\n0 0 0 0 0 0 1065353216 0 0 1065353216 0 0 \nsquared gap changed binary value or floating status\n",
+      "expected_failure": true
+    }
+  ],
+  "replays": [
+    {
+      "case": "catalog-24-volume-False-mixed-exact",
+      "observations": [
+        {
+          "role": "reference",
+          "command": [
+            "/home/riege/rgn-cbs-clear-snapshot-20261013/final-report",
+            "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/cbs-entry-slope-20261011/maps/catalog-24-volume-False-mixed-exact/scene.json",
+            "/tmp/rgn-zero-replay-2vyysf15/catalog-24-volume-False-mixed-exact/reference/report.json",
+            "0"
+          ],
+          "exit": 1,
+          "all_non_time_fields_identical": true,
+          "counts": [],
+          "catalog": {
+            "admitted_nodes": 822,
+            "arrival_seconds": 0.0,
+            "conflicts": 674,
+            "expansions": 1000000,
+            "fine_queries": 96,
+            "preparation_bytes": 2145520,
+            "prepared_routes": 96,
+            "search_bytes": 6043120,
+            "selected_routes": [],
+            "status": 4
+          },
+          "steps": 0
+        },
+        {
+          "role": "candidate",
+          "command": [
+            "/home/riege/rgn-cbs-zero-rounding-20261013/candidate-report",
+            "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/cbs-entry-slope-20261011/maps/catalog-24-volume-False-mixed-exact/scene.json",
+            "/tmp/rgn-zero-replay-2vyysf15/catalog-24-volume-False-mixed-exact/candidate/report.json",
+            "0"
+          ],
+          "exit": 1,
+          "all_non_time_fields_identical": true,
+          "counts": [],
+          "catalog": {
+            "admitted_nodes": 822,
+            "arrival_seconds": 0.0,
+            "conflicts": 674,
+            "expansions": 1000000,
+            "fine_queries": 96,
+            "preparation_bytes": 2145520,
+            "prepared_routes": 96,
+            "search_bytes": 6043120,
+            "selected_routes": [],
+            "status": 4
+          },
+          "steps": 0
+        },
+        {
+          "role": "reference_count",
+          "command": [
+            "/home/riege/rgn-cbs-zero-rounding-20261013/reference-count-report",
+            "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/cbs-entry-slope-20261011/maps/catalog-24-volume-False-mixed-exact/scene.json",
+            "/tmp/rgn-zero-replay-2vyysf15/catalog-24-volume-False-mixed-exact/reference_count/report.json",
+            "0"
+          ],
+          "exit": 1,
+          "all_non_time_fields_identical": true,
+          "counts": [
+            {
+              "calls": 2478768,
+              "zero_arguments": 191196,
+              "nonpositive_arguments": 695297,
+              "gap_queries": 110066
+            }
+          ],
+          "catalog": {
+            "admitted_nodes": 822,
+            "arrival_seconds": 0.0,
+            "conflicts": 674,
+            "expansions": 1000000,
+            "fine_queries": 96,
+            "preparation_bytes": 2145520,
+            "prepared_routes": 96,
+            "search_bytes": 6043120,
+            "selected_routes": [],
+            "status": 4
+          },
+          "steps": 0
+        },
+        {
+          "role": "candidate_count",
+          "command": [
+            "/home/riege/rgn-cbs-zero-rounding-20261013/candidate-count-report",
+            "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/cbs-entry-slope-20261011/maps/catalog-24-volume-False-mixed-exact/scene.json",
+            "/tmp/rgn-zero-replay-2vyysf15/catalog-24-volume-False-mixed-exact/candidate_count/report.json",
+            "0"
+          ],
+          "exit": 1,
+          "all_non_time_fields_identical": true,
+          "counts": [
+            {
+              "calls": 2188125,
+              "zero_arguments": 1957,
+              "nonpositive_arguments": 404654,
+              "gap_queries": 110066
+            }
+          ],
+          "catalog": {
+            "admitted_nodes": 822,
+            "arrival_seconds": 0.0,
+            "conflicts": 674,
+            "expansions": 1000000,
+            "fine_queries": 96,
+            "preparation_bytes": 2145520,
+            "prepared_routes": 96,
+            "search_bytes": 6043120,
+            "selected_routes": [],
+            "status": 4
+          },
+          "steps": 0
+        }
+      ]
+    },
+    {
+      "case": "catalog-24-volume-True-order-bounded_arrival",
+      "observations": [
+        {
+          "role": "reference",
+          "command": [
+            "/home/riege/rgn-cbs-clear-snapshot-20261013/final-report",
+            "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/cbs-entry-slope-20261011/maps/catalog-24-volume-True-order-bounded_arrival/scene.json",
+            "/tmp/rgn-zero-replay-2vyysf15/catalog-24-volume-True-order-bounded_arrival/reference/report.json",
+            "0"
+          ],
+          "exit": 3,
+          "all_non_time_fields_identical": true,
+          "counts": [],
+          "catalog": {
+            "admitted_nodes": 199,
+            "arrival_seconds": 134.95000703819096,
+            "conflicts": 633,
+            "expansions": 514768,
+            "fine_queries": 96,
+            "preparation_bytes": 2099328,
+            "prepared_routes": 96,
+            "search_bytes": 5107336,
+            "selected_routes": [
+              2,
+              3,
+              3,
+              1,
+              2,
+              2,
+              2,
+              2,
+              3,
+              1,
+              2,
+              0,
+              0,
+              2,
+              1,
+              3,
+              1,
+              1,
+              1,
+              2,
+              1,
+              3,
+              3,
+              2
+            ],
+            "status": 0
+          },
+          "steps": 0
+        },
+        {
+          "role": "candidate",
+          "command": [
+            "/home/riege/rgn-cbs-zero-rounding-20261013/candidate-report",
+            "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/cbs-entry-slope-20261011/maps/catalog-24-volume-True-order-bounded_arrival/scene.json",
+            "/tmp/rgn-zero-replay-2vyysf15/catalog-24-volume-True-order-bounded_arrival/candidate/report.json",
+            "0"
+          ],
+          "exit": 3,
+          "all_non_time_fields_identical": true,
+          "counts": [],
+          "catalog": {
+            "admitted_nodes": 199,
+            "arrival_seconds": 134.95000703819096,
+            "conflicts": 633,
+            "expansions": 514768,
+            "fine_queries": 96,
+            "preparation_bytes": 2099328,
+            "prepared_routes": 96,
+            "search_bytes": 5107336,
+            "selected_routes": [
+              2,
+              3,
+              3,
+              1,
+              2,
+              2,
+              2,
+              2,
+              3,
+              1,
+              2,
+              0,
+              0,
+              2,
+              1,
+              3,
+              1,
+              1,
+              1,
+              2,
+              1,
+              3,
+              3,
+              2
+            ],
+            "status": 0
+          },
+          "steps": 0
+        },
+        {
+          "role": "reference_count",
+          "command": [
+            "/home/riege/rgn-cbs-zero-rounding-20261013/reference-count-report",
+            "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/cbs-entry-slope-20261011/maps/catalog-24-volume-True-order-bounded_arrival/scene.json",
+            "/tmp/rgn-zero-replay-2vyysf15/catalog-24-volume-True-order-bounded_arrival/reference_count/report.json",
+            "0"
+          ],
+          "exit": 3,
+          "all_non_time_fields_identical": true,
+          "counts": [
+            {
+              "calls": 2991340,
+              "zero_arguments": 249482,
+              "nonpositive_arguments": 788168,
+              "gap_queries": 145659
+            }
+          ],
+          "catalog": {
+            "admitted_nodes": 199,
+            "arrival_seconds": 134.95000703819096,
+            "conflicts": 633,
+            "expansions": 514768,
+            "fine_queries": 96,
+            "preparation_bytes": 2099328,
+            "prepared_routes": 96,
+            "search_bytes": 5107336,
+            "selected_routes": [
+              2,
+              3,
+              3,
+              1,
+              2,
+              2,
+              2,
+              2,
+              3,
+              1,
+              2,
+              0,
+              0,
+              2,
+              1,
+              3,
+              1,
+              1,
+              1,
+              2,
+              1,
+              3,
+              3,
+              2
+            ],
+            "status": 0
+          },
+          "steps": 0
+        },
+        {
+          "role": "candidate_count",
+          "command": [
+            "/home/riege/rgn-cbs-zero-rounding-20261013/candidate-count-report",
+            "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/cbs-entry-slope-20261011/maps/catalog-24-volume-True-order-bounded_arrival/scene.json",
+            "/tmp/rgn-zero-replay-2vyysf15/catalog-24-volume-True-order-bounded_arrival/candidate_count/report.json",
+            "0"
+          ],
+          "exit": 3,
+          "all_non_time_fields_identical": true,
+          "counts": [
+            {
+              "calls": 2623802,
+              "zero_arguments": 2532,
+              "nonpositive_arguments": 420630,
+              "gap_queries": 145659
+            }
+          ],
+          "catalog": {
+            "admitted_nodes": 199,
+            "arrival_seconds": 134.95000703819096,
+            "conflicts": 633,
+            "expansions": 514768,
+            "fine_queries": 96,
+            "preparation_bytes": 2099328,
+            "prepared_routes": 96,
+            "search_bytes": 5107336,
+            "selected_routes": [
+              2,
+              3,
+              3,
+              1,
+              2,
+              2,
+              2,
+              2,
+              3,
+              1,
+              2,
+              0,
+              0,
+              2,
+              1,
+              3,
+              1,
+              1,
+              1,
+              2,
+              1,
+              3,
+              3,
+              2
+            ],
+            "status": 0
+          },
+          "steps": 0
+        }
+      ]
+    },
+    {
+      "case": "catalog-12-volume-False-bounded_arrival",
+      "observations": [
+        {
+          "role": "reference",
+          "command": [
+            "/home/riege/rgn-cbs-clear-snapshot-20261013/final-report",
+            "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/cbs-entry-slope-20261011/maps/catalog-12-volume-False-bounded_arrival/scene.json",
+            "/tmp/rgn-zero-replay-2vyysf15/catalog-12-volume-False-bounded_arrival/reference/report.json",
+            "0"
+          ],
+          "exit": 3,
+          "all_non_time_fields_identical": true,
+          "counts": [],
+          "catalog": {
+            "admitted_nodes": 67,
+            "arrival_seconds": 62.50000325962901,
+            "conflicts": 144,
+            "expansions": 125154,
+            "fine_queries": 48,
+            "preparation_bytes": 986720,
+            "prepared_routes": 48,
+            "search_bytes": 2705012,
+            "selected_routes": [
+              1,
+              1,
+              1,
+              3,
+              3,
+              0,
+              3,
+              2,
+              3,
+              1,
+              2,
+              1
+            ],
+            "status": 0
+          },
+          "steps": 0
+        },
+        {
+          "role": "candidate",
+          "command": [
+            "/home/riege/rgn-cbs-zero-rounding-20261013/candidate-report",
+            "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/cbs-entry-slope-20261011/maps/catalog-12-volume-False-bounded_arrival/scene.json",
+            "/tmp/rgn-zero-replay-2vyysf15/catalog-12-volume-False-bounded_arrival/candidate/report.json",
+            "0"
+          ],
+          "exit": 3,
+          "all_non_time_fields_identical": true,
+          "counts": [],
+          "catalog": {
+            "admitted_nodes": 67,
+            "arrival_seconds": 62.50000325962901,
+            "conflicts": 144,
+            "expansions": 125154,
+            "fine_queries": 48,
+            "preparation_bytes": 986720,
+            "prepared_routes": 48,
+            "search_bytes": 2705012,
+            "selected_routes": [
+              1,
+              1,
+              1,
+              3,
+              3,
+              0,
+              3,
+              2,
+              3,
+              1,
+              2,
+              1
+            ],
+            "status": 0
+          },
+          "steps": 0
+        },
+        {
+          "role": "reference_count",
+          "command": [
+            "/home/riege/rgn-cbs-zero-rounding-20261013/reference-count-report",
+            "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/cbs-entry-slope-20261011/maps/catalog-12-volume-False-bounded_arrival/scene.json",
+            "/tmp/rgn-zero-replay-2vyysf15/catalog-12-volume-False-bounded_arrival/reference_count/report.json",
+            "0"
+          ],
+          "exit": 3,
+          "all_non_time_fields_identical": true,
+          "counts": [
+            {
+              "calls": 1143467,
+              "zero_arguments": 60840,
+              "nonpositive_arguments": 255153,
+              "gap_queries": 51672
+            }
+          ],
+          "catalog": {
+            "admitted_nodes": 67,
+            "arrival_seconds": 62.50000325962901,
+            "conflicts": 144,
+            "expansions": 125154,
+            "fine_queries": 48,
+            "preparation_bytes": 986720,
+            "prepared_routes": 48,
+            "search_bytes": 2705012,
+            "selected_routes": [
+              1,
+              1,
+              1,
+              3,
+              3,
+              0,
+              3,
+              2,
+              3,
+              1,
+              2,
+              1
+            ],
+            "status": 0
+          },
+          "steps": 0
+        },
+        {
+          "role": "candidate_count",
+          "command": [
+            "/home/riege/rgn-cbs-zero-rounding-20261013/candidate-count-report",
+            "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/cbs-entry-slope-20261011/maps/catalog-12-volume-False-bounded_arrival/scene.json",
+            "/tmp/rgn-zero-replay-2vyysf15/catalog-12-volume-False-bounded_arrival/candidate_count/report.json",
+            "0"
+          ],
+          "exit": 3,
+          "all_non_time_fields_identical": true,
+          "counts": [
+            {
+              "calls": 1055129,
+              "zero_arguments": 719,
+              "nonpositive_arguments": 166815,
+              "gap_queries": 51672
+            }
+          ],
+          "catalog": {
+            "admitted_nodes": 67,
+            "arrival_seconds": 62.50000325962901,
+            "conflicts": 144,
+            "expansions": 125154,
+            "fine_queries": 48,
+            "preparation_bytes": 986720,
+            "prepared_routes": 48,
+            "search_bytes": 2705012,
+            "selected_routes": [
+              1,
+              1,
+              1,
+              3,
+              3,
+              0,
+              3,
+              2,
+              3,
+              1,
+              2,
+              1
+            ],
+            "status": 0
+          },
+          "steps": 0
+        }
+      ]
+    }
+  ],
+  "exact_originals": [
+    {
+      "case": "catalog-24-volume-False-exact",
+      "command": [
+        "/home/riege/rgn-cbs-zero-rounding-20261013/candidate-report",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/cbs-entry-slope-20261011/maps/catalog-24-volume-False-exact/scene.json",
+        "/tmp/rgn-cbs-snapshot-exacts-yhzr90dj/catalog-24-volume-False-exact/report.json",
+        "0"
+      ],
+      "exit": 1,
+      "input_sha256": "11996dd5518bb3657a4f95c1736325f947c6b1e4b1822947ca657041d3771231",
+      "runner_sha256": "743828f97edf3282270f7bf6d63210bb845725c10d7c10efda35c3f4d22de1ff",
+      "caps": {
+        "maximum_bytes": 67108864,
+        "maximum_expansions": 1000000,
+        "maximum_nodes": 4096,
+        "search_algorithm": "exact",
+        "maximum_objective_factor": 1.0
+      },
+      "catalog": {
+        "admitted_nodes": 796,
+        "arrival_seconds": 0.0,
+        "conflicts": 1088,
+        "expansions": 1000000,
+        "fine_queries": 96,
+        "preparation_bytes": 2008512,
+        "prepared_routes": 96,
+        "search_bytes": 5530784,
+        "selected_routes": [],
+        "status": 4
+      },
+      "steps": 0,
+      "arrival_certification": false,
+      "all_non_time_fields_identical": true
+    },
+    {
+      "case": "catalog-24-volume-False-mixed-exact",
+      "command": [
+        "/home/riege/rgn-cbs-zero-rounding-20261013/candidate-report",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/cbs-entry-slope-20261011/maps/catalog-24-volume-False-mixed-exact/scene.json",
+        "/tmp/rgn-cbs-snapshot-exacts-yhzr90dj/catalog-24-volume-False-mixed-exact/report.json",
+        "0"
+      ],
+      "exit": 1,
+      "input_sha256": "515c79132d3cb6ae146191aac46509f02d24bc674df4471a9096a00a1aa25709",
+      "runner_sha256": "743828f97edf3282270f7bf6d63210bb845725c10d7c10efda35c3f4d22de1ff",
+      "caps": {
+        "maximum_bytes": 67108864,
+        "maximum_expansions": 1000000,
+        "maximum_nodes": 4096,
+        "search_algorithm": "exact",
+        "maximum_objective_factor": 1.0
+      },
+      "catalog": {
+        "admitted_nodes": 822,
+        "arrival_seconds": 0.0,
+        "conflicts": 674,
+        "expansions": 1000000,
+        "fine_queries": 96,
+        "preparation_bytes": 2145520,
+        "prepared_routes": 96,
+        "search_bytes": 6043120,
+        "selected_routes": [],
+        "status": 4
+      },
+      "steps": 0,
+      "arrival_certification": false,
+      "all_non_time_fields_identical": true
+    },
+    {
+      "case": "catalog-24-volume-False-order-exact",
+      "command": [
+        "/home/riege/rgn-cbs-zero-rounding-20261013/candidate-report",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/cbs-entry-slope-20261011/maps/catalog-24-volume-False-order-exact/scene.json",
+        "/tmp/rgn-cbs-snapshot-exacts-yhzr90dj/catalog-24-volume-False-order-exact/report.json",
+        "0"
+      ],
+      "exit": 1,
+      "input_sha256": "bbd6f9bd18d87ef27eeeb2a6c64f40116727e0eb40d9dc898396d38dab421c18",
+      "runner_sha256": "743828f97edf3282270f7bf6d63210bb845725c10d7c10efda35c3f4d22de1ff",
+      "caps": {
+        "maximum_bytes": 67108864,
+        "maximum_expansions": 1000000,
+        "maximum_nodes": 4096,
+        "search_algorithm": "exact",
+        "maximum_objective_factor": 1.0
+      },
+      "catalog": {
+        "admitted_nodes": 763,
+        "arrival_seconds": 0.0,
+        "conflicts": 1150,
+        "expansions": 1000000,
+        "fine_queries": 96,
+        "preparation_bytes": 2008512,
+        "prepared_routes": 96,
+        "search_bytes": 5514640,
+        "selected_routes": [],
+        "status": 4
+      },
+      "steps": 0,
+      "arrival_certification": false,
+      "all_non_time_fields_identical": true
+    },
+    {
+      "case": "catalog-24-volume-False-transform-exact",
+      "command": [
+        "/home/riege/rgn-cbs-zero-rounding-20261013/candidate-report",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/cbs-entry-slope-20261011/maps/catalog-24-volume-False-transform-exact/scene.json",
+        "/tmp/rgn-cbs-snapshot-exacts-yhzr90dj/catalog-24-volume-False-transform-exact/report.json",
+        "0"
+      ],
+      "exit": 1,
+      "input_sha256": "b794d82f2328ada357e17d1202dedca3e01c6ee5af49f042adcc2724e51a20fa",
+      "runner_sha256": "743828f97edf3282270f7bf6d63210bb845725c10d7c10efda35c3f4d22de1ff",
+      "caps": {
+        "maximum_bytes": 67108864,
+        "maximum_expansions": 1000000,
+        "maximum_nodes": 4096,
+        "search_algorithm": "exact",
+        "maximum_objective_factor": 1.0
+      },
+      "catalog": {
+        "admitted_nodes": 768,
+        "arrival_seconds": 0.0,
+        "conflicts": 1164,
+        "expansions": 1000000,
+        "fine_queries": 96,
+        "preparation_bytes": 1986080,
+        "prepared_routes": 94,
+        "search_bytes": 5441600,
+        "selected_routes": [],
+        "status": 4
+      },
+      "steps": 0,
+      "arrival_certification": false,
+      "all_non_time_fields_identical": true
+    },
+    {
+      "case": "catalog-24-volume-True-exact",
+      "command": [
+        "/home/riege/rgn-cbs-zero-rounding-20261013/candidate-report",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/cbs-entry-slope-20261011/maps/catalog-24-volume-True-exact/scene.json",
+        "/tmp/rgn-cbs-snapshot-exacts-yhzr90dj/catalog-24-volume-True-exact/report.json",
+        "0"
+      ],
+      "exit": 1,
+      "input_sha256": "e3219d045aa34e641bf20ac8d22f8ea7036bd1b576ea767965dcf4432647262b",
+      "runner_sha256": "743828f97edf3282270f7bf6d63210bb845725c10d7c10efda35c3f4d22de1ff",
+      "caps": {
+        "maximum_bytes": 67108864,
+        "maximum_expansions": 1000000,
+        "maximum_nodes": 4096,
+        "search_algorithm": "exact",
+        "maximum_objective_factor": 1.0
+      },
+      "catalog": {
+        "admitted_nodes": 673,
+        "arrival_seconds": 0.0,
+        "conflicts": 1013,
+        "expansions": 1000000,
+        "fine_queries": 96,
+        "preparation_bytes": 2100480,
+        "prepared_routes": 96,
+        "search_bytes": 5472592,
+        "selected_routes": [],
+        "status": 4
+      },
+      "steps": 0,
+      "arrival_certification": false,
+      "all_non_time_fields_identical": true
+    },
+    {
+      "case": "catalog-24-volume-True-mixed-exact",
+      "command": [
+        "/home/riege/rgn-cbs-zero-rounding-20261013/candidate-report",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/cbs-entry-slope-20261011/maps/catalog-24-volume-True-mixed-exact/scene.json",
+        "/tmp/rgn-cbs-snapshot-exacts-yhzr90dj/catalog-24-volume-True-mixed-exact/report.json",
+        "0"
+      ],
+      "exit": 1,
+      "input_sha256": "d34e9a7ac1b4621753114c2027940451b80e4bc959b9d4f873d9da49fc6b6827",
+      "runner_sha256": "743828f97edf3282270f7bf6d63210bb845725c10d7c10efda35c3f4d22de1ff",
+      "caps": {
+        "maximum_bytes": 67108864,
+        "maximum_expansions": 1000000,
+        "maximum_nodes": 4096,
+        "search_algorithm": "exact",
+        "maximum_objective_factor": 1.0
+      },
+      "catalog": {
+        "admitted_nodes": 513,
+        "arrival_seconds": 0.0,
+        "conflicts": 342,
+        "expansions": 1000000,
+        "fine_queries": 96,
+        "preparation_bytes": 2222304,
+        "prepared_routes": 96,
+        "search_bytes": 5831312,
+        "selected_routes": [],
+        "status": 4
+      },
+      "steps": 0,
+      "arrival_certification": false,
+      "all_non_time_fields_identical": true
+    },
+    {
+      "case": "catalog-24-volume-True-order-exact",
+      "command": [
+        "/home/riege/rgn-cbs-zero-rounding-20261013/candidate-report",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/cbs-entry-slope-20261011/maps/catalog-24-volume-True-order-exact/scene.json",
+        "/tmp/rgn-cbs-snapshot-exacts-yhzr90dj/catalog-24-volume-True-order-exact/report.json",
+        "0"
+      ],
+      "exit": 1,
+      "input_sha256": "6a775c955ba5a88859a6795208bcb7dbf5a69755cc405b8312a9ebba12e3c820",
+      "runner_sha256": "743828f97edf3282270f7bf6d63210bb845725c10d7c10efda35c3f4d22de1ff",
+      "caps": {
+        "maximum_bytes": 67108864,
+        "maximum_expansions": 1000000,
+        "maximum_nodes": 4096,
+        "search_algorithm": "exact",
+        "maximum_objective_factor": 1.0
+      },
+      "catalog": {
+        "admitted_nodes": 668,
+        "arrival_seconds": 0.0,
+        "conflicts": 1017,
+        "expansions": 1000000,
+        "fine_queries": 96,
+        "preparation_bytes": 2099328,
+        "prepared_routes": 96,
+        "search_bytes": 5479920,
+        "selected_routes": [],
+        "status": 4
+      },
+      "steps": 0,
+      "arrival_certification": false,
+      "all_non_time_fields_identical": true
+    },
+    {
+      "case": "catalog-24-volume-True-transform-exact",
+      "command": [
+        "/home/riege/rgn-cbs-zero-rounding-20261013/candidate-report",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/cbs-entry-slope-20261011/maps/catalog-24-volume-True-transform-exact/scene.json",
+        "/tmp/rgn-cbs-snapshot-exacts-yhzr90dj/catalog-24-volume-True-transform-exact/report.json",
+        "0"
+      ],
+      "exit": 1,
+      "input_sha256": "13f630dcec81eafc33f275629c2883c3497402718a57f083e12dbce292bd5ca2",
+      "runner_sha256": "743828f97edf3282270f7bf6d63210bb845725c10d7c10efda35c3f4d22de1ff",
+      "caps": {
+        "maximum_bytes": 67108864,
+        "maximum_expansions": 1000000,
+        "maximum_nodes": 4096,
+        "search_algorithm": "exact",
+        "maximum_objective_factor": 1.0
+      },
+      "catalog": {
+        "admitted_nodes": 662,
+        "arrival_seconds": 0.0,
+        "conflicts": 1051,
+        "expansions": 1000000,
+        "fine_queries": 96,
+        "preparation_bytes": 2100096,
+        "prepared_routes": 96,
+        "search_bytes": 5475192,
+        "selected_routes": [],
+        "status": 4
+      },
+      "steps": 0,
+      "arrival_certification": false,
+      "all_non_time_fields_identical": true
+    }
+  ],
+  "timing": {
+    "passed": true,
+    "reference_median_ms": 29.141536712890627,
+    "candidate_median_ms": 29.419939845703126,
+    "maximum_allowed_median_ms": 34.14153671289063,
+    "maximum_median_regression_percent": 10,
+    "jitter_allowance_ms": 5,
+    "candidate_within_limit": true,
+    "distributions": {
+      "reference": {
+        "count": 8,
+        "min_ms": 28.254576703125,
+        "median_ms": 29.141536712890627,
+        "max_ms": 39.4418322578125,
+        "median_absolute_deviation_ms": 0.6676800820312518
+      },
+      "candidate": {
+        "count": 8,
+        "min_ms": 26.60982700390625,
+        "median_ms": 29.419939845703126,
+        "max_ms": 48.84763440625,
+        "median_absolute_deviation_ms": 2.2626379316406258
+      },
+      "reference_control": {
+        "count": 8,
+        "min_ms": 28.64751518359375,
+        "median_ms": 30.1395131015625,
+        "max_ms": 34.0876238671875,
+        "median_absolute_deviation_ms": 1.356419320312499
+      }
+    },
+    "reference_control": {
+      "passed": true,
+      "forward": {
+        "passed": true,
+        "reference_median_ms": 29.141536712890627,
+        "candidate_median_ms": 30.1395131015625,
+        "maximum_allowed_median_ms": 34.14153671289063,
+        "maximum_median_regression_percent": 10,
+        "jitter_allowance_ms": 5
+      },
+      "reverse": {
+        "passed": true,
+        "reference_median_ms": 30.1395131015625,
+        "candidate_median_ms": 29.141536712890627,
+        "maximum_allowed_median_ms": 35.1395131015625,
+        "maximum_median_regression_percent": 10,
+        "jitter_allowance_ms": 5
+      }
+    },
+    "verdict": "passed"
+  },
+  "profiles": [
+    {
+      "role": "reference",
+      "command": [
+        "/usr/lib/linux-tools/6.8.0-146-generic/perf",
+        "record",
+        "-e",
+        "cpu-clock:u",
+        "-F",
+        "199",
+        "--call-graph",
+        "dwarf,32768",
+        "-o",
+        "/tmp/rgn-cbs-snapshot-perf-bgg2kc0l/reference/perf.data",
+        "--",
+        "/home/riege/rgn-cbs-clear-snapshot-20261013/candidate-repeat-report",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/cbs-entry-slope-20261011/maps/catalog-24-volume-True-order-bounded_arrival/scene.json",
+        "/tmp/rgn-cbs-snapshot-perf-bgg2kc0l/reference/report.json",
+        "0"
+      ],
+      "exit": 3,
+      "runner_sha256": "aa443b834937113943e12e03b3d785035f19a4841a1f69436333562c51972595",
+      "input_sha256": "1390f87b9ad0ca356352b09690ddff7cdbaa4932fe2e2cac718abc30c4c1b842",
+      "total_cpu_ns": 22577886625,
+      "cbs_cpu_ns": 7396984000,
+      "cbs_unknown_parent_percent": 0.0,
+      "cbs_unknown_leaf_percent": 0.0,
+      "purpose": "Attribution of real CPU stacks only; timing is measured separately",
+      "flame_revision": "d9fcc272b6a08c3e3e5b7919040f0ab5f8952d65"
+    },
+    {
+      "role": "candidate",
+      "command": [
+        "/usr/lib/linux-tools/6.8.0-146-generic/perf",
+        "record",
+        "-e",
+        "cpu-clock:u",
+        "-F",
+        "199",
+        "--call-graph",
+        "dwarf,32768",
+        "-o",
+        "/tmp/rgn-cbs-snapshot-perf-bgg2kc0l/candidate/perf.data",
+        "--",
+        "/home/riege/rgn-cbs-zero-rounding-20261013/candidate-repeat-report",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/cbs-entry-slope-20261011/maps/catalog-24-volume-True-order-bounded_arrival/scene.json",
+        "/tmp/rgn-cbs-snapshot-perf-bgg2kc0l/candidate/report.json",
+        "0"
+      ],
+      "exit": 3,
+      "runner_sha256": "7269171f7105a5b743e8f3b4badc8c1c9a65c07d3e9f97924110c7740bd7d442",
+      "input_sha256": "1390f87b9ad0ca356352b09690ddff7cdbaa4932fe2e2cac718abc30c4c1b842",
+      "total_cpu_ns": 21989947000,
+      "cbs_cpu_ns": 7180903625,
+      "cbs_unknown_parent_percent": 0.0,
+      "cbs_unknown_leaf_percent": 0.0,
+      "purpose": "Attribution of real CPU stacks only; timing is measured separately",
+      "flame_revision": "d9fcc272b6a08c3e3e5b7919040f0ab5f8952d65"
+    }
+  ],
+  "profile_analysis": [
+    {
+      "role": "reference",
+      "total_ns": 7396984000,
+      "inclusive_percent": {
+        "relative_cache": 61.005434782608695,
+        "pair_cost": 6.25,
+        "geometry": 60.869565217391305,
+        "snapshot": 71.60326086956522
+      },
+      "self_top": [
+        {
+          "symbol": "__nextafter",
+          "ns": 1180904375,
+          "percent": 15.964673913043478
+        },
+        {
+          "symbol": "rgn::coordination_detail::ReservationSpatialBounds::disjoint",
+          "ns": 964824000,
+          "percent": 13.043478260869565
+        },
+        {
+          "symbol": "std::optional<double> rgn::coordination_detail::ReservationTrajectoryIndex::compare<rgn::coordination_detail::CbsExecutionAdmission, rgn::coordination_detail::ReservationOverlapContactRange>",
+          "ns": 743718500,
+          "percent": 10.054347826086957
+        },
+        {
+          "symbol": "rgn::coordination_detail::ReservationSpatialBounds::squaredGap",
+          "ns": 522613000,
+          "percent": 7.065217391304348
+        },
+        {
+          "symbol": "rgn::coordination_detail::firstConflict",
+          "ns": 351758750,
+          "percent": 4.755434782608695
+        },
+        {
+          "symbol": "__nextafterf",
+          "ns": 311557750,
+          "percent": 4.211956521739131
+        },
+        {
+          "symbol": "_ZN3rgn19coordination_detail35ReservationCbsRelativeStorageDomainINS0_38ReservationBoundedDifferenceBoundsWordIaEENS0_33CbsIntegralCliqueDisjointMatchingENS0_32ReservationUnsignedRouteMaskWordIhEENS0_26CbsPairEstimateSlotStorageINS0_28CbsPackedActor32PairCacheKeyEEENS0_25CbsWordPairHistoryFactoryENS0_29CbsMonotoneRetainedRefinementINS_16framework_detail26PrimalDualAssignmentKernelINSC_30FreeAssignmentColumnPreferenceEEEEENS0_31CbsTriangleFreeCycleOpportunityENS0_30CbsSharedProbeRoutePairMinimumINS0_19CbsFullMaskPairSlotEEENS0_30ReservationAffectedEdgeClosureEE13matchingBoundINS0_16CbsSearchContextINS0_20CbsEarliestDepartureIZNS0_23ReservationCbsScheduler11previewOnceERKNS_22NavigationReservationsENS_13motion_detail24ReservationCandidateViewEPSt6vectorImSaImEERNS_31NavigationReservationCbsMetricsERKNS_37NavigationReservationRecoverySettingsERKNS_32NavigationReservationCbsSettingsERKNS_12QueryControlERKSt8functionIFNS_10PathStatusEvEEEUlmNSU_26ReservationDepartureOptionESt4spanIKNS0_17CbsFixedOccupancyELm18446744073709551615EEE_NS0_21CbsExecutionAdmissionEEEZZNS0_28CbsPhysicalDomainComposition8relativeINSO_IS1O_ZNSQ_11previewOnceEST_SV_SZ_S11_S14_S17_S1A_S1G_EUlmS1H_mS1H_E_NS0_14CbsArrivalCostES1N_NS0_17CbsPointAdmissionEEEZNSQ_11previewOnceEST_SV_SZ_S11_S14_S17_S1A_S1G_EUlmS1H_mS1H_E0_S1N_NS0_24CbsPairContactEnrichmentIS1N_EEZNSQ_11previewOnceEST_SV_SZ_S11_S14_S17_S1A_S1G_EUlRT_RT0_E_EENS0_15CbsSearchResultERKNS0_25CbsDomainCompositionInputES1Z_RKNS0_26CbsRelativeTimeCertificateERKS20_RKT1_RKT2_RKT3_ENKUlTySt13type_identityIS1Y_EE_clINS0_41CbsPackedActor16Route6RelativeConflictKeyEEEDaS2M_EUlmS1H_mS1H_E_S1S_S1N_S1T_EENS0_27CbsSnapshotPhysicalPairWorkEEESt8optionalIdES1Z_RNS0_13CbsSearchNodeINSM_5StateEEEbRbS2B_",
+          "ns": 266331625,
+          "percent": 3.6005434782608696
+        },
+        {
+          "symbol": "rgn::coordination_detail::CbsExecutionAdmission::operator",
+          "ns": 256281375,
+          "percent": 3.464673913043478
+        },
+        {
+          "symbol": "rgn::coordination_detail::ReservationTrajectoryIndex::endpoint",
+          "ns": 246231125,
+          "percent": 3.328804347826087
+        },
+        {
+          "symbol": "bool rgn::coordination_detail::ReservationRelativeConflictStorage<rgn::coordination_detail::CbsDirectRelativeConflictSlot, rgn::coordination_detail::CbsPackedActor16Route6RelativeConflictKey>::conflict<rgn::coordination_detail::ReservationCbsScheduler::previewOnce",
+          "ns": 246231125,
+          "percent": 3.328804347826087
+        },
+        {
+          "symbol": "void rgn::coordination_detail::ReservationTrajectoryIndex::build<rgn::coordination_detail::CbsExecutionAdmission>",
+          "ns": 246231125,
+          "percent": 3.328804347826087
+        },
+        {
+          "symbol": "rgn::coordination_detail::ReservationSpatialBounds::projected",
+          "ns": 180904500,
+          "percent": 2.4456521739130435
+        },
+        {
+          "symbol": "rgn::coordination_detail::CbsRetainedPairProbeAddress::from",
+          "ns": 175879375,
+          "percent": 2.3777173913043477
+        },
+        {
+          "symbol": "rgn::coordination_detail::CbsPairMetadataSource<rgn::coordination_detail::CbsPairEstimateSlotStorage<rgn::coordination_detail::CbsPackedActor32PairCacheKey> >::retained",
+          "ns": 140703500,
+          "percent": 1.9021739130434783
+        },
+        {
+          "symbol": "_ZZNK3rgn19coordination_detail29CbsConfiguredConflictSelector6selectINS0_16CbsSearchContextINS0_20CbsEarliestDepartureIZNS0_23ReservationCbsScheduler11previewOnceERKNS_22NavigationReservationsENS_13motion_detail24ReservationCandidateViewEPSt6vectorImSaImEERNS_31NavigationReservationCbsMetricsERKNS_37NavigationReservationRecoverySettingsERKNS_32NavigationReservationCbsSettingsERKNS_12QueryControlERKSt8functionIFNS_10PathStatusEvEEEUlmNS9_26ReservationDepartureOptionESt4spanIKNS0_17CbsFixedOccupancyELm18446744073709551615EEE_NS0_21CbsExecutionAdmissionEEEZZNS0_28CbsPhysicalDomainComposition8relativeINS3_IS13_ZNS5_11previewOnceES8_SA_SE_SG_SJ_SM_SP_SV_EUlmSW_mSW_E_NS0_14CbsArrivalCostES12_NS0_17CbsPointAdmissionEEEZNS5_11previewOnceES8_SA_SE_SG_SJ_SM_SP_SV_EUlmSW_mSW_E0_S12_NS0_24CbsPairContactEnrichmentIS12_EEZNS5_11previewOnceES8_SA_SE_SG_SJ_SM_SP_SV_EUlRT_RT0_E_EENS0_15CbsSearchResultERKNS0_25CbsDomainCompositionInputES1E_RKNS0_26CbsRelativeTimeCertificateERKS1F_RKT1_RKT2_RKT3_ENKUlTySt13type_identityIS1D_EE_clINS0_41CbsPackedActor16Route6RelativeConflictKeyEEEDaS21_EUlmSW_mSW_E_S17_S12_S18_EEEESt8optionalINS0_11CbsConflictEES1E_SX_IKSW_Lm18446744073709551615EEENUlRS26_S2B_E0_4_FUNES2C_S2B_",
+          "ns": 135678375,
+          "percent": 1.8342391304347827
+        },
+        {
+          "symbol": "rgn::coordination_detail::ReservationChordHintTime::operator",
+          "ns": 120603000,
+          "percent": 1.6304347826086956
+        },
+        {
+          "symbol": "rgn::coordination_detail::position",
+          "ns": 95477375,
+          "percent": 1.2907608695652173
+        },
+        {
+          "symbol": "std::optional<double> rgn::coordination_detail::testCbsPairContact<rgn::coordination_detail::CbsPairWitness<rgn::coordination_detail::CbsCachedFirstContact const, rgn::coordination_detail::ReservationPartitionedChordWitnessHints>, rgn::coordination_detail::CbsExecutionAdmission>",
+          "ns": 95477375,
+          "percent": 1.2907608695652173
+        },
+        {
+          "symbol": "__popcountdi2",
+          "ns": 80402000,
+          "percent": 1.0869565217391304
+        },
+        {
+          "symbol": "rgn::coordination_detail::ReservationCbsScheduler::previewOnce",
+          "ns": 75376875,
+          "percent": 1.0190217391304348
+        }
+      ]
+    },
+    {
+      "role": "candidate",
+      "total_ns": 7180903625,
+      "inclusive_percent": {
+        "relative_cache": 59.13226032190343,
+        "geometry": 63.5409377186844,
+        "snapshot": 86.56403079076277,
+        "pair_cost": 8.74737578726382
+      },
+      "self_top": [
+        {
+          "symbol": "__nextafter",
+          "ns": 979899375,
+          "percent": 13.64590622813156
+        },
+        {
+          "symbol": "rgn::coordination_detail::ReservationSpatialBounds::squaredGap",
+          "ns": 804020000,
+          "percent": 11.196641007697691
+        },
+        {
+          "symbol": "std::optional<double> rgn::coordination_detail::ReservationTrajectoryIndex::compare<rgn::coordination_detail::CbsExecutionAdmission, rgn::coordination_detail::ReservationOverlapContactRange>",
+          "ns": 788944625,
+          "percent": 10.98670398880336
+        },
+        {
+          "symbol": "rgn::coordination_detail::ReservationSpatialBounds::disjoint",
+          "ns": 713567750,
+          "percent": 9.9370188943317
+        },
+        {
+          "symbol": "rgn::coordination_detail::firstConflict",
+          "ns": 326633125,
+          "percent": 4.548635409377187
+        },
+        {
+          "symbol": "__nextafterf",
+          "ns": 326633125,
+          "percent": 4.548635409377187
+        },
+        {
+          "symbol": "void rgn::coordination_detail::ReservationTrajectoryIndex::build<rgn::coordination_detail::CbsExecutionAdmission>",
+          "ns": 316582875,
+          "percent": 4.408677396780965
+        },
+        {
+          "symbol": "bool rgn::coordination_detail::ReservationRelativeConflictStorage<rgn::coordination_detail::CbsDirectRelativeConflictSlot, rgn::coordination_detail::CbsPackedActor16Route6RelativeConflictKey>::conflict<rgn::coordination_detail::ReservationCbsScheduler::previewOnce",
+          "ns": 301507500,
+          "percent": 4.198740377886634
+        },
+        {
+          "symbol": "rgn::coordination_detail::ReservationTrajectoryIndex::endpoint",
+          "ns": 246231125,
+          "percent": 3.4289713086074176
+        },
+        {
+          "symbol": "_ZN3rgn19coordination_detail35ReservationCbsRelativeStorageDomainINS0_38ReservationBoundedDifferenceBoundsWordIaEENS0_33CbsIntegralCliqueDisjointMatchingENS0_32ReservationUnsignedRouteMaskWordIhEENS0_26CbsPairEstimateSlotStorageINS0_28CbsPackedActor32PairCacheKeyEEENS0_25CbsWordPairHistoryFactoryENS0_29CbsMonotoneRetainedRefinementINS_16framework_detail26PrimalDualAssignmentKernelINSC_30FreeAssignmentColumnPreferenceEEEEENS0_31CbsTriangleFreeCycleOpportunityENS0_30CbsSharedProbeRoutePairMinimumINS0_19CbsFullMaskPairSlotEEENS0_30ReservationAffectedEdgeClosureENS0_27CbsSnapshotPhysicalPairWorkEE13matchingBoundINS0_16CbsSearchContextINS0_20CbsEarliestDepartureIZNS0_23ReservationCbsScheduler11previewOnceERKNS_22NavigationReservationsENS_13motion_detail24ReservationCandidateViewEPSt6vectorImSaImEERNS_31NavigationReservationCbsMetricsERKNS_37NavigationReservationRecoverySettingsERKNS_32NavigationReservationCbsSettingsERKNS_12QueryControlERKSt8functionIFNS_10PathStatusEvEEEUlmNSV_26ReservationDepartureOptionESt4spanIKNS0_17CbsFixedOccupancyELm18446744073709551615EEE_NS0_21CbsExecutionAdmissionEEEZZNS0_28CbsPhysicalDomainComposition8relativeINSP_IS1P_ZNSR_11previewOnceESU_SW_S10_S12_S15_S18_S1B_S1H_EUlmS1I_mS1I_E_NS0_14CbsArrivalCostES1O_NS0_17CbsPointAdmissionEEEZNSR_11previewOnceESU_SW_S10_S12_S15_S18_S1B_S1H_EUlmS1I_mS1I_E0_S1O_NS0_24CbsPairContactEnrichmentIS1O_EEZNSR_11previewOnceESU_SW_S10_S12_S15_S18_S1B_S1H_EUlRT_RT0_E_EENS0_15CbsSearchResultERKNS0_25CbsDomainCompositionInputES20_RKNS0_26CbsRelativeTimeCertificateERKS21_RKT1_RKT2_RKT3_ENKUlTySt13type_identityIS1Z_EE_clINS0_41CbsPackedActor16Route6RelativeConflictKeyEEEDaS2N_EUlmS1I_mS1I_E_S1T_S1O_S1U_EESM_EESt8optionalIdES20_RNS0_13CbsSearchNodeINSN_5StateEEEbRbS2C_",
+          "ns": 236180875,
+          "percent": 3.2890132960111966
+        },
+        {
+          "symbol": "rgn::coordination_detail::CbsExecutionAdmission::operator",
+          "ns": 216080375,
+          "percent": 3.009097270818754
+        },
+        {
+          "symbol": "rgn::coordination_detail::ReservationSpatialBounds::projected",
+          "ns": 211055250,
+          "percent": 2.9391182645206437
+        },
+        {
+          "symbol": "_ZZNK3rgn19coordination_detail29CbsConfiguredConflictSelector6selectINS0_16CbsSearchContextINS0_20CbsEarliestDepartureIZNS0_23ReservationCbsScheduler11previewOnceERKNS_22NavigationReservationsENS_13motion_detail24ReservationCandidateViewEPSt6vectorImSaImEERNS_31NavigationReservationCbsMetricsERKNS_37NavigationReservationRecoverySettingsERKNS_32NavigationReservationCbsSettingsERKNS_12QueryControlERKSt8functionIFNS_10PathStatusEvEEEUlmNS9_26ReservationDepartureOptionESt4spanIKNS0_17CbsFixedOccupancyELm18446744073709551615EEE_NS0_21CbsExecutionAdmissionEEEZZNS0_28CbsPhysicalDomainComposition8relativeINS3_IS13_ZNS5_11previewOnceES8_SA_SE_SG_SJ_SM_SP_SV_EUlmSW_mSW_E_NS0_14CbsArrivalCostES12_NS0_17CbsPointAdmissionEEEZNS5_11previewOnceES8_SA_SE_SG_SJ_SM_SP_SV_EUlmSW_mSW_E0_S12_NS0_24CbsPairContactEnrichmentIS12_EEZNS5_11previewOnceES8_SA_SE_SG_SJ_SM_SP_SV_EUlRT_RT0_E_EENS0_15CbsSearchResultERKNS0_25CbsDomainCompositionInputES1E_RKNS0_26CbsRelativeTimeCertificateERKS1F_RKT1_RKT2_RKT3_ENKUlTySt13type_identityIS1D_EE_clINS0_41CbsPackedActor16Route6RelativeConflictKeyEEEDaS21_EUlmSW_mSW_E_S17_S12_S18_EEEESt8optionalINS0_11CbsConflictEES1E_SX_IKSW_Lm18446744073709551615EEENUlRS26_S2B_E0_4_FUNES2C_S2B_",
+          "ns": 170854250,
+          "percent": 2.3792862141357594
+        },
+        {
+          "symbol": "rgn::coordination_detail::CbsRetainedPairProbeAddress::from",
+          "ns": 165829125,
+          "percent": 2.309307207837649
+        },
+        {
+          "symbol": "std::optional<double> rgn::coordination_detail::testCbsPairContact<rgn::coordination_detail::CbsPairWitness<rgn::coordination_detail::CbsCachedFirstContact const, rgn::coordination_detail::ReservationPartitionedChordWitnessHints>, rgn::coordination_detail::CbsExecutionAdmission>",
+          "ns": 110552750,
+          "percent": 1.5395381385584326
+        },
+        {
+          "symbol": "rgn::coordination_detail::CbsPairMetadataSource<rgn::coordination_detail::CbsPairEstimateSlotStorage<rgn::coordination_detail::CbsPackedActor32PairCacheKey> >::retained",
+          "ns": 110552750,
+          "percent": 1.5395381385584326
+        },
+        {
+          "symbol": "rgn::coordination_detail::CbsPairContactEnrichment<rgn::coordination_detail::CbsExecutionAdmission>::operator",
+          "ns": 105527625,
+          "percent": 1.4695591322603219
+        },
+        {
+          "symbol": "__popcountdi2",
+          "ns": 90452250,
+          "percent": 1.2596221133659902
+        },
+        {
+          "symbol": "rgn::coordination_detail::position",
+          "ns": 80402000,
+          "percent": 1.119664100769769
+        },
+        {
+          "symbol": "auto rgn::coordination_detail::ReservationContactCursor::shifted<rgn::coordination_detail::CbsExecutionAdmission>",
+          "ns": 75376875,
+          "percent": 1.0496850944716585
+        }
+      ]
+    }
+  ],
+  "final_development": {
+    "scope": "cbs-bounds",
+    "receipt": "20261013-125526-46e7a1da",
+    "tests": 21,
+    "passed": true
+  },
+  "remaining_exact_arrivals": 8,
+  "windows_zero_probe": "mode=0 negative_zero=0 result_bits=0 flags=0\nmode=0 negative_zero=1 result_bits=9223372036854775809 flags=48\nmode=1024 negative_zero=0 result_bits=0 flags=0\nmode=1024 negative_zero=1 result_bits=9223372036854775809 flags=48\nmode=2048 negative_zero=0 result_bits=0 flags=0\nmode=2048 negative_zero=1 result_bits=9223372036854775809 flags=48\nmode=3072 negative_zero=0 result_bits=0 flags=0\nmode=3072 negative_zero=1 result_bits=9223372036854775809 flags=48\n"
+}

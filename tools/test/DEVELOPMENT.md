@@ -124,6 +124,11 @@ Le contrat `cbs-spatial-bounds` contrôle la jointure des six projections déjà
 stockées : oracle indépendant de distance entre segments sur 150 000 modèles,
 18 variantes de la régression, 35 937 identités/contact limites et douze
 contrôles aux extrêmes des flottants ; payload inchangé à 72 octets.
+Il compare aussi 200 112 écarts à la formule arrondie historique, bit à bit et
+avec les flags FENV, dans les quatre modes d'arrondi : axes nuls, zéros signés,
+valeurs non finies et boîtes binary32 variées dans les deux sens. Les axes nuls
+conservent l'abaissement d'une somme positive ; le zéro négatif conserve l'appel
+à la bibliothèque pour préserver ses flags, notamment sous Windows.
 `cbs-scale` complète par Recast ;
 `coordination --publication` vérifie séparément préfixes C, layout et Java FFM.
 `cbs-budget` rejoue les politiques de quotas fixes et de temps/mémoire, les

@@ -3,6 +3,8 @@
 
 #include <algorithm>
 #include <array>
+#include <bit>
+#include <cfenv>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -14,6 +16,101 @@
 using namespace rgn;
 using namespace rgn::coordination_detail;
 namespace {
+// Independent retained formula, including the two outward steps for zero terms.
+// Compare binary results and floating status, rather than only rejection decisions.
+double originalSquaredGap(Aabb a, Aabb b) {
+    const auto gap = [](float low, float high, float otherLow, float otherHigh) {
+        return std::max(
+            0.,
+            std::nextafter(
+                std::max(double(low) - double(otherHigh), double(otherLow) - double(high)), 0.));
+    };
+    double result = 0;
+    for (double value : {gap(a.min.x, a.max.x, b.min.x, b.max.x),
+                         gap(a.min.y, a.max.y, b.min.y, b.max.y),
+                         gap(a.min.z, a.max.z, b.min.z, b.max.z)})
+        result = std::nextafter(result + std::nextafter(value * value, 0.), 0.);
+    return result;
+}
+struct FloatingEnvironment {
+    std::fenv_t saved{};
+    FloatingEnvironment() {
+        if (std::fegetenv(&saved))
+            throw std::runtime_error("cannot capture floating environment");
+    }
+    ~FloatingEnvironment() {
+        std::fesetenv(&saved);
+    }
+};
+void identicalGap(Aabb a, Aabb b) {
+    std::feclearexcept(FE_ALL_EXCEPT);
+    const auto expected = std::bit_cast<std::uint64_t>(originalSquaredGap(a, b));
+    const auto flags = std::fetestexcept(FE_ALL_EXCEPT);
+    std::feclearexcept(FE_ALL_EXCEPT);
+    const auto actual = std::bit_cast<std::uint64_t>(ReservationSpatialBounds::squaredGap(a, b));
+    const auto actualFlags = std::fetestexcept(FE_ALL_EXCEPT);
+    if (actual != expected || actualFlags != flags) {
+        std::cerr << "rounding=" << std::fegetround() << " expected_bits=" << expected
+                  << " actual_bits=" << actual << " expected_flags=" << flags
+                  << " actual_flags=" << actualFlags << '\n';
+        for (float v : {a.min.x,
+                        a.min.y,
+                        a.min.z,
+                        a.max.x,
+                        a.max.y,
+                        a.max.z,
+                        b.min.x,
+                        b.min.y,
+                        b.min.z,
+                        b.max.x,
+                        b.max.y,
+                        b.max.z})
+            std::cerr << std::bit_cast<std::uint32_t>(v) << ' ';
+        std::cerr << '\n';
+        throw std::runtime_error("squared gap changed binary value or floating status");
+    }
+}
+std::size_t gapRounding() {
+    const FloatingEnvironment environment;
+    std::size_t count{};
+    for (int mode : {FE_TONEAREST, FE_DOWNWARD, FE_UPWARD, FE_TOWARDZERO}) {
+        if (std::fesetround(mode))
+            throw std::runtime_error("cannot select floating rounding mode");
+        // Zero axes must retain the downward steps after a positive term.
+        for (unsigned axes = 0; axes < 8; ++axes) {
+            const Vec3 p{axes & 1 ? 1.F : 0.F, axes & 2 ? 1.F : 0.F, axes & 4 ? 1.F : 0.F};
+            identicalGap({{}, {}}, {p, p});
+            identicalGap({{-1, -1, -1}, {1, 1, 1}}, {{-0.F, -0.F, -0.F}, {0, 0, 0}});
+            count += 2;
+        }
+        for (float value : {std::numeric_limits<float>::denorm_min(),
+                            std::numeric_limits<float>::min(),
+                            std::numeric_limits<float>::max(),
+                            std::numeric_limits<float>::infinity(),
+                            std::numeric_limits<float>::quiet_NaN(),
+                            std::numeric_limits<float>::signaling_NaN()}) {
+            identicalGap({{-value, -value, -value}, {value, value, value}}, {{}, {}});
+            identicalGap({{value, 0, 0}, {value, 0, 0}}, {{value, 0, 0}, {value, 0, 0}});
+            count += 2;
+        }
+        std::uint32_t state = 139729U;
+        const auto scalar = [&] {
+            state = state * 1664525U + 1013904223U;
+            // All finite binary32 exponents, signs and significands, including zeros.
+            const auto bits = (state & 0x7f800000U) == 0x7f800000U ? state ^ 0x00800000U : state;
+            return std::bit_cast<float>(bits);
+        };
+        for (unsigned i = 0; i < 25000; ++i) {
+            const auto point = [&] { return Vec3{scalar(), scalar(), scalar()}; };
+            const auto a = ReservationSpatialBounds::box(point(), point());
+            const auto b = ReservationSpatialBounds::box(point(), point());
+            identicalGap(a, b);
+            identicalGap(b, a);
+            count += 2;
+        }
+    }
+    return count;
+}
 using Vector = std::array<long double, 3>;
 Vector difference(Vec3 a, Vec3 b) {
     return {static_cast<long double>(a.x) - b.x,
@@ -163,13 +260,15 @@ std::size_t jointRegression() {
 } // namespace
 int main() {
     try {
+        const auto roundingCount = gapRounding();
         const auto regressions = jointRegression();
         const auto result = segmentModels();
         const auto count = boundaries();
         const auto extremeCount = extremes();
         if (sizeof(ReservationSpatialBounds) != 72)
             throw std::runtime_error("additional proofs or payload changed");
-        std::cout << "closest_segment_models=" << result.cases
+        std::cout << "binary_and_fenv_gaps=" << roundingCount
+                  << " closest_segment_models=" << result.cases
                   << " joint_regressions=" << regressions
                   << " integer_identity_and_contacts=" << count
                   << " extreme_float_checks=" << extremeCount << " payload_bytes=72\n";
