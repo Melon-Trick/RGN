@@ -1,6 +1,6 @@
 # Travail restant — RGN
 
-État du **10 octobre 2026**. La migration RGN dispose d’une
+État du **14 octobre 2026**. La migration RGN dispose d’une
 [qualification limitée et de refus conservés](test/benchmarks/reports/rgn-identity-20261002/README.md) ;
 le lot daté du 2 octobre conserve 375 contrats fonctionnels Linux et
 21 contrats de benchmark séparés après correction du suivi. Mesures comparées et autres plateformes restent
@@ -21,11 +21,13 @@ diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
 
 ## Blocages actuels de PLAN-001
 
-Premier palier CBS fixé le 13 octobre : qualifier les huit grands catalogues à 24
-agents en mode `bounded_arrival`, facteur maximal 1,25 sur le catalogue fini,
-échéance de recherche configurée 1 s et plafond de recherche 64 Mio. Le temps de
-préparation reste mesuré séparément ; échéance coopérative, sans garantie temps
-réel. Aucun défaut utilisateur ni seuil historique modifié.
+Périmètre CBS accepté le 14 octobre : les huit grands catalogues à 24 agents
+sont qualifiés en mode `bounded_arrival`, facteur maximal 1,25 sur le catalogue
+fini, échéance de recherche configurée 1 s et plafond de recherche 64 Mio.
+Ce sous-périmètre est clos sur les preuves des 13/14 octobre ; ces valeurs sont
+la configuration des fixtures validées, pas de nouveaux défauts imposés.
+Le temps de préparation reste mesuré séparément ; échéance coopérative,
+sans garantie temps réel. [Décision et critères](docs/cbs_delivery_scope.md).
 
 - [x] Huit catalogues rejoués sous cette politique : 192 arrivées, collisions
   balayées, extrémités, configuration consommée et pic PMR vérifiés.
@@ -34,9 +36,12 @@ réel. Aucun défaut utilisateur ni seuil historique modifié.
   contrôle stable, sorties/ressources conservées et cinq catégories validées.
   [Preuves et limites](test/benchmarks/reports/cbs-upward-float-step-20261013/README.md).
 
-Les huit optimums exacts à 24 restent un objectif distinct : conserver leurs
-refus et étudier le coût de certification sans les confondre avec la faisabilité
-et le mode borné. Ce palier ne clôt pas PLAN-001 ni ARCH-001.
+La résolution des huit optimums exacts à 24 est retirée des critères de
+clôture par décision utilisateur. Conserver leurs refus et régressions comme
+limites connues ; aucune case ne les déclare résolus. L'optimisation exhaustive
+du solveur et la progression universelle ne sont plus des objectifs de livraison.
+Le mode exact reste disponible. PLAN-001 et ARCH-001 restent partiels pour
+leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
 
 - [x] Séparer le choix du conflit du moteur CBS physique et partager l'admission
   des bornes : concept statique, implémentation propre et composition commune
@@ -195,7 +200,7 @@ et le mode borné. Ce palier ne clôt pas PLAN-001 ni ARCH-001.
   valeurs historiques identiques ; CBS/Recast25 et consommateurs41/Java passent.
   Matrice EES1,25 :7/10 arrivées, trois refus sûrs conservés ; aucune bibliothèque
   EECBS ni copie du moteur. Ce périmètre ne qualifie pas un gain CPU, le solver
-  EECBS complet ou les huit grands exacts encore ouverts.
+  EECBS complet ni la résolution des huit grands exacts, désormais hors périmètre.
   [Contrats et limites](test/benchmarks/reports/cbs-ees-20261009/README.md).
 - [x] Comparer la composition minimale sur les dix grands catalogues :1/10
   arrivée et neuf refus sûrs ; trois contrôles sur la référence finale arrivent.
@@ -228,19 +233,22 @@ et le mode borné. Ce palier ne clôt pas PLAN-001 ni ARCH-001.
   départage libre dans le raffinement, kernel unique et traces des formations
   conservées. [Cinq catégories et limites](test/benchmarks/reports/cbs-free-column-20261010/README.md).
 - [ ] Consolider l'admission et le dimensionnement des caches et les helpers
-  cohérents ; comparer une classification géométrique des délais relatifs
-  partagée, sans hypothèse d'intervalle monotone ni hausse des caps. Les petits et
-  grands catalogues montrent des compromis différents ; aucun gain CPU ou
-  choix universel n'est démontré.
+  cohérents sous ARCH-001, avec ownership et contrats partagés. Une nouvelle
+  classification géométrique des délais relatifs est une piste optionnelle si
+  un coût produit borné mesuré la justifie, sans hypothèse d'intervalle monotone
+  ni hausse des caps ; elle n'est plus une condition de clôture des huit cas.
 - [x] Exposer un budget CBS temps/mémoire dynamique, défaut fixe conservé, parité et refus vérifiés ; [cinq catégories](test/benchmarks/reports/cbs-adaptive-budget-20261012/README.md).
 - [x] Réduire les appels de clipping dans la pression partagée et qualifier le repli numérique, les anciens consommateurs et le temps contrôlé ; [boucles observées](test/benchmarks/reports/spatial-pressure-loops-20261012/README.md).
 - [x] Réduire les calculs/appels de rangées en clearance, préserver les arrondis et le renouvellement du seuil ; [kernel et cinq catégories](test/benchmarks/reports/clearance-inline-row-kernel-20261013/README.md).
 - [x] Réutiliser la dérivée brute pendant le sampling, préserver le repli de tangente et la courbure ; [cinq catégories](test/benchmarks/reports/trajectory-derivative-reuse-20261013/README.md).
-- [ ] Terminer la qualification CBS physique exacte : huit catalogues24 restent
-  refusés au budget original. Le borné1,25 conserve ses arrivées datées ;cela
-  ne clôt pas l'exact, les modèles mixtes ou le progrès général.
-  [Borné public](test/benchmarks/reports/cbs-bounded-public-20261007/README.md).
-  CBS livré, ABI1.125 : budget fixe et croissance temps/mémoire sous configuration utilisateur ; palier borné facteur1,25 à1s/64Mio rejoué sur huit catalogues24,192 arrivées sûres. Huit grands exacts restent refusés au quota historique1M/4096/64Mio ; les essais datés à1s et5s n’établissent pas d’arrivée exacte. Préparation séparée de la durée CBS, contrôle coopératif et physique hôte externe non qualifiée. Routage retenu : entrées et sorties compactées derrière le même contrat de données/projection pure, buffers au ledger, vues constantes, ordre/ownership/snapshots conservés, anciens stockages imbriqués retirés ; aucun réglage ou ABI ajouté. Dernier lot sortant : 3,049,893→766,987 allocations (−74.85%),562768–1688304 octets de routage retirés sur trois cartes, autres champs hors temps identiques. Chrono18.506→19.306s, contrôle19.853s : non-régression, aucun gain CPU global robuste revendiqué. Cinq catégories :45 variantes de publication/ordre/ownership/admission,GCC-Clang UBSan et522 observations identiques,191 contrats dont102 Studio/24 scènes,C++/C/Java-FFM/publication,Recast édité aller/retour,21 anciens contrats/comparatifs et192 arrivées passent dans ce périmètre. [Preuves actuelles et profils](test/benchmarks/reports/connectivity-packed-adjacency-20261014/README.md). [Contrat partagé et entrées](test/benchmarks/reports/incremental-packed-adjacency-20261014/README.md), [budget dynamique et limites](test/benchmarks/reports/cbs-adaptive-budget-20261012/README.md), [palier réaliste](test/benchmarks/reports/cbs-realistic-milestone-20261013/README.md). Prochaine action : attribuer les allocations restantes et les filtres/clearance/sampling avec les profils source, puis les bornes CBS ; préserver corpus édités aller/retour, anciens benchmarks et consommateurs Studio. Le diagnostic CBS daté attribue68,75% du travail aux deux bornes ; [attribution](test/benchmarks/reports/cbs-work-refresh-20261012/README.md). Compromis utilisateur : clôturer l’objectif d’optimisation après épuisement des pistes utiles et validation du palier réaliste, en conservant explicitement les refus exacts ; les huit optimums ne deviennent pas des arrivées certifiées. PLAN-001/ARCH-001 restent ouverts, sans qualification globale des boucles, GPU ou autres familles.
+- [x] Qualifier le périmètre livré CBS physique borné : huit catalogues à 24,
+  192 arrivées, sécurité balayée, configuration et mémoire vérifiées ; 191 contrats
+  dont 102 Studio, C++/C/Java et 21 anciens benchmarks dans le dernier lot.
+  [Preuves](test/benchmarks/reports/connectivity-packed-adjacency-20261014/README.md).
+  Les huit optimums exacts sont hors périmètre par décision utilisateur,
+  leurs refus restent conservés ; modèles mixtes hors corpus et physique hôte
+  restent des obligations distinctes. [Critères](docs/cbs_delivery_scope.md).
+  CBS livré, ABI1.125 : budget fixe et croissance temps/mémoire sous configuration utilisateur ; palier borné facteur1,25 à1s/64Mio rejoué sur huit catalogues24,192 arrivées sûres. Décision utilisateur du14octobre : résolution des huit grands optimums exacts retirée des critères de clôture. Leurs refus au quota historique1M/4096/64Mio et lors des essais datés à1s/5s restent des limites documentées, avec les régressions conservées. Préparation séparée de la durée CBS, contrôle coopératif et physique hôte externe non qualifiée. Routage retenu : entrées et sorties compactées derrière le même contrat de données/projection pure, buffers au ledger, vues constantes, ordre/ownership/snapshots conservés, anciens stockages imbriqués retirés ; aucun réglage ou ABI ajouté. Dernier lot sortant : 3,049,893→766,987 allocations (−74.85%),562768–1688304 octets de routage retirés sur trois cartes, autres champs hors temps identiques. Chrono18.506→19.306s, contrôle19.853s : non-régression, aucun gain CPU global robuste revendiqué. Cinq catégories :45 variantes de publication/ordre/ownership/admission,GCC-Clang UBSan et522 observations identiques,191 contrats dont102 Studio/24 scènes,C++/C/Java-FFM/publication,Recast édité aller/retour,21 anciens contrats/comparatifs et192 arrivées passent dans ce périmètre. [Preuves actuelles et profils](test/benchmarks/reports/connectivity-packed-adjacency-20261014/README.md). [Contrat partagé et entrées](test/benchmarks/reports/incremental-packed-adjacency-20261014/README.md), [budget dynamique et limites](test/benchmarks/reports/cbs-adaptive-budget-20261012/README.md), [palier réaliste](test/benchmarks/reports/cbs-realistic-milestone-20261013/README.md). Périmètre de livraison CBS borné accepté et clos sur ces huit catalogues ; facteur et budgets restent choisis explicitement par l’utilisateur. Prochaine action PLAN-001 : reprendre les blocages locaux Ground de congestion/réservations, puis les autres chantiers dans l’ordre convenu. Les optimisations futures de préparation/recherche répondent à un coût produit mesuré, sans exiger l’épuisement de toutes les pistes ni un optimum exact sur ces huit cas ; préserver corpus édités aller/retour, anciens benchmarks et consommateurs Studio. Le diagnostic CBS daté attribue68,75% du travail aux deux bornes ; [attribution](test/benchmarks/reports/cbs-work-refresh-20261012/README.md). Critère de livraison : plans bornés certifiés sur le catalogue fini, sécurité, paramètres utilisateur, mémoire et non-régression dans le périmètre qualifié. Le mode exact reste public avec ses garanties conditionnelles et refus explicites ; aucun fallback silencieux, défaut, seuil ou ABI modifié. [Périmètre accepté](docs/cbs_delivery_scope.md). Les huit exacts ne deviennent pas des arrivées certifiées et leur retrait du périmètre ne démontre aucune impossibilité de calcul. PLAN-001/ARCH-001 restent ouverts, sans qualification globale des boucles, GPU ou autres familles.
   [Cinq catégories et limites](test/benchmarks/reports/cbs-lazy-support-selection-20261009/README.md). Limites :970613 contrôles sur un cas borné,coût/PMR
   parfois augmentés ;catalogue fini,pas toutes routes ni durée continue.
   Ground/capacités mixtes hors corpus,mémoire transversale,GPU et architecture
@@ -251,7 +259,7 @@ et le mode borné. Ce palier ne clôt pas PLAN-001 ni ARCH-001.
 - [x] Agréger les enveloppes sur toutes les paires de routes admissibles : contrats de couverture/objectif, réduction des corners séparée, inconnus/refus et cinq catégories qualifiés ; service conservé hors moteur ; correction canonique qualifiée via preuve dyadique et encadrement.
   [Preuves et limites](test/benchmarks/reports/cbs-route-envelope-20261005/README.md).
 
-- [x] Corriger les six dépassements de l’objectif canonique CBS et sélectionner explicitement l’arithmétique certifiée : preuves rationnelles, substitutions, anciens consommateurs, dix Studio et comparatifs contrôlés passent ; huit24 restent ouverts.
+- [x] Corriger les six dépassements de l’objectif canonique CBS et sélectionner explicitement l’arithmétique certifiée : preuves rationnelles, substitutions, anciens consommateurs, dix Studio et comparatifs contrôlés passent ; huit24 exacts restent refusés, hors critères de clôture.
   [Cinq catégories et limites](test/benchmarks/reports/cbs-certified-objective-20261005/README.md).
 
 - [ ] Résoudre les neuf blocages locaux Ground : passage (23–25/64 arrivées),

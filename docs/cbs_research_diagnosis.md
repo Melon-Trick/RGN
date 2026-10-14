@@ -1,12 +1,21 @@
 # CBS : diagnostic et choix des prochaines expériences
 
-État courant du **11 octobre 2026**, PLAN-001 / ARCH-001 : EES retiré sur
-demande après le comparatif7/10 contre borné10/10 aux mêmes quotas. Exact et
-borné restent disponibles, identité2 refusée sans fallback (ABI1.124).
-[Retrait et validation](../test/benchmarks/reports/cbs-ees-removal-20261009/README.md).
-Les profils EES, ablations et trois refus restent des preuves historiques,
-pas des capacités actuelles. Aucun prototype rejeté n’est activé.
-CBS livré, ABI1.124 : dix grands bornés/216 arrivées conservés, huit grands exacts encore refusés au budget original ([preuve](../test/benchmarks/reports/cbs-entry-slope-20261011/README.md)). Nouvelle stratégie autorisée au 11 octobre : noyau compact guidé par les explications de conflits, limites par agent et apprentissage partagé ; géométrie, catalogue/coûts et recherche séparés. Première façade de cache retirée, quatre consommateurs migrés ; CBS21 et corpus/Recast24 passent ([retrait](../test/benchmarks/reports/cbs-cache-alias-retirement-20261011/README.md)). Prochaine action : valider les sous-ensembles d’hypothèses contradictoires et les limites par agent, puis comparer la recherche aux huit optima de référence sous les caps originaux. Huit services hors composition retirés de production et conservés comme références de test ; 175→166 headers avec le retrait de façade, CBS21 et archive native inchangée ([périmètre](../test/benchmarks/reports/cbs-test-reference-retirement-20261011/README.md)). Poursuivre les retraits après remplacement démontré des mécanismes vivants. Le noyau appris reste expérimental ([état](../test/benchmarks/reports/cbs-learned-kernel-20261011/README.md)), aucune bibliothèque externe intégrée. PLAN-001/ARCH-001 restent partiels ; parité C++/C/Java/Studio, quotas, physique hôte et architecture globale non qualifiés.
+État courant du **14 octobre 2026**, PLAN-001 / ARCH-001 : périmètre CBS
+borné accepté sur huit catalogues/192 arrivées ; les huit grands optimums exacts
+sont retirés des critères de clôture. Budgets/facteur restent configurables,
+exact et borné restent publics en ABI1.125 ; identité2/EES demeure refusée,
+sans fallback. [Décision et preuves](cbs_delivery_scope.md).
+
+Le dernier lot conserve 191 contrats dont 102 Studio, 21 anciens benchmarks,
+parité C++/C/Java/publication et cinq catégories dans leur périmètre.
+[Qualification du 14 octobre](../test/benchmarks/reports/connectivity-packed-adjacency-20261014/README.md).
+La résolution exacte obligatoire et l'épuisement des optimisations ne sont plus
+le programme de recherche courant. Reprendre les autres obligations PLAN-001,
+en commençant par congestion/réservations Ground. Les sections suivantes portent
+les diagnostics et essais datés des 6–11 octobre : leurs suites proposées et refus
+« ouverts » décrivent ces états historiques, pas le backlog actif. Les prototypes
+rejetés restent exclus de production et les régressions utiles sont conservées.
+PLAN-001/ARCH-001 restent partiels pour les obligations indépendantes.
 
 Les mesures de la section suivante datent du **6 octobre 2026**, sources
 consultées ce jour ; sources natives de `bdb0791c`, identiques au lot

@@ -52,6 +52,13 @@ do not maintain a separate closed-ticket archive. Preserve useful regression tes
   Work alone. Keep the architecture mandate active within each feature; ARCH-001
   remains open but is no longer a prerequisite for resuming these four workstreams.
   Retain shared contracts, C++/C/Java/Studio parity and validation throughout.
+- CBS delivery scope (14 October): the user accepts the validated bounded mode
+  as the operational qualification. Solving the eight large exact optima and
+  exhausting every optimization are no longer closure requirements. Preserve
+  exact-mode contracts/tests and recorded refusals; do not report those cases as
+  solved, silently fall back, raise defaults or weaken collision/quality checks.
+  See [docs/cbs_delivery_scope.md](docs/cbs_delivery_scope.md). Resume the other
+  PLAN-001 workstreams in the agreed order; PLAN-001/ARCH-001 remain partial.
 - Use [docs/frameworks.md](docs/frameworks.md) to find shared services and their
   owning helpers. Keep that map current when moving a framework. C transport code
   belongs to the feature subpackages documented in [native/src/ffi/readme.md](native/src/ffi/readme.md);
