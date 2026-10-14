@@ -1,0 +1,1646 @@
+[
+  {
+    "case": "8-original-identity-forward",
+    "order": "forward",
+    "transform": "identity",
+    "title": "Trou \u00b7 8 participants \u00b7 r\u00e9gion finale",
+    "agents": 8,
+    "scene_sha256": "160596ffef62423380d3480be671419a3936bd171807d1e78685c03a049310b0",
+    "navigation_passed": false,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.0068381367564134266,
+    "closest_pair": {
+      "agents": [
+        5,
+        6
+      ],
+      "step": 288,
+      "fraction": 1.0
+    },
+    "returncode": 1,
+    "navigation": "failed",
+    "physics": "not_simulated",
+    "arrived": 0,
+    "steps": 362,
+    "simulation_s": 6.033333647996187,
+    "build_ms": 24.89887,
+    "last_step_ms": 0.830549,
+    "failures": [
+      {
+        "name": "Agent 46",
+        "failure": {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            -4.609020709991455,
+            3.9877567291259766,
+            0.19999969005584717
+          ],
+          "seconds": 6.033333647996187,
+          "step": 362
+        }
+      }
+    ],
+    "wall_seconds": 0.4466661369999656,
+    "passed": false
+  },
+  {
+    "case": "8-original-identity-reverse",
+    "order": "reverse",
+    "transform": "identity",
+    "title": "Trou \u00b7 8 participants \u00b7 r\u00e9gion finale",
+    "agents": 8,
+    "scene_sha256": "b936ab5dbaa65c9ba61185c3b2b07004fbb07343450807f7202b77a27aca1ed1",
+    "navigation_passed": false,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.0068381367564134266,
+    "closest_pair": {
+      "agents": [
+        1,
+        2
+      ],
+      "step": 288,
+      "fraction": 1.0
+    },
+    "returncode": 1,
+    "navigation": "failed",
+    "physics": "not_simulated",
+    "arrived": 0,
+    "steps": 362,
+    "simulation_s": 6.033333647996187,
+    "build_ms": 24.512971,
+    "last_step_ms": 0.843531,
+    "failures": [
+      {
+        "name": "Agent 46",
+        "failure": {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            -4.609020709991455,
+            3.9877567291259766,
+            0.19999969005584717
+          ],
+          "seconds": 6.033333647996187,
+          "step": 362
+        }
+      }
+    ],
+    "wall_seconds": 0.4457670200000621,
+    "passed": false
+  },
+  {
+    "case": "8-original-identity-shuffle-19",
+    "order": "shuffle-19",
+    "transform": "identity",
+    "title": "Trou \u00b7 8 participants \u00b7 r\u00e9gion finale",
+    "agents": 8,
+    "scene_sha256": "8b9d286abf7074daa8c43f7a962faf515d8feb0191352eb74282a2ec3eb0fec8",
+    "navigation_passed": false,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.0068381367564134266,
+    "closest_pair": {
+      "agents": [
+        0,
+        6
+      ],
+      "step": 288,
+      "fraction": 1.0
+    },
+    "returncode": 1,
+    "navigation": "failed",
+    "physics": "not_simulated",
+    "arrived": 0,
+    "steps": 362,
+    "simulation_s": 6.033333647996187,
+    "build_ms": 25.534035,
+    "last_step_ms": 0.855368,
+    "failures": [
+      {
+        "name": "Agent 46",
+        "failure": {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            -4.609020709991455,
+            3.9877567291259766,
+            0.19999969005584717
+          ],
+          "seconds": 6.033333647996187,
+          "step": 362
+        }
+      }
+    ],
+    "wall_seconds": 0.4457705289999012,
+    "passed": false
+  },
+  {
+    "case": "8-original-quarter-turn-forward",
+    "order": "forward",
+    "transform": "quarter-turn",
+    "title": "Trou \u00b7 8 participants \u00b7 r\u00e9gion finale \u00b7 rotation 90\u00b0, translation (48, \u221224)",
+    "agents": 8,
+    "scene_sha256": "a11188eabba7d77f0427746e975cc6d98a546899706bbefe5d21e0804de66e1d",
+    "navigation_passed": false,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.07611236111718955,
+    "closest_pair": {
+      "agents": [
+        5,
+        6
+      ],
+      "step": 231,
+      "fraction": 0.6821333454449344
+    },
+    "returncode": 1,
+    "navigation": "failed",
+    "physics": "not_simulated",
+    "arrived": 0,
+    "steps": 353,
+    "simulation_s": 5.883333640173078,
+    "build_ms": 20.063161,
+    "last_step_ms": 0.868524,
+    "failures": [
+      {
+        "name": "Agent 19",
+        "failure": {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            50.79907989501953,
+            -31.374513626098633,
+            0.20000004768371582
+          ],
+          "seconds": 5.883333640173078,
+          "step": 353
+        }
+      }
+    ],
+    "wall_seconds": 0.4965192100000877,
+    "passed": false
+  },
+  {
+    "case": "8-original-quarter-turn-reverse",
+    "order": "reverse",
+    "transform": "quarter-turn",
+    "title": "Trou \u00b7 8 participants \u00b7 r\u00e9gion finale \u00b7 rotation 90\u00b0, translation (48, \u221224)",
+    "agents": 8,
+    "scene_sha256": "bee29b740aa5ab80d5139dcf78146c9f4216f60b8511c5257e1b56e7b90e995d",
+    "navigation_passed": false,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.07611236111718955,
+    "closest_pair": {
+      "agents": [
+        1,
+        2
+      ],
+      "step": 231,
+      "fraction": 0.6821333454449344
+    },
+    "returncode": 1,
+    "navigation": "failed",
+    "physics": "not_simulated",
+    "arrived": 0,
+    "steps": 353,
+    "simulation_s": 5.883333640173078,
+    "build_ms": 20.512919,
+    "last_step_ms": 1.069595,
+    "failures": [
+      {
+        "name": "Agent 19",
+        "failure": {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            50.79907989501953,
+            -31.374513626098633,
+            0.20000004768371582
+          ],
+          "seconds": 5.883333640173078,
+          "step": 353
+        }
+      }
+    ],
+    "wall_seconds": 0.49527047399999446,
+    "passed": false
+  },
+  {
+    "case": "8-original-quarter-turn-shuffle-19",
+    "order": "shuffle-19",
+    "transform": "quarter-turn",
+    "title": "Trou \u00b7 8 participants \u00b7 r\u00e9gion finale \u00b7 rotation 90\u00b0, translation (48, \u221224)",
+    "agents": 8,
+    "scene_sha256": "25253ade0c0ca80024b3fec0d55e7403483b0619219954edae893c6484e3ee61",
+    "navigation_passed": false,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.07611236111718955,
+    "closest_pair": {
+      "agents": [
+        0,
+        6
+      ],
+      "step": 231,
+      "fraction": 0.6821333454449344
+    },
+    "returncode": 1,
+    "navigation": "failed",
+    "physics": "not_simulated",
+    "arrived": 0,
+    "steps": 353,
+    "simulation_s": 5.883333640173078,
+    "build_ms": 22.165591,
+    "last_step_ms": 0.891284,
+    "failures": [
+      {
+        "name": "Agent 19",
+        "failure": {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            50.79907989501953,
+            -31.374513626098633,
+            0.20000004768371582
+          ],
+          "seconds": 5.883333640173078,
+          "step": 353
+        }
+      }
+    ],
+    "wall_seconds": 0.4967684810000037,
+    "passed": false
+  },
+  {
+    "case": "8-slower-identity-forward",
+    "order": "forward",
+    "transform": "identity",
+    "title": "Trou \u00b7 8 participants \u00b7 r\u00e9gion finale",
+    "agents": 8,
+    "scene_sha256": "bdf5ba599e4f7dac391b237b3a6715dc156554b218760e83e56ea92383057a94",
+    "navigation_passed": false,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.01261299896179624,
+    "closest_pair": {
+      "agents": [
+        3,
+        5
+      ],
+      "step": 399,
+      "fraction": 0.9736087982873829
+    },
+    "returncode": 1,
+    "navigation": "failed",
+    "physics": "not_simulated",
+    "arrived": 0,
+    "steps": 412,
+    "simulation_s": 6.866667024791241,
+    "build_ms": 23.811792,
+    "last_step_ms": 1.104655,
+    "failures": [
+      {
+        "name": "Agent 46",
+        "failure": {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            -5.288393497467041,
+            2.722412586212158,
+            0.20000004768371582
+          ],
+          "seconds": 6.866667024791241,
+          "step": 412
+        }
+      }
+    ],
+    "wall_seconds": 0.4958217659999491,
+    "passed": false
+  },
+  {
+    "case": "8-slower-identity-reverse",
+    "order": "reverse",
+    "transform": "identity",
+    "title": "Trou \u00b7 8 participants \u00b7 r\u00e9gion finale",
+    "agents": 8,
+    "scene_sha256": "7cb96c804d4517847ad59b7796925da43a433a9de2de91f317676ad438e33ab4",
+    "navigation_passed": false,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.01261299896179624,
+    "closest_pair": {
+      "agents": [
+        2,
+        4
+      ],
+      "step": 399,
+      "fraction": 0.9736087982873829
+    },
+    "returncode": 1,
+    "navigation": "failed",
+    "physics": "not_simulated",
+    "arrived": 0,
+    "steps": 412,
+    "simulation_s": 6.866667024791241,
+    "build_ms": 23.816839,
+    "last_step_ms": 1.05537,
+    "failures": [
+      {
+        "name": "Agent 46",
+        "failure": {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            -5.288393497467041,
+            2.722412586212158,
+            0.20000004768371582
+          ],
+          "seconds": 6.866667024791241,
+          "step": 412
+        }
+      }
+    ],
+    "wall_seconds": 0.49500963799994224,
+    "passed": false
+  },
+  {
+    "case": "8-slower-identity-shuffle-19",
+    "order": "shuffle-19",
+    "transform": "identity",
+    "title": "Trou \u00b7 8 participants \u00b7 r\u00e9gion finale",
+    "agents": 8,
+    "scene_sha256": "08bf2eb632a44c6f3eba90012a418efadb59de09062c839aff65c1a5211c15f6",
+    "navigation_passed": false,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.01261299896179624,
+    "closest_pair": {
+      "agents": [
+        0,
+        2
+      ],
+      "step": 399,
+      "fraction": 0.9736087982873829
+    },
+    "returncode": 1,
+    "navigation": "failed",
+    "physics": "not_simulated",
+    "arrived": 0,
+    "steps": 412,
+    "simulation_s": 6.866667024791241,
+    "build_ms": 23.892882,
+    "last_step_ms": 1.034698,
+    "failures": [
+      {
+        "name": "Agent 46",
+        "failure": {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            -5.288393497467041,
+            2.722412586212158,
+            0.20000004768371582
+          ],
+          "seconds": 6.866667024791241,
+          "step": 412
+        }
+      }
+    ],
+    "wall_seconds": 0.5000260660000322,
+    "passed": false
+  },
+  {
+    "case": "8-slower-quarter-turn-forward",
+    "order": "forward",
+    "transform": "quarter-turn",
+    "title": "Trou \u00b7 8 participants \u00b7 r\u00e9gion finale \u00b7 rotation 90\u00b0, translation (48, \u221224)",
+    "agents": 8,
+    "scene_sha256": "021fccf19c8168dc8bab76f4154f6eb9c20d84641c7e700630b6fe3a306373f1",
+    "navigation_passed": false,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.12493848421068776,
+    "closest_pair": {
+      "agents": [
+        1,
+        2
+      ],
+      "step": 422,
+      "fraction": 1.0
+    },
+    "returncode": 1,
+    "navigation": "failed",
+    "physics": "not_simulated",
+    "arrived": 0,
+    "steps": 529,
+    "simulation_s": 8.816667126491666,
+    "build_ms": 21.470816,
+    "last_step_ms": 1.013407,
+    "failures": [
+      {
+        "name": "Agent 1",
+        "failure": {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            52.570953369140625,
+            -32.69804000854492,
+            0.20000004768371582
+          ],
+          "seconds": 8.816667126491666,
+          "step": 529
+        }
+      }
+    ],
+    "wall_seconds": 0.7019006069999705,
+    "passed": false
+  },
+  {
+    "case": "8-slower-quarter-turn-reverse",
+    "order": "reverse",
+    "transform": "quarter-turn",
+    "title": "Trou \u00b7 8 participants \u00b7 r\u00e9gion finale \u00b7 rotation 90\u00b0, translation (48, \u221224)",
+    "agents": 8,
+    "scene_sha256": "d3266d1bbccc62548e4d172a0a0e5fa1acc80d5e6a28bee9d3733424c944988b",
+    "navigation_passed": false,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.12493848421068776,
+    "closest_pair": {
+      "agents": [
+        5,
+        6
+      ],
+      "step": 422,
+      "fraction": 1.0
+    },
+    "returncode": 1,
+    "navigation": "failed",
+    "physics": "not_simulated",
+    "arrived": 0,
+    "steps": 529,
+    "simulation_s": 8.816667126491666,
+    "build_ms": 22.626077,
+    "last_step_ms": 1.046498,
+    "failures": [
+      {
+        "name": "Agent 1",
+        "failure": {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            52.570953369140625,
+            -32.69804000854492,
+            0.20000004768371582
+          ],
+          "seconds": 8.816667126491666,
+          "step": 529
+        }
+      }
+    ],
+    "wall_seconds": 0.7028334110000287,
+    "passed": false
+  },
+  {
+    "case": "8-slower-quarter-turn-shuffle-19",
+    "order": "shuffle-19",
+    "transform": "quarter-turn",
+    "title": "Trou \u00b7 8 participants \u00b7 r\u00e9gion finale \u00b7 rotation 90\u00b0, translation (48, \u221224)",
+    "agents": 8,
+    "scene_sha256": "91facea55da8bef93fe3df52e0e587b9c3bb6746ec957a348823723eebfc8261",
+    "navigation_passed": false,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.12493848421068776,
+    "closest_pair": {
+      "agents": [
+        1,
+        3
+      ],
+      "step": 422,
+      "fraction": 1.0
+    },
+    "returncode": 1,
+    "navigation": "failed",
+    "physics": "not_simulated",
+    "arrived": 0,
+    "steps": 529,
+    "simulation_s": 8.816667126491666,
+    "build_ms": 20.856701,
+    "last_step_ms": 0.972534,
+    "failures": [
+      {
+        "name": "Agent 1",
+        "failure": {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            52.570953369140625,
+            -32.69804000854492,
+            0.20000004768371582
+          ],
+          "seconds": 8.816667126491666,
+          "step": 529
+        }
+      }
+    ],
+    "wall_seconds": 0.652657148000003,
+    "passed": false
+  },
+  {
+    "case": "8-faster-identity-forward",
+    "order": "forward",
+    "transform": "identity",
+    "title": "Trou \u00b7 8 participants \u00b7 r\u00e9gion finale",
+    "agents": 8,
+    "scene_sha256": "54222bd5cb0485382c825eb937a0717bc33ea9076070d581f4cbc4e954ff8660",
+    "navigation_passed": false,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.008153958549514173,
+    "closest_pair": {
+      "agents": [
+        3,
+        4
+      ],
+      "step": 184,
+      "fraction": 0.8286553523119574
+    },
+    "returncode": 1,
+    "navigation": "failed",
+    "physics": "not_simulated",
+    "arrived": 0,
+    "steps": 242,
+    "simulation_s": 4.033333543688059,
+    "build_ms": 24.229778,
+    "last_step_ms": 1.097993,
+    "failures": [
+      {
+        "name": "Agent 37",
+        "failure": {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            -6.419955730438232,
+            3.294713258743286,
+            0.20000004768371582
+          ],
+          "seconds": 4.033333543688059,
+          "step": 242
+        }
+      }
+    ],
+    "wall_seconds": 0.3391941149999411,
+    "passed": false
+  },
+  {
+    "case": "8-faster-identity-reverse",
+    "order": "reverse",
+    "transform": "identity",
+    "title": "Trou \u00b7 8 participants \u00b7 r\u00e9gion finale",
+    "agents": 8,
+    "scene_sha256": "b8519c261252d7861b952a391eb30230c9f2606e34e5069b0e917009d2aac1b4",
+    "navigation_passed": false,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.008153958549514173,
+    "closest_pair": {
+      "agents": [
+        3,
+        4
+      ],
+      "step": 184,
+      "fraction": 0.8286553523119574
+    },
+    "returncode": 1,
+    "navigation": "failed",
+    "physics": "not_simulated",
+    "arrived": 0,
+    "steps": 242,
+    "simulation_s": 4.033333543688059,
+    "build_ms": 23.945027,
+    "last_step_ms": 1.144591,
+    "failures": [
+      {
+        "name": "Agent 37",
+        "failure": {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            -6.419955730438232,
+            3.294713258743286,
+            0.20000004768371582
+          ],
+          "seconds": 4.033333543688059,
+          "step": 242
+        }
+      }
+    ],
+    "wall_seconds": 0.3393864910000275,
+    "passed": false
+  },
+  {
+    "case": "8-faster-identity-shuffle-19",
+    "order": "shuffle-19",
+    "transform": "identity",
+    "title": "Trou \u00b7 8 participants \u00b7 r\u00e9gion finale",
+    "agents": 8,
+    "scene_sha256": "a74a82c9892fe44ccab92017ef88107f44340ed7ba10847978736e97bfc49465",
+    "navigation_passed": false,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.008153958549514173,
+    "closest_pair": {
+      "agents": [
+        2,
+        5
+      ],
+      "step": 184,
+      "fraction": 0.8286553523119574
+    },
+    "returncode": 1,
+    "navigation": "failed",
+    "physics": "not_simulated",
+    "arrived": 0,
+    "steps": 242,
+    "simulation_s": 4.033333543688059,
+    "build_ms": 24.508555,
+    "last_step_ms": 1.262434,
+    "failures": [
+      {
+        "name": "Agent 37",
+        "failure": {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            -6.419955730438232,
+            3.294713258743286,
+            0.20000004768371582
+          ],
+          "seconds": 4.033333543688059,
+          "step": 242
+        }
+      }
+    ],
+    "wall_seconds": 0.3390053140000191,
+    "passed": false
+  },
+  {
+    "case": "8-faster-quarter-turn-forward",
+    "order": "forward",
+    "transform": "quarter-turn",
+    "title": "Trou \u00b7 8 participants \u00b7 r\u00e9gion finale \u00b7 rotation 90\u00b0, translation (48, \u221224)",
+    "agents": 8,
+    "scene_sha256": "81d9f4215f41c6ed0ec401e549cd45066cb56a99fa86230242f22517463a246c",
+    "navigation_passed": true,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.00037987392681537724,
+    "closest_pair": {
+      "agents": [
+        4,
+        5
+      ],
+      "step": 513,
+      "fraction": 1.0
+    },
+    "returncode": 3,
+    "navigation": "succeeded",
+    "physics": "not_simulated",
+    "arrived": 8,
+    "steps": 591,
+    "simulation_s": 9.850000513717532,
+    "build_ms": 20.442858,
+    "last_step_ms": 0.019929,
+    "failures": [],
+    "wall_seconds": 0.7546265930000118,
+    "passed": true
+  },
+  {
+    "case": "8-faster-quarter-turn-reverse",
+    "order": "reverse",
+    "transform": "quarter-turn",
+    "title": "Trou \u00b7 8 participants \u00b7 r\u00e9gion finale \u00b7 rotation 90\u00b0, translation (48, \u221224)",
+    "agents": 8,
+    "scene_sha256": "f5ef6b496b6ba75374029ec6f4a50d33c6e0a9479b432b0b1d6d35ff74478892",
+    "navigation_passed": true,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.00037987392681537724,
+    "closest_pair": {
+      "agents": [
+        2,
+        3
+      ],
+      "step": 513,
+      "fraction": 1.0
+    },
+    "returncode": 3,
+    "navigation": "succeeded",
+    "physics": "not_simulated",
+    "arrived": 8,
+    "steps": 591,
+    "simulation_s": 9.850000513717532,
+    "build_ms": 21.941079,
+    "last_step_ms": 0.035833,
+    "failures": [],
+    "wall_seconds": 0.7553164769999512,
+    "passed": true
+  },
+  {
+    "case": "8-faster-quarter-turn-shuffle-19",
+    "order": "shuffle-19",
+    "transform": "quarter-turn",
+    "title": "Trou \u00b7 8 participants \u00b7 r\u00e9gion finale \u00b7 rotation 90\u00b0, translation (48, \u221224)",
+    "agents": 8,
+    "scene_sha256": "f9bc92092df2b2a80dca56406e977bce194bad04ecaf205eb23ff981729e9c15",
+    "navigation_passed": true,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.00037987392681537724,
+    "closest_pair": {
+      "agents": [
+        0,
+        5
+      ],
+      "step": 513,
+      "fraction": 1.0
+    },
+    "returncode": 3,
+    "navigation": "succeeded",
+    "physics": "not_simulated",
+    "arrived": 8,
+    "steps": 591,
+    "simulation_s": 9.850000513717532,
+    "build_ms": 20.880267,
+    "last_step_ms": 0.020207,
+    "failures": [],
+    "wall_seconds": 0.8062976770000887,
+    "passed": true
+  },
+  {
+    "case": "16-original-identity-forward",
+    "order": "forward",
+    "transform": "identity",
+    "title": "Trou \u00b7 16 participants \u00b7 r\u00e9gion finale",
+    "agents": 16,
+    "scene_sha256": "73386e12d2533b3501c9688889e223e48e244048434f619d81939dbfe153f9aa",
+    "navigation_passed": false,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.0020997615496918254,
+    "closest_pair": {
+      "agents": [
+        6,
+        8
+      ],
+      "step": 293,
+      "fraction": 1.0
+    },
+    "returncode": 1,
+    "navigation": "failed",
+    "physics": "not_simulated",
+    "arrived": 0,
+    "steps": 300,
+    "simulation_s": 5.000000260770321,
+    "build_ms": 36.05576,
+    "last_step_ms": 2.297833,
+    "failures": [
+      {
+        "name": "Agent 47",
+        "failure": {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            -4.9427361488342285,
+            2.7713568210601807,
+            0.20000004768371582
+          ],
+          "seconds": 5.000000260770321,
+          "step": 300
+        }
+      }
+    ],
+    "wall_seconds": 0.8208333420000145,
+    "passed": false
+  },
+  {
+    "case": "16-original-identity-reverse",
+    "order": "reverse",
+    "transform": "identity",
+    "title": "Trou \u00b7 16 participants \u00b7 r\u00e9gion finale",
+    "agents": 16,
+    "scene_sha256": "5b7461a20fd982f4b969c2ef2ff9db8a65e21027b5bf9bf81c6d5dc208c7f2d5",
+    "navigation_passed": false,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.0020997615496918254,
+    "closest_pair": {
+      "agents": [
+        7,
+        9
+      ],
+      "step": 293,
+      "fraction": 1.0
+    },
+    "returncode": 1,
+    "navigation": "failed",
+    "physics": "not_simulated",
+    "arrived": 0,
+    "steps": 300,
+    "simulation_s": 5.000000260770321,
+    "build_ms": 35.878098,
+    "last_step_ms": 2.222455,
+    "failures": [
+      {
+        "name": "Agent 47",
+        "failure": {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            -4.9427361488342285,
+            2.7713568210601807,
+            0.20000004768371582
+          ],
+          "seconds": 5.000000260770321,
+          "step": 300
+        }
+      }
+    ],
+    "wall_seconds": 0.7695505709999679,
+    "passed": false
+  },
+  {
+    "case": "16-original-identity-shuffle-19",
+    "order": "shuffle-19",
+    "transform": "identity",
+    "title": "Trou \u00b7 16 participants \u00b7 r\u00e9gion finale",
+    "agents": 16,
+    "scene_sha256": "a4f913c23a4458bd9d90f33c01b3fe757812c05e8f4afcb35fa7f8f3867e937c",
+    "navigation_passed": false,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.0020997615496918254,
+    "closest_pair": {
+      "agents": [
+        9,
+        13
+      ],
+      "step": 293,
+      "fraction": 1.0
+    },
+    "returncode": 1,
+    "navigation": "failed",
+    "physics": "not_simulated",
+    "arrived": 0,
+    "steps": 300,
+    "simulation_s": 5.000000260770321,
+    "build_ms": 36.652717,
+    "last_step_ms": 2.70766,
+    "failures": [
+      {
+        "name": "Agent 47",
+        "failure": {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            -4.9427361488342285,
+            2.7713568210601807,
+            0.20000004768371582
+          ],
+          "seconds": 5.000000260770321,
+          "step": 300
+        }
+      }
+    ],
+    "wall_seconds": 0.7738534809999464,
+    "passed": false
+  },
+  {
+    "case": "16-original-quarter-turn-forward",
+    "order": "forward",
+    "transform": "quarter-turn",
+    "title": "Trou \u00b7 16 participants \u00b7 r\u00e9gion finale \u00b7 rotation 90\u00b0, translation (48, \u221224)",
+    "agents": 16,
+    "scene_sha256": "0b32e416b69b89e22310ec9ecfcd8d9ec81c02747a37ad06273477d38889a70d",
+    "navigation_passed": false,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.016864726330722668,
+    "closest_pair": {
+      "agents": [
+        6,
+        10
+      ],
+      "step": 272,
+      "fraction": 1.0
+    },
+    "returncode": 1,
+    "navigation": "failed",
+    "physics": "not_simulated",
+    "arrived": 0,
+    "steps": 293,
+    "simulation_s": 4.883333588019013,
+    "build_ms": 29.154856,
+    "last_step_ms": 3.222933,
+    "failures": [
+      {
+        "name": "Agent 51",
+        "failure": {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            52.7065544128418,
+            -28.88534927368164,
+            0.20000004768371582
+          ],
+          "seconds": 4.883333588019013,
+          "step": 293
+        }
+      }
+    ],
+    "wall_seconds": 0.7741207369999756,
+    "passed": false
+  },
+  {
+    "case": "16-original-quarter-turn-reverse",
+    "order": "reverse",
+    "transform": "quarter-turn",
+    "title": "Trou \u00b7 16 participants \u00b7 r\u00e9gion finale \u00b7 rotation 90\u00b0, translation (48, \u221224)",
+    "agents": 16,
+    "scene_sha256": "e6120b10dc61dba45f3f36a3e08d4812552e5277c891816342e7d06c728c2b8e",
+    "navigation_passed": false,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.016864726330722668,
+    "closest_pair": {
+      "agents": [
+        5,
+        9
+      ],
+      "step": 272,
+      "fraction": 1.0
+    },
+    "returncode": 1,
+    "navigation": "failed",
+    "physics": "not_simulated",
+    "arrived": 0,
+    "steps": 293,
+    "simulation_s": 4.883333588019013,
+    "build_ms": 29.507122,
+    "last_step_ms": 2.045727,
+    "failures": [
+      {
+        "name": "Agent 51",
+        "failure": {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            52.7065544128418,
+            -28.88534927368164,
+            0.20000004768371582
+          ],
+          "seconds": 4.883333588019013,
+          "step": 293
+        }
+      }
+    ],
+    "wall_seconds": 0.7723302640000611,
+    "passed": false
+  },
+  {
+    "case": "16-original-quarter-turn-shuffle-19",
+    "order": "shuffle-19",
+    "transform": "quarter-turn",
+    "title": "Trou \u00b7 16 participants \u00b7 r\u00e9gion finale \u00b7 rotation 90\u00b0, translation (48, \u221224)",
+    "agents": 16,
+    "scene_sha256": "bc29940600767d5d77ae49e948444afa11ad0f4e7937ece8d3c5eb09defa2954",
+    "navigation_passed": false,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.016864726330722668,
+    "closest_pair": {
+      "agents": [
+        0,
+        9
+      ],
+      "step": 272,
+      "fraction": 1.0
+    },
+    "returncode": 1,
+    "navigation": "failed",
+    "physics": "not_simulated",
+    "arrived": 0,
+    "steps": 293,
+    "simulation_s": 4.883333588019013,
+    "build_ms": 29.634726,
+    "last_step_ms": 2.01748,
+    "failures": [
+      {
+        "name": "Agent 51",
+        "failure": {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            52.7065544128418,
+            -28.88534927368164,
+            0.20000004768371582
+          ],
+          "seconds": 4.883333588019013,
+          "step": 293
+        }
+      }
+    ],
+    "wall_seconds": 0.723191455999995,
+    "passed": false
+  },
+  {
+    "case": "16-slower-identity-forward",
+    "order": "forward",
+    "transform": "identity",
+    "title": "Trou \u00b7 16 participants \u00b7 r\u00e9gion finale",
+    "agents": 16,
+    "scene_sha256": "9ef2471e2b928a86ae236ade3cc978c28a559e070eb1b13d10d5691c2265a388",
+    "navigation_passed": false,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.02824514881802187,
+    "closest_pair": {
+      "agents": [
+        6,
+        10
+      ],
+      "step": 382,
+      "fraction": 0.877794764843386
+    },
+    "returncode": 1,
+    "navigation": "failed",
+    "physics": "not_simulated",
+    "arrived": 0,
+    "steps": 411,
+    "simulation_s": 6.85000035725534,
+    "build_ms": 35.208266,
+    "last_step_ms": 2.342758,
+    "failures": [
+      {
+        "name": "Agent 43",
+        "failure": {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            -5.560811996459961,
+            -4.517983436584473,
+            0.20000004768371582
+          ],
+          "seconds": 6.85000035725534,
+          "step": 411
+        }
+      }
+    ],
+    "wall_seconds": 1.085447443000021,
+    "passed": false
+  },
+  {
+    "case": "16-slower-identity-reverse",
+    "order": "reverse",
+    "transform": "identity",
+    "title": "Trou \u00b7 16 participants \u00b7 r\u00e9gion finale",
+    "agents": 16,
+    "scene_sha256": "5c60dcf6f53e2b9418653415b883e715bcd04aa166798da95cb376f86c8957b3",
+    "navigation_passed": false,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.02824514881802187,
+    "closest_pair": {
+      "agents": [
+        5,
+        9
+      ],
+      "step": 382,
+      "fraction": 0.877794764843386
+    },
+    "returncode": 1,
+    "navigation": "failed",
+    "physics": "not_simulated",
+    "arrived": 0,
+    "steps": 411,
+    "simulation_s": 6.85000035725534,
+    "build_ms": 34.583689,
+    "last_step_ms": 2.339899,
+    "failures": [
+      {
+        "name": "Agent 43",
+        "failure": {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            -5.560811996459961,
+            -4.517983436584473,
+            0.20000004768371582
+          ],
+          "seconds": 6.85000035725534,
+          "step": 411
+        }
+      }
+    ],
+    "wall_seconds": 1.0856718270000556,
+    "passed": false
+  },
+  {
+    "case": "16-slower-identity-shuffle-19",
+    "order": "shuffle-19",
+    "transform": "identity",
+    "title": "Trou \u00b7 16 participants \u00b7 r\u00e9gion finale",
+    "agents": 16,
+    "scene_sha256": "42ec11feeabd1ef1cc8c4170c6bfe9b15b8db66c122fd87e246470f8ccb31947",
+    "navigation_passed": false,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.02824514881802187,
+    "closest_pair": {
+      "agents": [
+        0,
+        9
+      ],
+      "step": 382,
+      "fraction": 0.877794764843386
+    },
+    "returncode": 1,
+    "navigation": "failed",
+    "physics": "not_simulated",
+    "arrived": 0,
+    "steps": 411,
+    "simulation_s": 6.85000035725534,
+    "build_ms": 34.740972,
+    "last_step_ms": 2.399108,
+    "failures": [
+      {
+        "name": "Agent 43",
+        "failure": {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            -5.560811996459961,
+            -4.517983436584473,
+            0.20000004768371582
+          ],
+          "seconds": 6.85000035725534,
+          "step": 411
+        }
+      }
+    ],
+    "wall_seconds": 1.0842147850000856,
+    "passed": false
+  },
+  {
+    "case": "16-slower-quarter-turn-forward",
+    "order": "forward",
+    "transform": "quarter-turn",
+    "title": "Trou \u00b7 16 participants \u00b7 r\u00e9gion finale \u00b7 rotation 90\u00b0, translation (48, \u221224)",
+    "agents": 16,
+    "scene_sha256": "dff0f5c9bf6e35b1739adaae5ba1dab76b4b323d45b431783e7252bffae8fc6c",
+    "navigation_passed": false,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.0072446792630533885,
+    "closest_pair": {
+      "agents": [
+        6,
+        8
+      ],
+      "step": 391,
+      "fraction": 0.3316549094909963
+    },
+    "returncode": 1,
+    "navigation": "failed",
+    "physics": "not_simulated",
+    "arrived": 0,
+    "steps": 411,
+    "simulation_s": 6.85000035725534,
+    "build_ms": 29.970006,
+    "last_step_ms": 2.216888,
+    "failures": [
+      {
+        "name": "Agent 43",
+        "failure": {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            52.36052703857422,
+            -29.212581634521484,
+            0.20000004768371582
+          ],
+          "seconds": 6.85000035725534,
+          "step": 411
+        }
+      }
+    ],
+    "wall_seconds": 1.0876889989999654,
+    "passed": false
+  },
+  {
+    "case": "16-slower-quarter-turn-reverse",
+    "order": "reverse",
+    "transform": "quarter-turn",
+    "title": "Trou \u00b7 16 participants \u00b7 r\u00e9gion finale \u00b7 rotation 90\u00b0, translation (48, \u221224)",
+    "agents": 16,
+    "scene_sha256": "4b8fc794c83e6880ce35cedb9eadddd75f2338d1555be2111e8314536a8f7209",
+    "navigation_passed": false,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.0072446792630533885,
+    "closest_pair": {
+      "agents": [
+        7,
+        9
+      ],
+      "step": 391,
+      "fraction": 0.3316549094909963
+    },
+    "returncode": 1,
+    "navigation": "failed",
+    "physics": "not_simulated",
+    "arrived": 0,
+    "steps": 411,
+    "simulation_s": 6.85000035725534,
+    "build_ms": 30.742914,
+    "last_step_ms": 2.166927,
+    "failures": [
+      {
+        "name": "Agent 43",
+        "failure": {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            52.36052703857422,
+            -29.212581634521484,
+            0.20000004768371582
+          ],
+          "seconds": 6.85000035725534,
+          "step": 411
+        }
+      }
+    ],
+    "wall_seconds": 1.0882272320000084,
+    "passed": false
+  },
+  {
+    "case": "16-slower-quarter-turn-shuffle-19",
+    "order": "shuffle-19",
+    "transform": "quarter-turn",
+    "title": "Trou \u00b7 16 participants \u00b7 r\u00e9gion finale \u00b7 rotation 90\u00b0, translation (48, \u221224)",
+    "agents": 16,
+    "scene_sha256": "21cfc8940a38bb886b86ef0741ebfa965aca8779c19fd78c9643dabcff7140d4",
+    "navigation_passed": false,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.0072446792630533885,
+    "closest_pair": {
+      "agents": [
+        9,
+        13
+      ],
+      "step": 391,
+      "fraction": 0.3316549094909963
+    },
+    "returncode": 1,
+    "navigation": "failed",
+    "physics": "not_simulated",
+    "arrived": 0,
+    "steps": 411,
+    "simulation_s": 6.85000035725534,
+    "build_ms": 29.55847,
+    "last_step_ms": 2.18311,
+    "failures": [
+      {
+        "name": "Agent 43",
+        "failure": {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            52.36052703857422,
+            -29.212581634521484,
+            0.20000004768371582
+          ],
+          "seconds": 6.85000035725534,
+          "step": 411
+        }
+      }
+    ],
+    "wall_seconds": 1.088415985000097,
+    "passed": false
+  },
+  {
+    "case": "16-faster-identity-forward",
+    "order": "forward",
+    "transform": "identity",
+    "title": "Trou \u00b7 16 participants \u00b7 r\u00e9gion finale",
+    "agents": 16,
+    "scene_sha256": "ab02557d002a4022f496eb24498700d2461a3d743e9ab2de02a8fbc0eeb52486",
+    "navigation_passed": false,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.0008199079926610731,
+    "closest_pair": {
+      "agents": [
+        8,
+        12
+      ],
+      "step": 199,
+      "fraction": 1.0
+    },
+    "returncode": 1,
+    "navigation": "failed",
+    "physics": "not_simulated",
+    "arrived": 0,
+    "steps": 223,
+    "simulation_s": 3.7166668605059385,
+    "build_ms": 34.131856,
+    "last_step_ms": 2.907291,
+    "failures": [
+      {
+        "name": "Agent 47",
+        "failure": {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            -4.972268104553223,
+            2.9176881313323975,
+            0.20000004768371582
+          ],
+          "seconds": 3.7166668605059385,
+          "step": 223
+        }
+      }
+    ],
+    "wall_seconds": 0.6641589849999718,
+    "passed": false
+  },
+  {
+    "case": "16-faster-identity-reverse",
+    "order": "reverse",
+    "transform": "identity",
+    "title": "Trou \u00b7 16 participants \u00b7 r\u00e9gion finale",
+    "agents": 16,
+    "scene_sha256": "e6f53f2e7c8863bb668cc7f10eadd9dd9c9674e5e8f5a39e1efd8e2ceee6ce0e",
+    "navigation_passed": false,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.0008199079926610731,
+    "closest_pair": {
+      "agents": [
+        3,
+        7
+      ],
+      "step": 199,
+      "fraction": 1.0
+    },
+    "returncode": 1,
+    "navigation": "failed",
+    "physics": "not_simulated",
+    "arrived": 0,
+    "steps": 223,
+    "simulation_s": 3.7166668605059385,
+    "build_ms": 34.928326,
+    "last_step_ms": 2.653272,
+    "failures": [
+      {
+        "name": "Agent 47",
+        "failure": {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            -4.972268104553223,
+            2.9176881313323975,
+            0.20000004768371582
+          ],
+          "seconds": 3.7166668605059385,
+          "step": 223
+        }
+      }
+    ],
+    "wall_seconds": 0.6095888429999832,
+    "passed": false
+  },
+  {
+    "case": "16-faster-identity-shuffle-19",
+    "order": "shuffle-19",
+    "transform": "identity",
+    "title": "Trou \u00b7 16 participants \u00b7 r\u00e9gion finale",
+    "agents": 16,
+    "scene_sha256": "c8bdc38e575ace8b3b760b2bfdf8114fea3bc0114dfe3c046083a574c1ee4018",
+    "navigation_passed": false,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.0008199079926610731,
+    "closest_pair": {
+      "agents": [
+        13,
+        14
+      ],
+      "step": 199,
+      "fraction": 1.0
+    },
+    "returncode": 1,
+    "navigation": "failed",
+    "physics": "not_simulated",
+    "arrived": 0,
+    "steps": 223,
+    "simulation_s": 3.7166668605059385,
+    "build_ms": 34.209021,
+    "last_step_ms": 2.647219,
+    "failures": [
+      {
+        "name": "Agent 47",
+        "failure": {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            -4.972268104553223,
+            2.9176881313323975,
+            0.20000004768371582
+          ],
+          "seconds": 3.7166668605059385,
+          "step": 223
+        }
+      }
+    ],
+    "wall_seconds": 0.6097412440000198,
+    "passed": false
+  },
+  {
+    "case": "16-faster-quarter-turn-forward",
+    "order": "forward",
+    "transform": "quarter-turn",
+    "title": "Trou \u00b7 16 participants \u00b7 r\u00e9gion finale \u00b7 rotation 90\u00b0, translation (48, \u221224)",
+    "agents": 16,
+    "scene_sha256": "16596cedce7bac025de04ca0d816d2bd7cffb2da4ab8854c0c638835936ac1f8",
+    "navigation_passed": false,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.008557373368306309,
+    "closest_pair": {
+      "agents": [
+        8,
+        10
+      ],
+      "step": 158,
+      "fraction": 0.3832553892546437
+    },
+    "returncode": 1,
+    "navigation": "failed",
+    "physics": "not_simulated",
+    "arrived": 0,
+    "steps": 212,
+    "simulation_s": 3.5333335176110268,
+    "build_ms": 30.125103,
+    "last_step_ms": 3.360883,
+    "failures": [
+      {
+        "name": "Agent 43",
+        "failure": {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            50.80603790283203,
+            -31.324954986572266,
+            0.20000004768371582
+          ],
+          "seconds": 3.5333335176110268,
+          "step": 212
+        }
+      }
+    ],
+    "wall_seconds": 0.61209449699993,
+    "passed": false
+  },
+  {
+    "case": "16-faster-quarter-turn-reverse",
+    "order": "reverse",
+    "transform": "quarter-turn",
+    "title": "Trou \u00b7 16 participants \u00b7 r\u00e9gion finale \u00b7 rotation 90\u00b0, translation (48, \u221224)",
+    "agents": 16,
+    "scene_sha256": "086dadc4a4bfe9e06d1905070b9185bfa3c138bc38c9c70937b858576361709c",
+    "navigation_passed": false,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.008557373368306309,
+    "closest_pair": {
+      "agents": [
+        5,
+        7
+      ],
+      "step": 158,
+      "fraction": 0.3832553892546437
+    },
+    "returncode": 1,
+    "navigation": "failed",
+    "physics": "not_simulated",
+    "arrived": 0,
+    "steps": 212,
+    "simulation_s": 3.5333335176110268,
+    "build_ms": 28.42455,
+    "last_step_ms": 3.379078,
+    "failures": [
+      {
+        "name": "Agent 43",
+        "failure": {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            50.80603790283203,
+            -31.324954986572266,
+            0.20000004768371582
+          ],
+          "seconds": 3.5333335176110268,
+          "step": 212
+        }
+      }
+    ],
+    "wall_seconds": 0.6126093079999464,
+    "passed": false
+  },
+  {
+    "case": "16-faster-quarter-turn-shuffle-19",
+    "order": "shuffle-19",
+    "transform": "quarter-turn",
+    "title": "Trou \u00b7 16 participants \u00b7 r\u00e9gion finale \u00b7 rotation 90\u00b0, translation (48, \u221224)",
+    "agents": 16,
+    "scene_sha256": "8d69390d0b7813908457191ea9725457b6ee281e81cdf0a06d988fbadd922644",
+    "navigation_passed": false,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.008557373368306309,
+    "closest_pair": {
+      "agents": [
+        0,
+        13
+      ],
+      "step": 158,
+      "fraction": 0.3832553892546437
+    },
+    "returncode": 1,
+    "navigation": "failed",
+    "physics": "not_simulated",
+    "arrived": 0,
+    "steps": 212,
+    "simulation_s": 3.5333335176110268,
+    "build_ms": 29.775584,
+    "last_step_ms": 3.397267,
+    "failures": [
+      {
+        "name": "Agent 43",
+        "failure": {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            50.80603790283203,
+            -31.324954986572266,
+            0.20000004768371582
+          ],
+          "seconds": 3.5333335176110268,
+          "step": 212
+        }
+      }
+    ],
+    "wall_seconds": 0.611310924999998,
+    "passed": false
+  }
+]

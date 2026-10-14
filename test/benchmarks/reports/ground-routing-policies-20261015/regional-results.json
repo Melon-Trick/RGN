@@ -1,0 +1,372 @@
+[
+  {
+    "case": "16-counterflow64-cbs_bounded",
+    "arrived": 0,
+    "steps": 0,
+    "catalog": {
+      "admitted_nodes": 0,
+      "arrival_seconds": 0.0,
+      "conflicts": 95,
+      "expansions": 239046,
+      "fine_queries": 64,
+      "preparation_bytes": 2774912,
+      "prepared_routes": 64,
+      "search_bytes": 8385760,
+      "selected_routes": [],
+      "status": 2
+    },
+    "failures": [
+      {
+        "code": "reservation_catalog_failed",
+        "explanation": "Catalogue : aucune admission du groupe",
+        "penetration_m": 0.0,
+        "position": [
+          -22.0,
+          -4.375,
+          0.20000004768371582
+        ],
+        "seconds": 0.0,
+        "step": 0
+      }
+    ],
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.7999995946884155,
+    "closest_pair": {
+      "agents": [
+        3,
+        7
+      ],
+      "step": 0,
+      "fraction": 0.0
+    }
+  },
+  {
+    "case": "16-doorway64-cbs_bounded",
+    "arrived": 0,
+    "steps": 0,
+    "catalog": {
+      "admitted_nodes": 4,
+      "arrival_seconds": 0.0,
+      "conflicts": 219,
+      "expansions": 179109,
+      "fine_queries": 64,
+      "preparation_bytes": 1453904,
+      "prepared_routes": 32,
+      "search_bytes": 3814488,
+      "selected_routes": [],
+      "status": 2
+    },
+    "failures": [
+      {
+        "code": "reservation_catalog_failed",
+        "explanation": "Catalogue : aucune admission du groupe",
+        "penetration_m": 0.0,
+        "position": [
+          -22.0,
+          -4.375,
+          0.20000004768371582
+        ],
+        "seconds": 0.0,
+        "step": 0
+      }
+    ],
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.7999995946884155,
+    "closest_pair": {
+      "agents": [
+        0,
+        2
+      ],
+      "step": 0,
+      "fraction": 0.0
+    }
+  },
+  {
+    "case": "16-island64-cbs_bounded",
+    "arrived": 0,
+    "steps": 0,
+    "catalog": {
+      "admitted_nodes": 0,
+      "arrival_seconds": 0.0,
+      "conflicts": 0,
+      "expansions": 0,
+      "fine_queries": 7,
+      "preparation_bytes": 0,
+      "prepared_routes": 4,
+      "search_bytes": 0,
+      "selected_routes": [],
+      "status": 4
+    },
+    "failures": [
+      {
+        "code": "reservation_catalog_failed",
+        "explanation": "Catalogue : prevision refusee",
+        "penetration_m": 0.0,
+        "position": [
+          -22.0,
+          0.625,
+          0.20000004768371582
+        ],
+        "seconds": 0.0,
+        "step": 0
+      }
+    ],
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.7999995946884155,
+    "closest_pair": {
+      "agents": [
+        0,
+        2
+      ],
+      "step": 0,
+      "fraction": 0.0
+    }
+  },
+  {
+    "case": "4-counterflow64-cbs_bounded",
+    "arrived": 4,
+    "steps": 831,
+    "catalog": {
+      "admitted_nodes": 3,
+      "arrival_seconds": 48.56666919961572,
+      "conflicts": 10,
+      "expansions": 55568,
+      "fine_queries": 16,
+      "preparation_bytes": 693344,
+      "prepared_routes": 16,
+      "search_bytes": 2185592,
+      "selected_routes": [
+        0,
+        0,
+        2,
+        0
+      ],
+      "status": 0
+    },
+    "failures": [],
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.1446281964763928,
+    "closest_pair": {
+      "agents": [
+        1,
+        3
+      ],
+      "step": 698,
+      "fraction": 1.0
+    }
+  },
+  {
+    "case": "4-doorway64-cbs_bounded",
+    "arrived": 0,
+    "steps": 0,
+    "catalog": {
+      "admitted_nodes": 3,
+      "arrival_seconds": 0.0,
+      "conflicts": 32,
+      "expansions": 33927,
+      "fine_queries": 16,
+      "preparation_bytes": 363912,
+      "prepared_routes": 8,
+      "search_bytes": 1042772,
+      "selected_routes": [],
+      "status": 2
+    },
+    "failures": [
+      {
+        "code": "reservation_catalog_failed",
+        "explanation": "Catalogue : aucune admission du groupe",
+        "penetration_m": 0.0,
+        "position": [
+          -22.0,
+          -4.375,
+          0.20000004768371582
+        ],
+        "seconds": 0.0,
+        "step": 0
+      }
+    ],
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 5.030497859000475,
+    "closest_pair": {
+      "agents": [
+        1,
+        2
+      ],
+      "step": 0,
+      "fraction": 0.0
+    }
+  },
+  {
+    "case": "4-island64-cbs_bounded",
+    "arrived": 0,
+    "steps": 0,
+    "catalog": {
+      "admitted_nodes": 0,
+      "arrival_seconds": 0.0,
+      "conflicts": 0,
+      "expansions": 0,
+      "fine_queries": 7,
+      "preparation_bytes": 0,
+      "prepared_routes": 4,
+      "search_bytes": 0,
+      "selected_routes": [],
+      "status": 4
+    },
+    "failures": [
+      {
+        "code": "reservation_catalog_failed",
+        "explanation": "Catalogue : prevision refusee",
+        "penetration_m": 0.0,
+        "position": [
+          -19.200000762939453,
+          1.875,
+          0.20000004768371582
+        ],
+        "seconds": 0.0,
+        "step": 0
+      }
+    ],
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 5.030497859000475,
+    "closest_pair": {
+      "agents": [
+        1,
+        2
+      ],
+      "step": 0,
+      "fraction": 0.0
+    }
+  },
+  {
+    "case": "8-counterflow64-cbs_bounded",
+    "arrived": 0,
+    "steps": 0,
+    "catalog": {
+      "admitted_nodes": 343,
+      "arrival_seconds": 0.0,
+      "conflicts": 359,
+      "expansions": 328692,
+      "fine_queries": 32,
+      "preparation_bytes": 1387200,
+      "prepared_routes": 32,
+      "search_bytes": 4351856,
+      "selected_routes": [],
+      "status": 2
+    },
+    "failures": [
+      {
+        "code": "reservation_catalog_failed",
+        "explanation": "Catalogue : aucune admission du groupe",
+        "penetration_m": 0.0,
+        "position": [
+          -22.0,
+          -4.375,
+          0.20000004768371582
+        ],
+        "seconds": 0.0,
+        "step": 0
+      }
+    ],
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 1.2768321295178695,
+    "closest_pair": {
+      "agents": [
+        0,
+        2
+      ],
+      "step": 0,
+      "fraction": 0.0
+    }
+  },
+  {
+    "case": "8-doorway64-cbs_bounded",
+    "arrived": 0,
+    "steps": 0,
+    "catalog": {
+      "admitted_nodes": 3,
+      "arrival_seconds": 0.0,
+      "conflicts": 86,
+      "expansions": 90629,
+      "fine_queries": 32,
+      "preparation_bytes": 727080,
+      "prepared_routes": 16,
+      "search_bytes": 1964072,
+      "selected_routes": [],
+      "status": 2
+    },
+    "failures": [
+      {
+        "code": "reservation_catalog_failed",
+        "explanation": "Catalogue : aucune admission du groupe",
+        "penetration_m": 0.0,
+        "position": [
+          -22.0,
+          -4.375,
+          0.20000004768371582
+        ],
+        "seconds": 0.0,
+        "step": 0
+      }
+    ],
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 1.2768321295178695,
+    "closest_pair": {
+      "agents": [
+        0,
+        1
+      ],
+      "step": 0,
+      "fraction": 0.0
+    }
+  },
+  {
+    "case": "8-island64-cbs_bounded",
+    "arrived": 0,
+    "steps": 0,
+    "catalog": {
+      "admitted_nodes": 0,
+      "arrival_seconds": 0.0,
+      "conflicts": 0,
+      "expansions": 0,
+      "fine_queries": 6,
+      "preparation_bytes": 0,
+      "prepared_routes": 4,
+      "search_bytes": 0,
+      "selected_routes": [],
+      "status": 4
+    },
+    "failures": [
+      {
+        "code": "reservation_catalog_failed",
+        "explanation": "Catalogue : prevision refusee",
+        "penetration_m": 0.0,
+        "position": [
+          -20.600000381469727,
+          -3.125,
+          0.20000004768371582
+        ],
+        "seconds": 0.0,
+        "step": 0
+      }
+    ],
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 1.2768321295178695,
+    "closest_pair": {
+      "agents": [
+        0,
+        1
+      ],
+      "step": 0,
+      "fraction": 0.0
+    }
+  }
+]

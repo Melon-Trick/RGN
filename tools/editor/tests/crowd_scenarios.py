@@ -6,6 +6,26 @@ import math
 from pathlib import Path
 
 
+def configure(scene, count=None, traffic=False):
+    """Vary population and explicit traffic consumers without changing their budgets."""
+    result = copy.deepcopy(scene)
+    if count is not None:
+        actors = result["actors"]
+        if count < 1 or count > len(actors):
+            raise ValueError("population must fit the authored scene")
+        indices = ([0] if count == 1 else
+                   [round(i * (len(actors) - 1) / (count - 1)) for i in range(count)])
+        result["actors"] = [actors[i] for i in indices]
+        result["name"] += f" · {count} participants"
+    if traffic:
+        result["traffic"]["enabled"] = True
+        for value in result["actors"]:
+            value["traffic_routing"] = copy.deepcopy(result["traffic"]["group_routing"])
+            value["traffic_routing"]["enabled"] = True
+        result["name"] += " · congestion active"
+    return result
+
+
 def base():
     fixture = Path(__file__).with_name("fixtures") / "crowd128-stopping.json.gz"
     scene = json.loads(gzip.decompress(fixture.read_bytes()))

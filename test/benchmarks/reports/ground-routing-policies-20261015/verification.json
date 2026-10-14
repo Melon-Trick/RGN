@@ -1,0 +1,21 @@
+{
+  "archive_members_read_back": 530,
+  "all_member_sha256_matched": true,
+  "native_diff_empty": true,
+  "targeted_test_union": [
+    "rgn.editor-crowd-arrival-region",
+    "rgn.editor-crowd-audit",
+    "rgn.editor-crowd-diverse",
+    "rgn.editor-crowd-diverse-reverse",
+    "rgn.editor-crowd-diverse-shuffle-19",
+    "rgn.editor-crowd-ground-congestion",
+    "rgn.editor-crowd-ground-local",
+    "rgn.editor-crowd-route-rejoin",
+    "rgn.editor-crowd-stopping",
+    "rgn.editor-crowd-stopping-reverse",
+    "rgn.editor-crowd-stopping-shuffle-19",
+    "rgn.editor-crowd-stopping-shuffle-37"
+  ],
+  "local_links_checked": 487,
+  "terminal_packing_recomputed": true
+}

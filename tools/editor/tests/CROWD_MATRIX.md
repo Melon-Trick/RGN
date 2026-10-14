@@ -25,6 +25,11 @@ python tools/editor/tests/crowd_matrix.py build/Windows/native-dev/tools/editor/
 Adapter le chemin de l'exécutable sur Linux/macOS. `--case ellipse128` cible
 une scène ; `--order reverse` ou `--order shuffle-19` modifie seulement l'ordre
 des acteurs. Aucun timeout de blocage ni budget de calcul n'est augmenté.
+`--agents 4 --agents 8` échantillonne deux populations de la disposition originale,
+sans changer corps, buts, dynamiques ou budgets. `--traffic` active explicitement
+la collecte et le routage de chaque acteur ; le verdict vérifie leur exercice
+quand la simulation atteint l'intervalle de contrôle configuré. Les nombres
+d'acteurs supérieurs à la population originale sont refusés.
 Chaque simulation utilise 1 800 pas maximum et une échéance de processus de
 120 secondes. Un échec n'interrompt pas les autres cas ; le programme termine
 avec le code **1** si l'un d'eux échoue. Ne pas interpréter le simple fait que
@@ -79,7 +84,8 @@ groupe de quatre autour du trou : deux dynamiques, rotation/translation et trois
 ordres ; il protège l'arrivée discrète dans le rayon final après consommation du
 préfixe. Le contrat `editor-crowd-route-rejoin` protège dix-huit variantes à
 huit agents, trois dynamiques, deux transformations et trois ordres ; le scope
-compte dix CTests. **Ce n’est pas la campagne complète** : passage, trou et flux opposés
+compte douze CTests avec les petits groupes Ground : passage, trou et flux opposés
+à quatre et huit agents, avec et sans congestion active. **Ce n’est pas la campagne complète** : passage, trou et flux opposés
 reproduisent encore des échecs PLAN-001. Ils restent dans le catalogue par défaut
 de `crowd_matrix.py`, sans xfail ni verdict transformé en réussite. L’ellipse
 est désormais protégée : une seule disposition et un seul ordre ne suffisent pas.

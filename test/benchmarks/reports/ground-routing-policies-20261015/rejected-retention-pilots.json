@@ -1,0 +1,431 @@
+[
+  {
+    "case": "doorway64",
+    "exit": 1,
+    "arrived": 0,
+    "steps": 396,
+    "failures": [
+      {
+        "name": "Agent 38",
+        "failure": {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            -3.4794788360595703,
+            1.308133602142334,
+            0.20000004768371582
+          ],
+          "seconds": 6.600000344216824,
+          "step": 396
+        }
+      }
+    ],
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 3.773076725077651e-05,
+    "closest_pair": {
+      "agents": [
+        19,
+        27
+      ],
+      "step": 383,
+      "fraction": 1.0
+    },
+    "passed": false
+  },
+  {
+    "case": "island64",
+    "exit": 1,
+    "arrived": 0,
+    "steps": 229,
+    "failures": [
+      {
+        "name": "Agent 59",
+        "failure": {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            -6.743785381317139,
+            -1.7990790605545044,
+            0.20000004768371582
+          ],
+          "seconds": 3.816666865721345,
+          "step": 229
+        }
+      }
+    ],
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.0005353536296778261,
+    "closest_pair": {
+      "agents": [
+        35,
+        44
+      ],
+      "step": 210,
+      "fraction": 1.0
+    },
+    "passed": false
+  },
+  {
+    "case": "counterflow64",
+    "exit": 1,
+    "arrived": 0,
+    "steps": 449,
+    "failures": [
+      {
+        "name": "Agent 52",
+        "failure": {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            0.2611026465892792,
+            -1.4882831573486328,
+            0.20000004768371582
+          ],
+          "seconds": 7.48333372361958,
+          "step": 449
+        }
+      },
+      {
+        "name": "Agent 55",
+        "failure": {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            -0.2573414146900177,
+            -0.5397375822067261,
+            0.20000004768371582
+          ],
+          "seconds": 7.48333372361958,
+          "step": 449
+        }
+      },
+      {
+        "name": "Agent 56",
+        "failure": {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            0.2627641558647156,
+            -0.2309073656797409,
+            0.20000004768371582
+          ],
+          "seconds": 7.48333372361958,
+          "step": 449
+        }
+      },
+      {
+        "name": "Agent 58",
+        "failure": {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            0.2757575809955597,
+            0.46026185154914856,
+            0.20000004768371582
+          ],
+          "seconds": 7.48333372361958,
+          "step": 449
+        }
+      },
+      {
+        "name": "Agent 61",
+        "failure": {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            -0.27585065364837646,
+            1.3945951461791992,
+            0.20000004768371582
+          ],
+          "seconds": 7.48333372361958,
+          "step": 449
+        }
+      }
+    ],
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 9.932605237183978e-06,
+    "closest_pair": {
+      "agents": [
+        39,
+        55
+      ],
+      "step": 439,
+      "fraction": 1.0
+    },
+    "passed": false
+  },
+  {
+    "case": "ring64",
+    "exit": 3,
+    "arrived": 64,
+    "steps": 254,
+    "failures": [],
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.0044019931968340975,
+    "closest_pair": {
+      "agents": [
+        4,
+        5
+      ],
+      "step": 213,
+      "fraction": 0.7747603399489406
+    },
+    "passed": true
+  },
+  {
+    "case": "ellipse128",
+    "exit": 1,
+    "arrived": 0,
+    "steps": 286,
+    "failures": [
+      {
+        "name": "Agent 64",
+        "failure": {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            -18.001110076904297,
+            1.0784870386123657,
+            0.20000004768371582
+          ],
+          "seconds": 4.766666915267706,
+          "step": 286
+        }
+      }
+    ],
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.00011488600437514762,
+    "closest_pair": {
+      "agents": [
+        81,
+        82
+      ],
+      "step": 212,
+      "fraction": 0.00389855774166477
+    },
+    "passed": false
+  },
+  {
+    "case": "two-goals128",
+    "exit": 1,
+    "arrived": 15,
+    "steps": 212,
+    "failures": [
+      {
+        "name": "Agent 27",
+        "failure": {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            -17.993343353271484,
+            3.752854347229004,
+            0.20000004768371582
+          ],
+          "seconds": 3.5333335176110268,
+          "step": 212
+        }
+      }
+    ],
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 9.268147019869666e-05,
+    "closest_pair": {
+      "agents": [
+        89,
+        91
+      ],
+      "step": 205,
+      "fraction": 1.0
+    },
+    "passed": false
+  },
+  {
+    "case": "island64-4",
+    "exit": 1,
+    "arrived": 0,
+    "steps": 602,
+    "failures": [
+      {
+        "name": "Agent 1",
+        "failure": {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            3.2970664501190186,
+            -4.143014430999756,
+            0.20000004768371582
+          ],
+          "seconds": 10.033333856612444,
+          "step": 602
+        }
+      }
+    ],
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.170195836251534,
+    "closest_pair": {
+      "agents": [
+        0,
+        2
+      ],
+      "step": 525,
+      "fraction": 0.14274422973976203
+    },
+    "passed": false
+  },
+  {
+    "case": "island64-8",
+    "exit": 1,
+    "arrived": 0,
+    "steps": 362,
+    "failures": [
+      {
+        "name": "Agent 46",
+        "failure": {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            -4.609020709991455,
+            3.9877567291259766,
+            0.19999969005584717
+          ],
+          "seconds": 6.033333647996187,
+          "step": 362
+        }
+      }
+    ],
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.0068381367564134266,
+    "closest_pair": {
+      "agents": [
+        5,
+        6
+      ],
+      "step": 288,
+      "fraction": 1.0
+    },
+    "passed": false
+  },
+  {
+    "case": "island64-16",
+    "exit": 1,
+    "arrived": 0,
+    "steps": 300,
+    "failures": [
+      {
+        "name": "Agent 47",
+        "failure": {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            -4.9427361488342285,
+            2.7713568210601807,
+            0.20000004768371582
+          ],
+          "seconds": 5.000000260770321,
+          "step": 300
+        }
+      }
+    ],
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.0020997615496918254,
+    "closest_pair": {
+      "agents": [
+        6,
+        8
+      ],
+      "step": 293,
+      "fraction": 1.0
+    },
+    "passed": false
+  },
+  {
+    "case": "counterflow64-16",
+    "exit": 1,
+    "arrived": 0,
+    "steps": 462,
+    "failures": [
+      {
+        "name": "Agent 64",
+        "failure": {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            -0.3746330142021179,
+            1.8401126861572266,
+            0.20000004768371582
+          ],
+          "seconds": 7.700000401586294,
+          "step": 462
+        }
+      }
+    ],
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 1.5602354480170888e-05,
+    "closest_pair": {
+      "agents": [
+        2,
+        6
+      ],
+      "step": 449,
+      "fraction": 0.3379666673160269
+    },
+    "passed": false
+  },
+  {
+    "case": "counterflow64-32",
+    "exit": 1,
+    "arrived": 0,
+    "steps": 469,
+    "failures": [
+      {
+        "name": "Agent 56",
+        "failure": {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            -0.8023924827575684,
+            -0.3747263550758362,
+            0.20000004768371582
+          ],
+          "seconds": 7.816667074337602,
+          "step": 469
+        }
+      }
+    ],
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 1.4772581539257423e-05,
+    "closest_pair": {
+      "agents": [
+        10,
+        26
+      ],
+      "step": 436,
+      "fraction": 1.0
+    },
+    "passed": false
+  }
+]

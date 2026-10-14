@@ -5,14 +5,11 @@ from pathlib import Path
 import tempfile
 
 from crowd_matrix import run
-from crowd_scenarios import generate
+from crowd_scenarios import configure, generate
 
 
 def fixture(slower, count=4):
-    scene = generate("island64")
-    actors = scene["actors"]
-    scene["actors"] = [actors[round(index * (len(actors) - 1) / (count - 1))]
-                       for index in range(count)]
+    scene = configure(generate("island64"), count)
     scene["name"] = f"Trou · {count} participants · région finale"
     if slower:
         for actor in scene["actors"]:

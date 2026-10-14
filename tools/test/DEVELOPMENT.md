@@ -251,7 +251,10 @@ dynamiques, deux transformations et trois ordres, via le runner commun.
 Le contrat `editor-crowd-route-rejoin` ajoute dix-huit variantes à huit agents :
 trois dynamiques, deux transformations et trois ordres. Le groupe à seize et les
 capsules plus hautes restent dans la campagne diagnostique avec leurs refus ;
-ce scope compte dix contrats CTest et conserve les garde-fous historiques.
+Deux contrats `editor-crowd-ground-local` et `editor-crowd-ground-congestion`
+rejouent passage, trou et flux opposés à quatre et huit agents, avec les mêmes
+budgets. Le second exige la collecte et le routage effectif des acteurs.
+Ce scope compte douze contrats CTest et conserve les garde-fous historiques.
 La campagne diagnostique complète contient aussi trois cas PLAN-001 en échec ;
 elle conserve son verdict négatif. Voir [scènes et rejeu](../editor/tests/CROWD_MATRIX.md).
 

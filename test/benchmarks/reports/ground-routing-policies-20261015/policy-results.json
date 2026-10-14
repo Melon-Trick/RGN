@@ -1,0 +1,3072 @@
+[
+  {
+    "case": "4-doorway64-local",
+    "order": "forward",
+    "transform": "identity",
+    "title": "Passage de 6 m \u00b7 64",
+    "agents": 4,
+    "scene_sha256": "75665572a6099e91d61389380fa3092169bd2d342bd433298342db121e28dce2",
+    "navigation_passed": true,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.0002059573859651831,
+    "closest_pair": {
+      "agents": [
+        2,
+        3
+      ],
+      "step": 682,
+      "fraction": 1.0
+    },
+    "returncode": 3,
+    "navigation": "succeeded",
+    "physics": "not_simulated",
+    "arrived": 4,
+    "steps": 733,
+    "simulation_s": 12.216667303815484,
+    "build_ms": 12.981301,
+    "last_step_ms": 0.019891,
+    "failures": [],
+    "wall_seconds": 0.3900950600000215,
+    "passed": true,
+    "catalog": {
+      "admitted_nodes": 0,
+      "arrival_seconds": 0.0,
+      "conflicts": 0,
+      "expansions": 0,
+      "fine_queries": 0,
+      "preparation_bytes": 0,
+      "prepared_routes": 0,
+      "search_bytes": 0,
+      "selected_routes": [],
+      "status": 3
+    },
+    "reservation_refusals": [],
+    "configured_reservations": {
+      "algorithm": "priority",
+      "automatic_recovery": true,
+      "brake_on_conflict": true,
+      "cbs": {
+        "maximum_bytes": 67108864,
+        "maximum_expansions": 1000000,
+        "maximum_nodes": 4096
+      },
+      "delay_departure": false,
+      "enabled": false,
+      "goal_hold_seconds": 1.0,
+      "maximum_agents": 64,
+      "maximum_delay_steps": 100,
+      "maximum_points": 65536,
+      "maximum_priority_orders": 1,
+      "maximum_steps": 16384,
+      "recovery_braking": false,
+      "route_catalog": {
+        "algorithm": "spatial_exclusion",
+        "enabled": false,
+        "exclusion_radius": 1.0,
+        "maximum_bytes": 67108864,
+        "maximum_routes": 4
+      },
+      "tracking_margin": 0.05000000074505806
+    }
+  },
+  {
+    "case": "4-doorway64-congestion",
+    "order": "forward",
+    "transform": "identity",
+    "title": "Passage de 6 m \u00b7 64",
+    "agents": 4,
+    "scene_sha256": "4e385db0a784ef117bacf3a034c25ce4fb6f25a1de73f8abd3496c4b6ac6016d",
+    "navigation_passed": true,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.0002059573859651831,
+    "closest_pair": {
+      "agents": [
+        2,
+        3
+      ],
+      "step": 682,
+      "fraction": 1.0
+    },
+    "returncode": 3,
+    "navigation": "succeeded",
+    "physics": "not_simulated",
+    "arrived": 4,
+    "steps": 733,
+    "simulation_s": 12.216667303815484,
+    "build_ms": 13.074943,
+    "last_step_ms": 0.016999,
+    "failures": [],
+    "wall_seconds": 0.3907723319999832,
+    "passed": true,
+    "catalog": {
+      "admitted_nodes": 0,
+      "arrival_seconds": 0.0,
+      "conflicts": 0,
+      "expansions": 0,
+      "fine_queries": 0,
+      "preparation_bytes": 0,
+      "prepared_routes": 0,
+      "search_bytes": 0,
+      "selected_routes": [],
+      "status": 3
+    },
+    "reservation_refusals": [],
+    "configured_reservations": {
+      "algorithm": "priority",
+      "automatic_recovery": true,
+      "brake_on_conflict": true,
+      "cbs": {
+        "maximum_bytes": 67108864,
+        "maximum_expansions": 1000000,
+        "maximum_nodes": 4096
+      },
+      "delay_departure": false,
+      "enabled": false,
+      "goal_hold_seconds": 1.0,
+      "maximum_agents": 64,
+      "maximum_delay_steps": 100,
+      "maximum_points": 65536,
+      "maximum_priority_orders": 1,
+      "maximum_steps": 16384,
+      "recovery_braking": false,
+      "route_catalog": {
+        "algorithm": "spatial_exclusion",
+        "enabled": false,
+        "exclusion_radius": 1.0,
+        "maximum_bytes": 67108864,
+        "maximum_routes": 4
+      },
+      "tracking_margin": 0.05000000074505806
+    }
+  },
+  {
+    "case": "4-doorway64-priority",
+    "order": "forward",
+    "transform": "identity",
+    "title": "Passage de 6 m \u00b7 64",
+    "agents": 4,
+    "scene_sha256": "4c966071cd2c458ed3d08caa570fac3a2d00b28c9f5ba79eb3ae0088b2f90632",
+    "navigation_passed": false,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 5.030497859000475,
+    "closest_pair": {
+      "agents": [
+        1,
+        2
+      ],
+      "step": 0,
+      "fraction": 0.0
+    },
+    "returncode": 1,
+    "navigation": "failed",
+    "physics": "not_simulated",
+    "arrived": 0,
+    "steps": 0,
+    "simulation_s": 0.0,
+    "build_ms": 30.812559,
+    "last_step_ms": 0.0,
+    "failures": [
+      {
+        "name": "Agent 1",
+        "failure": {
+          "code": "reservation_catalog_failed",
+          "explanation": "Catalogue : aucune admission du groupe",
+          "penetration_m": 0.0,
+          "position": [
+            -22.0,
+            -4.375,
+            0.20000004768371582
+          ],
+          "seconds": 0.0,
+          "step": 0
+        }
+      }
+    ],
+    "wall_seconds": 0.07976335099999687,
+    "passed": false,
+    "catalog": {
+      "admitted_nodes": 0,
+      "arrival_seconds": 0.0,
+      "conflicts": 4,
+      "expansions": 11357,
+      "fine_queries": 16,
+      "preparation_bytes": 204424,
+      "prepared_routes": 4,
+      "search_bytes": 1005968,
+      "selected_routes": [],
+      "status": 2
+    },
+    "reservation_refusals": [
+      {
+        "index": 0,
+        "status": 2,
+        "other_agent": 2,
+        "conflict_seconds": 12.061203125005227
+      }
+    ],
+    "configured_reservations": {
+      "algorithm": "priority",
+      "automatic_recovery": true,
+      "brake_on_conflict": true,
+      "cbs": {
+        "maximum_bytes": 67108864,
+        "maximum_expansions": 1000000,
+        "maximum_nodes": 4096
+      },
+      "delay_departure": true,
+      "enabled": true,
+      "goal_hold_seconds": 1.0,
+      "maximum_agents": 64,
+      "maximum_delay_steps": 100,
+      "maximum_points": 65536,
+      "maximum_priority_orders": 1,
+      "maximum_steps": 16384,
+      "recovery_braking": false,
+      "route_catalog": {
+        "algorithm": "spatial_exclusion",
+        "enabled": true,
+        "exclusion_radius": 1.0,
+        "maximum_bytes": 67108864,
+        "maximum_routes": 4
+      },
+      "tracking_margin": 0.05000000074505806
+    }
+  },
+  {
+    "case": "4-doorway64-cbs_bounded",
+    "order": "forward",
+    "transform": "identity",
+    "title": "Passage de 6 m \u00b7 64",
+    "agents": 4,
+    "scene_sha256": "287348f565455a3e747b70eacf10b0a512771457fbc91746e365f64bacfec75f",
+    "navigation_passed": false,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 5.030497859000475,
+    "closest_pair": {
+      "agents": [
+        1,
+        2
+      ],
+      "step": 0,
+      "fraction": 0.0
+    },
+    "returncode": 1,
+    "navigation": "failed",
+    "physics": "not_simulated",
+    "arrived": 0,
+    "steps": 0,
+    "simulation_s": 0.0,
+    "build_ms": 31.146146,
+    "last_step_ms": 0.0,
+    "failures": [
+      {
+        "name": "Agent 1",
+        "failure": {
+          "code": "reservation_catalog_failed",
+          "explanation": "Catalogue : aucune admission du groupe",
+          "penetration_m": 0.0,
+          "position": [
+            -22.0,
+            -4.375,
+            0.20000004768371582
+          ],
+          "seconds": 0.0,
+          "step": 0
+        }
+      }
+    ],
+    "wall_seconds": 0.07957759499993244,
+    "passed": false,
+    "catalog": {
+      "admitted_nodes": 0,
+      "arrival_seconds": 0.0,
+      "conflicts": 4,
+      "expansions": 11357,
+      "fine_queries": 16,
+      "preparation_bytes": 204424,
+      "prepared_routes": 4,
+      "search_bytes": 533392,
+      "selected_routes": [],
+      "status": 2
+    },
+    "reservation_refusals": [
+      {
+        "index": 0,
+        "status": 2,
+        "other_agent": 2,
+        "conflict_seconds": 12.061203125005227
+      }
+    ],
+    "configured_reservations": {
+      "algorithm": "cbs",
+      "automatic_recovery": true,
+      "brake_on_conflict": true,
+      "cbs": {
+        "maximum_bytes": 67108864,
+        "maximum_expansions": 0,
+        "maximum_nodes": 0,
+        "search_algorithm": "bounded_arrival",
+        "maximum_objective_factor": 1.25,
+        "budget_mode": "time_and_memory",
+        "maximum_seconds": 1.0
+      },
+      "delay_departure": true,
+      "enabled": true,
+      "goal_hold_seconds": 1.0,
+      "maximum_agents": 64,
+      "maximum_delay_steps": 100,
+      "maximum_points": 65536,
+      "maximum_priority_orders": 1,
+      "maximum_steps": 16384,
+      "recovery_braking": false,
+      "route_catalog": {
+        "algorithm": "spatial_exclusion",
+        "enabled": true,
+        "exclusion_radius": 1.0,
+        "maximum_bytes": 67108864,
+        "maximum_routes": 4
+      },
+      "tracking_margin": 0.05000000074505806
+    }
+  },
+  {
+    "case": "4-island64-local",
+    "order": "forward",
+    "transform": "identity",
+    "title": "Contournement du vide \u00b7 64",
+    "agents": 4,
+    "scene_sha256": "a0fe221c1d3af158bf73b6c0cab067f93a0cccb144f9e438699dfd2c61fc8be6",
+    "navigation_passed": true,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.0006420160558996413,
+    "closest_pair": {
+      "agents": [
+        0,
+        2
+      ],
+      "step": 541,
+      "fraction": 0.5015945303623213
+    },
+    "returncode": 3,
+    "navigation": "succeeded",
+    "physics": "not_simulated",
+    "arrived": 4,
+    "steps": 886,
+    "simulation_s": 14.766667436808348,
+    "build_ms": 16.498069,
+    "last_step_ms": 0.007569,
+    "failures": [],
+    "wall_seconds": 0.44302359499999966,
+    "passed": true,
+    "catalog": {
+      "admitted_nodes": 0,
+      "arrival_seconds": 0.0,
+      "conflicts": 0,
+      "expansions": 0,
+      "fine_queries": 0,
+      "preparation_bytes": 0,
+      "prepared_routes": 0,
+      "search_bytes": 0,
+      "selected_routes": [],
+      "status": 3
+    },
+    "reservation_refusals": [],
+    "configured_reservations": {
+      "algorithm": "priority",
+      "automatic_recovery": true,
+      "brake_on_conflict": true,
+      "cbs": {
+        "maximum_bytes": 67108864,
+        "maximum_expansions": 1000000,
+        "maximum_nodes": 4096
+      },
+      "delay_departure": false,
+      "enabled": false,
+      "goal_hold_seconds": 1.0,
+      "maximum_agents": 64,
+      "maximum_delay_steps": 100,
+      "maximum_points": 65536,
+      "maximum_priority_orders": 1,
+      "maximum_steps": 16384,
+      "recovery_braking": false,
+      "route_catalog": {
+        "algorithm": "spatial_exclusion",
+        "enabled": false,
+        "exclusion_radius": 1.0,
+        "maximum_bytes": 67108864,
+        "maximum_routes": 4
+      },
+      "tracking_margin": 0.05000000074505806
+    }
+  },
+  {
+    "case": "4-island64-congestion",
+    "order": "forward",
+    "transform": "identity",
+    "title": "Contournement du vide \u00b7 64",
+    "agents": 4,
+    "scene_sha256": "ae5f399813b7a4e31a62bd6c96683021a69dd20ca62f627352945800a6b865c7",
+    "navigation_passed": true,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.0021717891180419446,
+    "closest_pair": {
+      "agents": [
+        2,
+        3
+      ],
+      "step": 785,
+      "fraction": 1.0
+    },
+    "returncode": 3,
+    "navigation": "succeeded",
+    "physics": "not_simulated",
+    "arrived": 4,
+    "steps": 818,
+    "simulation_s": 13.633334044367075,
+    "build_ms": 16.846828,
+    "last_step_ms": 0.009115,
+    "failures": [],
+    "wall_seconds": 0.4406971229999499,
+    "passed": true,
+    "catalog": {
+      "admitted_nodes": 0,
+      "arrival_seconds": 0.0,
+      "conflicts": 0,
+      "expansions": 0,
+      "fine_queries": 0,
+      "preparation_bytes": 0,
+      "prepared_routes": 0,
+      "search_bytes": 0,
+      "selected_routes": [],
+      "status": 3
+    },
+    "reservation_refusals": [],
+    "configured_reservations": {
+      "algorithm": "priority",
+      "automatic_recovery": true,
+      "brake_on_conflict": true,
+      "cbs": {
+        "maximum_bytes": 67108864,
+        "maximum_expansions": 1000000,
+        "maximum_nodes": 4096
+      },
+      "delay_departure": false,
+      "enabled": false,
+      "goal_hold_seconds": 1.0,
+      "maximum_agents": 64,
+      "maximum_delay_steps": 100,
+      "maximum_points": 65536,
+      "maximum_priority_orders": 1,
+      "maximum_steps": 16384,
+      "recovery_braking": false,
+      "route_catalog": {
+        "algorithm": "spatial_exclusion",
+        "enabled": false,
+        "exclusion_radius": 1.0,
+        "maximum_bytes": 67108864,
+        "maximum_routes": 4
+      },
+      "tracking_margin": 0.05000000074505806
+    }
+  },
+  {
+    "case": "4-island64-priority",
+    "order": "forward",
+    "transform": "identity",
+    "title": "Contournement du vide \u00b7 64",
+    "agents": 4,
+    "scene_sha256": "349999102da614e30ff1a315e91d05a92269e8e52ae0eee62ae3728ddaccfec2",
+    "navigation_passed": false,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 5.030497859000475,
+    "closest_pair": {
+      "agents": [
+        1,
+        2
+      ],
+      "step": 0,
+      "fraction": 0.0
+    },
+    "returncode": 1,
+    "navigation": "failed",
+    "physics": "not_simulated",
+    "arrived": 0,
+    "steps": 0,
+    "simulation_s": 0.0,
+    "build_ms": 103.117528,
+    "last_step_ms": 0.0,
+    "failures": [
+      {
+        "name": "Agent 1",
+        "failure": {
+          "code": "reservation_catalog_failed",
+          "explanation": "Catalogue : aucune admission du groupe",
+          "penetration_m": 0.0,
+          "position": [
+            -22.0,
+            -4.375,
+            0.20000004768371582
+          ],
+          "seconds": 0.0,
+          "step": 0
+        }
+      }
+    ],
+    "wall_seconds": 0.1836149949999708,
+    "passed": false,
+    "catalog": {
+      "admitted_nodes": 1,
+      "arrival_seconds": 0.0,
+      "conflicts": 31,
+      "expansions": 72286,
+      "fine_queries": 16,
+      "preparation_bytes": 721312,
+      "prepared_routes": 16,
+      "search_bytes": 2602328,
+      "selected_routes": [],
+      "status": 2
+    },
+    "reservation_refusals": [
+      {
+        "index": 0,
+        "status": 2,
+        "other_agent": 3,
+        "conflict_seconds": 5.575409758207494
+      }
+    ],
+    "configured_reservations": {
+      "algorithm": "priority",
+      "automatic_recovery": true,
+      "brake_on_conflict": true,
+      "cbs": {
+        "maximum_bytes": 67108864,
+        "maximum_expansions": 1000000,
+        "maximum_nodes": 4096
+      },
+      "delay_departure": true,
+      "enabled": true,
+      "goal_hold_seconds": 1.0,
+      "maximum_agents": 64,
+      "maximum_delay_steps": 100,
+      "maximum_points": 65536,
+      "maximum_priority_orders": 1,
+      "maximum_steps": 16384,
+      "recovery_braking": false,
+      "route_catalog": {
+        "algorithm": "spatial_exclusion",
+        "enabled": true,
+        "exclusion_radius": 1.0,
+        "maximum_bytes": 67108864,
+        "maximum_routes": 4
+      },
+      "tracking_margin": 0.05000000074505806
+    }
+  },
+  {
+    "case": "4-island64-cbs_bounded",
+    "order": "forward",
+    "transform": "identity",
+    "title": "Contournement du vide \u00b7 64",
+    "agents": 4,
+    "scene_sha256": "eee48ca5bd9492469225beccc4a7464c1c8919d2d19a7aab76951026f256b6a9",
+    "navigation_passed": false,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 5.030497859000475,
+    "closest_pair": {
+      "agents": [
+        1,
+        2
+      ],
+      "step": 0,
+      "fraction": 0.0
+    },
+    "returncode": 1,
+    "navigation": "failed",
+    "physics": "not_simulated",
+    "arrived": 0,
+    "steps": 0,
+    "simulation_s": 0.0,
+    "build_ms": 102.864087,
+    "last_step_ms": 0.0,
+    "failures": [
+      {
+        "name": "Agent 1",
+        "failure": {
+          "code": "reservation_catalog_failed",
+          "explanation": "Catalogue : aucune admission du groupe",
+          "penetration_m": 0.0,
+          "position": [
+            -22.0,
+            -4.375,
+            0.20000004768371582
+          ],
+          "seconds": 0.0,
+          "step": 0
+        }
+      }
+    ],
+    "wall_seconds": 0.18293205700001636,
+    "passed": false,
+    "catalog": {
+      "admitted_nodes": 1,
+      "arrival_seconds": 0.0,
+      "conflicts": 33,
+      "expansions": 72919,
+      "fine_queries": 16,
+      "preparation_bytes": 721312,
+      "prepared_routes": 16,
+      "search_bytes": 2284888,
+      "selected_routes": [],
+      "status": 2
+    },
+    "reservation_refusals": [
+      {
+        "index": 0,
+        "status": 2,
+        "other_agent": 3,
+        "conflict_seconds": 5.575409758207494
+      }
+    ],
+    "configured_reservations": {
+      "algorithm": "cbs",
+      "automatic_recovery": true,
+      "brake_on_conflict": true,
+      "cbs": {
+        "maximum_bytes": 67108864,
+        "maximum_expansions": 0,
+        "maximum_nodes": 0,
+        "search_algorithm": "bounded_arrival",
+        "maximum_objective_factor": 1.25,
+        "budget_mode": "time_and_memory",
+        "maximum_seconds": 1.0
+      },
+      "delay_departure": true,
+      "enabled": true,
+      "goal_hold_seconds": 1.0,
+      "maximum_agents": 64,
+      "maximum_delay_steps": 100,
+      "maximum_points": 65536,
+      "maximum_priority_orders": 1,
+      "maximum_steps": 16384,
+      "recovery_braking": false,
+      "route_catalog": {
+        "algorithm": "spatial_exclusion",
+        "enabled": true,
+        "exclusion_radius": 1.0,
+        "maximum_bytes": 67108864,
+        "maximum_routes": 4
+      },
+      "tracking_margin": 0.05000000074505806
+    }
+  },
+  {
+    "case": "4-counterflow64-local",
+    "order": "forward",
+    "transform": "identity",
+    "title": "Flux oppos\u00e9s \u00b7 64",
+    "agents": 4,
+    "scene_sha256": "07044b3438126e3ccdc0ce29088812f480709ec640198d9ea10051c2c8f390e4",
+    "navigation_passed": true,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.5423424221283464,
+    "closest_pair": {
+      "agents": [
+        2,
+        3
+      ],
+      "step": 386,
+      "fraction": 0.3727457853094209
+    },
+    "returncode": 3,
+    "navigation": "succeeded",
+    "physics": "not_simulated",
+    "arrived": 4,
+    "steps": 733,
+    "simulation_s": 12.216667303815484,
+    "build_ms": 13.660166,
+    "last_step_ms": 0.016675,
+    "failures": [],
+    "wall_seconds": 0.34010550200002854,
+    "passed": true,
+    "catalog": {
+      "admitted_nodes": 0,
+      "arrival_seconds": 0.0,
+      "conflicts": 0,
+      "expansions": 0,
+      "fine_queries": 0,
+      "preparation_bytes": 0,
+      "prepared_routes": 0,
+      "search_bytes": 0,
+      "selected_routes": [],
+      "status": 3
+    },
+    "reservation_refusals": [],
+    "configured_reservations": {
+      "algorithm": "priority",
+      "automatic_recovery": true,
+      "brake_on_conflict": true,
+      "cbs": {
+        "maximum_bytes": 67108864,
+        "maximum_expansions": 1000000,
+        "maximum_nodes": 4096
+      },
+      "delay_departure": false,
+      "enabled": false,
+      "goal_hold_seconds": 1.0,
+      "maximum_agents": 64,
+      "maximum_delay_steps": 100,
+      "maximum_points": 65536,
+      "maximum_priority_orders": 1,
+      "maximum_steps": 16384,
+      "recovery_braking": false,
+      "route_catalog": {
+        "algorithm": "spatial_exclusion",
+        "enabled": false,
+        "exclusion_radius": 1.0,
+        "maximum_bytes": 67108864,
+        "maximum_routes": 4
+      },
+      "tracking_margin": 0.05000000074505806
+    }
+  },
+  {
+    "case": "4-counterflow64-congestion",
+    "order": "forward",
+    "transform": "identity",
+    "title": "Flux oppos\u00e9s \u00b7 64",
+    "agents": 4,
+    "scene_sha256": "919b36203ab1bfa282b2462cdfb1ae6aac7f05e38615cc5eba72f388bad8fc25",
+    "navigation_passed": true,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.5423424221283464,
+    "closest_pair": {
+      "agents": [
+        2,
+        3
+      ],
+      "step": 386,
+      "fraction": 0.3727457853094209
+    },
+    "returncode": 3,
+    "navigation": "succeeded",
+    "physics": "not_simulated",
+    "arrived": 4,
+    "steps": 733,
+    "simulation_s": 12.216667303815484,
+    "build_ms": 13.639457,
+    "last_step_ms": 0.016994,
+    "failures": [],
+    "wall_seconds": 0.389785178000011,
+    "passed": true,
+    "catalog": {
+      "admitted_nodes": 0,
+      "arrival_seconds": 0.0,
+      "conflicts": 0,
+      "expansions": 0,
+      "fine_queries": 0,
+      "preparation_bytes": 0,
+      "prepared_routes": 0,
+      "search_bytes": 0,
+      "selected_routes": [],
+      "status": 3
+    },
+    "reservation_refusals": [],
+    "configured_reservations": {
+      "algorithm": "priority",
+      "automatic_recovery": true,
+      "brake_on_conflict": true,
+      "cbs": {
+        "maximum_bytes": 67108864,
+        "maximum_expansions": 1000000,
+        "maximum_nodes": 4096
+      },
+      "delay_departure": false,
+      "enabled": false,
+      "goal_hold_seconds": 1.0,
+      "maximum_agents": 64,
+      "maximum_delay_steps": 100,
+      "maximum_points": 65536,
+      "maximum_priority_orders": 1,
+      "maximum_steps": 16384,
+      "recovery_braking": false,
+      "route_catalog": {
+        "algorithm": "spatial_exclusion",
+        "enabled": false,
+        "exclusion_radius": 1.0,
+        "maximum_bytes": 67108864,
+        "maximum_routes": 4
+      },
+      "tracking_margin": 0.05000000074505806
+    }
+  },
+  {
+    "case": "4-counterflow64-priority",
+    "order": "forward",
+    "transform": "identity",
+    "title": "Flux oppos\u00e9s \u00b7 64",
+    "agents": 4,
+    "scene_sha256": "43fdd73a795d58415c0e33b4cf3182149a31f8d3d97841125ce543736878e9f7",
+    "navigation_passed": false,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 6.248539654625344,
+    "closest_pair": {
+      "agents": [
+        0,
+        2
+      ],
+      "step": 0,
+      "fraction": 0.0
+    },
+    "returncode": 1,
+    "navigation": "failed",
+    "physics": "not_simulated",
+    "arrived": 0,
+    "steps": 0,
+    "simulation_s": 0.0,
+    "build_ms": 30.736697,
+    "last_step_ms": 0.0,
+    "failures": [
+      {
+        "name": "Agent 1",
+        "failure": {
+          "code": "reservation_catalog_failed",
+          "explanation": "Catalogue : aucune admission du groupe",
+          "penetration_m": 0.0,
+          "position": [
+            -22.0,
+            -4.375,
+            0.20000004768371582
+          ],
+          "seconds": 0.0,
+          "step": 0
+        }
+      }
+    ],
+    "wall_seconds": 0.08343511300006412,
+    "passed": false,
+    "catalog": {
+      "admitted_nodes": 0,
+      "arrival_seconds": 0.0,
+      "conflicts": 4,
+      "expansions": 12235,
+      "fine_queries": 16,
+      "preparation_bytes": 205280,
+      "prepared_routes": 4,
+      "search_bytes": 1036784,
+      "selected_routes": [],
+      "status": 2
+    },
+    "reservation_refusals": [
+      {
+        "index": 0,
+        "status": 2,
+        "other_agent": 3,
+        "conflict_seconds": 12.06121813772757
+      }
+    ],
+    "configured_reservations": {
+      "algorithm": "priority",
+      "automatic_recovery": true,
+      "brake_on_conflict": true,
+      "cbs": {
+        "maximum_bytes": 67108864,
+        "maximum_expansions": 1000000,
+        "maximum_nodes": 4096
+      },
+      "delay_departure": true,
+      "enabled": true,
+      "goal_hold_seconds": 1.0,
+      "maximum_agents": 64,
+      "maximum_delay_steps": 100,
+      "maximum_points": 65536,
+      "maximum_priority_orders": 1,
+      "maximum_steps": 16384,
+      "recovery_braking": false,
+      "route_catalog": {
+        "algorithm": "spatial_exclusion",
+        "enabled": true,
+        "exclusion_radius": 1.0,
+        "maximum_bytes": 67108864,
+        "maximum_routes": 4
+      },
+      "tracking_margin": 0.05000000074505806
+    }
+  },
+  {
+    "case": "4-counterflow64-cbs_bounded",
+    "order": "forward",
+    "transform": "identity",
+    "title": "Flux oppos\u00e9s \u00b7 64",
+    "agents": 4,
+    "scene_sha256": "d192569150dfd31586ac8a08320219b156421661e977918c7721b25cec7c6a80",
+    "navigation_passed": false,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 6.248539654625344,
+    "closest_pair": {
+      "agents": [
+        0,
+        2
+      ],
+      "step": 0,
+      "fraction": 0.0
+    },
+    "returncode": 1,
+    "navigation": "failed",
+    "physics": "not_simulated",
+    "arrived": 0,
+    "steps": 0,
+    "simulation_s": 0.0,
+    "build_ms": 31.525556,
+    "last_step_ms": 0.0,
+    "failures": [
+      {
+        "name": "Agent 1",
+        "failure": {
+          "code": "reservation_catalog_failed",
+          "explanation": "Catalogue : aucune admission du groupe",
+          "penetration_m": 0.0,
+          "position": [
+            -22.0,
+            -4.375,
+            0.20000004768371582
+          ],
+          "seconds": 0.0,
+          "step": 0
+        }
+      }
+    ],
+    "wall_seconds": 0.08229443600009745,
+    "passed": false,
+    "catalog": {
+      "admitted_nodes": 0,
+      "arrival_seconds": 0.0,
+      "conflicts": 4,
+      "expansions": 12235,
+      "fine_queries": 16,
+      "preparation_bytes": 205280,
+      "prepared_routes": 4,
+      "search_bytes": 564208,
+      "selected_routes": [],
+      "status": 2
+    },
+    "reservation_refusals": [
+      {
+        "index": 0,
+        "status": 2,
+        "other_agent": 3,
+        "conflict_seconds": 12.06121813772757
+      }
+    ],
+    "configured_reservations": {
+      "algorithm": "cbs",
+      "automatic_recovery": true,
+      "brake_on_conflict": true,
+      "cbs": {
+        "maximum_bytes": 67108864,
+        "maximum_expansions": 0,
+        "maximum_nodes": 0,
+        "search_algorithm": "bounded_arrival",
+        "maximum_objective_factor": 1.25,
+        "budget_mode": "time_and_memory",
+        "maximum_seconds": 1.0
+      },
+      "delay_departure": true,
+      "enabled": true,
+      "goal_hold_seconds": 1.0,
+      "maximum_agents": 64,
+      "maximum_delay_steps": 100,
+      "maximum_points": 65536,
+      "maximum_priority_orders": 1,
+      "maximum_steps": 16384,
+      "recovery_braking": false,
+      "route_catalog": {
+        "algorithm": "spatial_exclusion",
+        "enabled": true,
+        "exclusion_radius": 1.0,
+        "maximum_bytes": 67108864,
+        "maximum_routes": 4
+      },
+      "tracking_margin": 0.05000000074505806
+    }
+  },
+  {
+    "case": "8-doorway64-local",
+    "order": "forward",
+    "transform": "identity",
+    "title": "Passage de 6 m \u00b7 64",
+    "agents": 8,
+    "scene_sha256": "d47a0e3a078bccdfdb35447c548e143271c87e40832ac801b2bf6f02a5b1c0ea",
+    "navigation_passed": true,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.00013714370144157773,
+    "closest_pair": {
+      "agents": [
+        3,
+        4
+      ],
+      "step": 693,
+      "fraction": 1.0
+    },
+    "returncode": 3,
+    "navigation": "succeeded",
+    "physics": "not_simulated",
+    "arrived": 8,
+    "steps": 733,
+    "simulation_s": 12.216667303815484,
+    "build_ms": 13.667142,
+    "last_step_ms": 0.018772,
+    "failures": [],
+    "wall_seconds": 0.7090188770000623,
+    "passed": true,
+    "catalog": {
+      "admitted_nodes": 0,
+      "arrival_seconds": 0.0,
+      "conflicts": 0,
+      "expansions": 0,
+      "fine_queries": 0,
+      "preparation_bytes": 0,
+      "prepared_routes": 0,
+      "search_bytes": 0,
+      "selected_routes": [],
+      "status": 3
+    },
+    "reservation_refusals": [],
+    "configured_reservations": {
+      "algorithm": "priority",
+      "automatic_recovery": true,
+      "brake_on_conflict": true,
+      "cbs": {
+        "maximum_bytes": 67108864,
+        "maximum_expansions": 1000000,
+        "maximum_nodes": 4096
+      },
+      "delay_departure": false,
+      "enabled": false,
+      "goal_hold_seconds": 1.0,
+      "maximum_agents": 64,
+      "maximum_delay_steps": 100,
+      "maximum_points": 65536,
+      "maximum_priority_orders": 1,
+      "maximum_steps": 16384,
+      "recovery_braking": false,
+      "route_catalog": {
+        "algorithm": "spatial_exclusion",
+        "enabled": false,
+        "exclusion_radius": 1.0,
+        "maximum_bytes": 67108864,
+        "maximum_routes": 4
+      },
+      "tracking_margin": 0.05000000074505806
+    }
+  },
+  {
+    "case": "8-doorway64-congestion",
+    "order": "forward",
+    "transform": "identity",
+    "title": "Passage de 6 m \u00b7 64",
+    "agents": 8,
+    "scene_sha256": "3d2b14d0f454bea6814fc05506ff079a8ef2b07aca07c77a996a8033fc41833c",
+    "navigation_passed": true,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.00013714370144157773,
+    "closest_pair": {
+      "agents": [
+        3,
+        4
+      ],
+      "step": 693,
+      "fraction": 1.0
+    },
+    "returncode": 3,
+    "navigation": "succeeded",
+    "physics": "not_simulated",
+    "arrived": 8,
+    "steps": 733,
+    "simulation_s": 12.216667303815484,
+    "build_ms": 14.543813,
+    "last_step_ms": 0.017627,
+    "failures": [],
+    "wall_seconds": 0.7607082560000435,
+    "passed": true,
+    "catalog": {
+      "admitted_nodes": 0,
+      "arrival_seconds": 0.0,
+      "conflicts": 0,
+      "expansions": 0,
+      "fine_queries": 0,
+      "preparation_bytes": 0,
+      "prepared_routes": 0,
+      "search_bytes": 0,
+      "selected_routes": [],
+      "status": 3
+    },
+    "reservation_refusals": [],
+    "configured_reservations": {
+      "algorithm": "priority",
+      "automatic_recovery": true,
+      "brake_on_conflict": true,
+      "cbs": {
+        "maximum_bytes": 67108864,
+        "maximum_expansions": 1000000,
+        "maximum_nodes": 4096
+      },
+      "delay_departure": false,
+      "enabled": false,
+      "goal_hold_seconds": 1.0,
+      "maximum_agents": 64,
+      "maximum_delay_steps": 100,
+      "maximum_points": 65536,
+      "maximum_priority_orders": 1,
+      "maximum_steps": 16384,
+      "recovery_braking": false,
+      "route_catalog": {
+        "algorithm": "spatial_exclusion",
+        "enabled": false,
+        "exclusion_radius": 1.0,
+        "maximum_bytes": 67108864,
+        "maximum_routes": 4
+      },
+      "tracking_margin": 0.05000000074505806
+    }
+  },
+  {
+    "case": "8-doorway64-priority",
+    "order": "forward",
+    "transform": "identity",
+    "title": "Passage de 6 m \u00b7 64",
+    "agents": 8,
+    "scene_sha256": "3cc49aa2c2b5c1ece9ee81f6b5bc3b4232d0b817fd88a9ae35e8ae2f01112fcf",
+    "navigation_passed": false,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 1.2768321295178695,
+    "closest_pair": {
+      "agents": [
+        0,
+        1
+      ],
+      "step": 0,
+      "fraction": 0.0
+    },
+    "returncode": 1,
+    "navigation": "failed",
+    "physics": "not_simulated",
+    "arrived": 0,
+    "steps": 0,
+    "simulation_s": 0.0,
+    "build_ms": 50.340158,
+    "last_step_ms": 0.0,
+    "failures": [
+      {
+        "name": "Agent 1",
+        "failure": {
+          "code": "reservation_catalog_failed",
+          "explanation": "Catalogue : aucune admission du groupe",
+          "penetration_m": 0.0,
+          "position": [
+            -22.0,
+            -4.375,
+            0.20000004768371582
+          ],
+          "seconds": 0.0,
+          "step": 0
+        }
+      }
+    ],
+    "wall_seconds": 0.13253935000000183,
+    "passed": false,
+    "catalog": {
+      "admitted_nodes": 0,
+      "arrival_seconds": 0.0,
+      "conflicts": 5,
+      "expansions": 22379,
+      "fine_queries": 32,
+      "preparation_bytes": 408360,
+      "prepared_routes": 8,
+      "search_bytes": 1370352,
+      "selected_routes": [],
+      "status": 2
+    },
+    "reservation_refusals": [
+      {
+        "index": 0,
+        "status": 2,
+        "other_agent": 2,
+        "conflict_seconds": 12.236869648378391
+      }
+    ],
+    "configured_reservations": {
+      "algorithm": "priority",
+      "automatic_recovery": true,
+      "brake_on_conflict": true,
+      "cbs": {
+        "maximum_bytes": 67108864,
+        "maximum_expansions": 1000000,
+        "maximum_nodes": 4096
+      },
+      "delay_departure": true,
+      "enabled": true,
+      "goal_hold_seconds": 1.0,
+      "maximum_agents": 64,
+      "maximum_delay_steps": 100,
+      "maximum_points": 65536,
+      "maximum_priority_orders": 1,
+      "maximum_steps": 16384,
+      "recovery_braking": false,
+      "route_catalog": {
+        "algorithm": "spatial_exclusion",
+        "enabled": true,
+        "exclusion_radius": 1.0,
+        "maximum_bytes": 67108864,
+        "maximum_routes": 4
+      },
+      "tracking_margin": 0.05000000074505806
+    }
+  },
+  {
+    "case": "8-doorway64-cbs_bounded",
+    "order": "forward",
+    "transform": "identity",
+    "title": "Passage de 6 m \u00b7 64",
+    "agents": 8,
+    "scene_sha256": "73833caf1d7ab3c962f51b38bcfb5630eb735e03db8c77b46ca36d780258415d",
+    "navigation_passed": false,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 1.2768321295178695,
+    "closest_pair": {
+      "agents": [
+        0,
+        1
+      ],
+      "step": 0,
+      "fraction": 0.0
+    },
+    "returncode": 1,
+    "navigation": "failed",
+    "physics": "not_simulated",
+    "arrived": 0,
+    "steps": 0,
+    "simulation_s": 0.0,
+    "build_ms": 51.210857,
+    "last_step_ms": 0.0,
+    "failures": [
+      {
+        "name": "Agent 1",
+        "failure": {
+          "code": "reservation_catalog_failed",
+          "explanation": "Catalogue : aucune admission du groupe",
+          "penetration_m": 0.0,
+          "position": [
+            -22.0,
+            -4.375,
+            0.20000004768371582
+          ],
+          "seconds": 0.0,
+          "step": 0
+        }
+      }
+    ],
+    "wall_seconds": 0.132267398999943,
+    "passed": false,
+    "catalog": {
+      "admitted_nodes": 0,
+      "arrival_seconds": 0.0,
+      "conflicts": 5,
+      "expansions": 22379,
+      "fine_queries": 32,
+      "preparation_bytes": 408360,
+      "prepared_routes": 8,
+      "search_bytes": 949488,
+      "selected_routes": [],
+      "status": 2
+    },
+    "reservation_refusals": [
+      {
+        "index": 0,
+        "status": 2,
+        "other_agent": 2,
+        "conflict_seconds": 12.236869648378391
+      }
+    ],
+    "configured_reservations": {
+      "algorithm": "cbs",
+      "automatic_recovery": true,
+      "brake_on_conflict": true,
+      "cbs": {
+        "maximum_bytes": 67108864,
+        "maximum_expansions": 0,
+        "maximum_nodes": 0,
+        "search_algorithm": "bounded_arrival",
+        "maximum_objective_factor": 1.25,
+        "budget_mode": "time_and_memory",
+        "maximum_seconds": 1.0
+      },
+      "delay_departure": true,
+      "enabled": true,
+      "goal_hold_seconds": 1.0,
+      "maximum_agents": 64,
+      "maximum_delay_steps": 100,
+      "maximum_points": 65536,
+      "maximum_priority_orders": 1,
+      "maximum_steps": 16384,
+      "recovery_braking": false,
+      "route_catalog": {
+        "algorithm": "spatial_exclusion",
+        "enabled": true,
+        "exclusion_radius": 1.0,
+        "maximum_bytes": 67108864,
+        "maximum_routes": 4
+      },
+      "tracking_margin": 0.05000000074505806
+    }
+  },
+  {
+    "case": "8-island64-local",
+    "order": "forward",
+    "transform": "identity",
+    "title": "Contournement du vide \u00b7 64",
+    "agents": 8,
+    "scene_sha256": "ae5f8d8e91ba1341e8a565e5fd01a636fbb1124234f798b5c315fd49c3feef81",
+    "navigation_passed": true,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 5.674810187239476e-05,
+    "closest_pair": {
+      "agents": [
+        4,
+        5
+      ],
+      "step": 651,
+      "fraction": 1.0
+    },
+    "returncode": 3,
+    "navigation": "succeeded",
+    "physics": "not_simulated",
+    "arrived": 8,
+    "steps": 1059,
+    "simulation_s": 17.650000920519233,
+    "build_ms": 24.017244,
+    "last_step_ms": 0.018235,
+    "failures": [],
+    "wall_seconds": 1.0774984590000258,
+    "passed": true,
+    "catalog": {
+      "admitted_nodes": 0,
+      "arrival_seconds": 0.0,
+      "conflicts": 0,
+      "expansions": 0,
+      "fine_queries": 0,
+      "preparation_bytes": 0,
+      "prepared_routes": 0,
+      "search_bytes": 0,
+      "selected_routes": [],
+      "status": 3
+    },
+    "reservation_refusals": [],
+    "configured_reservations": {
+      "algorithm": "priority",
+      "automatic_recovery": true,
+      "brake_on_conflict": true,
+      "cbs": {
+        "maximum_bytes": 67108864,
+        "maximum_expansions": 1000000,
+        "maximum_nodes": 4096
+      },
+      "delay_departure": false,
+      "enabled": false,
+      "goal_hold_seconds": 1.0,
+      "maximum_agents": 64,
+      "maximum_delay_steps": 100,
+      "maximum_points": 65536,
+      "maximum_priority_orders": 1,
+      "maximum_steps": 16384,
+      "recovery_braking": false,
+      "route_catalog": {
+        "algorithm": "spatial_exclusion",
+        "enabled": false,
+        "exclusion_radius": 1.0,
+        "maximum_bytes": 67108864,
+        "maximum_routes": 4
+      },
+      "tracking_margin": 0.05000000074505806
+    }
+  },
+  {
+    "case": "8-island64-congestion",
+    "order": "forward",
+    "transform": "identity",
+    "title": "Contournement du vide \u00b7 64",
+    "agents": 8,
+    "scene_sha256": "e995c9efc17e378f2d5b1c69f23026cfaf5a46e19e68705d041b33c464130073",
+    "navigation_passed": true,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 6.340290814055294e-05,
+    "closest_pair": {
+      "agents": [
+        3,
+        5
+      ],
+      "step": 324,
+      "fraction": 0.7102188298227116
+    },
+    "returncode": 3,
+    "navigation": "succeeded",
+    "physics": "not_simulated",
+    "arrived": 8,
+    "steps": 985,
+    "simulation_s": 16.416667522862554,
+    "build_ms": 23.312228,
+    "last_step_ms": 0.017712,
+    "failures": [],
+    "wall_seconds": 1.0215445530000125,
+    "passed": true,
+    "catalog": {
+      "admitted_nodes": 0,
+      "arrival_seconds": 0.0,
+      "conflicts": 0,
+      "expansions": 0,
+      "fine_queries": 0,
+      "preparation_bytes": 0,
+      "prepared_routes": 0,
+      "search_bytes": 0,
+      "selected_routes": [],
+      "status": 3
+    },
+    "reservation_refusals": [],
+    "configured_reservations": {
+      "algorithm": "priority",
+      "automatic_recovery": true,
+      "brake_on_conflict": true,
+      "cbs": {
+        "maximum_bytes": 67108864,
+        "maximum_expansions": 1000000,
+        "maximum_nodes": 4096
+      },
+      "delay_departure": false,
+      "enabled": false,
+      "goal_hold_seconds": 1.0,
+      "maximum_agents": 64,
+      "maximum_delay_steps": 100,
+      "maximum_points": 65536,
+      "maximum_priority_orders": 1,
+      "maximum_steps": 16384,
+      "recovery_braking": false,
+      "route_catalog": {
+        "algorithm": "spatial_exclusion",
+        "enabled": false,
+        "exclusion_radius": 1.0,
+        "maximum_bytes": 67108864,
+        "maximum_routes": 4
+      },
+      "tracking_margin": 0.05000000074505806
+    }
+  },
+  {
+    "case": "8-island64-priority",
+    "order": "forward",
+    "transform": "identity",
+    "title": "Contournement du vide \u00b7 64",
+    "agents": 8,
+    "scene_sha256": "51cad7331e07abb99eeefb6864c1c4f61c52ccf5cf631d4982ead23c2ca35486",
+    "navigation_passed": false,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 1.2768321295178695,
+    "closest_pair": {
+      "agents": [
+        0,
+        1
+      ],
+      "step": 0,
+      "fraction": 0.0
+    },
+    "returncode": 1,
+    "navigation": "failed",
+    "physics": "not_simulated",
+    "arrived": 0,
+    "steps": 0,
+    "simulation_s": 0.0,
+    "build_ms": 191.014687,
+    "last_step_ms": 0.0,
+    "failures": [
+      {
+        "name": "Agent 1",
+        "failure": {
+          "code": "reservation_catalog_failed",
+          "explanation": "Catalogue : aucune admission du groupe",
+          "penetration_m": 0.0,
+          "position": [
+            -22.0,
+            -4.375,
+            0.20000004768371582
+          ],
+          "seconds": 0.0,
+          "step": 0
+        }
+      }
+    ],
+    "wall_seconds": 0.28626668399999744,
+    "passed": false,
+    "catalog": {
+      "admitted_nodes": 2,
+      "arrival_seconds": 0.0,
+      "conflicts": 64,
+      "expansions": 148077,
+      "fine_queries": 32,
+      "preparation_bytes": 1439840,
+      "prepared_routes": 32,
+      "search_bytes": 4525456,
+      "selected_routes": [],
+      "status": 2
+    },
+    "reservation_refusals": [
+      {
+        "index": 0,
+        "status": 2,
+        "other_agent": 2,
+        "conflict_seconds": 17.45421576441475
+      }
+    ],
+    "configured_reservations": {
+      "algorithm": "priority",
+      "automatic_recovery": true,
+      "brake_on_conflict": true,
+      "cbs": {
+        "maximum_bytes": 67108864,
+        "maximum_expansions": 1000000,
+        "maximum_nodes": 4096
+      },
+      "delay_departure": true,
+      "enabled": true,
+      "goal_hold_seconds": 1.0,
+      "maximum_agents": 64,
+      "maximum_delay_steps": 100,
+      "maximum_points": 65536,
+      "maximum_priority_orders": 1,
+      "maximum_steps": 16384,
+      "recovery_braking": false,
+      "route_catalog": {
+        "algorithm": "spatial_exclusion",
+        "enabled": true,
+        "exclusion_radius": 1.0,
+        "maximum_bytes": 67108864,
+        "maximum_routes": 4
+      },
+      "tracking_margin": 0.05000000074505806
+    }
+  },
+  {
+    "case": "8-island64-cbs_bounded",
+    "order": "forward",
+    "transform": "identity",
+    "title": "Contournement du vide \u00b7 64",
+    "agents": 8,
+    "scene_sha256": "b9e60007a00aa1ebf321b7ec72f29ae0654d5679d80ecfd9c20aae0c4076ad88",
+    "navigation_passed": false,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 1.2768321295178695,
+    "closest_pair": {
+      "agents": [
+        0,
+        1
+      ],
+      "step": 0,
+      "fraction": 0.0
+    },
+    "returncode": 1,
+    "navigation": "failed",
+    "physics": "not_simulated",
+    "arrived": 0,
+    "steps": 0,
+    "simulation_s": 0.0,
+    "build_ms": 194.165252,
+    "last_step_ms": 0.0,
+    "failures": [
+      {
+        "name": "Agent 1",
+        "failure": {
+          "code": "reservation_catalog_failed",
+          "explanation": "Catalogue : aucune admission du groupe",
+          "penetration_m": 0.0,
+          "position": [
+            -22.0,
+            -4.375,
+            0.20000004768371582
+          ],
+          "seconds": 0.0,
+          "step": 0
+        }
+      }
+    ],
+    "wall_seconds": 0.28400345399995786,
+    "passed": false,
+    "catalog": {
+      "admitted_nodes": 2,
+      "arrival_seconds": 0.0,
+      "conflicts": 92,
+      "expansions": 158043,
+      "fine_queries": 32,
+      "preparation_bytes": 1439840,
+      "prepared_routes": 32,
+      "search_bytes": 4414864,
+      "selected_routes": [],
+      "status": 2
+    },
+    "reservation_refusals": [
+      {
+        "index": 0,
+        "status": 2,
+        "other_agent": 3,
+        "conflict_seconds": 16.670879006950464
+      }
+    ],
+    "configured_reservations": {
+      "algorithm": "cbs",
+      "automatic_recovery": true,
+      "brake_on_conflict": true,
+      "cbs": {
+        "maximum_bytes": 67108864,
+        "maximum_expansions": 0,
+        "maximum_nodes": 0,
+        "search_algorithm": "bounded_arrival",
+        "maximum_objective_factor": 1.25,
+        "budget_mode": "time_and_memory",
+        "maximum_seconds": 1.0
+      },
+      "delay_departure": true,
+      "enabled": true,
+      "goal_hold_seconds": 1.0,
+      "maximum_agents": 64,
+      "maximum_delay_steps": 100,
+      "maximum_points": 65536,
+      "maximum_priority_orders": 1,
+      "maximum_steps": 16384,
+      "recovery_braking": false,
+      "route_catalog": {
+        "algorithm": "spatial_exclusion",
+        "enabled": true,
+        "exclusion_radius": 1.0,
+        "maximum_bytes": 67108864,
+        "maximum_routes": 4
+      },
+      "tracking_margin": 0.05000000074505806
+    }
+  },
+  {
+    "case": "8-counterflow64-local",
+    "order": "forward",
+    "transform": "identity",
+    "title": "Flux oppos\u00e9s \u00b7 64",
+    "agents": 8,
+    "scene_sha256": "51c88c0311a40d74e4d5e714e4da47f3916338f4a483433a955b70bad41cd313",
+    "navigation_passed": true,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.007077969593784372,
+    "closest_pair": {
+      "agents": [
+        1,
+        6
+      ],
+      "step": 412,
+      "fraction": 0.5393317181619853
+    },
+    "returncode": 3,
+    "navigation": "succeeded",
+    "physics": "not_simulated",
+    "arrived": 8,
+    "steps": 733,
+    "simulation_s": 12.216667303815484,
+    "build_ms": 14.671985,
+    "last_step_ms": 0.033974,
+    "failures": [],
+    "wall_seconds": 0.7103299909999805,
+    "passed": true,
+    "catalog": {
+      "admitted_nodes": 0,
+      "arrival_seconds": 0.0,
+      "conflicts": 0,
+      "expansions": 0,
+      "fine_queries": 0,
+      "preparation_bytes": 0,
+      "prepared_routes": 0,
+      "search_bytes": 0,
+      "selected_routes": [],
+      "status": 3
+    },
+    "reservation_refusals": [],
+    "configured_reservations": {
+      "algorithm": "priority",
+      "automatic_recovery": true,
+      "brake_on_conflict": true,
+      "cbs": {
+        "maximum_bytes": 67108864,
+        "maximum_expansions": 1000000,
+        "maximum_nodes": 4096
+      },
+      "delay_departure": false,
+      "enabled": false,
+      "goal_hold_seconds": 1.0,
+      "maximum_agents": 64,
+      "maximum_delay_steps": 100,
+      "maximum_points": 65536,
+      "maximum_priority_orders": 1,
+      "maximum_steps": 16384,
+      "recovery_braking": false,
+      "route_catalog": {
+        "algorithm": "spatial_exclusion",
+        "enabled": false,
+        "exclusion_radius": 1.0,
+        "maximum_bytes": 67108864,
+        "maximum_routes": 4
+      },
+      "tracking_margin": 0.05000000074505806
+    }
+  },
+  {
+    "case": "8-counterflow64-congestion",
+    "order": "forward",
+    "transform": "identity",
+    "title": "Flux oppos\u00e9s \u00b7 64",
+    "agents": 8,
+    "scene_sha256": "2a8adbe64fcd53ecbd297af0a239b3537e03bd75d8403f3b65dcb61db4813092",
+    "navigation_passed": true,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.007077969593784372,
+    "closest_pair": {
+      "agents": [
+        1,
+        6
+      ],
+      "step": 412,
+      "fraction": 0.5393317181619853
+    },
+    "returncode": 3,
+    "navigation": "succeeded",
+    "physics": "not_simulated",
+    "arrived": 8,
+    "steps": 733,
+    "simulation_s": 12.216667303815484,
+    "build_ms": 14.206448,
+    "last_step_ms": 0.034302,
+    "failures": [],
+    "wall_seconds": 0.7595729720000008,
+    "passed": true,
+    "catalog": {
+      "admitted_nodes": 0,
+      "arrival_seconds": 0.0,
+      "conflicts": 0,
+      "expansions": 0,
+      "fine_queries": 0,
+      "preparation_bytes": 0,
+      "prepared_routes": 0,
+      "search_bytes": 0,
+      "selected_routes": [],
+      "status": 3
+    },
+    "reservation_refusals": [],
+    "configured_reservations": {
+      "algorithm": "priority",
+      "automatic_recovery": true,
+      "brake_on_conflict": true,
+      "cbs": {
+        "maximum_bytes": 67108864,
+        "maximum_expansions": 1000000,
+        "maximum_nodes": 4096
+      },
+      "delay_departure": false,
+      "enabled": false,
+      "goal_hold_seconds": 1.0,
+      "maximum_agents": 64,
+      "maximum_delay_steps": 100,
+      "maximum_points": 65536,
+      "maximum_priority_orders": 1,
+      "maximum_steps": 16384,
+      "recovery_braking": false,
+      "route_catalog": {
+        "algorithm": "spatial_exclusion",
+        "enabled": false,
+        "exclusion_radius": 1.0,
+        "maximum_bytes": 67108864,
+        "maximum_routes": 4
+      },
+      "tracking_margin": 0.05000000074505806
+    }
+  },
+  {
+    "case": "8-counterflow64-priority",
+    "order": "forward",
+    "transform": "identity",
+    "title": "Flux oppos\u00e9s \u00b7 64",
+    "agents": 8,
+    "scene_sha256": "092659184b341cafe6a1a9a0ff8c468f5b53fdb17e955b0d70a03132e0d9562f",
+    "navigation_passed": false,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 1.2768321295178695,
+    "closest_pair": {
+      "agents": [
+        0,
+        2
+      ],
+      "step": 0,
+      "fraction": 0.0
+    },
+    "returncode": 1,
+    "navigation": "failed",
+    "physics": "not_simulated",
+    "arrived": 0,
+    "steps": 0,
+    "simulation_s": 0.0,
+    "build_ms": 48.680232,
+    "last_step_ms": 0.0,
+    "failures": [
+      {
+        "name": "Agent 1",
+        "failure": {
+          "code": "reservation_catalog_failed",
+          "explanation": "Catalogue : aucune admission du groupe",
+          "penetration_m": 0.0,
+          "position": [
+            -22.0,
+            -4.375,
+            0.20000004768371582
+          ],
+          "seconds": 0.0,
+          "step": 0
+        }
+      }
+    ],
+    "wall_seconds": 0.1355990470000279,
+    "passed": false,
+    "catalog": {
+      "admitted_nodes": 0,
+      "arrival_seconds": 0.0,
+      "conflicts": 5,
+      "expansions": 24141,
+      "fine_queries": 32,
+      "preparation_bytes": 410688,
+      "prepared_routes": 8,
+      "search_bytes": 1433280,
+      "selected_routes": [],
+      "status": 2
+    },
+    "reservation_refusals": [
+      {
+        "index": 0,
+        "status": 2,
+        "other_agent": 3,
+        "conflict_seconds": 12.236866402114327
+      }
+    ],
+    "configured_reservations": {
+      "algorithm": "priority",
+      "automatic_recovery": true,
+      "brake_on_conflict": true,
+      "cbs": {
+        "maximum_bytes": 67108864,
+        "maximum_expansions": 1000000,
+        "maximum_nodes": 4096
+      },
+      "delay_departure": true,
+      "enabled": true,
+      "goal_hold_seconds": 1.0,
+      "maximum_agents": 64,
+      "maximum_delay_steps": 100,
+      "maximum_points": 65536,
+      "maximum_priority_orders": 1,
+      "maximum_steps": 16384,
+      "recovery_braking": false,
+      "route_catalog": {
+        "algorithm": "spatial_exclusion",
+        "enabled": true,
+        "exclusion_radius": 1.0,
+        "maximum_bytes": 67108864,
+        "maximum_routes": 4
+      },
+      "tracking_margin": 0.05000000074505806
+    }
+  },
+  {
+    "case": "8-counterflow64-cbs_bounded",
+    "order": "forward",
+    "transform": "identity",
+    "title": "Flux oppos\u00e9s \u00b7 64",
+    "agents": 8,
+    "scene_sha256": "25602248b3a6c6a7dbce464409a83b8de84339125d4a97f12927d0f8901417ae",
+    "navigation_passed": false,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 1.2768321295178695,
+    "closest_pair": {
+      "agents": [
+        0,
+        2
+      ],
+      "step": 0,
+      "fraction": 0.0
+    },
+    "returncode": 1,
+    "navigation": "failed",
+    "physics": "not_simulated",
+    "arrived": 0,
+    "steps": 0,
+    "simulation_s": 0.0,
+    "build_ms": 49.480623,
+    "last_step_ms": 0.0,
+    "failures": [
+      {
+        "name": "Agent 1",
+        "failure": {
+          "code": "reservation_catalog_failed",
+          "explanation": "Catalogue : aucune admission du groupe",
+          "penetration_m": 0.0,
+          "position": [
+            -22.0,
+            -4.375,
+            0.20000004768371582
+          ],
+          "seconds": 0.0,
+          "step": 0
+        }
+      }
+    ],
+    "wall_seconds": 0.1343011449999949,
+    "passed": false,
+    "catalog": {
+      "admitted_nodes": 0,
+      "arrival_seconds": 0.0,
+      "conflicts": 5,
+      "expansions": 24141,
+      "fine_queries": 32,
+      "preparation_bytes": 410688,
+      "prepared_routes": 8,
+      "search_bytes": 1012416,
+      "selected_routes": [],
+      "status": 2
+    },
+    "reservation_refusals": [
+      {
+        "index": 0,
+        "status": 2,
+        "other_agent": 3,
+        "conflict_seconds": 12.236866402114327
+      }
+    ],
+    "configured_reservations": {
+      "algorithm": "cbs",
+      "automatic_recovery": true,
+      "brake_on_conflict": true,
+      "cbs": {
+        "maximum_bytes": 67108864,
+        "maximum_expansions": 0,
+        "maximum_nodes": 0,
+        "search_algorithm": "bounded_arrival",
+        "maximum_objective_factor": 1.25,
+        "budget_mode": "time_and_memory",
+        "maximum_seconds": 1.0
+      },
+      "delay_departure": true,
+      "enabled": true,
+      "goal_hold_seconds": 1.0,
+      "maximum_agents": 64,
+      "maximum_delay_steps": 100,
+      "maximum_points": 65536,
+      "maximum_priority_orders": 1,
+      "maximum_steps": 16384,
+      "recovery_braking": false,
+      "route_catalog": {
+        "algorithm": "spatial_exclusion",
+        "enabled": true,
+        "exclusion_radius": 1.0,
+        "maximum_bytes": 67108864,
+        "maximum_routes": 4
+      },
+      "tracking_margin": 0.05000000074505806
+    }
+  },
+  {
+    "case": "16-doorway64-local",
+    "order": "forward",
+    "transform": "identity",
+    "title": "Passage de 6 m \u00b7 64",
+    "agents": 16,
+    "scene_sha256": "2934328ce95a43890e561de42792236ebecaf53d05cf7d8750db2acb982f2b78",
+    "navigation_passed": true,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.00011033883392208566,
+    "closest_pair": {
+      "agents": [
+        4,
+        6
+      ],
+      "step": 668,
+      "fraction": 1.0
+    },
+    "returncode": 3,
+    "navigation": "succeeded",
+    "physics": "not_simulated",
+    "arrived": 16,
+    "steps": 753,
+    "simulation_s": 12.550000654533505,
+    "build_ms": 16.063239,
+    "last_step_ms": 0.051272,
+    "failures": [],
+    "wall_seconds": 1.6317800600000965,
+    "passed": true,
+    "catalog": {
+      "admitted_nodes": 0,
+      "arrival_seconds": 0.0,
+      "conflicts": 0,
+      "expansions": 0,
+      "fine_queries": 0,
+      "preparation_bytes": 0,
+      "prepared_routes": 0,
+      "search_bytes": 0,
+      "selected_routes": [],
+      "status": 3
+    },
+    "reservation_refusals": [],
+    "configured_reservations": {
+      "algorithm": "priority",
+      "automatic_recovery": true,
+      "brake_on_conflict": true,
+      "cbs": {
+        "maximum_bytes": 67108864,
+        "maximum_expansions": 1000000,
+        "maximum_nodes": 4096
+      },
+      "delay_departure": false,
+      "enabled": false,
+      "goal_hold_seconds": 1.0,
+      "maximum_agents": 64,
+      "maximum_delay_steps": 100,
+      "maximum_points": 65536,
+      "maximum_priority_orders": 1,
+      "maximum_steps": 16384,
+      "recovery_braking": false,
+      "route_catalog": {
+        "algorithm": "spatial_exclusion",
+        "enabled": false,
+        "exclusion_radius": 1.0,
+        "maximum_bytes": 67108864,
+        "maximum_routes": 4
+      },
+      "tracking_margin": 0.05000000074505806
+    }
+  },
+  {
+    "case": "16-doorway64-congestion",
+    "order": "forward",
+    "transform": "identity",
+    "title": "Passage de 6 m \u00b7 64",
+    "agents": 16,
+    "scene_sha256": "954bda5bb29758e0c4271f020d84dc1bb091633d65dfee65b6fe3c613fcebdf4",
+    "navigation_passed": true,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.00011033883392208566,
+    "closest_pair": {
+      "agents": [
+        4,
+        6
+      ],
+      "step": 668,
+      "fraction": 1.0
+    },
+    "returncode": 3,
+    "navigation": "succeeded",
+    "physics": "not_simulated",
+    "arrived": 16,
+    "steps": 753,
+    "simulation_s": 12.550000654533505,
+    "build_ms": 16.300732,
+    "last_step_ms": 0.076523,
+    "failures": [],
+    "wall_seconds": 1.6919875159999265,
+    "passed": true,
+    "catalog": {
+      "admitted_nodes": 0,
+      "arrival_seconds": 0.0,
+      "conflicts": 0,
+      "expansions": 0,
+      "fine_queries": 0,
+      "preparation_bytes": 0,
+      "prepared_routes": 0,
+      "search_bytes": 0,
+      "selected_routes": [],
+      "status": 3
+    },
+    "reservation_refusals": [],
+    "configured_reservations": {
+      "algorithm": "priority",
+      "automatic_recovery": true,
+      "brake_on_conflict": true,
+      "cbs": {
+        "maximum_bytes": 67108864,
+        "maximum_expansions": 1000000,
+        "maximum_nodes": 4096
+      },
+      "delay_departure": false,
+      "enabled": false,
+      "goal_hold_seconds": 1.0,
+      "maximum_agents": 64,
+      "maximum_delay_steps": 100,
+      "maximum_points": 65536,
+      "maximum_priority_orders": 1,
+      "maximum_steps": 16384,
+      "recovery_braking": false,
+      "route_catalog": {
+        "algorithm": "spatial_exclusion",
+        "enabled": false,
+        "exclusion_radius": 1.0,
+        "maximum_bytes": 67108864,
+        "maximum_routes": 4
+      },
+      "tracking_margin": 0.05000000074505806
+    }
+  },
+  {
+    "case": "16-doorway64-priority",
+    "order": "forward",
+    "transform": "identity",
+    "title": "Passage de 6 m \u00b7 64",
+    "agents": 16,
+    "scene_sha256": "2aa0203c1a5a8f2049ca8a47eaa7e4fd44d9dbd0fd9d0f63c520d0cbd37736cd",
+    "navigation_passed": false,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.7999995946884155,
+    "closest_pair": {
+      "agents": [
+        0,
+        2
+      ],
+      "step": 0,
+      "fraction": 0.0
+    },
+    "returncode": 1,
+    "navigation": "failed",
+    "physics": "not_simulated",
+    "arrived": 0,
+    "steps": 0,
+    "simulation_s": 0.0,
+    "build_ms": 91.089335,
+    "last_step_ms": 0.0,
+    "failures": [
+      {
+        "name": "Agent 1",
+        "failure": {
+          "code": "reservation_catalog_failed",
+          "explanation": "Catalogue : aucune admission du groupe",
+          "penetration_m": 0.0,
+          "position": [
+            -22.0,
+            -4.375,
+            0.20000004768371582
+          ],
+          "seconds": 0.0,
+          "step": 0
+        }
+      }
+    ],
+    "wall_seconds": 0.1862372430000505,
+    "passed": false,
+    "catalog": {
+      "admitted_nodes": 0,
+      "arrival_seconds": 0.0,
+      "conflicts": 4,
+      "expansions": 41941,
+      "fine_queries": 64,
+      "preparation_bytes": 816592,
+      "prepared_routes": 16,
+      "search_bytes": 2101232,
+      "selected_routes": [],
+      "status": 2
+    },
+    "reservation_refusals": [
+      {
+        "index": 0,
+        "status": 2,
+        "other_agent": 2,
+        "conflict_seconds": 12.761851405406441
+      }
+    ],
+    "configured_reservations": {
+      "algorithm": "priority",
+      "automatic_recovery": true,
+      "brake_on_conflict": true,
+      "cbs": {
+        "maximum_bytes": 67108864,
+        "maximum_expansions": 1000000,
+        "maximum_nodes": 4096
+      },
+      "delay_departure": true,
+      "enabled": true,
+      "goal_hold_seconds": 1.0,
+      "maximum_agents": 64,
+      "maximum_delay_steps": 100,
+      "maximum_points": 65536,
+      "maximum_priority_orders": 1,
+      "maximum_steps": 16384,
+      "recovery_braking": false,
+      "route_catalog": {
+        "algorithm": "spatial_exclusion",
+        "enabled": true,
+        "exclusion_radius": 1.0,
+        "maximum_bytes": 67108864,
+        "maximum_routes": 4
+      },
+      "tracking_margin": 0.05000000074505806
+    }
+  },
+  {
+    "case": "16-doorway64-cbs_bounded",
+    "order": "forward",
+    "transform": "identity",
+    "title": "Passage de 6 m \u00b7 64",
+    "agents": 16,
+    "scene_sha256": "4abc12aa1817c042407abbafd8cdfb7fd96bd4acbb93f91b05bfa60e0dc6c22f",
+    "navigation_passed": false,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.7999995946884155,
+    "closest_pair": {
+      "agents": [
+        0,
+        2
+      ],
+      "step": 0,
+      "fraction": 0.0
+    },
+    "returncode": 1,
+    "navigation": "failed",
+    "physics": "not_simulated",
+    "arrived": 0,
+    "steps": 0,
+    "simulation_s": 0.0,
+    "build_ms": 90.067116,
+    "last_step_ms": 0.0,
+    "failures": [
+      {
+        "name": "Agent 1",
+        "failure": {
+          "code": "reservation_catalog_failed",
+          "explanation": "Catalogue : aucune admission du groupe",
+          "penetration_m": 0.0,
+          "position": [
+            -22.0,
+            -4.375,
+            0.20000004768371582
+          ],
+          "seconds": 0.0,
+          "step": 0
+        }
+      }
+    ],
+    "wall_seconds": 0.18495745600000646,
+    "passed": false,
+    "catalog": {
+      "admitted_nodes": 0,
+      "arrival_seconds": 0.0,
+      "conflicts": 4,
+      "expansions": 41941,
+      "fine_queries": 64,
+      "preparation_bytes": 816592,
+      "prepared_routes": 16,
+      "search_bytes": 1783792,
+      "selected_routes": [],
+      "status": 2
+    },
+    "reservation_refusals": [
+      {
+        "index": 0,
+        "status": 2,
+        "other_agent": 2,
+        "conflict_seconds": 12.761851405406441
+      }
+    ],
+    "configured_reservations": {
+      "algorithm": "cbs",
+      "automatic_recovery": true,
+      "brake_on_conflict": true,
+      "cbs": {
+        "maximum_bytes": 67108864,
+        "maximum_expansions": 0,
+        "maximum_nodes": 0,
+        "search_algorithm": "bounded_arrival",
+        "maximum_objective_factor": 1.25,
+        "budget_mode": "time_and_memory",
+        "maximum_seconds": 1.0
+      },
+      "delay_departure": true,
+      "enabled": true,
+      "goal_hold_seconds": 1.0,
+      "maximum_agents": 64,
+      "maximum_delay_steps": 100,
+      "maximum_points": 65536,
+      "maximum_priority_orders": 1,
+      "maximum_steps": 16384,
+      "recovery_braking": false,
+      "route_catalog": {
+        "algorithm": "spatial_exclusion",
+        "enabled": true,
+        "exclusion_radius": 1.0,
+        "maximum_bytes": 67108864,
+        "maximum_routes": 4
+      },
+      "tracking_margin": 0.05000000074505806
+    }
+  },
+  {
+    "case": "16-island64-local",
+    "order": "forward",
+    "transform": "identity",
+    "title": "Contournement du vide \u00b7 64",
+    "agents": 16,
+    "scene_sha256": "cab7cb08fadcbede83d6e55ca0bb82bd2a5fac2657961e6bb1ce59e0dc753757",
+    "navigation_passed": false,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 4.839259948641317e-05,
+    "closest_pair": {
+      "agents": [
+        7,
+        9
+      ],
+      "step": 400,
+      "fraction": 1.0
+    },
+    "returncode": 1,
+    "navigation": "failed",
+    "physics": "not_simulated",
+    "arrived": 0,
+    "steps": 408,
+    "simulation_s": 6.800000354647636,
+    "build_ms": 34.762663,
+    "last_step_ms": 2.136312,
+    "failures": [
+      {
+        "name": "Agent 14",
+        "failure": {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            -5.300507545471191,
+            2.941016912460327,
+            0.20000004768371582
+          ],
+          "seconds": 6.800000354647636,
+          "step": 408
+        }
+      }
+    ],
+    "wall_seconds": 1.1424312330000248,
+    "passed": false,
+    "catalog": {
+      "admitted_nodes": 0,
+      "arrival_seconds": 0.0,
+      "conflicts": 0,
+      "expansions": 0,
+      "fine_queries": 0,
+      "preparation_bytes": 0,
+      "prepared_routes": 0,
+      "search_bytes": 0,
+      "selected_routes": [],
+      "status": 3
+    },
+    "reservation_refusals": [],
+    "configured_reservations": {
+      "algorithm": "priority",
+      "automatic_recovery": true,
+      "brake_on_conflict": true,
+      "cbs": {
+        "maximum_bytes": 67108864,
+        "maximum_expansions": 1000000,
+        "maximum_nodes": 4096
+      },
+      "delay_departure": false,
+      "enabled": false,
+      "goal_hold_seconds": 1.0,
+      "maximum_agents": 64,
+      "maximum_delay_steps": 100,
+      "maximum_points": 65536,
+      "maximum_priority_orders": 1,
+      "maximum_steps": 16384,
+      "recovery_braking": false,
+      "route_catalog": {
+        "algorithm": "spatial_exclusion",
+        "enabled": false,
+        "exclusion_radius": 1.0,
+        "maximum_bytes": 67108864,
+        "maximum_routes": 4
+      },
+      "tracking_margin": 0.05000000074505806
+    }
+  },
+  {
+    "case": "16-island64-congestion",
+    "order": "forward",
+    "transform": "identity",
+    "title": "Contournement du vide \u00b7 64",
+    "agents": 16,
+    "scene_sha256": "114d4a5e8bf8c6d912b8af488a7458792aeb34b2017a5ff00d989ceb86ecb733",
+    "navigation_passed": false,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.5993479879940342,
+    "closest_pair": {
+      "agents": [
+        12,
+        14
+      ],
+      "step": 119,
+      "fraction": 1.0
+    },
+    "returncode": 1,
+    "navigation": "failed",
+    "physics": "not_simulated",
+    "arrived": 0,
+    "steps": 120,
+    "simulation_s": 2.0000001043081284,
+    "build_ms": 34.446394,
+    "last_step_ms": 1.679871,
+    "failures": [
+      {
+        "name": "Agent 5",
+        "failure": {
+          "code": "physical_intent_refused",
+          "explanation": "Admission des intentions physiques refusee",
+          "penetration_m": 0.0,
+          "position": [
+            -16.86716651916504,
+            -0.6438765525817871,
+            0.20000004768371582
+          ],
+          "seconds": 2.0000001043081284,
+          "step": 120
+        }
+      }
+    ],
+    "wall_seconds": 0.39953465600001437,
+    "passed": false,
+    "catalog": {
+      "admitted_nodes": 0,
+      "arrival_seconds": 0.0,
+      "conflicts": 0,
+      "expansions": 0,
+      "fine_queries": 0,
+      "preparation_bytes": 0,
+      "prepared_routes": 0,
+      "search_bytes": 0,
+      "selected_routes": [],
+      "status": 3
+    },
+    "reservation_refusals": [],
+    "configured_reservations": {
+      "algorithm": "priority",
+      "automatic_recovery": true,
+      "brake_on_conflict": true,
+      "cbs": {
+        "maximum_bytes": 67108864,
+        "maximum_expansions": 1000000,
+        "maximum_nodes": 4096
+      },
+      "delay_departure": false,
+      "enabled": false,
+      "goal_hold_seconds": 1.0,
+      "maximum_agents": 64,
+      "maximum_delay_steps": 100,
+      "maximum_points": 65536,
+      "maximum_priority_orders": 1,
+      "maximum_steps": 16384,
+      "recovery_braking": false,
+      "route_catalog": {
+        "algorithm": "spatial_exclusion",
+        "enabled": false,
+        "exclusion_radius": 1.0,
+        "maximum_bytes": 67108864,
+        "maximum_routes": 4
+      },
+      "tracking_margin": 0.05000000074505806
+    }
+  },
+  {
+    "case": "16-island64-priority",
+    "order": "forward",
+    "transform": "identity",
+    "title": "Contournement du vide \u00b7 64",
+    "agents": 16,
+    "scene_sha256": "83356ac51f3a906154860c52451a1408c4d78f025604a7d495493167b575a308",
+    "navigation_passed": false,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.7999995946884155,
+    "closest_pair": {
+      "agents": [
+        0,
+        2
+      ],
+      "step": 0,
+      "fraction": 0.0
+    },
+    "returncode": 1,
+    "navigation": "failed",
+    "physics": "not_simulated",
+    "arrived": 0,
+    "steps": 0,
+    "simulation_s": 0.0,
+    "build_ms": 439.457486,
+    "last_step_ms": 0.0,
+    "failures": [
+      {
+        "name": "Agent 1",
+        "failure": {
+          "code": "reservation_catalog_failed",
+          "explanation": "Catalogue : aucune admission du groupe",
+          "penetration_m": 0.0,
+          "position": [
+            -22.0,
+            -4.375,
+            0.20000004768371582
+          ],
+          "seconds": 0.0,
+          "step": 0
+        }
+      }
+    ],
+    "wall_seconds": 0.4878827469999578,
+    "passed": false,
+    "catalog": {
+      "admitted_nodes": 3,
+      "arrival_seconds": 0.0,
+      "conflicts": 195,
+      "expansions": 309018,
+      "fine_queries": 64,
+      "preparation_bytes": 2887840,
+      "prepared_routes": 64,
+      "search_bytes": 8121880,
+      "selected_routes": [],
+      "status": 2
+    },
+    "reservation_refusals": [
+      {
+        "index": 0,
+        "status": 2,
+        "other_agent": 5,
+        "conflict_seconds": 11.783333947882056
+      }
+    ],
+    "configured_reservations": {
+      "algorithm": "priority",
+      "automatic_recovery": true,
+      "brake_on_conflict": true,
+      "cbs": {
+        "maximum_bytes": 67108864,
+        "maximum_expansions": 1000000,
+        "maximum_nodes": 4096
+      },
+      "delay_departure": true,
+      "enabled": true,
+      "goal_hold_seconds": 1.0,
+      "maximum_agents": 64,
+      "maximum_delay_steps": 100,
+      "maximum_points": 65536,
+      "maximum_priority_orders": 1,
+      "maximum_steps": 16384,
+      "recovery_braking": false,
+      "route_catalog": {
+        "algorithm": "spatial_exclusion",
+        "enabled": true,
+        "exclusion_radius": 1.0,
+        "maximum_bytes": 67108864,
+        "maximum_routes": 4
+      },
+      "tracking_margin": 0.05000000074505806
+    }
+  },
+  {
+    "case": "16-island64-cbs_bounded",
+    "order": "forward",
+    "transform": "identity",
+    "title": "Contournement du vide \u00b7 64",
+    "agents": 16,
+    "scene_sha256": "e182e697af6fae0e522c33cf84f3564e12d43beb63f9fb87ca62392a6d134570",
+    "navigation_passed": false,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.7999995946884155,
+    "closest_pair": {
+      "agents": [
+        0,
+        2
+      ],
+      "step": 0,
+      "fraction": 0.0
+    },
+    "returncode": 1,
+    "navigation": "failed",
+    "physics": "not_simulated",
+    "arrived": 0,
+    "steps": 0,
+    "simulation_s": 0.0,
+    "build_ms": 438.451809,
+    "last_step_ms": 0.0,
+    "failures": [
+      {
+        "name": "Agent 1",
+        "failure": {
+          "code": "reservation_catalog_failed",
+          "explanation": "Catalogue : aucune admission du groupe",
+          "penetration_m": 0.0,
+          "position": [
+            -22.0,
+            -4.375,
+            0.20000004768371582
+          ],
+          "seconds": 0.0,
+          "step": 0
+        }
+      }
+    ],
+    "wall_seconds": 0.5357390079999504,
+    "passed": false,
+    "catalog": {
+      "admitted_nodes": 4,
+      "arrival_seconds": 0.0,
+      "conflicts": 252,
+      "expansions": 329771,
+      "fine_queries": 64,
+      "preparation_bytes": 2887840,
+      "prepared_routes": 64,
+      "search_bytes": 8425112,
+      "selected_routes": [],
+      "status": 2
+    },
+    "reservation_refusals": [
+      {
+        "index": 0,
+        "status": 2,
+        "other_agent": 4,
+        "conflict_seconds": 16.90422733624746
+      }
+    ],
+    "configured_reservations": {
+      "algorithm": "cbs",
+      "automatic_recovery": true,
+      "brake_on_conflict": true,
+      "cbs": {
+        "maximum_bytes": 67108864,
+        "maximum_expansions": 0,
+        "maximum_nodes": 0,
+        "search_algorithm": "bounded_arrival",
+        "maximum_objective_factor": 1.25,
+        "budget_mode": "time_and_memory",
+        "maximum_seconds": 1.0
+      },
+      "delay_departure": true,
+      "enabled": true,
+      "goal_hold_seconds": 1.0,
+      "maximum_agents": 64,
+      "maximum_delay_steps": 100,
+      "maximum_points": 65536,
+      "maximum_priority_orders": 1,
+      "maximum_steps": 16384,
+      "recovery_braking": false,
+      "route_catalog": {
+        "algorithm": "spatial_exclusion",
+        "enabled": true,
+        "exclusion_radius": 1.0,
+        "maximum_bytes": 67108864,
+        "maximum_routes": 4
+      },
+      "tracking_margin": 0.05000000074505806
+    }
+  },
+  {
+    "case": "16-counterflow64-local",
+    "order": "forward",
+    "transform": "identity",
+    "title": "Flux oppos\u00e9s \u00b7 64",
+    "agents": 16,
+    "scene_sha256": "543c5222020b67d0ee2418d217b512304620e2c8a597cd33488219de8c306270",
+    "navigation_passed": false,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 1.1735291880032861e-05,
+    "closest_pair": {
+      "agents": [
+        10,
+        14
+      ],
+      "step": 437,
+      "fraction": 0.32650010247104905
+    },
+    "returncode": 1,
+    "navigation": "failed",
+    "physics": "not_simulated",
+    "arrived": 0,
+    "steps": 461,
+    "simulation_s": 7.683333734050393,
+    "build_ms": 17.166974,
+    "last_step_ms": 2.11662,
+    "failures": [
+      {
+        "name": "Agent 60",
+        "failure": {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            -0.4193480610847473,
+            1.1050776243209839,
+            0.20000004768371582
+          ],
+          "seconds": 7.683333734050393,
+          "step": 461
+        }
+      }
+    ],
+    "wall_seconds": 1.1474697549999746,
+    "passed": false,
+    "catalog": {
+      "admitted_nodes": 0,
+      "arrival_seconds": 0.0,
+      "conflicts": 0,
+      "expansions": 0,
+      "fine_queries": 0,
+      "preparation_bytes": 0,
+      "prepared_routes": 0,
+      "search_bytes": 0,
+      "selected_routes": [],
+      "status": 3
+    },
+    "reservation_refusals": [],
+    "configured_reservations": {
+      "algorithm": "priority",
+      "automatic_recovery": true,
+      "brake_on_conflict": true,
+      "cbs": {
+        "maximum_bytes": 67108864,
+        "maximum_expansions": 1000000,
+        "maximum_nodes": 4096
+      },
+      "delay_departure": false,
+      "enabled": false,
+      "goal_hold_seconds": 1.0,
+      "maximum_agents": 64,
+      "maximum_delay_steps": 100,
+      "maximum_points": 65536,
+      "maximum_priority_orders": 1,
+      "maximum_steps": 16384,
+      "recovery_braking": false,
+      "route_catalog": {
+        "algorithm": "spatial_exclusion",
+        "enabled": false,
+        "exclusion_radius": 1.0,
+        "maximum_bytes": 67108864,
+        "maximum_routes": 4
+      },
+      "tracking_margin": 0.05000000074505806
+    }
+  },
+  {
+    "case": "16-counterflow64-congestion",
+    "order": "forward",
+    "transform": "identity",
+    "title": "Flux oppos\u00e9s \u00b7 64",
+    "agents": 16,
+    "scene_sha256": "7681c60d31e7482685b254283914c14534e32398a1b71406a24c7199cf042c46",
+    "navigation_passed": false,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 1.1735291880032861e-05,
+    "closest_pair": {
+      "agents": [
+        10,
+        14
+      ],
+      "step": 437,
+      "fraction": 0.32650010247104905
+    },
+    "returncode": 1,
+    "navigation": "failed",
+    "physics": "not_simulated",
+    "arrived": 0,
+    "steps": 461,
+    "simulation_s": 7.683333734050393,
+    "build_ms": 17.992474,
+    "last_step_ms": 2.072606,
+    "failures": [
+      {
+        "name": "Agent 60",
+        "failure": {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            -0.4193480610847473,
+            1.1050776243209839,
+            0.20000004768371582
+          ],
+          "seconds": 7.683333734050393,
+          "step": 461
+        }
+      }
+    ],
+    "wall_seconds": 1.2503073069999573,
+    "passed": false,
+    "catalog": {
+      "admitted_nodes": 0,
+      "arrival_seconds": 0.0,
+      "conflicts": 0,
+      "expansions": 0,
+      "fine_queries": 0,
+      "preparation_bytes": 0,
+      "prepared_routes": 0,
+      "search_bytes": 0,
+      "selected_routes": [],
+      "status": 3
+    },
+    "reservation_refusals": [],
+    "configured_reservations": {
+      "algorithm": "priority",
+      "automatic_recovery": true,
+      "brake_on_conflict": true,
+      "cbs": {
+        "maximum_bytes": 67108864,
+        "maximum_expansions": 1000000,
+        "maximum_nodes": 4096
+      },
+      "delay_departure": false,
+      "enabled": false,
+      "goal_hold_seconds": 1.0,
+      "maximum_agents": 64,
+      "maximum_delay_steps": 100,
+      "maximum_points": 65536,
+      "maximum_priority_orders": 1,
+      "maximum_steps": 16384,
+      "recovery_braking": false,
+      "route_catalog": {
+        "algorithm": "spatial_exclusion",
+        "enabled": false,
+        "exclusion_radius": 1.0,
+        "maximum_bytes": 67108864,
+        "maximum_routes": 4
+      },
+      "tracking_margin": 0.05000000074505806
+    }
+  },
+  {
+    "case": "16-counterflow64-priority",
+    "order": "forward",
+    "transform": "identity",
+    "title": "Flux oppos\u00e9s \u00b7 64",
+    "agents": 16,
+    "scene_sha256": "eb9b7c8405398c74015ca765751b48407daa18f09d546a803c94b0d0eaf89ec0",
+    "navigation_passed": false,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.7999995946884155,
+    "closest_pair": {
+      "agents": [
+        3,
+        7
+      ],
+      "step": 0,
+      "fraction": 0.0
+    },
+    "returncode": 1,
+    "navigation": "failed",
+    "physics": "not_simulated",
+    "arrived": 0,
+    "steps": 0,
+    "simulation_s": 0.0,
+    "build_ms": 92.179934,
+    "last_step_ms": 0.0,
+    "failures": [
+      {
+        "name": "Agent 1",
+        "failure": {
+          "code": "reservation_catalog_failed",
+          "explanation": "Catalogue : aucune admission du groupe",
+          "penetration_m": 0.0,
+          "position": [
+            -22.0,
+            -4.375,
+            0.20000004768371582
+          ],
+          "seconds": 0.0,
+          "step": 0
+        }
+      }
+    ],
+    "wall_seconds": 0.18670389600004,
+    "passed": false,
+    "catalog": {
+      "admitted_nodes": 0,
+      "arrival_seconds": 0.0,
+      "conflicts": 4,
+      "expansions": 45549,
+      "fine_queries": 64,
+      "preparation_bytes": 821504,
+      "prepared_routes": 16,
+      "search_bytes": 2227664,
+      "selected_routes": [],
+      "status": 2
+    },
+    "reservation_refusals": [
+      {
+        "index": 0,
+        "status": 2,
+        "other_agent": 2,
+        "conflict_seconds": 12.692228273789716
+      }
+    ],
+    "configured_reservations": {
+      "algorithm": "priority",
+      "automatic_recovery": true,
+      "brake_on_conflict": true,
+      "cbs": {
+        "maximum_bytes": 67108864,
+        "maximum_expansions": 1000000,
+        "maximum_nodes": 4096
+      },
+      "delay_departure": true,
+      "enabled": true,
+      "goal_hold_seconds": 1.0,
+      "maximum_agents": 64,
+      "maximum_delay_steps": 100,
+      "maximum_points": 65536,
+      "maximum_priority_orders": 1,
+      "maximum_steps": 16384,
+      "recovery_braking": false,
+      "route_catalog": {
+        "algorithm": "spatial_exclusion",
+        "enabled": true,
+        "exclusion_radius": 1.0,
+        "maximum_bytes": 67108864,
+        "maximum_routes": 4
+      },
+      "tracking_margin": 0.05000000074505806
+    }
+  },
+  {
+    "case": "16-counterflow64-cbs_bounded",
+    "order": "forward",
+    "transform": "identity",
+    "title": "Flux oppos\u00e9s \u00b7 64",
+    "agents": 16,
+    "scene_sha256": "7d9f95f03ec7efeb2799c3d31f62ec35d6dcfe8f66804850c4e69c60582e4f0a",
+    "navigation_passed": false,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.7999995946884155,
+    "closest_pair": {
+      "agents": [
+        3,
+        7
+      ],
+      "step": 0,
+      "fraction": 0.0
+    },
+    "returncode": 1,
+    "navigation": "failed",
+    "physics": "not_simulated",
+    "arrived": 0,
+    "steps": 0,
+    "simulation_s": 0.0,
+    "build_ms": 88.191962,
+    "last_step_ms": 0.0,
+    "failures": [
+      {
+        "name": "Agent 1",
+        "failure": {
+          "code": "reservation_catalog_failed",
+          "explanation": "Catalogue : aucune admission du groupe",
+          "penetration_m": 0.0,
+          "position": [
+            -22.0,
+            -4.375,
+            0.20000004768371582
+          ],
+          "seconds": 0.0,
+          "step": 0
+        }
+      }
+    ],
+    "wall_seconds": 0.1866629290000219,
+    "passed": false,
+    "catalog": {
+      "admitted_nodes": 0,
+      "arrival_seconds": 0.0,
+      "conflicts": 4,
+      "expansions": 45549,
+      "fine_queries": 64,
+      "preparation_bytes": 821504,
+      "prepared_routes": 16,
+      "search_bytes": 1910224,
+      "selected_routes": [],
+      "status": 2
+    },
+    "reservation_refusals": [
+      {
+        "index": 0,
+        "status": 2,
+        "other_agent": 2,
+        "conflict_seconds": 12.692228273789716
+      }
+    ],
+    "configured_reservations": {
+      "algorithm": "cbs",
+      "automatic_recovery": true,
+      "brake_on_conflict": true,
+      "cbs": {
+        "maximum_bytes": 67108864,
+        "maximum_expansions": 0,
+        "maximum_nodes": 0,
+        "search_algorithm": "bounded_arrival",
+        "maximum_objective_factor": 1.25,
+        "budget_mode": "time_and_memory",
+        "maximum_seconds": 1.0
+      },
+      "delay_departure": true,
+      "enabled": true,
+      "goal_hold_seconds": 1.0,
+      "maximum_agents": 64,
+      "maximum_delay_steps": 100,
+      "maximum_points": 65536,
+      "maximum_priority_orders": 1,
+      "maximum_steps": 16384,
+      "recovery_braking": false,
+      "route_catalog": {
+        "algorithm": "spatial_exclusion",
+        "enabled": true,
+        "exclusion_radius": 1.0,
+        "maximum_bytes": 67108864,
+        "maximum_routes": 4
+      },
+      "tracking_margin": 0.05000000074505806
+    }
+  }
+]

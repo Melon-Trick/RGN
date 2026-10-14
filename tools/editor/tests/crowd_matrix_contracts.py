@@ -5,11 +5,35 @@ import json
 import unittest
 
 from crowd_audit import audit, swept_clearance
-from crowd_scenarios import SCENARIOS, generate
+from crowd_scenarios import SCENARIOS, configure, generate
 from crowd_transform import quarter_turn
 
 
 class CrowdMatrixContracts(unittest.TestCase):
+    def test_population_and_traffic_preserve_authored_contracts(self):
+        for name in ("doorway64", "island64", "counterflow64"):
+            original = generate(name)
+            snapshot = copy.deepcopy(original)
+            for count in (1, 4, 8, 16):
+                with self.subTest(scene=name, population=count):
+                    selected = configure(original, count, True)
+                    self.assertEqual(len(selected["actors"]), count)
+                    self.assertTrue(selected["traffic"]["enabled"])
+                    self.assertEqual(selected["reservations"], original["reservations"])
+                    self.assertEqual(selected["triangles"], original["triangles"])
+                    for actor in selected["actors"]:
+                        expected = next(a for a in original["actors"] if a["name"] == actor["name"])
+                        routing = actor.pop("traffic_routing")
+                        self.assertTrue(routing.pop("enabled"))
+                        self.assertEqual(routing, {k: v for k, v in original["traffic"]["group_routing"].items()
+                                                   if k != "enabled"})
+                        self.assertEqual(actor, {k: v for k, v in expected.items() if k != "traffic_routing"})
+            self.assertEqual(original, snapshot)
+            self.assertEqual(configure(original), original)
+            for count in (0, -1, len(original["actors"]) + 1):
+                with self.assertRaises(ValueError):
+                    configure(original, count)
+
     def test_formation_frames_rotate_but_local_slots_do_not(self):
         original = generate("ring64")
         original["formation"].update(enabled=True, origin=[2, 3, 4],

@@ -281,9 +281,14 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
   Matrices rejouées18/27 chacune,54/54 audits continus passants ; elles isolent
   l'avoidance, trafic/réservations désactivés. Sept variantes sphériques à seize
   et neuf capsules verticales à huit stagnent encore dans la campagne élargie ;
-  leurs rapports négatifs sont conservés. Prochaine action : isoler ces raccords,
-  puis les dépendances des flux opposés à seize et une coordination persistante
-  avec certification, budgets, propriété et publication séparés. Le flux opposé
+  leurs rapports négatifs sont conservés. Le garde du 15 octobre passe 12/12 CTests,
+  dont 12 petits groupes avec/sans congestion. Le maintien du détour perd 30 réussites
+  sur 47 et reste exclu. Trois catalogues réservés à quatre agents n’offrent aucun
+  placement final compatible avec la marge utilisateur ; le prototype d’approches
+  finales ne résout qu’un cas sur neuf et reste privé. Prochaine action : enrichir
+  les approches finales sous contrat natif partagé Engine/C/Java/Studio, puis les
+  dépendances des flux opposés. Certification, budgets, propriété et publication
+  restent séparés. [Tests et diagnostic](test/benchmarks/reports/ground-routing-policies-20261015/README.md). Le flux opposé
   à seize admet461 prévisions sans épuisement de quota avant stagnation : ce refus
   ne justifie pas une hausse du budget CBS. Boîtes, corps inclinés et dimensions
   mixtes restent non qualifiés par l'oracle indépendant ; aucun progrès universel.

@@ -13,7 +13,8 @@ import numpy as np
 from render_crowd_matrix import color, load
 
 
-def render(before, after, output, title="Ground · région finale du suivi discret"):
+def render(before, after, output, title="Ground · région finale du suivi discret",
+           after_label="Correctif"):
     captures = [load(before), load(after)]
     points = [point[:2] for _, report in captures for agent in report["agents"]
               for point in agent["trail"]]
@@ -28,7 +29,7 @@ def render(before, after, output, title="Ground · région finale du suivi discr
     lower, upper = points.min(axis=0) - margin, points.max(axis=0) + margin
     figure, axes = plt.subplots(2, 1, figsize=(13, 9), sharex=True, sharey=True,
                                 facecolor="#f4f7fa")
-    for ax, (scene, report), label in zip(axes, captures, ("Référence", "Correctif")):
+    for ax, (scene, report), label in zip(axes, captures, ("Référence", after_label)):
         ax.add_collection(PolyCollection([[p[:2] for p in t] for t in scene["triangles"]],
                                          facecolor="#e0e6eb", edgecolors="none"))
         for goal, radius in {(tuple(a["goal"]), a["controller"]["arrivalTolerance"])
@@ -63,5 +64,6 @@ if __name__ == "__main__":
     parser.add_argument("after", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--title", default="Ground · région finale du suivi discret")
+    parser.add_argument("--after-label", default="Correctif")
     args = parser.parse_args()
-    render(args.before, args.after, args.output, args.title)
+    render(args.before, args.after, args.output, args.title, args.after_label)
