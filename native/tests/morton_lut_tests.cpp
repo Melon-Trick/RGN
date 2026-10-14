@@ -106,6 +106,49 @@ bool verifyAll(std::uint64_t code) {
                      morton3D_64_encode,
                      morton3D_64_decode>(code);
 }
+
+template <class Word, class Coordinate>
+bool verifyEncode(std::array<Coordinate, 3> coordinate) {
+    auto remaining = coordinate;
+    Word expected = 0;
+    Word weight = 1;
+    // Independent radix-8 construction, including the final partial XYZ group.
+    // Unsigned narrowing retains exactly the bits representable by Word.
+    while (weight != 0) {
+        unsigned digit = 0;
+        unsigned divisor = 1;
+        for (auto& value : remaining) {
+            digit += static_cast<unsigned>(value % 2) * divisor;
+            value = static_cast<Coordinate>(value / 2);
+            divisor *= 2;
+        }
+        expected = static_cast<Word>(expected + static_cast<Word>(weight * digit));
+        weight = static_cast<Word>(weight * 8U);
+    }
+    const auto actual = m3D_e_sLUT<Word, Coordinate>(coordinate[0], coordinate[1], coordinate[2]);
+    if (actual != expected) {
+        std::cerr << "Morton encoder mismatch: word_bits=" << std::numeric_limits<Word>::digits
+                  << " coordinate_bits=" << std::numeric_limits<Coordinate>::digits
+                  << " expected=" << static_cast<std::uint64_t>(expected)
+                  << " actual=" << static_cast<std::uint64_t>(actual) << '\n';
+        return false;
+    }
+    return true;
+}
+
+bool verifyWidths(std::array<std::uint64_t, 3> coordinate) {
+    const auto narrow = [&]<class Coordinate>() {
+        return std::array<Coordinate, 3>{static_cast<Coordinate>(coordinate[0]),
+                                         static_cast<Coordinate>(coordinate[1]),
+                                         static_cast<Coordinate>(coordinate[2])};
+    };
+    return verifyEncode<std::uint64_t>(coordinate)
+           && verifyEncode<std::uint64_t>(narrow.template operator()<std::uint8_t>())
+           && verifyEncode<std::uint64_t>(narrow.template operator()<std::uint16_t>())
+           && verifyEncode<std::uint64_t>(narrow.template operator()<std::uint32_t>())
+           && verifyEncode<std::uint32_t>(narrow.template operator()<std::uint16_t>())
+           && verifyEncode<std::uint32_t>(narrow.template operator()<std::uint8_t>());
+}
 } // namespace
 
 int main() {
@@ -129,4 +172,38 @@ int main() {
             return EXIT_FAILURE;
     }
     std::cout << "morton_lut_inputs=" << inputs << " morton_lut_cases=" << inputs * 8 << '\n';
+
+    std::size_t encodeInputs = 0;
+    const auto checkEncode = [&encodeInputs](std::array<std::uint64_t, 3> coordinate) {
+        ++encodeInputs;
+        return verifyWidths(coordinate);
+    };
+    for (std::uint64_t x = 0; x < 32; ++x)
+        for (std::uint64_t y = 0; y < 32; ++y)
+            for (std::uint64_t z = 0; z < 32; ++z)
+                if (!checkEncode({x, y, z}))
+                    return EXIT_FAILURE;
+    for (unsigned bit = 0; bit < 64; ++bit) {
+        const auto value = std::uint64_t{1} << bit;
+        for (unsigned axis = 0; axis < 3; ++axis) {
+            std::array<std::uint64_t, 3> coordinate{};
+            coordinate[axis] = value;
+            if (!checkEncode(coordinate))
+                return EXIT_FAILURE;
+            coordinate[axis] = ~value;
+            if (!checkEncode(coordinate) || !checkEncode({value - 1, value, ~value}))
+                return EXIT_FAILURE;
+        }
+    }
+    for (unsigned index = 0; index < 250000; ++index) {
+        std::array<std::uint64_t, 3> coordinate{};
+        for (auto& value : coordinate) {
+            state = state * 6364136223846793005ULL + 1442695040888963407ULL;
+            value = state;
+        }
+        if (!checkEncode(coordinate))
+            return EXIT_FAILURE;
+    }
+    std::cout << "morton_encode_inputs=" << encodeInputs
+              << " morton_encode_cases=" << encodeInputs * 6 << '\n';
 }

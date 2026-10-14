@@ -1,0 +1,2075 @@
+{
+  "entries": [
+    {
+      "name": "inputs/catalog-12-volume-False-bounded_arrival/scene.json",
+      "bytes": 550426,
+      "sha256": "10e9ade7748068c83ba30db7bae8a79dca04f86d510be3a02b0618fa05dcf739"
+    },
+    {
+      "name": "inputs/catalog-24-volume-False-mixed-exact/scene.json",
+      "bytes": 602619,
+      "sha256": "515c79132d3cb6ae146191aac46509f02d24bc674df4471a9096a00a1aa25709"
+    },
+    {
+      "name": "lot/allocation-display.json",
+      "bytes": 90,
+      "sha256": "8abd5147739edea61bdede376b8c2107c462e891fcdf7b7ab52401fbec83521f"
+    },
+    {
+      "name": "lot/allocation-flame.png",
+      "bytes": 235625,
+      "sha256": "bd59020c3c0e32a8ebf141529500d8843bb70e9524ed13e3bf57383e9ee28f30"
+    },
+    {
+      "name": "lot/allocation-flame.svg",
+      "bytes": 289677,
+      "sha256": "c77138e1e95b9f4d8fd8155c1a64d2d1959828f8bba58263238eb0b85cd4d045"
+    },
+    {
+      "name": "lot/allocations.json",
+      "bytes": 1415,
+      "sha256": "48a5570cbe356abdbdbb8c237c088c6c11907a9f27293d20016e889c73c031d6"
+    },
+    {
+      "name": "lot/allocations.py",
+      "bytes": 2033,
+      "sha256": "da5a91fb6b2308028971feafd696f12352ac35348327bb6c7e766a3e5e1305a1"
+    },
+    {
+      "name": "lot/allocations/allocation-flame.txt",
+      "bytes": 757,
+      "sha256": "7a28f3e311226a65cc2063a3cd2ca163a64601cafaefa6986bbe50effaf636bb"
+    },
+    {
+      "name": "lot/allocations/allocations.folded",
+      "bytes": 6555923,
+      "sha256": "8d4ab3d5c731bb588c8fbd0b36562422dc66e0e63ca434889f8331724e1e8c73"
+    },
+    {
+      "name": "lot/allocations/display.folded",
+      "bytes": 678867,
+      "sha256": "5db5537fd23de75b6be3f2dadea06c7b1015e52ce5067be79818e4c41e6897fa"
+    },
+    {
+      "name": "lot/allocations/heaptrack.gz",
+      "bytes": 625862,
+      "sha256": "6e3fde939206b28a51b7c661fe33e5412c327640eb0853b318b58c0467657154"
+    },
+    {
+      "name": "lot/allocations/histogram.txt",
+      "bytes": 2423,
+      "sha256": "decc817f3be627e5befd3803ae2c88445e6824828db20e0f37bb6c3cfc78d121"
+    },
+    {
+      "name": "lot/allocations/ownership.txt",
+      "bytes": 396015,
+      "sha256": "fd0dbc4481dd93247dcc21e472b380316bb136a54f5842456c931b8919a0c74e"
+    },
+    {
+      "name": "lot/allocations/report.json",
+      "bytes": 630363,
+      "sha256": "f4a6fa365b045dc0ff9e7120f14f8e4102e22f7017e1094bc23e52af9d5eb2a7"
+    },
+    {
+      "name": "lot/allocations/run.log",
+      "bytes": 407,
+      "sha256": "a8ce3c901343efcbdfc654c1740936a8ea9ea85cb3c60673b2d732e2d12d48a6"
+    },
+    {
+      "name": "lot/build-commands.json",
+      "bytes": 2711,
+      "sha256": "5e68d1da594fb100e83451497508fc8f676895649a94fbac339f0a65f79b863e"
+    },
+    {
+      "name": "lot/build-receipt/archive.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "lot/build-receipt/compile.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "lot/build-receipt/include/rgn/world/spatial/paged_spatial_map.h",
+      "bytes": 2972,
+      "sha256": "1bd0e3e6945f81111c10dac22ec7965700d8a1b028c9d72479a4fd59e80cbd45"
+    },
+    {
+      "name": "lot/build-receipt/include/rgn/world/spatial/paged_voxel_counter.h",
+      "bytes": 3890,
+      "sha256": "d930c897bcc1d41c28026ad454313d335b8ff613fa6a0396cff8b7376ed95e19"
+    },
+    {
+      "name": "lot/build-receipt/include/rgn/world/spatial/paged_voxel_set.h",
+      "bytes": 4969,
+      "sha256": "825bea74f65b3325cf7e783eecf9aa0a907b563354752e389e11168249159948"
+    },
+    {
+      "name": "lot/build-receipt/include/rgn/world/spatial/spatial_index.h",
+      "bytes": 4527,
+      "sha256": "701373c44790327fadd4d6dfad8da83519a0c1818b012d7af11866d98613d36d"
+    },
+    {
+      "name": "lot/build-receipt/include/rgn/world/spatial/spatial_index_2d.h",
+      "bytes": 11064,
+      "sha256": "8f5db09c2d4ed41ea675b94eb68efd7a232d033096d879e4698dfb534f1a8355"
+    },
+    {
+      "name": "lot/build-receipt/include/rgn/world/spatial/spatial_index_2d_tables.h",
+      "bytes": 6661,
+      "sha256": "63a403e1c583609323f13e8b40bcd1287fd644d06b50b0afb9b8f2bdf1110ecf"
+    },
+    {
+      "name": "lot/build-receipt/include/rgn/world/spatial/spatial_index_3d.h",
+      "bytes": 13949,
+      "sha256": "2b3683a29cb26d3a2d39f1054674c019e917be6d29c59257f3b4dc002ec4f72d"
+    },
+    {
+      "name": "lot/build-receipt/include/rgn/world/spatial/spatial_index_3d_tables.h",
+      "bytes": 16190,
+      "sha256": "0864e0327fe5245b0ab823dd4428f04921b75cbee2e7ee696bb129dce33e596f"
+    },
+    {
+      "name": "lot/build-receipt/include/rgn/world/spatial/spatial_index_common.h",
+      "bytes": 1019,
+      "sha256": "45025bd445b2cf3d721e352b247c0c562e67c3afa73feea9a744883d8f635e1c"
+    },
+    {
+      "name": "lot/build-receipt/include/rgn/world/spatial/spatial_index_hardware.h",
+      "bytes": 2173,
+      "sha256": "9d9c50affdf24d4ccc3bdb1122dc0617235537685c4f8f3bd584b8213544708a"
+    },
+    {
+      "name": "lot/build-receipt/include/rgn/world/spatial/spatial_index_table_generators.h",
+      "bytes": 4308,
+      "sha256": "7c7b7a316087bc439b066a8324801451c2edbc5f4b5cae4156a610d4a4d10b8c"
+    },
+    {
+      "name": "lot/build-receipt/include/rgn/world/spatial/voxel_page_layout.h",
+      "bytes": 1588,
+      "sha256": "6dcdd57e9860152903933ab2dac26079b3192da6015ead3372c40cf6052c1e83"
+    },
+    {
+      "name": "lot/build-receipt/link.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "lot/build.py",
+      "bytes": 3661,
+      "sha256": "56678636f6ad9abf16275921fed1e7fe7b9795935d236af8a362962a5b435947"
+    },
+    {
+      "name": "lot/cache-commands.json",
+      "bytes": 2031,
+      "sha256": "d083b3dd9763e6ddcfa12ee5560443b099e82890386f9191f1568a4097b092ea"
+    },
+    {
+      "name": "lot/cache-first/reference/annotation.log",
+      "bytes": 71,
+      "sha256": "b35eef21714ee81a262a473dbd2cbc913297e91a2db7f7ae484822bdf2953423"
+    },
+    {
+      "name": "lot/cache-first/reference/build.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "lot/cache-first/reference/cachegrind.out",
+      "bytes": 92937,
+      "sha256": "ee961eeb12d788df5370b35db0425e136df5f90c8d1fd6f101d7c03fda5194b1"
+    },
+    {
+      "name": "lot/cache-first/reference/include/rgn/world/spatial/paged_spatial_map.h",
+      "bytes": 2972,
+      "sha256": "1bd0e3e6945f81111c10dac22ec7965700d8a1b028c9d72479a4fd59e80cbd45"
+    },
+    {
+      "name": "lot/cache-first/reference/include/rgn/world/spatial/paged_voxel_counter.h",
+      "bytes": 3890,
+      "sha256": "d930c897bcc1d41c28026ad454313d335b8ff613fa6a0396cff8b7376ed95e19"
+    },
+    {
+      "name": "lot/cache-first/reference/include/rgn/world/spatial/paged_voxel_set.h",
+      "bytes": 4969,
+      "sha256": "825bea74f65b3325cf7e783eecf9aa0a907b563354752e389e11168249159948"
+    },
+    {
+      "name": "lot/cache-first/reference/include/rgn/world/spatial/spatial_index.h",
+      "bytes": 4527,
+      "sha256": "701373c44790327fadd4d6dfad8da83519a0c1818b012d7af11866d98613d36d"
+    },
+    {
+      "name": "lot/cache-first/reference/include/rgn/world/spatial/spatial_index_2d.h",
+      "bytes": 11064,
+      "sha256": "8f5db09c2d4ed41ea675b94eb68efd7a232d033096d879e4698dfb534f1a8355"
+    },
+    {
+      "name": "lot/cache-first/reference/include/rgn/world/spatial/spatial_index_2d_tables.h",
+      "bytes": 6661,
+      "sha256": "63a403e1c583609323f13e8b40bcd1287fd644d06b50b0afb9b8f2bdf1110ecf"
+    },
+    {
+      "name": "lot/cache-first/reference/include/rgn/world/spatial/spatial_index_3d.h",
+      "bytes": 13542,
+      "sha256": "3b34d61324b56ab8be7a67609c055974b1560ff8ef8d3a6d028c28530f6c96ae"
+    },
+    {
+      "name": "lot/cache-first/reference/include/rgn/world/spatial/spatial_index_3d_tables.h",
+      "bytes": 16190,
+      "sha256": "0864e0327fe5245b0ab823dd4428f04921b75cbee2e7ee696bb129dce33e596f"
+    },
+    {
+      "name": "lot/cache-first/reference/include/rgn/world/spatial/spatial_index_common.h",
+      "bytes": 1019,
+      "sha256": "45025bd445b2cf3d721e352b247c0c562e67c3afa73feea9a744883d8f635e1c"
+    },
+    {
+      "name": "lot/cache-first/reference/include/rgn/world/spatial/spatial_index_hardware.h",
+      "bytes": 2173,
+      "sha256": "9d9c50affdf24d4ccc3bdb1122dc0617235537685c4f8f3bd584b8213544708a"
+    },
+    {
+      "name": "lot/cache-first/reference/include/rgn/world/spatial/spatial_index_table_generators.h",
+      "bytes": 4308,
+      "sha256": "7c7b7a316087bc439b066a8324801451c2edbc5f4b5cae4156a610d4a4d10b8c"
+    },
+    {
+      "name": "lot/cache-first/reference/include/rgn/world/spatial/voxel_page_layout.h",
+      "bytes": 1588,
+      "sha256": "6dcdd57e9860152903933ab2dac26079b3192da6015ead3372c40cf6052c1e83"
+    },
+    {
+      "name": "lot/cache-first/reference/run.log",
+      "bytes": 549,
+      "sha256": "06e39767732863324573a972f9e929a5ee48fd4f65969fa507e40d38b349dead"
+    },
+    {
+      "name": "lot/cache.py",
+      "bytes": 1941,
+      "sha256": "e74b8e7faa42856b471af4083e97fb0d972f09163bfa828a8b2a0e4823dcee1b"
+    },
+    {
+      "name": "lot/cache/candidate/annotation.log",
+      "bytes": 10710,
+      "sha256": "bd6c82fb15d6b2ace117f5cce47e9375857a1999fe71720c96d93bdd84590440"
+    },
+    {
+      "name": "lot/cache/candidate/build.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "lot/cache/candidate/cachegrind.out",
+      "bytes": 172125,
+      "sha256": "c67f940450581674473afc84f529bba36e26b06de6be1ab2558ff7824365274d"
+    },
+    {
+      "name": "lot/cache/candidate/include/rgn/world/spatial/paged_spatial_map.h",
+      "bytes": 2972,
+      "sha256": "1bd0e3e6945f81111c10dac22ec7965700d8a1b028c9d72479a4fd59e80cbd45"
+    },
+    {
+      "name": "lot/cache/candidate/include/rgn/world/spatial/paged_voxel_counter.h",
+      "bytes": 3890,
+      "sha256": "d930c897bcc1d41c28026ad454313d335b8ff613fa6a0396cff8b7376ed95e19"
+    },
+    {
+      "name": "lot/cache/candidate/include/rgn/world/spatial/paged_voxel_set.h",
+      "bytes": 4969,
+      "sha256": "825bea74f65b3325cf7e783eecf9aa0a907b563354752e389e11168249159948"
+    },
+    {
+      "name": "lot/cache/candidate/include/rgn/world/spatial/spatial_index.h",
+      "bytes": 4527,
+      "sha256": "701373c44790327fadd4d6dfad8da83519a0c1818b012d7af11866d98613d36d"
+    },
+    {
+      "name": "lot/cache/candidate/include/rgn/world/spatial/spatial_index_2d.h",
+      "bytes": 11064,
+      "sha256": "8f5db09c2d4ed41ea675b94eb68efd7a232d033096d879e4698dfb534f1a8355"
+    },
+    {
+      "name": "lot/cache/candidate/include/rgn/world/spatial/spatial_index_2d_tables.h",
+      "bytes": 6661,
+      "sha256": "63a403e1c583609323f13e8b40bcd1287fd644d06b50b0afb9b8f2bdf1110ecf"
+    },
+    {
+      "name": "lot/cache/candidate/include/rgn/world/spatial/spatial_index_3d.h",
+      "bytes": 13949,
+      "sha256": "2b3683a29cb26d3a2d39f1054674c019e917be6d29c59257f3b4dc002ec4f72d"
+    },
+    {
+      "name": "lot/cache/candidate/include/rgn/world/spatial/spatial_index_3d_tables.h",
+      "bytes": 16190,
+      "sha256": "0864e0327fe5245b0ab823dd4428f04921b75cbee2e7ee696bb129dce33e596f"
+    },
+    {
+      "name": "lot/cache/candidate/include/rgn/world/spatial/spatial_index_common.h",
+      "bytes": 1019,
+      "sha256": "45025bd445b2cf3d721e352b247c0c562e67c3afa73feea9a744883d8f635e1c"
+    },
+    {
+      "name": "lot/cache/candidate/include/rgn/world/spatial/spatial_index_hardware.h",
+      "bytes": 2173,
+      "sha256": "9d9c50affdf24d4ccc3bdb1122dc0617235537685c4f8f3bd584b8213544708a"
+    },
+    {
+      "name": "lot/cache/candidate/include/rgn/world/spatial/spatial_index_table_generators.h",
+      "bytes": 4308,
+      "sha256": "7c7b7a316087bc439b066a8324801451c2edbc5f4b5cae4156a610d4a4d10b8c"
+    },
+    {
+      "name": "lot/cache/candidate/include/rgn/world/spatial/voxel_page_layout.h",
+      "bytes": 1588,
+      "sha256": "6dcdd57e9860152903933ab2dac26079b3192da6015ead3372c40cf6052c1e83"
+    },
+    {
+      "name": "lot/cache/candidate/run.log",
+      "bytes": 1308,
+      "sha256": "fbd27fb3c121183b8cfa313f9243314fa69d30f8121c699169fb66aaa9563521"
+    },
+    {
+      "name": "lot/cache/reference/annotation.log",
+      "bytes": 8566,
+      "sha256": "96abb6db2fe9c1c6ee0acfdc0ab1cf2cb279aff2b35894d450f4aef63252f41b"
+    },
+    {
+      "name": "lot/cache/reference/build.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "lot/cache/reference/cachegrind.out",
+      "bytes": 172124,
+      "sha256": "94c457587991a6614c985833cde91dae754ce4f29dbdaf94c71e6c0f2c2c9ed8"
+    },
+    {
+      "name": "lot/cache/reference/include/rgn/world/spatial/paged_spatial_map.h",
+      "bytes": 2972,
+      "sha256": "1bd0e3e6945f81111c10dac22ec7965700d8a1b028c9d72479a4fd59e80cbd45"
+    },
+    {
+      "name": "lot/cache/reference/include/rgn/world/spatial/paged_voxel_counter.h",
+      "bytes": 3890,
+      "sha256": "d930c897bcc1d41c28026ad454313d335b8ff613fa6a0396cff8b7376ed95e19"
+    },
+    {
+      "name": "lot/cache/reference/include/rgn/world/spatial/paged_voxel_set.h",
+      "bytes": 4969,
+      "sha256": "825bea74f65b3325cf7e783eecf9aa0a907b563354752e389e11168249159948"
+    },
+    {
+      "name": "lot/cache/reference/include/rgn/world/spatial/spatial_index.h",
+      "bytes": 4527,
+      "sha256": "701373c44790327fadd4d6dfad8da83519a0c1818b012d7af11866d98613d36d"
+    },
+    {
+      "name": "lot/cache/reference/include/rgn/world/spatial/spatial_index_2d.h",
+      "bytes": 11064,
+      "sha256": "8f5db09c2d4ed41ea675b94eb68efd7a232d033096d879e4698dfb534f1a8355"
+    },
+    {
+      "name": "lot/cache/reference/include/rgn/world/spatial/spatial_index_2d_tables.h",
+      "bytes": 6661,
+      "sha256": "63a403e1c583609323f13e8b40bcd1287fd644d06b50b0afb9b8f2bdf1110ecf"
+    },
+    {
+      "name": "lot/cache/reference/include/rgn/world/spatial/spatial_index_3d.h",
+      "bytes": 13542,
+      "sha256": "3b34d61324b56ab8be7a67609c055974b1560ff8ef8d3a6d028c28530f6c96ae"
+    },
+    {
+      "name": "lot/cache/reference/include/rgn/world/spatial/spatial_index_3d_tables.h",
+      "bytes": 16190,
+      "sha256": "0864e0327fe5245b0ab823dd4428f04921b75cbee2e7ee696bb129dce33e596f"
+    },
+    {
+      "name": "lot/cache/reference/include/rgn/world/spatial/spatial_index_common.h",
+      "bytes": 1019,
+      "sha256": "45025bd445b2cf3d721e352b247c0c562e67c3afa73feea9a744883d8f635e1c"
+    },
+    {
+      "name": "lot/cache/reference/include/rgn/world/spatial/spatial_index_hardware.h",
+      "bytes": 2173,
+      "sha256": "9d9c50affdf24d4ccc3bdb1122dc0617235537685c4f8f3bd584b8213544708a"
+    },
+    {
+      "name": "lot/cache/reference/include/rgn/world/spatial/spatial_index_table_generators.h",
+      "bytes": 4308,
+      "sha256": "7c7b7a316087bc439b066a8324801451c2edbc5f4b5cae4156a610d4a4d10b8c"
+    },
+    {
+      "name": "lot/cache/reference/include/rgn/world/spatial/voxel_page_layout.h",
+      "bytes": 1588,
+      "sha256": "6dcdd57e9860152903933ab2dac26079b3192da6015ead3372c40cf6052c1e83"
+    },
+    {
+      "name": "lot/cache/reference/run.log",
+      "bytes": 1308,
+      "sha256": "30a600d412f7765b6419380bdd36d320da04d9016d5cce35908a5c3f26929534"
+    },
+    {
+      "name": "lot/cache32-commands.json",
+      "bytes": 2035,
+      "sha256": "064c80ce75b7998d60f67c5501fd90648e242c079f809968416b7fc33712327c"
+    },
+    {
+      "name": "lot/cache32/candidate/annotation.log",
+      "bytes": 8566,
+      "sha256": "5ccda2a7e9e8ea6f6ed077ea63f2a7f27ba7ba36eebe8c5d94decdfda71c4bbd"
+    },
+    {
+      "name": "lot/cache32/candidate/build.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "lot/cache32/candidate/cachegrind.out",
+      "bytes": 172149,
+      "sha256": "664511ed2ae9c64e94ae58fcd308b294b978bdaec25c2f14b38754dc68ccfee8"
+    },
+    {
+      "name": "lot/cache32/candidate/include/rgn/world/spatial/paged_spatial_map.h",
+      "bytes": 2972,
+      "sha256": "1bd0e3e6945f81111c10dac22ec7965700d8a1b028c9d72479a4fd59e80cbd45"
+    },
+    {
+      "name": "lot/cache32/candidate/include/rgn/world/spatial/paged_voxel_counter.h",
+      "bytes": 3890,
+      "sha256": "d930c897bcc1d41c28026ad454313d335b8ff613fa6a0396cff8b7376ed95e19"
+    },
+    {
+      "name": "lot/cache32/candidate/include/rgn/world/spatial/paged_voxel_set.h",
+      "bytes": 4969,
+      "sha256": "825bea74f65b3325cf7e783eecf9aa0a907b563354752e389e11168249159948"
+    },
+    {
+      "name": "lot/cache32/candidate/include/rgn/world/spatial/spatial_index.h",
+      "bytes": 4527,
+      "sha256": "701373c44790327fadd4d6dfad8da83519a0c1818b012d7af11866d98613d36d"
+    },
+    {
+      "name": "lot/cache32/candidate/include/rgn/world/spatial/spatial_index_2d.h",
+      "bytes": 11064,
+      "sha256": "8f5db09c2d4ed41ea675b94eb68efd7a232d033096d879e4698dfb534f1a8355"
+    },
+    {
+      "name": "lot/cache32/candidate/include/rgn/world/spatial/spatial_index_2d_tables.h",
+      "bytes": 6661,
+      "sha256": "63a403e1c583609323f13e8b40bcd1287fd644d06b50b0afb9b8f2bdf1110ecf"
+    },
+    {
+      "name": "lot/cache32/candidate/include/rgn/world/spatial/spatial_index_3d.h",
+      "bytes": 13949,
+      "sha256": "2b3683a29cb26d3a2d39f1054674c019e917be6d29c59257f3b4dc002ec4f72d"
+    },
+    {
+      "name": "lot/cache32/candidate/include/rgn/world/spatial/spatial_index_3d_tables.h",
+      "bytes": 16190,
+      "sha256": "0864e0327fe5245b0ab823dd4428f04921b75cbee2e7ee696bb129dce33e596f"
+    },
+    {
+      "name": "lot/cache32/candidate/include/rgn/world/spatial/spatial_index_common.h",
+      "bytes": 1019,
+      "sha256": "45025bd445b2cf3d721e352b247c0c562e67c3afa73feea9a744883d8f635e1c"
+    },
+    {
+      "name": "lot/cache32/candidate/include/rgn/world/spatial/spatial_index_hardware.h",
+      "bytes": 2173,
+      "sha256": "9d9c50affdf24d4ccc3bdb1122dc0617235537685c4f8f3bd584b8213544708a"
+    },
+    {
+      "name": "lot/cache32/candidate/include/rgn/world/spatial/spatial_index_table_generators.h",
+      "bytes": 4308,
+      "sha256": "7c7b7a316087bc439b066a8324801451c2edbc5f4b5cae4156a610d4a4d10b8c"
+    },
+    {
+      "name": "lot/cache32/candidate/include/rgn/world/spatial/voxel_page_layout.h",
+      "bytes": 1588,
+      "sha256": "6dcdd57e9860152903933ab2dac26079b3192da6015ead3372c40cf6052c1e83"
+    },
+    {
+      "name": "lot/cache32/candidate/run.log",
+      "bytes": 1330,
+      "sha256": "7a473a918de325ec32e17d58862bde220333eb67ee1f1a306437191c85fc6872"
+    },
+    {
+      "name": "lot/cache32/reference/annotation.log",
+      "bytes": 8584,
+      "sha256": "3d6e706663a06d678fc83a21a5437249a3397b1094a8bdcaac8f9451a78ab168"
+    },
+    {
+      "name": "lot/cache32/reference/build.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "lot/cache32/reference/cachegrind.out",
+      "bytes": 172149,
+      "sha256": "3bb44241f3a1ad3303dbb1c462bac52040c070dbb81f89a0b35fcfb33438deca"
+    },
+    {
+      "name": "lot/cache32/reference/include/rgn/world/spatial/paged_spatial_map.h",
+      "bytes": 2972,
+      "sha256": "1bd0e3e6945f81111c10dac22ec7965700d8a1b028c9d72479a4fd59e80cbd45"
+    },
+    {
+      "name": "lot/cache32/reference/include/rgn/world/spatial/paged_voxel_counter.h",
+      "bytes": 3890,
+      "sha256": "d930c897bcc1d41c28026ad454313d335b8ff613fa6a0396cff8b7376ed95e19"
+    },
+    {
+      "name": "lot/cache32/reference/include/rgn/world/spatial/paged_voxel_set.h",
+      "bytes": 4969,
+      "sha256": "825bea74f65b3325cf7e783eecf9aa0a907b563354752e389e11168249159948"
+    },
+    {
+      "name": "lot/cache32/reference/include/rgn/world/spatial/spatial_index.h",
+      "bytes": 4527,
+      "sha256": "701373c44790327fadd4d6dfad8da83519a0c1818b012d7af11866d98613d36d"
+    },
+    {
+      "name": "lot/cache32/reference/include/rgn/world/spatial/spatial_index_2d.h",
+      "bytes": 11064,
+      "sha256": "8f5db09c2d4ed41ea675b94eb68efd7a232d033096d879e4698dfb534f1a8355"
+    },
+    {
+      "name": "lot/cache32/reference/include/rgn/world/spatial/spatial_index_2d_tables.h",
+      "bytes": 6661,
+      "sha256": "63a403e1c583609323f13e8b40bcd1287fd644d06b50b0afb9b8f2bdf1110ecf"
+    },
+    {
+      "name": "lot/cache32/reference/include/rgn/world/spatial/spatial_index_3d.h",
+      "bytes": 13542,
+      "sha256": "3b34d61324b56ab8be7a67609c055974b1560ff8ef8d3a6d028c28530f6c96ae"
+    },
+    {
+      "name": "lot/cache32/reference/include/rgn/world/spatial/spatial_index_3d_tables.h",
+      "bytes": 16190,
+      "sha256": "0864e0327fe5245b0ab823dd4428f04921b75cbee2e7ee696bb129dce33e596f"
+    },
+    {
+      "name": "lot/cache32/reference/include/rgn/world/spatial/spatial_index_common.h",
+      "bytes": 1019,
+      "sha256": "45025bd445b2cf3d721e352b247c0c562e67c3afa73feea9a744883d8f635e1c"
+    },
+    {
+      "name": "lot/cache32/reference/include/rgn/world/spatial/spatial_index_hardware.h",
+      "bytes": 2173,
+      "sha256": "9d9c50affdf24d4ccc3bdb1122dc0617235537685c4f8f3bd584b8213544708a"
+    },
+    {
+      "name": "lot/cache32/reference/include/rgn/world/spatial/spatial_index_table_generators.h",
+      "bytes": 4308,
+      "sha256": "7c7b7a316087bc439b066a8324801451c2edbc5f4b5cae4156a610d4a4d10b8c"
+    },
+    {
+      "name": "lot/cache32/reference/include/rgn/world/spatial/voxel_page_layout.h",
+      "bytes": 1588,
+      "sha256": "6dcdd57e9860152903933ab2dac26079b3192da6015ead3372c40cf6052c1e83"
+    },
+    {
+      "name": "lot/cache32/reference/run.log",
+      "bytes": 1330,
+      "sha256": "d00b3bf88a342b45009f174b8460b9d7c6b097555808b7d04c81c5650259319b"
+    },
+    {
+      "name": "lot/cache64.py",
+      "bytes": 1809,
+      "sha256": "54a9eea9d7a88744747be1dc858ea9c49c22e9e71d2330c1b3ff5ab490a9a8b8"
+    },
+    {
+      "name": "lot/cache_driver.cpp",
+      "bytes": 669,
+      "sha256": "0f747cdbebe38132323a8626c05271e1fe5cb1f74e0acc6c5be47f2f072e386a"
+    },
+    {
+      "name": "lot/cache_driver32.cpp",
+      "bytes": 719,
+      "sha256": "6563552aa49ed559033ae26abdf11272914edae0bcd190fb08135c6f8fad749c"
+    },
+    {
+      "name": "lot/cache_driver64.cpp",
+      "bytes": 669,
+      "sha256": "0f747cdbebe38132323a8626c05271e1fe5cb1f74e0acc6c5be47f2f072e386a"
+    },
+    {
+      "name": "lot/development-policy.json",
+      "bytes": 28940,
+      "sha256": "a4605e30f1be43eae0b7686c7d321ad01912effb2031e68b02ca22b6b6d7d7c0"
+    },
+    {
+      "name": "lot/development/20261014-122921-553527c8/build.log",
+      "bytes": 425,
+      "sha256": "ee433427d743d208498606a65445b2eab1e41504c3358a353507bf94c4ffa3a7"
+    },
+    {
+      "name": "lot/development/20261014-122921-553527c8/catalog.log",
+      "bytes": 351179,
+      "sha256": "9f6578e13e4e0a1342167d85bbd5c4acd3eadfa23de8e79feb7bd659484197c9"
+    },
+    {
+      "name": "lot/development/20261014-122921-553527c8/diff.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "lot/development/20261014-122921-553527c8/regression.json",
+      "bytes": 14145,
+      "sha256": "c6fd124ba9f548418e920f50db5cb68e408dc494da0c01c3fe7fec0616bd59a7"
+    },
+    {
+      "name": "lot/development/20261014-122921-553527c8/revision.log",
+      "bytes": 41,
+      "sha256": "efeb89bd6257c30909cb56b0b6d6ce5056b2f61249857bd4dbf5c5864f0cc47f"
+    },
+    {
+      "name": "lot/development/20261014-122921-553527c8/tests.log",
+      "bytes": 460,
+      "sha256": "e58aa6a30c4d2fdc25fda1cca72c24fa68060f7ff3aa4f7aae9e9ae2528e2d6b"
+    },
+    {
+      "name": "lot/development/20261014-122921-553527c8/tests.xml",
+      "bytes": 796,
+      "sha256": "5cf3eb711dc024ec627539f002ea913eb51196659c5cf0dfdcffef70bcc635e7"
+    },
+    {
+      "name": "lot/development_policy.py",
+      "bytes": 520,
+      "sha256": "530068032ae6a36806fa1c27e6bb7a8875d3d6b6d833f5bc97e94e4fd4a557ac"
+    },
+    {
+      "name": "lot/encode-contracts-first/gpp/reference/build.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "lot/encode-contracts-first/gpp/reference/include/rgn/world/spatial/paged_spatial_map.h",
+      "bytes": 2972,
+      "sha256": "1bd0e3e6945f81111c10dac22ec7965700d8a1b028c9d72479a4fd59e80cbd45"
+    },
+    {
+      "name": "lot/encode-contracts-first/gpp/reference/include/rgn/world/spatial/paged_voxel_counter.h",
+      "bytes": 3890,
+      "sha256": "d930c897bcc1d41c28026ad454313d335b8ff613fa6a0396cff8b7376ed95e19"
+    },
+    {
+      "name": "lot/encode-contracts-first/gpp/reference/include/rgn/world/spatial/paged_voxel_set.h",
+      "bytes": 4969,
+      "sha256": "825bea74f65b3325cf7e783eecf9aa0a907b563354752e389e11168249159948"
+    },
+    {
+      "name": "lot/encode-contracts-first/gpp/reference/include/rgn/world/spatial/spatial_index.h",
+      "bytes": 4527,
+      "sha256": "701373c44790327fadd4d6dfad8da83519a0c1818b012d7af11866d98613d36d"
+    },
+    {
+      "name": "lot/encode-contracts-first/gpp/reference/include/rgn/world/spatial/spatial_index_2d.h",
+      "bytes": 11064,
+      "sha256": "8f5db09c2d4ed41ea675b94eb68efd7a232d033096d879e4698dfb534f1a8355"
+    },
+    {
+      "name": "lot/encode-contracts-first/gpp/reference/include/rgn/world/spatial/spatial_index_2d_tables.h",
+      "bytes": 6661,
+      "sha256": "63a403e1c583609323f13e8b40bcd1287fd644d06b50b0afb9b8f2bdf1110ecf"
+    },
+    {
+      "name": "lot/encode-contracts-first/gpp/reference/include/rgn/world/spatial/spatial_index_3d.h",
+      "bytes": 13542,
+      "sha256": "3b34d61324b56ab8be7a67609c055974b1560ff8ef8d3a6d028c28530f6c96ae"
+    },
+    {
+      "name": "lot/encode-contracts-first/gpp/reference/include/rgn/world/spatial/spatial_index_3d_tables.h",
+      "bytes": 16190,
+      "sha256": "0864e0327fe5245b0ab823dd4428f04921b75cbee2e7ee696bb129dce33e596f"
+    },
+    {
+      "name": "lot/encode-contracts-first/gpp/reference/include/rgn/world/spatial/spatial_index_common.h",
+      "bytes": 1019,
+      "sha256": "45025bd445b2cf3d721e352b247c0c562e67c3afa73feea9a744883d8f635e1c"
+    },
+    {
+      "name": "lot/encode-contracts-first/gpp/reference/include/rgn/world/spatial/spatial_index_hardware.h",
+      "bytes": 2173,
+      "sha256": "9d9c50affdf24d4ccc3bdb1122dc0617235537685c4f8f3bd584b8213544708a"
+    },
+    {
+      "name": "lot/encode-contracts-first/gpp/reference/include/rgn/world/spatial/spatial_index_table_generators.h",
+      "bytes": 4308,
+      "sha256": "7c7b7a316087bc439b066a8324801451c2edbc5f4b5cae4156a610d4a4d10b8c"
+    },
+    {
+      "name": "lot/encode-contracts-first/gpp/reference/include/rgn/world/spatial/voxel_page_layout.h",
+      "bytes": 1588,
+      "sha256": "6dcdd57e9860152903933ab2dac26079b3192da6015ead3372c40cf6052c1e83"
+    },
+    {
+      "name": "lot/encode-contracts/clangpp-22/candidate/build.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "lot/encode-contracts/clangpp-22/candidate/include/rgn/world/spatial/paged_spatial_map.h",
+      "bytes": 2972,
+      "sha256": "1bd0e3e6945f81111c10dac22ec7965700d8a1b028c9d72479a4fd59e80cbd45"
+    },
+    {
+      "name": "lot/encode-contracts/clangpp-22/candidate/include/rgn/world/spatial/paged_voxel_counter.h",
+      "bytes": 3890,
+      "sha256": "d930c897bcc1d41c28026ad454313d335b8ff613fa6a0396cff8b7376ed95e19"
+    },
+    {
+      "name": "lot/encode-contracts/clangpp-22/candidate/include/rgn/world/spatial/paged_voxel_set.h",
+      "bytes": 4969,
+      "sha256": "825bea74f65b3325cf7e783eecf9aa0a907b563354752e389e11168249159948"
+    },
+    {
+      "name": "lot/encode-contracts/clangpp-22/candidate/include/rgn/world/spatial/spatial_index.h",
+      "bytes": 4527,
+      "sha256": "701373c44790327fadd4d6dfad8da83519a0c1818b012d7af11866d98613d36d"
+    },
+    {
+      "name": "lot/encode-contracts/clangpp-22/candidate/include/rgn/world/spatial/spatial_index_2d.h",
+      "bytes": 11064,
+      "sha256": "8f5db09c2d4ed41ea675b94eb68efd7a232d033096d879e4698dfb534f1a8355"
+    },
+    {
+      "name": "lot/encode-contracts/clangpp-22/candidate/include/rgn/world/spatial/spatial_index_2d_tables.h",
+      "bytes": 6661,
+      "sha256": "63a403e1c583609323f13e8b40bcd1287fd644d06b50b0afb9b8f2bdf1110ecf"
+    },
+    {
+      "name": "lot/encode-contracts/clangpp-22/candidate/include/rgn/world/spatial/spatial_index_3d.h",
+      "bytes": 13949,
+      "sha256": "2b3683a29cb26d3a2d39f1054674c019e917be6d29c59257f3b4dc002ec4f72d"
+    },
+    {
+      "name": "lot/encode-contracts/clangpp-22/candidate/include/rgn/world/spatial/spatial_index_3d_tables.h",
+      "bytes": 16190,
+      "sha256": "0864e0327fe5245b0ab823dd4428f04921b75cbee2e7ee696bb129dce33e596f"
+    },
+    {
+      "name": "lot/encode-contracts/clangpp-22/candidate/include/rgn/world/spatial/spatial_index_common.h",
+      "bytes": 1019,
+      "sha256": "45025bd445b2cf3d721e352b247c0c562e67c3afa73feea9a744883d8f635e1c"
+    },
+    {
+      "name": "lot/encode-contracts/clangpp-22/candidate/include/rgn/world/spatial/spatial_index_hardware.h",
+      "bytes": 2173,
+      "sha256": "9d9c50affdf24d4ccc3bdb1122dc0617235537685c4f8f3bd584b8213544708a"
+    },
+    {
+      "name": "lot/encode-contracts/clangpp-22/candidate/include/rgn/world/spatial/spatial_index_table_generators.h",
+      "bytes": 4308,
+      "sha256": "7c7b7a316087bc439b066a8324801451c2edbc5f4b5cae4156a610d4a4d10b8c"
+    },
+    {
+      "name": "lot/encode-contracts/clangpp-22/candidate/include/rgn/world/spatial/voxel_page_layout.h",
+      "bytes": 1588,
+      "sha256": "6dcdd57e9860152903933ab2dac26079b3192da6015ead3372c40cf6052c1e83"
+    },
+    {
+      "name": "lot/encode-contracts/clangpp-22/candidate/run.log",
+      "bytes": 106,
+      "sha256": "63bb3f788d393ecb36146e150e66f9da4c84e283646d488d0b2c58e30b7cba8c"
+    },
+    {
+      "name": "lot/encode-contracts/clangpp-22/clip-last-partial-bit/build.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "lot/encode-contracts/clangpp-22/clip-last-partial-bit/include/rgn/world/spatial/paged_spatial_map.h",
+      "bytes": 2972,
+      "sha256": "1bd0e3e6945f81111c10dac22ec7965700d8a1b028c9d72479a4fd59e80cbd45"
+    },
+    {
+      "name": "lot/encode-contracts/clangpp-22/clip-last-partial-bit/include/rgn/world/spatial/paged_voxel_counter.h",
+      "bytes": 3890,
+      "sha256": "d930c897bcc1d41c28026ad454313d335b8ff613fa6a0396cff8b7376ed95e19"
+    },
+    {
+      "name": "lot/encode-contracts/clangpp-22/clip-last-partial-bit/include/rgn/world/spatial/paged_voxel_set.h",
+      "bytes": 4969,
+      "sha256": "825bea74f65b3325cf7e783eecf9aa0a907b563354752e389e11168249159948"
+    },
+    {
+      "name": "lot/encode-contracts/clangpp-22/clip-last-partial-bit/include/rgn/world/spatial/spatial_index.h",
+      "bytes": 4527,
+      "sha256": "701373c44790327fadd4d6dfad8da83519a0c1818b012d7af11866d98613d36d"
+    },
+    {
+      "name": "lot/encode-contracts/clangpp-22/clip-last-partial-bit/include/rgn/world/spatial/spatial_index_2d.h",
+      "bytes": 11064,
+      "sha256": "8f5db09c2d4ed41ea675b94eb68efd7a232d033096d879e4698dfb534f1a8355"
+    },
+    {
+      "name": "lot/encode-contracts/clangpp-22/clip-last-partial-bit/include/rgn/world/spatial/spatial_index_2d_tables.h",
+      "bytes": 6661,
+      "sha256": "63a403e1c583609323f13e8b40bcd1287fd644d06b50b0afb9b8f2bdf1110ecf"
+    },
+    {
+      "name": "lot/encode-contracts/clangpp-22/clip-last-partial-bit/include/rgn/world/spatial/spatial_index_3d.h",
+      "bytes": 14022,
+      "sha256": "552e335a64a1aaa0171551aec45724f14748f65ccf67ffa039be2c2505fbadb0"
+    },
+    {
+      "name": "lot/encode-contracts/clangpp-22/clip-last-partial-bit/include/rgn/world/spatial/spatial_index_3d_tables.h",
+      "bytes": 16190,
+      "sha256": "0864e0327fe5245b0ab823dd4428f04921b75cbee2e7ee696bb129dce33e596f"
+    },
+    {
+      "name": "lot/encode-contracts/clangpp-22/clip-last-partial-bit/include/rgn/world/spatial/spatial_index_common.h",
+      "bytes": 1019,
+      "sha256": "45025bd445b2cf3d721e352b247c0c562e67c3afa73feea9a744883d8f635e1c"
+    },
+    {
+      "name": "lot/encode-contracts/clangpp-22/clip-last-partial-bit/include/rgn/world/spatial/spatial_index_hardware.h",
+      "bytes": 2173,
+      "sha256": "9d9c50affdf24d4ccc3bdb1122dc0617235537685c4f8f3bd584b8213544708a"
+    },
+    {
+      "name": "lot/encode-contracts/clangpp-22/clip-last-partial-bit/include/rgn/world/spatial/spatial_index_table_generators.h",
+      "bytes": 4308,
+      "sha256": "7c7b7a316087bc439b066a8324801451c2edbc5f4b5cae4156a610d4a4d10b8c"
+    },
+    {
+      "name": "lot/encode-contracts/clangpp-22/clip-last-partial-bit/include/rgn/world/spatial/voxel_page_layout.h",
+      "bytes": 1588,
+      "sha256": "6dcdd57e9860152903933ab2dac26079b3192da6015ead3372c40cf6052c1e83"
+    },
+    {
+      "name": "lot/encode-contracts/clangpp-22/clip-last-partial-bit/run.log",
+      "bytes": 164,
+      "sha256": "310e9bab784ba077a7ae0b754b09d9525fc44ba9d9100207533f8728a7cdd135"
+    },
+    {
+      "name": "lot/encode-contracts/clangpp-22/reference/build.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "lot/encode-contracts/clangpp-22/reference/include/rgn/world/spatial/paged_spatial_map.h",
+      "bytes": 2972,
+      "sha256": "1bd0e3e6945f81111c10dac22ec7965700d8a1b028c9d72479a4fd59e80cbd45"
+    },
+    {
+      "name": "lot/encode-contracts/clangpp-22/reference/include/rgn/world/spatial/paged_voxel_counter.h",
+      "bytes": 3890,
+      "sha256": "d930c897bcc1d41c28026ad454313d335b8ff613fa6a0396cff8b7376ed95e19"
+    },
+    {
+      "name": "lot/encode-contracts/clangpp-22/reference/include/rgn/world/spatial/paged_voxel_set.h",
+      "bytes": 4969,
+      "sha256": "825bea74f65b3325cf7e783eecf9aa0a907b563354752e389e11168249159948"
+    },
+    {
+      "name": "lot/encode-contracts/clangpp-22/reference/include/rgn/world/spatial/spatial_index.h",
+      "bytes": 4527,
+      "sha256": "701373c44790327fadd4d6dfad8da83519a0c1818b012d7af11866d98613d36d"
+    },
+    {
+      "name": "lot/encode-contracts/clangpp-22/reference/include/rgn/world/spatial/spatial_index_2d.h",
+      "bytes": 11064,
+      "sha256": "8f5db09c2d4ed41ea675b94eb68efd7a232d033096d879e4698dfb534f1a8355"
+    },
+    {
+      "name": "lot/encode-contracts/clangpp-22/reference/include/rgn/world/spatial/spatial_index_2d_tables.h",
+      "bytes": 6661,
+      "sha256": "63a403e1c583609323f13e8b40bcd1287fd644d06b50b0afb9b8f2bdf1110ecf"
+    },
+    {
+      "name": "lot/encode-contracts/clangpp-22/reference/include/rgn/world/spatial/spatial_index_3d.h",
+      "bytes": 13542,
+      "sha256": "3b34d61324b56ab8be7a67609c055974b1560ff8ef8d3a6d028c28530f6c96ae"
+    },
+    {
+      "name": "lot/encode-contracts/clangpp-22/reference/include/rgn/world/spatial/spatial_index_3d_tables.h",
+      "bytes": 16190,
+      "sha256": "0864e0327fe5245b0ab823dd4428f04921b75cbee2e7ee696bb129dce33e596f"
+    },
+    {
+      "name": "lot/encode-contracts/clangpp-22/reference/include/rgn/world/spatial/spatial_index_common.h",
+      "bytes": 1019,
+      "sha256": "45025bd445b2cf3d721e352b247c0c562e67c3afa73feea9a744883d8f635e1c"
+    },
+    {
+      "name": "lot/encode-contracts/clangpp-22/reference/include/rgn/world/spatial/spatial_index_hardware.h",
+      "bytes": 2173,
+      "sha256": "9d9c50affdf24d4ccc3bdb1122dc0617235537685c4f8f3bd584b8213544708a"
+    },
+    {
+      "name": "lot/encode-contracts/clangpp-22/reference/include/rgn/world/spatial/spatial_index_table_generators.h",
+      "bytes": 4308,
+      "sha256": "7c7b7a316087bc439b066a8324801451c2edbc5f4b5cae4156a610d4a4d10b8c"
+    },
+    {
+      "name": "lot/encode-contracts/clangpp-22/reference/include/rgn/world/spatial/voxel_page_layout.h",
+      "bytes": 1588,
+      "sha256": "6dcdd57e9860152903933ab2dac26079b3192da6015ead3372c40cf6052c1e83"
+    },
+    {
+      "name": "lot/encode-contracts/clangpp-22/reference/run.log",
+      "bytes": 106,
+      "sha256": "63bb3f788d393ecb36146e150e66f9da4c84e283646d488d0b2c58e30b7cba8c"
+    },
+    {
+      "name": "lot/encode-contracts/clangpp-22/swap-x-z/build.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "lot/encode-contracts/clangpp-22/swap-x-z/include/rgn/world/spatial/paged_spatial_map.h",
+      "bytes": 2972,
+      "sha256": "1bd0e3e6945f81111c10dac22ec7965700d8a1b028c9d72479a4fd59e80cbd45"
+    },
+    {
+      "name": "lot/encode-contracts/clangpp-22/swap-x-z/include/rgn/world/spatial/paged_voxel_counter.h",
+      "bytes": 3890,
+      "sha256": "d930c897bcc1d41c28026ad454313d335b8ff613fa6a0396cff8b7376ed95e19"
+    },
+    {
+      "name": "lot/encode-contracts/clangpp-22/swap-x-z/include/rgn/world/spatial/paged_voxel_set.h",
+      "bytes": 4969,
+      "sha256": "825bea74f65b3325cf7e783eecf9aa0a907b563354752e389e11168249159948"
+    },
+    {
+      "name": "lot/encode-contracts/clangpp-22/swap-x-z/include/rgn/world/spatial/spatial_index.h",
+      "bytes": 4527,
+      "sha256": "701373c44790327fadd4d6dfad8da83519a0c1818b012d7af11866d98613d36d"
+    },
+    {
+      "name": "lot/encode-contracts/clangpp-22/swap-x-z/include/rgn/world/spatial/spatial_index_2d.h",
+      "bytes": 11064,
+      "sha256": "8f5db09c2d4ed41ea675b94eb68efd7a232d033096d879e4698dfb534f1a8355"
+    },
+    {
+      "name": "lot/encode-contracts/clangpp-22/swap-x-z/include/rgn/world/spatial/spatial_index_2d_tables.h",
+      "bytes": 6661,
+      "sha256": "63a403e1c583609323f13e8b40bcd1287fd644d06b50b0afb9b8f2bdf1110ecf"
+    },
+    {
+      "name": "lot/encode-contracts/clangpp-22/swap-x-z/include/rgn/world/spatial/spatial_index_3d.h",
+      "bytes": 13949,
+      "sha256": "5a1859f7f31bdb22f7625241b0f61ada9824360bf36c4c0048e2e7a652b912c8"
+    },
+    {
+      "name": "lot/encode-contracts/clangpp-22/swap-x-z/include/rgn/world/spatial/spatial_index_3d_tables.h",
+      "bytes": 16190,
+      "sha256": "0864e0327fe5245b0ab823dd4428f04921b75cbee2e7ee696bb129dce33e596f"
+    },
+    {
+      "name": "lot/encode-contracts/clangpp-22/swap-x-z/include/rgn/world/spatial/spatial_index_common.h",
+      "bytes": 1019,
+      "sha256": "45025bd445b2cf3d721e352b247c0c562e67c3afa73feea9a744883d8f635e1c"
+    },
+    {
+      "name": "lot/encode-contracts/clangpp-22/swap-x-z/include/rgn/world/spatial/spatial_index_hardware.h",
+      "bytes": 2173,
+      "sha256": "9d9c50affdf24d4ccc3bdb1122dc0617235537685c4f8f3bd584b8213544708a"
+    },
+    {
+      "name": "lot/encode-contracts/clangpp-22/swap-x-z/include/rgn/world/spatial/spatial_index_table_generators.h",
+      "bytes": 4308,
+      "sha256": "7c7b7a316087bc439b066a8324801451c2edbc5f4b5cae4156a610d4a4d10b8c"
+    },
+    {
+      "name": "lot/encode-contracts/clangpp-22/swap-x-z/include/rgn/world/spatial/voxel_page_layout.h",
+      "bytes": 1588,
+      "sha256": "6dcdd57e9860152903933ab2dac26079b3192da6015ead3372c40cf6052c1e83"
+    },
+    {
+      "name": "lot/encode-contracts/clangpp-22/swap-x-z/run.log",
+      "bytes": 164,
+      "sha256": "0683923920bb5d3e918c3026ccb7e1fee09acefdfef94afa01a8a9e9062293d2"
+    },
+    {
+      "name": "lot/encode-contracts/clangpp-22/truncate-final-group/build.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "lot/encode-contracts/clangpp-22/truncate-final-group/include/rgn/world/spatial/paged_spatial_map.h",
+      "bytes": 2972,
+      "sha256": "1bd0e3e6945f81111c10dac22ec7965700d8a1b028c9d72479a4fd59e80cbd45"
+    },
+    {
+      "name": "lot/encode-contracts/clangpp-22/truncate-final-group/include/rgn/world/spatial/paged_voxel_counter.h",
+      "bytes": 3890,
+      "sha256": "d930c897bcc1d41c28026ad454313d335b8ff613fa6a0396cff8b7376ed95e19"
+    },
+    {
+      "name": "lot/encode-contracts/clangpp-22/truncate-final-group/include/rgn/world/spatial/paged_voxel_set.h",
+      "bytes": 4969,
+      "sha256": "825bea74f65b3325cf7e783eecf9aa0a907b563354752e389e11168249159948"
+    },
+    {
+      "name": "lot/encode-contracts/clangpp-22/truncate-final-group/include/rgn/world/spatial/spatial_index.h",
+      "bytes": 4527,
+      "sha256": "701373c44790327fadd4d6dfad8da83519a0c1818b012d7af11866d98613d36d"
+    },
+    {
+      "name": "lot/encode-contracts/clangpp-22/truncate-final-group/include/rgn/world/spatial/spatial_index_2d.h",
+      "bytes": 11064,
+      "sha256": "8f5db09c2d4ed41ea675b94eb68efd7a232d033096d879e4698dfb534f1a8355"
+    },
+    {
+      "name": "lot/encode-contracts/clangpp-22/truncate-final-group/include/rgn/world/spatial/spatial_index_2d_tables.h",
+      "bytes": 6661,
+      "sha256": "63a403e1c583609323f13e8b40bcd1287fd644d06b50b0afb9b8f2bdf1110ecf"
+    },
+    {
+      "name": "lot/encode-contracts/clangpp-22/truncate-final-group/include/rgn/world/spatial/spatial_index_3d.h",
+      "bytes": 13930,
+      "sha256": "40ca02b128edcd6edabc4c169d3a764a978d2d3713ce0036d9f258c1d82d7ec1"
+    },
+    {
+      "name": "lot/encode-contracts/clangpp-22/truncate-final-group/include/rgn/world/spatial/spatial_index_3d_tables.h",
+      "bytes": 16190,
+      "sha256": "0864e0327fe5245b0ab823dd4428f04921b75cbee2e7ee696bb129dce33e596f"
+    },
+    {
+      "name": "lot/encode-contracts/clangpp-22/truncate-final-group/include/rgn/world/spatial/spatial_index_common.h",
+      "bytes": 1019,
+      "sha256": "45025bd445b2cf3d721e352b247c0c562e67c3afa73feea9a744883d8f635e1c"
+    },
+    {
+      "name": "lot/encode-contracts/clangpp-22/truncate-final-group/include/rgn/world/spatial/spatial_index_hardware.h",
+      "bytes": 2173,
+      "sha256": "9d9c50affdf24d4ccc3bdb1122dc0617235537685c4f8f3bd584b8213544708a"
+    },
+    {
+      "name": "lot/encode-contracts/clangpp-22/truncate-final-group/include/rgn/world/spatial/spatial_index_table_generators.h",
+      "bytes": 4308,
+      "sha256": "7c7b7a316087bc439b066a8324801451c2edbc5f4b5cae4156a610d4a4d10b8c"
+    },
+    {
+      "name": "lot/encode-contracts/clangpp-22/truncate-final-group/include/rgn/world/spatial/voxel_page_layout.h",
+      "bytes": 1588,
+      "sha256": "6dcdd57e9860152903933ab2dac26079b3192da6015ead3372c40cf6052c1e83"
+    },
+    {
+      "name": "lot/encode-contracts/clangpp-22/truncate-final-group/run.log",
+      "bytes": 198,
+      "sha256": "6d1b912a075d5b39a7bb8500111ea4bb464e9198640a3a908a181954730f9d20"
+    },
+    {
+      "name": "lot/encode-contracts/gpp/candidate/build.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "lot/encode-contracts/gpp/candidate/include/rgn/world/spatial/paged_spatial_map.h",
+      "bytes": 2972,
+      "sha256": "1bd0e3e6945f81111c10dac22ec7965700d8a1b028c9d72479a4fd59e80cbd45"
+    },
+    {
+      "name": "lot/encode-contracts/gpp/candidate/include/rgn/world/spatial/paged_voxel_counter.h",
+      "bytes": 3890,
+      "sha256": "d930c897bcc1d41c28026ad454313d335b8ff613fa6a0396cff8b7376ed95e19"
+    },
+    {
+      "name": "lot/encode-contracts/gpp/candidate/include/rgn/world/spatial/paged_voxel_set.h",
+      "bytes": 4969,
+      "sha256": "825bea74f65b3325cf7e783eecf9aa0a907b563354752e389e11168249159948"
+    },
+    {
+      "name": "lot/encode-contracts/gpp/candidate/include/rgn/world/spatial/spatial_index.h",
+      "bytes": 4527,
+      "sha256": "701373c44790327fadd4d6dfad8da83519a0c1818b012d7af11866d98613d36d"
+    },
+    {
+      "name": "lot/encode-contracts/gpp/candidate/include/rgn/world/spatial/spatial_index_2d.h",
+      "bytes": 11064,
+      "sha256": "8f5db09c2d4ed41ea675b94eb68efd7a232d033096d879e4698dfb534f1a8355"
+    },
+    {
+      "name": "lot/encode-contracts/gpp/candidate/include/rgn/world/spatial/spatial_index_2d_tables.h",
+      "bytes": 6661,
+      "sha256": "63a403e1c583609323f13e8b40bcd1287fd644d06b50b0afb9b8f2bdf1110ecf"
+    },
+    {
+      "name": "lot/encode-contracts/gpp/candidate/include/rgn/world/spatial/spatial_index_3d.h",
+      "bytes": 13949,
+      "sha256": "2b3683a29cb26d3a2d39f1054674c019e917be6d29c59257f3b4dc002ec4f72d"
+    },
+    {
+      "name": "lot/encode-contracts/gpp/candidate/include/rgn/world/spatial/spatial_index_3d_tables.h",
+      "bytes": 16190,
+      "sha256": "0864e0327fe5245b0ab823dd4428f04921b75cbee2e7ee696bb129dce33e596f"
+    },
+    {
+      "name": "lot/encode-contracts/gpp/candidate/include/rgn/world/spatial/spatial_index_common.h",
+      "bytes": 1019,
+      "sha256": "45025bd445b2cf3d721e352b247c0c562e67c3afa73feea9a744883d8f635e1c"
+    },
+    {
+      "name": "lot/encode-contracts/gpp/candidate/include/rgn/world/spatial/spatial_index_hardware.h",
+      "bytes": 2173,
+      "sha256": "9d9c50affdf24d4ccc3bdb1122dc0617235537685c4f8f3bd584b8213544708a"
+    },
+    {
+      "name": "lot/encode-contracts/gpp/candidate/include/rgn/world/spatial/spatial_index_table_generators.h",
+      "bytes": 4308,
+      "sha256": "7c7b7a316087bc439b066a8324801451c2edbc5f4b5cae4156a610d4a4d10b8c"
+    },
+    {
+      "name": "lot/encode-contracts/gpp/candidate/include/rgn/world/spatial/voxel_page_layout.h",
+      "bytes": 1588,
+      "sha256": "6dcdd57e9860152903933ab2dac26079b3192da6015ead3372c40cf6052c1e83"
+    },
+    {
+      "name": "lot/encode-contracts/gpp/candidate/run.log",
+      "bytes": 106,
+      "sha256": "63bb3f788d393ecb36146e150e66f9da4c84e283646d488d0b2c58e30b7cba8c"
+    },
+    {
+      "name": "lot/encode-contracts/gpp/clip-last-partial-bit/build.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "lot/encode-contracts/gpp/clip-last-partial-bit/include/rgn/world/spatial/paged_spatial_map.h",
+      "bytes": 2972,
+      "sha256": "1bd0e3e6945f81111c10dac22ec7965700d8a1b028c9d72479a4fd59e80cbd45"
+    },
+    {
+      "name": "lot/encode-contracts/gpp/clip-last-partial-bit/include/rgn/world/spatial/paged_voxel_counter.h",
+      "bytes": 3890,
+      "sha256": "d930c897bcc1d41c28026ad454313d335b8ff613fa6a0396cff8b7376ed95e19"
+    },
+    {
+      "name": "lot/encode-contracts/gpp/clip-last-partial-bit/include/rgn/world/spatial/paged_voxel_set.h",
+      "bytes": 4969,
+      "sha256": "825bea74f65b3325cf7e783eecf9aa0a907b563354752e389e11168249159948"
+    },
+    {
+      "name": "lot/encode-contracts/gpp/clip-last-partial-bit/include/rgn/world/spatial/spatial_index.h",
+      "bytes": 4527,
+      "sha256": "701373c44790327fadd4d6dfad8da83519a0c1818b012d7af11866d98613d36d"
+    },
+    {
+      "name": "lot/encode-contracts/gpp/clip-last-partial-bit/include/rgn/world/spatial/spatial_index_2d.h",
+      "bytes": 11064,
+      "sha256": "8f5db09c2d4ed41ea675b94eb68efd7a232d033096d879e4698dfb534f1a8355"
+    },
+    {
+      "name": "lot/encode-contracts/gpp/clip-last-partial-bit/include/rgn/world/spatial/spatial_index_2d_tables.h",
+      "bytes": 6661,
+      "sha256": "63a403e1c583609323f13e8b40bcd1287fd644d06b50b0afb9b8f2bdf1110ecf"
+    },
+    {
+      "name": "lot/encode-contracts/gpp/clip-last-partial-bit/include/rgn/world/spatial/spatial_index_3d.h",
+      "bytes": 14022,
+      "sha256": "552e335a64a1aaa0171551aec45724f14748f65ccf67ffa039be2c2505fbadb0"
+    },
+    {
+      "name": "lot/encode-contracts/gpp/clip-last-partial-bit/include/rgn/world/spatial/spatial_index_3d_tables.h",
+      "bytes": 16190,
+      "sha256": "0864e0327fe5245b0ab823dd4428f04921b75cbee2e7ee696bb129dce33e596f"
+    },
+    {
+      "name": "lot/encode-contracts/gpp/clip-last-partial-bit/include/rgn/world/spatial/spatial_index_common.h",
+      "bytes": 1019,
+      "sha256": "45025bd445b2cf3d721e352b247c0c562e67c3afa73feea9a744883d8f635e1c"
+    },
+    {
+      "name": "lot/encode-contracts/gpp/clip-last-partial-bit/include/rgn/world/spatial/spatial_index_hardware.h",
+      "bytes": 2173,
+      "sha256": "9d9c50affdf24d4ccc3bdb1122dc0617235537685c4f8f3bd584b8213544708a"
+    },
+    {
+      "name": "lot/encode-contracts/gpp/clip-last-partial-bit/include/rgn/world/spatial/spatial_index_table_generators.h",
+      "bytes": 4308,
+      "sha256": "7c7b7a316087bc439b066a8324801451c2edbc5f4b5cae4156a610d4a4d10b8c"
+    },
+    {
+      "name": "lot/encode-contracts/gpp/clip-last-partial-bit/include/rgn/world/spatial/voxel_page_layout.h",
+      "bytes": 1588,
+      "sha256": "6dcdd57e9860152903933ab2dac26079b3192da6015ead3372c40cf6052c1e83"
+    },
+    {
+      "name": "lot/encode-contracts/gpp/clip-last-partial-bit/run.log",
+      "bytes": 164,
+      "sha256": "310e9bab784ba077a7ae0b754b09d9525fc44ba9d9100207533f8728a7cdd135"
+    },
+    {
+      "name": "lot/encode-contracts/gpp/reference/build.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "lot/encode-contracts/gpp/reference/include/rgn/world/spatial/paged_spatial_map.h",
+      "bytes": 2972,
+      "sha256": "1bd0e3e6945f81111c10dac22ec7965700d8a1b028c9d72479a4fd59e80cbd45"
+    },
+    {
+      "name": "lot/encode-contracts/gpp/reference/include/rgn/world/spatial/paged_voxel_counter.h",
+      "bytes": 3890,
+      "sha256": "d930c897bcc1d41c28026ad454313d335b8ff613fa6a0396cff8b7376ed95e19"
+    },
+    {
+      "name": "lot/encode-contracts/gpp/reference/include/rgn/world/spatial/paged_voxel_set.h",
+      "bytes": 4969,
+      "sha256": "825bea74f65b3325cf7e783eecf9aa0a907b563354752e389e11168249159948"
+    },
+    {
+      "name": "lot/encode-contracts/gpp/reference/include/rgn/world/spatial/spatial_index.h",
+      "bytes": 4527,
+      "sha256": "701373c44790327fadd4d6dfad8da83519a0c1818b012d7af11866d98613d36d"
+    },
+    {
+      "name": "lot/encode-contracts/gpp/reference/include/rgn/world/spatial/spatial_index_2d.h",
+      "bytes": 11064,
+      "sha256": "8f5db09c2d4ed41ea675b94eb68efd7a232d033096d879e4698dfb534f1a8355"
+    },
+    {
+      "name": "lot/encode-contracts/gpp/reference/include/rgn/world/spatial/spatial_index_2d_tables.h",
+      "bytes": 6661,
+      "sha256": "63a403e1c583609323f13e8b40bcd1287fd644d06b50b0afb9b8f2bdf1110ecf"
+    },
+    {
+      "name": "lot/encode-contracts/gpp/reference/include/rgn/world/spatial/spatial_index_3d.h",
+      "bytes": 13542,
+      "sha256": "3b34d61324b56ab8be7a67609c055974b1560ff8ef8d3a6d028c28530f6c96ae"
+    },
+    {
+      "name": "lot/encode-contracts/gpp/reference/include/rgn/world/spatial/spatial_index_3d_tables.h",
+      "bytes": 16190,
+      "sha256": "0864e0327fe5245b0ab823dd4428f04921b75cbee2e7ee696bb129dce33e596f"
+    },
+    {
+      "name": "lot/encode-contracts/gpp/reference/include/rgn/world/spatial/spatial_index_common.h",
+      "bytes": 1019,
+      "sha256": "45025bd445b2cf3d721e352b247c0c562e67c3afa73feea9a744883d8f635e1c"
+    },
+    {
+      "name": "lot/encode-contracts/gpp/reference/include/rgn/world/spatial/spatial_index_hardware.h",
+      "bytes": 2173,
+      "sha256": "9d9c50affdf24d4ccc3bdb1122dc0617235537685c4f8f3bd584b8213544708a"
+    },
+    {
+      "name": "lot/encode-contracts/gpp/reference/include/rgn/world/spatial/spatial_index_table_generators.h",
+      "bytes": 4308,
+      "sha256": "7c7b7a316087bc439b066a8324801451c2edbc5f4b5cae4156a610d4a4d10b8c"
+    },
+    {
+      "name": "lot/encode-contracts/gpp/reference/include/rgn/world/spatial/voxel_page_layout.h",
+      "bytes": 1588,
+      "sha256": "6dcdd57e9860152903933ab2dac26079b3192da6015ead3372c40cf6052c1e83"
+    },
+    {
+      "name": "lot/encode-contracts/gpp/reference/run.log",
+      "bytes": 106,
+      "sha256": "63bb3f788d393ecb36146e150e66f9da4c84e283646d488d0b2c58e30b7cba8c"
+    },
+    {
+      "name": "lot/encode-contracts/gpp/swap-x-z/build.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "lot/encode-contracts/gpp/swap-x-z/include/rgn/world/spatial/paged_spatial_map.h",
+      "bytes": 2972,
+      "sha256": "1bd0e3e6945f81111c10dac22ec7965700d8a1b028c9d72479a4fd59e80cbd45"
+    },
+    {
+      "name": "lot/encode-contracts/gpp/swap-x-z/include/rgn/world/spatial/paged_voxel_counter.h",
+      "bytes": 3890,
+      "sha256": "d930c897bcc1d41c28026ad454313d335b8ff613fa6a0396cff8b7376ed95e19"
+    },
+    {
+      "name": "lot/encode-contracts/gpp/swap-x-z/include/rgn/world/spatial/paged_voxel_set.h",
+      "bytes": 4969,
+      "sha256": "825bea74f65b3325cf7e783eecf9aa0a907b563354752e389e11168249159948"
+    },
+    {
+      "name": "lot/encode-contracts/gpp/swap-x-z/include/rgn/world/spatial/spatial_index.h",
+      "bytes": 4527,
+      "sha256": "701373c44790327fadd4d6dfad8da83519a0c1818b012d7af11866d98613d36d"
+    },
+    {
+      "name": "lot/encode-contracts/gpp/swap-x-z/include/rgn/world/spatial/spatial_index_2d.h",
+      "bytes": 11064,
+      "sha256": "8f5db09c2d4ed41ea675b94eb68efd7a232d033096d879e4698dfb534f1a8355"
+    },
+    {
+      "name": "lot/encode-contracts/gpp/swap-x-z/include/rgn/world/spatial/spatial_index_2d_tables.h",
+      "bytes": 6661,
+      "sha256": "63a403e1c583609323f13e8b40bcd1287fd644d06b50b0afb9b8f2bdf1110ecf"
+    },
+    {
+      "name": "lot/encode-contracts/gpp/swap-x-z/include/rgn/world/spatial/spatial_index_3d.h",
+      "bytes": 13949,
+      "sha256": "5a1859f7f31bdb22f7625241b0f61ada9824360bf36c4c0048e2e7a652b912c8"
+    },
+    {
+      "name": "lot/encode-contracts/gpp/swap-x-z/include/rgn/world/spatial/spatial_index_3d_tables.h",
+      "bytes": 16190,
+      "sha256": "0864e0327fe5245b0ab823dd4428f04921b75cbee2e7ee696bb129dce33e596f"
+    },
+    {
+      "name": "lot/encode-contracts/gpp/swap-x-z/include/rgn/world/spatial/spatial_index_common.h",
+      "bytes": 1019,
+      "sha256": "45025bd445b2cf3d721e352b247c0c562e67c3afa73feea9a744883d8f635e1c"
+    },
+    {
+      "name": "lot/encode-contracts/gpp/swap-x-z/include/rgn/world/spatial/spatial_index_hardware.h",
+      "bytes": 2173,
+      "sha256": "9d9c50affdf24d4ccc3bdb1122dc0617235537685c4f8f3bd584b8213544708a"
+    },
+    {
+      "name": "lot/encode-contracts/gpp/swap-x-z/include/rgn/world/spatial/spatial_index_table_generators.h",
+      "bytes": 4308,
+      "sha256": "7c7b7a316087bc439b066a8324801451c2edbc5f4b5cae4156a610d4a4d10b8c"
+    },
+    {
+      "name": "lot/encode-contracts/gpp/swap-x-z/include/rgn/world/spatial/voxel_page_layout.h",
+      "bytes": 1588,
+      "sha256": "6dcdd57e9860152903933ab2dac26079b3192da6015ead3372c40cf6052c1e83"
+    },
+    {
+      "name": "lot/encode-contracts/gpp/swap-x-z/run.log",
+      "bytes": 164,
+      "sha256": "0683923920bb5d3e918c3026ccb7e1fee09acefdfef94afa01a8a9e9062293d2"
+    },
+    {
+      "name": "lot/encode-contracts/gpp/truncate-final-group/build.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "lot/encode-contracts/gpp/truncate-final-group/include/rgn/world/spatial/paged_spatial_map.h",
+      "bytes": 2972,
+      "sha256": "1bd0e3e6945f81111c10dac22ec7965700d8a1b028c9d72479a4fd59e80cbd45"
+    },
+    {
+      "name": "lot/encode-contracts/gpp/truncate-final-group/include/rgn/world/spatial/paged_voxel_counter.h",
+      "bytes": 3890,
+      "sha256": "d930c897bcc1d41c28026ad454313d335b8ff613fa6a0396cff8b7376ed95e19"
+    },
+    {
+      "name": "lot/encode-contracts/gpp/truncate-final-group/include/rgn/world/spatial/paged_voxel_set.h",
+      "bytes": 4969,
+      "sha256": "825bea74f65b3325cf7e783eecf9aa0a907b563354752e389e11168249159948"
+    },
+    {
+      "name": "lot/encode-contracts/gpp/truncate-final-group/include/rgn/world/spatial/spatial_index.h",
+      "bytes": 4527,
+      "sha256": "701373c44790327fadd4d6dfad8da83519a0c1818b012d7af11866d98613d36d"
+    },
+    {
+      "name": "lot/encode-contracts/gpp/truncate-final-group/include/rgn/world/spatial/spatial_index_2d.h",
+      "bytes": 11064,
+      "sha256": "8f5db09c2d4ed41ea675b94eb68efd7a232d033096d879e4698dfb534f1a8355"
+    },
+    {
+      "name": "lot/encode-contracts/gpp/truncate-final-group/include/rgn/world/spatial/spatial_index_2d_tables.h",
+      "bytes": 6661,
+      "sha256": "63a403e1c583609323f13e8b40bcd1287fd644d06b50b0afb9b8f2bdf1110ecf"
+    },
+    {
+      "name": "lot/encode-contracts/gpp/truncate-final-group/include/rgn/world/spatial/spatial_index_3d.h",
+      "bytes": 13930,
+      "sha256": "40ca02b128edcd6edabc4c169d3a764a978d2d3713ce0036d9f258c1d82d7ec1"
+    },
+    {
+      "name": "lot/encode-contracts/gpp/truncate-final-group/include/rgn/world/spatial/spatial_index_3d_tables.h",
+      "bytes": 16190,
+      "sha256": "0864e0327fe5245b0ab823dd4428f04921b75cbee2e7ee696bb129dce33e596f"
+    },
+    {
+      "name": "lot/encode-contracts/gpp/truncate-final-group/include/rgn/world/spatial/spatial_index_common.h",
+      "bytes": 1019,
+      "sha256": "45025bd445b2cf3d721e352b247c0c562e67c3afa73feea9a744883d8f635e1c"
+    },
+    {
+      "name": "lot/encode-contracts/gpp/truncate-final-group/include/rgn/world/spatial/spatial_index_hardware.h",
+      "bytes": 2173,
+      "sha256": "9d9c50affdf24d4ccc3bdb1122dc0617235537685c4f8f3bd584b8213544708a"
+    },
+    {
+      "name": "lot/encode-contracts/gpp/truncate-final-group/include/rgn/world/spatial/spatial_index_table_generators.h",
+      "bytes": 4308,
+      "sha256": "7c7b7a316087bc439b066a8324801451c2edbc5f4b5cae4156a610d4a4d10b8c"
+    },
+    {
+      "name": "lot/encode-contracts/gpp/truncate-final-group/include/rgn/world/spatial/voxel_page_layout.h",
+      "bytes": 1588,
+      "sha256": "6dcdd57e9860152903933ab2dac26079b3192da6015ead3372c40cf6052c1e83"
+    },
+    {
+      "name": "lot/encode-contracts/gpp/truncate-final-group/run.log",
+      "bytes": 198,
+      "sha256": "6d1b912a075d5b39a7bb8500111ea4bb464e9198640a3a908a181954730f9d20"
+    },
+    {
+      "name": "lot/encode-primary-results.json",
+      "bytes": 5787,
+      "sha256": "d0c380e7f1880a579858bc5c46f585deb26cf870f3c2c15bd8f5cd71df0efee0"
+    },
+    {
+      "name": "lot/encode-results.json",
+      "bytes": 1507,
+      "sha256": "49097cef4ea5eb89b074a743e25ea0a7de9834784424324a1f959f8bc9e9a461"
+    },
+    {
+      "name": "lot/encode_contracts.py",
+      "bytes": 2963,
+      "sha256": "853f945e1dcadaeb9a532d43d97445382a2c528892325232c87a1814613b233d"
+    },
+    {
+      "name": "lot/final-regression.json",
+      "bytes": 30652,
+      "sha256": "85d2e90748b882983f86677d2f5335fa48b75ac03781cf088d099523dc3679cc"
+    },
+    {
+      "name": "lot/final-runner.json",
+      "bytes": 967,
+      "sha256": "af1cbe2f5741d3cc8965753c59e99bb8279bf1acab73e26eabb06d8aa312273c"
+    },
+    {
+      "name": "lot/final-timing/0/candidate/report.json",
+      "bytes": 630339,
+      "sha256": "a3419658b355a387b9eaf35acb6cb7e3465f335abaedbb4eff60e9f6596d2cfe"
+    },
+    {
+      "name": "lot/final-timing/0/candidate/run.log",
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    {
+      "name": "lot/final-timing/0/reference/report.json",
+      "bytes": 630340,
+      "sha256": "6fa9cfc2d456b01e34db28e2f3caff430a8b94797816d9b145abf227b6ba4153"
+    },
+    {
+      "name": "lot/final-timing/0/reference/run.log",
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    {
+      "name": "lot/final-timing/0/reference_control/report.json",
+      "bytes": 630340,
+      "sha256": "52e3e872ee1036d3b9328323158333b56c47a745ee37a81cc87633955bafe3e4"
+    },
+    {
+      "name": "lot/final-timing/0/reference_control/run.log",
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    {
+      "name": "lot/final-timing/1/candidate/report.json",
+      "bytes": 630341,
+      "sha256": "0d603eca98c541c874255ac570bd0e63136b38b2c60a97adeb9aa95ea0f49e1d"
+    },
+    {
+      "name": "lot/final-timing/1/candidate/run.log",
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    {
+      "name": "lot/final-timing/1/reference/report.json",
+      "bytes": 630340,
+      "sha256": "86365bf0f07d856c4298625626af2ed18fdd51787182286af0c17eac2a2c79d4"
+    },
+    {
+      "name": "lot/final-timing/1/reference/run.log",
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    {
+      "name": "lot/final-timing/1/reference_control/report.json",
+      "bytes": 630339,
+      "sha256": "06b88834792c361618aace316f216ab872b51ddac3b14cffad552e74926253c7"
+    },
+    {
+      "name": "lot/final-timing/1/reference_control/run.log",
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    {
+      "name": "lot/final-timing/2/candidate/report.json",
+      "bytes": 630340,
+      "sha256": "877bec5e11e271da52582bb15f2832254602e7a6e189f7899d030ba80219acbb"
+    },
+    {
+      "name": "lot/final-timing/2/candidate/run.log",
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    {
+      "name": "lot/final-timing/2/reference/report.json",
+      "bytes": 630341,
+      "sha256": "d8cd448b650fbf457fbdda8a882999d22acdcec0a025c2bba97dd33a6ad92602"
+    },
+    {
+      "name": "lot/final-timing/2/reference/run.log",
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    {
+      "name": "lot/final-timing/2/reference_control/report.json",
+      "bytes": 630339,
+      "sha256": "55c8ae4c95305c9205695857b69887b742a3ce516396f054c0d8d8e61e5b8578"
+    },
+    {
+      "name": "lot/final-timing/2/reference_control/run.log",
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    {
+      "name": "lot/final-timing/3/candidate/report.json",
+      "bytes": 630340,
+      "sha256": "d16e6cde878ba7534c9414693ed5dab4ee4454c4be5348b8f99226db0f55ac22"
+    },
+    {
+      "name": "lot/final-timing/3/candidate/run.log",
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    {
+      "name": "lot/final-timing/3/reference/report.json",
+      "bytes": 630341,
+      "sha256": "c382549bdca0340e414477334955682cd94a962437c7aea4a3fbdeadae08c8cd"
+    },
+    {
+      "name": "lot/final-timing/3/reference/run.log",
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    {
+      "name": "lot/final-timing/3/reference_control/report.json",
+      "bytes": 630337,
+      "sha256": "1a69c66cb9fa16d9109e186229e65ef88fb19f5bb710c9ba15e0c5b169cae124"
+    },
+    {
+      "name": "lot/final-timing/3/reference_control/run.log",
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    {
+      "name": "lot/final-timing/4/candidate/report.json",
+      "bytes": 630336,
+      "sha256": "2293cc3c813829c3d2a9df98d0dcc8ccbbb52194557ae32a5bad4d9eca96ca9a"
+    },
+    {
+      "name": "lot/final-timing/4/candidate/run.log",
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    {
+      "name": "lot/final-timing/4/reference/report.json",
+      "bytes": 630341,
+      "sha256": "edebbe0f1be2ec39c125133403b0baf10132c4f87a0169819b2ff3d4a696b910"
+    },
+    {
+      "name": "lot/final-timing/4/reference/run.log",
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    {
+      "name": "lot/final-timing/4/reference_control/report.json",
+      "bytes": 630343,
+      "sha256": "72953d3ba6c78dd6a59d4060889c49afd1e14c24f72e9b4f9e0f22e49305d8e0"
+    },
+    {
+      "name": "lot/final-timing/4/reference_control/run.log",
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    {
+      "name": "lot/final-timing/5/candidate/report.json",
+      "bytes": 630341,
+      "sha256": "f21126fe9c4c4b140c7bdfada676108107003df6284c2ff37c191dc51371fd8c"
+    },
+    {
+      "name": "lot/final-timing/5/candidate/run.log",
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    {
+      "name": "lot/final-timing/5/reference/report.json",
+      "bytes": 630336,
+      "sha256": "6354207b621977c5e60afb9f9cb94934d3a8e88b621148fb06fa6f0242f9ff8d"
+    },
+    {
+      "name": "lot/final-timing/5/reference/run.log",
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    {
+      "name": "lot/final-timing/5/reference_control/report.json",
+      "bytes": 630348,
+      "sha256": "3e075617dd7674b68133e9e3be5265a0af0cd7ae57c09e8fcd519b9d00303cae"
+    },
+    {
+      "name": "lot/final-timing/5/reference_control/run.log",
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    {
+      "name": "lot/final-timing/6/candidate/report.json",
+      "bytes": 630341,
+      "sha256": "f0a49c09ae3596c850c28d831595413116efa0834c8e4fdb156921369788367f"
+    },
+    {
+      "name": "lot/final-timing/6/candidate/run.log",
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    {
+      "name": "lot/final-timing/6/reference/report.json",
+      "bytes": 630336,
+      "sha256": "c3621695da8a497b27aeadb264c5c50493e5feddadd2da886f32b6879edb8453"
+    },
+    {
+      "name": "lot/final-timing/6/reference/run.log",
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    {
+      "name": "lot/final-timing/6/reference_control/report.json",
+      "bytes": 630340,
+      "sha256": "bfcf5f06be081bec45a006398fba01126c311d31f11b389ab0fda9efa0ed2e8b"
+    },
+    {
+      "name": "lot/final-timing/6/reference_control/run.log",
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    {
+      "name": "lot/final-timing/7/candidate/report.json",
+      "bytes": 630340,
+      "sha256": "3998277e9edadd3c5989afeb982e80fd47bf6b0a3246cd44f4e35f63ca2c895d"
+    },
+    {
+      "name": "lot/final-timing/7/candidate/run.log",
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    {
+      "name": "lot/final-timing/7/reference/report.json",
+      "bytes": 630338,
+      "sha256": "db30e7d12426667eb658ddd9f2bb2faca4bff0ff85d8dfc7781052062f5ceb73"
+    },
+    {
+      "name": "lot/final-timing/7/reference/run.log",
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    {
+      "name": "lot/final-timing/7/reference_control/report.json",
+      "bytes": 630336,
+      "sha256": "4e2244fc88e9071c50e792c4c71d2d7648be229d74164bef5dc64ee260992be5"
+    },
+    {
+      "name": "lot/final-timing/7/reference_control/run.log",
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    {
+      "name": "lot/final-warmups/0/candidate/report.json",
+      "bytes": 630337,
+      "sha256": "6deba9ce9811c52117d5517ecaa09488064d7e383ffda4229298219873f8dd51"
+    },
+    {
+      "name": "lot/final-warmups/0/candidate/run.log",
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    {
+      "name": "lot/final-warmups/0/reference/report.json",
+      "bytes": 630343,
+      "sha256": "c633bcbc6c614ecf6f0091b5098e377b08e3276d7e6b38d9696766a9cf6964e5"
+    },
+    {
+      "name": "lot/final-warmups/0/reference/run.log",
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    {
+      "name": "lot/final_campaign.py",
+      "bytes": 4493,
+      "sha256": "d28620fe30afb0d69f86663af35fa7374e50e7a4f59120d12b282a074b668adb"
+    },
+    {
+      "name": "lot/ide-vcs.txt",
+      "bytes": 60,
+      "sha256": "a53c2e1a24c0dbdd463c02232cb031ecdbf3ed303eb9f7317d5c375ad4aae760"
+    },
+    {
+      "name": "lot/inspection/commands.json",
+      "bytes": 1820,
+      "sha256": "3ca43b870d2bc80df9658c010117572e5cb2fbefcc2a98b7d1abaf7439d993f0"
+    },
+    {
+      "name": "lot/inspection/encode-assembly.txt",
+      "bytes": 6210,
+      "sha256": "f90c02d6f4677a91ff36b24e42e808840c646027888553e2bc2375a99ac60a61"
+    },
+    {
+      "name": "lot/inspection/heaptrack-version.txt",
+      "bytes": 16,
+      "sha256": "109462d8c8512384699f2ea9cd9adb4e87fd2c1aaf9a154fac3cf5f318de3665"
+    },
+    {
+      "name": "lot/inspection/pmu-probe.txt",
+      "bytes": 623,
+      "sha256": "b3be89779308facb722e045ec1b4216fc031bb046400dffc0edbef3fb0ec0e50"
+    },
+    {
+      "name": "lot/inspection/policy-cost-assembly.txt",
+      "bytes": 166,
+      "sha256": "e7880ea6450d10475e07337ea39638f94d55f2e8acd6a32a894d2b245da52d64"
+    },
+    {
+      "name": "lot/inspection/policy-filter-assembly.txt",
+      "bytes": 17767,
+      "sha256": "5863e0d72f3e6e5d4cb1b63e0ed6b3bc33c00ab3ff4e70d0b676ac70476f1ce1"
+    },
+    {
+      "name": "lot/inspection/valgrind-version.txt",
+      "bytes": 16,
+      "sha256": "06bd4b41e0b515a43bbb6fa5d24e6596c4604fbc070ea04aa1dd8d2ad3035a53"
+    },
+    {
+      "name": "lot/interrupted-regression.json",
+      "bytes": 19252,
+      "sha256": "3ac0683b3229e7cc8b57670e9c1b23085ce865db733dc3f779024986117edcc9"
+    },
+    {
+      "name": "lot/interrupted-timing/0/candidate/report.json",
+      "bytes": 630340,
+      "sha256": "ec0c5b55e18a51babe7bbf20a98a2a88500170390e20275daa37a313347cfa7a"
+    },
+    {
+      "name": "lot/interrupted-timing/0/candidate/run.log",
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    {
+      "name": "lot/interrupted-timing/0/reference/report.json",
+      "bytes": 630336,
+      "sha256": "e48ddc718fc4cba8275a75cd8ea6199490f3a350e01c70e9da44109cba32d641"
+    },
+    {
+      "name": "lot/interrupted-timing/0/reference/run.log",
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    {
+      "name": "lot/interrupted-timing/0/reference_control/report.json",
+      "bytes": 630338,
+      "sha256": "a73e1db992b064e7ddf77b1eacbc2348c2f29d7a261e465aaa8d0792eb120e36"
+    },
+    {
+      "name": "lot/interrupted-timing/0/reference_control/run.log",
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    {
+      "name": "lot/interrupted-timing/1/candidate/report.json",
+      "bytes": 630339,
+      "sha256": "46edf0804797831a4b57b7105139ec9ad91184c0c17ab30beef59e446ff7e086"
+    },
+    {
+      "name": "lot/interrupted-timing/1/candidate/run.log",
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    {
+      "name": "lot/interrupted-timing/1/reference/report.json",
+      "bytes": 630341,
+      "sha256": "bb8949428a5f98d10135980072cf7abe98697145816be9faba56d874e116096d"
+    },
+    {
+      "name": "lot/interrupted-timing/1/reference/run.log",
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    {
+      "name": "lot/interrupted-timing/1/reference_control/report.json",
+      "bytes": 630342,
+      "sha256": "16cb57030cddde90524172ee9c4fd6941590fb601b6dea4844a25479c8562170"
+    },
+    {
+      "name": "lot/interrupted-timing/1/reference_control/run.log",
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    {
+      "name": "lot/interrupted-timing/2/candidate/report.json",
+      "bytes": 630338,
+      "sha256": "8b75c9d4841b48cfbbe63b80d611a7c3df2e7f27b242ab6a15c361b02680f492"
+    },
+    {
+      "name": "lot/interrupted-timing/2/candidate/run.log",
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    {
+      "name": "lot/interrupted-timing/2/reference/report.json",
+      "bytes": 630341,
+      "sha256": "b7849d5fa0e07e31f9c35e5bb1972132bafef11930b08a9eb14f8e57badf4cda"
+    },
+    {
+      "name": "lot/interrupted-timing/2/reference/run.log",
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    {
+      "name": "lot/interrupted-timing/2/reference_control/report.json",
+      "bytes": 630339,
+      "sha256": "2466938df6ceb4e3346e9b52118559f217710bfd2a949376534309678ea946f8"
+    },
+    {
+      "name": "lot/interrupted-timing/2/reference_control/run.log",
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    {
+      "name": "lot/interrupted-timing/3/candidate/report.json",
+      "bytes": 630353,
+      "sha256": "0ef45c1dbc7bd3eda192bf62800a23776e7c20aaa0c6f9fa253590a170e77d5c"
+    },
+    {
+      "name": "lot/interrupted-timing/3/candidate/run.log",
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    {
+      "name": "lot/interrupted-timing/3/reference/report.json",
+      "bytes": 630341,
+      "sha256": "e93350fefadce9295cf97f3dba74e07fa92e80e84ef2fee94304054a2f997c26"
+    },
+    {
+      "name": "lot/interrupted-timing/3/reference/run.log",
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    {
+      "name": "lot/interrupted-timing/3/reference_control/report.json",
+      "bytes": 630340,
+      "sha256": "8ce5727b5e4af0a14308a626b4b6d45b4c740a28e96e0ff44004548871aa3016"
+    },
+    {
+      "name": "lot/interrupted-timing/3/reference_control/run.log",
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    {
+      "name": "lot/interrupted-timing/4/candidate/report.json",
+      "bytes": 630351,
+      "sha256": "c69fb7b19e0c9ede7650144c6248bdfbbe83d54b2511c743c30478469bc6e74b"
+    },
+    {
+      "name": "lot/interrupted-timing/4/candidate/run.log",
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    {
+      "name": "lot/interrupted-timing/4/reference/report.json",
+      "bytes": 630338,
+      "sha256": "b1e37ec8ef88089ba06b261130edff457d1cbdb5cc713d07383b892a06899e23"
+    },
+    {
+      "name": "lot/interrupted-timing/4/reference/run.log",
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    {
+      "name": "lot/interrupted-timing/4/reference_control/report.json",
+      "bytes": 630335,
+      "sha256": "082a67d2e2610ce87fe9c5d792345a282025380f52ead0b6eddd6b2593609e0d"
+    },
+    {
+      "name": "lot/interrupted-timing/4/reference_control/run.log",
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    {
+      "name": "lot/interrupted-timing/5/reference_control/report.json",
+      "bytes": 630341,
+      "sha256": "926665ab0e6ea236c6232d82956622c997de40ebfe94cc107f1d0677619551d6"
+    },
+    {
+      "name": "lot/interrupted-timing/5/reference_control/run.log",
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    {
+      "name": "lot/interrupted-warmups/0/candidate/report.json",
+      "bytes": 630337,
+      "sha256": "bc2c2134016cd076edc2dd43f785d9c29fd3a19f5957659e32cc1570b1003481"
+    },
+    {
+      "name": "lot/interrupted-warmups/0/candidate/run.log",
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    {
+      "name": "lot/interrupted-warmups/0/reference/report.json",
+      "bytes": 630337,
+      "sha256": "3aaf438a860ae9f13cee60682db46260caff0b92214051f6ea4ddff2fd7ffe71"
+    },
+    {
+      "name": "lot/interrupted-warmups/0/reference/run.log",
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    {
+      "name": "lot/numeric-baseline.txt",
+      "bytes": 53,
+      "sha256": "191184618d10c7802d2bdf5a9f00adc6c6899af88623521c7dca15c687f96ecf"
+    },
+    {
+      "name": "lot/pilot-results.json",
+      "bytes": 3697,
+      "sha256": "6f260135bc725d3fa0af28b3de8199a72f8f969c3f9a7cd167e8b5cc93ad9f13"
+    },
+    {
+      "name": "lot/pilot.py",
+      "bytes": 2022,
+      "sha256": "88616b11118aa07ade1a8d14d338b8e973753621b798bb3104bcc92f1f95c42a"
+    },
+    {
+      "name": "lot/pilot/catalog-12-volume-False-bounded_arrival/candidate/counters.txt",
+      "bytes": 371,
+      "sha256": "1d8c5e35a83fb0d7d8a90208a6669d5e5f9762eaa4c7e86db04d15a0bd6a2365"
+    },
+    {
+      "name": "lot/pilot/catalog-12-volume-False-bounded_arrival/candidate/report.json",
+      "bytes": 886467,
+      "sha256": "71e456a701f7e6eda68c077b44b574a1773fa2931d1ad73c84c7e10fcc6f23e0"
+    },
+    {
+      "name": "lot/pilot/catalog-12-volume-False-bounded_arrival/candidate/run.log",
+      "bytes": 34,
+      "sha256": "a27a438628a284781979fb74d2e3e3a2071e7ee06fb9341b8d9b62f74cd7d62f"
+    },
+    {
+      "name": "lot/pilot/catalog-12-volume-False-bounded_arrival/reference/counters.txt",
+      "bytes": 371,
+      "sha256": "36b522597a7072ffc25d108a9184c7a2ac14ae216eaa9a841f79c7531ecbdfe6"
+    },
+    {
+      "name": "lot/pilot/catalog-12-volume-False-bounded_arrival/reference/report.json",
+      "bytes": 886470,
+      "sha256": "3b22ece992a091472db4ca1fb13d24d6f43fc4d2d9cd9ca7e350dda8d5e3d229"
+    },
+    {
+      "name": "lot/pilot/catalog-12-volume-False-bounded_arrival/reference/run.log",
+      "bytes": 34,
+      "sha256": "a27a438628a284781979fb74d2e3e3a2071e7ee06fb9341b8d9b62f74cd7d62f"
+    },
+    {
+      "name": "lot/pilot/catalog-24-volume-False-mixed-exact/candidate/counters.txt",
+      "bytes": 383,
+      "sha256": "4f7ec4c956ff83ec37128deb08b4705460adb8a1f03132ead98b771fc8550c3a"
+    },
+    {
+      "name": "lot/pilot/catalog-24-volume-False-mixed-exact/candidate/report.json",
+      "bytes": 630342,
+      "sha256": "919ab7a4ffa5b776e9aa0de5b4f854fb2c5c3a4c99f347f5ab6200f190bb2806"
+    },
+    {
+      "name": "lot/pilot/catalog-24-volume-False-mixed-exact/candidate/run.log",
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    {
+      "name": "lot/pilot/catalog-24-volume-False-mixed-exact/reference/counters.txt",
+      "bytes": 383,
+      "sha256": "7e48e70e4cbdb7fdc6481d33037c9db19450d239fe4d8abe870a1ad489be363f"
+    },
+    {
+      "name": "lot/pilot/catalog-24-volume-False-mixed-exact/reference/report.json",
+      "bytes": 630338,
+      "sha256": "5efc945efaa58803c8eeba386769310f42ff93e8019844aea02dcfd9e1251e35"
+    },
+    {
+      "name": "lot/pilot/catalog-24-volume-False-mixed-exact/reference/run.log",
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    {
+      "name": "lot/prototype.h",
+      "bytes": 13949,
+      "sha256": "2b3683a29cb26d3a2d39f1054674c019e917be6d29c59257f3b4dc002ec4f72d"
+    },
+    {
+      "name": "lot/raster.cjs",
+      "bytes": 340,
+      "sha256": "ce89d16c1d6b1a244a990fd072c11835105e9598805becca41cfb4e6c72fca1c"
+    },
+    {
+      "name": "lot/render.py",
+      "bytes": 2067,
+      "sha256": "65a18febabaed8775b49c6574fc6354387b1517f5ebcf8bd568a6fcc13534d2e"
+    },
+    {
+      "name": "lot/retain.py",
+      "bytes": 4172,
+      "sha256": "f4f4d2b99442eee9d4b0c4dc044823859317d8c10c477dc12af7e8e777ecda63"
+    },
+    {
+      "name": "lot/timing-view.json",
+      "bytes": 4925,
+      "sha256": "dfc65ecb77d452de462b0ada1c69959ee84367102eda1d6e1e8cd0561484f52c"
+    },
+    {
+      "name": "lot/timing.png",
+      "bytes": 161192,
+      "sha256": "794b307a04721606a5cbdbe517a814b03e7155e0f68fc7b53459f213bdfc11b1"
+    },
+    {
+      "name": "lot/tool_inventory.py",
+      "bytes": 1605,
+      "sha256": "6f6e0f7298d3afdd98f83ee9d52e01d7bcfe2efa2d01259e014b7101b3044a55"
+    },
+    {
+      "name": "lot/update_status.py",
+      "bytes": 1624,
+      "sha256": "d64d6e9faf2b0dfef9caa56744ad6a84dfc9be25c374e38e4a26321de06a5ace"
+    },
+    {
+      "name": "source/native/internal/rgn/world/spatial/spatial_index_3d.h",
+      "bytes": 13542,
+      "sha256": "3b34d61324b56ab8be7a67609c055974b1560ff8ef8d3a6d028c28530f6c96ae"
+    },
+    {
+      "name": "source/native/internal/rgn/world/topology/connectivity_snapshot.h",
+      "bytes": 3769,
+      "sha256": "3c7c6bb1c04e55cb021222521fad16b4f33f801907a1a6d25978ce1abb4641de"
+    },
+    {
+      "name": "source/native/src/planning/incremental/navigation_incremental_routes.cpp",
+      "bytes": 24733,
+      "sha256": "3af0000482139da568eb11e0efb7a65d458a28f914505bce505fc3999cbb0065"
+    },
+    {
+      "name": "source/native/src/world/spatial/spatial_math.cpp",
+      "bytes": 3747,
+      "sha256": "10e93eda7faf096c644790e020bf7fc9c105b717b6a7343dc3c87a5f1de908cc"
+    },
+    {
+      "name": "source/native/src/world/topology/navigation_connectivity_graph.cpp",
+      "bytes": 11437,
+      "sha256": "0c1fd0f13dc0148f5e469bedaccfa475da1f813326a24b418fb029a8bf41e417"
+    },
+    {
+      "name": "source/native/tests/morton_lut_tests.cpp",
+      "bytes": 8554,
+      "sha256": "f017e2363680418912ef017e97d288641417e60f691acc4e929b4b8d4a8e9a02"
+    },
+    {
+      "name": "source/tools/test/regression/profiles/native-common.json",
+      "bytes": 1693,
+      "sha256": "88e95f815b4c1cef18a9aec4cb19c4b94aa043b857d0d5b6739e476692d83069"
+    }
+  ],
+  "evidence_sha256": "f347d6dd24c768e8465ec92809bd35eecc52991dd02543c9d62fdbc03dcf039b"
+}
