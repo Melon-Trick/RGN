@@ -20,7 +20,8 @@ struct NavigationPathFollowerSettings {
     float maximumSpeed{configuration::defaults::runtime::agent::maximumSpeed};
     float maximumAcceleration{configuration::defaults::runtime::agent::maximumAcceleration};
     float slowdownDistance{configuration::defaults::runtime::controller::slowdownDistance};
-    /// Final destination radius only; zero preserves the waypoint tolerance.
+    /// Final destination radius only. Accepts a remaining ordered tail within
+    /// this radius, never a longer returning prefix. Zero preserves waypoint tolerance.
     float arrivalTolerance{configuration::defaults::runtime::controller::arrivalTolerance};
 
     [[nodiscard]] bool valid() const noexcept;

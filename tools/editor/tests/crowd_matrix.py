@@ -1,5 +1,6 @@
 """Run diverse Studio crowds; retain failures and independently audit swept bodies."""
 import argparse
+import copy
 import hashlib
 import json
 import random
@@ -13,10 +14,10 @@ from crowd_audit import audit
 from crowd_transform import quarter_turn
 
 
-def run(executable, output, name, order="forward", transform="identity"):
+def run(executable, output, name, order="forward", transform="identity", *, source_scene=None):
     work = output / name
     work.mkdir(parents=True, exist_ok=False)
-    scene = generate(name)
+    scene = generate(name) if source_scene is None else copy.deepcopy(source_scene)
     if transform == "quarter-turn":
         scene = quarter_turn(scene)
     if order == "reverse":

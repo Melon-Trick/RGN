@@ -1,0 +1,65 @@
+"""Compare measured Ground arrival traces using shared crowd colours and geometry."""
+import argparse
+from pathlib import Path
+
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+from matplotlib.collections import PolyCollection
+from matplotlib.lines import Line2D
+from matplotlib.patches import Circle
+import numpy as np
+
+from render_crowd_matrix import color, load
+
+
+def render(before, after, output):
+    captures = [load(before), load(after)]
+    points = [point[:2] for _, report in captures for agent in report["agents"]
+              for point in agent["trail"]]
+    for scene, _ in captures:
+        for actor in scene["actors"]:
+            radius = actor["controller"]["arrivalTolerance"]
+            points.extend([[actor["goal"][0] - radius, actor["goal"][1] - radius],
+                           [actor["goal"][0] + radius, actor["goal"][1] + radius]])
+    points = np.asarray(points)
+    margin = 2 * max(actor["profile"]["radius"] for scene, _ in captures
+                     for actor in scene["actors"])
+    lower, upper = points.min(axis=0) - margin, points.max(axis=0) + margin
+    figure, axes = plt.subplots(2, 1, figsize=(13, 9), sharex=True, sharey=True,
+                                facecolor="#f4f7fa")
+    for ax, (scene, report), label in zip(axes, captures, ("Référence", "Correctif")):
+        ax.add_collection(PolyCollection([[p[:2] for p in t] for t in scene["triangles"]],
+                                         facecolor="#e0e6eb", edgecolors="none"))
+        for goal, radius in {(tuple(a["goal"]), a["controller"]["arrivalTolerance"])
+                             for a in scene["actors"]}:
+            ax.add_patch(Circle(goal[:2], radius, fill=False, color="#7c8698", linestyle="--"))
+        for actor, config in zip(report["agents"], scene["actors"]):
+            trail = np.asarray(actor["trail"])
+            ax.plot(trail[:, 0], trail[:, 1], color=color(actor), lw=1.5)
+            ax.add_patch(Circle(trail[-1, :2], config["profile"]["radius"], color=color(actor)))
+        arrived = sum(a["arrival_s"] is not None for a in report["agents"])
+        ax.set(xlim=(lower[0], upper[0]), ylim=(lower[1], upper[1]), ylabel="Y (m)",
+               title=f"{label} · {arrived}/{len(report['agents'])} arrivées · "
+                     f"{report['simulation_s']:.2f} s simulées")
+        ax.set_aspect("equal")
+        ax.grid(alpha=.15)
+    axes[-1].set_xlabel("X (m)")
+    figure.suptitle("Ground · région finale du suivi discret", fontsize=18)
+    figure.legend(handles=[Line2D([], [], color="#138b88", label="Arrivé"),
+                           Line2D([], [], color="#d3414f", label="Échec de progression"),
+                           Line2D([], [], color="#7c8698", linestyle="--", label="Région finale")],
+                  loc="lower center", ncol=3, frameon=False)
+    figure.tight_layout(rect=(0, .05, 1, .96))
+    output.parent.mkdir(parents=True, exist_ok=True)
+    figure.savefig(output, dpi=130)
+    plt.close(figure)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("before", type=Path)
+    parser.add_argument("after", type=Path)
+    parser.add_argument("output", type=Path)
+    args = parser.parse_args()
+    render(args.before, args.after, args.output)

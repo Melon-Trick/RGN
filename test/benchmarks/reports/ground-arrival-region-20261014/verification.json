@@ -1,0 +1,18 @@
+{
+  "local_file_links_checked": 478,
+  "archive_SHA256_verified": {
+    "identity-matrix.tar.xz": "685d77fc693c561f0b87f463af21393289e931dbd1511d324db1375f47b0adbd",
+    "transformed-matrix.tar.xz": "ac22976023fc70cabef92f2e075955b7756180720f3d415b86b278189b313b21",
+    "pilot-and-reference.tar.xz": "89ad2e3c54a2d0d847d8f1ceeff48103d5af90525030433ebadfbd23d6cdf75d",
+    "variants.tar.xz": "b46d07b9e6e01f809a33936bf1aaed288ba572e2b05b8b1ca6e29a546455db1c",
+    "contracts-and-recipes.tar.xz": "815a4e8374203f4005f8503012826083d86b5679d9c2071bcafc83f869d33728",
+    "studio-full-output.tar.xz": "8cf3f1965315b9704592a5a9b8c7fd3a50505660b56121a7293dce4e6d62eb86"
+  },
+  "readback_members_verified": 632,
+  "native_source_and_test_hashes_match": true,
+  "unchanged_schema_and_Java_source": true,
+  "fresh_native_test_union": 151,
+  "fresh_Studio_suite": 103,
+  "fresh_bounded_arrivals": 192,
+  "original_ground_blockages_still_open": true
+}

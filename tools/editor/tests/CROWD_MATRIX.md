@@ -74,16 +74,23 @@ python tools/test/development.py --scope editor-crowd-diverse
 
 Ce garde couvre les six scènes dont les arrivées sont établies, chacune dans
 les trois ordres (initial, inverse et mélange 19), les quatre ordres historiques
-et l’oracle. **Ce n’est pas la campagne complète** : passage, trou et flux opposés
+et l’oracle. Le contrat `editor-crowd-arrival-region` ajoute douze variantes d'un
+groupe de quatre autour du trou : deux dynamiques, rotation/translation et trois
+ordres ; il protège l'arrivée discrète dans le rayon final après consommation du
+préfixe. **Ce n’est pas la campagne complète** : passage, trou et flux opposés
 reproduisent encore des échecs PLAN-001. Ils restent dans le catalogue par défaut
 de `crowd_matrix.py`, sans xfail ni verdict transformé en réussite. L’ellipse
 est désormais protégée : une seule disposition et un seul ordre ne suffisent pas.
 La campagne complète doit redevenir verte avant leur intégration au garde.
 
-[Requalification du 14 octobre](../../../test/benchmarks/reports/ground-congestion-diagnosis-20261014/README.md) :
-matrice originale Linux 18/27, audit continu 27/27 ; garde Windows ciblé 8/8.
-Passage 20–21/64, trou et flux opposés 0/64 ; les neuf blocages restent ouverts.
-La matrice transformée ci-dessus n'a pas été rejouée dans ce lot.
+[Requalification et correction du 14 octobre](../../../test/benchmarks/reports/ground-arrival-region-20261014/README.md) :
+les matrices originale et transformée Linux sont rejouées à 18/27 chacune,
+avec 54/54 audits continus passants. Passage 20–21/64 dans l'original et
+18/23/21 après transformation, trou et flux opposés 0/64 : les neuf blocages
+restent ouverts. Le groupe à quatre passe de 3/4 à 4/4 ; les douze variantes
+sphériques sont désormais protégées. Le garde historique ciblé 8/8 du
+[diagnostic précédent](../../../test/benchmarks/reports/ground-congestion-diagnosis-20261014/README.md)
+précède l'ajout de ce neuvième contrat CTest.
 [Résultats historiques du 1er octobre](../../../test/benchmarks/reports/crowd-matrix-20261001/README.md)
 et [travail restant](../../../remaining.md).
 

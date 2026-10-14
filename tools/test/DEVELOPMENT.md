@@ -246,6 +246,8 @@ Il ne certifie pas une simulation physique externe ni toute disposition de foule
 
 `editor-crowd-diverse` ajoute six dispositions réussies dans trois ordres chacune
 et les gardes de l’oracle partagé, en conservant les quatre ordres historiques.
+Il protège aussi l'arrivée finale d'un groupe de quatre autour du trou : deux
+dynamiques, deux transformations et trois ordres, via le runner commun.
 La campagne diagnostique complète contient aussi trois cas PLAN-001 en échec ;
 elle conserve son verdict négatif. Voir [scènes et rejeu](../editor/tests/CROWD_MATRIX.md).
 

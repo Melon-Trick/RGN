@@ -1,0 +1,426 @@
+{
+  "exit": 1,
+  "expected_failure": true,
+  "cases": [
+    {
+      "case": "original-identity-forward",
+      "order": "forward",
+      "transform": "identity",
+      "title": "Trou \u00b7 quatre participants \u00b7 r\u00e9gion finale",
+      "agents": 4,
+      "scene_sha256": "3176e846cdf42e8c870a091e6cca11092c56a22a1db66f4a419441433e73111a",
+      "navigation_passed": false,
+      "safety_passed": true,
+      "errors": [],
+      "minimum_swept_clearance_m": 0.00020800354429206802,
+      "closest_pair": {
+        "agents": [
+          0,
+          2
+        ],
+        "step": 546,
+        "fraction": 0.5457101868922809
+      },
+      "returncode": 1,
+      "navigation": "failed",
+      "physics": "not_simulated",
+      "arrived": 3,
+      "steps": 1040,
+      "simulation_s": 17.333334237337112,
+      "build_ms": 17.612266,
+      "last_step_ms": 0.031484,
+      "failures": [
+        {
+          "name": "Agent 22",
+          "failure": {
+            "code": "stalled",
+            "explanation": "Progression bloquee selon le controleur natif",
+            "penetration_m": 0.0,
+            "position": [
+              16.802318572998047,
+              0.5009673833847046,
+              0.20000004768371582
+            ],
+            "seconds": 17.333334237337112,
+            "step": 1040
+          }
+        }
+      ],
+      "wall_seconds": 0.544082242,
+      "passed": false
+    },
+    {
+      "case": "original-identity-reverse",
+      "order": "reverse",
+      "transform": "identity",
+      "title": "Trou \u00b7 quatre participants \u00b7 r\u00e9gion finale",
+      "agents": 4,
+      "scene_sha256": "01a60f6158906fc4b49e25e9dee02f8d92192aa74da3042d0639a8d02ece1621",
+      "navigation_passed": false,
+      "safety_passed": true,
+      "errors": [],
+      "minimum_swept_clearance_m": 0.00020800354429206802,
+      "closest_pair": {
+        "agents": [
+          1,
+          3
+        ],
+        "step": 546,
+        "fraction": 0.5457101868922809
+      },
+      "returncode": 1,
+      "navigation": "failed",
+      "physics": "not_simulated",
+      "arrived": 3,
+      "steps": 1040,
+      "simulation_s": 17.333334237337112,
+      "build_ms": 18.057763,
+      "last_step_ms": 0.052123,
+      "failures": [
+        {
+          "name": "Agent 22",
+          "failure": {
+            "code": "stalled",
+            "explanation": "Progression bloquee selon le controleur natif",
+            "penetration_m": 0.0,
+            "position": [
+              16.802318572998047,
+              0.5009673833847046,
+              0.20000004768371582
+            ],
+            "seconds": 17.333334237337112,
+            "step": 1040
+          }
+        }
+      ],
+      "wall_seconds": 0.5486757890000007,
+      "passed": false
+    },
+    {
+      "case": "original-identity-shuffle-19",
+      "order": "shuffle-19",
+      "transform": "identity",
+      "title": "Trou \u00b7 quatre participants \u00b7 r\u00e9gion finale",
+      "agents": 4,
+      "scene_sha256": "84394fac69f9dfff14d889009eb9b39b019d915493c2ec3f7776a2182c495ef1",
+      "navigation_passed": false,
+      "safety_passed": true,
+      "errors": [],
+      "minimum_swept_clearance_m": 0.00020800354429206802,
+      "closest_pair": {
+        "agents": [
+          2,
+          3
+        ],
+        "step": 546,
+        "fraction": 0.5457101868922809
+      },
+      "returncode": 1,
+      "navigation": "failed",
+      "physics": "not_simulated",
+      "arrived": 3,
+      "steps": 1040,
+      "simulation_s": 17.333334237337112,
+      "build_ms": 18.965231,
+      "last_step_ms": 0.03234,
+      "failures": [
+        {
+          "name": "Agent 22",
+          "failure": {
+            "code": "stalled",
+            "explanation": "Progression bloquee selon le controleur natif",
+            "penetration_m": 0.0,
+            "position": [
+              16.802318572998047,
+              0.5009673833847046,
+              0.20000004768371582
+            ],
+            "seconds": 17.333334237337112,
+            "step": 1040
+          }
+        }
+      ],
+      "wall_seconds": 0.5486177839999993,
+      "passed": false
+    },
+    {
+      "case": "original-quarter-turn-forward",
+      "order": "forward",
+      "transform": "quarter-turn",
+      "title": "Trou \u00b7 quatre participants \u00b7 r\u00e9gion finale \u00b7 rotation 90\u00b0, translation (48, \u221224)",
+      "agents": 4,
+      "scene_sha256": "dd4cb3b59c818cdf17c0a59447140b28e7dd71909c64daa7684fe69f19b7ea4c",
+      "navigation_passed": true,
+      "safety_passed": true,
+      "errors": [],
+      "minimum_swept_clearance_m": 0.004972454694179618,
+      "closest_pair": {
+        "agents": [
+          2,
+          3
+        ],
+        "step": 692,
+        "fraction": 1.0
+      },
+      "returncode": 3,
+      "navigation": "succeeded",
+      "physics": "not_simulated",
+      "arrived": 4,
+      "steps": 742,
+      "simulation_s": 12.366667311638594,
+      "build_ms": 25.336205,
+      "last_step_ms": 0.025193,
+      "failures": [],
+      "wall_seconds": 0.491332882,
+      "passed": true
+    },
+    {
+      "case": "original-quarter-turn-reverse",
+      "order": "reverse",
+      "transform": "quarter-turn",
+      "title": "Trou \u00b7 quatre participants \u00b7 r\u00e9gion finale \u00b7 rotation 90\u00b0, translation (48, \u221224)",
+      "agents": 4,
+      "scene_sha256": "4d289d45670b6b76be7a9d3226603a34f28ba99c8a69dd8bc7220172b560c7ad",
+      "navigation_passed": true,
+      "safety_passed": true,
+      "errors": [],
+      "minimum_swept_clearance_m": 0.004972454694179618,
+      "closest_pair": {
+        "agents": [
+          0,
+          1
+        ],
+        "step": 692,
+        "fraction": 1.0
+      },
+      "returncode": 3,
+      "navigation": "succeeded",
+      "physics": "not_simulated",
+      "arrived": 4,
+      "steps": 742,
+      "simulation_s": 12.366667311638594,
+      "build_ms": 16.828678,
+      "last_step_ms": 0.022582,
+      "failures": [],
+      "wall_seconds": 0.44106904799999924,
+      "passed": true
+    },
+    {
+      "case": "original-quarter-turn-shuffle-19",
+      "order": "shuffle-19",
+      "transform": "quarter-turn",
+      "title": "Trou \u00b7 quatre participants \u00b7 r\u00e9gion finale \u00b7 rotation 90\u00b0, translation (48, \u221224)",
+      "agents": 4,
+      "scene_sha256": "44bfb7fe20fe949cd8ab299a3c6d5454016939ce69eabc44ffdaa82a398062f5",
+      "navigation_passed": true,
+      "safety_passed": true,
+      "errors": [],
+      "minimum_swept_clearance_m": 0.004972454694179618,
+      "closest_pair": {
+        "agents": [
+          1,
+          2
+        ],
+        "step": 692,
+        "fraction": 1.0
+      },
+      "returncode": 3,
+      "navigation": "succeeded",
+      "physics": "not_simulated",
+      "arrived": 4,
+      "steps": 742,
+      "simulation_s": 12.366667311638594,
+      "build_ms": 16.619511,
+      "last_step_ms": 0.023448,
+      "failures": [],
+      "wall_seconds": 0.4919888300000004,
+      "passed": true
+    },
+    {
+      "case": "slower-identity-forward",
+      "order": "forward",
+      "transform": "identity",
+      "title": "Trou \u00b7 quatre participants \u00b7 r\u00e9gion finale",
+      "agents": 4,
+      "scene_sha256": "ef654b4b3c4180e7293bb1cf8b2d17bfd8359cbc930aa7b800a50dff1d880136",
+      "navigation_passed": true,
+      "safety_passed": true,
+      "errors": [],
+      "minimum_swept_clearance_m": 8.002536036111341e-05,
+      "closest_pair": {
+        "agents": [
+          0,
+          2
+        ],
+        "step": 809,
+        "fraction": 0.44516080409896674
+      },
+      "returncode": 3,
+      "navigation": "succeeded",
+      "physics": "not_simulated",
+      "arrived": 4,
+      "steps": 1477,
+      "simulation_s": 24.61666795052588,
+      "build_ms": 18.5712,
+      "last_step_ms": 0.011829,
+      "failures": [],
+      "wall_seconds": 0.799809668,
+      "passed": true
+    },
+    {
+      "case": "slower-identity-reverse",
+      "order": "reverse",
+      "transform": "identity",
+      "title": "Trou \u00b7 quatre participants \u00b7 r\u00e9gion finale",
+      "agents": 4,
+      "scene_sha256": "3a2e2be48932d0ecd1a4ff4677252dbb256846f22c0e54d9ba689139eb2a0297",
+      "navigation_passed": true,
+      "safety_passed": true,
+      "errors": [],
+      "minimum_swept_clearance_m": 8.002536036111341e-05,
+      "closest_pair": {
+        "agents": [
+          1,
+          3
+        ],
+        "step": 809,
+        "fraction": 0.44516080409896674
+      },
+      "returncode": 3,
+      "navigation": "succeeded",
+      "physics": "not_simulated",
+      "arrived": 4,
+      "steps": 1477,
+      "simulation_s": 24.61666795052588,
+      "build_ms": 24.632499,
+      "last_step_ms": 0.009387,
+      "failures": [],
+      "wall_seconds": 0.798944337,
+      "passed": true
+    },
+    {
+      "case": "slower-identity-shuffle-19",
+      "order": "shuffle-19",
+      "transform": "identity",
+      "title": "Trou \u00b7 quatre participants \u00b7 r\u00e9gion finale",
+      "agents": 4,
+      "scene_sha256": "5c9c3c1f360346ea9e0486ed1c1d9e8e9de013cda207cc6aa34dba07883086a5",
+      "navigation_passed": true,
+      "safety_passed": true,
+      "errors": [],
+      "minimum_swept_clearance_m": 8.002536036111341e-05,
+      "closest_pair": {
+        "agents": [
+          2,
+          3
+        ],
+        "step": 809,
+        "fraction": 0.44516080409896674
+      },
+      "returncode": 3,
+      "navigation": "succeeded",
+      "physics": "not_simulated",
+      "arrived": 4,
+      "steps": 1477,
+      "simulation_s": 24.61666795052588,
+      "build_ms": 17.809493,
+      "last_step_ms": 0.009961,
+      "failures": [],
+      "wall_seconds": 0.7996052759999994,
+      "passed": true
+    },
+    {
+      "case": "slower-quarter-turn-forward",
+      "order": "forward",
+      "transform": "quarter-turn",
+      "title": "Trou \u00b7 quatre participants \u00b7 r\u00e9gion finale \u00b7 rotation 90\u00b0, translation (48, \u221224)",
+      "agents": 4,
+      "scene_sha256": "0de5d4023ed4ed0afa9612a00694ea8bd22606693c6ee751cb6b68bc7638ddd2",
+      "navigation_passed": true,
+      "safety_passed": true,
+      "errors": [],
+      "minimum_swept_clearance_m": 0.0004077947302960627,
+      "closest_pair": {
+        "agents": [
+          2,
+          3
+        ],
+        "step": 1036,
+        "fraction": 1.0
+      },
+      "returncode": 3,
+      "navigation": "succeeded",
+      "physics": "not_simulated",
+      "arrived": 4,
+      "steps": 1098,
+      "simulation_s": 18.300000954419374,
+      "build_ms": 16.926627,
+      "last_step_ms": 0.016213,
+      "failures": [],
+      "wall_seconds": 0.6465642969999994,
+      "passed": true
+    },
+    {
+      "case": "slower-quarter-turn-reverse",
+      "order": "reverse",
+      "transform": "quarter-turn",
+      "title": "Trou \u00b7 quatre participants \u00b7 r\u00e9gion finale \u00b7 rotation 90\u00b0, translation (48, \u221224)",
+      "agents": 4,
+      "scene_sha256": "63d2c11da9acf9820fd7b4b34e2a20385789f6c6c60f8c710d963590d4166be7",
+      "navigation_passed": true,
+      "safety_passed": true,
+      "errors": [],
+      "minimum_swept_clearance_m": 0.0004077947302960627,
+      "closest_pair": {
+        "agents": [
+          0,
+          1
+        ],
+        "step": 1036,
+        "fraction": 1.0
+      },
+      "returncode": 3,
+      "navigation": "succeeded",
+      "physics": "not_simulated",
+      "arrived": 4,
+      "steps": 1098,
+      "simulation_s": 18.300000954419374,
+      "build_ms": 16.886158,
+      "last_step_ms": 0.019097,
+      "failures": [],
+      "wall_seconds": 0.695979371,
+      "passed": true
+    },
+    {
+      "case": "slower-quarter-turn-shuffle-19",
+      "order": "shuffle-19",
+      "transform": "quarter-turn",
+      "title": "Trou \u00b7 quatre participants \u00b7 r\u00e9gion finale \u00b7 rotation 90\u00b0, translation (48, \u221224)",
+      "agents": 4,
+      "scene_sha256": "cbb948397f674304c4d47af1f507da38e04f5b44a22034f96f2d643a2004a19b",
+      "navigation_passed": true,
+      "safety_passed": true,
+      "errors": [],
+      "minimum_swept_clearance_m": 0.0004077947302960627,
+      "closest_pair": {
+        "agents": [
+          1,
+          2
+        ],
+        "step": 1036,
+        "fraction": 1.0
+      },
+      "returncode": 3,
+      "navigation": "succeeded",
+      "physics": "not_simulated",
+      "arrived": 4,
+      "steps": 1098,
+      "simulation_s": 18.300000954419374,
+      "build_ms": 16.450608,
+      "last_step_ms": 0.018706,
+      "failures": [],
+      "wall_seconds": 0.6951524209999995,
+      "passed": true
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+[
+  {
+    "case": "counterflow64",
+    "command": [
+      "/usr/lib/linux-tools/6.8.0-146-generic/perf",
+      "record",
+      "-e",
+      "cpu-clock:u",
+      "-F",
+      "199",
+      "--call-graph",
+      "dwarf,65528",
+      "-o",
+      "/tmp/rgn-ground-cpu-p3oiuoio/counterflow64/perf.data",
+      "--",
+      "/home/riege/rgn-ground-arrival-region-20261014/candidate-report",
+      "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/ground-congestion-20261014/baseline/forward/counterflow64/scene.json",
+      "/tmp/rgn-ground-cpu-p3oiuoio/counterflow64/report.json",
+      "1800"
+    ],
+    "exit": 1,
+    "runner_sha256": "2e09ff023ad108620e554a8bb97fcd726abfa1c0ce00a9d2f2b52d2820845daf",
+    "input_sha256": "5723ab268edf9092af5b71e7d20817d7dabe945cc381a10ae15274ccc80ec290",
+    "other_non_time_fields_identical": true,
+    "cpu_period_ns": 5557788250,
+    "unknown_parent_percent": 0.0,
+    "unknown_leaf_percent": 0.0,
+    "purpose": "execution CPU attribution, not controlled timing"
+  }
+]

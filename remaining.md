@@ -262,19 +262,25 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
 - [x] Corriger les six dépassements de l’objectif canonique CBS et sélectionner explicitement l’arithmétique certifiée : preuves rationnelles, substitutions, anciens consommateurs, dix Studio et comparatifs contrôlés passent ; huit24 exacts restent refusés, hors critères de clôture.
   [Cinq catégories et limites](test/benchmarks/reports/cbs-certified-objective-20261005/README.md).
 
-- [ ] Résoudre les neuf blocages locaux Ground : passage (20–21/64 arrivées),
-  contournement du vide (0/64) et flux opposés (0/64), chacun dans trois ordres.
-  Matrice originale requalifiée le 14 octobre : 18/27 sous Linux, audit des
-  corps 27/27 ; garde Windows ciblé 8/8. La matrice transformée reste une preuve
-  historique du 2 octobre à 18/27. Elles isolent
-  l'avoidance, trafic/réservations désactivés ; ne pas les confondre avec les
-  campagnes coordonnées. Neuf pilotes congestion/réservations restent refusés ;
-  huit isolations individuelles arrivent, sans épuisement des quotas sur le
-  groupe du trou. Deux profils CPU exploitables conservés ; quatre propositions
-  privées écartées. Prochaine action : régression de dépendance entre acteurs,
-  puis coordination persistante du sous-groupe bloqué sous les contrats et quotas
-  existants, avec propriété des snapshots et publication vérifiées.
-  [Diagnostic et limites](test/benchmarks/reports/ground-congestion-diagnosis-20261014/README.md),
+- [x] Aligner l'arrivée discrète sur le rayon final utilisateur sans sauter les préfixes
+  de boucle ni les étapes intermédiaires : régression native rouge/verte, groupe à
+  quatre 3/4→4/4, douze variantes sphériques permanentes et douze capsules sous
+  certificat limité, 151 contrats/103 Studio, C/Java/Recast, benchmark contrôlé
+  et 192 arrivées CBS bornées passent. Aucun réglage, quota ou ABI modifié.
+  [Preuves et limites](test/benchmarks/reports/ground-arrival-region-20261014/README.md).
+- [ ] Résoudre les neuf blocages locaux Ground : passage 20/21/21 arrivées sur 64
+  dans l'original, 18/23/21 après transformation ; trou et flux opposés 0/64.
+  Les deux matrices sont rejouées à 18/27 chacune, avec 54/54 audits continus
+  passants. Elles isolent l'avoidance, trafic/réservations désactivés ; ne pas les
+  confondre avec les campagnes coordonnées. Le diagnostic précédent conserve
+  neuf pilotes de politique refusés, huit isolations arrivées et les prototypes
+  écartés. Prochaine action : isoler la perte de commande à huit autour du trou et
+  les dépendances des flux opposés à seize, puis qualifier une coordination
+  persistante avec certification, budgets, propriété et publication séparés.
+  Boîtes, capsules inclinées et corps mixtes restent non qualifiés par l'oracle
+  indépendant de ce lot ; aucun progrès universel démontré.
+  [Correction actuelle et limites](test/benchmarks/reports/ground-arrival-region-20261014/README.md),
+  [diagnostic précédent](test/benchmarks/reports/ground-congestion-diagnosis-20261014/README.md),
   [rejeu](tools/editor/tests/CROWD_MATRIX.md).
 - [ ] Réduire les arrêts de réorganisation, notamment le retour Volume à
   28 agents (104,65 s simulées). Les huit variantes 20/28 arrivent mais ne

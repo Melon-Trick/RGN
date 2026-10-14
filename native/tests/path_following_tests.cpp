@@ -103,6 +103,34 @@ bool retainedCorner() {
                 "an unusable outgoing corner must refuse motion, not wait forever at itself");
     return ok;
 }
+bool finalRegionConsumesOnlyTerminalSuffix() {
+    using namespace rgn;
+    bool ok = true;
+    for (float scale : {.5F, 1.F, 4.F}) {
+        NavigationPathFollowerSettings settings;
+        settings.waypointTolerance = .05F * scale;
+        settings.lookAheadDistance = .25F * scale;
+        settings.arrivalTolerance = 2.F * scale;
+        NavigationPathFollower follower(settings);
+        Path path;
+        path.points = {{{0, 0, 0}}, {{scale, 0, 0}}, {{2 * scale, 0, 0}}, {{3 * scale, 0, 0}}};
+        const Vec3 position{1.5F * scale, 0, 0};
+        ok &= require(follower.setPath(path), "final-region discrete route");
+        static_cast<void>(follower.follow({}, {}, .1F));
+        const auto arrived = follower.follow(position, {}, .1F);
+        ok &= require(arrived.valid && arrived.reachedPathEnd && follower.cursor() == 3
+                          && follower.remainingDistance(position) == 1.5F * scale,
+                      "final radius consumes a short ordered tail before its last waypoint");
+        ok &= require(follower.setPath(path), "intermediate discrete route");
+        static_cast<void>(follower.follow({}, {}, .1F, nullptr, 0, 0, false));
+        ok &= require(!follower.follow(position, {}, .1F, nullptr, 0, 0, false).reachedPathEnd,
+                      "intermediate action endpoints retain the waypoint contract");
+        path.points = {{{0, 0, 0}}, {{10 * scale, 0, 0}}, {{0, 0, 0}}};
+        ok &= require(follower.setPath(path) && !follower.follow({}, {}, .1F).reachedPathEnd,
+                      "endpoint proximity cannot consume a long returning prefix");
+    }
+    return ok;
+}
 } // namespace
 
 int main() {
@@ -110,6 +138,7 @@ int main() {
     bool ok = true;
     ok &= suffixDistances();
     ok &= retainedCorner();
+    ok &= finalRegionConsumesOnlyTerminalSuffix();
     Path path;
     path.points = {
         {{0.0F, 0.0F, 0.0F}}, {{2.0F, 0.0F, 0.0F}}, {{2.0F, 2.0F, 0.0F}}, {{4.0F, 2.0F, 0.0F}}};

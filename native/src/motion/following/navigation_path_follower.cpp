@@ -162,7 +162,13 @@ NavigationDesiredMotion NavigationPathFollower::follow(Vec3 position,
     const Vec3 endpoint = path().points.back().position;
     const float finalRadius = finalDestination ? settings_.arrivalTolerance : 0.F;
     const float arrivalRadius = finalRadius > 0 ? finalRadius : settings_.waypointTolerance;
-    if (cursor_ + 1 == path().points.size() && distance(position, endpoint) <= arrivalRadius) {
+    // Match curved tracking: a final acceptance region can consume its short
+    // remaining ordered tail. Endpoint proximity alone cannot skip a loop.
+    const bool terminalSuffix = cursor_ + 1 == path().points.size()
+                                || (finalRadius > 0 && remainingDistance(position) <= finalRadius);
+    if (terminalSuffix && distance(position, endpoint) <= arrivalRadius) {
+        cursor_ = path().points.size() - 1;
+        suffixDistance_ = suffixCorrection_ = 0;
         result.target = endpoint;
         result.remainingDistance = distance(position, endpoint);
         result.pathPointIndex = cursor_;

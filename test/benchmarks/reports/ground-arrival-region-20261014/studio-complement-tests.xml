@@ -1,0 +1,1219 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="Win32-ninja"
+	tests="89"
+	failures="0"
+	disabled="0"
+	skipped="0"
+	hostname="riege"
+	time="997"
+	timestamp="2026-10-14T20:21:53"
+	>
+	<testcase name="rgn.editor-view" classname="rgn.editor-view" time="0.0181573" status="run">
+		<properties>
+			<property name="cmake_labels" value="architecture;editor"/>
+		</properties>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="rgn.editor-timeline" classname="rgn.editor-timeline" time="0.0238037" status="run">
+		<properties>
+			<property name="cmake_labels" value="architecture;editor"/>
+		</properties>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="rgn.editor-avoidance-runtime" classname="rgn.editor-avoidance-runtime" time="0.0244411" status="run">
+		<properties>
+			<property name="cmake_labels" value="architecture;avoidance;editor"/>
+		</properties>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="rgn.editor-actor-motion" classname="rgn.editor-actor-motion" time="0.0230901" status="run">
+		<properties>
+			<property name="cmake_labels" value="architecture;editor;motion"/>
+		</properties>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="rgn.editor-reporting" classname="rgn.editor-reporting" time="0.0331777" status="run">
+		<properties>
+			<property name="cmake_labels" value="architecture;editor"/>
+		</properties>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="rgn.editor-navigation-build" classname="rgn.editor-navigation-build" time="0.0473355" status="run">
+		<properties>
+			<property name="cmake_labels" value="architecture;build;editor"/>
+		</properties>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="rgn.editor-actor-admission" classname="rgn.editor-actor-admission" time="0.0206053" status="run">
+		<properties/>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="rgn.editor-actor-body" classname="rgn.editor-actor-body" time="0.0205002" status="run">
+		<properties>
+			<property name="cmake_labels" value="architecture;editor"/>
+		</properties>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="rgn.editor-actor-codec" classname="rgn.editor-actor-codec" time="0.0197918" status="run">
+		<properties>
+			<property name="cmake_labels" value="architecture;editor"/>
+		</properties>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="rgn.editor-terrain-brush" classname="rgn.editor-terrain-brush" time="0.0329748" status="run">
+		<properties>
+			<property name="cmake_labels" value="architecture;editor"/>
+		</properties>
+		<system-out>11597403891523545801
+15371101069474477117
+17184597254390774317
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-scene-edit" classname="rgn.editor-scene-edit" time="0.054527" status="run">
+		<properties>
+			<property name="cmake_labels" value="architecture;editor;regression"/>
+		</properties>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="rgn.editor-camera" classname="rgn.editor-camera" time="0.0193624" status="run">
+		<properties>
+			<property name="cmake_labels" value="architecture;editor"/>
+		</properties>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="rgn.editor-rendering" classname="rgn.editor-rendering" time="0.0211876" status="run">
+		<properties>
+			<property name="cmake_labels" value="architecture;editor;rendering"/>
+		</properties>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="rgn.editor-tasks" classname="rgn.editor-tasks" time="0.0200055" status="run">
+		<properties>
+			<property name="cmake_labels" value="architecture;editor"/>
+		</properties>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="rgn.editor-selection" classname="rgn.editor-selection" time="0.0224378" status="run">
+		<properties/>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="rgn.editor-input" classname="rgn.editor-input" time="0.0560616" status="run">
+		<properties>
+			<property name="cmake_labels" value="editor;interaction"/>
+		</properties>
+		<system-out>ImGui agent input contracts passed
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-viewport-input" classname="rgn.editor-viewport-input" time="0.0310052" status="run">
+		<properties>
+			<property name="cmake_labels" value="architecture;editor;interaction"/>
+		</properties>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="rgn.editor-behavior" classname="rgn.editor-behavior" time="0.0211801" status="run">
+		<properties>
+			<property name="cmake_labels" value="architecture;editor;regression"/>
+		</properties>
+		<system-out>Six behavior generators: destinations, scheduling independence and admission passed
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-scene-geometry" classname="rgn.editor-scene-geometry" time="0.021808" status="run">
+		<properties>
+			<property name="cmake_labels" value="architecture;editor;regression"/>
+		</properties>
+		<system-out>Eight object kinds, topology/transforms/admission passed; fingerprint=8105901494783627825
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-formations" classname="rgn.editor-formations" time="51.9897" status="run">
+		<properties>
+			<property name="cmake_labels" value="editor;navigation;regression"/>
+		</properties>
+		<system-out>formation flight=0 reverse=0 edited=0 shape=0 ms=261.727 arrived=4
+formation flight=0 reverse=0 edited=0 shape=1 ms=258.337 arrived=4
+formation flight=0 reverse=0 edited=0 shape=2 ms=265.579 arrived=4
+formation flight=0 reverse=0 edited=0 shape=3 ms=235.745 arrived=4
+formation flight=0 reverse=0 edited=0 shape=4 ms=272.742 arrived=4
+formation flight=0 reverse=0 edited=0 shape=5 ms=312.818 arrived=4
+formation flight=0 reverse=0 edited=1 shape=0 ms=249.636 arrived=4
+formation flight=0 reverse=0 edited=1 shape=1 ms=252.759 arrived=4
+formation flight=0 reverse=0 edited=1 shape=2 ms=227.166 arrived=4
+formation flight=0 reverse=0 edited=1 shape=3 ms=203.333 arrived=4
+formation flight=0 reverse=0 edited=1 shape=4 ms=216.773 arrived=4
+formation flight=0 reverse=0 edited=1 shape=5 ms=268.912 arrived=4
+formation flight=0 reverse=1 edited=0 shape=0 ms=259.622 arrived=4
+formation flight=0 reverse=1 edited=0 shape=1 ms=260.072 arrived=4
+formation flight=0 reverse=1 edited=0 shape=2 ms=249.736 arrived=4
+formation flight=0 ...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-action-reservations" classname="rgn.editor-action-reservations" time="8.05121" status="run">
+		<properties>
+			<property name="cmake_labels" value="editor;navigation;regression"/>
+		</properties>
+		<system-out>formation=0 ladder-loading-dock reverse=0 group=0
+formation=0 ladder-loading-dock reverse=1 group=0
+formation=0 parkour-islands reverse=0 group=0
+formation=0 parkour-islands reverse=0 group=1
+formation=0 parkour-islands reverse=1 group=0
+formation=0 parkour-islands reverse=1 group=1
+Reserved action playback contracts passed
+formation=1 ladder-loading-dock reverse=0 group=0
+formation=1 ladder-loading-dock reverse=1 group=0
+formation=1 parkour-islands reverse=0 group=0
+formation=1 parkour-islands reverse=0 group=1
+formation=1 parkour-islands reverse=1 group=0
+formation=1 parkour-islands reverse=1 group=1
+Reserved action playback contracts passed
+formation=0 ladder-loading-dock reverse=0 group=0
+formation=0 ladder-loading-dock reverse=1 group=0
+formation=0 parkour-islands reverse=0 group=0
+formation=0 parkour-islands reverse=0 group=1
+formation=0 parkour-islands reverse=1 group=0
+formation=0 parkour-islands reverse=1 group=1
+Reserved action playback contracts passed
+formation=1 ladder-loading-dock reverse=0 grou...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-action-continuation" classname="rgn.editor-action-continuation" time="0.428592" status="run">
+		<properties>
+			<property name="cmake_labels" value="editor;navigation;regression"/>
+		</properties>
+		<system-out>ladder-loading-dock reverse=0
+ladder-loading-dock reverse=1
+parkour-islands reverse=0
+parkour-islands reverse=1
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-reservations" classname="rgn.editor-reservations" time="0.850012" status="run">
+		<properties>
+			<property name="cmake_labels" value="editor;navigation;regression"/>
+		</properties>
+		<system-out>direction=0 frames=416 separation=1.10927
+direction=1 frames=416 separation=1.10927
+Studio reservations: crossing, waits, physical stop, persistence passed
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-reserved-traffic" classname="rgn.editor-reserved-traffic" time="13.5969" status="run">
+		<properties>
+			<property name="cmake_labels" value="editor;navigation;regression"/>
+		</properties>
+		<system-out>ground-forward-initial passed
+ground-forward-edited passed
+ground-reverse-initial passed
+ground-reverse-edited passed
+flight-forward-initial passed
+flight-forward-edited passed
+flight-reverse-initial passed
+flight-reverse-edited passed
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-traffic" classname="rgn.editor-traffic" time="2.10158" status="run">
+		<properties>
+			<property name="cmake_labels" value="editor;navigation;regression"/>
+		</properties>
+		<system-out>baseline_status=Pret
+baseline_cost=22.6274 collected_cost=32.8098 samples=1
+Traffic collection: physical arrival, persistence and native costs passed
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-contracts" classname="rgn.editor-contracts" time="1.81063" status="run">
+		<properties>
+			<property name="cmake_labels" value="corpus;editor;navigation"/>
+		</properties>
+		<system-out>Crowd separation=0.00152206 blocked=0
+11.7514,0.97891,0.2 Arrive velocity=0 preferred=0 no_progress=0 goal=12,1
+-11.7577,0.980149,0.2 Arrive velocity=0 preferred=0 no_progress=0 goal=-12,1
+Hill direction=0 rendered=76 coarse=14 peak=3.2
+Hill direction=1 rendered=76 coarse=14 peak=3.2
+Editor contracts passed
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-formation-routing" classname="rgn.editor-formation-routing" time="13.5169" status="run">
+		<properties>
+			<property name="cmake_labels" value="editor;navigation;regression"/>
+		</properties>
+		<system-out>ground-0-False 6 30 408.8645
+ground-1-False 6 30 379.7458
+ground-0-True 6 30 383.2445
+volume-0-False 6 30 429.4443
+volume-1-False 6 30 420.2258
+volume-0-True 6 30 480.0567
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-coordination-variants" classname="rgn.editor-coordination-variants" time="16.6748" status="run">
+		<properties>
+			<property name="cmake_labels" value="editor;navigation;regression"/>
+		</properties>
+		<system-out>ground-3-lpa-field-False True 3
+ground-3-lpa-field-True True 3
+ground-3-dstar-route-False True 3
+ground-3-dstar-route-True True 3
+ground-3-bellman-field-False True 3
+ground-3-bellman-field-True True 3
+ground-5-lpa-field-False True 5
+ground-5-lpa-field-True True 5
+ground-5-dstar-route-False True 5
+ground-5-dstar-route-True True 5
+ground-5-bellman-field-False True 5
+ground-5-bellman-field-True True 5
+volume-3-lpa-field-False True 3
+volume-3-lpa-field-True True 3
+volume-3-dstar-route-False True 3
+volume-3-dstar-route-True True 3
+volume-3-bellman-field-False True 3
+volume-3-bellman-field-True True 3
+volume-5-lpa-field-False True 5
+volume-5-lpa-field-True True 5
+volume-5-dstar-route-False True 5
+volume-5-dstar-route-True True 5
+volume-5-bellman-field-False True 5
+volume-5-bellman-field-True True 5
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-catalog-slot" classname="rgn.editor-catalog-slot" time="14.1746" status="run">
+		<properties>
+			<property name="cmake_labels" value="editor;navigation;regression"/>
+		</properties>
+		<system-out>ground-3-lpa-field-False-wall True 3
+ground-3-lpa-field-True-wall True 3
+ground-3-dstar-route-False-wall True 3
+ground-3-dstar-route-True-wall True 3
+ground-3-bellman-field-False-wall True 3
+ground-3-bellman-field-True-wall True 3
+volume-3-lpa-field-False-wall True 3
+volume-3-lpa-field-True-wall True 3
+volume-3-dstar-route-False-wall True 3
+volume-3-dstar-route-True-wall True 3
+volume-3-bellman-field-False-wall True 3
+volume-3-bellman-field-True-wall True 3
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-catalog-occupancy-variants" classname="rgn.editor-catalog-occupancy-variants" time="14.3429" status="run">
+		<properties>
+			<property name="cmake_labels" value="editor;navigation;regression"/>
+		</properties>
+		<system-out>ground-3-lpa-field-False-wall-mixed True 3
+ground-3-lpa-field-False-wall-wider True 3
+ground-3-lpa-field-False-wall-order True 3
+ground-3-lpa-field-True-wall-mixed True 3
+ground-3-lpa-field-True-wall-wider True 3
+ground-3-lpa-field-True-wall-order True 3
+volume-3-lpa-field-False-wall-mixed True 3
+volume-3-lpa-field-False-wall-wider True 3
+volume-3-lpa-field-False-wall-order True 3
+volume-3-lpa-field-True-wall-mixed True 3
+volume-3-lpa-field-True-wall-wider True 3
+volume-3-lpa-field-True-wall-order True 3
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-catalog-12" classname="rgn.editor-catalog-12" time="14.9702" status="run">
+		<properties>
+			<property name="cmake_labels" value="editor;navigation;regression"/>
+		</properties>
+		<system-out>catalog-12-volume-False True 12
+catalog-12-volume-True True 12
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-cbs-arrival-standard" classname="rgn.editor-cbs-arrival-standard" time="17.7877" status="run">
+		<properties>
+			<property name="cmake_labels" value="coordination;editor;navigation;regression"/>
+		</properties>
+		<system-out>standard status 0 arrived 24 work 447187
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-cbs-arrival-order" classname="rgn.editor-cbs-arrival-order" time="20.9264" status="run">
+		<properties>
+			<property name="cmake_labels" value="coordination;editor;navigation;regression"/>
+		</properties>
+		<system-out>order status 0 arrived 24 work 514768
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-cbs-arrival-transform" classname="rgn.editor-cbs-arrival-transform" time="18.356" status="run">
+		<properties>
+			<property name="cmake_labels" value="coordination;editor;navigation;regression"/>
+		</properties>
+		<system-out>transform status 0 arrived 24 work 516022
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-boundaries" classname="rgn.editor-boundaries" time="2.02874" status="run">
+		<properties>
+			<property name="cmake_labels" value="architecture;editor"/>
+		</properties>
+		<system-out>Studio extracted boundaries: passed (viewport-backend, selection, camera, rendering, tasks, jobs, view, actors, avoidance-runtime, navigation-build, geometry, terrain-brush, timeline, collision, action-geometry, report-values, file-transport, scene)
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-boundaries-guard" classname="rgn.editor-boundaries-guard" time="0.519351" status="run">
+		<properties>
+			<property name="cmake_labels" value="architecture;editor"/>
+		</properties>
+		<system-out>........................
+----------------------------------------------------------------------
+Ran 24 tests in 0.362s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-vendor" classname="rgn.editor-vendor" time="0.137168" status="run">
+		<properties>
+			<property name="cmake_labels" value="editor;quality"/>
+		</properties>
+		<system-out>Verified 24 files in 4 pinned dependencies
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-crowd-arrival-region" classname="rgn.editor-crowd-arrival-region" time="12.0795" status="run">
+		<properties>
+			<property name="cmake_labels" value="avoidance;editor;headless;regression"/>
+		</properties>
+		<system-out>original-identity-forward 4 True
+original-identity-reverse 4 True
+original-identity-shuffle-19 4 True
+original-quarter-turn-forward 4 True
+original-quarter-turn-reverse 4 True
+original-quarter-turn-shuffle-19 4 True
+slower-identity-forward 4 True
+slower-identity-reverse 4 True
+slower-identity-shuffle-19 4 True
+slower-quarter-turn-forward 4 True
+slower-quarter-turn-reverse 4 True
+slower-quarter-turn-shuffle-19 4 True
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-headless-launcher" classname="rgn.editor-headless-launcher" time="4.39565" status="run">
+		<properties>
+			<property name="cmake_labels" value="editor;headless"/>
+		</properties>
+		<system-out>Native arrival, bounded run, changed inputs and evidence preservation passed
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-campaign" classname="rgn.editor-campaign" time="29.5029" status="run">
+		<properties>
+			<property name="cmake_labels" value="editor;headless;navigation;regression"/>
+		</properties>
+		<system-out>Reports: C:\Users\riege\Documents\perso\MelonTrick\BeyondTheStars\build\cbs-adaptive-budget-20261012\temp\rgn-campaign-y_op8a1t\reports
+warehouse-chicanes: PASS (0.71s)
+canyon-ledge: PASS (0.30s)
+city-blocks: PASS (0.75s)
+serpentine-walls: PASS (0.77s)
+slalom-gates: PASS (0.82s)
+under-viaduct: PASS (0.98s)
+stair-terrace: PASS (0.83s)
+ramp-catwalk: PASS (0.88s)
+jump-ravine: PASS (0.26s)
+parkour-islands: PASS (0.26s)
+jump-drop-sequence: PASS (0.24s)
+fall-terraces: PASS (0.39s)
+ladder-loading-dock: PASS (0.83s)
+climb-lookout: PASS (0.77s)
+avoidance-crossroads: PASS (1.31s)
+avoidance-convoy: PASS (0.93s)
+avoidance-opposed-hall: PASS (0.83s)
+avoidance-patrols: PASS (1.13s)
+flight-asteroids: PASS (1.20s)
+flight-offset-rings: PASS (0.83s)
+flight-shaft: PASS (0.93s)
+flight-station-decks: PASS (5.11s)
+flight-swarm: PASS (2.53s)
+flight-reactor-spiral: PASS (1.52s)
+Campaign evidence: C:\Users\riege\Documents\perso\MelonTrick\BeyondTheStars\build\Windows\editor\tools\editor\campaign-contracts\rgn-campaign-y_op8a1t.zip
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-dynamics" classname="rgn.editor-dynamics" time="4.41547" status="run">
+		<properties>
+			<property name="cmake_labels" value="editor;motion;regression"/>
+		</properties>
+		<system-out>traffic model=1 checks=4 status=0 decision=1 steps=668
+traffic model=2 checks=4 status=0 decision=1 steps=95
+dynamics contracts passed
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-reservation-corpus" classname="rgn.editor-reservation-corpus" time="6.01497" status="run">
+		<properties>
+			<property name="cmake_labels" value="collision;corpus;editor;navigation"/>
+		</properties>
+		<system-out>guided kind=2 body=0 steps=415
+guided kind=2 body=1 steps=415
+guided kind=1 body=0 steps=479
+guided kind=1 body=1 steps=479
+Hill navigation=succeeded failure=0
+recast-0-0-0 navigation=succeeded failed=0
+recast-0-0-1 navigation=succeeded failed=0
+recast-0-1-0 navigation=succeeded failed=0
+recast-0-1-1 navigation=succeeded failed=0
+recast-1-0-0 navigation=succeeded failed=0
+recast-1-0-1 navigation=succeeded failed=0
+recast-1-1-0 navigation=succeeded failed=0
+recast-1-1-1 navigation=succeeded failed=0
+recast-2-0-0 navigation=succeeded failed=0
+recast-2-0-1 navigation=succeeded failed=0
+recast-2-1-0 navigation=succeeded failed=0
+recast-2-1-1 navigation=succeeded failed=0
+recast-3-0-0 navigation=succeeded failed=0
+recast-3-0-1 navigation=succeeded failed=0
+recast-3-1-0 navigation=succeeded failed=0
+recast-3-1-1 navigation=succeeded failed=0
+recast-4-0-0 navigation=failed failed=1
+recast-4-0-1 navigation=failed failed=1
+recast-4-1-0 navigation=failed failed=1
+recast-4-1-1 navigation=failed failed=1
+recast-5-0-0 nav...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-traffic-corpus" classname="rgn.editor-traffic-corpus" time="9.50498" status="run">
+		<properties>
+			<property name="cmake_labels" value="collision;corpus;editor;navigation"/>
+		</properties>
+		<system-out>guided kind=2 body=0 steps=415
+guided kind=2 body=1 steps=415
+guided kind=1 body=0 steps=479
+guided kind=1 body=1 steps=479
+Hill navigation=succeeded failure=0
+recast-0-0-0 navigation=succeeded failed=0
+recast-0-0-1 navigation=succeeded failed=0
+recast-0-1-0 navigation=succeeded failed=0
+recast-0-1-1 navigation=succeeded failed=0
+recast-1-0-0 navigation=succeeded failed=0
+recast-1-0-1 navigation=succeeded failed=0
+recast-1-1-0 navigation=succeeded failed=0
+recast-1-1-1 navigation=succeeded failed=0
+recast-2-0-0 navigation=succeeded failed=0
+recast-2-0-1 navigation=incomplete failed=0
+recast-2-1-0 navigation=succeeded failed=0
+recast-2-1-1 navigation=incomplete failed=0
+recast-3-0-0 navigation=succeeded failed=0
+recast-3-0-1 navigation=succeeded failed=0
+recast-3-1-0 navigation=succeeded failed=0
+recast-3-1-1 navigation=succeeded failed=0
+recast-4-0-0 navigation=failed failed=1
+recast-4-0-1 navigation=failed failed=1
+recast-4-1-0 navigation=failed failed=1
+recast-4-1-1 navigation=failed failed=1
+recast-5-0-0 n...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-reserved-traffic-corpus" classname="rgn.editor-reserved-traffic-corpus" time="8.75041" status="run">
+		<properties>
+			<property name="cmake_labels" value="collision;corpus;editor;navigation"/>
+		</properties>
+		<system-out>guided kind=2 body=0 steps=415
+guided kind=2 body=1 steps=415
+guided kind=1 body=0 steps=479
+guided kind=1 body=1 steps=479
+Hill navigation=succeeded failure=0
+recast-0-0-0 navigation=succeeded failed=0
+recast-0-0-1 navigation=succeeded failed=0
+recast-0-1-0 navigation=succeeded failed=0
+recast-0-1-1 navigation=succeeded failed=0
+recast-1-0-0 navigation=succeeded failed=0
+recast-1-0-1 navigation=succeeded failed=0
+recast-1-1-0 navigation=succeeded failed=0
+recast-1-1-1 navigation=succeeded failed=0
+recast-2-0-0 navigation=succeeded failed=0
+recast-2-0-1 navigation=succeeded failed=0
+recast-2-1-0 navigation=succeeded failed=0
+recast-2-1-1 navigation=succeeded failed=0
+recast-3-0-0 navigation=succeeded failed=0
+recast-3-0-1 navigation=succeeded failed=0
+recast-3-1-0 navigation=succeeded failed=0
+recast-3-1-1 navigation=succeeded failed=0
+recast-4-0-0 navigation=failed failed=1
+recast-4-0-1 navigation=failed failed=1
+recast-4-1-0 navigation=failed failed=1
+recast-4-1-1 navigation=failed failed=1
+recast-5-0-0 nav...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-formation-corpus" classname="rgn.editor-formation-corpus" time="9.93761" status="run">
+		<properties>
+			<property name="cmake_labels" value="collision;corpus;editor;navigation"/>
+		</properties>
+		<system-out>guided kind=2 body=0 steps=415
+guided kind=2 body=1 steps=415
+guided kind=1 body=0 steps=479
+guided kind=1 body=1 steps=479
+Hill navigation=succeeded failure=0
+recast-0-0-0 navigation=succeeded failed=0
+recast-0-0-1 navigation=succeeded failed=0
+recast-0-1-0 navigation=succeeded failed=0
+recast-0-1-1 navigation=succeeded failed=0
+recast-1-0-0 navigation=succeeded failed=0
+recast-1-0-1 navigation=succeeded failed=0
+recast-1-1-0 navigation=succeeded failed=0
+recast-1-1-1 navigation=succeeded failed=0
+recast-2-0-0 navigation=succeeded failed=0
+recast-2-0-1 navigation=succeeded failed=0
+recast-2-1-0 navigation=succeeded failed=0
+recast-2-1-1 navigation=succeeded failed=0
+recast-3-0-0 navigation=succeeded failed=0
+recast-3-0-1 navigation=succeeded failed=0
+recast-3-1-0 navigation=succeeded failed=0
+recast-3-1-1 navigation=succeeded failed=0
+recast-4-0-0 navigation=failed failed=1
+recast-4-0-1 navigation=failed failed=1
+recast-4-1-0 navigation=failed failed=1
+recast-4-1-1 navigation=failed failed=1
+recast-5-0-0 nav...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-recovery-corpus" classname="rgn.editor-recovery-corpus" time="6.99632" status="run">
+		<properties>
+			<property name="cmake_labels" value="collision;corpus;editor;navigation"/>
+		</properties>
+		<system-out>guided kind=2 body=0 steps=415
+guided kind=2 body=1 steps=415
+guided kind=1 body=0 steps=479
+guided kind=1 body=1 steps=479
+Hill navigation=succeeded failure=0
+recast-0-0-0 navigation=succeeded failed=0
+recast-0-0-1 navigation=succeeded failed=0
+recast-0-1-0 navigation=succeeded failed=0
+recast-0-1-1 navigation=succeeded failed=0
+recast-1-0-0 navigation=succeeded failed=0
+recast-1-0-1 navigation=succeeded failed=0
+recast-1-1-0 navigation=succeeded failed=0
+recast-1-1-1 navigation=succeeded failed=0
+recast-2-0-0 navigation=succeeded failed=0
+recast-2-0-1 navigation=succeeded failed=0
+recast-2-1-0 navigation=succeeded failed=0
+recast-2-1-1 navigation=succeeded failed=0
+recast-3-0-0 navigation=succeeded failed=0
+recast-3-0-1 navigation=succeeded failed=0
+recast-3-1-0 navigation=succeeded failed=0
+recast-3-1-1 navigation=succeeded failed=0
+recast-4-0-0 navigation=failed failed=1
+recast-4-0-1 navigation=failed failed=1
+recast-4-1-0 navigation=failed failed=1
+recast-4-1-1 navigation=failed failed=1
+recast-5-0-0 nav...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-braking-corpus" classname="rgn.editor-braking-corpus" time="6.7341" status="run">
+		<properties>
+			<property name="cmake_labels" value="collision;corpus;editor;navigation"/>
+		</properties>
+		<system-out>guided kind=2 body=0 steps=415
+guided kind=2 body=1 steps=415
+guided kind=1 body=0 steps=479
+guided kind=1 body=1 steps=479
+Hill navigation=succeeded failure=0
+recast-0-0-0 navigation=succeeded failed=0
+recast-0-0-1 navigation=succeeded failed=0
+recast-0-1-0 navigation=succeeded failed=0
+recast-0-1-1 navigation=succeeded failed=0
+recast-1-0-0 navigation=succeeded failed=0
+recast-1-0-1 navigation=succeeded failed=0
+recast-1-1-0 navigation=succeeded failed=0
+recast-1-1-1 navigation=succeeded failed=0
+recast-2-0-0 navigation=succeeded failed=0
+recast-2-0-1 navigation=succeeded failed=0
+recast-2-1-0 navigation=succeeded failed=0
+recast-2-1-1 navigation=succeeded failed=0
+recast-3-0-0 navigation=succeeded failed=0
+recast-3-0-1 navigation=succeeded failed=0
+recast-3-1-0 navigation=succeeded failed=0
+recast-3-1-1 navigation=succeeded failed=0
+recast-4-0-0 navigation=failed failed=1
+recast-4-0-1 navigation=failed failed=1
+recast-4-1-0 navigation=failed failed=1
+recast-4-1-1 navigation=failed failed=1
+recast-5-0-0 nav...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-temporal-corpus" classname="rgn.editor-temporal-corpus" time="7.12092" status="run">
+		<properties>
+			<property name="cmake_labels" value="collision;corpus;editor;navigation"/>
+		</properties>
+		<system-out>guided kind=2 body=0 steps=415
+guided kind=2 body=1 steps=415
+guided kind=1 body=0 steps=479
+guided kind=1 body=1 steps=479
+Hill navigation=succeeded failure=0
+recast-0-0-0 navigation=succeeded failed=0
+recast-0-0-1 navigation=succeeded failed=0
+recast-0-1-0 navigation=succeeded failed=0
+recast-0-1-1 navigation=succeeded failed=0
+recast-1-0-0 navigation=succeeded failed=0
+recast-1-0-1 navigation=succeeded failed=0
+recast-1-1-0 navigation=succeeded failed=0
+recast-1-1-1 navigation=succeeded failed=0
+recast-2-0-0 navigation=succeeded failed=0
+recast-2-0-1 navigation=succeeded failed=0
+recast-2-1-0 navigation=succeeded failed=0
+recast-2-1-1 navigation=succeeded failed=0
+recast-3-0-0 navigation=succeeded failed=0
+recast-3-0-1 navigation=succeeded failed=0
+recast-3-1-0 navigation=succeeded failed=0
+recast-3-1-1 navigation=succeeded failed=0
+recast-4-0-0 navigation=failed failed=1
+recast-4-0-1 navigation=failed failed=1
+recast-4-1-0 navigation=failed failed=1
+recast-4-1-1 navigation=failed failed=1
+recast-5-0-0 nav...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-port" classname="rgn.editor-port" time="90.3704" status="run">
+		<properties>
+			<property name="cmake_labels" value="collision;editor;navigation;regression"/>
+		</properties>
+		<system-out>port-0-0-0.json seconds=40.1167
+port-0-0-1.json seconds=40.2
+port-0-1-0.json seconds=40.1167
+port-0-1-1.json seconds=40.2
+port-1-0-0.json seconds=53.9833
+port-1-0-1.json seconds=48.6833
+port-1-1-0.json seconds=53.9833
+port-1-1-1.json seconds=48.6833
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-intent-step" classname="rgn.editor-intent-step" time="30.538" status="run">
+		<properties>
+			<property name="cmake_labels" value="async;avoidance;editor;regression"/>
+		</properties>
+		<system-out>avoidance-patrols-0-0-0 pending=7 later=7 polls=13 max_submit_ms=1.0687 max_poll_ms=0.026 max_finish_ms=0.1519 background_ms=170.441 exact_frame_equivalence=1
+avoidance-patrols-0-1-0 pending=8 later=8 polls=14 max_submit_ms=3.9619 max_poll_ms=0.0038 max_finish_ms=0.2166 background_ms=207.003 exact_frame_equivalence=1
+avoidance-patrols-1-0-0 pending=7 later=7 polls=15 max_submit_ms=3.3783 max_poll_ms=0.0042 max_finish_ms=0.1447 background_ms=190.447 exact_frame_equivalence=1
+avoidance-patrols-1-1-0 pending=7 later=7 polls=10 max_submit_ms=2.0923 max_poll_ms=0.004 max_finish_ms=0.1419 background_ms=183.668 exact_frame_equivalence=1
+flight-swarm-0-0-0 pending=2 later=2 polls=39 max_submit_ms=3.4058 max_poll_ms=0.0134 max_finish_ms=0.2216 background_ms=616.989 exact_frame_equivalence=1
+flight-swarm-0-1-0 pending=3 later=3 polls=74 max_submit_ms=4.2908 max_poll_ms=0.02 max_finish_ms=0.1886 background_ms=1162.68 exact_frame_equivalence=1
+flight-swarm-1-0-0 pending=3 later=3 polls=87 max_submit_ms=3.7561 max_poll_ms...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-intent-step-stopping" classname="rgn.editor-intent-step-stopping" time="86.1257" status="run">
+		<properties>
+			<property name="cmake_labels" value="async;avoidance;editor;regression"/>
+		</properties>
+		<system-out>avoidance-patrols-0-0-1 pending=1082 later=1082 polls=1082 max_submit_ms=1.0688 max_poll_ms=0 max_finish_ms=0.4354 background_ms=16306.6 exact_frame_equivalence=1
+avoidance-patrols-0-1-1 pending=864 later=864 polls=864 max_submit_ms=7.4768 max_poll_ms=0 max_finish_ms=0.4871 background_ms=13169.5 exact_frame_equivalence=1
+avoidance-patrols-1-0-1 pending=1046 later=1046 polls=1047 max_submit_ms=2.655 max_poll_ms=0.0028 max_finish_ms=2.0912 background_ms=15887.2 exact_frame_equivalence=1
+avoidance-patrols-1-1-1 pending=863 later=863 polls=863 max_submit_ms=2.1714 max_poll_ms=0 max_finish_ms=0.4336 background_ms=13158 exact_frame_equivalence=1
+flight-swarm-0-0-1 pending=54 later=54 polls=54 max_submit_ms=2.3599 max_poll_ms=0 max_finish_ms=0.3027 background_ms=665.378 exact_frame_equivalence=1
+flight-swarm-0-1-1 pending=180 later=180 polls=180 max_submit_ms=3.5332 max_poll_ms=0 max_finish_ms=0.3943 background_ms=3017.26 exact_frame_equivalence=1
+flight-swarm-1-0-1 pending=59 later=59 polls=61 max_submit_ms=4.2675 ...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-intent-job" classname="rgn.editor-intent-job" time="2.07256" status="run">
+		<properties>
+			<property name="cmake_labels" value="async;avoidance;editor;regression"/>
+		</properties>
+		<system-out>capture_allocation_failures=6 wrapper_failure_covered=1 ledger_leaks=0
+prime status=1 forecast=0 steps=404
+flight=0 owner_heartbeats=2 submit_ms=0.9004 full_equivalence=1 unprimed_equivalence=1 members=2 seconds=3.4
+prime status=1 forecast=0 steps=404
+flight=1 owner_heartbeats=15 submit_ms=0.3009 full_equivalence=1 unprimed_equivalence=1 members=2 seconds=3.4
+prime status=1 forecast=0 steps=12
+flight=0 owner_heartbeats=1 submit_ms=0.3377 full_equivalence=1 unprimed_equivalence=1 members=2 seconds=3.4
+prime status=1 forecast=0 steps=12
+flight=1 owner_heartbeats=6 submit_ms=0.2774 full_equivalence=1 unprimed_equivalence=1 members=2 seconds=3.4
+cancel_to_ready_ms=22.9252 owner_polls=1 stale_publications=0
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-smoothing" classname="rgn.editor-smoothing" time="21.5295" status="run">
+		<properties>
+			<property name="cmake_labels" value="collision;editor;navigation;regression;smoothing"/>
+		</properties>
+		<system-out>warehouse-chicanes-3-0-0 passed
+warehouse-chicanes-3-0-1 passed
+warehouse-chicanes-3-1-0 passed
+warehouse-chicanes-3-1-1 passed
+warehouse-chicanes-5-0-0 passed
+warehouse-chicanes-5-0-1 passed
+warehouse-chicanes-5-1-0 passed
+warehouse-chicanes-5-1-1 passed
+warehouse-chicanes-9-0-0 passed
+warehouse-chicanes-9-0-1 passed
+warehouse-chicanes-9-1-0 passed
+warehouse-chicanes-9-1-1 passed
+warehouse-chicanes-11-0-0 passed
+warehouse-chicanes-11-0-1 passed
+warehouse-chicanes-11-1-0 passed
+warehouse-chicanes-11-1-1 passed
+city-blocks-3-0-0 passed
+city-blocks-3-0-1 passed
+city-blocks-3-1-0 passed
+city-blocks-3-1-1 passed
+city-blocks-5-0-0 passed
+city-blocks-5-0-1 passed
+city-blocks-5-1-0 passed
+city-blocks-5-1-1 passed
+city-blocks-9-0-0 passed
+city-blocks-9-0-1 passed
+city-blocks-9-1-0 passed
+city-blocks-9-1-1 passed
+city-blocks-11-0-0 passed
+city-blocks-11-0-1 passed
+city-blocks-11-1-0 passed
+city-blocks-11-1-1 passed
+slalom-gates-3-0-0 passed
+slalom-gates-3-0-1 passed
+slalom-gates-3-1-0 passed
+slalom-gates-3-1-1 passed
+...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-crowd-routes" classname="rgn.editor-crowd-routes" time="8.30688" status="run">
+		<properties>
+			<property name="cmake_labels" value="crowd;editor;regression"/>
+		</properties>
+		<system-out>32-ground-0 arrived=32 seconds=5.61667 separation=0.433381 centre=1.03338 maxSpeed=3 maxAcceleration=7.99979 maxJerk=64
+64-ground-0 arrived=64 seconds=4.9 separation=0.309542 centre=0.909542 maxSpeed=3 maxAcceleration=7.99979 maxJerk=64
+32-volume-0 arrived=32 seconds=5.61667 separation=0.433401 centre=1.0334 maxSpeed=3 maxAcceleration=7.99979 maxJerk=64
+64-volume-0 arrived=64 seconds=4.9 separation=0.309576 centre=0.909576 maxSpeed=3 maxAcceleration=7.99979 maxJerk=64
+32-ground-1 arrived=32 seconds=5.61667 separation=0.433381 centre=1.03338 maxSpeed=3 maxAcceleration=7.99979 maxJerk=64
+64-ground-1 arrived=64 seconds=4.9 separation=0.309542 centre=0.909542 maxSpeed=3 maxAcceleration=7.99979 maxJerk=64
+32-volume-1 arrived=32 seconds=5.61667 separation=0.433401 centre=1.0334 maxSpeed=3 maxAcceleration=7.99979 maxJerk=64
+64-volume-1 arrived=64 seconds=4.9 separation=0.309576 centre=0.909576 maxSpeed=3 maxAcceleration=7.99979 maxJerk=64
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-moving-formations" classname="rgn.editor-moving-formations" time="0.810796" status="run">
+		<properties>
+			<property name="cmake_labels" value="coordination;editor;regression"/>
+		</properties>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="rgn.editor-moving-deformation-corpus" classname="rgn.editor-moving-deformation-corpus" time="50.4713" status="run">
+		<properties>
+			<property name="cmake_labels" value="coordination;corpus;editor;regression"/>
+		</properties>
+		<system-out>prepared 8-ground-edited-out status=0 checks=53131 steps=1278 legs=1
+8-ground-edited-out arrival=21.3 checks=53131 steps=1278 memory=642944
+prepared 8-ground-edited-return status=0 checks=49512 steps=1185 legs=1
+8-ground-edited-return arrival=19.75 checks=49512 steps=1185 memory=625088
+prepared 8-volume-edited-out status=0 checks=47766 steps=1185 legs=1
+8-volume-edited-out arrival=19.75 checks=47766 steps=1185 memory=625088
+prepared 8-volume-edited-return status=0 checks=50380 steps=1271 legs=2
+8-volume-edited-return arrival=21.1833 checks=50380 steps=1271 memory=641600
+prepared 16-ground-edited-out status=0 checks=144737 steps=3133 legs=1
+16-ground-edited-out arrival=27.6167 checks=144737 steps=3133 memory=1430272
+prepared 16-ground-edited-return status=0 checks=156104 steps=1768 legs=2
+16-ground-edited-return arrival=29.4667 checks=156104 steps=1768 memory=1472896
+prepared 16-volume-edited-out status=0 checks=199000 steps=3498 legs=2
+16-volume-edited-out arrival=39.0667 checks=199000 steps=3498 memory=24805...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-moving-deformation-large" classname="rgn.editor-moving-deformation-large" time="14.8474" status="run">
+		<properties>
+			<property name="cmake_labels" value="coordination;corpus;editor;regression;scale"/>
+		</properties>
+		<system-out>prepared 24-ground-edited-out status=0 checks=324105 steps=3479 legs=2
+24-ground-edited-out arrival=37.3667 checks=324105 steps=3479 memory=3662208
+prepared 24-ground-edited-return status=0 checks=386170 steps=4244 legs=2
+24-ground-edited-return arrival=44.5833 checks=386170 steps=4244 memory=3911616
+prepared 32-ground-edited-out status=0 checks=568213 steps=6060 legs=2
+32-ground-edited-out arrival=48.7833 checks=568213 steps=6060 memory=5407616
+prepared 32-ground-edited-return status=0 checks=631425 steps=4655 legs=2
+32-ground-edited-return arrival=49.5667 checks=631425 steps=4655 memory=5443712
+All selected external morphs and coarse replay passed
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-moving-deformation-volume-large" classname="rgn.editor-moving-deformation-volume-large" time="116.724" status="run">
+		<properties>
+			<property name="cmake_labels" value="coordination;corpus;editor;regression;scale"/>
+		</properties>
+		<system-out>prepared 24-volume-edited-out status=0 checks=393140 steps=6941 legs=2
+24-volume-edited-out arrival=47.6167 checks=393140 steps=6941 memory=4016448
+prepared 24-volume-edited-return status=0 checks=418828 steps=7698 legs=2
+24-volume-edited-return arrival=53.2833 checks=418828 steps=7698 memory=4212288
+prepared 32-volume-edited-out status=0 checks=667026 steps=5571 legs=2
+32-volume-edited-out arrival=56.5 checks=667026 steps=5571 memory=5763200
+prepared 32-volume-edited-return status=0 checks=598573 steps=4895 legs=2
+32-volume-edited-return arrival=48.35 checks=598573 steps=4895 memory=5387648
+All selected external morphs and coarse replay passed
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-moving-deformation-diverse" classname="rgn.editor-moving-deformation-diverse" time="96.934" status="run">
+		<properties>
+			<property name="cmake_labels" value="coordination;corpus;editor;regression;scale"/>
+		</properties>
+		<system-out>prepared 20-ground-edited-out status=0 checks=212447 steps=3042 legs=2
+20-ground-edited-out arrival=31.4667 checks=212447 steps=3042 memory=1899584
+prepared 20-ground-edited-return status=0 checks=218177 steps=1934 legs=2
+20-ground-edited-return arrival=32.2333 checks=218177 steps=1934 memory=1921664
+prepared 20-volume-edited-out status=0 checks=314477 steps=5762 legs=2
+20-volume-edited-out arrival=49.0667 checks=314477 steps=5762 memory=3389504
+prepared 20-volume-edited-return status=0 checks=296100 steps=5382 legs=2
+20-volume-edited-return arrival=45.9 checks=296100 steps=5382 memory=3298304
+prepared 28-ground-edited-out status=0 checks=461467 steps=7457 legs=2
+28-ground-edited-out arrival=45.5333 checks=461467 steps=7457 memory=4601152
+prepared 28-ground-edited-return status=0 checks=525295 steps=8460 legs=2
+28-ground-edited-return arrival=51.35 checks=525295 steps=8460 memory=4835680
+prepared 28-volume-edited-out status=0 checks=480796 steps=4503 legs=2
+28-volume-edited-out arrival=46.5333 checks=480796 s...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-moving-formation-corpus" classname="rgn.editor-moving-formation-corpus" time="13.991" status="run">
+		<properties>
+			<property name="cmake_labels" value="coordination;corpus;editor;regression"/>
+		</properties>
+		<system-out>ground-original-out arrival=8.88333 checks=3542 legs=1 steps=533 memory=76688
+ground-original-return arrival=8.88333 checks=3542 legs=1 steps=533 memory=76688
+ground-edited-out arrival=18.6 checks=7245 legs=1 steps=1116 memory=153824
+ground-edited-return arrival=20.2 checks=7124 legs=2 steps=1212 memory=158432
+ground-curved-edited-out arrival=17.2333 checks=6781 legs=1 steps=1034 memory=149888
+ground-curved-edited-return arrival=20.2167 checks=7148 legs=2 steps=1213 memory=158480
+volume-original-out arrival=8.88333 checks=3542 legs=1 steps=533 memory=76688
+volume-original-return arrival=8.88333 checks=3542 legs=1 steps=533 memory=76688
+volume-edited-out arrival=19.9833 checks=7584 legs=1 steps=1199 memory=157808
+volume-edited-return arrival=18.6 checks=7088 legs=1 steps=1116 memory=153824
+volume-curved-edited-out arrival=39.6333 checks=22921 legs=1 steps=11740 memory=312704
+volume-curved-edited-return arrival=24.8333 checks=13317 legs=1 steps=6317 memory=171776
+fixed external formation executions=12
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-moving-formation-groups" classname="rgn.editor-moving-formation-groups" time="13.162" status="run">
+		<properties>
+			<property name="cmake_labels" value="coordination;editor;regression"/>
+		</properties>
+		<system-out>prepared 8-ground-edited-out status=0 checks=25915 steps=620 legs=1
+8-ground-edited-out arrival=10.3333 checks=25915 steps=620 memory=320000
+prepared 8-ground-edited-return status=0 checks=25922 steps=620 legs=1
+8-ground-edited-return arrival=10.3333 checks=25922 steps=620 memory=320000
+prepared 8-volume-edited-out status=0 checks=25670 steps=620 legs=1
+8-volume-edited-out arrival=10.3333 checks=25670 steps=620 memory=320000
+prepared 8-volume-edited-return status=0 checks=25702 steps=620 legs=1
+8-volume-edited-return arrival=10.3333 checks=25702 steps=620 memory=320000
+fixed group passages executions=4
+prepared 16-ground-edited-out status=0 checks=48679 steps=620 legs=1
+16-ground-edited-out arrival=10.3333 checks=48679 steps=620 memory=638848
+prepared 16-ground-edited-return status=0 checks=48500 steps=620 legs=1
+16-ground-edited-return arrival=10.3333 checks=48500 steps=620 memory=638848
+prepared 16-volume-edited-out status=0 checks=48234 steps=620 legs=1
+16-volume-edited-out arrival=10.3333 checks=48234 ste...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-moving-formation-third" classname="rgn.editor-moving-formation-third" time="1.39749" status="run">
+		<properties>
+			<property name="cmake_labels" value="coordination;editor;regression"/>
+		</properties>
+		<system-out>ground initial admission=2 other=99
+ delayed admission=0
+ground-third arrived ticks=773 group=533 third=444
+volume initial admission=2 other=99
+ delayed admission=0
+volume-third arrived ticks=773 group=533 third=444
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-incremental" classname="rgn.editor-incremental" time="30.016" status="run">
+		<properties>
+			<property name="cmake_labels" value="collision;editor;navigation;regression"/>
+		</properties>
+		<system-out>56 physical replays, persistence, shared field and quota refusal passed
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-domains" classname="rgn.editor-domains" time="5.41619" status="run">
+		<properties>
+			<property name="cmake_labels" value="collision;editor;navigation;regression"/>
+		</properties>
+		<system-out>mixed domains, permission refusal and legacy migration passed
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-fluidity" classname="rgn.editor-fluidity" time="26.8444" status="run">
+		<properties>
+			<property name="cmake_labels" value="collision;editor;navigation;regression"/>
+		</properties>
+		<system-out>stair-terrace-0-0 passed
+stair-terrace-0-1 passed
+stair-terrace-1-0 passed
+stair-terrace-1-1 passed
+ramp-catwalk-0-0 passed
+ramp-catwalk-0-1 passed
+ramp-catwalk-1-0 passed
+ramp-catwalk-1-1 passed
+avoidance-patrols-0-0 passed
+avoidance-patrols-0-1 passed
+avoidance-patrols-1-0 passed
+avoidance-patrols-1-1 passed
+flight-swarm-0-0 passed
+flight-swarm-0-1 passed
+flight-swarm-1-0 passed
+flight-swarm-1-1 passed
+flight-reactor-spiral-0-0 passed
+flight-reactor-spiral-0-1 passed
+flight-reactor-spiral-1-0 passed
+flight-reactor-spiral-1-1 passed
+city-blocks-0-0 passed
+city-blocks-0-1 passed
+city-blocks-1-0 passed
+city-blocks-1-1 passed
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-comfort-stair-terrace" classname="rgn.editor-comfort-stair-terrace" time="1.55539" status="run">
+		<properties>
+			<property name="cmake_labels" value="collision;editor;navigation;regression;smoothing"/>
+		</properties>
+		<system-out>stair-terrace-0-0 passed
+stair-terrace-0-1 passed
+stair-terrace-1-0 passed
+stair-terrace-1-1 passed
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-comfort-ramp-catwalk" classname="rgn.editor-comfort-ramp-catwalk" time="1.60271" status="run">
+		<properties>
+			<property name="cmake_labels" value="collision;editor;navigation;regression;smoothing"/>
+		</properties>
+		<system-out>ramp-catwalk-0-0 passed
+ramp-catwalk-0-1 passed
+ramp-catwalk-1-0 passed
+ramp-catwalk-1-1 passed
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-comfort-avoidance-patrols" classname="rgn.editor-comfort-avoidance-patrols" time="2.27978" status="run">
+		<properties>
+			<property name="cmake_labels" value="collision;editor;navigation;regression;smoothing"/>
+		</properties>
+		<system-out>avoidance-patrols-0-0 passed
+avoidance-patrols-0-1 passed
+avoidance-patrols-1-0 passed
+avoidance-patrols-1-1 passed
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-comfort-flight-swarm" classname="rgn.editor-comfort-flight-swarm" time="12.2264" status="run">
+		<properties>
+			<property name="cmake_labels" value="collision;editor;navigation;regression;smoothing"/>
+		</properties>
+		<system-out>flight-swarm-0-0 passed
+flight-swarm-0-1 passed
+flight-swarm-1-0 passed
+flight-swarm-1-1 passed
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-comfort-flight-reactor-spiral" classname="rgn.editor-comfort-flight-reactor-spiral" time="6.08888" status="run">
+		<properties>
+			<property name="cmake_labels" value="collision;editor;navigation;regression;smoothing"/>
+		</properties>
+		<system-out>flight-reactor-spiral-0-0 passed
+flight-reactor-spiral-0-1 passed
+flight-reactor-spiral-1-0 passed
+flight-reactor-spiral-1-1 passed
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-comfort-city-blocks" classname="rgn.editor-comfort-city-blocks" time="1.48014" status="run">
+		<properties>
+			<property name="cmake_labels" value="collision;editor;navigation;regression;smoothing"/>
+		</properties>
+		<system-out>city-blocks-0-0 passed
+city-blocks-0-1 passed
+city-blocks-1-0 passed
+city-blocks-1-1 passed
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-coordination-maps-ground" classname="rgn.editor-coordination-maps-ground" time="8.14716" status="run">
+		<properties>
+			<property name="cmake_labels" value="editor;navigation;regression;reservations"/>
+		</properties>
+		<system-out>warehouse-chicanes-lpa-field-outbound True 3
+warehouse-chicanes-lpa-field-return True 3
+warehouse-chicanes-dstar-field-outbound True 3
+warehouse-chicanes-dstar-field-return True 3
+canyon-ledge-lpa-field-outbound True 3
+canyon-ledge-lpa-field-return True 3
+canyon-ledge-dstar-field-outbound True 3
+canyon-ledge-dstar-field-return True 3
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-coordination-maps-volume" classname="rgn.editor-coordination-maps-volume" time="89.92" status="run">
+		<properties>
+			<property name="cmake_labels" value="editor;navigation;regression;reservations"/>
+		</properties>
+		<system-out>flight-offset-rings-ordinary-outbound True 3
+flight-offset-rings-ordinary-return True 3
+flight-shaft-ordinary-outbound True 3
+flight-shaft-ordinary-return True 3
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-coordination-map-contracts" classname="rgn.editor-coordination-map-contracts" time="1.86075" status="run">
+		<properties>
+			<property name="cmake_labels" value="contracts;editor"/>
+		</properties>
+		<system-out>......
+----------------------------------------------------------------------
+Ran 6 tests in 1.662s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-coordination-map-capacity" classname="rgn.editor-coordination-map-capacity" time="0.714722" status="run">
+		<properties>
+			<property name="cmake_labels" value="editor;memory;navigation;regression"/>
+		</properties>
+		<system-out>flight-offset-rings-0-False True
+flight-offset-rings-0-True True
+flight-offset-rings-1-False True
+flight-offset-rings-1-True True
+flight-shaft-0-False True
+flight-shaft-0-True True
+flight-shaft-1-False True
+flight-shaft-1-True True
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-cbs-bounded-maps-ground" classname="rgn.editor-cbs-bounded-maps-ground" time="7.65266" status="run">
+		<properties>
+			<property name="cmake_labels" value="editor;navigation;regression;reservations"/>
+		</properties>
+		<system-out>warehouse-chicanes-lpa-field-outbound True 3
+warehouse-chicanes-lpa-field-return True 3
+warehouse-chicanes-dstar-field-outbound True 3
+warehouse-chicanes-dstar-field-return True 3
+canyon-ledge-lpa-field-outbound True 3
+canyon-ledge-lpa-field-return True 3
+canyon-ledge-dstar-field-outbound True 3
+canyon-ledge-dstar-field-return True 3
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-cbs-bounded-maps-volume" classname="rgn.editor-cbs-bounded-maps-volume" time="87.3901" status="run">
+		<properties>
+			<property name="cmake_labels" value="editor;navigation;regression;reservations"/>
+		</properties>
+		<system-out>flight-offset-rings-ordinary-outbound True 3
+flight-offset-rings-ordinary-return True 3
+flight-shaft-ordinary-outbound True 3
+flight-shaft-ordinary-return True 3
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-cbs-generalization-ground-exact" classname="rgn.editor-cbs-generalization-ground-exact" time="10.8798" status="run">
+		<properties>
+			<property name="cmake_labels" value="editor;navigation;regression;reservations"/>
+		</properties>
+		<system-out>serpentine-walls-lpa-field-outbound True 3
+serpentine-walls-lpa-field-return True 3
+serpentine-walls-dstar-field-outbound True 3
+serpentine-walls-dstar-field-return True 3
+slalom-gates-lpa-field-outbound True 3
+slalom-gates-lpa-field-return True 3
+slalom-gates-dstar-field-outbound True 3
+slalom-gates-dstar-field-return True 3
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-cbs-generalization-city-exact" classname="rgn.editor-cbs-generalization-city-exact" time="1.87411" status="run">
+		<properties>
+			<property name="cmake_labels" value="editor;navigation;regression;reservations"/>
+		</properties>
+		<system-out>city-blocks-lpa-field-return True 3
+city-blocks-dstar-field-return True 3
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-cbs-generalization-volume-exact" classname="rgn.editor-cbs-generalization-volume-exact" time="76.3628" status="run">
+		<properties>
+			<property name="cmake_labels" value="editor;navigation;regression;reservations"/>
+		</properties>
+		<system-out>flight-asteroids-ordinary-outbound True 3
+flight-asteroids-ordinary-return True 3
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-cbs-generalization-ground-bounded_arrival" classname="rgn.editor-cbs-generalization-ground-bounded_arrival" time="9.86619" status="run">
+		<properties>
+			<property name="cmake_labels" value="editor;navigation;regression;reservations"/>
+		</properties>
+		<system-out>serpentine-walls-lpa-field-outbound True 3
+serpentine-walls-lpa-field-return True 3
+serpentine-walls-dstar-field-outbound True 3
+serpentine-walls-dstar-field-return True 3
+slalom-gates-lpa-field-outbound True 3
+slalom-gates-lpa-field-return True 3
+slalom-gates-dstar-field-outbound True 3
+slalom-gates-dstar-field-return True 3
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-cbs-generalization-city-bounded_arrival" classname="rgn.editor-cbs-generalization-city-bounded_arrival" time="1.87415" status="run">
+		<properties>
+			<property name="cmake_labels" value="editor;navigation;regression;reservations"/>
+		</properties>
+		<system-out>city-blocks-lpa-field-return True 3
+city-blocks-dstar-field-return True 3
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-cbs-generalization-volume-bounded_arrival" classname="rgn.editor-cbs-generalization-volume-bounded_arrival" time="76.1617" status="run">
+		<properties>
+			<property name="cmake_labels" value="editor;navigation;regression;reservations"/>
+		</properties>
+		<system-out>flight-asteroids-ordinary-outbound True 3
+flight-asteroids-ordinary-return True 3
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-cbs-generalization-refusals" classname="rgn.editor-cbs-generalization-refusals" time="0.877039" status="run">
+		<properties>
+			<property name="cmake_labels" value="contracts;editor;navigation;reservations"/>
+		</properties>
+		<system-out>exact-0 infeasible targets refused before CBS
+exact-1 infeasible targets refused before CBS
+bounded_arrival-0 infeasible targets refused before CBS
+bounded_arrival-1 infeasible targets refused before CBS
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-jobs" classname="rgn.editor-jobs" time="6.83658" status="run">
+		<properties>
+			<property name="cmake_labels" value="async;editor"/>
+		</properties>
+		<system-out>async import/build, isolation, stale revision, failure and retry passed
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-wall" classname="rgn.editor-wall" time="0.414824" status="run">
+		<properties>
+			<property name="cmake_labels" value="collision;editor;navigation"/>
+		</properties>
+		<system-out>native arrival steps=511
+wall-0-0 arrival steps=516
+native arrival steps=530
+wall-0-1 arrival steps=537
+native arrival steps=511
+wall-1-0 arrival steps=516
+native arrival steps=530
+wall-1-1 arrival steps=537
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-composed-dynamics" classname="rgn.editor-composed-dynamics" time="22.49" status="run">
+		<properties>
+			<property name="cmake_labels" value="editor;motion;regression"/>
+		</properties>
+		<system-out>ladder-loading-dock-forward-reserved seconds=9.61667 actions=1 model_steps=379 peak_v=2.99983 peak_a=6.29996 peak_j=64
+ladder-loading-dock-reverse-reserved seconds=9.63333 actions=1 model_steps=380 peak_v=2.99983 peak_a=6.29996 peak_j=64
+parkour-islands-forward-reserved seconds=18.6167 actions=3 model_steps=885 peak_v=2.99959 peak_a=6.32061 peak_j=64
+parkour-islands-reverse-reserved seconds=18.7 actions=3 model_steps=880 peak_v=2.99984 peak_a=6.32055 peak_j=63.9999
+ladder-loading-dock-forward-traffic seconds=9.61667 actions=1 model_steps=379 peak_v=2.99983 peak_a=6.29996 peak_j=64
+ladder-loading-dock-reverse-traffic seconds=9.63333 actions=1 model_steps=380 peak_v=2.99983 peak_a=6.29996 peak_j=64
+parkour-islands-forward-traffic seconds=18.6167 actions=3 model_steps=885 peak_v=2.99959 peak_a=6.32061 peak_j=64
+parkour-islands-reverse-traffic seconds=18.7 actions=3 model_steps=880 peak_v=2.99984 peak_a=6.32055 peak_j=63.9999
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-cbs-reservations" classname="rgn.editor-cbs-reservations" time="2.46725" status="run">
+		<properties>
+			<property name="cmake_labels" value="editor;navigation;regression"/>
+		</properties>
+		<system-out>ground-out: 297 physical CBS frames
+ground-out-catalog: 300 physical CBS frames
+ground-return: 297 physical CBS frames
+ground-return-catalog: 311 physical CBS frames
+volume-out: 308 physical CBS frames
+volume-out-catalog: 289 physical CBS frames
+volume-return: 308 physical CBS frames
+volume-return-catalog: 289 physical CBS frames
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-cbs-bounded" classname="rgn.editor-cbs-bounded" time="1.268" status="run">
+		<properties>
+			<property name="cmake_labels" value="editor;navigation;regression"/>
+		</properties>
+		<system-out>ground-out bounded physical frames=297
+ground-return bounded physical frames=297
+volume-out bounded physical frames=308
+volume-return bounded physical frames=308
+ground-out-automatic bounded physical frames=297
+ground-return-automatic bounded physical frames=297
+volume-out-automatic bounded physical frames=308
+volume-return-automatic bounded physical frames=308
+</system-out>
+	</testcase>
+</testsuite>
