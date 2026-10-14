@@ -29,6 +29,8 @@ function(rgn_kernel_test name source)
 endfunction()
 
 rgn_kernel_test(rgn.framework framework_tests.cpp rgn_framework)
+rgn_kernel_test(rgn.indexed-adjacency indexed_adjacency_tests.cpp rgn_framework)
+target_include_directories(rgn.indexed-adjacency PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
 target_sources(rgn.framework PRIVATE framework_compatibility_tests.cpp)
 target_include_directories(rgn.framework PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
 

@@ -6,6 +6,7 @@
 #include <rgn/planning/incremental/navigation_incremental_routes.h>
 #include <rgn/planning/incremental/search_policy.h>
 #include <rgn/world/topology/connectivity_snapshot.h>
+#include <rgn/world/topology/indexed_adjacency.h>
 
 #include <algorithm>
 #include <cmath>
@@ -14,6 +15,7 @@
 #include <memory>
 #include <mutex>
 #include <new>
+#include <span>
 #include <stdexcept>
 #include <unordered_map>
 #include <utility>
@@ -36,12 +38,12 @@ using Key = incremental_detail::FrontierKey;
 struct Topology {
     explicit Topology(const RetainedMemoryBudget* budget)
         : edges(SharedBudgetAllocator<Edge>(budget)),
-          incoming(SharedBudgetAllocator<SharedBudgetVector<std::size_t>>(budget)) {}
+          incoming(budget) {}
     // Read-only across independent routing contexts. Only costs, priorities and frontiers
     // belong to a mutable solver state; copying a route must not duplicate all its edges.
     connectivity_detail::Snapshot snapshot;
     SharedBudgetVector<Edge> edges;
-    SharedBudgetVector<SharedBudgetVector<std::size_t>> incoming;
+    connectivity_detail::IndexedAdjacency incoming;
     const auto& indices() const {
         return snapshot.storage->indices;
     }
@@ -235,9 +237,6 @@ std::shared_ptr<const Topology> prepareTopology(const connectivity_detail::Snaps
     auto topology = std::allocate_shared<Topology>(SharedBudgetAllocator<Topology>(budget), budget);
     topology->snapshot = snapshot;
     const auto count = topology->snapshot.nodes.size();
-    topology->incoming.reserve(count);
-    for (std::size_t i = 0; i < count; ++i)
-        topology->incoming.emplace_back(SharedBudgetAllocator<std::size_t>(budget));
     topology->edges.reserve(topology->snapshot.portals.size());
     double scale = 1.0;
     for (const auto& portal : topology->snapshot.portals) {
@@ -250,15 +249,18 @@ std::shared_ptr<const Topology> prepareTopology(const connectivity_detail::Snaps
                                                               topology->snapshot.costMode));
         if (!std::isfinite(cost))
             throw std::invalid_argument("nonfinite connectivity cost");
-        const auto index = topology->edges.size();
         topology->edges.push_back({from, to, cost});
-        topology->incoming[to].push_back(index);
         const auto separation =
             geometry_detail::distanceDouble(topology->snapshot.nodes[from].bounds.center(),
                                             topology->snapshot.nodes[to].bounds.center());
         if (separation > 0)
             scale = std::min(scale, cost / separation);
     }
+    topology->incoming = connectivity_detail::IndexedAdjacency::build(
+        count,
+        std::span<const Edge>(topology->edges),
+        [](const Edge& edge) noexcept { return edge.to; },
+        budget);
     // Costs are published as floats, while heuristic geometry uses doubles. Derive a
     // conservative scale from EVERY directed edge, including free/teleport-like links.
     topology->distanceScale =
