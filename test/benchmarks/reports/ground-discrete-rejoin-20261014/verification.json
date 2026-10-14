@@ -1,0 +1,22 @@
+{
+  "local_file_links_checked": 850,
+  "archive_SHA256_verified": {
+    "identity-matrix.tar.xz": "b39a5993a948e2635882b388fd7681f02a4e162a9d5d9480f759df9422746dac",
+    "transformed-matrix.tar.xz": "e6b949270dde106ba1bc7b2f654fe312235377ea9085a5727104d3206e7fd06e",
+    "candidate-variants.tar.xz": "8ba0e30b17033138d166166befd7a617203f25d36881da4415fdc07b466605db",
+    "reference-variants.tar.xz": "81d33108e6bfae9b2a4899510ef0873f355b49130604ae83e43b70f322ae7b96",
+    "capsules.tar.xz": "95af2cc088aac5f331f52f8522c715ddd22fc8139237a56c0691e71ab19b3e07",
+    "pilots-and-refused.tar.xz": "33793a20e0754f4292ccd5a783e844303f47ed940e2d966b4c39cd57d68d50d1",
+    "contracts-and-recipes.tar.xz": "ac355958a7b26793528dfe9d75e8605db28a0c489dbcaf05ed147021f1009135"
+  },
+  "readback_members_verified": 1525,
+  "native_source_and_test_hashes_match": true,
+  "no_schema_or_Java_source_change": true,
+  "fresh_native_test_union": 152,
+  "fresh_Studio_suite": 104,
+  "fresh_bounded_arrivals": 192,
+  "sphere_variants_passed": 29,
+  "capsule_variants_passed": 9,
+  "original_ground_blockages_still_open": true,
+  "new_internal_state_or_allocation": false
+}

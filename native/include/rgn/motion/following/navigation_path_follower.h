@@ -77,6 +77,10 @@ public:
     /// inset or full provider-body radius. The borrowed oracle need only outlive this call.
     /// A nearby corner is retained until a later waypoint is visible. Rounded edge
     /// samples may be skipped within the look-ahead distance/refinement budget.
+    /// After displacement, samples follow the active leg from its projection in
+    /// the same volume/frame. The connector consumes the look-ahead allowance
+    /// before ordered preview. Its certified origin may reconnect as the final
+    /// refinement, without rewinding or adding oracle queries.
     [[nodiscard]] NavigationDesiredMotion
     follow(Vec3 position,
            Vec3 currentVelocity,

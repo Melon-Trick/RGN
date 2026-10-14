@@ -131,6 +131,123 @@ bool finalRegionConsumesOnlyTerminalSuffix() {
     }
     return ok;
 }
+class RejoinRegion final : public rgn::TrajectoryConstraint {
+public:
+    float top{};
+    mutable std::size_t checks{};
+    rgn::TrajectoryConstraintStamp stamp() const override {
+        return {};
+    }
+    bool contains(rgn::Vec3 point) const override {
+        return point.finite() && (point.x <= 0 || point.y >= top);
+    }
+    bool permitsSegment(rgn::Vec3 a, rgn::Vec3 b, float radius) const override {
+        ++checks;
+        if (radius != 0 || !contains(a) || !contains(b))
+            return false;
+        if ((a.x <= 0 && b.x <= 0) || (a.y >= top && b.y >= top))
+            return true;
+        const float fraction = -a.x / (b.x - a.x);
+        return a.y + (b.y - a.y) * fraction >= top;
+    }
+};
+bool displacedRouteRejoin() {
+    using namespace rgn;
+    bool ok = true;
+    for (float scale : {.01F, 1.F, 100.F})
+        for (const std::size_t budget : {0U, 1U, 2U, 8U, 32U}) {
+            RejoinRegion support;
+            support.top = scale;
+            NavigationPathFollowerSettings settings;
+            settings.lookAheadDistance = 2 * scale;
+            settings.waypointTolerance = .01F * scale;
+            Path path;
+            path.points = {{{-1.5F * scale, 0, 0}},
+                           {{-.5F * scale, 1.5F * scale, 0}},
+                           {{scale, 1.5F * scale, 0}},
+                           {{3 * scale, 1.5F * scale, 0}}};
+            NavigationPathFollower follower(settings);
+            ok &= require(follower.setPath(path), "route rejoin fixture");
+            static_cast<void>(follower.follow(path.points[0].position, {}, .1F, &support));
+            static_cast<void>(follower.follow(path.points[1].position, {}, .1F, &support));
+            const auto prefix = follower.cursor();
+            support.checks = 0;
+            const auto recovered = follower.follow({0, 0, 0}, {}, .1F, &support, 0, budget);
+            ok &= require(
+                budget == 0 ? !recovered.valid
+                            : recovered.valid
+                                  && distance(recovered.target, {0, 1.5F * scale, 0})
+                                         <= 8 * std::numeric_limits<float>::epsilon() * scale
+                                  && follower.cursor() == prefix && !recovered.reachedPathEnd,
+                "avoidance displacement reconnects to its leg without rewinding or extra queries");
+            ok &= require(
+                support.checks <= budget + 2,
+                "rejoin shares the existing visibility query allowance plus the initial pose");
+            const auto onward = follower.follow({0, 1.5F * scale, 0}, {}, .1F, &support);
+            ok &= require(onward.valid && onward.target.x > 0 && follower.cursor() == prefix,
+                          "rejoined tracker resumes its unconsumed prefix");
+            for (float allowance : {0.F, .5F * scale}) {
+                auto limited = settings;
+                limited.lookAheadDistance = allowance;
+                limited.waypointTolerance = std::min(limited.waypointTolerance, allowance);
+                NavigationPathFollower bounded(limited);
+                ok &= require(bounded.setPath(path), "bounded route rejoin fixture");
+                static_cast<void>(bounded.follow(path.points[0].position, {}, .1F, &support));
+                static_cast<void>(bounded.follow(path.points[1].position, {}, .1F, &support));
+                ok &= require(!bounded.follow({}, {}, .1F, &support, 0, budget).valid,
+                              "rejoin cannot exceed the user's look-ahead allowance");
+            }
+            for (bool volume : {false, true}) {
+                auto incompatible = path;
+                if (volume)
+                    incompatible.points[1].volume = 7;
+                else
+                    incompatible.points[1].referenceFrame = 7;
+                ok &= require(follower.setPath(incompatible), "rejoin transition fixture");
+                static_cast<void>(follower.follow(path.points[0].position, {}, .1F, &support));
+                static_cast<void>(follower.follow(path.points[1].position, {}, .1F, &support));
+                ok &=
+                    require(!follower.follow({}, {}, .1F, &support, 0, budget).valid,
+                            "rejoin never crosses a consumed volume or reference-frame transition");
+            }
+        }
+    return ok;
+}
+bool rejoinSpendsLookAhead() {
+    using namespace rgn;
+    bool ok = true;
+    for (const Vec3 along : {Vec3{1, 0, 0}, Vec3{0, 1, 0}, Vec3{0, 0, 1}})
+        for (float scale : {.01F, 1.F, 100.F})
+            for (const std::size_t budget : {0U, 1U, 8U}) {
+                const Vec3 side{along.z, along.x, along.y};
+                RejoinRegion support;
+                support.top = -100 * scale;
+                NavigationPathFollowerSettings settings;
+                settings.waypointTolerance = .01F * scale;
+                settings.lookAheadDistance = 2 * scale;
+                Path path;
+                for (float coordinate : {-3.F, 0.F, 3.F, 6.F})
+                    path.points.push_back({along * (coordinate * scale)});
+                NavigationPathFollower follower(settings);
+                ok &= require(follower.setPath(path), "bounded connector fixture");
+                static_cast<void>(follower.follow(path.points[0].position, {}, .1F, &support));
+                static_cast<void>(follower.follow(path.points[1].position, {}, .1F, &support));
+                const auto cursor = follower.cursor();
+                const auto position = (along + side) * scale;
+                support.checks = 0;
+                const auto motion = follower.follow(position, {}, .1F, &support, 0, budget);
+                const float roundoff = 8 * std::numeric_limits<float>::epsilon() * scale;
+                ok &= require(motion.valid && !motion.reachedPathEnd
+                                  && distance(motion.target, along * (2 * scale)) <= roundoff
+                                  && follower.cursor() == cursor,
+                              "the connector spends its length before ordered route look-ahead");
+                ok &= require(distance(position, motion.target)
+                                      <= settings.lookAheadDistance + roundoff
+                                  && support.checks <= budget + 2,
+                              "rejoining expands neither the user's reach nor query allowance");
+            }
+    return ok;
+}
 } // namespace
 
 int main() {
@@ -139,6 +256,8 @@ int main() {
     ok &= suffixDistances();
     ok &= retainedCorner();
     ok &= finalRegionConsumesOnlyTerminalSuffix();
+    ok &= displacedRouteRejoin();
+    ok &= rejoinSpendsLookAhead();
     Path path;
     path.points = {
         {{0.0F, 0.0F, 0.0F}}, {{2.0F, 0.0F, 0.0F}}, {{2.0F, 2.0F, 0.0F}}, {{4.0F, 2.0F, 0.0F}}};

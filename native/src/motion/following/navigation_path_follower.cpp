@@ -181,12 +181,36 @@ NavigationDesiredMotion NavigationPathFollower::follow(Vec3 position,
         Vec3 position;
         std::size_t index;
     };
+    std::optional<Target> rejoin;
+    float originDistance = 0;
+    if (constraint && !retainedCorner && cursor_ > 0 && settings_.lookAheadDistance > 0) {
+        const auto& previous = path().points[cursor_ - 1];
+        const auto& current = path().points[cursor_];
+        // Sample the active route leg, not a disconnected chord from an avoidance
+        // displacement toward its upcoming waypoint. Preserve the ordered cursor
+        // and never bridge a volume or reference-frame transition.
+        if (previous.volume == current.volume
+            && previous.referenceFrame == current.referenceFrame) {
+            const auto segment = current.position - previous.position;
+            const auto squared = segment.lengthSquared();
+            const float fraction =
+                squared > 0
+                    ? std::clamp(dot(position - previous.position, segment) / squared, 0.F, 1.F)
+                    : 0.F;
+            const auto origin = previous.position + segment * fraction;
+            const auto gap = distance(position, origin);
+            if (gap > 0 && gap <= settings_.lookAheadDistance) {
+                rejoin = Target{origin, cursor_};
+                originDistance = gap;
+            }
+        }
+    }
     const auto sampleTarget = [&](float lookAheadDistance) -> std::optional<Target> {
         std::size_t targetIndex = cursor_;
         Vec3 target = path().points[targetIndex].position;
         if (lookAheadDistance > 1.0e-6F) {
-            Vec3 segmentStart = position;
-            float remainingLookAhead = lookAheadDistance;
+            Vec3 segmentStart = rejoin ? rejoin->position : position;
+            float remainingLookAhead = std::max(0.F, lookAheadDistance - originDistance);
             for (; targetIndex < path().points.size(); ++targetIndex) {
                 const Vec3 segmentEnd = path().points[targetIndex].position;
                 const float segmentLength = distance(segmentStart, segmentEnd);
@@ -212,10 +236,11 @@ NavigationDesiredMotion NavigationPathFollower::follow(Vec3 position,
                        : motion_detail::visibleSteeringTarget(constraint,
                                                               position,
                                                               clearanceRadius,
-                                                              0.0F,
+                                                              originDistance,
                                                               settings_.lookAheadDistance,
                                                               maximumSteeringRefinements,
-                                                              sampleTarget);
+                                                              sampleTarget,
+                                                              rejoin);
     if (!selected)
         return result;
     const Vec3 target = selected->position;

@@ -70,10 +70,47 @@ void checkOriginFallback() {
                     require(constraint.checks <= budget + 1, "refusal stays bounded too");
                 }
 }
+void checkBudgetedRejoin() {
+    for (const auto axis : std::array{Vec3{1, 0, 0}, Vec3{0, 1, 0}, Vec3{0, 0, 1}})
+        for (const float sign : {-1.F, 1.F})
+            for (const float scale : {.01F, 1.F, 100.F})
+                for (const std::size_t budget : {0U, 1U, 2U, 8U, 32U}) {
+                    HalfSpace constraint;
+                    constraint.normal = axis * sign;
+                    const auto blocked = [&](float arc) -> std::optional<Sample> {
+                        return Sample{constraint.normal * ((1 + arc) * scale), arc};
+                    };
+                    const std::optional<Sample> rejoin = Sample{-constraint.normal * scale, -1};
+                    const auto found = motion_detail::visibleSteeringTarget(
+                        &constraint, {}, 0, 0, 2, budget, blocked, rejoin);
+                    require(bool(found) == (budget > 0),
+                            "an explicit route origin replaces only the already permitted origin "
+                            "probe");
+                    require(!found || found->position == rejoin->position,
+                            "only the certified consumed connector is returned");
+                    require(constraint.checks <= budget + 1, "rejoin adds no visibility queries");
+                    constraint.checks = 0;
+                    const auto accessible = [&](float arc) -> std::optional<Sample> {
+                        return Sample{-constraint.normal * ((1 + arc) * scale), arc};
+                    };
+                    const auto original = motion_detail::visibleSteeringTarget(
+                        &constraint, {}, 0, 0, 2, budget, accessible, rejoin);
+                    require(original && original->arc == 2,
+                            "an accessible forward sample precedes the route origin");
+                    require(constraint.checks <= budget + 1, "origin preference stays bounded");
+                    constraint.checks = 0;
+                    const std::optional<Sample> refused = Sample{constraint.normal * scale, -1};
+                    require(!motion_detail::visibleSteeringTarget(
+                                &constraint, {}, 0, 0, 2, budget, blocked, refused),
+                            "an inaccessible rejoin is never published");
+                    require(constraint.checks <= budget + 1, "refused rejoin stays bounded");
+                }
+}
 } // namespace
 int main() {
     try {
         checkOriginFallback();
+        checkBudgetedRejoin();
         std::cout << "Steering visibility contracts passed\n";
         return 0;
     } catch (const std::exception& error) {

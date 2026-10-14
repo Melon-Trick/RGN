@@ -13,7 +13,7 @@ import numpy as np
 from render_crowd_matrix import color, load
 
 
-def render(before, after, output):
+def render(before, after, output, title="Ground · région finale du suivi discret"):
     captures = [load(before), load(after)]
     points = [point[:2] for _, report in captures for agent in report["agents"]
               for point in agent["trail"]]
@@ -45,11 +45,12 @@ def render(before, after, output):
         ax.set_aspect("equal")
         ax.grid(alpha=.15)
     axes[-1].set_xlabel("X (m)")
-    figure.suptitle("Ground · région finale du suivi discret", fontsize=18)
+    figure.suptitle(title, fontsize=18)
     figure.legend(handles=[Line2D([], [], color="#138b88", label="Arrivé"),
-                           Line2D([], [], color="#d3414f", label="Échec de progression"),
+                           Line2D([], [], color="#d3414f", label="Échec"),
+                           Line2D([], [], color="#c88322", label="Non terminé"),
                            Line2D([], [], color="#7c8698", linestyle="--", label="Région finale")],
-                  loc="lower center", ncol=3, frameon=False)
+                  loc="lower center", ncol=4, frameon=False)
     figure.tight_layout(rect=(0, .05, 1, .96))
     output.parent.mkdir(parents=True, exist_ok=True)
     figure.savefig(output, dpi=130)
@@ -61,5 +62,6 @@ if __name__ == "__main__":
     parser.add_argument("before", type=Path)
     parser.add_argument("after", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--title", default="Ground · région finale du suivi discret")
     args = parser.parse_args()
-    render(args.before, args.after, args.output)
+    render(args.before, args.after, args.output, args.title)

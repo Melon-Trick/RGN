@@ -77,20 +77,22 @@ les trois ordres (initial, inverse et mélange 19), les quatre ordres historique
 et l’oracle. Le contrat `editor-crowd-arrival-region` ajoute douze variantes d'un
 groupe de quatre autour du trou : deux dynamiques, rotation/translation et trois
 ordres ; il protège l'arrivée discrète dans le rayon final après consommation du
-préfixe. **Ce n’est pas la campagne complète** : passage, trou et flux opposés
+préfixe. Le contrat `editor-crowd-route-rejoin` protège dix-huit variantes à
+huit agents, trois dynamiques, deux transformations et trois ordres ; le scope
+compte dix CTests. **Ce n’est pas la campagne complète** : passage, trou et flux opposés
 reproduisent encore des échecs PLAN-001. Ils restent dans le catalogue par défaut
 de `crowd_matrix.py`, sans xfail ni verdict transformé en réussite. L’ellipse
 est désormais protégée : une seule disposition et un seul ordre ne suffisent pas.
 La campagne complète doit redevenir verte avant leur intégration au garde.
 
-[Requalification et correction du 14 octobre](../../../test/benchmarks/reports/ground-arrival-region-20261014/README.md) :
-les matrices originale et transformée Linux sont rejouées à 18/27 chacune,
-avec 54/54 audits continus passants. Passage 20–21/64 dans l'original et
-18/23/21 après transformation, trou et flux opposés 0/64 : les neuf blocages
-restent ouverts. Le groupe à quatre passe de 3/4 à 4/4 ; les douze variantes
-sphériques sont désormais protégées. Le garde historique ciblé 8/8 du
-[diagnostic précédent](../../../test/benchmarks/reports/ground-congestion-diagnosis-20261014/README.md)
-précède l'ajout de ce neuvième contrat CTest.
+[Qualification actuelle du 14 octobre](../../../test/benchmarks/reports/ground-discrete-rejoin-20261014/README.md) :
+les matrices originale et transformée restent18/27 chacune,54/54 audits continus.
+Le raccord partagé au segment actif fait passer la campagne sphérique de17/36
+à29/36 et les neuf réussites antérieures des capsules verticales restent conservées, sans réussite antérieure perdue.
+Les neuf blocages historiques, sept variantes sphériques à seize et neuf
+capsules à huit restent ouverts ; leurs rapports négatifs sont conservés.
+Les capsules sont auditées uniquement sous preuve de recouvrement vertical,
+aucune qualification des boîtes, corps inclinés ou dimensions mixtes.
 [Résultats historiques du 1er octobre](../../../test/benchmarks/reports/crowd-matrix-20261001/README.md)
 et [travail restant](../../../remaining.md).
 

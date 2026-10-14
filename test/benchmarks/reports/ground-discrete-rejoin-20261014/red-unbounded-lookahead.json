@@ -1,0 +1,21 @@
+{
+  "command": [
+    "/usr/bin/c++",
+    "-O3",
+    "-g",
+    "-DNDEBUG",
+    "-Wl,--build-id",
+    "/tmp/rgn-arrival-build-ugy710rm/path_following_tests.cpp.o",
+    "-o",
+    "/home/riege/rgn-ground-discrete-rejoin-arc-budget-20261014/prototype/red-unbounded-lookahead",
+    "/home/riege/rgn-ground-discrete-rejoin-contract-20261014/pre-lint/candidate.a",
+    "native/tests/librgn_test_support.a",
+    "/home/riege/rgn-ground-discrete-rejoin-contract-20261014/pre-lint/candidate.a",
+    "-ldl"
+  ],
+  "archive": "/home/riege/rgn-ground-discrete-rejoin-contract-20261014/pre-lint/candidate.a",
+  "archive_sha256": "045596ab8c22d8e4adb367500b77bb5bd39b0b6ad0fc52a189fe81563257daff",
+  "exit": 1,
+  "expected": 1,
+  "scope": "same final following harness against refused projection without connector charge"
+}

@@ -8,13 +8,12 @@ from crowd_matrix import run
 from crowd_scenarios import generate
 
 
-def fixture(slower):
+def fixture(slower, count=4):
     scene = generate("island64")
     actors = scene["actors"]
-    count = 4
     scene["actors"] = [actors[round(index * (len(actors) - 1) / (count - 1))]
                        for index in range(count)]
-    scene["name"] = "Trou · quatre participants · région finale"
+    scene["name"] = f"Trou · {count} participants · région finale"
     if slower:
         for actor in scene["actors"]:
             actor["profile"].update(maximumSpeed=2., maximumAcceleration=4.,

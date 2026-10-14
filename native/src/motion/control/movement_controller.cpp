@@ -21,7 +21,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <cstddef>
 #include <utility>
 
 #include "rgn/motion/constraints/kinematic_velocity_bounds.h"

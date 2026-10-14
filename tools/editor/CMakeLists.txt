@@ -397,6 +397,11 @@ if(Python3_Interpreter_FOUND)
         "$<TARGET_FILE:rgn.editor-report>" "${CMAKE_CURRENT_BINARY_DIR}/crowd-arrival-region-contracts")
     set_tests_properties(rgn.editor-crowd-arrival-region PROPERTIES
         LABELS "editor;headless;avoidance;regression" TIMEOUT 120)
+    add_test(NAME rgn.editor-crowd-route-rejoin COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/crowd_route_rejoin.py"
+        "$<TARGET_FILE:rgn.editor-report>" "${CMAKE_CURRENT_BINARY_DIR}/crowd-route-rejoin-contracts")
+    set_tests_properties(rgn.editor-crowd-route-rejoin PROPERTIES
+        LABELS "editor;headless;avoidance;regression" TIMEOUT 180)
     # Keep every established scene under all three input orders; the full diagnostic
     # matrix additionally retains three open congestion reproductions.
     foreach(crowd_order forward reverse shuffle-19)

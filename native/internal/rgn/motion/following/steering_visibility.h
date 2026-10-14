@@ -18,6 +18,9 @@ steeringStartPermitted(const TrajectoryConstraint* constraint, Vec3 position, fl
 // Shared by curve and discrete tracking. sampleAt returns an optional sample with a position.
 // One sweep per candidate, at most refinements + 1, with no allocation or duplicate success
 // check. Halve arc distance, not world coordinates, so a retry remains on the source route.
+// A tracker may supply its exact geometric origin instead of sampleAt(originDistance),
+// for example a projection onto its active route leg after avoidance displacement.
+// It replaces that origin probe, never adds a query or bypasses certification.
 template <typename SampleAt>
 auto visibleSteeringTarget(const TrajectoryConstraint* constraint,
                            Vec3 position,
@@ -25,8 +28,12 @@ auto visibleSteeringTarget(const TrajectoryConstraint* constraint,
                            float originDistance,
                            float targetDistance,
                            std::size_t maximumRefinements,
-                           SampleAt&& sampleAt) {
-    auto target = sampleAt(targetDistance);
+                           SampleAt&& sampleAt,
+                           decltype(sampleAt(targetDistance)) exactOrigin = {}) {
+    const auto sample = [&](float arc) {
+        return exactOrigin && arc == originDistance ? exactOrigin : sampleAt(arc);
+    };
+    auto target = sample(targetDistance);
     for (std::size_t refinements = 0;; ++refinements) {
         if (!target || !constraint
             || constraint->permitsSegment(position, target->position, clearance))
@@ -45,7 +52,7 @@ auto visibleSteeringTarget(const TrajectoryConstraint* constraint,
             next = originDistance;
         }
         targetDistance = next;
-        target = sampleAt(targetDistance);
+        target = sample(targetDistance);
     }
 }
 

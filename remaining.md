@@ -268,18 +268,26 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
   certificat limité, 151 contrats/103 Studio, C/Java/Recast, benchmark contrôlé
   et 192 arrivées CBS bornées passent. Aucun réglage, quota ou ABI modifié.
   [Preuves et limites](test/benchmarks/reports/ground-arrival-region-20261014/README.md).
-- [ ] Résoudre les neuf blocages locaux Ground : passage 20/21/21 arrivées sur 64
-  dans l'original, 18/23/21 après transformation ; trou et flux opposés 0/64.
-  Les deux matrices sont rejouées à 18/27 chacune, avec 54/54 audits continus
-  passants. Elles isolent l'avoidance, trafic/réservations désactivés ; ne pas les
-  confondre avec les campagnes coordonnées. Le diagnostic précédent conserve
-  neuf pilotes de politique refusés, huit isolations arrivées et les prototypes
-  écartés. Prochaine action : isoler la perte de commande à huit autour du trou et
-  les dépendances des flux opposés à seize, puis qualifier une coordination
-  persistante avec certification, budgets, propriété et publication séparés.
-  Boîtes, capsules inclinées et corps mixtes restent non qualifiés par l'oracle
-  indépendant de ce lot ; aucun progrès universel démontré.
-  [Correction actuelle et limites](test/benchmarks/reports/ground-arrival-region-20261014/README.md),
+- [x] Certifier le raccord discret borné au segment actif après déplacement :
+  même volume/repère, portée utilisateur, curseur conservé et aucune sonde ajoutée ;
+  rouge/vert natif, trois échelles et cinq budgets, dix-huit variantes à huit
+  agents protégées. Campagne sphérique17/36→29/36, capsules verticales9/18 conservées,
+  sans réussite antérieure perdue.152 contrats par union dont104 Studio,
+  C/Java/Recast, benchmark contrôlé, deux profils et192 arrivées CBS bornées.
+  Ce contrat ne garantit pas la sortie de toutes les congestions.
+  [Preuves et limites](test/benchmarks/reports/ground-discrete-rejoin-20261014/README.md).
+- [ ] Résoudre les neuf blocages locaux Ground : passage20/21/21 arrivées sur64
+  dans l'original,18/23/21 après transformation ; trou et flux opposés0/64.
+  Matrices rejouées18/27 chacune,54/54 audits continus passants ; elles isolent
+  l'avoidance, trafic/réservations désactivés. Sept variantes sphériques à seize
+  et neuf capsules verticales à huit stagnent encore dans la campagne élargie ;
+  leurs rapports négatifs sont conservés. Prochaine action : isoler ces raccords,
+  puis les dépendances des flux opposés à seize et une coordination persistante
+  avec certification, budgets, propriété et publication séparés. Le flux opposé
+  à seize admet461 prévisions sans épuisement de quota avant stagnation : ce refus
+  ne justifie pas une hausse du budget CBS. Boîtes, corps inclinés et dimensions
+  mixtes restent non qualifiés par l'oracle indépendant ; aucun progrès universel.
+  [Correction actuelle et limites](test/benchmarks/reports/ground-discrete-rejoin-20261014/README.md),
   [diagnostic précédent](test/benchmarks/reports/ground-congestion-diagnosis-20261014/README.md),
   [rejeu](tools/editor/tests/CROWD_MATRIX.md).
 - [ ] Réduire les arrêts de réorganisation, notamment le retour Volume à

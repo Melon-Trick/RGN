@@ -702,6 +702,7 @@
       "tests": [
         "editor-crowd-audit",
         "editor-crowd-arrival-region",
+        "editor-crowd-route-rejoin",
         "editor-crowd-diverse",
         "editor-crowd-diverse-reverse",
         "editor-crowd-diverse-shuffle-19",

@@ -1,0 +1,58 @@
+[
+  {
+    "case": "counterflow64",
+    "command": [
+      "/usr/lib/linux-tools/6.8.0-146-generic/perf",
+      "record",
+      "-e",
+      "cpu-clock:u",
+      "-F",
+      "199",
+      "--call-graph",
+      "dwarf,65528",
+      "-o",
+      "/tmp/rgn-ground-cpu-au14lg1i/counterflow64/perf.data",
+      "--",
+      "/home/riege/rgn-ground-discrete-rejoin-arc-budget-20261014/candidate-report",
+      "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/ground-discrete-rejoin-arc-budget-20261014/pilot/counterflow64/scene.json",
+      "/tmp/rgn-ground-cpu-au14lg1i/counterflow64/report.json",
+      "1800"
+    ],
+    "exit": 1,
+    "runner_sha256": "76a075e2fd8015d74306a6e315bfb172b068bfa35921409d28543f3fa4b38c9d",
+    "input_sha256": "5723ab268edf9092af5b71e7d20817d7dabe945cc381a10ae15274ccc80ec290",
+    "other_non_time_fields_identical": true,
+    "cpu_period_ns": 5371858625,
+    "unknown_parent_percent": 0.0,
+    "unknown_leaf_percent": 0.0,
+    "purpose": "execution CPU attribution, not controlled timing"
+  },
+  {
+    "case": "island64-8",
+    "command": [
+      "/usr/lib/linux-tools/6.8.0-146-generic/perf",
+      "record",
+      "-e",
+      "cpu-clock:u",
+      "-F",
+      "199",
+      "--call-graph",
+      "dwarf,65528",
+      "-o",
+      "/tmp/rgn-ground-cpu-au14lg1i/island64-8/perf.data",
+      "--",
+      "/home/riege/rgn-ground-discrete-rejoin-arc-budget-20261014/candidate-report",
+      "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/ground-discrete-rejoin-arc-budget-20261014/pilot/island64-8/scene.json",
+      "/tmp/rgn-ground-cpu-au14lg1i/island64-8/report.json",
+      "1800"
+    ],
+    "exit": 3,
+    "runner_sha256": "76a075e2fd8015d74306a6e315bfb172b068bfa35921409d28543f3fa4b38c9d",
+    "input_sha256": "ae5f8d8e91ba1341e8a565e5fd01a636fbb1124234f798b5c315fd49c3feef81",
+    "other_non_time_fields_identical": true,
+    "cpu_period_ns": 1130653125,
+    "unknown_parent_percent": 0.0,
+    "unknown_leaf_percent": 0.0,
+    "purpose": "execution CPU attribution, not controlled timing"
+  }
+]
