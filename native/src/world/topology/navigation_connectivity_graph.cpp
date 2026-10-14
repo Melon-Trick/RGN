@@ -124,9 +124,6 @@ bool NavigationConnectivityGraph::publish(std::span<const NavigationConnectivity
             return lhs.exit.y < rhs.exit.y;
         return lhs.exit.z < rhs.exit.z;
     });
-    outgoing.reserve(nodes.size());
-    for (std::size_t i = 0; i < nodes.size(); ++i)
-        outgoing.emplace_back(foundation_detail::SharedBudgetAllocator<std::size_t>(budget.get()));
     for (std::size_t index = 0; index < portals.size(); ++index) {
         const NavigationPortal& portal = portals[index];
         const auto from = indices.find(portal.from);
@@ -135,8 +132,13 @@ bool NavigationConnectivityGraph::publish(std::span<const NavigationConnectivity
             || !nodes[from->second].bounds.contains(portal.exit, 1.0e-4F)
             || !nodes[to->second].bounds.contains(portal.entry, 1.0e-4F))
             return false;
-        outgoing[from->second].push_back(index);
     }
+
+    outgoing = connectivity_detail::IndexedAdjacency::build(
+        nodes.size(), std::span<const NavigationPortal>(portals),
+        [&indices](const NavigationPortal& portal) noexcept {
+            return indices.find(portal.from)->second;
+        }, budget.get());
 
     publication->costMode = costs;
     std::unique_lock lock(mutex_);

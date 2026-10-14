@@ -820,6 +820,8 @@ set_tests_properties(rgn.archive-api PROPERTIES ENVIRONMENT_MODIFICATION
     "PATH=path_list_prepend:$<TARGET_FILE_DIR:rgn_c>")
 
 rgn_native_test(rgn.connectivity-api connectivity_api_tests.cpp)
+rgn_native_test(rgn.connectivity-storage connectivity_storage_tests.cpp)
+target_include_directories(rgn.connectivity-storage PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
 target_link_libraries(rgn.connectivity-api PRIVATE RGN::CAPI)
 set_tests_properties(rgn.connectivity-api PROPERTIES ENVIRONMENT_MODIFICATION
     "PATH=path_list_prepend:$<TARGET_FILE_DIR:rgn_c>")

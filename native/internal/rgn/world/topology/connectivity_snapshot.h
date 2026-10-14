@@ -1,6 +1,7 @@
 #pragma once
 #include <rgn/framework/memory/shared_budget_allocator.h>
 #include <rgn/world/topology/navigation_connectivity_graph.h>
+#include <rgn/world/topology/indexed_adjacency.h>
 
 #include <memory>
 #include <shared_mutex>
@@ -12,19 +13,18 @@ namespace rgn::connectivity_detail {
 // Outgoing entries are ascending indices into the published portal array, preserving
 // the first-equal successor choice for incremental edge updates and complete scans.
 struct GraphStorage {
-    using Adjacency = foundation_detail::SharedBudgetVector<std::size_t>;
     explicit GraphStorage(std::shared_ptr<RetainedMemoryBudget> ledger = {})
         : budget(std::move(ledger)),
           nodes(foundation_detail::SharedBudgetAllocator<NavigationConnectivityNode>(budget.get())),
           portals(foundation_detail::SharedBudgetAllocator<NavigationPortal>(budget.get())),
           indices(foundation_detail::SharedBudgetAllocator<
                   std::pair<const NavigationTopologyNodeId, std::size_t>>(budget.get())),
-          outgoing(foundation_detail::SharedBudgetAllocator<Adjacency>(budget.get())) {}
+          outgoing(budget.get()) {}
     std::shared_ptr<RetainedMemoryBudget> budget;
     foundation_detail::SharedBudgetVector<NavigationConnectivityNode> nodes;
     foundation_detail::SharedBudgetVector<NavigationPortal> portals;
     foundation_detail::SharedBudgetMap<NavigationTopologyNodeId, std::size_t> indices;
-    foundation_detail::SharedBudgetVector<Adjacency> outgoing;
+    IndexedAdjacency outgoing;
     ConnectivityCostMode costMode{ConnectivityCostMode::geometric};
 };
 struct Snapshot {
