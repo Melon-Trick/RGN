@@ -82,6 +82,7 @@ foreach(corpus dungeon undulating)
         LABELS "corpus;regression" TIMEOUT 180)
 endforeach()
 rgn_native_test(rgn.incremental incremental_tests.cpp)
+target_include_directories(rgn.incremental PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
 foreach(corpus dungeon undulating)
     add_test(NAME rgn.incremental.${corpus}
         COMMAND rgn.incremental

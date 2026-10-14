@@ -2,6 +2,7 @@
 #include <rgn/planning/incremental/batch_field.h>
 #include <rgn/planning/incremental/compute/batch_types.h>
 #include <rgn/planning/incremental/compute_modes.h>
+#include <rgn/planning/incremental/frontier_key.h>
 #include <rgn/planning/incremental/navigation_incremental_routes.h>
 #include <rgn/planning/incremental/search_policy.h>
 #include <rgn/world/topology/connectivity_snapshot.h>
@@ -31,11 +32,7 @@ using foundation_detail::SharedBudgetVector;
 constexpr auto absent = incremental_detail::noSearchFocus;
 using compute_detail::Edge;
 using compute_detail::Score;
-struct Key {
-    double estimate{};
-    Score value;
-    auto operator<=>(const Key&) const = default;
-};
+using Key = incremental_detail::FrontierKey;
 struct Topology {
     explicit Topology(const RetainedMemoryBudget* budget)
         : edges(SharedBudgetAllocator<Edge>(budget)),
@@ -119,11 +116,18 @@ struct State {
             erase(node);
             return;
         }
-        if (positions[node] == absent) {
+        const bool queued = positions[node] != absent;
+        if (!queued) {
             positions[node] = heap.size();
             heap.push_back(node);
         }
-        keys[node] = key(node);
+        const auto nextKey = key(node);
+        // Recompute the full key, including D* Lite's moved focus and offset.
+        // An unchanged key cannot change the order of an already queued node:
+        // its ID tie-break and all other heap keys remain fixed here.
+        if (!incremental_detail::frontierNeedsRepair(queued, keys[node], nextKey))
+            return;
+        keys[node] = nextKey;
         fix(positions[node]);
     }
     void moveFocus(std::size_t start) {

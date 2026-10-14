@@ -1,4 +1,5 @@
 #include <rgn/planning/incremental/navigation_incremental_routes.h>
+#include <rgn/planning/incremental/frontier_key.h>
 
 #include <algorithm>
 #include <cmath>
@@ -324,6 +325,145 @@ void corpus(const std::filesystem::path& file,
               << " expansions=" << expanded << " reused=" << reused << '\n';
 }
 
+void completeFrontierKeys() {
+    using incremental_detail::FrontierKey;
+    using incremental_detail::frontierNeedsRepair;
+    const FrontierKey oldHops{10, {10, 8}}, newHops{10, {10, 4}}, rivalHops{10, {10, 6}};
+    require(oldHops > rivalHops && newHops < rivalHops
+                && frontierNeedsRepair(true, oldHops, newHops),
+            "equal priority estimates still require repair when hops change heap order");
+    const FrontierKey oldCost{1.e30, {3, 4}}, newCost{1.e30, {1, 4}}, rivalCost{1.e30, {2, 4}};
+    require(oldCost > rivalCost && newCost < rivalCost
+                && frontierNeedsRepair(true, oldCost, newCost),
+            "rounded equal estimates still require repair when exact costs change heap order");
+    const FrontierKey movedFocus{11, {10, 8}};
+    require(frontierNeedsRepair(true, oldHops, movedFocus), "moved focus changes the complete key");
+    require(!frontierNeedsRepair(true, oldHops, oldHops)
+                && frontierNeedsRepair(false, oldHops, oldHops),
+            "unchanged queued keys alone omit repair; unqueued nodes still need insertion");
+}
+
+void frontierContinuations(IncrementalAlgorithm algorithm) {
+    for (int variant = 0; variant < 4; ++variant) {
+        auto graph = std::make_shared<NavigationConnectivityGraph>();
+        auto ledger = std::make_shared<RetainedMemoryBudget>(131072);
+        std::vector<NavigationConnectivityNode> nodes;
+        constexpr std::uint64_t side = 4, goal = side * side;
+        const float scale = variant % 2 == 0 ? .125F : 32.F;
+        for (std::uint64_t id = 1; id <= goal; ++id) {
+            const auto x = static_cast<float>((id - 1) % side);
+            const auto y = static_cast<float>((id - 1) / side);
+            const Vec3 point = variant % 2 == 0 ? Vec3{x * scale, y * scale, 0}
+                                                : Vec3{17 - y * scale, x * scale - 9, 3};
+            nodes.push_back({id, {point, point}});
+        }
+        std::vector<NavigationPortal> portals;
+        for (const auto& node : nodes) {
+            const auto index = node.id - 1;
+            for (const auto next : {index % side + 1 < side ? node.id + 1 : 0,
+                                    index / side + 1 < side ? node.id + side : 0}) {
+                if (!next)
+                    continue;
+                const float cost = variant >= 2 && node.id % 3 == 0 ? 0.F : 1.F;
+                const auto a = node.bounds.center(), b = nodes[next - 1].bounds.center();
+                portals.push_back({node.id, next, a, b, cost, 0});
+                portals.push_back({next, node.id, b, a, cost, 0});
+            }
+        }
+        if (variant % 2 != 0) {
+            std::reverse(nodes.begin(), nodes.end());
+            std::reverse(portals.begin(), portals.end());
+        }
+        {
+            NavigationIncrementalRoutes solver(
+                graph,
+                NavigationIncrementalSettings{}.strategy(algorithm).expansions(1).memory(ledger));
+            for (int phase = 0; phase < 3; ++phase) {
+                if (phase == 1)
+                    for (auto& portal : portals)
+                        portal.traversalCost = portal.from % 3 == 0 ? 2.F : portal.traversalCost;
+                if (phase == 2)
+                    std::erase_if(portals, [](const auto& portal) { return portal.from == 3; });
+                require(graph->rebuild(nodes, portals, ConnectivityCostMode::explicitCost)
+                            && solver.refresh(goal) == PathStatus::success,
+                        "frontier fixture refresh");
+                const auto charged = ledger->used();
+                auto hold = ledger->tryReserve(ledger->maximum() - charged);
+                require(hold.has_value(), "frontier fixture exhausts the unused retained ledger");
+                const auto check = [&](std::uint64_t start,
+                                       const NavigationIncrementalResult& result) {
+                    std::cout << "frontier_result " << static_cast<int>(algorithm) << ' '
+                              << variant << ' ' << phase << ' ' << start << ' '
+                              << static_cast<int>(result.info.status) << ' '
+                              << result.info.expandedNodes << ' ' << result.info.queuedNodes << ' '
+                              << result.info.reusedNodes << ' ' << result.route.estimatedCost;
+                    for (const auto node : result.route.nodes)
+                        std::cout << ' ' << node;
+                    std::cout << '\n';
+                    require(result.info.expandedNodes <= 1,
+                            "frontier repair keeps the per-call quota");
+                    if (result.info.status == PathStatus::budgetExceeded) {
+                        require(!result.route, "refused continuation exposes no partial route");
+                        return;
+                    }
+                    const auto expected = graph->route(start, goal);
+                    require(result.info.status
+                                == (expected ? PathStatus::success : PathStatus::noPath),
+                            "frontier continuation preserves reachability");
+                    if (expected)
+                        require(result.route.valid() && result.route.nodes.front() == start
+                                    && result.route.nodes.back() == goal
+                                    && result.route.estimatedCost == expected.estimatedCost,
+                                "frontier continuation matches independent graph search");
+                };
+                // Move the D* root while the frontier is still incomplete, then enter
+                // full-field mode and return to focused repair. LPA* uses the same contract.
+                for (const auto start : {1ULL, 7ULL, 15ULL, 2ULL})
+                    check(start, solver.find(start));
+                const auto pending = solver.flowField();
+                require(pending.info.expandedNodes <= 1
+                            && (pending.info.status != PathStatus::budgetExceeded
+                                || pending.entries.empty()),
+                        "bounded field transition exposes no partial field");
+                for (const auto start : {3ULL, 8ULL, 1ULL, 15ULL, 5ULL, 2ULL}) {
+                    auto result = solver.find(start);
+                    for (int retry = 0;
+                         retry < 128 && result.info.status == PathStatus::budgetExceeded;
+                         ++retry) {
+                        check(start, result);
+                        result = solver.find(start);
+                    }
+                    check(start, result);
+                    require(result.info.status != PathStatus::budgetExceeded,
+                            "bounded frontier eventually converges");
+                }
+                auto field = solver.flowField();
+                for (int retry = 0; retry < 128 && field.info.status == PathStatus::budgetExceeded;
+                     ++retry) {
+                    require(field.entries.empty() && field.info.expandedNodes <= 1,
+                            "continued field keeps refusal and expansion contracts");
+                    field = solver.flowField();
+                }
+                require(field.info.status == PathStatus::success
+                            && field.entries.size() == nodes.size(),
+                        "full frontier field eventually converges");
+                for (const auto& entry : field.entries) {
+                    const auto expected = graph->route(entry.node, goal);
+                    require(entry.reachable == static_cast<bool>(expected)
+                                && (!expected
+                                    || entry.cost == static_cast<double>(expected.estimatedCost)),
+                            "frontier field retains independent exact costs");
+                }
+                require(ledger->used() == ledger->maximum(),
+                        "frontier repair allocates no new retained storage");
+            }
+        }
+        require(ledger->used() == 0, "frontier solver releases all retained storage");
+    }
+    std::cout << "frontier continuations: algorithm=" << static_cast<int>(algorithm)
+              << " variants=4 phases=3 quota=1\n";
+}
+
 void focusedSearch() {
     auto graph = std::make_shared<NavigationConnectivityGraph>();
     std::vector<NavigationConnectivityNode> nodes;
@@ -371,12 +511,14 @@ void focusedSearch() {
 } // namespace
 int main(int argc, char** argv) {
     try {
+        completeFrontierKeys();
         focusedSearch();
         for (const auto algorithm :
              {IncrementalAlgorithm::reverseLpa, IncrementalAlgorithm::dStarLite}) {
             memoryAdmission(algorithm);
             weighted(algorithm);
             roundedSuccessorChanges(algorithm);
+            frontierContinuations(algorithm);
             boundaries(algorithm);
             for (const auto costs :
                  {ConnectivityCostMode::geometric, ConnectivityCostMode::explicitCost}) {
