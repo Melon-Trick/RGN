@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <array>
 #include <bit>
+#include <cerrno>
 #include <cfenv>
 #include <cmath>
 #include <cstddef>
@@ -63,6 +64,21 @@ bool require(bool condition, const char* message) {
     return condition;
 }
 
+// Retained original public formulas, independent of the inline candidate ports.
+// Keep these as the numeric oracle even when the exported facade delegates.
+rgn::Vec3 originalClosest(rgn::Aabb bounds, rgn::Vec3 point) {
+    return {std::clamp(point.x, bounds.min.x, bounds.max.x),
+            std::clamp(point.y, bounds.min.y, bounds.max.y),
+            std::clamp(point.z, bounds.min.z, bounds.max.z)};
+}
+float originalSquaredDistance(rgn::Vec3 a, rgn::Vec3 b) {
+    const auto delta = a - b;
+    return rgn::dot(delta, delta);
+}
+float originalDistance(rgn::Vec3 a, rgn::Vec3 b) {
+    return std::sqrt(originalSquaredDistance(a, b));
+}
+
 // Independent oracle enumerates the occupied boxes, never the candidate's rows.
 float oracle(rgn::Vec3 point,
              rgn::Int3 cell,
@@ -78,8 +94,9 @@ float oracle(rgn::Vec3 point,
             continue;
         result = std::min(
             result,
-            rgn::distance(
-                point, rgn::detail::gridVoxelBounds(origin, size, obstacle).closestPoint(point)));
+            originalDistance(
+                point,
+                originalClosest(rgn::detail::gridVoxelBounds(origin, size, obstacle), point)));
     }
     return result;
 }
@@ -275,22 +292,106 @@ bool rowGeometry() {
                                           std::bit_cast<float>(next())}}) {
                 if (!point.finite())
                     continue;
-                auto expected = bounds.closestPoint(point);
+                auto expected = originalClosest(bounds, point);
                 expected.x = point.x;
                 const auto actual = detail::gridVoxelRowClosestPoint(origin, size, row, point);
                 ok &= require(std::bit_cast<std::array<std::uint32_t, 3>>(actual)
                                   == std::bit_cast<std::array<std::uint32_t, 3>>(expected),
                               "row projection must preserve the rounded box projection");
                 const Vec3 displacement = point - actual;
-                ok &= require(std::bit_cast<std::uint32_t>(dot(displacement, displacement))
-                                  == std::bit_cast<std::uint32_t>(distanceSquared(point, expected)),
-                              "inline norm must match the public distance kernel bit for bit");
+                ok &= require(
+                    std::bit_cast<std::uint32_t>(dot(displacement, displacement))
+                        == std::bit_cast<std::uint32_t>(originalSquaredDistance(point, expected)),
+                    "inline norm must match the public distance kernel bit for bit");
                 ++checked;
             }
         }
     }
     ok &= require(std::fesetround(initialRounding) == 0, "restore the caller's rounding mode");
     std::cout << "bit_exact_row_geometry=" << checked << '\n';
+    return ok;
+}
+
+template <class Operation>
+auto invokeLeafGeometry(Operation operation) {
+    return operation();
+}
+
+bool leafGeometry() {
+    using namespace rgn;
+    std::fenv_t saved{};
+    if (std::fegetenv(&saved))
+        return false;
+    const int savedError = errno;
+    bool ok = true;
+    std::uint64_t checked{};
+    const auto compare = [&](auto original, auto candidate) {
+        // An opaque indirect call is required for each measurement: otherwise
+        // identical inline formulas may be CSE'd across feclearexcept even with
+        // -frounding-math, hiding the second evaluation's exceptions.
+        auto (*volatile expectedCall)(decltype(original)) = invokeLeafGeometry<decltype(original)>;
+        auto (*volatile actualCall)(decltype(candidate)) = invokeLeafGeometry<decltype(candidate)>;
+        std::feclearexcept(FE_ALL_EXCEPT);
+        errno = EDOM;
+        const auto expected = expectedCall(original);
+        const int flags = std::fetestexcept(FE_ALL_EXCEPT), error = errno;
+        std::feclearexcept(FE_ALL_EXCEPT);
+        errno = EDOM;
+        const auto actual = actualCall(candidate);
+        const bool same = [&] {
+            if constexpr (sizeof(expected) == sizeof(float))
+                return std::bit_cast<std::uint32_t>(actual)
+                       == std::bit_cast<std::uint32_t>(expected);
+            else
+                return std::bit_cast<std::array<std::uint32_t, 3>>(actual)
+                       == std::bit_cast<std::array<std::uint32_t, 3>>(expected);
+        }();
+        const int actualFlags = std::fetestexcept(FE_ALL_EXCEPT), actualError = errno;
+        if (!same || flags != actualFlags || error != actualError) {
+            if (ok)
+                std::cerr << "leaf first mismatch: size=" << sizeof(actual)
+                          << " rounding=" << std::fegetround() << " same_bits=" << same
+                          << " flags=" << flags << '/' << actualFlags << " errno=" << error << '/'
+                          << actualError << '\n';
+            ok = false;
+        }
+        ++checked;
+    };
+    for (int mode : {FE_TONEAREST, FE_DOWNWARD, FE_UPWARD, FE_TOWARDZERO}) {
+        ok &= require(std::fesetround(mode) == 0, "leaf rounding mode must be available");
+        std::uint32_t state = 131;
+        const auto scalar = [&] {
+            state = state * 1664525U + 1013904223U;
+            auto bits = state;
+            if ((bits & 0x7f800000U) == 0x7f800000U)
+                bits ^= 0x00800000U;
+            return std::bit_cast<float>(bits);
+        };
+        const auto vector = [&] { return Vec3{scalar(), scalar(), scalar()}; };
+        for (int i = 0; i < 50000; ++i) {
+            const auto a = vector(), b = vector(), point = vector();
+            const Aabb box{{std::min(a.x, b.x), std::min(a.y, b.y), std::min(a.z, b.z)},
+                           {std::max(a.x, b.x), std::max(a.y, b.y), std::max(a.z, b.z)}};
+            compare([&] { return originalClosest(box, point); },
+                    [&] { return box.closestPoint(point); });
+            compare([&] { return originalDistance(a, b); },
+                    [&] { return distance(a, b); });
+            compare([&] { return originalSquaredDistance(a, b); },
+                    [&] { return distanceSquared(a, b); });
+        }
+        for (float value : {0.F,
+                            -0.F,
+                            std::numeric_limits<float>::denorm_min(),
+                            std::numeric_limits<float>::min(),
+                            std::numeric_limits<float>::max()}) {
+            const Vec3 a{value, -value, value}, b{-value, value, -value};
+            compare([&] { return originalDistance(a, b); },
+                    [&] { return distance(a, b); });
+        }
+    }
+    std::fesetenv(&saved);
+    errno = savedError;
+    std::cout << "binary_fenv_errno_leaf_geometry=" << checked << '\n';
     return ok;
 }
 
@@ -301,5 +402,7 @@ int main() {
     const bool pruningOk = pruningAndTransitions();
     const bool roundedOk = roundedBounds();
     const bool geometryOk = rowGeometry();
-    return differentialOk && pruningOk && roundedOk && geometryOk ? EXIT_SUCCESS : EXIT_FAILURE;
+    const bool leafOk = leafGeometry();
+    return differentialOk && pruningOk && roundedOk && geometryOk && leafOk ? EXIT_SUCCESS
+                                                                            : EXIT_FAILURE;
 }

@@ -1,0 +1,2536 @@
+{
+  "decision": "reject-production-prototype; retain independent numerical guard",
+  "reference_commit": "8622246c",
+  "production_restored": {
+    "native/internal/rgn/navigation/foundation/distance.h": "ef42e0080dbbc3a53ce3f5d9b32176e2bb012d4c8ea1da59c81e5603cdbd3022",
+    "native/internal/rgn/world/clearance/voxel_obstacle_distance.h": "0ca56e2aa10287f07be51df66d89929ee2152867ce4a43a86d9528121c2193a1",
+    "native/src/navigation/foundation/navigation_types.cpp": "2ce2294293a1d4cd4cf53c0ba5db3c704b5f907283de6c1ca61d80a5a02b32fd",
+    "native/src/world/clearance/volume_clearance_field.cpp": "c64fbaf34833d6ac3099268f671833ad6bc042053fd009f91a05cc4dd81cbe75"
+  },
+  "timing_campaign": {
+    "kind": "unobserved-original-catalog-controls",
+    "policy": {
+      "rounds": 8,
+      "warmups": 1,
+      "maximum_regression_percent": 10,
+      "jitter_ms": 5,
+      "reference_controls": true
+    },
+    "environment": {
+      "system": "Linux",
+      "release": "6.6.87.2-microsoft-standard-WSL2",
+      "machine": "x86_64",
+      "processor": "x86_64",
+      "logical_cpus": 16,
+      "python": "3.12.3 (main, Aug 31 2026, 10:18:26) [GCC 13.3.0]",
+      "clock": {
+        "implementation": "clock_gettime(CLOCK_MONOTONIC)",
+        "monotonic": true,
+        "adjustable": false,
+        "resolution": 1e-09
+      },
+      "cpu_affinity": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ]
+    },
+    "passed": true,
+    "observations": [
+      {
+        "cycle": 0,
+        "role": "reference",
+        "command": [
+          "taskset",
+          "-c",
+          "0",
+          "/home/riege/rgn-clearance-point-kernel-20261013/reference-report",
+          "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/cbs-entry-slope-20261011/maps/catalog-24-volume-False-mixed-exact/scene.json",
+          "/tmp/rgn-pressure-clean-runs-nzg8o80u/timing/0/reference/report.json",
+          "0"
+        ],
+        "exit": 1,
+        "input_sha256": "515c79132d3cb6ae146191aac46509f02d24bc674df4471a9096a00a1aa25709",
+        "runner_sha256": "8eb2400c9a15839c9102fca5a63f2e4ce877eee3d632b1ccc216da397439ac10",
+        "build_ms": 17939.043342,
+        "recovery_ms": 8020.656026,
+        "wall_ms": 18476.771131999954,
+        "catalog": {
+          "admitted_nodes": 822,
+          "arrival_seconds": 0.0,
+          "conflicts": 674,
+          "expansions": 1000000,
+          "fine_queries": 96,
+          "preparation_bytes": 2145520,
+          "prepared_routes": 96,
+          "search_bytes": 6043120,
+          "selected_routes": [],
+          "status": 4
+        }
+      },
+      {
+        "cycle": 0,
+        "role": "candidate",
+        "command": [
+          "taskset",
+          "-c",
+          "0",
+          "/home/riege/rgn-clearance-point-kernel-20261013/candidate-report",
+          "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/cbs-entry-slope-20261011/maps/catalog-24-volume-False-mixed-exact/scene.json",
+          "/tmp/rgn-pressure-clean-runs-nzg8o80u/timing/0/candidate/report.json",
+          "0"
+        ],
+        "exit": 1,
+        "input_sha256": "515c79132d3cb6ae146191aac46509f02d24bc674df4471a9096a00a1aa25709",
+        "runner_sha256": "53f60e1b6ef7d299777b819d2219961b35f802d52ebaaf360886fe3fde8d8f91",
+        "build_ms": 17897.612381,
+        "recovery_ms": 8034.442797,
+        "wall_ms": 18453.75250999996,
+        "catalog": {
+          "admitted_nodes": 822,
+          "arrival_seconds": 0.0,
+          "conflicts": 674,
+          "expansions": 1000000,
+          "fine_queries": 96,
+          "preparation_bytes": 2145520,
+          "prepared_routes": 96,
+          "search_bytes": 6043120,
+          "selected_routes": [],
+          "status": 4
+        }
+      },
+      {
+        "cycle": 0,
+        "role": "reference_control",
+        "command": [
+          "taskset",
+          "-c",
+          "0",
+          "/home/riege/rgn-clearance-point-kernel-20261013/reference-report",
+          "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/cbs-entry-slope-20261011/maps/catalog-24-volume-False-mixed-exact/scene.json",
+          "/tmp/rgn-pressure-clean-runs-nzg8o80u/timing/0/reference_control/report.json",
+          "0"
+        ],
+        "exit": 1,
+        "input_sha256": "515c79132d3cb6ae146191aac46509f02d24bc674df4471a9096a00a1aa25709",
+        "runner_sha256": "8eb2400c9a15839c9102fca5a63f2e4ce877eee3d632b1ccc216da397439ac10",
+        "build_ms": 18191.582409,
+        "recovery_ms": 8125.575362,
+        "wall_ms": 18711.398880000048,
+        "catalog": {
+          "admitted_nodes": 822,
+          "arrival_seconds": 0.0,
+          "conflicts": 674,
+          "expansions": 1000000,
+          "fine_queries": 96,
+          "preparation_bytes": 2145520,
+          "prepared_routes": 96,
+          "search_bytes": 6043120,
+          "selected_routes": [],
+          "status": 4
+        }
+      },
+      {
+        "cycle": 1,
+        "role": "reference_control",
+        "command": [
+          "taskset",
+          "-c",
+          "0",
+          "/home/riege/rgn-clearance-point-kernel-20261013/reference-report",
+          "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/cbs-entry-slope-20261011/maps/catalog-24-volume-False-mixed-exact/scene.json",
+          "/tmp/rgn-pressure-clean-runs-nzg8o80u/timing/1/reference_control/report.json",
+          "0"
+        ],
+        "exit": 1,
+        "input_sha256": "515c79132d3cb6ae146191aac46509f02d24bc674df4471a9096a00a1aa25709",
+        "runner_sha256": "8eb2400c9a15839c9102fca5a63f2e4ce877eee3d632b1ccc216da397439ac10",
+        "build_ms": 18086.341853,
+        "recovery_ms": 8159.620445,
+        "wall_ms": 18621.581514000012,
+        "catalog": {
+          "admitted_nodes": 822,
+          "arrival_seconds": 0.0,
+          "conflicts": 674,
+          "expansions": 1000000,
+          "fine_queries": 96,
+          "preparation_bytes": 2145520,
+          "prepared_routes": 96,
+          "search_bytes": 6043120,
+          "selected_routes": [],
+          "status": 4
+        }
+      },
+      {
+        "cycle": 1,
+        "role": "candidate",
+        "command": [
+          "taskset",
+          "-c",
+          "0",
+          "/home/riege/rgn-clearance-point-kernel-20261013/candidate-report",
+          "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/cbs-entry-slope-20261011/maps/catalog-24-volume-False-mixed-exact/scene.json",
+          "/tmp/rgn-pressure-clean-runs-nzg8o80u/timing/1/candidate/report.json",
+          "0"
+        ],
+        "exit": 1,
+        "input_sha256": "515c79132d3cb6ae146191aac46509f02d24bc674df4471a9096a00a1aa25709",
+        "runner_sha256": "53f60e1b6ef7d299777b819d2219961b35f802d52ebaaf360886fe3fde8d8f91",
+        "build_ms": 18215.82038,
+        "recovery_ms": 8379.668312,
+        "wall_ms": 18820.25131900002,
+        "catalog": {
+          "admitted_nodes": 822,
+          "arrival_seconds": 0.0,
+          "conflicts": 674,
+          "expansions": 1000000,
+          "fine_queries": 96,
+          "preparation_bytes": 2145520,
+          "prepared_routes": 96,
+          "search_bytes": 6043120,
+          "selected_routes": [],
+          "status": 4
+        }
+      },
+      {
+        "cycle": 1,
+        "role": "reference",
+        "command": [
+          "taskset",
+          "-c",
+          "0",
+          "/home/riege/rgn-clearance-point-kernel-20261013/reference-report",
+          "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/cbs-entry-slope-20261011/maps/catalog-24-volume-False-mixed-exact/scene.json",
+          "/tmp/rgn-pressure-clean-runs-nzg8o80u/timing/1/reference/report.json",
+          "0"
+        ],
+        "exit": 1,
+        "input_sha256": "515c79132d3cb6ae146191aac46509f02d24bc674df4471a9096a00a1aa25709",
+        "runner_sha256": "8eb2400c9a15839c9102fca5a63f2e4ce877eee3d632b1ccc216da397439ac10",
+        "build_ms": 21120.474319,
+        "recovery_ms": 9125.44353,
+        "wall_ms": 21718.74491899996,
+        "catalog": {
+          "admitted_nodes": 822,
+          "arrival_seconds": 0.0,
+          "conflicts": 674,
+          "expansions": 1000000,
+          "fine_queries": 96,
+          "preparation_bytes": 2145520,
+          "prepared_routes": 96,
+          "search_bytes": 6043120,
+          "selected_routes": [],
+          "status": 4
+        }
+      },
+      {
+        "cycle": 2,
+        "role": "reference",
+        "command": [
+          "taskset",
+          "-c",
+          "0",
+          "/home/riege/rgn-clearance-point-kernel-20261013/reference-report",
+          "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/cbs-entry-slope-20261011/maps/catalog-24-volume-False-mixed-exact/scene.json",
+          "/tmp/rgn-pressure-clean-runs-nzg8o80u/timing/2/reference/report.json",
+          "0"
+        ],
+        "exit": 1,
+        "input_sha256": "515c79132d3cb6ae146191aac46509f02d24bc674df4471a9096a00a1aa25709",
+        "runner_sha256": "8eb2400c9a15839c9102fca5a63f2e4ce877eee3d632b1ccc216da397439ac10",
+        "build_ms": 21307.97439,
+        "recovery_ms": 9685.406547,
+        "wall_ms": 22061.15657700002,
+        "catalog": {
+          "admitted_nodes": 822,
+          "arrival_seconds": 0.0,
+          "conflicts": 674,
+          "expansions": 1000000,
+          "fine_queries": 96,
+          "preparation_bytes": 2145520,
+          "prepared_routes": 96,
+          "search_bytes": 6043120,
+          "selected_routes": [],
+          "status": 4
+        }
+      },
+      {
+        "cycle": 2,
+        "role": "candidate",
+        "command": [
+          "taskset",
+          "-c",
+          "0",
+          "/home/riege/rgn-clearance-point-kernel-20261013/candidate-report",
+          "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/cbs-entry-slope-20261011/maps/catalog-24-volume-False-mixed-exact/scene.json",
+          "/tmp/rgn-pressure-clean-runs-nzg8o80u/timing/2/candidate/report.json",
+          "0"
+        ],
+        "exit": 1,
+        "input_sha256": "515c79132d3cb6ae146191aac46509f02d24bc674df4471a9096a00a1aa25709",
+        "runner_sha256": "53f60e1b6ef7d299777b819d2219961b35f802d52ebaaf360886fe3fde8d8f91",
+        "build_ms": 20491.324886,
+        "recovery_ms": 8489.742407,
+        "wall_ms": 21101.074424999977,
+        "catalog": {
+          "admitted_nodes": 822,
+          "arrival_seconds": 0.0,
+          "conflicts": 674,
+          "expansions": 1000000,
+          "fine_queries": 96,
+          "preparation_bytes": 2145520,
+          "prepared_routes": 96,
+          "search_bytes": 6043120,
+          "selected_routes": [],
+          "status": 4
+        }
+      },
+      {
+        "cycle": 2,
+        "role": "reference_control",
+        "command": [
+          "taskset",
+          "-c",
+          "0",
+          "/home/riege/rgn-clearance-point-kernel-20261013/reference-report",
+          "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/cbs-entry-slope-20261011/maps/catalog-24-volume-False-mixed-exact/scene.json",
+          "/tmp/rgn-pressure-clean-runs-nzg8o80u/timing/2/reference_control/report.json",
+          "0"
+        ],
+        "exit": 1,
+        "input_sha256": "515c79132d3cb6ae146191aac46509f02d24bc674df4471a9096a00a1aa25709",
+        "runner_sha256": "8eb2400c9a15839c9102fca5a63f2e4ce877eee3d632b1ccc216da397439ac10",
+        "build_ms": 18066.782617,
+        "recovery_ms": 8228.551064,
+        "wall_ms": 18599.206864999927,
+        "catalog": {
+          "admitted_nodes": 822,
+          "arrival_seconds": 0.0,
+          "conflicts": 674,
+          "expansions": 1000000,
+          "fine_queries": 96,
+          "preparation_bytes": 2145520,
+          "prepared_routes": 96,
+          "search_bytes": 6043120,
+          "selected_routes": [],
+          "status": 4
+        }
+      },
+      {
+        "cycle": 3,
+        "role": "reference_control",
+        "command": [
+          "taskset",
+          "-c",
+          "0",
+          "/home/riege/rgn-clearance-point-kernel-20261013/reference-report",
+          "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/cbs-entry-slope-20261011/maps/catalog-24-volume-False-mixed-exact/scene.json",
+          "/tmp/rgn-pressure-clean-runs-nzg8o80u/timing/3/reference_control/report.json",
+          "0"
+        ],
+        "exit": 1,
+        "input_sha256": "515c79132d3cb6ae146191aac46509f02d24bc674df4471a9096a00a1aa25709",
+        "runner_sha256": "8eb2400c9a15839c9102fca5a63f2e4ce877eee3d632b1ccc216da397439ac10",
+        "build_ms": 18214.955745,
+        "recovery_ms": 8216.50012,
+        "wall_ms": 18771.479961999943,
+        "catalog": {
+          "admitted_nodes": 822,
+          "arrival_seconds": 0.0,
+          "conflicts": 674,
+          "expansions": 1000000,
+          "fine_queries": 96,
+          "preparation_bytes": 2145520,
+          "prepared_routes": 96,
+          "search_bytes": 6043120,
+          "selected_routes": [],
+          "status": 4
+        }
+      },
+      {
+        "cycle": 3,
+        "role": "candidate",
+        "command": [
+          "taskset",
+          "-c",
+          "0",
+          "/home/riege/rgn-clearance-point-kernel-20261013/candidate-report",
+          "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/cbs-entry-slope-20261011/maps/catalog-24-volume-False-mixed-exact/scene.json",
+          "/tmp/rgn-pressure-clean-runs-nzg8o80u/timing/3/candidate/report.json",
+          "0"
+        ],
+        "exit": 1,
+        "input_sha256": "515c79132d3cb6ae146191aac46509f02d24bc674df4471a9096a00a1aa25709",
+        "runner_sha256": "53f60e1b6ef7d299777b819d2219961b35f802d52ebaaf360886fe3fde8d8f91",
+        "build_ms": 17891.069057,
+        "recovery_ms": 8092.035706,
+        "wall_ms": 18444.19406700001,
+        "catalog": {
+          "admitted_nodes": 822,
+          "arrival_seconds": 0.0,
+          "conflicts": 674,
+          "expansions": 1000000,
+          "fine_queries": 96,
+          "preparation_bytes": 2145520,
+          "prepared_routes": 96,
+          "search_bytes": 6043120,
+          "selected_routes": [],
+          "status": 4
+        }
+      },
+      {
+        "cycle": 3,
+        "role": "reference",
+        "command": [
+          "taskset",
+          "-c",
+          "0",
+          "/home/riege/rgn-clearance-point-kernel-20261013/reference-report",
+          "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/cbs-entry-slope-20261011/maps/catalog-24-volume-False-mixed-exact/scene.json",
+          "/tmp/rgn-pressure-clean-runs-nzg8o80u/timing/3/reference/report.json",
+          "0"
+        ],
+        "exit": 1,
+        "input_sha256": "515c79132d3cb6ae146191aac46509f02d24bc674df4471a9096a00a1aa25709",
+        "runner_sha256": "8eb2400c9a15839c9102fca5a63f2e4ce877eee3d632b1ccc216da397439ac10",
+        "build_ms": 19468.983556,
+        "recovery_ms": 8416.252901,
+        "wall_ms": 20031.799961000048,
+        "catalog": {
+          "admitted_nodes": 822,
+          "arrival_seconds": 0.0,
+          "conflicts": 674,
+          "expansions": 1000000,
+          "fine_queries": 96,
+          "preparation_bytes": 2145520,
+          "prepared_routes": 96,
+          "search_bytes": 6043120,
+          "selected_routes": [],
+          "status": 4
+        }
+      },
+      {
+        "cycle": 4,
+        "role": "reference",
+        "command": [
+          "taskset",
+          "-c",
+          "0",
+          "/home/riege/rgn-clearance-point-kernel-20261013/reference-report",
+          "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/cbs-entry-slope-20261011/maps/catalog-24-volume-False-mixed-exact/scene.json",
+          "/tmp/rgn-pressure-clean-runs-nzg8o80u/timing/4/reference/report.json",
+          "0"
+        ],
+        "exit": 1,
+        "input_sha256": "515c79132d3cb6ae146191aac46509f02d24bc674df4471a9096a00a1aa25709",
+        "runner_sha256": "8eb2400c9a15839c9102fca5a63f2e4ce877eee3d632b1ccc216da397439ac10",
+        "build_ms": 17973.071028,
+        "recovery_ms": 8042.11942,
+        "wall_ms": 18549.785191000068,
+        "catalog": {
+          "admitted_nodes": 822,
+          "arrival_seconds": 0.0,
+          "conflicts": 674,
+          "expansions": 1000000,
+          "fine_queries": 96,
+          "preparation_bytes": 2145520,
+          "prepared_routes": 96,
+          "search_bytes": 6043120,
+          "selected_routes": [],
+          "status": 4
+        }
+      },
+      {
+        "cycle": 4,
+        "role": "candidate",
+        "command": [
+          "taskset",
+          "-c",
+          "0",
+          "/home/riege/rgn-clearance-point-kernel-20261013/candidate-report",
+          "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/cbs-entry-slope-20261011/maps/catalog-24-volume-False-mixed-exact/scene.json",
+          "/tmp/rgn-pressure-clean-runs-nzg8o80u/timing/4/candidate/report.json",
+          "0"
+        ],
+        "exit": 1,
+        "input_sha256": "515c79132d3cb6ae146191aac46509f02d24bc674df4471a9096a00a1aa25709",
+        "runner_sha256": "53f60e1b6ef7d299777b819d2219961b35f802d52ebaaf360886fe3fde8d8f91",
+        "build_ms": 17932.453865,
+        "recovery_ms": 8091.919213,
+        "wall_ms": 18491.204605000006,
+        "catalog": {
+          "admitted_nodes": 822,
+          "arrival_seconds": 0.0,
+          "conflicts": 674,
+          "expansions": 1000000,
+          "fine_queries": 96,
+          "preparation_bytes": 2145520,
+          "prepared_routes": 96,
+          "search_bytes": 6043120,
+          "selected_routes": [],
+          "status": 4
+        }
+      },
+      {
+        "cycle": 4,
+        "role": "reference_control",
+        "command": [
+          "taskset",
+          "-c",
+          "0",
+          "/home/riege/rgn-clearance-point-kernel-20261013/reference-report",
+          "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/cbs-entry-slope-20261011/maps/catalog-24-volume-False-mixed-exact/scene.json",
+          "/tmp/rgn-pressure-clean-runs-nzg8o80u/timing/4/reference_control/report.json",
+          "0"
+        ],
+        "exit": 1,
+        "input_sha256": "515c79132d3cb6ae146191aac46509f02d24bc674df4471a9096a00a1aa25709",
+        "runner_sha256": "8eb2400c9a15839c9102fca5a63f2e4ce877eee3d632b1ccc216da397439ac10",
+        "build_ms": 18057.391451,
+        "recovery_ms": 8175.804159,
+        "wall_ms": 18598.641252000107,
+        "catalog": {
+          "admitted_nodes": 822,
+          "arrival_seconds": 0.0,
+          "conflicts": 674,
+          "expansions": 1000000,
+          "fine_queries": 96,
+          "preparation_bytes": 2145520,
+          "prepared_routes": 96,
+          "search_bytes": 6043120,
+          "selected_routes": [],
+          "status": 4
+        }
+      },
+      {
+        "cycle": 5,
+        "role": "reference_control",
+        "command": [
+          "taskset",
+          "-c",
+          "0",
+          "/home/riege/rgn-clearance-point-kernel-20261013/reference-report",
+          "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/cbs-entry-slope-20261011/maps/catalog-24-volume-False-mixed-exact/scene.json",
+          "/tmp/rgn-pressure-clean-runs-nzg8o80u/timing/5/reference_control/report.json",
+          "0"
+        ],
+        "exit": 1,
+        "input_sha256": "515c79132d3cb6ae146191aac46509f02d24bc674df4471a9096a00a1aa25709",
+        "runner_sha256": "8eb2400c9a15839c9102fca5a63f2e4ce877eee3d632b1ccc216da397439ac10",
+        "build_ms": 17995.134435,
+        "recovery_ms": 8181.552767,
+        "wall_ms": 18563.573547000033,
+        "catalog": {
+          "admitted_nodes": 822,
+          "arrival_seconds": 0.0,
+          "conflicts": 674,
+          "expansions": 1000000,
+          "fine_queries": 96,
+          "preparation_bytes": 2145520,
+          "prepared_routes": 96,
+          "search_bytes": 6043120,
+          "selected_routes": [],
+          "status": 4
+        }
+      },
+      {
+        "cycle": 5,
+        "role": "candidate",
+        "command": [
+          "taskset",
+          "-c",
+          "0",
+          "/home/riege/rgn-clearance-point-kernel-20261013/candidate-report",
+          "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/cbs-entry-slope-20261011/maps/catalog-24-volume-False-mixed-exact/scene.json",
+          "/tmp/rgn-pressure-clean-runs-nzg8o80u/timing/5/candidate/report.json",
+          "0"
+        ],
+        "exit": 1,
+        "input_sha256": "515c79132d3cb6ae146191aac46509f02d24bc674df4471a9096a00a1aa25709",
+        "runner_sha256": "53f60e1b6ef7d299777b819d2219961b35f802d52ebaaf360886fe3fde8d8f91",
+        "build_ms": 17823.606427,
+        "recovery_ms": 8071.385595,
+        "wall_ms": 18369.03869799994,
+        "catalog": {
+          "admitted_nodes": 822,
+          "arrival_seconds": 0.0,
+          "conflicts": 674,
+          "expansions": 1000000,
+          "fine_queries": 96,
+          "preparation_bytes": 2145520,
+          "prepared_routes": 96,
+          "search_bytes": 6043120,
+          "selected_routes": [],
+          "status": 4
+        }
+      },
+      {
+        "cycle": 5,
+        "role": "reference",
+        "command": [
+          "taskset",
+          "-c",
+          "0",
+          "/home/riege/rgn-clearance-point-kernel-20261013/reference-report",
+          "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/cbs-entry-slope-20261011/maps/catalog-24-volume-False-mixed-exact/scene.json",
+          "/tmp/rgn-pressure-clean-runs-nzg8o80u/timing/5/reference/report.json",
+          "0"
+        ],
+        "exit": 1,
+        "input_sha256": "515c79132d3cb6ae146191aac46509f02d24bc674df4471a9096a00a1aa25709",
+        "runner_sha256": "8eb2400c9a15839c9102fca5a63f2e4ce877eee3d632b1ccc216da397439ac10",
+        "build_ms": 17886.090857,
+        "recovery_ms": 8027.676519,
+        "wall_ms": 18465.005051999924,
+        "catalog": {
+          "admitted_nodes": 822,
+          "arrival_seconds": 0.0,
+          "conflicts": 674,
+          "expansions": 1000000,
+          "fine_queries": 96,
+          "preparation_bytes": 2145520,
+          "prepared_routes": 96,
+          "search_bytes": 6043120,
+          "selected_routes": [],
+          "status": 4
+        }
+      },
+      {
+        "cycle": 6,
+        "role": "reference",
+        "command": [
+          "taskset",
+          "-c",
+          "0",
+          "/home/riege/rgn-clearance-point-kernel-20261013/reference-report",
+          "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/cbs-entry-slope-20261011/maps/catalog-24-volume-False-mixed-exact/scene.json",
+          "/tmp/rgn-pressure-clean-runs-nzg8o80u/timing/6/reference/report.json",
+          "0"
+        ],
+        "exit": 1,
+        "input_sha256": "515c79132d3cb6ae146191aac46509f02d24bc674df4471a9096a00a1aa25709",
+        "runner_sha256": "8eb2400c9a15839c9102fca5a63f2e4ce877eee3d632b1ccc216da397439ac10",
+        "build_ms": 21329.117131,
+        "recovery_ms": 9323.60017,
+        "wall_ms": 21943.592239000056,
+        "catalog": {
+          "admitted_nodes": 822,
+          "arrival_seconds": 0.0,
+          "conflicts": 674,
+          "expansions": 1000000,
+          "fine_queries": 96,
+          "preparation_bytes": 2145520,
+          "prepared_routes": 96,
+          "search_bytes": 6043120,
+          "selected_routes": [],
+          "status": 4
+        }
+      },
+      {
+        "cycle": 6,
+        "role": "candidate",
+        "command": [
+          "taskset",
+          "-c",
+          "0",
+          "/home/riege/rgn-clearance-point-kernel-20261013/candidate-report",
+          "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/cbs-entry-slope-20261011/maps/catalog-24-volume-False-mixed-exact/scene.json",
+          "/tmp/rgn-pressure-clean-runs-nzg8o80u/timing/6/candidate/report.json",
+          "0"
+        ],
+        "exit": 1,
+        "input_sha256": "515c79132d3cb6ae146191aac46509f02d24bc674df4471a9096a00a1aa25709",
+        "runner_sha256": "53f60e1b6ef7d299777b819d2219961b35f802d52ebaaf360886fe3fde8d8f91",
+        "build_ms": 21149.52817,
+        "recovery_ms": 9190.661056,
+        "wall_ms": 21753.14595100008,
+        "catalog": {
+          "admitted_nodes": 822,
+          "arrival_seconds": 0.0,
+          "conflicts": 674,
+          "expansions": 1000000,
+          "fine_queries": 96,
+          "preparation_bytes": 2145520,
+          "prepared_routes": 96,
+          "search_bytes": 6043120,
+          "selected_routes": [],
+          "status": 4
+        }
+      },
+      {
+        "cycle": 6,
+        "role": "reference_control",
+        "command": [
+          "taskset",
+          "-c",
+          "0",
+          "/home/riege/rgn-clearance-point-kernel-20261013/reference-report",
+          "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/cbs-entry-slope-20261011/maps/catalog-24-volume-False-mixed-exact/scene.json",
+          "/tmp/rgn-pressure-clean-runs-nzg8o80u/timing/6/reference_control/report.json",
+          "0"
+        ],
+        "exit": 1,
+        "input_sha256": "515c79132d3cb6ae146191aac46509f02d24bc674df4471a9096a00a1aa25709",
+        "runner_sha256": "8eb2400c9a15839c9102fca5a63f2e4ce877eee3d632b1ccc216da397439ac10",
+        "build_ms": 21970.979623,
+        "recovery_ms": 9207.401327,
+        "wall_ms": 22605.309905000013,
+        "catalog": {
+          "admitted_nodes": 822,
+          "arrival_seconds": 0.0,
+          "conflicts": 674,
+          "expansions": 1000000,
+          "fine_queries": 96,
+          "preparation_bytes": 2145520,
+          "prepared_routes": 96,
+          "search_bytes": 6043120,
+          "selected_routes": [],
+          "status": 4
+        }
+      },
+      {
+        "cycle": 7,
+        "role": "reference_control",
+        "command": [
+          "taskset",
+          "-c",
+          "0",
+          "/home/riege/rgn-clearance-point-kernel-20261013/reference-report",
+          "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/cbs-entry-slope-20261011/maps/catalog-24-volume-False-mixed-exact/scene.json",
+          "/tmp/rgn-pressure-clean-runs-nzg8o80u/timing/7/reference_control/report.json",
+          "0"
+        ],
+        "exit": 1,
+        "input_sha256": "515c79132d3cb6ae146191aac46509f02d24bc674df4471a9096a00a1aa25709",
+        "runner_sha256": "8eb2400c9a15839c9102fca5a63f2e4ce877eee3d632b1ccc216da397439ac10",
+        "build_ms": 18612.511609,
+        "recovery_ms": 8308.066034,
+        "wall_ms": 19179.64024899993,
+        "catalog": {
+          "admitted_nodes": 822,
+          "arrival_seconds": 0.0,
+          "conflicts": 674,
+          "expansions": 1000000,
+          "fine_queries": 96,
+          "preparation_bytes": 2145520,
+          "prepared_routes": 96,
+          "search_bytes": 6043120,
+          "selected_routes": [],
+          "status": 4
+        }
+      },
+      {
+        "cycle": 7,
+        "role": "candidate",
+        "command": [
+          "taskset",
+          "-c",
+          "0",
+          "/home/riege/rgn-clearance-point-kernel-20261013/candidate-report",
+          "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/cbs-entry-slope-20261011/maps/catalog-24-volume-False-mixed-exact/scene.json",
+          "/tmp/rgn-pressure-clean-runs-nzg8o80u/timing/7/candidate/report.json",
+          "0"
+        ],
+        "exit": 1,
+        "input_sha256": "515c79132d3cb6ae146191aac46509f02d24bc674df4471a9096a00a1aa25709",
+        "runner_sha256": "53f60e1b6ef7d299777b819d2219961b35f802d52ebaaf360886fe3fde8d8f91",
+        "build_ms": 17974.7834,
+        "recovery_ms": 8076.884408,
+        "wall_ms": 18523.373147000028,
+        "catalog": {
+          "admitted_nodes": 822,
+          "arrival_seconds": 0.0,
+          "conflicts": 674,
+          "expansions": 1000000,
+          "fine_queries": 96,
+          "preparation_bytes": 2145520,
+          "prepared_routes": 96,
+          "search_bytes": 6043120,
+          "selected_routes": [],
+          "status": 4
+        }
+      },
+      {
+        "cycle": 7,
+        "role": "reference",
+        "command": [
+          "taskset",
+          "-c",
+          "0",
+          "/home/riege/rgn-clearance-point-kernel-20261013/reference-report",
+          "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/cbs-entry-slope-20261011/maps/catalog-24-volume-False-mixed-exact/scene.json",
+          "/tmp/rgn-pressure-clean-runs-nzg8o80u/timing/7/reference/report.json",
+          "0"
+        ],
+        "exit": 1,
+        "input_sha256": "515c79132d3cb6ae146191aac46509f02d24bc674df4471a9096a00a1aa25709",
+        "runner_sha256": "8eb2400c9a15839c9102fca5a63f2e4ce877eee3d632b1ccc216da397439ac10",
+        "build_ms": 18057.970048,
+        "recovery_ms": 8045.158886,
+        "wall_ms": 18630.03722000008,
+        "catalog": {
+          "admitted_nodes": 822,
+          "arrival_seconds": 0.0,
+          "conflicts": 674,
+          "expansions": 1000000,
+          "fine_queries": 96,
+          "preparation_bytes": 2145520,
+          "prepared_routes": 96,
+          "search_bytes": 6043120,
+          "selected_routes": [],
+          "status": 4
+        }
+      }
+    ],
+    "runner_identity": {
+      "reference_commit": "8622246c",
+      "native_equivalent": "b3071d31",
+      "base_archive_sha256": "5a42ac956ccc8869d40490f0d8e5761299d2e767bf40a1cc4619123fb6ed9801",
+      "source_hashes": {
+        "native/src/navigation/foundation/navigation_types.cpp": "534aadb73d2ef78189da8045f7902d444a76a865e7d8886b653f17af816de7f4",
+        "native/src/world/clearance/volume_clearance_field.cpp": "d5b59bd615851561d3b445f6b7adb49d89f32c2a1fa00ed6acc99d515611f882",
+        "native/internal/rgn/navigation/foundation/box_projection.h": "0a31cd12d3e7d507363d1e5958d6c9d2ff0ea760360888bfc27bebb7e3dadd5d",
+        "native/internal/rgn/navigation/foundation/distance.h": "b87959b0621f94fccc8c695856e93e1a66144192b37f4851023d6c5acbfedf55",
+        "native/internal/rgn/world/clearance/voxel_obstacle_distance.h": "ff360114d5f50dade6259c51361d2f8185e69dbdaeea5c23cb4f0412304b65ca"
+      },
+      "reference_path": "/home/riege/rgn-clearance-point-kernel-20261013/reference-report",
+      "reference_sha256": "8eb2400c9a15839c9102fca5a63f2e4ce877eee3d632b1ccc216da397439ac10",
+      "path": "/home/riege/rgn-clearance-point-kernel-20261013/candidate-report",
+      "sha256": "53f60e1b6ef7d299777b819d2219961b35f802d52ebaaf360886fe3fde8d8f91",
+      "candidate_path": "/home/riege/rgn-clearance-point-kernel-20261013/candidate-report",
+      "candidate_sha256": "53f60e1b6ef7d299777b819d2219961b35f802d52ebaaf360886fe3fde8d8f91",
+      "reference_count_path": "/home/riege/rgn-clearance-point-kernel-20261013/reference-count-report",
+      "reference_count_sha256": "eb79e19cc38b7f7976e898b2d2eee824a453da884ed443ec3252c388da801bbb",
+      "candidate_count_path": "/home/riege/rgn-clearance-point-kernel-20261013/candidate-count-report",
+      "candidate_count_sha256": "395b8f21b8d96b5ae01b00a6e6dbe4796e91aa31bf1624e2581bef9c85f424e5"
+    },
+    "child_cpu_affinity": [
+      0
+    ],
+    "warmups": [
+      {
+        "index": 0,
+        "role": "reference",
+        "command": [
+          "taskset",
+          "-c",
+          "0",
+          "/home/riege/rgn-clearance-point-kernel-20261013/reference-report",
+          "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/cbs-entry-slope-20261011/maps/catalog-24-volume-False-mixed-exact/scene.json",
+          "/tmp/rgn-pressure-clean-runs-nzg8o80u/warmups/0/reference/report.json",
+          "0"
+        ],
+        "build_ms": 18274.8108
+      },
+      {
+        "index": 0,
+        "role": "candidate",
+        "command": [
+          "taskset",
+          "-c",
+          "0",
+          "/home/riege/rgn-clearance-point-kernel-20261013/candidate-report",
+          "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/cbs-entry-slope-20261011/maps/catalog-24-volume-False-mixed-exact/scene.json",
+          "/tmp/rgn-pressure-clean-runs-nzg8o80u/warmups/0/candidate/report.json",
+          "0"
+        ],
+        "build_ms": 18105.333643
+      }
+    ],
+    "timing": {
+      "passed": true,
+      "reference_median_ms": 18763.476801999997,
+      "candidate_median_ms": 17953.6186325,
+      "maximum_allowed_median_ms": 20639.824482199998,
+      "maximum_median_regression_percent": 10,
+      "jitter_allowance_ms": 5,
+      "candidate_within_limit": true,
+      "distributions": {
+        "reference": {
+          "count": 8,
+          "min_ms": 17886.090857,
+          "median_ms": 18763.476801999997,
+          "max_ms": 21329.117131,
+          "median_absolute_deviation_ms": 850.9097024999974
+        },
+        "candidate": {
+          "count": 8,
+          "min_ms": 17823.606427,
+          "median_ms": 17953.6186325,
+          "max_ms": 21149.52817,
+          "median_absolute_deviation_ms": 96.28089050000199
+        },
+        "reference_control": {
+          "count": 8,
+          "min_ms": 17995.134435,
+          "median_ms": 18138.962131,
+          "max_ms": 21970.979623,
+          "median_absolute_deviation_ms": 78.7821469999999
+        }
+      },
+      "reference_control": {
+        "passed": true,
+        "forward": {
+          "passed": true,
+          "reference_median_ms": 18763.476801999997,
+          "candidate_median_ms": 18138.962131,
+          "maximum_allowed_median_ms": 20639.824482199998,
+          "maximum_median_regression_percent": 10,
+          "jitter_allowance_ms": 5
+        },
+        "reverse": {
+          "passed": true,
+          "reference_median_ms": 18138.962131,
+          "candidate_median_ms": 18763.476801999997,
+          "maximum_allowed_median_ms": 19952.8583441,
+          "maximum_median_regression_percent": 10,
+          "jitter_allowance_ms": 5
+        }
+      },
+      "verdict": "passed"
+    }
+  },
+  "confirmation_interrupted": {
+    "kind": "unobserved-original-catalog-controls",
+    "policy": {
+      "rounds": 8,
+      "warmups": 1,
+      "maximum_regression_percent": 10,
+      "jitter_ms": 5,
+      "reference_controls": true
+    },
+    "environment": {
+      "system": "Linux",
+      "release": "6.6.87.2-microsoft-standard-WSL2",
+      "machine": "x86_64",
+      "processor": "x86_64",
+      "logical_cpus": 16,
+      "python": "3.12.3 (main, Aug 31 2026, 10:18:26) [GCC 13.3.0]",
+      "clock": {
+        "implementation": "clock_gettime(CLOCK_MONOTONIC)",
+        "monotonic": true,
+        "adjustable": false,
+        "resolution": 1e-09
+      },
+      "cpu_affinity": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ]
+    },
+    "passed": false,
+    "observations": [
+      {
+        "cycle": 0,
+        "role": "reference",
+        "command": [
+          "taskset",
+          "-c",
+          "0",
+          "/home/riege/rgn-clearance-point-kernel-20261013/reference-report",
+          "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/cbs-entry-slope-20261011/maps/catalog-24-volume-False-mixed-exact/scene.json",
+          "/tmp/rgn-pressure-clean-runs-7ww647hb/timing/0/reference/report.json",
+          "0"
+        ],
+        "exit": 1,
+        "input_sha256": "515c79132d3cb6ae146191aac46509f02d24bc674df4471a9096a00a1aa25709",
+        "runner_sha256": "8eb2400c9a15839c9102fca5a63f2e4ce877eee3d632b1ccc216da397439ac10",
+        "build_ms": 17829.753091,
+        "recovery_ms": 8066.044471,
+        "wall_ms": 18361.099221999895,
+        "catalog": {
+          "admitted_nodes": 822,
+          "arrival_seconds": 0.0,
+          "conflicts": 674,
+          "expansions": 1000000,
+          "fine_queries": 96,
+          "preparation_bytes": 2145520,
+          "prepared_routes": 96,
+          "search_bytes": 6043120,
+          "selected_routes": [],
+          "status": 4
+        }
+      },
+      {
+        "cycle": 0,
+        "role": "candidate",
+        "command": [
+          "taskset",
+          "-c",
+          "0",
+          "/home/riege/rgn-clearance-point-kernel-20261013/candidate-report",
+          "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/cbs-entry-slope-20261011/maps/catalog-24-volume-False-mixed-exact/scene.json",
+          "/tmp/rgn-pressure-clean-runs-7ww647hb/timing/0/candidate/report.json",
+          "0"
+        ],
+        "exit": 1,
+        "input_sha256": "515c79132d3cb6ae146191aac46509f02d24bc674df4471a9096a00a1aa25709",
+        "runner_sha256": "53f60e1b6ef7d299777b819d2219961b35f802d52ebaaf360886fe3fde8d8f91",
+        "build_ms": 17773.637861,
+        "recovery_ms": 7992.712345,
+        "wall_ms": 18310.431295999933,
+        "catalog": {
+          "admitted_nodes": 822,
+          "arrival_seconds": 0.0,
+          "conflicts": 674,
+          "expansions": 1000000,
+          "fine_queries": 96,
+          "preparation_bytes": 2145520,
+          "prepared_routes": 96,
+          "search_bytes": 6043120,
+          "selected_routes": [],
+          "status": 4
+        }
+      },
+      {
+        "cycle": 0,
+        "role": "reference_control",
+        "command": [
+          "taskset",
+          "-c",
+          "0",
+          "/home/riege/rgn-clearance-point-kernel-20261013/reference-report",
+          "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/cbs-entry-slope-20261011/maps/catalog-24-volume-False-mixed-exact/scene.json",
+          "/tmp/rgn-pressure-clean-runs-7ww647hb/timing/0/reference_control/report.json",
+          "0"
+        ],
+        "exit": 1,
+        "input_sha256": "515c79132d3cb6ae146191aac46509f02d24bc674df4471a9096a00a1aa25709",
+        "runner_sha256": "8eb2400c9a15839c9102fca5a63f2e4ce877eee3d632b1ccc216da397439ac10",
+        "build_ms": 21189.675109,
+        "recovery_ms": 9496.879491,
+        "wall_ms": 21731.17719600009,
+        "catalog": {
+          "admitted_nodes": 822,
+          "arrival_seconds": 0.0,
+          "conflicts": 674,
+          "expansions": 1000000,
+          "fine_queries": 96,
+          "preparation_bytes": 2145520,
+          "prepared_routes": 96,
+          "search_bytes": 6043120,
+          "selected_routes": [],
+          "status": 4
+        }
+      },
+      {
+        "cycle": 1,
+        "role": "reference_control",
+        "command": [
+          "taskset",
+          "-c",
+          "0",
+          "/home/riege/rgn-clearance-point-kernel-20261013/reference-report",
+          "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/cbs-entry-slope-20261011/maps/catalog-24-volume-False-mixed-exact/scene.json",
+          "/tmp/rgn-pressure-clean-runs-7ww647hb/timing/1/reference_control/report.json",
+          "0"
+        ],
+        "exit": 1,
+        "input_sha256": "515c79132d3cb6ae146191aac46509f02d24bc674df4471a9096a00a1aa25709",
+        "runner_sha256": "8eb2400c9a15839c9102fca5a63f2e4ce877eee3d632b1ccc216da397439ac10",
+        "build_ms": 19899.86898,
+        "recovery_ms": 8850.686478,
+        "wall_ms": 20472.044515000107,
+        "catalog": {
+          "admitted_nodes": 822,
+          "arrival_seconds": 0.0,
+          "conflicts": 674,
+          "expansions": 1000000,
+          "fine_queries": 96,
+          "preparation_bytes": 2145520,
+          "prepared_routes": 96,
+          "search_bytes": 6043120,
+          "selected_routes": [],
+          "status": 4
+        }
+      },
+      {
+        "cycle": 1,
+        "role": "candidate",
+        "command": [
+          "taskset",
+          "-c",
+          "0",
+          "/home/riege/rgn-clearance-point-kernel-20261013/candidate-report",
+          "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/cbs-entry-slope-20261011/maps/catalog-24-volume-False-mixed-exact/scene.json",
+          "/tmp/rgn-pressure-clean-runs-7ww647hb/timing/1/candidate/report.json",
+          "0"
+        ],
+        "exit": 1,
+        "input_sha256": "515c79132d3cb6ae146191aac46509f02d24bc674df4471a9096a00a1aa25709",
+        "runner_sha256": "53f60e1b6ef7d299777b819d2219961b35f802d52ebaaf360886fe3fde8d8f91",
+        "build_ms": 20357.907521,
+        "recovery_ms": 8347.384674,
+        "wall_ms": 20912.005169000167,
+        "catalog": {
+          "admitted_nodes": 822,
+          "arrival_seconds": 0.0,
+          "conflicts": 674,
+          "expansions": 1000000,
+          "fine_queries": 96,
+          "preparation_bytes": 2145520,
+          "prepared_routes": 96,
+          "search_bytes": 6043120,
+          "selected_routes": [],
+          "status": 4
+        }
+      },
+      {
+        "cycle": 1,
+        "role": "reference",
+        "command": [
+          "taskset",
+          "-c",
+          "0",
+          "/home/riege/rgn-clearance-point-kernel-20261013/reference-report",
+          "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/cbs-entry-slope-20261011/maps/catalog-24-volume-False-mixed-exact/scene.json",
+          "/tmp/rgn-pressure-clean-runs-7ww647hb/timing/1/reference/report.json",
+          "0"
+        ],
+        "exit": 1,
+        "input_sha256": "515c79132d3cb6ae146191aac46509f02d24bc674df4471a9096a00a1aa25709",
+        "runner_sha256": "8eb2400c9a15839c9102fca5a63f2e4ce877eee3d632b1ccc216da397439ac10",
+        "build_ms": 17826.380289,
+        "recovery_ms": 8048.872663,
+        "wall_ms": 18364.139761999922,
+        "catalog": {
+          "admitted_nodes": 822,
+          "arrival_seconds": 0.0,
+          "conflicts": 674,
+          "expansions": 1000000,
+          "fine_queries": 96,
+          "preparation_bytes": 2145520,
+          "prepared_routes": 96,
+          "search_bytes": 6043120,
+          "selected_routes": [],
+          "status": 4
+        }
+      },
+      {
+        "cycle": 2,
+        "role": "reference",
+        "command": [
+          "taskset",
+          "-c",
+          "0",
+          "/home/riege/rgn-clearance-point-kernel-20261013/reference-report",
+          "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/cbs-entry-slope-20261011/maps/catalog-24-volume-False-mixed-exact/scene.json",
+          "/tmp/rgn-pressure-clean-runs-7ww647hb/timing/2/reference/report.json",
+          "0"
+        ],
+        "exit": 1,
+        "input_sha256": "515c79132d3cb6ae146191aac46509f02d24bc674df4471a9096a00a1aa25709",
+        "runner_sha256": "8eb2400c9a15839c9102fca5a63f2e4ce877eee3d632b1ccc216da397439ac10",
+        "build_ms": 17906.135378,
+        "recovery_ms": 7990.407141,
+        "wall_ms": 18449.299610000024,
+        "catalog": {
+          "admitted_nodes": 822,
+          "arrival_seconds": 0.0,
+          "conflicts": 674,
+          "expansions": 1000000,
+          "fine_queries": 96,
+          "preparation_bytes": 2145520,
+          "prepared_routes": 96,
+          "search_bytes": 6043120,
+          "selected_routes": [],
+          "status": 4
+        }
+      },
+      {
+        "cycle": 2,
+        "role": "candidate",
+        "command": [
+          "taskset",
+          "-c",
+          "0",
+          "/home/riege/rgn-clearance-point-kernel-20261013/candidate-report",
+          "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/cbs-entry-slope-20261011/maps/catalog-24-volume-False-mixed-exact/scene.json",
+          "/tmp/rgn-pressure-clean-runs-7ww647hb/timing/2/candidate/report.json",
+          "0"
+        ],
+        "exit": 1,
+        "input_sha256": "515c79132d3cb6ae146191aac46509f02d24bc674df4471a9096a00a1aa25709",
+        "runner_sha256": "53f60e1b6ef7d299777b819d2219961b35f802d52ebaaf360886fe3fde8d8f91",
+        "build_ms": 17707.472475,
+        "recovery_ms": 8030.147505,
+        "wall_ms": 18280.12767900009,
+        "catalog": {
+          "admitted_nodes": 822,
+          "arrival_seconds": 0.0,
+          "conflicts": 674,
+          "expansions": 1000000,
+          "fine_queries": 96,
+          "preparation_bytes": 2145520,
+          "prepared_routes": 96,
+          "search_bytes": 6043120,
+          "selected_routes": [],
+          "status": 4
+        }
+      },
+      {
+        "cycle": 2,
+        "role": "reference_control",
+        "command": [
+          "taskset",
+          "-c",
+          "0",
+          "/home/riege/rgn-clearance-point-kernel-20261013/reference-report",
+          "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/cbs-entry-slope-20261011/maps/catalog-24-volume-False-mixed-exact/scene.json",
+          "/tmp/rgn-pressure-clean-runs-7ww647hb/timing/2/reference_control/report.json",
+          "0"
+        ],
+        "exit": 1,
+        "input_sha256": "515c79132d3cb6ae146191aac46509f02d24bc674df4471a9096a00a1aa25709",
+        "runner_sha256": "8eb2400c9a15839c9102fca5a63f2e4ce877eee3d632b1ccc216da397439ac10",
+        "build_ms": 18027.374848,
+        "recovery_ms": 8174.371282,
+        "wall_ms": 18559.161633000032,
+        "catalog": {
+          "admitted_nodes": 822,
+          "arrival_seconds": 0.0,
+          "conflicts": 674,
+          "expansions": 1000000,
+          "fine_queries": 96,
+          "preparation_bytes": 2145520,
+          "prepared_routes": 96,
+          "search_bytes": 6043120,
+          "selected_routes": [],
+          "status": 4
+        }
+      },
+      {
+        "cycle": 3,
+        "role": "reference_control",
+        "command": [
+          "taskset",
+          "-c",
+          "0",
+          "/home/riege/rgn-clearance-point-kernel-20261013/reference-report",
+          "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/cbs-entry-slope-20261011/maps/catalog-24-volume-False-mixed-exact/scene.json",
+          "/tmp/rgn-pressure-clean-runs-7ww647hb/timing/3/reference_control/report.json",
+          "0"
+        ],
+        "exit": 1,
+        "input_sha256": "515c79132d3cb6ae146191aac46509f02d24bc674df4471a9096a00a1aa25709",
+        "runner_sha256": "8eb2400c9a15839c9102fca5a63f2e4ce877eee3d632b1ccc216da397439ac10",
+        "build_ms": 17920.245392,
+        "recovery_ms": 8173.193112,
+        "wall_ms": 18470.136980000007,
+        "catalog": {
+          "admitted_nodes": 822,
+          "arrival_seconds": 0.0,
+          "conflicts": 674,
+          "expansions": 1000000,
+          "fine_queries": 96,
+          "preparation_bytes": 2145520,
+          "prepared_routes": 96,
+          "search_bytes": 6043120,
+          "selected_routes": [],
+          "status": 4
+        }
+      },
+      {
+        "cycle": 3,
+        "role": "candidate",
+        "command": [
+          "taskset",
+          "-c",
+          "0",
+          "/home/riege/rgn-clearance-point-kernel-20261013/candidate-report",
+          "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/cbs-entry-slope-20261011/maps/catalog-24-volume-False-mixed-exact/scene.json",
+          "/tmp/rgn-pressure-clean-runs-7ww647hb/timing/3/candidate/report.json",
+          "0"
+        ],
+        "exit": 1,
+        "input_sha256": "515c79132d3cb6ae146191aac46509f02d24bc674df4471a9096a00a1aa25709",
+        "runner_sha256": "53f60e1b6ef7d299777b819d2219961b35f802d52ebaaf360886fe3fde8d8f91",
+        "build_ms": 17696.018975,
+        "recovery_ms": 8063.653222,
+        "wall_ms": 18246.651049999855,
+        "catalog": {
+          "admitted_nodes": 822,
+          "arrival_seconds": 0.0,
+          "conflicts": 674,
+          "expansions": 1000000,
+          "fine_queries": 96,
+          "preparation_bytes": 2145520,
+          "prepared_routes": 96,
+          "search_bytes": 6043120,
+          "selected_routes": [],
+          "status": 4
+        }
+      },
+      {
+        "cycle": 3,
+        "role": "reference",
+        "command": [
+          "taskset",
+          "-c",
+          "0",
+          "/home/riege/rgn-clearance-point-kernel-20261013/reference-report",
+          "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/cbs-entry-slope-20261011/maps/catalog-24-volume-False-mixed-exact/scene.json",
+          "/tmp/rgn-pressure-clean-runs-7ww647hb/timing/3/reference/report.json",
+          "0"
+        ],
+        "exit": 1,
+        "input_sha256": "515c79132d3cb6ae146191aac46509f02d24bc674df4471a9096a00a1aa25709",
+        "runner_sha256": "8eb2400c9a15839c9102fca5a63f2e4ce877eee3d632b1ccc216da397439ac10",
+        "build_ms": 17860.748712,
+        "recovery_ms": 8155.750083,
+        "wall_ms": 18438.450733999845,
+        "catalog": {
+          "admitted_nodes": 822,
+          "arrival_seconds": 0.0,
+          "conflicts": 674,
+          "expansions": 1000000,
+          "fine_queries": 96,
+          "preparation_bytes": 2145520,
+          "prepared_routes": 96,
+          "search_bytes": 6043120,
+          "selected_routes": [],
+          "status": 4
+        }
+      },
+      {
+        "cycle": 4,
+        "role": "reference",
+        "command": [
+          "taskset",
+          "-c",
+          "0",
+          "/home/riege/rgn-clearance-point-kernel-20261013/reference-report",
+          "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/cbs-entry-slope-20261011/maps/catalog-24-volume-False-mixed-exact/scene.json",
+          "/tmp/rgn-pressure-clean-runs-7ww647hb/timing/4/reference/report.json",
+          "0"
+        ],
+        "exit": 1,
+        "input_sha256": "515c79132d3cb6ae146191aac46509f02d24bc674df4471a9096a00a1aa25709",
+        "runner_sha256": "8eb2400c9a15839c9102fca5a63f2e4ce877eee3d632b1ccc216da397439ac10",
+        "build_ms": 20985.054685,
+        "recovery_ms": 8764.202178,
+        "wall_ms": 21603.523522999923,
+        "catalog": {
+          "admitted_nodes": 822,
+          "arrival_seconds": 0.0,
+          "conflicts": 674,
+          "expansions": 1000000,
+          "fine_queries": 96,
+          "preparation_bytes": 2145520,
+          "prepared_routes": 96,
+          "search_bytes": 6043120,
+          "selected_routes": [],
+          "status": 4
+        }
+      },
+      {
+        "cycle": 4,
+        "role": "candidate",
+        "command": [
+          "taskset",
+          "-c",
+          "0",
+          "/home/riege/rgn-clearance-point-kernel-20261013/candidate-report",
+          "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/cbs-entry-slope-20261011/maps/catalog-24-volume-False-mixed-exact/scene.json",
+          "/tmp/rgn-pressure-clean-runs-7ww647hb/timing/4/candidate/report.json",
+          "0"
+        ],
+        "exit": 1,
+        "input_sha256": "515c79132d3cb6ae146191aac46509f02d24bc674df4471a9096a00a1aa25709",
+        "runner_sha256": "53f60e1b6ef7d299777b819d2219961b35f802d52ebaaf360886fe3fde8d8f91",
+        "build_ms": 19593.150769,
+        "recovery_ms": 8826.556786,
+        "wall_ms": 20194.499517000168,
+        "catalog": {
+          "admitted_nodes": 822,
+          "arrival_seconds": 0.0,
+          "conflicts": 674,
+          "expansions": 1000000,
+          "fine_queries": 96,
+          "preparation_bytes": 2145520,
+          "prepared_routes": 96,
+          "search_bytes": 6043120,
+          "selected_routes": [],
+          "status": 4
+        }
+      },
+      {
+        "cycle": 4,
+        "role": "reference_control",
+        "command": [
+          "taskset",
+          "-c",
+          "0",
+          "/home/riege/rgn-clearance-point-kernel-20261013/reference-report",
+          "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/cbs-entry-slope-20261011/maps/catalog-24-volume-False-mixed-exact/scene.json",
+          "/tmp/rgn-pressure-clean-runs-7ww647hb/timing/4/reference_control/report.json",
+          "0"
+        ],
+        "exit": 1,
+        "input_sha256": "515c79132d3cb6ae146191aac46509f02d24bc674df4471a9096a00a1aa25709",
+        "runner_sha256": "8eb2400c9a15839c9102fca5a63f2e4ce877eee3d632b1ccc216da397439ac10",
+        "build_ms": 21254.583716,
+        "recovery_ms": 9149.098581,
+        "wall_ms": 21882.27525100001,
+        "catalog": {
+          "admitted_nodes": 822,
+          "arrival_seconds": 0.0,
+          "conflicts": 674,
+          "expansions": 1000000,
+          "fine_queries": 96,
+          "preparation_bytes": 2145520,
+          "prepared_routes": 96,
+          "search_bytes": 6043120,
+          "selected_routes": [],
+          "status": 4
+        }
+      },
+      {
+        "cycle": 5,
+        "role": "reference_control",
+        "command": [
+          "taskset",
+          "-c",
+          "0",
+          "/home/riege/rgn-clearance-point-kernel-20261013/reference-report",
+          "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/cbs-entry-slope-20261011/maps/catalog-24-volume-False-mixed-exact/scene.json",
+          "/tmp/rgn-pressure-clean-runs-7ww647hb/timing/5/reference_control/report.json",
+          "0"
+        ],
+        "exit": 1,
+        "input_sha256": "515c79132d3cb6ae146191aac46509f02d24bc674df4471a9096a00a1aa25709",
+        "runner_sha256": "8eb2400c9a15839c9102fca5a63f2e4ce877eee3d632b1ccc216da397439ac10",
+        "build_ms": 22267.190042,
+        "recovery_ms": 10362.849697,
+        "wall_ms": 22930.624007999995,
+        "catalog": {
+          "admitted_nodes": 822,
+          "arrival_seconds": 0.0,
+          "conflicts": 674,
+          "expansions": 1000000,
+          "fine_queries": 96,
+          "preparation_bytes": 2145520,
+          "prepared_routes": 96,
+          "search_bytes": 6043120,
+          "selected_routes": [],
+          "status": 4
+        }
+      },
+      {
+        "cycle": 5,
+        "role": "candidate",
+        "command": [
+          "taskset",
+          "-c",
+          "0",
+          "/home/riege/rgn-clearance-point-kernel-20261013/candidate-report",
+          "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/cbs-entry-slope-20261011/maps/catalog-24-volume-False-mixed-exact/scene.json",
+          "/tmp/rgn-pressure-clean-runs-7ww647hb/timing/5/candidate/report.json",
+          "0"
+        ],
+        "exit": 1,
+        "input_sha256": "515c79132d3cb6ae146191aac46509f02d24bc674df4471a9096a00a1aa25709",
+        "runner_sha256": "53f60e1b6ef7d299777b819d2219961b35f802d52ebaaf360886fe3fde8d8f91",
+        "build_ms": 20724.208801,
+        "recovery_ms": 8893.000011,
+        "wall_ms": 21342.021504999822,
+        "catalog": {
+          "admitted_nodes": 822,
+          "arrival_seconds": 0.0,
+          "conflicts": 674,
+          "expansions": 1000000,
+          "fine_queries": 96,
+          "preparation_bytes": 2145520,
+          "prepared_routes": 96,
+          "search_bytes": 6043120,
+          "selected_routes": [],
+          "status": 4
+        }
+      },
+      {
+        "cycle": 5,
+        "role": "reference",
+        "command": [
+          "taskset",
+          "-c",
+          "0",
+          "/home/riege/rgn-clearance-point-kernel-20261013/reference-report",
+          "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/cbs-entry-slope-20261011/maps/catalog-24-volume-False-mixed-exact/scene.json",
+          "/tmp/rgn-pressure-clean-runs-7ww647hb/timing/5/reference/report.json",
+          "0"
+        ],
+        "exit": 1,
+        "input_sha256": "515c79132d3cb6ae146191aac46509f02d24bc674df4471a9096a00a1aa25709",
+        "runner_sha256": "8eb2400c9a15839c9102fca5a63f2e4ce877eee3d632b1ccc216da397439ac10",
+        "build_ms": 21432.951034,
+        "recovery_ms": 8372.06457,
+        "wall_ms": 22022.198422999965,
+        "catalog": {
+          "admitted_nodes": 822,
+          "arrival_seconds": 0.0,
+          "conflicts": 674,
+          "expansions": 1000000,
+          "fine_queries": 96,
+          "preparation_bytes": 2145520,
+          "prepared_routes": 96,
+          "search_bytes": 6043120,
+          "selected_routes": [],
+          "status": 4
+        }
+      }
+    ],
+    "runner_identity": {
+      "reference_commit": "8622246c",
+      "native_equivalent": "b3071d31",
+      "base_archive_sha256": "5a42ac956ccc8869d40490f0d8e5761299d2e767bf40a1cc4619123fb6ed9801",
+      "source_hashes": {
+        "native/src/navigation/foundation/navigation_types.cpp": "534aadb73d2ef78189da8045f7902d444a76a865e7d8886b653f17af816de7f4",
+        "native/src/world/clearance/volume_clearance_field.cpp": "d5b59bd615851561d3b445f6b7adb49d89f32c2a1fa00ed6acc99d515611f882",
+        "native/internal/rgn/navigation/foundation/box_projection.h": "0a31cd12d3e7d507363d1e5958d6c9d2ff0ea760360888bfc27bebb7e3dadd5d",
+        "native/internal/rgn/navigation/foundation/distance.h": "b87959b0621f94fccc8c695856e93e1a66144192b37f4851023d6c5acbfedf55",
+        "native/internal/rgn/world/clearance/voxel_obstacle_distance.h": "ff360114d5f50dade6259c51361d2f8185e69dbdaeea5c23cb4f0412304b65ca"
+      },
+      "reference_path": "/home/riege/rgn-clearance-point-kernel-20261013/reference-report",
+      "reference_sha256": "8eb2400c9a15839c9102fca5a63f2e4ce877eee3d632b1ccc216da397439ac10",
+      "path": "/home/riege/rgn-clearance-point-kernel-20261013/candidate-report",
+      "sha256": "53f60e1b6ef7d299777b819d2219961b35f802d52ebaaf360886fe3fde8d8f91",
+      "candidate_path": "/home/riege/rgn-clearance-point-kernel-20261013/candidate-report",
+      "candidate_sha256": "53f60e1b6ef7d299777b819d2219961b35f802d52ebaaf360886fe3fde8d8f91",
+      "reference_count_path": "/home/riege/rgn-clearance-point-kernel-20261013/reference-count-report",
+      "reference_count_sha256": "eb79e19cc38b7f7976e898b2d2eee824a453da884ed443ec3252c388da801bbb",
+      "candidate_count_path": "/home/riege/rgn-clearance-point-kernel-20261013/candidate-count-report",
+      "candidate_count_sha256": "395b8f21b8d96b5ae01b00a6e6dbe4796e91aa31bf1624e2581bef9c85f424e5"
+    },
+    "child_cpu_affinity": [
+      0
+    ],
+    "warmups": [
+      {
+        "index": 0,
+        "role": "reference",
+        "command": [
+          "taskset",
+          "-c",
+          "0",
+          "/home/riege/rgn-clearance-point-kernel-20261013/reference-report",
+          "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/cbs-entry-slope-20261011/maps/catalog-24-volume-False-mixed-exact/scene.json",
+          "/tmp/rgn-pressure-clean-runs-7ww647hb/warmups/0/reference/report.json",
+          "0"
+        ],
+        "build_ms": 17898.530197
+      },
+      {
+        "index": 0,
+        "role": "candidate",
+        "command": [
+          "taskset",
+          "-c",
+          "0",
+          "/home/riege/rgn-clearance-point-kernel-20261013/candidate-report",
+          "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/cbs-entry-slope-20261011/maps/catalog-24-volume-False-mixed-exact/scene.json",
+          "/tmp/rgn-pressure-clean-runs-7ww647hb/warmups/0/candidate/report.json",
+          "0"
+        ],
+        "build_ms": 17840.073488
+      }
+    ]
+  },
+  "cpu_gain_established": false,
+  "numeric_cases_per_compiler": 600020,
+  "rounding_modes": 4,
+  "probes": [
+    {
+      "command": [
+        "g++",
+        "-std=c++20",
+        "-O2",
+        "-g",
+        "-frounding-math",
+        "-ffp-contract=off",
+        "-fsanitize=undefined",
+        "-fno-sanitize-recover=all",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/voxel_clearance_tests.cpp",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/src/navigation/foundation/navigation_types.cpp",
+        "-o",
+        "/tmp/rgn-clearance-root-probe-9__ids4r/gpp"
+      ],
+      "compile_exit": 0,
+      "exit": 0
+    },
+    {
+      "command": [
+        "clang++-22",
+        "-std=c++20",
+        "-O2",
+        "-g",
+        "-frounding-math",
+        "-ffp-contract=off",
+        "-fsanitize=undefined",
+        "-fno-sanitize-recover=all",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/voxel_clearance_tests.cpp",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/src/navigation/foundation/navigation_types.cpp",
+        "-o",
+        "/tmp/rgn-clearance-root-probe-9__ids4r/clangpp-22"
+      ],
+      "compile_exit": 0,
+      "exit": 0
+    }
+  ],
+  "faults": [
+    {
+      "compiler": "g++",
+      "role": "omit-z",
+      "command": [
+        "g++",
+        "-std=c++20",
+        "-O2",
+        "-g",
+        "-frounding-math",
+        "-ffp-contract=off",
+        "-fsanitize=undefined",
+        "-fno-sanitize-recover=all",
+        "-I/tmp/rgn-leaf-fault-kngftzye/g++-omit-z/include",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/voxel_clearance_tests.cpp",
+        "/tmp/rgn-leaf-fault-kngftzye/g++-omit-z/navigation_types.cpp",
+        "-o",
+        "/tmp/rgn-leaf-fault-kngftzye/g++-omit-z/probe"
+      ],
+      "build_exit": 0,
+      "exit": 1,
+      "expected_failure": true,
+      "output": "bit_exact_queries=38400\nnearby_obstacle_probes=0 exhaustive_probes=19683\nnearby_obstacle_row_probes=1000\nrounded_root_decisions=1593743\nbit_exact_row_geometry=193965\nbinary_fenv_errno_leaf_geometry=600020\nleaf first mismatch: size=4 rounding=0 same_bits=1 flags=48/32 errno=33/33\n"
+    },
+    {
+      "compiler": "g++",
+      "role": "unclamped-x",
+      "command": [
+        "g++",
+        "-std=c++20",
+        "-O2",
+        "-g",
+        "-frounding-math",
+        "-ffp-contract=off",
+        "-fsanitize=undefined",
+        "-fno-sanitize-recover=all",
+        "-I/tmp/rgn-leaf-fault-kngftzye/g++-unclamped-x/include",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/voxel_clearance_tests.cpp",
+        "/tmp/rgn-leaf-fault-kngftzye/g++-unclamped-x/navigation_types.cpp",
+        "-o",
+        "/tmp/rgn-leaf-fault-kngftzye/g++-unclamped-x/probe"
+      ],
+      "build_exit": 0,
+      "exit": 1,
+      "expected_failure": true,
+      "output": "nearby_obstacle_probes=0 exhaustive_probes=19683\nnearby_obstacle_row_probes=1000\nrounded_root_decisions=1593743\nbit_exact_row_geometry=193965\nbinary_fenv_errno_leaf_geometry=600020\nclearance must match the occupied-box oracle bit for bit\nleaf first mismatch: size=12 rounding=0 same_bits=0 flags=0/0 errno=33/33\n"
+    },
+    {
+      "compiler": "clang++-22",
+      "role": "omit-z",
+      "command": [
+        "clang++-22",
+        "-std=c++20",
+        "-O2",
+        "-g",
+        "-frounding-math",
+        "-ffp-contract=off",
+        "-fsanitize=undefined",
+        "-fno-sanitize-recover=all",
+        "-I/tmp/rgn-leaf-fault-kngftzye/clang++-22-omit-z/include",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/voxel_clearance_tests.cpp",
+        "/tmp/rgn-leaf-fault-kngftzye/clang++-22-omit-z/navigation_types.cpp",
+        "-o",
+        "/tmp/rgn-leaf-fault-kngftzye/clang++-22-omit-z/probe"
+      ],
+      "build_exit": 0,
+      "exit": 1,
+      "expected_failure": true,
+      "output": "bit_exact_queries=38400\nnearby_obstacle_probes=0 exhaustive_probes=19683\nnearby_obstacle_row_probes=1000\nrounded_root_decisions=1593743\nbit_exact_row_geometry=193965\nbinary_fenv_errno_leaf_geometry=600020\nleaf first mismatch: size=4 rounding=0 same_bits=1 flags=48/32 errno=33/33\n"
+    },
+    {
+      "compiler": "clang++-22",
+      "role": "unclamped-x",
+      "command": [
+        "clang++-22",
+        "-std=c++20",
+        "-O2",
+        "-g",
+        "-frounding-math",
+        "-ffp-contract=off",
+        "-fsanitize=undefined",
+        "-fno-sanitize-recover=all",
+        "-I/tmp/rgn-leaf-fault-kngftzye/clang++-22-unclamped-x/include",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/voxel_clearance_tests.cpp",
+        "/tmp/rgn-leaf-fault-kngftzye/clang++-22-unclamped-x/navigation_types.cpp",
+        "-o",
+        "/tmp/rgn-leaf-fault-kngftzye/clang++-22-unclamped-x/probe"
+      ],
+      "build_exit": 0,
+      "exit": 1,
+      "expected_failure": true,
+      "output": "nearby_obstacle_probes=0 exhaustive_probes=19683\nnearby_obstacle_row_probes=1000\nrounded_root_decisions=1593743\nbit_exact_row_geometry=193965\nbinary_fenv_errno_leaf_geometry=600020\nclearance must match the occupied-box oracle bit for bit\nleaf first mismatch: size=12 rounding=0 same_bits=0 flags=0/0 errno=33/33\n"
+    }
+  ],
+  "replays": [
+    {
+      "case": "catalog-24-volume-False-mixed-exact",
+      "observations": [
+        {
+          "role": "reference",
+          "command": [
+            "/home/riege/rgn-clearance-point-kernel-20261013/reference-report",
+            "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/cbs-entry-slope-20261011/maps/catalog-24-volume-False-mixed-exact/scene.json",
+            "/tmp/rgn-zero-replay-ho2vgmwq/catalog-24-volume-False-mixed-exact/reference/report.json",
+            "0"
+          ],
+          "exit": 1,
+          "all_non_time_fields_identical": true,
+          "counts": [],
+          "catalog": {
+            "admitted_nodes": 822,
+            "arrival_seconds": 0.0,
+            "conflicts": 674,
+            "expansions": 1000000,
+            "fine_queries": 96,
+            "preparation_bytes": 2145520,
+            "prepared_routes": 96,
+            "search_bytes": 6043120,
+            "selected_routes": [],
+            "status": 4
+          },
+          "steps": 0
+        },
+        {
+          "role": "candidate",
+          "command": [
+            "/home/riege/rgn-clearance-point-kernel-20261013/candidate-report",
+            "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/cbs-entry-slope-20261011/maps/catalog-24-volume-False-mixed-exact/scene.json",
+            "/tmp/rgn-zero-replay-ho2vgmwq/catalog-24-volume-False-mixed-exact/candidate/report.json",
+            "0"
+          ],
+          "exit": 1,
+          "all_non_time_fields_identical": true,
+          "counts": [],
+          "catalog": {
+            "admitted_nodes": 822,
+            "arrival_seconds": 0.0,
+            "conflicts": 674,
+            "expansions": 1000000,
+            "fine_queries": 96,
+            "preparation_bytes": 2145520,
+            "prepared_routes": 96,
+            "search_bytes": 6043120,
+            "selected_routes": [],
+            "status": 4
+          },
+          "steps": 0
+        },
+        {
+          "role": "reference_count",
+          "command": [
+            "/home/riege/rgn-clearance-point-kernel-20261013/reference-count-report",
+            "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/cbs-entry-slope-20261011/maps/catalog-24-volume-False-mixed-exact/scene.json",
+            "/tmp/rgn-zero-replay-ho2vgmwq/catalog-24-volume-False-mixed-exact/reference_count/report.json",
+            "0"
+          ],
+          "exit": 1,
+          "all_non_time_fields_identical": true,
+          "counts": [
+            {
+              "closest": 4813398,
+              "distance": 27357131
+            }
+          ],
+          "catalog": {
+            "admitted_nodes": 822,
+            "arrival_seconds": 0.0,
+            "conflicts": 674,
+            "expansions": 1000000,
+            "fine_queries": 96,
+            "preparation_bytes": 2145520,
+            "prepared_routes": 96,
+            "search_bytes": 6043120,
+            "selected_routes": [],
+            "status": 4
+          },
+          "steps": 0
+        },
+        {
+          "role": "candidate_count",
+          "command": [
+            "/home/riege/rgn-clearance-point-kernel-20261013/candidate-count-report",
+            "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/cbs-entry-slope-20261011/maps/catalog-24-volume-False-mixed-exact/scene.json",
+            "/tmp/rgn-zero-replay-ho2vgmwq/catalog-24-volume-False-mixed-exact/candidate_count/report.json",
+            "0"
+          ],
+          "exit": 1,
+          "all_non_time_fields_identical": true,
+          "counts": [
+            {
+              "closest": 2664,
+              "distance": 22546397
+            }
+          ],
+          "catalog": {
+            "admitted_nodes": 822,
+            "arrival_seconds": 0.0,
+            "conflicts": 674,
+            "expansions": 1000000,
+            "fine_queries": 96,
+            "preparation_bytes": 2145520,
+            "prepared_routes": 96,
+            "search_bytes": 6043120,
+            "selected_routes": [],
+            "status": 4
+          },
+          "steps": 0
+        }
+      ]
+    },
+    {
+      "case": "catalog-24-volume-True-order-bounded_arrival",
+      "observations": [
+        {
+          "role": "reference",
+          "command": [
+            "/home/riege/rgn-clearance-point-kernel-20261013/reference-report",
+            "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/cbs-entry-slope-20261011/maps/catalog-24-volume-True-order-bounded_arrival/scene.json",
+            "/tmp/rgn-zero-replay-ho2vgmwq/catalog-24-volume-True-order-bounded_arrival/reference/report.json",
+            "0"
+          ],
+          "exit": 3,
+          "all_non_time_fields_identical": true,
+          "counts": [],
+          "catalog": {
+            "admitted_nodes": 199,
+            "arrival_seconds": 134.95000703819096,
+            "conflicts": 633,
+            "expansions": 514768,
+            "fine_queries": 96,
+            "preparation_bytes": 2099328,
+            "prepared_routes": 96,
+            "search_bytes": 5107336,
+            "selected_routes": [
+              2,
+              3,
+              3,
+              1,
+              2,
+              2,
+              2,
+              2,
+              3,
+              1,
+              2,
+              0,
+              0,
+              2,
+              1,
+              3,
+              1,
+              1,
+              1,
+              2,
+              1,
+              3,
+              3,
+              2
+            ],
+            "status": 0
+          },
+          "steps": 0
+        },
+        {
+          "role": "candidate",
+          "command": [
+            "/home/riege/rgn-clearance-point-kernel-20261013/candidate-report",
+            "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/cbs-entry-slope-20261011/maps/catalog-24-volume-True-order-bounded_arrival/scene.json",
+            "/tmp/rgn-zero-replay-ho2vgmwq/catalog-24-volume-True-order-bounded_arrival/candidate/report.json",
+            "0"
+          ],
+          "exit": 3,
+          "all_non_time_fields_identical": true,
+          "counts": [],
+          "catalog": {
+            "admitted_nodes": 199,
+            "arrival_seconds": 134.95000703819096,
+            "conflicts": 633,
+            "expansions": 514768,
+            "fine_queries": 96,
+            "preparation_bytes": 2099328,
+            "prepared_routes": 96,
+            "search_bytes": 5107336,
+            "selected_routes": [
+              2,
+              3,
+              3,
+              1,
+              2,
+              2,
+              2,
+              2,
+              3,
+              1,
+              2,
+              0,
+              0,
+              2,
+              1,
+              3,
+              1,
+              1,
+              1,
+              2,
+              1,
+              3,
+              3,
+              2
+            ],
+            "status": 0
+          },
+          "steps": 0
+        },
+        {
+          "role": "reference_count",
+          "command": [
+            "/home/riege/rgn-clearance-point-kernel-20261013/reference-count-report",
+            "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/cbs-entry-slope-20261011/maps/catalog-24-volume-True-order-bounded_arrival/scene.json",
+            "/tmp/rgn-zero-replay-ho2vgmwq/catalog-24-volume-True-order-bounded_arrival/reference_count/report.json",
+            "0"
+          ],
+          "exit": 3,
+          "all_non_time_fields_identical": true,
+          "counts": [
+            {
+              "closest": 4462997,
+              "distance": 25686960
+            }
+          ],
+          "catalog": {
+            "admitted_nodes": 199,
+            "arrival_seconds": 134.95000703819096,
+            "conflicts": 633,
+            "expansions": 514768,
+            "fine_queries": 96,
+            "preparation_bytes": 2099328,
+            "prepared_routes": 96,
+            "search_bytes": 5107336,
+            "selected_routes": [
+              2,
+              3,
+              3,
+              1,
+              2,
+              2,
+              2,
+              2,
+              3,
+              1,
+              2,
+              0,
+              0,
+              2,
+              1,
+              3,
+              1,
+              1,
+              1,
+              2,
+              1,
+              3,
+              3,
+              2
+            ],
+            "status": 0
+          },
+          "steps": 0
+        },
+        {
+          "role": "candidate_count",
+          "command": [
+            "/home/riege/rgn-clearance-point-kernel-20261013/candidate-count-report",
+            "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/cbs-entry-slope-20261011/maps/catalog-24-volume-True-order-bounded_arrival/scene.json",
+            "/tmp/rgn-zero-replay-ho2vgmwq/catalog-24-volume-True-order-bounded_arrival/candidate_count/report.json",
+            "0"
+          ],
+          "exit": 3,
+          "all_non_time_fields_identical": true,
+          "counts": [
+            {
+              "closest": 2108,
+              "distance": 21226071
+            }
+          ],
+          "catalog": {
+            "admitted_nodes": 199,
+            "arrival_seconds": 134.95000703819096,
+            "conflicts": 633,
+            "expansions": 514768,
+            "fine_queries": 96,
+            "preparation_bytes": 2099328,
+            "prepared_routes": 96,
+            "search_bytes": 5107336,
+            "selected_routes": [
+              2,
+              3,
+              3,
+              1,
+              2,
+              2,
+              2,
+              2,
+              3,
+              1,
+              2,
+              0,
+              0,
+              2,
+              1,
+              3,
+              1,
+              1,
+              1,
+              2,
+              1,
+              3,
+              3,
+              2
+            ],
+            "status": 0
+          },
+          "steps": 0
+        }
+      ]
+    },
+    {
+      "case": "catalog-12-volume-False-bounded_arrival",
+      "observations": [
+        {
+          "role": "reference",
+          "command": [
+            "/home/riege/rgn-clearance-point-kernel-20261013/reference-report",
+            "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/cbs-entry-slope-20261011/maps/catalog-12-volume-False-bounded_arrival/scene.json",
+            "/tmp/rgn-zero-replay-ho2vgmwq/catalog-12-volume-False-bounded_arrival/reference/report.json",
+            "0"
+          ],
+          "exit": 3,
+          "all_non_time_fields_identical": true,
+          "counts": [],
+          "catalog": {
+            "admitted_nodes": 67,
+            "arrival_seconds": 62.50000325962901,
+            "conflicts": 144,
+            "expansions": 125154,
+            "fine_queries": 48,
+            "preparation_bytes": 986720,
+            "prepared_routes": 48,
+            "search_bytes": 2705012,
+            "selected_routes": [
+              1,
+              1,
+              1,
+              3,
+              3,
+              0,
+              3,
+              2,
+              3,
+              1,
+              2,
+              1
+            ],
+            "status": 0
+          },
+          "steps": 0
+        },
+        {
+          "role": "candidate",
+          "command": [
+            "/home/riege/rgn-clearance-point-kernel-20261013/candidate-report",
+            "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/cbs-entry-slope-20261011/maps/catalog-12-volume-False-bounded_arrival/scene.json",
+            "/tmp/rgn-zero-replay-ho2vgmwq/catalog-12-volume-False-bounded_arrival/candidate/report.json",
+            "0"
+          ],
+          "exit": 3,
+          "all_non_time_fields_identical": true,
+          "counts": [],
+          "catalog": {
+            "admitted_nodes": 67,
+            "arrival_seconds": 62.50000325962901,
+            "conflicts": 144,
+            "expansions": 125154,
+            "fine_queries": 48,
+            "preparation_bytes": 986720,
+            "prepared_routes": 48,
+            "search_bytes": 2705012,
+            "selected_routes": [
+              1,
+              1,
+              1,
+              3,
+              3,
+              0,
+              3,
+              2,
+              3,
+              1,
+              2,
+              1
+            ],
+            "status": 0
+          },
+          "steps": 0
+        },
+        {
+          "role": "reference_count",
+          "command": [
+            "/home/riege/rgn-clearance-point-kernel-20261013/reference-count-report",
+            "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/cbs-entry-slope-20261011/maps/catalog-12-volume-False-bounded_arrival/scene.json",
+            "/tmp/rgn-zero-replay-ho2vgmwq/catalog-12-volume-False-bounded_arrival/reference_count/report.json",
+            "0"
+          ],
+          "exit": 3,
+          "all_non_time_fields_identical": true,
+          "counts": [
+            {
+              "closest": 1231528,
+              "distance": 8957047
+            }
+          ],
+          "catalog": {
+            "admitted_nodes": 67,
+            "arrival_seconds": 62.50000325962901,
+            "conflicts": 144,
+            "expansions": 125154,
+            "fine_queries": 48,
+            "preparation_bytes": 986720,
+            "prepared_routes": 48,
+            "search_bytes": 2705012,
+            "selected_routes": [
+              1,
+              1,
+              1,
+              3,
+              3,
+              0,
+              3,
+              2,
+              3,
+              1,
+              2,
+              1
+            ],
+            "status": 0
+          },
+          "steps": 0
+        },
+        {
+          "role": "candidate_count",
+          "command": [
+            "/home/riege/rgn-clearance-point-kernel-20261013/candidate-count-report",
+            "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/cbs-entry-slope-20261011/maps/catalog-12-volume-False-bounded_arrival/scene.json",
+            "/tmp/rgn-zero-replay-ho2vgmwq/catalog-12-volume-False-bounded_arrival/candidate_count/report.json",
+            "0"
+          ],
+          "exit": 3,
+          "all_non_time_fields_identical": true,
+          "counts": [
+            {
+              "closest": 716,
+              "distance": 7726235
+            }
+          ],
+          "catalog": {
+            "admitted_nodes": 67,
+            "arrival_seconds": 62.50000325962901,
+            "conflicts": 144,
+            "expansions": 125154,
+            "fine_queries": 48,
+            "preparation_bytes": 986720,
+            "prepared_routes": 48,
+            "search_bytes": 2705012,
+            "selected_routes": [
+              1,
+              1,
+              1,
+              3,
+              3,
+              0,
+              3,
+              2,
+              3,
+              1,
+              2,
+              1
+            ],
+            "status": 0
+          },
+          "steps": 0
+        }
+      ]
+    }
+  ],
+  "profiles": [
+    {
+      "role": "reference",
+      "command": [
+        "/usr/lib/linux-tools/6.8.0-146-generic/perf",
+        "record",
+        "-e",
+        "cpu-clock:u",
+        "-F",
+        "199",
+        "--call-graph",
+        "dwarf,32768",
+        "-o",
+        "/tmp/rgn-pressure-dwarf-psm442x6/reference/perf.data",
+        "--",
+        "/home/riege/rgn-clearance-point-kernel-20261013/reference-report",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/cbs-entry-slope-20261011/maps/catalog-24-volume-False-mixed-exact/scene.json",
+        "/tmp/rgn-pressure-dwarf-psm442x6/reference/report.json",
+        "0"
+      ],
+      "exit": 1,
+      "runner_sha256": "8eb2400c9a15839c9102fca5a63f2e4ce877eee3d632b1ccc216da397439ac10",
+      "input_sha256": "515c79132d3cb6ae146191aac46509f02d24bc674df4471a9096a00a1aa25709",
+      "cpu_period_ns": 17934671125,
+      "unknown_parent_percent": 0.0,
+      "unknown_leaf_percent": 0.0,
+      "purpose": "CPU attribution only, no timing comparison",
+      "flame_revision": "d9fcc272b6a08c3e3e5b7919040f0ab5f8952d65"
+    },
+    {
+      "role": "candidate",
+      "command": [
+        "/usr/lib/linux-tools/6.8.0-146-generic/perf",
+        "record",
+        "-e",
+        "cpu-clock:u",
+        "-F",
+        "199",
+        "--call-graph",
+        "dwarf,32768",
+        "-o",
+        "/tmp/rgn-pressure-dwarf-psm442x6/candidate/perf.data",
+        "--",
+        "/home/riege/rgn-clearance-point-kernel-20261013/candidate-report",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/cbs-entry-slope-20261011/maps/catalog-24-volume-False-mixed-exact/scene.json",
+        "/tmp/rgn-pressure-dwarf-psm442x6/candidate/report.json",
+        "0"
+      ],
+      "exit": 1,
+      "runner_sha256": "53f60e1b6ef7d299777b819d2219961b35f802d52ebaaf360886fe3fde8d8f91",
+      "input_sha256": "515c79132d3cb6ae146191aac46509f02d24bc674df4471a9096a00a1aa25709",
+      "cpu_period_ns": 18025123375,
+      "unknown_parent_percent": 0.027878449958182325,
+      "unknown_leaf_percent": 0.0,
+      "purpose": "CPU attribution only, no timing comparison",
+      "flame_revision": "d9fcc272b6a08c3e3e5b7919040f0ab5f8952d65"
+    }
+  ],
+  "analysis": [
+    {
+      "role": "reference",
+      "cpu_period_ns": 17934671125,
+      "pressure_inclusive_percent": 7.593163351078734,
+      "clearance_inclusive_percent": 14.457831325301205,
+      "incremental_inclusive_percent": 16.53124124404595,
+      "sampling_inclusive_percent": 14.149621742785094,
+      "scheduler_inclusive_percent": 0.1961333706920706,
+      "distance_callers": [
+        {
+          "symbol": "rgn::detail::VolumeClearanceField::clearanceAt",
+          "cpu_ns": 75376875,
+          "total_percent": 0.4202857943401513
+        },
+        {
+          "symbol": "non-virtual thunk to rgn::pathfinding_detail::VolumeQueryPolicy::cost",
+          "cpu_ns": 65326625,
+          "total_percent": 0.36424768842813116
+        },
+        {
+          "symbol": "rgn::VolumeTrajectoryConstraint::permitsSegment",
+          "cpu_ns": 25125625,
+          "total_percent": 0.14009526478005044
+        },
+        {
+          "symbol": "rgn::MovementController::followIntent",
+          "cpu_ns": 10050250,
+          "total_percent": 0.05603810591202017
+        },
+        {
+          "symbol": "rgn::MovementController::updateStep",
+          "cpu_ns": 5025125,
+          "total_percent": 0.028019052956010086
+        },
+        {
+          "symbol": "rgn::pathfinding_detail::transitionCost",
+          "cpu_ns": 5025125,
+          "total_percent": 0.028019052956010086
+        }
+      ],
+      "self_hotspots": [
+        {
+          "symbol": "rgn::NavigationIncrementalRoutes::Impl::solve",
+          "cpu_ns": 2035175625,
+          "total_percent": 11.347716447184085
+        },
+        {
+          "symbol": "float rgn::detail::voxelObstacleRowDistance<rgn::detail::VolumeOccupancyView>",
+          "cpu_ns": 1437185750,
+          "total_percent": 8.013449145418885
+        },
+        {
+          "symbol": "rgn::NavigationTrajectory::sampleSpanAtDistance",
+          "cpu_ns": 1276381750,
+          "total_percent": 7.116839450826562
+        },
+        {
+          "symbol": "rgn::engine_detail::(anonymous namespace)::OccupancyPressure::evaluate",
+          "cpu_ns": 1241205875,
+          "total_percent": 6.920706080134491
+        },
+        {
+          "symbol": "rgn::(anonymous namespace)::State::fix",
+          "cpu_ns": 929648125,
+          "total_percent": 5.1835247968618665
+        },
+        {
+          "symbol": "rgn::pathfinding_detail::VolumeQueryPolicy::allow",
+          "cpu_ns": 904522500,
+          "total_percent": 5.043429532081816
+        },
+        {
+          "symbol": "float rgn::detail::voxelObstacleDistance<rgn::detail::VolumeOccupancyView>",
+          "cpu_ns": 778894375,
+          "total_percent": 4.342953208181563
+        },
+        {
+          "symbol": "rgn::NavigationTrajectory::sample",
+          "cpu_ns": 713567750,
+          "total_percent": 3.9787055197534325
+        },
+        {
+          "symbol": "rgn::intersectSegmentAabb",
+          "cpu_ns": 693467250,
+          "total_percent": 3.866629307929392
+        },
+        {
+          "symbol": "rgn::spatialEncode",
+          "cpu_ns": 618090375,
+          "total_percent": 3.4463435135892406
+        },
+        {
+          "symbol": "rgn::detail::VolumeClearanceField::lookup",
+          "cpu_ns": 562814000,
+          "total_percent": 3.1381339310731295
+        },
+        {
+          "symbol": "rgn::Vec3::normalized",
+          "cpu_ns": 552763750,
+          "total_percent": 3.0820958251611095
+        },
+        {
+          "symbol": "rgn::MovementController::followIntent",
+          "cpu_ns": 512562750,
+          "total_percent": 2.8579434015130287
+        },
+        {
+          "symbol": "rgn::detail::VolumeTraversalQuery::traversable",
+          "cpu_ns": 427135625,
+          "total_percent": 2.3816195012608574
+        },
+        {
+          "symbol": "rgn::Vec3::lengthSquared",
+          "cpu_ns": 402010000,
+          "total_percent": 2.241524236480807
+        },
+        {
+          "symbol": "rgn::engine_detail::ReservationSpatialExclusion::evaluate",
+          "cpu_ns": 376884375,
+          "total_percent": 2.1014289717007566
+        },
+        {
+          "symbol": "rgn::Vec3::finite",
+          "cpu_ns": 251256250,
+          "total_percent": 1.4009526478005043
+        },
+        {
+          "symbol": "rgn::distanceSquared",
+          "cpu_ns": 246231125,
+          "total_percent": 1.3729335948444943
+        }
+      ]
+    },
+    {
+      "role": "candidate",
+      "cpu_period_ns": 18025123375,
+      "pressure_inclusive_percent": 6.272651240591023,
+      "clearance_inclusive_percent": 14.552550878171173,
+      "incremental_inclusive_percent": 17.14524672428213,
+      "sampling_inclusive_percent": 13.604683579592974,
+      "scheduler_inclusive_percent": 0.2230275996654586,
+      "distance_callers": [
+        {
+          "symbol": "non-virtual thunk to rgn::pathfinding_detail::VolumeQueryPolicy::cost",
+          "cpu_ns": 50251250,
+          "total_percent": 0.2787844995818233
+        },
+        {
+          "symbol": "rgn::VolumeTrajectoryConstraint::permitsSegment",
+          "cpu_ns": 45226125,
+          "total_percent": 0.25090604962364094
+        },
+        {
+          "symbol": "rgn::MovementController::followIntent",
+          "cpu_ns": 20100500,
+          "total_percent": 0.1115137998327293
+        },
+        {
+          "symbol": "rgn::MovementController::canStopAtEnd",
+          "cpu_ns": 10050250,
+          "total_percent": 0.05575689991636465
+        }
+      ],
+      "self_hotspots": [
+        {
+          "symbol": "rgn::NavigationIncrementalRoutes::Impl::solve",
+          "cpu_ns": 2140703250,
+          "total_percent": 11.87621968218567
+        },
+        {
+          "symbol": "float rgn::detail::voxelObstacleRowDistance<rgn::detail::VolumeOccupancyView>",
+          "cpu_ns": 1301507375,
+          "total_percent": 7.220518539169222
+        },
+        {
+          "symbol": "rgn::NavigationTrajectory::sampleSpanAtDistance",
+          "cpu_ns": 1095477250,
+          "total_percent": 6.077502090883747
+        },
+        {
+          "symbol": "rgn::engine_detail::(anonymous namespace)::OccupancyPressure::evaluate",
+          "cpu_ns": 1070351625,
+          "total_percent": 5.938109841092835
+        },
+        {
+          "symbol": "rgn::(anonymous namespace)::State::fix",
+          "cpu_ns": 949748625,
+          "total_percent": 5.269027042096459
+        },
+        {
+          "symbol": "float rgn::detail::voxelObstacleDistance<rgn::detail::VolumeOccupancyView>",
+          "cpu_ns": 904522500,
+          "total_percent": 5.018120992472818
+        },
+        {
+          "symbol": "rgn::pathfinding_detail::VolumeQueryPolicy::allow",
+          "cpu_ns": 839195875,
+          "total_percent": 4.655701143016448
+        },
+        {
+          "symbol": "rgn::NavigationTrajectory::sample",
+          "cpu_ns": 783919500,
+          "total_percent": 4.349038193476443
+        },
+        {
+          "symbol": "rgn::intersectSegmentAabb",
+          "cpu_ns": 753768750,
+          "total_percent": 4.181767493727349
+        },
+        {
+          "symbol": "rgn::Vec3::normalized",
+          "cpu_ns": 743718500,
+          "total_percent": 4.126010593810984
+        },
+        {
+          "symbol": "rgn::detail::VolumeClearanceField::lookup",
+          "cpu_ns": 688442125,
+          "total_percent": 3.8193476442709784
+        },
+        {
+          "symbol": "rgn::spatialEncode",
+          "cpu_ns": 613065250,
+          "total_percent": 3.4011708948982435
+        },
+        {
+          "symbol": "rgn::MovementController::followIntent",
+          "cpu_ns": 527638125,
+          "total_percent": 2.927237245609144
+        },
+        {
+          "symbol": "rgn::detail::VolumeTraversalQuery::traversable",
+          "cpu_ns": 427135625,
+          "total_percent": 2.3696682464454977
+        },
+        {
+          "symbol": "rgn::engine_detail::ReservationSpatialExclusion::evaluate",
+          "cpu_ns": 386934625,
+          "total_percent": 2.146640646780039
+        },
+        {
+          "symbol": "rgn::Vec3::lengthSquared",
+          "cpu_ns": 346733625,
+          "total_percent": 1.9236130471145805
+        },
+        {
+          "symbol": "rgn::Int3Hash::operator",
+          "cpu_ns": 306532625,
+          "total_percent": 1.7005854474491218
+        },
+        {
+          "symbol": "rgn::distanceSquared",
+          "cpu_ns": 281407000,
+          "total_percent": 1.5611931976582103
+        }
+      ]
+    }
+  ],
+  "restored_development": [
+    {
+      "receipt": "20261014-075656-243738d1",
+      "scope": "volume-clearance",
+      "passed": true,
+      "tests": 10
+    }
+  ],
+  "next_hypothesis": "avoid no-op indexed heap repairs only when the freshly recomputed complete key is equal",
+  "exact_cases_closed": 0
+}
