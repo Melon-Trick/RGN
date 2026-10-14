@@ -1,0 +1,560 @@
+[
+  {
+    "case": "ring64",
+    "order": "forward",
+    "transform": "identity",
+    "title": "Cercle \u00b7 64 agents",
+    "agents": 64,
+    "scene_sha256": "b1a985e9719831c799165250241fadc1456a2bed55e7969b70eb0541ec7c3bb4",
+    "navigation_passed": true,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.00047423971938165277,
+    "closest_pair": {
+      "agents": [
+        17,
+        18
+      ],
+      "step": 217,
+      "fraction": 0.2780524183724799
+    },
+    "returncode": 3,
+    "navigation": "succeeded",
+    "physics": "not_simulated",
+    "arrived": 64,
+    "steps": 253,
+    "simulation_s": 4.216666886582971,
+    "build_ms": 23.2175,
+    "last_step_ms": 0.633507,
+    "failures": [],
+    "wall_seconds": 2.683575662999999,
+    "passed": true
+  },
+  {
+    "case": "ellipse128",
+    "order": "forward",
+    "transform": "identity",
+    "title": "Ellipse \u00b7 128 agents",
+    "agents": 128,
+    "scene_sha256": "2b9f631148e847a72b2e1eae53d301f8861db5a5e7f549484d6510ed4d4c5bcd",
+    "navigation_passed": true,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 1.4611214133042338e-05,
+    "closest_pair": {
+      "agents": [
+        32,
+        95
+      ],
+      "step": 326,
+      "fraction": 1.0
+    },
+    "returncode": 3,
+    "navigation": "succeeded",
+    "physics": "not_simulated",
+    "arrived": 128,
+    "steps": 419,
+    "simulation_s": 6.983333697542548,
+    "build_ms": 40.09746,
+    "last_step_ms": 2.341918,
+    "failures": [],
+    "wall_seconds": 11.305701488,
+    "passed": true
+  },
+  {
+    "case": "mixed128",
+    "order": "forward",
+    "transform": "identity",
+    "title": "Corps et vitesses mixtes \u00b7 128",
+    "agents": 128,
+    "scene_sha256": "0400c6e5d3782ad059f03bd1dbc77ff11aa4fcc924f617c278a19f05189118ab",
+    "navigation_passed": true,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 1.3004838850139144e-05,
+    "closest_pair": {
+      "agents": [
+        77,
+        89
+      ],
+      "step": 407,
+      "fraction": 1.0
+    },
+    "returncode": 3,
+    "navigation": "succeeded",
+    "physics": "not_simulated",
+    "arrived": 128,
+    "steps": 436,
+    "simulation_s": 7.266667045652866,
+    "build_ms": 36.353101,
+    "last_step_ms": 2.551767,
+    "failures": [],
+    "wall_seconds": 11.389336809,
+    "passed": true
+  },
+  {
+    "case": "translated96",
+    "order": "forward",
+    "transform": "identity",
+    "title": "Destination d\u00e9centr\u00e9e \u00b7 96",
+    "agents": 96,
+    "scene_sha256": "30d73729213b54488588a75db79eaafe87dbb4d06280582819c1a511045cfa66",
+    "navigation_passed": true,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.00010481852770460875,
+    "closest_pair": {
+      "agents": [
+        33,
+        34
+      ],
+      "step": 176,
+      "fraction": 0.19909855338005863
+    },
+    "returncode": 3,
+    "navigation": "succeeded",
+    "physics": "not_simulated",
+    "arrived": 96,
+    "steps": 219,
+    "simulation_s": 3.6500001903623343,
+    "build_ms": 32.183996,
+    "last_step_ms": 1.431827,
+    "failures": [],
+    "wall_seconds": 4.433277879000002,
+    "passed": true
+  },
+  {
+    "case": "two-goals128",
+    "order": "forward",
+    "transform": "identity",
+    "title": "Deux destinations \u00b7 128",
+    "agents": 128,
+    "scene_sha256": "5219942126ba63d117e0b29a03409fa6fe545420aa35f2eb2e5b21b4235e4bb1",
+    "navigation_passed": true,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.00010080225174091684,
+    "closest_pair": {
+      "agents": [
+        4,
+        5
+      ],
+      "step": 144,
+      "fraction": 1.0
+    },
+    "returncode": 3,
+    "navigation": "succeeded",
+    "physics": "not_simulated",
+    "arrived": 128,
+    "steps": 190,
+    "simulation_s": 3.1666668318212032,
+    "build_ms": 35.445944,
+    "last_step_ms": 2.390364,
+    "failures": [],
+    "wall_seconds": 5.193358176000004,
+    "passed": true
+  },
+  {
+    "case": "flight64",
+    "order": "forward",
+    "transform": "identity",
+    "title": "Vol, altitudes vari\u00e9es \u00b7 64",
+    "agents": 64,
+    "scene_sha256": "1cd780ba58efd393aeabf363a55a5b75344cfc61cf224ab9cf44bd272f15d818",
+    "navigation_passed": true,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 5.9682268347294176e-05,
+    "closest_pair": {
+      "agents": [
+        14,
+        15
+      ],
+      "step": 270,
+      "fraction": 0.24643322169530907
+    },
+    "returncode": 3,
+    "navigation": "succeeded",
+    "physics": "not_simulated",
+    "arrived": 64,
+    "steps": 310,
+    "simulation_s": 5.166666936129332,
+    "build_ms": 75.880925,
+    "last_step_ms": 0.721611,
+    "failures": [],
+    "wall_seconds": 5.212224282000001,
+    "passed": true
+  },
+  {
+    "case": "ring64",
+    "order": "reverse",
+    "transform": "identity",
+    "title": "Cercle \u00b7 64 agents",
+    "agents": 64,
+    "scene_sha256": "2e03c7c6c3cfd4ad7ac6d614eb455a5e98bc59beca57c437c773bcbcac498bf9",
+    "navigation_passed": true,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.0003558625061004239,
+    "closest_pair": {
+      "agents": [
+        3,
+        4
+      ],
+      "step": 216,
+      "fraction": 0.1366936020664219
+    },
+    "returncode": 3,
+    "navigation": "succeeded",
+    "physics": "not_simulated",
+    "arrived": 64,
+    "steps": 252,
+    "simulation_s": 4.2000002190470695,
+    "build_ms": 31.244581,
+    "last_step_ms": 0.689846,
+    "failures": [],
+    "wall_seconds": 3.5799820800000006,
+    "passed": true
+  },
+  {
+    "case": "ellipse128",
+    "order": "reverse",
+    "transform": "identity",
+    "title": "Ellipse \u00b7 128 agents",
+    "agents": 128,
+    "scene_sha256": "347fe038efbf973ef069e235c9a5ac1d1b876921bc8cb9db75893926c3318c89",
+    "navigation_passed": true,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 9.059906005859375e-06,
+    "closest_pair": {
+      "agents": [
+        31,
+        95
+      ],
+      "step": 324,
+      "fraction": 1.0
+    },
+    "returncode": 3,
+    "navigation": "succeeded",
+    "physics": "not_simulated",
+    "arrived": 128,
+    "steps": 413,
+    "simulation_s": 6.883333692327142,
+    "build_ms": 44.217349,
+    "last_step_ms": 2.437384,
+    "failures": [],
+    "wall_seconds": 12.393144026999998,
+    "passed": true
+  },
+  {
+    "case": "mixed128",
+    "order": "reverse",
+    "transform": "identity",
+    "title": "Corps et vitesses mixtes \u00b7 128",
+    "agents": 128,
+    "scene_sha256": "58e9d49056d9e0cacbaa9b92843f1e3f430ec127926677e72544d6c6eab0a429",
+    "navigation_passed": true,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 1.3004838850139144e-05,
+    "closest_pair": {
+      "agents": [
+        44,
+        56
+      ],
+      "step": 407,
+      "fraction": 1.0
+    },
+    "returncode": 3,
+    "navigation": "succeeded",
+    "physics": "not_simulated",
+    "arrived": 128,
+    "steps": 436,
+    "simulation_s": 7.266667045652866,
+    "build_ms": 44.567818,
+    "last_step_ms": 2.402663,
+    "failures": [],
+    "wall_seconds": 11.020924754999996,
+    "passed": true
+  },
+  {
+    "case": "translated96",
+    "order": "reverse",
+    "transform": "identity",
+    "title": "Destination d\u00e9centr\u00e9e \u00b7 96",
+    "agents": 96,
+    "scene_sha256": "8b7181336e6062310057683d01297cd74031584a5fa18bf6b00e94a65d766cd4",
+    "navigation_passed": true,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 3.341911490029048e-05,
+    "closest_pair": {
+      "agents": [
+        58,
+        59
+      ],
+      "step": 177,
+      "fraction": 0.6969008910365124
+    },
+    "returncode": 3,
+    "navigation": "succeeded",
+    "physics": "not_simulated",
+    "arrived": 96,
+    "steps": 221,
+    "simulation_s": 3.6833335254341364,
+    "build_ms": 29.627477,
+    "last_step_ms": 1.183337,
+    "failures": [],
+    "wall_seconds": 4.214167363999991,
+    "passed": true
+  },
+  {
+    "case": "two-goals128",
+    "order": "reverse",
+    "transform": "identity",
+    "title": "Deux destinations \u00b7 128",
+    "agents": 128,
+    "scene_sha256": "81050bc04291d43b45cb6d24b4ad5ca4007012737af4b1faa264742f27e58c4f",
+    "navigation_passed": true,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.0001374577568252766,
+    "closest_pair": {
+      "agents": [
+        64,
+        65
+      ],
+      "step": 150,
+      "fraction": 0.4306307587085597
+    },
+    "returncode": 3,
+    "navigation": "succeeded",
+    "physics": "not_simulated",
+    "arrived": 128,
+    "steps": 184,
+    "simulation_s": 3.066666826605797,
+    "build_ms": 33.766324,
+    "last_step_ms": 2.432522,
+    "failures": [],
+    "wall_seconds": 5.100241835000006,
+    "passed": true
+  },
+  {
+    "case": "flight64",
+    "order": "reverse",
+    "transform": "identity",
+    "title": "Vol, altitudes vari\u00e9es \u00b7 64",
+    "agents": 64,
+    "scene_sha256": "eddc7cebc779d7d7d94475a15bb9eec9f92178ab47f1981c02a93073ee011e04",
+    "navigation_passed": true,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 5.9682268347294176e-05,
+    "closest_pair": {
+      "agents": [
+        45,
+        46
+      ],
+      "step": 270,
+      "fraction": 0.24643322169530907
+    },
+    "returncode": 3,
+    "navigation": "succeeded",
+    "physics": "not_simulated",
+    "arrived": 64,
+    "steps": 310,
+    "simulation_s": 5.166666936129332,
+    "build_ms": 93.564125,
+    "last_step_ms": 0.702642,
+    "failures": [],
+    "wall_seconds": 5.296952595999997,
+    "passed": true
+  },
+  {
+    "case": "ring64",
+    "order": "shuffle-19",
+    "transform": "identity",
+    "title": "Cercle \u00b7 64 agents",
+    "agents": 64,
+    "scene_sha256": "ad21af13f834873e003a19e574d5f70e1bb4210027ef29fd524aed70eed451bc",
+    "navigation_passed": true,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.0003558625061004239,
+    "closest_pair": {
+      "agents": [
+        1,
+        8
+      ],
+      "step": 216,
+      "fraction": 0.1366936020664219
+    },
+    "returncode": 3,
+    "navigation": "succeeded",
+    "physics": "not_simulated",
+    "arrived": 64,
+    "steps": 252,
+    "simulation_s": 4.2000002190470695,
+    "build_ms": 24.487369,
+    "last_step_ms": 1.333507,
+    "failures": [],
+    "wall_seconds": 3.116452147000004,
+    "passed": true
+  },
+  {
+    "case": "ellipse128",
+    "order": "shuffle-19",
+    "transform": "identity",
+    "title": "Ellipse \u00b7 128 agents",
+    "agents": 128,
+    "scene_sha256": "eeb161bf806f50852787322452cf5c51f5796dfa0108595d3fc45157547cfbdf",
+    "navigation_passed": true,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 1.878433859159312e-05,
+    "closest_pair": {
+      "agents": [
+        10,
+        59
+      ],
+      "step": 329,
+      "fraction": 1.0
+    },
+    "returncode": 3,
+    "navigation": "succeeded",
+    "physics": "not_simulated",
+    "arrived": 128,
+    "steps": 417,
+    "simulation_s": 6.950000362470746,
+    "build_ms": 47.924839,
+    "last_step_ms": 2.521397,
+    "failures": [],
+    "wall_seconds": 12.244733276000005,
+    "passed": true
+  },
+  {
+    "case": "mixed128",
+    "order": "shuffle-19",
+    "transform": "identity",
+    "title": "Corps et vitesses mixtes \u00b7 128",
+    "agents": 128,
+    "scene_sha256": "66273479ddca3376d6911118af4f21d6bd63fc1db8b3b9210480a08e33c654cf",
+    "navigation_passed": true,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 1.0211924938885453e-05,
+    "closest_pair": {
+      "agents": [
+        13,
+        39
+      ],
+      "step": 408,
+      "fraction": 1.0
+    },
+    "returncode": 3,
+    "navigation": "succeeded",
+    "physics": "not_simulated",
+    "arrived": 128,
+    "steps": 436,
+    "simulation_s": 7.266667045652866,
+    "build_ms": 41.310937,
+    "last_step_ms": 2.19306,
+    "failures": [],
+    "wall_seconds": 10.436886826000006,
+    "passed": true
+  },
+  {
+    "case": "translated96",
+    "order": "shuffle-19",
+    "transform": "identity",
+    "title": "Destination d\u00e9centr\u00e9e \u00b7 96",
+    "agents": 96,
+    "scene_sha256": "2619961112d2cbcc440f837d5593d2ebed24e89c5a33b80f85b557271c90efc4",
+    "navigation_passed": true,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 3.126347699455856e-05,
+    "closest_pair": {
+      "agents": [
+        6,
+        86
+      ],
+      "step": 177,
+      "fraction": 0.6985496088360043
+    },
+    "returncode": 3,
+    "navigation": "succeeded",
+    "physics": "not_simulated",
+    "arrived": 96,
+    "steps": 219,
+    "simulation_s": 3.6500001903623343,
+    "build_ms": 27.092136,
+    "last_step_ms": 1.317009,
+    "failures": [],
+    "wall_seconds": 3.954347599000002,
+    "passed": true
+  },
+  {
+    "case": "two-goals128",
+    "order": "shuffle-19",
+    "transform": "identity",
+    "title": "Deux destinations \u00b7 128",
+    "agents": 128,
+    "scene_sha256": "ce7c555c66f4bd99559a647adbed7a9c48e851db6ffb3afe1df6efccc8e94f00",
+    "navigation_passed": true,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.00023419536652169448,
+    "closest_pair": {
+      "agents": [
+        68,
+        114
+      ],
+      "step": 151,
+      "fraction": 0.7974777050640072
+    },
+    "returncode": 3,
+    "navigation": "succeeded",
+    "physics": "not_simulated",
+    "arrived": 128,
+    "steps": 187,
+    "simulation_s": 3.1166668292135,
+    "build_ms": 29.283809,
+    "last_step_ms": 2.214928,
+    "failures": [],
+    "wall_seconds": 4.637510012000007,
+    "passed": true
+  },
+  {
+    "case": "flight64",
+    "order": "shuffle-19",
+    "transform": "identity",
+    "title": "Vol, altitudes vari\u00e9es \u00b7 64",
+    "agents": 64,
+    "scene_sha256": "9f92f1feaddb97903c9a2bfba8891eaf69981bd1710d65258d4fc76859c7f279",
+    "navigation_passed": true,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.00010823533394632712,
+    "closest_pair": {
+      "agents": [
+        32,
+        56
+      ],
+      "step": 265,
+      "fraction": 0.2906687922447774
+    },
+    "returncode": 3,
+    "navigation": "succeeded",
+    "physics": "not_simulated",
+    "arrived": 64,
+    "steps": 307,
+    "simulation_s": 5.116666933521628,
+    "build_ms": 75.45971,
+    "last_step_ms": 0.721487,
+    "failures": [],
+    "wall_seconds": 4.662597833999996,
+    "passed": true
+  }
+]

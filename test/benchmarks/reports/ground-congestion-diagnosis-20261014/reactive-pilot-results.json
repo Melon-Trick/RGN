@@ -1,0 +1,236 @@
+[
+  {
+    "case": "doorway64",
+    "order": "forward",
+    "transform": "identity",
+    "title": "Passage de 6 m \u00b7 64",
+    "agents": 64,
+    "scene_sha256": "9bb5280152d17a6528e34b21525a6698e550fc96ddb3bc007b65a1fe09eec0ec",
+    "navigation_passed": false,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 3.548284913734712e-05,
+    "closest_pair": {
+      "agents": [
+        12,
+        13
+      ],
+      "step": 505,
+      "fraction": 0.6867694234141659
+    },
+    "returncode": 1,
+    "navigation": "failed",
+    "physics": "not_simulated",
+    "arrived": 19,
+    "steps": 709,
+    "simulation_s": 11.816667282953858,
+    "build_ms": 34.774692,
+    "last_step_ms": 9.420182,
+    "failures": [
+      {
+        "name": "Agent 45",
+        "failure": {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            11.329228401184082,
+            -0.4592146873474121,
+            0.20000004768371582
+          ],
+          "seconds": 11.816667282953858,
+          "step": 709
+        }
+      }
+    ],
+    "wall_seconds": 9.580208264,
+    "passed": false
+  },
+  {
+    "case": "island64",
+    "order": "forward",
+    "transform": "identity",
+    "title": "Contournement du vide \u00b7 64",
+    "agents": 64,
+    "scene_sha256": "a2f625c87f57329cf74c33396335757df8bb3094196db0948c78bfc6aa4520c2",
+    "navigation_passed": false,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 4.920268677111039e-05,
+    "closest_pair": {
+      "agents": [
+        52,
+        59
+      ],
+      "step": 282,
+      "fraction": 1.0
+    },
+    "returncode": 1,
+    "navigation": "failed",
+    "physics": "not_simulated",
+    "arrived": 0,
+    "steps": 305,
+    "simulation_s": 5.083333598449826,
+    "build_ms": 108.57282,
+    "last_step_ms": 12.702495,
+    "failures": [
+      {
+        "name": "Agent 52",
+        "failure": {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            -5.881968975067139,
+            2.5613632202148438,
+            0.20000004768371582
+          ],
+          "seconds": 5.083333598449826,
+          "step": 305
+        }
+      }
+    ],
+    "wall_seconds": 3.861337334999998,
+    "passed": false
+  },
+  {
+    "case": "counterflow64",
+    "order": "forward",
+    "transform": "identity",
+    "title": "Flux oppos\u00e9s \u00b7 64",
+    "agents": 64,
+    "scene_sha256": "5723ab268edf9092af5b71e7d20817d7dabe945cc381a10ae15274ccc80ec290",
+    "navigation_passed": false,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 8.634890504177761e-06,
+    "closest_pair": {
+      "agents": [
+        53,
+        54
+      ],
+      "step": 414,
+      "fraction": 1.0
+    },
+    "returncode": 1,
+    "navigation": "failed",
+    "physics": "not_simulated",
+    "arrived": 0,
+    "steps": 447,
+    "simulation_s": 7.450000388547778,
+    "build_ms": 32.218347,
+    "last_step_ms": 15.057438,
+    "failures": [
+      {
+        "name": "Agent 58",
+        "failure": {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            0.28631991147994995,
+            0.4736367166042328,
+            0.20000004768371582
+          ],
+          "seconds": 7.450000388547778,
+          "step": 447
+        }
+      }
+    ],
+    "wall_seconds": 5.853561547000002,
+    "passed": false
+  },
+  {
+    "case": "ring64",
+    "order": "forward",
+    "transform": "identity",
+    "title": "Cercle \u00b7 64 agents",
+    "agents": 64,
+    "scene_sha256": "b1a985e9719831c799165250241fadc1456a2bed55e7969b70eb0541ec7c3bb4",
+    "navigation_passed": false,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.032889835127370204,
+    "closest_pair": {
+      "agents": [
+        32,
+        33
+      ],
+      "step": 1029,
+      "fraction": 1.0
+    },
+    "returncode": 1,
+    "navigation": "failed",
+    "physics": "not_simulated",
+    "arrived": 0,
+    "steps": 1030,
+    "simulation_s": 17.1666675619781,
+    "build_ms": 22.090007,
+    "last_step_ms": 2.52986,
+    "failures": [
+      {
+        "name": "Agent 1",
+        "failure": {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            6.4459028244018555,
+            0.00029235371039249003,
+            0.20000004768371582
+          ],
+          "seconds": 17.1666675619781,
+          "step": 1030
+        }
+      },
+      {
+        "name": "Agent 17",
+        "failure": {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            0.00029235371039249003,
+            6.4459028244018555,
+            0.20000004768371582
+          ],
+          "seconds": 17.1666675619781,
+          "step": 1030
+        }
+      }
+    ],
+    "wall_seconds": 6.2053576510000035,
+    "passed": false
+  },
+  {
+    "case": "two-goals128",
+    "order": "forward",
+    "transform": "identity",
+    "title": "Deux destinations \u00b7 128",
+    "agents": 128,
+    "scene_sha256": "5219942126ba63d117e0b29a03409fa6fe545420aa35f2eb2e5b21b4235e4bb1",
+    "navigation_passed": true,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.00017864663104083522,
+    "closest_pair": {
+      "agents": [
+        57,
+        58
+      ],
+      "step": 757,
+      "fraction": 0.33771205723819847
+    },
+    "returncode": 3,
+    "navigation": "succeeded",
+    "physics": "not_simulated",
+    "arrived": 128,
+    "steps": 809,
+    "simulation_s": 13.483334036543965,
+    "build_ms": 33.897025,
+    "last_step_ms": 2.334636,
+    "failures": [],
+    "wall_seconds": 14.371957765999994,
+    "passed": true
+  }
+]

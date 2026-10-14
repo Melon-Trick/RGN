@@ -1,0 +1,1017 @@
+# To display the perf.data header info, please use --header/--header-only options.
+#
+#
+# Total Lost Samples: 0
+#
+# Samples: 1K of event 'cpu-clock:u'
+# Event count (approx.): 5793969125
+#
+# Overhead  Command          Shared Object        Symbol
+# ........  ...............  ...................  ............................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................
+#
+    15.61%  candidate-repor  candidate-report     [.] rgn::motion_detail::(anonymous namespace)::valid(std::span<rgn::motion_detail::VelocityBall const, 18446744073709551615ul>, std::span<rgn::motion_detail::VelocityHalfSpace const, 18446744073709551615ul>)
+            |
+            ---rgn::motion_detail::(anonymous namespace)::valid(std::span<rgn::motion_detail::VelocityBall const, 18446744073709551615ul>, std::span<rgn::motion_detail::VelocityHalfSpace const, 18446744073709551615ul>)
+               |
+                --15.18%--rgn::motion_detail::permitsVelocity(rgn::Vec3, std::span<rgn::motion_detail::VelocityBall const, 18446744073709551615ul>, std::span<rgn::motion_detail::VelocityHalfSpace const, 18446744073709551615ul>)
+                          |
+                          |--6.50%--rgn::motion_detail::projection_detail::alternatingPairs(rgn::Vec3, std::span<rgn::motion_detail::VelocityBall const, 18446744073709551615ul>, std::span<rgn::motion_detail::VelocityHalfSpace const, 18446744073709551615ul>, rgn::motion_detail::VelocityProjectionSettings const&)
+                          |          rgn::motion_detail::projectVelocity(rgn::Vec3, std::span<rgn::motion_detail::VelocityBall const, 18446744073709551615ul>, std::span<rgn::motion_detail::VelocityHalfSpace const, 18446744073709551615ul>, rgn::motion_detail::VelocityProjectionSettings const&)
+                          |          rgn::avoidance_detail::reachableVelocity(std::span<rgn::avoidance_detail::Plane const, 18446744073709551615ul>, std::span<rgn::avoidance_detail::Plane const, 18446744073709551615ul>, rgn::avoidance_detail::Vector3 const&, rgn::avoidance_detail::Vector3 const&, rgn::avoidance_detail::Vector3 const&, rgn::avoidance_detail::Vector3 const&, float, rgn::avoidance_detail::ReciprocalMotion const&, float, rgn::avoidance_detail::Vector3&, unsigned long&)
+                          |          rgn::avoidance_detail::Agent::computeNewVelocity()
+                          |          rgn::avoidance_detail::ReciprocalSimulator::prepareStep()
+                          |          rgn::LocalAvoidanceSystem::LocalIntentRuntime::prepareReactive()
+                          |          rgn::avoidance_detail::IntentStep::run(rgn::avoidance_detail::IntentCapture*, bool)
+                          |          rgn::avoidance_detail::MotionIntentAdmission::begin(rgn::avoidance_detail::IntentRuntime&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&, bool)
+                          |          rgn::LocalAvoidanceSystem::beginIntentStep(std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&, rgn::AvoidanceIntentExecutionThread)
+                          |          rgn_editor::Runner::stepAvoidance(rgn_editor::Document const&)
+                          |          rgn_editor::Runner::step(rgn_editor::Document const&)
+                          |          main
+                          |          __libc_start_call_main
+                          |          __libc_start_main@@GLIBC_2.34
+                          |          _start
+                          |
+                          |--4.34%--rgn::avoidance_detail::reachableVelocity(std::span<rgn::avoidance_detail::Plane const, 18446744073709551615ul>, std::span<rgn::avoidance_detail::Plane const, 18446744073709551615ul>, rgn::avoidance_detail::Vector3 const&, rgn::avoidance_detail::Vector3 const&, rgn::avoidance_detail::Vector3 const&, rgn::avoidance_detail::Vector3 const&, float, rgn::avoidance_detail::ReciprocalMotion const&, float, rgn::avoidance_detail::Vector3&, unsigned long&)
+                          |          rgn::avoidance_detail::Agent::computeNewVelocity()
+                          |          rgn::avoidance_detail::ReciprocalSimulator::prepareStep()
+                          |          rgn::LocalAvoidanceSystem::LocalIntentRuntime::prepareReactive()
+                          |          rgn::avoidance_detail::IntentStep::run(rgn::avoidance_detail::IntentCapture*, bool)
+                          |          rgn::avoidance_detail::MotionIntentAdmission::begin(rgn::avoidance_detail::IntentRuntime&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&, bool)
+                          |          rgn::LocalAvoidanceSystem::beginIntentStep(std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&, rgn::AvoidanceIntentExecutionThread)
+                          |          rgn_editor::Runner::stepAvoidance(rgn_editor::Document const&)
+                          |          rgn_editor::Runner::step(rgn_editor::Document const&)
+                          |          main
+                          |          __libc_start_call_main
+                          |          __libc_start_main@@GLIBC_2.34
+                          |          _start
+                          |
+                           --3.90%--bool rgn::motion_detail::visitFloatLattice<rgn::avoidance_detail::reachableVelocity(std::span<rgn::avoidance_detail::Plane const, 18446744073709551615ul>, std::span<rgn::avoidance_detail::Plane const, 18446744073709551615ul>, rgn::avoidance_detail::Vector3 const&, rgn::avoidance_detail::Vector3 const&, rgn::avoidance_detail::Vector3 const&, rgn::avoidance_detail::Vector3 const&, float, rgn::avoidance_detail::ReciprocalMotion const&, float, rgn::avoidance_detail::Vector3&, unsigned long&)::{lambda(rgn::Vec3)#3} const&>(rgn::Vec3, int, rgn::avoidance_detail::reachableVelocity(std::span<rgn::avoidance_detail::Plane const, 18446744073709551615ul>, std::span<rgn::avoidance_detail::Plane const, 18446744073709551615ul>, rgn::avoidance_detail::Vector3 const&, rgn::avoidance_detail::Vector3 const&, rgn::avoidance_detail::Vector3 const&, rgn::avoidance_detail::Vector3 const&, float, rgn::avoidance_detail::ReciprocalMotion const&, float, rgn::avoidance_detail::Vector3&, unsigned long&)::{lambda(rgn::Vec3)#3} const&) [c
+                                     rgn::avoidance_detail::reachableVelocity(std::span<rgn::avoidance_detail::Plane const, 18446744073709551615ul>, std::span<rgn::avoidance_detail::Plane const, 18446744073709551615ul>, rgn::avoidance_detail::Vector3 const&, rgn::avoidance_detail::Vector3 const&, rgn::avoidance_detail::Vector3 const&, rgn::avoidance_detail::Vector3 const&, float, rgn::avoidance_detail::ReciprocalMotion const&, float, rgn::avoidance_detail::Vector3&, unsigned long&)
+                                     rgn::avoidance_detail::Agent::computeNewVelocity()
+                                     rgn::avoidance_detail::ReciprocalSimulator::prepareStep()
+                                     rgn::LocalAvoidanceSystem::LocalIntentRuntime::prepareReactive()
+                                     rgn::avoidance_detail::IntentStep::run(rgn::avoidance_detail::IntentCapture*, bool)
+                                     rgn::avoidance_detail::MotionIntentAdmission::begin(rgn::avoidance_detail::IntentRuntime&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&, bool)
+                                     rgn::LocalAvoidanceSystem::beginIntentStep(std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&, rgn::AvoidanceIntentExecutionThread)
+                                     rgn_editor::Runner::stepAvoidance(rgn_editor::Document const&)
+                                     rgn_editor::Runner::step(rgn_editor::Document const&)
+                                     main
+                                     __libc_start_call_main
+                                     __libc_start_main@@GLIBC_2.34
+                                     _start
+
+    11.36%  candidate-repor  candidate-report     [.] rgn::motion_detail::projection_detail::alternatingPairs(rgn::Vec3, std::span<rgn::motion_detail::VelocityBall const, 18446744073709551615ul>, std::span<rgn::motion_detail::VelocityHalfSpace const, 18446744073709551615ul>, rgn::motion_detail::VelocityProjectionSettings const&)
+            |
+            ---rgn::motion_detail::projection_detail::alternatingPairs(rgn::Vec3, std::span<rgn::motion_detail::VelocityBall const, 18446744073709551615ul>, std::span<rgn::motion_detail::VelocityHalfSpace const, 18446744073709551615ul>, rgn::motion_detail::VelocityProjectionSettings const&)
+               rgn::motion_detail::projectVelocity(rgn::Vec3, std::span<rgn::motion_detail::VelocityBall const, 18446744073709551615ul>, std::span<rgn::motion_detail::VelocityHalfSpace const, 18446744073709551615ul>, rgn::motion_detail::VelocityProjectionSettings const&)
+               rgn::avoidance_detail::reachableVelocity(std::span<rgn::avoidance_detail::Plane const, 18446744073709551615ul>, std::span<rgn::avoidance_detail::Plane const, 18446744073709551615ul>, rgn::avoidance_detail::Vector3 const&, rgn::avoidance_detail::Vector3 const&, rgn::avoidance_detail::Vector3 const&, rgn::avoidance_detail::Vector3 const&, float, rgn::avoidance_detail::ReciprocalMotion const&, float, rgn::avoidance_detail::Vector3&, unsigned long&)
+               rgn::avoidance_detail::Agent::computeNewVelocity()
+               rgn::avoidance_detail::ReciprocalSimulator::prepareStep()
+               rgn::LocalAvoidanceSystem::LocalIntentRuntime::prepareReactive()
+               rgn::avoidance_detail::IntentStep::run(rgn::avoidance_detail::IntentCapture*, bool)
+               rgn::avoidance_detail::MotionIntentAdmission::begin(rgn::avoidance_detail::IntentRuntime&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&, bool)
+               rgn::LocalAvoidanceSystem::beginIntentStep(std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&, rgn::AvoidanceIntentExecutionThread)
+               rgn_editor::Runner::stepAvoidance(rgn_editor::Document const&)
+               rgn_editor::Runner::step(rgn_editor::Document const&)
+               main
+               __libc_start_call_main
+               __libc_start_main@@GLIBC_2.34
+               _start
+
+     7.20%  candidate-repor  candidate-report     [.] rgn::Vec3::finite() const
+            |
+            ---rgn::Vec3::finite() const
+               |
+               |--2.95%--rgn::motion_detail::(anonymous namespace)::valid(std::span<rgn::motion_detail::VelocityBall const, 18446744073709551615ul>, std::span<rgn::motion_detail::VelocityHalfSpace const, 18446744073709551615ul>)
+               |          |
+               |           --2.69%--rgn::motion_detail::permitsVelocity(rgn::Vec3, std::span<rgn::motion_detail::VelocityBall const, 18446744073709551615ul>, std::span<rgn::motion_detail::VelocityHalfSpace const, 18446744073709551615ul>)
+               |                     |
+               |                     |--1.47%--rgn::motion_detail::projection_detail::alternatingPairs(rgn::Vec3, std::span<rgn::motion_detail::VelocityBall const, 18446744073709551615ul>, std::span<rgn::motion_detail::VelocityHalfSpace const, 18446744073709551615ul>, rgn::motion_detail::VelocityProjectionSettings const&)
+               |                     |          rgn::motion_detail::projectVelocity(rgn::Vec3, std::span<rgn::motion_detail::VelocityBall const, 18446744073709551615ul>, std::span<rgn::motion_detail::VelocityHalfSpace const, 18446744073709551615ul>, rgn::motion_detail::VelocityProjectionSettings const&)
+               |                     |          rgn::avoidance_detail::reachableVelocity(std::span<rgn::avoidance_detail::Plane const, 18446744073709551615ul>, std::span<rgn::avoidance_detail::Plane const, 18446744073709551615ul>, rgn::avoidance_detail::Vector3 const&, rgn::avoidance_detail::Vector3 const&, rgn::avoidance_detail::Vector3 const&, rgn::avoidance_detail::Vector3 const&, float, rgn::avoidance_detail::ReciprocalMotion const&, float, rgn::avoidance_detail::Vector3&, unsigned long&)
+               |                     |          rgn::avoidance_detail::Agent::computeNewVelocity()
+               |                     |          rgn::avoidance_detail::ReciprocalSimulator::prepareStep()
+               |                     |          rgn::LocalAvoidanceSystem::LocalIntentRuntime::prepareReactive()
+               |                     |          rgn::avoidance_detail::IntentStep::run(rgn::avoidance_detail::IntentCapture*, bool)
+               |                     |          rgn::avoidance_detail::MotionIntentAdmission::begin(rgn::avoidance_detail::IntentRuntime&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&, bool)
+               |                     |          rgn::LocalAvoidanceSystem::beginIntentStep(std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&, rgn::AvoidanceIntentExecutionThread)
+               |                     |          rgn_editor::Runner::stepAvoidance(rgn_editor::Document const&)
+               |                     |          rgn_editor::Runner::step(rgn_editor::Document const&)
+               |                     |          main
+               |                     |          __libc_start_call_main
+               |                     |          __libc_start_main@@GLIBC_2.34
+               |                     |          _start
+               |                     |
+               |                      --0.78%--rgn::avoidance_detail::reachableVelocity(std::span<rgn::avoidance_detail::Plane const, 18446744073709551615ul>, std::span<rgn::avoidance_detail::Plane const, 18446744073709551615ul>, rgn::avoidance_detail::Vector3 const&, rgn::avoidance_detail::Vector3 const&, rgn::avoidance_detail::Vector3 const&, rgn::avoidance_detail::Vector3 const&, float, rgn::avoidance_detail::ReciprocalMotion const&, float, rgn::avoidance_detail::Vector3&, unsigned long&)
+               |                                rgn::avoidance_detail::Agent::computeNewVelocity()
+               |                                rgn::avoidance_detail::ReciprocalSimulator::prepareStep()
+               |                                rgn::LocalAvoidanceSystem::LocalIntentRuntime::prepareReactive()
+               |                                rgn::avoidance_detail::IntentStep::run(rgn::avoidance_detail::IntentCapture*, bool)
+               |                                rgn::avoidance_detail::MotionIntentAdmission::begin(rgn::avoidance_detail::IntentRuntime&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&, bool)
+               |                                rgn::LocalAvoidanceSystem::beginIntentStep(std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&, rgn::AvoidanceIntentExecutionThread)
+               |                                rgn_editor::Runner::stepAvoidance(rgn_editor::Document const&)
+               |                                rgn_editor::Runner::step(rgn_editor::Document const&)
+               |                                main
+               |                                __libc_start_call_main
+               |                                __libc_start_main@@GLIBC_2.34
+               |                                _start
+               |
+               |--1.13%--rgn::NavigationPathFollower::preparePath(rgn::Path const&)
+               |          rgn::NavigationPathFollower::setSharedPath(std::shared_ptr<rgn::Path const>)
+               |          rgn::MovementController::setMotionPlan(rgn::MotionPlan, bool)
+               |          rgn::snapshotMotionController(rgn::MovementController const&)
+               |          rgn::avoidance_detail::captureIntentController(rgn::avoidance_detail::IntentForecast&, rgn::avoidance_detail::MotionIntentCache&, rgn::MovementController const&)
+               |          |
+               |           --0.52%--rgn::avoidance_detail::captureIntentPreparation(rgn::avoidance_detail::IntentRuntime&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&, bool, rgn::avoidance_detail::IntentCaptureStart)
+               |                     rgn::avoidance_detail::IntentStep::captureRecovery(rgn::avoidance_detail::IntentCapture&, bool)
+               |                     rgn::avoidance_detail::IntentStep::run(rgn::avoidance_detail::IntentCapture*, bool)
+               |                     rgn::avoidance_detail::MotionIntentAdmission::begin(rgn::avoidance_detail::IntentRuntime&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&, bool)
+               |                     rgn::LocalAvoidanceSystem::beginIntentStep(std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&, rgn::AvoidanceIntentExecutionThread)
+               |                     rgn_editor::Runner::stepAvoidance(rgn_editor::Document const&)
+               |                     rgn_editor::Runner::step(rgn_editor::Document const&)
+               |                     main
+               |                     __libc_start_call_main
+               |                     __libc_start_main@@GLIBC_2.34
+               |                     _start
+               |
+                --0.69%--rgn::MovementState::valid() const
+
+     4.25%  candidate-repor  candidate-report     [.] rgn::GroundTrajectoryConstraint::Implementation::covers(rgn::Vec3, rgn::Vec3, double) const
+            |
+            ---rgn::GroundTrajectoryConstraint::Implementation::covers(rgn::Vec3, rgn::Vec3, double) const
+               rgn::GroundTrajectoryConstraint::permitsSegment(rgn::Vec3, rgn::Vec3, float) const
+               rgn_editor::(anonymous namespace)::BodySupport::permitsSegment(rgn::Vec3, rgn::Vec3, float) const
+               |
+               |--1.82%--rgn::avoidance_detail::forecastIntentActor(rgn::avoidance_detail::IntentForecast&, rgn::MovementController const*, rgn::avoidance_detail::MotionIntentCache&, rgn::AvoidanceIntentSettings const&, rgn::AvoidanceIntentResult&, bool, std::optional<rgn::Vec3>)::{lambda(rgn::MovementState const&, double)#1}::operator()(rgn::MovementState const&, double) const [clone .isra.0]
+               |          rgn::avoidance_detail::forecastIntentActor(rgn::avoidance_detail::IntentForecast&, rgn::MovementController const*, rgn::avoidance_detail::MotionIntentCache&, rgn::AvoidanceIntentSettings const&, rgn::AvoidanceIntentResult&, bool, std::optional<rgn::Vec3>)
+               |          |
+               |          |--1.21%--rgn::avoidance_detail::(anonymous namespace)::improveStops(rgn::avoidance_detail::MotionIntentCache&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&, rgn::AvoidanceIntentResult&)
+               |          |          rgn::avoidance_detail::forecastStoppingIntents(rgn::avoidance_detail::MotionIntentCache&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&)
+               |          |          rgn::avoidance_detail::forecastIntents(rgn::avoidance_detail::MotionIntentCache&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&)
+               |          |          rgn::avoidance_detail::executeIntentPreparation(rgn::avoidance_detail::IntentPreparation&)
+               |          |          rgn::PreparedAvoidanceIntents::execute()
+               |          |          std::_Function_handler<std::unique_ptr<std::__future_base::_Result_base, std::__future_base::_Result_base::_Deleter> (), std::__future_base::_Task_setter<std::unique_ptr<std::__future_base::_Result<void>, std::__future_base::_Result_base::_Deleter>, std::thread::_Invoker<std::tuple<rgn_editor::RunnerIntentStep::start(bool)::{lambda()#1}> >, void> >::_M_invoke(std::_Any_data const&)
+               |          |          std::__future_base::_State_baseV2::_M_do_set(std::function<std::unique_ptr<std::__future_base::_Result_base, std::__future_base::_Result_base::_Deleter> ()>*, bool*)
+               |          |          __pthread_once_slow
+               |          |          std::__future_base::_Deferred_state<std::thread::_Invoker<std::tuple<rgn_editor::RunnerIntentStep::start(bool)::{lambda()#1}> >, void>::_M_complete_async()
+               |          |          rgn_editor::RunnerIntentStep::start(bool)
+               |          |          rgn_editor::Runner::stepAvoidance(rgn_editor::Document const&)
+               |          |          rgn_editor::Runner::step(rgn_editor::Document const&)
+               |          |          main
+               |          |          __libc_start_call_main
+               |          |          __libc_start_main@@GLIBC_2.34
+               |          |          _start
+               |          |
+               |           --0.61%--rgn::avoidance_detail::forecastStoppingIntents(rgn::avoidance_detail::MotionIntentCache&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&)
+               |                     rgn::avoidance_detail::forecastIntents(rgn::avoidance_detail::MotionIntentCache&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&)
+               |                     rgn::avoidance_detail::executeIntentPreparation(rgn::avoidance_detail::IntentPreparation&)
+               |                     rgn::PreparedAvoidanceIntents::execute()
+               |                     std::_Function_handler<std::unique_ptr<std::__future_base::_Result_base, std::__future_base::_Result_base::_Deleter> (), std::__future_base::_Task_setter<std::unique_ptr<std::__future_base::_Result<void>, std::__future_base::_Result_base::_Deleter>, std::thread::_Invoker<std::tuple<rgn_editor::RunnerIntentStep::start(bool)::{lambda()#1}> >, void> >::_M_invoke(std::_Any_data const&)
+               |                     std::__future_base::_State_baseV2::_M_do_set(std::function<std::unique_ptr<std::__future_base::_Result_base, std::__future_base::_Result_base::_Deleter> ()>*, bool*)
+               |                     __pthread_once_slow
+               |                     std::__future_base::_Deferred_state<std::thread::_Invoker<std::tuple<rgn_editor::RunnerIntentStep::start(bool)::{lambda()#1}> >, void>::_M_complete_async()
+               |                     rgn_editor::RunnerIntentStep::start(bool)
+               |                     rgn_editor::Runner::stepAvoidance(rgn_editor::Document const&)
+               |                     rgn_editor::Runner::step(rgn_editor::Document const&)
+               |                     main
+               |                     __libc_start_call_main
+               |                     __libc_start_main@@GLIBC_2.34
+               |                     _start
+               |
+                --1.56%--rgn::(anonymous namespace)::certifyRoundedStep(rgn::MotionPlan const&, rgn::NavigationAgentProfile const&, rgn::MovementState const&, rgn::Vec3, float, bool, rgn::MovementCommand&) [clone .isra.0]
+                          rgn::MovementController::updateStep(rgn::MovementState const&, float, bool, bool)
+                          |
+                           --1.47%--rgn::MovementController::update(rgn::MovementState const&, float)
+                                     |
+                                      --1.30%--rgn::avoidance_detail::forecastIntentActor(rgn::avoidance_detail::IntentForecast&, rgn::MovementController const*, rgn::avoidance_detail::MotionIntentCache&, rgn::AvoidanceIntentSettings const&, rgn::AvoidanceIntentResult&, bool, std::optional<rgn::Vec3>)
+                                                |
+                                                |--0.78%--rgn::avoidance_detail::forecastStoppingIntents(rgn::avoidance_detail::MotionIntentCache&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&)
+                                                |          rgn::avoidance_detail::forecastIntents(rgn::avoidance_detail::MotionIntentCache&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&)
+                                                |          rgn::avoidance_detail::executeIntentPreparation(rgn::avoidance_detail::IntentPreparation&)
+                                                |          rgn::PreparedAvoidanceIntents::execute()
+                                                |          std::_Function_handler<std::unique_ptr<std::__future_base::_Result_base, std::__future_base::_Result_base::_Deleter> (), std::__future_base::_Task_setter<std::unique_ptr<std::__future_base::_Result<void>, std::__future_base::_Result_base::_Deleter>, std::thread::_Invoker<std::tuple<rgn_editor::RunnerIntentStep::start(bool)::{lambda()#1}> >, void> >::_M_invoke(std::_Any_data const&)
+                                                |          std::__future_base::_State_baseV2::_M_do_set(std::function<std::unique_ptr<std::__future_base::_Result_base, std::__future_base::_Result_base::_Deleter> ()>*, bool*)
+                                                |          __pthread_once_slow
+                                                |          std::__future_base::_Deferred_state<std::thread::_Invoker<std::tuple<rgn_editor::RunnerIntentStep::start(bool)::{lambda()#1}> >, void>::_M_complete_async()
+                                                |          rgn_editor::RunnerIntentStep::start(bool)
+                                                |          rgn_editor::Runner::stepAvoidance(rgn_editor::Document const&)
+                                                |          rgn_editor::Runner::step(rgn_editor::Document const&)
+                                                |          main
+                                                |          __libc_start_call_main
+                                                |          __libc_start_main@@GLIBC_2.34
+                                                |          _start
+                                                |
+                                                 --0.52%--rgn::avoidance_detail::(anonymous namespace)::improveStops(rgn::avoidance_detail::MotionIntentCache&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&, rgn::AvoidanceIntentResult&)
+                                                           rgn::avoidance_detail::forecastStoppingIntents(rgn::avoidance_detail::MotionIntentCache&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&)
+                                                           rgn::avoidance_detail::forecastIntents(rgn::avoidance_detail::MotionIntentCache&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&)
+                                                           rgn::avoidance_detail::executeIntentPreparation(rgn::avoidance_detail::IntentPreparation&)
+                                                           rgn::PreparedAvoidanceIntents::execute()
+                                                           std::_Function_handler<std::unique_ptr<std::__future_base::_Result_base, std::__future_base::_Result_base::_Deleter> (), std::__future_base::_Task_setter<std::unique_ptr<std::__future_base::_Result<void>, std::__future_base::_Result_base::_Deleter>, std::thread::_Invoker<std::tuple<rgn_editor::RunnerIntentStep::start(bool)::{lambda()#1}> >, void> >::_M_invoke(std::_Any_data const&)
+                                                           std::__future_base::_State_baseV2::_M_do_set(std::function<std::unique_ptr<std::__future_base::_Result_base, std::__future_base::_Result_base::_Deleter> ()>*, bool*)
+                                                           __pthread_once_slow
+                                                           std::__future_base::_Deferred_state<std::thread::_Invoker<std::tuple<rgn_editor::RunnerIntentStep::start(bool)::{lambda()#1}> >, void>::_M_complete_async()
+                                                           rgn_editor::RunnerIntentStep::start(bool)
+                                                           rgn_editor::Runner::stepAvoidance(rgn_editor::Document const&)
+                                                           rgn_editor::Runner::step(rgn_editor::Document const&)
+                                                           main
+                                                           __libc_start_call_main
+                                                           __libc_start_main@@GLIBC_2.34
+                                                           _start
+
+     3.47%  candidate-repor  candidate-report     [.] rgn::Vec3::normalized(float) const
+            |
+            ---rgn::Vec3::normalized(float) const
+               |
+               |--0.95%--rgn::NavigationTrajectory::sampleSpanAtDistance(unsigned long, float, float) const
+               |          rgn::NavigationTrajectory::sample(float) const
+               |          rgn::MovementController::followIntent(rgn::MovementState const&, float, bool)
+               |          |
+               |           --0.69%--rgn::MovementController::updateStep(rgn::MovementState const&, float, bool, bool)
+               |                     |
+               |                      --0.52%--rgn::avoidance_detail::stoppingDetourCommand(rgn::avoidance_detail::IntentForecast&, rgn::avoidance_detail::IntentForecast const&, rgn::MovementController const&, rgn::avoidance_detail::MotionIntentCache&, unsigned long, rgn::AvoidanceIntentSettings const&, rgn::AvoidanceIntentResult&)
+               |                                rgn::avoidance_detail::(anonymous namespace)::improveStops(rgn::avoidance_detail::MotionIntentCache&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&, rgn::AvoidanceIntentResult&)
+               |                                rgn::avoidance_detail::forecastStoppingIntents(rgn::avoidance_detail::MotionIntentCache&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&)
+               |                                rgn::avoidance_detail::forecastIntents(rgn::avoidance_detail::MotionIntentCache&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&)
+               |                                rgn::avoidance_detail::executeIntentPreparation(rgn::avoidance_detail::IntentPreparation&)
+               |                                rgn::PreparedAvoidanceIntents::execute()
+               |                                std::_Function_handler<std::unique_ptr<std::__future_base::_Result_base, std::__future_base::_Result_base::_Deleter> (), std::__future_base::_Task_setter<std::unique_ptr<std::__future_base::_Result<void>, std::__future_base::_Result_base::_Deleter>, std::thread::_Invoker<std::tuple<rgn_editor::RunnerIntentStep::start(bool)::{lambda()#1}> >, void> >::_M_invoke(std::_Any_data const&)
+               |                                std::__future_base::_State_baseV2::_M_do_set(std::function<std::unique_ptr<std::__future_base::_Result_base, std::__future_base::_Result_base::_Deleter> ()>*, bool*)
+               |                                __pthread_once_slow
+               |                                std::__future_base::_Deferred_state<std::thread::_Invoker<std::tuple<rgn_editor::RunnerIntentStep::start(bool)::{lambda()#1}> >, void>::_M_complete_async()
+               |                                rgn_editor::RunnerIntentStep::start(bool)
+               |                                rgn_editor::Runner::stepAvoidance(rgn_editor::Document const&)
+               |                                rgn_editor::Runner::step(rgn_editor::Document const&)
+               |                                main
+               |                                __libc_start_call_main
+               |                                __libc_start_main@@GLIBC_2.34
+               |                                _start
+               |
+                --0.87%--rgn::(anonymous namespace)::stabilizedUp(rgn::Vec3, rgn::Vec3)
+
+     3.04%  candidate-repor  candidate-report     [.] rgn::(anonymous namespace)::certifyRoundedStep(rgn::MotionPlan const&, rgn::NavigationAgentProfile const&, rgn::MovementState const&, rgn::Vec3, float, bool, rgn::MovementCommand&) [clone .isra.0]
+            |
+            ---rgn::(anonymous namespace)::certifyRoundedStep(rgn::MotionPlan const&, rgn::NavigationAgentProfile const&, rgn::MovementState const&, rgn::Vec3, float, bool, rgn::MovementCommand&) [clone .isra.0]
+               rgn::MovementController::updateStep(rgn::MovementState const&, float, bool, bool)
+               rgn::MovementController::update(rgn::MovementState const&, float)
+               |
+                --2.86%--rgn::avoidance_detail::forecastIntentActor(rgn::avoidance_detail::IntentForecast&, rgn::MovementController const*, rgn::avoidance_detail::MotionIntentCache&, rgn::AvoidanceIntentSettings const&, rgn::AvoidanceIntentResult&, bool, std::optional<rgn::Vec3>)
+                          |
+                          |--1.73%--rgn::avoidance_detail::(anonymous namespace)::improveStops(rgn::avoidance_detail::MotionIntentCache&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&, rgn::AvoidanceIntentResult&)
+                          |          rgn::avoidance_detail::forecastStoppingIntents(rgn::avoidance_detail::MotionIntentCache&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&)
+                          |          rgn::avoidance_detail::forecastIntents(rgn::avoidance_detail::MotionIntentCache&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&)
+                          |          rgn::avoidance_detail::executeIntentPreparation(rgn::avoidance_detail::IntentPreparation&)
+                          |          rgn::PreparedAvoidanceIntents::execute()
+                          |          std::_Function_handler<std::unique_ptr<std::__future_base::_Result_base, std::__future_base::_Result_base::_Deleter> (), std::__future_base::_Task_setter<std::unique_ptr<std::__future_base::_Result<void>, std::__future_base::_Result_base::_Deleter>, std::thread::_Invoker<std::tuple<rgn_editor::RunnerIntentStep::start(bool)::{lambda()#1}> >, void> >::_M_invoke(std::_Any_data const&)
+                          |          std::__future_base::_State_baseV2::_M_do_set(std::function<std::unique_ptr<std::__future_base::_Result_base, std::__future_base::_Result_base::_Deleter> ()>*, bool*)
+                          |          __pthread_once_slow
+                          |          std::__future_base::_Deferred_state<std::thread::_Invoker<std::tuple<rgn_editor::RunnerIntentStep::start(bool)::{lambda()#1}> >, void>::_M_complete_async()
+                          |          rgn_editor::RunnerIntentStep::start(bool)
+                          |          rgn_editor::Runner::stepAvoidance(rgn_editor::Document const&)
+                          |          rgn_editor::Runner::step(rgn_editor::Document const&)
+                          |          main
+                          |          __libc_start_call_main
+                          |          __libc_start_main@@GLIBC_2.34
+                          |          _start
+                          |
+                           --1.13%--rgn::avoidance_detail::forecastStoppingIntents(rgn::avoidance_detail::MotionIntentCache&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&)
+                                     rgn::avoidance_detail::forecastIntents(rgn::avoidance_detail::MotionIntentCache&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&)
+                                     rgn::avoidance_detail::executeIntentPreparation(rgn::avoidance_detail::IntentPreparation&)
+                                     rgn::PreparedAvoidanceIntents::execute()
+                                     std::_Function_handler<std::unique_ptr<std::__future_base::_Result_base, std::__future_base::_Result_base::_Deleter> (), std::__future_base::_Task_setter<std::unique_ptr<std::__future_base::_Result<void>, std::__future_base::_Result_base::_Deleter>, std::thread::_Invoker<std::tuple<rgn_editor::RunnerIntentStep::start(bool)::{lambda()#1}> >, void> >::_M_invoke(std::_Any_data const&)
+                                     std::__future_base::_State_baseV2::_M_do_set(std::function<std::unique_ptr<std::__future_base::_Result_base, std::__future_base::_Result_base::_Deleter> ()>*, bool*)
+                                     __pthread_once_slow
+                                     std::__future_base::_Deferred_state<std::thread::_Invoker<std::tuple<rgn_editor::RunnerIntentStep::start(bool)::{lambda()#1}> >, void>::_M_complete_async()
+                                     rgn_editor::RunnerIntentStep::start(bool)
+                                     rgn_editor::Runner::stepAvoidance(rgn_editor::Document const&)
+                                     rgn_editor::Runner::step(rgn_editor::Document const&)
+                                     main
+                                     __libc_start_call_main
+                                     __libc_start_main@@GLIBC_2.34
+                                     _start
+
+     2.52%  candidate-repor  candidate-report     [.] rgn::avoidance_detail::forecastIntentActor(rgn::avoidance_detail::IntentForecast&, rgn::MovementController const*, rgn::avoidance_detail::MotionIntentCache&, rgn::AvoidanceIntentSettings const&, rgn::AvoidanceIntentResult&, bool, std::optional<rgn::Vec3>)::{lambda(rgn::MovementState const&, double)#1}::operator()(rgn::MovementState const&, double) const [clone .isra.0]
+            |
+            ---rgn::avoidance_detail::forecastIntentActor(rgn::avoidance_detail::IntentForecast&, rgn::MovementController const*, rgn::avoidance_detail::MotionIntentCache&, rgn::AvoidanceIntentSettings const&, rgn::AvoidanceIntentResult&, bool, std::optional<rgn::Vec3>)::{lambda(rgn::MovementState const&, double)#1}::operator()(rgn::MovementState const&, double) const [clone .isra.0]
+               rgn::avoidance_detail::forecastIntentActor(rgn::avoidance_detail::IntentForecast&, rgn::MovementController const*, rgn::avoidance_detail::MotionIntentCache&, rgn::AvoidanceIntentSettings const&, rgn::AvoidanceIntentResult&, bool, std::optional<rgn::Vec3>)
+               |
+               |--1.30%--rgn::avoidance_detail::(anonymous namespace)::improveStops(rgn::avoidance_detail::MotionIntentCache&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&, rgn::AvoidanceIntentResult&)
+               |          rgn::avoidance_detail::forecastStoppingIntents(rgn::avoidance_detail::MotionIntentCache&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&)
+               |          rgn::avoidance_detail::forecastIntents(rgn::avoidance_detail::MotionIntentCache&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&)
+               |          rgn::avoidance_detail::executeIntentPreparation(rgn::avoidance_detail::IntentPreparation&)
+               |          rgn::PreparedAvoidanceIntents::execute()
+               |          std::_Function_handler<std::unique_ptr<std::__future_base::_Result_base, std::__future_base::_Result_base::_Deleter> (), std::__future_base::_Task_setter<std::unique_ptr<std::__future_base::_Result<void>, std::__future_base::_Result_base::_Deleter>, std::thread::_Invoker<std::tuple<rgn_editor::RunnerIntentStep::start(bool)::{lambda()#1}> >, void> >::_M_invoke(std::_Any_data const&)
+               |          std::__future_base::_State_baseV2::_M_do_set(std::function<std::unique_ptr<std::__future_base::_Result_base, std::__future_base::_Result_base::_Deleter> ()>*, bool*)
+               |          __pthread_once_slow
+               |          std::__future_base::_Deferred_state<std::thread::_Invoker<std::tuple<rgn_editor::RunnerIntentStep::start(bool)::{lambda()#1}> >, void>::_M_complete_async()
+               |          rgn_editor::RunnerIntentStep::start(bool)
+               |          rgn_editor::Runner::stepAvoidance(rgn_editor::Document const&)
+               |          rgn_editor::Runner::step(rgn_editor::Document const&)
+               |          main
+               |          __libc_start_call_main
+               |          __libc_start_main@@GLIBC_2.34
+               |          _start
+               |
+                --1.21%--rgn::avoidance_detail::forecastStoppingIntents(rgn::avoidance_detail::MotionIntentCache&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&)
+                          rgn::avoidance_detail::forecastIntents(rgn::avoidance_detail::MotionIntentCache&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&)
+                          rgn::avoidance_detail::executeIntentPreparation(rgn::avoidance_detail::IntentPreparation&)
+                          rgn::PreparedAvoidanceIntents::execute()
+                          std::_Function_handler<std::unique_ptr<std::__future_base::_Result_base, std::__future_base::_Result_base::_Deleter> (), std::__future_base::_Task_setter<std::unique_ptr<std::__future_base::_Result<void>, std::__future_base::_Result_base::_Deleter>, std::thread::_Invoker<std::tuple<rgn_editor::RunnerIntentStep::start(bool)::{lambda()#1}> >, void> >::_M_invoke(std::_Any_data const&)
+                          std::__future_base::_State_baseV2::_M_do_set(std::function<std::unique_ptr<std::__future_base::_Result_base, std::__future_base::_Result_base::_Deleter> ()>*, bool*)
+                          __pthread_once_slow
+                          std::__future_base::_Deferred_state<std::thread::_Invoker<std::tuple<rgn_editor::RunnerIntentStep::start(bool)::{lambda()#1}> >, void>::_M_complete_async()
+                          rgn_editor::RunnerIntentStep::start(bool)
+                          rgn_editor::Runner::stepAvoidance(rgn_editor::Document const&)
+                          rgn_editor::Runner::step(rgn_editor::Document const&)
+                          main
+                          __libc_start_call_main
+                          __libc_start_main@@GLIBC_2.34
+                          _start
+
+     2.25%  candidate-repor  candidate-report     [.] rgn_editor::ActorDefinition::ActorDefinition(rgn_editor::ActorDefinition const&)
+            |
+            ---rgn_editor::ActorDefinition::ActorDefinition(rgn_editor::ActorDefinition const&)
+               rgn_editor::(anonymous namespace)::BodySupport::permitsSegment(rgn::Vec3, rgn::Vec3, float) const
+               |
+               |--0.95%--rgn::(anonymous namespace)::certifyRoundedStep(rgn::MotionPlan const&, rgn::NavigationAgentProfile const&, rgn::MovementState const&, rgn::Vec3, float, bool, rgn::MovementCommand&) [clone .isra.0]
+               |          rgn::MovementController::updateStep(rgn::MovementState const&, float, bool, bool)
+               |          rgn::MovementController::update(rgn::MovementState const&, float)
+               |          rgn::avoidance_detail::forecastIntentActor(rgn::avoidance_detail::IntentForecast&, rgn::MovementController const*, rgn::avoidance_detail::MotionIntentCache&, rgn::AvoidanceIntentSettings const&, rgn::AvoidanceIntentResult&, bool, std::optional<rgn::Vec3>)
+               |          |
+               |           --0.61%--rgn::avoidance_detail::(anonymous namespace)::improveStops(rgn::avoidance_detail::MotionIntentCache&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&, rgn::AvoidanceIntentResult&)
+               |                     rgn::avoidance_detail::forecastStoppingIntents(rgn::avoidance_detail::MotionIntentCache&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&)
+               |                     rgn::avoidance_detail::forecastIntents(rgn::avoidance_detail::MotionIntentCache&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&)
+               |                     rgn::avoidance_detail::executeIntentPreparation(rgn::avoidance_detail::IntentPreparation&)
+               |                     rgn::PreparedAvoidanceIntents::execute()
+               |                     std::_Function_handler<std::unique_ptr<std::__future_base::_Result_base, std::__future_base::_Result_base::_Deleter> (), std::__future_base::_Task_setter<std::unique_ptr<std::__future_base::_Result<void>, std::__future_base::_Result_base::_Deleter>, std::thread::_Invoker<std::tuple<rgn_editor::RunnerIntentStep::start(bool)::{lambda()#1}> >, void> >::_M_invoke(std::_Any_data const&)
+               |                     std::__future_base::_State_baseV2::_M_do_set(std::function<std::unique_ptr<std::__future_base::_Result_base, std::__future_base::_Result_base::_Deleter> ()>*, bool*)
+               |                     __pthread_once_slow
+               |                     std::__future_base::_Deferred_state<std::thread::_Invoker<std::tuple<rgn_editor::RunnerIntentStep::start(bool)::{lambda()#1}> >, void>::_M_complete_async()
+               |                     rgn_editor::RunnerIntentStep::start(bool)
+               |                     rgn_editor::Runner::stepAvoidance(rgn_editor::Document const&)
+               |                     rgn_editor::Runner::step(rgn_editor::Document const&)
+               |                     main
+               |                     __libc_start_call_main
+               |                     __libc_start_main@@GLIBC_2.34
+               |                     _start
+               |
+                --0.61%--rgn::avoidance_detail::forecastIntentActor(rgn::avoidance_detail::IntentForecast&, rgn::MovementController const*, rgn::avoidance_detail::MotionIntentCache&, rgn::AvoidanceIntentSettings const&, rgn::AvoidanceIntentResult&, bool, std::optional<rgn::Vec3>)::{lambda(rgn::MovementState const&, double)#1}::operator()(rgn::MovementState const&, double) const [clone .isra.0]
+                          rgn::avoidance_detail::forecastIntentActor(rgn::avoidance_detail::IntentForecast&, rgn::MovementController const*, rgn::avoidance_detail::MotionIntentCache&, rgn::AvoidanceIntentSettings const&, rgn::AvoidanceIntentResult&, bool, std::optional<rgn::Vec3>)
+
+     2.17%  candidate-repor  libc.so.6            [.] malloc
+            |
+            ---malloc
+               |
+               |--1.56%--operator new(unsigned long)
+               |          |
+               |           --0.95%--rgn_editor::ActorDefinition::ActorDefinition(rgn_editor::ActorDefinition const&)
+               |                     rgn_editor::(anonymous namespace)::BodySupport::permitsSegment(rgn::Vec3, rgn::Vec3, float) const
+               |                     |
+               |                      --0.69%--rgn::(anonymous namespace)::certifyRoundedStep(rgn::MotionPlan const&, rgn::NavigationAgentProfile const&, rgn::MovementState const&, rgn::Vec3, float, bool, rgn::MovementCommand&) [clone .isra.0]
+               |                                rgn::MovementController::updateStep(rgn::MovementState const&, float, bool, bool)
+               |                                rgn::MovementController::update(rgn::MovementState const&, float)
+               |                                rgn::avoidance_detail::forecastIntentActor(rgn::avoidance_detail::IntentForecast&, rgn::MovementController const*, rgn::avoidance_detail::MotionIntentCache&, rgn::AvoidanceIntentSettings const&, rgn::AvoidanceIntentResult&, bool, std::optional<rgn::Vec3>)
+               |
+                --0.61%--rgn_editor::(anonymous namespace)::shape(rgn_editor::ActorDefinition const&) [clone .isra.0]
+
+     1.99%  candidate-repor  candidate-report     [.] rgn::NavigationTrajectory::sampleSpanAtDistance(unsigned long, float, float) const
+            |
+            ---rgn::NavigationTrajectory::sampleSpanAtDistance(unsigned long, float, float) const
+               rgn::NavigationTrajectory::sample(float) const
+               |
+                --1.82%--rgn::MovementController::followIntent(rgn::MovementState const&, float, bool)
+                          |
+                           --1.47%--rgn::MovementController::updateStep(rgn::MovementState const&, float, bool, bool)
+                                     |
+                                     |--0.87%--rgn::MovementController::update(rgn::MovementState const&, float)
+                                     |          rgn_editor::Runner::prepareActorCommands(rgn_editor::Document const&)
+                                     |          rgn_editor::Runner::step(rgn_editor::Document const&)
+                                     |          main
+                                     |          __libc_start_call_main
+                                     |          __libc_start_main@@GLIBC_2.34
+                                     |          _start
+                                     |
+                                      --0.61%--rgn::avoidance_detail::stoppingDetourCommand(rgn::avoidance_detail::IntentForecast&, rgn::avoidance_detail::IntentForecast const&, rgn::MovementController const&, rgn::avoidance_detail::MotionIntentCache&, unsigned long, rgn::AvoidanceIntentSettings const&, rgn::AvoidanceIntentResult&)
+                                                rgn::avoidance_detail::(anonymous namespace)::improveStops(rgn::avoidance_detail::MotionIntentCache&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&, rgn::AvoidanceIntentResult&)
+                                                rgn::avoidance_detail::forecastStoppingIntents(rgn::avoidance_detail::MotionIntentCache&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&)
+                                                rgn::avoidance_detail::forecastIntents(rgn::avoidance_detail::MotionIntentCache&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&)
+                                                rgn::avoidance_detail::executeIntentPreparation(rgn::avoidance_detail::IntentPreparation&)
+                                                rgn::PreparedAvoidanceIntents::execute()
+                                                std::_Function_handler<std::unique_ptr<std::__future_base::_Result_base, std::__future_base::_Result_base::_Deleter> (), std::__future_base::_Task_setter<std::unique_ptr<std::__future_base::_Result<void>, std::__future_base::_Result_base::_Deleter>, std::thread::_Invoker<std::tuple<rgn_editor::RunnerIntentStep::start(bool)::{lambda()#1}> >, void> >::_M_invoke(std::_Any_data const&)
+                                                std::__future_base::_State_baseV2::_M_do_set(std::function<std::unique_ptr<std::__future_base::_Result_base, std::__future_base::_Result_base::_Deleter> ()>*, bool*)
+                                                __pthread_once_slow
+                                                std::__future_base::_Deferred_state<std::thread::_Invoker<std::tuple<rgn_editor::RunnerIntentStep::start(bool)::{lambda()#1}> >, void>::_M_complete_async()
+                                                rgn_editor::RunnerIntentStep::start(bool)
+                                                rgn_editor::Runner::stepAvoidance(rgn_editor::Document const&)
+                                                rgn_editor::Runner::step(rgn_editor::Document const&)
+                                                main
+                                                __libc_start_call_main
+                                                __libc_start_main@@GLIBC_2.34
+                                                _start
+
+     1.99%  candidate-repor  candidate-report     [.] rgn::avoidance_detail::certifyIntentPair(rgn::avoidance_detail::IntentForecast const&, rgn::avoidance_detail::IntentForecast const&, float, rgn::AvoidanceIntentSettings const&, rgn::AvoidanceIntentResult&)
+            |
+            ---rgn::avoidance_detail::certifyIntentPair(rgn::avoidance_detail::IntentForecast const&, rgn::avoidance_detail::IntentForecast const&, float, rgn::AvoidanceIntentSettings const&, rgn::AvoidanceIntentResult&)
+               |
+                --1.65%--rgn::avoidance_detail::(anonymous namespace)::improveStops(rgn::avoidance_detail::MotionIntentCache&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&, rgn::AvoidanceIntentResult&)
+                          rgn::avoidance_detail::forecastStoppingIntents(rgn::avoidance_detail::MotionIntentCache&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&)
+                          rgn::avoidance_detail::forecastIntents(rgn::avoidance_detail::MotionIntentCache&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&)
+                          rgn::avoidance_detail::executeIntentPreparation(rgn::avoidance_detail::IntentPreparation&)
+                          rgn::PreparedAvoidanceIntents::execute()
+                          std::_Function_handler<std::unique_ptr<std::__future_base::_Result_base, std::__future_base::_Result_base::_Deleter> (), std::__future_base::_Task_setter<std::unique_ptr<std::__future_base::_Result<void>, std::__future_base::_Result_base::_Deleter>, std::thread::_Invoker<std::tuple<rgn_editor::RunnerIntentStep::start(bool)::{lambda()#1}> >, void> >::_M_invoke(std::_Any_data const&)
+                          std::__future_base::_State_baseV2::_M_do_set(std::function<std::unique_ptr<std::__future_base::_Result_base, std::__future_base::_Result_base::_Deleter> ()>*, bool*)
+                          __pthread_once_slow
+                          std::__future_base::_Deferred_state<std::thread::_Invoker<std::tuple<rgn_editor::RunnerIntentStep::start(bool)::{lambda()#1}> >, void>::_M_complete_async()
+                          rgn_editor::RunnerIntentStep::start(bool)
+                          rgn_editor::Runner::stepAvoidance(rgn_editor::Document const&)
+                          rgn_editor::Runner::step(rgn_editor::Document const&)
+                          main
+                          __libc_start_call_main
+                          __libc_start_main@@GLIBC_2.34
+                          _start
+
+     1.91%  candidate-repor  candidate-report     [.] JPH::MeshShape::sCastSphereVsMesh(JPH::ShapeCast const&, JPH::ShapeCastSettings const&, JPH::Shape const*, JPH::Vec3, JPH::ShapeFilter const&, JPH::Mat44 const&, JPH::SubShapeIDCreator const&, JPH::SubShapeIDCreator const&, JPH::CollisionCollector<JPH::ShapeCastResult, JPH::CollisionCollectorTraitsCastShape>&)
+            |
+            ---JPH::MeshShape::sCastSphereVsMesh(JPH::ShapeCast const&, JPH::ShapeCastSettings const&, JPH::Shape const*, JPH::Vec3, JPH::ShapeFilter const&, JPH::Mat44 const&, JPH::SubShapeIDCreator const&, JPH::SubShapeIDCreator const&, JPH::CollisionCollector<JPH::ShapeCastResult, JPH::CollisionCollectorTraitsCastShape>&)
+               rgn_editor::(anonymous namespace)::collide(JPH::Shape const&, JPH::Mat44 const&, rgn::Vec3, JPH::Shape const&, JPH::Mat44 const&)
+               rgn_editor::BodyAudit::terrain(rgn_editor::ActorDefinition const&, rgn::Vec3, rgn::Vec3) const
+               rgn_editor::(anonymous namespace)::BodySupport::permitsSegment(rgn::Vec3, rgn::Vec3, float) const
+               |
+               |--1.13%--rgn::(anonymous namespace)::certifyRoundedStep(rgn::MotionPlan const&, rgn::NavigationAgentProfile const&, rgn::MovementState const&, rgn::Vec3, float, bool, rgn::MovementCommand&) [clone .isra.0]
+               |          rgn::MovementController::updateStep(rgn::MovementState const&, float, bool, bool)
+               |          rgn::MovementController::update(rgn::MovementState const&, float)
+               |          rgn::avoidance_detail::forecastIntentActor(rgn::avoidance_detail::IntentForecast&, rgn::MovementController const*, rgn::avoidance_detail::MotionIntentCache&, rgn::AvoidanceIntentSettings const&, rgn::AvoidanceIntentResult&, bool, std::optional<rgn::Vec3>)
+               |          |
+               |          |--0.61%--rgn::avoidance_detail::forecastStoppingIntents(rgn::avoidance_detail::MotionIntentCache&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&)
+               |          |          rgn::avoidance_detail::forecastIntents(rgn::avoidance_detail::MotionIntentCache&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&)
+               |          |          rgn::avoidance_detail::executeIntentPreparation(rgn::avoidance_detail::IntentPreparation&)
+               |          |          rgn::PreparedAvoidanceIntents::execute()
+               |          |          std::_Function_handler<std::unique_ptr<std::__future_base::_Result_base, std::__future_base::_Result_base::_Deleter> (), std::__future_base::_Task_setter<std::unique_ptr<std::__future_base::_Result<void>, std::__future_base::_Result_base::_Deleter>, std::thread::_Invoker<std::tuple<rgn_editor::RunnerIntentStep::start(bool)::{lambda()#1}> >, void> >::_M_invoke(std::_Any_data const&)
+               |          |          std::__future_base::_State_baseV2::_M_do_set(std::function<std::unique_ptr<std::__future_base::_Result_base, std::__future_base::_Result_base::_Deleter> ()>*, bool*)
+               |          |          __pthread_once_slow
+               |          |          std::__future_base::_Deferred_state<std::thread::_Invoker<std::tuple<rgn_editor::RunnerIntentStep::start(bool)::{lambda()#1}> >, void>::_M_complete_async()
+               |          |          rgn_editor::RunnerIntentStep::start(bool)
+               |          |          rgn_editor::Runner::stepAvoidance(rgn_editor::Document const&)
+               |          |          rgn_editor::Runner::step(rgn_editor::Document const&)
+               |          |          main
+               |          |          __libc_start_call_main
+               |          |          __libc_start_main@@GLIBC_2.34
+               |          |          _start
+               |          |
+               |           --0.52%--rgn::avoidance_detail::(anonymous namespace)::improveStops(rgn::avoidance_detail::MotionIntentCache&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&, rgn::AvoidanceIntentResult&)
+               |                     rgn::avoidance_detail::forecastStoppingIntents(rgn::avoidance_detail::MotionIntentCache&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&)
+               |                     rgn::avoidance_detail::forecastIntents(rgn::avoidance_detail::MotionIntentCache&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&)
+               |                     rgn::avoidance_detail::executeIntentPreparation(rgn::avoidance_detail::IntentPreparation&)
+               |                     rgn::PreparedAvoidanceIntents::execute()
+               |                     std::_Function_handler<std::unique_ptr<std::__future_base::_Result_base, std::__future_base::_Result_base::_Deleter> (), std::__future_base::_Task_setter<std::unique_ptr<std::__future_base::_Result<void>, std::__future_base::_Result_base::_Deleter>, std::thread::_Invoker<std::tuple<rgn_editor::RunnerIntentStep::start(bool)::{lambda()#1}> >, void> >::_M_invoke(std::_Any_data const&)
+               |                     std::__future_base::_State_baseV2::_M_do_set(std::function<std::unique_ptr<std::__future_base::_Result_base, std::__future_base::_Result_base::_Deleter> ()>*, bool*)
+               |                     __pthread_once_slow
+               |                     std::__future_base::_Deferred_state<std::thread::_Invoker<std::tuple<rgn_editor::RunnerIntentStep::start(bool)::{lambda()#1}> >, void>::_M_complete_async()
+               |                     rgn_editor::RunnerIntentStep::start(bool)
+               |                     rgn_editor::Runner::stepAvoidance(rgn_editor::Document const&)
+               |                     rgn_editor::Runner::step(rgn_editor::Document const&)
+               |                     main
+               |                     __libc_start_call_main
+               |                     __libc_start_main@@GLIBC_2.34
+               |                     _start
+               |
+                --0.78%--rgn::avoidance_detail::forecastIntentActor(rgn::avoidance_detail::IntentForecast&, rgn::MovementController const*, rgn::avoidance_detail::MotionIntentCache&, rgn::AvoidanceIntentSettings const&, rgn::AvoidanceIntentResult&, bool, std::optional<rgn::Vec3>)::{lambda(rgn::MovementState const&, double)#1}::operator()(rgn::MovementState const&, double) const [clone .isra.0]
+                          rgn::avoidance_detail::forecastIntentActor(rgn::avoidance_detail::IntentForecast&, rgn::MovementController const*, rgn::avoidance_detail::MotionIntentCache&, rgn::AvoidanceIntentSettings const&, rgn::AvoidanceIntentResult&, bool, std::optional<rgn::Vec3>)
+                          |
+                           --0.52%--rgn::avoidance_detail::(anonymous namespace)::improveStops(rgn::avoidance_detail::MotionIntentCache&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&, rgn::AvoidanceIntentResult&)
+                                     rgn::avoidance_detail::forecastStoppingIntents(rgn::avoidance_detail::MotionIntentCache&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&)
+                                     rgn::avoidance_detail::forecastIntents(rgn::avoidance_detail::MotionIntentCache&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&)
+                                     rgn::avoidance_detail::executeIntentPreparation(rgn::avoidance_detail::IntentPreparation&)
+                                     rgn::PreparedAvoidanceIntents::execute()
+                                     std::_Function_handler<std::unique_ptr<std::__future_base::_Result_base, std::__future_base::_Result_base::_Deleter> (), std::__future_base::_Task_setter<std::unique_ptr<std::__future_base::_Result<void>, std::__future_base::_Result_base::_Deleter>, std::thread::_Invoker<std::tuple<rgn_editor::RunnerIntentStep::start(bool)::{lambda()#1}> >, void> >::_M_invoke(std::_Any_data const&)
+                                     std::__future_base::_State_baseV2::_M_do_set(std::function<std::unique_ptr<std::__future_base::_Result_base, std::__future_base::_Result_base::_Deleter> ()>*, bool*)
+                                     __pthread_once_slow
+                                     std::__future_base::_Deferred_state<std::thread::_Invoker<std::tuple<rgn_editor::RunnerIntentStep::start(bool)::{lambda()#1}> >, void>::_M_complete_async()
+                                     rgn_editor::RunnerIntentStep::start(bool)
+                                     rgn_editor::Runner::stepAvoidance(rgn_editor::Document const&)
+                                     rgn_editor::Runner::step(rgn_editor::Document const&)
+                                     main
+                                     __libc_start_call_main
+                                     __libc_start_main@@GLIBC_2.34
+                                     _start
+
+     1.82%  candidate-repor  candidate-report     [.] JPH::SphereShape::GetWorldSpaceBounds(JPH::Mat44 const&, JPH::Vec3) const
+            |
+            ---JPH::SphereShape::GetWorldSpaceBounds(JPH::Mat44 const&, JPH::Vec3) const
+               rgn_editor::(anonymous namespace)::collide(JPH::Shape const&, JPH::Mat44 const&, rgn::Vec3, JPH::Shape const&, JPH::Mat44 const&)
+               |
+                --1.47%--rgn_editor::BodyAudit::terrain(rgn_editor::ActorDefinition const&, rgn::Vec3, rgn::Vec3) const
+                          rgn_editor::(anonymous namespace)::BodySupport::permitsSegment(rgn::Vec3, rgn::Vec3, float) const
+                          |
+                          |--0.78%--rgn::avoidance_detail::forecastIntentActor(rgn::avoidance_detail::IntentForecast&, rgn::MovementController const*, rgn::avoidance_detail::MotionIntentCache&, rgn::AvoidanceIntentSettings const&, rgn::AvoidanceIntentResult&, bool, std::optional<rgn::Vec3>)::{lambda(rgn::MovementState const&, double)#1}::operator()(rgn::MovementState const&, double) const [clone .isra.0]
+                          |          rgn::avoidance_detail::forecastIntentActor(rgn::avoidance_detail::IntentForecast&, rgn::MovementController const*, rgn::avoidance_detail::MotionIntentCache&, rgn::AvoidanceIntentSettings const&, rgn::AvoidanceIntentResult&, bool, std::optional<rgn::Vec3>)
+                          |          |
+                          |           --0.61%--rgn::avoidance_detail::(anonymous namespace)::improveStops(rgn::avoidance_detail::MotionIntentCache&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&, rgn::AvoidanceIntentResult&)
+                          |                     rgn::avoidance_detail::forecastStoppingIntents(rgn::avoidance_detail::MotionIntentCache&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&)
+                          |                     rgn::avoidance_detail::forecastIntents(rgn::avoidance_detail::MotionIntentCache&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&)
+                          |                     rgn::avoidance_detail::executeIntentPreparation(rgn::avoidance_detail::IntentPreparation&)
+                          |                     rgn::PreparedAvoidanceIntents::execute()
+                          |                     std::_Function_handler<std::unique_ptr<std::__future_base::_Result_base, std::__future_base::_Result_base::_Deleter> (), std::__future_base::_Task_setter<std::unique_ptr<std::__future_base::_Result<void>, std::__future_base::_Result_base::_Deleter>, std::thread::_Invoker<std::tuple<rgn_editor::RunnerIntentStep::start(bool)::{lambda()#1}> >, void> >::_M_invoke(std::_Any_data const&)
+                          |                     std::__future_base::_State_baseV2::_M_do_set(std::function<std::unique_ptr<std::__future_base::_Result_base, std::__future_base::_Result_base::_Deleter> ()>*, bool*)
+                          |                     __pthread_once_slow
+                          |                     std::__future_base::_Deferred_state<std::thread::_Invoker<std::tuple<rgn_editor::RunnerIntentStep::start(bool)::{lambda()#1}> >, void>::_M_complete_async()
+                          |                     rgn_editor::RunnerIntentStep::start(bool)
+                          |                     rgn_editor::Runner::stepAvoidance(rgn_editor::Document const&)
+                          |                     rgn_editor::Runner::step(rgn_editor::Document const&)
+                          |                     main
+                          |                     __libc_start_call_main
+                          |                     __libc_start_main@@GLIBC_2.34
+                          |                     _start
+                          |
+                           --0.61%--rgn::(anonymous namespace)::certifyRoundedStep(rgn::MotionPlan const&, rgn::NavigationAgentProfile const&, rgn::MovementState const&, rgn::Vec3, float, bool, rgn::MovementCommand&) [clone .isra.0]
+                                     rgn::MovementController::updateStep(rgn::MovementState const&, float, bool, bool)
+                                     |
+                                      --0.52%--rgn::MovementController::update(rgn::MovementState const&, float)
+                                                rgn::avoidance_detail::forecastIntentActor(rgn::avoidance_detail::IntentForecast&, rgn::MovementController const*, rgn::avoidance_detail::MotionIntentCache&, rgn::AvoidanceIntentSettings const&, rgn::AvoidanceIntentResult&, bool, std::optional<rgn::Vec3>)
+
+     1.73%  candidate-repor  candidate-report     [.] rgn::MovementController::followIntent(rgn::MovementState const&, float, bool)
+            |
+            ---rgn::MovementController::followIntent(rgn::MovementState const&, float, bool)
+               |
+                --1.47%--rgn::MovementController::updateStep(rgn::MovementState const&, float, bool, bool)
+                          |
+                           --1.30%--rgn::MovementController::update(rgn::MovementState const&, float)
+                                     |
+                                      --1.13%--rgn::avoidance_detail::forecastIntentActor(rgn::avoidance_detail::IntentForecast&, rgn::MovementController const*, rgn::avoidance_detail::MotionIntentCache&, rgn::AvoidanceIntentSettings const&, rgn::AvoidanceIntentResult&, bool, std::optional<rgn::Vec3>)
+                                                |
+                                                 --0.69%--rgn::avoidance_detail::(anonymous namespace)::improveStops(rgn::avoidance_detail::MotionIntentCache&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&, rgn::AvoidanceIntentResult&)
+                                                           rgn::avoidance_detail::forecastStoppingIntents(rgn::avoidance_detail::MotionIntentCache&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&)
+                                                           rgn::avoidance_detail::forecastIntents(rgn::avoidance_detail::MotionIntentCache&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&)
+                                                           rgn::avoidance_detail::executeIntentPreparation(rgn::avoidance_detail::IntentPreparation&)
+                                                           rgn::PreparedAvoidanceIntents::execute()
+                                                           std::_Function_handler<std::unique_ptr<std::__future_base::_Result_base, std::__future_base::_Result_base::_Deleter> (), std::__future_base::_Task_setter<std::unique_ptr<std::__future_base::_Result<void>, std::__future_base::_Result_base::_Deleter>, std::thread::_Invoker<std::tuple<rgn_editor::RunnerIntentStep::start(bool)::{lambda()#1}> >, void> >::_M_invoke(std::_Any_data const&)
+                                                           std::__future_base::_State_baseV2::_M_do_set(std::function<std::unique_ptr<std::__future_base::_Result_base, std::__future_base::_Result_base::_Deleter> ()>*, bool*)
+                                                           __pthread_once_slow
+                                                           std::__future_base::_Deferred_state<std::thread::_Invoker<std::tuple<rgn_editor::RunnerIntentStep::start(bool)::{lambda()#1}> >, void>::_M_complete_async()
+                                                           rgn_editor::RunnerIntentStep::start(bool)
+                                                           rgn_editor::Runner::stepAvoidance(rgn_editor::Document const&)
+                                                           rgn_editor::Runner::step(rgn_editor::Document const&)
+                                                           main
+                                                           __libc_start_call_main
+                                                           __libc_start_main@@GLIBC_2.34
+                                                           _start
+
+     1.73%  candidate-repor  candidate-report     [.] rgn_editor::(anonymous namespace)::collide(JPH::Shape const&, JPH::Mat44 const&, rgn::Vec3, JPH::Shape const&, JPH::Mat44 const&)
+            |
+            ---rgn_editor::(anonymous namespace)::collide(JPH::Shape const&, JPH::Mat44 const&, rgn::Vec3, JPH::Shape const&, JPH::Mat44 const&)
+               |
+                --1.56%--rgn_editor::BodyAudit::terrain(rgn_editor::ActorDefinition const&, rgn::Vec3, rgn::Vec3) const
+                          rgn_editor::(anonymous namespace)::BodySupport::permitsSegment(rgn::Vec3, rgn::Vec3, float) const
+                          |
+                          |--0.87%--rgn::(anonymous namespace)::certifyRoundedStep(rgn::MotionPlan const&, rgn::NavigationAgentProfile const&, rgn::MovementState const&, rgn::Vec3, float, bool, rgn::MovementCommand&) [clone .isra.0]
+                          |          rgn::MovementController::updateStep(rgn::MovementState const&, float, bool, bool)
+                          |          rgn::MovementController::update(rgn::MovementState const&, float)
+                          |          rgn::avoidance_detail::forecastIntentActor(rgn::avoidance_detail::IntentForecast&, rgn::MovementController const*, rgn::avoidance_detail::MotionIntentCache&, rgn::AvoidanceIntentSettings const&, rgn::AvoidanceIntentResult&, bool, std::optional<rgn::Vec3>)
+                          |          |
+                          |           --0.61%--rgn::avoidance_detail::(anonymous namespace)::improveStops(rgn::avoidance_detail::MotionIntentCache&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&, rgn::AvoidanceIntentResult&)
+                          |                     rgn::avoidance_detail::forecastStoppingIntents(rgn::avoidance_detail::MotionIntentCache&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&)
+                          |                     rgn::avoidance_detail::forecastIntents(rgn::avoidance_detail::MotionIntentCache&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&)
+                          |                     rgn::avoidance_detail::executeIntentPreparation(rgn::avoidance_detail::IntentPreparation&)
+                          |                     rgn::PreparedAvoidanceIntents::execute()
+                          |                     std::_Function_handler<std::unique_ptr<std::__future_base::_Result_base, std::__future_base::_Result_base::_Deleter> (), std::__future_base::_Task_setter<std::unique_ptr<std::__future_base::_Result<void>, std::__future_base::_Result_base::_Deleter>, std::thread::_Invoker<std::tuple<rgn_editor::RunnerIntentStep::start(bool)::{lambda()#1}> >, void> >::_M_invoke(std::_Any_data const&)
+                          |                     std::__future_base::_State_baseV2::_M_do_set(std::function<std::unique_ptr<std::__future_base::_Result_base, std::__future_base::_Result_base::_Deleter> ()>*, bool*)
+                          |                     __pthread_once_slow
+                          |                     std::__future_base::_Deferred_state<std::thread::_Invoker<std::tuple<rgn_editor::RunnerIntentStep::start(bool)::{lambda()#1}> >, void>::_M_complete_async()
+                          |                     rgn_editor::RunnerIntentStep::start(bool)
+                          |                     rgn_editor::Runner::stepAvoidance(rgn_editor::Document const&)
+                          |                     rgn_editor::Runner::step(rgn_editor::Document const&)
+                          |                     main
+                          |                     __libc_start_call_main
+                          |                     __libc_start_main@@GLIBC_2.34
+                          |                     _start
+                          |
+                           --0.61%--rgn::avoidance_detail::forecastIntentActor(rgn::avoidance_detail::IntentForecast&, rgn::MovementController const*, rgn::avoidance_detail::MotionIntentCache&, rgn::AvoidanceIntentSettings const&, rgn::AvoidanceIntentResult&, bool, std::optional<rgn::Vec3>)::{lambda(rgn::MovementState const&, double)#1}::operator()(rgn::MovementState const&, double) const [clone .isra.0]
+                                     rgn::avoidance_detail::forecastIntentActor(rgn::avoidance_detail::IntentForecast&, rgn::MovementController const*, rgn::avoidance_detail::MotionIntentCache&, rgn::AvoidanceIntentSettings const&, rgn::AvoidanceIntentResult&, bool, std::optional<rgn::Vec3>)
+                                     |
+                                      --0.52%--rgn::avoidance_detail::(anonymous namespace)::improveStops(rgn::avoidance_detail::MotionIntentCache&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&, rgn::AvoidanceIntentResult&)
+                                                rgn::avoidance_detail::forecastStoppingIntents(rgn::avoidance_detail::MotionIntentCache&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&)
+                                                rgn::avoidance_detail::forecastIntents(rgn::avoidance_detail::MotionIntentCache&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&)
+                                                rgn::avoidance_detail::executeIntentPreparation(rgn::avoidance_detail::IntentPreparation&)
+                                                rgn::PreparedAvoidanceIntents::execute()
+                                                std::_Function_handler<std::unique_ptr<std::__future_base::_Result_base, std::__future_base::_Result_base::_Deleter> (), std::__future_base::_Task_setter<std::unique_ptr<std::__future_base::_Result<void>, std::__future_base::_Result_base::_Deleter>, std::thread::_Invoker<std::tuple<rgn_editor::RunnerIntentStep::start(bool)::{lambda()#1}> >, void> >::_M_invoke(std::_Any_data const&)
+                                                std::__future_base::_State_baseV2::_M_do_set(std::function<std::unique_ptr<std::__future_base::_Result_base, std::__future_base::_Result_base::_Deleter> ()>*, bool*)
+                                                __pthread_once_slow
+                                                std::__future_base::_Deferred_state<std::thread::_Invoker<std::tuple<rgn_editor::RunnerIntentStep::start(bool)::{lambda()#1}> >, void>::_M_complete_async()
+                                                rgn_editor::RunnerIntentStep::start(bool)
+                                                rgn_editor::Runner::stepAvoidance(rgn_editor::Document const&)
+                                                rgn_editor::Runner::step(rgn_editor::Document const&)
+                                                main
+                                                __libc_start_call_main
+                                                __libc_start_main@@GLIBC_2.34
+                                                _start
+
+     1.47%  candidate-repor  candidate-report     [.] rgn::motion_detail::shapeVelocityIntent(rgn::NavigationAgentProfile const&, rgn::MovementState const&, rgn::Vec3, float, float, bool, bool)
+            |
+            ---rgn::motion_detail::shapeVelocityIntent(rgn::NavigationAgentProfile const&, rgn::MovementState const&, rgn::Vec3, float, float, bool, bool)
+               rgn::MovementController::updateStep(rgn::MovementState const&, float, bool, bool)
+               rgn::MovementController::update(rgn::MovementState const&, float)
+               |
+                --1.39%--rgn::avoidance_detail::forecastIntentActor(rgn::avoidance_detail::IntentForecast&, rgn::MovementController const*, rgn::avoidance_detail::MotionIntentCache&, rgn::AvoidanceIntentSettings const&, rgn::AvoidanceIntentResult&, bool, std::optional<rgn::Vec3>)
+                          |
+                          |--0.87%--rgn::avoidance_detail::(anonymous namespace)::improveStops(rgn::avoidance_detail::MotionIntentCache&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&, rgn::AvoidanceIntentResult&)
+                          |          rgn::avoidance_detail::forecastStoppingIntents(rgn::avoidance_detail::MotionIntentCache&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&)
+                          |          rgn::avoidance_detail::forecastIntents(rgn::avoidance_detail::MotionIntentCache&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&)
+                          |          rgn::avoidance_detail::executeIntentPreparation(rgn::avoidance_detail::IntentPreparation&)
+                          |          rgn::PreparedAvoidanceIntents::execute()
+                          |          std::_Function_handler<std::unique_ptr<std::__future_base::_Result_base, std::__future_base::_Result_base::_Deleter> (), std::__future_base::_Task_setter<std::unique_ptr<std::__future_base::_Result<void>, std::__future_base::_Result_base::_Deleter>, std::thread::_Invoker<std::tuple<rgn_editor::RunnerIntentStep::start(bool)::{lambda()#1}> >, void> >::_M_invoke(std::_Any_data const&)
+                          |          std::__future_base::_State_baseV2::_M_do_set(std::function<std::unique_ptr<std::__future_base::_Result_base, std::__future_base::_Result_base::_Deleter> ()>*, bool*)
+                          |          __pthread_once_slow
+                          |          std::__future_base::_Deferred_state<std::thread::_Invoker<std::tuple<rgn_editor::RunnerIntentStep::start(bool)::{lambda()#1}> >, void>::_M_complete_async()
+                          |          rgn_editor::RunnerIntentStep::start(bool)
+                          |          rgn_editor::Runner::stepAvoidance(rgn_editor::Document const&)
+                          |          rgn_editor::Runner::step(rgn_editor::Document const&)
+                          |          main
+                          |          __libc_start_call_main
+                          |          __libc_start_main@@GLIBC_2.34
+                          |          _start
+                          |
+                           --0.52%--rgn::avoidance_detail::forecastStoppingIntents(rgn::avoidance_detail::MotionIntentCache&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&)
+                                     rgn::avoidance_detail::forecastIntents(rgn::avoidance_detail::MotionIntentCache&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&)
+                                     rgn::avoidance_detail::executeIntentPreparation(rgn::avoidance_detail::IntentPreparation&)
+                                     rgn::PreparedAvoidanceIntents::execute()
+                                     std::_Function_handler<std::unique_ptr<std::__future_base::_Result_base, std::__future_base::_Result_base::_Deleter> (), std::__future_base::_Task_setter<std::unique_ptr<std::__future_base::_Result<void>, std::__future_base::_Result_base::_Deleter>, std::thread::_Invoker<std::tuple<rgn_editor::RunnerIntentStep::start(bool)::{lambda()#1}> >, void> >::_M_invoke(std::_Any_data const&)
+                                     std::__future_base::_State_baseV2::_M_do_set(std::function<std::unique_ptr<std::__future_base::_Result_base, std::__future_base::_Result_base::_Deleter> ()>*, bool*)
+                                     __pthread_once_slow
+                                     std::__future_base::_Deferred_state<std::thread::_Invoker<std::tuple<rgn_editor::RunnerIntentStep::start(bool)::{lambda()#1}> >, void>::_M_complete_async()
+                                     rgn_editor::RunnerIntentStep::start(bool)
+                                     rgn_editor::Runner::stepAvoidance(rgn_editor::Document const&)
+                                     rgn_editor::Runner::step(rgn_editor::Document const&)
+                                     main
+                                     __libc_start_call_main
+                                     __libc_start_main@@GLIBC_2.34
+                                     _start
+
+     1.47%  candidate-repor  libc.so.6            [.] _int_free
+            |
+            ---_int_free
+               cfree@GLIBC_2.2.5
+               |
+                --0.61%--rgn::GroundTrajectoryConstraint::Implementation::covers(rgn::Vec3, rgn::Vec3, double) const
+                          rgn::GroundTrajectoryConstraint::permitsSegment(rgn::Vec3, rgn::Vec3, float) const
+                          rgn_editor::(anonymous namespace)::BodySupport::permitsSegment(rgn::Vec3, rgn::Vec3, float) const
+
+     1.47%  candidate-repor  libm.so.6            [.] __nextafterf
+            |
+            ---__nextafterf
+               |
+                --0.87%--rgn::(anonymous namespace)::certifyRoundedStep(rgn::MotionPlan const&, rgn::NavigationAgentProfile const&, rgn::MovementState const&, rgn::Vec3, float, bool, rgn::MovementCommand&) [clone .isra.0]
+                          rgn::MovementController::updateStep(rgn::MovementState const&, float, bool, bool)
+                          rgn::MovementController::update(rgn::MovementState const&, float)
+                          rgn::avoidance_detail::forecastIntentActor(rgn::avoidance_detail::IntentForecast&, rgn::MovementController const*, rgn::avoidance_detail::MotionIntentCache&, rgn::AvoidanceIntentSettings const&, rgn::AvoidanceIntentResult&, bool, std::optional<rgn::Vec3>)
+                          |
+                           --0.52%--rgn::avoidance_detail::forecastStoppingIntents(rgn::avoidance_detail::MotionIntentCache&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&)
+                                     rgn::avoidance_detail::forecastIntents(rgn::avoidance_detail::MotionIntentCache&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&)
+                                     rgn::avoidance_detail::executeIntentPreparation(rgn::avoidance_detail::IntentPreparation&)
+                                     rgn::PreparedAvoidanceIntents::execute()
+                                     std::_Function_handler<std::unique_ptr<std::__future_base::_Result_base, std::__future_base::_Result_base::_Deleter> (), std::__future_base::_Task_setter<std::unique_ptr<std::__future_base::_Result<void>, std::__future_base::_Result_base::_Deleter>, std::thread::_Invoker<std::tuple<rgn_editor::RunnerIntentStep::start(bool)::{lambda()#1}> >, void> >::_M_invoke(std::_Any_data const&)
+                                     std::__future_base::_State_baseV2::_M_do_set(std::function<std::unique_ptr<std::__future_base::_Result_base, std::__future_base::_Result_base::_Deleter> ()>*, bool*)
+                                     __pthread_once_slow
+                                     std::__future_base::_Deferred_state<std::thread::_Invoker<std::tuple<rgn_editor::RunnerIntentStep::start(bool)::{lambda()#1}> >, void>::_M_complete_async()
+                                     rgn_editor::RunnerIntentStep::start(bool)
+                                     rgn_editor::Runner::stepAvoidance(rgn_editor::Document const&)
+                                     rgn_editor::Runner::step(rgn_editor::Document const&)
+                                     main
+                                     __libc_start_call_main
+                                     __libc_start_main@@GLIBC_2.34
+                                     _start
+
+     1.39%  candidate-repor  candidate-report     [.] JPH::CollideSphereVsTriangles::CollideSphereVsTriangles(JPH::SphereShape const*, JPH::Vec3, JPH::Vec3, JPH::Mat44 const&, JPH::Mat44 const&, JPH::SubShapeID const&, JPH::CollideShapeSettings const&, JPH::CollisionCollector<JPH::CollideShapeResult, JPH::CollisionCollectorTraitsCollideShape>&)
+            |
+            ---JPH::CollideSphereVsTriangles::CollideSphereVsTriangles(JPH::SphereShape const*, JPH::Vec3, JPH::Vec3, JPH::Mat44 const&, JPH::Mat44 const&, JPH::SubShapeID const&, JPH::CollideShapeSettings const&, JPH::CollisionCollector<JPH::CollideShapeResult, JPH::CollisionCollectorTraitsCollideShape>&)
+               JPH::MeshShape::sCollideSphereVsMesh(JPH::Shape const*, JPH::Shape const*, JPH::Vec3, JPH::Vec3, JPH::Mat44 const&, JPH::Mat44 const&, JPH::SubShapeIDCreator const&, JPH::SubShapeIDCreator const&, JPH::CollideShapeSettings const&, JPH::CollisionCollector<JPH::CollideShapeResult, JPH::CollisionCollectorTraitsCollideShape>&, JPH::ShapeFilter const&)
+               rgn_editor::(anonymous namespace)::collide(JPH::Shape const&, JPH::Mat44 const&, rgn::Vec3, JPH::Shape const&, JPH::Mat44 const&)
+               rgn_editor::BodyAudit::terrain(rgn_editor::ActorDefinition const&, rgn::Vec3, rgn::Vec3) const
+               rgn_editor::(anonymous namespace)::BodySupport::permitsSegment(rgn::Vec3, rgn::Vec3, float) const
+               |
+               |--0.69%--rgn::avoidance_detail::forecastIntentActor(rgn::avoidance_detail::IntentForecast&, rgn::MovementController const*, rgn::avoidance_detail::MotionIntentCache&, rgn::AvoidanceIntentSettings const&, rgn::AvoidanceIntentResult&, bool, std::optional<rgn::Vec3>)::{lambda(rgn::MovementState const&, double)#1}::operator()(rgn::MovementState const&, double) const [clone .isra.0]
+               |          rgn::avoidance_detail::forecastIntentActor(rgn::avoidance_detail::IntentForecast&, rgn::MovementController const*, rgn::avoidance_detail::MotionIntentCache&, rgn::AvoidanceIntentSettings const&, rgn::AvoidanceIntentResult&, bool, std::optional<rgn::Vec3>)
+               |
+                --0.61%--rgn::(anonymous namespace)::certifyRoundedStep(rgn::MotionPlan const&, rgn::NavigationAgentProfile const&, rgn::MovementState const&, rgn::Vec3, float, bool, rgn::MovementCommand&) [clone .isra.0]
+                          rgn::MovementController::updateStep(rgn::MovementState const&, float, bool, bool)
+                          rgn::MovementController::update(rgn::MovementState const&, float)
+                          |
+                           --0.52%--rgn::avoidance_detail::forecastIntentActor(rgn::avoidance_detail::IntentForecast&, rgn::MovementController const*, rgn::avoidance_detail::MotionIntentCache&, rgn::AvoidanceIntentSettings const&, rgn::AvoidanceIntentResult&, bool, std::optional<rgn::Vec3>)
+                                     rgn::avoidance_detail::(anonymous namespace)::improveStops(rgn::avoidance_detail::MotionIntentCache&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&, rgn::AvoidanceIntentResult&)
+                                     rgn::avoidance_detail::forecastStoppingIntents(rgn::avoidance_detail::MotionIntentCache&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&)
+                                     rgn::avoidance_detail::forecastIntents(rgn::avoidance_detail::MotionIntentCache&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&)
+                                     rgn::avoidance_detail::executeIntentPreparation(rgn::avoidance_detail::IntentPreparation&)
+                                     rgn::PreparedAvoidanceIntents::execute()
+                                     std::_Function_handler<std::unique_ptr<std::__future_base::_Result_base, std::__future_base::_Result_base::_Deleter> (), std::__future_base::_Task_setter<std::unique_ptr<std::__future_base::_Result<void>, std::__future_base::_Result_base::_Deleter>, std::thread::_Invoker<std::tuple<rgn_editor::RunnerIntentStep::start(bool)::{lambda()#1}> >, void> >::_M_invoke(std::_Any_data const&)
+                                     std::__future_base::_State_baseV2::_M_do_set(std::function<std::unique_ptr<std::__future_base::_Result_base, std::__future_base::_Result_base::_Deleter> ()>*, bool*)
+                                     __pthread_once_slow
+                                     std::__future_base::_Deferred_state<std::thread::_Invoker<std::tuple<rgn_editor::RunnerIntentStep::start(bool)::{lambda()#1}> >, void>::_M_complete_async()
+                                     rgn_editor::RunnerIntentStep::start(bool)
+                                     rgn_editor::Runner::stepAvoidance(rgn_editor::Document const&)
+                                     rgn_editor::Runner::step(rgn_editor::Document const&)
+                                     main
+                                     __libc_start_call_main
+                                     __libc_start_main@@GLIBC_2.34
+                                     _start
+
+     1.39%  candidate-repor  candidate-report     [.] bool JPH::GJKClosestPoint::CastShape<JPH::ConvexShape::Support, JPH::ConvexShape::Support>(JPH::Mat44 const&, JPH::Vec3, float, JPH::ConvexShape::Support const&, JPH::ConvexShape::Support const&, float, float, float&, JPH::Vec3&, JPH::Vec3&, JPH::Vec3&)
+            |
+            ---bool JPH::GJKClosestPoint::CastShape<JPH::ConvexShape::Support, JPH::ConvexShape::Support>(JPH::Mat44 const&, JPH::Vec3, float, JPH::ConvexShape::Support const&, JPH::ConvexShape::Support const&, float, float, float&, JPH::Vec3&, JPH::Vec3&, JPH::Vec3&)
+               JPH::ConvexShape::sCastConvexVsConvex(JPH::ShapeCast const&, JPH::ShapeCastSettings const&, JPH::Shape const*, JPH::Vec3, JPH::ShapeFilter const&, JPH::Mat44 const&, JPH::SubShapeIDCreator const&, JPH::SubShapeIDCreator const&, JPH::CollisionCollector<JPH::ShapeCastResult, JPH::CollisionCollectorTraitsCastShape>&)
+               rgn_editor::(anonymous namespace)::collide(JPH::Shape const&, JPH::Mat44 const&, rgn::Vec3, JPH::Shape const&, JPH::Mat44 const&)
+               rgn_editor::BodyAudit::actors(rgn_editor::ActorDefinition const&, rgn::Vec3, rgn::Vec3, rgn_editor::ActorDefinition const&, rgn::Vec3, rgn::Vec3)
+               rgn_editor::Runner::auditFrame(rgn_editor::Document const&, bool)
+               rgn_editor::Runner::finishActorFrame(rgn_editor::Document const&, std::chrono::time_point<std::chrono::_V2::steady_clock, std::chrono::duration<long, std::ratio<1l, 1000000000l> > >)
+               rgn_editor::Runner::step(rgn_editor::Document const&)
+               main
+               __libc_start_call_main
+               __libc_start_main@@GLIBC_2.34
+               _start
+
+     1.30%  candidate-repor  candidate-report     [.] rgn::motion_detail::enforceVelocityEnvelope(rgn::NavigationAgentProfile const&, rgn::MovementState const&, float, rgn::MovementCommand&)
+            |
+            ---rgn::motion_detail::enforceVelocityEnvelope(rgn::NavigationAgentProfile const&, rgn::MovementState const&, float, rgn::MovementCommand&)
+               rgn::MovementController::updateStep(rgn::MovementState const&, float, bool, bool)
+               rgn::MovementController::update(rgn::MovementState const&, float)
+               rgn::avoidance_detail::forecastIntentActor(rgn::avoidance_detail::IntentForecast&, rgn::MovementController const*, rgn::avoidance_detail::MotionIntentCache&, rgn::AvoidanceIntentSettings const&, rgn::AvoidanceIntentResult&, bool, std::optional<rgn::Vec3>)
+               |
+               |--0.69%--rgn::avoidance_detail::(anonymous namespace)::improveStops(rgn::avoidance_detail::MotionIntentCache&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&, rgn::AvoidanceIntentResult&)
+               |          rgn::avoidance_detail::forecastStoppingIntents(rgn::avoidance_detail::MotionIntentCache&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&)
+               |          rgn::avoidance_detail::forecastIntents(rgn::avoidance_detail::MotionIntentCache&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&)
+               |          rgn::avoidance_detail::executeIntentPreparation(rgn::avoidance_detail::IntentPreparation&)
+               |          rgn::PreparedAvoidanceIntents::execute()
+               |          std::_Function_handler<std::unique_ptr<std::__future_base::_Result_base, std::__future_base::_Result_base::_Deleter> (), std::__future_base::_Task_setter<std::unique_ptr<std::__future_base::_Result<void>, std::__future_base::_Result_base::_Deleter>, std::thread::_Invoker<std::tuple<rgn_editor::RunnerIntentStep::start(bool)::{lambda()#1}> >, void> >::_M_invoke(std::_Any_data const&)
+               |          std::__future_base::_State_baseV2::_M_do_set(std::function<std::unique_ptr<std::__future_base::_Result_base, std::__future_base::_Result_base::_Deleter> ()>*, bool*)
+               |          __pthread_once_slow
+               |          std::__future_base::_Deferred_state<std::thread::_Invoker<std::tuple<rgn_editor::RunnerIntentStep::start(bool)::{lambda()#1}> >, void>::_M_complete_async()
+               |          rgn_editor::RunnerIntentStep::start(bool)
+               |          rgn_editor::Runner::stepAvoidance(rgn_editor::Document const&)
+               |          rgn_editor::Runner::step(rgn_editor::Document const&)
+               |          main
+               |          __libc_start_call_main
+               |          __libc_start_main@@GLIBC_2.34
+               |          _start
+               |
+                --0.61%--rgn::avoidance_detail::forecastStoppingIntents(rgn::avoidance_detail::MotionIntentCache&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&)
+                          rgn::avoidance_detail::forecastIntents(rgn::avoidance_detail::MotionIntentCache&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&)
+                          rgn::avoidance_detail::executeIntentPreparation(rgn::avoidance_detail::IntentPreparation&)
+                          rgn::PreparedAvoidanceIntents::execute()
+                          std::_Function_handler<std::unique_ptr<std::__future_base::_Result_base, std::__future_base::_Result_base::_Deleter> (), std::__future_base::_Task_setter<std::unique_ptr<std::__future_base::_Result<void>, std::__future_base::_Result_base::_Deleter>, std::thread::_Invoker<std::tuple<rgn_editor::RunnerIntentStep::start(bool)::{lambda()#1}> >, void> >::_M_invoke(std::_Any_data const&)
+                          std::__future_base::_State_baseV2::_M_do_set(std::function<std::unique_ptr<std::__future_base::_Result_base, std::__future_base::_Result_base::_Deleter> ()>*, bool*)
+                          __pthread_once_slow
+                          std::__future_base::_Deferred_state<std::thread::_Invoker<std::tuple<rgn_editor::RunnerIntentStep::start(bool)::{lambda()#1}> >, void>::_M_complete_async()
+                          rgn_editor::RunnerIntentStep::start(bool)
+                          rgn_editor::Runner::stepAvoidance(rgn_editor::Document const&)
+                          rgn_editor::Runner::step(rgn_editor::Document const&)
+                          main
+                          __libc_start_call_main
+                          __libc_start_main@@GLIBC_2.34
+                          _start
+
+     1.30%  candidate-repor  candidate-report     [.] rgn::motion_detail::permitsVelocity(rgn::Vec3, std::span<rgn::motion_detail::VelocityBall const, 18446744073709551615ul>, std::span<rgn::motion_detail::VelocityHalfSpace const, 18446744073709551615ul>)
+            |
+            ---rgn::motion_detail::permitsVelocity(rgn::Vec3, std::span<rgn::motion_detail::VelocityBall const, 18446744073709551615ul>, std::span<rgn::motion_detail::VelocityHalfSpace const, 18446744073709551615ul>)
+               |
+               |--0.61%--rgn::motion_detail::projection_detail::alternatingPairs(rgn::Vec3, std::span<rgn::motion_detail::VelocityBall const, 18446744073709551615ul>, std::span<rgn::motion_detail::VelocityHalfSpace const, 18446744073709551615ul>, rgn::motion_detail::VelocityProjectionSettings const&)
+               |          rgn::motion_detail::projectVelocity(rgn::Vec3, std::span<rgn::motion_detail::VelocityBall const, 18446744073709551615ul>, std::span<rgn::motion_detail::VelocityHalfSpace const, 18446744073709551615ul>, rgn::motion_detail::VelocityProjectionSettings const&)
+               |          rgn::avoidance_detail::reachableVelocity(std::span<rgn::avoidance_detail::Plane const, 18446744073709551615ul>, std::span<rgn::avoidance_detail::Plane const, 18446744073709551615ul>, rgn::avoidance_detail::Vector3 const&, rgn::avoidance_detail::Vector3 const&, rgn::avoidance_detail::Vector3 const&, rgn::avoidance_detail::Vector3 const&, float, rgn::avoidance_detail::ReciprocalMotion const&, float, rgn::avoidance_detail::Vector3&, unsigned long&)
+               |          rgn::avoidance_detail::Agent::computeNewVelocity()
+               |          rgn::avoidance_detail::ReciprocalSimulator::prepareStep()
+               |          rgn::LocalAvoidanceSystem::LocalIntentRuntime::prepareReactive()
+               |          rgn::avoidance_detail::IntentStep::run(rgn::avoidance_detail::IntentCapture*, bool)
+               |          rgn::avoidance_detail::MotionIntentAdmission::begin(rgn::avoidance_detail::IntentRuntime&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&, bool)
+               |          rgn::LocalAvoidanceSystem::beginIntentStep(std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&, rgn::AvoidanceIntentExecutionThread)
+               |          rgn_editor::Runner::stepAvoidance(rgn_editor::Document const&)
+               |          rgn_editor::Runner::step(rgn_editor::Document const&)
+               |          main
+               |          __libc_start_call_main
+               |          __libc_start_main@@GLIBC_2.34
+               |          _start
+               |
+                --0.52%--rgn::motion_detail::projection_detail::dykstra(rgn::Vec3, std::span<rgn::motion_detail::VelocityBall const, 18446744073709551615ul>, std::span<rgn::motion_detail::VelocityHalfSpace const, 18446744073709551615ul>, rgn::motion_detail::VelocityProjectionSettings const&)
+                          rgn::motion_detail::projectVelocity(rgn::Vec3, std::span<rgn::motion_detail::VelocityBall const, 18446744073709551615ul>, std::span<rgn::motion_detail::VelocityHalfSpace const, 18446744073709551615ul>, rgn::motion_detail::VelocityProjectionSettings const&)
+                          rgn::motion_detail::enforceVelocityEnvelope(rgn::NavigationAgentProfile const&, rgn::MovementState const&, float, rgn::MovementCommand&)
+                          rgn::MovementController::updateStep(rgn::MovementState const&, float, bool, bool)
+                          rgn::MovementController::update(rgn::MovementState const&, float)
+                          rgn::avoidance_detail::forecastIntentActor(rgn::avoidance_detail::IntentForecast&, rgn::MovementController const*, rgn::avoidance_detail::MotionIntentCache&, rgn::AvoidanceIntentSettings const&, rgn::AvoidanceIntentResult&, bool, std::optional<rgn::Vec3>)
+
+     1.21%  candidate-repor  candidate-report     [.] rgn::Vec3::lengthSquared() const
+            |
+            ---rgn::Vec3::lengthSquared() const
+
+     1.21%  candidate-repor  candidate-report     [.] rgn::motion_detail::projection_detail::dykstra(rgn::Vec3, std::span<rgn::motion_detail::VelocityBall const, 18446744073709551615ul>, std::span<rgn::motion_detail::VelocityHalfSpace const, 18446744073709551615ul>, rgn::motion_detail::VelocityProjectionSettings const&)
+            |
+            ---rgn::motion_detail::projection_detail::dykstra(rgn::Vec3, std::span<rgn::motion_detail::VelocityBall const, 18446744073709551615ul>, std::span<rgn::motion_detail::VelocityHalfSpace const, 18446744073709551615ul>, rgn::motion_detail::VelocityProjectionSettings const&)
+               rgn::motion_detail::projectVelocity(rgn::Vec3, std::span<rgn::motion_detail::VelocityBall const, 18446744073709551615ul>, std::span<rgn::motion_detail::VelocityHalfSpace const, 18446744073709551615ul>, rgn::motion_detail::VelocityProjectionSettings const&)
+               rgn::motion_detail::enforceVelocityEnvelope(rgn::NavigationAgentProfile const&, rgn::MovementState const&, float, rgn::MovementCommand&)
+               rgn::MovementController::updateStep(rgn::MovementState const&, float, bool, bool)
+               |
+                --1.13%--rgn::MovementController::update(rgn::MovementState const&, float)
+                          |
+                           --1.04%--rgn::avoidance_detail::forecastIntentActor(rgn::avoidance_detail::IntentForecast&, rgn::MovementController const*, rgn::avoidance_detail::MotionIntentCache&, rgn::AvoidanceIntentSettings const&, rgn::AvoidanceIntentResult&, bool, std::optional<rgn::Vec3>)
+                                     |
+                                     |--0.52%--rgn::avoidance_detail::forecastStoppingIntents(rgn::avoidance_detail::MotionIntentCache&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&)
+                                     |          rgn::avoidance_detail::forecastIntents(rgn::avoidance_detail::MotionIntentCache&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&)
+                                     |          rgn::avoidance_detail::executeIntentPreparation(rgn::avoidance_detail::IntentPreparation&)
+                                     |          rgn::PreparedAvoidanceIntents::execute()
+                                     |          std::_Function_handler<std::unique_ptr<std::__future_base::_Result_base, std::__future_base::_Result_base::_Deleter> (), std::__future_base::_Task_setter<std::unique_ptr<std::__future_base::_Result<void>, std::__future_base::_Result_base::_Deleter>, std::thread::_Invoker<std::tuple<rgn_editor::RunnerIntentStep::start(bool)::{lambda()#1}> >, void> >::_M_invoke(std::_Any_data const&)
+                                     |          std::__future_base::_State_baseV2::_M_do_set(std::function<std::unique_ptr<std::__future_base::_Result_base, std::__future_base::_Result_base::_Deleter> ()>*, bool*)
+                                     |          __pthread_once_slow
+                                     |          std::__future_base::_Deferred_state<std::thread::_Invoker<std::tuple<rgn_editor::RunnerIntentStep::start(bool)::{lambda()#1}> >, void>::_M_complete_async()
+                                     |          rgn_editor::RunnerIntentStep::start(bool)
+                                     |          rgn_editor::Runner::stepAvoidance(rgn_editor::Document const&)
+                                     |          rgn_editor::Runner::step(rgn_editor::Document const&)
+                                     |          main
+                                     |          __libc_start_call_main
+                                     |          __libc_start_main@@GLIBC_2.34
+                                     |          _start
+                                     |
+                                      --0.52%--rgn::avoidance_detail::(anonymous namespace)::improveStops(rgn::avoidance_detail::MotionIntentCache&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&, rgn::AvoidanceIntentResult&)
+                                                rgn::avoidance_detail::forecastStoppingIntents(rgn::avoidance_detail::MotionIntentCache&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&)
+                                                rgn::avoidance_detail::forecastIntents(rgn::avoidance_detail::MotionIntentCache&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&)
+                                                rgn::avoidance_detail::executeIntentPreparation(rgn::avoidance_detail::IntentPreparation&)
+                                                rgn::PreparedAvoidanceIntents::execute()
+                                                std::_Function_handler<std::unique_ptr<std::__future_base::_Result_base, std::__future_base::_Result_base::_Deleter> (), std::__future_base::_Task_setter<std::unique_ptr<std::__future_base::_Result<void>, std::__future_base::_Result_base::_Deleter>, std::thread::_Invoker<std::tuple<rgn_editor::RunnerIntentStep::start(bool)::{lambda()#1}> >, void> >::_M_invoke(std::_Any_data const&)
+                                                std::__future_base::_State_baseV2::_M_do_set(std::function<std::unique_ptr<std::__future_base::_Result_base, std::__future_base::_Result_base::_Deleter> ()>*, bool*)
+                                                __pthread_once_slow
+                                                std::__future_base::_Deferred_state<std::thread::_Invoker<std::tuple<rgn_editor::RunnerIntentStep::start(bool)::{lambda()#1}> >, void>::_M_complete_async()
+                                                rgn_editor::RunnerIntentStep::start(bool)
+                                                rgn_editor::Runner::stepAvoidance(rgn_editor::Document const&)
+                                                rgn_editor::Runner::step(rgn_editor::Document const&)
+                                                main
+                                                __libc_start_call_main
+                                                __libc_start_main@@GLIBC_2.34
+                                                _start
+
+     1.04%  candidate-repor  candidate-report     [.] rgn::NavigationTrajectory::sample(float) const
+            |
+            ---rgn::NavigationTrajectory::sample(float) const
+               rgn::MovementController::followIntent(rgn::MovementState const&, float, bool)
+               |
+                --0.87%--rgn::MovementController::updateStep(rgn::MovementState const&, float, bool, bool)
+                          |
+                           --0.61%--rgn::MovementController::update(rgn::MovementState const&, float)
+                                     rgn_editor::Runner::prepareActorCommands(rgn_editor::Document const&)
+                                     rgn_editor::Runner::step(rgn_editor::Document const&)
+                                     main
+                                     __libc_start_call_main
+                                     __libc_start_main@@GLIBC_2.34
+                                     _start
+
+     1.04%  candidate-repor  candidate-report     [.] rgn_editor::(anonymous namespace)::shape(rgn_editor::ActorDefinition const&) [clone .isra.0]
+            |
+            ---rgn_editor::(anonymous namespace)::shape(rgn_editor::ActorDefinition const&) [clone .isra.0]
+               |
+                --0.78%--rgn_editor::BodyAudit::terrain(rgn_editor::ActorDefinition const&, rgn::Vec3, rgn::Vec3) const
+                          rgn_editor::(anonymous namespace)::BodySupport::permitsSegment(rgn::Vec3, rgn::Vec3, float) const
+                          |
+                           --0.61%--rgn::(anonymous namespace)::certifyRoundedStep(rgn::MotionPlan const&, rgn::NavigationAgentProfile const&, rgn::MovementState const&, rgn::Vec3, float, bool, rgn::MovementCommand&) [clone .isra.0]
+                                     rgn::MovementController::updateStep(rgn::MovementState const&, float, bool, bool)
+                                     |
+                                      --0.52%--rgn::MovementController::update(rgn::MovementState const&, float)
+
+     0.95%  candidate-repor  candidate-report     [.] JPH::MeshShape::sCollideSphereVsMesh(JPH::Shape const*, JPH::Shape const*, JPH::Vec3, JPH::Vec3, JPH::Mat44 const&, JPH::Mat44 const&, JPH::SubShapeIDCreator const&, JPH::SubShapeIDCreator const&, JPH::CollideShapeSettings const&, JPH::CollisionCollector<JPH::CollideShapeResult, JPH::CollisionCollectorTraitsCollideShape>&, JPH::ShapeFilter const&)
+            |
+            ---JPH::MeshShape::sCollideSphereVsMesh(JPH::Shape const*, JPH::Shape const*, JPH::Vec3, JPH::Vec3, JPH::Mat44 const&, JPH::Mat44 const&, JPH::SubShapeIDCreator const&, JPH::SubShapeIDCreator const&, JPH::CollideShapeSettings const&, JPH::CollisionCollector<JPH::CollideShapeResult, JPH::CollisionCollectorTraitsCollideShape>&, JPH::ShapeFilter const&)
+               rgn_editor::(anonymous namespace)::collide(JPH::Shape const&, JPH::Mat44 const&, rgn::Vec3, JPH::Shape const&, JPH::Mat44 const&)
+               rgn_editor::BodyAudit::terrain(rgn_editor::ActorDefinition const&, rgn::Vec3, rgn::Vec3) const
+               rgn_editor::(anonymous namespace)::BodySupport::permitsSegment(rgn::Vec3, rgn::Vec3, float) const
+               |
+                --0.61%--rgn::(anonymous namespace)::certifyRoundedStep(rgn::MotionPlan const&, rgn::NavigationAgentProfile const&, rgn::MovementState const&, rgn::Vec3, float, bool, rgn::MovementCommand&) [clone .isra.0]
+                          rgn::MovementController::updateStep(rgn::MovementState const&, float, bool, bool)
+                          |
+                           --0.52%--rgn::MovementController::update(rgn::MovementState const&, float)
+
+     0.95%  candidate-repor  candidate-report     [.] rgn::distance(rgn::Vec3, rgn::Vec3)
+            |
+            ---rgn::distance(rgn::Vec3, rgn::Vec3)
+               |
+                --0.61%--rgn::MovementController::updateStep(rgn::MovementState const&, float, bool, bool)
+
+     0.95%  candidate-repor  candidate-report     [.] rgn::motion_detail::permitsKinematicVelocity(rgn::Vec3, rgn::Vec3, rgn::Vec3, float, float, float, float, float)
+            |
+            ---rgn::motion_detail::permitsKinematicVelocity(rgn::Vec3, rgn::Vec3, rgn::Vec3, float, float, float, float, float)
+               rgn::motion_detail::enforceVelocityEnvelope(rgn::NavigationAgentProfile const&, rgn::MovementState const&, float, rgn::MovementCommand&)
+               rgn::MovementController::updateStep(rgn::MovementState const&, float, bool, bool)
+               rgn::MovementController::update(rgn::MovementState const&, float)
+               rgn::avoidance_detail::forecastIntentActor(rgn::avoidance_detail::IntentForecast&, rgn::MovementController const*, rgn::avoidance_detail::MotionIntentCache&, rgn::AvoidanceIntentSettings const&, rgn::AvoidanceIntentResult&, bool, std::optional<rgn::Vec3>)
+               |
+                --0.61%--rgn::avoidance_detail::(anonymous namespace)::improveStops(rgn::avoidance_detail::MotionIntentCache&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&, rgn::AvoidanceIntentResult&)
+                          rgn::avoidance_detail::forecastStoppingIntents(rgn::avoidance_detail::MotionIntentCache&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&)
+                          rgn::avoidance_detail::forecastIntents(rgn::avoidance_detail::MotionIntentCache&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&)
+                          rgn::avoidance_detail::executeIntentPreparation(rgn::avoidance_detail::IntentPreparation&)
+                          rgn::PreparedAvoidanceIntents::execute()
+                          std::_Function_handler<std::unique_ptr<std::__future_base::_Result_base, std::__future_base::_Result_base::_Deleter> (), std::__future_base::_Task_setter<std::unique_ptr<std::__future_base::_Result<void>, std::__future_base::_Result_base::_Deleter>, std::thread::_Invoker<std::tuple<rgn_editor::RunnerIntentStep::start(bool)::{lambda()#1}> >, void> >::_M_invoke(std::_Any_data const&)
+                          std::__future_base::_State_baseV2::_M_do_set(std::function<std::unique_ptr<std::__future_base::_Result_base, std::__future_base::_Result_base::_Deleter> ()>*, bool*)
+                          __pthread_once_slow
+                          std::__future_base::_Deferred_state<std::thread::_Invoker<std::tuple<rgn_editor::RunnerIntentStep::start(bool)::{lambda()#1}> >, void>::_M_complete_async()
+                          rgn_editor::RunnerIntentStep::start(bool)
+                          rgn_editor::Runner::stepAvoidance(rgn_editor::Document const&)
+                          rgn_editor::Runner::step(rgn_editor::Document const&)
+                          main
+                          __libc_start_call_main
+                          __libc_start_main@@GLIBC_2.34
+                          _start
+
+     0.87%  candidate-repor  candidate-report     [.] rgn::avoidance_detail::reachableVelocity(std::span<rgn::avoidance_detail::Plane const, 18446744073709551615ul>, std::span<rgn::avoidance_detail::Plane const, 18446744073709551615ul>, rgn::avoidance_detail::Vector3 const&, rgn::avoidance_detail::Vector3 const&, rgn::avoidance_detail::Vector3 const&, rgn::avoidance_detail::Vector3 const&, float, rgn::avoidance_detail::ReciprocalMotion const&, float, rgn::avoidance_detail::Vector3&, unsigned long&)
+            |
+            ---rgn::avoidance_detail::reachableVelocity(std::span<rgn::avoidance_detail::Plane const, 18446744073709551615ul>, std::span<rgn::avoidance_detail::Plane const, 18446744073709551615ul>, rgn::avoidance_detail::Vector3 const&, rgn::avoidance_detail::Vector3 const&, rgn::avoidance_detail::Vector3 const&, rgn::avoidance_detail::Vector3 const&, float, rgn::avoidance_detail::ReciprocalMotion const&, float, rgn::avoidance_detail::Vector3&, unsigned long&)
+               |
+                --0.78%--rgn::avoidance_detail::Agent::computeNewVelocity()
+                          rgn::avoidance_detail::ReciprocalSimulator::prepareStep()
+                          rgn::LocalAvoidanceSystem::LocalIntentRuntime::prepareReactive()
+                          rgn::avoidance_detail::IntentStep::run(rgn::avoidance_detail::IntentCapture*, bool)
+                          rgn::avoidance_detail::MotionIntentAdmission::begin(rgn::avoidance_detail::IntentRuntime&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&, bool)
+                          rgn::LocalAvoidanceSystem::beginIntentStep(std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&, rgn::AvoidanceIntentExecutionThread)
+                          rgn_editor::Runner::stepAvoidance(rgn_editor::Document const&)
+                          rgn_editor::Runner::step(rgn_editor::Document const&)
+                          main
+                          __libc_start_call_main
+                          __libc_start_main@@GLIBC_2.34
+                          _start
+
+     0.87%  candidate-repor  candidate-report     [.] rgn_editor::BodyAudit::terrain(rgn_editor::ActorDefinition const&, rgn::Vec3, rgn::Vec3) const
+            |
+            ---rgn_editor::BodyAudit::terrain(rgn_editor::ActorDefinition const&, rgn::Vec3, rgn::Vec3) const
+               rgn_editor::(anonymous namespace)::BodySupport::permitsSegment(rgn::Vec3, rgn::Vec3, float) const
+               |
+                --0.69%--rgn::avoidance_detail::forecastIntentActor(rgn::avoidance_detail::IntentForecast&, rgn::MovementController const*, rgn::avoidance_detail::MotionIntentCache&, rgn::AvoidanceIntentSettings const&, rgn::AvoidanceIntentResult&, bool, std::optional<rgn::Vec3>)::{lambda(rgn::MovementState const&, double)#1}::operator()(rgn::MovementState const&, double) const [clone .isra.0]
+                          rgn::avoidance_detail::forecastIntentActor(rgn::avoidance_detail::IntentForecast&, rgn::MovementController const*, rgn::avoidance_detail::MotionIntentCache&, rgn::AvoidanceIntentSettings const&, rgn::AvoidanceIntentResult&, bool, std::optional<rgn::Vec3>)
+                          |
+                           --0.61%--rgn::avoidance_detail::(anonymous namespace)::improveStops(rgn::avoidance_detail::MotionIntentCache&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&, rgn::AvoidanceIntentResult&)
+                                     rgn::avoidance_detail::forecastStoppingIntents(rgn::avoidance_detail::MotionIntentCache&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&)
+                                     rgn::avoidance_detail::forecastIntents(rgn::avoidance_detail::MotionIntentCache&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&)
+                                     rgn::avoidance_detail::executeIntentPreparation(rgn::avoidance_detail::IntentPreparation&)
+                                     rgn::PreparedAvoidanceIntents::execute()
+                                     std::_Function_handler<std::unique_ptr<std::__future_base::_Result_base, std::__future_base::_Result_base::_Deleter> (), std::__future_base::_Task_setter<std::unique_ptr<std::__future_base::_Result<void>, std::__future_base::_Result_base::_Deleter>, std::thread::_Invoker<std::tuple<rgn_editor::RunnerIntentStep::start(bool)::{lambda()#1}> >, void> >::_M_invoke(std::_Any_data const&)
+                                     std::__future_base::_State_baseV2::_M_do_set(std::function<std::unique_ptr<std::__future_base::_Result_base, std::__future_base::_Result_base::_Deleter> ()>*, bool*)
+                                     __pthread_once_slow
+                                     std::__future_base::_Deferred_state<std::thread::_Invoker<std::tuple<rgn_editor::RunnerIntentStep::start(bool)::{lambda()#1}> >, void>::_M_complete_async()
+                                     rgn_editor::RunnerIntentStep::start(bool)
+                                     rgn_editor::Runner::stepAvoidance(rgn_editor::Document const&)
+                                     rgn_editor::Runner::step(rgn_editor::Document const&)
+                                     main
+                                     __libc_start_call_main
+                                     __libc_start_main@@GLIBC_2.34
+                                     _start
+
+     0.78%  candidate-repor  candidate-report     [.] rgn::NavigationPathFollower::preparePath(rgn::Path const&)
+            |
+            ---rgn::NavigationPathFollower::preparePath(rgn::Path const&)
+               rgn::NavigationPathFollower::setSharedPath(std::shared_ptr<rgn::Path const>)
+               rgn::MovementController::setMotionPlan(rgn::MotionPlan, bool)
+               rgn::snapshotMotionController(rgn::MovementController const&)
+               rgn::avoidance_detail::captureIntentController(rgn::avoidance_detail::IntentForecast&, rgn::avoidance_detail::MotionIntentCache&, rgn::MovementController const&)
+
+     0.78%  candidate-repor  libc.so.6            [.] cfree@GLIBC_2.2.5
+            |
+            ---cfree@GLIBC_2.2.5
+               |
+                --0.52%--rgn::GroundTrajectoryConstraint::Implementation::covers(rgn::Vec3, rgn::Vec3, double) const
+
+     0.61%  candidate-repor  candidate-report     [.] bool rgn::motion_detail::visitFloatLattice<rgn::avoidance_detail::reachableVelocity(std::span<rgn::avoidance_detail::Plane const, 18446744073709551615ul>, std::span<rgn::avoidance_detail::Plane const, 18446744073709551615ul>, rgn::avoidance_detail::Vector3 const&, rgn::avoidance_detail::Vector3 const&, rgn::avoidance_detail::Vector3 const&, rgn::avoidance_detail::Vector3 const&, float, rgn::avoidance_detail::ReciprocalMotion const&, float, rgn::avoidance_detail::Vector3&, unsigned long&)::{lambda(rgn::Vec3)#3} const&>(rgn::Vec3, int, rgn::avoidance_detail::reachableVelocity(std::span<rgn::avoidance_detail::Plane const, 18446744073709551615ul>, std::span<rgn::avoidance_detail::Plane const, 18446744073709551615ul>, rgn::avoidance_detail::Vector3 const&, rgn::avoidance_detail::Vector3 const&, rgn::avoidance_detail::Vector3 const&, rgn::avoidance_detail::Vector3 const&, float, rgn::avoidance_detail::ReciprocalMotion const&, float, rgn::avoidance_detail::Vector3&, unsigned long&)::{lambda(rgn::Vec3)#3} const&) [clone .constprop.0]
+            |
+            ---bool rgn::motion_detail::visitFloatLattice<rgn::avoidance_detail::reachableVelocity(std::span<rgn::avoidance_detail::Plane const, 18446744073709551615ul>, std::span<rgn::avoidance_detail::Plane const, 18446744073709551615ul>, rgn::avoidance_detail::Vector3 const&, rgn::avoidance_detail::Vector3 const&, rgn::avoidance_detail::Vector3 const&, rgn::avoidance_detail::Vector3 const&, float, rgn::avoidance_detail::ReciprocalMotion const&, float, rgn::avoidance_detail::Vector3&, unsigned long&)::{lambda(rgn::Vec3)#3} const&>(rgn::Vec3, int, rgn::avoidance_detail::reachableVelocity(std::span<rgn::avoidance_detail::Plane const, 18446744073709551615ul>, std::span<rgn::avoidance_detail::Plane const, 18446744073709551615ul>, rgn::avoidance_detail::Vector3 const&, rgn::avoidance_detail::Vector3 const&, rgn::avoidance_detail::Vector3 const&, rgn::avoidance_detail::Vector3 const&, float, rgn::avoidance_detail::ReciprocalMotion const&, float, rgn::avoidance_detail::Vector3&, unsigned long&)::{lambda(rgn::Vec3)#3} const&) [c
+               rgn::avoidance_detail::reachableVelocity(std::span<rgn::avoidance_detail::Plane const, 18446744073709551615ul>, std::span<rgn::avoidance_detail::Plane const, 18446744073709551615ul>, rgn::avoidance_detail::Vector3 const&, rgn::avoidance_detail::Vector3 const&, rgn::avoidance_detail::Vector3 const&, rgn::avoidance_detail::Vector3 const&, float, rgn::avoidance_detail::ReciprocalMotion const&, float, rgn::avoidance_detail::Vector3&, unsigned long&)
+               rgn::avoidance_detail::Agent::computeNewVelocity()
+               rgn::avoidance_detail::ReciprocalSimulator::prepareStep()
+               rgn::LocalAvoidanceSystem::LocalIntentRuntime::prepareReactive()
+               rgn::avoidance_detail::IntentStep::run(rgn::avoidance_detail::IntentCapture*, bool)
+               rgn::avoidance_detail::MotionIntentAdmission::begin(rgn::avoidance_detail::IntentRuntime&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&, bool)
+               rgn::LocalAvoidanceSystem::beginIntentStep(std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&, rgn::AvoidanceIntentExecutionThread)
+               rgn_editor::Runner::stepAvoidance(rgn_editor::Document const&)
+               rgn_editor::Runner::step(rgn_editor::Document const&)
+               main
+               __libc_start_call_main
+               __libc_start_main@@GLIBC_2.34
+               _start
+
+     0.52%  candidate-repor  candidate-report     [.] rgn::GroundTrajectoryConstraint::stamp() const
+            |
+            ---rgn::GroundTrajectoryConstraint::stamp() const
+               rgn_editor::(anonymous namespace)::BodySupport::stamp() const
+
+     0.52%  candidate-repor  candidate-report     [.] rgn::MovementController::update(rgn::MovementState const&, float)
+            |
+            ---rgn::MovementController::update(rgn::MovementState const&, float)
+
+     0.52%  candidate-repor  candidate-report     [.] rgn::MovementController::updateStep(rgn::MovementState const&, float, bool, bool)
+            |
+            ---rgn::MovementController::updateStep(rgn::MovementState const&, float, bool, bool)
+               rgn::MovementController::update(rgn::MovementState const&, float)
+
+     0.52%  candidate-repor  candidate-report     [.] rgn::NavigationAgentProfile::valid() const
+            |
+            ---rgn::NavigationAgentProfile::valid() const
+               rgn::MovementController::followIntent(rgn::MovementState const&, float, bool)
+               rgn::MovementController::updateStep(rgn::MovementState const&, float, bool, bool)
+               rgn::MovementController::update(rgn::MovementState const&, float)
+               rgn::avoidance_detail::forecastIntentActor(rgn::avoidance_detail::IntentForecast&, rgn::MovementController const*, rgn::avoidance_detail::MotionIntentCache&, rgn::AvoidanceIntentSettings const&, rgn::AvoidanceIntentResult&, bool, std::optional<rgn::Vec3>)
+
+     0.52%  candidate-repor  candidate-report     [.] rgn::Vec3::length() const
+            |
+            ---rgn::Vec3::length() const
+
+
+
+#
+# (Cannot load tips.txt file, please install perf!)
+#

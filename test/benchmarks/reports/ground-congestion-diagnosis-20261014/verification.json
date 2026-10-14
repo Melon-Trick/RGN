@@ -1,0 +1,29 @@
+{
+  "scope": "fresh diagnostic; no production fix",
+  "head": "0a945d0a727791e6ccc10d0135e9da8d00e316a1",
+  "local_links_checked": 469,
+  "native_and_studio_implementation_unchanged": true,
+  "linux_navigation_passes": 18,
+  "linux_matrix_cases": 27,
+  "linux_swept_audits_passed": 27,
+  "windows_ctest_passed": 8,
+  "policies_failed": 9,
+  "pilot_other_scene_fields_identical": true,
+  "unary_arrivals": 8,
+  "profile_count": 2,
+  "profile_unknown_percent": 0,
+  "archives_SHA_verified": {
+    "matrix.zip": "34f852c42675f1485bf83f16e6eee36b27deaf8ccc3eab99fe374d45ef111d57",
+    "policies.zip": "c3c38bc5dc20ffba17c2f8ed2d6bf0f0243e1487dece650c63dde18245e96579",
+    "unary.zip": "1e0d42078f9e3101f569c98a4310e5362971bda1f2d7d55d746083abff24fe4d",
+    "experiments.zip": "b03b8bbc816524fd161575f1f44fac7be2d0959ef1a8567b7a11ebb1f483d0ea",
+    "island-profile.zip": "2b7667cc066bf5ea10438e116caf2b2311a0b45457f049e36363a2647248cafc",
+    "counterflow-profile.zip": "f432697449fe83b07611921e488b23340dd102ee1875fdbb5c083046b2922357",
+    "windows-guard.zip": "408bbe6298d501b87e4ae120d95a4713c2ebc96ba0b3b81a81b7155583b5e105"
+  },
+  "archive_members_CRC_and_SHA_readback_verified": 382,
+  "fresh_external_Recast_replay": false,
+  "fresh_Java_replay": false,
+  "behavior_changed": false,
+  "nine_blockages_still_open": true
+}

@@ -1,0 +1,15 @@
+--- native\src\motion\avoidance\intents\strategies\stopping_forecast.cpp
++++ native\src\motion\avoidance\intents\strategies\stopping_forecast.cpp
+@@ -1,3 +1,4 @@
++#include <cstdio>
+ #include <rgn/motion/avoidance/intents/intent_admission_policy.h>
+ #include <rgn/motion/avoidance/intents/intent_forecast_collision.h>
+ #include <rgn/motion/avoidance/intents/intent_forecast_strategy.h>
+@@ -166,6 +167,7 @@
+             return false;
+         if (accepted)
+             accepted = fitsGroup(candidate, i, cache, settings, result);
++        if (!accepted) std::fprintf(stderr, "rejected %zu %u %u %.9g %.9g %.9g %.9g %.9g %.9g %llu %llu\n", i, unsigned(result.status), unsigned(result.forecastStatus), double(actor.observation.state.position.x), double(actor.observation.state.position.y), double(actor.observation.state.position.z), double(actor.observation.preferred.x), double(actor.observation.preferred.y), double(actor.observation.preferred.z), static_cast<unsigned long long>(result.agent), static_cast<unsigned long long>(result.otherAgent));
+         if (!accepted && result.status == AvoidanceIntentStatus::conflict && !actor.braking)
+             blocked.push_back(i);
+         if (accepted)

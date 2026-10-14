@@ -80,7 +80,11 @@ de `crowd_matrix.py`, sans xfail ni verdict transformé en réussite. L’ellips
 est désormais protégée : une seule disposition et un seul ordre ne suffisent pas.
 La campagne complète doit redevenir verte avant leur intégration au garde.
 
-[Résultats du 1er octobre](../../../test/benchmarks/reports/crowd-matrix-20261001/README.md)
+[Requalification du 14 octobre](../../../test/benchmarks/reports/ground-congestion-diagnosis-20261014/README.md) :
+matrice originale Linux 18/27, audit continu 27/27 ; garde Windows ciblé 8/8.
+Passage 20–21/64, trou et flux opposés 0/64 ; les neuf blocages restent ouverts.
+La matrice transformée ci-dessus n'a pas été rejouée dans ce lot.
+[Résultats historiques du 1er octobre](../../../test/benchmarks/reports/crowd-matrix-20261001/README.md)
 et [travail restant](../../../remaining.md).
 
 [Correctif des détours et matrice 18/27](../../../test/benchmarks/reports/crowd-maneuvers-20261001/README.md).

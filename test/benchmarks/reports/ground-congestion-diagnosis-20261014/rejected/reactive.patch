@@ -1,0 +1,38 @@
+--- native\src\motion\avoidance\intents\motion_intent_deferred.cpp
++++ native\src\motion\avoidance\intents\motion_intent_deferred.cpp
+@@ -47,6 +47,9 @@
+         work.reactiveCommands_.resize(sources.size());
+         for (std::size_t i = 0; i < sources.size(); ++i)
+             work.reactiveCommands_[i] = runtime.proposed(i);
++        for (const auto& actor : work.cache_->actors)
++            work.cache_->commands[actor.observation.index] =
++                work.reactiveCommands_[actor.observation.index];
+     }
+     work.requiredStep_ = true;
+     work.reactive_ = reactive;
+--- native\src\motion\avoidance\intents\motion_intent_recovery.cpp
++++ native\src\motion\avoidance\intents\motion_intent_recovery.cpp
+@@ -44,7 +44,8 @@
+                 return {};
+             actor.plan =
+                 source.controller ? source.controller->motionPlan()->sharedPath() : nullptr;
+-            scratch->commands[actor.observation.index] = actor.observation.preferred;
++            scratch->commands[actor.observation.index] = reactivePrepared
++                ? runtime.proposed(actor.observation.index) : actor.observation.preferred;
+         }
+         result = forecastIntents(*scratch, sources, settings);
+     }
+--- native\src\motion\avoidance\intents\strategies\stopping_forecast.cpp
++++ native\src\motion\avoidance\intents\strategies\stopping_forecast.cpp
+@@ -154,7 +154,10 @@
+         if (result.status == AvoidanceIntentStatus::interrupted)
+             return false;
+         bool accepted =
+-            forecastIntentActor(candidate, source, cache, settings, result, true, arrival);
++            forecastIntentActor(candidate, source, cache, settings, result, true,
++                                actor.braking ? arrival
++                                    : std::optional<Vec3>(arrival.value_or(
++                                          cache.commands[actor.observation.index])));
+         // An optional inward proposal may meet a terrain boundary even though
+         // the baseline stop is supported. Preserve that certified baseline.
+         if (arrival && !accepted && result.status == AvoidanceIntentStatus::forecastRejected

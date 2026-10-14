@@ -1,0 +1,2698 @@
+<?xml version="1.0" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg version="1.1" width="1200" height="526" onload="init(evt)" viewBox="0 0 1200 526" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<!-- Flame graph stack visualization. See https://github.com/brendangregg/FlameGraph for latest version, and http://www.brendangregg.com/flamegraphs.html for examples. -->
+<!-- NOTES:  -->
+<defs>
+	<linearGradient id="background" y1="0" y2="1" x1="0" x2="0" >
+		<stop stop-color="#eeeeee" offset="5%" />
+		<stop stop-color="#eeeeb0" offset="95%" />
+	</linearGradient>
+</defs>
+<style type="text/css">
+	text { font-family:Verdana; font-size:12px; fill:rgb(0,0,0); }
+	#search, #ignorecase { opacity:0.1; cursor:pointer; }
+	#search:hover, #search.show, #ignorecase:hover, #ignorecase.show { opacity:1; }
+	#subtitle { text-anchor:middle; font-color:rgb(160,160,160); }
+	#title { text-anchor:middle; font-size:17px}
+	#unzoom { cursor:pointer; }
+	#frames > *:hover { stroke:black; stroke-width:0.5; cursor:pointer; }
+	.hide { display:none; }
+	.parent { opacity:0.5; }
+</style>
+<script type="text/ecmascript">
+<![CDATA[
+	"use strict";
+	var details, searchbtn, unzoombtn, matchedtxt, svg, searching, currentSearchTerm, ignorecase, ignorecaseBtn;
+	function init(evt) {
+		details = document.getElementById("details").firstChild;
+		searchbtn = document.getElementById("search");
+		ignorecaseBtn = document.getElementById("ignorecase");
+		unzoombtn = document.getElementById("unzoom");
+		matchedtxt = document.getElementById("matched");
+		svg = document.getElementsByTagName("svg")[0];
+		searching = 0;
+		currentSearchTerm = null;
+
+		// use GET parameters to restore a flamegraphs state.
+		var params = get_params();
+		if (params.x && params.y)
+			zoom(find_group(document.querySelector('[x="' + params.x + '"][y="' + params.y + '"]')));
+                if (params.s) search(params.s);
+	}
+
+	// event listeners
+	window.addEventListener("click", function(e) {
+		var target = find_group(e.target);
+		if (target) {
+			if (target.nodeName == "a") {
+				if (e.ctrlKey === false) return;
+				e.preventDefault();
+			}
+			if (target.classList.contains("parent")) unzoom(true);
+			zoom(target);
+			if (!document.querySelector('.parent')) {
+				// we have basically done a clearzoom so clear the url
+				var params = get_params();
+				if (params.x) delete params.x;
+				if (params.y) delete params.y;
+				history.replaceState(null, null, parse_params(params));
+				unzoombtn.classList.add("hide");
+				return;
+			}
+
+			// set parameters for zoom state
+			var el = target.querySelector("rect");
+			if (el && el.attributes && el.attributes.y && el.attributes._orig_x) {
+				var params = get_params()
+				params.x = el.attributes._orig_x.value;
+				params.y = el.attributes.y.value;
+				history.replaceState(null, null, parse_params(params));
+			}
+		}
+		else if (e.target.id == "unzoom") clearzoom();
+		else if (e.target.id == "search") search_prompt();
+		else if (e.target.id == "ignorecase") toggle_ignorecase();
+	}, false)
+
+	// mouse-over for info
+	// show
+	window.addEventListener("mouseover", function(e) {
+		var target = find_group(e.target);
+		if (target) details.nodeValue = "Function: " + g_to_text(target);
+	}, false)
+
+	// clear
+	window.addEventListener("mouseout", function(e) {
+		var target = find_group(e.target);
+		if (target) details.nodeValue = ' ';
+	}, false)
+
+	// ctrl-F for search
+	// ctrl-I to toggle case-sensitive search
+	window.addEventListener("keydown",function (e) {
+		if (e.keyCode === 114 || (e.ctrlKey && e.keyCode === 70)) {
+			e.preventDefault();
+			search_prompt();
+		}
+		else if (e.ctrlKey && e.keyCode === 73) {
+			e.preventDefault();
+			toggle_ignorecase();
+		}
+	}, false)
+
+	// functions
+	function get_params() {
+		var params = {};
+		var paramsarr = window.location.search.substr(1).split('&');
+		for (var i = 0; i < paramsarr.length; ++i) {
+			var tmp = paramsarr[i].split("=");
+			if (!tmp[0] || !tmp[1]) continue;
+			params[tmp[0]]  = decodeURIComponent(tmp[1]);
+		}
+		return params;
+	}
+	function parse_params(params) {
+		var uri = "?";
+		for (var key in params) {
+			uri += key + '=' + encodeURIComponent(params[key]) + '&';
+		}
+		if (uri.slice(-1) == "&")
+			uri = uri.substring(0, uri.length - 1);
+		if (uri == '?')
+			uri = window.location.href.split('?')[0];
+		return uri;
+	}
+	function find_child(node, selector) {
+		var children = node.querySelectorAll(selector);
+		if (children.length) return children[0];
+	}
+	function find_group(node) {
+		var parent = node.parentElement;
+		if (!parent) return;
+		if (parent.id == "frames") return node;
+		return find_group(parent);
+	}
+	function orig_save(e, attr, val) {
+		if (e.attributes["_orig_" + attr] != undefined) return;
+		if (e.attributes[attr] == undefined) return;
+		if (val == undefined) val = e.attributes[attr].value;
+		e.setAttribute("_orig_" + attr, val);
+	}
+	function orig_load(e, attr) {
+		if (e.attributes["_orig_"+attr] == undefined) return;
+		e.attributes[attr].value = e.attributes["_orig_" + attr].value;
+		e.removeAttribute("_orig_"+attr);
+	}
+	function g_to_text(e) {
+		var text = find_child(e, "title").firstChild.nodeValue;
+		return (text)
+	}
+	function g_to_func(e) {
+		var func = g_to_text(e);
+		// if there's any manipulation we want to do to the function
+		// name before it's searched, do it here before returning.
+		return (func);
+	}
+	function update_text(e) {
+		var r = find_child(e, "rect");
+		var t = find_child(e, "text");
+		var w = parseFloat(r.attributes.width.value) -3;
+		var txt = find_child(e, "title").textContent.replace(/\([^(]*\)$/,"");
+		t.attributes.x.value = parseFloat(r.attributes.x.value) + 3;
+
+		// Smaller than this size won't fit anything
+		if (w < 2 * 12 * 0.59) {
+			t.textContent = "";
+			return;
+		}
+
+		t.textContent = txt;
+		var sl = t.getSubStringLength(0, txt.length);
+		// check if only whitespace or if we can fit the entire string into width w
+		if (/^ *$/.test(txt) || sl < w)
+			return;
+
+		// this isn't perfect, but gives a good starting point
+		// and avoids calling getSubStringLength too often
+		var start = Math.floor((w/sl) * txt.length);
+		for (var x = start; x > 0; x = x-2) {
+			if (t.getSubStringLength(0, x + 2) <= w) {
+				t.textContent = txt.substring(0, x) + "..";
+				return;
+			}
+		}
+		t.textContent = "";
+	}
+
+	// zoom
+	function zoom_reset(e) {
+		if (e.attributes != undefined) {
+			orig_load(e, "x");
+			orig_load(e, "width");
+		}
+		if (e.childNodes == undefined) return;
+		for (var i = 0, c = e.childNodes; i < c.length; i++) {
+			zoom_reset(c[i]);
+		}
+	}
+	function zoom_child(e, x, ratio) {
+		if (e.attributes != undefined) {
+			if (e.attributes.x != undefined) {
+				orig_save(e, "x");
+				e.attributes.x.value = (parseFloat(e.attributes.x.value) - x - 10) * ratio + 10;
+				if (e.tagName == "text")
+					e.attributes.x.value = find_child(e.parentNode, "rect[x]").attributes.x.value + 3;
+			}
+			if (e.attributes.width != undefined) {
+				orig_save(e, "width");
+				e.attributes.width.value = parseFloat(e.attributes.width.value) * ratio;
+			}
+		}
+
+		if (e.childNodes == undefined) return;
+		for (var i = 0, c = e.childNodes; i < c.length; i++) {
+			zoom_child(c[i], x - 10, ratio);
+		}
+	}
+	function zoom_parent(e) {
+		if (e.attributes) {
+			if (e.attributes.x != undefined) {
+				orig_save(e, "x");
+				e.attributes.x.value = 10;
+			}
+			if (e.attributes.width != undefined) {
+				orig_save(e, "width");
+				e.attributes.width.value = parseInt(svg.width.baseVal.value) - (10 * 2);
+			}
+		}
+		if (e.childNodes == undefined) return;
+		for (var i = 0, c = e.childNodes; i < c.length; i++) {
+			zoom_parent(c[i]);
+		}
+	}
+	function zoom(node) {
+		var attr = find_child(node, "rect").attributes;
+		var width = parseFloat(attr.width.value);
+		var xmin = parseFloat(attr.x.value);
+		var xmax = parseFloat(xmin + width);
+		var ymin = parseFloat(attr.y.value);
+		var ratio = (svg.width.baseVal.value - 2 * 10) / width;
+
+		// XXX: Workaround for JavaScript float issues (fix me)
+		var fudge = 0.0001;
+
+		unzoombtn.classList.remove("hide");
+
+		var el = document.getElementById("frames").children;
+		for (var i = 0; i < el.length; i++) {
+			var e = el[i];
+			var a = find_child(e, "rect").attributes;
+			var ex = parseFloat(a.x.value);
+			var ew = parseFloat(a.width.value);
+			var upstack;
+			// Is it an ancestor
+			if (0 == 0) {
+				upstack = parseFloat(a.y.value) > ymin;
+			} else {
+				upstack = parseFloat(a.y.value) < ymin;
+			}
+			if (upstack) {
+				// Direct ancestor
+				if (ex <= xmin && (ex+ew+fudge) >= xmax) {
+					e.classList.add("parent");
+					zoom_parent(e);
+					update_text(e);
+				}
+				// not in current path
+				else
+					e.classList.add("hide");
+			}
+			// Children maybe
+			else {
+				// no common path
+				if (ex < xmin || ex + fudge >= xmax) {
+					e.classList.add("hide");
+				}
+				else {
+					zoom_child(e, xmin, ratio);
+					update_text(e);
+				}
+			}
+		}
+		search();
+	}
+	function unzoom(dont_update_text) {
+		unzoombtn.classList.add("hide");
+		var el = document.getElementById("frames").children;
+		for(var i = 0; i < el.length; i++) {
+			el[i].classList.remove("parent");
+			el[i].classList.remove("hide");
+			zoom_reset(el[i]);
+			if(!dont_update_text) update_text(el[i]);
+		}
+		search();
+	}
+	function clearzoom() {
+		unzoom();
+
+		// remove zoom state
+		var params = get_params();
+		if (params.x) delete params.x;
+		if (params.y) delete params.y;
+		history.replaceState(null, null, parse_params(params));
+	}
+
+	// search
+	function toggle_ignorecase() {
+		ignorecase = !ignorecase;
+		if (ignorecase) {
+			ignorecaseBtn.classList.add("show");
+		} else {
+			ignorecaseBtn.classList.remove("show");
+		}
+		reset_search();
+		search();
+	}
+	function reset_search() {
+		var el = document.querySelectorAll("#frames rect");
+		for (var i = 0; i < el.length; i++) {
+			orig_load(el[i], "fill")
+		}
+		var params = get_params();
+		delete params.s;
+		history.replaceState(null, null, parse_params(params));
+	}
+	function search_prompt() {
+		if (!searching) {
+			var term = prompt("Enter a search term (regexp " +
+			    "allowed, eg: ^ext4_)"
+			    + (ignorecase ? ", ignoring case" : "")
+			    + "\nPress Ctrl-i to toggle case sensitivity", "");
+			if (term != null) search(term);
+		} else {
+			reset_search();
+			searching = 0;
+			currentSearchTerm = null;
+			searchbtn.classList.remove("show");
+			searchbtn.firstChild.nodeValue = "Search"
+			matchedtxt.classList.add("hide");
+			matchedtxt.firstChild.nodeValue = ""
+		}
+	}
+	function search(term) {
+		if (term) currentSearchTerm = term;
+
+		var re = new RegExp(currentSearchTerm, ignorecase ? 'i' : '');
+		var el = document.getElementById("frames").children;
+		var matches = new Object();
+		var maxwidth = 0;
+		for (var i = 0; i < el.length; i++) {
+			var e = el[i];
+			var func = g_to_func(e);
+			var rect = find_child(e, "rect");
+			if (func == null || rect == null)
+				continue;
+
+			// Save max width. Only works as we have a root frame
+			var w = parseFloat(rect.attributes.width.value);
+			if (w > maxwidth)
+				maxwidth = w;
+
+			if (func.match(re)) {
+				// highlight
+				var x = parseFloat(rect.attributes.x.value);
+				orig_save(rect, "fill");
+				rect.attributes.fill.value = "rgb(230,0,230)";
+
+				// remember matches
+				if (matches[x] == undefined) {
+					matches[x] = w;
+				} else {
+					if (w > matches[x]) {
+						// overwrite with parent
+						matches[x] = w;
+					}
+				}
+				searching = 1;
+			}
+		}
+		if (!searching)
+			return;
+		var params = get_params();
+		params.s = currentSearchTerm;
+		history.replaceState(null, null, parse_params(params));
+
+		searchbtn.classList.add("show");
+		searchbtn.firstChild.nodeValue = "Reset Search";
+
+		// calculate percent matched, excluding vertical overlap
+		var count = 0;
+		var lastx = -1;
+		var lastw = 0;
+		var keys = Array();
+		for (k in matches) {
+			if (matches.hasOwnProperty(k))
+				keys.push(k);
+		}
+		// sort the matched frames by their x location
+		// ascending, then width descending
+		keys.sort(function(a, b){
+			return a - b;
+		});
+		// Step through frames saving only the biggest bottom-up frames
+		// thanks to the sort order. This relies on the tree property
+		// where children are always smaller than their parents.
+		var fudge = 0.0001;	// JavaScript floating point
+		for (var k in keys) {
+			var x = parseFloat(keys[k]);
+			var w = matches[keys[k]];
+			if (x >= lastx + lastw - fudge) {
+				count += w;
+				lastx = x;
+				lastw = w;
+			}
+		}
+		// display matched percent
+		matchedtxt.classList.remove("hide");
+		var pct = 100 * count / maxwidth;
+		if (pct != 100) pct = pct.toFixed(1)
+		matchedtxt.firstChild.nodeValue = "Matched: " + pct + "%";
+	}
+]]>
+</script>
+<rect x="0.0" y="0" width="1200.0" height="526.0" fill="url(#background)"  />
+<text id="title" x="600.00" y="24" >counterflow64 - Ground local</text>
+<text id="subtitle" x="600.00" y="48" >199Hz DWARF64K - 64 acteurs - trafic/reservations desactives - plafonds originaux</text>
+<text id="details" x="10.00" y="509" > </text>
+<text id="unzoom" x="10.00" y="24" class="hide">Reset Zoom</text>
+<text id="search" x="1090.00" y="24" >Search</text>
+<text id="ignorecase" x="1174.00" y="24" >ic</text>
+<text id="matched" x="1090.00" y="509" > </text>
+<g id="frames">
+<g >
+<title>_int_malloc (15 ms CPU, 0.26%)</title><rect x="1113.2" y="93" width="3.1" height="15.0" fill="rgb(238,153,36)" rx="2" ry="2" />
+<text  x="1116.24" y="103.5" ></text>
+</g>
+<g >
+<title>malloc (5 ms CPU, 0.09%)</title><rect x="101.1" y="253" width="1.0" height="15.0" fill="rgb(238,112,36)" rx="2" ry="2" />
+<text  x="104.08" y="263.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3::finite (5 ms CPU, 0.09%)</title><rect x="1086.6" y="141" width="1.1" height="15.0" fill="rgb(240,171,38)" rx="2" ry="2" />
+<text  x="1089.63" y="151.5" ></text>
+</g>
+<g >
+<title>rgn_editor::(anonymous namespace)::collide (5 ms CPU, 0.09%)</title><rect x="99.0" y="269" width="1.1" height="15.0" fill="rgb(245,171,44)" rx="2" ry="2" />
+<text  x="102.04" y="279.5" ></text>
+</g>
+<g >
+<title>rgn::avoidance_detail::ReciprocalSimulator::getAgentRadius (5 ms CPU, 0.09%)</title><rect x="591.3" y="253" width="1.0" height="15.0" fill="rgb(232,171,30)" rx="2" ry="2" />
+<text  x="594.30" y="263.5" ></text>
+</g>
+<g >
+<title>JPH::MeshShape::sCastSphereVsMesh (5 ms CPU, 0.09%)</title><rect x="919.8" y="93" width="1.0" height="15.0" fill="rgb(239,182,37)" rx="2" ry="2" />
+<text  x="922.82" y="103.5" ></text>
+</g>
+<g >
+<title>malloc (5 ms CPU, 0.09%)</title><rect x="13.1" y="221" width="1.0" height="15.0" fill="rgb(238,112,36)" rx="2" ry="2" />
+<text  x="16.07" y="231.5" ></text>
+</g>
+<g >
+<title>rgn::MovementState::valid (15 ms CPU, 0.26%)</title><rect x="739.7" y="125" width="3.1" height="15.0" fill="rgb(248,171,47)" rx="2" ry="2" />
+<text  x="742.70" y="135.5" ></text>
+</g>
+<g >
+<title>rgn::MovementController::followIntent (101 ms CPU, 1.74%)</title><rect x="898.3" y="173" width="20.5" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="901.33" y="183.5" ></text>
+</g>
+<g >
+<title>rgn::GroundTrajectoryConstraint::permitsSegment (5 ms CPU, 0.09%)</title><rect x="139.0" y="317" width="1.0" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="141.95" y="327.5" ></text>
+</g>
+<g >
+<title>rgnGroundBuildRasterizeTriangles (5 ms CPU, 0.09%)</title><rect x="11.0" y="301" width="1.0" height="15.0" fill="rgb(244,171,43)" rx="2" ry="2" />
+<text  x="14.02" y="311.5" ></text>
+</g>
+<g >
+<title>cfree@GLIBC_2.2.5 (5 ms CPU, 0.09%)</title><rect x="991.5" y="125" width="1.0" height="15.0" fill="rgb(246,123,45)" rx="2" ry="2" />
+<text  x="994.46" y="135.5" ></text>
+</g>
+<g >
+<title>rgn::GroundTrajectoryConstraint::Implementation::covers (5 ms CPU, 0.09%)</title><rect x="918.8" y="109" width="1.0" height="15.0" fill="rgb(238,171,36)" rx="2" ry="2" />
+<text  x="921.79" y="119.5" ></text>
+</g>
+<g >
+<title>rgn_editor::(anonymous namespace)::BodySupport::stamp (10 ms CPU, 0.17%)</title><rect x="1161.3" y="221" width="2.1" height="15.0" fill="rgb(239,171,38)" rx="2" ry="2" />
+<text  x="1164.34" y="231.5" ></text>
+</g>
+<g >
+<title>rgn_editor::Runner::stepAvoidance (5,025 ms CPU, 86.73%)</title><rect x="141.0" y="365" width="1023.4" height="15.0" fill="rgb(251,171,51)" rx="2" ry="2" />
+<text  x="144.00" y="375.5" >rgn_editor::Runner::stepAvoidance</text>
+</g>
+<g >
+<title>malloc (5 ms CPU, 0.09%)</title><rect x="846.1" y="93" width="1.1" height="15.0" fill="rgb(238,112,36)" rx="2" ry="2" />
+<text  x="849.13" y="103.5" ></text>
+</g>
+<g >
+<title>rgn::avoidance_detail::intent_admission_detail::unchanged (10 ms CPU, 0.17%)</title><rect x="562.6" y="269" width="2.1" height="15.0" fill="rgb(247,171,47)" rx="2" ry="2" />
+<text  x="565.65" y="279.5" ></text>
+</g>
+<g >
+<title>rgn::motion_detail::projectVelocity (1,211 ms CPU, 20.90%)</title><rect x="301.7" y="237" width="246.6" height="15.0" fill="rgb(240,171,38)" rx="2" ry="2" />
+<text  x="304.67" y="247.5" >rgn::motion_detail::projectVeloc..</text>
+</g>
+<g >
+<title>rgn::GroundTrajectoryConstraint::Implementation::covers (55 ms CPU, 0.95%)</title><rect x="1118.4" y="141" width="11.2" height="15.0" fill="rgb(238,171,36)" rx="2" ry="2" />
+<text  x="1121.36" y="151.5" ></text>
+</g>
+<g >
+<title>JPH::SphereShape::GetWorldSpaceBounds (10 ms CPU, 0.17%)</title><rect x="716.2" y="77" width="2.0" height="15.0" fill="rgb(243,182,42)" rx="2" ry="2" />
+<text  x="719.16" y="87.5" ></text>
+</g>
+<g >
+<title>malloc (5 ms CPU, 0.09%)</title><rect x="1135.8" y="125" width="1.0" height="15.0" fill="rgb(238,112,36)" rx="2" ry="2" />
+<text  x="1138.76" y="135.5" ></text>
+</g>
+<g >
+<title>rgn_editor::RunnerIntentStep::finish (85 ms CPU, 1.47%)</title><rect x="574.9" y="349" width="17.4" height="15.0" fill="rgb(236,171,34)" rx="2" ry="2" />
+<text  x="577.93" y="359.5" ></text>
+</g>
+<g >
+<title>rgn::LocalAvoidanceSystem::LocalIntentRuntime::observe (5 ms CPU, 0.09%)</title><rect x="591.3" y="269" width="1.0" height="15.0" fill="rgb(240,171,38)" rx="2" ry="2" />
+<text  x="594.30" y="279.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3::finite (5 ms CPU, 0.09%)</title><rect x="908.6" y="109" width="1.0" height="15.0" fill="rgb(240,171,38)" rx="2" ry="2" />
+<text  x="911.56" y="119.5" ></text>
+</g>
+<g >
+<title>JPH::MeshShape::sCollideSphereVsMesh (35 ms CPU, 0.60%)</title><rect x="1145.0" y="125" width="7.1" height="15.0" fill="rgb(239,182,37)" rx="2" ry="2" />
+<text  x="1147.97" y="135.5" ></text>
+</g>
+<g >
+<title>rgn_editor::(anonymous namespace)::BodySupport::permitsSegment (20 ms CPU, 0.35%)</title><rect x="98.0" y="301" width="4.1" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="101.01" y="311.5" ></text>
+</g>
+<g >
+<title>rgn::PreparedAvoidanceIntents::execute (2,804 ms CPU, 48.40%)</title><rect x="592.3" y="269" width="571.1" height="15.0" fill="rgb(240,171,38)" rx="2" ry="2" />
+<text  x="595.32" y="279.5" >rgn::PreparedAvoidanceIntents::execute</text>
+</g>
+<g >
+<title>non-virtual thunk to rgn::LocalAvoidanceSystem::finishIntentStep (85 ms CPU, 1.47%)</title><rect x="574.9" y="333" width="17.4" height="15.0" fill="rgb(243,218,42)" rx="2" ry="2" />
+<text  x="577.93" y="343.5" ></text>
+</g>
+<g >
+<title>rgn::MovementState::valid (5 ms CPU, 0.09%)</title><rect x="104.2" y="301" width="1.0" height="15.0" fill="rgb(248,171,47)" rx="2" ry="2" />
+<text  x="107.15" y="311.5" ></text>
+</g>
+<g >
+<title>nlohmann::json_abi_v3_12_0::detail::lexer&lt;nlohmann::json_abi_v3_12_0::basic_json&lt;std::map, std::vector, std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;, bool, long, unsigned long, double, std::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::vector&lt;unsigned char, std::allocator&lt;unsigned char&gt; &gt;, void&gt;, nlohmann::json_abi_v3_12_0::detail::input_stream_adapter&gt;::scan_number (5 ms CPU, 0.09%)</title><rect x="1168.5" y="333" width="1.0" height="15.0" fill="rgb(244,174,43)" rx="2" ry="2" />
+<text  x="1171.51" y="343.5" ></text>
+</g>
+<g >
+<title>rgn::NavigationAgentProfile::valid (5 ms CPU, 0.09%)</title><rect x="1051.8" y="141" width="1.1" height="15.0" fill="rgb(248,171,47)" rx="2" ry="2" />
+<text  x="1054.84" y="151.5" ></text>
+</g>
+<g >
+<title>rgn_editor::BodyAudit::terrain (15 ms CPU, 0.26%)</title><rect x="99.0" y="285" width="3.1" height="15.0" fill="rgb(247,171,46)" rx="2" ry="2" />
+<text  x="102.04" y="295.5" ></text>
+</g>
+<g >
+<title>rgn_editor::(anonymous namespace)::BodySupport::permitsSegment (10 ms CPU, 0.17%)</title><rect x="139.0" y="333" width="2.0" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="141.95" y="343.5" ></text>
+</g>
+<g >
+<title>rgn_editor::(anonymous namespace)::BodySupport::permitsSegment (186 ms CPU, 3.21%)</title><rect x="1116.3" y="173" width="37.9" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="1119.31" y="183.5" >rgn..</text>
+</g>
+<g >
+<title>rgn::NavigationTrajectorySample::valid (10 ms CPU, 0.17%)</title><rect x="936.2" y="109" width="2.0" height="15.0" fill="rgb(248,171,47)" rx="2" ry="2" />
+<text  x="939.19" y="119.5" ></text>
+</g>
+<g >
+<title>_int_free (10 ms CPU, 0.17%)</title><rect x="32.5" y="301" width="2.1" height="15.0" fill="rgb(246,153,46)" rx="2" ry="2" />
+<text  x="35.52" y="311.5" ></text>
+</g>
+<g >
+<title>rgn_editor::ActorDefinition::ActorDefinition (45 ms CPU, 0.78%)</title><rect x="1003.7" y="125" width="9.2" height="15.0" fill="rgb(247,171,46)" rx="2" ry="2" />
+<text  x="1006.74" y="135.5" ></text>
+</g>
+<g >
+<title>rgn::avoidance_detail::intent_admission_detail::interruption (5 ms CPU, 0.09%)</title><rect x="958.7" y="189" width="1.0" height="15.0" fill="rgb(247,171,46)" rx="2" ry="2" />
+<text  x="961.71" y="199.5" ></text>
+</g>
+<g >
+<title>rgn_editor::(anonymous namespace)::collide (5 ms CPU, 0.09%)</title><rect x="1160.3" y="157" width="1.0" height="15.0" fill="rgb(245,171,44)" rx="2" ry="2" />
+<text  x="1163.32" y="167.5" ></text>
+</g>
+<g >
+<title>rgn::motion_detail::permitsVelocity (15 ms CPU, 0.26%)</title><rect x="309.9" y="221" width="3.0" height="15.0" fill="rgb(240,171,38)" rx="2" ry="2" />
+<text  x="312.86" y="231.5" ></text>
+</g>
+<g >
+<title>rgn_editor::Runner::certifyActorFrame (30 ms CPU, 0.52%)</title><rect x="76.5" y="349" width="6.2" height="15.0" fill="rgb(241,171,40)" rx="2" ry="2" />
+<text  x="79.52" y="359.5" ></text>
+</g>
+<g >
+<title>rgn::avoidance_detail::captureIntentPreparation (90 ms CPU, 1.55%)</title><rect x="551.4" y="285" width="18.4" height="15.0" fill="rgb(247,171,46)" rx="2" ry="2" />
+<text  x="554.39" y="295.5" ></text>
+</g>
+<g >
+<title>nlohmann::json_abi_v3_12_0::detail::serializer&lt;nlohmann::json_abi_v3_12_0::basic_json&lt;std::map, std::vector, std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;, bool, long, unsigned long, double, std::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::vector&lt;unsigned char, std::allocator&lt;unsigned char&gt; &gt;, void&gt; &gt;::dump (15 ms CPU, 0.26%)</title><rect x="1173.6" y="301" width="3.1" height="15.0" fill="rgb(234,174,32)" rx="2" ry="2" />
+<text  x="1176.63" y="311.5" ></text>
+</g>
+<g >
+<title>rgn::avoidance_detail::MotionIntentAdmission::finish (85 ms CPU, 1.47%)</title><rect x="574.9" y="317" width="17.4" height="15.0" fill="rgb(236,171,34)" rx="2" ry="2" />
+<text  x="577.93" y="327.5" ></text>
+</g>
+<g >
+<title>JPH::ConvexShape::sCollideConvexVsConvex (35 ms CPU, 0.60%)</title><rect x="56.1" y="301" width="7.1" height="15.0" fill="rgb(245,182,44)" rx="2" ry="2" />
+<text  x="59.05" y="311.5" ></text>
+</g>
+<g >
+<title>rgn::motion_detail::(anonymous namespace)::valid (296 ms CPU, 5.11%)</title><rect x="241.3" y="221" width="60.4" height="15.0" fill="rgb(248,171,47)" rx="2" ry="2" />
+<text  x="244.29" y="231.5" >rgn::m..</text>
+</g>
+<g >
+<title>__nextafterf (10 ms CPU, 0.17%)</title><rect x="233.1" y="221" width="2.1" height="15.0" fill="rgb(243,148,42)" rx="2" ry="2" />
+<text  x="236.10" y="231.5" ></text>
+</g>
+<g >
+<title>rgn::MotionPlan::buildGround (5 ms CPU, 0.09%)</title><rect x="13.1" y="285" width="1.0" height="15.0" fill="rgb(248,171,48)" rx="2" ry="2" />
+<text  x="16.07" y="295.5" ></text>
+</g>
+<g >
+<title>rgn_editor::decodeEditorScene (5 ms CPU, 0.09%)</title><rect x="1169.5" y="365" width="1.1" height="15.0" fill="rgb(249,171,49)" rx="2" ry="2" />
+<text  x="1172.53" y="375.5" ></text>
+</g>
+<g >
+<title>rgn::motion_detail::(anonymous namespace)::valid (5 ms CPU, 0.09%)</title><rect x="779.6" y="77" width="1.0" height="15.0" fill="rgb(248,171,47)" rx="2" ry="2" />
+<text  x="782.61" y="87.5" ></text>
+</g>
+<g >
+<title>cfree@GLIBC_2.2.5 (5 ms CPU, 0.09%)</title><rect x="1127.6" y="125" width="1.0" height="15.0" fill="rgb(246,123,45)" rx="2" ry="2" />
+<text  x="1130.57" y="135.5" ></text>
+</g>
+<g >
+<title>rgn::GroundTrajectoryConstraint::permitsSegment (10 ms CPU, 0.17%)</title><rect x="78.6" y="301" width="2.0" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="81.57" y="311.5" ></text>
+</g>
+<g >
+<title>JPH::sIndexifyVerticesRecursively (5 ms CPU, 0.09%)</title><rect x="12.0" y="205" width="1.1" height="15.0" fill="rgb(239,182,38)" rx="2" ry="2" />
+<text  x="15.05" y="215.5" ></text>
+</g>
+<g >
+<title>rgn::MotionPlanSettings::valid (5 ms CPU, 0.09%)</title><rect x="561.6" y="221" width="1.0" height="15.0" fill="rgb(248,171,47)" rx="2" ry="2" />
+<text  x="564.62" y="231.5" ></text>
+</g>
+<g >
+<title>rgn::avoidance_detail::captureIntentController (50 ms CPU, 0.86%)</title><rect x="552.4" y="269" width="10.2" height="15.0" fill="rgb(245,171,44)" rx="2" ry="2" />
+<text  x="555.41" y="279.5" ></text>
+</g>
+<g >
+<title>rgn::LocalAvoidanceSystem::LocalIntentRuntime::observe (5 ms CPU, 0.09%)</title><rect x="562.6" y="253" width="1.1" height="15.0" fill="rgb(240,171,38)" rx="2" ry="2" />
+<text  x="565.65" y="263.5" ></text>
+</g>
+<g >
+<title>JPH::CastSphereVsTriangles::CastSphereVsTriangles (10 ms CPU, 0.17%)</title><rect x="703.9" y="61" width="2.0" height="15.0" fill="rgb(244,182,43)" rx="2" ry="2" />
+<text  x="706.88" y="71.5" ></text>
+</g>
+<g >
+<title>rgn::GroundTrajectoryConstraint::permitsSegment (10 ms CPU, 0.17%)</title><rect x="593.3" y="141" width="2.1" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="596.35" y="151.5" ></text>
+</g>
+<g >
+<title>rgn::GroundTrajectoryConstraint::Implementation::covers (95 ms CPU, 1.64%)</title><rect x="827.7" y="125" width="19.5" height="15.0" fill="rgb(238,171,36)" rx="2" ry="2" />
+<text  x="830.71" y="135.5" ></text>
+</g>
+<g >
+<title>rgn_editor::BodyAudit::terrain (5 ms CPU, 0.09%)</title><rect x="917.8" y="141" width="1.0" height="15.0" fill="rgb(247,171,46)" rx="2" ry="2" />
+<text  x="920.77" y="151.5" ></text>
+</g>
+<g >
+<title>rgn::NavigationAgentProfile::valid (25 ms CPU, 0.43%)</title><rect x="742.8" y="125" width="5.1" height="15.0" fill="rgb(248,171,47)" rx="2" ry="2" />
+<text  x="745.77" y="135.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3::finite (15 ms CPU, 0.26%)</title><rect x="228.0" y="189" width="3.1" height="15.0" fill="rgb(240,171,38)" rx="2" ry="2" />
+<text  x="230.99" y="199.5" ></text>
+</g>
+<g >
+<title>JPH::CollideSphereVsTriangles::CollideSphereVsTriangles (5 ms CPU, 0.09%)</title><rect x="80.6" y="253" width="1.0" height="15.0" fill="rgb(244,182,43)" rx="2" ry="2" />
+<text  x="83.62" y="263.5" ></text>
+</g>
+<g >
+<title>rgn::distance (5 ms CPU, 0.09%)</title><rect x="810.3" y="93" width="1.0" height="15.0" fill="rgb(251,171,51)" rx="2" ry="2" />
+<text  x="813.31" y="103.5" ></text>
+</g>
+<g >
+<title>rgn_editor::ActorDefinition::ActorDefinition (5 ms CPU, 0.09%)</title><rect x="1189.0" y="445" width="1.0" height="15.0" fill="rgb(247,171,46)" rx="2" ry="2" />
+<text  x="1191.98" y="455.5" ></text>
+</g>
+<g >
+<title>rgn::distanceSquared (5 ms CPU, 0.09%)</title><rect x="660.9" y="125" width="1.0" height="15.0" fill="rgb(248,171,47)" rx="2" ry="2" />
+<text  x="663.89" y="135.5" ></text>
+</g>
+<g >
+<title>rgn::GroundTrajectoryConstraint::permitsSegment (60 ms CPU, 1.04%)</title><rect x="1118.4" y="157" width="12.2" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="1121.36" y="167.5" ></text>
+</g>
+<g >
+<title>rgn::avoidance_detail::ReciprocalSimulator::certifyProposedStep (5 ms CPU, 0.09%)</title><rect x="550.4" y="269" width="1.0" height="15.0" fill="rgb(243,171,42)" rx="2" ry="2" />
+<text  x="553.36" y="279.5" ></text>
+</g>
+<g >
+<title>rgnGroundBuildRasterizeAxisAlignedGeometry (5 ms CPU, 0.09%)</title><rect x="11.0" y="285" width="1.0" height="15.0" fill="rgb(243,171,42)" rx="2" ry="2" />
+<text  x="14.02" y="295.5" ></text>
+</g>
+<g >
+<title>rgn_editor::ActorDefinition::ActorDefinition (20 ms CPU, 0.35%)</title><rect x="890.1" y="157" width="4.1" height="15.0" fill="rgb(247,171,46)" rx="2" ry="2" />
+<text  x="893.14" y="167.5" ></text>
+</g>
+<g >
+<title>rgn_editor::Runner::planLeg (15 ms CPU, 0.26%)</title><rect x="13.1" y="317" width="3.0" height="15.0" fill="rgb(244,171,43)" rx="2" ry="2" />
+<text  x="16.07" y="327.5" ></text>
+</g>
+<g >
+<title>operator new (5 ms CPU, 0.09%)</title><rect x="1155.2" y="157" width="1.0" height="15.0" fill="rgb(235,195,33)" rx="2" ry="2" />
+<text  x="1158.20" y="167.5" ></text>
+</g>
+<g >
+<title>rgn::motion_detail::(anonymous namespace)::valid (15 ms CPU, 0.26%)</title><rect x="309.9" y="205" width="3.0" height="15.0" fill="rgb(248,171,47)" rx="2" ry="2" />
+<text  x="312.86" y="215.5" ></text>
+</g>
+<g >
+<title>rgn_editor::build_detail::BuildWork::ground (10 ms CPU, 0.17%)</title><rect x="10.0" y="333" width="2.0" height="15.0" fill="rgb(248,171,48)" rx="2" ry="2" />
+<text  x="13.00" y="343.5" ></text>
+</g>
+<g >
+<title>rgn_editor::ActorDefinition::ActorDefinition (5 ms CPU, 0.09%)</title><rect x="1159.3" y="173" width="1.0" height="15.0" fill="rgb(247,171,46)" rx="2" ry="2" />
+<text  x="1162.30" y="183.5" ></text>
+</g>
+<g >
+<title>rgn_editor::(anonymous namespace)::shape (10 ms CPU, 0.17%)</title><rect x="718.2" y="93" width="2.1" height="15.0" fill="rgb(250,171,49)" rx="2" ry="2" />
+<text  x="721.20" y="103.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3::finite (10 ms CPU, 0.17%)</title><rect x="986.3" y="141" width="2.1" height="15.0" fill="rgb(240,171,38)" rx="2" ry="2" />
+<text  x="989.34" y="151.5" ></text>
+</g>
+<g >
+<title>rgn::NavigationTrajectory::sampleSpanAtDistance (80 ms CPU, 1.38%)</title><rect x="929.0" y="125" width="16.4" height="15.0" fill="rgb(251,171,51)" rx="2" ry="2" />
+<text  x="932.03" y="135.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::certifyRoundedStep (25 ms CPU, 0.43%)</title><rect x="97.0" y="317" width="5.1" height="15.0" fill="rgb(243,171,42)" rx="2" ry="2" />
+<text  x="99.99" y="327.5" ></text>
+</g>
+<g >
+<title>rgn_editor::actorConfiguration[abi:cxx11] (5 ms CPU, 0.09%)</title><rect x="16.1" y="333" width="1.1" height="15.0" fill="rgb(243,171,42)" rx="2" ry="2" />
+<text  x="19.14" y="343.5" ></text>
+</g>
+<g >
+<title>rgn::MovementState::valid (15 ms CPU, 0.26%)</title><rect x="1048.8" y="141" width="3.0" height="15.0" fill="rgb(248,171,47)" rx="2" ry="2" />
+<text  x="1051.77" y="151.5" ></text>
+</g>
+<g >
+<title>rgn::motion_detail::permitsVelocity (256 ms CPU, 4.42%)</title><rect x="178.9" y="221" width="52.2" height="15.0" fill="rgb(240,171,38)" rx="2" ry="2" />
+<text  x="181.86" y="231.5" >rgn::..</text>
+</g>
+<g >
+<title>rgn::NavigationTrajectory::sample (10 ms CPU, 0.17%)</title><rect x="93.9" y="317" width="2.1" height="15.0" fill="rgb(240,171,39)" rx="2" ry="2" />
+<text  x="96.92" y="327.5" ></text>
+</g>
+<g >
+<title>rgn_editor::BodyAudit::BodyAudit (5 ms CPU, 0.09%)</title><rect x="12.0" y="349" width="1.1" height="15.0" fill="rgb(235,171,33)" rx="2" ry="2" />
+<text  x="15.05" y="359.5" ></text>
+</g>
+<g >
+<title>rgn::motion_detail::projectVelocity (45 ms CPU, 0.78%)</title><rect x="1071.3" y="141" width="9.2" height="15.0" fill="rgb(240,171,38)" rx="2" ry="2" />
+<text  x="1074.28" y="151.5" ></text>
+</g>
+<g >
+<title>rgn_editor::BodyAudit::terrain (161 ms CPU, 2.78%)</title><rect x="687.5" y="109" width="32.8" height="15.0" fill="rgb(247,171,46)" rx="2" ry="2" />
+<text  x="690.50" y="119.5" >rg..</text>
+</g>
+<g >
+<title>rgn::GroundTrajectoryConstraint::stamp (5 ms CPU, 0.09%)</title><rect x="573.9" y="301" width="1.0" height="15.0" fill="rgb(239,171,38)" rx="2" ry="2" />
+<text  x="576.90" y="311.5" ></text>
+</g>
+<g >
+<title>rgn::motion_detail::enforceVelocityEnvelope (5 ms CPU, 0.09%)</title><rect x="947.5" y="157" width="1.0" height="15.0" fill="rgb(248,171,48)" rx="2" ry="2" />
+<text  x="950.45" y="167.5" ></text>
+</g>
+<g >
+<title>operator new (5 ms CPU, 0.09%)</title><rect x="1128.6" y="125" width="1.0" height="15.0" fill="rgb(235,195,33)" rx="2" ry="2" />
+<text  x="1131.59" y="135.5" ></text>
+</g>
+<g >
+<title>JPH::MeshShape::sCollideSphereVsMesh (5 ms CPU, 0.09%)</title><rect x="1160.3" y="141" width="1.0" height="15.0" fill="rgb(239,182,37)" rx="2" ry="2" />
+<text  x="1163.32" y="151.5" ></text>
+</g>
+<g >
+<title>rgn::motion_detail::enforceVelocityEnvelope (5 ms CPU, 0.09%)</title><rect x="137.9" y="317" width="1.1" height="15.0" fill="rgb(248,171,48)" rx="2" ry="2" />
+<text  x="140.93" y="327.5" ></text>
+</g>
+<g >
+<title>rgn::NavigationTrajectory::sourcePath (5 ms CPU, 0.09%)</title><rect x="551.4" y="253" width="1.0" height="15.0" fill="rgb(240,171,39)" rx="2" ry="2" />
+<text  x="554.39" y="263.5" ></text>
+</g>
+<g >
+<title>rgn_editor::ActorDefinition::ActorDefinition (50 ms CPU, 0.86%)</title><rect x="677.3" y="109" width="10.2" height="15.0" fill="rgb(247,171,46)" rx="2" ry="2" />
+<text  x="680.27" y="119.5" ></text>
+</g>
+<g >
+<title>nlohmann::json_abi_v3_12_0::detail::serializer&lt;nlohmann::json_abi_v3_12_0::basic_json&lt;std::map, std::vector, std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;, bool, long, unsigned long, double, std::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::vector&lt;unsigned char, std::allocator&lt;unsigned char&gt; &gt;, void&gt; &gt;::dump (5 ms CPU, 0.09%)</title><rect x="16.1" y="301" width="1.1" height="15.0" fill="rgb(234,174,32)" rx="2" ry="2" />
+<text  x="19.14" y="311.5" ></text>
+</g>
+<g >
+<title>rgn::avoidance_detail::absSq (5 ms CPU, 0.09%)</title><rect x="581.1" y="205" width="1.0" height="15.0" fill="rgb(238,171,36)" rx="2" ry="2" />
+<text  x="584.07" y="215.5" ></text>
+</g>
+<g >
+<title>rgn::snapshotMotionController (60 ms CPU, 1.04%)</title><rect x="799.1" y="157" width="12.2" height="15.0" fill="rgb(245,171,44)" rx="2" ry="2" />
+<text  x="802.05" y="167.5" ></text>
+</g>
+<g >
+<title>rgn::distanceSquared (5 ms CPU, 0.09%)</title><rect x="131.8" y="301" width="1.0" height="15.0" fill="rgb(248,171,47)" rx="2" ry="2" />
+<text  x="134.79" y="311.5" ></text>
+</g>
+<g >
+<title>rgn_editor::BodyAudit::terrain (10 ms CPU, 0.17%)</title><rect x="80.6" y="301" width="2.1" height="15.0" fill="rgb(247,171,46)" rx="2" ry="2" />
+<text  x="83.62" y="311.5" ></text>
+</g>
+<g >
+<title>rgn::NavigationTrajectory::sampleSpanAtDistance (90 ms CPU, 1.55%)</title><rect x="112.3" y="285" width="18.5" height="15.0" fill="rgb(251,171,51)" rx="2" ry="2" />
+<text  x="115.34" y="295.5" ></text>
+</g>
+<g >
+<title>nlohmann::json_abi_v3_12_0::detail::serializer&lt;nlohmann::json_abi_v3_12_0::basic_json&lt;std::map, std::vector, std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;, bool, long, unsigned long, double, std::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::vector&lt;unsigned char, std::allocator&lt;unsigned char&gt; &gt;, void&gt; &gt;::dump (5 ms CPU, 0.09%)</title><rect x="16.1" y="253" width="1.1" height="15.0" fill="rgb(234,174,32)" rx="2" ry="2" />
+<text  x="19.14" y="263.5" ></text>
+</g>
+<g >
+<title>__nextafterf (5 ms CPU, 0.09%)</title><rect x="176.8" y="221" width="1.0" height="15.0" fill="rgb(243,148,42)" rx="2" ry="2" />
+<text  x="179.82" y="231.5" ></text>
+</g>
+<g >
+<title>nlohmann::json_abi_v3_12_0::basic_json&lt;std::map, std::vector, std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;, bool, long, unsigned long, double, std::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::vector&lt;unsigned char, std::allocator&lt;unsigned char&gt; &gt;, void&gt;::dump (5 ms CPU, 0.09%)</title><rect x="16.1" y="317" width="1.1" height="15.0" fill="rgb(234,174,32)" rx="2" ry="2" />
+<text  x="19.14" y="327.5" ></text>
+</g>
+<g >
+<title>rgn_editor::(anonymous namespace)::NativeNavigationBuilder::build (10 ms CPU, 0.17%)</title><rect x="10.0" y="349" width="2.0" height="15.0" fill="rgb(238,171,37)" rx="2" ry="2" />
+<text  x="13.00" y="359.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3::finite (15 ms CPU, 0.26%)</title><rect x="950.5" y="93" width="3.1" height="15.0" fill="rgb(240,171,38)" rx="2" ry="2" />
+<text  x="953.52" y="103.5" ></text>
+</g>
+<g >
+<title>JPH::CastSphereVsTriangles::CastSphereVsTriangles (10 ms CPU, 0.17%)</title><rect x="1142.9" y="109" width="2.1" height="15.0" fill="rgb(244,182,43)" rx="2" ry="2" />
+<text  x="1145.92" y="119.5" ></text>
+</g>
+<g >
+<title>bool nlohmann::json_abi_v3_12_0::detail::parser&lt;nlohmann::json_abi_v3_12_0::basic_json&lt;std::map, std::vector, std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;, bool, long, unsigned long, double, std::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::vector&lt;unsigned char, std::allocator&lt;unsigned char&gt; &gt;, void&gt;, nlohmann::json_abi_v3_12_0::detail::input_stream_adapter&gt;::sax_parse_internal&lt;nlohmann::json_abi_v3_12_0::detail::json_sax_dom_parser&lt;nlohmann::json_abi_v3_12_0::basic_json&lt;std::map, std::vector, std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;, bool, long, unsigned long, double, std::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::vector&lt;unsigned char, std::allocator&lt;unsigned char&gt; &gt;, void&gt;, nlohmann::json_abi_v3_12_0::detail::input_stream_adapter&gt; &gt; (15 ms CPU, 0.26%)</title><rect x="1166.5" y="349" width="3.0" height="15.0" fill="rgb(239,151,37)" rx="2" ry="2" />
+<text  x="1169.46" y="359.5" ></text>
+</g>
+<g >
+<title>nlohmann::json_abi_v3_12_0::detail::output_string_adapter&lt;char, std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt; &gt;::write_characters (5 ms CPU, 0.09%)</title><rect x="1173.6" y="269" width="1.0" height="15.0" fill="rgb(238,174,36)" rx="2" ry="2" />
+<text  x="1176.63" y="279.5" ></text>
+</g>
+<g >
+<title>rgn::MotionPlan::clearanceRadius (5 ms CPU, 0.09%)</title><rect x="656.8" y="125" width="1.0" height="15.0" fill="rgb(232,171,30)" rx="2" ry="2" />
+<text  x="659.80" y="135.5" ></text>
+</g>
+<g >
+<title>rgn::avoidance_detail::Vector3::Vector3 (5 ms CPU, 0.09%)</title><rect x="155.3" y="253" width="1.0" height="15.0" fill="rgb(246,171,45)" rx="2" ry="2" />
+<text  x="158.33" y="263.5" ></text>
+</g>
+<g >
+<title>rgn_editor::(anonymous namespace)::collide (75 ms CPU, 1.29%)</title><rect x="1014.0" y="109" width="15.3" height="15.0" fill="rgb(245,171,44)" rx="2" ry="2" />
+<text  x="1016.97" y="119.5" ></text>
+</g>
+<g >
+<title>rgn_editor::(anonymous namespace)::collide (5 ms CPU, 0.09%)</title><rect x="917.8" y="125" width="1.0" height="15.0" fill="rgb(245,171,44)" rx="2" ry="2" />
+<text  x="920.77" y="135.5" ></text>
+</g>
+<g >
+<title>__memmove_avx_unaligned_erms (5 ms CPU, 0.09%)</title><rect x="893.2" y="141" width="1.0" height="15.0" fill="rgb(231,151,28)" rx="2" ry="2" />
+<text  x="896.21" y="151.5" ></text>
+</g>
+<g >
+<title>malloc (5 ms CPU, 0.09%)</title><rect x="1128.6" y="109" width="1.0" height="15.0" fill="rgb(238,112,36)" rx="2" ry="2" />
+<text  x="1131.59" y="119.5" ></text>
+</g>
+<g >
+<title>rgn::MovementController::followIntent (116 ms CPU, 2.00%)</title><rect x="923.9" y="157" width="23.6" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="926.91" y="167.5" >r..</text>
+</g>
+<g >
+<title>__memmove_avx_unaligned_erms (5 ms CPU, 0.09%)</title><rect x="1173.6" y="253" width="1.0" height="15.0" fill="rgb(231,151,28)" rx="2" ry="2" />
+<text  x="1176.63" y="263.5" ></text>
+</g>
+<g >
+<title>rgn_editor::(anonymous namespace)::collide (121 ms CPU, 2.09%)</title><rect x="862.5" y="125" width="24.6" height="15.0" fill="rgb(245,171,44)" rx="2" ry="2" />
+<text  x="865.51" y="135.5" >r..</text>
+</g>
+<g >
+<title>rgn::GroundNavigationProvider::build (10 ms CPU, 0.17%)</title><rect x="10.0" y="317" width="2.0" height="15.0" fill="rgb(238,171,37)" rx="2" ry="2" />
+<text  x="13.00" y="327.5" ></text>
+</g>
+<g >
+<title>unlink_chunk.isra.0 (10 ms CPU, 0.17%)</title><rect x="1114.3" y="77" width="2.0" height="15.0" fill="rgb(238,173,36)" rx="2" ry="2" />
+<text  x="1117.27" y="87.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3::finite (85 ms CPU, 1.47%)</title><rect x="530.9" y="173" width="17.4" height="15.0" fill="rgb(240,171,38)" rx="2" ry="2" />
+<text  x="533.92" y="183.5" ></text>
+</g>
+<g >
+<title>malloc (25 ms CPU, 0.43%)</title><rect x="1007.8" y="93" width="5.1" height="15.0" fill="rgb(238,112,36)" rx="2" ry="2" />
+<text  x="1010.83" y="103.5" ></text>
+</g>
+<g >
+<title>nlohmann::json_abi_v3_12_0::basic_json&lt;std::map, std::vector, std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;, bool, long, unsigned long, double, std::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::vector&lt;unsigned char, std::allocator&lt;unsigned char&gt; &gt;, void&gt;::push_back (5 ms CPU, 0.09%)</title><rect x="1172.6" y="365" width="1.0" height="15.0" fill="rgb(242,174,40)" rx="2" ry="2" />
+<text  x="1175.60" y="375.5" ></text>
+</g>
+<g >
+<title>rgn::avoidance_detail::KdTree::computeAgentNeighbors (35 ms CPU, 0.60%)</title><rect x="141.0" y="253" width="7.2" height="15.0" fill="rgb(239,171,38)" rx="2" ry="2" />
+<text  x="144.00" y="263.5" ></text>
+</g>
+<g >
+<title>void nlohmann::json_abi_v3_12_0::detail::dtoa_impl::grisu2&lt;double&gt; (5 ms CPU, 0.09%)</title><rect x="16.1" y="237" width="1.1" height="15.0" fill="rgb(249,131,48)" rx="2" ry="2" />
+<text  x="19.14" y="247.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::certifyRoundedStep (432 ms CPU, 7.46%)</title><rect x="632.2" y="141" width="88.1" height="15.0" fill="rgb(243,171,42)" rx="2" ry="2" />
+<text  x="635.24" y="151.5" >rgn::(anon..</text>
+</g>
+<g >
+<title>rgn::motion_detail::permitsKinematicVelocity (35 ms CPU, 0.60%)</title><rect x="762.2" y="125" width="7.2" height="15.0" fill="rgb(240,171,38)" rx="2" ry="2" />
+<text  x="765.21" y="135.5" ></text>
+</g>
+<g >
+<title>malloc (5 ms CPU, 0.09%)</title><rect x="1178.7" y="429" width="1.1" height="15.0" fill="rgb(238,112,36)" rx="2" ry="2" />
+<text  x="1181.74" y="439.5" ></text>
+</g>
+<g >
+<title>rgn::GroundTrajectoryConstraint::Implementation::covers (70 ms CPU, 1.21%)</title><rect x="662.9" y="93" width="14.4" height="15.0" fill="rgb(238,171,36)" rx="2" ry="2" />
+<text  x="665.94" y="103.5" ></text>
+</g>
+<g >
+<title>nlohmann::json_abi_v3_12_0::basic_json&lt;std::map, std::vector, std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;, bool, long, unsigned long, double, std::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::vector&lt;unsigned char, std::allocator&lt;unsigned char&gt; &gt;, void&gt;::basic_json (5 ms CPU, 0.09%)</title><rect x="1172.6" y="349" width="1.0" height="15.0" fill="rgb(249,174,48)" rx="2" ry="2" />
+<text  x="1175.60" y="359.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3::normalized (30 ms CPU, 0.52%)</title><rect x="939.3" y="109" width="6.1" height="15.0" fill="rgb(251,171,51)" rx="2" ry="2" />
+<text  x="942.26" y="119.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3::normalized (20 ms CPU, 0.35%)</title><rect x="87.8" y="317" width="4.1" height="15.0" fill="rgb(251,171,51)" rx="2" ry="2" />
+<text  x="90.78" y="327.5" ></text>
+</g>
+<g >
+<title>rgn_editor::Runner::auditFrame (241 ms CPU, 4.16%)</title><rect x="27.4" y="349" width="49.1" height="15.0" fill="rgb(241,171,40)" rx="2" ry="2" />
+<text  x="30.40" y="359.5" >rgn_..</text>
+</g>
+<g >
+<title>all (5,794 ms CPU, 100%)</title><rect x="10.0" y="477" width="1180.0" height="15.0" fill="rgb(255,230,55)" rx="2" ry="2" />
+<text  x="13.00" y="487.5" ></text>
+</g>
+<g >
+<title>rgn_editor::(anonymous namespace)::transform (15 ms CPU, 0.26%)</title><rect x="73.5" y="317" width="3.0" height="15.0" fill="rgb(232,171,30)" rx="2" ry="2" />
+<text  x="76.45" y="327.5" ></text>
+</g>
+<g >
+<title>JPH::SphereShape::GetWorldSpaceBounds (5 ms CPU, 0.09%)</title><rect x="140.0" y="285" width="1.0" height="15.0" fill="rgb(243,182,42)" rx="2" ry="2" />
+<text  x="142.97" y="295.5" ></text>
+</g>
+<g >
+<title>rgn::distance (15 ms CPU, 0.26%)</title><rect x="1055.9" y="157" width="3.1" height="15.0" fill="rgb(251,171,51)" rx="2" ry="2" />
+<text  x="1058.93" y="167.5" ></text>
+</g>
+<g >
+<title>nlohmann::json_abi_v3_12_0::detail::serializer&lt;nlohmann::json_abi_v3_12_0::basic_json&lt;std::map, std::vector, std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;, bool, long, unsigned long, double, std::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::vector&lt;unsigned char, std::allocator&lt;unsigned char&gt; &gt;, void&gt; &gt;::dump (15 ms CPU, 0.26%)</title><rect x="1173.6" y="285" width="3.1" height="15.0" fill="rgb(234,174,32)" rx="2" ry="2" />
+<text  x="1176.63" y="295.5" ></text>
+</g>
+<g >
+<title>rgn_editor::(anonymous namespace)::BodySupport::stamp (5 ms CPU, 0.09%)</title><rect x="573.9" y="317" width="1.0" height="15.0" fill="rgb(239,171,38)" rx="2" ry="2" />
+<text  x="576.90" y="327.5" ></text>
+</g>
+<g >
+<title>rgn::GroundTrajectoryConstraint::permitsSegment (15 ms CPU, 0.26%)</title><rect x="1156.2" y="173" width="3.1" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="1159.23" y="183.5" ></text>
+</g>
+<g >
+<title>rgn::avoidance_detail::Vector3::operator+ (5 ms CPU, 0.09%)</title><rect x="578.0" y="205" width="1.0" height="15.0" fill="rgb(243,171,42)" rx="2" ry="2" />
+<text  x="581.00" y="215.5" ></text>
+</g>
+<g >
+<title>JPH::sIndexifyVerticesRecursively (5 ms CPU, 0.09%)</title><rect x="12.0" y="285" width="1.1" height="15.0" fill="rgb(239,182,38)" rx="2" ry="2" />
+<text  x="15.05" y="295.5" ></text>
+</g>
+<g >
+<title>rgn_editor::(anonymous namespace)::BodySupport::stamp (10 ms CPU, 0.17%)</title><rect x="565.7" y="237" width="2.1" height="15.0" fill="rgb(239,171,38)" rx="2" ry="2" />
+<text  x="568.72" y="247.5" ></text>
+</g>
+<g >
+<title>rgn::MovementController::update (834 ms CPU, 14.39%)</title><rect x="625.1" y="173" width="169.9" height="15.0" fill="rgb(245,171,45)" rx="2" ry="2" />
+<text  x="628.07" y="183.5" >rgn::MovementControll..</text>
+</g>
+<g >
+<title>cfree@GLIBC_2.2.5 (20 ms CPU, 0.35%)</title><rect x="30.5" y="317" width="4.1" height="15.0" fill="rgb(246,123,45)" rx="2" ry="2" />
+<text  x="33.47" y="327.5" ></text>
+</g>
+<g >
+<title>rgn::NavigationShape::capsule (40 ms CPU, 0.69%)</title><rect x="83.7" y="333" width="8.2" height="15.0" fill="rgb(237,171,35)" rx="2" ry="2" />
+<text  x="86.69" y="343.5" ></text>
+</g>
+<g >
+<title>rgn::motion_detail::permitsVelocity (15 ms CPU, 0.26%)</title><rect x="235.2" y="221" width="3.0" height="15.0" fill="rgb(240,171,38)" rx="2" ry="2" />
+<text  x="238.15" y="231.5" ></text>
+</g>
+<g >
+<title>rgn::avoidance_detail::KdTree::buildAgentTreeRecursive (5 ms CPU, 0.09%)</title><rect x="549.3" y="237" width="1.1" height="15.0" fill="rgb(238,171,36)" rx="2" ry="2" />
+<text  x="552.34" y="247.5" ></text>
+</g>
+<g >
+<title>rgn::avoidance_detail::MotionIntentAdmission::~MotionIntentAdmission (5 ms CPU, 0.09%)</title><rect x="1164.4" y="333" width="1.0" height="15.0" fill="rgb(247,171,46)" rx="2" ry="2" />
+<text  x="1167.41" y="343.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3::lengthSquared (5 ms CPU, 0.09%)</title><rect x="723.3" y="125" width="1.0" height="15.0" fill="rgb(248,171,47)" rx="2" ry="2" />
+<text  x="726.32" y="135.5" ></text>
+</g>
+<g >
+<title>rgn::MovementController::followIntent (176 ms CPU, 3.04%)</title><rect x="102.1" y="317" width="35.8" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="105.11" y="327.5" >rgn..</text>
+</g>
+<g >
+<title>rgn::Vec3::finite (5 ms CPU, 0.09%)</title><rect x="177.8" y="221" width="1.1" height="15.0" fill="rgb(240,171,38)" rx="2" ry="2" />
+<text  x="180.84" y="231.5" ></text>
+</g>
+<g >
+<title>rgn::avoidance_detail::forecastStoppingIntents (2,794 ms CPU, 48.22%)</title><rect x="592.3" y="221" width="569.0" height="15.0" fill="rgb(238,171,36)" rx="2" ry="2" />
+<text  x="595.32" y="231.5" >rgn::avoidance_detail::forecastStoppingIntents</text>
+</g>
+<g >
+<title>__libc_start_call_main (5,729 ms CPU, 98.88%)</title><rect x="10.0" y="413" width="1166.7" height="15.0" fill="rgb(247,154,46)" rx="2" ry="2" />
+<text  x="13.00" y="423.5" >__libc_start_call_main</text>
+</g>
+<g >
+<title>rgn::avoidance_detail::captureIntentController (60 ms CPU, 1.04%)</title><rect x="799.1" y="173" width="12.2" height="15.0" fill="rgb(245,171,44)" rx="2" ry="2" />
+<text  x="802.05" y="183.5" ></text>
+</g>
+<g >
+<title>rgnGroundBuildAddSpanUnchecked (5 ms CPU, 0.09%)</title><rect x="11.0" y="237" width="1.0" height="15.0" fill="rgb(245,171,44)" rx="2" ry="2" />
+<text  x="14.02" y="247.5" ></text>
+</g>
+<g >
+<title>rgn_editor::actorCollisionShape (45 ms CPU, 0.78%)</title><rect x="82.7" y="349" width="9.2" height="15.0" fill="rgb(250,171,49)" rx="2" ry="2" />
+<text  x="85.66" y="359.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3::finite (5 ms CPU, 0.09%)</title><rect x="748.9" y="125" width="1.0" height="15.0" fill="rgb(240,171,38)" rx="2" ry="2" />
+<text  x="751.91" y="135.5" ></text>
+</g>
+<g >
+<title>cfree@GLIBC_2.2.5 (5 ms CPU, 0.09%)</title><rect x="572.9" y="253" width="1.0" height="15.0" fill="rgb(246,123,45)" rx="2" ry="2" />
+<text  x="575.88" y="263.5" ></text>
+</g>
+<g >
+<title>rgn::MovementController::update (30 ms CPU, 0.52%)</title><rect x="592.3" y="205" width="6.2" height="15.0" fill="rgb(245,171,45)" rx="2" ry="2" />
+<text  x="595.32" y="215.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3::finite (5 ms CPU, 0.09%)</title><rect x="740.7" y="109" width="1.0" height="15.0" fill="rgb(240,171,38)" rx="2" ry="2" />
+<text  x="743.72" y="119.5" ></text>
+</g>
+<g >
+<title>rgn::LocalAvoidanceSystem::LocalIntentRuntime::prepareReactive (2,015 ms CPU, 34.78%)</title><rect x="141.0" y="301" width="410.4" height="15.0" fill="rgb(238,171,36)" rx="2" ry="2" />
+<text  x="144.00" y="311.5" >rgn::LocalAvoidanceSystem::LocalIntentRuntime::prepareR..</text>
+</g>
+<g >
+<title>rgn::Vec3::finite (5 ms CPU, 0.09%)</title><rect x="779.6" y="61" width="1.0" height="15.0" fill="rgb(240,171,38)" rx="2" ry="2" />
+<text  x="782.61" y="71.5" ></text>
+</g>
+<g >
+<title>rgn::motion_detail::permitsVelocity (312 ms CPU, 5.38%)</title><rect x="238.2" y="237" width="63.5" height="15.0" fill="rgb(240,171,38)" rx="2" ry="2" />
+<text  x="241.22" y="247.5" >rgn::m..</text>
+</g>
+<g >
+<title>JPH::MeshShape::sCastSphereVsMesh (30 ms CPU, 0.52%)</title><rect x="868.6" y="109" width="6.2" height="15.0" fill="rgb(239,182,37)" rx="2" ry="2" />
+<text  x="871.65" y="119.5" ></text>
+</g>
+<g >
+<title>rgn_editor::(anonymous namespace)::shape (5 ms CPU, 0.09%)</title><rect x="922.9" y="109" width="1.0" height="15.0" fill="rgb(250,171,49)" rx="2" ry="2" />
+<text  x="925.89" y="119.5" ></text>
+</g>
+<g >
+<title>rgn::MotionPlanSettings::valid (10 ms CPU, 0.17%)</title><rect x="737.6" y="125" width="2.1" height="15.0" fill="rgb(248,171,47)" rx="2" ry="2" />
+<text  x="740.65" y="135.5" ></text>
+</g>
+<g >
+<title>rgn::avoidance_detail::IntentStep::publishRecovery (80 ms CPU, 1.38%)</title><rect x="574.9" y="285" width="16.4" height="15.0" fill="rgb(245,171,44)" rx="2" ry="2" />
+<text  x="577.93" y="295.5" ></text>
+</g>
+<g >
+<title>rgn_editor::(anonymous namespace)::BodySupport::permitsSegment (25 ms CPU, 0.43%)</title><rect x="918.8" y="141" width="5.1" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="921.79" y="151.5" ></text>
+</g>
+<g >
+<title>rgn::snapshotMotionController (50 ms CPU, 0.86%)</title><rect x="552.4" y="253" width="10.2" height="15.0" fill="rgb(245,171,44)" rx="2" ry="2" />
+<text  x="555.41" y="263.5" ></text>
+</g>
+<g >
+<title>rgn::motion_detail::projection_detail::alternatingPairs (1,156 ms CPU, 19.95%)</title><rect x="312.9" y="221" width="235.4" height="15.0" fill="rgb(235,171,33)" rx="2" ry="2" />
+<text  x="315.93" y="231.5" >rgn::motion_detail::projection_..</text>
+</g>
+<g >
+<title>rgn::MotionPlan::sharedPath (5 ms CPU, 0.09%)</title><rect x="551.4" y="269" width="1.0" height="15.0" fill="rgb(240,171,39)" rx="2" ry="2" />
+<text  x="554.39" y="279.5" ></text>
+</g>
+<g >
+<title>rgn::MovementController::updateStep (628 ms CPU, 10.84%)</title><rect x="965.9" y="173" width="127.9" height="15.0" fill="rgb(243,171,42)" rx="2" ry="2" />
+<text  x="968.87" y="183.5" >rgn::MovementCon..</text>
+</g>
+<g >
+<title>rgn::NavigationPathFollower::setSharedPath (45 ms CPU, 0.78%)</title><rect x="552.4" y="221" width="9.2" height="15.0" fill="rgb(240,171,39)" rx="2" ry="2" />
+<text  x="555.41" y="231.5" ></text>
+</g>
+<g >
+<title>rgn::avoidance_detail::intent_admission_detail::validateSources (10 ms CPU, 0.17%)</title><rect x="569.8" y="301" width="2.1" height="15.0" fill="rgb(242,171,40)" rx="2" ry="2" />
+<text  x="572.81" y="311.5" ></text>
+</g>
+<g >
+<title>JPH::CollideSphereVsTriangles::CollideSphereVsTriangles (20 ms CPU, 0.35%)</title><rect x="874.8" y="93" width="4.1" height="15.0" fill="rgb(244,182,43)" rx="2" ry="2" />
+<text  x="877.79" y="103.5" ></text>
+</g>
+<g >
+<title>rgn_editor::ActorDefinition::ActorDefinition (10 ms CPU, 0.17%)</title><rect x="135.9" y="285" width="2.0" height="15.0" fill="rgb(247,171,46)" rx="2" ry="2" />
+<text  x="138.88" y="295.5" ></text>
+</g>
+<g >
+<title>rgn::avoidance_detail::MotionIntentAdmission::begin (2,126 ms CPU, 36.69%)</title><rect x="141.0" y="333" width="432.9" height="15.0" fill="rgb(243,171,42)" rx="2" ry="2" />
+<text  x="144.00" y="343.5" >rgn::avoidance_detail::MotionIntentAdmission::begin</text>
+</g>
+<g >
+<title>rgn::Vec3::finite (5 ms CPU, 0.09%)</title><rect x="570.8" y="269" width="1.1" height="15.0" fill="rgb(240,171,38)" rx="2" ry="2" />
+<text  x="573.83" y="279.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3::length (5 ms CPU, 0.09%)</title><rect x="790.9" y="125" width="1.0" height="15.0" fill="rgb(236,171,34)" rx="2" ry="2" />
+<text  x="793.87" y="135.5" ></text>
+</g>
+<g >
+<title>rgn_editor::BodyAudit::terrain (5 ms CPU, 0.09%)</title><rect x="140.0" y="317" width="1.0" height="15.0" fill="rgb(247,171,46)" rx="2" ry="2" />
+<text  x="142.97" y="327.5" ></text>
+</g>
+<g >
+<title>JPH::MeshShapeSettings::MeshShapeSettings (5 ms CPU, 0.09%)</title><rect x="12.0" y="333" width="1.1" height="15.0" fill="rgb(240,182,39)" rx="2" ry="2" />
+<text  x="15.05" y="343.5" ></text>
+</g>
+<g >
+<title>JPH::CollideSphereVsTriangles::CollideSphereVsTriangles (5 ms CPU, 0.09%)</title><rect x="595.4" y="93" width="1.0" height="15.0" fill="rgb(244,182,43)" rx="2" ry="2" />
+<text  x="598.39" y="103.5" ></text>
+</g>
+<g >
+<title>std::_Sp_counted_ptr_inplace&lt;rgn::MotionPlan::Implementation, std::allocator&lt;void&gt;,  (5 ms CPU, 0.09%)</title><rect x="1164.4" y="301" width="1.0" height="15.0" fill="rgb(250,146,49)" rx="2" ry="2" />
+<text  x="1167.41" y="311.5" ></text>
+</g>
+<g >
+<title>JPH::sIndexifyVerticesRecursively (5 ms CPU, 0.09%)</title><rect x="12.0" y="253" width="1.1" height="15.0" fill="rgb(239,182,38)" rx="2" ry="2" />
+<text  x="15.05" y="263.5" ></text>
+</g>
+<g >
+<title>rgn::MotionPlan::constraint (5 ms CPU, 0.09%)</title><rect x="92.9" y="333" width="1.0" height="15.0" fill="rgb(238,171,36)" rx="2" ry="2" />
+<text  x="95.90" y="343.5" ></text>
+</g>
+<g >
+<title>rgn_editor::saveRunReport (30 ms CPU, 0.52%)</title><rect x="1170.6" y="381" width="6.1" height="15.0" fill="rgb(238,171,36)" rx="2" ry="2" />
+<text  x="1173.56" y="391.5" ></text>
+</g>
+<g >
+<title>operator new (10 ms CPU, 0.17%)</title><rect x="852.3" y="125" width="2.0" height="15.0" fill="rgb(235,195,33)" rx="2" ry="2" />
+<text  x="855.27" y="135.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3::finite (15 ms CPU, 0.26%)</title><rect x="178.9" y="205" width="3.0" height="15.0" fill="rgb(240,171,38)" rx="2" ry="2" />
+<text  x="181.86" y="215.5" ></text>
+</g>
+<g >
+<title>nlohmann::json_abi_v3_12_0::basic_json&lt;std::map, std::vector, std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;, bool, long, unsigned long, double, std::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::vector&lt;unsigned char, std::allocator&lt;unsigned char&gt; &gt;, void&gt;::json_value::destroy (10 ms CPU, 0.17%)</title><rect x="1170.6" y="365" width="2.0" height="15.0" fill="rgb(247,174,47)" rx="2" ry="2" />
+<text  x="1173.56" y="375.5" ></text>
+</g>
+<g >
+<title>__posix_memalign (5 ms CPU, 0.09%)</title><rect x="1155.2" y="141" width="1.0" height="15.0" fill="rgb(244,141,43)" rx="2" ry="2" />
+<text  x="1158.20" y="151.5" ></text>
+</g>
+<g >
+<title>rgn::NavigationPathFollower::preparePath (45 ms CPU, 0.78%)</title><rect x="802.1" y="109" width="9.2" height="15.0" fill="rgb(240,171,39)" rx="2" ry="2" />
+<text  x="805.12" y="119.5" ></text>
+</g>
+<g >
+<title>rgn::avoidance_detail::(anonymous namespace)::forecastBounds (10 ms CPU, 0.17%)</title><rect x="888.1" y="157" width="2.0" height="15.0" fill="rgb(243,171,42)" rx="2" ry="2" />
+<text  x="891.09" y="167.5" ></text>
+</g>
+<g >
+<title>_int_free (5 ms CPU, 0.09%)</title><rect x="1117.3" y="141" width="1.1" height="15.0" fill="rgb(246,153,46)" rx="2" ry="2" />
+<text  x="1120.34" y="151.5" ></text>
+</g>
+<g >
+<title>rgn::NavigationPathFollower::preparePath (15 ms CPU, 0.26%)</title><rect x="1184.9" y="445" width="3.1" height="15.0" fill="rgb(240,171,39)" rx="2" ry="2" />
+<text  x="1187.88" y="455.5" ></text>
+</g>
+<g >
+<title>rgn::NavigationTrajectorySettings::valid (5 ms CPU, 0.09%)</title><rect x="738.7" y="109" width="1.0" height="15.0" fill="rgb(248,171,47)" rx="2" ry="2" />
+<text  x="741.67" y="119.5" ></text>
+</g>
+<g >
+<title>JPH::sIndexifyVerticesRecursively (5 ms CPU, 0.09%)</title><rect x="12.0" y="237" width="1.1" height="15.0" fill="rgb(239,182,38)" rx="2" ry="2" />
+<text  x="15.05" y="247.5" ></text>
+</g>
+<g >
+<title>nlohmann::json_abi_v3_12_0::basic_json&lt;std::map, std::vector, std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;, bool, long, unsigned long, double, std::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::vector&lt;unsigned char, std::allocator&lt;unsigned char&gt; &gt;, void&gt;::json_value::destroy (5 ms CPU, 0.09%)</title><rect x="1165.4" y="365" width="1.1" height="15.0" fill="rgb(247,174,47)" rx="2" ry="2" />
+<text  x="1168.44" y="375.5" ></text>
+</g>
+<g >
+<title>operator new (5 ms CPU, 0.09%)</title><rect x="1135.8" y="141" width="1.0" height="15.0" fill="rgb(235,195,33)" rx="2" ry="2" />
+<text  x="1138.76" y="151.5" ></text>
+</g>
+<g >
+<title>rgn::motion_detail::permitsVelocity (25 ms CPU, 0.43%)</title><rect x="775.5" y="93" width="5.1" height="15.0" fill="rgb(240,171,38)" rx="2" ry="2" />
+<text  x="778.52" y="103.5" ></text>
+</g>
+<g >
+<title>rgn::GroundTrajectoryConstraint::permitsSegment (75 ms CPU, 1.29%)</title><rect x="661.9" y="109" width="15.4" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="664.92" y="119.5" ></text>
+</g>
+<g >
+<title>rgn::motion_detail::permitsVelocity (497 ms CPU, 8.58%)</title><rect x="447.0" y="205" width="101.3" height="15.0" fill="rgb(240,171,38)" rx="2" ry="2" />
+<text  x="450.00" y="215.5" >rgn::motion_..</text>
+</g>
+<g >
+<title>JPH::SphereShape::~SphereShape (5 ms CPU, 0.09%)</title><rect x="1137.8" y="141" width="1.0" height="15.0" fill="rgb(250,182,49)" rx="2" ry="2" />
+<text  x="1140.81" y="151.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3::finite (15 ms CPU, 0.26%)</title><rect x="657.8" y="125" width="3.1" height="15.0" fill="rgb(240,171,38)" rx="2" ry="2" />
+<text  x="660.82" y="135.5" ></text>
+</g>
+<g >
+<title>cfree@GLIBC_2.2.5 (5 ms CPU, 0.09%)</title><rect x="689.5" y="93" width="1.1" height="15.0" fill="rgb(246,123,45)" rx="2" ry="2" />
+<text  x="692.55" y="103.5" ></text>
+</g>
+<g >
+<title>rgn::motion_detail::enforceVelocityEnvelope (106 ms CPU, 1.83%)</title><rect x="1059.0" y="157" width="21.5" height="15.0" fill="rgb(248,171,48)" rx="2" ry="2" />
+<text  x="1062.00" y="167.5" >r..</text>
+</g>
+<g >
+<title>JPH::ConvexShape::sCastConvexVsConvex (95 ms CPU, 1.64%)</title><rect x="36.6" y="301" width="19.5" height="15.0" fill="rgb(245,182,44)" rx="2" ry="2" />
+<text  x="39.61" y="311.5" ></text>
+</g>
+<g >
+<title>rgn::distanceSquared (5 ms CPU, 0.09%)</title><rect x="988.4" y="141" width="1.0" height="15.0" fill="rgb(248,171,47)" rx="2" ry="2" />
+<text  x="991.39" y="151.5" ></text>
+</g>
+<g >
+<title>nlohmann::json_abi_v3_12_0::detail::serializer&lt;nlohmann::json_abi_v3_12_0::basic_json&lt;std::map, std::vector, std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;, bool, long, unsigned long, double, std::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::vector&lt;unsigned char, std::allocator&lt;unsigned char&gt; &gt;, void&gt; &gt;::dump (15 ms CPU, 0.26%)</title><rect x="1173.6" y="333" width="3.1" height="15.0" fill="rgb(234,174,32)" rx="2" ry="2" />
+<text  x="1176.63" y="343.5" ></text>
+</g>
+<g >
+<title>rgn::avoidance_detail::ReciprocalSimulator::prepareVelocities (60 ms CPU, 1.04%)</title><rect x="574.9" y="253" width="12.3" height="15.0" fill="rgb(237,171,36)" rx="2" ry="2" />
+<text  x="577.93" y="263.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3::lengthSquared (5 ms CPU, 0.09%)</title><rect x="741.7" y="109" width="1.1" height="15.0" fill="rgb(248,171,47)" rx="2" ry="2" />
+<text  x="744.74" y="119.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3::lengthSquared (5 ms CPU, 0.09%)</title><rect x="795.0" y="157" width="1.0" height="15.0" fill="rgb(248,171,47)" rx="2" ry="2" />
+<text  x="797.96" y="167.5" ></text>
+</g>
+<g >
+<title>operator new (25 ms CPU, 0.43%)</title><rect x="1007.8" y="109" width="5.1" height="15.0" fill="rgb(235,195,33)" rx="2" ry="2" />
+<text  x="1010.83" y="119.5" ></text>
+</g>
+<g >
+<title>nlohmann::json_abi_v3_12_0::detail::serializer&lt;nlohmann::json_abi_v3_12_0::basic_json&lt;std::map, std::vector, std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;, bool, long, unsigned long, double, std::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::vector&lt;unsigned char, std::allocator&lt;unsigned char&gt; &gt;, void&gt; &gt;::dump (10 ms CPU, 0.17%)</title><rect x="1174.6" y="269" width="2.1" height="15.0" fill="rgb(234,174,32)" rx="2" ry="2" />
+<text  x="1177.65" y="279.5" ></text>
+</g>
+<g >
+<title>operator new (15 ms CPU, 0.26%)</title><rect x="684.4" y="93" width="3.1" height="15.0" fill="rgb(235,195,33)" rx="2" ry="2" />
+<text  x="687.43" y="103.5" ></text>
+</g>
+<g >
+<title>rgn::GroundTrajectoryConstraint::Implementation::covers (5 ms CPU, 0.09%)</title><rect x="1179.8" y="445" width="1.0" height="15.0" fill="rgb(238,171,36)" rx="2" ry="2" />
+<text  x="1182.77" y="455.5" ></text>
+</g>
+<g >
+<title>JPH::MeshShape::sCollideSphereVsMesh (5 ms CPU, 0.09%)</title><rect x="1024.2" y="93" width="1.0" height="15.0" fill="rgb(239,182,37)" rx="2" ry="2" />
+<text  x="1027.21" y="103.5" ></text>
+</g>
+<g >
+<title>malloc (5 ms CPU, 0.09%)</title><rect x="853.3" y="109" width="1.0" height="15.0" fill="rgb(238,112,36)" rx="2" ry="2" />
+<text  x="856.30" y="119.5" ></text>
+</g>
+<g >
+<title>rgn_editor::Runner::finishActorFrame (367 ms CPU, 6.33%)</title><rect x="17.2" y="365" width="74.7" height="15.0" fill="rgb(241,171,40)" rx="2" ry="2" />
+<text  x="20.16" y="375.5" >rgn_edit..</text>
+</g>
+<g >
+<title>operator new (5 ms CPU, 0.09%)</title><rect x="15.1" y="237" width="1.0" height="15.0" fill="rgb(235,195,33)" rx="2" ry="2" />
+<text  x="18.12" y="247.5" ></text>
+</g>
+<g >
+<title>rgn::foundation_detail::BudgetMemoryResource::do_allocate (10 ms CPU, 0.17%)</title><rect x="567.8" y="269" width="2.0" height="15.0" fill="rgb(245,171,45)" rx="2" ry="2" />
+<text  x="570.76" y="279.5" ></text>
+</g>
+<g >
+<title>_int_free (5 ms CPU, 0.09%)</title><rect x="861.5" y="109" width="1.0" height="15.0" fill="rgb(246,153,46)" rx="2" ry="2" />
+<text  x="864.48" y="119.5" ></text>
+</g>
+<g >
+<title>rgn::NavigationTrajectory::~NavigationTrajectory (5 ms CPU, 0.09%)</title><rect x="1164.4" y="285" width="1.0" height="15.0" fill="rgb(246,171,45)" rx="2" ry="2" />
+<text  x="1167.41" y="295.5" ></text>
+</g>
+<g >
+<title>rgn_editor::ActorDefinition::ActorDefinition (5 ms CPU, 0.09%)</title><rect x="946.4" y="125" width="1.1" height="15.0" fill="rgb(247,171,46)" rx="2" ry="2" />
+<text  x="949.43" y="135.5" ></text>
+</g>
+<g >
+<title>rgn_editor::(anonymous namespace)::collide (136 ms CPU, 2.35%)</title><rect x="690.6" y="93" width="27.6" height="15.0" fill="rgb(245,171,44)" rx="2" ry="2" />
+<text  x="693.57" y="103.5" >r..</text>
+</g>
+<g >
+<title>JPH::MeshShape::sCastSphereVsMesh (40 ms CPU, 0.69%)</title><rect x="697.7" y="77" width="8.2" height="15.0" fill="rgb(239,182,37)" rx="2" ry="2" />
+<text  x="700.74" y="87.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3::normalized (10 ms CPU, 0.17%)</title><rect x="128.7" y="269" width="2.1" height="15.0" fill="rgb(251,171,51)" rx="2" ry="2" />
+<text  x="131.72" y="279.5" ></text>
+</g>
+<g >
+<title>rgn::GroundTrajectoryConstraint::Implementation::covers (50 ms CPU, 0.86%)</title><rect x="993.5" y="109" width="10.2" height="15.0" fill="rgb(238,171,36)" rx="2" ry="2" />
+<text  x="996.50" y="119.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3::finite (5 ms CPU, 0.09%)</title><rect x="1129.6" y="141" width="1.0" height="15.0" fill="rgb(240,171,38)" rx="2" ry="2" />
+<text  x="1132.62" y="151.5" ></text>
+</g>
+<g >
+<title>rgn::foundation_detail::BudgetMemoryResource::do_allocate (10 ms CPU, 0.17%)</title><rect x="1154.2" y="189" width="2.0" height="15.0" fill="rgb(245,171,45)" rx="2" ry="2" />
+<text  x="1157.18" y="199.5" ></text>
+</g>
+<g >
+<title>nlohmann::json_abi_v3_12_0::detail::serializer&lt;nlohmann::json_abi_v3_12_0::basic_json&lt;std::map, std::vector, std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;, bool, long, unsigned long, double, std::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::vector&lt;unsigned char, std::allocator&lt;unsigned char&gt; &gt;, void&gt; &gt;::dump (15 ms CPU, 0.26%)</title><rect x="1173.6" y="349" width="3.1" height="15.0" fill="rgb(234,174,32)" rx="2" ry="2" />
+<text  x="1176.63" y="359.5" ></text>
+</g>
+<g >
+<title>operator new (10 ms CPU, 0.17%)</title><rect x="567.8" y="237" width="2.0" height="15.0" fill="rgb(235,195,33)" rx="2" ry="2" />
+<text  x="570.76" y="247.5" ></text>
+</g>
+<g >
+<title>rgn::avoidance_detail::forecastIntentActor (990 ms CPU, 17.09%)</title><rect x="959.7" y="205" width="201.6" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="962.73" y="215.5" >rgn::avoidance_detail::for..</text>
+</g>
+<g >
+<title>std::__future_base::_Deferred_state&lt;std::thread::_Invoker&lt;std::tuple&lt;rgn_editor::RunnerIntentStep::start (2,804 ms CPU, 48.40%)</title><rect x="592.3" y="333" width="571.1" height="15.0" fill="rgb(239,146,37)" rx="2" ry="2" />
+<text  x="595.32" y="343.5" >std::__future_base::_Deferred_state&lt;std::thread::_Invoker&lt;std::tuple&lt;rgn_edito..</text>
+</g>
+<g >
+<title>rgn_editor::Runner::rebuildPrepared (35 ms CPU, 0.60%)</title><rect x="10.0" y="365" width="7.2" height="15.0" fill="rgb(248,171,47)" rx="2" ry="2" />
+<text  x="13.00" y="375.5" ></text>
+</g>
+<g >
+<title>rgn::MovementController::updateStep (819 ms CPU, 14.14%)</title><rect x="628.1" y="157" width="166.9" height="15.0" fill="rgb(243,171,42)" rx="2" ry="2" />
+<text  x="631.14" y="167.5" >rgn::MovementControll..</text>
+</g>
+<g >
+<title>rgn::avoidance_detail::forecastIntentActor (276 ms CPU, 4.76%)</title><rect x="1097.9" y="189" width="56.3" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="1100.89" y="199.5" >rgn::..</text>
+</g>
+<g >
+<title>rgn::Vec3::normalized (15 ms CPU, 0.26%)</title><rect x="1043.7" y="125" width="3.0" height="15.0" fill="rgb(251,171,51)" rx="2" ry="2" />
+<text  x="1046.65" y="135.5" ></text>
+</g>
+<g >
+<title>rgn::NavigationTrajectory::sample (126 ms CPU, 2.17%)</title><rect x="105.2" y="301" width="25.6" height="15.0" fill="rgb(240,171,39)" rx="2" ry="2" />
+<text  x="108.18" y="311.5" >r..</text>
+</g>
+<g >
+<title>_int_free (5 ms CPU, 0.09%)</title><rect x="689.5" y="77" width="1.1" height="15.0" fill="rgb(246,153,46)" rx="2" ry="2" />
+<text  x="692.55" y="87.5" ></text>
+</g>
+<g >
+<title>rgn::NavigationPathFollower::setSharedPath (25 ms CPU, 0.43%)</title><rect x="948.5" y="125" width="5.1" height="15.0" fill="rgb(240,171,39)" rx="2" ry="2" />
+<text  x="951.47" y="135.5" ></text>
+</g>
+<g >
+<title>rgn_editor::(anonymous namespace)::BodySupport::permitsSegment (302 ms CPU, 5.21%)</title><rect x="826.7" y="157" width="61.4" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="829.69" y="167.5" >rgn_ed..</text>
+</g>
+<g >
+<title>rgn::NavigationTrajectory::sampleSpanAtDistance (10 ms CPU, 0.17%)</title><rect x="93.9" y="301" width="2.1" height="15.0" fill="rgb(251,171,51)" rx="2" ry="2" />
+<text  x="96.92" y="311.5" ></text>
+</g>
+<g >
+<title>rgn::MovementController::update (241 ms CPU, 4.16%)</title><rect x="91.9" y="349" width="49.1" height="15.0" fill="rgb(245,171,45)" rx="2" ry="2" />
+<text  x="94.87" y="359.5" >rgn:..</text>
+</g>
+<g >
+<title>rgn_editor::(anonymous namespace)::BodySupport::stamp (5 ms CPU, 0.09%)</title><rect x="563.7" y="253" width="1.0" height="15.0" fill="rgb(239,171,38)" rx="2" ry="2" />
+<text  x="566.67" y="263.5" ></text>
+</g>
+<g >
+<title>JPH::MeshShape::sCastSphereVsMesh (25 ms CPU, 0.43%)</title><rect x="1139.9" y="125" width="5.1" height="15.0" fill="rgb(239,182,37)" rx="2" ry="2" />
+<text  x="1142.85" y="135.5" ></text>
+</g>
+<g >
+<title>rgn::avoidance_detail::KdTree::buildAgentTreeRecursive (5 ms CPU, 0.09%)</title><rect x="549.3" y="253" width="1.1" height="15.0" fill="rgb(238,171,36)" rx="2" ry="2" />
+<text  x="552.34" y="263.5" ></text>
+</g>
+<g >
+<title>rgn::GroundTrajectoryConstraint::permitsSegment (15 ms CPU, 0.26%)</title><rect x="132.8" y="285" width="3.1" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="135.81" y="295.5" ></text>
+</g>
+<g >
+<title>cfree@GLIBC_2.2.5 (10 ms CPU, 0.17%)</title><rect x="1176.7" y="445" width="2.0" height="15.0" fill="rgb(246,123,45)" rx="2" ry="2" />
+<text  x="1179.70" y="455.5" ></text>
+</g>
+<g >
+<title>operator new (20 ms CPU, 0.35%)</title><rect x="1112.2" y="141" width="4.1" height="15.0" fill="rgb(235,195,33)" rx="2" ry="2" />
+<text  x="1115.22" y="151.5" ></text>
+</g>
+<g >
+<title>rgn::motion_detail::permitsKinematicVelocity (25 ms CPU, 0.43%)</title><rect x="1066.2" y="141" width="5.1" height="15.0" fill="rgb(240,171,38)" rx="2" ry="2" />
+<text  x="1069.17" y="151.5" ></text>
+</g>
+<g >
+<title>rgn::GroundTrajectoryConstraint::Implementation::covers (5 ms CPU, 0.09%)</title><rect x="139.0" y="301" width="1.0" height="15.0" fill="rgb(238,171,36)" rx="2" ry="2" />
+<text  x="141.95" y="311.5" ></text>
+</g>
+<g >
+<title>rgn_editor::(anonymous namespace)::collide (5 ms CPU, 0.09%)</title><rect x="140.0" y="301" width="1.0" height="15.0" fill="rgb(245,171,44)" rx="2" ry="2" />
+<text  x="142.97" y="311.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3::finite (10 ms CPU, 0.17%)</title><rect x="20.2" y="333" width="2.1" height="15.0" fill="rgb(240,171,38)" rx="2" ry="2" />
+<text  x="23.23" y="343.5" ></text>
+</g>
+<g >
+<title>rgn::NavigationTrajectory::build (5 ms CPU, 0.09%)</title><rect x="13.1" y="269" width="1.0" height="15.0" fill="rgb(238,171,37)" rx="2" ry="2" />
+<text  x="16.07" y="279.5" ></text>
+</g>
+<g >
+<title>rgn::avoidance_detail::IntentStep::run (2,126 ms CPU, 36.69%)</title><rect x="141.0" y="317" width="432.9" height="15.0" fill="rgb(243,171,41)" rx="2" ry="2" />
+<text  x="144.00" y="327.5" >rgn::avoidance_detail::IntentStep::run</text>
+</g>
+<g >
+<title>rgn::GroundTrajectoryConstraint::permitsSegment (5 ms CPU, 0.09%)</title><rect x="945.4" y="125" width="1.0" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="948.40" y="135.5" ></text>
+</g>
+<g >
+<title>cfree@GLIBC_2.2.5 (5 ms CPU, 0.09%)</title><rect x="1117.3" y="157" width="1.1" height="15.0" fill="rgb(246,123,45)" rx="2" ry="2" />
+<text  x="1120.34" y="167.5" ></text>
+</g>
+<g >
+<title>JPH::MeshShape::sCollideSphereVsMesh (50 ms CPU, 0.86%)</title><rect x="705.9" y="77" width="10.3" height="15.0" fill="rgb(239,182,37)" rx="2" ry="2" />
+<text  x="708.92" y="87.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3::normalized (15 ms CPU, 0.26%)</title><rect x="912.7" y="125" width="3.0" height="15.0" fill="rgb(251,171,51)" rx="2" ry="2" />
+<text  x="915.65" y="135.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3::finite (10 ms CPU, 0.17%)</title><rect x="1049.8" y="125" width="2.0" height="15.0" fill="rgb(240,171,38)" rx="2" ry="2" />
+<text  x="1052.79" y="135.5" ></text>
+</g>
+<g >
+<title>rgn::avoidance_detail::KdTree::queryAgentTreeRecursive (35 ms CPU, 0.60%)</title><rect x="141.0" y="221" width="7.2" height="15.0" fill="rgb(238,171,36)" rx="2" ry="2" />
+<text  x="144.00" y="231.5" ></text>
+</g>
+<g >
+<title>rgn::LocalAvoidanceSystem::~LocalAvoidanceSystem (5 ms CPU, 0.09%)</title><rect x="1164.4" y="349" width="1.0" height="15.0" fill="rgb(231,171,29)" rx="2" ry="2" />
+<text  x="1167.41" y="359.5" ></text>
+</g>
+<g >
+<title>rgn::foundation_detail::BudgetMemoryResource::do_allocate (20 ms CPU, 0.35%)</title><rect x="1112.2" y="157" width="4.1" height="15.0" fill="rgb(245,171,45)" rx="2" ry="2" />
+<text  x="1115.22" y="167.5" ></text>
+</g>
+<g >
+<title>rgn::avoidance_detail::KdTree::buildAgentTree (5 ms CPU, 0.09%)</title><rect x="549.3" y="269" width="1.1" height="15.0" fill="rgb(246,171,46)" rx="2" ry="2" />
+<text  x="552.34" y="279.5" ></text>
+</g>
+<g >
+<title>void JPH::QuickSort&lt;JPH::ShapeCastResult*, JPH::AllHitCollisionCollector&lt;JPH::CollisionCollector&lt;JPH::ShapeCastResult, JPH::CollisionCollectorTraitsCastShape&gt; &gt;::Sort (5 ms CPU, 0.09%)</title><rect x="886.0" y="109" width="1.1" height="15.0" fill="rgb(238,131,36)" rx="2" ry="2" />
+<text  x="889.05" y="119.5" ></text>
+</g>
+<g >
+<title>nlohmann::json_abi_v3_12_0::detail::serializer&lt;nlohmann::json_abi_v3_12_0::basic_json&lt;std::map, std::vector, std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;, bool, long, unsigned long, double, std::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::vector&lt;unsigned char, std::allocator&lt;unsigned char&gt; &gt;, void&gt; &gt;::dump (5 ms CPU, 0.09%)</title><rect x="16.1" y="285" width="1.1" height="15.0" fill="rgb(234,174,32)" rx="2" ry="2" />
+<text  x="19.14" y="295.5" ></text>
+</g>
+<g >
+<title>rgn_editor::(anonymous namespace)::collide (161 ms CPU, 2.78%)</title><rect x="34.6" y="317" width="32.7" height="15.0" fill="rgb(245,171,44)" rx="2" ry="2" />
+<text  x="37.56" y="327.5" >rg..</text>
+</g>
+<g >
+<title>candidate-repor (5,794 ms CPU, 100.00%)</title><rect x="10.0" y="461" width="1180.0" height="15.0" fill="rgb(244,106,43)" rx="2" ry="2" />
+<text  x="13.00" y="471.5" >candidate-repor</text>
+</g>
+<g >
+<title>malloc (5 ms CPU, 0.09%)</title><rect x="136.9" y="253" width="1.0" height="15.0" fill="rgb(238,112,36)" rx="2" ry="2" />
+<text  x="139.90" y="263.5" ></text>
+</g>
+<g >
+<title>nlohmann::json_abi_v3_12_0::detail::lexer&lt;nlohmann::json_abi_v3_12_0::basic_json&lt;std::map, std::vector, std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;, bool, long, unsigned long, double, std::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::vector&lt;unsigned char, std::allocator&lt;unsigned char&gt; &gt;, void&gt;, nlohmann::json_abi_v3_12_0::detail::input_stream_adapter&gt;::get (5 ms CPU, 0.09%)</title><rect x="1168.5" y="317" width="1.0" height="15.0" fill="rgb(237,174,35)" rx="2" ry="2" />
+<text  x="1171.51" y="327.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3::normalized (10 ms CPU, 0.17%)</title><rect x="1035.5" y="141" width="2.0" height="15.0" fill="rgb(251,171,51)" rx="2" ry="2" />
+<text  x="1038.46" y="151.5" ></text>
+</g>
+<g >
+<title>rgn_editor::(anonymous namespace)::readActors (5 ms CPU, 0.09%)</title><rect x="1169.5" y="349" width="1.1" height="15.0" fill="rgb(239,171,38)" rx="2" ry="2" />
+<text  x="1172.53" y="359.5" ></text>
+</g>
+<g >
+<title>rgn_editor::RunnerIntentStep::start (2,804 ms CPU, 48.40%)</title><rect x="592.3" y="349" width="571.1" height="15.0" fill="rgb(239,171,37)" rx="2" ry="2" />
+<text  x="595.32" y="359.5" >rgn_editor::RunnerIntentStep::start</text>
+</g>
+<g >
+<title>rgn::Vec3::normalized (15 ms CPU, 0.26%)</title><rect x="749.9" y="125" width="3.1" height="15.0" fill="rgb(251,171,51)" rx="2" ry="2" />
+<text  x="752.93" y="135.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3::finite (45 ms CPU, 0.78%)</title><rect x="292.5" y="205" width="9.2" height="15.0" fill="rgb(240,171,38)" rx="2" ry="2" />
+<text  x="295.46" y="215.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3::lengthSquared (5 ms CPU, 0.09%)</title><rect x="953.6" y="141" width="1.0" height="15.0" fill="rgb(248,171,47)" rx="2" ry="2" />
+<text  x="956.59" y="151.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3::lengthSquared (10 ms CPU, 0.17%)</title><rect x="1089.7" y="141" width="2.1" height="15.0" fill="rgb(248,171,47)" rx="2" ry="2" />
+<text  x="1092.71" y="151.5" ></text>
+</g>
+<g >
+<title>rgn::motion_detail::(anonymous namespace)::valid (241 ms CPU, 4.16%)</title><rect x="181.9" y="205" width="49.2" height="15.0" fill="rgb(248,171,47)" rx="2" ry="2" />
+<text  x="184.93" y="215.5" >rgn:..</text>
+</g>
+<g >
+<title>rgn::LocalAvoidanceSystem::beginIntentStep (2,126 ms CPU, 36.69%)</title><rect x="141.0" y="349" width="432.9" height="15.0" fill="rgb(243,171,42)" rx="2" ry="2" />
+<text  x="144.00" y="359.5" >rgn::LocalAvoidanceSystem::beginIntentStep</text>
+</g>
+<g >
+<title>JPH::MeshShape::sCollideSphereVsMesh (5 ms CPU, 0.09%)</title><rect x="920.8" y="93" width="1.1" height="15.0" fill="rgb(239,182,37)" rx="2" ry="2" />
+<text  x="923.84" y="103.5" ></text>
+</g>
+<g >
+<title>rgn_editor::(anonymous namespace)::collide (5 ms CPU, 0.09%)</title><rect x="80.6" y="285" width="1.0" height="15.0" fill="rgb(245,171,44)" rx="2" ry="2" />
+<text  x="83.62" y="295.5" ></text>
+</g>
+<g >
+<title>rgn::GroundTrajectoryConstraint::stamp (10 ms CPU, 0.17%)</title><rect x="565.7" y="221" width="2.1" height="15.0" fill="rgb(239,171,38)" rx="2" ry="2" />
+<text  x="568.72" y="231.5" ></text>
+</g>
+<g >
+<title>JPH::SphereShape::GetSupportFunction (5 ms CPU, 0.09%)</title><rect x="37.6" y="285" width="1.1" height="15.0" fill="rgb(247,182,46)" rx="2" ry="2" />
+<text  x="40.63" y="295.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3::lengthSquared (15 ms CPU, 0.26%)</title><rect x="909.6" y="125" width="3.1" height="15.0" fill="rgb(248,171,47)" rx="2" ry="2" />
+<text  x="912.58" y="135.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3::lengthSquared (15 ms CPU, 0.26%)</title><rect x="84.7" y="317" width="3.1" height="15.0" fill="rgb(248,171,47)" rx="2" ry="2" />
+<text  x="87.71" y="327.5" ></text>
+</g>
+<g >
+<title>_mid_memalign.isra.0 (5 ms CPU, 0.09%)</title><rect x="1112.2" y="109" width="1.0" height="15.0" fill="rgb(238,110,36)" rx="2" ry="2" />
+<text  x="1115.22" y="119.5" ></text>
+</g>
+<g >
+<title>rgn::avoidance_detail::certifyIntentPair (25 ms CPU, 0.43%)</title><rect x="954.6" y="205" width="5.1" height="15.0" fill="rgb(240,171,39)" rx="2" ry="2" />
+<text  x="957.61" y="215.5" ></text>
+</g>
+<g >
+<title>_int_free (5 ms CPU, 0.09%)</title><rect x="1165.4" y="333" width="1.1" height="15.0" fill="rgb(246,153,46)" rx="2" ry="2" />
+<text  x="1168.44" y="343.5" ></text>
+</g>
+<g >
+<title>rgn::avoidance_detail::stoppingArrivalCommand (20 ms CPU, 0.35%)</title><rect x="894.2" y="189" width="4.1" height="15.0" fill="rgb(254,171,54)" rx="2" ry="2" />
+<text  x="897.23" y="199.5" ></text>
+</g>
+<g >
+<title>rgn::GroundTrajectoryConstraint::permitsSegment (55 ms CPU, 0.95%)</title><rect x="992.5" y="125" width="11.2" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="995.48" y="135.5" ></text>
+</g>
+<g >
+<title>rgn_editor::(anonymous namespace)::BodySupport::permitsSegment (15 ms CPU, 0.26%)</title><rect x="915.7" y="157" width="3.1" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="918.72" y="167.5" ></text>
+</g>
+<g >
+<title>rgn_editor::(anonymous namespace)::BodySupport::permitsSegment (20 ms CPU, 0.35%)</title><rect x="593.3" y="157" width="4.1" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="596.35" y="167.5" ></text>
+</g>
+<g >
+<title>rgn::MovementController::updateStep (20 ms CPU, 0.35%)</title><rect x="1180.8" y="445" width="4.1" height="15.0" fill="rgb(243,171,42)" rx="2" ry="2" />
+<text  x="1183.79" y="455.5" ></text>
+</g>
+<g >
+<title>main (5,729 ms CPU, 98.88%)</title><rect x="10.0" y="397" width="1166.7" height="15.0" fill="rgb(247,83,46)" rx="2" ry="2" />
+<text  x="13.00" y="407.5" >main</text>
+</g>
+<g >
+<title>rgn::foundation_detail::BudgetMemoryResource::do_deallocate (5 ms CPU, 0.09%)</title><rect x="572.9" y="269" width="1.0" height="15.0" fill="rgb(245,171,45)" rx="2" ry="2" />
+<text  x="575.88" y="279.5" ></text>
+</g>
+<g >
+<title>JPH::MeshShape::sCollideSphereVsMesh (20 ms CPU, 0.35%)</title><rect x="874.8" y="109" width="4.1" height="15.0" fill="rgb(239,182,37)" rx="2" ry="2" />
+<text  x="877.79" y="119.5" ></text>
+</g>
+<g >
+<title>rgn::foundation_detail::BudgetMemoryResource::do_deallocate (5 ms CPU, 0.09%)</title><rect x="572.9" y="285" width="1.0" height="15.0" fill="rgb(245,171,45)" rx="2" ry="2" />
+<text  x="575.88" y="295.5" ></text>
+</g>
+<g >
+<title>void nlohmann::json_abi_v3_12_0::detail::dtoa_impl::grisu2&lt;double&gt; (10 ms CPU, 0.17%)</title><rect x="1174.6" y="253" width="2.1" height="15.0" fill="rgb(249,131,48)" rx="2" ry="2" />
+<text  x="1177.65" y="263.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3::normalized (20 ms CPU, 0.35%)</title><rect x="22.3" y="333" width="4.1" height="15.0" fill="rgb(251,171,51)" rx="2" ry="2" />
+<text  x="25.28" y="343.5" ></text>
+</g>
+<g >
+<title>rgn::GroundTrajectoryConstraint::Implementation::covers (10 ms CPU, 0.17%)</title><rect x="587.2" y="221" width="2.1" height="15.0" fill="rgb(238,171,36)" rx="2" ry="2" />
+<text  x="590.21" y="231.5" ></text>
+</g>
+<g >
+<title>rgn::NavigationShape::supportRadius (35 ms CPU, 0.60%)</title><rect x="19.2" y="349" width="7.2" height="15.0" fill="rgb(232,171,30)" rx="2" ry="2" />
+<text  x="22.21" y="359.5" ></text>
+</g>
+<g >
+<title>nlohmann::json_abi_v3_12_0::detail::lexer&lt;nlohmann::json_abi_v3_12_0::basic_json&lt;std::map, std::vector, std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;, bool, long, unsigned long, double, std::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::vector&lt;unsigned char, std::allocator&lt;unsigned char&gt; &gt;, void&gt;, nlohmann::json_abi_v3_12_0::detail::input_stream_adapter&gt;::scan (5 ms CPU, 0.09%)</title><rect x="1167.5" y="333" width="1.0" height="15.0" fill="rgb(243,174,41)" rx="2" ry="2" />
+<text  x="1170.48" y="343.5" ></text>
+</g>
+<g >
+<title>rgn_editor::(anonymous namespace)::BodySupport::permitsSegment (20 ms CPU, 0.35%)</title><rect x="78.6" y="317" width="4.1" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="81.57" y="327.5" ></text>
+</g>
+<g >
+<title>_int_free (15 ms CPU, 0.26%)</title><rect x="843.1" y="93" width="3.0" height="15.0" fill="rgb(246,153,46)" rx="2" ry="2" />
+<text  x="846.06" y="103.5" ></text>
+</g>
+<g >
+<title>nlohmann::json_abi_v3_12_0::detail::parser&lt;nlohmann::json_abi_v3_12_0::basic_json&lt;std::map, std::vector, std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;, bool, long, unsigned long, double, std::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::vector&lt;unsigned char, std::allocator&lt;unsigned char&gt; &gt;, void&gt;, nlohmann::json_abi_v3_12_0::detail::input_stream_adapter&gt;::parse (15 ms CPU, 0.26%)</title><rect x="1166.5" y="365" width="3.0" height="15.0" fill="rgb(243,174,42)" rx="2" ry="2" />
+<text  x="1169.46" y="375.5" ></text>
+</g>
+<g >
+<title>rgn_editor::(anonymous namespace)::shape (30 ms CPU, 0.52%)</title><rect x="67.3" y="317" width="6.2" height="15.0" fill="rgb(250,171,49)" rx="2" ry="2" />
+<text  x="70.31" y="327.5" ></text>
+</g>
+<g >
+<title>_int_malloc (5 ms CPU, 0.09%)</title><rect x="1172.6" y="301" width="1.0" height="15.0" fill="rgb(238,153,36)" rx="2" ry="2" />
+<text  x="1175.60" y="311.5" ></text>
+</g>
+<g >
+<title>rgn_editor::(anonymous namespace)::BodySupport::permitsSegment (20 ms CPU, 0.35%)</title><rect x="890.1" y="173" width="4.1" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="893.14" y="183.5" ></text>
+</g>
+<g >
+<title>rgn_editor::(anonymous namespace)::BodySupport::permitsSegment (10 ms CPU, 0.17%)</title><rect x="945.4" y="141" width="2.1" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="948.40" y="151.5" ></text>
+</g>
+<g >
+<title>void rgn::from_json&lt;nlohmann::json_abi_v3_12_0::basic_json&lt;std::map, std::vector, std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;, bool, long, unsigned long, double, std::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::vector&lt;unsigned char, std::allocator&lt;unsigned char&gt; &gt;, void&gt;, 0&gt; (5 ms CPU, 0.09%)</title><rect x="1169.5" y="317" width="1.1" height="15.0" fill="rgb(241,131,40)" rx="2" ry="2" />
+<text  x="1172.53" y="327.5" ></text>
+</g>
+<g >
+<title>rgn_editor::(anonymous namespace)::BodySupport::permitsSegment (25 ms CPU, 0.43%)</title><rect x="1156.2" y="189" width="5.1" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="1159.23" y="199.5" ></text>
+</g>
+<g >
+<title>operator new (5 ms CPU, 0.09%)</title><rect x="1172.6" y="333" width="1.0" height="15.0" fill="rgb(235,195,33)" rx="2" ry="2" />
+<text  x="1175.60" y="343.5" ></text>
+</g>
+<g >
+<title>rgn_editor::(anonymous namespace)::shape (5 ms CPU, 0.09%)</title><rect x="887.1" y="125" width="1.0" height="15.0" fill="rgb(250,171,49)" rx="2" ry="2" />
+<text  x="890.07" y="135.5" ></text>
+</g>
+<g >
+<title>rgn::MovementController::updateStep (30 ms CPU, 0.52%)</title><rect x="592.3" y="189" width="6.2" height="15.0" fill="rgb(243,171,42)" rx="2" ry="2" />
+<text  x="595.32" y="199.5" ></text>
+</g>
+<g >
+<title>rgn::motion_detail::(anonymous namespace)::valid (5 ms CPU, 0.09%)</title><rect x="1071.3" y="125" width="1.0" height="15.0" fill="rgb(248,171,47)" rx="2" ry="2" />
+<text  x="1074.28" y="135.5" ></text>
+</g>
+<g >
+<title>rgn::LocalAvoidanceSystem::LocalIntentRuntime::prepareForecast (80 ms CPU, 1.38%)</title><rect x="574.9" y="269" width="16.4" height="15.0" fill="rgb(238,171,36)" rx="2" ry="2" />
+<text  x="577.93" y="279.5" ></text>
+</g>
+<g >
+<title>rgn_editor::(anonymous namespace)::collide (15 ms CPU, 0.26%)</title><rect x="919.8" y="109" width="3.1" height="15.0" fill="rgb(245,171,44)" rx="2" ry="2" />
+<text  x="922.82" y="119.5" ></text>
+</g>
+<g >
+<title>rgn::avoidance_detail::sealIntentBounds (10 ms CPU, 0.17%)</title><rect x="888.1" y="173" width="2.0" height="15.0" fill="rgb(243,171,42)" rx="2" ry="2" />
+<text  x="891.09" y="183.5" ></text>
+</g>
+<g >
+<title>rgnGroundBuildAddSpanRectangleUnchecked (5 ms CPU, 0.09%)</title><rect x="11.0" y="253" width="1.0" height="15.0" fill="rgb(245,171,44)" rx="2" ry="2" />
+<text  x="14.02" y="263.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3::finite (5 ms CPU, 0.09%)</title><rect x="104.2" y="285" width="1.0" height="15.0" fill="rgb(240,171,38)" rx="2" ry="2" />
+<text  x="107.15" y="295.5" ></text>
+</g>
+<g >
+<title>JPH::CastSphereVsTriangles::CastSphereVsTriangles (5 ms CPU, 0.09%)</title><rect x="919.8" y="77" width="1.0" height="15.0" fill="rgb(244,182,43)" rx="2" ry="2" />
+<text  x="922.82" y="87.5" ></text>
+</g>
+<g >
+<title>malloc (15 ms CPU, 0.26%)</title><rect x="70.4" y="301" width="3.1" height="15.0" fill="rgb(238,112,36)" rx="2" ry="2" />
+<text  x="73.38" y="311.5" ></text>
+</g>
+<g >
+<title>JPH::sIndexifyVerticesRecursively (5 ms CPU, 0.09%)</title><rect x="12.0" y="301" width="1.1" height="15.0" fill="rgb(239,182,38)" rx="2" ry="2" />
+<text  x="15.05" y="311.5" ></text>
+</g>
+<g >
+<title>rgn_editor::Runner::prepareActorCommands (241 ms CPU, 4.16%)</title><rect x="91.9" y="365" width="49.1" height="15.0" fill="rgb(243,171,42)" rx="2" ry="2" />
+<text  x="94.87" y="375.5" >rgn_..</text>
+</g>
+<g >
+<title>rgn::NavigationTrajectoryTracker::NavigationTrajectoryTracker (10 ms CPU, 0.17%)</title><rect x="800.1" y="125" width="2.0" height="15.0" fill="rgb(238,171,36)" rx="2" ry="2" />
+<text  x="803.08" y="135.5" ></text>
+</g>
+<g >
+<title>rgn::motion_detail::shapeVelocityIntent (70 ms CPU, 1.21%)</title><rect x="780.6" y="141" width="14.4" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="783.63" y="151.5" ></text>
+</g>
+<g >
+<title>malloc (15 ms CPU, 0.26%)</title><rect x="673.2" y="61" width="3.0" height="15.0" fill="rgb(238,112,36)" rx="2" ry="2" />
+<text  x="676.17" y="71.5" ></text>
+</g>
+<g >
+<title>bool JPH::GJKClosestPoint::CastShape&lt;JPH::ConvexShape::Support, JPH::ConvexShape::Support&gt; (80 ms CPU, 1.38%)</title><rect x="39.7" y="285" width="16.4" height="15.0" fill="rgb(240,151,39)" rx="2" ry="2" />
+<text  x="42.68" y="295.5" ></text>
+</g>
+<g >
+<title>__memmove_avx_unaligned_erms (5 ms CPU, 0.09%)</title><rect x="851.2" y="125" width="1.1" height="15.0" fill="rgb(231,151,28)" rx="2" ry="2" />
+<text  x="854.25" y="135.5" ></text>
+</g>
+<g >
+<title>operator new (5 ms CPU, 0.09%)</title><rect x="846.1" y="109" width="1.1" height="15.0" fill="rgb(235,195,33)" rx="2" ry="2" />
+<text  x="849.13" y="119.5" ></text>
+</g>
+<g >
+<title>rgn_editor::Runner::reset (20 ms CPU, 0.35%)</title><rect x="13.1" y="349" width="4.1" height="15.0" fill="rgb(237,171,35)" rx="2" ry="2" />
+<text  x="16.07" y="359.5" ></text>
+</g>
+<g >
+<title>void std::__introsort_loop&lt;__gnu_cxx::__normal_iterator&lt;unsigned long*, std::vector&lt;unsigned long, std::pmr::polymorphic_allocator&lt;unsigned long&gt; &gt; &gt;, long, __gnu_cxx::__ops::_Iter_comp_iter&lt;rgn::avoidance_detail::(anonymous namespace)::improvementOrder (5 ms CPU, 0.09%)</title><rect x="953.6" y="189" width="1.0" height="15.0" fill="rgb(243,131,41)" rx="2" ry="2" />
+<text  x="956.59" y="199.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3::finite (5 ms CPU, 0.09%)</title><rect x="231.1" y="237" width="1.0" height="15.0" fill="rgb(240,171,38)" rx="2" ry="2" />
+<text  x="234.06" y="247.5" ></text>
+</g>
+<g >
+<title>cfree@GLIBC_2.2.5 (5 ms CPU, 0.09%)</title><rect x="1002.7" y="93" width="1.0" height="15.0" fill="rgb(246,123,45)" rx="2" ry="2" />
+<text  x="1005.71" y="103.5" ></text>
+</g>
+<g >
+<title>rgn_editor::(anonymous namespace)::BodySupport::permitsSegment (25 ms CPU, 0.43%)</title><rect x="132.8" y="301" width="5.1" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="135.81" y="311.5" ></text>
+</g>
+<g >
+<title>operator new (5 ms CPU, 0.09%)</title><rect x="13.1" y="237" width="1.0" height="15.0" fill="rgb(235,195,33)" rx="2" ry="2" />
+<text  x="16.07" y="247.5" ></text>
+</g>
+<g >
+<title>rgn::GroundTrajectoryConstraint::permitsSegment (10 ms CPU, 0.17%)</title><rect x="587.2" y="237" width="2.1" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="590.21" y="247.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::certifyRoundedStep (25 ms CPU, 0.43%)</title><rect x="592.3" y="173" width="5.1" height="15.0" fill="rgb(243,171,42)" rx="2" ry="2" />
+<text  x="595.32" y="183.5" ></text>
+</g>
+<g >
+<title>rgn::avoidance_detail::Agent::proposedPosition (5 ms CPU, 0.09%)</title><rect x="578.0" y="221" width="1.0" height="15.0" fill="rgb(247,171,46)" rx="2" ry="2" />
+<text  x="581.00" y="231.5" ></text>
+</g>
+<g >
+<title>rgn::GroundTrajectoryConstraint::stamp (10 ms CPU, 0.17%)</title><rect x="1161.3" y="205" width="2.1" height="15.0" fill="rgb(239,171,38)" rx="2" ry="2" />
+<text  x="1164.34" y="215.5" ></text>
+</g>
+<g >
+<title>rgn::GroundTrajectoryConstraint::permitsSegment (10 ms CPU, 0.17%)</title><rect x="14.1" y="269" width="2.0" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="17.09" y="279.5" ></text>
+</g>
+<g >
+<title>rgn::GroundTrajectoryConstraint::Implementation::covers (5 ms CPU, 0.09%)</title><rect x="98.0" y="269" width="1.0" height="15.0" fill="rgb(238,171,36)" rx="2" ry="2" />
+<text  x="101.01" y="279.5" ></text>
+</g>
+<g >
+<title>_start (5,729 ms CPU, 98.88%)</title><rect x="10.0" y="445" width="1166.7" height="15.0" fill="rgb(239,139,37)" rx="2" ry="2" />
+<text  x="13.00" y="455.5" >_start</text>
+</g>
+<g >
+<title>__nextafterf (20 ms CPU, 0.35%)</title><rect x="165.6" y="237" width="4.1" height="15.0" fill="rgb(243,148,42)" rx="2" ry="2" />
+<text  x="168.56" y="247.5" ></text>
+</g>
+<g >
+<title>operator new (5 ms CPU, 0.09%)</title><rect x="1189.0" y="429" width="1.0" height="15.0" fill="rgb(235,195,33)" rx="2" ry="2" />
+<text  x="1191.98" y="439.5" ></text>
+</g>
+<g >
+<title>rgn::avoidance_detail::KdTree::queryAgentTreeRecursive (25 ms CPU, 0.43%)</title><rect x="143.0" y="189" width="5.2" height="15.0" fill="rgb(238,171,36)" rx="2" ry="2" />
+<text  x="146.04" y="199.5" ></text>
+</g>
+<g >
+<title>rgn::avoidance_detail::intent_admission_detail::validateSources (5 ms CPU, 0.09%)</title><rect x="591.3" y="285" width="1.0" height="15.0" fill="rgb(242,171,40)" rx="2" ry="2" />
+<text  x="594.30" y="295.5" ></text>
+</g>
+<g >
+<title>rgn::avoidance_detail::absSq (5 ms CPU, 0.09%)</title><rect x="585.2" y="221" width="1.0" height="15.0" fill="rgb(238,171,36)" rx="2" ry="2" />
+<text  x="588.16" y="231.5" ></text>
+</g>
+<g >
+<title>_int_free (15 ms CPU, 0.26%)</title><rect x="1156.2" y="125" width="3.1" height="15.0" fill="rgb(246,153,46)" rx="2" ry="2" />
+<text  x="1159.23" y="135.5" ></text>
+</g>
+<g >
+<title>rgn_editor::(anonymous namespace)::shape (10 ms CPU, 0.17%)</title><rect x="100.1" y="269" width="2.0" height="15.0" fill="rgb(250,171,49)" rx="2" ry="2" />
+<text  x="103.06" y="279.5" ></text>
+</g>
+<g >
+<title>rgn::motion_detail::projectVelocity (5 ms CPU, 0.09%)</title><rect x="137.9" y="301" width="1.1" height="15.0" fill="rgb(240,171,38)" rx="2" ry="2" />
+<text  x="140.93" y="311.5" ></text>
+</g>
+<g >
+<title>rgn::motion_detail::(anonymous namespace)::valid (15 ms CPU, 0.26%)</title><rect x="235.2" y="205" width="3.0" height="15.0" fill="rgb(248,171,47)" rx="2" ry="2" />
+<text  x="238.15" y="215.5" ></text>
+</g>
+<g >
+<title>rgn_editor::actorFromJson (5 ms CPU, 0.09%)</title><rect x="1169.5" y="333" width="1.1" height="15.0" fill="rgb(249,171,48)" rx="2" ry="2" />
+<text  x="1172.53" y="343.5" ></text>
+</g>
+<g >
+<title>rgn::MovementController::followIntent (126 ms CPU, 2.17%)</title><rect x="727.4" y="141" width="25.6" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="730.42" y="151.5" >r..</text>
+</g>
+<g >
+<title>rgn::distance (15 ms CPU, 0.26%)</title><rect x="1184.9" y="429" width="3.1" height="15.0" fill="rgb(251,171,51)" rx="2" ry="2" />
+<text  x="1187.88" y="439.5" ></text>
+</g>
+<g >
+<title>rgn::motion_detail::(anonymous namespace)::valid (35 ms CPU, 0.60%)</title><rect x="302.7" y="221" width="7.2" height="15.0" fill="rgb(248,171,47)" rx="2" ry="2" />
+<text  x="305.70" y="231.5" ></text>
+</g>
+<g >
+<title>rgn_editor::BodyAudit::terrain (85 ms CPU, 1.47%)</title><rect x="1136.8" y="157" width="17.4" height="15.0" fill="rgb(247,171,46)" rx="2" ry="2" />
+<text  x="1139.78" y="167.5" ></text>
+</g>
+<g >
+<title>cfree@GLIBC_2.2.5 (5 ms CPU, 0.09%)</title><rect x="1179.8" y="429" width="1.0" height="15.0" fill="rgb(246,123,45)" rx="2" ry="2" />
+<text  x="1182.77" y="439.5" ></text>
+</g>
+<g >
+<title>rgn::GroundTrajectoryConstraint::permitsSegment (5 ms CPU, 0.09%)</title><rect x="916.7" y="141" width="1.1" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="919.75" y="151.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3::finite (10 ms CPU, 0.17%)</title><rect x="307.8" y="205" width="2.1" height="15.0" fill="rgb(240,171,38)" rx="2" ry="2" />
+<text  x="310.81" y="215.5" ></text>
+</g>
+<g >
+<title>std::_Function_handler&lt;std::unique_ptr&lt;std::__future_base::_Result_base, std::__future_base::_Result_base::_Deleter&gt;  (2,804 ms CPU, 48.40%)</title><rect x="592.3" y="285" width="571.1" height="15.0" fill="rgb(239,146,38)" rx="2" ry="2" />
+<text  x="595.32" y="295.5" >std::_Function_handler&lt;std::unique_ptr&lt;std::__future_base::_Result_base, std::..</text>
+</g>
+<g >
+<title>rgn::avoidance_detail::Agent::computeNewVelocity (1,970 ms CPU, 34.00%)</title><rect x="148.2" y="269" width="401.1" height="15.0" fill="rgb(240,171,38)" rx="2" ry="2" />
+<text  x="151.16" y="279.5" >rgn::avoidance_detail::Agent::computeNewVelocity</text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::certifyRoundedStep (332 ms CPU, 5.73%)</title><rect x="966.9" y="157" width="67.5" height="15.0" fill="rgb(243,171,42)" rx="2" ry="2" />
+<text  x="969.90" y="167.5" >rgn::(a..</text>
+</g>
+<g >
+<title>rgn::avoidance_detail::Agent::supportRadius (15 ms CPU, 0.26%)</title><rect x="579.0" y="221" width="3.1" height="15.0" fill="rgb(232,171,30)" rx="2" ry="2" />
+<text  x="582.02" y="231.5" ></text>
+</g>
+<g >
+<title>rgn::MovementController::updateStep (211 ms CPU, 3.64%)</title><rect x="96.0" y="333" width="43.0" height="15.0" fill="rgb(243,171,42)" rx="2" ry="2" />
+<text  x="98.97" y="343.5" >rgn:..</text>
+</g>
+<g >
+<title>rgn::NavigationTrajectorySample::valid (10 ms CPU, 0.17%)</title><rect x="907.5" y="125" width="2.1" height="15.0" fill="rgb(248,171,47)" rx="2" ry="2" />
+<text  x="910.54" y="135.5" ></text>
+</g>
+<g >
+<title>rgn::avoidance_detail::(anonymous namespace)::improveStops (1,749 ms CPU, 30.19%)</title><rect x="598.5" y="205" width="356.1" height="15.0" fill="rgb(242,171,40)" rx="2" ry="2" />
+<text  x="601.46" y="215.5" >rgn::avoidance_detail::(anonymous namespace)::im..</text>
+</g>
+<g >
+<title>rgn::NavigationPathFollower::setSharedPath (45 ms CPU, 0.78%)</title><rect x="802.1" y="125" width="9.2" height="15.0" fill="rgb(240,171,39)" rx="2" ry="2" />
+<text  x="805.12" y="135.5" ></text>
+</g>
+<g >
+<title>rgn_editor::Runner::step (5,633 ms CPU, 97.22%)</title><rect x="17.2" y="381" width="1147.2" height="15.0" fill="rgb(243,171,42)" rx="2" ry="2" />
+<text  x="20.16" y="391.5" >rgn_editor::Runner::step</text>
+</g>
+<g >
+<title>nlohmann::json_abi_v3_12_0::detail::serializer&lt;nlohmann::json_abi_v3_12_0::basic_json&lt;std::map, std::vector, std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;, bool, long, unsigned long, double, std::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::vector&lt;unsigned char, std::allocator&lt;unsigned char&gt; &gt;, void&gt; &gt;::dump (5 ms CPU, 0.09%)</title><rect x="16.1" y="269" width="1.1" height="15.0" fill="rgb(234,174,32)" rx="2" ry="2" />
+<text  x="19.14" y="279.5" ></text>
+</g>
+<g >
+<title>rgn_editor::(anonymous namespace)::shape (25 ms CPU, 0.43%)</title><rect x="1029.3" y="109" width="5.1" height="15.0" fill="rgb(250,171,49)" rx="2" ry="2" />
+<text  x="1032.32" y="119.5" ></text>
+</g>
+<g >
+<title>malloc (15 ms CPU, 0.26%)</title><rect x="1113.2" y="109" width="3.1" height="15.0" fill="rgb(238,112,36)" rx="2" ry="2" />
+<text  x="1116.24" y="119.5" ></text>
+</g>
+<g >
+<title>rgn::avoidance_detail::abs (10 ms CPU, 0.17%)</title><rect x="583.1" y="221" width="2.1" height="15.0" fill="rgb(234,171,32)" rx="2" ry="2" />
+<text  x="586.11" y="231.5" ></text>
+</g>
+<g >
+<title>rgn::MotionPlan::constraint (10 ms CPU, 0.17%)</title><rect x="963.8" y="173" width="2.1" height="15.0" fill="rgb(238,171,36)" rx="2" ry="2" />
+<text  x="966.82" y="183.5" ></text>
+</g>
+<g >
+<title>rgn::NavigationPathFollower::preparePath (45 ms CPU, 0.78%)</title><rect x="552.4" y="205" width="9.2" height="15.0" fill="rgb(240,171,39)" rx="2" ry="2" />
+<text  x="555.41" y="215.5" ></text>
+</g>
+<g >
+<title>rgn::GroundTrajectoryConstraint::permitsSegment (5 ms CPU, 0.09%)</title><rect x="918.8" y="125" width="1.0" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="921.79" y="135.5" ></text>
+</g>
+<g >
+<title>rgn_editor::(anonymous namespace)::BodySupport::permitsSegment (20 ms CPU, 0.35%)</title><rect x="587.2" y="253" width="4.1" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="590.21" y="263.5" ></text>
+</g>
+<g >
+<title>malloc (10 ms CPU, 0.17%)</title><rect x="567.8" y="205" width="2.0" height="15.0" fill="rgb(238,112,36)" rx="2" ry="2" />
+<text  x="570.76" y="215.5" ></text>
+</g>
+<g >
+<title>rgn::MovementController::updateStep (146 ms CPU, 2.52%)</title><rect x="918.8" y="173" width="29.7" height="15.0" fill="rgb(243,171,42)" rx="2" ry="2" />
+<text  x="921.79" y="183.5" >rg..</text>
+</g>
+<g >
+<title>rgn_editor::(anonymous namespace)::collide (75 ms CPU, 1.29%)</title><rect x="1138.8" y="141" width="15.4" height="15.0" fill="rgb(245,171,44)" rx="2" ry="2" />
+<text  x="1141.83" y="151.5" ></text>
+</g>
+<g >
+<title>rgn::GroundTrajectoryConstraint::Implementation::covers (15 ms CPU, 0.26%)</title><rect x="132.8" y="269" width="3.1" height="15.0" fill="rgb(238,171,36)" rx="2" ry="2" />
+<text  x="135.81" y="279.5" ></text>
+</g>
+<g >
+<title>rgn::avoidance_detail::KdTree::queryAgentTreeRecursive (35 ms CPU, 0.60%)</title><rect x="141.0" y="237" width="7.2" height="15.0" fill="rgb(238,171,36)" rx="2" ry="2" />
+<text  x="144.00" y="247.5" ></text>
+</g>
+<g >
+<title>rgn::MovementController::update (653 ms CPU, 11.27%)</title><rect x="960.8" y="189" width="133.0" height="15.0" fill="rgb(245,171,45)" rx="2" ry="2" />
+<text  x="963.75" y="199.5" >rgn::MovementCon..</text>
+</g>
+<g >
+<title>rgn_editor::prepareGroundMotion (15 ms CPU, 0.26%)</title><rect x="13.1" y="301" width="3.0" height="15.0" fill="rgb(247,171,46)" rx="2" ry="2" />
+<text  x="16.07" y="311.5" ></text>
+</g>
+<g >
+<title>std::_Sp_counted_ptr_inplace&lt;rgn::avoidance_detail::MotionIntentCache, rgn::foundation_detail::SharedBudgetAllocator&lt;rgn::avoidance_detail::MotionIntentCache&gt;,  (5 ms CPU, 0.09%)</title><rect x="1164.4" y="317" width="1.0" height="15.0" fill="rgb(250,146,49)" rx="2" ry="2" />
+<text  x="1167.41" y="327.5" ></text>
+</g>
+<g >
+<title>rgn_editor::ActorDefinition::ActorDefinition (10 ms CPU, 0.17%)</title><rect x="589.3" y="237" width="2.0" height="15.0" fill="rgb(247,171,46)" rx="2" ry="2" />
+<text  x="592.25" y="247.5" ></text>
+</g>
+<g >
+<title>rgn_editor::BodyAudit::terrain (20 ms CPU, 0.35%)</title><rect x="919.8" y="125" width="4.1" height="15.0" fill="rgb(247,171,46)" rx="2" ry="2" />
+<text  x="922.82" y="135.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3::length (5 ms CPU, 0.09%)</title><rect x="127.7" y="269" width="1.0" height="15.0" fill="rgb(236,171,34)" rx="2" ry="2" />
+<text  x="130.69" y="279.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3::finite (5 ms CPU, 0.09%)</title><rect x="1070.3" y="125" width="1.0" height="15.0" fill="rgb(240,171,38)" rx="2" ry="2" />
+<text  x="1073.26" y="135.5" ></text>
+</g>
+<g >
+<title>rgn::MovementState::valid (15 ms CPU, 0.26%)</title><rect x="1093.8" y="189" width="3.1" height="15.0" fill="rgb(248,171,47)" rx="2" ry="2" />
+<text  x="1096.80" y="199.5" ></text>
+</g>
+<g >
+<title>__nextafterf (30 ms CPU, 0.52%)</title><rect x="980.2" y="141" width="6.1" height="15.0" fill="rgb(243,148,42)" rx="2" ry="2" />
+<text  x="983.20" y="151.5" ></text>
+</g>
+<g >
+<title>_int_malloc (10 ms CPU, 0.17%)</title><rect x="567.8" y="189" width="2.0" height="15.0" fill="rgb(238,153,36)" rx="2" ry="2" />
+<text  x="570.76" y="199.5" ></text>
+</g>
+<g >
+<title>__pthread_once_slow (2,804 ms CPU, 48.40%)</title><rect x="592.3" y="317" width="571.1" height="15.0" fill="rgb(238,141,36)" rx="2" ry="2" />
+<text  x="595.32" y="327.5" >__pthread_once_slow</text>
+</g>
+<g >
+<title>rgn::avoidance_detail::KdTree::queryAgentTreeRecursive (30 ms CPU, 0.52%)</title><rect x="142.0" y="205" width="6.2" height="15.0" fill="rgb(238,171,36)" rx="2" ry="2" />
+<text  x="145.02" y="215.5" ></text>
+</g>
+<g >
+<title>rgn::GroundTrajectoryConstraint::Implementation::covers (10 ms CPU, 0.17%)</title><rect x="14.1" y="253" width="2.0" height="15.0" fill="rgb(238,171,36)" rx="2" ry="2" />
+<text  x="17.09" y="263.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::stabilizedUp (10 ms CPU, 0.17%)</title><rect x="735.6" y="125" width="2.0" height="15.0" fill="rgb(239,171,38)" rx="2" ry="2" />
+<text  x="738.60" y="135.5" ></text>
+</g>
+<g >
+<title>rgn::MotionPlanSettings::valid (10 ms CPU, 0.17%)</title><rect x="1046.7" y="141" width="2.1" height="15.0" fill="rgb(248,171,47)" rx="2" ry="2" />
+<text  x="1049.72" y="151.5" ></text>
+</g>
+<g >
+<title>rgn_editor::(anonymous namespace)::OrcaRuntime::~OrcaRuntime (5 ms CPU, 0.09%)</title><rect x="1164.4" y="365" width="1.0" height="15.0" fill="rgb(236,171,34)" rx="2" ry="2" />
+<text  x="1167.41" y="375.5" ></text>
+</g>
+<g >
+<title>__posix_memalign (20 ms CPU, 0.35%)</title><rect x="1112.2" y="125" width="4.1" height="15.0" fill="rgb(244,141,43)" rx="2" ry="2" />
+<text  x="1115.22" y="135.5" ></text>
+</g>
+<g >
+<title>rgn::avoidance_detail::reachableVelocity (1,925 ms CPU, 33.22%)</title><rect x="156.3" y="253" width="392.0" height="15.0" fill="rgb(240,171,38)" rx="2" ry="2" />
+<text  x="159.35" y="263.5" >rgn::avoidance_detail::reachableVelocity</text>
+</g>
+<g >
+<title>malloc (15 ms CPU, 0.26%)</title><rect x="1031.4" y="93" width="3.0" height="15.0" fill="rgb(238,112,36)" rx="2" ry="2" />
+<text  x="1034.37" y="103.5" ></text>
+</g>
+<g >
+<title>rgn::NavigationTrajectory::sample (70 ms CPU, 1.21%)</title><rect x="901.4" y="157" width="14.3" height="15.0" fill="rgb(240,171,39)" rx="2" ry="2" />
+<text  x="904.40" y="167.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3::normalized (15 ms CPU, 0.26%)</title><rect x="791.9" y="125" width="3.1" height="15.0" fill="rgb(251,171,51)" rx="2" ry="2" />
+<text  x="794.89" y="135.5" ></text>
+</g>
+<g >
+<title>JPH::sIndexifyVerticesRecursively (5 ms CPU, 0.09%)</title><rect x="12.0" y="221" width="1.1" height="15.0" fill="rgb(239,182,38)" rx="2" ry="2" />
+<text  x="15.05" y="231.5" ></text>
+</g>
+<g >
+<title>rgn_editor::ActorDefinition::ActorDefinition (30 ms CPU, 0.52%)</title><rect x="1130.6" y="157" width="6.2" height="15.0" fill="rgb(247,171,46)" rx="2" ry="2" />
+<text  x="1133.64" y="167.5" ></text>
+</g>
+<g >
+<title>rgn::avoidance_detail::Vector3::operator+ (5 ms CPU, 0.09%)</title><rect x="582.1" y="221" width="1.0" height="15.0" fill="rgb(243,171,42)" rx="2" ry="2" />
+<text  x="585.09" y="231.5" ></text>
+</g>
+<g >
+<title>rgn::MovementController::setMotionPlan (45 ms CPU, 0.78%)</title><rect x="802.1" y="141" width="9.2" height="15.0" fill="rgb(245,171,44)" rx="2" ry="2" />
+<text  x="805.12" y="151.5" ></text>
+</g>
+<g >
+<title>rgn::avoidance_detail::Agent::computeNeighbors (35 ms CPU, 0.60%)</title><rect x="141.0" y="269" width="7.2" height="15.0" fill="rgb(239,171,38)" rx="2" ry="2" />
+<text  x="144.00" y="279.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3::finite (5 ms CPU, 0.09%)</title><rect x="1054.9" y="157" width="1.0" height="15.0" fill="rgb(240,171,38)" rx="2" ry="2" />
+<text  x="1057.91" y="167.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3::finite (10 ms CPU, 0.17%)</title><rect x="125.6" y="253" width="2.1" height="15.0" fill="rgb(240,171,38)" rx="2" ry="2" />
+<text  x="128.65" y="263.5" ></text>
+</g>
+<g >
+<title>rgn::GroundTrajectoryConstraint::stamp (5 ms CPU, 0.09%)</title><rect x="563.7" y="237" width="1.0" height="15.0" fill="rgb(239,171,38)" rx="2" ry="2" />
+<text  x="566.67" y="247.5" ></text>
+</g>
+<g >
+<title>rgn_editor::(anonymous namespace)::BodySupport::permitsSegment (286 ms CPU, 4.94%)</title><rect x="661.9" y="125" width="58.4" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="664.92" y="135.5" >rgn_ed..</text>
+</g>
+<g >
+<title>rgn::MotionPlan::trajectory (5 ms CPU, 0.09%)</title><rect x="627.1" y="157" width="1.0" height="15.0" fill="rgb(246,171,45)" rx="2" ry="2" />
+<text  x="630.12" y="167.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::stabilizedUp (35 ms CPU, 0.60%)</title><rect x="720.3" y="141" width="7.1" height="15.0" fill="rgb(239,171,38)" rx="2" ry="2" />
+<text  x="723.25" y="151.5" ></text>
+</g>
+<g >
+<title>rgn::MovementState::valid (5 ms CPU, 0.09%)</title><rect x="795.0" y="173" width="1.0" height="15.0" fill="rgb(248,171,47)" rx="2" ry="2" />
+<text  x="797.96" y="183.5" ></text>
+</g>
+<g >
+<title>JPH::SphereShape::GetWorldSpaceBounds (35 ms CPU, 0.60%)</title><rect x="878.9" y="109" width="7.1" height="15.0" fill="rgb(243,182,42)" rx="2" ry="2" />
+<text  x="881.88" y="119.5" ></text>
+</g>
+<g >
+<title>rgn::motion_detail::shapeVelocityIntent (65 ms CPU, 1.12%)</title><rect x="1080.5" y="157" width="13.3" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="1083.49" y="167.5" ></text>
+</g>
+<g >
+<title>rgn::GroundTrajectoryConstraint::Implementation::covers (10 ms CPU, 0.17%)</title><rect x="78.6" y="285" width="2.0" height="15.0" fill="rgb(238,171,36)" rx="2" ry="2" />
+<text  x="81.57" y="295.5" ></text>
+</g>
+<g >
+<title>__memset_avx2_unaligned_erms (10 ms CPU, 0.17%)</title><rect x="1125.5" y="125" width="2.1" height="15.0" fill="rgb(231,151,28)" rx="2" ry="2" />
+<text  x="1128.52" y="135.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3::normalized (5 ms CPU, 0.09%)</title><rect x="26.4" y="349" width="1.0" height="15.0" fill="rgb(251,171,51)" rx="2" ry="2" />
+<text  x="29.37" y="359.5" ></text>
+</g>
+<g >
+<title>rgn::MovementController::MovementController (10 ms CPU, 0.17%)</title><rect x="800.1" y="141" width="2.0" height="15.0" fill="rgb(245,171,44)" rx="2" ry="2" />
+<text  x="803.08" y="151.5" ></text>
+</g>
+<g >
+<title>rgn::avoidance_detail::forecastIntents (2,794 ms CPU, 48.22%)</title><rect x="592.3" y="237" width="569.0" height="15.0" fill="rgb(238,171,36)" rx="2" ry="2" />
+<text  x="595.32" y="247.5" >rgn::avoidance_detail::forecastIntents</text>
+</g>
+<g >
+<title>rgn::avoidance_detail::certifyIntentPair (106 ms CPU, 1.83%)</title><rect x="600.5" y="189" width="21.5" height="15.0" fill="rgb(240,171,39)" rx="2" ry="2" />
+<text  x="603.51" y="199.5" >r..</text>
+</g>
+<g >
+<title>rgn_editor::Runner::~Runner (5 ms CPU, 0.09%)</title><rect x="1164.4" y="381" width="1.0" height="15.0" fill="rgb(244,171,43)" rx="2" ry="2" />
+<text  x="1167.41" y="391.5" ></text>
+</g>
+<g >
+<title>rgn::avoidance_detail::forecastIntentActor (377 ms CPU, 6.51%)</title><rect x="811.3" y="173" width="76.8" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="814.34" y="183.5" >rgn::avo..</text>
+</g>
+<g >
+<title>rgn::avoidance_detail::intent_admission_detail::validateSources (15 ms CPU, 0.26%)</title><rect x="564.7" y="269" width="3.1" height="15.0" fill="rgb(242,171,40)" rx="2" ry="2" />
+<text  x="567.69" y="279.5" ></text>
+</g>
+<g >
+<title>_int_free (5 ms CPU, 0.09%)</title><rect x="1002.7" y="77" width="1.0" height="15.0" fill="rgb(246,153,46)" rx="2" ry="2" />
+<text  x="1005.71" y="87.5" ></text>
+</g>
+<g >
+<title>rgn::avoidance_detail::abs (5 ms CPU, 0.09%)</title><rect x="550.4" y="253" width="1.0" height="15.0" fill="rgb(234,171,32)" rx="2" ry="2" />
+<text  x="553.36" y="263.5" ></text>
+</g>
+<g >
+<title>rgn::foundation_detail::BudgetMemoryResource::do_allocate (20 ms CPU, 0.35%)</title><rect x="1112.2" y="173" width="4.1" height="15.0" fill="rgb(245,171,45)" rx="2" ry="2" />
+<text  x="1115.22" y="183.5" ></text>
+</g>
+<g >
+<title>rgn_editor::Runner::rebuild (35 ms CPU, 0.60%)</title><rect x="10.0" y="381" width="7.2" height="15.0" fill="rgb(238,171,37)" rx="2" ry="2" />
+<text  x="13.00" y="391.5" ></text>
+</g>
+<g >
+<title>cfree@GLIBC_2.2.5 (15 ms CPU, 0.26%)</title><rect x="1156.2" y="141" width="3.1" height="15.0" fill="rgb(246,123,45)" rx="2" ry="2" />
+<text  x="1159.23" y="151.5" ></text>
+</g>
+<g >
+<title>cfree@GLIBC_2.2.5 (5 ms CPU, 0.09%)</title><rect x="1012.9" y="109" width="1.1" height="15.0" fill="rgb(246,123,45)" rx="2" ry="2" />
+<text  x="1015.95" y="119.5" ></text>
+</g>
+<g >
+<title>rgn::MovementState::valid (5 ms CPU, 0.09%)</title><rect x="570.8" y="285" width="1.1" height="15.0" fill="rgb(248,171,47)" rx="2" ry="2" />
+<text  x="573.83" y="295.5" ></text>
+</g>
+<g >
+<title>rgn::motion_detail::projection_detail::dykstra (5 ms CPU, 0.09%)</title><rect x="137.9" y="285" width="1.1" height="15.0" fill="rgb(232,171,30)" rx="2" ry="2" />
+<text  x="140.93" y="295.5" ></text>
+</g>
+<g >
+<title>rgnGroundBuildRasterizeAxisAlignedQuad (5 ms CPU, 0.09%)</title><rect x="11.0" y="269" width="1.0" height="15.0" fill="rgb(238,171,37)" rx="2" ry="2" />
+<text  x="14.02" y="279.5" ></text>
+</g>
+<g >
+<title>__posix_memalign (10 ms CPU, 0.17%)</title><rect x="567.8" y="221" width="2.0" height="15.0" fill="rgb(244,141,43)" rx="2" ry="2" />
+<text  x="570.76" y="231.5" ></text>
+</g>
+<g >
+<title>JPH::OrientedBox::Overlaps (10 ms CPU, 0.17%)</title><rect x="61.2" y="285" width="2.0" height="15.0" fill="rgb(243,182,42)" rx="2" ry="2" />
+<text  x="64.17" y="295.5" ></text>
+</g>
+<g >
+<title>rgn::NavigationTrajectorySample::valid (25 ms CPU, 0.43%)</title><rect x="122.6" y="269" width="5.1" height="15.0" fill="rgb(248,171,47)" rx="2" ry="2" />
+<text  x="125.58" y="279.5" ></text>
+</g>
+<g >
+<title>rgn::NavigationTrajectory::sample (95 ms CPU, 1.64%)</title><rect x="926.0" y="141" width="19.4" height="15.0" fill="rgb(240,171,39)" rx="2" ry="2" />
+<text  x="928.96" y="151.5" ></text>
+</g>
+<g >
+<title>rgn::motion_detail::permitsVelocity (10 ms CPU, 0.17%)</title><rect x="1078.4" y="109" width="2.1" height="15.0" fill="rgb(240,171,38)" rx="2" ry="2" />
+<text  x="1081.45" y="119.5" ></text>
+</g>
+<g >
+<title>rgn::GroundTrajectoryConstraint::permitsSegment (101 ms CPU, 1.74%)</title><rect x="826.7" y="141" width="20.5" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="829.69" y="151.5" ></text>
+</g>
+<g >
+<title>rgn::GroundTrajectoryConstraint::Implementation::covers (5 ms CPU, 0.09%)</title><rect x="594.4" y="125" width="1.0" height="15.0" fill="rgb(238,171,36)" rx="2" ry="2" />
+<text  x="597.37" y="135.5" ></text>
+</g>
+<g >
+<title>rgn_editor::BodyAudit::terrain (106 ms CPU, 1.83%)</title><rect x="1012.9" y="125" width="21.5" height="15.0" fill="rgb(247,171,46)" rx="2" ry="2" />
+<text  x="1015.95" y="135.5" >r..</text>
+</g>
+<g >
+<title>rgn::avoidance_detail::Agent::supportRadius (25 ms CPU, 0.43%)</title><rect x="150.2" y="253" width="5.1" height="15.0" fill="rgb(232,171,30)" rx="2" ry="2" />
+<text  x="153.21" y="263.5" ></text>
+</g>
+<g >
+<title>nlohmann::json_abi_v3_12_0::detail::serializer&lt;nlohmann::json_abi_v3_12_0::basic_json&lt;std::map, std::vector, std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;, bool, long, unsigned long, double, std::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::vector&lt;unsigned char, std::allocator&lt;unsigned char&gt; &gt;, void&gt; &gt;::dump (15 ms CPU, 0.26%)</title><rect x="1173.6" y="317" width="3.1" height="15.0" fill="rgb(234,174,32)" rx="2" ry="2" />
+<text  x="1176.63" y="327.5" ></text>
+</g>
+<g >
+<title>rgn::motion_detail::shapeVelocityIntent (5 ms CPU, 0.09%)</title><rect x="597.4" y="173" width="1.1" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="600.44" y="183.5" ></text>
+</g>
+<g >
+<title>rgn_editor::BodyAudit::terrain (10 ms CPU, 0.17%)</title><rect x="595.4" y="141" width="2.0" height="15.0" fill="rgb(247,171,46)" rx="2" ry="2" />
+<text  x="598.39" y="151.5" ></text>
+</g>
+<g >
+<title>rgn::avoidance_detail::intent_admission_detail::interruption (5 ms CPU, 0.09%)</title><rect x="1188.0" y="429" width="1.0" height="15.0" fill="rgb(247,171,46)" rx="2" ry="2" />
+<text  x="1190.95" y="439.5" ></text>
+</g>
+<g >
+<title>rgn::MovementController::canStopAtEnd (10 ms CPU, 0.17%)</title><rect x="93.9" y="333" width="2.1" height="15.0" fill="rgb(248,171,48)" rx="2" ry="2" />
+<text  x="96.92" y="343.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3::normalized (10 ms CPU, 0.17%)</title><rect x="735.6" y="109" width="2.0" height="15.0" fill="rgb(251,171,51)" rx="2" ry="2" />
+<text  x="738.60" y="119.5" ></text>
+</g>
+<g >
+<title>rgn_editor::(anonymous namespace)::BodySupport::permitsSegment (221 ms CPU, 3.81%)</title><rect x="989.4" y="141" width="45.0" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="992.41" y="151.5" >rgn_..</text>
+</g>
+<g >
+<title>rgn::avoidance_detail::executeIntentPreparation (2,804 ms CPU, 48.40%)</title><rect x="592.3" y="253" width="571.1" height="15.0" fill="rgb(247,171,46)" rx="2" ry="2" />
+<text  x="595.32" y="263.5" >rgn::avoidance_detail::executeIntentPreparation</text>
+</g>
+<g >
+<title>operator new (5 ms CPU, 0.09%)</title><rect x="136.9" y="269" width="1.0" height="15.0" fill="rgb(235,195,33)" rx="2" ry="2" />
+<text  x="139.90" y="279.5" ></text>
+</g>
+<g >
+<title>rgn::motion_detail::projection_detail::dykstra (5 ms CPU, 0.09%)</title><rect x="947.5" y="125" width="1.0" height="15.0" fill="rgb(232,171,30)" rx="2" ry="2" />
+<text  x="950.45" y="135.5" ></text>
+</g>
+<g >
+<title>rgn_editor::Runner::planActors (15 ms CPU, 0.26%)</title><rect x="13.1" y="333" width="3.0" height="15.0" fill="rgb(239,171,38)" rx="2" ry="2" />
+<text  x="16.07" y="343.5" ></text>
+</g>
+<g >
+<title>std::__future_base::_State_baseV2::_M_do_set (2,804 ms CPU, 48.40%)</title><rect x="592.3" y="301" width="571.1" height="15.0" fill="rgb(237,146,35)" rx="2" ry="2" />
+<text  x="595.32" y="311.5" >std::__future_base::_State_baseV2::_M_do_set</text>
+</g>
+<g >
+<title>rgn::Vec3::finite (15 ms CPU, 0.26%)</title><rect x="796.0" y="173" width="3.1" height="15.0" fill="rgb(240,171,38)" rx="2" ry="2" />
+<text  x="798.98" y="183.5" ></text>
+</g>
+<g >
+<title>JPH::sIndexifyVerticesRecursively (5 ms CPU, 0.09%)</title><rect x="12.0" y="269" width="1.1" height="15.0" fill="rgb(239,182,38)" rx="2" ry="2" />
+<text  x="15.05" y="279.5" ></text>
+</g>
+<g >
+<title>rgn_editor::(anonymous namespace)::BodySupport::permitsSegment (10 ms CPU, 0.17%)</title><rect x="14.1" y="285" width="2.0" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="17.09" y="295.5" ></text>
+</g>
+<g >
+<title>rgn::avoidance_detail::Agent::insertAgentNeighbor (25 ms CPU, 0.43%)</title><rect x="143.0" y="173" width="5.2" height="15.0" fill="rgb(245,171,44)" rx="2" ry="2" />
+<text  x="146.04" y="183.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3::finite (5 ms CPU, 0.09%)</title><rect x="1071.3" y="109" width="1.0" height="15.0" fill="rgb(240,171,38)" rx="2" ry="2" />
+<text  x="1074.28" y="119.5" ></text>
+</g>
+<g >
+<title>rgn::avoidance_detail::normalize (10 ms CPU, 0.17%)</title><rect x="153.3" y="237" width="2.0" height="15.0" fill="rgb(245,171,44)" rx="2" ry="2" />
+<text  x="156.28" y="247.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3::finite (5 ms CPU, 0.09%)</title><rect x="237.2" y="189" width="1.0" height="15.0" fill="rgb(240,171,38)" rx="2" ry="2" />
+<text  x="240.20" y="199.5" ></text>
+</g>
+<g >
+<title>_int_free (10 ms CPU, 0.17%)</title><rect x="1176.7" y="429" width="2.0" height="15.0" fill="rgb(246,153,46)" rx="2" ry="2" />
+<text  x="1179.70" y="439.5" ></text>
+</g>
+<g >
+<title>rgn::avoidance_detail::captureIntentController (25 ms CPU, 0.43%)</title><rect x="948.5" y="173" width="5.1" height="15.0" fill="rgb(245,171,44)" rx="2" ry="2" />
+<text  x="951.47" y="183.5" ></text>
+</g>
+<g >
+<title>JPH::MeshShape::sCastSphereVsMesh (35 ms CPU, 0.60%)</title><rect x="1017.0" y="93" width="7.2" height="15.0" fill="rgb(239,182,37)" rx="2" ry="2" />
+<text  x="1020.04" y="103.5" ></text>
+</g>
+<g >
+<title>rgn::avoidance_detail::IntentStep::complete (85 ms CPU, 1.47%)</title><rect x="574.9" y="301" width="17.4" height="15.0" fill="rgb(243,171,42)" rx="2" ry="2" />
+<text  x="577.93" y="311.5" ></text>
+</g>
+<g >
+<title>cfree@GLIBC_2.2.5 (5 ms CPU, 0.09%)</title><rect x="861.5" y="125" width="1.0" height="15.0" fill="rgb(246,123,45)" rx="2" ry="2" />
+<text  x="864.48" y="135.5" ></text>
+</g>
+<g >
+<title>JPH::MeshShape::sCollideSphereVsMesh (5 ms CPU, 0.09%)</title><rect x="595.4" y="109" width="1.0" height="15.0" fill="rgb(239,182,37)" rx="2" ry="2" />
+<text  x="598.39" y="119.5" ></text>
+</g>
+<g >
+<title>rgn::NavigationTrajectory::build (5 ms CPU, 0.09%)</title><rect x="13.1" y="253" width="1.0" height="15.0" fill="rgb(238,171,37)" rx="2" ry="2" />
+<text  x="16.07" y="263.5" ></text>
+</g>
+<g >
+<title>rgn::avoidance_detail::reachableVelocity (30 ms CPU, 0.52%)</title><rect x="232.1" y="237" width="6.1" height="15.0" fill="rgb(240,171,38)" rx="2" ry="2" />
+<text  x="235.08" y="247.5" ></text>
+</g>
+<g >
+<title>rgn::avoidance_detail::stoppingDetourCommand (271 ms CPU, 4.68%)</title><rect x="898.3" y="189" width="55.3" height="15.0" fill="rgb(254,171,54)" rx="2" ry="2" />
+<text  x="901.33" y="199.5" >rgn::..</text>
+</g>
+<g >
+<title>_mid_memalign.isra.0 (5 ms CPU, 0.09%)</title><rect x="1155.2" y="125" width="1.0" height="15.0" fill="rgb(238,110,36)" rx="2" ry="2" />
+<text  x="1158.20" y="135.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3::finite (5 ms CPU, 0.09%)</title><rect x="761.2" y="125" width="1.0" height="15.0" fill="rgb(240,171,38)" rx="2" ry="2" />
+<text  x="764.19" y="135.5" ></text>
+</g>
+<g >
+<title>JPH::MeshShape::sCollideSphereVsMesh (5 ms CPU, 0.09%)</title><rect x="99.0" y="253" width="1.1" height="15.0" fill="rgb(239,182,37)" rx="2" ry="2" />
+<text  x="102.04" y="263.5" ></text>
+</g>
+<g >
+<title>__memmove_avx_unaligned_erms (5 ms CPU, 0.09%)</title><rect x="1134.7" y="141" width="1.1" height="15.0" fill="rgb(231,151,28)" rx="2" ry="2" />
+<text  x="1137.74" y="151.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3::length (5 ms CPU, 0.09%)</title><rect x="130.8" y="301" width="1.0" height="15.0" fill="rgb(236,171,34)" rx="2" ry="2" />
+<text  x="133.76" y="311.5" ></text>
+</g>
+<g >
+<title>rgn::MotionPlan::constraint (5 ms CPU, 0.09%)</title><rect x="847.2" y="141" width="1.0" height="15.0" fill="rgb(238,171,36)" rx="2" ry="2" />
+<text  x="850.16" y="151.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3::finite (30 ms CPU, 0.52%)</title><rect x="555.5" y="189" width="6.1" height="15.0" fill="rgb(240,171,38)" rx="2" ry="2" />
+<text  x="558.48" y="199.5" ></text>
+</g>
+<g >
+<title>rgnGroundBuildBuildRegions (5 ms CPU, 0.09%)</title><rect x="10.0" y="301" width="1.0" height="15.0" fill="rgb(244,171,43)" rx="2" ry="2" />
+<text  x="13.00" y="311.5" ></text>
+</g>
+<g >
+<title>rgn::foundation_detail::BudgetMemoryResource::do_allocate (10 ms CPU, 0.17%)</title><rect x="1154.2" y="173" width="2.0" height="15.0" fill="rgb(245,171,45)" rx="2" ry="2" />
+<text  x="1157.18" y="183.5" ></text>
+</g>
+<g >
+<title>rgn::motion_detail::projection_detail::dykstra (55 ms CPU, 0.95%)</title><rect x="769.4" y="109" width="11.2" height="15.0" fill="rgb(232,171,30)" rx="2" ry="2" />
+<text  x="772.38" y="119.5" ></text>
+</g>
+<g >
+<title>rgn_editor::writeJson (15 ms CPU, 0.26%)</title><rect x="1173.6" y="365" width="3.1" height="15.0" fill="rgb(249,171,48)" rx="2" ry="2" />
+<text  x="1176.63" y="375.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3::normalized (10 ms CPU, 0.17%)</title><rect x="1091.8" y="141" width="2.0" height="15.0" fill="rgb(251,171,51)" rx="2" ry="2" />
+<text  x="1094.75" y="151.5" ></text>
+</g>
+<g >
+<title>cfree@GLIBC_2.2.5 (5 ms CPU, 0.09%)</title><rect x="1165.4" y="349" width="1.1" height="15.0" fill="rgb(246,123,45)" rx="2" ry="2" />
+<text  x="1168.44" y="359.5" ></text>
+</g>
+<g >
+<title>rgn::avoidance_detail::absSq (5 ms CPU, 0.09%)</title><rect x="147.1" y="157" width="1.1" height="15.0" fill="rgb(238,171,36)" rx="2" ry="2" />
+<text  x="150.14" y="167.5" ></text>
+</g>
+<g >
+<title>void std::__introsort_loop&lt;__gnu_cxx::__normal_iterator&lt;unsigned long*, std::vector&lt;unsigned long, std::pmr::polymorphic_allocator&lt;unsigned long&gt; &gt; &gt;, long, __gnu_cxx::__ops::_Iter_comp_iter&lt;rgn::avoidance_detail::(anonymous namespace)::improvementOrder (5 ms CPU, 0.09%)</title><rect x="953.6" y="157" width="1.0" height="15.0" fill="rgb(243,131,41)" rx="2" ry="2" />
+<text  x="956.59" y="167.5" ></text>
+</g>
+<g >
+<title>void std::__introsort_loop&lt;__gnu_cxx::__normal_iterator&lt;unsigned long*, std::vector&lt;unsigned long, std::pmr::polymorphic_allocator&lt;unsigned long&gt; &gt; &gt;, long, __gnu_cxx::__ops::_Iter_comp_iter&lt;rgn::avoidance_detail::(anonymous namespace)::improvementOrder (5 ms CPU, 0.09%)</title><rect x="953.6" y="173" width="1.0" height="15.0" fill="rgb(243,131,41)" rx="2" ry="2" />
+<text  x="956.59" y="183.5" ></text>
+</g>
+<g >
+<title>rgn::avoidance_detail::forecastIntentActor (1,337 ms CPU, 23.08%)</title><rect x="622.0" y="189" width="272.2" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="625.00" y="199.5" >rgn::avoidance_detail::forecastInten..</text>
+</g>
+<g >
+<title>operator new (25 ms CPU, 0.43%)</title><rect x="672.2" y="77" width="5.1" height="15.0" fill="rgb(235,195,33)" rx="2" ry="2" />
+<text  x="675.15" y="87.5" ></text>
+</g>
+<g >
+<title>JPH::Indexify (5 ms CPU, 0.09%)</title><rect x="12.0" y="317" width="1.1" height="15.0" fill="rgb(243,182,42)" rx="2" ry="2" />
+<text  x="15.05" y="327.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3::length (10 ms CPU, 0.17%)</title><rect x="1087.7" y="141" width="2.0" height="15.0" fill="rgb(236,171,34)" rx="2" ry="2" />
+<text  x="1090.66" y="151.5" ></text>
+</g>
+<g >
+<title>operator new (5 ms CPU, 0.09%)</title><rect x="1178.7" y="445" width="1.1" height="15.0" fill="rgb(235,195,33)" rx="2" ry="2" />
+<text  x="1181.74" y="455.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3::length (5 ms CPU, 0.09%)</title><rect x="27.4" y="333" width="1.0" height="15.0" fill="rgb(236,171,34)" rx="2" ry="2" />
+<text  x="30.40" y="343.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3::finite (15 ms CPU, 0.26%)</title><rect x="1093.8" y="173" width="3.1" height="15.0" fill="rgb(240,171,38)" rx="2" ry="2" />
+<text  x="1096.80" y="183.5" ></text>
+</g>
+<g >
+<title>rgn_editor::BodyAudit::actors (236 ms CPU, 4.07%)</title><rect x="28.4" y="333" width="48.1" height="15.0" fill="rgb(239,171,38)" rx="2" ry="2" />
+<text  x="31.42" y="343.5" >rgn_..</text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::stabilizedUp (15 ms CPU, 0.26%)</title><rect x="1034.4" y="157" width="3.1" height="15.0" fill="rgb(239,171,38)" rx="2" ry="2" />
+<text  x="1037.44" y="167.5" ></text>
+</g>
+<g >
+<title>rgn::MovementController::setMotionPlan (25 ms CPU, 0.43%)</title><rect x="948.5" y="141" width="5.1" height="15.0" fill="rgb(245,171,44)" rx="2" ry="2" />
+<text  x="951.47" y="151.5" ></text>
+</g>
+<g >
+<title>JPH::SphereShape::GetWorldSpaceBounds (20 ms CPU, 0.35%)</title><rect x="63.2" y="301" width="4.1" height="15.0" fill="rgb(243,182,42)" rx="2" ry="2" />
+<text  x="66.22" y="311.5" ></text>
+</g>
+<g >
+<title>JPH::SphereShape::GetWorldSpaceBounds (10 ms CPU, 0.17%)</title><rect x="1152.1" y="125" width="2.1" height="15.0" fill="rgb(243,182,42)" rx="2" ry="2" />
+<text  x="1155.13" y="135.5" ></text>
+</g>
+<g >
+<title>rgn::NavigationPathFollower::preparePath (25 ms CPU, 0.43%)</title><rect x="948.5" y="109" width="5.1" height="15.0" fill="rgb(240,171,39)" rx="2" ry="2" />
+<text  x="951.47" y="119.5" ></text>
+</g>
+<g >
+<title>__nextafterf (20 ms CPU, 0.35%)</title><rect x="652.7" y="125" width="4.1" height="15.0" fill="rgb(243,148,42)" rx="2" ry="2" />
+<text  x="655.71" y="135.5" ></text>
+</g>
+<g >
+<title>cfree@GLIBC_2.2.5 (15 ms CPU, 0.26%)</title><rect x="669.1" y="77" width="3.1" height="15.0" fill="rgb(246,123,45)" rx="2" ry="2" />
+<text  x="672.08" y="87.5" ></text>
+</g>
+<g >
+<title>rgn::motion_detail::enforceVelocityEnvelope (136 ms CPU, 2.35%)</title><rect x="753.0" y="141" width="27.6" height="15.0" fill="rgb(248,171,48)" rx="2" ry="2" />
+<text  x="756.00" y="151.5" >r..</text>
+</g>
+<g >
+<title>rgn::NavigationTrajectory::sampleSpanAtDistance (60 ms CPU, 1.04%)</title><rect x="903.4" y="141" width="12.3" height="15.0" fill="rgb(251,171,51)" rx="2" ry="2" />
+<text  x="906.44" y="151.5" ></text>
+</g>
+<g >
+<title>std::_Sp_counted_ptr_inplace&lt;rgn::avoidance_detail::MotionIntentCache, rgn::foundation_detail::SharedBudgetAllocator&lt;rgn::avoidance_detail::MotionIntentCache&gt;,  (10 ms CPU, 0.17%)</title><rect x="571.9" y="301" width="2.0" height="15.0" fill="rgb(250,146,49)" rx="2" ry="2" />
+<text  x="574.86" y="311.5" ></text>
+</g>
+<g >
+<title>rgn::distance (20 ms CPU, 0.35%)</title><rect x="1180.8" y="429" width="4.1" height="15.0" fill="rgb(251,171,51)" rx="2" ry="2" />
+<text  x="1183.79" y="439.5" ></text>
+</g>
+<g >
+<title>bool rgn::motion_detail::visitFloatLattice&lt;rgn::avoidance_detail::reachableVelocity (302 ms CPU, 5.21%)</title><rect x="169.7" y="237" width="61.4" height="15.0" fill="rgb(240,151,38)" rx="2" ry="2" />
+<text  x="172.65" y="247.5" >bool r..</text>
+</g>
+<g >
+<title>JPH::SphereShape::SphereNoConvex::GetConvexRadius (5 ms CPU, 0.09%)</title><rect x="38.7" y="285" width="1.0" height="15.0" fill="rgb(232,182,30)" rx="2" ry="2" />
+<text  x="41.66" y="295.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3::lengthSquared (5 ms CPU, 0.09%)</title><rect x="1034.4" y="141" width="1.1" height="15.0" fill="rgb(248,171,47)" rx="2" ry="2" />
+<text  x="1037.44" y="151.5" ></text>
+</g>
+<g >
+<title>rgn::avoidance_detail::certifyIntentPair (5 ms CPU, 0.09%)</title><rect x="1188.0" y="445" width="1.0" height="15.0" fill="rgb(240,171,39)" rx="2" ry="2" />
+<text  x="1190.95" y="455.5" ></text>
+</g>
+<g >
+<title>rgn::motion_detail::(anonymous namespace)::valid (462 ms CPU, 7.97%)</title><rect x="454.2" y="189" width="94.1" height="15.0" fill="rgb(248,171,47)" rx="2" ry="2" />
+<text  x="457.16" y="199.5" >rgn::motion..</text>
+</g>
+<g >
+<title>rgn_editor::(anonymous namespace)::shape (5 ms CPU, 0.09%)</title><rect x="81.6" y="285" width="1.1" height="15.0" fill="rgb(250,171,49)" rx="2" ry="2" />
+<text  x="84.64" y="295.5" ></text>
+</g>
+<g >
+<title>rgn::motion_detail::projectVelocity (5 ms CPU, 0.09%)</title><rect x="947.5" y="141" width="1.0" height="15.0" fill="rgb(240,171,38)" rx="2" ry="2" />
+<text  x="950.45" y="151.5" ></text>
+</g>
+<g >
+<title>rgn::avoidance_detail::IntentStep::captureRecovery (90 ms CPU, 1.55%)</title><rect x="551.4" y="301" width="18.4" height="15.0" fill="rgb(245,171,44)" rx="2" ry="2" />
+<text  x="554.39" y="311.5" ></text>
+</g>
+<g >
+<title>rgn::LocalAvoidanceSystem::observeMotion (5 ms CPU, 0.09%)</title><rect x="573.9" y="333" width="1.0" height="15.0" fill="rgb(247,171,46)" rx="2" ry="2" />
+<text  x="576.90" y="343.5" ></text>
+</g>
+<g >
+<title>rgn_editor::BodyAudit::terrain (166 ms CPU, 2.87%)</title><rect x="854.3" y="141" width="33.8" height="15.0" fill="rgb(247,171,46)" rx="2" ry="2" />
+<text  x="857.32" y="151.5" >rg..</text>
+</g>
+<g >
+<title>rgn::GroundTrajectoryConstraint::permitsSegment (5 ms CPU, 0.09%)</title><rect x="98.0" y="285" width="1.0" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="101.01" y="295.5" ></text>
+</g>
+<g >
+<title>rgn::NavigationTrajectorySettings::valid (5 ms CPU, 0.09%)</title><rect x="561.6" y="205" width="1.0" height="15.0" fill="rgb(248,171,47)" rx="2" ry="2" />
+<text  x="564.62" y="215.5" ></text>
+</g>
+<g >
+<title>rgn::avoidance_detail::ReciprocalSimulator::certifyProposedStep (55 ms CPU, 0.95%)</title><rect x="574.9" y="237" width="11.3" height="15.0" fill="rgb(243,171,42)" rx="2" ry="2" />
+<text  x="577.93" y="247.5" ></text>
+</g>
+<g >
+<title>rgn_editor::loadDocument (25 ms CPU, 0.43%)</title><rect x="1165.4" y="381" width="5.2" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="1168.44" y="391.5" ></text>
+</g>
+<g >
+<title>cfree@GLIBC_2.2.5 (5 ms CPU, 0.09%)</title><rect x="1164.4" y="269" width="1.0" height="15.0" fill="rgb(246,123,45)" rx="2" ry="2" />
+<text  x="1167.41" y="279.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::certifyRoundedStep (25 ms CPU, 0.43%)</title><rect x="918.8" y="157" width="5.1" height="15.0" fill="rgb(243,171,42)" rx="2" ry="2" />
+<text  x="921.79" y="167.5" ></text>
+</g>
+<g >
+<title>rgn::MovementController::valid (5 ms CPU, 0.09%)</title><rect x="561.6" y="237" width="1.0" height="15.0" fill="rgb(248,171,47)" rx="2" ry="2" />
+<text  x="564.62" y="247.5" ></text>
+</g>
+<g >
+<title>__libc_start_main@@GLIBC_2.34 (5,729 ms CPU, 98.88%)</title><rect x="10.0" y="429" width="1166.7" height="15.0" fill="rgb(236,154,35)" rx="2" ry="2" />
+<text  x="13.00" y="439.5" >__libc_start_main@@GLIBC_2.34</text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::stabilizedUp (20 ms CPU, 0.35%)</title><rect x="1042.6" y="141" width="4.1" height="15.0" fill="rgb(239,171,38)" rx="2" ry="2" />
+<text  x="1045.63" y="151.5" ></text>
+</g>
+<g >
+<title>JPH::CollideSphereVsTriangles::CollideSphereVsTriangles (20 ms CPU, 0.35%)</title><rect x="1148.0" y="109" width="4.1" height="15.0" fill="rgb(244,182,43)" rx="2" ry="2" />
+<text  x="1151.04" y="119.5" ></text>
+</g>
+<g >
+<title>rgn::avoidance_detail::intent_admission_detail::currentSupport (15 ms CPU, 0.26%)</title><rect x="564.7" y="253" width="3.1" height="15.0" fill="rgb(238,171,36)" rx="2" ry="2" />
+<text  x="567.69" y="263.5" ></text>
+</g>
+<g >
+<title>rgn_editor::BodyAudit::terrain (5 ms CPU, 0.09%)</title><rect x="1160.3" y="173" width="1.0" height="15.0" fill="rgb(247,171,46)" rx="2" ry="2" />
+<text  x="1163.32" y="183.5" ></text>
+</g>
+<g >
+<title>rgn::MovementController::setMotionPlan (45 ms CPU, 0.78%)</title><rect x="552.4" y="237" width="9.2" height="15.0" fill="rgb(245,171,44)" rx="2" ry="2" />
+<text  x="555.41" y="247.5" ></text>
+</g>
+<g >
+<title>rgn::avoidance_detail::ReciprocalSimulator::prepareStep (2,015 ms CPU, 34.78%)</title><rect x="141.0" y="285" width="410.4" height="15.0" fill="rgb(243,171,42)" rx="2" ry="2" />
+<text  x="144.00" y="295.5" >rgn::avoidance_detail::ReciprocalSimulator::prepareStep</text>
+</g>
+<g >
+<title>rgn::Vec3::finite (5 ms CPU, 0.09%)</title><rect x="240.3" y="221" width="1.0" height="15.0" fill="rgb(240,171,38)" rx="2" ry="2" />
+<text  x="243.27" y="231.5" ></text>
+</g>
+<g >
+<title>_int_free_merge_chunk (5 ms CPU, 0.09%)</title><rect x="572.9" y="237" width="1.0" height="15.0" fill="rgb(236,153,34)" rx="2" ry="2" />
+<text  x="575.88" y="247.5" ></text>
+</g>
+<g >
+<title>rgn_editor::Runner::observeAvoidanceActors (5 ms CPU, 0.09%)</title><rect x="573.9" y="349" width="1.0" height="15.0" fill="rgb(239,171,38)" rx="2" ry="2" />
+<text  x="576.90" y="359.5" ></text>
+</g>
+<g >
+<title>_int_free (5 ms CPU, 0.09%)</title><rect x="991.5" y="109" width="1.0" height="15.0" fill="rgb(246,153,46)" rx="2" ry="2" />
+<text  x="994.46" y="119.5" ></text>
+</g>
+<g >
+<title>malloc (15 ms CPU, 0.26%)</title><rect x="684.4" y="77" width="3.1" height="15.0" fill="rgb(238,112,36)" rx="2" ry="2" />
+<text  x="687.43" y="87.5" ></text>
+</g>
+<g >
+<title>malloc@plt (5 ms CPU, 0.09%)</title><rect x="676.2" y="61" width="1.1" height="15.0" fill="rgb(231,112,29)" rx="2" ry="2" />
+<text  x="679.24" y="71.5" ></text>
+</g>
+<g >
+<title>rgn::motion_detail::projection_detail::dykstra (40 ms CPU, 0.69%)</title><rect x="1072.3" y="125" width="8.2" height="15.0" fill="rgb(232,171,30)" rx="2" ry="2" />
+<text  x="1075.31" y="135.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3::finite (20 ms CPU, 0.35%)</title><rect x="806.2" y="93" width="4.1" height="15.0" fill="rgb(240,171,38)" rx="2" ry="2" />
+<text  x="809.22" y="103.5" ></text>
+</g>
+<g >
+<title>rgn::avoidance_detail::reciprocalBrakingPlane (5 ms CPU, 0.09%)</title><rect x="548.3" y="253" width="1.0" height="15.0" fill="rgb(252,171,52)" rx="2" ry="2" />
+<text  x="551.32" y="263.5" ></text>
+</g>
+<g >
+<title>rgn::GroundTrajectoryConstraint::Implementation::covers (5 ms CPU, 0.09%)</title><rect x="916.7" y="125" width="1.1" height="15.0" fill="rgb(238,171,36)" rx="2" ry="2" />
+<text  x="919.75" y="135.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3::normalized (10 ms CPU, 0.17%)</title><rect x="1052.9" y="141" width="2.0" height="15.0" fill="rgb(251,171,51)" rx="2" ry="2" />
+<text  x="1055.86" y="151.5" ></text>
+</g>
+<g >
+<title>rgn_editor::(anonymous namespace)::shape (5 ms CPU, 0.09%)</title><rect x="596.4" y="125" width="1.0" height="15.0" fill="rgb(250,171,49)" rx="2" ry="2" />
+<text  x="599.42" y="135.5" ></text>
+</g>
+<g >
+<title>rgn_editor::RunnerIntentStep::~RunnerIntentStep (5 ms CPU, 0.09%)</title><rect x="1163.4" y="349" width="1.0" height="15.0" fill="rgb(243,171,42)" rx="2" ry="2" />
+<text  x="1166.39" y="359.5" ></text>
+</g>
+<g >
+<title>malloc (5 ms CPU, 0.09%)</title><rect x="1172.6" y="317" width="1.0" height="15.0" fill="rgb(238,112,36)" rx="2" ry="2" />
+<text  x="1175.60" y="327.5" ></text>
+</g>
+<g >
+<title>JPH::MeshShape::sCollideSphereVsMesh (5 ms CPU, 0.09%)</title><rect x="80.6" y="269" width="1.0" height="15.0" fill="rgb(239,182,37)" rx="2" ry="2" />
+<text  x="83.62" y="279.5" ></text>
+</g>
+<g >
+<title>_int_free (5 ms CPU, 0.09%)</title><rect x="1164.4" y="253" width="1.0" height="15.0" fill="rgb(246,153,46)" rx="2" ry="2" />
+<text  x="1167.41" y="263.5" ></text>
+</g>
+<g >
+<title>rgn::motion_detail::projectVelocity (55 ms CPU, 0.95%)</title><rect x="769.4" y="125" width="11.2" height="15.0" fill="rgb(240,171,38)" rx="2" ry="2" />
+<text  x="772.38" y="135.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3::finite (5 ms CPU, 0.09%)</title><rect x="1096.9" y="189" width="1.0" height="15.0" fill="rgb(240,171,38)" rx="2" ry="2" />
+<text  x="1099.87" y="199.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3::finite (10 ms CPU, 0.17%)</title><rect x="936.2" y="93" width="2.0" height="15.0" fill="rgb(240,171,38)" rx="2" ry="2" />
+<text  x="939.19" y="103.5" ></text>
+</g>
+<g >
+<title>rgn_editor::(anonymous namespace)::collide (5 ms CPU, 0.09%)</title><rect x="595.4" y="125" width="1.0" height="15.0" fill="rgb(245,171,44)" rx="2" ry="2" />
+<text  x="598.39" y="135.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3::normalized (15 ms CPU, 0.26%)</title><rect x="724.3" y="125" width="3.1" height="15.0" fill="rgb(251,171,51)" rx="2" ry="2" />
+<text  x="727.35" y="135.5" ></text>
+</g>
+<g >
+<title>rgn::snapshotMotionController (25 ms CPU, 0.43%)</title><rect x="948.5" y="157" width="5.1" height="15.0" fill="rgb(245,171,44)" rx="2" ry="2" />
+<text  x="951.47" y="167.5" ></text>
+</g>
+<g >
+<title>rgn::MovementController::followIntent (85 ms CPU, 1.47%)</title><rect x="1037.5" y="157" width="17.4" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="1040.51" y="167.5" ></text>
+</g>
+<g >
+<title>JPH::SphereShape::GetWorldSpaceBounds (5 ms CPU, 0.09%)</title><rect x="921.9" y="93" width="1.0" height="15.0" fill="rgb(243,182,42)" rx="2" ry="2" />
+<text  x="924.86" y="103.5" ></text>
+</g>
+<g >
+<title>rgn::GroundTrajectoryConstraint::Implementation::covers (15 ms CPU, 0.26%)</title><rect x="1156.2" y="157" width="3.1" height="15.0" fill="rgb(238,171,36)" rx="2" ry="2" />
+<text  x="1159.23" y="167.5" ></text>
+</g>
+<g >
+<title>rgn_editor::ActorDefinition::ActorDefinition (30 ms CPU, 0.52%)</title><rect x="848.2" y="141" width="6.1" height="15.0" fill="rgb(247,171,46)" rx="2" ry="2" />
+<text  x="851.18" y="151.5" ></text>
+</g>
+<g >
+<title>JPH::SphereShape::GetWorldSpaceBounds (20 ms CPU, 0.35%)</title><rect x="1025.2" y="93" width="4.1" height="15.0" fill="rgb(243,182,42)" rx="2" ry="2" />
+<text  x="1028.23" y="103.5" ></text>
+</g>
+<g >
+<title>rgn_editor::certifyActorSupport (25 ms CPU, 0.43%)</title><rect x="77.5" y="333" width="5.2" height="15.0" fill="rgb(238,171,36)" rx="2" ry="2" />
+<text  x="80.55" y="343.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3::lengthSquared (5 ms CPU, 0.09%)</title><rect x="938.2" y="109" width="1.1" height="15.0" fill="rgb(248,171,47)" rx="2" ry="2" />
+<text  x="941.24" y="119.5" ></text>
+</g>
+<g >
+<title>rgn::avoidance_detail::reachableVelocity (5 ms CPU, 0.09%)</title><rect x="586.2" y="237" width="1.0" height="15.0" fill="rgb(240,171,38)" rx="2" ry="2" />
+<text  x="589.18" y="247.5" ></text>
+</g>
+<g >
+<title>rgn::avoidance_detail::intent_admission_detail::interruption (10 ms CPU, 0.17%)</title><rect x="620.0" y="173" width="2.0" height="15.0" fill="rgb(247,171,46)" rx="2" ry="2" />
+<text  x="622.96" y="183.5" ></text>
+</g>
+<g >
+<title>cfree@GLIBC_2.2.5 (20 ms CPU, 0.35%)</title><rect x="842.0" y="109" width="4.1" height="15.0" fill="rgb(246,123,45)" rx="2" ry="2" />
+<text  x="845.04" y="119.5" ></text>
+</g>
+<g >
+<title>JPH::CollideSphereVsTriangles::CollideSphereVsTriangles (30 ms CPU, 0.52%)</title><rect x="710.0" y="61" width="6.2" height="15.0" fill="rgb(244,182,43)" rx="2" ry="2" />
+<text  x="713.02" y="71.5" ></text>
+</g>
+<g >
+<title>rgn::NavigationProgressMonitorSettings::valid (5 ms CPU, 0.09%)</title><rect x="747.9" y="125" width="1.0" height="15.0" fill="rgb(248,171,47)" rx="2" ry="2" />
+<text  x="750.88" y="135.5" ></text>
+</g>
+<g >
+<title>rgn::foundation_detail::BudgetMemoryResource::do_allocate (10 ms CPU, 0.17%)</title><rect x="567.8" y="253" width="2.0" height="15.0" fill="rgb(245,171,45)" rx="2" ry="2" />
+<text  x="570.76" y="263.5" ></text>
+</g>
+<g >
+<title>rgn::avoidance_detail::intent_admission_detail::currentSupport (10 ms CPU, 0.17%)</title><rect x="1161.3" y="237" width="2.1" height="15.0" fill="rgb(238,171,36)" rx="2" ry="2" />
+<text  x="1164.34" y="247.5" ></text>
+</g>
+</g>
+</svg>

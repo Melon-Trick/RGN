@@ -262,11 +262,20 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
 - [x] Corriger les six dépassements de l’objectif canonique CBS et sélectionner explicitement l’arithmétique certifiée : preuves rationnelles, substitutions, anciens consommateurs, dix Studio et comparatifs contrôlés passent ; huit24 exacts restent refusés, hors critères de clôture.
   [Cinq catégories et limites](test/benchmarks/reports/cbs-certified-objective-20261005/README.md).
 
-- [ ] Résoudre les neuf blocages locaux Ground : passage (23–25/64 arrivées),
+- [ ] Résoudre les neuf blocages locaux Ground : passage (20–21/64 arrivées),
   contournement du vide (0/64) et flux opposés (0/64), chacun dans trois ordres.
-  Les matrices originale et transformée restent à 18/27. Elles isolent
+  Matrice originale requalifiée le 14 octobre : 18/27 sous Linux, audit des
+  corps 27/27 ; garde Windows ciblé 8/8. La matrice transformée reste une preuve
+  historique du 2 octobre à 18/27. Elles isolent
   l'avoidance, trafic/réservations désactivés ; ne pas les confondre avec les
-  campagnes coordonnées. [Rejeu](tools/editor/tests/CROWD_MATRIX.md).
+  campagnes coordonnées. Neuf pilotes congestion/réservations restent refusés ;
+  huit isolations individuelles arrivent, sans épuisement des quotas sur le
+  groupe du trou. Deux profils CPU exploitables conservés ; quatre propositions
+  privées écartées. Prochaine action : régression de dépendance entre acteurs,
+  puis coordination persistante du sous-groupe bloqué sous les contrats et quotas
+  existants, avec propriété des snapshots et publication vérifiées.
+  [Diagnostic et limites](test/benchmarks/reports/ground-congestion-diagnosis-20261014/README.md),
+  [rejeu](tools/editor/tests/CROWD_MATRIX.md).
 - [ ] Réduire les arrêts de réorganisation, notamment le retour Volume à
   28 agents (104,65 s simulées). Les huit variantes 20/28 arrivent mais ne
   prouvent pas une navigation fluide. Conserver les capacités et quotas.
