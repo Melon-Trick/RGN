@@ -705,6 +705,7 @@
         "editor-crowd-route-rejoin",
           "editor-crowd-ground-local",
           "editor-crowd-ground-congestion",
+          "editor-crowd-targets",
         "editor-crowd-diverse",
         "editor-crowd-diverse-reverse",
         "editor-crowd-diverse-shuffle-19",

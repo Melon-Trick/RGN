@@ -102,8 +102,9 @@ struct AvoidanceIntentResult {
 /// The owner serializes all calls, including observations and destruction. Every solver
 /// participant must appear once. Inputs/controllers are borrowed only until return; retained
 /// forecasts own their snapshots and states. A valid cache precedes reactive selection; otherwise
-/// reactive selection is attempted first. Refused motion, or a reactive acceleration opposing
-/// the controller's requested change, may be recovered by full physical forecasts.
+/// reactive selection is attempted first. Refused motion, opposing acceleration, or a
+/// corrected heading leaving the controller support over its configured preview may
+/// request physical recovery. This trigger is not itself a continuation certificate.
 /// Destination forecasts follow the requested route to rest. Stopping forecasts first
 /// certify collective braking, then admit requested first steps whose braking tails
 /// remain mutually safe. Exhausting optional improvement work retains the certified stop;

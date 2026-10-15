@@ -30,6 +30,13 @@ sans changer corps, buts, dynamiques ou budgets. `--traffic` active explicitemen
 la collecte et le routage de chaque acteur ; le verdict vérifie leur exercice
 quand la simulation atteint l'intervalle de contrôle configuré. Les nombres
 d'acteurs supérieurs à la population originale sont refusés.
+`--separate-targets` crée explicitement des buts distincts dans les régions
+originales, avec la précision de waypoint comme rayon final ; les régions
+originales sont conservées dans `original-regions.json` et vérifiées après la
+simulation. Cette option écrit des requêtes de test, pas un allocateur natif
+de stationnement. Le placement est calculé avant permutations et transformations.
+Les options `--order` et `--transform` peuvent être répétées pour leur produit
+cartésien.
 Chaque simulation utilise 1 800 pas maximum et une échéance de processus de
 120 secondes. Un échec n'interrompt pas les autres cas ; le programme termine
 avec le code **1** si l'un d'eux échoue. Ne pas interpréter le simple fait que
@@ -84,7 +91,8 @@ groupe de quatre autour du trou : deux dynamiques, rotation/translation et trois
 ordres ; il protège l'arrivée discrète dans le rayon final après consommation du
 préfixe. Le contrat `editor-crowd-route-rejoin` protège dix-huit variantes à
 huit agents, trois dynamiques, deux transformations et trois ordres ; le scope
-compte douze CTests avec les petits groupes Ground : passage, trou et flux opposés
+compte treize CTests, dont les dix-huit variantes à quatre agents et buts
+distincts (`editor-crowd-targets`), avec les petits groupes Ground : passage, trou et flux opposés
 à quatre et huit agents, avec et sans congestion active. **Ce n’est pas la campagne complète** : passage, trou et flux opposés
 reproduisent encore des échecs PLAN-001. Ils restent dans le catalogue par défaut
 de `crowd_matrix.py`, sans xfail ni verdict transformé en réussite. L’ellipse

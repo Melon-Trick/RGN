@@ -415,6 +415,13 @@ if(Python3_Interpreter_FOUND)
         set_tests_properties(rgn.editor-crowd-ground-${crowd_policy} PROPERTIES
             LABELS "editor;headless;avoidance;regression" TIMEOUT 180)
     endforeach()
+    add_test(NAME rgn.editor-crowd-targets COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/crowd_matrix.py"
+        "$<TARGET_FILE:rgn.editor-report>" "${CMAKE_CURRENT_BINARY_DIR}/crowd-target-contracts"
+        --unique-run --agents 4 --separate-targets --case doorway64 --case island64 --case counterflow64
+        --order forward --order reverse --order shuffle-19 --transform identity --transform quarter-turn)
+    set_tests_properties(rgn.editor-crowd-targets PROPERTIES
+        LABELS "editor;headless;avoidance;regression" TIMEOUT 180)
     # Keep every established scene under all three input orders; the full diagnostic
     # matrix additionally retains three open congestion reproductions.
     foreach(crowd_order forward reverse shuffle-19)

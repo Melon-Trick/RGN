@@ -5,11 +5,11 @@
 #include <rgn/motion/avoidance/intents/motion_intent_cache.h>
 #include <rgn/motion/avoidance/intents/motion_intent_runtime.h>
 #include <rgn/motion/avoidance/physical_avoidance_intents.h>
+#include <rgn/motion/control/controller_intent_access.h>
 #include <rgn/motion/control/movement_controller.h>
 #include <rgn/navigation/foundation/vector_precision.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
 
-#include <cstddef>
 #include <memory>
 #include <optional>
 #include <span>
@@ -63,10 +63,23 @@ std::optional<bool> IntentStep::needsRecovery() {
         if (!runtime.observe(source.agent, observed))
             return std::nullopt;
         const auto requested = observed.preferred - observed.state.velocity;
-        const auto selected = runtime.proposed(observed.index) - observed.state.velocity;
-        needsForecast =
-            needsForecast
-            || (requested != Vec3{} && geometry_detail::dotWide(requested, selected) <= 0.);
+        const auto velocity = runtime.proposed(observed.index);
+        const auto selected = velocity - observed.state.velocity;
+        needsForecast = requested != Vec3{} && geometry_detail::dotWide(requested, selected) <= 0.;
+        if (!needsForecast && source.controller && velocity != observed.preferred) {
+            // The host certificate can cover wider support than the controller's
+            // retained route. Screen its corrected heading over the user's preview
+            // distance before admitting a state that can no longer resume tracking.
+            const auto* plan = source.controller->motionPlan();
+            if (plan && plan->constraint()) {
+                const auto end = observed.state.position
+                                 + velocity.normalized(0)
+                                       * motion_detail::ControllerIntentAccess::lookAheadDistance(
+                                           *source.controller);
+                needsForecast = !plan->constraint()->permitsSegment(
+                    observed.state.position, end, plan->clearanceRadius());
+            }
+        }
     }
 
     return needsForecast;

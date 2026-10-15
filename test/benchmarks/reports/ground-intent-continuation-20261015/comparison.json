@@ -1,0 +1,158 @@
+{
+  "variants": {
+    "reference_complete": 33,
+    "candidate_complete": 48,
+    "lost_complete_groups": [],
+    "gained_complete_groups": [
+      "doorway64-original-identity-forward",
+      "doorway64-original-identity-reverse",
+      "doorway64-original-identity-shuffle-19",
+      "doorway64-original-quarter-turn-forward",
+      "doorway64-original-quarter-turn-reverse",
+      "doorway64-original-quarter-turn-shuffle-19",
+      "doorway64-faster-quarter-turn-forward",
+      "doorway64-faster-quarter-turn-reverse",
+      "doorway64-faster-quarter-turn-shuffle-19",
+      "island64-original-identity-forward",
+      "island64-original-identity-reverse",
+      "island64-original-identity-shuffle-19",
+      "island64-faster-identity-forward",
+      "island64-faster-identity-reverse",
+      "island64-faster-identity-shuffle-19"
+    ],
+    "candidate_safety_passed": 54,
+    "candidate_failures": [
+      "counterflow64-slower-identity-forward",
+      "counterflow64-slower-identity-reverse",
+      "counterflow64-slower-identity-shuffle-19",
+      "counterflow64-slower-quarter-turn-forward",
+      "counterflow64-slower-quarter-turn-reverse",
+      "counterflow64-slower-quarter-turn-shuffle-19"
+    ]
+  },
+  "variant_inputs_identical": true,
+  "groups": {
+    "parking": {
+      "reference_complete": 1,
+      "candidate_complete": 5,
+      "lost_complete_groups": [],
+      "gained_complete_groups": [
+        "parking-16-doorway64-local",
+        "parking-4-doorway64-local",
+        "parking-4-island64-local",
+        "parking-8-doorway64-local"
+      ],
+      "candidate_safety_passed": 12,
+      "candidate_failures": [
+        "parking-16-counterflow64-local",
+        "parking-16-island64-local",
+        "parking-64-counterflow64-local",
+        "parking-64-doorway64-local",
+        "parking-64-island64-local",
+        "parking-8-counterflow64-local",
+        "parking-8-island64-local"
+      ]
+    },
+    "historical": {
+      "reference_complete": 5,
+      "candidate_complete": 5,
+      "lost_complete_groups": [],
+      "gained_complete_groups": [],
+      "candidate_safety_passed": 11,
+      "candidate_failures": [
+        "historical-counterflow64",
+        "historical-counterflow64-16",
+        "historical-counterflow64-32",
+        "historical-doorway64",
+        "historical-island64",
+        "historical-island64-16"
+      ]
+    }
+  },
+  "counterflow4_cost": {
+    "reference": {
+      "steps": 884,
+      "simulation_s": 14.733334101736546,
+      "runtime": {
+        "admissions": {
+          "forecast": 732,
+          "none": 0,
+          "reactive": 152,
+          "retained_forecast": 0
+        },
+        "forecast_steps": 181182,
+        "last": {
+          "admission": "reactive",
+          "agent": 0,
+          "conflict_seconds": 0.0,
+          "forecast_status": 3,
+          "other_agent": 0,
+          "reactive": {
+            "agent": 0,
+            "iterations": 232,
+            "status": "success"
+          },
+          "reused_refusal": false,
+          "status": "not_requested"
+        },
+        "outcomes": {
+          "budget_exhausted": 0,
+          "conflict": 0,
+          "forecast_rejected": 0,
+          "interrupted": 0,
+          "invalid_input": 0,
+          "not_requested": 152,
+          "physical_rejected": 0,
+          "stale": 0,
+          "success": 732,
+          "unsupported_capability": 0
+        },
+        "paced_refusals": 0,
+        "pair_checks": 19782,
+        "peak_retained_bytes": 28080
+      }
+    },
+    "candidate": {
+      "steps": 884,
+      "simulation_s": 14.733334101736546,
+      "runtime": {
+        "admissions": {
+          "forecast": 732,
+          "none": 0,
+          "reactive": 152,
+          "retained_forecast": 0
+        },
+        "forecast_steps": 181182,
+        "last": {
+          "admission": "reactive",
+          "agent": 0,
+          "conflict_seconds": 0.0,
+          "forecast_status": 3,
+          "other_agent": 0,
+          "reactive": {
+            "agent": 0,
+            "iterations": 232,
+            "status": "success"
+          },
+          "reused_refusal": false,
+          "status": "not_requested"
+        },
+        "outcomes": {
+          "budget_exhausted": 0,
+          "conflict": 0,
+          "forecast_rejected": 0,
+          "interrupted": 0,
+          "invalid_input": 0,
+          "not_requested": 152,
+          "physical_rejected": 0,
+          "stale": 0,
+          "success": 732,
+          "unsupported_capability": 0
+        },
+        "paced_refusals": 0,
+        "pair_checks": 19782,
+        "peak_retained_bytes": 28080
+      }
+    }
+  }
+}

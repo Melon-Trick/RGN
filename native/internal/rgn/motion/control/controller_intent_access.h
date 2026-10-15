@@ -4,6 +4,9 @@ namespace rgn::motion_detail {
 /// Shared geometric tracking. Consumers certify their own physical step before recording progress.
 class ControllerIntentAccess final {
 public:
+    static float lookAheadDistance(const MovementController& c) noexcept {
+        return c.settings_.lookAheadDistance;
+    }
     static float arrivalRadius(const MovementController& c) noexcept {
         return c.finalDestination_ ? c.settings_.arrivalTolerance : 0.F;
     }

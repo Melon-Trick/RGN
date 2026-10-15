@@ -26,6 +26,38 @@ def configure(scene, count=None, traffic=False):
     return result
 
 
+def separate_targets(scene):
+    """Author distinct grid goals inside the original regions, with explicit point precision.
+
+    This changes the fixture's requests; it is not a native parking allocator.
+    Geometry orders the assignments before any test permutation or rigid transform.
+    """
+    result = copy.deepcopy(scene)
+    groups = {}
+    for index, value in enumerate(result["actors"]):
+        groups.setdefault(tuple(value["goal"]), []).append(index)
+    for goal, indices in groups.items():
+        pitch = 2 * max(result["actors"][i]["profile"]["radius"]
+                        + result["reservations"]["tracking_margin"] for i in indices)
+        columns = math.ceil(math.sqrt(len(indices)))
+        rows = math.ceil(len(indices) / columns)
+        slots = [[goal[0] + (i % columns - (columns - 1) / 2) * pitch,
+                  goal[1] + (i // columns - (rows - 1) / 2) * pitch, goal[2]]
+                 for i in range(len(indices))]
+        ordered = sorted(indices, key=lambda i: (result["actors"][i]["start"][1],
+                                                result["actors"][i]["start"][0]))
+        slots.sort(key=lambda point: (point[1], point[0]))
+        for index, slot in zip(ordered, slots):
+            value = result["actors"][index]
+            precision = value["controller"]["waypointTolerance"]
+            if math.dist(slot, goal) + precision > value["controller"]["arrivalTolerance"]:
+                raise ValueError("authored target grid does not fit the arrival region")
+            value["goal"] = slot
+            value["controller"]["arrivalTolerance"] = precision
+    result["name"] += " · cibles distinctes"
+    return result
+
+
 def base():
     fixture = Path(__file__).with_name("fixtures") / "crowd128-stopping.json.gz"
     scene = json.loads(gzip.decompress(fixture.read_bytes()))

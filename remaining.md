@@ -1,6 +1,6 @@
 # Travail restant — RGN
 
-État du **14 octobre 2026**. La migration RGN dispose d’une
+État du **15 octobre 2026**. La migration RGN dispose d’une
 [qualification limitée et de refus conservés](test/benchmarks/reports/rgn-identity-20261002/README.md) ;
 le lot daté du 2 octobre conserve 375 contrats fonctionnels Linux et
 21 contrats de benchmark séparés après correction du suivi. Mesures comparées et autres plateformes restent
@@ -276,24 +276,23 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
   C/Java/Recast, benchmark contrôlé, deux profils et192 arrivées CBS bornées.
   Ce contrat ne garantit pas la sortie de toutes les congestions.
   [Preuves et limites](test/benchmarks/reports/ground-discrete-rejoin-20261014/README.md).
-- [ ] Résoudre les neuf blocages locaux Ground : passage20/21/21 arrivées sur64
-  dans l'original,18/23/21 après transformation ; trou et flux opposés0/64.
-  Matrices rejouées18/27 chacune,54/54 audits continus passants ; elles isolent
-  l'avoidance, trafic/réservations désactivés. Sept variantes sphériques à seize
-  et neuf capsules verticales à huit stagnent encore dans la campagne élargie ;
-  leurs rapports négatifs sont conservés. Le garde du 15 octobre passe 12/12 CTests,
-  dont 12 petits groupes avec/sans congestion. Le maintien du détour perd 30 réussites
-  sur 47 et reste exclu. Trois catalogues réservés à quatre agents n’offrent aucun
-  placement final compatible avec la marge utilisateur ; le prototype d’approches
-  finales ne résout qu’un cas sur neuf et reste privé. Prochaine action : enrichir
-  les approches finales sous contrat natif partagé Engine/C/Java/Studio, puis les
-  dépendances des flux opposés. Certification, budgets, propriété et publication
-  restent séparés. [Tests et diagnostic](test/benchmarks/reports/ground-routing-policies-20261015/README.md). Le flux opposé
-  à seize admet461 prévisions sans épuisement de quota avant stagnation : ce refus
-  ne justifie pas une hausse du budget CBS. Boîtes, corps inclinés et dimensions
-  mixtes restent non qualifiés par l'oracle indépendant ; aucun progrès universel.
-  [Correction actuelle et limites](test/benchmarks/reports/ground-discrete-rejoin-20261014/README.md),
-  [diagnostic précédent](test/benchmarks/reports/ground-congestion-diagnosis-20261014/README.md),
+- [x] Corriger le déclencheur de reprise des corrections obliques reproduites : contrôle
+  du cap sur le preview utilisateur et support du contrôleur, récupération partagée.
+  18 variantes natives rouge/vert ; 155 contrats dont 107 Studio, C/Java et 24 scènes.
+  Requêtes de test à buts distincts 33/54→48/54 sans perte ; garde de 18 variantes.
+  [Contrat et limites](test/benchmarks/reports/ground-intent-continuation-20261015/README.md).
+- [ ] Résoudre les neuf blocages locaux Ground et les dépendances terminales :
+  matrices originale/transformée 18/27 chacune, 54 audits sûrs ; anciens lots
+  sphériques 29/36 et capsules verticales 9/18 conservés. Six flux lents à quatre,
+  sept populations à buts distincts, sept variantes sphériques à seize et neuf
+  capsules restent négatifs. Construire places finales et approches sous contrat
+  natif Engine/C/Java/Studio, puis ordre d’accès ; la fabrique de fixtures ne
+  remplace pas ce service. 984 prévisions sans refus de budget dans un flux lent
+  restant : augmenter le quota ne traite pas cette dépendance. Boîtes/corps
+  inclinés/mixtes non qualifiés. 21 contrats historiques de benchmark passent ;
+  20 chronos passent et snapshot-cow reste inconclusif sur binaires identiques.
+  Scénario réel contrôlé passant et deux profils résolus ; aucun pass temporel global.
+  [Preuves actuelles](test/benchmarks/reports/ground-intent-continuation-20261015/README.md), [catalogues terminaux](test/benchmarks/reports/ground-routing-policies-20261015/README.md),
   [rejeu](tools/editor/tests/CROWD_MATRIX.md).
 - [ ] Réduire les arrêts de réorganisation, notamment le retour Volume à
   28 agents (104,65 s simulées). Les huit variantes 20/28 arrivent mais ne

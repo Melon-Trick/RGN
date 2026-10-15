@@ -1,0 +1,1374 @@
+[
+  {
+    "case": "8-original-identity-forward",
+    "order": "forward",
+    "transform": "identity",
+    "title": "Trou \u00b7 8 participants \u00b7 r\u00e9gion finale",
+    "agents": 8,
+    "scene_sha256": "160596ffef62423380d3480be671419a3936bd171807d1e78685c03a049310b0",
+    "navigation_passed": true,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 5.674810187239476e-05,
+    "closest_pair": {
+      "agents": [
+        4,
+        5
+      ],
+      "step": 651,
+      "fraction": 1.0
+    },
+    "original_regions_passed": true,
+    "traffic_enabled": false,
+    "traffic_checks": 0,
+    "traffic_passed": true,
+    "returncode": 3,
+    "navigation": "succeeded",
+    "physics": "not_simulated",
+    "arrived": 8,
+    "steps": 1059,
+    "simulation_s": 17.650000920519233,
+    "build_ms": 25.401548,
+    "last_step_ms": 0.019171,
+    "failures": [],
+    "wall_seconds": 1.1355062830000406,
+    "passed": true
+  },
+  {
+    "case": "8-original-identity-reverse",
+    "order": "reverse",
+    "transform": "identity",
+    "title": "Trou \u00b7 8 participants \u00b7 r\u00e9gion finale",
+    "agents": 8,
+    "scene_sha256": "b936ab5dbaa65c9ba61185c3b2b07004fbb07343450807f7202b77a27aca1ed1",
+    "navigation_passed": true,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 5.674810187239476e-05,
+    "closest_pair": {
+      "agents": [
+        2,
+        3
+      ],
+      "step": 651,
+      "fraction": 1.0
+    },
+    "original_regions_passed": true,
+    "traffic_enabled": false,
+    "traffic_checks": 0,
+    "traffic_passed": true,
+    "returncode": 3,
+    "navigation": "succeeded",
+    "physics": "not_simulated",
+    "arrived": 8,
+    "steps": 1059,
+    "simulation_s": 17.650000920519233,
+    "build_ms": 24.446713,
+    "last_step_ms": 0.018149,
+    "failures": [],
+    "wall_seconds": 1.1289752390000558,
+    "passed": true
+  },
+  {
+    "case": "8-original-identity-shuffle-19",
+    "order": "shuffle-19",
+    "transform": "identity",
+    "title": "Trou \u00b7 8 participants \u00b7 r\u00e9gion finale",
+    "agents": 8,
+    "scene_sha256": "8b9d286abf7074daa8c43f7a962faf515d8feb0191352eb74282a2ec3eb0fec8",
+    "navigation_passed": true,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 5.674810187239476e-05,
+    "closest_pair": {
+      "agents": [
+        0,
+        5
+      ],
+      "step": 651,
+      "fraction": 1.0
+    },
+    "original_regions_passed": true,
+    "traffic_enabled": false,
+    "traffic_checks": 0,
+    "traffic_passed": true,
+    "returncode": 3,
+    "navigation": "succeeded",
+    "physics": "not_simulated",
+    "arrived": 8,
+    "steps": 1059,
+    "simulation_s": 17.650000920519233,
+    "build_ms": 25.918454,
+    "last_step_ms": 0.018025,
+    "failures": [],
+    "wall_seconds": 1.12869372199998,
+    "passed": true
+  },
+  {
+    "case": "8-original-quarter-turn-forward",
+    "order": "forward",
+    "transform": "quarter-turn",
+    "title": "Trou \u00b7 8 participants \u00b7 r\u00e9gion finale \u00b7 rotation 90\u00b0, translation (48, \u221224)",
+    "agents": 8,
+    "scene_sha256": "a11188eabba7d77f0427746e975cc6d98a546899706bbefe5d21e0804de66e1d",
+    "navigation_passed": true,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.00040075194984046103,
+    "closest_pair": {
+      "agents": [
+        6,
+        7
+      ],
+      "step": 688,
+      "fraction": 1.0
+    },
+    "original_regions_passed": true,
+    "traffic_enabled": false,
+    "traffic_checks": 0,
+    "traffic_passed": true,
+    "returncode": 3,
+    "navigation": "succeeded",
+    "physics": "not_simulated",
+    "arrived": 8,
+    "steps": 745,
+    "simulation_s": 12.416667314246297,
+    "build_ms": 21.658821,
+    "last_step_ms": 0.027274,
+    "failures": [],
+    "wall_seconds": 0.919777214000078,
+    "passed": true
+  },
+  {
+    "case": "8-original-quarter-turn-reverse",
+    "order": "reverse",
+    "transform": "quarter-turn",
+    "title": "Trou \u00b7 8 participants \u00b7 r\u00e9gion finale \u00b7 rotation 90\u00b0, translation (48, \u221224)",
+    "agents": 8,
+    "scene_sha256": "bee29b740aa5ab80d5139dcf78146c9f4216f60b8511c5257e1b56e7b90e995d",
+    "navigation_passed": true,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.00040075194984046103,
+    "closest_pair": {
+      "agents": [
+        0,
+        1
+      ],
+      "step": 688,
+      "fraction": 1.0
+    },
+    "original_regions_passed": true,
+    "traffic_enabled": false,
+    "traffic_checks": 0,
+    "traffic_passed": true,
+    "returncode": 3,
+    "navigation": "succeeded",
+    "physics": "not_simulated",
+    "arrived": 8,
+    "steps": 745,
+    "simulation_s": 12.416667314246297,
+    "build_ms": 21.599682,
+    "last_step_ms": 0.027576,
+    "failures": [],
+    "wall_seconds": 0.9149114000001646,
+    "passed": true
+  },
+  {
+    "case": "8-original-quarter-turn-shuffle-19",
+    "order": "shuffle-19",
+    "transform": "quarter-turn",
+    "title": "Trou \u00b7 8 participants \u00b7 r\u00e9gion finale \u00b7 rotation 90\u00b0, translation (48, \u221224)",
+    "agents": 8,
+    "scene_sha256": "25253ade0c0ca80024b3fec0d55e7403483b0619219954edae893c6484e3ee61",
+    "navigation_passed": true,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.00040075194984046103,
+    "closest_pair": {
+      "agents": [
+        4,
+        6
+      ],
+      "step": 688,
+      "fraction": 1.0
+    },
+    "original_regions_passed": true,
+    "traffic_enabled": false,
+    "traffic_checks": 0,
+    "traffic_passed": true,
+    "returncode": 3,
+    "navigation": "succeeded",
+    "physics": "not_simulated",
+    "arrived": 8,
+    "steps": 745,
+    "simulation_s": 12.416667314246297,
+    "build_ms": 21.846709,
+    "last_step_ms": 0.027933,
+    "failures": [],
+    "wall_seconds": 0.9122088760000224,
+    "passed": true
+  },
+  {
+    "case": "8-slower-identity-forward",
+    "order": "forward",
+    "transform": "identity",
+    "title": "Trou \u00b7 8 participants \u00b7 r\u00e9gion finale",
+    "agents": 8,
+    "scene_sha256": "bdf5ba599e4f7dac391b237b3a6715dc156554b218760e83e56ea92383057a94",
+    "navigation_passed": true,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 4.717941596621422e-05,
+    "closest_pair": {
+      "agents": [
+        4,
+        6
+      ],
+      "step": 830,
+      "fraction": 1.0
+    },
+    "original_regions_passed": true,
+    "traffic_enabled": false,
+    "traffic_checks": 0,
+    "traffic_passed": true,
+    "returncode": 3,
+    "navigation": "succeeded",
+    "physics": "not_simulated",
+    "arrived": 8,
+    "steps": 1544,
+    "simulation_s": 25.73333467543125,
+    "build_ms": 24.68804,
+    "last_step_ms": 0.04433,
+    "failures": [],
+    "wall_seconds": 1.8473383939999621,
+    "passed": true
+  },
+  {
+    "case": "8-slower-identity-reverse",
+    "order": "reverse",
+    "transform": "identity",
+    "title": "Trou \u00b7 8 participants \u00b7 r\u00e9gion finale",
+    "agents": 8,
+    "scene_sha256": "7cb96c804d4517847ad59b7796925da43a433a9de2de91f317676ad438e33ab4",
+    "navigation_passed": true,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 4.717941596621422e-05,
+    "closest_pair": {
+      "agents": [
+        1,
+        3
+      ],
+      "step": 830,
+      "fraction": 1.0
+    },
+    "original_regions_passed": true,
+    "traffic_enabled": false,
+    "traffic_checks": 0,
+    "traffic_passed": true,
+    "returncode": 3,
+    "navigation": "succeeded",
+    "physics": "not_simulated",
+    "arrived": 8,
+    "steps": 1544,
+    "simulation_s": 25.73333467543125,
+    "build_ms": 26.3751,
+    "last_step_ms": 0.135776,
+    "failures": [],
+    "wall_seconds": 2.026109651999832,
+    "passed": true
+  },
+  {
+    "case": "8-slower-identity-shuffle-19",
+    "order": "shuffle-19",
+    "transform": "identity",
+    "title": "Trou \u00b7 8 participants \u00b7 r\u00e9gion finale",
+    "agents": 8,
+    "scene_sha256": "08bf2eb632a44c6f3eba90012a418efadb59de09062c839aff65c1a5211c15f6",
+    "navigation_passed": true,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 4.717941596621422e-05,
+    "closest_pair": {
+      "agents": [
+        5,
+        6
+      ],
+      "step": 830,
+      "fraction": 1.0
+    },
+    "original_regions_passed": true,
+    "traffic_enabled": false,
+    "traffic_checks": 0,
+    "traffic_passed": true,
+    "returncode": 3,
+    "navigation": "succeeded",
+    "physics": "not_simulated",
+    "arrived": 8,
+    "steps": 1544,
+    "simulation_s": 25.73333467543125,
+    "build_ms": 26.794167,
+    "last_step_ms": 0.019651,
+    "failures": [],
+    "wall_seconds": 1.988574822999908,
+    "passed": true
+  },
+  {
+    "case": "8-slower-quarter-turn-forward",
+    "order": "forward",
+    "transform": "quarter-turn",
+    "title": "Trou \u00b7 8 participants \u00b7 r\u00e9gion finale \u00b7 rotation 90\u00b0, translation (48, \u221224)",
+    "agents": 8,
+    "scene_sha256": "021fccf19c8168dc8bab76f4154f6eb9c20d84641c7e700630b6fe3a306373f1",
+    "navigation_passed": true,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.00037458612667329305,
+    "closest_pair": {
+      "agents": [
+        5,
+        6
+      ],
+      "step": 1017,
+      "fraction": 1.0
+    },
+    "original_regions_passed": true,
+    "traffic_enabled": false,
+    "traffic_checks": 0,
+    "traffic_passed": true,
+    "returncode": 3,
+    "navigation": "succeeded",
+    "physics": "not_simulated",
+    "arrived": 8,
+    "steps": 1116,
+    "simulation_s": 18.600000970065594,
+    "build_ms": 22.042715,
+    "last_step_ms": 0.029735,
+    "failures": [],
+    "wall_seconds": 1.733219932000111,
+    "passed": true
+  },
+  {
+    "case": "8-slower-quarter-turn-reverse",
+    "order": "reverse",
+    "transform": "quarter-turn",
+    "title": "Trou \u00b7 8 participants \u00b7 r\u00e9gion finale \u00b7 rotation 90\u00b0, translation (48, \u221224)",
+    "agents": 8,
+    "scene_sha256": "d3266d1bbccc62548e4d172a0a0e5fa1acc80d5e6a28bee9d3733424c944988b",
+    "navigation_passed": true,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.00037458612667329305,
+    "closest_pair": {
+      "agents": [
+        1,
+        2
+      ],
+      "step": 1017,
+      "fraction": 1.0
+    },
+    "original_regions_passed": true,
+    "traffic_enabled": false,
+    "traffic_checks": 0,
+    "traffic_passed": true,
+    "returncode": 3,
+    "navigation": "succeeded",
+    "physics": "not_simulated",
+    "arrived": 8,
+    "steps": 1116,
+    "simulation_s": 18.600000970065594,
+    "build_ms": 40.922404,
+    "last_step_ms": 0.028013,
+    "failures": [],
+    "wall_seconds": 2.881926933999921,
+    "passed": true
+  },
+  {
+    "case": "8-slower-quarter-turn-shuffle-19",
+    "order": "shuffle-19",
+    "transform": "quarter-turn",
+    "title": "Trou \u00b7 8 participants \u00b7 r\u00e9gion finale \u00b7 rotation 90\u00b0, translation (48, \u221224)",
+    "agents": 8,
+    "scene_sha256": "91facea55da8bef93fe3df52e0e587b9c3bb6746ec957a348823723eebfc8261",
+    "navigation_passed": true,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.00037458612667329305,
+    "closest_pair": {
+      "agents": [
+        0,
+        6
+      ],
+      "step": 1017,
+      "fraction": 1.0
+    },
+    "original_regions_passed": true,
+    "traffic_enabled": false,
+    "traffic_checks": 0,
+    "traffic_passed": true,
+    "returncode": 3,
+    "navigation": "succeeded",
+    "physics": "not_simulated",
+    "arrived": 8,
+    "steps": 1116,
+    "simulation_s": 18.600000970065594,
+    "build_ms": 28.408528,
+    "last_step_ms": 0.030399,
+    "failures": [],
+    "wall_seconds": 1.7869086190000871,
+    "passed": true
+  },
+  {
+    "case": "8-faster-identity-forward",
+    "order": "forward",
+    "transform": "identity",
+    "title": "Trou \u00b7 8 participants \u00b7 r\u00e9gion finale",
+    "agents": 8,
+    "scene_sha256": "54222bd5cb0485382c825eb937a0717bc33ea9076070d581f4cbc4e954ff8660",
+    "navigation_passed": true,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 5.6284519559746116e-05,
+    "closest_pair": {
+      "agents": [
+        3,
+        5
+      ],
+      "step": 248,
+      "fraction": 1.0
+    },
+    "original_regions_passed": true,
+    "traffic_enabled": false,
+    "traffic_checks": 0,
+    "traffic_passed": true,
+    "returncode": 3,
+    "navigation": "succeeded",
+    "physics": "not_simulated",
+    "arrived": 8,
+    "steps": 774,
+    "simulation_s": 12.900000672787428,
+    "build_ms": 27.980747,
+    "last_step_ms": 0.073242,
+    "failures": [],
+    "wall_seconds": 0.9322341649999544,
+    "passed": true
+  },
+  {
+    "case": "8-faster-identity-reverse",
+    "order": "reverse",
+    "transform": "identity",
+    "title": "Trou \u00b7 8 participants \u00b7 r\u00e9gion finale",
+    "agents": 8,
+    "scene_sha256": "b8519c261252d7861b952a391eb30230c9f2606e34e5069b0e917009d2aac1b4",
+    "navigation_passed": true,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 5.6284519559746116e-05,
+    "closest_pair": {
+      "agents": [
+        2,
+        4
+      ],
+      "step": 248,
+      "fraction": 1.0
+    },
+    "original_regions_passed": true,
+    "traffic_enabled": false,
+    "traffic_checks": 0,
+    "traffic_passed": true,
+    "returncode": 3,
+    "navigation": "succeeded",
+    "physics": "not_simulated",
+    "arrived": 8,
+    "steps": 780,
+    "simulation_s": 13.000000678002834,
+    "build_ms": 29.556799,
+    "last_step_ms": 0.022389,
+    "failures": [],
+    "wall_seconds": 1.0884464499999922,
+    "passed": true
+  },
+  {
+    "case": "8-faster-identity-shuffle-19",
+    "order": "shuffle-19",
+    "transform": "identity",
+    "title": "Trou \u00b7 8 participants \u00b7 r\u00e9gion finale",
+    "agents": 8,
+    "scene_sha256": "a74a82c9892fe44ccab92017ef88107f44340ed7ba10847978736e97bfc49465",
+    "navigation_passed": true,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 5.6284519559746116e-05,
+    "closest_pair": {
+      "agents": [
+        0,
+        2
+      ],
+      "step": 248,
+      "fraction": 1.0
+    },
+    "original_regions_passed": true,
+    "traffic_enabled": false,
+    "traffic_checks": 0,
+    "traffic_passed": true,
+    "returncode": 3,
+    "navigation": "succeeded",
+    "physics": "not_simulated",
+    "arrived": 8,
+    "steps": 780,
+    "simulation_s": 13.000000678002834,
+    "build_ms": 26.794301,
+    "last_step_ms": 0.021184,
+    "failures": [],
+    "wall_seconds": 0.9846228840001459,
+    "passed": true
+  },
+  {
+    "case": "8-faster-quarter-turn-forward",
+    "order": "forward",
+    "transform": "quarter-turn",
+    "title": "Trou \u00b7 8 participants \u00b7 r\u00e9gion finale \u00b7 rotation 90\u00b0, translation (48, \u221224)",
+    "agents": 8,
+    "scene_sha256": "81d9f4215f41c6ed0ec401e549cd45066cb56a99fa86230242f22517463a246c",
+    "navigation_passed": true,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.0004112812857254289,
+    "closest_pair": {
+      "agents": [
+        6,
+        7
+      ],
+      "step": 481,
+      "fraction": 1.0
+    },
+    "original_regions_passed": true,
+    "traffic_enabled": false,
+    "traffic_checks": 0,
+    "traffic_passed": true,
+    "returncode": 3,
+    "navigation": "succeeded",
+    "physics": "not_simulated",
+    "arrived": 8,
+    "steps": 528,
+    "simulation_s": 8.800000458955765,
+    "build_ms": 29.208107,
+    "last_step_ms": 0.026439,
+    "failures": [],
+    "wall_seconds": 0.9323007789998883,
+    "passed": true
+  },
+  {
+    "case": "8-faster-quarter-turn-reverse",
+    "order": "reverse",
+    "transform": "quarter-turn",
+    "title": "Trou \u00b7 8 participants \u00b7 r\u00e9gion finale \u00b7 rotation 90\u00b0, translation (48, \u221224)",
+    "agents": 8,
+    "scene_sha256": "f5ef6b496b6ba75374029ec6f4a50d33c6e0a9479b432b0b1d6d35ff74478892",
+    "navigation_passed": true,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.0004112812857254289,
+    "closest_pair": {
+      "agents": [
+        0,
+        1
+      ],
+      "step": 481,
+      "fraction": 1.0
+    },
+    "original_regions_passed": true,
+    "traffic_enabled": false,
+    "traffic_checks": 0,
+    "traffic_passed": true,
+    "returncode": 3,
+    "navigation": "succeeded",
+    "physics": "not_simulated",
+    "arrived": 8,
+    "steps": 528,
+    "simulation_s": 8.800000458955765,
+    "build_ms": 24.283347,
+    "last_step_ms": 0.041021,
+    "failures": [],
+    "wall_seconds": 0.8859690490000958,
+    "passed": true
+  },
+  {
+    "case": "8-faster-quarter-turn-shuffle-19",
+    "order": "shuffle-19",
+    "transform": "quarter-turn",
+    "title": "Trou \u00b7 8 participants \u00b7 r\u00e9gion finale \u00b7 rotation 90\u00b0, translation (48, \u221224)",
+    "agents": 8,
+    "scene_sha256": "f9bc92092df2b2a80dca56406e977bce194bad04ecaf205eb23ff981729e9c15",
+    "navigation_passed": true,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.0004112812857254289,
+    "closest_pair": {
+      "agents": [
+        4,
+        6
+      ],
+      "step": 481,
+      "fraction": 1.0
+    },
+    "original_regions_passed": true,
+    "traffic_enabled": false,
+    "traffic_checks": 0,
+    "traffic_passed": true,
+    "returncode": 3,
+    "navigation": "succeeded",
+    "physics": "not_simulated",
+    "arrived": 8,
+    "steps": 528,
+    "simulation_s": 8.800000458955765,
+    "build_ms": 25.874384,
+    "last_step_ms": 0.0262,
+    "failures": [],
+    "wall_seconds": 0.8826423190000696,
+    "passed": true
+  },
+  {
+    "case": "16-original-identity-forward",
+    "order": "forward",
+    "transform": "identity",
+    "title": "Trou \u00b7 16 participants \u00b7 r\u00e9gion finale",
+    "agents": 16,
+    "scene_sha256": "73386e12d2533b3501c9688889e223e48e244048434f619d81939dbfe153f9aa",
+    "navigation_passed": false,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 4.839259948641317e-05,
+    "closest_pair": {
+      "agents": [
+        7,
+        9
+      ],
+      "step": 400,
+      "fraction": 1.0
+    },
+    "original_regions_passed": true,
+    "traffic_enabled": false,
+    "traffic_checks": 0,
+    "traffic_passed": true,
+    "returncode": 1,
+    "navigation": "failed",
+    "physics": "not_simulated",
+    "arrived": 0,
+    "steps": 408,
+    "simulation_s": 6.800000354647636,
+    "build_ms": 44.075771,
+    "last_step_ms": 4.472699,
+    "failures": [
+      {
+        "name": "Agent 14",
+        "failure": {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            -5.300507545471191,
+            2.941016912460327,
+            0.20000004768371582
+          ],
+          "seconds": 6.800000354647636,
+          "step": 408
+        }
+      }
+    ],
+    "wall_seconds": 1.5346997639999245,
+    "passed": false
+  },
+  {
+    "case": "16-original-identity-reverse",
+    "order": "reverse",
+    "transform": "identity",
+    "title": "Trou \u00b7 16 participants \u00b7 r\u00e9gion finale",
+    "agents": 16,
+    "scene_sha256": "5b7461a20fd982f4b969c2ef2ff9db8a65e21027b5bf9bf81c6d5dc208c7f2d5",
+    "navigation_passed": false,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 5.086928468056584e-05,
+    "closest_pair": {
+      "agents": [
+        10,
+        12
+      ],
+      "step": 397,
+      "fraction": 1.0
+    },
+    "original_regions_passed": true,
+    "traffic_enabled": false,
+    "traffic_checks": 0,
+    "traffic_passed": true,
+    "returncode": 1,
+    "navigation": "failed",
+    "physics": "not_simulated",
+    "arrived": 0,
+    "steps": 463,
+    "simulation_s": 7.716667069122195,
+    "build_ms": 40.523506,
+    "last_step_ms": 5.459762,
+    "failures": [
+      {
+        "name": "Agent 22",
+        "failure": {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            -4.700252532958984,
+            2.978200912475586,
+            0.20000004768371582
+          ],
+          "seconds": 7.716667069122195,
+          "step": 463
+        }
+      }
+    ],
+    "wall_seconds": 1.7207090229999267,
+    "passed": false
+  },
+  {
+    "case": "16-original-identity-shuffle-19",
+    "order": "shuffle-19",
+    "transform": "identity",
+    "title": "Trou \u00b7 16 participants \u00b7 r\u00e9gion finale",
+    "agents": 16,
+    "scene_sha256": "a4f913c23a4458bd9d90f33c01b3fe757812c05e8f4afcb35fa7f8f3867e937c",
+    "navigation_passed": false,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 5.086928468056584e-05,
+    "closest_pair": {
+      "agents": [
+        8,
+        10
+      ],
+      "step": 397,
+      "fraction": 1.0
+    },
+    "original_regions_passed": true,
+    "traffic_enabled": false,
+    "traffic_checks": 0,
+    "traffic_passed": true,
+    "returncode": 1,
+    "navigation": "failed",
+    "physics": "not_simulated",
+    "arrived": 0,
+    "steps": 463,
+    "simulation_s": 7.716667069122195,
+    "build_ms": 38.459962,
+    "last_step_ms": 5.081889,
+    "failures": [
+      {
+        "name": "Agent 22",
+        "failure": {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            -4.700252532958984,
+            2.978200912475586,
+            0.20000004768371582
+          ],
+          "seconds": 7.716667069122195,
+          "step": 463
+        }
+      }
+    ],
+    "wall_seconds": 1.8280717019999884,
+    "passed": false
+  },
+  {
+    "case": "16-original-quarter-turn-forward",
+    "order": "forward",
+    "transform": "quarter-turn",
+    "title": "Trou \u00b7 16 participants \u00b7 r\u00e9gion finale \u00b7 rotation 90\u00b0, translation (48, \u221224)",
+    "agents": 16,
+    "scene_sha256": "0b32e416b69b89e22310ec9ecfcd8d9ec81c02747a37ad06273477d38889a70d",
+    "navigation_passed": true,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.00037649860494781695,
+    "closest_pair": {
+      "agents": [
+        11,
+        14
+      ],
+      "step": 708,
+      "fraction": 1.0
+    },
+    "original_regions_passed": true,
+    "traffic_enabled": false,
+    "traffic_checks": 0,
+    "traffic_passed": true,
+    "returncode": 3,
+    "navigation": "succeeded",
+    "physics": "not_simulated",
+    "arrived": 16,
+    "steps": 817,
+    "simulation_s": 13.616667376831174,
+    "build_ms": 40.600394,
+    "last_step_ms": 0.057715,
+    "failures": [],
+    "wall_seconds": 2.61249935800015,
+    "passed": true
+  },
+  {
+    "case": "16-original-quarter-turn-reverse",
+    "order": "reverse",
+    "transform": "quarter-turn",
+    "title": "Trou \u00b7 16 participants \u00b7 r\u00e9gion finale \u00b7 rotation 90\u00b0, translation (48, \u221224)",
+    "agents": 16,
+    "scene_sha256": "e6120b10dc61dba45f3f36a3e08d4812552e5277c891816342e7d06c728c2b8e",
+    "navigation_passed": false,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.00037649860494781695,
+    "closest_pair": {
+      "agents": [
+        1,
+        4
+      ],
+      "step": 708,
+      "fraction": 1.0
+    },
+    "original_regions_passed": true,
+    "traffic_enabled": false,
+    "traffic_checks": 0,
+    "traffic_passed": true,
+    "returncode": 1,
+    "navigation": "failed",
+    "physics": "not_simulated",
+    "arrived": 15,
+    "steps": 821,
+    "simulation_s": 13.683334046974778,
+    "build_ms": 37.180502,
+    "last_step_ms": 0.349164,
+    "failures": [
+      {
+        "name": "Agent 5",
+        "failure": {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            49.43428421020508,
+            -12.100960731506348,
+            0.20000004768371582
+          ],
+          "seconds": 13.683334046974778,
+          "step": 821
+        }
+      }
+    ],
+    "wall_seconds": 2.674785117000056,
+    "passed": false
+  },
+  {
+    "case": "16-original-quarter-turn-shuffle-19",
+    "order": "shuffle-19",
+    "transform": "quarter-turn",
+    "title": "Trou \u00b7 16 participants \u00b7 r\u00e9gion finale \u00b7 rotation 90\u00b0, translation (48, \u221224)",
+    "agents": 16,
+    "scene_sha256": "bc29940600767d5d77ae49e948444afa11ad0f4e7937ece8d3c5eb09defa2954",
+    "navigation_passed": true,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.00037649860494781695,
+    "closest_pair": {
+      "agents": [
+        1,
+        5
+      ],
+      "step": 708,
+      "fraction": 1.0
+    },
+    "original_regions_passed": true,
+    "traffic_enabled": false,
+    "traffic_checks": 0,
+    "traffic_passed": true,
+    "returncode": 3,
+    "navigation": "succeeded",
+    "physics": "not_simulated",
+    "arrived": 16,
+    "steps": 817,
+    "simulation_s": 13.616667376831174,
+    "build_ms": 48.697531,
+    "last_step_ms": 0.093626,
+    "failures": [],
+    "wall_seconds": 2.8481213469999602,
+    "passed": true
+  },
+  {
+    "case": "16-slower-identity-forward",
+    "order": "forward",
+    "transform": "identity",
+    "title": "Trou \u00b7 16 participants \u00b7 r\u00e9gion finale",
+    "agents": 16,
+    "scene_sha256": "9ef2471e2b928a86ae236ade3cc978c28a559e070eb1b13d10d5691c2265a388",
+    "navigation_passed": false,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 5.482744620555202e-05,
+    "closest_pair": {
+      "agents": [
+        9,
+        11
+      ],
+      "step": 470,
+      "fraction": 1.0
+    },
+    "original_regions_passed": true,
+    "traffic_enabled": false,
+    "traffic_checks": 0,
+    "traffic_passed": true,
+    "returncode": 1,
+    "navigation": "failed",
+    "physics": "not_simulated",
+    "arrived": 0,
+    "steps": 583,
+    "simulation_s": 9.716667173430324,
+    "build_ms": 43.35449,
+    "last_step_ms": 3.627665,
+    "failures": [
+      {
+        "name": "Agent 22",
+        "failure": {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            -4.700033664703369,
+            3.0360124111175537,
+            0.20000004768371582
+          ],
+          "seconds": 9.716667173430324,
+          "step": 583
+        }
+      }
+    ],
+    "wall_seconds": 2.217373827000074,
+    "passed": false
+  },
+  {
+    "case": "16-slower-identity-reverse",
+    "order": "reverse",
+    "transform": "identity",
+    "title": "Trou \u00b7 16 participants \u00b7 r\u00e9gion finale",
+    "agents": 16,
+    "scene_sha256": "5c60dcf6f53e2b9418653415b883e715bcd04aa166798da95cb376f86c8957b3",
+    "navigation_passed": false,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 5.482744620555202e-05,
+    "closest_pair": {
+      "agents": [
+        4,
+        6
+      ],
+      "step": 470,
+      "fraction": 1.0
+    },
+    "original_regions_passed": true,
+    "traffic_enabled": false,
+    "traffic_checks": 0,
+    "traffic_passed": true,
+    "returncode": 1,
+    "navigation": "failed",
+    "physics": "not_simulated",
+    "arrived": 0,
+    "steps": 583,
+    "simulation_s": 9.716667173430324,
+    "build_ms": 44.861214,
+    "last_step_ms": 3.537047,
+    "failures": [
+      {
+        "name": "Agent 22",
+        "failure": {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            -4.700033664703369,
+            3.0360124111175537,
+            0.20000004768371582
+          ],
+          "seconds": 9.716667173430324,
+          "step": 583
+        }
+      }
+    ],
+    "wall_seconds": 2.1680265709999276,
+    "passed": false
+  },
+  {
+    "case": "16-slower-identity-shuffle-19",
+    "order": "shuffle-19",
+    "transform": "identity",
+    "title": "Trou \u00b7 16 participants \u00b7 r\u00e9gion finale",
+    "agents": 16,
+    "scene_sha256": "42ec11feeabd1ef1cc8c4170c6bfe9b15b8db66c122fd87e246470f8ccb31947",
+    "navigation_passed": false,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 5.482744620555202e-05,
+    "closest_pair": {
+      "agents": [
+        1,
+        4
+      ],
+      "step": 470,
+      "fraction": 1.0
+    },
+    "original_regions_passed": true,
+    "traffic_enabled": false,
+    "traffic_checks": 0,
+    "traffic_passed": true,
+    "returncode": 1,
+    "navigation": "failed",
+    "physics": "not_simulated",
+    "arrived": 0,
+    "steps": 583,
+    "simulation_s": 9.716667173430324,
+    "build_ms": 51.012548,
+    "last_step_ms": 2.890363,
+    "failures": [
+      {
+        "name": "Agent 22",
+        "failure": {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            -4.700033664703369,
+            3.0360124111175537,
+            0.20000004768371582
+          ],
+          "seconds": 9.716667173430324,
+          "step": 583
+        }
+      }
+    ],
+    "wall_seconds": 2.169833335000021,
+    "passed": false
+  },
+  {
+    "case": "16-slower-quarter-turn-forward",
+    "order": "forward",
+    "transform": "quarter-turn",
+    "title": "Trou \u00b7 16 participants \u00b7 r\u00e9gion finale \u00b7 rotation 90\u00b0, translation (48, \u221224)",
+    "agents": 16,
+    "scene_sha256": "dff0f5c9bf6e35b1739adaae5ba1dab76b4b323d45b431783e7252bffae8fc6c",
+    "navigation_passed": true,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.00038465579591984156,
+    "closest_pair": {
+      "agents": [
+        4,
+        6
+      ],
+      "step": 1050,
+      "fraction": 1.0
+    },
+    "original_regions_passed": true,
+    "traffic_enabled": false,
+    "traffic_checks": 0,
+    "traffic_passed": true,
+    "returncode": 3,
+    "navigation": "succeeded",
+    "physics": "not_simulated",
+    "arrived": 16,
+    "steps": 1170,
+    "simulation_s": 19.50000101700425,
+    "build_ms": 39.887832,
+    "last_step_ms": 0.063917,
+    "failures": [],
+    "wall_seconds": 3.81064518900007,
+    "passed": true
+  },
+  {
+    "case": "16-slower-quarter-turn-reverse",
+    "order": "reverse",
+    "transform": "quarter-turn",
+    "title": "Trou \u00b7 16 participants \u00b7 r\u00e9gion finale \u00b7 rotation 90\u00b0, translation (48, \u221224)",
+    "agents": 16,
+    "scene_sha256": "4b8fc794c83e6880ce35cedb9eadddd75f2338d1555be2111e8314536a8f7209",
+    "navigation_passed": true,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.0003828289709749688,
+    "closest_pair": {
+      "agents": [
+        9,
+        11
+      ],
+      "step": 1052,
+      "fraction": 1.0
+    },
+    "original_regions_passed": true,
+    "traffic_enabled": false,
+    "traffic_checks": 0,
+    "traffic_passed": true,
+    "returncode": 3,
+    "navigation": "succeeded",
+    "physics": "not_simulated",
+    "arrived": 16,
+    "steps": 1170,
+    "simulation_s": 19.50000101700425,
+    "build_ms": 34.934731,
+    "last_step_ms": 0.069771,
+    "failures": [],
+    "wall_seconds": 3.8871629149998626,
+    "passed": true
+  },
+  {
+    "case": "16-slower-quarter-turn-shuffle-19",
+    "order": "shuffle-19",
+    "transform": "quarter-turn",
+    "title": "Trou \u00b7 16 participants \u00b7 r\u00e9gion finale \u00b7 rotation 90\u00b0, translation (48, \u221224)",
+    "agents": 16,
+    "scene_sha256": "21cfc8940a38bb886b86ef0741ebfa965aca8779c19fd78c9643dabcff7140d4",
+    "navigation_passed": true,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.00038465579591984156,
+    "closest_pair": {
+      "agents": [
+        7,
+        9
+      ],
+      "step": 1050,
+      "fraction": 1.0
+    },
+    "original_regions_passed": true,
+    "traffic_enabled": false,
+    "traffic_checks": 0,
+    "traffic_passed": true,
+    "returncode": 3,
+    "navigation": "succeeded",
+    "physics": "not_simulated",
+    "arrived": 16,
+    "steps": 1170,
+    "simulation_s": 19.50000101700425,
+    "build_ms": 43.137421,
+    "last_step_ms": 0.062498,
+    "failures": [],
+    "wall_seconds": 4.115117248999923,
+    "passed": true
+  },
+  {
+    "case": "16-faster-identity-forward",
+    "order": "forward",
+    "transform": "identity",
+    "title": "Trou \u00b7 16 participants \u00b7 r\u00e9gion finale",
+    "agents": 16,
+    "scene_sha256": "ab02557d002a4022f496eb24498700d2461a3d743e9ab2de02a8fbc0eeb52486",
+    "navigation_passed": true,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 5.143921503192317e-05,
+    "closest_pair": {
+      "agents": [
+        10,
+        12
+      ],
+      "step": 166,
+      "fraction": 0.44952141787836203
+    },
+    "original_regions_passed": true,
+    "traffic_enabled": false,
+    "traffic_checks": 0,
+    "traffic_passed": true,
+    "returncode": 3,
+    "navigation": "succeeded",
+    "physics": "not_simulated",
+    "arrived": 16,
+    "steps": 956,
+    "simulation_s": 15.933334164321423,
+    "build_ms": 40.879707,
+    "last_step_ms": 0.060317,
+    "failures": [],
+    "wall_seconds": 2.754727910999918,
+    "passed": true
+  },
+  {
+    "case": "16-faster-identity-reverse",
+    "order": "reverse",
+    "transform": "identity",
+    "title": "Trou \u00b7 16 participants \u00b7 r\u00e9gion finale",
+    "agents": 16,
+    "scene_sha256": "e6f53f2e7c8863bb668cc7f10eadd9dd9c9674e5e8f5a39e1efd8e2ceee6ce0e",
+    "navigation_passed": true,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 5.143921503192317e-05,
+    "closest_pair": {
+      "agents": [
+        3,
+        5
+      ],
+      "step": 166,
+      "fraction": 0.44952141787836203
+    },
+    "original_regions_passed": true,
+    "traffic_enabled": false,
+    "traffic_checks": 0,
+    "traffic_passed": true,
+    "returncode": 3,
+    "navigation": "succeeded",
+    "physics": "not_simulated",
+    "arrived": 16,
+    "steps": 956,
+    "simulation_s": 15.933334164321423,
+    "build_ms": 45.656257,
+    "last_step_ms": 0.058535,
+    "failures": [],
+    "wall_seconds": 2.7187021129998357,
+    "passed": true
+  },
+  {
+    "case": "16-faster-identity-shuffle-19",
+    "order": "shuffle-19",
+    "transform": "identity",
+    "title": "Trou \u00b7 16 participants \u00b7 r\u00e9gion finale",
+    "agents": 16,
+    "scene_sha256": "c8bdc38e575ace8b3b760b2bfdf8114fea3bc0114dfe3c046083a574c1ee4018",
+    "navigation_passed": true,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 5.143921503192317e-05,
+    "closest_pair": {
+      "agents": [
+        0,
+        14
+      ],
+      "step": 166,
+      "fraction": 0.44952141787836203
+    },
+    "original_regions_passed": true,
+    "traffic_enabled": false,
+    "traffic_checks": 0,
+    "traffic_passed": true,
+    "returncode": 3,
+    "navigation": "succeeded",
+    "physics": "not_simulated",
+    "arrived": 16,
+    "steps": 956,
+    "simulation_s": 15.933334164321423,
+    "build_ms": 37.525823,
+    "last_step_ms": 0.113815,
+    "failures": [],
+    "wall_seconds": 2.5638165670000035,
+    "passed": true
+  },
+  {
+    "case": "16-faster-quarter-turn-forward",
+    "order": "forward",
+    "transform": "quarter-turn",
+    "title": "Trou \u00b7 16 participants \u00b7 r\u00e9gion finale \u00b7 rotation 90\u00b0, translation (48, \u221224)",
+    "agents": 16,
+    "scene_sha256": "16596cedce7bac025de04ca0d816d2bd7cffb2da4ab8854c0c638835936ac1f8",
+    "navigation_passed": true,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.0003953382424716212,
+    "closest_pair": {
+      "agents": [
+        6,
+        8
+      ],
+      "step": 513,
+      "fraction": 1.0
+    },
+    "original_regions_passed": true,
+    "traffic_enabled": false,
+    "traffic_checks": 0,
+    "traffic_passed": true,
+    "returncode": 3,
+    "navigation": "succeeded",
+    "physics": "not_simulated",
+    "arrived": 16,
+    "steps": 556,
+    "simulation_s": 9.266667149960995,
+    "build_ms": 35.618406,
+    "last_step_ms": 0.057562,
+    "failures": [],
+    "wall_seconds": 2.1349034330000904,
+    "passed": true
+  },
+  {
+    "case": "16-faster-quarter-turn-reverse",
+    "order": "reverse",
+    "transform": "quarter-turn",
+    "title": "Trou \u00b7 16 participants \u00b7 r\u00e9gion finale \u00b7 rotation 90\u00b0, translation (48, \u221224)",
+    "agents": 16,
+    "scene_sha256": "086dadc4a4bfe9e06d1905070b9185bfa3c138bc38c9c70937b858576361709c",
+    "navigation_passed": true,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.0003953382424716212,
+    "closest_pair": {
+      "agents": [
+        7,
+        9
+      ],
+      "step": 513,
+      "fraction": 1.0
+    },
+    "original_regions_passed": true,
+    "traffic_enabled": false,
+    "traffic_checks": 0,
+    "traffic_passed": true,
+    "returncode": 3,
+    "navigation": "succeeded",
+    "physics": "not_simulated",
+    "arrived": 16,
+    "steps": 556,
+    "simulation_s": 9.266667149960995,
+    "build_ms": 36.416169,
+    "last_step_ms": 0.065266,
+    "failures": [],
+    "wall_seconds": 2.122612379999964,
+    "passed": true
+  },
+  {
+    "case": "16-faster-quarter-turn-shuffle-19",
+    "order": "shuffle-19",
+    "transform": "quarter-turn",
+    "title": "Trou \u00b7 16 participants \u00b7 r\u00e9gion finale \u00b7 rotation 90\u00b0, translation (48, \u221224)",
+    "agents": 16,
+    "scene_sha256": "8d69390d0b7813908457191ea9725457b6ee281e81cdf0a06d988fbadd922644",
+    "navigation_passed": true,
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.0003953382424716212,
+    "closest_pair": {
+      "agents": [
+        9,
+        13
+      ],
+      "step": 513,
+      "fraction": 1.0
+    },
+    "original_regions_passed": true,
+    "traffic_enabled": false,
+    "traffic_checks": 0,
+    "traffic_passed": true,
+    "returncode": 3,
+    "navigation": "succeeded",
+    "physics": "not_simulated",
+    "arrived": 16,
+    "steps": 556,
+    "simulation_s": 9.266667149960995,
+    "build_ms": 43.245228,
+    "last_step_ms": 0.060493,
+    "failures": [],
+    "wall_seconds": 2.113566353000124,
+    "passed": true
+  }
+]

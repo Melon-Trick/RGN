@@ -2,14 +2,41 @@
 import copy
 import hashlib
 import json
+import math
 import unittest
 
 from crowd_audit import audit, swept_clearance
-from crowd_scenarios import SCENARIOS, configure, generate
+from crowd_scenarios import SCENARIOS, configure, generate, separate_targets
 from crowd_transform import quarter_turn
 
 
 class CrowdMatrixContracts(unittest.TestCase):
+    def test_explicit_targets_preserve_regions_and_authored_consumers(self):
+        for name in ("doorway64", "island64", "counterflow64"):
+            original = configure(generate(name), 4)
+            snapshot = copy.deepcopy(original)
+            targets = separate_targets(original)
+            reversed_scene = copy.deepcopy(original)
+            reversed_scene["actors"].reverse()
+            reversed_targets = separate_targets(reversed_scene)
+            self.assertEqual({a["name"]: a["goal"] for a in targets["actors"]},
+                             {a["name"]: a["goal"] for a in reversed_targets["actors"]})
+            for transform in (lambda value: value, quarter_turn):
+                for actual, source in zip(transform(targets)["actors"], transform(original)["actors"]):
+                    self.assertLessEqual(math.dist(actual["goal"], source["goal"])
+                                         + actual["controller"]["arrivalTolerance"],
+                                         source["controller"]["arrivalTolerance"])
+                    self.assertEqual(actual["controller"]["arrivalTolerance"],
+                                     source["controller"]["waypointTolerance"])
+                    self.assertEqual(actual["profile"], source["profile"])
+                    self.assertEqual(actual["start"], source["start"])
+            self.assertEqual(original, snapshot)
+            invalid = copy.deepcopy(original)
+            for actor in invalid["actors"]:
+                actor["controller"]["arrivalTolerance"] = 0
+            with self.assertRaises(ValueError):
+                separate_targets(invalid)
+
     def test_population_and_traffic_preserve_authored_contracts(self):
         for name in ("doorway64", "island64", "counterflow64"):
             original = generate(name)

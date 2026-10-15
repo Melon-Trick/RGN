@@ -17,12 +17,14 @@
 
 #include <array>
 #include <atomic>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <exception>
 #include <iostream>
 #include <memory>
 #include <new>
+#include <optional>
 #include <span>
 #include <stdexcept>
 #include <utility>
@@ -39,11 +41,14 @@ class Support final : public TrajectoryConstraint {
 public:
     std::uint64_t revision{};
     bool allowed{true};
+    std::optional<Vec3> slabNormal;
+    float slabHalfWidth{};
     TrajectoryConstraintStamp stamp() const override {
         return {navigation_domains::volume, 67, revision};
     }
     bool contains(Vec3 p) const override {
-        return p.finite() && allowed;
+        return p.finite() && allowed
+               && (!slabNormal || std::abs(dot(p, *slabNormal)) <= slabHalfWidth);
     }
     bool permitsSegment(Vec3 a, Vec3 b, float radius) const override {
         return contains(a) && contains(b) && radius >= 0;
@@ -61,6 +66,7 @@ public:
     bool reactiveAccepted{true};
     bool forecastPrepared{};
     std::array<Vec3, 2> prepared{};
+    std::optional<std::array<Vec3, 2>> reactiveCommands;
     std::shared_ptr<std::atomic_bool> cancelDuringCertificate;
     std::size_t size() const noexcept override {
         return count;
@@ -82,16 +88,19 @@ public:
                                  : AvoidanceStepStatus::collisionRejected};
     }
     Vec3 proposed(std::size_t index) const override {
+        if (reactiveCommands)
+            return (*reactiveCommands)[index];
         for (std::size_t i = 0; i < count; ++i)
             if (agents[i].index == index)
                 return agents[i].state.velocity;
         return {};
     }
     void commitReactive() noexcept override {
-        if (forecastPrepared)
+        if (forecastPrepared || reactiveCommands)
             for (std::size_t i = 0; i < count; ++i) {
                 auto& state = agents[i].state;
-                const auto velocity = prepared[agents[i].index];
+                const auto velocity = forecastPrepared ? prepared[agents[i].index]
+                                                       : (*reactiveCommands)[agents[i].index];
                 state.position = integrateKinematicPosition(state.position, velocity, timeStep());
                 state.acceleration = (velocity - state.velocity) / timeStep();
                 state.velocity = velocity;
