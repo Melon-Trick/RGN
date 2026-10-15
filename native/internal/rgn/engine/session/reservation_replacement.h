@@ -15,5 +15,6 @@ struct ServicePlanning::ReservationReplacement {
     std::optional<MovementController> controller;
     std::unique_ptr<NavigationService> playback, currentPlayback;
     bool newRequest{};
+    std::optional<Vec3> requestedDestination;
 };
 } // namespace rgn::engine_detail

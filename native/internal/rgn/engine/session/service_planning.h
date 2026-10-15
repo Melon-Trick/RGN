@@ -45,6 +45,8 @@ struct ServicePlanning {
         NavigationServiceRequestSettings settings;
         bool newRequest{};
         std::uint64_t previousSlot{};
+        /// Optional execution subset; destination remains the caller's requested region center.
+        std::optional<NavigationReservationDestination> arrival = std::nullopt;
     };
     struct ReservationAdmission {
         NavigationReservationRecovery recovery;

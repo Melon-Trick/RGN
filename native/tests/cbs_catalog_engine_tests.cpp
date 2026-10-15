@@ -180,6 +180,16 @@ void execute(bool reverse) {
                     && engine.status(handles[1]).request == 0,
                 "CBS group control refuses preparation before queries or publication");
     }
+    const auto unsupported = engine.navigateReservationCatalog(
+        *table,
+        observations,
+        goals,
+        NavigationReservationRouteCatalogSettings{}.strategy(
+            NavigationReservationRouteAlgorithm::arrivalSubregions),
+        recovery);
+    require(unsupported.catalog.recovery.status == PathStatus::invalidRequest
+                && table->info().agents == 0 && engine.status(handles[0]).request == 0,
+            "Ground subset capability refuses Volume before publication");
     const auto accepted = engine.navigateReservationCatalog(
         *table,
         observations,

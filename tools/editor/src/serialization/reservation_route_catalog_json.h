@@ -2,20 +2,35 @@
 
 #include <rgn/engine/routing/navigation_reservation_route_catalog.h>
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <limits>
 #include <stdexcept>
 #include <string>
+#include <string_view>
+#include <utility>
 
 #include <nlohmann/json.hpp>
 
 namespace rgn_editor {
+inline constexpr std::array reservationRouteNames{
+    std::pair{rgn::NavigationReservationRouteAlgorithm::spatialExclusion,
+              std::string_view{"spatial_exclusion"}},
+    std::pair{rgn::NavigationReservationRouteAlgorithm::arrivalSubregions,
+              std::string_view{"arrival_subregions"}}};
+
 inline nlohmann::json
 reservationRouteCatalogJson(bool enabled,
                             const rgn::NavigationReservationRouteCatalogSettings& settings) {
+    std::string_view algorithm;
+    for (const auto& [value, name] : reservationRouteNames)
+        if (value == settings.algorithm)
+            algorithm = name;
+    if (algorithm.empty())
+        throw std::runtime_error("Algorithme de catalogue inconnu");
     return {{"enabled", enabled},
-            {"algorithm", "spatial_exclusion"},
+            {"algorithm", algorithm},
             {"maximum_routes", settings.maximumRoutes},
             {"exclusion_radius", settings.exclusionRadius},
             {"maximum_bytes", settings.maximumBytes}};
@@ -25,7 +40,14 @@ readReservationRouteCatalogJson(const nlohmann::json& source,
                                 bool& enabled,
                                 rgn::NavigationReservationRouteCatalogSettings& settings) {
     enabled = source.value("enabled", false);
-    if (source.value("algorithm", std::string("spatial_exclusion")) != "spatial_exclusion")
+    const auto algorithm = source.value("algorithm", std::string("spatial_exclusion"));
+    bool found{};
+    for (const auto& [value, name] : reservationRouteNames)
+        if (algorithm == name) {
+            settings.strategy(value);
+            found = true;
+        }
+    if (!found)
         throw std::runtime_error("Algorithme de catalogue inconnu");
     const auto size = [&](const char* key, std::size_t fallback) {
         const auto value = source.value(key, nlohmann::json(fallback));

@@ -15,8 +15,11 @@ public record ReservationRouteCatalogConfig(
     /** Validates native limits. */
     public ReservationRouteCatalogConfig {
         Objects.requireNonNull(algorithm);
-        if (maximumRoutes <= 0 || maximumBytes <= 0 || !Float.isFinite(exclusionRadius) || exclusionRadius <= 0)
-            throw new IllegalArgumentException("invalid route catalog limits");
+        if (maximumRoutes <= 0
+                || (algorithm == ReservationRouteAlgorithm.ARRIVAL_SUBREGIONS && maximumRoutes < 2)
+                || maximumBytes <= 0
+                || !Float.isFinite(exclusionRadius)
+                || exclusionRadius <= 0) throw new IllegalArgumentException("invalid route catalog limits");
     }
     /** Returns native defaults.
      * @return immutable defaults */

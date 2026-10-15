@@ -11,7 +11,7 @@ This file is generated from `config/navigation.schema.json`. Defaults are materi
 | `avoidance.intent.maximumBytes` | uint64 | `2097152` | 1 .. - | bytes | setting | Maximum retained payload bytes for physical intention forecasts. |
 | `avoidance.motion.algorithm` | int32 | `0` | 0 .. 1 | enum | setting | Physical avoidance strategy: ORCA or reciprocal braking. |
 | `avoidance.motion.maximumIterations` | uint64 | `512` | 1 .. 1000000 | count | setting | Maximum admitted physical avoidance projection sweeps. |
-| `runtime.reservationRouteCatalog.algorithm` | int32 | `0` | 0 .. 0 | enum | setting | Physical route alternative generator: spatial exclusions (0). |
+| `runtime.reservationRouteCatalog.algorithm` | int32 | `0` | 0 .. 1 | enum | setting | Physical route alternative generator: spatial exclusions (0), fixed-world Ground arrival subregions (1). |
 | `runtime.reservationRouteCatalog.maximumRoutes` | uint64 | `4` | 1 .. - | count | setting | Maximum retained route candidates per agent. |
 | `runtime.reservationRouteCatalog.exclusionRadius` | float | `1.0` | 0.0 .. - | world_unit | setting | Positive radius of a spatial exclusion while generating alternatives. |
 | `runtime.reservationRouteCatalog.maximumBytes` | uint64 | `67108864` | 1 .. - | bytes | setting | Maximum retained bytes admitted by route alternative generation. |

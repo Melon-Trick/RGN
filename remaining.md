@@ -281,19 +281,23 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
   18 variantes natives rouge/vert ; 155 contrats dont 107 Studio, C/Java et 24 scènes.
   Requêtes de test à buts distincts 33/54→48/54 sans perte ; garde de 18 variantes.
   [Contrat et limites](test/benchmarks/reports/ground-intent-continuation-20261015/README.md).
-- [ ] Résoudre les neuf blocages locaux Ground et les dépendances terminales :
-  matrices originale/transformée 18/27 chacune, 54 audits sûrs ; anciens lots
-  sphériques 29/36 et capsules verticales 9/18 conservés. Six flux lents à quatre,
-  sept populations à buts distincts, sept variantes sphériques à seize et neuf
-  capsules restent négatifs. Construire places finales et approches sous contrat
-  natif Engine/C/Java/Studio, puis ordre d’accès ; la fabrique de fixtures ne
-  remplace pas ce service. 984 prévisions sans refus de budget dans un flux lent
-  restant : augmenter le quota ne traite pas cette dépendance. Boîtes/corps
-  inclinés/mixtes non qualifiés. 21 contrats historiques de benchmark passent ;
-  20 chronos passent et snapshot-cow reste inconclusif sur binaires identiques.
-  Scénario réel contrôlé passant et deux profils résolus ; aucun pass temporel global.
-  [Preuves actuelles](test/benchmarks/reports/ground-intent-continuation-20261015/README.md), [catalogues terminaux](test/benchmarks/reports/ground-routing-policies-20261015/README.md),
-  [rejeu](tools/editor/tests/CROWD_MATRIX.md).
+- [x] Livrer le placement terminal natif partagé, sans réécriture des buts dans les
+  tests : mode `arrivalSubregions`, contrôle physique commun, ABI1.126 et parité
+  Engine/C/Java/Studio. 1656 propositions géométriques,83 contrats dont18 Studio,
+  19 simulations nouvelles,24 scènes,Recast/Java et192 arrivées CBS bornées.
+  21 contrats et21 chronos contrôlés passent ; sept unités strictes,deux profils.
+  [Cinq catégories et limites](test/benchmarks/reports/ground-arrival-subregions-20261015/README.md).
+- [ ] Résoudre les blocages Ground restants en enrichissant les approches natives
+  puis l'ordre d'accès : nouveau catalogue40/54 (18/18 à quatre,15/18 à huit,
+  7/18 à seize),11 refus `noPath` et3 au délai,72 audits sûrs. Les trois canoniques
+  négatifs possèdent30–64 trajets et moins de10Mio de recherche ; ils ne signalent
+  pas un plafond mémoire. Préserver les budgets et le catalogue historique.
+  Les neuf blocages locaux des matrices18/27, six flux réactifs lents à quatre,
+  variantes sphériques29/36 et capsules9/18 restent ouverts ; cette campagne
+  n'en constitue pas un nouveau rejeu complet. Boîtes/corps inclinés/mixtes et
+  physique hôte non qualifiés. Les chronos21/21 concernent le lot actuel, sans
+  réécrire l'ancien verdict inconclusif de snapshot-cow.
+  [Preuves actuelles](test/benchmarks/reports/ground-arrival-subregions-20261015/README.md), [limites antérieures](test/benchmarks/reports/ground-intent-continuation-20261015/README.md).
 - [ ] Réduire les arrêts de réorganisation, notamment le retour Volume à
   28 agents (104,65 s simulées). Les huit variantes 20/28 arrivent mais ne
   prouvent pas une navigation fluide. Conserver les capacités et quotas.

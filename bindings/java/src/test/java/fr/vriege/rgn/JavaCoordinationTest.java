@@ -13,6 +13,7 @@ import fr.vriege.rgn.navigation.coordination.FormationSlot;
 import fr.vriege.rgn.navigation.coordination.ReservationExecution;
 import fr.vriege.rgn.navigation.coordination.ReservationRecoveryConfig;
 import fr.vriege.rgn.navigation.coordination.ReservationRequest;
+import fr.vriege.rgn.navigation.coordination.ReservationRouteAlgorithm;
 import fr.vriege.rgn.navigation.coordination.ReservationRouteCatalogConfig;
 import fr.vriege.rgn.navigation.coordination.ReservationStatus;
 import fr.vriege.rgn.navigation.coordination.TimedPoint;
@@ -596,6 +597,16 @@ final class JavaCoordinationTest {
             } catch (IllegalArgumentException expected) {
                 check(first.status().state() == NavigationEngineAgentState.IDLE, "invalid input did not publish");
             }
+            var unsupported = engine.navigateReservationCatalog(
+                    table,
+                    observations,
+                    goals,
+                    s -> s.strategy(ReservationRouteAlgorithm.ARRIVAL_SUBREGIONS),
+                    s -> s.step(dt).steps(2048).points(8192));
+            check(
+                    unsupported.recovery().status() == PathResultStatus.INVALID_REQUEST
+                            && first.status().state() == NavigationEngineAgentState.IDLE,
+                    "FFM Ground subset mode explicitly refuses Volume before publication");
             var routes = ReservationRouteCatalogConfig.configure(s -> s.routes(2));
             if (catalog) {
                 var refused = engine.navigateReservationCatalog(

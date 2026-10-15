@@ -1,4 +1,5 @@
 #include <rgn/engine/routing/navigation_reservation_route_catalog.h>
+#include <rgn/engine/session/reservation_route_candidates.h>
 #include <rgn/engine/session/reservation_route_occupancy.h>
 #include <rgn/motion/control/navigation_reservation_catalog.h>
 #include <rgn/planning/core/navigation_path.h>
@@ -89,7 +90,10 @@ bool Runner::prepareReservationCatalog(const Document& document) {
             {actor.position,
              actor.targets.empty() ? actor.position : actor.targets[actor.targetIndex],
              actor.reservation->centerOffset,
-             actor.reservation->radius});
+             actor.reservation->radius,
+             actor.observedMovement().up,
+             document.actors[index].controller.effectiveArrivalTolerance(),
+             document.actors[index].controller.waypointTolerance});
     }
     candidates.reserve(capacity);
     prepared.reserve(capacity);
@@ -116,35 +120,35 @@ bool Runner::prepareReservationCatalog(const Document& document) {
             if (traffic_ && !traffic_->empty())
                 queryDefinition.query.policies.generic =
                     traffic_->capture(queryDefinition.query.policies.generic);
+            std::optional<NavigationReservationDestination> arrival;
             if (route) {
                 const auto& base = candidates[begin];
                 const auto* plan =
                     base.actions ? base.actions->motionPlan() : base.controller.motionPlan();
                 if (!plan)
                     break;
-                if (!occupancy) {
-                    try {
-                        occupancy = engine_detail::reservationOccupancyQuery(
-                            *plan,
-                            queryDefinition.query,
-                            occupants,
-                            catalogs.size(),
-                            settings.trackingMargin,
-                            budget,
-                            settings.cbsSettings.sharedMemory().get());
-                    } catch (const std::bad_alloc&) {
-                        return reject(
-                            index, PathStatus::budgetExceeded, "Catalogue : plafond de corps");
-                    }
-                    if (!occupancy)
-                        return reject(
-                            index, PathStatus::invalidRequest, "Catalogue : corps invalide");
+                try {
+                    const auto alternative = engine_detail::prepareReservationRouteCandidate(
+                        {*plan,
+                         queryDefinition.query,
+                         occupants,
+                         catalogs.size(),
+                         route,
+                         limits,
+                         settings.trackingMargin,
+                         budget,
+                         settings.cbsSettings.sharedMemory().get(),
+                         occupancy});
+                    if (alternative.status == PathStatus::noPath)
+                        continue;
+                    if (alternative.status != PathStatus::success || !alternative.query)
+                        return reject(index, alternative.status, "Catalogue : capacite refusee");
+                    queryDefinition.query = *alternative.query;
+                    arrival = alternative.arrival;
+                } catch (const std::bad_alloc&) {
+                    return reject(
+                        index, PathStatus::budgetExceeded, "Catalogue : plafond de corps");
                 }
-                const auto options =
-                    makeReservationRouteCandidateQuery(*plan, *occupancy, route, limits);
-                if (!options)
-                    continue;
-                queryDefinition.query = *options;
             }
             ActorState candidate;
             candidate.position = live.position;
@@ -156,6 +160,8 @@ bool Runner::prepareReservationCatalog(const Document& document) {
             candidate.groundProvider = live.groundProvider;
             candidate.targets = live.targets;
             candidate.targetIndex = live.targetIndex;
+            if (arrival)
+                candidate.targets[candidate.targetIndex] = arrival->position;
             candidate.formationSlot = live.formationSlot;
             candidate.reservation = live.reservation;
             if (movable) {
@@ -173,6 +179,28 @@ bool Runner::prepareReservationCatalog(const Document& document) {
                 candidate.arrived = live.arrived;
                 candidate.parked = live.parked;
             }
+            if (arrival
+                && (candidate.actions || candidate.model || document.formation.enabled
+                    || !candidate.controller.motionPlan()))
+                return reject(index, PathStatus::invalidRequest, "Catalogue : capacite refusee");
+            if (arrival
+                && !engine_detail::reservationArrivalSubsetFits(
+                    {candidates[begin].controller.motionPlan()->path().points.back().position,
+                     definition.controller.effectiveArrivalTolerance()},
+                    {candidate.controller.motionPlan()->path().points.back().position,
+                     arrival->tolerance}))
+                continue;
+            if (arrival) {
+                auto controller = engine_detail::makeReservationRouteController(
+                    *candidate.controller.motionPlan(),
+                    candidate.controller.agent(),
+                    definition.controller,
+                    arrival->tolerance);
+                if (!controller)
+                    return reject(
+                        index, PathStatus::invalidRequest, "Catalogue : controleur refuse");
+                candidate.controller = std::move(*controller);
+            }
             // A variant's exclusion policy is private to this candidate. Its immutable
             // path/field and physical plan suffice for CBS; keeping every solver capture
             // multiplies the terrain budget by agents * alternatives. Preserve the service
@@ -180,7 +208,7 @@ bool Runner::prepareReservationCatalog(const Document& document) {
             // The base route may share live agents' solved costs and must remain untouched.
             if (route && candidate.retainedRouting)
                 candidate.retainedRouting->routes->clear();
-            if (route
+            if (route && !arrival
                 && std::ranges::equal(candidate.route.path.points,
                                       candidates[begin].route.path.points,
                                       {},

@@ -1,4 +1,5 @@
 #include <rgn/engine/session/reservation_replacement.h>
+#include <rgn/engine/session/reservation_route_candidates.h>
 #include <rgn/engine/session/reservation_route_occupancy.h>
 #include <rgn/framework/memory/budget_memory_resource.h>
 #include <rgn/motion/control/reservation/catalog_publication.h>
@@ -112,7 +113,10 @@ NavigationReservationRouteCatalogResult ServicePlanning::replanReservationCatalo
             occupants.push_back({position,
                                  request.destination.value_or(position),
                                  body->reservationExecution->centerOffset,
-                                 body->reservationExecution->radius});
+                                 body->reservationExecution->radius,
+                                 request.observation.state().up,
+                                 body->controllerSettings.effectiveArrivalTolerance(),
+                                 body->controllerSettings.waypointTolerance});
         }
         std::size_t points{};
         for (std::size_t agent = 0; agent < requests.size(); ++agent) {
@@ -130,25 +134,25 @@ NavigationReservationRouteCatalogResult ServicePlanning::replanReservationCatalo
                 if (option) {
                     if (!request.destination || !replacements[begin].work.plan)
                         break;
-                    if (!occupancy) {
-                        occupancy =
-                            reservationOccupancyQuery(*replacements[begin].work.plan,
-                                                      request.settings.pathfinding,
-                                                      occupants,
-                                                      agent,
-                                                      settings.trackingMargin,
-                                                      preparationBudget,
-                                                      settings.cbsSettings.sharedMemory().get());
-                        if (!occupancy) {
-                            fail(PathStatus::invalidRequest, agent);
-                            return result;
-                        }
-                    }
-                    const auto query = makeReservationRouteCandidateQuery(
-                        *replacements[begin].work.plan, *occupancy, option, catalogSettings);
-                    if (!query)
+                    const auto alternative =
+                        prepareReservationRouteCandidate({*replacements[begin].work.plan,
+                                                          request.settings.pathfinding,
+                                                          occupants,
+                                                          agent,
+                                                          option,
+                                                          catalogSettings,
+                                                          settings.trackingMargin,
+                                                          preparationBudget,
+                                                          settings.cbsSettings.sharedMemory().get(),
+                                                          occupancy});
+                    if (alternative.status == PathStatus::noPath)
                         continue;
-                    candidate.settings.pathfinding = *query;
+                    if (alternative.status != PathStatus::success || !alternative.query) {
+                        fail(alternative.status, agent);
+                        return result;
+                    }
+                    candidate.settings.pathfinding = *alternative.query;
+                    candidate.arrival = alternative.arrival;
                 }
                 ReservationReplacement replacement;
                 result.fineQueries += static_cast<std::size_t>(request.destination.has_value());
@@ -160,13 +164,20 @@ NavigationReservationRouteCatalogResult ServicePlanning::replanReservationCatalo
                     fail(status, agent);
                     return result;
                 }
-                if (option
+                if (option && !candidate.arrival
                     && replacement.work.plan->path().points.back().position
                            != replacements[begin].work.plan->path().points.back().position) {
                     fail(PathStatus::invalidRequest, agent);
                     return result;
                 }
-                if (option
+                if (candidate.arrival
+                    && !reservationArrivalSubsetFits(
+                        {replacements[begin].work.plan->path().points.back().position,
+                         occupants[agent].arrivalTolerance},
+                        {replacement.work.plan->path().points.back().position,
+                         candidate.arrival->tolerance}))
+                    continue;
+                if (option && !candidate.arrival
                     && std::ranges::equal(replacement.work.route.query.path.points,
                                           replacements[begin].work.route.query.path.points,
                                           {},

@@ -79,6 +79,12 @@ CBS et oracle de corps balayés. Il conserve les contrats Studio formations/CBS.
 Les compteurs distinguent les contextes froids des contextes réutilisés ; ce garde
 ne remplace pas les grandes formations ou une mesure de performance contrôlée.
 
+`arrival-subregions` vérifie la famille native de places finales Ground :
+invariants de sous-régions, tailles/axes/ordres, exécution Engine et refus Volume,
+18 scènes Studio avec régions originales préservées, gardes de configuration et
+C/Java FFM. Les grands catalogues négatifs restent une campagne diagnostique
+séparée ; ce scope ne qualifie pas toutes les foules ou la performance.
+
 `coordination-variants` ajoute 24 scènes Studio avec trafic collecté, réservations
 CBS et formations : LPA*, D* Lite et champs Bellman–Ford CPU, Ground/Volume,
 3/5 agents, profils mixtes, inversion des agents et rotation/translation.

@@ -153,8 +153,21 @@ void drawRunnerControls(Application& app) {
             changed = true;
         }
         if (document.reservationRouteCatalogEnabled) {
-            changed |= ImGui::InputFloat("Rayon de detour (m)",
-                                         &document.reservationRouteCatalog.exclusionRadius);
+            int generator = static_cast<int>(document.reservationRouteCatalog.algorithm);
+            if (ImGui::Combo("Alternatives",
+                             &generator,
+                             "Exclusions spatiales\0Sous-regions d'arrivee Ground\0")) {
+                document.reservationRouteCatalog.strategy(
+                    static_cast<rgn::NavigationReservationRouteAlgorithm>(generator));
+                changed = true;
+            }
+            if (document.reservationRouteCatalog.algorithm
+                == rgn::NavigationReservationRouteAlgorithm::spatialExclusion)
+                changed |= ImGui::InputFloat("Rayon de detour (m)",
+                                             &document.reservationRouteCatalog.exclusionRadius);
+            else
+                ImGui::TextWrapped(
+                    "Places dans la region d'arrivee ; precision des waypoints des acteurs.");
             const auto& catalog = app.runner.reservationCatalog;
             ImGui::Text("Routes : %zu / %zu | cout %.2f s",
                         catalog.preparedRoutes,

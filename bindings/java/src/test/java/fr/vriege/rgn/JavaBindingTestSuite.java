@@ -20,6 +20,7 @@ public final class JavaBindingTestSuite {
         if (groundAvailable(RGN.loadDefault())) {
             JavaGroundStreamingStateTest.run();
             JavaGroundLodTest.run();
+            JavaArrivalSubregionsTest.run();
             JavaCorridorTest.run();
         } else {
             System.out.println(

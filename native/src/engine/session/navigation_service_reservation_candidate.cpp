@@ -1,9 +1,11 @@
 #include <rgn/engine/session/reservation_replacement.h>
+#include <rgn/engine/session/reservation_route_candidates.h>
 #include <rgn/motion/control/reservation/recovery_validation.h>
 #include <rgn/planning/core/query_interruption.h>
 
 #include <algorithm>
 #include <chrono>
+#include <optional>
 #include <utility>
 
 #include "rgn/engine/session/navigation_service.h"
@@ -34,6 +36,7 @@ PathStatus ServicePlanning::prepareReservationReplacement(
     if (agent->reservationExecution->radius < agent->profile.radius)
         return PathStatus::invalidRequest;
     replacement.agent = agent;
+    replacement.requestedDestination = request.destination;
     replacement.newRequest = request.newRequest;
     if (!request.destination)
         return PathStatus::success;
@@ -53,7 +56,7 @@ PathStatus ServicePlanning::prepareReservationReplacement(
     work = prepareGoal(service,
                        request.observation.agent,
                        request.observation.state().position,
-                       *request.destination,
+                       request.arrival ? request.arrival->position : *request.destination,
                        controlled);
     work.request = request.newRequest ? requestId : agent->request;
     if (work.route.query.status != PathStatus::success)
@@ -69,7 +72,7 @@ PathStatus ServicePlanning::prepareReservationReplacement(
     if (!work.plan)
         return PathStatus::invalidRequest;
     if (work.plan->segmentCount() != 1 || work.plan->departure(0)) {
-        if (settings.braking)
+        if (settings.braking || request.arrival)
             return PathStatus::invalidRequest;
         replacement.playback = implementation->snapshotPlayback(
             request.observation.agent, &work.route, &*work.plan, work.request);
@@ -79,9 +82,12 @@ PathStatus ServicePlanning::prepareReservationReplacement(
             replacement.playback->implementation_->resolve(request.observation.agent)->controller);
         return replacement.controller ? PathStatus::success : PathStatus::invalidRequest;
     }
-    replacement.controller.emplace(agent->profile, agent->controllerSettings);
-    return replacement.controller->setMotionPlan(*work.plan) ? PathStatus::success
-                                                             : PathStatus::invalidRequest;
+    replacement.controller = makeReservationRouteController(
+        *work.plan,
+        agent->profile,
+        agent->controllerSettings,
+        request.arrival ? std::optional{request.arrival->tolerance} : std::nullopt);
+    return replacement.controller ? PathStatus::success : PathStatus::invalidRequest;
 }
 
 motion_detail::RecoveryForecast
@@ -124,7 +130,7 @@ void ServicePlanning::installReservationReplacement(
                                                                 std::move(*replacement.controller),
                                                                 std::move(replacement.work.route),
                                                                 std::move(replacement.work.plan));
-        agent.destination = replacement.work.query.goal;
+        agent.destination = replacement.requestedDestination.value_or(replacement.work.query.goal);
     }
     agent.reservationRecoverable = false;
     agent.reservationResult = conflict;

@@ -15,7 +15,11 @@ class MotionPlan;
 /// stays available; only continuous physical CBS admission certifies separation. C/Java group
 /// entry points use the same native composition and settings.
 enum class NavigationReservationRouteAlgorithm : std::uint32_t {
-    spatialExclusion = 0
+    spatialExclusion = 0,
+    /// Pack smaller arrival regions around a shared Ground goal, then requery each target.
+    /// Uses user waypoint precision, body bounds and tracking margin; every selected region
+    /// stays inside the original arrival tolerance. Fixed-world single-span Ground only.
+    arrivalSubregions = 1
 };
 
 struct NavigationReservationRouteCatalogSettings {
@@ -46,7 +50,9 @@ struct NavigationReservationRouteCatalogSettings {
         return *this;
     }
     [[nodiscard]] bool valid() const noexcept {
-        return algorithm == NavigationReservationRouteAlgorithm::spatialExclusion
+        return (algorithm == NavigationReservationRouteAlgorithm::spatialExclusion
+                || (algorithm == NavigationReservationRouteAlgorithm::arrivalSubregions
+                    && maximumRoutes > 1))
                && maximumRoutes > 0 && std::isfinite(exclusionRadius) && exclusionRadius > 0
                && maximumBytes > 0;
     }
@@ -60,8 +66,10 @@ struct NavigationReservationRouteCatalogResult {
     std::size_t peakRetainedPreparationBytes{};
 };
 /// Native shared candidate policy used by Engine and physical domain adapters such as Studio.
-/// Option zero is the original query; positive indices attempt one bounded spatial alternative.
-/// Null means no applicable continuous provider patch or an unsupported/invalid configuration.
+/// Group catalogs retain option zero as the original query; this adapter attempts positive indices.
+/// Query-only entry point for spatialExclusion; arrivalSubregions requires group observations
+/// and is composed by Engine/Studio. Null means no applicable continuous provider patch or an
+/// unsupported/invalid configuration.
 [[nodiscard]] std::optional<QueryOptions>
 makeReservationRouteCandidateQuery(const MotionPlan& plan,
                                    const QueryOptions& original,

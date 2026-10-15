@@ -1,0 +1,17 @@
+{
+  "archives": 7,
+  "all_archive_hashes_verified": true,
+  "all_members_read_back": true,
+  "all_source_hashes_match": true,
+  "tests_union": 83,
+  "studio_selected": 18,
+  "arrival_variants_complete": 40,
+  "arrival_variants_total": 54,
+  "functional_benchmarks": 21,
+  "controlled_timings_passed": 21,
+  "strict_units": 7,
+  "profiles_inspected": 2,
+  "trace_images_inspected": 2,
+  "PLAN_001_closed": false,
+  "ARCH_001_closed": false
+}

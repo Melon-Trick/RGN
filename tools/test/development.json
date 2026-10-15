@@ -16,7 +16,7 @@
     "volume-clearance": {
       "targets": [
         "rgn.voxel-clearance",
-          "rgn.voxel-row-masks",
+        "rgn.voxel-row-masks",
         "rgn.math-svo",
         "rgn.large-body-clearance",
         "rgn.occupancy-delta",
@@ -26,7 +26,7 @@
       ],
       "tests": [
         "voxel-clearance",
-          "voxel-row-masks",
+        "voxel-row-masks",
         "math-svo",
         "large-body-clearance",
         "occupancy-delta",
@@ -703,9 +703,9 @@
         "editor-crowd-audit",
         "editor-crowd-arrival-region",
         "editor-crowd-route-rejoin",
-          "editor-crowd-ground-local",
-          "editor-crowd-ground-congestion",
-          "editor-crowd-targets",
+        "editor-crowd-ground-local",
+        "editor-crowd-ground-congestion",
+        "editor-crowd-targets",
         "editor-crowd-diverse",
         "editor-crowd-diverse-reverse",
         "editor-crowd-diverse-shuffle-19",
@@ -1018,6 +1018,31 @@
         "motion-control-packages"
       ],
       "java": false,
+      "python": false
+    },
+    "arrival-subregions": {
+      "targets": [
+        "rgn.reservation-arrival-layout",
+        "rgn.reservation-arrival-engine",
+        "rgn.cbs-catalog-engine",
+        "rgn.editor-report",
+        "rgn.editor-tests",
+        "rgn.java-abi-layout"
+      ],
+      "tests": [
+        "reservation-arrival-layout",
+        "reservation-arrival-engine",
+        "cbs-catalog-engine",
+        "editor-arrival-subregions",
+        "editor-contracts",
+        "java-api-parity",
+        "java-parity-guard",
+        "java-import-style",
+        "configuration-contract",
+        "numeric-default-baseline",
+        "java-abi-layout"
+      ],
+      "java": true,
       "python": false
     }
   }

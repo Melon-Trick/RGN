@@ -19,6 +19,8 @@ set(RGN_NATIVE_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/planning/native_api_compute.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/coordination/native_api_catalog.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/session/navigation_reservation_route_candidates.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/session/navigation_reservation_arrival_candidates.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/session/navigation_reservation_route_controller.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/coordination/native_api_reservation_recovery.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/planning/native_api_incremental.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/world/topology/native_api_domain_routes.cpp"

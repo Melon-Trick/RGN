@@ -1,0 +1,73 @@
+# Sous-régions d’arrivée Ground
+
+`NavigationReservationRouteAlgorithm::arrivalSubregions` (C :
+`RGN_RESERVATION_ROUTE_ARRIVAL_SUBREGIONS`, Java : `ARRIVAL_SUBREGIONS`, JSON Studio :
+`arrival_subregions`) est une famille native de propositions, distincte de CBS.
+L’ABI additive est 1.126 ; les structures de transport gardent leur disposition.
+Le mode historique `spatialExclusion` reste le défaut du schéma.
+
+## Contrat
+
+Une transaction emprunte les observations des corps, leurs buts demandés,
+leur verticale, leurs tolérances d’arrivée et de waypoint, la marge de suivi et
+les plafonds publics du catalogue. Les participants partageant exactement le
+même but et la même verticale normalisée reçoivent une affectation géométrique
+déterministe ; inverser leur ordre d’entrée ne change pas cette affectation.
+
+La grille tangente utilise une maille issue des rayons corporels, de la marge
+et des précisions utilisateur. Le rayon de chaque sous-région est la tolérance
+de waypoint de son propriétaire. Ce rayon est une borne d’exécution interne au
+plan proposé : le réglage public et le but demandé ne sont pas modifiés. La
+sous-région doit tenir dans la région demandée avant la recherche fine, puis
+dans celle du contrôleur original capturée après projection, conformément au
+contrat existant du catalogue. Une proposition qui ne tient pas est
+indisponible ; le rayon d’arrivée original n’est jamais élargi.
+
+Le slot zéro conserve la requête originale. Les slots positifs proposent des
+orientations de grille suivant leur indice et `maximumRoutes`, puis relancent
+la recherche fine. Les chemins, corridors, révisions, contraintes et contrôleurs
+proviennent de cette recherche ; aucun waypoint n’est ajouté dans un ancien
+corridor et aucune provenance n’est inventée. `maximumRoutes` doit être au
+moins deux dans ce mode. `exclusionRadius` concerne le mode spatial seulement.
+
+Les propositions ne constituent pas un certificat de capacité, de collision ou
+de progression. Chaque trajectoire complète, y compris le freinage et le repos,
+reste prévue par les services communs puis admise par CBS et publiée atomiquement.
+Les combinaisons de slots peuvent employer des orientations différentes ; seul
+ce contrôle physique commun certifie leur compatibilité. Un catalogue fini peut
+refuser une demande pourtant réalisable avec d’autres places ou approches.
+
+## Capacités et ressources
+
+Le mode accepte les plans Ground continus à un seul span, sans départ d’action,
+dans un repère fixe, avec verticale commune au groupe de même but. Volume,
+Surface, plans composés/actions et repères mobiles sont explicitement refusés
+par `invalidRequest`, sans substitution silencieuse de stratégie. Studio refuse
+aussi les exécuteurs de modèles/actions et les affectations de formation dont
+ce mode ne capture pas le contrat.
+Les refus de requête, prévision, budget, échéance et publication restent distincts.
+Une cible hors navmesh conserve la sémantique de projection du catalogue ;
+ce mode ne promet pas une région physique centrée sur une position non navigable.
+
+L’affectation utilise O(1) de stockage supplémentaire par proposition et un
+parcours des observations empruntées. Les requêtes, prévisions et publications
+restent soumises à leurs ledgers et contrôles existants. Aucun nouveau réglage,
+seuil, défaut numérique ou algorithme Java n’est ajouté. Le centre demandé reste
+celui des frames et des reprises Engine ; le contrôleur retenu exécute la
+sous-région sélectionnée. Studio conserve les cibles originales du document.
+
+## Composition et vérification
+
+Le port interne `ReservationRouteCandidateContext` / `ReservationRouteCandidateResult`
+sépare les observations, la sélection et les effets de préparation. Une table
+immuable enregistre les deux familles ; chaque implémentation possède son source.
+Engine et Studio consomment ce port. La fabrique native commune de contrôleur
+adapte la précision du sous-plan ; aucun consommateur ne réécrit le réglage
+public emprunté. L’API publique de biais de requête seule
+reste disponible pour `spatialExclusion` et refuse le nouveau mode incomplet.
+
+`tools/test/development.py --scope arrival-subregions` vérifie les invariants
+spatiaux, l’exécution Engine, les capacités refusées, la persistance et les
+consommateurs Studio/C/Java. Les campagnes élargies et limites mesurées sont
+conservées dans le rapport propriétaire de PLAN-001 ; cette fonctionnalité ne
+clôt pas la congestion Ground ni l’audit transversal ARCH-001.

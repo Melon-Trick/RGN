@@ -7,10 +7,13 @@
 namespace rgn {
 class MotionPlan;
 namespace engine_detail {
-/// Frozen world-space body anchors for one group transaction; no scene identity or ordering policy.
+/// Frozen world-space body observations and requested arrival regions for one group transaction.
+/// Strategies borrow them synchronously; no scene identity or input-order policy is retained.
 struct ReservationRouteOccupant {
     Vec3 start, goal, centerOffset;
     float radius{};
+    Vec3 up{};
+    float arrivalTolerance{}, waypointTolerance{};
 };
 /// Compose unit spatial pressure around other bodies' starts/goals for alternative fine routes.
 /// The base route is unchanged. The immutable policy owns its bounded capture and forwards host

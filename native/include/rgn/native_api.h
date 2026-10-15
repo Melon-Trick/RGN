@@ -85,7 +85,7 @@ enum {
     RGN_PRODUCT_VERSION_MINOR = 2,
     RGN_PRODUCT_VERSION_PATCH = 0,
     RGN_NATIVE_ABI_VERSION_MAJOR = 1,
-    RGN_NATIVE_ABI_VERSION_MINOR = 125,
+    RGN_NATIVE_ABI_VERSION_MINOR = 126,
     RGN_NATIVE_ABI_VERSION_PATCH = 0,
     RGN_NATIVE_API_VERSION_MAJOR = RGN_NATIVE_ABI_VERSION_MAJOR,
     RGN_NATIVE_API_VERSION_MINOR = RGN_NATIVE_ABI_VERSION_MINOR,
@@ -5523,7 +5523,10 @@ typedef struct RgnPreparedReservationCatalog {
     const RgnReservationCatalogDestination* destination;
 } RgnPreparedReservationCatalog;
 typedef enum RgnReservationRouteAlgorithm {
-    RGN_RESERVATION_ROUTE_SPATIAL_EXCLUSION = 0
+    RGN_RESERVATION_ROUTE_SPATIAL_EXCLUSION = 0,
+    /** Shared fixed-world Ground goals: subset placement using user waypoint precision.
+     * Unsupported compound/action/moving-frame plans return invalid request. */
+    RGN_RESERVATION_ROUTE_ARRIVAL_SUBREGIONS = 1
 } RgnReservationRouteAlgorithm;
 typedef struct RgnReservationRouteCatalogSettings {
     uint32_t struct_size, struct_version;

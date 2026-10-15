@@ -120,6 +120,16 @@ int main(int argc, char** argv) {
         require(argc == 3, "scene and output directory required");
         const std::filesystem::path output(argv[2]);
         std::filesystem::create_directories(output);
+        auto subsetDocument = loadDocument(argv[1]);
+        subsetDocument.reservationRouteCatalogEnabled = true;
+        subsetDocument.reservationRouteCatalog.strategy(
+            NavigationReservationRouteAlgorithm::arrivalSubregions);
+        const auto subsetScene = output / "arrival-subregions-roundtrip.json";
+        saveDocument(subsetDocument, subsetScene);
+        const auto subsetSnapshot = loadDocument(subsetScene).snapshot();
+        require(subsetSnapshot.reservationRouteCatalog.algorithm
+                    == NavigationReservationRouteAlgorithm::arrivalSubregions,
+                "arrival subset identity persists through save/load and worker snapshot");
         for (bool flight : {false, true})
             for (bool reverse : {false, true})
                 for (bool catalog : {false, true})

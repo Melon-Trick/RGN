@@ -1,4 +1,5 @@
 #include <rgn/engine/session/reservation_route_candidates.h>
+#include <rgn/engine/session/reservation_route_occupancy.h>
 
 #include <algorithm>
 #include <cmath>
@@ -139,5 +140,24 @@ spatialReservationRouteCandidate(const MotionPlan& plan,
     }
     return reservationSpatialCandidate(
         original, *source, patch, frame, frameRevision, cellReference);
+}
+} // namespace rgn::engine_detail
+
+namespace rgn::engine_detail {
+ReservationRouteCandidateResult
+spatialReservationRouteCandidate(const ReservationRouteCandidateContext& context) {
+    if (!context.occupancy)
+        context.occupancy = reservationOccupancyQuery(context.plan,
+                                                      context.original,
+                                                      context.occupants,
+                                                      context.self,
+                                                      context.margin,
+                                                      context.budget,
+                                                      context.shared);
+    if (!context.occupancy)
+        return {};
+    auto query = spatialReservationRouteCandidate(
+        context.plan, *context.occupancy, context.option, context.settings);
+    return {query ? PathStatus::success : PathStatus::noPath, std::move(query), std::nullopt};
 }
 } // namespace rgn::engine_detail

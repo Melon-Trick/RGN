@@ -151,6 +151,13 @@ proviennent des groupes runtime.controller/runtime.agent du schéma généré.
 La fabrique Java d’arrivée utilise ce même défaut ; les conversions C/Java
 et le contrôleur conservent les choix explicites. [Défauts du follower sous contrat](../test/benchmarks/reports/follower-config-source-20261012/README.md).
 
+Les propositions de routes réservées partagent le port
+[`ReservationRouteCandidateContext` / `ReservationRouteCandidateResult`](../native/internal/rgn/engine/session/reservation_route_candidates.h).
+La table immuable choisit exclusions spatiales ou sous-régions d’arrivée ; les
+requêtes, prévisions physiques, budgets et publications restent dans leurs
+services communs. Engine et Studio consomment le même port ; C/Java transmettent
+la sélection. [Capacités et ownership](arrival_subregions.md).
+
 Les contrats publics sont sous `native/include/rgn`, les helpers
 privés sous `native/internal/rgn`, les implémentations sous
 `native/src`. Ces trois arbres suivent les mêmes propriétaires de fonctionnalités.

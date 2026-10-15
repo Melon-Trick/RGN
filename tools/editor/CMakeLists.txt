@@ -415,6 +415,11 @@ if(Python3_Interpreter_FOUND)
         set_tests_properties(rgn.editor-crowd-ground-${crowd_policy} PROPERTIES
             LABELS "editor;headless;avoidance;regression" TIMEOUT 180)
     endforeach()
+    add_test(NAME rgn.editor-arrival-subregions COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/arrival_subregions.py"
+        "$<TARGET_FILE:rgn.editor-report>" "${CMAKE_CURRENT_BINARY_DIR}/arrival-subregion-contracts")
+    set_tests_properties(rgn.editor-arrival-subregions PROPERTIES
+        LABELS "editor;headless;coordination;regression" TIMEOUT 180)
     add_test(NAME rgn.editor-crowd-targets COMMAND "${Python3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/crowd_matrix.py"
         "$<TARGET_FILE:rgn.editor-report>" "${CMAKE_CURRENT_BINARY_DIR}/crowd-target-contracts"
