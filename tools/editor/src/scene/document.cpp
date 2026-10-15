@@ -54,6 +54,7 @@ Document Document::snapshot() const {
     copy.reservationAutomaticRecovery = reservationAutomaticRecovery;
     copy.reservationBrakeOnConflict = reservationBrakeOnConflict;
     copy.reservationDelaySteps = reservationDelaySteps;
+    copy.reservationDelayStepSeconds = reservationDelayStepSeconds;
     copy.reservationRecovery = reservationRecovery;
     copy.reservationRouteCatalogEnabled = reservationRouteCatalogEnabled;
     copy.reservationRouteCatalog = reservationRouteCatalog;

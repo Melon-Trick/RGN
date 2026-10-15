@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="Win32-ninja"
+	tests="7"
+	failures="0"
+	disabled="0"
+	skipped="0"
+	hostname="riege"
+	time="28"
+	timestamp="2026-10-15T16:13:05"
+	>
+	<testcase name="rgn.numeric-default-baseline" classname="rgn.numeric-default-baseline" time="0.396993" status="run">
+		<properties>
+			<property name="cmake_labels" value="architecture;configuration"/>
+		</properties>
+		<system-out>Numeric default baseline unchanged (164 candidates)
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-reservation-timing" classname="rgn.editor-reservation-timing" time="0.177198" status="run">
+		<properties>
+			<property name="cmake_labels" value="configuration;editor;regression"/>
+		</properties>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="rgn.editor-boundaries" classname="rgn.editor-boundaries" time="1.9698" status="run">
+		<properties>
+			<property name="cmake_labels" value="architecture;editor"/>
+		</properties>
+		<system-out>Studio extracted boundaries: passed (viewport-backend, selection, camera, rendering, tasks, jobs, view, actors, avoidance-runtime, navigation-build, geometry, terrain-brush, timeline, collision, action-geometry, report-values, file-transport, scene)
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-boundaries-guard" classname="rgn.editor-boundaries-guard" time="0.569716" status="run">
+		<properties>
+			<property name="cmake_labels" value="architecture;editor"/>
+		</properties>
+		<system-out>........................
+----------------------------------------------------------------------
+Ran 24 tests in 0.401s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-reservation-timing-replay" classname="rgn.editor-reservation-timing-replay" time="28.4899" status="run">
+		<properties>
+			<property name="cmake_labels" value="coordination;editor;headless;regression"/>
+		</properties>
+		<system-out>explicit-doorway64-identity-forward arrival True
+explicit-doorway64-identity-reverse arrival True
+explicit-doorway64-identity-shuffle-19 arrival True
+explicit-doorway64-quarter-turn-forward arrival True
+explicit-doorway64-quarter-turn-reverse arrival True
+explicit-doorway64-quarter-turn-shuffle-19 arrival True
+explicit-island64-identity-forward arrival True
+explicit-island64-identity-reverse arrival True
+explicit-island64-identity-shuffle-19 arrival True
+explicit-island64-quarter-turn-forward arrival True
+explicit-island64-quarter-turn-reverse arrival True
+explicit-island64-quarter-turn-shuffle-19 arrival True
+explicit-counterflow64-identity-forward arrival True
+explicit-counterflow64-identity-reverse arrival True
+explicit-counterflow64-identity-shuffle-19 arrival True
+explicit-counterflow64-quarter-turn-forward arrival True
+explicit-counterflow64-quarter-turn-reverse arrival True
+explicit-counterflow64-quarter-turn-shuffle-19 arrival True
+legacy-short-window noPath True
+explicit-short-window noPath True
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-reports" classname="rgn.editor-reports" time="4.49414" status="run">
+		<properties>
+			<property name="cmake_labels" value="collision;corpus;editor"/>
+		</properties>
+		<system-out>guided kind=2 body=0 steps=415
+guided kind=2 body=1 steps=415
+guided kind=1 body=0 steps=479
+guided kind=1 body=1 steps=479
+Hill navigation=succeeded failure=0
+recast-0-0-0 navigation=succeeded failed=0
+recast-0-0-1 navigation=succeeded failed=0
+recast-0-1-0 navigation=succeeded failed=0
+recast-0-1-1 navigation=succeeded failed=0
+recast-1-0-0 navigation=succeeded failed=0
+recast-1-0-1 navigation=succeeded failed=0
+recast-1-1-0 navigation=succeeded failed=0
+recast-1-1-1 navigation=succeeded failed=0
+recast-2-0-0 navigation=incomplete failed=0
+recast-2-0-1 navigation=incomplete failed=0
+recast-2-1-0 navigation=incomplete failed=0
+recast-2-1-1 navigation=incomplete failed=0
+recast-3-0-0 navigation=succeeded failed=0
+recast-3-0-1 navigation=succeeded failed=0
+recast-3-1-0 navigation=succeeded failed=0
+recast-3-1-1 navigation=succeeded failed=0
+recast-4-0-0 navigation=failed failed=1
+recast-4-0-1 navigation=failed failed=1
+recast-4-1-0 navigation=failed failed=1
+recast-4-1-1 navigation=failed failed=1
+recast-5-0-0...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="rgn.editor-domains" classname="rgn.editor-domains" time="5.49976" status="run">
+		<properties>
+			<property name="cmake_labels" value="collision;editor;navigation;regression"/>
+		</properties>
+		<system-out>mixed domains, permission refusal and legacy migration passed
+</system-out>
+	</testcase>
+</testsuite>

@@ -29,6 +29,7 @@
 #include <rgn_editor/runner_continuation.h>
 #include <rgn_editor/scene/document.h>
 #include <rgn_editor/timeline/run_timeline.h>
+#include <rgn_editor/timing.h>
 
 namespace rgn_editor {
 class Runner {
@@ -39,7 +40,7 @@ public:
     [[nodiscard]] const auto& motionModels() const {
         return models_;
     }
-    static constexpr float timeStep = 1.F / 60.F;
+    static constexpr float timeStep = simulationStepSeconds;
     bool rebuild(const Document& document,
                  const RunnerContinuation* continuation = nullptr,
                  const RunnerRoutingCache* routing = nullptr);

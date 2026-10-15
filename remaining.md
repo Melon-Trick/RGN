@@ -287,17 +287,21 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
   19 simulations nouvelles,24 scènes,Recast/Java et192 arrivées CBS bornées.
   21 contrats et21 chronos contrôlés passent ; sept unités strictes,deux profils.
   [Cinq catégories et limites](test/benchmarks/reports/ground-arrival-subregions-20261015/README.md).
-- [ ] Résoudre les blocages Ground restants en enrichissant les approches natives
-  puis l'ordre d'accès : nouveau catalogue40/54 (18/18 à quatre,15/18 à huit,
-  7/18 à seize),11 refus `noPath` et3 au délai,72 audits sûrs. Les trois canoniques
-  négatifs possèdent30–64 trajets et moins de10Mio de recherche ; ils ne signalent
-  pas un plafond mémoire. Préserver les budgets et le catalogue historique.
+- [x] Exposer la cadence native de départ dans Studio, avec fenêtre en secondes,
+  snapshots et migration1/2/3 sans élargissement.110Studio et baseline164,
+  20replays dédiés,108audits,10unités strictes ; SDK/ABI inchangés.
+  [Quatre catégories et limites](test/benchmarks/reports/studio-reservation-timing-20261015/README.md).
+- [ ] Profiler les refus Ground à seize sous des paramètres utilisateur explicites,
+  puis améliorer une cause partagée des approches/attentes/ordre d’accès. Ancienne
+  fenêtre1,67s :40/54,14refus conservés ; choix5s :42/54,12timeouts,dont un
+  ancien succès perdu sous cette autre configuration. Six variantes natives
+  sans gain stable exclues ; aucun défaut SDK ou quota relevé.
   Les neuf blocages locaux des matrices18/27, six flux réactifs lents à quatre,
   variantes sphériques29/36 et capsules9/18 restent ouverts ; cette campagne
   n'en constitue pas un nouveau rejeu complet. Boîtes/corps inclinés/mixtes et
-  physique hôte non qualifiés. Les chronos21/21 concernent le lot actuel, sans
+  physique hôte non qualifiés. Les chronos21/21 restent ceux du lot natif précédent, sans
   réécrire l'ancien verdict inconclusif de snapshot-cow.
-  [Preuves actuelles](test/benchmarks/reports/ground-arrival-subregions-20261015/README.md), [limites antérieures](test/benchmarks/reports/ground-intent-continuation-20261015/README.md).
+  [Preuves actuelles](test/benchmarks/reports/studio-reservation-timing-20261015/README.md), [limites antérieures](test/benchmarks/reports/ground-intent-continuation-20261015/README.md).
 - [ ] Réduire les arrêts de réorganisation, notamment le retour Volume à
   28 agents (104,65 s simulées). Les huit variantes 20/28 arrivent mais ne
   prouvent pas une navigation fluide. Conserver les capacités et quotas.

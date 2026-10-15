@@ -558,7 +558,7 @@ pas les marcheurs ; la validation de support reste individuelle. Le programme
 choisit un domaine : les transitions automatiques décollage/atterrissage ne sont
 pas encore proposées par l'éditeur.
 
-Les scènes enregistrées utilisent le schéma 3 : `actors[].navigation_domain`
+Les scènes enregistrées utilisent le schéma 4 : `actors[].navigation_domain`
 (`ground` ou `volume`) choisit le déplacement, `actors[].profile.domains` conserve
 les permissions natives. Les scènes 1/2 restent importables ; leur ancien
 `ground_mode: false` est migré dans chaque agent sans écraser une liste de droits
@@ -574,6 +574,23 @@ au worker de reconstruction ; `0` conserve le fonctionnement sans plafond.
 La scène sauvegarde ce réglage et les rapports GUI/headless exposent le compteur
 réel lorsqu'il est activé. Un refus apparaît comme `route_budget_exceeded`.
 Les champs partagés sont comptés une fois, leurs copies de calcul séparément.
+
+### Cadence des réservations
+
+**Chronologie → Réservations temporelles → Pas d’attente (s)** choisit la cadence
+indépendamment du pas de simulation. Le nombre maximal de pas multiplié par cette
+cadence borne la fenêtre de départ ; le panneau et le rapport affichent cette
+durée configurée en secondes. Le scheduler peut quantifier la cadence selon les
+contraintes physiques sans agrandir cette fenêtre. Le budget CBS reste distinct.
+
+Le schéma 4 sauvegarde `reservations.delay_step_seconds`. Une nouvelle scène utilise
+le défaut natif partagé de `config/navigation.schema.json` (0,05 s actuellement).
+Les scènes 1/2/3 sans cette propriété conservent exactement leur ancienne cadence,
+le pas de simulation flottant de 1/60 s : 100 pas donnent environ 1,67 s.
+La sauvegarde réécrit explicitement ce choix migré ; elle ne lui substitue pas le
+défaut des nouvelles scènes. Les cadences non positives/non finies et les fenêtres
+dont la durée déborde sont refusées. Augmenter la fenêtre explicitement peut rendre
+un horaire admissible, sans garantir une solution dans le budget de recherche.
 
 ### Priorités de départ
 

@@ -15,12 +15,14 @@
 #include <nlohmann/json.hpp>
 #include <rgn_editor/actors/behavior/behavior.h>
 #include <rgn_editor/actors/body.h>
+#include <rgn_editor/actors/definition.h>
 #include <rgn_editor/body_audit.h>
 #include <rgn_editor/reporting/report_io.h>
 #include <rgn_editor/reporting/run_report.h>
 #include <rgn_editor/runner.h>
 #include <rgn_editor/scene/document.h>
 #include <rgn_editor/scene/scene_io.h>
+#include <rgn_editor/scene/scene_json.h>
 #include <rgn_editor/timeline/run_timeline.h>
 
 #include "action_contracts.h"
@@ -167,7 +169,7 @@ void runnerContracts(const std::filesystem::path& output) {
     const auto json = nlohmann::json::parse(input);
     require(json.at("navigation") == "succeeded" && json.at("verdict") == "unverified"
                 && json.at("physics") == "not_simulated"
-                && json.at("scene").at("editor_schema") == 3,
+                && json.at("scene").at("editor_schema") == editorSceneSchemaVersion,
             "a geometrical pass must never certify physics; retain replayable source scene");
     const auto& effective = json.at("agents").at(0).at("effective_query");
     require(

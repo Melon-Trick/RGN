@@ -21,9 +21,12 @@
 #include <vector>
 
 #include <rgn_editor/actors/body.h>
+#include <rgn_editor/actors/definition.h>
+#include <rgn_editor/actors/runtime/actor_state.h>
 #include <rgn_editor/reporting/run_report.h>
 #include <rgn_editor/runner.h>
 #include <rgn_editor/scene/document.h>
+#include <rgn_editor/scene/reservation_settings.h>
 
 namespace rgn_editor {
 using namespace rgn;
@@ -303,12 +306,10 @@ bool Runner::prepareReservations(const Document& document, bool continuation) {
         return true;
     if (!document.reservationRecovery.valid())
         return false;
-    auto settings = NavigationReservationSettings{}
-                        .agents(document.reservationRecovery.maximumAgents)
-                        .points(document.reservationRecovery.maximumPoints)
-                        .delayStep(static_cast<double>(timeStep))
-                        .delaySteps(document.reservationDelaySteps);
-    reservations_ = std::make_shared<NavigationReservations>(settings);
+    const auto settings = reservationSettings(document);
+    if (!settings)
+        return false;
+    reservations_ = std::make_shared<NavigationReservations>(*settings);
     if (reservations_->advance(1, seconds) != ReservationStatus::success)
         return false;
     const double horizon = seconds

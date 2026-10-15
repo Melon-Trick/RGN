@@ -85,6 +85,15 @@ invariants de sous-régions, tailles/axes/ordres, exécution Engine et refus Vol
 C/Java FFM. Les grands catalogues négatifs restent une campagne diagnostique
 séparée ; ce scope ne qualifie pas toutes les foules ou la performance.
 
+`editor-reservation-timing` vérifie les défauts natifs des nouvelles scènes,
+la migration des schémas 1/2/3 sans changement de cadence, les snapshots et
+sauvegardes des choix explicites, les refus de valeurs invalides, les rapports, les
+frontières Studio et le baseline numérique. Vingt replays vérifient18arrivées à huit
+par trois topologies/deux transformations/trois ordres,et deux refus sous fenêtre
+courte. Il compile aussi le runner headless et le desktop.
+Ce scope ciblé ne remplace pas les replays de foule, les autres contrats Studio
+ou une qualification interactive de la GUI.
+
 `coordination-variants` ajoute 24 scènes Studio avec trafic collecté, réservations
 CBS et formations : LPA*, D* Lite et champs Bellman–Ford CPU, Ground/Volume,
 3/5 agents, profils mixtes, inversion des agents et rotation/translation.

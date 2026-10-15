@@ -15,6 +15,7 @@
 #include <rgn_editor/reporting/run_report.h>
 #include <rgn_editor/runner.h>
 #include <rgn_editor/scene/document.h>
+#include <rgn_editor/scene/reservation_settings.h>
 #include <rgn_editor/scene/scene_json.h>
 
 #include "../serialization/avoidance_intents_json.h"
@@ -144,12 +145,18 @@ void saveRunReport(const Document& document,
         {"maximum_steps", document.reservationRecovery.maximumSteps},
         {"goal_hold_seconds", document.reservationRecovery.goalHoldSeconds},
         {"maximum_delay_steps", document.reservationDelaySteps},
+        {"delay_step_seconds", document.reservationDelayStepSeconds},
         {"recovery_attempts", runner.reservationRecoveryAttempts},
         {"recovery_successes", runner.reservationRecoverySuccesses},
         {"recovery_ms", runner.reservationRecoveryMs},
         {"recovery_seconds", runner.reservationRecoverySeconds},
         {"recovery_braking", runner.reservationRecoveryBraking},
         {"agents", nlohmann::json::array()}};
+    const auto timing = reservationSettings(document);
+    data["reservations"]["configured_maximum_delay_seconds"] =
+        timing ? nlohmann::json(static_cast<double>(timing->maximumDelaySteps)
+                                * timing->delayStepSeconds)
+               : nlohmann::json(nullptr);
     data["reservations"].update(reservationCbsJson(document.reservationRecovery));
     data["reservations"]["route_catalog"] = reservationRouteCatalogJson(
         document.reservationRouteCatalogEnabled, document.reservationRouteCatalog);

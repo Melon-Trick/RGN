@@ -119,6 +119,7 @@ rgn_enable_clang_tidy(rgn_editor_terrain_brush)
 
 # Scene editing and serialization do not link the runner or physics world.
 add_library(rgn_editor_scene STATIC
+    src/scene/reservation_settings.cpp
     src/scene/document.cpp src/scene/editing/scene_edit.cpp src/scene/scene_io.cpp src/scene/editing/scene_history.cpp
     src/scene/serialization/scene_decode.cpp src/scene/serialization/scene_encode.cpp
     "${PROJECT_SOURCE_DIR}/test/lab/src/terrain.cpp"
@@ -127,6 +128,13 @@ target_include_directories(rgn_editor_scene PUBLIC include "${PROJECT_SOURCE_DIR
     PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
 target_link_libraries(rgn_editor_scene PUBLIC rgn_editor_actor_codec rgn_editor_view rgn_editor_io rgn_editor_geometry rgn_editor_terrain_brush)
 rgn_enable_clang_tidy(rgn_editor_scene)
+add_executable(rgn.editor-reservation-timing-tests tests/reservation_timing_tests.cpp)
+target_link_libraries(rgn.editor-reservation-timing-tests PRIVATE rgn_editor_scene)
+rgn_enable_clang_tidy(rgn.editor-reservation-timing-tests)
+add_test(NAME rgn.editor-reservation-timing COMMAND rgn.editor-reservation-timing-tests
+    "${CMAKE_CURRENT_BINARY_DIR}/reservation-timing-contracts")
+set_tests_properties(rgn.editor-reservation-timing PROPERTIES LABELS "editor;configuration;regression" TIMEOUT 30)
+
 add_executable(rgn.editor-terrain-brush-tests tests/terrain_brush_tests.cpp)
 target_link_libraries(rgn.editor-terrain-brush-tests PRIVATE rgn_editor_terrain_brush)
 rgn_enable_clang_tidy(rgn.editor-terrain-brush-tests)
@@ -415,6 +423,11 @@ if(Python3_Interpreter_FOUND)
         set_tests_properties(rgn.editor-crowd-ground-${crowd_policy} PROPERTIES
             LABELS "editor;headless;avoidance;regression" TIMEOUT 180)
     endforeach()
+    add_test(NAME rgn.editor-reservation-timing-replay COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/reservation_timing.py"
+        "$<TARGET_FILE:rgn.editor-report>" "${CMAKE_CURRENT_BINARY_DIR}/reservation-timing-replays")
+    set_tests_properties(rgn.editor-reservation-timing-replay PROPERTIES
+        LABELS "editor;headless;coordination;regression" TIMEOUT 180)
     add_test(NAME rgn.editor-arrival-subregions COMMAND "${Python3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/arrival_subregions.py"
         "$<TARGET_FILE:rgn.editor-report>" "${CMAKE_CURRENT_BINARY_DIR}/arrival-subregion-contracts")

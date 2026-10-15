@@ -3,6 +3,7 @@
 #include <rgn/motion/avoidance/avoidance_motion.h>
 #include <rgn/motion/control/navigation_reservation_recovery.h>
 #include <rgn/motion/control/navigation_traffic_arbitration.h>
+#include <rgn/navigation/configuration/navigation_defaults.h>
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/navigation/ground/ground_navigation_provider.h>
 #include <rgn/planning/coordination/navigation_congestion.h>
@@ -42,6 +43,8 @@ struct Document {
     bool reservationAutomaticRecovery{true};
     bool reservationBrakeOnConflict{true};
     std::size_t reservationDelaySteps{100};
+    double reservationDelayStepSeconds{
+        rgn::configuration::defaults::pathfinding::reservations::delayStepSeconds};
     rgn::NavigationReservationRecoverySettings reservationRecovery;
     bool trafficEnabled{};
     rgn::NavigationTrafficSettings groupTraffic;

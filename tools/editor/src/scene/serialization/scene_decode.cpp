@@ -15,7 +15,9 @@
 #include <rgn_editor/actors/serialization/actor_codec.h>
 #include <rgn_editor/geometry/scene_object.h>
 #include <rgn_editor/scene/document.h>
+#include <rgn_editor/scene/reservation_settings.h>
 #include <rgn_editor/scene/scene_json.h>
+#include <rgn_editor/timing.h>
 #include <rgn_editor/view/layer_catalog.h>
 
 #include "../../serialization/avoidance_intents_json.h"
@@ -93,6 +95,8 @@ void readRuntimeSettings(const Json& data, Document& result) {
         data.at("formation").get_to(result.formation);
 }
 void readReservations(const Json& data, Document& result) {
+    if (data.at("editor_schema").get<unsigned>() < editorSceneSchemaVersion)
+        result.reservationDelayStepSeconds = static_cast<double>(simulationStepSeconds);
     if (data.contains("reservations")) {
         const auto& reservations = data.at("reservations");
         readReservationCbsJson(reservations, result.reservationRecovery);
@@ -114,14 +118,15 @@ void readReservations(const Json& data, Document& result) {
             reservations.value("maximum_points", result.reservationRecovery.maximumPoints);
         result.reservationRecovery.trackingMargin =
             reservations.value("tracking_margin", result.reservationRecovery.trackingMargin);
+        result.reservationDelayStepSeconds =
+            reservations.value("delay_step_seconds", result.reservationDelayStepSeconds);
         result.reservationDelaySteps =
             reservations.value("maximum_delay_steps", result.reservationDelaySteps);
         result.reservationRecovery.maximumSteps =
             reservations.value("maximum_steps", result.reservationRecovery.maximumSteps);
         result.reservationRecovery.goalHoldSeconds =
             reservations.value("goal_hold_seconds", result.reservationRecovery.goalHoldSeconds);
-        if (!result.reservationRecovery.valid()
-            || result.reservationDelaySteps == std::numeric_limits<std::size_t>::max())
+        if (!result.reservationRecovery.valid() || !reservationSettings(result))
             throw std::runtime_error("Configuration de reservations invalide");
     }
 }
@@ -191,14 +196,17 @@ void readView(const Json& data, Document& result) {
 } // namespace
 void decodeEditorScene(const Json& data, Document& result) {
     if (data.at("editor_schema") != 1 && data.at("editor_schema") != 2
-        && data.at("editor_schema") != 3)
+        && data.at("editor_schema") != actorLocomotionSceneSchemaVersion
+        && data.at("editor_schema") != editorSceneSchemaVersion)
         throw std::runtime_error("Version de scene inconnue");
     readGeometry(data, result);
     readRelief(data, result);
     readRuntimeSettings(data, result);
     readReservations(data, result);
     readTraffic(data, result);
-    const bool legacyFlight = data.at("editor_schema") != 3 && !data.value("ground_mode", true);
+    const bool legacyFlight =
+        data.at("editor_schema").get<unsigned>() < actorLocomotionSceneSchemaVersion
+        && !data.value("ground_mode", true);
     readNavigation(data, result);
     readActors(data, result, legacyFlight);
     readView(data, result);

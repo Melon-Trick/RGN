@@ -1,3 +1,4 @@
+#include <rgn/engine/routing/navigation_reservation_route_catalog.h>
 #include <rgn/motion/control/navigation_reservation_cbs_settings.h>
 
 #include <cmath>
@@ -11,6 +12,7 @@
 #include <rgn_editor/file_dialog.h>
 #include <rgn_editor/panels/reservation_cbs_controls.h>
 #include <rgn_editor/reporting/run_report.h>
+#include <rgn_editor/scene/reservation_settings.h>
 
 namespace rgn_editor {
 namespace {
@@ -192,6 +194,13 @@ void drawRunnerControls(Application& app) {
                                       1,
                                       10,
                                       "%.2f");
+        changed |= ImGui::InputDouble(
+            "Pas d'attente (s)", &document.reservationDelayStepSeconds, 0, 0, "%.6f");
+        if (const auto timing = reservationSettings(document))
+            ImGui::Text("Attente configuree max : %.3f s",
+                        static_cast<double>(timing->maximumDelaySteps) * timing->delayStepSeconds);
+        else
+            ImGui::TextUnformatted("Configuration d'attente invalide");
         const struct {
             const char* label;
             std::size_t* value;

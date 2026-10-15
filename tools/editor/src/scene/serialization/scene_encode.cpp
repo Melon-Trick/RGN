@@ -21,7 +21,7 @@
 namespace rgn_editor {
 using Json = nlohmann::json;
 Json documentJson(const Document& document) {
-    Json data = {{"editor_schema", 3},
+    Json data = {{"editor_schema", editorSceneSchemaVersion},
                  {"name", document.name},
                  {"voxel_size", document.voxelSize},
                  {"cell_size", document.ground.cellSize},
@@ -48,6 +48,7 @@ Json documentJson(const Document& document) {
         {"maximum_agents", document.reservationRecovery.maximumAgents},
         {"maximum_points", document.reservationRecovery.maximumPoints},
         {"maximum_delay_steps", document.reservationDelaySteps},
+        {"delay_step_seconds", document.reservationDelayStepSeconds},
         {"maximum_steps", document.reservationRecovery.maximumSteps},
         {"goal_hold_seconds", document.reservationRecovery.goalHoldSeconds}};
     data["reservations"].update(reservationCbsJson(document.reservationRecovery));

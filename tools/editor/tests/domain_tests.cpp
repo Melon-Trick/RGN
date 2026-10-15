@@ -21,6 +21,7 @@
 #include <rgn_editor/scene/document.h>
 #include <rgn_editor/scene/scene_io.h>
 #include <rgn_editor/scene/scene_json.h>
+#include <rgn_editor/view/view_options.h>
 
 #include "assertions.h"
 
@@ -147,7 +148,7 @@ void permissions(const std::filesystem::path& scenes, const std::filesystem::pat
                 && legacy.actors.front().profile.supports(navigation_domains::volume),
             "legacy global flight must migrate into each agent");
     auto json = documentJson(legacy);
-    require(json.at("editor_schema") == 3 && !json.contains("ground_mode"),
+    require(json.at("editor_schema") == editorSceneSchemaVersion && !json.contains("ground_mode"),
             "new scenes must not save a global locomotion switch");
     const auto path = output / "permission-roundtrip.json";
     const auto custom = NavDomain::fromName("test.custom");
