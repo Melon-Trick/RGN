@@ -298,14 +298,21 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
   192arrivées bornées.216audits,aucun succès perdu ;porte à seize sous5s :
   travail−7,46%,plan/états/mémoire identiques,chrono observé−0,91%.
   [Quatre catégories et profils](test/benchmarks/reports/assignment-zero-potentials-20261016/README.md).
-- [ ] Améliorer la progression des approches/attentes Ground, puis les capsules
-  verticales sous leur contrat physique. Fenêtre historique40/54 et choix5s42/54
-  rejoués par rôle ;les refus à seize ne sont pas résolus par cette optimisation.
-  Les neuf blocages locaux des matrices18/27,six flux réactifs lents à quatre,
-  variantes sphériques29/36 et capsules9/18 restent ouverts :aucun nouveau
-  rejeu complet de ces anciennes campagnes. Boîtes/corps inclinés/mixtes et
-  physique hôte non qualifiés ;aucun défaut SDK ou quota relevé.
-  [Preuves actuelles](test/benchmarks/reports/assignment-zero-potentials-20261016/README.md), [limites physiques](test/benchmarks/reports/ground-intent-continuation-20261015/README.md).
+- [x] Qualifier le placement réservé pour les capsules verticales égales sur Ground plat :
+  37 scènes à huit, 296 arrivées par plateforme Windows/Linux, deux hauteurs,
+  trois dynamiques, deux transformations et trois ordres ; fenêtres 10/20 s
+  choisies dans les fixtures, recherche 1 s/64 Mio, observation jusqu’à 60 s.
+  Six contrats Windows, contrôles négatifs et 74 relectures de l’oracle final ;
+  aucun code natif, défaut, seuil ou ancien délai de test modifié.
+  [Quatre catégories et limites](test/benchmarks/reports/ground-capsule-reservations-20261016/README.md).
+- [ ] Améliorer la progression réactive Ground et l’ordre d’accès. Le rejeu
+  des capsules sans réservations reste 9/18, avec les mêmes entrées historiques.
+  Les neuf blocages locaux des matrices18/27, six flux réactifs lents à quatre
+  et variantes sphériques29/36 restent ouverts, sans nouveau rejeu complet.
+  Les refus à seize persistent (40/54 historique,42/54 sous fenêtre5s).
+  Parité C/Java des nouvelles combinaisons de capsules, corps inclinés/mixtes,
+  axes disjoints et physique hôte à qualifier ; aucun quota produit relevé.
+  [Capsules et paramètres](test/benchmarks/reports/ground-capsule-reservations-20261016/README.md), [limites réactives](test/benchmarks/reports/ground-intent-continuation-20261015/README.md).
 - [ ] Réduire les arrêts de réorganisation, notamment le retour Volume à
   28 agents (104,65 s simulées). Les huit variantes 20/28 arrivent mais ne
   prouvent pas une navigation fluide. Conserver les capacités et quotas.

@@ -1,0 +1,4 @@
+# Preserve normalized evidence bytes and hashes across platform checkouts.
+* -text
+.gitattributes text eol=lf
+README.md text eol=lf

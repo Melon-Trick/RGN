@@ -400,6 +400,15 @@ if(Python3_Interpreter_FOUND)
     add_test(NAME rgn.editor-crowd-audit COMMAND "${Python3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/crowd_matrix_contracts.py")
     set_tests_properties(rgn.editor-crowd-audit PROPERTIES LABELS "editor;headless;regression" TIMEOUT 30)
+    add_test(NAME rgn.editor-upright-capsule-audit COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/upright_capsule_contracts.py")
+    set_tests_properties(rgn.editor-upright-capsule-audit PROPERTIES
+        LABELS "editor;headless;regression" TIMEOUT 30)
+    add_test(NAME rgn.editor-capsule-reservations COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/capsule_reservations.py"
+        "$<TARGET_FILE:rgn.editor-report>" "${CMAKE_CURRENT_BINARY_DIR}/capsule-reservation-contracts")
+    set_tests_properties(rgn.editor-capsule-reservations PROPERTIES
+        LABELS "editor;headless;coordination;regression" TIMEOUT 180 RUN_SERIAL TRUE)
     add_test(NAME rgn.editor-crowd-arrival-region COMMAND "${Python3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/crowd_arrival_region.py"
         "$<TARGET_FILE:rgn.editor-report>" "${CMAKE_CURRENT_BINARY_DIR}/crowd-arrival-region-contracts")

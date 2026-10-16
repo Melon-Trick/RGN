@@ -85,6 +85,16 @@ invariants de sous-régions, tailles/axes/ordres, exécution Engine et refus Vol
 C/Java FFM. Les grands catalogues négatifs restent une campagne diagnostique
 séparée ; ce scope ne qualifie pas toutes les foules ou la performance.
 
+`editor-capsule-reservations` exécute 37 scènes à huit capsules verticales égales :
+deux hauteurs, trois dynamiques, deux transformations et trois ordres, puis une
+fenêtre de départ longue. Le contrôle indépendant n'accepte que Ground plat avec
+axes verticaux globalement superposés ; collisions entre frames, modèles non
+supportés et violations cinématiques ont leurs contrôles négatifs. Les scènes
+choisissent explicitement leur fenêtre de 10/20 s et une simulation jusqu'à 60 s,
+avec recherche inchangée à 1 s/64 Mio. Les buts demandés restent conservés.
+Ce scope rejoue aussi les gardes sphériques et les 20 replays de cadence ; il
+ne certifie pas les capsules inclinées, mixtes ou une physique hôte externe.
+
 `editor-reservation-timing` vérifie les défauts natifs des nouvelles scènes,
 la migration des schémas 1/2/3 sans changement de cadence, les snapshots et
 sauvegardes des choix explicites, les refus de valeurs invalides, les rapports, les

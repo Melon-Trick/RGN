@@ -1045,6 +1045,23 @@
       "java": true,
       "python": false
     },
+    "editor-capsule-reservations": {
+      "targets": [
+        "rgn.editor-report",
+        "rgn.editor-reservation-timing-tests",
+        "rgn.editor-tests"
+      ],
+      "tests": [
+        "editor-upright-capsule-audit",
+        "editor-capsule-reservations",
+        "editor-crowd-audit",
+        "editor-reservation-timing",
+        "editor-reservation-timing-replay",
+        "editor-contracts"
+      ],
+      "java": false,
+      "python": false
+    },
     "editor-reservation-timing": {
       "targets": [
         "rgn.editor-reservation-timing-tests",

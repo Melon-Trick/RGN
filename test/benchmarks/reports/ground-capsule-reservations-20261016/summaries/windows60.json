@@ -1,0 +1,39 @@
+[
+  {
+    "delay_steps": 400,
+    "window_seconds": 20.0,
+    "arrived": 8,
+    "catalog": {
+      "admitted_nodes": 341,
+      "arrival_seconds": 203.23334393277764,
+      "conflicts": 1420,
+      "expansions": 936990,
+      "fine_queries": 30,
+      "preparation_bytes": 1973224,
+      "prepared_routes": 30,
+      "search_bytes": 7492856,
+      "selected_routes": [
+        0,
+        3,
+        2,
+        2,
+        1,
+        1,
+        3,
+        0
+      ],
+      "status": 0
+    },
+    "safety_passed": true,
+    "errors": [],
+    "minimum_swept_clearance_m": 0.7195267663501663,
+    "closest_pair": {
+      "agents": [
+        2,
+        5
+      ],
+      "step": 505,
+      "fraction": 1.0
+    }
+  }
+]

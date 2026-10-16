@@ -56,6 +56,27 @@ seuil, défaut numérique ou algorithme Java n’est ajouté. Le centre demandé
 celui des frames et des reprises Engine ; le contrôleur retenu exécute la
 sous-région sélectionnée. Studio conserve les cibles originales du document.
 
+## Fenêtre, calcul et durée d’observation
+
+Ces trois durées répondent à des contraintes différentes :
+
+| Durée | Réglage Studio/headless | Effet |
+| --- | --- | --- |
+| Fenêtre de départ | `reservations.maximum_delay_steps × delay_step_seconds` | Départs disponibles dans le catalogue ; une fenêtre courte peut rendre ce catalogue incompatible |
+| Recherche | `reservations.cbs.maximum_seconds` | Temps de calcul disponible ; il ne crée pas des départs hors fenêtre |
+| Observation | Nombre de pas rejoués × `time_step` | Durée simulée observée ; un plan valide peut encore être en cours à son terme |
+
+Les réservations conservent leurs sphères enveloppant les corps. Une capsule
+haute peut ainsi demander davantage d’espace ou de décalage qu’un disque de
+même rayon horizontal. Le budget de calcul reste indépendant de cette géométrie.
+
+Le scope `editor-capsule-reservations` qualifie les capsules verticales égales
+sur Ground plat : deux hauteurs, trois dynamiques, transformations et ordres,
+avec fenêtres explicitement choisies de 10/20 s, recherche de 1 s/64 Mio et
+observation jusqu’à 60 s. Il conserve les buts et tolérances demandés. Cette
+qualification n’étend pas l’oracle aux corps inclinés, mixtes ou aux axes
+verticalement disjoints ; la congestion réactive reste un chantier distinct.
+
 ## Composition et vérification
 
 Le port interne `ReservationRouteCandidateContext` / `ReservationRouteCandidateResult`

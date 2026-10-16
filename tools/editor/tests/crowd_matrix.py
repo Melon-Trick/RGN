@@ -17,7 +17,7 @@ from crowd_transform import quarter_turn
 
 
 def run(executable, output, name, order="forward", transform="identity", *, source_scene=None,
-        original_regions=None):
+        original_regions=None, maximum_steps=1800):
     work = output / name
     work.mkdir(parents=True, exist_ok=False)
     scene = generate(name) if source_scene is None else copy.deepcopy(source_scene)
@@ -43,7 +43,7 @@ def run(executable, output, name, order="forward", transform="identity", *, sour
     start = time.monotonic()
     try:
         with (work / "run.log").open("w", encoding="utf-8") as log:
-            process = subprocess.run([str(executable), str(source), str(report), "1800"],
+            process = subprocess.run([str(executable), str(source), str(report), str(maximum_steps)],
                                      stdout=log, stderr=subprocess.STDOUT, timeout=120, check=False)
         data = json.loads(report.read_text(encoding="utf-8"))
         summary.update(audit(data, scene))
