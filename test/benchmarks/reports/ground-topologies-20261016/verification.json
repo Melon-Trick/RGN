@@ -1,0 +1,10 @@
+{
+  "archive_sha256": "d95520b9a914f512ec9e547be14d2d5856375c9c7cb864ecca2139f31febbfca",
+  "archive_bytes": 45383506,
+  "archive_members": 1036,
+  "source_hashes_match": true,
+  "profiles_clean": 4,
+  "rejected_profile_retained": true,
+  "paired_facts_identical": 72,
+  "raw_recording_hashes_verified": 5
+}

@@ -8,9 +8,25 @@ import unittest
 from crowd_audit import audit, swept_clearance
 from crowd_scenarios import SCENARIOS, configure, generate, separate_targets
 from crowd_transform import quarter_turn
+from crowd_arrival_region import fixture
 
 
 class CrowdMatrixContracts(unittest.TestCase):
+    def test_arrival_topologies_preserve_budgets_and_regions(self):
+        for topology in ("island64", "doorway64", "counterflow64"):
+            for count in (4, 8, 16):
+                original = configure(generate(topology), count)
+                selected = fixture(False, count, topology=topology)
+                selected["name"] = original["name"]
+                self.assertEqual(selected, original)
+                slower = fixture(True, count, topology=topology)
+                slower["name"] = original["name"]
+                for actor, reference in zip(slower["actors"], original["actors"]):
+                    for field in ("maximumSpeed", "maximumAcceleration", "maximumDeceleration", "maximumJerk"):
+                        self.assertLess(actor["profile"][field], reference["profile"][field])
+                        actor["profile"][field] = reference["profile"][field]
+                self.assertEqual(slower, original)
+
     def test_explicit_targets_preserve_regions_and_authored_consumers(self):
         for name in ("doorway64", "island64", "counterflow64"):
             original = configure(generate(name), 4)

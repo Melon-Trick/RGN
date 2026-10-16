@@ -102,6 +102,13 @@ Les classifications de rapport couvrent aussi un contact postérieur à la
 première alerte, les refus mixtes et les erreurs de session. Cette observation
 ne change aucune politique de progression du contrôleur.
 
+`editor-crowd-topologies` rejoue les passages de porte et flux opposés à huit
+sphères avec Catmull–Rom centripète explicitement choisi : trois dynamiques,
+deux poses et trois ordres, soit 36 scènes. Il conserve les 12 arrivées historiques
+et les contrôles négatifs du producteur et de l'oracle. Les variantes à seize
+restent dans la campagne diagnostique, avec leurs échecs conservés ; aucun quota
+n'est augmenté.
+
 `editor-crowd-smoothing` qualifie trois lissages explicitement sélectionnés :
 Hermite avec recherche de coordonnées, Catmull–Rom centripète et spline naturelle.
 Chaque famille rejoue36variantes autour de l'îlot Ground :8/16sphères,

@@ -1095,6 +1095,20 @@
       "java": false,
       "python": false
     },
+    "editor-crowd-topologies": {
+      "targets": [
+        "rgn.editor-report"
+      ],
+      "tests": [
+        "editor-crowd-audit",
+        "editor-crowd-arrival-region",
+        "editor-crowd-topology-doorway64",
+        "editor-crowd-topology-counterflow64",
+        "editor-crowd-smoothing-inputs"
+      ],
+      "java": false,
+      "python": false
+    },
     "editor-crowd-smoothing": {
       "targets": [
         "rgn.editor-report"

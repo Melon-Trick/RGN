@@ -332,10 +332,18 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
   seuil1,25s et1800pas conservés. Garde historique12,refus CLI et216rapports
   réencodés sans perte contrôlée ;aucun défaut ni algorithme natif modifié.
   [Cinq catégories et limites](test/benchmarks/reports/ground-sphere-smoothing-20261016/README.md).
+- [x] Qualifier la porte et les flux opposés à huit sphères avec Catmull–Rom
+  centripète explicitement choisi :36/36 scènes Windows et36/36 Linux,
+  288arrivées par plateforme, trois dynamiques/deux poses/trois ordres ;
+  régions, seuil1,25s,1800pas et quotas conservés. Cinq gardes CTest dont
+  les12cas historiques, oracle et refus du producteur ; quatre profils CPU.
+  À seize,12/36 seulement par plateforme :24échecs conservés, pas de clôture
+  générale. [Quatre catégories et limites](test/benchmarks/reports/ground-topologies-20261016/README.md).
 - [ ] Améliorer la progression réactive Ground et l’ordre d’accès :le profil
   historique reste à29/36 ;ses sept alertes ne sont plus assimilées à des
-  impasses prouvées. Étendre les familles qualifiées aux autres topologies,
-  examiner le retour discret Hermite et les constantes de projection du
+  impasses prouvées. Porte/flux opposés qualifiés à huit, partiels à seize :
+  traiter la coordination face à face et l’attente terminale ; examiner
+  le retour discret Hermite et les constantes de projection du
   contrôleur (ARCH-001/KIN-001). Aucun succès antérieur perdu.
   Les neuf blocages des matrices18/27 et six flux lents à quatre restent ouverts ;
   ces campagnes historiques ne sont pas intégralement rejouées par ce lot.

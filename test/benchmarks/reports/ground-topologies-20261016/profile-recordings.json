@@ -1,0 +1,27 @@
+[
+  {
+    "path": "build/ground-topologies-20261016/profiles/counterflow64-16-mode-2/perf.data",
+    "bytes": 48646632,
+    "sha256": "5fd846230fb9d57195008de8cd3e6fc437fcf373dca59c5de79987390be3d3b8"
+  },
+  {
+    "path": "build/ground-topologies-20261016/profiles/counterflow64-16-mode-3/perf.data",
+    "bytes": 101007356,
+    "sha256": "37d96b1dee20f0a70cd988255fac6e203ac2c67d251e0c5328147404aff9876b"
+  },
+  {
+    "path": "build/ground-topologies-20261016/profiles/counterflow64-16-mode-3-quarter-turn/perf.data",
+    "bytes": 61818952,
+    "sha256": "34ad340e27fec4d9546c1b01f8642ea758c0e769efeb75018045c2fede74cba4"
+  },
+  {
+    "path": "build/ground-topologies-20261016/profiles/doorway64-16-mode-2/perf.data",
+    "bytes": 103890716,
+    "sha256": "926693f4f5d5d1dbeb3c4c689d11934e4ff60b5aa76ebd2cda98725802dd8e08"
+  },
+  {
+    "path": "build/ground-topologies-20261016/profiles-rejected/counterflow64-16-mode-2/perf.data",
+    "bytes": 62671128,
+    "sha256": "b3250f281aae16549b4258d6e1f14f0b159521c0df9489c428b904ff54fbbf77"
+  }
+]

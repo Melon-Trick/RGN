@@ -1,0 +1,49 @@
+{
+  "base_commit": "1369d54157c8b72db81e0cc1fbbcc5ebe3602fa7",
+  "sources": [
+    {
+      "path": "tools/editor/CMakeLists.txt",
+      "canonical_lf_sha256": "3d571ddcac97bc5f694ba54b845091cf46cad6dc749eef8b1d7baacc9efcc0b6"
+    },
+    {
+      "path": "tools/editor/tests/crowd_arrival_region.py",
+      "canonical_lf_sha256": "798b67d081d57d6ed472322c3899cc37b165b96d68f0bbd94199004f828028d3"
+    },
+    {
+      "path": "tools/editor/tests/crowd_arrival_contracts.py",
+      "canonical_lf_sha256": "1161b8af41849cdd44c714164cc76031fd8ed8c4285de439ad74398d07eec77f"
+    },
+    {
+      "path": "tools/editor/tests/crowd_matrix_contracts.py",
+      "canonical_lf_sha256": "290c0b0584e25d18404ed61276d242d3607ebb301f172a0bd9c2b0b427badff2"
+    },
+    {
+      "path": "tools/editor/tests/crowd_matrix.py",
+      "canonical_lf_sha256": "16187a4e7e7dedd126a85916bed2060fa21798950b29d2dcb2ca5fd344adf6f2"
+    },
+    {
+      "path": "tools/editor/tests/crowd_audit.py",
+      "canonical_lf_sha256": "db7cdd6e0f0b6cb750029f0bf3ed76ed0f4045e451dab864f1e63676b438ef51"
+    },
+    {
+      "path": "tools/editor/tests/crowd_scenarios.py",
+      "canonical_lf_sha256": "b789d9ba7786a158f3a3e1a057e21f1272b6776e6c7f60c3b2bb2ef3c82219fd"
+    },
+    {
+      "path": "tools/editor/tests/crowd_transform.py",
+      "canonical_lf_sha256": "426df8ae03c7fd0dbc9ceca1a574bd7029736924098e307e43a8affea62dd8ea"
+    },
+    {
+      "path": "tools/test/development.json",
+      "canonical_lf_sha256": "cb0ae803d92867a5991804fc563d26f8374032ed5523af6155941e5eb827c69c"
+    },
+    {
+      "path": "tools/test/DEVELOPMENT.md",
+      "canonical_lf_sha256": "99e2fb0fe3b3fa4cc6306591cafd58082c9ae728c61821b011659c553a5bbe8c"
+    },
+    {
+      "path": "tools/visualization/render_crowd_topologies.py",
+      "canonical_lf_sha256": "12fb23ca498cae1595b2eab96411c6469c0e6e6fded9492ca9cbde8af3bd141b"
+    }
+  ]
+}

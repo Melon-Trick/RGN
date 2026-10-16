@@ -1,0 +1,130 @@
+[
+  {
+    "case": "counterflow64-16-mode-2",
+    "steps": 461,
+    "navigation": "failed",
+    "same_facts_as_unprofiled": true,
+    "cpu_period_ns": 1486973936,
+    "unknown_percent": 0.0,
+    "runner_sha256": "6f84a56e67553facc9047975d1e4fac9f9dbe678e8799f92ad72e5896484f2a1",
+    "command": [
+      "/usr/lib/linux-tools/6.8.0-146-generic/perf",
+      "record",
+      "-m",
+      "1024",
+      "-e",
+      "cpu-clock:u",
+      "-F",
+      "499",
+      "--call-graph",
+      "dwarf,65528",
+      "-o",
+      "/tmp/rgn-ground-topology-profiles-wswx_pms/counterflow64-16-mode-2/perf.data",
+      "--",
+      "/home/riege/rgn-ground-sphere-progress-20261016/report",
+      "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/ground-topologies-20261016/pilot/counterflow64-16-mode-2/scene.json",
+      "/tmp/rgn-ground-topology-profiles-wswx_pms/counterflow64-16-mode-2/profiled.json",
+      "1800"
+    ],
+    "inclusive_percent": {
+      "stopping_forecast": 56.60377358490566,
+      "support": 7.008086253369272
+    },
+    "observation_steps": 823,
+    "terminal_observed": 16
+  },
+  {
+    "case": "counterflow64-16-mode-3",
+    "steps": 787,
+    "navigation": "succeeded",
+    "same_facts_as_unprofiled": true,
+    "cpu_period_ns": 3088176328,
+    "unknown_percent": 0.0,
+    "runner_sha256": "6f84a56e67553facc9047975d1e4fac9f9dbe678e8799f92ad72e5896484f2a1",
+    "command": [
+      "/usr/lib/linux-tools/6.8.0-146-generic/perf",
+      "record",
+      "-e",
+      "cpu-clock:u",
+      "-F",
+      "499",
+      "--call-graph",
+      "dwarf,65528",
+      "-o",
+      "/tmp/rgn-ground-topology-profiles-_88b616p/counterflow64-16-mode-3/perf.data",
+      "--",
+      "/home/riege/rgn-ground-sphere-progress-20261016/report",
+      "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/ground-topologies-20261016/pilot/counterflow64-16-mode-3/scene.json",
+      "/tmp/rgn-ground-topology-profiles-_88b616p/counterflow64-16-mode-3/profiled.json",
+      "1800"
+    ],
+    "inclusive_percent": {
+      "stopping_forecast": 56.132381570408825,
+      "support": 9.214795587280987
+    }
+  },
+  {
+    "case": "doorway64-16-mode-2",
+    "steps": 807,
+    "navigation": "failed",
+    "same_facts_as_unprofiled": true,
+    "cpu_period_ns": 3176352680,
+    "unknown_percent": 0.0,
+    "runner_sha256": "6f84a56e67553facc9047975d1e4fac9f9dbe678e8799f92ad72e5896484f2a1",
+    "command": [
+      "/usr/lib/linux-tools/6.8.0-146-generic/perf",
+      "record",
+      "-e",
+      "cpu-clock:u",
+      "-F",
+      "499",
+      "--call-graph",
+      "dwarf,65528",
+      "-o",
+      "/tmp/rgn-ground-topology-profiles-_88b616p/doorway64-16-mode-2/perf.data",
+      "--",
+      "/home/riege/rgn-ground-sphere-progress-20261016/report",
+      "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/ground-topologies-20261016/pilot/doorway64-16-mode-2/scene.json",
+      "/tmp/rgn-ground-topology-profiles-_88b616p/doorway64-16-mode-2/profiled.json",
+      "1800"
+    ],
+    "inclusive_percent": {
+      "stopping_forecast": 57.35015772870663,
+      "support": 14.700315457413248
+    },
+    "observation_steps": 3600,
+    "terminal_observed": 15
+  },
+  {
+    "case": "counterflow64-16-mode-3-quarter-turn",
+    "steps": 478,
+    "navigation": "failed",
+    "same_facts_as_unprofiled": true,
+    "cpu_period_ns": 1889779544,
+    "unknown_percent": 0.0,
+    "runner_sha256": "6f84a56e67553facc9047975d1e4fac9f9dbe678e8799f92ad72e5896484f2a1",
+    "command": [
+      "/usr/lib/linux-tools/6.8.0-146-generic/perf",
+      "record",
+      "-e",
+      "cpu-clock:u",
+      "-F",
+      "499",
+      "--call-graph",
+      "dwarf,65528",
+      "-o",
+      "/tmp/rgn-ground-topology-profiles-_88b616p/counterflow64-16-mode-3-quarter-turn/perf.data",
+      "--",
+      "/home/riege/rgn-ground-sphere-progress-20261016/report",
+      "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/ground-topologies-20261016/mode3/run-zi_mjxng/counterflow64-16-original-quarter-turn-forward/scene.json",
+      "/tmp/rgn-ground-topology-profiles-_88b616p/counterflow64-16-mode-3-quarter-turn/profiled.json",
+      "1800"
+    ],
+    "inclusive_percent": {
+      "stopping_forecast": 58.21845174973489,
+      "support": 7.953340402969247
+    },
+    "observation_steps": 813,
+    "terminal_observed": 16
+  }
+]

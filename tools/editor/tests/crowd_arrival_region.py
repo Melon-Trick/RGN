@@ -9,9 +9,10 @@ from crowd_matrix import run
 from crowd_scenarios import configure, generate
 
 
-def fixture(slower, count=4):
-    scene = configure(generate("island64"), count)
-    scene["name"] = f"Trou · {count} participants · région finale"
+def fixture(slower, count=4, *, topology="island64"):
+    scene = configure(generate(topology), count)
+    if topology == "island64":
+        scene["name"] = f"Trou · {count} participants · région finale"
     if slower:
         for actor in scene["actors"]:
             actor["profile"].update(maximumSpeed=2., maximumAcceleration=4.,
@@ -34,6 +35,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("executable", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--case", choices=("island64", "doorway64", "counterflow64"), action="append")
     parser.add_argument("--agents", type=int, action="append")
     parser.add_argument("--dynamics", choices=("original", "slower", "faster"), action="append")
     parser.add_argument("--smoothing-mode", type=int, choices=(2, 3, 9),
@@ -42,10 +44,10 @@ def main():
     args.output.mkdir(parents=True, exist_ok=True)
     output = Path(tempfile.mkdtemp(prefix="run-", dir=args.output))
     results = []
-    for count, dynamics, transform, order in itertools.product(
-            args.agents or (4,), args.dynamics or ("original", "slower"),
+    for topology, count, dynamics, transform, order in itertools.product(
+            args.case or ("island64",), args.agents or (4,), args.dynamics or ("original", "slower"),
             ("identity", "quarter-turn"), ("forward", "reverse", "shuffle-19")):
-        scene = fixture(dynamics == "slower", count)
+        scene = fixture(dynamics == "slower", count, topology=topology)
         if dynamics == "faster":
             for actor in scene["actors"]:
                 actor["profile"].update(maximumSpeed=4.5, maximumAcceleration=12.,
@@ -56,6 +58,8 @@ def main():
         name = f"{dynamics}-{transform}-{order}"
         if args.agents:
             name = f"{count}-{name}"
+        if args.case:
+            name = f"{topology}-{name}"
         result = run(args.executable.resolve(), output, name, order, transform,
                      source_scene=scene, original_regions=scene)
         if args.smoothing_mode is not None:
