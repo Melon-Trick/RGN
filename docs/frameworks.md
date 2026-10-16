@@ -158,6 +158,16 @@ requêtes, prévisions physiques, budgets et publications restent dans leurs
 services communs. Engine et Studio consomment le même port ; C/Java transmettent
 la sélection. [Capacités et ownership](arrival_subregions.md).
 
+Le calcul géométrique est possédé par
+[`planning/coordination/arrival`](../native/internal/rgn/planning/coordination/arrival/arrival_layout.h) :
+observations empruntées, résultat de sous-région et port statique `ArrivalLayoutStrategy`.
+[`grid_arrival_layout.cpp`](../native/src/planning/coordination/arrival/grid_arrival_layout.cpp)
+contient l'unique grille ; la contenance fermée appartient au contrat de valeur.
+L'adaptateur Engine garde les capacités Ground/repère fixe et la traduction vers
+les requêtes réservées. Le kernel ne dépend ni d'Engine, ni de CBS, ni de Studio ;
+il n'alloue pas et ne certifie pas le terrain ou l'arrivée. Aucun mode réactif
+public supplémentaire n'est encore exposé.
+
 Les contrats publics sont sous `native/include/rgn`, les helpers
 privés sous `native/internal/rgn`, les implémentations sous
 `native/src`. Ces trois arbres suivent les mêmes propriétaires de fonctionnalités.

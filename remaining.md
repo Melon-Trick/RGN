@@ -344,10 +344,17 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
   2/4→4/4,64arrivées,audits balayés conservés. Le recul expérimental ne gagne
   aucun verdict sur72replays et est retiré malgré67contrats/Java passants.
   Ce diagnostic ne livre pas encore un allocateur réactif. [Preuves et limites](test/benchmarks/reports/ground-terminal-diagnosis-20261016/README.md).
+- [x] Partager le calcul de placement terminal hors Engine :port statique de
+  coordination,grille unique et contenance commune sans allocation ;1656
+  propositions/compiler identiques à l’ancienne formule,GCC/Clang ASan/UBSan,
+  15contrats/FFM/publication,19paires Studio identiques hors temps,21anciens
+  contrats et comparatifs individuellement qualifiés (premier volume-query
+  inconclusif conservé,puis contrôle isolé),profil CPU propre.
+  [Cinq catégories et limites](test/benchmarks/reports/ground-arrival-layout-kernel-20261016/README.md).
 - [ ] Améliorer la progression réactive Ground et l’ordre d’accès :le profil
   historique reste à29/36 ;ses sept alertes ne sont plus assimilées à des
   impasses prouvées. Porte/flux opposés qualifiés à huit, partiels à seize :
-  partager le placement terminal natif puis l’exposer explicitement au routage réactif ;
+  exposer le placement terminal partagé explicitement au routage réactif avec C++/C/Java/Studio ;
   poursuivre la coordination face à face et examiner
   le retour discret Hermite et les constantes de projection du
   contrôleur (ARCH-001/KIN-001). Aucun succès antérieur perdu.

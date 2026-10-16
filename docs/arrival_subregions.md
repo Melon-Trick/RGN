@@ -6,6 +6,12 @@
 L’ABI additive est 1.126 ; les structures de transport gardent leur disposition.
 Le mode historique `spatialExclusion` reste le défaut du schéma.
 
+Le calcul de grille et la contenance des régions sont partagés sous le
+[contrat géométrique de coordination](../native/internal/rgn/planning/coordination/arrival/arrival_layout.h).
+L'adaptateur réservé conserve les contrôles de domaine et de repère, les requêtes
+fines et l'admission physique. Cette séparation ne change pas la sélection
+publique ni l'exécution et n'active pas de placement pour les routes réactives.
+
 ## Contrat
 
 Une transaction emprunte les observations des corps, leurs buts demandés,

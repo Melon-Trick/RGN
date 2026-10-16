@@ -1,7 +1,7 @@
 #include <rgn/engine/session/reservation_route_candidates.h>
+#include <rgn/planning/coordination/arrival/arrival_layout.h>
 
 #include <array>
-#include <cmath>
 #include <cstddef>
 #include <optional>
 #include <utility>
@@ -29,19 +29,8 @@ makeReservationRouteCandidateQuery(const MotionPlan& plan,
 namespace rgn::engine_detail {
 bool reservationArrivalSubsetFits(const NavigationReservationDestination& region,
                                   const NavigationReservationDestination& subset) noexcept {
-    if (!region.position.finite() || !subset.position.finite() || !std::isfinite(region.tolerance)
-        || !std::isfinite(subset.tolerance) || subset.tolerance <= 0
-        || region.tolerance < subset.tolerance)
-        return false;
-    const double x =
-        static_cast<double>(region.position.x) - static_cast<double>(subset.position.x);
-    const double y =
-        static_cast<double>(region.position.y) - static_cast<double>(subset.position.y);
-    const double z =
-        static_cast<double>(region.position.z) - static_cast<double>(subset.position.z);
-    const double room =
-        static_cast<double>(region.tolerance) - static_cast<double>(subset.tolerance);
-    return x * x + y * y + z * z <= room * room;
+    return planning_detail::arrivalSubsetFits({region.position, region.tolerance},
+                                              {subset.position, subset.tolerance});
 }
 
 ReservationRouteCandidateResult

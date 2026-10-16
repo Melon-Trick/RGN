@@ -1,12 +1,26 @@
+#include <rgn/engine/routing/navigation_reservation_route_catalog.h>
 #include <rgn/engine/session/reservation_route_candidates.h>
+#include <rgn/engine/session/reservation_route_occupancy.h>
+#include <rgn/framework/memory/retained_memory_budget.h>
+#include <rgn/motion/control/navigation_reservation_catalog.h>
+#include <rgn/motion/trajectory/motion_plan.h>
 #include <rgn/navigation/foundation/navigation_domain.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/coordination/arrival/arrival_layout.h>
+#include <rgn/planning/core/navigation_path.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/query_options.h>
+#include <rgn/world/geometry/trajectory_constraint.h>
 
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstddef>
+#include <exception>
 #include <iostream>
 #include <limits>
 #include <memory>
+#include <optional>
 #include <stdexcept>
 #include <vector>
 
@@ -35,77 +49,68 @@ MotionPlan plan() {
     path.points.back().position = {4, 0, 0};
     return MotionPlan::buildConstrained(path, std::make_shared<OpenGround>(), .3F);
 }
+std::size_t
+verifyLayoutGroup(const MotionPlan& source, float scale, Vec3 up, Vec3 shift, std::size_t count) {
+    std::vector<ReservationRouteOccupant> bodies;
+    for (std::size_t i = 0; i < count; ++i) {
+        const float at = static_cast<float>(i);
+        bodies.push_back({{at * scale, at * at * scale, at * scale},
+                          shift,
+                          {},
+                          (.2F + static_cast<float>(i % 3) * .05F) * scale,
+                          up,
+                          32 * scale,
+                          .1F * scale});
+    }
+    const auto settings = NavigationReservationRouteCatalogSettings{}.strategy(
+        NavigationReservationRouteAlgorithm::arrivalSubregions);
+    RetainedMemoryBudget budget(1);
+    std::optional<QueryOptions> capture;
+    std::vector<NavigationReservationDestination> targets;
+    for (std::size_t i = 0; i < bodies.size(); ++i) {
+        const auto result = prepareReservationRouteCandidate(
+            {source, {}, bodies, i, 1, settings, .05F * scale, budget, nullptr, capture});
+        require(result.status == PathStatus::success && result.query && result.arrival,
+                "supported native subset proposal");
+        constexpr planning_detail::ArrivalLayoutStrategy layout =
+            &planning_detail::gridArrivalLayout;
+        const auto geometric = layout({bodies, i, 1, settings.maximumRoutes, .05F * scale});
+        require(geometric.status == planning_detail::ArrivalLayoutStatus::success
+                    && geometric.subset && geometric.subset->position == result.arrival->position
+                    && geometric.subset->tolerance == result.arrival->tolerance,
+                "route adapter preserves the shared allocation-free layout");
+        require(reservationArrivalSubsetFits({bodies[i].goal, bodies[i].arrivalTolerance},
+                                             *result.arrival),
+                "subset remains inside request");
+        targets.push_back(*result.arrival);
+    }
+    require(!capture && budget.used() == 0, "subset proposals allocate no retained capture");
+    for (std::size_t i = 0; i < bodies.size(); ++i)
+        for (std::size_t j = 0; j < i; ++j)
+            require(distance(targets[i].position, targets[j].position) + .00001F * scale
+                        >= bodies[i].radius + bodies[j].radius + targets[i].tolerance
+                               + targets[j].tolerance + .1F * scale,
+                    "all subset stops retain pair body and tracking clearance");
+    std::ranges::reverse(bodies);
+    for (std::size_t i = 0; i < bodies.size(); ++i) {
+        const auto result = prepareReservationRouteCandidate(
+            {source, {}, bodies, i, 1, settings, .05F * scale, budget, nullptr, capture});
+        require(result.arrival
+                    && result.arrival->position == targets[bodies.size() - i - 1].position,
+                "permutation preserves geometric assignment");
+    }
+    return bodies.size();
+}
 void layouts(const MotionPlan& source) {
     std::size_t proposals{};
     for (const auto scale : {.5F, 1.F, 4.F})
         for (const auto up : {Vec3{0, 0, 1}, Vec3{0, 1, 0}, Vec3{1, 0, 0}})
             for (const auto shift : {Vec3{}, Vec3{48, -24, 16}})
-                for (const auto count : {4U, 8U, 16U, 64U}) {
-                    std::vector<ReservationRouteOccupant> bodies;
-                    for (std::size_t i = 0; i < count; ++i) {
-                        const float at = static_cast<float>(i);
-                        bodies.push_back({{at * scale, at * at * scale, at * scale},
-                                          shift,
-                                          {},
-                                          (.2F + static_cast<float>(i % 3) * .05F) * scale,
-                                          up,
-                                          32 * scale,
-                                          .1F * scale});
-                    }
-                    const auto settings = NavigationReservationRouteCatalogSettings{}.strategy(
-                        NavigationReservationRouteAlgorithm::arrivalSubregions);
-                    RetainedMemoryBudget budget(1);
-                    std::optional<QueryOptions> capture;
-                    std::vector<NavigationReservationDestination> targets;
-                    for (std::size_t i = 0; i < bodies.size(); ++i) {
-                        const auto result = prepareReservationRouteCandidate({source,
-                                                                              {},
-                                                                              bodies,
-                                                                              i,
-                                                                              1,
-                                                                              settings,
-                                                                              .05F * scale,
-                                                                              budget,
-                                                                              nullptr,
-                                                                              capture});
-                        require(result.status == PathStatus::success && result.query
-                                    && result.arrival,
-                                "supported native subset proposal");
-                        require(reservationArrivalSubsetFits(
-                                    {bodies[i].goal, bodies[i].arrivalTolerance}, *result.arrival),
-                                "subset remains inside request");
-                        targets.push_back(*result.arrival);
-                        ++proposals;
-                    }
-                    require(!capture && budget.used() == 0,
-                            "subset proposals allocate no retained capture");
-                    for (std::size_t i = 0; i < bodies.size(); ++i)
-                        for (std::size_t j = 0; j < i; ++j)
-                            require(
-                                distance(targets[i].position, targets[j].position) + .00001F * scale
-                                    >= bodies[i].radius + bodies[j].radius + targets[i].tolerance
-                                           + targets[j].tolerance + .1F * scale,
-                                "all subset stops retain pair body and tracking clearance");
-                    std::ranges::reverse(bodies);
-                    for (std::size_t i = 0; i < bodies.size(); ++i) {
-                        const auto result = prepareReservationRouteCandidate({source,
-                                                                              {},
-                                                                              bodies,
-                                                                              i,
-                                                                              1,
-                                                                              settings,
-                                                                              .05F * scale,
-                                                                              budget,
-                                                                              nullptr,
-                                                                              capture});
-                        require(result.arrival
-                                    && result.arrival->position
-                                           == targets[bodies.size() - i - 1].position,
-                                "permutation preserves geometric assignment");
-                    }
-                }
+                for (const auto count : {4U, 8U, 16U, 64U})
+                    proposals += verifyLayoutGroup(source, scale, up, shift, count);
     std::cout << "subset proposals=" << proposals << '\n';
 }
+
 void refusals(const MotionPlan& source) {
     auto controllerSettings = MovementControllerSettings{}.arrivalRadius(3);
     require(makeReservationRouteController(source, {}, controllerSettings, .25F).has_value()
@@ -155,6 +160,20 @@ void refusals(const MotionPlan& source) {
 int main() {
     try {
         const auto source = plan();
+        constexpr planning_detail::ArrivalLayoutStrategy layout =
+            &planning_detail::gridArrivalLayout;
+        require(layout({}).status == planning_detail::ArrivalLayoutStatus::invalidInput,
+                "empty shared layout is invalid without a route adapter");
+        const std::array<planning_detail::ArrivalLayoutOccupant, 1> bodies{
+            planning_detail::ArrivalLayoutOccupant{{}, {}, {}, .3F, {0, 0, 1}, 2.F, .25F}};
+        for (const auto context : {planning_detail::ArrivalLayoutContext{bodies, 1, 1, 4, 0},
+                                   planning_detail::ArrivalLayoutContext{bodies, 0, 0, 4, 0},
+                                   planning_detail::ArrivalLayoutContext{bodies, 0, 4, 4, 0},
+                                   planning_detail::ArrivalLayoutContext{bodies, 0, 1, 4, -1},
+                                   planning_detail::ArrivalLayoutContext{
+                                       bodies, 0, 1, 4, std::numeric_limits<float>::infinity()}})
+            require(layout(context).status == planning_detail::ArrivalLayoutStatus::invalidInput,
+                    "shared layout validates its own index, orientation count and margin");
         layouts(source);
         refusals(source);
         return 0;
