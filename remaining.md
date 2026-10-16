@@ -339,10 +339,16 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
   les12cas historiques, oracle et refus du producteur ; quatre profils CPU.
   À seize,12/36 seulement par plateforme :24échecs conservés, pas de clôture
   générale. [Quatre catégories et limites](test/benchmarks/reports/ground-topologies-20261016/README.md).
+- [x] Isoler le placement terminal :quatre contrôles avec le reporter natif
+  précédent,requêtes explicitement réparties dans les régions originales ;
+  2/4→4/4,64arrivées,audits balayés conservés. Le recul expérimental ne gagne
+  aucun verdict sur72replays et est retiré malgré67contrats/Java passants.
+  Ce diagnostic ne livre pas encore un allocateur réactif. [Preuves et limites](test/benchmarks/reports/ground-terminal-diagnosis-20261016/README.md).
 - [ ] Améliorer la progression réactive Ground et l’ordre d’accès :le profil
   historique reste à29/36 ;ses sept alertes ne sont plus assimilées à des
   impasses prouvées. Porte/flux opposés qualifiés à huit, partiels à seize :
-  traiter la coordination face à face et l’attente terminale ; examiner
+  partager le placement terminal natif puis l’exposer explicitement au routage réactif ;
+  poursuivre la coordination face à face et examiner
   le retour discret Hermite et les constantes de projection du
   contrôleur (ARCH-001/KIN-001). Aucun succès antérieur perdu.
   Les neuf blocages des matrices18/27 et six flux lents à quatre restent ouverts ;

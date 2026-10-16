@@ -1,0 +1,2271 @@
+{
+  "archive_sha256": "f95b709c661881232e7523905f1f6b3607277fbd124631e3817f2cfe0312cefd",
+  "archive_bytes": 20088280,
+  "members": [
+    {
+      "path": "Linux/geometry/candidate-link.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "Linux/geometry/candidate.json",
+      "bytes": 31185,
+      "sha256": "b0939e8f873a04158f3310cd741b0f4e7b16ed1cca1bb2d10a70a1773d34ef45"
+    },
+    {
+      "path": "Linux/geometry/candidate.jsonl",
+      "bytes": 12972,
+      "sha256": "1effc3df809d7df61c3e3fd54a7010628f4922b80d0729813adb48e4c9fd7b81"
+    },
+    {
+      "path": "Linux/geometry/candidate.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "Linux/geometry/commands.json",
+      "bytes": 2043,
+      "sha256": "7a1d25900117a77e1a7e30915b81cdf689153dbe59cb80fd9ce0523e30ed2866"
+    },
+    {
+      "path": "Linux/geometry/compile.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "Linux/geometry/physical_detour_tests.cpp",
+      "bytes": 14424,
+      "sha256": "f1ca1f188766bd55c0b086783a439be23331a2916e0fb61c4f5c390f299b6ad4"
+    },
+    {
+      "path": "Linux/geometry/reference-link.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "Linux/geometry/reference.json",
+      "bytes": 724,
+      "sha256": "f5a49ee360b3590e22feedf92d8e80e888985a1a96b9ec282c50469076e8681f"
+    },
+    {
+      "path": "Linux/geometry/reference.jsonl",
+      "bytes": 297,
+      "sha256": "927a2569885ee28499b4fb24f2731fea05d87a996e68341413344964a6244433"
+    },
+    {
+      "path": "Linux/geometry/reference.log",
+      "bytes": 71,
+      "sha256": "0bc8e62ea45be0b717788c9a0239a554ba67d7396fc878f31847360c81ac79ae"
+    },
+    {
+      "path": "Linux/rejected-rest-build/archive.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "Linux/rejected-rest-build/commands.json",
+      "bytes": 10638,
+      "sha256": "29b27c029a59ba295193449730ce9ac503400a5ca6e9f06ed06d16303ff8e462"
+    },
+    {
+      "path": "Linux/rejected-rest-build/compile-physical_arrival_tests.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "Linux/rejected-rest-build/compile-physical_detour_tests.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "Linux/rejected-rest-build/compile-physical_intent_tests.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "Linux/rejected-rest-build/compile-stopping_detour.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "Linux/rejected-rest-build/compile-stopping_forecast.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "Linux/rejected-rest-build/contracts.log",
+      "bytes": 42,
+      "sha256": "dab3914566ff24e3b5a40cf73fc718e9b1e780423016e5c24b2900a8ec0f4dfe"
+    },
+    {
+      "path": "Linux/rejected-rest-build/link-contracts.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "Linux/rejected-rest-build/link-reference-red.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "Linux/rejected-rest-build/link-report.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "Linux/rejected-rest-build/reference-red.log",
+      "bytes": 51,
+      "sha256": "2ee7a857c49a0cb6fe79892b9bdfb3e03a776d383665062580caa8ce46c2035b"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-faster-identity-forward/original-regions.json",
+      "bytes": 1622908,
+      "sha256": "f6bbea6c5c3ea3b49827d754961ebee760e799bcd3d997f1772d5788278e2e43"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-faster-identity-forward/report.json",
+      "bytes": 1013323,
+      "sha256": "beb42a798b898d4b3721b9a9ffb499b4607c79267b83f9ced2afb7cfd05b0806"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-faster-identity-forward/run.log",
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-faster-identity-forward/scene.json",
+      "bytes": 488469,
+      "sha256": "4ef97d461e434c064b5db9bdd6ddd8b5c01ba75af8fc9cfe4cc3550a0e354116"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-faster-identity-forward/summary.json",
+      "bytes": 1357,
+      "sha256": "0b265e4a1e1433532693020db83eec8062cc210206ebc6d4e22d2139ed3e2532"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-faster-identity-reverse/original-regions.json",
+      "bytes": 1622908,
+      "sha256": "369c07676a2908ea9e4007ee552df5ccfe459c703cc6a246b05d47cc4fcc9fb5"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-faster-identity-reverse/report.json",
+      "bytes": 1013324,
+      "sha256": "a6728920bc0d416934bbf8871feb7838db8c8df362b17b2689ed6f0c3ba1d938"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-faster-identity-reverse/run.log",
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-faster-identity-reverse/scene.json",
+      "bytes": 488469,
+      "sha256": "d3ed6316702f33bc3521b28e1232b40cc5fd0540c18427bc5406ed9a28a94b94"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-faster-identity-reverse/summary.json",
+      "bytes": 1354,
+      "sha256": "1cc079fe81a3768b53d9a9d4937778c803ff9d7b7658e586ec784b46988d2058"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-faster-identity-shuffle-19/original-regions.json",
+      "bytes": 1622908,
+      "sha256": "c26b8d85f743af7d94d996487d3fda2fd5ff344be236a22792488dbda0dc3cf4"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-faster-identity-shuffle-19/report.json",
+      "bytes": 1013328,
+      "sha256": "7f5b736d6ab03ab705fe900b3aaa0959002ad172a8d8863c22833b0e67e4dd78"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-faster-identity-shuffle-19/run.log",
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-faster-identity-shuffle-19/scene.json",
+      "bytes": 488469,
+      "sha256": "130b9d44b2e03172e91cde50708ba46b301be604e0ea73df496c59680c738243"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-faster-identity-shuffle-19/summary.json",
+      "bytes": 1361,
+      "sha256": "5a7186c2829c0a793f61addc59b1792d2fd14a0c2b9db34f91fcb8db24521ae7"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-faster-quarter-turn-forward/original-regions.json",
+      "bytes": 1628226,
+      "sha256": "1615db4cdf7b562f495460b4fe39046d1af31b5493957907440efcae1a77ae4f"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-faster-quarter-turn-forward/report.json",
+      "bytes": 1221538,
+      "sha256": "05a5a866870b9206a9185c2d42167fe834f45ff2fcb28f574aeed9c22b2f861c"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-faster-quarter-turn-forward/run.log",
+      "bytes": 33,
+      "sha256": "04077454b3062be72d487614fa482179f0966c5f272877bd7af3b9d16fc1e229"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-faster-quarter-turn-forward/scene.json",
+      "bytes": 493787,
+      "sha256": "d7906a80c5e6fa3dc14e26c263ca945df682b7f584024e4424e193c0ba9bd660"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-faster-quarter-turn-forward/summary.json",
+      "bytes": 1022,
+      "sha256": "b9eb34425993b46e2e46b694fc717ffdf88a596837a11fd9c5534a05c0461c42"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-faster-quarter-turn-reverse/original-regions.json",
+      "bytes": 1628226,
+      "sha256": "ebb8b9cde327dc5bad886fcda182a22001b333f42dc66d6c9cd51cbb80823dfb"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-faster-quarter-turn-reverse/report.json",
+      "bytes": 1221541,
+      "sha256": "d8852215fb6c4c4fc04f341ea0fc7c3a423026d987b9430ae666e46fbb434ca4"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-faster-quarter-turn-reverse/run.log",
+      "bytes": 33,
+      "sha256": "04077454b3062be72d487614fa482179f0966c5f272877bd7af3b9d16fc1e229"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-faster-quarter-turn-reverse/scene.json",
+      "bytes": 493787,
+      "sha256": "f23529893be1017c17ada796d4bd38bcb92237084d916e57c6153fce14d55a87"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-faster-quarter-turn-reverse/summary.json",
+      "bytes": 1022,
+      "sha256": "d65b44362c35d5901eb400c89768c4e07b96609816b209cfdeebb7e4e01e5aec"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-faster-quarter-turn-shuffle-19/original-regions.json",
+      "bytes": 1628226,
+      "sha256": "7e7c49e5dd057c16fb53c3acffb15b4a8dc468a90525669540e3a62e256fb33a"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-faster-quarter-turn-shuffle-19/report.json",
+      "bytes": 1221534,
+      "sha256": "2faa9a5ac49cd461e2c2c65499b413a82b981f172960ccbccb1b87aabe807fe0"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-faster-quarter-turn-shuffle-19/run.log",
+      "bytes": 33,
+      "sha256": "04077454b3062be72d487614fa482179f0966c5f272877bd7af3b9d16fc1e229"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-faster-quarter-turn-shuffle-19/scene.json",
+      "bytes": 493787,
+      "sha256": "550171d2fe95cf03726b38de268b1af9855da6822dd1a49d58eaaeade02a932d"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-faster-quarter-turn-shuffle-19/summary.json",
+      "bytes": 1027,
+      "sha256": "90d6af0089baaea5abbd278ab65de310381cd15cbf2282a4733a7eecc802b82c"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-original-identity-forward/original-regions.json",
+      "bytes": 1622892,
+      "sha256": "4cc6927c7395b1e64658f3f72e7c84871064373e60416bf38f10ec5c33c1a41f"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-original-identity-forward/report.json",
+      "bytes": 1433457,
+      "sha256": "393c9c76da954b9721b5cd8352c759f3837b9ab08aa110fb567ea42f2f51846f"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-original-identity-forward/run.log",
+      "bytes": 33,
+      "sha256": "04077454b3062be72d487614fa482179f0966c5f272877bd7af3b9d16fc1e229"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-original-identity-forward/scene.json",
+      "bytes": 488453,
+      "sha256": "f0e193e462cdb9607973a8340ae7d1974563c5c472484ca64d65d1dc205913a1"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-original-identity-forward/summary.json",
+      "bytes": 983,
+      "sha256": "715b891f7d2c841c40731d3d4be169a465834eb9d27337a070f934eccd21ec03"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-original-identity-reverse/original-regions.json",
+      "bytes": 1622892,
+      "sha256": "41798feac6daeaf248066185311b7ad66ce8047fff5042138869dbf4fc1ae524"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-original-identity-reverse/report.json",
+      "bytes": 1443104,
+      "sha256": "7221b8b8c3b18668e1049302192941efb60a5f2e0eed282792377bf1c1494197"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-original-identity-reverse/run.log",
+      "bytes": 33,
+      "sha256": "04077454b3062be72d487614fa482179f0966c5f272877bd7af3b9d16fc1e229"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-original-identity-reverse/scene.json",
+      "bytes": 488453,
+      "sha256": "7a0bec7b191efc0813e6caf67e4fe580bd0bc8ce4416d7b505fb0a6028a6f396"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-original-identity-reverse/summary.json",
+      "bytes": 980,
+      "sha256": "e253aefba2dc00bfb1549ccbc9f285c840a141836abd1ee882b82732ebc3bb9f"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-original-identity-shuffle-19/original-regions.json",
+      "bytes": 1622892,
+      "sha256": "c8c985f4e14713cb356ea0937460c898ebd008e6706f594af3ada4151d326e8c"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-original-identity-shuffle-19/report.json",
+      "bytes": 1433458,
+      "sha256": "83e32d3e7b083bed23e7f3359034c2281145a1e9cb56baea7431397ed3d52f0c"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-original-identity-shuffle-19/run.log",
+      "bytes": 33,
+      "sha256": "04077454b3062be72d487614fa482179f0966c5f272877bd7af3b9d16fc1e229"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-original-identity-shuffle-19/scene.json",
+      "bytes": 488453,
+      "sha256": "ed860beaf90ecd50272526a473cd2c725ad7a046895479c27534d6d337f724d8"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-original-identity-shuffle-19/summary.json",
+      "bytes": 988,
+      "sha256": "461a615bdb78307361875f90be208f923c44ba2695ea13997ca943dd1aa3c9b6"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-original-quarter-turn-forward/original-regions.json",
+      "bytes": 1628210,
+      "sha256": "0d6d37413e680d17f6a8844fb43f39c164e72ac1aa83b97bd64acb48881866b8"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-original-quarter-turn-forward/report.json",
+      "bytes": 1130946,
+      "sha256": "f1551fc7f104ef9835c0c89b7404d44e606f417166f7f79f30ceb9afb624ad0c"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-original-quarter-turn-forward/run.log",
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-original-quarter-turn-forward/scene.json",
+      "bytes": 493771,
+      "sha256": "86046a5a2078060d9fa0b7f58e0a844af634bc0366225f7c6863aad598f1e512"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-original-quarter-turn-forward/summary.json",
+      "bytes": 1404,
+      "sha256": "1f300ce76cdfd7fa790378ba7a4d6b466067cd4d90cf6f4fa1c2e61b3a75e6ea"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-original-quarter-turn-reverse/original-regions.json",
+      "bytes": 1628210,
+      "sha256": "343ad9ccf6860ce6e92a874bca8fd4c83253c938ebcbf6fa155c127eb40c0661"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-original-quarter-turn-reverse/report.json",
+      "bytes": 1130944,
+      "sha256": "3a72523b4120b7224ff69d1360f2432716cf8d9fcd7e7130a3a76fb9d3b073d5"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-original-quarter-turn-reverse/run.log",
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-original-quarter-turn-reverse/scene.json",
+      "bytes": 493771,
+      "sha256": "b27537f49cd4d616274247db8c727208e618909080dccafd29495ab0c4c0f9be"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-original-quarter-turn-reverse/summary.json",
+      "bytes": 1403,
+      "sha256": "629ecc04f48cee78d4123d850bb4f8b924d98d80cecce69e1beb7371f8a7ff8f"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-original-quarter-turn-shuffle-19/original-regions.json",
+      "bytes": 1628210,
+      "sha256": "e794f15a2001c3db9f0a13d2b99a51bfb8e8477a2579e6062b737a93ca356c4b"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-original-quarter-turn-shuffle-19/report.json",
+      "bytes": 1130945,
+      "sha256": "15d47ad45b8cbb0e9cf52ed6e1e0dd5a8e18b1d0499da02781b3ed2579041ab9"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-original-quarter-turn-shuffle-19/run.log",
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-original-quarter-turn-shuffle-19/scene.json",
+      "bytes": 493771,
+      "sha256": "66ffcb1ee1e741eed66503b00538726e2ef0f0f45fe315036b4b5622141e565d"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-original-quarter-turn-shuffle-19/summary.json",
+      "bytes": 1409,
+      "sha256": "74e3964e5257633786d88f4e1df410af550e132468142542da02911b67655544"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-slower-identity-forward/original-regions.json",
+      "bytes": 1622876,
+      "sha256": "770cad9caef784d7c1c086b004b4ae7291a6267dd3c76030e3bb867493039dff"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-slower-identity-forward/report.json",
+      "bytes": 1785488,
+      "sha256": "3977f7fcbb9e105af90e97a547b395a836c67226cb9195effea84dcb03de287c"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-slower-identity-forward/run.log",
+      "bytes": 33,
+      "sha256": "04077454b3062be72d487614fa482179f0966c5f272877bd7af3b9d16fc1e229"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-slower-identity-forward/scene.json",
+      "bytes": 488437,
+      "sha256": "bcaa08f9c3c95753ea647bbf516022689a220e04cf07e0c2572e501c9978130d"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-slower-identity-forward/summary.json",
+      "bytes": 967,
+      "sha256": "6db15e28f171d8cf7c76cac66781e36354ac363859ec6fd1575aa5037796a185"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-slower-identity-reverse/original-regions.json",
+      "bytes": 1622876,
+      "sha256": "4500e24efd0397216efe0645077dded318a19e435ea6cf8d0b744fb9b8dcd700"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-slower-identity-reverse/report.json",
+      "bytes": 1788035,
+      "sha256": "dcaba7dc5142c48ff3140f143edc98f1f190f5eea06f45c62df80f6c47056efd"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-slower-identity-reverse/run.log",
+      "bytes": 33,
+      "sha256": "04077454b3062be72d487614fa482179f0966c5f272877bd7af3b9d16fc1e229"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-slower-identity-reverse/scene.json",
+      "bytes": 488437,
+      "sha256": "2ec3b470d840024f18c5e83f741e8d530070ea22e807011a9e7ada60984717b9"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-slower-identity-reverse/summary.json",
+      "bytes": 978,
+      "sha256": "666cc38f52734ebd7e4a9d4df1e2e3a4053b3428310087d2e821dc4941749d2d"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-slower-identity-shuffle-19/original-regions.json",
+      "bytes": 1622876,
+      "sha256": "58cc2891eeff5cc97a3baada6457f81dc8dc4c52fe4cf64e76c44ec4b93d2cd4"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-slower-identity-shuffle-19/report.json",
+      "bytes": 1785600,
+      "sha256": "6ec0b9a60ce14e5d4c5cd19b674709e31989f1c81e2238ef45802f1432366c17"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-slower-identity-shuffle-19/run.log",
+      "bytes": 33,
+      "sha256": "04077454b3062be72d487614fa482179f0966c5f272877bd7af3b9d16fc1e229"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-slower-identity-shuffle-19/scene.json",
+      "bytes": 488437,
+      "sha256": "62ae6e349d21230ba413e281ec6dc11eec464de37e12170507eb079b0b4f6c93"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-slower-identity-shuffle-19/summary.json",
+      "bytes": 970,
+      "sha256": "82048501c315b14e22765492f755e89650064c6052de2be941544b6661c9bf5f"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-slower-quarter-turn-forward/original-regions.json",
+      "bytes": 1628194,
+      "sha256": "dd796078efa9f168a155134aa98766aa59b8f9cf8f6c3429036652cf74d087b8"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-slower-quarter-turn-forward/report.json",
+      "bytes": 1338095,
+      "sha256": "b980c5be9b2b3dbceba82178e465955f175dd79b051f0edce71974ee91dc9e2e"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-slower-quarter-turn-forward/run.log",
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-slower-quarter-turn-forward/scene.json",
+      "bytes": 493755,
+      "sha256": "54dfa3bcc1907d1f92f0d66a31c8a2de867d93b06a81e4ed68333c5d1e6451f1"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-slower-quarter-turn-forward/summary.json",
+      "bytes": 1417,
+      "sha256": "b544fcbf0644ad2e03816f1318d832aa238ced57121a0271e670676d0c38f7b7"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-slower-quarter-turn-reverse/original-regions.json",
+      "bytes": 1628194,
+      "sha256": "2f86676fdf74b79425b1d983540b778d8f29fdb7116346b1565e4ecf97ed0897"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-slower-quarter-turn-reverse/report.json",
+      "bytes": 1375261,
+      "sha256": "433dd8cc552641b7fbe3dcd97d3a07fb84e6ae723857f718afed40d898fcbdb4"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-slower-quarter-turn-reverse/run.log",
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-slower-quarter-turn-reverse/scene.json",
+      "bytes": 493755,
+      "sha256": "e2bec8c883d87cc7e3365da345c293f4158981e3fb5436182785027608970b54"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-slower-quarter-turn-reverse/summary.json",
+      "bytes": 1417,
+      "sha256": "70c3a8d10df039d898f37a0b1376b28a0d3c9fb50eb57dc85fae1dd3feb59265"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-slower-quarter-turn-shuffle-19/original-regions.json",
+      "bytes": 1628194,
+      "sha256": "adc5ef7813530cabfdda87c2f67bdd78cd504eafaf8ef433b8bdac5d2fc11f36"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-slower-quarter-turn-shuffle-19/report.json",
+      "bytes": 1338094,
+      "sha256": "88a516d93651e9d2a532815b7a49c62a0dd4c58fa0d22a26f1dae82284d9356f"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-slower-quarter-turn-shuffle-19/run.log",
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-slower-quarter-turn-shuffle-19/scene.json",
+      "bytes": 493755,
+      "sha256": "394e3597ea0314a66dc5cbbdb4bddb0e495c590687906a8f99f978ce0f65d624"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-16-slower-quarter-turn-shuffle-19/summary.json",
+      "bytes": 1421,
+      "sha256": "554ea101b8326d2683098b3ecd836af4e6872cf77c4990da3a71aed5e5d443ca"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-faster-identity-forward/original-regions.json",
+      "bytes": 1568441,
+      "sha256": "d1cb682535e0b8e8cb717068797cf4986540378dd6b84f63f81b9fcde84bf4cb"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-faster-identity-forward/report.json",
+      "bytes": 793253,
+      "sha256": "73991b913ad2e6e2ef69ceb9e4b828a3ce66bfac1779d6113275f6b4f45bd9e1"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-faster-identity-forward/run.log",
+      "bytes": 33,
+      "sha256": "04077454b3062be72d487614fa482179f0966c5f272877bd7af3b9d16fc1e229"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-faster-identity-forward/scene.json",
+      "bytes": 455770,
+      "sha256": "47910e187ac98d6781b76ba440771272cf79cf6c198c09345517922df3be9fab"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-faster-identity-forward/summary.json",
+      "bytes": 971,
+      "sha256": "5d59a93d43dabe3a999367f3f89306b00764b1ebad19b10a0ca2b9981be35d7b"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-faster-identity-reverse/original-regions.json",
+      "bytes": 1568441,
+      "sha256": "57c951ab33ddd6f96209320f43729a16c228595935b53bbc3eaa98a78d91e4f2"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-faster-identity-reverse/report.json",
+      "bytes": 793251,
+      "sha256": "74c095e60cbe004a23b0695ce5da7c49493dfc168b2c9b98e4df591f451e37f8"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-faster-identity-reverse/run.log",
+      "bytes": 33,
+      "sha256": "04077454b3062be72d487614fa482179f0966c5f272877bd7af3b9d16fc1e229"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-faster-identity-reverse/scene.json",
+      "bytes": 455770,
+      "sha256": "7749b3215ca1c48cd1ffd526ffb7c2546d571735c4e2204b96504c0ffa1708d1"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-faster-identity-reverse/summary.json",
+      "bytes": 970,
+      "sha256": "1acb734a1f490665fd766cdeaf78ab302bbecf830b4e69855ff5641b38bc70d8"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-faster-identity-shuffle-19/original-regions.json",
+      "bytes": 1568441,
+      "sha256": "e131dd7b02f1d2bd743522ae4f7d0d71b1ca4736260e2a2a999618684d446779"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-faster-identity-shuffle-19/report.json",
+      "bytes": 793254,
+      "sha256": "ac18fa8afd67cfd05fb9162c5f3d551d638a5a251d2833a4a41774b5eb21c33e"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-faster-identity-shuffle-19/run.log",
+      "bytes": 33,
+      "sha256": "04077454b3062be72d487614fa482179f0966c5f272877bd7af3b9d16fc1e229"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-faster-identity-shuffle-19/scene.json",
+      "bytes": 455770,
+      "sha256": "160b77a4596584f62db8f496702566516745667d98b517ad26288be3d491c7ea"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-faster-identity-shuffle-19/summary.json",
+      "bytes": 976,
+      "sha256": "463ed9fd77cc0d953f0176eeea5ad7904ea6330d4cf64f5e75ead7263af6d242"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-faster-quarter-turn-forward/original-regions.json",
+      "bytes": 1573616,
+      "sha256": "8e3f3487e64ebc37abb4ac7fe9f3f089eedf15d0b2fd62ce16f7ba6283c89932"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-faster-quarter-turn-forward/report.json",
+      "bytes": 794183,
+      "sha256": "924e2cf5b8f53e828ea28d7aa93da6e2b5878ffaabc2da2f0b6ca0f4a9bf97d4"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-faster-quarter-turn-forward/run.log",
+      "bytes": 33,
+      "sha256": "04077454b3062be72d487614fa482179f0966c5f272877bd7af3b9d16fc1e229"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-faster-quarter-turn-forward/scene.json",
+      "bytes": 460945,
+      "sha256": "1c2ade8a0a70004544d8f23b01eb67968b2fbb921b6902fe03f884c4521a3666"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-faster-quarter-turn-forward/summary.json",
+      "bytes": 1032,
+      "sha256": "10855bf6c376014485603b5f93e9c53a30c18557b93b068d91b275fd0b347460"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-faster-quarter-turn-reverse/original-regions.json",
+      "bytes": 1573616,
+      "sha256": "0060d0e20b078fb583e50206754deb2274ce6a8fb3a21f3b7fd6ee64fe891e82"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-faster-quarter-turn-reverse/report.json",
+      "bytes": 794181,
+      "sha256": "e8dc3008ada2d32f3bb66292198e03a61dd9d59801286cc5d82b0d0b2dde7757"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-faster-quarter-turn-reverse/run.log",
+      "bytes": 33,
+      "sha256": "04077454b3062be72d487614fa482179f0966c5f272877bd7af3b9d16fc1e229"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-faster-quarter-turn-reverse/scene.json",
+      "bytes": 460945,
+      "sha256": "db2504e489f248b6771f1de80843f83d54d16bd5649d7937dac0eb6267168ebe"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-faster-quarter-turn-reverse/summary.json",
+      "bytes": 1032,
+      "sha256": "159c18345a1654b61f9bfb74e392eeec7d8aebd1549863bd1b0f2dc5ed2a0404"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-faster-quarter-turn-shuffle-19/original-regions.json",
+      "bytes": 1573616,
+      "sha256": "3745bfdc6e7e140039dad0b997137c42d52360b879a828ecff5e9a4692ff9349"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-faster-quarter-turn-shuffle-19/report.json",
+      "bytes": 794185,
+      "sha256": "24e61a22b5f6a78a334c4a8a614fa439d3bcdfbc290f4e60df82abedffd74e35"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-faster-quarter-turn-shuffle-19/run.log",
+      "bytes": 33,
+      "sha256": "04077454b3062be72d487614fa482179f0966c5f272877bd7af3b9d16fc1e229"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-faster-quarter-turn-shuffle-19/scene.json",
+      "bytes": 460945,
+      "sha256": "7a879f20c648939228cf6b9f4fab385843765bac1644d8e31655815f756b5478"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-faster-quarter-turn-shuffle-19/summary.json",
+      "bytes": 1038,
+      "sha256": "d1cccd36ae7ca01d24fe4251059517b98a95d23f80d29ae6ea71f779da955c35"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-original-identity-forward/original-regions.json",
+      "bytes": 1568433,
+      "sha256": "944903609aa6e243d128daa11f263fc6e6925c8b41e04b2f6dcc55f2fbae5b85"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-original-identity-forward/report.json",
+      "bytes": 903948,
+      "sha256": "a5f0b4c5c1c9b2398e9bd1b31273d63d6cc8b4d98f00363985a55295b21aeb8b"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-original-identity-forward/run.log",
+      "bytes": 33,
+      "sha256": "04077454b3062be72d487614fa482179f0966c5f272877bd7af3b9d16fc1e229"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-original-identity-forward/scene.json",
+      "bytes": 455762,
+      "sha256": "a7e84b015d96e92afd973959d2f5763cd53559ec378c6b9ce2e56712cd5c0cd2"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-original-identity-forward/summary.json",
+      "bytes": 974,
+      "sha256": "87cb65fdce7b8a0c7dc7732f16e7b90d195aeddb83f793747febab75fcfeb83e"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-original-identity-reverse/original-regions.json",
+      "bytes": 1568433,
+      "sha256": "cdd865c84146efbd8602d5afe0718c4c2a07cd06e4e0ac6efaef127b1df78adf"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-original-identity-reverse/report.json",
+      "bytes": 903942,
+      "sha256": "659d9601ccdfb50f2a029e4972e05e5b53e5525afb41f35668b72ee874ee0c87"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-original-identity-reverse/run.log",
+      "bytes": 33,
+      "sha256": "04077454b3062be72d487614fa482179f0966c5f272877bd7af3b9d16fc1e229"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-original-identity-reverse/scene.json",
+      "bytes": 455762,
+      "sha256": "b799745d3512866a9cc3a9018833020af6a517c8a1d1562eb36903ff6350d348"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-original-identity-reverse/summary.json",
+      "bytes": 974,
+      "sha256": "68d5240a03e18e164bd573b1c4c9067cd8d62266b4958055c6f0fcfed06f6268"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-original-identity-shuffle-19/original-regions.json",
+      "bytes": 1568433,
+      "sha256": "e681ecf4de79377105da78b72f30adaa9860b13bf0dc30dc38b60be51a995c03"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-original-identity-shuffle-19/report.json",
+      "bytes": 903940,
+      "sha256": "32188f09c579ceb52181c4b1d7e3f006c79fa1e75c28907581a23ef511b3b44f"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-original-identity-shuffle-19/run.log",
+      "bytes": 33,
+      "sha256": "04077454b3062be72d487614fa482179f0966c5f272877bd7af3b9d16fc1e229"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-original-identity-shuffle-19/scene.json",
+      "bytes": 455762,
+      "sha256": "0c5bbd7286342bc21ea7c6d3479e21a2d656bbe6b19052ea13f5f27b317e6c30"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-original-identity-shuffle-19/summary.json",
+      "bytes": 978,
+      "sha256": "e13290913bd8a5e6754cad95c3a468c7483a8b6f5857a64f4740a55861c50beb"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-original-quarter-turn-forward/original-regions.json",
+      "bytes": 1573608,
+      "sha256": "9f5a9ef625083b2c960cbf68b606f83822f8a27affed325cb1580cdcf7e225bf"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-original-quarter-turn-forward/report.json",
+      "bytes": 903566,
+      "sha256": "da2fad06ed06bede933b88b7378d32ee5733d2a778db5da9e7e89e699408efd9"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-original-quarter-turn-forward/run.log",
+      "bytes": 33,
+      "sha256": "04077454b3062be72d487614fa482179f0966c5f272877bd7af3b9d16fc1e229"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-original-quarter-turn-forward/scene.json",
+      "bytes": 460937,
+      "sha256": "b0ef9b59c5b500d4dd1db70e65a993cd501855d1b4d41458480856fcb1214d1b"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-original-quarter-turn-forward/summary.json",
+      "bytes": 1035,
+      "sha256": "a196966f8f4022e722b2739f9d9c07e990da7e43c33408aeb23441f3b5ea9911"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-original-quarter-turn-reverse/original-regions.json",
+      "bytes": 1573608,
+      "sha256": "09ffa18869a604b433eed347ce7cd12582ff66732214d52a4370a7f5b5d96f06"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-original-quarter-turn-reverse/report.json",
+      "bytes": 903564,
+      "sha256": "7ee349f45726821dfcb43a3cd29e8d5e5750115cff30cd6067679a410f773dd2"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-original-quarter-turn-reverse/run.log",
+      "bytes": 33,
+      "sha256": "04077454b3062be72d487614fa482179f0966c5f272877bd7af3b9d16fc1e229"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-original-quarter-turn-reverse/scene.json",
+      "bytes": 460937,
+      "sha256": "209c533daf7189ee2d45c7f2595da6090fc380df9e115976ff31d899c9622258"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-original-quarter-turn-reverse/summary.json",
+      "bytes": 1035,
+      "sha256": "7cf01f588746ffb5f88589db53557af85d63ba4fd84db1d3f247699ce0814ff6"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-original-quarter-turn-shuffle-19/original-regions.json",
+      "bytes": 1573608,
+      "sha256": "62f8139a02c0abf8fc795921f41d8f769ff32d309d75fb5a01b3838092d47d33"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-original-quarter-turn-shuffle-19/report.json",
+      "bytes": 903566,
+      "sha256": "2fb1468dce6aff0631821fd1d1eccfa6100b2e09b8d7a9f3b3f80124ca2ed98d"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-original-quarter-turn-shuffle-19/run.log",
+      "bytes": 33,
+      "sha256": "04077454b3062be72d487614fa482179f0966c5f272877bd7af3b9d16fc1e229"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-original-quarter-turn-shuffle-19/scene.json",
+      "bytes": 460937,
+      "sha256": "463c9466b604e1fbff31997931b3a1c63334c2e242cda787d171db5076761419"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-original-quarter-turn-shuffle-19/summary.json",
+      "bytes": 1041,
+      "sha256": "9338d566ff3c426d30f9bda03ecf3f92727f28e85d037d17f033d81eb9bdff75"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-slower-identity-forward/original-regions.json",
+      "bytes": 1568425,
+      "sha256": "be27f3f10dc5fd6530461980f2534871d353b73e09c23c657025afc5a3f83d24"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-slower-identity-forward/report.json",
+      "bytes": 1072687,
+      "sha256": "302283236dd8b1c2cc4efcb54ca57d11fd6c813c02c88456677dccc3bf763f7c"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-slower-identity-forward/run.log",
+      "bytes": 33,
+      "sha256": "04077454b3062be72d487614fa482179f0966c5f272877bd7af3b9d16fc1e229"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-slower-identity-forward/scene.json",
+      "bytes": 455754,
+      "sha256": "d694360174a3cc008ad7f9e16b71b3886b6e7eab337b421464f5792f7afc8aa8"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-slower-identity-forward/summary.json",
+      "bytes": 973,
+      "sha256": "3e0d3ece2c6c606b859fc2f25116fe9cad04153f294385c13ebdde4b040c016e"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-slower-identity-reverse/original-regions.json",
+      "bytes": 1568425,
+      "sha256": "5991d723658e9cd3f58649e8a9a992d266efcbd762b2c3dd44b07cf891248ba8"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-slower-identity-reverse/report.json",
+      "bytes": 1073195,
+      "sha256": "a3e645ac6aac6a94b27acefcbb3b3c46073dae0c85ad87d139b096b0fd290fe1"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-slower-identity-reverse/run.log",
+      "bytes": 33,
+      "sha256": "04077454b3062be72d487614fa482179f0966c5f272877bd7af3b9d16fc1e229"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-slower-identity-reverse/scene.json",
+      "bytes": 455754,
+      "sha256": "02562e79ac22a46616104f7f2c87ccc58f383da2c1fac79fc2cd3003dfa9b16e"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-slower-identity-reverse/summary.json",
+      "bytes": 974,
+      "sha256": "f20e6f51b027f957d1146a12aff57940730024a6a645189b18a8c005b6f39efa"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-slower-identity-shuffle-19/original-regions.json",
+      "bytes": 1568425,
+      "sha256": "241f6c05558f3fa15fdf583c586187ea7cfdb0dfc8e0b81d5526afe51dfeffa4"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-slower-identity-shuffle-19/report.json",
+      "bytes": 1072687,
+      "sha256": "f2668a0cb4a5a4da8da5c4efc31bae9ad3313a0ba1e1df46fff7ffc6ea9a543c"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-slower-identity-shuffle-19/run.log",
+      "bytes": 33,
+      "sha256": "04077454b3062be72d487614fa482179f0966c5f272877bd7af3b9d16fc1e229"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-slower-identity-shuffle-19/scene.json",
+      "bytes": 455754,
+      "sha256": "64d919cae1df5397d2f364af7754c8c568b68aa6403516e09f380650b562e137"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-slower-identity-shuffle-19/summary.json",
+      "bytes": 978,
+      "sha256": "8e00b1d56790328221437a665e31a49593083947dde68cf1fff9d69225f32df7"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-slower-quarter-turn-forward/original-regions.json",
+      "bytes": 1573600,
+      "sha256": "4362a75ee734d7f555b944e822f7897aa4748ec957be8ee55c41eb533e59c926"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-slower-quarter-turn-forward/report.json",
+      "bytes": 1071265,
+      "sha256": "41c5c84e457b0f7473abd515b7024a71a8abf33c37f5b2f86c56cd0d70cb3bb1"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-slower-quarter-turn-forward/run.log",
+      "bytes": 33,
+      "sha256": "04077454b3062be72d487614fa482179f0966c5f272877bd7af3b9d16fc1e229"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-slower-quarter-turn-forward/scene.json",
+      "bytes": 460929,
+      "sha256": "57b0118c35b089fac5e5292b05d372d1c47c56a7ce872ff43158449ca86dc5b6"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-slower-quarter-turn-forward/summary.json",
+      "bytes": 1034,
+      "sha256": "6c2987f9dfb6419dfc5e22fbdf56e7c23bccb20d2c7cac64f9443e5ca9b24b36"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-slower-quarter-turn-reverse/original-regions.json",
+      "bytes": 1573600,
+      "sha256": "21505ecf4999d105a535f6d0c9a511ae04c1a24d426f90d3578680712bb6772a"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-slower-quarter-turn-reverse/report.json",
+      "bytes": 1071257,
+      "sha256": "7dd9540b25103cf5a5ba25defb8d8b46e63fcf0026dfff92eddf12ff5873b242"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-slower-quarter-turn-reverse/run.log",
+      "bytes": 33,
+      "sha256": "04077454b3062be72d487614fa482179f0966c5f272877bd7af3b9d16fc1e229"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-slower-quarter-turn-reverse/scene.json",
+      "bytes": 460929,
+      "sha256": "c03fd6530cc914ce022d7312f66d97423811c1d70eb91a0a94a3bd32cd3f5e46"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-slower-quarter-turn-reverse/summary.json",
+      "bytes": 1034,
+      "sha256": "5a0c92e20fb04b3702053cf51381aa975b4889072fb342b79145935532456441"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-slower-quarter-turn-shuffle-19/original-regions.json",
+      "bytes": 1573600,
+      "sha256": "8fbff50df016348032c85b618cf1cde82b1a60a2fbd8123afd2243a7409e7792"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-slower-quarter-turn-shuffle-19/report.json",
+      "bytes": 1071263,
+      "sha256": "1c5e2b2981301b8e1a871ab1cfa411d070609b68b2d3ba8a061c2bad63a49753"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-slower-quarter-turn-shuffle-19/run.log",
+      "bytes": 33,
+      "sha256": "04077454b3062be72d487614fa482179f0966c5f272877bd7af3b9d16fc1e229"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-slower-quarter-turn-shuffle-19/scene.json",
+      "bytes": 460929,
+      "sha256": "5b1f629156d98d4617654646fd7a6fddec8bd17f5018fb24e4120255eae46879"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/counterflow64-8-slower-quarter-turn-shuffle-19/summary.json",
+      "bytes": 1040,
+      "sha256": "b8304dc22a6545bae6d42358fda3166e3c39a80b53c08146ca04c8f15a74fe88"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-faster-identity-forward/original-regions.json",
+      "bytes": 1496235,
+      "sha256": "75d88bbfa4f39f10b419a254124587dce25ca04cf3cae9528d64266850f0efa5"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-faster-identity-forward/report.json",
+      "bytes": 1163127,
+      "sha256": "a40f4ec455f25a58be800ba813d7e49e47076abc02d752c47fe396edfc3e5b1a"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-faster-identity-forward/run.log",
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-faster-identity-forward/scene.json",
+      "bytes": 454364,
+      "sha256": "e305efa62817445659b23aadbccffa5562e98dfd1bb1c4d4e4a4a83e72b1f179"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-faster-identity-forward/summary.json",
+      "bytes": 1333,
+      "sha256": "bcf5e7ccf8d46c6aef2cf0c106932a8c40000b923bdb7dc53f0daa98b505b3f1"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-faster-identity-reverse/original-regions.json",
+      "bytes": 1496235,
+      "sha256": "6d1d065edce3e254b049054ef5ea523683df3d5701ad59cf761bb0d977949d21"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-faster-identity-reverse/report.json",
+      "bytes": 1163159,
+      "sha256": "c6b0b8dbd6532780d9ecd326053092559131eb509b7eba0d1e4eb449fbc30b19"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-faster-identity-reverse/run.log",
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-faster-identity-reverse/scene.json",
+      "bytes": 454364,
+      "sha256": "70c1bc478498635f54089647eca1f662b56709c7225404d3da9fcceff04bb03b"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-faster-identity-reverse/summary.json",
+      "bytes": 1335,
+      "sha256": "24f6ac98fa6d3e06f8d119d7a29a32917c7e20e2f17c9e651feb6a5b9408680b"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-faster-identity-shuffle-19/original-regions.json",
+      "bytes": 1496235,
+      "sha256": "50e2ca185c16d845ee487f234ef83bdc095df781105b273c27d509e8de290cf4"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-faster-identity-shuffle-19/report.json",
+      "bytes": 1163595,
+      "sha256": "51bebc326a2da499850956c73c54623dcf0f5aaadd89b3c6b52bf73f438f1663"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-faster-identity-shuffle-19/run.log",
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-faster-identity-shuffle-19/scene.json",
+      "bytes": 454364,
+      "sha256": "f8f65cb04688c247983837594ad289a104793a524c2db5df2ca756d9f6b7456f"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-faster-identity-shuffle-19/summary.json",
+      "bytes": 1340,
+      "sha256": "7735f2a8b064e95a236688e8572b3163b56c3722c72b8f4bb0ad775f1f0cb226"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-faster-quarter-turn-forward/original-regions.json",
+      "bytes": 1498665,
+      "sha256": "ceaecab7909b9ee998a1a131eb196c3a47012be191f5dbae80ac23896217b6e6"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-faster-quarter-turn-forward/report.json",
+      "bytes": 1159382,
+      "sha256": "554d0c8a4d299c7282c67b28d3df605064c0d99ef5f45b1998344744be58eda1"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-faster-quarter-turn-forward/run.log",
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-faster-quarter-turn-forward/scene.json",
+      "bytes": 456794,
+      "sha256": "cc204c7d07c20491f6362fb47b70ad9d8e943b990a07f9911342a3d2b834d5c9"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-faster-quarter-turn-forward/summary.json",
+      "bytes": 1394,
+      "sha256": "57b60355dc18fcab1bd78c6e952c933c8fbc3bf2b6f6615ac1a6d2361f20f538"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-faster-quarter-turn-reverse/original-regions.json",
+      "bytes": 1498665,
+      "sha256": "d26510c1d68e7393037ae36b959920023455bbf6b9bb573a9d17a20036338494"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-faster-quarter-turn-reverse/report.json",
+      "bytes": 1156349,
+      "sha256": "0810736f1d67f69f5b63cb1c0e0be80d748d43377ca32218e367cf7fbd381889"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-faster-quarter-turn-reverse/run.log",
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-faster-quarter-turn-reverse/scene.json",
+      "bytes": 456794,
+      "sha256": "83dd005b50c4568ea9223eb6cd97b2ee0153a18f26083311ae33041388648d7e"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-faster-quarter-turn-reverse/summary.json",
+      "bytes": 1392,
+      "sha256": "fa26b774a2fc1916ff2675833491737641f5bbb5879ae151b1b8c716b5844983"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-faster-quarter-turn-shuffle-19/original-regions.json",
+      "bytes": 1498665,
+      "sha256": "366bd8525bfaa0daa38193ab768df318200b725fa684a04d4ea3b30c0113dc58"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-faster-quarter-turn-shuffle-19/report.json",
+      "bytes": 1156351,
+      "sha256": "b92a0a861e81e3e824c0104c166df52393f73eabda807dafd43407f75b78e742"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-faster-quarter-turn-shuffle-19/run.log",
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-faster-quarter-turn-shuffle-19/scene.json",
+      "bytes": 456794,
+      "sha256": "c61d0948253a40494ea581b2ab96401dfb21f7386bda0d52999ab01d4d572407"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-faster-quarter-turn-shuffle-19/summary.json",
+      "bytes": 1399,
+      "sha256": "16b44b22f7c128cb528ff1510894948869c21a26374bf7c1b464a659ccd25c12"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-original-identity-forward/original-regions.json",
+      "bytes": 1496219,
+      "sha256": "a19c2c2fc2046a063c5f49703868b9ceaa7833a84ffa17d1573fdc01fc6a0f2a"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-original-identity-forward/report.json",
+      "bytes": 1361871,
+      "sha256": "82d1fca4da1ddb321495729226f2ec8274c965c7377f76c4ebd96e294a6ea60a"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-original-identity-forward/run.log",
+      "bytes": 33,
+      "sha256": "04077454b3062be72d487614fa482179f0966c5f272877bd7af3b9d16fc1e229"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-original-identity-forward/scene.json",
+      "bytes": 454348,
+      "sha256": "7a2db66e6afe9394c2cb4ca4255bf2ee52ce53df83525a3dd2ee87dd6292af30"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-original-identity-forward/summary.json",
+      "bytes": 959,
+      "sha256": "1ad60b0a6c6c47d158be29358f0f6fc344360e26bf1969cb6c6089141ce3dcbb"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-original-identity-reverse/original-regions.json",
+      "bytes": 1496219,
+      "sha256": "cb5ce8107398d239f44693226768e2d70aaff83a8e23656960000573dfa92393"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-original-identity-reverse/report.json",
+      "bytes": 1363047,
+      "sha256": "3c55ff250060f4cc0c33fb6c5856ebf7ee75b9a5913d5d2e22366520cf9a8258"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-original-identity-reverse/run.log",
+      "bytes": 33,
+      "sha256": "04077454b3062be72d487614fa482179f0966c5f272877bd7af3b9d16fc1e229"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-original-identity-reverse/scene.json",
+      "bytes": 454348,
+      "sha256": "f2bec1426745df729eb29d6c58a7a4b2dd20903afbfaf23cfb71d035b26182e8"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-original-identity-reverse/summary.json",
+      "bytes": 959,
+      "sha256": "545578f1d18fb0e4070c4da28c03e16fc0c6924d624e1ff75e5e0e225a53df05"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-original-identity-shuffle-19/original-regions.json",
+      "bytes": 1496219,
+      "sha256": "3ca07b8990768a63041715abec84c7034046a11ff55fece068ec2c7655cb27f3"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-original-identity-shuffle-19/report.json",
+      "bytes": 1361949,
+      "sha256": "0e69a36c4bfa76807f02e0ed6d0e50516aa3dddf4e0c7f1382eb05edd11b414d"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-original-identity-shuffle-19/run.log",
+      "bytes": 33,
+      "sha256": "04077454b3062be72d487614fa482179f0966c5f272877bd7af3b9d16fc1e229"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-original-identity-shuffle-19/scene.json",
+      "bytes": 454348,
+      "sha256": "ab77cd1bc58e4b25104726dc15d51cae620a1381fc69e24d377c524fd9a02d96"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-original-identity-shuffle-19/summary.json",
+      "bytes": 965,
+      "sha256": "8bff005ea20714e3f291b599903143eb75c2cdeed5a1fb0fb96f1d8b710f726d"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-original-quarter-turn-forward/original-regions.json",
+      "bytes": 1498649,
+      "sha256": "32b65b344fd223b5a5cb3e61ea815bb019c5151206a6ccf414e00042001f3150"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-original-quarter-turn-forward/report.json",
+      "bytes": 1402338,
+      "sha256": "fa38dfb37f579293f429f824b301f9b9a0adba07ae294492e4f6ccf5c4d3cb9b"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-original-quarter-turn-forward/run.log",
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-original-quarter-turn-forward/scene.json",
+      "bytes": 456778,
+      "sha256": "0c0be57b830112d10a1f8b6e617ba08afd6af3d508cbc888f5205ebbb75556e8"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-original-quarter-turn-forward/summary.json",
+      "bytes": 1397,
+      "sha256": "61884c2fe6cb072aa3d72404290c24d68cea7346aeef4f74b9cb2ab517e38607"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-original-quarter-turn-reverse/original-regions.json",
+      "bytes": 1498649,
+      "sha256": "afa4e8490f9796ed00d9e18f88f327ff0e7c94d880f08c5672aebf71f01e538a"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-original-quarter-turn-reverse/report.json",
+      "bytes": 1404902,
+      "sha256": "49640fdfbaad8b25671cb4bd28c3d4a00c7801fdf197a673e27c914b72ecbb1a"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-original-quarter-turn-reverse/run.log",
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-original-quarter-turn-reverse/scene.json",
+      "bytes": 456778,
+      "sha256": "2eb165cfa758495bb4b039d8f80da5e0da1ab36371d1448ba75a16af16b869a6"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-original-quarter-turn-reverse/summary.json",
+      "bytes": 1399,
+      "sha256": "f546a8abcfb23f415f8d3de7a2869944519b0f523dcdcaaba6227ef55687aa7f"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-original-quarter-turn-shuffle-19/original-regions.json",
+      "bytes": 1498649,
+      "sha256": "f801a03883835332b4c9d32b7536abbf1c6a087ac6b162f589dd59bcd5f8958e"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-original-quarter-turn-shuffle-19/report.json",
+      "bytes": 1402340,
+      "sha256": "b1cc4379d7bd597ed81af184eb3fd81bdbd252fa9699e38f5d4a9c7db09d9ecf"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-original-quarter-turn-shuffle-19/run.log",
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-original-quarter-turn-shuffle-19/scene.json",
+      "bytes": 456778,
+      "sha256": "e9ebfdd034e89ea90aa3972eee50ddc9e2673a6caae1ee34d9319b205f07c40f"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-original-quarter-turn-shuffle-19/summary.json",
+      "bytes": 1405,
+      "sha256": "7ff26d3fe706747d5dfc210cfbb82577dd447739d530decf20567dda33292109"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-slower-identity-forward/original-regions.json",
+      "bytes": 1496203,
+      "sha256": "86a9616b0bbb7f9a58027714fde09710c12b9318d87ea0dcd20c112cf7d23c58"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-slower-identity-forward/report.json",
+      "bytes": 1721717,
+      "sha256": "8c265acc0998126321a3965eb16135cc6949cbcd7e9b331d3f6d99ccbfa2022f"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-slower-identity-forward/run.log",
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-slower-identity-forward/scene.json",
+      "bytes": 454332,
+      "sha256": "547967d995b13961dee0b800cd40654e3249d39dc96a3ea92c552af08ecc2dc4"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-slower-identity-forward/summary.json",
+      "bytes": 1334,
+      "sha256": "6f6e78b112419413dab53b5ca7de36dab9355fae8df9cb6c17b6c221d18f0b98"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-slower-identity-reverse/original-regions.json",
+      "bytes": 1496203,
+      "sha256": "43be3963a83f315d5c005466a43a92db319d42438b1d41504d043bc22e8087ba"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-slower-identity-reverse/report.json",
+      "bytes": 1731685,
+      "sha256": "1fd1bcc8093392aa52f411f6a824250a3086a2af999f0e258ca408c1f0976a6a"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-slower-identity-reverse/run.log",
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-slower-identity-reverse/scene.json",
+      "bytes": 454332,
+      "sha256": "2a9578946f5d08bfb433c7f12cfd26405b255675e6e19488c05b3435d709f54c"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-slower-identity-reverse/summary.json",
+      "bytes": 1338,
+      "sha256": "421e4fe93c20145ba8b6fcc0e3107c44e13c25baeda97095104388297cc4c5c2"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-slower-identity-shuffle-19/original-regions.json",
+      "bytes": 1496203,
+      "sha256": "05dcf740849a78b2575c996a36d8c1d0637f288181db427f90964a2b8b3da56b"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-slower-identity-shuffle-19/report.json",
+      "bytes": 1731680,
+      "sha256": "8443b7b5b59726640f9049d7cf4f493bc835a4e7e50972dcad259bb3a51a633b"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-slower-identity-shuffle-19/run.log",
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-slower-identity-shuffle-19/scene.json",
+      "bytes": 454332,
+      "sha256": "a0f33184241400e731c84cd4aabefaa438f5bf77988559ed08f78849ebfc2cc9"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-slower-identity-shuffle-19/summary.json",
+      "bytes": 1340,
+      "sha256": "c702fcb13165deb41bc955d4af59639b638032e00e828e1a3a40cda424e22cd4"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-slower-quarter-turn-forward/original-regions.json",
+      "bytes": 1498633,
+      "sha256": "1ef5b6c0176b09b14f287a957a0bf1f791ea31d75a1b08a9e13952b133b481ee"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-slower-quarter-turn-forward/report.json",
+      "bytes": 1715727,
+      "sha256": "e9b18059c66d53650960e977d1d907ac5fa70ebf62922e0f93a438b7faf36396"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-slower-quarter-turn-forward/run.log",
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-slower-quarter-turn-forward/scene.json",
+      "bytes": 456762,
+      "sha256": "5e4a27de48b57544b8683f5e175348ec9be2ca2cbc5cd36bed9e0d5b78b64200"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-slower-quarter-turn-forward/summary.json",
+      "bytes": 1400,
+      "sha256": "70062f0b7972f6c6fce495f0de55cafe7e17922d198e15ead66628e7795072a5"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-slower-quarter-turn-reverse/original-regions.json",
+      "bytes": 1498633,
+      "sha256": "e0356496ddafbbacd588476e4bb43f34f1a8c21cb6945cf9d9b6faf967b229b4"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-slower-quarter-turn-reverse/report.json",
+      "bytes": 1707570,
+      "sha256": "3ddde82501d973b552e9308530a3cb0ff07ca9d736466adb3f17721559539268"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-slower-quarter-turn-reverse/run.log",
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-slower-quarter-turn-reverse/scene.json",
+      "bytes": 456762,
+      "sha256": "0b02099895b9533afc69a6675904b49beb269f3b946cc4f7a75d978f92ab22b8"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-slower-quarter-turn-reverse/summary.json",
+      "bytes": 1399,
+      "sha256": "87ad3d0de5d7236b70232e16fc4e8e8f40c055c28e36958fb0899bdd965b1ce1"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-slower-quarter-turn-shuffle-19/original-regions.json",
+      "bytes": 1498633,
+      "sha256": "0edb41bb1b51cc87063ae31dcfdd32a1082406dc53ca2c2f403a7f9aca5c396c"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-slower-quarter-turn-shuffle-19/report.json",
+      "bytes": 1715723,
+      "sha256": "d6127832dea18a67419e76e588e763e952a647e6df2f0ce5c7259af02545f4e6"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-slower-quarter-turn-shuffle-19/run.log",
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-slower-quarter-turn-shuffle-19/scene.json",
+      "bytes": 456762,
+      "sha256": "74309ede453997e07a4a80b2c552d4862073691d1f52fdd602876a6fbbd93a1e"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-16-slower-quarter-turn-shuffle-19/summary.json",
+      "bytes": 1406,
+      "sha256": "75502cdecabaac6f3c6a217964e727414a8e7feb5680aa91b0d829ac9f4a48ba"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-faster-identity-forward/original-regions.json",
+      "bytes": 1441740,
+      "sha256": "26abdf343554391b11c4233f4d833769a5d6a3c80e887e5f400e4b88ba503521"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-faster-identity-forward/report.json",
+      "bytes": 756572,
+      "sha256": "3d101163a4221f697f466294af47690f52fb97da8eb7f019f0c87cffc748e3c9"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-faster-identity-forward/run.log",
+      "bytes": 33,
+      "sha256": "04077454b3062be72d487614fa482179f0966c5f272877bd7af3b9d16fc1e229"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-faster-identity-forward/scene.json",
+      "bytes": 421637,
+      "sha256": "adf7d7f72574a6f38384ebf145355790af6c3c480ad7c6608b0d599d0f6bd056"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-faster-identity-forward/summary.json",
+      "bytes": 950,
+      "sha256": "56a92111d2d0f7bd2a5a9779445e9036a766217f03bcf459804820bc12f40501"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-faster-identity-reverse/original-regions.json",
+      "bytes": 1441740,
+      "sha256": "c8cff13f3c6668bfe0f0ff612f05279c149e31c23e94cfacc9d33a307dda9c7f"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-faster-identity-reverse/report.json",
+      "bytes": 756569,
+      "sha256": "04623ac9cfebf083580ac45290dd959bb93ff3991f7694aa151a7fc1898a1523"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-faster-identity-reverse/run.log",
+      "bytes": 33,
+      "sha256": "04077454b3062be72d487614fa482179f0966c5f272877bd7af3b9d16fc1e229"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-faster-identity-reverse/scene.json",
+      "bytes": 421637,
+      "sha256": "5255c508fe8dcca507ec454af02d375d2f52122e24212289626cb288b8ca702a"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-faster-identity-reverse/summary.json",
+      "bytes": 949,
+      "sha256": "7d373238209754f8c02c2a4d04d762bc8f69b8abc75f65fa9c580eea7110859b"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-faster-identity-shuffle-19/original-regions.json",
+      "bytes": 1441740,
+      "sha256": "1aedf9aef2c066fb8f531eac1eca44db58636ff1aa59e2cb0ed8052a005899bb"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-faster-identity-shuffle-19/report.json",
+      "bytes": 756573,
+      "sha256": "0f4be16e8c1332592947a7a23dbe0375258b07cffd75a8b04cbd7dc692a92794"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-faster-identity-shuffle-19/run.log",
+      "bytes": 33,
+      "sha256": "04077454b3062be72d487614fa482179f0966c5f272877bd7af3b9d16fc1e229"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-faster-identity-shuffle-19/scene.json",
+      "bytes": 421637,
+      "sha256": "999b9d9c0bbaee8011d984e03a0e571159c817f5be98cd9f0115c72c2a1ade70"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-faster-identity-shuffle-19/summary.json",
+      "bytes": 957,
+      "sha256": "1f25466e383797ae5a8f8b990497c1a7dbcde702eae69d42570a4c86eaadcb37"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-faster-quarter-turn-forward/original-regions.json",
+      "bytes": 1444114,
+      "sha256": "83206a26b2742f26423e547ed0502790d75b1c7983677c1eaf4d7f3327a2bdb0"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-faster-quarter-turn-forward/report.json",
+      "bytes": 754512,
+      "sha256": "fa3c696d6057a41fd71dc93aac40cb4c44c43f461eb4364d432647b11b258c3c"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-faster-quarter-turn-forward/run.log",
+      "bytes": 33,
+      "sha256": "04077454b3062be72d487614fa482179f0966c5f272877bd7af3b9d16fc1e229"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-faster-quarter-turn-forward/scene.json",
+      "bytes": 424011,
+      "sha256": "6161eeb60d493902d93cb068714b6ecda2a68f03d1e51928bd8b0fcb30cbbd3c"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-faster-quarter-turn-forward/summary.json",
+      "bytes": 1009,
+      "sha256": "bf926de3188af4d52b3fe039c224a35f9be4855ac93369db7406b18c7a9fc8cf"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-faster-quarter-turn-reverse/original-regions.json",
+      "bytes": 1444114,
+      "sha256": "d9b4596ad07d76dc18193d22a111ca8fca750d9894ddb72d3c3255ee13f8eb8d"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-faster-quarter-turn-reverse/report.json",
+      "bytes": 754510,
+      "sha256": "afcb9c0b2ccb752dd3903a94cb1c71d53d0238efa4f2555bac98508e4b65e47d"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-faster-quarter-turn-reverse/run.log",
+      "bytes": 33,
+      "sha256": "04077454b3062be72d487614fa482179f0966c5f272877bd7af3b9d16fc1e229"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-faster-quarter-turn-reverse/scene.json",
+      "bytes": 424011,
+      "sha256": "6ebaa8244ecf9149dc7d4aed2d62cd637531515d42a162dd0fd9a11089a09fc2"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-faster-quarter-turn-reverse/summary.json",
+      "bytes": 1010,
+      "sha256": "47e0ff602df045606179a81695dd5adb66d2313d3ec7812de53aeabdcd94276a"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-faster-quarter-turn-shuffle-19/original-regions.json",
+      "bytes": 1444114,
+      "sha256": "7f455d55cee5b83fbca4e274b5821e6f1bee21c53b0b52e3b49851a4cbc60281"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-faster-quarter-turn-shuffle-19/report.json",
+      "bytes": 754511,
+      "sha256": "2d91653fb6cd0aa22567e22bd38530ba56354d48c6e68546dba78f7c0d236509"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-faster-quarter-turn-shuffle-19/run.log",
+      "bytes": 33,
+      "sha256": "04077454b3062be72d487614fa482179f0966c5f272877bd7af3b9d16fc1e229"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-faster-quarter-turn-shuffle-19/scene.json",
+      "bytes": 424011,
+      "sha256": "d720c2be54457a18b98978c1054a732f1ade1de9bf648ab9d612a10fcaf23fce"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-faster-quarter-turn-shuffle-19/summary.json",
+      "bytes": 1015,
+      "sha256": "2157df0db215ec8ade33b8087e47933797655136e984db4cf84d189dfd7eb7e9"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-original-identity-forward/original-regions.json",
+      "bytes": 1441732,
+      "sha256": "6c77590053875549eaffd37b2543ffbea2266b6d11c9744a1a003e1b8484e54c"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-original-identity-forward/report.json",
+      "bytes": 867422,
+      "sha256": "5663e59aae27ed620c3fa6e490ff11b1cef2e16c5162385a489d6d36ec7a7bbb"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-original-identity-forward/run.log",
+      "bytes": 33,
+      "sha256": "04077454b3062be72d487614fa482179f0966c5f272877bd7af3b9d16fc1e229"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-original-identity-forward/scene.json",
+      "bytes": 421629,
+      "sha256": "f415b40d40ad727a1d65645e55aa052bae523631bc0eb719c6afccc4b72d84ef"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-original-identity-forward/summary.json",
+      "bytes": 952,
+      "sha256": "d04ebe2fcc805f91dd61011be90f52cde87d39f14f304407ea0a64697110203f"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-original-identity-reverse/original-regions.json",
+      "bytes": 1441732,
+      "sha256": "1360cc36e55a0c8492b703a377240529a98e0838d0c9d48c3f595d1e486b4d5f"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-original-identity-reverse/report.json",
+      "bytes": 867418,
+      "sha256": "1c9764984f60df4620e385d122a9e192b63c5cced7a837fb5983f26c5e8453e1"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-original-identity-reverse/run.log",
+      "bytes": 33,
+      "sha256": "04077454b3062be72d487614fa482179f0966c5f272877bd7af3b9d16fc1e229"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-original-identity-reverse/scene.json",
+      "bytes": 421629,
+      "sha256": "49e07a1790fd5a02c90166c0b12583a98d399e82a61a881e07f2df1eb3fb7587"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-original-identity-reverse/summary.json",
+      "bytes": 953,
+      "sha256": "b5a017d6198ad7c27ff12dca038d89a048d256a1a70d1f30b789c78e95016117"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-original-identity-shuffle-19/original-regions.json",
+      "bytes": 1441732,
+      "sha256": "9ecee25567e33d2e8de3d03406cfca4206fa42d88bd4c90179924be2597245a8"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-original-identity-shuffle-19/report.json",
+      "bytes": 867420,
+      "sha256": "8656379917dae12a1f4494533245f380e19b189af5b514e725fdc676091d5e19"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-original-identity-shuffle-19/run.log",
+      "bytes": 33,
+      "sha256": "04077454b3062be72d487614fa482179f0966c5f272877bd7af3b9d16fc1e229"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-original-identity-shuffle-19/scene.json",
+      "bytes": 421629,
+      "sha256": "c818ef58267bc14384c045bdad920acddb00d1ce3c8a43bbc05d573462643def"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-original-identity-shuffle-19/summary.json",
+      "bytes": 959,
+      "sha256": "20bf11c1fcfb234754a98b2b2be258157ab4846730664581e520cf575c65b92d"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-original-quarter-turn-forward/original-regions.json",
+      "bytes": 1444106,
+      "sha256": "b921d2583bacdc9b294d465420eae920ea10556574f92bda85d4949417c76131"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-original-quarter-turn-forward/report.json",
+      "bytes": 863577,
+      "sha256": "87b23b7c92dbe70f9edbeaaa163653bd0c552b250446565d74975f20c7737b67"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-original-quarter-turn-forward/run.log",
+      "bytes": 33,
+      "sha256": "04077454b3062be72d487614fa482179f0966c5f272877bd7af3b9d16fc1e229"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-original-quarter-turn-forward/scene.json",
+      "bytes": 424003,
+      "sha256": "93d286b8144badf2568dc90a56288a64f6739ef7791d85581ab66030ebe22036"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-original-quarter-turn-forward/summary.json",
+      "bytes": 1013,
+      "sha256": "c69cb59bb3759179d5551aa0fbe2d53b05b2521b8ab4cedf935201fc61f91834"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-original-quarter-turn-reverse/original-regions.json",
+      "bytes": 1444106,
+      "sha256": "67bc381b614830c276c5814f9acab848694a37ab79fda87ce22954019d9007ad"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-original-quarter-turn-reverse/report.json",
+      "bytes": 863576,
+      "sha256": "58996b0b2644b689c282a0e026951e8d86eada7dbfee22b1bc3f69dbb69d537d"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-original-quarter-turn-reverse/run.log",
+      "bytes": 33,
+      "sha256": "04077454b3062be72d487614fa482179f0966c5f272877bd7af3b9d16fc1e229"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-original-quarter-turn-reverse/scene.json",
+      "bytes": 424003,
+      "sha256": "3543980caac27925b5c3d9a6300048c6116db654f6757b1b5b62a3bbb984facf"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-original-quarter-turn-reverse/summary.json",
+      "bytes": 1014,
+      "sha256": "325868684414ded981188e248ec984c14cc8a5d863b1fcb909998eee4599f121"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-original-quarter-turn-shuffle-19/original-regions.json",
+      "bytes": 1444106,
+      "sha256": "b4a11f30ca28f2b4513651bc80318d2d30639548a7f21dd258204e5f22c93aec"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-original-quarter-turn-shuffle-19/report.json",
+      "bytes": 863585,
+      "sha256": "4081f75be792aa276efe5fc2291c06e1321be9d1c6519406f8b08ab8fe962883"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-original-quarter-turn-shuffle-19/run.log",
+      "bytes": 33,
+      "sha256": "04077454b3062be72d487614fa482179f0966c5f272877bd7af3b9d16fc1e229"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-original-quarter-turn-shuffle-19/scene.json",
+      "bytes": 424003,
+      "sha256": "1fe155facd98aa8f5b3a5fc040891f07ab2cb00af67c9f72526f1ae9e4bfa75d"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-original-quarter-turn-shuffle-19/summary.json",
+      "bytes": 1018,
+      "sha256": "fa8439833382d5c3f36af993433ca6f73e61da3522654270a5eeaceb6cb76de9"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-slower-identity-forward/original-regions.json",
+      "bytes": 1441724,
+      "sha256": "f6de624f78c03cefc2907c5d98fc47ac115fd40e000dbfdcd7e871f1a251e75e"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-slower-identity-forward/report.json",
+      "bytes": 1037014,
+      "sha256": "98569d100e9643c6f294774dcdbb59e11da56e00486d842a4c780f6000319700"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-slower-identity-forward/run.log",
+      "bytes": 33,
+      "sha256": "04077454b3062be72d487614fa482179f0966c5f272877bd7af3b9d16fc1e229"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-slower-identity-forward/scene.json",
+      "bytes": 421621,
+      "sha256": "47e3c64a071047ad75f3afd92c4f45672dd76bb5715839d16dd70b856f930058"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-slower-identity-forward/summary.json",
+      "bytes": 951,
+      "sha256": "6acd1665d1cbbbbf8fab1c5cea3e05fdbf258887241729c68fd753de0eb06509"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-slower-identity-reverse/original-regions.json",
+      "bytes": 1441724,
+      "sha256": "bda7cf59a5d416a31953af99b4236ac8b3a05aec11359585653a2d01d19fb27c"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-slower-identity-reverse/report.json",
+      "bytes": 1037014,
+      "sha256": "efa966d762fe2cbf940f9d0c68b05e3cd0eeae318e5c0562adb4653bcf96c201"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-slower-identity-reverse/run.log",
+      "bytes": 33,
+      "sha256": "04077454b3062be72d487614fa482179f0966c5f272877bd7af3b9d16fc1e229"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-slower-identity-reverse/scene.json",
+      "bytes": 421621,
+      "sha256": "64aff1d7694cfab34235f3590ca31e7f879de2cc7903e8e570725d375feddaf2"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-slower-identity-reverse/summary.json",
+      "bytes": 951,
+      "sha256": "0e92c7ae437ee95ad67daba6943af43d539d3962e315e3d309ae80d064344e22"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-slower-identity-shuffle-19/original-regions.json",
+      "bytes": 1441724,
+      "sha256": "a9a7f057c695ff929f01d726c6a58079bf209daeb20da66e5df6c199f506d5f2"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-slower-identity-shuffle-19/report.json",
+      "bytes": 1037012,
+      "sha256": "76f2fc2612fa85564afb8c5bbf6be6fdb3a665f73b7770b34df9ee6293bf7abb"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-slower-identity-shuffle-19/run.log",
+      "bytes": 33,
+      "sha256": "04077454b3062be72d487614fa482179f0966c5f272877bd7af3b9d16fc1e229"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-slower-identity-shuffle-19/scene.json",
+      "bytes": 421621,
+      "sha256": "a19f20dcc7f83e7e321199f549266cdb955cf9ddf8ade053f453208c2d15d6b6"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-slower-identity-shuffle-19/summary.json",
+      "bytes": 958,
+      "sha256": "35467b979244879e92524826e786287676a9cf3b71892c9e4a4c77770abbc1f6"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-slower-quarter-turn-forward/original-regions.json",
+      "bytes": 1444098,
+      "sha256": "78299733db77221ff245207faa2821e6771ad456672c407d03f324d670155cdb"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-slower-quarter-turn-forward/report.json",
+      "bytes": 1031971,
+      "sha256": "85b214e81993dda44febcaf48be96b52a47841749ec7f8198c546f98dd05d577"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-slower-quarter-turn-forward/run.log",
+      "bytes": 33,
+      "sha256": "04077454b3062be72d487614fa482179f0966c5f272877bd7af3b9d16fc1e229"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-slower-quarter-turn-forward/scene.json",
+      "bytes": 423995,
+      "sha256": "0089a2dd387ac5d58af5240b1e05a077df931fded42803b21e36ef1b9f823dd5"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-slower-quarter-turn-forward/summary.json",
+      "bytes": 1013,
+      "sha256": "010487e0b32f814b4be5be6d441a2cbe349da8364597ba605c0df65f72cde6da"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-slower-quarter-turn-reverse/original-regions.json",
+      "bytes": 1444098,
+      "sha256": "3256f0af8c1ebe120bed7d9f04aea7dca4213353e08699fd3042ca3653787c4a"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-slower-quarter-turn-reverse/report.json",
+      "bytes": 1031982,
+      "sha256": "aa46348ba806f649ff5fd53edd3fe1836a49a9df2ab3913124a344b3656eff77"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-slower-quarter-turn-reverse/run.log",
+      "bytes": 33,
+      "sha256": "04077454b3062be72d487614fa482179f0966c5f272877bd7af3b9d16fc1e229"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-slower-quarter-turn-reverse/scene.json",
+      "bytes": 423995,
+      "sha256": "2c1748e8410eebf61faf54a7c0647c082814903c07f6b3c97f1187eb5c73c673"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-slower-quarter-turn-reverse/summary.json",
+      "bytes": 1012,
+      "sha256": "1c4f9fcf65a701a3b703aaa9ef63165cad8b2fc409cf51239914f2e7768b1d61"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-slower-quarter-turn-shuffle-19/original-regions.json",
+      "bytes": 1444098,
+      "sha256": "7abf173a1366287b2a7cbbb061a0a815373c43055b7c4b2b12ec8ae3b3b9a085"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-slower-quarter-turn-shuffle-19/report.json",
+      "bytes": 1031973,
+      "sha256": "4b3b09c3e17f160f3aa0a6414079e1f4f42da129e1444480fc75d32c7330da27"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-slower-quarter-turn-shuffle-19/run.log",
+      "bytes": 33,
+      "sha256": "04077454b3062be72d487614fa482179f0966c5f272877bd7af3b9d16fc1e229"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-slower-quarter-turn-shuffle-19/scene.json",
+      "bytes": 423995,
+      "sha256": "6230f981655f7ee6158ebc22e0bfc5500969541e2072dc3effcab9b4c311818d"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/doorway64-8-slower-quarter-turn-shuffle-19/summary.json",
+      "bytes": 1019,
+      "sha256": "15617bd9b0735445bec24f197f8a9f658e07f749ce7d7a62d2714726b7eaa787"
+    },
+    {
+      "path": "Linux/rejected-rest-topologies/summary.json",
+      "bytes": 87152,
+      "sha256": "9d1b7ffde0721dc9cbcfca0df1850ee450a39599c489e846d585d6b41ec37c49"
+    },
+    {
+      "path": "Linux/terminal-probe/counterflow64-mode3-identity/original-regions.json",
+      "bytes": 1622892,
+      "sha256": "4cc6927c7395b1e64658f3f72e7c84871064373e60416bf38f10ec5c33c1a41f"
+    },
+    {
+      "path": "Linux/terminal-probe/counterflow64-mode3-identity/report.json",
+      "bytes": 1593362,
+      "sha256": "2545e3ab0cf07036268b0c90dd2f028cdfe1625cd593bd4ac5978201af6fea35"
+    },
+    {
+      "path": "Linux/terminal-probe/counterflow64-mode3-identity/run.log",
+      "bytes": 33,
+      "sha256": "04077454b3062be72d487614fa482179f0966c5f272877bd7af3b9d16fc1e229"
+    },
+    {
+      "path": "Linux/terminal-probe/counterflow64-mode3-identity/scene.json",
+      "bytes": 488819,
+      "sha256": "3138540ed16528dda4a27227625c264053555b85639c8611f0c47df8cc3732a9"
+    },
+    {
+      "path": "Linux/terminal-probe/counterflow64-mode3-identity/summary.json",
+      "bytes": 873,
+      "sha256": "00a9081e2af3a58a1482f00a06c408ecc4ad3112cd04a68cd961c1a152086e90"
+    },
+    {
+      "path": "Linux/terminal-probe/counterflow64-mode3-quarter-turn/original-regions.json",
+      "bytes": 1628210,
+      "sha256": "0d6d37413e680d17f6a8844fb43f39c164e72ac1aa83b97bd64acb48881866b8"
+    },
+    {
+      "path": "Linux/terminal-probe/counterflow64-mode3-quarter-turn/report.json",
+      "bytes": 1600061,
+      "sha256": "f62bdf266317bb93c7b702e34dcd13efd1a0ce49fc7e0960d45ec3359fbd92b5"
+    },
+    {
+      "path": "Linux/terminal-probe/counterflow64-mode3-quarter-turn/run.log",
+      "bytes": 33,
+      "sha256": "04077454b3062be72d487614fa482179f0966c5f272877bd7af3b9d16fc1e229"
+    },
+    {
+      "path": "Linux/terminal-probe/counterflow64-mode3-quarter-turn/scene.json",
+      "bytes": 494131,
+      "sha256": "4441bd1196682cb785ba303ee259d8fee86044b7a86cea1b39000d32449d0186"
+    },
+    {
+      "path": "Linux/terminal-probe/counterflow64-mode3-quarter-turn/summary.json",
+      "bytes": 936,
+      "sha256": "942fef3db2cfe0882a727031b519cb39df259b97154441ca7fe56d222e432f5e"
+    },
+    {
+      "path": "Linux/terminal-probe/doorway64-mode2-identity/original-regions.json",
+      "bytes": 1496219,
+      "sha256": "c95f15e7aeb5d946c01b04cd5a088da362d4d75013fdb0476351e58a81dc8695"
+    },
+    {
+      "path": "Linux/terminal-probe/doorway64-mode2-identity/report.json",
+      "bytes": 1391118,
+      "sha256": "79d5a33103482124ae32aebbbf923aad85d7cfa9a39090899e9715d6565ca9a8"
+    },
+    {
+      "path": "Linux/terminal-probe/doorway64-mode2-identity/run.log",
+      "bytes": 33,
+      "sha256": "04077454b3062be72d487614fa482179f0966c5f272877bd7af3b9d16fc1e229"
+    },
+    {
+      "path": "Linux/terminal-probe/doorway64-mode2-identity/scene.json",
+      "bytes": 454880,
+      "sha256": "ecb1c04ad6b17c3fc414ed2d8d7b210ddaf05de93922411199e16624d529cac7"
+    },
+    {
+      "path": "Linux/terminal-probe/doorway64-mode2-identity/summary.json",
+      "bytes": 879,
+      "sha256": "bd1df2675290c5b2cefb75b6a0c23c38eece663de7322101c19d3aea06a4274c"
+    },
+    {
+      "path": "Linux/terminal-probe/doorway64-mode3-identity/original-regions.json",
+      "bytes": 1496219,
+      "sha256": "a19c2c2fc2046a063c5f49703868b9ceaa7833a84ffa17d1573fdc01fc6a0f2a"
+    },
+    {
+      "path": "Linux/terminal-probe/doorway64-mode3-identity/report.json",
+      "bytes": 1392702,
+      "sha256": "3144773f45e7076d74e65313cd7c18fcc125f318cb9c33da959107bb2f6e1bc1"
+    },
+    {
+      "path": "Linux/terminal-probe/doorway64-mode3-identity/run.log",
+      "bytes": 33,
+      "sha256": "04077454b3062be72d487614fa482179f0966c5f272877bd7af3b9d16fc1e229"
+    },
+    {
+      "path": "Linux/terminal-probe/doorway64-mode3-identity/scene.json",
+      "bytes": 454880,
+      "sha256": "e3b879a2ea2f8210043598492dbd9f617b46e5606f245ed1e3d9fb1fe82938a6"
+    },
+    {
+      "path": "Linux/terminal-probe/doorway64-mode3-identity/summary.json",
+      "bytes": 867,
+      "sha256": "197d004ea6988939bdeddb886e481f379da0dac8a0d8554ab7e8b8e0b3852ca5"
+    },
+    {
+      "path": "Linux/terminal-probe/summary.json",
+      "bytes": 3846,
+      "sha256": "d38ad9542ad862cf02138080a5442d75a2858b49f03cddecc1811144b0ac2154"
+    },
+    {
+      "path": "Linux/terminal-reference/counterflow64-mode3-identity/report.json",
+      "bytes": 1433454,
+      "sha256": "713adf70417ada5dce1a26ca9865eaaf8885e7e5720ca6cb5ad6399049e78565"
+    },
+    {
+      "path": "Linux/terminal-reference/counterflow64-mode3-identity/scene.json",
+      "bytes": 488453,
+      "sha256": "f0e193e462cdb9607973a8340ae7d1974563c5c472484ca64d65d1dc205913a1"
+    },
+    {
+      "path": "Linux/terminal-reference/counterflow64-mode3-quarter-turn/report.json",
+      "bytes": 1130939,
+      "sha256": "8b893c98b52bbb9fd82c6846cf5fd3d23a48e4ef35ddb8c7563704590c0ab227"
+    },
+    {
+      "path": "Linux/terminal-reference/counterflow64-mode3-quarter-turn/scene.json",
+      "bytes": 493771,
+      "sha256": "86046a5a2078060d9fa0b7f58e0a844af634bc0366225f7c6863aad598f1e512"
+    },
+    {
+      "path": "Linux/terminal-reference/doorway64-mode2-identity/report.json",
+      "bytes": 1410968,
+      "sha256": "e1a1455b27bc639b86940af768965f9c9965b2dee1a5cb89d1c46654d368b540"
+    },
+    {
+      "path": "Linux/terminal-reference/doorway64-mode2-identity/scene.json",
+      "bytes": 454348,
+      "sha256": "bca8aa12324d59d337913a84c75c6e39fb619c5bfbddb20f1b60811260a501d7"
+    },
+    {
+      "path": "Linux/terminal-reference/doorway64-mode3-identity/report.json",
+      "bytes": 1361867,
+      "sha256": "d721e3fd41274668ee83f597156982255fe0fbedc3eae2165a1a4eef2afcc200"
+    },
+    {
+      "path": "Linux/terminal-reference/doorway64-mode3-identity/scene.json",
+      "bytes": 454348,
+      "sha256": "7a2db66e6afe9394c2cb4ca4255bf2ee52ce53df83525a3dd2ee87dd6292af30"
+    },
+    {
+      "path": "Windows/qualification/20261016-191443-02b6f4c6/build.log",
+      "bytes": 4122,
+      "sha256": "8eba51bbeba1257a02b8dab7af5e6a00fb5b19c00d9b2d8714c94611153c8d48"
+    },
+    {
+      "path": "Windows/qualification/20261016-191443-02b6f4c6/catalog.log",
+      "bytes": 381942,
+      "sha256": "587bdcd3b1635ceeda6161b17da00083ecde4f62f4710cc459ff5e30172a0f70"
+    },
+    {
+      "path": "Windows/qualification/20261016-191443-02b6f4c6/diff.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "Windows/qualification/20261016-191443-02b6f4c6/regression.json",
+      "bytes": 23697,
+      "sha256": "13cedc734461e5bc4c4a4336dd24cfe39f7259050cd43c5e41fcbec5e0da26ec"
+    },
+    {
+      "path": "Windows/qualification/20261016-191443-02b6f4c6/revision.log",
+      "bytes": 41,
+      "sha256": "ada4105a66250db18ea2bb0d2e2cfbabb3512eaac4f7cb2ca36df1c11fd3d67f"
+    },
+    {
+      "path": "Windows/qualification/20261016-191443-02b6f4c6/tests.log",
+      "bytes": 12561,
+      "sha256": "8765893e57b5fc138d478c85b2724e54fea3f557431a584030e95a556c9e1a62"
+    },
+    {
+      "path": "Windows/qualification/20261016-191443-02b6f4c6/tests.xml",
+      "bytes": 40178,
+      "sha256": "6c6200bb2bfae644b5dc4209557b99af5a52beb53781a81351a63c024b7560f9"
+    },
+    {
+      "path": "Windows/red/20261016-190853-ce434a6d/build.log",
+      "bytes": 216,
+      "sha256": "9277b22a01688d38459db3b0246667b9664d61890dee3c6df2751bce9063f132"
+    },
+    {
+      "path": "Windows/red/20261016-190853-ce434a6d/catalog.log",
+      "bytes": 381942,
+      "sha256": "587bdcd3b1635ceeda6161b17da00083ecde4f62f4710cc459ff5e30172a0f70"
+    },
+    {
+      "path": "Windows/red/20261016-190853-ce434a6d/diff.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "Windows/red/20261016-190853-ce434a6d/regression.json",
+      "bytes": 14112,
+      "sha256": "542c4cfe92efa4a551ca79957d6d8a324ce87cf5bf682870aa9801fa4e492347"
+    },
+    {
+      "path": "Windows/red/20261016-190853-ce434a6d/revision.log",
+      "bytes": 41,
+      "sha256": "ada4105a66250db18ea2bb0d2e2cfbabb3512eaac4f7cb2ca36df1c11fd3d67f"
+    },
+    {
+      "path": "Windows/red/20261016-190853-ce434a6d/tests.log",
+      "bytes": 440,
+      "sha256": "1908cc484c90797487b046cccd0fea321961d804f12a24c9502a944896e442f1"
+    },
+    {
+      "path": "Windows/red/20261016-190853-ce434a6d/tests.xml",
+      "bytes": 476,
+      "sha256": "ef30c69579dc0ff31debb18145058f0e3582db6eb8a8233d7390871526c8d02e"
+    },
+    {
+      "path": "Windows/rest-qualification/20261016-193450-e2f7d725/build.log",
+      "bytes": 3900,
+      "sha256": "1e614a4db3f38720423703d116e488a7cff4bf9a766679a3002719ed9fda2cb6"
+    },
+    {
+      "path": "Windows/rest-qualification/20261016-193450-e2f7d725/catalog.log",
+      "bytes": 381942,
+      "sha256": "587bdcd3b1635ceeda6161b17da00083ecde4f62f4710cc459ff5e30172a0f70"
+    },
+    {
+      "path": "Windows/rest-qualification/20261016-193450-e2f7d725/diff.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "Windows/rest-qualification/20261016-193450-e2f7d725/java.log",
+      "bytes": 6587,
+      "sha256": "f1e2954c315e70639d3a77550326c8cfda01bd0f6d159224881f4a349393dd82"
+    },
+    {
+      "path": "Windows/rest-qualification/20261016-193450-e2f7d725/regression.json",
+      "bytes": 24311,
+      "sha256": "50c6347d92e58095d2b2ea8f7a7e6b454f25f56b69c0f72dbecca6b814b5d5aa"
+    },
+    {
+      "path": "Windows/rest-qualification/20261016-193450-e2f7d725/revision.log",
+      "bytes": 41,
+      "sha256": "ada4105a66250db18ea2bb0d2e2cfbabb3512eaac4f7cb2ca36df1c11fd3d67f"
+    },
+    {
+      "path": "Windows/rest-qualification/20261016-193450-e2f7d725/tests.log",
+      "bytes": 9291,
+      "sha256": "6f578ef07467898578594f420310cbffb9bc20ce3b0d2a828393cef7331ad3b3"
+    },
+    {
+      "path": "Windows/rest-qualification/20261016-193450-e2f7d725/tests.xml",
+      "bytes": 39319,
+      "sha256": "b64fac5a1257dc81cf5259e0a16bb646dfd243bb81593438e32497b514678e28"
+    },
+    {
+      "path": "recipes/build_final.py",
+      "bytes": 3564,
+      "sha256": "0000143f50b79bd206c18c5958d2f998ac59acf97bf2c09ce240b1fe9dd04ad7"
+    },
+    {
+      "path": "recipes/development.json",
+      "bytes": 22663,
+      "sha256": "d7a989f9c327cb726f0229cf83f449815a9b37762b6b02a2ed770b58c160520f"
+    },
+    {
+      "path": "recipes/dump_fixture.py",
+      "bytes": 3439,
+      "sha256": "48a2b7dfc9d845ac26bae31994b5c747f539ab01421b3511b13d71e2e8741d75"
+    },
+    {
+      "path": "recipes/full-development.json",
+      "bytes": 25320,
+      "sha256": "398031c5050b797f75d122738c147526cefef077d92d768f8a4ee054b29ea46e"
+    },
+    {
+      "path": "recipes/linux-final.json",
+      "bytes": 5995,
+      "sha256": "bb955422807d311c642838d785d9fe3fe237b188ce0993b4da3a4e02ea286372"
+    },
+    {
+      "path": "recipes/publish_diagnosis.py",
+      "bytes": 4783,
+      "sha256": "acdbda95d3df50e1aa316a392d5bebbee79788953a28eb70a8a3071e2b5e0f04"
+    },
+    {
+      "path": "recipes/rejected-rest-retreat.patch",
+      "bytes": 11398,
+      "sha256": "ed2ede016c97c8c8329fa95c8e8662bf2243b909561cf4bcd5af2624043bda2f"
+    },
+    {
+      "path": "recipes/terminal_probe.py",
+      "bytes": 2127,
+      "sha256": "bbf3b1670537878ec2e386b878ab40df1a3b176fd11706a6c8b807bab3ece24e"
+    },
+    {
+      "path": "recipes/topologies.py",
+      "bytes": 1732,
+      "sha256": "8bee8593ca1bc46b34321f6c9afdc37de6aed40e22e75d613afe9c92af56e21b"
+    },
+    {
+      "path": "recipes/topology-verdict-delta.json",
+      "bytes": 84,
+      "sha256": "662ca5c6b3a8e3490c62ae5bfe1480b65d68ef17bbae7b5bc56e3098115f34cd"
+    },
+    {
+      "path": "rejected/rest-source/manifest.json",
+      "bytes": 501,
+      "sha256": "e944fdfa7a66295a00735409046b6a3193493eff64daeec3efc274e9fbdb0538"
+    },
+    {
+      "path": "rejected/rest-source/native/internal/rgn/motion/avoidance/intents/stopping_detour.h",
+      "bytes": 1650,
+      "sha256": "9c4685fe7d4d2dc6e05ea4cbcc8f413aaf1b53fc24f7dc620a694e3977a726d0"
+    },
+    {
+      "path": "rejected/rest-source/native/src/motion/avoidance/intents/strategies/stopping_detour.cpp",
+      "bytes": 4037,
+      "sha256": "8a283b2246e68179c287f2839ef41800cea5f883ee9e228c4eb91454b013291e"
+    },
+    {
+      "path": "rejected/rest-source/native/tests/physical_detour_tests.cpp",
+      "bytes": 13556,
+      "sha256": "4ced30521d568a2f0a07f06e8456661f038acc99d8ae50bfad6bc2c42991c1d3"
+    },
+    {
+      "path": "rejected/unconditional-source/manifest.json",
+      "bytes": 499,
+      "sha256": "36141c8ce92f4358b34ceb56ec511bd5dca0cc5414f67d9fbc813e78f9ecc306"
+    },
+    {
+      "path": "rejected/unconditional-source/native/internal/rgn/motion/avoidance/intents/stopping_detour.h",
+      "bytes": 1566,
+      "sha256": "28cc01947068fd993834191673a5964ac7f36e204afbf0868a664f76e535d0c8"
+    },
+    {
+      "path": "rejected/unconditional-source/native/src/motion/avoidance/intents/strategies/stopping_detour.cpp",
+      "bytes": 3704,
+      "sha256": "9c682281ebd80024adca8b535fb0e08f683baecfe673b88a382e5beec5e857df"
+    },
+    {
+      "path": "rejected/unconditional-source/native/tests/physical_detour_tests.cpp",
+      "bytes": 12253,
+      "sha256": "82bfce46b68741d831deae25f0a97e497112b5dbfd19f128369a41f43a441148"
+    }
+  ]
+}
