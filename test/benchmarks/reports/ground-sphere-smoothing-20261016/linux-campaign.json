@@ -1,0 +1,71 @@
+[
+  {
+    "mode": 2,
+    "command": [
+      "/usr/bin/python3",
+      "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/tools/editor/tests/crowd_arrival_region.py",
+      "/home/riege/rgn-ground-sphere-progress-20261016/report",
+      "/tmp/rgn-crowd-smoothing-d2us2agg/2",
+      "--agents",
+      "8",
+      "--agents",
+      "16",
+      "--dynamics",
+      "original",
+      "--dynamics",
+      "slower",
+      "--dynamics",
+      "faster",
+      "--smoothing-mode",
+      "2"
+    ],
+    "exit": 0,
+    "elapsed_seconds": 69.592076796
+  },
+  {
+    "mode": 3,
+    "command": [
+      "/usr/bin/python3",
+      "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/tools/editor/tests/crowd_arrival_region.py",
+      "/home/riege/rgn-ground-sphere-progress-20261016/report",
+      "/tmp/rgn-crowd-smoothing-d2us2agg/3",
+      "--agents",
+      "8",
+      "--agents",
+      "16",
+      "--dynamics",
+      "original",
+      "--dynamics",
+      "slower",
+      "--dynamics",
+      "faster",
+      "--smoothing-mode",
+      "3"
+    ],
+    "exit": 0,
+    "elapsed_seconds": 68.799167856
+  },
+  {
+    "mode": 9,
+    "command": [
+      "/usr/bin/python3",
+      "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/tools/editor/tests/crowd_arrival_region.py",
+      "/home/riege/rgn-ground-sphere-progress-20261016/report",
+      "/tmp/rgn-crowd-smoothing-d2us2agg/9",
+      "--agents",
+      "8",
+      "--agents",
+      "16",
+      "--dynamics",
+      "original",
+      "--dynamics",
+      "slower",
+      "--dynamics",
+      "faster",
+      "--smoothing-mode",
+      "9"
+    ],
+    "exit": 0,
+    "elapsed_seconds": 70.54581460099999
+  }
+]

@@ -1,5 +1,6 @@
-"""Keep discrete final-region arrival under Ground crowd interactions."""
+"""Keep final-region arrival under Ground crowd interactions and explicit smoothing."""
 import argparse
+import itertools
 import json
 from pathlib import Path
 import tempfile
@@ -18,23 +19,53 @@ def fixture(slower, count=4):
     return scene
 
 
+def qualify_smoothing(result, data, mode, count):
+    """Require complete curves in this positive campaign; preserve missing-report failures."""
+    result.update(smoothing_mode=mode, curved_plans=0, configuration_passed=False)
+    if data is not None:
+        result["curved_plans"] = sum(a["curve_length_m"] > 0 for a in data["agents"])
+        result["configuration_passed"] = all(
+            a["controller"]["motionPlan"]["smoothing"]["mode"] == mode
+            for a in data["scene"]["actors"])
+    result["passed"] &= (result["configuration_passed"] and result["curved_plans"] == count)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("executable", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--agents", type=int, action="append")
+    parser.add_argument("--dynamics", choices=("original", "slower", "faster"), action="append")
+    parser.add_argument("--smoothing-mode", type=int, choices=(2, 3, 9),
+                        help="Require complete curves from one of the qualified fitting families")
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     output = Path(tempfile.mkdtemp(prefix="run-", dir=args.output))
     results = []
-    for slower in (False, True):
-        for transform in ("identity", "quarter-turn"):
-            for order in ("forward", "reverse", "shuffle-19"):
-                name = f"{'slower' if slower else 'original'}-{transform}-{order}"
-                result = run(args.executable.resolve(), output, name, order, transform,
-                             source_scene=fixture(slower))
-                results.append(result)
-                (output / "summary.json").write_text(json.dumps(results, indent=2), encoding="utf-8")
-                print(name, result.get("arrived"), result["passed"], flush=True)
+    for count, dynamics, transform, order in itertools.product(
+            args.agents or (4,), args.dynamics or ("original", "slower"),
+            ("identity", "quarter-turn"), ("forward", "reverse", "shuffle-19")):
+        scene = fixture(dynamics == "slower", count)
+        if dynamics == "faster":
+            for actor in scene["actors"]:
+                actor["profile"].update(maximumSpeed=4.5, maximumAcceleration=12.,
+                                         maximumDeceleration=18., maximumJerk=96.)
+        if args.smoothing_mode is not None:
+            for actor in scene["actors"]:
+                actor["controller"]["motionPlan"]["smoothing"]["mode"] = args.smoothing_mode
+        name = f"{dynamics}-{transform}-{order}"
+        if args.agents:
+            name = f"{count}-{name}"
+        result = run(args.executable.resolve(), output, name, order, transform,
+                     source_scene=scene, original_regions=scene)
+        if args.smoothing_mode is not None:
+            data = (json.loads((output / name / "report.json").read_text(encoding="utf-8"))
+                    if "error" not in result else None)
+            qualify_smoothing(result, data, args.smoothing_mode, count)
+        results.append(result)
+        (output / name / "summary.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
+        (output / "summary.json").write_text(json.dumps(results, indent=2), encoding="utf-8")
+        print(name, result.get("arrived"), result["passed"], flush=True)
     return 0 if all(result["passed"] for result in results) else 1
 
 

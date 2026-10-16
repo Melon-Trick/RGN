@@ -1,0 +1,54 @@
+[
+  {
+    "path": "debt.md",
+    "canonical_lf_sha256": "cc33f0e89d593509fa37b3a5317a7e72edaf9613ae14b2a26637f90939354d89"
+  },
+  {
+    "path": "docs/HANDOFF.md",
+    "canonical_lf_sha256": "e70f9beb0b60d5e2f9fa37fa59818dcf42b077173b771481b8f52f7a78aa5bcb"
+  },
+  {
+    "path": "docs/architecture_review_findings.md",
+    "canonical_lf_sha256": "bc8913131996ed2c40c2fe990c17bbf91effc8b694caa7269fcde037494b7a36"
+  },
+  {
+    "path": "remaining.md",
+    "canonical_lf_sha256": "c01a709c7a69f47b41462257fe82fbb7a8f0d92ea941c7d5b20d446f6513b995"
+  },
+  {
+    "path": "strat.md",
+    "canonical_lf_sha256": "ed42ad87529043b2830b5e0c95c53cabca158a43d9c58d44872bd05a6d078938"
+  },
+  {
+    "path": "tickets.md",
+    "canonical_lf_sha256": "0fd4f4d8ff05cb34ee876c0aa072a818b1cbe0ca0eda061f6c4ae5e53076d590"
+  },
+  {
+    "path": "tools/editor/CMakeLists.txt",
+    "canonical_lf_sha256": "22510b485eff7dc373808081f5592f7434b419da023cf1fb0c4f5f190d4c4da9"
+  },
+  {
+    "path": "tools/editor/tests/CROWD_MATRIX.md",
+    "canonical_lf_sha256": "fec9f2fee3efeaa245b608ed372774705d6f30f7f40c47188dbc6cc502aca3c7"
+  },
+  {
+    "path": "tools/editor/tests/crowd_arrival_contracts.py",
+    "canonical_lf_sha256": "6952bbf0c1b9d086973b97780c5affd24e4443c5a96196d1b03499e4db1f3687"
+  },
+  {
+    "path": "tools/editor/tests/crowd_arrival_region.py",
+    "canonical_lf_sha256": "f74b734f625a9360043faadf36ef56bbad7717d38a85879f4a254e7e7bb0c9c0"
+  },
+  {
+    "path": "tools/test/DEVELOPMENT.md",
+    "canonical_lf_sha256": "5f25ae4bf6a7f56ea6175a0803178d1972fe7a51f5aed88b8e31c402f762a56e"
+  },
+  {
+    "path": "tools/test/development.json",
+    "canonical_lf_sha256": "433eaa0f26fc83a8242d86ce6c839651e60383762f7c53d524f4982e8b11badc"
+  },
+  {
+    "path": "tools/visualization/render_crowd_smoothing.py",
+    "canonical_lf_sha256": "12da378d41d900633d1930f1fdecee8b1ff30c3352b9813ecfe682ddb303a32f"
+  }
+]

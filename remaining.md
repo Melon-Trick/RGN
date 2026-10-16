@@ -322,13 +322,21 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
 - [x] Distinguer attente finie et impasse sans effacer les refus :observation
   bornée explicite,sept scènes originales et112terminaisons sûres au repos,
   Windows/Linux ;36replays ordinaires conservent leurs29succès et leurs échecs,
-  géométrie Windows identique. Seuils et quotas inchangés ;trois lissages
-  explicites passent21/21 essais Windows au seuil original.
+  géométrie Windows identique. Seuils et quotas inchangés ;quatre profils CPU
+  conservent les observations et compteurs.
   [Contrats,profils et limites](test/benchmarks/reports/ground-sphere-observation-20261016/README.md).
+- [x] Qualifier les lissages publics2/3/9 explicitement choisis autour de l’îlot :
+  108/108 variantes Windows et108/108 Linux,1296arrivées par plateforme ;
+  8/16sphères,trois dynamiques,deux transformations,trois ordres. Les108paires
+  de trajectoires et arrivées sont identiques ;prévisions≤110032octets/2Mio,
+  seuil1,25s et1800pas conservés. Garde historique12,refus CLI et216rapports
+  réencodés sans perte contrôlée ;aucun défaut ni algorithme natif modifié.
+  [Cinq catégories et limites](test/benchmarks/reports/ground-sphere-smoothing-20261016/README.md).
 - [ ] Améliorer la progression réactive Ground et l’ordre d’accès :le profil
   historique reste à29/36 ;ses sept alertes ne sont plus assimilées à des
-  impasses prouvées. Qualifier les lissages2/3/9 sur toute la matrice puis
-  examiner le retour discret du mode Hermite. Aucun succès antérieur perdu.
+  impasses prouvées. Étendre les familles qualifiées aux autres topologies,
+  examiner le retour discret Hermite et les constantes de projection du
+  contrôleur (ARCH-001/KIN-001). Aucun succès antérieur perdu.
   Les neuf blocages des matrices18/27 et six flux lents à quatre restent ouverts ;
   ces campagnes historiques ne sont pas intégralement rejouées par ce lot.
   Dernière campagne des réservations :40/54 sous fenêtre historique,42/54 sous5s ;

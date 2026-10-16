@@ -49,6 +49,16 @@ refus. Elle permet de mesurer une éventuelle terminaison ultérieure au repos ;
 elle ne transforme pas le résultat de la campagne ci-dessus en réussite.
 Voir les [options et champs du rapport](../README.md).
 
+Le profil `tools/test/development.py --scope editor-crowd-smoothing` conserve
+le garde historique à quatre participants et ajoute trois familles explicites,
+36variantes chacune :8/16participants,trois dynamiques,deux transformations,
+trois ordres. `crowd_arrival_region.py --smoothing-mode 2` choisit Hermite avec
+optimisation ;3 choisit Catmull–Rom centripète et9 la spline naturelle. Cette
+option de campagne positive exige une courbe exécutable par acteur ;le mode
+ordinaire garde le comportement historique de chemin discret. Les seuils de
+progression et le budget1800pas restent identiques. Les erreurs de lancement
+restent des lignes d'échec ;elles ne suppriment pas les variantes suivantes.
+
 Chaque répertoire conserve scène, hash SHA-256, rapport natif, sortie du
 processus et verdict JSON. `crowd_audit.py` est partagé avec l'ancien cercle
 128 : paires balayées en continu entre observations, rayons individuels,

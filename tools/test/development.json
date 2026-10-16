@@ -1094,6 +1094,20 @@
       ],
       "java": false,
       "python": false
+    },
+    "editor-crowd-smoothing": {
+      "targets": [
+        "rgn.editor-report"
+      ],
+      "tests": [
+        "editor-crowd-arrival-region",
+        "editor-crowd-smoothing-2",
+        "editor-crowd-smoothing-3",
+        "editor-crowd-smoothing-9",
+        "editor-crowd-smoothing-inputs"
+      ],
+      "java": false,
+      "python": false
     }
   }
 }

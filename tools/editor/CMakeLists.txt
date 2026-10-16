@@ -482,6 +482,20 @@ if(Python3_Interpreter_FOUND)
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/stall_observation.py"
         "$<TARGET_FILE:rgn.editor-report>" "${CMAKE_CURRENT_BINARY_DIR}/stall-observation")
     set_tests_properties(rgn.editor-stall-observation PROPERTIES LABELS "editor;headless;reporting" TIMEOUT 120)
+    foreach(smoothing_mode 2 3 9)
+        add_test(NAME rgn.editor-crowd-smoothing-${smoothing_mode} COMMAND "${Python3_EXECUTABLE}"
+            "${CMAKE_CURRENT_SOURCE_DIR}/tests/crowd_arrival_region.py"
+            "$<TARGET_FILE:rgn.editor-report>" "${CMAKE_CURRENT_BINARY_DIR}/crowd-smoothing-${smoothing_mode}"
+            --agents 8 --agents 16 --dynamics original --dynamics slower --dynamics faster
+            --smoothing-mode ${smoothing_mode})
+        set_tests_properties(rgn.editor-crowd-smoothing-${smoothing_mode} PROPERTIES
+            LABELS "editor;headless;avoidance;regression" TIMEOUT 180 RUN_SERIAL TRUE)
+    endforeach()
+    add_test(NAME rgn.editor-crowd-smoothing-inputs COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/crowd_arrival_contracts.py"
+        "${CMAKE_CURRENT_BINARY_DIR}/crowd-smoothing-inputs")
+    set_tests_properties(rgn.editor-crowd-smoothing-inputs PROPERTIES
+        LABELS "editor;headless;regression" TIMEOUT 30)
     add_test(NAME rgn.editor-campaign COMMAND "${Python3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/campaign_contracts.py"
         "$<TARGET_FILE:rgn.editor-report>" "${CMAKE_CURRENT_BINARY_DIR}/campaign-contracts")

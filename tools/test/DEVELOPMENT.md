@@ -102,6 +102,17 @@ Les classifications de rapport couvrent aussi un contact postérieur à la
 première alerte, les refus mixtes et les erreurs de session. Cette observation
 ne change aucune politique de progression du contrôleur.
 
+`editor-crowd-smoothing` qualifie trois lissages explicitement sélectionnés :
+Hermite avec recherche de coordonnées, Catmull–Rom centripète et spline naturelle.
+Chaque famille rejoue36variantes autour de l'îlot Ground :8/16sphères,
+trois dynamiques,deux transformations,trois ordres. Seul le mode de lissage
+change ;le garde conserve les seuils historiques, exige toutes les courbes,
+les arrivées dans les régions originales et l'oracle de corps balayés.
+Les trois campagnes sont sérielles sous180s chacune. Le scope garde les12cas
+d'arrivée historiques et vérifie aussi les échecs du producteur quand le
+reporter natif est absent. Ce périmètre ne qualifie ni tous les lissages, ni
+toutes les topologies, ni un changement du défaut.
+
 `editor-capsule-reservations` exécute 37 scènes à huit capsules verticales égales :
 deux hauteurs, trois dynamiques, deux transformations et trois ordres, puis une
 fenêtre de départ longue. Le contrôle indépendant n'accepte que Ground plat avec

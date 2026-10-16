@@ -1,0 +1,27 @@
+[
+  {
+    "name": "linux-input-contracts",
+    "command": [
+      "/usr/bin/python3",
+      "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/tools/editor/tests/crowd_arrival_contracts.py",
+      "/tmp/rgn-smoothing-final-iist5war/input-contracts"
+    ],
+    "exit": 0
+  },
+  {
+    "name": "216-independent-decoder-round-trips",
+    "passed": true
+  },
+  {
+    "name": "refuse-positions_encoding",
+    "passed": true
+  },
+  {
+    "name": "refuse-canonical_native_sha256",
+    "passed": true
+  },
+  {
+    "name": "refuse-positions",
+    "passed": true
+  }
+]
