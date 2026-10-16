@@ -1,4 +1,5 @@
 #pragma once
+#include <rgn/framework/assignment/linear_assignment_contract.h>
 #include <rgn/framework/assignment/primal_dual_kernel.h>
 
 namespace rgn::framework_detail {
@@ -11,5 +12,9 @@ struct FreeAssignmentColumnPreference {
         return current != 0 && owner[candidate] == 0 && owner[current] != 0;
     }
 };
-using FreeColumnAssignment = PrimalDualAssignmentKernel<FreeAssignmentColumnPreference>;
+// Column no-ops do not add work to the free-column policy. The shared kernel
+// retains one cancellation checkpoint per zero-delta step; the default ascending
+// policy keeps the historical per-column work and partial refusal trace.
+using FreeColumnAssignment =
+    PrimalDualAssignmentKernel<FreeAssignmentColumnPreference, AssignmentPotentialWork::omitZero>;
 } // namespace rgn::framework_detail

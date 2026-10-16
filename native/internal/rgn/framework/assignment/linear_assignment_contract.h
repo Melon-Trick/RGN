@@ -10,6 +10,14 @@ enum class LinearAssignmentStatus {
     nonFinitePotential
 };
 
+/// Static work protocol for a potential update, independent of column ordering.
+/// The historical protocol preserves every column checkpoint. An empty zero-delta
+/// update may instead retain one checkpoint before augmentation continues.
+enum class AssignmentPotentialWork {
+    preserve,
+    omitZero
+};
+
 /// Costs are nonnegative finite values or +infinity for forbidden edges.
 /// Repeated reads refer to one immutable snapshot. check() and cost() retain
 /// the caller's work/cancellation semantics and may throw; exceptions propagate.

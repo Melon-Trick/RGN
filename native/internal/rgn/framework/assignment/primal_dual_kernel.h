@@ -1,6 +1,6 @@
 #pragma once
-#include <rgn/framework/assignment/linear_assignment_contract.h>
 #include <rgn/framework/assignment/column_preference_contract.h>
+#include <rgn/framework/assignment/linear_assignment_contract.h>
 #include <rgn/framework/assignment/linear_assignment_workspace.h>
 
 #include <cmath>
@@ -11,8 +11,11 @@
 namespace rgn::framework_detail {
 /// Shared rectangular Hungarian augmentation and work/cancellation kernel.
 /// Only exact reduced-cost ties depend on the owned stateless preference.
-template <AssignmentColumnPreference Preference>
+template <AssignmentColumnPreference Preference,
+          AssignmentPotentialWork PotentialWork = AssignmentPotentialWork::preserve>
 class PrimalDualAssignmentKernel {
+    static_assert(PotentialWork == AssignmentPotentialWork::preserve
+                  || PotentialWork == AssignmentPotentialWork::omitZero);
     [[no_unique_address]] Preference preference_{};
     template <LinearAssignmentDomain Domain, class Workspace>
     std::pair<double, std::size_t>
@@ -28,8 +31,7 @@ class PrimalDualAssignmentKernel {
                     storage.previous[j] = current;
                 }
                 if (storage.minimum[j] < delta
-                    || (storage.minimum[j] == delta
-                        && preference_(j, next, storage.owner))) {
+                    || (storage.minimum[j] == delta && preference_(j, next, storage.owner))) {
                     delta = storage.minimum[j];
                     next = j;
                 }
@@ -39,6 +41,15 @@ class PrimalDualAssignmentKernel {
 
     template <LinearAssignmentDomain Domain, class Workspace>
     static bool advancePotentials(Domain& domain, Workspace& storage, double delta) {
+        if constexpr (PotentialWork == AssignmentPotentialWork::omitZero) {
+            // Fresh storage starts with finite potentials; every nonzero update
+            // checks their finiteness before another step. Zero changes no value
+            // or ordering decision. Keep the step checkpoint, omit column no-ops.
+            if (delta == 0.) {
+                domain.check();
+                return true;
+            }
+        }
         for (std::size_t j = 0; j <= storage.extent.columns(); ++j) {
             domain.check();
             if (storage.used[j]) {

@@ -2,11 +2,16 @@
 #include "assignment_cycle_floor_fixture.h"
 #include "linear_assignment_fixture.h"
 #include <rgn/framework/assignment/free_column_assignment.h>
+#include <rgn/framework/assignment/primal_dual_kernel.h>
 
 namespace framework_test::free_column_assignment {
 using namespace linear_assignment;
 using rgn::framework_detail::FreeColumnAssignment;
 using rgn::framework_detail::FreeAssignmentColumnPreference;
+// Preserve the original constant-matrix work/cancellation regressions separately
+// from the optimized policy, whose state equivalence has its own shared fixture.
+using RetainedFreeColumnAssignment =
+    rgn::framework_detail::PrimalDualAssignmentKernel<FreeAssignmentColumnPreference>;
 static_assert(rgn::framework_detail::AssignmentColumnPreference<FreeAssignmentColumnPreference>);
 static_assert(rgn::framework_detail::LinearAssignmentPolicy<FreeColumnAssignment, Domain,
                                                           std::allocator<std::byte>>);
@@ -48,7 +53,7 @@ inline void cancellation(std::size_t count, std::span<const double> matrix) {
         Domain controlled{matrix, count, limit, 0, {}};
         bool refused = false;
         try {
-            static_cast<void>(FreeColumnAssignment{}(controlled, stopped));
+            static_cast<void>(RetainedFreeColumnAssignment{}(controlled, stopped));
         } catch (const Stopped&) {
             refused = true;
         }
@@ -63,7 +68,7 @@ inline void degenerate() {
         LinearAssignmentWorkspace after(admittedExtent(count, count));
         Domain old{matrix, count, 10000000, 0, {}}, now{matrix, count, 10000000, 0, {}};
         require(PrimalDualAssignment{}(old, before) == Status::complete
-                    && FreeColumnAssignment{}(now, after) == Status::complete,
+                    && RetainedFreeColumnAssignment{}(now, after) == Status::complete,
                 "constant matrix refused");
         require(assigned(matrix, before) == assigned(matrix, after)
                     && now.checks == 2 * count * (count + 1) && now.checks < old.checks,

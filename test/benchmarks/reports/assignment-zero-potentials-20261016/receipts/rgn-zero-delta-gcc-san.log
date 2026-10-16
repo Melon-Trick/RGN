@@ -1,0 +1,5 @@
+zero_delta_count=2 retained_checks=12 optimized_checks=8
+zero_delta_count=8 retained_checks=144 optimized_checks=80
+zero_delta_count=24 retained_checks=1200 optimized_checks=624
+zero_delta_count=64 retained_checks=8320 optimized_checks=4224
+zero_delta_workspace_cases=3072 constant_shapes=4 cancellation_limits=5

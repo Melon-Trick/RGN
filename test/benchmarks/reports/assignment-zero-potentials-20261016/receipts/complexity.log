@@ -1,0 +1,451 @@
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include/rgn/framework/execution/cooperative_control.h:20:24: warning: function 'requested' has cognitive complexity of 6 (threshold 0) [readability-function-cognitive-complexity]
+   20 |     [[nodiscard]] bool requested() const noexcept {
+      |                        ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include/rgn/framework/execution/cooperative_control.h:32:13: warning: function 'retainCancellationSignal' has cognitive complexity of 4 (threshold 0) [readability-function-cognitive-complexity]
+   32 | inline void retainCancellationSignal(std::vector<CancellationSignal>& signals,
+      |             ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include/rgn/framework/execution/cooperative_control.h:52:1: warning: function 'interruption' has cognitive complexity of 3 (threshold 0) [readability-function-cognitive-complexity]
+   52 | interruption(CancellationView cancellation,
+      | ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include/rgn/framework/identity/typed_identifier.h:35:57: warning: function 'fromName' has cognitive complexity of 3 (threshold 0) [readability-function-cognitive-complexity]
+   35 |     [[nodiscard]] static constexpr NavigationIdentifier fromName(std::string_view name) noexcept {
+      |                                                         ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include/rgn/framework/identity/typed_identifier.h:85:5: warning: function 'NavigationIdentifierSet<Identifier>' has cognitive complexity of 1 (threshold 0) [readability-function-cognitive-complexity]
+   85 |     NavigationIdentifierSet(std::initializer_list<Identifier> identifiers) {
+      |     ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include/rgn/framework/identity/typed_identifier.h:98:24: warning: function 'allows' has cognitive complexity of 2 (threshold 0) [readability-function-cognitive-complexity]
+   98 |     [[nodiscard]] bool allows(Identifier identifier) const noexcept {
+      |                        ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include/rgn/framework/identity/typed_identifier.h:105:24: warning: function 'allow' has cognitive complexity of 4 (threshold 0) [readability-function-cognitive-complexity]
+  105 |     [[nodiscard]] bool allow(Identifier identifier) {
+      |                        ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include/rgn/framework/identity/typed_identifier.h:118:10: warning: function 'intersect' has cognitive complexity of 2 (threshold 0) [readability-function-cognitive-complexity]
+  118 |     void intersect(const NavigationIdentifierSet& other) {
+      |          ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include/rgn/framework/identity/typed_identifier.h:136:24: warning: function 'empty' has cognitive complexity of 1 (threshold 0) [readability-function-cognitive-complexity]
+  136 |     [[nodiscard]] bool empty() const noexcept {
+      |                        ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include/rgn/framework/memory/retained_memory_budget.h:38:14: warning: function 'acquire' has cognitive complexity of 3 (threshold 0) [readability-function-cognitive-complexity]
+   38 |         bool acquire(std::size_t bytes) noexcept {
+      |              ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include/rgn/framework/memory/retained_memory_budget.h:60:22: warning: function 'operator=' has cognitive complexity of 1 (threshold 0) [readability-function-cognitive-complexity]
+   60 |         Reservation& operator=(Reservation&& other) noexcept {
+      |                      ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include/rgn/framework/memory/retained_memory_budget.h:68:14: warning: function 'resize' has cognitive complexity of 4 (threshold 0) [readability-function-cognitive-complexity]
+   68 |         bool resize(std::size_t bytes) noexcept {
+      |              ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include/rgn/framework/memory/retained_memory_budget.h:86:14: warning: function 'release' has cognitive complexity of 1 (threshold 0) [readability-function-cognitive-complexity]
+   86 |         void release() noexcept {
+      |              ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include/rgn/framework/memory/retained_memory_budget.h:101:46: warning: function 'tryReserve' has cognitive complexity of 1 (threshold 0) [readability-function-cognitive-complexity]
+  101 |     [[nodiscard]] std::optional<Reservation> tryReserve(std::size_t bytes) const noexcept {
+      |                                              ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include/rgn/framework/memory/retained_memory_budget.h:107:46: warning: function 'reserve' has cognitive complexity of 2 (threshold 0) [readability-function-cognitive-complexity]
+  107 |     [[nodiscard]] std::optional<Reservation> reserve(std::size_t bytes) const {
+      |                                              ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include/rgn/framework/memory/retained_memory_budget.h:125:44: warning: function 'retainShared' has cognitive complexity of 1 (threshold 0) [readability-function-cognitive-complexity]
+  125 |     [[nodiscard]] std::shared_ptr<const T> retainShared(const std::shared_ptr<const T>& payload,
+      |                                            ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include/rgn/framework/memory/shared_budget_allocator.h:30:14: warning: function 'SharedBudgetAllocator<T>' has cognitive complexity of 1 (threshold 0) [readability-function-cognitive-complexity]
+   30 |     explicit SharedBudgetAllocator(const RetainedMemoryBudget* budget) noexcept
+      |              ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include/rgn/framework/memory/shared_budget_allocator.h:37:22: warning: function 'allocate' has cognitive complexity of 4 (threshold 0) [readability-function-cognitive-complexity]
+   37 |     [[nodiscard]] T* allocate(std::size_t count) {
+      |                      ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include/rgn/framework/memory/shared_budget_allocator.h:62:10: warning: function 'release' has cognitive complexity of 3 (threshold 0) [readability-function-cognitive-complexity]
+   62 |     void release(std::size_t bytes) noexcept {
+      |          ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include/rgn/framework/registry/generational_handle.h:31:34: warning: function 'valid' has cognitive complexity of 1 (threshold 0) [readability-function-cognitive-complexity]
+   31 |     [[nodiscard]] constexpr bool valid() const noexcept {
+      |                                  ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal/rgn/framework/assignment/free_column_assignment.h:9:10: warning: function 'operator()' has cognitive complexity of 1 (threshold 0) [readability-function-cognitive-complexity]
+    9 |     bool operator()(std::size_t candidate,
+      |          ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal/rgn/framework/assignment/linear_assignment_workspace.h:18:50: warning: function 'admit' has cognitive complexity of 2 (threshold 0) [readability-function-cognitive-complexity]
+   18 |     static std::optional<LinearAssignmentExtent> admit(std::size_t rows,
+      |                                                  ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal/rgn/framework/assignment/primal_dual_kernel.h:22:5: warning: function 'nextColumn' has cognitive complexity of 11 (threshold 0) [readability-function-cognitive-complexity]
+   22 |     nextColumn(Domain& domain, Workspace& storage, std::size_t current) const {
+      |     ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal/rgn/framework/assignment/primal_dual_kernel.h:43:17: warning: function 'advancePotentials' has cognitive complexity of 11 (threshold 0) [readability-function-cognitive-complexity]
+   43 |     static bool advancePotentials(Domain& domain, Workspace& storage, double delta) {
+      |                 ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal/rgn/framework/assignment/primal_dual_kernel.h:67:17: warning: function 'publishAugmentation' has cognitive complexity of 1 (threshold 0) [readability-function-cognitive-complexity]
+   67 |     static void publishAugmentation(Workspace& storage, std::size_t current) {
+      |                 ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal/rgn/framework/assignment/primal_dual_kernel.h:76:28: warning: function 'augment' has cognitive complexity of 5 (threshold 0) [readability-function-cognitive-complexity]
+   76 |     LinearAssignmentStatus augment(Domain& domain, Workspace& storage, std::size_t i) const {
+      |                            ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal/rgn/framework/assignment/primal_dual_kernel.h:96:28: warning: function 'operator()' has cognitive complexity of 3 (threshold 0) [readability-function-cognitive-complexity]
+   96 |     LinearAssignmentStatus operator()(Domain& domain,
+      |                            ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal/rgn/framework/concurrency/scoped_workers.h:14:6: warning: function 'consumeWithWorkers' has cognitive complexity of 4 (threshold 0) [readability-function-cognitive-complexity]
+   14 | void consumeWithWorkers(std::size_t count, const Consumer& consume) {
+      |      ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal/rgn/framework/dispatch/static_algorithm_table.h:15:24: warning: function 'StaticAlgorithmTable<Key, Value, Size>' has cognitive complexity of 4 (threshold 0) [readability-function-cognitive-complexity]
+   15 |     consteval explicit StaticAlgorithmTable(std::array<std::pair<Key, Value>, Size> entries) {
+      |                        ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal/rgn/framework/dispatch/static_algorithm_table.h:25:42: warning: function 'find' has cognitive complexity of 1 (threshold 0) [readability-function-cognitive-complexity]
+   25 |     [[nodiscard]] constexpr const Value* find(Key key) const noexcept {
+      |                                          ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal/rgn/framework/graph/triangle_free_cycle.h:18:6: warning: function 'valid' has cognitive complexity of 10 (threshold 0) [readability-function-cognitive-complexity]
+   18 | bool valid(std::size_t count, const View& view) noexcept {
+      |      ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal/rgn/framework/graph/triangle_free_cycle.h:31:6: warning: function 'triangle' has cognitive complexity of 3 (threshold 0) [readability-function-cognitive-complexity]
+   31 | bool triangle(std::uint64_t row, const View& view) noexcept {
+      |      ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal/rgn/framework/graph/triangle_free_cycle.h:38:6: warning: function 'component' has cognitive complexity of 3 (threshold 0) [readability-function-cognitive-complexity]
+   38 | bool component(std::size_t start, const View& view, std::uint64_t& visited) noexcept {
+      |      ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal/rgn/framework/graph/triangle_free_cycle.h:56:21: warning: function 'triangleFreeCyclicComponent' has cognitive complexity of 6 (threshold 0) [readability-function-cognitive-complexity]
+   56 | std::optional<bool> triangleFreeCyclicComponent(std::size_t count, const View& view) noexcept {
+      |                     ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal/rgn/framework/math/integral_clique_floor.h:12:37: warning: function 'integralCliqueFloor' has cognitive complexity of 4 (threshold 0) [readability-function-cognitive-complexity]
+   12 | inline std::optional<std::uint64_t> integralCliqueFloor(std::uint64_t count,
+      |                                     ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal/rgn/framework/math/integral_permutation_cycle_floor.h:25:6: warning: function 'bijection' has cognitive complexity of 4 (threshold 0) [readability-function-cognitive-complexity]
+   25 | bool bijection(std::size_t count, const Successor& successor) noexcept {
+      |      ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal/rgn/framework/math/integral_permutation_cycle_floor.h:36:30: warning: function 'cycle' has cognitive complexity of 5 (threshold 0) [readability-function-cognitive-complexity]
+   36 | std::optional<std::uint64_t> cycle(std::size_t start,
+      |                              ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal/rgn/framework/math/integral_permutation_cycle_floor.h:57:30: warning: function 'integralPermutationCycleFloor' has cognitive complexity of 8 (threshold 0) [readability-function-cognitive-complexity]
+   57 | std::optional<std::uint64_t> integralPermutationCycleFloor(std::size_t count,
+      |                              ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal/rgn/framework/memory/budget_allocator.h:35:22: warning: function 'allocate' has cognitive complexity of 2 (threshold 0) [readability-function-cognitive-complexity]
+   35 |     [[nodiscard]] T* allocate(std::size_t count) {
+      |                      ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal/rgn/framework/memory/budget_allocator.h:41:10: warning: function 'deallocate' has cognitive complexity of 2 (threshold 0) [readability-function-cognitive-complexity]
+   41 |     void deallocate(T* pointer, std::size_t count) noexcept {
+      |          ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal/rgn/framework/memory/budget_allocator.h:76:34: warning: function 'makeBudgetUnique' has cognitive complexity of 1 (threshold 0) [readability-function-cognitive-complexity]
+   76 | [[nodiscard]] BudgetUniquePtr<T> makeBudgetUnique(BudgetMemoryResource* resource,
+      |                                  ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal/rgn/framework/memory/budget_memory_resource.h:27:14: warning: function 'BudgetMemoryResource' has cognitive complexity of 2 (threshold 0) [readability-function-cognitive-complexity]
+   27 |     explicit BudgetMemoryResource(
+      |              ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal/rgn/framework/memory/budget_memory_resource.h:38:5: warning: function '~BudgetMemoryResource' has cognitive complexity of 2 (threshold 0) [readability-function-cognitive-complexity]
+   38 |     ~BudgetMemoryResource() override {
+      |     ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal/rgn/framework/memory/budget_memory_resource.h:47:11: warning: function 'do_allocate' has cognitive complexity of 9 (threshold 0) [readability-function-cognitive-complexity]
+   47 |     void* do_allocate(std::size_t bytes, std::size_t alignment) override {
+      |           ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal/rgn/framework/memory/budget_memory_resource.h:72:10: warning: function 'do_deallocate' has cognitive complexity of 1 (threshold 0) [readability-function-cognitive-complexity]
+   72 |     void do_deallocate(void* pointer, std::size_t bytes, std::size_t alignment) override {
+      |          ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal/rgn/framework/memory/member_word_view.h:27:19: warning: function 'read' has cognitive complexity of 1 (threshold 0) [readability-function-cognitive-complexity]
+   27 |     std::uint32_t read(std::size_t index) const noexcept {
+      |                   ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal/rgn/framework/memory/member_word_view.h:31:10: warning: function 'write' has cognitive complexity of 1 (threshold 0) [readability-function-cognitive-complexity]
+   31 |     void write(std::size_t index, std::uint32_t word) const noexcept
+      |          ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal/rgn/framework/memory/member_word_view.h:37:35: warning: function 'prefix' has cognitive complexity of 1 (threshold 0) [readability-function-cognitive-complexity]
+   37 |     std::optional<MemberWordView> prefix(std::size_t count) const noexcept {
+      |                                   ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal/rgn/framework/memory/reserve_capacity.h:13:6: warning: function 'reserveGeometrically' has cognitive complexity of 1 (threshold 0) [readability-function-cognitive-complexity]
+   13 | void reserveGeometrically(std::vector<T, Allocator>& values, std::size_t required) {
+      |      ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal/rgn/framework/ordering/guarded_interpolation_upper_bound.h:14:5: warning: function 'prediction' has cognitive complexity of 4 (threshold 0) [readability-function-cognitive-complexity]
+   14 |     prediction(std::size_t count, double target, double first, double last) noexcept {
+      |     ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal/rgn/framework/ordering/guarded_interpolation_upper_bound.h:25:5: warning: function 'binary' has cognitive complexity of 6 (threshold 0) [readability-function-cognitive-complexity]
+   25 |     binary(std::size_t first, std::size_t last, double target, const At& at, bool firstExcluded) {
+      |     ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal/rgn/framework/ordering/guarded_interpolation_upper_bound.h:38:17: warning: function 'operator()' has cognitive complexity of 14 (threshold 0) [readability-function-cognitive-complexity]
+   38 |     std::size_t operator()(std::size_t count,
+      |                 ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal/rgn/framework/registry/slot_generation.h:11:30: warning: function 'retireSlotGeneration' has cognitive complexity of 2 (threshold 0) [readability-function-cognitive-complexity]
+   11 | [[nodiscard]] constexpr bool retireSlotGeneration(std::uint32_t& generation) noexcept {
+      |                              ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal/rgn/framework/registry/slot_registry.h:46:9: warning: function '~InsertionBatch' has cognitive complexity of 9 (threshold 0) [readability-function-cognitive-complexity]
+   46 |         ~InsertionBatch() {
+      |         ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal/rgn/framework/registry/slot_registry.h:69:45: warning: function 'insert' has cognitive complexity of 4 (threshold 0) [readability-function-cognitive-complexity]
+   69 |         [[nodiscard]] std::optional<Handle> insert(Value value) {
+      |                                             ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal/rgn/framework/registry/slot_registry.h:85:14: warning: function 'commit' has cognitive complexity of 5 (threshold 0) [readability-function-cognitive-complexity]
+   85 |         void commit() noexcept {
+      |              ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal/rgn/framework/registry/slot_registry.h:99:9: warning: function 'InsertionBatch' has cognitive complexity of 3 (threshold 0) [readability-function-cognitive-complexity]
+   99 |         InsertionBatch(SlotRegistry& owner, std::size_t count)
+      |         ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal/rgn/framework/registry/slot_registry.h:140:41: warning: function 'insertLocked' has cognitive complexity of 4 (threshold 0) [readability-function-cognitive-complexity]
+  140 |     [[nodiscard]] std::optional<Handle> insertLocked(Value&& value) {
+      |                                         ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal/rgn/framework/registry/slot_registry.h:164:24: warning: function 'eraseLocked' has cognitive complexity of 2 (threshold 0) [readability-function-cognitive-complexity]
+  164 |     [[nodiscard]] bool eraseLocked(Handle handle, std::optional<Value>& retired) {
+      |                        ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal/rgn/framework/registry/slot_registry.h:177:24: warning: function 'erase' has cognitive complexity of 1 (threshold 0) [readability-function-cognitive-complexity]
+  177 |     [[nodiscard]] bool erase(Handle handle) {
+      |                        ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal/rgn/framework/registry/slot_registry.h:188:24: warning: function 'replace' has cognitive complexity of 1 (threshold 0) [readability-function-cognitive-complexity]
+  188 |     [[nodiscard]] bool replace(Handle handle, Value value) {
+      |                        ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal/rgn/framework/registry/slot_registry.h:200:40: warning: function 'resolve' has cognitive complexity of 1 (threshold 0) [readability-function-cognitive-complexity]
+  200 |     [[nodiscard]] std::optional<Value> resolve(Handle handle) const {
+      |                                        ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal/rgn/framework/registry/slot_registry.h:216:10: warning: function 'clear' has cognitive complexity of 8 (threshold 0) [readability-function-cognitive-complexity]
+  216 |     void clear() {
+      |          ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal/rgn/framework/registry/slot_registry.h:242:10: warning: function 'releaseRetired' has cognitive complexity of 2 (threshold 0) [readability-function-cognitive-complexity]
+  242 |     void releaseRetired(foundation_detail::BudgetVector<Value>&& retired) {
+      |          ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal/rgn/framework/registry/slot_registry.h:259:25: warning: function 'findLocked' has cognitive complexity of 4 (threshold 0) [readability-function-cognitive-complexity]
+  259 |     [[nodiscard]] Slot* findLocked(Handle handle) {
+      |                         ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal/rgn/framework/registry/slot_registry.h:266:31: warning: function 'findLocked' has cognitive complexity of 4 (threshold 0) [readability-function-cognitive-complexity]
+  266 |     [[nodiscard]] const Slot* findLocked(Handle handle) const {
+      |                               ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal/rgn/framework/scheduling/priority_work_queue.h:26:24: warning: function 'operator()' has cognitive complexity of 1 (threshold 0) [readability-function-cognitive-complexity]
+   26 |     [[nodiscard]] bool operator()(const Work& first, const Work& second) const noexcept {
+      |                        ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal/rgn/framework/scheduling/priority_work_queue.h:71:24: warning: function 'pop' has cognitive complexity of 1 (threshold 0) [readability-function-cognitive-complexity]
+   71 |     [[nodiscard]] Work pop() noexcept {
+      |                        ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal/rgn/framework/scheduling/priority_work_queue.h:84:10: warning: function 'extractIf' has cognitive complexity of 10 (threshold 0) [readability-function-cognitive-complexity]
+   84 |     bool extractIf(Predicate predicate, std::vector<Work, Allocator>& retired) noexcept {
+      |          ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/assignment_cycle_floor_fixture.h:19:13: warning: function 'require' has cognitive complexity of 1 (threshold 0) [readability-function-cognitive-complexity]
+   19 | inline void require(bool ok, const char* message) {
+      |             ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/assignment_cycle_floor_fixture.h:37:1: warning: function 'cover' has cognitive complexity of 11 (threshold 0) [readability-function-cognitive-complexity]
+   37 | cover(std::size_t count, std::span<const std::uint64_t> weights, std::uint64_t maximum) {
+      | ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/assignment_cycle_floor_fixture.h:61:1: warning: function 'allPermutations' has cognitive complexity of 4 (threshold 0) [readability-function-cognitive-complexity]
+   61 | allPermutations(std::size_t count, std::span<const std::uint64_t> weights, std::uint64_t optimum) {
+      | ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/assignment_cycle_floor_fixture.h:81:1: warning: function 'solve' has cognitive complexity of 2 (threshold 0) [readability-function-cognitive-complexity]
+   81 | solve(std::size_t count, std::span<const std::uint64_t> weights, std::uint64_t maximum) {
+      | ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/assignment_cycle_floor_fixture.h:102:20: warning: function 'finite' has cognitive complexity of 9 (threshold 0) [readability-function-cognitive-complexity]
+  102 | inline std::size_t finite(std::size_t count, std::uint64_t maximum) {
+      |                    ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/assignment_cycle_floor_fixture.h:119:13: warning: function 'refusals' has cognitive complexity of 5 (threshold 0) [readability-function-cognitive-complexity]
+  119 | inline void refusals() {
+      |             ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_integral_clique_floor_fixture.h:17:20: warning: function 'uniform' has cognitive complexity of 7 (threshold 0) [readability-function-cognitive-complexity]
+   17 | inline std::size_t uniform() {
+      |                    ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_integral_clique_floor_fixture.h:31:20: warning: function 'weighted' has cognitive complexity of 6 (threshold 0) [readability-function-cognitive-complexity]
+   31 | inline std::size_t weighted() {
+      |                    ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_integral_clique_oracle_fixture.h:13:13: warning: function 'require' has cognitive complexity of 1 (threshold 0) [readability-function-cognitive-complexity]
+   13 | inline void require(bool value, const char* message) {
+      |             ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_integral_clique_oracle_fixture.h:18:1: warning: function 'oracle' has cognitive complexity of 12 (threshold 0) [readability-function-cognitive-complexity]
+   18 | oracle(std::size_t count, const std::vector<std::uint64_t>& edges, std::uint64_t maximumWeight) {
+      | ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/framework_integral_order_fixture.h:16:13: warning: function 'require' has cognitive complexity of 1 (threshold 0) [readability-function-cognitive-complexity]
+   16 | inline void require(bool condition) {
+      |             ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/framework_integral_order_fixture.h:21:22: warning: function 'independent' has cognitive complexity of 8 (threshold 0) [readability-function-cognitive-complexity]
+   21 | std::strong_ordering independent(std::span<const Value> a, std::span<const Value> b) {
+      |                      ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/framework_integral_order_fixture.h:34:20: warning: function 'palette' has cognitive complexity of 2 (threshold 0) [readability-function-cognitive-complexity]
+   34 | std::vector<Value> palette() {
+      |                    ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/framework_integral_order_fixture.h:50:33: warning: function 'sequences' has cognitive complexity of 6 (threshold 0) [readability-function-cognitive-complexity]
+   50 | std::vector<std::vector<Value>> sequences() {
+      |                                 ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/framework_integral_order_fixture.h:66:13: warning: function 'verify' has cognitive complexity of 4 (threshold 0) [readability-function-cognitive-complexity]
+   66 | std::size_t verify() {
+      |             ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/framework_tests.cpp:44:6: warning: function 'require' has cognitive complexity of 1 (threshold 0) [readability-function-cognitive-complexity]
+   44 | void require(bool value, const char* message) {
+      |      ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/framework_tests.cpp:59:6: warning: function 'memoryContracts' has cognitive complexity of 3 (threshold 0) [readability-function-cognitive-complexity]
+   59 | void memoryContracts() {
+      |      ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/framework_tests.cpp:80:6: warning: function 'peakMemoryContracts' has cognitive complexity of 8 (threshold 0) [readability-function-cognitive-complexity]
+   80 | void peakMemoryContracts() {
+      |      ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/framework_tests.cpp:123:6: warning: function 'workerContracts' has cognitive complexity of 6 (threshold 0) [readability-function-cognitive-complexity]
+  123 | void workerContracts() {
+      |      ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/framework_tests.cpp:126:46: warning: lambda has cognitive complexity of 3 (threshold 0) [readability-function-cognitive-complexity]
+  126 |     foundation_detail::consumeWithWorkers(4, [&]() noexcept {
+      |                                              ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/framework_tests.cpp:143:6: warning: function 'executionContracts' has cognitive complexity of 5 (threshold 0) [readability-function-cognitive-complexity]
+  143 | void executionContracts() {
+      |      ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/framework_tests.cpp:180:6: warning: function 'schedulingContracts' has cognitive complexity of 3 (threshold 0) [readability-function-cognitive-complexity]
+  180 | void schedulingContracts() {
+      |      ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/framework_tests.cpp:198:6: warning: function 'registryContracts' has cognitive complexity of 3 (threshold 0) [readability-function-cognitive-complexity]
+  198 | void registryContracts() {
+      |      ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/framework_tests.cpp:222:5: warning: function 'main' has cognitive complexity of 2 (threshold 0) [readability-function-cognitive-complexity]
+  222 | int main() {
+      |     ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/framework_upper_bound_fixture.h:16:20: warning: function 'reference' has cognitive complexity of 2 (threshold 0) [readability-function-cognitive-complexity]
+   16 | inline std::size_t reference(const std::vector<double>& values, double target) {
+      |                    ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/framework_upper_bound_fixture.h:22:13: warning: function 'one' has cognitive complexity of 9 (threshold 0) [readability-function-cognitive-complexity]
+   22 | inline void one(const std::vector<double>& values, double target) {
+      |             ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/framework_upper_bound_fixture.h:24:23: warning: lambda has cognitive complexity of 1 (threshold 0) [readability-function-cognitive-complexity]
+   24 |     const auto read = [&](std::size_t i) {
+      |                       ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/framework_upper_bound_fixture.h:50:13: warning: function 'model' has cognitive complexity of 7 (threshold 0) [readability-function-cognitive-complexity]
+   50 | inline void model(Models& random, unsigned trial) {
+      |             ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/framework_upper_bound_fixture.h:70:13: warning: function 'corpus' has cognitive complexity of 2 (threshold 0) [readability-function-cognitive-complexity]
+   70 | inline void corpus() {
+      |             ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/framework_upper_bound_fixture.h:84:13: warning: function 'cancellation' has cognitive complexity of 11 (threshold 0) [readability-function-cognitive-complexity]
+   84 | inline void cancellation() {
+      |             ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/framework_upper_bound_fixture.h:95:83: warning: lambda has cognitive complexity of 1 (threshold 0) [readability-function-cognitive-complexity]
+   95 |                 rgn::framework_detail::orderedUpperBound(values.size(), .9, read, [&] {
+      |                                                                                   ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/framework_upper_bound_fixture.h:117:13: warning: function 'uniform' has cognitive complexity of 4 (threshold 0) [readability-function-cognitive-complexity]
+  117 | inline void uniform() {
+      |             ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/framework_upper_bound_fixture.h:118:40: warning: lambda has cognitive complexity of 1 (threshold 0) [readability-function-cognitive-complexity]
+  118 |     const std::vector<double> values = [] {
+      |                                        ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/framework_upper_bound_fixture.h:138:13: warning: function 'largeVirtualRange' has cognitive complexity of 7 (threshold 0) [readability-function-cognitive-complexity]
+  138 | inline void largeVirtualRange() {
+      |             ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/framework_upper_bound_fixture.h:142:27: warning: lambda has cognitive complexity of 1 (threshold 0) [readability-function-cognitive-complexity]
+  142 |         const auto read = [&](std::size_t index) {
+      |                           ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/framework_upper_bound_fixture.h:168:13: warning: function 'composition' has cognitive complexity of 2 (threshold 0) [readability-function-cognitive-complexity]
+  168 | inline void composition() {
+      |             ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/framework_upper_bound_fixture.h:180:20: warning: function 'packedWork' has cognitive complexity of 4 (threshold 0) [readability-function-cognitive-complexity]
+  180 | inline std::size_t packedWork(const std::vector<double>& values, double target) {
+      |                    ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/framework_upper_bound_fixture.h:192:20: warning: function 'small' has cognitive complexity of 5 (threshold 0) [readability-function-cognitive-complexity]
+  192 | inline std::size_t small(const std::vector<double>& values, double target) {
+      |                    ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/framework_upper_bound_fixture.h:213:13: warning: function 'smallBounds' has cognitive complexity of 6 (threshold 0) [readability-function-cognitive-complexity]
+  213 | inline void smallBounds() {
+      |             ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/framework_word_storage_fixture.h:14:13: warning: function 'require' has cognitive complexity of 1 (threshold 0) [readability-function-cognitive-complexity]
+   14 | inline void require(bool value, const char* message) {
+      |             ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/framework_word_storage_fixture.h:30:13: warning: function 'words' has cognitive complexity of 6 (threshold 0) [readability-function-cognitive-complexity]
+   30 | inline void words(const View& view) {
+      |             ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/framework_word_storage_fixture.h:54:13: warning: function 'projected' has cognitive complexity of 4 (threshold 0) [readability-function-cognitive-complexity]
+   54 | inline void projected() {
+      |             ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/free_column_assignment_fixture.h:24:13: warning: function 'rectangularCase' has cognitive complexity of 2 (threshold 0) [readability-function-cognitive-complexity]
+   24 | inline void rectangularCase(std::size_t rows, std::size_t columns, std::uint64_t seed,
+      |             ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/free_column_assignment_fixture.h:37:20: warning: function 'rectangular' has cognitive complexity of 10 (threshold 0) [readability-function-cognitive-complexity]
+   37 | inline std::size_t rectangular() {
+      |                    ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/free_column_assignment_fixture.h:50:13: warning: function 'cancellation' has cognitive complexity of 4 (threshold 0) [readability-function-cognitive-complexity]
+   50 | inline void cancellation(std::size_t count, std::span<const double> matrix) {
+      |             ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/free_column_assignment_fixture.h:64:13: warning: function 'degenerate' has cognitive complexity of 3 (threshold 0) [readability-function-cognitive-complexity]
+   64 | inline void degenerate() {
+      |             ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/free_column_assignment_fixture.h:81:13: warning: function 'preference' has cognitive complexity of 1 (threshold 0) [readability-function-cognitive-complexity]
+   81 | inline void preference() {
+      |             ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/linear_assignment_fixture.h:29:13: warning: function 'require' has cognitive complexity of 1 (threshold 0) [readability-function-cognitive-complexity]
+   29 | inline void require(bool ok, const char* message) {
+      |             ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/linear_assignment_fixture.h:33:31: warning: function 'admittedExtent' has cognitive complexity of 1 (threshold 0) [readability-function-cognitive-complexity]
+   33 | inline LinearAssignmentExtent admittedExtent(std::size_t rows, std::size_t columns) {
+      |                               ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/linear_assignment_fixture.h:44:10: warning: function 'check' has cognitive complexity of 1 (threshold 0) [readability-function-cognitive-complexity]
+   44 |     void check() {
+      |          ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/linear_assignment_fixture.h:73:8: warning: function 'referenceCosts' has cognitive complexity of 9 (threshold 0) [readability-function-cognitive-complexity]
+   73 | double referenceCosts(Domain& domain, Storage& s, std::size_t current, std::size_t& next) {
+      |        ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/linear_assignment_fixture.h:91:6: warning: function 'referencePotential' has cognitive complexity of 8 (threshold 0) [readability-function-cognitive-complexity]
+   91 | bool referencePotential(Domain& domain, Storage& s, double delta) {
+      |      ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/linear_assignment_fixture.h:105:6: warning: function 'referenceConnect' has cognitive complexity of 1 (threshold 0) [readability-function-cognitive-complexity]
+  105 | void referenceConnect(Storage& s, std::size_t current) {
+      |      ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/linear_assignment_fixture.h:113:8: warning: function 'referenceRow' has cognitive complexity of 5 (threshold 0) [readability-function-cognitive-complexity]
+  113 | Status referenceRow(Domain& domain, Storage& s, std::size_t row) {
+      |        ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/linear_assignment_fixture.h:133:8: warning: function 'legacy' has cognitive complexity of 3 (threshold 0) [readability-function-cognitive-complexity]
+  133 | Status legacy(Domain& domain, LinearAssignmentWorkspace<Allocator>& s) {
+      |        ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/linear_assignment_fixture.h:141:15: warning: function 'exhaustive' has cognitive complexity of 4 (threshold 0) [readability-function-cognitive-complexity]
+  141 | inline double exhaustive(std::span<const double> matrix,
+      |               ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/linear_assignment_fixture.h:162:8: warning: function 'assigned' has cognitive complexity of 4 (threshold 0) [readability-function-cognitive-complexity]
+  162 | double assigned(std::span<const double> matrix, const LinearAssignmentWorkspace<Allocator>& s) {
+      |        ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/linear_assignment_fixture.h:176:15: warning: function 'run' has cognitive complexity of 2 (threshold 0) [readability-function-cognitive-complexity]
+  176 | inline Status run(Domain& d, LinearAssignmentWorkspace<>& s, bool reference) {
+      |               ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/linear_assignment_fixture.h:183:13: warning: function 'compare' has cognitive complexity of 5 (threshold 0) [readability-function-cognitive-complexity]
+  183 | inline void compare(std::span<const double> matrix,
+      |             ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/linear_assignment_fixture.h:203:1: warning: function 'costs' has cognitive complexity of 14 (threshold 0) [readability-function-cognitive-complexity]
+  203 | costs(std::size_t rows, std::size_t columns, std::uint64_t seed, int exponent, unsigned mode) {
+      | ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/linear_assignment_fixture.h:220:20: warning: function 'traces' has cognitive complexity of 15 (threshold 0) [readability-function-cognitive-complexity]
+  220 | inline std::size_t traces() {
+      |                    ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/linear_assignment_fixture.h:239:13: warning: function 'extremes' has cognitive complexity of 1 (threshold 0) [readability-function-cognitive-complexity]
+  239 | inline void extremes() {
+      |             ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/linear_assignment_fixture.h:250:13: warning: function 'pmr' has cognitive complexity of 5 (threshold 0) [readability-function-cognitive-complexity]
+  250 | inline void pmr() {
+      |             ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/triangle_free_cycle_fixture.h:11:13: warning: function 'require' has cognitive complexity of 1 (threshold 0) [readability-function-cognitive-complexity]
+   11 | inline void require(bool value, const char* message) {
+      |             ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/triangle_free_cycle_fixture.h:26:1: warning: function 'triple' has cognitive complexity of 1 (threshold 0) [readability-function-cognitive-complexity]
+   26 | triple(std::uint64_t mask, const Graph& g, std::size_t a, std::size_t b, std::size_t c) {
+      | ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/triangle_free_cycle_fixture.h:32:13: warning: function 'triangle' has cognitive complexity of 10 (threshold 0) [readability-function-cognitive-complexity]
+   32 | inline bool triangle(std::uint64_t mask, const Graph& g) {
+      |             ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/triangle_free_cycle_fixture.h:40:13: warning: function 'component' has cognitive complexity of 4 (threshold 0) [readability-function-cognitive-complexity]
+   40 | inline bool component(std::uint64_t mask, const Graph& g) {
+      |             ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/triangle_free_cycle_fixture.h:48:14: warning: function 'closure' has cognitive complexity of 12 (threshold 0) [readability-function-cognitive-complexity]
+   48 | inline Reach closure(const Graph& g) {
+      |              ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/triangle_free_cycle_fixture.h:59:22: warning: function 'componentMask' has cognitive complexity of 3 (threshold 0) [readability-function-cognitive-complexity]
+   59 | inline std::uint64_t componentMask(std::size_t a, const Reach& reach) {
+      |                      ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/triangle_free_cycle_fixture.h:66:13: warning: function 'independent' has cognitive complexity of 3 (threshold 0) [readability-function-cognitive-complexity]
+   66 | inline bool independent(const Graph& g) {
+      |             ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/triangle_free_cycle_fixture.h:74:13: warning: function 'compare' has cognitive complexity of 3 (threshold 0) [readability-function-cognitive-complexity]
+   74 | inline void compare(std::size_t code, const Graph& graph) {
+      |             ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/triangle_free_cycle_fixture.h:82:13: warning: function 'finite' has cognitive complexity of 10 (threshold 0) [readability-function-cognitive-complexity]
+   82 | inline void finite() {
+      |             ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/triangle_free_cycle_fixture.h:95:13: warning: function 'refusals' has cognitive complexity of 2 (threshold 0) [readability-function-cognitive-complexity]
+   95 | inline void refusals() {
+      |             ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/unsigned_word_pair_fixture.h:14:13: warning: function 'roundTrip' has cognitive complexity of 7 (threshold 0) [readability-function-cognitive-complexity]
+   14 | inline void roundTrip(std::array<Cell, 10>& cells, std::size_t start, std::uint64_t value) {
+      |             ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/unsigned_word_pair_fixture.h:31:13: warning: function 'verify' has cognitive complexity of 6 (threshold 0) [readability-function-cognitive-complexity]
+   31 | inline void verify() {
+      |             ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/zero_delta_assignment_fixture.h:21:13: warning: function 'costReads' has cognitive complexity of 3 (threshold 0) [readability-function-cognitive-complexity]
+   21 | inline auto costReads(const std::vector<std::array<std::size_t, 3>>& trace) {
+      |             ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/zero_delta_assignment_fixture.h:29:13: warning: function 'compareCase' has cognitive complexity of 3 (threshold 0) [readability-function-cognitive-complexity]
+   29 | inline void compareCase(
+      |             ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/zero_delta_assignment_fixture.h:48:20: warning: function 'variations' has cognitive complexity of 6 (threshold 0) [readability-function-cognitive-complexity]
+   48 | inline std::size_t variations(std::size_t rows, std::size_t columns) {
+      |                    ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/zero_delta_assignment_fixture.h:59:13: warning: function 'constant' has cognitive complexity of 2 (threshold 0) [readability-function-cognitive-complexity]
+   59 | inline void constant(std::size_t count) {
+      |             ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/zero_delta_assignment_fixture.h:74:13: warning: function 'stopped' has cognitive complexity of 3 (threshold 0) [readability-function-cognitive-complexity]
+   74 | inline void stopped(std::size_t limit, bool duringZeroStep) {
+      |             ^
+/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/zero_delta_assignment_fixture.h:93:13: warning: function 'verify' has cognitive complexity of 3 (threshold 0) [readability-function-cognitive-complexity]
+   93 | inline void verify() {
+      |             ^
+150 warnings generated.

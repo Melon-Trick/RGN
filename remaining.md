@@ -1,6 +1,6 @@
 # Travail restant — RGN
 
-État du **15 octobre 2026**. La migration RGN dispose d’une
+État du **16 octobre 2026**. La migration RGN dispose d’une
 [qualification limitée et de refus conservés](test/benchmarks/reports/rgn-identity-20261002/README.md) ;
 le lot daté du 2 octobre conserve 375 contrats fonctionnels Linux et
 21 contrats de benchmark séparés après correction du suivi. Mesures comparées et autres plateformes restent
@@ -291,17 +291,21 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
   snapshots et migration1/2/3 sans élargissement.110Studio et baseline164,
   20replays dédiés,108audits,10unités strictes ; SDK/ABI inchangés.
   [Quatre catégories et limites](test/benchmarks/reports/studio-reservation-timing-20261015/README.md).
-- [ ] Profiler les refus Ground à seize sous des paramètres utilisateur explicites,
-  puis améliorer une cause partagée des approches/attentes/ordre d’accès. Ancienne
-  fenêtre1,67s :40/54,14refus conservés ; choix5s :42/54,12timeouts,dont un
-  ancien succès perdu sous cette autre configuration. Six variantes natives
-  sans gain stable exclues ; aucun défaut SDK ou quota relevé.
-  Les neuf blocages locaux des matrices18/27, six flux réactifs lents à quatre,
-  variantes sphériques29/36 et capsules9/18 restent ouverts ; cette campagne
-  n'en constitue pas un nouveau rejeu complet. Boîtes/corps inclinés/mixtes et
-  physique hôte non qualifiés. Les chronos21/21 restent ceux du lot natif précédent, sans
-  réécrire l'ancien verdict inconclusif de snapshot-cow.
-  [Preuves actuelles](test/benchmarks/reports/studio-reservation-timing-20261015/README.md), [limites antérieures](test/benchmarks/reports/ground-intent-continuation-20261015/README.md).
+- [x] Profiler les refus Ground à seize et retirer le travail nul des potentiels
+  dans le kernel partagé, sans nouveau stockage ni changement de départage.
+  3072matrices/oracle,3840traces historiques,GCC/Clang ASan/UBSan ;
+  77contrats dont13Studio,Recast/Java,21anciens contrats et comparatifs,
+  192arrivées bornées.216audits,aucun succès perdu ;porte à seize sous5s :
+  travail−7,46%,plan/états/mémoire identiques,chrono observé−0,91%.
+  [Quatre catégories et profils](test/benchmarks/reports/assignment-zero-potentials-20261016/README.md).
+- [ ] Améliorer la progression des approches/attentes Ground, puis les capsules
+  verticales sous leur contrat physique. Fenêtre historique40/54 et choix5s42/54
+  rejoués par rôle ;les refus à seize ne sont pas résolus par cette optimisation.
+  Les neuf blocages locaux des matrices18/27,six flux réactifs lents à quatre,
+  variantes sphériques29/36 et capsules9/18 restent ouverts :aucun nouveau
+  rejeu complet de ces anciennes campagnes. Boîtes/corps inclinés/mixtes et
+  physique hôte non qualifiés ;aucun défaut SDK ou quota relevé.
+  [Preuves actuelles](test/benchmarks/reports/assignment-zero-potentials-20261016/README.md), [limites physiques](test/benchmarks/reports/ground-intent-continuation-20261015/README.md).
 - [ ] Réduire les arrêts de réorganisation, notamment le retour Volume à
   28 agents (104,65 s simulées). Les huit variantes 20/28 arrivent mais ne
   prouvent pas une navigation fluide. Conserver les capacités et quotas.

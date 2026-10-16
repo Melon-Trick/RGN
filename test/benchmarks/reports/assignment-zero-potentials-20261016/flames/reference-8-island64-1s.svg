@@ -1,0 +1,2498 @@
+<?xml version="1.0" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg version="1.1" width="1200" height="846" onload="init(evt)" viewBox="0 0 1200 846" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<!-- Flame graph stack visualization. See https://github.com/brendangregg/FlameGraph for latest version, and http://www.brendangregg.com/flamegraphs.html for examples. -->
+<!-- NOTES:  -->
+<defs>
+	<linearGradient id="background" y1="0" y2="1" x1="0" x2="0" >
+		<stop stop-color="#eeeeee" offset="5%" />
+		<stop stop-color="#eeeeb0" offset="95%" />
+	</linearGradient>
+</defs>
+<style type="text/css">
+	text { font-family:Verdana; font-size:12px; fill:rgb(0,0,0); }
+	#search, #ignorecase { opacity:0.1; cursor:pointer; }
+	#search:hover, #search.show, #ignorecase:hover, #ignorecase.show { opacity:1; }
+	#subtitle { text-anchor:middle; font-color:rgb(160,160,160); }
+	#title { text-anchor:middle; font-size:17px}
+	#unzoom { cursor:pointer; }
+	#frames > *:hover { stroke:black; stroke-width:0.5; cursor:pointer; }
+	.hide { display:none; }
+	.parent { opacity:0.5; }
+</style>
+<script type="text/ecmascript">
+<![CDATA[
+	"use strict";
+	var details, searchbtn, unzoombtn, matchedtxt, svg, searching, currentSearchTerm, ignorecase, ignorecaseBtn;
+	function init(evt) {
+		details = document.getElementById("details").firstChild;
+		searchbtn = document.getElementById("search");
+		ignorecaseBtn = document.getElementById("ignorecase");
+		unzoombtn = document.getElementById("unzoom");
+		matchedtxt = document.getElementById("matched");
+		svg = document.getElementsByTagName("svg")[0];
+		searching = 0;
+		currentSearchTerm = null;
+
+		// use GET parameters to restore a flamegraphs state.
+		var params = get_params();
+		if (params.x && params.y)
+			zoom(find_group(document.querySelector('[x="' + params.x + '"][y="' + params.y + '"]')));
+                if (params.s) search(params.s);
+	}
+
+	// event listeners
+	window.addEventListener("click", function(e) {
+		var target = find_group(e.target);
+		if (target) {
+			if (target.nodeName == "a") {
+				if (e.ctrlKey === false) return;
+				e.preventDefault();
+			}
+			if (target.classList.contains("parent")) unzoom(true);
+			zoom(target);
+			if (!document.querySelector('.parent')) {
+				// we have basically done a clearzoom so clear the url
+				var params = get_params();
+				if (params.x) delete params.x;
+				if (params.y) delete params.y;
+				history.replaceState(null, null, parse_params(params));
+				unzoombtn.classList.add("hide");
+				return;
+			}
+
+			// set parameters for zoom state
+			var el = target.querySelector("rect");
+			if (el && el.attributes && el.attributes.y && el.attributes._orig_x) {
+				var params = get_params()
+				params.x = el.attributes._orig_x.value;
+				params.y = el.attributes.y.value;
+				history.replaceState(null, null, parse_params(params));
+			}
+		}
+		else if (e.target.id == "unzoom") clearzoom();
+		else if (e.target.id == "search") search_prompt();
+		else if (e.target.id == "ignorecase") toggle_ignorecase();
+	}, false)
+
+	// mouse-over for info
+	// show
+	window.addEventListener("mouseover", function(e) {
+		var target = find_group(e.target);
+		if (target) details.nodeValue = "Function: " + g_to_text(target);
+	}, false)
+
+	// clear
+	window.addEventListener("mouseout", function(e) {
+		var target = find_group(e.target);
+		if (target) details.nodeValue = ' ';
+	}, false)
+
+	// ctrl-F for search
+	// ctrl-I to toggle case-sensitive search
+	window.addEventListener("keydown",function (e) {
+		if (e.keyCode === 114 || (e.ctrlKey && e.keyCode === 70)) {
+			e.preventDefault();
+			search_prompt();
+		}
+		else if (e.ctrlKey && e.keyCode === 73) {
+			e.preventDefault();
+			toggle_ignorecase();
+		}
+	}, false)
+
+	// functions
+	function get_params() {
+		var params = {};
+		var paramsarr = window.location.search.substr(1).split('&');
+		for (var i = 0; i < paramsarr.length; ++i) {
+			var tmp = paramsarr[i].split("=");
+			if (!tmp[0] || !tmp[1]) continue;
+			params[tmp[0]]  = decodeURIComponent(tmp[1]);
+		}
+		return params;
+	}
+	function parse_params(params) {
+		var uri = "?";
+		for (var key in params) {
+			uri += key + '=' + encodeURIComponent(params[key]) + '&';
+		}
+		if (uri.slice(-1) == "&")
+			uri = uri.substring(0, uri.length - 1);
+		if (uri == '?')
+			uri = window.location.href.split('?')[0];
+		return uri;
+	}
+	function find_child(node, selector) {
+		var children = node.querySelectorAll(selector);
+		if (children.length) return children[0];
+	}
+	function find_group(node) {
+		var parent = node.parentElement;
+		if (!parent) return;
+		if (parent.id == "frames") return node;
+		return find_group(parent);
+	}
+	function orig_save(e, attr, val) {
+		if (e.attributes["_orig_" + attr] != undefined) return;
+		if (e.attributes[attr] == undefined) return;
+		if (val == undefined) val = e.attributes[attr].value;
+		e.setAttribute("_orig_" + attr, val);
+	}
+	function orig_load(e, attr) {
+		if (e.attributes["_orig_"+attr] == undefined) return;
+		e.attributes[attr].value = e.attributes["_orig_" + attr].value;
+		e.removeAttribute("_orig_"+attr);
+	}
+	function g_to_text(e) {
+		var text = find_child(e, "title").firstChild.nodeValue;
+		return (text)
+	}
+	function g_to_func(e) {
+		var func = g_to_text(e);
+		// if there's any manipulation we want to do to the function
+		// name before it's searched, do it here before returning.
+		return (func);
+	}
+	function update_text(e) {
+		var r = find_child(e, "rect");
+		var t = find_child(e, "text");
+		var w = parseFloat(r.attributes.width.value) -3;
+		var txt = find_child(e, "title").textContent.replace(/\([^(]*\)$/,"");
+		t.attributes.x.value = parseFloat(r.attributes.x.value) + 3;
+
+		// Smaller than this size won't fit anything
+		if (w < 2 * 12 * 0.59) {
+			t.textContent = "";
+			return;
+		}
+
+		t.textContent = txt;
+		var sl = t.getSubStringLength(0, txt.length);
+		// check if only whitespace or if we can fit the entire string into width w
+		if (/^ *$/.test(txt) || sl < w)
+			return;
+
+		// this isn't perfect, but gives a good starting point
+		// and avoids calling getSubStringLength too often
+		var start = Math.floor((w/sl) * txt.length);
+		for (var x = start; x > 0; x = x-2) {
+			if (t.getSubStringLength(0, x + 2) <= w) {
+				t.textContent = txt.substring(0, x) + "..";
+				return;
+			}
+		}
+		t.textContent = "";
+	}
+
+	// zoom
+	function zoom_reset(e) {
+		if (e.attributes != undefined) {
+			orig_load(e, "x");
+			orig_load(e, "width");
+		}
+		if (e.childNodes == undefined) return;
+		for (var i = 0, c = e.childNodes; i < c.length; i++) {
+			zoom_reset(c[i]);
+		}
+	}
+	function zoom_child(e, x, ratio) {
+		if (e.attributes != undefined) {
+			if (e.attributes.x != undefined) {
+				orig_save(e, "x");
+				e.attributes.x.value = (parseFloat(e.attributes.x.value) - x - 10) * ratio + 10;
+				if (e.tagName == "text")
+					e.attributes.x.value = find_child(e.parentNode, "rect[x]").attributes.x.value + 3;
+			}
+			if (e.attributes.width != undefined) {
+				orig_save(e, "width");
+				e.attributes.width.value = parseFloat(e.attributes.width.value) * ratio;
+			}
+		}
+
+		if (e.childNodes == undefined) return;
+		for (var i = 0, c = e.childNodes; i < c.length; i++) {
+			zoom_child(c[i], x - 10, ratio);
+		}
+	}
+	function zoom_parent(e) {
+		if (e.attributes) {
+			if (e.attributes.x != undefined) {
+				orig_save(e, "x");
+				e.attributes.x.value = 10;
+			}
+			if (e.attributes.width != undefined) {
+				orig_save(e, "width");
+				e.attributes.width.value = parseInt(svg.width.baseVal.value) - (10 * 2);
+			}
+		}
+		if (e.childNodes == undefined) return;
+		for (var i = 0, c = e.childNodes; i < c.length; i++) {
+			zoom_parent(c[i]);
+		}
+	}
+	function zoom(node) {
+		var attr = find_child(node, "rect").attributes;
+		var width = parseFloat(attr.width.value);
+		var xmin = parseFloat(attr.x.value);
+		var xmax = parseFloat(xmin + width);
+		var ymin = parseFloat(attr.y.value);
+		var ratio = (svg.width.baseVal.value - 2 * 10) / width;
+
+		// XXX: Workaround for JavaScript float issues (fix me)
+		var fudge = 0.0001;
+
+		unzoombtn.classList.remove("hide");
+
+		var el = document.getElementById("frames").children;
+		for (var i = 0; i < el.length; i++) {
+			var e = el[i];
+			var a = find_child(e, "rect").attributes;
+			var ex = parseFloat(a.x.value);
+			var ew = parseFloat(a.width.value);
+			var upstack;
+			// Is it an ancestor
+			if (0 == 0) {
+				upstack = parseFloat(a.y.value) > ymin;
+			} else {
+				upstack = parseFloat(a.y.value) < ymin;
+			}
+			if (upstack) {
+				// Direct ancestor
+				if (ex <= xmin && (ex+ew+fudge) >= xmax) {
+					e.classList.add("parent");
+					zoom_parent(e);
+					update_text(e);
+				}
+				// not in current path
+				else
+					e.classList.add("hide");
+			}
+			// Children maybe
+			else {
+				// no common path
+				if (ex < xmin || ex + fudge >= xmax) {
+					e.classList.add("hide");
+				}
+				else {
+					zoom_child(e, xmin, ratio);
+					update_text(e);
+				}
+			}
+		}
+		search();
+	}
+	function unzoom(dont_update_text) {
+		unzoombtn.classList.add("hide");
+		var el = document.getElementById("frames").children;
+		for(var i = 0; i < el.length; i++) {
+			el[i].classList.remove("parent");
+			el[i].classList.remove("hide");
+			zoom_reset(el[i]);
+			if(!dont_update_text) update_text(el[i]);
+		}
+		search();
+	}
+	function clearzoom() {
+		unzoom();
+
+		// remove zoom state
+		var params = get_params();
+		if (params.x) delete params.x;
+		if (params.y) delete params.y;
+		history.replaceState(null, null, parse_params(params));
+	}
+
+	// search
+	function toggle_ignorecase() {
+		ignorecase = !ignorecase;
+		if (ignorecase) {
+			ignorecaseBtn.classList.add("show");
+		} else {
+			ignorecaseBtn.classList.remove("show");
+		}
+		reset_search();
+		search();
+	}
+	function reset_search() {
+		var el = document.querySelectorAll("#frames rect");
+		for (var i = 0; i < el.length; i++) {
+			orig_load(el[i], "fill")
+		}
+		var params = get_params();
+		delete params.s;
+		history.replaceState(null, null, parse_params(params));
+	}
+	function search_prompt() {
+		if (!searching) {
+			var term = prompt("Enter a search term (regexp " +
+			    "allowed, eg: ^ext4_)"
+			    + (ignorecase ? ", ignoring case" : "")
+			    + "\nPress Ctrl-i to toggle case sensitivity", "");
+			if (term != null) search(term);
+		} else {
+			reset_search();
+			searching = 0;
+			currentSearchTerm = null;
+			searchbtn.classList.remove("show");
+			searchbtn.firstChild.nodeValue = "Search"
+			matchedtxt.classList.add("hide");
+			matchedtxt.firstChild.nodeValue = ""
+		}
+	}
+	function search(term) {
+		if (term) currentSearchTerm = term;
+
+		var re = new RegExp(currentSearchTerm, ignorecase ? 'i' : '');
+		var el = document.getElementById("frames").children;
+		var matches = new Object();
+		var maxwidth = 0;
+		for (var i = 0; i < el.length; i++) {
+			var e = el[i];
+			var func = g_to_func(e);
+			var rect = find_child(e, "rect");
+			if (func == null || rect == null)
+				continue;
+
+			// Save max width. Only works as we have a root frame
+			var w = parseFloat(rect.attributes.width.value);
+			if (w > maxwidth)
+				maxwidth = w;
+
+			if (func.match(re)) {
+				// highlight
+				var x = parseFloat(rect.attributes.x.value);
+				orig_save(rect, "fill");
+				rect.attributes.fill.value = "rgb(230,0,230)";
+
+				// remember matches
+				if (matches[x] == undefined) {
+					matches[x] = w;
+				} else {
+					if (w > matches[x]) {
+						// overwrite with parent
+						matches[x] = w;
+					}
+				}
+				searching = 1;
+			}
+		}
+		if (!searching)
+			return;
+		var params = get_params();
+		params.s = currentSearchTerm;
+		history.replaceState(null, null, parse_params(params));
+
+		searchbtn.classList.add("show");
+		searchbtn.firstChild.nodeValue = "Reset Search";
+
+		// calculate percent matched, excluding vertical overlap
+		var count = 0;
+		var lastx = -1;
+		var lastw = 0;
+		var keys = Array();
+		for (k in matches) {
+			if (matches.hasOwnProperty(k))
+				keys.push(k);
+		}
+		// sort the matched frames by their x location
+		// ascending, then width descending
+		keys.sort(function(a, b){
+			return a - b;
+		});
+		// Step through frames saving only the biggest bottom-up frames
+		// thanks to the sort order. This relies on the tree property
+		// where children are always smaller than their parents.
+		var fudge = 0.0001;	// JavaScript floating point
+		for (var k in keys) {
+			var x = parseFloat(keys[k]);
+			var w = matches[keys[k]];
+			if (x >= lastx + lastw - fudge) {
+				count += w;
+				lastx = x;
+				lastw = w;
+			}
+		}
+		// display matched percent
+		matchedtxt.classList.remove("hide");
+		var pct = 100 * count / maxwidth;
+		if (pct != 100) pct = pct.toFixed(1)
+		matchedtxt.firstChild.nodeValue = "Matched: " + pct + "%";
+	}
+]]>
+</script>
+<rect x="0.0" y="0" width="1200.0" height="846.0" fill="url(#background)"  />
+<text id="title" x="600.00" y="24" >8-island64-1s - configured departure window 5s</text>
+<text id="subtitle" x="600.00" y="48" >Bounded CBS factor 1.25 / search 1s / 64MiB / 499Hz DWARF64K</text>
+<text id="details" x="10.00" y="829" > </text>
+<text id="unzoom" x="10.00" y="24" class="hide">Reset Zoom</text>
+<text id="search" x="1090.00" y="24" >Search</text>
+<text id="ignorecase" x="1174.00" y="24" >ic</text>
+<text id="matched" x="1090.00" y="829" > </text>
+<g id="frames">
+<g >
+<title>rgn::coordination_detail::ReservationTrajectoryIndex::endpoint (2 ms CPU, 0.34%)</title><rect x="67.0" y="349" width="4.0" height="15.0" fill="rgb(238,171,36)" rx="2" ry="2" />
+<text  x="69.97" y="359.5" ></text>
+</g>
+<g >
+<title>rgn::coordination_detail::ReservationSpatialBounds::disjoint (2 ms CPU, 0.34%)</title><rect x="83.2" y="157" width="4.1" height="15.0" fill="rgb(238,171,36)" rx="2" ry="2" />
+<text  x="86.24" y="167.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::testCbsPairContact&lt;rgn::coordination_detail::CbsPairWitness&lt;rgn::coordination_detail::CbsCachedFirstContact const, rgn::coordination_detail::ReservationPartitionedChordWitnessHints&gt;, rgn::coordination_detail::CbsExecutionAdmission&gt; (2 ms CPU, 0.34%)</title><rect x="50.7" y="429" width="4.1" height="15.0" fill="rgb(249,146,48)" rx="2" ry="2" />
+<text  x="53.69" y="439.5" ></text>
+</g>
+<g >
+<title>nlohmann::json_abi_v3_12_0::detail::lexer&lt;nlohmann::json_abi_v3_12_0::basic_json&lt;std::map, std::vector, std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;, bool, long, unsigned long, double, std::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::vector&lt;unsigned char, std::allocator&lt;unsigned char&gt; &gt;, void&gt;, nlohmann::json_abi_v3_12_0::detail::input_stream_adapter&gt;::scan (2 ms CPU, 0.34%)</title><rect x="1120.8" y="653" width="4.1" height="15.0" fill="rgb(243,174,41)" rx="2" ry="2" />
+<text  x="1123.83" y="663.5" ></text>
+</g>
+<g >
+<title>bool rgn::coordination_detail::ReservationRelativeConflictStorage&lt;rgn::coordination_detail::CbsDirectRelativeConflictSlot, rgn::coordination_detail::CbsPackedActor16Route6RelativeConflictKey&gt;::conflict&lt;rgn::coordination_detail::ReservationCbsScheduler::preview (2 ms CPU, 0.34%)</title><rect x="38.5" y="445" width="4.1" height="15.0" fill="rgb(230,151,28)" rx="2" ry="2" />
+<text  x="41.48" y="455.5" ></text>
+</g>
+<g >
+<title>rgn_editor::Runner::admitGroup (353 ms CPU, 60.74%)</title><rect x="38.5" y="653" width="716.1" height="15.0" fill="rgb(241,171,40)" rx="2" ry="2" />
+<text  x="41.48" y="663.5" >rgn_editor::Runner::admitGroup</text>
+</g>
+<g >
+<title>rgn::Vec3::length (4 ms CPU, 0.69%)</title><rect x="547.1" y="493" width="8.1" height="15.0" fill="rgb(236,171,34)" rx="2" ry="2" />
+<text  x="550.10" y="503.5" ></text>
+</g>
+<g >
+<title>JPH::TriangleSplitterBinning::Split (2 ms CPU, 0.34%)</title><rect x="26.3" y="493" width="4.0" height="15.0" fill="rgb(237,182,36)" rx="2" ry="2" />
+<text  x="29.28" y="503.5" ></text>
+</g>
+<g >
+<title>rgn_editor::(anonymous namespace)::BodySupport::permitsSegment (2 ms CPU, 0.34%)</title><rect x="685.4" y="541" width="4.1" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="688.45" y="551.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::ReservationTrajectoryIndex::compare&lt;rgn::coordination_detail::CbsExecutionAdmission, rgn::coordination_detail::ReservationOverlapContactRange&gt; (2 ms CPU, 0.34%)</title><rect x="83.2" y="173" width="4.1" height="15.0" fill="rgb(244,146,43)" rx="2" ry="2" />
+<text  x="86.24" y="183.5" ></text>
+</g>
+<g >
+<title>rgn::trajectory_detail::curveTangents (2 ms CPU, 0.34%)</title><rect x="730.2" y="541" width="4.1" height="15.0" fill="rgb(238,171,36)" rx="2" ry="2" />
+<text  x="733.21" y="551.5" ></text>
+</g>
+<g >
+<title>cfree@GLIBC_2.2.5 (2 ms CPU, 0.34%)</title><rect x="840.1" y="589" width="4.0" height="15.0" fill="rgb(246,123,45)" rx="2" ry="2" />
+<text  x="843.07" y="599.5" ></text>
+</g>
+<g >
+<title>rgn_editor::Runner::reset (373 ms CPU, 64.18%)</title><rect x="38.5" y="669" width="756.8" height="15.0" fill="rgb(237,171,35)" rx="2" ry="2" />
+<text  x="41.48" y="679.5" >rgn_editor::Runner::reset</text>
+</g>
+<g >
+<title>rgn::NavigationTrajectorySample::valid (4 ms CPU, 0.69%)</title><rect x="539.0" y="493" width="8.1" height="15.0" fill="rgb(248,171,47)" rx="2" ry="2" />
+<text  x="541.97" y="503.5" ></text>
+</g>
+<g >
+<title>_ZNK3rgn19coordination_detail31CbsIntegerWeightAssignmentBoundINS_16framework_detail26PrimalDualAssignmentKernelINS2_30FreeAssignmentColumnPreferenceEEEEclINS0_16CbsSearchContextINS0_20CbsEarliestDepartureIZNS0_23ReservationCbsScheduler7previewERKNS_22NavigationReservationsENS_13motion_detail24ReservationCandidateViewEPSt6vectorImSaImEERNS_31NavigationReservationCbsMetricsERKNS_37NavigationReservationRecoverySettingsERKNS_32NavigationReservationCbsSettingsERKNS_12QueryControlERKSt8functionIFNS_10PathStatusEvEEEUlmNSE_26ReservationDepartureOptionESt4spanIKNS0_17CbsFixedOccupancyELm18446744073709551615EEE_NS0_21CbsExecutionAdmissionEEEZZNS0_28CbsPhysicalDomainComposition8relativeINS8_IS18_ZNSA_7previewESD_SF_SJ_SL_SO_SR_SU_S10_EUlmS11_mS11_E_NS0_14CbsArrivalCostES17_NS0_17CbsPointAdmissionEEEZNSA_7previewESD_SF_SJ_SL_SO_SR_SU_S10_EUlmS11_mS11_E0_S17_NS0_24CbsPairContactEnrichmentIS17_EEZNSA_7previewESD_SF_SJ_SL_SO_SR_SU_S10_EUlRT_RT0_E_EENS0_15CbsSearchResultERKNS0_25CbsDomainCompositionInputES1J_RKNS0_26CbsRelativeTimeCertificateERKS1K_RKT1_RKT2_RKT3_ENKUlTySt13type_identityIS1I_EE_clINS0_41CbsPackedActor16Route6RelativeConflictKeyEEEDaS26_EUlmS11_mS11_E_S1C_S17_S1D_EEEESt8optionalINS0_21CbsPairMatchingResultEES1J_dS12_IKmLm18446744073709551615EE (4 ms CPU, 0.69%)</title><rect x="107.7" y="493" width="8.1" height="15.0" fill="rgb(232,160,30)" rx="2" ry="2" />
+<text  x="110.66" y="503.5" ></text>
+</g>
+<g >
+<title>bool rgn::coordination_detail::ReservationRelativeConflictStorage&lt;rgn::coordination_detail::CbsDirectRelativeConflictSlot, rgn::coordination_detail::CbsPackedActor16Route6RelativeConflictKey&gt;::conflict&lt;rgn::coordination_detail::ReservationCbsScheduler::preview (14 ms CPU, 2.41%)</title><rect x="58.8" y="477" width="28.5" height="15.0" fill="rgb(230,151,28)" rx="2" ry="2" />
+<text  x="61.83" y="487.5" >bo..</text>
+</g>
+<g >
+<title>rgn_editor::(anonymous namespace)::BodySupport::permitsSegment (10 ms CPU, 1.72%)</title><rect x="1023.2" y="589" width="20.3" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="1026.17" y="599.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::ReservationTrajectoryIndex::compare&lt;rgn::coordination_detail::CbsExecutionAdmission, rgn::coordination_detail::ReservationOverlapContactRange&gt; (2 ms CPU, 0.34%)</title><rect x="50.7" y="317" width="4.1" height="15.0" fill="rgb(244,146,43)" rx="2" ry="2" />
+<text  x="53.69" y="327.5" ></text>
+</g>
+<g >
+<title>rgn::coordination_detail::ReservationSpatialBounds::disjoint (2 ms CPU, 0.34%)</title><rect x="99.5" y="317" width="4.1" height="15.0" fill="rgb(238,171,36)" rx="2" ry="2" />
+<text  x="102.52" y="327.5" ></text>
+</g>
+<g >
+<title>rgn_editor::Runner::maintainReservations (62 ms CPU, 10.67%)</title><rect x="856.3" y="685" width="126.2" height="15.0" fill="rgb(244,171,43)" rx="2" ry="2" />
+<text  x="859.34" y="695.5" >rgn_editor::Run..</text>
+</g>
+<g >
+<title>rgn_editor::(anonymous namespace)::BodySupport::permitsSegment (8 ms CPU, 1.38%)</title><rect x="998.8" y="605" width="16.2" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="1001.76" y="615.5" ></text>
+</g>
+<g >
+<title>void rgn::coordination_detail::ReservationTrajectoryIndex::build&lt;rgn::coordination_detail::CbsExecutionAdmission&gt; (6 ms CPU, 1.03%)</title><rect x="172.8" y="493" width="12.2" height="15.0" fill="rgb(249,131,48)" rx="2" ry="2" />
+<text  x="175.76" y="503.5" ></text>
+</g>
+<g >
+<title>void rgn::coordination_detail::ReservationTrajectoryIndex::build&lt;rgn::coordination_detail::CbsExecutionAdmission&gt; (6 ms CPU, 1.03%)</title><rect x="172.8" y="461" width="12.2" height="15.0" fill="rgb(249,131,48)" rx="2" ry="2" />
+<text  x="175.76" y="471.5" ></text>
+</g>
+<g >
+<title>rgn_editor::(anonymous namespace)::shape (2 ms CPU, 0.34%)</title><rect x="587.8" y="493" width="4.1" height="15.0" fill="rgb(250,171,49)" rx="2" ry="2" />
+<text  x="590.79" y="503.5" ></text>
+</g>
+<g >
+<title>rgn_editor::writeJson (10 ms CPU, 1.72%)</title><rect x="1169.7" y="685" width="20.3" height="15.0" fill="rgb(249,171,48)" rx="2" ry="2" />
+<text  x="1172.66" y="695.5" ></text>
+</g>
+<g >
+<title>_ZN3rgn19coordination_detail20prepareCbsSearchRootINS0_16CbsSearchContextINS0_20CbsEarliestDepartureIZNS0_23ReservationCbsScheduler7previewERKNS_22NavigationReservationsENS_13motion_detail24ReservationCandidateViewEPSt6vectorImSaImEERNS_31NavigationReservationCbsMetricsERKNS_37NavigationReservationRecoverySettingsERKNS_32NavigationReservationCbsSettingsERKNS_12QueryControlERKSt8functionIFNS_10PathStatusEvEEEUlmNS8_26ReservationDepartureOptionESt4spanIKNS0_17CbsFixedOccupancyELm18446744073709551615EEE_NS0_21CbsExecutionAdmissionEEEZZNS0_28CbsPhysicalDomainComposition8relativeINS2_IS12_ZNS4_7previewES7_S9_SD_SF_SI_SL_SO_SU_EUlmSV_mSV_E_NS0_14CbsArrivalCostES11_NS0_17CbsPointAdmissionEEEZNS4_7previewES7_S9_SD_SF_SI_SL_SO_SU_EUlmSV_mSV_E0_S11_NS0_24CbsPairContactEnrichmentIS11_EEZNS4_7previewES7_S9_SD_SF_SI_SL_SO_SU_EUlRT_RT0_E_EENS0_15CbsSearchResultERKNS0_25CbsDomainCompositionInputES1D_RKNS0_26CbsRelativeTimeCertificateERKS1E_RKT1_RKT2_RKT3_ENKUlTySt13type_identityIS1C_EE_clINS0_41CbsPackedActor16Route6RelativeConflictKeyEEEDaS20_EUlmSV_mSV_E_S16_S11_S17_EENS0_35ReservationCbsRelativeStorageDomainINS0_38ReservationBoundedDifferenceBoundsWordIaEENS0_33CbsIntegralCliqueDisjointMatchingENS0_32ReservationUnsignedRouteMaskWordIhEENS0_26CbsPairEstimateSlotStorageINS0_28CbsPackedActor32PairCacheKeyEEENS0_25CbsWordPairHistoryFactoryENS0_29CbsMonotoneRetainedRefinementINS_16framework_detail26PrimalDualAssignmentKernelINS2H_30FreeAssignmentColumnPreferenceEEEEENS0_31CbsTriangleFreeCycleOpportunityENS0_30CbsSharedProbeRoutePairMinimumINS0_19CbsFullMaskPairSlotEEENS0_30ReservationAffectedEdgeClosureENS0_27CbsSnapshotPhysicalPairWorkEEEEEDaS1D_S1F_ (2 ms CPU, 0.34%)</title><rect x="38.5" y="509" width="4.1" height="15.0" fill="rgb(241,160,39)" rx="2" ry="2" />
+<text  x="41.48" y="519.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::ReservationTrajectoryIndex::compare&lt;rgn::coordination_detail::CbsExecutionAdmission, rgn::coordination_detail::ReservationOverlapContactRange&gt; (10 ms CPU, 1.72%)</title><rect x="67.0" y="397" width="20.3" height="15.0" fill="rgb(244,146,43)" rx="2" ry="2" />
+<text  x="69.97" y="407.5" ></text>
+</g>
+<g >
+<title>rgn::MovementController::canStopAtEnd (60 ms CPU, 10.32%)</title><rect x="193.1" y="557" width="122.1" height="15.0" fill="rgb(248,171,48)" rx="2" ry="2" />
+<text  x="196.10" y="567.5" >rgn::MovementCo..</text>
+</g>
+<g >
+<title>JPH::sIndexifyVerticesRecursively (2 ms CPU, 0.34%)</title><rect x="34.4" y="589" width="4.1" height="15.0" fill="rgb(239,182,38)" rx="2" ry="2" />
+<text  x="37.41" y="599.5" ></text>
+</g>
+<g >
+<title>rgn_editor::(anonymous namespace)::BodySupport::permitsSegment (26 ms CPU, 4.47%)</title><rect x="624.4" y="525" width="52.9" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="627.41" y="535.5" >rgn_e..</text>
+</g>
+<g >
+<title>rgn::NavigationReservations::reserve (58 ms CPU, 9.98%)</title><rect x="864.5" y="669" width="118.0" height="15.0" fill="rgb(240,171,38)" rx="2" ry="2" />
+<text  x="867.48" y="679.5" >rgn::Navigatio..</text>
+</g>
+<g >
+<title>_int_free (2 ms CPU, 0.34%)</title><rect x="787.2" y="493" width="4.0" height="15.0" fill="rgb(246,153,46)" rx="2" ry="2" />
+<text  x="790.17" y="503.5" ></text>
+</g>
+<g >
+<title>malloc (2 ms CPU, 0.34%)</title><rect x="819.7" y="621" width="4.1" height="15.0" fill="rgb(238,112,36)" rx="2" ry="2" />
+<text  x="822.72" y="631.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::edgeDistanceSquared (4 ms CPU, 0.69%)</title><rect x="754.6" y="509" width="8.2" height="15.0" fill="rgb(248,171,47)" rx="2" ry="2" />
+<text  x="757.62" y="519.5" ></text>
+</g>
+<g >
+<title>cfree@GLIBC_2.2.5 (2 ms CPU, 0.34%)</title><rect x="347.7" y="509" width="4.1" height="15.0" fill="rgb(246,123,45)" rx="2" ry="2" />
+<text  x="350.72" y="519.5" ></text>
+</g>
+<g >
+<title>rgn::MotionPlanSettings::valid (2 ms CPU, 0.34%)</title><rect x="229.7" y="509" width="4.1" height="15.0" fill="rgb(248,171,47)" rx="2" ry="2" />
+<text  x="232.72" y="519.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::ReservationTrajectoryIndex::compare&lt;rgn::coordination_detail::CbsExecutionAdmission, rgn::coordination_detail::ReservationOverlapContactRange&gt; (2 ms CPU, 0.34%)</title><rect x="50.7" y="141" width="4.1" height="15.0" fill="rgb(244,146,43)" rx="2" ry="2" />
+<text  x="53.69" y="151.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::ReservationTrajectoryIndex::compare&lt;rgn::coordination_detail::CbsExecutionAdmission, rgn::coordination_detail::ReservationOverlapContactRange&gt; (2 ms CPU, 0.34%)</title><rect x="50.7" y="157" width="4.1" height="15.0" fill="rgb(244,146,43)" rx="2" ry="2" />
+<text  x="53.69" y="167.5" ></text>
+</g>
+<g >
+<title>JPH::AABBTreeBuilder::BuildInternal (2 ms CPU, 0.34%)</title><rect x="26.3" y="541" width="4.0" height="15.0" fill="rgb(229,182,27)" rx="2" ry="2" />
+<text  x="29.28" y="551.5" ></text>
+</g>
+<g >
+<title>rgn::coordination_detail::CbsPairMetadataSource&lt;rgn::coordination_detail::CbsPairEstimateSlotStorage&lt;rgn::coordination_detail::CbsPackedActor32PairCacheKey&gt; &gt;::retained (2 ms CPU, 0.34%)</title><rect x="140.2" y="493" width="4.1" height="15.0" fill="rgb(251,171,51)" rx="2" ry="2" />
+<text  x="143.21" y="503.5" ></text>
+</g>
+<g >
+<title>nlohmann::json_abi_v3_12_0::basic_json&lt;std::map, std::vector, std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;, bool, long, unsigned long, double, std::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::vector&lt;unsigned char, std::allocator&lt;unsigned char&gt; &gt;, void&gt;::basic_json (2 ms CPU, 0.34%)</title><rect x="1157.4" y="669" width="4.1" height="15.0" fill="rgb(249,174,48)" rx="2" ry="2" />
+<text  x="1160.45" y="679.5" ></text>
+</g>
+<g >
+<title>rgn::avoidance_detail::operator* (2 ms CPU, 0.34%)</title><rect x="1100.5" y="605" width="4.1" height="15.0" fill="rgb(245,171,44)" rx="2" ry="2" />
+<text  x="1103.48" y="615.5" ></text>
+</g>
+<g >
+<title>rgn_editor::(anonymous namespace)::shape (2 ms CPU, 0.34%)</title><rect x="1011.0" y="573" width="4.0" height="15.0" fill="rgb(250,171,49)" rx="2" ry="2" />
+<text  x="1013.97" y="583.5" ></text>
+</g>
+<g >
+<title>_ZNK3rgn19coordination_detail26CbsFixedRoutePairCostBoundINS0_27CbsRadialPairExclusionBoundEEclINS0_16CbsSearchContextINS0_20CbsEarliestDepartureIZNS0_23ReservationCbsScheduler7previewERKNS_22NavigationReservationsENS_13motion_detail24ReservationCandidateViewEPSt6vectorImSaImEERNS_31NavigationReservationCbsMetricsERKNS_37NavigationReservationRecoverySettingsERKNS_32NavigationReservationCbsSettingsERKNS_12QueryControlERKSt8functionIFNS_10PathStatusEvEEEUlmNSB_26ReservationDepartureOptionESt4spanIKNS0_17CbsFixedOccupancyELm18446744073709551615EEE_NS0_21CbsExecutionAdmissionEEEZZNS0_28CbsPhysicalDomainComposition8relativeINS5_IS15_ZNS7_7previewESA_SC_SG_SI_SL_SO_SR_SX_EUlmSY_mSY_E_NS0_14CbsArrivalCostES14_NS0_17CbsPointAdmissionEEEZNS7_7previewESA_SC_SG_SI_SL_SO_SR_SX_EUlmSY_mSY_E0_S14_NS0_24CbsPairContactEnrichmentIS14_EEZNS7_7previewESA_SC_SG_SI_SL_SO_SR_SX_EUlRT_RT0_E_EENS0_15CbsSearchResultERKNS0_25CbsDomainCompositionInputES1G_RKNS0_26CbsRelativeTimeCertificateERKS1H_RKT1_RKT2_RKT3_ENKUlTySt13type_identityIS1F_EE_clINS0_41CbsPackedActor16Route6RelativeConflictKeyEEEDaS23_EUlmSY_mSY_E_S19_S14_S1A_EEEENS0_15CbsPairEstimateES1G_mmSY_SY_md.isra.0 (16 ms CPU, 2.75%)</title><rect x="54.8" y="493" width="32.5" height="15.0" fill="rgb(238,160,36)" rx="2" ry="2" />
+<text  x="57.76" y="503.5" >_Z..</text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::ReservationTrajectoryIndex::compare&lt;rgn::coordination_detail::CbsExecutionAdmission, rgn::coordination_detail::ReservationOverlapContactRange&gt; (6 ms CPU, 1.03%)</title><rect x="75.1" y="317" width="12.2" height="15.0" fill="rgb(244,146,43)" rx="2" ry="2" />
+<text  x="78.10" y="327.5" ></text>
+</g>
+<g >
+<title>_ZN3rgn19coordination_detail35ReservationCbsRelativeStorageDomainINS0_38ReservationBoundedDifferenceBoundsWordIaEENS0_33CbsIntegralCliqueDisjointMatchingENS0_32ReservationUnsignedRouteMaskWordIhEENS0_26CbsPairEstimateSlotStorageINS0_28CbsPackedActor32PairCacheKeyEEENS0_25CbsWordPairHistoryFactoryENS0_29CbsMonotoneRetainedRefinementINS_16framework_detail26PrimalDualAssignmentKernelINSC_30FreeAssignmentColumnPreferenceEEEEENS0_31CbsTriangleFreeCycleOpportunityENS0_30CbsSharedProbeRoutePairMinimumINS0_19CbsFullMaskPairSlotEEENS0_30ReservationAffectedEdgeClosureENS0_27CbsSnapshotPhysicalPairWorkEE13matchingBoundINS0_16CbsSearchContextINS0_20CbsEarliestDepartureIZNS0_23ReservationCbsScheduler7previewERKNS_22NavigationReservationsENS_13motion_detail24ReservationCandidateViewEPSt6vectorImSaImEERNS_31NavigationReservationCbsMetricsERKNS_37NavigationReservationRecoverySettingsERKNS_32NavigationReservationCbsSettingsERKNS_12QueryControlERKSt8functionIFNS_10PathStatusEvEEEUlmNSV_26ReservationDepartureOptionESt4spanIKNS0_17CbsFixedOccupancyELm18446744073709551615EEE_NS0_21CbsExecutionAdmissionEEEZZNS0_28CbsPhysicalDomainComposition8relativeINSP_IS1P_ZNSR_7previewESU_SW_S10_S12_S15_S18_S1B_S1H_EUlmS1I_mS1I_E_NS0_14CbsArrivalCostES1O_NS0_17CbsPointAdmissionEEEZNSR_7previewESU_SW_S10_S12_S15_S18_S1B_S1H_EUlmS1I_mS1I_E0_S1O_NS0_24CbsPairContactEnrichmentIS1O_EEZNSR_7previewESU_SW_S10_S12_S15_S18_S1B_S1H_EUlRT_RT0_E_EENS0_15CbsSearchResultERKNS0_25CbsDomainCompositionInputES20_RKNS0_26CbsRelativeTimeCertificateERKS21_RKT1_RKT2_RKT3_ENKUlTySt13type_identityIS1Z_EE_clINS0_41CbsPackedActor16Route6RelativeConflictKeyEEEDaS2N_EUlmS1I_mS1I_E_S1T_S1O_S1U_EESM_EESt8optionalIdES20_RNS0_13CbsSearchNodeINSN_5StateEEEbRbS2C_ (50 ms CPU, 8.60%)</title><rect x="42.6" y="509" width="101.7" height="15.0" fill="rgb(243,160,42)" rx="2" ry="2" />
+<text  x="45.55" y="519.5" >_ZN3rgn19coo..</text>
+</g>
+<g >
+<title>nlohmann::json_abi_v3_12_0::detail::parser&lt;nlohmann::json_abi_v3_12_0::basic_json&lt;std::map, std::vector, std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;, bool, long, unsigned long, double, std::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::vector&lt;unsigned char, std::allocator&lt;unsigned char&gt; &gt;, void&gt;, nlohmann::json_abi_v3_12_0::detail::input_stream_adapter&gt;::parse (14 ms CPU, 2.41%)</title><rect x="1112.7" y="685" width="28.5" height="15.0" fill="rgb(243,174,42)" rx="2" ry="2" />
+<text  x="1115.69" y="695.5" >nl..</text>
+</g>
+<g >
+<title>nlohmann::json_abi_v3_12_0::detail::serializer&lt;nlohmann::json_abi_v3_12_0::basic_json&lt;std::map, std::vector, std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;, bool, long, unsigned long, double, std::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::vector&lt;unsigned char, std::allocator&lt;unsigned char&gt; &gt;, void&gt; &gt;::dump (10 ms CPU, 1.72%)</title><rect x="1169.7" y="621" width="20.3" height="15.0" fill="rgb(234,174,32)" rx="2" ry="2" />
+<text  x="1172.66" y="631.5" ></text>
+</g>
+<g >
+<title>rgn::buildMotionSchedule (206 ms CPU, 35.45%)</title><rect x="189.0" y="589" width="419.1" height="15.0" fill="rgb(237,171,35)" rx="2" ry="2" />
+<text  x="192.03" y="599.5" >rgn::buildMotionSchedule</text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::ReservationTrajectoryIndex::compare&lt;rgn::coordination_detail::CbsExecutionAdmission, rgn::coordination_detail::ReservationOverlapContactRange&gt; (6 ms CPU, 1.03%)</title><rect x="75.1" y="301" width="12.2" height="15.0" fill="rgb(244,146,43)" rx="2" ry="2" />
+<text  x="78.10" y="311.5" ></text>
+</g>
+<g >
+<title>malloc (2 ms CPU, 0.34%)</title><rect x="1165.6" y="621" width="4.1" height="15.0" fill="rgb(238,112,36)" rx="2" ry="2" />
+<text  x="1168.59" y="631.5" ></text>
+</g>
+<g >
+<title>rgn_editor::BodyAudit::terrain (4 ms CPU, 0.69%)</title><rect x="823.8" y="653" width="8.1" height="15.0" fill="rgb(247,171,46)" rx="2" ry="2" />
+<text  x="826.79" y="663.5" ></text>
+</g>
+<g >
+<title>JPH::ConvexShape::sCollideConvexVsConvex (2 ms CPU, 0.34%)</title><rect x="807.5" y="621" width="4.1" height="15.0" fill="rgb(245,182,44)" rx="2" ry="2" />
+<text  x="810.52" y="631.5" ></text>
+</g>
+<g >
+<title>rgn_editor::(anonymous namespace)::collide (4 ms CPU, 0.69%)</title><rect x="400.6" y="493" width="8.2" height="15.0" fill="rgb(245,171,44)" rx="2" ry="2" />
+<text  x="403.62" y="503.5" ></text>
+</g>
+<g >
+<title>rgn_editor::Runner::findRoute (4 ms CPU, 0.69%)</title><rect x="608.1" y="605" width="8.2" height="15.0" fill="rgb(240,171,38)" rx="2" ry="2" />
+<text  x="611.14" y="615.5" ></text>
+</g>
+<g >
+<title>rgn::GroundTrajectoryConstraint::Implementation::covers (4 ms CPU, 0.69%)</title><rect x="575.6" y="493" width="8.1" height="15.0" fill="rgb(238,171,36)" rx="2" ry="2" />
+<text  x="578.59" y="503.5" ></text>
+</g>
+<g >
+<title>rgn::coordination_detail::firstConflict (2 ms CPU, 0.34%)</title><rect x="87.3" y="445" width="4.1" height="15.0" fill="rgb(238,171,36)" rx="2" ry="2" />
+<text  x="90.31" y="455.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::ReservationTrajectoryIndex::compare&lt;rgn::coordination_detail::CbsExecutionAdmission, rgn::coordination_detail::ReservationOverlapContactRange&gt; (2 ms CPU, 0.34%)</title><rect x="152.4" y="237" width="4.1" height="15.0" fill="rgb(244,146,43)" rx="2" ry="2" />
+<text  x="155.41" y="247.5" ></text>
+</g>
+<g >
+<title>rgn_editor::Runner::auditFrame (18 ms CPU, 3.10%)</title><rect x="799.4" y="669" width="36.6" height="15.0" fill="rgb(241,171,40)" rx="2" ry="2" />
+<text  x="802.38" y="679.5" >rgn..</text>
+</g>
+<g >
+<title>rgnGroundBuildBuildCompactHeightfield (2 ms CPU, 0.34%)</title><rect x="10.0" y="621" width="4.1" height="15.0" fill="rgb(241,171,40)" rx="2" ry="2" />
+<text  x="13.00" y="631.5" ></text>
+</g>
+<g >
+<title>rgn_editor::BodyAudit::terrain (2 ms CPU, 0.34%)</title><rect x="1011.0" y="589" width="4.0" height="15.0" fill="rgb(247,171,46)" rx="2" ry="2" />
+<text  x="1013.97" y="599.5" ></text>
+</g>
+<g >
+<title>JPH::AABBTreeBuilder::BuildInternal (2 ms CPU, 0.34%)</title><rect x="26.3" y="589" width="4.0" height="15.0" fill="rgb(229,182,27)" rx="2" ry="2" />
+<text  x="29.28" y="599.5" ></text>
+</g>
+<g >
+<title>rgn::coordination_detail::CbsExecutionAdmission::operator (2 ms CPU, 0.34%)</title><rect x="50.7" y="109" width="4.1" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="53.69" y="119.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::ReservationConflictCache::conflict&lt;rgn::coordination_detail::CbsExecutionAdmission&gt; (2 ms CPU, 0.34%)</title><rect x="50.7" y="413" width="4.1" height="15.0" fill="rgb(249,146,48)" rx="2" ry="2" />
+<text  x="53.69" y="423.5" ></text>
+</g>
+<g >
+<title>rgn::coordination_detail::ReservationTrajectoryIndex::ReservationTrajectoryIndex&lt;rgn::coordination_detail::CbsExecutionAdmission&gt; (6 ms CPU, 1.03%)</title><rect x="172.8" y="541" width="12.2" height="15.0" fill="rgb(249,171,48)" rx="2" ry="2" />
+<text  x="175.76" y="551.5" ></text>
+</g>
+<g >
+<title>rgn::GroundTrajectoryConstraint::permitsSegment (4 ms CPU, 0.69%)</title><rect x="205.3" y="493" width="8.1" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="208.31" y="503.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::ReservationTrajectoryIndex::compare&lt;rgn::coordination_detail::CbsExecutionAdmission, rgn::coordination_detail::ReservationOverlapContactRange&gt; (8 ms CPU, 1.38%)</title><rect x="71.0" y="349" width="16.3" height="15.0" fill="rgb(244,146,43)" rx="2" ry="2" />
+<text  x="74.03" y="359.5" ></text>
+</g>
+<g >
+<title>operator new (2 ms CPU, 0.34%)</title><rect x="669.2" y="493" width="4.0" height="15.0" fill="rgb(235,195,33)" rx="2" ry="2" />
+<text  x="672.17" y="503.5" ></text>
+</g>
+<g >
+<title>_ZZNK3rgn19coordination_detail29CbsConfiguredConflictSelector6selectINS0_16CbsSearchContextINS0_20CbsEarliestDepartureIZNS0_23ReservationCbsScheduler7previewERKNS_22NavigationReservationsENS_13motion_detail24ReservationCandidateViewEPSt6vectorImSaImEERNS_31NavigationReservationCbsMetricsERKNS_37NavigationReservationRecoverySettingsERKNS_32NavigationReservationCbsSettingsERKNS_12QueryControlERKSt8functionIFNS_10PathStatusEvEEEUlmNS9_26ReservationDepartureOptionESt4spanIKNS0_17CbsFixedOccupancyELm18446744073709551615EEE_NS0_21CbsExecutionAdmissionEEEZZNS0_28CbsPhysicalDomainComposition8relativeINS3_IS13_ZNS5_7previewES8_SA_SE_SG_SJ_SM_SP_SV_EUlmSW_mSW_E_NS0_14CbsArrivalCostES12_NS0_17CbsPointAdmissionEEEZNS5_7previewES8_SA_SE_SG_SJ_SM_SP_SV_EUlmSW_mSW_E0_S12_NS0_24CbsPairContactEnrichmentIS12_EEZNS5_7previewES8_SA_SE_SG_SJ_SM_SP_SV_EUlRT_RT0_E_EENS0_15CbsSearchResultERKNS0_25CbsDomainCompositionInputES1E_RKNS0_26CbsRelativeTimeCertificateERKS1F_RKT1_RKT2_RKT3_ENKUlTySt13type_identityIS1D_EE_clINS0_41CbsPackedActor16Route6RelativeConflictKeyEEEDaS21_EUlmSW_mSW_E_S17_S12_S18_EEEESt8optionalINS0_11CbsConflictEES1E_SX_IKSW_Lm18446744073709551615EEENUlRS26_S2B_E0_4_FUNES2C_S2B_ (4 ms CPU, 0.69%)</title><rect x="156.5" y="509" width="8.1" height="15.0" fill="rgb(244,160,43)" rx="2" ry="2" />
+<text  x="159.48" y="519.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::ReservationTrajectoryIndex::compare&lt;rgn::coordination_detail::CbsExecutionAdmission, rgn::coordination_detail::ReservationOverlapContactRange&gt; (6 ms CPU, 1.03%)</title><rect x="144.3" y="413" width="12.2" height="15.0" fill="rgb(244,146,43)" rx="2" ry="2" />
+<text  x="147.28" y="423.5" ></text>
+</g>
+<g >
+<title>rgn_editor::(anonymous namespace)::BodySupport::permitsSegment (4 ms CPU, 0.69%)</title><rect x="205.3" y="509" width="8.1" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="208.31" y="519.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::ReservationTrajectoryIndex::compare&lt;rgn::coordination_detail::CbsExecutionAdmission, rgn::coordination_detail::ReservationOverlapContactRange&gt; (2 ms CPU, 0.34%)</title><rect x="160.6" y="381" width="4.0" height="15.0" fill="rgb(244,146,43)" rx="2" ry="2" />
+<text  x="163.55" y="391.5" ></text>
+</g>
+<g >
+<title>rgn::coordination_detail::ReservationTrajectoryIndex::conflict&lt;rgn::coordination_detail::CbsExecutionAdmission, rgn::coordination_detail::ChronologicalFirstReservationContact, rgn::coordination_detail::ReservationOverlapContactRange&gt; (6 ms CPU, 1.03%)</title><rect x="144.3" y="429" width="12.2" height="15.0" fill="rgb(244,171,43)" rx="2" ry="2" />
+<text  x="147.28" y="439.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::ReservationConflictCache::conflict&lt;rgn::coordination_detail::CbsExecutionAdmission&gt; (2 ms CPU, 0.34%)</title><rect x="38.5" y="413" width="4.1" height="15.0" fill="rgb(249,146,48)" rx="2" ry="2" />
+<text  x="41.48" y="423.5" ></text>
+</g>
+<g >
+<title>rgn::GroundTrajectoryConstraint::Implementation::covers (4 ms CPU, 0.69%)</title><rect x="783.1" y="525" width="8.1" height="15.0" fill="rgb(238,171,36)" rx="2" ry="2" />
+<text  x="786.10" y="535.5" ></text>
+</g>
+<g >
+<title>rgn_editor::(anonymous namespace)::shape (2 ms CPU, 0.34%)</title><rect x="1039.4" y="557" width="4.1" height="15.0" fill="rgb(250,171,49)" rx="2" ry="2" />
+<text  x="1042.45" y="567.5" ></text>
+</g>
+<g >
+<title>rgn::MotionPlan::buildConstrained (8 ms CPU, 1.38%)</title><rect x="754.6" y="605" width="16.3" height="15.0" fill="rgb(251,171,51)" rx="2" ry="2" />
+<text  x="757.62" y="615.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::ReservationTrajectoryIndex::compare&lt;rgn::coordination_detail::CbsExecutionAdmission, rgn::coordination_detail::ReservationOverlapContactRange&gt; (6 ms CPU, 1.03%)</title><rect x="144.3" y="365" width="12.2" height="15.0" fill="rgb(244,146,43)" rx="2" ry="2" />
+<text  x="147.28" y="375.5" ></text>
+</g>
+<g >
+<title>rgn::GroundTrajectoryConstraint::permitsSegment (20 ms CPU, 3.44%)</title><rect x="351.8" y="509" width="40.7" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="354.79" y="519.5" >rgn..</text>
+</g>
+<g >
+<title>rgn_editor::(anonymous namespace)::BodySupport::permitsSegment (2 ms CPU, 0.34%)</title><rect x="1080.1" y="637" width="4.1" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="1083.14" y="647.5" ></text>
+</g>
+<g >
+<title>rgn_editor::(anonymous namespace)::NativeNavigationBuilder::build (8 ms CPU, 1.38%)</title><rect x="10.0" y="669" width="16.3" height="15.0" fill="rgb(238,171,37)" rx="2" ry="2" />
+<text  x="13.00" y="679.5" ></text>
+</g>
+<g >
+<title>__vdso_clock_gettime (2 ms CPU, 0.34%)</title><rect x="160.6" y="301" width="4.0" height="15.0" fill="rgb(236,122,34)" rx="2" ry="2" />
+<text  x="163.55" y="311.5" ></text>
+</g>
+<g >
+<title>rgn::NavigationPathFollower::remainingDistance (2 ms CPU, 0.34%)</title><rect x="429.1" y="509" width="4.1" height="15.0" fill="rgb(251,171,51)" rx="2" ry="2" />
+<text  x="432.10" y="519.5" ></text>
+</g>
+<g >
+<title>rgn_editor::Runner::planLeg (72 ms CPU, 12.39%)</title><rect x="608.1" y="621" width="146.5" height="15.0" fill="rgb(244,171,43)" rx="2" ry="2" />
+<text  x="611.14" y="631.5" >rgn_editor::Runner..</text>
+</g>
+<g >
+<title>rgn_editor::Runner::acceptActorCommand (2 ms CPU, 0.34%)</title><rect x="1084.2" y="669" width="4.1" height="15.0" fill="rgb(254,171,54)" rx="2" ry="2" />
+<text  x="1087.21" y="679.5" ></text>
+</g>
+<g >
+<title>rgn::NavigationTrajectory::build (34 ms CPU, 5.85%)</title><rect x="620.3" y="557" width="69.2" height="15.0" fill="rgb(238,171,37)" rx="2" ry="2" />
+<text  x="623.34" y="567.5" >rgn::Na..</text>
+</g>
+<g >
+<title>nlohmann::json_abi_v3_12_0::basic_json&lt;std::map, std::vector, std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;, bool, long, unsigned long, double, std::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::vector&lt;unsigned char, std::allocator&lt;unsigned char&gt; &gt;, void&gt;::json_value::destroy (4 ms CPU, 0.69%)</title><rect x="1104.6" y="685" width="8.1" height="15.0" fill="rgb(247,174,47)" rx="2" ry="2" />
+<text  x="1107.55" y="695.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::ReservationTrajectoryIndex::compare&lt;rgn::coordination_detail::CbsExecutionAdmission, rgn::coordination_detail::ReservationOverlapContactRange&gt; (2 ms CPU, 0.34%)</title><rect x="103.6" y="253" width="4.1" height="15.0" fill="rgb(244,146,43)" rx="2" ry="2" />
+<text  x="106.59" y="263.5" ></text>
+</g>
+<g >
+<title>nlohmann::json_abi_v3_12_0::detail::lexer&lt;nlohmann::json_abi_v3_12_0::basic_json&lt;std::map, std::vector, std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;, bool, long, unsigned long, double, std::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::vector&lt;unsigned char, std::allocator&lt;unsigned char&gt; &gt;, void&gt;, nlohmann::json_abi_v3_12_0::detail::input_stream_adapter&gt;::scan_number (6 ms CPU, 1.03%)</title><rect x="1124.9" y="653" width="12.2" height="15.0" fill="rgb(244,174,43)" rx="2" ry="2" />
+<text  x="1127.90" y="663.5" ></text>
+</g>
+<g >
+<title>std::chrono::_V2::steady_clock::now (4 ms CPU, 0.69%)</title><rect x="107.7" y="461" width="8.1" height="15.0" fill="rgb(236,146,35)" rx="2" ry="2" />
+<text  x="110.66" y="471.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::ReservationTrajectoryIndex::compare&lt;rgn::coordination_detail::CbsExecutionAdmission, rgn::coordination_detail::ReservationOverlapContactRange&gt; (6 ms CPU, 1.03%)</title><rect x="75.1" y="333" width="12.2" height="15.0" fill="rgb(244,146,43)" rx="2" ry="2" />
+<text  x="78.10" y="343.5" ></text>
+</g>
+<g >
+<title>__vdso_clock_gettime (4 ms CPU, 0.69%)</title><rect x="107.7" y="429" width="8.1" height="15.0" fill="rgb(236,122,34)" rx="2" ry="2" />
+<text  x="110.66" y="439.5" ></text>
+</g>
+<g >
+<title>void rgn::coordination_detail::ReservationTrajectoryIndex::build&lt;rgn::coordination_detail::CbsExecutionAdmission&gt; (4 ms CPU, 0.69%)</title><rect x="176.8" y="413" width="8.2" height="15.0" fill="rgb(249,131,48)" rx="2" ry="2" />
+<text  x="179.83" y="423.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::ReservationTrajectoryIndex::compare&lt;rgn::coordination_detail::CbsExecutionAdmission, rgn::coordination_detail::ReservationOverlapContactRange&gt; (2 ms CPU, 0.34%)</title><rect x="50.7" y="221" width="4.1" height="15.0" fill="rgb(244,146,43)" rx="2" ry="2" />
+<text  x="53.69" y="231.5" ></text>
+</g>
+<g >
+<title>JPH::sIndexifyVerticesRecursively (2 ms CPU, 0.34%)</title><rect x="34.4" y="557" width="4.1" height="15.0" fill="rgb(239,182,38)" rx="2" ry="2" />
+<text  x="37.41" y="567.5" ></text>
+</g>
+<g >
+<title>rgn::avoidance_detail::orcaMotionPlane (4 ms CPU, 0.69%)</title><rect x="1096.4" y="621" width="8.2" height="15.0" fill="rgb(252,171,52)" rx="2" ry="2" />
+<text  x="1099.41" y="631.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::testCbsPairContact&lt;rgn::coordination_detail::CbsPairWitness&lt;rgn::coordination_detail::CbsCachedFirstContact const, rgn::coordination_detail::ReservationPartitionedChordWitnessHints&gt;, rgn::coordination_detail::CbsExecutionAdmission&gt; (6 ms CPU, 1.03%)</title><rect x="144.3" y="461" width="12.2" height="15.0" fill="rgb(249,146,48)" rx="2" ry="2" />
+<text  x="147.28" y="471.5" ></text>
+</g>
+<g >
+<title>__GI_____strtod_l_internal (4 ms CPU, 0.69%)</title><rect x="1129.0" y="637" width="8.1" height="15.0" fill="rgb(229,119,27)" rx="2" ry="2" />
+<text  x="1131.97" y="647.5" ></text>
+</g>
+<g >
+<title>_int_malloc (2 ms CPU, 0.34%)</title><rect x="1165.6" y="605" width="4.1" height="15.0" fill="rgb(238,153,36)" rx="2" ry="2" />
+<text  x="1168.59" y="615.5" ></text>
+</g>
+<g >
+<title>rgn::GroundTrajectoryConstraint::permitsSegment (16 ms CPU, 2.75%)</title><rect x="693.6" y="525" width="32.5" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="696.59" y="535.5" >rg..</text>
+</g>
+<g >
+<title>malloc (2 ms CPU, 0.34%)</title><rect x="482.0" y="461" width="4.1" height="15.0" fill="rgb(238,112,36)" rx="2" ry="2" />
+<text  x="485.00" y="471.5" ></text>
+</g>
+<g >
+<title>std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;::push_back (2 ms CPU, 0.34%)</title><rect x="1137.1" y="637" width="4.1" height="15.0" fill="rgb(242,146,40)" rx="2" ry="2" />
+<text  x="1140.10" y="647.5" ></text>
+</g>
+<g >
+<title>rgn::MovementController::canStopAtEnd (8 ms CPU, 1.38%)</title><rect x="982.5" y="637" width="16.3" height="15.0" fill="rgb(248,171,48)" rx="2" ry="2" />
+<text  x="985.48" y="647.5" ></text>
+</g>
+<g >
+<title>rgn_editor::ActorDefinition::ActorDefinition (4 ms CPU, 0.69%)</title><rect x="738.3" y="573" width="8.2" height="15.0" fill="rgb(247,171,46)" rx="2" ry="2" />
+<text  x="741.34" y="583.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::certifyRoundedStep (4 ms CPU, 0.69%)</title><rect x="205.3" y="525" width="8.1" height="15.0" fill="rgb(243,171,42)" rx="2" ry="2" />
+<text  x="208.31" y="535.5" ></text>
+</g>
+<g >
+<title>JPH::AABBTreeBuilder::BuildInternal (2 ms CPU, 0.34%)</title><rect x="26.3" y="605" width="4.0" height="15.0" fill="rgb(229,182,27)" rx="2" ry="2" />
+<text  x="29.28" y="615.5" ></text>
+</g>
+<g >
+<title>rgn_editor::ActorState::reservationSchedule (206 ms CPU, 35.45%)</title><rect x="189.0" y="605" width="419.1" height="15.0" fill="rgb(237,171,35)" rx="2" ry="2" />
+<text  x="192.03" y="615.5" >rgn_editor::ActorState::reservationSchedule</text>
+</g>
+<g >
+<title>rgn::GroundTrajectoryConstraint::permitsSegment (6 ms CPU, 1.03%)</title><rect x="286.7" y="493" width="12.2" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="289.69" y="503.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::ReservationTrajectoryIndex::compare&lt;rgn::coordination_detail::CbsExecutionAdmission, rgn::coordination_detail::ReservationOverlapContactRange&gt; (6 ms CPU, 1.03%)</title><rect x="75.1" y="285" width="12.2" height="15.0" fill="rgb(244,146,43)" rx="2" ry="2" />
+<text  x="78.10" y="295.5" ></text>
+</g>
+<g >
+<title>rgn::GroundTrajectoryConstraint::permitsSegment (2 ms CPU, 0.34%)</title><rect x="1080.1" y="621" width="4.1" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="1083.14" y="631.5" ></text>
+</g>
+<g >
+<title>rgn::distance (2 ms CPU, 0.34%)</title><rect x="429.1" y="493" width="4.1" height="15.0" fill="rgb(251,171,51)" rx="2" ry="2" />
+<text  x="432.10" y="503.5" ></text>
+</g>
+<g >
+<title>rgn_editor::ActorDefinition::ActorDefinition (4 ms CPU, 0.69%)</title><rect x="665.1" y="509" width="8.1" height="15.0" fill="rgb(247,171,46)" rx="2" ry="2" />
+<text  x="668.10" y="519.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3::lengthSquared (2 ms CPU, 0.34%)</title><rect x="307.0" y="509" width="4.1" height="15.0" fill="rgb(248,171,47)" rx="2" ry="2" />
+<text  x="310.03" y="519.5" ></text>
+</g>
+<g >
+<title>void nlohmann::json_abi_v3_12_0::detail::dtoa_impl::grisu2&lt;double&gt; (4 ms CPU, 0.69%)</title><rect x="1181.9" y="573" width="8.1" height="15.0" fill="rgb(249,131,48)" rx="2" ry="2" />
+<text  x="1184.86" y="583.5" ></text>
+</g>
+<g >
+<title>rgn::avoidance_detail::Agent::computeNewVelocity (8 ms CPU, 1.38%)</title><rect x="1088.3" y="637" width="16.3" height="15.0" fill="rgb(240,171,38)" rx="2" ry="2" />
+<text  x="1091.28" y="647.5" ></text>
+</g>
+<g >
+<title>rgn_editor::Runner::certifyActorFrame (6 ms CPU, 1.03%)</title><rect x="836.0" y="669" width="12.2" height="15.0" fill="rgb(241,171,40)" rx="2" ry="2" />
+<text  x="839.00" y="679.5" ></text>
+</g>
+<g >
+<title>rgn_editor::BodyAudit::BodyAudit (6 ms CPU, 1.03%)</title><rect x="26.3" y="669" width="12.2" height="15.0" fill="rgb(235,171,33)" rx="2" ry="2" />
+<text  x="29.28" y="679.5" ></text>
+</g>
+<g >
+<title>rgnGroundBuildRasterizeAxisAlignedBox (2 ms CPU, 0.34%)</title><rect x="22.2" y="589" width="4.1" height="15.0" fill="rgb(249,171,49)" rx="2" ry="2" />
+<text  x="25.21" y="599.5" ></text>
+</g>
+<g >
+<title>clock_gettime@@GLIBC_2.17 (6 ms CPU, 1.03%)</title><rect x="123.9" y="461" width="12.2" height="15.0" fill="rgb(233,102,31)" rx="2" ry="2" />
+<text  x="126.93" y="471.5" ></text>
+</g>
+<g >
+<title>rgn::NavigationShape::supportRadius (2 ms CPU, 0.34%)</title><rect x="795.3" y="669" width="4.1" height="15.0" fill="rgb(232,171,30)" rx="2" ry="2" />
+<text  x="798.31" y="679.5" ></text>
+</g>
+<g >
+<title>JPH::MeshShape::sCastSphereVsMesh (2 ms CPU, 0.34%)</title><rect x="404.7" y="477" width="4.1" height="15.0" fill="rgb(239,182,37)" rx="2" ry="2" />
+<text  x="407.69" y="487.5" ></text>
+</g>
+<g >
+<title>rgnGroundBuildRasterizeTriangles (2 ms CPU, 0.34%)</title><rect x="22.2" y="621" width="4.1" height="15.0" fill="rgb(244,171,43)" rx="2" ry="2" />
+<text  x="25.21" y="631.5" ></text>
+</g>
+<g >
+<title>rgn::trajectory_detail::hermiteTangents (2 ms CPU, 0.34%)</title><rect x="681.4" y="525" width="4.0" height="15.0" fill="rgb(238,171,36)" rx="2" ry="2" />
+<text  x="684.38" y="535.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::ReservationTrajectoryIndex::compare&lt;rgn::coordination_detail::CbsExecutionAdmission, rgn::coordination_detail::ReservationOverlapContactRange&gt; (6 ms CPU, 1.03%)</title><rect x="95.4" y="413" width="12.3" height="15.0" fill="rgb(244,146,43)" rx="2" ry="2" />
+<text  x="98.45" y="423.5" ></text>
+</g>
+<g >
+<title>_int_free_maybe_consolidate (2 ms CPU, 0.34%)</title><rect x="1149.3" y="653" width="4.1" height="15.0" fill="rgb(245,153,45)" rx="2" ry="2" />
+<text  x="1152.31" y="663.5" ></text>
+</g>
+<g >
+<title>rgn_editor::documentJson[abi:cxx11] (4 ms CPU, 0.69%)</title><rect x="1161.5" y="685" width="8.2" height="15.0" fill="rgb(243,171,42)" rx="2" ry="2" />
+<text  x="1164.52" y="695.5" ></text>
+</g>
+<g >
+<title>cfree@GLIBC_2.2.5 (2 ms CPU, 0.34%)</title><rect x="205.3" y="461" width="4.1" height="15.0" fill="rgb(246,123,45)" rx="2" ry="2" />
+<text  x="208.31" y="471.5" ></text>
+</g>
+<g >
+<title>rgn::coordination_detail::ReservationTrajectoryIndex::conflict&lt;rgn::coordination_detail::CbsExecutionAdmission, rgn::coordination_detail::ChronologicalFirstReservationContact, rgn::coordination_detail::ReservationOverlapContactRange&gt; (10 ms CPU, 1.72%)</title><rect x="67.0" y="429" width="20.3" height="15.0" fill="rgb(244,171,43)" rx="2" ry="2" />
+<text  x="69.97" y="439.5" ></text>
+</g>
+<g >
+<title>rgn::executeReservedMovement (50 ms CPU, 8.60%)</title><rect x="982.5" y="669" width="101.7" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="985.48" y="679.5" >rgn::execute..</text>
+</g>
+<g >
+<title>_ZNK3rgn19coordination_detail27CbsSnapshotPhysicalPairWorkclINS0_16CbsSearchContextINS0_20CbsEarliestDepartureIZNS0_23ReservationCbsScheduler7previewERKNS_22NavigationReservationsENS_13motion_detail24ReservationCandidateViewEPSt6vectorImSaImEERNS_31NavigationReservationCbsMetricsERKNS_37NavigationReservationRecoverySettingsERKNS_32NavigationReservationCbsSettingsERKNS_12QueryControlERKSt8functionIFNS_10PathStatusEvEEEUlmNS9_26ReservationDepartureOptionESt4spanIKNS0_17CbsFixedOccupancyELm18446744073709551615EEE_NS0_21CbsExecutionAdmissionEEEZZNS0_28CbsPhysicalDomainComposition8relativeINS3_IS13_ZNS5_7previewES8_SA_SE_SG_SJ_SM_SP_SV_EUlmSW_mSW_E_NS0_14CbsArrivalCostES12_NS0_17CbsPointAdmissionEEEZNS5_7previewES8_SA_SE_SG_SJ_SM_SP_SV_EUlmSW_mSW_E0_S12_NS0_24CbsPairContactEnrichmentIS12_EEZNS5_7previewES8_SA_SE_SG_SJ_SM_SP_SV_EUlRT_RT0_E_EENS0_15CbsSearchResultERKNS0_25CbsDomainCompositionInputES1E_RKNS0_26CbsRelativeTimeCertificateERKS1F_RKT1_RKT2_RKT3_ENKUlTySt13type_identityIS1D_EE_clINS0_41CbsPackedActor16Route6RelativeConflictKeyEEEDaS21_EUlmSW_mSW_E_S17_S12_S18_EENS0_13CbsSearchNodeINS0_35ReservationCbsRelativeStorageDomainINS0_45ReservationZeroDiagonalDifferenceBoundsLayoutENS0_36CbsFirstPositiveDisjointPairMatchingENS0_32ReservationUnsignedRouteMaskWordImEENS0_26CbsPairEstimateSlotStorageINS0_28CbsPackedActor32PairCacheKeyEEENS0_25CbsWordPairHistoryFactoryENS0_29CbsMonotoneRetainedRefinementINS_16framework_detail26PrimalDualAssignmentKernelINS2I_30FreeAssignmentColumnPreferenceEEEEENS0_31CbsTriangleFreeCycleOpportunityENS0_30CbsSharedProbeRoutePairMinimumINS0_19CbsFullMaskPairSlotEEENS0_30ReservationAffectedEdgeClosureES1_E5StateEEEEEbS1E_S1Q_mm (10 ms CPU, 1.72%)</title><rect x="87.3" y="493" width="20.4" height="15.0" fill="rgb(220,160,17)" rx="2" ry="2" />
+<text  x="90.31" y="503.5" ></text>
+</g>
+<g >
+<title>rgn::MovementController::updateStep (138 ms CPU, 23.75%)</title><rect x="323.3" y="557" width="280.8" height="15.0" fill="rgb(243,171,42)" rx="2" ry="2" />
+<text  x="326.31" y="567.5" >rgn::MovementController::updateStep</text>
+</g>
+<g >
+<title>std::chrono::_V2::steady_clock::now (2 ms CPU, 0.34%)</title><rect x="160.6" y="333" width="4.0" height="15.0" fill="rgb(236,146,35)" rx="2" ry="2" />
+<text  x="163.55" y="343.5" ></text>
+</g>
+<g >
+<title>rgn::GroundTrajectoryConstraint::Implementation::covers (2 ms CPU, 0.34%)</title><rect x="791.2" y="541" width="4.1" height="15.0" fill="rgb(238,171,36)" rx="2" ry="2" />
+<text  x="794.24" y="551.5" ></text>
+</g>
+<g >
+<title>rgn::NavigationTrajectory::sampleSpanAtDistance (6 ms CPU, 1.03%)</title><rect x="986.6" y="573" width="12.2" height="15.0" fill="rgb(251,171,51)" rx="2" ry="2" />
+<text  x="989.55" y="583.5" ></text>
+</g>
+<g >
+<title>__libc_start_main@@GLIBC_2.34 (581 ms CPU, 99.97%)</title><rect x="10.0" y="749" width="1180.0" height="15.0" fill="rgb(236,154,35)" rx="2" ry="2" />
+<text  x="13.00" y="759.5" >__libc_start_main@@GLIBC_2.34</text>
+</g>
+<g >
+<title>JPH::AABBTreeBuilder::BuildInternal (2 ms CPU, 0.34%)</title><rect x="26.3" y="509" width="4.0" height="15.0" fill="rgb(229,182,27)" rx="2" ry="2" />
+<text  x="29.28" y="519.5" ></text>
+</g>
+<g >
+<title>rgn_editor::BodyAudit::terrain (2 ms CPU, 0.34%)</title><rect x="685.4" y="525" width="4.1" height="15.0" fill="rgb(247,171,46)" rx="2" ry="2" />
+<text  x="688.45" y="535.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::ReservationTrajectoryIndex::compare&lt;rgn::coordination_detail::CbsExecutionAdmission, rgn::coordination_detail::ReservationOverlapContactRange&gt; (2 ms CPU, 0.34%)</title><rect x="50.7" y="253" width="4.1" height="15.0" fill="rgb(244,146,43)" rx="2" ry="2" />
+<text  x="53.69" y="263.5" ></text>
+</g>
+<g >
+<title>rgn_editor::BodyAudit::terrain (4 ms CPU, 0.69%)</title><rect x="298.9" y="493" width="8.1" height="15.0" fill="rgb(247,171,46)" rx="2" ry="2" />
+<text  x="301.90" y="503.5" ></text>
+</g>
+<g >
+<title>rgn::NavigationTrajectory::sample (8 ms CPU, 1.38%)</title><rect x="982.5" y="589" width="16.3" height="15.0" fill="rgb(240,171,39)" rx="2" ry="2" />
+<text  x="985.48" y="599.5" ></text>
+</g>
+<g >
+<title>rgn::NavigationTrajectorySample::valid (2 ms CPU, 0.34%)</title><rect x="197.2" y="493" width="4.0" height="15.0" fill="rgb(248,171,47)" rx="2" ry="2" />
+<text  x="200.17" y="503.5" ></text>
+</g>
+<g >
+<title>void rgn::coordination_detail::ReservationTrajectoryIndex::build&lt;rgn::coordination_detail::CbsExecutionAdmission&gt; (2 ms CPU, 0.34%)</title><rect x="180.9" y="381" width="4.1" height="15.0" fill="rgb(249,131,48)" rx="2" ry="2" />
+<text  x="183.90" y="391.5" ></text>
+</g>
+<g >
+<title>rgn_editor::(anonymous namespace)::collide (2 ms CPU, 0.34%)</title><rect x="673.2" y="493" width="4.1" height="15.0" fill="rgb(245,171,44)" rx="2" ry="2" />
+<text  x="676.24" y="503.5" ></text>
+</g>
+<g >
+<title>void rgn::coordination_detail::ReservationTrajectoryIndex::build&lt;rgn::coordination_detail::CbsExecutionAdmission&gt; (4 ms CPU, 0.69%)</title><rect x="176.8" y="429" width="8.2" height="15.0" fill="rgb(249,131,48)" rx="2" ry="2" />
+<text  x="179.83" y="439.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::ReservationTrajectoryIndex::compare&lt;rgn::coordination_detail::CbsExecutionAdmission, rgn::coordination_detail::ReservationOverlapContactRange&gt; (10 ms CPU, 1.72%)</title><rect x="67.0" y="381" width="20.3" height="15.0" fill="rgb(244,146,43)" rx="2" ry="2" />
+<text  x="69.97" y="391.5" ></text>
+</g>
+<g >
+<title>__vdso_clock_gettime (4 ms CPU, 0.69%)</title><rect x="164.6" y="509" width="8.2" height="15.0" fill="rgb(236,122,34)" rx="2" ry="2" />
+<text  x="167.62" y="519.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::ReservationTrajectoryIndex::compare&lt;rgn::coordination_detail::CbsExecutionAdmission, rgn::coordination_detail::ReservationOverlapContactRange&gt; (4 ms CPU, 0.69%)</title><rect x="79.2" y="237" width="8.1" height="15.0" fill="rgb(244,146,43)" rx="2" ry="2" />
+<text  x="82.17" y="247.5" ></text>
+</g>
+<g >
+<title>rgn::MovementController::updateStep (54 ms CPU, 9.29%)</title><rect x="201.2" y="541" width="109.9" height="15.0" fill="rgb(243,171,42)" rx="2" ry="2" />
+<text  x="204.24" y="551.5" >rgn::Movement..</text>
+</g>
+<g >
+<title>__vdso_clock_gettime (2 ms CPU, 0.34%)</title><rect x="50.7" y="61" width="4.1" height="15.0" fill="rgb(236,122,34)" rx="2" ry="2" />
+<text  x="53.69" y="71.5" ></text>
+</g>
+<g >
+<title>rgn::GroundTrajectoryConstraint::Implementation::covers (16 ms CPU, 2.75%)</title><rect x="437.2" y="477" width="32.6" height="15.0" fill="rgb(238,171,36)" rx="2" ry="2" />
+<text  x="440.24" y="487.5" >rg..</text>
+</g>
+<g >
+<title>rgn::motion_detail::shapeVelocityIntent (2 ms CPU, 0.34%)</title><rect x="307.0" y="525" width="4.1" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="310.03" y="535.5" ></text>
+</g>
+<g >
+<title>rgn::coordination_detail::CbsTrajectoryCapture rgn::coordination_detail::captureCbsTrajectories&lt;std::map&lt;unsigned long, rgn::NavigationReservations::Reservation, std::less&lt;unsigned long&gt;, std::allocator&lt;std::pair&lt;unsigned long const, rgn::NavigationReservations::Reservation&gt; &gt; &gt;, rgn::coordination_detail::CbsExecutionAdmission&gt; (6 ms CPU, 1.03%)</title><rect x="172.8" y="557" width="12.2" height="15.0" fill="rgb(249,171,48)" rx="2" ry="2" />
+<text  x="175.76" y="567.5" ></text>
+</g>
+<g >
+<title>operator delete (2 ms CPU, 0.34%)</title><rect x="465.7" y="461" width="4.1" height="15.0" fill="rgb(243,195,42)" rx="2" ry="2" />
+<text  x="468.72" y="471.5" ></text>
+</g>
+<g >
+<title>rgn::GroundTrajectoryConstraint::permitsSegment (4 ms CPU, 0.69%)</title><rect x="836.0" y="621" width="8.1" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="839.00" y="631.5" ></text>
+</g>
+<g >
+<title>rgn_editor::Runner::prepareActorCommands (52 ms CPU, 8.95%)</title><rect x="982.5" y="685" width="105.8" height="15.0" fill="rgb(243,171,42)" rx="2" ry="2" />
+<text  x="985.48" y="695.5" >rgn_editor::..</text>
+</g>
+<g >
+<title>rgn::NavigationTrajectory::build (8 ms CPU, 1.38%)</title><rect x="754.6" y="573" width="16.3" height="15.0" fill="rgb(238,171,37)" rx="2" ry="2" />
+<text  x="757.62" y="583.5" ></text>
+</g>
+<g >
+<title>rgn::MovementController::needsAnticipation (4 ms CPU, 0.69%)</title><rect x="315.2" y="557" width="8.1" height="15.0" fill="rgb(247,171,46)" rx="2" ry="2" />
+<text  x="318.17" y="567.5" ></text>
+</g>
+<g >
+<title>rgn::NavigationTrajectory::sampleSpanAtDistance (14 ms CPU, 2.41%)</title><rect x="246.0" y="493" width="28.5" height="15.0" fill="rgb(251,171,51)" rx="2" ry="2" />
+<text  x="249.00" y="503.5" >rg..</text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::ReservationTrajectoryIndex::compare&lt;rgn::coordination_detail::CbsExecutionAdmission, rgn::coordination_detail::ReservationOverlapContactRange&gt; (2 ms CPU, 0.34%)</title><rect x="50.7" y="285" width="4.1" height="15.0" fill="rgb(244,146,43)" rx="2" ry="2" />
+<text  x="53.69" y="295.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::ReservationFollowingContactProbe::follow&lt;rgn::coordination_detail::CbsExecutionAdmission&gt; (2 ms CPU, 0.34%)</title><rect x="91.4" y="445" width="4.0" height="15.0" fill="rgb(249,146,48)" rx="2" ry="2" />
+<text  x="94.38" y="455.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::appendFlattened (26 ms CPU, 4.47%)</title><rect x="624.4" y="541" width="52.9" height="15.0" fill="rgb(251,171,51)" rx="2" ry="2" />
+<text  x="627.41" y="551.5" >rgn::..</text>
+</g>
+<g >
+<title>rgn::MovementController::followIntent (8 ms CPU, 1.38%)</title><rect x="982.5" y="605" width="16.3" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="985.48" y="615.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3::normalized (2 ms CPU, 0.34%)</title><rect x="852.3" y="637" width="4.0" height="15.0" fill="rgb(251,171,51)" rx="2" ry="2" />
+<text  x="855.28" y="647.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::ReservationTrajectoryIndex::compare&lt;rgn::coordination_detail::CbsExecutionAdmission, rgn::coordination_detail::ReservationOverlapContactRange&gt; (6 ms CPU, 1.03%)</title><rect x="75.1" y="269" width="12.2" height="15.0" fill="rgb(244,146,43)" rx="2" ry="2" />
+<text  x="78.10" y="279.5" ></text>
+</g>
+<g >
+<title>rgn::coordination_detail::firstConflict (2 ms CPU, 0.34%)</title><rect x="185.0" y="557" width="4.0" height="15.0" fill="rgb(238,171,36)" rx="2" ry="2" />
+<text  x="187.97" y="567.5" ></text>
+</g>
+<g >
+<title>bool rgn::coordination_detail::ReservationRelativeConflictStorage&lt;rgn::coordination_detail::CbsDirectRelativeConflictSlot, rgn::coordination_detail::CbsPackedActor16Route6RelativeConflictKey&gt;::conflict&lt;rgn::coordination_detail::ReservationCbsScheduler::preview (10 ms CPU, 1.72%)</title><rect x="87.3" y="477" width="20.4" height="15.0" fill="rgb(230,151,28)" rx="2" ry="2" />
+<text  x="90.31" y="487.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::ReservationTrajectoryIndex::compare&lt;rgn::coordination_detail::CbsExecutionAdmission, rgn::coordination_detail::ReservationOverlapContactRange&gt; (2 ms CPU, 0.34%)</title><rect x="38.5" y="317" width="4.1" height="15.0" fill="rgb(244,146,43)" rx="2" ry="2" />
+<text  x="41.48" y="327.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::ReservationTrajectoryIndex::compare&lt;rgn::coordination_detail::CbsExecutionAdmission, rgn::coordination_detail::ReservationOverlapContactRange&gt; (2 ms CPU, 0.34%)</title><rect x="152.4" y="269" width="4.1" height="15.0" fill="rgb(244,146,43)" rx="2" ry="2" />
+<text  x="155.41" y="279.5" ></text>
+</g>
+<g >
+<title>rgn::NavigationTrajectory::sampleSpanAtDistance (28 ms CPU, 4.82%)</title><rect x="518.6" y="509" width="57.0" height="15.0" fill="rgb(251,171,51)" rx="2" ry="2" />
+<text  x="521.62" y="519.5" >rgn::N..</text>
+</g>
+<g >
+<title>rgnGroundQueryNavMeshQuery::findDistanceToWall (2 ms CPU, 0.34%)</title><rect x="612.2" y="525" width="4.1" height="15.0" fill="rgb(230,171,28)" rx="2" ry="2" />
+<text  x="615.21" y="535.5" ></text>
+</g>
+<g >
+<title>__vdso_clock_gettime (6 ms CPU, 1.03%)</title><rect x="123.9" y="445" width="12.2" height="15.0" fill="rgb(236,122,34)" rx="2" ry="2" />
+<text  x="126.93" y="455.5" ></text>
+</g>
+<g >
+<title>rgn::NavigationTrajectorySettings::valid (2 ms CPU, 0.34%)</title><rect x="229.7" y="493" width="4.1" height="15.0" fill="rgb(248,171,47)" rx="2" ry="2" />
+<text  x="232.72" y="503.5" ></text>
+</g>
+<g >
+<title>rgn_editor::(anonymous namespace)::collide (4 ms CPU, 0.69%)</title><rect x="746.5" y="557" width="8.1" height="15.0" fill="rgb(245,171,44)" rx="2" ry="2" />
+<text  x="749.48" y="567.5" ></text>
+</g>
+<g >
+<title>rgn::MotionPlan::buildGround (12 ms CPU, 2.06%)</title><rect x="770.9" y="605" width="24.4" height="15.0" fill="rgb(248,171,48)" rx="2" ry="2" />
+<text  x="773.90" y="615.5" >r..</text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::ReservationTrajectoryIndex::compare&lt;rgn::coordination_detail::CbsExecutionAdmission, rgn::coordination_detail::ReservationOverlapContactRange&gt; (2 ms CPU, 0.34%)</title><rect x="50.7" y="205" width="4.1" height="15.0" fill="rgb(244,146,43)" rx="2" ry="2" />
+<text  x="53.69" y="215.5" ></text>
+</g>
+<g >
+<title>JPH::AABBTreeBuilder::Build (2 ms CPU, 0.34%)</title><rect x="26.3" y="621" width="4.0" height="15.0" fill="rgb(238,182,37)" rx="2" ry="2" />
+<text  x="29.28" y="631.5" ></text>
+</g>
+<g >
+<title>rgn_editor::(anonymous namespace)::BodySupport::permitsSegment (36 ms CPU, 6.19%)</title><rect x="433.2" y="509" width="73.2" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="436.17" y="519.5" >rgn_edit..</text>
+</g>
+<g >
+<title>rgn::MovementController::followIntent (44 ms CPU, 7.57%)</title><rect x="217.5" y="525" width="89.5" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="220.52" y="535.5" >rgn::Movem..</text>
+</g>
+<g >
+<title>rgn_editor::(anonymous namespace)::BodySupport::permitsSegment (10 ms CPU, 1.72%)</title><rect x="286.7" y="509" width="20.3" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="289.69" y="519.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::ReservationTrajectoryIndex::compare&lt;rgn::coordination_detail::CbsExecutionAdmission, rgn::coordination_detail::ReservationOverlapContactRange&gt; (2 ms CPU, 0.34%)</title><rect x="160.6" y="429" width="4.0" height="15.0" fill="rgb(244,146,43)" rx="2" ry="2" />
+<text  x="163.55" y="439.5" ></text>
+</g>
+<g >
+<title>nlohmann::json_abi_v3_12_0::detail::serializer&lt;nlohmann::json_abi_v3_12_0::basic_json&lt;std::map, std::vector, std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;, bool, long, unsigned long, double, std::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::vector&lt;unsigned char, std::allocator&lt;unsigned char&gt; &gt;, void&gt; &gt;::dump (10 ms CPU, 1.72%)</title><rect x="1169.7" y="669" width="20.3" height="15.0" fill="rgb(234,174,32)" rx="2" ry="2" />
+<text  x="1172.66" y="679.5" ></text>
+</g>
+<g >
+<title>rgn::GroundTrajectoryConstraint::Implementation::covers (2 ms CPU, 0.34%)</title><rect x="766.8" y="525" width="4.1" height="15.0" fill="rgb(238,171,36)" rx="2" ry="2" />
+<text  x="769.83" y="535.5" ></text>
+</g>
+<g >
+<title>rgn::GroundTrajectoryConstraint::permitsSegment (6 ms CPU, 1.03%)</title><rect x="754.6" y="525" width="12.2" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="757.62" y="535.5" ></text>
+</g>
+<g >
+<title>rgn_editor::ActorState::reservationSchedule (206 ms CPU, 35.45%)</title><rect x="189.0" y="621" width="419.1" height="15.0" fill="rgb(237,171,35)" rx="2" ry="2" />
+<text  x="192.03" y="631.5" >rgn_editor::ActorState::reservationSchedule</text>
+</g>
+<g >
+<title>rgn::GroundTrajectoryConstraint::Implementation::covers (20 ms CPU, 3.44%)</title><rect x="351.8" y="493" width="40.7" height="15.0" fill="rgb(238,171,36)" rx="2" ry="2" />
+<text  x="354.79" y="503.5" >rgn..</text>
+</g>
+<g >
+<title>rgn::ground::detail::materializeCorridor (4 ms CPU, 0.69%)</title><rect x="608.1" y="541" width="8.2" height="15.0" fill="rgb(244,171,43)" rx="2" ry="2" />
+<text  x="611.14" y="551.5" ></text>
+</g>
+<g >
+<title>cfree@GLIBC_2.2.5 (2 ms CPU, 0.34%)</title><rect x="787.2" y="509" width="4.0" height="15.0" fill="rgb(246,123,45)" rx="2" ry="2" />
+<text  x="790.17" y="519.5" ></text>
+</g>
+<g >
+<title>rgn::GroundNavigationProvider::build (8 ms CPU, 1.38%)</title><rect x="10.0" y="637" width="16.3" height="15.0" fill="rgb(238,171,37)" rx="2" ry="2" />
+<text  x="13.00" y="647.5" ></text>
+</g>
+<g >
+<title>rgn::GroundTrajectoryConstraint::Implementation::covers (2 ms CPU, 0.34%)</title><rect x="1080.1" y="605" width="4.1" height="15.0" fill="rgb(238,171,36)" rx="2" ry="2" />
+<text  x="1083.14" y="615.5" ></text>
+</g>
+<g >
+<title>rgn_editor::Runner::prepareReservationCatalog (353 ms CPU, 60.74%)</title><rect x="38.5" y="637" width="716.1" height="15.0" fill="rgb(248,171,48)" rx="2" ry="2" />
+<text  x="41.48" y="647.5" >rgn_editor::Runner::prepareReservationCatalog</text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::ReservationTrajectoryIndex::compare&lt;rgn::coordination_detail::CbsExecutionAdmission, rgn::coordination_detail::ReservationOverlapContactRange&gt; (2 ms CPU, 0.34%)</title><rect x="50.7" y="381" width="4.1" height="15.0" fill="rgb(244,146,43)" rx="2" ry="2" />
+<text  x="53.69" y="391.5" ></text>
+</g>
+<g >
+<title>rgn_editor::(anonymous namespace)::BodySupport::permitsSegment (2 ms CPU, 0.34%)</title><rect x="604.1" y="557" width="4.0" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="607.07" y="567.5" ></text>
+</g>
+<g >
+<title>JPH::Indexify (2 ms CPU, 0.34%)</title><rect x="34.4" y="637" width="4.1" height="15.0" fill="rgb(243,182,42)" rx="2" ry="2" />
+<text  x="37.41" y="647.5" ></text>
+</g>
+<g >
+<title>rgn_editor::BodyAudit::terrain (2 ms CPU, 0.34%)</title><rect x="673.2" y="509" width="4.1" height="15.0" fill="rgb(247,171,46)" rx="2" ry="2" />
+<text  x="676.24" y="519.5" ></text>
+</g>
+<g >
+<title>JPH::sIndexifyVerticesRecursively (2 ms CPU, 0.34%)</title><rect x="34.4" y="621" width="4.1" height="15.0" fill="rgb(239,182,38)" rx="2" ry="2" />
+<text  x="37.41" y="631.5" ></text>
+</g>
+<g >
+<title>rgn::coordination_detail::CbsPairContactEnrichment&lt;rgn::coordination_detail::CbsExecutionAdmission&gt;::operator (2 ms CPU, 0.34%)</title><rect x="156.5" y="493" width="4.1" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="159.48" y="503.5" ></text>
+</g>
+<g >
+<title>__libc_start_call_main (581 ms CPU, 99.97%)</title><rect x="10.0" y="733" width="1180.0" height="15.0" fill="rgb(247,154,46)" rx="2" ry="2" />
+<text  x="13.00" y="743.5" >__libc_start_call_main</text>
+</g>
+<g >
+<title>rgn::MovementController::updateStep (8 ms CPU, 1.38%)</title><rect x="982.5" y="621" width="16.3" height="15.0" fill="rgb(243,171,42)" rx="2" ry="2" />
+<text  x="985.48" y="631.5" ></text>
+</g>
+<g >
+<title>rgn::NavigationShape::capsule (4 ms CPU, 0.69%)</title><rect x="848.2" y="653" width="8.1" height="15.0" fill="rgb(237,171,35)" rx="2" ry="2" />
+<text  x="851.21" y="663.5" ></text>
+</g>
+<g >
+<title>__vdso_clock_gettime (2 ms CPU, 0.34%)</title><rect x="148.3" y="221" width="4.1" height="15.0" fill="rgb(236,122,34)" rx="2" ry="2" />
+<text  x="151.34" y="231.5" ></text>
+</g>
+<g >
+<title>rgn::GroundTrajectoryConstraint::Implementation::covers (6 ms CPU, 1.03%)</title><rect x="286.7" y="477" width="12.2" height="15.0" fill="rgb(238,171,36)" rx="2" ry="2" />
+<text  x="289.69" y="487.5" ></text>
+</g>
+<g >
+<title>rgn::NavigationTrajectory::build (22 ms CPU, 3.79%)</title><rect x="689.5" y="573" width="44.8" height="15.0" fill="rgb(238,171,37)" rx="2" ry="2" />
+<text  x="692.52" y="583.5" >rgn:..</text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::ReservationTrajectoryIndex::compare&lt;rgn::coordination_detail::CbsExecutionAdmission, rgn::coordination_detail::ReservationOverlapContactRange&gt; (2 ms CPU, 0.34%)</title><rect x="50.7" y="301" width="4.1" height="15.0" fill="rgb(244,146,43)" rx="2" ry="2" />
+<text  x="53.69" y="311.5" ></text>
+</g>
+<g >
+<title>JPH::sIndexifyVerticesRecursively (2 ms CPU, 0.34%)</title><rect x="34.4" y="573" width="4.1" height="15.0" fill="rgb(239,182,38)" rx="2" ry="2" />
+<text  x="37.41" y="583.5" ></text>
+</g>
+<g >
+<title>rgnGroundBuildVectorBase&lt;(anonymous namespace)::LevelStackEntry,  (2 ms CPU, 0.34%)</title><rect x="18.1" y="605" width="4.1" height="15.0" fill="rgb(250,171,50)" rx="2" ry="2" />
+<text  x="21.14" y="615.5" ></text>
+</g>
+<g >
+<title>std::chrono::_V2::steady_clock::now (6 ms CPU, 1.03%)</title><rect x="123.9" y="477" width="12.2" height="15.0" fill="rgb(236,146,35)" rx="2" ry="2" />
+<text  x="126.93" y="487.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::ReservationTrajectoryIndex::compare&lt;rgn::coordination_detail::CbsExecutionAdmission, rgn::coordination_detail::ReservationOverlapContactRange&gt; (2 ms CPU, 0.34%)</title><rect x="50.7" y="173" width="4.1" height="15.0" fill="rgb(244,146,43)" rx="2" ry="2" />
+<text  x="53.69" y="183.5" ></text>
+</g>
+<g >
+<title>_ZNK3rgn19coordination_detail26CbsFixedRoutePairCostBoundINS0_27CbsRadialPairExclusionBoundEEclINS0_16CbsSearchContextINS0_20CbsEarliestDepartureIZNS0_23ReservationCbsScheduler7previewERKNS_22NavigationReservationsENS_13motion_detail24ReservationCandidateViewEPSt6vectorImSaImEERNS_31NavigationReservationCbsMetricsERKNS_37NavigationReservationRecoverySettingsERKNS_32NavigationReservationCbsSettingsERKNS_12QueryControlERKSt8functionIFNS_10PathStatusEvEEEUlmNSB_26ReservationDepartureOptionESt4spanIKNS0_17CbsFixedOccupancyELm18446744073709551615EEE_NS0_21CbsExecutionAdmissionEEEZZNS0_28CbsPhysicalDomainComposition8relativeINS5_IS15_ZNS7_7previewESA_SC_SG_SI_SL_SO_SR_SX_EUlmSY_mSY_E_NS0_14CbsArrivalCostES14_NS0_17CbsPointAdmissionEEEZNS7_7previewESA_SC_SG_SI_SL_SO_SR_SX_EUlmSY_mSY_E0_S14_NS0_24CbsPairContactEnrichmentIS14_EEZNS7_7previewESA_SC_SG_SI_SL_SO_SR_SX_EUlRT_RT0_E_EENS0_15CbsSearchResultERKNS0_25CbsDomainCompositionInputES1G_RKNS0_26CbsRelativeTimeCertificateERKS1H_RKT1_RKT2_RKT3_ENKUlTySt13type_identityIS1F_EE_clINS0_41CbsPackedActor16Route6RelativeConflictKeyEEEDaS23_EUlmSY_mSY_E_S19_S14_S1A_EEEENS0_15CbsPairEstimateES1G_mmSY_SY_md.isra.0 (2 ms CPU, 0.34%)</title><rect x="38.5" y="461" width="4.1" height="15.0" fill="rgb(238,160,36)" rx="2" ry="2" />
+<text  x="41.48" y="471.5" ></text>
+</g>
+<g >
+<title>nlohmann::json_abi_v3_12_0::detail::serializer&lt;nlohmann::json_abi_v3_12_0::basic_json&lt;std::map, std::vector, std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;, bool, long, unsigned long, double, std::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::vector&lt;unsigned char, std::allocator&lt;unsigned char&gt; &gt;, void&gt; &gt;::dump (10 ms CPU, 1.72%)</title><rect x="1169.7" y="653" width="20.3" height="15.0" fill="rgb(234,174,32)" rx="2" ry="2" />
+<text  x="1172.66" y="663.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::ReservationTrajectoryIndex::compare&lt;rgn::coordination_detail::CbsExecutionAdmission, rgn::coordination_detail::ReservationOverlapContactRange&gt; (4 ms CPU, 0.69%)</title><rect x="99.5" y="365" width="8.2" height="15.0" fill="rgb(244,146,43)" rx="2" ry="2" />
+<text  x="102.52" y="375.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::ReservationTrajectoryIndex::compare&lt;rgn::coordination_detail::CbsExecutionAdmission, rgn::coordination_detail::ReservationOverlapContactRange&gt; (6 ms CPU, 1.03%)</title><rect x="144.3" y="317" width="12.2" height="15.0" fill="rgb(244,146,43)" rx="2" ry="2" />
+<text  x="147.28" y="327.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::ReservationTrajectoryIndex::compare&lt;rgn::coordination_detail::CbsExecutionAdmission, rgn::coordination_detail::ReservationOverlapContactRange&gt; (6 ms CPU, 1.03%)</title><rect x="144.3" y="333" width="12.2" height="15.0" fill="rgb(244,146,43)" rx="2" ry="2" />
+<text  x="147.28" y="343.5" ></text>
+</g>
+<g >
+<title>JPH::AABBTreeBuilder::BuildInternal (2 ms CPU, 0.34%)</title><rect x="26.3" y="573" width="4.0" height="15.0" fill="rgb(229,182,27)" rx="2" ry="2" />
+<text  x="29.28" y="583.5" ></text>
+</g>
+<g >
+<title>_ZN3rgn19coordination_detail20searchReservationCbsINS0_16CbsSearchContextINS0_20CbsEarliestDepartureIZNS0_23ReservationCbsScheduler7previewERKNS_22NavigationReservationsENS_13motion_detail24ReservationCandidateViewEPSt6vectorImSaImEERNS_31NavigationReservationCbsMetricsERKNS_37NavigationReservationRecoverySettingsERKNS_32NavigationReservationCbsSettingsERKNS_12QueryControlERKSt8functionIFNS_10PathStatusEvEEEUlmNS8_26ReservationDepartureOptionESt4spanIKNS0_17CbsFixedOccupancyELm18446744073709551615EEE_NS0_21CbsExecutionAdmissionEEEZZNS0_28CbsPhysicalDomainComposition8relativeINS2_IS12_ZNS4_7previewES7_S9_SD_SF_SI_SL_SO_SU_EUlmSV_mSV_E_NS0_14CbsArrivalCostES11_NS0_17CbsPointAdmissionEEEZNS4_7previewES7_S9_SD_SF_SI_SL_SO_SU_EUlmSV_mSV_E0_S11_NS0_24CbsPairContactEnrichmentIS11_EEZNS4_7previewES7_S9_SD_SF_SI_SL_SO_SU_EUlRT_RT0_E_EENS0_15CbsSearchResultERKNS0_25CbsDomainCompositionInputES1D_RKNS0_26CbsRelativeTimeCertificateERKS1E_RKT1_RKT2_RKT3_ENKUlTySt13type_identityIS1C_EE_clINS0_41CbsPackedActor16Route6RelativeConflictKeyEEEDaS20_EUlmSV_mSV_E_S16_S11_S17_EENS0_35ReservationCbsRelativeStorageDomainINS0_38ReservationBoundedDifferenceBoundsWordIaEENS0_33CbsIntegralCliqueDisjointMatchingENS0_32ReservationUnsignedRouteMaskWordIhEENS0_26CbsPairEstimateSlotStorageINS0_28CbsPackedActor32PairCacheKeyEEENS0_25CbsWordPairHistoryFactoryENS0_29CbsMonotoneRetainedRefinementINS_16framework_detail26PrimalDualAssignmentKernelINS2H_30FreeAssignmentColumnPreferenceEEEEENS0_31CbsTriangleFreeCycleOpportunityENS0_30CbsSharedProbeRoutePairMinimumINS0_19CbsFullMaskPairSlotEEENS0_30ReservationAffectedEdgeClosureENS0_27CbsSnapshotPhysicalPairWorkEEENS0_29CbsConfiguredConflictSelectorENS0_24CbsCanonicalKeyRetentionENS0_28CbsBoundedArrivalOpenFactoryEEES1H_S1D_S1F_S1S_S1V_S1Y_.isra.0 (62 ms CPU, 10.67%)</title><rect x="38.5" y="525" width="126.1" height="15.0" fill="rgb(238,160,36)" rx="2" ry="2" />
+<text  x="41.48" y="535.5" >_ZN3rgn19coordi..</text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::ReservationTrajectoryIndex::compare&lt;rgn::coordination_detail::CbsExecutionAdmission, rgn::coordination_detail::ReservationOverlapContactRange&gt; (2 ms CPU, 0.34%)</title><rect x="160.6" y="397" width="4.0" height="15.0" fill="rgb(244,146,43)" rx="2" ry="2" />
+<text  x="163.55" y="407.5" ></text>
+</g>
+<g >
+<title>rgnGroundBuildRasterizeAxisAlignedGeometry (2 ms CPU, 0.34%)</title><rect x="22.2" y="605" width="4.1" height="15.0" fill="rgb(243,171,42)" rx="2" ry="2" />
+<text  x="25.21" y="615.5" ></text>
+</g>
+<g >
+<title>rgn::trajectory_detail::curveTangents (2 ms CPU, 0.34%)</title><rect x="681.4" y="541" width="4.0" height="15.0" fill="rgb(238,171,36)" rx="2" ry="2" />
+<text  x="684.38" y="551.5" ></text>
+</g>
+<g >
+<title>clock_gettime@@GLIBC_2.17 (2 ms CPU, 0.34%)</title><rect x="50.7" y="77" width="4.1" height="15.0" fill="rgb(233,102,31)" rx="2" ry="2" />
+<text  x="53.69" y="87.5" ></text>
+</g>
+<g >
+<title>rgn::motion_detail::enforceVelocityEnvelope (2 ms CPU, 0.34%)</title><rect x="1067.9" y="621" width="4.1" height="15.0" fill="rgb(248,171,48)" rx="2" ry="2" />
+<text  x="1070.93" y="631.5" ></text>
+</g>
+<g >
+<title>rgn_editor::(anonymous namespace)::shape (2 ms CPU, 0.34%)</title><rect x="685.4" y="509" width="4.1" height="15.0" fill="rgb(250,171,49)" rx="2" ry="2" />
+<text  x="688.45" y="519.5" ></text>
+</g>
+<g >
+<title>nlohmann::json_abi_v3_12_0::detail::serializer&lt;nlohmann::json_abi_v3_12_0::basic_json&lt;std::map, std::vector, std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;, bool, long, unsigned long, double, std::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::vector&lt;unsigned char, std::allocator&lt;unsigned char&gt; &gt;, void&gt; &gt;::dump (10 ms CPU, 1.72%)</title><rect x="1169.7" y="605" width="20.3" height="15.0" fill="rgb(234,174,32)" rx="2" ry="2" />
+<text  x="1172.66" y="615.5" ></text>
+</g>
+<g >
+<title>malloc_consolidate (2 ms CPU, 0.34%)</title><rect x="1149.3" y="637" width="4.1" height="15.0" fill="rgb(245,112,45)" rx="2" ry="2" />
+<text  x="1152.31" y="647.5" ></text>
+</g>
+<g >
+<title>rgn::avoidance_detail::Vector3::operator+ (2 ms CPU, 0.34%)</title><rect x="1088.3" y="605" width="4.0" height="15.0" fill="rgb(243,171,42)" rx="2" ry="2" />
+<text  x="1091.28" y="615.5" ></text>
+</g>
+<g >
+<title>bool JPH::GJKClosestPoint::CastShape&lt;JPH::ConvexShape::Support, JPH::ConvexShape::Support&gt; (2 ms CPU, 0.34%)</title><rect x="803.4" y="605" width="4.1" height="15.0" fill="rgb(240,151,39)" rx="2" ry="2" />
+<text  x="806.45" y="615.5" ></text>
+</g>
+<g >
+<title>_ZZN3rgn19coordination_detail35ReservationCbsRelativeStorageDomainINS0_38ReservationBoundedDifferenceBoundsWordIaEENS0_33CbsIntegralCliqueDisjointMatchingENS0_32ReservationUnsignedRouteMaskWordIhEENS0_26CbsPairEstimateSlotStorageINS0_28CbsPackedActor32PairCacheKeyEEENS0_25CbsWordPairHistoryFactoryENS0_29CbsMonotoneRetainedRefinementINS_16framework_detail26PrimalDualAssignmentKernelINSC_30FreeAssignmentColumnPreferenceEEEEENS0_31CbsTriangleFreeCycleOpportunityENS0_30CbsSharedProbeRoutePairMinimumINS0_19CbsFullMaskPairSlotEEENS0_30ReservationAffectedEdgeClosureENS0_27CbsSnapshotPhysicalPairWorkEE5splitINS0_16CbsSearchContextINS0_20CbsEarliestDepartureIZNS0_23ReservationCbsScheduler7previewERKNS_22NavigationReservationsENS_13motion_detail24ReservationCandidateViewEPSt6vectorImSaImEERNS_31NavigationReservationCbsMetricsERKNS_37NavigationReservationRecoverySettingsERKNS_32NavigationReservationCbsSettingsERKNS_12QueryControlERKSt8functionIFNS_10PathStatusEvEEEUlmNSV_26ReservationDepartureOptionESt4spanIKNS0_17CbsFixedOccupancyELm18446744073709551615EEE_NS0_21CbsExecutionAdmissionEEEZZNS0_28CbsPhysicalDomainComposition8relativeINSP_IS1P_ZNSR_7previewESU_SW_S10_S12_S15_S18_S1B_S1H_EUlmS1I_mS1I_E_NS0_14CbsArrivalCostES1O_NS0_17CbsPointAdmissionEEEZNSR_7previewESU_SW_S10_S12_S15_S18_S1B_S1H_EUlmS1I_mS1I_E0_S1O_NS0_24CbsPairContactEnrichmentIS1O_EEZNSR_7previewESU_SW_S10_S12_S15_S18_S1B_S1H_EUlRT_RT0_E_EENS0_15CbsSearchResultERKNS0_25CbsDomainCompositionInputES20_RKNS0_26CbsRelativeTimeCertificateERKS21_RKT1_RKT2_RKT3_ENKUlTySt13type_identityIS1Z_EE_clINS0_41CbsPackedActor16Route6RelativeConflictKeyEEEDaS2N_EUlmS1I_mS1I_E_S1T_S1O_S1U_EEEENS0_11CbsBranchesINS0_13CbsSearchNodeINSN_5StateEEEEES20_RKS2W_mmENKUlmmlE_clEmml.isra.0 (6 ms CPU, 1.03%)</title><rect x="144.3" y="493" width="12.2" height="15.0" fill="rgb(238,160,36)" rx="2" ry="2" />
+<text  x="147.28" y="503.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::ReservationTrajectoryIndex::compare&lt;rgn::coordination_detail::CbsExecutionAdmission, rgn::coordination_detail::ReservationOverlapContactRange&gt; (2 ms CPU, 0.34%)</title><rect x="152.4" y="221" width="4.1" height="15.0" fill="rgb(244,146,43)" rx="2" ry="2" />
+<text  x="155.41" y="231.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::ReservationTrajectoryIndex::compare&lt;rgn::coordination_detail::CbsExecutionAdmission, rgn::coordination_detail::ReservationOverlapContactRange&gt; (2 ms CPU, 0.34%)</title><rect x="38.5" y="285" width="4.1" height="15.0" fill="rgb(244,146,43)" rx="2" ry="2" />
+<text  x="41.48" y="295.5" ></text>
+</g>
+<g >
+<title>rgn::NavigationTrajectory::sample (8 ms CPU, 1.38%)</title><rect x="1043.5" y="605" width="16.3" height="15.0" fill="rgb(240,171,39)" rx="2" ry="2" />
+<text  x="1046.52" y="615.5" ></text>
+</g>
+<g >
+<title>rgn_editor::BodyAudit::terrain (4 ms CPU, 0.69%)</title><rect x="746.5" y="573" width="8.1" height="15.0" fill="rgb(247,171,46)" rx="2" ry="2" />
+<text  x="749.48" y="583.5" ></text>
+</g>
+<g >
+<title>rgn::coordination_detail::ReservationSpatialBounds::disjoint (2 ms CPU, 0.34%)</title><rect x="95.4" y="381" width="4.1" height="15.0" fill="rgb(238,171,36)" rx="2" ry="2" />
+<text  x="98.45" y="391.5" ></text>
+</g>
+<g >
+<title>operator new (2 ms CPU, 0.34%)</title><rect x="1165.6" y="637" width="4.1" height="15.0" fill="rgb(235,195,33)" rx="2" ry="2" />
+<text  x="1168.59" y="647.5" ></text>
+</g>
+<g >
+<title>operator delete (2 ms CPU, 0.34%)</title><rect x="579.7" y="477" width="4.0" height="15.0" fill="rgb(243,195,42)" rx="2" ry="2" />
+<text  x="582.66" y="487.5" ></text>
+</g>
+<g >
+<title>rgn_editor::(anonymous namespace)::collide (4 ms CPU, 0.69%)</title><rect x="823.8" y="637" width="8.1" height="15.0" fill="rgb(245,171,44)" rx="2" ry="2" />
+<text  x="826.79" y="647.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::ReservationConflictCache::conflict&lt;rgn::coordination_detail::CbsExecutionAdmission&gt; (6 ms CPU, 1.03%)</title><rect x="95.4" y="445" width="12.3" height="15.0" fill="rgb(249,146,48)" rx="2" ry="2" />
+<text  x="98.45" y="455.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::ReservationTrajectoryIndex::compare&lt;rgn::coordination_detail::CbsExecutionAdmission, rgn::coordination_detail::ReservationOverlapContactRange&gt; (10 ms CPU, 1.72%)</title><rect x="67.0" y="413" width="20.3" height="15.0" fill="rgb(244,146,43)" rx="2" ry="2" />
+<text  x="69.97" y="423.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::stabilizedUp (2 ms CPU, 0.34%)</title><rect x="213.4" y="525" width="4.1" height="15.0" fill="rgb(239,171,38)" rx="2" ry="2" />
+<text  x="216.45" y="535.5" ></text>
+</g>
+<g >
+<title>JPH::SphereShape::GetWorldSpaceBounds (2 ms CPU, 0.34%)</title><rect x="673.2" y="477" width="4.1" height="15.0" fill="rgb(243,182,42)" rx="2" ry="2" />
+<text  x="676.24" y="487.5" ></text>
+</g>
+<g >
+<title>_ZN3rgn19coordination_detail35ReservationCbsRelativeStorageDomainINS0_38ReservationBoundedDifferenceBoundsWordIaEENS0_33CbsIntegralCliqueDisjointMatchingENS0_32ReservationUnsignedRouteMaskWordIhEENS0_26CbsPairEstimateSlotStorageINS0_28CbsPackedActor32PairCacheKeyEEENS0_25CbsWordPairHistoryFactoryENS0_29CbsMonotoneRetainedRefinementINS_16framework_detail26PrimalDualAssignmentKernelINSC_30FreeAssignmentColumnPreferenceEEEEENS0_31CbsTriangleFreeCycleOpportunityENS0_30CbsSharedProbeRoutePairMinimumINS0_19CbsFullMaskPairSlotEEENS0_30ReservationAffectedEdgeClosureENS0_27CbsSnapshotPhysicalPairWorkEE5splitINS0_16CbsSearchContextINS0_20CbsEarliestDepartureIZNS0_23ReservationCbsScheduler7previewERKNS_22NavigationReservationsENS_13motion_detail24ReservationCandidateViewEPSt6vectorImSaImEERNS_31NavigationReservationCbsMetricsERKNS_37NavigationReservationRecoverySettingsERKNS_32NavigationReservationCbsSettingsERKNS_12QueryControlERKSt8functionIFNS_10PathStatusEvEEEUlmNSV_26ReservationDepartureOptionESt4spanIKNS0_17CbsFixedOccupancyELm18446744073709551615EEE_NS0_21CbsExecutionAdmissionEEEZZNS0_28CbsPhysicalDomainComposition8relativeINSP_IS1P_ZNSR_7previewESU_SW_S10_S12_S15_S18_S1B_S1H_EUlmS1I_mS1I_E_NS0_14CbsArrivalCostES1O_NS0_17CbsPointAdmissionEEEZNSR_7previewESU_SW_S10_S12_S15_S18_S1B_S1H_EUlmS1I_mS1I_E0_S1O_NS0_24CbsPairContactEnrichmentIS1O_EEZNSR_7previewESU_SW_S10_S12_S15_S18_S1B_S1H_EUlRT_RT0_E_EENS0_15CbsSearchResultERKNS0_25CbsDomainCompositionInputES20_RKNS0_26CbsRelativeTimeCertificateERKS21_RKT1_RKT2_RKT3_ENKUlTySt13type_identityIS1Z_EE_clINS0_41CbsPackedActor16Route6RelativeConflictKeyEEEDaS2N_EUlmS1I_mS1I_E_S1T_S1O_S1U_EEEENS0_11CbsBranchesINS0_13CbsSearchNodeINSN_5StateEEEEES20_RKS2W_mm (6 ms CPU, 1.03%)</title><rect x="144.3" y="509" width="12.2" height="15.0" fill="rgb(220,160,17)" rx="2" ry="2" />
+<text  x="147.28" y="519.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::ReservationTrajectoryIndex::compare&lt;rgn::coordination_detail::CbsExecutionAdmission, rgn::coordination_detail::ReservationOverlapContactRange&gt; (2 ms CPU, 0.34%)</title><rect x="152.4" y="253" width="4.1" height="15.0" fill="rgb(244,146,43)" rx="2" ry="2" />
+<text  x="155.41" y="263.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::ReservationTrajectoryIndex::compare&lt;rgn::coordination_detail::CbsExecutionAdmission, rgn::coordination_detail::ReservationOverlapContactRange&gt; (6 ms CPU, 1.03%)</title><rect x="144.3" y="381" width="12.2" height="15.0" fill="rgb(244,146,43)" rx="2" ry="2" />
+<text  x="147.28" y="391.5" ></text>
+</g>
+<g >
+<title>rgn::avoidance_detail::(anonymous namespace)::linearProgram2 (2 ms CPU, 0.34%)</title><rect x="1088.3" y="621" width="4.0" height="15.0" fill="rgb(243,171,42)" rx="2" ry="2" />
+<text  x="1091.28" y="631.5" ></text>
+</g>
+<g >
+<title>rgn_editor::(anonymous namespace)::BodySupport::permitsSegment (4 ms CPU, 0.69%)</title><rect x="1059.8" y="605" width="8.1" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="1062.79" y="615.5" ></text>
+</g>
+<g >
+<title>malloc (2 ms CPU, 0.34%)</title><rect x="661.0" y="461" width="4.1" height="15.0" fill="rgb(238,112,36)" rx="2" ry="2" />
+<text  x="664.03" y="471.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::ReservationTrajectoryIndex::compare&lt;rgn::coordination_detail::CbsExecutionAdmission, rgn::coordination_detail::ReservationOverlapContactRange&gt; (2 ms CPU, 0.34%)</title><rect x="83.2" y="189" width="4.1" height="15.0" fill="rgb(244,146,43)" rx="2" ry="2" />
+<text  x="86.24" y="199.5" ></text>
+</g>
+<g >
+<title>rgn::GroundTrajectoryConstraint::Implementation::covers (4 ms CPU, 0.69%)</title><rect x="205.3" y="477" width="8.1" height="15.0" fill="rgb(238,171,36)" rx="2" ry="2" />
+<text  x="208.31" y="487.5" ></text>
+</g>
+<g >
+<title>JPH::SphereShape::GetWorldSpaceBounds (4 ms CPU, 0.69%)</title><rect x="811.6" y="621" width="8.1" height="15.0" fill="rgb(243,182,42)" rx="2" ry="2" />
+<text  x="814.59" y="631.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::ReservationConflictCache::conflict&lt;rgn::coordination_detail::CbsExecutionAdmission&gt; (2 ms CPU, 0.34%)</title><rect x="160.6" y="477" width="4.0" height="15.0" fill="rgb(249,146,48)" rx="2" ry="2" />
+<text  x="163.55" y="487.5" ></text>
+</g>
+<g >
+<title>bool rgn::coordination_detail::ReservationRelativeConflictStorage&lt;rgn::coordination_detail::CbsDirectRelativeConflictSlot, rgn::coordination_detail::CbsPackedActor16Route6RelativeConflictKey&gt;::conflict&lt;rgn::coordination_detail::ReservationCbsScheduler::preview (6 ms CPU, 1.03%)</title><rect x="144.3" y="477" width="12.2" height="15.0" fill="rgb(230,151,28)" rx="2" ry="2" />
+<text  x="147.28" y="487.5" ></text>
+</g>
+<g >
+<title>JPH::CollideSphereVsTriangles::CollideSphereVsTriangles (2 ms CPU, 0.34%)</title><rect x="827.9" y="605" width="4.0" height="15.0" fill="rgb(244,182,43)" rx="2" ry="2" />
+<text  x="830.86" y="615.5" ></text>
+</g>
+<g >
+<title>_ZN3rgn19coordination_detail35ReservationCbsRelativeStorageDomainINS0_38ReservationBoundedDifferenceBoundsWordIaEENS0_33CbsIntegralCliqueDisjointMatchingENS0_32ReservationUnsignedRouteMaskWordIhEENS0_26CbsPairEstimateSlotStorageINS0_28CbsPackedActor32PairCacheKeyEEENS0_25CbsWordPairHistoryFactoryENS0_29CbsMonotoneRetainedRefinementINS_16framework_detail26PrimalDualAssignmentKernelINSC_30FreeAssignmentColumnPreferenceEEEEENS0_31CbsTriangleFreeCycleOpportunityENS0_30CbsSharedProbeRoutePairMinimumINS0_19CbsFullMaskPairSlotEEENS0_30ReservationAffectedEdgeClosureENS0_27CbsSnapshotPhysicalPairWorkEE7prepareINS0_16CbsSearchContextINS0_20CbsEarliestDepartureIZNS0_23ReservationCbsScheduler7previewERKNS_22NavigationReservationsENS_13motion_detail24ReservationCandidateViewEPSt6vectorImSaImEERNS_31NavigationReservationCbsMetricsERKNS_37NavigationReservationRecoverySettingsERKNS_32NavigationReservationCbsSettingsERKNS_12QueryControlERKSt8functionIFNS_10PathStatusEvEEEUlmNSV_26ReservationDepartureOptionESt4spanIKNS0_17CbsFixedOccupancyELm18446744073709551615EEE_NS0_21CbsExecutionAdmissionEEEZZNS0_28CbsPhysicalDomainComposition8relativeINSP_IS1P_ZNSR_7previewESU_SW_S10_S12_S15_S18_S1B_S1H_EUlmS1I_mS1I_E_NS0_14CbsArrivalCostES1O_NS0_17CbsPointAdmissionEEEZNSR_7previewESU_SW_S10_S12_S15_S18_S1B_S1H_EUlmS1I_mS1I_E0_S1O_NS0_24CbsPairContactEnrichmentIS1O_EEZNSR_7previewESU_SW_S10_S12_S15_S18_S1B_S1H_EUlRT_RT0_E_EENS0_15CbsSearchResultERKNS0_25CbsDomainCompositionInputES20_RKNS0_26CbsRelativeTimeCertificateERKS21_RKT1_RKT2_RKT3_ENKUlTySt13type_identityIS1Z_EE_clINS0_41CbsPackedActor16Route6RelativeConflictKeyEEEDaS2N_EUlmS1I_mS1I_E_S1T_S1O_S1U_EEEESt8optionalIdES20_RNS0_13CbsSearchNodeINSN_5StateEEE (2 ms CPU, 0.34%)</title><rect x="38.5" y="493" width="4.1" height="15.0" fill="rgb(229,160,27)" rx="2" ry="2" />
+<text  x="41.48" y="503.5" ></text>
+</g>
+<g >
+<title>rgn_editor::BodyAudit::terrain (4 ms CPU, 0.69%)</title><rect x="583.7" y="509" width="8.2" height="15.0" fill="rgb(247,171,46)" rx="2" ry="2" />
+<text  x="586.72" y="519.5" ></text>
+</g>
+<g >
+<title>rgn::GroundTrajectoryConstraint::permitsSegment (2 ms CPU, 0.34%)</title><rect x="766.8" y="541" width="4.1" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="769.83" y="551.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3::normalized (2 ms CPU, 0.34%)</title><rect x="270.4" y="477" width="4.1" height="15.0" fill="rgb(251,171,51)" rx="2" ry="2" />
+<text  x="273.41" y="487.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::testCbsPairContact&lt;rgn::coordination_detail::CbsPairWitness&lt;rgn::coordination_detail::CbsCachedFirstContact const, rgn::coordination_detail::ReservationPartitionedChordWitnessHints&gt;, rgn::coordination_detail::CbsExecutionAdmission&gt; (2 ms CPU, 0.34%)</title><rect x="160.6" y="493" width="4.0" height="15.0" fill="rgb(249,146,48)" rx="2" ry="2" />
+<text  x="163.55" y="503.5" ></text>
+</g>
+<g >
+<title>rgn::MovementController::updateStep (36 ms CPU, 6.19%)</title><rect x="998.8" y="637" width="73.2" height="15.0" fill="rgb(243,171,42)" rx="2" ry="2" />
+<text  x="1001.76" y="647.5" >rgn::Mov..</text>
+</g>
+<g >
+<title>JPH::ConvexShape::sCastConvexVsConvex (4 ms CPU, 0.69%)</title><rect x="799.4" y="621" width="8.1" height="15.0" fill="rgb(245,182,44)" rx="2" ry="2" />
+<text  x="802.38" y="631.5" ></text>
+</g>
+<g >
+<title>rgn::trajectory_detail::(anonymous namespace)::interior (2 ms CPU, 0.34%)</title><rect x="681.4" y="493" width="4.0" height="15.0" fill="rgb(240,171,39)" rx="2" ry="2" />
+<text  x="684.38" y="503.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3::length (2 ms CPU, 0.34%)</title><rect x="583.7" y="477" width="4.1" height="15.0" fill="rgb(236,171,34)" rx="2" ry="2" />
+<text  x="586.72" y="487.5" ></text>
+</g>
+<g >
+<title>std::chrono::_V2::steady_clock::now (4 ms CPU, 0.69%)</title><rect x="164.6" y="541" width="8.2" height="15.0" fill="rgb(236,146,35)" rx="2" ry="2" />
+<text  x="167.62" y="551.5" ></text>
+</g>
+<g >
+<title>rgn_editor::(anonymous namespace)::BodySupport::permitsSegment (6 ms CPU, 1.03%)</title><rect x="754.6" y="541" width="12.2" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="757.62" y="551.5" ></text>
+</g>
+<g >
+<title>clock_gettime@@GLIBC_2.17 (4 ms CPU, 0.69%)</title><rect x="107.7" y="445" width="8.1" height="15.0" fill="rgb(233,102,31)" rx="2" ry="2" />
+<text  x="110.66" y="455.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::edgeDistanceSquared (2 ms CPU, 0.34%)</title><rect x="779.0" y="525" width="4.1" height="15.0" fill="rgb(248,171,47)" rx="2" ry="2" />
+<text  x="782.03" y="535.5" ></text>
+</g>
+<g >
+<title>rgn::coordination_detail::ReservationTrajectoryIndex::conflict&lt;rgn::coordination_detail::CbsExecutionAdmission, rgn::coordination_detail::ChronologicalFirstReservationContact, rgn::coordination_detail::ReservationOverlapContactRange&gt; (2 ms CPU, 0.34%)</title><rect x="50.7" y="397" width="4.1" height="15.0" fill="rgb(244,171,43)" rx="2" ry="2" />
+<text  x="53.69" y="407.5" ></text>
+</g>
+<g >
+<title>rgn::GroundTrajectoryConstraint::permitsSegment (18 ms CPU, 3.10%)</title><rect x="628.5" y="509" width="36.6" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="631.48" y="519.5" >rgn..</text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::ReservationTrajectoryIndex::compare&lt;rgn::coordination_detail::CbsExecutionAdmission, rgn::coordination_detail::ReservationOverlapContactRange&gt; (4 ms CPU, 0.69%)</title><rect x="148.3" y="285" width="8.2" height="15.0" fill="rgb(244,146,43)" rx="2" ry="2" />
+<text  x="151.34" y="295.5" ></text>
+</g>
+<g >
+<title>rgn_editor::(anonymous namespace)::BodySupport::permitsSegment (32 ms CPU, 5.51%)</title><rect x="347.7" y="525" width="65.1" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="350.72" y="535.5" >rgn_edi..</text>
+</g>
+<g >
+<title>rgn::GroundTrajectoryConstraint::Implementation::covers (6 ms CPU, 1.03%)</title><rect x="1027.2" y="557" width="12.2" height="15.0" fill="rgb(238,171,36)" rx="2" ry="2" />
+<text  x="1030.24" y="567.5" ></text>
+</g>
+<g >
+<title>rgn::motion_detail::projectVelocity (2 ms CPU, 0.34%)</title><rect x="1067.9" y="605" width="4.1" height="15.0" fill="rgb(240,171,38)" rx="2" ry="2" />
+<text  x="1070.93" y="615.5" ></text>
+</g>
+<g >
+<title>rgn::MovementController::followIntent (88 ms CPU, 15.14%)</title><rect x="412.8" y="541" width="179.1" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="415.83" y="551.5" >rgn::MovementController..</text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::ReservationTrajectoryIndex::compare&lt;rgn::coordination_detail::CbsExecutionAdmission, rgn::coordination_detail::ReservationOverlapContactRange&gt; (2 ms CPU, 0.34%)</title><rect x="50.7" y="269" width="4.1" height="15.0" fill="rgb(244,146,43)" rx="2" ry="2" />
+<text  x="53.69" y="279.5" ></text>
+</g>
+<g >
+<title>rgn_editor::(anonymous namespace)::shape (2 ms CPU, 0.34%)</title><rect x="819.7" y="637" width="4.1" height="15.0" fill="rgb(250,171,49)" rx="2" ry="2" />
+<text  x="822.72" y="647.5" ></text>
+</g>
+<g >
+<title>rgn::coordination_detail::CbsPairCycleHint&lt;rgn::coordination_detail::CbsPairMetadataSource&lt;rgn::coordination_detail::CbsPairEstimateSlotStorage&lt;rgn::coordination_detail::CbsPackedActor32PairCacheKey&gt; &gt;, rgn::coordination_detail::CbsPositiveWordIdentityRetention&gt;::admittedWords (2 ms CPU, 0.34%)</title><rect x="136.1" y="493" width="4.1" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="139.14" y="503.5" ></text>
+</g>
+<g >
+<title>rgn_editor::build_detail::BuildWork::ground (8 ms CPU, 1.38%)</title><rect x="10.0" y="653" width="16.3" height="15.0" fill="rgb(248,171,48)" rx="2" ry="2" />
+<text  x="13.00" y="663.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::ReservationTrajectoryIndex::compare&lt;rgn::coordination_detail::CbsExecutionAdmission, rgn::coordination_detail::ReservationOverlapContactRange&gt; (2 ms CPU, 0.34%)</title><rect x="103.6" y="285" width="4.1" height="15.0" fill="rgb(244,146,43)" rx="2" ry="2" />
+<text  x="106.59" y="295.5" ></text>
+</g>
+<g >
+<title>rgn::NavigationTrajectory::build (34 ms CPU, 5.85%)</title><rect x="620.3" y="573" width="69.2" height="15.0" fill="rgb(238,171,37)" rx="2" ry="2" />
+<text  x="623.34" y="583.5" >rgn::Na..</text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::ReservationConflictCache::conflict&lt;rgn::coordination_detail::CbsExecutionAdmission&gt; (6 ms CPU, 1.03%)</title><rect x="144.3" y="445" width="12.2" height="15.0" fill="rgb(249,146,48)" rx="2" ry="2" />
+<text  x="147.28" y="455.5" ></text>
+</g>
+<g >
+<title>rgn::GroundTrajectoryConstraint::Implementation::covers (4 ms CPU, 0.69%)</title><rect x="836.0" y="605" width="8.1" height="15.0" fill="rgb(238,171,36)" rx="2" ry="2" />
+<text  x="839.00" y="615.5" ></text>
+</g>
+<g >
+<title>rgn_editor::Runner::step (152 ms CPU, 26.15%)</title><rect x="795.3" y="701" width="309.3" height="15.0" fill="rgb(243,171,42)" rx="2" ry="2" />
+<text  x="798.31" y="711.5" >rgn_editor::Runner::step</text>
+</g>
+<g >
+<title>rgn::Vec3::normalized (10 ms CPU, 1.72%)</title><rect x="555.2" y="493" width="20.4" height="15.0" fill="rgb(251,171,51)" rx="2" ry="2" />
+<text  x="558.24" y="503.5" ></text>
+</g>
+<g >
+<title>rgn_editor::(anonymous namespace)::BodySupport::permitsSegment (10 ms CPU, 1.72%)</title><rect x="734.3" y="589" width="20.3" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="737.28" y="599.5" ></text>
+</g>
+<g >
+<title>rgn_editor::prepareGroundMotion (20 ms CPU, 3.44%)</title><rect x="754.6" y="621" width="40.7" height="15.0" fill="rgb(247,171,46)" rx="2" ry="2" />
+<text  x="757.62" y="631.5" >rgn..</text>
+</g>
+<g >
+<title>clock_gettime@@GLIBC_2.17 (2 ms CPU, 0.34%)</title><rect x="831.9" y="637" width="4.1" height="15.0" fill="rgb(233,102,31)" rx="2" ry="2" />
+<text  x="834.93" y="647.5" ></text>
+</g>
+<g >
+<title>nlohmann::json_abi_v3_12_0::detail::serializer&lt;nlohmann::json_abi_v3_12_0::basic_json&lt;std::map, std::vector, std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;, bool, long, unsigned long, double, std::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::vector&lt;unsigned char, std::allocator&lt;unsigned char&gt; &gt;, void&gt; &gt;::dump (6 ms CPU, 1.03%)</title><rect x="1177.8" y="589" width="12.2" height="15.0" fill="rgb(234,174,32)" rx="2" ry="2" />
+<text  x="1180.79" y="599.5" ></text>
+</g>
+<g >
+<title>rgn_editor::Runner::planLeg (20 ms CPU, 3.44%)</title><rect x="754.6" y="637" width="40.7" height="15.0" fill="rgb(244,171,43)" rx="2" ry="2" />
+<text  x="757.62" y="647.5" >rgn..</text>
+</g>
+<g >
+<title>JPH::MeshShapeSettings::Create (4 ms CPU, 0.69%)</title><rect x="26.3" y="653" width="8.1" height="15.0" fill="rgb(245,182,45)" rx="2" ry="2" />
+<text  x="29.28" y="663.5" ></text>
+</g>
+<g >
+<title>_start (581 ms CPU, 99.97%)</title><rect x="10.0" y="765" width="1180.0" height="15.0" fill="rgb(239,139,37)" rx="2" ry="2" />
+<text  x="13.00" y="775.5" >_start</text>
+</g>
+<g >
+<title>malloc (2 ms CPU, 0.34%)</title><rect x="209.4" y="445" width="4.0" height="15.0" fill="rgb(238,112,36)" rx="2" ry="2" />
+<text  x="212.38" y="455.5" ></text>
+</g>
+<g >
+<title>rgn::coordination_detail::ReservationSpatialBounds::disjoint (2 ms CPU, 0.34%)</title><rect x="103.6" y="237" width="4.1" height="15.0" fill="rgb(238,171,36)" rx="2" ry="2" />
+<text  x="106.59" y="247.5" ></text>
+</g>
+<g >
+<title>rgn::coordination_detail::CbsPairContactEnrichment&lt;rgn::coordination_detail::CbsExecutionAdmission&gt;::operator (4 ms CPU, 0.69%)</title><rect x="87.3" y="461" width="8.1" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="90.31" y="471.5" ></text>
+</g>
+<g >
+<title>std::chrono::_V2::steady_clock::now (2 ms CPU, 0.34%)</title><rect x="831.9" y="653" width="4.1" height="15.0" fill="rgb(236,146,35)" rx="2" ry="2" />
+<text  x="834.93" y="663.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::ReservationTrajectoryIndex::compare&lt;rgn::coordination_detail::CbsExecutionAdmission, rgn::coordination_detail::ReservationOverlapContactRange&gt; (2 ms CPU, 0.34%)</title><rect x="103.6" y="317" width="4.1" height="15.0" fill="rgb(244,146,43)" rx="2" ry="2" />
+<text  x="106.59" y="327.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::ReservationTrajectoryIndex::compare&lt;rgn::coordination_detail::CbsExecutionAdmission, rgn::coordination_detail::ReservationOverlapContactRange&gt; (6 ms CPU, 1.03%)</title><rect x="144.3" y="349" width="12.2" height="15.0" fill="rgb(244,146,43)" rx="2" ry="2" />
+<text  x="147.28" y="359.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::edgeDistanceSquared (4 ms CPU, 0.69%)</title><rect x="636.6" y="493" width="8.2" height="15.0" fill="rgb(248,171,47)" rx="2" ry="2" />
+<text  x="639.62" y="503.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::previewChecked (72 ms CPU, 12.39%)</title><rect x="38.5" y="589" width="146.5" height="15.0" fill="rgb(245,171,44)" rx="2" ry="2" />
+<text  x="41.48" y="599.5" >rgn::(anonymous na..</text>
+</g>
+<g >
+<title>cfree@GLIBC_2.2.5 (4 ms CPU, 0.69%)</title><rect x="1145.2" y="669" width="8.2" height="15.0" fill="rgb(246,123,45)" rx="2" ry="2" />
+<text  x="1148.24" y="679.5" ></text>
+</g>
+<g >
+<title>rgn_editor::certifyActorSupport (6 ms CPU, 1.03%)</title><rect x="836.0" y="653" width="12.2" height="15.0" fill="rgb(238,171,36)" rx="2" ry="2" />
+<text  x="839.00" y="663.5" ></text>
+</g>
+<g >
+<title>rgn::MotionPlan::buildConstrained (34 ms CPU, 5.85%)</title><rect x="620.3" y="589" width="69.2" height="15.0" fill="rgb(251,171,51)" rx="2" ry="2" />
+<text  x="623.34" y="599.5" >rgn::Mo..</text>
+</g>
+<g >
+<title>std::chrono::_V2::steady_clock::now (2 ms CPU, 0.34%)</title><rect x="148.3" y="253" width="4.1" height="15.0" fill="rgb(236,146,35)" rx="2" ry="2" />
+<text  x="151.34" y="263.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::ReservationTrajectoryIndex::compare&lt;rgn::coordination_detail::CbsExecutionAdmission, rgn::coordination_detail::ReservationOverlapContactRange&gt; (2 ms CPU, 0.34%)</title><rect x="50.7" y="189" width="4.1" height="15.0" fill="rgb(244,146,43)" rx="2" ry="2" />
+<text  x="53.69" y="199.5" ></text>
+</g>
+<g >
+<title>_ZNK3rgn19coordination_detail26CbsFixedRoutePairCostBoundINS0_27CbsRadialPairExclusionBoundEEclINS0_16CbsSearchContextINS0_20CbsEarliestDepartureIZNS0_23ReservationCbsScheduler7previewERKNS_22NavigationReservationsENS_13motion_detail24ReservationCandidateViewEPSt6vectorImSaImEERNS_31NavigationReservationCbsMetricsERKNS_37NavigationReservationRecoverySettingsERKNS_32NavigationReservationCbsSettingsERKNS_12QueryControlERKSt8functionIFNS_10PathStatusEvEEEUlmNSB_26ReservationDepartureOptionESt4spanIKNS0_17CbsFixedOccupancyELm18446744073709551615EEE_NS0_21CbsExecutionAdmissionEEEZZNS0_28CbsPhysicalDomainComposition8relativeINS5_IS15_ZNS7_7previewESA_SC_SG_SI_SL_SO_SR_SX_EUlmSY_mSY_E_NS0_14CbsArrivalCostES14_NS0_17CbsPointAdmissionEEEZNS7_7previewESA_SC_SG_SI_SL_SO_SR_SX_EUlmSY_mSY_E0_S14_NS0_24CbsPairContactEnrichmentIS14_EEZNS7_7previewESA_SC_SG_SI_SL_SO_SR_SX_EUlRT_RT0_E_EENS0_15CbsSearchResultERKNS0_25CbsDomainCompositionInputES1G_RKNS0_26CbsRelativeTimeCertificateERKS1H_RKT1_RKT2_RKT3_ENKUlTySt13type_identityIS1F_EE_clINS0_41CbsPackedActor16Route6RelativeConflictKeyEEEDaS23_EUlmSY_mSY_E_S19_S14_S1A_EEEENS0_15CbsPairEstimateES1G_mmSY_SY_md.isra.0 (2 ms CPU, 0.34%)</title><rect x="50.7" y="461" width="4.1" height="15.0" fill="rgb(238,160,36)" rx="2" ry="2" />
+<text  x="53.69" y="471.5" ></text>
+</g>
+<g >
+<title>rgn::coordination_detail::CbsExecutionAdmission::operator (4 ms CPU, 0.69%)</title><rect x="164.6" y="557" width="8.2" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="167.62" y="567.5" ></text>
+</g>
+<g >
+<title>rgn::ground::routing_detail::GraphAccess::Graph::materializeImpl (4 ms CPU, 0.69%)</title><rect x="608.1" y="557" width="8.2" height="15.0" fill="rgb(238,171,36)" rx="2" ry="2" />
+<text  x="611.14" y="567.5" ></text>
+</g>
+<g >
+<title>rgn::NavigationTrajectory::sampleSpanAtDistance (4 ms CPU, 0.69%)</title><rect x="193.1" y="509" width="8.1" height="15.0" fill="rgb(251,171,51)" rx="2" ry="2" />
+<text  x="196.10" y="519.5" ></text>
+</g>
+<g >
+<title>rgn::MotionPlan::buildGround (22 ms CPU, 3.79%)</title><rect x="689.5" y="589" width="44.8" height="15.0" fill="rgb(248,171,48)" rx="2" ry="2" />
+<text  x="692.52" y="599.5" >rgn:..</text>
+</g>
+<g >
+<title>rgn::coordination_detail::ReservationSpatialBounds::disjoint (2 ms CPU, 0.34%)</title><rect x="71.0" y="333" width="4.1" height="15.0" fill="rgb(238,171,36)" rx="2" ry="2" />
+<text  x="74.03" y="343.5" ></text>
+</g>
+<g >
+<title>operator new (2 ms CPU, 0.34%)</title><rect x="482.0" y="477" width="4.1" height="15.0" fill="rgb(235,195,33)" rx="2" ry="2" />
+<text  x="485.00" y="487.5" ></text>
+</g>
+<g >
+<title>rgn::MovementController::followIntent (26 ms CPU, 4.47%)</title><rect x="1015.0" y="621" width="52.9" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="1018.03" y="631.5" >rgn::..</text>
+</g>
+<g >
+<title>rgn::NavigationPathFollower::follow (10 ms CPU, 1.72%)</title><rect x="1023.2" y="605" width="20.3" height="15.0" fill="rgb(238,171,36)" rx="2" ry="2" />
+<text  x="1026.17" y="615.5" ></text>
+</g>
+<g >
+<title>operator delete (2 ms CPU, 0.34%)</title><rect x="624.4" y="509" width="4.1" height="15.0" fill="rgb(243,195,42)" rx="2" ry="2" />
+<text  x="627.41" y="519.5" ></text>
+</g>
+<g >
+<title>_ZN3rgn19coordination_detail24CbsMemoizedPairCostBoundINS0_26CbsFixedRoutePairCostBoundINS0_27CbsRadialPairExclusionBoundEEENS0_26CbsPairEstimateSlotStorageINS0_28CbsPackedActor32PairCacheKeyEEEE18estimateAfterProbeINS0_16CbsSearchContextINS0_20CbsEarliestDepartureIZNS0_23ReservationCbsScheduler7previewERKNS_22NavigationReservationsENS_13motion_detail24ReservationCandidateViewEPSt6vectorImSaImEERNS_31NavigationReservationCbsMetricsERKNS_37NavigationReservationRecoverySettingsERKNS_32NavigationReservationCbsSettingsERKNS_12QueryControlERKSt8functionIFNS_10PathStatusEvEEEUlmNSG_26ReservationDepartureOptionESt4spanIKNS0_17CbsFixedOccupancyELm18446744073709551615EEE_NS0_21CbsExecutionAdmissionEEEZZNS0_28CbsPhysicalDomainComposition8relativeINSA_IS1A_ZNSC_7previewESF_SH_SL_SN_SQ_ST_SW_S12_EUlmS13_mS13_E_NS0_14CbsArrivalCostES19_NS0_17CbsPointAdmissionEEEZNSC_7previewESF_SH_SL_SN_SQ_ST_SW_S12_EUlmS13_mS13_E0_S19_NS0_24CbsPairContactEnrichmentIS19_EEZNSC_7previewESF_SH_SL_SN_SQ_ST_SW_S12_EUlRT_RT0_E_EENS0_15CbsSearchResultERKNS0_25CbsDomainCompositionInputES1L_RKNS0_26CbsRelativeTimeCertificateERKS1M_RKT1_RKT2_RKT3_ENKUlTySt13type_identityIS1K_EE_clINS0_41CbsPackedActor16Route6RelativeConflictKeyEEEDaS28_EUlmS13_mS13_E_S1E_S19_S1F_EEEENS0_15CbsPairEstimateES1L_mmS13_S13_dSt8optionalIS2E_E (2 ms CPU, 0.34%)</title><rect x="50.7" y="477" width="4.1" height="15.0" fill="rgb(225,160,22)" rx="2" ry="2" />
+<text  x="53.69" y="487.5" ></text>
+</g>
+<g >
+<title>__nextafterf (2 ms CPU, 0.34%)</title><rect x="176.8" y="397" width="4.1" height="15.0" fill="rgb(243,148,42)" rx="2" ry="2" />
+<text  x="179.83" y="407.5" ></text>
+</g>
+<g >
+<title>rgn::coordination_detail::CbsExecutionAdmission::operator (2 ms CPU, 0.34%)</title><rect x="160.6" y="349" width="4.0" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="163.55" y="359.5" ></text>
+</g>
+<g >
+<title>JPH::MeshShape::MeshShape (4 ms CPU, 0.69%)</title><rect x="26.3" y="637" width="8.1" height="15.0" fill="rgb(250,182,49)" rx="2" ry="2" />
+<text  x="29.28" y="647.5" ></text>
+</g>
+<g >
+<title>rgn::MovementController::update (204 ms CPU, 35.10%)</title><rect x="193.1" y="573" width="415.0" height="15.0" fill="rgb(245,171,45)" rx="2" ry="2" />
+<text  x="196.10" y="583.5" >rgn::MovementController::update</text>
+</g>
+<g >
+<title>rgn::representableProgressVelocity (2 ms CPU, 0.34%)</title><rect x="282.6" y="509" width="4.1" height="15.0" fill="rgb(240,171,38)" rx="2" ry="2" />
+<text  x="285.62" y="519.5" ></text>
+</g>
+<g >
+<title>rgn_editor::ActorDefinition::ActorDefinition (4 ms CPU, 0.69%)</title><rect x="392.5" y="509" width="8.1" height="15.0" fill="rgb(247,171,46)" rx="2" ry="2" />
+<text  x="395.48" y="519.5" ></text>
+</g>
+<g >
+<title>rgn::distanceSquared (2 ms CPU, 0.34%)</title><rect x="319.2" y="509" width="4.1" height="15.0" fill="rgb(248,171,47)" rx="2" ry="2" />
+<text  x="322.24" y="519.5" ></text>
+</g>
+<g >
+<title>nlohmann::json_abi_v3_12_0::basic_json&lt;std::map, std::vector, std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;, bool, long, unsigned long, double, std::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::vector&lt;unsigned char, std::allocator&lt;unsigned char&gt; &gt;, void&gt;::basic_json (2 ms CPU, 0.34%)</title><rect x="1165.6" y="653" width="4.1" height="15.0" fill="rgb(249,174,48)" rx="2" ry="2" />
+<text  x="1168.59" y="663.5" ></text>
+</g>
+<g >
+<title>rgn::coordination_detail::ReservationTrajectoryIndex::conflict&lt;rgn::coordination_detail::CbsExecutionAdmission, rgn::coordination_detail::ChronologicalFirstReservationContact, rgn::coordination_detail::ReservationOverlapContactRange&gt; (2 ms CPU, 0.34%)</title><rect x="38.5" y="397" width="4.1" height="15.0" fill="rgb(244,171,43)" rx="2" ry="2" />
+<text  x="41.48" y="407.5" ></text>
+</g>
+<g >
+<title>rgn_editor::saveRunReport (24 ms CPU, 4.13%)</title><rect x="1141.2" y="701" width="48.8" height="15.0" fill="rgb(238,171,36)" rx="2" ry="2" />
+<text  x="1144.17" y="711.5" >rgn_..</text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::ReservationTrajectoryIndex::compare&lt;rgn::coordination_detail::CbsExecutionAdmission, rgn::coordination_detail::ReservationOverlapContactRange&gt; (2 ms CPU, 0.34%)</title><rect x="83.2" y="205" width="4.1" height="15.0" fill="rgb(244,146,43)" rx="2" ry="2" />
+<text  x="86.24" y="215.5" ></text>
+</g>
+<g >
+<title>rgn_editor::prepareGroundMotion (68 ms CPU, 11.70%)</title><rect x="616.3" y="605" width="138.3" height="15.0" fill="rgb(247,171,46)" rx="2" ry="2" />
+<text  x="619.28" y="615.5" >rgn_editor::prepa..</text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::ReservationTrajectoryIndex::compare&lt;rgn::coordination_detail::CbsExecutionAdmission, rgn::coordination_detail::ReservationOverlapContactRange&gt; (2 ms CPU, 0.34%)</title><rect x="50.7" y="125" width="4.1" height="15.0" fill="rgb(244,146,43)" rx="2" ry="2" />
+<text  x="53.69" y="135.5" ></text>
+</g>
+<g >
+<title>rgn::NavigationTrajectory::build (12 ms CPU, 2.06%)</title><rect x="770.9" y="573" width="24.4" height="15.0" fill="rgb(238,171,37)" rx="2" ry="2" />
+<text  x="773.90" y="583.5" >r..</text>
+</g>
+<g >
+<title>bool rgn::coordination_detail::CbsWordPairIdentityRetention&lt;rgn::coordination_detail::CbsAdmittedPairHistoryExtent&gt;::known&lt;rgn::coordination_detail::CbsPairMetadataSource&lt;rgn::coordination_detail::CbsPairEstimateSlotStorage&lt;rgn::coordination_detail::CbsPackedActor32PairCacheKey&gt; &gt;, rgn::foundation_detail::MemberWordView&lt;rgn::coordination_detail::CbsPairEstimateSlotStorage&lt;rgn::coordination_detail::CbsPackedActor32PairCacheKey&gt;::Entry, &amp;rgn::coordination_detail::CbsPairEstimateSlotStorage&lt;rgn::coordination_detail::CbsPackedActor32PairCacheKey&gt;::Entry::metadataWord&gt; &gt; (4 ms CPU, 0.69%)</title><rect x="115.8" y="493" width="8.1" height="15.0" fill="rgb(239,151,37)" rx="2" ry="2" />
+<text  x="118.79" y="503.5" ></text>
+</g>
+<g >
+<title>rgn::GroundTrajectoryConstraint::permitsSegment (2 ms CPU, 0.34%)</title><rect x="734.3" y="573" width="4.0" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="737.28" y="583.5" ></text>
+</g>
+<g >
+<title>JPH::sIndexifyVerticesRecursively (2 ms CPU, 0.34%)</title><rect x="34.4" y="605" width="4.1" height="15.0" fill="rgb(239,182,38)" rx="2" ry="2" />
+<text  x="37.41" y="615.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::appendFlattened (16 ms CPU, 2.75%)</title><rect x="693.6" y="541" width="32.5" height="15.0" fill="rgb(251,171,51)" rx="2" ry="2" />
+<text  x="696.59" y="551.5" >rg..</text>
+</g>
+<g >
+<title>rgn::coordination_detail::CbsExecutionAdmission::operator (2 ms CPU, 0.34%)</title><rect x="156.5" y="445" width="4.1" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="159.48" y="455.5" ></text>
+</g>
+<g >
+<title>_ZN3rgn19coordination_detail35ReservationCbsRelativeStorageDomainINS0_38ReservationBoundedDifferenceBoundsWordIaEENS0_33CbsIntegralCliqueDisjointMatchingENS0_32ReservationUnsignedRouteMaskWordIhEENS0_26CbsPairEstimateSlotStorageINS0_28CbsPackedActor32PairCacheKeyEEENS0_25CbsWordPairHistoryFactoryENS0_29CbsMonotoneRetainedRefinementINS_16framework_detail26PrimalDualAssignmentKernelINSC_30FreeAssignmentColumnPreferenceEEEEENS0_31CbsTriangleFreeCycleOpportunityENS0_30CbsSharedProbeRoutePairMinimumINS0_19CbsFullMaskPairSlotEEENS0_30ReservationAffectedEdgeClosureENS0_27CbsSnapshotPhysicalPairWorkEE13matchingBoundINS0_16CbsSearchContextINS0_20CbsEarliestDepartureIZNS0_23ReservationCbsScheduler7previewERKNS_22NavigationReservationsENS_13motion_detail24ReservationCandidateViewEPSt6vectorImSaImEERNS_31NavigationReservationCbsMetricsERKNS_37NavigationReservationRecoverySettingsERKNS_32NavigationReservationCbsSettingsERKNS_12QueryControlERKSt8functionIFNS_10PathStatusEvEEEUlmNSV_26ReservationDepartureOptionESt4spanIKNS0_17CbsFixedOccupancyELm18446744073709551615EEE_NS0_21CbsExecutionAdmissionEEEZZNS0_28CbsPhysicalDomainComposition8relativeINSP_IS1P_ZNSR_7previewESU_SW_S10_S12_S15_S18_S1B_S1H_EUlmS1I_mS1I_E_NS0_14CbsArrivalCostES1O_NS0_17CbsPointAdmissionEEEZNSR_7previewESU_SW_S10_S12_S15_S18_S1B_S1H_EUlmS1I_mS1I_E0_S1O_NS0_24CbsPairContactEnrichmentIS1O_EEZNSR_7previewESU_SW_S10_S12_S15_S18_S1B_S1H_EUlRT_RT0_E_EENS0_15CbsSearchResultERKNS0_25CbsDomainCompositionInputES20_RKNS0_26CbsRelativeTimeCertificateERKS21_RKT1_RKT2_RKT3_ENKUlTySt13type_identityIS1Z_EE_clINS0_41CbsPackedActor16Route6RelativeConflictKeyEEEDaS2N_EUlmS1I_mS1I_E_S1T_S1O_S1U_EESM_EESt8optionalIdES20_RNS0_13CbsSearchNodeINSN_5StateEEEbRbS2C_ (2 ms CPU, 0.34%)</title><rect x="38.5" y="477" width="4.1" height="15.0" fill="rgb(243,160,42)" rx="2" ry="2" />
+<text  x="41.48" y="487.5" ></text>
+</g>
+<g >
+<title>rgn::GroundTrajectoryConstraint::Implementation::covers (2 ms CPU, 0.34%)</title><rect x="734.3" y="557" width="4.0" height="15.0" fill="rgb(238,171,36)" rx="2" ry="2" />
+<text  x="737.28" y="567.5" ></text>
+</g>
+<g >
+<title>rgn::GroundTrajectoryConstraint::permitsSegment (2 ms CPU, 0.34%)</title><rect x="726.1" y="525" width="4.1" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="729.14" y="535.5" ></text>
+</g>
+<g >
+<title>rgn::NavigationTrajectory::sampleSpanAtDistance (6 ms CPU, 1.03%)</title><rect x="1047.6" y="589" width="12.2" height="15.0" fill="rgb(251,171,51)" rx="2" ry="2" />
+<text  x="1050.59" y="599.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::testCbsPairContact&lt;rgn::coordination_detail::CbsPairWitness&lt;rgn::coordination_detail::CbsCachedFirstContact const, rgn::coordination_detail::ReservationPartitionedChordWitnessHints&gt;, rgn::coordination_detail::CbsExecutionAdmission&gt; (6 ms CPU, 1.03%)</title><rect x="95.4" y="461" width="12.3" height="15.0" fill="rgb(249,146,48)" rx="2" ry="2" />
+<text  x="98.45" y="471.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::ReservationTrajectoryIndex::compare&lt;rgn::coordination_detail::CbsExecutionAdmission, rgn::coordination_detail::ReservationOverlapContactRange&gt; (2 ms CPU, 0.34%)</title><rect x="160.6" y="413" width="4.0" height="15.0" fill="rgb(244,146,43)" rx="2" ry="2" />
+<text  x="163.55" y="423.5" ></text>
+</g>
+<g >
+<title>void rgn::coordination_detail::ReservationTrajectoryIndex::build&lt;rgn::coordination_detail::CbsExecutionAdmission&gt; (6 ms CPU, 1.03%)</title><rect x="172.8" y="509" width="12.2" height="15.0" fill="rgb(249,131,48)" rx="2" ry="2" />
+<text  x="175.76" y="519.5" ></text>
+</g>
+<g >
+<title>rgn::NavigationProviderRoutes::find (4 ms CPU, 0.69%)</title><rect x="608.1" y="589" width="8.2" height="15.0" fill="rgb(248,171,48)" rx="2" ry="2" />
+<text  x="611.14" y="599.5" ></text>
+</g>
+<g >
+<title>_int_free_merge_chunk (2 ms CPU, 0.34%)</title><rect x="689.5" y="525" width="4.1" height="15.0" fill="rgb(236,153,34)" rx="2" ry="2" />
+<text  x="692.52" y="535.5" ></text>
+</g>
+<g >
+<title>std::chrono::_V2::steady_clock::now (2 ms CPU, 0.34%)</title><rect x="50.7" y="93" width="4.1" height="15.0" fill="rgb(236,146,35)" rx="2" ry="2" />
+<text  x="53.69" y="103.5" ></text>
+</g>
+<g >
+<title>clock_gettime@@GLIBC_2.17 (4 ms CPU, 0.69%)</title><rect x="164.6" y="525" width="8.2" height="15.0" fill="rgb(233,102,31)" rx="2" ry="2" />
+<text  x="167.62" y="535.5" ></text>
+</g>
+<g >
+<title>rgn_editor::BodyAudit::terrain (6 ms CPU, 1.03%)</title><rect x="400.6" y="509" width="12.2" height="15.0" fill="rgb(247,171,46)" rx="2" ry="2" />
+<text  x="403.62" y="519.5" ></text>
+</g>
+<g >
+<title>rgn::GroundTrajectoryConstraint::permitsSegment (6 ms CPU, 1.03%)</title><rect x="779.0" y="541" width="12.2" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="782.03" y="551.5" ></text>
+</g>
+<g >
+<title>_ZNK3rgn19coordination_detail31CbsIntegerWeightAssignmentBoundINS_16framework_detail26PrimalDualAssignmentKernelINS2_30FreeAssignmentColumnPreferenceEEEE6assignINS0_16CbsSearchContextINS0_20CbsEarliestDepartureIZNS0_23ReservationCbsScheduler7previewERKNS_22NavigationReservationsENS_13motion_detail24ReservationCandidateViewEPSt6vectorImSaImEERNS_31NavigationReservationCbsMetricsERKNS_37NavigationReservationRecoverySettingsERKNS_32NavigationReservationCbsSettingsERKNS_12QueryControlERKSt8functionIFNS_10PathStatusEvEEEUlmNSE_26ReservationDepartureOptionESt4spanIKNS0_17CbsFixedOccupancyELm18446744073709551615EEE_NS0_21CbsExecutionAdmissionEEEZZNS0_28CbsPhysicalDomainComposition8relativeINS8_IS18_ZNSA_7previewESD_SF_SJ_SL_SO_SR_SU_S10_EUlmS11_mS11_E_NS0_14CbsArrivalCostES17_NS0_17CbsPointAdmissionEEEZNSA_7previewESD_SF_SJ_SL_SO_SR_SU_S10_EUlmS11_mS11_E0_S17_NS0_24CbsPairContactEnrichmentIS17_EEZNSA_7previewESD_SF_SJ_SL_SO_SR_SU_S10_EUlRT_RT0_E_EENS0_15CbsSearchResultERKNS0_25CbsDomainCompositionInputES1J_RKNS0_26CbsRelativeTimeCertificateERKS1K_RKT1_RKT2_RKT3_ENKUlTySt13type_identityIS1I_EE_clINS0_41CbsPackedActor16Route6RelativeConflictKeyEEEDaS26_EUlmS11_mS11_E_S1C_S17_S1D_EEEESt8optionalINS0_21CbsPairMatchingResultEES1J_S12_IKmLm18446744073709551615EENS2_22LinearAssignmentExtentEmm (4 ms CPU, 0.69%)</title><rect x="107.7" y="477" width="8.1" height="15.0" fill="rgb(222,160,18)" rx="2" ry="2" />
+<text  x="110.66" y="487.5" ></text>
+</g>
+<g >
+<title>_int_free (2 ms CPU, 0.34%)</title><rect x="1145.2" y="653" width="4.1" height="15.0" fill="rgb(246,153,46)" rx="2" ry="2" />
+<text  x="1148.24" y="663.5" ></text>
+</g>
+<g >
+<title>JPH::SphereShape::GetWorldSpaceBounds (2 ms CPU, 0.34%)</title><rect x="303.0" y="461" width="4.0" height="15.0" fill="rgb(243,182,42)" rx="2" ry="2" />
+<text  x="305.97" y="471.5" ></text>
+</g>
+<g >
+<title>rgn::MovementController::followIntent (4 ms CPU, 0.69%)</title><rect x="193.1" y="541" width="8.1" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="196.10" y="551.5" ></text>
+</g>
+<g >
+<title>malloc (2 ms CPU, 0.34%)</title><rect x="685.4" y="493" width="4.1" height="15.0" fill="rgb(238,112,36)" rx="2" ry="2" />
+<text  x="688.45" y="503.5" ></text>
+</g>
+<g >
+<title>rgn_editor::jsonValue[abi:cxx11] (4 ms CPU, 0.69%)</title><rect x="1161.5" y="669" width="8.2" height="15.0" fill="rgb(243,171,42)" rx="2" ry="2" />
+<text  x="1164.52" y="679.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::ReservationTrajectoryIndex::compare&lt;rgn::coordination_detail::CbsExecutionAdmission, rgn::coordination_detail::ReservationOverlapContactRange&gt; (2 ms CPU, 0.34%)</title><rect x="38.5" y="301" width="4.1" height="15.0" fill="rgb(244,146,43)" rx="2" ry="2" />
+<text  x="41.48" y="311.5" ></text>
+</g>
+<g >
+<title>operator new (2 ms CPU, 0.34%)</title><rect x="209.4" y="461" width="4.0" height="15.0" fill="rgb(235,195,33)" rx="2" ry="2" />
+<text  x="212.38" y="471.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::ReservationConflictCache::conflict&lt;rgn::coordination_detail::CbsExecutionAdmission&gt; (10 ms CPU, 1.72%)</title><rect x="67.0" y="445" width="20.3" height="15.0" fill="rgb(249,146,48)" rx="2" ry="2" />
+<text  x="69.97" y="455.5" ></text>
+</g>
+<g >
+<title>rgn::NavigationTrajectory::sample (20 ms CPU, 3.44%)</title><rect x="233.8" y="509" width="40.7" height="15.0" fill="rgb(240,171,39)" rx="2" ry="2" />
+<text  x="236.79" y="519.5" >rgn..</text>
+</g>
+<g >
+<title>rgn::NavigationReservations::reserveAll (2 ms CPU, 0.34%)</title><rect x="185.0" y="573" width="4.0" height="15.0" fill="rgb(227,171,24)" rx="2" ry="2" />
+<text  x="187.97" y="583.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3::normalized (2 ms CPU, 0.34%)</title><rect x="213.4" y="509" width="4.1" height="15.0" fill="rgb(251,171,51)" rx="2" ry="2" />
+<text  x="216.45" y="519.5" ></text>
+</g>
+<g >
+<title>rgn_editor::BodyAudit::terrain (2 ms CPU, 0.34%)</title><rect x="844.1" y="621" width="4.1" height="15.0" fill="rgb(247,171,46)" rx="2" ry="2" />
+<text  x="847.14" y="631.5" ></text>
+</g>
+<g >
+<title>rgn_editor::Runner::rebuildPrepared (387 ms CPU, 66.59%)</title><rect x="10.0" y="685" width="785.3" height="15.0" fill="rgb(248,171,47)" rx="2" ry="2" />
+<text  x="13.00" y="695.5" >rgn_editor::Runner::rebuildPrepared</text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::ReservationTrajectoryIndex::compare&lt;rgn::coordination_detail::CbsExecutionAdmission, rgn::coordination_detail::ReservationOverlapContactRange&gt; (6 ms CPU, 1.03%)</title><rect x="75.1" y="253" width="12.2" height="15.0" fill="rgb(244,146,43)" rx="2" ry="2" />
+<text  x="78.10" y="263.5" ></text>
+</g>
+<g >
+<title>cfree@GLIBC_2.2.5 (2 ms CPU, 0.34%)</title><rect x="689.5" y="541" width="4.1" height="15.0" fill="rgb(246,123,45)" rx="2" ry="2" />
+<text  x="692.52" y="551.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::ReservationFollowingContactProbe::follow&lt;rgn::coordination_detail::CbsExecutionAdmission&gt; (4 ms CPU, 0.69%)</title><rect x="58.8" y="445" width="8.2" height="15.0" fill="rgb(249,146,48)" rx="2" ry="2" />
+<text  x="61.83" y="455.5" ></text>
+</g>
+<g >
+<title>rgn::trajectory_detail::localTangents (2 ms CPU, 0.34%)</title><rect x="681.4" y="509" width="4.0" height="15.0" fill="rgb(238,171,36)" rx="2" ry="2" />
+<text  x="684.38" y="519.5" ></text>
+</g>
+<g >
+<title>rgn_editor::Runner::finishActorFrame (30 ms CPU, 5.16%)</title><rect x="795.3" y="685" width="61.0" height="15.0" fill="rgb(241,171,40)" rx="2" ry="2" />
+<text  x="798.31" y="695.5" >rgn_ed..</text>
+</g>
+<g >
+<title>rgn::GroundTrajectoryConstraint::contains (2 ms CPU, 0.34%)</title><rect x="791.2" y="557" width="4.1" height="15.0" fill="rgb(240,171,38)" rx="2" ry="2" />
+<text  x="794.24" y="567.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::ReservationTrajectoryIndex::compare&lt;rgn::coordination_detail::CbsExecutionAdmission, rgn::coordination_detail::ReservationOverlapContactRange&gt; (2 ms CPU, 0.34%)</title><rect x="160.6" y="365" width="4.0" height="15.0" fill="rgb(244,146,43)" rx="2" ry="2" />
+<text  x="163.55" y="375.5" ></text>
+</g>
+<g >
+<title>rgn::NavigationTrajectory::sample (34 ms CPU, 5.85%)</title><rect x="506.4" y="525" width="69.2" height="15.0" fill="rgb(240,171,39)" rx="2" ry="2" />
+<text  x="509.41" y="535.5" >rgn::Na..</text>
+</g>
+<g >
+<title>rgn::GroundTrajectoryConstraint::permitsSegment (18 ms CPU, 3.10%)</title><rect x="433.2" y="493" width="36.6" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="436.17" y="503.5" >rgn..</text>
+</g>
+<g >
+<title>rgn_editor::(anonymous namespace)::BodySupport::permitsSegment (2 ms CPU, 0.34%)</title><rect x="766.8" y="557" width="4.1" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="769.83" y="567.5" ></text>
+</g>
+<g >
+<title>rgn::motion_detail::permitsVelocity (2 ms CPU, 0.34%)</title><rect x="1067.9" y="573" width="4.1" height="15.0" fill="rgb(240,171,38)" rx="2" ry="2" />
+<text  x="1070.93" y="583.5" ></text>
+</g>
+<g >
+<title>malloc (2 ms CPU, 0.34%)</title><rect x="669.2" y="477" width="4.0" height="15.0" fill="rgb(238,112,36)" rx="2" ry="2" />
+<text  x="672.17" y="487.5" ></text>
+</g>
+<g >
+<title>auto rgn::coordination_detail::ReservationContactCursor::shifted&lt;rgn::coordination_detail::CbsExecutionAdmission&gt; (2 ms CPU, 0.34%)</title><rect x="156.5" y="461" width="4.1" height="15.0" fill="rgb(249,112,48)" rx="2" ry="2" />
+<text  x="159.48" y="471.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::edgeDistanceSquared (6 ms CPU, 1.03%)</title><rect x="693.6" y="509" width="12.2" height="15.0" fill="rgb(248,171,47)" rx="2" ry="2" />
+<text  x="696.59" y="519.5" ></text>
+</g>
+<g >
+<title>rgn::trajectory_detail::hermiteTangents (2 ms CPU, 0.34%)</title><rect x="730.2" y="525" width="4.1" height="15.0" fill="rgb(238,171,36)" rx="2" ry="2" />
+<text  x="733.21" y="535.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::ReservationTrajectoryIndex::compare&lt;rgn::coordination_detail::CbsExecutionAdmission, rgn::coordination_detail::ReservationOverlapContactRange&gt; (6 ms CPU, 1.03%)</title><rect x="95.4" y="397" width="12.3" height="15.0" fill="rgb(244,146,43)" rx="2" ry="2" />
+<text  x="98.45" y="407.5" ></text>
+</g>
+<g >
+<title>rgn_editor::(anonymous namespace)::collide (2 ms CPU, 0.34%)</title><rect x="303.0" y="477" width="4.0" height="15.0" fill="rgb(245,171,44)" rx="2" ry="2" />
+<text  x="305.97" y="487.5" ></text>
+</g>
+<g >
+<title>rgn::publishCbsReservationCatalog (74 ms CPU, 12.73%)</title><rect x="38.5" y="621" width="150.5" height="15.0" fill="rgb(248,171,48)" rx="2" ry="2" />
+<text  x="41.48" y="631.5" >rgn::publishCbsRese..</text>
+</g>
+<g >
+<title>void rgn::coordination_detail::ReservationTrajectoryIndex::build&lt;rgn::coordination_detail::CbsExecutionAdmission&gt; (4 ms CPU, 0.69%)</title><rect x="176.8" y="445" width="8.2" height="15.0" fill="rgb(249,131,48)" rx="2" ry="2" />
+<text  x="179.83" y="455.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::ReservationTrajectoryIndex::compare&lt;rgn::coordination_detail::CbsExecutionAdmission, rgn::coordination_detail::ReservationOverlapContactRange&gt; (2 ms CPU, 0.34%)</title><rect x="50.7" y="365" width="4.1" height="15.0" fill="rgb(244,146,43)" rx="2" ry="2" />
+<text  x="53.69" y="375.5" ></text>
+</g>
+<g >
+<title>rgnGroundQueryDistancePtSegSqr2D (2 ms CPU, 0.34%)</title><rect x="612.2" y="509" width="4.1" height="15.0" fill="rgb(230,171,27)" rx="2" ry="2" />
+<text  x="615.21" y="519.5" ></text>
+</g>
+<g >
+<title>nlohmann::json_abi_v3_12_0::basic_json&lt;std::map, std::vector, std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;, bool, long, unsigned long, double, std::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::vector&lt;unsigned char, std::allocator&lt;unsigned char&gt; &gt;, void&gt;&amp; nlohmann::json_abi_v3_12_0::basic_json&lt;std::map, std::vector, std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;, bool, long, unsigned long, double, std::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::vector&lt;unsigned char, std::allocator&lt;unsigned char&gt; &gt;, void&gt;::operator[]&lt;char const&gt; (2 ms CPU, 0.34%)</title><rect x="1141.2" y="685" width="4.0" height="15.0" fill="rgb(240,174,38)" rx="2" ry="2" />
+<text  x="1144.17" y="695.5" ></text>
+</g>
+<g >
+<title>rgn::motion_detail::projection_detail::dykstra (2 ms CPU, 0.34%)</title><rect x="1067.9" y="589" width="4.1" height="15.0" fill="rgb(232,171,30)" rx="2" ry="2" />
+<text  x="1070.93" y="599.5" ></text>
+</g>
+<g >
+<title>rgn_editor::(anonymous namespace)::collide (10 ms CPU, 1.72%)</title><rect x="799.4" y="637" width="20.3" height="15.0" fill="rgb(245,171,44)" rx="2" ry="2" />
+<text  x="802.38" y="647.5" ></text>
+</g>
+<g >
+<title>malloc (2 ms CPU, 0.34%)</title><rect x="1039.4" y="541" width="4.1" height="15.0" fill="rgb(238,112,36)" rx="2" ry="2" />
+<text  x="1042.45" y="551.5" ></text>
+</g>
+<g >
+<title>rgn_editor::BodyAudit::terrain (10 ms CPU, 1.72%)</title><rect x="486.1" y="493" width="20.3" height="15.0" fill="rgb(247,171,46)" rx="2" ry="2" />
+<text  x="489.07" y="503.5" ></text>
+</g>
+<g >
+<title>rgn::coordination_detail::ReservationSpatialBounds::squaredGap (2 ms CPU, 0.34%)</title><rect x="83.2" y="141" width="4.1" height="15.0" fill="rgb(233,171,31)" rx="2" ry="2" />
+<text  x="86.24" y="151.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::ReservationTrajectoryIndex::compare&lt;rgn::coordination_detail::CbsExecutionAdmission, rgn::coordination_detail::ReservationOverlapContactRange&gt; (4 ms CPU, 0.69%)</title><rect x="148.3" y="301" width="8.2" height="15.0" fill="rgb(244,146,43)" rx="2" ry="2" />
+<text  x="151.34" y="311.5" ></text>
+</g>
+<g >
+<title>rgn::NavigationTrajectory::sample (4 ms CPU, 0.69%)</title><rect x="193.1" y="525" width="8.1" height="15.0" fill="rgb(240,171,39)" rx="2" ry="2" />
+<text  x="196.10" y="535.5" ></text>
+</g>
+<g >
+<title>rgn::coordination_detail::CbsExecutionAdmission::operator (6 ms CPU, 1.03%)</title><rect x="123.9" y="493" width="12.2" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="126.93" y="503.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3::finite (2 ms CPU, 0.34%)</title><rect x="543.0" y="477" width="4.1" height="15.0" fill="rgb(240,171,38)" rx="2" ry="2" />
+<text  x="546.03" y="487.5" ></text>
+</g>
+<g >
+<title>rgn::NavigationTrajectory::sample (2 ms CPU, 0.34%)</title><rect x="311.1" y="541" width="4.1" height="15.0" fill="rgb(240,171,39)" rx="2" ry="2" />
+<text  x="314.10" y="551.5" ></text>
+</g>
+<g >
+<title>rgn::NavigationTrajectorySample::valid (6 ms CPU, 1.03%)</title><rect x="1047.6" y="573" width="12.2" height="15.0" fill="rgb(248,171,47)" rx="2" ry="2" />
+<text  x="1050.59" y="583.5" ></text>
+</g>
+<g >
+<title>rgn::motion_detail::enforceVelocityEnvelope (6 ms CPU, 1.03%)</title><rect x="591.9" y="541" width="12.2" height="15.0" fill="rgb(248,171,48)" rx="2" ry="2" />
+<text  x="594.86" y="551.5" ></text>
+</g>
+<g >
+<title>JPH::MeshShape::sCollideSphereVsMesh (2 ms CPU, 0.34%)</title><rect x="746.5" y="541" width="4.1" height="15.0" fill="rgb(239,182,37)" rx="2" ry="2" />
+<text  x="749.48" y="551.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::publishPreview (2 ms CPU, 0.34%)</title><rect x="185.0" y="589" width="4.0" height="15.0" fill="rgb(230,171,28)" rx="2" ry="2" />
+<text  x="187.97" y="599.5" ></text>
+</g>
+<g >
+<title>JPH::MeshShape::sFindActiveEdges (2 ms CPU, 0.34%)</title><rect x="30.3" y="621" width="4.1" height="15.0" fill="rgb(239,182,37)" rx="2" ry="2" />
+<text  x="33.34" y="631.5" ></text>
+</g>
+<g >
+<title>rgn::GroundTrajectoryConstraint::Implementation::covers (2 ms CPU, 0.34%)</title><rect x="726.1" y="509" width="4.1" height="15.0" fill="rgb(238,171,36)" rx="2" ry="2" />
+<text  x="729.14" y="519.5" ></text>
+</g>
+<g >
+<title>rgn::motion_detail::publishCbsCatalogChecked (74 ms CPU, 12.73%)</title><rect x="38.5" y="605" width="150.5" height="15.0" fill="rgb(245,171,44)" rx="2" ry="2" />
+<text  x="41.48" y="615.5" >rgn::motion_detail:..</text>
+</g>
+<g >
+<title>rgn::NavigationPathFollower::follow (40 ms CPU, 6.88%)</title><rect x="425.0" y="525" width="81.4" height="15.0" fill="rgb(238,171,36)" rx="2" ry="2" />
+<text  x="428.03" y="535.5" >rgn::Navi..</text>
+</g>
+<g >
+<title>report (581 ms CPU, 99.97%)</title><rect x="10.0" y="781" width="1180.0" height="15.0" fill="rgb(238,175,36)" rx="2" ry="2" />
+<text  x="13.00" y="791.5" >report</text>
+</g>
+<g >
+<title>rgn::Path::operator= (2 ms CPU, 0.34%)</title><rect x="677.3" y="541" width="4.1" height="15.0" fill="rgb(246,171,45)" rx="2" ry="2" />
+<text  x="680.31" y="551.5" ></text>
+</g>
+<g >
+<title>rgn::NavigationTrajectory::build (12 ms CPU, 2.06%)</title><rect x="770.9" y="589" width="24.4" height="15.0" fill="rgb(238,171,37)" rx="2" ry="2" />
+<text  x="773.90" y="599.5" >r..</text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::testCbsPairContact&lt;rgn::coordination_detail::CbsPairWitness&lt;rgn::coordination_detail::CbsCachedFirstContact const, rgn::coordination_detail::ReservationPartitionedChordWitnessHints&gt;, rgn::coordination_detail::CbsExecutionAdmission&gt; (2 ms CPU, 0.34%)</title><rect x="38.5" y="429" width="4.1" height="15.0" fill="rgb(249,146,48)" rx="2" ry="2" />
+<text  x="41.48" y="439.5" ></text>
+</g>
+<g >
+<title>malloc (2 ms CPU, 0.34%)</title><rect x="388.4" y="461" width="4.1" height="15.0" fill="rgb(238,112,36)" rx="2" ry="2" />
+<text  x="391.41" y="471.5" ></text>
+</g>
+<g >
+<title>rgn::coordination_detail::ReservationTrajectoryIndex::conflict&lt;rgn::coordination_detail::CbsExecutionAdmission, rgn::coordination_detail::ChronologicalFirstReservationContact, rgn::coordination_detail::ReservationOverlapContactRange&gt; (2 ms CPU, 0.34%)</title><rect x="160.6" y="461" width="4.0" height="15.0" fill="rgb(244,171,43)" rx="2" ry="2" />
+<text  x="163.55" y="471.5" ></text>
+</g>
+<g >
+<title>nlohmann::json_abi_v3_12_0::detail::serializer&lt;nlohmann::json_abi_v3_12_0::basic_json&lt;std::map, std::vector, std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;, bool, long, unsigned long, double, std::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::vector&lt;unsigned char, std::allocator&lt;unsigned char&gt; &gt;, void&gt; &gt;::dump (10 ms CPU, 1.72%)</title><rect x="1169.7" y="637" width="20.3" height="15.0" fill="rgb(234,174,32)" rx="2" ry="2" />
+<text  x="1172.66" y="647.5" ></text>
+</g>
+<g >
+<title>rgn_editor::ActorDefinition::ActorDefinition (8 ms CPU, 1.38%)</title><rect x="469.8" y="493" width="16.3" height="15.0" fill="rgb(247,171,46)" rx="2" ry="2" />
+<text  x="472.79" y="503.5" ></text>
+</g>
+<g >
+<title>rgn::GroundTrajectoryConstraint::Implementation::covers (10 ms CPU, 1.72%)</title><rect x="644.8" y="493" width="20.3" height="15.0" fill="rgb(238,171,36)" rx="2" ry="2" />
+<text  x="647.76" y="503.5" ></text>
+</g>
+<g >
+<title>rgn::NavigationTrajectorySample::valid (6 ms CPU, 1.03%)</title><rect x="254.1" y="477" width="12.2" height="15.0" fill="rgb(248,171,47)" rx="2" ry="2" />
+<text  x="257.14" y="487.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::repairBoundaryKnots (2 ms CPU, 0.34%)</title><rect x="726.1" y="541" width="4.1" height="15.0" fill="rgb(237,171,35)" rx="2" ry="2" />
+<text  x="729.14" y="551.5" ></text>
+</g>
+<g >
+<title>nlohmann::json_abi_v3_12_0::detail::lexer&lt;nlohmann::json_abi_v3_12_0::basic_json&lt;std::map, std::vector, std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;, bool, long, unsigned long, double, std::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::vector&lt;unsigned char, std::allocator&lt;unsigned char&gt; &gt;, void&gt;, nlohmann::json_abi_v3_12_0::detail::input_stream_adapter&gt;::scan_string (2 ms CPU, 0.34%)</title><rect x="1137.1" y="653" width="4.1" height="15.0" fill="rgb(243,174,42)" rx="2" ry="2" />
+<text  x="1140.10" y="663.5" ></text>
+</g>
+<g >
+<title>rgn::avoidance_detail::ReciprocalSimulator::prepareStep (8 ms CPU, 1.38%)</title><rect x="1088.3" y="653" width="16.3" height="15.0" fill="rgb(243,171,42)" rx="2" ry="2" />
+<text  x="1091.28" y="663.5" ></text>
+</g>
+<g >
+<title>JPH::MeshShape::sCollideSphereVsMesh (4 ms CPU, 0.69%)</title><rect x="498.3" y="461" width="8.1" height="15.0" fill="rgb(239,182,37)" rx="2" ry="2" />
+<text  x="501.28" y="471.5" ></text>
+</g>
+<g >
+<title>rgn::motion_detail::stationaryReservationWait (2 ms CPU, 0.34%)</title><rect x="1080.1" y="653" width="4.1" height="15.0" fill="rgb(237,171,35)" rx="2" ry="2" />
+<text  x="1083.14" y="663.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3::length (2 ms CPU, 0.34%)</title><rect x="266.3" y="477" width="4.1" height="15.0" fill="rgb(236,171,34)" rx="2" ry="2" />
+<text  x="269.34" y="487.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::ReservationFollowingContactProbe::follow&lt;rgn::coordination_detail::CbsExecutionAdmission&gt; (2 ms CPU, 0.34%)</title><rect x="156.5" y="477" width="4.1" height="15.0" fill="rgb(249,146,48)" rx="2" ry="2" />
+<text  x="159.48" y="487.5" ></text>
+</g>
+<g >
+<title>rgn::GroundTrajectoryConstraint::permitsSegment (6 ms CPU, 1.03%)</title><rect x="1027.2" y="573" width="12.2" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="1030.24" y="583.5" ></text>
+</g>
+<g >
+<title>rgn::MovementController::updateStep (4 ms CPU, 0.69%)</title><rect x="315.2" y="541" width="8.1" height="15.0" fill="rgb(243,171,42)" rx="2" ry="2" />
+<text  x="318.17" y="551.5" ></text>
+</g>
+<g >
+<title>operator new (2 ms CPU, 0.34%)</title><rect x="1157.4" y="653" width="4.1" height="15.0" fill="rgb(235,195,33)" rx="2" ry="2" />
+<text  x="1160.45" y="663.5" ></text>
+</g>
+<g >
+<title>JPH::MeshShapeSettings::MeshShapeSettings (2 ms CPU, 0.34%)</title><rect x="34.4" y="653" width="4.1" height="15.0" fill="rgb(240,182,39)" rx="2" ry="2" />
+<text  x="37.41" y="663.5" ></text>
+</g>
+<g >
+<title>rgnGroundQueryNavMesh::closestPointOnPoly (2 ms CPU, 0.34%)</title><rect x="608.1" y="509" width="4.1" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="611.14" y="519.5" ></text>
+</g>
+<g >
+<title>round_and_return (2 ms CPU, 0.34%)</title><rect x="1133.0" y="621" width="4.1" height="15.0" fill="rgb(244,164,43)" rx="2" ry="2" />
+<text  x="1136.03" y="631.5" ></text>
+</g>
+<g >
+<title>rgn_editor::Runner::planActors (20 ms CPU, 3.44%)</title><rect x="754.6" y="653" width="40.7" height="15.0" fill="rgb(239,171,38)" rx="2" ry="2" />
+<text  x="757.62" y="663.5" >rgn..</text>
+</g>
+<g >
+<title>rgn::trajectory_detail::localTangents (2 ms CPU, 0.34%)</title><rect x="730.2" y="509" width="4.1" height="15.0" fill="rgb(238,171,36)" rx="2" ry="2" />
+<text  x="733.21" y="519.5" ></text>
+</g>
+<g >
+<title>rgnGroundBuildBuildRegions (4 ms CPU, 0.69%)</title><rect x="14.1" y="621" width="8.1" height="15.0" fill="rgb(244,171,43)" rx="2" ry="2" />
+<text  x="17.07" y="631.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::ReservationTrajectoryIndex::compare&lt;rgn::coordination_detail::CbsExecutionAdmission, rgn::coordination_detail::ReservationOverlapContactRange&gt; (2 ms CPU, 0.34%)</title><rect x="160.6" y="445" width="4.0" height="15.0" fill="rgb(244,146,43)" rx="2" ry="2" />
+<text  x="163.55" y="455.5" ></text>
+</g>
+<g >
+<title>rgn::ground::routing_detail::GraphAccess::Graph::materialize (4 ms CPU, 0.69%)</title><rect x="608.1" y="573" width="8.2" height="15.0" fill="rgb(245,171,44)" rx="2" ry="2" />
+<text  x="611.14" y="583.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::ReservationTrajectoryIndex::compare&lt;rgn::coordination_detail::CbsExecutionAdmission, rgn::coordination_detail::ReservationOverlapContactRange&gt; (2 ms CPU, 0.34%)</title><rect x="103.6" y="269" width="4.1" height="15.0" fill="rgb(244,146,43)" rx="2" ry="2" />
+<text  x="106.59" y="279.5" ></text>
+</g>
+<g >
+<title>clock_gettime@@GLIBC_2.17 (2 ms CPU, 0.34%)</title><rect x="156.5" y="413" width="4.1" height="15.0" fill="rgb(233,102,31)" rx="2" ry="2" />
+<text  x="159.48" y="423.5" ></text>
+</g>
+<g >
+<title>main (581 ms CPU, 99.97%)</title><rect x="10.0" y="717" width="1180.0" height="15.0" fill="rgb(247,83,46)" rx="2" ry="2" />
+<text  x="13.00" y="727.5" >main</text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::ReservationTrajectoryIndex::compare&lt;rgn::coordination_detail::CbsExecutionAdmission, rgn::coordination_detail::ReservationOverlapContactRange&gt; (2 ms CPU, 0.34%)</title><rect x="38.5" y="349" width="4.1" height="15.0" fill="rgb(244,146,43)" rx="2" ry="2" />
+<text  x="41.48" y="359.5" ></text>
+</g>
+<g >
+<title>nlohmann::json_abi_v3_12_0::basic_json&lt;std::map, std::vector, std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;, bool, long, unsigned long, double, std::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::vector&lt;unsigned char, std::allocator&lt;unsigned char&gt; &gt;, void&gt;::push_back (2 ms CPU, 0.34%)</title><rect x="1157.4" y="685" width="4.1" height="15.0" fill="rgb(242,174,40)" rx="2" ry="2" />
+<text  x="1160.45" y="695.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::ReservationTrajectoryIndex::compare&lt;rgn::coordination_detail::CbsExecutionAdmission, rgn::coordination_detail::ReservationOverlapContactRange&gt; (2 ms CPU, 0.34%)</title><rect x="50.7" y="237" width="4.1" height="15.0" fill="rgb(244,146,43)" rx="2" ry="2" />
+<text  x="53.69" y="247.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::ReservationTrajectoryIndex::compare&lt;rgn::coordination_detail::CbsExecutionAdmission, rgn::coordination_detail::ReservationOverlapContactRange&gt; (2 ms CPU, 0.34%)</title><rect x="50.7" y="349" width="4.1" height="15.0" fill="rgb(244,146,43)" rx="2" ry="2" />
+<text  x="53.69" y="359.5" ></text>
+</g>
+<g >
+<title>JPH::MeshShape::sCollideSphereVsMesh (4 ms CPU, 0.69%)</title><rect x="823.8" y="621" width="8.1" height="15.0" fill="rgb(239,182,37)" rx="2" ry="2" />
+<text  x="826.79" y="631.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::ReservationTrajectoryIndex::compare&lt;rgn::coordination_detail::CbsExecutionAdmission, rgn::coordination_detail::ReservationOverlapContactRange&gt; (2 ms CPU, 0.34%)</title><rect x="38.5" y="333" width="4.1" height="15.0" fill="rgb(244,146,43)" rx="2" ry="2" />
+<text  x="41.48" y="343.5" ></text>
+</g>
+<g >
+<title>JPH::AABBTreeBuilder::BuildInternal (2 ms CPU, 0.34%)</title><rect x="26.3" y="525" width="4.0" height="15.0" fill="rgb(229,182,27)" rx="2" ry="2" />
+<text  x="29.28" y="535.5" ></text>
+</g>
+<g >
+<title>JPH::MeshShape::sCastSphereVsMesh (2 ms CPU, 0.34%)</title><rect x="494.2" y="461" width="4.1" height="15.0" fill="rgb(239,182,37)" rx="2" ry="2" />
+<text  x="497.21" y="471.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::ReservationTrajectoryIndex::compare&lt;rgn::coordination_detail::CbsExecutionAdmission, rgn::coordination_detail::ReservationOverlapContactRange&gt; (2 ms CPU, 0.34%)</title><rect x="103.6" y="301" width="4.1" height="15.0" fill="rgb(244,146,43)" rx="2" ry="2" />
+<text  x="106.59" y="311.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::ReservationTrajectoryIndex::compare&lt;rgn::coordination_detail::CbsExecutionAdmission, rgn::coordination_detail::ReservationOverlapContactRange&gt; (4 ms CPU, 0.69%)</title><rect x="79.2" y="221" width="8.1" height="15.0" fill="rgb(244,146,43)" rx="2" ry="2" />
+<text  x="82.17" y="231.5" ></text>
+</g>
+<g >
+<title>rgn_editor::(anonymous namespace)::collide (10 ms CPU, 1.72%)</title><rect x="486.1" y="477" width="20.3" height="15.0" fill="rgb(245,171,44)" rx="2" ry="2" />
+<text  x="489.07" y="487.5" ></text>
+</g>
+<g >
+<title>__powf_fma (2 ms CPU, 0.34%)</title><rect x="421.0" y="525" width="4.0" height="15.0" fill="rgb(227,141,24)" rx="2" ry="2" />
+<text  x="423.97" y="535.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::ReservationTrajectoryIndex::compare&lt;rgn::coordination_detail::CbsExecutionAdmission, rgn::coordination_detail::ReservationOverlapContactRange&gt; (4 ms CPU, 0.69%)</title><rect x="99.5" y="381" width="8.2" height="15.0" fill="rgb(244,146,43)" rx="2" ry="2" />
+<text  x="102.52" y="391.5" ></text>
+</g>
+<g >
+<title>rgn::GroundTrajectoryConstraint::permitsSegment (4 ms CPU, 0.69%)</title><rect x="1059.8" y="589" width="8.1" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="1062.79" y="599.5" ></text>
+</g>
+<g >
+<title>rgn_editor::BodyAudit::terrain (2 ms CPU, 0.34%)</title><rect x="604.1" y="541" width="4.0" height="15.0" fill="rgb(247,171,46)" rx="2" ry="2" />
+<text  x="607.07" y="551.5" ></text>
+</g>
+<g >
+<title>_ZN3rgn19coordination_detail23CbsBoundedArrivalSearch3runINS0_16CbsSearchContextINS0_20CbsEarliestDepartureIZNS0_23ReservationCbsScheduler7previewERKNS_22NavigationReservationsENS_13motion_detail24ReservationCandidateViewEPSt6vectorImSaImEERNS_31NavigationReservationCbsMetricsERKNS_37NavigationReservationRecoverySettingsERKNS_32NavigationReservationCbsSettingsERKNS_12QueryControlERKSt8functionIFNS_10PathStatusEvEEEUlmNS9_26ReservationDepartureOptionESt4spanIKNS0_17CbsFixedOccupancyELm18446744073709551615EEE_NS0_21CbsExecutionAdmissionEEEZZNS0_28CbsPhysicalDomainComposition8relativeINS3_IS13_ZNS5_7previewES8_SA_SE_SG_SJ_SM_SP_SV_EUlmSW_mSW_E_NS0_14CbsArrivalCostES12_NS0_17CbsPointAdmissionEEEZNS5_7previewES8_SA_SE_SG_SJ_SM_SP_SV_EUlmSW_mSW_E0_S12_NS0_24CbsPairContactEnrichmentIS12_EEZNS5_7previewES8_SA_SE_SG_SJ_SM_SP_SV_EUlRT_RT0_E_EENS0_15CbsSearchResultERKNS0_25CbsDomainCompositionInputES1E_RKNS0_26CbsRelativeTimeCertificateERKS1F_RKT1_RKT2_RKT3_ENKUlTySt13type_identityIS1D_EE_clINS0_41CbsPackedActor16Route6RelativeConflictKeyEEEDaS21_EUlmSW_mSW_E_S17_S12_S18_EENS0_35ReservationCbsRelativeStorageDomainINS0_38ReservationBoundedDifferenceBoundsWordIaEENS0_33CbsIntegralCliqueDisjointMatchingENS0_32ReservationUnsignedRouteMaskWordIhEENS0_26CbsPairEstimateSlotStorageINS0_28CbsPackedActor32PairCacheKeyEEENS0_25CbsWordPairHistoryFactoryENS0_29CbsMonotoneRetainedRefinementINS_16framework_detail26PrimalDualAssignmentKernelINS2I_30FreeAssignmentColumnPreferenceEEEEENS0_31CbsTriangleFreeCycleOpportunityENS0_30CbsSharedProbeRoutePairMinimumINS0_19CbsFullMaskPairSlotEEENS0_30ReservationAffectedEdgeClosureENS0_27CbsSnapshotPhysicalPairWorkEEENS0_29CbsConfiguredConflictSelectorENS0_24CbsCanonicalKeyRetentionEEES1I_S1E_S1G_S1T_S1W_d (62 ms CPU, 10.67%)</title><rect x="38.5" y="541" width="126.1" height="15.0" fill="rgb(245,160,44)" rx="2" ry="2" />
+<text  x="41.48" y="551.5" >_ZN3rgn19coordi..</text>
+</g>
+<g >
+<title>rgn::MovementController::followIntent (4 ms CPU, 0.69%)</title><rect x="315.2" y="525" width="8.1" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="318.17" y="535.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::appendFlattened (8 ms CPU, 1.38%)</title><rect x="775.0" y="557" width="16.2" height="15.0" fill="rgb(251,171,51)" rx="2" ry="2" />
+<text  x="777.97" y="567.5" ></text>
+</g>
+<g >
+<title>auto rgn::coordination_detail::CbsPhysicalDomainComposition::relative&lt;rgn::coordination_detail::CbsSearchContext&lt;rgn::coordination_detail::CbsEarliestDeparture&lt;rgn::coordination_detail::ReservationCbsScheduler::preview (62 ms CPU, 10.67%)</title><rect x="38.5" y="557" width="126.1" height="15.0" fill="rgb(230,112,28)" rx="2" ry="2" />
+<text  x="41.48" y="567.5" >auto rgn::coord..</text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::ReservationTrajectoryIndex::compare&lt;rgn::coordination_detail::CbsExecutionAdmission, rgn::coordination_detail::ReservationOverlapContactRange&gt; (2 ms CPU, 0.34%)</title><rect x="152.4" y="205" width="4.1" height="15.0" fill="rgb(244,146,43)" rx="2" ry="2" />
+<text  x="155.41" y="215.5" ></text>
+</g>
+<g >
+<title>rgn::coordination_detail::ReservationSpatialBounds::squaredGap (2 ms CPU, 0.34%)</title><rect x="103.6" y="221" width="4.1" height="15.0" fill="rgb(233,171,31)" rx="2" ry="2" />
+<text  x="106.59" y="231.5" ></text>
+</g>
+<g >
+<title>rgn::avoidance_detail::Vector3::operator* (2 ms CPU, 0.34%)</title><rect x="1092.3" y="621" width="4.1" height="15.0" fill="rgb(245,171,44)" rx="2" ry="2" />
+<text  x="1095.34" y="631.5" ></text>
+</g>
+<g >
+<title>rgn_editor::(anonymous namespace)::BodySupport::permitsSegment (6 ms CPU, 1.03%)</title><rect x="836.0" y="637" width="12.2" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="839.00" y="647.5" ></text>
+</g>
+<g >
+<title>rgn_editor::loadDocument (18 ms CPU, 3.10%)</title><rect x="1104.6" y="701" width="36.6" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="1107.55" y="711.5" >rgn..</text>
+</g>
+<g >
+<title>_int_free (2 ms CPU, 0.34%)</title><rect x="205.3" y="445" width="4.1" height="15.0" fill="rgb(246,153,46)" rx="2" ry="2" />
+<text  x="208.31" y="455.5" ></text>
+</g>
+<g >
+<title>rgn_editor::(anonymous namespace)::BodySupport::permitsSegment (8 ms CPU, 1.38%)</title><rect x="575.6" y="525" width="16.3" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="578.59" y="535.5" ></text>
+</g>
+<g >
+<title>JPH::SphereShape::GetWorldSpaceBounds (2 ms CPU, 0.34%)</title><rect x="604.1" y="509" width="4.0" height="15.0" fill="rgb(243,182,42)" rx="2" ry="2" />
+<text  x="607.07" y="519.5" ></text>
+</g>
+<g >
+<title>_ZN3rgn19coordination_detail24CbsMemoizedPairCostBoundINS0_26CbsFixedRoutePairCostBoundINS0_27CbsRadialPairExclusionBoundEEENS0_26CbsPairEstimateSlotStorageINS0_28CbsPackedActor32PairCacheKeyEEEE11certificateINS0_16CbsSearchContextINS0_20CbsEarliestDepartureIZNS0_23ReservationCbsScheduler7previewERKNS_22NavigationReservationsENS_13motion_detail24ReservationCandidateViewEPSt6vectorImSaImEERNS_31NavigationReservationCbsMetricsERKNS_37NavigationReservationRecoverySettingsERKNS_32NavigationReservationCbsSettingsERKNS_12QueryControlERKSt8functionIFNS_10PathStatusEvEEEUlmNSG_26ReservationDepartureOptionESt4spanIKNS0_17CbsFixedOccupancyELm18446744073709551615EEE_NS0_21CbsExecutionAdmissionEEEZZNS0_28CbsPhysicalDomainComposition8relativeINSA_IS1A_ZNSC_7previewESF_SH_SL_SN_SQ_ST_SW_S12_EUlmS13_mS13_E_NS0_14CbsArrivalCostES19_NS0_17CbsPointAdmissionEEEZNSC_7previewESF_SH_SL_SN_SQ_ST_SW_S12_EUlmS13_mS13_E0_S19_NS0_24CbsPairContactEnrichmentIS19_EEZNSC_7previewESF_SH_SL_SN_SQ_ST_SW_S12_EUlRT_RT0_E_EENS0_15CbsSearchResultERKNS0_25CbsDomainCompositionInputES1L_RKNS0_26CbsRelativeTimeCertificateERKS1M_RKT1_RKT2_RKT3_ENKUlTySt13type_identityIS1K_EE_clINS0_41CbsPackedActor16Route6RelativeConflictKeyEEEDaS28_EUlmS13_mS13_E_S1E_S19_S1F_EEEENS0_15CbsPairEstimateES1L_mmS13_S13_d (2 ms CPU, 0.34%)</title><rect x="50.7" y="493" width="4.1" height="15.0" fill="rgb(245,160,44)" rx="2" ry="2" />
+<text  x="53.69" y="503.5" ></text>
+</g>
+<g >
+<title>rgn_editor::BodyAudit::actors (12 ms CPU, 2.06%)</title><rect x="799.4" y="653" width="24.4" height="15.0" fill="rgb(239,171,38)" rx="2" ry="2" />
+<text  x="802.38" y="663.5" >r..</text>
+</g>
+<g >
+<title>rgn::LocalAvoidanceSystem::step (8 ms CPU, 1.38%)</title><rect x="1088.3" y="669" width="16.3" height="15.0" fill="rgb(243,171,42)" rx="2" ry="2" />
+<text  x="1091.28" y="679.5" ></text>
+</g>
+<g >
+<title>rgn::NavigationTrajectory::build (22 ms CPU, 3.79%)</title><rect x="689.5" y="557" width="44.8" height="15.0" fill="rgb(238,171,37)" rx="2" ry="2" />
+<text  x="692.52" y="567.5" >rgn:..</text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::appendFlattened (6 ms CPU, 1.03%)</title><rect x="754.6" y="557" width="12.2" height="15.0" fill="rgb(251,171,51)" rx="2" ry="2" />
+<text  x="757.62" y="567.5" ></text>
+</g>
+<g >
+<title>rgn::coordination_detail::firstConflict (52 ms CPU, 8.95%)</title><rect x="876.7" y="653" width="105.8" height="15.0" fill="rgb(238,171,36)" rx="2" ry="2" />
+<text  x="879.69" y="663.5" >rgn::coordin..</text>
+</g>
+<g >
+<title>rgn_editor::Runner::rebuild (387 ms CPU, 66.59%)</title><rect x="10.0" y="701" width="785.3" height="15.0" fill="rgb(238,171,37)" rx="2" ry="2" />
+<text  x="13.00" y="711.5" >rgn_editor::Runner::rebuild</text>
+</g>
+<g >
+<title>rgn::GroundTrajectoryConstraint::Implementation::covers (6 ms CPU, 1.03%)</title><rect x="998.8" y="573" width="12.2" height="15.0" fill="rgb(238,171,36)" rx="2" ry="2" />
+<text  x="1001.76" y="583.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::testCbsPairContact&lt;rgn::coordination_detail::CbsPairWitness&lt;rgn::coordination_detail::CbsCachedFirstContact const, rgn::coordination_detail::ReservationPartitionedChordWitnessHints&gt;, rgn::coordination_detail::CbsExecutionAdmission&gt; (10 ms CPU, 1.72%)</title><rect x="67.0" y="461" width="20.3" height="15.0" fill="rgb(249,146,48)" rx="2" ry="2" />
+<text  x="69.97" y="471.5" ></text>
+</g>
+<g >
+<title>rgn_editor::Runner::stepAvoidance (8 ms CPU, 1.38%)</title><rect x="1088.3" y="685" width="16.3" height="15.0" fill="rgb(251,171,51)" rx="2" ry="2" />
+<text  x="1091.28" y="695.5" ></text>
+</g>
+<g >
+<title>nlohmann::json_abi_v3_12_0::basic_json&lt;std::map, std::vector, std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;, bool, long, unsigned long, double, std::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::vector&lt;unsigned char, std::allocator&lt;unsigned char&gt; &gt;, void&gt;::json_value::destroy (2 ms CPU, 0.34%)</title><rect x="1108.6" y="669" width="4.1" height="15.0" fill="rgb(247,174,47)" rx="2" ry="2" />
+<text  x="1111.62" y="679.5" ></text>
+</g>
+<g >
+<title>rgn_editor::(anonymous namespace)::shape (2 ms CPU, 0.34%)</title><rect x="408.8" y="493" width="4.0" height="15.0" fill="rgb(250,171,49)" rx="2" ry="2" />
+<text  x="411.76" y="503.5" ></text>
+</g>
+<g >
+<title>rgn::MovementController::update (44 ms CPU, 7.57%)</title><rect x="982.5" y="653" width="89.5" height="15.0" fill="rgb(245,171,45)" rx="2" ry="2" />
+<text  x="985.48" y="663.5" >rgn::Movem..</text>
+</g>
+<g >
+<title>rgn_editor::(anonymous namespace)::collide (2 ms CPU, 0.34%)</title><rect x="604.1" y="525" width="4.0" height="15.0" fill="rgb(245,171,44)" rx="2" ry="2" />
+<text  x="607.07" y="535.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::ReservationTrajectoryIndex::compare&lt;rgn::coordination_detail::CbsExecutionAdmission, rgn::coordination_detail::ReservationOverlapContactRange&gt; (2 ms CPU, 0.34%)</title><rect x="38.5" y="365" width="4.1" height="15.0" fill="rgb(244,146,43)" rx="2" ry="2" />
+<text  x="41.48" y="375.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::certifyRoundedStep (8 ms CPU, 1.38%)</title><rect x="998.8" y="621" width="16.2" height="15.0" fill="rgb(243,171,42)" rx="2" ry="2" />
+<text  x="1001.76" y="631.5" ></text>
+</g>
+<g >
+<title>operator new (2 ms CPU, 0.34%)</title><rect x="388.4" y="477" width="4.1" height="15.0" fill="rgb(235,195,33)" rx="2" ry="2" />
+<text  x="391.41" y="487.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::ReservationTrajectoryIndex::compare&lt;rgn::coordination_detail::CbsExecutionAdmission, rgn::coordination_detail::ReservationOverlapContactRange&gt; (4 ms CPU, 0.69%)</title><rect x="99.5" y="349" width="8.2" height="15.0" fill="rgb(244,146,43)" rx="2" ry="2" />
+<text  x="102.52" y="359.5" ></text>
+</g>
+<g >
+<title>rgn::coordination_detail::ReservationTrajectoryIndex::endpoint (2 ms CPU, 0.34%)</title><rect x="79.2" y="205" width="4.0" height="15.0" fill="rgb(238,171,36)" rx="2" ry="2" />
+<text  x="82.17" y="215.5" ></text>
+</g>
+<g >
+<title>all (581 ms CPU, 100%)</title><rect x="10.0" y="797" width="1180.0" height="15.0" fill="rgb(255,230,55)" rx="2" ry="2" />
+<text  x="13.00" y="807.5" ></text>
+</g>
+<g >
+<title>bool rgn::coordination_detail::ReservationRelativeConflictStorage&lt;rgn::coordination_detail::CbsDirectRelativeConflictSlot, rgn::coordination_detail::CbsPackedActor16Route6RelativeConflictKey&gt;::conflict&lt;rgn::coordination_detail::ReservationCbsScheduler::preview (2 ms CPU, 0.34%)</title><rect x="50.7" y="445" width="4.1" height="15.0" fill="rgb(230,151,28)" rx="2" ry="2" />
+<text  x="53.69" y="455.5" ></text>
+</g>
+<g >
+<title>nlohmann::json_abi_v3_12_0::basic_json&lt;std::map, std::vector, std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;, bool, long, unsigned long, double, std::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::vector&lt;unsigned char, std::allocator&lt;unsigned char&gt; &gt;, void&gt;::json_value::destroy (2 ms CPU, 0.34%)</title><rect x="1153.4" y="669" width="4.0" height="15.0" fill="rgb(247,174,47)" rx="2" ry="2" />
+<text  x="1156.38" y="679.5" ></text>
+</g>
+<g >
+<title>rgn::GroundTrajectoryConstraint::Implementation::covers (10 ms CPU, 1.72%)</title><rect x="705.8" y="509" width="20.3" height="15.0" fill="rgb(238,171,36)" rx="2" ry="2" />
+<text  x="708.79" y="519.5" ></text>
+</g>
+<g >
+<title>rgn::NavigationReservations::checkStep (4 ms CPU, 0.69%)</title><rect x="1072.0" y="653" width="8.1" height="15.0" fill="rgb(243,171,42)" rx="2" ry="2" />
+<text  x="1075.00" y="663.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::ReservationTrajectoryIndex::compare&lt;rgn::coordination_detail::CbsExecutionAdmission, rgn::coordination_detail::ReservationOverlapContactRange&gt; (10 ms CPU, 1.72%)</title><rect x="67.0" y="365" width="20.3" height="15.0" fill="rgb(244,146,43)" rx="2" ry="2" />
+<text  x="69.97" y="375.5" ></text>
+</g>
+<g >
+<title>nlohmann::json_abi_v3_12_0::basic_json&lt;std::map, std::vector, std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;, bool, long, unsigned long, double, std::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::vector&lt;unsigned char, std::allocator&lt;unsigned char&gt; &gt;, void&gt;::json_value::destroy (6 ms CPU, 1.03%)</title><rect x="1145.2" y="685" width="12.2" height="15.0" fill="rgb(247,174,47)" rx="2" ry="2" />
+<text  x="1148.24" y="695.5" ></text>
+</g>
+<g >
+<title>rgn::GroundTrajectoryConstraint::permitsSegment (6 ms CPU, 1.03%)</title><rect x="998.8" y="589" width="12.2" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="1001.76" y="599.5" ></text>
+</g>
+<g >
+<title>std::chrono::_V2::steady_clock::now (2 ms CPU, 0.34%)</title><rect x="156.5" y="429" width="4.1" height="15.0" fill="rgb(236,146,35)" rx="2" ry="2" />
+<text  x="159.48" y="439.5" ></text>
+</g>
+<g >
+<title>rgn::coordination_detail::firstConflict (2 ms CPU, 0.34%)</title><rect x="91.4" y="429" width="4.0" height="15.0" fill="rgb(238,171,36)" rx="2" ry="2" />
+<text  x="94.38" y="439.5" ></text>
+</g>
+<g >
+<title>JPH::AABBTreeBuilder::BuildInternal (2 ms CPU, 0.34%)</title><rect x="26.3" y="557" width="4.0" height="15.0" fill="rgb(229,182,27)" rx="2" ry="2" />
+<text  x="29.28" y="567.5" ></text>
+</g>
+<g >
+<title>rgn::NavigationTrajectory::build (8 ms CPU, 1.38%)</title><rect x="754.6" y="589" width="16.3" height="15.0" fill="rgb(238,171,37)" rx="2" ry="2" />
+<text  x="757.62" y="599.5" ></text>
+</g>
+<g >
+<title>rgn::GroundTrajectoryConstraint::permitsSegment (4 ms CPU, 0.69%)</title><rect x="575.6" y="509" width="8.1" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="578.59" y="519.5" ></text>
+</g>
+<g >
+<title>rgn::coordination_detail::ReservationTrajectoryIndex::conflict&lt;rgn::coordination_detail::CbsExecutionAdmission, rgn::coordination_detail::ChronologicalFirstReservationContact, rgn::coordination_detail::ReservationOverlapContactRange&gt; (6 ms CPU, 1.03%)</title><rect x="95.4" y="429" width="12.3" height="15.0" fill="rgb(244,171,43)" rx="2" ry="2" />
+<text  x="98.45" y="439.5" ></text>
+</g>
+<g >
+<title>rgn_editor::actorCollisionShape (4 ms CPU, 0.69%)</title><rect x="848.2" y="669" width="8.1" height="15.0" fill="rgb(250,171,49)" rx="2" ry="2" />
+<text  x="851.21" y="679.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::ReservationTrajectoryIndex::compare&lt;rgn::coordination_detail::CbsExecutionAdmission, rgn::coordination_detail::ReservationOverlapContactRange&gt; (4 ms CPU, 0.69%)</title><rect x="99.5" y="333" width="8.2" height="15.0" fill="rgb(244,146,43)" rx="2" ry="2" />
+<text  x="102.52" y="343.5" ></text>
+</g>
+<g >
+<title>bool nlohmann::json_abi_v3_12_0::detail::parser&lt;nlohmann::json_abi_v3_12_0::basic_json&lt;std::map, std::vector, std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;, bool, long, unsigned long, double, std::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::vector&lt;unsigned char, std::allocator&lt;unsigned char&gt; &gt;, void&gt;, nlohmann::json_abi_v3_12_0::detail::input_stream_adapter&gt;::sax_parse_internal&lt;nlohmann::json_abi_v3_12_0::detail::json_sax_dom_parser&lt;nlohmann::json_abi_v3_12_0::basic_json&lt;std::map, std::vector, std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;, bool, long, unsigned long, double, std::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::vector&lt;unsigned char, std::allocator&lt;unsigned char&gt; &gt;, void&gt;, nlohmann::json_abi_v3_12_0::detail::input_stream_adapter&gt; &gt; (14 ms CPU, 2.41%)</title><rect x="1112.7" y="669" width="28.5" height="15.0" fill="rgb(239,151,37)" rx="2" ry="2" />
+<text  x="1115.69" y="679.5" >bo..</text>
+</g>
+<g >
+<title>rgn::coordination_detail::CbsExecutionAdmission::operator (2 ms CPU, 0.34%)</title><rect x="148.3" y="269" width="4.1" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="151.34" y="279.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::ReservationTrajectoryIndex::compare&lt;rgn::coordination_detail::CbsExecutionAdmission, rgn::coordination_detail::ReservationOverlapContactRange&gt; (2 ms CPU, 0.34%)</title><rect x="50.7" y="333" width="4.1" height="15.0" fill="rgb(244,146,43)" rx="2" ry="2" />
+<text  x="53.69" y="343.5" ></text>
+</g>
+<g >
+<title>JPH::SphereShape::GetWorldSpaceBounds (2 ms CPU, 0.34%)</title><rect x="750.6" y="541" width="4.0" height="15.0" fill="rgb(243,182,42)" rx="2" ry="2" />
+<text  x="753.55" y="551.5" ></text>
+</g>
+<g >
+<title>clock_gettime@@GLIBC_2.17 (2 ms CPU, 0.34%)</title><rect x="160.6" y="317" width="4.0" height="15.0" fill="rgb(233,102,31)" rx="2" ry="2" />
+<text  x="163.55" y="327.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::ReservationTrajectoryIndex::compare&lt;rgn::coordination_detail::CbsExecutionAdmission, rgn::coordination_detail::ReservationOverlapContactRange&gt; (2 ms CPU, 0.34%)</title><rect x="38.5" y="381" width="4.1" height="15.0" fill="rgb(244,146,43)" rx="2" ry="2" />
+<text  x="41.48" y="391.5" ></text>
+</g>
+<g >
+<title>rgn::NavigationTrajectory::sample (2 ms CPU, 0.34%)</title><rect x="315.2" y="509" width="4.0" height="15.0" fill="rgb(240,171,39)" rx="2" ry="2" />
+<text  x="318.17" y="519.5" ></text>
+</g>
+<g >
+<title>rgn_editor::BodyAudit::terrain (2 ms CPU, 0.34%)</title><rect x="1039.4" y="573" width="4.1" height="15.0" fill="rgb(247,171,46)" rx="2" ry="2" />
+<text  x="1042.45" y="583.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::ReservationTrajectoryIndex::compare&lt;rgn::coordination_detail::CbsExecutionAdmission, rgn::coordination_detail::ReservationOverlapContactRange&gt; (2 ms CPU, 0.34%)</title><rect x="38.5" y="269" width="4.1" height="15.0" fill="rgb(244,146,43)" rx="2" ry="2" />
+<text  x="41.48" y="279.5" ></text>
+</g>
+<g >
+<title>rgnGroundQueryNavMeshQuery::closestPointOnPoly (2 ms CPU, 0.34%)</title><rect x="608.1" y="525" width="4.1" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="611.14" y="535.5" ></text>
+</g>
+<g >
+<title>void rgn::coordination_detail::ReservationTrajectoryIndex::build&lt;rgn::coordination_detail::CbsExecutionAdmission&gt; (6 ms CPU, 1.03%)</title><rect x="172.8" y="477" width="12.2" height="15.0" fill="rgb(249,131,48)" rx="2" ry="2" />
+<text  x="175.76" y="487.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::certifyRoundedStep (42 ms CPU, 7.23%)</title><rect x="327.4" y="541" width="85.4" height="15.0" fill="rgb(243,171,42)" rx="2" ry="2" />
+<text  x="330.38" y="551.5" >rgn::(anon..</text>
+</g>
+<g >
+<title>void rgn::coordination_detail::ReservationTrajectoryIndex::build&lt;rgn::coordination_detail::CbsExecutionAdmission&gt; (6 ms CPU, 1.03%)</title><rect x="172.8" y="525" width="12.2" height="15.0" fill="rgb(249,131,48)" rx="2" ry="2" />
+<text  x="175.76" y="535.5" ></text>
+</g>
+<g >
+<title>clock_gettime@@GLIBC_2.17 (2 ms CPU, 0.34%)</title><rect x="148.3" y="237" width="4.1" height="15.0" fill="rgb(233,102,31)" rx="2" ry="2" />
+<text  x="151.34" y="247.5" ></text>
+</g>
+<g >
+<title>operator new (2 ms CPU, 0.34%)</title><rect x="661.0" y="477" width="4.1" height="15.0" fill="rgb(235,195,33)" rx="2" ry="2" />
+<text  x="664.03" y="487.5" ></text>
+</g>
+<g >
+<title>rgn::coordination_detail::CbsPairContactEnrichment&lt;rgn::coordination_detail::CbsExecutionAdmission&gt;::operator (4 ms CPU, 0.69%)</title><rect x="58.8" y="461" width="8.2" height="15.0" fill="rgb(241,171,39)" rx="2" ry="2" />
+<text  x="61.83" y="471.5" ></text>
+</g>
+<g >
+<title>rgn::coordination_detail::firstConflict (2 ms CPU, 0.34%)</title><rect x="62.9" y="429" width="4.1" height="15.0" fill="rgb(238,171,36)" rx="2" ry="2" />
+<text  x="65.90" y="439.5" ></text>
+</g>
+<g >
+<title>rgn::GroundTrajectoryConstraint::Implementation::covers (2 ms CPU, 0.34%)</title><rect x="762.8" y="509" width="4.0" height="15.0" fill="rgb(238,171,36)" rx="2" ry="2" />
+<text  x="765.76" y="519.5" ></text>
+</g>
+<g >
+<title>rgn::GroundTrajectoryConstraint::Implementation::covers (4 ms CPU, 0.69%)</title><rect x="1059.8" y="573" width="8.1" height="15.0" fill="rgb(238,171,36)" rx="2" ry="2" />
+<text  x="1062.79" y="583.5" ></text>
+</g>
+<g >
+<title>void rgn::coordination_detail::ReservationTrajectoryIndex::build&lt;rgn::coordination_detail::CbsExecutionAdmission&gt; (2 ms CPU, 0.34%)</title><rect x="180.9" y="397" width="4.1" height="15.0" fill="rgb(249,131,48)" rx="2" ry="2" />
+<text  x="183.90" y="407.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3::length (2 ms CPU, 0.34%)</title><rect x="681.4" y="477" width="4.0" height="15.0" fill="rgb(236,171,34)" rx="2" ry="2" />
+<text  x="684.38" y="487.5" ></text>
+</g>
+<g >
+<title>rgn_editor::(anonymous namespace)::collide (2 ms CPU, 0.34%)</title><rect x="583.7" y="493" width="4.1" height="15.0" fill="rgb(245,171,44)" rx="2" ry="2" />
+<text  x="586.72" y="503.5" ></text>
+</g>
+<g >
+<title>rgn::coordination_detail::ReservationCbsScheduler::preview (72 ms CPU, 12.39%)</title><rect x="38.5" y="573" width="146.5" height="15.0" fill="rgb(230,171,28)" rx="2" ry="2" />
+<text  x="41.48" y="583.5" >rgn::coordination_..</text>
+</g>
+<g >
+<title>rgn::distanceSquared (4 ms CPU, 0.69%)</title><rect x="274.5" y="509" width="8.1" height="15.0" fill="rgb(248,171,47)" rx="2" ry="2" />
+<text  x="277.48" y="519.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3::lengthSquared (2 ms CPU, 0.34%)</title><rect x="994.7" y="557" width="4.1" height="15.0" fill="rgb(248,171,47)" rx="2" ry="2" />
+<text  x="997.69" y="567.5" ></text>
+</g>
+<g >
+<title>void rgn::coordination_detail::ReservationTrajectoryIndex::build&lt;rgn::coordination_detail::CbsExecutionAdmission&gt; (2 ms CPU, 0.34%)</title><rect x="180.9" y="365" width="4.1" height="15.0" fill="rgb(249,131,48)" rx="2" ry="2" />
+<text  x="183.90" y="375.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;double&gt; rgn::coordination_detail::ReservationTrajectoryIndex::compare&lt;rgn::coordination_detail::CbsExecutionAdmission, rgn::coordination_detail::ReservationOverlapContactRange&gt; (6 ms CPU, 1.03%)</title><rect x="144.3" y="397" width="12.2" height="15.0" fill="rgb(244,146,43)" rx="2" ry="2" />
+<text  x="147.28" y="407.5" ></text>
+</g>
+</g>
+</svg>
