@@ -1,4 +1,6 @@
 #include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/navigation/foundation/navigation_shape.h>
+#include <rgn/motion/constraints/axial_body_projection.h>
 #include <span>
 // SPDX-FileCopyrightText: 2008 University of North Carolina at Chapel Hill
 // SPDX-License-Identifier: Apache-2.0
@@ -279,6 +281,17 @@ void ReciprocalSimulator::setAgentRadius(std::size_t agentNo, float radius) {
   agents_[agentNo]->shapeRadius_ = radius;
 }
 
+std::optional<motion_detail::AxialBodyProjection>
+ReciprocalSimulator::axialProjection(std::size_t agentNo) const {
+  const auto& agent = *agents_[agentNo];
+  // Only a strict improvement over the enclosing sphere adds a certificate.
+  if (agent.shapeType_ != static_cast<int>(NavigationShapeType::capsule)
+      || !(agent.shapeRadius_ < agent.radius_)) return {};
+  const auto& up = agent.shapeUp_;
+  const auto axis = motion_detail::exactCoordinateAxis({up.x(), up.y(), up.z()});
+  if (!axis) return {};
+  return motion_detail::AxialBodyProjection{*axis, agent.shapeRadius_};
+}
 void ReciprocalSimulator::setAgentShape(
     std::size_t agentNo, int shapeType, float shapeRadius, float halfHeight,
     const Vector3 &halfExtents, const Vector3 &forward, const Vector3 &up) {

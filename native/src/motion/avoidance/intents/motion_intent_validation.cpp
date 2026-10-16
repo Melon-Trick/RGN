@@ -3,6 +3,7 @@
 #include <rgn/motion/avoidance/intents/intent_forecast_strategy.h>
 #include <rgn/motion/avoidance/intents/motion_intent_runtime.h>
 #include <rgn/motion/avoidance/physical_avoidance_intents.h>
+#include <rgn/motion/constraints/axial_body_projection.h>
 #include <rgn/motion/control/movement_controller.h>
 #include <rgn/planning/coordination/navigation_reservations.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
@@ -28,7 +29,7 @@ namespace {
 bool sameConfiguration(const IntentObservation& a, const IntentObservation& b) {
     return a.profile == b.profile && a.radius == b.radius && a.clearanceRadius == b.clearanceRadius
            && a.centerOffset == b.centerOffset && a.effectiveMaximumSpeed == b.effectiveMaximumSpeed
-           && a.stamp == b.stamp && a.support == b.support;
+           && a.stamp == b.stamp && a.support == b.support && a.axialProjection == b.axialProjection;
 }
 } // namespace
 
@@ -38,7 +39,9 @@ bool currentSupport(const IntentObservation& value) {
 namespace {
 AvoidanceIntentStatus validateSource(const AvoidanceMotionIntent& source,
                                      const IntentObservation& value) {
-    if (!value.state.valid() || !value.preferred.finite())
+    if (!value.state.valid() || !value.preferred.finite()
+        || (value.axialProjection
+            && (!value.axialProjection->valid() || !(value.axialProjection->radius <= value.radius))))
         return AvoidanceIntentStatus::invalidInput;
     if (!currentSupport(value))
         return AvoidanceIntentStatus::stale;
@@ -210,7 +213,9 @@ bool sameTerminalOccupation(const IntentForecast& actor,
                             std::size_t cursor) {
     if (actor.states.empty() || (source.controller && current.effectiveMaximumSpeed != 0)
         || current.state.velocity != Vec3{} || current.preferred != Vec3{}
-        || current.radius > actor.observation.radius)
+        || current.radius > actor.observation.radius
+        || !motion_detail::preservesAxialProjection(actor.observation.axialProjection,
+                                                   current.axialProjection, current.radius))
         return false;
     const auto last = actor.states.size() - 1;
     if (cursor < last && last - cursor > 1)

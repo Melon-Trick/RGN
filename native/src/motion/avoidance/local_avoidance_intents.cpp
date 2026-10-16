@@ -33,6 +33,7 @@ public:
             return false;
         out.index = *index;
         out.radius = state_.simulator.getAgentRadius(*index);
+        out.axialProjection = state_.simulator.axialProjection(*index);
         out.effectiveMaximumSpeed = state_.simulator.getAgentMaxSpeed(*index);
         out.preferred = convert(state_.simulator.getAgentPrefVelocity(*index));
         const auto found = state_.motion.find(id);

@@ -1,0 +1,622 @@
+{
+  "windows": {
+    "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\rgn.editor-report.exe",
+    "sha256": "4acfd8116bac5f789c2a9b6d208b0b5f60d12fa36104c3f8b13da55aaeb4ea33"
+  },
+  "linux": {
+    "reference": {
+      "path": "/home/riege/rgn-ground-departure-profile-20261015/final/report",
+      "sha256": "2b130d19d782ae8f5334f7ffe3b112ee8b08fd318e508210afa4a28503a44085",
+      "archive": "/home/riege/rgn-ground-departure-profile-20261015/final/native.a",
+      "archive_sha256": "67fc78c0db79a1311e84f4c5a9107f7c28d022d892c79e7eeb9402a418494ad8",
+      "reference": "8725a22ce937f5a78b02089e75310a35fb986e8cb7f37e36a337ea48723b012d",
+      "compile_command": [
+        "/usr/bin/c++",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+        "-O3",
+        "-g",
+        "-DNDEBUG",
+        "-std=c++20",
+        "-fPIC",
+        "-fvisibility=hidden",
+        "-fvisibility-inlines-hidden",
+        "-fno-omit-frame-pointer",
+        "-fno-optimize-sibling-calls",
+        "-Wall",
+        "-Wextra",
+        "-Wpedantic",
+        "-Wconversion",
+        "-Wshadow",
+        "-Wformat=2",
+        "-Wundef",
+        "-Wsign-conversion",
+        "-Wnon-virtual-dtor",
+        "-Woverloaded-virtual",
+        "-Wold-style-cast",
+        "-Wnull-dereference",
+        "-Wdouble-promotion",
+        "-Werror",
+        "-MD",
+        "-MT",
+        "native/CMakeFiles/rgn_motion.dir/src/motion/control/navigation_cbs_reservations.cpp.o",
+        "-MF",
+        "/home/riege/rgn-ground-departure-profile-20261015/final/navigation_cbs_reservations.cpp.o.d",
+        "-o",
+        "/home/riege/rgn-ground-departure-profile-20261015/final/navigation_cbs_reservations.cpp.o",
+        "-c",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/src/motion/control/navigation_cbs_reservations.cpp"
+      ],
+      "formation_compile_command": [
+        "/usr/bin/c++",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+        "-O3",
+        "-g",
+        "-DNDEBUG",
+        "-std=c++20",
+        "-fPIC",
+        "-fvisibility=hidden",
+        "-fvisibility-inlines-hidden",
+        "-fno-omit-frame-pointer",
+        "-fno-optimize-sibling-calls",
+        "-Wall",
+        "-Wextra",
+        "-Wpedantic",
+        "-Wconversion",
+        "-Wshadow",
+        "-Wformat=2",
+        "-Wundef",
+        "-Wsign-conversion",
+        "-Wnon-virtual-dtor",
+        "-Woverloaded-virtual",
+        "-Wold-style-cast",
+        "-Wnull-dereference",
+        "-Wdouble-promotion",
+        "-Werror",
+        "-MD",
+        "-MT",
+        "native/CMakeFiles/rgn_planning.dir/src/planning/coordination/navigation_formation.cpp.o",
+        "-MF",
+        "/home/riege/rgn-ground-departure-profile-20261015/final/navigation_formation.cpp.o.d",
+        "-o",
+        "/home/riege/rgn-ground-departure-profile-20261015/final/navigation_formation.cpp.o",
+        "-c",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/src/planning/coordination/navigation_formation.cpp"
+      ],
+      "link_command": [
+        "/usr/bin/c++",
+        "-O3",
+        "-g",
+        "-DNDEBUG",
+        "-pthread",
+        "/home/riege/rgn-ground-departure-profile-20261015/reference/main/report_main.cpp.o",
+        "-o",
+        "/home/riege/rgn-ground-departure-profile-20261015/final/report",
+        "/home/riege/rgn-ground-departure-profile-20261015/reference/librgn_editor_jobs.a",
+        "/home/riege/rgn-ground-departure-profile-20261015/reference/librgn_editor_simulation.a",
+        "/home/riege/rgn-cbs-adaptive-budget-20261012/candidate/build/tools/editor/librgn_editor_timeline.a",
+        "/home/riege/rgn-cbs-adaptive-budget-20261012/candidate/build/tools/editor/librgn_editor_reporting.a",
+        "/home/riege/rgn-ground-departure-profile-20261015/reference/librgn_editor_scene.a",
+        "/home/riege/rgn-cbs-adaptive-budget-20261012/candidate/build/tools/editor/librgn_editor_view.a",
+        "/home/riege/rgn-cbs-adaptive-budget-20261012/candidate/build/tools/editor/librgn_editor_io.a",
+        "/home/riege/rgn-cbs-adaptive-budget-20261012/candidate/build/tools/editor/librgn_editor_actor_codec.a",
+        "/home/riege/rgn-cbs-adaptive-budget-20261012/candidate/build/tools/editor/librgn_editor_terrain_brush.a",
+        "/home/riege/rgn-cbs-adaptive-budget-20261012/candidate/build/tools/editor/librgn_editor_actor_motion.a",
+        "/home/riege/rgn-cbs-adaptive-budget-20261012/candidate/build/tools/editor/librgn_editor_avoidance_runtime.a",
+        "/home/riege/rgn-ground-departure-profile-20261015/reference/librgn_editor_navigation_build.a",
+        "/home/riege/rgn-cbs-adaptive-budget-20261012/candidate/build/tools/editor/librgn_editor_actors.a",
+        "/home/riege/rgn-cbs-adaptive-budget-20261012/candidate/build/tools/editor/librgn_editor_geometry.a",
+        "/home/riege/rgn-ground-departure-profile-20261015/final/native.a",
+        "-ldl",
+        "dependencies/jolt/libJolt.a"
+      ],
+      "headers": {
+        "native/internal/rgn/framework/assignment/column_preference_contract.h": "2bb0e70d016cae623540fe7b0f11d6b4b418738ef3f154018def9d57d92717a7",
+        "native/internal/rgn/framework/assignment/free_column_assignment.h": "8724e0afa9ae824eb61c03196c11f8ca03b2d3d1cce5545f3abbc71344a2c69e",
+        "native/internal/rgn/framework/assignment/linear_assignment_contract.h": "d9bf8059bb3d59f5e9ef61c30d244b4bdbbdf53dfbfc821eefa28b3196b6dfc5",
+        "native/internal/rgn/framework/assignment/linear_assignment_workspace.h": "652c8fe37aa43e3f686a0b456d63f11304221107f44503922e03fa7040f6bbb4",
+        "native/internal/rgn/framework/assignment/primal_dual_assignment.h": "27b25a68dd8f314f8099f377a2c749d9d83a34803717ec9411c0b8a34800d35a",
+        "native/internal/rgn/framework/assignment/primal_dual_kernel.h": "539b58592f04a93032ec6caf4a0137a90a26ad5b05b3200314ba0c9dd0e432dd"
+      }
+    },
+    "archive": "/home/riege/rgn-ground-intent-projection-20261016/native.a",
+    "archive_sha256": "0b41897f32620c4a0467fe86834f4ce48539c851367e85d7d12d3de63b881cb0",
+    "path": "/home/riege/rgn-ground-intent-projection-20261016/report",
+    "sha256": "425d0a876720ac632be49dabb2794017396610d9a324d23ac7c1aa6c90f6ec63",
+    "link_command": [
+      "/usr/bin/c++",
+      "-O3",
+      "-g",
+      "-DNDEBUG",
+      "-pthread",
+      "/home/riege/rgn-ground-departure-profile-20261015/reference/main/report_main.cpp.o",
+      "-o",
+      "/home/riege/rgn-ground-intent-projection-20261016/report",
+      "/home/riege/rgn-ground-departure-profile-20261015/reference/librgn_editor_jobs.a",
+      "/home/riege/rgn-ground-departure-profile-20261015/reference/librgn_editor_simulation.a",
+      "/home/riege/rgn-cbs-adaptive-budget-20261012/candidate/build/tools/editor/librgn_editor_timeline.a",
+      "/home/riege/rgn-cbs-adaptive-budget-20261012/candidate/build/tools/editor/librgn_editor_reporting.a",
+      "/home/riege/rgn-ground-departure-profile-20261015/reference/librgn_editor_scene.a",
+      "/home/riege/rgn-cbs-adaptive-budget-20261012/candidate/build/tools/editor/librgn_editor_view.a",
+      "/home/riege/rgn-cbs-adaptive-budget-20261012/candidate/build/tools/editor/librgn_editor_io.a",
+      "/home/riege/rgn-cbs-adaptive-budget-20261012/candidate/build/tools/editor/librgn_editor_actor_codec.a",
+      "/home/riege/rgn-cbs-adaptive-budget-20261012/candidate/build/tools/editor/librgn_editor_terrain_brush.a",
+      "/home/riege/rgn-cbs-adaptive-budget-20261012/candidate/build/tools/editor/librgn_editor_actor_motion.a",
+      "/home/riege/rgn-cbs-adaptive-budget-20261012/candidate/build/tools/editor/librgn_editor_avoidance_runtime.a",
+      "/home/riege/rgn-ground-departure-profile-20261015/reference/librgn_editor_navigation_build.a",
+      "/home/riege/rgn-cbs-adaptive-budget-20261012/candidate/build/tools/editor/librgn_editor_actors.a",
+      "/home/riege/rgn-cbs-adaptive-budget-20261012/candidate/build/tools/editor/librgn_editor_geometry.a",
+      "/home/riege/rgn-ground-intent-projection-20261016/native.a",
+      "-ldl",
+      "dependencies/jolt/libJolt.a"
+    ],
+    "recompiled_units": [
+      "native/CMakeFiles/rgn_avoidance.dir/src/motion/avoidance/local_avoidance.cpp.o",
+      "native/CMakeFiles/rgn_avoidance.dir/src/motion/avoidance/local_avoidance_intents.cpp.o",
+      "native/CMakeFiles/rgn_avoidance.dir/src/motion/avoidance/intents/motion_intent_forecast.cpp.o",
+      "native/CMakeFiles/rgn_avoidance.dir/src/motion/avoidance/intents/intent_forecast_strategies.cpp.o",
+      "native/CMakeFiles/rgn_avoidance.dir/src/motion/avoidance/intents/strategies/destination_forecast.cpp.o",
+      "native/CMakeFiles/rgn_avoidance.dir/src/motion/avoidance/intents/strategies/stopping_arrival.cpp.o",
+      "native/CMakeFiles/rgn_avoidance.dir/src/motion/avoidance/intents/strategies/stopping_forecast.cpp.o",
+      "native/CMakeFiles/rgn_avoidance.dir/src/motion/avoidance/intents/strategies/stopping_detour.cpp.o",
+      "native/CMakeFiles/rgn_avoidance.dir/src/motion/avoidance/intents/intent_forecast_collision.cpp.o",
+      "native/CMakeFiles/rgn_avoidance.dir/src/motion/avoidance/intents/motion_intent_admission.cpp.o",
+      "native/CMakeFiles/rgn_avoidance.dir/src/motion/avoidance/intents/motion_intent_step.cpp.o",
+      "native/CMakeFiles/rgn_avoidance.dir/src/motion/avoidance/intents/motion_intent_validation.cpp.o",
+      "native/CMakeFiles/rgn_avoidance.dir/src/motion/avoidance/intents/motion_intent_recovery.cpp.o",
+      "native/CMakeFiles/rgn_avoidance.dir/src/motion/avoidance/intents/motion_intent_deferred.cpp.o",
+      "native/CMakeFiles/rgn_avoidance.dir/src/motion/avoidance/intents/motion_intent_preparation.cpp.o",
+      "native/CMakeFiles/rgn_avoidance.dir/src/motion/avoidance/prepared_avoidance_intents.cpp.o",
+      "native/CMakeFiles/rgn_avoidance_reciprocal.dir/src/motion/avoidance/reciprocal/agent.cpp.o",
+      "native/CMakeFiles/rgn_avoidance_reciprocal.dir/src/motion/avoidance/reciprocal/kd_tree.cpp.o",
+      "native/CMakeFiles/rgn_avoidance_reciprocal.dir/src/motion/avoidance/reciprocal/reciprocal_simulator.cpp.o"
+    ],
+    "sources": {
+      "native/src/motion/avoidance/context_steering.cpp": "3cbe81c894b0b8c85645497d2868740f9a1d9a6faab1a0370d2c4d6fab83f383",
+      "native/src/motion/avoidance/local_avoidance.cpp": "aa8485886d407b211b22471710f7689b23d26436a26076f3010b56fa84f69da5",
+      "native/src/motion/avoidance/local_avoidance_intents.cpp": "7b832cce52d9c73f5da1e6456491c78e411de94282e43eca31f24f796236a52b",
+      "native/src/motion/avoidance/prepared_avoidance_intents.cpp": "230468971c8bb9f9bffdddd7f8a42e3c9d1ae2e2f6749a1db09ea296d3606f33",
+      "native/src/motion/avoidance/intents/intent_forecast_collision.cpp": "77085536cf8080f73b399a96780bd445fc84d59b03aa73bb66e361f6f3af07a8",
+      "native/src/motion/avoidance/intents/intent_forecast_projection.cpp": "8133fb33f6d825c17b500af025501138154eeb5e7dc4f17c7339be2735e517d5",
+      "native/src/motion/avoidance/intents/intent_forecast_strategies.cpp": "0ea2e836fd30c636c83f058ece57b805aa42d7b1216300834ffcf35f1c28dbb8",
+      "native/src/motion/avoidance/intents/motion_intent_admission.cpp": "9d25438d5c173c2e1f0656fd2bbde4b288bdade0482114c8387b8c515d0d8957",
+      "native/src/motion/avoidance/intents/motion_intent_deferred.cpp": "a7572c12c794a6135c6465855be80bb9cadae4947541d5cf2a9db58645e04e77",
+      "native/src/motion/avoidance/intents/motion_intent_forecast.cpp": "7c178729c54d67a7bd26badea2bf2820d577c3a34959abc26bb80dff8967aa5d",
+      "native/src/motion/avoidance/intents/motion_intent_preparation.cpp": "7eec28df5928f14f47cd9e8390eaf47543a0089b9425374d8869aaf0caf1e5ad",
+      "native/src/motion/avoidance/intents/motion_intent_recovery.cpp": "8829d7ef1d54dfabb4dc0e94a1efb101795c4ad1f0c789e41040bf8b34e7c337",
+      "native/src/motion/avoidance/intents/motion_intent_step.cpp": "52059b994371374111496ca00081fdc03481c74d6ca56d38354442c247dbfe13",
+      "native/src/motion/avoidance/intents/motion_intent_validation.cpp": "92545f998e22f13e89593711b13b425508ca126a1ee07592a85c9872a30b8c55",
+      "native/src/motion/avoidance/reciprocal/agent.cpp": "6f2881ba0e7060aba36c3e18fea38da7f6c3defd2e80de68742da2d457eb5756",
+      "native/src/motion/avoidance/reciprocal/kd_tree.cpp": "5e401c7c6ea0c5145b8f39eb07a55f3b958b153b66ceea48c043952e4edf8714",
+      "native/src/motion/avoidance/reciprocal/orca_motion.cpp": "ff4139253d97430b2a06dacd6975e37a423f908c7138cc8ec6937ff37f6f0e8f",
+      "native/src/motion/avoidance/reciprocal/physical_modes.cpp": "994e3099aa3883a1a48b3890142f7aec2ed6b50d0b85aec8ed573e3bd99fd0ed",
+      "native/src/motion/avoidance/reciprocal/plane.cpp": "1898da22dd6669cc96f3ec9bcdda5ca78192e0f9b28f972a3b6facbe560fa1f0",
+      "native/src/motion/avoidance/reciprocal/reachable_velocity.cpp": "747bd125b57a22ed27ff6739abfa038f2578515c271e7e0ea99fc4a695e26ad9",
+      "native/src/motion/avoidance/reciprocal/reciprocal_braking_motion.cpp": "e49f3359979cf0d1a6b73ef343e2ef43fbee08bafefff3287a5c3af108cbda3e",
+      "native/src/motion/avoidance/reciprocal/reciprocal_simulator.cpp": "5695c5ff6e0efc994d0eb952877d582552d8e70b310cd91be3fbb782aa47cac5",
+      "native/src/motion/avoidance/reciprocal/vector3.cpp": "d503601d36fa8d2d3eaf70704974482dc89c57c1a70ba616b57963c845a73750",
+      "native/src/motion/avoidance/steering/steering_neighbourhood_builder.cpp": "2907beb87e9c61faed5804d33d73235f88e1dcec2e8dc687c9f63b479dc652bc",
+      "native/src/motion/avoidance/steering/steering_recovery_integrator.cpp": "2698663d3038d7aebc6fc3237d6ced89ff759ab485d7142881e31ba834e479b3",
+      "native/src/motion/avoidance/steering/steering_velocity_solver.cpp": "2c42245e187464cc3bfc4ccfba6a3216a3368b35f85baedbf1a50916372df1db",
+      "native/src/motion/avoidance/intents/strategies/destination_forecast.cpp": "32246190bd4613eacd218de02a4016a6e7c9602353bf0609b03ca7462401f5ae",
+      "native/src/motion/avoidance/intents/strategies/stopping_arrival.cpp": "f9f01496b1c64481f15286520a4015ec627aa90c8c3d430c2fe091a91c0ddde4",
+      "native/src/motion/avoidance/intents/strategies/stopping_detour.cpp": "84e0b9233fdfa7aa9fe657709320fdf697465268c1cf15ae50c3fa79991c7c9c",
+      "native/src/motion/avoidance/intents/strategies/stopping_forecast.cpp": "db3c4004e13105ecb35de14adf7676c6237ef2ecc5a3708b595c07019e651723"
+    }
+  },
+  "benchmarks": {
+    "scope": "21 historical contracts; identical retained harness objects and protected inputs",
+    "archives": {
+      "reference": {
+        "path": "/home/riege/rgn-ground-departure-profile-20261015/final/native.a",
+        "sha256": "67fc78c0db79a1311e84f4c5a9107f7c28d022d892c79e7eeb9402a418494ad8"
+      },
+      "candidate": {
+        "path": "/home/riege/rgn-ground-intent-projection-20261016/native.a",
+        "sha256": "0b41897f32620c4a0467fe86834f4ce48539c851367e85d7d12d3de63b881cb0"
+      }
+    },
+    "protected": {
+      "native/benchmarks/advanced_runtime_benchmark.cpp": "544ac39c375f69897dc0684318836a02ddc69a67eaaa9d04b1c5917fbfb56835",
+      "native/benchmarks/allocation_probe.cpp": "983d30ef29ba2e2c1974a7f3238a34a955a3f9a968a8e79d456d0fac602c85f8",
+      "native/benchmarks/allocation_probe.h": "ca2ec72b3aab8ae17d1e708b5ac05014275e07787292fff3cc2cade55edb0deb",
+      "native/benchmarks/avoidance_benchmark.cpp": "1092f97535b555490c8b9268e60f926b0601dba58fa83fa7c9c2d0367f9303b5",
+      "native/benchmarks/clearance_benchmark.cpp": "48f261a14aeeab31ebeed8f33ebc00b0232b12d212cac01271201af32c31e404",
+      "native/benchmarks/CMakeLists.txt": "f2f13c36152ccec6e926c1b477bdfd3ab53bd4332589a9f49522e141e9cc1f84",
+      "native/benchmarks/ground_navigation_benchmark.cpp": "caf93395960e97dce0dc809fe9083dbb4888e872ab0613b6692e76baea0bf1cb",
+      "native/benchmarks/ground_scenarios_benchmark.cpp": "ee5e39dbc7c21d130a97a27d9004fd5fb4b5a159e4986eefcb1ca0c8f137a320",
+      "native/benchmarks/ground_streaming_benchmark.cpp": "560eb72c698ef348be1bf593c5deda37607c62acc0f4922dfe877b229462c0ea",
+      "native/benchmarks/kinematic_pathfinding_benchmark.cpp": "c1c1ea1b3b10d6cc6d1b534e4e2a18f05e1bbd36c1dedeafad04a828cb75e14a",
+      "native/benchmarks/multi_domain_benchmark.cpp": "052d07302d838e46834dae580f83c1eba97b9d50f99fa7885158afe5ac1d62ab",
+      "native/benchmarks/navigation_engine_benchmark.cpp": "1addc060a07bdc38770515f185d3b8a9d7c156ef1445b1939ebf0947b38e8f56",
+      "native/benchmarks/navigation_pipeline_benchmark.cpp": "9b4de6ef25a9dbffde598bdfb718eacf05937c12621303231bc0d3ff655c51a3",
+      "native/benchmarks/path_following_benchmark.cpp": "c4aad2addacde925ca25c1a4137a6f8b9ae08b46524d32a85226ed22041c3c3e",
+      "native/benchmarks/production_runtime_benchmark.cpp": "af403d63236eb27794ecf03e579ea29eb8eb6db007daa3193887c5e6f61db61c",
+      "native/benchmarks/registry_pipeline_benchmark.cpp": "42003fd05554853758d3a71b9f7106ac3762b2b27fa77baa8097a9e95f38dec8",
+      "native/benchmarks/runtime_scalability_benchmark.cpp": "f99c843bc8fce8359580b517e841271dd0b03ecb715163837c079a5d2f942e3c",
+      "native/benchmarks/snapshot_cow_benchmark.cpp": "c30a3fbc21561b3f3bf6af7a22f1c882102c027d0b8111ee9ee47bdb3dd7fbcb",
+      "native/benchmarks/surface_navigation_benchmark.cpp": "5ef8a4027d4ee447214472945f86a462a51860888cf11112cc304e8cc577a277",
+      "native/benchmarks/trajectory_benchmark.cpp": "c3c4d154e9143e14ab60dcbd1d6dd098a28d742f9b98df0b3cbd111e48feb22d",
+      "native/benchmarks/trajectory_retarget_benchmark.cpp": "9c8229d193ce00dca41bcb3404a83b996a3e0c80bffff143654c0a3ed2d8be76",
+      "native/benchmarks/volume_query_benchmark.cpp": "6295d166e7400c71a38f6b54da5da3e44a4988ee8e1eff4efb76120da332b4a0",
+      "native/benchmarks/world_state_benchmark.cpp": "6a8878ee1f57300f8e85f6c10921d073ff8d051ab7c014af0a0d50f661fd516a",
+      "test/benchmarks/baselines/native/advanced-runtime.txt": "b3de4defed925ca6bcb660e66f05c5fcb01871fe29bb7918aefe77f50b0175a9",
+      "test/benchmarks/baselines/native/avoidance.txt": "53a237e2a030ab21be3ab7c5fe41b5485cb164397495326a7ad15056145877a1",
+      "test/benchmarks/baselines/native/clearance.txt": "319b5bd61907214a7446d0872fe80285485312ca08b55cb1efc8816d8d0a6d76",
+      "test/benchmarks/baselines/native/ground-navigation.txt": "fd7901d1c2a5d0b0609e70e6b26b9ad9ce823491e2ab0389feb271b6a93554cc",
+      "test/benchmarks/baselines/native/ground-scenarios.txt": "52bb1fd91b6835884045315223bd652f8b558440cee04fbfea3d1641b0b6fa72",
+      "test/benchmarks/baselines/native/ground-streaming.txt": "ebf3852cc2f46c399195de5589e69695ff826305bad0fe1914a1f5a79deb1757",
+      "test/benchmarks/baselines/native/kinematic-pathfinding.txt": "1a7024b7a938ebc0dfe46f5eabda8389c0cf53d14de8e740a38ddb50b9a83f05",
+      "test/benchmarks/baselines/native/multi-domain.txt": "a245a48d9fc8a1293e63fbfe819da6b440565e62d52de82a915fa0cd96fe1896",
+      "test/benchmarks/baselines/native/navigation-engine.txt": "0a893e89217e7f1fb6482e18444311563b27f245a6a1c87cc67cea7ae73f5fd7",
+      "test/benchmarks/baselines/native/navigation-pipeline.txt": "cf7eefd5a0c8c2ed34d69a33ff6749a5cb3c3ececd7aa96cd00b39e8469338ac",
+      "test/benchmarks/baselines/native/path-following.txt": "9b102cd2759c2fe5fbec37cca98f1cc027442ef847e9eb37e292b9af5c4af1ba",
+      "test/benchmarks/baselines/native/production-runtime.txt": "5dce0470de8fd534f25fba1fea94b051583b712f059f99549800b7b0648d55dd",
+      "test/benchmarks/baselines/native/registry-pipeline.txt": "f1151051cf1641ec2a1cf85416cf53f5257ca69a0ef57bf9d5c5ce1fdbedcb30",
+      "test/benchmarks/baselines/native/runtime-scalability.txt": "5bb56b039113db73689f2a79d7e5ee4c9dc15221643a7b768a7a11bc87424a14",
+      "test/benchmarks/baselines/native/snapshot-cow.txt": "5690f3556e175aa69b35957b676e4543684ea97463c94a2eb5a9df74491d3e6b",
+      "test/benchmarks/baselines/native/surface-navigation.txt": "81b2a850d4a50d0e98dbd11ccc8a763162c642dc38875c90b92063f2fff1e0b9",
+      "test/benchmarks/baselines/native/trajectory-retarget.txt": "1844eb2cd3d2e6bc24d02fcb87d2d2e1e65c22e0f3794e6bc92a80d3164dff0f",
+      "test/benchmarks/baselines/native/trajectory.txt": "754e451ee9683ad0c936ec97dc88faeaf9435a34e84c8be06d1dd5701ef115cf",
+      "test/benchmarks/baselines/native/volume-query.txt": "5e8c8a728602110c98d47bdac928f878c6a6cd6caaf2a761c3e39ddd24539879",
+      "test/benchmarks/baselines/native/world-state.txt": "1448128c57ceead060654d348f604ec5e08efda77f47008cf39cd75cae87cbd5"
+    },
+    "objects": {
+      "native/benchmarks/CMakeFiles/rgn.clearance-benchmark.dir/clearance_benchmark.cpp.o": {
+        "path": "/home/riege/rgn-ground-arrival-subregions-20261015/benchmarks/clearance-clearance_benchmark.cpp.o",
+        "sha256": "76db9bed9e6f46301dd26cdfcac52f88ecdc19ee5c1c4f15a3232006951ceb84"
+      },
+      "native/benchmarks/CMakeFiles/rgn.registry-pipeline-benchmark.dir/registry_pipeline_benchmark.cpp.o": {
+        "path": "/home/riege/rgn-ground-arrival-subregions-20261015/benchmarks/registry-pipeline-registry_pipeline_benchmark.cpp.o",
+        "sha256": "539d6caf7a5496c65b1ace3a1fd762d1c03310359cb3739ed2dc731ffa19ed31"
+      },
+      "native/benchmarks/CMakeFiles/rgn.navigation-pipeline-benchmark.dir/navigation_pipeline_benchmark.cpp.o": {
+        "path": "/home/riege/rgn-ground-arrival-subregions-20261015/benchmarks/navigation-pipeline-navigation_pipeline_benchmark.cpp.o",
+        "sha256": "9a5ac3681531ba8749629d84636d3a1a6058e8c12840422653219bf4f492ce80"
+      },
+      "native/benchmarks/CMakeFiles/rgn.kinematic-pathfinding-benchmark.dir/kinematic_pathfinding_benchmark.cpp.o": {
+        "path": "/home/riege/rgn-ground-arrival-subregions-20261015/benchmarks/kinematic-pathfinding-kinematic_pathfinding_benchmark.cpp.o",
+        "sha256": "a83d574277ed0f7382de75cfc0240975ab36ae7837088b8d9e249ceb42737065"
+      },
+      "native/benchmarks/CMakeFiles/rgn.runtime-scalability-benchmark.dir/runtime_scalability_benchmark.cpp.o": {
+        "path": "/home/riege/rgn-ground-arrival-subregions-20261015/benchmarks/runtime-scalability-runtime_scalability_benchmark.cpp.o",
+        "sha256": "563de9e7aeabcc82407e240ab3544bddd3fdd245d0d1774014a0026d1380bfff"
+      },
+      "native/benchmarks/CMakeFiles/rgn.world-state-benchmark.dir/world_state_benchmark.cpp.o": {
+        "path": "/home/riege/rgn-ground-arrival-subregions-20261015/benchmarks/world-state-world_state_benchmark.cpp.o",
+        "sha256": "6afb6310d9e4d4ca0b4582b2367a872938dbaff13ada4e1d75150576556800b6"
+      },
+      "native/benchmarks/CMakeFiles/rgn.snapshot-cow-benchmark.dir/snapshot_cow_benchmark.cpp.o": {
+        "path": "/home/riege/rgn-ground-arrival-subregions-20261015/benchmarks/snapshot-cow-snapshot_cow_benchmark.cpp.o",
+        "sha256": "04083361b58741e05a3fec76d8d6fdba177196ea88febd7c6d34d2218891bb54"
+      },
+      "native/benchmarks/CMakeFiles/rgn.snapshot-cow-benchmark.dir/allocation_probe.cpp.o": {
+        "path": "/home/riege/rgn-ground-arrival-subregions-20261015/benchmarks/snapshot-cow-allocation_probe.cpp.o",
+        "sha256": "35c7060bf6297110f32f92ae45d9033090a59bb359e9204c60e411bbd90d1032"
+      },
+      "native/benchmarks/CMakeFiles/rgn.production-runtime-benchmark.dir/production_runtime_benchmark.cpp.o": {
+        "path": "/home/riege/rgn-ground-arrival-subregions-20261015/benchmarks/production-runtime-production_runtime_benchmark.cpp.o",
+        "sha256": "01ced8451b28774e6dddf8029c899716f5986a820d9a1f04893844c336364b25"
+      },
+      "native/benchmarks/CMakeFiles/rgn.volume-query-benchmark.dir/volume_query_benchmark.cpp.o": {
+        "path": "/home/riege/rgn-ground-arrival-subregions-20261015/benchmarks/volume-query-volume_query_benchmark.cpp.o",
+        "sha256": "35298e5198f8461821b7d20cfae0e21e361bbae9732cca209666795fe290326f"
+      },
+      "native/benchmarks/CMakeFiles/rgn.volume-query-benchmark.dir/allocation_probe.cpp.o": {
+        "path": "/home/riege/rgn-ground-arrival-subregions-20261015/benchmarks/volume-query-allocation_probe.cpp.o",
+        "sha256": "35c7060bf6297110f32f92ae45d9033090a59bb359e9204c60e411bbd90d1032"
+      },
+      "native/benchmarks/CMakeFiles/rgn.surface-navigation-benchmark.dir/surface_navigation_benchmark.cpp.o": {
+        "path": "/home/riege/rgn-ground-arrival-subregions-20261015/benchmarks/surface-navigation-surface_navigation_benchmark.cpp.o",
+        "sha256": "724a81cb68e75417b61b017ca0b9a63e321d08a271b680bd2939ff337628a058"
+      },
+      "native/benchmarks/CMakeFiles/rgn.navigation-engine-benchmark.dir/navigation_engine_benchmark.cpp.o": {
+        "path": "/home/riege/rgn-ground-arrival-subregions-20261015/benchmarks/navigation-engine-navigation_engine_benchmark.cpp.o",
+        "sha256": "bb3c06a7032de219c9c2d7cd2ad00d669964aea915b3fbdb4bfb3f30e8f0e5ec"
+      },
+      "native/benchmarks/CMakeFiles/rgn.ground-navigation-benchmark.dir/ground_navigation_benchmark.cpp.o": {
+        "path": "/home/riege/rgn-ground-arrival-subregions-20261015/benchmarks/ground-navigation-ground_navigation_benchmark.cpp.o",
+        "sha256": "f69b97df19fcb1739b43c2d27e11f017ce5ca763a714d3932db803975834d2bd"
+      },
+      "native/benchmarks/CMakeFiles/rgn.ground-streaming-benchmark.dir/ground_streaming_benchmark.cpp.o": {
+        "path": "/home/riege/rgn-ground-arrival-subregions-20261015/benchmarks/ground-streaming-ground_streaming_benchmark.cpp.o",
+        "sha256": "51e298958101d9cd007f65651a2c375920ae0a200f0db94eeeffe814f7a62abb"
+      },
+      "native/benchmarks/CMakeFiles/rgn.ground-scenarios-benchmark.dir/ground_scenarios_benchmark.cpp.o": {
+        "path": "/home/riege/rgn-ground-arrival-subregions-20261015/benchmarks/ground-scenarios-ground_scenarios_benchmark.cpp.o",
+        "sha256": "39a8f1d961627f99e7518ef5491e34774170721bfc428efdc44586a074457030"
+      },
+      "native/benchmarks/CMakeFiles/rgn.avoidance-benchmark.dir/avoidance_benchmark.cpp.o": {
+        "path": "/home/riege/rgn-ground-arrival-subregions-20261015/benchmarks/avoidance-avoidance_benchmark.cpp.o",
+        "sha256": "9f60144a51c6d81ec9d17e062afd2fe0f1ee4145777e61bfbe59d01332fa51b3"
+      },
+      "native/benchmarks/CMakeFiles/rgn.multi-domain-benchmark.dir/multi_domain_benchmark.cpp.o": {
+        "path": "/home/riege/rgn-ground-arrival-subregions-20261015/benchmarks/multi-domain-multi_domain_benchmark.cpp.o",
+        "sha256": "28a024e5f3b06633eed3c310200a9bb7b0244b0ab8c6bbfba189c1b6bca9ce0e"
+      },
+      "native/benchmarks/CMakeFiles/rgn.multi-domain-benchmark.dir/allocation_probe.cpp.o": {
+        "path": "/home/riege/rgn-ground-arrival-subregions-20261015/benchmarks/multi-domain-allocation_probe.cpp.o",
+        "sha256": "35c7060bf6297110f32f92ae45d9033090a59bb359e9204c60e411bbd90d1032"
+      },
+      "native/benchmarks/CMakeFiles/rgn.trajectory-benchmark.dir/trajectory_benchmark.cpp.o": {
+        "path": "/home/riege/rgn-ground-arrival-subregions-20261015/benchmarks/trajectory-trajectory_benchmark.cpp.o",
+        "sha256": "53c89752f1df5eabf808500f4216febdd610e78ad038591a085181859931be74"
+      },
+      "native/benchmarks/CMakeFiles/rgn.trajectory-retarget-benchmark.dir/trajectory_retarget_benchmark.cpp.o": {
+        "path": "/home/riege/rgn-ground-arrival-subregions-20261015/benchmarks/trajectory-retarget-trajectory_retarget_benchmark.cpp.o",
+        "sha256": "ff27635ebad5d9ff7bc8b5d4718b428e0487ad988e09a8a8c90d883b9af34191"
+      },
+      "native/benchmarks/CMakeFiles/rgn.path-following-benchmark.dir/path_following_benchmark.cpp.o": {
+        "path": "/home/riege/rgn-ground-arrival-subregions-20261015/benchmarks/path-following-path_following_benchmark.cpp.o",
+        "sha256": "820a3087540c0fddbbdc8d880b10c200ae3e9b8f76133a6302fcce8fe17cca93"
+      },
+      "native/benchmarks/CMakeFiles/rgn.path-following-benchmark.dir/allocation_probe.cpp.o": {
+        "path": "/home/riege/rgn-ground-arrival-subregions-20261015/benchmarks/path-following-allocation_probe.cpp.o",
+        "sha256": "35c7060bf6297110f32f92ae45d9033090a59bb359e9204c60e411bbd90d1032"
+      },
+      "native/benchmarks/CMakeFiles/rgn.advanced-runtime-benchmark.dir/advanced_runtime_benchmark.cpp.o": {
+        "path": "/home/riege/rgn-ground-arrival-subregions-20261015/benchmarks/advanced-runtime-advanced_runtime_benchmark.cpp.o",
+        "sha256": "2858ae64e35912ab1a5898b8eca2a2159542f5a01263d927a46196e9cdf79e70"
+      }
+    },
+    "binaries": {
+      "clearance": {
+        "reference": {
+          "path": "/home/riege/rgn-ground-intent-projection-20261016/benchmarks/reference-rgn.clearance-benchmark",
+          "sha256": "1127e86b83ad2f54da08e333d6c8d9da9909a825368a480211e22cd0a72a0cc2",
+          "arguments": []
+        },
+        "candidate": {
+          "path": "/home/riege/rgn-ground-intent-projection-20261016/benchmarks/candidate-rgn.clearance-benchmark",
+          "sha256": "1127e86b83ad2f54da08e333d6c8d9da9909a825368a480211e22cd0a72a0cc2",
+          "arguments": []
+        }
+      },
+      "registry-pipeline": {
+        "reference": {
+          "path": "/home/riege/rgn-ground-intent-projection-20261016/benchmarks/reference-rgn.registry-pipeline-benchmark",
+          "sha256": "2404f140671cae48e971b0ef0219d7d79c92f2d7a852a07ec2d663392639f2a1",
+          "arguments": []
+        },
+        "candidate": {
+          "path": "/home/riege/rgn-ground-intent-projection-20261016/benchmarks/candidate-rgn.registry-pipeline-benchmark",
+          "sha256": "2404f140671cae48e971b0ef0219d7d79c92f2d7a852a07ec2d663392639f2a1",
+          "arguments": []
+        }
+      },
+      "navigation-pipeline": {
+        "reference": {
+          "path": "/home/riege/rgn-ground-intent-projection-20261016/benchmarks/reference-rgn.navigation-pipeline-benchmark",
+          "sha256": "8b3d63dc9a4dbf92fc237b6439b85ea2ed369cb31fb3fc64875d44dcf2066296",
+          "arguments": []
+        },
+        "candidate": {
+          "path": "/home/riege/rgn-ground-intent-projection-20261016/benchmarks/candidate-rgn.navigation-pipeline-benchmark",
+          "sha256": "8b3d63dc9a4dbf92fc237b6439b85ea2ed369cb31fb3fc64875d44dcf2066296",
+          "arguments": []
+        }
+      },
+      "kinematic-pathfinding": {
+        "reference": {
+          "path": "/home/riege/rgn-ground-intent-projection-20261016/benchmarks/reference-rgn.kinematic-pathfinding-benchmark",
+          "sha256": "1eacd82dde5d019d5470192ef09a459f81538f1c23596e527fddbfca1a522f4d",
+          "arguments": []
+        },
+        "candidate": {
+          "path": "/home/riege/rgn-ground-intent-projection-20261016/benchmarks/candidate-rgn.kinematic-pathfinding-benchmark",
+          "sha256": "1eacd82dde5d019d5470192ef09a459f81538f1c23596e527fddbfca1a522f4d",
+          "arguments": []
+        }
+      },
+      "runtime-scalability": {
+        "reference": {
+          "path": "/home/riege/rgn-ground-intent-projection-20261016/benchmarks/reference-rgn.runtime-scalability-benchmark",
+          "sha256": "6de80092421726c929fc5f1ce6c10572966b8a9e53aec4e8276cae6354e64b14",
+          "arguments": []
+        },
+        "candidate": {
+          "path": "/home/riege/rgn-ground-intent-projection-20261016/benchmarks/candidate-rgn.runtime-scalability-benchmark",
+          "sha256": "6de80092421726c929fc5f1ce6c10572966b8a9e53aec4e8276cae6354e64b14",
+          "arguments": []
+        }
+      },
+      "world-state": {
+        "reference": {
+          "path": "/home/riege/rgn-ground-intent-projection-20261016/benchmarks/reference-rgn.world-state-benchmark",
+          "sha256": "01c0a2a6b14dc33bcee9ebe3f822376724635a3d3c3c7bb1240e30930ed7e8fc",
+          "arguments": []
+        },
+        "candidate": {
+          "path": "/home/riege/rgn-ground-intent-projection-20261016/benchmarks/candidate-rgn.world-state-benchmark",
+          "sha256": "01c0a2a6b14dc33bcee9ebe3f822376724635a3d3c3c7bb1240e30930ed7e8fc",
+          "arguments": []
+        }
+      },
+      "snapshot-cow": {
+        "reference": {
+          "path": "/home/riege/rgn-ground-intent-projection-20261016/benchmarks/reference-rgn.snapshot-cow-benchmark",
+          "sha256": "7b14b0eb4700249c5f193559c52ec1094ea68cf02fd71be914d32ec31cebd0af",
+          "arguments": []
+        },
+        "candidate": {
+          "path": "/home/riege/rgn-ground-intent-projection-20261016/benchmarks/candidate-rgn.snapshot-cow-benchmark",
+          "sha256": "7b14b0eb4700249c5f193559c52ec1094ea68cf02fd71be914d32ec31cebd0af",
+          "arguments": []
+        }
+      },
+      "production-runtime": {
+        "reference": {
+          "path": "/home/riege/rgn-ground-intent-projection-20261016/benchmarks/reference-rgn.production-runtime-benchmark",
+          "sha256": "96dc58e91a3e8cab17d698fc7618d39a2a1fdcdad6ff2bfed2e1b9f68d7fe245",
+          "arguments": []
+        },
+        "candidate": {
+          "path": "/home/riege/rgn-ground-intent-projection-20261016/benchmarks/candidate-rgn.production-runtime-benchmark",
+          "sha256": "96dc58e91a3e8cab17d698fc7618d39a2a1fdcdad6ff2bfed2e1b9f68d7fe245",
+          "arguments": []
+        }
+      },
+      "volume-query": {
+        "reference": {
+          "path": "/home/riege/rgn-ground-intent-projection-20261016/benchmarks/reference-rgn.volume-query-benchmark",
+          "sha256": "37c1bcddbaeb666546c34f321c52ab75c384594cea02c6248a591360f37a3214",
+          "arguments": []
+        },
+        "candidate": {
+          "path": "/home/riege/rgn-ground-intent-projection-20261016/benchmarks/candidate-rgn.volume-query-benchmark",
+          "sha256": "37c1bcddbaeb666546c34f321c52ab75c384594cea02c6248a591360f37a3214",
+          "arguments": []
+        }
+      },
+      "surface-navigation": {
+        "reference": {
+          "path": "/home/riege/rgn-ground-intent-projection-20261016/benchmarks/reference-rgn.surface-navigation-benchmark",
+          "sha256": "71ca0f283fa9af7e5d3cd652580c3b3b9bacb785fd70620e70dd634fc0752017",
+          "arguments": []
+        },
+        "candidate": {
+          "path": "/home/riege/rgn-ground-intent-projection-20261016/benchmarks/candidate-rgn.surface-navigation-benchmark",
+          "sha256": "71ca0f283fa9af7e5d3cd652580c3b3b9bacb785fd70620e70dd634fc0752017",
+          "arguments": []
+        }
+      },
+      "navigation-engine": {
+        "reference": {
+          "path": "/home/riege/rgn-ground-intent-projection-20261016/benchmarks/reference-rgn.navigation-engine-benchmark",
+          "sha256": "aee619e6b7bd078a7c251fd372a1202169eb64a249525132fc7355d4ed5b875e",
+          "arguments": []
+        },
+        "candidate": {
+          "path": "/home/riege/rgn-ground-intent-projection-20261016/benchmarks/candidate-rgn.navigation-engine-benchmark",
+          "sha256": "aee619e6b7bd078a7c251fd372a1202169eb64a249525132fc7355d4ed5b875e",
+          "arguments": []
+        }
+      },
+      "ground-navigation": {
+        "reference": {
+          "path": "/home/riege/rgn-ground-intent-projection-20261016/benchmarks/reference-rgn.ground-navigation-benchmark",
+          "sha256": "9aa50b4364fd7838187536810bc11dc6d11d57e740440ef2c3ce039a829a7a55",
+          "arguments": []
+        },
+        "candidate": {
+          "path": "/home/riege/rgn-ground-intent-projection-20261016/benchmarks/candidate-rgn.ground-navigation-benchmark",
+          "sha256": "9aa50b4364fd7838187536810bc11dc6d11d57e740440ef2c3ce039a829a7a55",
+          "arguments": []
+        }
+      },
+      "ground-streaming": {
+        "reference": {
+          "path": "/home/riege/rgn-ground-intent-projection-20261016/benchmarks/reference-rgn.ground-streaming-benchmark",
+          "sha256": "65f850fb048957d1754636be9dfb57efef68e1308bf8755c4ede18e3e0d982c9",
+          "arguments": []
+        },
+        "candidate": {
+          "path": "/home/riege/rgn-ground-intent-projection-20261016/benchmarks/candidate-rgn.ground-streaming-benchmark",
+          "sha256": "65f850fb048957d1754636be9dfb57efef68e1308bf8755c4ede18e3e0d982c9",
+          "arguments": []
+        }
+      },
+      "ground-scenarios": {
+        "reference": {
+          "path": "/home/riege/rgn-ground-intent-projection-20261016/benchmarks/reference-rgn.ground-scenarios-benchmark",
+          "sha256": "1697292e12d5a3c3f204c3ebf6dac7f6f2697020e195abd6469590bae7ab14ba",
+          "arguments": []
+        },
+        "candidate": {
+          "path": "/home/riege/rgn-ground-intent-projection-20261016/benchmarks/candidate-rgn.ground-scenarios-benchmark",
+          "sha256": "1697292e12d5a3c3f204c3ebf6dac7f6f2697020e195abd6469590bae7ab14ba",
+          "arguments": []
+        }
+      },
+      "avoidance": {
+        "reference": {
+          "path": "/home/riege/rgn-ground-intent-projection-20261016/benchmarks/reference-rgn.avoidance-benchmark",
+          "sha256": "41e1937fa0f2e982c85274d90e1c904a99030dbc9218424f05ea6993e514f0d4",
+          "arguments": []
+        },
+        "candidate": {
+          "path": "/home/riege/rgn-ground-intent-projection-20261016/benchmarks/candidate-rgn.avoidance-benchmark",
+          "sha256": "17965a5c49babdae4aa409ad14facfb62e4ef0062f76dcf420025f171a58d4d6",
+          "arguments": []
+        }
+      },
+      "multi-domain": {
+        "reference": {
+          "path": "/home/riege/rgn-ground-intent-projection-20261016/benchmarks/reference-rgn.multi-domain-benchmark",
+          "sha256": "e5d5676a3fca42bb9a9fa6f3e27aa4e232f7a700bb80e780de7dda33e8c8bfb9",
+          "arguments": []
+        },
+        "candidate": {
+          "path": "/home/riege/rgn-ground-intent-projection-20261016/benchmarks/candidate-rgn.multi-domain-benchmark",
+          "sha256": "e5d5676a3fca42bb9a9fa6f3e27aa4e232f7a700bb80e780de7dda33e8c8bfb9",
+          "arguments": []
+        }
+      },
+      "trajectory": {
+        "reference": {
+          "path": "/home/riege/rgn-ground-intent-projection-20261016/benchmarks/reference-rgn.trajectory-benchmark",
+          "sha256": "aa99047e6dd1ec7930a3b1ff40fa9b464dd81b7670b2b27e994579458e8874d5",
+          "arguments": []
+        },
+        "candidate": {
+          "path": "/home/riege/rgn-ground-intent-projection-20261016/benchmarks/candidate-rgn.trajectory-benchmark",
+          "sha256": "aa99047e6dd1ec7930a3b1ff40fa9b464dd81b7670b2b27e994579458e8874d5",
+          "arguments": []
+        }
+      },
+      "trajectory-retarget": {
+        "reference": {
+          "path": "/home/riege/rgn-ground-intent-projection-20261016/benchmarks/reference-rgn.trajectory-retarget-benchmark",
+          "sha256": "a7721fde3ee9a80498144676798b7066ffeec2f8a5ec1da829459c01fb6fddc4",
+          "arguments": []
+        },
+        "candidate": {
+          "path": "/home/riege/rgn-ground-intent-projection-20261016/benchmarks/candidate-rgn.trajectory-retarget-benchmark",
+          "sha256": "a7721fde3ee9a80498144676798b7066ffeec2f8a5ec1da829459c01fb6fddc4",
+          "arguments": []
+        }
+      },
+      "path-following": {
+        "reference": {
+          "path": "/home/riege/rgn-ground-intent-projection-20261016/benchmarks/reference-rgn.path-following-benchmark",
+          "sha256": "fca7a70159920fc7be0ceff5ea70ba3ee5a4bfe532f583c7ad9fd3c2e46313d1",
+          "arguments": []
+        },
+        "candidate": {
+          "path": "/home/riege/rgn-ground-intent-projection-20261016/benchmarks/candidate-rgn.path-following-benchmark",
+          "sha256": "fca7a70159920fc7be0ceff5ea70ba3ee5a4bfe532f583c7ad9fd3c2e46313d1",
+          "arguments": []
+        }
+      },
+      "advanced-runtime": {
+        "reference": {
+          "path": "/home/riege/rgn-ground-intent-projection-20261016/benchmarks/reference-rgn.advanced-runtime-benchmark",
+          "sha256": "2f533f7c4d04b2bc905d6426870a5250aa06ddcb315bc9f20befdaaa4238506e",
+          "arguments": []
+        },
+        "candidate": {
+          "path": "/home/riege/rgn-ground-intent-projection-20261016/benchmarks/candidate-rgn.advanced-runtime-benchmark",
+          "sha256": "2f533f7c4d04b2bc905d6426870a5250aa06ddcb315bc9f20befdaaa4238506e",
+          "arguments": []
+        }
+      },
+      "link-publication": {
+        "reference": {
+          "path": "/home/riege/rgn-ground-intent-projection-20261016/benchmarks/reference-rgn.multi-domain-benchmark",
+          "sha256": "e5d5676a3fca42bb9a9fa6f3e27aa4e232f7a700bb80e780de7dda33e8c8bfb9",
+          "arguments": [
+            "--link-publication"
+          ]
+        },
+        "candidate": {
+          "path": "/home/riege/rgn-ground-intent-projection-20261016/benchmarks/candidate-rgn.multi-domain-benchmark",
+          "sha256": "e5d5676a3fca42bb9a9fa6f3e27aa4e232f7a700bb80e780de7dda33e8c8bfb9",
+          "arguments": [
+            "--link-publication"
+          ]
+        }
+      }
+    }
+  }
+}

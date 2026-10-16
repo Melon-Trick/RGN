@@ -1,4 +1,5 @@
 #include <rgn/motion/avoidance/intents/intent_preparation.h>
+#include <rgn/motion/constraints/axial_body_projection.h>
 #include <rgn/motion/control/movement_controller.h>
 #include <rgn/motion/control/velocity_envelope.h>
 #include <rgn/motion/control/velocity_intent.h>
@@ -173,9 +174,19 @@ void terminalReuseAndRemapping() {
                 != AvoidanceAdmission::retainedForecast,
             "larger stationary body invalidates prior collision proof");
 }
+void mutateTerminalEnvelope(IntentObservation& actor, int mutation) {
+    if (mutation == 5)
+        actor.axialProjection.reset();
+    if (mutation == 6)
+        actor.axialProjection->radius = .2F;
+    if (mutation == 7)
+        actor.axialProjection->axis = 1;
+}
 void terminalMutationRefusesReuse() {
-    for (int mutation = 0; mutation < 5; ++mutation) {
+    for (int mutation = 0; mutation < 8; ++mutation) {
         Fixture f;
+        if (mutation >= 5)
+            f.runtime.agents[0].axialProjection = motion_detail::AxialBodyProjection{2, .1F};
         MotionIntentAdmission admission;
         require(admission.step(f.runtime, f.sources, {}).admission == AvoidanceAdmission::forecast,
                 "mutation test initial forecast");
@@ -205,14 +216,28 @@ void terminalMutationRefusesReuse() {
             actor.state.acceleration.x = 100;
             f.sources[0].controller = &f.controller;
         }
+        mutateTerminalEnvelope(actor, mutation);
         const auto commits = f.runtime.commits;
         const auto result = admission.step(f.runtime, f.sources, {});
         require(result.admission != AvoidanceAdmission::retainedForecast,
                 "terminal reuse rejects early cursor, shifted center, nonzero intention/velocity "
-                "or impossible release");
-        if (mutation >= 2)
+                "or impossible release/body-envelope substitution");
+        if (mutation >= 2 && mutation <= 4)
             require(f.runtime.commits == commits,
                     "invalid physical substitution publishes nothing");
+    }
+}
+void invalidBodyEnvelopePublishesNothing() {
+    for (const auto envelope : {motion_detail::AxialBodyProjection{3, .1F},
+                               motion_detail::AxialBodyProjection{2, -.1F},
+                               motion_detail::AxialBodyProjection{2, .3F}}) {
+        Fixture f;
+        f.runtime.agents[0].axialProjection = envelope;
+        MotionIntentAdmission admission;
+        const auto result = admission.step(f.runtime, f.sources, {});
+        require(result.status == AvoidanceIntentStatus::invalidInput && !result.applied()
+                    && f.runtime.commits == 0,
+                "invalid or noncontained projection metadata cannot publish movement");
     }
 }
 void overwrittenCandidateExceptionIsAtomic() {
@@ -501,6 +526,7 @@ int main() {
         retainedAndInvalidated();
         terminalReuseAndRemapping();
         terminalMutationRefusesReuse();
+        invalidBodyEnvelopePublishesNothing();
         overwrittenCandidateExceptionIsAtomic();
         atomicRefusals();
         stationaryConflictAndCapability();

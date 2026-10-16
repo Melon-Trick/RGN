@@ -12,11 +12,12 @@ from crowd_matrix import run
 from upright_capsule_audit import upright_capsule_audit
 
 
-def fixture(height, dynamics, delay_steps=200):
+def fixture(height, dynamics, delay_steps=200, *, reserved=True):
     scene = crowd_fixture(False, 8)
-    scene["reservations"] = reservation_fixture("island64", 8)["reservations"]
-    scene["editor_schema"] = 4
-    scene["reservations"].update(delay_step_seconds=.05, maximum_delay_steps=delay_steps)
+    if reserved:
+        scene["reservations"] = reservation_fixture("island64", 8)["reservations"]
+        scene["editor_schema"] = 4
+        scene["reservations"].update(delay_step_seconds=.05, maximum_delay_steps=delay_steps)
     # Agent dimensions cross the public float transport; author that exact value.
     selected_height = struct.unpack("<f", struct.pack("<f", height))[0]
     for actor in scene["actors"]:

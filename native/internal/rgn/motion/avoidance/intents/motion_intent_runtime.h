@@ -1,10 +1,12 @@
 #pragma once
 
 #include <rgn/motion/avoidance/physical_avoidance_intents.h>
+#include <rgn/motion/constraints/axial_body_projection.h>
 #include <rgn/world/geometry/trajectory_constraint.h>
 
 #include <array>
 #include <memory>
+#include <optional>
 
 namespace rgn::avoidance_detail {
 /// One synchronous observation, in anchor coordinates. Radius bounds every orientation
@@ -14,6 +16,8 @@ struct IntentObservation {
     MovementState state;
     Vec3 preferred{}, centerOffset{};
     float radius{}, clearanceRadius{}, effectiveMaximumSpeed{};
+    /// Optional tighter immutable body envelope; absent means sphere-only evidence.
+    std::optional<motion_detail::AxialBodyProjection> axialProjection;
     std::array<float, 7> profile{};
     std::shared_ptr<const TrajectoryConstraint> support;
     TrajectoryConstraintStamp stamp;

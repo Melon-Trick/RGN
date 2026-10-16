@@ -89,6 +89,12 @@ incluent empreinte des positions, nombre de pas et séparation balayée indépen
 Les grands catalogues négatifs restent une campagne diagnostique
 séparée ; ce scope ne qualifie pas toutes les foules ou la performance.
 
+`editor-intents` inclut le certificat de projection natif et 36 variantes
+réactives de capsules verticales sur Ground plat (deux hauteurs, trois dynamiques,
+deux transformations, trois ordres). Le même oracle indépendant contrôle les
+corps balayés et les régions finales ; réservations désactivées, quotas inchangés.
+Ce périmètre ne certifie pas la progression des corps inclinés ou mixtes.
+
 `editor-capsule-reservations` exécute 37 scènes à huit capsules verticales égales :
 deux hauteurs, trois dynamiques, deux transformations et trois ordres, puis une
 fenêtre de départ longue. Le contrôle indépendant n'accepte que Ground plat avec

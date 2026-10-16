@@ -12,9 +12,11 @@
 
 #include <cstddef>
 #include <limits>
+#include <optional>
 #include <span>
 #include <vector>
 #include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/motion/constraints/axial_body_projection.h>
 
 #include "vector3.h"
 #include "reachable_velocity.h"
@@ -353,6 +355,8 @@ class ReciprocalSimulator {
    * @param[in] radius  The replacement radius. Must be non-negative.
    */
   void setAgentRadius(std::size_t agentNo, float radius);
+  [[nodiscard]] std::optional<motion_detail::AxialBodyProjection>
+  axialProjection(std::size_t agentNo) const;
   void setAgentShape(std::size_t agentNo, int shapeType, float shapeRadius,
                      float halfHeight, const Vector3 &halfExtents,
                      const Vector3 &forward, const Vector3 &up);

@@ -255,7 +255,8 @@
         "rgn.cbs-minimal-composition",
         "rgn.editor-cbs-bounded-tests",
         "rgn.cbs-witness-hint",
-        "rgn.cbs-spatial-bounds"
+        "rgn.cbs-spatial-bounds",
+        "rgn.intent-projection"
       ],
       "tests": [
         "cbs-reservations",
@@ -297,7 +298,8 @@
         "motion-control-packages",
         "cbs-domain-composition",
         "cbs-witness-hint",
-        "cbs-spatial-bounds"
+        "cbs-spatial-bounds",
+        "intent-projection"
       ],
       "java": true,
       "python": false
@@ -314,7 +316,8 @@
         "rgn.editor-intent-job-tests",
         "rgn.editor-intent-step-tests",
         "rgn.editor-fluidity-tests",
-        "rgn.editor-report"
+        "rgn.editor-report",
+        "rgn.intent-projection"
       ],
       "tests": [
         "editor-contracts",
@@ -323,7 +326,10 @@
         "editor-comfort-avoidance-patrols",
         "editor-comfort-flight-swarm",
         "editor-headless-launcher",
-        "editor-intent-step-stopping"
+        "editor-intent-step-stopping",
+        "intent-projection",
+        "editor-reactive-capsules",
+        "editor-upright-capsule-audit"
       ],
       "java": false,
       "python": false

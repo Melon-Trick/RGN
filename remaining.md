@@ -271,7 +271,7 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
 - [x] Certifier le raccord discret borné au segment actif après déplacement :
   même volume/repère, portée utilisateur, curseur conservé et aucune sonde ajoutée ;
   rouge/vert natif, trois échelles et cinq budgets, dix-huit variantes à huit
-  agents protégées. Campagne sphérique17/36→29/36, capsules verticales9/18 conservées,
+  agents protégées. Campagne sphérique17/36→29/36 ; capsules qualifiées ci-dessous,
   sans réussite antérieure perdue.152 contrats par union dont104 Studio,
   C/Java/Recast, benchmark contrôlé, deux profils et192 arrivées CBS bornées.
   Ce contrat ne garantit pas la sortie de toutes les congestions.
@@ -312,14 +312,22 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
   arrivées/pas/séparations.13contrats,FFM/publication,oracles GCC/Clang
   ASan/UBSan et deux unités strictes ; aucun algorithme ou défaut modifié.
   [Quatre catégories et limites](test/benchmarks/reports/ground-capsule-binding-parity-20261016/README.md).
-- [ ] Améliorer la progression réactive Ground et l’ordre d’accès. Le rejeu
-  des capsules sans réservations reste 9/18, avec les mêmes entrées historiques.
-  Les neuf blocages locaux des matrices18/27, six flux réactifs lents à quatre
-  et variantes sphériques29/36 restent ouverts, sans nouveau rejeu complet.
-  Les refus à seize persistent (40/54 historique,42/54 sous fenêtre5s).
+- [x] Corriger le faux conservatisme des prévisions de capsules alignées :
+  9/18→18/18 anciennes variantes et36/36 nouvelles, Windows et Linux ;
+  formes observées, noyau continu partagé, quotas et réserve numérique conservés.
+  69contrats Windows dont17Studio,37anciennes scènes réservées, C/Java
+  FFM/publication, GCC/Clang ASan/UBSan ciblés ;21contrats/21comparatifs,
+  deux scènes à travail constant et quatre profils CPU passent dans ce périmètre.
+  [Cinq catégories et limites](test/benchmarks/reports/ground-intent-projection-20261016/README.md).
+- [ ] Améliorer la progression réactive Ground et l’ordre d’accès :sept variantes
+  sphériques à seize restent bloquées (29/36), sans succès antérieur perdu.
+  Les neuf blocages des matrices18/27 et six flux lents à quatre restent ouverts ;
+  ces campagnes historiques ne sont pas intégralement rejouées par ce lot.
+  Dernière campagne des réservations :40/54 sous fenêtre historique,42/54 sous5s ;
+  grands refus à seize conservés, pas de nouveau quota ni qualification globale.
   Parité C/Java des topologies Studio à huit, corps inclinés/mixtes,
-  axes disjoints et physique hôte à qualifier ; aucun quota produit relevé.
-  [Capsules et paramètres](test/benchmarks/reports/ground-capsule-reservations-20261016/README.md), [limites réactives](test/benchmarks/reports/ground-intent-continuation-20261015/README.md).
+  axes disjoints dans l’oracle Studio et physique hôte encore à qualifier.
+  [Qualification courante](test/benchmarks/reports/ground-intent-projection-20261016/README.md), [limites des campagnes antérieures](test/benchmarks/reports/ground-intent-continuation-20261015/README.md).
 - [ ] Réduire les arrêts de réorganisation, notamment le retour Volume à
   28 agents (104,65 s simulées). Les huit variantes 20/28 arrivent mais ne
   prouvent pas une navigation fluide. Conserver les capacités et quotas.

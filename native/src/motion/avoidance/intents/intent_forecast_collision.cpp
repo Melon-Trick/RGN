@@ -34,6 +34,37 @@ bool separateBounds(const IntentForecastBounds& first,
            || double(first.minimum.z) - double(second.maximum.z) > radius
            || double(second.minimum.z) - double(first.maximum.z) > radius;
 }
+/// Certifies one borrowed time interval and its immutable body envelopes. Charges
+/// each oracle call before evaluation, preserving interruptions and the original
+/// sphere witness on an uncertified projection. The caller supplies actor IDs.
+bool certifyInterval(IntentPairChord first,
+                     IntentPairChord second,
+                     double sphereRadius,
+                     double roundingReserve,
+                     const AvoidanceIntentSettings& settings,
+                     AvoidanceIntentResult& result) {
+    if (intent_admission_detail::interruption(settings, result))
+        return false;
+    if (result.pairChecks == settings.maximumPairChecks) {
+        result.status = AvoidanceIntentStatus::budgetExhausted;
+        result.forecastStatus = PathStatus::budgetExceeded;
+        return false;
+    }
+    ++result.pairChecks;
+    const auto conflict = coordination_detail::firstConflict(
+        first.from, first.to, second.from, second.to, sphereRadius);
+    if (!conflict)
+        return true;
+    const auto separated =
+        certifyProjectedIntentSeparation(first, second, roundingReserve, settings, result);
+    if (!separated)
+        return false;
+    if (*separated)
+        return true;
+    result.status = AvoidanceIntentStatus::conflict;
+    result.conflictSeconds = *conflict;
+    return false;
+}
 } // namespace
 void sealIntentBounds(IntentForecast& actor) {
     actor.bounds = forecastBounds(actor);
@@ -48,10 +79,11 @@ bool certifyIntentPair(const IntentForecast& a,
     const auto first = a.bounds ? *a.bounds : forecastBounds(a);
     const auto second = b.bounds ? *b.bounds : forecastBounds(b);
     // Leave the audit's world-coordinate reserve plus a second reserve for
-    // forecast/observed float integration. Broad and narrow phases use one radius.
-    const double radius =
-        double(a.observation.radius) + double(b.observation.radius)
-        + 2. * double(motion_detail::separationRoundingMargin(first.magnitude, second.magnitude));
+    // forecast/observed float integration. Sphere phases share the enclosing radius;
+    // tighter projection evidence preserves this same world-coordinate reserve.
+    const double reserve =
+        2. * double(motion_detail::separationRoundingMargin(first.magnitude, second.magnitude));
+    const double radius = double(a.observation.radius) + double(b.observation.radius) + reserve;
     if (a.bounds && b.bounds && separateBounds(first, second, radius)) {
         if (result.pairChecks == settings.maximumPairChecks) {
             result.status = AvoidanceIntentStatus::budgetExhausted;
@@ -68,25 +100,16 @@ bool certifyIntentPair(const IntentForecast& a,
                                b.points.back().seconds + static_cast<double>(timeStep)});
     std::size_t x = 1, y = 1;
     while (x <= a.points.size() && y <= b.points.size()) {
-        if (intent_admission_detail::interruption(settings, result))
-            return false;
-        if (result.pairChecks == settings.maximumPairChecks) {
-            result.status = AvoidanceIntentStatus::budgetExhausted;
-            result.forecastStatus = PathStatus::budgetExceeded;
-            return false;
-        }
         const auto nextA =
             x < a.points.size() ? a.points[x] : NavigationTimedPoint{a.points.back().position, end};
         const auto nextB =
             y < b.points.size() ? b.points[y] : NavigationTimedPoint{b.points.back().position, end};
-        ++result.pairChecks;
-        const auto conflict = coordination_detail::firstConflict(
-            a.points[x - 1], nextA, b.points[y - 1], nextB, radius);
-        if (conflict) {
-            result.status = AvoidanceIntentStatus::conflict;
-            result.agent = a.id;
-            result.otherAgent = b.id;
-            result.conflictSeconds = *conflict;
+        if (!certifyInterval({a.points[x - 1], nextA, a.observation},
+                             {b.points[y - 1], nextB, b.observation}, radius, reserve, settings, result)) {
+            if (result.status == AvoidanceIntentStatus::conflict) {
+                result.agent = a.id;
+                result.otherAgent = b.id;
+            }
             return false;
         }
         if (nextA.seconds <= nextB.seconds)

@@ -1,0 +1,330 @@
+[
+  {
+    "case": "capsules-8",
+    "role": "reference",
+    "command": [
+      "/usr/lib/linux-tools/6.8.0-146-generic/perf",
+      "record",
+      "-e",
+      "cpu-clock:u",
+      "-F",
+      "499",
+      "--call-graph",
+      "dwarf,65528",
+      "-o",
+      "/tmp/rgn-projection-profiles-n2zpaff_/capsules-8-reference/perf.data",
+      "--",
+      "/home/riege/rgn-ground-departure-profile-20261015/final/report",
+      "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/ground-capsule-reservations-20261016/campaign/local/original-identity-forward/scene.json",
+      "/tmp/rgn-projection-profiles-n2zpaff_/capsules-8-reference/report.json",
+      "1800"
+    ],
+    "runner_sha256": "2b130d19d782ae8f5334f7ffe3b112ee8b08fd318e508210afa4a28503a44085",
+    "source_sha256": "82b828d32996f31eb033f31730854410e8bebe0f70db69495595503a0b088bfc",
+    "unchanged_by_profile": true,
+    "exit": 1,
+    "arrived": 0,
+    "steps": 312,
+    "cpu_period_ns": 478957912,
+    "unknown_percent": 0.0,
+    "runtime": {
+      "admissions": {
+        "forecast": 312,
+        "none": 0,
+        "reactive": 0,
+        "retained_forecast": 0
+      },
+      "forecast_steps": 168046,
+      "last": {
+        "admission": "forecast",
+        "agent": 0,
+        "conflict_seconds": 0.0,
+        "forecast_status": 0,
+        "other_agent": 0,
+        "reactive": {
+          "agent": 0,
+          "iterations": 0,
+          "status": "success"
+        },
+        "reused_refusal": false,
+        "status": "success"
+      },
+      "outcomes": {
+        "budget_exhausted": 0,
+        "conflict": 0,
+        "forecast_rejected": 0,
+        "interrupted": 0,
+        "invalid_input": 0,
+        "not_requested": 0,
+        "physical_rejected": 0,
+        "stale": 0,
+        "success": 312,
+        "unsupported_capability": 0
+      },
+      "paced_refusals": 0,
+      "pair_checks": 201822,
+      "peak_retained_bytes": 55312
+    },
+    "audit": {
+      "safety_passed": true,
+      "errors": [],
+      "minimum_swept_clearance_m": 0.6000616078426373,
+      "closest_pair": {
+        "agents": [
+          4,
+          5
+        ],
+        "step": 264,
+        "fraction": 0.7946170217427169
+      },
+      "audit_supported": true,
+      "vertical_axis_length_m": 0.599999976158142,
+      "foot_height_range_m": 2.5331974029541016e-06,
+      "audit_contract": "equal upright flat-Ground capsules; globally overlapping axes"
+    }
+  },
+  {
+    "case": "capsules-8",
+    "role": "candidate",
+    "command": [
+      "/usr/lib/linux-tools/6.8.0-146-generic/perf",
+      "record",
+      "-e",
+      "cpu-clock:u",
+      "-F",
+      "499",
+      "--call-graph",
+      "dwarf,65528",
+      "-o",
+      "/tmp/rgn-projection-profiles-n2zpaff_/capsules-8-candidate/perf.data",
+      "--",
+      "/home/riege/rgn-ground-intent-projection-20261016/report",
+      "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/ground-capsule-reservations-20261016/campaign/local/original-identity-forward/scene.json",
+      "/tmp/rgn-projection-profiles-n2zpaff_/capsules-8-candidate/report.json",
+      "1800"
+    ],
+    "runner_sha256": "425d0a876720ac632be49dabb2794017396610d9a324d23ac7c1aa6c90f6ec63",
+    "source_sha256": "82b828d32996f31eb033f31730854410e8bebe0f70db69495595503a0b088bfc",
+    "unchanged_by_profile": true,
+    "exit": 3,
+    "arrived": 8,
+    "steps": 1059,
+    "cpu_period_ns": 1134268528,
+    "unknown_percent": 0.0,
+    "runtime": {
+      "admissions": {
+        "forecast": 1026,
+        "none": 0,
+        "reactive": 0,
+        "retained_forecast": 33
+      },
+      "forecast_steps": 442658,
+      "last": {
+        "admission": "retained_forecast",
+        "agent": 0,
+        "conflict_seconds": 0.0,
+        "forecast_status": 0,
+        "other_agent": 0,
+        "reactive": {
+          "agent": 0,
+          "iterations": 0,
+          "status": "success"
+        },
+        "reused_refusal": false,
+        "status": "success"
+      },
+      "outcomes": {
+        "budget_exhausted": 0,
+        "conflict": 0,
+        "forecast_rejected": 0,
+        "interrupted": 0,
+        "invalid_input": 0,
+        "not_requested": 0,
+        "physical_rejected": 0,
+        "stale": 0,
+        "success": 1059,
+        "unsupported_capability": 0
+      },
+      "paced_refusals": 0,
+      "pair_checks": 682064,
+      "peak_retained_bytes": 55440
+    },
+    "audit": {
+      "safety_passed": true,
+      "errors": [],
+      "minimum_swept_clearance_m": 5.674810183609047e-05,
+      "closest_pair": {
+        "agents": [
+          4,
+          5
+        ],
+        "step": 651,
+        "fraction": 1.0
+      },
+      "audit_supported": true,
+      "vertical_axis_length_m": 0.599999976158142,
+      "foot_height_range_m": 4.678964614868164e-06,
+      "audit_contract": "equal upright flat-Ground capsules; globally overlapping axes"
+    }
+  },
+  {
+    "case": "counterflow-64",
+    "role": "reference",
+    "command": [
+      "/usr/lib/linux-tools/6.8.0-146-generic/perf",
+      "record",
+      "-e",
+      "cpu-clock:u",
+      "-F",
+      "499",
+      "--call-graph",
+      "dwarf,65528",
+      "-o",
+      "/tmp/rgn-projection-profiles-n2zpaff_/counterflow-64-reference/perf.data",
+      "--",
+      "/home/riege/rgn-ground-departure-profile-20261015/final/report",
+      "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/ground-intent-support-20261015/cases/historical-counterflow64/scene.json",
+      "/tmp/rgn-projection-profiles-n2zpaff_/counterflow-64-reference/report.json",
+      "1800"
+    ],
+    "runner_sha256": "2b130d19d782ae8f5334f7ffe3b112ee8b08fd318e508210afa4a28503a44085",
+    "source_sha256": "5723ab268edf9092af5b71e7d20817d7dabe945cc381a10ae15274ccc80ec290",
+    "unchanged_by_profile": true,
+    "exit": 1,
+    "arrived": 0,
+    "steps": 449,
+    "cpu_period_ns": 5941883720,
+    "unknown_percent": 0.0,
+    "runtime": {
+      "admissions": {
+        "forecast": 449,
+        "none": 0,
+        "reactive": 0,
+        "retained_forecast": 0
+      },
+      "forecast_steps": 2019646,
+      "last": {
+        "admission": "forecast",
+        "agent": 0,
+        "conflict_seconds": 0.0,
+        "forecast_status": 0,
+        "other_agent": 0,
+        "reactive": {
+          "agent": 0,
+          "iterations": 0,
+          "status": "success"
+        },
+        "reused_refusal": false,
+        "status": "success"
+      },
+      "outcomes": {
+        "budget_exhausted": 0,
+        "conflict": 0,
+        "forecast_rejected": 0,
+        "interrupted": 0,
+        "invalid_input": 0,
+        "not_requested": 0,
+        "physical_rejected": 0,
+        "stale": 0,
+        "success": 449,
+        "unsupported_capability": 0
+      },
+      "paced_refusals": 0,
+      "pair_checks": 4809886,
+      "peak_retained_bytes": 436560
+    },
+    "audit": {
+      "safety_passed": true,
+      "errors": [],
+      "minimum_swept_clearance_m": 7.912170011947772e-06,
+      "closest_pair": {
+        "agents": [
+          39,
+          55
+        ],
+        "step": 439,
+        "fraction": 1.0
+      }
+    }
+  },
+  {
+    "case": "counterflow-64",
+    "role": "candidate",
+    "command": [
+      "/usr/lib/linux-tools/6.8.0-146-generic/perf",
+      "record",
+      "-e",
+      "cpu-clock:u",
+      "-F",
+      "499",
+      "--call-graph",
+      "dwarf,65528",
+      "-o",
+      "/tmp/rgn-projection-profiles-n2zpaff_/counterflow-64-candidate/perf.data",
+      "--",
+      "/home/riege/rgn-ground-intent-projection-20261016/report",
+      "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/ground-intent-support-20261015/cases/historical-counterflow64/scene.json",
+      "/tmp/rgn-projection-profiles-n2zpaff_/counterflow-64-candidate/report.json",
+      "1800"
+    ],
+    "runner_sha256": "425d0a876720ac632be49dabb2794017396610d9a324d23ac7c1aa6c90f6ec63",
+    "source_sha256": "5723ab268edf9092af5b71e7d20817d7dabe945cc381a10ae15274ccc80ec290",
+    "unchanged_by_profile": true,
+    "exit": 1,
+    "arrived": 0,
+    "steps": 449,
+    "cpu_period_ns": 7070140224,
+    "unknown_percent": 0.0,
+    "runtime": {
+      "admissions": {
+        "forecast": 449,
+        "none": 0,
+        "reactive": 0,
+        "retained_forecast": 0
+      },
+      "forecast_steps": 2019646,
+      "last": {
+        "admission": "forecast",
+        "agent": 0,
+        "conflict_seconds": 0.0,
+        "forecast_status": 0,
+        "other_agent": 0,
+        "reactive": {
+          "agent": 0,
+          "iterations": 0,
+          "status": "success"
+        },
+        "reused_refusal": false,
+        "status": "success"
+      },
+      "outcomes": {
+        "budget_exhausted": 0,
+        "conflict": 0,
+        "forecast_rejected": 0,
+        "interrupted": 0,
+        "invalid_input": 0,
+        "not_requested": 0,
+        "physical_rejected": 0,
+        "stale": 0,
+        "success": 449,
+        "unsupported_capability": 0
+      },
+      "paced_refusals": 0,
+      "pair_checks": 4809886,
+      "peak_retained_bytes": 437584
+    },
+    "audit": {
+      "safety_passed": true,
+      "errors": [],
+      "minimum_swept_clearance_m": 7.912170011947772e-06,
+      "closest_pair": {
+        "agents": [
+          39,
+          55
+        ],
+        "step": 439,
+        "fraction": 1.0
+      }
+    }
+  }
+]

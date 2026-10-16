@@ -409,6 +409,11 @@ if(Python3_Interpreter_FOUND)
         "$<TARGET_FILE:rgn.editor-report>" "${CMAKE_CURRENT_BINARY_DIR}/capsule-reservation-contracts")
     set_tests_properties(rgn.editor-capsule-reservations PROPERTIES
         LABELS "editor;headless;coordination;regression" TIMEOUT 180 RUN_SERIAL TRUE)
+    add_test(NAME rgn.editor-reactive-capsules COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/reactive_capsules.py"
+        "$<TARGET_FILE:rgn.editor-report>" "${CMAKE_CURRENT_BINARY_DIR}/reactive-capsule-contracts")
+    set_tests_properties(rgn.editor-reactive-capsules PROPERTIES
+        LABELS "editor;headless;avoidance;regression" TIMEOUT 180 RUN_SERIAL TRUE)
     add_test(NAME rgn.editor-crowd-arrival-region COMMAND "${Python3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/crowd_arrival_region.py"
         "$<TARGET_FILE:rgn.editor-report>" "${CMAKE_CURRENT_BINARY_DIR}/crowd-arrival-region-contracts")
