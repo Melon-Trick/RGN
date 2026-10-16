@@ -98,7 +98,10 @@ bool Runner::failReservation(std::size_t index, const char* code, const char* ex
     halted_ = true;
     return false;
 }
-bool Runner::recoverReservations(const Document& document, std::size_t trigger, bool braking) {
+bool Runner::recoverReservations(const Document& document,
+                                 std::size_t trigger,
+                                 ReservationRecoveryRequest request) {
+    const bool braking = request == ReservationRecoveryRequest::brake;
     if (document.reservationRouteCatalogEnabled && !braking)
         return prepareReservationCatalog(document);
     ++reservationRecoveryAttempts;
@@ -156,7 +159,8 @@ bool Runner::recoverReservations(const Document& document, std::size_t trigger, 
     };
     auto recovered = forecast();
     if (preparedTrajectories && recovered.status == PathStatus::noPath
-        && document.reservationBrakeOnConflict && !braking) {
+        && document.reservationBrakeOnConflict
+        && request == ReservationRecoveryRequest::reconcile) {
         config.brake();
         recovered = forecast();
     }
@@ -202,7 +206,8 @@ bool Runner::maintainReservations(const Document& document) {
         if (first != actors_.end()
             && !recoverReservations(document,
                                     static_cast<std::size_t>(first - actors_.begin()),
-                                    reservationBrakeRequested_))
+                                    reservationBrakeRequested_ ? ReservationRecoveryRequest::brake
+                                                               : ReservationRecoveryRequest::reconcile))
             return false;
     }
     // Reconcile the entire group before advancing any controller. A lost allocation or an
@@ -212,11 +217,11 @@ bool Runner::maintainReservations(const Document& document) {
         })) {
         const auto first = std::ranges::find_if(
             actors_, [](const auto& actor) { return actor.reservation.has_value(); });
-        const bool resumed =
-            first == actors_.end()
-            || recoverReservations(document, static_cast<std::size_t>(first - actors_.begin()));
         reservationResumePending_ = false;
-        if (!resumed)
+        if (first != actors_.end()
+            && !recoverReservations(document,
+                                    static_cast<std::size_t>(first - actors_.begin()),
+                                    ReservationRecoveryRequest::resume))
             return false;
     }
     for (std::size_t i = 0; i < actors_.size(); ++i) {
@@ -233,7 +238,9 @@ bool Runner::maintainReservations(const Document& document) {
             if (!recoverReservations(document,
                                      i,
                                      actor.controller.isBraking()
-                                         || document.reservationRecovery.braking))
+                                             || document.reservationRecovery.braking
+                                         ? ReservationRecoveryRequest::brake
+                                         : ReservationRecoveryRequest::reconcile))
                 return false;
             break;
         }

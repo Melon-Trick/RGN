@@ -356,15 +356,22 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
   21contrats/comparatifs,3profils,GCC/Clang ASan/UBSan ciblés ;cohortes passantes1280arrivées.
   Deux refus et une ancienne réussite perdue avec l’option restent conservés ;mode historique disponible.
   [Cinq catégories et limites](test/benchmarks/reports/ground-reactive-arrival-20261016/README.md).
+- [x] Refuser une reprise automatique indisponible sans la convertir en freinage
+  silencieux :contrat privé de transition,8variantes Ground/Volume/ordre/échelle
+  par plateforme ;48contrats Windows/48Linux,FFM/publication,strict2 et GCC/Clang
+  ASan/UBSan ciblés. Occupation antérieure conservée,zéro mouvement ;freinages
+  volontaires et reprises réalisables historiques conservés. Ce refus ne crée
+  pas un nouvel horaire. [Cinq catégories et pistes écartées](test/benchmarks/reports/reservation-resume-20261017/README.md).
 - [ ] Améliorer la progression réactive Ground et l’ordre d’accès :le profil
   historique reste à29/36 ;ses sept alertes ne sont plus assimilées à des
   impasses prouvées. Porte/flux opposés qualifiés à huit, partiels à seize :
   placement réactif livré explicitement :anciennes72topologies48→70,23gains/1perte.
-  Formaliser l’accès aux places depuis les dimensions corporelles (contrôle de marge6/6),
+  Qualifier des routes gardant l’accès aux places occupées ;le contrôle de marge6/6
+  est écarté après106/109,deux gains/trois pertes sur la campagne étendue,
   préserver les deux refus de la matrice107/109 et traiter leur cause commune ;
   poursuivre la coordination face à face et examiner
   le retour discret Hermite et les constantes de projection du
-  contrôleur (ARCH-001/KIN-001). Aucun succès antérieur perdu.
+  contrôleur (ARCH-001/KIN-001). La perte avec la nouvelle option reste ouverte.
   Les neuf blocages des matrices18/27 et six flux lents à quatre restent ouverts ;
   ces campagnes historiques ne sont pas intégralement rejouées par ce lot.
   Dernière campagne des réservations :40/54 sous fenêtre historique,42/54 sous5s ;

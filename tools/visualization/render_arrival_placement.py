@@ -12,7 +12,8 @@ from matplotlib.patches import Circle
 import numpy as np
 
 
-def render(before, after, output, configuration):
+def render(before, after, output, configuration, *, after_label="Placement natif",
+           heading="Regions demandees conservees - vue de dessus"):
     reports = [json.loads(path.read_text(encoding="utf-8")) for path in (before, after)]
     fig, axes = plt.subplots(1, 2, figsize=(13, 6), facecolor="#f5f7fa")
     points = np.concatenate([np.asarray(a["trail"])[:, :2] for r in reports for a in r["agents"]])
@@ -25,7 +26,7 @@ def render(before, after, output, configuration):
             maximum = np.maximum(maximum, goal + radius)
     span = float(max(maximum - minimum))
     centre = (maximum + minimum) / 2
-    for ax, report, title in zip(axes, reports, ("Avant", "Placement natif")):
+    for ax, report, title in zip(axes, reports, ("Avant", after_label)):
         geometry = np.asarray(report.get("source_geometry", []))
         if geometry.size:
             top = geometry[:, :, 2].mean(axis=1)
@@ -52,7 +53,7 @@ def render(before, after, output, configuration):
         ax.set(xlim=(centre[0] - span*.54, centre[0] + span*.54),
                ylim=(centre[1] - span*.54, centre[1] + span*.54), xlabel="x (m)", ylabel="y (m)")
         ax.set_aspect("equal");ax.grid(alpha=.12)
-    fig.suptitle("Regions demandees conservees - vue de dessus", fontsize=15)
+    fig.suptitle(heading, fontsize=15)
     fig.text(.5, .91, configuration, ha="center", fontsize=10)
     fig.legend(handles=[Line2D([], [], color="#247da1", label="Trajet natif"),
                         Line2D([], [], marker="o", color="none", markerfacecolor="#172e46", label="Position finale"),
@@ -71,8 +72,11 @@ def main():
     parser.add_argument("--after", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--configuration", required=True)
+    parser.add_argument("--after-label", default="Placement natif")
+    parser.add_argument("--heading", default="Regions demandees conservees - vue de dessus")
     args = parser.parse_args()
-    render(args.before, args.after, args.output, args.configuration)
+    render(args.before, args.after, args.output, args.configuration,
+           after_label=args.after_label, heading=args.heading)
 
 
 if __name__ == "__main__":

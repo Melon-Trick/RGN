@@ -176,7 +176,13 @@ private:
     bool prepareReservations(const Document& document, bool continuation = false);
     bool reserveLeg(std::size_t index, const Document& document);
     bool maintainReservations(const Document& document);
-    bool recoverReservations(const Document& document, std::size_t trigger, bool braking = false);
+    // Reconciliation may brake on conflict according to the public policy. Resume must
+    // restore a moving schedule or refuse; an explicit brake remains a deliberate hold.
+    enum class ReservationRecoveryRequest { reconcile, brake, resume };
+    bool recoverReservations(
+        const Document& document,
+        std::size_t trigger,
+        ReservationRecoveryRequest request = ReservationRecoveryRequest::reconcile);
     bool failReservation(std::size_t index, const char* code, const char* explanation);
     std::shared_ptr<rgn::NavigationCongestion> traffic_;
     double nextTrafficCollection_{};

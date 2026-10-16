@@ -98,6 +98,12 @@ ajoute la publication locale. Le desktop est compilé, sans qualification GUI
 interactive. La campagne étendue `reactive_arrival_placement.py --matrix` reste
 séparée ; ce scope ne clôt pas toute la congestion ni la parité des hôtes.
 
+`reservation-recovery` reprend `reactive-arrival` et ajoute les réservations
+ordinaires/CBS, actions et trafic réservés. Il vérifie notamment qu’une reprise
+automatique impossible refuse sans publier de mouvement ni remplacer l’occupation
+sûre précédente. Le freinage demandé et les reprises réalisables restent couverts
+par les consommateurs historiques. Aucun réglage ou budget n’est élargi.
+
 `editor-intents` inclut le certificat de projection natif et 36 variantes
 réactives de capsules verticales sur Ground plat (deux hauteurs, trois dynamiques,
 deux transformations, trois ordres). Le même oracle indépendant contrôle les

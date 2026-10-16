@@ -1,0 +1,35 @@
+{
+  "reference_commit": "2d536585",
+  "native_archive_sha256": "eba1718badb1d8181dcecae403ad5871b0b8d0f9adab9a07743dd392983803bd",
+  "native_archive_unchanged": true,
+  "sources": [
+    {
+      "path": "tools/editor/CMakeLists.txt",
+      "canonical_lf_sha256": "ebbae63f01fdc54bb87972f0b39ba97683dfa84bdcbff2a709b5b3352e08e215"
+    },
+    {
+      "path": "tools/editor/include/rgn_editor/runner.h",
+      "canonical_lf_sha256": "c7538d85560d80dd145b2797e7c032d2519da0c36f6e8c895d4dae16ed0034f7"
+    },
+    {
+      "path": "tools/editor/src/runner_reservations.cpp",
+      "canonical_lf_sha256": "b398942b3cc109a856088da69b2bda87f99455a08f5a2f0d2b793f0b462d3bbe"
+    },
+    {
+      "path": "tools/editor/tests/reservation_resume_tests.cpp",
+      "canonical_lf_sha256": "045ef6ae9459a790ae4d549866bddc5d2b4f7dd0f47651acb099f26e9ca6fc9f"
+    },
+    {
+      "path": "tools/test/DEVELOPMENT.md",
+      "canonical_lf_sha256": "4d7a7502e975d4d4982cf51bdafb63acaf0ff0090a71aaa7adcd125b171814cc"
+    },
+    {
+      "path": "tools/test/development.json",
+      "canonical_lf_sha256": "a9bcaecbddd17ba1a1909682f97cfa4ddf41b91282f5c9c87b7499edfec6f64f"
+    },
+    {
+      "path": "tools/visualization/render_arrival_placement.py",
+      "canonical_lf_sha256": "6318aebfd9127baeead217e4ad01b8a4ce18b9ded3f871d60e5d9722152433b7"
+    }
+  ]
+}

@@ -185,6 +185,14 @@ et son implémentation Motion. Engine et Studio les consomment ; l'ancien
 corporelle conservatrice reste dans `actors/body` côté Studio, sous le nom
 `bodyEnclosingRadius`, partagé par placements, formations et réservations.
 
+La reprise de réservations Studio garde son contrat de transition privé
+`Runner::ReservationRecoveryRequest` dans `runner.h` : réconciliation, freinage
+explicite ou reprise. `runner_reservations.cpp` compose les prévisions et la
+publication natives existantes. Le repli configuré vers un freinage appartient
+à la réconciliation ; une reprise impossible conserve l’occupation précédente
+et signale le refus. Cette transition d’exécution n’est pas un nouvel algorithme
+CBS, ni une politique cachée de budget.
+
 Les contrats publics sont sous `native/include/rgn`, les helpers
 privés sous `native/internal/rgn`, les implémentations sous
 `native/src`. Ces trois arbres suivent les mêmes propriétaires de fonctionnalités.

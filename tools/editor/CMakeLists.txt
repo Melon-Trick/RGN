@@ -302,6 +302,13 @@ add_test(NAME rgn.editor-arrival-placement COMMAND rgn.editor-arrival-placement-
     "${CMAKE_CURRENT_BINARY_DIR}/arrival-placement-tests")
 set_tests_properties(rgn.editor-arrival-placement PROPERTIES LABELS "editor;navigation;regression" TIMEOUT 120)
 add_executable(rgn.editor-reservation-tests tests/reservation_tests.cpp)
+add_executable(rgn.editor-reservation-resume-tests tests/reservation_resume_tests.cpp)
+target_link_libraries(rgn.editor-reservation-resume-tests PRIVATE rgn_editor_model)
+rgn_enable_clang_tidy(rgn.editor-reservation-resume-tests)
+add_test(NAME rgn.editor-reservation-resume COMMAND rgn.editor-reservation-resume-tests
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/imported-plane.json"
+    "${CMAKE_CURRENT_BINARY_DIR}/reservation-resume-tests")
+set_tests_properties(rgn.editor-reservation-resume PROPERTIES LABELS "editor;navigation;regression" TIMEOUT 120)
 add_executable(rgn.editor-action-reservation-tests tests/action_reservation_tests.cpp)
 target_link_libraries(rgn.editor-action-reservation-tests PRIVATE rgn_editor_model)
 rgn_enable_clang_tidy(rgn.editor-action-reservation-tests)
