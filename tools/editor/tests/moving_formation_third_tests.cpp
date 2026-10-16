@@ -46,7 +46,7 @@ NavigationMovingFormationAgent capture(const ActorState& actor,
             actor.observedMovement(),
             std::shared_ptr<const TrajectoryConstraint>(std::move(plan), oracle),
             clearance,
-            reservationBodyRadius(definition.body,
+            bodyEnclosingRadius(definition.body,
                                   definition.profile.radius,
                                   definition.profile.height,
                                   actor.controller.agent().radius)

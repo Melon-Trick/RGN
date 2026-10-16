@@ -11,6 +11,7 @@
 #include <rgn_editor/view/layer_catalog.h>
 
 #include "../../serialization/avoidance_intents_json.h"
+#include "../../serialization/arrival_placement_json.h"
 #include "../../serialization/avoidance_motion_json.h"
 #include "../../serialization/formation_json.h" // IWYU pragma: keep -- ADL formation program codec.
 #include "../../serialization/reservation_cbs_json.h"
@@ -30,6 +31,7 @@ Json documentJson(const Document& document) {
     data["ground"] = document.ground;
     data["formation"] = document.formation;
     data["avoidance_motion"] = avoidanceMotionJson(document.avoidanceMotion);
+    data["arrival_placement"] = arrivalPlacementJson(document.arrivalPlacement);
     data["avoidance_intents"] = avoidanceIntentsJson(document.avoidanceIntents);
     data["traffic"] = {{"enabled", document.trafficEnabled},
                        {"group_routing", document.groupTraffic},

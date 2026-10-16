@@ -1,5 +1,5 @@
 #include <rgn/engine/session/reservation_replacement.h>
-#include <rgn/engine/session/reservation_route_candidates.h>
+#include <rgn/motion/control/arrival_region_controller.h>
 #include <rgn/motion/control/reservation/recovery_validation.h>
 #include <rgn/planning/core/query_interruption.h>
 
@@ -82,7 +82,7 @@ PathStatus ServicePlanning::prepareReservationReplacement(
             replacement.playback->implementation_->resolve(request.observation.agent)->controller);
         return replacement.controller ? PathStatus::success : PathStatus::invalidRequest;
     }
-    replacement.controller = makeReservationRouteController(
+    replacement.controller = rgn::motion_detail::makeArrivalRegionController(
         *work.plan,
         agent->profile,
         agent->controllerSettings,

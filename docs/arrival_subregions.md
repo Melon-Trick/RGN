@@ -29,7 +29,10 @@ progression et ne publie aucun contrôleur. Les observations doivent rester
 lisibles et immuables pendant l'appel ; elles ne sont jamais retenues. Son
 coût est O(n) lectures et O(1) espace natif. L'appelant conserve les contrôles
 de projection et de faisabilité, ainsi que les budgets de ses requêtes.
-L'exposition publique seule n'active pas de placement réactif Studio.
+L'exposition publique seule n'active pas de placement réactif Studio. L'adaptateur
+[Places d'arrivée réactives](reactive_arrival_placement.md) peut explicitement
+consommer ce service avant les requêtes et l'évitement. Son choix est indépendant
+des réservations ; il ne constitue pas un catalogue CBS.
 
 ## Contrat
 

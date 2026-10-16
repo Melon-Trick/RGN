@@ -38,14 +38,6 @@ struct ReservationRouteCandidateResult {
 [[nodiscard]] bool
 reservationArrivalSubsetFits(const NavigationReservationDestination& region,
                              const NavigationReservationDestination& subset) noexcept;
-/// Build an initial controller under the supplied execution subset precision. The public
-/// configuration is borrowed unchanged; subset precision must not exceed its arrival tolerance.
-/// This shared native owner performs the configuration-to-execution adaptation for consumers.
-[[nodiscard]] std::optional<MovementController>
-makeReservationRouteController(const MotionPlan& plan,
-                               const NavigationAgentProfile& agent,
-                               const MovementControllerSettings& settings,
-                               std::optional<float> arrivalPrecision = std::nullopt);
 using ReservationRouteStrategy =
     ReservationRouteCandidateResult (*)(const ReservationRouteCandidateContext&);
 /// Central immutable strategy composition. noPath means this finite candidate is unavailable;

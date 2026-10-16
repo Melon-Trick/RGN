@@ -188,7 +188,7 @@ target_sources(rgn_editor_simulation PRIVATE src/runner_formation.cpp
 target_sources(rgn_editor_simulation PRIVATE src/runner_avoidance.cpp src/runner_intent_preparation.cpp)
 target_sources(rgn_editor_simulation PRIVATE src/runner/preparation/build.cpp src/runner/preparation/build_state.cpp src/runner/preparation/reset.cpp src/runner/preparation/actors.cpp src/runner/preparation/group.cpp src/runner/frame_publication.cpp src/runner/intent_step.cpp)
 target_sources(rgn_editor_simulation PRIVATE src/runner_moving_formation.cpp)
-target_sources(rgn_editor_simulation PRIVATE src/runner_reservation_catalog.cpp)
+target_sources(rgn_editor_simulation PRIVATE src/runner_reservation_catalog.cpp src/coordination/arrival/placement.cpp)
 target_include_directories(rgn_editor_simulation SYSTEM PRIVATE "${PROJECT_SOURCE_DIR}/test/integrations/jolt")
 rgn_enable_clang_tidy(rgn_editor_simulation)
 
@@ -250,7 +250,7 @@ add_test(NAME rgn.editor-selection COMMAND rgn.editor-selection-tests)
 
 add_library(rgn_editor_interaction STATIC src/application_state.cpp src/application_jobs.cpp src/viewport/input/selection.cpp src/file_dialog.cpp src/agent_capability_panel.cpp src/dynamics_panel.cpp src/runner_panel.cpp src/panels/reservation_cbs_controls.cpp src/panels/reservation_cbs_budget_controls.cpp src/timeline_panel.cpp)
 target_sources(rgn_editor_interaction PRIVATE src/formation_panel.cpp)
-target_sources(rgn_editor_interaction PRIVATE src/avoidance_panel.cpp)
+target_sources(rgn_editor_interaction PRIVATE src/avoidance_panel.cpp src/coordination/arrival/panel.cpp)
 target_link_libraries(rgn_editor_interaction PUBLIC rgn_editor_model rgn_editor_graphics rgn_editor_camera rgn_editor_selection)
 target_include_directories(rgn_editor_interaction SYSTEM PRIVATE vendor/portable-file-dialogs)
 if(WIN32)
@@ -294,6 +294,13 @@ rgn_enable_clang_tidy(rgn.editor-formation-tests)
 add_test(NAME rgn.editor-formations COMMAND rgn.editor-formation-tests
     "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/imported-plane.json" "${CMAKE_CURRENT_BINARY_DIR}/formation-tests")
 set_tests_properties(rgn.editor-formations PROPERTIES LABELS "editor;navigation;regression" TIMEOUT 240)
+add_executable(rgn.editor-arrival-placement-tests tests/arrival_placement_tests.cpp)
+target_link_libraries(rgn.editor-arrival-placement-tests PRIVATE rgn_editor_model)
+rgn_enable_clang_tidy(rgn.editor-arrival-placement-tests)
+add_test(NAME rgn.editor-arrival-placement COMMAND rgn.editor-arrival-placement-tests
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/imported-plane.json"
+    "${CMAKE_CURRENT_BINARY_DIR}/arrival-placement-tests")
+set_tests_properties(rgn.editor-arrival-placement PROPERTIES LABELS "editor;navigation;regression" TIMEOUT 120)
 add_executable(rgn.editor-reservation-tests tests/reservation_tests.cpp)
 add_executable(rgn.editor-action-reservation-tests tests/action_reservation_tests.cpp)
 target_link_libraries(rgn.editor-action-reservation-tests PRIVATE rgn_editor_model)
@@ -441,6 +448,11 @@ if(Python3_Interpreter_FOUND)
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/reservation_timing.py"
         "$<TARGET_FILE:rgn.editor-report>" "${CMAKE_CURRENT_BINARY_DIR}/reservation-timing-replays")
     set_tests_properties(rgn.editor-reservation-timing-replay PROPERTIES
+        LABELS "editor;headless;coordination;regression" TIMEOUT 180)
+    add_test(NAME rgn.editor-reactive-arrival-placement COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/reactive_arrival_placement.py"
+        "$<TARGET_FILE:rgn.editor-report>" "${CMAKE_CURRENT_BINARY_DIR}/reactive-arrival-placement")
+    set_tests_properties(rgn.editor-reactive-arrival-placement PROPERTIES
         LABELS "editor;headless;coordination;regression" TIMEOUT 180)
     add_test(NAME rgn.editor-arrival-subregions COMMAND "${Python3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/arrival_subregions.py"

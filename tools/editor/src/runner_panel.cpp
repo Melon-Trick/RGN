@@ -76,6 +76,7 @@ void drawRunnerControls(Application& app) {
     if (app.runner.intentBusy())
         ImGui::TextUnformatted("Calcul de trajectoires...");
     drawAvoidanceMotionControls(app);
+    drawArrivalPlacementControls(app);
     drawFormationControls(app);
     if (ImGui::TreeNodeEx("Memoire des champs",
                           app.document.retainedRoutingBudgetBytes ? ImGuiTreeNodeFlags_DefaultOpen

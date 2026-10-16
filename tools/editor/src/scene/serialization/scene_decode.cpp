@@ -21,6 +21,7 @@
 #include <rgn_editor/view/layer_catalog.h>
 
 #include "../../serialization/avoidance_intents_json.h"
+#include "../../serialization/arrival_placement_json.h"
 #include "../../serialization/avoidance_motion_json.h"
 #include "../../serialization/formation_json.h" // IWYU pragma: keep -- ADL formation program codec.
 #include "../../serialization/reservation_cbs_json.h"
@@ -87,6 +88,8 @@ void readRuntimeSettings(const Json& data, Document& result) {
         || routingBudget.get<std::uint64_t>() > std::numeric_limits<std::size_t>::max())
         throw std::runtime_error("Budget des champs invalide");
     result.retainedRoutingBudgetBytes = routingBudget.get<std::size_t>();
+    if (data.contains("arrival_placement"))
+        readArrivalPlacement(data.at("arrival_placement"), result.arrivalPlacement);
     if (data.contains("avoidance_motion"))
         readAvoidanceMotion(data.at("avoidance_motion"), result.avoidanceMotion);
     if (data.contains("avoidance_intents"))

@@ -20,6 +20,7 @@
 #include <rgn_editor/actors/definition.h>
 #include <rgn_editor/avoidance_intents.h>
 #include <rgn_editor/formation_program.h>
+#include <rgn_editor/coordination/arrival/placement.h>
 #include <rgn_editor/geometry/scene_object.h>
 #include <rgn_editor/scene/terrain/terrain_brush.h>
 #include <rgn_editor/view/view_options.h>
@@ -35,6 +36,7 @@ enum class InitialScene {
 };
 struct Document {
     FormationProgram formation;
+    ArrivalPlacementPolicy arrivalPlacement;
     rgn::AvoidanceMotionSettings avoidanceMotion;
     AvoidanceIntentPolicy avoidanceIntents;
     bool reservationRouteCatalogEnabled{};

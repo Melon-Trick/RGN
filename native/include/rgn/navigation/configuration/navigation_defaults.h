@@ -11,6 +11,16 @@ namespace rgn::configuration::defaults {
 
 inline constexpr std::uint32_t schemaVersion = RGN_CONFIG_SCHEMA_VERSION;
 
+namespace runtime::arrivalPlacement {
+inline constexpr bool enabled = RGN_CONFIG_RUNTIME_ARRIVAL_PLACEMENT_ENABLED != 0;
+inline constexpr int algorithm = RGN_CONFIG_RUNTIME_ARRIVAL_PLACEMENT_ALGORITHM;
+inline constexpr std::uint64_t option = RGN_CONFIG_RUNTIME_ARRIVAL_PLACEMENT_OPTION;
+inline constexpr std::uint64_t maximumOptions = RGN_CONFIG_RUNTIME_ARRIVAL_PLACEMENT_MAXIMUM_OPTIONS;
+inline constexpr float margin = RGN_CONFIG_RUNTIME_ARRIVAL_PLACEMENT_MARGIN;
+inline constexpr std::uint64_t maximumAgents = RGN_CONFIG_RUNTIME_ARRIVAL_PLACEMENT_MAXIMUM_AGENTS;
+inline constexpr std::uint64_t maximumPreparationBytes = RGN_CONFIG_RUNTIME_ARRIVAL_PLACEMENT_MAXIMUM_PREPARATION_BYTES;
+} // namespace runtime::arrivalPlacement
+
 namespace avoidance::intent {
 inline constexpr std::uint64_t retrySteps = RGN_CONFIG_AVOIDANCE_INTENT_RETRY_STEPS;
 inline constexpr std::uint64_t maximumAgents = RGN_CONFIG_AVOIDANCE_INTENT_MAXIMUM_AGENTS;

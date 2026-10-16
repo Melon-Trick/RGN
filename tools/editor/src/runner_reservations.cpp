@@ -325,7 +325,7 @@ bool Runner::prepareReservations(const Document& document, bool continuation) {
         const auto& definition = document.actors[i];
         if (!definition.enabled)
             continue;
-        const float radius = reservationBodyRadius(definition.body,
+        const float radius = bodyEnclosingRadius(definition.body,
                                                    definition.profile.radius,
                                                    definition.profile.height,
                                                    actor.controller.agent().radius);

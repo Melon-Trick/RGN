@@ -1,3 +1,4 @@
+#include <rgn/motion/control/arrival_region_controller.h>
 #include <rgn/engine/routing/navigation_reservation_route_catalog.h>
 #include <rgn/engine/session/reservation_route_candidates.h>
 #include <rgn/engine/session/reservation_route_occupancy.h>
@@ -191,7 +192,7 @@ bool Runner::prepareReservationCatalog(const Document& document) {
                      arrival->tolerance}))
                 continue;
             if (arrival) {
-                auto controller = engine_detail::makeReservationRouteController(
+                auto controller = motion_detail::makeArrivalRegionController(
                     *candidate.controller.motionPlan(),
                     candidate.controller.agent(),
                     definition.controller,

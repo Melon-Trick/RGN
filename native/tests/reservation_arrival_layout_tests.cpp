@@ -1,3 +1,4 @@
+#include <rgn/motion/control/arrival_region_controller.h>
 #include <rgn/engine/routing/navigation_reservation_route_catalog.h>
 #include <rgn/engine/session/reservation_route_candidates.h>
 #include <rgn/engine/session/reservation_route_occupancy.h>
@@ -118,10 +119,10 @@ void layouts(const MotionPlan& source) {
 
 void refusals(const MotionPlan& source) {
     auto controllerSettings = MovementControllerSettings{}.arrivalRadius(3);
-    require(makeReservationRouteController(source, {}, controllerSettings, .25F).has_value()
+    require(rgn::motion_detail::makeArrivalRegionController(source, {}, controllerSettings, .25F).has_value()
                 && controllerSettings.arrivalTolerance == 3,
             "shared subset controller leaves borrowed public configuration unchanged");
-    require(!makeReservationRouteController(source, {}, controllerSettings, 4),
+    require(!rgn::motion_detail::makeArrivalRegionController(source, {}, controllerSettings, 4),
             "execution precision cannot expand the requested arrival tolerance");
 
     auto settings = NavigationReservationRouteCatalogSettings{}.strategy(

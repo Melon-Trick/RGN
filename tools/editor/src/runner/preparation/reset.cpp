@@ -43,6 +43,7 @@ bool Runner::reset(const Document& document, const RunnerContinuation* continuat
     }
     minimumSeparation = std::numeric_limits<float>::infinity();
     blockedSteps = 0;
+    arrivalPlacement = {};
     halted_ = false;
     traffic_.reset();
     trafficCollections = 0;

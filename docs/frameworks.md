@@ -170,8 +170,20 @@ il n'alloue pas et ne certifie pas le terrain ou l'arrivée. Le
 accepte une vue de lecture synchrone immuable, sélectionne la stratégie par
 table et expose les mêmes refus C++/C/Java en ABI1.127. Le transport C emprunte
 des records à stride explicite via `ffi/framework/transport/strided_structure_array.h` ;
-il vérifie alignement et arithmétique sans copier le tableau. L'intégration
-du placement dans l'exécution réactive Studio reste à réaliser.
+il vérifie alignement et arithmétique sans copier le tableau. L'adaptateur
+[réactif Studio](reactive_arrival_placement.md) prépare les routes dans une
+transaction propriétaire : snapshot immuable, requêtes injectées sous contrat
+statique, staging via `SharedBudgetVector` et publication sans exception.
+Les buts publics restent distincts des sous-régions d'exécution. Cette
+orchestration réactive complète par les hôtes C/Java reste non qualifiée.
+
+La fabrique de contrôleur de sous-région et le contrôle de capacité Ground fixe
+appartiennent à
+[`motion/control/arrival_region_controller.h`](../native/internal/rgn/motion/control/arrival_region_controller.h)
+et son implémentation Motion. Engine et Studio les consomment ; l'ancien
+`navigation_reservation_route_controller.cpp` est retiré. Le calcul de sphère
+corporelle conservatrice reste dans `actors/body` côté Studio, sous le nom
+`bodyEnclosingRadius`, partagé par placements, formations et réservations.
 
 Les contrats publics sont sous `native/include/rgn`, les helpers
 privés sous `native/internal/rgn`, les implémentations sous

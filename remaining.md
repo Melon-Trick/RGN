@@ -349,13 +349,19 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
   4968propositions partagées,1656comparaisons bit-exactes/compiler,
   GCC/Clang ASan/UBSan ciblés,19contrats puis7gardes finales et FFM/publication.
   48configurations Engine Linux,19paires Studio réservées identiques hors temps,
-  strict8C++/1C11 et profil sans perte/inconnu ;aucune intégration réactive livrée.
-  [Cinq catégories et limites](test/benchmarks/reports/ground-arrival-public-20261016/README.md).
+  strict8C++/1C11 et profil sans perte/inconnu pour le service géométrique ;
+  adaptateur réactif qualifié ci-dessous.
+  Adaptateur réactif Studio explicite :43contrats par plateforme et FFM/publication,
+  107/109 scènes Windows/Linux,109audits par plateforme et109paires de traces identiques,
+  21contrats/comparatifs,3profils,GCC/Clang ASan/UBSan ciblés ;cohortes passantes1280arrivées.
+  Deux refus et une ancienne réussite perdue avec l’option restent conservés ;mode historique disponible.
+  [Cinq catégories et limites](test/benchmarks/reports/ground-reactive-arrival-20261016/README.md).
 - [ ] Améliorer la progression réactive Ground et l’ordre d’accès :le profil
   historique reste à29/36 ;ses sept alertes ne sont plus assimilées à des
   impasses prouvées. Porte/flux opposés qualifiés à huit, partiels à seize :
-  intégrer le placement terminal partagé au routage réactif Studio avec recherche fine,
-  réglages explicites et régions originales préservées ;
+  placement réactif livré explicitement :anciennes72topologies48→70,23gains/1perte.
+  Formaliser l’accès aux places depuis les dimensions corporelles (contrôle de marge6/6),
+  préserver les deux refus de la matrice107/109 et traiter leur cause commune ;
   poursuivre la coordination face à face et examiner
   le retour discret Hermite et les constantes de projection du
   contrôleur (ARCH-001/KIN-001). Aucun succès antérieur perdu.

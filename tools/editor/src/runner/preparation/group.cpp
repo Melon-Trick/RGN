@@ -27,7 +27,7 @@ bool Runner::initializeTraffic(const Document& document) {
     return true;
 }
 bool Runner::admitGroup(const Document& document, bool continued) {
-    if (!prepareFormation(document)) {
+    if (!prepareArrivalPlacement(document) || !prepareFormation(document)) {
         resetReport(document);
         halted_ = true;
         report_.stopped = true;

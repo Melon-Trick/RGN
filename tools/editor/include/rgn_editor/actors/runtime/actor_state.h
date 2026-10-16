@@ -4,6 +4,7 @@
 #include <rgn/motion/control/navigation_driven_motion.h>
 #include <rgn/motion/control/navigation_reservation_execution.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/coordination/navigation_arrival_layout.h>
 
 #include <cstddef>
 #include <cstdint>
@@ -44,6 +45,8 @@ struct ActorState {
     std::string planningFailure;
     rgn::AgentId avoidanceId{};
     rgn::PathResult route;
+    /// Execution subset only; targets and public controller settings remain the user request.
+    std::optional<rgn::NavigationArrivalSubset> arrivalSubset;
     std::optional<rgn::QueryPathPolicy> effectiveQuery;
     std::shared_ptr<const MotionPreview> preview;
     rgn::MovementController controller;
@@ -66,6 +69,11 @@ struct ActorState {
                         std::vector<rgn::TrajectoryConstraintStamp>* stamps = nullptr,
                         const rgn::QueryControl& execution = {}) const;
     [[nodiscard]] bool reservationCanWait(const ActorDefinition& definition) const;
+    /// Progress diagnostics follow the selected execution region, while targets retain intent.
+    [[nodiscard]] Vec3 executionGoal() const {
+        return arrivalSubset ? arrivalSubset->position
+                             : (targets.empty() ? position : targets.at(targetIndex));
+    }
     [[nodiscard]] rgn::MovementState observedMovement() const {
         rgn::MovementState state{position, velocity, acceleration};
         if (model || reservation) {

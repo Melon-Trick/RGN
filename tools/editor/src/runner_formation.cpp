@@ -63,7 +63,7 @@ bool Runner::prepareFormation(const Document& document) {
                                                            definition.profile.radius,
                                                            definition.profile.height,
                                                            static_cast<bool>(actor.groundProvider));
-        const float body = reservationBodyRadius(definition.body,
+        const float body = bodyEnclosingRadius(definition.body,
                                                  definition.profile.radius,
                                                  definition.profile.height,
                                                  navigationRadius)

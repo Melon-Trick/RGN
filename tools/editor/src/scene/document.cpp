@@ -40,6 +40,7 @@ Document Document::snapshot() const {
     copy.triangles = triangles;
     copy.actors = actors;
     copy.formation = formation;
+    copy.arrivalPlacement = arrivalPlacement;
     copy.avoidanceMotion = avoidanceMotion;
     copy.avoidanceIntents = avoidanceIntents;
     copy.procedural = procedural;

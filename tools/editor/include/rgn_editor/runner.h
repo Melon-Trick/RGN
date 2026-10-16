@@ -98,6 +98,7 @@ public:
     [[nodiscard]] std::vector<const rgn::NavigationInspection*> inspections() const;
     [[nodiscard]] rgn::QueryCapabilities queryCapabilities(std::size_t actor) const;
     rgn::NavigationReservationRouteCatalogResult reservationCatalog;
+    ArrivalPlacementAudit arrivalPlacement;
     double buildMs{}, stepMs{}, seconds{};
     double formationMs{};
     rgn::NavigationMovingFormationResult movingFormationResult;
@@ -147,6 +148,11 @@ private:
     double nextGroupTrafficCheck_{},
         lastGroupTrafficSwitch_{-std::numeric_limits<double>::infinity()};
     bool prepareFormation(const Document& document);
+    /// Stage all native geometric proposals, requery and certify projected subsets, then publish
+    /// together before registering avoidance. Disabled mode preserves the original routes.
+    bool prepareArrivalPlacement(const Document& document);
+    bool prepareArrivalActor(const Document& document, std::size_t index,
+                             rgn::NavigationArrivalSubset subset, ActorState& candidate);
     bool prepareFormationCosts(const Document& document,
                                std::span<const std::size_t> indices,
                                std::span<const rgn::NavigationFormationAgent> agents,

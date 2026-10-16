@@ -87,6 +87,17 @@ class StudioBoundaryTests(unittest.TestCase):
         self.assertTrue(any(e.startswith("view:") and "navigation_reservation_cbs_settings.h" in e
                             for e in errors), errors)
 
+    def test_arrival_policy_owns_values_and_native_contracts_only(self):
+        policy = "include/rgn_editor/coordination/arrival/placement.h"
+        native = '#include <rgn/planning/coordination/navigation_arrival_layout.h>\n'
+        self.assertEqual(self.check({policy: native}), [])
+        for dependency in ("imgui.h", "Jolt/Jolt.h", "rgn_editor/actors/definition.h"):
+            sources = {policy: native + f'#include <{dependency}>\n'}
+            if dependency.startswith("rgn_editor/"):
+                sources["include/" + dependency] = "#pragma once\n"
+            errors = self.check(sources)
+            self.assertTrue(any(e.startswith("arrival-policy:") for e in errors), errors)
+
     def test_actor_values_may_use_native_contracts(self):
         self.assertEqual(self.check({
             "include/rgn_editor/actors/definition.h": '#include <rgn/motion/agent/agent_profile.h>\n',

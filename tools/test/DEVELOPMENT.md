@@ -89,6 +89,15 @@ incluent empreinte des positions, nombre de pas et séparation balayée indépen
 Les grands catalogues négatifs restent une campagne diagnostique
 séparée ; ce scope ne qualifie pas toutes les foules ou la performance.
 
+`reactive-arrival` vérifie la préparation transactionnelle des places réactives
+Studio : persistance/snapshots, limites de staging et refus sans publication
+partielle, quatre scènes à seize sans réécriture des buts. Il reprend les
+réservations, intentions, contrôleurs, corpus Recast édités aller/retour et les
+ports du service géométrique, puis Gradle `check nativeTest` ; `--publication`
+ajoute la publication locale. Le desktop est compilé, sans qualification GUI
+interactive. La campagne étendue `reactive_arrival_placement.py --matrix` reste
+séparée ; ce scope ne clôt pas toute la congestion ni la parité des hôtes.
+
 `editor-intents` inclut le certificat de projection natif et 36 variantes
 réactives de capsules verticales sur Ground plat (deux hauteurs, trois dynamiques,
 deux transformations, trois ordres). Le même oracle indépendant contrôle les

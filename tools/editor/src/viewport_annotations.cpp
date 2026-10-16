@@ -64,7 +64,10 @@ void drawViewportAnnotations(const Application& app,
                 previousLabel = {x, y, x + width, y + height};
             };
             annotate(route.path.points.front().position, "Depart trajet");
-            annotate(route.path.points.back().position, "Cible");
+            const auto& state = app.runner.actors()[static_cast<std::size_t>(options.selectedActor)];
+            annotate(route.path.points.back().position, state.arrivalSubset ? "Place d'arrivee" : "Cible");
+            if (state.arrivalSubset && !state.targets.empty())
+                annotate(state.targets.at(state.targetIndex), "But demande");
             const auto& reports = app.runner.report().agents;
             const auto index = static_cast<std::size_t>(options.selectedActor);
             if (index < reports.size() && reports[index].failure

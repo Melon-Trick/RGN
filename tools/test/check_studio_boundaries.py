@@ -20,6 +20,7 @@ RULES = {
     "view": ("include/rgn_editor/view/", "src/view/"),
     "actors": ("include/rgn_editor/actors/", "src/actors/"),
     "avoidance-runtime": ("include/rgn_editor/avoidance/", "src/avoidance/"),
+    "arrival-policy": ("include/rgn_editor/coordination/arrival/",),
     "navigation-build": ("include/rgn_editor/navigation/", "src/navigation/"),
     "geometry": ("include/rgn_editor/geometry/", "src/geometry/"),
     "terrain-brush": ("include/rgn_editor/scene/terrain/", "src/scene/terrain/"),
@@ -92,6 +93,12 @@ def violations(root=ROOT):
                     forbidden = {"include/rgn_editor/runner.h", "include/rgn_editor/application.h"}
                 if relative in forbidden:
                     errors.add(f"{rule}: {name} depends on orchestrator {relative}")
+                if rule == "arrival-policy":
+                    if not relative.startswith("include/rgn_editor/coordination/arrival/"):
+                        errors.add(f"arrival-policy: {name} depends on another feature contract {relative}")
+                    if any(s.startswith(("Jolt/", "sokol", "imgui", "ImGuizmo"))
+                           for s in external[dependency]):
+                        errors.add(f"arrival-policy: {name} depends on a presentation/physics backend")
                 if rule == "geometry" and relative.startswith((
                         "include/rgn_editor/actors/", "src/actors/",
                         "include/rgn_editor/scene/", "src/scene/")):

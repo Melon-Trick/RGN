@@ -31,7 +31,7 @@ float bodyClearanceRadius(BodyKind kind, float radius, float height, bool ground
 Aabb actorBounds(Vec3 feet, float radius, float height) {
     return {feet + Vec3{-radius, -radius, 0}, feet + Vec3{radius, radius, height}};
 }
-float reservationBodyRadius(BodyKind kind, float radius, float height, float navigationRadius) {
+float bodyEnclosingRadius(BodyKind kind, float radius, float height, float navigationRadius) {
     return std::max(navigationRadius, actorCollisionShape(kind, radius, height).boundingRadius());
 }
 std::vector<Triangle> actorBodyGeometry(BodyKind kind, Vec3 feet, float radius, float height) {

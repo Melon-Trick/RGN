@@ -4,7 +4,6 @@
 #include <chrono>
 #include <cstddef>
 #include <exception>
-#include <memory>
 #include <string>
 #include <utility>
 
@@ -113,7 +112,7 @@ void Runner::auditFrame(const Document& document, bool initial) {
                     actor.activeSeconds += timeStep;
                     const bool slow =
                         state.velocity.length() < definition.profile.maximumSpeed * .2F
-                        && (state.targets[state.targetIndex] - state.position).length()
+                        && (state.executionGoal() - state.position).length()
                                > definition.controller.slowdownDistance;
                     actor.currentSlowSeconds = slow ? actor.currentSlowSeconds + timeStep : 0;
                     if (slow)

@@ -14,6 +14,7 @@
 #include <rgn_editor/reporting/report_io.h>
 #include <rgn_editor/reporting/run_report.h>
 #include <rgn_editor/runner.h>
+#include "../serialization/arrival_placement_json.h"
 #include <rgn_editor/scene/document.h>
 #include <rgn_editor/scene/reservation_settings.h>
 #include <rgn_editor/scene/scene_json.h>
@@ -82,6 +83,12 @@ void saveRunReport(const Document& document,
         {"error", report.error},
         {"agents", nlohmann::json::array()}};
     const auto pointJson = [](Vec3 p) { return nlohmann::json::array({p.x, p.y, p.z}); };
+    data["arrival_placement"] = {{"policy", arrivalPlacementJson(document.arrivalPlacement)},
+        {"status", static_cast<unsigned>(runner.arrivalPlacement.status)},
+        {"applied", runner.arrivalPlacement.applied},
+        {"participants", runner.arrivalPlacement.participants},
+        {"prepared_routes", runner.arrivalPlacement.preparedRoutes},
+        {"preparation_bytes", runner.arrivalPlacement.preparationBytes}};
     const auto& formed = runner.formationResult;
     data["formation"] = {{"program", document.formation},
                          {"status", static_cast<unsigned>(formed.status)},
@@ -400,6 +407,9 @@ void saveRunReport(const Document& document,
                 {"position", {failure.position.x, failure.position.y, failure.position.z}},
                 {"penetration_m", failure.penetration}};
         }
+        if (state.arrivalSubset)
+            item["arrival_subset"] = {{"position", pointJson(state.arrivalSubset->position)},
+                                       {"tolerance", state.arrivalSubset->tolerance}};
         data["agents"].push_back(std::move(item));
     }
     writeJson(data, path);
