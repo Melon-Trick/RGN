@@ -56,7 +56,8 @@
       "calls.tracking",
       "calls.trajectory",
       "calls.volume",
-      "calls.world"
+      "calls.world",
+      "calls.arrival"
     ],
     "configuration": [],
     "coordination.catalog": [
@@ -633,6 +634,18 @@
       "calls.runtime",
       "framework.abi",
       "framework.invocation"
+    ],
+    "calls.arrival": [
+      "calls.runtime",
+      "framework.abi",
+      "framework.invocation"
+    ],
+    "coordination.arrival": [
+      "calls",
+      "calls.arrival",
+      "framework.abi",
+      "framework.memory",
+      "geometry"
     ]
   }
 }

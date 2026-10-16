@@ -165,8 +165,13 @@ observations empruntées, résultat de sous-région et port statique `ArrivalLay
 contient l'unique grille ; la contenance fermée appartient au contrat de valeur.
 L'adaptateur Engine garde les capacités Ground/repère fixe et la traduction vers
 les requêtes réservées. Le kernel ne dépend ni d'Engine, ni de CBS, ni de Studio ;
-il n'alloue pas et ne certifie pas le terrain ou l'arrivée. Aucun mode réactif
-public supplémentaire n'est encore exposé.
+il n'alloue pas et ne certifie pas le terrain ou l'arrivée. Le
+[service géométrique public](../native/include/rgn/planning/coordination/navigation_arrival_layout.h)
+accepte une vue de lecture synchrone immuable, sélectionne la stratégie par
+table et expose les mêmes refus C++/C/Java en ABI1.127. Le transport C emprunte
+des records à stride explicite via `ffi/framework/transport/strided_structure_array.h` ;
+il vérifie alignement et arithmétique sans copier le tableau. L'intégration
+du placement dans l'exécution réactive Studio reste à réaliser.
 
 Les contrats publics sont sous `native/include/rgn`, les helpers
 privés sous `native/internal/rgn`, les implémentations sous

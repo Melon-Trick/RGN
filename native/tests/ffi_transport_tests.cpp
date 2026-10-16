@@ -1,10 +1,14 @@
 #include <rgn/ffi/framework/ownership/owned_operation.h>
 #include <rgn/ffi/framework/transport/error_boundary.h>
+#include <rgn/ffi/framework/transport/strided_structure_array.h>
 #include <rgn/native_api.h>
 #include <rgn/planning/incremental/navigation_compute_backend.h>
 
 #include <array>
+#include <cstddef>
+#include <cstdint>
 #include <iostream>
+#include <limits>
 #include <memory>
 #include <new>
 #include <stdexcept>
@@ -79,9 +83,34 @@ bool releasesAdmissionAfterException() {
                        && resumed == RGN_NAVIGATION_SUCCESS && handle.value->value == 1,
                    "exception translation must release callback admission for the next operation");
 }
+bool stridedRecords() {
+    struct Record {
+        RgnStructureHeader header;
+        std::uint64_t payload;
+    };
+    std::array<Record, 2> records{};
+    const StridedStructureArray<RgnStructureHeader> view(
+        records.data(), records.size(), sizeof(Record));
+    bool ok = require(view.valid() && view.at(0) == &records[0].header
+                          && view.at(1) == &records[1].header && !view.at(2),
+                      "strided records preserve borrowed prefixes and range");
+    ok &=
+        require(!StridedStructureArray<RgnStructureHeader>(records.data(), 2, 0).valid()
+                    && !StridedStructureArray<RgnStructureHeader>(
+                            records.data(), std::numeric_limits<std::size_t>::max(), sizeof(Record))
+                            .valid(),
+                "invalid stride and range overflow are rejected");
+    alignas(RgnStructureHeader) std::array<std::byte, sizeof(Record)> bytes{};
+    ok &= require(
+        !StridedStructureArray<RgnStructureHeader>(bytes.data() + 1, 1, sizeof(Record)).valid(),
+        "misaligned record bases are rejected");
+    return ok;
+}
 } // namespace
 
 int main() {
-    return exceptionMapping() && independentThreadErrors() && releasesAdmissionAfterException() ? 0
-                                                                                                : 1;
+    return stridedRecords() && exceptionMapping() && independentThreadErrors()
+                   && releasesAdmissionAfterException()
+               ? 0
+               : 1;
 }

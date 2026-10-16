@@ -9,6 +9,20 @@ class ConfigurationParityTest(unittest.TestCase):
     def test_current_contracts(self):
         self.assertTrue(parity.audit()["passed"])
 
+    def test_arrival_mode_requires_native_registration(self):
+        read = parity.source
+
+        def changed(path):
+            text = read(path)
+            if path.name == "navigation_arrival_layout.cpp":
+                return text.replace("NavigationArrivalLayoutAlgorithm::tangentGrid", "NavigationArrivalLayoutAlgorithm::removed")
+            return text
+
+        with patch.object(parity, "source", changed):
+            report = parity.audit()
+            self.assertFalse(report["passed"])
+            self.assertTrue(any("NavigationArrivalLayoutAlgorithm" in failure for failure in report["failures"]))
+
     def test_editor_policy_codec_remains_covered_after_package_moves(self):
         read = parity.source
 

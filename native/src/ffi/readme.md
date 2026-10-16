@@ -9,7 +9,7 @@ Le contrat public reste [`native_api.h`](../../include/rgn/native_api.h).
 | --- | --- |
 | `abi` | Version, dispatch, tailles des structures C et handle de budget |
 | `framework/ownership` | Emprunt et rétention des handles/callbacks ; headers privés |
-| `framework/transport` | Copie bornée des tableaux C ; headers privés |
+| `framework/transport` | Copie bornée ou vue readonly à stride validé des tableaux C ; headers privés |
 | `framework/execution` | Adaptation des contrôles d'exécution et budgets |
 | `engine` | Engine, événements, observation et registres |
 | `agents` | Navigator, suivi, replanification et mouvement piloté |
@@ -17,7 +17,7 @@ Le contrat public reste [`native_api.h`](../../include/rgn/native_api.h).
 | `world` | Géométrie, inspection, raycast et requêtes spatiales |
 | `world/ground`, `world/streaming`, `world/persistence`, `world/topology` | Adaptateurs de terrain, résidence, archives et topologie |
 | `motion`, `motion/actions`, `motion/avoidance` | Plans, modèles, actions et avoidance |
-| `coordination`, `coordination/formations` | Trafic, réservations, CBS/MAPF et formations |
+| `coordination`, `coordination/formations` | Trafic, propositions géométriques d'arrivée, réservations, CBS/MAPF et formations |
 | `planning` | Services incrémentaux et backend de calcul |
 
 Ajouter un adaptateur dans la famille propriétaire. Garder les helpers métier

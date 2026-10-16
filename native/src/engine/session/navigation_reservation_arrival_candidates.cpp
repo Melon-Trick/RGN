@@ -2,7 +2,7 @@
 #include <rgn/motion/control/navigation_reservation_catalog.h>
 #include <rgn/motion/trajectory/motion_plan.h>
 #include <rgn/navigation/foundation/navigation_domain.h>
-#include <rgn/planning/coordination/arrival/arrival_layout.h>
+#include <rgn/planning/coordination/navigation_arrival_layout.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
 
 #include <algorithm>
@@ -22,14 +22,14 @@ ReservationRouteCandidateResult
 arrivalReservationRouteCandidate(const ReservationRouteCandidateContext& context) {
     if (!supported(context.plan))
         return {};
-    static constexpr planning_detail::ArrivalLayoutStrategy layout =
-        &planning_detail::gridArrivalLayout;
-    const auto result = layout({context.occupants,
-                                context.self,
-                                context.option,
-                                context.settings.maximumRoutes,
-                                context.margin});
-    if (result.status == planning_detail::ArrivalLayoutStatus::unavailable)
+    const auto result =
+        proposeNavigationArrivalRegion(NavigationArrivalLayoutAlgorithm::tangentGrid,
+                                       context.occupants,
+                                       context.self,
+                                       context.option,
+                                       context.settings.maximumRoutes,
+                                       context.margin);
+    if (result.status == NavigationArrivalLayoutStatus::unavailable)
         return {PathStatus::noPath, std::nullopt, std::nullopt};
     if (!result.subset)
         return {};

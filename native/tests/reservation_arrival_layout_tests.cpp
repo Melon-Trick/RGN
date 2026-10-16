@@ -21,6 +21,7 @@
 #include <limits>
 #include <memory>
 #include <optional>
+#include <span>
 #include <stdexcept>
 #include <vector>
 
@@ -74,7 +75,11 @@ verifyLayoutGroup(const MotionPlan& source, float scale, Vec3 up, Vec3 shift, st
                 "supported native subset proposal");
         constexpr planning_detail::ArrivalLayoutStrategy layout =
             &planning_detail::gridArrivalLayout;
-        const auto geometric = layout({bodies, i, 1, settings.maximumRoutes, .05F * scale});
+        const auto geometric = layout({std::span<const ReservationRouteOccupant>{bodies},
+                                       i,
+                                       1,
+                                       settings.maximumRoutes,
+                                       .05F * scale});
         require(geometric.status == planning_detail::ArrivalLayoutStatus::success
                     && geometric.subset && geometric.subset->position == result.arrival->position
                     && geometric.subset->tolerance == result.arrival->tolerance,
@@ -166,12 +171,21 @@ int main() {
                 "empty shared layout is invalid without a route adapter");
         const std::array<planning_detail::ArrivalLayoutOccupant, 1> bodies{
             planning_detail::ArrivalLayoutOccupant{{}, {}, {}, .3F, {0, 0, 1}, 2.F, .25F}};
-        for (const auto context : {planning_detail::ArrivalLayoutContext{bodies, 1, 1, 4, 0},
-                                   planning_detail::ArrivalLayoutContext{bodies, 0, 0, 4, 0},
-                                   planning_detail::ArrivalLayoutContext{bodies, 0, 4, 4, 0},
-                                   planning_detail::ArrivalLayoutContext{bodies, 0, 1, 4, -1},
-                                   planning_detail::ArrivalLayoutContext{
-                                       bodies, 0, 1, 4, std::numeric_limits<float>::infinity()}})
+        for (const auto context :
+             {planning_detail::ArrivalLayoutContext{
+                  std::span<const planning_detail::ArrivalLayoutOccupant>{bodies}, 1, 1, 4, 0},
+              planning_detail::ArrivalLayoutContext{
+                  std::span<const planning_detail::ArrivalLayoutOccupant>{bodies}, 0, 0, 4, 0},
+              planning_detail::ArrivalLayoutContext{
+                  std::span<const planning_detail::ArrivalLayoutOccupant>{bodies}, 0, 4, 4, 0},
+              planning_detail::ArrivalLayoutContext{
+                  std::span<const planning_detail::ArrivalLayoutOccupant>{bodies}, 0, 1, 4, -1},
+              planning_detail::ArrivalLayoutContext{
+                  std::span<const planning_detail::ArrivalLayoutOccupant>{bodies},
+                  0,
+                  1,
+                  4,
+                  std::numeric_limits<float>::infinity()}})
             require(layout(context).status == planning_detail::ArrivalLayoutStatus::invalidInput,
                     "shared layout validates its own index, orientation count and margin");
         layouts(source);

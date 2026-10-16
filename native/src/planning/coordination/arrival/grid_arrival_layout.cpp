@@ -15,8 +15,8 @@ struct ArrivalGrid {
     float pitch{};
 };
 /// Deterministic tangent basis; Cartesian axes choose orientation only, never a distance/setting.
-std::optional<ArrivalGrid> grid(const ArrivalLayoutContext& context) {
-    const auto& self = context.occupants[context.self];
+std::optional<ArrivalGrid> grid(const ArrivalLayoutContext& context,
+                                const ArrivalLayoutOccupant& self) {
     if (!self.start.finite() || !self.goal.finite() || !self.up.finite())
         return std::nullopt;
     const auto up = self.up.normalized(0);
@@ -29,7 +29,11 @@ std::optional<ArrivalGrid> grid(const ArrivalLayoutContext& context) {
     ArrivalGrid result;
     result.along = (axis - up * dot(axis, up)).normalized(0);
     result.across = cross(up, result.along);
-    for (const auto& other : context.occupants) {
+    for (std::size_t index = 0; index < context.occupants.size(); ++index) {
+        const auto observation = context.occupants.at(index);
+        if (!observation)
+            return std::nullopt;
+        const auto& other = *observation;
         if (other.goal != self.goal)
             continue;
         if (!other.start.finite() || !other.goal.finite() || !other.up.finite()
@@ -55,8 +59,10 @@ std::optional<ArrivalGrid> grid(const ArrivalLayoutContext& context) {
         return std::nullopt;
     return result;
 }
-ArrivalSubset
-subset(const ArrivalLayoutContext& context, const ArrivalGrid& layout, std::size_t option) {
+ArrivalSubset subset(const ArrivalLayoutContext& context,
+                     const ArrivalGrid& layout,
+                     std::size_t option,
+                     const ArrivalLayoutOccupant& self) {
     const auto columns =
         static_cast<std::size_t>(std::ceil(std::sqrt(static_cast<double>(layout.count))));
     const auto rows =
@@ -72,7 +78,6 @@ subset(const ArrivalLayoutContext& context, const ArrivalGrid& layout, std::size
     const auto offset =
         layout.along * static_cast<float>(x * std::cos(angle) - y * std::sin(angle))
         + layout.across * static_cast<float>(x * std::sin(angle) + y * std::cos(angle));
-    const auto& self = context.occupants[context.self];
     return {self.goal + offset, self.waypointTolerance};
 }
 } // namespace
@@ -81,16 +86,18 @@ ArrivalLayoutResult gridArrivalLayout(const ArrivalLayoutContext& context) noexc
         || context.option >= context.maximumOptions || !std::isfinite(context.margin)
         || context.margin < 0)
         return {};
-    const auto layout = grid(context);
+    const auto self = context.occupants.at(context.self);
+    if (!self)
+        return {};
+    const auto layout = grid(context, *self);
     if (!layout)
         return {};
-    const auto arrival = subset(context, *layout, context.option);
-    if (context.option > 1 && arrival.position == subset(context, *layout, 1).position)
+    const auto arrival = subset(context, *layout, context.option, *self);
+    if (context.option > 1 && arrival.position == subset(context, *layout, 1, *self).position)
         return {ArrivalLayoutStatus::unavailable, std::nullopt};
-    const auto& self = context.occupants[context.self];
     // This is a finite proposal, not a packing-completeness or terrain certificate.
     // Refuse rather than expand the user's region or silently tighten an unrelated setting.
-    if (!arrivalSubsetFits({self.goal, self.arrivalTolerance}, arrival))
+    if (!arrivalSubsetFits({self->goal, self->arrivalTolerance}, arrival))
         return {ArrivalLayoutStatus::unavailable, std::nullopt};
     return {ArrivalLayoutStatus::success, arrival};
 }

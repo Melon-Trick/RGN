@@ -85,7 +85,7 @@ enum {
     RGN_PRODUCT_VERSION_MINOR = 2,
     RGN_PRODUCT_VERSION_PATCH = 0,
     RGN_NATIVE_ABI_VERSION_MAJOR = 1,
-    RGN_NATIVE_ABI_VERSION_MINOR = 126,
+    RGN_NATIVE_ABI_VERSION_MINOR = 127,
     RGN_NATIVE_ABI_VERSION_PATCH = 0,
     RGN_NATIVE_API_VERSION_MAJOR = RGN_NATIVE_ABI_VERSION_MAJOR,
     RGN_NATIVE_API_VERSION_MINOR = RGN_NATIVE_ABI_VERSION_MINOR,
@@ -5522,6 +5522,71 @@ typedef struct RgnPreparedReservationCatalog {
     uint64_t route_count;
     const RgnReservationCatalogDestination* destination;
 } RgnPreparedReservationCatalog;
+/** Allocation-free planar arrival proposals; no route or physical state is published. */
+typedef enum RgnArrivalLayoutAlgorithm {
+    RGN_ARRIVAL_LAYOUT_TANGENT_GRID = 0
+} RgnArrivalLayoutAlgorithm;
+typedef enum RgnArrivalLayoutStatus {
+    RGN_ARRIVAL_LAYOUT_SUCCESS = 0,
+    RGN_ARRIVAL_LAYOUT_UNAVAILABLE = 1,
+    RGN_ARRIVAL_LAYOUT_INVALID_INPUT = 2,
+    RGN_ARRIVAL_LAYOUT_UNSUPPORTED_ALGORITHM = 3
+} RgnArrivalLayoutStatus;
+typedef struct RgnArrivalLayoutParticipant {
+    uint32_t struct_size, struct_version;
+    RgnVec3 start, goal, center_offset;
+    float radius;
+    RgnVec3 up;
+    float arrival_tolerance, waypoint_tolerance;
+} RgnArrivalLayoutParticipant;
+/** Mechanical ABI initialization only; no behavioral setting is supplied. */
+static inline RgnArrivalLayoutParticipant
+rgn_arrival_layout_participant_init(void) { // NOLINT(modernize-redundant-void-arg): C ABI.
+#ifdef __cplusplus
+    RgnArrivalLayoutParticipant result{};
+#else
+    RgnArrivalLayoutParticipant result = {0};
+#endif
+    result.struct_size = sizeof(result);
+    result.struct_version = RGN_NATIVE_STRUCT_VERSION_1;
+    return result;
+}
+#define RGN_ARRIVAL_LAYOUT_PARTICIPANT_INIT rgn_arrival_layout_participant_init()
+typedef struct RgnArrivalLayoutResult {
+    uint32_t struct_size, struct_version;
+    uint32_t status, has_subset;
+    RgnVec3 position;
+    float tolerance;
+} RgnArrivalLayoutResult;
+/** Mechanical ABI initialization only; no behavioral setting is supplied. */
+static inline RgnArrivalLayoutResult
+rgn_arrival_layout_result_init(void) { // NOLINT(modernize-redundant-void-arg): C ABI.
+#ifdef __cplusplus
+    RgnArrivalLayoutResult result{};
+#else
+    RgnArrivalLayoutResult result = {0};
+#endif
+    result.struct_size = sizeof(result);
+    result.struct_version = RGN_NATIVE_STRUCT_VERSION_1;
+    result.status = RGN_ARRIVAL_LAYOUT_INVALID_INPUT;
+    return result;
+}
+#define RGN_ARRIVAL_LAYOUT_RESULT_INIT rgn_arrival_layout_result_init()
+/** ABI 1.127. Borrow immutable records for this call; stride permits extended records.
+ * No input is copied or retained. Every control is required. Geometry results are reported
+ * in output.status; transport errors use the returned RgnNavigationStatus. Success is a
+ * contained geometric subset only: routing and physical certification remain with the owner. */
+RGN_NATIVE_API RgnNavigationStatus RGN_NATIVE_CALL
+rgn_navigation_arrival_layout_propose(const RgnArrivalLayoutParticipant* participants,
+                                      uint64_t count,
+                                      uint64_t stride,
+                                      uint64_t self,
+                                      uint32_t algorithm,
+                                      uint64_t option,
+                                      uint64_t maximum_options,
+                                      float margin,
+                                      RgnArrivalLayoutResult* output);
+
 typedef enum RgnReservationRouteAlgorithm {
     RGN_RESERVATION_ROUTE_SPATIAL_EXCLUSION = 0,
     /** Shared fixed-world Ground goals: subset placement using user waypoint precision.
@@ -7978,6 +8043,16 @@ typedef struct RgnNativeApi {
         uint64_t count,
         const RgnAvoidanceIntentSettings* settings,
         RgnAvoidanceIntentInfo* info);
+    /** ABI 1.127: geometric arrival proposals, independent of reservation execution. */
+    RgnNavigationStatus(RGN_NATIVE_CALL* arrival_layout_propose)(const RgnArrivalLayoutParticipant*,
+                                                                 uint64_t,
+                                                                 uint64_t,
+                                                                 uint64_t,
+                                                                 uint32_t,
+                                                                 uint64_t,
+                                                                 uint64_t,
+                                                                 float,
+                                                                 RgnArrivalLayoutResult*);
 } RgnNativeApi;
 
 /** Bounded event stream. kind: 1 query, 2 chunk, 3 registry.

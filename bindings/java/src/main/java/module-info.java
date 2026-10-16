@@ -15,6 +15,7 @@ module fr.vriege.rgn {
     exports fr.vriege.rgn.navigation.steering;
     exports fr.vriege.rgn.navigation.avoidance;
     exports fr.vriege.rgn.navigation.coordination;
+    exports fr.vriege.rgn.navigation.coordination.arrival;
     exports fr.vriege.rgn.navigation.query;
     exports fr.vriege.rgn.navigation.query.corridor;
     exports fr.vriege.rgn.navigation.query.policy;

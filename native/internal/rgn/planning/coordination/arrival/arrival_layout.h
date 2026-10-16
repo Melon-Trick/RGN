@@ -1,45 +1,22 @@
 #pragma once
 
-#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/coordination/navigation_arrival_layout.h>
 
 #include <cmath>
 #include <cstddef>
-#include <optional>
-#include <span>
 
 namespace rgn::planning_detail {
-/// Immutable body observations and requested regions borrowed for one group layout.
-/// start/goal are host origins; centerOffset/radius bound the body's occupied sphere.
-/// Precision, margin and alternative count come from the owning public configuration.
-struct ArrivalLayoutOccupant {
-    Vec3 start, goal, centerOffset;
-    float radius{};
-    Vec3 up{};
-    float arrivalTolerance{}, waypointTolerance{};
-};
-struct ArrivalSubset {
-    Vec3 position;
-    float tolerance{};
-};
+using ArrivalLayoutOccupant = NavigationArrivalLayoutParticipant;
+using ArrivalSubset = NavigationArrivalSubset;
+using ArrivalLayoutStatus = NavigationArrivalLayoutStatus;
+using ArrivalLayoutResult = NavigationArrivalLayoutResult;
 struct ArrivalLayoutContext {
-    std::span<const ArrivalLayoutOccupant> occupants;
+    NavigationArrivalParticipants occupants;
     std::size_t self{}, option{}, maximumOptions{};
     float margin{};
 };
-enum class ArrivalLayoutStatus {
-    success,
-    unavailable,
-    invalidInput
-};
-struct ArrivalLayoutResult {
-    ArrivalLayoutStatus status{ArrivalLayoutStatus::invalidInput};
-    std::optional<ArrivalSubset> subset;
-};
-/// Synchronous allocation-free geometric proposal; inputs are never modified or retained.
-/// Positive option indices are less than maximumOptions; zero belongs to the consumer's
-/// original route. Every successful subset fits the requested region. Terrain, execution,
-/// body separation and eventual arrival still require the owning planner's certification.
-/// A finite layout can refuse a feasible packing; it is not a complete packing solver.
+/// Allocation-free, synchronous proposal over an immutable borrowed observation port.
+/// The owner supplies all settings and certifies terrain, execution and publication.
 using ArrivalLayoutStrategy = ArrivalLayoutResult (*)(const ArrivalLayoutContext&) noexcept;
 /// Intrinsic tangent grid, geometry-ordered within exact common-goal/up groups.
 /// The consumer checks domain/moving-frame capabilities before invoking this pure kernel.

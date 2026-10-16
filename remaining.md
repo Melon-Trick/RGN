@@ -344,17 +344,18 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
   2/4→4/4,64arrivées,audits balayés conservés. Le recul expérimental ne gagne
   aucun verdict sur72replays et est retiré malgré67contrats/Java passants.
   Ce diagnostic ne livre pas encore un allocateur réactif. [Preuves et limites](test/benchmarks/reports/ground-terminal-diagnosis-20261016/README.md).
-- [x] Partager le calcul de placement terminal hors Engine :port statique de
-  coordination,grille unique et contenance commune sans allocation ;1656
-  propositions/compiler identiques à l’ancienne formule,GCC/Clang ASan/UBSan,
-  15contrats/FFM/publication,19paires Studio identiques hors temps,21anciens
-  contrats et comparatifs individuellement qualifiés (premier volume-query
-  inconclusif conservé,puis contrôle isolé),profil CPU propre.
-  [Cinq catégories et limites](test/benchmarks/reports/ground-arrival-layout-kernel-20261016/README.md).
+- [x] Partager et exposer le calcul de placement terminal hors Engine :contrat
+  public C++/C/Java ABI1.127,vues readonly sans allocation,grille unique.
+  4968propositions partagées,1656comparaisons bit-exactes/compiler,
+  GCC/Clang ASan/UBSan ciblés,19contrats puis7gardes finales et FFM/publication.
+  48configurations Engine Linux,19paires Studio réservées identiques hors temps,
+  strict8C++/1C11 et profil sans perte/inconnu ;aucune intégration réactive livrée.
+  [Cinq catégories et limites](test/benchmarks/reports/ground-arrival-public-20261016/README.md).
 - [ ] Améliorer la progression réactive Ground et l’ordre d’accès :le profil
   historique reste à29/36 ;ses sept alertes ne sont plus assimilées à des
   impasses prouvées. Porte/flux opposés qualifiés à huit, partiels à seize :
-  exposer le placement terminal partagé explicitement au routage réactif avec C++/C/Java/Studio ;
+  intégrer le placement terminal partagé au routage réactif Studio avec recherche fine,
+  réglages explicites et régions originales préservées ;
   poursuivre la coordination face à face et examiner
   le retour discret Hermite et les constantes de projection du
   contrôleur (ARCH-001/KIN-001). Aucun succès antérieur perdu.

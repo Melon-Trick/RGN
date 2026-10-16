@@ -1,0 +1,30 @@
+{
+  "abi": "1.127",
+  "windows_contracts": 19,
+  "reviewed_final_contracts": 7,
+  "bindings_contracts": 7,
+  "java_ffm_publication_passed": true,
+  "frozen_proposals": 4968,
+  "groups": 216,
+  "port_fingerprints": {
+    "Windows C++ and C11": "13528817913470942934",
+    "Windows Java": "13528817913470942934",
+    "Linux C++": "14628460469690720334",
+    "Linux C11": "14628460469690720334"
+  },
+  "reference_proposals_per_compiler": 1656,
+  "compilers": [
+    "GCC13",
+    "Clang22"
+  ],
+  "asan_ubsan_scope": "four changed native units plus fixture and frozen reference adapter; other library units Release",
+  "public_engine_csv_cases_linux": 48,
+  "paired_reserved_studio_cases": 19,
+  "same_non_cpu_time_fields": true,
+  "strict_cpp_units": 8,
+  "strict_c11_units": 1,
+  "numeric_default_baseline": 164,
+  "profiles": 1,
+  "reactive_studio_integration_delivered": false,
+  "benchmarks_rerun": false
+}

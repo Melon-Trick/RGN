@@ -12,6 +12,25 @@ L'adaptateur réservé conserve les contrôles de domaine et de repère, les req
 fines et l'admission physique. Cette séparation ne change pas la sélection
 publique ni l'exécution et n'active pas de placement pour les routes réactives.
 
+Le service géométrique est également public en ABI **1.127** :
+`proposeNavigationArrivalRegion`, `rgn_navigation_arrival_layout_propose` et
+`RGN.proposeArrivalRegion`. Son identité `tangentGrid` est enregistrée dans une
+table immuable ; une identité inconnue renvoie `unsupportedAlgorithm`, sans
+fallback. Les ports empruntent les mêmes observations et exécutent l'unique
+kernel natif. C++ accepte une vue de lecture immuable ou un span ; C accepte
+des préfixes versionnés et un stride explicite, y compris des records étendus.
+Java ne fait que transporter les valeurs dans une arène locale à l'appel.
+L'indice du participant, l'option, le nombre d'options et la marge sont requis :
+aucun réglage ni défaut implicite n'est ajouté.
+
+Ce service retourne une proposition contenue ou un refus ; il ne choisit pas
+collectivement des routes, ne vérifie pas le terrain, les collisions ou la
+progression et ne publie aucun contrôleur. Les observations doivent rester
+lisibles et immuables pendant l'appel ; elles ne sont jamais retenues. Son
+coût est O(n) lectures et O(1) espace natif. L'appelant conserve les contrôles
+de projection et de faisabilité, ainsi que les budgets de ses requêtes.
+L'exposition publique seule n'active pas de placement réactif Studio.
+
 ## Contrat
 
 Une transaction emprunte les observations des corps, leurs buts demandés,

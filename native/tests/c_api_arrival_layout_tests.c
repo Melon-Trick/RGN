@@ -1,0 +1,103 @@
+#include <rgn/native_api.h>
+
+#include <float.h>
+#include <inttypes.h>
+#include <math.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+
+#include "arrival_layout_cases.h"
+
+/* Four rounding units permit platform libm evaluation, not geometric clearance relaxation. */
+static int close_value(float a, float b) {
+    return fabsf(a - b) <= 4 * FLT_EPSILON * fmaxf(1, fabsf(b));
+}
+static int check_group(const ArrivalLayoutCase* group, uint64_t* hash, unsigned* rows) {
+    unsigned i = 0;
+    for (i = 0; i < group[0].count; ++i) {
+        RgnArrivalLayoutResult result = RGN_ARRIVAL_LAYOUT_RESULT_INIT;
+        const ArrivalLayoutCase* row = &group[i];
+        if (rgn_navigation_arrival_layout_propose(&group[0].participant,
+                                                  group[0].count,
+                                                  sizeof(*group),
+                                                  i,
+                                                  RGN_ARRIVAL_LAYOUT_TANGENT_GRID,
+                                                  group[0].option,
+                                                  group[0].maximum_options,
+                                                  group[0].margin,
+                                                  &result)
+                != RGN_NAVIGATION_SUCCESS
+            || result.status != row->status
+            || result.has_subset != (row->status == RGN_ARRIVAL_LAYOUT_SUCCESS))
+            return 5;
+        if (result.has_subset
+            && (!close_value(result.position.x, row->expected.x)
+                || !close_value(result.position.y, row->expected.y)
+                || !close_value(result.position.z, row->expected.z)
+                || result.tolerance != row->tolerance))
+            return 6;
+        *hash = arrival_layout_hash_word(*hash, result.status);
+        *hash = arrival_layout_hash_word(*hash, result.has_subset);
+        *hash = arrival_layout_hash_float(*hash, result.position.x);
+        *hash = arrival_layout_hash_float(*hash, result.position.y);
+        *hash = arrival_layout_hash_float(*hash, result.position.z);
+        *hash = arrival_layout_hash_float(*hash, result.tolerance);
+        ++*rows;
+    }
+    return 0;
+}
+
+int main(int argc, char** argv) {
+    FILE* source = NULL;
+    char header[512];
+    unsigned groups = 0, rows = 0;
+    uint64_t hash = UINT64_C(14695981039346656037);
+    ArrivalLayoutCase first;
+    int fields = 0;
+    int status = 0;
+    ArrivalLayoutCase* group = NULL;
+    if (argc != 2)
+        return 1;
+    source = fopen(argv[1], "r");
+    if (!source)
+        return 1;
+    if (!fgets(header, sizeof(header), source)) {
+        fclose(source);
+        return 1;
+    }
+    while ((fields = read_arrival_layout_case(source, &first)) == 23) {
+        unsigned i = 0;
+        if (first.index || !first.count || first.group != groups) {
+            status = 2;
+            goto cleanup;
+        }
+        group = (ArrivalLayoutCase*)calloc(first.count, sizeof(*group));
+        if (!group) {
+            status = 3;
+            goto cleanup;
+        }
+        group[0] = first;
+        for (i = 1; i < first.count; ++i)
+            if (read_arrival_layout_case(source, &group[i]) != 23 || group[i].index != i
+                || group[i].group != first.group || group[i].count != first.count) {
+                status = 4;
+                goto cleanup;
+            }
+        status = check_group(group, &hash, &rows);
+        if (status)
+            goto cleanup;
+        free(group);
+        group = NULL;
+        ++groups;
+    }
+cleanup:
+    free(group);
+    fclose(source);
+    if (status)
+        return status;
+    if (fields != EOF || groups != 216 || rows != 4968)
+        return 7;
+    printf("arrival_layout_groups=%u rows=%u fingerprint=%" PRIu64 "\n", groups, rows, hash);
+    return 0;
+}

@@ -66,6 +66,7 @@ rgn_native_get_version
 rgn_navigation_action_copy_guide_points
 rgn_navigation_action_destroy
 rgn_navigation_action_get_info
+rgn_navigation_arrival_layout_propose
 rgn_navigation_batch_add
 rgn_navigation_batch_cancel
 rgn_navigation_batch_count

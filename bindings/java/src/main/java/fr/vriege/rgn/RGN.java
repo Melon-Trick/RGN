@@ -12,6 +12,7 @@ import fr.vriege.rgn.geometry.Vec3;
 import fr.vriege.rgn.internal.archive.NativeArchiveIO;
 import fr.vriege.rgn.internal.archive.NativeArchiveMemory;
 import fr.vriege.rgn.internal.calls.NativeFunctions;
+import fr.vriege.rgn.internal.coordination.arrival.NativeArrivalLayout;
 import fr.vriege.rgn.internal.coordination.formation.NativeFormation;
 import fr.vriege.rgn.internal.coordination.formation.NativeMovingFormation;
 import fr.vriege.rgn.internal.framework.abi.NativeAbi;
@@ -53,6 +54,9 @@ import fr.vriege.rgn.navigation.coordination.FormationSetup;
 import fr.vriege.rgn.navigation.coordination.ReservationConfig;
 import fr.vriege.rgn.navigation.coordination.ReservationSetup;
 import fr.vriege.rgn.navigation.coordination.Reservations;
+import fr.vriege.rgn.navigation.coordination.arrival.ArrivalLayoutAlgorithm;
+import fr.vriege.rgn.navigation.coordination.arrival.ArrivalLayoutParticipant;
+import fr.vriege.rgn.navigation.coordination.arrival.ArrivalLayoutResult;
 import fr.vriege.rgn.navigation.engine.NavigationEngine;
 import fr.vriege.rgn.navigation.engine.NavigationEngineConfig;
 import fr.vriege.rgn.navigation.engine.NavigationLinkConstraint;
@@ -234,6 +238,27 @@ public final class RGN {
      */
     public Reservations reservations(ReservationConfig config) {
         return Reservations.create(nativeFunctions, config);
+    }
+
+    /** Proposes a contained native arrival region without planning or publishing a route.
+     * All controls are explicit; the original region, terrain and physical checks stay with the caller.
+     * @param algorithm geometric policy
+     * @param participants immutable body observations and user precisions
+     * @param self participant index
+     * @param option positive proposal index; zero belongs to the original route
+     * @param maximumOptions upper exclusive proposal bound
+     * @param margin user tracking separation
+     * @return geometric result only, without an arrival guarantee
+     */
+    public ArrivalLayoutResult proposeArrivalRegion(
+            ArrivalLayoutAlgorithm algorithm,
+            List<ArrivalLayoutParticipant> participants,
+            long self,
+            long option,
+            long maximumOptions,
+            float margin) {
+        return NativeArrivalLayout.propose(
+                nativeFunctions, algorithm, participants, self, option, maximumOptions, margin);
     }
 
     /** Retains an immutable host/native collision oracle independently of its originating handle.

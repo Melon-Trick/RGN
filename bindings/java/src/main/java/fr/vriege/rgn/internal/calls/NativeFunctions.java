@@ -2,6 +2,7 @@ package fr.vriege.rgn.internal.calls;
 
 import fr.vriege.rgn.internal.calls.actions.NativeActionsCalls;
 import fr.vriege.rgn.internal.calls.archive.NativeArchiveCalls;
+import fr.vriege.rgn.internal.calls.arrival.NativeArrivalLayoutCalls;
 import fr.vriege.rgn.internal.calls.avoidance.NativeAvoidanceCalls;
 import fr.vriege.rgn.internal.calls.batch.NativeBatchCalls;
 import fr.vriege.rgn.internal.calls.compute.NativeComputeCalls;
@@ -53,6 +54,7 @@ import java.nio.file.Path;
 /** Composition root for feature-owned ABI adapters. */
 public final class NativeFunctions {
     private final NativeCallContext context;
+    private final NativeArrivalLayoutCalls arrivalLayout;
     private final NativeActionsCalls actions;
     private final NativeArchiveCalls archive;
     private final NativeAvoidanceCalls avoidance;
@@ -100,8 +102,13 @@ public final class NativeFunctions {
     private final NativeVolumeCalls volume;
     private final NativeWorldCalls world;
 
+    public NativeArrivalLayoutCalls arrivalLayout() {
+        return arrivalLayout;
+    }
+
     public NativeFunctions(Path library) {
         context = new NativeCallContext(library);
+        arrivalLayout = new NativeArrivalLayoutCalls(context);
         actions = new NativeActionsCalls(context);
         archive = new NativeArchiveCalls(context);
         avoidance = new NativeAvoidanceCalls(context);

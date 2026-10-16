@@ -2,7 +2,7 @@ package fr.vriege.rgn.internal.framework.abi;
 
 import java.util.Map;
 
-/** Canonical 64-bit memory contract for native ABI 1.126. */
+/** Canonical 64-bit memory contract for native ABI 1.127. */
 public final class NativeAbi {
     public static final class ReservationRecoveryBuffer {
         public static final int SIZE = 48;
@@ -1770,7 +1770,7 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 4440;
+        public static final int NATIVE_API = 4448;
         public static final int GROUND_LOD_LEVEL_REQUEST = 40;
         public static final int GROUND_LOD_RESULT_INFO = 40;
         public static final int TRAJECTORY_CONSTRAINT = 48;
@@ -2271,6 +2271,33 @@ public final class NativeAbi {
         private ReservationCatalogDestination() {}
     }
 
+    public static final class ArrivalLayoutParticipant {
+        public static final long SIZE = 68;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long START = 8;
+        public static final long GOAL = 20;
+        public static final long CENTER_OFFSET = 32;
+        public static final long RADIUS = 44;
+        public static final long UP = 48;
+        public static final long ARRIVAL_TOLERANCE = 60;
+        public static final long WAYPOINT_TOLERANCE = 64;
+
+        private ArrivalLayoutParticipant() {}
+    }
+
+    public static final class ArrivalLayoutResult {
+        public static final long SIZE = 32;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long STATUS = 8;
+        public static final long HAS_SUBSET = 12;
+        public static final long POSITION = 16;
+        public static final long TOLERANCE = 28;
+
+        private ArrivalLayoutResult() {}
+    }
+
     public static final class ReservationRouteCatalogSettings {
         public static final int SIZE = 32;
         public static final long STRUCT_SIZE = 0, STRUCT_VERSION = 4;
@@ -2325,6 +2352,7 @@ public final class NativeAbi {
         public static final long AVOIDANCE_ADMIT_PREPARED_INTENTS = 4416;
         public static final long AVOIDANCE_BEGIN_INTENT_STEP = 4424;
         public static final long AVOIDANCE_FINISH_INTENT_STEP = 4432;
+        public static final long ARRIVAL_LAYOUT_PROPOSE = 4440;
 
         public static final long RESERVATIONS_PREVIEW_CBS = 4208;
         public static final long COMPUTE_CAPABILITIES = 4216;
@@ -3627,6 +3655,24 @@ public final class NativeAbi {
                 entry("RgnNativeApi.avoidance_admit_prepared_intents", Api.AVOIDANCE_ADMIT_PREPARED_INTENTS),
                 entry("RgnNativeApi.avoidance_begin_intent_step", Api.AVOIDANCE_BEGIN_INTENT_STEP),
                 entry("RgnNativeApi.avoidance_finish_intent_step", Api.AVOIDANCE_FINISH_INTENT_STEP),
+                entry("RgnNativeApi.arrival_layout_propose", Api.ARRIVAL_LAYOUT_PROPOSE),
+                entry("RgnArrivalLayoutParticipant.size", ArrivalLayoutParticipant.SIZE),
+                entry("RgnArrivalLayoutParticipant.struct_size", ArrivalLayoutParticipant.STRUCT_SIZE),
+                entry("RgnArrivalLayoutParticipant.struct_version", ArrivalLayoutParticipant.STRUCT_VERSION),
+                entry("RgnArrivalLayoutParticipant.start", ArrivalLayoutParticipant.START),
+                entry("RgnArrivalLayoutParticipant.goal", ArrivalLayoutParticipant.GOAL),
+                entry("RgnArrivalLayoutParticipant.center_offset", ArrivalLayoutParticipant.CENTER_OFFSET),
+                entry("RgnArrivalLayoutParticipant.radius", ArrivalLayoutParticipant.RADIUS),
+                entry("RgnArrivalLayoutParticipant.up", ArrivalLayoutParticipant.UP),
+                entry("RgnArrivalLayoutParticipant.arrival_tolerance", ArrivalLayoutParticipant.ARRIVAL_TOLERANCE),
+                entry("RgnArrivalLayoutParticipant.waypoint_tolerance", ArrivalLayoutParticipant.WAYPOINT_TOLERANCE),
+                entry("RgnArrivalLayoutResult.size", ArrivalLayoutResult.SIZE),
+                entry("RgnArrivalLayoutResult.struct_size", ArrivalLayoutResult.STRUCT_SIZE),
+                entry("RgnArrivalLayoutResult.struct_version", ArrivalLayoutResult.STRUCT_VERSION),
+                entry("RgnArrivalLayoutResult.status", ArrivalLayoutResult.STATUS),
+                entry("RgnArrivalLayoutResult.has_subset", ArrivalLayoutResult.HAS_SUBSET),
+                entry("RgnArrivalLayoutResult.position", ArrivalLayoutResult.POSITION),
+                entry("RgnArrivalLayoutResult.tolerance", ArrivalLayoutResult.TOLERANCE),
                 entry("RgnAvoidanceMotionSettings.size", AvoidanceMotionSettings.SIZE),
                 entry("RgnAvoidanceMotionSettings.algorithm", AvoidanceMotionSettings.ALGORITHM),
                 entry("RgnAvoidanceMotionSettings.reserved", AvoidanceMotionSettings.RESERVED),
