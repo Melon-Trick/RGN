@@ -1,0 +1,2166 @@
+{
+  "time_step_seconds": 0.03125,
+  "maximum_observation_seconds": 60,
+  "cases": [
+    {
+      "id": 0,
+      "fixture_csv_fields": [
+        "0",
+        "0.8",
+        "3",
+        "8",
+        "12",
+        "64",
+        "0",
+        "0",
+        "200"
+      ],
+      "identical": true,
+      "ports": {
+        "native": {
+          "arrived": 4,
+          "trace_fnv1a64": 11438759545405709114,
+          "frames": 212,
+          "minimum_gap_metres": 0.13267715536483327
+        },
+        "C": {
+          "arrived": 4,
+          "trace_fnv1a64": 11438759545405709114,
+          "frames": 212,
+          "minimum_gap_metres": 0.13267715536483327
+        },
+        "Java": {
+          "arrived": 4,
+          "trace_fnv1a64": 11438759545405709114,
+          "frames": 212,
+          "minimum_gap_metres": 0.13267715536483327
+        }
+      },
+      "linux_native": {
+        "arrived": 4,
+        "trace_fnv1a64": 11438759545405709114,
+        "frames": 212,
+        "minimum_gap_metres": 0.13267715536483327
+      },
+      "cross_platform_trace_identical": true
+    },
+    {
+      "id": 1,
+      "fixture_csv_fields": [
+        "1",
+        "0.8",
+        "3",
+        "8",
+        "12",
+        "64",
+        "0",
+        "0",
+        "400"
+      ],
+      "identical": true,
+      "ports": {
+        "native": {
+          "arrived": 4,
+          "trace_fnv1a64": 11438759545405709114,
+          "frames": 212,
+          "minimum_gap_metres": 0.13267715536483327
+        },
+        "C": {
+          "arrived": 4,
+          "trace_fnv1a64": 11438759545405709114,
+          "frames": 212,
+          "minimum_gap_metres": 0.13267715536483327
+        },
+        "Java": {
+          "arrived": 4,
+          "trace_fnv1a64": 11438759545405709114,
+          "frames": 212,
+          "minimum_gap_metres": 0.13267715536483327
+        }
+      },
+      "linux_native": {
+        "arrived": 4,
+        "trace_fnv1a64": 11438759545405709114,
+        "frames": 212,
+        "minimum_gap_metres": 0.13267715536483327
+      },
+      "cross_platform_trace_identical": true
+    },
+    {
+      "id": 2,
+      "fixture_csv_fields": [
+        "2",
+        "0.8",
+        "3",
+        "8",
+        "12",
+        "64",
+        "0",
+        "1",
+        "200"
+      ],
+      "identical": true,
+      "ports": {
+        "native": {
+          "arrived": 4,
+          "trace_fnv1a64": 5343867457546044004,
+          "frames": 212,
+          "minimum_gap_metres": 0.13267715536483327
+        },
+        "C": {
+          "arrived": 4,
+          "trace_fnv1a64": 5343867457546044004,
+          "frames": 212,
+          "minimum_gap_metres": 0.13267715536483327
+        },
+        "Java": {
+          "arrived": 4,
+          "trace_fnv1a64": 5343867457546044004,
+          "frames": 212,
+          "minimum_gap_metres": 0.13267715536483327
+        }
+      },
+      "linux_native": {
+        "arrived": 4,
+        "trace_fnv1a64": 5343867457546044004,
+        "frames": 212,
+        "minimum_gap_metres": 0.13267715536483327
+      },
+      "cross_platform_trace_identical": true
+    },
+    {
+      "id": 3,
+      "fixture_csv_fields": [
+        "3",
+        "0.8",
+        "3",
+        "8",
+        "12",
+        "64",
+        "0",
+        "1",
+        "400"
+      ],
+      "identical": true,
+      "ports": {
+        "native": {
+          "arrived": 4,
+          "trace_fnv1a64": 5343867457546044004,
+          "frames": 212,
+          "minimum_gap_metres": 0.13267715536483327
+        },
+        "C": {
+          "arrived": 4,
+          "trace_fnv1a64": 5343867457546044004,
+          "frames": 212,
+          "minimum_gap_metres": 0.13267715536483327
+        },
+        "Java": {
+          "arrived": 4,
+          "trace_fnv1a64": 5343867457546044004,
+          "frames": 212,
+          "minimum_gap_metres": 0.13267715536483327
+        }
+      },
+      "linux_native": {
+        "arrived": 4,
+        "trace_fnv1a64": 5343867457546044004,
+        "frames": 212,
+        "minimum_gap_metres": 0.13267715536483327
+      },
+      "cross_platform_trace_identical": true
+    },
+    {
+      "id": 4,
+      "fixture_csv_fields": [
+        "4",
+        "0.8",
+        "3",
+        "8",
+        "12",
+        "64",
+        "1",
+        "0",
+        "200"
+      ],
+      "identical": true,
+      "ports": {
+        "native": {
+          "arrived": 4,
+          "trace_fnv1a64": 12278675144767574626,
+          "frames": 215,
+          "minimum_gap_metres": 0.11529726127679973
+        },
+        "C": {
+          "arrived": 4,
+          "trace_fnv1a64": 12278675144767574626,
+          "frames": 215,
+          "minimum_gap_metres": 0.11529726127679973
+        },
+        "Java": {
+          "arrived": 4,
+          "trace_fnv1a64": 12278675144767574626,
+          "frames": 215,
+          "minimum_gap_metres": 0.11529726127679973
+        }
+      },
+      "linux_native": {
+        "arrived": 4,
+        "trace_fnv1a64": 12278675144767574626,
+        "frames": 215,
+        "minimum_gap_metres": 0.11529726127679973
+      },
+      "cross_platform_trace_identical": true
+    },
+    {
+      "id": 5,
+      "fixture_csv_fields": [
+        "5",
+        "0.8",
+        "3",
+        "8",
+        "12",
+        "64",
+        "1",
+        "0",
+        "400"
+      ],
+      "identical": true,
+      "ports": {
+        "native": {
+          "arrived": 4,
+          "trace_fnv1a64": 12278675144767574626,
+          "frames": 215,
+          "minimum_gap_metres": 0.11529726127679973
+        },
+        "C": {
+          "arrived": 4,
+          "trace_fnv1a64": 12278675144767574626,
+          "frames": 215,
+          "minimum_gap_metres": 0.11529726127679973
+        },
+        "Java": {
+          "arrived": 4,
+          "trace_fnv1a64": 12278675144767574626,
+          "frames": 215,
+          "minimum_gap_metres": 0.11529726127679973
+        }
+      },
+      "linux_native": {
+        "arrived": 4,
+        "trace_fnv1a64": 12278675144767574626,
+        "frames": 215,
+        "minimum_gap_metres": 0.11529726127679973
+      },
+      "cross_platform_trace_identical": true
+    },
+    {
+      "id": 6,
+      "fixture_csv_fields": [
+        "6",
+        "0.8",
+        "3",
+        "8",
+        "12",
+        "64",
+        "1",
+        "1",
+        "200"
+      ],
+      "identical": true,
+      "ports": {
+        "native": {
+          "arrived": 4,
+          "trace_fnv1a64": 336674497996053424,
+          "frames": 216,
+          "minimum_gap_metres": 0.11810268840864768
+        },
+        "C": {
+          "arrived": 4,
+          "trace_fnv1a64": 336674497996053424,
+          "frames": 216,
+          "minimum_gap_metres": 0.11810268840864768
+        },
+        "Java": {
+          "arrived": 4,
+          "trace_fnv1a64": 336674497996053424,
+          "frames": 216,
+          "minimum_gap_metres": 0.11810268840864768
+        }
+      },
+      "linux_native": {
+        "arrived": 4,
+        "trace_fnv1a64": 336674497996053424,
+        "frames": 216,
+        "minimum_gap_metres": 0.11810268840864768
+      },
+      "cross_platform_trace_identical": true
+    },
+    {
+      "id": 7,
+      "fixture_csv_fields": [
+        "7",
+        "0.8",
+        "3",
+        "8",
+        "12",
+        "64",
+        "1",
+        "1",
+        "400"
+      ],
+      "identical": true,
+      "ports": {
+        "native": {
+          "arrived": 4,
+          "trace_fnv1a64": 336674497996053424,
+          "frames": 216,
+          "minimum_gap_metres": 0.11810268840864768
+        },
+        "C": {
+          "arrived": 4,
+          "trace_fnv1a64": 336674497996053424,
+          "frames": 216,
+          "minimum_gap_metres": 0.11810268840864768
+        },
+        "Java": {
+          "arrived": 4,
+          "trace_fnv1a64": 336674497996053424,
+          "frames": 216,
+          "minimum_gap_metres": 0.11810268840864768
+        }
+      },
+      "linux_native": {
+        "arrived": 4,
+        "trace_fnv1a64": 336674497996053424,
+        "frames": 216,
+        "minimum_gap_metres": 0.11810268840864768
+      },
+      "cross_platform_trace_identical": true
+    },
+    {
+      "id": 8,
+      "fixture_csv_fields": [
+        "8",
+        "0.8",
+        "2",
+        "4",
+        "6",
+        "32",
+        "0",
+        "0",
+        "200"
+      ],
+      "identical": true,
+      "ports": {
+        "native": {
+          "arrived": 4,
+          "trace_fnv1a64": 14678283702783867185,
+          "frames": 315,
+          "minimum_gap_metres": 0.11417666085436262
+        },
+        "C": {
+          "arrived": 4,
+          "trace_fnv1a64": 14678283702783867185,
+          "frames": 315,
+          "minimum_gap_metres": 0.11417666085436262
+        },
+        "Java": {
+          "arrived": 4,
+          "trace_fnv1a64": 14678283702783867185,
+          "frames": 315,
+          "minimum_gap_metres": 0.11417666085436262
+        }
+      },
+      "linux_native": {
+        "arrived": 4,
+        "trace_fnv1a64": 14678283702783867185,
+        "frames": 315,
+        "minimum_gap_metres": 0.11417666085436262
+      },
+      "cross_platform_trace_identical": true
+    },
+    {
+      "id": 9,
+      "fixture_csv_fields": [
+        "9",
+        "0.8",
+        "2",
+        "4",
+        "6",
+        "32",
+        "0",
+        "0",
+        "400"
+      ],
+      "identical": true,
+      "ports": {
+        "native": {
+          "arrived": 4,
+          "trace_fnv1a64": 14678283702783867185,
+          "frames": 315,
+          "minimum_gap_metres": 0.11417666085436262
+        },
+        "C": {
+          "arrived": 4,
+          "trace_fnv1a64": 14678283702783867185,
+          "frames": 315,
+          "minimum_gap_metres": 0.11417666085436262
+        },
+        "Java": {
+          "arrived": 4,
+          "trace_fnv1a64": 14678283702783867185,
+          "frames": 315,
+          "minimum_gap_metres": 0.11417666085436262
+        }
+      },
+      "linux_native": {
+        "arrived": 4,
+        "trace_fnv1a64": 14678283702783867185,
+        "frames": 315,
+        "minimum_gap_metres": 0.11417666085436262
+      },
+      "cross_platform_trace_identical": true
+    },
+    {
+      "id": 10,
+      "fixture_csv_fields": [
+        "10",
+        "0.8",
+        "2",
+        "4",
+        "6",
+        "32",
+        "0",
+        "1",
+        "200"
+      ],
+      "identical": true,
+      "ports": {
+        "native": {
+          "arrived": 4,
+          "trace_fnv1a64": 15127602533894714,
+          "frames": 315,
+          "minimum_gap_metres": 0.14216248157706424
+        },
+        "C": {
+          "arrived": 4,
+          "trace_fnv1a64": 15127602533894714,
+          "frames": 315,
+          "minimum_gap_metres": 0.14216248157706424
+        },
+        "Java": {
+          "arrived": 4,
+          "trace_fnv1a64": 15127602533894714,
+          "frames": 315,
+          "minimum_gap_metres": 0.14216248157706424
+        }
+      },
+      "linux_native": {
+        "arrived": 4,
+        "trace_fnv1a64": 15127602533894714,
+        "frames": 315,
+        "minimum_gap_metres": 0.14216248157706424
+      },
+      "cross_platform_trace_identical": true
+    },
+    {
+      "id": 11,
+      "fixture_csv_fields": [
+        "11",
+        "0.8",
+        "2",
+        "4",
+        "6",
+        "32",
+        "0",
+        "1",
+        "400"
+      ],
+      "identical": true,
+      "ports": {
+        "native": {
+          "arrived": 4,
+          "trace_fnv1a64": 15127602533894714,
+          "frames": 315,
+          "minimum_gap_metres": 0.14216248157706424
+        },
+        "C": {
+          "arrived": 4,
+          "trace_fnv1a64": 15127602533894714,
+          "frames": 315,
+          "minimum_gap_metres": 0.14216248157706424
+        },
+        "Java": {
+          "arrived": 4,
+          "trace_fnv1a64": 15127602533894714,
+          "frames": 315,
+          "minimum_gap_metres": 0.14216248157706424
+        }
+      },
+      "linux_native": {
+        "arrived": 4,
+        "trace_fnv1a64": 15127602533894714,
+        "frames": 315,
+        "minimum_gap_metres": 0.14216248157706424
+      },
+      "cross_platform_trace_identical": true
+    },
+    {
+      "id": 12,
+      "fixture_csv_fields": [
+        "12",
+        "0.8",
+        "2",
+        "4",
+        "6",
+        "32",
+        "1",
+        "0",
+        "200"
+      ],
+      "identical": true,
+      "ports": {
+        "native": {
+          "arrived": 4,
+          "trace_fnv1a64": 441448603457730369,
+          "frames": 320,
+          "minimum_gap_metres": 0.12019633174847233
+        },
+        "C": {
+          "arrived": 4,
+          "trace_fnv1a64": 441448603457730369,
+          "frames": 320,
+          "minimum_gap_metres": 0.12019633174847233
+        },
+        "Java": {
+          "arrived": 4,
+          "trace_fnv1a64": 441448603457730369,
+          "frames": 320,
+          "minimum_gap_metres": 0.12019633174847233
+        }
+      },
+      "linux_native": {
+        "arrived": 4,
+        "trace_fnv1a64": 8610245286819790893,
+        "frames": 320,
+        "minimum_gap_metres": 0.12019633174847233
+      },
+      "cross_platform_trace_identical": false
+    },
+    {
+      "id": 13,
+      "fixture_csv_fields": [
+        "13",
+        "0.8",
+        "2",
+        "4",
+        "6",
+        "32",
+        "1",
+        "0",
+        "400"
+      ],
+      "identical": true,
+      "ports": {
+        "native": {
+          "arrived": 4,
+          "trace_fnv1a64": 441448603457730369,
+          "frames": 320,
+          "minimum_gap_metres": 0.12019633174847233
+        },
+        "C": {
+          "arrived": 4,
+          "trace_fnv1a64": 441448603457730369,
+          "frames": 320,
+          "minimum_gap_metres": 0.12019633174847233
+        },
+        "Java": {
+          "arrived": 4,
+          "trace_fnv1a64": 441448603457730369,
+          "frames": 320,
+          "minimum_gap_metres": 0.12019633174847233
+        }
+      },
+      "linux_native": {
+        "arrived": 4,
+        "trace_fnv1a64": 8610245286819790893,
+        "frames": 320,
+        "minimum_gap_metres": 0.12019633174847233
+      },
+      "cross_platform_trace_identical": false
+    },
+    {
+      "id": 14,
+      "fixture_csv_fields": [
+        "14",
+        "0.8",
+        "2",
+        "4",
+        "6",
+        "32",
+        "1",
+        "1",
+        "200"
+      ],
+      "identical": true,
+      "ports": {
+        "native": {
+          "arrived": 4,
+          "trace_fnv1a64": 16344444477578847742,
+          "frames": 319,
+          "minimum_gap_metres": 0.1589055167109482
+        },
+        "C": {
+          "arrived": 4,
+          "trace_fnv1a64": 16344444477578847742,
+          "frames": 319,
+          "minimum_gap_metres": 0.1589055167109482
+        },
+        "Java": {
+          "arrived": 4,
+          "trace_fnv1a64": 16344444477578847742,
+          "frames": 319,
+          "minimum_gap_metres": 0.1589055167109482
+        }
+      },
+      "linux_native": {
+        "arrived": 4,
+        "trace_fnv1a64": 7345075043591516832,
+        "frames": 319,
+        "minimum_gap_metres": 0.1589055167109482
+      },
+      "cross_platform_trace_identical": false
+    },
+    {
+      "id": 15,
+      "fixture_csv_fields": [
+        "15",
+        "0.8",
+        "2",
+        "4",
+        "6",
+        "32",
+        "1",
+        "1",
+        "400"
+      ],
+      "identical": true,
+      "ports": {
+        "native": {
+          "arrived": 4,
+          "trace_fnv1a64": 16344444477578847742,
+          "frames": 319,
+          "minimum_gap_metres": 0.1589055167109482
+        },
+        "C": {
+          "arrived": 4,
+          "trace_fnv1a64": 16344444477578847742,
+          "frames": 319,
+          "minimum_gap_metres": 0.1589055167109482
+        },
+        "Java": {
+          "arrived": 4,
+          "trace_fnv1a64": 16344444477578847742,
+          "frames": 319,
+          "minimum_gap_metres": 0.1589055167109482
+        }
+      },
+      "linux_native": {
+        "arrived": 4,
+        "trace_fnv1a64": 7345075043591516832,
+        "frames": 319,
+        "minimum_gap_metres": 0.1589055167109482
+      },
+      "cross_platform_trace_identical": false
+    },
+    {
+      "id": 16,
+      "fixture_csv_fields": [
+        "16",
+        "0.8",
+        "4.5",
+        "12",
+        "18",
+        "96",
+        "0",
+        "0",
+        "200"
+      ],
+      "identical": true,
+      "ports": {
+        "native": {
+          "arrived": 4,
+          "trace_fnv1a64": 8091237363097175878,
+          "frames": 148,
+          "minimum_gap_metres": 0.2082003324727073
+        },
+        "C": {
+          "arrived": 4,
+          "trace_fnv1a64": 8091237363097175878,
+          "frames": 148,
+          "minimum_gap_metres": 0.2082003324727073
+        },
+        "Java": {
+          "arrived": 4,
+          "trace_fnv1a64": 8091237363097175878,
+          "frames": 148,
+          "minimum_gap_metres": 0.2082003324727073
+        }
+      },
+      "linux_native": {
+        "arrived": 4,
+        "trace_fnv1a64": 8091237363097175878,
+        "frames": 148,
+        "minimum_gap_metres": 0.2082003324727073
+      },
+      "cross_platform_trace_identical": true
+    },
+    {
+      "id": 17,
+      "fixture_csv_fields": [
+        "17",
+        "0.8",
+        "4.5",
+        "12",
+        "18",
+        "96",
+        "0",
+        "0",
+        "400"
+      ],
+      "identical": true,
+      "ports": {
+        "native": {
+          "arrived": 4,
+          "trace_fnv1a64": 8091237363097175878,
+          "frames": 148,
+          "minimum_gap_metres": 0.2082003324727073
+        },
+        "C": {
+          "arrived": 4,
+          "trace_fnv1a64": 8091237363097175878,
+          "frames": 148,
+          "minimum_gap_metres": 0.2082003324727073
+        },
+        "Java": {
+          "arrived": 4,
+          "trace_fnv1a64": 8091237363097175878,
+          "frames": 148,
+          "minimum_gap_metres": 0.2082003324727073
+        }
+      },
+      "linux_native": {
+        "arrived": 4,
+        "trace_fnv1a64": 8091237363097175878,
+        "frames": 148,
+        "minimum_gap_metres": 0.2082003324727073
+      },
+      "cross_platform_trace_identical": true
+    },
+    {
+      "id": 18,
+      "fixture_csv_fields": [
+        "18",
+        "0.8",
+        "4.5",
+        "12",
+        "18",
+        "96",
+        "0",
+        "1",
+        "200"
+      ],
+      "identical": true,
+      "ports": {
+        "native": {
+          "arrived": 4,
+          "trace_fnv1a64": 3566172639309491634,
+          "frames": 138,
+          "minimum_gap_metres": 0.10456209774055036
+        },
+        "C": {
+          "arrived": 4,
+          "trace_fnv1a64": 3566172639309491634,
+          "frames": 138,
+          "minimum_gap_metres": 0.10456209774055036
+        },
+        "Java": {
+          "arrived": 4,
+          "trace_fnv1a64": 3566172639309491634,
+          "frames": 138,
+          "minimum_gap_metres": 0.10456209774055036
+        }
+      },
+      "linux_native": {
+        "arrived": 4,
+        "trace_fnv1a64": 3566172639309491634,
+        "frames": 138,
+        "minimum_gap_metres": 0.10456209774055036
+      },
+      "cross_platform_trace_identical": true
+    },
+    {
+      "id": 19,
+      "fixture_csv_fields": [
+        "19",
+        "0.8",
+        "4.5",
+        "12",
+        "18",
+        "96",
+        "0",
+        "1",
+        "400"
+      ],
+      "identical": true,
+      "ports": {
+        "native": {
+          "arrived": 4,
+          "trace_fnv1a64": 3566172639309491634,
+          "frames": 138,
+          "minimum_gap_metres": 0.10456209774055036
+        },
+        "C": {
+          "arrived": 4,
+          "trace_fnv1a64": 3566172639309491634,
+          "frames": 138,
+          "minimum_gap_metres": 0.10456209774055036
+        },
+        "Java": {
+          "arrived": 4,
+          "trace_fnv1a64": 3566172639309491634,
+          "frames": 138,
+          "minimum_gap_metres": 0.10456209774055036
+        }
+      },
+      "linux_native": {
+        "arrived": 4,
+        "trace_fnv1a64": 3566172639309491634,
+        "frames": 138,
+        "minimum_gap_metres": 0.10456209774055036
+      },
+      "cross_platform_trace_identical": true
+    },
+    {
+      "id": 20,
+      "fixture_csv_fields": [
+        "20",
+        "0.8",
+        "4.5",
+        "12",
+        "18",
+        "96",
+        "1",
+        "0",
+        "200"
+      ],
+      "identical": true,
+      "ports": {
+        "native": {
+          "arrived": 4,
+          "trace_fnv1a64": 9065832164087092874,
+          "frames": 146,
+          "minimum_gap_metres": 0.14294015969024987
+        },
+        "C": {
+          "arrived": 4,
+          "trace_fnv1a64": 9065832164087092874,
+          "frames": 146,
+          "minimum_gap_metres": 0.14294015969024987
+        },
+        "Java": {
+          "arrived": 4,
+          "trace_fnv1a64": 9065832164087092874,
+          "frames": 146,
+          "minimum_gap_metres": 0.14294015969024987
+        }
+      },
+      "linux_native": {
+        "arrived": 4,
+        "trace_fnv1a64": 9065832164087092874,
+        "frames": 146,
+        "minimum_gap_metres": 0.14294015969024987
+      },
+      "cross_platform_trace_identical": true
+    },
+    {
+      "id": 21,
+      "fixture_csv_fields": [
+        "21",
+        "0.8",
+        "4.5",
+        "12",
+        "18",
+        "96",
+        "1",
+        "0",
+        "400"
+      ],
+      "identical": true,
+      "ports": {
+        "native": {
+          "arrived": 4,
+          "trace_fnv1a64": 9065832164087092874,
+          "frames": 146,
+          "minimum_gap_metres": 0.14294015969024987
+        },
+        "C": {
+          "arrived": 4,
+          "trace_fnv1a64": 9065832164087092874,
+          "frames": 146,
+          "minimum_gap_metres": 0.14294015969024987
+        },
+        "Java": {
+          "arrived": 4,
+          "trace_fnv1a64": 9065832164087092874,
+          "frames": 146,
+          "minimum_gap_metres": 0.14294015969024987
+        }
+      },
+      "linux_native": {
+        "arrived": 4,
+        "trace_fnv1a64": 9065832164087092874,
+        "frames": 146,
+        "minimum_gap_metres": 0.14294015969024987
+      },
+      "cross_platform_trace_identical": true
+    },
+    {
+      "id": 22,
+      "fixture_csv_fields": [
+        "22",
+        "0.8",
+        "4.5",
+        "12",
+        "18",
+        "96",
+        "1",
+        "1",
+        "200"
+      ],
+      "identical": true,
+      "ports": {
+        "native": {
+          "arrived": 4,
+          "trace_fnv1a64": 17882670906395885041,
+          "frames": 148,
+          "minimum_gap_metres": 0.20819041881735467
+        },
+        "C": {
+          "arrived": 4,
+          "trace_fnv1a64": 17882670906395885041,
+          "frames": 148,
+          "minimum_gap_metres": 0.20819041881735467
+        },
+        "Java": {
+          "arrived": 4,
+          "trace_fnv1a64": 17882670906395885041,
+          "frames": 148,
+          "minimum_gap_metres": 0.20819041881735467
+        }
+      },
+      "linux_native": {
+        "arrived": 4,
+        "trace_fnv1a64": 17882670906395885041,
+        "frames": 148,
+        "minimum_gap_metres": 0.20819041881735467
+      },
+      "cross_platform_trace_identical": true
+    },
+    {
+      "id": 23,
+      "fixture_csv_fields": [
+        "23",
+        "0.8",
+        "4.5",
+        "12",
+        "18",
+        "96",
+        "1",
+        "1",
+        "400"
+      ],
+      "identical": true,
+      "ports": {
+        "native": {
+          "arrived": 4,
+          "trace_fnv1a64": 17882670906395885041,
+          "frames": 148,
+          "minimum_gap_metres": 0.20819041881735467
+        },
+        "C": {
+          "arrived": 4,
+          "trace_fnv1a64": 17882670906395885041,
+          "frames": 148,
+          "minimum_gap_metres": 0.20819041881735467
+        },
+        "Java": {
+          "arrived": 4,
+          "trace_fnv1a64": 17882670906395885041,
+          "frames": 148,
+          "minimum_gap_metres": 0.20819041881735467
+        }
+      },
+      "linux_native": {
+        "arrived": 4,
+        "trace_fnv1a64": 17882670906395885041,
+        "frames": 148,
+        "minimum_gap_metres": 0.20819041881735467
+      },
+      "cross_platform_trace_identical": true
+    },
+    {
+      "id": 24,
+      "fixture_csv_fields": [
+        "24",
+        "1.2",
+        "3",
+        "8",
+        "12",
+        "64",
+        "0",
+        "0",
+        "200"
+      ],
+      "identical": true,
+      "ports": {
+        "native": {
+          "arrived": 4,
+          "trace_fnv1a64": 10834425163976840767,
+          "frames": 218,
+          "minimum_gap_metres": 0.10428012951143284
+        },
+        "C": {
+          "arrived": 4,
+          "trace_fnv1a64": 10834425163976840767,
+          "frames": 218,
+          "minimum_gap_metres": 0.10428012951143284
+        },
+        "Java": {
+          "arrived": 4,
+          "trace_fnv1a64": 10834425163976840767,
+          "frames": 218,
+          "minimum_gap_metres": 0.10428012951143284
+        }
+      },
+      "linux_native": {
+        "arrived": 4,
+        "trace_fnv1a64": 10834425163976840767,
+        "frames": 218,
+        "minimum_gap_metres": 0.10428012951143284
+      },
+      "cross_platform_trace_identical": true
+    },
+    {
+      "id": 25,
+      "fixture_csv_fields": [
+        "25",
+        "1.2",
+        "3",
+        "8",
+        "12",
+        "64",
+        "0",
+        "0",
+        "400"
+      ],
+      "identical": true,
+      "ports": {
+        "native": {
+          "arrived": 4,
+          "trace_fnv1a64": 10834425163976840767,
+          "frames": 218,
+          "minimum_gap_metres": 0.10428012951143284
+        },
+        "C": {
+          "arrived": 4,
+          "trace_fnv1a64": 10834425163976840767,
+          "frames": 218,
+          "minimum_gap_metres": 0.10428012951143284
+        },
+        "Java": {
+          "arrived": 4,
+          "trace_fnv1a64": 10834425163976840767,
+          "frames": 218,
+          "minimum_gap_metres": 0.10428012951143284
+        }
+      },
+      "linux_native": {
+        "arrived": 4,
+        "trace_fnv1a64": 10834425163976840767,
+        "frames": 218,
+        "minimum_gap_metres": 0.10428012951143284
+      },
+      "cross_platform_trace_identical": true
+    },
+    {
+      "id": 26,
+      "fixture_csv_fields": [
+        "26",
+        "1.2",
+        "3",
+        "8",
+        "12",
+        "64",
+        "0",
+        "1",
+        "200"
+      ],
+      "identical": true,
+      "ports": {
+        "native": {
+          "arrived": 4,
+          "trace_fnv1a64": 13782189060950409147,
+          "frames": 218,
+          "minimum_gap_metres": 0.10428012951143284
+        },
+        "C": {
+          "arrived": 4,
+          "trace_fnv1a64": 13782189060950409147,
+          "frames": 218,
+          "minimum_gap_metres": 0.10428012951143284
+        },
+        "Java": {
+          "arrived": 4,
+          "trace_fnv1a64": 13782189060950409147,
+          "frames": 218,
+          "minimum_gap_metres": 0.10428012951143284
+        }
+      },
+      "linux_native": {
+        "arrived": 4,
+        "trace_fnv1a64": 13782189060950409147,
+        "frames": 218,
+        "minimum_gap_metres": 0.10428012951143284
+      },
+      "cross_platform_trace_identical": true
+    },
+    {
+      "id": 27,
+      "fixture_csv_fields": [
+        "27",
+        "1.2",
+        "3",
+        "8",
+        "12",
+        "64",
+        "0",
+        "1",
+        "400"
+      ],
+      "identical": true,
+      "ports": {
+        "native": {
+          "arrived": 4,
+          "trace_fnv1a64": 13782189060950409147,
+          "frames": 218,
+          "minimum_gap_metres": 0.10428012951143284
+        },
+        "C": {
+          "arrived": 4,
+          "trace_fnv1a64": 13782189060950409147,
+          "frames": 218,
+          "minimum_gap_metres": 0.10428012951143284
+        },
+        "Java": {
+          "arrived": 4,
+          "trace_fnv1a64": 13782189060950409147,
+          "frames": 218,
+          "minimum_gap_metres": 0.10428012951143284
+        }
+      },
+      "linux_native": {
+        "arrived": 4,
+        "trace_fnv1a64": 13782189060950409147,
+        "frames": 218,
+        "minimum_gap_metres": 0.10428012951143284
+      },
+      "cross_platform_trace_identical": true
+    },
+    {
+      "id": 28,
+      "fixture_csv_fields": [
+        "28",
+        "1.2",
+        "3",
+        "8",
+        "12",
+        "64",
+        "1",
+        "0",
+        "200"
+      ],
+      "identical": true,
+      "ports": {
+        "native": {
+          "arrived": 4,
+          "trace_fnv1a64": 4307383234210450990,
+          "frames": 222,
+          "minimum_gap_metres": 0.13661928685589442
+        },
+        "C": {
+          "arrived": 4,
+          "trace_fnv1a64": 4307383234210450990,
+          "frames": 222,
+          "minimum_gap_metres": 0.13661928685589442
+        },
+        "Java": {
+          "arrived": 4,
+          "trace_fnv1a64": 4307383234210450990,
+          "frames": 222,
+          "minimum_gap_metres": 0.13661928685589442
+        }
+      },
+      "linux_native": {
+        "arrived": 4,
+        "trace_fnv1a64": 4307383234210450990,
+        "frames": 222,
+        "minimum_gap_metres": 0.13661928685589442
+      },
+      "cross_platform_trace_identical": true
+    },
+    {
+      "id": 29,
+      "fixture_csv_fields": [
+        "29",
+        "1.2",
+        "3",
+        "8",
+        "12",
+        "64",
+        "1",
+        "0",
+        "400"
+      ],
+      "identical": true,
+      "ports": {
+        "native": {
+          "arrived": 4,
+          "trace_fnv1a64": 4307383234210450990,
+          "frames": 222,
+          "minimum_gap_metres": 0.13661928685589442
+        },
+        "C": {
+          "arrived": 4,
+          "trace_fnv1a64": 4307383234210450990,
+          "frames": 222,
+          "minimum_gap_metres": 0.13661928685589442
+        },
+        "Java": {
+          "arrived": 4,
+          "trace_fnv1a64": 4307383234210450990,
+          "frames": 222,
+          "minimum_gap_metres": 0.13661928685589442
+        }
+      },
+      "linux_native": {
+        "arrived": 4,
+        "trace_fnv1a64": 4307383234210450990,
+        "frames": 222,
+        "minimum_gap_metres": 0.13661928685589442
+      },
+      "cross_platform_trace_identical": true
+    },
+    {
+      "id": 30,
+      "fixture_csv_fields": [
+        "30",
+        "1.2",
+        "3",
+        "8",
+        "12",
+        "64",
+        "1",
+        "1",
+        "200"
+      ],
+      "identical": true,
+      "ports": {
+        "native": {
+          "arrived": 4,
+          "trace_fnv1a64": 4307383234210450990,
+          "frames": 222,
+          "minimum_gap_metres": 0.13661928685589442
+        },
+        "C": {
+          "arrived": 4,
+          "trace_fnv1a64": 4307383234210450990,
+          "frames": 222,
+          "minimum_gap_metres": 0.13661928685589442
+        },
+        "Java": {
+          "arrived": 4,
+          "trace_fnv1a64": 4307383234210450990,
+          "frames": 222,
+          "minimum_gap_metres": 0.13661928685589442
+        }
+      },
+      "linux_native": {
+        "arrived": 4,
+        "trace_fnv1a64": 4307383234210450990,
+        "frames": 222,
+        "minimum_gap_metres": 0.13661928685589442
+      },
+      "cross_platform_trace_identical": true
+    },
+    {
+      "id": 31,
+      "fixture_csv_fields": [
+        "31",
+        "1.2",
+        "3",
+        "8",
+        "12",
+        "64",
+        "1",
+        "1",
+        "400"
+      ],
+      "identical": true,
+      "ports": {
+        "native": {
+          "arrived": 4,
+          "trace_fnv1a64": 4307383234210450990,
+          "frames": 222,
+          "minimum_gap_metres": 0.13661928685589442
+        },
+        "C": {
+          "arrived": 4,
+          "trace_fnv1a64": 4307383234210450990,
+          "frames": 222,
+          "minimum_gap_metres": 0.13661928685589442
+        },
+        "Java": {
+          "arrived": 4,
+          "trace_fnv1a64": 4307383234210450990,
+          "frames": 222,
+          "minimum_gap_metres": 0.13661928685589442
+        }
+      },
+      "linux_native": {
+        "arrived": 4,
+        "trace_fnv1a64": 4307383234210450990,
+        "frames": 222,
+        "minimum_gap_metres": 0.13661928685589442
+      },
+      "cross_platform_trace_identical": true
+    },
+    {
+      "id": 32,
+      "fixture_csv_fields": [
+        "32",
+        "1.2",
+        "2",
+        "4",
+        "6",
+        "32",
+        "0",
+        "0",
+        "200"
+      ],
+      "identical": true,
+      "ports": {
+        "native": {
+          "arrived": 4,
+          "trace_fnv1a64": 10071593728722071699,
+          "frames": 325,
+          "minimum_gap_metres": 0.14007307277764425
+        },
+        "C": {
+          "arrived": 4,
+          "trace_fnv1a64": 10071593728722071699,
+          "frames": 325,
+          "minimum_gap_metres": 0.14007307277764425
+        },
+        "Java": {
+          "arrived": 4,
+          "trace_fnv1a64": 10071593728722071699,
+          "frames": 325,
+          "minimum_gap_metres": 0.14007307277764425
+        }
+      },
+      "linux_native": {
+        "arrived": 4,
+        "trace_fnv1a64": 10071593728722071699,
+        "frames": 325,
+        "minimum_gap_metres": 0.14007307277764425
+      },
+      "cross_platform_trace_identical": true
+    },
+    {
+      "id": 33,
+      "fixture_csv_fields": [
+        "33",
+        "1.2",
+        "2",
+        "4",
+        "6",
+        "32",
+        "0",
+        "0",
+        "400"
+      ],
+      "identical": true,
+      "ports": {
+        "native": {
+          "arrived": 4,
+          "trace_fnv1a64": 10071593728722071699,
+          "frames": 325,
+          "minimum_gap_metres": 0.14007307277764425
+        },
+        "C": {
+          "arrived": 4,
+          "trace_fnv1a64": 10071593728722071699,
+          "frames": 325,
+          "minimum_gap_metres": 0.14007307277764425
+        },
+        "Java": {
+          "arrived": 4,
+          "trace_fnv1a64": 10071593728722071699,
+          "frames": 325,
+          "minimum_gap_metres": 0.14007307277764425
+        }
+      },
+      "linux_native": {
+        "arrived": 4,
+        "trace_fnv1a64": 10071593728722071699,
+        "frames": 325,
+        "minimum_gap_metres": 0.14007307277764425
+      },
+      "cross_platform_trace_identical": true
+    },
+    {
+      "id": 34,
+      "fixture_csv_fields": [
+        "34",
+        "1.2",
+        "2",
+        "4",
+        "6",
+        "32",
+        "0",
+        "1",
+        "200"
+      ],
+      "identical": true,
+      "ports": {
+        "native": {
+          "arrived": 4,
+          "trace_fnv1a64": 7338342048778162827,
+          "frames": 325,
+          "minimum_gap_metres": 0.14007307277764425
+        },
+        "C": {
+          "arrived": 4,
+          "trace_fnv1a64": 7338342048778162827,
+          "frames": 325,
+          "minimum_gap_metres": 0.14007307277764425
+        },
+        "Java": {
+          "arrived": 4,
+          "trace_fnv1a64": 7338342048778162827,
+          "frames": 325,
+          "minimum_gap_metres": 0.14007307277764425
+        }
+      },
+      "linux_native": {
+        "arrived": 4,
+        "trace_fnv1a64": 7338342048778162827,
+        "frames": 325,
+        "minimum_gap_metres": 0.14007307277764425
+      },
+      "cross_platform_trace_identical": true
+    },
+    {
+      "id": 35,
+      "fixture_csv_fields": [
+        "35",
+        "1.2",
+        "2",
+        "4",
+        "6",
+        "32",
+        "0",
+        "1",
+        "400"
+      ],
+      "identical": true,
+      "ports": {
+        "native": {
+          "arrived": 4,
+          "trace_fnv1a64": 7338342048778162827,
+          "frames": 325,
+          "minimum_gap_metres": 0.14007307277764425
+        },
+        "C": {
+          "arrived": 4,
+          "trace_fnv1a64": 7338342048778162827,
+          "frames": 325,
+          "minimum_gap_metres": 0.14007307277764425
+        },
+        "Java": {
+          "arrived": 4,
+          "trace_fnv1a64": 7338342048778162827,
+          "frames": 325,
+          "minimum_gap_metres": 0.14007307277764425
+        }
+      },
+      "linux_native": {
+        "arrived": 4,
+        "trace_fnv1a64": 7338342048778162827,
+        "frames": 325,
+        "minimum_gap_metres": 0.14007307277764425
+      },
+      "cross_platform_trace_identical": true
+    },
+    {
+      "id": 36,
+      "fixture_csv_fields": [
+        "36",
+        "1.2",
+        "2",
+        "4",
+        "6",
+        "32",
+        "1",
+        "0",
+        "200"
+      ],
+      "identical": true,
+      "ports": {
+        "native": {
+          "arrived": 4,
+          "trace_fnv1a64": 3150870147454208737,
+          "frames": 329,
+          "minimum_gap_metres": 0.11556395865971814
+        },
+        "C": {
+          "arrived": 4,
+          "trace_fnv1a64": 3150870147454208737,
+          "frames": 329,
+          "minimum_gap_metres": 0.11556395865971814
+        },
+        "Java": {
+          "arrived": 4,
+          "trace_fnv1a64": 3150870147454208737,
+          "frames": 329,
+          "minimum_gap_metres": 0.11556395865971814
+        }
+      },
+      "linux_native": {
+        "arrived": 4,
+        "trace_fnv1a64": 3150870147454208737,
+        "frames": 329,
+        "minimum_gap_metres": 0.11556395865971814
+      },
+      "cross_platform_trace_identical": true
+    },
+    {
+      "id": 37,
+      "fixture_csv_fields": [
+        "37",
+        "1.2",
+        "2",
+        "4",
+        "6",
+        "32",
+        "1",
+        "0",
+        "400"
+      ],
+      "identical": true,
+      "ports": {
+        "native": {
+          "arrived": 4,
+          "trace_fnv1a64": 3150870147454208737,
+          "frames": 329,
+          "minimum_gap_metres": 0.11556395865971814
+        },
+        "C": {
+          "arrived": 4,
+          "trace_fnv1a64": 3150870147454208737,
+          "frames": 329,
+          "minimum_gap_metres": 0.11556395865971814
+        },
+        "Java": {
+          "arrived": 4,
+          "trace_fnv1a64": 3150870147454208737,
+          "frames": 329,
+          "minimum_gap_metres": 0.11556395865971814
+        }
+      },
+      "linux_native": {
+        "arrived": 4,
+        "trace_fnv1a64": 3150870147454208737,
+        "frames": 329,
+        "minimum_gap_metres": 0.11556395865971814
+      },
+      "cross_platform_trace_identical": true
+    },
+    {
+      "id": 38,
+      "fixture_csv_fields": [
+        "38",
+        "1.2",
+        "2",
+        "4",
+        "6",
+        "32",
+        "1",
+        "1",
+        "200"
+      ],
+      "identical": true,
+      "ports": {
+        "native": {
+          "arrived": 4,
+          "trace_fnv1a64": 3150870147454208737,
+          "frames": 329,
+          "minimum_gap_metres": 0.11556395865971814
+        },
+        "C": {
+          "arrived": 4,
+          "trace_fnv1a64": 3150870147454208737,
+          "frames": 329,
+          "minimum_gap_metres": 0.11556395865971814
+        },
+        "Java": {
+          "arrived": 4,
+          "trace_fnv1a64": 3150870147454208737,
+          "frames": 329,
+          "minimum_gap_metres": 0.11556395865971814
+        }
+      },
+      "linux_native": {
+        "arrived": 4,
+        "trace_fnv1a64": 3150870147454208737,
+        "frames": 329,
+        "minimum_gap_metres": 0.11556395865971814
+      },
+      "cross_platform_trace_identical": true
+    },
+    {
+      "id": 39,
+      "fixture_csv_fields": [
+        "39",
+        "1.2",
+        "2",
+        "4",
+        "6",
+        "32",
+        "1",
+        "1",
+        "400"
+      ],
+      "identical": true,
+      "ports": {
+        "native": {
+          "arrived": 4,
+          "trace_fnv1a64": 3150870147454208737,
+          "frames": 329,
+          "minimum_gap_metres": 0.11556395865971814
+        },
+        "C": {
+          "arrived": 4,
+          "trace_fnv1a64": 3150870147454208737,
+          "frames": 329,
+          "minimum_gap_metres": 0.11556395865971814
+        },
+        "Java": {
+          "arrived": 4,
+          "trace_fnv1a64": 3150870147454208737,
+          "frames": 329,
+          "minimum_gap_metres": 0.11556395865971814
+        }
+      },
+      "linux_native": {
+        "arrived": 4,
+        "trace_fnv1a64": 3150870147454208737,
+        "frames": 329,
+        "minimum_gap_metres": 0.11556395865971814
+      },
+      "cross_platform_trace_identical": true
+    },
+    {
+      "id": 40,
+      "fixture_csv_fields": [
+        "40",
+        "1.2",
+        "4.5",
+        "12",
+        "18",
+        "96",
+        "0",
+        "0",
+        "200"
+      ],
+      "identical": true,
+      "ports": {
+        "native": {
+          "arrived": 4,
+          "trace_fnv1a64": 5952996947635047610,
+          "frames": 150,
+          "minimum_gap_metres": 0.18592084264813935
+        },
+        "C": {
+          "arrived": 4,
+          "trace_fnv1a64": 5952996947635047610,
+          "frames": 150,
+          "minimum_gap_metres": 0.18592084264813935
+        },
+        "Java": {
+          "arrived": 4,
+          "trace_fnv1a64": 5952996947635047610,
+          "frames": 150,
+          "minimum_gap_metres": 0.18592084264813935
+        }
+      },
+      "linux_native": {
+        "arrived": 4,
+        "trace_fnv1a64": 5952996947635047610,
+        "frames": 150,
+        "minimum_gap_metres": 0.18592084264813935
+      },
+      "cross_platform_trace_identical": true
+    },
+    {
+      "id": 41,
+      "fixture_csv_fields": [
+        "41",
+        "1.2",
+        "4.5",
+        "12",
+        "18",
+        "96",
+        "0",
+        "0",
+        "400"
+      ],
+      "identical": true,
+      "ports": {
+        "native": {
+          "arrived": 4,
+          "trace_fnv1a64": 5952996947635047610,
+          "frames": 150,
+          "minimum_gap_metres": 0.18592084264813935
+        },
+        "C": {
+          "arrived": 4,
+          "trace_fnv1a64": 5952996947635047610,
+          "frames": 150,
+          "minimum_gap_metres": 0.18592084264813935
+        },
+        "Java": {
+          "arrived": 4,
+          "trace_fnv1a64": 5952996947635047610,
+          "frames": 150,
+          "minimum_gap_metres": 0.18592084264813935
+        }
+      },
+      "linux_native": {
+        "arrived": 4,
+        "trace_fnv1a64": 5952996947635047610,
+        "frames": 150,
+        "minimum_gap_metres": 0.18592084264813935
+      },
+      "cross_platform_trace_identical": true
+    },
+    {
+      "id": 42,
+      "fixture_csv_fields": [
+        "42",
+        "1.2",
+        "4.5",
+        "12",
+        "18",
+        "96",
+        "0",
+        "1",
+        "200"
+      ],
+      "identical": true,
+      "ports": {
+        "native": {
+          "arrived": 4,
+          "trace_fnv1a64": 17032696414730178666,
+          "frames": 150,
+          "minimum_gap_metres": 0.18592084264813935
+        },
+        "C": {
+          "arrived": 4,
+          "trace_fnv1a64": 17032696414730178666,
+          "frames": 150,
+          "minimum_gap_metres": 0.18592084264813935
+        },
+        "Java": {
+          "arrived": 4,
+          "trace_fnv1a64": 17032696414730178666,
+          "frames": 150,
+          "minimum_gap_metres": 0.18592084264813935
+        }
+      },
+      "linux_native": {
+        "arrived": 4,
+        "trace_fnv1a64": 17032696414730178666,
+        "frames": 150,
+        "minimum_gap_metres": 0.18592084264813935
+      },
+      "cross_platform_trace_identical": true
+    },
+    {
+      "id": 43,
+      "fixture_csv_fields": [
+        "43",
+        "1.2",
+        "4.5",
+        "12",
+        "18",
+        "96",
+        "0",
+        "1",
+        "400"
+      ],
+      "identical": true,
+      "ports": {
+        "native": {
+          "arrived": 4,
+          "trace_fnv1a64": 17032696414730178666,
+          "frames": 150,
+          "minimum_gap_metres": 0.18592084264813935
+        },
+        "C": {
+          "arrived": 4,
+          "trace_fnv1a64": 17032696414730178666,
+          "frames": 150,
+          "minimum_gap_metres": 0.18592084264813935
+        },
+        "Java": {
+          "arrived": 4,
+          "trace_fnv1a64": 17032696414730178666,
+          "frames": 150,
+          "minimum_gap_metres": 0.18592084264813935
+        }
+      },
+      "linux_native": {
+        "arrived": 4,
+        "trace_fnv1a64": 17032696414730178666,
+        "frames": 150,
+        "minimum_gap_metres": 0.18592084264813935
+      },
+      "cross_platform_trace_identical": true
+    },
+    {
+      "id": 44,
+      "fixture_csv_fields": [
+        "44",
+        "1.2",
+        "4.5",
+        "12",
+        "18",
+        "96",
+        "1",
+        "0",
+        "200"
+      ],
+      "identical": true,
+      "ports": {
+        "native": {
+          "arrived": 4,
+          "trace_fnv1a64": 6590912498679379130,
+          "frames": 152,
+          "minimum_gap_metres": 0.12865669545199632
+        },
+        "C": {
+          "arrived": 4,
+          "trace_fnv1a64": 6590912498679379130,
+          "frames": 152,
+          "minimum_gap_metres": 0.12865669545199632
+        },
+        "Java": {
+          "arrived": 4,
+          "trace_fnv1a64": 6590912498679379130,
+          "frames": 152,
+          "minimum_gap_metres": 0.12865669545199632
+        }
+      },
+      "linux_native": {
+        "arrived": 4,
+        "trace_fnv1a64": 6590912498679379130,
+        "frames": 152,
+        "minimum_gap_metres": 0.12865669545199632
+      },
+      "cross_platform_trace_identical": true
+    },
+    {
+      "id": 45,
+      "fixture_csv_fields": [
+        "45",
+        "1.2",
+        "4.5",
+        "12",
+        "18",
+        "96",
+        "1",
+        "0",
+        "400"
+      ],
+      "identical": true,
+      "ports": {
+        "native": {
+          "arrived": 4,
+          "trace_fnv1a64": 6590912498679379130,
+          "frames": 152,
+          "minimum_gap_metres": 0.12865669545199632
+        },
+        "C": {
+          "arrived": 4,
+          "trace_fnv1a64": 6590912498679379130,
+          "frames": 152,
+          "minimum_gap_metres": 0.12865669545199632
+        },
+        "Java": {
+          "arrived": 4,
+          "trace_fnv1a64": 6590912498679379130,
+          "frames": 152,
+          "minimum_gap_metres": 0.12865669545199632
+        }
+      },
+      "linux_native": {
+        "arrived": 4,
+        "trace_fnv1a64": 6590912498679379130,
+        "frames": 152,
+        "minimum_gap_metres": 0.12865669545199632
+      },
+      "cross_platform_trace_identical": true
+    },
+    {
+      "id": 46,
+      "fixture_csv_fields": [
+        "46",
+        "1.2",
+        "4.5",
+        "12",
+        "18",
+        "96",
+        "1",
+        "1",
+        "200"
+      ],
+      "identical": true,
+      "ports": {
+        "native": {
+          "arrived": 4,
+          "trace_fnv1a64": 6590912498679379130,
+          "frames": 152,
+          "minimum_gap_metres": 0.12865669545199632
+        },
+        "C": {
+          "arrived": 4,
+          "trace_fnv1a64": 6590912498679379130,
+          "frames": 152,
+          "minimum_gap_metres": 0.12865669545199632
+        },
+        "Java": {
+          "arrived": 4,
+          "trace_fnv1a64": 6590912498679379130,
+          "frames": 152,
+          "minimum_gap_metres": 0.12865669545199632
+        }
+      },
+      "linux_native": {
+        "arrived": 4,
+        "trace_fnv1a64": 6590912498679379130,
+        "frames": 152,
+        "minimum_gap_metres": 0.12865669545199632
+      },
+      "cross_platform_trace_identical": true
+    },
+    {
+      "id": 47,
+      "fixture_csv_fields": [
+        "47",
+        "1.2",
+        "4.5",
+        "12",
+        "18",
+        "96",
+        "1",
+        "1",
+        "400"
+      ],
+      "identical": true,
+      "ports": {
+        "native": {
+          "arrived": 4,
+          "trace_fnv1a64": 6590912498679379130,
+          "frames": 152,
+          "minimum_gap_metres": 0.12865669545199632
+        },
+        "C": {
+          "arrived": 4,
+          "trace_fnv1a64": 6590912498679379130,
+          "frames": 152,
+          "minimum_gap_metres": 0.12865669545199632
+        },
+        "Java": {
+          "arrived": 4,
+          "trace_fnv1a64": 6590912498679379130,
+          "frames": 152,
+          "minimum_gap_metres": 0.12865669545199632
+        }
+      },
+      "linux_native": {
+        "arrived": 4,
+        "trace_fnv1a64": 6590912498679379130,
+        "frames": 152,
+        "minimum_gap_metres": 0.12865669545199632
+      },
+      "cross_platform_trace_identical": true
+    }
+  ],
+  "windows_cases_per_port": 48,
+  "windows_arrivals_per_port": 192,
+  "scope": "upright equal capsules, four participants, shared flat Ground mesh; enclosing sphere reservations",
+  "native_changes": false,
+  "windows_qualification": "build\\ground-capsule-parity-20261016\\final\\20261016-130356-ccd3d97b",
+  "input_sha256": "207ce2b6880383e50bd923b6275cffc72b9e1520b00d3954465ef73f5e8c8b12",
+  "linux_native_trace_differences": [
+    12,
+    13,
+    14,
+    15
+  ],
+  "linux_native_cases": 48,
+  "numeric_diagnostics": {
+    "purpose": "observe cross-platform numeric differences, without changing any quality tolerance",
+    "cases": [
+      {
+        "case": 12,
+        "samples": 1280,
+        "differing_samples": 24,
+        "maximum_position_distance_metres": 1.4745374771181322e-06,
+        "maximum_same_sign_bit_distance": 3,
+        "first_difference": {
+          "frame": 296,
+          "actor": 0,
+          "windows_bits": [
+            1068361410,
+            1085140863,
+            1045219723
+          ],
+          "linux_bits": [
+            1068361410,
+            1085140862,
+            1045219723
+          ],
+          "windows_position": [
+            1.3586046695709229,
+            5.435485363006592,
+            0.19998757541179657
+          ],
+          "linux_position": [
+            1.3586046695709229,
+            5.435484886169434,
+            0.19998757541179657
+          ]
+        }
+      },
+      {
+        "case": 13,
+        "samples": 1280,
+        "differing_samples": 24,
+        "maximum_position_distance_metres": 1.4745374771181322e-06,
+        "maximum_same_sign_bit_distance": 3,
+        "first_difference": {
+          "frame": 296,
+          "actor": 0,
+          "windows_bits": [
+            1068361410,
+            1085140863,
+            1045219723
+          ],
+          "linux_bits": [
+            1068361410,
+            1085140862,
+            1045219723
+          ],
+          "windows_position": [
+            1.3586046695709229,
+            5.435485363006592,
+            0.19998757541179657
+          ],
+          "linux_position": [
+            1.3586046695709229,
+            5.435484886169434,
+            0.19998757541179657
+          ]
+        }
+      },
+      {
+        "case": 14,
+        "samples": 1276,
+        "differing_samples": 23,
+        "maximum_position_distance_metres": 1.4745374771181322e-06,
+        "maximum_same_sign_bit_distance": 3,
+        "first_difference": {
+          "frame": 296,
+          "actor": 0,
+          "windows_bits": [
+            1068361410,
+            1085140863,
+            1045219723
+          ],
+          "linux_bits": [
+            1068361410,
+            1085140862,
+            1045219723
+          ],
+          "windows_position": [
+            1.3586046695709229,
+            5.435485363006592,
+            0.19998757541179657
+          ],
+          "linux_position": [
+            1.3586046695709229,
+            5.435484886169434,
+            0.19998757541179657
+          ]
+        }
+      },
+      {
+        "case": 15,
+        "samples": 1276,
+        "differing_samples": 23,
+        "maximum_position_distance_metres": 1.4745374771181322e-06,
+        "maximum_same_sign_bit_distance": 3,
+        "first_difference": {
+          "frame": 296,
+          "actor": 0,
+          "windows_bits": [
+            1068361410,
+            1085140863,
+            1045219723
+          ],
+          "linux_bits": [
+            1068361410,
+            1085140862,
+            1045219723
+          ],
+          "windows_position": [
+            1.3586046695709229,
+            5.435485363006592,
+            0.19998757541179657
+          ],
+          "linux_position": [
+            1.3586046695709229,
+            5.435484886169434,
+            0.19998757541179657
+          ]
+        }
+      }
+    ],
+    "maximum_position_distance_metres": 1.4745374771181322e-06,
+    "cause": "not attributed to a particular native arithmetic operation; exact bitwise cross-OS parity is not claimed"
+  }
+}

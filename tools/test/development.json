@@ -1024,6 +1024,7 @@
       "targets": [
         "rgn.reservation-arrival-layout",
         "rgn.reservation-arrival-engine",
+        "rgn.c-api-capsule-reservations",
         "rgn.cbs-catalog-engine",
         "rgn.editor-report",
         "rgn.editor-tests",
@@ -1032,6 +1033,8 @@
       "tests": [
         "reservation-arrival-layout",
         "reservation-arrival-engine",
+        "reservation-capsule-engine",
+        "c-api-capsule-reservations",
         "cbs-catalog-engine",
         "editor-arrival-subregions",
         "editor-contracts",

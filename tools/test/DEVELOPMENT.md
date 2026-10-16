@@ -82,7 +82,11 @@ ne remplace pas les grandes formations ou une mesure de performance contrôlée.
 `arrival-subregions` vérifie la famille native de places finales Ground :
 invariants de sous-régions, tailles/axes/ordres, exécution Engine et refus Volume,
 18 scènes Studio avec régions originales préservées, gardes de configuration et
-C/Java FFM. Les grands catalogues négatifs restent une campagne diagnostique
+C/Java FFM. Le même CSV de 48 configurations de capsules est consommé par Engine
+C++, un exécutable C11 et Java FFM : deux hauteurs, trois dynamiques, deux
+transformations, deux ordres et deux fenêtres de départ. Les observations
+incluent empreinte des positions, nombre de pas et séparation balayée indépendante.
+Les grands catalogues négatifs restent une campagne diagnostique
 séparée ; ce scope ne qualifie pas toutes les foules ou la performance.
 
 `editor-capsule-reservations` exécute 37 scènes à huit capsules verticales égales :

@@ -21,6 +21,7 @@ public final class JavaBindingTestSuite {
             JavaGroundStreamingStateTest.run();
             JavaGroundLodTest.run();
             JavaArrivalSubregionsTest.run();
+            JavaCapsuleReservationsTest.run();
             JavaCorridorTest.run();
         } else {
             System.out.println(

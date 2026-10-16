@@ -305,12 +305,19 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
   Six contrats Windows, contrôles négatifs et 74 relectures de l’oracle final ;
   aucun code natif, défaut, seuil ou ancien délai de test modifié.
   [Quatre catégories et limites](test/benchmarks/reports/ground-capsule-reservations-20261016/README.md).
+- [x] Qualifier les combinaisons de capsules réservées des consommateurs publics :
+  48 configurations sur sol plat à quatre, même CSV pour C++/C/Java Windows,
+  192 arrivées par interface ; C++ Linux48/48,192arrivées supplémentaires.
+  Empreintes Windows identiques ; quatre écarts Linux≤1,48µm mesurés, mêmes
+  arrivées/pas/séparations.13contrats,FFM/publication,oracles GCC/Clang
+  ASan/UBSan et deux unités strictes ; aucun algorithme ou défaut modifié.
+  [Quatre catégories et limites](test/benchmarks/reports/ground-capsule-binding-parity-20261016/README.md).
 - [ ] Améliorer la progression réactive Ground et l’ordre d’accès. Le rejeu
   des capsules sans réservations reste 9/18, avec les mêmes entrées historiques.
   Les neuf blocages locaux des matrices18/27, six flux réactifs lents à quatre
   et variantes sphériques29/36 restent ouverts, sans nouveau rejeu complet.
   Les refus à seize persistent (40/54 historique,42/54 sous fenêtre5s).
-  Parité C/Java des nouvelles combinaisons de capsules, corps inclinés/mixtes,
+  Parité C/Java des topologies Studio à huit, corps inclinés/mixtes,
   axes disjoints et physique hôte à qualifier ; aucun quota produit relevé.
   [Capsules et paramètres](test/benchmarks/reports/ground-capsule-reservations-20261016/README.md), [limites réactives](test/benchmarks/reports/ground-intent-continuation-20261015/README.md).
 - [ ] Réduire les arrêts de réorganisation, notamment le retour Volume à

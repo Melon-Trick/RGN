@@ -518,7 +518,7 @@ function(rgn_c_api_test name source)
     add_executable(${name} ${source})
     target_link_libraries(${name} PRIVATE RGN::CAPI)
     set_target_properties(${name} PROPERTIES LINKER_LANGUAGE CXX)
-    add_test(NAME ${name} COMMAND ${name})
+    add_test(NAME ${name} COMMAND ${name} ${ARGN})
     set_tests_properties(${name} PROPERTIES
         ENVIRONMENT_MODIFICATION
             "PATH=path_list_prepend:$<TARGET_FILE_DIR:rgn_c>")
@@ -668,6 +668,14 @@ if(RGN_NATIVE_ENABLE_GROUND)
     target_include_directories(rgn.ground-traversal-memory PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
     rgn_native_test(rgn.engine-ground-memory engine_ground_memory_tests.cpp)
     rgn_native_test(rgn.reservation-arrival-engine reservation_arrival_engine_tests.cpp)
+    set(reserved_capsule_cases "${PROJECT_SOURCE_DIR}/bindings/java/src/test/resources/reserved-capsules.csv")
+    add_test(NAME rgn.reservation-capsule-engine
+        COMMAND rgn.reservation-arrival-engine "${reserved_capsule_cases}")
+    rgn_c_api_test(rgn.c-api-capsule-reservations c_api_capsule_reservations_tests.c
+        "${reserved_capsule_cases}")
+    set_target_properties(rgn.c-api-capsule-reservations PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED YES)
+    set_tests_properties(rgn.reservation-capsule-engine rgn.c-api-capsule-reservations
+        PROPERTIES LABELS "coordination;ground;bindings;regression" TIMEOUT 120)
     rgn_native_test(rgn.ground ground_tests.cpp)
     target_include_directories(rgn.ground PRIVATE
         "${PROJECT_SOURCE_DIR}/native/internal/rgn/navigation/ground/query")
