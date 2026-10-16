@@ -42,6 +42,13 @@ Chaque simulation utilise 1 800 pas maximum et une échéance de processus de
 avec le code **1** si l'un d'eux échoue. Ne pas interpréter le simple fait que
 les rapports existent comme une campagne réussie.
 
+Pour diagnostiquer une scène refusée pour stagnation, le runner natif accepte
+`--observe-stalls` avec un budget explicite de pas. Cette observation conserve
+la scène et son échec, contrôle toujours les corps et s'arrête sur tout autre
+refus. Elle permet de mesurer une éventuelle terminaison ultérieure au repos ;
+elle ne transforme pas le résultat de la campagne ci-dessus en réussite.
+Voir les [options et champs du rapport](../README.md).
+
 Chaque répertoire conserve scène, hash SHA-256, rapport natif, sortie du
 processus et verdict JSON. `crowd_audit.py` est partagé avec l'ancien cercle
 128 : paires balayées en continu entre observations, rayons individuels,

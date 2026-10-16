@@ -319,8 +319,16 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
   FFM/publication, GCC/Clang ASan/UBSan ciblés ;21contrats/21comparatifs,
   deux scènes à travail constant et quatre profils CPU passent dans ce périmètre.
   [Cinq catégories et limites](test/benchmarks/reports/ground-intent-projection-20261016/README.md).
-- [ ] Améliorer la progression réactive Ground et l’ordre d’accès :sept variantes
-  sphériques à seize restent bloquées (29/36), sans succès antérieur perdu.
+- [x] Distinguer attente finie et impasse sans effacer les refus :observation
+  bornée explicite,sept scènes originales et112terminaisons sûres au repos,
+  Windows/Linux ;36replays ordinaires conservent leurs29succès et leurs échecs,
+  géométrie Windows identique. Seuils et quotas inchangés ;trois lissages
+  explicites passent21/21 essais Windows au seuil original.
+  [Contrats,profils et limites](test/benchmarks/reports/ground-sphere-observation-20261016/README.md).
+- [ ] Améliorer la progression réactive Ground et l’ordre d’accès :le profil
+  historique reste à29/36 ;ses sept alertes ne sont plus assimilées à des
+  impasses prouvées. Qualifier les lissages2/3/9 sur toute la matrice puis
+  examiner le retour discret du mode Hermite. Aucun succès antérieur perdu.
   Les neuf blocages des matrices18/27 et six flux lents à quatre restent ouverts ;
   ces campagnes historiques ne sont pas intégralement rejouées par ce lot.
   Dernière campagne des réservations :40/54 sous fenêtre historique,42/54 sous5s ;

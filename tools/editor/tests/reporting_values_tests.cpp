@@ -27,6 +27,24 @@ int main(int argc, char** argv) {
         report.agents.back().failure.emplace();
         require(report.navigation() == RunVerdict::failed && report.failed(),
                 "body failure overrides navigation success");
+        require(!report.hasOnlyStallFailures(), "an unnamed failure cannot be observed as a stall");
+        report.agents.back().failure->code = "stalled";
+        require(report.hasOnlyStallFailures() && report.failed(),
+                "diagnostic observation preserves the failed verdict");
+        report.agents.front().bodyFailed = true;
+        require(!report.hasOnlyStallFailures(),
+                "a later body failure still stops observation after a first stall");
+        report.agents.front().bodyFailed = false;
+        report.agents.front().navigation = RunVerdict::failed;
+        require(!report.hasOnlyStallFailures(), "unexplained navigation failures stop observation");
+        report.agents.front().navigation = RunVerdict::succeeded;
+        report.error = "interrupted";
+        require(!report.hasOnlyStallFailures(), "session errors stop observation");
+        report.error.clear();
+        report.agents.back().failure->code = "physical_intent_refused";
+        require(!report.hasOnlyStallFailures(), "other native refusals stop observation");
+        report.agents.back().failure.reset();
+        require(!report.hasOnlyStallFailures(), "a successful report is not a stall failure");
 
         const std::filesystem::path directory(argv[1]);
         std::filesystem::create_directories(directory);

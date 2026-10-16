@@ -380,7 +380,8 @@
         "editor-camera",
         "editor-viewport-input",
         "editor-actor-admission",
-        "editor-selection"
+        "editor-selection",
+        "editor-stall-observation"
       ],
       "java": false,
       "python": false
@@ -425,7 +426,8 @@
         "rgn.editor-report",
         "rgn.editor-scene-geometry-tests",
         "rgn.editor-scene-edit-tests",
-        "rgn.editor-actor-body-tests"
+        "rgn.editor-actor-body-tests",
+        "rgn.editor-reporting-tests"
       ],
       "tests": [
         "editor-actor-codec",
@@ -435,7 +437,9 @@
         "editor-headless-launcher",
         "editor-scene-geometry",
         "editor-scene-edit",
-        "editor-actor-body"
+        "editor-actor-body",
+        "editor-reporting",
+        "editor-stall-observation"
       ],
       "java": false,
       "python": false

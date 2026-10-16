@@ -478,6 +478,10 @@ if(Python3_Interpreter_FOUND)
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/headless_contracts.py"
         "$<TARGET_FILE:rgn.editor-report>" "${CMAKE_CURRENT_BINARY_DIR}/headless-contracts")
     set_tests_properties(rgn.editor-headless-launcher PROPERTIES LABELS "editor;headless" TIMEOUT 120)
+    add_test(NAME rgn.editor-stall-observation COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/stall_observation.py"
+        "$<TARGET_FILE:rgn.editor-report>" "${CMAKE_CURRENT_BINARY_DIR}/stall-observation")
+    set_tests_properties(rgn.editor-stall-observation PROPERTIES LABELS "editor;headless;reporting" TIMEOUT 120)
     add_test(NAME rgn.editor-campaign COMMAND "${Python3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/campaign_contracts.py"
         "$<TARGET_FILE:rgn.editor-report>" "${CMAKE_CURRENT_BINARY_DIR}/campaign-contracts")

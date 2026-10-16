@@ -1,0 +1,94 @@
+[
+  {
+    "path": ".clang-format",
+    "canonical_lf_sha256": "9b9d3e1e7e64335578b8125ef01b99cb8b3af8d8c7e42f39083ffb142f468889"
+  },
+  {
+    "path": ".clang-tidy",
+    "canonical_lf_sha256": "54ae8f2141919c0ffd9a5085ddd77dfa8f07cb283e785796f525f0d646702a27"
+  },
+  {
+    "path": "config/navigation.schema.json",
+    "canonical_lf_sha256": "e4767f19b168e138de22b6c7e47c5b4d5f05d13cb2b522999589a88be263c9cd"
+  },
+  {
+    "path": "config/numeric-defaults-baseline.json",
+    "canonical_lf_sha256": "f826d53f6bcd6d9cc53168ec5566d27ed88889faf2c35c68308f5fd93f1dbf51"
+  },
+  {
+    "path": "debt.md",
+    "canonical_lf_sha256": "d826f260f6784444157d8e96c3dc8b2398ce25f5d28b18bc55c11dd1c3be83f0"
+  },
+  {
+    "path": "docs/HANDOFF.md",
+    "canonical_lf_sha256": "cd33afd7ff4f88d7832ffdbb57e5adf5c134da796dfb9e3c1b836a1fac32b95d"
+  },
+  {
+    "path": "docs/frameworks.md",
+    "canonical_lf_sha256": "34e99351d2830eb0258b3a542d26d3600fb80a2026455ca7e8ba38b046ebabbf"
+  },
+  {
+    "path": "remaining.md",
+    "canonical_lf_sha256": "31cc5b83e205a1e2e72f35392cae10bb26c2701486c977c5e185393b5ee6c3db"
+  },
+  {
+    "path": "strat.md",
+    "canonical_lf_sha256": "7b7b088c23c1f80f9143740bf917168a26a7698d863353cf3a4e795fc5ec7f1a"
+  },
+  {
+    "path": "tickets.md",
+    "canonical_lf_sha256": "db74bb5977ca620debffc02c2475e4ee90c580ce4db18537a4eeab3f0499f8fe"
+  },
+  {
+    "path": "tools/editor/CMakeLists.txt",
+    "canonical_lf_sha256": "4769a5c6df7669c44b51f39074319b7fa9da60062fabb4deab32ce0570cd87aa"
+  },
+  {
+    "path": "tools/editor/README.md",
+    "canonical_lf_sha256": "5dc8499ef4adc1587ea30f1688883dd3c1c84f188344211415866a4e4d618edd"
+  },
+  {
+    "path": "tools/editor/include/rgn_editor/reporting/run_report.h",
+    "canonical_lf_sha256": "04f94e60621b6ce76ee042413699be4597dac7a5814f5819a434ec21242eeeac"
+  },
+  {
+    "path": "tools/editor/include/rgn_editor/run_execution.h",
+    "canonical_lf_sha256": "5429372509197ca5582be6e56a93aa1be129e75e7f1ac23cf63452ca3b3aff56"
+  },
+  {
+    "path": "tools/editor/src/report_main.cpp",
+    "canonical_lf_sha256": "849a97cbe88851d95f355f8e37478be20004c81e60f10ed4ccad4ef15b4d4f50"
+  },
+  {
+    "path": "tools/editor/src/reporting/report_io.cpp",
+    "canonical_lf_sha256": "7d624262d0fceb8a7e52fcd2b177b931751a31bd04c1102b1f821f8284364164"
+  },
+  {
+    "path": "tools/editor/src/reporting/run_report.cpp",
+    "canonical_lf_sha256": "3d20764656e028ee414fe4a58104caeec1d0980d81822cb273575a84edaf1620"
+  },
+  {
+    "path": "tools/editor/tests/CROWD_MATRIX.md",
+    "canonical_lf_sha256": "678eabbd321e246522c5f794499000a75879ca42d976dae7808b93e8cab7f113"
+  },
+  {
+    "path": "tools/editor/tests/reporting_values_tests.cpp",
+    "canonical_lf_sha256": "7f4cf900e50b875b66679a8bb51de19931361c46bbbdb138159447395ec19950"
+  },
+  {
+    "path": "tools/editor/tests/stall_observation.py",
+    "canonical_lf_sha256": "86b69c5131c6398c676f2375e3eb11ef5b67657cf9baaa59ec1b8a2d8f41af3f"
+  },
+  {
+    "path": "tools/test/DEVELOPMENT.md",
+    "canonical_lf_sha256": "4dc92852c40f1fe3b34c79fe22cf58d8e671db7f18b7b2954b111096f80609ab"
+  },
+  {
+    "path": "tools/test/development.json",
+    "canonical_lf_sha256": "182e9314c7787471d6bc1a1e7197d37e4686154e3c501d1890f5ff22340c301b"
+  },
+  {
+    "path": "tools/visualization/render_stall_observation.py",
+    "canonical_lf_sha256": "9a42fce96c3ed0079fbc3c12a090eedf61eaa6d68a624c502b69a1b5a0ec0d1b"
+  }
+]

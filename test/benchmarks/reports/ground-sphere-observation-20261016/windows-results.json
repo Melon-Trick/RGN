@@ -1,0 +1,1649 @@
+[
+  {
+    "case": "16-faster-identity-forward",
+    "source_sha256": "ab02557d002a4022f496eb24498700d2461a3d743e9ab2de02a8fbc0eeb52486",
+    "ordinary": {
+      "command": [
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\rgn.editor-report.exe",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-intent-projection-20261016\\spheres\\16-faster-identity-forward\\scene.json",
+        "C:\\Users\\riege\\AppData\\Local\\Temp\\rgn-stall-observation-ilxktqul\\16-faster-identity-forward\\ordinary.json",
+        "1800"
+      ],
+      "exit": 3,
+      "navigation": "succeeded",
+      "steps": 956,
+      "audit": {
+        "safety_passed": true,
+        "errors": [],
+        "minimum_swept_clearance_m": 5.143921503192317e-05,
+        "closest_pair": {
+          "agents": [
+            10,
+            12
+          ],
+          "step": 166,
+          "fraction": 0.44952141787836203
+        }
+      },
+      "same_windows_geometry": true
+    }
+  },
+  {
+    "case": "16-faster-identity-reverse",
+    "source_sha256": "e6f53f2e7c8863bb668cc7f10eadd9dd9c9674e5e8f5a39e1efd8e2ceee6ce0e",
+    "ordinary": {
+      "command": [
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\rgn.editor-report.exe",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-intent-projection-20261016\\spheres\\16-faster-identity-reverse\\scene.json",
+        "C:\\Users\\riege\\AppData\\Local\\Temp\\rgn-stall-observation-ilxktqul\\16-faster-identity-reverse\\ordinary.json",
+        "1800"
+      ],
+      "exit": 3,
+      "navigation": "succeeded",
+      "steps": 956,
+      "audit": {
+        "safety_passed": true,
+        "errors": [],
+        "minimum_swept_clearance_m": 5.143921503192317e-05,
+        "closest_pair": {
+          "agents": [
+            3,
+            5
+          ],
+          "step": 166,
+          "fraction": 0.44952141787836203
+        }
+      },
+      "same_windows_geometry": true
+    }
+  },
+  {
+    "case": "16-faster-identity-shuffle-19",
+    "source_sha256": "c8bdc38e575ace8b3b760b2bfdf8114fea3bc0114dfe3c046083a574c1ee4018",
+    "ordinary": {
+      "command": [
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\rgn.editor-report.exe",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-intent-projection-20261016\\spheres\\16-faster-identity-shuffle-19\\scene.json",
+        "C:\\Users\\riege\\AppData\\Local\\Temp\\rgn-stall-observation-ilxktqul\\16-faster-identity-shuffle-19\\ordinary.json",
+        "1800"
+      ],
+      "exit": 3,
+      "navigation": "succeeded",
+      "steps": 956,
+      "audit": {
+        "safety_passed": true,
+        "errors": [],
+        "minimum_swept_clearance_m": 5.143921503192317e-05,
+        "closest_pair": {
+          "agents": [
+            0,
+            14
+          ],
+          "step": 166,
+          "fraction": 0.44952141787836203
+        }
+      },
+      "same_windows_geometry": true
+    }
+  },
+  {
+    "case": "16-faster-quarter-turn-forward",
+    "source_sha256": "16596cedce7bac025de04ca0d816d2bd7cffb2da4ab8854c0c638835936ac1f8",
+    "ordinary": {
+      "command": [
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\rgn.editor-report.exe",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-intent-projection-20261016\\spheres\\16-faster-quarter-turn-forward\\scene.json",
+        "C:\\Users\\riege\\AppData\\Local\\Temp\\rgn-stall-observation-ilxktqul\\16-faster-quarter-turn-forward\\ordinary.json",
+        "1800"
+      ],
+      "exit": 3,
+      "navigation": "succeeded",
+      "steps": 556,
+      "audit": {
+        "safety_passed": true,
+        "errors": [],
+        "minimum_swept_clearance_m": 0.0003953382424716212,
+        "closest_pair": {
+          "agents": [
+            6,
+            8
+          ],
+          "step": 513,
+          "fraction": 1.0
+        }
+      },
+      "same_windows_geometry": true
+    }
+  },
+  {
+    "case": "16-faster-quarter-turn-reverse",
+    "source_sha256": "086dadc4a4bfe9e06d1905070b9185bfa3c138bc38c9c70937b858576361709c",
+    "ordinary": {
+      "command": [
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\rgn.editor-report.exe",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-intent-projection-20261016\\spheres\\16-faster-quarter-turn-reverse\\scene.json",
+        "C:\\Users\\riege\\AppData\\Local\\Temp\\rgn-stall-observation-ilxktqul\\16-faster-quarter-turn-reverse\\ordinary.json",
+        "1800"
+      ],
+      "exit": 3,
+      "navigation": "succeeded",
+      "steps": 556,
+      "audit": {
+        "safety_passed": true,
+        "errors": [],
+        "minimum_swept_clearance_m": 0.0003953382424716212,
+        "closest_pair": {
+          "agents": [
+            7,
+            9
+          ],
+          "step": 513,
+          "fraction": 1.0
+        }
+      },
+      "same_windows_geometry": true
+    }
+  },
+  {
+    "case": "16-faster-quarter-turn-shuffle-19",
+    "source_sha256": "8d69390d0b7813908457191ea9725457b6ee281e81cdf0a06d988fbadd922644",
+    "ordinary": {
+      "command": [
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\rgn.editor-report.exe",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-intent-projection-20261016\\spheres\\16-faster-quarter-turn-shuffle-19\\scene.json",
+        "C:\\Users\\riege\\AppData\\Local\\Temp\\rgn-stall-observation-ilxktqul\\16-faster-quarter-turn-shuffle-19\\ordinary.json",
+        "1800"
+      ],
+      "exit": 3,
+      "navigation": "succeeded",
+      "steps": 556,
+      "audit": {
+        "safety_passed": true,
+        "errors": [],
+        "minimum_swept_clearance_m": 0.0003953382424716212,
+        "closest_pair": {
+          "agents": [
+            9,
+            13
+          ],
+          "step": 513,
+          "fraction": 1.0
+        }
+      },
+      "same_windows_geometry": true
+    }
+  },
+  {
+    "case": "16-original-identity-forward",
+    "source_sha256": "73386e12d2533b3501c9688889e223e48e244048434f619d81939dbfe153f9aa",
+    "ordinary": {
+      "command": [
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\rgn.editor-report.exe",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-intent-projection-20261016\\spheres\\16-original-identity-forward\\scene.json",
+        "C:\\Users\\riege\\AppData\\Local\\Temp\\rgn-stall-observation-ilxktqul\\16-original-identity-forward\\ordinary.json",
+        "1800"
+      ],
+      "exit": 1,
+      "navigation": "failed",
+      "steps": 408,
+      "audit": {
+        "safety_passed": true,
+        "errors": [],
+        "minimum_swept_clearance_m": 4.839259948641317e-05,
+        "closest_pair": {
+          "agents": [
+            7,
+            9
+          ],
+          "step": 400,
+          "fraction": 1.0
+        }
+      },
+      "same_windows_geometry": true
+    },
+    "observed": {
+      "command": [
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\rgn.editor-report.exe",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-intent-projection-20261016\\spheres\\16-original-identity-forward\\scene.json",
+        "C:\\Users\\riege\\AppData\\Local\\Temp\\rgn-stall-observation-ilxktqul\\16-original-identity-forward\\observed.json",
+        "3600",
+        "--observe-stalls"
+      ],
+      "exit": 1,
+      "navigation": "failed",
+      "steps": 1265,
+      "simulation_s": 21.083334432914853,
+      "terminal_observed": 16,
+      "first_failure_unchanged": true,
+      "ordinary_prefix_unchanged": true,
+      "audit": {
+        "safety_passed": true,
+        "errors": [],
+        "minimum_swept_clearance_m": 4.3832720684866544e-05,
+        "closest_pair": {
+          "agents": [
+            3,
+            5
+          ],
+          "step": 961,
+          "fraction": 1.0
+        }
+      },
+      "runtime": {
+        "admissions": {
+          "forecast": 1232,
+          "none": 0,
+          "reactive": 0,
+          "retained_forecast": 33
+        },
+        "forecast_steps": 894129,
+        "last": {
+          "admission": "retained_forecast",
+          "agent": 0,
+          "conflict_seconds": 0.0,
+          "forecast_status": 0,
+          "other_agent": 0,
+          "reactive": {
+            "agent": 0,
+            "iterations": 0,
+            "status": "success"
+          },
+          "reused_refusal": false,
+          "status": "success"
+        },
+        "outcomes": {
+          "budget_exhausted": 0,
+          "conflict": 0,
+          "forecast_rejected": 0,
+          "interrupted": 0,
+          "invalid_input": 0,
+          "not_requested": 0,
+          "physical_rejected": 0,
+          "stale": 0,
+          "success": 1265,
+          "unsupported_capability": 0
+        },
+        "paced_refusals": 0,
+        "pair_checks": 1094238,
+        "peak_retained_bytes": 109840
+      },
+      "failures": [
+        {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            -5.300507545471191,
+            2.941016912460327,
+            0.20000004768371582
+          ],
+          "seconds": 6.800000354647636,
+          "step": 408
+        }
+      ]
+    }
+  },
+  {
+    "case": "16-original-identity-reverse",
+    "source_sha256": "5b7461a20fd982f4b969c2ef2ff9db8a65e21027b5bf9bf81c6d5dc208c7f2d5",
+    "ordinary": {
+      "command": [
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\rgn.editor-report.exe",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-intent-projection-20261016\\spheres\\16-original-identity-reverse\\scene.json",
+        "C:\\Users\\riege\\AppData\\Local\\Temp\\rgn-stall-observation-ilxktqul\\16-original-identity-reverse\\ordinary.json",
+        "1800"
+      ],
+      "exit": 1,
+      "navigation": "failed",
+      "steps": 463,
+      "audit": {
+        "safety_passed": true,
+        "errors": [],
+        "minimum_swept_clearance_m": 5.086928468056584e-05,
+        "closest_pair": {
+          "agents": [
+            10,
+            12
+          ],
+          "step": 397,
+          "fraction": 1.0
+        }
+      },
+      "same_windows_geometry": true
+    },
+    "observed": {
+      "command": [
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\rgn.editor-report.exe",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-intent-projection-20261016\\spheres\\16-original-identity-reverse\\scene.json",
+        "C:\\Users\\riege\\AppData\\Local\\Temp\\rgn-stall-observation-ilxktqul\\16-original-identity-reverse\\observed.json",
+        "3600",
+        "--observe-stalls"
+      ],
+      "exit": 1,
+      "navigation": "failed",
+      "steps": 1274,
+      "simulation_s": 21.233334440737963,
+      "terminal_observed": 16,
+      "first_failure_unchanged": true,
+      "ordinary_prefix_unchanged": true,
+      "audit": {
+        "safety_passed": true,
+        "errors": [],
+        "minimum_swept_clearance_m": 5.004921536422291e-05,
+        "closest_pair": {
+          "agents": [
+            12,
+            14
+          ],
+          "step": 871,
+          "fraction": 1.0
+        }
+      },
+      "runtime": {
+        "admissions": {
+          "forecast": 1241,
+          "none": 0,
+          "reactive": 0,
+          "retained_forecast": 33
+        },
+        "forecast_steps": 888980,
+        "last": {
+          "admission": "retained_forecast",
+          "agent": 0,
+          "conflict_seconds": 0.0,
+          "forecast_status": 0,
+          "other_agent": 0,
+          "reactive": {
+            "agent": 0,
+            "iterations": 0,
+            "status": "success"
+          },
+          "reused_refusal": false,
+          "status": "success"
+        },
+        "outcomes": {
+          "budget_exhausted": 0,
+          "conflict": 0,
+          "forecast_rejected": 0,
+          "interrupted": 0,
+          "invalid_input": 0,
+          "not_requested": 0,
+          "physical_rejected": 0,
+          "stale": 0,
+          "success": 1274,
+          "unsupported_capability": 0
+        },
+        "paced_refusals": 0,
+        "pair_checks": 1026947,
+        "peak_retained_bytes": 109840
+      },
+      "failures": [
+        {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            -4.700252532958984,
+            2.978200912475586,
+            0.20000004768371582
+          ],
+          "seconds": 7.716667069122195,
+          "step": 463
+        }
+      ]
+    }
+  },
+  {
+    "case": "16-original-identity-shuffle-19",
+    "source_sha256": "a4f913c23a4458bd9d90f33c01b3fe757812c05e8f4afcb35fa7f8f3867e937c",
+    "ordinary": {
+      "command": [
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\rgn.editor-report.exe",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-intent-projection-20261016\\spheres\\16-original-identity-shuffle-19\\scene.json",
+        "C:\\Users\\riege\\AppData\\Local\\Temp\\rgn-stall-observation-ilxktqul\\16-original-identity-shuffle-19\\ordinary.json",
+        "1800"
+      ],
+      "exit": 1,
+      "navigation": "failed",
+      "steps": 463,
+      "audit": {
+        "safety_passed": true,
+        "errors": [],
+        "minimum_swept_clearance_m": 5.086928468056584e-05,
+        "closest_pair": {
+          "agents": [
+            8,
+            10
+          ],
+          "step": 397,
+          "fraction": 1.0
+        }
+      },
+      "same_windows_geometry": true
+    },
+    "observed": {
+      "command": [
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\rgn.editor-report.exe",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-intent-projection-20261016\\spheres\\16-original-identity-shuffle-19\\scene.json",
+        "C:\\Users\\riege\\AppData\\Local\\Temp\\rgn-stall-observation-ilxktqul\\16-original-identity-shuffle-19\\observed.json",
+        "3600",
+        "--observe-stalls"
+      ],
+      "exit": 1,
+      "navigation": "failed",
+      "steps": 1274,
+      "simulation_s": 21.233334440737963,
+      "terminal_observed": 16,
+      "first_failure_unchanged": true,
+      "ordinary_prefix_unchanged": true,
+      "audit": {
+        "safety_passed": true,
+        "errors": [],
+        "minimum_swept_clearance_m": 5.004921536422291e-05,
+        "closest_pair": {
+          "agents": [
+            10,
+            15
+          ],
+          "step": 871,
+          "fraction": 1.0
+        }
+      },
+      "runtime": {
+        "admissions": {
+          "forecast": 1241,
+          "none": 0,
+          "reactive": 0,
+          "retained_forecast": 33
+        },
+        "forecast_steps": 888980,
+        "last": {
+          "admission": "retained_forecast",
+          "agent": 0,
+          "conflict_seconds": 0.0,
+          "forecast_status": 0,
+          "other_agent": 0,
+          "reactive": {
+            "agent": 0,
+            "iterations": 0,
+            "status": "success"
+          },
+          "reused_refusal": false,
+          "status": "success"
+        },
+        "outcomes": {
+          "budget_exhausted": 0,
+          "conflict": 0,
+          "forecast_rejected": 0,
+          "interrupted": 0,
+          "invalid_input": 0,
+          "not_requested": 0,
+          "physical_rejected": 0,
+          "stale": 0,
+          "success": 1274,
+          "unsupported_capability": 0
+        },
+        "paced_refusals": 0,
+        "pair_checks": 1055198,
+        "peak_retained_bytes": 109840
+      },
+      "failures": [
+        {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            -4.700252532958984,
+            2.978200912475586,
+            0.20000004768371582
+          ],
+          "seconds": 7.716667069122195,
+          "step": 463
+        }
+      ]
+    }
+  },
+  {
+    "case": "16-original-quarter-turn-forward",
+    "source_sha256": "0b32e416b69b89e22310ec9ecfcd8d9ec81c02747a37ad06273477d38889a70d",
+    "ordinary": {
+      "command": [
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\rgn.editor-report.exe",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-intent-projection-20261016\\spheres\\16-original-quarter-turn-forward\\scene.json",
+        "C:\\Users\\riege\\AppData\\Local\\Temp\\rgn-stall-observation-ilxktqul\\16-original-quarter-turn-forward\\ordinary.json",
+        "1800"
+      ],
+      "exit": 3,
+      "navigation": "succeeded",
+      "steps": 817,
+      "audit": {
+        "safety_passed": true,
+        "errors": [],
+        "minimum_swept_clearance_m": 0.00037649860494781695,
+        "closest_pair": {
+          "agents": [
+            11,
+            14
+          ],
+          "step": 708,
+          "fraction": 1.0
+        }
+      },
+      "same_windows_geometry": true
+    }
+  },
+  {
+    "case": "16-original-quarter-turn-reverse",
+    "source_sha256": "e6120b10dc61dba45f3f36a3e08d4812552e5277c891816342e7d06c728c2b8e",
+    "ordinary": {
+      "command": [
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\rgn.editor-report.exe",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-intent-projection-20261016\\spheres\\16-original-quarter-turn-reverse\\scene.json",
+        "C:\\Users\\riege\\AppData\\Local\\Temp\\rgn-stall-observation-ilxktqul\\16-original-quarter-turn-reverse\\ordinary.json",
+        "1800"
+      ],
+      "exit": 1,
+      "navigation": "failed",
+      "steps": 821,
+      "audit": {
+        "safety_passed": true,
+        "errors": [],
+        "minimum_swept_clearance_m": 0.00037649860494781695,
+        "closest_pair": {
+          "agents": [
+            1,
+            4
+          ],
+          "step": 708,
+          "fraction": 1.0
+        }
+      },
+      "same_windows_geometry": true
+    },
+    "observed": {
+      "command": [
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\rgn.editor-report.exe",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-intent-projection-20261016\\spheres\\16-original-quarter-turn-reverse\\scene.json",
+        "C:\\Users\\riege\\AppData\\Local\\Temp\\rgn-stall-observation-ilxktqul\\16-original-quarter-turn-reverse\\observed.json",
+        "3600",
+        "--observe-stalls"
+      ],
+      "exit": 1,
+      "navigation": "failed",
+      "steps": 938,
+      "simulation_s": 15.633334148675203,
+      "terminal_observed": 16,
+      "first_failure_unchanged": true,
+      "ordinary_prefix_unchanged": true,
+      "audit": {
+        "safety_passed": true,
+        "errors": [],
+        "minimum_swept_clearance_m": 0.00037649860494781695,
+        "closest_pair": {
+          "agents": [
+            1,
+            4
+          ],
+          "step": 708,
+          "fraction": 1.0
+        }
+      },
+      "runtime": {
+        "admissions": {
+          "forecast": 777,
+          "none": 0,
+          "reactive": 161,
+          "retained_forecast": 0
+        },
+        "forecast_steps": 744852,
+        "last": {
+          "admission": "reactive",
+          "agent": 0,
+          "conflict_seconds": 0.0,
+          "forecast_status": 3,
+          "other_agent": 0,
+          "reactive": {
+            "agent": 0,
+            "iterations": 918,
+            "status": "success"
+          },
+          "reused_refusal": false,
+          "status": "not_requested"
+        },
+        "outcomes": {
+          "budget_exhausted": 0,
+          "conflict": 0,
+          "forecast_rejected": 0,
+          "interrupted": 0,
+          "invalid_input": 0,
+          "not_requested": 161,
+          "physical_rejected": 0,
+          "stale": 0,
+          "success": 777,
+          "unsupported_capability": 0
+        },
+        "paced_refusals": 0,
+        "pair_checks": 711402,
+        "peak_retained_bytes": 109840
+      },
+      "failures": [
+        {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            49.43428421020508,
+            -12.100960731506348,
+            0.20000004768371582
+          ],
+          "seconds": 13.683334046974778,
+          "step": 821
+        }
+      ]
+    }
+  },
+  {
+    "case": "16-original-quarter-turn-shuffle-19",
+    "source_sha256": "bc29940600767d5d77ae49e948444afa11ad0f4e7937ece8d3c5eb09defa2954",
+    "ordinary": {
+      "command": [
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\rgn.editor-report.exe",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-intent-projection-20261016\\spheres\\16-original-quarter-turn-shuffle-19\\scene.json",
+        "C:\\Users\\riege\\AppData\\Local\\Temp\\rgn-stall-observation-ilxktqul\\16-original-quarter-turn-shuffle-19\\ordinary.json",
+        "1800"
+      ],
+      "exit": 3,
+      "navigation": "succeeded",
+      "steps": 817,
+      "audit": {
+        "safety_passed": true,
+        "errors": [],
+        "minimum_swept_clearance_m": 0.00037649860494781695,
+        "closest_pair": {
+          "agents": [
+            1,
+            5
+          ],
+          "step": 708,
+          "fraction": 1.0
+        }
+      },
+      "same_windows_geometry": true
+    }
+  },
+  {
+    "case": "16-slower-identity-forward",
+    "source_sha256": "9ef2471e2b928a86ae236ade3cc978c28a559e070eb1b13d10d5691c2265a388",
+    "ordinary": {
+      "command": [
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\rgn.editor-report.exe",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-intent-projection-20261016\\spheres\\16-slower-identity-forward\\scene.json",
+        "C:\\Users\\riege\\AppData\\Local\\Temp\\rgn-stall-observation-ilxktqul\\16-slower-identity-forward\\ordinary.json",
+        "1800"
+      ],
+      "exit": 1,
+      "navigation": "failed",
+      "steps": 583,
+      "audit": {
+        "safety_passed": true,
+        "errors": [],
+        "minimum_swept_clearance_m": 5.482744620555202e-05,
+        "closest_pair": {
+          "agents": [
+            9,
+            11
+          ],
+          "step": 470,
+          "fraction": 1.0
+        }
+      },
+      "same_windows_geometry": true
+    },
+    "observed": {
+      "command": [
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\rgn.editor-report.exe",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-intent-projection-20261016\\spheres\\16-slower-identity-forward\\scene.json",
+        "C:\\Users\\riege\\AppData\\Local\\Temp\\rgn-stall-observation-ilxktqul\\16-slower-identity-forward\\observed.json",
+        "3600",
+        "--observe-stalls"
+      ],
+      "exit": 1,
+      "navigation": "failed",
+      "steps": 1832,
+      "simulation_s": 30.53333492577076,
+      "terminal_observed": 16,
+      "first_failure_unchanged": true,
+      "ordinary_prefix_unchanged": true,
+      "audit": {
+        "safety_passed": true,
+        "errors": [],
+        "minimum_swept_clearance_m": 4.817491638176019e-05,
+        "closest_pair": {
+          "agents": [
+            3,
+            5
+          ],
+          "step": 599,
+          "fraction": 1.0
+        }
+      },
+      "runtime": {
+        "admissions": {
+          "forecast": 1792,
+          "none": 0,
+          "reactive": 0,
+          "retained_forecast": 40
+        },
+        "forecast_steps": 1541427,
+        "last": {
+          "admission": "retained_forecast",
+          "agent": 0,
+          "conflict_seconds": 0.0,
+          "forecast_status": 0,
+          "other_agent": 0,
+          "reactive": {
+            "agent": 0,
+            "iterations": 0,
+            "status": "success"
+          },
+          "reused_refusal": false,
+          "status": "success"
+        },
+        "outcomes": {
+          "budget_exhausted": 0,
+          "conflict": 0,
+          "forecast_rejected": 0,
+          "interrupted": 0,
+          "invalid_input": 0,
+          "not_requested": 0,
+          "physical_rejected": 0,
+          "stale": 0,
+          "success": 1832,
+          "unsupported_capability": 0
+        },
+        "paced_refusals": 0,
+        "pair_checks": 1474934,
+        "peak_retained_bytes": 109840
+      },
+      "failures": [
+        {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            -5.209910869598389,
+            3.3592097759246826,
+            0.20000004768371582
+          ],
+          "seconds": 10.566667217761278,
+          "step": 634
+        },
+        {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            -4.700033664703369,
+            3.0360124111175537,
+            0.20000004768371582
+          ],
+          "seconds": 9.716667173430324,
+          "step": 583
+        }
+      ]
+    }
+  },
+  {
+    "case": "16-slower-identity-reverse",
+    "source_sha256": "5c60dcf6f53e2b9418653415b883e715bcd04aa166798da95cb376f86c8957b3",
+    "ordinary": {
+      "command": [
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\rgn.editor-report.exe",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-intent-projection-20261016\\spheres\\16-slower-identity-reverse\\scene.json",
+        "C:\\Users\\riege\\AppData\\Local\\Temp\\rgn-stall-observation-ilxktqul\\16-slower-identity-reverse\\ordinary.json",
+        "1800"
+      ],
+      "exit": 1,
+      "navigation": "failed",
+      "steps": 583,
+      "audit": {
+        "safety_passed": true,
+        "errors": [],
+        "minimum_swept_clearance_m": 5.482744620555202e-05,
+        "closest_pair": {
+          "agents": [
+            4,
+            6
+          ],
+          "step": 470,
+          "fraction": 1.0
+        }
+      },
+      "same_windows_geometry": true
+    },
+    "observed": {
+      "command": [
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\rgn.editor-report.exe",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-intent-projection-20261016\\spheres\\16-slower-identity-reverse\\scene.json",
+        "C:\\Users\\riege\\AppData\\Local\\Temp\\rgn-stall-observation-ilxktqul\\16-slower-identity-reverse\\observed.json",
+        "3600",
+        "--observe-stalls"
+      ],
+      "exit": 1,
+      "navigation": "failed",
+      "steps": 1832,
+      "simulation_s": 30.53333492577076,
+      "terminal_observed": 16,
+      "first_failure_unchanged": true,
+      "ordinary_prefix_unchanged": true,
+      "audit": {
+        "safety_passed": true,
+        "errors": [],
+        "minimum_swept_clearance_m": 4.817491638176019e-05,
+        "closest_pair": {
+          "agents": [
+            10,
+            12
+          ],
+          "step": 599,
+          "fraction": 1.0
+        }
+      },
+      "runtime": {
+        "admissions": {
+          "forecast": 1792,
+          "none": 0,
+          "reactive": 0,
+          "retained_forecast": 40
+        },
+        "forecast_steps": 1541427,
+        "last": {
+          "admission": "retained_forecast",
+          "agent": 0,
+          "conflict_seconds": 0.0,
+          "forecast_status": 0,
+          "other_agent": 0,
+          "reactive": {
+            "agent": 0,
+            "iterations": 0,
+            "status": "success"
+          },
+          "reused_refusal": false,
+          "status": "success"
+        },
+        "outcomes": {
+          "budget_exhausted": 0,
+          "conflict": 0,
+          "forecast_rejected": 0,
+          "interrupted": 0,
+          "invalid_input": 0,
+          "not_requested": 0,
+          "physical_rejected": 0,
+          "stale": 0,
+          "success": 1832,
+          "unsupported_capability": 0
+        },
+        "paced_refusals": 0,
+        "pair_checks": 1427475,
+        "peak_retained_bytes": 109840
+      },
+      "failures": [
+        {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            -4.700033664703369,
+            3.0360124111175537,
+            0.20000004768371582
+          ],
+          "seconds": 9.716667173430324,
+          "step": 583
+        },
+        {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            -5.209910869598389,
+            3.3592097759246826,
+            0.20000004768371582
+          ],
+          "seconds": 10.566667217761278,
+          "step": 634
+        }
+      ]
+    }
+  },
+  {
+    "case": "16-slower-identity-shuffle-19",
+    "source_sha256": "42ec11feeabd1ef1cc8c4170c6bfe9b15b8db66c122fd87e246470f8ccb31947",
+    "ordinary": {
+      "command": [
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\rgn.editor-report.exe",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-intent-projection-20261016\\spheres\\16-slower-identity-shuffle-19\\scene.json",
+        "C:\\Users\\riege\\AppData\\Local\\Temp\\rgn-stall-observation-ilxktqul\\16-slower-identity-shuffle-19\\ordinary.json",
+        "1800"
+      ],
+      "exit": 1,
+      "navigation": "failed",
+      "steps": 583,
+      "audit": {
+        "safety_passed": true,
+        "errors": [],
+        "minimum_swept_clearance_m": 5.482744620555202e-05,
+        "closest_pair": {
+          "agents": [
+            1,
+            4
+          ],
+          "step": 470,
+          "fraction": 1.0
+        }
+      },
+      "same_windows_geometry": true
+    },
+    "observed": {
+      "command": [
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\rgn.editor-report.exe",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-intent-projection-20261016\\spheres\\16-slower-identity-shuffle-19\\scene.json",
+        "C:\\Users\\riege\\AppData\\Local\\Temp\\rgn-stall-observation-ilxktqul\\16-slower-identity-shuffle-19\\observed.json",
+        "3600",
+        "--observe-stalls"
+      ],
+      "exit": 1,
+      "navigation": "failed",
+      "steps": 1832,
+      "simulation_s": 30.53333492577076,
+      "terminal_observed": 16,
+      "first_failure_unchanged": true,
+      "ordinary_prefix_unchanged": true,
+      "audit": {
+        "safety_passed": true,
+        "errors": [],
+        "minimum_swept_clearance_m": 4.817491638176019e-05,
+        "closest_pair": {
+          "agents": [
+            8,
+            10
+          ],
+          "step": 599,
+          "fraction": 1.0
+        }
+      },
+      "runtime": {
+        "admissions": {
+          "forecast": 1792,
+          "none": 0,
+          "reactive": 0,
+          "retained_forecast": 40
+        },
+        "forecast_steps": 1541427,
+        "last": {
+          "admission": "retained_forecast",
+          "agent": 0,
+          "conflict_seconds": 0.0,
+          "forecast_status": 0,
+          "other_agent": 0,
+          "reactive": {
+            "agent": 0,
+            "iterations": 0,
+            "status": "success"
+          },
+          "reused_refusal": false,
+          "status": "success"
+        },
+        "outcomes": {
+          "budget_exhausted": 0,
+          "conflict": 0,
+          "forecast_rejected": 0,
+          "interrupted": 0,
+          "invalid_input": 0,
+          "not_requested": 0,
+          "physical_rejected": 0,
+          "stale": 0,
+          "success": 1832,
+          "unsupported_capability": 0
+        },
+        "paced_refusals": 0,
+        "pair_checks": 1424609,
+        "peak_retained_bytes": 109840
+      },
+      "failures": [
+        {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            -4.700033664703369,
+            3.0360124111175537,
+            0.20000004768371582
+          ],
+          "seconds": 9.716667173430324,
+          "step": 583
+        },
+        {
+          "code": "stalled",
+          "explanation": "Progression bloquee selon le controleur natif",
+          "penetration_m": 0.0,
+          "position": [
+            -5.209910869598389,
+            3.3592097759246826,
+            0.20000004768371582
+          ],
+          "seconds": 10.566667217761278,
+          "step": 634
+        }
+      ]
+    }
+  },
+  {
+    "case": "16-slower-quarter-turn-forward",
+    "source_sha256": "dff0f5c9bf6e35b1739adaae5ba1dab76b4b323d45b431783e7252bffae8fc6c",
+    "ordinary": {
+      "command": [
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\rgn.editor-report.exe",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-intent-projection-20261016\\spheres\\16-slower-quarter-turn-forward\\scene.json",
+        "C:\\Users\\riege\\AppData\\Local\\Temp\\rgn-stall-observation-ilxktqul\\16-slower-quarter-turn-forward\\ordinary.json",
+        "1800"
+      ],
+      "exit": 3,
+      "navigation": "succeeded",
+      "steps": 1170,
+      "audit": {
+        "safety_passed": true,
+        "errors": [],
+        "minimum_swept_clearance_m": 0.00038465579591984156,
+        "closest_pair": {
+          "agents": [
+            4,
+            6
+          ],
+          "step": 1050,
+          "fraction": 1.0
+        }
+      },
+      "same_windows_geometry": true
+    }
+  },
+  {
+    "case": "16-slower-quarter-turn-reverse",
+    "source_sha256": "4b8fc794c83e6880ce35cedb9eadddd75f2338d1555be2111e8314536a8f7209",
+    "ordinary": {
+      "command": [
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\rgn.editor-report.exe",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-intent-projection-20261016\\spheres\\16-slower-quarter-turn-reverse\\scene.json",
+        "C:\\Users\\riege\\AppData\\Local\\Temp\\rgn-stall-observation-ilxktqul\\16-slower-quarter-turn-reverse\\ordinary.json",
+        "1800"
+      ],
+      "exit": 3,
+      "navigation": "succeeded",
+      "steps": 1170,
+      "audit": {
+        "safety_passed": true,
+        "errors": [],
+        "minimum_swept_clearance_m": 0.0003828289709749688,
+        "closest_pair": {
+          "agents": [
+            9,
+            11
+          ],
+          "step": 1052,
+          "fraction": 1.0
+        }
+      },
+      "same_windows_geometry": true
+    }
+  },
+  {
+    "case": "16-slower-quarter-turn-shuffle-19",
+    "source_sha256": "21cfc8940a38bb886b86ef0741ebfa965aca8779c19fd78c9643dabcff7140d4",
+    "ordinary": {
+      "command": [
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\rgn.editor-report.exe",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-intent-projection-20261016\\spheres\\16-slower-quarter-turn-shuffle-19\\scene.json",
+        "C:\\Users\\riege\\AppData\\Local\\Temp\\rgn-stall-observation-ilxktqul\\16-slower-quarter-turn-shuffle-19\\ordinary.json",
+        "1800"
+      ],
+      "exit": 3,
+      "navigation": "succeeded",
+      "steps": 1170,
+      "audit": {
+        "safety_passed": true,
+        "errors": [],
+        "minimum_swept_clearance_m": 0.00038465579591984156,
+        "closest_pair": {
+          "agents": [
+            7,
+            9
+          ],
+          "step": 1050,
+          "fraction": 1.0
+        }
+      },
+      "same_windows_geometry": true
+    }
+  },
+  {
+    "case": "8-faster-identity-forward",
+    "source_sha256": "54222bd5cb0485382c825eb937a0717bc33ea9076070d581f4cbc4e954ff8660",
+    "ordinary": {
+      "command": [
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\rgn.editor-report.exe",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-intent-projection-20261016\\spheres\\8-faster-identity-forward\\scene.json",
+        "C:\\Users\\riege\\AppData\\Local\\Temp\\rgn-stall-observation-ilxktqul\\8-faster-identity-forward\\ordinary.json",
+        "1800"
+      ],
+      "exit": 3,
+      "navigation": "succeeded",
+      "steps": 774,
+      "audit": {
+        "safety_passed": true,
+        "errors": [],
+        "minimum_swept_clearance_m": 5.6284519559746116e-05,
+        "closest_pair": {
+          "agents": [
+            3,
+            5
+          ],
+          "step": 248,
+          "fraction": 1.0
+        }
+      },
+      "same_windows_geometry": true
+    }
+  },
+  {
+    "case": "8-faster-identity-reverse",
+    "source_sha256": "b8519c261252d7861b952a391eb30230c9f2606e34e5069b0e917009d2aac1b4",
+    "ordinary": {
+      "command": [
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\rgn.editor-report.exe",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-intent-projection-20261016\\spheres\\8-faster-identity-reverse\\scene.json",
+        "C:\\Users\\riege\\AppData\\Local\\Temp\\rgn-stall-observation-ilxktqul\\8-faster-identity-reverse\\ordinary.json",
+        "1800"
+      ],
+      "exit": 3,
+      "navigation": "succeeded",
+      "steps": 780,
+      "audit": {
+        "safety_passed": true,
+        "errors": [],
+        "minimum_swept_clearance_m": 5.6284519559746116e-05,
+        "closest_pair": {
+          "agents": [
+            2,
+            4
+          ],
+          "step": 248,
+          "fraction": 1.0
+        }
+      },
+      "same_windows_geometry": true
+    }
+  },
+  {
+    "case": "8-faster-identity-shuffle-19",
+    "source_sha256": "a74a82c9892fe44ccab92017ef88107f44340ed7ba10847978736e97bfc49465",
+    "ordinary": {
+      "command": [
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\rgn.editor-report.exe",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-intent-projection-20261016\\spheres\\8-faster-identity-shuffle-19\\scene.json",
+        "C:\\Users\\riege\\AppData\\Local\\Temp\\rgn-stall-observation-ilxktqul\\8-faster-identity-shuffle-19\\ordinary.json",
+        "1800"
+      ],
+      "exit": 3,
+      "navigation": "succeeded",
+      "steps": 780,
+      "audit": {
+        "safety_passed": true,
+        "errors": [],
+        "minimum_swept_clearance_m": 5.6284519559746116e-05,
+        "closest_pair": {
+          "agents": [
+            0,
+            2
+          ],
+          "step": 248,
+          "fraction": 1.0
+        }
+      },
+      "same_windows_geometry": true
+    }
+  },
+  {
+    "case": "8-faster-quarter-turn-forward",
+    "source_sha256": "81d9f4215f41c6ed0ec401e549cd45066cb56a99fa86230242f22517463a246c",
+    "ordinary": {
+      "command": [
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\rgn.editor-report.exe",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-intent-projection-20261016\\spheres\\8-faster-quarter-turn-forward\\scene.json",
+        "C:\\Users\\riege\\AppData\\Local\\Temp\\rgn-stall-observation-ilxktqul\\8-faster-quarter-turn-forward\\ordinary.json",
+        "1800"
+      ],
+      "exit": 3,
+      "navigation": "succeeded",
+      "steps": 528,
+      "audit": {
+        "safety_passed": true,
+        "errors": [],
+        "minimum_swept_clearance_m": 0.0004112812857254289,
+        "closest_pair": {
+          "agents": [
+            6,
+            7
+          ],
+          "step": 481,
+          "fraction": 1.0
+        }
+      },
+      "same_windows_geometry": true
+    }
+  },
+  {
+    "case": "8-faster-quarter-turn-reverse",
+    "source_sha256": "f5ef6b496b6ba75374029ec6f4a50d33c6e0a9479b432b0b1d6d35ff74478892",
+    "ordinary": {
+      "command": [
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\rgn.editor-report.exe",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-intent-projection-20261016\\spheres\\8-faster-quarter-turn-reverse\\scene.json",
+        "C:\\Users\\riege\\AppData\\Local\\Temp\\rgn-stall-observation-ilxktqul\\8-faster-quarter-turn-reverse\\ordinary.json",
+        "1800"
+      ],
+      "exit": 3,
+      "navigation": "succeeded",
+      "steps": 528,
+      "audit": {
+        "safety_passed": true,
+        "errors": [],
+        "minimum_swept_clearance_m": 0.0004112812857254289,
+        "closest_pair": {
+          "agents": [
+            0,
+            1
+          ],
+          "step": 481,
+          "fraction": 1.0
+        }
+      },
+      "same_windows_geometry": true
+    }
+  },
+  {
+    "case": "8-faster-quarter-turn-shuffle-19",
+    "source_sha256": "f9bc92092df2b2a80dca56406e977bce194bad04ecaf205eb23ff981729e9c15",
+    "ordinary": {
+      "command": [
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\rgn.editor-report.exe",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-intent-projection-20261016\\spheres\\8-faster-quarter-turn-shuffle-19\\scene.json",
+        "C:\\Users\\riege\\AppData\\Local\\Temp\\rgn-stall-observation-ilxktqul\\8-faster-quarter-turn-shuffle-19\\ordinary.json",
+        "1800"
+      ],
+      "exit": 3,
+      "navigation": "succeeded",
+      "steps": 528,
+      "audit": {
+        "safety_passed": true,
+        "errors": [],
+        "minimum_swept_clearance_m": 0.0004112812857254289,
+        "closest_pair": {
+          "agents": [
+            4,
+            6
+          ],
+          "step": 481,
+          "fraction": 1.0
+        }
+      },
+      "same_windows_geometry": true
+    }
+  },
+  {
+    "case": "8-original-identity-forward",
+    "source_sha256": "160596ffef62423380d3480be671419a3936bd171807d1e78685c03a049310b0",
+    "ordinary": {
+      "command": [
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\rgn.editor-report.exe",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-intent-projection-20261016\\spheres\\8-original-identity-forward\\scene.json",
+        "C:\\Users\\riege\\AppData\\Local\\Temp\\rgn-stall-observation-ilxktqul\\8-original-identity-forward\\ordinary.json",
+        "1800"
+      ],
+      "exit": 3,
+      "navigation": "succeeded",
+      "steps": 1059,
+      "audit": {
+        "safety_passed": true,
+        "errors": [],
+        "minimum_swept_clearance_m": 5.674810187239476e-05,
+        "closest_pair": {
+          "agents": [
+            4,
+            5
+          ],
+          "step": 651,
+          "fraction": 1.0
+        }
+      },
+      "same_windows_geometry": true
+    }
+  },
+  {
+    "case": "8-original-identity-reverse",
+    "source_sha256": "b936ab5dbaa65c9ba61185c3b2b07004fbb07343450807f7202b77a27aca1ed1",
+    "ordinary": {
+      "command": [
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\rgn.editor-report.exe",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-intent-projection-20261016\\spheres\\8-original-identity-reverse\\scene.json",
+        "C:\\Users\\riege\\AppData\\Local\\Temp\\rgn-stall-observation-ilxktqul\\8-original-identity-reverse\\ordinary.json",
+        "1800"
+      ],
+      "exit": 3,
+      "navigation": "succeeded",
+      "steps": 1059,
+      "audit": {
+        "safety_passed": true,
+        "errors": [],
+        "minimum_swept_clearance_m": 5.674810187239476e-05,
+        "closest_pair": {
+          "agents": [
+            2,
+            3
+          ],
+          "step": 651,
+          "fraction": 1.0
+        }
+      },
+      "same_windows_geometry": true
+    }
+  },
+  {
+    "case": "8-original-identity-shuffle-19",
+    "source_sha256": "8b9d286abf7074daa8c43f7a962faf515d8feb0191352eb74282a2ec3eb0fec8",
+    "ordinary": {
+      "command": [
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\rgn.editor-report.exe",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-intent-projection-20261016\\spheres\\8-original-identity-shuffle-19\\scene.json",
+        "C:\\Users\\riege\\AppData\\Local\\Temp\\rgn-stall-observation-ilxktqul\\8-original-identity-shuffle-19\\ordinary.json",
+        "1800"
+      ],
+      "exit": 3,
+      "navigation": "succeeded",
+      "steps": 1059,
+      "audit": {
+        "safety_passed": true,
+        "errors": [],
+        "minimum_swept_clearance_m": 5.674810187239476e-05,
+        "closest_pair": {
+          "agents": [
+            0,
+            5
+          ],
+          "step": 651,
+          "fraction": 1.0
+        }
+      },
+      "same_windows_geometry": true
+    }
+  },
+  {
+    "case": "8-original-quarter-turn-forward",
+    "source_sha256": "a11188eabba7d77f0427746e975cc6d98a546899706bbefe5d21e0804de66e1d",
+    "ordinary": {
+      "command": [
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\rgn.editor-report.exe",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-intent-projection-20261016\\spheres\\8-original-quarter-turn-forward\\scene.json",
+        "C:\\Users\\riege\\AppData\\Local\\Temp\\rgn-stall-observation-ilxktqul\\8-original-quarter-turn-forward\\ordinary.json",
+        "1800"
+      ],
+      "exit": 3,
+      "navigation": "succeeded",
+      "steps": 745,
+      "audit": {
+        "safety_passed": true,
+        "errors": [],
+        "minimum_swept_clearance_m": 0.00040075194984046103,
+        "closest_pair": {
+          "agents": [
+            6,
+            7
+          ],
+          "step": 688,
+          "fraction": 1.0
+        }
+      },
+      "same_windows_geometry": true
+    }
+  },
+  {
+    "case": "8-original-quarter-turn-reverse",
+    "source_sha256": "bee29b740aa5ab80d5139dcf78146c9f4216f60b8511c5257e1b56e7b90e995d",
+    "ordinary": {
+      "command": [
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\rgn.editor-report.exe",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-intent-projection-20261016\\spheres\\8-original-quarter-turn-reverse\\scene.json",
+        "C:\\Users\\riege\\AppData\\Local\\Temp\\rgn-stall-observation-ilxktqul\\8-original-quarter-turn-reverse\\ordinary.json",
+        "1800"
+      ],
+      "exit": 3,
+      "navigation": "succeeded",
+      "steps": 745,
+      "audit": {
+        "safety_passed": true,
+        "errors": [],
+        "minimum_swept_clearance_m": 0.00040075194984046103,
+        "closest_pair": {
+          "agents": [
+            0,
+            1
+          ],
+          "step": 688,
+          "fraction": 1.0
+        }
+      },
+      "same_windows_geometry": true
+    }
+  },
+  {
+    "case": "8-original-quarter-turn-shuffle-19",
+    "source_sha256": "25253ade0c0ca80024b3fec0d55e7403483b0619219954edae893c6484e3ee61",
+    "ordinary": {
+      "command": [
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\rgn.editor-report.exe",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-intent-projection-20261016\\spheres\\8-original-quarter-turn-shuffle-19\\scene.json",
+        "C:\\Users\\riege\\AppData\\Local\\Temp\\rgn-stall-observation-ilxktqul\\8-original-quarter-turn-shuffle-19\\ordinary.json",
+        "1800"
+      ],
+      "exit": 3,
+      "navigation": "succeeded",
+      "steps": 745,
+      "audit": {
+        "safety_passed": true,
+        "errors": [],
+        "minimum_swept_clearance_m": 0.00040075194984046103,
+        "closest_pair": {
+          "agents": [
+            4,
+            6
+          ],
+          "step": 688,
+          "fraction": 1.0
+        }
+      },
+      "same_windows_geometry": true
+    }
+  },
+  {
+    "case": "8-slower-identity-forward",
+    "source_sha256": "bdf5ba599e4f7dac391b237b3a6715dc156554b218760e83e56ea92383057a94",
+    "ordinary": {
+      "command": [
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\rgn.editor-report.exe",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-intent-projection-20261016\\spheres\\8-slower-identity-forward\\scene.json",
+        "C:\\Users\\riege\\AppData\\Local\\Temp\\rgn-stall-observation-ilxktqul\\8-slower-identity-forward\\ordinary.json",
+        "1800"
+      ],
+      "exit": 3,
+      "navigation": "succeeded",
+      "steps": 1544,
+      "audit": {
+        "safety_passed": true,
+        "errors": [],
+        "minimum_swept_clearance_m": 4.717941596621422e-05,
+        "closest_pair": {
+          "agents": [
+            4,
+            6
+          ],
+          "step": 830,
+          "fraction": 1.0
+        }
+      },
+      "same_windows_geometry": true
+    }
+  },
+  {
+    "case": "8-slower-identity-reverse",
+    "source_sha256": "7cb96c804d4517847ad59b7796925da43a433a9de2de91f317676ad438e33ab4",
+    "ordinary": {
+      "command": [
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\rgn.editor-report.exe",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-intent-projection-20261016\\spheres\\8-slower-identity-reverse\\scene.json",
+        "C:\\Users\\riege\\AppData\\Local\\Temp\\rgn-stall-observation-ilxktqul\\8-slower-identity-reverse\\ordinary.json",
+        "1800"
+      ],
+      "exit": 3,
+      "navigation": "succeeded",
+      "steps": 1544,
+      "audit": {
+        "safety_passed": true,
+        "errors": [],
+        "minimum_swept_clearance_m": 4.717941596621422e-05,
+        "closest_pair": {
+          "agents": [
+            1,
+            3
+          ],
+          "step": 830,
+          "fraction": 1.0
+        }
+      },
+      "same_windows_geometry": true
+    }
+  },
+  {
+    "case": "8-slower-identity-shuffle-19",
+    "source_sha256": "08bf2eb632a44c6f3eba90012a418efadb59de09062c839aff65c1a5211c15f6",
+    "ordinary": {
+      "command": [
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\rgn.editor-report.exe",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-intent-projection-20261016\\spheres\\8-slower-identity-shuffle-19\\scene.json",
+        "C:\\Users\\riege\\AppData\\Local\\Temp\\rgn-stall-observation-ilxktqul\\8-slower-identity-shuffle-19\\ordinary.json",
+        "1800"
+      ],
+      "exit": 3,
+      "navigation": "succeeded",
+      "steps": 1544,
+      "audit": {
+        "safety_passed": true,
+        "errors": [],
+        "minimum_swept_clearance_m": 4.717941596621422e-05,
+        "closest_pair": {
+          "agents": [
+            5,
+            6
+          ],
+          "step": 830,
+          "fraction": 1.0
+        }
+      },
+      "same_windows_geometry": true
+    }
+  },
+  {
+    "case": "8-slower-quarter-turn-forward",
+    "source_sha256": "021fccf19c8168dc8bab76f4154f6eb9c20d84641c7e700630b6fe3a306373f1",
+    "ordinary": {
+      "command": [
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\rgn.editor-report.exe",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-intent-projection-20261016\\spheres\\8-slower-quarter-turn-forward\\scene.json",
+        "C:\\Users\\riege\\AppData\\Local\\Temp\\rgn-stall-observation-ilxktqul\\8-slower-quarter-turn-forward\\ordinary.json",
+        "1800"
+      ],
+      "exit": 3,
+      "navigation": "succeeded",
+      "steps": 1116,
+      "audit": {
+        "safety_passed": true,
+        "errors": [],
+        "minimum_swept_clearance_m": 0.00037458612667329305,
+        "closest_pair": {
+          "agents": [
+            5,
+            6
+          ],
+          "step": 1017,
+          "fraction": 1.0
+        }
+      },
+      "same_windows_geometry": true
+    }
+  },
+  {
+    "case": "8-slower-quarter-turn-reverse",
+    "source_sha256": "d3266d1bbccc62548e4d172a0a0e5fa1acc80d5e6a28bee9d3733424c944988b",
+    "ordinary": {
+      "command": [
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\rgn.editor-report.exe",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-intent-projection-20261016\\spheres\\8-slower-quarter-turn-reverse\\scene.json",
+        "C:\\Users\\riege\\AppData\\Local\\Temp\\rgn-stall-observation-ilxktqul\\8-slower-quarter-turn-reverse\\ordinary.json",
+        "1800"
+      ],
+      "exit": 3,
+      "navigation": "succeeded",
+      "steps": 1116,
+      "audit": {
+        "safety_passed": true,
+        "errors": [],
+        "minimum_swept_clearance_m": 0.00037458612667329305,
+        "closest_pair": {
+          "agents": [
+            1,
+            2
+          ],
+          "step": 1017,
+          "fraction": 1.0
+        }
+      },
+      "same_windows_geometry": true
+    }
+  },
+  {
+    "case": "8-slower-quarter-turn-shuffle-19",
+    "source_sha256": "91facea55da8bef93fe3df52e0e587b9c3bb6746ec957a348823723eebfc8261",
+    "ordinary": {
+      "command": [
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\rgn.editor-report.exe",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-intent-projection-20261016\\spheres\\8-slower-quarter-turn-shuffle-19\\scene.json",
+        "C:\\Users\\riege\\AppData\\Local\\Temp\\rgn-stall-observation-ilxktqul\\8-slower-quarter-turn-shuffle-19\\ordinary.json",
+        "1800"
+      ],
+      "exit": 3,
+      "navigation": "succeeded",
+      "steps": 1116,
+      "audit": {
+        "safety_passed": true,
+        "errors": [],
+        "minimum_swept_clearance_m": 0.00037458612667329305,
+        "closest_pair": {
+          "agents": [
+            0,
+            6
+          ],
+          "step": 1017,
+          "fraction": 1.0
+        }
+      },
+      "same_windows_geometry": true
+    }
+  }
+]

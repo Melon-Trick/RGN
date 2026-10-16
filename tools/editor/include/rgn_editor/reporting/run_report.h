@@ -49,5 +49,8 @@ struct RunReport {
     std::string error;
     [[nodiscard]] RunVerdict navigation() const;
     [[nodiscard]] bool failed() const;
+    /// Diagnostic continuation only: never admits body failures, other failures or errors.
+    /// The original failures and failed verdict remain intact.
+    [[nodiscard]] bool hasOnlyStallFailures() const;
 };
 } // namespace rgn_editor

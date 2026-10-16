@@ -246,6 +246,11 @@ void saveRunReport(const Document& document,
              : actor.bodyChecks ? "checked_samples"
                                 : "not_checked"},
             {"body_checks", actor.bodyChecks},
+            {"body_failed", actor.bodyFailed},
+            // A later observed arrival cannot erase an earlier progress failure.
+            {"terminal_observed",
+             state.parked && state.arrived && state.velocity == Vec3{}
+                 && state.acceleration == Vec3{}},
             {"distance_m", actor.distance},
             {"maximum_speed_m_s", actor.maximumSpeed},
             {"maximum_acceleration_m_s2", actor.maximumAcceleration},

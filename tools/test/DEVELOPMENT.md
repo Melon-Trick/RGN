@@ -95,6 +95,13 @@ deux transformations, trois ordres). Le même oracle indépendant contrôle les
 corps balayés et les régions finales ; réservations désactivées, quotas inchangés.
 Ce périmètre ne certifie pas la progression des corps inclinés ou mixtes.
 
+`editor-codecs` et `editor-architecture` incluent l'observation diagnostique
+des stagnations : premier échec et verdict conservés, préfixe de positions
+inchangé, terminaison ultérieure observée, refus corporels et budget de pas.
+Les classifications de rapport couvrent aussi un contact postérieur à la
+première alerte, les refus mixtes et les erreurs de session. Cette observation
+ne change aucune politique de progression du contrôleur.
+
 `editor-capsule-reservations` exécute 37 scènes à huit capsules verticales égales :
 deux hauteurs, trois dynamiques, deux transformations et trois ordres, puis une
 fenêtre de départ longue. Le contrôle indépendant n'accepte que Ground plat avec

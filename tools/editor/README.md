@@ -375,6 +375,21 @@ physique incomplète, même si l'arrivée réussit. Aucun code zéro ne certifie
 Le budget est exprimé en pas de 1/60 s, entre 0 et 100 000. Les rapports contiennent
 les échecs du corpus externe au même titre que les arrivées réussies.
 
+Pour distinguer une attente temporaire d'une impasse, le diagnostic explicite
+`--observe-stalls` poursuit après une alerte native `stalled`, dans le budget
+de pas demandé. Il conserve les réglages de la scène, le premier échec, le verdict
+`failed` et le code de sortie **1**, même si tous les acteurs finissent par arriver.
+Il s'arrête sur un autre refus, une erreur ou un échec corporel, et lorsque les
+acteurs actifs sont garés. `terminal_observed` décrit uniquement un acteur
+effectivement garé, arrivé et au repos à la fin de l'observation ; ce champ ne
+remplace ni `arrival_s` ni la qualification de progression. `body_failed` reste
+visible même lorsqu'une alerte de stagnation précède le contact. `--debug` peut
+être combiné à cette observation.
+
+```sh
+rgn.editor-report scene.json observation.json 3600 --observe-stalls
+```
+
 Captures reproductibles : `--steps 329 --seek 120 --view navigation --capture image.ppm`.
 `capture_scenarios.py` rejoue les contrats, les rapports et les vues natives ; son
 statut de capture ne doit pas être confondu avec une réussite physique du scénario.

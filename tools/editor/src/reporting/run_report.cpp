@@ -53,4 +53,16 @@ bool RunReport::failed() const {
                   return actor.failure.has_value();
               });
 }
+bool RunReport::hasOnlyStallFailures() const {
+    if (!error.empty())
+        return false;
+    bool stalled = false;
+    for (const auto& actor : agents) {
+        if (actor.bodyFailed || (actor.navigation == RunVerdict::failed && !actor.failure)
+            || (actor.failure && actor.failure->code != "stalled"))
+            return false;
+        stalled |= actor.failure.has_value();
+    }
+    return stalled;
+}
 } // namespace rgn_editor
