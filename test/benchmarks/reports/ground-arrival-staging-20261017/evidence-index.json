@@ -1,0 +1,7 @@
+{
+  "archive": "evidence.tar.xz",
+  "sha256": "6aa6af22a49766abf3bd72a9bf0926171d8d5b64fb5ef6d4324eae44914d921b",
+  "bytes": 7135208,
+  "files_verified": 505,
+  "raw_perf_data": "retained locally under build/ground-crowd-capacity-20261017/profiles; symbolized stacks published"
+}

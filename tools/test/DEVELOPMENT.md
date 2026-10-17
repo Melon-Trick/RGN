@@ -19,6 +19,12 @@ Les scopes qui valident Java ajoutent `rgn.java-import-style` : les types
 qualifiés par leur package vont dans les imports, y compris pour Javadoc.
 Le contrôle direct est `python tools/lint/check_java_imports.py`.
 
+`arrival-storage` construit le rapporteur Studio et son contrat de placement,
+puis vérifie les records compacts, les sous-régions, l'absence de publication
+partielle et les refus de quota, avec les gardes de frontière/configuration.
+Les quatre variantes de stockage observent un pas ; ce retour ne remplace pas
+les arrivées complètes, les replays historiques ni une mesure CPU comparative.
+
 `actions` construit cinq cibles et leurs dépendances, lance neuf contrats CTest,
 puis **toute la suite Java FFM**, les contrats Java, Spotless et Javadoc.
 Gradle compile une seule fois ; il réutilise ses classes pour `nativeTest`.

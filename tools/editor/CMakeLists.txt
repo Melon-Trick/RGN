@@ -532,6 +532,11 @@ if(Python3_Interpreter_FOUND)
         --smoothing-mode 1 --exact-targets)
     set_tests_properties(rgn.editor-nearby-arrivals PROPERTIES
         LABELS "editor;headless;avoidance;regression" TIMEOUT 180 RUN_SERIAL TRUE)
+    add_test(NAME rgn.editor-arrival-storage COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/arrival_storage.py"
+        "$<TARGET_FILE:rgn.editor-report>" "${CMAKE_CURRENT_BINARY_DIR}/arrival-storage")
+    set_tests_properties(rgn.editor-arrival-storage PROPERTIES
+        LABELS "editor;headless;memory;regression" TIMEOUT 180 RUN_SERIAL TRUE)
     add_test(NAME rgn.editor-crowd-smoothing-inputs COMMAND "${Python3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/crowd_arrival_contracts.py"
         "${CMAKE_CURRENT_BINARY_DIR}/crowd-smoothing-inputs")

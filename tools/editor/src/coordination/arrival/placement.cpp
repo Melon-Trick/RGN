@@ -8,6 +8,8 @@
 #include <rgn/planning/coordination/navigation_arrival_placement.h>
 #include <rgn/planning/core/navigation_path.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/query_options.h>
+#include <rgn/planning/incremental/navigation_incremental_routes.h>
 
 #include <algorithm>
 #include <chrono>
@@ -17,6 +19,7 @@
 #include <new>
 #include <optional>
 #include <span>
+#include <string>
 #include <type_traits>
 #include <utility>
 
@@ -25,6 +28,8 @@
 #include <rgn_editor/actors/definition.h>
 #include <rgn_editor/actors/runtime/actor_state.h>
 #include <rgn_editor/coordination/arrival/placement.h>
+#include <rgn_editor/motion_preview.h>
+#include <rgn_editor/retained_routing.h>
 #include <rgn_editor/runner.h>
 #include <rgn_editor/scene/document.h>
 
@@ -68,12 +73,31 @@ bool supportsArrivalActor(const ActorState& actor, const ActorDefinition& defini
 struct PreparedArrival {
     std::size_t index{};
     NavigationArrivalSubset subset;
-    ActorState actor;
+    // Compact staging: publication consumes exactly the fields below, whereas ActorState also
+    // contains history, reservation/action execution and dynamics that remain in the live actor.
+    // For n participants, the reserved record array costs n * sizeof(PreparedArrival), replacing
+    // n complete ActorState records without introducing per-record allocations. One transient
+    // ActorState serves each query; only its publication payload survives that iteration.
+    // Both versions use O(n + P) storage, with P the admitted path payload: this lowers the
+    // coefficient of n, not the asymptotic bound. Field transfer performs O(n) move operations
+    // without copying path buffers. Both versions' non-query work is O(n + S + R), where S is the
+    // total topology span count and R is destruction of replaced/discarded payloads; reclamation is
+    // not assumed O(1). Route queries retain their own complexity. The transaction keeps its
+    // all-or-nothing publication and conservative path accounting; reducing these records neither
+    // raises the quota nor guarantees that every cohort fits it.
+    PathResult route;
+    MovementController controller;
+    std::optional<QueryPathPolicy> effectiveQuery;
+    std::shared_ptr<const MotionPreview> preview;
+    std::shared_ptr<RetainedActorRouting> retainedRouting;
+    NavigationIncrementalInfo retainedInfo;
+    double queryMs{};
+    std::string status;
 };
 void publishArrivalActor(ActorState& live, PreparedArrival&& prepared) noexcept {
-    static_assert(std::is_nothrow_move_assignable_v<ActorState>,
+    static_assert(std::is_nothrow_move_assignable_v<PreparedArrival>,
                   "startup publication requires nonthrowing state moves");
-    auto& candidate = prepared.actor;
+    auto& candidate = prepared;
     live.route = std::move(candidate.route);
     live.controller = std::move(candidate.controller);
     live.effectiveQuery = std::move(candidate.effectiveQuery);
@@ -145,13 +169,21 @@ public:
             PreparedArrival work;
             work.index = indices_[slot];
             work.subset = subsets_[slot];
-            if (!query(work.index, work.subset, work.actor))
+            ActorState candidate;
+            if (!query(work.index, work.subset, candidate))
                 return PlacementFailure{audit_.status, nullptr};
-            if (!retainPreparedRoute(work))
+            if (!retainPreparedRoute(candidate))
                 return PlacementFailure{PathStatus::budgetExceeded,
                                         "Placement : plafond des trajets prepares"};
-            work.subset.position =
-                work.actor.controller.motionPlan()->path().points.back().position;
+            work.subset.position = candidate.controller.motionPlan()->path().points.back().position;
+            work.route = std::move(candidate.route);
+            work.controller = std::move(candidate.controller);
+            work.effectiveQuery = std::move(candidate.effectiveQuery);
+            work.preview = std::move(candidate.preview);
+            work.retainedRouting = std::move(candidate.retainedRouting);
+            work.retainedInfo = std::move(candidate.retainedInfo);
+            work.queryMs = candidate.queryMs;
+            work.status = std::move(candidate.status);
             prepared_.push_back(std::move(work));
         }
         return std::nullopt;
@@ -204,11 +236,11 @@ private:
             return PlacementFailure{result.status, "Placement : preparation geometrique refusee"};
         return std::nullopt;
     }
-    [[nodiscard]] bool retainPreparedRoute(const PreparedArrival& work) {
+    [[nodiscard]] bool retainPreparedRoute(const ActorState& candidate) {
         const std::size_t components[]{
-            pathDynamicStorageBytes(work.actor.route.path),
-            pathDynamicStorageBytes(work.actor.controller.motionPlan()->path()),
-            work.actor.targets.capacity() * sizeof(Vec3)};
+            pathDynamicStorageBytes(candidate.route.path),
+            pathDynamicStorageBytes(candidate.controller.motionPlan()->path()),
+            candidate.targets.capacity() * sizeof(Vec3)};
         for (const auto bytes : components)
             if (bytes > budget_.maximum() - budget_.used()
                 || !paths_->resize(paths_->bytes() + bytes))

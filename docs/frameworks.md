@@ -185,6 +185,8 @@ il vérifie alignement et arithmétique sans copier le tableau. L'adaptateur
 [réactif Studio](reactive_arrival_placement.md) prépare les routes dans une
 transaction propriétaire : snapshot immuable, requêtes injectées sous contrat
 statique, staging via `SharedBudgetVector` et publication sans exception.
+Les records privés ne retiennent que le payload publié ; les requêtes utilisent
+chacune un `ActorState` temporaire, sans recopier les historiques d'exécution.
 Les buts publics restent distincts des sous-régions d'exécution. Cette
 orchestration réactive complète par les hôtes C/Java reste non qualifiée.
 

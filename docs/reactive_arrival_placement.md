@@ -61,6 +61,14 @@ Le plafond de préparation couvre les records de transaction, les sous-régions,
 le scratch natif du groupe et les tableaux de chemins retenus ; les vecteurs
 utilisent le ledger partagé du framework. Le pic conserve le maximum observé
 pendant ces phases, y compris le matching temporaire.
+Chaque record conserve uniquement les champs publiés (route, contrôleur, politique,
+aperçu, routage retenu et diagnostics), avec un `ActorState` temporaire par requête.
+Les historiques et états d'autres fonctionnalités restent dans l'acteur vivant.
+Le stockage reste O(n + P), pour n participants et P octets de chemins admis :
+la compaction réduit le coût par record, sans changer cet ordre de grandeur.
+Le transfert effectue O(n) mouvements de champs ; les parcours de topologie et
+la destruction des anciens payloads ont leurs propres coûts. Les tableaux de
+chemins et snapshots gardent leur décompte conservateur.
 Les requêtes, courbes, aperçus et données du monde gardent leurs budgets et
 propriétaires existants. Ce plafond n’est donc pas une borne de mémoire totale
 du processus. `maximum_agents` borne les acteurs inspectés, y compris ceux que
@@ -79,3 +87,8 @@ régressions causales par les topologies, populations, transformations, ordres
 et dynamiques. Ajouter `--algorithm minimum_cost_perimeter` sélectionne le nouveau
 mode et ses neuf témoins ciblés ; `--matrix` étend le même choix à 109 scènes.
 Un passage fini n’établit pas de progression universelle.
+
+Le scope `--scope arrival-storage` vérifie la préparation compacte sur quatre
+variantes de population, pose et ordre, avec des quotas explicites serrés et
+un refus à un octet sous chaque pic mesuré. Ce test observe un seul pas : il ne
+qualifie pas l'arrivée d'une foule ni l'admission de 64 participants au quota omis.
