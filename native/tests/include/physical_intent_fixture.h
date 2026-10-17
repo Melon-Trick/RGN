@@ -88,6 +88,8 @@ public:
                                  : AvoidanceStepStatus::collisionRejected};
     }
     Vec3 proposed(std::size_t index) const override {
+        if (forecastPrepared)
+            return prepared[index];
         if (reactiveCommands)
             return (*reactiveCommands)[index];
         for (std::size_t i = 0; i < count; ++i)

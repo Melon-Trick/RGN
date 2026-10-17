@@ -1,0 +1,327 @@
+{
+  "scope": "stationary occupation at shared physical-intent publication boundary",
+  "base_commit": "bd28ca46373d9c481f75aba04fb5721c9e91064e",
+  "identities": {
+    "archive": "/home/riege/rgn-stationary-intent-20261017/candidate-r3/native.a",
+    "archive_sha256": "e3aa69e2ebcc341ee49846cbb3606ec9f3376f47f0c97b1d821f1e2436e246c5",
+    "runner": "/home/riege/rgn-stationary-intent-20261017/candidate-r3/report",
+    "runner_sha256": "d323158f4e1d355a77d579be709348b382ce54883865127170c12ef09a30d1ee",
+    "base_archive": "/home/riege/rgn-controller-snapshot-20261017/candidate/native.a",
+    "base_sha256": "f8f02a11ca82b23be0c5bd15e3ae538d6f3d34889ba78db287e2a3a5d5059d4f",
+    "scoped_link_only": true,
+    "sources": {
+      "native/src/motion/avoidance/intents/motion_intent_step.cpp": "85359cacb89c2dca076a49d3772c1108a9e9da1ce998c09ce1ba69db6845d384",
+      "native/src/motion/avoidance/intents/motion_intent_validation.cpp": "b41031544bab3b0dff334c8a85f1ee321b589ace4235b8d8731b5b324da51a49",
+      "native/tests/physical_intent_tests.cpp": "68132ac6639489f91b9f9eca63a5a3da9ec8b552313638fb4dcf51ff42c95661",
+      "native/tests/physical_arrival_tests.cpp": "8d7806287529ec32de7daccf1afdf435412320ae3a7f24cf1a0dba6915746d86",
+      "native/tests/physical_detour_tests.cpp": "130064ae7af96574c633155a1b55273d37dd8acd2fae5336b824b09ef10b860a",
+      "native/tests/physical_stationary_intent_tests.cpp": "d70defedff0f08f7b3187f9e9104d2ac76c0cb35d35b98c91df447f76047143e",
+      "native/tests/include/physical_intent_fixture.h": "0474be4cf6334da4f2fbf34ae0252cbbfd4516ac1319000238b7e94b6a4a6492"
+    }
+  },
+  "permanent_variants": 72,
+  "direct_publication_controls": 2,
+  "gcc_clang_full_physical_intent_contracts": true,
+  "red_witness_exit": 1,
+  "strict_final_units": 2,
+  "strict_unchanged_units_retained": 2,
+  "cognitive": {
+    "needsRecovery": 16,
+    "validateReactiveCommand": 3,
+    "publishReactive": 15,
+    "stationaryRecovery": 12,
+    "publicationGuard": 4,
+    "physicalStationaryIntentContracts": 15
+  },
+  "sanitizer_scope": "two changed production units and physical-intent fixtures; retained SDK uninstrumented",
+  "retained_final_scope_catalog_refusals": [
+    "windows-final/20261017-215705-1b6cc5b6/regression.json"
+  ],
+  "windows_initial_ctests": 58,
+  "windows_final_subset_ctests": 4,
+  "windows_unique_ctests": 58,
+  "windows_helper_extraction_scope": "initial broad campaign before equivalent helper extraction; final affected boundary/public ABI and Java publication replayed",
+  "java_ffm_publication": true,
+  "replays": 31,
+  "all_non_timing_fields_equal": true,
+  "benchmark_workloads": 21,
+  "new_benchmark_contracts_and_controlled_timings": 1,
+  "identical_executable_qualifications_reused": 20,
+  "benchmark_absolute_gate_passed": false,
+  "retained_absolute_refusal": "ground-streaming",
+  "benchmarks": {
+    "clearance": {
+      "new_execution": false,
+      "reason": "identical executable and arguments",
+      "binary_sha256": "f64d621cf56bdc415e63cba7fd9fb634e80d4a0c40010dd8e4e336f2a506abb3",
+      "arguments": [],
+      "prior_qualification_sha256": "b6005a8d81d5f654e85eb385669f3a970b65e9a1abd346d0c59bc308ad22e006",
+      "absolute_passed": true,
+      "relative_passed": true
+    },
+    "registry-pipeline": {
+      "new_execution": false,
+      "reason": "identical executable and arguments",
+      "binary_sha256": "f1d049cbb18ff34a0b05d6f7c770da0282944a612a2cd4b32a7de38420f85df6",
+      "arguments": [],
+      "prior_qualification_sha256": "b6005a8d81d5f654e85eb385669f3a970b65e9a1abd346d0c59bc308ad22e006",
+      "absolute_passed": true,
+      "relative_passed": true
+    },
+    "navigation-pipeline": {
+      "new_execution": false,
+      "reason": "identical executable and arguments",
+      "binary_sha256": "bc90b3fe524f39abc0a19cf53faa3ed1a933d7862550f6ea3d930667f2d2ee3e",
+      "arguments": [],
+      "prior_qualification_sha256": "b6005a8d81d5f654e85eb385669f3a970b65e9a1abd346d0c59bc308ad22e006",
+      "absolute_passed": true,
+      "relative_passed": true
+    },
+    "kinematic-pathfinding": {
+      "new_execution": false,
+      "reason": "identical executable and arguments",
+      "binary_sha256": "461807150f9adf397c9d9aae6a16a72b17aa4dfd1517417326559642b87ebd02",
+      "arguments": [],
+      "prior_qualification_sha256": "b6005a8d81d5f654e85eb385669f3a970b65e9a1abd346d0c59bc308ad22e006",
+      "absolute_passed": true,
+      "relative_passed": true
+    },
+    "runtime-scalability": {
+      "new_execution": false,
+      "reason": "identical executable and arguments",
+      "binary_sha256": "a152727444bdd554ddfd1ffe3f0f024166f13daa2528b682c119999f868dbfeb",
+      "arguments": [],
+      "prior_qualification_sha256": "b6005a8d81d5f654e85eb385669f3a970b65e9a1abd346d0c59bc308ad22e006",
+      "absolute_passed": true,
+      "relative_passed": true
+    },
+    "world-state": {
+      "new_execution": false,
+      "reason": "identical executable and arguments",
+      "binary_sha256": "c937ae0d9e5f3aff4c0625c5c7ac049d4bd9a14e803527ff7a54c9199225dad0",
+      "arguments": [],
+      "prior_qualification_sha256": "b6005a8d81d5f654e85eb385669f3a970b65e9a1abd346d0c59bc308ad22e006",
+      "absolute_passed": true,
+      "relative_passed": true
+    },
+    "snapshot-cow": {
+      "new_execution": false,
+      "reason": "identical executable and arguments",
+      "binary_sha256": "27d3086b7cafeb51985c87376ddbef73094634c557d0f93193993ea67e917d15",
+      "arguments": [],
+      "prior_qualification_sha256": "b6005a8d81d5f654e85eb385669f3a970b65e9a1abd346d0c59bc308ad22e006",
+      "absolute_passed": true,
+      "relative_passed": true
+    },
+    "production-runtime": {
+      "new_execution": false,
+      "reason": "identical executable and arguments",
+      "binary_sha256": "26a37ea776ac491090c952be4453f45e261ca676c1fe161579ee4db62a9ec5bf",
+      "arguments": [],
+      "prior_qualification_sha256": "b6005a8d81d5f654e85eb385669f3a970b65e9a1abd346d0c59bc308ad22e006",
+      "absolute_passed": true,
+      "relative_passed": true
+    },
+    "volume-query": {
+      "new_execution": false,
+      "reason": "identical executable and arguments",
+      "binary_sha256": "c3fbb660ec201fe92444e45590886a12ab68ed529e6be447380366ebdb685c2c",
+      "arguments": [],
+      "prior_qualification_sha256": "b6005a8d81d5f654e85eb385669f3a970b65e9a1abd346d0c59bc308ad22e006",
+      "absolute_passed": true,
+      "relative_passed": true
+    },
+    "surface-navigation": {
+      "new_execution": false,
+      "reason": "identical executable and arguments",
+      "binary_sha256": "9e0865425211bc2f99b6715bcb397bdf68967375c72df1dcb28b5bfb51f0ff84",
+      "arguments": [],
+      "prior_qualification_sha256": "b6005a8d81d5f654e85eb385669f3a970b65e9a1abd346d0c59bc308ad22e006",
+      "absolute_passed": true,
+      "relative_passed": true
+    },
+    "navigation-engine": {
+      "new_execution": false,
+      "reason": "identical executable and arguments",
+      "binary_sha256": "c0399f1984c4e02bd2e24a7f70908c072e017fa45f594d293621e90d5774d2ed",
+      "arguments": [],
+      "prior_qualification_sha256": "b6005a8d81d5f654e85eb385669f3a970b65e9a1abd346d0c59bc308ad22e006",
+      "absolute_passed": true,
+      "relative_passed": true
+    },
+    "ground-navigation": {
+      "new_execution": false,
+      "reason": "identical executable and arguments",
+      "binary_sha256": "98c4096ef57635ce62a671355652da6452bc5148445810601bcb69fd05a1171a",
+      "arguments": [],
+      "prior_qualification_sha256": "b6005a8d81d5f654e85eb385669f3a970b65e9a1abd346d0c59bc308ad22e006",
+      "absolute_passed": true,
+      "relative_passed": true
+    },
+    "ground-streaming": {
+      "new_execution": false,
+      "reason": "identical executable and arguments",
+      "binary_sha256": "7f056c44e6b7cfb8c182c115c2b7d29f692f2ae8c53bae2c1e5d3c2d8ac01bd8",
+      "arguments": [],
+      "prior_qualification_sha256": "b6005a8d81d5f654e85eb385669f3a970b65e9a1abd346d0c59bc308ad22e006",
+      "absolute_passed": false,
+      "relative_passed": true
+    },
+    "ground-scenarios": {
+      "new_execution": false,
+      "reason": "identical executable and arguments",
+      "binary_sha256": "05c0dc34d0efeb86c715d650ccdb70716bc5aca563d4919fa747305dc7c472e1",
+      "arguments": [],
+      "prior_qualification_sha256": "b6005a8d81d5f654e85eb385669f3a970b65e9a1abd346d0c59bc308ad22e006",
+      "absolute_passed": true,
+      "relative_passed": true
+    },
+    "avoidance": {
+      "new_execution": true,
+      "absolute_passed": true,
+      "relative_passed": true,
+      "timing": {
+        "passed": true,
+        "reference_median_ms": 70.08884700007911,
+        "candidate_median_ms": 73.80611349981336,
+        "maximum_allowed_median_ms": 77.09773170008702,
+        "maximum_median_regression_percent": 10,
+        "jitter_allowance_ms": 5,
+        "candidate_within_limit": true,
+        "distributions": {
+          "reference": {
+            "count": 8,
+            "min_ms": 67.31320899962157,
+            "median_ms": 70.08884700007911,
+            "max_ms": 77.66191099835851,
+            "median_absolute_deviation_ms": 0.7564619991171639
+          },
+          "candidate": {
+            "count": 8,
+            "min_ms": 69.40556500012462,
+            "median_ms": 73.80611349981336,
+            "max_ms": 82.67812699887145,
+            "median_absolute_deviation_ms": 2.900704498642881
+          },
+          "reference_control": {
+            "count": 8,
+            "min_ms": 68.79246499920555,
+            "median_ms": 71.23239300017303,
+            "max_ms": 78.01282099899254,
+            "median_absolute_deviation_ms": 1.7537900002935203
+          }
+        },
+        "reference_control": {
+          "passed": true,
+          "forward": {
+            "passed": true,
+            "reference_median_ms": 70.08884700007911,
+            "candidate_median_ms": 71.23239300017303,
+            "maximum_allowed_median_ms": 77.09773170008702,
+            "maximum_median_regression_percent": 10,
+            "jitter_allowance_ms": 5
+          },
+          "reverse": {
+            "passed": true,
+            "reference_median_ms": 71.23239300017303,
+            "candidate_median_ms": 70.08884700007911,
+            "maximum_allowed_median_ms": 78.35563230019034,
+            "maximum_median_regression_percent": 10,
+            "jitter_allowance_ms": 5
+          }
+        },
+        "verdict": "passed"
+      }
+    },
+    "multi-domain": {
+      "new_execution": false,
+      "reason": "identical executable and arguments",
+      "binary_sha256": "bcca42875da0da57193c07d3941d8c8d69739087bcaa3cc99af80b9a0a180421",
+      "arguments": [],
+      "prior_qualification_sha256": "b6005a8d81d5f654e85eb385669f3a970b65e9a1abd346d0c59bc308ad22e006",
+      "absolute_passed": true,
+      "relative_passed": true
+    },
+    "trajectory": {
+      "new_execution": false,
+      "reason": "identical executable and arguments",
+      "binary_sha256": "fb5f5c82f1df2076f4c3afeb1afc2fadc24c0d5b5aae032fa5523c0fe27d7ce1",
+      "arguments": [],
+      "prior_qualification_sha256": "b6005a8d81d5f654e85eb385669f3a970b65e9a1abd346d0c59bc308ad22e006",
+      "absolute_passed": true,
+      "relative_passed": true
+    },
+    "trajectory-retarget": {
+      "new_execution": false,
+      "reason": "identical executable and arguments",
+      "binary_sha256": "6adca90566e32863c241be00d527f2e9ec30dd5ad06de7d69acf938cd790906c",
+      "arguments": [],
+      "prior_qualification_sha256": "b6005a8d81d5f654e85eb385669f3a970b65e9a1abd346d0c59bc308ad22e006",
+      "absolute_passed": true,
+      "relative_passed": true
+    },
+    "path-following": {
+      "new_execution": false,
+      "reason": "identical executable and arguments",
+      "binary_sha256": "303377884bffecfa3523536b3d36249bfc7e64c83b4a7064692a86d946f7a931",
+      "arguments": [],
+      "prior_qualification_sha256": "b6005a8d81d5f654e85eb385669f3a970b65e9a1abd346d0c59bc308ad22e006",
+      "absolute_passed": true,
+      "relative_passed": true
+    },
+    "advanced-runtime": {
+      "new_execution": false,
+      "reason": "identical executable and arguments",
+      "binary_sha256": "0a42ccf2d648bd592a15484fae855753fded3c6f55646a7eb9951d28510cd999",
+      "arguments": [],
+      "prior_qualification_sha256": "b6005a8d81d5f654e85eb385669f3a970b65e9a1abd346d0c59bc308ad22e006",
+      "absolute_passed": true,
+      "relative_passed": true
+    },
+    "link-publication": {
+      "new_execution": false,
+      "reason": "identical executable and arguments",
+      "binary_sha256": "bcca42875da0da57193c07d3941d8c8d69739087bcaa3cc99af80b9a0a180421",
+      "arguments": [
+        "--link-publication"
+      ],
+      "prior_qualification_sha256": "b6005a8d81d5f654e85eb385669f3a970b65e9a1abd346d0c59bc308ad22e006",
+      "absolute_passed": true,
+      "relative_passed": true
+    }
+  },
+  "local_added_time": "O(1) per visited source; O(n) over existing source scans",
+  "local_added_storage": "O(1)",
+  "n": "source count",
+  "excluded_costs": [
+    "runtime callbacks",
+    "support callbacks",
+    "bounded forecasting",
+    "allocations performed by callbacks"
+  ],
+  "native_probe_extra_arrivals_before_after": [
+    3,
+    3
+  ],
+  "native_probe_stationary_drift_after": false,
+  "native_probe_integrated": false,
+  "native_probe_original_verdict": "failed",
+  "abi": "1.128",
+  "schema_numeric_baseline": 164,
+  "defaults_changed": false,
+  "new_global_cpu_speedup_claimed": false,
+  "new_flamegraph": false,
+  "global_qualification": false,
+  "tickets_closed": [],
+  "current_sources": {
+    "native/src/motion/avoidance/intents/motion_intent_step.cpp": "85359cacb89c2dca076a49d3772c1108a9e9da1ce998c09ce1ba69db6845d384",
+    "native/src/motion/avoidance/intents/motion_intent_validation.cpp": "b41031544bab3b0dff334c8a85f1ee321b589ace4235b8d8731b5b324da51a49",
+    "native/tests/physical_intent_tests.cpp": "68132ac6639489f91b9f9eca63a5a3da9ec8b552313638fb4dcf51ff42c95661",
+    "native/tests/physical_arrival_tests.cpp": "8d7806287529ec32de7daccf1afdf435412320ae3a7f24cf1a0dba6915746d86",
+    "native/tests/physical_detour_tests.cpp": "130064ae7af96574c633155a1b55273d37dd8acd2fae5336b824b09ef10b860a",
+    "native/tests/physical_stationary_intent_tests.cpp": "d70defedff0f08f7b3187f9e9104d2ac76c0cb35d35b98c91df447f76047143e",
+    "native/tests/include/physical_intent_fixture.h": "0474be4cf6334da4f2fbf34ae0252cbbfd4516ac1319000238b7e94b6a4a6492",
+    "native/tests/include/physical_stationary_intent_tests.h": "735bdb896bec6aa4964a7e5b0be77cb8ca065c43e31f1ce401bb1c3f366f1d1c",
+    "native/tests/CMakeLists.txt": "1e03762b75d942153a74a0b60480c029438aa0bcd7ae91dd772728d5c1c3296c"
+  }
+}

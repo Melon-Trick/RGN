@@ -20,6 +20,7 @@
 #include "physical_arrival_tests.h"
 #include "physical_detour_tests.h"
 #include "physical_intent_fixture.h"
+#include "physical_stationary_intent_tests.h"
 #include "rgn/framework/memory/retained_memory_budget.h"
 #include "rgn/motion/avoidance/intents/intent_forecast_collision.h"
 #include "rgn/motion/avoidance/intents/motion_intent_cache.h"
@@ -516,6 +517,7 @@ void terminalPairCertificate() {
 } // namespace
 int main() {
     try {
+        physicalStationaryIntentContracts();
         correctedCommandsRetainControllerContinuation();
         physicalArrivalContracts();
         physicalDetourContracts();

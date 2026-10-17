@@ -1,6 +1,6 @@
 # Travail restant — RGN
 
-État du **17 octobre 2026**. La migration RGN dispose d’une
+État du **18 octobre 2026**. La migration RGN dispose d’une
 [qualification limitée et de refus conservés](test/benchmarks/reports/rgn-identity-20261002/README.md) ;
 le lot daté du 2 octobre conserve 375 contrats fonctionnels Linux et
 21 contrats de benchmark séparés après correction du suivi. Mesures comparées et autres plateformes restent
@@ -416,6 +416,15 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
   ni résolution des refus de progression revendiqués. Streaming dépasse encore
   320 ms sur deux binaires identiques ; garde global refusé, REG-002 reste ouvert.
   [Coûts, commentaires et limites](test/benchmarks/reports/controller-shared-snapshot-20261017/README.md).
+- [x] Respecter l’occupation stationnaire des intentions sans contrôleur à la
+  détection et à la publication partagée : 72 variantes, deux contrôles directs,
+  rouge/vert natif, GCC/Clang et sanitaires partiels, 58 contrats Windows puis
+  quatre ciblés finaux avec FFM/publication ; 31 replays sûrs identiques hors temps.
+  Un benchmark modifié remesuré, 20 preuves conservées par identité ; refus streaming
+  inchangé. Sonde réelle sans dérive : trois contournements privés restent admis,
+  trois autres restent non admis ; verdict original failed et guidance non intégrée.
+  Aucun réglage/ABI changé, aucun gain CPU global ni progrès universel revendiqué.
+  [Frontière partagée, preuves et limites](test/benchmarks/reports/stationary-intent-publication-20261017/README.md).
 - [ ] Améliorer la progression réactive Ground et l’ordre d’accès au-delà
   de ce périmètre ; résoudre les neuf refus historiques conservés.
   Le diagnostic grille64/préparation3Mio à60s compte36 événements,40 fins

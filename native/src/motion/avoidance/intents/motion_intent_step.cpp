@@ -65,7 +65,15 @@ std::optional<bool> IntentStep::needsRecovery() {
         const auto requested = observed.preferred - observed.state.velocity;
         const auto velocity = runtime.proposed(observed.index);
         const auto selected = velocity - observed.state.velocity;
-        needsForecast = requested != Vec3{} && geometry_detail::dotWide(requested, selected) <= 0.;
+        // A zero preference is not a stationary command: reciprocal projection
+        // can still nudge a resting neighbour. A null controller promises fixed
+        // occupation, so such a proposal needs a certified replacement too.
+        // Adds O(1) scalar work per visited source, O(n) over this existing pass,
+        // with O(1) extra storage. Runtime callbacks, support checks and bounded
+        // forecasting retain their own costs; this is no O(1) forecast claim.
+        needsForecast =
+            (!source.controller && velocity != Vec3{})
+            || (requested != Vec3{} && geometry_detail::dotWide(requested, selected) <= 0.);
         if (!needsForecast && source.controller && velocity != observed.preferred) {
             // The host certificate can cover wider support than the controller's
             // retained route. Screen its corrected heading over the user's preview

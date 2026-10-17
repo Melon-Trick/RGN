@@ -58,6 +58,23 @@ AvoidanceIntentStatus validateSource(const AvoidanceMotionIntent& source,
         return AvoidanceIntentStatus::unsupportedCapability;
     return AvoidanceIntentStatus::success;
 }
+AvoidanceIntentStatus validateReactiveCommand(IntentRuntime& runtime,
+                                              const AvoidanceMotionIntent& source,
+                                              const IntentObservation& current) {
+    if (source.controller)
+        return AvoidanceIntentStatus::success;
+    // Ordinary, retained, paced-refusal and deferred publication share this
+    // boundary. An unmodelled stationary source must remain stationary even
+    // when optional forecasting failed; collision-free motion alone does
+    // not satisfy that intention. Reuse admission validation, then inspect
+    // the actual prepared velocity. O(1) local work/storage per source, plus
+    // runtime and support callback costs; the publication scan remains O(n).
+    const auto status = validateSource(source, current);
+    if (status != AvoidanceIntentStatus::success)
+        return status;
+    return runtime.proposed(current.index) == Vec3{} ? AvoidanceIntentStatus::success
+                                                     : AvoidanceIntentStatus::unsupportedCapability;
+}
 } // namespace
 
 bool interruption(const QueryControl& execution, AvoidanceIntentResult& result) {
@@ -162,6 +179,11 @@ bool publishReactive(IntentRuntime& runtime,
         IntentObservation current;
         if (!runtime.observe(source.agent, current) || !currentSupport(current)) {
             result.status = AvoidanceIntentStatus::stale;
+            return false;
+        }
+        const auto status = validateReactiveCommand(runtime, source, current);
+        if (status != AvoidanceIntentStatus::success) {
+            result.status = status;
             return false;
         }
     }
