@@ -384,8 +384,11 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
   [Cinq catégories et limites](test/benchmarks/reports/ground-nearby-arrivals-20261017/README.md).
 - [ ] Améliorer la progression réactive Ground et l’ordre d’accès au-delà
   de ce périmètre. Les neuf blocages des anciennes matrices18/27 sont reproduits ;
-  le diagnostic grille64/préparation3Mio atteint36/64 arrivées en60s, avec28
-  alertes conservées et verdict en échec. Analyser leurs routes d’accès, puis
+  le diagnostic grille64/préparation3Mio à60s compte36 événements,38 fins
+  observées au repos et26 non terminés, avec28 alertes conservées. Le mode9
+  explicite compte38 événements/58 fins/six non terminés. Trois prototypes
+  régressifs rejetés, tous les verdicts restent en échec. Analyser la guidance
+  des routes d’accès occupées, puis
   les grands flux face à face à seize ; étendre le placement de groupe aux
   routes d’accès aux places occupées. Les résultats datés 29/36 et 109/109
   portent sur des campagnes/configurations distinctes, à conserver. Les
@@ -397,7 +400,7 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
   grands refus à seize conservés, pas de nouveau quota ni qualification globale.
   Parité C/Java des topologies Studio à huit, corps inclinés/mixtes,
   axes disjoints dans l’oracle Studio et physique hôte encore à qualifier.
-  [Diagnostic actuel et limites](test/benchmarks/reports/ground-arrival-staging-20261017/README.md), [Qualification courante](test/benchmarks/reports/ground-intent-projection-20261016/README.md), [limites des campagnes antérieures](test/benchmarks/reports/ground-intent-continuation-20261015/README.md).
+  [Diagnostic d’accès et compteurs](test/benchmarks/reports/ground-crowd-access-20261017/README.md), [Qualification courante](test/benchmarks/reports/ground-intent-projection-20261016/README.md), [limites des campagnes antérieures](test/benchmarks/reports/ground-intent-continuation-20261015/README.md).
 - [ ] Réduire les arrêts de réorganisation, notamment le retour Volume à
   28 agents (104,65 s simulées). Les huit variantes 20/28 arrivent mais ne
   prouvent pas une navigation fluide. Conserver les capacités et quotas.

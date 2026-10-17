@@ -9,9 +9,45 @@ from crowd_audit import audit, swept_clearance
 from crowd_scenarios import SCENARIOS, configure, generate, separate_targets
 from crowd_transform import quarter_turn
 from crowd_arrival_region import fixture
+from crowd_matrix import summarize_outcomes
 
 
 class CrowdMatrixContracts(unittest.TestCase):
+    def test_arrival_events_and_terminal_states_stay_independent(self):
+        rows = [{"arrival_s": 2., "terminal_observed": True, "first_failure": None},
+                {"arrival_s": None, "terminal_observed": True,
+                 "first_failure": {"code": "stalled", "step": 1}},
+                {"arrival_s": None, "terminal_observed": False,
+                 "first_failure": {"code": "stalled", "step": 3}}]
+        before = copy.deepcopy(rows)
+        self.assertEqual(summarize_outcomes(rows), {
+            "arrived": 1, "observed_terminals": 2, "terminal_without_arrival": 1,
+            "nonterminal": 1})
+        self.assertEqual(rows, before)
+        # A previous event can also outlive a terminal pose (e.g. a repeated program).
+        self.assertEqual(summarize_outcomes([{"arrival_s": 2., "terminal_observed": False}]), {
+            "arrived": 1, "observed_terminals": 0, "terminal_without_arrival": 0,
+            "nonterminal": 1})
+
+    def test_missing_legacy_terminal_evidence_stays_unknown(self):
+        for rows in ([{"arrival_s": None}],
+                     [{"arrival_s": 2., "terminal_observed": True}, {"arrival_s": None}]):
+            result = summarize_outcomes(rows)
+            self.assertEqual(result["arrived"], sum(a["arrival_s"] is not None for a in rows))
+            self.assertIsNone(result["observed_terminals"])
+            self.assertIsNone(result["terminal_without_arrival"])
+            self.assertIsNone(result["nonterminal"])
+        self.assertEqual(summarize_outcomes([]), {
+            "arrived": 0, "observed_terminals": 0, "terminal_without_arrival": 0,
+            "nonterminal": 0})
+
+    def test_invalid_terminal_observations_cannot_be_truthy_successes(self):
+        for value in (0, 1, "true", "false", None, [], {}):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                summarize_outcomes([{"arrival_s": None, "terminal_observed": value}])
+        with self.assertRaises(KeyError):
+            summarize_outcomes([{"terminal_observed": True}])
+
     def test_arrival_topologies_preserve_budgets_and_regions(self):
         for topology in ("island64", "doorway64", "counterflow64"):
             for count in (4, 8, 16):

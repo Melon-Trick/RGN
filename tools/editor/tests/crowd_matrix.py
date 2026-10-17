@@ -8,12 +8,16 @@ import math
 import random
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import time
 
 from crowd_scenarios import SCENARIOS, configure, generate, separate_targets
 from crowd_audit import audit
 from crowd_transform import quarter_turn
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from campaign.outcomes import summarize_outcomes
 
 
 def run(executable, output, name, order="forward", transform="identity", *, source_scene=None,
@@ -60,11 +64,11 @@ def run(executable, output, name, order="forward", transform="identity", *, sour
             summary["traffic_passed"] &= (data["traffic"]["collections"] > 0
                                            and summary["traffic_checks"] > 0)
         summary.update(returncode=process.returncode, navigation=data["navigation"], physics=data["physics"],
-                       arrived=sum(a["arrival_s"] is not None for a in data["agents"]),
                        steps=data["steps"], simulation_s=data["simulation_s"], build_ms=data["build_ms"],
                        last_step_ms=data["last_step_ms"],
                        failures=[{"name": a["name"], "failure": a["first_failure"]}
                                  for a in data["agents"] if a["first_failure"] is not None])
+        summary.update(summarize_outcomes(data["agents"]))
         summary["navigation_passed"] = (process.returncode in (0, 3)
                                          and data["navigation"] == "succeeded"
                                          and summary["arrived"] == len(scene["actors"])

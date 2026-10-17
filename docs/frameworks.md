@@ -345,6 +345,13 @@ portent observation et synchronisation ; la politique de réception reste au Stu
 
 ## Rangement et travail restant
 
+La projection des résultats de foule appartient à
+`tools/editor/campaign/outcomes.py` : contrat pur sur les lignes natives, partagé
+par les campagnes, le garde de continuation et la visualisation. Événements,
+observations terminales et verdicts restent indépendants ; les observations
+historiques absentes ne sont pas reconstituées. Aucun algorithme natif ne dépend
+de ce consommateur Python ; le scope `crowd-outcomes` vérifie sa frontière.
+
 Le framework FFI de transport expose `error_boundary.h` et `structure_access.h`.
 Les helpers d'ownership et de copie ne dépendent plus de handles métier. Son test
 `ffi-transport` lie l'implémentation d'erreur sans Engine ni bibliothèque native

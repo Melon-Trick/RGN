@@ -3,10 +3,14 @@ import argparse
 import copy
 import json
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
 from crowd_audit import audit
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from campaign.outcomes import summarize_outcomes
 
 
 def main():
@@ -43,10 +47,14 @@ def main():
     assert exit_code == 1 and stopped["navigation"] == "failed"
     assert stopped["agents"][0]["first_failure"]["code"] == "stalled"
     assert not stopped["agents"][0]["terminal_observed"]
+    assert summarize_outcomes(stopped["agents"]) == {
+        "arrived": 0, "observed_terminals": 0, "terminal_without_arrival": 0, "nonterminal": 1}
     exit_code, observed = run("observed", scene, 18000, "--observe-stalls")
     assert exit_code == 1 and observed["navigation"] == "failed"
     assert observed["verdict"] == "failed" and observed["agents"][0]["arrival_s"] is None
     assert observed["agents"][0]["terminal_observed"]
+    assert summarize_outcomes(observed["agents"]) == {
+        "arrived": 0, "observed_terminals": 1, "terminal_without_arrival": 1, "nonterminal": 0}
     assert observed["agents"][0]["first_failure"] == stopped["agents"][0]["first_failure"]
     assert observed["agents"][0]["trail"][:stopped["steps"] + 1] == stopped["agents"][0]["trail"]
     assert audit(observed, scene)["safety_passed"]

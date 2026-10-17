@@ -1,6 +1,7 @@
 """Compare measured Ground arrival traces using shared crowd colours and geometry."""
 import argparse
 from pathlib import Path
+import sys
 
 import matplotlib
 matplotlib.use("Agg")
@@ -12,10 +13,16 @@ import numpy as np
 
 from render_crowd_matrix import color, load
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "editor"))
+from campaign.outcomes import summarize_outcomes
+
 
 def render(before, after, output, title="Ground · région finale du suivi discret",
-           after_label="Correctif", side_by_side=False):
+           after_label="Correctif", side_by_side=False, terminal_observations=False):
     captures = [load(before), load(after)]
+    outcomes = [summarize_outcomes(report["agents"]) for _, report in captures]
+    if terminal_observations and any(row["observed_terminals"] is None for row in outcomes):
+        raise ValueError("Terminal rendering requires complete native terminal observations")
     points = [point[:2] for _, report in captures for agent in report["agents"]
               for point in agent["trail"]]
     for scene, _ in captures:
@@ -35,7 +42,8 @@ def render(before, after, output, title="Ground · région finale du suivi discr
     figure, axes = plt.subplots(1 if side_by_side else 2, 2 if side_by_side else 1,
                                 figsize=size, sharex=True, sharey=True,
                                 facecolor="#f4f7fa")
-    for ax, (scene, report), label in zip(axes, captures, ("Référence", after_label)):
+    for ax, (scene, report), label, outcome in zip(
+            axes, captures, ("Référence", after_label), outcomes):
         ax.add_collection(PolyCollection([[p[:2] for p in t] for t in scene["triangles"]],
                                          facecolor="#e0e6eb", edgecolors="none"))
         for goal, radius in {(tuple(a["goal"]), a["controller"]["arrivalTolerance"])
@@ -45,10 +53,11 @@ def render(before, after, output, title="Ground · région finale du suivi discr
             trail = np.asarray(actor["trail"])
             ax.plot(trail[:, 0], trail[:, 1], color=color(actor), lw=1.5)
             ax.add_patch(Circle(trail[-1, :2], config["profile"]["radius"], color=color(actor)))
-        arrived = sum(a["arrival_s"] is not None for a in report["agents"])
+        arrived = outcome["observed_terminals"] if terminal_observations else outcome["arrived"]
+        metric = "au repos" if terminal_observations else "arrivées (rapport)"
         heading = label + ("\n" if side_by_side else " · ")
         ax.set(xlim=(lower[0], upper[0]), ylim=(lower[1], upper[1]), ylabel="Y (m)",
-               title=f"{heading}{arrived}/{len(report['agents'])} arrivées · "
+               title=f"{heading}{arrived}/{len(report['agents'])} {metric} · "
                      f"{report['simulation_s']:.2f} s simulées")
         ax.set_aspect("equal")
         ax.grid(alpha=.15)
@@ -56,8 +65,8 @@ def render(before, after, output, title="Ground · région finale du suivi discr
     if side_by_side:
         axes[0].set_xlabel("X (m)")
     figure.suptitle(title, fontsize=18)
-    figure.legend(handles=[Line2D([], [], color="#138b88", label="Arrivé"),
-                           Line2D([], [], color="#d3414f", label="Échec"),
+    figure.legend(handles=[Line2D([], [], color="#138b88", label="Arrivé sans alerte"),
+                           Line2D([], [], color="#d3414f", label="Alerte conservée"),
                            Line2D([], [], color="#c88322", label="Non terminé"),
                            Line2D([], [], color="#7c8698", linestyle="--", label="Région finale")],
                   loc="lower center", ncol=4, frameon=False)
@@ -75,5 +84,8 @@ if __name__ == "__main__":
     parser.add_argument("--title", default="Ground · région finale du suivi discret")
     parser.add_argument("--after-label", default="Correctif")
     parser.add_argument("--side-by-side", action="store_true")
+    parser.add_argument("--terminal-observations", action="store_true",
+                        help="Count final native parked/rest states; failure colours stay unchanged")
     args = parser.parse_args()
-    render(args.before, args.after, args.output, args.title, args.after_label, args.side_by_side)
+    render(args.before, args.after, args.output, args.title, args.after_label, args.side_by_side,
+           args.terminal_observations)

@@ -1,6 +1,12 @@
 {
   "version": 1,
   "scopes": {
+    "crowd-outcomes": {
+      "targets": ["rgn.editor-report", "rgn.editor-report-tests"],
+      "tests": ["editor-crowd-audit", "editor-stall-observation", "editor-crowd-smoothing-inputs", "editor-reports"],
+      "java": false,
+      "python": false
+    },
     "arrival-storage": {
       "targets": ["rgn.editor-report", "rgn.editor-arrival-placement-tests"],
       "tests": ["editor-arrival-placement", "editor-arrival-storage", "editor-boundaries", "configuration-contract", "numeric-default-baseline"],

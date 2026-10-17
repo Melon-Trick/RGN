@@ -49,6 +49,21 @@ refus. Elle permet de mesurer une éventuelle terminaison ultérieure au repos ;
 elle ne transforme pas le résultat de la campagne ci-dessus en réussite.
 Voir les [options et champs du rapport](../README.md).
 
+Les résumés utilisent `campaign.outcomes.summarize_outcomes` : `arrived` conserve
+le nombre historique d'événements `arrival_s`, `observed_terminals` compte les
+états finaux `terminal_observed`, `terminal_without_arrival` leurs observations
+sans événement et `nonterminal` les acteurs non terminés. Une arrivée après
+alerte peut donc être observée sans événement enregistré. Les verdicts et
+premières alertes restent conservés ; aucune date d'arrivée n'est inventée.
+Si un ancien rapport omet les observations terminales, les trois compteurs
+d'état valent `null`, sans déduire l'état depuis les événements. Un champ présent
+doit être un booléen natif. Le scope `crowd-outcomes` vérifie ces contrats.
+
+`tools/visualization/render_crowd_arrival_region.py --terminal-observations`
+affiche explicitement les états au repos, tout en gardant les alertes en rouge.
+Cette option refuse les anciens rapports sans observation ; le rendu ordinaire
+continue de compter les événements enregistrés et de les nommer ainsi.
+
 Le profil `tools/test/development.py --scope editor-crowd-smoothing` conserve
 le garde historique à quatre participants et ajoute trois familles explicites,
 36variantes chacune :8/16participants,trois dynamiques,deux transformations,

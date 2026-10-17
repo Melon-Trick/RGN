@@ -25,6 +25,11 @@ partielle et les refus de quota, avec les gardes de frontière/configuration.
 Les quatre variantes de stockage observent un pas ; ce retour ne remplace pas
 les arrivées complètes, les replays historiques ni une mesure CPU comparative.
 
+`crowd-outcomes` vérifie la projection commune des événements d'arrivée et des
+états terminaux observés, son oracle de foule, la continuation après alerte et
+les consommateurs de rapports/lissages. Les alertes et verdicts natifs restent
+inchangés ; ce scope ne qualifie pas la progression de toutes les foules.
+
 `actions` construit cinq cibles et leurs dépendances, lance neuf contrats CTest,
 puis **toute la suite Java FFM**, les contrats Java, Spotless et Javadoc.
 Gradle compile une seule fois ; il réutilise ses classes pour `nativeTest`.
