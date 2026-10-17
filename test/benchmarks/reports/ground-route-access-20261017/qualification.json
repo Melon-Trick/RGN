@@ -1,0 +1,145 @@
+{
+  "all_final_poses_identical": true,
+  "all_native_states_at_exact_rest": true,
+  "native_queries": 24,
+  "visibility_searches": 12,
+  "all_frozen_candidates": 3,
+  "parked_only_candidates": 6,
+  "dynamic_execution_certified": false,
+  "native_source_integrated": false,
+  "independent_checks": [
+    {
+      "actor": 4,
+      "mode": "baseline",
+      "independent_gap": -0.2917250214018482,
+      "gap_against_all_frozen_bodies": -0.2917250214018482
+    },
+    {
+      "actor": 4,
+      "mode": "soft-occupancy",
+      "independent_gap": -0.2917250214018482,
+      "gap_against_all_frozen_bodies": -0.2917250214018482
+    },
+    {
+      "actor": 4,
+      "mode": "visibility-all",
+      "independent_gap": 1.1920928955078125e-07,
+      "gap_against_all_frozen_bodies": 1.1920928955078125e-07
+    },
+    {
+      "actor": 4,
+      "mode": "visibility-parked",
+      "independent_gap": 1.1920928955078125e-07,
+      "gap_against_all_frozen_bodies": 1.1920928955078125e-07
+    },
+    {
+      "actor": 7,
+      "mode": "baseline",
+      "independent_gap": -0.5361440067169074,
+      "gap_against_all_frozen_bodies": -0.5361440067169074
+    },
+    {
+      "actor": 7,
+      "mode": "soft-occupancy",
+      "independent_gap": -0.5361440067169074,
+      "gap_against_all_frozen_bodies": -0.5361440067169074
+    },
+    {
+      "actor": 7,
+      "mode": "visibility-parked",
+      "independent_gap": 1.303704773403247e-05,
+      "gap_against_all_frozen_bodies": -0.59992104108992
+    },
+    {
+      "actor": 23,
+      "mode": "baseline",
+      "independent_gap": -0.01845230937905984,
+      "gap_against_all_frozen_bodies": -0.01845230937905984
+    },
+    {
+      "actor": 23,
+      "mode": "soft-occupancy",
+      "independent_gap": -0.01845230937905984,
+      "gap_against_all_frozen_bodies": -0.01845230937905984
+    },
+    {
+      "actor": 23,
+      "mode": "visibility-parked",
+      "independent_gap": 1.303704773403247e-05,
+      "gap_against_all_frozen_bodies": -0.2901751644262844
+    },
+    {
+      "actor": 26,
+      "mode": "baseline",
+      "independent_gap": -0.20829459921798998,
+      "gap_against_all_frozen_bodies": -0.20829459921798998
+    },
+    {
+      "actor": 26,
+      "mode": "soft-occupancy",
+      "independent_gap": -0.20829459921798998,
+      "gap_against_all_frozen_bodies": -0.20829459921798998
+    },
+    {
+      "actor": 26,
+      "mode": "visibility-all",
+      "independent_gap": 1.4901161493607873e-07,
+      "gap_against_all_frozen_bodies": 1.4901161493607873e-07
+    },
+    {
+      "actor": 26,
+      "mode": "visibility-parked",
+      "independent_gap": 1.4901161493607873e-07,
+      "gap_against_all_frozen_bodies": 1.4901161493607873e-07
+    },
+    {
+      "actor": 39,
+      "mode": "baseline",
+      "independent_gap": -0.34894363465285494,
+      "gap_against_all_frozen_bodies": -0.34894363465285494
+    },
+    {
+      "actor": 39,
+      "mode": "soft-occupancy",
+      "independent_gap": -0.34894363465285494,
+      "gap_against_all_frozen_bodies": -0.34894363465285494
+    },
+    {
+      "actor": 39,
+      "mode": "visibility-parked",
+      "independent_gap": 1.303704773403247e-05,
+      "gap_against_all_frozen_bodies": -0.59992104108992
+    },
+    {
+      "actor": 58,
+      "mode": "baseline",
+      "independent_gap": -0.17429432512633675,
+      "gap_against_all_frozen_bodies": -0.17429432512633675
+    },
+    {
+      "actor": 58,
+      "mode": "soft-occupancy",
+      "independent_gap": -0.17429432512633675,
+      "gap_against_all_frozen_bodies": -0.17429432512633675
+    },
+    {
+      "actor": 58,
+      "mode": "visibility-all",
+      "independent_gap": 3.7252932960640806e-09,
+      "gap_against_all_frozen_bodies": 3.7252932960640806e-09
+    },
+    {
+      "actor": 58,
+      "mode": "visibility-parked",
+      "independent_gap": 3.7252932960640806e-09,
+      "gap_against_all_frozen_bodies": 3.7252932960640806e-09
+    }
+  ],
+  "crossing_controls": [
+    -0.6000000238418579,
+    -0.6000000238418579,
+    -0.6000000238418579
+  ],
+  "replayed_transforms": "independent geometry oracle only; native solver not rerun on transformed scenes",
+  "source_sha256": "9124ecfb4d0700146c1e115399c76041963b4823efcef43d7cbe44ee4b4fff22"
+}

@@ -387,8 +387,11 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
   le diagnostic grille64/préparation3Mio à60s compte36 événements,38 fins
   observées au repos et26 non terminés, avec28 alertes conservées. Le mode9
   explicite compte38 événements/58 fins/six non terminés. Trois prototypes
-  régressifs rejetés, tous les verdicts restent en échec. Analyser la guidance
-  des routes d’accès occupées, puis
+  régressifs rejetés, tous les verdicts restent en échec. Sonde native : six
+  candidats géométriques contre les corps garés, trois contre tous figés ;
+  aucune exécution collective certifiée. Définir le contrat natif de candidats
+  spatiaux dans le corridor capturé, budgets/stamps conservés, puis leur
+  admission physique collective et les autres topologies. [Accès spatiaux et limites](test/benchmarks/reports/ground-route-access-20261017/README.md). Reprendre ensuite
   les grands flux face à face à seize ; étendre le placement de groupe aux
   routes d’accès aux places occupées. Les résultats datés 29/36 et 109/109
   portent sur des campagnes/configurations distinctes, à conserver. Les

@@ -1,0 +1,79 @@
+{
+  "files": [
+    {
+      "path": "native/commands.json",
+      "bytes": 2534,
+      "sha256": "6d0844294f72b4c5c6eeb07aa713f9f95656e8380404085579318b228a470c90"
+    },
+    {
+      "path": "native/compile.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "native/link.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "native/results.json",
+      "bytes": 72226,
+      "sha256": "9124ecfb4d0700146c1e115399c76041963b4823efcef43d7cbe44ee4b4fff22"
+    },
+    {
+      "path": "native/run.log",
+      "bytes": 11,
+      "sha256": "9b003da6f502519d0b7da94b05f26bcae653eb4ab37e9463ea18abcfccf70e06"
+    },
+    {
+      "path": "source/freeze.py",
+      "bytes": 981,
+      "sha256": "e41fa5e04a608c7c5570a5c1cae8c1853be495929c94d7327f68684f12bc7420"
+    },
+    {
+      "path": "source/identity.json",
+      "bytes": 429,
+      "sha256": "a59faa94b3240cfcd770b1a4be66571612b5f13d892f0b4cccc661aedf7b292a"
+    },
+    {
+      "path": "source/qualify.py",
+      "bytes": 5245,
+      "sha256": "0624b7a04bb31fffe2bc82073189cdff89a0ba767dd0d34e26f384a87824141e"
+    },
+    {
+      "path": "source/route_probe.cpp",
+      "bytes": 10424,
+      "sha256": "24e71b10725269d2c1ef807a8a1ab1fe7bfad729698d491b8d47e98cb923416a"
+    },
+    {
+      "path": "source/route_probe.py",
+      "bytes": 419,
+      "sha256": "f445fb07196cab2aa2adf13a1d638cb0ff4a2a205812df5d1cad02efc919c798"
+    },
+    {
+      "path": "source/velocity_probe.py",
+      "bytes": 1645,
+      "sha256": "8f48979929ec427562d714723a2acbacd3d82c5cd921d1eaac41fc6f072b66ba"
+    },
+    {
+      "path": "source-capture/report.json",
+      "bytes": 15336084,
+      "sha256": "f9db67bec3b4f7e79078b5aaa7009dda3a63d9e5f477b107c02c309e05e401d9"
+    },
+    {
+      "path": "source-capture/run.log",
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    {
+      "path": "source-capture/scene.json",
+      "bytes": 684676,
+      "sha256": "cbc01cbb23b097328a88ce1cdce9126eb53025f98abd4dd0b393494431c82501"
+    }
+  ],
+  "archive": {
+    "bytes": 919000,
+    "sha256": "070c3a2729201873c6aeb954fcda6bbf2be8002652ae9eeeb1e1885b51df5b84",
+    "verified_files": 14
+  }
+}
