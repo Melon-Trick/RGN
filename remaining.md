@@ -382,6 +382,10 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
   courbes 45/54 : neuf entrées ont deux plans courbes au lieu de quatre,
   mais arrivent toutes.
   [Cinq catégories et limites](test/benchmarks/reports/ground-nearby-arrivals-20261017/README.md).
+- [x] Ranger le contrôleur commun des régions d’arrivée dans son sous-package
+  propriétaire, avec header/implémentation uniques, consommateurs et CMake migrés ;
+  garde7/7, deux compilateurs sur ancien SDK et11compositions Linux.
+  [Périmètre et limites](test/benchmarks/reports/arrival-controller-package-20261017/README.md).
 - [ ] Améliorer la progression réactive Ground et l’ordre d’accès au-delà
   de ce périmètre. Les neuf blocages des anciennes matrices18/27 sont reproduits ;
   le diagnostic grille64/préparation3Mio à60s compte36 événements,38 fins

@@ -276,6 +276,7 @@ transformations, corps, dynamique et topologie pour tout correctif générique.
 
 | Responsabilité | Point d'entrée |
 | --- | --- |
+| Contrôleur partagé des régions d’arrivée | [contrat](../native/internal/rgn/motion/control/arrival/controller.h), [implémentation](../native/src/motion/control/arrival/controller.cpp) |
 | Frontière de recherche CBS, quotas et ordre | [kernel.h](../native/internal/rgn/motion/control/cbs/search/kernel.h) |
 | Domaines de routes/délais, bornes et partitions | [relative.h](../native/internal/rgn/motion/control/cbs/domains/relative.h) |
 | Pression d'occupation des alternatives | [contrat](../native/internal/rgn/engine/session/reservation_route_occupancy.h), [implémentation](../native/src/engine/session/navigation_reservation_occupancy.cpp) |

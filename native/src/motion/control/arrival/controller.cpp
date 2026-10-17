@@ -1,5 +1,5 @@
 #include <rgn/motion/agent/agent_profile.h>
-#include <rgn/motion/control/arrival_region_controller.h>
+#include <rgn/motion/control/arrival/controller.h>
 #include <rgn/motion/control/movement_controller.h>
 #include <rgn/motion/trajectory/motion_plan.h>
 #include <rgn/navigation/foundation/navigation_domain.h>

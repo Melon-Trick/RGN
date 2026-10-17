@@ -1,5 +1,5 @@
 #include <rgn/engine/session/reservation_replacement.h>
-#include <rgn/motion/control/arrival_region_controller.h>
+#include <rgn/motion/control/arrival/controller.h>
 #include <rgn/motion/control/reservation/recovery_validation.h>
 #include <rgn/planning/core/query_interruption.h>
 

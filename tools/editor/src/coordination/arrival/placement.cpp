@@ -1,6 +1,6 @@
 #include <rgn/framework/memory/retained_memory_budget.h>
 #include <rgn/framework/memory/shared_budget_allocator.h>
-#include <rgn/motion/control/arrival_region_controller.h>
+#include <rgn/motion/control/arrival/controller.h>
 #include <rgn/navigation/foundation/navigation_domain.h>
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/planning/coordination/arrival/arrival_layout.h>

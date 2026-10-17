@@ -1,4 +1,4 @@
-#include <rgn/motion/control/arrival_region_controller.h>
+#include <rgn/motion/control/arrival/controller.h>
 #include <rgn/engine/routing/navigation_reservation_route_catalog.h>
 #include <rgn/engine/session/reservation_route_candidates.h>
 #include <rgn/engine/session/reservation_route_occupancy.h>

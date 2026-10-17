@@ -205,7 +205,7 @@ algorithme d’affectation n’est recopié dans l’éditeur ou Java.
 
 La fabrique de contrôleur de sous-région et le contrôle de capacité Ground fixe
 appartiennent à
-[`motion/control/arrival_region_controller.h`](../native/internal/rgn/motion/control/arrival_region_controller.h)
+[`motion/control/arrival/controller.h`](../native/internal/rgn/motion/control/arrival/controller.h)
 et son implémentation Motion. Engine et Studio les consomment ; l'ancien
 `navigation_reservation_route_controller.cpp` est retiré. Le calcul de sphère
 corporelle conservatrice reste dans `actors/body` côté Studio, sous le nom

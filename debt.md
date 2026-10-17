@@ -221,6 +221,8 @@ balayages de corps et arrivées ne constituent pas un moteur physique hôte comp
 <a id="arch-001"></a>
 ## ARCH-001 — Revue transversale et parité
 
+Contrôleur commun des régions d’arrivée rangé sous `motion/control/arrival/`, sans duplication ni changement du calcul : garde 7/7, GCC/Clang liés à l’ancien SDK et 11 compositions Linux passent. [Propriété et limites](test/benchmarks/reports/arrival-controller-package-20261017/README.md).
+
 Routage Ground intra-polygone : le filtre refuse un trajet reconstruit mais ne
 génère pas ses contournements. Le contrat partagé de candidats spatiaux, ses
 budgets/ownership et ses consommateurs restent à construire sous PLAN-001 ;

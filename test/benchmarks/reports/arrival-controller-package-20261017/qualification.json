@@ -1,0 +1,130 @@
+{
+  "base": "2cca7738",
+  "scope": "private arrival controller ownership only",
+  "passed": true,
+  "guard_unit_tests": 7,
+  "compilers": [
+    "GCC 13",
+    "Clang 22"
+  ],
+  "unchanged_native_reference": "5db7aa25f4bd4ba8cadeb25d08c3ec7d3970a91995e6be151acff358a00808cc",
+  "compositions": 11,
+  "initial_campaign": {
+    "total": 103,
+    "passed": 102,
+    "failed": [
+      "rgn.motion-control-packages"
+    ]
+  },
+  "performance_claim": false,
+  "global_qualification": false,
+  "archive_sha256": "58b8a19f9735d5949a88af372dc4f8ee024198db94a37383da9d30df9d27a8e8",
+  "archive_bytes": 25228,
+  "files": [
+    {
+      "path": "compositions/build.log",
+      "bytes": 3971,
+      "sha256": "3dca5b2533223b5d53e5809a1047112b07909fa40c5e6d27fccd5b457e68477c"
+    },
+    {
+      "path": "compositions/regression.json",
+      "bytes": 14611,
+      "sha256": "2691cde9c6d608f524d6e164fa0cfa24c23bdd740438ee1c2c42cb154ae87811"
+    },
+    {
+      "path": "compositions/tests.log",
+      "bytes": 2109,
+      "sha256": "215622a42abc358b0253d2f33c1e9497819f091d2f94afe60b5ad907c7df0327"
+    },
+    {
+      "path": "compositions/tests.xml",
+      "bytes": 5486,
+      "sha256": "2ed4f0289f39f09d9ac3d880eb24c2a22d9e173fe30618fa91faadbabb2e3f4a"
+    },
+    {
+      "path": "initial-campaign/tests.xml",
+      "bytes": 64883,
+      "sha256": "ae925a43f2590235b8bb164fc595ed7634e52f2f8e867f4945ad70b7c7f4f580"
+    },
+    {
+      "path": "local/finish.py",
+      "bytes": 5164,
+      "sha256": "8b496f798f65e740ee5833be12f52565bfca12c5778a5909b1d5124231aab90e"
+    },
+    {
+      "path": "local/green.log",
+      "bytes": 110,
+      "sha256": "9821f6b6e3cec8378b3406c316d26591bc65d0b4cc8dbdfd9f599f590b5a1168"
+    },
+    {
+      "path": "local/red.log",
+      "bytes": 99,
+      "sha256": "ed9a8f7663263d07c985dae06c4bb33950274b240c06e8cf8da22da70fc359d3"
+    },
+    {
+      "path": "local/validate.py",
+      "bytes": 3701,
+      "sha256": "315a37d6c55208a910938ef1d16c1b23f363921e4e9c2a03ec59eb92f8e6158a"
+    },
+    {
+      "path": "local/validation/clang++-22-controller.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "local/validation/clang++-22-link.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "local/validation/clang++-22-reservation_arrival_layout_tests.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "local/validation/clang++-22-run.log",
+      "bytes": 22,
+      "sha256": "b84876cce72e22c120935aa5c1a94498c38cd50eeb59cc57c8cf14ff4446eae6"
+    },
+    {
+      "path": "local/validation/g++-controller.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "local/validation/g++-link.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "local/validation/g++-reservation_arrival_layout_tests.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "local/validation/g++-run.log",
+      "bytes": 22,
+      "sha256": "b84876cce72e22c120935aa5c1a94498c38cd50eeb59cc57c8cf14ff4446eae6"
+    },
+    {
+      "path": "local/validation/guard.log",
+      "bytes": 105,
+      "sha256": "9928c97198be540f25b2cb1d2ad108f7aed79a15ebca980295c3601f33afdb7f"
+    },
+    {
+      "path": "local/validation/summary.json",
+      "bytes": 7313,
+      "sha256": "61b18298b761688ade230ce6c7246ddb6052f4fb50d42ce1aeb42e7834e9e1ed"
+    },
+    {
+      "path": "source/native/internal/rgn/motion/control/arrival/controller.h",
+      "bytes": 1056,
+      "sha256": "dbf7463651dcb0901affef5b06ec9054d3722261a9890ae4f4b90786a0acb576"
+    },
+    {
+      "path": "source/native/src/motion/control/arrival/controller.cpp",
+      "bytes": 1583,
+      "sha256": "993c841a828f8da723f7a7023e0784d727f08c192470ee5b2ab4157ebca1ed88"
+    }
+  ]
+}

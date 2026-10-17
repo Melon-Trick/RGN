@@ -1,5 +1,5 @@
 #include <rgn/engine/session/reservation_route_candidates.h>
-#include <rgn/motion/control/arrival_region_controller.h>
+#include <rgn/motion/control/arrival/controller.h>
 #include <rgn/motion/control/navigation_reservation_catalog.h>
 #include <rgn/planning/coordination/navigation_arrival_layout.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
