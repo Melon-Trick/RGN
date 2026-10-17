@@ -27,8 +27,13 @@ def render(before, after, output, title="Ground · région finale du suivi discr
     margin = 2 * max(actor["profile"]["radius"] for scene, _ in captures
                      for actor in scene["actors"])
     lower, upper = points.min(axis=0) - margin, points.max(axis=0) + margin
+    size = (9, 11) if side_by_side else (13, 9)
+    if side_by_side:
+        panel_width = size[0] / len(captures)
+        aspect = (upper[1] - lower[1]) / (upper[0] - lower[0])
+        size = (size[0], min(size[1], max(panel_width, panel_width * aspect)))
     figure, axes = plt.subplots(1 if side_by_side else 2, 2 if side_by_side else 1,
-                                figsize=(9, 11) if side_by_side else (13, 9), sharex=True, sharey=True,
+                                figsize=size, sharex=True, sharey=True,
                                 facecolor="#f4f7fa")
     for ax, (scene, report), label in zip(axes, captures, ("Référence", after_label)):
         ax.add_collection(PolyCollection([[p[:2] for p in t] for t in scene["triangles"]],

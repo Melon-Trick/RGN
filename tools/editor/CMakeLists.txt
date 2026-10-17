@@ -525,6 +525,13 @@ if(Python3_Interpreter_FOUND)
         set_tests_properties(rgn.editor-crowd-topology-${topology} PROPERTIES
             LABELS "editor;headless;avoidance;regression" TIMEOUT 180 RUN_SERIAL TRUE)
     endforeach()
+    add_test(NAME rgn.editor-nearby-arrivals COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/crowd_arrival_region.py"
+        "$<TARGET_FILE:rgn.editor-report>" "${CMAKE_CURRENT_BINARY_DIR}/nearby-arrivals"
+        --case counterflow64 --agents 4 --dynamics original --dynamics slower --dynamics faster
+        --smoothing-mode 1 --exact-targets)
+    set_tests_properties(rgn.editor-nearby-arrivals PROPERTIES
+        LABELS "editor;headless;avoidance;regression" TIMEOUT 180 RUN_SERIAL TRUE)
     add_test(NAME rgn.editor-crowd-smoothing-inputs COMMAND "${Python3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/crowd_arrival_contracts.py"
         "${CMAKE_CURRENT_BINARY_DIR}/crowd-smoothing-inputs")

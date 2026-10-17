@@ -147,8 +147,18 @@ python tools/editor/tests/crowd_arrival_region.py <reporter> <sortie> --case cou
 Ces 18 entrées conservent les six anciens flux lents, leurs buts, tolérances
 et lissage Hermite. L’oracle conserve les régions initiales avant répartition,
 en plus des corps balayés et des courbes ; il n’impose pas une boule 3D centrée
-sur chaque nouveau but avant projection Ground. Un retour non nul reste un diagnostic d’échec, pas une
-qualification positive ni un nouveau test enregistré comme passant.
+sur chaque nouveau but avant projection Ground. Un retour non nul reste un échec.
+Ces entrées constituent désormais `rgn.editor-nearby-arrivals` ; le résultat
+d'une campagne doit être conservé avant d'annoncer sa qualification.
+
+`nearby-arrivals` vérifie la reprise terminale entre destinations distinctes
+proches : 18 flux opposés à quatre avec Hermite initial, trois dynamiques,
+deux poses et trois ordres, régions initiales préservées. Les contrats natifs
+varient axes, signes, échelles et ralentissement utilisateur ; le mode réactif,
+les rayons, le zéro/héritage et les préfixes restent conservés. Le scope garde
+les 12 scènes historiques, les 36 cas en lissage 2, préparations et intentions
+physiques, puis les bindings/FFM ; `--publication` ajoute la publication locale.
+Les grands groupes, autres topologies et comparatifs CPU restent des campagnes distinctes.
 
 `editor-capsule-reservations` exécute 37 scènes à huit capsules verticales égales :
 deux hauteurs, trois dynamiques, deux transformations et trois ordres, puis une

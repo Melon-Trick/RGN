@@ -136,7 +136,7 @@ renouvelé après réduction, sans allocations/rétention.
 Volume10/CBS-Recast24/mouvement-Studio12, FFM et contrôle natif huit triplets ;
 −19,0% sur le mixte observé, aucun gain de travail abstrait CBS revendiqué.
 Caches/propagation/verrouillage restent conservés
-dans le field. [Qualification par pages](../test/benchmarks/reports/volume-clearance-pages-20261012/README.md) : cinq catégories, rouge/vert, trois builds et replays conservés ; −21.1% sur le grand mixte contrôlé. Aucun mode CBS ni stockage ajouté ; les huit grands exacts restent ouverts.
+dans le field. [Qualification par pages](../test/benchmarks/reports/volume-clearance-pages-20261012/README.md) : cinq catégories, rouge/vert, trois builds et replays conservés ; −21.1% sur le grand mixte contrôlé. Aucun mode CBS ni stockage ajouté ; les huit grands exacts restent des limites documentées hors du périmètre de clôture accepté.
 
 Le [sampler](../native/src/motion/trajectory/navigation_trajectory_sampling.cpp)
 lit un segment immuable durant chaque appel ; sa dérivée brute locale sert à
@@ -150,6 +150,17 @@ Le follower consomme les réglages typés de son propriétaire ; ses défauts
 proviennent des groupes runtime.controller/runtime.agent du schéma généré.
 La fabrique Java d’arrivée utilise ce même défaut ; les conversions C/Java
 et le contrôleur conservent les choix explicites. [Défauts du follower sous contrat](../test/benchmarks/reports/follower-config-source-20261012/README.md).
+
+La proposition terminale optionnelle de
+[`avoidance/intents/stopping_arrival.h`](../native/internal/rgn/motion/avoidance/intents/stopping_arrival.h)
+emprunte le contrôleur et ses réglages via `ControllerIntentAccess` ; son
+[implémentation](../native/src/motion/avoidance/intents/strategies/stopping_arrival.cpp)
+réutilise, pour les buts distincts, la loi native pure
+[`following/arrival_speed.h`](../native/internal/rgn/motion/following/arrival_speed.h).
+La proximité des régions est un critère d'éligibilité ; préfixes, enveloppe
+cinématique et certificat collectif jusqu'au repos restent dans leurs services
+communs. Aucun état, quota ou dispatch n'est ajouté aux consommateurs.
+[Qualification et limites](../test/benchmarks/reports/ground-nearby-arrivals-20261017/README.md).
 
 Les propositions de routes réservées partagent le port
 [`ReservationRouteCandidateContext` / `ReservationRouteCandidateResult`](../native/internal/rgn/engine/session/reservation_route_candidates.h).

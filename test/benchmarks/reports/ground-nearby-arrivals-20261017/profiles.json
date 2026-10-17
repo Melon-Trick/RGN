@@ -1,0 +1,294 @@
+[
+  {
+    "case": "counterflow64-4-slower-identity-forward",
+    "role": "reference",
+    "same_facts_and_counters_as_unprofiled": true,
+    "command": [
+      "/usr/lib/linux-tools/6.8.0-147-generic/perf",
+      "record",
+      "-m",
+      "1024",
+      "-e",
+      "cpu-clock:u",
+      "-F",
+      "499",
+      "--call-graph",
+      "dwarf,65528",
+      "-o",
+      "/tmp/rgn-nearby-profiles-bzytv7pn/reference-identity/perf.data",
+      "--",
+      "/home/riege/rgn-ground-perimeter-arrival-20261017/report",
+      "/tmp/rgn-nearby-profiles-bzytv7pn/reference-identity/scene.json",
+      "/tmp/rgn-nearby-profiles-bzytv7pn/reference-identity/profiled.json",
+      "1800"
+    ],
+    "runner_sha256": "6fe64ed4ad183dc1b89f45628df6b4d86bad0326d844138b42db250cec73f2be",
+    "steps": 1195,
+    "runtime": {
+      "admissions": {
+        "forecast": 984,
+        "none": 0,
+        "reactive": 211,
+        "retained_forecast": 0
+      },
+      "forecast_steps": 301644,
+      "last": {
+        "admission": "forecast",
+        "agent": 0,
+        "conflict_seconds": 0.0,
+        "forecast_status": 0,
+        "other_agent": 0,
+        "reactive": {
+          "agent": 0,
+          "iterations": 0,
+          "status": "success"
+        },
+        "reused_refusal": false,
+        "status": "success"
+      },
+      "outcomes": {
+        "budget_exhausted": 0,
+        "conflict": 0,
+        "forecast_rejected": 0,
+        "interrupted": 0,
+        "invalid_input": 0,
+        "not_requested": 211,
+        "physical_rejected": 0,
+        "stale": 0,
+        "success": 984,
+        "unsupported_capability": 0
+      },
+      "paced_refusals": 0,
+      "pair_checks": 24634,
+      "peak_retained_bytes": 28144
+    },
+    "arrived": 2,
+    "cpu_period_ns": 488977952,
+    "unknown_percent": 0.0,
+    "inclusive_percent": {
+      "stopping": 67.21311475409836,
+      "support": 12.295081967213115,
+      "inward": 0.0,
+      "speed": 0.0
+    }
+  },
+  {
+    "case": "counterflow64-4-slower-quarter-turn-forward",
+    "role": "reference",
+    "same_facts_and_counters_as_unprofiled": true,
+    "command": [
+      "/usr/lib/linux-tools/6.8.0-147-generic/perf",
+      "record",
+      "-m",
+      "1024",
+      "-e",
+      "cpu-clock:u",
+      "-F",
+      "499",
+      "--call-graph",
+      "dwarf,65528",
+      "-o",
+      "/tmp/rgn-nearby-profiles-bzytv7pn/reference-quarter-turn/perf.data",
+      "--",
+      "/home/riege/rgn-ground-perimeter-arrival-20261017/report",
+      "/tmp/rgn-nearby-profiles-bzytv7pn/reference-quarter-turn/scene.json",
+      "/tmp/rgn-nearby-profiles-bzytv7pn/reference-quarter-turn/profiled.json",
+      "1800"
+    ],
+    "runner_sha256": "6fe64ed4ad183dc1b89f45628df6b4d86bad0326d844138b42db250cec73f2be",
+    "steps": 1195,
+    "runtime": {
+      "admissions": {
+        "forecast": 935,
+        "none": 0,
+        "reactive": 260,
+        "retained_forecast": 0
+      },
+      "forecast_steps": 287418,
+      "last": {
+        "admission": "forecast",
+        "agent": 0,
+        "conflict_seconds": 0.0,
+        "forecast_status": 0,
+        "other_agent": 0,
+        "reactive": {
+          "agent": 0,
+          "iterations": 0,
+          "status": "success"
+        },
+        "reused_refusal": false,
+        "status": "success"
+      },
+      "outcomes": {
+        "budget_exhausted": 0,
+        "conflict": 0,
+        "forecast_rejected": 0,
+        "interrupted": 0,
+        "invalid_input": 0,
+        "not_requested": 260,
+        "physical_rejected": 0,
+        "stale": 0,
+        "success": 935,
+        "unsupported_capability": 0
+      },
+      "paced_refusals": 0,
+      "pair_checks": 24943,
+      "peak_retained_bytes": 28144
+    },
+    "arrived": 2,
+    "cpu_period_ns": 496993984,
+    "unknown_percent": 0.0,
+    "inclusive_percent": {
+      "stopping": 69.75806451612904,
+      "support": 14.112903225806452,
+      "inward": 0.4032258064516129,
+      "speed": 0.0
+    }
+  },
+  {
+    "case": "counterflow64-4-slower-identity-forward",
+    "role": "candidate",
+    "same_facts_and_counters_as_unprofiled": true,
+    "command": [
+      "/usr/lib/linux-tools/6.8.0-147-generic/perf",
+      "record",
+      "-m",
+      "1024",
+      "-e",
+      "cpu-clock:u",
+      "-F",
+      "499",
+      "--call-graph",
+      "dwarf,65528",
+      "-o",
+      "/tmp/rgn-nearby-profiles-bzytv7pn/candidate-identity/perf.data",
+      "--",
+      "/home/riege/rgn-cbs-adaptive-budget-20261012/candidate/build/tools/editor/rgn.editor-report",
+      "/tmp/rgn-nearby-profiles-bzytv7pn/candidate-identity/scene.json",
+      "/tmp/rgn-nearby-profiles-bzytv7pn/candidate-identity/profiled.json",
+      "1800"
+    ],
+    "runner_sha256": "4be8c10e330119cadc93859079a906e1810a30def42c02049995009c317b06cf",
+    "steps": 1226,
+    "runtime": {
+      "admissions": {
+        "forecast": 997,
+        "none": 0,
+        "reactive": 211,
+        "retained_forecast": 18
+      },
+      "forecast_steps": 306143,
+      "last": {
+        "admission": "retained_forecast",
+        "agent": 0,
+        "conflict_seconds": 0.0,
+        "forecast_status": 0,
+        "other_agent": 0,
+        "reactive": {
+          "agent": 0,
+          "iterations": 0,
+          "status": "success"
+        },
+        "reused_refusal": false,
+        "status": "success"
+      },
+      "outcomes": {
+        "budget_exhausted": 0,
+        "conflict": 0,
+        "forecast_rejected": 0,
+        "interrupted": 0,
+        "invalid_input": 0,
+        "not_requested": 211,
+        "physical_rejected": 0,
+        "stale": 0,
+        "success": 1015,
+        "unsupported_capability": 0
+      },
+      "paced_refusals": 0,
+      "pair_checks": 29866,
+      "peak_retained_bytes": 28144
+    },
+    "arrived": 4,
+    "cpu_period_ns": 535070136,
+    "unknown_percent": 0.0,
+    "inclusive_percent": {
+      "stopping": 67.04119850187266,
+      "support": 7.865168539325842,
+      "inward": 0.0,
+      "speed": 0.0
+    }
+  },
+  {
+    "case": "counterflow64-4-slower-quarter-turn-forward",
+    "role": "candidate",
+    "same_facts_and_counters_as_unprofiled": true,
+    "command": [
+      "/usr/lib/linux-tools/6.8.0-147-generic/perf",
+      "record",
+      "-m",
+      "1024",
+      "-e",
+      "cpu-clock:u",
+      "-F",
+      "499",
+      "--call-graph",
+      "dwarf,65528",
+      "-o",
+      "/tmp/rgn-nearby-profiles-bzytv7pn/candidate-quarter-turn/perf.data",
+      "--",
+      "/home/riege/rgn-cbs-adaptive-budget-20261012/candidate/build/tools/editor/rgn.editor-report",
+      "/tmp/rgn-nearby-profiles-bzytv7pn/candidate-quarter-turn/scene.json",
+      "/tmp/rgn-nearby-profiles-bzytv7pn/candidate-quarter-turn/profiled.json",
+      "1800"
+    ],
+    "runner_sha256": "4be8c10e330119cadc93859079a906e1810a30def42c02049995009c317b06cf",
+    "steps": 1226,
+    "runtime": {
+      "admissions": {
+        "forecast": 948,
+        "none": 0,
+        "reactive": 260,
+        "retained_forecast": 18
+      },
+      "forecast_steps": 290411,
+      "last": {
+        "admission": "retained_forecast",
+        "agent": 0,
+        "conflict_seconds": 0.0,
+        "forecast_status": 0,
+        "other_agent": 0,
+        "reactive": {
+          "agent": 0,
+          "iterations": 0,
+          "status": "success"
+        },
+        "reused_refusal": false,
+        "status": "success"
+      },
+      "outcomes": {
+        "budget_exhausted": 0,
+        "conflict": 0,
+        "forecast_rejected": 0,
+        "interrupted": 0,
+        "invalid_input": 0,
+        "not_requested": 260,
+        "physical_rejected": 0,
+        "stale": 0,
+        "success": 966,
+        "unsupported_capability": 0
+      },
+      "paced_refusals": 0,
+      "pair_checks": 29567,
+      "peak_retained_bytes": 28144
+    },
+    "arrived": 4,
+    "cpu_period_ns": 496993984,
+    "unknown_percent": 0.0,
+    "inclusive_percent": {
+      "stopping": 62.903225806451616,
+      "support": 10.887096774193548,
+      "inward": 0.4032258064516129,
+      "speed": 0.0
+    }
+  }
+]

@@ -5,11 +5,13 @@
 #include <rgn/motion/avoidance/intents/stopping_arrival.h>
 #include <rgn/motion/avoidance/physical_avoidance_intents.h>
 #include <rgn/motion/control/movement_controller.h>
+#include <rgn/motion/trajectory/motion_plan.h>
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
 #include <rgn/world/geometry/trajectory_constraint.h>
 
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <memory>
 #include <optional>
@@ -32,6 +34,7 @@ struct ArrivalFixture {
         for (std::size_t i = 0; i < 2; ++i) {
             auto& actor = cache.actors.emplace_back(&cache.resource);
             actor.id = i + 1;
+            actor.revision = sources[i].revision;
             actor.plan = requiredMotionPlan(controller).sharedPath();
             actor.observation = base.runtime.agents[0];
             actor.observation.index = i;
@@ -91,6 +94,115 @@ void arrivalGuards() {
     require(!requiresStoppingArrival(f.sources) && !f.propose(result),
             "intermediate endpoints are not arrival regions");
 }
+void sharedArrivalClearance() {
+    std::optional<Vec3> previous;
+    for (const float slowdown : {.5F, 2.F, 8.F}) {
+        ArrivalFixture f;
+        auto settings = MovementControllerSettings{}.arrivalRadius(1);
+        settings.slowdownDistance = slowdown;
+        f.controller = MovementController(f.base.profile, settings);
+        require(f.controller.setMotionPlan(requiredMotionPlan(f.base.controller)),
+                "shared final-region plan");
+        auto& state = f.cache.actors[0].observation.state;
+        state.position = {2.99F, 0, 0};
+        state.velocity = {.05F, 0, 0};
+        require(f.controller.update(state, f.cache.timeStep).valid, "shared arrival progress");
+        f.cache.actors[0].plan = requiredMotionPlan(f.controller).sharedPath();
+        AvoidanceIntentResult result;
+        const auto command = f.propose(result);
+        require(command && (!previous || *command == *previous),
+                "shared-goal clearance preserves its existing bounded preference");
+        previous = command;
+    }
+}
+void nearbyArrivalRecovery(Vec3 forward, float scale) {
+    ArrivalFixture f;
+    auto profile = f.base.profile;
+    profile.radius *= scale;
+    profile.height *= scale;
+    profile.maximumSpeed *= scale;
+    profile.maximumAcceleration *= scale;
+    profile.maximumDeceleration *= scale;
+    profile.maximumJerk *= scale;
+    for (auto& actor : f.cache.actors) {
+        actor.observation.profile = intentKinematicProfile(profile);
+        actor.observation.radius = profile.radius;
+        actor.observation.clearanceRadius = profile.radius;
+        actor.observation.effectiveMaximumSpeed = profile.maximumSpeed;
+    }
+    const Vec3 origin = Vec3{7, -11, 5} * scale;
+    const auto plan = [&](float goal) {
+        Path path;
+        path.points = {{origin}, {origin + forward * (goal * scale)}};
+        return MotionPlan::buildConstrained(path, f.base.support, profile.radius);
+    };
+    const auto placeOther = [&](float goal, float radius) {
+        f.other =
+            MovementController(profile, MovementControllerSettings{}.arrivalRadius(radius * scale));
+        require(f.other.setMotionPlan(plan(goal)), "distinct final-region plan");
+        f.cache.actors[1].plan = requiredMotionPlan(f.other).sharedPath();
+    };
+    std::optional<float> previous;
+    for (const float slowdown : {.5F, 2.F, 8.F}) {
+        auto settings = MovementControllerSettings{}.arrivalRadius(.25F * scale);
+        settings.slowdownDistance = slowdown * scale;
+        settings.waypointTolerance *= scale;
+        settings.lookAheadDistance *= scale;
+        settings.progress.minimumProgressDistance *= scale;
+        f.controller = MovementController(profile, settings);
+        require(f.controller.setMotionPlan(plan(3)),
+                "nearby recovery preserves the original supported route");
+        f.cache.actors[0].plan = requiredMotionPlan(f.controller).sharedPath();
+        auto& state = f.cache.actors[0].observation.state;
+        state.position = origin + forward * (2.99F * scale);
+        state.velocity = forward * (.05F * scale);
+        state.acceleration = {};
+        state.forward = forward;
+        state.up = std::abs(forward.z) > 0 ? Vec3{0, 1, 0} : Vec3{0, 0, 1};
+        f.cache.actors[1].observation.state.position = origin;
+        require(f.controller.update(state, f.cache.timeStep).valid, "nearby arrival progress");
+        placeOther(3.7F, .25F);
+        require(!requiresStoppingArrival(f.sources),
+                "distinct nearby goals preserve ordinary reactive admission before recovery");
+        AvoidanceIntentResult result;
+        const auto command = f.propose(result);
+        require(command && dot(*command, forward) > 0 && result.pairChecks == 2,
+                "recovery offers room for a distinct nearby final region");
+        require(!previous || dot(*command, forward) < *previous,
+                "the user's larger slowdown distance reduces near-centre yielding speed");
+        previous = dot(*command, forward);
+        f.cache.actors[1].observation.state.position = origin + forward * (3.5F * scale);
+        result = {};
+        require(!f.propose(result),
+                "a neighbour inside its own distinct region is not waiting outside self's goal");
+        f.cache.actors[1].observation.state.position = origin;
+        placeOther(20.F, .25F);
+        result = {};
+        require(!f.propose(result), "disjoint arrival-clearance envelopes do not induce yielding");
+        placeOther(3.7F, 0);
+        result = {};
+        require(!f.propose(result),
+                "inherited waypoint precision does not enable regional yielding");
+        placeOther(3.7F, .25F);
+        state.position = origin + forward * (3 * scale);
+        state.velocity = forward * (1.e-6F * scale);
+        require(f.controller.update(state, f.cache.timeStep).valid, "exact-centre observation");
+        result = {};
+        const auto stopped = f.propose(result);
+        require(stopped && *stopped == Vec3{},
+                "a safe residual velocity at the centre can capture exact rest while yielding");
+        auto facing = profile;
+        facing.moveOnlyInFacingDirection = true;
+        f.controller = MovementController(facing, settings);
+        require(f.controller.setMotionPlan(plan(3))
+                    && f.controller.update(state, f.cache.timeStep).valid,
+                "facing-constrained controller keeps its native supported motion");
+        f.cache.actors[0].plan = requiredMotionPlan(f.controller).sharedPath();
+        result = {};
+        require(!f.propose(result),
+                "optional inward yielding cannot bypass a facing-constrained model");
+    }
+}
 class ShortSegments final : public TrajectoryConstraint {
 public:
     TrajectoryConstraintStamp stamp() const override {
@@ -118,5 +230,10 @@ void refusedArrivalProposalKeepsStop() {
 void physicalArrivalContracts() {
     arrivalProposal();
     arrivalGuards();
+    sharedArrivalClearance();
+    for (const Vec3 forward : {Vec3{1, 0, 0}, Vec3{0, 1, 0}, Vec3{0, 0, 1}})
+        for (const float sign : {-1.F, 1.F})
+            for (const float scale : {.25F, 1.F, 4.F})
+                nearbyArrivalRecovery(forward * sign, scale);
     refusedArrivalProposalKeepsStop();
 }

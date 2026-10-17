@@ -317,18 +317,32 @@ indices de fin épuisent systématiquement le budget. Le travail d’améliorati
 consomme le quota restant : s’il est épuisé, le groupe déjà certifié reste valide.
 Une prévision initiale incomplète, périmée ou annulée n’est jamais publiée.
 
-Pour plusieurs contrôleurs partageant une région finale explicite, ce mode
+Pour plusieurs contrôleurs partageant le même but final explicite, ce mode
 prépare la coordination dès l'approche. Un participant encore mobile ayant
 consommé son préfixe de route peut continuer vers l'intérieur tant qu'un autre
 reste dehors : il ne ferme ainsi pas prématurément l'entrée par son arrêt.
-`strategies/stopping_arrival.cpp` porte cette proposition ; le même rollout et
-les mêmes certificats décident si elle est admissible. Une proposition refusée
-par le terrain conserve le freinage déjà certifié. Les contrôleurs en freinage
-explicite, les corps déjà au repos, les participants stationnaires sans contrôleur,
-les destinations distinctes et les extrémités intermédiaires n'autorisent pas ce
-dégagement. La découverte des groupes est bornée par `maximumAgents` ; les
-vérifications de participants pendant la proposition consomment `maximumPairChecks`.
-Il n'y a ni nouvel identifiant ABI ni algorithme copié dans Java.
+Pendant la reprise réactive, cette proposition peut aussi concerner deux buts
+distincts dont les enveloppes d'arrivée et de clearance de navigation se touchent.
+Le voisin est évalué par rapport à sa propre région finale. Cette proximité
+détermine seulement l'éligibilité ; elle ne certifie aucune séparation corporelle
+et ne déclenche pas la coordination anticipée des destinations distinctes.
+
+`strategies/stopping_arrival.cpp` porte cette proposition ; la loi native
+`following/arrival_speed.h` utilise le `slowdownDistance` choisi pour le contrôleur
+dans le cas des buts distincts, avec capture du repos exact au centre si sa dynamique
+le permet. Un but partagé conserve sa proposition de dégagement historique,
+bornée par la vitesse maximale et la dynamique choisies. Les buts,
+rayons et préfixes ordonnés restent inchangés. Le même rollout jusqu'au repos et
+les mêmes certificats de terrain/corps décident si la proposition est admissible.
+Un refus conserve le freinage déjà certifié. Les contrôleurs en freinage explicite,
+les corps déjà au repos, les participants sans contrôleur, les rayons hérités
+et les extrémités intermédiaires n'autorisent pas ce dégagement. Les profils
+contraints en orientation conservent leurs propositions ordinaires prises en
+charge ; cette proposition intérieure optionnelle leur est refusée.
+La découverte des groupes est bornée par `maximumAgents` ; les vérifications
+de participants pendant la proposition consomment `maximumPairChecks`.
+Il n'y a ni nouveau réglage ou identifiant ABI ni algorithme copié dans Java.
+[Replays, contre-exemples et limites](../test/benchmarks/reports/ground-nearby-arrivals-20261017/README.md).
 
 ```cpp
 AvoidanceIntentSettings policy;

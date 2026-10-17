@@ -6,6 +6,7 @@
 #include <rgn/motion/control/movement_controller.h>
 #include <rgn/motion/control/velocity_envelope.h>
 #include <rgn/motion/control/velocity_intent.h>
+#include <rgn/motion/following/arrival_speed.h>
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
 
@@ -23,19 +24,56 @@ std::optional<Vec3> destination(const MovementController* controller) {
         return {};
     return plan->path().points.back().position;
 }
-bool waitingOutside(const IntentForecast& other, const MovementController* source, Vec3 goal) {
-    return source && !other.braking && destination(source) == goal
-           && distance(other.observation.state.position, goal)
-                  > ControllerIntentAccess::arrivalRadius(*source);
+// Borrow valid explicit final-region controllers. The navigation-clearance envelopes
+// bound potential terminal interaction only; the common forecast still certifies bodies.
+bool arrivalNeighborhoodsTouch(const MovementController& a,
+                               Vec3 goalA,
+                               const MovementController& b,
+                               Vec3 goalB) {
+    if (goalA == goalB)
+        return true;
+    const double reach = static_cast<double>(ControllerIntentAccess::arrivalRadius(a))
+                         + static_cast<double>(a.agent().radius)
+                         + static_cast<double>(ControllerIntentAccess::arrivalRadius(b))
+                         + static_cast<double>(b.agent().radius);
+    const double x = static_cast<double>(goalA.x) - static_cast<double>(goalB.x);
+    const double y = static_cast<double>(goalA.y) - static_cast<double>(goalB.y);
+    const double z = static_cast<double>(goalA.z) - static_cast<double>(goalB.z);
+    return x * x + y * y + z * z <= reach * reach;
+}
+std::optional<Vec3> waitingDestination(const IntentForecast& other,
+                                       const MovementController* source,
+                                       const MovementController& self,
+                                       Vec3 goal) {
+    const auto otherGoal = destination(source);
+    if (otherGoal && !other.braking && arrivalNeighborhoodsTouch(self, goal, *source, *otherGoal)
+        && distance(other.observation.state.position, *otherGoal)
+               > ControllerIntentAccess::arrivalRadius(*source))
+        return otherGoal;
+    return {};
 }
 std::optional<Vec3> inwardCommand(const IntentForecast& actor,
                                   const MovementController& source,
                                   Vec3 goal,
+                                  Vec3 waitingGoal,
                                   float step) {
-    const auto desired =
+    const bool distinct = goal != waitingGoal;
+    auto desired =
         (goal - actor.observation.state.position).normalized(0) * source.agent().maximumSpeed;
-    auto command = motion_detail::shapeVelocityIntent(
-        source.agent(), actor.observation.state, desired, step, 0, true, false);
+    // A shared region keeps its existing clearance proposal. For distinct regions,
+    // approach the owning endpoint instead of crossing it at the full clearance speed.
+    if (distinct)
+        desired =
+            desired
+            * motion_detail::arrivalSpeedScale(distance(goal, actor.observation.state.position),
+                                               ControllerIntentAccess::slowdownDistance(source));
+    auto command = motion_detail::shapeVelocityIntent(source.agent(),
+                                                      actor.observation.state,
+                                                      desired,
+                                                      step,
+                                                      0,
+                                                      true,
+                                                      distinct && desired == Vec3{});
     if (!motion_detail::enforceVelocityEnvelope(
             source.agent(), actor.observation.state, step, command))
         return {};
@@ -61,7 +99,8 @@ std::optional<Vec3> stoppingArrivalCommand(const IntentForecast& actor,
                                            AvoidanceIntentResult& result) {
     const auto goal = destination(&source);
     const auto& state = actor.observation.state;
-    if (!goal || actor.braking || (state.velocity == Vec3{} && state.acceleration == Vec3{})
+    if (!goal || actor.braking || source.agent().moveOnlyInFacingDirection
+        || (state.velocity == Vec3{} && state.acceleration == Vec3{})
         || distance(state.position, *goal) > ControllerIntentAccess::arrivalRadius(source)
         || !ControllerIntentAccess::arrivalPrefixConsumed(source, state.position))
         return {};
@@ -74,9 +113,11 @@ std::optional<Vec3> stoppingArrivalCommand(const IntentForecast& actor,
             return {};
         }
         ++result.pairChecks;
-        if (cache.actors[j].id != actor.id
-            && waitingOutside(cache.actors[j], sources[j].controller, *goal))
-            return inwardCommand(actor, source, *goal, cache.timeStep);
+        if (cache.actors[j].id == actor.id)
+            continue;
+        if (const auto waiting =
+                waitingDestination(cache.actors[j], sources[j].controller, source, *goal))
+            return inwardCommand(actor, source, *goal, *waiting, cache.timeStep);
     }
     return {};
 }

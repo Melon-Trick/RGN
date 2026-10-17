@@ -7,6 +7,9 @@ public:
     static float lookAheadDistance(const MovementController& c) noexcept {
         return c.settings_.lookAheadDistance;
     }
+    static float slowdownDistance(const MovementController& c) noexcept {
+        return c.settings_.slowdownDistance;
+    }
     static float arrivalRadius(const MovementController& c) noexcept {
         return c.finalDestination_ ? c.settings_.arrivalTolerance : 0.F;
     }

@@ -374,23 +374,24 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
   ASan/UBSan ciblés. Occupation antérieure conservée,zéro mouvement ;freinages
   volontaires et reprises réalisables historiques conservés. Ce refus ne crée
   pas un nouvel horaire. [Cinq catégories et pistes écartées](test/benchmarks/reports/reservation-resume-20261017/README.md).
-- [ ] Améliorer la progression réactive Ground et l’ordre d’accès :le profil
-  historique reste à29/36 ;ses sept alertes ne sont plus assimilées à des
-  impasses prouvées. Porte/flux opposés qualifiés à huit, partiels à seize :
-  le nouveau périmètre à coût minimal passe109/109 dans sa campagne dédiée,
-  sans augmenter les réglages. Étendre maintenant le rejeu aux autres campagnes
-  locales/réservées et qualifier les routes d’accès aux places occupées ; examiner
-  le couplage terminal des buts proches et les constantes de projection du contrôleur
-  (ARCH-001/KIN-001). Le contrôle de marge précédemment écarté reste archivé.
-  Les neuf blocages des matrices18/27 et six flux lents à quatre restent ouverts ;
-  le diagnostic courant garde 12/18 passages et les six refus lents à 2/4.
-  Le rétrécissement systématique du rayon est rejeté : 19 contrats historiques
-  échouent sur 136 terminés ; contrôle Linux à seize, 3/3 références passent
-  contre 3/3 essais à 15 arrivées. Les sources de production sont rétablies.
-  Ne pas imposer une boule 3D pré-projection aux routes Ground ordinaires ;
-  caractériser d’abord la coordination entre buts distincts proches.
-  [Contrats, contre-exemples et limites](test/benchmarks/reports/ground-arrival-contract-diagnosis-20261017/README.md).
-  Dernière campagne des réservations :40/54 sous fenêtre historique,42/54 sous5s ;
+- [x] Corriger la reprise entre buts distincts proches : six anciens flux lents
+  à quatre passent de 2/4 à 4/4 ; 18/18 replays Windows/Linux ; extension Linux
+  54/54 navigations, 216 arrivées sur trois topologies, aucun succès perdu.
+  76 contrats Windows, 63 Linux, FFM/publication, 21 contrats/21 comparatifs et
+  quatre profils ; rayons, buts, défauts et quotas inchangés. Qualification des
+  courbes 45/54 : neuf entrées ont deux plans courbes au lieu de quatre,
+  mais arrivent toutes.
+  [Cinq catégories et limites](test/benchmarks/reports/ground-nearby-arrivals-20261017/README.md).
+- [ ] Améliorer la progression réactive Ground et l’ordre d’accès au-delà
+  de ce périmètre. Rejouer les neuf blocages des anciennes matrices 18/27 et
+  les grands flux face à face à seize ; étendre le placement de groupe aux
+  routes d’accès aux places occupées. Les résultats datés 29/36 et 109/109
+  portent sur des campagnes/configurations distinctes, à conserver. Les
+  constantes de projection restent sous ARCH-001/KIN-001. Le rétrécissement
+  systématique du rayon est rejeté, aucune boule pré-projection imposée aux
+  routes Ground ordinaires ; contre-exemples et production antérieure retenus
+  dans le [diagnostic](test/benchmarks/reports/ground-arrival-contract-diagnosis-20261017/README.md).
+  Dernière campagne historique des réservations :40/54 sous fenêtre historique,42/54 sous5s ;
   grands refus à seize conservés, pas de nouveau quota ni qualification globale.
   Parité C/Java des topologies Studio à huit, corps inclinés/mixtes,
   axes disjoints dans l’oracle Studio et physique hôte encore à qualifier.
