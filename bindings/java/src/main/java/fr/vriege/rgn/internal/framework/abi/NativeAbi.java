@@ -2,7 +2,7 @@ package fr.vriege.rgn.internal.framework.abi;
 
 import java.util.Map;
 
-/** Canonical 64-bit memory contract for native ABI 1.127. */
+/** Canonical 64-bit memory contract for native ABI 1.128. */
 public final class NativeAbi {
     public static final class ReservationRecoveryBuffer {
         public static final int SIZE = 48;
@@ -1770,7 +1770,7 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 4448;
+        public static final int NATIVE_API = 4456;
         public static final int GROUND_LOD_LEVEL_REQUEST = 40;
         public static final int GROUND_LOD_RESULT_INFO = 40;
         public static final int TRAJECTORY_CONSTRAINT = 48;
@@ -2286,6 +2286,13 @@ public final class NativeAbi {
         private ArrivalLayoutParticipant() {}
     }
 
+    public static final class ArrivalPlacementInfo {
+        public static final int SIZE = 24;
+        public static final long STRUCT_SIZE = 0, STRUCT_VERSION = 4, STATUS = 8, RESERVED = 12, PEAK_BYTES = 16;
+
+        private ArrivalPlacementInfo() {}
+    }
+
     public static final class ArrivalLayoutResult {
         public static final long SIZE = 32;
         public static final long STRUCT_SIZE = 0;
@@ -2353,6 +2360,7 @@ public final class NativeAbi {
         public static final long AVOIDANCE_BEGIN_INTENT_STEP = 4424;
         public static final long AVOIDANCE_FINISH_INTENT_STEP = 4432;
         public static final long ARRIVAL_LAYOUT_PROPOSE = 4440;
+        public static final long ARRIVAL_PLACEMENT_PREPARE = 4448;
 
         public static final long RESERVATIONS_PREVIEW_CBS = 4208;
         public static final long COMPUTE_CAPABILITIES = 4216;
@@ -3656,6 +3664,13 @@ public final class NativeAbi {
                 entry("RgnNativeApi.avoidance_begin_intent_step", Api.AVOIDANCE_BEGIN_INTENT_STEP),
                 entry("RgnNativeApi.avoidance_finish_intent_step", Api.AVOIDANCE_FINISH_INTENT_STEP),
                 entry("RgnNativeApi.arrival_layout_propose", Api.ARRIVAL_LAYOUT_PROPOSE),
+                entry("RgnNativeApi.arrival_placement_prepare", Api.ARRIVAL_PLACEMENT_PREPARE),
+                entry("RgnArrivalPlacementInfo.size", ArrivalPlacementInfo.SIZE),
+                entry("RgnArrivalPlacementInfo.struct_size", ArrivalPlacementInfo.STRUCT_SIZE),
+                entry("RgnArrivalPlacementInfo.struct_version", ArrivalPlacementInfo.STRUCT_VERSION),
+                entry("RgnArrivalPlacementInfo.status", ArrivalPlacementInfo.STATUS),
+                entry("RgnArrivalPlacementInfo.reserved", ArrivalPlacementInfo.RESERVED),
+                entry("RgnArrivalPlacementInfo.peak_bytes", ArrivalPlacementInfo.PEAK_BYTES),
                 entry("RgnArrivalLayoutParticipant.size", ArrivalLayoutParticipant.SIZE),
                 entry("RgnArrivalLayoutParticipant.struct_size", ArrivalLayoutParticipant.STRUCT_SIZE),
                 entry("RgnArrivalLayoutParticipant.struct_version", ArrivalLayoutParticipant.STRUCT_VERSION),

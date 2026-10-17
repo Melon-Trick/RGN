@@ -12,13 +12,13 @@ void drawArrivalPlacementControls(Application& app) {
     bool changed = ImGui::Checkbox("Repartir avant les trajets", &policy.enabled);
     if (policy.enabled) {
         const auto current = [&] {
-            for (const auto& [value, name] : arrivalLayoutNames)
+            for (const auto& [value, name] : arrivalPlacementNames)
                 if (value == policy.algorithm)
                     return name.data();
             return "Inconnu";
         }();
         if (ImGui::BeginCombo("Geometrie", current)) {
-            for (const auto& [value, name] : arrivalLayoutNames)
+            for (const auto& [value, name] : arrivalPlacementNames)
                 if (ImGui::Selectable(name.data(), value == policy.algorithm)) {
                     policy.algorithm = value;
                     changed = true;

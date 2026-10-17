@@ -1,5 +1,6 @@
 #include <rgn/navigation/configuration/navigation_defaults.h>
 #include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/coordination/navigation_arrival_placement.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
 
 #include <algorithm>
@@ -45,6 +46,7 @@ void persistence(Document& document, const std::filesystem::path& output) {
             "omission preserves schema-owned disabled placement");
     auto& policy = document.arrivalPlacement;
     policy.enabled = true;
+    policy.algorithm = rgn::NavigationArrivalPlacementAlgorithm::minimumCostPerimeter;
     policy.option = 2;
     policy.maximumOptions = 7;
     policy.margin = .08F;
@@ -117,8 +119,9 @@ void refusals(Document& document, std::size_t footprint) {
     unavailable.actors.back().controller.arrivalRadius(.1F);
     Runner partial;
     require(!partial.rebuild(unavailable) && !partial.arrivalPlacement.applied
-                && partial.arrivalPlacement.preparedRoutes > 0,
-            "a late finite-layout refusal does not publish the already prepared prefix");
+                && partial.arrivalPlacement.preparedRoutes == 0
+                && partial.arrivalPlacement.status == rgn::PathStatus::noPath,
+            "the complete geometric group is admitted before any fine route query");
     require(std::ranges::none_of(partial.actors(),
                                  [](const auto& actor) { return actor.arrivalSubset.has_value(); }),
             "all original controllers remain on rejected placement");
@@ -141,6 +144,9 @@ void refusals(Document& document, std::size_t footprint) {
                 && exhausted.arrivalPlacement.status == rgn::PathStatus::budgetExceeded
                 && !exhausted.arrivalPlacement.applied,
             "one byte below the measured staging footprint refuses before any publication");
+    require(std::ranges::none_of(exhausted.actors(),
+                                 [](const auto& actor) { return actor.arrivalSubset.has_value(); }),
+            "a route prefix prepared before quota refusal is never partially published");
     for (const auto* mode : {"reservations", "formation", "traffic"}) {
         auto combined = document.snapshot();
         const std::string selected(mode);
@@ -168,8 +174,13 @@ int main(int argc, char** argv) {
         std::filesystem::create_directories(output);
         auto document = fixture(argv[1]);
         persistence(document, output);
-        const auto footprint = preparation(document);
-        refusals(document, footprint);
+        for (const auto algorithm : {rgn::NavigationArrivalPlacementAlgorithm::tangentGrid,
+                                      rgn::NavigationArrivalPlacementAlgorithm::minimumCostPerimeter}) {
+            auto selected = document.snapshot();
+            selected.arrivalPlacement.algorithm = algorithm;
+            const auto footprint = preparation(selected);
+            refusals(selected, footprint);
+        }
         std::cout << "Reactive arrival placement: persistence, ownership, projections and atomic "
                      "refusals passed\n";
         return 0;

@@ -177,6 +177,19 @@ statique, staging via `SharedBudgetVector` et publication sans exception.
 Les buts publics restent distincts des sous-régions d'exécution. Cette
 orchestration réactive complète par les hôtes C/Java reste non qualifiée.
 
+Le [service de groupe admis](arrival_placement.md) appartient au même souspackage :
+`ArrivalPlacementContext` / `ArrivalPlacementStrategy` séparent l’orchestration
+et les implémentations. Une table `StaticAlgorithmTable` commune au framework
+sélectionne grille ou périmètre à coût minimal. Le service de propositions
+individuelles conserve son contrat sans allocation ; le groupe emploie des
+buffers PMR linéaires, les services partagés d’admission/pic et le kernel
+`framework/assignment` primal-dual, sans matrice de coûts conservée. Le port de
+publication emprunté évite un second tableau de transport natif en C. Le reader
+C commun reste dans `ffi/coordination`, avec les primitives de stride dans
+`ffi/framework`. Cette opération est exposée C++/C/Java en ABI1.128. Studio
+compose les contrôles et la préparation native puis requête les routes ; aucun
+algorithme d’affectation n’est recopié dans l’éditeur ou Java.
+
 La fabrique de contrôleur de sous-région et le contrôle de capacité Ground fixe
 appartiennent à
 [`motion/control/arrival_region_controller.h`](../native/internal/rgn/motion/control/arrival_region_controller.h)

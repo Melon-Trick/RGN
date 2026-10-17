@@ -13,6 +13,7 @@ import fr.vriege.rgn.internal.archive.NativeArchiveIO;
 import fr.vriege.rgn.internal.archive.NativeArchiveMemory;
 import fr.vriege.rgn.internal.calls.NativeFunctions;
 import fr.vriege.rgn.internal.coordination.arrival.NativeArrivalLayout;
+import fr.vriege.rgn.internal.coordination.arrival.NativeArrivalPlacement;
 import fr.vriege.rgn.internal.coordination.formation.NativeFormation;
 import fr.vriege.rgn.internal.coordination.formation.NativeMovingFormation;
 import fr.vriege.rgn.internal.framework.abi.NativeAbi;
@@ -57,6 +58,8 @@ import fr.vriege.rgn.navigation.coordination.Reservations;
 import fr.vriege.rgn.navigation.coordination.arrival.ArrivalLayoutAlgorithm;
 import fr.vriege.rgn.navigation.coordination.arrival.ArrivalLayoutParticipant;
 import fr.vriege.rgn.navigation.coordination.arrival.ArrivalLayoutResult;
+import fr.vriege.rgn.navigation.coordination.arrival.ArrivalPlacementAlgorithm;
+import fr.vriege.rgn.navigation.coordination.arrival.ArrivalPlacementResult;
 import fr.vriege.rgn.navigation.engine.NavigationEngine;
 import fr.vriege.rgn.navigation.engine.NavigationEngineConfig;
 import fr.vriege.rgn.navigation.engine.NavigationLinkConstraint;
@@ -259,6 +262,28 @@ public final class RGN {
             float margin) {
         return NativeArrivalLayout.propose(
                 nativeFunctions, algorithm, participants, self, option, maximumOptions, margin);
+    }
+
+    /** Prepares a complete native cohort without publishing motion.
+     * @param algorithm explicit geometry/assignment policy
+     * @param participants immutable body observations and user precisions
+     * @param option positive orientation option
+     * @param maximumOptions exclusive option bound and orientation period
+     * @param margin user body/tracking separation
+     * @param maximumBytes admitted native scratch bound
+     * @param control cancellation, deadline and optional shared admission ledger
+     * @return input-ordered subsets or an explicit refusal, with peak admitted scratch
+     */
+    public ArrivalPlacementResult prepareArrivalPlacement(
+            ArrivalPlacementAlgorithm algorithm,
+            List<ArrivalLayoutParticipant> participants,
+            long option,
+            long maximumOptions,
+            float margin,
+            long maximumBytes,
+            ExecutionControl control) {
+        return NativeArrivalPlacement.prepare(
+                nativeFunctions, algorithm, participants, option, maximumOptions, margin, maximumBytes, control);
     }
 
     /** Retains an immutable host/native collision oracle independently of its originating handle.

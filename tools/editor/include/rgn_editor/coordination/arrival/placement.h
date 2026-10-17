@@ -1,6 +1,6 @@
 #pragma once
 #include <rgn/navigation/configuration/navigation_defaults.h>
-#include <rgn/planning/coordination/navigation_arrival_layout.h>
+#include <rgn/planning/coordination/navigation_arrival_placement.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
 
 #include <array>
@@ -9,13 +9,16 @@
 #include <string_view>
 #include <utility>
 namespace rgn_editor {
-inline constexpr std::array arrivalLayoutNames{std::pair{
-    rgn::NavigationArrivalLayoutAlgorithm::tangentGrid, std::string_view{"tangent_grid"}}};
+inline constexpr std::array arrivalPlacementNames{
+    std::pair{rgn::NavigationArrivalPlacementAlgorithm::tangentGrid,
+              std::string_view{"tangent_grid"}},
+    std::pair{rgn::NavigationArrivalPlacementAlgorithm::minimumCostPerimeter,
+              std::string_view{"minimum_cost_perimeter"}}};
 /// Explicit startup policy. It never enables CBS and owns no retained allocation.
 struct ArrivalPlacementPolicy {
     bool enabled{rgn::configuration::defaults::runtime::arrivalPlacement::enabled};
-    rgn::NavigationArrivalLayoutAlgorithm algorithm{
-        static_cast<rgn::NavigationArrivalLayoutAlgorithm>(
+    rgn::NavigationArrivalPlacementAlgorithm algorithm{
+        static_cast<rgn::NavigationArrivalPlacementAlgorithm>(
             rgn::configuration::defaults::runtime::arrivalPlacement::algorithm)};
     std::size_t option{rgn::configuration::defaults::runtime::arrivalPlacement::option};
     std::size_t maximumOptions{

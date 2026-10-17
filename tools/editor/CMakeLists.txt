@@ -456,6 +456,12 @@ if(Python3_Interpreter_FOUND)
         "$<TARGET_FILE:rgn.editor-report>" "${CMAKE_CURRENT_BINARY_DIR}/reservation-timing-replays")
     set_tests_properties(rgn.editor-reservation-timing-replay PROPERTIES
         LABELS "editor;headless;coordination;regression" TIMEOUT 180)
+    add_test(NAME rgn.editor-perimeter-arrival-placement COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/reactive_arrival_placement.py"
+        "$<TARGET_FILE:rgn.editor-report>" "${CMAKE_CURRENT_BINARY_DIR}/perimeter-arrival-placement"
+        --algorithm minimum_cost_perimeter)
+    set_tests_properties(rgn.editor-perimeter-arrival-placement PROPERTIES
+        LABELS "editor;headless;coordination;regression" TIMEOUT 180)
     add_test(NAME rgn.editor-reactive-arrival-placement COMMAND "${Python3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/reactive_arrival_placement.py"
         "$<TARGET_FILE:rgn.editor-report>" "${CMAKE_CURRENT_BINARY_DIR}/reactive-arrival-placement")

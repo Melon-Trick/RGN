@@ -34,6 +34,7 @@ set(strategy_contract_headers
     "engine/streaming/ground/ground_navigation_stream.h"
     "planning/core/query_options.h"
     "planning/coordination/navigation_arrival_layout.h"
+    "planning/coordination/navigation_arrival_placement.h"
     "planning/dynamic/navigation_dynamic_replanner.h"
     "planning/multi_domain/multi_domain_planner.h"
     "planning/multi_domain/navigation_transition_generator.h"

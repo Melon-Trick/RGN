@@ -351,11 +351,23 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
   48configurations Engine Linux,19paires Studio réservées identiques hors temps,
   strict8C++/1C11 et profil sans perte/inconnu pour le service géométrique ;
   adaptateur réactif qualifié ci-dessous.
-  Adaptateur réactif Studio explicite :43contrats par plateforme et FFM/publication,
-  107/109 scènes Windows/Linux,109audits par plateforme et109paires de traces identiques,
-  21contrats/comparatifs,3profils,GCC/Clang ASan/UBSan ciblés ;cohortes passantes1280arrivées.
-  Deux refus et une ancienne réussite perdue avec l’option restent conservés ;mode historique disponible.
-  [Cinq catégories et limites](test/benchmarks/reports/ground-reactive-arrival-20261016/README.md).
+  La grille réactive historique reste disponible ; ses refus et ses essais de
+  marge écartés sont conservés dans le
+  [rapport antérieur](test/benchmarks/reports/ground-reactive-arrival-20261016/README.md).
+- [x] Préparer une affectation de groupe native à coût minimal sur périmètre,
+  exposée en C++/C/Java ABI 1.128 et sélectionnable dans Studio. Contrats statiques,
+  dispatch immuable, kernel partagé et scratch O(n) admis ; défauts, quotas,
+  régions et baseline de 164 entrées inchangés. 50 contrats distincts Windows
+  (49/50 puis 9/9 ciblés), 50/50 Linux et FFM/publication ; 109/109 scènes et
+  1 312 arrivées par plateforme, plus 12/12 capsules verticales et 144 arrivées.
+  Deux refus résolus dans cette campagne, aucun succès perdu ; 103/109 traces
+  exactes, six écarts ≤1,87 nm, mêmes arrivées/pas/refus ; 12 paires de capsules
+  exactes. Onze unités strictes, fixture finale revue et GCC/Clang ASan/UBSan
+  ciblés ; 21 contrats et 21 comparatifs individuellement qualifiés (contrôle
+  inconclusif conservé), 21 binaires identiques, cinq profils sans perte signalée
+  ni symbole inconnu et scratch de 9 784 octets à 64 participants. Mode désactivé
+  par défaut ; progression universelle et orchestration physique hôte non certifiées.
+  [Cinq catégories et limites](test/benchmarks/reports/ground-perimeter-arrival-20261017/README.md).
 - [x] Refuser une reprise automatique indisponible sans la convertir en freinage
   silencieux :contrat privé de transition,8variantes Ground/Volume/ordre/échelle
   par plateforme ;48contrats Windows/48Linux,FFM/publication,strict2 et GCC/Clang
@@ -365,13 +377,11 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
 - [ ] Améliorer la progression réactive Ground et l’ordre d’accès :le profil
   historique reste à29/36 ;ses sept alertes ne sont plus assimilées à des
   impasses prouvées. Porte/flux opposés qualifiés à huit, partiels à seize :
-  placement réactif livré explicitement :anciennes72topologies48→70,23gains/1perte.
-  Qualifier des routes gardant l’accès aux places occupées ;le contrôle de marge6/6
-  est écarté après106/109,deux gains/trois pertes sur la campagne étendue,
-  préserver les deux refus de la matrice107/109 et traiter leur cause commune ;
-  poursuivre la coordination face à face et examiner
-  le retour discret Hermite et les constantes de projection du
-  contrôleur (ARCH-001/KIN-001). La perte avec la nouvelle option reste ouverte.
+  le nouveau périmètre à coût minimal passe109/109 dans sa campagne dédiée,
+  sans augmenter les réglages. Étendre maintenant le rejeu aux autres campagnes
+  locales/réservées et qualifier les routes d’accès aux places occupées ; examiner
+  le retour discret Hermite et les constantes de projection du contrôleur
+  (ARCH-001/KIN-001). Le contrôle de marge précédemment écarté reste archivé.
   Les neuf blocages des matrices18/27 et six flux lents à quatre restent ouverts ;
   ces campagnes historiques ne sont pas intégralement rejouées par ce lot.
   Dernière campagne des réservations :40/54 sous fenêtre historique,42/54 sous5s ;

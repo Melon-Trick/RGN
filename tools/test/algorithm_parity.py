@@ -46,6 +46,8 @@ def audit(root: Path, source: Callable[[Path], str]) -> list[str]:
     java = root / "bindings/java/src/main/java/fr/vriege/rgn/navigation"
     header = source(native / "native_api.h")
     families = (
+        ("NavigationArrivalPlacementAlgorithm", "planning/coordination/navigation_arrival_placement.h", "coordination/arrival/ArrivalPlacementAlgorithm.java",
+         "planning/coordination/arrival/navigation_arrival_placement.cpp", "RGN_ARRIVAL_PLACEMENT_", 0),
         ("NavigationArrivalLayoutAlgorithm", "planning/coordination/navigation_arrival_layout.h", "coordination/arrival/ArrivalLayoutAlgorithm.java",
          "planning/coordination/arrival/navigation_arrival_layout.cpp", "RGN_ARRIVAL_LAYOUT_", 0),
         ("NavigationReservationCbsBudgetMode", "motion/control/navigation_reservation_cbs_budget.h", "coordination/ReservationCbsBudgetMode.java",
@@ -79,7 +81,7 @@ def audit(root: Path, source: Callable[[Path], str]) -> list[str]:
         native_values = _values(source(native / cpp), enum)
         if list(native_values.values()) != list(range(len(expected))):
             failures.append(f"{enum}: native enum IDs no longer match the dense dispatch contract")
-        java_enum = {"NavigationArrivalLayoutAlgorithm": "ArrivalLayoutAlgorithm", "NavigationReservationRouteAlgorithm": "ReservationRouteAlgorithm", "NavigationMovingFormationExecution": "MovingFormationExecution", "NavigationReservationAlgorithm": "ReservationAlgorithm", "NavigationFormationShape": "FormationShape",
+        java_enum = {"NavigationArrivalPlacementAlgorithm": "ArrivalPlacementAlgorithm", "NavigationArrivalLayoutAlgorithm": "ArrivalLayoutAlgorithm", "NavigationReservationRouteAlgorithm": "ReservationRouteAlgorithm", "NavigationMovingFormationExecution": "MovingFormationExecution", "NavigationReservationAlgorithm": "ReservationAlgorithm", "NavigationFormationShape": "FormationShape",
                      "NavigationMovingFormationMode": "MovingFormationMode", "NavigationReservationCbsSearchAlgorithm": "ReservationCbsSearchAlgorithm",
                      "NavigationReservationCbsBudgetMode": "ReservationCbsBudgetMode"}.get(enum, enum)
         actual = _names(source(java / binding), java_enum)
@@ -100,7 +102,7 @@ def audit(root: Path, source: Callable[[Path], str]) -> list[str]:
             wanted = {_upper(name): str(i + offset) for i, name in enumerate(expected)}
             if c_values != wanted:
                 failures.append(f"{enum}: C ABI algorithm values differ")
-        if enum in {"NavigationArrivalLayoutAlgorithm", "SteeringMode", "NavigationMovingFormationMode", "NavigationMovingFormationExecution", "NavigationReservationCbsSearchAlgorithm", "NavigationReservationCbsBudgetMode"}:
+        if enum in {"NavigationArrivalPlacementAlgorithm", "NavigationArrivalLayoutAlgorithm", "SteeringMode", "NavigationMovingFormationMode", "NavigationMovingFormationExecution", "NavigationReservationCbsSearchAlgorithm", "NavigationReservationCbsBudgetMode"}:
             values = dict(re.findall(r"\b([A-Z_]+)\((\d+)\)", source(java / binding)))
             if values != {_upper(name): str(i) for i, name in enumerate(expected)}:
                 failures.append(f"{enum}: Java native values differ")

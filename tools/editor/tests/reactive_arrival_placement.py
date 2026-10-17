@@ -28,6 +28,7 @@ def main():
     parser.add_argument("executable", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--matrix", action="store_true")
+    parser.add_argument("--algorithm", choices=("tangent_grid", "minimum_cost_perimeter"), default="tangent_grid")
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     output = Path(tempfile.mkdtemp(prefix="run-", dir=args.output))
@@ -35,6 +36,11 @@ def main():
              ("doorway64", 16, 3, "identity", "forward", "original"),
              ("counterflow64", 16, 3, "identity", "forward", "original"),
              ("counterflow64", 16, 3, "quarter-turn", "forward", "original")]
+    if args.algorithm == "minimum_cost_perimeter":
+        cases += [("counterflow64", 16, 3, "identity", "reverse", "original"),
+                  ("counterflow64", 16, 3, "quarter-turn", "forward", "slower")]
+        cases += [("counterflow64", 8, 3, "quarter-turn", order, "faster")
+                  for order in ("forward", "reverse", "shuffle-19")]
     if args.matrix:
         cases += [(topology, count, mode, pose, order, dynamics)
                   for topology in ("doorway64", "counterflow64", "island64")
@@ -46,6 +52,7 @@ def main():
     rows = []
     for topology, count, smoothing, pose, order, dynamics in cases:
         scene = fixture(topology, count, smoothing, dynamics)
+        scene["arrival_placement"]["algorithm"] = args.algorithm
         key = f"{topology}-{count}-mode{smoothing}-{pose}-{order}-{dynamics}"
         row = run(args.executable.resolve(), output, key, order, pose,
                   source_scene=scene, original_regions=scene)

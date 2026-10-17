@@ -19,6 +19,8 @@ compilation. Le garde de parité détecte aussi un enum ajouté sans inscription
 
 | Famille | Dispatch | Implémentations et parties partagées |
 | --- | --- | --- |
+| Propositions d’arrivée | `planning/coordination/arrival/navigation_arrival_layout.cpp` | Grille pure, sans allocation ; géométrie de groupe et contenance partagées. Table immuable du framework ; contrat individuel C++/C/Java conservé. |
+| Placement de groupes | `planning/coordination/arrival/navigation_arrival_placement.cpp` | `grid_arrival_placement.cpp` et `minimum_cost_perimeter.cpp` sous `ArrivalPlacementStrategy`. Le périmètre a sa proposition géométrique propre ; base/validation communes, matching primal-dual partagé, PMR/pic/contrôles et publication communs. [Contrats et limites](arrival_placement.md). |
 | Steering | `motion/intent/steering_algorithms.cpp` | Huit fichiers dans `motion/intent/algorithms/`. Pursue/evade partagent la prédiction, puis délèguent à arrive/flee. Validation et refus numériques dans `steering_intent.cpp`. |
 | Courbes | `motion/trajectory/smoothing_algorithms.cpp` | Polyligne, Hermite, Catmull–Rom et spline naturelle dans `curves/`. Les dérivées locales partagent la gestion des endpoints ; le solveur naturel conserve son système tridiagonal. |
 | Optimiseurs | Même catalogue, contrat `KnotStep` | Recherche directionnelle et descente de gradient dans `optimizers/`. Objectif, oracle d'acceptation, limites de déplacement et certification restent communs. L'orchestrateur conserve compaction, ordre des balayages et budgets. |

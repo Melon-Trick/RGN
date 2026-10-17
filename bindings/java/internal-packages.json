@@ -645,7 +645,8 @@
       "calls.arrival",
       "framework.abi",
       "framework.memory",
-      "geometry"
+      "geometry",
+      "execution"
     ]
   }
 }

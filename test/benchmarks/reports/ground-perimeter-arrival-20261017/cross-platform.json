@@ -1,0 +1,764 @@
+{
+  "pairs": 109,
+  "exact_pairs": 103,
+  "windows_successes": 109,
+  "linux_successes": 109,
+  "windows_safety": 109,
+  "linux_safety": 109,
+  "arrivals_per_platform": 1312,
+  "gained": [
+    "counterflow64-16-mode3-identity-reverse-original",
+    "counterflow64-16-mode3-quarter-turn-forward-slower"
+  ],
+  "lost": [],
+  "rows": [
+    {
+      "case": "doorway64-16-mode2-identity-forward-original",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "doorway64-16-mode3-identity-forward-original",
+      "same_trails_failures_arrivals": false,
+      "windows_passed": true,
+      "linux_passed": true,
+      "same_step_count": true,
+      "same_arrival_times": true,
+      "same_subsets": false,
+      "maximum_sample_position_delta_m": 1.862645149230957e-09,
+      "same_failures": true
+    },
+    {
+      "case": "counterflow64-16-mode3-identity-forward-original",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "counterflow64-16-mode3-quarter-turn-forward-original",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "counterflow64-16-mode3-identity-reverse-original",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "counterflow64-16-mode3-quarter-turn-forward-slower",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "counterflow64-8-mode3-quarter-turn-forward-faster",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "counterflow64-8-mode3-quarter-turn-reverse-faster",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "counterflow64-8-mode3-quarter-turn-shuffle-19-faster",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "doorway64-8-mode3-identity-forward-original",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "doorway64-8-mode3-identity-forward-slower",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "doorway64-8-mode3-identity-forward-faster",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "doorway64-8-mode3-identity-reverse-original",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "doorway64-8-mode3-identity-reverse-slower",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "doorway64-8-mode3-identity-reverse-faster",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "doorway64-8-mode3-identity-shuffle-19-original",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "doorway64-8-mode3-identity-shuffle-19-slower",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "doorway64-8-mode3-identity-shuffle-19-faster",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "doorway64-8-mode3-quarter-turn-forward-original",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "doorway64-8-mode3-quarter-turn-forward-slower",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "doorway64-8-mode3-quarter-turn-forward-faster",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "doorway64-8-mode3-quarter-turn-reverse-original",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "doorway64-8-mode3-quarter-turn-reverse-slower",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "doorway64-8-mode3-quarter-turn-reverse-faster",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "doorway64-8-mode3-quarter-turn-shuffle-19-original",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "doorway64-8-mode3-quarter-turn-shuffle-19-slower",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "doorway64-8-mode3-quarter-turn-shuffle-19-faster",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "doorway64-16-mode3-identity-forward-slower",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "doorway64-16-mode3-identity-forward-faster",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "doorway64-16-mode3-identity-reverse-original",
+      "same_trails_failures_arrivals": false,
+      "windows_passed": true,
+      "linux_passed": true,
+      "same_step_count": true,
+      "same_arrival_times": true,
+      "same_subsets": false,
+      "maximum_sample_position_delta_m": 1.862645149230957e-09,
+      "same_failures": true
+    },
+    {
+      "case": "doorway64-16-mode3-identity-reverse-slower",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "doorway64-16-mode3-identity-reverse-faster",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "doorway64-16-mode3-identity-shuffle-19-original",
+      "same_trails_failures_arrivals": false,
+      "windows_passed": true,
+      "linux_passed": true,
+      "same_step_count": true,
+      "same_arrival_times": true,
+      "same_subsets": false,
+      "maximum_sample_position_delta_m": 1.862645149230957e-09,
+      "same_failures": true
+    },
+    {
+      "case": "doorway64-16-mode3-identity-shuffle-19-slower",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "doorway64-16-mode3-identity-shuffle-19-faster",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "doorway64-16-mode3-quarter-turn-forward-original",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "doorway64-16-mode3-quarter-turn-forward-slower",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "doorway64-16-mode3-quarter-turn-forward-faster",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "doorway64-16-mode3-quarter-turn-reverse-original",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "doorway64-16-mode3-quarter-turn-reverse-slower",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "doorway64-16-mode3-quarter-turn-reverse-faster",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "doorway64-16-mode3-quarter-turn-shuffle-19-original",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "doorway64-16-mode3-quarter-turn-shuffle-19-slower",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "doorway64-16-mode3-quarter-turn-shuffle-19-faster",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "counterflow64-8-mode3-identity-forward-original",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "counterflow64-8-mode3-identity-forward-slower",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "counterflow64-8-mode3-identity-forward-faster",
+      "same_trails_failures_arrivals": false,
+      "windows_passed": true,
+      "linux_passed": true,
+      "same_step_count": true,
+      "same_arrival_times": true,
+      "same_subsets": false,
+      "maximum_sample_position_delta_m": 1.862645149230957e-09,
+      "same_failures": true
+    },
+    {
+      "case": "counterflow64-8-mode3-identity-reverse-original",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "counterflow64-8-mode3-identity-reverse-slower",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "counterflow64-8-mode3-identity-reverse-faster",
+      "same_trails_failures_arrivals": false,
+      "windows_passed": true,
+      "linux_passed": true,
+      "same_step_count": true,
+      "same_arrival_times": true,
+      "same_subsets": false,
+      "maximum_sample_position_delta_m": 1.862645149230957e-09,
+      "same_failures": true
+    },
+    {
+      "case": "counterflow64-8-mode3-identity-shuffle-19-original",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "counterflow64-8-mode3-identity-shuffle-19-slower",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "counterflow64-8-mode3-identity-shuffle-19-faster",
+      "same_trails_failures_arrivals": false,
+      "windows_passed": true,
+      "linux_passed": true,
+      "same_step_count": true,
+      "same_arrival_times": true,
+      "same_subsets": false,
+      "maximum_sample_position_delta_m": 1.862645149230957e-09,
+      "same_failures": true
+    },
+    {
+      "case": "counterflow64-8-mode3-quarter-turn-forward-original",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "counterflow64-8-mode3-quarter-turn-forward-slower",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "counterflow64-8-mode3-quarter-turn-reverse-original",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "counterflow64-8-mode3-quarter-turn-reverse-slower",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "counterflow64-8-mode3-quarter-turn-shuffle-19-original",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "counterflow64-8-mode3-quarter-turn-shuffle-19-slower",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "counterflow64-16-mode3-identity-forward-slower",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "counterflow64-16-mode3-identity-forward-faster",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "counterflow64-16-mode3-identity-reverse-slower",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "counterflow64-16-mode3-identity-reverse-faster",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "counterflow64-16-mode3-identity-shuffle-19-original",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "counterflow64-16-mode3-identity-shuffle-19-slower",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "counterflow64-16-mode3-identity-shuffle-19-faster",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "counterflow64-16-mode3-quarter-turn-forward-faster",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "counterflow64-16-mode3-quarter-turn-reverse-original",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "counterflow64-16-mode3-quarter-turn-reverse-slower",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "counterflow64-16-mode3-quarter-turn-reverse-faster",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "counterflow64-16-mode3-quarter-turn-shuffle-19-original",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "counterflow64-16-mode3-quarter-turn-shuffle-19-slower",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "counterflow64-16-mode3-quarter-turn-shuffle-19-faster",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "island64-8-mode3-identity-forward-original",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "island64-8-mode3-identity-forward-slower",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "island64-8-mode3-identity-forward-faster",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "island64-8-mode3-identity-reverse-original",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "island64-8-mode3-identity-reverse-slower",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "island64-8-mode3-identity-reverse-faster",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "island64-8-mode3-identity-shuffle-19-original",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "island64-8-mode3-identity-shuffle-19-slower",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "island64-8-mode3-identity-shuffle-19-faster",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "island64-8-mode3-quarter-turn-forward-original",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "island64-8-mode3-quarter-turn-forward-slower",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "island64-8-mode3-quarter-turn-forward-faster",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "island64-8-mode3-quarter-turn-reverse-original",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "island64-8-mode3-quarter-turn-reverse-slower",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "island64-8-mode3-quarter-turn-reverse-faster",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "island64-8-mode3-quarter-turn-shuffle-19-original",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "island64-8-mode3-quarter-turn-shuffle-19-slower",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "island64-8-mode3-quarter-turn-shuffle-19-faster",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "island64-16-mode3-identity-forward-original",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "island64-16-mode3-identity-forward-slower",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "island64-16-mode3-identity-forward-faster",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "island64-16-mode3-identity-reverse-original",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "island64-16-mode3-identity-reverse-slower",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "island64-16-mode3-identity-reverse-faster",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "island64-16-mode3-identity-shuffle-19-original",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "island64-16-mode3-identity-shuffle-19-slower",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "island64-16-mode3-identity-shuffle-19-faster",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "island64-16-mode3-quarter-turn-forward-original",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "island64-16-mode3-quarter-turn-forward-slower",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "island64-16-mode3-quarter-turn-forward-faster",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "island64-16-mode3-quarter-turn-reverse-original",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "island64-16-mode3-quarter-turn-reverse-slower",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "island64-16-mode3-quarter-turn-reverse-faster",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "island64-16-mode3-quarter-turn-shuffle-19-original",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "island64-16-mode3-quarter-turn-shuffle-19-slower",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    },
+    {
+      "case": "island64-16-mode3-quarter-turn-shuffle-19-faster",
+      "same_trails_failures_arrivals": true,
+      "windows_passed": true,
+      "linux_passed": true
+    }
+  ],
+  "maximum_sample_position_delta_m": 1.862645149230957e-09,
+  "arrival_times_steps_and_failures_equal_all_pairs": true,
+  "capsule_pairs": [
+    {
+      "case": "counterflow64-16-capsule-0.8",
+      "same_steps": true,
+      "same_trails_arrivals": true
+    },
+    {
+      "case": "counterflow64-16-capsule-1.2",
+      "same_steps": true,
+      "same_trails_arrivals": true
+    },
+    {
+      "case": "counterflow64-8-capsule-0.8",
+      "same_steps": true,
+      "same_trails_arrivals": true
+    },
+    {
+      "case": "counterflow64-8-capsule-1.2",
+      "same_steps": true,
+      "same_trails_arrivals": true
+    },
+    {
+      "case": "doorway64-16-capsule-0.8",
+      "same_steps": true,
+      "same_trails_arrivals": true
+    },
+    {
+      "case": "doorway64-16-capsule-1.2",
+      "same_steps": true,
+      "same_trails_arrivals": true
+    },
+    {
+      "case": "doorway64-8-capsule-0.8",
+      "same_steps": true,
+      "same_trails_arrivals": true
+    },
+    {
+      "case": "doorway64-8-capsule-1.2",
+      "same_steps": true,
+      "same_trails_arrivals": true
+    },
+    {
+      "case": "island64-16-capsule-0.8",
+      "same_steps": true,
+      "same_trails_arrivals": true
+    },
+    {
+      "case": "island64-16-capsule-1.2",
+      "same_steps": true,
+      "same_trails_arrivals": true
+    },
+    {
+      "case": "island64-8-capsule-0.8",
+      "same_steps": true,
+      "same_trails_arrivals": true
+    },
+    {
+      "case": "island64-8-capsule-1.2",
+      "same_steps": true,
+      "same_trails_arrivals": true
+    }
+  ]
+}

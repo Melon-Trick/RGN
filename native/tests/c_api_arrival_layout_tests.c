@@ -48,6 +48,42 @@ static int check_group(const ArrivalLayoutCase* group, uint64_t* hash, unsigned*
     return 0;
 }
 
+static int check_placement(void) {
+    RgnArrivalLayoutParticipant input[4];
+    RgnArrivalLayoutResult output[4], saved[4];
+    RgnArrivalPlacementInfo info = RGN_ARRIVAL_PLACEMENT_INFO_INIT;
+    unsigned i = 0;
+    for (i = 0; i < 4; ++i) {
+        input[i] = RGN_ARRIVAL_LAYOUT_PARTICIPANT_INIT;
+        input[i].start.x = (float)i;
+        input[i].start.y = (float)(i*i);
+        input[i].goal.x = 8;
+        input[i].up.z = 1;
+        input[i].radius = .3F;
+        input[i].arrival_tolerance = 3;
+        input[i].waypoint_tolerance = .25F;
+        output[i] = RGN_ARRIVAL_LAYOUT_RESULT_INIT;
+    }
+    if (rgn_navigation_arrival_placement_prepare(input,4,sizeof(input[0]),
+            RGN_ARRIVAL_PLACEMENT_MINIMUM_COST_PERIMETER,1,4,.05F,65536,NULL,output,4,&info)
+            != RGN_NAVIGATION_SUCCESS || info.status != RGN_PATH_SUCCESS || !info.peak_bytes)
+        return 20;
+    for (i = 0; i < 4; ++i)
+        if (!output[i].has_subset || output[i].tolerance != .25F)
+            return 21;
+    memcpy(saved,output,sizeof(saved));
+    if (rgn_navigation_arrival_placement_prepare(input,4,sizeof(input[0]),
+            RGN_ARRIVAL_PLACEMENT_MINIMUM_COST_PERIMETER,1,4,.05F,1,NULL,output,4,&info)
+            != RGN_NAVIGATION_SUCCESS || info.status != RGN_PATH_BUDGET_EXCEEDED
+            || memcmp(saved,output,sizeof(saved)))
+        return 22;
+    if (rgn_navigation_arrival_placement_prepare(input,4,sizeof(input[0]),
+            RGN_ARRIVAL_PLACEMENT_MINIMUM_COST_PERIMETER,1,4,.05F,65536,NULL,output,3,&info)
+            != RGN_NAVIGATION_INVALID_ARGUMENT || memcmp(saved,output,sizeof(saved)))
+        return 23;
+    return 0;
+}
+
 int main(int argc, char** argv) {
     FILE* source = NULL;
     char header[512];
@@ -57,6 +93,8 @@ int main(int argc, char** argv) {
     int fields = 0;
     int status = 0;
     ArrivalLayoutCase* group = NULL;
+    if (check_placement())
+        return 20;
     if (argc != 2)
         return 1;
     source = fopen(argv[1], "r");

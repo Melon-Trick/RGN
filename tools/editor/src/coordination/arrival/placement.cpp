@@ -5,9 +5,11 @@
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/planning/coordination/arrival/arrival_layout.h>
 #include <rgn/planning/coordination/navigation_arrival_layout.h>
+#include <rgn/planning/coordination/navigation_arrival_placement.h>
 #include <rgn/planning/core/navigation_path.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
 
+#include <algorithm>
 #include <chrono>
 #include <concepts>
 #include <cstddef>
@@ -104,7 +106,8 @@ public:
         : document_(document), actors_(actors), audit_(audit),
           budget_(document.arrivalPlacement.maximumPreparationBytes),
           indices_(foundation_detail::SharedBudgetAllocator<std::size_t>(&budget_)),
-          prepared_(foundation_detail::SharedBudgetAllocator<PreparedArrival>(&budget_)) {}
+          prepared_(foundation_detail::SharedBudgetAllocator<PreparedArrival>(&budget_)),
+          subsets_(foundation_detail::SharedBudgetAllocator<NavigationArrivalSubset>(&budget_)) {}
     [[nodiscard]] std::optional<PlacementFailure> captureParticipants() {
         const auto& policy = document_.arrivalPlacement;
         constexpr auto overhead = sizeof(std::size_t) + sizeof(PreparedArrival);
@@ -117,7 +120,7 @@ public:
             return PlacementFailure{PathStatus::budgetExceeded, "Placement : memoire indisponible"};
         indices_.reserve(actors_.size());
         prepared_.reserve(actors_.size());
-        audit_.preparationBytes = budget_.used();
+        audit_.preparationBytes = std::max(audit_.preparationBytes, budget_.used());
         for (std::size_t index = 0; index < actors_.size(); ++index) {
             if (!document_.actors[index].enabled || actors_[index].targets.empty())
                 continue;
@@ -136,25 +139,12 @@ public:
     }
     template <ArrivalRoutePreparation Query>
     [[nodiscard]] std::optional<PlacementFailure> prepareRoutes(Query query) {
-        const auto& policy = document_.arrivalPlacement;
-        const ArrivalSnapshot snapshot{document_, actors_, indices_};
-        const NavigationArrivalParticipants observations(
-            &snapshot, indices_.size(), &readArrivalActor);
+        if (const auto failure = prepareSubsets())
+            return failure;
         for (std::size_t slot = 0; slot < indices_.size(); ++slot) {
-            const auto result = proposeNavigationArrivalRegion(policy.algorithm,
-                                                               observations,
-                                                               slot,
-                                                               policy.option,
-                                                               policy.maximumOptions,
-                                                               policy.margin);
-            if (result.status != NavigationArrivalLayoutStatus::success || !result.subset)
-                return PlacementFailure{result.status == NavigationArrivalLayoutStatus::unavailable
-                                            ? PathStatus::noPath
-                                            : PathStatus::invalidRequest,
-                                        "Placement : proposition geometrique refusee"};
             PreparedArrival work;
             work.index = indices_[slot];
-            work.subset = *result.subset;
+            work.subset = subsets_[slot];
             if (!query(work.index, work.subset, work.actor))
                 return PlacementFailure{audit_.status, nullptr};
             if (!retainPreparedRoute(work))
@@ -186,6 +176,34 @@ public:
     }
 
 private:
+    [[nodiscard]] std::optional<PlacementFailure> prepareSubsets() {
+        if (indices_.empty())
+            return std::nullopt;
+        subsets_.resize(indices_.size());
+        const ArrivalSnapshot snapshot{document_, actors_, indices_};
+        QueryControl execution;
+        for (const auto index : indices_) {
+            const auto& source = document_.actors[index].query.execution;
+            execution.deadline = std::min(execution.deadline, source.deadline);
+            execution.addRuntimeCancellationFlag(source.cancellationFlag);
+            for (const auto& flag : source.runtimeCancellationFlags)
+                execution.addRuntimeCancellationFlag(flag);
+        }
+        const auto& policy = document_.arrivalPlacement;
+        const auto result =
+            prepareNavigationArrivalPlacement(policy.algorithm,
+                                              {&snapshot, indices_.size(), &readArrivalActor},
+                                              std::span<NavigationArrivalSubset>{subsets_},
+                                              policy.option,
+                                              policy.maximumOptions,
+                                              policy.margin,
+                                              budget_,
+                                              execution);
+        audit_.preparationBytes = std::max(audit_.preparationBytes, result.peakBytes);
+        if (result.status != PathStatus::success)
+            return PlacementFailure{result.status, "Placement : preparation geometrique refusee"};
+        return std::nullopt;
+    }
     [[nodiscard]] bool retainPreparedRoute(const PreparedArrival& work) {
         const std::size_t components[]{
             pathDynamicStorageBytes(work.actor.route.path),
@@ -195,7 +213,7 @@ private:
             if (bytes > budget_.maximum() - budget_.used()
                 || !paths_->resize(paths_->bytes() + bytes))
                 return false;
-        audit_.preparationBytes = budget_.used();
+        audit_.preparationBytes = std::max(audit_.preparationBytes, budget_.used());
         return true;
     }
     const Document& document_;
@@ -205,6 +223,7 @@ private:
     std::optional<RetainedMemoryBudget::Reservation> paths_;
     foundation_detail::SharedBudgetVector<std::size_t> indices_;
     foundation_detail::SharedBudgetVector<PreparedArrival> prepared_;
+    foundation_detail::SharedBudgetVector<NavigationArrivalSubset> subsets_;
 };
 } // namespace
 bool Runner::prepareArrivalActor(const Document& document,

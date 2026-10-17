@@ -91,7 +91,9 @@ séparée ; ce scope ne qualifie pas toutes les foules ou la performance.
 
 `reactive-arrival` vérifie la préparation transactionnelle des places réactives
 Studio : persistance/snapshots, limites de staging et refus sans publication
-partielle, quatre scènes à seize sans réécriture des buts. Il reprend les
+partielle, quatre scènes de grille à seize et neuf témoins du périmètre à coût
+minimal, sans réécriture des buts. Le contrat natif de groupe et ses refus sont
+exercés pour les deux modes. Il reprend les
 réservations, intentions, contrôleurs, corpus Recast édités aller/retour et les
 ports du service géométrique, puis Gradle `check nativeTest` ; `--publication`
 ajoute la publication locale. Le desktop est compilé, sans qualification GUI

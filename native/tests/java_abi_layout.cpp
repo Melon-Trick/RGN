@@ -110,6 +110,13 @@ int main(int argumentCount, char** arguments) {
         RGN_EMIT_OFFSET(RgnArrivalLayoutParticipant, up);
         RGN_EMIT_OFFSET(RgnArrivalLayoutParticipant, arrival_tolerance);
         RGN_EMIT_OFFSET(RgnArrivalLayoutParticipant, waypoint_tolerance);
+        RGN_EMIT_OFFSET(RgnNativeApi, arrival_placement_prepare);
+        RGN_EMIT_SIZE(RgnArrivalPlacementInfo);
+        RGN_EMIT_OFFSET(RgnArrivalPlacementInfo, struct_size);
+        RGN_EMIT_OFFSET(RgnArrivalPlacementInfo, struct_version);
+        RGN_EMIT_OFFSET(RgnArrivalPlacementInfo, status);
+        RGN_EMIT_OFFSET(RgnArrivalPlacementInfo, reserved);
+        RGN_EMIT_OFFSET(RgnArrivalPlacementInfo, peak_bytes);
         RGN_EMIT_SIZE(RgnArrivalLayoutResult);
         RGN_EMIT_OFFSET(RgnArrivalLayoutResult, struct_size);
         RGN_EMIT_OFFSET(RgnArrivalLayoutResult, struct_version);

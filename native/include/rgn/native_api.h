@@ -85,7 +85,7 @@ enum {
     RGN_PRODUCT_VERSION_MINOR = 2,
     RGN_PRODUCT_VERSION_PATCH = 0,
     RGN_NATIVE_ABI_VERSION_MAJOR = 1,
-    RGN_NATIVE_ABI_VERSION_MINOR = 127,
+    RGN_NATIVE_ABI_VERSION_MINOR = 128,
     RGN_NATIVE_ABI_VERSION_PATCH = 0,
     RGN_NATIVE_API_VERSION_MAJOR = RGN_NATIVE_ABI_VERSION_MAJOR,
     RGN_NATIVE_API_VERSION_MINOR = RGN_NATIVE_ABI_VERSION_MINOR,
@@ -5587,6 +5587,48 @@ rgn_navigation_arrival_layout_propose(const RgnArrivalLayoutParticipant* partici
                                       float margin,
                                       RgnArrivalLayoutResult* output);
 
+/** ABI 1.128: complete cohort geometry/assignment, independent of route execution. */
+typedef enum RgnArrivalPlacementAlgorithm {
+    RGN_ARRIVAL_PLACEMENT_TANGENT_GRID,
+    RGN_ARRIVAL_PLACEMENT_MINIMUM_COST_PERIMETER
+} RgnArrivalPlacementAlgorithm;
+typedef struct RgnArrivalPlacementInfo {
+    uint32_t struct_size, struct_version, status, reserved;
+    uint64_t peak_bytes;
+} RgnArrivalPlacementInfo;
+/** Mechanical ABI initialization only; no behavioral setting is supplied. */
+static inline RgnArrivalPlacementInfo
+rgn_arrival_placement_info_init(void) { // NOLINT(modernize-redundant-void-arg): C ABI.
+#ifdef __cplusplus
+    RgnArrivalPlacementInfo result{};
+#else
+    RgnArrivalPlacementInfo result = {0};
+#endif
+    result.struct_size = sizeof(result);
+    result.struct_version = RGN_NATIVE_STRUCT_VERSION_1;
+    result.status = RGN_PATH_INVALID_REQUEST;
+    return result;
+}
+#define RGN_ARRIVAL_PLACEMENT_INFO_INIT rgn_arrival_placement_info_init()
+/** Immutable strided inputs; contiguous initialized output records with capacity >= count.
+ * info.status uses RGN_PATH_* values. On refusal, subset records remain unchanged. Scratch
+ * is admitted to maximum_bytes and the optional execution ledger; all scratch is released.
+ * Publication follows the final cooperative check; callbacks/data are never retained.
+ * Success certifies geometric subsets only, not terrain, collision-free routes or arrival. */
+RGN_NATIVE_API RgnNavigationStatus RGN_NATIVE_CALL
+rgn_navigation_arrival_placement_prepare(const RgnArrivalLayoutParticipant* participants,
+                                         uint64_t count,
+                                         uint64_t stride,
+                                         uint32_t algorithm,
+                                         uint64_t option,
+                                         uint64_t maximum_options,
+                                         float margin,
+                                         uint64_t maximum_bytes,
+                                         const RgnExecutionControl* control,
+                                         RgnArrivalLayoutResult* subsets,
+                                         uint64_t capacity,
+                                         RgnArrivalPlacementInfo* info);
+
 typedef enum RgnReservationRouteAlgorithm {
     RGN_RESERVATION_ROUTE_SPATIAL_EXCLUSION = 0,
     /** Shared fixed-world Ground goals: subset placement using user waypoint precision.
@@ -8053,6 +8095,20 @@ typedef struct RgnNativeApi {
                                                                  uint64_t,
                                                                  float,
                                                                  RgnArrivalLayoutResult*);
+    /** ABI 1.128: admitted transactional arrival placement and assignment. */
+    RgnNavigationStatus(RGN_NATIVE_CALL* arrival_placement_prepare)(
+        const RgnArrivalLayoutParticipant*,
+        uint64_t,
+        uint64_t,
+        uint32_t,
+        uint64_t,
+        uint64_t,
+        float,
+        uint64_t,
+        const RgnExecutionControl*,
+        RgnArrivalLayoutResult*,
+        uint64_t,
+        RgnArrivalPlacementInfo*);
 } RgnNativeApi;
 
 /** Bounded event stream. kind: 1 query, 2 chunk, 3 registry.

@@ -1,6 +1,6 @@
 #pragma once
 
-#include <rgn/planning/coordination/navigation_arrival_layout.h>
+#include <rgn/planning/coordination/navigation_arrival_placement.h>
 
 #include <cstddef>
 #include <cstdint>
@@ -12,15 +12,15 @@
 #include <nlohmann/json.hpp>
 #include <rgn_editor/coordination/arrival/placement.h>
 namespace rgn_editor {
-inline std::string_view arrivalLayoutName(rgn::NavigationArrivalLayoutAlgorithm algorithm) {
-    for (const auto& [value, name] : arrivalLayoutNames)
+inline std::string_view arrivalPlacementName(rgn::NavigationArrivalPlacementAlgorithm algorithm) {
+    for (const auto& [value, name] : arrivalPlacementNames)
         if (value == algorithm)
             return name;
     throw std::runtime_error("Algorithme de placement inconnu");
 }
 inline nlohmann::json arrivalPlacementJson(const ArrivalPlacementPolicy& policy) {
     return {{"enabled", policy.enabled},
-            {"algorithm", arrivalLayoutName(policy.algorithm)},
+            {"algorithm", arrivalPlacementName(policy.algorithm)},
             {"option", policy.option},
             {"maximum_options", policy.maximumOptions},
             {"margin", policy.margin},
@@ -29,9 +29,9 @@ inline nlohmann::json arrivalPlacementJson(const ArrivalPlacementPolicy& policy)
 }
 inline void readArrivalPlacement(const nlohmann::json& source, ArrivalPlacementPolicy& policy) {
     const auto algorithm =
-        source.value("algorithm", std::string(arrivalLayoutName(policy.algorithm)));
+        source.value("algorithm", std::string(arrivalPlacementName(policy.algorithm)));
     bool found{};
-    for (const auto& [value, name] : arrivalLayoutNames)
+    for (const auto& [value, name] : arrivalPlacementNames)
         if (algorithm == name) {
             policy.algorithm = value;
             found = true;

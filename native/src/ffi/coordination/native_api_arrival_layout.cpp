@@ -1,5 +1,5 @@
+#include <rgn/ffi/coordination/arrival_layout_transport.h>
 #include <rgn/ffi/framework/transport/error_boundary.h>
-#include <rgn/ffi/framework/transport/strided_structure_array.h>
 #include <rgn/ffi/framework/transport/structure_access.h>
 #include <rgn/ffi/world/vector_conversion.h>
 #include <rgn/native_api.h>
@@ -10,22 +10,6 @@
 #include <limits>
 #include <optional>
 
-namespace {
-using Input = rgn::ffi_detail::StridedStructureArray<RgnArrivalLayoutParticipant>;
-std::optional<rgn::NavigationArrivalLayoutParticipant> readParticipant(const void* context,
-                                                                       std::size_t index) noexcept {
-    const auto* value = static_cast<const Input*>(context)->at(index);
-    if (!rgn::ffi_detail::validStructure(value, sizeof(*value)))
-        return std::nullopt;
-    return rgn::NavigationArrivalLayoutParticipant{rgn::ffi_detail::convert(value->start),
-                                                   rgn::ffi_detail::convert(value->goal),
-                                                   rgn::ffi_detail::convert(value->center_offset),
-                                                   value->radius,
-                                                   rgn::ffi_detail::convert(value->up),
-                                                   value->arrival_tolerance,
-                                                   value->waypoint_tolerance};
-}
-} // namespace
 extern "C" {
 RgnNavigationStatus RGN_NATIVE_CALL
 rgn_navigation_arrival_layout_propose(const RgnArrivalLayoutParticipant* participants,
@@ -45,13 +29,14 @@ rgn_navigation_arrival_layout_propose(const RgnArrivalLayoutParticipant* partici
         || option > std::numeric_limits<std::size_t>::max()
         || maximum_options > std::numeric_limits<std::size_t>::max())
         return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid arrival layout transport");
-    const Input input(
+    const ArrivalParticipantInput input(
         participants, static_cast<std::size_t>(count), static_cast<std::size_t>(stride));
     if (!input.valid())
         return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid arrival participant stride");
     const auto result = proposeNavigationArrivalRegion(
         static_cast<NavigationArrivalLayoutAlgorithm>(algorithm),
-        NavigationArrivalParticipants(&input, static_cast<std::size_t>(count), &readParticipant),
+        NavigationArrivalParticipants(
+            &input, static_cast<std::size_t>(count), &readArrivalParticipant),
         static_cast<std::size_t>(self),
         static_cast<std::size_t>(option),
         static_cast<std::size_t>(maximum_options),

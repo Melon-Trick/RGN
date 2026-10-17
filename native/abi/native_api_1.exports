@@ -555,3 +555,4 @@ rgn_avoidance_retain_prepared_intents
 rgn_avoidance_admit_prepared_intents
 rgn_avoidance_begin_intent_step
 rgn_avoidance_finish_intent_step
+rgn_navigation_arrival_placement_prepare

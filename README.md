@@ -63,6 +63,9 @@ Native [path batches](docs/path_batches.md) retain complete queries and return o
 [Congestion and temporal reservations](docs/navigation_coordination.md) add retained cost policies
 and atomic departure scheduling. Engine agents can gate their ordinary motion against a
 published reservation, configured through the C++/Java chains.
+Native [arrival placement](docs/arrival_placement.md) prepares contained group destinations
+with geometry-ordered grids or minimum-cost perimeters. C++, C and Java share the
+same admitted service; Studio queries and certifies the resulting routes separately.
 [Physical model forecasts and execution](docs/driven_motion.md) share the native
 controller, atomic group recovery and Studio runner. [External action proposals](docs/action_trajectories.md)
 can execute under Engine reservations; Studio also recovers composite action groups.

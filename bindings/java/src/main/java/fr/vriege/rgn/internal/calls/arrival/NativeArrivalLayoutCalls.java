@@ -17,9 +17,27 @@ import java.lang.invoke.MethodHandle;
 public final class NativeArrivalLayoutCalls {
     private final NativeCallContext context;
     private final MethodHandle propose;
+    private final MethodHandle prepare;
 
     public NativeArrivalLayoutCalls(NativeCallContext context) {
         this.context = context;
+        prepare = bind(
+                context.linker(),
+                context.dispatch(),
+                NativeAbi.Api.ARRIVAL_PLACEMENT_PREPARE,
+                ofInt(
+                        ADDRESS,
+                        JAVA_LONG,
+                        JAVA_LONG,
+                        JAVA_INT,
+                        JAVA_LONG,
+                        JAVA_LONG,
+                        JAVA_FLOAT,
+                        JAVA_LONG,
+                        ADDRESS,
+                        ADDRESS,
+                        JAVA_LONG,
+                        ADDRESS));
         propose = bind(
                 context.linker(),
                 context.dispatch(),
@@ -39,5 +57,34 @@ public final class NativeArrivalLayoutCalls {
             MemorySegment output) {
         context.check(
                 intCall(propose, participants, count, stride, self, algorithm, option, maximumOptions, margin, output));
+    }
+
+    public void prepare(
+            MemorySegment participants,
+            long count,
+            long stride,
+            int algorithm,
+            long option,
+            long maximumOptions,
+            float margin,
+            long maximumBytes,
+            MemorySegment execution,
+            MemorySegment output,
+            long capacity,
+            MemorySegment info) {
+        context.check(intCall(
+                prepare,
+                participants,
+                count,
+                stride,
+                algorithm,
+                option,
+                maximumOptions,
+                margin,
+                maximumBytes,
+                execution,
+                output,
+                capacity,
+                info));
     }
 }

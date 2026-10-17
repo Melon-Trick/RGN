@@ -36,21 +36,7 @@ public final class NativeArrivalLayout {
             throw new IllegalArgumentException("arrival indices and option count must be unsigned");
         try (var arena = Arena.ofConfined()) {
             long stride = NativeAbi.ArrivalLayoutParticipant.SIZE;
-            var records = participants.isEmpty()
-                    ? MemorySegment.NULL
-                    : arena.allocate(Math.multiplyExact((long) participants.size(), stride), JAVA_INT.byteAlignment());
-            for (int i = 0; i < participants.size(); ++i) {
-                var value = participants.get(i);
-                var row = records.asSlice((long) i * stride, stride);
-                NativeStructures.initializeHeader(row, Math.toIntExact(stride));
-                NativeGeometry.writeVec3(row, NativeAbi.ArrivalLayoutParticipant.START, value.start());
-                NativeGeometry.writeVec3(row, NativeAbi.ArrivalLayoutParticipant.GOAL, value.goal());
-                NativeGeometry.writeVec3(row, NativeAbi.ArrivalLayoutParticipant.CENTER_OFFSET, value.centerOffset());
-                row.set(JAVA_FLOAT, NativeAbi.ArrivalLayoutParticipant.RADIUS, value.radius());
-                NativeGeometry.writeVec3(row, NativeAbi.ArrivalLayoutParticipant.UP, value.up());
-                row.set(JAVA_FLOAT, NativeAbi.ArrivalLayoutParticipant.ARRIVAL_TOLERANCE, value.arrivalTolerance());
-                row.set(JAVA_FLOAT, NativeAbi.ArrivalLayoutParticipant.WAYPOINT_TOLERANCE, value.waypointTolerance());
-            }
+            var records = writeParticipants(arena, participants);
             var output = NativeStructures.structure(arena, Math.toIntExact(NativeAbi.ArrivalLayoutResult.SIZE));
             functions
                     .arrivalLayout()
@@ -67,10 +53,34 @@ public final class NativeArrivalLayout {
             var status = ArrivalLayoutStatus.fromNative(output.get(JAVA_INT, NativeAbi.ArrivalLayoutResult.STATUS));
             Optional<ArrivalSubset> subset = output.get(JAVA_INT, NativeAbi.ArrivalLayoutResult.HAS_SUBSET) == 0
                     ? Optional.empty()
-                    : Optional.of(new ArrivalSubset(
-                            NativeGeometry.readVec3(output, NativeAbi.ArrivalLayoutResult.POSITION),
-                            output.get(JAVA_FLOAT, NativeAbi.ArrivalLayoutResult.TOLERANCE)));
+                    : Optional.of(readSubset(output));
             return new ArrivalLayoutResult(status, subset);
         }
+    }
+
+    static MemorySegment writeParticipants(Arena arena, List<ArrivalLayoutParticipant> participants) {
+        long stride = NativeAbi.ArrivalLayoutParticipant.SIZE;
+        var records = participants.isEmpty()
+                ? MemorySegment.NULL
+                : arena.allocate(Math.multiplyExact((long) participants.size(), stride), JAVA_INT.byteAlignment());
+        for (int i = 0; i < participants.size(); ++i) {
+            var value = participants.get(i);
+            var row = records.asSlice((long) i * stride, stride);
+            NativeStructures.initializeHeader(row, Math.toIntExact(stride));
+            NativeGeometry.writeVec3(row, NativeAbi.ArrivalLayoutParticipant.START, value.start());
+            NativeGeometry.writeVec3(row, NativeAbi.ArrivalLayoutParticipant.GOAL, value.goal());
+            NativeGeometry.writeVec3(row, NativeAbi.ArrivalLayoutParticipant.CENTER_OFFSET, value.centerOffset());
+            row.set(JAVA_FLOAT, NativeAbi.ArrivalLayoutParticipant.RADIUS, value.radius());
+            NativeGeometry.writeVec3(row, NativeAbi.ArrivalLayoutParticipant.UP, value.up());
+            row.set(JAVA_FLOAT, NativeAbi.ArrivalLayoutParticipant.ARRIVAL_TOLERANCE, value.arrivalTolerance());
+            row.set(JAVA_FLOAT, NativeAbi.ArrivalLayoutParticipant.WAYPOINT_TOLERANCE, value.waypointTolerance());
+        }
+        return records;
+    }
+
+    static ArrivalSubset readSubset(MemorySegment output) {
+        return new ArrivalSubset(
+                NativeGeometry.readVec3(output, NativeAbi.ArrivalLayoutResult.POSITION),
+                output.get(JAVA_FLOAT, NativeAbi.ArrivalLayoutResult.TOLERANCE));
     }
 }

@@ -17,6 +17,11 @@ aucune réservation ni recherche CBS.
 }
 ```
 
+Le catalogue propose aussi `minimum_cost_perimeter` : un périmètre régulier
+avec affectation native de coût d’approche minimal. Le choix reste explicite ;
+la grille conserve son identité et reste le défaut. Le [contrat de groupe](arrival_placement.md)
+décrit les ressources, les refus et les limites de cette proposition.
+
 Les omissions utilisent le schéma partagé et ses constantes générées. L’option
 positive choisit une orientation pour tout le groupe ; elle est strictement
 inférieure à `maximum_options`. Le slot zéro appartient à la route originale
@@ -24,8 +29,8 @@ du contrat géométrique. La précision d’une place est la tolérance de waypo
 choisie pour son acteur. Une tolérance trop grande ou une région trop petite
 peut rendre la proposition indisponible ; aucune valeur n’est élargie.
 
-La transaction lit un snapshot immuable des acteurs. Le service géométrique
-natif public propose les places, puis Studio relance les requêtes fines avec
+La transaction lit un snapshot immuable des acteurs. Le service natif
+public de préparation de groupe propose les places, puis Studio relance les requêtes fines avec
 les mêmes politiques de recherche, contraintes et budgets. Les nouvelles routes
 doivent rester dans les régions originales, avant et après projection Ground.
 La fabrique commune de contrôleur adapte seulement la précision d’exécution
@@ -45,22 +50,24 @@ callbacks de politique externes, formations, trafic et réservations combinés
 sont explicitement refusés. Les acteurs immobiles/désactivés restent des
 obstacles observés par les services physiques ; ils ne reçoivent pas de place.
 
-L’enveloppe sphérique commune du corps alimente la grille. Le placement fini
+L’enveloppe sphérique commune du corps alimente les propositions. Le placement fini
 peut refuser une disposition pourtant réalisable autrement. Le terrain projeté,
 les groupes de buts différents ou les obstacles peuvent encore empêcher la
 progression : une préparation réussie n’est pas un certificat d’arrivée ni
 une réservation de toutes les trajectoires. Les contrôles physiques habituels
 restent actifs pendant chaque pas ; les refus et stagnations sont conservés.
 
-Le plafond de préparation couvre les records de transaction et les tableaux
-de chemins retenus ; les vecteurs utilisent le ledger partagé du framework.
+Le plafond de préparation couvre les records de transaction, les sous-régions,
+le scratch natif du groupe et les tableaux de chemins retenus ; les vecteurs
+utilisent le ledger partagé du framework. Le pic conserve le maximum observé
+pendant ces phases, y compris le matching temporaire.
 Les requêtes, courbes, aperçus et données du monde gardent leurs budgets et
 propriétaires existants. Ce plafond n’est donc pas une borne de mémoire totale
 du processus. `maximum_agents` borne les acteurs inspectés, y compris ceux que
 la transaction ne déplace pas.
 
-Le [service géométrique C++/C/Java](arrival_subregions.md) est partagé, avec
-une implémentation unique de l’algorithme. La transaction de route décrite ici
+Les [services de géométrie et d’affectation C++/C/Java](arrival_placement.md)
+partagent leurs kernels natifs et leurs contrats. La transaction de route décrite ici
 est l’adaptateur Studio ; son orchestration réactive complète par les hôtes
 C/Java n’est pas qualifiée. Les refus et extensions de cette parité restent
 suivis sous ARCH-001 et PLAN-001.
@@ -69,4 +76,6 @@ Le scope `tools/test/development.py --scope reactive-arrival --publication`
 réunit les contrats ciblés, anciens consommateurs et Java FFM. La campagne
 `tools/editor/tests/reactive_arrival_placement.py --matrix` complète les quatre
 régressions causales par les topologies, populations, transformations, ordres
-et dynamiques ; un passage fini n’établit pas de progression universelle.
+et dynamiques. Ajouter `--algorithm minimum_cost_perimeter` sélectionne le nouveau
+mode et ses neuf témoins ciblés ; `--matrix` étend le même choix à 109 scènes.
+Un passage fini n’établit pas de progression universelle.

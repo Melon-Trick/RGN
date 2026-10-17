@@ -23,6 +23,26 @@ class ConfigurationParityTest(unittest.TestCase):
             self.assertFalse(report["passed"])
             self.assertTrue(any("NavigationArrivalLayoutAlgorithm" in failure for failure in report["failures"]))
 
+    def test_arrival_placement_modes_require_registration_and_transport_identities(self):
+        read = parity.source
+        changes = (
+            ("navigation_arrival_placement.cpp", "NavigationArrivalPlacementAlgorithm::minimumCostPerimeter,", "NavigationArrivalPlacementAlgorithm::tangentGrid,"),
+            ("ArrivalPlacementAlgorithm.java", "MINIMUM_COST_PERIMETER(1)", "MINIMUM_COST_PERIMETER(9)"),
+            ("native_api.h", "RGN_ARRIVAL_PLACEMENT_MINIMUM_COST_PERIMETER", "RGN_ARRIVAL_PLACEMENT_MINIMUM_COST_PERIMETER = 9"),
+        )
+        for name, needle, replacement in changes:
+            with self.subTest(source=name):
+                def changed(path):
+                    text = read(path)
+                    if path.name == name:
+                        self.assertIn(needle, text)
+                        return text.replace(needle, replacement)
+                    return text
+                with patch.object(parity, "source", changed):
+                    report = parity.audit()
+                    self.assertFalse(report["passed"])
+                    self.assertTrue(any("NavigationArrivalPlacementAlgorithm" in failure for failure in report["failures"]))
+
     def test_editor_policy_codec_remains_covered_after_package_moves(self):
         read = parity.source
 

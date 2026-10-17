@@ -1125,6 +1125,7 @@
     },
     "reactive-arrival": {
       "targets": [
+        "rgn.arrival-placement-api",
         "rgn.arrival-layout-api",
         "rgn.arrival-layout-corpus",
         "rgn.c-api-arrival-layout",
@@ -1155,6 +1156,7 @@
         "rgn_c"
       ],
       "tests": [
+        "arrival-placement-api",
         "arrival-layout-api",
         "arrival-layout-corpus",
         "c-api-arrival-layout",
@@ -1198,13 +1200,15 @@
         "reservation-capsule-engine",
         "steering-visibility",
         "trajectory-shape",
-        "volume-motion"
+        "volume-motion",
+        "editor-perimeter-arrival-placement"
       ],
       "java": true,
       "python": false
     },
     "reservation-recovery": {
       "targets": [
+        "rgn.arrival-placement-api",
         "rgn.arrival-layout-api",
         "rgn.arrival-layout-corpus",
         "rgn.c-api-arrival-layout",
@@ -1239,6 +1243,7 @@
         "rgn_c"
       ],
       "tests": [
+        "arrival-placement-api",
         "arrival-layout-api",
         "arrival-layout-corpus",
         "c-api-arrival-layout",
@@ -1286,7 +1291,8 @@
         "reservation-capsule-engine",
         "steering-visibility",
         "trajectory-shape",
-        "volume-motion"
+        "volume-motion",
+        "editor-perimeter-arrival-placement"
       ],
       "java": true,
       "python": false
