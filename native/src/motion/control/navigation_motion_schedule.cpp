@@ -1,6 +1,6 @@
-#include <rgn/motion/control/schedule/motion_rollout.h>
 #include <rgn/motion/control/movement_controller.h>
 #include <rgn/motion/control/navigation_motion_schedule.h>
+#include <rgn/motion/control/schedule/motion_rollout.h>
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/planning/coordination/navigation_reservations.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
@@ -23,9 +23,21 @@ std::optional<MovementController> snapshotMotionController(const MovementControl
     const auto* plan = source.motionPlan();
     if (!source.valid() || !plan || plan->segmentCount() != 1 || plan->departure(0))
         return std::nullopt;
+    // setMotionPlan already admitted this controller's immutable shared path and
+    // cleared the standalone trajectory/owned follower path. Rebinding the same
+    // plan here rescanned P points and recomputed a compensated suffix length,
+    // only to overwrite that new follower with source.follower_ immediately.
+    // Capture the admitted plan/state directly: shared geometry/curve/support,
+    // independent cursors, progress, braking and owned identifier arrays.
+    // Before: O(1+P+I) time, O(1+I) owned storage; after: O(1+I) time/storage; I
+    // includes validation/copy of the agent's domain/action identifiers. Scalar
+    // settings/tracker copies and shared-owner increments add O(1); the whole
+    // snapshot is not O(1) when I grows. Initial path admission, physical rollout,
+    // allocator costs and eventual last-owner destruction keep their own costs.
+    // No terrain callback or source mutation is introduced by this copy.
     MovementController controller(source.agent_, source.settings_);
-    if (!controller.setMotionPlan(*plan, source.finalDestination_))
-        return std::nullopt;
+    controller.motionPlan_ = *plan;
+    controller.finalDestination_ = source.finalDestination_;
     controller.follower_ = source.follower_;
     controller.trajectoryCursor_ = source.trajectoryCursor_;
     controller.progressMonitor_ = source.progressMonitor_;

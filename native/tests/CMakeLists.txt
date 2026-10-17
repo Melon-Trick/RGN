@@ -312,6 +312,7 @@ target_include_directories(rgn.graph-metadata-memory PRIVATE "${PROJECT_SOURCE_D
 rgn_native_test(rgn.agent-route agent_route_tests.cpp)
 rgn_native_test(rgn.movement-controller movement_controller_tests.cpp)
 target_sources(rgn.movement-controller PRIVATE controller_recovery_tests.cpp)
+target_sources(rgn.movement-controller PRIVATE controller_snapshot_tests.cpp)
 rgn_native_test(rgn.steering-visibility steering_visibility_tests.cpp)
 target_include_directories(rgn.steering-visibility PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
 target_include_directories(rgn.movement-controller PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")

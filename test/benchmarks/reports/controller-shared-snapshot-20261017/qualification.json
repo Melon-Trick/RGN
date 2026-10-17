@@ -1,0 +1,1621 @@
+{
+  "scope": "shared immutable admitted-path capture; not global navigation progress",
+  "base_native_commit": "f760ad9aaee405098af6910b6269966d7c3ed6db",
+  "identities": {
+    "archive": "/home/riege/rgn-controller-snapshot-20261017/candidate/native.a",
+    "archive_sha256": "f8f02a11ca82b23be0c5bd15e3ae538d6f3d34889ba78db287e2a3a5d5059d4f",
+    "runner": "/home/riege/rgn-controller-snapshot-20261017/candidate/report",
+    "runner_sha256": "f570544a49af2beaeb3d4e1b97ecc427284f29cbc731fecd57c82f959fb69d53",
+    "base_archive": "/home/riege/rgn-ground-deferred-20261017/final-r3/native.a",
+    "base_sha256": "42fc5c987b6584f750819bf40cd8dd6d68500d4ab214807279f8217743532673",
+    "scoped_link_only": true,
+    "sources": {
+      "native/src/motion/control/navigation_motion_schedule.cpp": "5a010d286707dda87c8e5c3d85454bbd9ba83b94597e026234d39ea51923c64e",
+      "native/tests/controller_snapshot_tests.cpp": "89cc062a2bd921c0aeaafbd994cfe2c3f21316098bd68f8ac2a238fe427bfa15",
+      "native/include/rgn/motion/control/navigation_motion_schedule.h": "9c7220e778fb9a31625447af7e601e7c39e9aafda8bbc72d2ba3af48590f9b09"
+    }
+  },
+  "current_sources": {
+    "native/src/motion/control/navigation_motion_schedule.cpp": "5a010d286707dda87c8e5c3d85454bbd9ba83b94597e026234d39ea51923c64e",
+    "native/include/rgn/motion/control/navigation_motion_schedule.h": "9c7220e778fb9a31625447af7e601e7c39e9aafda8bbc72d2ba3af48590f9b09",
+    "native/tests/controller_snapshot_tests.cpp": "c4bf7455afab2cd842f3774daf371b765449ca5a2957dc458b30c43b1df114ef",
+    "native/tests/include/controller_snapshot_tests.h": "aedc4efb62ca0c453e26991eafe8f6eacd74cf433b39d565110b45bf74fe782c",
+    "native/tests/movement_controller_tests.cpp": "4bfea288ee8e06504614692274c476ef3f0d9505d7f5cfd10c29c94f3ec6abe4",
+    "native/tests/CMakeLists.txt": "043c956237aa8d41a267721d8f7138ce2a8371bf38ff80d1e3717a97d6308a07"
+  },
+  "time_before": "O(1+P+I)",
+  "time_after": "O(1+I)",
+  "owned_storage_before_after": "O(1+I)",
+  "symbols": {
+    "P": "immutable path points",
+    "I": "owned action/domain identifiers"
+  },
+  "read_footprint_variants_per_compiler": 12,
+  "gcc_clang_red_witness_signal": 11,
+  "gcc_clang_controller_contracts_passed": true,
+  "sanitizer_scope": "changed production unit and controller fixtures; other SDK objects uninstrumented",
+  "fresh_global_linux_sdk_build": false,
+  "windows_unique_ctests": 58,
+  "windows_final_fixture_ctests": 1,
+  "java_ffm_publication": true,
+  "native_replays": 31,
+  "all_replay_non_timing_fields_equal": true,
+  "benchmark_contracts_executed": 21,
+  "benchmark_contracts_passed": 20,
+  "benchmark_controlled_timings_attempted": 21,
+  "benchmark_controlled_timings_passed": 21,
+  "per_workload_benchmark_qualification": {
+    "absolute_contracts": {
+      "clearance": true,
+      "registry-pipeline": true,
+      "navigation-pipeline": true,
+      "kinematic-pathfinding": true,
+      "runtime-scalability": true,
+      "world-state": true,
+      "snapshot-cow": true,
+      "production-runtime": true,
+      "volume-query": true,
+      "surface-navigation": true,
+      "navigation-engine": true,
+      "ground-navigation": true,
+      "ground-streaming": false,
+      "ground-scenarios": true,
+      "avoidance": true,
+      "multi-domain": true,
+      "trajectory": true,
+      "trajectory-retarget": true,
+      "path-following": true,
+      "advanced-runtime": true,
+      "link-publication": true
+    },
+    "absolute_contracts_passed": 20,
+    "relative_pairs": {
+      "clearance": {
+        "timing": {
+          "passed": true,
+          "reference_median_ms": 38.3364394997443,
+          "candidate_median_ms": 38.56765950013141,
+          "maximum_allowed_median_ms": 43.3364394997443,
+          "maximum_median_regression_percent": 10,
+          "jitter_allowance_ms": 5,
+          "candidate_within_limit": true,
+          "distributions": {
+            "reference": {
+              "count": 8,
+              "min_ms": 36.04237600029592,
+              "median_ms": 38.3364394997443,
+              "max_ms": 50.134230999901774,
+              "median_absolute_deviation_ms": 2.185803499287431
+            },
+            "candidate": {
+              "count": 8,
+              "min_ms": 35.38741099964682,
+              "median_ms": 38.56765950013141,
+              "max_ms": 42.19866000039474,
+              "median_absolute_deviation_ms": 1.471607999974367
+            },
+            "reference_control": {
+              "count": 8,
+              "min_ms": 34.70927600028517,
+              "median_ms": 41.12378700028785,
+              "max_ms": 46.55826700036414,
+              "median_absolute_deviation_ms": 2.5390279997736798
+            }
+          },
+          "reference_control": {
+            "passed": true,
+            "forward": {
+              "passed": true,
+              "reference_median_ms": 38.3364394997443,
+              "candidate_median_ms": 41.12378700028785,
+              "maximum_allowed_median_ms": 43.3364394997443,
+              "maximum_median_regression_percent": 10,
+              "jitter_allowance_ms": 5
+            },
+            "reverse": {
+              "passed": true,
+              "reference_median_ms": 41.12378700028785,
+              "candidate_median_ms": 38.3364394997443,
+              "maximum_allowed_median_ms": 46.12378700028785,
+              "maximum_median_regression_percent": 10,
+              "jitter_allowance_ms": 5
+            }
+          },
+          "verdict": "passed"
+        },
+        "source_report": "old-benchmarks-r2\\regression.json",
+        "source_report_sha256": "b3c222c5b8021ab01f396ac603b13394379394bffe9a8b855e24057edf86030f",
+        "initial_verdict": "passed",
+        "repeated_once": false
+      },
+      "registry-pipeline": {
+        "timing": {
+          "passed": true,
+          "reference_median_ms": 902.957029999925,
+          "candidate_median_ms": 805.2853055000924,
+          "maximum_allowed_median_ms": 993.2527329999176,
+          "maximum_median_regression_percent": 10,
+          "jitter_allowance_ms": 5,
+          "candidate_within_limit": true,
+          "distributions": {
+            "reference": {
+              "count": 8,
+              "min_ms": 731.7172439998103,
+              "median_ms": 902.957029999925,
+              "max_ms": 1067.6422099995762,
+              "median_absolute_deviation_ms": 118.90648400049031
+            },
+            "candidate": {
+              "count": 8,
+              "min_ms": 719.6518999999171,
+              "median_ms": 805.2853055000924,
+              "max_ms": 1490.5062809993979,
+              "median_absolute_deviation_ms": 30.354051499671186
+            },
+            "reference_control": {
+              "count": 8,
+              "min_ms": 709.6932280001056,
+              "median_ms": 831.8603385000642,
+              "max_ms": 1209.8183110001628,
+              "median_absolute_deviation_ms": 60.82972800004427
+            }
+          },
+          "reference_control": {
+            "passed": true,
+            "forward": {
+              "passed": true,
+              "reference_median_ms": 902.957029999925,
+              "candidate_median_ms": 831.8603385000642,
+              "maximum_allowed_median_ms": 993.2527329999176,
+              "maximum_median_regression_percent": 10,
+              "jitter_allowance_ms": 5
+            },
+            "reverse": {
+              "passed": true,
+              "reference_median_ms": 831.8603385000642,
+              "candidate_median_ms": 902.957029999925,
+              "maximum_allowed_median_ms": 915.0463723500708,
+              "maximum_median_regression_percent": 10,
+              "jitter_allowance_ms": 5
+            }
+          },
+          "verdict": "passed"
+        },
+        "source_report": "old-benchmarks-r2\\regression.json",
+        "source_report_sha256": "b3c222c5b8021ab01f396ac603b13394379394bffe9a8b855e24057edf86030f",
+        "initial_verdict": "passed",
+        "repeated_once": false
+      },
+      "navigation-pipeline": {
+        "timing": {
+          "passed": true,
+          "reference_median_ms": 544.4174819999716,
+          "candidate_median_ms": 549.6285330000319,
+          "maximum_allowed_median_ms": 598.8592301999688,
+          "maximum_median_regression_percent": 10,
+          "jitter_allowance_ms": 5,
+          "candidate_within_limit": true,
+          "distributions": {
+            "reference": {
+              "count": 8,
+              "min_ms": 530.4411800007074,
+              "median_ms": 544.4174819999716,
+              "max_ms": 645.8059130000038,
+              "median_absolute_deviation_ms": 6.188983999891207
+            },
+            "candidate": {
+              "count": 8,
+              "min_ms": 527.0758349997777,
+              "median_ms": 549.6285330000319,
+              "max_ms": 718.5548050001671,
+              "median_absolute_deviation_ms": 15.516312499585183
+            },
+            "reference_control": {
+              "count": 8,
+              "min_ms": 528.0392449994906,
+              "median_ms": 539.5118349997574,
+              "max_ms": 587.5439989995357,
+              "median_absolute_deviation_ms": 5.899270499867271
+            }
+          },
+          "reference_control": {
+            "passed": true,
+            "forward": {
+              "passed": true,
+              "reference_median_ms": 544.4174819999716,
+              "candidate_median_ms": 539.5118349997574,
+              "maximum_allowed_median_ms": 598.8592301999688,
+              "maximum_median_regression_percent": 10,
+              "jitter_allowance_ms": 5
+            },
+            "reverse": {
+              "passed": true,
+              "reference_median_ms": 539.5118349997574,
+              "candidate_median_ms": 544.4174819999716,
+              "maximum_allowed_median_ms": 593.4630184997332,
+              "maximum_median_regression_percent": 10,
+              "jitter_allowance_ms": 5
+            }
+          },
+          "verdict": "passed"
+        },
+        "source_report": "old-benchmarks-r3\\regression.json",
+        "source_report_sha256": "ac35adf6ee1ac08e9c3aed6e91849935e75138e87fa652e00a44eff8614172a1",
+        "initial_verdict": "inconclusive",
+        "repeated_once": true
+      },
+      "kinematic-pathfinding": {
+        "timing": {
+          "passed": true,
+          "reference_median_ms": 1296.975879499314,
+          "candidate_median_ms": 1292.4623780004367,
+          "maximum_allowed_median_ms": 1426.6734674492457,
+          "maximum_median_regression_percent": 10,
+          "jitter_allowance_ms": 5,
+          "candidate_within_limit": true,
+          "distributions": {
+            "reference": {
+              "count": 8,
+              "min_ms": 1279.1175919992384,
+              "median_ms": 1296.975879499314,
+              "max_ms": 1332.5239599998895,
+              "median_absolute_deviation_ms": 9.807579000153055
+            },
+            "candidate": {
+              "count": 8,
+              "min_ms": 1281.0878929994942,
+              "median_ms": 1292.4623780004367,
+              "max_ms": 1303.491818999646,
+              "median_absolute_deviation_ms": 8.589647500230058
+            },
+            "reference_control": {
+              "count": 8,
+              "min_ms": 1285.415108000052,
+              "median_ms": 1299.324125000112,
+              "max_ms": 1371.9127389995265,
+              "median_absolute_deviation_ms": 12.699281499862991
+            }
+          },
+          "reference_control": {
+            "passed": true,
+            "forward": {
+              "passed": true,
+              "reference_median_ms": 1296.975879499314,
+              "candidate_median_ms": 1299.324125000112,
+              "maximum_allowed_median_ms": 1426.6734674492457,
+              "maximum_median_regression_percent": 10,
+              "jitter_allowance_ms": 5
+            },
+            "reverse": {
+              "passed": true,
+              "reference_median_ms": 1299.324125000112,
+              "candidate_median_ms": 1296.975879499314,
+              "maximum_allowed_median_ms": 1429.2565375001234,
+              "maximum_median_regression_percent": 10,
+              "jitter_allowance_ms": 5
+            }
+          },
+          "verdict": "passed"
+        },
+        "source_report": "old-benchmarks-r2\\regression.json",
+        "source_report_sha256": "b3c222c5b8021ab01f396ac603b13394379394bffe9a8b855e24057edf86030f",
+        "initial_verdict": "passed",
+        "repeated_once": false
+      },
+      "runtime-scalability": {
+        "timing": {
+          "passed": true,
+          "reference_median_ms": 2020.7385449998583,
+          "candidate_median_ms": 2151.5086995000274,
+          "maximum_allowed_median_ms": 2222.812399499844,
+          "maximum_median_regression_percent": 10,
+          "jitter_allowance_ms": 5,
+          "candidate_within_limit": true,
+          "distributions": {
+            "reference": {
+              "count": 8,
+              "min_ms": 1728.5591809995822,
+              "median_ms": 2020.7385449998583,
+              "max_ms": 2887.435782000466,
+              "median_absolute_deviation_ms": 140.96817700010433
+            },
+            "candidate": {
+              "count": 8,
+              "min_ms": 1852.4961909997728,
+              "median_ms": 2151.5086995000274,
+              "max_ms": 2422.39132099985,
+              "median_absolute_deviation_ms": 106.38998500007801
+            },
+            "reference_control": {
+              "count": 8,
+              "min_ms": 1820.4659809998702,
+              "median_ms": 1913.190565500372,
+              "max_ms": 2109.41701900083,
+              "median_absolute_deviation_ms": 51.31922550026502
+            }
+          },
+          "reference_control": {
+            "passed": true,
+            "forward": {
+              "passed": true,
+              "reference_median_ms": 2020.7385449998583,
+              "candidate_median_ms": 1913.190565500372,
+              "maximum_allowed_median_ms": 2222.812399499844,
+              "maximum_median_regression_percent": 10,
+              "jitter_allowance_ms": 5
+            },
+            "reverse": {
+              "passed": true,
+              "reference_median_ms": 1913.190565500372,
+              "candidate_median_ms": 2020.7385449998583,
+              "maximum_allowed_median_ms": 2104.5096220504092,
+              "maximum_median_regression_percent": 10,
+              "jitter_allowance_ms": 5
+            }
+          },
+          "verdict": "passed"
+        },
+        "source_report": "old-benchmarks-r2\\regression.json",
+        "source_report_sha256": "b3c222c5b8021ab01f396ac603b13394379394bffe9a8b855e24057edf86030f",
+        "initial_verdict": "passed",
+        "repeated_once": false
+      },
+      "world-state": {
+        "timing": {
+          "passed": true,
+          "reference_median_ms": 39.43680549991768,
+          "candidate_median_ms": 36.339458000384184,
+          "maximum_allowed_median_ms": 44.43680549991768,
+          "maximum_median_regression_percent": 10,
+          "jitter_allowance_ms": 5,
+          "candidate_within_limit": true,
+          "distributions": {
+            "reference": {
+              "count": 8,
+              "min_ms": 35.364426000342064,
+              "median_ms": 39.43680549991768,
+              "max_ms": 46.71145100019203,
+              "median_absolute_deviation_ms": 2.791731499655725
+            },
+            "candidate": {
+              "count": 8,
+              "min_ms": 34.70843499962939,
+              "median_ms": 36.339458000384184,
+              "max_ms": 37.37784799977817,
+              "median_absolute_deviation_ms": 0.6824144998063275
+            },
+            "reference_control": {
+              "count": 8,
+              "min_ms": 33.0298059998313,
+              "median_ms": 34.93399699982547,
+              "max_ms": 40.93919300066773,
+              "median_absolute_deviation_ms": 1.1703544996635173
+            }
+          },
+          "reference_control": {
+            "passed": true,
+            "forward": {
+              "passed": true,
+              "reference_median_ms": 39.43680549991768,
+              "candidate_median_ms": 34.93399699982547,
+              "maximum_allowed_median_ms": 44.43680549991768,
+              "maximum_median_regression_percent": 10,
+              "jitter_allowance_ms": 5
+            },
+            "reverse": {
+              "passed": true,
+              "reference_median_ms": 34.93399699982547,
+              "candidate_median_ms": 39.43680549991768,
+              "maximum_allowed_median_ms": 39.93399699982547,
+              "maximum_median_regression_percent": 10,
+              "jitter_allowance_ms": 5
+            }
+          },
+          "verdict": "passed"
+        },
+        "source_report": "old-benchmarks-r2\\regression.json",
+        "source_report_sha256": "b3c222c5b8021ab01f396ac603b13394379394bffe9a8b855e24057edf86030f",
+        "initial_verdict": "passed",
+        "repeated_once": false
+      },
+      "snapshot-cow": {
+        "timing": {
+          "passed": true,
+          "reference_median_ms": 127.8909635002492,
+          "candidate_median_ms": 121.79331249990355,
+          "maximum_allowed_median_ms": 140.68005985027412,
+          "maximum_median_regression_percent": 10,
+          "jitter_allowance_ms": 5,
+          "candidate_within_limit": true,
+          "distributions": {
+            "reference": {
+              "count": 8,
+              "min_ms": 116.92521599979955,
+              "median_ms": 127.8909635002492,
+              "max_ms": 142.0013460001428,
+              "median_absolute_deviation_ms": 4.3972435000796395
+            },
+            "candidate": {
+              "count": 8,
+              "min_ms": 112.80703299962624,
+              "median_ms": 121.79331249990355,
+              "max_ms": 171.5804539999226,
+              "median_absolute_deviation_ms": 8.921011999973416
+            },
+            "reference_control": {
+              "count": 8,
+              "min_ms": 113.79830300029425,
+              "median_ms": 121.29919749986584,
+              "max_ms": 155.13353500045923,
+              "median_absolute_deviation_ms": 7.092311499945936
+            }
+          },
+          "reference_control": {
+            "passed": true,
+            "forward": {
+              "passed": true,
+              "reference_median_ms": 127.8909635002492,
+              "candidate_median_ms": 121.29919749986584,
+              "maximum_allowed_median_ms": 140.68005985027412,
+              "maximum_median_regression_percent": 10,
+              "jitter_allowance_ms": 5
+            },
+            "reverse": {
+              "passed": true,
+              "reference_median_ms": 121.29919749986584,
+              "candidate_median_ms": 127.8909635002492,
+              "maximum_allowed_median_ms": 133.42911724985242,
+              "maximum_median_regression_percent": 10,
+              "jitter_allowance_ms": 5
+            }
+          },
+          "verdict": "passed"
+        },
+        "source_report": "old-benchmarks-r2\\regression.json",
+        "source_report_sha256": "b3c222c5b8021ab01f396ac603b13394379394bffe9a8b855e24057edf86030f",
+        "initial_verdict": "passed",
+        "repeated_once": false
+      },
+      "production-runtime": {
+        "timing": {
+          "passed": true,
+          "reference_median_ms": 222.87337250008932,
+          "candidate_median_ms": 230.784800499805,
+          "maximum_allowed_median_ms": 245.16070975009828,
+          "maximum_median_regression_percent": 10,
+          "jitter_allowance_ms": 5,
+          "candidate_within_limit": true,
+          "distributions": {
+            "reference": {
+              "count": 8,
+              "min_ms": 213.7488600001234,
+              "median_ms": 222.87337250008932,
+              "max_ms": 242.1805639996819,
+              "median_absolute_deviation_ms": 8.750308999879053
+            },
+            "candidate": {
+              "count": 8,
+              "min_ms": 220.82588899957045,
+              "median_ms": 230.784800499805,
+              "max_ms": 262.69434900041233,
+              "median_absolute_deviation_ms": 6.708221499593492
+            },
+            "reference_control": {
+              "count": 8,
+              "min_ms": 218.47896300005232,
+              "median_ms": 229.49551800002155,
+              "max_ms": 295.0664700001653,
+              "median_absolute_deviation_ms": 9.511718999874574
+            }
+          },
+          "reference_control": {
+            "passed": true,
+            "forward": {
+              "passed": true,
+              "reference_median_ms": 222.87337250008932,
+              "candidate_median_ms": 229.49551800002155,
+              "maximum_allowed_median_ms": 245.16070975009828,
+              "maximum_median_regression_percent": 10,
+              "jitter_allowance_ms": 5
+            },
+            "reverse": {
+              "passed": true,
+              "reference_median_ms": 229.49551800002155,
+              "candidate_median_ms": 222.87337250008932,
+              "maximum_allowed_median_ms": 252.44506980002373,
+              "maximum_median_regression_percent": 10,
+              "jitter_allowance_ms": 5
+            }
+          },
+          "verdict": "passed"
+        },
+        "source_report": "old-benchmarks-r2\\regression.json",
+        "source_report_sha256": "b3c222c5b8021ab01f396ac603b13394379394bffe9a8b855e24057edf86030f",
+        "initial_verdict": "passed",
+        "repeated_once": false
+      },
+      "volume-query": {
+        "timing": {
+          "passed": true,
+          "reference_median_ms": 54.08582500012926,
+          "candidate_median_ms": 50.49466250011392,
+          "maximum_allowed_median_ms": 59.494407500142195,
+          "maximum_median_regression_percent": 10,
+          "jitter_allowance_ms": 5,
+          "candidate_within_limit": true,
+          "distributions": {
+            "reference": {
+              "count": 8,
+              "min_ms": 48.78093600018474,
+              "median_ms": 54.08582500012926,
+              "max_ms": 67.95502899967687,
+              "median_absolute_deviation_ms": 4.800557999715238
+            },
+            "candidate": {
+              "count": 8,
+              "min_ms": 49.373529000149574,
+              "median_ms": 50.49466250011392,
+              "max_ms": 58.36980799995217,
+              "median_absolute_deviation_ms": 0.9296714997617528
+            },
+            "reference_control": {
+              "count": 8,
+              "min_ms": 48.45021499932045,
+              "median_ms": 52.00505199991312,
+              "max_ms": 58.752906000336225,
+              "median_absolute_deviation_ms": 1.8689174999053648
+            }
+          },
+          "reference_control": {
+            "passed": true,
+            "forward": {
+              "passed": true,
+              "reference_median_ms": 54.08582500012926,
+              "candidate_median_ms": 52.00505199991312,
+              "maximum_allowed_median_ms": 59.494407500142195,
+              "maximum_median_regression_percent": 10,
+              "jitter_allowance_ms": 5
+            },
+            "reverse": {
+              "passed": true,
+              "reference_median_ms": 52.00505199991312,
+              "candidate_median_ms": 54.08582500012926,
+              "maximum_allowed_median_ms": 57.20555719990444,
+              "maximum_median_regression_percent": 10,
+              "jitter_allowance_ms": 5
+            }
+          },
+          "verdict": "passed"
+        },
+        "source_report": "old-benchmarks-r2\\regression.json",
+        "source_report_sha256": "b3c222c5b8021ab01f396ac603b13394379394bffe9a8b855e24057edf86030f",
+        "initial_verdict": "passed",
+        "repeated_once": false
+      },
+      "surface-navigation": {
+        "timing": {
+          "passed": true,
+          "reference_median_ms": 45.78147900019758,
+          "candidate_median_ms": 45.46222399994804,
+          "maximum_allowed_median_ms": 50.78147900019758,
+          "maximum_median_regression_percent": 10,
+          "jitter_allowance_ms": 5,
+          "candidate_within_limit": true,
+          "distributions": {
+            "reference": {
+              "count": 8,
+              "min_ms": 42.336735000390036,
+              "median_ms": 45.78147900019758,
+              "max_ms": 49.2642330000308,
+              "median_absolute_deviation_ms": 1.7586929998287815
+            },
+            "candidate": {
+              "count": 8,
+              "min_ms": 41.91702699972666,
+              "median_ms": 45.46222399994804,
+              "max_ms": 56.22076899999229,
+              "median_absolute_deviation_ms": 2.25036599977102
+            },
+            "reference_control": {
+              "count": 8,
+              "min_ms": 43.3375150005304,
+              "median_ms": 46.11950250000518,
+              "max_ms": 48.056340000584896,
+              "median_absolute_deviation_ms": 0.8536479995200352
+            }
+          },
+          "reference_control": {
+            "passed": true,
+            "forward": {
+              "passed": true,
+              "reference_median_ms": 45.78147900019758,
+              "candidate_median_ms": 46.11950250000518,
+              "maximum_allowed_median_ms": 50.78147900019758,
+              "maximum_median_regression_percent": 10,
+              "jitter_allowance_ms": 5
+            },
+            "reverse": {
+              "passed": true,
+              "reference_median_ms": 46.11950250000518,
+              "candidate_median_ms": 45.78147900019758,
+              "maximum_allowed_median_ms": 51.11950250000518,
+              "maximum_median_regression_percent": 10,
+              "jitter_allowance_ms": 5
+            }
+          },
+          "verdict": "passed"
+        },
+        "source_report": "old-benchmarks-r2\\regression.json",
+        "source_report_sha256": "b3c222c5b8021ab01f396ac603b13394379394bffe9a8b855e24057edf86030f",
+        "initial_verdict": "passed",
+        "repeated_once": false
+      },
+      "navigation-engine": {
+        "timing": {
+          "passed": true,
+          "reference_median_ms": 39.17764549942149,
+          "candidate_median_ms": 37.806915499913885,
+          "maximum_allowed_median_ms": 44.17764549942149,
+          "maximum_median_regression_percent": 10,
+          "jitter_allowance_ms": 5,
+          "candidate_within_limit": true,
+          "distributions": {
+            "reference": {
+              "count": 8,
+              "min_ms": 36.999315000684874,
+              "median_ms": 39.17764549942149,
+              "max_ms": 46.387923999645864,
+              "median_absolute_deviation_ms": 1.3699524993171508
+            },
+            "candidate": {
+              "count": 8,
+              "min_ms": 36.35098799986736,
+              "median_ms": 37.806915499913885,
+              "max_ms": 43.8154929997836,
+              "median_absolute_deviation_ms": 1.0779429999274726
+            },
+            "reference_control": {
+              "count": 8,
+              "min_ms": 37.54116799973417,
+              "median_ms": 38.560566999876755,
+              "max_ms": 43.44845000014175,
+              "median_absolute_deviation_ms": 0.5830554996464343
+            }
+          },
+          "reference_control": {
+            "passed": true,
+            "forward": {
+              "passed": true,
+              "reference_median_ms": 39.17764549942149,
+              "candidate_median_ms": 38.560566999876755,
+              "maximum_allowed_median_ms": 44.17764549942149,
+              "maximum_median_regression_percent": 10,
+              "jitter_allowance_ms": 5
+            },
+            "reverse": {
+              "passed": true,
+              "reference_median_ms": 38.560566999876755,
+              "candidate_median_ms": 39.17764549942149,
+              "maximum_allowed_median_ms": 43.560566999876755,
+              "maximum_median_regression_percent": 10,
+              "jitter_allowance_ms": 5
+            }
+          },
+          "verdict": "passed"
+        },
+        "source_report": "old-benchmarks-r2\\regression.json",
+        "source_report_sha256": "b3c222c5b8021ab01f396ac603b13394379394bffe9a8b855e24057edf86030f",
+        "initial_verdict": "passed",
+        "repeated_once": false
+      },
+      "ground-navigation": {
+        "timing": {
+          "passed": true,
+          "reference_median_ms": 254.5833874996788,
+          "candidate_median_ms": 248.26021800026865,
+          "maximum_allowed_median_ms": 280.0417262496467,
+          "maximum_median_regression_percent": 10,
+          "jitter_allowance_ms": 5,
+          "candidate_within_limit": true,
+          "distributions": {
+            "reference": {
+              "count": 8,
+              "min_ms": 237.6172710000901,
+              "median_ms": 254.5833874996788,
+              "max_ms": 267.75179600008414,
+              "median_absolute_deviation_ms": 5.798524499823543
+            },
+            "candidate": {
+              "count": 8,
+              "min_ms": 235.5392909994407,
+              "median_ms": 248.26021800026865,
+              "max_ms": 318.2215859997086,
+              "median_absolute_deviation_ms": 10.823718500432733
+            },
+            "reference_control": {
+              "count": 8,
+              "min_ms": 237.3713510005473,
+              "median_ms": 247.3568425002668,
+              "max_ms": 262.38765200014313,
+              "median_absolute_deviation_ms": 5.8428709994586825
+            }
+          },
+          "reference_control": {
+            "passed": true,
+            "forward": {
+              "passed": true,
+              "reference_median_ms": 254.5833874996788,
+              "candidate_median_ms": 247.3568425002668,
+              "maximum_allowed_median_ms": 280.0417262496467,
+              "maximum_median_regression_percent": 10,
+              "jitter_allowance_ms": 5
+            },
+            "reverse": {
+              "passed": true,
+              "reference_median_ms": 247.3568425002668,
+              "candidate_median_ms": 254.5833874996788,
+              "maximum_allowed_median_ms": 272.0925267502935,
+              "maximum_median_regression_percent": 10,
+              "jitter_allowance_ms": 5
+            }
+          },
+          "verdict": "passed"
+        },
+        "source_report": "old-benchmarks-r2\\regression.json",
+        "source_report_sha256": "b3c222c5b8021ab01f396ac603b13394379394bffe9a8b855e24057edf86030f",
+        "initial_verdict": "passed",
+        "repeated_once": false
+      },
+      "ground-streaming": {
+        "timing": {
+          "passed": true,
+          "reference_median_ms": 579.9121769996418,
+          "candidate_median_ms": 596.1912809998466,
+          "maximum_allowed_median_ms": 637.903394699606,
+          "maximum_median_regression_percent": 10,
+          "jitter_allowance_ms": 5,
+          "candidate_within_limit": true,
+          "distributions": {
+            "reference": {
+              "count": 8,
+              "min_ms": 568.819240999801,
+              "median_ms": 579.9121769996418,
+              "max_ms": 605.425089000164,
+              "median_absolute_deviation_ms": 5.892994499845372
+            },
+            "candidate": {
+              "count": 8,
+              "min_ms": 541.6653129996121,
+              "median_ms": 596.1912809998466,
+              "max_ms": 645.4100139999355,
+              "median_absolute_deviation_ms": 24.662775499564304
+            },
+            "reference_control": {
+              "count": 8,
+              "min_ms": 560.3084269996543,
+              "median_ms": 581.439826499718,
+              "max_ms": 611.8259679997209,
+              "median_absolute_deviation_ms": 15.609438499723183
+            }
+          },
+          "reference_control": {
+            "passed": true,
+            "forward": {
+              "passed": true,
+              "reference_median_ms": 579.9121769996418,
+              "candidate_median_ms": 581.439826499718,
+              "maximum_allowed_median_ms": 637.903394699606,
+              "maximum_median_regression_percent": 10,
+              "jitter_allowance_ms": 5
+            },
+            "reverse": {
+              "passed": true,
+              "reference_median_ms": 581.439826499718,
+              "candidate_median_ms": 579.9121769996418,
+              "maximum_allowed_median_ms": 639.5838091496898,
+              "maximum_median_regression_percent": 10,
+              "jitter_allowance_ms": 5
+            }
+          },
+          "verdict": "passed"
+        },
+        "source_report": "old-benchmarks-r2\\regression.json",
+        "source_report_sha256": "b3c222c5b8021ab01f396ac603b13394379394bffe9a8b855e24057edf86030f",
+        "initial_verdict": "passed",
+        "repeated_once": false
+      },
+      "ground-scenarios": {
+        "timing": {
+          "passed": true,
+          "reference_median_ms": 19.224171999667305,
+          "candidate_median_ms": 19.02594200009844,
+          "maximum_allowed_median_ms": 24.224171999667305,
+          "maximum_median_regression_percent": 10,
+          "jitter_allowance_ms": 5,
+          "candidate_within_limit": true,
+          "distributions": {
+            "reference": {
+              "count": 8,
+              "min_ms": 18.265649999193556,
+              "median_ms": 19.224171999667305,
+              "max_ms": 22.31429899984505,
+              "median_absolute_deviation_ms": 0.5208649999985937
+            },
+            "candidate": {
+              "count": 8,
+              "min_ms": 18.0736149995937,
+              "median_ms": 19.02594200009844,
+              "max_ms": 20.415321999280422,
+              "median_absolute_deviation_ms": 0.873554999998305
+            },
+            "reference_control": {
+              "count": 8,
+              "min_ms": 18.432713000038348,
+              "median_ms": 18.98242700008268,
+              "max_ms": 21.55037699958484,
+              "median_absolute_deviation_ms": 0.31083849989954615
+            }
+          },
+          "reference_control": {
+            "passed": true,
+            "forward": {
+              "passed": true,
+              "reference_median_ms": 19.224171999667305,
+              "candidate_median_ms": 18.98242700008268,
+              "maximum_allowed_median_ms": 24.224171999667305,
+              "maximum_median_regression_percent": 10,
+              "jitter_allowance_ms": 5
+            },
+            "reverse": {
+              "passed": true,
+              "reference_median_ms": 18.98242700008268,
+              "candidate_median_ms": 19.224171999667305,
+              "maximum_allowed_median_ms": 23.98242700008268,
+              "maximum_median_regression_percent": 10,
+              "jitter_allowance_ms": 5
+            }
+          },
+          "verdict": "passed"
+        },
+        "source_report": "old-benchmarks-r2\\regression.json",
+        "source_report_sha256": "b3c222c5b8021ab01f396ac603b13394379394bffe9a8b855e24057edf86030f",
+        "initial_verdict": "passed",
+        "repeated_once": false
+      },
+      "avoidance": {
+        "timing": {
+          "passed": true,
+          "reference_median_ms": 74.84904800003278,
+          "candidate_median_ms": 74.70289650018458,
+          "maximum_allowed_median_ms": 82.33395280003606,
+          "maximum_median_regression_percent": 10,
+          "jitter_allowance_ms": 5,
+          "candidate_within_limit": true,
+          "distributions": {
+            "reference": {
+              "count": 8,
+              "min_ms": 71.25463299962576,
+              "median_ms": 74.84904800003278,
+              "max_ms": 80.5139930007499,
+              "median_absolute_deviation_ms": 2.477842499502003
+            },
+            "candidate": {
+              "count": 8,
+              "min_ms": 69.7386629999528,
+              "median_ms": 74.70289650018458,
+              "max_ms": 93.05453099932492,
+              "median_absolute_deviation_ms": 2.448391000598349
+            },
+            "reference_control": {
+              "count": 8,
+              "min_ms": 69.4759839998369,
+              "median_ms": 78.20591749987216,
+              "max_ms": 97.23056099937821,
+              "median_absolute_deviation_ms": 8.66662999987966
+            }
+          },
+          "reference_control": {
+            "passed": true,
+            "forward": {
+              "passed": true,
+              "reference_median_ms": 74.84904800003278,
+              "candidate_median_ms": 78.20591749987216,
+              "maximum_allowed_median_ms": 82.33395280003606,
+              "maximum_median_regression_percent": 10,
+              "jitter_allowance_ms": 5
+            },
+            "reverse": {
+              "passed": true,
+              "reference_median_ms": 78.20591749987216,
+              "candidate_median_ms": 74.84904800003278,
+              "maximum_allowed_median_ms": 86.02650924985937,
+              "maximum_median_regression_percent": 10,
+              "jitter_allowance_ms": 5
+            }
+          },
+          "verdict": "passed"
+        },
+        "source_report": "old-benchmarks-r2\\regression.json",
+        "source_report_sha256": "b3c222c5b8021ab01f396ac603b13394379394bffe9a8b855e24057edf86030f",
+        "initial_verdict": "passed",
+        "repeated_once": false
+      },
+      "multi-domain": {
+        "timing": {
+          "passed": true,
+          "reference_median_ms": 19.871193499966466,
+          "candidate_median_ms": 18.943466000109765,
+          "maximum_allowed_median_ms": 24.871193499966466,
+          "maximum_median_regression_percent": 10,
+          "jitter_allowance_ms": 5,
+          "candidate_within_limit": true,
+          "distributions": {
+            "reference": {
+              "count": 8,
+              "min_ms": 17.529402000036498,
+              "median_ms": 19.871193499966466,
+              "max_ms": 21.74123100030556,
+              "median_absolute_deviation_ms": 0.9051115002876031
+            },
+            "candidate": {
+              "count": 8,
+              "min_ms": 16.87484800004313,
+              "median_ms": 18.943466000109765,
+              "max_ms": 21.136428999852797,
+              "median_absolute_deviation_ms": 0.5280144996504532
+            },
+            "reference_control": {
+              "count": 8,
+              "min_ms": 18.477456999789865,
+              "median_ms": 19.1588834995855,
+              "max_ms": 20.4888629996276,
+              "median_absolute_deviation_ms": 0.30671900049128453
+            }
+          },
+          "reference_control": {
+            "passed": true,
+            "forward": {
+              "passed": true,
+              "reference_median_ms": 19.871193499966466,
+              "candidate_median_ms": 19.1588834995855,
+              "maximum_allowed_median_ms": 24.871193499966466,
+              "maximum_median_regression_percent": 10,
+              "jitter_allowance_ms": 5
+            },
+            "reverse": {
+              "passed": true,
+              "reference_median_ms": 19.1588834995855,
+              "candidate_median_ms": 19.871193499966466,
+              "maximum_allowed_median_ms": 24.1588834995855,
+              "maximum_median_regression_percent": 10,
+              "jitter_allowance_ms": 5
+            }
+          },
+          "verdict": "passed"
+        },
+        "source_report": "old-benchmarks-r2\\regression.json",
+        "source_report_sha256": "b3c222c5b8021ab01f396ac603b13394379394bffe9a8b855e24057edf86030f",
+        "initial_verdict": "passed",
+        "repeated_once": false
+      },
+      "trajectory": {
+        "timing": {
+          "passed": true,
+          "reference_median_ms": 92.48154300075839,
+          "candidate_median_ms": 96.83704700000817,
+          "maximum_allowed_median_ms": 101.72969730083425,
+          "maximum_median_regression_percent": 10,
+          "jitter_allowance_ms": 5,
+          "candidate_within_limit": true,
+          "distributions": {
+            "reference": {
+              "count": 8,
+              "min_ms": 88.01407500050118,
+              "median_ms": 92.48154300075839,
+              "max_ms": 99.0139530003944,
+              "median_absolute_deviation_ms": 0.9366915001010057
+            },
+            "candidate": {
+              "count": 8,
+              "min_ms": 87.77140999973199,
+              "median_ms": 96.83704700000817,
+              "max_ms": 101.99611899952288,
+              "median_absolute_deviation_ms": 3.5591175001172815
+            },
+            "reference_control": {
+              "count": 8,
+              "min_ms": 88.64806200017483,
+              "median_ms": 91.30064350028988,
+              "max_ms": 104.05488899959892,
+              "median_absolute_deviation_ms": 1.2042580001434544
+            }
+          },
+          "reference_control": {
+            "passed": true,
+            "forward": {
+              "passed": true,
+              "reference_median_ms": 92.48154300075839,
+              "candidate_median_ms": 91.30064350028988,
+              "maximum_allowed_median_ms": 101.72969730083425,
+              "maximum_median_regression_percent": 10,
+              "jitter_allowance_ms": 5
+            },
+            "reverse": {
+              "passed": true,
+              "reference_median_ms": 91.30064350028988,
+              "candidate_median_ms": 92.48154300075839,
+              "maximum_allowed_median_ms": 100.43070785031888,
+              "maximum_median_regression_percent": 10,
+              "jitter_allowance_ms": 5
+            }
+          },
+          "verdict": "passed"
+        },
+        "source_report": "old-benchmarks-r2\\regression.json",
+        "source_report_sha256": "b3c222c5b8021ab01f396ac603b13394379394bffe9a8b855e24057edf86030f",
+        "initial_verdict": "passed",
+        "repeated_once": false
+      },
+      "trajectory-retarget": {
+        "timing": {
+          "passed": true,
+          "reference_median_ms": 42.52755400011665,
+          "candidate_median_ms": 42.409985499944014,
+          "maximum_allowed_median_ms": 47.52755400011665,
+          "maximum_median_regression_percent": 10,
+          "jitter_allowance_ms": 5,
+          "candidate_within_limit": true,
+          "distributions": {
+            "reference": {
+              "count": 8,
+              "min_ms": 40.90727400034666,
+              "median_ms": 42.52755400011665,
+              "max_ms": 47.10628500015446,
+              "median_absolute_deviation_ms": 0.6762570001228596
+            },
+            "candidate": {
+              "count": 8,
+              "min_ms": 40.86345100040489,
+              "median_ms": 42.409985499944014,
+              "max_ms": 47.05128099976719,
+              "median_absolute_deviation_ms": 1.1451144996499352
+            },
+            "reference_control": {
+              "count": 8,
+              "min_ms": 40.74228999979823,
+              "median_ms": 41.794585500156245,
+              "max_ms": 42.56738799995219,
+              "median_absolute_deviation_ms": 0.18012349983109743
+            }
+          },
+          "reference_control": {
+            "passed": true,
+            "forward": {
+              "passed": true,
+              "reference_median_ms": 42.52755400011665,
+              "candidate_median_ms": 41.794585500156245,
+              "maximum_allowed_median_ms": 47.52755400011665,
+              "maximum_median_regression_percent": 10,
+              "jitter_allowance_ms": 5
+            },
+            "reverse": {
+              "passed": true,
+              "reference_median_ms": 41.794585500156245,
+              "candidate_median_ms": 42.52755400011665,
+              "maximum_allowed_median_ms": 46.794585500156245,
+              "maximum_median_regression_percent": 10,
+              "jitter_allowance_ms": 5
+            }
+          },
+          "verdict": "passed"
+        },
+        "source_report": "old-benchmarks-r2\\regression.json",
+        "source_report_sha256": "b3c222c5b8021ab01f396ac603b13394379394bffe9a8b855e24057edf86030f",
+        "initial_verdict": "passed",
+        "repeated_once": false
+      },
+      "path-following": {
+        "timing": {
+          "passed": true,
+          "reference_median_ms": 110.29884600020523,
+          "candidate_median_ms": 111.50807899957726,
+          "maximum_allowed_median_ms": 121.32873060022577,
+          "maximum_median_regression_percent": 10,
+          "jitter_allowance_ms": 5,
+          "candidate_within_limit": true,
+          "distributions": {
+            "reference": {
+              "count": 8,
+              "min_ms": 104.22846200071945,
+              "median_ms": 110.29884600020523,
+              "max_ms": 128.96256300064124,
+              "median_absolute_deviation_ms": 4.460466500404436
+            },
+            "candidate": {
+              "count": 8,
+              "min_ms": 101.93831200012937,
+              "median_ms": 111.50807899957726,
+              "max_ms": 118.55663000005734,
+              "median_absolute_deviation_ms": 2.066987000489462
+            },
+            "reference_control": {
+              "count": 8,
+              "min_ms": 104.04684500008443,
+              "median_ms": 112.79738849998466,
+              "max_ms": 119.0428449999672,
+              "median_absolute_deviation_ms": 4.803342999821325
+            }
+          },
+          "reference_control": {
+            "passed": true,
+            "forward": {
+              "passed": true,
+              "reference_median_ms": 110.29884600020523,
+              "candidate_median_ms": 112.79738849998466,
+              "maximum_allowed_median_ms": 121.32873060022577,
+              "maximum_median_regression_percent": 10,
+              "jitter_allowance_ms": 5
+            },
+            "reverse": {
+              "passed": true,
+              "reference_median_ms": 112.79738849998466,
+              "candidate_median_ms": 110.29884600020523,
+              "maximum_allowed_median_ms": 124.07712734998314,
+              "maximum_median_regression_percent": 10,
+              "jitter_allowance_ms": 5
+            }
+          },
+          "verdict": "passed"
+        },
+        "source_report": "old-benchmarks-r3\\regression.json",
+        "source_report_sha256": "ac35adf6ee1ac08e9c3aed6e91849935e75138e87fa652e00a44eff8614172a1",
+        "initial_verdict": "inconclusive",
+        "repeated_once": true
+      },
+      "advanced-runtime": {
+        "timing": {
+          "passed": true,
+          "reference_median_ms": 77.91394500054594,
+          "candidate_median_ms": 77.84272999970199,
+          "maximum_allowed_median_ms": 85.70533950060053,
+          "maximum_median_regression_percent": 10,
+          "jitter_allowance_ms": 5,
+          "candidate_within_limit": true,
+          "distributions": {
+            "reference": {
+              "count": 8,
+              "min_ms": 74.64395999977569,
+              "median_ms": 77.91394500054594,
+              "max_ms": 81.01669600000605,
+              "median_absolute_deviation_ms": 1.2954389999322302
+            },
+            "candidate": {
+              "count": 8,
+              "min_ms": 73.03626599968993,
+              "median_ms": 77.84272999970199,
+              "max_ms": 83.42113900016557,
+              "median_absolute_deviation_ms": 2.6015499997811276
+            },
+            "reference_control": {
+              "count": 8,
+              "min_ms": 73.72033100000408,
+              "median_ms": 75.59432349989947,
+              "max_ms": 77.3958780000612,
+              "median_absolute_deviation_ms": 0.9793429999263026
+            }
+          },
+          "reference_control": {
+            "passed": true,
+            "forward": {
+              "passed": true,
+              "reference_median_ms": 77.91394500054594,
+              "candidate_median_ms": 75.59432349989947,
+              "maximum_allowed_median_ms": 85.70533950060053,
+              "maximum_median_regression_percent": 10,
+              "jitter_allowance_ms": 5
+            },
+            "reverse": {
+              "passed": true,
+              "reference_median_ms": 75.59432349989947,
+              "candidate_median_ms": 77.91394500054594,
+              "maximum_allowed_median_ms": 83.15375584988942,
+              "maximum_median_regression_percent": 10,
+              "jitter_allowance_ms": 5
+            }
+          },
+          "verdict": "passed"
+        },
+        "source_report": "old-benchmarks-r2\\regression.json",
+        "source_report_sha256": "b3c222c5b8021ab01f396ac603b13394379394bffe9a8b855e24057edf86030f",
+        "initial_verdict": "passed",
+        "repeated_once": false
+      },
+      "link-publication": {
+        "timing": {
+          "passed": true,
+          "reference_median_ms": 8.897273000457062,
+          "candidate_median_ms": 8.542567500171572,
+          "maximum_allowed_median_ms": 13.897273000457062,
+          "maximum_median_regression_percent": 10,
+          "jitter_allowance_ms": 5,
+          "candidate_within_limit": true,
+          "distributions": {
+            "reference": {
+              "count": 8,
+              "min_ms": 7.463788000677596,
+              "median_ms": 8.897273000457062,
+              "max_ms": 11.163885999849299,
+              "median_absolute_deviation_ms": 0.5124174999764364
+            },
+            "candidate": {
+              "count": 8,
+              "min_ms": 7.2574670002723,
+              "median_ms": 8.542567500171572,
+              "max_ms": 10.48725500004366,
+              "median_absolute_deviation_ms": 0.9043239992934105
+            },
+            "reference_control": {
+              "count": 8,
+              "min_ms": 7.175331999860646,
+              "median_ms": 9.088688000247203,
+              "max_ms": 11.705442000675248,
+              "median_absolute_deviation_ms": 1.1220119999961753
+            }
+          },
+          "reference_control": {
+            "passed": true,
+            "forward": {
+              "passed": true,
+              "reference_median_ms": 8.897273000457062,
+              "candidate_median_ms": 9.088688000247203,
+              "maximum_allowed_median_ms": 13.897273000457062,
+              "maximum_median_regression_percent": 10,
+              "jitter_allowance_ms": 5
+            },
+            "reverse": {
+              "passed": true,
+              "reference_median_ms": 9.088688000247203,
+              "candidate_median_ms": 8.897273000457062,
+              "maximum_allowed_median_ms": 14.088688000247203,
+              "maximum_median_regression_percent": 10,
+              "jitter_allowance_ms": 5
+            }
+          },
+          "verdict": "passed"
+        },
+        "source_report": "old-benchmarks-r2\\regression.json",
+        "source_report_sha256": "b3c222c5b8021ab01f396ac603b13394379394bffe9a8b855e24057edf86030f",
+        "initial_verdict": "passed",
+        "repeated_once": false
+      }
+    },
+    "relative_pairs_passed": 21,
+    "changed_binaries": [
+      "navigation-engine",
+      "avoidance"
+    ],
+    "changed_binary_comparisons_passed": true,
+    "absolute_gate_passed": false,
+    "global_benchmark_gate_passed": false,
+    "initial_report_sha256": "b3c222c5b8021ab01f396ac603b13394379394bffe9a8b855e24057edf86030f",
+    "retained_initial_inconclusive": [
+      "navigation-pipeline",
+      "path-following"
+    ],
+    "scope": "per-workload comparisons; original failed absolute streaming gate remains failed"
+  },
+  "benchmark_full_gate_passed": false,
+  "retained_absolute_ceiling_refusal": "ground-streaming",
+  "streaming_reference_candidate_binary_identical": true,
+  "isolated_streaming": [
+    {
+      "role": "reference",
+      "passed": false
+    },
+    {
+      "role": "candidate",
+      "passed": false
+    },
+    {
+      "role": "reference",
+      "passed": false
+    }
+  ],
+  "capture_workload_controlled_timings": {
+    "128": {
+      "passed": true,
+      "reference_median_ms": 5.208093500186806,
+      "candidate_median_ms": 4.622381500212214,
+      "maximum_allowed_median_ms": 10.208093500186806,
+      "maximum_median_regression_percent": 10,
+      "jitter_allowance_ms": 5,
+      "candidate_within_limit": true,
+      "distributions": {
+        "reference": {
+          "count": 8,
+          "min_ms": 4.704633999608632,
+          "median_ms": 5.208093500186806,
+          "max_ms": 6.824797999797738,
+          "median_absolute_deviation_ms": 0.25045049960681354
+        },
+        "candidate": {
+          "count": 8,
+          "min_ms": 3.481880999970599,
+          "median_ms": 4.622381500212214,
+          "max_ms": 5.09621099990909,
+          "median_absolute_deviation_ms": 0.33940749972316553
+        },
+        "reference_control": {
+          "count": 8,
+          "min_ms": 4.627764000360912,
+          "median_ms": 5.470655499721033,
+          "max_ms": 6.172090999825741,
+          "median_absolute_deviation_ms": 0.33035549995474867
+        }
+      },
+      "reference_control": {
+        "passed": true,
+        "forward": {
+          "passed": true,
+          "reference_median_ms": 5.208093500186806,
+          "candidate_median_ms": 5.470655499721033,
+          "maximum_allowed_median_ms": 10.208093500186806,
+          "maximum_median_regression_percent": 10,
+          "jitter_allowance_ms": 5
+        },
+        "reverse": {
+          "passed": true,
+          "reference_median_ms": 5.470655499721033,
+          "candidate_median_ms": 5.208093500186806,
+          "maximum_allowed_median_ms": 10.470655499721033,
+          "maximum_median_regression_percent": 10,
+          "jitter_allowance_ms": 5
+        }
+      },
+      "verdict": "passed"
+    },
+    "8192": {
+      "passed": true,
+      "reference_median_ms": 44.055582999590115,
+      "candidate_median_ms": 4.081238500020845,
+      "maximum_allowed_median_ms": 49.055582999590115,
+      "maximum_median_regression_percent": 10,
+      "jitter_allowance_ms": 5,
+      "candidate_within_limit": true,
+      "distributions": {
+        "reference": {
+          "count": 8,
+          "min_ms": 43.48251899955358,
+          "median_ms": 44.055582999590115,
+          "max_ms": 51.499596999747155,
+          "median_absolute_deviation_ms": 0.275283000064519
+        },
+        "candidate": {
+          "count": 8,
+          "min_ms": 3.7600010000460315,
+          "median_ms": 4.081238500020845,
+          "max_ms": 4.339378999247856,
+          "median_absolute_deviation_ms": 0.10075900036099483
+        },
+        "reference_control": {
+          "count": 8,
+          "min_ms": 42.87964299965097,
+          "median_ms": 43.720571999983804,
+          "max_ms": 44.311296999694605,
+          "median_absolute_deviation_ms": 0.1287959998990118
+        }
+      },
+      "reference_control": {
+        "passed": true,
+        "forward": {
+          "passed": true,
+          "reference_median_ms": 44.055582999590115,
+          "candidate_median_ms": 43.720571999983804,
+          "maximum_allowed_median_ms": 49.055582999590115,
+          "maximum_median_regression_percent": 10,
+          "jitter_allowance_ms": 5
+        },
+        "reverse": {
+          "passed": true,
+          "reference_median_ms": 43.720571999983804,
+          "candidate_median_ms": 44.055582999590115,
+          "maximum_allowed_median_ms": 48.720571999983804,
+          "maximum_median_regression_percent": 10,
+          "jitter_allowance_ms": 5
+        }
+      },
+      "verdict": "passed"
+    },
+    "131072": {
+      "passed": true,
+      "reference_median_ms": 726.3786734997666,
+      "candidate_median_ms": 14.407665500129951,
+      "maximum_allowed_median_ms": 799.0165408497434,
+      "maximum_median_regression_percent": 10,
+      "jitter_allowance_ms": 5,
+      "candidate_within_limit": true,
+      "distributions": {
+        "reference": {
+          "count": 8,
+          "min_ms": 714.9010980001549,
+          "median_ms": 726.3786734997666,
+          "max_ms": 739.1539259997444,
+          "median_absolute_deviation_ms": 7.4788710003304
+        },
+        "candidate": {
+          "count": 8,
+          "min_ms": 13.68254600038199,
+          "median_ms": 14.407665500129951,
+          "max_ms": 15.047737999339006,
+          "median_absolute_deviation_ms": 0.1382499999635911
+        },
+        "reference_control": {
+          "count": 8,
+          "min_ms": 717.2143770003458,
+          "median_ms": 733.341070500046,
+          "max_ms": 774.6951250001075,
+          "median_absolute_deviation_ms": 12.209574000280554
+        }
+      },
+      "reference_control": {
+        "passed": true,
+        "forward": {
+          "passed": true,
+          "reference_median_ms": 726.3786734997666,
+          "candidate_median_ms": 733.341070500046,
+          "maximum_allowed_median_ms": 799.0165408497434,
+          "maximum_median_regression_percent": 10,
+          "jitter_allowance_ms": 5
+        },
+        "reverse": {
+          "passed": true,
+          "reference_median_ms": 733.341070500046,
+          "candidate_median_ms": 726.3786734997666,
+          "maximum_allowed_median_ms": 806.6751775500508,
+          "maximum_median_regression_percent": 10,
+          "jitter_allowance_ms": 5
+        }
+      },
+      "verdict": "passed"
+    }
+  },
+  "retained_initial_inconclusive_workloads": [
+    "snapshot-8192",
+    "snapshot-131072"
+  ],
+  "profiles": [
+    {
+      "profile_uid": 0,
+      "profile_mmap_pages": 4096,
+      "role": "reference",
+      "command": [
+        "/usr/lib/linux-tools/6.8.0-147-generic/perf",
+        "record",
+        "-m",
+        "4096",
+        "-e",
+        "cpu-clock:u",
+        "-F",
+        "499",
+        "--call-graph",
+        "dwarf,65528",
+        "-o",
+        "/tmp/rgn-deferred-profiles-nqfb_9h9/candidate/perf.data",
+        "--",
+        "/home/riege/rgn-ground-deferred-20261017/final-r3/report",
+        "/tmp/rgn-deferred-profiles-nqfb_9h9/candidate/scene.json",
+        "/tmp/rgn-deferred-profiles-nqfb_9h9/candidate/profiled.json",
+        "3600",
+        "--observe-stalls"
+      ],
+      "exit": 1,
+      "runner_sha256": "1013b49a14eeb2fa7410bc83383aad4f174ba1216057bf228c5758df5cc7112b",
+      "same_facts_and_counters_as_unprofiled": true,
+      "ordinary_report_sha256": "f69797446091d5b7d86106759d775c02006a61da71ea890ec51fdcd96bf931ba",
+      "raw_data_sha256": "e327d74720c021108314ec03f37b9e2803cc586fec015ebf845b75d71150f941",
+      "audit": {
+        "safety_passed": true,
+        "errors": [],
+        "minimum_swept_clearance_m": 7.62941485599189e-06,
+        "closest_pair": {
+          "agents": [
+            39,
+            41
+          ],
+          "step": 2066,
+          "fraction": 1.0
+        }
+      },
+      "sampled_cpu_period_ns": 64486973432,
+      "unknown_percent": 0.0,
+      "inclusive_percent": {
+        "forecastStoppingIntent": 59.62895055781721,
+        "improveBlocked": 0.0,
+        "improveWithDetour": 0.0,
+        "stoppingDetourCommand": 37.60527051803972,
+        "forecastIntentActor": 18.4872121569968,
+        "fitsGroup": 0.0,
+        "enforceVelocityEnvelope": 2.22816122315796,
+        "GroundTrajectoryConstraint": 6.4016905435221725,
+        "ControllerIntentAccess": 0.0,
+        "captureIntentController": 5.910687094067559
+      },
+      "raw_data_path": "/home/riege/rgn-ground-deferred-20261017/profiles-r2/candidate/perf.data",
+      "reused_from": "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/ground-deferred-progress-20261017/profiles-r2/candidate",
+      "portable_stacks_sha256": "8361ca8aee2fb67cc88746524da2b64327ccbdd50b1979b43c2afb6b0dbc35a0"
+    },
+    {
+      "role": "candidate",
+      "command": [
+        "/usr/lib/linux-tools/6.8.0-147-generic/perf",
+        "record",
+        "-m",
+        "4096",
+        "-e",
+        "cpu-clock:u",
+        "-F",
+        "499",
+        "--call-graph",
+        "dwarf,65528",
+        "-o",
+        "/tmp/rgn-snapshot-profile-ynw2sffi/candidate/perf.data",
+        "--",
+        "/home/riege/rgn-controller-snapshot-20261017/candidate/report",
+        "/tmp/rgn-snapshot-profile-ynw2sffi/candidate/scene.json",
+        "/tmp/rgn-snapshot-profile-ynw2sffi/candidate/profiled.json",
+        "3600",
+        "--observe-stalls"
+      ],
+      "exit": 1,
+      "profile_uid": 0,
+      "profile_mmap_pages": 4096,
+      "runner_sha256": "f570544a49af2beaeb3d4e1b97ecc427284f29cbc731fecd57c82f959fb69d53",
+      "raw_data_sha256": "e7106ae225c111458810a5d738d149c62cd2cb7a82f93a7d3b7b24104b4ca750",
+      "all_non_timing_fields_equal": true,
+      "same_facts_and_counters_as_unprofiled": true,
+      "ordinary_report_sha256": "9af10baf4ace25bdf27c6685938a851caefd65d7829816491b10d0332b8b694d",
+      "audit": {
+        "safety_passed": true,
+        "errors": [],
+        "minimum_swept_clearance_m": 7.62941485599189e-06,
+        "closest_pair": {
+          "agents": [
+            39,
+            41
+          ],
+          "step": 2066,
+          "fraction": 1.0
+        }
+      },
+      "sampled_cpu_period_ns": 43643286224,
+      "unknown_percent": 0.0,
+      "inclusive_percent": {
+        "forecastStoppingIntent": 57.04839746533199,
+        "improveBlocked": 0.0,
+        "improveWithDetour": 0.0,
+        "stoppingDetourCommand": 31.169069703370372,
+        "forecastIntentActor": 22.47681146110754,
+        "fitsGroup": 0.0,
+        "enforceVelocityEnvelope": 2.7367067682982826,
+        "GroundTrajectoryConstraint": 7.098907154008632,
+        "ControllerIntentAccess": 0.0,
+        "captureIntentController": 0.8494811277435944
+      },
+      "raw_data_path": "/home/riege/rgn-controller-snapshot-20261017/profiles/candidate/perf.data"
+    }
+  ],
+  "new_profile_count": 1,
+  "reused_valid_reference_profile_count": 1,
+  "global_cpu_speedup_claimed": false,
+  "schema_numeric_baseline": 164,
+  "abi": "1.128",
+  "defaults_changed": false,
+  "visual_inspection": [
+    "terminals.png",
+    "capture-timing.png",
+    "reference-flamegraph.png",
+    "candidate-flamegraph.png"
+  ],
+  "global_qualification": false,
+  "tickets_closed": []
+}

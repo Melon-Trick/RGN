@@ -16,6 +16,7 @@
 #include <utility>
 
 #include "controller_recovery_tests.h"
+#include "controller_snapshot_tests.h"
 
 namespace {
 
@@ -388,6 +389,8 @@ bool translatedMotion() {
 } // namespace
 
 int main() {
+    if (!controllerSnapshotContracts())
+        return EXIT_FAILURE;
     if (!controllerRecoveryContracts())
         return EXIT_FAILURE;
     if (!require(subSampleArrival(), "arrival must not depend on the projection sampling phase"))

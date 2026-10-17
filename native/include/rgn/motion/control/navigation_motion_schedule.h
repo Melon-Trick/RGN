@@ -51,6 +51,9 @@ struct NavigationMotionSchedule {
 /// Isolated continuous-plan controller with the same cursor, progress and braking state.
 /// Returns no value for controllers without one retained continuous MotionPlan. Shared support
 /// constraints must be immutable or thread-safe when the snapshot is used on another thread.
+/// The admitted path stays immutable through every alias. Capture shares its geometry without
+/// revalidating/resumming points; owned configuration identifiers and mutable tracking state
+/// remain independent. Route replacement/clear on either controller does not clear the other.
 [[nodiscard]] std::optional<MovementController>
 snapshotMotionController(const MovementController& source);
 

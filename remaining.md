@@ -407,6 +407,15 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
   27 gardes individuels passants à horizon égal ; aucune réussite perdue, neuf
   refus conservés. Pas de nouvelle qualification globale Windows/C/Java/GUI.
   [Scènes, images et limites](test/benchmarks/reports/ground-historical-matrix-20261017/README.md).
+- [x] Éliminer le scan redondant du chemin immuable lors d’une capture de
+  contrôleur : temps O(1+P+I)→O(1+I), stockage privé inchangé et états indépendants.
+  Douze variantes par compilateur, 58 contrats Windows et FFM/publication,
+  31 replays exacts hors chronométrage, 20/21 plafonds absolus et 21/21 comparatifs,
+  trois tailles mesurées et profil CPU sous mêmes faits ; contrôles initiaux
+  inconclusifs conservés, sanitaires ciblés partiels. Aucun gain CPU global
+  ni résolution des refus de progression revendiqués. Streaming dépasse encore
+  320 ms sur deux binaires identiques ; garde global refusé, REG-002 reste ouvert.
+  [Coûts, commentaires et limites](test/benchmarks/reports/controller-shared-snapshot-20261017/README.md).
 - [ ] Améliorer la progression réactive Ground et l’ordre d’accès au-delà
   de ce périmètre ; résoudre les neuf refus historiques conservés.
   Le diagnostic grille64/préparation3Mio à60s compte36 événements,40 fins
