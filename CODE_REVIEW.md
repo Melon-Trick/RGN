@@ -202,6 +202,13 @@ lourde inchangée pour un changement documentaire ; élargir selon le risque ré
 Préserver les échecs, les preuves négatives et les oracles indépendants.
 Ne pas détendre les seuils ni supprimer des cas pour valider une refactorisation.
 
+Chaque optimisation doit porter un commentaire détaillé près de son implémentation :
+mécanisme, hypothèses et invariants conservés, variables de taille et complexités
+en temps/mémoire avant et après. Distinguer réduction de constante et changement
+asymptotique ; préciser les parcours, allocations et destructions exclus d'un coût
+local annoncé en O(1). Les mesures datées et les limites appartiennent au rapport
+de validation ; un commentaire de complexité ne constitue pas une mesure de gain.
+
 ### Interdiction du hard coding métier
 
 Règle permanente du 12 octobre : les valeurs métier réglables sont choisies par
