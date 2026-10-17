@@ -394,14 +394,22 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
   Raffinement numérique rejeté : mode 9, 58→46 fins ; code natif antérieur
   conservé, sans nouveau défaut, marge réduite ou helper C++ inutilisé.
   [Capture, garde individuel et limites](test/benchmarks/reports/ground-stopping-choice-20261017/README.md).
+- [x] Raffiner les détours après maintien collectif au repos exact, avec contrat
+  distinct pour la disponibilité d’une direction et la validité de sa réentrée.
+  72 variantes, GCC/Clang,84 contrats Windows uniques et FFM/publication,
+  21 anciens contrats/comparatifs, quatre paires Linux64 et deux profils qualifiés.
+  Mode1 :38→40 fins tardives,36 événements inchangés ; mode9 :38/58 conservés.
+  Tous les verdicts restent failed, prévisions+35,2% au mode1, pic inchangé.
+  Commentaires temps/espace explicites ; ni sortie universelle ni gain CPU.
+  [Contrat, images et limites](test/benchmarks/reports/ground-deferred-detours-20261017/README.md).
 - [ ] Améliorer la progression réactive Ground et l’ordre d’accès au-delà
-  de ce périmètre. Les neuf blocages des anciennes matrices18/27 sont reproduits ;
-  le diagnostic grille64/préparation3Mio à60s compte36 événements,38 fins
-  observées au repos et26 non terminés, avec28 alertes conservées. Le mode9
+  de ce périmètre. Rejouer les anciennes matrices18/27 et leurs neuf refus.
+  Le diagnostic grille64/préparation3Mio à60s compte36 événements,40 fins
+  observées au repos et24 non terminés après raffinement, alertes conservées. Le mode9
   explicite compte38 événements/58 fins/six non terminés. Trois prototypes
   régressifs rejetés, tous les verdicts restent en échec. Sonde native : six
   candidats géométriques contre les corps garés, trois contre tous figés ;
-  aucune exécution collective certifiée. Le raffinement par intervalle est
+  guidance de cette sonde non intégrée. Le raffinement par intervalle est
   écarté : mode 9, 58→46 fins observées malgré un audit sûr. Le même état avant
   divergence est capturé : pas 467, quotas non épuisés. La reprise après changement
   du voisin régresse aussi (58→34 fins au mode 9), sans intégration. Admettre

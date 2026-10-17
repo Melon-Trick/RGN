@@ -317,6 +317,24 @@ indices de fin épuisent systématiquement le budget. Le travail d’améliorati
 consomme le quota restant : s’il est épuisé, le groupe déjà certifié reste valide.
 Une prévision initiale incomplète, périmée ou annulée n’est jamais publiée.
 
+Les commandes ordinaires de tous les participants précèdent le catalogue complet
+de détours. Si ce catalogue ne laisse qu’un maintien collectif, avec vitesses et
+accélérations observées exactement nulles, une recherche dyadique peut raffiner
+les préférences encore refusées. Elle conserve les directions, limites physiques,
+certificats et quotas existants ; elle ne crée pas un nouveau réglage de vitesse.
+Le zéro est un point d’ancrage admissible seulement au repos. Chaque proposition
+doit produire un déplacement représentable, une continuation jusqu’au repos et
+une réentrée valide sur la route. Le raffinement cesse quand le pas numérique
+ne diminue plus, quand aucun candidat ne subsiste ou quand le quota est épuisé.
+Un groupe dont un participant avance ou porte encore de l’élan conserve le
+catalogue historique. Cela ne promet ni dégagement d’un composant isolé pendant
+que d’autres circulent, ni résolution des accès fermés par des corps stationnés.
+
+Le contrat de proposition distingue une direction indisponible d’une commande
+dont la réentrée échoue à cette amplitude. Ce dernier refus permet encore de
+chercher plus fin ; il ne certifie jamais la commande refusée. Terrain, dynamique
+et corps sont de nouveau vérifiés pour chaque proposition plus petite.
+
 Pour plusieurs contrôleurs partageant le même but final explicite, ce mode
 prépare la coordination dès l'approche. Un participant encore mobile ayant
 consommé son préfixe de route peut continuer vers l'intérieur tant qu'un autre

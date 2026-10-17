@@ -12,6 +12,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <limits>
+#include <numeric>
 #include <span>
 #include <utility>
 #include <vector>
@@ -69,35 +70,59 @@ void resetTrajectory(IntentForecast& candidate) {
     candidate.snapshot.reset();
     candidate.bounds.reset();
 }
-bool improveWithDetour(IntentForecast& candidate,
-                       const IntentForecast& actor,
-                       const MovementController& source,
-                       std::size_t replaced,
-                       MotionIntentCache& cache,
-                       const AvoidanceIntentSettings& settings,
-                       AvoidanceIntentResult& result) {
+// A positive trial owns a complete certified trajectory. Refinement follows a
+// usable source direction, including a full-size reentry refusal; an unavailable
+// full command alone does not prove that every smaller command is unavailable.
+struct DetourTrial {
+    bool accepted{}, refinable{};
+};
+// A generated first command replaces no state until its complete braking rollout
+// and group certificate pass. Optional terrain refusals retain the safe baseline;
+// interruptions/quotas keep their original diagnostics for the enclosing transaction.
+bool admitDetour(IntentForecast& candidate,
+                 const MovementController& source,
+                 std::size_t replaced,
+                 MotionIntentCache& cache,
+                 const AvoidanceIntentSettings& settings,
+                 AvoidanceIntentResult& result,
+                 Vec3 command) {
+    const bool forecast =
+        forecastIntentActor(candidate, &source, cache, settings, result, true, command);
+    if (forecast)
+        return fitsGroup(candidate, replaced, cache, settings, result);
+    if (result.status != AvoidanceIntentStatus::budgetExhausted
+        && result.status != AvoidanceIntentStatus::interrupted
+        && result.forecastStatus == PathStatus::success)
+        result.forecastStatus = PathStatus::noPath;
+    return false;
+}
+DetourTrial improveWithDetour(IntentForecast& candidate,
+                              const IntentForecast& actor,
+                              const MovementController& source,
+                              std::size_t replaced,
+                              MotionIntentCache& cache,
+                              const AvoidanceIntentSettings& settings,
+                              AvoidanceIntentResult& result,
+                              float velocityScale) {
+    bool refinable{};
     for (std::size_t alternative = 0; alternative < stoppingDetourProposalCount; ++alternative) {
         if (intent_admission_detail::interruption(settings, result))
-            return false;
+            return {false, refinable};
         resetTrajectory(candidate);
-        const auto command =
-            stoppingDetourCommand(candidate, actor, source, cache, alternative, settings, result);
+        const auto proposal = stoppingDetourCommand(
+            candidate, actor, source, cache, alternative, settings, result, velocityScale);
         if (result.status == AvoidanceIntentStatus::budgetExhausted)
-            return false;
-        if (!command)
+            return {false, refinable};
+        refinable = refinable || proposal.refinable;
+        if (!proposal.velocity)
             continue;
-        const bool forecast =
-            forecastIntentActor(candidate, &source, cache, settings, result, true, command);
-        if (forecast && fitsGroup(candidate, replaced, cache, settings, result))
-            return true;
+        if (admitDetour(candidate, source, replaced, cache, settings, result, *proposal.velocity))
+            return {true, refinable};
         if (result.status == AvoidanceIntentStatus::budgetExhausted
             || result.status == AvoidanceIntentStatus::interrupted)
-            return false;
-        // A rejected optional chord never discards a complete safe baseline.
-        if (!forecast && result.forecastStatus == PathStatus::success)
-            result.forecastStatus = PathStatus::noPath;
+            return {false, refinable};
     }
-    return false;
+    return {false, refinable};
 }
 void prepareCandidate(IntentForecast& candidate, const IntentForecast& actor) {
     resetTrajectory(candidate);
@@ -107,27 +132,87 @@ void prepareCandidate(IntentForecast& candidate, const IntentForecast& actor) {
     candidate.observation = actor.observation;
     candidate.plan = actor.plan;
 }
-bool improveBlocked(MotionIntentCache& cache,
-                    std::span<const AvoidanceMotionIntent> sources,
-                    std::span<const std::size_t> blocked,
-                    IntentForecast& candidate,
-                    const AvoidanceIntentSettings& settings,
-                    AvoidanceIntentResult& result) {
+// Borrow/compact the pending indices in place; accepted actors leave this catalog.
+// Refusal never replaces the caller's last complete certified group.
+bool improveDetourLevel(MotionIntentCache& cache,
+                        std::span<const AvoidanceMotionIntent> sources,
+                        std::span<std::size_t>& blocked,
+                        IntentForecast& candidate,
+                        const AvoidanceIntentSettings& settings,
+                        AvoidanceIntentResult& result,
+                        float velocityScale) {
+    std::size_t pending{};
     for (const auto i : blocked) {
         if (intent_admission_detail::interruption(settings, result))
             return false;
         auto& actor = cache.actors[i];
         prepareCandidate(candidate, actor);
         result.status = AvoidanceIntentStatus::conflict;
-        const bool accepted =
-            improveWithDetour(candidate, actor, *sources[i].controller, i, cache, settings, result);
-        if (accepted)
+        const auto trial = improveWithDetour(
+            candidate, actor, *sources[i].controller, i, cache, settings, result, velocityScale);
+        if (trial.accepted)
             std::swap(candidate, actor);
         else if (result.status == AvoidanceIntentStatus::budgetExhausted)
-            break;
+            return true;
         else if (result.status != AvoidanceIntentStatus::conflict
                  && result.forecastStatus != PathStatus::noPath)
             return false;
+        else if (trial.refinable && actor.observation.state.velocity == Vec3{}
+                 && actor.observation.state.acceleration == Vec3{})
+            blocked[pending++] = i;
+    }
+    blocked = blocked.first(pending);
+    return true;
+}
+// Exact rest plus zero first commands describes a group hold. This O(N) scan
+// borrows retained states, allocates nothing and introduces no time/speed threshold.
+bool stationaryGroupHold(const MotionIntentCache& cache) {
+    return std::ranges::all_of(cache.actors, [](const auto& actor) {
+        return actor.observation.state.velocity == Vec3{}
+               && actor.observation.state.acceleration == Vec3{}
+               && (actor.states.size() <= 1 || actor.states[1].velocity == Vec3{});
+    });
+}
+bool improveBlocked(MotionIntentCache& cache,
+                    std::span<const AvoidanceMotionIntent> sources,
+                    std::span<std::size_t> blocked,
+                    IntentForecast& candidate,
+                    const AvoidanceIntentSettings& settings,
+                    AvoidanceIntentResult& result) {
+    if (!improveDetourLevel(cache, sources, blocked, candidate, settings, result, 1.F))
+        return false;
+    if (result.status == AvoidanceIntentStatus::budgetExhausted || blocked.empty()
+        || !stationaryGroupHold(cache))
+        return true;
+    // Preserve the complete ordinary/full-detour selection before dyadic search.
+    // Only a certified group hold at observed exact rest admits this extension;
+    // scaling a moving body's command toward zero is not a feasible dynamics anchor.
+    // Secondary catalog before: O(B*D*(F+N*C+T)); after:
+    // O(N+K*B*D*(F+N*C+T)), for N actors,
+    // B<=N blocked actors, D directions, K representable search levels, F one
+    // proposal/capture/rollout and C one full pair certificate. F/C include
+    // envelope checks with their bounded projection/lattice repairs as well as
+    // terrain, interval and callback costs; T is the caller's cancellation-check
+    // cost outside these operations. Common baseline/ordinary ordering is separate.
+    // K also stops at the existing shared forecast/pair quotas, never a new limit.
+    // In-place compaction adds O(1) bookkeeping: both versions reserve O(N)
+    // pending/order index storage, O(P) trial points/states (P the longest retained
+    // trial), and O(M)
+    // controller identifier storage (M domains/actions), besides the unchanged
+    // common cache. Capacity growth, snapshot allocation/
+    // destruction and immutable-owner release are included, not claimed O(1).
+    float scale = std::midpoint(0.F, 1.F);
+    while (scale > 0 && !blocked.empty()) {
+        if (!improveDetourLevel(cache, sources, blocked, candidate, settings, result, scale))
+            return false;
+        if (result.status == AvoidanceIntentStatus::budgetExhausted)
+            return true;
+        const float next = std::midpoint(0.F, scale);
+        // Upward rounding may leave the least subnormal unchanged. Do not retry
+        // that same numerical level; quotas still bound every generated proposal.
+        if (!(next < scale))
+            break;
+        scale = next;
     }
     return true;
 }

@@ -1,0 +1,361 @@
+{
+  "base": "eddd21826fab9486ad0e45b90ba36448e5de93d9",
+  "scope": "deferred rest-only detour refinement; no general crowd qualification",
+  "new_regression_variants": 72,
+  "historical_detour_arrival_variants": 36,
+  "narrow_before_v1_current_exits": [
+    1,
+    1,
+    0
+  ],
+  "gcc_clang_scoped_contracts_passed": true,
+  "fresh_global_linux_sdk_build": false,
+  "windows_unique_ctests": 84,
+  "windows_final_fixture_ctests": 1,
+  "java_ffm_publication": true,
+  "replays": [
+    {
+      "case": "original-1",
+      "command": [
+        "/home/riege/rgn-ground-deferred-20261017/final-r3/report",
+        "/tmp/rgn-deferred-final-replays-mu2tq4_y/original-1/scene.json",
+        "/tmp/rgn-deferred-final-replays-mu2tq4_y/original-1/report.json",
+        "3600",
+        "--observe-stalls"
+      ],
+      "exit": 1,
+      "audit": {
+        "safety_passed": true,
+        "errors": [],
+        "minimum_swept_clearance_m": 7.62941485599189e-06,
+        "closest_pair": {
+          "agents": [
+            39,
+            41
+          ],
+          "step": 2066,
+          "fraction": 1.0
+        }
+      },
+      "progress": {
+        "scope": "observed progress only",
+        "passed": true,
+        "reference": {
+          "arrived": 36,
+          "observed_terminals": 38,
+          "terminal_without_arrival": 2,
+          "nonterminal": 26
+        },
+        "candidate": {
+          "arrived": 36,
+          "observed_terminals": 40,
+          "terminal_without_arrival": 4,
+          "nonterminal": 24
+        },
+        "regressions": [],
+        "lost_arrivals": [],
+        "lost_terminals": [],
+        "native_navigation": [
+          "failed",
+          "failed"
+        ]
+      },
+      "same_facts_and_counters_as_v1_prototype": true,
+      "reference_sha256": "1816549b1f6be0e8fdeb093708d3ad0945fa2bacb11d01281fb3984ff6587ca6",
+      "prototype_sha256": "f79c42afa2b763183ba2094e033682e76bb66f4e8237b32758a12d53d2c0510e",
+      "runner_sha256": "1013b49a14eeb2fa7410bc83383aad4f174ba1216057bf228c5758df5cc7112b"
+    },
+    {
+      "case": "original-9",
+      "command": [
+        "/home/riege/rgn-ground-deferred-20261017/final-r3/report",
+        "/tmp/rgn-deferred-final-replays-mu2tq4_y/original-9/scene.json",
+        "/tmp/rgn-deferred-final-replays-mu2tq4_y/original-9/report.json",
+        "3600",
+        "--observe-stalls"
+      ],
+      "exit": 1,
+      "audit": {
+        "safety_passed": true,
+        "errors": [],
+        "minimum_swept_clearance_m": 8.347742100345279e-06,
+        "closest_pair": {
+          "agents": [
+            40,
+            41
+          ],
+          "step": 1491,
+          "fraction": 1.0
+        }
+      },
+      "progress": {
+        "scope": "observed progress only",
+        "passed": true,
+        "reference": {
+          "arrived": 38,
+          "observed_terminals": 58,
+          "terminal_without_arrival": 20,
+          "nonterminal": 6
+        },
+        "candidate": {
+          "arrived": 38,
+          "observed_terminals": 58,
+          "terminal_without_arrival": 20,
+          "nonterminal": 6
+        },
+        "regressions": [],
+        "lost_arrivals": [],
+        "lost_terminals": [],
+        "native_navigation": [
+          "failed",
+          "failed"
+        ]
+      },
+      "same_facts_and_counters_as_v1_prototype": true,
+      "reference_sha256": "05b947ad3551e31f4d3a986820c77f9fd64f1ded21ce3a15e40396bc49a42685",
+      "prototype_sha256": "201f92214f8fa49e5285bba0f564b5d92a2564aa960b0e23a3abf7d8b57d62b9",
+      "runner_sha256": "1013b49a14eeb2fa7410bc83383aad4f174ba1216057bf228c5758df5cc7112b"
+    },
+    {
+      "case": "reverse-1",
+      "command": [
+        "/home/riege/rgn-ground-deferred-20261017/final-r3/report",
+        "/tmp/rgn-deferred-final-replays-mu2tq4_y/reverse-1/scene.json",
+        "/tmp/rgn-deferred-final-replays-mu2tq4_y/reverse-1/report.json",
+        "3600",
+        "--observe-stalls"
+      ],
+      "exit": 1,
+      "audit": {
+        "safety_passed": true,
+        "errors": [],
+        "minimum_swept_clearance_m": 9.86291172533349e-06,
+        "closest_pair": {
+          "agents": [
+            25,
+            39
+          ],
+          "step": 542,
+          "fraction": 1.0
+        }
+      },
+      "progress": {
+        "scope": "observed progress only",
+        "passed": true,
+        "reference": {
+          "arrived": 31,
+          "observed_terminals": 33,
+          "terminal_without_arrival": 2,
+          "nonterminal": 31
+        },
+        "candidate": {
+          "arrived": 31,
+          "observed_terminals": 33,
+          "terminal_without_arrival": 2,
+          "nonterminal": 31
+        },
+        "regressions": [],
+        "lost_arrivals": [],
+        "lost_terminals": [],
+        "native_navigation": [
+          "failed",
+          "failed"
+        ]
+      },
+      "same_facts_and_counters_as_v1_prototype": true,
+      "reference_sha256": "df20a3ff07b3c251e443652770a05c971c12227c9164f4324c0299e9e11406ab",
+      "prototype_sha256": "9725078932802c5cd99a9d3dd959bc80f58bc3e13b4402d90138bb01e688431d",
+      "runner_sha256": "1013b49a14eeb2fa7410bc83383aad4f174ba1216057bf228c5758df5cc7112b"
+    },
+    {
+      "case": "quarter-turn-9",
+      "command": [
+        "/home/riege/rgn-ground-deferred-20261017/final-r3/report",
+        "/tmp/rgn-deferred-final-replays-mu2tq4_y/quarter-turn-9/scene.json",
+        "/tmp/rgn-deferred-final-replays-mu2tq4_y/quarter-turn-9/report.json",
+        "3600",
+        "--observe-stalls"
+      ],
+      "exit": 1,
+      "audit": {
+        "safety_passed": true,
+        "errors": [],
+        "minimum_swept_clearance_m": 0.00037222528414559974,
+        "closest_pair": {
+          "agents": [
+            12,
+            22
+          ],
+          "step": 1143,
+          "fraction": 1.0
+        }
+      },
+      "progress": {
+        "scope": "observed progress only",
+        "passed": true,
+        "reference": {
+          "arrived": 16,
+          "observed_terminals": 26,
+          "terminal_without_arrival": 10,
+          "nonterminal": 38
+        },
+        "candidate": {
+          "arrived": 16,
+          "observed_terminals": 26,
+          "terminal_without_arrival": 10,
+          "nonterminal": 38
+        },
+        "regressions": [],
+        "lost_arrivals": [],
+        "lost_terminals": [],
+        "native_navigation": [
+          "failed",
+          "failed"
+        ]
+      },
+      "same_facts_and_counters_as_v1_prototype": true,
+      "reference_sha256": "87e86b9503f950eacc11e5ec2ae9faf16f59770588f92b925413ef6bc908a803",
+      "prototype_sha256": "3f1c75916e051ad29786f16da74dd4ce250f80e736db9f4b50916b9fdbb9844c",
+      "runner_sha256": "1013b49a14eeb2fa7410bc83383aad4f174ba1216057bf228c5758df5cc7112b"
+    }
+  ],
+  "benchmark_contracts": 21,
+  "benchmark_controlled_timings": 21,
+  "production_archive_sha256": "42fc5c987b6584f750819bf40cd8dd6d68500d4ab214807279f8217743532673",
+  "reporter_sha256": "1013b49a14eeb2fa7410bc83383aad4f174ba1216057bf228c5758df5cc7112b",
+  "profile_count": 2,
+  "discarded_lost_profile_count": 1,
+  "cpu_speedup_claimed": false,
+  "profiles": [
+    {
+      "role": "reference",
+      "command": [
+        "/usr/lib/linux-tools/6.8.0-147-generic/perf",
+        "record",
+        "-m",
+        "1024",
+        "-e",
+        "cpu-clock:u",
+        "-F",
+        "499",
+        "--call-graph",
+        "dwarf,65528",
+        "-o",
+        "/tmp/rgn-deferred-profiles-btdgfsot/reference/perf.data",
+        "--",
+        "/home/riege/rgn-ground-staging-20261017/report",
+        "/tmp/rgn-deferred-profiles-btdgfsot/reference/scene.json",
+        "/tmp/rgn-deferred-profiles-btdgfsot/reference/profiled.json",
+        "3600",
+        "--observe-stalls"
+      ],
+      "exit": 1,
+      "runner_sha256": "f683c24f304361b50fdcd4d841f28f4b131f791b6aa58ff2efd308f551682e1d",
+      "same_facts_and_counters_as_unprofiled": true,
+      "ordinary_report_sha256": "1816549b1f6be0e8fdeb093708d3ad0945fa2bacb11d01281fb3984ff6587ca6",
+      "raw_data_sha256": "671e59ff7b9f765c233d119d712fce1f02ac7d584769328330689771f5429455",
+      "audit": {
+        "safety_passed": true,
+        "errors": [],
+        "minimum_swept_clearance_m": 7.75743054270972e-06,
+        "closest_pair": {
+          "agents": [
+            7,
+            41
+          ],
+          "step": 1213,
+          "fraction": 1.0
+        }
+      },
+      "sampled_cpu_period_ns": 34843687096,
+      "unknown_percent": 0.0,
+      "inclusive_percent": {
+        "forecastStoppingIntent": 48.05314315293035,
+        "improveBlocked": 0.0,
+        "improveWithDetour": 0.0,
+        "stoppingDetourCommand": 23.10921953183413,
+        "forecastIntentActor": 21.550583769482948,
+        "fitsGroup": 0.0,
+        "enforceVelocityEnvelope": 2.323575084833496,
+        "GroundTrajectoryConstraint": 5.912463334675333,
+        "ControllerIntentAccess": 0.0,
+        "captureIntentController": 4.118019209754414
+      },
+      "raw_data_path": "/home/riege/rgn-ground-deferred-20261017/profiles/reference/perf.data",
+      "profile_mmap_pages": 1024,
+      "reused_original_reference_profile": true
+    },
+    {
+      "profile_uid": 0,
+      "profile_mmap_pages": 4096,
+      "role": "candidate",
+      "command": [
+        "/usr/lib/linux-tools/6.8.0-147-generic/perf",
+        "record",
+        "-m",
+        "4096",
+        "-e",
+        "cpu-clock:u",
+        "-F",
+        "499",
+        "--call-graph",
+        "dwarf,65528",
+        "-o",
+        "/tmp/rgn-deferred-profiles-nqfb_9h9/candidate/perf.data",
+        "--",
+        "/home/riege/rgn-ground-deferred-20261017/final-r3/report",
+        "/tmp/rgn-deferred-profiles-nqfb_9h9/candidate/scene.json",
+        "/tmp/rgn-deferred-profiles-nqfb_9h9/candidate/profiled.json",
+        "3600",
+        "--observe-stalls"
+      ],
+      "exit": 1,
+      "runner_sha256": "1013b49a14eeb2fa7410bc83383aad4f174ba1216057bf228c5758df5cc7112b",
+      "same_facts_and_counters_as_unprofiled": true,
+      "ordinary_report_sha256": "f69797446091d5b7d86106759d775c02006a61da71ea890ec51fdcd96bf931ba",
+      "raw_data_sha256": "e327d74720c021108314ec03f37b9e2803cc586fec015ebf845b75d71150f941",
+      "audit": {
+        "safety_passed": true,
+        "errors": [],
+        "minimum_swept_clearance_m": 7.62941485599189e-06,
+        "closest_pair": {
+          "agents": [
+            39,
+            41
+          ],
+          "step": 2066,
+          "fraction": 1.0
+        }
+      },
+      "sampled_cpu_period_ns": 64486973432,
+      "unknown_percent": 0.0,
+      "inclusive_percent": {
+        "forecastStoppingIntent": 59.62895055781721,
+        "improveBlocked": 0.0,
+        "improveWithDetour": 0.0,
+        "stoppingDetourCommand": 37.60527051803972,
+        "forecastIntentActor": 18.4872121569968,
+        "fitsGroup": 0.0,
+        "enforceVelocityEnvelope": 2.22816122315796,
+        "GroundTrajectoryConstraint": 6.4016905435221725,
+        "ControllerIntentAccess": 0.0,
+        "captureIntentController": 5.910687094067559
+      },
+      "raw_data_path": "/home/riege/rgn-ground-deferred-20261017/profiles-r2/candidate/perf.data"
+    }
+  ],
+  "full_profile_non_timing_equality": true,
+  "visual_inspection": [
+    "terminals.png",
+    "events.png",
+    "reference-flamegraph.png",
+    "candidate-flamegraph.png"
+  ],
+  "schema_numeric_baseline": 164,
+  "abi": "1.128",
+  "public_defaults_changed": false,
+  "new_or_changed_production_cognitive_maximum": 13,
+  "unchanged_improveStops_cognitive": 29,
+  "global_qualification": false,
+  "tickets_closed": []
+}
