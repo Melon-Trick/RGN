@@ -1,0 +1,54 @@
+{
+  "sdk_candidate_commit": "f760ad9aaee405098af6910b6269966d7c3ed6db",
+  "scope": "archived local crowd matrix / Linux GCC13 / two immutable reporters",
+  "production_changes": false,
+  "current_uncommitted_snapshot_optimization_qualified": false,
+  "unique_scenes": 27,
+  "fresh_native_executions": 54,
+  "native_passed_per_role": {
+    "reference": 18,
+    "candidate": 18
+  },
+  "independent_safety_audits": 54,
+  "individual_progress_guards": 27,
+  "exact_archived_scene_bytes_per_role": 27,
+  "limits": {
+    "maximum_steps": 1800,
+    "timeout_seconds": 120,
+    "observe_stalls": false
+  },
+  "runners": {
+    "reference": {
+      "path": "/home/riege/rgn-ground-staging-20261017/report",
+      "sha256": "f683c24f304361b50fdcd4d841f28f4b131f791b6aa58ff2efd308f551682e1d"
+    },
+    "candidate": {
+      "path": "/home/riege/rgn-ground-deferred-20261017/final-r3/report",
+      "sha256": "1013b49a14eeb2fa7410bc83383aad4f174ba1216057bf228c5758df5cc7112b"
+    }
+  },
+  "original_archive_sha256": "34f852c42675f1485bf83f16e6eee36b27deaf8ccc3eab99fe374d45ef111d57",
+  "lost_historical_successes": [],
+  "lost_current_successes": [],
+  "remaining_failed_cases": [
+    "forward-counterflow64",
+    "forward-doorway64",
+    "forward-island64",
+    "reverse-counterflow64",
+    "reverse-doorway64",
+    "reverse-island64",
+    "shuffle-19-counterflow64",
+    "shuffle-19-doorway64",
+    "shuffle-19-island64"
+  ],
+  "fresh_controlled_timing": false,
+  "fresh_ffm_or_recast_edited_campaign": false,
+  "global_qualification": false,
+  "tickets_closed": [],
+  "visual_inspection": [
+    "matrix.png",
+    "matrix-flight.png"
+  ],
+  "evidence_member_count": 276,
+  "evidence_archive_sha256": "64849eef4f4d1d529f9c9fc8f95895e5f5299dfd89ccc9a19fda79d849118f3b"
+}

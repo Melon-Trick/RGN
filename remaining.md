@@ -402,8 +402,13 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
   Tous les verdicts restent failed, prévisions+35,2% au mode1, pic inchangé.
   Commentaires temps/espace explicites ; ni sortie universelle ni gain CPU.
   [Contrat, images et limites](test/benchmarks/reports/ground-deferred-detours-20261017/README.md).
+- [x] Rejouer sans régénération les 27 scènes de la matrice historique sur deux
+  SDK gelés :54 exécutions Linux,18/27 navigations par rôle,54 audits sûrs et
+  27 gardes individuels passants à horizon égal ; aucune réussite perdue, neuf
+  refus conservés. Pas de nouvelle qualification globale Windows/C/Java/GUI.
+  [Scènes, images et limites](test/benchmarks/reports/ground-historical-matrix-20261017/README.md).
 - [ ] Améliorer la progression réactive Ground et l’ordre d’accès au-delà
-  de ce périmètre. Rejouer les anciennes matrices18/27 et leurs neuf refus.
+  de ce périmètre ; résoudre les neuf refus historiques conservés.
   Le diagnostic grille64/préparation3Mio à60s compte36 événements,40 fins
   observées au repos et24 non terminés après raffinement, alertes conservées. Le mode9
   explicite compte38 événements/58 fins/six non terminés. Trois prototypes
