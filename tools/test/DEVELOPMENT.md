@@ -137,6 +137,19 @@ d'arrivée historiques et vérifie aussi les échecs du producteur quand le
 reporter natif est absent. Ce périmètre ne qualifie ni tous les lissages, ni
 toutes les topologies, ni un changement du défaut.
 
+Pour diagnostiquer les buts ponctuels distincts, le même producteur accepte
+`--exact-targets` et `--smoothing-mode 1`. Exemple :
+
+```sh
+python tools/editor/tests/crowd_arrival_region.py <reporter> <sortie> --case counterflow64 --agents 4 --dynamics original --dynamics slower --dynamics faster --smoothing-mode 1 --exact-targets
+```
+
+Ces 18 entrées conservent les six anciens flux lents, leurs buts, tolérances
+et lissage Hermite. L’oracle conserve les régions initiales avant répartition,
+en plus des corps balayés et des courbes ; il n’impose pas une boule 3D centrée
+sur chaque nouveau but avant projection Ground. Un retour non nul reste un diagnostic d’échec, pas une
+qualification positive ni un nouveau test enregistré comme passant.
+
 `editor-capsule-reservations` exécute 37 scènes à huit capsules verticales égales :
 deux hauteurs, trois dynamiques, deux transformations et trois ordres, puis une
 fenêtre de départ longue. Le contrôle indépendant n'accepte que Ground plat avec

@@ -14,7 +14,7 @@ from render_crowd_matrix import color, load
 
 
 def render(before, after, output, title="Ground · région finale du suivi discret",
-           after_label="Correctif"):
+           after_label="Correctif", side_by_side=False):
     captures = [load(before), load(after)]
     points = [point[:2] for _, report in captures for agent in report["agents"]
               for point in agent["trail"]]
@@ -27,7 +27,8 @@ def render(before, after, output, title="Ground · région finale du suivi discr
     margin = 2 * max(actor["profile"]["radius"] for scene, _ in captures
                      for actor in scene["actors"])
     lower, upper = points.min(axis=0) - margin, points.max(axis=0) + margin
-    figure, axes = plt.subplots(2, 1, figsize=(13, 9), sharex=True, sharey=True,
+    figure, axes = plt.subplots(1 if side_by_side else 2, 2 if side_by_side else 1,
+                                figsize=(9, 11) if side_by_side else (13, 9), sharex=True, sharey=True,
                                 facecolor="#f4f7fa")
     for ax, (scene, report), label in zip(axes, captures, ("Référence", after_label)):
         ax.add_collection(PolyCollection([[p[:2] for p in t] for t in scene["triangles"]],
@@ -40,12 +41,15 @@ def render(before, after, output, title="Ground · région finale du suivi discr
             ax.plot(trail[:, 0], trail[:, 1], color=color(actor), lw=1.5)
             ax.add_patch(Circle(trail[-1, :2], config["profile"]["radius"], color=color(actor)))
         arrived = sum(a["arrival_s"] is not None for a in report["agents"])
+        heading = label + ("\n" if side_by_side else " · ")
         ax.set(xlim=(lower[0], upper[0]), ylim=(lower[1], upper[1]), ylabel="Y (m)",
-               title=f"{label} · {arrived}/{len(report['agents'])} arrivées · "
+               title=f"{heading}{arrived}/{len(report['agents'])} arrivées · "
                      f"{report['simulation_s']:.2f} s simulées")
         ax.set_aspect("equal")
         ax.grid(alpha=.15)
     axes[-1].set_xlabel("X (m)")
+    if side_by_side:
+        axes[0].set_xlabel("X (m)")
     figure.suptitle(title, fontsize=18)
     figure.legend(handles=[Line2D([], [], color="#138b88", label="Arrivé"),
                            Line2D([], [], color="#d3414f", label="Échec"),
@@ -65,5 +69,6 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     parser.add_argument("--title", default="Ground · région finale du suivi discret")
     parser.add_argument("--after-label", default="Correctif")
+    parser.add_argument("--side-by-side", action="store_true")
     args = parser.parse_args()
-    render(args.before, args.after, args.output, args.title, args.after_label)
+    render(args.before, args.after, args.output, args.title, args.after_label, args.side_by_side)

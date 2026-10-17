@@ -1,0 +1,20 @@
+[
+  {
+    "name": "validation.tar.xz",
+    "files": 160,
+    "bytes": 632344,
+    "sha256": "97ba3df419576ce0d3f4d38b55b13842b7f7f4404f1a6d5b675d8ad0dbbe07be"
+  },
+  {
+    "name": "replays.tar.xz",
+    "files": 216,
+    "bytes": 1319276,
+    "sha256": "fb373ab386db02e6c617c46cb928864f74aaade335800fd5cf768335cad26dd3"
+  },
+  {
+    "name": "hypotheses.tar.xz",
+    "files": 440,
+    "bytes": 1935056,
+    "sha256": "5927bd69d919e6122c0496940c9e28fee7119b1ec63f48971e5e24a16517f41c"
+  }
+]

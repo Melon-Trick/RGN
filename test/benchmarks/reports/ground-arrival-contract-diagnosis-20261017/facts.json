@@ -1,0 +1,41 @@
+{
+  "delivery": "diagnostic only; no production behavior or ABI change",
+  "ordinary_contract": {
+    "cases": 18,
+    "passed": 12,
+    "arrivals": 60,
+    "slow_failures": 6,
+    "safety_passed": 18
+  },
+  "rejected_broad": {
+    "selected": 151,
+    "completed": 136,
+    "passed": 117,
+    "failed": 19,
+    "not_qualified": 15,
+    "deliberately_interrupted": true,
+    "java_not_run": true
+  },
+  "same_compiler_counterexamples": {
+    "reference_passed": 3,
+    "rejected_failed": 3,
+    "reference_arrivals_each": 16,
+    "rejected_arrivals_each": 15
+  },
+  "main_feedback": {
+    "passed": true,
+    "contracts": 22,
+    "contains_all_19_rejected_variant_failures": true
+  },
+  "source_guards_passed": true,
+  "numeric_baseline_unchanged": 164,
+  "goal_status": "active, remaining not concluded",
+  "strong_unprojected_ball_study": "hypothesis, not the ordinary projection contract; archived initial corrected_passed labels are superseded by this report",
+  "candidate_trace_comparison": "18 exact pairs, rejected conservative variant only",
+  "research": [
+    {
+      "url": "https://arxiv.org/abs/2107.00246",
+      "role": "primary reference on reactive deadlocks and subgroup MAPF, not validation of our next hypothesis"
+    }
+  ]
+}

@@ -1,0 +1,168 @@
+{
+  "linux": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\remaining-ground-replay-20261017\\linux-positive\\crowd-exact-arrival\\run-xi_0rjl5",
+  "windows": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\crowd-exact-arrival\\run-4f1ggui3",
+  "rows": [
+    {
+      "case": "counterflow64-4-faster-identity-forward",
+      "same_input": true,
+      "same_steps": true,
+      "same_trails": true,
+      "maximum_position_difference_m": 0,
+      "arrivals_linux": 4,
+      "arrivals_windows": 4
+    },
+    {
+      "case": "counterflow64-4-faster-identity-reverse",
+      "same_input": true,
+      "same_steps": true,
+      "same_trails": true,
+      "maximum_position_difference_m": 0,
+      "arrivals_linux": 4,
+      "arrivals_windows": 4
+    },
+    {
+      "case": "counterflow64-4-faster-identity-shuffle-19",
+      "same_input": true,
+      "same_steps": true,
+      "same_trails": true,
+      "maximum_position_difference_m": 0,
+      "arrivals_linux": 4,
+      "arrivals_windows": 4
+    },
+    {
+      "case": "counterflow64-4-faster-quarter-turn-forward",
+      "same_input": true,
+      "same_steps": true,
+      "same_trails": true,
+      "maximum_position_difference_m": 0,
+      "arrivals_linux": 4,
+      "arrivals_windows": 4
+    },
+    {
+      "case": "counterflow64-4-faster-quarter-turn-reverse",
+      "same_input": true,
+      "same_steps": true,
+      "same_trails": true,
+      "maximum_position_difference_m": 0,
+      "arrivals_linux": 4,
+      "arrivals_windows": 4
+    },
+    {
+      "case": "counterflow64-4-faster-quarter-turn-shuffle-19",
+      "same_input": true,
+      "same_steps": true,
+      "same_trails": true,
+      "maximum_position_difference_m": 0,
+      "arrivals_linux": 4,
+      "arrivals_windows": 4
+    },
+    {
+      "case": "counterflow64-4-original-identity-forward",
+      "same_input": true,
+      "same_steps": true,
+      "same_trails": true,
+      "maximum_position_difference_m": 0,
+      "arrivals_linux": 4,
+      "arrivals_windows": 4
+    },
+    {
+      "case": "counterflow64-4-original-identity-reverse",
+      "same_input": true,
+      "same_steps": true,
+      "same_trails": true,
+      "maximum_position_difference_m": 0,
+      "arrivals_linux": 4,
+      "arrivals_windows": 4
+    },
+    {
+      "case": "counterflow64-4-original-identity-shuffle-19",
+      "same_input": true,
+      "same_steps": true,
+      "same_trails": true,
+      "maximum_position_difference_m": 0,
+      "arrivals_linux": 4,
+      "arrivals_windows": 4
+    },
+    {
+      "case": "counterflow64-4-original-quarter-turn-forward",
+      "same_input": true,
+      "same_steps": true,
+      "same_trails": true,
+      "maximum_position_difference_m": 0,
+      "arrivals_linux": 4,
+      "arrivals_windows": 4
+    },
+    {
+      "case": "counterflow64-4-original-quarter-turn-reverse",
+      "same_input": true,
+      "same_steps": true,
+      "same_trails": true,
+      "maximum_position_difference_m": 0,
+      "arrivals_linux": 4,
+      "arrivals_windows": 4
+    },
+    {
+      "case": "counterflow64-4-original-quarter-turn-shuffle-19",
+      "same_input": true,
+      "same_steps": true,
+      "same_trails": true,
+      "maximum_position_difference_m": 0,
+      "arrivals_linux": 4,
+      "arrivals_windows": 4
+    },
+    {
+      "case": "counterflow64-4-slower-identity-forward",
+      "same_input": true,
+      "same_steps": true,
+      "same_trails": true,
+      "maximum_position_difference_m": 0,
+      "arrivals_linux": 4,
+      "arrivals_windows": 4
+    },
+    {
+      "case": "counterflow64-4-slower-identity-reverse",
+      "same_input": true,
+      "same_steps": true,
+      "same_trails": true,
+      "maximum_position_difference_m": 0,
+      "arrivals_linux": 4,
+      "arrivals_windows": 4
+    },
+    {
+      "case": "counterflow64-4-slower-identity-shuffle-19",
+      "same_input": true,
+      "same_steps": true,
+      "same_trails": true,
+      "maximum_position_difference_m": 0,
+      "arrivals_linux": 4,
+      "arrivals_windows": 4
+    },
+    {
+      "case": "counterflow64-4-slower-quarter-turn-forward",
+      "same_input": true,
+      "same_steps": true,
+      "same_trails": true,
+      "maximum_position_difference_m": 0,
+      "arrivals_linux": 4,
+      "arrivals_windows": 4
+    },
+    {
+      "case": "counterflow64-4-slower-quarter-turn-reverse",
+      "same_input": true,
+      "same_steps": true,
+      "same_trails": true,
+      "maximum_position_difference_m": 0,
+      "arrivals_linux": 4,
+      "arrivals_windows": 4
+    },
+    {
+      "case": "counterflow64-4-slower-quarter-turn-shuffle-19",
+      "same_input": true,
+      "same_steps": true,
+      "same_trails": true,
+      "maximum_position_difference_m": 0,
+      "arrivals_linux": 4,
+      "arrivals_windows": 4
+    }
+  ]
+}

@@ -1,0 +1,518 @@
+{
+  "status": "corrected interpretation of an additional hypothetical contract, no production regression inferred from this extra ball alone",
+  "ordinary_projection_contract_unchanged": true,
+  "initial_recorded_passes": 6,
+  "extra_unprojected_ball_passes": 0,
+  "rows": [
+    {
+      "case": "counterflow64-slower-identity-forward-control",
+      "recorded_native_safety_passed": false,
+      "extra_unprojected_ball_contains_finals": false,
+      "distances_m": [
+        0.499827410185818,
+        1.5539568133954924,
+        0.316906645473851,
+        0.3158461290677193
+      ],
+      "radii_m": [
+        0.25,
+        0.25,
+        0.25,
+        0.25
+      ]
+    },
+    {
+      "case": "counterflow64-slower-identity-forward-perimeter",
+      "recorded_native_safety_passed": false,
+      "extra_unprojected_ball_contains_finals": false,
+      "distances_m": [
+        null,
+        null,
+        null,
+        null
+      ],
+      "radii_m": [
+        0.25,
+        0.25,
+        0.25,
+        0.25
+      ]
+    },
+    {
+      "case": "counterflow64-slower-identity-forward-hermite-coordinate",
+      "recorded_native_safety_passed": false,
+      "extra_unprojected_ball_contains_finals": false,
+      "distances_m": [
+        0.499827410185818,
+        1.5539568133954924,
+        0.316906645473851,
+        0.3158461290677193
+      ],
+      "radii_m": [
+        0.25,
+        0.25,
+        0.25,
+        0.25
+      ]
+    },
+    {
+      "case": "counterflow64-slower-identity-forward-centripetal",
+      "recorded_native_safety_passed": false,
+      "extra_unprojected_ball_contains_finals": false,
+      "distances_m": [
+        0.4999998015568504,
+        1.546659319350597,
+        0.3169940710634315,
+        0.3158379065061818
+      ],
+      "radii_m": [
+        0.25,
+        0.25,
+        0.25,
+        0.25
+      ]
+    },
+    {
+      "case": "counterflow64-slower-identity-forward-natural",
+      "recorded_native_safety_passed": true,
+      "extra_unprojected_ball_contains_finals": false,
+      "distances_m": [
+        0.31677276694433176,
+        0.31239146965189557,
+        0.3169779206728077,
+        0.3174351980065874
+      ],
+      "radii_m": [
+        0.25,
+        0.25,
+        0.25,
+        0.25
+      ]
+    },
+    {
+      "case": "counterflow64-slower-identity-reverse-control",
+      "recorded_native_safety_passed": false,
+      "extra_unprojected_ball_contains_finals": false,
+      "distances_m": [
+        0.3158461290677193,
+        0.316906645473851,
+        1.5539568133954924,
+        0.499827410185818
+      ],
+      "radii_m": [
+        0.25,
+        0.25,
+        0.25,
+        0.25
+      ]
+    },
+    {
+      "case": "counterflow64-slower-identity-reverse-perimeter",
+      "recorded_native_safety_passed": false,
+      "extra_unprojected_ball_contains_finals": false,
+      "distances_m": [
+        null,
+        null,
+        null,
+        null
+      ],
+      "radii_m": [
+        0.25,
+        0.25,
+        0.25,
+        0.25
+      ]
+    },
+    {
+      "case": "counterflow64-slower-identity-reverse-hermite-coordinate",
+      "recorded_native_safety_passed": false,
+      "extra_unprojected_ball_contains_finals": false,
+      "distances_m": [
+        0.3158461290677193,
+        0.316906645473851,
+        1.5539568133954924,
+        0.499827410185818
+      ],
+      "radii_m": [
+        0.25,
+        0.25,
+        0.25,
+        0.25
+      ]
+    },
+    {
+      "case": "counterflow64-slower-identity-reverse-centripetal",
+      "recorded_native_safety_passed": false,
+      "extra_unprojected_ball_contains_finals": false,
+      "distances_m": [
+        0.3158379065061818,
+        0.3169940710634315,
+        1.546659319350597,
+        0.4999998015568504
+      ],
+      "radii_m": [
+        0.25,
+        0.25,
+        0.25,
+        0.25
+      ]
+    },
+    {
+      "case": "counterflow64-slower-identity-reverse-natural",
+      "recorded_native_safety_passed": true,
+      "extra_unprojected_ball_contains_finals": false,
+      "distances_m": [
+        0.3174351980065874,
+        0.3169779206728077,
+        0.31239146965189557,
+        0.31677276694433176
+      ],
+      "radii_m": [
+        0.25,
+        0.25,
+        0.25,
+        0.25
+      ]
+    },
+    {
+      "case": "counterflow64-slower-identity-shuffle-19-control",
+      "recorded_native_safety_passed": false,
+      "extra_unprojected_ball_contains_finals": false,
+      "distances_m": [
+        1.5539568133954924,
+        0.3158461290677193,
+        0.316906645473851,
+        0.499827410185818
+      ],
+      "radii_m": [
+        0.25,
+        0.25,
+        0.25,
+        0.25
+      ]
+    },
+    {
+      "case": "counterflow64-slower-identity-shuffle-19-perimeter",
+      "recorded_native_safety_passed": false,
+      "extra_unprojected_ball_contains_finals": false,
+      "distances_m": [
+        null,
+        null,
+        null,
+        null
+      ],
+      "radii_m": [
+        0.25,
+        0.25,
+        0.25,
+        0.25
+      ]
+    },
+    {
+      "case": "counterflow64-slower-identity-shuffle-19-hermite-coordinate",
+      "recorded_native_safety_passed": false,
+      "extra_unprojected_ball_contains_finals": false,
+      "distances_m": [
+        1.5539568133954924,
+        0.3158461290677193,
+        0.316906645473851,
+        0.499827410185818
+      ],
+      "radii_m": [
+        0.25,
+        0.25,
+        0.25,
+        0.25
+      ]
+    },
+    {
+      "case": "counterflow64-slower-identity-shuffle-19-centripetal",
+      "recorded_native_safety_passed": false,
+      "extra_unprojected_ball_contains_finals": false,
+      "distances_m": [
+        1.546659319350597,
+        0.3158379065061818,
+        0.3169940710634315,
+        0.4999998015568504
+      ],
+      "radii_m": [
+        0.25,
+        0.25,
+        0.25,
+        0.25
+      ]
+    },
+    {
+      "case": "counterflow64-slower-identity-shuffle-19-natural",
+      "recorded_native_safety_passed": true,
+      "extra_unprojected_ball_contains_finals": false,
+      "distances_m": [
+        0.31239146965189557,
+        0.3174351980065874,
+        0.3169779206728077,
+        0.31677276694433176
+      ],
+      "radii_m": [
+        0.25,
+        0.25,
+        0.25,
+        0.25
+      ]
+    },
+    {
+      "case": "counterflow64-slower-quarter-turn-forward-control",
+      "recorded_native_safety_passed": false,
+      "extra_unprojected_ball_contains_finals": false,
+      "distances_m": [
+        0.5017648915082014,
+        1.5235033235586042,
+        0.31670815622952836,
+        0.31630106184767465
+      ],
+      "radii_m": [
+        0.25,
+        0.25,
+        0.25,
+        0.25
+      ]
+    },
+    {
+      "case": "counterflow64-slower-quarter-turn-forward-perimeter",
+      "recorded_native_safety_passed": false,
+      "extra_unprojected_ball_contains_finals": false,
+      "distances_m": [
+        null,
+        null,
+        null,
+        null
+      ],
+      "radii_m": [
+        0.25,
+        0.25,
+        0.25,
+        0.25
+      ]
+    },
+    {
+      "case": "counterflow64-slower-quarter-turn-forward-hermite-coordinate",
+      "recorded_native_safety_passed": false,
+      "extra_unprojected_ball_contains_finals": false,
+      "distances_m": [
+        0.5017648915082014,
+        1.5235033235586042,
+        0.31670815622952836,
+        0.31630106184767465
+      ],
+      "radii_m": [
+        0.25,
+        0.25,
+        0.25,
+        0.25
+      ]
+    },
+    {
+      "case": "counterflow64-slower-quarter-turn-forward-centripetal",
+      "recorded_native_safety_passed": false,
+      "extra_unprojected_ball_contains_finals": false,
+      "distances_m": [
+        0.49983133205221864,
+        1.5554161397939783,
+        0.3162249565078052,
+        0.3149112668939966
+      ],
+      "radii_m": [
+        0.25,
+        0.25,
+        0.25,
+        0.25
+      ]
+    },
+    {
+      "case": "counterflow64-slower-quarter-turn-forward-natural",
+      "recorded_native_safety_passed": true,
+      "extra_unprojected_ball_contains_finals": false,
+      "distances_m": [
+        0.32005596483664145,
+        0.31164828996281224,
+        0.318742092964099,
+        0.31716545918230277
+      ],
+      "radii_m": [
+        0.25,
+        0.25,
+        0.25,
+        0.25
+      ]
+    },
+    {
+      "case": "counterflow64-slower-quarter-turn-reverse-control",
+      "recorded_native_safety_passed": false,
+      "extra_unprojected_ball_contains_finals": false,
+      "distances_m": [
+        0.31630106184767465,
+        0.31670815622952836,
+        1.5235033235586042,
+        0.5017648915082014
+      ],
+      "radii_m": [
+        0.25,
+        0.25,
+        0.25,
+        0.25
+      ]
+    },
+    {
+      "case": "counterflow64-slower-quarter-turn-reverse-perimeter",
+      "recorded_native_safety_passed": false,
+      "extra_unprojected_ball_contains_finals": false,
+      "distances_m": [
+        null,
+        null,
+        null,
+        null
+      ],
+      "radii_m": [
+        0.25,
+        0.25,
+        0.25,
+        0.25
+      ]
+    },
+    {
+      "case": "counterflow64-slower-quarter-turn-reverse-hermite-coordinate",
+      "recorded_native_safety_passed": false,
+      "extra_unprojected_ball_contains_finals": false,
+      "distances_m": [
+        0.31630106184767465,
+        0.31670815622952836,
+        1.5235033235586042,
+        0.5017648915082014
+      ],
+      "radii_m": [
+        0.25,
+        0.25,
+        0.25,
+        0.25
+      ]
+    },
+    {
+      "case": "counterflow64-slower-quarter-turn-reverse-centripetal",
+      "recorded_native_safety_passed": false,
+      "extra_unprojected_ball_contains_finals": false,
+      "distances_m": [
+        0.3149112668939966,
+        0.3162249565078052,
+        1.5554161397939783,
+        0.49983133205221864
+      ],
+      "radii_m": [
+        0.25,
+        0.25,
+        0.25,
+        0.25
+      ]
+    },
+    {
+      "case": "counterflow64-slower-quarter-turn-reverse-natural",
+      "recorded_native_safety_passed": true,
+      "extra_unprojected_ball_contains_finals": false,
+      "distances_m": [
+        0.31716545918230277,
+        0.318742092964099,
+        0.31164828996281224,
+        0.32005596483664145
+      ],
+      "radii_m": [
+        0.25,
+        0.25,
+        0.25,
+        0.25
+      ]
+    },
+    {
+      "case": "counterflow64-slower-quarter-turn-shuffle-19-control",
+      "recorded_native_safety_passed": false,
+      "extra_unprojected_ball_contains_finals": false,
+      "distances_m": [
+        1.5235033235586042,
+        0.31630106184767465,
+        0.31670815622952836,
+        0.5017648915082014
+      ],
+      "radii_m": [
+        0.25,
+        0.25,
+        0.25,
+        0.25
+      ]
+    },
+    {
+      "case": "counterflow64-slower-quarter-turn-shuffle-19-perimeter",
+      "recorded_native_safety_passed": false,
+      "extra_unprojected_ball_contains_finals": false,
+      "distances_m": [
+        null,
+        null,
+        null,
+        null
+      ],
+      "radii_m": [
+        0.25,
+        0.25,
+        0.25,
+        0.25
+      ]
+    },
+    {
+      "case": "counterflow64-slower-quarter-turn-shuffle-19-hermite-coordinate",
+      "recorded_native_safety_passed": false,
+      "extra_unprojected_ball_contains_finals": false,
+      "distances_m": [
+        1.5235033235586042,
+        0.31630106184767465,
+        0.31670815622952836,
+        0.5017648915082014
+      ],
+      "radii_m": [
+        0.25,
+        0.25,
+        0.25,
+        0.25
+      ]
+    },
+    {
+      "case": "counterflow64-slower-quarter-turn-shuffle-19-centripetal",
+      "recorded_native_safety_passed": false,
+      "extra_unprojected_ball_contains_finals": false,
+      "distances_m": [
+        1.5554161397939783,
+        0.3149112668939966,
+        0.3162249565078052,
+        0.49983133205221864
+      ],
+      "radii_m": [
+        0.25,
+        0.25,
+        0.25,
+        0.25
+      ]
+    },
+    {
+      "case": "counterflow64-slower-quarter-turn-shuffle-19-natural",
+      "recorded_native_safety_passed": true,
+      "extra_unprojected_ball_contains_finals": false,
+      "distances_m": [
+        0.31164828996281224,
+        0.31716545918230277,
+        0.318742092964099,
+        0.32005596483664145
+      ],
+      "radii_m": [
+        0.25,
+        0.25,
+        0.25,
+        0.25
+      ]
+    }
+  ]
+}

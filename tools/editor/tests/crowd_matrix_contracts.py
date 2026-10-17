@@ -53,6 +53,26 @@ class CrowdMatrixContracts(unittest.TestCase):
             with self.assertRaises(ValueError):
                 separate_targets(invalid)
 
+    def test_exact_arrival_fixture_keeps_point_precision_and_user_controls(self):
+        for slower in (False, True):
+            original = fixture(slower, 4, topology="counterflow64")
+            exact = fixture(slower, 4, topology="counterflow64", exact_targets=True)
+            self.assertEqual(len({tuple(a["goal"]) for a in exact["actors"]}), 4)
+            restored = copy.deepcopy(exact)
+            restored["name"] = original["name"]
+            for actual, source in zip(exact["actors"], original["actors"]):
+                self.assertLessEqual(math.dist(actual["goal"], source["goal"])
+                                     + actual["controller"]["arrivalTolerance"],
+                                     source["controller"]["arrivalTolerance"])
+                self.assertEqual(actual["controller"]["arrivalTolerance"],
+                                 source["controller"]["waypointTolerance"])
+                self.assertEqual(actual["profile"], source["profile"])
+                self.assertEqual(actual["controller"]["progress"], source["controller"]["progress"])
+            for actual, source in zip(restored["actors"], original["actors"]):
+                actual["goal"] = source["goal"]
+                actual["controller"]["arrivalTolerance"] = source["controller"]["arrivalTolerance"]
+            self.assertEqual(restored, original)
+
     def test_population_and_traffic_preserve_authored_contracts(self):
         for name in ("doorway64", "island64", "counterflow64"):
             original = generate(name)

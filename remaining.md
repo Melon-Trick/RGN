@@ -1,6 +1,6 @@
 # Travail restant — RGN
 
-État du **16 octobre 2026**. La migration RGN dispose d’une
+État du **17 octobre 2026**. La migration RGN dispose d’une
 [qualification limitée et de refus conservés](test/benchmarks/reports/rgn-identity-20261002/README.md) ;
 le lot daté du 2 octobre conserve 375 contrats fonctionnels Linux et
 21 contrats de benchmark séparés après correction du suivi. Mesures comparées et autres plateformes restent
@@ -380,10 +380,16 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
   le nouveau périmètre à coût minimal passe109/109 dans sa campagne dédiée,
   sans augmenter les réglages. Étendre maintenant le rejeu aux autres campagnes
   locales/réservées et qualifier les routes d’accès aux places occupées ; examiner
-  le retour discret Hermite et les constantes de projection du contrôleur
+  le couplage terminal des buts proches et les constantes de projection du contrôleur
   (ARCH-001/KIN-001). Le contrôle de marge précédemment écarté reste archivé.
   Les neuf blocages des matrices18/27 et six flux lents à quatre restent ouverts ;
-  ces campagnes historiques ne sont pas intégralement rejouées par ce lot.
+  le diagnostic courant garde 12/18 passages et les six refus lents à 2/4.
+  Le rétrécissement systématique du rayon est rejeté : 19 contrats historiques
+  échouent sur 136 terminés ; contrôle Linux à seize, 3/3 références passent
+  contre 3/3 essais à 15 arrivées. Les sources de production sont rétablies.
+  Ne pas imposer une boule 3D pré-projection aux routes Ground ordinaires ;
+  caractériser d’abord la coordination entre buts distincts proches.
+  [Contrats, contre-exemples et limites](test/benchmarks/reports/ground-arrival-contract-diagnosis-20261017/README.md).
   Dernière campagne des réservations :40/54 sous fenêtre historique,42/54 sous5s ;
   grands refus à seize conservés, pas de nouveau quota ni qualification globale.
   Parité C/Java des topologies Studio à huit, corps inclinés/mixtes,
