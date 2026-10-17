@@ -59,6 +59,23 @@ Si un ancien rapport omet les observations terminales, les trois compteurs
 d'état valent `null`, sans déduire l'état depuis les événements. Un champ présent
 doit être un booléen natif. Le scope `crowd-outcomes` vérifie ces contrats.
 
+`campaign.outcomes.assess_outcome_progress` compare deux cohortes dont le caller
+a vérifié l'identité, la configuration et l'horizon d'observation. Il refuse une
+baisse des événements ou des fins observées ; un gain dans l'un ne compense pas
+une perte dans l'autre. Cohortes vides, tailles différentes et observations
+terminales manquantes sont refusées. Ce résultat ne remplace ni l'audit de
+sécurité ni les verdicts natifs : il permet aussi de détecter une régression de
+progression entre deux exécutions déjà en échec. Les entrées restent intactes.
+
+Le CLI vérifie configuration, cohorte complète et même horizon observé :
+
+```sh
+python tools/editor/compare_crowd_progress.py reference.json candidate.json --output progress.json
+```
+
+Code 0 : compteurs conservés/améliorés ; code 1 : perte de progression ; code 2 :
+comparaison refusée. Un code 0 ne prouve pas la sécurité ou l'arrivée de tous.
+
 `tools/visualization/render_crowd_arrival_region.py --terminal-observations`
 affiche explicitement les états au repos, tout en gardant les alertes en rouge.
 Cette option refuse les anciens rapports sans observation ; le rendu ordinaire

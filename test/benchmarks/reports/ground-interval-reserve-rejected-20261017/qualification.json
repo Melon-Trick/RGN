@@ -1,0 +1,77 @@
+{
+  "decision": "reject numerical candidate; retain observed-progress comparison",
+  "candidate_integrated": false,
+  "current_native_source_parent": "50b5a1c9",
+  "current_validation": {
+    "windows_ctest_initial": 14,
+    "windows_ctest_final": 4,
+    "python_contracts_per_platform": 21,
+    "java_ffm_and_publication": true,
+    "cli_exit_codes": {
+      "preserved_progress": 0,
+      "lost_progress": 1,
+      "incompatible_horizon": 2
+    }
+  },
+  "candidate": {
+    "linux_initial": {
+      "passed": 102,
+      "total": 103,
+      "failure": "rgn.motion-control-packages"
+    },
+    "linux_targeted_after_ownership_repair": 11,
+    "windows_ctest": 42,
+    "bounded_catalogs": 8,
+    "bounded_arrivals": 192,
+    "geometry_comparisons_per_compiler": 1200000,
+    "geometry_compilers": 2,
+    "geometry_rounding_modes": 4,
+    "mode9": {
+      "reference": {
+        "arrivals": 38,
+        "observed_terminals": 58
+      },
+      "candidate": {
+        "arrivals": 37,
+        "observed_terminals": 46
+      }
+    },
+    "historical_benchmark_contracts": 21,
+    "benchmark_binary_identities": 19,
+    "timing_verdicts": {
+      "clearance": "passed",
+      "registry-pipeline": "passed",
+      "navigation-pipeline": "passed",
+      "kinematic-pathfinding": "passed",
+      "runtime-scalability": "passed",
+      "world-state": "passed",
+      "snapshot-cow": "passed",
+      "production-runtime": "inconclusive",
+      "volume-query": "passed",
+      "surface-navigation": "passed",
+      "navigation-engine": "passed",
+      "ground-navigation": "inconclusive",
+      "ground-streaming": "passed",
+      "ground-scenarios": "limit_exceeded",
+      "avoidance": "passed",
+      "multi-domain": "passed",
+      "trajectory": "passed",
+      "trajectory-retarget": "passed",
+      "path-following": "passed",
+      "advanced-runtime": "inconclusive",
+      "link-publication": "passed"
+    },
+    "timing_qualified": false,
+    "timing_note": "Three inconclusive results, one limit exceeded; a Windows Python contract run overlapped the timing loop. No timing qualification or CPU gain claimed.",
+    "profiles": 2,
+    "profile_unknown_percent": 0
+  },
+  "visual_inspection": [
+    "witness.png",
+    "progress.png",
+    "reference-flamegraph.png",
+    "candidate-flamegraph.png"
+  ],
+  "global_qualification": false,
+  "tickets_closed": []
+}

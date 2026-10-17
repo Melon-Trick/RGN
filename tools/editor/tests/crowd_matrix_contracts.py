@@ -10,9 +10,82 @@ from crowd_scenarios import SCENARIOS, configure, generate, separate_targets
 from crowd_transform import quarter_turn
 from crowd_arrival_region import fixture
 from crowd_matrix import summarize_outcomes
+from campaign.outcomes import assess_outcome_progress
+from compare_crowd_progress import compare_reports
 
 
 class CrowdMatrixContracts(unittest.TestCase):
+    @staticmethod
+    def observed_report():
+        return {"scene": {"actors": [{"enabled": True}, {"enabled": False}]},
+                "steps": 60, "simulation_s": 1., "navigation": "failed",
+                "agents": [{"index": 0, "arrival_s": None, "terminal_observed": False}]}
+
+    def test_report_comparison_preserves_native_failure_verdicts(self):
+        source = self.observed_report()
+        result = compare_reports(source, copy.deepcopy(source))
+        self.assertTrue(result["passed"])
+        self.assertEqual(result["native_navigation"], ["failed", "failed"])
+        self.assertEqual(result["scope"], "observed progress only")
+
+    def test_report_comparison_refuses_changed_configuration_or_clock(self):
+        source = self.observed_report()
+        for key, value in (("scene", {"actors": [{"enabled": True}]}),
+                           ("steps", 61), ("steps", True), ("steps", 60.),
+                           ("simulation_s", 2.), ("simulation_s", True),
+                           ("simulation_s", math.inf), ("simulation_s", math.nan)):
+            other = copy.deepcopy(source)
+            other[key] = value
+            with self.subTest(key=key, value=value), self.assertRaises(ValueError):
+                compare_reports(source, other)
+
+    def test_report_comparison_refuses_incomplete_duplicate_or_wrong_cohorts(self):
+        source = self.observed_report()
+        actor = source["agents"][0]
+        for actors in ([], [actor, actor], [{**actor, "index": 1}],
+                       [{**actor, "index": False}]):
+            other = copy.deepcopy(source)
+            other["agents"] = actors
+            with self.subTest(actors=actors), self.assertRaises(ValueError):
+                compare_reports(source, other)
+
+    def test_progress_comparison_preserves_rows_and_accepts_monotone_gains(self):
+        reference = [{"arrival_s": 1., "terminal_observed": True},
+                     {"arrival_s": None, "terminal_observed": False,
+                      "first_failure": {"code": "stalled"}}]
+        snapshot = copy.deepcopy(reference)
+        self.assertTrue(assess_outcome_progress(reference, list(reversed(reference)))["passed"])
+        candidate = copy.deepcopy(reference)
+        candidate[1]["terminal_observed"] = True
+        result = assess_outcome_progress(reference, candidate)
+        self.assertTrue(result["passed"])
+        self.assertEqual(result["candidate"]["arrived"], 1)
+        self.assertEqual(candidate[1]["first_failure"], {"code": "stalled"})
+        self.assertEqual(reference, snapshot)
+
+    def test_terminal_gains_cannot_hide_lost_arrival_events(self):
+        reference = [{"arrival_s": 1., "terminal_observed": False}]
+        candidate = [{"arrival_s": None, "terminal_observed": True}]
+        result = assess_outcome_progress(reference, candidate)
+        self.assertFalse(result["passed"])
+        self.assertEqual(result["regressions"], ["arrived"])
+
+    def test_arrival_gains_cannot_hide_lost_terminal_observations(self):
+        reference = [{"arrival_s": None, "terminal_observed": True}]
+        candidate = [{"arrival_s": 1., "terminal_observed": False}]
+        result = assess_outcome_progress(reference, candidate)
+        self.assertFalse(result["passed"])
+        self.assertEqual(result["regressions"], ["observed_terminals"])
+
+    def test_progress_cannot_qualify_unknown_or_mismatched_cohorts(self):
+        observed = [{"arrival_s": None, "terminal_observed": False}]
+        legacy = [{"arrival_s": None}]
+        for reference, candidate in (([], []), (observed, []),
+                                     (observed, observed * 2), (legacy, observed),
+                                     (observed, legacy)):
+            with self.subTest(reference=reference, candidate=candidate), self.assertRaises(ValueError):
+                assess_outcome_progress(reference, candidate)
+
     def test_arrival_events_and_terminal_states_stay_independent(self):
         rows = [{"arrival_s": 2., "terminal_observed": True, "first_failure": None},
                 {"arrival_s": None, "terminal_observed": True,

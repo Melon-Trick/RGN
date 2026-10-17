@@ -386,6 +386,12 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
   propriétaire, avec header/implémentation uniques, consommateurs et CMake migrés ;
   garde7/7, deux compilateurs sur ancien SDK et11compositions Linux.
   [Périmètre et limites](test/benchmarks/reports/arrival-controller-package-20261017/README.md).
+- [x] Comparer les événements et fins observées de deux cohortes identiques à
+  horizon égal, sans confondre sécurité et progression : API/CLI et 21 contrats
+  Python par plateforme ; 14 puis 4 CTests Windows et FFM/publication.
+  Raffinement numérique rejeté : mode 9, 58→46 fins ; code natif antérieur
+  conservé, sans nouveau défaut, marge réduite ou helper C++ inutilisé.
+  [Cinq catégories et limites](test/benchmarks/reports/ground-interval-reserve-rejected-20261017/README.md).
 - [ ] Améliorer la progression réactive Ground et l’ordre d’accès au-delà
   de ce périmètre. Les neuf blocages des anciennes matrices18/27 sont reproduits ;
   le diagnostic grille64/préparation3Mio à60s compte36 événements,38 fins
@@ -393,9 +399,11 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
   explicite compte38 événements/58 fins/six non terminés. Trois prototypes
   régressifs rejetés, tous les verdicts restent en échec. Sonde native : six
   candidats géométriques contre les corps garés, trois contre tous figés ;
-  aucune exécution collective certifiée. Définir le contrat natif de candidats
-  spatiaux dans le corridor capturé, budgets/stamps conservés, puis leur
-  admission physique collective et les autres topologies. [Accès spatiaux et limites](test/benchmarks/reports/ground-route-access-20261017/README.md). Reprendre ensuite
+  aucune exécution collective certifiée. Le raffinement par intervalle est
+  écarté : mode 9, 58→46 fins observées malgré un audit sûr. Capturer le même
+  état avant le premier choix divergent, comparer continuations/commandes et
+  budgets ; traiter l’orchestration collective puis l’accès/stationnement et
+  les candidats spatiaux sous contrats natifs partagés, budgets/stamps conservés. [Accès spatiaux et limites](test/benchmarks/reports/ground-route-access-20261017/README.md). Reprendre ensuite
   les grands flux face à face à seize ; étendre le placement de groupe aux
   routes d’accès aux places occupées. Les résultats datés 29/36 et 109/109
   portent sur des campagnes/configurations distinctes, à conserver. Les

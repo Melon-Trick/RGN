@@ -29,3 +29,29 @@ def summarize_outcomes(actors: Sequence[Mapping]) -> dict:
             "observed_terminals": observed if complete else None,
             "terminal_without_arrival": without_arrival if complete else None,
             "nonterminal": len(actors) - observed if complete else None}
+
+
+def assess_outcome_progress(reference: Sequence[Mapping], candidate: Sequence[Mapping]) -> dict:
+    """Reject lost arrival events or terminal states, independently of safety.
+
+    Callers pin the same cohort, authored configuration and observation horizon;
+    equal cardinality alone cannot establish those identities. Empty cohorts and
+    legacy reports without complete terminal evidence cannot qualify progression.
+    A gain in one observable never compensates for a loss in the other. Failure
+    records and native verdicts remain unchanged; a safe stop is not an arrival.
+
+    For decoded report lists/dictionaries, two read-only summaries cost O(n+m)
+    time and O(1) auxiliary storage for n/m actor rows. The fixed result dictionaries
+    and at most two field names retain
+    no input rows. Native replay, scene identity checks and report parsing are
+    separate from this comparison; no solver or collision check runs here.
+    """
+    if not reference or len(reference) != len(candidate):
+        raise ValueError("progress comparison requires equal nonempty cohorts")
+    before, after = summarize_outcomes(reference), summarize_outcomes(candidate)
+    if before["observed_terminals"] is None or after["observed_terminals"] is None:
+        raise ValueError("progress comparison requires complete terminal observations")
+    regressions = [field for field in ("arrived", "observed_terminals")
+                   if after[field] < before[field]]
+    return {"passed": not regressions, "reference": before, "candidate": after,
+            "regressions": regressions}
