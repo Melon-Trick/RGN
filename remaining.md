@@ -387,11 +387,13 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
   garde7/7, deux compilateurs sur ancien SDK et11compositions Linux.
   [Périmètre et limites](test/benchmarks/reports/arrival-controller-package-20261017/README.md).
 - [x] Comparer les événements et fins observées de deux cohortes identiques à
-  horizon égal, sans confondre sécurité et progression : API/CLI et 21 contrats
-  Python par plateforme ; 14 puis 4 CTests Windows et FFM/publication.
+  horizon égal, sans confondre sécurité et progression. Le garde par participant
+  interdit qu’un gain masque la perte d’un autre agent : deux contrôles rouges/verts,
+  25 contrats Python Windows/Linux, quatre CTests Windows ; FFM/publication du
+  lot natif antérieur conservés, pas de nouvelle campagne Java.
   Raffinement numérique rejeté : mode 9, 58→46 fins ; code natif antérieur
   conservé, sans nouveau défaut, marge réduite ou helper C++ inutilisé.
-  [Cinq catégories et limites](test/benchmarks/reports/ground-interval-reserve-rejected-20261017/README.md).
+  [Capture, garde individuel et limites](test/benchmarks/reports/ground-stopping-choice-20261017/README.md).
 - [ ] Améliorer la progression réactive Ground et l’ordre d’accès au-delà
   de ce périmètre. Les neuf blocages des anciennes matrices18/27 sont reproduits ;
   le diagnostic grille64/préparation3Mio à60s compte36 événements,38 fins
@@ -400,10 +402,13 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
   régressifs rejetés, tous les verdicts restent en échec. Sonde native : six
   candidats géométriques contre les corps garés, trois contre tous figés ;
   aucune exécution collective certifiée. Le raffinement par intervalle est
-  écarté : mode 9, 58→46 fins observées malgré un audit sûr. Capturer le même
-  état avant le premier choix divergent, comparer continuations/commandes et
-  budgets ; traiter l’orchestration collective puis l’accès/stationnement et
-  les candidats spatiaux sous contrats natifs partagés, budgets/stamps conservés. [Accès spatiaux et limites](test/benchmarks/reports/ground-route-access-20261017/README.md). Reprendre ensuite
+  écarté : mode 9, 58→46 fins observées malgré un audit sûr. Le même état avant
+  divergence est capturé : pas 467, quotas non épuisés. La reprise après changement
+  du voisin régresse aussi (58→34 fins au mode 9), sans intégration. Admettre
+  un candidat de guidance spatiale des accès occupés sous contrats natifs,
+  budgets/mémoire, annulation et stamps ; vérifier ensuite l’exécution collective
+  et chaque réussite historique. [Capture et limites](test/benchmarks/reports/ground-stopping-choice-20261017/README.md).
+  [Accès spatiaux et limites](test/benchmarks/reports/ground-route-access-20261017/README.md). Reprendre ensuite
   les grands flux face à face à seize ; étendre le placement de groupe aux
   routes d’accès aux places occupées. Les résultats datés 29/36 et 109/109
   portent sur des campagnes/configurations distinctes, à conserver. Les

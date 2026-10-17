@@ -28,6 +28,69 @@ class CrowdMatrixContracts(unittest.TestCase):
         self.assertEqual(result["native_navigation"], ["failed", "failed"])
         self.assertEqual(result["scope"], "observed progress only")
 
+    @staticmethod
+    def participant_report():
+        return {"scene": {"actors": [{"enabled": True}, {"enabled": False},
+                                       {"enabled": True}, {"enabled": True}]},
+                "steps": 60, "simulation_s": 1., "navigation": "failed",
+                "agents": [{"index": 0, "arrival_s": 1., "terminal_observed": True},
+                           {"index": 2, "arrival_s": None, "terminal_observed": False},
+                           {"index": 3, "arrival_s": None, "terminal_observed": False}]}
+
+    def test_equal_totals_cannot_hide_another_participants_lost_arrival(self):
+        source = self.participant_report()
+        candidate = copy.deepcopy(source)
+        candidate["agents"][0]["arrival_s"] = None
+        candidate["agents"][1]["arrival_s"] = 1.
+        result = compare_reports(source, candidate)
+        for field in ("arrived", "observed_terminals"):
+            self.assertEqual(result["reference"][field], result["candidate"][field])
+        self.assertFalse(result["passed"])
+        self.assertEqual(result["regressions"], ["arrived"])
+        self.assertEqual(result["lost_arrivals"], [0])
+        self.assertEqual(result["lost_terminals"], [])
+
+    def test_more_terminals_cannot_hide_a_participants_lost_terminal(self):
+        source = self.participant_report()
+        candidate = copy.deepcopy(source)
+        for actor in candidate["agents"]:
+            actor["terminal_observed"] = not actor["terminal_observed"]
+        result = compare_reports(source, candidate)
+        self.assertGreater(result["candidate"]["observed_terminals"],
+                           result["reference"]["observed_terminals"])
+        self.assertFalse(result["passed"])
+        self.assertEqual(result["regressions"], ["observed_terminals"])
+        self.assertEqual(result["lost_arrivals"], [])
+        self.assertEqual(result["lost_terminals"], [0])
+
+    def test_participant_comparison_accepts_reordering_and_monotone_gains(self):
+        source = self.participant_report()
+        before = copy.deepcopy(source)
+        candidate = copy.deepcopy(source)
+        candidate["agents"][1].update(arrival_s=1., terminal_observed=True)
+        candidate["agents"].reverse()
+        snapshot = copy.deepcopy(candidate)
+        result = compare_reports(source, candidate)
+        self.assertTrue(result["passed"])
+        self.assertEqual(result["lost_arrivals"], [])
+        self.assertEqual(result["lost_terminals"], [])
+        self.assertEqual(source, before)
+        self.assertEqual(candidate, snapshot)
+
+    def test_participant_losses_are_sorted_by_configured_identity(self):
+        source = self.participant_report()
+        for actor in source["agents"]:
+            actor.update(arrival_s=1., terminal_observed=True)
+        source["agents"].reverse()
+        candidate = copy.deepcopy(source)
+        for actor in candidate["agents"]:
+            actor.update(arrival_s=None, terminal_observed=False)
+        result = compare_reports(source, candidate)
+        self.assertFalse(result["passed"])
+        self.assertEqual(result["regressions"], ["arrived", "observed_terminals"])
+        self.assertEqual(result["lost_arrivals"], [0, 2, 3])
+        self.assertEqual(result["lost_terminals"], [0, 2, 3])
+
     def test_report_comparison_refuses_changed_configuration_or_clock(self):
         source = self.observed_report()
         for key, value in (("scene", {"actors": [{"enabled": True}]}),

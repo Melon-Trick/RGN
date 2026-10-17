@@ -67,13 +67,20 @@ terminales manquantes sont refusées. Ce résultat ne remplace ni l'audit de
 sécurité ni les verdicts natifs : il permet aussi de détecter une régression de
 progression entre deux exécutions déjà en échec. Les entrées restent intactes.
 
-Le CLI vérifie configuration, cohorte complète et même horizon observé :
+Le CLI vérifie configuration, cohorte complète et même horizon observé. Il
+préserve aussi chaque participant de référence : l'indice configuré, indépendant
+du nom et de l'ordre des lignes, doit conserver son événement et son état final
+observé. Des totaux égaux ou supérieurs ne compensent pas une perte individuelle.
+`lost_arrivals` et `lost_terminals` donnent les indices perdus dans l'ordre de la
+scène ; `regressions` nomme les observables concernés, même à total inchangé.
+Le helper agrégé reste destiné aux seuls compteurs ; il ne certifie pas les
+réussites individuelles.
 
 ```sh
 python tools/editor/compare_crowd_progress.py reference.json candidate.json --output progress.json
 ```
 
-Code 0 : compteurs conservés/améliorés ; code 1 : perte de progression ; code 2 :
+Code 0 : réussites individuelles conservées ; code 1 : perte de progression ; code 2 :
 comparaison refusée. Un code 0 ne prouve pas la sécurité ou l'arrivée de tous.
 
 `tools/visualization/render_crowd_arrival_region.py --terminal-observations`
