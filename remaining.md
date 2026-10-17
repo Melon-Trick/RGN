@@ -436,9 +436,16 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
   écarté : mode 9, 58→46 fins observées malgré un audit sûr. Le même état avant
   divergence est capturé : pas 467, quotas non épuisés. La reprise après changement
   du voisin régresse aussi (58→34 fins au mode 9), sans intégration. Admettre
-  un candidat de guidance spatiale des accès occupés sous contrats natifs,
-  budgets/mémoire, annulation et stamps ; vérifier ensuite l’exécution collective
-  et chaque réussite historique. [Capture et limites](test/benchmarks/reports/ground-stopping-choice-20261017/README.md).
+  la composition de guidance privée sous contrats natifs, budgets/mémoire,
+  annulation et stamps. La même sonde termine trois captures à 64/64 après
+  691/634/2786 pas supplémentaires, sous le plafond explicite de 3600 ; audits
+  indépendants stricts et flamme à faits identiques passent. Une sortie
+  séquentielle certifiée débloque la scène transformée. Les trois verdicts
+  initiaux failed, le premier refus collectif 47/64 et les essais régressifs
+  restent conservés. Aucune intégration SDK/Studio ni parité C/Java de cette
+  guidance ; autorité, régions originales, ledger global et publication à
+  contractualiser, puis variantes et replays historiques à qualifier.
+  [Composition native privée, quatre catégories et limites](test/benchmarks/reports/ground-guidance-composition-20261018/README.md). [Capture et limites](test/benchmarks/reports/ground-stopping-choice-20261017/README.md).
   [Accès spatiaux et limites](test/benchmarks/reports/ground-route-access-20261017/README.md). Reprendre ensuite
   les grands flux face à face à seize ; étendre le placement de groupe aux
   routes d’accès aux places occupées. Les résultats datés 29/36 et 109/109
