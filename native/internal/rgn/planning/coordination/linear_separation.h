@@ -18,8 +18,9 @@ namespace rgn::coordination_detail {
                                                  double required) noexcept {
     return firstMinimum - secondMaximum > required || secondMinimum - firstMaximum > required;
 }
-// Double-precision relative displacement shared by the exact contact solver and
-// candidate-time probes. A probe is never a replacement for a real segment test.
+// Approximate double-precision displacement for witness-time estimates and
+// candidate-time probes. This is not a spatial collision certificate; that
+// decision belongs to the primitive-input timed separation predicate.
 struct LinearSeparation {
     std::array<double, 3> first{}, last{};
     double lengthSquared{}, dotProduct{}, initialSquared{};

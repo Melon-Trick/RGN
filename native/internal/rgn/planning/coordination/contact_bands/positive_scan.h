@@ -38,7 +38,7 @@ public:
     template <class Expand>
     static std::uint64_t certify(Index::View moving,
                                  Index::View fixed,
-                                 double radius,
+                                 framework_detail::LinearRadiusSum radius,
                                  double seconds,
                                  double quantum,
                                  std::size_t magnitude,

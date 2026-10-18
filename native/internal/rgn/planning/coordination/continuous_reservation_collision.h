@@ -1,4 +1,5 @@
 #pragma once
+#include <rgn/framework/math/timed_linear_separation.h>
 #include <rgn/planning/coordination/linear_separation.h>
 #include <rgn/planning/coordination/navigation_reservations.h>
 
@@ -20,15 +21,29 @@ inline std::optional<double> firstConflict(const NavigationTimedPoint& a,
                                            const NavigationTimedPoint& b,
                                            const NavigationTimedPoint& c,
                                            const NavigationTimedPoint& d,
-                                           double radius) {
+                                           framework_detail::LinearRadiusSum radii) {
     const double begin = std::max(a.seconds, c.seconds), end = std::min(b.seconds, d.seconds);
     if (end <= begin)
         return {};
+    const auto primitive = [](const NavigationTimedPoint& point) {
+        return framework_detail::TimedLinearPoint{
+            {point.position.x, point.position.y, point.position.z}, point.seconds};
+    };
+    // Certification uses primitive endpoints/times, before any rounded temporal
+    // clipping. The shared O(1) filter defers ambiguous signs to bounded exact
+    // arithmetic (O(B^2) work/O(B) stack, no heap). Closed tangency is a conflict.
+    // The quadratic below only estimates its witness time; it cannot reject a
+    // certified contact. Invalid arithmetic fails conservatively at overlap start.
+    const auto comparison = framework_detail::compareTimedLinearSeparation(
+        primitive(a), primitive(b), primitive(c), primitive(d), radii);
+    if (comparison && *comparison > 0)
+        return {};
+    if (!comparison)
+        return begin;
+    const double radius = radii.approximate();
     const auto p = position(a, b, begin), q = position(c, d, begin);
     const auto r = position(a, b, end), s = position(c, d, end);
     const LinearSeparation separation(p, q, r, s);
-    if (separation.closestSquared() > radius * radius)
-        return {};
     const auto lengthSquared = separation.lengthSquared;
     const auto dotProduct = separation.dotProduct;
     const auto initialSquared = separation.initialSquared;

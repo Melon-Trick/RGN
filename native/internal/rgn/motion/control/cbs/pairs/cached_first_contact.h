@@ -14,7 +14,7 @@ public:
     template <class Expand>
     [[nodiscard]] std::optional<double> operator()(ReservationTrajectoryIndex::View first,
                                                    ReservationTrajectoryIndex::View second,
-                                                   double radius,
+                                                   framework_detail::LinearRadiusSum radius,
                                                    const Expand& expand) const {
         return cache_.conflict(first, second, radius, expand);
     }

@@ -83,7 +83,10 @@ bool check(Index::View a,
             throw Stop{};
         ++work;
     };
-    const auto fallback = [&](auto first, auto second, double clearance, const auto& charge) {
+    const auto fallback = [&](auto first,
+                              auto second,
+                              rgn::framework_detail::LinearRadiusSum clearance,
+                              const auto& charge) {
         ++fallbacks;
         return Index::conflict(first, second, clearance, charge);
     };
@@ -111,8 +114,10 @@ struct FirstFallback {
     static constexpr auto contactOrder = CbsPairContactOrder::first;
     mutable std::size_t calls{};
     template <class Expand>
-    std::optional<double>
-    operator()(Index::View a, Index::View b, double radius, const Expand& expand) const {
+    std::optional<double> operator()(Index::View a,
+                                     Index::View b,
+                                     rgn::framework_detail::LinearRadiusSum radius,
+                                     const Expand& expand) const {
         ++calls;
         return Index::conflict(a, b, radius, expand);
     }

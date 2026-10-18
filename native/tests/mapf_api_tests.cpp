@@ -14,9 +14,51 @@ void require(bool value, const char* message) {
     if (!value)
         throw std::runtime_error(message);
 }
+void mixedRadiusEndpoints() {
+    const float tiny = 0x1p-60F;
+    for (int factor = 0; factor < 3; ++factor) {
+        RgnNavigationConnectivityGraph* source{};
+        require(rgn_navigation_connectivity_create(&source) == RGN_NAVIGATION_SUCCESS,
+                "mixed MAPF graph");
+        const std::unique_ptr<RgnNavigationConnectivityGraph,
+                              decltype(&rgn_navigation_connectivity_destroy)>
+            graph{source, &rgn_navigation_connectivity_destroy};
+        const float x = -static_cast<float>(factor) * tiny;
+        const std::array nodes{RgnNavigationTopologyNode{1, {{1, 0, 0}, {1, 0, 0}}},
+                               RgnNavigationTopologyNode{2, {{x, 0, 0}, {x, 0, 0}}}};
+        const RgnNavigationConnectivityInput input{sizeof(RgnNavigationConnectivityInput),
+                                                   RGN_NATIVE_STRUCT_VERSION_1,
+                                                   0,
+                                                   RGN_CONNECTIVITY_EXPLICIT,
+                                                   nodes.size(),
+                                                   nodes.data(),
+                                                   0,
+                                                   nullptr};
+        require(rgn_navigation_connectivity_rebuild(source, &input) == RGN_NAVIGATION_SUCCESS,
+                "mixed MAPF stationary topology");
+        RgnMapfSettings settings = RGN_MAPF_SETTINGS_INIT;
+        RgnNavigationMapf* raw{};
+        require(rgn_navigation_mapf_create(source, &settings, &raw) == RGN_NAVIGATION_SUCCESS,
+                "mixed MAPF job");
+        const std::unique_ptr<RgnNavigationMapf, decltype(&rgn_navigation_mapf_destroy)>
+            job{raw, &rgn_navigation_mapf_destroy};
+        const std::array agents{RgnMapfAgent{1, 1, 1, 1, 1}, RgnMapfAgent{2, 2, 2, tiny, 1}};
+        for (const auto& agent : agents)
+            require(rgn_navigation_mapf_add(raw, &agent) == RGN_NAVIGATION_SUCCESS,
+                    "mixed MAPF body");
+        require(rgn_navigation_mapf_execute(raw, 0) == RGN_NAVIGATION_SUCCESS,
+                "mixed MAPF execution");
+        RgnMapfInfo info = RGN_MAPF_INFO_INIT;
+        const auto expected = factor < 2 ? RGN_PATH_NO_PATH : RGN_PATH_SUCCESS;
+        require(rgn_navigation_mapf_info(raw, &info) == RGN_NAVIGATION_SUCCESS
+                    && info.status == expected && info.route_count == (factor < 2 ? 0U : 2U),
+                "MAPF keeps overlap/tangency closed and admits exact tiny clearance");
+    }
+}
 } // namespace
 int main() {
     try {
+        mixedRadiusEndpoints();
         RgnMapfSettings settings = RGN_MAPF_SETTINGS_INIT;
         settings.maximum_time_steps = 8;
         RgnNavigationMapf* raw{};

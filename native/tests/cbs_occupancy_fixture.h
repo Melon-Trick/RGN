@@ -81,7 +81,7 @@ inline void occupancyOrderAndCharges() {
     };
     struct Query {
         Index::View first, second;
-        double radius;
+        rgn::framework_detail::LinearRadiusSum radius;
     };
     std::array<Query, 3> queries{};
     std::size_t calls{}, work{}, hitAt{};
@@ -91,12 +91,14 @@ inline void occupancyOrderAndCharges() {
             throw query_detail::QueryFailure(PathStatus::cancelled);
         ++work;
     };
-    const auto conflict =
-        [&](Index::View first, Index::View second, double radius, const auto& charge) {
-            charge();
-            queries.at(calls++) = {first, second, radius};
-            return calls == hitAt ? std::optional<double>{0} : std::nullopt;
-        };
+    const auto conflict = [&](Index::View first,
+                              Index::View second,
+                              rgn::framework_detail::LinearRadiusSum radius,
+                              const auto& charge) {
+        charge();
+        queries.at(calls++) = {first, second, radius};
+        return calls == hitAt ? std::optional<double>{0} : std::nullopt;
+    };
     const CbsPhysicalOccupancy oracle(motion_detail::ReservationCandidateView(agents),
                                       std::span<const CbsIndexedOccupant>(obstacles),
                                       .25F,
@@ -110,9 +112,9 @@ inline void occupancyOrderAndCharges() {
         || queries[0].first.index != &indices[0] || queries[0].first.delay != .5
         || queries[0].first.horizon != 8 || !queries[0].first.held
         || queries[0].second.index != &obstacles[0].trajectory || queries[0].second.held
-        || queries[0].radius != 1.625 || queries[1].radius != 1.75
+        || queries[0].radius.exactScalar() != 1.625 || queries[1].radius.exactScalar() != 1.75
         || queries[2].second.index != &indices[1] || queries[2].second.delay != .75
-        || queries[2].radius != 2.5)
+        || queries[2].radius.exactScalar() != 2.5)
         throw std::runtime_error("CBS occupancy changed order, holds, margins or charges");
     for (hitAt = 1; hitAt <= 3; ++hitAt) {
         calls = work = 0;
@@ -168,10 +170,12 @@ inline void physicalOccupancyCertificates() {
                                          motion_detail::ReservationDepartureOption option) {
                     return Index::View{&indices[agent], double(option.tick) * .5, 8, true};
                 };
-                const auto query =
-                    [](Index::View first, Index::View second, double radius, const auto& expand) {
-                        return Index::conflict(first, second, radius, expand);
-                    };
+                const auto query = [](Index::View first,
+                                      Index::View second,
+                                      rgn::framework_detail::LinearRadiusSum radius,
+                                      const auto& expand) {
+                    return Index::conflict(first, second, radius, expand);
+                };
                 const motion_detail::ReservationCandidateView view(agents);
                 const CbsPhysicalOccupancy participants(view,
                                                         std::span<const CbsIndexedOccupant>{},

@@ -17,7 +17,8 @@ struct UnsupportedArithmetic {};
 // an IEEE/degree invariant, not a user work or tolerance setting.
 // Each scaled relative coordinate expands to 16 terms; its endpoint difference
 // to 32. A cross coordinate has 512 terms, its squared norm 786432. The radius
-// term contributes 16*3*32^2=49152: their sum is below 2^20. Lower-degree dot
+// term for two primitive radii contributes 64*3*32^2=196608: the total 983040
+// is below 2^20. A scalar radius is the second term zero. Lower-degree dot
 // products are smaller. These absolute term bounds do not assume cancellation.
 inline constexpr std::size_t wordBits = 32;
 inline constexpr std::size_t coefficientBits = 12 * (1024 + 1074) + 20;

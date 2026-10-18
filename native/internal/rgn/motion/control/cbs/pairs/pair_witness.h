@@ -21,7 +21,7 @@ public:
         requires CbsFirstContactOracle<FirstContact, Expand>
     [[nodiscard]] std::optional<double> operator()(ReservationTrajectoryIndex::View first,
                                                    ReservationTrajectoryIndex::View second,
-                                                   double radius,
+                                                   framework_detail::LinearRadiusSum radius,
                                                    const Expand& expand) const {
         return ReservationTrajectoryIndex::witness(
             first, second, radius, expand, fallback_, hints_);

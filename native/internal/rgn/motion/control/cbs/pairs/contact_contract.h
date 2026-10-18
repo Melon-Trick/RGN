@@ -19,7 +19,7 @@ template <class Query, class Expand>
 concept CbsPairContactOracle = requires(const Query& query,
                                         ReservationTrajectoryIndex::View first,
                                         ReservationTrajectoryIndex::View second,
-                                        double radius,
+                                        framework_detail::LinearRadiusSum radius,
                                         const Expand& expand) {
     { query(first, second, radius, expand) } -> std::same_as<std::optional<double>>;
 };

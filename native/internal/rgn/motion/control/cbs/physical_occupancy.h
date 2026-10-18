@@ -1,8 +1,8 @@
 #pragma once
 
 #include <rgn/motion/control/cbs/indexed_occupant.h>
-#include <rgn/motion/control/reservation/candidate_view.h>
 #include <rgn/motion/control/cbs/search/contract.h>
+#include <rgn/motion/control/reservation/candidate_view.h>
 #include <rgn/planning/coordination/reservation_trajectory_index.h>
 
 #include <span>
@@ -32,8 +32,8 @@ public:
             const auto hit =
                 conflict_(selected,
                           ReservationTrajectoryIndex::View{&obstacle.trajectory},
-                          static_cast<double>(candidate.execution.radius + trackingMargin_)
-                              + static_cast<double>(obstacle.radius),
+                          framework_detail::LinearRadiusSum{
+                              candidate.execution.radius + trackingMargin_, obstacle.radius},
                           expand_);
             if (hit)
                 return {false,
@@ -44,11 +44,12 @@ public:
             if (fixed.agent == agent)
                 continue;
             const auto& route = agents_.routes(fixed.agent)[fixed.option.route];
-            if (conflict_(selected,
-                          indexed_(fixed.agent, fixed.option),
-                          static_cast<double>(candidate.execution.radius + trackingMargin_)
-                              + static_cast<double>(route.execution.radius + trackingMargin_),
-                          expand_))
+            if (conflict_(
+                    selected,
+                    indexed_(fixed.agent, fixed.option),
+                    framework_detail::LinearRadiusSum{candidate.execution.radius + trackingMargin_,
+                                                      route.execution.radius + trackingMargin_},
+                    expand_))
                 return {false, std::nullopt};
         }
         return {true, std::nullopt};

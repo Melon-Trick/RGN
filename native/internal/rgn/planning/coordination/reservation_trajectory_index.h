@@ -65,21 +65,26 @@ public:
                    : std::pair{view.index->points_.front(), point(view, 0)};
     }
     template <class Expand>
-    static std::optional<double>
-    conflict(View first, View second, double radius, const Expand& expand) {
+    static std::optional<double> conflict(View first,
+                                          View second,
+                                          framework_detail::LinearRadiusSum radius,
+                                          const Expand& expand) {
         return conflict(first, second, radius, expand, ChronologicalFirstReservationContact{});
     }
     // Composition selects the phase strategy; this adapter owns the existing indexed
     // ranges, exact leaf oracle and work charges. Borrowed callbacks never escape.
     template <class Expand, class Strategy>
-    static std::optional<double> conflict(
-        View first, View second, double radius, const Expand& expand, const Strategy& strategy) {
+    static std::optional<double> conflict(View first,
+                                          View second,
+                                          framework_detail::LinearRadiusSum radius,
+                                          const Expand& expand,
+                                          const Strategy& strategy) {
         return conflict(first, second, radius, expand, strategy, ReservationDefaultContactRange{});
     }
     template <class Expand, class Strategy, class Reduction>
     static std::optional<double> conflict(View first,
                                           View second,
-                                          double radius,
+                                          framework_detail::LinearRadiusSum radius,
                                           const Expand& expand,
                                           const Strategy& strategy,
                                           const Reduction& reduction) {
@@ -98,34 +103,41 @@ public:
     // A witness need not be the earliest contact. Guessing a time can only select
     // real segments for the unchanged oracle; a missed guess falls back completely.
     template <class Expand>
-    static std::optional<double> witness(View a, View b, double radius, const Expand& expand) {
-        const auto fallback = [](View first, View second, double clearance, const auto& charge) {
+    static std::optional<double>
+    witness(View a, View b, framework_detail::LinearRadiusSum radius, const Expand& expand) {
+        const auto fallback = [](View first,
+                                 View second,
+                                 framework_detail::LinearRadiusSum clearance,
+                                 const auto& charge) {
             return conflict(first, second, clearance, charge);
         };
         return witness(a, b, radius, expand, fallback);
     }
     template <class Expand, class Fallback>
-    static std::optional<double>
-    witness(View a, View b, double radius, const Expand& expand, const Fallback& fallback) {
+    static std::optional<double> witness(View a,
+                                         View b,
+                                         framework_detail::LinearRadiusSum radius,
+                                         const Expand& expand,
+                                         const Fallback& fallback) {
         return witness(a, b, radius, expand, fallback, ReservationGlobalChordWitnessHints{});
     }
     template <class Expand, class Fallback, class Hints>
     static std::optional<double> witness(View a,
                                          View b,
-                                         double radius,
+                                         framework_detail::LinearRadiusSum radius,
                                          const Expand& expand,
                                          const Fallback& fallback,
                                          const Hints& hints) {
         expand();
         if (ReservationSpatialBounds::disjoint(
-                bounds(a, Range::whole(a)), bounds(b, Range::whole(b)), radius))
+                bounds(a, Range::whole(a)), bounds(b, Range::whole(b)), radius.upperBound()))
             return {};
         const auto certify = [&](double time) {
             const auto ar = segmentAt(a, time, expand), br = segmentAt(b, time, expand);
             return compare(a, ar, b, br, radius, expand);
         };
         static_assert(ReservationWitnessHintStrategy<Hints, View, Expand, decltype(certify)>);
-        if (const auto hit = hints(a, b, radius, expand, certify))
+        if (const auto hit = hints(a, b, radius.approximate(), expand, certify))
             return hit;
         return fallback(a, b, radius, expand);
     }
@@ -209,14 +221,15 @@ private:
                                          Range ar,
                                          View b,
                                          Range br,
-                                         double radius,
+                                         framework_detail::LinearRadiusSum radius,
                                          const Expand& expand,
                                          const Reduction& reduction = {}) {
         expand();
         const auto af = endpoint(a, ar, false), al = endpoint(a, ar, true);
         const auto bf = endpoint(b, br, false), bl = endpoint(b, br, true);
         if (std::min(al.seconds, bl.seconds) <= std::max(af.seconds, bf.seconds)
-            || ReservationSpatialBounds::disjoint(bounds(a, ar), bounds(b, br), radius))
+            || ReservationSpatialBounds::disjoint(
+                bounds(a, ar), bounds(b, br), radius.upperBound()))
             return {};
         const auto firstEndpoint = [a](Range range, bool end) {
             return endpoint(a, range, end).seconds;

@@ -80,7 +80,8 @@ class ReservationFollowingContactProbe {
         return time >= segment.first.seconds && time < segment.second.seconds;
     }
     template <class Expand>
-    std::optional<double> follow(double delay, double radius, const Expand& expand) {
+    std::optional<double>
+    follow(double delay, framework_detail::LinearRadiusSum radius, const Expand& expand) {
         const double time = predicted(delay);
         // Pure local admission: a prediction inside both already-checked leaves
         // offers no new primary pair. Decline without constructing another
@@ -121,7 +122,8 @@ public:
           movingSegment_(moving_.segment()), fixedSegment_(fixed_.segment()),
           seconds_(primary.seconds()), delay_(moving_.view().delay) {}
     template <class Expand>
-    std::optional<double> operator()(double delay, double radius, const Expand& expand) {
+    std::optional<double>
+    operator()(double delay, framework_detail::LinearRadiusSum radius, const Expand& expand) {
         if (const auto hit = primary_(delay, radius, expand)) {
             remember(primary_.moving().segment(), primary_.fixed().segment(), *hit, delay);
             return hit;

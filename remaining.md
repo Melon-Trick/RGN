@@ -522,11 +522,17 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
   par plateforme, 21 benchmarks validés et quatre profils sans perte/inconnu. Le service natif compose des propositions finies en conservant filtre,
   coûts, source et budgets cumulés. Trois grilles à seize refusent à 1M contrôles ;
   les six cas à 64 restent refusés. [Détours et limites](test/benchmarks/reports/ground-policy-detours-20261018/README.md).
-  Noyau de contact validé isolément : 8 785 cas rationnels, modes flottants,
-  zéro allocation et sanitaires ciblés ; [contrat et limites](test/benchmarks/reports/timed-separation-kernel-20261018/README.md).
-  Prochaine action : intégrer et qualifier les consommateurs C++/C/Java, replays et
-  performances avant compaction ; fixture publique rouge conservée, prototypes CPU
-  non intégrés. Puis stockage/prévisions et refus à seize/64, sans relever les plafonds.
+  Contacts continus intégrés : points/temps et deux rayons primitifs, 10 787 cas
+  rationnels sans écart et 120 000 tangences sans perte. 105 contrats Windows et
+  105 Linux, FFM/publication ; 18 scènes Ground, 96 arrivées et 82 296 checks de
+  tubes par plateforme, 27 rapports identiques hors CPU ; huit catalogues CBS
+  bornés et 192 arrivées par plateforme. Deux benchmarks modifiés requalifiés,
+  19 identiques, quatre comparatifs réels et quatre profils passants. Préparation
+  +1,4 à +4,3 % sous les gardes conservés ; aucune accélération revendiquée.
+  [Cinq catégories et limites](test/benchmarks/reports/continuous-contacts-20261018/README.md).
+  Prochaine action : stockage exact des points de prévision sous contrat commun,
+  puis préparation et refus à seize/64, sans relever les plafonds. Aucune compaction
+  livrée ; conserver les observations/annulations par pas et les ancres d’arrivée.
   [Diagnostic](test/benchmarks/reports/forecast-storage-contact-20261018/README.md). Le diagnostic antérieur
   et ses refus restent conservés dans leur rapport. Les previews
   privés de 64 routes fixes restent refusés. Le réarmement local

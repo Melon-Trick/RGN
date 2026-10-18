@@ -146,6 +146,7 @@ final class JavaCoordinationTest {
 
     static void run() {
         var sdk = RGN.loadDefault();
+        JavaReservationContactsTest.run(sdk);
         formationLayout(sdk);
         trafficArbitration(sdk);
         reservedTraffic(sdk, false);

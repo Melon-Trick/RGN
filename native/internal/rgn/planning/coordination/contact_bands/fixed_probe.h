@@ -15,7 +15,8 @@ public:
                                  double seconds)
         : moving_(moving), fixed_(fixed), seconds_(seconds) {}
     template <class Expand>
-    std::optional<double> operator()(double delay, double radius, const Expand& expand) {
+    std::optional<double>
+    operator()(double delay, framework_detail::LinearRadiusSum radius, const Expand& expand) {
         const auto [af, al] = moving_.shifted(delay, seconds_, expand);
         const auto [bf, bl] = fixed_.segment();
         expand();

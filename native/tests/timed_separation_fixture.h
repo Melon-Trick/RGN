@@ -1,5 +1,6 @@
 #pragma once
 
+#include <rgn/framework/math/nonnegative_float_bounds.h>
 #include <rgn/framework/math/timed_linear_separation.h>
 
 #include <array>
@@ -19,7 +20,7 @@ inline void check(const TimedLinearPoint& a,
                   const TimedLinearPoint& b,
                   const TimedLinearPoint& c,
                   const TimedLinearPoint& d,
-                  double radius,
+                  rgn::framework_detail::LinearRadiusSum radius,
                   int wanted) {
     const auto exact = rgn::framework_detail::compareTimedLinearSeparationExact(a, b, c, d, radius);
     const auto filtered = rgn::framework_detail::compareTimedLinearSeparation(a, b, c, d, radius);
@@ -47,9 +48,43 @@ inline void contacts() {
     check({{0, 0, 0}, 0}, {{1, 0, 0}, 1}, {{0, 1, 0}, 0}, {{1, 1, 0}, 1}, .5, 1);
 }
 
+inline void radiusComponents() {
+    using rgn::framework_detail::LinearRadiusSum;
+    for (double tiny : {0x1p-30, 0x1p-60, 0x1p-100}) {
+        for (double factor : {0., 1., 2.}) {
+            check({{1, 0, 0}, 0},
+                  {{1, 0, 0}, 1},
+                  {{-factor * tiny, 0, 0}, 0},
+                  {{-factor * tiny, 0, 0}, 1},
+                  LinearRadiusSum{1, tiny},
+                  factor < 1    ? -1
+                  : factor == 1 ? 0
+                                : 1);
+        }
+    }
+    const LinearRadiusSum mixed{1, 0x1p-60};
+    const auto scalar = LinearRadiusSum{.5, .5}.exactScalar();
+    if (mixed.exactScalar() || !(mixed.upperBound() > 1) || (scalar && *scalar != 1)
+        || (rgn::framework_detail::NonnegativeFloatBounds::supported() && !scalar))
+        throw std::runtime_error("radius sum scalar/broad bound certificate");
+    const double huge = std::numeric_limits<double>::max();
+    check({{huge, 0, 0}, 0},
+          {{huge, 0, 0}, 1},
+          {{-huge, 0, 0}, 0},
+          {{-huge, 0, 0}, 1},
+          LinearRadiusSum{huge, huge},
+          0);
+}
+
 inline void extremeLattices() {
     const double tiny = std::numeric_limits<double>::denorm_min();
     const double huge = std::numeric_limits<double>::max();
+    check({{huge, 0, 0}, 0},
+          {{huge, 0, 0}, tiny},
+          {{-tiny, 0, 0}, 0},
+          {{-tiny, 0, 0}, tiny},
+          rgn::framework_detail::LinearRadiusSum{huge, tiny},
+          0);
     check({{0, 0, 0}, 0}, {{0, 0, 0}, tiny}, {{tiny, 0, 0}, 0}, {{tiny, 0, 0}, tiny}, tiny, 0);
     check({{0, 0, 0}, 0}, {{0, 0, 0}, tiny}, {{tiny, 0, 0}, 0}, {{tiny, 0, 0}, tiny}, 0, 1);
     check({{-huge, 0, 0}, -huge},
@@ -130,6 +165,7 @@ inline void invalid() {
 
 inline void verify() {
     contacts();
+    radiusComponents();
     extremeLattices();
     environments();
     invalid();

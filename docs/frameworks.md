@@ -16,8 +16,13 @@ Le [prédicat de séparation temporelle](../native/internal/rgn/framework/math/t
 compare les segments affines depuis les valeurs primitives, sans monde hôte.
 Filtre d'intervalles puis calcul dyadique borné ; signe à trois valeurs, frontière
 laissée au consommateur, aucune allocation ni mutation du mode flottant.
-[Contrats isolés et limites](../test/benchmarks/reports/timed-separation-kernel-20261018/README.md) :
-intégration et performances des consommateurs encore à qualifier.
+Le contrat de valeur `LinearRadiusSum` conserve les deux rayons primitifs ;
+les réservations, l'index/paires CBS et le MAPF utilisent ce prédicat, la corde
+stationnaire garde sa politique de toucher autorisé. Le cache conserve son
+layout et une identité exacte ; rejets larges et propositions de témoins ont
+une autorité distincte. [Intégration, cinq catégories et limites](../test/benchmarks/reports/continuous-contacts-20261018/README.md).
+Les autres consommateurs physiques, notamment la validation des formations,
+restent à auditer ; aucune compaction de prévisions encore livrée.
 
 
 Le contrat public [`MovementController`](../native/include/rgn/motion/control/movement_controller.h)

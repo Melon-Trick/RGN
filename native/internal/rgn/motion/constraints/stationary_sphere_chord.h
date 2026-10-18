@@ -1,5 +1,6 @@
 #pragma once
 
+#include <rgn/framework/math/timed_linear_separation.h>
 #include <rgn/motion/constraints/separation_rounding.h>
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/planning/coordination/linear_separation.h>
@@ -45,8 +46,12 @@ struct StationarySpherePair {
         return false;
     }
     [[nodiscard]] bool narrowSeparated() const noexcept {
-        return coordination_detail::LinearSeparation(from, obstacle, to, obstacle).closestSquared()
-               >= radius * radius;
+        // Unit affine parameter, not a time horizon. This consumer permits exact
+        // touching, unlike closed reservation occupancy. Both use the same
+        // primitive-input predicate; unsupported input cannot certify safety.
+        const auto comparison = framework_detail::compareTimedLinearSeparation(
+            {from, 0}, {to, 1}, {obstacle, 0}, {obstacle, 1}, radius);
+        return comparison && *comparison >= 0;
     }
 };
 /// Swept conservative sphere against fixed spheres, independent of any host/domain.

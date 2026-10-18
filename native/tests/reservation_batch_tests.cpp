@@ -1,14 +1,17 @@
+#include <rgn/motion/constraints/stationary_sphere_chord.h>
 #include <rgn/native_api.h>
 #include <rgn/planning/coordination/navigation_reservations.h>
 #include <rgn/planning/coordination/reservation_batch_scheduler.h>
 
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <exception>
 #include <iostream>
 #include <limits>
 #include <memory>
+#include <span>
 #include <stdexcept>
 #include <vector>
 
@@ -20,6 +23,90 @@ void require(bool value, const char* message) {
 }
 auto hold(float x) {
     return std::array{NavigationTimedPoint{{x, 0, 0}, 0}, NavigationTimedPoint{{x, 0, 0}, 4}};
+}
+void closedSpatialContacts() {
+    // A straight affine trajectory has the same closed spatial contacts whether
+    // its middle point is retained or omitted. These fixtures exercise public
+    // table admission, not an alternative floating-point distance formula.
+    for (float extent : {1.F, 3.F, 7.F, 11.F})
+        for (float radius : {.3F, 1.e-8F, 1.e-15F})
+            for (bool split : {false, true})
+                for (bool vertical : {false, true})
+                    for (float direction : {-1.F, 1.F})
+                        for (float offset : {0.F, 48.F})
+                            for (double clock : {0., 128.}) {
+                                const auto point = [&](float x, float y) {
+                                    x = offset + direction * x;
+                                    return vertical ? Vec3{-y, x, 8} : Vec3{x, y, 8};
+                                };
+                                const double dt = static_cast<double>(1.F / 60.F);
+                                const std::array raw{
+                                    NavigationTimedPoint{point(-extent, 0), clock},
+                                    NavigationTimedPoint{point(0, 0), clock + dt},
+                                    NavigationTimedPoint{point(extent, 0), clock + 2 * dt}};
+                                const std::array compact{raw.front(), raw.back()};
+                                const std::span<const NavigationTimedPoint> moving =
+                                    split ? std::span<const NavigationTimedPoint>(raw)
+                                          : std::span<const NavigationTimedPoint>(compact);
+                                NavigationReservations table;
+                                require(table.advance(1, clock) == ReservationStatus::success,
+                                        "contact generation");
+                                require(table.reserve(1, 1, radius / 2, moving).status
+                                            == ReservationStatus::success,
+                                        "contact source admitted");
+                                // Exact binary32 coordinate of the original refused tangent.
+                                const float x = 0x1.5fa9a6p+1F * (extent / 7);
+                                for (float y :
+                                     {std::nextafter(radius, 0.F),
+                                      radius,
+                                      std::nextafter(radius,
+                                                     std::numeric_limits<float>::infinity())}) {
+                                    const auto center = point(x, y);
+                                    const std::array obstacle{
+                                        NavigationTimedPoint{center, clock},
+                                        NavigationTimedPoint{center, clock + 2 * dt}};
+                                    const auto expected = y <= radius ? ReservationStatus::conflict
+                                                                      : ReservationStatus::success;
+                                    require(table.check(1, 2, radius / 2, obstacle).status
+                                                == expected,
+                                            "closed tangent/interior/one-ULP clearance must not "
+                                            "depend on segmentation");
+                                }
+                            }
+}
+void stationarySpatialContacts() {
+    // Stationary guidance permits touching; reservation occupancy does not.
+    // Both adapters must agree on the shared mathematical sign, including tiny
+    // radii for which an approximate squared distance loses a tangency.
+    const motion_detail::StationarySphereCenter from{-7, 0, 0}, to{7, 0, 0};
+    for (float radius : {.3F, 1.e-8F, 1.e-15F})
+        for (float gap : {std::nextafter(radius, 0.F),
+                          radius,
+                          std::nextafter(radius, std::numeric_limits<float>::infinity())}) {
+            const motion_detail::StationarySpherePair pair{
+                from, to, {0x1.5fa9a6p+1F, gap, 0}, radius};
+            require(pair.narrowSeparated() == (gap >= radius),
+                    "stationary guidance preserves its open-interior boundary policy");
+        }
+}
+void mixedRadiusContacts() {
+    const float tiny = 0x1p-60F;
+    for (bool reverse : {false, true})
+        for (int factor : {0, 1, 2}) {
+            NavigationReservations table;
+            require(table.advance(1, 0) == ReservationStatus::success, "mixed radius clock");
+            const std::array a{NavigationTimedPoint{{1, 0, 0}, 0},
+                               NavigationTimedPoint{{1, 0, 0}, 1}};
+            const std::array b{NavigationTimedPoint{{-static_cast<float>(factor) * tiny, 0, 0}, 0},
+                               NavigationTimedPoint{{-static_cast<float>(factor) * tiny, 0, 0}, 1}};
+            require(table.reserve(1, 1, reverse ? tiny : 1, reverse ? b : a).status
+                        == ReservationStatus::success,
+                    "mixed radius source");
+            const auto expected =
+                factor < 2 ? ReservationStatus::conflict : ReservationStatus::success;
+            require(table.check(1, 2, reverse ? 1 : tiny, reverse ? a : b).status == expected,
+                    "small body radius must survive a rounded binary64 sum");
+        }
 }
 void nativeBatch() {
     NavigationReservations table(NavigationReservationSettings{}.agents(3).points(6));
@@ -333,6 +420,9 @@ void brakingAbiPrefixes() {
 } // namespace
 int main() {
     try {
+        closedSpatialContacts();
+        stationarySpatialContacts();
+        mixedRadiusContacts();
         nativeBatch();
         cancelledPriorityPublication();
         executionContracts();

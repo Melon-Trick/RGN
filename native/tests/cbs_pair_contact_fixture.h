@@ -76,18 +76,19 @@ inline void pairGeometryAndDiagnostics() {
         const Option first{1, 3}, second{0, 2};
         const auto query = [&](ReservationTrajectoryIndex::View a,
                                ReservationTrajectoryIndex::View b,
-                               double radius,
+                               rgn::framework_detail::LinearRadiusSum radius,
                                const auto& charge) {
             charge();
             ++calls;
             if (failAllocation)
                 throw std::bad_alloc{};
-            const double expected = double(agents.routes(0)[1].execution.radius + .05F)
-                                    + double(agents.routes(1)[0].execution.radius + .05F);
+            const rgn::framework_detail::LinearRadiusSum expected{
+                agents.routes(0)[1].execution.radius + .05F,
+                agents.routes(1)[0].execution.radius + .05F};
             if (a.index != &capture.routes[0][1] || b.index != &capture.routes[1][0]
                 || a.index->points().data() != agents.routes(0)[1].schedule.points.data()
                 || a.delay != .375 || b.delay != .25 || a.horizon != 9 || b.horizon != 9 || !a.held
-                || !b.held || radius != expected)
+                || !b.held || radius.first != expected.first || radius.second != expected.second)
                 throw std::runtime_error("CBS pair view/radius/borrow changed");
             // Injected certificates isolate the diagnostics consumer from geometry.
             return clear ? std::optional<double>{} : std::optional<double>{0};
@@ -140,7 +141,7 @@ struct PairFirstProbe {
     template <class Expand>
     std::optional<double> operator()(rgn::coordination_detail::ReservationTrajectoryIndex::View a,
                                      rgn::coordination_detail::ReservationTrajectoryIndex::View b,
-                                     double radius,
+                                     rgn::framework_detail::LinearRadiusSum radius,
                                      const Expand& expand) const {
         ++calls;
         return rgn::coordination_detail::ReservationTrajectoryIndex::conflict(a, b, radius, expand);

@@ -84,7 +84,7 @@ NavigationReservations::checkLocked(std::uint64_t revision,
                 points[i + 1],
                 other.points[j],
                 other.points[j + 1],
-                static_cast<double>(radius) + static_cast<double>(other.radius));
+                framework_detail::LinearRadiusSum{radius, other.radius});
             if (time && *time < result.seconds)
                 result = {ReservationStatus::conflict, id, *time};
             if (points[i + 1].seconds < other.points[j + 1].seconds)

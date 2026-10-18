@@ -160,14 +160,18 @@ public:
         for (std::size_t a = 0; a < agents.size(); ++a)
             for (std::size_t b = a + 1; b < agents.size(); ++b) {
                 check();
-                const double separation =
-                    static_cast<double>(agents[a].radius) + static_cast<double>(agents[b].radius);
-                if (distanceDouble(center(indices.at(agents[a].start)),
-                                   center(indices.at(agents[b].start)))
-                        <= separation
-                    || distanceDouble(center(indices.at(agents[a].goal)),
-                                      center(indices.at(agents[b].goal)))
-                           <= separation)
+                const framework_detail::LinearRadiusSum radii{agents[a].radius, agents[b].radius};
+                // Unit affine parameter for stationary endpoint occupancy, not
+                // a scheduling horizon. The shared oracle retains both radii.
+                const auto occupied = [&](Vec3 first, Vec3 second) {
+                    return coordination_detail::firstConflict(
+                               {first, 0}, {first, 1}, {second, 0}, {second, 1}, radii)
+                        .has_value();
+                };
+                if (occupied(center(indices.at(agents[a].start)),
+                             center(indices.at(agents[b].start)))
+                    || occupied(center(indices.at(agents[a].goal)),
+                                center(indices.at(agents[b].goal))))
                     throw Failure(PathStatus::noPath);
             }
     }
@@ -220,12 +224,12 @@ public:
         const auto p = timed(first), q = timed(second);
         for (std::size_t u = 0; u + 1 < p.count; ++u)
             for (std::size_t v = 0; v + 1 < q.count; ++v)
-                if (coordination_detail::firstConflict(p.points[u],
-                                                       p.points[u + 1],
-                                                       q.points[v],
-                                                       q.points[v + 1],
-                                                       static_cast<double>(agents[a].radius)
-                                                           + static_cast<double>(agents[b].radius)))
+                if (coordination_detail::firstConflict(
+                        p.points[u],
+                        p.points[u + 1],
+                        q.points[v],
+                        q.points[v + 1],
+                        framework_detail::LinearRadiusSum{agents[a].radius, agents[b].radius}))
                     return true;
         return false;
     }

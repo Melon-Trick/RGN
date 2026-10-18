@@ -1,14 +1,124 @@
 #include <rgn/configuration_defaults.h>
 #include <rgn/native_api.h>
 
+#include <math.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 
 #include "c_api_cbs_search_contracts.h"
 #include "c_api_test_check.h"
+static void closed_contacts(int* ok) {
+    RgnReservationSettings settings = RGN_RESERVATION_SETTINGS_INIT;
+    RgnReservations* table = NULL;
+    if (rgn_navigation_reservations_create(&settings, &table) != RGN_NAVIGATION_SUCCESS) {
+        *ok = 0;
+        return;
+    }
+    const float radii[] = {.3f, 1.e-8f, 1.e-15f};
+    const double dt = (double)(1.f / 60.f);
+    uint64_t generation = 0;
+    for (unsigned r = 0; r < 3; ++r)
+        for (unsigned split = 0; split < 2; ++split) {
+            const float radius = radii[r];
+            uint32_t status = UINT32_MAX;
+            ++generation;
+            rgn_test_accumulate(ok,
+                                rgn_navigation_reservations_advance(table, generation, 0, &status)
+                                        == RGN_NAVIGATION_SUCCESS
+                                    && status == RGN_RESERVATION_SUCCESS);
+            const RgnTimedPoint raw[] = {
+                {{-7, 0, 0}, 0, 0}, {{0, 0, 0}, 0, dt}, {{7, 0, 0}, 0, 2 * dt}};
+            const RgnTimedPoint compact[] = {raw[0], raw[2]};
+            RgnReservationConflict conflict = RGN_RESERVATION_CONFLICT_INIT;
+            rgn_test_accumulate(ok,
+                                rgn_navigation_reservations_reserve(table,
+                                                                    generation,
+                                                                    1,
+                                                                    radius / 2,
+                                                                    split ? raw : compact,
+                                                                    split ? 3 : 2,
+                                                                    &conflict)
+                                        == RGN_NAVIGATION_SUCCESS
+                                    && conflict.status == RGN_RESERVATION_SUCCESS);
+            const float gaps[] = {nextafterf(radius, 0), radius, nextafterf(radius, INFINITY)};
+            for (unsigned g = 0; g < 3; ++g) {
+                const RgnTimedPoint hold[] = {{{0x1.5fa9a6p+1f, gaps[g], 0}, 0, 0},
+                                              {{0x1.5fa9a6p+1f, gaps[g], 0}, 0, 2 * dt}};
+                const uint32_t expected =
+                    g < 2 ? RGN_RESERVATION_CONFLICT : RGN_RESERVATION_SUCCESS;
+                rgn_test_accumulate(ok,
+                                    rgn_navigation_reservations_check(
+                                        table, generation, 2, radius / 2, hold, 2, &conflict)
+                                            == RGN_NAVIGATION_SUCCESS
+                                        && conflict.status == expected);
+            }
+        }
+    rgn_navigation_reservations_destroy(table);
+}
+static void mixed_radius_contacts(int* ok) {
+    RgnReservationSettings settings = RGN_RESERVATION_SETTINGS_INIT;
+    RgnReservations* table = NULL;
+    if (rgn_navigation_reservations_create(&settings, &table) != RGN_NAVIGATION_SUCCESS) {
+        *ok = 0;
+        return;
+    }
+    const float scales[] = {.5f, 1.f, 8.f};
+    const int powers[] = {30, 60, 100};
+    uint64_t generation = 0;
+    for (unsigned scale = 0; scale < 3; ++scale)
+        for (unsigned power = 0; power < 3; ++power)
+            for (unsigned axis = 0; axis < 3; ++axis)
+                for (int direction = -1; direction <= 1; direction += 2)
+                    for (unsigned reverse = 0; reverse < 2; ++reverse)
+                        for (int factor = 0; factor < 3; ++factor) {
+                            const float large = scales[scale], tiny = ldexpf(large, -powers[power]);
+                            float a[3] = {0}, b[3] = {0};
+                            a[axis] = (float)direction * large;
+                            b[axis] = -(float)(direction * factor) * tiny;
+                            const RgnTimedPoint first[] = {{{a[0], a[1], a[2]}, 0, 0},
+                                                           {{a[0], a[1], a[2]}, 0, 1}};
+                            const RgnTimedPoint second[] = {{{b[0], b[1], b[2]}, 0, 0},
+                                                            {{b[0], b[1], b[2]}, 0, 1}};
+                            uint32_t status = UINT32_MAX;
+                            ++generation;
+                            rgn_test_accumulate(
+                                ok,
+                                rgn_navigation_reservations_advance(table, generation, 0, &status)
+                                        == RGN_NAVIGATION_SUCCESS
+                                    && status == RGN_RESERVATION_SUCCESS);
+                            RgnReservationConflict conflict = RGN_RESERVATION_CONFLICT_INIT;
+                            rgn_test_accumulate(
+                                ok,
+                                rgn_navigation_reservations_reserve(table,
+                                                                    generation,
+                                                                    1,
+                                                                    reverse ? tiny : large,
+                                                                    reverse ? second : first,
+                                                                    2,
+                                                                    &conflict)
+                                        == RGN_NAVIGATION_SUCCESS
+                                    && conflict.status == RGN_RESERVATION_SUCCESS);
+                            const uint32_t expected =
+                                factor < 2 ? RGN_RESERVATION_CONFLICT : RGN_RESERVATION_SUCCESS;
+                            rgn_test_accumulate(
+                                ok,
+                                rgn_navigation_reservations_check(table,
+                                                                  generation,
+                                                                  2,
+                                                                  reverse ? large : tiny,
+                                                                  reverse ? first : second,
+                                                                  2,
+                                                                  &conflict)
+                                        == RGN_NAVIGATION_SUCCESS
+                                    && conflict.status == expected);
+                        }
+    rgn_navigation_reservations_destroy(table);
+}
 int main(void) {
     int ok = 1;
+    closed_contacts(&ok);
+    mixed_radius_contacts(&ok);
     RgnReservationSettings settings = RGN_RESERVATION_SETTINGS_INIT;
     settings.maximum_points = 128;
     settings.delay_step_seconds = .25;

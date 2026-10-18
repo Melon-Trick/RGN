@@ -13,11 +13,15 @@ namespace rgn::coordination_detail {
 // The callback admits geometry traversals/leaf queries and may throw to cancel.
 // Pure local admission may decline without querying geometry or adding a charge.
 template <class Probe, class Expand>
-concept ReservationContactBandProbe =
-    std::copy_constructible<Probe>
-    && requires(Probe& probe, double delay, double radius, const Expand& expand) {
-           { probe(delay, radius, expand) } -> std::same_as<std::optional<double>>;
-       };
+concept ReservationContactBandProbe = std::copy_constructible<Probe>
+                                      && requires(Probe& probe,
+                                                  double delay,
+                                                  framework_detail::LinearRadiusSum radius,
+                                                  const Expand& expand) {
+                                             {
+                                                 probe(delay, radius, expand)
+                                             } -> std::same_as<std::optional<double>>;
+                                         };
 
 // Construct from two admitted nonempty route views and a real witness time.
 // Construction is paid/cancellable too; no ownership escapes this invocation.

@@ -1,8 +1,9 @@
-#include <rgn/motion/control/reservation/departure/options.h>
 #include <rgn/motion/control/cbs/relative_conflicts/boolean_storage.h>
+#include <rgn/motion/control/reservation/departure/options.h>
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/planning/coordination/continuous_reservation_collision.h>
 #include <rgn/planning/coordination/navigation_reservations.h>
+#include <rgn/planning/coordination/reservation_conflict_cache.h>
 #include <rgn/planning/coordination/reservation_trajectory_index.h>
 
 #include <cmath>
@@ -256,6 +257,39 @@ void probeFallbacks() {
             throw std::runtime_error("a coarse chord cannot certify either contact or clearance");
     }
 }
+void radiusCacheIdentity() {
+    using framework_detail::LinearRadiusSum;
+    using Index = ReservationTrajectoryIndex;
+    const float tiny = 0x1p-60F;
+    const Points a{{{1, 0, 0}, 0}, {{1, 0, 0}, 1}},
+        b{{{-2 * tiny, 0, 0}, 0}, {{-2 * tiny, 0, 0}, 1}};
+    auto* memory = std::pmr::get_default_resource();
+    const ReservationTrajectoryIndex first(a, memory, [] {}, 0), second(b, memory, [] {}, 1);
+    const Index::View av{&first}, bv{&second};
+    ReservationConflictCache cache(memory, 8, 65536);
+    std::size_t work{};
+    const auto charge = [&] { ++work; };
+    if (cache.conflict(av, bv, LinearRadiusSum{1, tiny}, charge)
+        || !cache.conflict(av, bv, LinearRadiusSum{1, 2 * tiny}, charge))
+        throw std::runtime_error("cache aliased two unequal radius sums rounded to one");
+    work = 0;
+    if (!cache.conflict(av, bv, LinearRadiusSum{2 * tiny, 1}, charge) || work != 1)
+        throw std::runtime_error("equivalent binary32 pair did not retain its cache identity");
+    if (cache.conflict(av, bv, LinearRadiusSum{1}, charge))
+        throw std::runtime_error("paired radius key aliased a scalar");
+    for (unsigned value = 0; value < 192; ++value) {
+        const float small = tiny * (.5F + static_cast<float>(value) / 64.F);
+        if (cache.conflict(av, bv, LinearRadiusSum{1, small}, charge).has_value()
+            != (small >= 2 * tiny))
+            throw std::runtime_error("colliding cache slots changed primitive radius contacts");
+    }
+    const LinearRadiusSum wide{1, 0x1.0000000000001p-60};
+    for (int repeat = 0; repeat < 2; ++repeat) {
+        work = 0;
+        if (cache.conflict(av, bv, wide, charge) || work <= 1)
+            throw std::runtime_error("non-binary32 pair must use the complete uncached oracle");
+    }
+}
 } // namespace
 int main() {
     try {
@@ -269,6 +303,7 @@ int main() {
         positiveWitness();
         jointProjectionRejection();
         probeFallbacks();
+        radiusCacheIdentity();
         std::cout
             << "continuous oracle, shifts, held goals, scales and contact boundaries passed\n";
     } catch (const std::exception& error) {
