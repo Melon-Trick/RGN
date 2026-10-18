@@ -70,6 +70,12 @@ tous les consommateurs. Les écarts existants restent suivis sous ARCH-001.
 
 ### Responsabilités et complexité
 
+Chaque optimisation doit porter un commentaire détaillé près de son implémentation :
+tailles d'entrée, complexité en temps et mémoire auxiliaire/retenue (O(1), O(n), etc.),
+conditions de validité, garanties conservées et coûts distincts des callbacks,
+allocations et destructions. Distinguer changement asymptotique, constante réduite
+et simple réorganisation ; les gains mesurés appartiennent aux preuves retenues.
+
 Un module, une classe et une fonction ont chacun une responsabilité identifiable
 et une raison cohérente de changer. Séparer calcul, I/O, sérialisation,
 présentation, politique de choix et gestion de cycle de vie.

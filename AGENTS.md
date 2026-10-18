@@ -38,6 +38,10 @@ do not maintain a separate closed-ticket archive. Preserve useful regression tes
   workstream. Keep commits small and independently buildable; include the relevant test
   and evidence, and separate unrelated fixes, feature work and architectural extractions.
   The coordinator alone stages, commits and pushes when agents share the checkout.
+- Comment each optimization in detail at its implementation: define the input sizes,
+  time and auxiliary/retained memory complexity (for example O(1) or O(n)), assumptions,
+  preserved guarantees and excluded callback/allocation/reclamation costs. Distinguish
+  asymptotic improvements from smaller constants; link measured gains in the evidence.
 - Read `tickets.md`, then the relevant sections of `remaining.md`, `debt.md` and `strat.md`
   before continuing tracked work. Keep the next concrete action and remaining limitations current.
 - For a handoff, start with [docs/HANDOFF.md](docs/HANDOFF.md). Update existing
