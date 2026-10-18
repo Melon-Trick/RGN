@@ -135,9 +135,10 @@ public:
     /// is entered, but only if exact rest also satisfies ordered arc progress. Support risk takes
     /// priority; both forecasts share the maximumPredictionSteps bound by being mutually exclusive.
     /// The bounded forecast does not simulate host avoidance, contacts or traversal actions.
-    /// If a moving observation cannot track its valid route physically, try one certified
-    /// braking step without consuming rejected tracking state or declaring arrival.
-    /// The progress monitor stays active; an unsafe brake is still refused.
+    /// If tracking cannot produce a physical step, try certified braking without consuming
+    /// rejected tracking state or declaring arrival. A missing visible target cannot suppress
+    /// braking/holding inside retained support. The progress monitor stays active; unsafe
+    /// braking/holding is still refused and the caller's persistent braking mode is preserved.
     [[nodiscard]] MovementCommand update(const MovementState& state, float deltaTime);
     /// Brake to rest under the ordinary acceleration/jerk and retained terrain constraints.
     /// Keeps route cursors and never reports destination arrival. Resuming retains the route;
@@ -157,8 +158,17 @@ public:
 
 private:
     friend class motion_detail::ControllerIntentAccess;
+    // Step phases share one physical/certification kernel; these are internal
+    // intent states, not selectable routing algorithms or user configuration.
+    enum class StepIntent {
+        tracking,
+        terminalBrake,
+        supportBrake
+    };
     [[nodiscard]] MovementCommand
     followIntent(const MovementState&, float deltaTime, bool anticipate);
+    [[nodiscard]] MovementCommand
+    makeIntent(const MovementState&, float deltaTime, bool anticipate, StepIntent);
     void recordIntent(const MovementState&, const MovementCommand&, float deltaTime);
     [[nodiscard]] bool anticipationRequired(const MovementState&, float deltaTime) const;
     [[nodiscard]] bool needsAnticipation(const MovementState& state, float deltaTime);
@@ -167,6 +177,7 @@ private:
                                float deltaTime,
                                bool anticipate,
                                bool terminalBraking = false);
+    MovementCommand applyStep(const MovementState&, float deltaTime, bool anticipate, StepIntent);
     friend class motion_detail::ControllerStepTransaction;
     friend std::optional<MovementController> snapshotMotionController(const MovementController&);
     friend NavigationMotionSchedule buildMotionSchedule(const MovementController&,

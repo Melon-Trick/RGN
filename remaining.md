@@ -505,10 +505,10 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
     et verdicts failed conservés. Les deux refus lents historiques restent présents.
     [Composition Studio, cinq catégories et limites](test/benchmarks/reports/studio-stationary-guidance-20261018/README.md)
 
-  Passages étroits du proposant stationnaire sous contrat commun : coins puis sorties de paires après noPath, quotas cumulés et graphes libérés séquentiellement. 72 variantes nouvelles et 216 détours, 144 cas C/Java identiques sur Windows/Linux ; 57 contrats puis 15 finaux par plateforme, FFM/publication, revue stricte et sanitaires partiels. Douze grands replays sûrs : mode9 tourné26→40 fins observées,24 non terminés ; cinq autres configurations identiques. 72 anciens rejeux identiques ;21 exécutables de benchmarks identiques, preuves réutilisées par identité. Checkpoint du cas amélioré99 612→250 024octets, sans gain CPU ni pic RSS revendiqué. [Passages, cinq catégories et limites](test/benchmarks/reports/stationary-narrow-passages-20261018/README.md). [Sortie admise héritée](test/benchmarks/reports/stationary-owned-output-20261018/README.md)
+  Freinage sans cible visible corrigé dans le noyau partagé : 72 variantes avec préfixe consommé et 18 anciens cas de bordure ; 61 contrats par plateforme, Java FFM/publication locale, GCC/Clang et sanitaires partiels passent. Douze grands replays conservent tous leurs faits natifs ; deux benchmarks modifiés remesurés passent, 19 identiques conservent leurs preuves datées. L'essai privé de relance reste exclu après deux régressions individuelles ; aucun réglage, budget ni ABI changé. [Freinage, cinq catégories et limites](test/benchmarks/reports/ground-occupation-recovery-20261018/README.md) [Passages finis déjà livrés](test/benchmarks/reports/stationary-narrow-passages-20261018/README.md).
 
-  Prochaine action : qualifier les reprises lorsque les occupations changent,
-  sans quota ni tentative réarmés silencieusement ; préserver
+  Prochaine action : capturer et corriger les régressions de relance observées ;
+  le noyau de freinage est corrigé mais le simple réarmement reste exclu. Préserver
   repos exact, quotas cumulatifs, réussites, cibles et précisions. Les deux
   refus lents des capsules restent à traiter. Les graphes finis de coins et passages restent incomplets, et les
   coûts/directions cinématiques non représentés sont refusés avant freinage.

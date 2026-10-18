@@ -7,6 +7,7 @@
 #include <rgn/motion/control/movement_controller.h>
 #include <rgn/motion/control/navigation_motion_schedule.h>
 #include <rgn/motion/trajectory/motion_plan.h>
+#include <rgn/motion/trajectory/smoothing_mode.h>
 #include <rgn/navigation/foundation/navigation_domain.h>
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
@@ -14,9 +15,11 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <iostream>
 #include <memory>
+#include <stdexcept>
 
 namespace {
 using namespace rgn;
@@ -95,6 +98,207 @@ bool boundaryRecovery(Vec3 normal, Vec3 tangent, float scale) {
     }
     return arrived;
 }
+void requireBrake(bool value, const char* text) {
+    if (!value)
+        throw std::runtime_error(text);
+}
+class Wall final : public TrajectoryConstraint {
+public:
+    Vec3 along, across, origin;
+    float scale;
+    bool rejectCommands{}, throwQueries{};
+    Wall(Vec3 a, Vec3 b, Vec3 o, float s) : along(a), across(b), origin(o), scale(s) {}
+    TrajectoryConstraintStamp stamp() const override {
+        return {navigation_domains::volume, 91, 1};
+    }
+    bool contains(Vec3 p) const override {
+        return permitsSegment(p, p, 0);
+    }
+    // Independent slab clipping against a rectangular prism. A sphere uses the
+    // conservative radius-expanded prism; no production visibility code is used.
+    bool permitsSegment(Vec3 a, Vec3 b, float radius) const override {
+        if (throwQueries)
+            throw std::runtime_error("host support query failed");
+        if (rejectCommands)
+            return false;
+        if (!a.finite() || !b.finite() || !std::isfinite(radius) || radius < 0)
+            return false;
+        double enter = 0, leave = 1;
+        const std::array axes{along, across};
+        const double s = static_cast<double>(scale), r = static_cast<double>(radius);
+        const std::array low{-3. * s - r, -r};
+        const std::array high{3. * s + r, .9 * s + r};
+        for (std::size_t i = 0; i < axes.size(); ++i) {
+            const double p = static_cast<double>(dot(a - origin, axes[i]));
+            const double d = static_cast<double>(dot(b - a, axes[i]));
+            if (d == 0) {
+                if (p < low[i] || p > high[i])
+                    return true;
+                continue;
+            }
+            double first = (low[i] - p) / d, last = (high[i] - p) / d;
+            if (first > last)
+                std::swap(first, last);
+            enter = std::max(enter, first);
+            leave = std::min(leave, last);
+            if (enter > leave)
+                return true;
+        }
+        return false;
+    }
+};
+void noTargetBrake(Vec3 along,
+                   Vec3 across,
+                   float scale,
+                   bool accelerating,
+                   SmoothingMode mode = SmoothingMode::cubicHermite) {
+    const Vec3 origin{32, -16, 4};
+    const auto pose = [&](float x, float y) {
+        return origin + along * (x * scale) + across * (y * scale);
+    };
+    auto support = std::make_shared<Wall>(along, across, origin, scale);
+    NavigationAgentProfile profile;
+    profile.radius = .3F * scale;
+    profile.height = .6F * scale;
+    profile.maximumSpeed = 3 * scale;
+    profile.maximumAcceleration = 8 * scale;
+    profile.maximumDeceleration = 12 * scale;
+    profile.maximumJerk = 64 * scale;
+    MovementControllerSettings settings;
+    settings.waypointTolerance = mode == SmoothingMode::linear ? 0.F : .25F * scale;
+    // Linear following can select a short, visible off-route chord with a
+    // positive look-ahead. Zero look-ahead with exact waypoint tolerance exposes
+    // only the blocked ordered waypoint; fitted following uses its positive preview.
+    settings.lookAheadDistance = mode == SmoothingMode::linear ? 0.F : 2 * scale;
+    settings.slowdownDistance = 2 * scale;
+    settings.arrivalRadius(.25F * scale);
+    settings.progress.minimumProgressDistance = .1F * scale;
+    Path path;
+    path.points = {{pose(-8, 1.5F)}, {pose(-4, 1.5F)}, {pose(8, 1.5F)}};
+    auto planSettings = settings.motionPlan;
+    planSettings.smoothing.mode = mode;
+    const auto plan = MotionPlan::buildConstrained(path, support, profile.radius, planSettings);
+    MovementController controller(profile, settings);
+    requireBrake(controller.setMotionPlan(plan), "wall fixture has an admitted route");
+    MovementState state;
+    state.position = pose(0, -1);
+    state.forward = along;
+    state.up = cross(along, across);
+    state.velocity = accelerating ? Vec3{} : along * (.1F * scale);
+    state.acceleration = accelerating ? along * (8 * scale) : Vec3{};
+    const float dt = 1.F / 60;
+    auto primed = state;
+    primed.velocity = {};
+    primed.acceleration = {};
+    for (unsigned step = 0; step <= 16; ++step) {
+        // Host corrections along the retained route establish an ordered prefix
+        // before the later avoidance displacement. No priming step is an arrival.
+        primed.position = pose(-8.F + static_cast<float>(step) * .25F, 1.5F);
+        const auto initial = controller.update(primed, dt);
+        requireBrake(initial.valid && !initial.reachedPathEnd, "prime ordered route progress");
+    }
+    requireBrake(controller.progress().pathPointIndex > 0, "fixture starts with a consumed prefix");
+    requireBrake(support->permitsSegment(state.position, state.position, profile.radius),
+                 "observed anchor is free");
+    auto raw = snapshotMotionController(controller);
+    auto brake = snapshotMotionController(controller);
+    requireBrake(raw && brake, "independent fixture controllers");
+    const auto rawIntent = motion_detail::ControllerIntentAccess::follow(*raw, state, dt, false);
+    if (rawIntent.valid)
+        std::cerr << "mode=" << static_cast<unsigned>(mode) << " scale=" << scale
+                  << " along=" << along.x << ',' << along.y << ',' << along.z
+                  << " target=" << rawIntent.target.x << ',' << rawIntent.target.y << ','
+                  << rawIntent.target.z << " remaining=" << rawIntent.remainingDistance << '\n';
+    requireBrake(!rawIntent.valid,
+                 "no geometric tracking target is visible from the displaced observation");
+    brake->braking(true);
+    const auto explicitBrake = brake->update(state, dt);
+    requireBrake(explicitBrake.valid, "the same native kernel can certify independent braking");
+    const auto before = controller.progress();
+    const auto command = controller.update(state, dt);
+    requireBrake(command.valid, "missing target must not suppress a certified braking command");
+    requireBrake(!command.reachedPathEnd && !controller.isBraking(),
+                 "fallback keeps route and caller mode");
+    requireBrake(command.pathPointIndex == before.pathPointIndex,
+                 "brake consumes no ordered prefix");
+    const auto next = integrateKinematicPosition(state.position, command.desiredVelocity, dt);
+    requireBrake(support->permitsSegment(state.position, next, profile.radius),
+                 "brake stays inside support");
+    requireBrake(motion_detail::permitsKinematicVelocity(command.desiredVelocity,
+                                                         state.velocity,
+                                                         state.acceleration,
+                                                         profile.maximumSpeed,
+                                                         profile.maximumAcceleration,
+                                                         profile.maximumDeceleration,
+                                                         profile.maximumJerk,
+                                                         dt),
+                 "original speed acceleration and jerk limits remain authoritative");
+    auto observed = state;
+    for (unsigned step = 0; step < 180; ++step) {
+        const auto hold = controller.update(observed, dt);
+        requireBrake(hold.valid && !hold.reachedPathEnd && !controller.isBraking(),
+                     "support braking/holding remains valid without declaring arrival");
+        const auto nextPosition =
+            integrateKinematicPosition(observed.position, hold.desiredVelocity, dt);
+        requireBrake(support->permitsSegment(observed.position, nextPosition, profile.radius)
+                         && motion_detail::permitsKinematicVelocity(hold.desiredVelocity,
+                                                                    observed.velocity,
+                                                                    observed.acceleration,
+                                                                    profile.maximumSpeed,
+                                                                    profile.maximumAcceleration,
+                                                                    profile.maximumDeceleration,
+                                                                    profile.maximumJerk,
+                                                                    dt),
+                     "every brake/hold obeys physical support and limits");
+        observed.position = nextPosition;
+        observed.velocity = hold.desiredVelocity;
+        observed.acceleration = hold.desiredAcceleration;
+    }
+    requireBrake(observed.velocity == Vec3{} && observed.acceleration == Vec3{},
+                 "native braking reaches exact rest");
+    requireBrake(controller.progress().status == NavigationProgressStatus::stalled,
+                 "safe holding cannot hide a blocked route from the progress monitor");
+    const auto stalled = controller.progress();
+    const auto unchangedProgress = [&] {
+        const auto now = controller.progress();
+        return now.pathPointIndex == stalled.pathPointIndex
+               && now.secondsWithoutProgress == stalled.secondsWithoutProgress
+               && now.referenceRemainingDistance == stalled.referenceRemainingDistance
+               && now.status == stalled.status;
+    };
+    support->rejectCommands = true;
+    requireBrake(!controller.update(observed, dt).valid && unchangedProgress(),
+                 "unsafe holding is refused without consuming tracking state");
+    support->rejectCommands = false;
+    support->throwQueries = true;
+    bool threw = false;
+    try {
+        static_cast<void>(controller.update(observed, dt));
+    } catch (const std::runtime_error&) {
+        threw = true;
+    }
+    support->throwQueries = false;
+    requireBrake(threw && unchangedProgress(), "host failure rolls back tracking state");
+    auto unsafe = observed;
+    unsafe.position = pose(0, -.31F);
+    unsafe.velocity = across * (3 * scale);
+    unsafe.acceleration = {};
+    requireBrake(!controller.update(unsafe, dt).valid && unchangedProgress(),
+                 "fallback cannot certify an unavoidable next-step wall crossing");
+    auto explicitHold = snapshotMotionController(controller);
+    explicitHold->braking(true);
+    requireBrake(explicitHold->update(observed, dt).valid && explicitHold->isBraking(),
+                 "caller-selected persistent braking remains selected");
+    // A host correction puts the observation back on the retained route. The
+    // fallback must not have latched a braking mode or consumed an ordered prefix.
+    observed.position = pose(-4, 1.5F);
+    observed.velocity = {};
+    observed.acceleration = {};
+    const auto resumed = controller.update(observed, dt);
+    requireBrake(resumed.valid && resumed.desiredVelocity.lengthSquared() > 0
+                     && !resumed.reachedPathEnd && !controller.isBraking(),
+                 "tracking resumes as soon as a visible route target returns");
+}
 } // namespace
 bool controllerRecoveryContracts() {
     constexpr std::array normals{Vec3{1, 0, 0}, Vec3{0, 1, 0}, Vec3{0, 0, 1}};
@@ -107,5 +311,17 @@ bool controllerRecoveryContracts() {
                               << " sign=" << sign << " scale=" << scale << '\n';
                     return false;
                 }
+    try {
+        for (std::size_t axis = 0; axis < normals.size(); ++axis)
+            for (float sign : {-1.F, 1.F})
+                for (float scale : {.5F, 1.F, 2.F})
+                    for (bool accelerating : {false, true})
+                        for (auto mode : {SmoothingMode::linear, SmoothingMode::cubicHermite})
+                            noTargetBrake(
+                                normals[axis] * sign, tangents[axis], scale, accelerating, mode);
+    } catch (const std::exception& e) {
+        std::cerr << "Independent braking recovery failed: " << e.what() << '\n';
+        return false;
+    }
     return true;
 }

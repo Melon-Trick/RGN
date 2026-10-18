@@ -21,6 +21,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <utility>
 
 #include "rgn/motion/constraints/kinematic_velocity_bounds.h"
@@ -28,6 +29,36 @@
 
 namespace rgn {
 namespace {
+
+/// Build stop metadata without choosing a route target or advancing ordered progress.
+/// The caller validates state/controller; the shared physical step still certifies the
+/// complete command. With P path points and S retained curve arc samples, the discrete
+/// cached suffix is O(1), the fitted endpoint sample O(log S), auxiliary/retained memory
+/// O(1). No route scan/copy, allocation or terrain callback occurs here; certification,
+/// host queries and lifetime reclamation keep their separate costs. This is an intent
+/// state transition, not another selectable steering algorithm or arrival certificate.
+NavigationDesiredMotion supportBrakeIntent(const MovementState& state,
+                                           const NavigationTrajectory* curve,
+                                           float cursor,
+                                           const NavigationPathFollower& follower,
+                                           std::size_t pathPointIndex) noexcept {
+    NavigationDesiredMotion result;
+    result.target = state.position;
+    result.direction = state.forward;
+    result.pathPointIndex = pathPointIndex;
+    if (curve) {
+        const auto endpoint = curve->sample(curve->length());
+        if (!endpoint)
+            return {};
+        result.remainingDistance =
+            std::max(curve->length() - std::clamp(cursor, 0.F, curve->length()),
+                     distance(state.position, endpoint->position));
+    } else {
+        result.remainingDistance = follower.remainingDistance(state.position);
+    }
+    result.valid = true;
+    return result;
+}
 
 Vec3 orthogonalAxis(Vec3 direction, Vec3 preferredUp) noexcept {
     Vec3 axis = cross(direction, preferredUp).normalized();
@@ -369,12 +400,25 @@ void MovementController::clear() noexcept {
 
 MovementCommand
 MovementController::followIntent(const MovementState& state, float deltaTime, bool anticipate) {
+    return makeIntent(state, deltaTime, anticipate, StepIntent::tracking);
+}
+MovementCommand MovementController::makeIntent(const MovementState& state,
+                                               float deltaTime,
+                                               bool anticipate,
+                                               StepIntent purpose) {
     MovementCommand result;
     if (!valid() || !state.valid() || !std::isfinite(deltaTime) || deltaTime <= 0.0F)
         return result;
 
     NavigationDesiredMotion pathMotion;
-    if (braking_) {
+    const bool independentBrake = purpose == StepIntent::supportBrake;
+    if (independentBrake) {
+        pathMotion = supportBrakeIntent(state,
+                                        trajectory(),
+                                        trajectoryCursor_,
+                                        follower_,
+                                        progressMonitor_.snapshot().pathPointIndex);
+    } else if (braking_) {
         pathMotion.target = state.position;
         pathMotion.direction = state.forward;
         pathMotion.valid = true;
@@ -438,7 +482,8 @@ MovementController::followIntent(const MovementState& state, float deltaTime, bo
         requestedSpeed = std::min(requestedSpeed, targetDistance / deltaTime);
     }
     Vec3 requestedVelocity = requestedDirection * requestedSpeed;
-    if (motionPlan_ && motionPlan_->constraint() && !pathMotion.reachedPathEnd && !braking_) {
+    if (motionPlan_ && motionPlan_->constraint() && !pathMotion.reachedPathEnd && !braking_
+        && !independentBrake) {
         requestedVelocity = representableProgressVelocity(
             state.position,
             requestedVelocity,
@@ -466,10 +511,20 @@ MovementCommand MovementController::updateStep(const MovementState& state,
                                                float deltaTime,
                                                bool anticipate,
                                                bool terminalBraking) {
-    const auto intent = followIntent(state, deltaTime, anticipate);
+    return applyStep(state,
+                     deltaTime,
+                     anticipate,
+                     terminalBraking ? StepIntent::terminalBrake : StepIntent::tracking);
+}
+MovementCommand MovementController::applyStep(const MovementState& state,
+                                              float deltaTime,
+                                              bool anticipate,
+                                              StepIntent purpose) {
+    const auto intent = makeIntent(state, deltaTime, anticipate, purpose);
     if (!intent.valid)
         return {};
     auto result = intent;
+    const bool terminalBraking = purpose != StepIntent::tracking;
     const auto requestedVelocity = terminalBraking ? Vec3{} : intent.desiredVelocity;
     const auto calculateStep = [&](float roundingAcceleration) {
         const auto shaped = motion_detail::shapeVelocityIntent(
@@ -519,7 +574,18 @@ MovementCommand MovementController::updateStep(const MovementState& state,
             return {};
     }
     result.desiredSpeed = result.desiredVelocity.length();
-    recordIntent(state, intent, deltaTime);
+    if (purpose == StepIntent::supportBrake) {
+        // A stop request is not evidence that route progress was intentionally
+        // disabled. Keep the fixed-distance checkpoint (expectedSpeed=0), with
+        // no waypoint advance, so a certified hold still reaches the user's
+        // stall timeout. The monitor update is O(1), allocation-free; it uses
+        // the retained route remainder rather than an invented target distance.
+        if (!braking_)
+            static_cast<void>(progressMonitor_.observe(
+                intent.remainingDistance, intent.pathPointIndex, deltaTime, true, 0.F, false));
+    } else {
+        recordIntent(state, intent, deltaTime);
+    }
     result.desiredDirection = result.desiredSpeed > 1.0e-6F
                                   ? result.desiredVelocity / result.desiredSpeed
                                   : intent.desiredDirection;

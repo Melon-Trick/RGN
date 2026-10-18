@@ -11,8 +11,8 @@ chroniques sont dans Git ; les rapports et régressions restent versionnés.
 ## PLAN-001 — Coordination, routage retenu, formations et GPU
 
 Guidance stationnaire composée dans Studio sous permission distincte, désactivée par défaut : contrats privés de sélection et de préparation, terrain/corps retenus, quota de préparation et publication atomique partagés. 84 replays Windows et 12 rôles Linux ; mode1 original40→64 fins observées, inversé33→44, rotation25→44 ; événements et verdicts failed conservés. 48 variantes, neuf refus généraux, douze refus de coûts/direction et quatre révocations finales ; neuf contrats finaux sur chaque plateforme, GCC/Clang et sanitaires partiels passent. Les 21 anciens contrats de benchmark passent sur des exécutables identiques au parent reconstruit aux mêmes options. Aucun gain CPU, pic RSS ou progrès universel revendiqué. [Composition Studio, cinq catégories et limites](test/benchmarks/reports/studio-stationary-guidance-20261018/README.md)
-Passages étroits du proposant stationnaire sous contrat commun : coins puis sorties de paires après noPath, quotas cumulés et graphes libérés séquentiellement. 72 variantes nouvelles et 216 détours, 144 cas C/Java identiques sur Windows/Linux ; 57 contrats puis 15 finaux par plateforme, FFM/publication, revue stricte et sanitaires partiels. Douze grands replays sûrs : mode9 tourné26→40 fins observées,24 non terminés ; cinq autres configurations identiques. 72 anciens rejeux identiques ;21 exécutables de benchmarks identiques, preuves réutilisées par identité. Checkpoint du cas amélioré99 612→250 024octets, sans gain CPU ni pic RSS revendiqué. [Passages, cinq catégories et limites](test/benchmarks/reports/stationary-narrow-passages-20261018/README.md). [Sortie admise héritée](test/benchmarks/reports/stationary-owned-output-20261018/README.md)
-Qualifier les reprises lorsque les occupations changent ; garder les quotas cumulatifs, les gardes de génération et le repos exact, sans réarmer silencieusement les tentatives. Les passages étroits sont livrés dans leur périmètre fini, sans clôture de Ground. Capsules lentes, grandes réservations, topologies C/Java à huit, corps mixtes/inclinés et physique hôte restent ouverts ; puis incrémental/fields, formations et GPU. Huit grands optimums CBS exacts hors critères de clôture.
+Freinage sans cible visible corrigé dans le noyau partagé : 72 variantes avec préfixe consommé et 18 anciens cas de bordure ; 61 contrats par plateforme, Java FFM/publication locale, GCC/Clang et sanitaires partiels passent. Douze grands replays conservent tous leurs faits natifs ; deux benchmarks modifiés remesurés passent, 19 identiques conservent leurs preuves datées. L'essai privé de relance reste exclu après deux régressions individuelles ; aucun réglage, budget ni ABI changé. [Freinage, cinq catégories et limites](test/benchmarks/reports/ground-occupation-recovery-20261018/README.md) [Passages déjà livrés](test/benchmarks/reports/stationary-narrow-passages-20261018/README.md).
+Capturer et corriger les régressions de relance lorsque les occupations changent, depuis le noyau de freinage corrigé ; le simple réarmement reste exclu. Garder les quotas cumulatifs, les gardes de génération et le repos exact, sans réarmer silencieusement les tentatives. Les passages étroits sont livrés dans leur périmètre fini, sans clôture de Ground. Capsules lentes, grandes réservations, topologies C/Java à huit, corps mixtes/inclinés et physique hôte restent ouverts ; puis incrémental/fields, formations et GPU. Huit grands optimums CBS exacts hors critères de clôture.
 Les contrôles publics du routeur retenu et ses limites antérieures restent documentés dans [leur qualification](test/benchmarks/reports/incremental-cooperative-20261018/README.md).
 
 La table de modes de formation prend explicitement les adresses des stratégies
@@ -96,6 +96,8 @@ diagnostic ; les corpus Recast versionnés permettent de poursuivre indépendamm
 
 <a id="kin-001"></a>
 ## KIN-001 — Continuité dynamique et certification corporelle
+
+Freinage sans cible visible corrigé dans le noyau partagé : 72 variantes avec préfixe consommé et 18 anciens cas de bordure ; 61 contrats par plateforme, Java FFM/publication locale, GCC/Clang et sanitaires partiels passent. Douze grands replays conservent tous leurs faits natifs ; deux benchmarks modifiés remesurés passent, 19 identiques conservent leurs preuves datées. L'essai privé de relance reste exclu après deux régressions individuelles ; aucun réglage, budget ni ABI changé. [Freinage, cinq catégories et limites](test/benchmarks/reports/ground-occupation-recovery-20261018/README.md)
 
 La correction corporelle Editor conserve ses bornes héritées32/8 ;leur
 classification/migration vers la configuration propriétaire reste à faire. La
@@ -245,6 +247,8 @@ balayages de corps et arrivées ne constituent pas un moteur physique hôte comp
 
 <a id="arch-001"></a>
 ## ARCH-001 — Revue transversale et parité
+
+Le freinage sans cible est un état interne sous contrat de valeur, séparé de la sélection et certifié par le noyau physique commun ; C/Java et Studio consomment ce noyau. La reprise multi-occupations reste à définir sous contrat de durée de vie et crédits, puis à qualifier dans ses ports ; la table diagnostique du prototype n'est pas admise au ledger et ses deux régressions empêchent son intégration. [Freinage, cinq catégories et limites](test/benchmarks/reports/ground-occupation-recovery-20261018/README.md)
 
 Le garde Studio garde ses règles et son délai30s. Son résolveur de snapshot
 partage les préfixes POSIX, délègue les liens au résolveur natif et ne conserve

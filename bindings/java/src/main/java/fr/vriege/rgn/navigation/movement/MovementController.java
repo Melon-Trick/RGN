@@ -191,6 +191,11 @@ public final class MovementController extends NativeResource {
      * {@link MovementCommand#reachedPathEnd()} is true may still contain a final target useful for
      * braking or alignment.</p>
      *
+     * <p>If tracking loses a visible target inside retained support, the native controller may
+     * return a certified brake or hold under the same physical limits. That command does not
+     * declare arrival or change {@link #isBraking()}; {@link #progress()} continues to diagnose
+     * a blocked route. An unsafe brake or hold is still refused.</p>
+     *
      * @param state latest measured physical state of the controlled actor
      * @param deltaTime positive time since the previous controller update, in seconds
      * @return immutable desired command for this update

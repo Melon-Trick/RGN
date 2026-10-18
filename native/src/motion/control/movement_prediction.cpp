@@ -84,10 +84,25 @@ MovementCommand MovementController::update(const MovementState& state, float del
     // A physical avoidance displacement can make the tracking acceleration infeasible
     // at a support boundary while braking is still admissible. Keep the route and
     // progress monitor active: this is a certified command, not a declared arrival.
-    if (braking_ || !motionPlan_ || !motionPlan_->constraint() || state.velocity == Vec3{})
+    if (braking_ || !motionPlan_ || !motionPlan_->constraint())
         return {};
+    {
+        motion_detail::ControllerStepTransaction transaction(*this);
+        auto result = updateStep(state, deltaTime, false, true);
+        if (result.valid) {
+            transaction.commit();
+            return result;
+        }
+    }
+    // Terminal braking still needs a visible tracking target. If that target is
+    // unavailable after displacement, use the existing physical step kernel with
+    // an independent stop intent. This adds at most one bounded step attempt,
+    // O(1) tracking snapshot/storage, no path copy or extra prediction horizon.
+    // Shape/envelope/lattice certification and all support callbacks keep their
+    // own costs and limits. Every failed attempt rolls back cursors/progress;
+    // a valid hold remains stalled, never arrival, and changes no caller mode.
     motion_detail::ControllerStepTransaction transaction(*this);
-    auto result = updateStep(state, deltaTime, false, true);
+    auto result = applyStep(state, deltaTime, false, StepIntent::supportBrake);
     if (result.valid)
         transaction.commit();
     return result;
