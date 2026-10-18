@@ -244,6 +244,12 @@ NavigationTrajectory::build(const Path& path,
                             NavigationTrajectorySettings settings,
                             SmoothingSettings smoothing,
                             const std::shared_ptr<RetainedMemoryBudget>& memoryBudget) {
+    // Pin before contains/stamp/strategy callbacks can release or reseat their
+    // caller's handle. Every recursive fitter and allocation keeps this same
+    // user-selected ledger. O(1) added handle/storage; allocation, callbacks,
+    // reference-count contention and final destruction retain separate costs.
+    // NOLINTNEXTLINE(performance-unnecessary-copy-initialization): required ownership pin.
+    const auto budget = memoryBudget;
     if (!settings.valid() || !smoothing.valid())
         return {
             {}, NavigationTrajectoryBuildStatus::invalidSettings, "invalid trajectory settings"};
@@ -324,7 +330,7 @@ NavigationTrajectory::build(const Path& path,
     if (!smoothing.strategy && smoothingOptimizer(smoothing.mode) != SmoothingOptimizer::none) {
         auto rounded = smoothing;
         rounded.mode = smoothingMode(smoothingCurve(smoothing.mode), SmoothingOptimizer::none);
-        baseline = build(path, constraint, settings, rounded, memoryBudget);
+        baseline = build(path, constraint, settings, rounded, budget);
         if (baseline) {
             baseline.trajectory->implementation_->smoothing = smoothing;
             baselineScore = quality(*baseline.trajectory);
@@ -339,10 +345,10 @@ NavigationTrajectory::build(const Path& path,
     }
     const auto charge = [&](std::size_t count, std::size_t bytes, std::size_t extra = 0) {
         std::optional<RetainedMemoryBudget::Reservation> lease;
-        if (memoryBudget) {
+        if (budget) {
             if (count > (std::numeric_limits<std::size_t>::max() - extra) / bytes)
                 throw foundation_detail::MemoryBudgetExceeded{};
-            lease = memoryBudget->tryReserve(count * bytes + extra);
+            lease = budget->tryReserve(count * bytes + extra);
             if (!lease)
                 throw foundation_detail::MemoryBudgetExceeded{};
         }
@@ -357,7 +363,7 @@ NavigationTrajectory::build(const Path& path,
     auto scratch =
         charge(path.points.size() + 3,
                8 * sizeof(Vec3) + 2 * sizeof(PathPoint) + sizeof(float) + 2 * sizeof(std::uint8_t));
-    auto implementation = std::make_unique<Implementation>(memoryBudget, std::move(retained));
+    auto implementation = std::make_unique<Implementation>(budget, std::move(retained));
     implementation->settings = settings;
     implementation->smoothing = smoothing;
     implementation->source = path;
@@ -385,7 +391,7 @@ NavigationTrajectory::build(const Path& path,
         knotRepairAttempted[points.size() - 2] = 1;
     std::vector<float> tangentFactors(points.size(), 1.0F);
     foundation_detail::SharedBudgetVector<std::pair<float, Vec3>> flattened{
-        foundation_detail::SharedBudgetAllocator<std::pair<float, Vec3>>{memoryBudget.get()}};
+        foundation_detail::SharedBudgetAllocator<std::pair<float, Vec3>>{budget.get()}};
     NavigationTrajectoryBuildStatus failure = NavigationTrajectoryBuildStatus::noCollisionFreeCurve;
 
     for (std::size_t repair = 0; repair <= settings.maximumRepairIterations; ++repair) {

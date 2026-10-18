@@ -204,6 +204,53 @@
       "java": true,
       "python": false
     },
+    "motion-plan-admission": {
+      "targets": [
+        "rgn.action-trajectory",
+        "rgn.action-lifecycle",
+        "rgn.motion-route",
+        "rgn.semantic-api",
+        "rgn.java-abi-layout",
+        "rgn.steering-visibility",
+        "rgn.movement-controller",
+        "rgn.volume-motion",
+        "rgn.trajectory-shape",
+        "rgn.ground-trajectory",
+        "rgn.editor-report",
+        "rgn_c",
+        "rgn.ground-corpus",
+        "rgn.editor-report-tests",
+        "rgn.engine-scheduler-memory",
+        "rgn.c-api-engine-memory",
+        "rgn.engine-ground-memory"
+      ],
+      "tests": [
+        "action-trajectory",
+        "action-lifecycle",
+        "motion-route",
+        "semantic-api",
+        "java-abi-layout",
+        "c-api-v1-7-layout",
+        "java-api-parity",
+        "java-parity-guard",
+        "configuration-contract",
+        "java-import-style",
+        "steering-visibility",
+        "movement-controller",
+        "volume-motion",
+        "trajectory-shape",
+        "ground-trajectory",
+        "ground-motion-corpus",
+        "editor-reports",
+        "editor-replan-corpus",
+        "editor-support-forecast-generality",
+        "engine-scheduler-memory",
+        "c-api-engine-memory",
+        "engine-ground-memory"
+      ],
+      "java": true,
+      "python": false
+    },
     "actions": {
       "targets": [
         "rgn.action-trajectory",

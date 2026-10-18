@@ -3,6 +3,7 @@
 #include <rgn/motion/trajectory/motion_plan.h>
 #include <rgn/motion/trajectory/motion_route_layout.h>
 #include <rgn/motion/trajectory/navigation_trajectory.h>
+#include <rgn/motion/trajectory/smoothing_mode.h>
 #include <rgn/navigation/foundation/navigation_domain.h>
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/planning/core/navigation_corridor.h>
@@ -259,6 +260,12 @@ MotionPlan MotionPlan::buildRoute(const MultiDomainPathResult& route,
                                   const QueryControl& control,
                                   const ConstraintResolver& resolveConstraint,
                                   const std::shared_ptr<RetainedMemoryBudget>& retainedBudget) {
+    // A host callback may release/reseat the caller's shared_ptr. Pin the selected
+    // ledger once so this operation never switches to unbudgeted publication.
+    // O(1) extra shared ownership/storage; reference-count operations, contention
+    // and final owner destruction have their own costs, with no CPU gain claimed.
+    // NOLINTNEXTLINE(performance-unnecessary-copy-initialization): required ownership pin.
+    const auto budget = retainedBudget;
     if (!route || route.segments.empty() || route.query.path.empty() || !settings.valid()
         || route.transitions.size() != route.segments.size() - 1
         || route.segments.front().firstPathPoint != 0
@@ -323,7 +330,7 @@ MotionPlan MotionPlan::buildRoute(const MultiDomainPathResult& route,
                                                *execution.corridor);
                 }
             }
-            if (retainedBudget && !retainPathCorridors(path, *retainedBudget))
+            if (budget && !retainPathCorridors(path, *budget))
                 return budgetFailure();
             if (span.domain == navigation_domains::ground)
                 return buildGround(std::move(path), agentRadius, agentHeight, settings);
@@ -387,11 +394,11 @@ MotionPlan MotionPlan::buildRoute(const MultiDomainPathResult& route,
         return {};
     if (data->segments.size() > 1) {
         data->discrete = route.query.path;
-        if (retainedBudget && !retainPathCorridors(data->discrete, *retainedBudget))
+        if (budget && !retainPathCorridors(data->discrete, *budget))
             return budgetFailure();
     }
     data->status = MotionPlanStatus::composite;
-    if (retainedBudget) {
+    if (budget) {
         // Every leaf was built privately in this call. Admit before exposing any immutable owner.
         const auto admit = [&](const Implementation& owner) {
             std::size_t bytes = sizeof(Implementation) + pathOwnedStorageBytes(owner.discrete)
@@ -401,7 +408,7 @@ MotionPlan MotionPlan::buildRoute(const MultiDomainPathResult& route,
                                 + owner.departures.capacity() * sizeof(TransitionTraversal);
             for (const auto& departure : owner.departures)
                 bytes += departure.constraint.guidePoints.capacity() * sizeof(Vec3);
-            auto reservation = retainedBudget->reserve(bytes);
+            auto reservation = budget->reserve(bytes);
             if (!reservation)
                 return false;
             owner.retention = std::move(*reservation);

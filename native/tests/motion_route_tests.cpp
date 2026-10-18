@@ -1,16 +1,20 @@
 #include <rgn/framework/memory/retained_memory_budget.h>
 #include <rgn/motion/control/movement_controller.h>
 #include <rgn/motion/trajectory/motion_plan.h>
+#include <rgn/motion/trajectory/navigation_trajectory.h>
 #include <rgn/navigation/foundation/navigation_action.h>
 #include <rgn/navigation/foundation/navigation_domain.h>
+#include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/planning/core/navigation_corridor.h>
 #include <rgn/planning/core/navigation_domain_route.h>
 #include <rgn/planning/core/navigation_path.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
 #include <rgn/planning/core/query_options.h>
+#include <rgn/world/geometry/trajectory_constraint.h>
 
 #include <atomic>
 #include <chrono>
+#include <cstddef>
 #include <cstdint>
 #include <cstdlib>
 #include <iostream>
@@ -37,11 +41,107 @@ std::shared_ptr<const NavigationCorridorSnapshot> quad(float x, std::uint64_t so
     result->bakedAgentHeight = 2;
     return result;
 }
+
+enum class LedgerEdit { unchanged, release, replace };
+
+// The geometry is immutable. Only the external caller's ownership handle is
+// reseated; its original ledger remains observable through our independent copy.
+class LedgerCallbackConstraint final : public TrajectoryConstraint {
+public:
+    LedgerCallbackConstraint(std::shared_ptr<RetainedMemoryBudget>& caller, LedgerEdit edit)
+        : observed(caller), caller_(&caller), edit_(edit) {}
+    TrajectoryConstraintStamp stamp() const override {
+        editCaller();
+        return {navigation_domains::volume, 91, 1};
+    }
+    bool contains(Vec3 point) const override {
+        editCaller();
+        return point.finite();
+    }
+    bool permitsSegment(Vec3 from, Vec3 to, float) const override {
+        return from.finite() && to.finite();
+    }
+    std::shared_ptr<RetainedMemoryBudget> observed;
+
+private:
+    std::shared_ptr<RetainedMemoryBudget>* caller_;
+    LedgerEdit edit_;
+    mutable bool edited_{};
+    void editCaller() const {
+        if (edited_)
+            return;
+        edited_ = true;
+        if (edit_ == LedgerEdit::release)
+            caller_->reset();
+        else if (edit_ == LedgerEdit::replace)
+            *caller_ = std::make_shared<RetainedMemoryBudget>(
+                std::numeric_limits<std::size_t>::max());
+    }
+};
+
+bool curveLedgerContract(const Path& path, LedgerEdit edit, std::size_t maximum, bool fits) {
+    auto ledger = std::make_shared<RetainedMemoryBudget>(maximum);
+    auto support = std::make_shared<LedgerCallbackConstraint>(ledger, edit);
+    bool success{}, refused{}, charged{};
+    try {
+        const auto curve = NavigationTrajectory::build(path, *support, {}, {}, ledger);
+        success = curve && curve.trajectory->valid();
+        charged = support->observed->used() > 0;
+    } catch (const foundation_detail::MemoryBudgetExceeded&) {
+        refused = true;
+    }
+    return require(success == fits && refused != fits && (!fits || charged)
+                       && support->observed->used() == 0,
+                   "callbacks must preserve the complete fitter ledger and last-owner release");
+}
+
+bool ledgerCallbackVariant(float scale, LedgerEdit edit, std::size_t maximum, bool fits) {
+    MultiDomainPathResult route;
+    route.query.status = PathStatus::success;
+    route.query.path.points = {{{0, 0, 0}}, {{scale, 0, 0}}, {{scale, scale, 0}}};
+    route.segments = {{7, navigation_domains::volume, 0, 2}};
+    auto routeLedger = std::make_shared<RetainedMemoryBudget>(maximum);
+    auto routeSupport = std::make_shared<LedgerCallbackConstraint>(routeLedger, edit);
+    auto plan = MotionPlan::buildRoute(
+        route, 0.3F, 1.8F, {}, {},
+        [&](NavProviderId, const Path&) { return routeSupport; }, routeLedger);
+    bool ok = true;
+    if (fits) {
+        auto leaf = plan.segment(0);
+        auto alias = leaf ? leaf->sharedPath() : nullptr;
+        ok &= require(leaf && leaf->trajectory() && alias
+                          && routeSupport->observed->used() > 0,
+                      "callbacks must preserve admitted plans on the originally selected ledger");
+        plan = {};
+        leaf.reset();
+        ok &= require(alias && routeSupport->observed->used() > 0,
+                      "the exported source alias must preserve its original admission");
+        alias.reset();
+        ok &= require(routeSupport->observed->used() == 0,
+                      "last alias release must free all original-ledger charges");
+    } else {
+        ok &= require(plan.status() == MotionPlanStatus::budgetExceeded
+                          && plan.segmentCount() == 0 && plan.path().empty()
+                          && routeSupport->observed->used() == 0,
+                      "callbacks must not disable or replace the retained plan ledger");
+    }
+    ok &= curveLedgerContract(route.query.path, edit, maximum, fits);
+    return ok;
+}
+
+bool ledgerCallbackContracts() {
+    bool ok = true;
+    for (const float scale : {0.125F, 1.F, 16.F})
+        for (const auto edit : {LedgerEdit::unchanged, LedgerEdit::release, LedgerEdit::replace})
+            for (const bool fits : {false, true})
+                ok &= ledgerCallbackVariant(scale, edit, fits ? 1024 * 1024 : 1, fits);
+    return ok;
+}
 } // namespace
 
 int main() {
     using namespace rgn;
-    bool ok = true;
+    bool ok = ledgerCallbackContracts();
     MultiDomainPathResult route;
     route.query.status = PathStatus::success;
     route.query.path.points = {{{1, 1, 0}}, {{3, 1, 0}}, {{7, 1, 0}}, {{9, 1, 0}}};

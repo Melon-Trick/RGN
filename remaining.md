@@ -443,8 +443,13 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
   séquentielle certifiée débloque la scène transformée. Les trois verdicts
   initiaux failed, le premier refus collectif 47/64 et les essais régressifs
   restent conservés. Aucune intégration SDK/Studio ni parité C/Java de cette
-  guidance ; autorité, régions originales, ledger global et publication à
-  contractualiser, puis variantes et replays historiques à qualifier.
+  guidance ; autorité, régions originales, budgets distincts de préparation
+  et rétention, annulation/stamps et publication atomique à contractualiser.
+  L’identité du ledger est fixée dans les deux constructeurs publics, sans
+  borner tout le scratch ni le RSS ; un premier cumul préparation/rétention
+  a été rejeté sur le contrat Java de cache. Puis qualifier variantes,
+  consommateurs C/Java/Studio et chaque réussite historique.
+  [Correctif mémoire et limites](test/benchmarks/reports/memory-ledger-callbacks-20261018/README.md).
   [Composition native privée, quatre catégories et limites](test/benchmarks/reports/ground-guidance-composition-20261018/README.md). [Capture et limites](test/benchmarks/reports/ground-stopping-choice-20261017/README.md).
   [Accès spatiaux et limites](test/benchmarks/reports/ground-route-access-20261017/README.md). Reprendre ensuite
   les grands flux face à face à seize ; étendre le placement de groupe aux
@@ -624,6 +629,15 @@ chronologique. Les succès historiques restent dans leurs rapports versionnés.
 
 ## 6. Budget mémoire transversal et low-memory
 
+- [x] Conserver le ledger choisi quand un callback libère/remplace le handle
+  appelant dans `MotionPlan::buildRoute` et `NavigationTrajectory::build` :
+  36 contrôles natifs rouge/vert, conservation des charges et libération du
+  dernier alias ; GCC/Clang, sanitaires partiels, 22 contrats Windows et
+  FFM/publication, quatre consommateurs Linux, 31 replays sûrs identiques.
+  Quatre benchmarks modifiés passent, 17 preuves conservées par identité ;
+  plafond absolu streaming toujours refusé. Quatre profils et commentaires
+  O(1) d’ownership, sans gain CPU ni admission mémoire globale revendiqués.
+  [Cinq catégories, essai rejeté et limites](test/benchmarks/reports/memory-ledger-callbacks-20261018/README.md).
 - [x] Compacter les records privés de préparation des arrivées Studio :
   1 125 760→1 094 272 octets à32 ; quatre variantes de quotas/poses/ordres,
   refus à un octet sous le pic et14 paires de rapports conservés. Stockage

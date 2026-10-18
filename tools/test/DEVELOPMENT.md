@@ -69,6 +69,13 @@ les replays Studio, les bindings ou la comparaison de performance à une référ
 et le mouvement Volume/Ground, puis les replays Recast et les mondes édités Studio,
 avec Java FFM. Les foules et les comparatifs de performance restent complémentaires.
 
+`motion-plan-admission` réunit `actions`, `motion-tracking` et les consommateurs
+mémoire Engine/C. Il vérifie que les callbacks ne peuvent pas désactiver ou
+remplacer le ledger choisi, les refus/libérations et les alias retenus, puis les
+anciens contrats Ground/Volume/actions et Java FFM. `--publication` vérifie les
+artefacts dans le même graphe Gradle. Ce scope ne borne pas toute la mémoire du
+processus et ne qualifie pas la guidance collective ou un gain CPU.
+
 `post-processing` vérifie les stratégies Volume, la certification partagée, les coûts,
 les extrémités et le post-traitement transactionnel, avec recherche/politiques historiques
 et toute la suite Java FFM. Le raccourcissement précède le Catmull–Rom uniforme ;
