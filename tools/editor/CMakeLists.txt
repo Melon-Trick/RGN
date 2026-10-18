@@ -189,7 +189,8 @@ target_sources(rgn_editor_simulation PRIVATE src/runner_avoidance.cpp src/runner
 target_sources(rgn_editor_simulation PRIVATE src/runner/preparation/build.cpp src/runner/preparation/build_state.cpp src/runner/preparation/reset.cpp src/runner/preparation/actors.cpp src/runner/preparation/group.cpp src/runner/frame_publication.cpp src/runner/intent_step.cpp)
 target_sources(rgn_editor_simulation PRIVATE src/runner_moving_formation.cpp)
 target_sources(rgn_editor_simulation PRIVATE src/runner_reservation_catalog.cpp src/coordination/arrival/placement.cpp)
-target_sources(rgn_editor_simulation PRIVATE src/coordination/arrival/rested_retarget.cpp)
+target_sources(rgn_editor_simulation PRIVATE src/coordination/arrival/rested_retarget.cpp
+      src/coordination/arrival/rested_endpoint.cpp)
 target_include_directories(rgn_editor_simulation SYSTEM PRIVATE "${PROJECT_SOURCE_DIR}/test/integrations/jolt")
 add_executable(rgn.editor-ground-support-tests tests/ground_support_tests.cpp)
 target_link_libraries(rgn.editor-ground-support-tests PRIVATE rgn_editor_model)

@@ -258,6 +258,13 @@ Il ne sélectionne pas un algorithme de packing et ne publie pas de contrôleurs
 La transaction physique et les stamps restent propriétaires. Studio compose
 [`IRestedArrivalRetarget`](../tools/editor/include/rgn_editor/coordination/arrival/rested_retarget.h)
 et son implémentation dans `coordination/arrival`, hors intentions asynchrones.
+La préparation dépend du port privé
+[`IArrivalPlanPreparation`](../tools/editor/src/coordination/arrival/plan_preparation.h),
+avec entrée gardée, configuration possédée par valeur et résultat temporaire
+admis au ledger. La composition injecte le préparateur stateless
+[`RestedEndpointPreparation`](../tools/editor/src/coordination/arrival/rested_endpoint.cpp).
+Le coordinateur conserve freinage, permissions, stamps et swaps de groupe ;
+[qualification et limites](../test/benchmarks/reports/arrival-plan-preparation-20261018/README.md).
 Cette autorisation indépendante n'est pas une stratégie de packing ; les
 contrôles, le codec et le rapport consomment la même configuration. La prévision
 terminale native dans `motion/control/schedule/terminal_preview.h` réutilise

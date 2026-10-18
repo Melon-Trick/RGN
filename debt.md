@@ -257,8 +257,13 @@ puis C ABI/FFM et publication Linux x86_64 : 72 cas/288 points identiques
 sur les quatre ports C/Java. Le garde conserve ses deux timeouts ; neuf tests
 de mutation passent après isolation des entrées, audit réel et fraîcheur conservés.
 [Qualification Linux et limites](test/benchmarks/reports/stationary-guidance-linux-20261018/README.md).
-Noyau GCC/Clang et sanitaires partiels ; aucune nouvelle campagne sanitaire. La composition
-Studio, les permissions et la publication collective restent à livrer.
+Noyau GCC/Clang et sanitaires partiels ; aucune nouvelle campagne sanitaire. La préparation de la transaction Studio existante est isolée derrière un port
+privé injecté ; configuration par valeur avant callbacks, admission/pic et
+propriété de terrain conservés. 14 corps de gardes inchangés, neuf contrats
+Windows et GCC/Clang/sanitaires partiels ; 12 configurations et comparatif
+aligné passent. Propriétaire144→152octets, préparation808→808 sous GCCx64,
+sans gain CPU revendiqué. La composition de guidance hors région, sa permission
+et sa certification de fitting restent à livrer. [Preuves et limites](test/benchmarks/reports/arrival-plan-preparation-20261018/README.md).
 HostTrajectoryConstraint conserve un include Engine hérité à découpler ; aucune
 conformité transversale ni borne RSS déduite. [Preuves et limites](test/benchmarks/reports/stationary-guidance-public-20261018/README.md).
 

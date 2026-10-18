@@ -1,12 +1,12 @@
+#include "plan_preparation.h"
+
 #include <rgn/framework/memory/retained_memory_budget.h>
 #include <rgn/framework/memory/shared_budget_allocator.h>
 #include <rgn/motion/control/arrival/controller.h>
-#include <rgn/motion/agent/controller_identifier_storage.h>
 #include <rgn/motion/control/movement_controller.h>
 #include <rgn/motion/control/navigation_motion_schedule.h>
 #include <rgn/motion/control/schedule/terminal_preview.h>
 #include <rgn/motion/trajectory/motion_plan.h>
-#include <rgn/motion/trajectory/motion_plan_support.h>
 #include <rgn/navigation/foundation/navigation_domain.h>
 #include <rgn/planning/coordination/arrival/arrival_layout.h>
 #include <rgn/planning/coordination/navigation_arrival_layout.h>
@@ -33,7 +33,6 @@
 #include <rgn_editor/actors/runtime/actor_state.h>
 #include <rgn_editor/coordination/arrival/placement.h>
 #include <rgn_editor/coordination/arrival/rested_retarget.h>
-#include <rgn_editor/motion_preview.h>
 #include <rgn_editor/scene/document.h>
 
 namespace rgn_editor {
@@ -98,14 +97,7 @@ struct Source {
     bool wasBraking{};
     bool ownsBrake{};
 };
-struct Prepared {
-    std::size_t index{};
-    NavigationArrivalSubset subset;
-    // Declared first so copied identifiers outlive destruction of their controller.
-    std::unique_ptr<RetainedMemoryBudget::Reservation> identifiers;
-    std::optional<MovementController> controller;
-    std::shared_ptr<const MotionPreview> preview;
-};
+using Prepared = arrival_detail::PreparedArrivalPlan;
 void publish(ActorState& actor, Prepared& work) noexcept {
     static_assert(std::is_nothrow_swappable_v<MovementController>);
     static_assert(std::is_nothrow_swappable_v<decltype(work.identifiers)>);
@@ -121,8 +113,9 @@ void publish(ActorState& actor, Prepared& work) noexcept {
 }
 class NativeRestedArrivalRetarget final : public IRestedArrivalRetarget {
 public:
-    explicit NativeRestedArrivalRetarget(const ArrivalPlacementPolicy& policy)
-        : maximumAgents_(policy.maximumAgents),
+    NativeRestedArrivalRetarget(const ArrivalPlacementPolicy& policy,
+                                const arrival_detail::IArrivalPlanPreparation& preparation)
+        : preparation_(preparation), maximumAgents_(policy.maximumAgents),
           budget_(std::make_shared<RetainedMemoryBudget>(policy.maximumPreparationBytes)),
           sources_(foundation_detail::SharedBudgetAllocator<Source>(budget_.get())) {}
     void update(const Document&, std::span<ActorState>, float timeStep, bool current) override;
@@ -146,8 +139,6 @@ private:
                                      std::span<const ActorState>,
                                      std::span<const NavigationArrivalSubset>,
                                      foundation_detail::SharedBudgetVector<Prepared>&);
-    [[nodiscard]] PathStatus prepareEndpoint(
-        const Document&, const ActorState&, const Source&, NavigationArrivalSubset, Prepared&);
     void advance(const Document&, std::span<ActorState>, float timeStep, bool current);
     void finish(const Document&, std::span<ActorState>, bool current);
     void releaseBraking(std::span<ActorState>) noexcept;
@@ -163,6 +154,7 @@ private:
     struct Snapshot {
         std::span<const Source> sources;
     };
+    const arrival_detail::IArrivalPlanPreparation& preparation_;
     std::size_t maximumAgents_;
     std::shared_ptr<RetainedMemoryBudget> budget_;
     foundation_detail::SharedBudgetVector<Source> sources_;
@@ -356,65 +348,19 @@ NativeRestedArrivalRetarget::prepare(const Document& document,
             status != PathStatus::success)
             return status;
         Prepared work;
-        if (const auto status = prepareEndpoint(document, actor, source, subsets[i], work);
+        const arrival_detail::ArrivalPlanInput input{
+            source.index, source.restState.position, source.constraint, source.clearance};
+        if (const auto status = preparation_.prepare(actor,
+                                                     document.actors[source.index].controller,
+                                                     input,
+                                                     subsets[i],
+                                                     work,
+                                                     budget_,
+                                                     audit_.peakPreparationBytes);
             status != PathStatus::success)
             return status;
         prepared.push_back(std::move(work));
     }
-    return PathStatus::success;
-}
-PathStatus NativeRestedArrivalRetarget::prepareEndpoint(const Document& document,
-                                                        const ActorState& actor,
-                                                        const Source& source,
-                                                        NavigationArrivalSubset subset,
-                                                        Prepared& work) {
-    // currentSource was checked immediately before this call. Capture the immutable
-    // support before any terrain callback can mutate the live actor/read-set.
-    const auto* plan = actor.controller.motionPlan();
-    const auto support = plan ? motion_detail::MotionPlanSupportAccess::retain(*plan) : nullptr;
-    if (!support || support.get() != source.constraint)
-        return PathStatus::staleVolume;
-    const auto* constraint = support.get();
-    const auto position = source.restState.position;
-    work.index = source.index;
-    work.subset = subset;
-    const auto bytes = motion_detail::controllerIdentifierStorage(actor.controller.agent());
-    if (!bytes || *bytes > budget_->maximum()
-        || sizeof(RetainedMemoryBudget::Reservation) > budget_->maximum() - *bytes)
-        return PathStatus::budgetExceeded;
-    auto identifiers = budget_->tryReserve(*bytes + sizeof(RetainedMemoryBudget::Reservation));
-    if (!identifiers)
-        return PathStatus::budgetExceeded;
-    work.identifiers = std::make_unique<RetainedMemoryBudget::Reservation>(std::move(*identifiers));
-    auto agent = actor.controller.agent();
-    const auto controllerSettings = document.actors[source.index].controller;
-    if (!constraint->permitsSegment(position, position, source.clearance))
-        return PathStatus::noPath;
-    // Guard the caller-created singleton input before allocation. The native
-    // constructor also admits its adopted source, so this small overlap is
-    // conservatively charged twice until return; no quota is raised for it.
-    auto input = budget_->tryReserve(sizeof(PathPoint));
-    if (!input)
-        return PathStatus::budgetExceeded;
-    Path path;
-    path.points.push_back({position});
-    auto settings = controllerSettings.motionPlan;
-    // Preserve the already certified total clearance; zero is the additive identity,
-    // not a new physical radius. Ground support already owns the baked body inset.
-    settings.fitting.agentRadius = source.clearance;
-    const auto replacement = MotionPlan::buildConstrained(
-        std::move(path),
-        support,
-        0,
-        settings,
-        budget_);
-    observePeak();
-    if (replacement.status() == MotionPlanStatus::budgetExceeded)
-        return PathStatus::budgetExceeded;
-    work.controller = motion_detail::makeArrivalRegionController(
-        replacement, std::move(agent), controllerSettings, work.subset.tolerance);
-    if (!work.controller)
-        return PathStatus::invalidRequest;
     return PathStatus::success;
 }
 void NativeRestedArrivalRetarget::releaseBraking(std::span<ActorState> actors) noexcept {
@@ -567,10 +513,16 @@ void NativeRestedArrivalRetarget::update(const Document& document,
 }
 } // namespace
 std::shared_ptr<IRestedArrivalRetarget>
-makeRestedArrivalRetarget(const ArrivalPlacementPolicy& policy) {
+arrival_detail::makeRestedArrivalRetarget(const ArrivalPlacementPolicy& policy,
+                                          const IArrivalPlanPreparation& preparation) {
     if (!policy.valid())
         throw std::invalid_argument("invalid rested arrival policy");
-    return policy.allowRestedRetarget ? std::make_shared<NativeRestedArrivalRetarget>(policy)
+    return policy.allowRestedRetarget ? std::make_shared<NativeRestedArrivalRetarget>(policy, preparation)
                                       : nullptr;
+}
+std::shared_ptr<IRestedArrivalRetarget>
+makeRestedArrivalRetarget(const ArrivalPlacementPolicy& policy) {
+    return arrival_detail::makeRestedArrivalRetarget(
+        policy, arrival_detail::restedEndpointPreparation());
 }
 } // namespace rgn_editor

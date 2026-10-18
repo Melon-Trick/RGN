@@ -25,6 +25,7 @@
 #include <functional>
 #include <iostream>
 #include <memory>
+#include <new>
 #include <optional>
 #include <utility>
 #include <vector>
@@ -36,6 +37,7 @@
 #include <rgn_editor/scene/document.h>
 
 #include "assertions.h"
+#include "../src/coordination/arrival/plan_preparation.h"
 
 namespace {
 using namespace rgn;
@@ -378,6 +380,97 @@ void profileTransfer() {
                 && borrowed->agent().actions.values().data() != profile.actions.values().data(),
             "borrowed entry retains independent identifier ownership");
 }
+class ObservedPreparation final : public arrival_detail::IArrivalPlanPreparation {
+public:
+    mutable std::size_t calls{};
+    mutable std::weak_ptr<RetainedMemoryBudget> ledger;
+    std::size_t refuseAt{};
+    PathStatus refusal{PathStatus::noPath};
+    bool throwAllocation{};
+    PathStatus prepare(const ActorState& actor,
+                       MovementControllerSettings settings,
+                       const arrival_detail::ArrivalPlanInput& source,
+                       NavigationArrivalSubset subset,
+                       arrival_detail::PreparedArrivalPlan& output,
+                       const std::shared_ptr<RetainedMemoryBudget>& budget,
+                       std::size_t& peak) const override {
+        ++calls;
+        ledger = budget;
+        require(!actor.restedRetargeted && actor.position == source.position,
+                "preparation borrows the exact rested source before installation");
+        if (calls == refuseAt) {
+            if (throwAllocation)
+                throw std::bad_alloc{};
+            return refusal;
+        }
+        return arrival_detail::restedEndpointPreparation().prepare(
+            actor, std::move(settings), source, subset, output, budget, peak);
+    }
+};
+void preparationSubstitution() {
+    for (const auto status : {PathStatus::noPath, PathStatus::cancelled, PathStatus::budgetExceeded})
+        for (const auto call : {1U, 2U}) {
+            Fixture fixture;
+            const auto before = paths(fixture);
+            ObservedPreparation preparation;
+            preparation.refuseAt = call;
+            preparation.refusal = status;
+            auto recovery = arrival_detail::makeRestedArrivalRetarget(
+                fixture.document.arrivalPlacement, preparation);
+            recovery->update(fixture.document, fixture.actors, 1.F / 60, true);
+            require(recovery->audit().status == status && preparation.calls == call,
+                    "coordinator preserves an injected preparation refusal and stops the cohort");
+            unchanged(fixture, before);
+            require(preparation.ledger.lock() && preparation.ledger.lock()->used() == 0,
+                    "partial preparation releases every admitted payload without publication");
+        }
+    Fixture fixture;
+    const auto before = paths(fixture);
+    ObservedPreparation preparation;
+    preparation.refuseAt = 2;
+    preparation.throwAllocation = true;
+    auto recovery = arrival_detail::makeRestedArrivalRetarget(
+        fixture.document.arrivalPlacement, preparation);
+    recovery->update(fixture.document, fixture.actors, 1.F / 60, true);
+    require(recovery->audit().status == PathStatus::budgetExceeded && preparation.calls == 2,
+            "allocation exception retires the first prepared member before any group swap");
+    unchanged(fixture, before);
+    require(preparation.ledger.lock() && preparation.ledger.lock()->used() == 0,
+            "exception unwinding releases admitted partial preparation");
+    preparation.calls = preparation.refuseAt = 0;
+    preparation.throwAllocation = false;
+    recovery->update(fixture.document, fixture.actors, 1.F / 60, true);
+    require(recovery->audit().publications == 1 && preparation.calls == 2,
+            "same contract accepts the conforming strategy and publishes the complete group once");
+    fixture.document.arrivalPlacement.allowRestedRetarget = false;
+    require(!arrival_detail::makeRestedArrivalRetarget(
+                fixture.document.arrivalPlacement, preparation) && preparation.calls == 2,
+            "composition never bypasses the existing explicit permission");
+}
+void preparationConfigurationSnapshot() {
+    Fixture fixture;
+    const auto& actor = fixture.actors.front();
+    const auto* plan = actor.controller.motionPlan();
+    auto settings = fixture.document.actors.front().controller;
+    auto budget = std::make_shared<RetainedMemoryBudget>(65536);
+    const arrival_detail::ArrivalPlanInput source{
+        0, actor.position, plan->constraint(), plan->clearanceRadius()};
+    fixture.support->onQuery = [&] { settings.motionPlan.fitting.maximumSamples = 0; };
+    std::size_t peak{};
+    {
+        arrival_detail::PreparedArrivalPlan output;
+        const auto status = arrival_detail::restedEndpointPreparation().prepare(
+            actor, settings, source, {actor.position, .25F}, output, budget, peak);
+        require(status == PathStatus::success && output.controller
+                    && settings.motionPlan.fitting.maximumSamples == 0,
+                "configuration is owned before a terrain callback changes the caller's source");
+        const auto command = output.controller->update(actor.observedMovement(), 1.F / 60);
+        require(command.valid && command.reachedPathEnd && peak > 0 && budget->used() > 0
+                    && !actor.restedRetargeted,
+                "preparation stages an admitted native controller without publishing it");
+    }
+    require(budget->used() == 0, "uninstalled prepared payload releases its entire admission");
+}
 } // namespace
 int main() {
     try {
@@ -388,6 +481,8 @@ int main() {
         cancellationAndResume();
         terminalPreview();
         profileTransfer();
+        preparationSubstitution();
+        preparationConfigurationSnapshot();
         std::cout << "rested retarget owner contracts passed\n";
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';

@@ -486,6 +486,13 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
     le délai. Aucun mouvement Studio qualifié par ce lot.
     [Cinq catégories et limites](test/benchmarks/reports/stationary-guidance-linux-20261018/README.md).
 
+  - [x] Séparer la préparation des plans de la transaction Studio existante :
+    port privé injecté, configuration par valeur, staging/ledger et gardes
+    conservés. Neuf contrats Windows, GCC/Clang et sanitaires partiels,
+    12 configurations rejouées et comparatif aligné passent ; propriétaire
+    +8octets, enregistrement préparé inchangé. Aucun guidage hors région livré.
+    [Cinq catégories et limites](test/benchmarks/reports/arrival-plan-preparation-20261018/README.md).
+
   Prochaine action : composer cette guidance dans Studio avec une permission distincte,
   pour les membres encore hors région ; préserver les deux refus lents des capsules
   et chaque réussite historique.
