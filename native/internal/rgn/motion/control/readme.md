@@ -18,6 +18,7 @@ ne crée ni runtime, ni allocations, ni nouvelles identités ABI.
 | `cbs/routes/` | Support complet, normalisation et départ admissible des routes | Ports CBS, réservations ; certification avant gel de la clé |
 | `formation/`, `formation/moving/` | Admission, transitions, séparation et composition des formations mobiles | Contrats publics de mouvement, réservations et kernel partagé |
 | `traffic/` | Prévision du trafic et score de planning | Contrats publics et validation commune des réservations |
+| `guidance/` | Propositions spatiales bornées autour d’occupations immobiles ; aucune autorité de mouvement/publication | Contrats de support/géométrie, ledger partagé et port du routeur incrémental ; aucune copie du solveur |
 | `schedule/` | Rollout des mouvements ordinaires/pilotés et holds communs | Contrats publics, commande du contrôleur et réservations |
 
 Le contrat [CBS partagé](cbs/search/contract.h) est utilisable sans moteur.

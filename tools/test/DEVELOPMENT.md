@@ -61,6 +61,13 @@ ils font aussi partie de `incremental-scale`.
 `query-execution` ajoute les lots, politiques, providers Surface, multi-domaine et
 service de navigation. Après `framework`, Java n’est pas recompilé dans ce profil.
 
+`ground-guidance` reprend les contrats incrémentaux, les providers Recast,
+les bindings/Java et les gardes de configuration, puis vérifie le proposant
+natif d’occupations immobiles, les buffers privés de route, l’évitement existant
+et le propriétaire d’arrivées Studio. Ce scope qualifie ces contrats ; le nouveau
+proposant n’est pas encore une option produit Studio/C/Java. Ses compositions
+physiques privées et profils restent des campagnes séparées.
+
 `incremental-scale` complète `incremental` par la capture fine Volume jusqu'à
 96³, avant/après édition, avec comparaison de chaque voisin aux règles natives,
 budgets et libération du stockage. Les deux charges Recast comparent les routes

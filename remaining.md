@@ -468,8 +468,10 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
   GCC/Clang/sanitaires partiels,Recast édité aller/retour et21comparatifs qualifiés.
   Plafond streaming336,661ms>320conservé ;GPU matériel non qualifié et aucun gain
   CPU global revendiqué. [Contrats, cinq catégories et limites](test/benchmarks/reports/incremental-cooperative-20261018/README.md).
-  Prochaine action : guidance spatiale partagée pour les membres encore hors région,
-  préserver les deux refus lents des capsules et chaque réussite historique.
+  Noyau de guidage stationnaire natif qualifié dans son périmètre privé : 216 variantes,32 contrats Windows/FFM/publication,GCC/Clang/sanitaires partiels,132392 enregistrements Recast identiques hors temps ;trois compositions privées64/64 en4/2/2489pas,ledgers finaux nuls. Reconstruction et certificat scalaire partagés,aucun nouveau réglage/ABI ;intégration produit et ownership indépendant du support encore ouverts. [Cinq catégories et limites](test/benchmarks/reports/ground-guidance-kernel-20261018/README.md).
+  Prochaine action : ownership indépendant du support puis intégration produit de la guidance
+  pour les membres encore hors région ; préserver les deux refus lents des capsules
+  et chaque réussite historique.
   Parité des orchestrations physiques hôtes, corps mixtes/inclinés et autres domaines
   restent ouverts ; construction contrainte explicite et rétention Engine distinctes.
   [Contrat de cohorte, cinq catégories et limites](test/benchmarks/reports/ground-rested-arrivals-20261018/README.md).

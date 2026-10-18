@@ -7,6 +7,8 @@
 #include <rgn/planning/incremental/route_execution.h>
 #include <rgn/world/topology/navigation_connectivity_graph.h>
 
+#include <algorithm>
+#include <array>
 #include <atomic>
 #include <chrono>
 #include <cstddef>
@@ -14,6 +16,7 @@
 #include <iostream>
 #include <memory>
 #include <new>
+#include <span>
 #include <stdexcept>
 #include <vector>
 
@@ -132,6 +135,38 @@ void boundaries(IncrementalAlgorithm algorithm) {
     require(RouteExecution::find(routes, 1, f.execution).route.nodes == original.route.nodes,
             "boundary refusals leave a reusable valid routing context");
 }
+void routeOutputBuffers(IncrementalAlgorithm algorithm) {
+    Fixture f;
+    NavigationIncrementalRoutes routes(f.graph, f.settings(algorithm));
+    require(routes.refresh(Fixture::count) == PathStatus::success, "buffer route goal");
+    std::array<NavigationTopologyNodeId, Fixture::count> buffer{};
+    const auto output = RouteExecution::writeNodes(routes, 1, buffer, f.execution);
+    const auto legacy = routes.find(1);
+    require(output.info.status == PathStatus::success && output.written == buffer.size()
+                && legacy.info.status == PathStatus::success
+                && legacy.route.nodes.size() == buffer.size()
+                && output.estimatedCost == legacy.route.estimatedCost
+                && std::equal(buffer.begin(), buffer.end(), legacy.route.nodes.begin()),
+            "private buffered reconstruction shares the facade's route/cost");
+    allocation_failure::armPersistent();
+    const auto cached = RouteExecution::writeNodes(routes, 1, buffer, f.execution);
+    const bool injected = allocation_failure::disarm();
+    require(cached.info.status == PathStatus::success && cached.written == buffer.size()
+                && !injected,
+            "cached buffered output admits no owning payload or control copy");
+    const auto shortOutput =
+        RouteExecution::writeNodes(routes, 1, std::span(buffer).first(2), f.execution);
+    require(shortOutput.info.status == PathStatus::budgetExceeded && shortOutput.written == 0,
+            "private scratch never exposes a logical partial route");
+    const auto same = RouteExecution::writeNodes(routes, Fixture::count, buffer, f.execution);
+    require(same.info.status == PathStatus::success && same.written == 1
+                && buffer[0] == Fixture::count,
+            "source-at-goal needs one node and no portal");
+    f.signal->store(true);
+    const auto cancelled = RouteExecution::writeNodes(routes, 1, buffer, f.execution);
+    require(cancelled.info.status == PathStatus::cancelled && cancelled.written == 0,
+            "buffered reconstruction preserves execution refusal");
+}
 void refreshAndPublication(IncrementalAlgorithm algorithm) {
     Fixture f;
     NavigationIncrementalRoutes routes(f.graph, f.settings(algorithm));
@@ -172,6 +207,7 @@ int main() {
                                      IncrementalAlgorithm::batchBellmanFord}) {
             boundaries(algorithm);
             refreshAndPublication(algorithm);
+            routeOutputBuffers(algorithm);
         }
         std::cout << "incremental execution contracts: three CPU families passed\n";
     } catch (const std::exception& error) {

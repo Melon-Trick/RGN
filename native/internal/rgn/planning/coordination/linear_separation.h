@@ -5,6 +5,19 @@
 #include <cstddef>
 
 namespace rgn::coordination_detail {
+/// Certificate for two closed axis intervals, expanded by the caller's complete
+/// required separation (body radii plus numeric reserves). Positive proves separation;
+/// false proves nothing. Shared by forecast envelopes and stationary chord bounds.
+/// O(1) double subtractions/comparisons and O(1) local storage, no allocation/callback.
+/// Bounds capture, other axes, primitive tests and caller work accounting stay separate.
+/// Preserve subtraction order from the original forecast certificate; no new epsilon.
+[[nodiscard]] inline bool separatedAxisIntervals(double firstMinimum,
+                                                 double firstMaximum,
+                                                 double secondMinimum,
+                                                 double secondMaximum,
+                                                 double required) noexcept {
+    return firstMinimum - secondMaximum > required || secondMinimum - firstMaximum > required;
+}
 // Double-precision relative displacement shared by the exact contact solver and
 // candidate-time probes. A probe is never a replacement for a real segment test.
 struct LinearSeparation {

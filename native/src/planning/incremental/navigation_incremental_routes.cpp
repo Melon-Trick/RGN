@@ -19,6 +19,7 @@
 #include <memory>
 #include <mutex>
 #include <new>
+#include <optional>
 #include <span>
 #include <stdexcept>
 #include <unordered_map>
@@ -169,6 +170,49 @@ struct NavigationIncrementalRoutes::Impl {
     PathStatus refresh(NavigationTopologyNodeId, const QueryControl*);
     NavigationIncrementalResult find(NavigationTopologyNodeId, const QueryControl*);
     NavigationFlowField field(const QueryControl*);
+    incremental_detail::RouteNodesResult
+    writeNodes(NavigationTopologyNodeId, std::span<NavigationTopologyNodeId>, const QueryControl*);
+    std::optional<std::size_t> routeStart(NavigationTopologyNodeId start,
+                                          const QueryControl* execution) {
+        if (!state || !state->topology->indices().contains(start)) {
+            describe(PathStatus::invalidRequest);
+            return {};
+        }
+        const auto from = state->topology->indices().at(start);
+        if (solve(from, execution) != PathStatus::success)
+            return {};
+        if (!std::isfinite(state->g[from].cost)) {
+            report.status = PathStatus::noPath;
+            return {};
+        }
+        if (!std::isfinite(static_cast<float>(state->g[from].cost))) {
+            report.status = PathStatus::budgetExceeded;
+            return {};
+        }
+        return from;
+    }
+    template <class Output>
+    std::size_t reconstruct(std::size_t from, const QueryControl* execution, Output output) {
+        auto& cache = *state;
+        std::size_t count{};
+        for (auto cursor = from;;) {
+            checkExecution(execution, report.expandedNodes);
+            const auto edge = cursor == cache.goal ? absent : cache.best[cursor];
+            const auto* portal = edge == absent ? nullptr : &cache.topology->snapshot.portals[edge];
+            if (!output(count, cache.topology->snapshot.nodes[cursor].id, portal)) {
+                report.status = PathStatus::budgetExceeded;
+                return 0;
+            }
+            ++count;
+            if (cursor == cache.goal)
+                return count;
+            if (edge == absent || count >= cache.g.size()) {
+                report.status = PathStatus::noPath;
+                return 0;
+            }
+            cursor = cache.topology->edges[edge].to;
+        }
+    }
     void validateExecution(const QueryControl* execution) const {
         checkExecution(execution);
         if (execution && execution->memoryBudget
@@ -367,38 +411,20 @@ NavigationIncrementalResult NavigationIncrementalRoutes::Impl::find(NavigationTo
     try {
         validateExecution(execution);
         execution = activeExecution(execution);
-        if (!state || !state->topology->indices().contains(start)) {
-            describe(PathStatus::invalidRequest);
+        const auto from = routeStart(start, execution);
+        if (!from)
             return {report, {}};
-        }
-        auto& cache = *this->state;
-        const auto from = cache.topology->indices().at(start);
-        if (solve(from, execution) != PathStatus::success)
-            return {report, {}};
-        if (!std::isfinite(cache.g[from].cost)) {
-            report.status = PathStatus::noPath;
-            return {report, {}};
-        }
         NavigationRoute route;
-        route.topologyGeneration = cache.topology->snapshot.generation;
-        route.estimatedCost = static_cast<float>(cache.g[from].cost);
-        if (!std::isfinite(route.estimatedCost)) {
-            report.status = PathStatus::budgetExceeded;
+        route.topologyGeneration = state->topology->snapshot.generation;
+        route.estimatedCost = static_cast<float>(state->g[*from].cost);
+        if (!reconstruct(
+                *from, execution, [&](std::size_t, auto id, const NavigationPortal* portal) {
+                    route.nodes.push_back(id);
+                    if (portal)
+                        route.portals.push_back(*portal);
+                    return true;
+                }))
             return {report, {}};
-        }
-        for (auto cursor = from;;) {
-            checkExecution(execution, report.expandedNodes);
-            route.nodes.push_back(cache.topology->snapshot.nodes[cursor].id);
-            if (cursor == cache.goal)
-                break;
-            const auto edge = cache.best[cursor];
-            if (edge == absent || route.nodes.size() >= cache.g.size()) {
-                report.status = PathStatus::noPath;
-                return {report, {}};
-            }
-            route.portals.push_back(cache.topology->snapshot.portals[edge]);
-            cursor = cache.topology->edges[edge].to;
-        }
         checkPublication(execution);
         if (report.status != PathStatus::success)
             return {report, {}};
@@ -406,6 +432,33 @@ NavigationIncrementalResult NavigationIncrementalRoutes::Impl::find(NavigationTo
     } catch (const QueryInterrupted& stopped) {
         describe(stopped.status, stopped.expanded);
         return {report, {}};
+    }
+}
+incremental_detail::RouteNodesResult
+NavigationIncrementalRoutes::Impl::writeNodes(NavigationTopologyNodeId start,
+                                              std::span<NavigationTopologyNodeId> output,
+                                              const QueryControl* execution) {
+    std::lock_guard lock(mutex);
+    try {
+        validateExecution(execution);
+        execution = activeExecution(execution);
+        const auto from = routeStart(start, execution);
+        if (!from)
+            return {report};
+        const auto written =
+            reconstruct(*from, execution, [&](std::size_t i, auto id, const NavigationPortal*) {
+                if (i >= output.size())
+                    return false;
+                output[i] = id;
+                return true;
+            });
+        checkPublication(execution);
+        if (!written || report.status != PathStatus::success)
+            return {report};
+        return {report, written, static_cast<float>(state->g[*from].cost)};
+    } catch (const QueryInterrupted& stopped) {
+        describe(stopped.status, stopped.expanded);
+        return {report};
     }
 }
 NavigationFlowField NavigationIncrementalRoutes::Impl::field(const QueryControl* execution) {
@@ -461,6 +514,13 @@ NavigationIncrementalResult NavigationIncrementalRoutes::find(NavigationTopology
 }
 NavigationFlowField NavigationIncrementalRoutes::flowField() {
     return impl_->field(nullptr);
+}
+incremental_detail::RouteNodesResult
+incremental_detail::RouteExecution::writeNodes(NavigationIncrementalRoutes& routes,
+                                               NavigationTopologyNodeId start,
+                                               std::span<NavigationTopologyNodeId> output,
+                                               const QueryControl& execution) {
+    return routes.impl_->writeNodes(start, output, &execution);
 }
 PathStatus incremental_detail::RouteExecution::refresh(NavigationIncrementalRoutes& routes,
                                                        NavigationTopologyNodeId goal,

@@ -1,0 +1,72 @@
+#pragma once
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/query_options.h>
+#include <rgn/planning/incremental/navigation_incremental_routes.h>
+#include <rgn/world/geometry/trajectory_constraint.h>
+
+#include <cstddef>
+#include <span>
+
+namespace rgn::motion_detail {
+/// Conservative sphere around a body's physical center, in anchor coordinates.
+/// Radius must bound every orientation. Motion is explicit: this proposal refuses
+/// nonzero velocity/acceleration instead of treating an unknown moving body as parked.
+struct StationaryGroundBody {
+    Vec3 position, velocity, acceleration, centerOffset;
+    float radius{};
+};
+/// Cumulative caller-owned work; refusals do not refund consumed geometry work.
+struct StationaryGuidanceWork {
+    std::size_t broadVisits{}, pairChecks{}, terrainChecks{};
+};
+struct StationaryGroundQuery {
+    StationaryGroundBody mover;
+    Vec3 target;
+    std::span<const StationaryGroundBody> obstacles;
+    const TrajectoryConstraint& terrain;
+    float clearanceRadius, seedDeviation;
+    /// Includes the mover plus every borrowed obstacle.
+    std::size_t maximumBodies;
+    /// Cumulative narrow sphere-oracle ceiling; broad visits are counted separately.
+    /// This proposal quota is distinct from the later physical-intent step operation.
+    std::size_t maximumPairChecks;
+    NavigationIncrementalSettings routing;
+    const QueryControl& execution;
+};
+struct StationaryGroundResult {
+    PathStatus status{PathStatus::invalidRequest};
+    std::size_t written{}, expandedNodes{};
+};
+/// Synchronous proposal port, not authority to move, fit a curve or declare arrival.
+/// Corner seeds use the mover's observed XY plane; both endpoints retain their
+/// exact 3D coordinates. Only the full swept terrain oracle decides whether height
+/// transitions are supported, including float-integrator drift. Obstacles and
+/// controls are immutable borrowed snapshots throughout this call; caller includes
+/// every fixed occupation, excludes the mover, and owns all read-set/revision guards.
+/// Routing settings own their snapshot/ledger handle by value before any oracle call.
+/// An external body is never made controllable. Observer must be absent (voxel telemetry
+/// has no meaning here). Routing's nonnull shared ledger admits all dynamic geometry,
+/// graph and search buffers; a distinct execution ledger is refused. Small facade /
+/// empty graph owners, allocator overhead and caller-provided input/output are excluded;
+/// this is no process-RSS bound. No buffer or callback is retained after return.
+///
+/// Output must not alias inputs or work. Output is untouched on refusal. On success it contains
+/// only the written prefix; each proposed chord passed conservative sphere separation with the
+/// native two numeric reserves and the unchanged terrain clearance. Stamp/control checks precede
+/// publication; no host callback follows them. Unsupported mode/backend pairs throw
+/// NavigationComputeNotSupported before geometry. Device capability is required only
+/// when creating a router; a direct chord uses no router. No CPU fallback is supplied.
+/// Other oracle exceptions propagate.
+///
+/// Four circumscribed corners per obstacle seed a finite visibility graph. noPath
+/// means no candidate in this graph, never geometric impossibility/completeness.
+/// Graph quotas, cumulative pair quota and cooperative execution remain caller choices.
+/// For B obstacles, V<=4B+2 and E admitted arcs: dense preparation O(V^2*B) broad
+/// visits plus terrain callbacks, O(V+E) admitted buffers; existing router owns search.
+/// A clear direct chord needs O(B) visits and O(1) local storage. Allocators, callbacks,
+/// adjacency/sort, solving and destruction have their own costs and latency limits.
+[[nodiscard]] StationaryGroundResult proposeStationaryGroundRoute(const StationaryGroundQuery&,
+                                                                  std::span<Vec3> output,
+                                                                  StationaryGuidanceWork&);
+} // namespace rgn::motion_detail

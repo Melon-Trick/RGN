@@ -14,8 +14,8 @@ Le routeur retenu reçoit maintenant les contrôles déjà publics jusqu’aux b
 de réparation/batch et à la sortie ; port privé synchrone, mêmes stratégies et
 ledgers, refus vides et reprise du contexte qualifiés dans le périmètre de
 [71 contrats Windows et des corpus ciblés](test/benchmarks/reports/incremental-cooperative-20261018/README.md). Le plafond streaming
-reste refusé, GPU matériel non disponible ; prochaine action : guidance spatiale
-Ground et ownership du support, sans fermer les verdicts physiques restants.
+reste refusé, GPU matériel non disponible ; prochaine action : ownership indépendant du support puis intégration produit du noyau de guidance
+Ground, sans fermer les verdicts physiques restants. Noyau de guidage stationnaire natif qualifié dans son périmètre privé : 216 variantes,32 contrats Windows/FFM/publication,GCC/Clang/sanitaires partiels,132392 enregistrements Recast identiques hors temps ;trois compositions privées64/64 en4/2/2489pas,ledgers finaux nuls. Reconstruction et certificat scalaire partagés,aucun nouveau réglage/ABI ;intégration produit et ownership indépendant du support encore ouverts. [Cinq catégories et limites](test/benchmarks/reports/ground-guidance-kernel-20261018/README.md).
 
 La table de modes de formation prend explicitement les adresses des stratégies
 de largeur : compilation C++20 stricte GCC 13 refusée avant, acceptée après.
@@ -154,8 +154,8 @@ finales nulles. Captures, télémétrie, control blocks et RSS ne sont pas admis
 globalement. La transaction de contrôleurs Studio est qualifiée sous son ledger
 privé : staging, construction et identifiants copiés restent admis, sans plafond
 RSS. Le support retient cependant encore le plan source et sa courbe ; extraire
-cet ownership reste ouvert sous PUB-001/ARCH-001 et PLAN-001. Les ports de guidance
-spatiale restent à construire.
+cet ownership reste ouvert sous PUB-001/ARCH-001 et PLAN-001. Le noyau de guidance natif est qualifié séparément ; sa composition produit,
+son ownership retenu et ses ports publics restent à construire.
 [Transaction et limites](test/benchmarks/reports/studio-rested-retarget-20261018/README.md).
 [Preuves et limites](test/benchmarks/reports/constrained-plan-construction-20261018/README.md). Restent :
 
@@ -245,7 +245,7 @@ header privé retiré et quatre imports migrés. Contenu identique, garde isolé
 rouge/vert sur35523cd7, GCC/Clang et36prévisions par compilateur passent ;
 [portée du déplacement](test/benchmarks/reports/controller-identifiers-package-20261018/README.md). Aucun comportement ajouté par ce lot.
 
-Contrôles publics propagés au routeur retenu via port privé emprunté, sans nouvel ABI/réglage : refus sans préfixe et état réutilisable, trois familles CPU ; commentaires détaillés temps/mémoire. Régression publique rouge/verte, 71 contrats Windows distincts/FFM/publication, GCC/Clang, sanitaires partiels, Recast édité aller/retour et 66 196 records CSV identiques hors temps. Huit unités strictes du périmètre passent ; deux diagnostics IndexedAdjacency hérités et préparation provider cognitive40 restent ouverts. 21 comparatifs qualifiés, absolus20/21 avec streaming336,661ms>320 conservé ; aucune qualification GPU matériel ni gain CPU global. Guidance spatiale et ownership du support restent à poursuivre. [Contrats et limites](test/benchmarks/reports/incremental-cooperative-20261018/README.md).
+Contrôles publics propagés au routeur retenu via port privé emprunté, sans nouvel ABI/réglage : refus sans préfixe et état réutilisable, trois familles CPU ; commentaires détaillés temps/mémoire. Régression publique rouge/verte, 71 contrats Windows distincts/FFM/publication, GCC/Clang, sanitaires partiels, Recast édité aller/retour et 66 196 records CSV identiques hors temps. Huit unités strictes du périmètre passent ; deux diagnostics IndexedAdjacency hérités et préparation provider cognitive40 restent ouverts. 21 comparatifs qualifiés, absolus20/21 avec streaming336,661ms>320 conservé ; aucune qualification GPU matériel ni gain CPU global. Noyau de guidage stationnaire natif qualifié dans son périmètre privé : 216 variantes,32 contrats Windows/FFM/publication,GCC/Clang/sanitaires partiels,132392 enregistrements Recast identiques hors temps ;trois compositions privées64/64 en4/2/2489pas,ledgers finaux nuls. Reconstruction et certificat scalaire partagés,aucun nouveau réglage/ABI ;intégration produit et ownership indépendant du support encore ouverts. [Cinq catégories et limites](test/benchmarks/reports/ground-guidance-kernel-20261018/README.md). [Contrats et limites](test/benchmarks/reports/incremental-cooperative-20261018/README.md).
 
 Ownership du ledger : copies locales aux deux entrées antérieures, paramètre
 par valeur pour la nouvelle construction contrainte native. Contrat public et
@@ -259,7 +259,7 @@ terminal réutilise le rollout commun ; les commentaires exposent temps/espace e
 coûts exclus. Le support retient encore par alias le plan source et sa courbe :
 extraire un propriétaire indépendant reste un constat ARCH-001/PUB-001 et PLAN-001.
 [Transaction et limites](test/benchmarks/reports/studio-rested-retarget-20261018/README.md).
-Ports directs de construction C/Java et guidance spatiale partagée non qualifiés ;
+Ports directs de construction C/Java et intégration produit de la guidance non qualifiés ;
 aucune conformité globale déduite des tests ciblés.
 [Contrats, exceptions et limites](test/benchmarks/reports/constrained-plan-construction-20261018/README.md).
 

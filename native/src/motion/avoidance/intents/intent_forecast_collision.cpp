@@ -4,6 +4,7 @@
 #include <rgn/motion/avoidance/physical_avoidance_intents.h>
 #include <rgn/motion/constraints/separation_rounding.h>
 #include <rgn/planning/coordination/continuous_reservation_collision.h>
+#include <rgn/planning/coordination/linear_separation.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
 
 #include <algorithm>
@@ -27,12 +28,21 @@ IntentForecastBounds forecastBounds(const IntentForecast& actor) {
 bool separateBounds(const IntentForecastBounds& first,
                     const IntentForecastBounds& second,
                     double radius) {
-    return double(first.minimum.x) - double(second.maximum.x) > radius
-           || double(second.minimum.x) - double(first.maximum.x) > radius
-           || double(first.minimum.y) - double(second.maximum.y) > radius
-           || double(second.minimum.y) - double(first.maximum.y) > radius
-           || double(first.minimum.z) - double(second.maximum.z) > radius
-           || double(second.minimum.z) - double(first.maximum.z) > radius;
+    return coordination_detail::separatedAxisIntervals(double(first.minimum.x),
+                                                       double(first.maximum.x),
+                                                       double(second.minimum.x),
+                                                       double(second.maximum.x),
+                                                       radius)
+           || coordination_detail::separatedAxisIntervals(double(first.minimum.y),
+                                                          double(first.maximum.y),
+                                                          double(second.minimum.y),
+                                                          double(second.maximum.y),
+                                                          radius)
+           || coordination_detail::separatedAxisIntervals(double(first.minimum.z),
+                                                          double(first.maximum.z),
+                                                          double(second.minimum.z),
+                                                          double(second.maximum.z),
+                                                          radius);
 }
 /// Certifies one borrowed time interval and its immutable body envelopes. Charges
 /// each oracle call before evaluation, preserving interruptions and the original
@@ -105,7 +115,11 @@ bool certifyIntentPair(const IntentForecast& a,
         const auto nextB =
             y < b.points.size() ? b.points[y] : NavigationTimedPoint{b.points.back().position, end};
         if (!certifyInterval({a.points[x - 1], nextA, a.observation},
-                             {b.points[y - 1], nextB, b.observation}, radius, reserve, settings, result)) {
+                             {b.points[y - 1], nextB, b.observation},
+                             radius,
+                             reserve,
+                             settings,
+                             result)) {
             if (result.status == AvoidanceIntentStatus::conflict) {
                 result.agent = a.id;
                 result.otherAgent = b.id;

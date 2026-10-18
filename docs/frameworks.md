@@ -26,6 +26,18 @@ sans les retenir dans l’état ; façade directe sans contrôle conservée. Rou
 CPU complets, safe points GPU et refus sans préfixe sous le même contrat.
 [Qualification et limites](../test/benchmarks/reports/incremental-cooperative-20261018/README.md). [Extraction qualifiée](../test/benchmarks/reports/incremental-state-kernel-20261018/README.md).
 
+Le port de [guidage Ground stationnaire](../native/internal/rgn/motion/control/guidance/stationary_ground.h)
+compose observations immuables, contrainte de terrain, géométrie native et routeur
+retenu ; aucune autorité de mouvement ou publication de contrôleurs. Son graphe
+fini de candidats n'est pas une preuve de complétude. Le ledger capturé admet les
+buffers dynamiques ; contrôles, quotas et résultats sans préfixe restent explicites.
+`RouteExecution::writeNodes` partage la reconstruction de la façade et utilise
+le scratch déjà admis du propriétaire. Le certificat scalaire de bornes est dans
+[`linear_separation.h`](../native/internal/rgn/planning/coordination/linear_separation.h),
+également consommé par les enveloppes d'intentions physiques. Aucun moteur de
+recherche ou oracle de séparation recopié ; l'intégration produit reste distincte.
+[Périmètre et limites](../test/benchmarks/reports/ground-guidance-kernel-20261018/README.md).
+
 Le [contrat de budget CBS](../native/internal/rgn/motion/control/cbs/budget/contract.h)
 sépare les politiques fixe et temps/mémoire de leur composition immuable.
 L'admission d'exécution et les caches consomment ce port ; les ledgers PMR
