@@ -22,10 +22,12 @@ using ArrivalLayoutStrategy = ArrivalLayoutResult (*)(const ArrivalLayoutContext
 /// The consumer checks domain/moving-frame capabilities before invoking this pure kernel.
 [[nodiscard]] ArrivalLayoutResult gridArrivalLayout(const ArrivalLayoutContext&) noexcept;
 /// Closed containment in double precision, independent from routing and admission.
-[[nodiscard]] inline bool arrivalSubsetFits(const ArrivalSubset& region,
-                                            const ArrivalSubset& subset) noexcept {
+/// Zero subset radius represents a point. Positive execution subsets use the
+/// stricter wrapper below, preserving their existing validity contract.
+[[nodiscard]] inline bool arrivalEnvelopeFits(const ArrivalSubset& region,
+                                              const ArrivalSubset& subset) noexcept {
     if (!region.position.finite() || !subset.position.finite() || !std::isfinite(region.tolerance)
-        || !std::isfinite(subset.tolerance) || subset.tolerance <= 0
+        || !std::isfinite(subset.tolerance) || subset.tolerance < 0
         || region.tolerance < subset.tolerance)
         return false;
     const double x =
@@ -37,5 +39,9 @@ using ArrivalLayoutStrategy = ArrivalLayoutResult (*)(const ArrivalLayoutContext
     const double room =
         static_cast<double>(region.tolerance) - static_cast<double>(subset.tolerance);
     return x * x + y * y + z * z <= room * room;
+}
+[[nodiscard]] inline bool arrivalSubsetFits(const ArrivalSubset& region,
+                                            const ArrivalSubset& subset) noexcept {
+    return subset.tolerance > 0 && arrivalEnvelopeFits(region, subset);
 }
 } // namespace rgn::planning_detail

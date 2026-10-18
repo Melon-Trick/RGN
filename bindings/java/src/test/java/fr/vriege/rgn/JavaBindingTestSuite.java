@@ -18,6 +18,7 @@ public final class JavaBindingTestSuite {
         JavaBindingSmokeTest.run();
         JavaEngineCacheTest.run();
         JavaArrivalLayoutTest.run();
+        JavaRestedArrivalTest.run();
         JavaArrivalLayoutCorpus.run();
         if (groundAvailable(RGN.loadDefault())) {
             JavaGroundStreamingStateTest.run();

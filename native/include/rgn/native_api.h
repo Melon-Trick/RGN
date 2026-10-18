@@ -85,7 +85,7 @@ enum {
     RGN_PRODUCT_VERSION_MINOR = 2,
     RGN_PRODUCT_VERSION_PATCH = 0,
     RGN_NATIVE_ABI_VERSION_MAJOR = 1,
-    RGN_NATIVE_ABI_VERSION_MINOR = 128,
+    RGN_NATIVE_ABI_VERSION_MINOR = 129,
     RGN_NATIVE_ABI_VERSION_PATCH = 0,
     RGN_NATIVE_API_VERSION_MAJOR = RGN_NATIVE_ABI_VERSION_MAJOR,
     RGN_NATIVE_API_VERSION_MINOR = RGN_NATIVE_ABI_VERSION_MINOR,
@@ -5629,6 +5629,75 @@ rgn_navigation_arrival_placement_prepare(const RgnArrivalLayoutParticipant* part
                                          uint64_t capacity,
                                          RgnArrivalPlacementInfo* info);
 
+/** ABI 1.129: explicit own-endpoint proposal for a complete rested cohort. */
+typedef enum RgnRestedArrivalStatus {
+    RGN_RESTED_ARRIVAL_NOT_REQUESTED,
+    RGN_RESTED_ARRIVAL_SUCCESS,
+    RGN_RESTED_ARRIVAL_UNAVAILABLE,
+    RGN_RESTED_ARRIVAL_INVALID_INPUT,
+    RGN_RESTED_ARRIVAL_DENIED,
+    RGN_RESTED_ARRIVAL_BUDGET_EXCEEDED,
+    RGN_RESTED_ARRIVAL_CANCELLED,
+    RGN_RESTED_ARRIVAL_TIMED_OUT
+} RgnRestedArrivalStatus;
+typedef struct RgnRestedArrivalParticipant {
+    uint32_t struct_size, struct_version;
+    RgnVec3 position, velocity, acceleration, requested_goal;
+    float requested_tolerance, execution_tolerance;
+    uint32_t pending, allow_retarget;
+} RgnRestedArrivalParticipant;
+typedef struct RgnRestedArrivalInfo {
+    uint32_t struct_size, struct_version, status, reserved;
+    uint64_t proposed, peak_bytes;
+} RgnRestedArrivalInfo;
+/** Mechanical initialization only. All geometric settings and authority are required. */
+static inline RgnRestedArrivalParticipant
+rgn_rested_arrival_participant_init(void) { // NOLINT(modernize-redundant-void-arg): C ABI.
+#ifdef __cplusplus
+    RgnRestedArrivalParticipant result{};
+#else
+    RgnRestedArrivalParticipant result = {0};
+#endif
+    result.struct_size = sizeof(result);
+    result.struct_version = RGN_NATIVE_STRUCT_VERSION_1;
+    return result;
+}
+static inline RgnRestedArrivalInfo
+rgn_rested_arrival_info_init(void) { // NOLINT(modernize-redundant-void-arg): C ABI.
+#ifdef __cplusplus
+    RgnRestedArrivalInfo result{};
+#else
+    RgnRestedArrivalInfo result = {0};
+#endif
+    result.struct_size = sizeof(result);
+    result.struct_version = RGN_NATIVE_STRUCT_VERSION_1;
+    result.status = RGN_RESTED_ARRIVAL_INVALID_INPUT;
+    return result;
+}
+#define RGN_RESTED_ARRIVAL_PARTICIPANT_INIT rgn_rested_arrival_participant_init()
+#define RGN_RESTED_ARRIVAL_INFO_INIT rgn_rested_arrival_info_init()
+/** Borrowed immutable strided inputs, contiguous initialized subset output (capacity>=count).
+ * Include every request member, even completed members. pending/allow_retarget are 0 or 1.
+ * requested_* are the original user regions; execution_tolerance is unchanged precision.
+ * allow_retarget is an explicit owner grant to replace a generated endpoint; obligatory
+ * routes/actions must be denied. No parked-peer movement or arrival declaration is implied.
+ * Only pending output indices are written on success; refusal leaves every subset untouched.
+ * All members must be at exact rest in their original regions, and proposed full subsets
+ * must fit. The owner still validates revisions, motion/support and atomic installation.
+ * Scratch is charged to maximum_bytes and optional execution ledger; peak excludes transport
+ * storage. All data/controls are borrowed synchronously and must remain immutable/alive.
+ */
+RGN_NATIVE_API RgnNavigationStatus RGN_NATIVE_CALL
+rgn_navigation_rested_arrivals_propose(const RgnRestedArrivalParticipant* participants,
+                                       uint64_t count,
+                                       uint64_t stride,
+                                       uint64_t maximum_participants,
+                                       uint64_t maximum_bytes,
+                                       const RgnExecutionControl* control,
+                                       RgnArrivalLayoutResult* subsets,
+                                       uint64_t capacity,
+                                       RgnRestedArrivalInfo* info);
+
 typedef enum RgnReservationRouteAlgorithm {
     RGN_RESERVATION_ROUTE_SPATIAL_EXCLUSION = 0,
     /** Shared fixed-world Ground goals: subset placement using user waypoint precision.
@@ -8109,6 +8178,17 @@ typedef struct RgnNativeApi {
         RgnArrivalLayoutResult*,
         uint64_t,
         RgnArrivalPlacementInfo*);
+    /** ABI 1.129: complete rested-cohort geometric proposal; no motion publication. */
+    RgnNavigationStatus(RGN_NATIVE_CALL* rested_arrivals_propose)(
+        const RgnRestedArrivalParticipant*,
+        uint64_t,
+        uint64_t,
+        uint64_t,
+        uint64_t,
+        const RgnExecutionControl*,
+        RgnArrivalLayoutResult*,
+        uint64_t,
+        RgnRestedArrivalInfo*);
 } RgnNativeApi;
 
 /** Bounded event stream. kind: 1 query, 2 chunk, 3 registry.

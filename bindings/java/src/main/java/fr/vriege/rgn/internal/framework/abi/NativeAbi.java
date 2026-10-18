@@ -2,7 +2,7 @@ package fr.vriege.rgn.internal.framework.abi;
 
 import java.util.Map;
 
-/** Canonical 64-bit memory contract for native ABI 1.128. */
+/** Canonical 64-bit memory contract for native ABI 1.129. */
 public final class NativeAbi {
     public static final class ReservationRecoveryBuffer {
         public static final int SIZE = 48;
@@ -1770,7 +1770,7 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 4456;
+        public static final int NATIVE_API = 4464;
         public static final int GROUND_LOD_LEVEL_REQUEST = 40;
         public static final int GROUND_LOD_RESULT_INFO = 40;
         public static final int TRAJECTORY_CONSTRAINT = 48;
@@ -2286,6 +2286,34 @@ public final class NativeAbi {
         private ArrivalLayoutParticipant() {}
     }
 
+    public static final class RestedArrivalParticipant {
+        public static final int SIZE = 72;
+        public static final long STRUCT_SIZE = 0,
+                STRUCT_VERSION = 4,
+                POSITION = 8,
+                VELOCITY = 20,
+                ACCELERATION = 32,
+                REQUESTED_GOAL = 44,
+                REQUESTED_TOLERANCE = 56,
+                EXECUTION_TOLERANCE = 60,
+                PENDING = 64,
+                ALLOW_RETARGET = 68;
+
+        private RestedArrivalParticipant() {}
+    }
+
+    public static final class RestedArrivalInfo {
+        public static final int SIZE = 32;
+        public static final long STRUCT_SIZE = 0,
+                STRUCT_VERSION = 4,
+                STATUS = 8,
+                RESERVED = 12,
+                PROPOSED = 16,
+                PEAK_BYTES = 24;
+
+        private RestedArrivalInfo() {}
+    }
+
     public static final class ArrivalPlacementInfo {
         public static final int SIZE = 24;
         public static final long STRUCT_SIZE = 0, STRUCT_VERSION = 4, STATUS = 8, RESERVED = 12, PEAK_BYTES = 16;
@@ -2361,6 +2389,7 @@ public final class NativeAbi {
         public static final long AVOIDANCE_FINISH_INTENT_STEP = 4432;
         public static final long ARRIVAL_LAYOUT_PROPOSE = 4440;
         public static final long ARRIVAL_PLACEMENT_PREPARE = 4448;
+        public static final long RESTED_ARRIVALS_PROPOSE = 4456;
 
         public static final long RESERVATIONS_PREVIEW_CBS = 4208;
         public static final long COMPUTE_CAPABILITIES = 4216;
@@ -3664,6 +3693,25 @@ public final class NativeAbi {
                 entry("RgnNativeApi.avoidance_begin_intent_step", Api.AVOIDANCE_BEGIN_INTENT_STEP),
                 entry("RgnNativeApi.avoidance_finish_intent_step", Api.AVOIDANCE_FINISH_INTENT_STEP),
                 entry("RgnNativeApi.arrival_layout_propose", Api.ARRIVAL_LAYOUT_PROPOSE),
+                entry("RgnNativeApi.rested_arrivals_propose", Api.RESTED_ARRIVALS_PROPOSE),
+                entry("RgnRestedArrivalParticipant.size", RestedArrivalParticipant.SIZE),
+                entry("RgnRestedArrivalParticipant.struct_size", RestedArrivalParticipant.STRUCT_SIZE),
+                entry("RgnRestedArrivalParticipant.struct_version", RestedArrivalParticipant.STRUCT_VERSION),
+                entry("RgnRestedArrivalParticipant.position", RestedArrivalParticipant.POSITION),
+                entry("RgnRestedArrivalParticipant.velocity", RestedArrivalParticipant.VELOCITY),
+                entry("RgnRestedArrivalParticipant.acceleration", RestedArrivalParticipant.ACCELERATION),
+                entry("RgnRestedArrivalParticipant.requested_goal", RestedArrivalParticipant.REQUESTED_GOAL),
+                entry("RgnRestedArrivalParticipant.requested_tolerance", RestedArrivalParticipant.REQUESTED_TOLERANCE),
+                entry("RgnRestedArrivalParticipant.execution_tolerance", RestedArrivalParticipant.EXECUTION_TOLERANCE),
+                entry("RgnRestedArrivalParticipant.pending", RestedArrivalParticipant.PENDING),
+                entry("RgnRestedArrivalParticipant.allow_retarget", RestedArrivalParticipant.ALLOW_RETARGET),
+                entry("RgnRestedArrivalInfo.size", RestedArrivalInfo.SIZE),
+                entry("RgnRestedArrivalInfo.struct_size", RestedArrivalInfo.STRUCT_SIZE),
+                entry("RgnRestedArrivalInfo.struct_version", RestedArrivalInfo.STRUCT_VERSION),
+                entry("RgnRestedArrivalInfo.status", RestedArrivalInfo.STATUS),
+                entry("RgnRestedArrivalInfo.reserved", RestedArrivalInfo.RESERVED),
+                entry("RgnRestedArrivalInfo.proposed", RestedArrivalInfo.PROPOSED),
+                entry("RgnRestedArrivalInfo.peak_bytes", RestedArrivalInfo.PEAK_BYTES),
                 entry("RgnNativeApi.arrival_placement_prepare", Api.ARRIVAL_PLACEMENT_PREPARE),
                 entry("RgnArrivalPlacementInfo.size", ArrivalPlacementInfo.SIZE),
                 entry("RgnArrivalPlacementInfo.struct_size", ArrivalPlacementInfo.STRUCT_SIZE),

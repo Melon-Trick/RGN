@@ -14,6 +14,7 @@ import fr.vriege.rgn.internal.archive.NativeArchiveMemory;
 import fr.vriege.rgn.internal.calls.NativeFunctions;
 import fr.vriege.rgn.internal.coordination.arrival.NativeArrivalLayout;
 import fr.vriege.rgn.internal.coordination.arrival.NativeArrivalPlacement;
+import fr.vriege.rgn.internal.coordination.arrival.NativeRestedArrivals;
 import fr.vriege.rgn.internal.coordination.formation.NativeFormation;
 import fr.vriege.rgn.internal.coordination.formation.NativeMovingFormation;
 import fr.vriege.rgn.internal.framework.abi.NativeAbi;
@@ -60,6 +61,8 @@ import fr.vriege.rgn.navigation.coordination.arrival.ArrivalLayoutParticipant;
 import fr.vriege.rgn.navigation.coordination.arrival.ArrivalLayoutResult;
 import fr.vriege.rgn.navigation.coordination.arrival.ArrivalPlacementAlgorithm;
 import fr.vriege.rgn.navigation.coordination.arrival.ArrivalPlacementResult;
+import fr.vriege.rgn.navigation.coordination.arrival.RestedArrivalParticipant;
+import fr.vriege.rgn.navigation.coordination.arrival.RestedArrivalResult;
 import fr.vriege.rgn.navigation.engine.NavigationEngine;
 import fr.vriege.rgn.navigation.engine.NavigationEngineConfig;
 import fr.vriege.rgn.navigation.engine.NavigationLinkConstraint;
@@ -284,6 +287,23 @@ public final class RGN {
             ExecutionControl control) {
         return NativeArrivalPlacement.prepare(
                 nativeFunctions, algorithm, participants, option, maximumOptions, margin, maximumBytes, control);
+    }
+
+    /** Proposes own generated endpoints only when the complete cohort is at exact rest
+     * in its original regions. Precision is unchanged; no arrival or motion is published.
+     * The owner must deny obligatory route/action replacement and still validate revisions,
+     * certify support/dynamics/separation and atomically install any replacement plans.
+     * @param participants complete immutable request snapshot, including completed members
+     * @param maximumParticipants explicit cohort quota
+     * @param maximumBytes explicit admitted native scratch bound, excluding Java transport
+     * @param control cancellation, deadline and optional shared admission ledger
+     * @return pending input indices and contained subsets, or an explicit refusal */
+    public RestedArrivalResult proposeRestedArrivals(
+            List<RestedArrivalParticipant> participants,
+            long maximumParticipants,
+            long maximumBytes,
+            ExecutionControl control) {
+        return NativeRestedArrivals.propose(nativeFunctions, participants, maximumParticipants, maximumBytes, control);
     }
 
     /** Retains an immutable host/native collision oracle independently of its originating handle.

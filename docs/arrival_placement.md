@@ -91,3 +91,44 @@ Les limites d’acteurs, de préparation, de requête et de mouvement restent ch
 par l’utilisateur. Les ports C/Java du service géométrique et d’affectation ne
 qualifient pas à eux seuls une orchestration physique hôte ; cette parité reste
 suivie sous ARCH-001.
+
+## Fin de cohorte au repos
+
+Le contrat natif `proposeNavigationRestedArrivals`, son port C
+`rgn_navigation_rested_arrivals_propose` et Java `RGN.proposeRestedArrivals`
+transforment un snapshot complet en propositions géométriques. Ils sont distincts
+des stratégies de placement : aucun packing, détour ou déplacement de voisin
+n'est calculé. Le propriétaire fournit tous les membres de la requête couplée,
+y compris ceux déjà terminés, les régions originales et la précision d'exécution.
+
+Chaque membre doit être exactement au repos, dans sa région originale. Pour
+chaque membre en attente, la boule d'exécution entière, centrée sur sa position
+observée avec sa tolérance inchangée, doit tenir dans cette région. Un membre déjà
+terminé doit seulement avoir sa position dans sa région ; on ne lui impose pas
+une nouvelle enveloppe. La vérification est tridimensionnelle en double précision,
+sans epsilon supplémentaire. Une cohorte partiellement éligible est refusée :
+figer un membre trop tôt peut gêner ceux encore en transit.
+
+Le grant `allowRetarget` est une décision explicite du propriétaire pour remplacer
+un endpoint **généré**. La proximité seule ne donne aucune autorité ; un trajet
+ou une action obligatoire doit rester refusé par son propriétaire. Le contrat
+ne modifie pas la consommation ordonnée des routes ordinaires. Il n'autorise
+aucun déplacement d'un autre agent et ne déclare aucun événement d'arrivée.
+
+Les observations sont lues une seule fois dans un buffer PMR admis. Le quota
+obligatoire `maximumParticipants`, le ledger et le contrôle d'exécution sont
+fournis par le propriétaire. Le scratch est chargé aux deux ledgers s'ils sont
+distincts. Temps O(n), stockage O(n), hors coûts des callbacks/allocateurs ; le
+commentaire local détaille la réservation unique et les coûts de destruction.
+Les callbacks et ledgers sont empruntés pour l'appel, immuables et vivants jusqu'au
+retour. Après la dernière vérification coopérative, seuls les indices en attente
+sont écrits ; aucun refus ne publie de préfixe. Java rend une map immutable des
+indices concernés. Aucun stockage natif n'est retenu. La métrique de pic inclut
+les charges préexistantes du ledger, pas les buffers de transport ni le RSS.
+
+Le propriétaire doit encore vérifier les révisions et le snapshot, préparer les
+plans sous budget, certifier support, dynamique et séparation, puis installer
+atomiquement le groupe et exécuter un véritable pas du contrôleur. La réussite
+géométrique n'est pas une preuve de fin physique ni de progrès universel. Cette
+orchestration réactive de production reste à intégrer, notamment dans Studio ;
+les trois compositions diagnostiques ne constituent pas une qualification GUI.

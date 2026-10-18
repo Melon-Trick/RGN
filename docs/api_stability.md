@@ -1,3 +1,15 @@
+## ABI 1.129 — Propositions de fin de cohorte au repos
+
+`rested_arrivals_propose` est ajouté à l'offset **4 456**, table de **4 464 octets**
+sur 64 bits. Tous les offsets précédents sont conservés. Les nouveaux records
+`RgnRestedArrivalParticipant` (72 octets) et `RgnRestedArrivalInfo` (32 octets)
+sont contrôlés par l'émetteur natif et Java ; les sorties réutilisent
+`RgnArrivalLayoutResult`. Java requiert 1.129. Les régions originales, la précision
+et les quotas sont fournis explicitement ; aucun défaut n'est ajouté ou augmenté.
+Le contrat commun propose des endpoints générés contenus, sous autorité explicite,
+quand toute la cohorte est au repos dans ses régions originales. Il ne publie aucun
+contrôleur et ne déclare aucune arrivée. [Contrat et responsabilités](arrival_placement.md#fin-de-cohorte-au-repos).
+
 ## ABI 1.125 — Budget CBS temps/mémoire
 
 `RgnReservationCbsSettings` passe de 64 à 80 octets par ajout en fin de

@@ -18,9 +18,15 @@ public final class NativeArrivalLayoutCalls {
     private final NativeCallContext context;
     private final MethodHandle propose;
     private final MethodHandle prepare;
+    private final MethodHandle rested;
 
     public NativeArrivalLayoutCalls(NativeCallContext context) {
         this.context = context;
+        rested = bind(
+                context.linker(),
+                context.dispatch(),
+                NativeAbi.Api.RESTED_ARRIVALS_PROPOSE,
+                ofInt(ADDRESS, JAVA_LONG, JAVA_LONG, JAVA_LONG, JAVA_LONG, ADDRESS, ADDRESS, JAVA_LONG, ADDRESS));
         prepare = bind(
                 context.linker(),
                 context.dispatch(),
@@ -81,6 +87,29 @@ public final class NativeArrivalLayoutCalls {
                 option,
                 maximumOptions,
                 margin,
+                maximumBytes,
+                execution,
+                output,
+                capacity,
+                info));
+    }
+
+    public void rested(
+            MemorySegment participants,
+            long count,
+            long stride,
+            long maximumParticipants,
+            long maximumBytes,
+            MemorySegment execution,
+            MemorySegment output,
+            long capacity,
+            MemorySegment info) {
+        context.check(intCall(
+                rested,
+                participants,
+                count,
+                stride,
+                maximumParticipants,
                 maximumBytes,
                 execution,
                 output,

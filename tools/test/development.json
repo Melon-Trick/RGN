@@ -2,14 +2,31 @@
   "version": 1,
   "scopes": {
     "crowd-outcomes": {
-      "targets": ["rgn.editor-report", "rgn.editor-report-tests"],
-      "tests": ["editor-crowd-audit", "editor-stall-observation", "editor-crowd-smoothing-inputs", "editor-reports"],
+      "targets": [
+        "rgn.editor-report",
+        "rgn.editor-report-tests"
+      ],
+      "tests": [
+        "editor-crowd-audit",
+        "editor-stall-observation",
+        "editor-crowd-smoothing-inputs",
+        "editor-reports"
+      ],
       "java": false,
       "python": false
     },
     "arrival-storage": {
-      "targets": ["rgn.editor-report", "rgn.editor-arrival-placement-tests"],
-      "tests": ["editor-arrival-placement", "editor-arrival-storage", "editor-boundaries", "configuration-contract", "numeric-default-baseline"],
+      "targets": [
+        "rgn.editor-report",
+        "rgn.editor-arrival-placement-tests"
+      ],
+      "tests": [
+        "editor-arrival-placement",
+        "editor-arrival-storage",
+        "editor-boundaries",
+        "configuration-contract",
+        "numeric-default-baseline"
+      ],
       "java": false,
       "python": false
     },
@@ -21,17 +38,37 @@
     },
     "nearby-arrivals": {
       "targets": [
-        "rgn.physical-intents", "rgn.physical-avoidance", "rgn.intent-projection",
-        "rgn.intent-preparation", "rgn.prepared-avoidance-api", "rgn.editor-report",
-        "rgn.editor-intent-step-tests", "rgn.java-abi-layout", "rgn_c"
+        "rgn.physical-intents",
+        "rgn.physical-avoidance",
+        "rgn.intent-projection",
+        "rgn.intent-preparation",
+        "rgn.prepared-avoidance-api",
+        "rgn.editor-report",
+        "rgn.editor-intent-step-tests",
+        "rgn.java-abi-layout",
+        "rgn_c"
       ],
       "tests": [
-        "physical-intents", "physical-avoidance", "intent-projection", "intent-preparation",
-        "prepared-avoidance-api", "editor-intent-step", "editor-intent-step-stopping",
-        "editor-nearby-arrivals", "editor-crowd-arrival-region", "editor-crowd-audit",
-        "editor-crowd-smoothing-2", "editor-crowd-smoothing-inputs", "configuration-contract",
-        "numeric-default-baseline", "java-abi-layout", "java-api-parity", "java-parity-guard",
-        "java-transport-boundaries", "java-import-style", "c-api-exports"
+        "physical-intents",
+        "physical-avoidance",
+        "intent-projection",
+        "intent-preparation",
+        "prepared-avoidance-api",
+        "editor-intent-step",
+        "editor-intent-step-stopping",
+        "editor-nearby-arrivals",
+        "editor-crowd-arrival-region",
+        "editor-crowd-audit",
+        "editor-crowd-smoothing-2",
+        "editor-crowd-smoothing-inputs",
+        "configuration-contract",
+        "numeric-default-baseline",
+        "java-abi-layout",
+        "java-api-parity",
+        "java-parity-guard",
+        "java-transport-boundaries",
+        "java-import-style",
+        "c-api-exports"
       ],
       "java": true,
       "python": false
@@ -1229,7 +1266,9 @@
         "rgn.steering-visibility",
         "rgn.trajectory-shape",
         "rgn.volume-motion",
-        "rgn_c"
+        "rgn_c",
+        "rgn.rested-arrivals",
+        "rgn.c-api-rested-arrivals"
       ],
       "tests": [
         "arrival-placement-api",
@@ -1277,7 +1316,9 @@
         "steering-visibility",
         "trajectory-shape",
         "volume-motion",
-        "editor-perimeter-arrival-placement"
+        "editor-perimeter-arrival-placement",
+        "rested-arrivals",
+        "c-api-rested-arrivals"
       ],
       "java": true,
       "python": false
@@ -1316,7 +1357,9 @@
         "rgn.steering-visibility",
         "rgn.trajectory-shape",
         "rgn.volume-motion",
-        "rgn_c"
+        "rgn_c",
+        "rgn.rested-arrivals",
+        "rgn.c-api-rested-arrivals"
       ],
       "tests": [
         "arrival-placement-api",
@@ -1368,7 +1411,66 @@
         "steering-visibility",
         "trajectory-shape",
         "volume-motion",
-        "editor-perimeter-arrival-placement"
+        "editor-perimeter-arrival-placement",
+        "rested-arrivals",
+        "c-api-rested-arrivals"
+      ],
+      "java": true,
+      "python": false
+    },
+    "rested-arrivals": {
+      "targets": [
+        "rgn.action-trajectory",
+        "rgn.action-lifecycle",
+        "rgn.motion-route",
+        "rgn.semantic-api",
+        "rgn.java-abi-layout",
+        "rgn.steering-visibility",
+        "rgn.movement-controller",
+        "rgn.volume-motion",
+        "rgn.trajectory-shape",
+        "rgn.ground-trajectory",
+        "rgn.editor-report",
+        "rgn_c",
+        "rgn.ground-corpus",
+        "rgn.editor-report-tests",
+        "rgn.engine-scheduler-memory",
+        "rgn.c-api-engine-memory",
+        "rgn.engine-ground-memory",
+        "rgn.rested-arrivals",
+        "rgn.c-api-rested-arrivals",
+        "rgn.arrival-placement-api",
+        "rgn.arrival-layout-api",
+        "rgn.arrival-layout-corpus"
+      ],
+      "tests": [
+        "action-trajectory",
+        "action-lifecycle",
+        "motion-route",
+        "semantic-api",
+        "java-abi-layout",
+        "c-api-v1-7-layout",
+        "java-api-parity",
+        "java-parity-guard",
+        "configuration-contract",
+        "java-import-style",
+        "steering-visibility",
+        "movement-controller",
+        "volume-motion",
+        "trajectory-shape",
+        "ground-trajectory",
+        "ground-motion-corpus",
+        "editor-reports",
+        "editor-replan-corpus",
+        "editor-support-forecast-generality",
+        "engine-scheduler-memory",
+        "c-api-engine-memory",
+        "engine-ground-memory",
+        "rested-arrivals",
+        "c-api-rested-arrivals",
+        "arrival-placement-api",
+        "arrival-layout-api",
+        "arrival-layout-corpus"
       ],
       "java": true,
       "python": false

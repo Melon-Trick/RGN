@@ -203,6 +203,16 @@ C commun reste dans `ffi/coordination`, avec les primitives de stride dans
 compose les contrôles et la préparation native puis requête les routes ; aucun
 algorithme d’affectation n’est recopié dans l’éditeur ou Java.
 
+Le [contrat de fin de cohorte au repos](arrival_placement.md#fin-de-cohorte-au-repos)
+reste un calcul géométrique distinct dans `planning/coordination/arrival` :
+snapshot complet emprunté, autorité explicite sur chaque endpoint généré,
+repos exact et confinement dans les régions originales. Il réutilise le port
+`NavigationArrivalPlacementOutput`, la règle de confinement commune et les
+services PMR/admission/pic/annulation. C et Java transportent les mêmes données
+en ABI1.129 ; le writer de sous-région est commun aux deux transports C.
+Il ne sélectionne pas un algorithme de packing et ne publie pas de contrôleurs.
+La transaction physique, les stamps et le raccordement Studio restent propriétaires.
+
 La fabrique de contrôleur de sous-région et le contrôle de capacité Ground fixe
 appartiennent à
 [`motion/control/arrival/controller.h`](../native/internal/rgn/motion/control/arrival/controller.h)

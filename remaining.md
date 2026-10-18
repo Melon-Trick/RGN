@@ -435,23 +435,28 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
   guidance de cette sonde non intégrée. Le raffinement par intervalle est
   écarté : mode 9, 58→46 fins observées malgré un audit sûr. Le même état avant
   divergence est capturé : pas 467, quotas non épuisés. La reprise après changement
-  du voisin régresse aussi (58→34 fins au mode 9), sans intégration. Admettre
-  la composition de guidance privée sous contrats natifs, budgets/mémoire,
-  annulation et stamps. La même sonde termine trois captures à 64/64 après
-  691/634/2786 pas supplémentaires, sous le plafond explicite de 3600 ; audits
-  indépendants stricts et flamme à faits identiques passent. Une sortie
-  séquentielle certifiée débloque la scène transformée. Les trois verdicts
-  initiaux failed, le premier refus collectif 47/64 et les essais régressifs
-  restent conservés. Aucune intégration SDK/Studio ni parité C/Java de cette
-  guidance ; autorité, régions originales, budgets distincts de préparation
-  et rétention, annulation/stamps et publication atomique à contractualiser.
-  La construction contrainte explicite borne désormais propriétaire/chemin,
-  fitting et plans préparés conservés ; la rétention Engine reste distincte.
-  Les trois continuations gardent64/64 et leurs pas/états sous3Mio partagés
-  pour graphes/plans, sans borne RSS ni admission complète des captures.
-  Dériver les libérations de dépendances observées sous autorité explicite,
-  sans listes de barrières de fixtures ; qualifier transaction, variantes,
-  consommateurs C/Java/Studio et chaque réussite historique.
+  du voisin régresse aussi (58→34 fins au mode 9), sans intégration. Le contrat de proposition géométrique de fin de cohorte au repos est livré
+  C++/C/Java en ABI1.129 : régions originales, précision inchangée et grant
+  explicite sur chaque endpoint généré ; cohorte complète, scratch O(n) admis,
+  annulation/échéance et sorties sans préfixe sur refus. 36 variantes, quatre
+  unités strictes, GCC/Clang/sanitaires ciblés, 27 contrats Windows et
+  FFM/publication passent ; C11 direct Linux qualifié dans son périmètre.
+  Trois continuations privées gardent64/64 et les traces/états du prototype de
+  cohorte en4/2/2489pas supplémentaires, sous3600pas et3Mio explicites.
+  Aucun fichier de barrières ni déplacement de voisin garé ; audits stricts
+  passants, ledger final nul et verdicts initiaux failed conservés. La politique
+  individuelle plus lente est écartée. Flamme finale à faits identiques sans
+  perte ni symbole inconnu signalé ; essais refusé/perdu conservés, aucun gain
+  CPU revendiqué. Défauts/baseline164 et contrôles physiques inchangés.
+  Raccorder maintenant cette proposition à une transaction de contrôleurs :
+  vérification des révisions/stamps, plans admis, certification support/dynamique/
+  séparation, installation atomique puis vrai pas du contrôleur. La proposition
+  seule ne déclare aucune arrivée et ne remplace aucune route/action obligatoire.
+  Studio et la parité des orchestrations physiques hôtes restent ouverts ;
+  les trois captures ne qualifient pas toutes les situations ni le RSS. La
+  construction contrainte explicite et la rétention Engine restent distinctes.
+  Qualifier les variantes et chaque réussite historique avant d'élargir le périmètre.
+  [Contrat de cohorte, cinq catégories et limites](test/benchmarks/reports/ground-rested-arrivals-20261018/README.md).
   [Correctif mémoire et limites](test/benchmarks/reports/memory-ledger-callbacks-20261018/README.md).
   [Composition native privée, quatre catégories et limites](test/benchmarks/reports/ground-guidance-composition-20261018/README.md). [Capture et limites](test/benchmarks/reports/ground-stopping-choice-20261017/README.md).
   [Accès spatiaux et limites](test/benchmarks/reports/ground-route-access-20261017/README.md). Reprendre ensuite

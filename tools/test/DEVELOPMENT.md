@@ -124,6 +124,15 @@ automatique impossible refuse sans publier de mouvement ni remplacer l’occupat
 sûre précédente. Le freinage demandé et les reprises réalisables restent couverts
 par les consommateurs historiques. Aucun réglage ou budget n’est élargi.
 
+`rested-arrivals` vérifie la proposition géométrique native de fin de cohorte :
+36 variantes de géométrie/ordre, autorité explicite, repos exact, confinement des
+sous-régions, publication sans écriture partielle, quotas, annulation et échéance.
+Il reprend les contrats historiques de placement, plans, contrôleurs et corpus
+Ground, le C11/dispatch/ABI et Java FFM/publication. Les ports natifs de proposition
+ne publient pas de mouvement ; ce scope ne qualifie pas leur future intégration
+réactive Studio ni toutes les foules. Les gardes sont aussi dans `reactive-arrival`
+et `reservation-recovery`.
+
 `editor-intents` inclut le certificat de projection natif et 36 variantes
 réactives de capsules verticales sur Ground plat (deux hauteurs, trois dynamiques,
 deux transformations, trois ordres). Le même oracle indépendant contrôle les
