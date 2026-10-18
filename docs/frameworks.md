@@ -47,6 +47,16 @@ Le proposant natif et le support de trajectoire Studio utilisent cette même rè
 sans dépendance de Motion vers Studio. Le filtre conserve la séparation étroite
 native et ses garanties ; il ne certifie pas les pairs mobiles.
 
+La sortie admise pour les consommateurs de plans est
+[`OwnedStationaryGroundPath`](../native/internal/rgn/motion/control/guidance/owned_stationary_path.h).
+Elle partage le même noyau et les mêmes gardes que la sortie publique vers un span.
+Le port statique de sortie sépare préparation privée et publication sans callback ;
+le graphe/recherche est libéré avant l'admission des P points réels. Studio ne
+dimensionne plus un buffer d'après le nombre de seeds du graphe et ne recopie plus
+une sortie Vec3 intermédiaire. Le lease de source reste présent jusqu'à son adoption
+par MotionPlan ; budgets de propriétaire et coûts de destruction restent distincts
+d'un plafond RSS. Ce helper interne n'ajoute aucun mode public ni ABI.
+
 Le port privé [`MotionPlanSupportAccess`](../native/internal/rgn/motion/trajectory/motion_plan_support.h)
 retient le propriétaire réel de la contrainte déjà présente dans un plan ; les
 wrappers à un segment suivent la même sémantique que `constraint()`. Il ne crée

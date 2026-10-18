@@ -1,5 +1,6 @@
 #include <rgn/framework/memory/retained_memory_budget.h>
 #include <rgn/motion/constraints/separation_rounding.h>
+#include <rgn/motion/control/guidance/owned_stationary_path.h>
 #include <rgn/motion/control/navigation_stationary_ground.h>
 #include <rgn/navigation/foundation/navigation_domain.h>
 #include <rgn/navigation/foundation/navigation_types.h>
@@ -23,11 +24,17 @@
 #include <memory>
 #include <span>
 #include <stdexcept>
+#include <type_traits>
+#include <utility>
 #include <vector>
 
 namespace {
 using namespace rgn;
 using motion_detail::separationRoundingMargin;
+static_assert(std::is_move_constructible_v<motion_detail::OwnedStationaryGroundPath>);
+static_assert(!std::is_move_assignable_v<motion_detail::OwnedStationaryGroundPath>);
+static_assert(!std::is_copy_constructible_v<motion_detail::OwnedStationaryGroundPath>);
+static_assert(!std::is_copy_assignable_v<motion_detail::OwnedStationaryGroundPath>);
 void require(bool value, const char* message) {
     if (!value)
         throw std::runtime_error(message);
@@ -38,8 +45,11 @@ public:
     mutable std::size_t calls{};
     bool change{}, deny{};
     std::function<void()> onPermit;
+    std::function<void()> onStamp;
     std::shared_ptr<std::atomic_bool> cancel;
     TrajectoryConstraintStamp stamp() const override {
+        if (onStamp)
+            onStamp();
         return {navigation_domains::ground, 1, revision};
     }
     bool contains(Vec3 p) const override {
@@ -139,6 +149,23 @@ void variant(
     audit(std::span(output).first(result.written), mover, obstacles);
     require(work.pairChecks > 0 && work.terrainChecks > 0 && budget->used() == 0,
             "all dynamic proposal buffers retire to the owner ledger");
+    {
+        NavigationStationaryGroundWork ownedWork;
+        const auto owned = motion_detail::proposeOwnedStationaryGroundPath(query, ownedWork);
+        require(owned.result.status == result.status && owned.result.written == result.written
+                    && owned.result.expandedNodes == result.expandedNodes
+                    && owned.path.points.size() == result.written,
+                "owning and external outputs use the same solver and route");
+        for (std::size_t i = 0; i < result.written; ++i)
+            require(owned.path.points[i].position == output[i], "owned points are identical");
+        require(ownedWork.pairChecks == work.pairChecks && ownedWork.broadVisits == work.broadVisits
+                    && ownedWork.terrainChecks == work.terrainChecks,
+                "output ownership does not change geometry work");
+        require(budget->used() == result.written * sizeof(PathPoint)
+                    && owned.sourceStorage.bytes() == budget->used(),
+                "only the actual owned path survives graph retirement");
+    }
+    require(budget->used() == 0, "owned path releases its source lease");
 }
 void variants() {
     std::size_t count{};
@@ -268,12 +295,81 @@ void directAndBudget() {
     require(overflow.status == PathStatus::invalidRequest && overflow.written == 0,
             "nonrepresentable physical-center norm is refused");
 }
+void ownedAdmissionAndPublication() {
+    for (const bool same : {false, true}) {
+        const auto count = same ? 1U : 2U;
+        for (const bool insufficient : {false, true}) {
+            const auto bytes = count * sizeof(PathPoint);
+            auto budget = std::make_shared<RetainedMemoryBudget>(bytes - (insufficient ? 1U : 0U));
+            NavigationIncrementalSettings routing;
+            routing.nodes(2).portals(2).expansions(2).memory(budget);
+            Plane plane;
+            QueryControl execution;
+            execution.memoryBudget = budget;
+            const NavigationStationaryGroundQuery query{body({}, .25F),
+                                                        same ? Vec3{} : Vec3{2, 0, 0},
+                                                        {},
+                                                        plane,
+                                                        0,
+                                                        0,
+                                                        1,
+                                                        8,
+                                                        routing,
+                                                        execution};
+            {
+                NavigationStationaryGroundWork work;
+                auto source = motion_detail::proposeOwnedStationaryGroundPath(query, work);
+                auto owned = std::move(source);
+                require(source.sourceStorage.bytes() == 0,
+                        "move construction transfers the source lease without refunding it");
+                require(
+                    owned.result.status
+                        == (insufficient ? PathStatus::budgetExceeded : PathStatus::success),
+                    "owned output admits its exact point count, never worst-case graph capacity");
+                require(owned.path.points.size() == (insufficient ? 0U : count)
+                            && owned.sourceStorage.bytes() == (insufficient ? 0U : bytes),
+                        "admission refusal retains no path or lease");
+            }
+            require(budget->used() == 0, "direct owning output releases all payload");
+        }
+    }
+    for (const bool cancel : {false, true}) {
+        auto budget = std::make_shared<RetainedMemoryBudget>(2 * sizeof(PathPoint));
+        NavigationIncrementalSettings routing;
+        routing.nodes(2).portals(2).expansions(2).memory(budget);
+        auto flag = std::make_shared<std::atomic_bool>(false);
+        QueryControl execution;
+        execution.memoryBudget = budget;
+        execution.cancellationFlag = flag;
+        Plane plane;
+        bool reachedStaging{};
+        plane.onStamp = [&] {
+            if (budget->used() == 0)
+                return;
+            reachedStaging = true;
+            if (cancel)
+                flag->store(true);
+            else
+                ++plane.revision;
+        };
+        NavigationStationaryGroundWork work;
+        const auto owned = motion_detail::proposeOwnedStationaryGroundPath(
+            {body({}, .25F), {2, 0, 0}, {}, plane, 0, 0, 1, 8, routing, execution}, work);
+        require(reachedStaging
+                    && owned.result.status
+                           == (cancel ? PathStatus::cancelled : PathStatus::staleVolume)
+                    && owned.path.points.empty() && owned.sourceStorage.bytes() == 0
+                    && budget->used() == 0,
+                "late source/control refusal releases admitted private output before publication");
+    }
+}
 } // namespace
 int main() {
     try {
         variants();
         refusalAndControl();
         directAndBudget();
+        ownedAdmissionAndPublication();
         std::cout << "stationary ground guidance passed\n";
     } catch (const std::exception& e) {
         std::cerr << e.what() << '\n';

@@ -1,6 +1,7 @@
 #include <rgn/framework/memory/retained_memory_budget.h>
 #include <rgn/framework/memory/shared_budget_allocator.h>
 #include <rgn/motion/control/arrival/controller.h>
+#include <rgn/motion/control/guidance/owned_stationary_path.h>
 #include <rgn/motion/control/movement_controller.h>
 #include <rgn/motion/control/navigation_stationary_ground.h>
 #include <rgn/motion/following/navigation_progress_monitor.h>
@@ -44,7 +45,6 @@ using namespace rgn;
 using namespace arrival_detail;
 using foundation_detail::MemoryBudgetExceeded;
 using foundation_detail::SharedBudgetAllocator;
-using foundation_detail::SharedBudgetVector;
 bool supportsSourceQuery(const QueryOptions& query) noexcept {
     // The visibility graph minimizes geometric length, without heading states or
     // original terrain cost metadata. Additive zero weights disable those costs;
@@ -167,8 +167,8 @@ public:
             if (!definition.enabled)
                 continue;
             if (actors[i].targets.size() != 1 || !actors[i].arrivalSubset
-                || !supportsSourceQuery(definition.query)
-                || !definition.incremental.valid() || definition.incremental.useFineGraph
+                || !supportsSourceQuery(definition.query) || !definition.incremental.valid()
+                || definition.incremental.useFineGraph
                 || (definition.incremental.memoryBudget
                     && definition.incremental.memoryBudget != budget)
                 || !compatible(definition.query.execution))
@@ -232,7 +232,7 @@ public:
                        NavigationArrivalSubset subset,
                        PreparedArrivalPlan& work,
                        const std::shared_ptr<RetainedMemoryBudget>& budget,
-                       std::size_t& peak) const override {
+                       std::size_t& peak) const override try {
         if (!bodies_ || !input.definition || !input.execution)
             return PathStatus::invalidRequest;
         // Own the selected routing/configuration before the first terrain callback.
@@ -262,48 +262,31 @@ public:
                 support->configure(input.definition->query.execution, *input.execution, budget);
             status != PathStatus::success)
             return status;
-        // The public finite graph has two endpoints and four corners per obstacle.
-        // This is its structural bound, capped by the user's existing graph quota.
-        if (bodies_->size() > (std::numeric_limits<std::size_t>::max() - 2) / 4)
-            return PathStatus::budgetExceeded;
-        const auto capacity = std::min(routing.maximumNodes, bodies_->size() * 4 + 2);
-        SharedBudgetVector<Vec3> points{SharedBudgetAllocator<Vec3>(budget.get())};
-        points.resize(capacity);
-        NavigationStationaryGroundResult result;
-        try {
-            result = proposeNavigationStationaryGroundRoute(
-                {mover,
-                 subset.position,
-                 *bodies_,
-                 support->terrain(),
-                 input.clearance,
-                 configured.motionPlan.fitting.maximumCurveDeviation,
-                 maximumBodies_,
-                 maximumChecks_,
-                 routing,
-                 support->execution()},
-                points,
-                support->proposalWork());
-        } catch (const NavigationComputeNotSupported&) {
-            return PathStatus::invalidRequest;
-        }
+        // Native output admission owns the actual P returned points, O(P), rather
+        // than a Studio buffer sized from the graph's worst-case seed count O(B).
+        // This also removes a second O(P) coordinate copy. Geometry/search, source
+        // adoption by MotionPlan, retained supports and callback costs remain
+        // separate; both source generations overlap under the same user ledger.
+        auto route = motion_detail::proposeOwnedStationaryGroundPath(
+            {mover,
+             subset.position,
+             *bodies_,
+             support->terrain(),
+             input.clearance,
+             configured.motionPlan.fitting.maximumCurveDeviation,
+             maximumBodies_,
+             maximumChecks_,
+             routing,
+             support->execution()},
+            support->proposalWork());
         peak = std::max(peak, budget->used());
-        if (result.status != PathStatus::success)
-            return result.status;
+        if (route.result.status != PathStatus::success)
+            return route.result.status;
         support->finishProposal();
-        if (result.written > budget->maximum() / sizeof(PathPoint))
-            return PathStatus::budgetExceeded;
-        auto sourceLease = budget->tryReserve(result.written * sizeof(PathPoint));
-        if (!sourceLease)
-            return PathStatus::budgetExceeded;
-        Path path;
-        path.points.reserve(result.written);
-        for (std::size_t i = 0; i < result.written; ++i)
-            path.points.push_back({points[i]});
         auto settings = configured.motionPlan;
         settings.fitting.agentRadius = input.clearance;
         const auto plan =
-            MotionPlan::buildConstrained(std::move(path), support, 0, settings, budget);
+            MotionPlan::buildConstrained(std::move(route.path), support, 0, settings, budget);
         peak = std::max(peak, budget->used());
         if (support->status() != PathStatus::success)
             return support->status();
@@ -318,6 +301,8 @@ public:
         peak = std::max(peak, budget->used());
         support->beginExecution();
         return query_detail::interruptionStatus(support->execution());
+    } catch (const NavigationComputeNotSupported&) {
+        return PathStatus::invalidRequest;
     }
 
 private:

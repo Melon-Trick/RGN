@@ -505,9 +505,12 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
     et verdicts failed conservés. Les deux refus lents historiques restent présents.
     [Composition Studio, cinq catégories et limites](test/benchmarks/reports/studio-stationary-guidance-20261018/README.md)
 
-  Prochaine action : analyser les membres encore non terminés des variantes
-  inversées/tournées, puis les deux refus lents des capsules ; préserver chaque
-  réussite, cible et précision. Le graphe de coins fini reste incomplet, et les
+  Sortie stationnaire native partagée sous contrat statique pour span et Path admis ; Studio ne dimensionne plus de buffer d’après les seeds. 216 comparaisons routes/travail, admissions exactes et gardes finales ;15 contrats par plateforme, FFM/publication, Clang et sanitaires partiels passent. Douze grands replays conservent tous les faits natifs hors CPU et checkpoint mémoire, réduit de1224–2520octets. Les21 exécutables de benchmarks sont identiques au parent ; aucun gain CPU ni pic RSS revendiqué. [Sortie admise, cinq catégories et limites](test/benchmarks/reports/stationary-owned-output-20261018/README.md)
+
+  Prochaine action : intégrer sous contrats les seeds de passages étroits,
+  puis qualifier les reprises lorsque les occupations changent ; préserver
+  repos exact, quotas cumulatifs, réussites, cibles et précisions. Les deux
+  refus lents des capsules restent à traiter. Le graphe de coins fini reste incomplet, et les
   coûts/directions cinématiques non représentés sont refusés avant freinage.
   Parité des orchestrations physiques hôtes, corps mixtes/inclinés et autres domaines
   restent ouverts ; construction contrainte explicite et rétention Engine distinctes.
