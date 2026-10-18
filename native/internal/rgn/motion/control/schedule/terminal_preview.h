@@ -12,7 +12,7 @@
 namespace rgn::motion_detail {
 struct TerminalMotionPreview {
     PathStatus status{PathStatus::invalidRequest};
-    MovementState terminal;
+    MovementState terminal{};
     std::size_t steps{}, peakBytes{};
 };
 namespace terminal_preview_detail {

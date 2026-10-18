@@ -627,6 +627,9 @@ chronologique. Les succès historiques restent dans leurs rapports versionnés.
   stratégies Windows/Linux,36 flux C++20/macros identiques Clang/GCC Linux-Windows,
   feedback docs ;commentaires uniquement, sans qualification statique globale.
   [Trois catégories](test/benchmarks/reports/public-header-contracts-20261007/README.md).
+- [x] Expliciter l’initialisation de la prévision terminale : quatre diagnostics GCC
+  reproduits puis corrigés sur le propriétaire original ; objet optimisé identique.
+  [Preuve ciblée](test/benchmarks/reports/terminal-preview-defaults-20261018/README.md). Aucun scan global déduit.
 - [ ] Requalifier les 21 diagnostics sur 16 unités du scan global du 11 septembre
   (LINT-002) sur le commit repris ; les scans ciblés propres ne sont pas un scan
   global actuel. [Diagnostic](debt.md#lint-002).

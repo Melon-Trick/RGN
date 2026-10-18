@@ -479,6 +479,11 @@ zones superposées/restrictions. Ajouter un enum ou renommer ne ferme pas ce tic
 <a id="lint-002"></a>
 ## LINT-002 — Analyse statique globale à requalifier
 
+Prévision terminale : quatre diagnostics GCC13 missing-field-initializers
+reproduits sur le propriétaire original, puis corrigés par un initialiseur
+explicite sans désactiver de warning. Objet optimisé original identique avant/après ;
+aucun défaut métier ou ABI modifié et aucun scan global. [Preuve](test/benchmarks/reports/terminal-preview-defaults-20261018/README.md).
+
 Revue ciblée ORCA :six unités modifiées passent la règle stricte ;huit diagnostics
 de déclarations supprimées privées dans Agent/KdTree sont reproduits identiquement
 sur la référence. Aucun nouveau diagnostic restant dans le getter ;ces déclarations
