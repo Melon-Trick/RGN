@@ -1,21 +1,154 @@
 """Negative fixtures for the extracted Studio dependency boundaries."""
 
+from collections import Counter
+from contextlib import contextmanager
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
-from check_studio_boundaries import violations
+from check_studio_boundaries import _snapshot_resolver, violations
+
+
+@contextmanager
+def resolution_observations():
+    calls = Counter()
+    resolve, lstat = Path.resolve, Path.lstat
+
+    def counted_resolve(path, *args, **kwargs):
+        calls[path] += 1
+        return resolve(path, *args, **kwargs)
+
+    def counted_lstat(path, *args, **kwargs):
+        calls[path] += 1
+        return lstat(path, *args, **kwargs)
+
+    with patch.object(Path, "resolve", counted_resolve), \
+            patch.object(Path, "lstat", counted_lstat):
+        yield calls
 
 
 class StudioBoundaryTests(unittest.TestCase):
+    @staticmethod
+    def populate(root, sources):
+        for path, text in sources.items():
+            file = root / path
+            file.parent.mkdir(parents=True, exist_ok=True)
+            file.write_text(text, encoding="utf-8")
+
     def check(self, sources):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            for path, text in sources.items():
-                file = root / path
-                file.parent.mkdir(parents=True, exist_ok=True)
-                file.write_text(text, encoding="utf-8")
+            self.populate(root, sources)
             return violations(root)
+
+    def test_repeated_includes_bound_filesystem_resolution_work(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            target = root / "include/rgn_editor/view/options.h"
+            sources = {"include/rgn_editor/view/options.h": "#pragma once\n"}
+            for index in range(4):
+                sources[f"src/view/source{index}.cpp"] = (
+                    "#include <rgn_editor/view/options.h>\n" * 3)
+            self.populate(root, sources)
+            with resolution_observations() as calls:
+                self.assertEqual(violations(root), [])
+            self.assertEqual(calls[target], 1,
+                             "one snapshot must not repeatedly resolve the same owned header")
+
+    def test_resolution_cache_belongs_to_one_audit(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            target = root / "include/rgn_editor/view/options.h"
+            self.populate(root, {
+                "include/rgn_editor/view/options.h": "#pragma once\n",
+                "src/view/options.cpp": "#include <rgn_editor/view/options.h>\n",
+            })
+            with resolution_observations() as calls:
+                self.assertEqual(violations(root), [])
+                self.assertEqual(violations(root), [])
+            self.assertEqual(calls[target], 2,
+                             "each independent audit must refresh its filesystem observations")
+
+    def test_retargeted_symlink_is_not_cached_across_audits(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.populate(root, {
+                "include/rgn_editor/view/safe.h": "#pragma once\n",
+                "include/rgn_editor/application.h": "#pragma once\n",
+                "src/view/options.cpp": '#include "alias.h"\n',
+            })
+            alias = root / "src/view/alias.h"
+            try:
+                alias.symlink_to(root / "include/rgn_editor/view/safe.h")
+            except OSError as error:
+                self.skipTest(f"symbolic links unavailable: {error}")
+            self.assertEqual(violations(root), [])
+            alias.unlink()
+            alias.symlink_to(root / "include/rgn_editor/application.h")
+            errors = violations(root)
+            self.assertTrue(any("orchestrator include/rgn_editor/application.h" in error
+                                for error in errors), errors)
+
+    def test_parent_traversal_follows_directory_symlink_first(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.populate(root, {
+                "include/rgn_editor/scene/document.h": "#pragma once\n",
+                "src/view/document.h": "#pragma once\n",
+                "src/view/options.cpp": '#include "bridge/../document.h"\n',
+            })
+            target = root / "include/rgn_editor/scene/nested"
+            target.mkdir()
+            try:
+                (root / "src/view/bridge").symlink_to(target, target_is_directory=True)
+            except OSError as error:
+                self.skipTest(f"directory symbolic links unavailable: {error}")
+            errors = violations(root)
+            self.assertTrue(any("orchestrator include/rgn_editor/scene/document.h" in error
+                                for error in errors), errors)
+
+    def test_missing_parent_normalization_stays_conservative(self):
+        errors = self.check({
+            "include/rgn_editor/application.h": "#pragma once\n",
+            "src/view/options.cpp":
+                '#include "missing/../../../include/rgn_editor/application.h"\n',
+        })
+        self.assertTrue(any("orchestrator include/rgn_editor/application.h" in error
+                            for error in errors), errors)
+
+    def test_snapshot_resolution_matches_native_paths_and_errors(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "directory/nested").mkdir(parents=True)
+            (root / "normal.h").write_text("", encoding="utf-8")
+            cases = [root / "normal.h", root / "missing/../normal.h",
+                     root / "normal.h/../normal.h", root / "invalid\0name.h",
+                     Path("missing/../relative.h"),
+                     root.joinpath(*(["m"] * 1200), "leaf.h")]
+            try:
+                (root / "alias.h").symlink_to(root / "normal.h")
+                (root / "bridge").symlink_to(root / "directory/nested",
+                                              target_is_directory=True)
+                (root / "dangling.h").symlink_to(root / "missing/../normal.h")
+                (root / "cycle-a").symlink_to(root / "cycle-b")
+                (root / "cycle-b").symlink_to(root / "cycle-a")
+            except OSError:
+                pass  # The separate symlink tests report unavailable host capability.
+            else:
+                cases += [root / "alias.h", root / "bridge/../normal.h",
+                          root / "dangling.h", root / "cycle-a"]
+
+            def outcome(resolve, path):
+                try:
+                    return "path", resolve(path)
+                except (OSError, RuntimeError, ValueError) as error:
+                    return "error", type(error)
+
+            canonical = _snapshot_resolver()
+            for path in cases:
+                with self.subTest(path=str(path)):
+                    self.assertEqual(outcome(canonical, path), outcome(Path.resolve, path))
 
     def test_selection_cannot_read_backend_input_transitively(self):
         for include in ("imgui.h", "sokol_gfx.h", "ImGuizmo.h"):

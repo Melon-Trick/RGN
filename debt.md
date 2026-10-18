@@ -247,6 +247,14 @@ balayages de corps et arrivées ne constituent pas un moteur physique hôte comp
 <a id="arch-001"></a>
 ## ARCH-001 — Revue transversale et parité
 
+Le garde Studio garde ses règles et son délai30s. Son résolveur de snapshot
+partage les préfixes POSIX, délègue les liens au résolveur natif et ne conserve
+rien entre audits ; chemins profonds sans récursion Python. Profil WSL96,88→10,70s,
+80319→1993 appels stat/lstat ; CTest9,19s. Deux régressions rouges/vertes,
+31 contrats Linux ;29 contrats Windows et deux tests de liens indisponibles.
+Les208 sources du HEAD ont les mêmes diagnostics. Aucun gain natif ni audit
+global déduit. [Quatre catégories et limites](test/benchmarks/reports/studio-boundary-resolution-20261018/README.md).
+
 Le proposant stationnaire possède un contrat public natif unique, avec transports
 C/Java délégués et staging C admis au ledger. Les calculs et les 216 variantes
 sont conservés ; le validateur refuse désormais le flag fineGraph de provider.

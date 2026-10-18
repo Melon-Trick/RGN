@@ -194,6 +194,12 @@ python tools/editor/headless.py --all
 
 ## Valider sans reconstruire tout le projet
 
+Garde de frontières Studio : cache de préfixes limité à un audit, liens et
+traversées `..` conservés. CTest Linux9,19s sous30s inchangées ;31 contrats
+Linux,29 Windows et deux capacités de liens indisponibles. Profil et timeout
+initial conservés dans [le rapport](../test/benchmarks/reports/studio-boundary-resolution-20261018/README.md). Ce passage ne qualifie pas
+les autres tests Studio ni les fonctionnalités en cours.
+
 La copie active restaurée le 4 octobre garde `/tmp/rgn-validation-20261003`,
 build Clang 22 Release `build/Linux/clang-dev`, index privé promu à `21c186fd` (documents seulement) après contrôle des sources matricielles
 qualifiées dans [ce rapport](../test/benchmarks/reports/cbs-byte-bounds-20261004/README.md) ; son backing

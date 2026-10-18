@@ -493,6 +493,10 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
     +8octets, enregistrement préparé inchangé. Aucun guidage hors région livré.
     [Cinq catégories et limites](test/benchmarks/reports/arrival-plan-preparation-20261018/README.md).
 
+  Le garde de frontières Studio repasse sous son délai30s inchangé sur WSL :
+  CTest9,19s,31 contrats Linux et29 Windows (deux liens indisponibles).
+  [Preuves ciblées et limites](test/benchmarks/reports/studio-boundary-resolution-20261018/README.md).
+
   Prochaine action : composer cette guidance dans Studio avec une permission distincte,
   pour les membres encore hors région ; préserver les deux refus lents des capsules
   et chaque réussite historique.

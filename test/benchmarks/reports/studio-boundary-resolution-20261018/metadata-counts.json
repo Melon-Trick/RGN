@@ -1,0 +1,38 @@
+{
+  "before-linux": [
+    {
+      "function": "<built-in method posix.stat>",
+      "calls": 5582,
+      "seconds": 15.900310608000002
+    },
+    {
+      "function": "<built-in method posix.lstat>",
+      "calls": 74737,
+      "seconds": 76.10701259400001
+    }
+  ],
+  "recursive-linux": [
+    {
+      "function": "<built-in method posix.stat>",
+      "calls": 1970,
+      "seconds": 6.70092858
+    },
+    {
+      "function": "<built-in method posix.lstat>",
+      "calls": 21,
+      "seconds": 0.012006509
+    }
+  ],
+  "after-linux": [
+    {
+      "function": "<built-in method posix.stat>",
+      "calls": 1972,
+      "seconds": 6.6776679340000005
+    },
+    {
+      "function": "<built-in method posix.lstat>",
+      "calls": 21,
+      "seconds": 0.015572421000000001
+    }
+  ]
+}

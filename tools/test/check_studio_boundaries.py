@@ -5,7 +5,12 @@ Compilation and shared GUI/headless contracts remain required.
 """
 
 import argparse
+from collections.abc import Callable
+import errno
+from functools import cache
+import os
 import re
+import stat
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2] / "tools/editor"
@@ -39,9 +44,65 @@ ORCHESTRATORS = {
 }
 
 
+def _snapshot_resolver() -> Callable[[Path], Path]:
+    """Resolve a stable audit snapshot; retain no observations across audits."""
+    # C candidate occurrences, D path components and P distinct prefixes: POSIX
+    # resolution used O(C*D) metadata reads, including two resolves for each hit.
+    # Memoizing prefixes uses O(P) metadata reads and expected O(C+P) dictionary
+    # operations. The cache retains O(P) Path objects; their representation payload
+    # is O(L), L the sum of prefix lengths (worst O(P*D)), not O(P) bytes.
+    # Symlinks/loops still delegate to the native
+    # resolver and retain its separate traversal/error costs; Windows uses that
+    # resolver once per distinct candidate. Input reads, graph walks, cache hashing
+    # and reclamation are separate costs; ancestor staging uses O(D) references,
+    # not the Python call stack. The filesystem must stay stable
+    # during one inventory audit, as for its source-text snapshot. In particular,
+    # resolve a symlink BEFORE '..'; lexical normalization would weaken boundaries.
+    native = cache(Path.resolve)
+    if os.name != "posix":
+        return native
+    prefixes = {}
+
+    def child(parent: Path, name: str) -> Path:
+        if name == "..":
+            return parent.parent
+        candidate = parent / name
+        if candidate in prefixes:
+            return prefixes[candidate]
+        try:
+            symbolic = stat.S_ISLNK(candidate.lstat().st_mode)
+        except OSError as error:
+            if error.errno == errno.ELOOP:
+                return native(candidate)
+            # Match non-strict POSIX realpath for absent/inaccessible components.
+            # Invalid encodings/NUL raise ValueError and are deliberately not hidden.
+            return candidate
+        return native(candidate) if symbolic else candidate
+
+    def canonical(path: Path) -> Path:
+        if not path.is_absolute():
+            return native(path)
+        pending = []
+        probe = path
+        while probe not in prefixes:
+            if probe.parent == probe:
+                prefixes[probe] = native(probe)
+                break
+            pending.append(probe)
+            probe = probe.parent
+        resolved = prefixes[probe]
+        for entry in reversed(pending):
+            resolved = child(resolved, entry.name)
+            prefixes[entry] = resolved
+        return resolved
+
+    return canonical
+
+
 def violations(root=ROOT):
     root = root.resolve()
-    files = {p.resolve(): p.read_text(encoding="utf-8")
+    canonical = _snapshot_resolver()
+    files = {canonical(p): p.read_text(encoding="utf-8")
              for tree in (root / "include", root / "src")
              for p in tree.rglob("*") if p.suffix in {".h", ".cpp"}}
     if not files:
@@ -64,7 +125,7 @@ def violations(root=ROOT):
                 errors.add(f"viewport: window controller imports backend {spelling}")
             candidates = (source.parent / spelling, root / "include" / spelling,
                           root / "src" / spelling)
-            resolved = next((p.resolve() for p in candidates if p.resolve() in files), None)
+            resolved = next((target for p in candidates if (target := canonical(p)) in files), None)
             if resolved:
                 edges[source].append(resolved)
             elif spelling.startswith("rgn_editor/") or Path(spelling).name in basenames:

@@ -1,0 +1,49 @@
+{
+  "command": [
+    "/usr/bin/python3",
+    "-m",
+    "cProfile",
+    "-o",
+    "/tmp/rgn-studio-boundary-before-xqhh29wc/profile.pstats",
+    "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/studio-boundary-resolution-20261018/before-check_studio_boundaries.py",
+    "--root",
+    "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/tools/editor"
+  ],
+  "exit": 0,
+  "seconds": 96.87935630499851,
+  "profiled_paths": [
+    {
+      "file": "<frozen posixpath>",
+      "line": 437,
+      "function": "_joinrealpath",
+      "calls": 5460,
+      "self_seconds": 0.512203007,
+      "cumulative_seconds": 77.24760378100001
+    },
+    {
+      "file": "<frozen posixpath>",
+      "line": 428,
+      "function": "realpath",
+      "calls": 5460,
+      "self_seconds": 0.052765592,
+      "cumulative_seconds": 77.61547714400001
+    },
+    {
+      "file": "/usr/lib/python3.12/pathlib.py",
+      "line": 837,
+      "function": "stat",
+      "calls": 5462,
+      "self_seconds": 0.021607835000000002,
+      "cumulative_seconds": 15.885225965000002
+    },
+    {
+      "file": "/usr/lib/python3.12/pathlib.py",
+      "line": 1230,
+      "function": "resolve",
+      "calls": 5460,
+      "self_seconds": 0.07766497600000001,
+      "cumulative_seconds": 93.72796956100001
+    }
+  ],
+  "ctest_timeout_unchanged": 30
+}
