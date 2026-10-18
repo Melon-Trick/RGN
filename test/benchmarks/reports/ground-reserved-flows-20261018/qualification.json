@@ -1,0 +1,473 @@
+{
+  "base_commit": "ff4f9a1c",
+  "platform": "Linux x64 GCC13",
+  "product_identity": {
+    "binary": "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/ground-initial-reservations-20261018/frozen/delivery-linux",
+    "sha256": "014c86b72618dee29f3c0f998055f78145077f874ea0d44179742ea59efac67c",
+    "source_identity": {
+      "tools/editor/include/rgn_editor/coordination/arrival/placement.h": "edfd8001aee6b81c4c157907ebf274c4cbbbb28502ae2ac8754d76e5a1f1de05",
+      "tools/editor/src/coordination/arrival/placement.cpp": "e9becd711768a49f0cf6c338d07aefe3346fdeb67564379477dfd005b812b2f5",
+      "tools/editor/src/runner_reservation_catalog.cpp": "8324d297f578f1a12ea9b3af1c1799adc2494fbc468b5d01c1bcdc95a4181e5f",
+      "tools/editor/src/coordination/arrival/panel.cpp": "871b33e93eb581831e2d28789b0c56fe68e15a8f9a8108cbcdbad204ccb0ce50",
+      "tools/editor/tests/arrival_placement_tests.cpp": "7933237259c1d476e27a74fdecaf7e52198cdf3061669a5cb8fb53a6089cafa1"
+    },
+    "native_archive_sha256": "ed254fefd78ab6f51d012cc3f7e01ebfd018ea9924ed31189b36778a6bd0916c"
+  },
+  "initial_product_cases": 72,
+  "initial_results": {
+    "reservation_schedule_failed": 15,
+    "braking_only": 30,
+    "reservation_catalog_failed": 15,
+    "placement_refused": 12
+  },
+  "initial": [
+    {
+      "case": "tangent_grid-priority-original",
+      "agents": 64,
+      "result": "reservation_schedule_failed",
+      "report_sha256": "1e2944cb3e7663ba2796d6a304f0d86f7754a10c1bf0da6221e3718f2e1a6ea0"
+    },
+    {
+      "case": "tangent_grid-priority-reverse",
+      "agents": 64,
+      "result": "reservation_schedule_failed",
+      "report_sha256": "5d868568d0d05f8b48859d4129117d7c9569bfda45fdbbe16164b0679d507cac"
+    },
+    {
+      "case": "tangent_grid-priority-quarter-turn",
+      "agents": 64,
+      "result": "reservation_schedule_failed",
+      "report_sha256": "06822a99b8053606be604b5748a5ee8a10930ed8f86557c8783e1366f9da8100"
+    },
+    {
+      "case": "tangent_grid-exact-original",
+      "agents": 64,
+      "result": "braking_only",
+      "report_sha256": "18e0354c2493969cd1d4e7d1c78969513c06eedf3282f39822e9190547a0cd79"
+    },
+    {
+      "case": "tangent_grid-exact-reverse",
+      "agents": 64,
+      "result": "braking_only",
+      "report_sha256": "b0431edf63770cd032615db656c47b972b684270f23803f4ca68823f58080027"
+    },
+    {
+      "case": "tangent_grid-exact-quarter-turn",
+      "agents": 64,
+      "result": "braking_only",
+      "report_sha256": "2f0f343da206063248bd72e0017cf59030b939499b7bd15e660a0aa32bb8b64d"
+    },
+    {
+      "case": "tangent_grid-bounded-original",
+      "agents": 64,
+      "result": "braking_only",
+      "report_sha256": "e2bc44373521aa42aa32116e2f8ad382cc4add7b52e5f7e2f72357f6ea41f6b5"
+    },
+    {
+      "case": "tangent_grid-bounded-reverse",
+      "agents": 64,
+      "result": "braking_only",
+      "report_sha256": "bed349d014eb791d89c774411b626e99c3d9a32373cb7fa1fe7f3c3b34cab284"
+    },
+    {
+      "case": "tangent_grid-bounded-quarter-turn",
+      "agents": 64,
+      "result": "braking_only",
+      "report_sha256": "bb22be1818f5077f9796af310527d8605f9b05721ba7e199b477eafd14fdee0b"
+    },
+    {
+      "case": "tangent_grid-catalog-original",
+      "agents": 64,
+      "result": "reservation_catalog_failed",
+      "report_sha256": "34a732b29de783ddf14c911a0c2e85a73f61bea0b4bb7ec30c602042abed6b62"
+    },
+    {
+      "case": "tangent_grid-catalog-reverse",
+      "agents": 64,
+      "result": "reservation_catalog_failed",
+      "report_sha256": "094059ea035d7434eddc63a66f9e3fabd8ff62ec5e62bfe02ca77f73ca01eb96"
+    },
+    {
+      "case": "tangent_grid-catalog-quarter-turn",
+      "agents": 64,
+      "result": "reservation_catalog_failed",
+      "report_sha256": "a666da7dd58ccc42ee408b8410b4a4077c9974a004b85d2f7f91630900050014"
+    },
+    {
+      "case": "minimum_cost_perimeter-priority-original",
+      "agents": 64,
+      "result": "placement_refused",
+      "report_sha256": "0f25a1c80b5ba04c466df6f832f744e833e98cbfacae8dc21a30678427cf6d3c"
+    },
+    {
+      "case": "minimum_cost_perimeter-priority-reverse",
+      "agents": 64,
+      "result": "placement_refused",
+      "report_sha256": "e6091684d234c38a3cca4f7ee1f1fe836b3306967498f091d9a13149e604ff53"
+    },
+    {
+      "case": "minimum_cost_perimeter-priority-quarter-turn",
+      "agents": 64,
+      "result": "placement_refused",
+      "report_sha256": "d7f8d8878317ff47a2ac2cf1ca02024ae6c9ddebbcb34f82a554201b64807b62"
+    },
+    {
+      "case": "minimum_cost_perimeter-exact-original",
+      "agents": 64,
+      "result": "placement_refused",
+      "report_sha256": "378532f503643d0203369772a20e4e1e162c84b3ad60e158cc7e1841eb97439f"
+    },
+    {
+      "case": "minimum_cost_perimeter-exact-reverse",
+      "agents": 64,
+      "result": "placement_refused",
+      "report_sha256": "58d7a897c66624dec21bde26e674d63c9c26c743e15777b5a5ae879d56524101"
+    },
+    {
+      "case": "minimum_cost_perimeter-exact-quarter-turn",
+      "agents": 64,
+      "result": "placement_refused",
+      "report_sha256": "36be848c255eaace8604afbe60b8e0e0d0568d3975060f4bf17e5e8f66654261"
+    },
+    {
+      "case": "minimum_cost_perimeter-bounded-original",
+      "agents": 64,
+      "result": "placement_refused",
+      "report_sha256": "8459dd4a9bcdf3e8a008c9e4af630b499a9422f0b00b0915ac8fe3b74581acb9"
+    },
+    {
+      "case": "minimum_cost_perimeter-bounded-reverse",
+      "agents": 64,
+      "result": "placement_refused",
+      "report_sha256": "b25f632bf7d4f8c28448b0ef0dff316a3f765829dcfa4b15dcfddf4a68c08a59"
+    },
+    {
+      "case": "minimum_cost_perimeter-bounded-quarter-turn",
+      "agents": 64,
+      "result": "placement_refused",
+      "report_sha256": "2c857bbfc11f269c4e2bb9c18537b34938af9c4408c9d5d9151f42e4de65f787"
+    },
+    {
+      "case": "minimum_cost_perimeter-catalog-original",
+      "agents": 64,
+      "result": "placement_refused",
+      "report_sha256": "2280e9be40e79cf95f13992857d4e7e3121480cb300be3f80319013d54d35ad8"
+    },
+    {
+      "case": "minimum_cost_perimeter-catalog-reverse",
+      "agents": 64,
+      "result": "placement_refused",
+      "report_sha256": "3b53e2a3eed3f706ba0c50b3f2f184a3a0c8737a58e0d666e3404a7421e8061c"
+    },
+    {
+      "case": "minimum_cost_perimeter-catalog-quarter-turn",
+      "agents": 64,
+      "result": "placement_refused",
+      "report_sha256": "ecb19ad595f448460be6a7de1e94f76a175f4a8136eabff4046add7db2b33de6"
+    },
+    {
+      "case": "8-tangent_grid-priority-original",
+      "agents": 8,
+      "result": "reservation_schedule_failed",
+      "report_sha256": "6802fea2404ded714fbc5380b22daebe3ac091148941a4bdf0762fc877ce21e8"
+    },
+    {
+      "case": "8-tangent_grid-priority-reverse",
+      "agents": 8,
+      "result": "reservation_schedule_failed",
+      "report_sha256": "420a028d02a5e179f1afd162dba0c53f1c38ec21beb49dd0d532a96dc0e52a0b"
+    },
+    {
+      "case": "8-tangent_grid-priority-quarter-turn",
+      "agents": 8,
+      "result": "reservation_schedule_failed",
+      "report_sha256": "147fa5c5cc762077bc108ef9276b8b551c7eda13cc9c8c4dd11e87ff954045eb"
+    },
+    {
+      "case": "8-tangent_grid-exact-original",
+      "agents": 8,
+      "result": "braking_only",
+      "report_sha256": "ebe0288d10275b0e8be53dd9bfc0c2239472b643b882f09eda6030dd24524065"
+    },
+    {
+      "case": "8-tangent_grid-exact-reverse",
+      "agents": 8,
+      "result": "braking_only",
+      "report_sha256": "2b98b2997ca84cacd43ee86f8576f4de3a3bade2f7ddcc321e45ea923cdeeea6"
+    },
+    {
+      "case": "8-tangent_grid-exact-quarter-turn",
+      "agents": 8,
+      "result": "braking_only",
+      "report_sha256": "0ff1c5efbbfedb3f27cb91ba8b0669683092971b1073391a490f84f671e97d5c"
+    },
+    {
+      "case": "8-tangent_grid-bounded-original",
+      "agents": 8,
+      "result": "braking_only",
+      "report_sha256": "1856bb6b38096a93f8af3645ddbf230bc25197007655975476f7a6c8e433d1db"
+    },
+    {
+      "case": "8-tangent_grid-bounded-reverse",
+      "agents": 8,
+      "result": "braking_only",
+      "report_sha256": "0402c444ad520084ae853eac12f027b2ab1362b834d82ca925f80c1e943d8302"
+    },
+    {
+      "case": "8-tangent_grid-bounded-quarter-turn",
+      "agents": 8,
+      "result": "braking_only",
+      "report_sha256": "5b2f47b6d82ef4208cfb91478217b6ca66845bfce7994874ad43e0180c222d92"
+    },
+    {
+      "case": "8-tangent_grid-catalog-original",
+      "agents": 8,
+      "result": "reservation_catalog_failed",
+      "report_sha256": "81278ce5fdca535d5a63b1a3d11dd7b22bea3fd4c9e7c7050a117fbdfbb91fdf"
+    },
+    {
+      "case": "8-tangent_grid-catalog-reverse",
+      "agents": 8,
+      "result": "reservation_catalog_failed",
+      "report_sha256": "4b947e28e0085cbd40e01194518ae416ad9b885e6a4228a7dca2b279bf578738"
+    },
+    {
+      "case": "8-tangent_grid-catalog-quarter-turn",
+      "agents": 8,
+      "result": "reservation_catalog_failed",
+      "report_sha256": "0650dcc77f4bdff8236ee9236e3f1b644359a664b68837817a9cbc2fa0a1d168"
+    },
+    {
+      "case": "8-minimum_cost_perimeter-priority-original",
+      "agents": 8,
+      "result": "reservation_schedule_failed",
+      "report_sha256": "6087ad1a5e929d39280a98b94f4f68c13980181472c45246c3a94d94870657f8"
+    },
+    {
+      "case": "8-minimum_cost_perimeter-priority-reverse",
+      "agents": 8,
+      "result": "reservation_schedule_failed",
+      "report_sha256": "30432a9a73fdca6389cfc508ca7190f26ffba077249a83fa4185a0333feb0587"
+    },
+    {
+      "case": "8-minimum_cost_perimeter-priority-quarter-turn",
+      "agents": 8,
+      "result": "reservation_schedule_failed",
+      "report_sha256": "0d46069cc706bbf971358c1f7fe8047f6870cc54a4c12830b7f97e14dcbaffd1"
+    },
+    {
+      "case": "8-minimum_cost_perimeter-exact-original",
+      "agents": 8,
+      "result": "braking_only",
+      "report_sha256": "76487c5442b2c7a50ec4188275da1a17873c294267f68301e65a833863d43d4e"
+    },
+    {
+      "case": "8-minimum_cost_perimeter-exact-reverse",
+      "agents": 8,
+      "result": "braking_only",
+      "report_sha256": "c858463762ea00ec30c6b3320096b0b2b1f859bb069a01a2db947b37eaddb349"
+    },
+    {
+      "case": "8-minimum_cost_perimeter-exact-quarter-turn",
+      "agents": 8,
+      "result": "braking_only",
+      "report_sha256": "78b1a1db338932d44c44baca5fe09927de07940de74d2423587f965a6255e772"
+    },
+    {
+      "case": "8-minimum_cost_perimeter-bounded-original",
+      "agents": 8,
+      "result": "braking_only",
+      "report_sha256": "d3e043e4fec81391da8272bf07668ab43447cd0869ba1020a481f7f5554cf445"
+    },
+    {
+      "case": "8-minimum_cost_perimeter-bounded-reverse",
+      "agents": 8,
+      "result": "braking_only",
+      "report_sha256": "9a1fb25adae3264e5d5fbe384bce1f399e243a955cff9f46d2b4ebe92db8166f"
+    },
+    {
+      "case": "8-minimum_cost_perimeter-bounded-quarter-turn",
+      "agents": 8,
+      "result": "braking_only",
+      "report_sha256": "309e329c0bc7787ad4291213b88da3b472d76bec726034970e2a53dd4c7cb1df"
+    },
+    {
+      "case": "8-minimum_cost_perimeter-catalog-original",
+      "agents": 8,
+      "result": "reservation_catalog_failed",
+      "report_sha256": "cbff00005b41e37441a0532fd1ca5b027bcae9cf1fe2a3950561c2cbcd1dcd33"
+    },
+    {
+      "case": "8-minimum_cost_perimeter-catalog-reverse",
+      "agents": 8,
+      "result": "reservation_catalog_failed",
+      "report_sha256": "d2abf3abeb132f088b534e771ab9d985ee2495096725da6fd4528239baac969f"
+    },
+    {
+      "case": "8-minimum_cost_perimeter-catalog-quarter-turn",
+      "agents": 8,
+      "result": "reservation_catalog_failed",
+      "report_sha256": "b7234b2fa143e1b6d3a9d6c790f4253a3b7ad9039387cebb855875cbfc36bc9f"
+    },
+    {
+      "case": "16-tangent_grid-priority-original",
+      "agents": 16,
+      "result": "reservation_schedule_failed",
+      "report_sha256": "024b793e31e8ce729f1988f99077977bc6ce03c98825a9ed73ee5ad5420fae43"
+    },
+    {
+      "case": "16-tangent_grid-priority-reverse",
+      "agents": 16,
+      "result": "reservation_schedule_failed",
+      "report_sha256": "704d8ceb4eab18253b4bd4628fe76594f32ba84c4ce8815132f86dbfbaffdb79"
+    },
+    {
+      "case": "16-tangent_grid-priority-quarter-turn",
+      "agents": 16,
+      "result": "reservation_schedule_failed",
+      "report_sha256": "422451bb2cff672c47b397b6d8e134a16739c7ce66bf14162a9359421580054b"
+    },
+    {
+      "case": "16-tangent_grid-exact-original",
+      "agents": 16,
+      "result": "braking_only",
+      "report_sha256": "d3a6686737f97906cc784e0f1e3e179b9d12bf606af0d3157eb06d6d5adcfbd1"
+    },
+    {
+      "case": "16-tangent_grid-exact-reverse",
+      "agents": 16,
+      "result": "braking_only",
+      "report_sha256": "0dd6115fa0f25e196916493d6965e55e56126d5eae8525b2b4518c0109de773f"
+    },
+    {
+      "case": "16-tangent_grid-exact-quarter-turn",
+      "agents": 16,
+      "result": "braking_only",
+      "report_sha256": "34e94c5ac79cd7603703eabf3d84e73d20837059c02487a350c5a4c214ef7c57"
+    },
+    {
+      "case": "16-tangent_grid-bounded-original",
+      "agents": 16,
+      "result": "braking_only",
+      "report_sha256": "3b29408ebc85712be1f1ddf6a0c3fbf4cf5522e281acad7497e41fa81c2e8ecb"
+    },
+    {
+      "case": "16-tangent_grid-bounded-reverse",
+      "agents": 16,
+      "result": "braking_only",
+      "report_sha256": "8fb7e7b80a08236869e43480a08368addfcb6ae63f9cd472ec39df1979eadfd8"
+    },
+    {
+      "case": "16-tangent_grid-bounded-quarter-turn",
+      "agents": 16,
+      "result": "braking_only",
+      "report_sha256": "3d60fc5304b7dd0cf867c9254f74c36c8081a5bb22db9b9a8b583d15c3846a86"
+    },
+    {
+      "case": "16-tangent_grid-catalog-original",
+      "agents": 16,
+      "result": "reservation_catalog_failed",
+      "report_sha256": "784079142c923f10e8bfac5eaee3efb8523de683babf3c43f939ab575713d497"
+    },
+    {
+      "case": "16-tangent_grid-catalog-reverse",
+      "agents": 16,
+      "result": "reservation_catalog_failed",
+      "report_sha256": "d95607f6b4e2101f2a5e2c208057cbc1dfb559db6ea3ebdc74931112f0f64e5c"
+    },
+    {
+      "case": "16-tangent_grid-catalog-quarter-turn",
+      "agents": 16,
+      "result": "reservation_catalog_failed",
+      "report_sha256": "c9b332f87cc434225ca7186f9d1ddff268b678fcac9229bbf31ee046c2cf353b"
+    },
+    {
+      "case": "16-minimum_cost_perimeter-priority-original",
+      "agents": 16,
+      "result": "reservation_schedule_failed",
+      "report_sha256": "e8cb028c007fbf27cf0cc951b21ff20dece81addb350cf66878f462a3b3a84ff"
+    },
+    {
+      "case": "16-minimum_cost_perimeter-priority-reverse",
+      "agents": 16,
+      "result": "reservation_schedule_failed",
+      "report_sha256": "941f3d9aa39d2551026460457bdff69680da094489f914daa4b1b486e433457d"
+    },
+    {
+      "case": "16-minimum_cost_perimeter-priority-quarter-turn",
+      "agents": 16,
+      "result": "reservation_schedule_failed",
+      "report_sha256": "e929358197f0a9f59b396157882967c30269b226b5f647c6f07cf8a38dc7abc1"
+    },
+    {
+      "case": "16-minimum_cost_perimeter-exact-original",
+      "agents": 16,
+      "result": "braking_only",
+      "report_sha256": "1e0d03e23d826b1d038d5dd55d58db6a39aa5958502e99f88df24a9ec82dd681"
+    },
+    {
+      "case": "16-minimum_cost_perimeter-exact-reverse",
+      "agents": 16,
+      "result": "braking_only",
+      "report_sha256": "a5dedda23ca2185b2c0fe88437fb03286b3cf1a2dbc3d0ad4688818f84f18dd5"
+    },
+    {
+      "case": "16-minimum_cost_perimeter-exact-quarter-turn",
+      "agents": 16,
+      "result": "braking_only",
+      "report_sha256": "bbc00c82643d6d56776a510469218674c6e2c717be032c4b385afb97a9861235"
+    },
+    {
+      "case": "16-minimum_cost_perimeter-bounded-original",
+      "agents": 16,
+      "result": "braking_only",
+      "report_sha256": "41df4b175630927452f1f44a4011b069e04474cffce793360c591781a8b9a7c8"
+    },
+    {
+      "case": "16-minimum_cost_perimeter-bounded-reverse",
+      "agents": 16,
+      "result": "braking_only",
+      "report_sha256": "0b3512757043ee286dac77290164f3a5a79cc8214e9c83939dc3ad6db7e45b8f"
+    },
+    {
+      "case": "16-minimum_cost_perimeter-bounded-quarter-turn",
+      "agents": 16,
+      "result": "braking_only",
+      "report_sha256": "71e9b781af9133cecf290c2448f4ad23bd602a50f41bdc36c133004acb899d58"
+    },
+    {
+      "case": "16-minimum_cost_perimeter-catalog-original",
+      "agents": 16,
+      "result": "reservation_catalog_failed",
+      "report_sha256": "36cc893a796f749fe708cd4cb2c2c43d5e72bcf005e01f9ca2c8917a027552b2"
+    },
+    {
+      "case": "16-minimum_cost_perimeter-catalog-reverse",
+      "agents": 16,
+      "result": "reservation_catalog_failed",
+      "report_sha256": "05b9ad29a8fd22cb92b81f64c42ceb3be17ac4ceb8fe3412ff1181d5d4dcb959"
+    },
+    {
+      "case": "16-minimum_cost_perimeter-catalog-quarter-turn",
+      "agents": 16,
+      "result": "reservation_catalog_failed",
+      "report_sha256": "de8bcde9b16d4d265cdeae67ef122c5217278771cec772a8a03162d43fec2a0a"
+    }
+  ],
+  "executed_resumptions": 6,
+  "physical_steps_executed": 0,
+  "arrivals_observed": 0,
+  "exhaustive_pair_witnesses": 12,
+  "absolute_departure_pairs_checked": 122412,
+  "relative_departure_pairs_checked": 178488,
+  "geometry_and_regions_compared_to_product": true,
+  "numeric_caps_unchanged": true,
+  "nominal_goal_hold_seconds": 1,
+  "traced_alternatives": 264,
+  "trace_reports_with_identical_non_CPU_native_facts": 3,
+  "production_source_changed": false,
+  "new_performance_claim": false,
+  "new_global_qualification": false,
+  "remaining_checked": 108,
+  "remaining_open": 104
+}

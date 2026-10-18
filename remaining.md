@@ -517,9 +517,15 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
   Contrats initiaux77 puis consommateurs finaux15 par plateforme, FFM/publication
   et trois unités strictes passent ; noyau, ABI et défauts inchangés.
   [Composition, cinq catégories et limites](test/benchmarks/reports/ground-initial-reservations-20261018/README.md).
-  Prochaine action : évaluer les grands flux sous cette composition explicite,
-  distinguer fenêtres/catalogues/points des défauts génériques, sans relever les
-  plafonds. Les previews de 64 routes fixes restent refusés. Le réarmement local
+  Les 72 démarrages Linux à 8/16/64 ne donnent aucun trajet collectif admis ;
+  30 admissions couvrent seulement le freinage. Douze variantes à 8/16 ont chacune
+  une paire en conflit pour les 10 201 départs autorisés. Les catalogues conservent
+  seulement leur base ; 264 alternatives tracées à 8/16/64 sont refusées à la
+  reconstruction géométrique. [Routes fixes et alternatives refusées](test/benchmarks/reports/ground-reserved-flows-20261018/README.md).
+  Prochaine action : corriger la génération des détours spatiaux dans les services
+  natifs partagés, puis rejouer ces témoins aux mêmes plafonds ; ne pas chercher
+  à résoudre une paire infaisable en augmentant le travail CBS. Les previews
+  privés de 64 routes fixes restent refusés. Le réarmement local
   reste exclu après les pertes individuelles documentées dans l’[étude native](test/benchmarks/reports/ground-occupation-divergence-20261018/README.md).
   Préserver repos exact, quotas cumulatifs, réussites, cibles et précisions.
   Les deux refus lents des capsules restent à traiter. Les graphes finis de coins et passages restent incomplets, et les
