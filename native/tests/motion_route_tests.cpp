@@ -2,6 +2,7 @@
 #include <rgn/motion/control/movement_controller.h>
 #include <rgn/motion/trajectory/motion_plan.h>
 #include <rgn/motion/trajectory/navigation_trajectory.h>
+#include <rgn/motion/trajectory/smoothing_mode.h>
 #include <rgn/navigation/foundation/navigation_action.h>
 #include <rgn/navigation/foundation/navigation_domain.h>
 #include <rgn/navigation/foundation/navigation_types.h>
@@ -137,11 +138,120 @@ bool ledgerCallbackContracts() {
                 ok &= ledgerCallbackVariant(scale, edit, fits ? 1024 * 1024 : 1, fits);
     return ok;
 }
+
+bool constrainedMemoryVariant(float scale, LedgerEdit edit, SmoothingMode mode) {
+    Path path;
+    path.points = {{{0, 0, 0}}, {{scale, 0, 0}}, {{scale, scale, 0}}};
+    MotionPlanSettings settings;
+    settings.smoothing.mode = mode;
+    auto ledger = std::make_shared<RetainedMemoryBudget>(1024 * 1024);
+    auto support = std::make_shared<LedgerCallbackConstraint>(ledger, edit);
+    auto plan = MotionPlan::buildConstrained(path, support, 0.3F, settings, ledger);
+    const bool linear = mode == SmoothingMode::linear;
+    bool ok = require(plan.status() == (linear ? MotionPlanStatus::discrete
+                                              : MotionPlanStatus::certifiedProvider)
+                          && support->observed->used() > 0,
+                      "whole-construction admission must retain the selected ledger");
+    auto alias = plan.sharedPath();
+    const auto held = support->observed->used();
+    plan = {};
+    ok &= require(alias && support->observed->used() == held,
+                  "prepared source aliases must preserve all plan and curve charges");
+    alias.reset();
+    ok &= require(support->observed->used() == 0,
+                  "last prepared source alias must release all construction charges");
+    return ok;
+}
+
+bool constrainedMemoryRefusals(float scale) {
+    Path path;
+    path.points = {{{0, 0, 0}}, {{scale, 0, 0}}, {{scale, scale, 0}}};
+    auto ledger = std::make_shared<RetainedMemoryBudget>(1024 * 1024);
+    auto support = std::make_shared<LedgerCallbackConstraint>(ledger, LedgerEdit::unchanged);
+    MotionPlanSettings linear;
+    linear.smoothing.mode = SmoothingMode::linear;
+    auto sourceOnly = MotionPlan::buildConstrained(path, support, 0.3F, linear, ledger);
+    const auto inputBytes = ledger->used();
+    bool ok = require(sourceOnly.status() == MotionPlanStatus::discrete && inputBytes > 0,
+                      "linear preparation must admit the owner and adopted input");
+    sourceOnly = {};
+    for (const auto limit : {std::size_t{1}, inputBytes}) {
+        auto limited = std::make_shared<RetainedMemoryBudget>(limit);
+        auto refusal = MotionPlan::buildConstrained(path, support, 0.3F, {}, limited);
+        ok &= require(refusal.status() == MotionPlanStatus::budgetExceeded
+                          && refusal.path().empty() && refusal.segmentCount() == 0
+                          && limited->used() == 0,
+                      "owner and in-fit exhaustion must roll back without executable payload");
+    }
+    auto curve = MotionPlan::buildConstrained(path, support, 0.3F, {}, ledger);
+    ok &= require(curve.trajectory()
+                      && ledger->used() == inputBytes - pathOwnedStorageBytes(path)
+                                               + curve.trajectory()->ownedStorageBytes(),
+                  "certified preparation must release only its destroyed duplicate source");
+    const auto retained = ledger->used();
+    auto pressure = ledger->tryReserve(ledger->maximum() - retained * 2 + 1);
+    auto refused = MotionPlan::buildConstrained(path, support, 0.3F, {}, ledger);
+    ok &= require(pressure && refused.status() == MotionPlanStatus::budgetExceeded
+                      && curve.trajectory() && curve.trajectory()->valid()
+                      && ledger->used() == retained + pressure->bytes(),
+                  "a shared construction cap must reject a second plan and preserve the first");
+    pressure.reset();
+    auto second = MotionPlan::buildConstrained(path, support, 0.3F, {}, ledger);
+    ok &= require(second.trajectory() && ledger->used() == retained * 2,
+                  "released preparation pressure must admit another retained plan");
+    return ok;
+}
+
+bool constrainedMemoryContracts() {
+    bool ok = true;
+    for (const float scale : {0.125F, 1.F, 16.F}) {
+        ok &= constrainedMemoryRefusals(scale);
+        for (const auto edit : {LedgerEdit::unchanged, LedgerEdit::release, LedgerEdit::replace})
+            for (const auto mode : {SmoothingMode::linear, SmoothingMode::cubicHermite,
+                                    SmoothingMode::naturalCubicSpline,
+                                    SmoothingMode::coordinateSearchHermite,
+                                    SmoothingMode::gradientDescentNaturalSpline})
+                ok &= constrainedMemoryVariant(scale, edit, mode);
+    }
+    return ok;
+}
+
+class RefusingConstraint final : public TrajectoryConstraint {
+public:
+    TrajectoryConstraintStamp stamp() const override {
+        throw foundation_detail::MemoryBudgetExceeded{};
+    }
+    bool contains(Vec3) const override { return true; }
+    bool permitsSegment(Vec3, Vec3, float) const override { return true; }
+};
+
+bool constrainedHostRefusalContracts() {
+    Path path;
+    path.points = {{{0, 0, 0}}, {{1, 0, 0}}};
+    auto support = std::make_shared<RefusingConstraint>();
+    auto ledger = std::make_shared<RetainedMemoryBudget>(1024 * 1024);
+    bool ok = true;
+    for (const bool bounded : {false, true}) {
+        try {
+            auto plan = bounded ? MotionPlan::buildConstrained(path, support, 0.3F, {}, ledger)
+                                : MotionPlan::buildConstrained(path, support, 0.3F);
+            ok &= require(bounded && plan.status() == MotionPlanStatus::budgetExceeded
+                              && plan.path().empty() && ledger->used() == 0,
+                          "only explicit construction admission translates a host refusal");
+        } catch (const foundation_detail::MemoryBudgetExceeded&) {
+            ok &= require(!bounded && ledger->used() == 0,
+                          "ordinary construction must preserve the host exception and rollback");
+        }
+    }
+    return ok;
+}
 } // namespace
 
 int main() {
     using namespace rgn;
     bool ok = ledgerCallbackContracts();
+    ok &= constrainedMemoryContracts();
+    ok &= constrainedHostRefusalContracts();
     MultiDomainPathResult route;
     route.query.status = PathStatus::success;
     route.query.path.points = {{{1, 1, 0}}, {{3, 1, 0}}, {{7, 1, 0}}, {{9, 1, 0}}};

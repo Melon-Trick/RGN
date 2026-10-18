@@ -66,6 +66,22 @@ public:
                      std::shared_ptr<const TrajectoryConstraint> constraint,
                      float agentRadius,
                      const MotionPlanSettings& settings = {});
+    /// Explicit whole-construction admission, distinct from buildRoute's retained-only ledger.
+    /// Counts the adopted source/plan owner, the fitter's copied source/curve and bounded scratch,
+    /// including simultaneously live candidates. Copies and exported aliases retain their charges;
+    /// this ledger must therefore also admit prepared plans still alive after construction.
+    /// The caller-allocated input exists before entry. Shared corridor/constraint implementations,
+    /// control blocks, allocator metadata and the small refusal diagnostic are excluded.
+    /// Owner admission may reclaim through the supplied ledger. Its identity is pinned before
+    /// callbacks; refusal returns budgetExceeded with no path/segments. Other allocation failures
+    /// may throw. Passing null preserves the ordinary unbudgeted construction contract,
+    /// including host admission exceptions. Taking the handle by value pins its identity.
+    [[nodiscard]] static MotionPlan
+    buildConstrained(Path path,
+                     std::shared_ptr<const TrajectoryConstraint> constraint,
+                     float agentRadius,
+                     const MotionPlanSettings& settings,
+                     std::shared_ptr<RetainedMemoryBudget> constructionBudget);
     [[nodiscard]] static MotionPlan buildGround(Path path,
                                                 float agentRadius,
                                                 float agentHeight,

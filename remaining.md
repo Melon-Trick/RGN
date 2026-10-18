@@ -445,9 +445,12 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
   restent conservés. Aucune intégration SDK/Studio ni parité C/Java de cette
   guidance ; autorité, régions originales, budgets distincts de préparation
   et rétention, annulation/stamps et publication atomique à contractualiser.
-  L’identité du ledger est fixée dans les deux constructeurs publics, sans
-  borner tout le scratch ni le RSS ; un premier cumul préparation/rétention
-  a été rejeté sur le contrat Java de cache. Puis qualifier variantes,
+  La construction contrainte explicite borne désormais propriétaire/chemin,
+  fitting et plans préparés conservés ; la rétention Engine reste distincte.
+  Les trois continuations gardent64/64 et leurs pas/états sous3Mio partagés
+  pour graphes/plans, sans borne RSS ni admission complète des captures.
+  Dériver les libérations de dépendances observées sous autorité explicite,
+  sans listes de barrières de fixtures ; qualifier transaction, variantes,
   consommateurs C/Java/Studio et chaque réussite historique.
   [Correctif mémoire et limites](test/benchmarks/reports/memory-ledger-callbacks-20261018/README.md).
   [Composition native privée, quatre catégories et limites](test/benchmarks/reports/ground-guidance-composition-20261018/README.md). [Capture et limites](test/benchmarks/reports/ground-stopping-choice-20261017/README.md).
@@ -629,6 +632,14 @@ chronologique. Les succès historiques restent dans leurs rapports versionnés.
 
 ## 6. Budget mémoire transversal et low-memory
 
+- [x] Admettre explicitement la construction contrainte native sans confondre
+  son quota avec la rétention Engine :45variantes, refus source/fitting, plans
+  simultanés, derniers alias et exceptions hôtes ; GCC/Clang/strict/sanitaires
+  partiels,22contrats Windows et Java/publication. Trois continuations privées
+  64/64 conservent leurs pas/états sous3Mio partagés pour graphes et plans.
+  Captures/télémétrie, API directe C/Java et transaction de guidance restent
+  hors qualification ; aucune borne RSS ni clôture de la guidance.
+  [Cinq catégories et limites](test/benchmarks/reports/constrained-plan-construction-20261018/README.md).
 - [x] Conserver le ledger choisi quand un callback libère/remplace le handle
   appelant dans `MotionPlan::buildRoute` et `NavigationTrajectory::build` :
   36 contrôles natifs rouge/vert, conservation des charges et libération du

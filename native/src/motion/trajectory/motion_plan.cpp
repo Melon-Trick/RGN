@@ -17,6 +17,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstddef>
+#include <limits>
 #include <memory>
 #include <optional>
 #include <utility>
@@ -40,6 +41,29 @@ struct MotionPlan::Implementation {
     std::vector<MotionPlan> segments;
     std::vector<DomainSegment> ranges;
     std::vector<TransitionTraversal> departures;
+
+    static std::shared_ptr<Implementation>
+    capture(Path path, const std::shared_ptr<RetainedMemoryBudget>& budget) {
+        RetainedMemoryBudget::Reservation admission;
+        if (budget) {
+            const auto bytes = pathOwnedStorageBytes(path);
+            if (bytes > std::numeric_limits<std::size_t>::max() - sizeof(Implementation))
+                throw foundation_detail::MemoryBudgetExceeded{};
+            auto lease = budget->reserve(sizeof(Implementation) + bytes);
+            if (!lease)
+                throw foundation_detail::MemoryBudgetExceeded{};
+            admission = std::move(*lease);
+        }
+        auto data = std::make_shared<Implementation>();
+        data->retention = std::move(admission);
+        data->discrete = std::move(path);
+        return data;
+    }
+    static std::shared_ptr<Implementation> admissionFailure() {
+        auto data = std::make_shared<Implementation>();
+        data->status = MotionPlanStatus::budgetExceeded;
+        return data;
+    }
 };
 
 bool MotionPlanSettings::valid() const noexcept {
@@ -52,13 +76,28 @@ MotionPlan MotionPlan::buildConstrained(Path path,
                                         std::shared_ptr<const TrajectoryConstraint> constraint,
                                         float agentRadius,
                                         const MotionPlanSettings& settings) {
+    return buildConstrained(std::move(path), std::move(constraint), agentRadius, settings, {});
+}
+
+MotionPlan MotionPlan::buildConstrained(
+    Path path,
+    std::shared_ptr<const TrajectoryConstraint> constraint,
+    float agentRadius,
+    const MotionPlanSettings& settings,
+    std::shared_ptr<RetainedMemoryBudget> constructionBudget) try { // NOLINT(performance-unnecessary-value-param): pins ownership across host callbacks.
+    // The value parameter pins this ledger even when reclaim/geometry callbacks reseat the
+    // caller's handle. O(1) added ownership/storage; contention and destruction cost separately.
     if (path.empty() || !settings.valid() || !std::isfinite(agentRadius) || agentRadius < 0.0F
         || std::ranges::any_of(
             path.points, [](const auto& point) { return !point.position.finite(); })
         || !validPathDiscontinuities(path))
         return {};
-    auto data = std::make_shared<Implementation>();
-    data->discrete = std::move(path);
+    // Admit owned input before the fitter copies it, preserving the real overlap. P source
+    // elements (points/metadata), S samples and K fitting work retain O(P+S+K) time and
+    // O(P+S+scratch) storage. The admission adds O(1) capacity/overflow bookkeeping over
+    // Path's fixed container set; allocations, host callbacks, reclamation, counter contention
+    // and destruction keep separate costs. This is a memory bound, not a CPU optimization.
+    auto data = Implementation::capture(std::move(path), constructionBudget);
     data->status = MotionPlanStatus::missingCorridor;
     MotionPlan result;
     result.implementation_ = data;
@@ -90,7 +129,8 @@ MotionPlan MotionPlan::buildConstrained(Path path,
         return result;
     }
     auto built =
-        NavigationTrajectory::build(source, *data->constraint, fitting, settings.smoothing);
+        NavigationTrajectory::build(source, *data->constraint, fitting, settings.smoothing,
+                                    constructionBudget);
     data->fittingStatus = built.status;
     if (data->constraint->stamp() != stamp) {
         data->status = MotionPlanStatus::invalidCorridor;
@@ -105,6 +145,16 @@ MotionPlan MotionPlan::buildConstrained(Path path,
     data->curve = std::move(built.trajectory);
     data->status = MotionPlanStatus::certifiedProvider;
     data->discrete = {};
+    // The fitter now owns its separately charged source. Release the destroyed duplicate's
+    // charge only after its buffers die; O(1) ledger bookkeeping, with Path teardown separate.
+    if (constructionBudget)
+        static_cast<void>(data->retention.resize(sizeof(Implementation)));
+    return result;
+} catch (const foundation_detail::MemoryBudgetExceeded&) {
+    if (!constructionBudget)
+        throw; // The ordinary entry must preserve a host callback's original allocation refusal.
+    MotionPlan result;
+    result.implementation_ = Implementation::admissionFailure();
     return result;
 }
 
@@ -300,9 +350,7 @@ MotionPlan MotionPlan::buildRoute(const MultiDomainPathResult& route,
     data->segments.reserve(route.segments.size());
     const auto budgetFailure = [] {
         MotionPlan result;
-        auto failure = std::make_shared<Implementation>();
-        failure->status = MotionPlanStatus::budgetExceeded;
-        result.implementation_ = std::move(failure);
+        result.implementation_ = Implementation::admissionFailure();
         return result;
     };
     for (std::size_t providerIndex = 0; providerIndex < route.segments.size(); ++providerIndex) {
