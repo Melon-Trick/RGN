@@ -1,0 +1,69 @@
+{
+  "platforms": [
+    {
+      "platform": "windows",
+      "scenes": 18,
+      "admitted_and_executed": 9,
+      "arrivals": 96,
+      "refused_cases": [
+        "16-tangent_grid-catalog-original",
+        "16-tangent_grid-catalog-quarter-turn",
+        "16-tangent_grid-catalog-reverse",
+        "64-minimum_cost_perimeter-catalog-original",
+        "64-minimum_cost_perimeter-catalog-quarter-turn",
+        "64-minimum_cost_perimeter-catalog-reverse",
+        "64-tangent_grid-catalog-original",
+        "64-tangent_grid-catalog-quarter-turn",
+        "64-tangent_grid-catalog-reverse"
+      ]
+    },
+    {
+      "platform": "linux",
+      "scenes": 18,
+      "admitted_and_executed": 9,
+      "arrivals": 96,
+      "refused_cases": [
+        "16-tangent_grid-catalog-original",
+        "16-tangent_grid-catalog-quarter-turn",
+        "16-tangent_grid-catalog-reverse",
+        "64-minimum_cost_perimeter-catalog-original",
+        "64-minimum_cost_perimeter-catalog-quarter-turn",
+        "64-minimum_cost_perimeter-catalog-reverse",
+        "64-tangent_grid-catalog-original",
+        "64-tangent_grid-catalog-quarter-turn",
+        "64-tangent_grid-catalog-reverse"
+      ]
+    }
+  ],
+  "windows_contracts": 79,
+  "linux_contracts": 79,
+  "public_ABI_unchanged": true,
+  "behavioral_defaults_unchanged": true,
+  "eight_large_exact_CBS_cases_outside_accepted_closure": true,
+  "PLAN_001_closed": false,
+  "ARCH_001_closed": false,
+  "archive": {
+    "file": "validation.tar.xz",
+    "bytes": 4797280,
+    "sha256": "dd441db08ba802566d0abe32fb5ff3cb2ec0476a6d65ccf9db99d9143c314a99",
+    "entries": 621
+  },
+  "raw_profiles_retained_locally": {
+    "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/ground-policy-detours-20261018/waypoint-profiles/16-minimum_cost_perimeter-catalog-original-0/perf.data": {
+      "bytes": 26957240,
+      "sha256": "0c85b8fb063f56f28cb4e7ae7f0c35203ed5a10d6483567d603879780a8b77ce"
+    },
+    "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/ground-policy-detours-20261018/waypoint-profiles/16-minimum_cost_perimeter-catalog-original-3600/perf.data": {
+      "bytes": 36655744,
+      "sha256": "c15086c7ad1753e4d1ff5f06748566d5a5b6526b3d0ad9b9e04f384661e857bf"
+    },
+    "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/ground-policy-detours-20261018/waypoint-profiles/16-tangent_grid-catalog-original-0/perf.data": {
+      "bytes": 25908984,
+      "sha256": "1facf50eb95dbc1208759df83c44e2f8ea01e0cb56c46c569428324d761aa8d5"
+    },
+    "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/ground-policy-detours-20261018/waypoint-profiles/64-tangent_grid-catalog-original-0/perf.data": {
+      "bytes": 32921796,
+      "sha256": "b378e2f1626e0b064cb3382908023a8afd59dd76d1c59b11d9c54b670cead66c"
+    }
+  }
+}

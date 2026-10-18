@@ -275,6 +275,7 @@ rgn_native_test(rgn.path-batch path_batch_tests.cpp)
 set_tests_properties(rgn.path-batch PROPERTIES TIMEOUT 60)
 rgn_native_test(rgn.query-policy query_policy_tests.cpp
     "${PROJECT_BINARY_DIR}/query-policy.csv")
+target_include_directories(rgn.query-policy PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
 target_link_libraries(rgn.query-policy PRIVATE RGN::CAPI)
 set_tests_properties(rgn.query-policy PROPERTIES ENVIRONMENT_MODIFICATION
     "PATH=path_list_prepend:$<TARGET_FILE_DIR:rgn_c>")

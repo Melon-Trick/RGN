@@ -1,7 +1,10 @@
 #include <rgn/engine/session/reservation_route_candidates.h>
 #include <rgn/engine/session/reservation_route_occupancy.h>
+#include <rgn/planning/core/navigation_query_policy.h>
+#include <rgn/planning/core/query_waypoint_proposals.h>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -20,6 +23,33 @@
 #include "rgn/world/geometry/trajectory_constraint.h"
 
 namespace rgn::engine_detail {
+std::optional<query_detail::QueryWaypointProposal>
+ReservationSpatialExclusion::proposal(const QueryPolicyContext& context,
+                                      std::size_t index) const noexcept {
+    if (index >= size() || context.domain != stamp_.domain || context.source != stamp_.source
+        || context.revision != stamp_.revision || context.referenceFrame || context.frameRevision
+        || referenceFrame_ || frameRevision_ || !patch_.valid())
+        return std::nullopt;
+    // Closed exclusion: choose the immediate representable exterior, not a
+    // handwritten distance/margin. Four corners/eight oriented sides are
+    // O(1) time/stack with no allocation or retained growth. Native queries,
+    // projection, filtering, fitting and publication have separate costs.
+    const auto low = -std::numeric_limits<float>::infinity();
+    const auto high = std::numeric_limits<float>::infinity();
+    const float left = std::nextafter(patch_.min.x, low);
+    const float right = std::nextafter(patch_.max.x, high);
+    const float bottom = std::nextafter(patch_.min.y, low);
+    const float top = std::nextafter(patch_.max.y, high);
+    const float z = patch_.center().z;
+    const std::array<Vec3, cornerCount> corners{
+        {{left, bottom, z}, {right, bottom, z}, {right, top, z}, {left, top, z}}};
+    const auto first = index / directionCount;
+    const auto next = (first + (index % directionCount ? cornerCount - 1 : 1)) % corners.size();
+    if (!corners[first].finite() || !corners[next].finite())
+        return std::nullopt;
+    return query_detail::QueryWaypointProposal{{corners[first], corners[next]}};
+}
+
 std::optional<QueryOptions>
 spatialReservationRouteCandidate(const MotionPlan& plan,
                                  const QueryOptions& original,

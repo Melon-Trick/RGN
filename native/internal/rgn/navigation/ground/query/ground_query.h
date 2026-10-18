@@ -239,7 +239,8 @@ public:
 	rgnGroundQueryStatus findPath(rgnGroundQueryPolyRef startRef, rgnGroundQueryPolyRef endRef,
 					  const float* startPos, const float* endPos,
 					  const rgnGroundQueryQueryFilter* filter,
-					  rgnGroundQueryPolyRef* path, int* pathCount, int maxPath) const;
+					  rgnGroundQueryPolyRef* path, int* pathCount, int maxPath,
+                      unsigned int* expandedCount = nullptr) const;
 
 	/// Finds the straight path from the start to the end position within the polygon corridor.
 	///  @param[in]		startPos			Path start position. [(x, y, z)]

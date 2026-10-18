@@ -3,8 +3,10 @@
 #include <rgn/framework/memory/shared_budget_allocator.h>
 #include <rgn/planning/core/navigation_query_policy.h>
 #include <rgn/planning/core/query_options.h>
+#include <rgn/planning/core/query_waypoint_proposals.h>
 #include <rgn/world/geometry/trajectory_constraint.h>
 
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <utility>
@@ -13,7 +15,8 @@ namespace rgn::engine_detail {
 /// One candidate-generation policy, independent of CBS admission. It composes the retained
 /// host policy and rejects a captured spatial patch during native fine routing. The resulting
 /// route still goes through the ordinary profile-aware planner and physical forecast.
-class ReservationSpatialExclusion final : public NavigationQueryPolicy {
+class ReservationSpatialExclusion final : public NavigationQueryPolicy,
+                                          public query_detail::QueryWaypointProposals {
 public:
     ReservationSpatialExclusion(std::shared_ptr<const NavigationQueryPolicy> retained,
                                 TrajectoryConstraintStamp stamp,
@@ -47,7 +50,15 @@ public:
         return original;
     }
 
+    [[nodiscard]] std::size_t size() const noexcept override {
+        // Four rectangle sides, in both directions: structural finite coverage.
+        return cornerCount * directionCount;
+    }
+    [[nodiscard]] std::optional<query_detail::QueryWaypointProposal>
+    proposal(const QueryPolicyContext& context, std::size_t index) const noexcept override;
+
 private:
+    static constexpr std::size_t cornerCount = 4, directionCount = 2;
     std::shared_ptr<const NavigationQueryPolicy> retained_;
     TrajectoryConstraintStamp stamp_;
     Aabb patch_;

@@ -43,8 +43,23 @@ constexpr float heuristicScale = 0.999F;
 rgnGroundQueryStatus rgnGroundQueryNavMeshQuery::findPath(rgnGroundQueryPolyRef startRef, rgnGroundQueryPolyRef endRef,
 								  const float* startPos, const float* endPos,
 								  const rgnGroundQueryQueryFilter* filter,
-								  rgnGroundQueryPolyRef* path, int* pathCount, const int maxPath) const
+								  rgnGroundQueryPolyRef* path, int* pathCount, const int maxPath,
+                                  unsigned int* expandedCount) const
 {
+    unsigned int interruptionCounter = 0;
+    // Export existing kernel work once on every return, including interruption
+    // and refusal. No per-node telemetry or allocation is introduced.
+    struct WorkOutput {
+        unsigned int* output;
+        const unsigned int& value;
+        WorkOutput(unsigned int* destination, const unsigned int& counter) noexcept
+            : output(destination), value(counter) {}
+        WorkOutput(const WorkOutput&) = delete;
+        WorkOutput& operator=(const WorkOutput&) = delete;
+        WorkOutput(WorkOutput&&) = delete;
+        WorkOutput& operator=(WorkOutput&&) = delete;
+        ~WorkOutput() { if (output) *output = value; }
+    } workOutput{expandedCount, interruptionCounter};
 	rgnGroundQueryAssert(m_nav);
 	rgnGroundQueryAssert(m_nodePool);
 	rgnGroundQueryAssert(m_openList);
@@ -91,7 +106,6 @@ rgnGroundQueryStatus rgnGroundQueryNavMeshQuery::findPath(rgnGroundQueryPolyRef 
 	float lastBestNodeCost = startNode->total;
 
 	bool outOfNodes = false;
-	unsigned int interruptionCounter = 0;
 
 	while (!m_openList->empty())
 	{

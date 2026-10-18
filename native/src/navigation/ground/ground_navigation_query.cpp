@@ -5,12 +5,15 @@
 #include <rgn/navigation/ground/ground_query_projection.h>
 #include <rgn/navigation/ground/ground_query_scratch.h>
 #include <rgn/navigation/ground/ground_query_trace_scope.h>
+#include <rgn/navigation/ground/ground_query_work.h>
 #include <rgn/navigation/ground/ground_route_cost.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
 #include <rgn/planning/core/navigation_query_policy.h>
 #include <rgn/planning/core/query_capability_validation.h>
 #include <rgn/planning/core/query_interruption.h>
 #include <rgn/planning/core/query_options.h>
+#include <rgn/planning/core/query_waypoint_proposals.h>
+#include <rgn/planning/core/query_waypoint_route.h>
 
 #include <algorithm>
 #include <chrono>
@@ -54,13 +57,54 @@ PathResult GroundNavigationProvider::findPathInternal(Vec3 start,
                                                       PathEstimate* estimate) const {
     if (!options.policies.generic)
         return findPathImpl(start, goal, options, estimate, nullptr);
-    query_detail::QueryPolicyInvocation invocation(options.policies.generic.get(),
-                                                   &options.execution);
+    const auto policy = options.policies.generic;
+    const auto publication = implementation_;
+    const auto memory =
+        options.execution.memoryBudget ? options.execution.memoryBudget : retainedBudget_;
+    query_detail::QueryPolicyInvocation invocation(policy.get(), &options.execution);
     if (invocation.failed())
         return invocation.finish({});
-    auto result = findPathImpl(start, goal, options, nullptr, &invocation);
-    result = invocation.validatePath(
-        std::move(result), {domain(), implementation_ ? implementation_->source : 0, revision()});
+    const auto* proposals = dynamic_cast<const query_detail::QueryWaypointProposals*>(policy.get());
+    ground::detail::QueryWork work{options.search.maximumExpandedNodes, memory};
+    const QueryPolicyContext context{
+        domain(), publication ? publication->source : 0, publication ? publication->source : 0};
+    auto result =
+        findPathImpl(start, goal, options, nullptr, &invocation, proposals ? &work : nullptr);
+    if (implementation_ != publication)
+        return {PathStatus::staleVolume, {}, "ground query source changed"};
+    result = invocation.validatePath(std::move(result), context);
+    if (implementation_ != publication)
+        return {PathStatus::staleVolume, {}, "ground query source changed"};
+    if (result.status == PathStatus::noPath && invocation.rejectedPath() && proposals) {
+        const auto subquery = [&](Vec3 from, Vec3 to) -> PathResult {
+            if (implementation_ != publication)
+                return {PathStatus::staleVolume, {}, "ground waypoint source changed"};
+            auto leg = findPathImpl(from, to, options, nullptr, &invocation, &work);
+            if (implementation_ != publication)
+                return {PathStatus::staleVolume, {}, "ground waypoint source changed"};
+            leg = invocation.validatePath(std::move(leg), context);
+            if (implementation_ != publication)
+                return {PathStatus::staleVolume, {}, "ground waypoint source changed"};
+            return leg;
+        };
+        const auto maximumCells = options.postProcessing.maximumCorridorCells
+                                      ? std::min(publication->settings.maximumPathPolygons,
+                                                 options.postProcessing.maximumCorridorCells)
+                                      : publication->settings.maximumPathPolygons;
+        auto refined = query_detail::planWaypointRoute(
+            *proposals,
+            context,
+            start,
+            goal,
+            query_detail::WaypointSubquery(subquery),
+            {publication->settings.maximumStraightPathPoints, maximumCells, memory.get()},
+            options.execution);
+        if (refined.status != PathStatus::noPath)
+            result = std::move(refined);
+    }
+    if (implementation_ != publication)
+        return {PathStatus::staleVolume, {}, "ground query source changed"};
+    result = invocation.finish(std::move(result));
     if (estimate && result) {
         estimate->cost = result.path.cost;
         estimate->endpoint =
@@ -73,15 +117,25 @@ PathResult GroundNavigationProvider::findPathImpl(Vec3 start,
                                                   Vec3 goal,
                                                   const QueryOptions& options,
                                                   PathEstimate* estimate,
-                                                  query_detail::QueryPolicyInvocation* host) const {
+                                                  query_detail::QueryPolicyInvocation* host,
+                                                  ground::detail::QueryWork* work) const {
+    // Pin one immutable build for the whole synchronous query. O(1) ownership
+    // and auxiliary storage; callbacks may replace the provider publication,
+    // but cannot mix meshes, pools, stamps or settings in this invocation.
+    // Shared-owner release/reclamation costs remain outside this bound.
+    const auto publication = implementation_;
     const bool materialize = estimate == nullptr;
-    if (!valid() || !start.finite() || !goal.finite() || !options.valid())
+    if (!publication || !publication->mesh || !publication->query || !start.finite()
+        || !goal.finite() || !options.valid())
         return {PathStatus::invalidRequest, {}, "invalid ground path request"};
     ground::detail::QueryScratch scratch(
-        *implementation_->query,
-        *implementation_->mesh,
-        implementation_->queryInUse,
-        options.execution.memoryBudget ? options.execution.memoryBudget : retainedBudget_);
+        *publication->query,
+        *publication->mesh,
+        publication->queryInUse,
+        work ? work->memory
+             : (options.execution.memoryBudget ? options.execution.memoryBudget : retainedBudget_));
+    if (implementation_ != publication)
+        return {PathStatus::staleVolume, {}, "ground query source changed"};
     auto* query = scratch.get();
     if (!query)
         return {PathStatus::budgetExceeded, {}, "parallel Ground query scratch denied"};
@@ -89,7 +143,7 @@ PathResult GroundNavigationProvider::findPathImpl(Vec3 start,
         return {PathStatus::invalidRequest, {}, "requested ground query feature is unavailable"};
     if (options.search.algorithm == SearchAlgorithm::kinematicAStar)
         return {PathStatus::invalidRequest, {}, "ground does not implement kinematic A*"};
-    if (options.traversal.agentRadius > implementation_->settings.agentRadius)
+    if (options.traversal.agentRadius > publication->settings.agentRadius)
         return {PathStatus::invalidRequest,
                 {},
                 "query agent radius exceeds the baked ground-navigation radius"};
@@ -105,13 +159,13 @@ PathResult GroundNavigationProvider::findPathImpl(Vec3 start,
         if (!collectQueryTrace)
             return;
         trace.state = state;
-        std::scoped_lock lock(implementation_->traceMutex);
-        implementation_->lastTrace = trace;
+        std::scoped_lock lock(publication->traceMutex);
+        publication->lastTrace = trace;
     };
 
     const float startPosition[3]{start.x, start.z, start.y};
     const float goalPosition[3]{goal.x, goal.z, goal.y};
-    const auto extent = ground::detail::projectionExtents(implementation_->settings);
+    const auto extent = ground::detail::projectionExtents(publication->settings);
     rgnGroundQueryQueryFilter filter;
     filter.setUniformCost(options.search.algorithm == SearchAlgorithm::dijkstra);
     filter.setIncludeFlags(1);
@@ -121,15 +175,15 @@ PathResult GroundNavigationProvider::findPathImpl(Vec3 start,
     if (options.traversal.clearanceWeight > 0 || options.traversal.slopeWeight > 0
         || options.traversal.actionWeight > 0 || options.traversal.fixedTraversalCost > 0 || host) {
         routeCost = std::make_unique<RouteCostContext>(options.traversal,
-                                                       implementation_->settings.agentRadius);
-        if (rgnGroundQueryStatusFailed(routeCost->clearance.init(implementation_->mesh, 128)))
+                                                       publication->settings.agentRadius);
+        if (rgnGroundQueryStatusFailed(routeCost->clearance.init(publication->mesh, 128)))
             return {PathStatus::budgetExceeded, {}, "ground preference scratch unavailable"};
         routeCost->wallFilter.setIncludeFlags(1);
         routeCost->wallFilter.setExcludeFlags(0);
         routeCost->wallFilter.setAbortCallback(&groundQueryShouldAbort, &options);
         filter.setCostCallback(&RouteCostContext::cost, routeCost.get());
         routeCost->host = host;
-        routeCost->context = {domain(), implementation_->source, revision()};
+        routeCost->context = {domain(), publication->source, publication->source};
         if (host && host->uses(QueryPolicyOperation::heuristic))
             filter.setHeuristicCallback(&RouteCostContext::heuristic, routeCost.get());
     }
@@ -164,17 +218,20 @@ PathResult GroundNavigationProvider::findPathImpl(Vec3 start,
     trace.projectedGoal = {nearestGoal[0], nearestGoal[2], nearestGoal[1]};
     trace.hasProjectedGoal = true;
 
+    const auto remainingWork = work ? work->remaining : options.search.maximumExpandedNodes;
+    if (!remainingWork)
+        return {PathStatus::budgetExceeded, {}, "ground cumulative search budget exhausted"};
     const std::size_t polygonBudget =
-        std::min({implementation_->settings.maximumPathPolygons,
-                  options.search.maximumExpandedNodes,
+        std::min({publication->settings.maximumPathPolygons,
+                  remainingWork,
                   static_cast<std::size_t>(std::numeric_limits<int>::max())});
-    filter.setMaximumExpandedNodes(static_cast<unsigned int>(
-        std::min(options.search.maximumExpandedNodes,
-                 static_cast<std::size_t>(std::numeric_limits<unsigned int>::max()))));
+    filter.setMaximumExpandedNodes(static_cast<unsigned int>(std::min(
+        remainingWork, static_cast<std::size_t>(std::numeric_limits<unsigned int>::max()))));
     // Query kernels initialize the output prefix; avoid zeroing unused tails on each estimate.
     auto corridorStorage = std::make_unique_for_overwrite<rgnGroundQueryPolyRef[]>(polygonBudget);
     std::span corridor(corridorStorage.get(), polygonBudget);
     int corridorCount{};
+    unsigned int expanded{};
     const rgnGroundQueryStatus corridorStatus = query->findPath(startReference,
                                                                 goalReference,
                                                                 nearestStart,
@@ -182,12 +239,17 @@ PathResult GroundNavigationProvider::findPathImpl(Vec3 start,
                                                                 &filter,
                                                                 corridor.data(),
                                                                 &corridorCount,
-                                                                static_cast<int>(corridor.size()));
+                                                                static_cast<int>(corridor.size()),
+                                                                work ? &expanded : nullptr);
+    if (work && !work->consume(expanded))
+        return {PathStatus::budgetExceeded, {}, "ground cumulative work accounting refused"};
     if (rgnGroundQueryStatusDetail(corridorStatus, RGN_GROUND_QUERY_QUERY_ABORTED)) {
         if (auto interruption = interruptedQuery(options))
             return *interruption;
         return {PathStatus::cancelled, {}, "ground query aborted"};
     }
+    if (implementation_ != publication)
+        return {PathStatus::staleVolume, {}, "ground query source changed"};
     float preferredCost = 0;
     if (routeCost && corridorCount > 0) {
         rgnGroundQueryNode* nodes[RGN_GROUND_QUERY_MAX_STATES_PER_NODE]{};
@@ -203,7 +265,7 @@ PathResult GroundNavigationProvider::findPathImpl(Vec3 start,
     }
     if (host && host->uses(QueryPolicyOperation::traversalCost) && corridorCount == 1
         && startReference == goalReference) {
-        QueryPolicyContext context{domain(), implementation_->source, revision()};
+        QueryPolicyContext context{domain(), publication->source, publication->source};
         context.from = trace.projectedStart;
         context.to = trace.projectedGoal;
         context.fromReference = startReference;
@@ -244,10 +306,10 @@ PathResult GroundNavigationProvider::findPathImpl(Vec3 start,
                                ? std::optional{preferredCost}
                                : std::nullopt;
     ground::detail::CorridorQuery materialization{
-        *implementation_->mesh,
+        *publication->mesh,
         *query,
-        implementation_->settings,
-        implementation_->source,
+        publication->settings,
+        publication->source,
         corridor.first(static_cast<std::size_t>(corridorCount)),
         startReference,
         goalReference,
@@ -264,6 +326,8 @@ PathResult GroundNavigationProvider::findPathImpl(Vec3 start,
     else if (materialize && result)
         commitTrace(partialCorridor ? GroundDebugQueryState::corridorPartial
                                     : GroundDebugQueryState::success);
+    if (implementation_ != publication)
+        return {PathStatus::staleVolume, {}, "ground query source changed"};
     return result;
 }
 

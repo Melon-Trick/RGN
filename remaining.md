@@ -517,14 +517,14 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
   Contrats initiaux77 puis consommateurs finaux15 par plateforme, FFM/publication
   et trois unités strictes passent ; noyau, ABI et défauts inchangés.
   [Composition, cinq catégories et limites](test/benchmarks/reports/ground-initial-reservations-20261018/README.md).
-  Les 72 démarrages Linux à 8/16/64 ne donnent aucun trajet collectif admis ;
-  30 admissions couvrent seulement le freinage. Douze variantes à 8/16 ont chacune
-  une paire en conflit pour les 10 201 départs autorisés. Les catalogues conservent
-  seulement leur base ; 264 alternatives tracées à 8/16/64 sont refusées à la
-  reconstruction géométrique. [Routes fixes et alternatives refusées](test/benchmarks/reports/ground-reserved-flows-20261018/README.md).
-  Prochaine action : corriger la génération des détours spatiaux dans les services
-  natifs partagés, puis rejouer ces témoins aux mêmes plafonds ; ne pas chercher
-  à résoudre une paire infaisable en augmentant le travail CBS. Les previews
+  Détours Ground : neuf replays sûrs par plateforme Windows/Linux, 96/96 arrivées
+  et 82 296 checks natifs des tubes chacune ; 79 contrats et Java/publication
+  par plateforme, 21 benchmarks validés et quatre profils sans perte/inconnu. Le service natif compose des propositions finies en conservant filtre,
+  coûts, source et budgets cumulés. Trois grilles à seize refusent à 1M contrôles ;
+  les six cas à 64 restent refusés. [Détours et limites](test/benchmarks/reports/ground-policy-detours-20261018/README.md).
+  Prochaine action : traiter les prévisions physiques dominantes, la préparation
+  du catalogue et les refus à seize/64 sans relever les plafonds. Le diagnostic antérieur
+  et ses refus restent conservés dans leur rapport. Les previews
   privés de 64 routes fixes restent refusés. Le réarmement local
   reste exclu après les pertes individuelles documentées dans l’[étude native](test/benchmarks/reports/ground-occupation-divergence-20261018/README.md).
   Préserver repos exact, quotas cumulatifs, réussites, cibles et précisions.

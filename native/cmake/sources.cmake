@@ -289,6 +289,7 @@ set(RGN_NATIVE_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/planning/core/path_query_engine.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/planning/core/volume_corridor_capture.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/planning/core/path_composer.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/planning/core/query_waypoint_route.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/planning/core/navigation_corridor.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/planning/core/navigation_planner.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/planning/queries/navigation_path_batch.cpp"

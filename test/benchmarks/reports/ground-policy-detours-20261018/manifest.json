@@ -1,0 +1,2486 @@
+{
+  "validation/semantic-red/20261018-165752-b2a66325/build.log": {
+    "bytes": 443,
+    "sha256": "5ffa6150ac2f1ee60edcddd738d1958302a40f190720b16be053a8a4fc1e07d1"
+  },
+  "validation/semantic-red/20261018-165752-b2a66325/catalog.log": {
+    "bytes": 407895,
+    "sha256": "d29dc803f4d5ff9318334810f075882656e21425267d1e1c785d37f749336f24"
+  },
+  "validation/semantic-red/20261018-165752-b2a66325/diff.log": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "validation/semantic-red/20261018-165752-b2a66325/regression.json": {
+    "bytes": 14781,
+    "sha256": "5194d78cf35586ee1440a351b1520c07784e5eef6e8c73b666ae0a1b8c4704ff"
+  },
+  "validation/semantic-red/20261018-165752-b2a66325/revision.log": {
+    "bytes": 41,
+    "sha256": "c10cd690c2aa4f960610da33163c8f034800c3a24c529a7ec0f5ac1c1d909aa1"
+  },
+  "validation/semantic-red/20261018-165752-b2a66325/source/CMakeLists.txt": {
+    "bytes": 59894,
+    "sha256": "a598b59ceb9cacbbfad8b5f41fd06829baae0e695030485331f915c662c567b6"
+  },
+  "validation/semantic-red/20261018-165752-b2a66325/source/query_policy_detour_fixture.h": {
+    "bytes": 3417,
+    "sha256": "4b951e049b6337c06a18f98fac9473b04655fbf85b8f6820043c9cbd2a68f650"
+  },
+  "validation/semantic-red/20261018-165752-b2a66325/source/query_policy_tests.cpp": {
+    "bytes": 15446,
+    "sha256": "972b5e38373441ba4b3e955e2c36acbe66448eb068145a9fcc88410328c153ef"
+  },
+  "validation/semantic-red/20261018-165752-b2a66325/tests.log": {
+    "bytes": 2754,
+    "sha256": "5581a7c576a93a50b2f0355fe954ec90ae62d0c12a90ec64f51606af30c1345c"
+  },
+  "validation/semantic-red/20261018-165752-b2a66325/tests.xml": {
+    "bytes": 3142,
+    "sha256": "a8d40bbbc34e4cc764c0fd872a0f7a1f75afa7ed527c3fd55ac3d6f0de2872e6"
+  },
+  "validation/green-publication/20261018-171938-4cfed456/build.log": {
+    "bytes": 705,
+    "sha256": "0c6fcb20bd2347dfd17afbc08920c75449f12a0a40ff033cab87cacaf8702d48"
+  },
+  "validation/green-publication/20261018-171938-4cfed456/catalog.log": {
+    "bytes": 407895,
+    "sha256": "d29dc803f4d5ff9318334810f075882656e21425267d1e1c785d37f749336f24"
+  },
+  "validation/green-publication/20261018-171938-4cfed456/diff.log": {
+    "bytes": 891,
+    "sha256": "2f1fec847907d684a2688c95577193d95e993c8dcd2acb6ab5d639e2d84cfc03"
+  },
+  "validation/green-publication/20261018-171938-4cfed456/regression.json": {
+    "bytes": 15394,
+    "sha256": "cafbc3045003805b42ab12ed34c3607fab55590c40980bf0c554a5f578a093ae"
+  },
+  "validation/green-publication/20261018-171938-4cfed456/revision.log": {
+    "bytes": 41,
+    "sha256": "c10cd690c2aa4f960610da33163c8f034800c3a24c529a7ec0f5ac1c1d909aa1"
+  },
+  "validation/green-publication/20261018-171938-4cfed456/tests.log": {
+    "bytes": 788,
+    "sha256": "e8e96a5e6cdabeffe899e1f5752deb0c73bb5795c1ed8b0b3fa2d29dedcb27c0"
+  },
+  "validation/green-publication/20261018-171938-4cfed456/tests.xml": {
+    "bytes": 2352,
+    "sha256": "a842254c3da7815980b9a5de1cf0991bdc3fd07596c86422ce4253d6dd4fd744"
+  },
+  "validation/studio-publication/20261018-172011-59acde06/build.log": {
+    "bytes": 189,
+    "sha256": "879e786731da5fa56692bfb795c53551e7cfae70fba11537db2598f7ae85a1cd"
+  },
+  "validation/studio-publication/20261018-172011-59acde06/catalog.log": {
+    "bytes": 407895,
+    "sha256": "d29dc803f4d5ff9318334810f075882656e21425267d1e1c785d37f749336f24"
+  },
+  "validation/studio-publication/20261018-172011-59acde06/diff.log": {
+    "bytes": 891,
+    "sha256": "2f1fec847907d684a2688c95577193d95e993c8dcd2acb6ab5d639e2d84cfc03"
+  },
+  "validation/studio-publication/20261018-172011-59acde06/regression.json": {
+    "bytes": 15371,
+    "sha256": "e667de95b90f1d24bdf7f40363d10235c6497c35d8e4c1e859a73f0f71a0c5b4"
+  },
+  "validation/studio-publication/20261018-172011-59acde06/revision.log": {
+    "bytes": 41,
+    "sha256": "c10cd690c2aa4f960610da33163c8f034800c3a24c529a7ec0f5ac1c1d909aa1"
+  },
+  "validation/studio-publication/20261018-172011-59acde06/tests.log": {
+    "bytes": 1053,
+    "sha256": "a75eb862046d462abbef55c7ed161a9f258d8c6621ae95a245bf33b48d7570df"
+  },
+  "validation/studio-publication/20261018-172011-59acde06/tests.xml": {
+    "bytes": 2008,
+    "sha256": "4eb776b595dc33eb8eee3ff961e14ba0d6316c429cead0cb35f02cb8945582a9"
+  },
+  "validation/windows-qualification/20261018-172104-6f652166/build.log": {
+    "bytes": 9015,
+    "sha256": "995ef36c42abfbaea5236980329fca67e9c99e0809e2ab2823654a08221f4ab6"
+  },
+  "validation/windows-qualification/20261018-172104-6f652166/catalog.log": {
+    "bytes": 407895,
+    "sha256": "d29dc803f4d5ff9318334810f075882656e21425267d1e1c785d37f749336f24"
+  },
+  "validation/windows-qualification/20261018-172104-6f652166/diff.log": {
+    "bytes": 891,
+    "sha256": "2f1fec847907d684a2688c95577193d95e993c8dcd2acb6ab5d639e2d84cfc03"
+  },
+  "validation/windows-qualification/20261018-172104-6f652166/java.log": {
+    "bytes": 28820,
+    "sha256": "a2bdd4a75a103eaf4cc94f37e58d6b02a7821c8a4f8b36cde09d610f82c4edb2"
+  },
+  "validation/windows-qualification/20261018-172104-6f652166/regression.json": {
+    "bytes": 26965,
+    "sha256": "22c025723709f506a26368b733caa5f5ef84c47c77bcdaa87daf494fcbca77b8"
+  },
+  "validation/windows-qualification/20261018-172104-6f652166/revision.log": {
+    "bytes": 41,
+    "sha256": "c10cd690c2aa4f960610da33163c8f034800c3a24c529a7ec0f5ac1c1d909aa1"
+  },
+  "validation/windows-qualification/20261018-172104-6f652166/tests.log": {
+    "bytes": 10756,
+    "sha256": "74437f43c3977031a07936dce44dd08ed20292f8f11f747427e884f10f884851"
+  },
+  "validation/windows-qualification/20261018-172104-6f652166/tests.xml": {
+    "bytes": 37355,
+    "sha256": "5f717919ba1a09706a2e0e144fe17701976d914bb66155f00a374c9705ebcab2"
+  },
+  "validation/linux-qualification/20261018-172105-3c20cc5d/build.log": {
+    "bytes": 28052,
+    "sha256": "4e66fafc7b3c2dee2c8235b68b2904e46d05ae4febf4f24332d1c2bcb9c8b873"
+  },
+  "validation/linux-qualification/20261018-172105-3c20cc5d/catalog.log": {
+    "bytes": 375947,
+    "sha256": "9f6acf275a84a5f7004ba89b415f4456f585712f13d6660dad697c3de7c84b27"
+  },
+  "validation/linux-qualification/20261018-172105-3c20cc5d/diff.log": {
+    "bytes": 891,
+    "sha256": "2f1fec847907d684a2688c95577193d95e993c8dcd2acb6ab5d639e2d84cfc03"
+  },
+  "validation/linux-qualification/20261018-172105-3c20cc5d/java-layout.init.gradle": {
+    "bytes": 147,
+    "sha256": "979ff7fd918ab8a6c70d391c17b7d2609c66e64d25b0a8157cf549e35ddfd16a"
+  },
+  "validation/linux-qualification/20261018-172105-3c20cc5d/java.log": {
+    "bytes": 28447,
+    "sha256": "e482d1fd7c3c27170e370d90015110c662852168ede9d21214f4150e2e0a04b4"
+  },
+  "validation/linux-qualification/20261018-172105-3c20cc5d/regression.json": {
+    "bytes": 24109,
+    "sha256": "91ea45aecce6344a7be3fc5ad21cf7d7107090e62d24d2f864f5adcf2131caa5"
+  },
+  "validation/linux-qualification/20261018-172105-3c20cc5d/revision.log": {
+    "bytes": 41,
+    "sha256": "c10cd690c2aa4f960610da33163c8f034800c3a24c529a7ec0f5ac1c1d909aa1"
+  },
+  "validation/linux-qualification/20261018-172105-3c20cc5d/tests.log": {
+    "bytes": 10912,
+    "sha256": "2f985bcff448dbdab5c51ea61c1c5af0a3e6ea938250f31f8225cb24f163d50d"
+  },
+  "validation/linux-qualification/20261018-172105-3c20cc5d/tests.xml": {
+    "bytes": 36542,
+    "sha256": "849ca207fd0cd79ec559a604b3d85f329dd6028c3df51602527b6f482caa88c4"
+  },
+  "validation/windows-catalogues/16-minimum_cost_perimeter-catalog-original/execution.json": {
+    "bytes": 1619490,
+    "sha256": "adb2601363ea68cb66493e8fa5cdf2cad374c6f9324ad2a73b5b956aeaa46d2c"
+  },
+  "validation/windows-catalogues/16-minimum_cost_perimeter-catalog-original/execution.log": {
+    "bytes": 34,
+    "sha256": "1725ec9effedeb1f6025b76222ed7e2e7ebc917f5b810ae6a323e6c2d63ecb3a"
+  },
+  "validation/windows-catalogues/16-minimum_cost_perimeter-catalog-original/initial.json": {
+    "bytes": 1930553,
+    "sha256": "d0f23140a9836bec7f375e007c170cf89777fe6856d9a7c76f2c9f9198712fba"
+  },
+  "validation/windows-catalogues/16-minimum_cost_perimeter-catalog-original/initial.log": {
+    "bytes": 35,
+    "sha256": "7e045a62e7e67fed297532f12d6c7dd33a9b7cd244ae15bd6690f783ea216214"
+  },
+  "validation/windows-catalogues/16-minimum_cost_perimeter-catalog-original/native-tube-audit.log": {
+    "bytes": 105,
+    "sha256": "3c392f26df8e39341b750f9921baca909d29ecc433edef646ebffe34b39fccef"
+  },
+  "validation/windows-catalogues/16-minimum_cost_perimeter-catalog-original/scene.json": {
+    "bytes": 1623220,
+    "sha256": "e88e915f164e12956054c9708a6e147ffb6ca94d02fb848688010f3a58877de5"
+  },
+  "validation/windows-catalogues/16-minimum_cost_perimeter-catalog-quarter-turn/execution.json": {
+    "bytes": 1612965,
+    "sha256": "59b0eaeeb954cb173f08dbaea488e6c06e7d260c91cea1b3d9ddcbdaadf3e9af"
+  },
+  "validation/windows-catalogues/16-minimum_cost_perimeter-catalog-quarter-turn/execution.log": {
+    "bytes": 34,
+    "sha256": "1725ec9effedeb1f6025b76222ed7e2e7ebc917f5b810ae6a323e6c2d63ecb3a"
+  },
+  "validation/windows-catalogues/16-minimum_cost_perimeter-catalog-quarter-turn/initial.json": {
+    "bytes": 1931760,
+    "sha256": "f3442a5102280dd185ebffa419d2369fb35b88e47e46e4087f13268939086535"
+  },
+  "validation/windows-catalogues/16-minimum_cost_perimeter-catalog-quarter-turn/initial.log": {
+    "bytes": 35,
+    "sha256": "7e045a62e7e67fed297532f12d6c7dd33a9b7cd244ae15bd6690f783ea216214"
+  },
+  "validation/windows-catalogues/16-minimum_cost_perimeter-catalog-quarter-turn/native-tube-audit.log": {
+    "bytes": 105,
+    "sha256": "3c392f26df8e39341b750f9921baca909d29ecc433edef646ebffe34b39fccef"
+  },
+  "validation/windows-catalogues/16-minimum_cost_perimeter-catalog-quarter-turn/scene.json": {
+    "bytes": 1628538,
+    "sha256": "f98a1ad6b9a60273b57a39a38c7c803a932af49cb97310cb28e2e104ebd938f5"
+  },
+  "validation/windows-catalogues/16-minimum_cost_perimeter-catalog-reverse/execution.json": {
+    "bytes": 1595819,
+    "sha256": "4dc6f3ae15190399d8ddf1760cfe17165089ec66fbf2bdcf07310e0d500b8e04"
+  },
+  "validation/windows-catalogues/16-minimum_cost_perimeter-catalog-reverse/execution.log": {
+    "bytes": 34,
+    "sha256": "1725ec9effedeb1f6025b76222ed7e2e7ebc917f5b810ae6a323e6c2d63ecb3a"
+  },
+  "validation/windows-catalogues/16-minimum_cost_perimeter-catalog-reverse/initial.json": {
+    "bytes": 1929962,
+    "sha256": "f016b78ca69298c1a794de02d0ec6b2d582b6091c7c548ab737ba13600efe788"
+  },
+  "validation/windows-catalogues/16-minimum_cost_perimeter-catalog-reverse/initial.log": {
+    "bytes": 35,
+    "sha256": "7e045a62e7e67fed297532f12d6c7dd33a9b7cd244ae15bd6690f783ea216214"
+  },
+  "validation/windows-catalogues/16-minimum_cost_perimeter-catalog-reverse/native-tube-audit.log": {
+    "bytes": 105,
+    "sha256": "742e95e80e0e34c784fbccaa3dd19ebf70e861e38d7106b05048f254fca4eca5"
+  },
+  "validation/windows-catalogues/16-minimum_cost_perimeter-catalog-reverse/scene.json": {
+    "bytes": 1623220,
+    "sha256": "980e33c4638e92d20633751e35615ffe74212782f643d5acbf3b81a69fd6b373"
+  },
+  "validation/windows-catalogues/16-tangent_grid-catalog-original/initial.json": {
+    "bytes": 676407,
+    "sha256": "fe54a618544303ae83bf350cac61f6fa373add8aaef80c06290429d099c39051"
+  },
+  "validation/windows-catalogues/16-tangent_grid-catalog-original/initial.log": {
+    "bytes": 31,
+    "sha256": "01b4247ae4c7bcc6d8aaa83ea3516e1686c0fc8110ebef5fd3bc3ea3ab4d8c5c"
+  },
+  "validation/windows-catalogues/16-tangent_grid-catalog-original/scene.json": {
+    "bytes": 1623210,
+    "sha256": "872eb5534fbee16324564dcee0e9f476a4b56847c777ca7a8cb5cb0caba3ed87"
+  },
+  "validation/windows-catalogues/16-tangent_grid-catalog-quarter-turn/initial.json": {
+    "bytes": 680745,
+    "sha256": "69e4d0f417299cb8db86ce56f445f2b3f336d77305b0c872bd06796e115a74b6"
+  },
+  "validation/windows-catalogues/16-tangent_grid-catalog-quarter-turn/initial.log": {
+    "bytes": 31,
+    "sha256": "01b4247ae4c7bcc6d8aaa83ea3516e1686c0fc8110ebef5fd3bc3ea3ab4d8c5c"
+  },
+  "validation/windows-catalogues/16-tangent_grid-catalog-quarter-turn/scene.json": {
+    "bytes": 1628528,
+    "sha256": "66a9242a7242a6eb71de417a3347459ecfff31c8f3a618cafade7f9145d688d4"
+  },
+  "validation/windows-catalogues/16-tangent_grid-catalog-reverse/initial.json": {
+    "bytes": 676437,
+    "sha256": "fc0a5fae4ad19483c4e8494b161c29d459e0caaed0fc73b5ccaed5b437c91f84"
+  },
+  "validation/windows-catalogues/16-tangent_grid-catalog-reverse/initial.log": {
+    "bytes": 31,
+    "sha256": "01b4247ae4c7bcc6d8aaa83ea3516e1686c0fc8110ebef5fd3bc3ea3ab4d8c5c"
+  },
+  "validation/windows-catalogues/16-tangent_grid-catalog-reverse/scene.json": {
+    "bytes": 1623210,
+    "sha256": "1a05ae6c92265a3bd228feb66e85b3968e5ba4e336d56d54cc5a46927181a8bc"
+  },
+  "validation/windows-catalogues/64-minimum_cost_perimeter-catalog-original/initial.json": {
+    "bytes": 1393828,
+    "sha256": "38c643893b01bf01398b58c81ca9932aed878ea364e8004237b239178787f8d9"
+  },
+  "validation/windows-catalogues/64-minimum_cost_perimeter-catalog-original/initial.log": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "validation/windows-catalogues/64-minimum_cost_perimeter-catalog-original/scene.json": {
+    "bytes": 1949999,
+    "sha256": "1105cd48cafdcc934058fa84fe77cda0653dd7e5a43b469ae8ff4d109fa288e3"
+  },
+  "validation/windows-catalogues/64-minimum_cost_perimeter-catalog-quarter-turn/initial.json": {
+    "bytes": 1393873,
+    "sha256": "4c9885b056954b14589114c09a79b53c22feb5941c88590aae48b830d825bf37"
+  },
+  "validation/windows-catalogues/64-minimum_cost_perimeter-catalog-quarter-turn/initial.log": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "validation/windows-catalogues/64-minimum_cost_perimeter-catalog-quarter-turn/scene.json": {
+    "bytes": 1956063,
+    "sha256": "9666fc892ce5d617f77177793587e05fb4c25a90a5144d55264b25dcc32f546a"
+  },
+  "validation/windows-catalogues/64-minimum_cost_perimeter-catalog-reverse/initial.json": {
+    "bytes": 1393831,
+    "sha256": "7fad7223bd715af6892294c81b22048753ed920c8bf749a846c0de593b2b4273"
+  },
+  "validation/windows-catalogues/64-minimum_cost_perimeter-catalog-reverse/initial.log": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "validation/windows-catalogues/64-minimum_cost_perimeter-catalog-reverse/scene.json": {
+    "bytes": 1949999,
+    "sha256": "e6397b65adfdc4c198b93c81b82ba405581f4cbfdf4921122fcb2bb168e13f70"
+  },
+  "validation/windows-catalogues/64-tangent_grid-catalog-original/initial.json": {
+    "bytes": 1418275,
+    "sha256": "c357f748b9e63779e64de9daac96c60e859bdcf57b5310d1978a23987dc93ec8"
+  },
+  "validation/windows-catalogues/64-tangent_grid-catalog-original/initial.log": {
+    "bytes": 31,
+    "sha256": "01b4247ae4c7bcc6d8aaa83ea3516e1686c0fc8110ebef5fd3bc3ea3ab4d8c5c"
+  },
+  "validation/windows-catalogues/64-tangent_grid-catalog-original/scene.json": {
+    "bytes": 1949989,
+    "sha256": "4bb55bb1a8c8957ab53cb0a734fa92b1d0299b430a2824edaaf33cc0636cab27"
+  },
+  "validation/windows-catalogues/64-tangent_grid-catalog-quarter-turn/initial.json": {
+    "bytes": 1421771,
+    "sha256": "dabe10a73c8669f3ad395432d3b0092cd927fa2419b40647773ada387e269f7c"
+  },
+  "validation/windows-catalogues/64-tangent_grid-catalog-quarter-turn/initial.log": {
+    "bytes": 31,
+    "sha256": "01b4247ae4c7bcc6d8aaa83ea3516e1686c0fc8110ebef5fd3bc3ea3ab4d8c5c"
+  },
+  "validation/windows-catalogues/64-tangent_grid-catalog-quarter-turn/scene.json": {
+    "bytes": 1956053,
+    "sha256": "dae50d1ce73ca3c22b41696c00f7aa58e258cdcd89fe1bbf4372937d8b68cfa7"
+  },
+  "validation/windows-catalogues/64-tangent_grid-catalog-reverse/initial.json": {
+    "bytes": 1418194,
+    "sha256": "f588ac34e62f0035faf68b21481bceb6d86206d1de85b62868bf30d2c6f200c8"
+  },
+  "validation/windows-catalogues/64-tangent_grid-catalog-reverse/initial.log": {
+    "bytes": 31,
+    "sha256": "01b4247ae4c7bcc6d8aaa83ea3516e1686c0fc8110ebef5fd3bc3ea3ab4d8c5c"
+  },
+  "validation/windows-catalogues/64-tangent_grid-catalog-reverse/scene.json": {
+    "bytes": 1949989,
+    "sha256": "5001b2f0bd9a782567f43b894b90112e4f2e4570b557f4b4dd230953b38d348a"
+  },
+  "validation/windows-catalogues/8-minimum_cost_perimeter-catalog-original/execution.json": {
+    "bytes": 1027259,
+    "sha256": "3becfce14dcc1ca9a44b98d9f628d5850cd20ec893efe49a4cffc9624d919c84"
+  },
+  "validation/windows-catalogues/8-minimum_cost_perimeter-catalog-original/execution.log": {
+    "bytes": 34,
+    "sha256": "1725ec9effedeb1f6025b76222ed7e2e7ebc917f5b810ae6a323e6c2d63ecb3a"
+  },
+  "validation/windows-catalogues/8-minimum_cost_perimeter-catalog-original/initial.json": {
+    "bytes": 1177415,
+    "sha256": "4bd4fa06df89beb926f4084acf6b99bfb7bd7a2656735e22fb5871de0d8f66ff"
+  },
+  "validation/windows-catalogues/8-minimum_cost_perimeter-catalog-original/initial.log": {
+    "bytes": 35,
+    "sha256": "7e045a62e7e67fed297532f12d6c7dd33a9b7cd244ae15bd6690f783ea216214"
+  },
+  "validation/windows-catalogues/8-minimum_cost_perimeter-catalog-original/native-tube-audit.log": {
+    "bytes": 103,
+    "sha256": "612992dccebe7c4548a70877e3dcef6589076d042a1afbdb72feeacd1b5841a5"
+  },
+  "validation/windows-catalogues/8-minimum_cost_perimeter-catalog-original/scene.json": {
+    "bytes": 1568753,
+    "sha256": "bac477eb47c2355a4f2745bbdf3aa0d5d4fbe2b83a9baf4ece1a0a6be2cfe3ed"
+  },
+  "validation/windows-catalogues/8-minimum_cost_perimeter-catalog-quarter-turn/execution.json": {
+    "bytes": 1024956,
+    "sha256": "f0c6b8719a2d8a481b9a7430061a680c727e3989f6174dc954326176eae4a8a6"
+  },
+  "validation/windows-catalogues/8-minimum_cost_perimeter-catalog-quarter-turn/execution.log": {
+    "bytes": 34,
+    "sha256": "1725ec9effedeb1f6025b76222ed7e2e7ebc917f5b810ae6a323e6c2d63ecb3a"
+  },
+  "validation/windows-catalogues/8-minimum_cost_perimeter-catalog-quarter-turn/initial.json": {
+    "bytes": 1182701,
+    "sha256": "27d0b08675a5c4c7ac57535dffa27dfd1b291146d76a93c324d1efff9a7bc078"
+  },
+  "validation/windows-catalogues/8-minimum_cost_perimeter-catalog-quarter-turn/initial.log": {
+    "bytes": 35,
+    "sha256": "7e045a62e7e67fed297532f12d6c7dd33a9b7cd244ae15bd6690f783ea216214"
+  },
+  "validation/windows-catalogues/8-minimum_cost_perimeter-catalog-quarter-turn/native-tube-audit.log": {
+    "bytes": 103,
+    "sha256": "612992dccebe7c4548a70877e3dcef6589076d042a1afbdb72feeacd1b5841a5"
+  },
+  "validation/windows-catalogues/8-minimum_cost_perimeter-catalog-quarter-turn/scene.json": {
+    "bytes": 1573928,
+    "sha256": "38eea153362374eeab72477ce6c6b493043d8c4a4da79eda82d197a3748670b4"
+  },
+  "validation/windows-catalogues/8-minimum_cost_perimeter-catalog-reverse/execution.json": {
+    "bytes": 1027275,
+    "sha256": "02342b3724f1199c848679d0c43455f5c007dc23d8f0b75a8c0f7aa96916b095"
+  },
+  "validation/windows-catalogues/8-minimum_cost_perimeter-catalog-reverse/execution.log": {
+    "bytes": 34,
+    "sha256": "1725ec9effedeb1f6025b76222ed7e2e7ebc917f5b810ae6a323e6c2d63ecb3a"
+  },
+  "validation/windows-catalogues/8-minimum_cost_perimeter-catalog-reverse/initial.json": {
+    "bytes": 1177586,
+    "sha256": "d9bb8f4f1d6d7b3be7bb23c5018f8d4a10db04e749c48bae2d03009204028f24"
+  },
+  "validation/windows-catalogues/8-minimum_cost_perimeter-catalog-reverse/initial.log": {
+    "bytes": 35,
+    "sha256": "7e045a62e7e67fed297532f12d6c7dd33a9b7cd244ae15bd6690f783ea216214"
+  },
+  "validation/windows-catalogues/8-minimum_cost_perimeter-catalog-reverse/native-tube-audit.log": {
+    "bytes": 103,
+    "sha256": "612992dccebe7c4548a70877e3dcef6589076d042a1afbdb72feeacd1b5841a5"
+  },
+  "validation/windows-catalogues/8-minimum_cost_perimeter-catalog-reverse/scene.json": {
+    "bytes": 1568753,
+    "sha256": "1ad4b63792d066db55aca8efe0ff4b2c6749fcf552b6b6b4287adc1f91aa657b"
+  },
+  "validation/windows-catalogues/8-tangent_grid-catalog-original/execution.json": {
+    "bytes": 1041124,
+    "sha256": "72adc517aaeaa68a55d4c92282fff2be24b21c533440c95e2573053c72732f22"
+  },
+  "validation/windows-catalogues/8-tangent_grid-catalog-original/execution.log": {
+    "bytes": 34,
+    "sha256": "1725ec9effedeb1f6025b76222ed7e2e7ebc917f5b810ae6a323e6c2d63ecb3a"
+  },
+  "validation/windows-catalogues/8-tangent_grid-catalog-original/initial.json": {
+    "bytes": 1184539,
+    "sha256": "8eab9f82d2c4f04552c315c9a8ef3448dcffbc04f9e62d82388d94e7b83edb04"
+  },
+  "validation/windows-catalogues/8-tangent_grid-catalog-original/initial.log": {
+    "bytes": 35,
+    "sha256": "7e045a62e7e67fed297532f12d6c7dd33a9b7cd244ae15bd6690f783ea216214"
+  },
+  "validation/windows-catalogues/8-tangent_grid-catalog-original/native-tube-audit.log": {
+    "bytes": 103,
+    "sha256": "d6a1e85e6f54ed07b33e2dfe8c0ff46a1fd325ea3c2ecac80bb502791f0c088e"
+  },
+  "validation/windows-catalogues/8-tangent_grid-catalog-original/scene.json": {
+    "bytes": 1568743,
+    "sha256": "45443db9632bac0ad38869f131448e65373c003ef894a2a0e66071dd721d8846"
+  },
+  "validation/windows-catalogues/8-tangent_grid-catalog-quarter-turn/execution.json": {
+    "bytes": 1029220,
+    "sha256": "01c48cad1fd01ade89d53d7c7fb127402dc9d9a0edfd62f907f519eb28994f93"
+  },
+  "validation/windows-catalogues/8-tangent_grid-catalog-quarter-turn/execution.log": {
+    "bytes": 34,
+    "sha256": "1725ec9effedeb1f6025b76222ed7e2e7ebc917f5b810ae6a323e6c2d63ecb3a"
+  },
+  "validation/windows-catalogues/8-tangent_grid-catalog-quarter-turn/initial.json": {
+    "bytes": 1183852,
+    "sha256": "39e9929f360e7db87bc7b47ef6a80f0f1c76049f7d556f2058fee8220b0d300d"
+  },
+  "validation/windows-catalogues/8-tangent_grid-catalog-quarter-turn/initial.log": {
+    "bytes": 35,
+    "sha256": "7e045a62e7e67fed297532f12d6c7dd33a9b7cd244ae15bd6690f783ea216214"
+  },
+  "validation/windows-catalogues/8-tangent_grid-catalog-quarter-turn/native-tube-audit.log": {
+    "bytes": 103,
+    "sha256": "544c0cb4aaff52bd2f4cb4aaac5f6771c38e6aab791d8f9eccb8324d28b27275"
+  },
+  "validation/windows-catalogues/8-tangent_grid-catalog-quarter-turn/scene.json": {
+    "bytes": 1573918,
+    "sha256": "a34c30e0890f445e78e587bc01db8ab0365e92d659e475e9459a62953eabba18"
+  },
+  "validation/windows-catalogues/8-tangent_grid-catalog-reverse/execution.json": {
+    "bytes": 1041120,
+    "sha256": "03c53cfcf73029718385fec58dbd59b3f46d0e8edf89ba6b00d7ee4b50880707"
+  },
+  "validation/windows-catalogues/8-tangent_grid-catalog-reverse/execution.log": {
+    "bytes": 34,
+    "sha256": "1725ec9effedeb1f6025b76222ed7e2e7ebc917f5b810ae6a323e6c2d63ecb3a"
+  },
+  "validation/windows-catalogues/8-tangent_grid-catalog-reverse/initial.json": {
+    "bytes": 1184540,
+    "sha256": "6fffa9d118af59db14810fcee0bc193b0e223fb4513f4a9acc1dae901defbbd2"
+  },
+  "validation/windows-catalogues/8-tangent_grid-catalog-reverse/initial.log": {
+    "bytes": 35,
+    "sha256": "7e045a62e7e67fed297532f12d6c7dd33a9b7cd244ae15bd6690f783ea216214"
+  },
+  "validation/windows-catalogues/8-tangent_grid-catalog-reverse/native-tube-audit.log": {
+    "bytes": 103,
+    "sha256": "d6a1e85e6f54ed07b33e2dfe8c0ff46a1fd325ea3c2ecac80bb502791f0c088e"
+  },
+  "validation/windows-catalogues/8-tangent_grid-catalog-reverse/scene.json": {
+    "bytes": 1568743,
+    "sha256": "c4ad1ef5c47c41ed16fd887296b762065e9f6fede5527df2f8d1c0f327beb27d"
+  },
+  "validation/windows-catalogues/summary.json": {
+    "bytes": 98328,
+    "sha256": "959f0f2bc97a64281a1ed64b1e8ae3d05f63856fbd8da4ef1ce680bd370f05bc"
+  },
+  "validation/linux-catalogues/16-minimum_cost_perimeter-catalog-original/execution.json": {
+    "bytes": 1619546,
+    "sha256": "290b63fdc4c752a666c57e333aebd53db71880938b4c7b5f740f313d83571117"
+  },
+  "validation/linux-catalogues/16-minimum_cost_perimeter-catalog-original/execution.log": {
+    "bytes": 33,
+    "sha256": "04077454b3062be72d487614fa482179f0966c5f272877bd7af3b9d16fc1e229"
+  },
+  "validation/linux-catalogues/16-minimum_cost_perimeter-catalog-original/initial.json": {
+    "bytes": 1930611,
+    "sha256": "3b7733586725f7e33afc0d76d0a5b7f3a718c7a7e6609b9fdb0e79cbd9262121"
+  },
+  "validation/linux-catalogues/16-minimum_cost_perimeter-catalog-original/initial.log": {
+    "bytes": 34,
+    "sha256": "a27a438628a284781979fb74d2e3e3a2071e7ee06fb9341b8d9b62f74cd7d62f"
+  },
+  "validation/linux-catalogues/16-minimum_cost_perimeter-catalog-original/native-tube-audit.log": {
+    "bytes": 105,
+    "sha256": "3c392f26df8e39341b750f9921baca909d29ecc433edef646ebffe34b39fccef"
+  },
+  "validation/linux-catalogues/16-minimum_cost_perimeter-catalog-original/scene.json": {
+    "bytes": 1623220,
+    "sha256": "e88e915f164e12956054c9708a6e147ffb6ca94d02fb848688010f3a58877de5"
+  },
+  "validation/linux-catalogues/16-minimum_cost_perimeter-catalog-quarter-turn/execution.json": {
+    "bytes": 1613018,
+    "sha256": "1568213cccd3948e2a7b7d5c51eb7df893f05890c55148489dd1fe70a6f9cd1d"
+  },
+  "validation/linux-catalogues/16-minimum_cost_perimeter-catalog-quarter-turn/execution.log": {
+    "bytes": 33,
+    "sha256": "04077454b3062be72d487614fa482179f0966c5f272877bd7af3b9d16fc1e229"
+  },
+  "validation/linux-catalogues/16-minimum_cost_perimeter-catalog-quarter-turn/initial.json": {
+    "bytes": 1931814,
+    "sha256": "09357fb3372e0ed8737a1901993d56155371db86d9fb98c6d36d3c82508a7015"
+  },
+  "validation/linux-catalogues/16-minimum_cost_perimeter-catalog-quarter-turn/initial.log": {
+    "bytes": 34,
+    "sha256": "a27a438628a284781979fb74d2e3e3a2071e7ee06fb9341b8d9b62f74cd7d62f"
+  },
+  "validation/linux-catalogues/16-minimum_cost_perimeter-catalog-quarter-turn/native-tube-audit.log": {
+    "bytes": 105,
+    "sha256": "3c392f26df8e39341b750f9921baca909d29ecc433edef646ebffe34b39fccef"
+  },
+  "validation/linux-catalogues/16-minimum_cost_perimeter-catalog-quarter-turn/scene.json": {
+    "bytes": 1628538,
+    "sha256": "f98a1ad6b9a60273b57a39a38c7c803a932af49cb97310cb28e2e104ebd938f5"
+  },
+  "validation/linux-catalogues/16-minimum_cost_perimeter-catalog-reverse/execution.json": {
+    "bytes": 1595874,
+    "sha256": "3597feceebae8a8376e0f945969ee89c5d722972b3ea5c436da99eef3744342c"
+  },
+  "validation/linux-catalogues/16-minimum_cost_perimeter-catalog-reverse/execution.log": {
+    "bytes": 33,
+    "sha256": "04077454b3062be72d487614fa482179f0966c5f272877bd7af3b9d16fc1e229"
+  },
+  "validation/linux-catalogues/16-minimum_cost_perimeter-catalog-reverse/initial.json": {
+    "bytes": 1930017,
+    "sha256": "55f50be14d4a6a5101c425ea12ac5284b1069c48e0eef1b9cac789e88bfaf3e3"
+  },
+  "validation/linux-catalogues/16-minimum_cost_perimeter-catalog-reverse/initial.log": {
+    "bytes": 34,
+    "sha256": "a27a438628a284781979fb74d2e3e3a2071e7ee06fb9341b8d9b62f74cd7d62f"
+  },
+  "validation/linux-catalogues/16-minimum_cost_perimeter-catalog-reverse/native-tube-audit.log": {
+    "bytes": 105,
+    "sha256": "742e95e80e0e34c784fbccaa3dd19ebf70e861e38d7106b05048f254fca4eca5"
+  },
+  "validation/linux-catalogues/16-minimum_cost_perimeter-catalog-reverse/scene.json": {
+    "bytes": 1623220,
+    "sha256": "980e33c4638e92d20633751e35615ffe74212782f643d5acbf3b81a69fd6b373"
+  },
+  "validation/linux-catalogues/16-tangent_grid-catalog-original/initial.json": {
+    "bytes": 676481,
+    "sha256": "4f89f0707a2d3af26ec59b807d0d2c7253944e38f43c36a90100f711e587db85"
+  },
+  "validation/linux-catalogues/16-tangent_grid-catalog-original/initial.log": {
+    "bytes": 30,
+    "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+  },
+  "validation/linux-catalogues/16-tangent_grid-catalog-original/scene.json": {
+    "bytes": 1623210,
+    "sha256": "872eb5534fbee16324564dcee0e9f476a4b56847c777ca7a8cb5cb0caba3ed87"
+  },
+  "validation/linux-catalogues/16-tangent_grid-catalog-quarter-turn/initial.json": {
+    "bytes": 680843,
+    "sha256": "a4f7abec7cbecfe497ccf82276df05906b07e0445feb8edc02d7d3c55dd2db9f"
+  },
+  "validation/linux-catalogues/16-tangent_grid-catalog-quarter-turn/initial.log": {
+    "bytes": 30,
+    "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+  },
+  "validation/linux-catalogues/16-tangent_grid-catalog-quarter-turn/scene.json": {
+    "bytes": 1628528,
+    "sha256": "66a9242a7242a6eb71de417a3347459ecfff31c8f3a618cafade7f9145d688d4"
+  },
+  "validation/linux-catalogues/16-tangent_grid-catalog-reverse/initial.json": {
+    "bytes": 676471,
+    "sha256": "668f4c037ab36b6b12b87c828c91c00378274f21b650110bf36331dab612dd6d"
+  },
+  "validation/linux-catalogues/16-tangent_grid-catalog-reverse/initial.log": {
+    "bytes": 30,
+    "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+  },
+  "validation/linux-catalogues/16-tangent_grid-catalog-reverse/scene.json": {
+    "bytes": 1623210,
+    "sha256": "1a05ae6c92265a3bd228feb66e85b3968e5ba4e336d56d54cc5a46927181a8bc"
+  },
+  "validation/linux-catalogues/64-minimum_cost_perimeter-catalog-original/initial.json": {
+    "bytes": 1393997,
+    "sha256": "695991e4ad27b39d8c8d82cf79a75b14ccf09b99743aceb9660adb7b29010d91"
+  },
+  "validation/linux-catalogues/64-minimum_cost_perimeter-catalog-original/initial.log": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "validation/linux-catalogues/64-minimum_cost_perimeter-catalog-original/scene.json": {
+    "bytes": 1949999,
+    "sha256": "1105cd48cafdcc934058fa84fe77cda0653dd7e5a43b469ae8ff4d109fa288e3"
+  },
+  "validation/linux-catalogues/64-minimum_cost_perimeter-catalog-quarter-turn/initial.json": {
+    "bytes": 1394017,
+    "sha256": "2e3e051b5bd13bd28395bed5c9141083a29e2da785ee955da893fd4017428210"
+  },
+  "validation/linux-catalogues/64-minimum_cost_perimeter-catalog-quarter-turn/initial.log": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "validation/linux-catalogues/64-minimum_cost_perimeter-catalog-quarter-turn/scene.json": {
+    "bytes": 1956063,
+    "sha256": "9666fc892ce5d617f77177793587e05fb4c25a90a5144d55264b25dcc32f546a"
+  },
+  "validation/linux-catalogues/64-minimum_cost_perimeter-catalog-reverse/initial.json": {
+    "bytes": 1393991,
+    "sha256": "53cfed68125567e40d3f442096a55fdcbf42e99df8ada4cd928da39070f45131"
+  },
+  "validation/linux-catalogues/64-minimum_cost_perimeter-catalog-reverse/initial.log": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "validation/linux-catalogues/64-minimum_cost_perimeter-catalog-reverse/scene.json": {
+    "bytes": 1949999,
+    "sha256": "e6397b65adfdc4c198b93c81b82ba405581f4cbfdf4921122fcb2bb168e13f70"
+  },
+  "validation/linux-catalogues/64-tangent_grid-catalog-original/initial.json": {
+    "bytes": 1418277,
+    "sha256": "f310441b5190adbfe25e3b0a35ced961f8f773f4c6e78e7a7e9e491421efc65b"
+  },
+  "validation/linux-catalogues/64-tangent_grid-catalog-original/initial.log": {
+    "bytes": 30,
+    "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+  },
+  "validation/linux-catalogues/64-tangent_grid-catalog-original/scene.json": {
+    "bytes": 1949989,
+    "sha256": "4bb55bb1a8c8957ab53cb0a734fa92b1d0299b430a2824edaaf33cc0636cab27"
+  },
+  "validation/linux-catalogues/64-tangent_grid-catalog-quarter-turn/initial.json": {
+    "bytes": 1421798,
+    "sha256": "1dc060094c93f3150c19cc091deb7d4b9b8cf7f31175b4733eb127af5027c5bb"
+  },
+  "validation/linux-catalogues/64-tangent_grid-catalog-quarter-turn/initial.log": {
+    "bytes": 30,
+    "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+  },
+  "validation/linux-catalogues/64-tangent_grid-catalog-quarter-turn/scene.json": {
+    "bytes": 1956053,
+    "sha256": "dae50d1ce73ca3c22b41696c00f7aa58e258cdcd89fe1bbf4372937d8b68cfa7"
+  },
+  "validation/linux-catalogues/64-tangent_grid-catalog-reverse/initial.json": {
+    "bytes": 1418405,
+    "sha256": "23704847b72c8ec17af0b025b429535e55c1f16d0cd888050cb1e460ace56255"
+  },
+  "validation/linux-catalogues/64-tangent_grid-catalog-reverse/initial.log": {
+    "bytes": 30,
+    "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+  },
+  "validation/linux-catalogues/64-tangent_grid-catalog-reverse/scene.json": {
+    "bytes": 1949989,
+    "sha256": "5001b2f0bd9a782567f43b894b90112e4f2e4570b557f4b4dd230953b38d348a"
+  },
+  "validation/linux-catalogues/8-minimum_cost_perimeter-catalog-original/execution.json": {
+    "bytes": 1027299,
+    "sha256": "891ef5ca66d2b23c92eb040dcf15c2637d5dda87f0dfff32a89e178d99dcdbcd"
+  },
+  "validation/linux-catalogues/8-minimum_cost_perimeter-catalog-original/execution.log": {
+    "bytes": 33,
+    "sha256": "04077454b3062be72d487614fa482179f0966c5f272877bd7af3b9d16fc1e229"
+  },
+  "validation/linux-catalogues/8-minimum_cost_perimeter-catalog-original/initial.json": {
+    "bytes": 1177456,
+    "sha256": "58a04bb014175816665b6a8ef41977a4e9d157716a554989d9fedd096fc5221a"
+  },
+  "validation/linux-catalogues/8-minimum_cost_perimeter-catalog-original/initial.log": {
+    "bytes": 34,
+    "sha256": "a27a438628a284781979fb74d2e3e3a2071e7ee06fb9341b8d9b62f74cd7d62f"
+  },
+  "validation/linux-catalogues/8-minimum_cost_perimeter-catalog-original/native-tube-audit.log": {
+    "bytes": 103,
+    "sha256": "612992dccebe7c4548a70877e3dcef6589076d042a1afbdb72feeacd1b5841a5"
+  },
+  "validation/linux-catalogues/8-minimum_cost_perimeter-catalog-original/scene.json": {
+    "bytes": 1568753,
+    "sha256": "bac477eb47c2355a4f2745bbdf3aa0d5d4fbe2b83a9baf4ece1a0a6be2cfe3ed"
+  },
+  "validation/linux-catalogues/8-minimum_cost_perimeter-catalog-quarter-turn/execution.json": {
+    "bytes": 1024998,
+    "sha256": "1695f976461078dbbd1fa98c89a1054a5328e1edd4372b02ac487d5a5e152edc"
+  },
+  "validation/linux-catalogues/8-minimum_cost_perimeter-catalog-quarter-turn/execution.log": {
+    "bytes": 33,
+    "sha256": "04077454b3062be72d487614fa482179f0966c5f272877bd7af3b9d16fc1e229"
+  },
+  "validation/linux-catalogues/8-minimum_cost_perimeter-catalog-quarter-turn/initial.json": {
+    "bytes": 1182736,
+    "sha256": "8c4bcece34d944062734f08e2bb778970f7a24ecbe494fae05e8e6b8cd6857b8"
+  },
+  "validation/linux-catalogues/8-minimum_cost_perimeter-catalog-quarter-turn/initial.log": {
+    "bytes": 34,
+    "sha256": "a27a438628a284781979fb74d2e3e3a2071e7ee06fb9341b8d9b62f74cd7d62f"
+  },
+  "validation/linux-catalogues/8-minimum_cost_perimeter-catalog-quarter-turn/native-tube-audit.log": {
+    "bytes": 103,
+    "sha256": "612992dccebe7c4548a70877e3dcef6589076d042a1afbdb72feeacd1b5841a5"
+  },
+  "validation/linux-catalogues/8-minimum_cost_perimeter-catalog-quarter-turn/scene.json": {
+    "bytes": 1573928,
+    "sha256": "38eea153362374eeab72477ce6c6b493043d8c4a4da79eda82d197a3748670b4"
+  },
+  "validation/linux-catalogues/8-minimum_cost_perimeter-catalog-reverse/execution.json": {
+    "bytes": 1027314,
+    "sha256": "71f88a1da9886026d960251328e246e7352540f31d24d3813c1a052391ea2347"
+  },
+  "validation/linux-catalogues/8-minimum_cost_perimeter-catalog-reverse/execution.log": {
+    "bytes": 33,
+    "sha256": "04077454b3062be72d487614fa482179f0966c5f272877bd7af3b9d16fc1e229"
+  },
+  "validation/linux-catalogues/8-minimum_cost_perimeter-catalog-reverse/initial.json": {
+    "bytes": 1177624,
+    "sha256": "5bf463a9037fa4078e6b0966603eb2a8d10fbd24cbd394e0d5bdf28151594ca1"
+  },
+  "validation/linux-catalogues/8-minimum_cost_perimeter-catalog-reverse/initial.log": {
+    "bytes": 34,
+    "sha256": "a27a438628a284781979fb74d2e3e3a2071e7ee06fb9341b8d9b62f74cd7d62f"
+  },
+  "validation/linux-catalogues/8-minimum_cost_perimeter-catalog-reverse/native-tube-audit.log": {
+    "bytes": 103,
+    "sha256": "612992dccebe7c4548a70877e3dcef6589076d042a1afbdb72feeacd1b5841a5"
+  },
+  "validation/linux-catalogues/8-minimum_cost_perimeter-catalog-reverse/scene.json": {
+    "bytes": 1568753,
+    "sha256": "1ad4b63792d066db55aca8efe0ff4b2c6749fcf552b6b6b4287adc1f91aa657b"
+  },
+  "validation/linux-catalogues/8-tangent_grid-catalog-original/execution.json": {
+    "bytes": 1041165,
+    "sha256": "6c8b441ff8c215e10995433ff53a8bda2f4389dc355bb06aca0ff727c0fb7f7f"
+  },
+  "validation/linux-catalogues/8-tangent_grid-catalog-original/execution.log": {
+    "bytes": 33,
+    "sha256": "04077454b3062be72d487614fa482179f0966c5f272877bd7af3b9d16fc1e229"
+  },
+  "validation/linux-catalogues/8-tangent_grid-catalog-original/initial.json": {
+    "bytes": 1184579,
+    "sha256": "6c7fc8494c9a86bb837e00940f5d2582923fbf508ec199a2d500c9dbefd4d4d2"
+  },
+  "validation/linux-catalogues/8-tangent_grid-catalog-original/initial.log": {
+    "bytes": 34,
+    "sha256": "a27a438628a284781979fb74d2e3e3a2071e7ee06fb9341b8d9b62f74cd7d62f"
+  },
+  "validation/linux-catalogues/8-tangent_grid-catalog-original/native-tube-audit.log": {
+    "bytes": 103,
+    "sha256": "d6a1e85e6f54ed07b33e2dfe8c0ff46a1fd325ea3c2ecac80bb502791f0c088e"
+  },
+  "validation/linux-catalogues/8-tangent_grid-catalog-original/scene.json": {
+    "bytes": 1568743,
+    "sha256": "45443db9632bac0ad38869f131448e65373c003ef894a2a0e66071dd721d8846"
+  },
+  "validation/linux-catalogues/8-tangent_grid-catalog-quarter-turn/execution.json": {
+    "bytes": 1029263,
+    "sha256": "f98ecf2ec71a7d9761f3723436d896fae854bb228d2abcb38fa6b756e34e2fdf"
+  },
+  "validation/linux-catalogues/8-tangent_grid-catalog-quarter-turn/execution.log": {
+    "bytes": 33,
+    "sha256": "04077454b3062be72d487614fa482179f0966c5f272877bd7af3b9d16fc1e229"
+  },
+  "validation/linux-catalogues/8-tangent_grid-catalog-quarter-turn/initial.json": {
+    "bytes": 1183889,
+    "sha256": "f26370f7bd14428f68d84f6c3f1566b34c3a0d06b9b09c097ff27163266e4102"
+  },
+  "validation/linux-catalogues/8-tangent_grid-catalog-quarter-turn/initial.log": {
+    "bytes": 34,
+    "sha256": "a27a438628a284781979fb74d2e3e3a2071e7ee06fb9341b8d9b62f74cd7d62f"
+  },
+  "validation/linux-catalogues/8-tangent_grid-catalog-quarter-turn/native-tube-audit.log": {
+    "bytes": 103,
+    "sha256": "544c0cb4aaff52bd2f4cb4aaac5f6771c38e6aab791d8f9eccb8324d28b27275"
+  },
+  "validation/linux-catalogues/8-tangent_grid-catalog-quarter-turn/scene.json": {
+    "bytes": 1573918,
+    "sha256": "a34c30e0890f445e78e587bc01db8ab0365e92d659e475e9459a62953eabba18"
+  },
+  "validation/linux-catalogues/8-tangent_grid-catalog-reverse/execution.json": {
+    "bytes": 1041159,
+    "sha256": "c16d4b01f1e1747a58351fe56fa616251981eb29896ee8113e8baec44715a81a"
+  },
+  "validation/linux-catalogues/8-tangent_grid-catalog-reverse/execution.log": {
+    "bytes": 33,
+    "sha256": "04077454b3062be72d487614fa482179f0966c5f272877bd7af3b9d16fc1e229"
+  },
+  "validation/linux-catalogues/8-tangent_grid-catalog-reverse/initial.json": {
+    "bytes": 1184580,
+    "sha256": "e8bb42f74e45b34da66c1df34f536b96965761501a1a1ac0904f09d52fbe18da"
+  },
+  "validation/linux-catalogues/8-tangent_grid-catalog-reverse/initial.log": {
+    "bytes": 34,
+    "sha256": "a27a438628a284781979fb74d2e3e3a2071e7ee06fb9341b8d9b62f74cd7d62f"
+  },
+  "validation/linux-catalogues/8-tangent_grid-catalog-reverse/native-tube-audit.log": {
+    "bytes": 103,
+    "sha256": "d6a1e85e6f54ed07b33e2dfe8c0ff46a1fd325ea3c2ecac80bb502791f0c088e"
+  },
+  "validation/linux-catalogues/8-tangent_grid-catalog-reverse/scene.json": {
+    "bytes": 1568743,
+    "sha256": "c4ad1ef5c47c41ed16fd887296b762065e9f6fede5527df2f8d1c0f327beb27d"
+  },
+  "validation/linux-catalogues/summary.json": {
+    "bytes": 90676,
+    "sha256": "208e36eacb10a7a2ab1a0610c7326122a9921412aa79b0edd02a0b11a5b0bb89"
+  },
+  "validation/waypoint-strict-third/commands.json": {
+    "bytes": 6561,
+    "sha256": "4239e6078544efbc945ca06ecc94261addf26e5ac260299037b6f767d30a6d67"
+  },
+  "validation/waypoint-strict-third/ground_navigation_query-complexity.log": {
+    "bytes": 18293,
+    "sha256": "94a1245370d241673a0a3a35ea57e7fd05e3302ea56150640851fd2ed41e4c7b"
+  },
+  "validation/waypoint-strict-third/ground_navigation_query.log": {
+    "bytes": 228,
+    "sha256": "54bb77e56191650d3bc3a2dcd0eae39badc2d55c29f9bb64e2b407d182bbd6bf"
+  },
+  "validation/waypoint-strict-third/ground_query_path-complexity.log": {
+    "bytes": 1249,
+    "sha256": "dd3d26ca86fe4f2fc923cee9c6e8b6c55f7debf1d3930dd5bbf9658a8e62b61f"
+  },
+  "validation/waypoint-strict-third/ground_query_path.log": {
+    "bytes": 228,
+    "sha256": "320f60837729ad387a2abbe13cb5f540c3561b42d1328263768f99b1bdf5cb3c"
+  },
+  "validation/waypoint-strict-third/navigation_reservation_spatial_candidates-complexity.log": {
+    "bytes": 25074,
+    "sha256": "139b4acc14270f6ec3c4cc14f44d5f295ec96c6d2619c352580eac141dc38dd6"
+  },
+  "validation/waypoint-strict-third/navigation_reservation_spatial_candidates.log": {
+    "bytes": 228,
+    "sha256": "54bb77e56191650d3bc3a2dcd0eae39badc2d55c29f9bb64e2b407d182bbd6bf"
+  },
+  "validation/waypoint-strict-third/query_policy_tests-complexity.log": {
+    "bytes": 39855,
+    "sha256": "5712d367374e8b1cf50eb2417587636e0b97123c6f1bb52b6c47c529455d8fce"
+  },
+  "validation/waypoint-strict-third/query_policy_tests.log": {
+    "bytes": 239,
+    "sha256": "7cc5c0e33cb2b669dc1a7cdc894090f811adf1d7df1ee9a6e6c26b8b8030aa9d"
+  },
+  "validation/waypoint-strict-third/query_waypoint_route-complexity.log": {
+    "bytes": 13154,
+    "sha256": "d36533e0073454a855493a2381fbb92ccb2e5f69caefc229c068b91f35660c4a"
+  },
+  "validation/waypoint-strict-third/query_waypoint_route.log": {
+    "bytes": 228,
+    "sha256": "54bb77e56191650d3bc3a2dcd0eae39badc2d55c29f9bb64e2b407d182bbd6bf"
+  },
+  "validation/waypoint-benchmarks-final/advanced-runtime-link.log": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "validation/waypoint-benchmarks-final/avoidance-link.log": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "validation/waypoint-benchmarks-final/clearance-link.log": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "validation/waypoint-benchmarks-final/ground-navigation-link.log": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "validation/waypoint-benchmarks-final/ground-scenarios-link.log": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "validation/waypoint-benchmarks-final/ground-streaming-link.log": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "validation/waypoint-benchmarks-final/kinematic-pathfinding-link.log": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "validation/waypoint-benchmarks-final/multi-domain-link.log": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "validation/waypoint-benchmarks-final/navigation-engine-link.log": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "validation/waypoint-benchmarks-final/navigation-pipeline-link.log": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "validation/waypoint-benchmarks-final/path-following-link.log": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "validation/waypoint-benchmarks-final/production-runtime-link.log": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "validation/waypoint-benchmarks-final/registry-pipeline-link.log": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "validation/waypoint-benchmarks-final/runtime-scalability-link.log": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "validation/waypoint-benchmarks-final/snapshot-cow-link.log": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "validation/waypoint-benchmarks-final/summary.json": {
+    "bytes": 22516,
+    "sha256": "a93bd3866c2717652ef4c639ddad0f9a240b47b45dfa3ead0eeb88e12a1c45b6"
+  },
+  "validation/waypoint-benchmarks-final/surface-navigation-link.log": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "validation/waypoint-benchmarks-final/trajectory-link.log": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "validation/waypoint-benchmarks-final/trajectory-retarget-link.log": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "validation/waypoint-benchmarks-final/volume-query-link.log": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "validation/waypoint-benchmarks-final/world-state-link.log": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "validation/waypoint-benchmark-gate/contract-ground-navigation.log": {
+    "bytes": 594,
+    "sha256": "a0e0b31d98dfdae52d36163ee19d117ad377fe21fa0766d8a4dd2dc7323b41c3"
+  },
+  "validation/waypoint-benchmark-gate/contract-ground-scenarios.log": {
+    "bytes": 197,
+    "sha256": "156ca2b9b2b58dfeabb8e74d75a036c79e44b9e63c76db4be775620cd630bc67"
+  },
+  "validation/waypoint-benchmark-gate/contract-ground-streaming.log": {
+    "bytes": 358,
+    "sha256": "a8bba8647d1c06b7f6390a3d52b248e521d1290414380831ad2272b6f41d4f59"
+  },
+  "validation/waypoint-benchmark-gate/contract-kinematic-pathfinding.log": {
+    "bytes": 288,
+    "sha256": "1c0099849d5c73645a74e27ea8b2c79f4dc1d41f8dc58f9dbf9639e1ec81fa6a"
+  },
+  "validation/waypoint-benchmark-gate/contract-navigation-engine.log": {
+    "bytes": 323,
+    "sha256": "d05b8f882f5475ccd5fe91d043ee5f30ae57b75854774483eafb95f009776baa"
+  },
+  "validation/waypoint-benchmark-gate/contract-navigation-pipeline.log": {
+    "bytes": 419,
+    "sha256": "b3d7b6b4a5ffc6771290092fc5859239bb96bb0b1e524d6be82cd014c9a39605"
+  },
+  "validation/waypoint-benchmark-gate/contract-production-runtime.log": {
+    "bytes": 953,
+    "sha256": "f728fe582d66845d182cd39190bc37a1abc9892e6807180e86ca00c53a4fc3c3"
+  },
+  "validation/waypoint-benchmark-gate/contract-registry-pipeline.log": {
+    "bytes": 276,
+    "sha256": "c51640a3a9276661c639165fcaab3dc7fdf98c0954c98fd5e294a806fa4147b1"
+  },
+  "validation/waypoint-benchmark-gate/contract-runtime-scalability.log": {
+    "bytes": 160,
+    "sha256": "43522b68513c090080873eb115b60fe2dd7c536b7e336cdde10d8fbc457a7114"
+  },
+  "validation/waypoint-benchmark-gate/contract-surface-navigation.log": {
+    "bytes": 261,
+    "sha256": "d3cd0eec4bb440da19721adb44db302316014079fe3276a57a9ab5bb5398487e"
+  },
+  "validation/waypoint-benchmark-gate/contract-world-state.log": {
+    "bytes": 180,
+    "sha256": "d237f24d989bbca8c81c8d3f12e99407bc5b735cc85100dc30cd3852ea3873d2"
+  },
+  "validation/waypoint-benchmark-gate/metrics-ground-navigation-1-candidate.log": {
+    "bytes": 590,
+    "sha256": "4f0359769e4a6c5a78fd47d60e1b30644c8737118e9db21e092d2ba654b119c9"
+  },
+  "validation/waypoint-benchmark-gate/metrics-ground-navigation-1-reference.log": {
+    "bytes": 591,
+    "sha256": "a86aa5b96690514145650ba0d716db8ba1abd5d0926d3b20f317bf4e58f3cf58"
+  },
+  "validation/waypoint-benchmark-gate/metrics-ground-navigation-1-reference_control.log": {
+    "bytes": 591,
+    "sha256": "af8b4aa2450e3474ae032f3a836a66f7056880b63d5bfbae64e51dbfd886ebdb"
+  },
+  "validation/waypoint-benchmark-gate/metrics-ground-navigation-2-candidate.log": {
+    "bytes": 590,
+    "sha256": "6bc745a2ff19ccf350caa1cb09cd16bcf8bdb7adae5ac9e76ff3d9f89d4e624b"
+  },
+  "validation/waypoint-benchmark-gate/metrics-ground-navigation-2-reference.log": {
+    "bytes": 591,
+    "sha256": "ec269b3d9896c299fc98110776a97d3623cbbbe3b358fc351993d2d0b2e64d93"
+  },
+  "validation/waypoint-benchmark-gate/metrics-ground-navigation-2-reference_control.log": {
+    "bytes": 590,
+    "sha256": "8d96714a3ed6b4a11438c84565b31832556aec9ce8f01e6fa5ae00f65455b5a7"
+  },
+  "validation/waypoint-benchmark-gate/metrics-ground-navigation-3-candidate.log": {
+    "bytes": 590,
+    "sha256": "23c6588674a7119d563f348d289776e2c9f8950e5417bf42ea640bbabddca52f"
+  },
+  "validation/waypoint-benchmark-gate/metrics-ground-navigation-3-reference.log": {
+    "bytes": 591,
+    "sha256": "395274797f501af2c848845aaa45cb633cccdc63dd79e5bf0253bf1b60d88449"
+  },
+  "validation/waypoint-benchmark-gate/metrics-ground-navigation-3-reference_control.log": {
+    "bytes": 591,
+    "sha256": "666d36492ac405d191659109260639f68d1bbcca4dbdde1d86e90c0aee6ba3a0"
+  },
+  "validation/waypoint-benchmark-gate/metrics-ground-navigation-4-candidate.log": {
+    "bytes": 591,
+    "sha256": "b16305f806e7bb426a5ac4eca9a741f2c3c7ceecbcca357e407571156f27c816"
+  },
+  "validation/waypoint-benchmark-gate/metrics-ground-navigation-4-reference.log": {
+    "bytes": 591,
+    "sha256": "f404a4b803b5c957ae0795634a0229154e78ce56dd92582aaa64dc26d307e931"
+  },
+  "validation/waypoint-benchmark-gate/metrics-ground-navigation-4-reference_control.log": {
+    "bytes": 589,
+    "sha256": "8f5eff3a2e7ae1264d15586b1165388d52339af3dcd9db1530513d2ee231200f"
+  },
+  "validation/waypoint-benchmark-gate/metrics-ground-navigation-5-candidate.log": {
+    "bytes": 589,
+    "sha256": "8d68684fecdd9ee28397df40acdec1bf5f96b1d74a45f29ef63b340153221723"
+  },
+  "validation/waypoint-benchmark-gate/metrics-ground-navigation-5-reference.log": {
+    "bytes": 589,
+    "sha256": "fbaae53d703178d5eb885a7697fa5d54651b53bde575a7584c979534164c43ea"
+  },
+  "validation/waypoint-benchmark-gate/metrics-ground-navigation-5-reference_control.log": {
+    "bytes": 588,
+    "sha256": "570bedf3e8868bb6387dc0a1a74385f6054dbcb09d38e8559b1d532060b9e6ac"
+  },
+  "validation/waypoint-benchmark-gate/metrics-ground-navigation-6-candidate.log": {
+    "bytes": 588,
+    "sha256": "b1f82865a3df80efe158f8a9d515fdffd6f34bccba08b7a2c0cc2ec6ce0eebce"
+  },
+  "validation/waypoint-benchmark-gate/metrics-ground-navigation-6-reference.log": {
+    "bytes": 591,
+    "sha256": "3df109a301c0ce6483b737b866f9ff548e6b1271e96579ca15ae6634cb81424a"
+  },
+  "validation/waypoint-benchmark-gate/metrics-ground-navigation-6-reference_control.log": {
+    "bytes": 591,
+    "sha256": "575231a62ddbcc6bb2e2af47e31d8c65f4d72d2a4b979f1152ee8db1b651e586"
+  },
+  "validation/waypoint-benchmark-gate/metrics-ground-navigation-7-candidate.log": {
+    "bytes": 591,
+    "sha256": "41fa7a973e13fa1bb6384a1eaaea478b8bb3b5da856e3f2bc511164b0883d1b5"
+  },
+  "validation/waypoint-benchmark-gate/metrics-ground-navigation-7-reference.log": {
+    "bytes": 591,
+    "sha256": "f16cfdfe8ff54a7d52abfbe748e9801c33d928c3c5f5ce1ca90dbb8aca17a3d9"
+  },
+  "validation/waypoint-benchmark-gate/metrics-ground-navigation-7-reference_control.log": {
+    "bytes": 591,
+    "sha256": "734bc4829d66f61575123c9ac30a50c12f425a4f872aa99b67b93d50d643d24b"
+  },
+  "validation/waypoint-benchmark-gate/metrics-ground-navigation-8-candidate.log": {
+    "bytes": 591,
+    "sha256": "ec22321bd5dea993f5810335ee302342820b7a7ca6b73ce9a927d1a067206223"
+  },
+  "validation/waypoint-benchmark-gate/metrics-ground-navigation-8-reference.log": {
+    "bytes": 590,
+    "sha256": "e8a7ed09758901280b5da8a22e338a183df8c9953bc61850ee1244450a2e2144"
+  },
+  "validation/waypoint-benchmark-gate/metrics-ground-navigation-8-reference_control.log": {
+    "bytes": 591,
+    "sha256": "ee285650fd26d3b165df25d07cc7379c4fb743f6fe4e8186614656d24e331cd5"
+  },
+  "validation/waypoint-benchmark-gate/metrics-ground-scenarios-1-candidate.log": {
+    "bytes": 194,
+    "sha256": "f7adf4f60d1031f818e010ff9e5afa7758b250f07e1709f8fabfe8a559a0381b"
+  },
+  "validation/waypoint-benchmark-gate/metrics-ground-scenarios-1-reference.log": {
+    "bytes": 194,
+    "sha256": "7b15392e455fb7e2f3af4d71f34d545d4b91cab7b69c1c7fd6199403feb7d147"
+  },
+  "validation/waypoint-benchmark-gate/metrics-ground-scenarios-1-reference_control.log": {
+    "bytes": 194,
+    "sha256": "08a76833ae830065346519b82c16d1a24e9069f14b175cb95ff3586f78c2b8aa"
+  },
+  "validation/waypoint-benchmark-gate/metrics-ground-scenarios-2-candidate.log": {
+    "bytes": 194,
+    "sha256": "420f3bd8f9b2ddc7002dc81f0451d9068b501039d3697fd03e20b0087633c732"
+  },
+  "validation/waypoint-benchmark-gate/metrics-ground-scenarios-2-reference.log": {
+    "bytes": 194,
+    "sha256": "e1a6bfa8cf22cd8a0ae1d584f5bb96b51ed8d42b05e96f6421b09b8721de38b3"
+  },
+  "validation/waypoint-benchmark-gate/metrics-ground-scenarios-2-reference_control.log": {
+    "bytes": 193,
+    "sha256": "f8d83e2b3c573a71f1f6707dab897633a01e416c830078755c6c2bace2702b66"
+  },
+  "validation/waypoint-benchmark-gate/metrics-ground-scenarios-3-candidate.log": {
+    "bytes": 194,
+    "sha256": "fc8d14dba52b42ae03d2c45f2e4a7440e0401922d72ea3886230c5d4db0f5e1a"
+  },
+  "validation/waypoint-benchmark-gate/metrics-ground-scenarios-3-reference.log": {
+    "bytes": 194,
+    "sha256": "fc23da42a48fe9158eee9b1d2091febfef06bcccd83bf11b002c0946138561c4"
+  },
+  "validation/waypoint-benchmark-gate/metrics-ground-scenarios-3-reference_control.log": {
+    "bytes": 194,
+    "sha256": "5c0521b36a8880ef27ba00690345e2305a7bc30576019aef8bb0892be5826887"
+  },
+  "validation/waypoint-benchmark-gate/metrics-ground-scenarios-4-candidate.log": {
+    "bytes": 194,
+    "sha256": "b5bb84f1d598691571b88cbb611f6052a37ca7e47aa4643a08735d4673ad30f0"
+  },
+  "validation/waypoint-benchmark-gate/metrics-ground-scenarios-4-reference.log": {
+    "bytes": 194,
+    "sha256": "d6dd25871097b1b3ad5528e7707b510de17426e92104886a128a8d206cca3a17"
+  },
+  "validation/waypoint-benchmark-gate/metrics-ground-scenarios-4-reference_control.log": {
+    "bytes": 194,
+    "sha256": "42deea48d54a567cfa95b3adb21f2f0f82fd859fb78f8753af1da7bfa22867ac"
+  },
+  "validation/waypoint-benchmark-gate/metrics-ground-scenarios-5-candidate.log": {
+    "bytes": 194,
+    "sha256": "fe8cb13ac9c0d9704e24a238ebac3888d515b955710c950c623b31fc70de726c"
+  },
+  "validation/waypoint-benchmark-gate/metrics-ground-scenarios-5-reference.log": {
+    "bytes": 194,
+    "sha256": "fe3c6570797d9032b4836418e3e749fbc8a005871b78bda50d8fed8939d0e3d4"
+  },
+  "validation/waypoint-benchmark-gate/metrics-ground-scenarios-5-reference_control.log": {
+    "bytes": 194,
+    "sha256": "5ba67f3bab1ddbaaa2dc5fef46843ddaf09bfa33d5246b51f78bd7892a17ac6e"
+  },
+  "validation/waypoint-benchmark-gate/metrics-ground-scenarios-6-candidate.log": {
+    "bytes": 194,
+    "sha256": "076002a6ed5ba6787a37ef58eea05021592c19562b55cc34ac6aa3a8edb00732"
+  },
+  "validation/waypoint-benchmark-gate/metrics-ground-scenarios-6-reference.log": {
+    "bytes": 194,
+    "sha256": "67d9a725ff496504d4eef254074fb84fff42dd9708301c0c92b685543f1866fc"
+  },
+  "validation/waypoint-benchmark-gate/metrics-ground-scenarios-6-reference_control.log": {
+    "bytes": 194,
+    "sha256": "16fc4c5ee36cb0f67085fa32d5feda8e181c9cbaa5031fd35a78b050a4b72741"
+  },
+  "validation/waypoint-benchmark-gate/metrics-ground-scenarios-7-candidate.log": {
+    "bytes": 194,
+    "sha256": "de44c93251d5cbcb86519833fef4cb91552008076ca917af10fc0ad3065a2019"
+  },
+  "validation/waypoint-benchmark-gate/metrics-ground-scenarios-7-reference.log": {
+    "bytes": 194,
+    "sha256": "e98e8502676578769130bc8a80c4d9d3647366b764879bfa11e77ecfc13125a2"
+  },
+  "validation/waypoint-benchmark-gate/metrics-ground-scenarios-7-reference_control.log": {
+    "bytes": 194,
+    "sha256": "7d11034a30ccd8d2fef279c4aaa248758dab47476a67207266f54498c6005f43"
+  },
+  "validation/waypoint-benchmark-gate/metrics-ground-scenarios-8-candidate.log": {
+    "bytes": 194,
+    "sha256": "f8af5586eb428df6fd0f732c8b443e6666773a799ed9c987f1b62fbf86180c36"
+  },
+  "validation/waypoint-benchmark-gate/metrics-ground-scenarios-8-reference.log": {
+    "bytes": 194,
+    "sha256": "79713261f4b53127f8231461e0e8ed46c211b2ad3126f668e5e81377e10ffffc"
+  },
+  "validation/waypoint-benchmark-gate/metrics-ground-scenarios-8-reference_control.log": {
+    "bytes": 194,
+    "sha256": "1be309c29af7fe3868ffc7aa19e0f8234769747674063024c0a0afc973d7d510"
+  },
+  "validation/waypoint-benchmark-gate/metrics-ground-streaming-1-candidate.log": {
+    "bytes": 354,
+    "sha256": "e516284a937edebbaae4b3242a0c07f5bc19df6dcd5606e5a10ae12253afd33a"
+  },
+  "validation/waypoint-benchmark-gate/metrics-ground-streaming-1-reference.log": {
+    "bytes": 355,
+    "sha256": "fb759d5c0147047682b7eb8724f9355c435eb30045389eab11a505a0393d87fc"
+  },
+  "validation/waypoint-benchmark-gate/metrics-ground-streaming-1-reference_control.log": {
+    "bytes": 355,
+    "sha256": "8b145c1ffe7ab1be73ab2697559e357c55a871bf02d08aa13ed8b3ba1e6875a1"
+  },
+  "validation/waypoint-benchmark-gate/metrics-ground-streaming-2-candidate.log": {
+    "bytes": 353,
+    "sha256": "92c5b535f5495e71acb060a649a7a14dcb92c4a14af8989fd330f24f0ffd4e52"
+  },
+  "validation/waypoint-benchmark-gate/metrics-ground-streaming-2-reference.log": {
+    "bytes": 355,
+    "sha256": "ce9c38924d4a0dfbbb4d222f3d35a2db6ec85822634ac664e47e0d542aec392f"
+  },
+  "validation/waypoint-benchmark-gate/metrics-ground-streaming-2-reference_control.log": {
+    "bytes": 355,
+    "sha256": "6bd24463279249e1ecebb539bf3d3d1ff1de47fbb4031d9897761623e1470217"
+  },
+  "validation/waypoint-benchmark-gate/metrics-ground-streaming-3-candidate.log": {
+    "bytes": 355,
+    "sha256": "9b6dd0238815c8002396edf46995772f148d7c4baa674800028b7f4d1683c63e"
+  },
+  "validation/waypoint-benchmark-gate/metrics-ground-streaming-3-reference.log": {
+    "bytes": 354,
+    "sha256": "d0a21db91e5eed957b5a7989f549aee8df072225e7058783295220f0e772f862"
+  },
+  "validation/waypoint-benchmark-gate/metrics-ground-streaming-3-reference_control.log": {
+    "bytes": 354,
+    "sha256": "d5d5c4d2638ac60241701d9c12de3f42eeb5fb6083d19da25f37969d36c86476"
+  },
+  "validation/waypoint-benchmark-gate/metrics-ground-streaming-4-candidate.log": {
+    "bytes": 353,
+    "sha256": "3b0ce5bb3251dc786fb0273be73e4bc9b09c8c0d0211186a41c5dd5c6538f3bd"
+  },
+  "validation/waypoint-benchmark-gate/metrics-ground-streaming-4-reference.log": {
+    "bytes": 354,
+    "sha256": "3a75d7f83c3cdc1e8f253e6a4c363b92295fe81f42ef680dd36d4fd1b317a3a5"
+  },
+  "validation/waypoint-benchmark-gate/metrics-ground-streaming-4-reference_control.log": {
+    "bytes": 355,
+    "sha256": "a5369cf33038917c0e78cc9654e995b00e6e85619bb56ac9fbb42065324dd5cd"
+  },
+  "validation/waypoint-benchmark-gate/metrics-ground-streaming-5-candidate.log": {
+    "bytes": 354,
+    "sha256": "1d7a7e66f512bbf2ab28b23cb5db6b9b656d97475d5cc21703968a34dc6908be"
+  },
+  "validation/waypoint-benchmark-gate/metrics-ground-streaming-5-reference.log": {
+    "bytes": 355,
+    "sha256": "9d04d6d062af28d5e6920b7cef3d1e745a5ad24e9fb108953f09da126f8072b8"
+  },
+  "validation/waypoint-benchmark-gate/metrics-ground-streaming-5-reference_control.log": {
+    "bytes": 354,
+    "sha256": "0871e1642c2686c936d7037956f302c9e4d0d6d2f70b41eeb0ed80ed55c6a12d"
+  },
+  "validation/waypoint-benchmark-gate/metrics-ground-streaming-6-candidate.log": {
+    "bytes": 353,
+    "sha256": "0027f297b43178984127a1e410f0452d6d02d4a5b03eb0194fe6d4dcb0a98311"
+  },
+  "validation/waypoint-benchmark-gate/metrics-ground-streaming-6-reference.log": {
+    "bytes": 354,
+    "sha256": "7c7629115b37ab60a9f689315f19ad0e2675ccd8dd8a439af45cbcb7c438421b"
+  },
+  "validation/waypoint-benchmark-gate/metrics-ground-streaming-6-reference_control.log": {
+    "bytes": 355,
+    "sha256": "6d76bc31b389bbb6b6f09bd9eae2e9ff47b6da47e1e46fe088007f9b96688c95"
+  },
+  "validation/waypoint-benchmark-gate/metrics-ground-streaming-7-candidate.log": {
+    "bytes": 355,
+    "sha256": "21a2f48e251f7d45ddc955cd9c4954f984a775b46f144748dd89afee6747bfb4"
+  },
+  "validation/waypoint-benchmark-gate/metrics-ground-streaming-7-reference.log": {
+    "bytes": 354,
+    "sha256": "05ceba454632477a099bc188388621c127cb778ffe048a8c9f81e4e8bdd4c5f5"
+  },
+  "validation/waypoint-benchmark-gate/metrics-ground-streaming-7-reference_control.log": {
+    "bytes": 354,
+    "sha256": "fd238f3ba71f37456ab235668525dc933092eef17a174e2cd21892942273a943"
+  },
+  "validation/waypoint-benchmark-gate/metrics-ground-streaming-8-candidate.log": {
+    "bytes": 354,
+    "sha256": "3af2b7b35a55d4d87425eede565f24ef30443ac897a5720950221c0dab6d9587"
+  },
+  "validation/waypoint-benchmark-gate/metrics-ground-streaming-8-reference.log": {
+    "bytes": 355,
+    "sha256": "48f40c2b4ed48975b5c195e166a231348565c88ecd60622e968062160e30cfe1"
+  },
+  "validation/waypoint-benchmark-gate/metrics-ground-streaming-8-reference_control.log": {
+    "bytes": 352,
+    "sha256": "f2b839374e82afdd3f29173430c33b5d2f1152efcc620ce9b1795a6338367f3c"
+  },
+  "validation/waypoint-benchmark-gate/metrics-kinematic-pathfinding-1-candidate.log": {
+    "bytes": 285,
+    "sha256": "bc6feb8680404256b57939be0a823ca7c6abef49d4bdaa9ae29e47e07436fae0"
+  },
+  "validation/waypoint-benchmark-gate/metrics-kinematic-pathfinding-1-reference.log": {
+    "bytes": 285,
+    "sha256": "1a6ed372fb2f66f0ab6450b312739c842e1e55dca64f10b9e5fe930561a69bc6"
+  },
+  "validation/waypoint-benchmark-gate/metrics-kinematic-pathfinding-1-reference_control.log": {
+    "bytes": 284,
+    "sha256": "0b5de9c27745494285709ada0f9918578a9f4e246fce34c0cd172903e1fa06fa"
+  },
+  "validation/waypoint-benchmark-gate/metrics-kinematic-pathfinding-2-candidate.log": {
+    "bytes": 285,
+    "sha256": "18c2c6dd74cb13bea31a396ad723227e162af17a96124e0da72c375988eb3007"
+  },
+  "validation/waypoint-benchmark-gate/metrics-kinematic-pathfinding-2-reference.log": {
+    "bytes": 285,
+    "sha256": "d6c07f4f5c87f84d83a380eaa81e6233530c849771efce910516d5f6412ee0b1"
+  },
+  "validation/waypoint-benchmark-gate/metrics-kinematic-pathfinding-2-reference_control.log": {
+    "bytes": 285,
+    "sha256": "113e68062f4a2c3e1fab6cfdcada603ab162c382ad80178e39392c667c8b2666"
+  },
+  "validation/waypoint-benchmark-gate/metrics-kinematic-pathfinding-3-candidate.log": {
+    "bytes": 285,
+    "sha256": "cb09f8cc87a1e9c1882b5dee81e1ebdaf825b52e0d8aeee1a9a67381d5940dd3"
+  },
+  "validation/waypoint-benchmark-gate/metrics-kinematic-pathfinding-3-reference.log": {
+    "bytes": 283,
+    "sha256": "69658e07b9dd9b47c4011246b548ff9649e8c0a79e0a87e2adbada2875492f2e"
+  },
+  "validation/waypoint-benchmark-gate/metrics-kinematic-pathfinding-3-reference_control.log": {
+    "bytes": 285,
+    "sha256": "36ce18997bf2b077eb59349f0b9bbeaf00874d0f2adc316060d819d78d6c5f8b"
+  },
+  "validation/waypoint-benchmark-gate/metrics-kinematic-pathfinding-4-candidate.log": {
+    "bytes": 285,
+    "sha256": "7b4d1bd76370e7640b624462e03ab65c7c5da88878727368d3ad7f237a746e8f"
+  },
+  "validation/waypoint-benchmark-gate/metrics-kinematic-pathfinding-4-reference.log": {
+    "bytes": 285,
+    "sha256": "7a893e42ef6bb8df25f129b411cfab9a5dd6b491c0ef8fda10f55fa433f16eb7"
+  },
+  "validation/waypoint-benchmark-gate/metrics-kinematic-pathfinding-4-reference_control.log": {
+    "bytes": 285,
+    "sha256": "a7bb98d7d8870d4478f33a5a2bbcf8b533c55b12af8dc3fee3c1e44cdcd72703"
+  },
+  "validation/waypoint-benchmark-gate/metrics-kinematic-pathfinding-5-candidate.log": {
+    "bytes": 285,
+    "sha256": "65aef541d6c54ae1afa15d6c254a4935bf74ba5e9531cea2758a81c861ad52a2"
+  },
+  "validation/waypoint-benchmark-gate/metrics-kinematic-pathfinding-5-reference.log": {
+    "bytes": 284,
+    "sha256": "8dce6bdf499ea8b0872af62ce090d2d2f738bcaa8ab606a0d40a868259e1e38b"
+  },
+  "validation/waypoint-benchmark-gate/metrics-kinematic-pathfinding-5-reference_control.log": {
+    "bytes": 285,
+    "sha256": "c4b4383e5542b01e8010a31c2f0dc1e1c8c208f53565cbb25203e154fe1f45ae"
+  },
+  "validation/waypoint-benchmark-gate/metrics-kinematic-pathfinding-6-candidate.log": {
+    "bytes": 284,
+    "sha256": "26d9bd7a4d9410aa97a1c4c49a87658e7b4fe99b5584550b153af34fcaed574c"
+  },
+  "validation/waypoint-benchmark-gate/metrics-kinematic-pathfinding-6-reference.log": {
+    "bytes": 284,
+    "sha256": "aaec89a79c4dfb095f72efa0d7e7869c09fda9e39d54c02c3dd41bd843f7bee7"
+  },
+  "validation/waypoint-benchmark-gate/metrics-kinematic-pathfinding-6-reference_control.log": {
+    "bytes": 285,
+    "sha256": "e544d6eada72e360073912e38a6181ad31c720f04fb676e5399a085fcc8c6b56"
+  },
+  "validation/waypoint-benchmark-gate/metrics-kinematic-pathfinding-7-candidate.log": {
+    "bytes": 285,
+    "sha256": "5bb80d60bf37062a2324e879618337c433cd9b1e521e1ec230a53841521d1a17"
+  },
+  "validation/waypoint-benchmark-gate/metrics-kinematic-pathfinding-7-reference.log": {
+    "bytes": 284,
+    "sha256": "cf926125377de510b8136cdbb6220cdce2bd08a3da4e23a8fb1acc6e954b51ff"
+  },
+  "validation/waypoint-benchmark-gate/metrics-kinematic-pathfinding-7-reference_control.log": {
+    "bytes": 285,
+    "sha256": "ffaa141d49482b662f43e6a35a3a946e3110dcd715d0c566a6a47bfb93edbbe3"
+  },
+  "validation/waypoint-benchmark-gate/metrics-kinematic-pathfinding-8-candidate.log": {
+    "bytes": 285,
+    "sha256": "1d596e318f970dd06495e85652201f62965d3d2e9d7d73fae7a04fa9875c2626"
+  },
+  "validation/waypoint-benchmark-gate/metrics-kinematic-pathfinding-8-reference.log": {
+    "bytes": 285,
+    "sha256": "f186c544ebe59228f61dba9044502653f646dad3744845c7353ac9fe2b7bf808"
+  },
+  "validation/waypoint-benchmark-gate/metrics-kinematic-pathfinding-8-reference_control.log": {
+    "bytes": 285,
+    "sha256": "5024725b0a4270b169f9ce22f4a6b0787912940d1097d744d6d5e9c54caff367"
+  },
+  "validation/waypoint-benchmark-gate/metrics-navigation-engine-1-candidate.log": {
+    "bytes": 320,
+    "sha256": "78b4ec6135f1a2f9259fbb570d1c4363eb6f98bda9428cf67b3c9e5f894b9228"
+  },
+  "validation/waypoint-benchmark-gate/metrics-navigation-engine-1-reference.log": {
+    "bytes": 320,
+    "sha256": "53318377ee5c00a3e460bab29545095018c49060487340eebe21b3920d4447bf"
+  },
+  "validation/waypoint-benchmark-gate/metrics-navigation-engine-1-reference_control.log": {
+    "bytes": 318,
+    "sha256": "794eda4e4fef299ae3b6859ac99819712d1ac25d3800aa8325ae7e288f3bc833"
+  },
+  "validation/waypoint-benchmark-gate/metrics-navigation-engine-2-candidate.log": {
+    "bytes": 320,
+    "sha256": "aac8c66dfe687aedd87e7d8e6b334a0da919791df2e03ce130638fac0716010a"
+  },
+  "validation/waypoint-benchmark-gate/metrics-navigation-engine-2-reference.log": {
+    "bytes": 318,
+    "sha256": "782ea7084e9738fd49bd5d1b489509450a8c95c9d148e6e4137c10c41a247521"
+  },
+  "validation/waypoint-benchmark-gate/metrics-navigation-engine-2-reference_control.log": {
+    "bytes": 318,
+    "sha256": "bf372b7513cdee5da9a4115974dbeed11e878215c9ef83816c52193f8d432806"
+  },
+  "validation/waypoint-benchmark-gate/metrics-navigation-engine-3-candidate.log": {
+    "bytes": 320,
+    "sha256": "5fd90b1b04557206d2671e02c8090a6d105dabd711890fe067e5addc689b1829"
+  },
+  "validation/waypoint-benchmark-gate/metrics-navigation-engine-3-reference.log": {
+    "bytes": 320,
+    "sha256": "497b5ea6bd70d30847bada71dccfd0bceb521b30655ca797a8ea5b197237e2f9"
+  },
+  "validation/waypoint-benchmark-gate/metrics-navigation-engine-3-reference_control.log": {
+    "bytes": 318,
+    "sha256": "977801058be7f56a8e469e57fc563c25a9dfb4cb750b067f8ea7e87bcff9ef35"
+  },
+  "validation/waypoint-benchmark-gate/metrics-navigation-engine-4-candidate.log": {
+    "bytes": 320,
+    "sha256": "e8a9bc438cb40df9b32e6ec6abe192b6f24d5e9b5899f1c510a2f03499cea12d"
+  },
+  "validation/waypoint-benchmark-gate/metrics-navigation-engine-4-reference.log": {
+    "bytes": 320,
+    "sha256": "4d45b579af148a79d0cd6e53be2a5a7b70939f955273f458d284123a377a3c78"
+  },
+  "validation/waypoint-benchmark-gate/metrics-navigation-engine-4-reference_control.log": {
+    "bytes": 320,
+    "sha256": "7c74a86d4c416f46eea0406fbf19c510b43c7637cd21329c8071365fbc6315be"
+  },
+  "validation/waypoint-benchmark-gate/metrics-navigation-engine-5-candidate.log": {
+    "bytes": 319,
+    "sha256": "297def987a379aee6e21207555ba094e86dca8e2118c4d6934cc530b0655183b"
+  },
+  "validation/waypoint-benchmark-gate/metrics-navigation-engine-5-reference.log": {
+    "bytes": 318,
+    "sha256": "7ddebc4d13f8abbb54100db77f3212dcac5ed079caeeb22e83697b097de2ca01"
+  },
+  "validation/waypoint-benchmark-gate/metrics-navigation-engine-5-reference_control.log": {
+    "bytes": 318,
+    "sha256": "7b747a67ffe9f8cf5c87ffe45cc78e7dd7ff7df057c8fce2606ea07eaf992031"
+  },
+  "validation/waypoint-benchmark-gate/metrics-navigation-engine-6-candidate.log": {
+    "bytes": 320,
+    "sha256": "10beecccf2e610ca4b7ff8bd5e75194f69e962295ae4523801d64dba24550594"
+  },
+  "validation/waypoint-benchmark-gate/metrics-navigation-engine-6-reference.log": {
+    "bytes": 320,
+    "sha256": "cd03306f848824d900dfa8ee4c41ea0c6c0122af3d35ea8fc3ed0646dfcd4b9c"
+  },
+  "validation/waypoint-benchmark-gate/metrics-navigation-engine-6-reference_control.log": {
+    "bytes": 316,
+    "sha256": "03698e79b613f6b8503627bf66a303747cd3e54b1e181bd96486f171c8adb346"
+  },
+  "validation/waypoint-benchmark-gate/metrics-navigation-engine-7-candidate.log": {
+    "bytes": 320,
+    "sha256": "8cccffc587a23824bb1ddbf20786b18d2be6954b284e1d9224137bc2a41a2fb5"
+  },
+  "validation/waypoint-benchmark-gate/metrics-navigation-engine-7-reference.log": {
+    "bytes": 320,
+    "sha256": "1eaf3f95332958034332906769f038b99284b66a1cfb12ca30667ada605e1f26"
+  },
+  "validation/waypoint-benchmark-gate/metrics-navigation-engine-7-reference_control.log": {
+    "bytes": 320,
+    "sha256": "724ce3b43bd6ac0b8399952ae9d73557c68ecd6b123042c485b956e6c8f40592"
+  },
+  "validation/waypoint-benchmark-gate/metrics-navigation-engine-8-candidate.log": {
+    "bytes": 320,
+    "sha256": "86619ccf0f3d786668933e526cbe6206c9f5db066f29ebd15fa4eecd6d08e5a4"
+  },
+  "validation/waypoint-benchmark-gate/metrics-navigation-engine-8-reference.log": {
+    "bytes": 320,
+    "sha256": "27ca036ab836bff86afd5aadc8a3552733c927dd86c4316418ca5be02539e25c"
+  },
+  "validation/waypoint-benchmark-gate/metrics-navigation-engine-8-reference_control.log": {
+    "bytes": 320,
+    "sha256": "3a8317f89a742a96ca3525548925bb50ed57d25ed4e616d567d5547ce3c3c8bb"
+  },
+  "validation/waypoint-benchmark-gate/metrics-navigation-pipeline-1-candidate.log": {
+    "bytes": 416,
+    "sha256": "0e68236402f3e5a533741370ad62a5490a826954641df3f2776be99475cf8c43"
+  },
+  "validation/waypoint-benchmark-gate/metrics-navigation-pipeline-1-reference.log": {
+    "bytes": 416,
+    "sha256": "84d87294bb5c97ee214499047a8e3ec18bb7262ceb110dd6e0f0af856af6c8c7"
+  },
+  "validation/waypoint-benchmark-gate/metrics-navigation-pipeline-1-reference_control.log": {
+    "bytes": 416,
+    "sha256": "823caaf3734183ba2a78548ff6a7d0f2b04bf0275f85ce9329fd16daf9422861"
+  },
+  "validation/waypoint-benchmark-gate/metrics-navigation-pipeline-2-candidate.log": {
+    "bytes": 416,
+    "sha256": "7afb82186ee3cc328ac4481721befba77d6ae148b4f7be4688119e29b6703847"
+  },
+  "validation/waypoint-benchmark-gate/metrics-navigation-pipeline-2-reference.log": {
+    "bytes": 416,
+    "sha256": "b613bcaea96647a022f349df3d785cd19a1cc30d0e049fb31a2d808722b63680"
+  },
+  "validation/waypoint-benchmark-gate/metrics-navigation-pipeline-2-reference_control.log": {
+    "bytes": 416,
+    "sha256": "8a0aa155bcd9da6ac7b457af77804d95935ef92f59890250090dd8fae38fa500"
+  },
+  "validation/waypoint-benchmark-gate/metrics-navigation-pipeline-3-candidate.log": {
+    "bytes": 416,
+    "sha256": "bb08fa639a10837a067b107b59ac25dcb69a94de71ec5cf69483383c7c24f88a"
+  },
+  "validation/waypoint-benchmark-gate/metrics-navigation-pipeline-3-reference.log": {
+    "bytes": 416,
+    "sha256": "f3d610be8982375ec437244c89483849b2e1da69223e287ffa8af16aa79db2bb"
+  },
+  "validation/waypoint-benchmark-gate/metrics-navigation-pipeline-3-reference_control.log": {
+    "bytes": 416,
+    "sha256": "d89d77e66578bc8f1b4c00d4469daf1ec2b5f562bafb0fd14ea763672ea4816f"
+  },
+  "validation/waypoint-benchmark-gate/metrics-navigation-pipeline-4-candidate.log": {
+    "bytes": 416,
+    "sha256": "f08869459ce0c97b9f6422957d0fbad5a4382b2d585db4816d405814adf37aaa"
+  },
+  "validation/waypoint-benchmark-gate/metrics-navigation-pipeline-4-reference.log": {
+    "bytes": 416,
+    "sha256": "3f3e5a0cf975fde05b774cf59680cd916f7849cfbf2e848f8faee241d9e7df89"
+  },
+  "validation/waypoint-benchmark-gate/metrics-navigation-pipeline-4-reference_control.log": {
+    "bytes": 416,
+    "sha256": "398fbb3e011bf161c415ed5afc300fa4ee81839f6e7c2ee6be08a57f43634555"
+  },
+  "validation/waypoint-benchmark-gate/metrics-navigation-pipeline-5-candidate.log": {
+    "bytes": 416,
+    "sha256": "27b12d4fafcd41f43d1495a7a2fd907e296a21d9bafeb6774c784d7b403b6cf7"
+  },
+  "validation/waypoint-benchmark-gate/metrics-navigation-pipeline-5-reference.log": {
+    "bytes": 416,
+    "sha256": "9577a1efdbf665091a2a15d7d6ff6bb73425b79e51f3caddeb4052a0cc8d1a74"
+  },
+  "validation/waypoint-benchmark-gate/metrics-navigation-pipeline-5-reference_control.log": {
+    "bytes": 416,
+    "sha256": "9eddf3a83e3fabe5789f53b011f41df879d5bb5ffe8b9bce9684e34278687cbf"
+  },
+  "validation/waypoint-benchmark-gate/metrics-navigation-pipeline-6-candidate.log": {
+    "bytes": 416,
+    "sha256": "916ed2fc3b39a32876614bb1d0e661201bfa0694b9e58da6fdc02dec1b1b9ad6"
+  },
+  "validation/waypoint-benchmark-gate/metrics-navigation-pipeline-6-reference.log": {
+    "bytes": 416,
+    "sha256": "21676d91f698dd41bcf75392fef776698b74ad45a991efb35415d3ca1a2a876a"
+  },
+  "validation/waypoint-benchmark-gate/metrics-navigation-pipeline-6-reference_control.log": {
+    "bytes": 416,
+    "sha256": "ac040958e449e58b3934155cc69e18c93efc11756ad0a0da1ce79be785a61c3d"
+  },
+  "validation/waypoint-benchmark-gate/metrics-navigation-pipeline-7-candidate.log": {
+    "bytes": 416,
+    "sha256": "c9b56a78363c52cc33a04ea88bc0d543b721addf6e7ad1eeb81dfd5ce0820505"
+  },
+  "validation/waypoint-benchmark-gate/metrics-navigation-pipeline-7-reference.log": {
+    "bytes": 417,
+    "sha256": "e937cd3697792b1c9933d23f2b58d12debb461471b80cab77e5c4db7ad27b115"
+  },
+  "validation/waypoint-benchmark-gate/metrics-navigation-pipeline-7-reference_control.log": {
+    "bytes": 416,
+    "sha256": "f9dc514c00282bcde84b05806e4ca32743e8c2d5bf34d67a7c0f710306411737"
+  },
+  "validation/waypoint-benchmark-gate/metrics-navigation-pipeline-8-candidate.log": {
+    "bytes": 416,
+    "sha256": "e933393e099f69885484042608da00d275a92c10cd71bd94c55e84174571a1b8"
+  },
+  "validation/waypoint-benchmark-gate/metrics-navigation-pipeline-8-reference.log": {
+    "bytes": 416,
+    "sha256": "16878b2f58faa3f2765257421c381abb35139838acbf23959a6af99bcd7531e2"
+  },
+  "validation/waypoint-benchmark-gate/metrics-navigation-pipeline-8-reference_control.log": {
+    "bytes": 416,
+    "sha256": "2190919b0f77ded0fea80056af41988b6217239d2435eba99e34bd5838ce211e"
+  },
+  "validation/waypoint-benchmark-gate/metrics-production-runtime-1-candidate.log": {
+    "bytes": 947,
+    "sha256": "e6e7a89ce2a80ac694a1ee9eb914fcf4c5aa821ef68b662d8f5ecb0b27b2ccef"
+  },
+  "validation/waypoint-benchmark-gate/metrics-production-runtime-1-reference.log": {
+    "bytes": 948,
+    "sha256": "0acbebee55e7481ae93bbe595fd747bc66e7e3eeb914cafef73c16592d3359c8"
+  },
+  "validation/waypoint-benchmark-gate/metrics-production-runtime-1-reference_control.log": {
+    "bytes": 951,
+    "sha256": "3687c16425f558fd82204512aab71f8bf5b01b0ee9cd426c62980ba82e8712ba"
+  },
+  "validation/waypoint-benchmark-gate/metrics-production-runtime-2-candidate.log": {
+    "bytes": 949,
+    "sha256": "7b567d4c031bab28239e35a8619d6fb312146b97eff430a2dbeec95898c86e0a"
+  },
+  "validation/waypoint-benchmark-gate/metrics-production-runtime-2-reference.log": {
+    "bytes": 949,
+    "sha256": "a123fb95e4f45bc1bbd8d4fbde9b66874d72c4a7798cf7d179d59755effe88fb"
+  },
+  "validation/waypoint-benchmark-gate/metrics-production-runtime-2-reference_control.log": {
+    "bytes": 947,
+    "sha256": "cfa26530791166d852e1ef2913d912c450e8dd185a429a4e4bf90db6e3a0e941"
+  },
+  "validation/waypoint-benchmark-gate/metrics-production-runtime-3-candidate.log": {
+    "bytes": 951,
+    "sha256": "041f30e670cc8f0df8f273b32393c4527f47dc33e3171cc5ccb1351275d04f96"
+  },
+  "validation/waypoint-benchmark-gate/metrics-production-runtime-3-reference.log": {
+    "bytes": 950,
+    "sha256": "a613fa8e68688c10e0d1d01c82d82ce1b197716c5ece871df2545df66db99eca"
+  },
+  "validation/waypoint-benchmark-gate/metrics-production-runtime-3-reference_control.log": {
+    "bytes": 949,
+    "sha256": "30f71bcd0f843345dd7df005bd717b78ff76f6e2f803d1cd24d9645424918890"
+  },
+  "validation/waypoint-benchmark-gate/metrics-production-runtime-4-candidate.log": {
+    "bytes": 948,
+    "sha256": "ff4a986a3dc0f554442a12e122b84b597e724129dcf7aa98ae80e39fb0ffbcaa"
+  },
+  "validation/waypoint-benchmark-gate/metrics-production-runtime-4-reference.log": {
+    "bytes": 950,
+    "sha256": "8fc86dd7811318f85ecacfb3086c7408c6ce8b49c8d51fe127c488016e4f92b4"
+  },
+  "validation/waypoint-benchmark-gate/metrics-production-runtime-4-reference_control.log": {
+    "bytes": 951,
+    "sha256": "4ce243b1c735b77d0944fe90911e95f907262d64e3e5c13c23d52ba318056dea"
+  },
+  "validation/waypoint-benchmark-gate/metrics-production-runtime-5-candidate.log": {
+    "bytes": 946,
+    "sha256": "8e93e957b1e4cc3e844ef0db42d8a6f7f2bfd00516446bd08a69aebcbb800626"
+  },
+  "validation/waypoint-benchmark-gate/metrics-production-runtime-5-reference.log": {
+    "bytes": 951,
+    "sha256": "4ca54c6f6c03b0cf70bf0098bc154fae582d84af45c05a3c74d7cd3aa0e31e09"
+  },
+  "validation/waypoint-benchmark-gate/metrics-production-runtime-5-reference_control.log": {
+    "bytes": 947,
+    "sha256": "b975015adf754bd0d0f57eb316f2fa00563178821cc739ef5a2c8bb602ad6668"
+  },
+  "validation/waypoint-benchmark-gate/metrics-production-runtime-6-candidate.log": {
+    "bytes": 950,
+    "sha256": "ef7414e7b304022d946a061da5d1c92933ca2c598152e19ed733ada7f4ddeb9d"
+  },
+  "validation/waypoint-benchmark-gate/metrics-production-runtime-6-reference.log": {
+    "bytes": 948,
+    "sha256": "4c0af4498ab7f1d317359353b035795e864e763134725ead62040943fcd8dde0"
+  },
+  "validation/waypoint-benchmark-gate/metrics-production-runtime-6-reference_control.log": {
+    "bytes": 950,
+    "sha256": "a2d12c932a6848df218fdc5a1cb281cdfedff23efe70ae26bf8f020514443b86"
+  },
+  "validation/waypoint-benchmark-gate/metrics-production-runtime-7-candidate.log": {
+    "bytes": 949,
+    "sha256": "7aaf79d4fc2bcdd306fea9ab3892500646b7d5f2e2098677ce91f655fa406f5a"
+  },
+  "validation/waypoint-benchmark-gate/metrics-production-runtime-7-reference.log": {
+    "bytes": 948,
+    "sha256": "1c04e13cb9bbdb7068143b82fd6a416cdd04ab9d27dbe09fcb264a344daeafc7"
+  },
+  "validation/waypoint-benchmark-gate/metrics-production-runtime-7-reference_control.log": {
+    "bytes": 947,
+    "sha256": "4eb1e7deee8e555533e62b17b8eb755629b453016cc680aaab3638e4d40f189c"
+  },
+  "validation/waypoint-benchmark-gate/metrics-production-runtime-8-candidate.log": {
+    "bytes": 947,
+    "sha256": "cd06a6b4847dd52a4cbfca24a0d431954a7b2190cfa40d6a71962c7ea6e05a3a"
+  },
+  "validation/waypoint-benchmark-gate/metrics-production-runtime-8-reference.log": {
+    "bytes": 951,
+    "sha256": "cbab073d5fc20dac39742420bc85eee2d306d6702d19964a4852d03da5c6d0f7"
+  },
+  "validation/waypoint-benchmark-gate/metrics-production-runtime-8-reference_control.log": {
+    "bytes": 951,
+    "sha256": "8344af40b58b8d576b383156d10031b0f01987d22466ca931c5c63ebc2dcc9c5"
+  },
+  "validation/waypoint-benchmark-gate/metrics-registry-pipeline-1-candidate.log": {
+    "bytes": 273,
+    "sha256": "a4f1c76e534341ab3e9f785fe066c8bd57dd2642c179ba965a548794e0747905"
+  },
+  "validation/waypoint-benchmark-gate/metrics-registry-pipeline-1-reference.log": {
+    "bytes": 273,
+    "sha256": "03b78cbe6b89a8623944b95d69369f4932b6ba2fa8b457ac2ba04d95e52460b2"
+  },
+  "validation/waypoint-benchmark-gate/metrics-registry-pipeline-1-reference_control.log": {
+    "bytes": 270,
+    "sha256": "de83612610b845ff7a6f2365605297b9063f6ed5c1d711d37c8f3aacd6313ba7"
+  },
+  "validation/waypoint-benchmark-gate/metrics-registry-pipeline-2-candidate.log": {
+    "bytes": 273,
+    "sha256": "f75d87356aaae4602de9c650933ae842fec63bfac55e9fbae724558241bfb3c9"
+  },
+  "validation/waypoint-benchmark-gate/metrics-registry-pipeline-2-reference.log": {
+    "bytes": 271,
+    "sha256": "4fbc0432b21943da4fd4e459fc5352c7fb8474b9061687697414df79dee6546d"
+  },
+  "validation/waypoint-benchmark-gate/metrics-registry-pipeline-2-reference_control.log": {
+    "bytes": 272,
+    "sha256": "0806c257efa867cd8a6a744ed2fe7ac52f889f4e56df7bb3b4db8a8657321c1c"
+  },
+  "validation/waypoint-benchmark-gate/metrics-registry-pipeline-3-candidate.log": {
+    "bytes": 273,
+    "sha256": "a26d31b195cfab51184f665b23bcf2411454faf255a384963743a707fa29ddb0"
+  },
+  "validation/waypoint-benchmark-gate/metrics-registry-pipeline-3-reference.log": {
+    "bytes": 272,
+    "sha256": "7b9ee20e753e778f8bc8a99ac472715ca9e87e9c424d055ac5aef5bfd9de39b4"
+  },
+  "validation/waypoint-benchmark-gate/metrics-registry-pipeline-3-reference_control.log": {
+    "bytes": 273,
+    "sha256": "59fa99e546d9d1b7bc4df4514dd92aae796d29074a555a401ea937cf4bb80736"
+  },
+  "validation/waypoint-benchmark-gate/metrics-registry-pipeline-4-candidate.log": {
+    "bytes": 273,
+    "sha256": "393f3282fc2221b4f6f6a2ea1a54d6a25dc527a270b2c044bb11c354774f220e"
+  },
+  "validation/waypoint-benchmark-gate/metrics-registry-pipeline-4-reference.log": {
+    "bytes": 273,
+    "sha256": "9f7d21becae231a741cdef80bea1e5f4846205a3a01aa76e95a7cb4beea83bbb"
+  },
+  "validation/waypoint-benchmark-gate/metrics-registry-pipeline-4-reference_control.log": {
+    "bytes": 271,
+    "sha256": "0de6dab123f6a3b5570ee6176c033d4c3aa5e963d9e719d4575f8577600f869e"
+  },
+  "validation/waypoint-benchmark-gate/metrics-registry-pipeline-5-candidate.log": {
+    "bytes": 273,
+    "sha256": "1e80ec4d20f103bcae966cf2c63359b53863e90b9965c2a3f4e5d53a11c92d8c"
+  },
+  "validation/waypoint-benchmark-gate/metrics-registry-pipeline-5-reference.log": {
+    "bytes": 273,
+    "sha256": "315a5c1ff054e9738edcd81324ed888bb4fa1ea5017061efa73b4cd3532652a9"
+  },
+  "validation/waypoint-benchmark-gate/metrics-registry-pipeline-5-reference_control.log": {
+    "bytes": 272,
+    "sha256": "59b32767989241e3472444df35b501a16f9524d00d1d945900f50cf222cd58c1"
+  },
+  "validation/waypoint-benchmark-gate/metrics-registry-pipeline-6-candidate.log": {
+    "bytes": 273,
+    "sha256": "e60bc5a11105b49d934e942697ebaacc970ba52d6e9ef8218e38be38c7110156"
+  },
+  "validation/waypoint-benchmark-gate/metrics-registry-pipeline-6-reference.log": {
+    "bytes": 272,
+    "sha256": "a3c7cdaa772d57adaf2fc792dbecb041620a5fd6756f48d4fc34bcb0e1d1eb4f"
+  },
+  "validation/waypoint-benchmark-gate/metrics-registry-pipeline-6-reference_control.log": {
+    "bytes": 273,
+    "sha256": "5b197cb19ac2e59e1a3dafcc5329d36424745f069532c06c8831124f94ac80c4"
+  },
+  "validation/waypoint-benchmark-gate/metrics-registry-pipeline-7-candidate.log": {
+    "bytes": 272,
+    "sha256": "1ee7ac726a7251aa9f81ff960fcdb232c47a91c72b8f38019adaa6ab8e1817c4"
+  },
+  "validation/waypoint-benchmark-gate/metrics-registry-pipeline-7-reference.log": {
+    "bytes": 273,
+    "sha256": "256ed7ea9cb949f1c15e412876f7930eb0f105ff58a435d3d32b447edc194b17"
+  },
+  "validation/waypoint-benchmark-gate/metrics-registry-pipeline-7-reference_control.log": {
+    "bytes": 272,
+    "sha256": "3a3e8680da93ad45e3625498513c7f0d694c8ad8b1d94b250b996b8bd7b887d4"
+  },
+  "validation/waypoint-benchmark-gate/metrics-registry-pipeline-8-candidate.log": {
+    "bytes": 273,
+    "sha256": "60de4d0a049da845b930aa71433ae15f44a099b11b7a0cd3da882dff4c83530e"
+  },
+  "validation/waypoint-benchmark-gate/metrics-registry-pipeline-8-reference.log": {
+    "bytes": 271,
+    "sha256": "0e47c9d27cd7e00d524297e9442118d29542112f2703ef3683955b8e8ee5360e"
+  },
+  "validation/waypoint-benchmark-gate/metrics-registry-pipeline-8-reference_control.log": {
+    "bytes": 273,
+    "sha256": "0bb98cefdd9c19932346564541f15cf948369c2a4cb05ba00d624c51d3007145"
+  },
+  "validation/waypoint-benchmark-gate/metrics-runtime-scalability-1-candidate.log": {
+    "bytes": 156,
+    "sha256": "ab52c1e2012e3e612e46f68be0b84cfe8cedb33189f7cfc893e2d5b65aabd028"
+  },
+  "validation/waypoint-benchmark-gate/metrics-runtime-scalability-1-reference.log": {
+    "bytes": 157,
+    "sha256": "ece9552df57b7206b04e2275f7500f3158270cc32600df5d5140e3e68f43f51e"
+  },
+  "validation/waypoint-benchmark-gate/metrics-runtime-scalability-1-reference_control.log": {
+    "bytes": 157,
+    "sha256": "7f4ce802776676f053b6d72eef2205c52a88b83189046589012d415926c3ffe4"
+  },
+  "validation/waypoint-benchmark-gate/metrics-runtime-scalability-2-candidate.log": {
+    "bytes": 158,
+    "sha256": "f784cc957047b764e7e1ccf597268ec8936f59d8702eea709802a928206700bb"
+  },
+  "validation/waypoint-benchmark-gate/metrics-runtime-scalability-2-reference.log": {
+    "bytes": 158,
+    "sha256": "1efa043ec175ce26e2aa9688269bdc6e25f4a23af80a6a267586a829450adb87"
+  },
+  "validation/waypoint-benchmark-gate/metrics-runtime-scalability-2-reference_control.log": {
+    "bytes": 157,
+    "sha256": "cebba89bc570d5d7b03f93ee38ae6f9ff5d4ec9864eb6a763ab2cb120e013dec"
+  },
+  "validation/waypoint-benchmark-gate/metrics-runtime-scalability-3-candidate.log": {
+    "bytes": 158,
+    "sha256": "cab9403505c11700d4b01c060a08b089d61db19d2f6414dd435460fb7f9159b9"
+  },
+  "validation/waypoint-benchmark-gate/metrics-runtime-scalability-3-reference.log": {
+    "bytes": 158,
+    "sha256": "647351d43c7a7c1ebd2c1e5c12b22f892985ed51fb2c9f414f7ea17ff2462b75"
+  },
+  "validation/waypoint-benchmark-gate/metrics-runtime-scalability-3-reference_control.log": {
+    "bytes": 158,
+    "sha256": "e246b65f41b6036ee6734e8e9a354d5f29e88bc085bdf20b48164f6cf6130fbe"
+  },
+  "validation/waypoint-benchmark-gate/metrics-runtime-scalability-4-candidate.log": {
+    "bytes": 155,
+    "sha256": "8c3f7551b80b6be0c21210579aca2946463baf4414c0a2e06a4ff102e603a3ce"
+  },
+  "validation/waypoint-benchmark-gate/metrics-runtime-scalability-4-reference.log": {
+    "bytes": 158,
+    "sha256": "0e13ac0bc29d4f8233fe397208169e60c2459372b73e6bbef1249f5459c6bac8"
+  },
+  "validation/waypoint-benchmark-gate/metrics-runtime-scalability-4-reference_control.log": {
+    "bytes": 158,
+    "sha256": "f58971b995596c5045bcc97a6a0bca15067900cd1384517546a472bdfc136915"
+  },
+  "validation/waypoint-benchmark-gate/metrics-runtime-scalability-5-candidate.log": {
+    "bytes": 158,
+    "sha256": "1b86a9403205e363879f8f122f370c2b4bd354e48f36b68968bb5809f022e1a4"
+  },
+  "validation/waypoint-benchmark-gate/metrics-runtime-scalability-5-reference.log": {
+    "bytes": 158,
+    "sha256": "b806a612f3c36c82a42ffbfdd6099cb706bbdc6ae9d18e8443afb422fedce2e4"
+  },
+  "validation/waypoint-benchmark-gate/metrics-runtime-scalability-5-reference_control.log": {
+    "bytes": 158,
+    "sha256": "effa2984d387a2ec3033212ac7616d495a9487b6280f718a003c6a3e6e7069ed"
+  },
+  "validation/waypoint-benchmark-gate/metrics-runtime-scalability-6-candidate.log": {
+    "bytes": 158,
+    "sha256": "27b66c9d51e306fdceebb5c7ac1c566f33d9479a2460a4dcee3be9daf99ae44e"
+  },
+  "validation/waypoint-benchmark-gate/metrics-runtime-scalability-6-reference.log": {
+    "bytes": 157,
+    "sha256": "20ce764b0f416dfffefde384f617f29f3dd8d97c85bb1ac13e56dc943229e37c"
+  },
+  "validation/waypoint-benchmark-gate/metrics-runtime-scalability-6-reference_control.log": {
+    "bytes": 158,
+    "sha256": "d25b32d24d2f1247c966ad8647c9c6ba41fa7554598a6057152a5481d4d2226c"
+  },
+  "validation/waypoint-benchmark-gate/metrics-runtime-scalability-7-candidate.log": {
+    "bytes": 158,
+    "sha256": "1405b1124a7d6183882627a2db82be28315edb4bc8818cf5042f39f65c8dcce2"
+  },
+  "validation/waypoint-benchmark-gate/metrics-runtime-scalability-7-reference.log": {
+    "bytes": 157,
+    "sha256": "54f0918a269c85b65d934755f04b0789a2d08e1b0cc7ffdd6a0633e12bd665f6"
+  },
+  "validation/waypoint-benchmark-gate/metrics-runtime-scalability-7-reference_control.log": {
+    "bytes": 158,
+    "sha256": "b748efc16252b6cef0f5dee18d2bd2dbbb639f2ed9d3db8636840da0f5e7a552"
+  },
+  "validation/waypoint-benchmark-gate/metrics-runtime-scalability-8-candidate.log": {
+    "bytes": 158,
+    "sha256": "f21bf86a62027063fe6cc05fc6ebad190d947927e06d639803163479fdc6d0c7"
+  },
+  "validation/waypoint-benchmark-gate/metrics-runtime-scalability-8-reference.log": {
+    "bytes": 158,
+    "sha256": "20f2a4699835e67e3db629dbff6933a573f06125c43df93aa5033b42562f6e36"
+  },
+  "validation/waypoint-benchmark-gate/metrics-runtime-scalability-8-reference_control.log": {
+    "bytes": 158,
+    "sha256": "06af47a25602e3293ebc8cfb99b3386e55a6b96c504f74652ad0ae6d8e18e292"
+  },
+  "validation/waypoint-benchmark-gate/metrics-surface-navigation-1-candidate.log": {
+    "bytes": 257,
+    "sha256": "398974f037eb194556b2745b59f8fe220dadc905f2596d8d8ff597a499cc4392"
+  },
+  "validation/waypoint-benchmark-gate/metrics-surface-navigation-1-reference.log": {
+    "bytes": 258,
+    "sha256": "e6c2438ac1d4f28169a2db2e3452e05672f318985e2efe3966b08616114e27f8"
+  },
+  "validation/waypoint-benchmark-gate/metrics-surface-navigation-1-reference_control.log": {
+    "bytes": 258,
+    "sha256": "c238a9f22b650d20cc8e1e34908f5da7712f47fa0d63957fbdaf30e03f83ab17"
+  },
+  "validation/waypoint-benchmark-gate/metrics-surface-navigation-2-candidate.log": {
+    "bytes": 258,
+    "sha256": "994e2fb7fa4324cb07a82bd82af4ee6f38956561baf5bec01e1d1989e71ea984"
+  },
+  "validation/waypoint-benchmark-gate/metrics-surface-navigation-2-reference.log": {
+    "bytes": 258,
+    "sha256": "6f9e7a9179990c36d5647c5bbccfb39fb2fce1f062324cb1483fbab04fc6e4f3"
+  },
+  "validation/waypoint-benchmark-gate/metrics-surface-navigation-2-reference_control.log": {
+    "bytes": 258,
+    "sha256": "3cfe8b283921216cdea02317ade0a058841cc4e5afdd06ca8f01044be00678fc"
+  },
+  "validation/waypoint-benchmark-gate/metrics-surface-navigation-3-candidate.log": {
+    "bytes": 258,
+    "sha256": "b6b1acdc62a6e79feee1a5a90434af11a3f3dc92022924dfb07a31ba533e675a"
+  },
+  "validation/waypoint-benchmark-gate/metrics-surface-navigation-3-reference.log": {
+    "bytes": 256,
+    "sha256": "2c54b907a0dedcc6e0d4813192dbe76f9366fb27c8da68a01b665ba2225c5d7b"
+  },
+  "validation/waypoint-benchmark-gate/metrics-surface-navigation-3-reference_control.log": {
+    "bytes": 258,
+    "sha256": "22603d971284cd2ffa60e31387927f02a8dc1fe9b8e1e0c87129fbd56fbfd280"
+  },
+  "validation/waypoint-benchmark-gate/metrics-surface-navigation-4-candidate.log": {
+    "bytes": 257,
+    "sha256": "c7c586ac69fddcd74399d923d58eabd7e8269d81a47271d0bc79c7438d72e2d8"
+  },
+  "validation/waypoint-benchmark-gate/metrics-surface-navigation-4-reference.log": {
+    "bytes": 257,
+    "sha256": "b5e779fee293f05eb003d9f133cf989d399eb1c632b4a7f74fbdd05982d4a434"
+  },
+  "validation/waypoint-benchmark-gate/metrics-surface-navigation-4-reference_control.log": {
+    "bytes": 258,
+    "sha256": "80909bcc91717574bfd1cc03376a784303751c2180f4959a46df0cec6d0d1620"
+  },
+  "validation/waypoint-benchmark-gate/metrics-surface-navigation-5-candidate.log": {
+    "bytes": 257,
+    "sha256": "04a018e68c622c5f6e11f3d5bfdf8b7a39cdd32dfd6045122dac03fcfbc7e2ef"
+  },
+  "validation/waypoint-benchmark-gate/metrics-surface-navigation-5-reference.log": {
+    "bytes": 258,
+    "sha256": "f2435f59fbdffea678f88787c2df2cc4cef68fe6d544083918605b7eb62af9bb"
+  },
+  "validation/waypoint-benchmark-gate/metrics-surface-navigation-5-reference_control.log": {
+    "bytes": 256,
+    "sha256": "716d5ea8c2568aa812277eea0db8df1f336e68d94d7a2062425699698e1f54ee"
+  },
+  "validation/waypoint-benchmark-gate/metrics-surface-navigation-6-candidate.log": {
+    "bytes": 258,
+    "sha256": "0cb1be031b3391bcfc84e9e33a64f0f582b604a661f6aca67e48e0fd67c07ba6"
+  },
+  "validation/waypoint-benchmark-gate/metrics-surface-navigation-6-reference.log": {
+    "bytes": 255,
+    "sha256": "8b508a622b3147631323dcda83b37fc8a89e282d997434282412a9a472e0a66c"
+  },
+  "validation/waypoint-benchmark-gate/metrics-surface-navigation-6-reference_control.log": {
+    "bytes": 258,
+    "sha256": "35f675b58b917679fc1a2501b7ea816ae44cb55aafa963066c97a9f9c8c4ce94"
+  },
+  "validation/waypoint-benchmark-gate/metrics-surface-navigation-7-candidate.log": {
+    "bytes": 258,
+    "sha256": "4b746357c0f816056654405fde5fa0964d9ce1b65fd988196433f93d5b79331b"
+  },
+  "validation/waypoint-benchmark-gate/metrics-surface-navigation-7-reference.log": {
+    "bytes": 257,
+    "sha256": "3ffea26aaef30f7e599c5ff8c1d8eb95c7cbc070e845c62ca3eace67acca642e"
+  },
+  "validation/waypoint-benchmark-gate/metrics-surface-navigation-7-reference_control.log": {
+    "bytes": 258,
+    "sha256": "28ddc8df756ca89f2951020ce982675270b10f021954b8f97a1fd19b4ff5508a"
+  },
+  "validation/waypoint-benchmark-gate/metrics-surface-navigation-8-candidate.log": {
+    "bytes": 257,
+    "sha256": "5b64dc3ddc59b399c538906c7ff4ba7c82390926f779a380733e9745d6a61380"
+  },
+  "validation/waypoint-benchmark-gate/metrics-surface-navigation-8-reference.log": {
+    "bytes": 258,
+    "sha256": "3ef790234e4b3c9e03d85910ea94bef45c920bce9317fe419d6a15257278447b"
+  },
+  "validation/waypoint-benchmark-gate/metrics-surface-navigation-8-reference_control.log": {
+    "bytes": 258,
+    "sha256": "5e77968c81e739cf90f4278e4731e7e5ee306d6159b39732de54df04a5a99f01"
+  },
+  "validation/waypoint-benchmark-gate/metrics-world-state-1-candidate.log": {
+    "bytes": 179,
+    "sha256": "8cf401449cecc5e32a73f4ac104356c148d295129367dddbed5dbae142904f50"
+  },
+  "validation/waypoint-benchmark-gate/metrics-world-state-1-reference.log": {
+    "bytes": 180,
+    "sha256": "0ca4baec2829c5f4e18ead33713081b1b3b2bf90f7a296ee7400a0333faf2edc"
+  },
+  "validation/waypoint-benchmark-gate/metrics-world-state-1-reference_control.log": {
+    "bytes": 180,
+    "sha256": "ee4e0ef50fc0480d4112638fcea52d0245054d8030c79129c515b19122e0ce66"
+  },
+  "validation/waypoint-benchmark-gate/metrics-world-state-2-candidate.log": {
+    "bytes": 180,
+    "sha256": "18b197b01471e269e5dbf1f6ef5b9cd90ef82ca1ae03e360b56a91a060c212b7"
+  },
+  "validation/waypoint-benchmark-gate/metrics-world-state-2-reference.log": {
+    "bytes": 180,
+    "sha256": "727866d2117b486129fc7c691ffdeb81e8a7755a24d0a1e31a495650dc203eb2"
+  },
+  "validation/waypoint-benchmark-gate/metrics-world-state-2-reference_control.log": {
+    "bytes": 180,
+    "sha256": "563977591887804256bfee2f8d414830b64d86ae5cac8cd536d33fd28671e0cf"
+  },
+  "validation/waypoint-benchmark-gate/metrics-world-state-3-candidate.log": {
+    "bytes": 177,
+    "sha256": "2804302c28aadd6e91ea13e05ce49a898dc5eedbfd11e78af310306d318a85b2"
+  },
+  "validation/waypoint-benchmark-gate/metrics-world-state-3-reference.log": {
+    "bytes": 179,
+    "sha256": "8a0c7e41e8610048f17e513eec8aefaf495ac232c40595c4e2b33269e1918117"
+  },
+  "validation/waypoint-benchmark-gate/metrics-world-state-3-reference_control.log": {
+    "bytes": 177,
+    "sha256": "a7243b82ba5895fda24a3df1ee8f5d25e6efecbebc93c164a5d80e8cb3b4b4f3"
+  },
+  "validation/waypoint-benchmark-gate/metrics-world-state-4-candidate.log": {
+    "bytes": 178,
+    "sha256": "30a643c14e014cf141898ace38432a350ef88f3253b0d0b8a848dadd9803ae3d"
+  },
+  "validation/waypoint-benchmark-gate/metrics-world-state-4-reference.log": {
+    "bytes": 179,
+    "sha256": "cb2cc946ec19f526c6eb4135ece7126bac3a155b5cc581f54c030c99e2916417"
+  },
+  "validation/waypoint-benchmark-gate/metrics-world-state-4-reference_control.log": {
+    "bytes": 178,
+    "sha256": "6e8b0769e95f0500c8dcbf1e8bed5878f8fc521f837917cc43b9e4ce2273ffe7"
+  },
+  "validation/waypoint-benchmark-gate/metrics-world-state-5-candidate.log": {
+    "bytes": 178,
+    "sha256": "1fa852978834763a5e6b227df479a9ad22bb46cadaf9e2ecbed7d88458e4a59b"
+  },
+  "validation/waypoint-benchmark-gate/metrics-world-state-5-reference.log": {
+    "bytes": 180,
+    "sha256": "bf0aaa6b88edba464b85043be1d17c2db7db849e5d237bca091466eebd476392"
+  },
+  "validation/waypoint-benchmark-gate/metrics-world-state-5-reference_control.log": {
+    "bytes": 178,
+    "sha256": "c345f63f9b42baf75512bd6633b114dfb698f46b3ece0d2819c30f127baf6b38"
+  },
+  "validation/waypoint-benchmark-gate/metrics-world-state-6-candidate.log": {
+    "bytes": 180,
+    "sha256": "f5c9f14c4e5f21f11e9bae90095bb9b12ebbf9553372abffeef2b86496f90fc6"
+  },
+  "validation/waypoint-benchmark-gate/metrics-world-state-6-reference.log": {
+    "bytes": 180,
+    "sha256": "9462f9899fa1fd4d8ce507635957044105ce394ac1fe81081b6382bd7ca7c123"
+  },
+  "validation/waypoint-benchmark-gate/metrics-world-state-6-reference_control.log": {
+    "bytes": 180,
+    "sha256": "27b19126abb36778bd524e607149dc8ff239409b419fdf9fff754d1b436b5c98"
+  },
+  "validation/waypoint-benchmark-gate/metrics-world-state-7-candidate.log": {
+    "bytes": 179,
+    "sha256": "1663b839cd84223a397a58074fbf3b9e59a2cd8f595ecb56bde23781cb3d64e5"
+  },
+  "validation/waypoint-benchmark-gate/metrics-world-state-7-reference.log": {
+    "bytes": 180,
+    "sha256": "052e84e32991196599cca4a34de144e51bde5df25917f7e9a349c942d618daf3"
+  },
+  "validation/waypoint-benchmark-gate/metrics-world-state-7-reference_control.log": {
+    "bytes": 178,
+    "sha256": "fbd87aee9d3d2ae042d8ef8c3f3e00c12b2fd9bcf127b0d15482ccb99493d6d9"
+  },
+  "validation/waypoint-benchmark-gate/metrics-world-state-8-candidate.log": {
+    "bytes": 180,
+    "sha256": "056ad85b3f1e3d497b484808068dbd10560903831853c3d069812df46c18fd05"
+  },
+  "validation/waypoint-benchmark-gate/metrics-world-state-8-reference.log": {
+    "bytes": 178,
+    "sha256": "f519aba9eb5cb91ba5cdcfe1766f917918c4c02d97ada63f136be3eceeab4d03"
+  },
+  "validation/waypoint-benchmark-gate/metrics-world-state-8-reference_control.log": {
+    "bytes": 179,
+    "sha256": "bce4b792dacffe0a4e8c8fcb0b7cc4eae81fc46c486b5811e645742554990267"
+  },
+  "validation/waypoint-benchmark-gate/regression.json": {
+    "bytes": 373894,
+    "sha256": "9ecb2f479ca64001f9bcab1749a8146068d5da5bb0017353db11ff97a9ab4929"
+  },
+  "validation/waypoint-benchmark-gate/warmup-ground-navigation-1-candidate.log": {
+    "bytes": 591,
+    "sha256": "5175b2c08b3f0aa0da4ef543a341575a290a688505ed301bc6189ecf42d476e0"
+  },
+  "validation/waypoint-benchmark-gate/warmup-ground-navigation-1-reference.log": {
+    "bytes": 590,
+    "sha256": "b7eab33701412c71e9f26c39ccb665ee5804697e64e2e774f1dec1e6e03f7df4"
+  },
+  "validation/waypoint-benchmark-gate/warmup-ground-scenarios-1-candidate.log": {
+    "bytes": 194,
+    "sha256": "f9e4e0e443683285085e1b8c4c2e084628b17991fc11077758092ca953e98aa7"
+  },
+  "validation/waypoint-benchmark-gate/warmup-ground-scenarios-1-reference.log": {
+    "bytes": 194,
+    "sha256": "ba5c5e931a7f2e72d2586cb230815387a6771297b48a0e9c7aa52dd4034dcdbc"
+  },
+  "validation/waypoint-benchmark-gate/warmup-ground-streaming-1-candidate.log": {
+    "bytes": 355,
+    "sha256": "e3015c440029d9b9fd7f34dfafa17f47132a6bbfbf24d74127a33aa1b79d3c9b"
+  },
+  "validation/waypoint-benchmark-gate/warmup-ground-streaming-1-reference.log": {
+    "bytes": 353,
+    "sha256": "f251032d1895a19cfa392f5ae098ecf34c665c62e31946c6b86c39559eb7b357"
+  },
+  "validation/waypoint-benchmark-gate/warmup-kinematic-pathfinding-1-candidate.log": {
+    "bytes": 285,
+    "sha256": "c6b968b9d831f4f4af6cf255c776fdd155e06929b87e37dce05722f5b3a096cc"
+  },
+  "validation/waypoint-benchmark-gate/warmup-kinematic-pathfinding-1-reference.log": {
+    "bytes": 285,
+    "sha256": "9b168f848aeef4163918636110bbf5a8ba1bd95b471970ab1fc57f4d01f0bfa2"
+  },
+  "validation/waypoint-benchmark-gate/warmup-navigation-engine-1-candidate.log": {
+    "bytes": 318,
+    "sha256": "ad8e543bc9511516453437af2352d79f9ff0b1564c092c049f55a37762f349b0"
+  },
+  "validation/waypoint-benchmark-gate/warmup-navigation-engine-1-reference.log": {
+    "bytes": 320,
+    "sha256": "de49055c7d78acde02e3babf06f054d4b003cef02ae42f61744e3115aba40270"
+  },
+  "validation/waypoint-benchmark-gate/warmup-navigation-pipeline-1-candidate.log": {
+    "bytes": 416,
+    "sha256": "55085290817380887d056675c3cf9097fadb808a3b1cced147d9c462c6e275af"
+  },
+  "validation/waypoint-benchmark-gate/warmup-navigation-pipeline-1-reference.log": {
+    "bytes": 416,
+    "sha256": "67d264898615e792ab7f1510e766cc1368fe99e70429e8dab3a98c2996309389"
+  },
+  "validation/waypoint-benchmark-gate/warmup-production-runtime-1-candidate.log": {
+    "bytes": 947,
+    "sha256": "6ab133b89d3351197a19113d0d9f6c912f12a8feca78fcecb09545c2a7ab976c"
+  },
+  "validation/waypoint-benchmark-gate/warmup-production-runtime-1-reference.log": {
+    "bytes": 951,
+    "sha256": "8c75108d2b276a15a0baa7c2332b7d3c697cf501029d53e10c8921221e44576d"
+  },
+  "validation/waypoint-benchmark-gate/warmup-registry-pipeline-1-candidate.log": {
+    "bytes": 273,
+    "sha256": "87d049682f01a01d7dceddfde461fce8dbe3b23043bc9e34aabd1a08669e77bf"
+  },
+  "validation/waypoint-benchmark-gate/warmup-registry-pipeline-1-reference.log": {
+    "bytes": 273,
+    "sha256": "aff6a5697d354349b3a5079071e8cd44015246fd575441e04422e9ef605d776e"
+  },
+  "validation/waypoint-benchmark-gate/warmup-runtime-scalability-1-candidate.log": {
+    "bytes": 157,
+    "sha256": "cba9ae484a800dcb1b90f4fed5ae1c250f9777780b766f66bfd46cd402925fc4"
+  },
+  "validation/waypoint-benchmark-gate/warmup-runtime-scalability-1-reference.log": {
+    "bytes": 157,
+    "sha256": "c176b72706b2293337caad2801368fa1eb87b0c78ae9379048b4427b13ae312a"
+  },
+  "validation/waypoint-benchmark-gate/warmup-surface-navigation-1-candidate.log": {
+    "bytes": 258,
+    "sha256": "b2234e835e5be473ea009715ca6aef7e922b9bc29b0a2d3f5315925bac5ac180"
+  },
+  "validation/waypoint-benchmark-gate/warmup-surface-navigation-1-reference.log": {
+    "bytes": 256,
+    "sha256": "fb19fc226598f0e3c4399218b973579182a544e04c67caa683bd1b9a5dc79c83"
+  },
+  "validation/waypoint-benchmark-gate/warmup-world-state-1-candidate.log": {
+    "bytes": 180,
+    "sha256": "4bc155bddc10cd133500cf73ba7d372182259e8d0af3bd061506c24ece6e0a57"
+  },
+  "validation/waypoint-benchmark-gate/warmup-world-state-1-reference.log": {
+    "bytes": 179,
+    "sha256": "19025c73d4c3d52182a186fee3d734a8b5a4ed34303a18323a7a9ac4cd090267"
+  },
+  "validation/waypoint-profiles/16-minimum_cost_perimeter-catalog-original-0/flamegraph.png": {
+    "bytes": 94258,
+    "sha256": "72e73f763488f94e6a996d9e7347af62d5bafd6b8c9e801794c4ce95bb520e94"
+  },
+  "validation/waypoint-profiles/16-minimum_cost_perimeter-catalog-original-0/flamegraph.svg": {
+    "bytes": 109317,
+    "sha256": "dd355257afeb441eab7651201ae1b90c5d3dcebb7425269a3acd8729e0d090a9"
+  },
+  "validation/waypoint-profiles/16-minimum_cost_perimeter-catalog-original-0/flamegraph.svg.stderr": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "validation/waypoint-profiles/16-minimum_cost_perimeter-catalog-original-0/ordinary.json": {
+    "bytes": 1930599,
+    "sha256": "3219695d9cbc358cb4479f0317ccdea672a095b767dcfc8ce344a7d8afa252f6"
+  },
+  "validation/waypoint-profiles/16-minimum_cost_perimeter-catalog-original-0/ordinary.log": {
+    "bytes": 34,
+    "sha256": "a27a438628a284781979fb74d2e3e3a2071e7ee06fb9341b8d9b62f74cd7d62f"
+  },
+  "validation/waypoint-profiles/16-minimum_cost_perimeter-catalog-original-0/profiled.json": {
+    "bytes": 1930600,
+    "sha256": "7f6559b144222cfbe2668ef1e83d726ebd0b8cd1ebaa7fa4fd671310d7d0dd71"
+  },
+  "validation/waypoint-profiles/16-minimum_cost_perimeter-catalog-original-0/record.log": {
+    "bytes": 234,
+    "sha256": "4545a9f3740c08598e45ea3fc3490e2459573e75b7e1ce96346fc630cefb5981"
+  },
+  "validation/waypoint-profiles/16-minimum_cost_perimeter-catalog-original-0/scene.json": {
+    "bytes": 1623220,
+    "sha256": "e88e915f164e12956054c9708a6e147ffb6ca94d02fb848688010f3a58877de5"
+  },
+  "validation/waypoint-profiles/16-minimum_cost_perimeter-catalog-original-0/stacks.folded": {
+    "bytes": 169824,
+    "sha256": "4a45f1b47cbc617e01ea3e19e9ffb2f2db5f66860e397883d289adf09d5b8b12"
+  },
+  "validation/waypoint-profiles/16-minimum_cost_perimeter-catalog-original-0/stacks.folded.stderr": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "validation/waypoint-profiles/16-minimum_cost_perimeter-catalog-original-0/stacks.perf.stderr": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "validation/waypoint-profiles/16-minimum_cost_perimeter-catalog-original-3600/flamegraph.png": {
+    "bytes": 112118,
+    "sha256": "bd2440dffc77b46123eb92e136de6d803e61b0adadeb707e3c9611a4d8903548"
+  },
+  "validation/waypoint-profiles/16-minimum_cost_perimeter-catalog-original-3600/flamegraph.svg": {
+    "bytes": 155689,
+    "sha256": "4658975882db2f1e2a630986f80b60ed41b2b6e83f8218fc6a0d97f15d2211c3"
+  },
+  "validation/waypoint-profiles/16-minimum_cost_perimeter-catalog-original-3600/flamegraph.svg.stderr": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "validation/waypoint-profiles/16-minimum_cost_perimeter-catalog-original-3600/ordinary.json": {
+    "bytes": 1619543,
+    "sha256": "09efa4c475feccdbac253604c81a5e4111702b3f134f4d0397891c7da86fcf78"
+  },
+  "validation/waypoint-profiles/16-minimum_cost_perimeter-catalog-original-3600/ordinary.log": {
+    "bytes": 33,
+    "sha256": "04077454b3062be72d487614fa482179f0966c5f272877bd7af3b9d16fc1e229"
+  },
+  "validation/waypoint-profiles/16-minimum_cost_perimeter-catalog-original-3600/profiled.json": {
+    "bytes": 1619540,
+    "sha256": "4cdb2279d6a9e6185514294297013e8cff4ed8fd5fa507fdc539cac7f28e2522"
+  },
+  "validation/waypoint-profiles/16-minimum_cost_perimeter-catalog-original-3600/record.log": {
+    "bytes": 236,
+    "sha256": "e154c09a72706bc3d08f7e9eb72af06ff99c1b96f23b217245b80d6dcf49db08"
+  },
+  "validation/waypoint-profiles/16-minimum_cost_perimeter-catalog-original-3600/scene.json": {
+    "bytes": 1623220,
+    "sha256": "e88e915f164e12956054c9708a6e147ffb6ca94d02fb848688010f3a58877de5"
+  },
+  "validation/waypoint-profiles/16-minimum_cost_perimeter-catalog-original-3600/stacks.folded": {
+    "bytes": 221864,
+    "sha256": "0775a6b666cbc865ae750a0effb6ddee199774fb2dedf1d8298c9847e9a1de51"
+  },
+  "validation/waypoint-profiles/16-minimum_cost_perimeter-catalog-original-3600/stacks.folded.stderr": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "validation/waypoint-profiles/16-minimum_cost_perimeter-catalog-original-3600/stacks.perf.stderr": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "validation/waypoint-profiles/16-tangent_grid-catalog-original-0/flamegraph.png": {
+    "bytes": 93853,
+    "sha256": "7138f8fcb48fb37b90050ab9eb47a3eef3e0e9b207bd7e53955b8465fec9ac7e"
+  },
+  "validation/waypoint-profiles/16-tangent_grid-catalog-original-0/flamegraph.svg": {
+    "bytes": 110103,
+    "sha256": "93c8023c1e1f6762b59c2b169d6bb850666ddca28678b4c01c1304eab3ee30d3"
+  },
+  "validation/waypoint-profiles/16-tangent_grid-catalog-original-0/flamegraph.svg.stderr": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "validation/waypoint-profiles/16-tangent_grid-catalog-original-0/ordinary.json": {
+    "bytes": 676473,
+    "sha256": "f47085b6a64c08cd705af68fc16add441188578ab093515c5d183aed44577f41"
+  },
+  "validation/waypoint-profiles/16-tangent_grid-catalog-original-0/ordinary.log": {
+    "bytes": 30,
+    "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+  },
+  "validation/waypoint-profiles/16-tangent_grid-catalog-original-0/profiled.json": {
+    "bytes": 676460,
+    "sha256": "352c249d8130e508f8fe6928b8a2410556faed52f33dfa8c1e58ecc278356c80"
+  },
+  "validation/waypoint-profiles/16-tangent_grid-catalog-original-0/record.log": {
+    "bytes": 220,
+    "sha256": "91938b09c8dfac0af7fccb281a2990ba1ea629db71e0cae8a2897423d7590a8c"
+  },
+  "validation/waypoint-profiles/16-tangent_grid-catalog-original-0/scene.json": {
+    "bytes": 1623210,
+    "sha256": "872eb5534fbee16324564dcee0e9f476a4b56847c777ca7a8cb5cb0caba3ed87"
+  },
+  "validation/waypoint-profiles/16-tangent_grid-catalog-original-0/stacks.folded": {
+    "bytes": 201920,
+    "sha256": "eb9fb930904d2e18711f343f0262229d2030e04b8014f549a620bb6d89630818"
+  },
+  "validation/waypoint-profiles/16-tangent_grid-catalog-original-0/stacks.folded.stderr": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "validation/waypoint-profiles/16-tangent_grid-catalog-original-0/stacks.perf.stderr": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "validation/waypoint-profiles/64-tangent_grid-catalog-original-0/flamegraph.png": {
+    "bytes": 89877,
+    "sha256": "c800711fd088d61598f1f4a24857ea01cd4313191b6b8f638dabdd223f70560a"
+  },
+  "validation/waypoint-profiles/64-tangent_grid-catalog-original-0/flamegraph.svg": {
+    "bytes": 89279,
+    "sha256": "e50ef7c58fb7b89bbb314736884c131f9ebbd383e691aab554861ed72475e378"
+  },
+  "validation/waypoint-profiles/64-tangent_grid-catalog-original-0/flamegraph.svg.stderr": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "validation/waypoint-profiles/64-tangent_grid-catalog-original-0/ordinary.json": {
+    "bytes": 1418311,
+    "sha256": "b7e374ade537045ac3088e229fb327a42b82b9385a89d015ddf4b9aebb519225"
+  },
+  "validation/waypoint-profiles/64-tangent_grid-catalog-original-0/ordinary.log": {
+    "bytes": 30,
+    "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+  },
+  "validation/waypoint-profiles/64-tangent_grid-catalog-original-0/profiled.json": {
+    "bytes": 1418290,
+    "sha256": "e7d337c47af4a5ea697bcdd474dab7c4aaeafbd2b146b14c0d2850e14293a973"
+  },
+  "validation/waypoint-profiles/64-tangent_grid-catalog-original-0/record.log": {
+    "bytes": 220,
+    "sha256": "09ecc97d9979701046cc2195ee790856ca50d8cf29bc4a7ea10021ec397af282"
+  },
+  "validation/waypoint-profiles/64-tangent_grid-catalog-original-0/scene.json": {
+    "bytes": 1949989,
+    "sha256": "4bb55bb1a8c8957ab53cb0a734fa92b1d0299b430a2824edaaf33cc0636cab27"
+  },
+  "validation/waypoint-profiles/64-tangent_grid-catalog-original-0/stacks.folded": {
+    "bytes": 107968,
+    "sha256": "59d43df905860a2bc7acd93ecd6d6c36e8edf6e17a280a48192bf3e04d0c02b8"
+  },
+  "validation/waypoint-profiles/64-tangent_grid-catalog-original-0/stacks.folded.stderr": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "validation/waypoint-profiles/64-tangent_grid-catalog-original-0/stacks.perf.stderr": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "validation/waypoint-profiles/hardware-probe.log": {
+    "bytes": 338,
+    "sha256": "5eba1f7b78d22e5b9a2bfca6a9099cd478b01dfa3cf59bdeb8b709afd6997f72"
+  },
+  "validation/waypoint-profiles/metadata.json": {
+    "bytes": 2275,
+    "sha256": "54644183be46458b7375f6f9744c7a2e5090c1f74e3c5ef9f50ec6b0ef3a4bff"
+  },
+  "validation/waypoint-profiles/native-hotspots.json": {
+    "bytes": 6349,
+    "sha256": "d25a29b7c338fe2bde516de7b03dbc61c3b2394bfa2d079468e036aee0f70c76"
+  },
+  "validation/waypoint-profiles/summary.json": {
+    "bytes": 4581,
+    "sha256": "8195a8a019d08736904d27940b6114c8a0a562979e493387a5a32b476906800e"
+  },
+  "recipes/waypoint-source-identity.json": {
+    "bytes": 1913,
+    "sha256": "d7a5505074cfc2511ee819618d0f7575ef1e4d2c2ee45e96277bb362b1c1deb6"
+  },
+  "recipes/windows-waypoint-identity.json": {
+    "bytes": 2199,
+    "sha256": "9c6b421c2a8f04a3270ccfaaa8e155433e268cf505a57d84c1fc77a79d976fb5"
+  },
+  "recipes/native-tube-audit-summary.json": {
+    "bytes": 6259,
+    "sha256": "bdabff6be3f5c028f7f4068ae4b167d6a74d46f5c9956d6651fa289abbe73cd6"
+  },
+  "recipes/linux-native-tube-audit-summary.json": {
+    "bytes": 6223,
+    "sha256": "83fc939636b1675907d30e56eb39a7a44b2bf54e3600c86f2885a762e8bb7369"
+  },
+  "recipes/linux-waypoint-identity.json": {
+    "bytes": 2508,
+    "sha256": "2850405c7e449bd4b350d1b40548ea44b31c664b1e17f3beb7952ca7cc5811ff"
+  },
+  "recipes/freeze_waypoint_linux.py": {
+    "bytes": 936,
+    "sha256": "14269893021c22cf50f7ff8173158aef9fa7c27abf6d4f6eb42a4010c9129e15"
+  },
+  "recipes/compare_waypoint_platforms.py": {
+    "bytes": 1788,
+    "sha256": "7c5225b34f0a2fdb52c0bd25a2e435126aeb90038503f64d51082f4e7e7e0745"
+  },
+  "recipes/cross-platform-facts.json": {
+    "bytes": 9212,
+    "sha256": "e2c8aff7afbd199e49ec292dfb035bf38fbc9c03ec9242275aba270c8bd83521"
+  },
+  "recipes/summarize_platform_deltas.py": {
+    "bytes": 1574,
+    "sha256": "ab74b6d2c0a7289e4771b6f294c1d674d2e5867c2240c184be62093064892815"
+  },
+  "recipes/cross-platform-deltas.json": {
+    "bytes": 6354,
+    "sha256": "1375aeebfd6607bb17b6d3bab6fc98991b1d3524ab9bc5f723e1957109dbbc50"
+  },
+  "recipes/waypoint_strict.py": {
+    "bytes": 2330,
+    "sha256": "d0764df9d00f293730e103be20b7ff86d85c0d741cf29b1b9699dfb9bd664c9d"
+  },
+  "recipes/qualification-policy.json": {
+    "bytes": 61974,
+    "sha256": "5bbb16c66df0f14ce49d2cf3402daa5d939231aa65327dfa3a22da688709b244"
+  },
+  "recipes/run_catalogues.py": {
+    "bytes": 3467,
+    "sha256": "edbc57c8dcb3d395f542661f4a9113664777a4959dcafbc3dbc62c3f72d1b606"
+  },
+  "recipes/audit_tubes.py": {
+    "bytes": 1259,
+    "sha256": "4699cfc8158206fb19d6b7d14c9125e233b256e070aa5a1e7e9f475ab4af457e"
+  },
+  "recipes/render_detours.py": {
+    "bytes": 3011,
+    "sha256": "e1757b442462f1245df239c2dc806519c070444fe26ea9319b8c84810d728d8e"
+  },
+  "recipes/profile_detours.py": {
+    "bytes": 5269,
+    "sha256": "064b6cb201693ca297343550aae928eea3d8fa02f031a04e8dddb2988a951782"
+  },
+  "recipes/link_waypoint_benchmarks.py": {
+    "bytes": 2155,
+    "sha256": "6383cfaa02826474abe8c0a7c52e0b3044a4cbc8d25e8450772491b232d7017f"
+  },
+  "recipes/waypoint_benchmark.py": {
+    "bytes": 2638,
+    "sha256": "d111878e571007a23ff6505393c7c15cd60ce8dd7a92b9f1d4e549691c6ca1a5"
+  },
+  "recipes/retain_waypoints.py": {
+    "bytes": 5084,
+    "sha256": "50840cd7306b199b640af56d4ea63b402017b6e92b2c0344342b88a65843bdec"
+  },
+  "recipes/certified-detours.png": {
+    "bytes": 175107,
+    "sha256": "af1ca221245d6e6e1de87f40abe3af43be23494d6aa60b73983694058133069f"
+  },
+  "recipes/render_waypoint_profiles.py": {
+    "bytes": 1312,
+    "sha256": "70f71b394e3ed0c6036c6933e3b1e1037548181b57fb7bd7a177d27e955ed105"
+  },
+  "validation/reference-benchmark-gate/regression.json": {
+    "bytes": 86010,
+    "sha256": "e3b41d07623b1b65256d0c3638550fd96c56507e14b62c4011c533d8c8353d8c"
+  },
+  "validation/reference-benchmark-gate/identities.json": {
+    "bytes": 22570,
+    "sha256": "57e5d3f8ddd0b36a66bc8aaccd8e43b87160fd0ad9a29e7a7641ad36bf40150a"
+  },
+  "source/current/native/cmake/sources.cmake": {
+    "bytes": 46166,
+    "sha256": "f69e9d89bc3a803e1c3461b3a11859376cf68f4736055ddd9b6e20b3be8fd73f"
+  },
+  "source/current/native/include/rgn/navigation/ground/ground_navigation_provider.h": {
+    "bytes": 12529,
+    "sha256": "734fc308903cf69a513c9c0e6b54b3b6f68bf18704cdbe01ed1a392e60e8e63c"
+  },
+  "source/current/native/internal/rgn/engine/session/reservation_spatial_candidate.h": {
+    "bytes": 4187,
+    "sha256": "0b34b6adc324859ce7707eadf6be0567a81dbb22840872ed415ffb2e947920d6"
+  },
+  "source/current/native/internal/rgn/navigation/ground/query/ground_query.h": {
+    "bytes": 36754,
+    "sha256": "ac77802e87a30fc4bf82f17048fbc99649a367a4b70f7d37effa9c32a137fa95"
+  },
+  "source/current/native/internal/rgn/planning/core/query_policy_invocation.h": {
+    "bytes": 3738,
+    "sha256": "7d15ddf956115c8bd585e4311796f978cc51a17be1cef37a995c80b718d24ddc"
+  },
+  "source/current/native/src/engine/session/navigation_reservation_spatial_candidates.cpp": {
+    "bytes": 9965,
+    "sha256": "3497c7e6460c109aa4590a50bfcf857026032582e5af399eb1595d7631112197"
+  },
+  "source/current/native/src/navigation/ground/ground_navigation_query.cpp": {
+    "bytes": 17799,
+    "sha256": "5f83c7cddbc702a6dbe752235371787afc55335a6b0283aeaffcb665480275a2"
+  },
+  "source/current/native/src/navigation/ground/query/ground_query_path.cpp": {
+    "bytes": 11101,
+    "sha256": "8a9c9850e8355908a95b3b9eeefdb059765808a3acf2c1dbed035a44411d7d34"
+  },
+  "source/current/native/tests/CMakeLists.txt": {
+    "bytes": 59894,
+    "sha256": "a598b59ceb9cacbbfad8b5f41fd06829baae0e695030485331f915c662c567b6"
+  },
+  "source/current/native/tests/query_policy_tests.cpp": {
+    "bytes": 15446,
+    "sha256": "972b5e38373441ba4b3e955e2c36acbe66448eb068145a9fcc88410328c153ef"
+  },
+  "source/current/native/internal/rgn/navigation/ground/ground_query_work.h": {
+    "bytes": 751,
+    "sha256": "d6f1a46a4ae0343b216c76e87732386025a10fb91475e0beeacdc493ed6f19b6"
+  },
+  "source/current/native/internal/rgn/planning/core/query_waypoint_proposals.h": {
+    "bytes": 1646,
+    "sha256": "271f520ed8e46ed892056f19bcdcba9657165b94a742c5ea7e6e221d218621b3"
+  },
+  "source/current/native/internal/rgn/planning/core/query_waypoint_route.h": {
+    "bytes": 2035,
+    "sha256": "10c93fe187289f4d7647fe329acb744b371e9124ad6987bf621072184e369b07"
+  },
+  "source/current/native/src/planning/core/query_waypoint_route.cpp": {
+    "bytes": 9459,
+    "sha256": "d771e43110e7bda94cdffd6bfca480ca87826ec51fba6b323e10db4dca7c82a1"
+  },
+  "source/current/native/tests/query_policy_detour_fixture.h": {
+    "bytes": 10242,
+    "sha256": "4670714b74aec0308f805d9a1b002a4ffcd79909ff957012f9ea1053c815158d"
+  }
+}

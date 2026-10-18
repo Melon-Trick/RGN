@@ -26,6 +26,9 @@ struct GraphAccess;
 namespace ground::portal_detail {
 struct SurfaceAccess;
 }
+namespace ground::detail {
+struct QueryWork;
+}
 
 /// Region construction algorithm selected for a ground navigation build.
 enum class GroundRegionPartitioning : std::uint32_t {
@@ -279,7 +282,8 @@ private:
                                           Vec3 goal,
                                           const QueryOptions& options,
                                           PathEstimate* estimate,
-                                          query_detail::QueryPolicyInvocation* host) const;
+                                          query_detail::QueryPolicyInvocation* host,
+                                          ground::detail::QueryWork* work = nullptr) const;
     struct Implementation;
     std::shared_ptr<RetainedMemoryBudget> retainedBudget_;
     std::shared_ptr<Implementation> implementation_;

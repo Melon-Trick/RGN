@@ -23,6 +23,9 @@ public:
     [[nodiscard]] bool failed() const noexcept {
         return failed_;
     }
+    [[nodiscard]] bool rejectedPath() const noexcept {
+        return rejectedPath_;
+    }
     [[nodiscard]] float
     evaluate(QueryPolicyContext context, QueryPolicyOperation op, float value) noexcept {
         if (!uses(op))
@@ -60,6 +63,7 @@ public:
                 context.from = result.path.points[i == 0 ? 0 : i - 1].position;
                 context.to = result.path.points[i].position;
                 if (!allows(context)) {
+                    rejectedPath_ = true;
                     result = {PathStatus::noPath, {}, "custom policy rejected reconstructed path"};
                     break;
                 }
@@ -77,6 +81,7 @@ private:
     const NavigationQueryPolicy* policy_;
     QueryPolicyOperations operations_;
     bool failed_;
+    bool rejectedPath_{};
     const QueryControl* control_;
     PathStatus interruption_{PathStatus::success};
 };

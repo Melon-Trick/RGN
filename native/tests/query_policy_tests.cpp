@@ -21,6 +21,7 @@
 #include "coordination_path_support.h"
 #if defined(RGN_HAS_GROUND)
     #include <rgn/navigation/ground/ground_navigation_provider.h>
+    #include "query_policy_detour_fixture.h"
 #endif
 #include <array>
 #include <cstdlib>
@@ -328,6 +329,9 @@ bool detour(const char* output) {
 } // namespace
 int main(int argc, char** argv) {
     bool ok = domains();
+#if defined(RGN_HAS_GROUND)
+    ok &= policy_detour_test::run();
+#endif
     ok &= cOwnership();
     ok &= detour(argc > 1 ? argv[1] : nullptr);
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;
