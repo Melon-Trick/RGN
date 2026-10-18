@@ -507,10 +507,15 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
 
   Freinage sans cible visible corrigé dans le noyau partagé : 72 variantes avec préfixe consommé et 18 anciens cas de bordure ; 61 contrats par plateforme, Java FFM/publication locale, GCC/Clang et sanitaires partiels passent. Douze grands replays conservent tous leurs faits natifs ; deux benchmarks modifiés remesurés passent, 19 identiques conservent leurs preuves datées. L'essai privé de relance reste exclu après deux régressions individuelles ; aucun réglage, budget ni ABI changé. [Freinage, cinq catégories et limites](test/benchmarks/reports/ground-occupation-recovery-20261018/README.md) [Passages finis déjà livrés](test/benchmarks/reports/stationary-narrow-passages-20261018/README.md).
 
-  Prochaine action : capturer et corriger les régressions de relance observées ;
-  le noyau de freinage est corrigé mais le simple réarmement reste exclu. Préserver
-  repos exact, quotas cumulatifs, réussites, cibles et précisions. Les deux
-  refus lents des capsules restent à traiter. Les graphes finis de coins et passages restent incomplets, et les
+  Prochaine action : vérifier les tubes de réservation dès le placement initial,
+  avant les occupations serrées, puis préparer corridors et départs compatibles
+  et qualifier leur exécution collective. Les relances privées restent exclues :
+  même la sélection au repos perd sept réussites dans le flux inversé. Les 58
+  contrôleurs arrivent seuls ; deux catalogues refusent 12/29 et 23/29 routes
+  empiétant sur les marges fixes, dont une dès le départ. Aucun quota ni marge
+  assoupli. [Étude native, cinq catégories et limites](test/benchmarks/reports/ground-occupation-divergence-20261018/README.md).
+  Préserver repos exact, quotas cumulatifs, réussites, cibles et précisions.
+  Les deux refus lents des capsules restent à traiter. Les graphes finis de coins et passages restent incomplets, et les
   coûts/directions cinématiques non représentés sont refusés avant freinage.
   Parité des orchestrations physiques hôtes, corps mixtes/inclinés et autres domaines
   restent ouverts ; construction contrainte explicite et rétention Engine distinctes.
