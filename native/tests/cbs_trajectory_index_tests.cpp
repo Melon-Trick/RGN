@@ -6,6 +6,7 @@
 #include <rgn/planning/coordination/reservation_conflict_cache.h>
 #include <rgn/planning/coordination/reservation_trajectory_index.h>
 
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -97,6 +98,45 @@ void boundaryContacts() {
             const Points b{{{0, offset, 0}, 0}, {{scale, offset, 0}, 1}, {{scale, offset, 0}, 2}};
             compare(a, b, static_cast<double>(scale), 0, true);
         }
+}
+void delayedPrimitiveKnots() {
+    using Index = ReservationTrajectoryIndex;
+    const auto charge = [] {};
+    for (double quantum : {1.5, static_cast<double>(.05F)})
+        for (double delay : {0., .15})
+            for (std::size_t axis = 0; axis < 3; ++axis)
+                for (float direction : {-1.F, 1.F}) {
+                    const auto position = [=](float value) {
+                        Vec3 out{};
+                        if (axis == 0)
+                            out.x = direction * value;
+                        else if (axis == 1)
+                            out.y = direction * value;
+                        else
+                            out.z = direction * value;
+                        return out;
+                    };
+                    const std::array raw{NavigationTimedPoint{position(0), 0},
+                                         NavigationTimedPoint{position(1), quantum},
+                                         NavigationTimedPoint{position(2), 2 * quantum},
+                                         NavigationTimedPoint{position(2), 4 * quantum}};
+                    const std::array compact{raw[0], raw[2], raw[3]};
+                    std::pmr::monotonic_buffer_resource memory;
+                    const Index first(raw, &memory, charge, 1), second(compact, &memory, charge, 2);
+                    const std::array obstacle{NavigationTimedPoint{position(1), delay},
+                                              NavigationTimedPoint{position(1), quantum + delay}};
+                    const Index fixed(obstacle, &memory, charge, 3);
+                    // Removing an exactly affine source knot before rounding each
+                    // absolute time + delay does not preserve the delayed polyline.
+                    // Keep this logical sample contract for future storage changes.
+                    const bool original =
+                        Index::conflict({&first, delay}, {&fixed}, 0x1p-60, charge).has_value();
+                    const bool removed =
+                        Index::conflict({&second, delay}, {&fixed}, 0x1p-60, charge).has_value();
+                    if (!original || removed != (delay == 0))
+                        throw std::runtime_error(
+                            "delayed primitive knots changed contact identity");
+                }
 }
 void diagonalRejection() {
     Points a, b;
@@ -298,6 +338,7 @@ int main() {
         cbs_test::witness_limits::verify();
         variedTrajectories();
         boundaryContacts();
+        delayedPrimitiveKnots();
         diagonalRejection();
         relativeConflicts();
         positiveWitness();

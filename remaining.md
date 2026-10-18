@@ -530,9 +530,13 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
   19 identiques, quatre comparatifs réels et quatre profils passants. Préparation
   +1,4 à +4,3 % sous les gardes conservés ; aucune accélération revendiquée.
   [Cinq catégories et limites](test/benchmarks/reports/continuous-contacts-20261018/README.md).
-  Prochaine action : stockage exact des points de prévision sous contrat commun,
-  puis préparation et refus à seize/64, sans relever les plafonds. Aucune compaction
-  livrée ; conserver les observations/annulations par pas et les ancres d’arrivée.
+  Prochaine action : vue de lecture indépendante du stockage, puis format plat
+  de 20 octets et admission mémoire des buffers, avec tous les points logiques.
+  La suppression affine avant délai est exclue après contre-exemple natif à0,15s ;
+  les séries de bits sont exclues pour leur coût de lecture. Le plat passe le
+  microbenchmark, sans intégration ni gain de production livré. Conserver les
+  quotas logiques, les observations/annulations par pas et les ancres d’arrivée.
+  [Cinq catégories et limites](test/benchmarks/reports/forecast-representation-20261018/README.md).
   [Diagnostic](test/benchmarks/reports/forecast-storage-contact-20261018/README.md). Le diagnostic antérieur
   et ses refus restent conservés dans leur rapport. Les previews
   privés de 64 routes fixes restent refusés. Le réarmement local

@@ -22,7 +22,11 @@ stationnaire garde sa politique de toucher autorisé. Le cache conserve son
 layout et une identité exacte ; rejets larges et propositions de témoins ont
 une autorité distincte. [Intégration, cinq catégories et limites](../test/benchmarks/reports/continuous-contacts-20261018/README.md).
 Les autres consommateurs physiques, notamment la validation des formations,
-restent à auditer ; aucune compaction de prévisions encore livrée.
+restent à auditer ; aucune compaction de prévisions encore livrée. Le
+[diagnostic de représentation](../test/benchmarks/reports/forecast-representation-20261018/README.md)
+conserve un contre-exemple de suppression avant délai. La prochaine vue de
+lecture devra préserver chaque point logique et ses bits ; le prototype plat
+20octets reste hors production, le prototype par séries est refusé en timing.
 
 
 Le contrat public [`MovementController`](../native/include/rgn/motion/control/movement_controller.h)
