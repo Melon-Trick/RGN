@@ -530,8 +530,14 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
   19 identiques, quatre comparatifs réels et quatre profils passants. Préparation
   +1,4 à +4,3 % sous les gardes conservés ; aucune accélération revendiquée.
   [Cinq catégories et limites](test/benchmarks/reports/continuous-contacts-20261018/README.md).
-  Prochaine action : vue de lecture indépendante du stockage, puis format plat
-  de 20 octets et admission mémoire des buffers, avec tous les points logiques.
+  Lecture logique sous contrat de valeur empruntée intégrée : 105 contrats et
+  FFM/publication par plateforme ; 27 rapports Ground hors CPU, huit catalogues
+  bornés et audits conservés. 21 entrées de benchmarks (20 identiques, une
+  requalifiée), quatre préparations contrôlées et quatre profils passent.
+  [Contrat et limites](test/benchmarks/reports/logical-point-read-20261018/README.md).
+  Prochaine action : propriétaire de prévisions au format plat exact de 20 octets,
+  admission et chevauchement des buffers, avec tous les points logiques. La vue
+  intégrée utilise encore le stockage brut, sans gain mémoire livré.
   La suppression affine avant délai est exclue après contre-exemple natif à0,15s ;
   les séries de bits sont exclues pour leur coût de lecture. Le plat passe le
   microbenchmark, sans intégration ni gain de production livré. Conserver les

@@ -12,6 +12,9 @@
 #include "cbs_scratch_resource.h"
 
 namespace cbs_test {
+static_assert(
+    std::is_same_v<decltype(std::declval<rgn::coordination_detail::ReservationPointReadView>()[0]),
+                   rgn::NavigationTimedPoint>);
 struct TrajectoryCaptureInputs {
     struct Occupant {
         float radius;
@@ -68,7 +71,7 @@ inline void trajectoryCaptureOwnership() {
                         const auto& index = captured.routes[a][r];
                         const auto& points = agents.routes(a)[r].schedule.points;
                         if (index.identity() != identity++
-                            || index.points().data() != points.data())
+                            || index.points().borrowedStorage() != points.data())
                             throw std::runtime_error(
                                 "CBS route index identity or point borrow changed");
                         ++routeCount;
@@ -80,7 +83,7 @@ inline void trajectoryCaptureOwnership() {
                     if (retained.owns(obstacle.identity)
                         || obstacle.trajectory.identity() != identity++
                         || obstacle.radius != source.radius
-                        || obstacle.trajectory.points().data() != source.points.data())
+                        || obstacle.trajectory.points().borrowedStorage() != source.points.data())
                         throw std::runtime_error(
                             "CBS retained index changed owner/order/radius/borrow");
                     expectedWork += 2 * (source.points.size() - 1) - 1;
@@ -89,10 +92,11 @@ inline void trajectoryCaptureOwnership() {
                     || memory.allocations
                            != 1 + agents.size() + routeCount + 1 + retained.thirdPartyAgents)
                     throw std::runtime_error("CBS index capture changed allocation or work count");
-                const auto* points = captured.routes[0][0].points().data();
+                const auto* points = captured.routes[0][0].points().borrowedStorage();
                 const auto live = memory.liveBytes;
                 const auto moved = std::move(captured);
-                if (moved.routes[0][0].points().data() != points || memory.liveBytes != live)
+                if (moved.routes[0][0].points().borrowedStorage() != points
+                    || memory.liveBytes != live)
                     throw std::runtime_error(
                         "CBS moving index capture copied points or reallocated bounds");
             }

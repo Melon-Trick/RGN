@@ -24,9 +24,18 @@ une autorité distincte. [Intégration, cinq catégories et limites](../test/ben
 Les autres consommateurs physiques, notamment la validation des formations,
 restent à auditer ; aucune compaction de prévisions encore livrée. Le
 [diagnostic de représentation](../test/benchmarks/reports/forecast-representation-20261018/README.md)
-conserve un contre-exemple de suppression avant délai. La prochaine vue de
-lecture devra préserver chaque point logique et ses bits ; le prototype plat
-20octets reste hors production, le prototype par séries est refusé en timing.
+conserve un contre-exemple de suppression avant délai. Le contrat privé
+[`ReservationPointReadView`](../native/internal/rgn/planning/coordination/points/read_view.h)
+rend chaque point logique par valeur ; l'index de trajectoire n'expose plus de
+pointeur contigu. Le propriétaire garde la source immuable et vivante ; la vue
+actuelle emprunte encore un `span` brut, sans allocation, callback ou calcul
+flottant. Lectures et construction O(1), stockage de vue O(1) ; captures CBS,
+charges, délais et maintien terminal conservés. Le témoin d'emprunt opaque sert
+aux tests de durée de vie, jamais d'identité géométrique ou de cache.
+[Qualification ciblée et limites](../test/benchmarks/reports/logical-point-read-20261018/README.md).
+Le propriétaire de prévisions, l'admission et le chevauchement des buffers restent
+à raccorder au prototype plat de 20 octets, encore hors production. Le prototype
+par séries reste refusé en timing ; aucun gain mémoire n'est livré par la vue.
 
 
 Le contrat public [`MovementController`](../native/include/rgn/motion/control/movement_controller.h)

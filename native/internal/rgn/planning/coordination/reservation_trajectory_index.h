@@ -5,6 +5,7 @@
 #include <rgn/planning/coordination/contact_ranges/default_range.h>
 #include <rgn/planning/coordination/continuous_reservation_collision.h>
 #include <rgn/planning/coordination/navigation_reservations.h>
+#include <rgn/planning/coordination/points/read_view.h>
 #include <rgn/planning/coordination/reservation_spatial_bounds.h>
 #include <rgn/planning/coordination/witness_hints/contract.h>
 #include <rgn/planning/coordination/witness_hints/global_chord.h>
@@ -48,7 +49,7 @@ public:
         double delay{}, horizon{};
         bool held{};
     };
-    std::span<const NavigationTimedPoint> points() const noexcept {
+    ReservationPointReadView points() const noexcept {
         return points_;
     }
     static NavigationTimedPoint point(View view, std::size_t index) {
@@ -258,7 +259,7 @@ private:
         return first ? first : compare(a, ar, b, br.right(), radius, expand, reduction);
     }
     std::size_t identity_;
-    std::span<const NavigationTimedPoint> points_;
+    ReservationPointReadView points_;
     std::pmr::vector<ReservationSpatialBounds> bounds_;
 };
 } // namespace rgn::coordination_detail
