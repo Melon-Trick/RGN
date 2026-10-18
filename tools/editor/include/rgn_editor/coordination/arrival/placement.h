@@ -14,9 +14,12 @@ inline constexpr std::array arrivalPlacementNames{
               std::string_view{"tangent_grid"}},
     std::pair{rgn::NavigationArrivalPlacementAlgorithm::minimumCostPerimeter,
               std::string_view{"minimum_cost_perimeter"}}};
-/// Explicit startup policy. It never enables CBS and owns no retained allocation.
+/// Explicit startup placement and optional generated-endpoint recovery permissions.
+/// It never enables CBS and owns no retained allocation.
 struct ArrivalPlacementPolicy {
     bool enabled{rgn::configuration::defaults::runtime::arrivalPlacement::enabled};
+    bool allowRestedRetarget{
+        rgn::configuration::defaults::runtime::arrivalPlacement::allowRestedRetarget};
     rgn::NavigationArrivalPlacementAlgorithm algorithm{
         static_cast<rgn::NavigationArrivalPlacementAlgorithm>(
             rgn::configuration::defaults::runtime::arrivalPlacement::algorithm)};
@@ -29,8 +32,9 @@ struct ArrivalPlacementPolicy {
     std::size_t maximumPreparationBytes{
         rgn::configuration::defaults::runtime::arrivalPlacement::maximumPreparationBytes};
     [[nodiscard]] bool valid() const noexcept {
-        return option > 0 && option < maximumOptions && std::isfinite(margin) && margin >= 0
-               && maximumAgents > 0 && maximumPreparationBytes > 0;
+        return (!allowRestedRetarget || enabled) && option > 0 && option < maximumOptions
+               && std::isfinite(margin) && margin >= 0 && maximumAgents > 0
+               && maximumPreparationBytes > 0;
     }
 };
 struct ArrivalPlacementAudit {

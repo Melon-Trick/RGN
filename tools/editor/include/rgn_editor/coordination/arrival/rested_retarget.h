@@ -1,0 +1,53 @@
+#pragma once
+
+#include <rgn/planning/coordination/navigation_rested_arrivals.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+
+#include <cstddef>
+#include <cstdint>
+#include <memory>
+#include <span>
+
+namespace rgn_editor {
+struct ActorState;
+struct ArrivalPlacementPolicy;
+struct Document;
+enum class RestedRetargetPhase : std::uint32_t {
+    idle,
+    braking,
+    published
+};
+struct RestedRetargetAudit {
+    rgn::PathStatus status{rgn::PathStatus::success};
+    rgn::NavigationRestedArrivalStatus proposal{rgn::NavigationRestedArrivalStatus::notRequested};
+    RestedRetargetPhase phase{RestedRetargetPhase::idle};
+    std::size_t attempts{}, brakingFrames{}, publications{}, endpoints{}, peakPreparationBytes{};
+    std::size_t brakingForecastSteps{};
+};
+/// Owner-thread orchestration over generated once/Ground endpoints. Inputs must come from
+/// successful startup arrival placement: its scene-capability checks are a precondition,
+/// not another dispatch here. Revision changes require rebuilding that prepared scene.
+/// update() borrows one
+/// immutable document and an exclusively owned actor cohort; no async intent may be in flight.
+/// Braking uses real native controllers and physical admission on subsequent runner steps.
+/// A prepared cohort is checked again before nonthrowing publication; all replaced resources
+/// are retired afterwards. No position, terminal bit, original goal or precision is fabricated.
+/// Refusal restores only braking flags changed by this owner on matching source plans.
+/// Callers must stop/rebuild on scene revision changes and keep actor access serialized.
+class IRestedArrivalRetarget {
+public:
+    IRestedArrivalRetarget() = default;
+    IRestedArrivalRetarget(const IRestedArrivalRetarget&) = delete;
+    IRestedArrivalRetarget& operator=(const IRestedArrivalRetarget&) = delete;
+    IRestedArrivalRetarget(IRestedArrivalRetarget&&) = delete;
+    IRestedArrivalRetarget& operator=(IRestedArrivalRetarget&&) = delete;
+    virtual ~IRestedArrivalRetarget() = default;
+    virtual void update(const Document&, std::span<ActorState>, float timeStep, bool current) = 0;
+    [[nodiscard]] virtual const RestedRetargetAudit& audit() const noexcept = 0;
+};
+/// Explicit composition; a disabled permission creates no runtime owner. The preparation
+/// ledger bounds staging, native plan construction and copied controller identifiers;
+/// shared source support, control blocks and preexisting owners are not a process RSS bound.
+[[nodiscard]] std::shared_ptr<IRestedArrivalRetarget>
+makeRestedArrivalRetarget(const ArrivalPlacementPolicy&);
+} // namespace rgn_editor

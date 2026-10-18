@@ -1,10 +1,11 @@
 #pragma once
+#include <rgn/framework/memory/retained_memory_budget.h>
 #include <rgn/motion/avoidance/local_avoidance.h>
 #include <rgn/motion/control/movement_controller.h>
 #include <rgn/motion/control/navigation_driven_motion.h>
 #include <rgn/motion/control/navigation_reservation_execution.h>
-#include <rgn/planning/core/navigation_pathing_types.h>
 #include <rgn/planning/coordination/navigation_arrival_layout.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
 
 #include <cstddef>
 #include <cstdint>
@@ -49,6 +50,12 @@ struct ActorState {
     std::optional<rgn::NavigationArrivalSubset> arrivalSubset;
     std::optional<rgn::QueryPathPolicy> effectiveQuery;
     std::shared_ptr<const MotionPreview> preview;
+    // Cold ownership extension: n actors retain O(n) pointers, while only p replaced
+    // controllers allocate O(p + I) lease/identifier payload (I copied identifiers).
+    // Avoid embedding a full optional reservation in every actor. Each replacement
+    // pays one extra, admitted lease allocation; allocator metadata/reclamation costs
+    // remain separate. Declaration order releases the controller before its lease.
+    std::unique_ptr<rgn::RetainedMemoryBudget::Reservation> endpointControllerStorage;
     rgn::MovementController controller;
     Vec3 position{}, velocity{}, acceleration{}, preferred{};
     rgn::MovementCommand movement;
@@ -58,7 +65,7 @@ struct ActorState {
     std::size_t targetIndex{}, completedLegs{}, completedCycles{};
     std::size_t previousActions{};
     float waitRemaining{};
-    bool runnable{}, arrived{}, parked{};
+    bool runnable{}, arrived{}, parked{}, restedRetargeted{};
     std::string status;
     double queryMs{};
     std::uint64_t routeRevision{};

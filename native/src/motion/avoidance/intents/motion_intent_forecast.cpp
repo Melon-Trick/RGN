@@ -1,25 +1,23 @@
 
+#include <rgn/motion/agent/agent_profile.h>
 #include <rgn/motion/avoidance/intents/intent_admission_policy.h>
 #include <rgn/motion/avoidance/intents/intent_forecast_collision.h>
 #include <rgn/motion/avoidance/intents/intent_forecast_strategy.h>
 #include <rgn/motion/avoidance/intents/intent_preparation.h>
 #include <rgn/motion/avoidance/physical_avoidance_intents.h>
 #include <rgn/motion/constraints/kinematic_velocity_bounds.h>
+#include <rgn/motion/control/controller_identifier_storage.h>
 #include <rgn/motion/control/kinematic_position.h>
-#include <rgn/motion/control/schedule/motion_rollout.h>
 #include <rgn/motion/control/movement_controller.h>
 #include <rgn/motion/control/navigation_motion_schedule.h>
-#include <rgn/navigation/foundation/navigation_action.h>
-#include <rgn/navigation/foundation/navigation_domain.h>
+#include <rgn/motion/control/schedule/motion_rollout.h>
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
 #include <rgn/planning/core/query_options.h>
 
 #include <algorithm>
 #include <array>
-#include <cstddef>
 #include <exception>
-#include <limits>
 #include <memory_resource>
 #include <optional>
 #include <utility>
@@ -32,20 +30,15 @@ struct ForecastRefused : std::exception {};
 void admitCapture(IntentForecast& actor,
                   MotionIntentCache& cache,
                   const MovementController& source) {
-    const auto domains = source.agent().domains.values().size();
-    const auto actions = source.agent().actions.values().size();
-    if (domains > std::numeric_limits<std::size_t>::max() / sizeof(NavDomain)
-        || actions > std::numeric_limits<std::size_t>::max() / sizeof(NavAction)
-        || actions * sizeof(NavAction)
-               > std::numeric_limits<std::size_t>::max() - domains * sizeof(NavDomain))
+    const auto bytes = motion_detail::controllerIdentifierStorage(source.agent());
+    if (!bytes)
         throw foundation_detail::MemoryBudgetExceeded{};
-    const auto bytes = domains * sizeof(NavDomain) + actions * sizeof(NavAction);
-    auto local = cache.local.tryReserve(bytes);
+    auto local = cache.local.tryReserve(*bytes);
     if (!local)
         throw foundation_detail::MemoryBudgetExceeded{};
     actor.localCapture = std::move(*local);
     if (cache.outer.budget()) {
-        auto shared = cache.outer.budget()->tryReserve(bytes);
+        auto shared = cache.outer.budget()->tryReserve(*bytes);
         if (!shared)
             throw foundation_detail::MemoryBudgetExceeded{};
         actor.sharedCapture = std::move(*shared);

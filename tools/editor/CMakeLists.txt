@@ -189,6 +189,7 @@ target_sources(rgn_editor_simulation PRIVATE src/runner_avoidance.cpp src/runner
 target_sources(rgn_editor_simulation PRIVATE src/runner/preparation/build.cpp src/runner/preparation/build_state.cpp src/runner/preparation/reset.cpp src/runner/preparation/actors.cpp src/runner/preparation/group.cpp src/runner/frame_publication.cpp src/runner/intent_step.cpp)
 target_sources(rgn_editor_simulation PRIVATE src/runner_moving_formation.cpp)
 target_sources(rgn_editor_simulation PRIVATE src/runner_reservation_catalog.cpp src/coordination/arrival/placement.cpp)
+target_sources(rgn_editor_simulation PRIVATE src/coordination/arrival/rested_retarget.cpp)
 target_include_directories(rgn_editor_simulation SYSTEM PRIVATE "${PROJECT_SOURCE_DIR}/test/integrations/jolt")
 rgn_enable_clang_tidy(rgn_editor_simulation)
 
@@ -296,6 +297,11 @@ add_test(NAME rgn.editor-formations COMMAND rgn.editor-formation-tests
 set_tests_properties(rgn.editor-formations PROPERTIES LABELS "editor;navigation;regression" TIMEOUT 240)
 add_executable(rgn.editor-arrival-placement-tests tests/arrival_placement_tests.cpp)
 target_link_libraries(rgn.editor-arrival-placement-tests PRIVATE rgn_editor_model)
+add_executable(rgn.editor-rested-retarget-tests tests/rested_retarget_tests.cpp)
+target_link_libraries(rgn.editor-rested-retarget-tests PRIVATE rgn_editor_model)
+target_include_directories(rgn.editor-rested-retarget-tests PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
+rgn_enable_clang_tidy(rgn.editor-rested-retarget-tests)
+add_test(NAME rgn.editor-rested-retarget COMMAND rgn.editor-rested-retarget-tests)
 rgn_enable_clang_tidy(rgn.editor-arrival-placement-tests)
 add_test(NAME rgn.editor-arrival-placement COMMAND rgn.editor-arrival-placement-tests
     "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/imported-plane.json"
@@ -462,6 +468,11 @@ if(Python3_Interpreter_FOUND)
         --algorithm minimum_cost_perimeter)
     set_tests_properties(rgn.editor-perimeter-arrival-placement PROPERTIES
         LABELS "editor;headless;coordination;regression" TIMEOUT 180)
+    add_test(NAME rgn.editor-rested-retarget-replay COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/rested_retarget_replay.py"
+        "$<TARGET_FILE:rgn.editor-report>" "${CMAKE_CURRENT_BINARY_DIR}/rested-retarget-replay")
+    set_tests_properties(rgn.editor-rested-retarget-replay PROPERTIES
+        LABELS "editor;headless;coordination;regression" TIMEOUT 120)
     add_test(NAME rgn.editor-reactive-arrival-placement COMMAND "${Python3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/reactive_arrival_placement.py"
         "$<TARGET_FILE:rgn.editor-report>" "${CMAKE_CURRENT_BINARY_DIR}/reactive-arrival-placement")

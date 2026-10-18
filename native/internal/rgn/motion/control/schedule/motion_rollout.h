@@ -23,7 +23,8 @@ NavigationMotionSchedule rolloutMotion(MovementController& controller,
                                        const NavigationMotionScheduleSettings& settings,
                                        Points& points,
                                        const QueryControl& execution = {},
-                                       Observer observe = {}) {
+                                       Observer observe = {},
+                                       const QueryControl* outerExecution = nullptr) {
     NavigationMotionSchedule result;
     controller.braking(settings.braking);
     auto state = initial;
@@ -36,6 +37,13 @@ NavigationMotionSchedule rolloutMotion(MovementController& controller,
         if (interrupted != PathStatus::success) {
             result.status = interrupted;
             return result;
+        }
+        if (outerExecution) {
+            const auto outer = query_detail::interruptionStatus(*outerExecution);
+            if (outer != PathStatus::success) {
+                result.status = outer;
+                return result;
+            }
         }
         const auto command = controller.update(state, settings.timeStep);
         result.steps = step + 1;

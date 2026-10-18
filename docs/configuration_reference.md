@@ -5,12 +5,13 @@ This file is generated from `config/navigation.schema.json`. Defaults are materi
 | Key | Type | Default | Range | Unit | Class | Description |
 |---|---:|---:|---:|---|---|---|
 | `runtime.arrivalPlacement.enabled` | bool | `False` | - | bool | setting | Explicit startup arrival placement for reactive Studio routes; disabled preserves existing behavior. |
+| `runtime.arrivalPlacement.allowRestedRetarget` | bool | `False` | - | bool | setting | Explicit permission to brake a complete reactive once/Ground cohort and replace generated endpoints at observed rest inside original regions; never skips mandatory routes/actions. |
 | `runtime.arrivalPlacement.algorithm` | int32 | `0` | 0 .. 1 | enum | setting | Native cohort placement: tangent grid (0), minimum-cost perimeter (1). |
 | `runtime.arrivalPlacement.option` | uint64 | `1` | 1 .. - | count | setting | Positive geometric proposal index selected for the whole reactive group. |
 | `runtime.arrivalPlacement.maximumOptions` | uint64 | `4` | 2 .. - | count | setting | Exclusive proposal bound and orientation period for the shared geometric strategy. |
 | `runtime.arrivalPlacement.margin` | float | `0.05` | 0 .. - | world_unit | setting | Additional body and tracking separation used by startup arrival proposals. |
-| `runtime.arrivalPlacement.maximumAgents` | uint64 | `64` | 1 .. - | count | setting | Maximum actors inspected by one startup arrival placement transaction. |
-| `runtime.arrivalPlacement.maximumPreparationBytes` | uint64 | `2097152` | 1 .. - | bytes | setting | Bounds staging records and retained path arrays for startup arrival placement; query and fitting budgets remain independently effective. |
+| `runtime.arrivalPlacement.maximumAgents` | uint64 | `64` | 1 .. - | count | setting | Maximum actors inspected by one startup placement or explicitly permitted rested retarget transaction. |
+| `runtime.arrivalPlacement.maximumPreparationBytes` | uint64 | `2097152` | 1 .. - | bytes | setting | Bounds staging and owned prepared payload for startup placement and explicitly permitted rested retarget; query/fitting limits remain active. Shared source support and allocator metadata are excluded. |
 | `avoidance.intent.retrySteps` | uint64 | `60` | 0 .. - | count | setting | Reactive steps between optional forecast retries after refusal; zero disables retry pacing. Changed intentions or an infeasible reactive step retry immediately. |
 | `avoidance.intent.maximumAgents` | uint64 | `64` | 1 .. - | count | setting | Maximum participants admitted to physical intention composition. |
 | `avoidance.intent.maximumForecastSteps` | uint64 | `8192` | 1 .. - | count | setting | Shared step allowance for complete physical intention forecasts. |

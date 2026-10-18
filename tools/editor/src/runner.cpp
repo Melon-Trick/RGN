@@ -61,6 +61,12 @@ bool Runner::stepFrame(const Document& document) {
     if (document.groupTraffic.enabled && reconsiderReservedTraffic(document, asynchronousTraffic_)
         && trafficBusy())
         return true;
+    if (document.arrivalPlacement.allowRestedRetarget) {
+        if (!restedRetarget_)
+            restedRetarget_ = makeRestedArrivalRetarget(document.arrivalPlacement);
+        restedRetarget_->update(document, actors_, timeStep, current(document));
+        restedRetarget = restedRetarget_->audit();
+    }
     if (asynchronousIntents_)
         framePublication_.capture(actors_);
     if (!prepareActorCommands(document))

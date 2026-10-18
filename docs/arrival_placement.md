@@ -130,5 +130,53 @@ Le propriétaire doit encore vérifier les révisions et le snapshot, préparer 
 plans sous budget, certifier support, dynamique et séparation, puis installer
 atomiquement le groupe et exécuter un véritable pas du contrôleur. La réussite
 géométrique n'est pas une preuve de fin physique ni de progrès universel. Cette
-orchestration réactive de production reste à intégrer, notamment dans Studio ;
-les trois compositions diagnostiques ne constituent pas une qualification GUI.
+orchestration dépend du propriétaire : les trois compositions diagnostiques ne
+constituent pas une qualification GUI.
+
+Studio propose une autorisation séparée, `arrival_placement.allow_rested_retarget`,
+désactivée par défaut et valide uniquement avec le placement initial activé.
+Elle utilise le contrat privé `IRestedArrivalRetarget` dans
+`coordination/arrival` ; la composition Runner le sélectionne et l'appelle hors
+publication asynchrone d'intentions, après réussite de la transaction de placement
+initial. Ses contrôles de capacité de scène sont une précondition du propriétaire ;
+ils ne deviennent pas un second dispatch. Toute révision exige de reconstruire
+cette scène préparée. Les scènes anciennes n'accordent jamais
+cette permission implicitement. La configuration publique conserve les régions,
+les vitesses et la précision d'exécution ; aucun défaut numérique n'est augmenté.
+
+Le propriétaire capture les routes et les contraintes partagées une fois. Il
+vérifie la capacité Ground fixe, trajet simple sans actions, modèles, réservations,
+trafic, programme obligatoire ni politique de requête personnalisée. Lorsque tous
+les membres sont dans leurs régions, une prévision de freinage native partage le
+quota de pas de prévision du groupe. Elle conserve uniquement l'état terminal,
+en utilisant le même kernel que les plannings complets : aucune nouvelle physique
+ni table de pas n'est recopiée dans Studio. Les échéances, annulations et ledgers
+distincts du groupe et de l'agent restent actifs. La prévision ne certifie pas la
+séparation entre agents ; les vrais pas suivants passent par l'admission physique
+habituelle. Le repos exact réel reste obligatoire avant toute proposition.
+
+Les plans individuels sont construits à la position observée et validés sous le
+quota utilisateur de préparation. Le ledger charge staging, identifiants copiés
+et construction native ; les alias de supports préexistants, métadonnées
+allocateur et RSS ne sont pas un plafond mémoire total. La capture initiale coûte
+O(n+P), pour n emplacements d'acteurs inspectés (y compris les désactivés) et
+P points des routes capturées ; les contrôles suivants coûtent O(n)
+sans rescanner les P points. Pour p remplacements, la publication coûte O(p)
+échanges non levants, après vérification finale des révisions, stamps, sources,
+contrôles et observations. Le retrait des anciens contrôleurs/prévisualisations
+intervient ensuite. L'alias qui possède le support conserve encore le plan source
+et sa courbe ; ce payload préexistant reste retenu jusqu'au dernier alias et n'est
+pas compté comme une nouvelle construction. Une extraction indépendante de
+l'ownership du support reste à qualifier sous ARCH-001/PUB-001. Les commentaires du code détaillent les coûts propres aux
+oracles, copies, prévisions et allocations.
+
+Un refus ne publie aucun préfixe et restaure uniquement les demandes de freinage
+encore possédées sur les mêmes plans. Les voisins déjà garés restent immobiles.
+Les nouveaux plans sont ponctuels : ils peuvent ne pas posséder de courbe ajustée ;
+le contrôleur discret natif doit encore exécuter un vrai pas pour constater leur
+fin. Aucun bit d'arrivée ni position n'est forcé par cette transaction. Le rapport
+conserve la route de requête originale à titre diagnostique, expose la nouvelle
+sous-région et `rested_retargeted`, ainsi que l'état de transaction `rested_retarget`.
+L'absence de mouvement ne prouve pas un progrès universel ; les alertes et verdicts
+historiques restent inchangés. L'orchestration physique C/Java et les hôtes externes
+restent distincts de la proposition géométrique publique.

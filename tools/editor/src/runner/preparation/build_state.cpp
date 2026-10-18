@@ -34,6 +34,8 @@ void Runner::resetBuildState(const Document& document) {
     }
     lastGroupTrafficSwitch_ = -std::numeric_limits<double>::infinity();
     actors_.clear();
+    restedRetarget_.reset();
+    restedRetarget = {};
     navigation_.ground.reset();
     report_ = {};
     timeline_.clear();

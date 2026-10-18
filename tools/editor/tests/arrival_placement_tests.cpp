@@ -40,12 +40,13 @@ Document fixture(const std::filesystem::path& path) {
 }
 void persistence(Document& document, const std::filesystem::path& output) {
     const auto defaults = document.arrivalPlacement;
-    require(!defaults.enabled && defaults.valid()
+    require(!defaults.enabled && !defaults.allowRestedRetarget && defaults.valid()
                 && defaults.maximumOptions
                        == rgn::configuration::defaults::runtime::arrivalPlacement::maximumOptions,
             "omission preserves schema-owned disabled placement");
     auto& policy = document.arrivalPlacement;
     policy.enabled = true;
+    policy.allowRestedRetarget = true;
     policy.algorithm = rgn::NavigationArrivalPlacementAlgorithm::minimumCostPerimeter;
     policy.option = 2;
     policy.maximumOptions = 7;
@@ -63,6 +64,21 @@ void persistence(Document& document, const std::filesystem::path& output) {
     std::ofstream(output / "omitted.json") << omitted.dump();
     require(!loadDocument(output / "omitted.json").arrivalPlacement.enabled,
             "legacy omission never enables placement");
+    auto legacy = documentJson(document);
+    legacy["arrival_placement"].erase("allow_rested_retarget");
+    std::ofstream(output / "legacy-placement.json") << legacy.dump();
+    require(!loadDocument(output / "legacy-placement.json").arrivalPlacement.allowRestedRetarget,
+            "legacy enabled placement never grants runtime endpoint replacement");
+    auto orphaned = documentJson(document);
+    orphaned["arrival_placement"]["enabled"] = false;
+    std::ofstream(output / "orphaned-permission.json") << orphaned.dump();
+    bool denied{};
+    try {
+        static_cast<void>(loadDocument(output / "orphaned-permission.json"));
+    } catch (const std::exception&) {
+        denied = true;
+    }
+    require(denied, "runtime grant requires generated startup subsets");
     for (const auto* field :
          {"option", "maximum_options", "maximum_agents", "maximum_preparation_bytes"}) {
         auto invalid = documentJson(document);
@@ -174,8 +190,9 @@ int main(int argc, char** argv) {
         std::filesystem::create_directories(output);
         auto document = fixture(argv[1]);
         persistence(document, output);
-        for (const auto algorithm : {rgn::NavigationArrivalPlacementAlgorithm::tangentGrid,
-                                      rgn::NavigationArrivalPlacementAlgorithm::minimumCostPerimeter}) {
+        for (const auto algorithm :
+             {rgn::NavigationArrivalPlacementAlgorithm::tangentGrid,
+              rgn::NavigationArrivalPlacementAlgorithm::minimumCostPerimeter}) {
             auto selected = document.snapshot();
             selected.arrivalPlacement.algorithm = algorithm;
             const auto footprint = preparation(selected);

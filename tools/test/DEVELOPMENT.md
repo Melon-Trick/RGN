@@ -25,6 +25,13 @@ partielle et les refus de quota, avec les gardes de frontière/configuration.
 Les quatre variantes de stockage observent un pas ; ce retour ne remplace pas
 les arrivées complètes, les replays historiques ni une mesure CPU comparative.
 
+`studio-rested-retarget` reprend les contrats de placement réactif, les corpus
+Ground, les contrôles C/Java et le desktop, puis vérifie la transaction de fin
+de cohorte au repos, le refus sans publication partielle, les sources périmées,
+l'annulation et l'équivalence du prévisionnel terminal natif. L'option reste
+explicitement désactivée par défaut ; ce passage ne qualifie pas toutes les foules
+ni une physique hôte externe. Les replays complets et les profils sont séparés.
+
 `crowd-outcomes` vérifie la projection commune des événements d'arrivée et des
 états terminaux observés, son oracle de foule, la continuation après alerte et
 les consommateurs de rapports/lissages. Les alertes et verdicts natifs restent

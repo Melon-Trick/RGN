@@ -14,11 +14,11 @@
 #include <rgn_editor/reporting/report_io.h>
 #include <rgn_editor/reporting/run_report.h>
 #include <rgn_editor/runner.h>
-#include "../serialization/arrival_placement_json.h"
 #include <rgn_editor/scene/document.h>
 #include <rgn_editor/scene/reservation_settings.h>
 #include <rgn_editor/scene/scene_json.h>
 
+#include "../serialization/arrival_placement_json.h"
 #include "../serialization/avoidance_intents_json.h"
 #include "../serialization/dynamics_json.h"
 #include "../serialization/formation_json.h" // IWYU pragma: keep -- ADL formation program codec.
@@ -84,11 +84,23 @@ void saveRunReport(const Document& document,
         {"agents", nlohmann::json::array()}};
     const auto pointJson = [](Vec3 p) { return nlohmann::json::array({p.x, p.y, p.z}); };
     data["arrival_placement"] = {{"policy", arrivalPlacementJson(document.arrivalPlacement)},
-        {"status", static_cast<unsigned>(runner.arrivalPlacement.status)},
-        {"applied", runner.arrivalPlacement.applied},
-        {"participants", runner.arrivalPlacement.participants},
-        {"prepared_routes", runner.arrivalPlacement.preparedRoutes},
-        {"preparation_bytes", runner.arrivalPlacement.preparationBytes}};
+                                 {"status", static_cast<unsigned>(runner.arrivalPlacement.status)},
+                                 {"applied", runner.arrivalPlacement.applied},
+                                 {"participants", runner.arrivalPlacement.participants},
+                                 {"prepared_routes", runner.arrivalPlacement.preparedRoutes},
+                                 {"preparation_bytes", runner.arrivalPlacement.preparationBytes}};
+    if (document.arrivalPlacement.allowRestedRetarget) {
+        const auto& recovery = runner.restedRetarget;
+        data["rested_retarget"] = {{"status", static_cast<unsigned>(recovery.status)},
+                                   {"proposal", static_cast<unsigned>(recovery.proposal)},
+                                   {"phase", static_cast<unsigned>(recovery.phase)},
+                                   {"attempts", recovery.attempts},
+                                   {"braking_frames", recovery.brakingFrames},
+                                   {"braking_forecast_steps", recovery.brakingForecastSteps},
+                                   {"publications", recovery.publications},
+                                   {"endpoints", recovery.endpoints},
+                                   {"peak_preparation_bytes", recovery.peakPreparationBytes}};
+    }
     const auto& formed = runner.formationResult;
     data["formation"] = {{"program", document.formation},
                          {"status", static_cast<unsigned>(formed.status)},
@@ -343,6 +355,8 @@ void saveRunReport(const Document& document,
                                       {"adapted_features", capabilities.adapted},
                                       {"unavailable_features", capabilities.unavailable}};
         item["route"] = nlohmann::json::array();
+        if (document.arrivalPlacement.allowRestedRetarget)
+            item["rested_retargeted"] = state.restedRetargeted;
         for (const auto& point : state.route.path.points)
             item["route"].push_back({point.position.x, point.position.y, point.position.z});
         item["action_guides"] = nlohmann::json::array();
@@ -409,7 +423,7 @@ void saveRunReport(const Document& document,
         }
         if (state.arrivalSubset)
             item["arrival_subset"] = {{"position", pointJson(state.arrivalSubset->position)},
-                                       {"tolerance", state.arrivalSubset->tolerance}};
+                                      {"tolerance", state.arrivalSubset->tolerance}};
         data["agents"].push_back(std::move(item));
     }
     writeJson(data, path);

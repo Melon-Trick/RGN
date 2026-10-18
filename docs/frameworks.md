@@ -211,7 +211,15 @@ repos exact et confinement dans les régions originales. Il réutilise le port
 services PMR/admission/pic/annulation. C et Java transportent les mêmes données
 en ABI1.129 ; le writer de sous-région est commun aux deux transports C.
 Il ne sélectionne pas un algorithme de packing et ne publie pas de contrôleurs.
-La transaction physique, les stamps et le raccordement Studio restent propriétaires.
+La transaction physique et les stamps restent propriétaires. Studio compose
+[`IRestedArrivalRetarget`](../tools/editor/include/rgn_editor/coordination/arrival/rested_retarget.h)
+et son implémentation dans `coordination/arrival`, hors intentions asynchrones.
+Cette autorisation indépendante n'est pas une stratégie de packing ; les
+contrôles, le codec et le rapport consomment la même configuration. La prévision
+terminale native dans `motion/control/schedule/terminal_preview.h` réutilise
+`rolloutMotion` avec un sink constant et les contrôles empruntés ; le calcul
+commun des identifiants de contrôleur appartient à `motion/control`, partagé par
+la prévision d'intentions et cette transaction.
 
 La fabrique de contrôleur de sous-région et le contrôle de capacité Ground fixe
 appartiennent à

@@ -308,7 +308,7 @@ bool Runner::prepareArrivalActor(const Document& document,
 bool Runner::prepareArrivalPlacement(const Document& document) try {
     arrivalPlacement = {};
     const auto& policy = document.arrivalPlacement;
-    if (!policy.enabled)
+    if (!policy.enabled && !policy.allowRestedRetarget)
         return true;
     const auto refuse = [&](PlacementFailure failure) {
         arrivalPlacement.status = failure.status;

@@ -15,4 +15,11 @@ makeArrivalRegionController(const MotionPlan& plan,
                             const NavigationAgentProfile& agent,
                             const MovementControllerSettings& settings,
                             std::optional<float> arrivalPrecision = std::nullopt);
+/// Same adaptation with an already admitted private profile. Transfers its identifier
+/// arrays rather than copying them after a host oracle may have changed live inputs.
+[[nodiscard]] std::optional<MovementController>
+makeArrivalRegionController(const MotionPlan& plan,
+                            NavigationAgentProfile&& agent,
+                            const MovementControllerSettings& settings,
+                            std::optional<float> arrivalPrecision = std::nullopt);
 } // namespace rgn::motion_detail

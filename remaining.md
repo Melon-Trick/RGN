@@ -448,14 +448,25 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
   individuelle plus lente est écartée. Flamme finale à faits identiques sans
   perte ni symbole inconnu signalé ; essais refusé/perdu conservés, aucun gain
   CPU revendiqué. Défauts/baseline164 et contrôles physiques inchangés.
-  Raccorder maintenant cette proposition à une transaction de contrôleurs :
-  vérification des révisions/stamps, plans admis, certification support/dynamique/
-  séparation, installation atomique puis vrai pas du contrôleur. La proposition
-  seule ne déclare aucune arrivée et ne remplace aucune route/action obligatoire.
-  Studio et la parité des orchestrations physiques hôtes restent ouverts ;
-  les trois captures ne qualifient pas toutes les situations ni le RSS. La
-  construction contrainte explicite et la rétention Engine restent distinctes.
-  Qualifier les variantes et chaque réussite historique avant d'élargir le périmètre.
+  La transaction Studio est livrée dans son périmètre borné : propriétaire explicite,
+  permission désactivée par défaut, cohorte préparée par un placement initial validé,
+  contrôles des sources/stamps et installation de groupe avant de vrais pas natifs.
+  50 contrats Windows distincts, FFM/publication locale, GCC/Clang et sanitaires
+  ciblés passent. Douze replays initiaux et douze transits par rôle sont validés ;
+  capsules10/12 par rôle, deux configurations lentes refusées aussi sans permission,
+ 24 audits sûrs et aucune arrivée/fin individuelle perdue.
+  Trois64 :58→64 et60→64 fins observées ;rotation26 inchangée. Quinze replays
+  Windows/Linux sûrs, alertes et verdicts failed conservés ; aucun succès global
+  ni physique hôte arbitraire n'est prétendu. Quatre benchmarks changés requalifiés,
+ 17identiques réutilisés ; plafond streaming toujours refusé. Flamme Studio
+  courante sans perte/inconnu, faits identiques et aucun gain CPU global revendiqué.
+  [Transaction, cinq catégories et limites](test/benchmarks/reports/studio-rested-retarget-20261018/README.md).
+  L'alias du support conserve encore le plan source et sa courbe : extraire son
+  ownership indépendant sous ARCH-001/PUB-001, sans annoncer un plafond RSS.
+  Prochaine action : guidance spatiale partagée pour les membres encore hors région,
+  préserver les deux refus lents des capsules et chaque réussite historique.
+  Parité des orchestrations physiques hôtes, corps mixtes/inclinés et autres domaines
+  restent ouverts ; construction contrainte explicite et rétention Engine distinctes.
   [Contrat de cohorte, cinq catégories et limites](test/benchmarks/reports/ground-rested-arrivals-20261018/README.md).
   Registre des559exports C aligné sur l’entrée déjà livrée, quatre gardes de
   frontière passent ; garde exact ajouté aux scopes bindings/rested-arrivals.

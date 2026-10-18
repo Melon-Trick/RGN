@@ -99,6 +99,7 @@ bool Runner::planLeg(ActorState& state,
         controllerSettings.arrivalTolerance = radius - projection;
     }
     state.controller = MovementController(profile, controllerSettings);
+    state.endpointControllerStorage.reset();
     if (state.route) {
         if (state.groundProvider && state.groundProvider != navigation_.ground) {
             // A restrictive bake must not silently move a goal off a forbidden

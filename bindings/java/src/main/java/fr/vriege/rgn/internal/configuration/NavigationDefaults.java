@@ -11,6 +11,7 @@ public final class NavigationDefaults {
 
         public static final class ArrivalPlacement {
             public static final boolean ENABLED = false;
+            public static final boolean ALLOW_RESTED_RETARGET = false;
             public static final int ALGORITHM = 0;
             public static final long OPTION = 1L;
             public static final long MAXIMUM_OPTIONS = 4L;

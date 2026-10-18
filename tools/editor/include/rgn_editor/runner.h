@@ -20,6 +20,7 @@
 #include <rgn_editor/actors/runtime/actor_state.h>
 #include <rgn_editor/avoidance/runtime.h>
 #include <rgn_editor/body_audit.h>
+#include <rgn_editor/coordination/arrival/rested_retarget.h>
 #include <rgn_editor/motion_preview.h>
 #include <rgn_editor/navigation/build.h>
 #include <rgn_editor/reporting/run_report.h>
@@ -99,6 +100,7 @@ public:
     [[nodiscard]] rgn::QueryCapabilities queryCapabilities(std::size_t actor) const;
     rgn::NavigationReservationRouteCatalogResult reservationCatalog;
     ArrivalPlacementAudit arrivalPlacement;
+    RestedRetargetAudit restedRetarget;
     double buildMs{}, stepMs{}, seconds{};
     double formationMs{};
     rgn::NavigationMovingFormationResult movingFormationResult;
@@ -151,8 +153,10 @@ private:
     /// Stage all native geometric proposals, requery and certify projected subsets, then publish
     /// together before registering avoidance. Disabled mode preserves the original routes.
     bool prepareArrivalPlacement(const Document& document);
-    bool prepareArrivalActor(const Document& document, std::size_t index,
-                             rgn::NavigationArrivalSubset subset, ActorState& candidate);
+    bool prepareArrivalActor(const Document& document,
+                             std::size_t index,
+                             rgn::NavigationArrivalSubset subset,
+                             ActorState& candidate);
     bool prepareFormationCosts(const Document& document,
                                std::span<const std::size_t> indices,
                                std::span<const rgn::NavigationFormationAgent> agents,
@@ -178,11 +182,15 @@ private:
     bool maintainReservations(const Document& document);
     // Reconciliation may brake on conflict according to the public policy. Resume must
     // restore a moving schedule or refuse; an explicit brake remains a deliberate hold.
-    enum class ReservationRecoveryRequest { reconcile, brake, resume };
-    bool recoverReservations(
-        const Document& document,
-        std::size_t trigger,
-        ReservationRecoveryRequest request = ReservationRecoveryRequest::reconcile);
+    enum class ReservationRecoveryRequest {
+        reconcile,
+        brake,
+        resume
+    };
+    bool
+    recoverReservations(const Document& document,
+                        std::size_t trigger,
+                        ReservationRecoveryRequest request = ReservationRecoveryRequest::reconcile);
     bool failReservation(std::size_t index, const char* code, const char* explanation);
     std::shared_ptr<rgn::NavigationCongestion> traffic_;
     double nextTrafficCollection_{};
@@ -235,6 +243,7 @@ private:
     NavigationBuildState navigation_;
     std::unique_ptr<IAvoidanceRuntime> avoidanceRuntime_;
     std::vector<ActorState> actors_;
+    std::shared_ptr<IRestedArrivalRetarget> restedRetarget_;
     FramePublication framePublication_;
     bool asynchronousIntents_{};
     std::shared_ptr<std::atomic_bool> intentCancellation_{std::make_shared<std::atomic_bool>()};

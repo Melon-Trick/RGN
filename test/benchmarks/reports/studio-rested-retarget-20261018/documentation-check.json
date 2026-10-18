@@ -1,0 +1,76 @@
+{
+  "new_local_links": [
+    {
+      "file": "debt.md",
+      "link": "test/benchmarks/reports/studio-rested-retarget-20261018/README.md",
+      "exists": true
+    },
+    {
+      "file": "docs/HANDOFF.md",
+      "link": "../test/benchmarks/reports/studio-rested-retarget-20261018/README.md",
+      "exists": true
+    },
+    {
+      "file": "docs/extensibility_audit.md",
+      "link": "../test/benchmarks/reports/studio-rested-retarget-20261018/README.md",
+      "exists": true
+    },
+    {
+      "file": "docs/frameworks.md",
+      "link": "../tools/editor/include/rgn_editor/coordination/arrival/rested_retarget.h",
+      "exists": true
+    },
+    {
+      "file": "remaining.md",
+      "link": "test/benchmarks/reports/studio-rested-retarget-20261018/README.md",
+      "exists": true
+    },
+    {
+      "file": "strat.md",
+      "link": "test/benchmarks/reports/studio-rested-retarget-20261018/README.md",
+      "exists": true
+    },
+    {
+      "file": "test/benchmarks/reports/studio-rested-retarget-20261018/README.md",
+      "link": "../../../../docs/arrival_placement.md#fin-de-cohorte-au-repos",
+      "exists": true
+    },
+    {
+      "file": "test/benchmarks/reports/studio-rested-retarget-20261018/README.md",
+      "link": "../../../../docs/frameworks.md",
+      "exists": true
+    },
+    {
+      "file": "test/benchmarks/reports/studio-rested-retarget-20261018/README.md",
+      "link": "flamegraph.svg",
+      "exists": true
+    },
+    {
+      "file": "test/benchmarks/reports/studio-rested-retarget-20261018/README.md",
+      "link": "original.png",
+      "exists": true
+    },
+    {
+      "file": "test/benchmarks/reports/studio-rested-retarget-20261018/README.md",
+      "link": "qualification.json",
+      "exists": true
+    },
+    {
+      "file": "test/benchmarks/reports/studio-rested-retarget-20261018/README.md",
+      "link": "validation.sha256",
+      "exists": true
+    },
+    {
+      "file": "test/benchmarks/reports/studio-rested-retarget-20261018/README.md",
+      "link": "validation.zip",
+      "exists": true
+    },
+    {
+      "file": "tickets.md",
+      "link": "test/benchmarks/reports/studio-rested-retarget-20261018/README.md",
+      "exists": true
+    }
+  ],
+  "validation_zip_sha256": "519ad9878a1135172f46609a53bf3380867255551be26ecc66486282e4c0d93e",
+  "validation_zip_verified": true
+}
