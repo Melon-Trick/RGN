@@ -1,12 +1,77 @@
 """Detect missing fields/setters in the motion configuration parity gate itself."""
 import unittest
+from pathlib import Path
+import tempfile
 from unittest.mock import patch
 
 import check_java_api_parity as parity
 
 
 class ConfigurationParityTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        # For A mutation audits over F input files containing S characters, read
+        # the real checkout once, then run mutations against an isolated snapshot.
+        # Slow/shared-filesystem reads fall from O(A*S) to O(S); temporary storage
+        # is O(S+F); peak Python input memory remains O(S+F) before and after.
+        # Parsing/discovery still costs O(A*S)/O(A*F), and this does not
+        # make the audit itself O(1). Copying and cleanup retain their own costs.
+        # The real preflight is mandatory, all discovered Java files are copied,
+        # and the production audit still takes a fresh snapshot on EVERY call.
+        # File-edit/discovery tests below guard against cross-audit stale caches.
+        inputs = {}
+        read = parity.source
+
+        def capture(path):
+            text = read(path)
+            inputs[path] = text
+            return text
+
+        with patch.object(parity, "source", capture):
+            cls.real_contract = parity.audit()
+        temporary = tempfile.TemporaryDirectory(prefix="rgn-parity-mutations-")
+        cls.addClassCleanup(temporary.cleanup)
+        root = Path(temporary.name)
+        for path, text in inputs.items():
+            target = root / path.relative_to(parity.ROOT)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(text, encoding="utf-8")
+        locations = patch.multiple(
+            parity, ROOT=root,
+            JAVA=root / parity.JAVA.relative_to(parity.ROOT),
+            NATIVE=root / parity.NATIVE.relative_to(parity.ROOT),
+        )
+        locations.start()
+        cls.addClassCleanup(locations.stop)
+
     def test_current_contracts(self):
+        self.assertTrue(self.real_contract["passed"], self.real_contract["failures"])
+        self.assertTrue(parity.audit()["passed"])
+
+    def test_source_changes_are_visible_between_audits(self):
+        path = parity.JAVA / "navigation/steering/SteeringMode.java"
+        original = path.read_text(encoding="utf-8")
+        self.assertIn("EVADE(5)", original)
+        self.assertTrue(parity.audit()["passed"])
+        try:
+            path.write_text(original.replace("EVADE(5)", "EVADE(9)"), encoding="utf-8")
+            self.assertFalse(parity.audit()["passed"])
+        finally:
+            path.write_text(original, encoding="utf-8")
+        self.assertTrue(parity.audit()["passed"])
+
+    def test_new_call_files_are_discovered_between_audits(self):
+        path = parity.JAVA / "internal/calls/ParityMutationProbe.java"
+        self.assertFalse(path.exists())
+        try:
+            path.write_text("final class ParityMutationProbe { public static void unmappedProbe() {} }",
+                            encoding="utf-8")
+            report = parity.audit()
+            self.assertFalse(report["passed"])
+            self.assertTrue(any("helper has no production caller: unmappedProbe" in failure
+                                for failure in report["failures"]))
+        finally:
+            path.unlink(missing_ok=True)
         self.assertTrue(parity.audit()["passed"])
 
     def test_arrival_mode_requires_native_registration(self):

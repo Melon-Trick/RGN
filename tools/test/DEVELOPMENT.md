@@ -569,6 +569,12 @@ Windows utilise par défaut `build/Windows/native-dev`, Linux/macOS
 le minimal. Les outils CMake embarqués sont détectés s'ils sont absents du PATH.
 Le runner ne reconfigure pas les options du build et ne télécharge rien.
 
+`--java-build-dir <répertoire>` isole les sorties Gradle et son cache de projet,
+en conservant le cache de dépendances de l'hôte. Utiliser un répertoire Linux
+pour les exécutions WSL afin de préserver les sorties et verrous Windows.
+Le script d'initialisation et les arguments exacts sont conservés dans le rapport ;
+sans cette option, les emplacements Gradle habituels sont conservés.
+
 Si nécessaire, configurer auparavant le preset adapté avec CMake ; le runner
 réutilise son type de build. Sur Windows, définir `JAVA_HOME` vers le JDK 25.
 L'ancien runner PowerShell reste disponible pour les environnements MinGW qui

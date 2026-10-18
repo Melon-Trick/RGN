@@ -1,0 +1,9 @@
+{
+  "passed": true,
+  "files_before": 3751,
+  "files_after": 3751,
+  "changed": [],
+  "added": [],
+  "removed": [],
+  "comparison": "relative paths, sizes and mtime_ns, not byte hashing"
+}

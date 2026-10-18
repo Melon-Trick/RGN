@@ -474,12 +474,19 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
   - [x] Exposer le proposant stationnaire natif sous contrat public C++/C/Java,
     sans recopier la recherche. ABI1.130, 216 variantes natives et 72 cas C/Java,
     288 points identiques bit à bit ; refus, annulation, callbacks et mémoire admise.
-    Qualification Windows 51 contrats puis dix ciblés/FFM/publication et contrôles
+    Qualification initiale Windows 51 contrats puis dix ciblés/FFM/publication et contrôles
     finaux d’includes/fixture ; GCC/Clang et sanitaires partiels, C Linux compilé
-    seulement. Aucun mouvement ou résultat d’arrivée revendiqué par cette API.
+    seulement dans ce lot initial. Aucun mouvement ou résultat d’arrivée revendiqué par cette API.
     [Contrat public, cinq catégories et limites](test/benchmarks/reports/stationary-guidance-public-20261018/README.md).
 
-  Prochaine action : qualifier le port C ABI Linux, puis composer cette guidance dans Studio avec une permission distincte,
+  - [x] Qualifier cette entrée en C ABI/FFM Linux x86_64 : 50 contrats initiaux
+    passants et cinq ciblés finaux, FFM/publication ; 72 cas/288 points identiques
+    bit à bit sur les quatre ports C/Java Windows/Linux. Deux timeouts du garde
+    conservés ; mutations isolées, audit réel et fraîcheur vérifiés sans relever
+    le délai. Aucun mouvement Studio qualifié par ce lot.
+    [Cinq catégories et limites](test/benchmarks/reports/stationary-guidance-linux-20261018/README.md).
+
+  Prochaine action : composer cette guidance dans Studio avec une permission distincte,
   pour les membres encore hors région ; préserver les deux refus lents des capsules
   et chaque réussite historique.
   Parité des orchestrations physiques hôtes, corps mixtes/inclinés et autres domaines

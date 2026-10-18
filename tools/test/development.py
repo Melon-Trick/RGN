@@ -140,6 +140,18 @@ def java_steps(args, report):
     command = [wrapper, "-p", ROOT / "bindings/java", "--console=plain", "check", "nativeTest",
                f"-Drgn.native.library={library.resolve()}",
                f"-Drgn.native.abi.layout.tool={layout.resolve()}"]
+    if args.java_build_dir is not None:
+        # Keep cross-platform outputs and project locks separate while reusing the
+        # host's Gradle dependency cache. Paths remain arguments, never script text.
+        directory = args.java_build_dir.resolve()
+        initialization = report.output / "java-layout.init.gradle"
+        initialization.write_text(
+            "gradle.beforeProject { project ->\n"
+            "    project.layout.buildDirectory.set(new File(\n"
+            "        System.getProperty('rgn.development.buildDirectory')))\n"
+            "}\n", encoding="utf-8")
+        command.extend(["--project-cache-dir", directory / "project-cache", "--init-script", initialization,
+                        f"-Drgn.development.buildDirectory={directory / 'build'}"])
     if args.publication:
         command.extend(["build", "verifyPublication"])
     report.run("java", command, args.timeout)
@@ -159,6 +171,8 @@ def main():
     parser.add_argument("--library", type=Path)
     parser.add_argument("--layout-tool", type=Path)
     parser.add_argument("--publication", action="store_true")
+    parser.add_argument("--java-build-dir", type=Path,
+                        help="Isolate Gradle build outputs and project locks from another host")
     parser.add_argument("--output", type=Path, default=ROOT / "build/development")
     parser.add_argument("--plan", action="store_true", help="Print selection without running builds or tests")
     args = parser.parse_args()

@@ -90,3 +90,10 @@ C11 et la suite Java FFM. Il conserve les corpus et consommateurs historiques.
 Les variantes géométriques, refus/budgets, callbacks/ownership, frontières ABI
 et non-régressions sont des catégories distinctes ; un passage ciblé ne ferme
 pas PLAN-001, ARCH-001 ou la physique hôte arbitraire.
+
+Le port C ABI et la FFM sont exécutés sous Linux x86_64 (GCC13 Release, ABI1.130) :
+72 cas/288 points et compteurs identiques bit à bit aux ports Windows C/Java.
+La publication Java locale passe. La campagne initiale conserve 50/51 contrats
+passants et un timeout de garde ; cinq contrats ciblés finaux passent après
+isolation des mutations, avec audit réel, fraîcheur et délai préservés.
+[Qualification Linux et limites](../test/benchmarks/reports/stationary-guidance-linux-20261018/README.md).

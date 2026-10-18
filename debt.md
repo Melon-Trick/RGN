@@ -253,7 +253,11 @@ sont conservés ; le validateur refuse désormais le flag fineGraph de provider.
 Aucun calcul de recherche Java.
 Le transport distingue erreurs de records, refus de chemin et exceptions hôtes ;
 la régression du compteur C sur exception est conservée. API qualifiée Windows,
-noyau GCC/Clang et sanitaires partiels ; C Linux compilé seulement. La composition
+puis C ABI/FFM et publication Linux x86_64 : 72 cas/288 points identiques
+sur les quatre ports C/Java. Le garde conserve ses deux timeouts ; neuf tests
+de mutation passent après isolation des entrées, audit réel et fraîcheur conservés.
+[Qualification Linux et limites](test/benchmarks/reports/stationary-guidance-linux-20261018/README.md).
+Noyau GCC/Clang et sanitaires partiels ; aucune nouvelle campagne sanitaire. La composition
 Studio, les permissions et la publication collective restent à livrer.
 HostTrajectoryConstraint conserve un include Engine hérité à découpler ; aucune
 conformité transversale ni borne RSS déduite. [Preuves et limites](test/benchmarks/reports/stationary-guidance-public-20261018/README.md).
@@ -549,6 +553,18 @@ prototypes stricts, exports et portabilité ; pas de suppressions générales.
 
 <a id="reg-002"></a>
 ## REG-002 — Mesures et qualification multiplateforme
+
+La validation de guidance utilise des sorties/cache de projet Gradle Linux
+explicites, avec cache de dépendances de l’hôte conservé. 3 751 chemins Windows,
+tailles et dates restent identiques. Le garde de parité expire à 60,03/60,07 s
+sur le checkout partagé, même isolé ; les mutations travaillent désormais sur
+une copie temporaire après audit réel obligatoire, sans cache de production
+persistant. Sept anciens tests conservés, deux gardes de fraîcheur ajoutés ;
+neuf tests passent, CTest Linux 15,04 s sous délai inchangé et Windows 16,53 s.
+La suite d’outillage Windows passe 160 tests après correction du PATH Ninja local ;
+les onze échecs initiaux d’amorçage CMake sont conservés.
+Le coût total d’analyse reste du même ordre ; aucun gain CPU du solveur déduit.
+[Preuves et limites](test/benchmarks/reports/stationary-guidance-linux-20261018/README.md).
 
 Métrique Ground à requalifier : `Path::expandedNodes` compte actuellement les
 polygones du corridor, pas les expansions réelles de recherche. Conserver

@@ -1,0 +1,26 @@
+{
+  "passed": true,
+  "report": "/tmp/rgn-guidance-linux-runtime-rf5i_8d8/20261018-071700-0b010758",
+  "head": "cf3f2d39d55b363650116717ce375d3c6ad173b4",
+  "cases_per_source": 72,
+  "sources": [
+    "linux-C",
+    "linux-Java",
+    "windows-C",
+    "windows-Java"
+  ],
+  "points_per_source": 288,
+  "differences": [],
+  "binary_identity": [
+    {
+      "path": "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/Linux/editor-headless/native/tests/rgn.c-api-stationary-ground",
+      "bytes": 25096,
+      "sha256": "2e9eb08601944454806e429faa3f509115de8523f27d508e88a2da4cc6f9407b"
+    },
+    {
+      "path": "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/Linux/editor-headless/native/librgn_c.so.1.130.0",
+      "bytes": 11723984,
+      "sha256": "af1e600216a452d42d5145ebaed8aed09e2cac057554036685d30da564055482"
+    }
+  ]
+}
