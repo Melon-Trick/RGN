@@ -39,6 +39,15 @@ le scratch déjà admis du propriétaire. Le certificat scalaire de bornes est d
 également consommé par les enveloppes d'intentions physiques. Aucun moteur de
 recherche ou oracle de séparation recopié ; l'intégration produit reste distincte.
 [Périmètre et limites](../test/benchmarks/reports/ground-guidance-kernel-20261018/README.md).
+Les patterns de seeds sont enregistrés sous le contrat privé
+[`StationarySeedSink`](../native/internal/rgn/motion/control/guidance/stationary_seeds.h) :
+coins puis, seulement sur `noPath`, médianes/sorties entre paires proches.
+Les implémentations `stationary_corners.cpp` et `stationary_gaps.cpp` proposent ;
+le collecteur commun certifie/admet, le routeur commun cherche. Le registre porte
+les cardinalités structurelles utilisées par C++/C/Java ; aucune formule du
+catalogue n’est recopiée dans les consommateurs. Quotas de paires/expansions
+cumulatifs, mémoire séquentielle et publication atomique restent au propriétaire.
+
 
 Le certificat de chord stationnaire, ses réserves d'intégration float et son
 filtre large sont partagés dans

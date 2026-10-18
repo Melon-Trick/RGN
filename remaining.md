@@ -505,12 +505,12 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
     et verdicts failed conservés. Les deux refus lents historiques restent présents.
     [Composition Studio, cinq catégories et limites](test/benchmarks/reports/studio-stationary-guidance-20261018/README.md)
 
-  Sortie stationnaire native partagée sous contrat statique pour span et Path admis ; Studio ne dimensionne plus de buffer d’après les seeds. 216 comparaisons routes/travail, admissions exactes et gardes finales ;15 contrats par plateforme, FFM/publication, Clang et sanitaires partiels passent. Douze grands replays conservent tous les faits natifs hors CPU et checkpoint mémoire, réduit de1224–2520octets. Les21 exécutables de benchmarks sont identiques au parent ; aucun gain CPU ni pic RSS revendiqué. [Sortie admise, cinq catégories et limites](test/benchmarks/reports/stationary-owned-output-20261018/README.md)
+  Passages étroits du proposant stationnaire sous contrat commun : coins puis sorties de paires après noPath, quotas cumulés et graphes libérés séquentiellement. 72 variantes nouvelles et 216 détours, 144 cas C/Java identiques sur Windows/Linux ; 57 contrats puis 15 finaux par plateforme, FFM/publication, revue stricte et sanitaires partiels. Douze grands replays sûrs : mode9 tourné26→40 fins observées,24 non terminés ; cinq autres configurations identiques. 72 anciens rejeux identiques ;21 exécutables de benchmarks identiques, preuves réutilisées par identité. Checkpoint du cas amélioré99 612→250 024octets, sans gain CPU ni pic RSS revendiqué. [Passages, cinq catégories et limites](test/benchmarks/reports/stationary-narrow-passages-20261018/README.md). [Sortie admise héritée](test/benchmarks/reports/stationary-owned-output-20261018/README.md)
 
-  Prochaine action : intégrer sous contrats les seeds de passages étroits,
-  puis qualifier les reprises lorsque les occupations changent ; préserver
+  Prochaine action : qualifier les reprises lorsque les occupations changent,
+  sans quota ni tentative réarmés silencieusement ; préserver
   repos exact, quotas cumulatifs, réussites, cibles et précisions. Les deux
-  refus lents des capsules restent à traiter. Le graphe de coins fini reste incomplet, et les
+  refus lents des capsules restent à traiter. Les graphes finis de coins et passages restent incomplets, et les
   coûts/directions cinématiques non représentés sont refusés avant freinage.
   Parité des orchestrations physiques hôtes, corps mixtes/inclinés et autres domaines
   restent ouverts ; construction contrainte explicite et rétention Engine distinctes.

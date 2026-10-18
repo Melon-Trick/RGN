@@ -363,9 +363,134 @@ void ownedAdmissionAndPublication() {
                 "late source/control refusal releases admitted private output before publication");
     }
 }
+void narrowPassages() {
+    std::size_t variants{};
+    for (const auto algorithm : {IncrementalAlgorithm::reverseLpa,
+                                 IncrementalAlgorithm::dStarLite,
+                                 IncrementalAlgorithm::batchBellmanFord})
+        for (const float scale : {.5F, 1.F, 2.F})
+            for (unsigned turn = 0; turn < 4; ++turn)
+                for (bool reverse : {false, true}) {
+                    const auto pose = [&](Vec3 p) { return transform(p, scale, turn, {}); };
+                    const auto from = pose({45.5906296F, -10.2597475F, .200000048F});
+                    const auto target = pose({45.F, -7.5999999F, .200000048F});
+                    const auto offset = Vec3{0, 0, .300000012F * scale};
+                    const auto mover = body(from, .300000012F * scale, offset);
+                    std::array obstacles{body(pose({46.1907463F, -10.2422333F, .199999988F}),
+                                              .300000012F * scale,
+                                              offset),
+                                         body(pose({44.9903297F, -10.2476282F, .200000048F}),
+                                              .300000012F * scale,
+                                              offset)};
+                    if (reverse)
+                        std::reverse(obstacles.begin(), obstacles.end());
+                    auto budget = std::make_shared<RetainedMemoryBudget>(3 * 1024 * 1024);
+                    NavigationIncrementalSettings routing;
+                    routing.strategy(algorithm).nodes(64).portals(4096).expansions(4096).memory(
+                        budget);
+                    QueryControl execution;
+                    execution.memoryBudget = budget;
+                    Plane plane;
+                    std::array<Vec3, 64> output{};
+                    NavigationStationaryGroundWork work;
+                    NavigationStationaryGroundQuery query{mover,
+                                                          target,
+                                                          obstacles,
+                                                          plane,
+                                                          0,
+                                                          .0250000004F * scale,
+                                                          16,
+                                                          100000,
+                                                          routing,
+                                                          execution};
+                    const auto result = proposeNavigationStationaryGroundRoute(query, output, work);
+                    require(result.status == PathStatus::success && result.written > 2,
+                            "narrow free neck needs an escape seed beyond circumscribed corners");
+                    require(output.front() == from && output[result.written - 1] == target,
+                            "neck route keeps exact endpoints");
+                    audit(std::span(output).first(result.written), mover, obstacles);
+                    require(budget->used() == 0, "neck graph retires all admitted storage");
+                    NavigationStationaryGroundWork ownedWork;
+                    {
+                        const auto owned =
+                            motion_detail::proposeOwnedStationaryGroundPath(query, ownedWork);
+                        require(owned.result.status == result.status
+                                    && owned.result.expandedNodes == result.expandedNodes
+                                    && owned.path.points.size() == result.written,
+                                "augmented graph shares owning/span output contracts");
+                        for (std::size_t i = 0; i < result.written; ++i)
+                            require(owned.path.points[i].position == output[i],
+                                    "identical neck output");
+                    }
+                    require(ownedWork.pairChecks == work.pairChecks
+                                && ownedWork.broadVisits == work.broadVisits
+                                && ownedWork.terrainChecks == work.terrainChecks
+                                && budget->used() == 0,
+                            "augmented output ownership preserves work and releases storage");
+                    output.fill({123, 456, 789});
+                    const auto sentinel = output;
+                    auto expect = [&](PathStatus status) {
+                        NavigationStationaryGroundWork counts;
+                        const auto refused =
+                            proposeNavigationStationaryGroundRoute(query, output, counts);
+                        require(refused.status == status && refused.written == 0
+                                    && output == sentinel && budget->used() == 0,
+                                "second-phase refusal is atomic and retires both graphs");
+                        return refused;
+                    };
+                    require(result.expandedNodes > 1 && work.pairChecks > 1,
+                            "two-phase work observed");
+                    query.routing.maximumExpansions = result.expandedNodes - 1;
+                    const auto limited = expect(PathStatus::budgetExceeded);
+                    require(limited.expandedNodes <= query.routing.maximumExpansions,
+                            "completed first-phase expansions are not refunded or overrun");
+                    query.routing.maximumExpansions = result.expandedNodes;
+                    NavigationStationaryGroundWork exactWork;
+                    const auto exact =
+                        proposeNavigationStationaryGroundRoute(query, output, exactWork);
+                    require(exact.status == PathStatus::success
+                                && exact.expandedNodes == result.expandedNodes,
+                            "exact cumulative expansion quota is sufficient");
+                    output = sentinel;
+                    query.maximumPairChecks = work.pairChecks - 1;
+                    expect(PathStatus::budgetExceeded);
+                    query.maximumPairChecks = 100000;
+                    // Fire from the last successful sweep: both phases have run,
+                    // and final publication must still reject the observation.
+                    plane.calls = 0;
+                    const auto finalSweep = work.terrainChecks;
+                    plane.onPermit = [&] {
+                        if (plane.calls == finalSweep)
+                            ++plane.revision;
+                    };
+                    expect(PathStatus::staleVolume);
+                    plane.onPermit = {};
+                    auto cancellation = std::make_shared<std::atomic_bool>(false);
+                    execution.cancellationFlag = cancellation;
+                    plane.calls = 0;
+                    plane.onPermit = [&] {
+                        if (plane.calls == finalSweep)
+                            cancellation->store(true);
+                    };
+                    expect(PathStatus::cancelled);
+                    ++variants;
+                }
+    std::cout << "narrow passage variants=" << variants << '\n';
+}
+
 } // namespace
 int main() {
     try {
+        const auto maximum = std::numeric_limits<std::size_t>::max();
+        require(navigationStationaryGroundRouteCapacity(0, maximum) == 2
+                    && navigationStationaryGroundRouteCapacity(1, maximum) == 6
+                    && navigationStationaryGroundRouteCapacity(2, maximum) == 13
+                    && navigationStationaryGroundRouteCapacity(3, maximum) == 23
+                    && navigationStationaryGroundRouteCapacity(maximum, 0) == 0
+                    && navigationStationaryGroundRouteCapacity(maximum, 64) == 64
+                    && navigationStationaryGroundRouteCapacity(maximum, maximum) == maximum,
+                "registered seed capacity is capped and overflow-safe");
+        narrowPassages();
         variants();
         refusalAndControl();
         directAndBudget();

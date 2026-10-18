@@ -1,8 +1,8 @@
 #include <rgn/framework/memory/shared_budget_allocator.h>
-#include <rgn/motion/constraints/separation_rounding.h>
 #include <rgn/motion/constraints/stationary_sphere_chord.h>
 #include <rgn/motion/control/guidance/execution_contract.h>
 #include <rgn/motion/control/guidance/owned_stationary_path.h>
+#include <rgn/motion/control/guidance/stationary_seeds.h>
 #include <rgn/motion/control/navigation_stationary_ground.h>
 #include <rgn/navigation/foundation/navigation_topology.h>
 #include <rgn/navigation/foundation/navigation_types.h>
@@ -32,7 +32,6 @@ namespace rgn {
 namespace {
 using foundation_detail::SharedBudgetAllocator;
 using foundation_detail::SharedBudgetVector;
-using motion_detail::separationRoundingMargin;
 struct Refusal {
     PathStatus status;
 };
@@ -117,17 +116,6 @@ private:
     NavigationStationaryGroundWork& work_;
     TrajectoryConstraintStamp stamp_;
 };
-// A square's L1 displacement is at most 2R. With k from the native two reserves,
-// solve M >= |center|+2*(R0+kM), then round M outward. O(1) seed arithmetic/storage;
-// every produced point/chord is still tested by Geometry, so this is no certificate.
-double seedReserve(double bodySum, float centerMagnitude) {
-    const double unit = 2. * static_cast<double>(separationRoundingMargin(1.F, 1.F));
-    const double bound =
-        std::max(1., static_cast<double>(centerMagnitude) + 2. * bodySum) / (1. - 2. * unit);
-    const auto outward =
-        std::nextafter(static_cast<float>(bound), std::numeric_limits<float>::infinity());
-    return 2. * static_cast<double>(separationRoundingMargin(outward, centerMagnitude));
-}
 using Nodes = SharedBudgetVector<NavigationConnectivityNode>;
 /// Borrowed data view, valid until output publication inside the solving scope.
 /// Direct endpoints need no dynamic storage; indexed points borrow admitted nodes/IDs.
@@ -215,32 +203,36 @@ void append(Nodes& nodes, Vec3 point, const NavigationIncrementalSettings& limit
         throw Refusal{PathStatus::budgetExceeded};
     nodes.push_back({static_cast<NavigationTopologyNodeId>(nodes.size() + 1), {point, point}});
 }
-void seedNodes(const NavigationStationaryGroundQuery& query, Geometry& geometry, Nodes& nodes) {
+class SeedCollector final : public motion_detail::StationarySeedSink {
+public:
+    SeedCollector(Geometry& geometry, Nodes& nodes, const NavigationIncrementalSettings& limits)
+        : geometry_(geometry), nodes_(nodes), limits_(limits) {}
+    void check() const override {
+        geometry_.check();
+    }
+    void candidate(Vec3 point) override {
+        if (point.finite() && geometry_.chord(point, point))
+            append(nodes_, point, limits_);
+    }
+
+private:
+    Geometry& geometry_;
+    Nodes& nodes_;
+    const NavigationIncrementalSettings& limits_;
+};
+// Immutable built-in composition: retain the old pattern/order for the first
+// graph, then augment it only if that complete graph proves no candidate.
+constexpr std::array<motion_detail::StationarySeedPattern, 2> seedPatterns{
+    {{motion_detail::seedStationaryCorners, 4, 0}, {motion_detail::seedStationaryGapNecks, 0, 3}}};
+void seedNodes(const NavigationStationaryGroundQuery& query,
+               Geometry& geometry,
+               Nodes& nodes,
+               std::span<const motion_detail::StationarySeedPattern> patterns) {
     append(nodes, query.mover.position, query.routing);
     append(nodes, query.target, query.routing);
-    for (const auto& body : query.obstacles) {
-        geometry.check();
-        const auto c = stationarySphereCenter(body.position, body.centerOffset);
-        const double bodySum =
-            static_cast<double>(query.mover.radius) + static_cast<double>(body.radius);
-        const auto base = bodySum + static_cast<double>(query.seedDeviation);
-        const auto radius = base + seedReserve(base, stationarySphereMagnitude(c));
-        for (const int x : {-1, 1})
-            for (const int y : {-1, 1}) {
-                const Vec3 candidate{
-                    std::nextafter(
-                        static_cast<float>(c[0] - static_cast<double>(query.mover.centerOffset.x)
-                                           + x * radius),
-                        static_cast<float>(x) * std::numeric_limits<float>::infinity()),
-                    std::nextafter(
-                        static_cast<float>(c[1] - static_cast<double>(query.mover.centerOffset.y)
-                                           + y * radius),
-                        static_cast<float>(y) * std::numeric_limits<float>::infinity()),
-                    query.mover.position.z};
-                if (candidate.finite() && geometry.chord(candidate, candidate))
-                    append(nodes, candidate, query.routing);
-            }
-    }
+    SeedCollector sink(geometry, nodes, query.routing);
+    for (const auto pattern : patterns)
+        pattern.emit(query, sink);
 }
 SharedBudgetVector<NavigationPortal>
 buildArcs(const NavigationStationaryGroundQuery& query, Geometry& geometry, const Nodes& nodes) {
@@ -264,10 +256,13 @@ buildArcs(const NavigationStationaryGroundQuery& query, Geometry& geometry, cons
 }
 template <StationaryRouteOutput Output>
 NavigationStationaryGroundResult
-solve(const NavigationStationaryGroundQuery& query, Geometry& geometry, Output& output) {
+solve(const NavigationStationaryGroundQuery& query,
+      Geometry& geometry,
+      Output& output,
+      std::span<const motion_detail::StationarySeedPattern> patterns) {
     const auto* ledger = query.routing.memoryBudget.get();
     Nodes nodes{SharedBudgetAllocator<NavigationConnectivityNode>(ledger)};
-    seedNodes(query, geometry, nodes);
+    seedNodes(query, geometry, nodes, patterns);
     auto arcs = buildArcs(query, geometry, nodes);
     auto graph = std::allocate_shared<NavigationConnectivityGraph>(
         SharedBudgetAllocator<NavigationConnectivityGraph>(ledger));
@@ -282,7 +277,7 @@ solve(const NavigationStationaryGroundQuery& query, Geometry& geometry, Output& 
     const auto refreshed =
         incremental_detail::RouteExecution::refresh(*routes, targetNode, query.execution);
     if (refreshed != PathStatus::success)
-        return {refreshed};
+        return {refreshed, 0, routes->info().expandedNodes};
     SharedBudgetVector<NavigationTopologyNodeId> ids(
         nodes.size(), 0, SharedBudgetAllocator<NavigationTopologyNodeId>(ledger));
     const auto route =
@@ -312,6 +307,7 @@ NavigationStationaryGroundResult propose(const NavigationStationaryGroundQuery& 
     if (!valid(query, work))
         return {};
     query.routing.requireSupportedCompute();
+    std::size_t consumedExpansions{};
     try {
         validateObservations(query);
         Geometry geometry(query, work);
@@ -334,16 +330,60 @@ NavigationStationaryGroundResult propose(const NavigationStationaryGroundQuery& 
         }
         if (same || !geometry.chord(from, from) || !geometry.chord(query.target, query.target))
             return {PathStatus::noPath};
-        return solve(query, geometry, output);
+        const auto original = solve(query, geometry, output, std::span(seedPatterns).first(1));
+        if (original.status != PathStatus::noPath)
+            return original;
+        if (original.expandedNodes >= query.routing.maximumExpansions)
+            return {PathStatus::budgetExceeded, 0, original.expandedNodes};
+        consumedExpansions = original.expandedNodes;
+        auto augmented = query;
+        augmented.routing.maximumExpansions -= original.expandedNodes;
+        // B bodies, V1<=4B+2 and V2<=4B+3*B*(B-1)/2+2 admitted vertices:
+        // unchanged first solve, then at most one O(B^2) seed-pair pass and an
+        // augmented dense solve. Geometry adds O(B) per seed/chord plus callbacks;
+        // graph work is O((V1^2+V2^2)*B), source/output work remains separate.
+        // Peak graph/search storage is sequential O(max(V1+E1,V2+E2)), capped by
+        // the same user ledger/node/arc limits. No old graph survives into phase2.
+        // Narrow checks and absolute controls are cumulative; the completed first
+        // search is deducted from the user's expansion quota, never reset.
+        // This enlarges finite coverage, not a completeness or CPU speedup claim.
+        auto result = solve(augmented, geometry, output, seedPatterns);
+        result.expandedNodes += original.expandedNodes;
+        return result;
     } catch (const Refusal& refused) {
-        return {refused.status};
+        return {refused.status, 0, consumedExpansions};
     } catch (const std::bad_alloc&) {
-        return {PathStatus::budgetExceeded};
+        return {PathStatus::budgetExceeded, 0, consumedExpansions};
     } catch (const std::length_error&) {
-        return {PathStatus::budgetExceeded};
+        return {PathStatus::budgetExceeded, 0, consumedExpansions};
     }
 }
+// Saturating structural arithmetic: never wrap even for metadata-only size_t maxima.
+std::size_t
+addProduct(std::size_t total, std::size_t a, std::size_t b, std::size_t limit) noexcept {
+    return b && a > (limit - total) / b ? limit : total + a * b;
+}
 } // namespace
+std::size_t navigationStationaryGroundRouteCapacity(std::size_t bodies,
+                                                    std::size_t maximumNodes) noexcept {
+    // K registered patterns: O(K) arithmetic, O(1) storage, no body traversal,
+    // allocation or callbacks. Bound the simple route by all possible vertices,
+    // capped by the user quota. This avoids copying pattern cardinalities into
+    // FFI/Java and avoids allocating the whole node quota for small observations.
+    // Divide the even pair factor before multiplication, then saturate at the
+    // quota. Overestimation is allowed; this does not prove route existence.
+    std::size_t capacity = std::min(std::size_t{2}, maximumNodes);
+    const auto pairs = bodies == 0 ? 0
+                                   : addProduct(0,
+                                                bodies % 2 ? bodies : bodies / 2,
+                                                bodies % 2 ? (bodies - 1) / 2 : bodies - 1,
+                                                maximumNodes);
+    for (const auto pattern : seedPatterns) {
+        capacity = addProduct(capacity, bodies, pattern.perBody, maximumNodes);
+        capacity = addProduct(capacity, pairs, pattern.perPair, maximumNodes);
+    }
+    return capacity;
+}
 NavigationStationaryGroundResult
 proposeNavigationStationaryGroundRoute(const NavigationStationaryGroundQuery& query,
                                        std::span<Vec3> output,

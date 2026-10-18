@@ -15,9 +15,15 @@ import java.lang.invoke.MethodHandle;
 public final class NativeStationaryGroundCalls {
     private final NativeCallContext context;
     private final MethodHandle propose;
+    private final MethodHandle capacity;
 
     public NativeStationaryGroundCalls(NativeCallContext context) {
         this.context = context;
+        capacity = bind(
+                context.linker(),
+                context.dispatch(),
+                NativeAbi.Api.STATIONARY_GROUND_CAPACITY,
+                ofInt(JAVA_LONG, JAVA_LONG, ADDRESS));
         propose = bind(
                 context.linker(),
                 context.dispatch(),
@@ -25,6 +31,11 @@ public final class NativeStationaryGroundCalls {
                 ofInt(
                         ADDRESS, ADDRESS, JAVA_LONG, JAVA_LONG, ADDRESS, ADDRESS, ADDRESS, ADDRESS, ADDRESS, JAVA_LONG,
                         ADDRESS));
+    }
+
+    public long capacity(long bodies, long maximumNodes, MemorySegment output) {
+        context.check(intCall(capacity, bodies, maximumNodes, output));
+        return output.get(JAVA_LONG, 0);
     }
 
     public void propose(

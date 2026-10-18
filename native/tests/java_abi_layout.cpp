@@ -112,6 +112,7 @@ int main(int argumentCount, char** arguments) {
         RGN_EMIT_OFFSET(RgnArrivalLayoutParticipant, waypoint_tolerance);
         RGN_EMIT_OFFSET(RgnNativeApi, rested_arrivals_propose);
         RGN_EMIT_OFFSET(RgnNativeApi, stationary_ground_propose);
+        RGN_EMIT_OFFSET(RgnNativeApi, stationary_ground_capacity);
         RGN_EMIT_SIZE(RgnStationaryGroundBody);
         RGN_EMIT_OFFSET(RgnStationaryGroundBody, struct_size);
         RGN_EMIT_OFFSET(RgnStationaryGroundBody, struct_version);

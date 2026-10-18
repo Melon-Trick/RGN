@@ -50,6 +50,19 @@ static RgnVec3 place(float x, float y, float scale, unsigned turn) {
     result.z = 4;
     return result;
 }
+static RgnVec3 neck_pose(float x, float y, float z, float scale, unsigned turn) {
+    unsigned i;
+    RgnVec3 result;
+    for (i = 0; i < turn; ++i) {
+        float old = x;
+        x = -y;
+        y = old;
+    }
+    result.x = x * scale;
+    result.y = y * scale;
+    result.z = z * scale;
+    return result;
+}
 static RgnVec3 center(RgnVec3 anchor, RgnVec3 offset) {
     RgnVec3 result = {anchor.x + offset.x, anchor.y + offset.y, anchor.z + offset.z};
     return result;
@@ -128,6 +141,27 @@ static int run(float scale, unsigned turn, unsigned reverse, unsigned algorithm,
     terrain.stamp = stamp;
     terrain.contains = contains;
     terrain.permits_segment = sweep;
+    if (mode == 18) {
+        const float radius = .300000012F * scale;
+        mover.position = neck_pose(45.5906296F, -10.2597475F, .200000048F, scale, turn);
+        mover.radius = radius;
+        mover.center_offset = (RgnVec3){0, 0, radius};
+        query.target = neck_pose(45.F, -7.5999999F, .200000048F, scale, turn);
+        query.clearance_radius = 0;
+        query.seed_deviation = .0250000004F * scale;
+        routing.maximum_portals = 4096;
+        bodies[0].body.position = neck_pose(46.1907463F, -10.2422333F, .199999988F, scale, turn);
+        bodies[1].body.position = neck_pose(44.9903297F, -10.2476282F, .200000048F, scale, turn);
+        for (i = 0; i < 2; ++i) {
+            bodies[i].body.radius = radius;
+            bodies[i].body.center_offset = mover.center_offset;
+        }
+        if (reverse) {
+            PaddedBody temporary = bodies[0];
+            bodies[0] = bodies[1];
+            bodies[1] = temporary;
+        }
+    }
     if (mode == 1) {
         bodies[0].body.velocity.x = .001F;
         expected = RGN_PATH_INVALID_REQUEST;
@@ -244,9 +278,9 @@ static int run(float scale, unsigned turn, unsigned reverse, unsigned algorithm,
                 result = 10;
         }
     }
-    if (!result && mode == 0) {
-        printf("ground-parity,%.9g,%u,%u,%u,%u,%" PRIu64 ",%" PRIu64 ",%" PRIu64 ",%" PRIu64
-               ",%" PRIu64,
+    if (!result && (mode == 0 || mode == 18)) {
+        printf("%s,%.9g,%u,%u,%u,%u,%" PRIu64 ",%" PRIu64 ",%" PRIu64 ",%" PRIu64 ",%" PRIu64,
+               mode == 18 ? "neck-parity" : "ground-parity",
                (double)scale,
                turn,
                reverse,
@@ -293,9 +327,29 @@ int main(void) {
                 for (algorithm = 0; algorithm < 3; ++algorithm)
                     if (run(scales[s], turn, reverse, algorithm, 0))
                         return 1;
+    for (s = 0; s < 3; ++s)
+        for (turn = 0; turn < 4; ++turn)
+            for (reverse = 0; reverse < 2; ++reverse)
+                for (algorithm = 0; algorithm < 3; ++algorithm)
+                    if (run(s == 2 ? 2.F : scales[s], turn, reverse, algorithm, 18))
+                        return 1;
+    {
+        RgnNativeApi api = RGN_NATIVE_API_INIT;
+        uint64_t output = 123;
+        if (rgn_native_get_api(RGN_NATIVE_ABI_VERSION_MAJOR, &api) != RGN_NAVIGATION_SUCCESS
+            || !api.stationary_ground_capacity
+            || api.stationary_ground_capacity(2, 64, &output) != RGN_NAVIGATION_SUCCESS
+            || output != 13
+            || api.stationary_ground_capacity(SIZE_MAX, 64, &output) != RGN_NAVIGATION_SUCCESS
+            || output != 64
+            || rgn_navigation_stationary_ground_capacity(2, 64, NULL)
+                   != RGN_NAVIGATION_INVALID_ARGUMENT)
+            return 1;
+    }
     for (mode = 1; mode <= 17; ++mode)
         if (run(1, 0, 0, 0, mode))
             return 1;
-    puts("stationary Ground C11: 72 geometry variants and 17 refusal/callback cases passed");
+    puts(
+        "stationary Ground C11: 72 corner + 72 neck variants and 17 refusal/callback cases passed");
     return 0;
 }

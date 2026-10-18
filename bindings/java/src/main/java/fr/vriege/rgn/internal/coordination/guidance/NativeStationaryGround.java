@@ -82,13 +82,15 @@ public final class NativeStationaryGround {
         counts.set(JAVA_LONG, NativeAbi.StationaryGroundWork.BROAD_VISITS, work.broadVisits());
         counts.set(JAVA_LONG, NativeAbi.StationaryGroundWork.PAIR_CHECKS, work.pairChecks());
         counts.set(JAVA_LONG, NativeAbi.StationaryGroundWork.TERRAIN_CHECKS, work.terrainChecks());
-        // A finite graph has at most 4B+2 nodes. O(B+K) transport storage and writes
+        // Ask the native registry for its structural output bound, capped by the
+        // user's node quota. O(B+K) transport storage and writes
         // for B observations/K output capacity, not allocation of the user's entire
         // maximumNodes quota. Native search/geometry and callback costs are separate;
         // Java transport is outside the native ledger and is not a process-RSS bound.
-        long capacity = Math.min(
-                query.routing().maximumNodes(),
-                Math.addExact(2L, Math.multiplyExact(4L, query.obstacles().size())));
+        var extent = arena.allocate(JAVA_LONG);
+        long capacity = functions
+                .stationaryGround()
+                .capacity(query.obstacles().size(), query.routing().maximumNodes(), extent);
         var points = arena.allocate(Math.multiplyExact(capacity, NativeAbi.Size.VEC3), JAVA_FLOAT.byteAlignment());
         var info = NativeStructures.structure(arena, NativeAbi.StationaryGroundInfo.SIZE);
         functions

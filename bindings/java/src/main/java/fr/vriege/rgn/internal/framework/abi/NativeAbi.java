@@ -2,7 +2,7 @@ package fr.vriege.rgn.internal.framework.abi;
 
 import java.util.Map;
 
-/** Canonical 64-bit memory contract for native ABI 1.130. */
+/** Canonical 64-bit memory contract for native ABI 1.131. */
 public final class NativeAbi {
     public static final class ReservationRecoveryBuffer {
         public static final int SIZE = 48;
@@ -1770,7 +1770,7 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 4472;
+        public static final int NATIVE_API = 4480;
         public static final int GROUND_LOD_LEVEL_REQUEST = 40;
         public static final int GROUND_LOD_RESULT_INFO = 40;
         public static final int TRAJECTORY_CONSTRAINT = 48;
@@ -2441,6 +2441,7 @@ public final class NativeAbi {
         public static final long ARRIVAL_PLACEMENT_PREPARE = 4448;
         public static final long RESTED_ARRIVALS_PROPOSE = 4456;
         public static final long STATIONARY_GROUND_PROPOSE = 4464;
+        public static final long STATIONARY_GROUND_CAPACITY = 4472;
 
         public static final long RESERVATIONS_PREVIEW_CBS = 4208;
         public static final long COMPUTE_CAPABILITIES = 4216;
@@ -3746,6 +3747,7 @@ public final class NativeAbi {
                 entry("RgnNativeApi.arrival_layout_propose", Api.ARRIVAL_LAYOUT_PROPOSE),
                 entry("RgnNativeApi.rested_arrivals_propose", Api.RESTED_ARRIVALS_PROPOSE),
                 entry("RgnNativeApi.stationary_ground_propose", Api.STATIONARY_GROUND_PROPOSE),
+                entry("RgnNativeApi.stationary_ground_capacity", Api.STATIONARY_GROUND_CAPACITY),
                 entry("RgnStationaryGroundBody.size", StationaryGroundBody.SIZE),
                 entry("RgnStationaryGroundBody.struct_size", StationaryGroundBody.STRUCT_SIZE),
                 entry("RgnStationaryGroundBody.struct_version", StationaryGroundBody.STRUCT_VERSION),

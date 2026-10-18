@@ -43,8 +43,14 @@ final class JavaStationaryGroundTest {
     }
 
     private static void emit(
-            float scale, int turn, boolean reverse, IncrementalAlgorithm algorithm, StationaryGroundResult result) {
-        var text = new StringBuilder("ground-parity,")
+            String family,
+            float scale,
+            int turn,
+            boolean reverse,
+            IncrementalAlgorithm algorithm,
+            StationaryGroundResult result) {
+        var text = new StringBuilder(family)
+                .append(',')
                 .append(scale)
                 .append(',')
                 .append(turn)
@@ -154,7 +160,7 @@ final class JavaStationaryGroundTest {
                                             && result.work().pairChecks() > 0
                                             && memory.info().usedBytes() == 0,
                                     "work retained, scratch released");
-                            emit(scale, turn, reverse, algorithm, result);
+                            emit("ground-parity", scale, turn, reverse, algorithm, result);
                             oracle.change = true;
                             var stale = sdk.proposeStationaryGroundRoute(
                                     query,
@@ -173,7 +179,74 @@ final class JavaStationaryGroundTest {
                                     "work consumed before refusal is not refunded");
                         }
                     }
+        narrowPassages(sdk);
         failures(sdk);
+    }
+
+    private static Vec3 neckPose(float x, float y, float z, float scale, int turn) {
+        for (int i = 0; i < turn; ++i) {
+            float old = x;
+            x = -y;
+            y = old;
+        }
+        return new Vec3(x * scale, y * scale, z * scale);
+    }
+
+    private static void narrowPassages(RGN sdk) {
+        for (float scale : new float[] {.5F, 1, 2})
+            for (int turn = 0; turn < 4; ++turn)
+                for (boolean reverse : new boolean[] {false, true})
+                    for (var algorithm : IncrementalAlgorithm.values()) {
+                        try (var memory = sdk.retainedMemoryBudget(1048576)) {
+                            var routing =
+                                    new IncrementalConfig(64, 4096, 4096, algorithm, false, memory, ComputeBackend.CPU);
+                            float radius = .300000012F * scale;
+                            var mover = offsetBody(
+                                    neckPose(45.5906296F, -10.2597475F, .200000048F, scale, turn),
+                                    radius,
+                                    0,
+                                    0,
+                                    radius);
+                            var obstacles = new ArrayList<>(List.of(
+                                    offsetBody(
+                                            neckPose(46.1907463F, -10.2422333F, .199999988F, scale, turn),
+                                            radius,
+                                            0,
+                                            0,
+                                            radius),
+                                    offsetBody(
+                                            neckPose(44.9903297F, -10.2476282F, .200000048F, scale, turn),
+                                            radius,
+                                            0,
+                                            0,
+                                            radius)));
+                            if (reverse) Collections.reverse(obstacles);
+                            var query = new StationaryGroundQuery(
+                                    mover,
+                                    neckPose(45.F, -7.5999999F, .200000048F, scale, turn),
+                                    obstacles,
+                                    0,
+                                    .0250000004F * scale,
+                                    3,
+                                    100000,
+                                    routing);
+                            var result = sdk.proposeStationaryGroundRoute(
+                                    query,
+                                    new Oracle(),
+                                    StationaryGroundWork.empty(),
+                                    ExecutionControl.defaults().memory(memory));
+                            check(
+                                    result.status() == PathResultStatus.SUCCESS
+                                            && result.points().size() > 2,
+                                    "native pair-neck augmentation is available through Java");
+                            check(
+                                    result.points().getFirst().equals(mover.position())
+                                            && result.points().getLast().equals(query.target())
+                                            && memory.info().usedBytes() == 0,
+                                    "exact neck endpoints and retired native storage");
+                            emit("neck-parity", scale, turn, reverse, algorithm, result);
+                        }
+                    }
     }
 
     private static void failures(RGN sdk) {

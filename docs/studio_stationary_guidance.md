@@ -88,7 +88,12 @@ ou progression universelle n'est ajouté par cette stratégie.
 Pour n membres, B garés et p plans préparés, la capture parcourt O(n) observations
 et retient O(B) corps partagés. Chaque plan retient O(F) signaux, son support O(1)
 et sa route/courbe admise. Le proposant natif conserve sa préparation dense
-O(V²B), V≤4B+2, plus le terrain et la recherche ; il admet O(V+E) buffers.
+O((V₁²+V₂²)B), V₁≤4B+2 et V₂≤4B+3B(B−1)/2+2, plus le terrain et
+la recherche ; il admet O(max(V₁+E₁,V₂+E₂)) buffers. Le second graphe suit
+uniquement `noPath` du premier, libéré entre les deux. Expansions et contrôles de
+paires sont cumulés ; les limites simultanées de nœuds/arcs/mémoire restent
+celles de l’utilisateur. C et Java demandent au registre natif la borne de
+sortie ; Studio conserve seulement les points du chemin admis.
 Un chord direct parcourt O(B) corps. Le support ajoute les polls O(F) et les
 tentatives CAS sous contention, sans garantie de latence lock-free.
 Les commentaires de chaque optimisation précisent les hypothèses et coûts exclus.

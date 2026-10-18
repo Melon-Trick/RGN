@@ -126,12 +126,10 @@ rgn_navigation_stationary_ground_propose(const RgnStationaryGroundQuery* query,
                 writeResult(result, counts, *work, *info);
                 return RGN_NAVIGATION_SUCCESS;
             }
-            // V <= 4B+2 is the finite graph's structural cardinality, not a setting.
-            if (count > (limit - 2) / 4)
-                throw std::length_error("stationary Ground graph cardinality");
-            const auto slots = std::min({static_cast<std::size_t>(capacity),
-                                         settings->maximumNodes,
-                                         static_cast<std::size_t>(4 * count + 2)});
+            const auto slots =
+                std::min(static_cast<std::size_t>(capacity),
+                         navigationStationaryGroundRouteCapacity(static_cast<std::size_t>(count),
+                                                                 settings->maximumNodes));
             const auto* ledger = settings->memoryBudget.get();
             foundation_detail::SharedBudgetVector<NavigationStationaryGroundBody> bodies{
                 foundation_detail::SharedBudgetAllocator<NavigationStationaryGroundBody>(ledger)};
@@ -176,4 +174,15 @@ rgn_navigation_stationary_ground_propose(const RgnStationaryGroundQuery* query,
         writeResult(result, counts, *work, *info);
         return RGN_NAVIGATION_SUCCESS;
     });
+}
+
+extern "C" RgnNavigationStatus RGN_NATIVE_CALL rgn_navigation_stationary_ground_capacity(
+    std::uint64_t bodies, std::uint64_t maximumNodes, std::uint64_t* output) {
+    constexpr auto limit = std::numeric_limits<std::size_t>::max();
+    if (!output || bodies > limit || maximumNodes > limit)
+        return rgn::ffi_detail::fail(RGN_NAVIGATION_INVALID_ARGUMENT,
+                                     "invalid stationary Ground capacity extent");
+    *output = rgn::navigationStationaryGroundRouteCapacity(static_cast<std::size_t>(bodies),
+                                                           static_cast<std::size_t>(maximumNodes));
+    return RGN_NAVIGATION_SUCCESS;
 }

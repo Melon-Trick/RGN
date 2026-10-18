@@ -39,6 +39,13 @@ struct NavigationStationaryGroundResult {
     PathStatus status{PathStatus::invalidRequest};
     std::size_t written{}, expandedNodes{};
 };
+/// Upper bound on the output point count for B observations and a node quota.
+/// Pure metadata: no allocation, callbacks or validation of a query. Saturates at
+/// maximumNodes without overflow. A smaller output remains legal and can refuse
+/// atomically. Bound follows the registered native seed families, including the
+/// two endpoints; it is not an assertion that any route exists.
+[[nodiscard]] std::size_t
+navigationStationaryGroundRouteCapacity(std::size_t bodies, std::size_t maximumNodes) noexcept;
 /// Synchronous proposal port, not authority to move, fit a curve or declare arrival.
 /// Corner seeds use the mover's observed XY plane; both endpoints retain their
 /// exact 3D coordinates. Only the full swept terrain oracle decides whether height
@@ -60,11 +67,14 @@ struct NavigationStationaryGroundResult {
 /// when creating a router; a direct chord uses no router. No CPU fallback is supplied.
 /// Other oracle exceptions propagate.
 ///
-/// Four circumscribed corners per obstacle seed a finite visibility graph. noPath
-/// means no candidate in this graph, never geometric impossibility/completeness.
-/// Graph quotas, cumulative pair quota and cooperative execution remain caller choices.
-/// For B obstacles, V<=4B+2 and E admitted arcs: dense preparation O(V^2*B) broad
-/// visits plus terrain callbacks, O(V+E) admitted buffers; existing router owns search.
+/// First try four circumscribed corners per obstacle. Only on noPath, rebuild
+/// with up to three neck/exit seeds per unordered obstacle pair. Both finite
+/// visibility graphs remain incomplete: noPath never proves geometric impossibility.
+/// Pair work and search expansions are cumulative across phases; node/arc/memory
+/// quotas cap simultaneous storage. The first graph retires before augmentation.
+/// For B obstacles, V1<=4B+2, V2<=4B+3B(B-1)/2+2 and Ei admitted arcs:
+/// dense preparation O((V1^2+V2^2)*B) broad visits plus terrain callbacks,
+/// O(max(V1+E1,V2+E2)) admitted buffers; existing router owns search.
 /// A clear direct chord needs O(B) visits and O(1) local storage. Allocators, callbacks,
 /// adjacency/sort, solving and destruction have their own costs and latency limits.
 [[nodiscard]] NavigationStationaryGroundResult

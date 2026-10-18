@@ -85,7 +85,7 @@ enum {
     RGN_PRODUCT_VERSION_MINOR = 2,
     RGN_PRODUCT_VERSION_PATCH = 0,
     RGN_NATIVE_ABI_VERSION_MAJOR = 1,
-    RGN_NATIVE_ABI_VERSION_MINOR = 130,
+    RGN_NATIVE_ABI_VERSION_MINOR = 131,
     RGN_NATIVE_ABI_VERSION_PATCH = 0,
     RGN_NATIVE_API_VERSION_MAJOR = RGN_NATIVE_ABI_VERSION_MAJOR,
     RGN_NATIVE_API_VERSION_MINOR = RGN_NATIVE_ABI_VERSION_MINOR,
@@ -5779,7 +5779,9 @@ rgn_stationary_ground_info_init(void) { // NOLINT(modernize-redundant-void-arg):
  * success writes only info.written points. Body and output staging is also ledger-admitted.
  * The caller owns immutable observations, revision checks, fitting, swept-body/dynamics
  * certification and atomic installation. Terrain callbacks certify whole swept spheres.
- * A finite four-corner graph is incomplete: NO_PATH means no proposal in that graph.
+ * Corner seeds are augmented by pair-neck exits only on NO_PATH, under cumulative
+ * pair/expansion quotas and unchanged peak node/arc/memory limits. Both graphs are
+ * incomplete: NO_PATH means no proposal in those graphs, not geometric impossibility.
  * Unsupported mode/backend combinations return NOT_SUPPORTED; no CPU fallback.
  */
 RGN_NATIVE_API RgnNavigationStatus RGN_NATIVE_CALL
@@ -5794,6 +5796,15 @@ rgn_navigation_stationary_ground_propose(const RgnStationaryGroundQuery*,
                                          RgnVec3* output,
                                          uint64_t capacity,
                                          RgnStationaryGroundInfo*);
+
+/** ABI 1.131: native structural upper bound for stationary route output capacity.
+ * Pure metadata, no allocation, callbacks or quota consumption; output receives a
+ * bound capped by maximum_nodes. No route existence/validity guarantee. On platforms
+ * where an input exceeds size_t, or on null output, returns INVALID_ARGUMENT and
+ * leaves output untouched. Existing proposal calls may still use smaller buffers.
+ */
+RGN_NATIVE_API RgnNavigationStatus RGN_NATIVE_CALL
+rgn_navigation_stationary_ground_capacity(uint64_t bodies, uint64_t maximum_nodes, uint64_t* output);
 
 typedef enum RgnReservationRouteAlgorithm {
     RGN_RESERVATION_ROUTE_SPATIAL_EXCLUSION = 0,
@@ -8298,6 +8309,8 @@ typedef struct RgnNativeApi {
                                                                     RgnVec3*,
                                                                     uint64_t,
                                                                     RgnStationaryGroundInfo*);
+    /** ABI 1.131: structural output capacity, computed by the native seed registry. */
+    RgnNavigationStatus(RGN_NATIVE_CALL* stationary_ground_capacity)(uint64_t, uint64_t, uint64_t*);
 } RgnNativeApi;
 
 /** Bounded event stream. kind: 1 query, 2 chunk, 3 registry.
