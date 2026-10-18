@@ -1,0 +1,67 @@
+{
+  "scope": "Pure timed affine separation kernel only; consumer integration and performance not qualified",
+  "reference": "a491cca6fb870887fd4d18c7f6c64ada6ef0bb35",
+  "oracle_cases": 8785,
+  "oracle_mismatches": 0,
+  "environments": [
+    {
+      "name": "regular",
+      "exit": 0
+    },
+    {
+      "name": "sanitizers",
+      "exit": 0
+    },
+    {
+      "name": "fastmath",
+      "exit": 0
+    },
+    {
+      "name": "memcheck",
+      "exit": 0
+    }
+  ],
+  "framework_development": "build\\forecast-point-storage-20261018\\math-kernel-committable\\20261018-184849-ba76dccc\\regression.json",
+  "archive": {
+    "entries": 41,
+    "bytes": 1389284,
+    "sha256": "126b379c399e3d5129d43b7e0d1be5dddc3c7b1faa94b9829b7cb53a4a972bef"
+  },
+  "owned_sources": [
+    {
+      "path": "native/cmake/sources.cmake",
+      "bytes": 46248,
+      "sha256": "d5bc03e7df7d1bfc3a0138fe722f6a9fbe397b6a4b90bfb491fc1e21134f3026"
+    },
+    {
+      "path": "native/internal/rgn/framework/math/detail/binary64_interval.h",
+      "bytes": 3423,
+      "sha256": "ce9cf394148ebab74ad9cfb5c1aa4e3389d38e9bf25adc223b51bb69b3b15971"
+    },
+    {
+      "path": "native/internal/rgn/framework/math/detail/bounded_dyadic.h",
+      "bytes": 9765,
+      "sha256": "0a6f1b50e33c342e8d77f3f6717d82ba0ff4f9dcbfb0cad53cc37e2052ec82e3"
+    },
+    {
+      "path": "native/internal/rgn/framework/math/timed_linear_separation.h",
+      "bytes": 1906,
+      "sha256": "8516de53710e38edc8377c9ba0b404880483ea83da1066f7c8b079cb37643380"
+    },
+    {
+      "path": "native/src/framework/math/timed_linear_separation.cpp",
+      "bytes": 12130,
+      "sha256": "4c63845c87e29242af348e526c4081ec69d510f4145d8209a31723f504561bc2"
+    },
+    {
+      "path": "native/tests/framework_tests.cpp",
+      "bytes": 10769,
+      "sha256": "4125f7e48dd930bf3fdb2ec2f0447676df4bfe31bd206c03062a59469a36e79c"
+    },
+    {
+      "path": "native/tests/timed_separation_fixture.h",
+      "bytes": 5437,
+      "sha256": "d14f3c0e6a73dc0fa519eb4b706835f5975e9a6bfc5b53887338dad26da105fa"
+    }
+  ]
+}

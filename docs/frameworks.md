@@ -12,6 +12,13 @@ réservations communes n'importent pas CBS. La garde CTest
 
 ## Fondations et services natifs
 
+Le [prédicat de séparation temporelle](../native/internal/rgn/framework/math/timed_linear_separation.h)
+compare les segments affines depuis les valeurs primitives, sans monde hôte.
+Filtre d'intervalles puis calcul dyadique borné ; signe à trois valeurs, frontière
+laissée au consommateur, aucune allocation ni mutation du mode flottant.
+[Contrats isolés et limites](../test/benchmarks/reports/timed-separation-kernel-20261018/README.md) :
+intégration et performances des consommateurs encore à qualifier.
+
 
 Le contrat public [`MovementController`](../native/include/rgn/motion/control/movement_controller.h)
 sépare son [cycle de vie](../native/src/motion/control/movement_lifecycle.cpp)
