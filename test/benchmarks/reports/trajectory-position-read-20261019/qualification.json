@@ -1,0 +1,1807 @@
+{
+  "scope": "shared immutable trajectory position read; same public samples, validity and projection decisions",
+  "head_before_integration": "c14ffd6f2b55403b2d7e3cecec87f87d37bc2725",
+  "sources": {
+    "native/include/rgn/motion/trajectory/navigation_trajectory.h": "5c469a4c6a41f9003f7363cad9c892d1f34dfc98fd73742f040427a79494cfe1",
+    "native/internal/rgn/motion/trajectory/position_sampling.h": "7f93462a6af899f5f75ba9a985c3774382ad95ea1da683f5175dff3e8d8c9b24",
+    "native/internal/rgn/motion/following/trajectory_projection.h": "5d331a56f1d3a3f7429a7ac9d6f35bc56f69d584359894e913c930e2d1c6f83e",
+    "native/src/motion/trajectory/navigation_trajectory_sampling.cpp": "b91cf2d8b21b811220e7345e0d01ff2b3ad2742cc0feabf54e1725cabca39a07",
+    "native/tests/trajectory_position_fixture.h": "2f35afd9a5280fcde29b3cfa4eda00a6c7cd40b441139712251dbe9b2f817111",
+    "native/tests/trajectory_position_tests.cpp": "9bc8485505d2c4557e1615868807a8f54636b909288e4f3b2d5d479a97766b94",
+    "native/tests/CMakeLists.txt": "e338b894860a01a7dcd2109f2fa2ddcc7335e2b29701c70dc151762980825cc9",
+    "tools/test/development.json": "32c9b3daf056244ba7109ff7523388865362dad736110a89a77b2ff21589f4c3",
+    "tools/test/DEVELOPMENT.md": "3886231590e8ccba3b9f7b0cc57f550ff0e61a67402c93da1accbf578f9e9ea3"
+  },
+  "development": {
+    "windows-core": {
+      "report": "windows-core/20261018-231126-39c40619/regression.json",
+      "tests": 7,
+      "passed": true,
+      "stages": [
+        {
+          "name": "diff",
+          "command": [
+            "git",
+            "-C",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars",
+            "diff",
+            "--check",
+            "HEAD",
+            "--"
+          ],
+          "passed": true,
+          "elapsed_ms": 76.45829999819398,
+          "exit_code": 0
+        },
+        {
+          "name": "revision",
+          "command": [
+            "git",
+            "-C",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars",
+            "rev-parse",
+            "HEAD"
+          ],
+          "passed": true,
+          "elapsed_ms": 34.476000000722706,
+          "exit_code": 0
+        },
+        {
+          "name": "build",
+          "command": [
+            "C:\\Program Files\\CMake\\bin\\cmake.EXE",
+            "--build",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor",
+            "--config",
+            "Release",
+            "--parallel",
+            "4",
+            "--target",
+            "rgn.smoothing",
+            "rgn.movement-controller",
+            "rgn.steering-visibility",
+            "rgn.trajectory-position"
+          ],
+          "passed": true,
+          "elapsed_ms": 32068.919200013625,
+          "exit_code": 0
+        },
+        {
+          "name": "catalog",
+          "command": [
+            "C:\\Program Files\\CMake\\bin\\ctest.EXE",
+            "--test-dir",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor",
+            "-C",
+            "Release",
+            "--show-only=json-v1"
+          ],
+          "passed": true,
+          "elapsed_ms": 494.6246000181418,
+          "exit_code": 0
+        },
+        {
+          "name": "tests",
+          "command": [
+            "C:\\Program Files\\CMake\\bin\\ctest.EXE",
+            "--test-dir",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor",
+            "-C",
+            "Release",
+            "--parallel",
+            "4",
+            "--output-on-failure",
+            "--no-tests=error",
+            "--output-junit",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\trajectory-sampling-20261019\\windows-core\\20261018-231126-39c40619\\tests.xml",
+            "-R",
+            "^(rgn\\.configuration\\-contract|rgn\\.motion\\-control\\-packages|rgn\\.movement\\-controller|rgn\\.numeric\\-default\\-baseline|rgn\\.smoothing|rgn\\.steering\\-visibility|rgn\\.trajectory\\-position)$"
+          ],
+          "passed": true,
+          "elapsed_ms": 717.8746999998111,
+          "exit_code": 0
+        }
+      ]
+    },
+    "windows-integration": {
+      "report": "windows-integration/20261018-231234-5bfa101a/regression.json",
+      "tests": 107,
+      "passed": true,
+      "stages": [
+        {
+          "name": "diff",
+          "command": [
+            "git",
+            "-C",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars",
+            "diff",
+            "--check",
+            "HEAD",
+            "--"
+          ],
+          "passed": true,
+          "elapsed_ms": 131.62109997938387,
+          "exit_code": 0
+        },
+        {
+          "name": "revision",
+          "command": [
+            "git",
+            "-C",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars",
+            "rev-parse",
+            "HEAD"
+          ],
+          "passed": true,
+          "elapsed_ms": 58.771699987119064,
+          "exit_code": 0
+        },
+        {
+          "name": "build",
+          "command": [
+            "C:\\Program Files\\CMake\\bin\\cmake.EXE",
+            "--build",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor",
+            "--config",
+            "Release",
+            "--parallel",
+            "4",
+            "--target",
+            "rgn.c-api-cbs-search-defaults",
+            "rgn.c-api-prepared-reservations",
+            "rgn.cbs-bounded-optimality",
+            "rgn.cbs-catalog",
+            "rgn.cbs-catalog-engine",
+            "rgn.cbs-conflict-rank",
+            "rgn.cbs-contact-band",
+            "rgn.cbs-difference-bounds",
+            "rgn.cbs-domain-composition",
+            "rgn.cbs-domain-contracts",
+            "rgn.cbs-minimal-composition",
+            "rgn.cbs-occupancy",
+            "rgn.cbs-optimality-catalog",
+            "rgn.cbs-optimality-fixed",
+            "rgn.cbs-optimality-wide",
+            "rgn.cbs-reservations",
+            "rgn.cbs-spatial-bounds",
+            "rgn.cbs-trajectory-index",
+            "rgn.cbs-witness-hint",
+            "rgn.compute",
+            "rgn.domain-incremental",
+            "rgn.driven-motion-api",
+            "rgn.editor",
+            "rgn.editor-arrival-placement-tests",
+            "rgn.editor-cbs-bounded-tests",
+            "rgn.editor-cbs-reservation-tests",
+            "rgn.editor-report",
+            "rgn.editor-report-tests",
+            "rgn.editor-rested-retarget-tests",
+            "rgn.engine-composite-traffic",
+            "rgn.engine-driven",
+            "rgn.engine-driven-interruption",
+            "rgn.framework",
+            "rgn.ground-corpus",
+            "rgn.ground-incremental",
+            "rgn.ground-trajectory",
+            "rgn.incremental",
+            "rgn.incremental-execution",
+            "rgn.incremental-topology",
+            "rgn.intent-preparation",
+            "rgn.intent-projection",
+            "rgn.java-abi-layout",
+            "rgn.mapf",
+            "rgn.mapf-api",
+            "rgn.movement-controller",
+            "rgn.moving-deformation",
+            "rgn.moving-execution",
+            "rgn.moving-formation",
+            "rgn.moving-formation-api",
+            "rgn.moving-formation-extent",
+            "rgn.moving-metric",
+            "rgn.moving-restoration",
+            "rgn.moving-separation",
+            "rgn.multi-domain",
+            "rgn.navigation-service",
+            "rgn.orca-intent",
+            "rgn.path-batch",
+            "rgn.physical-avoidance",
+            "rgn.physical-intents",
+            "rgn.playback-schedule",
+            "rgn.prepared-avoidance-api",
+            "rgn.provider-incremental",
+            "rgn.provider-incremental-control",
+            "rgn.provider-incremental-corpus",
+            "rgn.query-policy",
+            "rgn.reachable-velocity",
+            "rgn.reservation-batch",
+            "rgn.reservation-execution",
+            "rgn.reservation-recovery",
+            "rgn.reservation-replan",
+            "rgn.reserved-traffic",
+            "rgn.smoothing",
+            "rgn.stationary-ground-guidance",
+            "rgn.steering-visibility",
+            "rgn.surface-incremental",
+            "rgn.surface-navigation",
+            "rgn.trajectory-shape",
+            "rgn.volume-motion",
+            "rgn_c",
+            "rgn.trajectory-position"
+          ],
+          "passed": true,
+          "elapsed_ms": 330054.8068000062,
+          "exit_code": 0
+        },
+        {
+          "name": "catalog",
+          "command": [
+            "C:\\Program Files\\CMake\\bin\\ctest.EXE",
+            "--test-dir",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor",
+            "-C",
+            "Release",
+            "--show-only=json-v1"
+          ],
+          "passed": true,
+          "elapsed_ms": 206.14419999765232,
+          "exit_code": 0
+        },
+        {
+          "name": "tests",
+          "command": [
+            "C:\\Program Files\\CMake\\bin\\ctest.EXE",
+            "--test-dir",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor",
+            "-C",
+            "Release",
+            "--parallel",
+            "4",
+            "--output-on-failure",
+            "--no-tests=error",
+            "--output-junit",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\trajectory-sampling-20261019\\windows-integration\\20261018-231234-5bfa101a\\tests.xml",
+            "-R",
+            "^(rgn\\.c\\-api\\-cbs\\-search\\-defaults|rgn\\.c\\-api\\-exports|rgn\\.c\\-api\\-prepared\\-reservations|rgn\\.c\\-api\\-v1\\-7\\-layout|rgn\\.cbs\\-bounded\\-optimality|rgn\\.cbs\\-bounded\\-optimality\\.1\\.25|rgn\\.cbs\\-bounded\\-optimality\\.2|rgn\\.cbs\\-catalog|rgn\\.cbs\\-catalog\\-engine|rgn\\.cbs\\-conflict\\-rank|rgn\\.cbs\\-contact\\-band|rgn\\.cbs\\-difference\\-bounds|rgn\\.cbs\\-domain\\-composition|rgn\\.cbs\\-domain\\-contracts|rgn\\.cbs\\-minimal\\-composition|rgn\\.cbs\\-occupancy|rgn\\.cbs\\-optimality\\-catalog|rgn\\.cbs\\-optimality\\-fixed|rgn\\.cbs\\-optimality\\-wide|rgn\\.cbs\\-reservations|rgn\\.cbs\\-spatial\\-bounds|rgn\\.cbs\\-trajectory\\-index|rgn\\.cbs\\-witness\\-hint|rgn\\.compute|rgn\\.configuration\\-contract|rgn\\.domain\\-incremental|rgn\\.driven\\-motion\\-api|rgn\\.editor\\-arrival\\-placement|rgn\\.editor\\-arrival\\-storage|rgn\\.editor\\-boundaries|rgn\\.editor\\-cbs\\-bounded|rgn\\.editor\\-cbs\\-generalization\\-city\\-bounded_arrival|rgn\\.editor\\-cbs\\-generalization\\-city\\-exact|rgn\\.editor\\-cbs\\-generalization\\-ground\\-bounded_arrival|rgn\\.editor\\-cbs\\-generalization\\-ground\\-exact|rgn\\.editor\\-cbs\\-generalization\\-refusals|rgn\\.editor\\-cbs\\-generalization\\-volume\\-bounded_arrival|rgn\\.editor\\-cbs\\-generalization\\-volume\\-exact|rgn\\.editor\\-cbs\\-reservations|rgn\\.editor\\-coordination\\-map\\-contracts|rgn\\.editor\\-replan\\-corpus|rgn\\.editor\\-reports|rgn\\.editor\\-rested\\-retarget|rgn\\.editor\\-support\\-forecast\\-generality|rgn\\.engine\\-composite\\-traffic|rgn\\.engine\\-driven|rgn\\.engine\\-driven\\-interruption|rgn\\.framework|rgn\\.ground\\-incremental|rgn\\.ground\\-incremental\\.dungeon|rgn\\.ground\\-incremental\\.undulating|rgn\\.ground\\-motion\\-corpus|rgn\\.ground\\-trajectory|rgn\\.incremental|rgn\\.incremental\\-execution|rgn\\.incremental\\-topology|rgn\\.incremental\\.dungeon|rgn\\.incremental\\.undulating|rgn\\.intent\\-preparation|rgn\\.intent\\-projection|rgn\\.java\\-abi\\-layout|rgn\\.java\\-api\\-parity|rgn\\.java\\-import\\-style|rgn\\.java\\-parity\\-guard|rgn\\.java\\-transport\\-boundaries|rgn\\.mapf|rgn\\.mapf\\-api|rgn\\.motion\\-control\\-packages|rgn\\.movement\\-controller|rgn\\.moving\\-deformation|rgn\\.moving\\-execution|rgn\\.moving\\-formation|rgn\\.moving\\-formation\\-api|rgn\\.moving\\-formation\\-extent|rgn\\.moving\\-metric|rgn\\.moving\\-restoration|rgn\\.moving\\-separation|rgn\\.multi\\-domain|rgn\\.navigation\\-service|rgn\\.numeric\\-default\\-baseline|rgn\\.orca\\-intent|rgn\\.path\\-batch|rgn\\.physical\\-avoidance|rgn\\.physical\\-intents|rgn\\.playback\\-schedule|rgn\\.prepared\\-avoidance\\-api|rgn\\.provider\\-incremental|rgn\\.provider\\-incremental\\-control|rgn\\.provider\\-incremental\\.dungeon|rgn\\.provider\\-incremental\\.undulating|rgn\\.query\\-policy|rgn\\.reachable\\-velocity|rgn\\.reservation\\-batch|rgn\\.reservation\\-execution|rgn\\.reservation\\-recovery|rgn\\.reservation\\-replan|rgn\\.reserved\\-traffic|rgn\\.smoothing|rgn\\.stationary\\-ground\\-guidance|rgn\\.steering\\-visibility|rgn\\.surface\\-incremental|rgn\\.surface\\-incremental\\.dungeon|rgn\\.surface\\-incremental\\.undulating|rgn\\.surface\\-navigation|rgn\\.trajectory\\-position|rgn\\.trajectory\\-shape|rgn\\.volume\\-motion)$"
+          ],
+          "passed": true,
+          "elapsed_ms": 248849.50599999866,
+          "exit_code": 0
+        },
+        {
+          "name": "java",
+          "command": [
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\bindings\\java\\gradlew.bat",
+            "-p",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\bindings\\java",
+            "--console=plain",
+            "check",
+            "nativeTest",
+            "-Drgn.native.library=C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\native\\librgn_c.dll",
+            "-Drgn.native.abi.layout.tool=C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\native\\tests\\rgn.java-abi-layout.exe",
+            "--project-cache-dir",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\java-development\\project-cache",
+            "--init-script",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\trajectory-sampling-20261019\\windows-integration\\20261018-231234-5bfa101a\\java-layout.init.gradle",
+            "-Drgn.development.buildDirectory=C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\java-development\\build",
+            "build",
+            "verifyPublication"
+          ],
+          "passed": true,
+          "elapsed_ms": 33011.56859999173,
+          "exit_code": 0
+        }
+      ]
+    },
+    "linux-integration": {
+      "report": "linux-integration/20261018-231236-2dd906b0/regression.json",
+      "tests": 107,
+      "passed": true,
+      "stages": [
+        {
+          "name": "diff",
+          "command": [
+            "git",
+            "-C",
+            "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars",
+            "diff",
+            "--check",
+            "HEAD",
+            "--"
+          ],
+          "passed": true,
+          "elapsed_ms": 482.447864007554,
+          "exit_code": 0
+        },
+        {
+          "name": "revision",
+          "command": [
+            "git",
+            "-C",
+            "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars",
+            "rev-parse",
+            "HEAD"
+          ],
+          "passed": true,
+          "elapsed_ms": 384.45293200493325,
+          "exit_code": 0
+        },
+        {
+          "name": "build",
+          "command": [
+            "/usr/bin/cmake",
+            "--build",
+            "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/Linux/editor-headless",
+            "--config",
+            "Release",
+            "--parallel",
+            "4",
+            "--target",
+            "rgn.c-api-cbs-search-defaults",
+            "rgn.c-api-prepared-reservations",
+            "rgn.cbs-bounded-optimality",
+            "rgn.cbs-catalog",
+            "rgn.cbs-catalog-engine",
+            "rgn.cbs-conflict-rank",
+            "rgn.cbs-contact-band",
+            "rgn.cbs-difference-bounds",
+            "rgn.cbs-domain-composition",
+            "rgn.cbs-domain-contracts",
+            "rgn.cbs-minimal-composition",
+            "rgn.cbs-occupancy",
+            "rgn.cbs-optimality-catalog",
+            "rgn.cbs-optimality-fixed",
+            "rgn.cbs-optimality-wide",
+            "rgn.cbs-reservations",
+            "rgn.cbs-spatial-bounds",
+            "rgn.cbs-trajectory-index",
+            "rgn.cbs-witness-hint",
+            "rgn.compute",
+            "rgn.domain-incremental",
+            "rgn.driven-motion-api",
+            "rgn.editor-arrival-placement-tests",
+            "rgn.editor-cbs-bounded-tests",
+            "rgn.editor-cbs-reservation-tests",
+            "rgn.editor-report",
+            "rgn.editor-report-tests",
+            "rgn.editor-rested-retarget-tests",
+            "rgn.engine-composite-traffic",
+            "rgn.engine-driven",
+            "rgn.engine-driven-interruption",
+            "rgn.framework",
+            "rgn.ground-corpus",
+            "rgn.ground-incremental",
+            "rgn.ground-trajectory",
+            "rgn.incremental",
+            "rgn.incremental-execution",
+            "rgn.incremental-topology",
+            "rgn.intent-preparation",
+            "rgn.intent-projection",
+            "rgn.java-abi-layout",
+            "rgn.mapf",
+            "rgn.mapf-api",
+            "rgn.movement-controller",
+            "rgn.moving-deformation",
+            "rgn.moving-execution",
+            "rgn.moving-formation",
+            "rgn.moving-formation-api",
+            "rgn.moving-formation-extent",
+            "rgn.moving-metric",
+            "rgn.moving-restoration",
+            "rgn.moving-separation",
+            "rgn.multi-domain",
+            "rgn.navigation-service",
+            "rgn.orca-intent",
+            "rgn.path-batch",
+            "rgn.physical-avoidance",
+            "rgn.physical-intents",
+            "rgn.playback-schedule",
+            "rgn.prepared-avoidance-api",
+            "rgn.provider-incremental",
+            "rgn.provider-incremental-control",
+            "rgn.provider-incremental-corpus",
+            "rgn.query-policy",
+            "rgn.reachable-velocity",
+            "rgn.reservation-batch",
+            "rgn.reservation-execution",
+            "rgn.reservation-recovery",
+            "rgn.reservation-replan",
+            "rgn.reserved-traffic",
+            "rgn.smoothing",
+            "rgn.stationary-ground-guidance",
+            "rgn.steering-visibility",
+            "rgn.surface-incremental",
+            "rgn.surface-navigation",
+            "rgn.trajectory-shape",
+            "rgn.volume-motion",
+            "rgn_c",
+            "rgn.trajectory-position"
+          ],
+          "passed": true,
+          "elapsed_ms": 1498494.9228510086,
+          "exit_code": 0
+        },
+        {
+          "name": "catalog",
+          "command": [
+            "/usr/bin/ctest",
+            "--test-dir",
+            "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/Linux/editor-headless",
+            "-C",
+            "Release",
+            "--show-only=json-v1"
+          ],
+          "passed": true,
+          "elapsed_ms": 1781.5054340026109,
+          "exit_code": 0
+        },
+        {
+          "name": "tests",
+          "command": [
+            "/usr/bin/ctest",
+            "--test-dir",
+            "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/Linux/editor-headless",
+            "-C",
+            "Release",
+            "--parallel",
+            "4",
+            "--output-on-failure",
+            "--no-tests=error",
+            "--output-junit",
+            "/tmp/rgn-position-development-n_brwv63/20261018-231236-2dd906b0/tests.xml",
+            "-R",
+            "^(rgn\\.c\\-api\\-cbs\\-search\\-defaults|rgn\\.c\\-api\\-exports|rgn\\.c\\-api\\-prepared\\-reservations|rgn\\.c\\-api\\-v1\\-7\\-layout|rgn\\.cbs\\-bounded\\-optimality|rgn\\.cbs\\-bounded\\-optimality\\.1\\.25|rgn\\.cbs\\-bounded\\-optimality\\.2|rgn\\.cbs\\-catalog|rgn\\.cbs\\-catalog\\-engine|rgn\\.cbs\\-conflict\\-rank|rgn\\.cbs\\-contact\\-band|rgn\\.cbs\\-difference\\-bounds|rgn\\.cbs\\-domain\\-composition|rgn\\.cbs\\-domain\\-contracts|rgn\\.cbs\\-minimal\\-composition|rgn\\.cbs\\-occupancy|rgn\\.cbs\\-optimality\\-catalog|rgn\\.cbs\\-optimality\\-fixed|rgn\\.cbs\\-optimality\\-wide|rgn\\.cbs\\-reservations|rgn\\.cbs\\-spatial\\-bounds|rgn\\.cbs\\-trajectory\\-index|rgn\\.cbs\\-witness\\-hint|rgn\\.compute|rgn\\.configuration\\-contract|rgn\\.domain\\-incremental|rgn\\.driven\\-motion\\-api|rgn\\.editor\\-arrival\\-placement|rgn\\.editor\\-arrival\\-storage|rgn\\.editor\\-boundaries|rgn\\.editor\\-cbs\\-bounded|rgn\\.editor\\-cbs\\-generalization\\-city\\-bounded_arrival|rgn\\.editor\\-cbs\\-generalization\\-city\\-exact|rgn\\.editor\\-cbs\\-generalization\\-ground\\-bounded_arrival|rgn\\.editor\\-cbs\\-generalization\\-ground\\-exact|rgn\\.editor\\-cbs\\-generalization\\-refusals|rgn\\.editor\\-cbs\\-generalization\\-volume\\-bounded_arrival|rgn\\.editor\\-cbs\\-generalization\\-volume\\-exact|rgn\\.editor\\-cbs\\-reservations|rgn\\.editor\\-coordination\\-map\\-contracts|rgn\\.editor\\-replan\\-corpus|rgn\\.editor\\-reports|rgn\\.editor\\-rested\\-retarget|rgn\\.editor\\-support\\-forecast\\-generality|rgn\\.engine\\-composite\\-traffic|rgn\\.engine\\-driven|rgn\\.engine\\-driven\\-interruption|rgn\\.framework|rgn\\.ground\\-incremental|rgn\\.ground\\-incremental\\.dungeon|rgn\\.ground\\-incremental\\.undulating|rgn\\.ground\\-motion\\-corpus|rgn\\.ground\\-trajectory|rgn\\.incremental|rgn\\.incremental\\-execution|rgn\\.incremental\\-topology|rgn\\.incremental\\.dungeon|rgn\\.incremental\\.undulating|rgn\\.intent\\-preparation|rgn\\.intent\\-projection|rgn\\.java\\-abi\\-layout|rgn\\.java\\-api\\-parity|rgn\\.java\\-import\\-style|rgn\\.java\\-parity\\-guard|rgn\\.java\\-transport\\-boundaries|rgn\\.mapf|rgn\\.mapf\\-api|rgn\\.motion\\-control\\-packages|rgn\\.movement\\-controller|rgn\\.moving\\-deformation|rgn\\.moving\\-execution|rgn\\.moving\\-formation|rgn\\.moving\\-formation\\-api|rgn\\.moving\\-formation\\-extent|rgn\\.moving\\-metric|rgn\\.moving\\-restoration|rgn\\.moving\\-separation|rgn\\.multi\\-domain|rgn\\.navigation\\-service|rgn\\.numeric\\-default\\-baseline|rgn\\.orca\\-intent|rgn\\.path\\-batch|rgn\\.physical\\-avoidance|rgn\\.physical\\-intents|rgn\\.playback\\-schedule|rgn\\.prepared\\-avoidance\\-api|rgn\\.provider\\-incremental|rgn\\.provider\\-incremental\\-control|rgn\\.provider\\-incremental\\.dungeon|rgn\\.provider\\-incremental\\.undulating|rgn\\.query\\-policy|rgn\\.reachable\\-velocity|rgn\\.reservation\\-batch|rgn\\.reservation\\-execution|rgn\\.reservation\\-recovery|rgn\\.reservation\\-replan|rgn\\.reserved\\-traffic|rgn\\.smoothing|rgn\\.stationary\\-ground\\-guidance|rgn\\.steering\\-visibility|rgn\\.surface\\-incremental|rgn\\.surface\\-incremental\\.dungeon|rgn\\.surface\\-incremental\\.undulating|rgn\\.surface\\-navigation|rgn\\.trajectory\\-position|rgn\\.trajectory\\-shape|rgn\\.volume\\-motion)$"
+          ],
+          "passed": true,
+          "elapsed_ms": 166840.64994299843,
+          "exit_code": 0
+        },
+        {
+          "name": "java",
+          "command": [
+            "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/bindings/java/gradlew",
+            "-p",
+            "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/bindings/java",
+            "--console=plain",
+            "check",
+            "nativeTest",
+            "-Drgn.native.library=/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/Linux/editor-headless/native/librgn_c.so.1.131.0",
+            "-Drgn.native.abi.layout.tool=/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/Linux/editor-headless/native/tests/rgn.java-abi-layout",
+            "--project-cache-dir",
+            "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/Linux/java-contact-integration/project-cache",
+            "--init-script",
+            "/tmp/rgn-position-development-n_brwv63/20261018-231236-2dd906b0/java-layout.init.gradle",
+            "-Drgn.development.buildDirectory=/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/Linux/java-contact-integration/build",
+            "build",
+            "verifyPublication"
+          ],
+          "passed": true,
+          "elapsed_ms": 66041.47478198865,
+          "exit_code": 0
+        }
+      ]
+    }
+  },
+  "linux_runtime": {
+    "benchmark-native.a": {
+      "reference": "/home/riege/rgn-forecast-owner-observer-20261019/benchmark-native.a",
+      "reference_sha256": "68bf6b49ece975e18ab4a113ba85122f5632a2a66ca681c6963089cde65f219f",
+      "candidate": "/home/riege/rgn-position-sampling-20261019/benchmark-native.a",
+      "candidate_sha256": "bf93bd8426bc5c19b3057413b3d056f7857577543a3a23b312d156e545da5468",
+      "identical": false
+    },
+    "editor-report": {
+      "reference": "/home/riege/rgn-forecast-owner-observer-20261019/editor-report",
+      "reference_sha256": "9b97d7c011aa9e85b29e1491902a761abb31d3b6008f6409f196b8a8e36146ed",
+      "candidate": "/home/riege/rgn-position-sampling-20261019/editor-report",
+      "candidate_sha256": "b9d7bf022b90eb16d85eead990a70a7dc18850ad9d5213bc32f0777fe15db8e4",
+      "identical": false
+    }
+  },
+  "windows_runtime": {
+    "reference": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\forecast-owner-20261018\\candidate-observer\\rgn.editor-report.exe",
+    "reference_sha256": "bbb2132003fec5606ae9229f45cc5781d31991ff0ceaf91e98cb7eccb84c183a",
+    "candidate": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\trajectory-sampling-20261019\\candidate\\rgn.editor-report.exe",
+    "candidate_sha256": "b41ae92c3f698935347ff1c721cff8ac12dd8070a60d64f5a58bb34acaa2d359"
+  },
+  "numeric_oracle": {
+    "passed": true,
+    "source_sha256": "9d10b49b772b086e46e89863f08d5f89fd802bbadb9a6f63ab6d95b2b8250fda",
+    "roles": {
+      "reference": {
+        "compile_command": [
+          "/usr/bin/c++",
+          "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/trajectory-sampling-20261019/reference-source/native/include",
+          "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+          "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+          "-O3",
+          "-DNDEBUG",
+          "-std=c++20",
+          "-fPIC",
+          "-fvisibility=hidden",
+          "-fvisibility-inlines-hidden",
+          "-Wall",
+          "-Wextra",
+          "-Wpedantic",
+          "-Wconversion",
+          "-Wshadow",
+          "-Wformat=2",
+          "-Wundef",
+          "-Wsign-conversion",
+          "-Wnon-virtual-dtor",
+          "-Woverloaded-virtual",
+          "-Wold-style-cast",
+          "-Wnull-dereference",
+          "-Wdouble-promotion",
+          "-Werror",
+          "-o",
+          "/home/riege/rgn-position-sampling-20261019/oracle-current/reference.o",
+          "-c",
+          "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/trajectory-sampling-20261019/position_oracle.cpp"
+        ],
+        "compile_exit": 0,
+        "link_command": [
+          "/usr/bin/c++",
+          "-O3",
+          "-DNDEBUG",
+          "-pthread",
+          "/home/riege/rgn-position-sampling-20261019/oracle-current/reference.o",
+          "-o",
+          "/home/riege/rgn-position-sampling-20261019/oracle-current/reference",
+          "tools/editor/librgn_editor_jobs.a",
+          "tools/editor/librgn_editor_simulation.a",
+          "tools/editor/librgn_editor_timeline.a",
+          "tools/editor/librgn_editor_reporting.a",
+          "tools/editor/librgn_editor_scene.a",
+          "tools/editor/librgn_editor_view.a",
+          "tools/editor/librgn_editor_io.a",
+          "tools/editor/librgn_editor_actor_codec.a",
+          "tools/editor/librgn_editor_terrain_brush.a",
+          "tools/editor/librgn_editor_actor_motion.a",
+          "tools/editor/librgn_editor_avoidance_runtime.a",
+          "tools/editor/librgn_editor_navigation_build.a",
+          "tools/editor/librgn_editor_actors.a",
+          "tools/editor/librgn_editor_geometry.a",
+          "/home/riege/rgn-forecast-owner-observer-20261019/benchmark-native.a",
+          "-ldl",
+          "dependencies/jolt/libJolt.a"
+        ],
+        "link_exit": 0,
+        "command": [
+          "/home/riege/rgn-position-sampling-20261019/oracle-current/reference",
+          "/tmp/rgn-position-oracle-b6z3anii/reference.bits"
+        ],
+        "binary_sha256": "f0d07016dc024facde8ffb967704296e361d1b380f7cdafee3c2376597a12e5d",
+        "archive_sha256": "68bf6b49ece975e18ab4a113ba85122f5632a2a66ca681c6963089cde65f219f",
+        "exit": 0,
+        "metrics": {
+          "builds": "576",
+          "accepted": "480",
+          "rejected": "96",
+          "full_reads": "425280",
+          "position_checks": "0"
+        },
+        "output_bytes": 21970944,
+        "output_sha256": "c632307f84f5c210c6aa01fcb86940e9e8c0a402b43b92b21bdb70a9306bb8e6"
+      },
+      "candidate": {
+        "compile_command": [
+          "/usr/bin/c++",
+          "-DRGN_POSITION_DIAGNOSTIC",
+          "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+          "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+          "-O3",
+          "-DNDEBUG",
+          "-std=c++20",
+          "-fPIC",
+          "-fvisibility=hidden",
+          "-fvisibility-inlines-hidden",
+          "-Wall",
+          "-Wextra",
+          "-Wpedantic",
+          "-Wconversion",
+          "-Wshadow",
+          "-Wformat=2",
+          "-Wundef",
+          "-Wsign-conversion",
+          "-Wnon-virtual-dtor",
+          "-Woverloaded-virtual",
+          "-Wold-style-cast",
+          "-Wnull-dereference",
+          "-Wdouble-promotion",
+          "-Werror",
+          "-o",
+          "/home/riege/rgn-position-sampling-20261019/oracle-current/candidate.o",
+          "-c",
+          "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/trajectory-sampling-20261019/position_oracle.cpp"
+        ],
+        "compile_exit": 0,
+        "link_command": [
+          "/usr/bin/c++",
+          "-O3",
+          "-DNDEBUG",
+          "-pthread",
+          "/home/riege/rgn-position-sampling-20261019/oracle-current/candidate.o",
+          "-o",
+          "/home/riege/rgn-position-sampling-20261019/oracle-current/candidate",
+          "tools/editor/librgn_editor_jobs.a",
+          "tools/editor/librgn_editor_simulation.a",
+          "tools/editor/librgn_editor_timeline.a",
+          "tools/editor/librgn_editor_reporting.a",
+          "tools/editor/librgn_editor_scene.a",
+          "tools/editor/librgn_editor_view.a",
+          "tools/editor/librgn_editor_io.a",
+          "tools/editor/librgn_editor_actor_codec.a",
+          "tools/editor/librgn_editor_terrain_brush.a",
+          "tools/editor/librgn_editor_actor_motion.a",
+          "tools/editor/librgn_editor_avoidance_runtime.a",
+          "tools/editor/librgn_editor_navigation_build.a",
+          "tools/editor/librgn_editor_actors.a",
+          "tools/editor/librgn_editor_geometry.a",
+          "/home/riege/rgn-position-sampling-20261019/benchmark-native.a",
+          "-ldl",
+          "dependencies/jolt/libJolt.a"
+        ],
+        "link_exit": 0,
+        "command": [
+          "/home/riege/rgn-position-sampling-20261019/oracle-current/candidate",
+          "/tmp/rgn-position-oracle-b6z3anii/candidate.bits"
+        ],
+        "binary_sha256": "bc35e3d14787c9e6d5e9387c02ee7ff6d8e882384c1d46956dc805cfb3a6abc5",
+        "archive_sha256": "bf93bd8426bc5c19b3057413b3d056f7857577543a3a23b312d156e545da5468",
+        "exit": 0,
+        "metrics": {
+          "builds": "576",
+          "accepted": "480",
+          "rejected": "96",
+          "full_reads": "425280",
+          "position_checks": "288000"
+        },
+        "output_bytes": 21970944,
+        "output_sha256": "c632307f84f5c210c6aa01fcb86940e9e8c0a402b43b92b21bdb70a9306bb8e6"
+      }
+    },
+    "scope": "fully rebuilt current native archive vs c14; bitwise sample and position contract campaign, not whole-project qualification"
+  },
+  "source_reviews": [
+    {
+      "source": "native/src/motion/trajectory/navigation_trajectory_sampling.cpp",
+      "role": "reference",
+      "command": [
+        "clang-tidy-22",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/trajectory-sampling-20261019/reference-source/native/src/motion/trajectory/navigation_trajectory_sampling.cpp",
+        "-warnings-as-errors=*",
+        "-header-filter=(position_sampling|trajectory_projection|navigation_trajectory)\\.h$",
+        "--",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/trajectory-sampling-20261019/reference-source/native/internal",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/trajectory-sampling-20261019/reference-source/native/include",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+        "-O3",
+        "-DNDEBUG",
+        "-std=c++20",
+        "-fPIC",
+        "-fvisibility=hidden",
+        "-fvisibility-inlines-hidden",
+        "-Wall",
+        "-Wextra",
+        "-Wpedantic",
+        "-Wconversion",
+        "-Wshadow",
+        "-Wformat=2",
+        "-Wundef",
+        "-Wsign-conversion",
+        "-Wnon-virtual-dtor",
+        "-Woverloaded-virtual",
+        "-Wold-style-cast",
+        "-Wnull-dereference",
+        "-Wdouble-promotion",
+        "-Werror"
+      ],
+      "exit": 0
+    },
+    {
+      "source": "native/src/motion/trajectory/navigation_trajectory_sampling.cpp",
+      "role": "candidate",
+      "command": [
+        "clang-tidy-22",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/src/motion/trajectory/navigation_trajectory_sampling.cpp",
+        "-warnings-as-errors=*",
+        "-header-filter=(position_sampling|trajectory_projection|navigation_trajectory)\\.h$",
+        "--",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+        "-O3",
+        "-DNDEBUG",
+        "-std=c++20",
+        "-fPIC",
+        "-fvisibility=hidden",
+        "-fvisibility-inlines-hidden",
+        "-Wall",
+        "-Wextra",
+        "-Wpedantic",
+        "-Wconversion",
+        "-Wshadow",
+        "-Wformat=2",
+        "-Wundef",
+        "-Wsign-conversion",
+        "-Wnon-virtual-dtor",
+        "-Woverloaded-virtual",
+        "-Wold-style-cast",
+        "-Wnull-dereference",
+        "-Wdouble-promotion",
+        "-Werror"
+      ],
+      "exit": 0
+    },
+    {
+      "source": "native/src/motion/control/movement_controller.cpp",
+      "role": "reference",
+      "command": [
+        "clang-tidy-22",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/trajectory-sampling-20261019/reference-source/native/src/motion/control/movement_controller.cpp",
+        "-warnings-as-errors=*",
+        "-header-filter=(position_sampling|trajectory_projection|navigation_trajectory)\\.h$",
+        "--",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/trajectory-sampling-20261019/reference-source/native/internal",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/trajectory-sampling-20261019/reference-source/native/include",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+        "-O3",
+        "-DNDEBUG",
+        "-std=c++20",
+        "-fPIC",
+        "-fvisibility=hidden",
+        "-fvisibility-inlines-hidden",
+        "-Wall",
+        "-Wextra",
+        "-Wpedantic",
+        "-Wconversion",
+        "-Wshadow",
+        "-Wformat=2",
+        "-Wundef",
+        "-Wsign-conversion",
+        "-Wnon-virtual-dtor",
+        "-Woverloaded-virtual",
+        "-Wold-style-cast",
+        "-Wnull-dereference",
+        "-Wdouble-promotion",
+        "-Werror"
+      ],
+      "exit": 0
+    },
+    {
+      "source": "native/src/motion/control/movement_controller.cpp",
+      "role": "candidate",
+      "command": [
+        "clang-tidy-22",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/src/motion/control/movement_controller.cpp",
+        "-warnings-as-errors=*",
+        "-header-filter=(position_sampling|trajectory_projection|navigation_trajectory)\\.h$",
+        "--",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+        "-O3",
+        "-DNDEBUG",
+        "-std=c++20",
+        "-fPIC",
+        "-fvisibility=hidden",
+        "-fvisibility-inlines-hidden",
+        "-Wall",
+        "-Wextra",
+        "-Wpedantic",
+        "-Wconversion",
+        "-Wshadow",
+        "-Wformat=2",
+        "-Wundef",
+        "-Wsign-conversion",
+        "-Wnon-virtual-dtor",
+        "-Woverloaded-virtual",
+        "-Wold-style-cast",
+        "-Wnull-dereference",
+        "-Wdouble-promotion",
+        "-Werror"
+      ],
+      "exit": 0
+    },
+    {
+      "source": "fixture_review.cpp",
+      "role": "candidate",
+      "command": [
+        "clang-tidy-22",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/trajectory-sampling-20261019/fixture_review.cpp",
+        "-warnings-as-errors=*",
+        "-header-filter=(trajectory_position_fixture|position_sampling)\\.h$",
+        "--",
+        "-std=c++20",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include"
+      ],
+      "exit": 0
+    }
+  ],
+  "sanitizers": {
+    "passed": true,
+    "scope": "modified sampler/projection objects and oracle instrumented; remaining fully rebuilt current native objects uninstrumented; numeric self-check inside each execution, native differential proof retained separately",
+    "native_archive_sha256": "bf93bd8426bc5c19b3057413b3d056f7857577543a3a23b312d156e545da5468",
+    "source_sha256": "9d10b49b772b086e46e89863f08d5f89fd802bbadb9a6f63ab6d95b2b8250fda",
+    "stages": [
+      {
+        "name": "asan-ubsan-compile-navigation_trajectory_sampling.cpp",
+        "command": [
+          "clang++-22",
+          "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+          "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+          "-O3",
+          "-DNDEBUG",
+          "-std=c++20",
+          "-fPIC",
+          "-fvisibility=hidden",
+          "-fvisibility-inlines-hidden",
+          "-Wall",
+          "-Wextra",
+          "-Wpedantic",
+          "-Wconversion",
+          "-Wshadow",
+          "-Wformat=2",
+          "-Wundef",
+          "-Wsign-conversion",
+          "-Wnon-virtual-dtor",
+          "-Woverloaded-virtual",
+          "-Wold-style-cast",
+          "-Wnull-dereference",
+          "-Wdouble-promotion",
+          "-Werror",
+          "-o",
+          "/tmp/rgn-owned-position-sanitizers-4c86kz8x/asan-ubsan/navigation_trajectory_sampling.cpp.o",
+          "-c",
+          "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/src/motion/trajectory/navigation_trajectory_sampling.cpp",
+          "-O1",
+          "-g",
+          "-fno-omit-frame-pointer",
+          "-fsanitize=address,undefined"
+        ],
+        "exit": 0
+      },
+      {
+        "name": "asan-ubsan-compile-movement_controller.cpp",
+        "command": [
+          "clang++-22",
+          "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+          "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+          "-O3",
+          "-DNDEBUG",
+          "-std=c++20",
+          "-fPIC",
+          "-fvisibility=hidden",
+          "-fvisibility-inlines-hidden",
+          "-Wall",
+          "-Wextra",
+          "-Wpedantic",
+          "-Wconversion",
+          "-Wshadow",
+          "-Wformat=2",
+          "-Wundef",
+          "-Wsign-conversion",
+          "-Wnon-virtual-dtor",
+          "-Woverloaded-virtual",
+          "-Wold-style-cast",
+          "-Wnull-dereference",
+          "-Wdouble-promotion",
+          "-Werror",
+          "-o",
+          "/tmp/rgn-owned-position-sanitizers-4c86kz8x/asan-ubsan/movement_controller.cpp.o",
+          "-c",
+          "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/src/motion/control/movement_controller.cpp",
+          "-O1",
+          "-g",
+          "-fno-omit-frame-pointer",
+          "-fsanitize=address,undefined"
+        ],
+        "exit": 0
+      },
+      {
+        "name": "asan-ubsan-replace",
+        "command": [
+          "ar",
+          "r",
+          "/tmp/rgn-owned-position-sanitizers-4c86kz8x/asan-ubsan/native.a",
+          "/tmp/rgn-owned-position-sanitizers-4c86kz8x/asan-ubsan/navigation_trajectory_sampling.cpp.o",
+          "/tmp/rgn-owned-position-sanitizers-4c86kz8x/asan-ubsan/movement_controller.cpp.o"
+        ],
+        "exit": 0
+      },
+      {
+        "name": "asan-ubsan-compile-oracle",
+        "command": [
+          "clang++-22",
+          "-DRGN_POSITION_DIAGNOSTIC",
+          "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+          "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+          "-O3",
+          "-DNDEBUG",
+          "-std=c++20",
+          "-fPIC",
+          "-fvisibility=hidden",
+          "-fvisibility-inlines-hidden",
+          "-Wall",
+          "-Wextra",
+          "-Wpedantic",
+          "-Wconversion",
+          "-Wshadow",
+          "-Wformat=2",
+          "-Wundef",
+          "-Wsign-conversion",
+          "-Wnon-virtual-dtor",
+          "-Woverloaded-virtual",
+          "-Wold-style-cast",
+          "-Wnull-dereference",
+          "-Wdouble-promotion",
+          "-Werror",
+          "-o",
+          "/tmp/rgn-owned-position-sanitizers-4c86kz8x/asan-ubsan/oracle.o",
+          "-c",
+          "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/trajectory-sampling-20261019/position_oracle.cpp",
+          "-O1",
+          "-g",
+          "-fno-omit-frame-pointer",
+          "-fsanitize=address,undefined"
+        ],
+        "exit": 0
+      },
+      {
+        "name": "asan-ubsan-link",
+        "command": [
+          "clang++-22",
+          "-O3",
+          "-DNDEBUG",
+          "-pthread",
+          "/tmp/rgn-owned-position-sanitizers-4c86kz8x/asan-ubsan/oracle.o",
+          "-o",
+          "/tmp/rgn-owned-position-sanitizers-4c86kz8x/asan-ubsan/oracle",
+          "tools/editor/librgn_editor_jobs.a",
+          "tools/editor/librgn_editor_simulation.a",
+          "tools/editor/librgn_editor_timeline.a",
+          "tools/editor/librgn_editor_reporting.a",
+          "tools/editor/librgn_editor_scene.a",
+          "tools/editor/librgn_editor_view.a",
+          "tools/editor/librgn_editor_io.a",
+          "tools/editor/librgn_editor_actor_codec.a",
+          "tools/editor/librgn_editor_terrain_brush.a",
+          "tools/editor/librgn_editor_actor_motion.a",
+          "tools/editor/librgn_editor_avoidance_runtime.a",
+          "tools/editor/librgn_editor_navigation_build.a",
+          "tools/editor/librgn_editor_actors.a",
+          "tools/editor/librgn_editor_geometry.a",
+          "/tmp/rgn-owned-position-sanitizers-4c86kz8x/asan-ubsan/native.a",
+          "-ldl",
+          "dependencies/jolt/libJolt.a",
+          "-O1",
+          "-g",
+          "-fno-omit-frame-pointer",
+          "-fsanitize=address,undefined"
+        ],
+        "exit": 0
+      },
+      {
+        "name": "asan-ubsan-execute",
+        "command": [
+          "/tmp/rgn-owned-position-sanitizers-4c86kz8x/asan-ubsan/oracle",
+          "/tmp/rgn-owned-position-sanitizers-4c86kz8x/asan-ubsan/samples.bits"
+        ],
+        "exit": 0
+      },
+      {
+        "name": "memcheck-compile-navigation_trajectory_sampling.cpp",
+        "command": [
+          "clang++-22",
+          "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+          "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+          "-O3",
+          "-DNDEBUG",
+          "-std=c++20",
+          "-fPIC",
+          "-fvisibility=hidden",
+          "-fvisibility-inlines-hidden",
+          "-Wall",
+          "-Wextra",
+          "-Wpedantic",
+          "-Wconversion",
+          "-Wshadow",
+          "-Wformat=2",
+          "-Wundef",
+          "-Wsign-conversion",
+          "-Wnon-virtual-dtor",
+          "-Woverloaded-virtual",
+          "-Wold-style-cast",
+          "-Wnull-dereference",
+          "-Wdouble-promotion",
+          "-Werror",
+          "-o",
+          "/tmp/rgn-owned-position-sanitizers-4c86kz8x/memcheck/navigation_trajectory_sampling.cpp.o",
+          "-c",
+          "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/src/motion/trajectory/navigation_trajectory_sampling.cpp",
+          "-O1",
+          "-g",
+          "-fno-omit-frame-pointer"
+        ],
+        "exit": 0
+      },
+      {
+        "name": "memcheck-compile-movement_controller.cpp",
+        "command": [
+          "clang++-22",
+          "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+          "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+          "-O3",
+          "-DNDEBUG",
+          "-std=c++20",
+          "-fPIC",
+          "-fvisibility=hidden",
+          "-fvisibility-inlines-hidden",
+          "-Wall",
+          "-Wextra",
+          "-Wpedantic",
+          "-Wconversion",
+          "-Wshadow",
+          "-Wformat=2",
+          "-Wundef",
+          "-Wsign-conversion",
+          "-Wnon-virtual-dtor",
+          "-Woverloaded-virtual",
+          "-Wold-style-cast",
+          "-Wnull-dereference",
+          "-Wdouble-promotion",
+          "-Werror",
+          "-o",
+          "/tmp/rgn-owned-position-sanitizers-4c86kz8x/memcheck/movement_controller.cpp.o",
+          "-c",
+          "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/src/motion/control/movement_controller.cpp",
+          "-O1",
+          "-g",
+          "-fno-omit-frame-pointer"
+        ],
+        "exit": 0
+      },
+      {
+        "name": "memcheck-replace",
+        "command": [
+          "ar",
+          "r",
+          "/tmp/rgn-owned-position-sanitizers-4c86kz8x/memcheck/native.a",
+          "/tmp/rgn-owned-position-sanitizers-4c86kz8x/memcheck/navigation_trajectory_sampling.cpp.o",
+          "/tmp/rgn-owned-position-sanitizers-4c86kz8x/memcheck/movement_controller.cpp.o"
+        ],
+        "exit": 0
+      },
+      {
+        "name": "memcheck-compile-oracle",
+        "command": [
+          "clang++-22",
+          "-DRGN_POSITION_DIAGNOSTIC",
+          "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+          "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+          "-O3",
+          "-DNDEBUG",
+          "-std=c++20",
+          "-fPIC",
+          "-fvisibility=hidden",
+          "-fvisibility-inlines-hidden",
+          "-Wall",
+          "-Wextra",
+          "-Wpedantic",
+          "-Wconversion",
+          "-Wshadow",
+          "-Wformat=2",
+          "-Wundef",
+          "-Wsign-conversion",
+          "-Wnon-virtual-dtor",
+          "-Woverloaded-virtual",
+          "-Wold-style-cast",
+          "-Wnull-dereference",
+          "-Wdouble-promotion",
+          "-Werror",
+          "-o",
+          "/tmp/rgn-owned-position-sanitizers-4c86kz8x/memcheck/oracle.o",
+          "-c",
+          "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/trajectory-sampling-20261019/position_oracle.cpp",
+          "-O1",
+          "-g",
+          "-fno-omit-frame-pointer"
+        ],
+        "exit": 0
+      },
+      {
+        "name": "memcheck-link",
+        "command": [
+          "clang++-22",
+          "-O3",
+          "-DNDEBUG",
+          "-pthread",
+          "/tmp/rgn-owned-position-sanitizers-4c86kz8x/memcheck/oracle.o",
+          "-o",
+          "/tmp/rgn-owned-position-sanitizers-4c86kz8x/memcheck/oracle",
+          "tools/editor/librgn_editor_jobs.a",
+          "tools/editor/librgn_editor_simulation.a",
+          "tools/editor/librgn_editor_timeline.a",
+          "tools/editor/librgn_editor_reporting.a",
+          "tools/editor/librgn_editor_scene.a",
+          "tools/editor/librgn_editor_view.a",
+          "tools/editor/librgn_editor_io.a",
+          "tools/editor/librgn_editor_actor_codec.a",
+          "tools/editor/librgn_editor_terrain_brush.a",
+          "tools/editor/librgn_editor_actor_motion.a",
+          "tools/editor/librgn_editor_avoidance_runtime.a",
+          "tools/editor/librgn_editor_navigation_build.a",
+          "tools/editor/librgn_editor_actors.a",
+          "tools/editor/librgn_editor_geometry.a",
+          "/tmp/rgn-owned-position-sanitizers-4c86kz8x/memcheck/native.a",
+          "-ldl",
+          "dependencies/jolt/libJolt.a",
+          "-O1",
+          "-g",
+          "-fno-omit-frame-pointer"
+        ],
+        "exit": 0
+      },
+      {
+        "name": "memcheck-execute",
+        "command": [
+          "valgrind",
+          "--tool=memcheck",
+          "--leak-check=full",
+          "--show-leak-kinds=all",
+          "--errors-for-leak-kinds=definite,indirect",
+          "--error-exitcode=97",
+          "/tmp/rgn-owned-position-sanitizers-4c86kz8x/memcheck/oracle",
+          "/tmp/rgn-owned-position-sanitizers-4c86kz8x/memcheck/samples.bits"
+        ],
+        "exit": 0
+      }
+    ]
+  },
+  "ground_per_platform": {
+    "scenes": 18,
+    "safe_arrivals": 96,
+    "reports": 27,
+    "every_non_timing_field_identical": true,
+    "all_memory_counters_included": true,
+    "native_tube_checks": 82296
+  },
+  "bounded_per_platform": {
+    "catalogues": 8,
+    "safe_arrivals": 192,
+    "original_caps_consumed": true
+  },
+  "benchmarks": {
+    "entries": 21,
+    "protected_client_executables": 20,
+    "fresh_both_roles": true,
+    "absolute_reference_and_candidate": true,
+    "controlled_comparisons": true,
+    "dated_proof_reuse": 0,
+    "passed": true
+  },
+  "controls": {
+    "8-tangent_grid-catalog-original": {
+      "controlled": {
+        "passed": true,
+        "reference_median_ms": 378.89358749999997,
+        "candidate_median_ms": 397.01236200000005,
+        "maximum_allowed_median_ms": 416.78294625,
+        "maximum_median_regression_percent": 10,
+        "jitter_allowance_ms": 5,
+        "candidate_within_limit": true,
+        "distributions": {
+          "reference": {
+            "count": 8,
+            "min_ms": 368.642467,
+            "median_ms": 378.89358749999997,
+            "max_ms": 428.416702,
+            "median_absolute_deviation_ms": 8.229612499999973
+          },
+          "candidate": {
+            "count": 8,
+            "min_ms": 367.110633,
+            "median_ms": 397.01236200000005,
+            "max_ms": 480.934466,
+            "median_absolute_deviation_ms": 11.974808999999993
+          },
+          "reference_control": {
+            "count": 8,
+            "min_ms": 375.888971,
+            "median_ms": 394.5611475,
+            "max_ms": 525.186456,
+            "median_absolute_deviation_ms": 17.435304000000002
+          }
+        },
+        "reference_control": {
+          "passed": true,
+          "forward": {
+            "passed": true,
+            "reference_median_ms": 378.89358749999997,
+            "candidate_median_ms": 394.5611475,
+            "maximum_allowed_median_ms": 416.78294625,
+            "maximum_median_regression_percent": 10,
+            "jitter_allowance_ms": 5
+          },
+          "reverse": {
+            "passed": true,
+            "reference_median_ms": 394.5611475,
+            "candidate_median_ms": 378.89358749999997,
+            "maximum_allowed_median_ms": 434.01726225000004,
+            "maximum_median_regression_percent": 10,
+            "jitter_allowance_ms": 5
+          }
+        },
+        "verdict": "passed",
+        "metric": "catalog_ms",
+        "ceiling_ms": null,
+        "ceiling_violations": []
+      },
+      "wall": {
+        "passed": true,
+        "reference_median_ms": 983.25036100141,
+        "candidate_median_ms": 982.7306989900535,
+        "maximum_allowed_median_ms": 1081.575397101551,
+        "maximum_median_regression_percent": 10,
+        "jitter_allowance_ms": 5,
+        "candidate_within_limit": true,
+        "distributions": {
+          "reference": {
+            "count": 8,
+            "min_ms": 913.0309699976351,
+            "median_ms": 983.25036100141,
+            "max_ms": 1182.4552420002874,
+            "median_absolute_deviation_ms": 37.391258498246316
+          },
+          "candidate": {
+            "count": 8,
+            "min_ms": 937.7024120040005,
+            "median_ms": 982.7306989900535,
+            "max_ms": 1152.3187610000605,
+            "median_absolute_deviation_ms": 42.28846448677359
+          },
+          "reference_control": {
+            "count": 8,
+            "min_ms": 909.0129090036498,
+            "median_ms": 965.5750090023503,
+            "max_ms": 1420.3294329927303,
+            "median_absolute_deviation_ms": 21.332363998226356
+          }
+        },
+        "reference_control": {
+          "passed": true,
+          "forward": {
+            "passed": true,
+            "reference_median_ms": 983.25036100141,
+            "candidate_median_ms": 965.5750090023503,
+            "maximum_allowed_median_ms": 1081.575397101551,
+            "maximum_median_regression_percent": 10,
+            "jitter_allowance_ms": 5
+          },
+          "reverse": {
+            "passed": true,
+            "reference_median_ms": 965.5750090023503,
+            "candidate_median_ms": 983.25036100141,
+            "maximum_allowed_median_ms": 1062.1325099025853,
+            "maximum_median_regression_percent": 10,
+            "jitter_allowance_ms": 5
+          }
+        },
+        "verdict": "passed"
+      },
+      "source_sha256": "45443db9632bac0ad38869f131448e65373c003ef894a2a0e66071dd721d8846"
+    },
+    "16-minimum_cost_perimeter-catalog-original": {
+      "controlled": {
+        "passed": true,
+        "reference_median_ms": 765.6139284999999,
+        "candidate_median_ms": 771.74349,
+        "maximum_allowed_median_ms": 842.17532135,
+        "maximum_median_regression_percent": 10,
+        "jitter_allowance_ms": 5,
+        "candidate_within_limit": true,
+        "distributions": {
+          "reference": {
+            "count": 8,
+            "min_ms": 759.80327,
+            "median_ms": 765.6139284999999,
+            "max_ms": 808.681343,
+            "median_absolute_deviation_ms": 4.344042999999942
+          },
+          "candidate": {
+            "count": 8,
+            "min_ms": 754.95074,
+            "median_ms": 771.74349,
+            "max_ms": 850.464932,
+            "median_absolute_deviation_ms": 10.775975500000015
+          },
+          "reference_control": {
+            "count": 8,
+            "min_ms": 757.023925,
+            "median_ms": 763.3670105,
+            "max_ms": 1151.67371,
+            "median_absolute_deviation_ms": 5.687817499999994
+          }
+        },
+        "reference_control": {
+          "passed": true,
+          "forward": {
+            "passed": true,
+            "reference_median_ms": 765.6139284999999,
+            "candidate_median_ms": 763.3670105,
+            "maximum_allowed_median_ms": 842.17532135,
+            "maximum_median_regression_percent": 10,
+            "jitter_allowance_ms": 5
+          },
+          "reverse": {
+            "passed": true,
+            "reference_median_ms": 763.3670105,
+            "candidate_median_ms": 765.6139284999999,
+            "maximum_allowed_median_ms": 839.7037115500001,
+            "maximum_median_regression_percent": 10,
+            "jitter_allowance_ms": 5
+          }
+        },
+        "verdict": "passed",
+        "metric": "catalog_ms",
+        "ceiling_ms": null,
+        "ceiling_violations": []
+      },
+      "wall": {
+        "passed": true,
+        "reference_median_ms": 1434.9293264967855,
+        "candidate_median_ms": 1425.5320619922713,
+        "maximum_allowed_median_ms": 1578.4222591464643,
+        "maximum_median_regression_percent": 10,
+        "jitter_allowance_ms": 5,
+        "candidate_within_limit": true,
+        "distributions": {
+          "reference": {
+            "count": 8,
+            "min_ms": 1404.9789709970355,
+            "median_ms": 1434.9293264967855,
+            "max_ms": 1511.5138530090917,
+            "median_absolute_deviation_ms": 15.695247500843834
+          },
+          "candidate": {
+            "count": 8,
+            "min_ms": 1393.4856450068764,
+            "median_ms": 1425.5320619922713,
+            "max_ms": 1640.6027970078867,
+            "median_absolute_deviation_ms": 25.13358149008127
+          },
+          "reference_control": {
+            "count": 8,
+            "min_ms": 1402.5373339973157,
+            "median_ms": 1411.4067065020208,
+            "max_ms": 2113.6911979992874,
+            "median_absolute_deviation_ms": 3.9016155060380697
+          }
+        },
+        "reference_control": {
+          "passed": true,
+          "forward": {
+            "passed": true,
+            "reference_median_ms": 1434.9293264967855,
+            "candidate_median_ms": 1411.4067065020208,
+            "maximum_allowed_median_ms": 1578.4222591464643,
+            "maximum_median_regression_percent": 10,
+            "jitter_allowance_ms": 5
+          },
+          "reverse": {
+            "passed": true,
+            "reference_median_ms": 1411.4067065020208,
+            "candidate_median_ms": 1434.9293264967855,
+            "maximum_allowed_median_ms": 1552.5473771522231,
+            "maximum_median_regression_percent": 10,
+            "jitter_allowance_ms": 5
+          }
+        },
+        "verdict": "passed"
+      },
+      "source_sha256": "e88e915f164e12956054c9708a6e147ffb6ca94d02fb848688010f3a58877de5"
+    },
+    "16-tangent_grid-catalog-original": {
+      "controlled": {
+        "passed": true,
+        "reference_median_ms": 806.0586235000001,
+        "candidate_median_ms": 780.840741,
+        "maximum_allowed_median_ms": 886.6644858500001,
+        "maximum_median_regression_percent": 10,
+        "jitter_allowance_ms": 5,
+        "candidate_within_limit": true,
+        "distributions": {
+          "reference": {
+            "count": 8,
+            "min_ms": 764.27997,
+            "median_ms": 806.0586235000001,
+            "max_ms": 928.577495,
+            "median_absolute_deviation_ms": 16.75126899999998
+          },
+          "candidate": {
+            "count": 8,
+            "min_ms": 766.298432,
+            "median_ms": 780.840741,
+            "max_ms": 891.154596,
+            "median_absolute_deviation_ms": 12.226771499999984
+          },
+          "reference_control": {
+            "count": 8,
+            "min_ms": 760.178363,
+            "median_ms": 780.6121925,
+            "max_ms": 833.28164,
+            "median_absolute_deviation_ms": 7.882905500000049
+          }
+        },
+        "reference_control": {
+          "passed": true,
+          "forward": {
+            "passed": true,
+            "reference_median_ms": 806.0586235000001,
+            "candidate_median_ms": 780.6121925,
+            "maximum_allowed_median_ms": 886.6644858500001,
+            "maximum_median_regression_percent": 10,
+            "jitter_allowance_ms": 5
+          },
+          "reverse": {
+            "passed": true,
+            "reference_median_ms": 780.6121925,
+            "candidate_median_ms": 806.0586235000001,
+            "maximum_allowed_median_ms": 858.67341175,
+            "maximum_median_regression_percent": 10,
+            "jitter_allowance_ms": 5
+          }
+        },
+        "verdict": "passed",
+        "metric": "catalog_ms",
+        "ceiling_ms": null,
+        "ceiling_violations": []
+      },
+      "wall": {
+        "passed": true,
+        "reference_median_ms": 1226.4615210006014,
+        "candidate_median_ms": 1205.7878084960976,
+        "maximum_allowed_median_ms": 1349.1076731006615,
+        "maximum_median_regression_percent": 10,
+        "jitter_allowance_ms": 5,
+        "candidate_within_limit": true,
+        "distributions": {
+          "reference": {
+            "count": 8,
+            "min_ms": 1159.5466379949357,
+            "median_ms": 1226.4615210006014,
+            "max_ms": 1346.8162049975945,
+            "median_absolute_deviation_ms": 28.701960000034887
+          },
+          "candidate": {
+            "count": 8,
+            "min_ms": 1160.9409379889257,
+            "median_ms": 1205.7878084960976,
+            "max_ms": 1393.3957769913832,
+            "median_absolute_deviation_ms": 37.245591993269045
+          },
+          "reference_control": {
+            "count": 8,
+            "min_ms": 1171.391826996114,
+            "median_ms": 1187.488912997651,
+            "max_ms": 1248.0242570018163,
+            "median_absolute_deviation_ms": 12.08093149762135
+          }
+        },
+        "reference_control": {
+          "passed": true,
+          "forward": {
+            "passed": true,
+            "reference_median_ms": 1226.4615210006014,
+            "candidate_median_ms": 1187.488912997651,
+            "maximum_allowed_median_ms": 1349.1076731006615,
+            "maximum_median_regression_percent": 10,
+            "jitter_allowance_ms": 5
+          },
+          "reverse": {
+            "passed": true,
+            "reference_median_ms": 1187.488912997651,
+            "candidate_median_ms": 1226.4615210006014,
+            "maximum_allowed_median_ms": 1306.237804297416,
+            "maximum_median_regression_percent": 10,
+            "jitter_allowance_ms": 5
+          }
+        },
+        "verdict": "passed"
+      },
+      "source_sha256": "872eb5534fbee16324564dcee0e9f476a4b56847c777ca7a8cb5cb0caba3ed87"
+    },
+    "64-tangent_grid-catalog-original": {
+      "controlled": {
+        "passed": true,
+        "reference_median_ms": 890.8554115,
+        "candidate_median_ms": 884.774597,
+        "maximum_allowed_median_ms": 979.94095265,
+        "maximum_median_regression_percent": 10,
+        "jitter_allowance_ms": 5,
+        "candidate_within_limit": true,
+        "distributions": {
+          "reference": {
+            "count": 8,
+            "min_ms": 869.117794,
+            "median_ms": 890.8554115,
+            "max_ms": 914.291301,
+            "median_absolute_deviation_ms": 9.480616000000055
+          },
+          "candidate": {
+            "count": 8,
+            "min_ms": 864.991153,
+            "median_ms": 884.774597,
+            "max_ms": 944.809873,
+            "median_absolute_deviation_ms": 15.127297999999996
+          },
+          "reference_control": {
+            "count": 8,
+            "min_ms": 860.098456,
+            "median_ms": 894.2230950000001,
+            "max_ms": 927.161948,
+            "median_absolute_deviation_ms": 20.710020999999983
+          }
+        },
+        "reference_control": {
+          "passed": true,
+          "forward": {
+            "passed": true,
+            "reference_median_ms": 890.8554115,
+            "candidate_median_ms": 894.2230950000001,
+            "maximum_allowed_median_ms": 979.94095265,
+            "maximum_median_regression_percent": 10,
+            "jitter_allowance_ms": 5
+          },
+          "reverse": {
+            "passed": true,
+            "reference_median_ms": 894.2230950000001,
+            "candidate_median_ms": 890.8554115,
+            "maximum_allowed_median_ms": 983.6454045000002,
+            "maximum_median_regression_percent": 10,
+            "jitter_allowance_ms": 5
+          }
+        },
+        "verdict": "passed",
+        "metric": "catalog_ms",
+        "ceiling_ms": null,
+        "ceiling_violations": []
+      },
+      "wall": {
+        "passed": true,
+        "reference_median_ms": 1460.9370504986146,
+        "candidate_median_ms": 1459.2799820020446,
+        "maximum_allowed_median_ms": 1607.0307555484762,
+        "maximum_median_regression_percent": 10,
+        "jitter_allowance_ms": 5,
+        "candidate_within_limit": true,
+        "distributions": {
+          "reference": {
+            "count": 8,
+            "min_ms": 1428.9250300062122,
+            "median_ms": 1460.9370504986146,
+            "max_ms": 1494.5181609946303,
+            "median_absolute_deviation_ms": 19.125980499666184
+          },
+          "candidate": {
+            "count": 8,
+            "min_ms": 1419.2024360090727,
+            "median_ms": 1459.2799820020446,
+            "max_ms": 1580.163184000412,
+            "median_absolute_deviation_ms": 19.193437990907114
+          },
+          "reference_control": {
+            "count": 8,
+            "min_ms": 1411.2906880036462,
+            "median_ms": 1466.1246729956474,
+            "max_ms": 1621.593253003084,
+            "median_absolute_deviation_ms": 29.9818814964965
+          }
+        },
+        "reference_control": {
+          "passed": true,
+          "forward": {
+            "passed": true,
+            "reference_median_ms": 1460.9370504986146,
+            "candidate_median_ms": 1466.1246729956474,
+            "maximum_allowed_median_ms": 1607.0307555484762,
+            "maximum_median_regression_percent": 10,
+            "jitter_allowance_ms": 5
+          },
+          "reverse": {
+            "passed": true,
+            "reference_median_ms": 1466.1246729956474,
+            "candidate_median_ms": 1460.9370504986146,
+            "maximum_allowed_median_ms": 1612.7371402952124,
+            "maximum_median_regression_percent": 10,
+            "jitter_allowance_ms": 5
+          }
+        },
+        "verdict": "passed"
+      },
+      "source_sha256": "4bb55bb1a8c8957ab53cb0a734fa92b1d0299b430a2824edaaf33cc0636cab27"
+    }
+  },
+  "profiles": [
+    {
+      "case": "16-minimum_cost_perimeter-catalog-original",
+      "steps_requested": 0,
+      "binary_sha256": "b9d7bf022b90eb16d85eead990a70a7dc18850ad9d5213bc32f0777fe15db8e4",
+      "command": [
+        "/usr/lib/linux-tools/6.8.0-147-generic/perf",
+        "record",
+        "-m",
+        "1024",
+        "-e",
+        "cpu-clock:u",
+        "-F",
+        "499",
+        "--call-graph",
+        "dwarf,65528",
+        "-o",
+        "/tmp/rgn-waypoint-profiles-wp3v65ky/16-minimum_cost_perimeter-catalog-original-0/perf.data",
+        "--",
+        "/home/riege/rgn-position-sampling-20261019/editor-report",
+        "/tmp/rgn-waypoint-profiles-wp3v65ky/16-minimum_cost_perimeter-catalog-original-0/scene.json",
+        "/tmp/rgn-waypoint-profiles-wp3v65ky/16-minimum_cost_perimeter-catalog-original-0/profiled.json",
+        "0"
+      ],
+      "all_non_CPU_native_facts_identical": true,
+      "cpu_period_ns": 813627248,
+      "unknown_percent": 0.0,
+      "loss_mentioned_in_record_log": false,
+      "inclusive_percent": {
+        "point_read": 0.0,
+        "position_read": 35.467980295566505,
+        "contact": 2.2167487684729066,
+        "radius_sum": 0.0,
+        "exact": 0.0,
+        "waypoint": 0.9852216748768473,
+        "forecast": 83.2512315270936,
+        "controller": 83.00492610837438,
+        "trajectory_sample": 11.576354679802956,
+        "trajectory_span": 0.0,
+        "pairs": 4.926108374384237,
+        "ground": 1.7241379310344827,
+        "search": 5.665024630541872
+      }
+    },
+    {
+      "case": "16-minimum_cost_perimeter-catalog-original",
+      "steps_requested": 3600,
+      "binary_sha256": "b9d7bf022b90eb16d85eead990a70a7dc18850ad9d5213bc32f0777fe15db8e4",
+      "command": [
+        "/usr/lib/linux-tools/6.8.0-147-generic/perf",
+        "record",
+        "-m",
+        "1024",
+        "-e",
+        "cpu-clock:u",
+        "-F",
+        "499",
+        "--call-graph",
+        "dwarf,65528",
+        "-o",
+        "/tmp/rgn-waypoint-profiles-wp3v65ky/16-minimum_cost_perimeter-catalog-original-3600/perf.data",
+        "--",
+        "/home/riege/rgn-position-sampling-20261019/editor-report",
+        "/tmp/rgn-waypoint-profiles-wp3v65ky/16-minimum_cost_perimeter-catalog-original-3600/scene.json",
+        "/tmp/rgn-waypoint-profiles-wp3v65ky/16-minimum_cost_perimeter-catalog-original-3600/profiled.json",
+        "3600",
+        "--observe-stalls"
+      ],
+      "all_non_CPU_native_facts_identical": true,
+      "cpu_period_ns": 1078156304,
+      "unknown_percent": 0.0,
+      "loss_mentioned_in_record_log": false,
+      "inclusive_percent": {
+        "point_read": 0.18587360594795538,
+        "position_read": 35.87360594795539,
+        "contact": 3.903345724907063,
+        "radius_sum": 0.18587360594795538,
+        "exact": 0.0,
+        "waypoint": 1.1152416356877324,
+        "forecast": 60.594795539033456,
+        "controller": 77.5092936802974,
+        "trajectory_sample": 10.408921933085502,
+        "trajectory_span": 0.0,
+        "pairs": 3.5315985130111525,
+        "ground": 1.6728624535315986,
+        "search": 4.275092936802974
+      }
+    },
+    {
+      "case": "16-tangent_grid-catalog-original",
+      "steps_requested": 0,
+      "binary_sha256": "b9d7bf022b90eb16d85eead990a70a7dc18850ad9d5213bc32f0777fe15db8e4",
+      "command": [
+        "/usr/lib/linux-tools/6.8.0-147-generic/perf",
+        "record",
+        "-m",
+        "1024",
+        "-e",
+        "cpu-clock:u",
+        "-F",
+        "499",
+        "--call-graph",
+        "dwarf,65528",
+        "-o",
+        "/tmp/rgn-waypoint-profiles-wp3v65ky/16-tangent_grid-catalog-original-0/perf.data",
+        "--",
+        "/home/riege/rgn-position-sampling-20261019/editor-report",
+        "/tmp/rgn-waypoint-profiles-wp3v65ky/16-tangent_grid-catalog-original-0/scene.json",
+        "/tmp/rgn-waypoint-profiles-wp3v65ky/16-tangent_grid-catalog-original-0/profiled.json",
+        "0"
+      ],
+      "all_non_CPU_native_facts_identical": true,
+      "cpu_period_ns": 801603200,
+      "unknown_percent": 0.0,
+      "loss_mentioned_in_record_log": false,
+      "inclusive_percent": {
+        "point_read": 0.25,
+        "position_read": 31.75,
+        "contact": 1.5,
+        "radius_sum": 0.0,
+        "exact": 0.0,
+        "waypoint": 1.75,
+        "forecast": 83.0,
+        "controller": 82.5,
+        "trajectory_sample": 12.75,
+        "trajectory_span": 0.0,
+        "pairs": 7.0,
+        "ground": 2.25,
+        "search": 8.25
+      }
+    },
+    {
+      "case": "64-tangent_grid-catalog-original",
+      "steps_requested": 0,
+      "binary_sha256": "b9d7bf022b90eb16d85eead990a70a7dc18850ad9d5213bc32f0777fe15db8e4",
+      "command": [
+        "/usr/lib/linux-tools/6.8.0-147-generic/perf",
+        "record",
+        "-m",
+        "1024",
+        "-e",
+        "cpu-clock:u",
+        "-F",
+        "499",
+        "--call-graph",
+        "dwarf,65528",
+        "-o",
+        "/tmp/rgn-waypoint-profiles-wp3v65ky/64-tangent_grid-catalog-original-0/perf.data",
+        "--",
+        "/home/riege/rgn-position-sampling-20261019/editor-report",
+        "/tmp/rgn-waypoint-profiles-wp3v65ky/64-tangent_grid-catalog-original-0/scene.json",
+        "/tmp/rgn-waypoint-profiles-wp3v65ky/64-tangent_grid-catalog-original-0/profiled.json",
+        "0"
+      ],
+      "all_non_CPU_native_facts_identical": true,
+      "cpu_period_ns": 961923840,
+      "unknown_percent": 0.0,
+      "loss_mentioned_in_record_log": false,
+      "inclusive_percent": {
+        "point_read": 0.0,
+        "position_read": 40.0,
+        "contact": 0.0,
+        "radius_sum": 0.0,
+        "exact": 0.0,
+        "waypoint": 2.0833333333333335,
+        "forecast": 87.5,
+        "controller": 87.5,
+        "trajectory_sample": 11.666666666666666,
+        "trajectory_span": 0.0,
+        "pairs": 0.0,
+        "ground": 3.125,
+        "search": 0.0
+      }
+    }
+  ],
+  "archive": {
+    "entries": 1371,
+    "bytes": 8496600,
+    "sha256": "38478d14f620fef0c37ae0a727586755bd17e5fff3d48e899276209e91ffbc10"
+  }
+}

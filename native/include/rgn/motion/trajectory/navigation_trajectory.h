@@ -13,6 +13,10 @@
 
 namespace rgn {
 
+namespace trajectory_detail {
+struct PositionSampling;
+}
+
 class Volume;
 class RetainedMemoryBudget;
 struct NavigationTrajectoryBuildResult;
@@ -142,6 +146,7 @@ public:
                                                            Vec3 destination);
 
 private:
+    friend struct trajectory_detail::PositionSampling;
     [[nodiscard]] std::optional<NavigationTrajectorySample> sampleSpanAtDistance(
         std::size_t segmentIndex, float parameter, float selectedDistance) const noexcept;
     struct Implementation;

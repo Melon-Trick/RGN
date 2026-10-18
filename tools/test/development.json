@@ -268,7 +268,8 @@
         "rgn.editor-report-tests",
         "rgn.engine-scheduler-memory",
         "rgn.c-api-engine-memory",
-        "rgn.engine-ground-memory"
+        "rgn.engine-ground-memory",
+        "rgn.trajectory-position"
       ],
       "tests": [
         "action-trajectory",
@@ -292,7 +293,8 @@
         "editor-support-forecast-generality",
         "engine-scheduler-memory",
         "c-api-engine-memory",
-        "engine-ground-memory"
+        "engine-ground-memory",
+        "trajectory-position"
       ],
       "java": true,
       "python": false
@@ -887,7 +889,8 @@
         "rgn.java-abi-layout",
         "rgn_c",
         "rgn.ground-corpus",
-        "rgn.editor-report-tests"
+        "rgn.editor-report-tests",
+        "rgn.trajectory-position"
       ],
       "tests": [
         "steering-visibility",
@@ -901,7 +904,8 @@
         "editor-reports",
         "editor-replan-corpus",
         "editor-support-forecast-generality",
-        "java-import-style"
+        "java-import-style",
+        "trajectory-position"
       ],
       "java": true,
       "python": false

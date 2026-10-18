@@ -545,9 +545,16 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
   remesurés ; quatre comparatifs réels et quatre profils passants. Aucun gain
   CPU global revendiqué ; modèles/actions bruts et mémoire transversale partiels.
   [Contrats, mesures et limites](test/benchmarks/reports/owned-forecast-points-20261018/README.md).
-  Prochaine action : échantillonnage partagé des trajectoires mesuré dans les
-  flammes, puis trace du refus de préparation64 et du quota logique65536 ;
-  ne pas l'attribuer à la seule mémoire.
+  Lecture de position partagée qualifiée sans courbure inutilisée dans la projection : 107
+  contrats Windows et 107 Linux, FFM/publication, 425280 échantillons complets identiques bit
+  à bit et 288000 lectures partielles vérifiées. Par plateforme, 27 rapports Ground identiques
+  hors temps, tous compteurs mémoire inclus, 96 arrivées et 82296 checks de tubes ; huit
+  catalogues bornés/192 arrivées conservés. Les 21 anciens contrats/comparatifs sur clients
+  recompilés, quatre mesures réelles, quatre profils et sanitaires ciblés passent. [Contrat,
+  mesures et limites](test/benchmarks/reports/trajectory-position-read-20261019/README.md).
+  Prochaine action : tracer la consommation des points et le clamp de prévision dans les refus
+  de préparation64 ; le quota couvre toutes les alternatives, sans le réinterpréter ni
+  attribuer ces refus à la seule mémoire.
   La suppression affine avant délai est exclue après contre-exemple natif à0,15s ;
   les séries de bits sont exclues pour leur coût de lecture. Le plat passe le
   microbenchmark ; l'intégration ordinaire est qualifiée ci-dessus. Conserver les

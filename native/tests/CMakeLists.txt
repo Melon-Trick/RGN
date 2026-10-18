@@ -449,6 +449,9 @@ rgn_native_test(
     rgn.trajectory-shape trajectory_shape_tests.cpp)
 set_tests_properties(rgn.trajectory-shape PROPERTIES TIMEOUT 30)
 rgn_native_test(rgn.smoothing smoothing_tests.cpp)
+rgn_native_test(rgn.trajectory-position trajectory_position_tests.cpp)
+target_include_directories(rgn.trajectory-position PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
+set_tests_properties(rgn.trajectory-position PROPERTIES LABELS "trajectory;contracts;regression" TIMEOUT 30)
 rgn_native_test(rgn.motion-model-api motion_model_api_tests.cpp
     "${PROJECT_BINARY_DIR}/motion-model.csv")
 rgn_native_test(rgn.motion-model-registry-reentrance motion_model_registry_reentrance_tests.cpp duplicate)

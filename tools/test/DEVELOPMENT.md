@@ -116,8 +116,9 @@ propagation, éditions statiques/dynamiques, snapshots, grands corps, capture fi
 requêtes et trajectoires. Ce retour ciblé ne remplace pas les corpus Recast,
 les replays Studio, les bindings ou la comparaison de performance à une référence.
 
-`motion-tracking` vérifie la sélection de cibles visibles, le contrôleur, les courbes
-et le mouvement Volume/Ground, puis les replays Recast et les mondes édités Studio,
+`motion-tracking` vérifie la sélection de cibles visibles, le contrôleur, les courbes,
+la lecture privée de position (même validité et mêmes bits que la lecture complète),
+le mouvement Volume/Ground, puis les replays Recast et les mondes édités Studio,
 avec Java FFM. Les foules et les comparatifs de performance restent complémentaires.
 
 `motion-plan-admission` réunit `actions`, `motion-tracking` et les consommateurs
