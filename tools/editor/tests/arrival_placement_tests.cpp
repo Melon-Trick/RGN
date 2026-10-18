@@ -40,13 +40,18 @@ Document fixture(const std::filesystem::path& path) {
 }
 void persistence(Document& document, const std::filesystem::path& output) {
     const auto defaults = document.arrivalPlacement;
-    require(!defaults.enabled && !defaults.allowRestedRetarget && defaults.valid()
+    require(!defaults.enabled && !defaults.allowRestedRetarget && !defaults.allowStationaryGuidance
+                && defaults.guidancePairChecks
+                    == rgn::configuration::defaults::runtime::arrivalPlacement::guidancePairChecks
+                && defaults.valid()
                 && defaults.maximumOptions
                        == rgn::configuration::defaults::runtime::arrivalPlacement::maximumOptions,
             "omission preserves schema-owned disabled placement");
     auto& policy = document.arrivalPlacement;
     policy.enabled = true;
     policy.allowRestedRetarget = true;
+    policy.allowStationaryGuidance = true;
+    policy.guidancePairChecks = 12345;
     policy.algorithm = rgn::NavigationArrivalPlacementAlgorithm::minimumCostPerimeter;
     policy.option = 2;
     policy.maximumOptions = 7;
@@ -66,9 +71,13 @@ void persistence(Document& document, const std::filesystem::path& output) {
             "legacy omission never enables placement");
     auto legacy = documentJson(document);
     legacy["arrival_placement"].erase("allow_rested_retarget");
+    legacy["arrival_placement"].erase("allow_stationary_guidance");
+    legacy["arrival_placement"].erase("guidance_pair_checks");
     std::ofstream(output / "legacy-placement.json") << legacy.dump();
     require(!loadDocument(output / "legacy-placement.json").arrivalPlacement.allowRestedRetarget,
             "legacy enabled placement never grants runtime endpoint replacement");
+    require(!loadDocument(output / "legacy-placement.json").arrivalPlacement.allowStationaryGuidance,
+            "legacy enabled placement never grants runtime stationary recovery");
     auto orphaned = documentJson(document);
     orphaned["arrival_placement"]["enabled"] = false;
     std::ofstream(output / "orphaned-permission.json") << orphaned.dump();
@@ -80,7 +89,7 @@ void persistence(Document& document, const std::filesystem::path& output) {
     }
     require(denied, "runtime grant requires generated startup subsets");
     for (const auto* field :
-         {"option", "maximum_options", "maximum_agents", "maximum_preparation_bytes"}) {
+         {"option", "maximum_options", "maximum_agents", "maximum_preparation_bytes", "guidance_pair_checks"}) {
         auto invalid = documentJson(document);
         invalid["arrival_placement"][field] = -1;
         std::ofstream(output / "invalid.json") << invalid.dump();

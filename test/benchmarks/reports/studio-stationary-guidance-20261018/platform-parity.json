@@ -1,0 +1,14 @@
+{
+  "configurations": 6,
+  "roles": 12,
+  "all_native_facts_identical": 10,
+  "all_steps_and_individual_outcomes_identical": true,
+  "nonidentical_roles": "mode1/reverse, control and guidance",
+  "maximum_coordinate_difference_m": 1.9073486328125e-06,
+  "changed_leaf_groups": [
+    "agents/47/distance_m",
+    "agents/47/trail"
+  ],
+  "control_and_guidance_differences_identical": true,
+  "precision_thresholds_unchanged": true
+}

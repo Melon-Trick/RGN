@@ -10,6 +10,7 @@
 #include <nlohmann/json.hpp>
 #include <nlohmann/json_fwd.hpp>
 #include <rgn_editor/body_audit.h>
+#include <rgn_editor/coordination/arrival/rested_retarget.h>
 #include <rgn_editor/framework/io/json_file.h>
 #include <rgn_editor/reporting/report_io.h>
 #include <rgn_editor/reporting/run_report.h>
@@ -92,6 +93,20 @@ void saveRunReport(const Document& document,
     if (document.arrivalPlacement.allowRestedRetarget) {
         const auto& recovery = runner.restedRetarget;
         data["rested_retarget"] = {{"status", static_cast<unsigned>(recovery.status)},
+                                   {"proposal", static_cast<unsigned>(recovery.proposal)},
+                                   {"phase", static_cast<unsigned>(recovery.phase)},
+                                   {"attempts", recovery.attempts},
+                                   {"braking_frames", recovery.brakingFrames},
+                                   {"braking_forecast_steps", recovery.brakingForecastSteps},
+                                   {"publications", recovery.publications},
+                                   {"endpoints", recovery.endpoints},
+                                   {"peak_preparation_bytes", recovery.peakPreparationBytes}};
+    }
+    if (document.arrivalPlacement.allowStationaryGuidance) {
+        const auto& recovery = runner.stationaryGuidance;
+        // Preparation diagnostics only. Native stalled/first_failure and strict safety
+        // verdicts are preserved even if later continuation reaches the destination.
+        data["stationary_guidance"] = {{"status", static_cast<unsigned>(recovery.status)},
                                    {"proposal", static_cast<unsigned>(recovery.proposal)},
                                    {"phase", static_cast<unsigned>(recovery.phase)},
                                    {"attempts", recovery.attempts},
@@ -357,6 +372,21 @@ void saveRunReport(const Document& document,
         item["route"] = nlohmann::json::array();
         if (document.arrivalPlacement.allowRestedRetarget)
             item["rested_retargeted"] = state.restedRetargeted;
+        if (document.arrivalPlacement.allowStationaryGuidance) {
+            item["stationary_guided"] = state.stationaryGuided;
+            if (state.stationaryGuided) {
+                const auto diagnostic = stationaryGuidanceDiagnostics(state.controller);
+                item["stationary_guidance_work"] = {
+                    {"retained", diagnostic.retained}, {"status", static_cast<unsigned>(diagnostic.status)},
+                    {"broad_visits", diagnostic.work.broadVisits}, {"pair_checks", diagnostic.work.pairChecks},
+                    {"terrain_checks", diagnostic.work.terrainChecks},
+                    {"preparation_pair_limit", diagnostic.maximumPairChecks},
+                    {"preparation_pair_checks", diagnostic.preparationPairChecks}};
+                auto& execution = item["stationary_guidance_path"] = nlohmann::json::array();
+                for (const auto& point : state.controller.path().points)
+                    execution.push_back(pointJson(point.position));
+            }
+        }
         for (const auto& point : state.route.path.points)
             item["route"].push_back({point.position.x, point.position.y, point.position.z});
         item["action_guides"] = nlohmann::json::array();

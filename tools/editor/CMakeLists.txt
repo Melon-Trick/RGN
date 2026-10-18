@@ -190,7 +190,10 @@ target_sources(rgn_editor_simulation PRIVATE src/runner/preparation/build.cpp sr
 target_sources(rgn_editor_simulation PRIVATE src/runner_moving_formation.cpp)
 target_sources(rgn_editor_simulation PRIVATE src/runner_reservation_catalog.cpp src/coordination/arrival/placement.cpp)
 target_sources(rgn_editor_simulation PRIVATE src/coordination/arrival/rested_retarget.cpp
-      src/coordination/arrival/rested_endpoint.cpp)
+      src/coordination/arrival/rested_endpoint.cpp
+      src/coordination/arrival/plan_preparation.cpp
+      src/coordination/arrival/guidance_support.cpp
+      src/coordination/arrival/stationary_guidance.cpp)
 target_include_directories(rgn_editor_simulation SYSTEM PRIVATE "${PROJECT_SOURCE_DIR}/test/integrations/jolt")
 add_executable(rgn.editor-ground-support-tests tests/ground_support_tests.cpp)
 target_link_libraries(rgn.editor-ground-support-tests PRIVATE rgn_editor_model)
@@ -305,6 +308,12 @@ set_tests_properties(rgn.editor-formations PROPERTIES LABELS "editor;navigation;
 add_executable(rgn.editor-arrival-placement-tests tests/arrival_placement_tests.cpp)
 target_link_libraries(rgn.editor-arrival-placement-tests PRIVATE rgn_editor_model)
 add_executable(rgn.editor-rested-retarget-tests tests/rested_retarget_tests.cpp)
+add_executable(rgn.editor-stationary-guidance-tests tests/stationary_guidance_tests.cpp)
+target_link_libraries(rgn.editor-stationary-guidance-tests PRIVATE rgn_editor_model)
+target_include_directories(rgn.editor-stationary-guidance-tests PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
+rgn_enable_clang_tidy(rgn.editor-stationary-guidance-tests)
+add_test(NAME rgn.editor-stationary-guidance COMMAND rgn.editor-stationary-guidance-tests)
+set_tests_properties(rgn.editor-stationary-guidance PROPERTIES LABELS "editor;navigation;regression" TIMEOUT 120)
 target_link_libraries(rgn.editor-rested-retarget-tests PRIVATE rgn_editor_model)
 target_include_directories(rgn.editor-rested-retarget-tests PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
 rgn_enable_clang_tidy(rgn.editor-rested-retarget-tests)

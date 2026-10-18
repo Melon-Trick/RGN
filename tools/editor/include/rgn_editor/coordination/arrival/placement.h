@@ -14,12 +14,16 @@ inline constexpr std::array arrivalPlacementNames{
               std::string_view{"tangent_grid"}},
     std::pair{rgn::NavigationArrivalPlacementAlgorithm::minimumCostPerimeter,
               std::string_view{"minimum_cost_perimeter"}}};
-/// Explicit startup placement and optional generated-endpoint recovery permissions.
+/// Explicit startup placement and independent endpoint/spatial recovery permissions.
 /// It never enables CBS and owns no retained allocation.
 struct ArrivalPlacementPolicy {
     bool enabled{rgn::configuration::defaults::runtime::arrivalPlacement::enabled};
     bool allowRestedRetarget{
         rgn::configuration::defaults::runtime::arrivalPlacement::allowRestedRetarget};
+    bool allowStationaryGuidance{
+        rgn::configuration::defaults::runtime::arrivalPlacement::allowStationaryGuidance};
+    std::size_t guidancePairChecks{
+        rgn::configuration::defaults::runtime::arrivalPlacement::guidancePairChecks};
     rgn::NavigationArrivalPlacementAlgorithm algorithm{
         static_cast<rgn::NavigationArrivalPlacementAlgorithm>(
             rgn::configuration::defaults::runtime::arrivalPlacement::algorithm)};
@@ -29,10 +33,13 @@ struct ArrivalPlacementPolicy {
     float margin{rgn::configuration::defaults::runtime::arrivalPlacement::margin};
     std::size_t maximumAgents{
         rgn::configuration::defaults::runtime::arrivalPlacement::maximumAgents};
+    /// Per owning preparation ledger; retained payloads from other owners can overlap.
+    /// This admits prepared payload and staging, not a scene/process RSS limit.
     std::size_t maximumPreparationBytes{
         rgn::configuration::defaults::runtime::arrivalPlacement::maximumPreparationBytes};
     [[nodiscard]] bool valid() const noexcept {
-        return (!allowRestedRetarget || enabled) && option > 0 && option < maximumOptions
+        return (!(allowRestedRetarget || allowStationaryGuidance) || enabled)
+               && guidancePairChecks > 0 && option > 0 && option < maximumOptions
                && std::isfinite(margin) && margin >= 0 && maximumAgents > 0
                && maximumPreparationBytes > 0;
     }

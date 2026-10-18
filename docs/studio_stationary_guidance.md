@@ -1,0 +1,95 @@
+# Guidance stationnaire Studio
+
+`arrival_placement.allow_stationary_guidance` autorise une reprise spatiale des
+routes Ground simples issues du placement initial. Cette permission est distincte
+de `allow_rested_retarget`, désactivée par défaut et persistée dans la scène.
+Les constantes omises viennent du schéma de configuration généré.
+
+La stratégie attend qu'il existe une occupation terminée et que tous les membres
+encore actifs soient classés `stalled` par leur moniteur natif ; au moins un membre
+doit être hors de sa région originale. Elle ne freine pas les membres qui
+progressent encore. Aucun nouveau seuil de temps ou de distance n'est introduit.
+
+La transaction commune capture tout le groupe, prévisualise son freinage avec les
+contrôleurs natifs, attend le repos exact puis prépare tous les remplacements.
+Chaque route vise sa place attribuée initialement, à précision inchangée.
+Le proposant public natif contourne les corps garés, représentés par leurs sphères
+enveloppant toutes les orientations ; les décalages physiques réels sont conservés.
+Les autres membres restent soumis à l'admission commune des intentions physiques.
+Une proposition n'est jamais une autorisation de mouvement ni une arrivée.
+
+Le terrain est retenu indépendamment de l'ancien plan. Le support du nouveau plan
+compose le terrain et le même certificat scalaire natif pour les corps garés.
+L'ajustement des courbes ajoute leur erreur certifiée au rayon du chord ; les
+raccourcis ultérieurs repassent par ce support. Le worker n'est annoncé que si
+le terrain retenu accepte les requêtes concurrentes. Les crédits géométriques
+sont atomiques ; aucun verrou n'entoure un callback de terrain.
+
+## Configuration et refus
+
+- `arrival_placement.enabled` doit être actif. Réservations, formations, trafic,
+  programmes répétés, actions/modèles et politiques hôtes ne sont pas pris en charge.
+  Toute occupation activée doit appartenir au groupe gardé : un corps inconnu ou
+  sans programme n'est pas omis du certificat.
+- `guidance_pair_checks` borne les tests sphériques étroits de **préparation par
+  plan**, proposition et ajustement compris. Les crédits consommés restent conservés.
+  Après préparation, chaque chord de support est sans recherche et inspecte au plus
+  B corps, B borné par `maximum_agents`. Les compteurs restent cumulatifs comme
+  diagnostics, sans faire expirer un plan sûr. Les quotas de pas/prévision et de
+  paires des intentions physiques restent actifs indépendamment. Les visites larges
+  et callbacks terrain ont leurs propres coûts ; ce n'est pas une borne de temps.
+- `maximum_preparation_bytes` admet le staging et les plans/supports/previews retenus.
+  Le plafond s'applique par propriétaire de préparation ; les payloads d'autres
+  ledgers ne sont pas refacturés et leurs rétentions peuvent s'additionner pendant
+  un remplacement. Les observations fixes sont partagées. Les anciens plans restent
+  présents jusqu'à la publication atomique ; allocations de façade, métadonnées d'allocateur et
+  terrain préexistant excluent toute interprétation comme plafond RSS.
+- Le graphe, les expansions, le backend et la stratégie incrémentale de chaque
+  acteur restent choisis par l'utilisateur. `useFineGraph` est incompatible avec
+  ce proposant. Un ledger explicite différent est refusé, jamais remplacé.
+- Le graphe minimise la longueur géométrique et ne représente ni coûts de terrain
+  pondérés ni états de direction. Une requête source cinématique, une direction
+  d'arrivée imposée ou des poids de coût actifs sont refusés avant freinage ; ils
+  ne sont pas silencieusement ignorés par la reprise.
+- Les signaux d'annulation de l'acteur et de l'exécution commune sont conservés,
+  avec l'échéance la plus proche. Les observateurs de requêtes voxel sont refusés.
+
+Il existe une seule tentative par propriétaire préparé. Un refus n'installe aucun
+préfixe et restaure les flags de freinage qu'il avait modifiés. Une révision de
+scène/support ou un état observé modifié avant publication invalide le groupe.
+La permission de fin de cohorte peut ensuite finaliser les régions par son
+propriétaire distinct ; les deux phases de freinage sont sérialisées.
+
+## Observation et limites
+
+Les alertes natives et `first_failure` restent conservées. Le mode n'autorise pas
+implicitement à poursuivre un rapport arrêté sur échec : utiliser l'observation
+explicite `--observe-stalls`, ou reprendre la session Studio en tenant compte du
+réglage « Pause au premier échec ». Une fin observée après une alerte reste
+distincte d'un verdict de navigation réussi.
+
+Le rapport `stationary_guidance` contient le résultat de la transaction et le maximum
+de mémoire observé à ses points de contrôle (`peak_preparation_bytes`, nom historique).
+Les buffers transitoires de graphe/fitting restent admis par le même ledger mais
+leur pic complet n'est pas instrumenté. Ce champ n'est donc ni ce pic ni le RSS.
+Les acteurs remplacés exposent `stationary_guided` et le chemin
+natif courant ; le rendu et la timeline utilisent le preview du plan réel.
+`stationary_guidance_work` distingue les checks de préparation du total cumulé et
+de leur limite de préparation. Les lectures atomiques par compteur peuvent s'intercaler :
+elles ne constituent pas une transaction cohérente du travail concurrent ultérieur.
+
+Le graphe fini comporte au plus quatre coins par obstacle et deux extrémités :
+un refus `noPath` ne prouve pas une impossibilité géométrique. Aucun solveur CBS,
+déplacement de voisin garé, garantie de complétude, correction de physique hôte
+ou progression universelle n'est ajouté par cette stratégie.
+
+## Coûts
+
+Pour n membres, B garés et p plans préparés, la capture parcourt O(n) observations
+et retient O(B) corps partagés. Chaque plan retient O(F) signaux, son support O(1)
+et sa route/courbe admise. Le proposant natif conserve sa préparation dense
+O(V²B), V≤4B+2, plus le terrain et la recherche ; il admet O(V+E) buffers.
+Un chord direct parcourt O(B) corps. Le support ajoute les polls O(F) et les
+tentatives CAS sous contention, sans garantie de latence lock-free.
+Les commentaires de chaque optimisation précisent les hypothèses et coûts exclus.
+Cette intégration ne revendique pas un gain CPU global.

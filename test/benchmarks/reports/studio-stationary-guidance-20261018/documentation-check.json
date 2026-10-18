@@ -1,0 +1,292 @@
+{
+  "scope": "added local file links in modified Markdown plus full new Markdown; fragments and external sites not verified",
+  "links": 57,
+  "rows": [
+    {
+      "source": "debt.md",
+      "target": "test/benchmarks/reports/studio-stationary-guidance-20261018/README.md",
+      "exists": true
+    },
+    {
+      "source": "debt.md",
+      "target": "test/benchmarks/reports/incremental-cooperative-20261018/README.md",
+      "exists": true
+    },
+    {
+      "source": "debt.md",
+      "target": "test/benchmarks/reports/support-consumers-20261018/README.md",
+      "exists": true
+    },
+    {
+      "source": "debt.md",
+      "target": "test/benchmarks/reports/support-consumers-20261018/README.md",
+      "exists": true
+    },
+    {
+      "source": "debt.md",
+      "target": "test/benchmarks/reports/studio-stationary-guidance-20261018/README.md",
+      "exists": true
+    },
+    {
+      "source": "debt.md",
+      "target": "test/benchmarks/reports/plan-support-ownership-20261018/README.md",
+      "exists": true
+    },
+    {
+      "source": "debt.md",
+      "target": "test/benchmarks/reports/studio-stationary-guidance-20261018/README.md",
+      "exists": true
+    },
+    {
+      "source": "debt.md",
+      "target": "test/benchmarks/reports/support-consumers-20261018/README.md",
+      "exists": true
+    },
+    {
+      "source": "debt.md",
+      "target": "test/benchmarks/reports/studio-stationary-guidance-20261018/README.md",
+      "exists": true
+    },
+    {
+      "source": "debt.md",
+      "target": "test/benchmarks/reports/plan-support-ownership-20261018/README.md",
+      "exists": true
+    },
+    {
+      "source": "debt.md",
+      "target": "test/benchmarks/reports/ground-guidance-kernel-20261018/README.md",
+      "exists": true
+    },
+    {
+      "source": "debt.md",
+      "target": "test/benchmarks/reports/incremental-cooperative-20261018/README.md",
+      "exists": true
+    },
+    {
+      "source": "debt.md",
+      "target": "test/benchmarks/reports/support-consumers-20261018/README.md",
+      "exists": true
+    },
+    {
+      "source": "debt.md",
+      "target": "test/benchmarks/reports/studio-stationary-guidance-20261018/README.md",
+      "exists": true
+    },
+    {
+      "source": "debt.md",
+      "target": "test/benchmarks/reports/plan-support-ownership-20261018/README.md",
+      "exists": true
+    },
+    {
+      "source": "docs/HANDOFF.md",
+      "target": "cbs_delivery_scope.md",
+      "exists": true
+    },
+    {
+      "source": "docs/HANDOFF.md",
+      "target": "../test/benchmarks/reports/studio-stationary-guidance-20261018/README.md",
+      "exists": true
+    },
+    {
+      "source": "docs/frameworks.md",
+      "target": "../native/internal/rgn/motion/constraints/stationary_sphere_chord.h",
+      "exists": true
+    },
+    {
+      "source": "docs/frameworks.md",
+      "target": "../tools/editor/src/coordination/arrival/recovery_policy.h",
+      "exists": true
+    },
+    {
+      "source": "docs/frameworks.md",
+      "target": "../tools/editor/src/coordination/arrival/stationary_guidance.cpp",
+      "exists": true
+    },
+    {
+      "source": "docs/frameworks.md",
+      "target": "../tools/editor/src/coordination/arrival/guidance_support.h",
+      "exists": true
+    },
+    {
+      "source": "docs/frameworks.md",
+      "target": "studio_stationary_guidance.md",
+      "exists": true
+    },
+    {
+      "source": "remaining.md",
+      "target": "test/benchmarks/reports/studio-stationary-guidance-20261018/README.md",
+      "exists": true
+    },
+    {
+      "source": "remaining.md",
+      "target": "test/benchmarks/reports/support-consumers-20261018/README.md",
+      "exists": true
+    },
+    {
+      "source": "remaining.md",
+      "target": "test/benchmarks/reports/studio-stationary-guidance-20261018/README.md",
+      "exists": true
+    },
+    {
+      "source": "remaining.md",
+      "target": "test/benchmarks/reports/plan-support-ownership-20261018/README.md",
+      "exists": true
+    },
+    {
+      "source": "remaining.md",
+      "target": "test/benchmarks/reports/ground-guidance-kernel-20261018/README.md",
+      "exists": true
+    },
+    {
+      "source": "remaining.md",
+      "target": "test/benchmarks/reports/studio-stationary-guidance-20261018/README.md",
+      "exists": true
+    },
+    {
+      "source": "strat.md",
+      "target": "test/benchmarks/reports/studio-stationary-guidance-20261018/README.md",
+      "exists": true
+    },
+    {
+      "source": "strat.md",
+      "target": "docs/cbs_delivery_scope.md",
+      "exists": true
+    },
+    {
+      "source": "strat.md",
+      "target": "test/benchmarks/reports/studio-stationary-guidance-20261018/README.md",
+      "exists": true
+    },
+    {
+      "source": "tickets.md",
+      "target": "debt.md",
+      "exists": true
+    },
+    {
+      "source": "tickets.md",
+      "target": "test/benchmarks/reports/studio-stationary-guidance-20261018/README.md",
+      "exists": true
+    },
+    {
+      "source": "tickets.md",
+      "target": "test/benchmarks/reports/studio-boundary-resolution-20261018/README.md",
+      "exists": true
+    },
+    {
+      "source": "tickets.md",
+      "target": "test/benchmarks/reports/arrival-plan-preparation-20261018/README.md",
+      "exists": true
+    },
+    {
+      "source": "tickets.md",
+      "target": "CODE_REVIEW.md",
+      "exists": true
+    },
+    {
+      "source": "tickets.md",
+      "target": "docs/frameworks.md",
+      "exists": true
+    },
+    {
+      "source": "tickets.md",
+      "target": "docs/architecture_review_findings.md",
+      "exists": true
+    },
+    {
+      "source": "tickets.md",
+      "target": "docs/extensibility_audit.md",
+      "exists": true
+    },
+    {
+      "source": "tickets.md",
+      "target": "debt.md",
+      "exists": true
+    },
+    {
+      "source": "tickets.md",
+      "target": "test/benchmarks/reports/studio-stationary-guidance-20261018/README.md",
+      "exists": true
+    },
+    {
+      "source": "tickets.md",
+      "target": "test/benchmarks/reports/ground-deferred-detours-20261017/README.md",
+      "exists": true
+    },
+    {
+      "source": "tickets.md",
+      "target": "test/benchmarks/reports/ground-route-access-20261017/README.md",
+      "exists": true
+    },
+    {
+      "source": "tickets.md",
+      "target": "test/benchmarks/reports/ground-crowd-access-20261017/README.md",
+      "exists": true
+    },
+    {
+      "source": "tickets.md",
+      "target": "test/benchmarks/reports/ground-arrival-staging-20261017/README.md",
+      "exists": true
+    },
+    {
+      "source": "tickets.md",
+      "target": "test/benchmarks/reports/ground-nearby-arrivals-20261017/README.md",
+      "exists": true
+    },
+    {
+      "source": "tickets.md",
+      "target": "test/benchmarks/reports/ground-perimeter-arrival-20261017/README.md",
+      "exists": true
+    },
+    {
+      "source": "tickets.md",
+      "target": "docs/cbs_delivery_scope.md",
+      "exists": true
+    },
+    {
+      "source": "tickets.md",
+      "target": "remaining.md",
+      "exists": true
+    },
+    {
+      "source": "tools/test/DEVELOPMENT.md",
+      "target": "../../docs/studio_stationary_guidance.md",
+      "exists": true
+    },
+    {
+      "source": "test/benchmarks/reports/studio-stationary-guidance-20261018/README.md",
+      "target": "../../../../docs/studio_stationary_guidance.md",
+      "exists": true
+    },
+    {
+      "source": "test/benchmarks/reports/studio-stationary-guidance-20261018/README.md",
+      "target": "original.png",
+      "exists": true
+    },
+    {
+      "source": "test/benchmarks/reports/studio-stationary-guidance-20261018/README.md",
+      "target": "reverse.png",
+      "exists": true
+    },
+    {
+      "source": "test/benchmarks/reports/studio-stationary-guidance-20261018/README.md",
+      "target": "../studio-boundary-resolution-20261018/README.md",
+      "exists": true
+    },
+    {
+      "source": "test/benchmarks/reports/studio-stationary-guidance-20261018/README.md",
+      "target": "original-flamegraph.svg",
+      "exists": true
+    },
+    {
+      "source": "test/benchmarks/reports/studio-stationary-guidance-20261018/README.md",
+      "target": "reverse-flamegraph.svg",
+      "exists": true
+    },
+    {
+      "source": "test/benchmarks/reports/studio-stationary-guidance-20261018/README.md",
+      "target": "validation.tar.xz",
+      "exists": true
+    }
+  ],
+  "delivered_source_hashes_current": true
+}

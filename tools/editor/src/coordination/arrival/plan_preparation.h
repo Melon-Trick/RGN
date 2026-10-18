@@ -12,10 +12,12 @@
 
 namespace rgn_editor {
 struct ActorState;
+struct ActorDefinition;
 struct ArrivalPlacementPolicy;
 struct MotionPreview;
 class IRestedArrivalRetarget;
 namespace arrival_detail {
+class IArrivalRecoveryPolicy;
 /// Borrowed input from the coordinator's guarded, exactly rested source read-set.
 /// The complete cohort, revisions, permissions and final publication remain its responsibility.
 struct ArrivalPlanInput {
@@ -23,6 +25,8 @@ struct ArrivalPlanInput {
     rgn::Vec3 position;
     const rgn::TrajectoryConstraint* constraint;
     float clearance;
+    const ActorDefinition* definition{};
+    const rgn::QueryControl* execution{};
 };
 struct PreparedArrivalPlan {
     std::size_t index{};
@@ -32,6 +36,10 @@ struct PreparedArrivalPlan {
     std::optional<rgn::MovementController> controller;
     std::shared_ptr<const MotionPreview> preview;
 };
+[[nodiscard]] rgn::PathStatus
+admitArrivalIdentifiers(const rgn::NavigationAgentProfile&,
+                        PreparedArrivalPlan&,
+                        const std::shared_ptr<rgn::RetainedMemoryBudget>&);
 /// Synchronous plan preparation, never a live actor mutation or publication port.
 /// The owner serializes calls, guards the input beforehand and rechecks the entire
 /// read-set after all callbacks, before any swap. Actor/input are borrowed until return;
@@ -39,7 +47,9 @@ struct PreparedArrivalPlan {
 /// terrain support, not a source plan.
 /// A success must stage a controller with matching index/subset and admitted identifier
 /// ownership. On refusal/exception, partial staging remains RAII-owned and is never installed.
-/// The caller's cumulative peak counter is updated while temporary preparation is alive.
+/// The caller's maximum observed checkpoint usage is updated during preparation;
+/// transient child peaks may fall between these observations. All payload admission
+/// still applies independently of instrumentation; the counter is not a full peak/RSS.
 /// The nonnull ledger admits identifiers, input and owned plan payload; allocator metadata,
 /// preexisting support and facade ownership are outside its process-RSS scope.
 /// Dispatch adds O(1) time/storage per call. Copying I identifiers, preparing P path points,
@@ -53,20 +63,20 @@ public:
     IArrivalPlanPreparation(IArrivalPlanPreparation&&) = delete;
     IArrivalPlanPreparation& operator=(IArrivalPlanPreparation&&) = delete;
     virtual ~IArrivalPlanPreparation() = default;
-    [[nodiscard]] virtual rgn::PathStatus prepare(
-        const ActorState&,
-        rgn::MovementControllerSettings,
-        const ArrivalPlanInput&,
-        rgn::NavigationArrivalSubset,
-        PreparedArrivalPlan&,
-        const std::shared_ptr<rgn::RetainedMemoryBudget>&,
-        std::size_t& peakPreparationBytes) const = 0;
+    [[nodiscard]] virtual rgn::PathStatus prepare(const ActorState&,
+                                                  rgn::MovementControllerSettings,
+                                                  const ArrivalPlanInput&,
+                                                  rgn::NavigationArrivalSubset,
+                                                  PreparedArrivalPlan&,
+                                                  const std::shared_ptr<rgn::RetainedMemoryBudget>&,
+                                                  std::size_t& peakPreparationBytes) const = 0;
 };
 /// Stateless built-in strategy, explicitly selected by the composition root.
 [[nodiscard]] const IArrivalPlanPreparation& restedEndpointPreparation() noexcept;
 /// Private composition seam. The selected strategy must outlive the returned owner.
-/// Permissions, region eligibility, braking, source guards and group commit are unchanged.
-[[nodiscard]] std::shared_ptr<IRestedArrivalRetarget>
-makeRestedArrivalRetarget(const ArrivalPlacementPolicy&, const IArrivalPlanPreparation&);
+/// The recovery policy owns permission/eligibility/target selection; the coordinator
+/// retains shared braking, source guards and atomic group publication.
+[[nodiscard]] std::shared_ptr<IRestedArrivalRetarget> makeRestedArrivalRetarget(
+    const ArrivalPlacementPolicy&, const IArrivalPlanPreparation&, const IArrivalRecoveryPolicy&);
 } // namespace arrival_detail
 } // namespace rgn_editor

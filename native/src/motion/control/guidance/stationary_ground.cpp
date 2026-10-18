@@ -1,10 +1,10 @@
 #include <rgn/framework/memory/shared_budget_allocator.h>
 #include <rgn/motion/constraints/separation_rounding.h>
+#include <rgn/motion/constraints/stationary_sphere_chord.h>
 #include <rgn/motion/control/guidance/execution_contract.h>
 #include <rgn/motion/control/navigation_stationary_ground.h>
 #include <rgn/navigation/foundation/navigation_topology.h>
 #include <rgn/navigation/foundation/navigation_types.h>
-#include <rgn/planning/coordination/linear_separation.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
 #include <rgn/planning/core/query_interruption.h>
 #include <rgn/planning/core/query_options.h>
@@ -32,30 +32,21 @@ using motion_detail::separationRoundingMargin;
 struct Refusal {
     PathStatus status;
 };
-using Center = std::array<double, 3>;
 // Structural graph identities: seedNodes installs the two endpoints first.
 constexpr NavigationTopologyNodeId sourceNode = 1, targetNode = 2;
-Center center(Vec3 anchor, Vec3 offset) {
-    // Match the native forecast's float physical-center representation. This is
-    // not a double add/subtract round trip that could admit an uncertifiable chord.
-    const auto value = anchor + offset;
-    return {
-        static_cast<double>(value.x), static_cast<double>(value.y), static_cast<double>(value.z)};
-}
-float magnitude(const Center& value) {
-    return Vec3{
-        static_cast<float>(value[0]), static_cast<float>(value[1]), static_cast<float>(value[2])}
-        .length();
-}
+using motion_detail::stationarySphereCenter;
+using motion_detail::stationarySphereMagnitude;
 bool validBody(const NavigationStationaryGroundBody& body) {
     return body.position.finite() && body.centerOffset.finite() && body.velocity == Vec3{}
            && body.acceleration == Vec3{} && std::isfinite(body.radius) && body.radius >= 0
-           && std::isfinite(magnitude(center(body.position, body.centerOffset)));
+           && std::isfinite(
+               stationarySphereMagnitude(stationarySphereCenter(body.position, body.centerOffset)));
 }
 bool valid(const NavigationStationaryGroundQuery& query,
            const NavigationStationaryGroundWork& work) {
     return validBody(query.mover) && query.target.finite()
-           && std::isfinite(magnitude(center(query.target, query.mover.centerOffset)))
+           && std::isfinite(stationarySphereMagnitude(
+               stationarySphereCenter(query.target, query.mover.centerOffset)))
            && query.maximumBodies > query.obstacles.size()
            && work.pairChecks <= query.maximumPairChecks && std::isfinite(query.clearanceRadius)
            && query.clearanceRadius >= 0 && std::isfinite(query.seedDeviation)
@@ -94,26 +85,20 @@ public:
     }
     bool chord(Vec3 from, Vec3 to) {
         check();
-        const auto a = center(from, query_.mover.centerOffset);
-        const auto b = center(to, query_.mover.centerOffset);
-        if (!std::isfinite(magnitude(a)) || !std::isfinite(magnitude(b)))
+        const motion_detail::StationarySphereChord chord(
+            from, to, query_.mover.centerOffset, query_.mover.radius);
+        if (!chord.finite())
             return false;
         for (const auto& body : query_.obstacles) {
             check();
             increment(work_.broadVisits);
-            const auto c = center(body.position, body.centerOffset);
-            const double reserve = 2.
-                                   * static_cast<double>(separationRoundingMargin(
-                                       std::max(magnitude(a), magnitude(b)), magnitude(c)));
-            const double radius = static_cast<double>(query_.mover.radius)
-                                  + static_cast<double>(body.radius) + reserve;
-            if (separateBounds(a, b, c, radius))
+            const auto pair = chord.pair(body.position, body.centerOffset, body.radius);
+            if (pair.broadSeparated())
                 continue;
             if (work_.pairChecks >= query_.maximumPairChecks)
                 throw Refusal{PathStatus::budgetExceeded};
             ++work_.pairChecks;
-            if (coordination_detail::LinearSeparation(a, c, b, c).closestSquared()
-                < radius * radius)
+            if (!pair.narrowSeparated())
                 return false;
         }
         check();
@@ -124,19 +109,6 @@ public:
     }
 
 private:
-    static bool separateBounds(const Center& a, const Center& b, const Center& c, double radius) {
-        // Bounded 3-axis certificate, O(1) scalar work/storage per sphere/chord.
-        // Nonoverlap skips the exact primitive; overlap proves nothing. Outer O(B)
-        // visits, oracle calls and numeric reserves remain unchanged and counted.
-        for (std::size_t axis = 0; axis < a.size(); ++axis)
-            if (coordination_detail::separatedAxisIntervals(std::min(a[axis], b[axis]),
-                                                            std::max(a[axis], b[axis]),
-                                                            c[axis],
-                                                            c[axis],
-                                                            radius))
-                return true;
-        return false;
-    }
     const NavigationStationaryGroundQuery& query_;
     NavigationStationaryGroundWork& work_;
     TrajectoryConstraintStamp stamp_;
@@ -164,11 +136,11 @@ void seedNodes(const NavigationStationaryGroundQuery& query, Geometry& geometry,
     append(nodes, query.target, query.routing);
     for (const auto& body : query.obstacles) {
         geometry.check();
-        const auto c = center(body.position, body.centerOffset);
+        const auto c = stationarySphereCenter(body.position, body.centerOffset);
         const double bodySum =
             static_cast<double>(query.mover.radius) + static_cast<double>(body.radius);
         const auto base = bodySum + static_cast<double>(query.seedDeviation);
-        const auto radius = base + seedReserve(base, magnitude(c));
+        const auto radius = base + seedReserve(base, stationarySphereMagnitude(c));
         for (const int x : {-1, 1})
             for (const int y : {-1, 1}) {
                 const Vec3 candidate{

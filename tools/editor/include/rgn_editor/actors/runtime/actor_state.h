@@ -65,7 +65,7 @@ struct ActorState {
     std::size_t targetIndex{}, completedLegs{}, completedCycles{};
     std::size_t previousActions{};
     float waitRemaining{};
-    bool runnable{}, arrived{}, parked{}, restedRetargeted{};
+    bool runnable{}, arrived{}, parked{}, restedRetargeted{}, stationaryGuided{};
     std::string status;
     double queryMs{};
     std::uint64_t routeRevision{};

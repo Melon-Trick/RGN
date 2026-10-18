@@ -14,6 +14,8 @@ inline constexpr std::uint32_t schemaVersion = RGN_CONFIG_SCHEMA_VERSION;
 namespace runtime::arrivalPlacement {
 inline constexpr bool enabled = RGN_CONFIG_RUNTIME_ARRIVAL_PLACEMENT_ENABLED != 0;
 inline constexpr bool allowRestedRetarget = RGN_CONFIG_RUNTIME_ARRIVAL_PLACEMENT_ALLOW_RESTED_RETARGET != 0;
+inline constexpr bool allowStationaryGuidance = RGN_CONFIG_RUNTIME_ARRIVAL_PLACEMENT_ALLOW_STATIONARY_GUIDANCE != 0;
+inline constexpr std::uint64_t guidancePairChecks = RGN_CONFIG_RUNTIME_ARRIVAL_PLACEMENT_GUIDANCE_PAIR_CHECKS;
 inline constexpr int algorithm = RGN_CONFIG_RUNTIME_ARRIVAL_PLACEMENT_ALGORITHM;
 inline constexpr std::uint64_t option = RGN_CONFIG_RUNTIME_ARRIVAL_PLACEMENT_OPTION;
 inline constexpr std::uint64_t maximumOptions = RGN_CONFIG_RUNTIME_ARRIVAL_PLACEMENT_MAXIMUM_OPTIONS;

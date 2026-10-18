@@ -21,6 +21,8 @@ inline std::string_view arrivalPlacementName(rgn::NavigationArrivalPlacementAlgo
 inline nlohmann::json arrivalPlacementJson(const ArrivalPlacementPolicy& policy) {
     return {{"enabled", policy.enabled},
             {"allow_rested_retarget", policy.allowRestedRetarget},
+            {"allow_stationary_guidance", policy.allowStationaryGuidance},
+            {"guidance_pair_checks", policy.guidancePairChecks},
             {"algorithm", arrivalPlacementName(policy.algorithm)},
             {"option", policy.option},
             {"maximum_options", policy.maximumOptions},
@@ -48,6 +50,9 @@ inline void readArrivalPlacement(const nlohmann::json& source, ArrivalPlacementP
     };
     policy.enabled = source.value("enabled", policy.enabled);
     policy.allowRestedRetarget = source.value("allow_rested_retarget", policy.allowRestedRetarget);
+    policy.allowStationaryGuidance =
+        source.value("allow_stationary_guidance", policy.allowStationaryGuidance);
+    policy.guidancePairChecks = size("guidance_pair_checks", policy.guidancePairChecks);
     policy.option = size("option", policy.option);
     policy.maximumOptions = size("maximum_options", policy.maximumOptions);
     policy.maximumAgents = size("maximum_agents", policy.maximumAgents);

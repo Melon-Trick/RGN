@@ -40,6 +40,13 @@ le scratch déjà admis du propriétaire. Le certificat scalaire de bornes est d
 recherche ou oracle de séparation recopié ; l'intégration produit reste distincte.
 [Périmètre et limites](../test/benchmarks/reports/ground-guidance-kernel-20261018/README.md).
 
+Le certificat de chord stationnaire, ses réserves d'intégration float et son
+filtre large sont partagés dans
+[`stationary_sphere_chord.h`](../native/internal/rgn/motion/constraints/stationary_sphere_chord.h).
+Le proposant natif et le support de trajectoire Studio utilisent cette même règle,
+sans dépendance de Motion vers Studio. Le filtre conserve la séparation étroite
+native et ses garanties ; il ne certifie pas les pairs mobiles.
+
 Le port privé [`MotionPlanSupportAccess`](../native/internal/rgn/motion/trajectory/motion_plan_support.h)
 retient le propriétaire réel de la contrainte déjà présente dans un plan ; les
 wrappers à un segment suivent la même sémantique que `constraint()`. Il ne crée
@@ -263,13 +270,26 @@ La préparation dépend du port privé
 avec entrée gardée, configuration possédée par valeur et résultat temporaire
 admis au ledger. La composition injecte le préparateur stateless
 [`RestedEndpointPreparation`](../tools/editor/src/coordination/arrival/rested_endpoint.cpp).
-Le coordinateur conserve freinage, permissions, stamps et swaps de groupe ;
+Le port privé
+[`IArrivalRecoveryPolicy`](../tools/editor/src/coordination/arrival/recovery_policy.h)
+sépare éligibilité, capacités, cible et politique de nouvelle tentative. Le
+coordinateur conserve freinage, permissions, stamps et swaps de groupe ;
 [qualification et limites](../test/benchmarks/reports/arrival-plan-preparation-20261018/README.md).
+La composition de guidance stationnaire est dans son fichier propriétaire
+[`stationary_guidance.cpp`](../tools/editor/src/coordination/arrival/stationary_guidance.cpp).
+Elle partage la transaction et l'admission des identifiants, conserve les cibles
+initiales et appelle le proposant public natif. Son support indépendant
+[`StationaryGuidanceSupport`](../tools/editor/src/coordination/arrival/guidance_support.h)
+retient le terrain, un snapshot partagé des corps garés et les contrôles possédés.
+Proposition/fitting partagent le quota de préparation ; les requêtes d'exécution
+sans recherche parcourent le snapshot borné, avec compteurs atomiques cumulatifs.
+Worker uniquement si le terrain autorise les requêtes concurrentes, sans verrou
+autour des callbacks. [Configuration et limites](studio_stationary_guidance.md).
 Cette autorisation indépendante n'est pas une stratégie de packing ; les
 contrôles, le codec et le rapport consomment la même configuration. La prévision
 terminale native dans `motion/control/schedule/terminal_preview.h` réutilise
 `rolloutMotion` avec un sink constant et les contrôles empruntés ; le calcul
-commun des identifiants de contrôleur appartient à `motion/control`, partagé par
+commun des identifiants de contrôleur appartient à `motion/agent`, partagé par
 la prévision d'intentions et cette transaction.
 
 La fabrique de contrôleur de sous-région et le contrôle de capacité Ground fixe

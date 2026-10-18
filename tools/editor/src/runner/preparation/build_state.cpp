@@ -36,6 +36,8 @@ void Runner::resetBuildState(const Document& document) {
     actors_.clear();
     restedRetarget_.reset();
     restedRetarget = {};
+    stationaryGuidance_.reset();
+    stationaryGuidance = {};
     navigation_.ground.reset();
     report_ = {};
     timeline_.clear();

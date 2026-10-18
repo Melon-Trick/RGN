@@ -74,6 +74,16 @@ observations immuables, quotas cumulatifs, refus sans préfixe et exceptions hô
 Le transport est admis au ledger ; ce scope ne valide pas l’intégration de cette
 guidance à Studio, une arrivée collective ou un gain CPU.
 
+`studio-stationary-guidance` construit les deux propriétaires d'arrivée, le
+rapporteur et le desktop. Il vérifie la permission indépendante, la persistance,
+48 variantes de reprise, les refus avant freinage, le budget partagé de
+préparation/fitting, le support concurrent et sa capture par le worker natif.
+L'exécution conserve des diagnostics cumulatifs et un parcours borné des corps
+immobiles ; le quota de préparation ne devient pas une expiration de plan.
+Les campagnes de trajectoires, les anciens refus, le corpus externe, les bindings
+et les profils doivent compléter ce retour ciblé avant une qualification produit.
+Voir [le contrat Studio](../../docs/studio_stationary_guidance.md).
+
 `support-ownership` complète `ground-guidance` avec le contrat natif `motion-route`.
 Il vérifie l'ownership indépendant du terrain, la libération des anciens plans et
 les remplacements Studio répétés ; les aliases temporaires du read-set restent

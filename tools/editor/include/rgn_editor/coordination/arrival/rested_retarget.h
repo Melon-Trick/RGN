@@ -1,5 +1,6 @@
 #pragma once
 
+#include <rgn/motion/control/navigation_stationary_ground.h>
 #include <rgn/planning/coordination/navigation_rested_arrivals.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
 
@@ -7,6 +8,10 @@
 #include <cstdint>
 #include <memory>
 #include <span>
+
+namespace rgn {
+class MovementController;
+}
 
 namespace rgn_editor {
 struct ActorState;
@@ -18,12 +23,25 @@ enum class RestedRetargetPhase : std::uint32_t {
     published
 };
 struct RestedRetargetAudit {
+    // peakPreparationBytes is the maximum observed at coordinator checkpoints.
+    // Short-lived child graph/fitting buffers are admitted by the same hard ledger
+    // but may peak between samples; this field is neither a full transient peak nor RSS.
     rgn::PathStatus status{rgn::PathStatus::success};
     rgn::NavigationRestedArrivalStatus proposal{rgn::NavigationRestedArrivalStatus::notRequested};
     RestedRetargetPhase phase{RestedRetargetPhase::idle};
     std::size_t attempts{}, brakingFrames{}, publications{}, endpoints{}, peakPreparationBytes{};
     std::size_t brakingForecastSteps{};
 };
+/// Atomic observations of a retained guidance oracle; cross-counter reads may interleave.
+struct StationaryGuidanceDiagnostics {
+    bool retained{};
+    rgn::PathStatus status{rgn::PathStatus::success};
+    rgn::NavigationStationaryGroundWork work;
+    std::size_t maximumPairChecks{};
+    std::size_t preparationPairChecks{};
+};
+[[nodiscard]] StationaryGuidanceDiagnostics
+stationaryGuidanceDiagnostics(const rgn::MovementController&) noexcept;
 /// Owner-thread orchestration over generated once/Ground endpoints. Inputs must come from
 /// successful startup arrival placement: its scene-capability checks are a precondition,
 /// not another dispatch here. Revision changes require rebuilding that prepared scene.
@@ -50,4 +68,9 @@ public:
 /// shared source support, control blocks and preexisting owners are not a process RSS bound.
 [[nodiscard]] std::shared_ptr<IRestedArrivalRetarget>
 makeRestedArrivalRetarget(const ArrivalPlacementPolicy&);
+/// Separate explicit, single-attempt recovery after the native progress monitor stalls
+/// outside the original region. Original targets/tolerances and recorded stall failures
+/// remain unchanged. Unsupported occupations/configurations refuse without publication.
+[[nodiscard]] std::shared_ptr<IRestedArrivalRetarget>
+makeStationaryArrivalGuidance(const ArrivalPlacementPolicy&);
 } // namespace rgn_editor

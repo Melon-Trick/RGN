@@ -1882,6 +1882,29 @@
       ],
       "java": true,
       "python": false
+    },
+    "studio-stationary-guidance": {
+      "targets": [
+        "rgn.editor-stationary-guidance-tests",
+        "rgn.editor-rested-retarget-tests",
+        "rgn.editor-report",
+        "rgn.editor-arrival-placement-tests",
+        "rgn.editor-report-tests",
+        "rgn.editor"
+      ],
+      "tests": [
+        "editor-stationary-guidance",
+        "editor-rested-retarget",
+        "editor-rested-retarget-replay",
+        "editor-arrival-placement",
+        "editor-reports",
+        "editor-boundaries",
+        "editor-boundaries-guard",
+        "configuration-contract",
+        "numeric-default-baseline"
+      ],
+      "java": false,
+      "python": false
     }
   }
 }

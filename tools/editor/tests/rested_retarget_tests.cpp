@@ -38,6 +38,7 @@
 
 #include "assertions.h"
 #include "../src/coordination/arrival/plan_preparation.h"
+#include "../src/coordination/arrival/recovery_policy.h"
 
 namespace {
 using namespace rgn;
@@ -416,7 +417,7 @@ void preparationSubstitution() {
             preparation.refuseAt = call;
             preparation.refusal = status;
             auto recovery = arrival_detail::makeRestedArrivalRetarget(
-                fixture.document.arrivalPlacement, preparation);
+                fixture.document.arrivalPlacement, preparation, arrival_detail::restedEndpointPolicy());
             recovery->update(fixture.document, fixture.actors, 1.F / 60, true);
             require(recovery->audit().status == status && preparation.calls == call,
                     "coordinator preserves an injected preparation refusal and stops the cohort");
@@ -430,7 +431,7 @@ void preparationSubstitution() {
     preparation.refuseAt = 2;
     preparation.throwAllocation = true;
     auto recovery = arrival_detail::makeRestedArrivalRetarget(
-        fixture.document.arrivalPlacement, preparation);
+        fixture.document.arrivalPlacement, preparation, arrival_detail::restedEndpointPolicy());
     recovery->update(fixture.document, fixture.actors, 1.F / 60, true);
     require(recovery->audit().status == PathStatus::budgetExceeded && preparation.calls == 2,
             "allocation exception retires the first prepared member before any group swap");
@@ -444,7 +445,7 @@ void preparationSubstitution() {
             "same contract accepts the conforming strategy and publishes the complete group once");
     fixture.document.arrivalPlacement.allowRestedRetarget = false;
     require(!arrival_detail::makeRestedArrivalRetarget(
-                fixture.document.arrivalPlacement, preparation) && preparation.calls == 2,
+                fixture.document.arrivalPlacement, preparation, arrival_detail::restedEndpointPolicy()) && preparation.calls == 2,
             "composition never bypasses the existing explicit permission");
 }
 void preparationConfigurationSnapshot() {

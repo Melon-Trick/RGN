@@ -101,6 +101,7 @@ public:
     rgn::NavigationReservationRouteCatalogResult reservationCatalog;
     ArrivalPlacementAudit arrivalPlacement;
     RestedRetargetAudit restedRetarget;
+    RestedRetargetAudit stationaryGuidance;
     double buildMs{}, stepMs{}, seconds{};
     double formationMs{};
     rgn::NavigationMovingFormationResult movingFormationResult;
@@ -244,6 +245,7 @@ private:
     std::unique_ptr<IAvoidanceRuntime> avoidanceRuntime_;
     std::vector<ActorState> actors_;
     std::shared_ptr<IRestedArrivalRetarget> restedRetarget_;
+    std::shared_ptr<IRestedArrivalRetarget> stationaryGuidance_;
     FramePublication framePublication_;
     bool asynchronousIntents_{};
     std::shared_ptr<std::atomic_bool> intentCancellation_{std::make_shared<std::atomic_bool>()};
