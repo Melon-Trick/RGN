@@ -1,0 +1,1060 @@
+{
+  "base_commit": "19be55d9",
+  "scopes": {
+    "windows": {
+      "final": {
+        "receipt": "build/ground-policy-detours-20261018/lifecycle-windows-final/20261018-163142-eb8cb7e2/regression.json",
+        "tests": [
+          "rgn.configuration-contract",
+          "rgn.editor-replan-corpus",
+          "rgn.editor-reports",
+          "rgn.editor-support-forecast-generality",
+          "rgn.ground-motion-corpus",
+          "rgn.ground-trajectory",
+          "rgn.java-abi-layout",
+          "rgn.java-import-style",
+          "rgn.movement-controller",
+          "rgn.steering-visibility",
+          "rgn.trajectory-shape",
+          "rgn.volume-motion"
+        ],
+        "stages": [
+          {
+            "name": "diff",
+            "command": [
+              "git",
+              "-C",
+              "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars",
+              "diff",
+              "--check",
+              "HEAD",
+              "--"
+            ],
+            "passed": true,
+            "elapsed_ms": 65.88279997231439,
+            "exit_code": 0
+          },
+          {
+            "name": "revision",
+            "command": [
+              "git",
+              "-C",
+              "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars",
+              "rev-parse",
+              "HEAD"
+            ],
+            "passed": true,
+            "elapsed_ms": 34.026699984679,
+            "exit_code": 0
+          },
+          {
+            "name": "build",
+            "command": [
+              "C:\\Program Files\\CMake\\bin\\cmake.EXE",
+              "--build",
+              "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor",
+              "--config",
+              "Release",
+              "--parallel",
+              "2",
+              "--target",
+              "rgn.steering-visibility",
+              "rgn.movement-controller",
+              "rgn.volume-motion",
+              "rgn.trajectory-shape",
+              "rgn.ground-trajectory",
+              "rgn.editor-report",
+              "rgn.java-abi-layout",
+              "rgn_c",
+              "rgn.ground-corpus",
+              "rgn.editor-report-tests"
+            ],
+            "passed": true,
+            "elapsed_ms": 6726.413099997444,
+            "exit_code": 0
+          },
+          {
+            "name": "catalog",
+            "command": [
+              "C:\\Program Files\\CMake\\bin\\ctest.EXE",
+              "--test-dir",
+              "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor",
+              "-C",
+              "Release",
+              "--show-only=json-v1"
+            ],
+            "passed": true,
+            "elapsed_ms": 171.5189999958966,
+            "exit_code": 0
+          },
+          {
+            "name": "tests",
+            "command": [
+              "C:\\Program Files\\CMake\\bin\\ctest.EXE",
+              "--test-dir",
+              "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor",
+              "-C",
+              "Release",
+              "--parallel",
+              "2",
+              "--output-on-failure",
+              "--no-tests=error",
+              "--output-junit",
+              "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-policy-detours-20261018\\lifecycle-windows-final\\20261018-163142-eb8cb7e2\\tests.xml",
+              "-R",
+              "^(rgn\\.configuration\\-contract|rgn\\.editor\\-replan\\-corpus|rgn\\.editor\\-reports|rgn\\.editor\\-support\\-forecast\\-generality|rgn\\.ground\\-motion\\-corpus|rgn\\.ground\\-trajectory|rgn\\.java\\-abi\\-layout|rgn\\.java\\-import\\-style|rgn\\.movement\\-controller|rgn\\.steering\\-visibility|rgn\\.trajectory\\-shape|rgn\\.volume\\-motion)$"
+            ],
+            "passed": true,
+            "elapsed_ms": 13679.184300010093,
+            "exit_code": 0
+          },
+          {
+            "name": "java",
+            "command": [
+              "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\bindings\\java\\gradlew.bat",
+              "-p",
+              "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\bindings\\java",
+              "--console=plain",
+              "check",
+              "nativeTest",
+              "-Drgn.native.library=C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\native\\librgn_c.dll",
+              "-Drgn.native.abi.layout.tool=C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\native\\tests\\rgn.java-abi-layout.exe",
+              "build",
+              "verifyPublication"
+            ],
+            "passed": true,
+            "elapsed_ms": 23690.27050002478,
+            "exit_code": 0
+          }
+        ]
+      },
+      "clean": {
+        "receipt": "build/ground-policy-detours-20261018/lifecycle-windows-clean/20261018-164746-fdf52ea2/regression.json",
+        "tests": [
+          "rgn.multi-domain",
+          "rgn.navigation-service",
+          "rgn.path-batch",
+          "rgn.query-policy",
+          "rgn.surface-navigation"
+        ],
+        "stages": [
+          {
+            "name": "diff",
+            "command": [
+              "git",
+              "-C",
+              "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars",
+              "diff",
+              "--check",
+              "HEAD",
+              "--"
+            ],
+            "passed": true,
+            "elapsed_ms": 72.93299998855218,
+            "exit_code": 0
+          },
+          {
+            "name": "revision",
+            "command": [
+              "git",
+              "-C",
+              "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars",
+              "rev-parse",
+              "HEAD"
+            ],
+            "passed": true,
+            "elapsed_ms": 39.47099999641068,
+            "exit_code": 0
+          },
+          {
+            "name": "build",
+            "command": [
+              "C:\\Program Files\\CMake\\bin\\cmake.EXE",
+              "--build",
+              "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor",
+              "--config",
+              "Release",
+              "--parallel",
+              "2",
+              "--target",
+              "rgn.path-batch",
+              "rgn.query-policy",
+              "rgn.multi-domain",
+              "rgn.navigation-service",
+              "rgn.surface-navigation"
+            ],
+            "passed": true,
+            "elapsed_ms": 5685.222600004636,
+            "exit_code": 0
+          },
+          {
+            "name": "catalog",
+            "command": [
+              "C:\\Program Files\\CMake\\bin\\ctest.EXE",
+              "--test-dir",
+              "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor",
+              "-C",
+              "Release",
+              "--show-only=json-v1"
+            ],
+            "passed": true,
+            "elapsed_ms": 211.74169998266734,
+            "exit_code": 0
+          },
+          {
+            "name": "tests",
+            "command": [
+              "C:\\Program Files\\CMake\\bin\\ctest.EXE",
+              "--test-dir",
+              "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor",
+              "-C",
+              "Release",
+              "--parallel",
+              "2",
+              "--output-on-failure",
+              "--no-tests=error",
+              "--output-junit",
+              "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-policy-detours-20261018\\lifecycle-windows-clean\\20261018-164746-fdf52ea2\\tests.xml",
+              "-R",
+              "^(rgn\\.multi\\-domain|rgn\\.navigation\\-service|rgn\\.path\\-batch|rgn\\.query\\-policy|rgn\\.surface\\-navigation)$"
+            ],
+            "passed": true,
+            "elapsed_ms": 1146.1004999873694,
+            "exit_code": 0
+          }
+        ]
+      }
+    },
+    "linux": {
+      "final": {
+        "receipt": "build/ground-policy-detours-20261018/lifecycle-linux-final/20261018-163152-f9db57a2/regression.json",
+        "tests": [
+          "rgn.configuration-contract",
+          "rgn.editor-replan-corpus",
+          "rgn.editor-reports",
+          "rgn.editor-support-forecast-generality",
+          "rgn.ground-motion-corpus",
+          "rgn.ground-trajectory",
+          "rgn.java-abi-layout",
+          "rgn.java-import-style",
+          "rgn.movement-controller",
+          "rgn.steering-visibility",
+          "rgn.trajectory-shape",
+          "rgn.volume-motion"
+        ],
+        "stages": [
+          {
+            "name": "diff",
+            "command": [
+              "git",
+              "-C",
+              "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars",
+              "diff",
+              "--check",
+              "HEAD",
+              "--"
+            ],
+            "passed": true,
+            "elapsed_ms": 246.204229988507,
+            "exit_code": 0
+          },
+          {
+            "name": "revision",
+            "command": [
+              "git",
+              "-C",
+              "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars",
+              "rev-parse",
+              "HEAD"
+            ],
+            "passed": true,
+            "elapsed_ms": 208.95120200293604,
+            "exit_code": 0
+          },
+          {
+            "name": "build",
+            "command": [
+              "/usr/bin/cmake",
+              "--build",
+              "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/Linux/editor-headless",
+              "--config",
+              "Release",
+              "--parallel",
+              "2",
+              "--target",
+              "rgn.steering-visibility",
+              "rgn.movement-controller",
+              "rgn.volume-motion",
+              "rgn.trajectory-shape",
+              "rgn.ground-trajectory",
+              "rgn.editor-report",
+              "rgn.java-abi-layout",
+              "rgn_c",
+              "rgn.ground-corpus",
+              "rgn.editor-report-tests"
+            ],
+            "passed": true,
+            "elapsed_ms": 880905.1839120075,
+            "exit_code": 0
+          },
+          {
+            "name": "catalog",
+            "command": [
+              "/usr/bin/ctest",
+              "--test-dir",
+              "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/Linux/editor-headless",
+              "-C",
+              "Release",
+              "--show-only=json-v1"
+            ],
+            "passed": true,
+            "elapsed_ms": 1605.4317449888913,
+            "exit_code": 0
+          },
+          {
+            "name": "tests",
+            "command": [
+              "/usr/bin/ctest",
+              "--test-dir",
+              "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/Linux/editor-headless",
+              "-C",
+              "Release",
+              "--parallel",
+              "2",
+              "--output-on-failure",
+              "--no-tests=error",
+              "--output-junit",
+              "/tmp/rgn-lifecycle-final-20261018/20261018-163152-f9db57a2/tests.xml",
+              "-R",
+              "^(rgn\\.configuration\\-contract|rgn\\.editor\\-replan\\-corpus|rgn\\.editor\\-reports|rgn\\.editor\\-support\\-forecast\\-generality|rgn\\.ground\\-motion\\-corpus|rgn\\.ground\\-trajectory|rgn\\.java\\-abi\\-layout|rgn\\.java\\-import\\-style|rgn\\.movement\\-controller|rgn\\.steering\\-visibility|rgn\\.trajectory\\-shape|rgn\\.volume\\-motion)$"
+            ],
+            "passed": true,
+            "elapsed_ms": 17842.476150995935,
+            "exit_code": 0
+          },
+          {
+            "name": "java",
+            "command": [
+              "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/bindings/java/gradlew",
+              "-p",
+              "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/bindings/java",
+              "--console=plain",
+              "check",
+              "nativeTest",
+              "-Drgn.native.library=/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/Linux/editor-headless/native/librgn_c.so.1.131.0",
+              "-Drgn.native.abi.layout.tool=/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/Linux/editor-headless/native/tests/rgn.java-abi-layout",
+              "build",
+              "verifyPublication"
+            ],
+            "passed": true,
+            "elapsed_ms": 357854.0394260053,
+            "exit_code": 0
+          }
+        ]
+      },
+      "clean": {
+        "receipt": "build/ground-policy-detours-20261018/lifecycle-linux-clean/20261018-165340-2d0068bb/regression.json",
+        "tests": [
+          "rgn.multi-domain",
+          "rgn.navigation-service",
+          "rgn.path-batch",
+          "rgn.query-policy",
+          "rgn.surface-navigation"
+        ],
+        "stages": [
+          {
+            "name": "diff",
+            "command": [
+              "git",
+              "-C",
+              "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars",
+              "diff",
+              "--check",
+              "HEAD",
+              "--"
+            ],
+            "passed": true,
+            "elapsed_ms": 224.52732401143294,
+            "exit_code": 0
+          },
+          {
+            "name": "revision",
+            "command": [
+              "git",
+              "-C",
+              "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars",
+              "rev-parse",
+              "HEAD"
+            ],
+            "passed": true,
+            "elapsed_ms": 197.92168399726506,
+            "exit_code": 0
+          },
+          {
+            "name": "build",
+            "command": [
+              "/usr/bin/cmake",
+              "--build",
+              "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/Linux/editor-headless",
+              "--config",
+              "Release",
+              "--parallel",
+              "2",
+              "--target",
+              "rgn.path-batch",
+              "rgn.query-policy",
+              "rgn.multi-domain",
+              "rgn.navigation-service",
+              "rgn.surface-navigation"
+            ],
+            "passed": true,
+            "elapsed_ms": 110128.80303699058,
+            "exit_code": 0
+          },
+          {
+            "name": "catalog",
+            "command": [
+              "/usr/bin/ctest",
+              "--test-dir",
+              "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/Linux/editor-headless",
+              "-C",
+              "Release",
+              "--show-only=json-v1"
+            ],
+            "passed": true,
+            "elapsed_ms": 1308.620935989893,
+            "exit_code": 0
+          },
+          {
+            "name": "tests",
+            "command": [
+              "/usr/bin/ctest",
+              "--test-dir",
+              "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/Linux/editor-headless",
+              "-C",
+              "Release",
+              "--parallel",
+              "2",
+              "--output-on-failure",
+              "--no-tests=error",
+              "--output-junit",
+              "/tmp/rgn-lifecycle-clean-20261018/20261018-165340-2d0068bb/tests.xml",
+              "-R",
+              "^(rgn\\.multi\\-domain|rgn\\.navigation\\-service|rgn\\.path\\-batch|rgn\\.query\\-policy|rgn\\.surface\\-navigation)$"
+            ],
+            "passed": true,
+            "elapsed_ms": 453.9120700064814,
+            "exit_code": 0
+          }
+        ]
+      }
+    }
+  },
+  "source_identity": {
+    "base_commit": "19be55d951dc3f34aa5633f327fae99512cb65ec",
+    "methods_unchanged": 15,
+    "overloads_unchanged": 15,
+    "methods_moved": [
+      "MovementController::MovementController",
+      "MovementController::setPath",
+      "MovementController::setTrajectory",
+      "MovementController::setMotionPlan",
+      "MovementController::retargetTrajectory",
+      "MovementController::maintainTrajectory",
+      "MovementController::clear"
+    ],
+    "source_sha256": {
+      "native/src/motion/control/movement_controller.cpp": "e2b0da05e929b52683cf50781da300a555dc8f39cabe18c1239572a650a3ef36",
+      "native/src/motion/control/movement_lifecycle.cpp": "07e455aaa9119e0993853a01639c7b9b072f66af862ffc7505097b469f04f57b"
+    },
+    "lines": {
+      "native/src/motion/control/movement_controller.cpp": 532,
+      "native/src/motion/control/movement_lifecycle.cpp": 100
+    },
+    "validation_and_command_methods_still_share_original_unit": true
+  },
+  "strict_units": 2,
+  "numeric_baseline_or_default_changed": false,
+  "source_size_gate_unchanged": true,
+  "benchmarks": {
+    "rows": [
+      {
+        "name": "clearance",
+        "command": [
+          "/usr/bin/c++",
+          "-O3",
+          "-g",
+          "-DNDEBUG",
+          "-Wl,--build-id",
+          "/home/riege/rgn-ground-arrival-subregions-20261015/benchmarks/clearance-clearance_benchmark.cpp.o",
+          "-o",
+          "/home/riege/rgn-controller-lifecycle-20261018/benchmarks/candidate-rgn.clearance-benchmark",
+          "/home/riege/rgn-controller-lifecycle-20261018/benchmark-native.a",
+          "-ldl"
+        ],
+        "exit": 0,
+        "arguments": [],
+        "reference": {
+          "path": "/home/riege/rgn-ground-occupation-recovery-20261018/benchmarks/candidate-rgn.clearance-benchmark",
+          "sha256": "f580b55babba5e7eede96637f3df86c0f4c5960c07aeb8a32e6ace8cf7846db6"
+        },
+        "candidate": {
+          "path": "/home/riege/rgn-controller-lifecycle-20261018/benchmarks/candidate-rgn.clearance-benchmark",
+          "sha256": "f580b55babba5e7eede96637f3df86c0f4c5960c07aeb8a32e6ace8cf7846db6"
+        },
+        "identical": true
+      },
+      {
+        "name": "registry-pipeline",
+        "command": [
+          "/usr/bin/c++",
+          "-O3",
+          "-g",
+          "-DNDEBUG",
+          "-Wl,--build-id",
+          "/home/riege/rgn-ground-arrival-subregions-20261015/benchmarks/registry-pipeline-registry_pipeline_benchmark.cpp.o",
+          "-o",
+          "/home/riege/rgn-controller-lifecycle-20261018/benchmarks/candidate-rgn.registry-pipeline-benchmark",
+          "/home/riege/rgn-controller-lifecycle-20261018/benchmark-native.a",
+          "-ldl"
+        ],
+        "exit": 0,
+        "arguments": [],
+        "reference": {
+          "path": "/home/riege/rgn-ground-occupation-recovery-20261018/benchmarks/candidate-rgn.registry-pipeline-benchmark",
+          "sha256": "9ff6615865809e8a0dfa35062c7d8c113387e7048337d8c7076203842a816b15"
+        },
+        "candidate": {
+          "path": "/home/riege/rgn-controller-lifecycle-20261018/benchmarks/candidate-rgn.registry-pipeline-benchmark",
+          "sha256": "9ff6615865809e8a0dfa35062c7d8c113387e7048337d8c7076203842a816b15"
+        },
+        "identical": true
+      },
+      {
+        "name": "navigation-pipeline",
+        "command": [
+          "/usr/bin/c++",
+          "-O3",
+          "-g",
+          "-DNDEBUG",
+          "-Wl,--build-id",
+          "/home/riege/rgn-ground-arrival-subregions-20261015/benchmarks/navigation-pipeline-navigation_pipeline_benchmark.cpp.o",
+          "-o",
+          "/home/riege/rgn-controller-lifecycle-20261018/benchmarks/candidate-rgn.navigation-pipeline-benchmark",
+          "/home/riege/rgn-controller-lifecycle-20261018/benchmark-native.a",
+          "-ldl"
+        ],
+        "exit": 0,
+        "arguments": [],
+        "reference": {
+          "path": "/home/riege/rgn-ground-occupation-recovery-20261018/benchmarks/candidate-rgn.navigation-pipeline-benchmark",
+          "sha256": "d1e4a60b8a0135744106aff9f25b0c989f76dc5ad1bf084db29fea6d1f39c4fe"
+        },
+        "candidate": {
+          "path": "/home/riege/rgn-controller-lifecycle-20261018/benchmarks/candidate-rgn.navigation-pipeline-benchmark",
+          "sha256": "d1e4a60b8a0135744106aff9f25b0c989f76dc5ad1bf084db29fea6d1f39c4fe"
+        },
+        "identical": true
+      },
+      {
+        "name": "kinematic-pathfinding",
+        "command": [
+          "/usr/bin/c++",
+          "-O3",
+          "-g",
+          "-DNDEBUG",
+          "-Wl,--build-id",
+          "/home/riege/rgn-ground-arrival-subregions-20261015/benchmarks/kinematic-pathfinding-kinematic_pathfinding_benchmark.cpp.o",
+          "-o",
+          "/home/riege/rgn-controller-lifecycle-20261018/benchmarks/candidate-rgn.kinematic-pathfinding-benchmark",
+          "/home/riege/rgn-controller-lifecycle-20261018/benchmark-native.a",
+          "-ldl"
+        ],
+        "exit": 0,
+        "arguments": [],
+        "reference": {
+          "path": "/home/riege/rgn-ground-occupation-recovery-20261018/benchmarks/candidate-rgn.kinematic-pathfinding-benchmark",
+          "sha256": "9edfa10fcc937a9362eae54bbd21301d6eeed8353ec794704a63b39a8465697b"
+        },
+        "candidate": {
+          "path": "/home/riege/rgn-controller-lifecycle-20261018/benchmarks/candidate-rgn.kinematic-pathfinding-benchmark",
+          "sha256": "9edfa10fcc937a9362eae54bbd21301d6eeed8353ec794704a63b39a8465697b"
+        },
+        "identical": true
+      },
+      {
+        "name": "runtime-scalability",
+        "command": [
+          "/usr/bin/c++",
+          "-O3",
+          "-g",
+          "-DNDEBUG",
+          "-Wl,--build-id",
+          "/home/riege/rgn-ground-arrival-subregions-20261015/benchmarks/runtime-scalability-runtime_scalability_benchmark.cpp.o",
+          "-o",
+          "/home/riege/rgn-controller-lifecycle-20261018/benchmarks/candidate-rgn.runtime-scalability-benchmark",
+          "/home/riege/rgn-controller-lifecycle-20261018/benchmark-native.a",
+          "-ldl"
+        ],
+        "exit": 0,
+        "arguments": [],
+        "reference": {
+          "path": "/home/riege/rgn-ground-occupation-recovery-20261018/benchmarks/candidate-rgn.runtime-scalability-benchmark",
+          "sha256": "cce3be8dbc3d53f5a0d7bed2be4674f4eaae38d3cd8dd5d026b990a7cbd30dd6"
+        },
+        "candidate": {
+          "path": "/home/riege/rgn-controller-lifecycle-20261018/benchmarks/candidate-rgn.runtime-scalability-benchmark",
+          "sha256": "cce3be8dbc3d53f5a0d7bed2be4674f4eaae38d3cd8dd5d026b990a7cbd30dd6"
+        },
+        "identical": true
+      },
+      {
+        "name": "world-state",
+        "command": [
+          "/usr/bin/c++",
+          "-O3",
+          "-g",
+          "-DNDEBUG",
+          "-Wl,--build-id",
+          "/home/riege/rgn-ground-arrival-subregions-20261015/benchmarks/world-state-world_state_benchmark.cpp.o",
+          "-o",
+          "/home/riege/rgn-controller-lifecycle-20261018/benchmarks/candidate-rgn.world-state-benchmark",
+          "/home/riege/rgn-controller-lifecycle-20261018/benchmark-native.a",
+          "-ldl"
+        ],
+        "exit": 0,
+        "arguments": [],
+        "reference": {
+          "path": "/home/riege/rgn-ground-occupation-recovery-20261018/benchmarks/candidate-rgn.world-state-benchmark",
+          "sha256": "e09d63ef0c0369e9f9fd14191955c5947284cb489f62d778f6a0f4979ac0caea"
+        },
+        "candidate": {
+          "path": "/home/riege/rgn-controller-lifecycle-20261018/benchmarks/candidate-rgn.world-state-benchmark",
+          "sha256": "e09d63ef0c0369e9f9fd14191955c5947284cb489f62d778f6a0f4979ac0caea"
+        },
+        "identical": true
+      },
+      {
+        "name": "snapshot-cow",
+        "command": [
+          "/usr/bin/c++",
+          "-O3",
+          "-g",
+          "-DNDEBUG",
+          "-Wl,--build-id",
+          "/home/riege/rgn-ground-arrival-subregions-20261015/benchmarks/snapshot-cow-snapshot_cow_benchmark.cpp.o",
+          "/home/riege/rgn-ground-arrival-subregions-20261015/benchmarks/snapshot-cow-allocation_probe.cpp.o",
+          "-o",
+          "/home/riege/rgn-controller-lifecycle-20261018/benchmarks/candidate-rgn.snapshot-cow-benchmark",
+          "/home/riege/rgn-controller-lifecycle-20261018/benchmark-native.a",
+          "-ldl"
+        ],
+        "exit": 0,
+        "arguments": [],
+        "reference": {
+          "path": "/home/riege/rgn-ground-occupation-recovery-20261018/benchmarks/candidate-rgn.snapshot-cow-benchmark",
+          "sha256": "9cb84e2c07ddf0777b15d3cb388ec11e9ad83b3bdeeed969d4340df4d9e2e075"
+        },
+        "candidate": {
+          "path": "/home/riege/rgn-controller-lifecycle-20261018/benchmarks/candidate-rgn.snapshot-cow-benchmark",
+          "sha256": "9cb84e2c07ddf0777b15d3cb388ec11e9ad83b3bdeeed969d4340df4d9e2e075"
+        },
+        "identical": true
+      },
+      {
+        "name": "production-runtime",
+        "command": [
+          "/usr/bin/c++",
+          "-O3",
+          "-g",
+          "-DNDEBUG",
+          "-Wl,--build-id",
+          "/home/riege/rgn-ground-arrival-subregions-20261015/benchmarks/production-runtime-production_runtime_benchmark.cpp.o",
+          "-o",
+          "/home/riege/rgn-controller-lifecycle-20261018/benchmarks/candidate-rgn.production-runtime-benchmark",
+          "/home/riege/rgn-controller-lifecycle-20261018/benchmark-native.a",
+          "-ldl"
+        ],
+        "exit": 0,
+        "arguments": [],
+        "reference": {
+          "path": "/home/riege/rgn-ground-occupation-recovery-20261018/benchmarks/candidate-rgn.production-runtime-benchmark",
+          "sha256": "b4167a910a013285c9f9d1ec859c45c517e949cbe07b55560599849ebc99f032"
+        },
+        "candidate": {
+          "path": "/home/riege/rgn-controller-lifecycle-20261018/benchmarks/candidate-rgn.production-runtime-benchmark",
+          "sha256": "b4167a910a013285c9f9d1ec859c45c517e949cbe07b55560599849ebc99f032"
+        },
+        "identical": true
+      },
+      {
+        "name": "volume-query",
+        "command": [
+          "/usr/bin/c++",
+          "-O3",
+          "-g",
+          "-DNDEBUG",
+          "-Wl,--build-id",
+          "/home/riege/rgn-ground-arrival-subregions-20261015/benchmarks/volume-query-volume_query_benchmark.cpp.o",
+          "/home/riege/rgn-ground-arrival-subregions-20261015/benchmarks/volume-query-allocation_probe.cpp.o",
+          "-o",
+          "/home/riege/rgn-controller-lifecycle-20261018/benchmarks/candidate-rgn.volume-query-benchmark",
+          "/home/riege/rgn-controller-lifecycle-20261018/benchmark-native.a",
+          "-ldl"
+        ],
+        "exit": 0,
+        "arguments": [],
+        "reference": {
+          "path": "/home/riege/rgn-ground-occupation-recovery-20261018/benchmarks/candidate-rgn.volume-query-benchmark",
+          "sha256": "a580309d36089ff543950abcf216ade3a658f86f5c01b2dc1832191308f03862"
+        },
+        "candidate": {
+          "path": "/home/riege/rgn-controller-lifecycle-20261018/benchmarks/candidate-rgn.volume-query-benchmark",
+          "sha256": "a580309d36089ff543950abcf216ade3a658f86f5c01b2dc1832191308f03862"
+        },
+        "identical": true
+      },
+      {
+        "name": "surface-navigation",
+        "command": [
+          "/usr/bin/c++",
+          "-O3",
+          "-g",
+          "-DNDEBUG",
+          "-Wl,--build-id",
+          "/home/riege/rgn-ground-arrival-subregions-20261015/benchmarks/surface-navigation-surface_navigation_benchmark.cpp.o",
+          "-o",
+          "/home/riege/rgn-controller-lifecycle-20261018/benchmarks/candidate-rgn.surface-navigation-benchmark",
+          "/home/riege/rgn-controller-lifecycle-20261018/benchmark-native.a",
+          "-ldl"
+        ],
+        "exit": 0,
+        "arguments": [],
+        "reference": {
+          "path": "/home/riege/rgn-ground-occupation-recovery-20261018/benchmarks/candidate-rgn.surface-navigation-benchmark",
+          "sha256": "708ecd6bd210c089e589a265425fd2f9c9a3f38697030ea8a61ba934c83c9ad5"
+        },
+        "candidate": {
+          "path": "/home/riege/rgn-controller-lifecycle-20261018/benchmarks/candidate-rgn.surface-navigation-benchmark",
+          "sha256": "708ecd6bd210c089e589a265425fd2f9c9a3f38697030ea8a61ba934c83c9ad5"
+        },
+        "identical": true
+      },
+      {
+        "name": "navigation-engine",
+        "command": [
+          "/usr/bin/c++",
+          "-O3",
+          "-g",
+          "-DNDEBUG",
+          "-Wl,--build-id",
+          "/home/riege/rgn-ground-arrival-subregions-20261015/benchmarks/navigation-engine-navigation_engine_benchmark.cpp.o",
+          "-o",
+          "/home/riege/rgn-controller-lifecycle-20261018/benchmarks/candidate-rgn.navigation-engine-benchmark",
+          "/home/riege/rgn-controller-lifecycle-20261018/benchmark-native.a",
+          "-ldl"
+        ],
+        "exit": 0,
+        "arguments": [],
+        "reference": {
+          "path": "/home/riege/rgn-ground-occupation-recovery-20261018/benchmarks/candidate-rgn.navigation-engine-benchmark",
+          "sha256": "fbef1384712ea23c1afb87ecfbf42c11547aaced82636a69283860cbcad61a7f"
+        },
+        "candidate": {
+          "path": "/home/riege/rgn-controller-lifecycle-20261018/benchmarks/candidate-rgn.navigation-engine-benchmark",
+          "sha256": "d3e055aba6b59b69027c606ecb4c13a2fa9590ac44e0ecf1b8162a5bf48d25ac"
+        },
+        "identical": false
+      },
+      {
+        "name": "ground-navigation",
+        "command": [
+          "/usr/bin/c++",
+          "-O3",
+          "-g",
+          "-DNDEBUG",
+          "-Wl,--build-id",
+          "/home/riege/rgn-ground-arrival-subregions-20261015/benchmarks/ground-navigation-ground_navigation_benchmark.cpp.o",
+          "-o",
+          "/home/riege/rgn-controller-lifecycle-20261018/benchmarks/candidate-rgn.ground-navigation-benchmark",
+          "/home/riege/rgn-controller-lifecycle-20261018/benchmark-native.a",
+          "-ldl"
+        ],
+        "exit": 0,
+        "arguments": [],
+        "reference": {
+          "path": "/home/riege/rgn-ground-occupation-recovery-20261018/benchmarks/candidate-rgn.ground-navigation-benchmark",
+          "sha256": "01047e4b26f3e950ea58f36ce3e151a3e7b8d0dd8247dd2237b3a5c531a43537"
+        },
+        "candidate": {
+          "path": "/home/riege/rgn-controller-lifecycle-20261018/benchmarks/candidate-rgn.ground-navigation-benchmark",
+          "sha256": "01047e4b26f3e950ea58f36ce3e151a3e7b8d0dd8247dd2237b3a5c531a43537"
+        },
+        "identical": true
+      },
+      {
+        "name": "ground-streaming",
+        "command": [
+          "/usr/bin/c++",
+          "-O3",
+          "-g",
+          "-DNDEBUG",
+          "-Wl,--build-id",
+          "/home/riege/rgn-ground-arrival-subregions-20261015/benchmarks/ground-streaming-ground_streaming_benchmark.cpp.o",
+          "-o",
+          "/home/riege/rgn-controller-lifecycle-20261018/benchmarks/candidate-rgn.ground-streaming-benchmark",
+          "/home/riege/rgn-controller-lifecycle-20261018/benchmark-native.a",
+          "-ldl"
+        ],
+        "exit": 0,
+        "arguments": [],
+        "reference": {
+          "path": "/home/riege/rgn-ground-occupation-recovery-20261018/benchmarks/candidate-rgn.ground-streaming-benchmark",
+          "sha256": "7d24a4d808a6702f5f1e9e7e410cf9d79c3e0e088f3da6f84fb7020d191ec207"
+        },
+        "candidate": {
+          "path": "/home/riege/rgn-controller-lifecycle-20261018/benchmarks/candidate-rgn.ground-streaming-benchmark",
+          "sha256": "7d24a4d808a6702f5f1e9e7e410cf9d79c3e0e088f3da6f84fb7020d191ec207"
+        },
+        "identical": true
+      },
+      {
+        "name": "ground-scenarios",
+        "command": [
+          "/usr/bin/c++",
+          "-O3",
+          "-g",
+          "-DNDEBUG",
+          "-Wl,--build-id",
+          "/home/riege/rgn-ground-arrival-subregions-20261015/benchmarks/ground-scenarios-ground_scenarios_benchmark.cpp.o",
+          "-o",
+          "/home/riege/rgn-controller-lifecycle-20261018/benchmarks/candidate-rgn.ground-scenarios-benchmark",
+          "/home/riege/rgn-controller-lifecycle-20261018/benchmark-native.a",
+          "-ldl"
+        ],
+        "exit": 0,
+        "arguments": [],
+        "reference": {
+          "path": "/home/riege/rgn-ground-occupation-recovery-20261018/benchmarks/candidate-rgn.ground-scenarios-benchmark",
+          "sha256": "9f4b60f3f446afbd3ad87eab23dd2dbc0342a247c9d7d24ab11359a967a01349"
+        },
+        "candidate": {
+          "path": "/home/riege/rgn-controller-lifecycle-20261018/benchmarks/candidate-rgn.ground-scenarios-benchmark",
+          "sha256": "9f4b60f3f446afbd3ad87eab23dd2dbc0342a247c9d7d24ab11359a967a01349"
+        },
+        "identical": true
+      },
+      {
+        "name": "avoidance",
+        "command": [
+          "/usr/bin/c++",
+          "-O3",
+          "-g",
+          "-DNDEBUG",
+          "-Wl,--build-id",
+          "/home/riege/rgn-ground-arrival-subregions-20261015/benchmarks/avoidance-avoidance_benchmark.cpp.o",
+          "-o",
+          "/home/riege/rgn-controller-lifecycle-20261018/benchmarks/candidate-rgn.avoidance-benchmark",
+          "/home/riege/rgn-controller-lifecycle-20261018/benchmark-native.a",
+          "-ldl"
+        ],
+        "exit": 0,
+        "arguments": [],
+        "reference": {
+          "path": "/home/riege/rgn-ground-occupation-recovery-20261018/benchmarks/candidate-rgn.avoidance-benchmark",
+          "sha256": "13ab2b5424c241998de3a5aa0456ea7a5a4e54007e493c46beb655769939a8b2"
+        },
+        "candidate": {
+          "path": "/home/riege/rgn-controller-lifecycle-20261018/benchmarks/candidate-rgn.avoidance-benchmark",
+          "sha256": "d166380fe4165cd296811074f47057e80d8b37f6b30bc095c9158f9e1ab2a1be"
+        },
+        "identical": false
+      },
+      {
+        "name": "multi-domain",
+        "command": [
+          "/usr/bin/c++",
+          "-O3",
+          "-g",
+          "-DNDEBUG",
+          "-Wl,--build-id",
+          "/home/riege/rgn-ground-arrival-subregions-20261015/benchmarks/multi-domain-multi_domain_benchmark.cpp.o",
+          "/home/riege/rgn-ground-arrival-subregions-20261015/benchmarks/multi-domain-allocation_probe.cpp.o",
+          "-o",
+          "/home/riege/rgn-controller-lifecycle-20261018/benchmarks/candidate-rgn.multi-domain-benchmark",
+          "/home/riege/rgn-controller-lifecycle-20261018/benchmark-native.a",
+          "-ldl"
+        ],
+        "exit": 0,
+        "arguments": [],
+        "reference": {
+          "path": "/home/riege/rgn-ground-occupation-recovery-20261018/benchmarks/candidate-rgn.multi-domain-benchmark",
+          "sha256": "8bfd1eace8f7f51cfe6dd4fa6f9aed2c50416ce6da7146c14a6485c61365a6c8"
+        },
+        "candidate": {
+          "path": "/home/riege/rgn-controller-lifecycle-20261018/benchmarks/candidate-rgn.multi-domain-benchmark",
+          "sha256": "8bfd1eace8f7f51cfe6dd4fa6f9aed2c50416ce6da7146c14a6485c61365a6c8"
+        },
+        "identical": true
+      },
+      {
+        "name": "trajectory",
+        "command": [
+          "/usr/bin/c++",
+          "-O3",
+          "-g",
+          "-DNDEBUG",
+          "-Wl,--build-id",
+          "/home/riege/rgn-ground-arrival-subregions-20261015/benchmarks/trajectory-trajectory_benchmark.cpp.o",
+          "-o",
+          "/home/riege/rgn-controller-lifecycle-20261018/benchmarks/candidate-rgn.trajectory-benchmark",
+          "/home/riege/rgn-controller-lifecycle-20261018/benchmark-native.a",
+          "-ldl"
+        ],
+        "exit": 0,
+        "arguments": [],
+        "reference": {
+          "path": "/home/riege/rgn-ground-occupation-recovery-20261018/benchmarks/candidate-rgn.trajectory-benchmark",
+          "sha256": "d69db649686413a056dd45646865ab260f23eb6c2cf74e7c0fdcffce0977c1f7"
+        },
+        "candidate": {
+          "path": "/home/riege/rgn-controller-lifecycle-20261018/benchmarks/candidate-rgn.trajectory-benchmark",
+          "sha256": "d69db649686413a056dd45646865ab260f23eb6c2cf74e7c0fdcffce0977c1f7"
+        },
+        "identical": true
+      },
+      {
+        "name": "trajectory-retarget",
+        "command": [
+          "/usr/bin/c++",
+          "-O3",
+          "-g",
+          "-DNDEBUG",
+          "-Wl,--build-id",
+          "/home/riege/rgn-ground-arrival-subregions-20261015/benchmarks/trajectory-retarget-trajectory_retarget_benchmark.cpp.o",
+          "-o",
+          "/home/riege/rgn-controller-lifecycle-20261018/benchmarks/candidate-rgn.trajectory-retarget-benchmark",
+          "/home/riege/rgn-controller-lifecycle-20261018/benchmark-native.a",
+          "-ldl"
+        ],
+        "exit": 0,
+        "arguments": [],
+        "reference": {
+          "path": "/home/riege/rgn-ground-occupation-recovery-20261018/benchmarks/candidate-rgn.trajectory-retarget-benchmark",
+          "sha256": "622a04d54780232238ea140d3c7b130deae15b9ce60b77199fc195aada2fe735"
+        },
+        "candidate": {
+          "path": "/home/riege/rgn-controller-lifecycle-20261018/benchmarks/candidate-rgn.trajectory-retarget-benchmark",
+          "sha256": "622a04d54780232238ea140d3c7b130deae15b9ce60b77199fc195aada2fe735"
+        },
+        "identical": true
+      },
+      {
+        "name": "path-following",
+        "command": [
+          "/usr/bin/c++",
+          "-O3",
+          "-g",
+          "-DNDEBUG",
+          "-Wl,--build-id",
+          "/home/riege/rgn-ground-arrival-subregions-20261015/benchmarks/path-following-path_following_benchmark.cpp.o",
+          "/home/riege/rgn-ground-arrival-subregions-20261015/benchmarks/path-following-allocation_probe.cpp.o",
+          "-o",
+          "/home/riege/rgn-controller-lifecycle-20261018/benchmarks/candidate-rgn.path-following-benchmark",
+          "/home/riege/rgn-controller-lifecycle-20261018/benchmark-native.a",
+          "-ldl"
+        ],
+        "exit": 0,
+        "arguments": [],
+        "reference": {
+          "path": "/home/riege/rgn-ground-occupation-recovery-20261018/benchmarks/candidate-rgn.path-following-benchmark",
+          "sha256": "f51863ee87629b526b697cf23cf554400ed250d781e67df8d87562680fcd90eb"
+        },
+        "candidate": {
+          "path": "/home/riege/rgn-controller-lifecycle-20261018/benchmarks/candidate-rgn.path-following-benchmark",
+          "sha256": "f51863ee87629b526b697cf23cf554400ed250d781e67df8d87562680fcd90eb"
+        },
+        "identical": true
+      },
+      {
+        "name": "advanced-runtime",
+        "command": [
+          "/usr/bin/c++",
+          "-O3",
+          "-g",
+          "-DNDEBUG",
+          "-Wl,--build-id",
+          "/home/riege/rgn-ground-arrival-subregions-20261015/benchmarks/advanced-runtime-advanced_runtime_benchmark.cpp.o",
+          "-o",
+          "/home/riege/rgn-controller-lifecycle-20261018/benchmarks/candidate-rgn.advanced-runtime-benchmark",
+          "/home/riege/rgn-controller-lifecycle-20261018/benchmark-native.a",
+          "-ldl"
+        ],
+        "exit": 0,
+        "arguments": [],
+        "reference": {
+          "path": "/home/riege/rgn-ground-occupation-recovery-20261018/benchmarks/candidate-rgn.advanced-runtime-benchmark",
+          "sha256": "bf42b91c887ad2269282962f6ca14efcdf864548a9ed5ab49b69943dff38051a"
+        },
+        "candidate": {
+          "path": "/home/riege/rgn-controller-lifecycle-20261018/benchmarks/candidate-rgn.advanced-runtime-benchmark",
+          "sha256": "bf42b91c887ad2269282962f6ca14efcdf864548a9ed5ab49b69943dff38051a"
+        },
+        "identical": true
+      },
+      {
+        "name": "link-publication",
+        "command": [
+          "/usr/bin/c++",
+          "-O3",
+          "-g",
+          "-DNDEBUG",
+          "-Wl,--build-id",
+          "/home/riege/rgn-ground-arrival-subregions-20261015/benchmarks/multi-domain-multi_domain_benchmark.cpp.o",
+          "/home/riege/rgn-ground-arrival-subregions-20261015/benchmarks/multi-domain-allocation_probe.cpp.o",
+          "-o",
+          "/home/riege/rgn-controller-lifecycle-20261018/benchmarks/candidate-rgn.multi-domain-benchmark",
+          "/home/riege/rgn-controller-lifecycle-20261018/benchmark-native.a",
+          "-ldl"
+        ],
+        "exit": 0,
+        "arguments": [
+          "--link-publication"
+        ],
+        "reference": {
+          "path": "/home/riege/rgn-ground-occupation-recovery-20261018/benchmarks/candidate-rgn.multi-domain-benchmark",
+          "sha256": "8bfd1eace8f7f51cfe6dd4fa6f9aed2c50416ce6da7146c14a6485c61365a6c8"
+        },
+        "candidate": {
+          "path": "/home/riege/rgn-controller-lifecycle-20261018/benchmarks/candidate-rgn.multi-domain-benchmark",
+          "sha256": "8bfd1eace8f7f51cfe6dd4fa6f9aed2c50416ce6da7146c14a6485c61365a6c8"
+        },
+        "identical": true
+      }
+    ],
+    "native_archive_sha256": "a9f31ca769ad14cf5a0c2fc24392806052d3505ff89ffe4e06486c9955f7df28",
+    "supplemental_overlay_not_configured_build": false
+  },
+  "benchmark_gate_passed": true,
+  "unchanged_benchmarks": 19,
+  "remeasured_workloads": [
+    "navigation-engine",
+    "avoidance"
+  ],
+  "new_performance_gain_claimed": false,
+  "geometric_detour_integrated": false,
+  "remaining_checked": 108,
+  "remaining_open": 104,
+  "final_sources": {
+    "native/cmake/sources.cmake": "79c7be37ee1516fdf3ac5a2e374db536d7bab37398bbdb2a0b57b63f537df09d",
+    "native/src/motion/control/movement_controller.cpp": "e2b0da05e929b52683cf50781da300a555dc8f39cabe18c1239572a650a3ef36",
+    "native/src/motion/control/movement_lifecycle.cpp": "07e455aaa9119e0993853a01639c7b9b072f66af862ffc7505097b469f04f57b",
+    "native/internal/rgn/motion/control/readme.md": "d67c13f240a747c8110b513a8a5fdd6c65f00c90eea5131da431e7499f090180",
+    "docs/frameworks.md": "4b2aac680eb7ea81137690b07513368be01777ad727625351336454d2f4672cc",
+    "docs/HANDOFF.md": "585ee60efedc5f8b84fb9e94a4d14198ebdb19b5170148299b973163f3beb57e",
+    "remaining.md": "31f2089e5c9127df3aaf46ea84cdc9913f5c66c9a37f2910d522c5361b1a20a9",
+    "tickets.md": "7c56c749434e95b67103f1217ffb82295e45ae17c9b75a94d549a4d4f7744a1d",
+    "debt.md": "4de36f1ceaa3e6d00a8aabcdc43674fa52e7372c034a16544c5ae477f3a80960",
+    "strat.md": "f194e0f389bb8df1d2f6bd24e32b38d3c3acafcd42fac9077053ca9e3b33d3d7"
+  }
+}

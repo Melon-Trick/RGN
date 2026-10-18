@@ -9,6 +9,8 @@ Règle permanente : hard coding métier interdit, choix utilisateur transmis sou
 
 ## Ordre d'exécution actuel
 
+Cycle de vie du contrôleur séparé sous son contrat existant : sept méthodes déplacées, 15 corps conservés ; garde CMake de 600 lignes rétabli sans exception. Validation/commandes restent dans le noyau ; aucun détour géométrique livré par cette extraction. [Cycle de vie et garde CMake](test/benchmarks/reports/controller-lifecycle-build-20261018/README.md).
+
 Qualification de tous les tests Studio du15octobre :110/110 enregistrés et24scènes Windows GCC13 Release,plus baseline164 ; aucun échec/skip ni délai modifié,desktop compilé, sans session GUI interactive. [Quatre catégories](test/benchmarks/reports/studio-reservation-timing-20261015/README.md). Ce passage complet précède le lot courant ciblé77/13Studio ; les nouvelles mesures natives sont détaillées ci-dessous.
 
 Le port Java CBS et ses consommateurs possèdent leurs entrées explicites dans

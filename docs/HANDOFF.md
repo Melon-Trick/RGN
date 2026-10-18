@@ -151,6 +151,8 @@ mémoire, foule et GPU restent dans le suivi actif ; aucun ticket clos par ce lo
 
 ## Démarrer et construire
 
+Cycle de vie du contrôleur séparé sous son contrat existant : sept méthodes déplacées, 15 corps conservés ; garde CMake de 600 lignes rétabli sans exception. Validation/commandes restent dans le noyau ; aucun détour géométrique livré par cette extraction. [Cycle de vie et garde CMake](../test/benchmarks/reports/controller-lifecycle-build-20261018/README.md).
+
 Prérequis : Git, Python compatible avec les scripts (Python 3.10+), CMake 3.26+,
 compilateur C++20 et générateur compatible. Java : **JDK 25**, `JAVA_HOME` et
 wrapper Gradle du dépôt. Les outils et builds sous `build/` sont locaux et

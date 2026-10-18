@@ -12,6 +12,17 @@ réservations communes n'importent pas CBS. La garde CTest
 
 ## Fondations et services natifs
 
+
+Le contrat public [`MovementController`](../native/include/rgn/motion/control/movement_controller.h)
+sépare son [cycle de vie](../native/src/motion/control/movement_lifecycle.cpp)
+(construction, installation/remplacement des routes, maintenance et remise à zéro)
+des validations et du [calcul des commandes](../native/src/motion/control/movement_controller.cpp).
+Les méthodes conservent leur corps et leur ownership ; aucune stratégie ni
+allocation supplémentaire n'est introduite par cette extraction. Les fonctions
+chaudes de validation restent dans l'unité de calcul. Le garde de taille CMake
+reste inchangé ; cette séparation ne qualifie pas les détours géométriques.
+
+
 Le [calcul de stockage des identifiants du contrôleur](../native/internal/rgn/motion/agent/controller_identifier_storage.h)
 appartient au profil d’agent ; prévision/rollout et Studio partagent le même
 compteur d’IDs, sans dépendance vers un consommateur. [Ownership qualifié](../test/benchmarks/reports/controller-identifiers-package-20261018/README.md).

@@ -4,6 +4,11 @@ Ces headers sont privés. Les chemins publics sous `native/include/rgn` restent
 stables. Les types conservent leurs namespaces et leur ownership ; le rangement
 ne crée ni runtime, ni allocations, ni nouvelles identités ABI.
 
+Le contrat public du contrôleur conserve ses méthodes : `movement_lifecycle.cpp`
+porte l'installation, la maintenance et la remise à zéro de la route ;
+`movement_controller.cpp` conserve validation et calcul des commandes. Ce partage
+d'implémentation ne crée pas une nouvelle politique de steering.
+
 | Package | Responsabilité | Dépendances internes autorisées |
 | --- | --- | --- |
 | racine | Application de commande, transaction du contrôleur, enveloppe et intention de vitesse, position cinématique | Contrats publics et services kernel |

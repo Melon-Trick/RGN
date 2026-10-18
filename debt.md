@@ -248,6 +248,8 @@ balayages de corps et arrivées ne constituent pas un moteur physique hôte comp
 <a id="arch-001"></a>
 ## ARCH-001 — Revue transversale et parité
 
+Cycle de vie du contrôleur séparé sous son contrat existant : sept méthodes déplacées, 15 corps conservés ; garde CMake de 600 lignes rétabli sans exception. Validation/commandes restent dans le noyau ; aucun détour géométrique livré par cette extraction. [Cycle de vie et garde CMake](test/benchmarks/reports/controller-lifecycle-build-20261018/README.md).
+
 Le freinage sans cible est un état interne sous contrat de valeur, séparé de la sélection et certifié par le noyau physique commun ; C/Java et Studio consomment ce noyau. La composition au démarrage est admise séparément : les régions actives traversent le catalogue jusqu’aux contrôleurs prévus, via des adaptateurs de valeur et les certificats natifs existants. Son orchestration héritée reste à 131 de complexité cognitive contre 137 avant ; la revue globale/SRP reste ouverte. La reprise multi-occupations en cours d’exécution reste à définir sous contrat de durée de vie, crédits et transaction des horaires, puis à qualifier dans ses ports. La sélection au repos avec cycle de vie distinct perd encore sept réussites dans le flux inversé ; 58 contrôleurs arrivent seuls mais deux catalogues temporels refusent leurs marges. Les copies et la table de crédits diagnostiques ne constituent pas une admission mémoire produit. [Contre-exemples et composition à vérifier](test/benchmarks/reports/ground-occupation-divergence-20261018/README.md). [Freinage, cinq catégories et limites](test/benchmarks/reports/ground-occupation-recovery-20261018/README.md)
 
 Le garde Studio garde ses règles et son délai30s. Son résolveur de snapshot

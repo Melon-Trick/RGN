@@ -694,6 +694,9 @@ chronologique. Les succès historiques restent dans leurs rapports versionnés.
   ou de duplication. [Reproduction](debt.md#tool-001).
 
 - [ ] Appliquer le [mandat permanent de revue](CODE_REVIEW.md) (ARCH-001) : corriger l'architecture des lots actifs, cartographier les contrats/dépendances du projet entier, migrer par tranches validées et automatiser les gardes. Document rédigé le 29 septembre ; conformité globale non démontrée.
+  Le cycle de vie du contrôleur est séparé du calcul : sept méthodes déplacées,
+  15 corps inchangés et reconfiguration CMake restaurée sous la limite600 inchangée.
+  [Cycle de vie et garde CMake](test/benchmarks/reports/controller-lifecycle-build-20261018/README.md). Aucun point de progression Ground clos par cette extraction.
   - [x] Centraliser les cinq défauts du follower et la fabrique Java d’arrivée ; préserver les choix utilisateur. [Défauts du follower sous contrat](test/benchmarks/reports/follower-config-source-20261012/README.md).
   - [ ] Migrer les préréglages/fallbacks Studio et classer les coefficients techniques de suivi sous leurs contrats ; appliquer l’interdiction du hard coding métier sans élargir le baseline pour accepter de nouveaux réglages manuels.
 - [ ] Terminer les frontières Studio restantes (autres responsabilités de session et consommateurs de commandes), puis vérifier chaque famille de fonctionnalités. Composition de reconstruction, admission des agents, commandes de sélection/édition découplées d’Application, contrôleurs de viewport, backend graphique propriétaire, caméra et recettes de rendu, jobs de préparation, construction de navigation, chargement/édition de scène, publication corporelle, contrôle coopératif technique et étapes d’exécution Engine sont désormais séparés et validés ; ne pas les réimplémenter. Les autres responsabilités de session et l’audit global restent ouverts. [Carte des frameworks et helpers](docs/frameworks.md).

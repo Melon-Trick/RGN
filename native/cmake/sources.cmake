@@ -214,6 +214,7 @@ set(RGN_NATIVE_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/actions/action_trajectory_ballistic.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/actions/action_trajectory_guided.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/control/movement_controller.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/control/movement_lifecycle.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/control/movement_prediction.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/control/navigation_motion_schedule.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/actions/navigation_action_schedule.cpp"
