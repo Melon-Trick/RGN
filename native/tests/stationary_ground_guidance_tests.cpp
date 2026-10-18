@@ -1,6 +1,6 @@
 #include <rgn/framework/memory/retained_memory_budget.h>
 #include <rgn/motion/constraints/separation_rounding.h>
-#include <rgn/motion/control/guidance/stationary_ground.h>
+#include <rgn/motion/control/navigation_stationary_ground.h>
 #include <rgn/navigation/foundation/navigation_domain.h>
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
@@ -27,7 +27,7 @@
 
 namespace {
 using namespace rgn;
-using namespace rgn::motion_detail;
+using motion_detail::separationRoundingMargin;
 void require(bool value, const char* message) {
     if (!value)
         throw std::runtime_error(message);
@@ -61,7 +61,7 @@ Vec3 transform(Vec3 p, float scale, unsigned turn, Vec3 offset) {
         p = {-p.y, p.x, p.z};
     return p * scale + offset;
 }
-StationaryGroundBody body(Vec3 p, float radius, Vec3 centerOffset = {}) {
+NavigationStationaryGroundBody body(Vec3 p, float radius, Vec3 centerOffset = {}) {
     return {p, {}, {}, centerOffset, radius};
 }
 // Independent long-double segment projection. This intentionally does not invoke
@@ -91,8 +91,8 @@ long double closest(Vec3 from, Vec3 to, Vec3 center) {
     return result;
 }
 void audit(std::span<const Vec3> route,
-           const StationaryGroundBody& mover,
-           std::span<const StationaryGroundBody> obstacles) {
+           const NavigationStationaryGroundBody& mover,
+           std::span<const NavigationStationaryGroundBody> obstacles) {
     for (std::size_t i = 1; i < route.size(); ++i)
         for (const auto& obstacle : obstacles) {
             const auto a = route[i - 1] + mover.centerOffset, b = route[i] + mover.centerOffset,
@@ -123,16 +123,16 @@ void variant(
     if (reverse)
         std::swap(from, to);
     const auto mover = body(from, .25F * scale, {0, 0, .5F * scale});
-    std::vector<StationaryGroundBody> obstacles{
+    std::vector<NavigationStationaryGroundBody> obstacles{
         body(transform({}, scale, turn, offset), .75F * scale, {0, 0, .5F * scale}),
         body(transform({0, 4, 0}, scale, turn, offset), .25F * scale, {0, 0, .5F * scale})};
     if (reverse)
         std::reverse(obstacles.begin(), obstacles.end());
     std::array<Vec3, 64> output{};
-    StationaryGuidanceWork work;
-    const StationaryGroundQuery query{
+    NavigationStationaryGroundWork work;
+    const NavigationStationaryGroundQuery query{
         mover, to, obstacles, plane, 0, .05F * scale, 16, 100000, settings, execution};
-    const auto result = proposeStationaryGroundRoute(query, output, work);
+    const auto result = proposeNavigationStationaryGroundRoute(query, output, work);
     require(result.status == PathStatus::success && result.written > 2 && result.expandedNodes > 0,
             "blocked direct chord yields a routed detour");
     require(output[0] == from && output[result.written - 1] == to, "exact endpoints preserved");
@@ -168,11 +168,11 @@ void refusalAndControl() {
     std::array<Vec3, 64> output;
     output.fill({123, 456, 789});
     const auto sentinel = output;
-    StationaryGuidanceWork work;
-    StationaryGroundQuery query{
+    NavigationStationaryGroundWork work;
+    NavigationStationaryGroundQuery query{
         mover, {5, 0, 0}, obstacles, plane, 0, 0, 16, 100000, settings, execution};
     auto expect = [&](PathStatus status) {
-        const auto r = proposeStationaryGroundRoute(query, output, work);
+        const auto r = proposeNavigationStationaryGroundRoute(query, output, work);
         require(r.status == status && r.written == 0 && output == sentinel && budget->used() == 0,
                 "refusal keeps output untouched and releases dynamic payload");
     };
@@ -207,7 +207,8 @@ void refusalAndControl() {
     query.routing.nodes(2);
     expect(PathStatus::budgetExceeded);
     query.routing.nodes(64);
-    const auto shortResult = proposeStationaryGroundRoute(query, std::span(output).first(2), work);
+    const auto shortResult =
+        proposeNavigationStationaryGroundRoute(query, std::span(output).first(2), work);
     require(shortResult.status == PathStatus::budgetExceeded && shortResult.written == 0
                 && output == sentinel && budget->used() == 0,
             "short external output never exposes a prefix");
@@ -216,13 +217,13 @@ void refusalAndControl() {
     plane.deny = false;
     auto held = budget->tryReserve(budget->maximum());
     require(held.has_value(), "admit occupied owner budget");
-    const auto noRoom = proposeStationaryGroundRoute(query, output, work);
+    const auto noRoom = proposeNavigationStationaryGroundRoute(query, output, work);
     require(noRoom.status == PathStatus::budgetExceeded && output == sentinel,
             "graph allocation cannot bypass preexisting owner use");
     held.reset();
     auto alternate = std::make_shared<RetainedMemoryBudget>(0);
     plane.onPermit = [&] { settings.memory(alternate); };
-    const auto recovered = proposeStationaryGroundRoute(query, output, work);
+    const auto recovered = proposeNavigationStationaryGroundRoute(query, output, work);
     require(recovered.status == PathStatus::success && budget->used() == 0,
             "same read-set can resume after refusals");
     require(query.routing.memoryBudget == budget && alternate->used() == 0,
@@ -237,28 +238,33 @@ void directAndBudget() {
     execution.memoryBudget = budget;
     Plane plane;
     std::array<Vec3, 2> output{};
-    StationaryGuidanceWork work;
-    StationaryGroundQuery query{
+    NavigationStationaryGroundWork work;
+    NavigationStationaryGroundQuery query{
         body({}, .25F), {3, 0, 0}, {}, plane, 0, 0, 1, 0, settings, execution};
-    const auto direct = proposeStationaryGroundRoute(query, output, work);
+    const auto direct = proposeNavigationStationaryGroundRoute(query, output, work);
     require(direct.status == PathStatus::success && direct.written == 2 && direct.expandedNodes == 0
                 && work.terrainChecks == 1 && budget->used() == 0,
             "safe direct chord needs no graph or owning payload");
     query.target = {};
-    const auto same = proposeStationaryGroundRoute(query, output, work);
+    const auto same = proposeNavigationStationaryGroundRoute(query, output, work);
     require(same.status == PathStatus::success && same.written == 1,
             "point query keeps one endpoint");
+    query.routing.fineGraph(true);
+    const auto fine = proposeNavigationStationaryGroundRoute(query, output, work);
+    require(fine.status == PathStatus::invalidRequest && fine.written == 0,
+            "provider-only fine capture cannot be silently ignored by this proposal");
+    query.routing.fineGraph(false);
     query.routing.compute(NavigationComputeBackend::vulkan);
     bool refused{};
     try {
-        static_cast<void>(proposeStationaryGroundRoute(query, output, work));
+        static_cast<void>(proposeNavigationStationaryGroundRoute(query, output, work));
     } catch (const NavigationComputeNotSupported&) {
         refused = true;
     }
     require(refused, "a direct chord cannot silently accept an unsupported mode/backend pair");
     query.routing.compute(NavigationComputeBackend::cpu);
     query.target = {std::numeric_limits<float>::max(), 0, 0};
-    const auto overflow = proposeStationaryGroundRoute(query, output, work);
+    const auto overflow = proposeNavigationStationaryGroundRoute(query, output, work);
     require(overflow.status == PathStatus::invalidRequest && overflow.written == 0,
             "nonrepresentable physical-center norm is refused");
 }

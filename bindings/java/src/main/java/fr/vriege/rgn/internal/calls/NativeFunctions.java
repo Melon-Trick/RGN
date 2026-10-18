@@ -20,6 +20,7 @@ import fr.vriege.rgn.internal.calls.events.NativeEventsCalls;
 import fr.vriege.rgn.internal.calls.execution.NativeExecutionCalls;
 import fr.vriege.rgn.internal.calls.formation.NativeFormationCalls;
 import fr.vriege.rgn.internal.calls.ground.NativeGroundCalls;
+import fr.vriege.rgn.internal.calls.guidance.NativeStationaryGroundCalls;
 import fr.vriege.rgn.internal.calls.incremental.NativeIncrementalCalls;
 import fr.vriege.rgn.internal.calls.inspection.NativeInspectionCalls;
 import fr.vriege.rgn.internal.calls.mapf.NativeMapfCalls;
@@ -55,6 +56,7 @@ import java.nio.file.Path;
 public final class NativeFunctions {
     private final NativeCallContext context;
     private final NativeArrivalLayoutCalls arrivalLayout;
+    private final NativeStationaryGroundCalls stationaryGround;
     private final NativeActionsCalls actions;
     private final NativeArchiveCalls archive;
     private final NativeAvoidanceCalls avoidance;
@@ -102,6 +104,10 @@ public final class NativeFunctions {
     private final NativeVolumeCalls volume;
     private final NativeWorldCalls world;
 
+    public NativeStationaryGroundCalls stationaryGround() {
+        return stationaryGround;
+    }
+
     public NativeArrivalLayoutCalls arrivalLayout() {
         return arrivalLayout;
     }
@@ -109,6 +115,7 @@ public final class NativeFunctions {
     public NativeFunctions(Path library) {
         context = new NativeCallContext(library);
         arrivalLayout = new NativeArrivalLayoutCalls(context);
+        stationaryGround = new NativeStationaryGroundCalls(context);
         actions = new NativeActionsCalls(context);
         archive = new NativeArchiveCalls(context);
         avoidance = new NativeAvoidanceCalls(context);

@@ -470,7 +470,16 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
   Plafond streaming336,661ms>320conservé ;GPU matériel non qualifié et aucun gain
   CPU global revendiqué. [Contrats, cinq catégories et limites](test/benchmarks/reports/incremental-cooperative-20261018/README.md).
   Noyau de guidage stationnaire natif qualifié dans son périmètre privé : 216 variantes,32 contrats Windows/FFM/publication,GCC/Clang/sanitaires partiels,132392 enregistrements Recast identiques hors temps ;trois compositions privées64/64 en4/2/2489pas,ledgers finaux nuls. Reconstruction et certificat scalaire partagés,aucun nouveau réglage/ABI ;intégration produit de guidance encore ouverte. Support de remplacement Studio indépendant du plan source :45 variantes natives,64 publications répétées/128 remplacements,33 contrats Windows/FFM/publication,GCC/Clang et sanitaires partiels,strict4 ;anciens plans/courbes libérés et terrain valide. Trois continuations privées64/64 et faits JSON identiques. Les quatre consommateurs de terrain identifiés sont découplés des plans sources ; 72 variantes et 50 contrats puis cinq contrôles finaux qualifient ce périmètre. Aucun gain CPU ni plafond RSS revendiqué. [Preuves et limites](test/benchmarks/reports/support-consumers-20261018/README.md). Intégration produit de guidance encore ouverte. [Contrat et limites](test/benchmarks/reports/plan-support-ownership-20261018/README.md). [Cinq catégories et limites](test/benchmarks/reports/ground-guidance-kernel-20261018/README.md).
-  Prochaine action : intégration produit de la guidance
+
+  - [x] Exposer le proposant stationnaire natif sous contrat public C++/C/Java,
+    sans recopier la recherche. ABI1.130, 216 variantes natives et 72 cas C/Java,
+    288 points identiques bit à bit ; refus, annulation, callbacks et mémoire admise.
+    Qualification Windows 51 contrats puis dix ciblés/FFM/publication et contrôles
+    finaux d’includes/fixture ; GCC/Clang et sanitaires partiels, C Linux compilé
+    seulement. Aucun mouvement ou résultat d’arrivée revendiqué par cette API.
+    [Contrat public, cinq catégories et limites](test/benchmarks/reports/stationary-guidance-public-20261018/README.md).
+
+  Prochaine action : qualifier le port C ABI Linux, puis composer cette guidance dans Studio avec une permission distincte,
   pour les membres encore hors région ; préserver les deux refus lents des capsules
   et chaque réussite historique.
   Parité des orchestrations physiques hôtes, corps mixtes/inclinés et autres domaines

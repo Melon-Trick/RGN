@@ -1,11 +1,13 @@
 #include <rgn/framework/memory/shared_budget_allocator.h>
 #include <rgn/motion/constraints/separation_rounding.h>
-#include <rgn/motion/control/guidance/stationary_ground.h>
+#include <rgn/motion/control/guidance/execution_contract.h>
+#include <rgn/motion/control/navigation_stationary_ground.h>
 #include <rgn/navigation/foundation/navigation_topology.h>
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/planning/coordination/linear_separation.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
 #include <rgn/planning/core/query_interruption.h>
+#include <rgn/planning/core/query_options.h>
 #include <rgn/planning/incremental/navigation_incremental_routes.h>
 #include <rgn/planning/incremental/route_execution.h>
 #include <rgn/world/geometry/trajectory_constraint.h>
@@ -22,10 +24,11 @@
 #include <span>
 #include <stdexcept>
 
-namespace rgn::motion_detail {
+namespace rgn {
 namespace {
 using foundation_detail::SharedBudgetAllocator;
 using foundation_detail::SharedBudgetVector;
+using motion_detail::separationRoundingMargin;
 struct Refusal {
     PathStatus status;
 };
@@ -44,28 +47,27 @@ float magnitude(const Center& value) {
         static_cast<float>(value[0]), static_cast<float>(value[1]), static_cast<float>(value[2])}
         .length();
 }
-bool validBody(const StationaryGroundBody& body) {
+bool validBody(const NavigationStationaryGroundBody& body) {
     return body.position.finite() && body.centerOffset.finite() && body.velocity == Vec3{}
            && body.acceleration == Vec3{} && std::isfinite(body.radius) && body.radius >= 0
            && std::isfinite(magnitude(center(body.position, body.centerOffset)));
 }
-bool valid(const StationaryGroundQuery& query, const StationaryGuidanceWork& work) {
+bool valid(const NavigationStationaryGroundQuery& query,
+           const NavigationStationaryGroundWork& work) {
     return validBody(query.mover) && query.target.finite()
            && std::isfinite(magnitude(center(query.target, query.mover.centerOffset)))
            && query.maximumBodies > query.obstacles.size()
            && work.pairChecks <= query.maximumPairChecks && std::isfinite(query.clearanceRadius)
            && query.clearanceRadius >= 0 && std::isfinite(query.seedDeviation)
-           && query.seedDeviation >= 0 && query.routing.valid() && query.routing.memoryBudget
-           && !query.execution.observer
-           && (!query.execution.memoryBudget
-               || query.execution.memoryBudget == query.routing.memoryBudget);
+           && query.seedDeviation >= 0
+           && guidance_detail::validExecution(query.routing, query.execution);
 }
 void checkControl(const QueryControl& execution) {
     const auto status = query_detail::interruptionStatus(execution);
     if (status != PathStatus::success)
         throw Refusal{status};
 }
-void validateObservations(const StationaryGroundQuery& query) {
+void validateObservations(const NavigationStationaryGroundQuery& query) {
     checkControl(query.execution);
     for (const auto& body : query.obstacles) {
         checkControl(query.execution);
@@ -80,7 +82,7 @@ void increment(std::size_t& value) {
 }
 class Geometry {
 public:
-    Geometry(const StationaryGroundQuery& query, StationaryGuidanceWork& work)
+    Geometry(const NavigationStationaryGroundQuery& query, NavigationStationaryGroundWork& work)
         : query_(query), work_(work), stamp_(query.terrain.stamp()) {}
     void check() const {
         checkControl(query_.execution);
@@ -135,8 +137,8 @@ private:
                 return true;
         return false;
     }
-    const StationaryGroundQuery& query_;
-    StationaryGuidanceWork& work_;
+    const NavigationStationaryGroundQuery& query_;
+    NavigationStationaryGroundWork& work_;
     TrajectoryConstraintStamp stamp_;
 };
 // A square's L1 displacement is at most 2R. With k from the native two reserves,
@@ -157,7 +159,7 @@ void append(Nodes& nodes, Vec3 point, const NavigationIncrementalSettings& limit
         throw Refusal{PathStatus::budgetExceeded};
     nodes.push_back({static_cast<NavigationTopologyNodeId>(nodes.size() + 1), {point, point}});
 }
-void seedNodes(const StationaryGroundQuery& query, Geometry& geometry, Nodes& nodes) {
+void seedNodes(const NavigationStationaryGroundQuery& query, Geometry& geometry, Nodes& nodes) {
     append(nodes, query.mover.position, query.routing);
     append(nodes, query.target, query.routing);
     for (const auto& body : query.obstacles) {
@@ -185,7 +187,7 @@ void seedNodes(const StationaryGroundQuery& query, Geometry& geometry, Nodes& no
     }
 }
 SharedBudgetVector<NavigationPortal>
-buildArcs(const StationaryGroundQuery& query, Geometry& geometry, const Nodes& nodes) {
+buildArcs(const NavigationStationaryGroundQuery& query, Geometry& geometry, const Nodes& nodes) {
     SharedBudgetVector<NavigationPortal> arcs{
         SharedBudgetAllocator<NavigationPortal>(query.routing.memoryBudget.get())};
     for (std::size_t a = 0; a < nodes.size(); ++a)
@@ -204,8 +206,8 @@ buildArcs(const StationaryGroundQuery& query, Geometry& geometry, const Nodes& n
         }
     return arcs;
 }
-StationaryGroundResult
-solve(const StationaryGroundQuery& query, Geometry& geometry, std::span<Vec3> output) {
+NavigationStationaryGroundResult
+solve(const NavigationStationaryGroundQuery& query, Geometry& geometry, std::span<Vec3> output) {
     const auto* ledger = query.routing.memoryBudget.get();
     Nodes nodes{SharedBudgetAllocator<NavigationConnectivityNode>(ledger)};
     seedNodes(query, geometry, nodes);
@@ -237,9 +239,10 @@ solve(const StationaryGroundQuery& query, Geometry& geometry, std::span<Vec3> ou
     return {PathStatus::success, route.written, route.info.expandedNodes};
 }
 } // namespace
-StationaryGroundResult proposeStationaryGroundRoute(const StationaryGroundQuery& query,
-                                                    std::span<Vec3> output,
-                                                    StationaryGuidanceWork& work) {
+NavigationStationaryGroundResult
+proposeNavigationStationaryGroundRoute(const NavigationStationaryGroundQuery& query,
+                                       std::span<Vec3> output,
+                                       NavigationStationaryGroundWork& work) {
     if (!valid(query, work))
         return {};
     query.routing.requireSupportedCompute();
@@ -273,4 +276,4 @@ StationaryGroundResult proposeStationaryGroundRoute(const StationaryGroundQuery&
         return {PathStatus::budgetExceeded};
     }
 }
-} // namespace rgn::motion_detail
+} // namespace rgn

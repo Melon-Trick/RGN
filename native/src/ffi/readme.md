@@ -17,7 +17,7 @@ Le contrat public reste [`native_api.h`](../../include/rgn/native_api.h).
 | `world` | Géométrie, inspection, raycast et requêtes spatiales |
 | `world/ground`, `world/streaming`, `world/persistence`, `world/topology` | Adaptateurs de terrain, résidence, archives et topologie |
 | `motion`, `motion/actions`, `motion/avoidance` | Plans, modèles, actions et avoidance |
-| `coordination`, `coordination/formations` | Trafic, propositions géométriques d'arrivée, réservations, CBS/MAPF et formations |
+| `coordination`, `coordination/formations` | Trafic, propositions géométriques d'arrivée/guidage stationnaire, réservations, CBS/MAPF et formations |
 | `planning` | Services incrémentaux et backend de calcul |
 
 Ajouter un adaptateur dans la famille propriétaire. Garder les helpers métier

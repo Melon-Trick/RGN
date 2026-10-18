@@ -68,6 +68,12 @@ et le propriétaire d’arrivées Studio. Ce scope qualifie ces contrats ; le no
 proposant n’est pas encore une option produit Studio/C/Java. Ses compositions
 physiques privées et profils restent des campagnes séparées.
 
+`stationary-guidance-public` complète `support-consumers` avec le transport C11
+et les variantes Java FFM du proposant natif public. Le contrat conserve les
+observations immuables, quotas cumulatifs, refus sans préfixe et exceptions hôtes.
+Le transport est admis au ledger ; ce scope ne valide pas l’intégration de cette
+guidance à Studio, une arrivée collective ou un gain CPU.
+
 `support-ownership` complète `ground-guidance` avec le contrat natif `motion-route`.
 Il vérifie l'ownership indépendant du terrain, la libération des anciens plans et
 les remplacements Studio répétés ; les aliases temporaires du read-set restent

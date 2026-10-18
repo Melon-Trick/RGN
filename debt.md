@@ -14,7 +14,7 @@ Le routeur retenu reçoit maintenant les contrôles déjà publics jusqu’aux b
 de réparation/batch et à la sortie ; port privé synchrone, mêmes stratégies et
 ledgers, refus vides et reprise du contexte qualifiés dans le périmètre de
 [71 contrats Windows et des corpus ciblés](test/benchmarks/reports/incremental-cooperative-20261018/README.md). Le plafond streaming
-reste refusé, GPU matériel non disponible ; prochaine action : intégration produit du noyau de guidance
+reste refusé, GPU matériel non disponible ; prochaine action : composer le contrat public de guidance dans Studio avec permission distincte
 Ground, sans fermer les verdicts physiques restants. Noyau de guidage stationnaire natif qualifié dans son périmètre privé : 216 variantes,32 contrats Windows/FFM/publication,GCC/Clang/sanitaires partiels,132392 enregistrements Recast identiques hors temps ;trois compositions privées64/64 en4/2/2489pas,ledgers finaux nuls. Reconstruction et certificat scalaire partagés,aucun nouveau réglage/ABI ;intégration produit de guidance encore ouverte. Support de remplacement Studio indépendant du plan source :45 variantes natives,64 publications répétées/128 remplacements,33 contrats Windows/FFM/publication,GCC/Clang et sanitaires partiels,strict4 ;anciens plans/courbes libérés et terrain valide. Trois continuations privées64/64 et faits JSON identiques. Les quatre consommateurs de terrain identifiés sont découplés des plans sources ; 72 variantes et 50 contrats puis cinq contrôles finaux qualifient ce périmètre. Aucun gain CPU ni plafond RSS revendiqué. [Preuves et limites](test/benchmarks/reports/support-consumers-20261018/README.md). Intégration produit de guidance encore ouverte. [Contrat et limites](test/benchmarks/reports/plan-support-ownership-20261018/README.md). [Cinq catégories et limites](test/benchmarks/reports/ground-guidance-kernel-20261018/README.md).
 
 La table de modes de formation prend explicitement les adresses des stratégies
@@ -246,6 +246,17 @@ balayages de corps et arrivées ne constituent pas un moteur physique hôte comp
 
 <a id="arch-001"></a>
 ## ARCH-001 — Revue transversale et parité
+
+Le proposant stationnaire possède un contrat public natif unique, avec transports
+C/Java délégués et staging C admis au ledger. Les calculs et les 216 variantes
+sont conservés ; le validateur refuse désormais le flag fineGraph de provider.
+Aucun calcul de recherche Java.
+Le transport distingue erreurs de records, refus de chemin et exceptions hôtes ;
+la régression du compteur C sur exception est conservée. API qualifiée Windows,
+noyau GCC/Clang et sanitaires partiels ; C Linux compilé seulement. La composition
+Studio, les permissions et la publication collective restent à livrer.
+HostTrajectoryConstraint conserve un include Engine hérité à découpler ; aucune
+conformité transversale ni borne RSS déduite. [Preuves et limites](test/benchmarks/reports/stationary-guidance-public-20261018/README.md).
 
 Le helper d’identifiants est rangé dans son propriétaire motion/agent, ancien
 header privé retiré et quatre imports migrés. Contenu identique, garde isolé

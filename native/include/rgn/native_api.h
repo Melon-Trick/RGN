@@ -85,7 +85,7 @@ enum {
     RGN_PRODUCT_VERSION_MINOR = 2,
     RGN_PRODUCT_VERSION_PATCH = 0,
     RGN_NATIVE_ABI_VERSION_MAJOR = 1,
-    RGN_NATIVE_ABI_VERSION_MINOR = 129,
+    RGN_NATIVE_ABI_VERSION_MINOR = 130,
     RGN_NATIVE_ABI_VERSION_PATCH = 0,
     RGN_NATIVE_API_VERSION_MAJOR = RGN_NATIVE_ABI_VERSION_MAJOR,
     RGN_NATIVE_API_VERSION_MINOR = RGN_NATIVE_ABI_VERSION_MINOR,
@@ -5698,6 +5698,103 @@ rgn_navigation_rested_arrivals_propose(const RgnRestedArrivalParticipant* partic
                                        uint64_t capacity,
                                        RgnRestedArrivalInfo* info);
 
+/** ABI 1.130: bounded route proposals around immutable stationary body observations.
+ * No movement, controller replacement, external-body authority or arrival is implied. */
+typedef struct RgnStationaryGroundBody {
+    uint32_t struct_size, struct_version;
+    RgnVec3 position, velocity, acceleration, center_offset;
+    float radius;
+} RgnStationaryGroundBody;
+typedef struct RgnStationaryGroundQuery {
+    uint32_t struct_size, struct_version;
+    /** Borrowed separately: extending a body never shifts this query’s ABI fields. */
+    const RgnStationaryGroundBody* mover;
+    RgnVec3 target;
+    float clearance_radius, seed_deviation;
+    uint64_t maximum_bodies, maximum_pair_checks;
+} RgnStationaryGroundQuery;
+typedef struct RgnStationaryGroundWork {
+    uint32_t struct_size, struct_version;
+    uint64_t broad_visits, pair_checks, terrain_checks;
+} RgnStationaryGroundWork;
+typedef struct RgnStationaryGroundInfo {
+    uint32_t struct_size, struct_version, status, reserved;
+    uint64_t written, expanded_nodes;
+} RgnStationaryGroundInfo;
+static inline RgnStationaryGroundBody
+rgn_stationary_ground_body_init(void) { // NOLINT(modernize-redundant-void-arg): C ABI.
+#ifdef __cplusplus
+    RgnStationaryGroundBody result{};
+#else
+    RgnStationaryGroundBody result = {0};
+#endif
+    result.struct_size = sizeof(result);
+    result.struct_version = RGN_NATIVE_STRUCT_VERSION_1;
+    return result;
+}
+#define RGN_STATIONARY_GROUND_BODY_INIT rgn_stationary_ground_body_init()
+static inline RgnStationaryGroundQuery
+rgn_stationary_ground_query_init(void) { // NOLINT(modernize-redundant-void-arg): C ABI.
+#ifdef __cplusplus
+    RgnStationaryGroundQuery result{};
+#else
+    RgnStationaryGroundQuery result = {0};
+#endif
+    result.struct_size = sizeof(result);
+    result.struct_version = RGN_NATIVE_STRUCT_VERSION_1;
+    return result;
+}
+#define RGN_STATIONARY_GROUND_QUERY_INIT rgn_stationary_ground_query_init()
+static inline RgnStationaryGroundWork
+rgn_stationary_ground_work_init(void) { // NOLINT(modernize-redundant-void-arg): C ABI.
+#ifdef __cplusplus
+    RgnStationaryGroundWork result{};
+#else
+    RgnStationaryGroundWork result = {0};
+#endif
+    result.struct_size = sizeof(result);
+    result.struct_version = RGN_NATIVE_STRUCT_VERSION_1;
+    return result;
+}
+#define RGN_STATIONARY_GROUND_WORK_INIT rgn_stationary_ground_work_init()
+static inline RgnStationaryGroundInfo
+rgn_stationary_ground_info_init(void) { // NOLINT(modernize-redundant-void-arg): C ABI.
+#ifdef __cplusplus
+    RgnStationaryGroundInfo result{};
+#else
+    RgnStationaryGroundInfo result = {0};
+#endif
+    result.struct_size = sizeof(result);
+    result.struct_version = RGN_NATIVE_STRUCT_VERSION_1;
+    result.status = RGN_PATH_INVALID_REQUEST;
+    return result;
+}
+#define RGN_STATIONARY_GROUND_INFO_INIT rgn_stationary_ground_info_init()
+/** All records, arrays and controls are borrowed synchronously; no callbacks are retained.
+ * All geometric settings/quotas are required. Include every fixed occupation except the
+ * mover; all velocity/acceleration must be exactly zero. Radius bounds every orientation.
+ * routing must supply a shared memory ledger; execution may use the same ledger only.
+ * Work counters are cumulative input/output, including work consumed before refusal.
+ * Output must not alias any input/work/info. Refusal leaves every output point untouched;
+ * success writes only info.written points. Body and output staging is also ledger-admitted.
+ * The caller owns immutable observations, revision checks, fitting, swept-body/dynamics
+ * certification and atomic installation. Terrain callbacks certify whole swept spheres.
+ * A finite four-corner graph is incomplete: NO_PATH means no proposal in that graph.
+ * Unsupported mode/backend combinations return NOT_SUPPORTED; no CPU fallback.
+ */
+RGN_NATIVE_API RgnNavigationStatus RGN_NATIVE_CALL
+rgn_navigation_stationary_ground_propose(const RgnStationaryGroundQuery*,
+                                         const RgnStationaryGroundBody*,
+                                         uint64_t count,
+                                         uint64_t stride,
+                                         const RgnTrajectoryConstraint*,
+                                         const RgnIncrementalSettings*,
+                                         const RgnExecutionControl*,
+                                         RgnStationaryGroundWork*,
+                                         RgnVec3* output,
+                                         uint64_t capacity,
+                                         RgnStationaryGroundInfo*);
+
 typedef enum RgnReservationRouteAlgorithm {
     RGN_RESERVATION_ROUTE_SPATIAL_EXCLUSION = 0,
     /** Shared fixed-world Ground goals: subset placement using user waypoint precision.
@@ -8189,6 +8286,18 @@ typedef struct RgnNativeApi {
         RgnArrivalLayoutResult*,
         uint64_t,
         RgnRestedArrivalInfo*);
+    /** ABI 1.130: stationary Ground candidate route; no movement publication. */
+    RgnNavigationStatus(RGN_NATIVE_CALL* stationary_ground_propose)(const RgnStationaryGroundQuery*,
+                                                                    const RgnStationaryGroundBody*,
+                                                                    uint64_t,
+                                                                    uint64_t,
+                                                                    const RgnTrajectoryConstraint*,
+                                                                    const RgnIncrementalSettings*,
+                                                                    const RgnExecutionControl*,
+                                                                    RgnStationaryGroundWork*,
+                                                                    RgnVec3*,
+                                                                    uint64_t,
+                                                                    RgnStationaryGroundInfo*);
 } RgnNativeApi;
 
 /** Bounded event stream. kind: 1 query, 2 chunk, 3 registry.

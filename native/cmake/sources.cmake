@@ -21,6 +21,7 @@ set(RGN_NATIVE_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/coordination/native_api_arrival_layout.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/coordination/native_api_arrival_placement.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/coordination/native_api_rested_arrivals.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/coordination/native_api_stationary_ground.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/session/navigation_reservation_route_candidates.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/session/navigation_reservation_arrival_candidates.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/control/arrival/controller.cpp"

@@ -1,0 +1,18 @@
+{
+  "scope": "stationary Ground public proposal and its C/Java transports",
+  "new_C_transport_cognitive_complexity": 23,
+  "capture_cognitive_complexity": 7,
+  "shared_kernel_max_cognitive_complexity": 15,
+  "new_built_in_search_algorithms": 0,
+  "staging_admitted_to_selected_ledger": true,
+  "legacy_findings": [
+    "HostTrajectoryConstraint still includes Engine header; reduce compile coupling in its owning transport helper."
+  ],
+  "unqualified": [
+    "Linux C ABI runtime and Linux FFM execution for this new entry",
+    "Complete host physics, mixed/tilted body consumers and moving unknown bodies",
+    "Studio owner permissions/braking/read-set/collective publication",
+    "Global memory/RSS and full-project architecture"
+  ],
+  "shared_execution_contract_sha256": "771ee2b274cd3b66eadff2b18ebb987c8a0f3638aadd0a4b5971a94341169d2e"
+}

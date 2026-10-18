@@ -57,7 +57,8 @@
       "calls.trajectory",
       "calls.volume",
       "calls.world",
-      "calls.arrival"
+      "calls.arrival",
+      "calls.guidance"
     ],
     "configuration": [],
     "coordination.catalog": [
@@ -647,6 +648,21 @@
       "framework.memory",
       "geometry",
       "execution"
+    ],
+    "calls.guidance": [
+      "calls.runtime",
+      "framework.abi",
+      "framework.invocation"
+    ],
+    "coordination.guidance": [
+      "calls",
+      "calls.guidance",
+      "execution",
+      "framework.abi",
+      "framework.memory",
+      "geometry",
+      "motion.constraints",
+      "planning.incremental"
     ]
   }
 }

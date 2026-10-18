@@ -17,6 +17,7 @@ import fr.vriege.rgn.internal.coordination.arrival.NativeArrivalPlacement;
 import fr.vriege.rgn.internal.coordination.arrival.NativeRestedArrivals;
 import fr.vriege.rgn.internal.coordination.formation.NativeFormation;
 import fr.vriege.rgn.internal.coordination.formation.NativeMovingFormation;
+import fr.vriege.rgn.internal.coordination.guidance.NativeStationaryGround;
 import fr.vriege.rgn.internal.framework.abi.NativeAbi;
 import fr.vriege.rgn.internal.framework.loading.NativeLibraryLoader;
 import fr.vriege.rgn.internal.framework.memory.NativeStructures;
@@ -63,6 +64,9 @@ import fr.vriege.rgn.navigation.coordination.arrival.ArrivalPlacementAlgorithm;
 import fr.vriege.rgn.navigation.coordination.arrival.ArrivalPlacementResult;
 import fr.vriege.rgn.navigation.coordination.arrival.RestedArrivalParticipant;
 import fr.vriege.rgn.navigation.coordination.arrival.RestedArrivalResult;
+import fr.vriege.rgn.navigation.coordination.guidance.StationaryGroundQuery;
+import fr.vriege.rgn.navigation.coordination.guidance.StationaryGroundResult;
+import fr.vriege.rgn.navigation.coordination.guidance.StationaryGroundWork;
 import fr.vriege.rgn.navigation.engine.NavigationEngine;
 import fr.vriege.rgn.navigation.engine.NavigationEngineConfig;
 import fr.vriege.rgn.navigation.engine.NavigationLinkConstraint;
@@ -304,6 +308,23 @@ public final class RGN {
             long maximumBytes,
             ExecutionControl control) {
         return NativeRestedArrivals.propose(nativeFunctions, participants, maximumParticipants, maximumBytes, control);
+    }
+
+    /** Proposes a bounded Ground route around immutable stationary observations.
+     * This grants no movement, body ownership, controller replacement or arrival.
+     * The owner validates revisions, fits/certifies motion and publishes atomically.
+     * A NO_PATH result concerns the finite candidate graph, not geometric impossibility.
+     * @param query complete immutable observations, explicit geometry and routing quotas
+     * @param terrain borrowed full swept terrain oracle; unknown space must be rejected
+     * @param work cumulative work for the proposal quota, returned even on refusal
+     * @param control cooperative cancellation/deadline and same optional admission ledger
+     * @return native chords or explicit refusal, with no retained inputs or callbacks */
+    public StationaryGroundResult proposeStationaryGroundRoute(
+            StationaryGroundQuery query,
+            TrajectoryConstraint terrain,
+            StationaryGroundWork work,
+            ExecutionControl control) {
+        return NativeStationaryGround.propose(nativeFunctions, query, terrain, work, control);
     }
 
     /** Retains an immutable host/native collision oracle independently of its originating handle.

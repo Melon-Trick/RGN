@@ -8,22 +8,22 @@
 #include <cstddef>
 #include <span>
 
-namespace rgn::motion_detail {
+namespace rgn {
 /// Conservative sphere around a body's physical center, in anchor coordinates.
 /// Radius must bound every orientation. Motion is explicit: this proposal refuses
 /// nonzero velocity/acceleration instead of treating an unknown moving body as parked.
-struct StationaryGroundBody {
+struct NavigationStationaryGroundBody {
     Vec3 position, velocity, acceleration, centerOffset;
     float radius{};
 };
 /// Cumulative caller-owned work; refusals do not refund consumed geometry work.
-struct StationaryGuidanceWork {
+struct NavigationStationaryGroundWork {
     std::size_t broadVisits{}, pairChecks{}, terrainChecks{};
 };
-struct StationaryGroundQuery {
-    StationaryGroundBody mover;
+struct NavigationStationaryGroundQuery {
+    NavigationStationaryGroundBody mover;
     Vec3 target;
-    std::span<const StationaryGroundBody> obstacles;
+    std::span<const NavigationStationaryGroundBody> obstacles;
     const TrajectoryConstraint& terrain;
     float clearanceRadius, seedDeviation;
     /// Includes the mover plus every borrowed obstacle.
@@ -31,10 +31,11 @@ struct StationaryGroundQuery {
     /// Cumulative narrow sphere-oracle ceiling; broad visits are counted separately.
     /// This proposal quota is distinct from the later physical-intent step operation.
     std::size_t maximumPairChecks;
+    /// Provider-only fine capture is unsupported here: useFineGraph must be false.
     NavigationIncrementalSettings routing;
     const QueryControl& execution;
 };
-struct StationaryGroundResult {
+struct NavigationStationaryGroundResult {
     PathStatus status{PathStatus::invalidRequest};
     std::size_t written{}, expandedNodes{};
 };
@@ -66,7 +67,8 @@ struct StationaryGroundResult {
 /// visits plus terrain callbacks, O(V+E) admitted buffers; existing router owns search.
 /// A clear direct chord needs O(B) visits and O(1) local storage. Allocators, callbacks,
 /// adjacency/sort, solving and destruction have their own costs and latency limits.
-[[nodiscard]] StationaryGroundResult proposeStationaryGroundRoute(const StationaryGroundQuery&,
-                                                                  std::span<Vec3> output,
-                                                                  StationaryGuidanceWork&);
-} // namespace rgn::motion_detail
+[[nodiscard]] NavigationStationaryGroundResult
+proposeNavigationStationaryGroundRoute(const NavigationStationaryGroundQuery&,
+                                       std::span<Vec3> output,
+                                       NavigationStationaryGroundWork&);
+} // namespace rgn

@@ -1,0 +1,26 @@
+[
+  {
+    "source": "native/include/rgn/motion/control/navigation_stationary_ground.h",
+    "baseline_source": "native/internal/rgn/motion/control/guidance/stationary_ground.h",
+    "baseline_commit": "60e5e64ab6c4ce66ecb399cb230d7479d62a584e",
+    "sha256": "ccd40971c4fa1db6a8915947af150b4119bca93b0ebb5c9601d05db23bf0b9f4",
+    "calculation_identical_after_promotion_and_contract_extraction": true,
+    "explicit_contract_change": "provider-only fineGraph refused; shared ledger/capability preflight before C staging"
+  },
+  {
+    "source": "native/src/motion/control/guidance/stationary_ground.cpp",
+    "baseline_source": "native/src/motion/control/guidance/stationary_ground.cpp",
+    "baseline_commit": "60e5e64ab6c4ce66ecb399cb230d7479d62a584e",
+    "sha256": "c0e91bfe5b53ab8422de6299938533a8ee11b2a12836b8fca42c7dac251dff99",
+    "calculation_identical_after_promotion_and_contract_extraction": true,
+    "explicit_contract_change": "provider-only fineGraph refused; shared ledger/capability preflight before C staging"
+  },
+  {
+    "source": "native/tests/stationary_ground_guidance_tests.cpp",
+    "baseline_source": "native/tests/stationary_ground_guidance_tests.cpp",
+    "baseline_commit": "60e5e64ab6c4ce66ecb399cb230d7479d62a584e",
+    "sha256": "613bc9dd8722172e48ad257d5b958f139ba6eccc032e5fcaa6cc340d3fbd0596",
+    "calculation_identical_after_promotion_and_contract_extraction": true,
+    "explicit_contract_change": "provider-only fineGraph refused; shared ledger/capability preflight before C staging"
+  }
+]

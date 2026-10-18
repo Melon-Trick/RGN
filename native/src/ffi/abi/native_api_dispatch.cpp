@@ -590,6 +590,7 @@ RgnNavigationStatus RGN_NATIVE_CALL rgn_native_get_api(uint32_t requested_abi_ma
     api.arrival_layout_propose = &rgn_navigation_arrival_layout_propose;
     api.arrival_placement_prepare = &rgn_navigation_arrival_placement_prepare;
     api.rested_arrivals_propose = &rgn_navigation_rested_arrivals_propose;
+    api.stationary_ground_propose = &rgn_navigation_stationary_ground_propose;
     const std::size_t outputSize = output_api->struct_size;
     std::memcpy(output_api, &api, std::min(outputSize, sizeof(api)));
     return RGN_NAVIGATION_SUCCESS;

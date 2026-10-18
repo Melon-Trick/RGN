@@ -1,3 +1,14 @@
+## ABI 1.130 — Propositions de route Ground stationnaire
+
+`stationary_ground_propose` est ajouté à l’offset **4 464**, table de **4 472 octets**
+sur 64 bits. Les offsets précédents sont conservés. Les nouveaux records sont
+`RgnStationaryGroundBody` (60 octets), `RgnStationaryGroundQuery` (56 octets),
+`RgnStationaryGroundWork` et `RgnStationaryGroundInfo` (32 octets chacun).
+L’émetteur natif et la table Java contrôlent chaque taille/offset ; qualification
+courante en cours. Java requiert 1.130 pour cette entrée. Aucun défaut de réglage
+n’est ajouté ou augmenté. Le proposant ne publie aucun mouvement ou contrôleur.
+[Observations, autorité et admission](stationary_ground_guidance.md).
+
 ## ABI 1.129 — Propositions de fin de cohorte au repos
 
 `rested_arrivals_propose` est ajouté à l'offset **4 456**, table de **4 464 octets**
