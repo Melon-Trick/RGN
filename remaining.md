@@ -522,8 +522,10 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
   par plateforme, 21 benchmarks validés et quatre profils sans perte/inconnu. Le service natif compose des propositions finies en conservant filtre,
   coûts, source et budgets cumulés. Trois grilles à seize refusent à 1M contrôles ;
   les six cas à 64 restent refusés. [Détours et limites](test/benchmarks/reports/ground-policy-detours-20261018/README.md).
-  Prochaine action : traiter les prévisions physiques dominantes, la préparation
-  du catalogue et les refus à seize/64 sans relever les plafonds. Le diagnostic antérieur
+  Prochaine action : corriger le contact temporel partagé avant toute compaction :
+  tangences/découpage reproduits, fixture publique rouge et prototypes CPU non
+  intégrés ; puis stockage/prévisions et refus à seize/64, sans relever les plafonds.
+  [Diagnostic](test/benchmarks/reports/forecast-storage-contact-20261018/README.md). Le diagnostic antérieur
   et ses refus restent conservés dans leur rapport. Les previews
   privés de 64 routes fixes restent refusés. Le réarmement local
   reste exclu après les pertes individuelles documentées dans l’[étude native](test/benchmarks/reports/ground-occupation-divergence-20261018/README.md).
