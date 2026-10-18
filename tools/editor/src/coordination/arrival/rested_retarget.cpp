@@ -1,7 +1,7 @@
 #include <rgn/framework/memory/retained_memory_budget.h>
 #include <rgn/framework/memory/shared_budget_allocator.h>
 #include <rgn/motion/control/arrival/controller.h>
-#include <rgn/motion/control/controller_identifier_storage.h>
+#include <rgn/motion/agent/controller_identifier_storage.h>
 #include <rgn/motion/control/movement_controller.h>
 #include <rgn/motion/control/navigation_motion_schedule.h>
 #include <rgn/motion/control/schedule/terminal_preview.h>

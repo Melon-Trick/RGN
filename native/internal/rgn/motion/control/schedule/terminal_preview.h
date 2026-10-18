@@ -1,7 +1,7 @@
 #pragma once
 
 #include <rgn/framework/memory/retained_memory_budget.h>
-#include <rgn/motion/control/controller_identifier_storage.h>
+#include <rgn/motion/agent/controller_identifier_storage.h>
 #include <rgn/motion/control/navigation_motion_schedule.h>
 #include <rgn/motion/control/schedule/motion_rollout.h>
 #include <rgn/planning/core/query_options.h>

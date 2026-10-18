@@ -12,6 +12,10 @@ réservations communes n'importent pas CBS. La garde CTest
 
 ## Fondations et services natifs
 
+Le [calcul de stockage des identifiants du contrôleur](../native/internal/rgn/motion/agent/controller_identifier_storage.h)
+appartient au profil d’agent ; prévision/rollout et Studio partagent le même
+compteur d’IDs, sans dépendance vers un consommateur. [Ownership qualifié](../test/benchmarks/reports/controller-identifiers-package-20261018/README.md).
+
 Le [kernel retenu incrémental](../native/internal/rgn/planning/incremental/route_state.h)
 porte la topologie immuable partageable et l’état/file sérialisés de LPA*/D* Lite.
 L’orchestrateur conserve préparation, publication et choix de stratégie ; primitives

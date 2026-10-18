@@ -240,6 +240,11 @@ balayages de corps et arrivées ne constituent pas un moteur physique hôte comp
 <a id="arch-001"></a>
 ## ARCH-001 — Revue transversale et parité
 
+Le helper d’identifiants est rangé dans son propriétaire motion/agent, ancien
+header privé retiré et quatre imports migrés. Contenu identique, garde isolé
+rouge/vert sur35523cd7, GCC/Clang et36prévisions par compilateur passent ;
+[portée du déplacement](test/benchmarks/reports/controller-identifiers-package-20261018/README.md). Aucun comportement ajouté par ce lot.
+
 Contrôles publics propagés au routeur retenu via port privé emprunté, sans nouvel ABI/réglage : refus sans préfixe et état réutilisable, trois familles CPU ; commentaires détaillés temps/mémoire. Régression publique rouge/verte, 71 contrats Windows distincts/FFM/publication, GCC/Clang, sanitaires partiels, Recast édité aller/retour et 66 196 records CSV identiques hors temps. Huit unités strictes du périmètre passent ; deux diagnostics IndexedAdjacency hérités et préparation provider cognitive40 restent ouverts. 21 comparatifs qualifiés, absolus20/21 avec streaming336,661ms>320 conservé ; aucune qualification GPU matériel ni gain CPU global. Guidance spatiale et ownership du support restent à poursuivre. [Contrats et limites](test/benchmarks/reports/incremental-cooperative-20261018/README.md).
 
 Ownership du ledger : copies locales aux deux entrées antérieures, paramètre

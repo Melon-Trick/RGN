@@ -6,7 +6,7 @@
 #include <rgn/motion/avoidance/intents/intent_preparation.h>
 #include <rgn/motion/avoidance/physical_avoidance_intents.h>
 #include <rgn/motion/constraints/kinematic_velocity_bounds.h>
-#include <rgn/motion/control/controller_identifier_storage.h>
+#include <rgn/motion/agent/controller_identifier_storage.h>
 #include <rgn/motion/control/kinematic_position.h>
 #include <rgn/motion/control/movement_controller.h>
 #include <rgn/motion/control/navigation_motion_schedule.h>
