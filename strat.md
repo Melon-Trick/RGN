@@ -622,6 +622,11 @@ corridor ; une violation durable remonte au replanificateur.
 
 ## Critères de qualification
 
+La boucle Java de développement conserve les sorties et verrous de projet
+avec le build natif de l’hôte ; les caches de dépendances restent partagés sur
+cet hôte, le choix utilisateur explicite est conservé. Les commandes Gradle
+directes gardent leur contrat propre. [Preuve et limites](test/benchmarks/reports/gradle-default-isolation-20261018/README.md).
+
 ### Qualité
 
 Les gardes de valeurs publiques comparent les déclarations complètes après

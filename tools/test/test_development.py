@@ -4,9 +4,11 @@ import json
 from pathlib import Path
 import subprocess
 import tempfile
+from types import SimpleNamespace
 import unittest
+from unittest.mock import Mock
 
-from development import POLICY, automatic_scope, changed_files, load_policy, select_tests
+from development import POLICY, automatic_scope, changed_files, java_steps, load_policy, select_tests
 from regression.core import check_junit
 
 
@@ -68,6 +70,43 @@ class DevelopmentTests(unittest.TestCase):
             paths = changed_files("HEAD", root)
             self.assertEqual(paths, ["README.md", "native.h", "untracked.java"])
             self.assertEqual(automatic_scope(paths), "full")
+
+    def test_default_java_outputs_follow_the_selected_native_build(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            commands = []
+            for host in ("Windows", "Linux"):
+                output = root / host / "report"
+                output.mkdir(parents=True)
+                report = SimpleNamespace(output=output, run=Mock())
+                build = root / host / "native"
+                args = SimpleNamespace(build=build, library=root / "native-library",
+                                       layout_tool=root / "abi-tool", java_build_dir=None,
+                                       publication=True, timeout=17)
+                java_steps(args, report)
+                command = report.run.call_args.args[1]
+                self.assertIn("--project-cache-dir", command)
+                cache = command[command.index("--project-cache-dir") + 1]
+                self.assertEqual(cache, build.resolve() / "java-development" / "project-cache")
+                self.assertIn(f"-Drgn.development.buildDirectory={cache.parent / 'build'}", command)
+                self.assertNotIn("--gradle-user-home", command)
+                self.assertIn("nativeTest", command)
+                self.assertIn("verifyPublication", command)
+                commands.append(command)
+            self.assertNotEqual(commands[0], commands[1])
+
+    def test_java_output_override_keeps_the_existing_user_choice(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            report = SimpleNamespace(output=root, run=Mock())
+            selected = root / "chosen"
+            args = SimpleNamespace(build=root / "native", library=root / "native-library",
+                                   layout_tool=root / "abi-tool", java_build_dir=selected,
+                                   publication=False, timeout=17)
+            java_steps(args, report)
+            command = report.run.call_args.args[1]
+            self.assertIn(selected.resolve() / "project-cache", command)
+            self.assertIn(f"-Drgn.development.buildDirectory={selected.resolve() / 'build'}", command)
 
 
 if __name__ == "__main__":

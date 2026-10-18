@@ -242,7 +242,10 @@ python tools/test/development.py --scope coordination --build build/Windows/nati
 
 `cbs-bounds` : onze contrats rapides, sans Java. `coordination` ajoute les contrats
 Engine/ABI et Java FFM, Spotless/Javadoc via Gradle `nativeTest` ; inutile de
-recompiler Java avec un second runner. `--plan` affiche la sélection sans exécuter.
+recompiler Java avec un second runner. Les sorties/cache de projet sont isolés
+par défaut sous `<build-natif>/java-development/` ; `--java-build-dir` garde
+l’override, le cache de dépendances de l’hôte reste conservé.
+[Régression et limites](../test/benchmarks/reports/gradle-default-isolation-20261018/README.md). `--plan` affiche la sélection sans exécuter.
 Compléter selon la modification par `formation-routing`, `formation-scale`,
 `incremental-scale`, `compute-gpu`, les anciens benchmarks et les mesures
 alternées du framework. Les [scopes documentés](../tools/test/DEVELOPMENT.md)

@@ -1,0 +1,25 @@
+{
+  "scope": "Development Gradle project/output ownership only; native point-read work remains separate",
+  "reference": "f1bc16ef",
+  "unit_tests_windows": 8,
+  "unit_tests_linux": 8,
+  "windows_tools_discovered": 168,
+  "windows_tools_executed": 166,
+  "windows_tools_skipped": 2,
+  "windows_java_default_passed": true,
+  "explicit_override_preserved": true,
+  "native_library_context": {
+    "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\native\\librgn_c.dll",
+    "sha256": "6a01c68a4cef53268bc24e5986dbcc127b042468b1494fc480180d85e5c2ff55"
+  },
+  "owned_sources": {
+    "tools/test/development.py": "b9858e5e02056873f88b7f88f1f9c40c82d47ba480e8b63896a427226a32a5ab",
+    "tools/test/test_development.py": "bb154286793488453f915e23c44cc8f58c0ec4b51ecb79cd913332044bbf90d0",
+    "tools/test/DEVELOPMENT.md": "517efadbf0b9a5d518471a2042e1158d36141b46dacbbf83a7cc433233461700"
+  },
+  "archive": {
+    "entries": 32,
+    "bytes": 49276,
+    "sha256": "651a6a23a137861c2c6b0b21a534a17ce00e23caf1b1615626a3a996dc4f8ffb"
+  }
+}

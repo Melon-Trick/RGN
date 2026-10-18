@@ -773,6 +773,11 @@ chronologique. Les succès historiques restent dans leurs rapports versionnés.
 
 ## 7. Algorithmes et performances mesurées
 
+La boucle de développement garde les sorties/cache de projet Gradle avec
+chaque build natif ; l’override utilisateur et le cache de dépendances de l’hôte
+sont conservés. Ce correctif d’amorçage ne qualifie pas les performances natives.
+[Contrats et limites](test/benchmarks/reports/gradle-default-isolation-20261018/README.md).
+
 - [ ] Vérifier l'état réel du full build SVO Morton/radix prévu ; conserver les réparations incrémentales et comparer les résultats sur le même corpus.
 - [ ] Vérifier binning spatial, buffers réutilisés, rejet par révision/hash et travail limité aux tuiles sales, sans éliminer de géométrie nécessaire.
 - [ ] Auditer les prédicats topologiques sensibles aux epsilon ; introduire le repli adaptatif/exact là où une reproduction le justifie.

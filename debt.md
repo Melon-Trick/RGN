@@ -581,8 +581,12 @@ prototypes stricts, exports et portabilité ; pas de suppressions générales.
 
 Contact temporel partagé corrigé depuis les primitives : 120 000 tangences sans perte ni désaccord de découpage, 10 787 cas rationnels sans écart ; rayons mixtes conservés, MAPF public rouge/vert. 105 contrats Windows et 105 Linux avec FFM/publication ; 27 faits natifs Ground identiques et huit catalogues bornés par plateforme, 21 benchmarks par identité/requalification, quatre comparatifs réels et quatre profils passants. Le coût de préparation augmente de 1,4 à 4,3 % sous les gardes conservés. Représentation : suppression affine avant décalage refusée après contact perdu à0,15s ; plat20octets bit-exact candidat, séries refusées pour lecture trop lente. Régression de frontière24variantes Windows/Linux, aucun stockage nouveau intégré. [Cinq catégories et limites](test/benchmarks/reports/forecast-representation-20261018/README.md). [Cinq catégories et limites](test/benchmarks/reports/continuous-contacts-20261018/README.md).
 
-La validation de guidance utilise des sorties/cache de projet Gradle Linux
-explicites, avec cache de dépendances de l’hôte conservé. 3 751 chemins Windows,
+La boucle de développement isole désormais par défaut les sorties/cache de
+projet Gradle sous le build natif ; l’override et le cache de dépendances restent
+conservés. Refus Spotless Windows sur un chemin Linux repris, régression rouge/verte,
+huit unitaires Windows/Linux et FFM/publication Windows passent ; 166 tests
+élargis exécutés, deux ignorés. [Preuve et limites](test/benchmarks/reports/gradle-default-isolation-20261018/README.md).
+Le lot de guidance antérieur utilise des racines Linux explicites. 3 751 chemins Windows,
 tailles et dates restent identiques. Le garde de parité expire à 60,03/60,07 s
 sur le checkout partagé, même isolé ; les mutations travaillent désormais sur
 une copie temporaire après audit réel obligatoire, sans cache de production
