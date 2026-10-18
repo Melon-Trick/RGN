@@ -110,6 +110,9 @@ void unchanged(const Fixture& fixture, const std::vector<const Path*>& before) {
 void publication() {
     Fixture fixture;
     const auto before = paths(fixture);
+    const std::array<std::weak_ptr<const Path>, 2> retired{
+        fixture.actors[0].controller.motionPlan()->sharedPath(),
+        fixture.actors[1].controller.motionPlan()->sharedPath()};
     auto recovery = makeRestedArrivalRetarget(fixture.document.arrivalPlacement);
     recovery->update(fixture.document, fixture.actors, 1.F / 60, true);
     require(recovery->audit().phase == RestedRetargetPhase::published
@@ -134,8 +137,44 @@ void publication() {
                 && fixture.actors.back().position == Vec3{4, 0, 0}
                 && !fixture.actors.back().restedRetargeted,
             "completed boundary member is stationary and unmodified");
+    require(retired[0].expired() && retired[1].expired(),
+            "published support does not retain replaced source plans or their curves");
     recovery->update(fixture.document, fixture.actors, 1.F / 60, true);
     require(recovery->audit().publications == 1, "published owner never replays installation");
+}
+void repeatedSupportOwnership() {
+    for (const bool curved : {false, true}) {
+        Fixture fixture;
+        if (curved) {
+            for (std::size_t i = 0; i < 2; ++i) {
+                Path path;
+                path.points = {{{-3, -1, 0}}, {{-1, 0, 0}}, {{.5F, 0, 0}}};
+                auto settings = fixture.document.actors[i].controller.motionPlan;
+                settings.smoothing.mode = SmoothingMode::cubicHermite;
+                const auto source = MotionPlan::buildConstrained(path, fixture.support, 0, settings);
+                require(source.trajectory() && fixture.actors[i].controller.setMotionPlan(source),
+                        "curved source is certified before repeated replacements");
+            }
+        }
+        for (std::size_t round = 0; round < 32; ++round) {
+            const std::array<std::weak_ptr<const Path>, 2> retired{
+                fixture.actors[0].controller.motionPlan()->sharedPath(),
+                fixture.actors[1].controller.motionPlan()->sharedPath()};
+            auto recovery = makeRestedArrivalRetarget(fixture.document.arrivalPlacement);
+            recovery->update(fixture.document, fixture.actors, 1.F / 60, true);
+            require(recovery->audit().publications == 1 && retired[0].expired()
+                        && retired[1].expired(),
+                    "each replacement retires its complete previous payload, without a chain");
+            for (std::size_t i = 0; i < 2; ++i)
+                require(fixture.actors[i].controller.motionPlan()->constraint() == fixture.support.get(),
+                        "every replacement preserves the independently owned terrain identity");
+        }
+        const std::weak_ptr<FlatSupport> terrain = fixture.support;
+        fixture.support.reset();
+        require(!terrain.expired(), "installed controllers keep their independent terrain alive");
+        fixture.actors.clear();
+        require(terrain.expired(), "last controller release also retires terrain without a cycle");
+    }
 }
 void braking() {
     Fixture fixture;
@@ -343,6 +382,7 @@ void profileTransfer() {
 int main() {
     try {
         publication();
+        repeatedSupportOwnership();
         braking();
         refusals();
         cancellationAndResume();

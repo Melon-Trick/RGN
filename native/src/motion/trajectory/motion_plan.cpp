@@ -1,6 +1,7 @@
 #include <rgn/framework/memory/retained_memory_budget.h>
 #include <rgn/motion/trajectory/ground_trajectory_constraint.h>
 #include <rgn/motion/trajectory/motion_plan.h>
+#include <rgn/motion/trajectory/motion_plan_support.h>
 #include <rgn/motion/trajectory/motion_route_layout.h>
 #include <rgn/motion/trajectory/navigation_trajectory.h>
 #include <rgn/motion/trajectory/smoothing_mode.h>
@@ -289,6 +290,14 @@ const TrajectoryConstraint* MotionPlan::constraint() const noexcept {
     if (implementation_ && implementation_->segments.size() == 1)
         return implementation_->segments.front().constraint();
     return implementation_ ? implementation_->constraint.get() : nullptr;
+}
+
+std::shared_ptr<const TrajectoryConstraint>
+motion_detail::MotionPlanSupportAccess::retain(const MotionPlan& plan) noexcept {
+    const auto* leaf = &plan;
+    while (leaf->implementation_ && leaf->implementation_->segments.size() == 1)
+        leaf = &leaf->implementation_->segments.front();
+    return leaf->implementation_ ? leaf->implementation_->constraint : nullptr;
 }
 
 std::optional<NavigationTrajectoryBuildStatus> MotionPlan::fittingStatus() const noexcept {

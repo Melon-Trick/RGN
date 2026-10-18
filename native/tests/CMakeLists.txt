@@ -362,6 +362,7 @@ foreach(case IN ITEMS transition_duplicate provider_duplicate action_remove tran
 endforeach()
 rgn_kernel_test(rgn.motion-route motion_route_tests.cpp
     rgn_framework rgn_foundation rgn_world rgn_planning rgn_motion)
+target_include_directories(rgn.motion-route PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
 rgn_native_test(rgn.provider-link-motion provider_link_motion_tests.cpp)
 target_include_directories(rgn.provider-link-motion PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
 target_link_libraries(rgn.provider-link-motion PRIVATE RGN::CAPI)

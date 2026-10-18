@@ -12,6 +12,9 @@
 namespace rgn {
 
 class RetainedMemoryBudget;
+namespace motion_detail {
+struct MotionPlanSupportAccess;
+}
 
 /// Policy for one continuous provider segment. Dimensions are supplied separately from the agent.
 struct MotionPlanSettings {
@@ -129,6 +132,7 @@ public:
     [[nodiscard]] std::optional<TrajectoryConstraintStamp> constraintStamp() const noexcept;
 
 private:
+    friend struct motion_detail::MotionPlanSupportAccess;
     struct Implementation;
     std::shared_ptr<const Implementation> implementation_;
 };

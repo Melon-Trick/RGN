@@ -68,6 +68,12 @@ et le propriétaire d’arrivées Studio. Ce scope qualifie ces contrats ; le no
 proposant n’est pas encore une option produit Studio/C/Java. Ses compositions
 physiques privées et profils restent des campagnes séparées.
 
+`support-ownership` complète `ground-guidance` avec le contrat natif `motion-route`.
+Il vérifie l'ownership indépendant du terrain, la libération des anciens plans et
+les remplacements Studio répétés ; les aliases temporaires du read-set restent
+nécessaires jusqu'à la publication. Ce scope ne qualifie pas la rétention interne
+d'une contrainte personnalisée fournie par l'hôte ni une borne RSS.
+
 `incremental-scale` complète `incremental` par la capture fine Volume jusqu'à
 96³, avant/après édition, avec comparaison de chaque voisin aux règles natives,
 budgets et libération du stockage. Les deux charges Recast comparent les routes

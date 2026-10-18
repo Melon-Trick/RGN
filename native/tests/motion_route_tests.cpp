@@ -1,6 +1,7 @@
 #include <rgn/framework/memory/retained_memory_budget.h>
 #include <rgn/motion/control/movement_controller.h>
 #include <rgn/motion/trajectory/motion_plan.h>
+#include <rgn/motion/trajectory/motion_plan_support.h>
 #include <rgn/motion/trajectory/navigation_trajectory.h>
 #include <rgn/motion/trajectory/smoothing_mode.h>
 #include <rgn/navigation/foundation/navigation_action.h>
@@ -153,13 +154,32 @@ bool constrainedMemoryVariant(float scale, LedgerEdit edit, SmoothingMode mode) 
                           && support->observed->used() > 0,
                       "whole-construction admission must retain the selected ledger");
     auto alias = plan.sharedPath();
+    const std::weak_ptr<const Path> retired = alias;
+    const auto independent = motion_detail::MotionPlanSupportAccess::retain(plan);
+    ok &= require(independent && independent.get() == plan.constraint(),
+                  "retained support has the exact borrowed support identity");
     const auto held = support->observed->used();
     plan = {};
     ok &= require(alias && support->observed->used() == held,
                   "prepared source aliases must preserve all plan and curve charges");
     alias.reset();
-    ok &= require(support->observed->used() == 0,
-                  "last prepared source alias must release all construction charges");
+    ok &= require(retired.expired() && support->observed->used() == 0
+                      && independent->contains(path.points.front().position),
+                  "independent live support releases source/curve and all plan charges");
+    MultiDomainPathResult route;
+    route.query.status = PathStatus::success;
+    route.query.path = path;
+    route.segments = {{7, navigation_domains::volume, 0, path.points.size() - 1}};
+    auto wrapper = MotionPlan::buildRoute(
+        route, .3F, 1.8F, settings, {},
+        [support](NavProviderId, const Path&) { return support; });
+    const std::weak_ptr<const Path> wrapperSource = wrapper.sharedPath();
+    const auto wrappedSupport = motion_detail::MotionPlanSupportAccess::retain(wrapper);
+    ok &= require(wrapper.segmentCount() == 1 && wrappedSupport.get() == independent.get(),
+                  "singleton provider wrapper retains only the exact leaf support");
+    wrapper = {};
+    ok &= require(wrapperSource.expired() && wrappedSupport->contains(path.points.front().position),
+                  "independent support outlives the singleton wrapper without pinning it");
     return ok;
 }
 
@@ -180,7 +200,8 @@ bool constrainedMemoryRefusals(float scale) {
         auto refusal = MotionPlan::buildConstrained(path, support, 0.3F, {}, limited);
         ok &= require(refusal.status() == MotionPlanStatus::budgetExceeded
                           && refusal.path().empty() && refusal.segmentCount() == 0
-                          && limited->used() == 0,
+                          && limited->used() == 0
+                          && !motion_detail::MotionPlanSupportAccess::retain(refusal),
                       "owner and in-fit exhaustion must roll back without executable payload");
     }
     auto curve = MotionPlan::buildConstrained(path, support, 0.3F, {}, ledger);
@@ -251,6 +272,8 @@ int main() {
     using namespace rgn;
     bool ok = ledgerCallbackContracts();
     ok &= constrainedMemoryContracts();
+    ok &= require(!motion_detail::MotionPlanSupportAccess::retain(MotionPlan{}),
+                  "an empty plan has no retained support");
     ok &= constrainedHostRefusalContracts();
     MultiDomainPathResult route;
     route.query.status = PathStatus::success;
@@ -270,7 +293,8 @@ int main() {
     route.transitions = {departure};
     auto plan = MotionPlan::buildRoute(route, 0.3F, 1.8F);
     ok &= require(plan.status() == MotionPlanStatus::composite && plan.segmentCount() == 2
-                      && !plan.trajectory() && !plan.constraint() && !plan.fittingStatus(),
+                      && !plan.trajectory() && !plan.constraint() && !plan.fittingStatus()
+                      && !motion_detail::MotionPlanSupportAccess::retain(plan),
                   "a composite must not present a fictitious certificate across an action");
     const auto first = plan.segment(0);
     const auto second = plan.segment(1);

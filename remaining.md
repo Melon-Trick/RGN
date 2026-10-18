@@ -461,15 +461,16 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
  17identiques réutilisés ; plafond streaming toujours refusé. Flamme Studio
   courante sans perte/inconnu, faits identiques et aucun gain CPU global revendiqué.
   [Transaction, cinq catégories et limites](test/benchmarks/reports/studio-rested-retarget-20261018/README.md).
-  L'alias du support conserve encore le plan source et sa courbe : extraire son
-  ownership indépendant sous ARCH-001/PUB-001, sans annoncer un plafond RSS.
+  Le remplacement terminal retient son terrain indépendamment ;anciens plans/courbes
+  libérés après commit. Migrer encore les observations d’évitement, les deux adapters
+  de formations et BodySupport, sans annoncer un plafond RSS.
   Contrôles publics propagés jusqu’au routeur retenu : refus sans préfixe, état
   réutilisable et trois familles CPU ;71 contrats Windows distincts,FFM/publication,
   GCC/Clang/sanitaires partiels,Recast édité aller/retour et21comparatifs qualifiés.
   Plafond streaming336,661ms>320conservé ;GPU matériel non qualifié et aucun gain
   CPU global revendiqué. [Contrats, cinq catégories et limites](test/benchmarks/reports/incremental-cooperative-20261018/README.md).
-  Noyau de guidage stationnaire natif qualifié dans son périmètre privé : 216 variantes,32 contrats Windows/FFM/publication,GCC/Clang/sanitaires partiels,132392 enregistrements Recast identiques hors temps ;trois compositions privées64/64 en4/2/2489pas,ledgers finaux nuls. Reconstruction et certificat scalaire partagés,aucun nouveau réglage/ABI ;intégration produit et ownership indépendant du support encore ouverts. [Cinq catégories et limites](test/benchmarks/reports/ground-guidance-kernel-20261018/README.md).
-  Prochaine action : ownership indépendant du support puis intégration produit de la guidance
+  Noyau de guidage stationnaire natif qualifié dans son périmètre privé : 216 variantes,32 contrats Windows/FFM/publication,GCC/Clang/sanitaires partiels,132392 enregistrements Recast identiques hors temps ;trois compositions privées64/64 en4/2/2489pas,ledgers finaux nuls. Reconstruction et certificat scalaire partagés,aucun nouveau réglage/ABI ;intégration produit de guidance encore ouverte. Support de remplacement Studio indépendant du plan source :45 variantes natives,64 publications répétées/128 remplacements,33 contrats Windows/FFM/publication,GCC/Clang et sanitaires partiels,strict4 ;anciens plans/courbes libérés et terrain valide. Trois continuations privées64/64 et faits JSON identiques. Quatre autres rétentions identifiées restent à migrer ;aucune borne RSS ni intégration produit de guidance annoncée. [Contrat et limites](test/benchmarks/reports/plan-support-ownership-20261018/README.md). [Cinq catégories et limites](test/benchmarks/reports/ground-guidance-kernel-20261018/README.md).
+  Prochaine action : migration des autres rétentions de terrain puis intégration produit de la guidance
   pour les membres encore hors région ; préserver les deux refus lents des capsules
   et chaque réussite historique.
   Parité des orchestrations physiques hôtes, corps mixtes/inclinés et autres domaines

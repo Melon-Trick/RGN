@@ -6,6 +6,7 @@
 #include <rgn/motion/control/navigation_motion_schedule.h>
 #include <rgn/motion/control/schedule/terminal_preview.h>
 #include <rgn/motion/trajectory/motion_plan.h>
+#include <rgn/motion/trajectory/motion_plan_support.h>
 #include <rgn/navigation/foundation/navigation_domain.h>
 #include <rgn/planning/coordination/arrival/arrival_layout.h>
 #include <rgn/planning/coordination/navigation_arrival_layout.h>
@@ -367,7 +368,13 @@ PathStatus NativeRestedArrivalRetarget::prepareEndpoint(const Document& document
                                                         const Source& source,
                                                         NavigationArrivalSubset subset,
                                                         Prepared& work) {
-    const auto* constraint = source.constraint;
+    // currentSource was checked immediately before this call. Capture the immutable
+    // support before any terrain callback can mutate the live actor/read-set.
+    const auto* plan = actor.controller.motionPlan();
+    const auto support = plan ? motion_detail::MotionPlanSupportAccess::retain(*plan) : nullptr;
+    if (!support || support.get() != source.constraint)
+        return PathStatus::staleVolume;
+    const auto* constraint = support.get();
     const auto position = source.restState.position;
     work.index = source.index;
     work.subset = subset;
@@ -397,7 +404,7 @@ PathStatus NativeRestedArrivalRetarget::prepareEndpoint(const Document& document
     settings.fitting.agentRadius = source.clearance;
     const auto replacement = MotionPlan::buildConstrained(
         std::move(path),
-        std::shared_ptr<const TrajectoryConstraint>(source.path, constraint),
+        support,
         0,
         settings,
         budget_);

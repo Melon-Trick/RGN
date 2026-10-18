@@ -38,6 +38,16 @@ le scratch déjà admis du propriétaire. Le certificat scalaire de bornes est d
 recherche ou oracle de séparation recopié ; l'intégration produit reste distincte.
 [Périmètre et limites](../test/benchmarks/reports/ground-guidance-kernel-20261018/README.md).
 
+Le port privé [`MotionPlanSupportAccess`](../native/internal/rgn/motion/trajectory/motion_plan_support.h)
+retient le propriétaire réel de la contrainte déjà présente dans un plan ; les
+wrappers à un segment suivent la même sémantique que `constraint()`. Il ne crée
+pas de certificat global pour les composites. Le propriétaire d'arrivées Studio
+conserve séparément l'alias source pour son read-set transitoire, puis construit
+le remplacement avec le support indépendant ; la courbe et le plan antérieurs
+peuvent ainsi être libérés après le commit collectif. Aucune dépendance d'une
+contrainte fournie par l'hôte n'est supprimée implicitement.
+[Ownership et limites](../test/benchmarks/reports/plan-support-ownership-20261018/README.md).
+
 Le [contrat de budget CBS](../native/internal/rgn/motion/control/cbs/budget/contract.h)
 sépare les politiques fixe et temps/mémoire de leur composition immuable.
 L'admission d'exécution et les caches consomment ce port ; les ledgers PMR
