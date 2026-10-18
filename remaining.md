@@ -507,13 +507,20 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
 
   Freinage sans cible visible corrigé dans le noyau partagé : 72 variantes avec préfixe consommé et 18 anciens cas de bordure ; 61 contrats par plateforme, Java FFM/publication locale, GCC/Clang et sanitaires partiels passent. Douze grands replays conservent tous leurs faits natifs ; deux benchmarks modifiés remesurés passent, 19 identiques conservent leurs preuves datées. L'essai privé de relance reste exclu après deux régressions individuelles ; aucun réglage, budget ni ABI changé. [Freinage, cinq catégories et limites](test/benchmarks/reports/ground-occupation-recovery-20261018/README.md) [Passages finis déjà livrés](test/benchmarks/reports/stationary-narrow-passages-20261018/README.md).
 
-  Prochaine action : vérifier les tubes de réservation dès le placement initial,
-  avant les occupations serrées, puis préparer corridors et départs compatibles
-  et qualifier leur exécution collective. Les relances privées restent exclues :
-  même la sélection au repos perd sept réussites dans le flux inversé. Les 58
-  contrôleurs arrivent seuls ; deux catalogues refusent 12/29 et 23/29 routes
-  empiétant sur les marges fixes, dont une dès le départ. Aucun quota ni marge
-  assoupli. [Étude native, cinq catégories et limites](test/benchmarks/reports/ground-occupation-divergence-20261018/README.md).
+  La composition de démarrage placement/réservations est livrée dans son périmètre
+  fini : deux placements et quatre modes, 16 cohortes de quatre par plateforme ;
+  64 arrivées Windows et 64 Linux dans leurs places, 25 856 contrôles de tubes
+  par plateforme. Quatre reprises de catalogue supplémentaires par plateforme
+  terminent leurs 16 acteurs, avec 6 472 checks de pas et les corps arrivés immobiles.
+  Le catalogue conserve la région active et sa précision ; les
+  permissions de remplacement dynamique restent refusées sous réservation.
+  Contrats initiaux77 puis consommateurs finaux15 par plateforme, FFM/publication
+  et trois unités strictes passent ; noyau, ABI et défauts inchangés.
+  [Composition, cinq catégories et limites](test/benchmarks/reports/ground-initial-reservations-20261018/README.md).
+  Prochaine action : évaluer les grands flux sous cette composition explicite,
+  distinguer fenêtres/catalogues/points des défauts génériques, sans relever les
+  plafonds. Les previews de 64 routes fixes restent refusés. Le réarmement local
+  reste exclu après les pertes individuelles documentées dans l’[étude native](test/benchmarks/reports/ground-occupation-divergence-20261018/README.md).
   Préserver repos exact, quotas cumulatifs, réussites, cibles et précisions.
   Les deux refus lents des capsules restent à traiter. Les graphes finis de coins et passages restent incomplets, et les
   coûts/directions cinématiques non représentés sont refusés avant freinage.

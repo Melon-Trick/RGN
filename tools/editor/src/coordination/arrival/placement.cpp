@@ -316,7 +316,14 @@ bool Runner::prepareArrivalPlacement(const Document& document) try {
             message = failure.reason;
         return false;
     };
-    if (!policy.valid() || document.reservationsEnabled || document.formation.enabled
+    // Startup placement changes only unexecuted controllers. The group preparation
+    // owner subsequently forecasts and admits those exact controllers through the
+    // reservation kernel, before any physical step. Runtime replacement needs a
+    // separate reservation transaction and therefore remains unsupported here.
+    const bool reservedReplacement =
+        document.reservationsEnabled
+        && (policy.allowRestedRetarget || policy.allowStationaryGuidance);
+    if (!policy.valid() || reservedReplacement || document.formation.enabled
         || document.trafficEnabled)
         return refuse(
             {PathStatus::invalidRequest, "Placement reactif : configuration incompatible"});

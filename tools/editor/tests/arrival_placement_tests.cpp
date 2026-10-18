@@ -1,19 +1,28 @@
+#include <rgn/motion/control/navigation_reservation_cbs_search.h>
+#include <rgn/motion/control/navigation_reservation_cbs_settings.h>
 #include <rgn/navigation/configuration/navigation_defaults.h>
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/planning/coordination/navigation_arrival_placement.h>
+#include <rgn/planning/coordination/navigation_reservations.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
 
 #include <algorithm>
+#include <array>
 #include <cstddef>
 #include <exception>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <string>
+#include <utility>
+#include <vector>
 
 #include <nlohmann/json.hpp>
 #include <rgn_editor/actors/behavior/behavior.h>
 #include <rgn_editor/actors/definition.h>
+#include <rgn_editor/actors/runtime/actor_state.h>
+#include <rgn_editor/reporting/report_io.h>
+#include <rgn_editor/reporting/run_report.h>
 #include <rgn_editor/runner.h>
 #include <rgn_editor/scene/scene_io.h>
 #include <rgn_editor/scene/scene_json.h>
@@ -40,13 +49,14 @@ Document fixture(const std::filesystem::path& path) {
 }
 void persistence(Document& document, const std::filesystem::path& output) {
     const auto defaults = document.arrivalPlacement;
-    require(!defaults.enabled && !defaults.allowRestedRetarget && !defaults.allowStationaryGuidance
-                && defaults.guidancePairChecks
-                    == rgn::configuration::defaults::runtime::arrivalPlacement::guidancePairChecks
-                && defaults.valid()
-                && defaults.maximumOptions
-                       == rgn::configuration::defaults::runtime::arrivalPlacement::maximumOptions,
-            "omission preserves schema-owned disabled placement");
+    require(
+        !defaults.enabled && !defaults.allowRestedRetarget && !defaults.allowStationaryGuidance
+            && defaults.guidancePairChecks
+                   == rgn::configuration::defaults::runtime::arrivalPlacement::guidancePairChecks
+            && defaults.valid()
+            && defaults.maximumOptions
+                   == rgn::configuration::defaults::runtime::arrivalPlacement::maximumOptions,
+        "omission preserves schema-owned disabled placement");
     auto& policy = document.arrivalPlacement;
     policy.enabled = true;
     policy.allowRestedRetarget = true;
@@ -76,8 +86,9 @@ void persistence(Document& document, const std::filesystem::path& output) {
     std::ofstream(output / "legacy-placement.json") << legacy.dump();
     require(!loadDocument(output / "legacy-placement.json").arrivalPlacement.allowRestedRetarget,
             "legacy enabled placement never grants runtime endpoint replacement");
-    require(!loadDocument(output / "legacy-placement.json").arrivalPlacement.allowStationaryGuidance,
-            "legacy enabled placement never grants runtime stationary recovery");
+    require(
+        !loadDocument(output / "legacy-placement.json").arrivalPlacement.allowStationaryGuidance,
+        "legacy enabled placement never grants runtime stationary recovery");
     auto orphaned = documentJson(document);
     orphaned["arrival_placement"]["enabled"] = false;
     std::ofstream(output / "orphaned-permission.json") << orphaned.dump();
@@ -88,8 +99,11 @@ void persistence(Document& document, const std::filesystem::path& output) {
         denied = true;
     }
     require(denied, "runtime grant requires generated startup subsets");
-    for (const auto* field :
-         {"option", "maximum_options", "maximum_agents", "maximum_preparation_bytes", "guidance_pair_checks"}) {
+    for (const auto* field : {"option",
+                              "maximum_options",
+                              "maximum_agents",
+                              "maximum_preparation_bytes",
+                              "guidance_pair_checks"}) {
         auto invalid = documentJson(document);
         invalid["arrival_placement"][field] = -1;
         std::ofstream(output / "invalid.json") << invalid.dump();
@@ -139,6 +153,232 @@ std::size_t preparation(Document& document) {
     }
     return footprint;
 }
+struct ReservationCase {
+    rgn::NavigationReservationAlgorithm algorithm;
+    rgn::NavigationReservationCbsSearchAlgorithm search;
+    double factor;
+    const char* name;
+    bool catalog{};
+};
+constexpr std::array reservationCases{
+    ReservationCase{rgn::NavigationReservationAlgorithm::priority,
+                    rgn::NavigationReservationCbsSearchAlgorithm::exact,
+                    1,
+                    "priority"},
+    ReservationCase{rgn::NavigationReservationAlgorithm::cbs,
+                    rgn::NavigationReservationCbsSearchAlgorithm::exact,
+                    1,
+                    "exact"},
+    ReservationCase{rgn::NavigationReservationAlgorithm::cbs,
+                    rgn::NavigationReservationCbsSearchAlgorithm::boundedArrival,
+                    1.25,
+                    "bounded"},
+    ReservationCase{rgn::NavigationReservationAlgorithm::cbs,
+                    rgn::NavigationReservationCbsSearchAlgorithm::boundedArrival,
+                    1.25,
+                    "catalog",
+                    true}};
+Document reservedDocument(const Document& source, const ReservationCase& selected) {
+    auto document = source.snapshot();
+    document.reservationsEnabled = true;
+    document.reservationRouteCatalogEnabled = selected.catalog;
+    document.reservationRecovery.strategy(selected.algorithm).delay(true);
+    document.reservationRecovery.cbsSettings.search(selected.search).factor(selected.factor);
+    return document;
+}
+Document reservationVariant(const Document& document, const ReservationCase& mode, bool varied) {
+    auto combined = reservedDocument(document, mode);
+    if (varied) {
+        std::reverse(combined.actors.begin(), combined.actors.end());
+        const auto transform = [](rgn::Vec3 point) {
+            return rgn::Vec3{2 - point.y, point.x - 3, point.z};
+        };
+        for (auto& actor : combined.actors) {
+            actor.start = transform(actor.start);
+            actor.goal = transform(actor.goal);
+            actor.profile.maximumSpeed *= .75F;
+            actor.profile.radius *= .8F;
+            actor.profile.height *= .8F;
+        }
+    }
+    return combined;
+}
+bool reservedArrivalComplete(const ActorState& actor) {
+    return actor.arrived && actor.velocity == rgn::Vec3{} && actor.acceleration == rgn::Vec3{}
+           && actor.arrivalSubset
+           && rgn::distance(actor.position, actor.arrivalSubset->position)
+                  <= actor.arrivalSubset->tolerance;
+}
+void executeReservedCohort(const Document& document,
+                           const std::filesystem::path& output,
+                           const std::string& stem) {
+    const auto configured = documentJson(document);
+    Runner runner;
+    require(runner.rebuild(document) && runner.arrivalPlacement.applied
+                && !runner.report().failed(),
+            "explicit startup placement composes with reserved departures before motion");
+    require(documentJson(document) == configured,
+            "reservation composition never rewrites the caller settings");
+    for (std::size_t i = 0; i < runner.actors().size(); ++i) {
+        const auto& actor = runner.actors()[i];
+        require(actor.arrivalSubset && actor.reservation && !actor.reservedPoints.empty()
+                    && actor.targets.front() == document.actors[i].goal,
+                "each placed controller retains its original goal and a physical reservation");
+    }
+    saveRunReport(document, runner, output / (stem + "-initial.json"));
+    for (std::size_t step = 0; step < 1800; ++step) {
+        if (std::ranges::all_of(runner.actors(), [](const auto& actor) { return actor.arrived; }))
+            break;
+        require(runner.step(document) && !runner.report().failed(),
+                "placed controllers follow the reserved tubes without recovery failure");
+    }
+    require(std::ranges::all_of(runner.actors(), reservedArrivalComplete),
+            "the complete cohort reaches actual rest inside every assigned subregion");
+    runner.finishReport();
+    require(runner.report().navigation() == RunVerdict::succeeded,
+            "all reserved arrivals retain a successful native navigation verdict");
+    saveRunReport(document, runner, output / (stem + "-final.json"));
+}
+void reservationComposition(const Document& document, const std::filesystem::path& output) {
+    for (const auto& mode : reservationCases) {
+        for (bool varied : {false, true}) {
+            auto combined = reservationVariant(document, mode, varied);
+            const auto stem =
+                "reserved-"
+                + std::to_string(static_cast<unsigned>(combined.arrivalPlacement.algorithm)) + "-"
+                + mode.name + (varied ? "-varied" : "-original");
+            executeReservedCohort(combined, output, stem);
+        }
+    }
+}
+std::vector<std::pair<std::size_t, rgn::Vec3>> arrivedPositions(const Runner& runner) {
+    std::vector<std::pair<std::size_t, rgn::Vec3>> result;
+    for (std::size_t i = 0; i < runner.actors().size(); ++i)
+        if (runner.actors()[i].arrived)
+            result.emplace_back(i, runner.actors()[i].position);
+    return result;
+}
+std::vector<rgn::NavigationTimedPoint> observedOrigins(const Runner& runner) {
+    std::vector<rgn::NavigationTimedPoint> result;
+    for (const auto& actor : runner.actors())
+        result.push_back({actor.position + actor.reservation->centerOffset, runner.seconds});
+    return result;
+}
+void requireObservedReservationStep(const Runner& runner,
+                                    const std::vector<rgn::NavigationTimedPoint>& previous) {
+    require(previous.size() == runner.actors().size(), "complete prior observations required");
+    for (std::size_t i = 0; i < runner.actors().size(); ++i) {
+        const auto& actor = runner.actors()[i];
+        const auto& binding = *actor.reservation;
+        const auto status =
+            binding.table->checkStep(binding.revision,
+                                     binding.identity,
+                                     binding.radius,
+                                     previous[i],
+                                     {actor.position + binding.centerOffset, runner.seconds});
+        require(status.status == rgn::ReservationStatus::success,
+                "each observed recovery step remains inside its current native reservation");
+    }
+}
+void executeCatalogRecovery(const Document& document,
+                            const std::filesystem::path& output,
+                            const std::string& stem) {
+    Runner runner;
+    require(runner.rebuild(document) && !runner.report().failed(),
+            "catalog recovery fixture starts with its placed reservations");
+    const auto initialAdmissions = runner.reservationRecoverySuccesses;
+    bool requested{};
+    std::vector<std::pair<std::size_t, rgn::Vec3>> held;
+    for (std::size_t step = 0; step < 1800; ++step) {
+        const auto arrived = static_cast<std::size_t>(std::ranges::count_if(
+            runner.actors(), [](const auto& actor) { return actor.arrived; }));
+        if (arrived == runner.actors().size())
+            break;
+        if (arrived > 0 && !requested) {
+            held = arrivedPositions(runner);
+            runner.requestReservationRecovery();
+            requested = true;
+        }
+        const auto previous = observedOrigins(runner);
+        const bool advanced = runner.step(document);
+        if (!advanced || runner.report().failed())
+            saveRunReport(document, runner, output / "recovery-refused.json");
+        require(advanced && !runner.report().failed(),
+                "catalog recovery preserves held members and moving placed controllers");
+        requireObservedReservationStep(runner, previous);
+    }
+    runner.finishReport();
+    saveRunReport(document, runner, output / (stem + ".json"));
+    require(requested && runner.reservationRecoverySuccesses == initialAdmissions + 1,
+            "one explicit catalogue recovery is admitted after a participant arrives");
+    for (const auto& [index, position] : held)
+        require(runner.actors()[index].position == position,
+                "catalog recovery never displaces already arrived bodies");
+    require(std::ranges::all_of(runner.actors(), reservedArrivalComplete),
+            "the recovered cohort finishes at rest inside its original assigned regions");
+}
+void reservationRecovery(const Document& document, const std::filesystem::path& output) {
+    for (bool varied : {false, true}) {
+        auto combined = reservationVariant(document, reservationCases.at(3), varied);
+        const auto stem =
+            "recovered-"
+            + std::to_string(static_cast<unsigned>(combined.arrivalPlacement.algorithm))
+            + (varied ? "-varied" : "-original");
+        executeCatalogRecovery(combined, output, stem);
+    }
+}
+void reservationRefusals(const Document& document, const std::filesystem::path& output) {
+    constexpr std::array expectedCodes{
+        "actor_collision", "reservation_initial_overlap", "reservation_recovery_failed"};
+    for (unsigned permissions = 1; permissions <= 3; ++permissions) {
+        auto combined = reservedDocument(document, reservationCases.at(2));
+        combined.arrivalPlacement.allowRestedRetarget = (permissions & 1U) != 0;
+        combined.arrivalPlacement.allowStationaryGuidance = (permissions & 2U) != 0;
+        Runner refused;
+        require(!refused.rebuild(combined) && !refused.arrivalPlacement.applied
+                    && refused.arrivalPlacement.status == rgn::PathStatus::invalidRequest
+                    && std::ranges::none_of(
+                        refused.actors(),
+                        [](const auto& actor) { return actor.arrivalSubset.has_value(); }),
+                "runtime replacement permissions still refuse before placement publication");
+    }
+    for (unsigned condition = 0; condition < 3; ++condition) {
+        auto combined = reservedDocument(document, reservationCases.at(2));
+        combined.reservationRecovery.margin(.05F);
+        if (condition < 2) {
+            combined.actors[1].start = combined.actors[0].start;
+            if (condition == 1)
+                combined.actors[1].start.x += combined.actors[0].profile.radius
+                                              + combined.actors[1].profile.radius
+                                              + combined.reservationRecovery.trackingMargin;
+        } else
+            combined.reservationRecovery.cbsSettings.bytes(1);
+        const auto configured = documentJson(combined);
+        Runner refused;
+        require(refused.rebuild(combined) && refused.arrivalPlacement.applied
+                    && refused.report().failed() && refused.report().steps == 0,
+                "reservation refusal after startup placement remains an inspectable failure");
+        require(!refused.step(combined) && refused.seconds == 0
+                    && documentJson(combined) == configured,
+                "refused initial tubes or memory never publish movement or rewrite configuration");
+        require(std::ranges::all_of(refused.actors(),
+                                    [](const auto& actor) {
+                                        return !actor.arrived && actor.velocity == rgn::Vec3{}
+                                               && actor.acceleration == rgn::Vec3{};
+                                    }),
+                "reservation refusal never fabricates arrivals or momentum");
+        const auto failed = std::ranges::find_if(
+            refused.report().agents, [](const auto& actor) { return actor.failure.has_value(); });
+        const auto stem =
+            "refused-" + std::to_string(static_cast<unsigned>(combined.arrivalPlacement.algorithm))
+            + "-" + std::to_string(condition);
+        saveRunReport(combined, refused, output / (stem + ".json"));
+        require(
+            failed != refused.report().agents.end()
+                && failed->failure->code == expectedCodes.at(condition),
+            "native diagnostics distinguish physical overlap, tube overlap and scheduling refusal");
+    }
+}
 void refusals(Document& document, std::size_t footprint) {
     auto unavailable = document.snapshot();
     unavailable.actors.back().controller.arrivalRadius(.1F);
@@ -176,6 +416,8 @@ void refusals(Document& document, std::size_t footprint) {
         auto combined = document.snapshot();
         const std::string selected(mode);
         combined.reservationsEnabled = selected == "reservations";
+        // Runtime endpoint replacement still has no reservation transaction.
+        combined.arrivalPlacement.allowRestedRetarget = selected == "reservations";
         combined.formation.enabled = selected == "formation";
         combined.trafficEnabled = selected == "traffic";
         Runner incompatible;
@@ -205,6 +447,9 @@ int main(int argc, char** argv) {
             auto selected = document.snapshot();
             selected.arrivalPlacement.algorithm = algorithm;
             const auto footprint = preparation(selected);
+            reservationComposition(selected, output);
+            reservationRecovery(selected, output);
+            reservationRefusals(selected, output);
             refusals(selected, footprint);
         }
         std::cout << "Reactive arrival placement: persistence, ownership, projections and atomic "

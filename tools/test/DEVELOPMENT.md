@@ -22,6 +22,11 @@ Le contrôle direct est `python tools/lint/check_java_imports.py`.
 `arrival-storage` construit le rapporteur Studio et son contrat de placement,
 puis vérifie les records compacts, les sous-régions, l'absence de publication
 partielle et les refus de quota, avec les gardes de frontière/configuration.
+Le contrat de placement exécute aussi 16 cohortes de quatre acteurs : deux placements,
+priorité/exact/borné/catalogue, poses/ordres et profils variés. Il conserve les
+régions attribuées, les marges, les refus initiaux et l’incompatibilité des permissions
+de remplacement dynamique avec les réservations. Ce passage fini ne qualifie pas
+une cohorte de 64 acteurs ni les grands flux Ground.
 Les quatre variantes de stockage observent un pas ; ce retour ne remplace pas
 les arrivées complètes, les replays historiques ni une mesure CPU comparative.
 

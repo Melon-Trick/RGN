@@ -272,6 +272,13 @@ C commun reste dans `ffi/coordination`, avec les primitives de stride dans
 `ffi/framework`. Cette opération est exposée C++/C/Java en ABI1.128. Studio
 compose les contrôles et la préparation native puis requête les routes ; aucun
 algorithme d’affectation n’est recopié dans l’éditeur ou Java.
+Le placement initial Studio peut précéder les réservations explicitement activées :
+`Runner::admitGroup` compose la transaction de placement, puis le propriétaire de
+réservations certifie les contrôleurs préparés avant le premier pas. Leurs quotas
+restent distincts ; aucun moteur ni réglage n’est recopié. Le catalogue consomme
+la destination active par ses adaptateurs de valeur dans `runner_reservation_catalog.cpp`,
+puis réutilise le confinement et la fabrique de contrôleur natifs. Les remplacements
+au repos/stationnaires restent refusés sous réservation faute de transaction commune.
 
 Le [contrat de fin de cohorte au repos](arrival_placement.md#fin-de-cohorte-au-repos)
 reste un calcul géométrique distinct dans `planning/coordination/arrival` :

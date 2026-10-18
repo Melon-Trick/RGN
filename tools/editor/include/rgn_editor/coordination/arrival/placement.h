@@ -15,7 +15,9 @@ inline constexpr std::array arrivalPlacementNames{
     std::pair{rgn::NavigationArrivalPlacementAlgorithm::minimumCostPerimeter,
               std::string_view{"minimum_cost_perimeter"}}};
 /// Explicit startup placement and independent endpoint/spatial recovery permissions.
-/// It never enables CBS and owns no retained allocation.
+/// Startup placement can precede explicitly enabled reservations. Runtime endpoint
+/// and spatial replacement remain incompatible with reservations. This policy
+/// never enables CBS and owns no retained allocation.
 struct ArrivalPlacementPolicy {
     bool enabled{rgn::configuration::defaults::runtime::arrivalPlacement::enabled};
     bool allowRestedRetarget{

@@ -1,8 +1,9 @@
-#include <rgn/motion/control/arrival/controller.h>
 #include <rgn/engine/routing/navigation_reservation_route_catalog.h>
 #include <rgn/engine/session/reservation_route_candidates.h>
 #include <rgn/engine/session/reservation_route_occupancy.h>
+#include <rgn/motion/control/arrival/controller.h>
 #include <rgn/motion/control/navigation_reservation_catalog.h>
+#include <rgn/motion/trajectory/motion_plan.h>
 #include <rgn/planning/core/navigation_path.h>
 
 #include <algorithm>
@@ -17,6 +18,7 @@
 #include <utility>
 #include <vector>
 
+#include <rgn_editor/actors/definition.h>
 #include <rgn_editor/actors/runtime/actor_state.h>
 #include <rgn_editor/runner.h>
 #include <rgn_editor/timing.h>
@@ -29,6 +31,62 @@
 
 namespace rgn_editor {
 using namespace rgn;
+namespace {
+// Value adaptation only: a placed region remains authoritative for every route.
+// Native subset containment and physical forecast admission remain mandatory;
+// these helpers retain no actor, plan or callback and do not validate geometry.
+std::optional<NavigationReservationDestination>
+placedDestination(const ActorState& actor) noexcept {
+    if (!actor.arrivalSubset)
+        return std::nullopt;
+    return NavigationReservationDestination{actor.arrivalSubset->position,
+                                            actor.arrivalSubset->tolerance};
+}
+// Keep the captured region unless the alternative explicitly declares a new one.
+// Two optional fixed-size regions: O(1) time/stack, no allocation or retention.
+// Native geometry, route queries, forecasts and eventual destruction are separate.
+std::optional<NavigationReservationDestination>
+catalogRouteDestination(std::optional<NavigationReservationDestination> captured,
+                        std::optional<NavigationReservationDestination> proposed) noexcept {
+    return proposed ? proposed : captured;
+}
+NavigationReservationDestination catalogDestination(const ActorState& live,
+                                                    const MotionPlan* base,
+                                                    const ActorDefinition& definition) {
+    if (const auto placed = placedDestination(live))
+        return *placed;
+    return {base ? base->path().points.back().position : live.position,
+            base ? definition.controller.effectiveArrivalTolerance() : 0.F};
+}
+// Apply an arrival only to an unpublished candidate. Native containment and the
+// controller factory own validation/construction and their costs; this adapter
+// neither publishes a route nor changes the captured live region.
+PathStatus prepareCatalogArrival(ActorState& candidate,
+                                 const ActorState& live,
+                                 const ActorState* base,
+                                 const ActorDefinition& definition,
+                                 const std::optional<NavigationReservationDestination>& arrival,
+                                 bool formation) {
+    if (!arrival)
+        return PathStatus::success;
+    const auto* plan = candidate.controller.motionPlan();
+    if (candidate.actions || candidate.model || formation || !plan)
+        return PathStatus::invalidRequest;
+    const auto* basePlan =
+        base ? (base->actions ? base->actions->motionPlan() : base->controller.motionPlan())
+             : nullptr;
+    if (!engine_detail::reservationArrivalSubsetFits(
+            catalogDestination(live, basePlan, definition),
+            {plan->path().points.back().position, arrival->tolerance}))
+        return PathStatus::noPath;
+    auto controller = motion_detail::makeArrivalRegionController(
+        *plan, candidate.controller.agent(), definition.controller, arrival->tolerance);
+    if (!controller)
+        return PathStatus::invalidRequest;
+    candidate.controller = std::move(*controller);
+    return PathStatus::success;
+}
+} // namespace
 bool Runner::prepareReservationCatalog(const Document& document) {
     reservationCatalog = {};
     if (actors_.empty())
@@ -87,14 +145,15 @@ bool Runner::prepareReservationCatalog(const Document& document) {
     occupants.reserve(indices.size());
     for (const auto index : indices) {
         const auto& actor = actors_[index];
-        occupants.push_back(
-            {actor.position,
-             actor.targets.empty() ? actor.position : actor.targets[actor.targetIndex],
-             actor.reservation->centerOffset,
-             actor.reservation->radius,
-             actor.observedMovement().up,
-             document.actors[index].controller.effectiveArrivalTolerance(),
-             document.actors[index].controller.waypointTolerance});
+        const auto placed = placedDestination(actor);
+        occupants.push_back({actor.position,
+                             actor.executionGoal(),
+                             actor.reservation->centerOffset,
+                             actor.reservation->radius,
+                             actor.observedMovement().up,
+                             placed ? placed->tolerance
+                                    : document.actors[index].controller.effectiveArrivalTolerance(),
+                             document.actors[index].controller.waypointTolerance});
     }
     candidates.reserve(capacity);
     prepared.reserve(capacity);
@@ -121,7 +180,11 @@ bool Runner::prepareReservationCatalog(const Document& document) {
             if (traffic_ && !traffic_->empty())
                 queryDefinition.query.policies.generic =
                     traffic_->capture(queryDefinition.query.policies.generic);
-            std::optional<NavigationReservationDestination> arrival;
+            // A private requery must retain the active execution region. Original
+            // requested goals remain in live.targets and in the immutable document.
+            // A held member needs no new controller. Its immutable observation is
+            // forecast by the stationary schedule path and checked in the source region.
+            auto arrival = movable ? placedDestination(live) : std::nullopt;
             if (route) {
                 const auto& base = candidates[begin];
                 const auto* plan =
@@ -145,7 +208,7 @@ bool Runner::prepareReservationCatalog(const Document& document) {
                     if (alternative.status != PathStatus::success || !alternative.query)
                         return reject(index, alternative.status, "Catalogue : capacite refusee");
                     queryDefinition.query = *alternative.query;
-                    arrival = alternative.arrival;
+                    arrival = catalogRouteDestination(arrival, alternative.arrival);
                 } catch (const std::bad_alloc&) {
                     return reject(
                         index, PathStatus::budgetExceeded, "Catalogue : plafond de corps");
@@ -180,27 +243,18 @@ bool Runner::prepareReservationCatalog(const Document& document) {
                 candidate.arrived = live.arrived;
                 candidate.parked = live.parked;
             }
-            if (arrival
-                && (candidate.actions || candidate.model || document.formation.enabled
-                    || !candidate.controller.motionPlan()))
-                return reject(index, PathStatus::invalidRequest, "Catalogue : capacite refusee");
-            if (arrival
-                && !engine_detail::reservationArrivalSubsetFits(
-                    {candidates[begin].controller.motionPlan()->path().points.back().position,
-                     definition.controller.effectiveArrivalTolerance()},
-                    {candidate.controller.motionPlan()->path().points.back().position,
-                     arrival->tolerance}))
-                continue;
-            if (arrival) {
-                auto controller = motion_detail::makeArrivalRegionController(
-                    *candidate.controller.motionPlan(),
-                    candidate.controller.agent(),
-                    definition.controller,
-                    arrival->tolerance);
-                if (!controller)
-                    return reject(
-                        index, PathStatus::invalidRequest, "Catalogue : controleur refuse");
-                candidate.controller = std::move(*controller);
+            const auto arrivalStatus = prepareCatalogArrival(candidate,
+                                                             live,
+                                                             route ? &candidates[begin] : nullptr,
+                                                             definition,
+                                                             arrival,
+                                                             document.formation.enabled);
+            if (arrivalStatus != PathStatus::success) {
+                // Alternatives can be skipped, but every later route needs an admitted
+                // base. Refuse an invalid base before indexing candidates[begin].
+                if (route && arrivalStatus == PathStatus::noPath)
+                    continue;
+                return reject(index, arrivalStatus, "Catalogue : region d'arrivee refusee");
             }
             // A variant's exclusion policy is private to this candidate. Its immutable
             // path/field and physical plan suffice for CBS; keeping every solver capture
@@ -254,9 +308,7 @@ bool Runner::prepareReservationCatalog(const Document& document) {
         const auto& base = candidates[begin];
         const auto* plan = base.actions ? base.actions->motionPlan() : base.controller.motionPlan();
         catalogs.push_back({std::span<const NavigationPreparedReservation>{prepared}.subspan(begin),
-                            NavigationReservationDestination{
-                                plan ? plan->path().points.back().position : live.position,
-                                plan ? definition.controller.effectiveArrivalTolerance() : 0.F}});
+                            catalogDestination(live, plan, definition)});
     }
     reservationCatalog.peakRetainedPreparationBytes = budget.used();
     auto cbs = settings.cbsSettings;

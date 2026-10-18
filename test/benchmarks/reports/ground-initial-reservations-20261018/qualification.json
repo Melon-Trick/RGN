@@ -1,0 +1,1138 @@
+{
+  "base_commit": "978619f0",
+  "scopes": {
+    "windows": {
+      "broad_before_catalog_adapter": {
+        "report": "build/ground-initial-reservations-20261018/windows-final/20261018-152403-cd372669/regression.json",
+        "tests": [
+          "rgn.arrival-layout-api",
+          "rgn.arrival-layout-corpus",
+          "rgn.arrival-placement-api",
+          "rgn.c-api-arrival-layout",
+          "rgn.c-api-exports",
+          "rgn.c-api-rested-arrivals",
+          "rgn.c-api-v1-7-layout",
+          "rgn.cbs-catalog-engine",
+          "rgn.compute",
+          "rgn.configuration-contract",
+          "rgn.domain-incremental",
+          "rgn.editor-action-reservations",
+          "rgn.editor-arrival-placement",
+          "rgn.editor-arrival-storage",
+          "rgn.editor-arrival-subregions",
+          "rgn.editor-boundaries",
+          "rgn.editor-boundaries-guard",
+          "rgn.editor-cbs-reservations",
+          "rgn.editor-ground-support",
+          "rgn.editor-intent-job",
+          "rgn.editor-intent-step",
+          "rgn.editor-intent-step-stopping",
+          "rgn.editor-moving-formation-corpus",
+          "rgn.editor-moving-formation-groups",
+          "rgn.editor-moving-formation-third",
+          "rgn.editor-moving-formations",
+          "rgn.editor-replan-corpus",
+          "rgn.editor-reports",
+          "rgn.editor-reservation-resume",
+          "rgn.editor-reservations",
+          "rgn.editor-reserved-traffic",
+          "rgn.editor-rested-retarget",
+          "rgn.editor-rested-retarget-replay",
+          "rgn.editor-stationary-guidance",
+          "rgn.editor-support-forecast-generality",
+          "rgn.editor-upright-capsule-audit",
+          "rgn.engine-moving-formation",
+          "rgn.ground-incremental",
+          "rgn.ground-incremental.dungeon",
+          "rgn.ground-incremental.undulating",
+          "rgn.ground-motion-corpus",
+          "rgn.ground-trajectory",
+          "rgn.incremental",
+          "rgn.incremental-execution",
+          "rgn.incremental-topology",
+          "rgn.incremental.dungeon",
+          "rgn.incremental.undulating",
+          "rgn.intent-projection",
+          "rgn.java-abi-layout",
+          "rgn.java-api-parity",
+          "rgn.java-import-style",
+          "rgn.java-parity-guard",
+          "rgn.java-transport-boundaries",
+          "rgn.motion-control-packages",
+          "rgn.motion-route",
+          "rgn.movement-controller",
+          "rgn.moving-execution",
+          "rgn.moving-formation",
+          "rgn.moving-formation-api",
+          "rgn.moving-formation-extent",
+          "rgn.numeric-default-baseline",
+          "rgn.orca-intent",
+          "rgn.physical-intents",
+          "rgn.provider-incremental",
+          "rgn.provider-incremental-control",
+          "rgn.provider-incremental.dungeon",
+          "rgn.provider-incremental.undulating",
+          "rgn.reservation-arrival-engine",
+          "rgn.reservation-arrival-layout",
+          "rgn.rested-arrivals",
+          "rgn.stationary-ground-guidance",
+          "rgn.steering-visibility",
+          "rgn.surface-incremental",
+          "rgn.surface-incremental.dungeon",
+          "rgn.surface-incremental.undulating",
+          "rgn.trajectory-shape",
+          "rgn.volume-motion"
+        ],
+        "stages": [
+          {
+            "name": "diff",
+            "command": [
+              "git",
+              "-C",
+              "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars",
+              "diff",
+              "--check",
+              "HEAD",
+              "--"
+            ],
+            "passed": true,
+            "elapsed_ms": 126.49249998503365,
+            "exit_code": 0
+          },
+          {
+            "name": "revision",
+            "command": [
+              "git",
+              "-C",
+              "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars",
+              "rev-parse",
+              "HEAD"
+            ],
+            "passed": true,
+            "elapsed_ms": 55.516099993838,
+            "exit_code": 0
+          },
+          {
+            "name": "build",
+            "command": [
+              "C:\\Program Files\\CMake\\bin\\cmake.EXE",
+              "--build",
+              "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor",
+              "--config",
+              "Release",
+              "--parallel",
+              "2",
+              "--target",
+              "rgn.steering-visibility",
+              "rgn.movement-controller",
+              "rgn.volume-motion",
+              "rgn.trajectory-shape",
+              "rgn.ground-trajectory",
+              "rgn.editor-report",
+              "rgn.java-abi-layout",
+              "rgn_c",
+              "rgn.ground-corpus",
+              "rgn.editor-report-tests",
+              "rgn.incremental",
+              "rgn.compute",
+              "rgn.incremental-topology",
+              "rgn.domain-incremental",
+              "rgn.provider-incremental",
+              "rgn.provider-incremental-corpus",
+              "rgn.ground-incremental",
+              "rgn.surface-incremental",
+              "rgn.provider-incremental-control",
+              "rgn.incremental-execution",
+              "rgn.stationary-ground-guidance",
+              "rgn.editor-rested-retarget-tests",
+              "rgn.physical-intents",
+              "rgn.orca-intent",
+              "rgn.intent-projection",
+              "rgn.motion-route",
+              "rgn.engine-moving-formation",
+              "rgn.moving-formation",
+              "rgn.moving-execution",
+              "rgn.moving-formation-api",
+              "rgn.moving-formation-extent",
+              "rgn.editor-ground-support-tests",
+              "rgn.editor-moving-formation-tests",
+              "rgn.editor-moving-formation-corpus-tests",
+              "rgn.editor-moving-formation-groups-tests",
+              "rgn.editor-moving-formation-third-tests",
+              "rgn.editor-intent-step-tests",
+              "rgn.editor-intent-job-tests",
+              "rgn.editor",
+              "rgn.editor-stationary-guidance-tests",
+              "rgn.editor-arrival-placement-tests",
+              "rgn.editor-action-reservation-tests",
+              "rgn.editor-cbs-reservation-tests",
+              "rgn.editor-reservation-resume-tests",
+              "rgn.editor-reservation-tests",
+              "rgn.editor-reserved-traffic-tests",
+              "rgn.arrival-placement-api",
+              "rgn.arrival-layout-api",
+              "rgn.arrival-layout-corpus",
+              "rgn.c-api-arrival-layout",
+              "rgn.reservation-arrival-engine",
+              "rgn.reservation-arrival-layout",
+              "rgn.cbs-catalog-engine",
+              "rgn.rested-arrivals",
+              "rgn.c-api-rested-arrivals",
+              "rgn.editor-tests"
+            ],
+            "passed": true,
+            "elapsed_ms": 220278.74420001172,
+            "exit_code": 0
+          },
+          {
+            "name": "catalog",
+            "command": [
+              "C:\\Program Files\\CMake\\bin\\ctest.EXE",
+              "--test-dir",
+              "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor",
+              "-C",
+              "Release",
+              "--show-only=json-v1"
+            ],
+            "passed": true,
+            "elapsed_ms": 430.2597999922,
+            "exit_code": 0
+          },
+          {
+            "name": "tests",
+            "command": [
+              "C:\\Program Files\\CMake\\bin\\ctest.EXE",
+              "--test-dir",
+              "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor",
+              "-C",
+              "Release",
+              "--parallel",
+              "2",
+              "--output-on-failure",
+              "--no-tests=error",
+              "--output-junit",
+              "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-initial-reservations-20261018\\windows-final\\20261018-152403-cd372669\\tests.xml",
+              "-R",
+              "^(rgn\\.arrival\\-layout\\-api|rgn\\.arrival\\-layout\\-corpus|rgn\\.arrival\\-placement\\-api|rgn\\.c\\-api\\-arrival\\-layout|rgn\\.c\\-api\\-exports|rgn\\.c\\-api\\-rested\\-arrivals|rgn\\.c\\-api\\-v1\\-7\\-layout|rgn\\.cbs\\-catalog\\-engine|rgn\\.compute|rgn\\.configuration\\-contract|rgn\\.domain\\-incremental|rgn\\.editor\\-action\\-reservations|rgn\\.editor\\-arrival\\-placement|rgn\\.editor\\-arrival\\-storage|rgn\\.editor\\-arrival\\-subregions|rgn\\.editor\\-boundaries|rgn\\.editor\\-boundaries\\-guard|rgn\\.editor\\-cbs\\-reservations|rgn\\.editor\\-ground\\-support|rgn\\.editor\\-intent\\-job|rgn\\.editor\\-intent\\-step|rgn\\.editor\\-intent\\-step\\-stopping|rgn\\.editor\\-moving\\-formation\\-corpus|rgn\\.editor\\-moving\\-formation\\-groups|rgn\\.editor\\-moving\\-formation\\-third|rgn\\.editor\\-moving\\-formations|rgn\\.editor\\-replan\\-corpus|rgn\\.editor\\-reports|rgn\\.editor\\-reservation\\-resume|rgn\\.editor\\-reservations|rgn\\.editor\\-reserved\\-traffic|rgn\\.editor\\-rested\\-retarget|rgn\\.editor\\-rested\\-retarget\\-replay|rgn\\.editor\\-stationary\\-guidance|rgn\\.editor\\-support\\-forecast\\-generality|rgn\\.editor\\-upright\\-capsule\\-audit|rgn\\.engine\\-moving\\-formation|rgn\\.ground\\-incremental|rgn\\.ground\\-incremental\\.dungeon|rgn\\.ground\\-incremental\\.undulating|rgn\\.ground\\-motion\\-corpus|rgn\\.ground\\-trajectory|rgn\\.incremental|rgn\\.incremental\\-execution|rgn\\.incremental\\-topology|rgn\\.incremental\\.dungeon|rgn\\.incremental\\.undulating|rgn\\.intent\\-projection|rgn\\.java\\-abi\\-layout|rgn\\.java\\-api\\-parity|rgn\\.java\\-import\\-style|rgn\\.java\\-parity\\-guard|rgn\\.java\\-transport\\-boundaries|rgn\\.motion\\-control\\-packages|rgn\\.motion\\-route|rgn\\.movement\\-controller|rgn\\.moving\\-execution|rgn\\.moving\\-formation|rgn\\.moving\\-formation\\-api|rgn\\.moving\\-formation\\-extent|rgn\\.numeric\\-default\\-baseline|rgn\\.orca\\-intent|rgn\\.physical\\-intents|rgn\\.provider\\-incremental|rgn\\.provider\\-incremental\\-control|rgn\\.provider\\-incremental\\.dungeon|rgn\\.provider\\-incremental\\.undulating|rgn\\.reservation\\-arrival\\-engine|rgn\\.reservation\\-arrival\\-layout|rgn\\.rested\\-arrivals|rgn\\.stationary\\-ground\\-guidance|rgn\\.steering\\-visibility|rgn\\.surface\\-incremental|rgn\\.surface\\-incremental\\.dungeon|rgn\\.surface\\-incremental\\.undulating|rgn\\.trajectory\\-shape|rgn\\.volume\\-motion)$"
+            ],
+            "passed": true,
+            "elapsed_ms": 293939.5854000177,
+            "exit_code": 0
+          },
+          {
+            "name": "java",
+            "command": [
+              "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\bindings\\java\\gradlew.bat",
+              "-p",
+              "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\bindings\\java",
+              "--console=plain",
+              "check",
+              "nativeTest",
+              "-Drgn.native.library=C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\native\\librgn_c.dll",
+              "-Drgn.native.abi.layout.tool=C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\native\\tests\\rgn.java-abi-layout.exe",
+              "build",
+              "verifyPublication"
+            ],
+            "passed": true,
+            "elapsed_ms": 44050.91699998593,
+            "exit_code": 0
+          }
+        ]
+      },
+      "final_feature_consumers": {
+        "report": "build/ground-initial-reservations-20261018/recovery-windows-final/20261018-160426-e04bf862/regression.json",
+        "tests": [
+          "rgn.configuration-contract",
+          "rgn.editor-action-reservations",
+          "rgn.editor-arrival-placement",
+          "rgn.editor-arrival-storage",
+          "rgn.editor-boundaries",
+          "rgn.editor-boundaries-guard",
+          "rgn.editor-catalog-12",
+          "rgn.editor-catalog-occupancy-variants",
+          "rgn.editor-catalog-slot",
+          "rgn.editor-cbs-reservations",
+          "rgn.editor-reports",
+          "rgn.editor-reservation-resume",
+          "rgn.editor-reservations",
+          "rgn.editor-reserved-traffic",
+          "rgn.numeric-default-baseline"
+        ],
+        "stages": [
+          {
+            "name": "diff",
+            "command": [
+              "git",
+              "-C",
+              "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars",
+              "diff",
+              "--check",
+              "HEAD",
+              "--"
+            ],
+            "passed": true,
+            "elapsed_ms": 98.25700000510551,
+            "exit_code": 0
+          },
+          {
+            "name": "revision",
+            "command": [
+              "git",
+              "-C",
+              "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars",
+              "rev-parse",
+              "HEAD"
+            ],
+            "passed": true,
+            "elapsed_ms": 39.55460002180189,
+            "exit_code": 0
+          },
+          {
+            "name": "build",
+            "command": [
+              "C:\\Program Files\\CMake\\bin\\cmake.EXE",
+              "--build",
+              "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor",
+              "--config",
+              "Release",
+              "--parallel",
+              "1",
+              "--target",
+              "rgn.editor-report",
+              "rgn.editor-arrival-placement-tests",
+              "rgn.editor-reservation-tests",
+              "rgn.editor-cbs-reservation-tests",
+              "rgn.editor-reservation-resume-tests",
+              "rgn.editor-action-reservation-tests",
+              "rgn.editor-reserved-traffic-tests",
+              "rgn.editor-report-tests",
+              "rgn.editor"
+            ],
+            "passed": true,
+            "elapsed_ms": 9797.904600010952,
+            "exit_code": 0
+          },
+          {
+            "name": "catalog",
+            "command": [
+              "C:\\Program Files\\CMake\\bin\\ctest.EXE",
+              "--test-dir",
+              "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor",
+              "-C",
+              "Release",
+              "--show-only=json-v1"
+            ],
+            "passed": true,
+            "elapsed_ms": 294.8780999868177,
+            "exit_code": 0
+          },
+          {
+            "name": "tests",
+            "command": [
+              "C:\\Program Files\\CMake\\bin\\ctest.EXE",
+              "--test-dir",
+              "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor",
+              "-C",
+              "Release",
+              "--parallel",
+              "1",
+              "--output-on-failure",
+              "--no-tests=error",
+              "--output-junit",
+              "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-initial-reservations-20261018\\recovery-windows-final\\20261018-160426-e04bf862\\tests.xml",
+              "-R",
+              "^(rgn\\.configuration\\-contract|rgn\\.editor\\-action\\-reservations|rgn\\.editor\\-arrival\\-placement|rgn\\.editor\\-arrival\\-storage|rgn\\.editor\\-boundaries|rgn\\.editor\\-boundaries\\-guard|rgn\\.editor\\-catalog\\-12|rgn\\.editor\\-catalog\\-occupancy\\-variants|rgn\\.editor\\-catalog\\-slot|rgn\\.editor\\-cbs\\-reservations|rgn\\.editor\\-reports|rgn\\.editor\\-reservation\\-resume|rgn\\.editor\\-reservations|rgn\\.editor\\-reserved\\-traffic|rgn\\.numeric\\-default\\-baseline)$"
+            ],
+            "passed": true,
+            "elapsed_ms": 81227.13240000303,
+            "exit_code": 0
+          }
+        ]
+      },
+      "delivery_test_refactor": {
+        "report": "build/ground-initial-reservations-20261018/delivery-windows-final/20261018-160901-659420de/regression.json",
+        "tests": [
+          "rgn.configuration-contract",
+          "rgn.editor-arrival-placement",
+          "rgn.editor-arrival-storage",
+          "rgn.editor-boundaries",
+          "rgn.numeric-default-baseline"
+        ],
+        "stages": [
+          {
+            "name": "diff",
+            "command": [
+              "git",
+              "-C",
+              "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars",
+              "diff",
+              "--check",
+              "HEAD",
+              "--"
+            ],
+            "passed": true,
+            "elapsed_ms": 102.76819998398423,
+            "exit_code": 0
+          },
+          {
+            "name": "revision",
+            "command": [
+              "git",
+              "-C",
+              "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars",
+              "rev-parse",
+              "HEAD"
+            ],
+            "passed": true,
+            "elapsed_ms": 42.65830002259463,
+            "exit_code": 0
+          },
+          {
+            "name": "build",
+            "command": [
+              "C:\\Program Files\\CMake\\bin\\cmake.EXE",
+              "--build",
+              "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor",
+              "--config",
+              "Release",
+              "--parallel",
+              "2",
+              "--target",
+              "rgn.editor-report",
+              "rgn.editor-arrival-placement-tests"
+            ],
+            "passed": true,
+            "elapsed_ms": 8572.903399995994,
+            "exit_code": 0
+          },
+          {
+            "name": "catalog",
+            "command": [
+              "C:\\Program Files\\CMake\\bin\\ctest.EXE",
+              "--test-dir",
+              "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor",
+              "-C",
+              "Release",
+              "--show-only=json-v1"
+            ],
+            "passed": true,
+            "elapsed_ms": 211.31819998845458,
+            "exit_code": 0
+          },
+          {
+            "name": "tests",
+            "command": [
+              "C:\\Program Files\\CMake\\bin\\ctest.EXE",
+              "--test-dir",
+              "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor",
+              "-C",
+              "Release",
+              "--parallel",
+              "2",
+              "--output-on-failure",
+              "--no-tests=error",
+              "--output-junit",
+              "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-initial-reservations-20261018\\delivery-windows-final\\20261018-160901-659420de\\tests.xml",
+              "-R",
+              "^(rgn\\.configuration\\-contract|rgn\\.editor\\-arrival\\-placement|rgn\\.editor\\-arrival\\-storage|rgn\\.editor\\-boundaries|rgn\\.numeric\\-default\\-baseline)$"
+            ],
+            "passed": true,
+            "elapsed_ms": 8260.44769998407,
+            "exit_code": 0
+          }
+        ]
+      },
+      "identity": {
+        "binary": "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/ground-initial-reservations-20261018/frozen/delivery-windows.exe",
+        "sha256": "ae60dee7b4585ca7d32293ac3f024aff8f57680bd36a1a863711c99db322f873",
+        "source_identity": {
+          "tools/editor/include/rgn_editor/coordination/arrival/placement.h": "edfd8001aee6b81c4c157907ebf274c4cbbbb28502ae2ac8754d76e5a1f1de05",
+          "tools/editor/src/coordination/arrival/placement.cpp": "e9becd711768a49f0cf6c338d07aefe3346fdeb67564379477dfd005b812b2f5",
+          "tools/editor/src/runner_reservation_catalog.cpp": "8324d297f578f1a12ea9b3af1c1799adc2494fbc468b5d01c1bcdc95a4181e5f",
+          "tools/editor/src/coordination/arrival/panel.cpp": "871b33e93eb581831e2d28789b0c56fe68e15a8f9a8108cbcdbad204ccb0ce50",
+          "tools/editor/tests/arrival_placement_tests.cpp": "7933237259c1d476e27a74fdecaf7e52198cdf3061669a5cb8fb53a6089cafa1"
+        },
+        "native_archive_sha256": "75ba87469bdace6ed50a76059ba6f819c91e2ab1f6e35256a037a591809a0546"
+      }
+    },
+    "linux": {
+      "broad_before_catalog_adapter": {
+        "report": "build/ground-initial-reservations-20261018/linux-before-catalog-final/20261018-152404-2f3aae95/regression.json",
+        "tests": [
+          "rgn.arrival-layout-api",
+          "rgn.arrival-layout-corpus",
+          "rgn.arrival-placement-api",
+          "rgn.c-api-arrival-layout",
+          "rgn.c-api-exports",
+          "rgn.c-api-rested-arrivals",
+          "rgn.c-api-v1-7-layout",
+          "rgn.cbs-catalog-engine",
+          "rgn.compute",
+          "rgn.configuration-contract",
+          "rgn.domain-incremental",
+          "rgn.editor-action-reservations",
+          "rgn.editor-arrival-placement",
+          "rgn.editor-arrival-storage",
+          "rgn.editor-arrival-subregions",
+          "rgn.editor-boundaries",
+          "rgn.editor-boundaries-guard",
+          "rgn.editor-cbs-reservations",
+          "rgn.editor-ground-support",
+          "rgn.editor-intent-job",
+          "rgn.editor-intent-step",
+          "rgn.editor-intent-step-stopping",
+          "rgn.editor-moving-formation-corpus",
+          "rgn.editor-moving-formation-groups",
+          "rgn.editor-moving-formation-third",
+          "rgn.editor-moving-formations",
+          "rgn.editor-replan-corpus",
+          "rgn.editor-reports",
+          "rgn.editor-reservation-resume",
+          "rgn.editor-reservations",
+          "rgn.editor-reserved-traffic",
+          "rgn.editor-rested-retarget",
+          "rgn.editor-rested-retarget-replay",
+          "rgn.editor-stationary-guidance",
+          "rgn.editor-support-forecast-generality",
+          "rgn.editor-upright-capsule-audit",
+          "rgn.engine-moving-formation",
+          "rgn.ground-incremental",
+          "rgn.ground-incremental.dungeon",
+          "rgn.ground-incremental.undulating",
+          "rgn.ground-motion-corpus",
+          "rgn.ground-trajectory",
+          "rgn.incremental",
+          "rgn.incremental-execution",
+          "rgn.incremental-topology",
+          "rgn.incremental.dungeon",
+          "rgn.incremental.undulating",
+          "rgn.intent-projection",
+          "rgn.java-abi-layout",
+          "rgn.java-api-parity",
+          "rgn.java-import-style",
+          "rgn.java-parity-guard",
+          "rgn.java-transport-boundaries",
+          "rgn.motion-control-packages",
+          "rgn.motion-route",
+          "rgn.movement-controller",
+          "rgn.moving-execution",
+          "rgn.moving-formation",
+          "rgn.moving-formation-api",
+          "rgn.moving-formation-extent",
+          "rgn.numeric-default-baseline",
+          "rgn.orca-intent",
+          "rgn.physical-intents",
+          "rgn.provider-incremental",
+          "rgn.provider-incremental-control",
+          "rgn.provider-incremental.dungeon",
+          "rgn.provider-incremental.undulating",
+          "rgn.reservation-arrival-engine",
+          "rgn.reservation-arrival-layout",
+          "rgn.rested-arrivals",
+          "rgn.stationary-ground-guidance",
+          "rgn.steering-visibility",
+          "rgn.surface-incremental",
+          "rgn.surface-incremental.dungeon",
+          "rgn.surface-incremental.undulating",
+          "rgn.trajectory-shape",
+          "rgn.volume-motion"
+        ],
+        "stages": [
+          {
+            "name": "diff",
+            "command": [
+              "git",
+              "-C",
+              "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars",
+              "diff",
+              "--check",
+              "HEAD",
+              "--"
+            ],
+            "passed": true,
+            "elapsed_ms": 324.1916489932919,
+            "exit_code": 0
+          },
+          {
+            "name": "revision",
+            "command": [
+              "git",
+              "-C",
+              "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars",
+              "rev-parse",
+              "HEAD"
+            ],
+            "passed": true,
+            "elapsed_ms": 267.8738690010505,
+            "exit_code": 0
+          },
+          {
+            "name": "build",
+            "command": [
+              "/usr/bin/cmake",
+              "--build",
+              "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/Linux/editor-headless",
+              "--config",
+              "Release",
+              "--parallel",
+              "2",
+              "--target",
+              "rgn.steering-visibility",
+              "rgn.movement-controller",
+              "rgn.volume-motion",
+              "rgn.trajectory-shape",
+              "rgn.ground-trajectory",
+              "rgn.editor-report",
+              "rgn.java-abi-layout",
+              "rgn_c",
+              "rgn.ground-corpus",
+              "rgn.editor-report-tests",
+              "rgn.incremental",
+              "rgn.compute",
+              "rgn.incremental-topology",
+              "rgn.domain-incremental",
+              "rgn.provider-incremental",
+              "rgn.provider-incremental-corpus",
+              "rgn.ground-incremental",
+              "rgn.surface-incremental",
+              "rgn.provider-incremental-control",
+              "rgn.incremental-execution",
+              "rgn.stationary-ground-guidance",
+              "rgn.editor-rested-retarget-tests",
+              "rgn.physical-intents",
+              "rgn.orca-intent",
+              "rgn.intent-projection",
+              "rgn.motion-route",
+              "rgn.engine-moving-formation",
+              "rgn.moving-formation",
+              "rgn.moving-execution",
+              "rgn.moving-formation-api",
+              "rgn.moving-formation-extent",
+              "rgn.editor-ground-support-tests",
+              "rgn.editor-moving-formation-tests",
+              "rgn.editor-moving-formation-corpus-tests",
+              "rgn.editor-moving-formation-groups-tests",
+              "rgn.editor-moving-formation-third-tests",
+              "rgn.editor-intent-step-tests",
+              "rgn.editor-intent-job-tests",
+              "rgn.editor-stationary-guidance-tests",
+              "rgn.editor-arrival-placement-tests",
+              "rgn.editor-action-reservation-tests",
+              "rgn.editor-cbs-reservation-tests",
+              "rgn.editor-reservation-resume-tests",
+              "rgn.editor-reservation-tests",
+              "rgn.editor-reserved-traffic-tests",
+              "rgn.arrival-placement-api",
+              "rgn.arrival-layout-api",
+              "rgn.arrival-layout-corpus",
+              "rgn.c-api-arrival-layout",
+              "rgn.reservation-arrival-engine",
+              "rgn.reservation-arrival-layout",
+              "rgn.cbs-catalog-engine",
+              "rgn.rested-arrivals",
+              "rgn.c-api-rested-arrivals",
+              "rgn.editor-tests"
+            ],
+            "passed": true,
+            "elapsed_ms": 405148.1948569999,
+            "exit_code": 0
+          },
+          {
+            "name": "catalog",
+            "command": [
+              "/usr/bin/ctest",
+              "--test-dir",
+              "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/Linux/editor-headless",
+              "-C",
+              "Release",
+              "--show-only=json-v1"
+            ],
+            "passed": true,
+            "elapsed_ms": 1546.467431995552,
+            "exit_code": 0
+          },
+          {
+            "name": "tests",
+            "command": [
+              "/usr/bin/ctest",
+              "--test-dir",
+              "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/Linux/editor-headless",
+              "-C",
+              "Release",
+              "--parallel",
+              "2",
+              "--output-on-failure",
+              "--no-tests=error",
+              "--output-junit",
+              "/tmp/rgn-initial-reservations-final/20261018-152404-2f3aae95/tests.xml",
+              "-R",
+              "^(rgn\\.arrival\\-layout\\-api|rgn\\.arrival\\-layout\\-corpus|rgn\\.arrival\\-placement\\-api|rgn\\.c\\-api\\-arrival\\-layout|rgn\\.c\\-api\\-exports|rgn\\.c\\-api\\-rested\\-arrivals|rgn\\.c\\-api\\-v1\\-7\\-layout|rgn\\.cbs\\-catalog\\-engine|rgn\\.compute|rgn\\.configuration\\-contract|rgn\\.domain\\-incremental|rgn\\.editor\\-action\\-reservations|rgn\\.editor\\-arrival\\-placement|rgn\\.editor\\-arrival\\-storage|rgn\\.editor\\-arrival\\-subregions|rgn\\.editor\\-boundaries|rgn\\.editor\\-boundaries\\-guard|rgn\\.editor\\-cbs\\-reservations|rgn\\.editor\\-ground\\-support|rgn\\.editor\\-intent\\-job|rgn\\.editor\\-intent\\-step|rgn\\.editor\\-intent\\-step\\-stopping|rgn\\.editor\\-moving\\-formation\\-corpus|rgn\\.editor\\-moving\\-formation\\-groups|rgn\\.editor\\-moving\\-formation\\-third|rgn\\.editor\\-moving\\-formations|rgn\\.editor\\-replan\\-corpus|rgn\\.editor\\-reports|rgn\\.editor\\-reservation\\-resume|rgn\\.editor\\-reservations|rgn\\.editor\\-reserved\\-traffic|rgn\\.editor\\-rested\\-retarget|rgn\\.editor\\-rested\\-retarget\\-replay|rgn\\.editor\\-stationary\\-guidance|rgn\\.editor\\-support\\-forecast\\-generality|rgn\\.editor\\-upright\\-capsule\\-audit|rgn\\.engine\\-moving\\-formation|rgn\\.ground\\-incremental|rgn\\.ground\\-incremental\\.dungeon|rgn\\.ground\\-incremental\\.undulating|rgn\\.ground\\-motion\\-corpus|rgn\\.ground\\-trajectory|rgn\\.incremental|rgn\\.incremental\\-execution|rgn\\.incremental\\-topology|rgn\\.incremental\\.dungeon|rgn\\.incremental\\.undulating|rgn\\.intent\\-projection|rgn\\.java\\-abi\\-layout|rgn\\.java\\-api\\-parity|rgn\\.java\\-import\\-style|rgn\\.java\\-parity\\-guard|rgn\\.java\\-transport\\-boundaries|rgn\\.motion\\-control\\-packages|rgn\\.motion\\-route|rgn\\.movement\\-controller|rgn\\.moving\\-execution|rgn\\.moving\\-formation|rgn\\.moving\\-formation\\-api|rgn\\.moving\\-formation\\-extent|rgn\\.numeric\\-default\\-baseline|rgn\\.orca\\-intent|rgn\\.physical\\-intents|rgn\\.provider\\-incremental|rgn\\.provider\\-incremental\\-control|rgn\\.provider\\-incremental\\.dungeon|rgn\\.provider\\-incremental\\.undulating|rgn\\.reservation\\-arrival\\-engine|rgn\\.reservation\\-arrival\\-layout|rgn\\.rested\\-arrivals|rgn\\.stationary\\-ground\\-guidance|rgn\\.steering\\-visibility|rgn\\.surface\\-incremental|rgn\\.surface\\-incremental\\.dungeon|rgn\\.surface\\-incremental\\.undulating|rgn\\.trajectory\\-shape|rgn\\.volume\\-motion)$"
+            ],
+            "passed": true,
+            "elapsed_ms": 186435.34408499545,
+            "exit_code": 0
+          },
+          {
+            "name": "java",
+            "command": [
+              "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/bindings/java/gradlew",
+              "-p",
+              "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/bindings/java",
+              "--console=plain",
+              "check",
+              "nativeTest",
+              "-Drgn.native.library=/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/Linux/editor-headless/native/librgn_c.so.1.131.0",
+              "-Drgn.native.abi.layout.tool=/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/Linux/editor-headless/native/tests/rgn.java-abi-layout",
+              "--project-cache-dir",
+              "/home/riege/rgn-java-initial-reservations-20261018/project-cache",
+              "--init-script",
+              "/tmp/rgn-initial-reservations-final/20261018-152404-2f3aae95/java-layout.init.gradle",
+              "-Drgn.development.buildDirectory=/home/riege/rgn-java-initial-reservations-20261018/build",
+              "build",
+              "verifyPublication"
+            ],
+            "passed": true,
+            "elapsed_ms": 271103.0091950088,
+            "exit_code": 0
+          }
+        ]
+      },
+      "final_feature_consumers": {
+        "report": "build/ground-initial-reservations-20261018/linux-recovery-final/20261018-160426-20a21275/regression.json",
+        "tests": [
+          "rgn.configuration-contract",
+          "rgn.editor-action-reservations",
+          "rgn.editor-arrival-placement",
+          "rgn.editor-arrival-storage",
+          "rgn.editor-boundaries",
+          "rgn.editor-boundaries-guard",
+          "rgn.editor-catalog-12",
+          "rgn.editor-catalog-occupancy-variants",
+          "rgn.editor-catalog-slot",
+          "rgn.editor-cbs-reservations",
+          "rgn.editor-reports",
+          "rgn.editor-reservation-resume",
+          "rgn.editor-reservations",
+          "rgn.editor-reserved-traffic",
+          "rgn.numeric-default-baseline"
+        ],
+        "stages": [
+          {
+            "name": "diff",
+            "command": [
+              "git",
+              "-C",
+              "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars",
+              "diff",
+              "--check",
+              "HEAD",
+              "--"
+            ],
+            "passed": true,
+            "elapsed_ms": 283.21508699445985,
+            "exit_code": 0
+          },
+          {
+            "name": "revision",
+            "command": [
+              "git",
+              "-C",
+              "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars",
+              "rev-parse",
+              "HEAD"
+            ],
+            "passed": true,
+            "elapsed_ms": 236.34314400260337,
+            "exit_code": 0
+          },
+          {
+            "name": "build",
+            "command": [
+              "/usr/bin/cmake",
+              "--build",
+              "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/Linux/editor-headless",
+              "--config",
+              "Release",
+              "--parallel",
+              "1",
+              "--target",
+              "rgn.editor-report",
+              "rgn.editor-arrival-placement-tests",
+              "rgn.editor-reservation-tests",
+              "rgn.editor-cbs-reservation-tests",
+              "rgn.editor-reservation-resume-tests",
+              "rgn.editor-action-reservation-tests",
+              "rgn.editor-reserved-traffic-tests",
+              "rgn.editor-report-tests"
+            ],
+            "passed": true,
+            "elapsed_ms": 172457.22502699937,
+            "exit_code": 0
+          },
+          {
+            "name": "catalog",
+            "command": [
+              "/usr/bin/ctest",
+              "--test-dir",
+              "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/Linux/editor-headless",
+              "-C",
+              "Release",
+              "--show-only=json-v1"
+            ],
+            "passed": true,
+            "elapsed_ms": 1544.667242007563,
+            "exit_code": 0
+          },
+          {
+            "name": "tests",
+            "command": [
+              "/usr/bin/ctest",
+              "--test-dir",
+              "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/Linux/editor-headless",
+              "-C",
+              "Release",
+              "--parallel",
+              "1",
+              "--output-on-failure",
+              "--no-tests=error",
+              "--output-junit",
+              "/tmp/rgn-initial-reservations-recovery-final/20261018-160426-20a21275/tests.xml",
+              "-R",
+              "^(rgn\\.configuration\\-contract|rgn\\.editor\\-action\\-reservations|rgn\\.editor\\-arrival\\-placement|rgn\\.editor\\-arrival\\-storage|rgn\\.editor\\-boundaries|rgn\\.editor\\-boundaries\\-guard|rgn\\.editor\\-catalog\\-12|rgn\\.editor\\-catalog\\-occupancy\\-variants|rgn\\.editor\\-catalog\\-slot|rgn\\.editor\\-cbs\\-reservations|rgn\\.editor\\-reports|rgn\\.editor\\-reservation\\-resume|rgn\\.editor\\-reservations|rgn\\.editor\\-reserved\\-traffic|rgn\\.numeric\\-default\\-baseline)$"
+            ],
+            "passed": true,
+            "elapsed_ms": 82479.28812498867,
+            "exit_code": 0
+          }
+        ]
+      },
+      "delivery_test_refactor": {
+        "report": "build/ground-initial-reservations-20261018/linux-delivery-final/20261018-160902-79f61f81/regression.json",
+        "tests": [
+          "rgn.configuration-contract",
+          "rgn.editor-arrival-placement",
+          "rgn.editor-arrival-storage",
+          "rgn.editor-boundaries",
+          "rgn.numeric-default-baseline"
+        ],
+        "stages": [
+          {
+            "name": "diff",
+            "command": [
+              "git",
+              "-C",
+              "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars",
+              "diff",
+              "--check",
+              "HEAD",
+              "--"
+            ],
+            "passed": true,
+            "elapsed_ms": 272.2595069935778,
+            "exit_code": 0
+          },
+          {
+            "name": "revision",
+            "command": [
+              "git",
+              "-C",
+              "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars",
+              "rev-parse",
+              "HEAD"
+            ],
+            "passed": true,
+            "elapsed_ms": 206.7746940010693,
+            "exit_code": 0
+          },
+          {
+            "name": "build",
+            "command": [
+              "/usr/bin/cmake",
+              "--build",
+              "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/Linux/editor-headless",
+              "--config",
+              "Release",
+              "--parallel",
+              "2",
+              "--target",
+              "rgn.editor-report",
+              "rgn.editor-arrival-placement-tests"
+            ],
+            "passed": true,
+            "elapsed_ms": 93846.42580700165,
+            "exit_code": 0
+          },
+          {
+            "name": "catalog",
+            "command": [
+              "/usr/bin/ctest",
+              "--test-dir",
+              "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/Linux/editor-headless",
+              "-C",
+              "Release",
+              "--show-only=json-v1"
+            ],
+            "passed": true,
+            "elapsed_ms": 1429.6630339958938,
+            "exit_code": 0
+          },
+          {
+            "name": "tests",
+            "command": [
+              "/usr/bin/ctest",
+              "--test-dir",
+              "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/Linux/editor-headless",
+              "-C",
+              "Release",
+              "--parallel",
+              "2",
+              "--output-on-failure",
+              "--no-tests=error",
+              "--output-junit",
+              "/tmp/rgn-initial-reservations-delivery-final/20261018-160902-79f61f81/tests.xml",
+              "-R",
+              "^(rgn\\.configuration\\-contract|rgn\\.editor\\-arrival\\-placement|rgn\\.editor\\-arrival\\-storage|rgn\\.editor\\-boundaries|rgn\\.numeric\\-default\\-baseline)$"
+            ],
+            "passed": true,
+            "elapsed_ms": 11472.359717008658,
+            "exit_code": 0
+          }
+        ]
+      },
+      "identity": {
+        "binary": "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/ground-initial-reservations-20261018/frozen/delivery-linux",
+        "sha256": "014c86b72618dee29f3c0f998055f78145077f874ea0d44179742ea59efac67c",
+        "source_identity": {
+          "tools/editor/include/rgn_editor/coordination/arrival/placement.h": "edfd8001aee6b81c4c157907ebf274c4cbbbb28502ae2ac8754d76e5a1f1de05",
+          "tools/editor/src/coordination/arrival/placement.cpp": "e9becd711768a49f0cf6c338d07aefe3346fdeb67564379477dfd005b812b2f5",
+          "tools/editor/src/runner_reservation_catalog.cpp": "8324d297f578f1a12ea9b3af1c1799adc2494fbc468b5d01c1bcdc95a4181e5f",
+          "tools/editor/src/coordination/arrival/panel.cpp": "871b33e93eb581831e2d28789b0c56fe68e15a8f9a8108cbcdbad204ccb0ce50",
+          "tools/editor/tests/arrival_placement_tests.cpp": "7933237259c1d476e27a74fdecaf7e52198cdf3061669a5cb8fb53a6089cafa1"
+        },
+        "native_archive_sha256": "ed254fefd78ab6f51d012cc3f7e01ebfd018ea9924ed31189b36778a6bd0916c"
+      }
+    }
+  },
+  "GUI_compile_and_three_guards": {
+    "report": "build/ground-initial-reservations-20261018/ui-final/20261018-155514-1ce71054/regression.json",
+    "tests": [
+      "rgn.configuration-contract",
+      "rgn.editor-boundaries",
+      "rgn.numeric-default-baseline"
+    ],
+    "stages": [
+      {
+        "name": "diff",
+        "command": [
+          "git",
+          "-C",
+          "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars",
+          "diff",
+          "--check",
+          "HEAD",
+          "--"
+        ],
+        "passed": true,
+        "elapsed_ms": 108.36119999294169,
+        "exit_code": 0
+      },
+      {
+        "name": "revision",
+        "command": [
+          "git",
+          "-C",
+          "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars",
+          "rev-parse",
+          "HEAD"
+        ],
+        "passed": true,
+        "elapsed_ms": 43.30889999982901,
+        "exit_code": 0
+      },
+      {
+        "name": "build",
+        "command": [
+          "C:\\Program Files\\CMake\\bin\\cmake.EXE",
+          "--build",
+          "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor",
+          "--config",
+          "Release",
+          "--parallel",
+          "2",
+          "--target",
+          "rgn.editor"
+        ],
+        "passed": true,
+        "elapsed_ms": 7034.97479998623,
+        "exit_code": 0
+      },
+      {
+        "name": "catalog",
+        "command": [
+          "C:\\Program Files\\CMake\\bin\\ctest.EXE",
+          "--test-dir",
+          "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor",
+          "-C",
+          "Release",
+          "--show-only=json-v1"
+        ],
+        "passed": true,
+        "elapsed_ms": 308.2476999843493,
+        "exit_code": 0
+      },
+      {
+        "name": "tests",
+        "command": [
+          "C:\\Program Files\\CMake\\bin\\ctest.EXE",
+          "--test-dir",
+          "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor",
+          "-C",
+          "Release",
+          "--parallel",
+          "2",
+          "--output-on-failure",
+          "--no-tests=error",
+          "--output-junit",
+          "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-initial-reservations-20261018\\ui-final\\20261018-155514-1ce71054\\tests.xml",
+          "-R",
+          "^(rgn\\.configuration\\-contract|rgn\\.editor\\-boundaries|rgn\\.numeric\\-default\\-baseline)$"
+        ],
+        "passed": true,
+        "elapsed_ms": 2083.6769999878015,
+        "exit_code": 0
+      }
+    ]
+  },
+  "source_identity": {
+    "tools/editor/include/rgn_editor/coordination/arrival/placement.h": "edfd8001aee6b81c4c157907ebf274c4cbbbb28502ae2ac8754d76e5a1f1de05",
+    "tools/editor/src/coordination/arrival/placement.cpp": "e9becd711768a49f0cf6c338d07aefe3346fdeb67564379477dfd005b812b2f5",
+    "tools/editor/src/runner_reservation_catalog.cpp": "8324d297f578f1a12ea9b3af1c1799adc2494fbc468b5d01c1bcdc95a4181e5f",
+    "tools/editor/src/coordination/arrival/panel.cpp": "871b33e93eb581831e2d28789b0c56fe68e15a8f9a8108cbcdbad204ccb0ce50",
+    "tools/editor/tests/arrival_placement_tests.cpp": "7933237259c1d476e27a74fdecaf7e52198cdf3061669a5cb8fb53a6089cafa1",
+    "docs/arrival_placement.md": "c52e99d039817f6b48823bf666bbf01175f7f59cbe538ca0767187a3cbe5c8ba",
+    "docs/reactive_arrival_placement.md": "218b28d148c1c067e9017fe145de23c9ec27b138ae14764f54c015d4e56109f6",
+    "docs/frameworks.md": "78638520689e3e4539908715d8500a67d3a164237c883f43f54a66bef50d2f69",
+    "docs/architecture_review_findings.md": "0c08146e470c7e88697bb51eba745eeb35bfeae14886abb06f3c55d59b0db381",
+    "tools/test/DEVELOPMENT.md": "b3700b28b16a5e34737aac0ac8a810cdb0f1b221b21276ecc97beacf469e7137",
+    "remaining.md": "f4f486f4c6d7ad0ce2d8ba9add8e76039a5bc5f4f7b110e499d535be15768383",
+    "tickets.md": "50cb2173c5901cec45203022b76b06a63bae0dad18715a3ecdc9ca4e1a792adf",
+    "debt.md": "091e63dfda311f48d6571f9412e182d5c045076ffb847acc3b68d2a1f002b07c",
+    "strat.md": "5b612640f7c3de47098bd1989dea87277bb45bfbbda6444ad3b914e09daeb38c",
+    "docs/HANDOFF.md": "5cbcaac1200a64830d97f3a39e945a243a150d42653f99cd441c23e34cbe7007"
+  },
+  "cohorts_per_platform": 16,
+  "actors_per_cohort": 4,
+  "arrivals_per_platform": 64,
+  "recovery_cohorts_per_platform": 4,
+  "recovery_arrivals_per_platform": 16,
+  "native_tube_checks_per_platform": 25856,
+  "recovery_native_step_checks_per_platform": 6472,
+  "minimum_swept_clearance_m": 0.1020906713559192,
+  "first_refusal_test_and_import_failure_retained": true,
+  "strict_units": 3,
+  "unchanged_native_archives": {
+    "windows": {
+      "native_archive_sha256": "75ba87469bdace6ed50a76059ba6f819c91e2ab1f6e35256a037a591809a0546",
+      "identical_to_qualified_brake_kernel": true
+    },
+    "linux": {
+      "native_archive_sha256": "ed254fefd78ab6f51d012cc3f7e01ebfd018ea9924ed31189b36778a6bd0916c",
+      "identical_to_qualified_brake_kernel": true
+    }
+  },
+  "unchanged_frozen_benchmarks": 21,
+  "new_performance_measurement": false,
+  "large_initial_previews": [
+    {
+      "case": "counterflow64-mode1-reverse",
+      "search": "exact",
+      "status": 4,
+      "maximum_bytes": 3145728,
+      "private_only": true
+    },
+    {
+      "case": "counterflow64-mode1-quarter-turn",
+      "search": "exact",
+      "status": 4,
+      "maximum_bytes": 3145728,
+      "private_only": true
+    },
+    {
+      "case": "counterflow64-mode1-reverse",
+      "search": "bounded_arrival",
+      "status": 4,
+      "maximum_bytes": 3145728,
+      "private_only": true
+    },
+    {
+      "case": "counterflow64-mode1-quarter-turn",
+      "search": "bounded_arrival",
+      "status": 4,
+      "maximum_bytes": 3145728,
+      "private_only": true
+    },
+    {
+      "case": "counterflow64-mode1-reverse",
+      "search": "exact",
+      "status": 2,
+      "maximum_bytes": 67108864,
+      "private_only": true
+    },
+    {
+      "case": "counterflow64-mode1-quarter-turn",
+      "search": "exact",
+      "status": 2,
+      "maximum_bytes": 67108864,
+      "private_only": true
+    },
+    {
+      "case": "counterflow64-mode1-reverse",
+      "search": "bounded_arrival",
+      "status": 2,
+      "maximum_bytes": 67108864,
+      "private_only": true
+    },
+    {
+      "case": "counterflow64-mode1-quarter-turn",
+      "search": "bounded_arrival",
+      "status": 2,
+      "maximum_bytes": 67108864,
+      "private_only": true
+    }
+  ],
+  "large_64_group_execution_qualified": false,
+  "private_preview_extended_final_holding": true,
+  "process_RSS_bound_claimed": false,
+  "controller_rearm_integrated": false,
+  "global_Studio_qualification": false,
+  "interactive_GUI_qualified": false,
+  "cognitive": {
+    "startup": [
+      10,
+      12
+    ],
+    "catalog_orchestration": [
+      137,
+      131
+    ],
+    "value_adapters": [
+      1,
+      1,
+      3
+    ],
+    "candidate_preparation": 8,
+    "test_helpers": [
+      3,
+      7,
+      6
+    ],
+    "recovery_test": [
+      37,
+      13
+    ]
+  },
+  "ABI": "1.131",
+  "C_exports": 561,
+  "remaining_checked": 108,
+  "remaining_open": 104
+}

@@ -38,7 +38,9 @@ du sous-plan ; elle emprunte la configuration utilisateur inchangée.
 
 La publication attend toutes les routes, vérifie annulation, échéances et
 révision, puis transfère les résultats sans exception. Un refus conserve tous
-les contrôleurs initiaux. Aucun agent n’est déplacé par cette préparation et
+les contrôleurs initiaux lorsque le placement lui-même est refusé. Un refus de
+réservation ultérieur reste inspectable avec les contrôleurs placés, sans autoriser
+le premier mouvement. Aucun agent n’est déplacé par cette préparation et
 aucune horloge de stagnation n’est réinitialisée pendant l’exécution. Le
 diagnostic de progression suit la place réellement exécutée. Le viewport
 distingue « But demandé » et « Place d’arrivée » ; le rapport conserve la
@@ -46,8 +48,15 @@ politique, les compteurs et `arrival_subset` pour chaque acteur concerné.
 
 Le mode prend en charge les trajets simples cinématiques, continus, à un span
 Ground dans un repère fixe. Actions, modèles pilotés, programmes répétés,
-callbacks de politique externes, formations, trafic et réservations combinés
-sont explicitement refusés. Les acteurs immobiles/désactivés restent des
+callbacks de politique externes, formations et trafic combinés sont explicitement
+refusés. Les réservations peuvent être activées séparément pour admettre les
+contrôleurs placés avant tout mouvement ; les marges et les plafonds du service
+restent inchangés. Un placement réussi n’empêche pas un refus de réservation.
+Les permissions de remplacement au repos et de guidance stationnaire restent
+incompatibles avec les réservations : aucune relance dynamique sous réservation
+n’est ajoutée par cette composition au démarrage. Le recalage des réservations,
+explicitement autorisé séparément, conserve les régions actives et les membres
+arrivés immobiles pendant la préparation des autres contrôleurs. Les acteurs immobiles/désactivés restent des
 obstacles observés par les services physiques ; ils ne reçoivent pas de place.
 
 L’enveloppe sphérique commune du corps alimente les propositions. Le placement fini

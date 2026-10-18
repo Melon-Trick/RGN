@@ -86,7 +86,20 @@ document, les snapshots et les rapports. Le codec, les contrôles, les rapports
 et le rendu consomment le même catalogue de modes.
 
 Les capacités restent celles du consommateur : Ground continu, repère fixe,
-trajet simple, sans exécuteur d’action/modèle, formation, trafic ni réservations.
+trajet simple, sans exécuteur d’action/modèle, formation ni trafic.
+Le placement au démarrage peut précéder les réservations explicitement activées :
+le propriétaire de groupe prépare les places, puis le service de réservations
+prévoit et admet ces contrôleurs avant tout mouvement. Il conserve les marges,
+fenêtres de départ, stratégies et quotas choisis ; aucun mode CBS n’est activé
+implicitement. Le catalogue conserve la place et sa précision dans ses requêtes
+privées ; chaque alternative repasse par le confinement natif de cette région.
+Un refus d’horaire arrête le démarrage sans mouvement.
+Les permissions `allow_rested_retarget` et `allow_stationary_guidance` restent
+incompatibles avec les réservations : remplacer un contrôleur en cours demanderait
+une transaction distincte couvrant aussi ses horaires. Le recalage déjà autorisé
+par les réservations reste distinct : les membres arrivés gardent leur position,
+les autres sont préparés dans leurs régions actives et tous les horaires repassent
+par la publication native du groupe.
 Les limites d’acteurs, de préparation, de requête et de mouvement restent choisies
 par l’utilisateur. Les ports C/Java du service géométrique et d’affectation ne
 qualifient pas à eux seuls une orchestration physique hôte ; cette parité reste

@@ -90,8 +90,10 @@ void drawArrivalPlacementControls(Application& app) {
             "Preparation max (octets)", sizeType, &policy.maximumPreparationBytes);
         ImGui::TextWrapped(
             "Ground continu, trajet simple cinematique. Buts et rayons demandes conserves."
-            " Precision des places : tolerance des waypoints. Les routes reservees, modeles "
-            "pilotes et programmes repetes sont refuses.");
+            " Precision des places : tolerance des waypoints. Les reservations peuvent etre "
+            "activees separement avant le depart. Fin de cohorte et detour apres blocage "
+            "restent incompatibles avec les reservations. Modeles pilotes et programmes "
+            "repetes sont refuses.");
         if (!policy.valid())
             ImGui::TextUnformatted("Configuration invalide");
     }
