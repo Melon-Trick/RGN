@@ -8,6 +8,9 @@
 #include <memory>
 
 namespace rgn {
+namespace incremental_detail {
+struct RouteExecution;
+}
 enum class IncrementalAlgorithm : std::uint32_t {
     reverseLpa,
     dStarLite,
@@ -106,6 +109,7 @@ public:
 
 private:
     friend class NavigationProviderRoutes;
+    friend struct incremental_detail::RouteExecution;
     // Only the owning provider context may rebind a copied solver to its exact graph copy.
     NavigationIncrementalRoutes(const NavigationIncrementalRoutes& other,
                                 std::shared_ptr<const NavigationConnectivityGraph> graph);

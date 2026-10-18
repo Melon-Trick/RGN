@@ -29,6 +29,10 @@
     #else
         #include <dlfcn.h>
     #endif
+    #include <rgn/planning/core/navigation_pathing_types.h>
+    #include <rgn/planning/core/query_interruption.h>
+    #include <rgn/planning/core/query_options.h>
+
     #include <algorithm>
     #include <array>
     #include <cfenv>
@@ -506,7 +510,8 @@ BatchResult VulkanField::solve(std::span<const Edge> edges,
                                std::size_t goal,
                                std::span<Score> scores,
                                std::span<std::size_t> selected,
-                               std::size_t maximumExpansions) {
+                               std::size_t maximumExpansions,
+                               const QueryControl* execution) {
     auto& metrics = metrics_;
     metrics = {};
     if (std::fegetround() != FE_TONEAREST)
@@ -554,7 +559,16 @@ BatchResult VulkanField::solve(std::span<const Edge> edges,
     write = second;
     const auto limit = std::min(maximumExpansions / count, count + 1);
     BatchResult result;
+    // C existing bounded dispatches/F signals: borrowing controls adds O(C*(1+F))
+    // host checks and O(1) state, without increasing GPU work, transfers or scratch.
+    // Each completed dispatch is a resumable score state. Its fence wait and the
+    // O(V+E) upload/O(V) download remain uninterruptible; this is no latency bound.
     while (metrics.iterations < limit) {
+        if (execution) {
+            result.interruption = query_detail::interruptionStatus(*execution);
+            if (result.interruption != PathStatus::success)
+                break;
+        }
         const auto rounds =
             static_cast<std::uint32_t>(std::min<std::size_t>(64, limit - metrics.iterations));
         metrics.searchMs += impl_->dispatch(nodes, 1, read, write, rounds);

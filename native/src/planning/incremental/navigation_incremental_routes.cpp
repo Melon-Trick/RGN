@@ -1,14 +1,18 @@
 #include <rgn/navigation/foundation/distance.h>
+#include <rgn/planning/core/query_interruption.h>
+#include <rgn/planning/core/query_options.h>
 #include <rgn/planning/incremental/batch_field.h>
 #include <rgn/planning/incremental/compute/batch_types.h>
 #include <rgn/planning/incremental/compute_modes.h>
-#include <rgn/planning/incremental/route_state.h>
 #include <rgn/planning/incremental/navigation_incremental_routes.h>
+#include <rgn/planning/incremental/route_execution.h>
+#include <rgn/planning/incremental/route_state.h>
 #include <rgn/planning/incremental/search_policy.h>
 #include <rgn/world/topology/connectivity_snapshot.h>
 #include <rgn/world/topology/indexed_adjacency.h>
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstddef>
 #include <limits>
@@ -34,14 +38,45 @@ constexpr auto absent = incremental_detail::noSearchFocus;
 using compute_detail::Edge;
 using Topology = incremental_detail::RouteTopology;
 using State = incremental_detail::RouteState;
+struct QueryInterrupted {
+    PathStatus status;
+    std::size_t expanded{};
+};
+struct Uncontrolled {
+    void check(std::size_t = 0) const noexcept {}
+};
+struct Controlled {
+    const QueryControl& execution;
+    void check(std::size_t expanded = 0) const {
+        const auto status = query_detail::interruptionStatus(execution);
+        if (status != PathStatus::success)
+            throw QueryInterrupted{status, expanded};
+    }
+};
+const QueryControl* activeExecution(const QueryControl* execution) noexcept {
+    return execution
+                   && (execution->cancellationFlag || !execution->runtimeCancellationFlags.empty()
+                       || execution->deadline != std::chrono::steady_clock::time_point::max())
+               ? execution
+               : nullptr;
+}
+void checkExecution(const QueryControl* execution, std::size_t expanded = 0) {
+    if (execution)
+        Controlled{*execution}.check(expanded);
+}
+
+template <class Execution>
 std::shared_ptr<const Topology> prepareTopology(const connectivity_detail::Snapshot& snapshot,
-                                                const RetainedMemoryBudget* budget) {
+                                                const RetainedMemoryBudget* budget,
+                                                Execution execution) {
+    execution.check();
     auto topology = std::allocate_shared<Topology>(SharedBudgetAllocator<Topology>(budget), budget);
     topology->snapshot = snapshot;
     const auto count = topology->snapshot.nodes.size();
     topology->edges.reserve(topology->snapshot.portals.size());
     double scale = 1.0;
     for (const auto& portal : topology->snapshot.portals) {
+        execution.check();
         const auto from = topology->indices().at(portal.from),
                    to = topology->indices().at(portal.to);
         const double cost =
@@ -58,6 +93,7 @@ std::shared_ptr<const Topology> prepareTopology(const connectivity_detail::Snaps
         if (separation > 0)
             scale = std::min(scale, cost / separation);
     }
+    execution.check();
     topology->incoming = connectivity_detail::IndexedAdjacency::build(
         count,
         std::span<const Edge>(topology->edges),
@@ -67,20 +103,25 @@ std::shared_ptr<const Topology> prepareTopology(const connectivity_detail::Snaps
     // conservative scale from EVERY directed edge, including free/teleport-like links.
     topology->distanceScale =
         scale * (1.0 - 8.0 * static_cast<double>(std::numeric_limits<float>::epsilon()));
+    execution.check();
     return topology;
 }
+template <class Execution>
 std::shared_ptr<State> prepare(const connectivity_detail::Snapshot& snapshot,
                                NavigationTopologyNodeId goal,
                                const State* previous,
                                const RetainedMemoryBudget* budget,
-                               bool batch) {
+                               bool batch,
+                               Execution execution) {
+    execution.check();
     auto state = std::allocate_shared<State>(SharedBudgetAllocator<State>(budget), budget);
     // Retargeting invalidates costs, not the immutable edge geometry. Identity matters:
     // two independent publications may have the same generation but different topology.
     const bool sameTopology = previous && previous->topology->snapshot.storage == snapshot.storage
                               && previous->topology->snapshot.generation == snapshot.generation
                               && previous->topology->snapshot.costMode == snapshot.costMode;
-    state->topology = sameTopology ? previous->topology : prepareTopology(snapshot, budget);
+    state->topology =
+        sameTopology ? previous->topology : prepareTopology(snapshot, budget, execution);
     const auto& topology = state->topology;
     const auto count = topology->snapshot.nodes.size();
     state->g.resize(count);
@@ -93,6 +134,7 @@ std::shared_ptr<State> prepare(const connectivity_detail::Snapshot& snapshot,
     const bool reuse =
         !batch && previous && previous->topology->snapshot.nodes[previous->goal].id == goal;
     for (std::size_t i = 0; reuse && i < count; ++i) {
+        execution.check();
         const auto old = previous->topology->indices().find(topology->snapshot.nodes[i].id);
         if (old != previous->topology->indices().end()) {
             state->g[i] = previous->g[old->second];
@@ -100,13 +142,17 @@ std::shared_ptr<State> prepare(const connectivity_detail::Snapshot& snapshot,
                 ++state->reused;
         }
     }
+    execution.check();
     if (batch) {
         state->g[state->goal] = {0.0, 0};
         state->rhs[state->goal] = {0.0, 0};
     } else {
-        for (std::size_t i = 0; i < count; ++i)
+        for (std::size_t i = 0; i < count; ++i) {
+            execution.check();
             state->update(i);
+        }
     }
+    execution.check();
     return state;
 }
 } // namespace
@@ -120,6 +166,15 @@ struct NavigationIncrementalRoutes::Impl {
     NavigationIncrementalInfo report;
     std::unique_ptr<compute_detail::BatchField> batch;
 
+    PathStatus refresh(NavigationTopologyNodeId, const QueryControl*);
+    NavigationIncrementalResult find(NavigationTopologyNodeId, const QueryControl*);
+    NavigationFlowField field(const QueryControl*);
+    void validateExecution(const QueryControl* execution) const {
+        checkExecution(execution);
+        if (execution && execution->memoryBudget
+            && execution->memoryBudget != settings.memoryBudget)
+            throw QueryInterrupted{PathStatus::invalidRequest};
+    }
     void describe(PathStatus status, std::size_t expanded = 0) {
         report = {};
         report.status = status;
@@ -134,48 +189,69 @@ struct NavigationIncrementalRoutes::Impl {
         }
         report.expandedNodes = expanded;
     }
-    PathStatus solve(std::size_t start) {
-        if (!state) {
-            describe(PathStatus::invalidRequest);
-            return report.status;
-        }
-        if (state->topology->snapshot.generation != graph->generation()) {
-            describe(PathStatus::staleVolume);
-            return report.status;
-        }
-        if (batch) {
-            compute_detail::BatchResult result{state->batchReady, 0};
-            if (!state->batchReady) {
-                try {
-                    result = batch->solve(state->topology->edges,
-                                          state->goal,
-                                          state->g,
-                                          state->best,
-                                          settings.maximumExpansions);
-                } catch (const std::bad_alloc&) {
-                    describe(PathStatus::budgetExceeded);
-                    return report.status;
-                } catch (const std::length_error&) {
-                    describe(PathStatus::budgetExceeded);
+    PathStatus solve(std::size_t start, const QueryControl* execution) {
+        try {
+            checkExecution(execution);
+            if (!state) {
+                describe(PathStatus::invalidRequest);
+                return report.status;
+            }
+            if (state->topology->snapshot.generation != graph->generation()) {
+                describe(PathStatus::staleVolume);
+                return report.status;
+            }
+            if (batch) {
+                compute_detail::BatchResult result{state->batchReady, 0};
+                if (!state->batchReady) {
+                    try {
+                        result = batch->solve(state->topology->edges,
+                                              state->goal,
+                                              state->g,
+                                              state->best,
+                                              settings.maximumExpansions,
+                                              execution);
+                    } catch (const std::bad_alloc&) {
+                        describe(PathStatus::budgetExceeded);
+                        return report.status;
+                    } catch (const std::length_error&) {
+                        describe(PathStatus::budgetExceeded);
+                        return report.status;
+                    }
+                    state->batchReady = result.converged;
+                }
+                if (result.interruption != PathStatus::success) {
+                    describe(result.interruption, result.expanded);
                     return report.status;
                 }
-                state->batchReady = result.converged;
+                checkExecution(execution, result.expanded);
+                auto status = result.converged ? PathStatus::success : PathStatus::budgetExceeded;
+                if (graph->generation() != state->topology->snapshot.generation)
+                    status = PathStatus::staleVolume;
+                describe(status, result.expanded);
+                return status;
             }
-            auto status = result.converged ? PathStatus::success : PathStatus::budgetExceeded;
+            state->moveFocus(policy(start).focus);
+            // V nodes/E edges: both paths retain the existing repair bounds and storage.
+            // Select the no-op policy once for legacy calls; its per-expansion checks
+            // compile away instead of adding a virtual call or copying O(F) signals.
+            // Controlled polling is O(1+F) at each complete node boundary (F flags),
+            // with O(1) borrowed state. Allocators/fan-out/retirement retain their costs.
+            const auto expanded =
+                execution ? state->repair(start, settings.maximumExpansions, Controlled{*execution})
+                          : state->repair(start, settings.maximumExpansions, Uncontrolled{});
+            checkExecution(execution, expanded);
+            auto status = state->ready(start) ? PathStatus::success : PathStatus::budgetExceeded;
             if (graph->generation() != state->topology->snapshot.generation)
                 status = PathStatus::staleVolume;
-            describe(status, result.expanded);
+            describe(status, expanded);
             return status;
+        } catch (const QueryInterrupted& stopped) {
+            describe(stopped.status, stopped.expanded);
+            return report.status;
         }
-        state->moveFocus(policy(start).focus);
-        const auto expanded = state->repair(start, settings.maximumExpansions);
-        auto status = state->ready(start) ? PathStatus::success : PathStatus::budgetExceeded;
-        if (graph->generation() != state->topology->snapshot.generation)
-            status = PathStatus::staleVolume;
-        describe(status, expanded);
-        return status;
     }
-    void checkPublication() {
+    void checkPublication(const QueryControl* execution = nullptr) {
+        checkExecution(execution, report.expandedNodes);
         if (state->topology->snapshot.generation != graph->generation())
             report.status = PathStatus::staleVolume;
     }
@@ -227,124 +303,179 @@ NavigationIncrementalRoutes::NavigationIncrementalRoutes(
     }
     impl_->report = other.impl_->report;
 }
-PathStatus NavigationIncrementalRoutes::refresh(NavigationTopologyNodeId goal) {
-    std::lock_guard lock(impl_->mutex);
-    if (impl_->state && impl_->state->topology->snapshot.nodes[impl_->state->goal].id == goal
-        && impl_->state->topology->snapshot.generation == impl_->graph->generation()) {
-        impl_->describe(PathStatus::success);
-        impl_->checkPublication();
-        return impl_->report.status;
-    }
-    connectivity_detail::Snapshot snapshot;
-    if (!connectivity_detail::SnapshotAccess::capture(*impl_->graph,
-                                                      impl_->settings.maximumNodes,
-                                                      impl_->settings.maximumPortals,
-                                                      snapshot)) {
-        impl_->describe(PathStatus::budgetExceeded);
-        return impl_->report.status;
-    }
-    if (!goal
-        || std::none_of(snapshot.nodes.begin(), snapshot.nodes.end(), [goal](const auto& node) {
-               return node.id == goal;
-           })) {
-        impl_->describe(PathStatus::invalidRequest);
-        return impl_->report.status;
-    }
-    if (!impl_->state || impl_->state->topology->snapshot.generation != snapshot.generation
-        || impl_->state->topology->snapshot.nodes[impl_->state->goal].id != goal) {
-        try {
-            auto replacement = prepare(snapshot,
-                                       goal,
-                                       impl_->state.get(),
-                                       impl_->settings.memoryBudget.get(),
-                                       impl_->policy(absent).batch);
-            impl_->state = std::move(replacement);
-        } catch (const std::bad_alloc&) {
-            impl_->describe(PathStatus::budgetExceeded);
-            return impl_->report.status;
-        } catch (const std::invalid_argument&) {
-            impl_->describe(PathStatus::invalidRequest);
-            return impl_->report.status;
+PathStatus NavigationIncrementalRoutes::Impl::refresh(NavigationTopologyNodeId goal,
+                                                      const QueryControl* execution) {
+    std::lock_guard lock(mutex);
+    try {
+        validateExecution(execution);
+        execution = activeExecution(execution);
+        if (state && state->topology->snapshot.nodes[state->goal].id == goal
+            && state->topology->snapshot.generation == graph->generation()) {
+            describe(PathStatus::success);
+            checkPublication();
+            return report.status;
         }
+        connectivity_detail::Snapshot snapshot;
+        if (!connectivity_detail::SnapshotAccess::capture(
+                *graph, settings.maximumNodes, settings.maximumPortals, snapshot)) {
+            describe(PathStatus::budgetExceeded);
+            return report.status;
+        }
+        if (!goal
+            || std::none_of(snapshot.nodes.begin(), snapshot.nodes.end(), [goal](const auto& node) {
+                   return node.id == goal;
+               })) {
+            describe(PathStatus::invalidRequest);
+            return report.status;
+        }
+        if (!state || state->topology->snapshot.generation != snapshot.generation
+            || state->topology->snapshot.nodes[state->goal].id != goal) {
+            try {
+                auto replacement = execution ? prepare(snapshot,
+                                                       goal,
+                                                       state.get(),
+                                                       settings.memoryBudget.get(),
+                                                       policy(absent).batch,
+                                                       Controlled{*execution})
+                                             : prepare(snapshot,
+                                                       goal,
+                                                       state.get(),
+                                                       settings.memoryBudget.get(),
+                                                       policy(absent).batch,
+                                                       Uncontrolled{});
+                checkExecution(execution);
+                state = std::move(replacement);
+            } catch (const std::bad_alloc&) {
+                describe(PathStatus::budgetExceeded);
+                return report.status;
+            } catch (const std::invalid_argument&) {
+                describe(PathStatus::invalidRequest);
+                return report.status;
+            }
+        }
+        describe(PathStatus::success);
+        checkPublication();
+        return report.status;
+    } catch (const QueryInterrupted& stopped) {
+        describe(stopped.status, stopped.expanded);
+        return report.status;
     }
-    impl_->describe(PathStatus::success);
-    impl_->checkPublication();
-    return impl_->report.status;
+}
+NavigationIncrementalResult NavigationIncrementalRoutes::Impl::find(NavigationTopologyNodeId start,
+                                                                    const QueryControl* execution) {
+    std::lock_guard lock(mutex);
+    try {
+        validateExecution(execution);
+        execution = activeExecution(execution);
+        if (!state || !state->topology->indices().contains(start)) {
+            describe(PathStatus::invalidRequest);
+            return {report, {}};
+        }
+        auto& cache = *this->state;
+        const auto from = cache.topology->indices().at(start);
+        if (solve(from, execution) != PathStatus::success)
+            return {report, {}};
+        if (!std::isfinite(cache.g[from].cost)) {
+            report.status = PathStatus::noPath;
+            return {report, {}};
+        }
+        NavigationRoute route;
+        route.topologyGeneration = cache.topology->snapshot.generation;
+        route.estimatedCost = static_cast<float>(cache.g[from].cost);
+        if (!std::isfinite(route.estimatedCost)) {
+            report.status = PathStatus::budgetExceeded;
+            return {report, {}};
+        }
+        for (auto cursor = from;;) {
+            checkExecution(execution, report.expandedNodes);
+            route.nodes.push_back(cache.topology->snapshot.nodes[cursor].id);
+            if (cursor == cache.goal)
+                break;
+            const auto edge = cache.best[cursor];
+            if (edge == absent || route.nodes.size() >= cache.g.size()) {
+                report.status = PathStatus::noPath;
+                return {report, {}};
+            }
+            route.portals.push_back(cache.topology->snapshot.portals[edge]);
+            cursor = cache.topology->edges[edge].to;
+        }
+        checkPublication(execution);
+        if (report.status != PathStatus::success)
+            return {report, {}};
+        return {report, std::move(route)};
+    } catch (const QueryInterrupted& stopped) {
+        describe(stopped.status, stopped.expanded);
+        return {report, {}};
+    }
+}
+NavigationFlowField NavigationIncrementalRoutes::Impl::field(const QueryControl* execution) {
+    std::lock_guard lock(mutex);
+    try {
+        validateExecution(execution);
+        execution = activeExecution(execution);
+        if (solve(absent, execution) != PathStatus::success)
+            return {report, {}};
+        auto& cache = *this->state;
+        NavigationFlowField field;
+        field.entries.reserve(cache.g.size());
+        for (std::size_t i = 0; i < cache.g.size(); ++i) {
+            checkExecution(execution, report.expandedNodes);
+            NavigationFlowEntry entry;
+            entry.node = cache.topology->snapshot.nodes[i].id;
+            entry.position = cache.topology->snapshot.nodes[i].bounds.center();
+            entry.cost = cache.g[i].cost;
+            entry.reachable = std::isfinite(entry.cost);
+            entry.portalIndex = absent;
+            if (entry.reachable && cache.best[i] != absent) {
+                const auto index = cache.best[i];
+                const auto& portal = cache.topology->snapshot.portals[index];
+                entry.next = portal.to;
+                entry.portalIndex = index;
+                const auto origin = entry.position;
+                auto delta = portal.exit - origin;
+                if (delta.lengthSquared() == 0.0F)
+                    delta = portal.entry - origin;
+                if (delta.lengthSquared() == 0.0F)
+                    delta = cache.topology->snapshot.nodes[cache.topology->edges[index].to]
+                                .bounds.center()
+                            - origin;
+                entry.direction = delta.normalized();
+            }
+            field.entries.push_back(entry);
+        }
+        checkPublication(execution);
+        field.info = report;
+        if (field.info.status != PathStatus::success)
+            field.entries.clear();
+        return field;
+    } catch (const QueryInterrupted& stopped) {
+        describe(stopped.status, stopped.expanded);
+        return {report, {}};
+    }
+}
+PathStatus NavigationIncrementalRoutes::refresh(NavigationTopologyNodeId goal) {
+    return impl_->refresh(goal, nullptr);
 }
 NavigationIncrementalResult NavigationIncrementalRoutes::find(NavigationTopologyNodeId start) {
-    std::lock_guard lock(impl_->mutex);
-    if (!impl_->state || !impl_->state->topology->indices().contains(start)) {
-        impl_->describe(PathStatus::invalidRequest);
-        return {impl_->report, {}};
-    }
-    auto& state = *impl_->state;
-    const auto from = state.topology->indices().at(start);
-    if (impl_->solve(from) != PathStatus::success)
-        return {impl_->report, {}};
-    if (!std::isfinite(state.g[from].cost)) {
-        impl_->report.status = PathStatus::noPath;
-        return {impl_->report, {}};
-    }
-    NavigationRoute route;
-    route.topologyGeneration = state.topology->snapshot.generation;
-    route.estimatedCost = static_cast<float>(state.g[from].cost);
-    if (!std::isfinite(route.estimatedCost)) {
-        impl_->report.status = PathStatus::budgetExceeded;
-        return {impl_->report, {}};
-    }
-    for (auto cursor = from;;) {
-        route.nodes.push_back(state.topology->snapshot.nodes[cursor].id);
-        if (cursor == state.goal)
-            break;
-        const auto edge = state.best[cursor];
-        if (edge == absent || route.nodes.size() >= state.g.size()) {
-            impl_->report.status = PathStatus::noPath;
-            return {impl_->report, {}};
-        }
-        route.portals.push_back(state.topology->snapshot.portals[edge]);
-        cursor = state.topology->edges[edge].to;
-    }
-    impl_->checkPublication();
-    if (impl_->report.status != PathStatus::success)
-        return {impl_->report, {}};
-    return {impl_->report, std::move(route)};
+    return impl_->find(start, nullptr);
 }
 NavigationFlowField NavigationIncrementalRoutes::flowField() {
-    std::lock_guard lock(impl_->mutex);
-    if (impl_->solve(absent) != PathStatus::success)
-        return {impl_->report, {}};
-    auto& state = *impl_->state;
-    NavigationFlowField field;
-    field.entries.reserve(state.g.size());
-    for (std::size_t i = 0; i < state.g.size(); ++i) {
-        NavigationFlowEntry entry;
-        entry.node = state.topology->snapshot.nodes[i].id;
-        entry.position = state.topology->snapshot.nodes[i].bounds.center();
-        entry.cost = state.g[i].cost;
-        entry.reachable = std::isfinite(entry.cost);
-        entry.portalIndex = absent;
-        if (entry.reachable && state.best[i] != absent) {
-            const auto index = state.best[i];
-            const auto& portal = state.topology->snapshot.portals[index];
-            entry.next = portal.to;
-            entry.portalIndex = index;
-            const auto origin = entry.position;
-            auto delta = portal.exit - origin;
-            if (delta.lengthSquared() == 0.0F)
-                delta = portal.entry - origin;
-            if (delta.lengthSquared() == 0.0F)
-                delta =
-                    state.topology->snapshot.nodes[state.topology->edges[index].to].bounds.center()
-                    - origin;
-            entry.direction = delta.normalized();
-        }
-        field.entries.push_back(entry);
-    }
-    impl_->checkPublication();
-    field.info = impl_->report;
-    if (field.info.status != PathStatus::success)
-        field.entries.clear();
-    return field;
+    return impl_->field(nullptr);
+}
+PathStatus incremental_detail::RouteExecution::refresh(NavigationIncrementalRoutes& routes,
+                                                       NavigationTopologyNodeId goal,
+                                                       const QueryControl& execution) {
+    return routes.impl_->refresh(goal, &execution);
+}
+NavigationIncrementalResult
+incremental_detail::RouteExecution::find(NavigationIncrementalRoutes& routes,
+                                         NavigationTopologyNodeId start,
+                                         const QueryControl& execution) {
+    return routes.impl_->find(start, &execution);
+}
+NavigationFlowField incremental_detail::RouteExecution::field(NavigationIncrementalRoutes& routes,
+                                                              const QueryControl& execution) {
+    return routes.impl_->field(&execution);
 }
 NavigationIncrementalInfo NavigationIncrementalRoutes::info() const {
     std::lock_guard lock(impl_->mutex);

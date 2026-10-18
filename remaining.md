@@ -463,9 +463,11 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
   [Transaction, cinq catégories et limites](test/benchmarks/reports/studio-rested-retarget-20261018/README.md).
   L'alias du support conserve encore le plan source et sa courbe : extraire son
   ownership indépendant sous ARCH-001/PUB-001, sans annoncer un plafond RSS.
-  Kernel retenu extrait sans changement de comportement, GCC/Clang et 21 workloads
-  qualifiés dans leur périmètre ; contrôle coopératif en recherche à livrer avant
-  la composition spatiale. [Preuves](test/benchmarks/reports/incremental-state-kernel-20261018/README.md).
+  Contrôles publics propagés jusqu’au routeur retenu : refus sans préfixe, état
+  réutilisable et trois familles CPU ;71 contrats Windows distincts,FFM/publication,
+  GCC/Clang/sanitaires partiels,Recast édité aller/retour et21comparatifs qualifiés.
+  Plafond streaming336,661ms>320conservé ;GPU matériel non qualifié et aucun gain
+  CPU global revendiqué. [Contrats, cinq catégories et limites](test/benchmarks/reports/incremental-cooperative-20261018/README.md).
   Prochaine action : guidance spatiale partagée pour les membres encore hors région,
   préserver les deux refus lents des capsules et chaque réussite historique.
   Parité des orchestrations physiques hôtes, corps mixtes/inclinés et autres domaines

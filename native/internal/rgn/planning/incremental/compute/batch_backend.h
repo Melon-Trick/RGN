@@ -1,4 +1,5 @@
 #pragma once
+#include <rgn/planning/core/query_options.h>
 #include <rgn/planning/incremental/compute/batch_types.h>
 #include <rgn/planning/incremental/navigation_compute_backend.h>
 
@@ -12,7 +13,10 @@ namespace rgn::compute_detail {
 /// Every backend minimizes (binary64 cost, hops, edge index), preserves goal and
 /// returns complete rounds only; expanded never exceeds maximumExpansions.
 /// A partial result can be resumed with the same graph and returned buffers.
-/// Cancellation is checked by the owning incremental solver between bounded calls.
+/// Execution is borrowed synchronously. Cancellation/deadline returns no partial
+/// round: CPU polls staged edges; GPU polls between the existing bounded dispatches.
+/// Complete earlier rounds may be retained and resumed. An in-flight dispatch,
+/// allocator call or final round copy is not preempted. Null preserves legacy work.
 /// Scratch allocations use the retained ledger. Allocation/admission failure throws
 /// before output publication; unsupported devices throw NavigationComputeNotSupported.
 /// Device-specific address/rounding limits are explicit capability refusals.
@@ -28,7 +32,8 @@ public:
                                             std::size_t goal,
                                             std::span<Score> scores,
                                             std::span<std::size_t> selected,
-                                            std::size_t maximumExpansions) = 0;
+                                            std::size_t maximumExpansions,
+                                            const QueryControl* execution = nullptr) = 0;
     [[nodiscard]] BatchMetrics metrics() const noexcept {
         return metrics_;
     }

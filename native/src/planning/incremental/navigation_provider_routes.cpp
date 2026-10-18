@@ -2,6 +2,7 @@
 #include <rgn/planning/core/query_interruption.h>
 #include <rgn/planning/incremental/navigation_provider_graph.h>
 #include <rgn/planning/incremental/navigation_provider_routes.h>
+#include <rgn/planning/incremental/route_execution.h>
 #include <rgn/world/topology/connectivity_snapshot.h>
 
 #include <algorithm>
@@ -108,7 +109,8 @@ struct NavigationProviderRoutes::Impl {
                 const auto projected = capture.graph->project(target, options);
                 if (!projected)
                     return fail(PathStatus::noPath, "fine graph goal projection failed");
-                const auto status = replacement->refresh(*projected);
+                const auto status = incremental_detail::RouteExecution::refresh(
+                    *replacement, *projected, options.execution);
                 if (status != PathStatus::success)
                     return fail(status, "fine graph refresh refused");
                 if (provider->queryRevision() != current)
@@ -131,7 +133,8 @@ struct NavigationProviderRoutes::Impl {
         if (!projected)
             return fail(PathStatus::noPath, "fine graph goal projection failed");
         if (refreshRequired || goal != *projected) {
-            const auto status = solver->refresh(*projected);
+            const auto status =
+                incremental_detail::RouteExecution::refresh(*solver, *projected, options.execution);
             last = solver->info();
             fieldDirty = true;
             if (status != PathStatus::success)
@@ -251,14 +254,16 @@ PathResult NavigationProviderRoutes::find(Vec3 start, Vec3 goal, const QueryOpti
                     state.message};
         std::size_t fieldExpansions{};
         if (state.flow && state.fieldDirty) {
-            const auto field = state.solver->flowField();
+            const auto field =
+                incremental_detail::RouteExecution::field(*state.solver, options.execution);
             state.last = field.info;
             if (field.info.status != PathStatus::success)
                 return {state.last.status, {}, "fine flow repair refused"};
             fieldExpansions = field.info.expandedNodes;
             state.fieldDirty = false;
         }
-        const auto route = state.solver->find(*source);
+        const auto route =
+            incremental_detail::RouteExecution::find(*state.solver, *source, options.execution);
         state.last = route.info;
         state.last.expandedNodes += fieldExpansions;
         if (route.info.status != PathStatus::success)
@@ -284,7 +289,7 @@ NavigationFlowField NavigationProviderRoutes::field(Vec3 goal, const QueryOption
             return {state.last, {}};
         if (state.prepare(goal, options) != PathStatus::success)
             return {state.last, {}};
-        auto result = state.solver->flowField();
+        auto result = incremental_detail::RouteExecution::field(*state.solver, options.execution);
         state.last = result.info;
         if (!state.current(options))
             return {state.last, {}};

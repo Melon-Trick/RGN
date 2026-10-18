@@ -73,6 +73,9 @@ endforeach()
 
 rgn_native_test(rgn.domain-incremental domain_incremental_tests.cpp)
 rgn_native_test(rgn.provider-incremental provider_incremental_tests.cpp)
+rgn_native_test(rgn.provider-incremental-control provider_incremental_control_tests.cpp)
+target_sources(rgn.provider-incremental-control PRIVATE src/allocation_failure.cpp)
+
 add_executable(rgn.provider-incremental-corpus provider_incremental_corpus_tests.cpp)
 target_link_libraries(rgn.provider-incremental-corpus PRIVATE RGN::Native)
 foreach(corpus dungeon undulating)
@@ -84,6 +87,10 @@ foreach(corpus dungeon undulating)
         LABELS "corpus;regression" TIMEOUT 180)
 endforeach()
 rgn_native_test(rgn.incremental incremental_tests.cpp)
+rgn_native_test(rgn.incremental-execution incremental_execution_tests.cpp)
+target_include_directories(rgn.incremental-execution PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
+target_sources(rgn.incremental-execution PRIVATE src/allocation_failure.cpp)
+
 target_include_directories(rgn.incremental PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
 foreach(corpus dungeon undulating)
     add_test(NAME rgn.incremental.${corpus}

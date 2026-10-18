@@ -1,5 +1,6 @@
 #pragma once
 #include <rgn/framework/memory/retained_memory_budget.h>
+#include <rgn/planning/core/query_options.h>
 #include <rgn/planning/incremental/compute/batch_backend.h>
 
 #include <memory>
@@ -16,7 +17,8 @@ public:
                                     std::size_t goal,
                                     std::span<Score> scores,
                                     std::span<std::size_t> selected,
-                                    std::size_t maximumExpansions) override;
+                                    std::size_t maximumExpansions,
+                                    const QueryControl* execution = nullptr) override;
     [[nodiscard]] NavigationComputeCapabilities capabilities() const;
 
 private:

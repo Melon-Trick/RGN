@@ -143,14 +143,18 @@
     "incremental-scale": {
       "targets": [
         "rgn.volume-capture",
-        "rgn.retained-load"
+        "rgn.retained-load",
+        "rgn.provider-incremental-control",
+        "rgn.incremental-execution"
       ],
       "tests": [
         "volume-capture",
         "volume-capture-large",
         "volume-capture-extended",
         "retained-load.dungeon",
-        "retained-load.undulating"
+        "retained-load.undulating",
+        "provider-incremental-control",
+        "incremental-execution"
       ],
       "java": false,
       "python": false
@@ -166,7 +170,9 @@
         "rgn.ground-incremental",
         "rgn.surface-incremental",
         "rgn_c",
-        "rgn.java-abi-layout"
+        "rgn.java-abi-layout",
+        "rgn.provider-incremental-control",
+        "rgn.incremental-execution"
       ],
       "tests": [
         "incremental",
@@ -190,7 +196,9 @@
         "java-parity-guard",
         "java-transport-boundaries",
         "configuration-contract",
-        "java-import-style"
+        "java-import-style",
+        "provider-incremental-control",
+        "incremental-execution"
       ],
       "java": true,
       "python": false

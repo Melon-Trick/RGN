@@ -1,4 +1,6 @@
 #pragma once
+#include <rgn/planning/core/navigation_pathing_types.h>
+
 #include <compare>
 #include <cstddef>
 #include <limits>
@@ -16,6 +18,7 @@ struct Score {
 struct BatchResult {
     bool converged{};
     std::size_t expanded{};
+    PathStatus interruption{PathStatus::success};
 };
 struct BatchMetrics {
     double uploadMs{}, constructionMs{}, searchMs{}, downloadMs{}, totalMs{};

@@ -14,9 +14,9 @@
 #include <utility>
 
 namespace rgn::incremental_detail {
+using compute_detail::Edge;
 using foundation_detail::SharedBudgetAllocator;
 using foundation_detail::SharedBudgetVector;
-using compute_detail::Edge;
 /// Shared retained topology and mutable LPA*/D* frontier. The caller serializes access;
 /// immutable edges may be shared, while costs/keys belong to one context. This is
 /// the common state kernel, not a separate search strategy or public entry point.
@@ -25,8 +25,7 @@ using compute_detail::Edge;
 /// topology and O(V) mutable state; allocator/copy/retirement costs remain separate.
 struct RouteTopology {
     explicit RouteTopology(const RetainedMemoryBudget* budget)
-        : edges(SharedBudgetAllocator<Edge>(budget)),
-          incoming(budget) {}
+        : edges(SharedBudgetAllocator<Edge>(budget)), incoming(budget) {}
     // Read-only across independent routing contexts. Only costs, priorities and frontiers
     // belong to a mutable solver state; copying a route must not duplicate all its edges.
     connectivity_detail::Snapshot snapshot;
@@ -65,7 +64,8 @@ struct RouteState {
     }
     Key key(std::size_t node) const {
         const auto score = std::min(g[node], rhs[node]);
-        return {score.cost + (focus == noSearchFocus ? 0.0 : heuristic(focus, node)) + keyOffset, score};
+        return {score.cost + (focus == noSearchFocus ? 0.0 : heuristic(focus, node)) + keyOffset,
+                score};
     }
     bool less(std::size_t a, std::size_t b) const {
         const auto ka = keys[a], kb = keys[b];
@@ -189,10 +189,15 @@ struct RouteState {
         }
         queue(node);
     }
-    std::size_t repair(std::size_t start, std::size_t budget) {
+    template <class Execution>
+    std::size_t repair(std::size_t start, std::size_t budget, Execution execution) {
         std::size_t expanded{};
         while (!heap.empty() && expanded < budget) {
-            if (start != noSearchFocus && !(keys[heap.front()] < key(start)) && rhs[start] == g[start])
+            // Interrupt only between complete node/incident-edge updates. Heap, g/rhs
+            // and predecessor repair remain mutually consistent for a resumed call.
+            execution.check(expanded);
+            if (start != noSearchFocus && !(keys[heap.front()] < key(start))
+                && rhs[start] == g[start])
                 break;
             const auto node = heap.front();
             const auto previousKey = keys[node];

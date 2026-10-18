@@ -54,7 +54,10 @@ retour ou le build minimal, il ne remplace pas les consommateurs et bindings.
 les topologies retenues, les providers et adaptateurs Ground/Surface, y compris
 Dungeon/Undulating, puis les contrats ABI et toute la suite Java. Ce profil exige
 un build avec Ground activé ; les grandes foules et mesures GPU restent des
-campagnes distinctes.
+campagnes distinctes. Les contrats `provider-incremental-control` et
+`incremental-execution` vérifient le contrôle coopératif existant jusque dans
+la recherche retenue, l’absence de préfixe sur refus et la reprise du contexte ;
+ils font aussi partie de `incremental-scale`.
 `query-execution` ajoute les lots, politiques, providers Surface, multi-domaine et
 service de navigation. Après `framework`, Java n’est pas recompilé dans ce profil.
 

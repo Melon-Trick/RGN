@@ -10,6 +10,13 @@ chroniques sont dans Git ; les rapports et régressions restent versionnés.
 <a id="plan-001"></a>
 ## PLAN-001 — Coordination, routage retenu, formations et GPU
 
+Le routeur retenu reçoit maintenant les contrôles déjà publics jusqu’aux boucles
+de réparation/batch et à la sortie ; port privé synchrone, mêmes stratégies et
+ledgers, refus vides et reprise du contexte qualifiés dans le périmètre de
+[71 contrats Windows et des corpus ciblés](test/benchmarks/reports/incremental-cooperative-20261018/README.md). Le plafond streaming
+reste refusé, GPU matériel non disponible ; prochaine action : guidance spatiale
+Ground et ownership du support, sans fermer les verdicts physiques restants.
+
 La table de modes de formation prend explicitement les adresses des stratégies
 de largeur : compilation C++20 stricte GCC 13 refusée avant, acceptée après.
 Cette correction de déclaration ne qualifie pas toute la navigation Linux.
@@ -233,7 +240,7 @@ balayages de corps et arrivées ne constituent pas un moteur physique hôte comp
 <a id="arch-001"></a>
 ## ARCH-001 — Revue transversale et parité
 
-Kernel retenu extrait sans changement de comportement : topologie immuable et état/file privés partagés, coûts O(V+E)/O(V) commentés ; GCC/Clang et 21 workloads qualifiés dans leur périmètre. Annulation en recherche puis guidance spatiale restent à livrer. [Preuves](test/benchmarks/reports/incremental-state-kernel-20261018/README.md).
+Contrôles publics propagés au routeur retenu via port privé emprunté, sans nouvel ABI/réglage : refus sans préfixe et état réutilisable, trois familles CPU ; commentaires détaillés temps/mémoire. Régression publique rouge/verte, 71 contrats Windows distincts/FFM/publication, GCC/Clang, sanitaires partiels, Recast édité aller/retour et 66 196 records CSV identiques hors temps. Huit unités strictes du périmètre passent ; deux diagnostics IndexedAdjacency hérités et préparation provider cognitive40 restent ouverts. 21 comparatifs qualifiés, absolus20/21 avec streaming336,661ms>320 conservé ; aucune qualification GPU matériel ni gain CPU global. Guidance spatiale et ownership du support restent à poursuivre. [Contrats et limites](test/benchmarks/reports/incremental-cooperative-20261018/README.md).
 
 Ownership du ledger : copies locales aux deux entrées antérieures, paramètre
 par valeur pour la nouvelle construction contrainte native. Contrat public et

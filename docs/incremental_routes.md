@@ -86,6 +86,31 @@ Le nouvel état remplace l'ancien seulement après préparation réussie ; penda
 cette opération, les deux états peuvent coexister en mémoire. Les quotas bornent
 leurs cardinalités ; le budget partagé ci-dessous admet aussi ce chevauchement.
 
+## Annulation des requêtes retenues
+
+Les requêtes `NavigationProviderRoutes` transmettent le `QueryControl` public
+à la préparation, à la réparation retenue et à la construction du résultat.
+Le même solveur natif conserve les coûts et les rounds déjà achevés ; aucune
+route ni entrée de champ partielle n’est publiée sur refus. Annulation primaire
+ou runtime prioritaire sur échéance ; contrôles empruntés pendant l’appel
+sérialisé, sans rétention de flags ou de deadline dans le cache.
+Le provider refuse toujours les observers à coordonnées voxel avant l’appel
+au port privé : cette sémantique ne convient pas aux régions du graphe.
+
+Les points coopératifs séparent les records de préparation, les mises à jour
+complètes de sommet et les arêtes d’un round CPU préparé à part. Vulkan contrôle
+entre ses dispatches bornés existants. Une allocation, une reconstruction
+d’adjacence, une copie de tableau ou un dispatch/fence en cours ne peut pas être
+préempté : aucune borne de latence temps réel n’est promise. L’interruption
+observée avant installation d’un nouvel état conserve l’état précédent ; un
+travail de réparation terminé peut être repris. Le ledger du contexte reste
+propriétaire et un ledger de requête distinct est refusé.
+
+Les entrées directes `NavigationIncrementalRoutes::refresh/find/flowField`
+conservent leur contrat sans contrôle d’exécution. Aucun nouvel export, mode,
+réglage ou défaut n’est ajouté pour transmettre les contrôles déjà exposés par
+les providers C++/C/Java.
+
 ## Budget partagé — ABI 1.113
 
 La configuration chaînée accepte un `RetainedMemoryBudget` commun :
