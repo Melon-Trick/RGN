@@ -12,6 +12,11 @@ réservations communes n'importent pas CBS. La garde CTest
 
 ## Fondations et services natifs
 
+Le [kernel retenu incrémental](../native/internal/rgn/planning/incremental/route_state.h)
+porte la topologie immuable partageable et l’état/file sérialisés de LPA*/D* Lite.
+L’orchestrateur conserve préparation, publication et choix de stratégie ; primitives
+inline, mêmes ledgers, aucun service global. [Extraction qualifiée](../test/benchmarks/reports/incremental-state-kernel-20261018/README.md).
+
 Le [contrat de budget CBS](../native/internal/rgn/motion/control/cbs/budget/contract.h)
 sépare les politiques fixe et temps/mémoire de leur composition immuable.
 L'admission d'exécution et les caches consomment ce port ; les ledgers PMR

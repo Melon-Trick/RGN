@@ -233,6 +233,8 @@ balayages de corps et arrivées ne constituent pas un moteur physique hôte comp
 <a id="arch-001"></a>
 ## ARCH-001 — Revue transversale et parité
 
+Kernel retenu extrait sans changement de comportement : topologie immuable et état/file privés partagés, coûts O(V+E)/O(V) commentés ; GCC/Clang et 21 workloads qualifiés dans leur périmètre. Annulation en recherche puis guidance spatiale restent à livrer. [Preuves](test/benchmarks/reports/incremental-state-kernel-20261018/README.md).
+
 Ownership du ledger : copies locales aux deux entrées antérieures, paramètre
 par valeur pour la nouvelle construction contrainte native. Contrat public et
 capture RAII privée partagent le fitter ; capture cognitive5, constructeur17.
