@@ -457,6 +457,9 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
   construction contrainte explicite et la rétention Engine restent distinctes.
   Qualifier les variantes et chaque réussite historique avant d'élargir le périmètre.
   [Contrat de cohorte, cinq catégories et limites](test/benchmarks/reports/ground-rested-arrivals-20261018/README.md).
+  Registre des559exports C aligné sur l’entrée déjà livrée, quatre gardes de
+  frontière passent ; garde exact ajouté aux scopes bindings/rested-arrivals.
+  [Identité ABI](test/benchmarks/reports/rested-arrival-export-20261018/README.md).
   [Correctif mémoire et limites](test/benchmarks/reports/memory-ledger-callbacks-20261018/README.md).
   [Composition native privée, quatre catégories et limites](test/benchmarks/reports/ground-guidance-composition-20261018/README.md). [Capture et limites](test/benchmarks/reports/ground-stopping-choice-20261017/README.md).
   [Accès spatiaux et limites](test/benchmarks/reports/ground-route-access-20261017/README.md). Reprendre ensuite

@@ -134,7 +134,8 @@
         "java-parity-guard",
         "java-transport-boundaries",
         "configuration-contract",
-        "java-import-style"
+        "java-import-style",
+        "c-api-exports"
       ],
       "java": true,
       "python": false
@@ -1470,7 +1471,8 @@
         "c-api-rested-arrivals",
         "arrival-placement-api",
         "arrival-layout-api",
-        "arrival-layout-corpus"
+        "arrival-layout-corpus",
+        "c-api-exports"
       ],
       "java": true,
       "python": false
