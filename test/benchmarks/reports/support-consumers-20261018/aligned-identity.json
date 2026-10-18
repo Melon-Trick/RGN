@@ -1,0 +1,109 @@
+{
+  "path": "/home/riege/rgn-support-consumers-20261018/aligned-final/pipeline",
+  "sha256": "668c139312133dd60382f226801b7ed2928db4e2354f4bce05e31df4974491af",
+  "reference_options_matched": true,
+  "replacement_objects": {
+    "ground_motion.cpp.current.o": {
+      "path": "/tmp/rgn-consumers-aligned-3dt4c534/ground_motion.cpp.o",
+      "sha256": "7521779920b56a6062d596a8441e2d71584c0fb175d70f7b48ed8b1f9673f32e"
+    },
+    "runner_avoidance.cpp.current.o": {
+      "path": "/tmp/rgn-consumers-aligned-3dt4c534/runner_avoidance.cpp.o",
+      "sha256": "0971086f4337edf63ee6d00c7e002c3469b12dc45113ca919438c353d9065d6b"
+    },
+    "runner_moving_formation.cpp.current.o": {
+      "path": "/tmp/rgn-consumers-aligned-3dt4c534/runner_moving_formation.cpp.o",
+      "sha256": "7c735bfa63b4e27d5f9374a4fae3aa3dda1532a0fd6048d0444a777bd24a6a65"
+    }
+  },
+  "base_sdk": {
+    "archive": "/home/riege/rgn-support-consumers-20261018/native/native.a",
+    "sha256": "81e0fea26a3b7c1969058f72b8d22b636e23599f4383f5758642356e6e0ca1ba",
+    "reference": {
+      "archive": "/home/riege/rgn-plan-support-ownership-20261018/native/native.a",
+      "sha256": "758b60bdf03d0bd7eba03340a2ecf56ed662b3fc9dc10179693ca9330f7d266d",
+      "reference": {
+        "archive": "/home/riege/rgn-ground-guidance-kernel-20261018/native/native.a",
+        "sha256": "f415f044f2d0dd8b4a715b1a92d61838b7e84b313277de97af9a400f9534b4f2",
+        "reference": {
+          "archive": "/home/riege/rgn-incremental-cooperative-20261018/cooperative/native.a",
+          "archive_sha256": "9275f0d517d78f12b16c2a6b3eb3ec4415471c6d4f3f696a8c37c6f1c0916c98",
+          "reference": {
+            "archive": "/home/riege/rgn-incremental-cooperative-20261018/extraction/native.a",
+            "archive_sha256": "92306fc93af51db9bf577217ef916c2635cef70c3869ef8d58e80b8fd9d36ffe",
+            "base": {
+              "archive": "/home/riege/rgn-studio-rested-20261018/native-final/native.a",
+              "archive_sha256": "7af9218eeb07555e7c22cf40a3672bfe39b179f29bf85cb19b40efba08874d01",
+              "base": "/home/riege/rgn-rested-arrivals-20261018/native-final/native.a",
+              "base_sha256": "87bfbe87607dac3f1fbb380acd1773015aae6e0b67b7f0309c5c81355052f72e",
+              "sources": {
+                "native/src/motion/control/arrival/controller.cpp": "5f8b2fe0d800c83fbcfdee6fd3b7ec837ff6791de9a468902503a35941dfd36b",
+                "native/src/motion/avoidance/intents/motion_intent_forecast.cpp": "82248c170fdfbd0d00a00b2c03d522c2a78f08528c09027d06d6609eaf82482b"
+              }
+            },
+            "baseline_only": true
+          },
+          "objects": {
+            "navigation_incremental_routes.cpp.o": "f53c5a7ae22b923d0ccd9fcc13dd7bf11cd3f469698ad26bc952eedfb8a3a497",
+            "navigation_provider_routes.cpp.o": "2d8c8d2ae15cd7fa05e32e8756e7b3c36f5146a63a4ab305e93d674af3c45e9d",
+            "batch_field.cpp.o": "d05ca44d55d47a57d3c09af63994f02fb5e696e08c2b5a9c2e7107584036dd41",
+            "cpu_field.cpp.o": "0f3e3d0b05f272464ba03896e84defbd396a21b0f4e971ebc3775f03dd6b6a7d",
+            "vulkan_unavailable.cpp.o": "6c1d19cade4532a1ad414860cc960ce00bf25b8a953186c4290ffa097027fbb0",
+            "backend_registry.cpp.o": "d3b57966edd084a8d7fbc8bb8b84f0b287eb4efbb4fcc350e5364dc53a65b91d",
+            "compute_capabilities.cpp.o": "a308f500b66827cfec7f507fc210e4a61af08fe2989c418492e719efce5b6256"
+          },
+          "sources": {
+            "native/src/planning/incremental/navigation_incremental_routes.cpp": "2b32bada010cac1c96598d8de39c55c9954a7715078e23cf250ea4845df5efd6",
+            "native/src/planning/incremental/navigation_provider_routes.cpp": "5da6085f7763729a3375ad6e55894f47e2fa66bbb4b4e2ef78e241a76b4f5ad3",
+            "native/src/planning/incremental/batch_field.cpp": "ae0b42842a208aa664fd8dd262b3bd292a1a6e157e96085203b89f7d48967e46",
+            "native/src/planning/incremental/compute/cpu_field.cpp": "94d050c2d443656bc9f9e78574846839945f08dc4dc2307aab4168f44fb9b925",
+            "native/src/planning/incremental/compute/vulkan_unavailable.cpp": "1d425b659190beb1e2fef79df1a679ae010684af6d29ae964340db6ca14deeb8",
+            "native/src/planning/incremental/compute/backend_registry.cpp": "3b3b625bf57d9ffc1a0a5d2b70f21cdf24c16ad964249cb3ac9856a2ae07d754",
+            "native/src/planning/incremental/compute_capabilities.cpp": "3afa8c74941032765914bfa1d0a3ac32c8fb7f2f528ada26529279bf6fcb8912",
+            "native/tests/src/allocation_failure.cpp": "d8f90d80a11062125b1a25e72757ee95467520b606ad0af99ad7d8b179d58b87",
+            "native/tests/provider_incremental_control_tests.cpp": "a0ba516945ae46a81450e385da842ae4e22c0c7f2e09eaefe0c38d0718872c54",
+            "native/tests/incremental_execution_tests.cpp": "1b0a905f503c089a4af0e7425da1f77d9f6912fc160b182db15a1920482a7171",
+            "native/tests/incremental_tests.cpp": "c44e89057f8210e96e742f19b245853e5dd681f8f74d6bef5d311c4c911e448e",
+            "native/tests/provider_incremental_tests.cpp": "0a6d8c6b8b4f98a678a9537436253677fafae89a201c03711195a94bf8b91fbc",
+            "native/tests/provider_incremental_corpus_tests.cpp": "78f908f29e35513424eab7fa87c4d11984ac5ad1dd020278fd42f7f5bcf64827",
+            "native/tests/compute_tests.cpp": "94d4ab21ce2ab49710f2bb634ecc8106cf58ff6594716f895c2f61e7b9fc728f"
+          }
+        },
+        "live_archive": "/tmp/rgn-native-guidance-kernel-ejvmrr90/native.a",
+        "source_snapshot": {
+          "native/src/motion/control/guidance/stationary_ground.cpp": "727764e05a1c805635348d3db968c2c4c3d0de55325bcc8a8cee4818ae75a3a4",
+          "native/internal/rgn/motion/control/guidance/stationary_ground.h": "6ced0fa213f3a52a65ae556584983a72f6b6cdc20afbf538669116d5c91f82f0",
+          "native/internal/rgn/planning/coordination/linear_separation.h": "fcdbc531ee28565f6d89ac475504f66fc14db280e290a77e5a92a87302f81e12",
+          "native/internal/rgn/planning/incremental/route_execution.h": "398d609ecb76d492ef9e91bbf8d86b3515d396570ce3b089af02e3618e23bc6f",
+          "native/src/motion/avoidance/intents/intent_forecast_collision.cpp": "7b33decf651a11e0f0b388aee56761a1e4d9177bfef517d39c030be0b62c6503",
+          "native/src/planning/incremental/navigation_incremental_routes.cpp": "7c152340dbc08a2a659f637462e83024e7fdacf9a3589400d991102b66284dcb",
+          "native/tests/stationary_ground_guidance_tests.cpp": "9b7b74a15ccd59430153e2c6f2fd06fdf7e82ad57187e1b96e10442aefccb667",
+          "native/tests/incremental_execution_tests.cpp": "f0da9c1b166aa4f9b4d5b52203ddbbdd75920eddccd92d4a672386c6d62944a8",
+          "tools/test/development.json": "9a192ddc98379a9a11f375d9379e17d8500653b399fdd084076af9f58812be26"
+        }
+      },
+      "live_archive": "/tmp/rgn-native-guidance-kernel-gx5wf5q5/native.a",
+      "source_snapshot": {
+        "native/include/rgn/motion/trajectory/motion_plan.h": "8fa1658733cd0b0dda5934bf7aa7d37e9e7def75f72fd2243db9ea6052de7afe",
+        "native/internal/rgn/motion/trajectory/motion_plan_support.h": "524093733253f50548398bfb8830b1a15e86d639920ad3729ecc16b085519a33",
+        "native/src/motion/trajectory/motion_plan.cpp": "2a2f12a56f2333d63a5c7a26c5b27e3e9e11321795a904f575a96e162f75ed78",
+        "native/tests/motion_route_tests.cpp": "1b4e571365131aa3ab4aa9f691f7d6e7b96150c7ed8a96592292971156b1fe17",
+        "tools/editor/src/coordination/arrival/rested_retarget.cpp": "860741eb4b30c6b6317a66d47622cdb3b0c03fc05890552fedd24685137b7cec",
+        "tools/editor/tests/rested_retarget_tests.cpp": "914bc0e3ce317679313e9f37781e67981e5f5d0ab2e4ea90aed893f9e0e53ae2"
+      }
+    },
+    "live_archive": "/tmp/rgn-native-guidance-kernel-0xj9ner3/native.a",
+    "source_snapshot": {
+      "tools/editor/include/rgn_editor/ground_motion.h": "2fb1fbcccb716c049d049db2241981cacdda311c48b9b6ba59f3f3da7a96e29f",
+      "native/internal/rgn/motion/trajectory/motion_plan_support.h": "524093733253f50548398bfb8830b1a15e86d639920ad3729ecc16b085519a33",
+      "native/src/engine/session/navigation_service_moving_formation.cpp": "e784c8d6617afeb41c1052153ded1d6fa99b168fa09289fc7c8e7f45596db597",
+      "tools/editor/src/ground_motion.cpp": "d321d4a6f895eced14da941cbc968af284b104c2b75004ecbda4818ba510ba21",
+      "tools/editor/src/runner_avoidance.cpp": "79e88b2844baea73819678d4b65efac85528548da342f55253b274c2a63046b8",
+      "tools/editor/src/runner_moving_formation.cpp": "7c7ba579c2d5100c5eea07f88ac06eae5e9b8adf2691e448f2b7a5c3db73b4c6",
+      "tools/editor/src/coordination/arrival/rested_retarget.cpp": "860741eb4b30c6b6317a66d47622cdb3b0c03fc05890552fedd24685137b7cec",
+      "tools/editor/tests/ground_support_tests.cpp": "1745e8654f5c7093aaf2855c6f8f26c059b0b8513a6e9f871c20d33745693967",
+      "native/tests/engine_moving_formation_tests.cpp": "da9b4e27ce2ca47bc0dfb5677cb340c5a49dbf18d3d85abe28357909fd7fc138",
+      "tools/editor/tests/moving_formation_third_tests.cpp": "bd9f1a3671b6817f3762ae2d47e6b7edbcfddefb9b7bd49b2c3417a617f47f05"
+    }
+  }
+}

@@ -1,0 +1,92 @@
+[
+  {
+    "name": "current",
+    "samples": 8133,
+    "samples_with_unresolved_function_or_frame": 2,
+    "unresolved_frame_counts_by_dso": {
+      "/usr/lib/x86_64-linux-gnu/libstdc++.so.6.0.33": 1,
+      "[unknown]": 1
+    },
+    "examples": [
+      {
+        "header": "pipeline   20577 36641.360055:    2004008 cpu-clock:u:",
+        "unresolved": [
+          {
+            "address": "75f344fb4ed0",
+            "dso": "/usr/lib/x86_64-linux-gnu/libstdc++.so.6.0.33"
+          }
+        ],
+        "frames": [
+          "\t    75f344fb4ed0 [unknown] (/usr/lib/x86_64-linux-gnu/libstdc++.so.6.0.33)",
+          "\t    654909691558 rgn::foundation_detail::BudgetMemoryResource::do_allocate(unsigned long, unsigned long)+0x68 (/home/riege/rgn-support-consumers-20261018/native/pipeline)",
+          "\t    654909afcf5a rgn::avoidance_detail::forecastIntentActor(rgn::avoidance_detail::IntentForecast&, rgn::MovementController const*, rgn::avoidance_detail::MotionIntentCache&, rgn::AvoidanceIntentSettings const&, rgn::AvoidanceIntentResult&, bool, std::optional<rgn::Vec3>)+0xf2a (/home/riege/rgn-support-consumers-20261018/native/pipeline)"
+        ]
+      },
+      {
+        "header": "pipeline   20577 36643.029409:    2004008 cpu-clock:u:",
+        "unresolved": [
+          {
+            "address": "3ffff",
+            "dso": "[unknown]"
+          }
+        ],
+        "frames": [
+          "\t    6549096f0fb4 rgn_editor::(anonymous namespace)::collide(JPH::Shape const&, JPH::Mat44 const&, rgn::Vec3, JPH::Shape const&, JPH::Mat44 const&)+0x254 (/home/riege/rgn-support-consumers-20261018/native/pipeline)",
+          "\t    6549096f2184 rgn_editor::BodyAudit::terrain(rgn_editor::ActorDefinition const&, rgn::Vec3, rgn::Vec3) const+0x1b4 (/home/riege/rgn-support-consumers-20261018/native/pipeline)",
+          "\t           3ffff [unknown] ([unknown])"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "parent",
+    "samples": 6875,
+    "samples_with_unresolved_function_or_frame": 2,
+    "unresolved_frame_counts_by_dso": {
+      "/usr/lib/x86_64-linux-gnu/libstdc++.so.6.0.33": 2
+    },
+    "examples": [
+      {
+        "header": "pipeline   20141 34677.631063:    2004008 cpu-clock:u:",
+        "unresolved": [
+          {
+            "address": "71fb991b4eb0",
+            "dso": "/usr/lib/x86_64-linux-gnu/libstdc++.so.6.0.33"
+          }
+        ],
+        "frames": [
+          "\t    71fb991b4eb0 [unknown] (/usr/lib/x86_64-linux-gnu/libstdc++.so.6.0.33)",
+          "\t    5ff6ba25a3a9 rgn::foundation_detail::BudgetMemoryResource::do_deallocate(void*, unsigned long, unsigned long)+0x19 (/home/riege/rgn-plan-support-ownership-20261018/native/pipeline)",
+          "\t    5ff6ba6dcd8e rgn::avoidance_detail::(anonymous namespace)::improveStops(rgn::avoidance_detail::MotionIntentCache&, std::span<rgn::AvoidanceMotionIntent const, 18446744073709551615ul>, rgn::AvoidanceIntentSettings const&, rgn::AvoidanceIntentResult&)+0x21e (/home/riege/rgn-plan-support-ownership-20261018/native/pipeline)"
+        ]
+      },
+      {
+        "header": "pipeline   20141 34682.535035:    2004008 cpu-clock:u:",
+        "unresolved": [
+          {
+            "address": "71fb991b4eb0",
+            "dso": "/usr/lib/x86_64-linux-gnu/libstdc++.so.6.0.33"
+          }
+        ],
+        "frames": [
+          "\t    71fb991b4eb0 [unknown] (/usr/lib/x86_64-linux-gnu/libstdc++.so.6.0.33)",
+          "\t    5ff6ba25a3a9 rgn::foundation_detail::BudgetMemoryResource::do_deallocate(void*, unsigned long, unsigned long)+0x19 (/home/riege/rgn-plan-support-ownership-20261018/native/pipeline)",
+          "\t    5ff6ba41b46f std::_Sp_counted_ptr_inplace<rgn::avoidance_detail::MotionIntentCache, rgn::foundation_detail::SharedBudgetAllocator<rgn::avoidance_detail::MotionIntentCache>, (__gnu_cxx::_Lock_policy)2>::_M_dispose()+0x3f (/home/riege/rgn-plan-support-ownership-20261018/native/pipeline)"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "guidance-parent",
+    "samples": 7066,
+    "samples_with_unresolved_function_or_frame": 0,
+    "unresolved_frame_counts_by_dso": {},
+    "examples": []
+  },
+  {
+    "name": "aligned-final-249Hz",
+    "samples": 3474,
+    "samples_with_unresolved_function_or_frame": 0,
+    "unresolved_frame_counts_by_dso": {}
+  }
+]

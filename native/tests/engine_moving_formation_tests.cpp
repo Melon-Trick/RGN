@@ -1,5 +1,6 @@
 #include <rgn/engine/navigation_engine.h>
 #include <rgn/framework/memory/retained_memory_budget.h>
+#include <rgn/motion/trajectory/motion_plan.h>
 #include <rgn/planning/core/query_options.h>
 #include <rgn/world/geometry/triangle_soup.h>
 
@@ -58,6 +59,8 @@ void replay(bool reverse) {
                         .separation(2.4F))
             .timing(NavigationMotionScheduleSettings{}.step(1.F / 30.F).steps(40000).hold(2))
             .probe(3, .01F);
+    const std::weak_ptr<const Path> retired =
+        engine.motionPlan(observed[0].agent)->segment(0)->sharedPath();
     auto formation = engine.prepareMovingFormation(*table, observed, guide, config);
     require(formation.timeline().status == PathStatus::success,
             "Engine shared formation admission");
@@ -107,6 +110,7 @@ void replay(bool reverse) {
         require(engine.status(actor.agent).state == NavigationEngineAgentState::succeeded,
                 "Engine common lifecycle arrival");
     require(engine.cancel(observed[0].agent), "cancel member");
+    require(retired.expired(), "retained formation terrain does not pin cancelled source plans");
     require(engine.updateMovingFormation(formation, observed).status != PathStatus::success,
             "cancel invalidates complete group");
 }

@@ -3,6 +3,7 @@
 #include <rgn/motion/avoidance/physical_avoidance_intents.h>
 #include <rgn/motion/avoidance/prepared_avoidance_intents.h>
 #include <rgn/motion/trajectory/motion_plan.h>
+#include <rgn/motion/trajectory/motion_plan_support.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
 
 #include <algorithm>
@@ -15,7 +16,6 @@
 #include <rgn_editor/runner.h>
 #include <rgn_editor/runner/intent_step.h>
 
-#include "rgn/world/geometry/trajectory_constraint.h"
 #include "rgn_editor/actors/runtime/actor_state.h"
 #include "rgn_editor/reporting/run_report.h"
 #include "rgn_editor/scene/document.h"
@@ -41,8 +41,11 @@ bool Runner::observeAvoidanceActors(const Document& document) {
             auto settings = document.avoidanceMotion;
             settings.offset(actor.avoidanceOffset);
             if (const auto* source = actor.controller.motionPlan()) {
-                settings.support(std::shared_ptr<const TrajectoryConstraint>(source->sharedPath(),
-                                                                             source->constraint()),
+                // O(D) support lookup for D singleton wrappers (a leaf is O(1)),
+                // replacing an O(1) plan alias. The observation retains its oracle
+                // without pinning P+C route/curve bytes after controller replacement.
+                // Observation/profile capture and retirement costs remain separate.
+                settings.support(motion_detail::MotionPlanSupportAccess::retain(*source),
                                  source->clearanceRadius());
             }
             if (!physical->observeMotion(actor.avoidanceId,

@@ -74,6 +74,13 @@ les remplacements Studio répétés ; les aliases temporaires du read-set resten
 nécessaires jusqu'à la publication. Ce scope ne qualifie pas la rétention interne
 d'une contrainte personnalisée fournie par l'hôte ni une borne RSS.
 
+`support-consumers` ajoute les consommateurs de terrain : adaptateur corporel
+Ground, observations d'évitement, formations Engine/C/Java et replays Studio de
+formations/croisements. Il conserve les contrats asynchrones, les corpus Recast,
+les gardes ABI/configuration et la publication Java. Les tests d'ownership
+n'établissent ni un plafond RSS ni la qualification d'une physique hôte arbitraire.
+
+
 `incremental-scale` complète `incremental` par la capture fine Volume jusqu'à
 96³, avant/après édition, avec comparaison de chaque voisin aux règles natives,
 budgets et libération du stockage. Les deux charges Recast comparent les routes

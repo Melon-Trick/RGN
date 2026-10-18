@@ -90,7 +90,7 @@ baseline de164défauts inchangés. Les contrôles de layout/Java/configuration s
 dans les33contrats ciblés, pas une qualification générale de tous les ports.
 
 Flamme courante :6875échantillons,période pondérée13,778s CPU,aucune perte signalée,
-0% inconnu,faits identiques au run sans profiler. Parts inclusives chevauchantes :
+0% de marqueur [unknown] dans les piles pliées (les symboles de bibliothèque non résolus sont exclus de ce compteur),faits identiques au run sans profiler. Parts inclusives chevauchantes :
 proposant stationnaire2,11%,prévisions26,59%,amélioration des arrêts34,56% et
 LocalAvoidanceSystem86,82%. L’absence d’un symbole peut venir de l’inlining ;
 aucun coût nul ou gain CPU n’en est déduit. Raw perf gelé au chemin/SHA de
@@ -128,3 +128,5 @@ pas une ancienne exécution à la place des nouveaux replays.
 
 [Archive de validation](validation.zip) : 1,004,874 octets ;SHA-256 `0954c85d8efd86dfcc7278e28211b099b697f24a1b29ffd6fb8778a1a10572b4`.
 Archive parent SHA-256 `f4457243c1dd751b8fabb69fa1cbbfd79ecab3938e1dd658426d717402f5cd33`.
+
+Précision de résolution : [audit des piles brutes](../support-consumers-20261018/README.md). Les métriques archivées restent inchangées ; le compteur historique plié ne qualifie pas la résolution de tous les symboles.

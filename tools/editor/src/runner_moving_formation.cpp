@@ -1,5 +1,7 @@
 #include <rgn/framework/memory/shared_budget_allocator.h>
 #include <rgn/motion/control/navigation_moving_formation.h>
+#include <rgn/motion/trajectory/motion_plan.h>
+#include <rgn/motion/trajectory/motion_plan_support.h>
 
 #include <algorithm>
 #include <chrono>
@@ -19,7 +21,6 @@
 #include "rgn/planning/coordination/navigation_reservations.h"
 #include "rgn/planning/core/navigation_pathing_types.h"
 #include "rgn/planning/core/query_options.h"
-#include "rgn/world/geometry/trajectory_constraint.h"
 #include "rgn_editor/actors/behavior/behavior.h"
 #include "rgn_editor/reporting/run_report.h"
 #include "rgn_editor/scene/document.h"
@@ -83,16 +84,19 @@ bool Runner::prepareMovingFormation(const Document& document) {
                    2 * sizeof(NavDomain)))
             return refused(PathStatus::budgetExceeded,
                            "Formation mobile : admission profils refusee");
-        auto plan = std::make_shared<MotionPlan>(*source);
-        const auto* constraint = plan->constraint();
-        const auto clearance = plan->clearanceRadius();
+        // O(D) lookup/O(1) local space per member, instead of an O(1) allocated
+        // facade wrapping the full plan. Remove that allocation and P+C pinned
+        // source/curve bytes; shared terrain, profile copies and group buffers stay.
+        // Allocator/destruction and physical forecast costs are separate.
+        auto constraint = motion_detail::MotionPlanSupportAccess::retain(*source);
+        const auto clearance = source->clearanceRadius();
         if (!constraint)
             return refused(PathStatus::invalidRequest, "Formation mobile : oracle absent");
         movingFormationMembers_.push_back(
             {i + 1,
              actor.controller.agent(),
              actor.observedMovement(),
-             std::shared_ptr<const TrajectoryConstraint>(std::move(plan), constraint),
+             std::move(constraint),
              clearance,
              actor.reservation->radius + document.reservationRecovery.trackingMargin,
              actor.reservation->centerOffset});

@@ -119,7 +119,7 @@ mesure le processus complet : référence486,432ms,candidat480,497ms,contrôle48
 Ces mesures n’établissent ni gain CPU robuste ni résolution générale de la variabilité.
 
 La flamme exploitable contient7066 échantillons (période pondérée14,160s CPU),
-aucune perte signalée et0% symbole inconnu. Parts inclusives chevauchantes :
+aucune perte signalée et0% de marqueur [unknown] dans les piles pliées ; ce compteur exclut les fonctions non résolues dont la bibliothèque est connue. Parts inclusives chevauchantes :
 `proposeStationaryGroundRoute`2,04%,routeur0,028%,`forecastIntentActor`26,95%,
 `improveStops`35,75%,`LocalAvoidanceSystem`87,05%. Les absences peuvent provenir
 d’inlining ; ne pas les lire comme un coût nul. La préparation spatiale ne domine
@@ -158,3 +158,5 @@ données perf restent dans les chemins Linux conservés, avec leur empreinte ; i
 sont pas des sources du dépôt ni une garantie de qualification globale.
 
 [Archive de validation](validation.zip) : 12,394,107 octets ; SHA-256 `f4457243c1dd751b8fabb69fa1cbbfd79ecab3938e1dd658426d717402f5cd33`.
+
+Précision de résolution : [audit des piles brutes](../support-consumers-20261018/README.md). Les métriques archivées restent inchangées ; le compteur historique plié ne qualifie pas la résolution de tous les symboles.

@@ -1,6 +1,8 @@
 #include <rgn/engine/session/navigation_service.h>
 #include <rgn/engine/session/navigation_service_state.h>
 #include <rgn/framework/memory/shared_budget_allocator.h>
+#include <rgn/motion/trajectory/motion_plan.h>
+#include <rgn/motion/trajectory/motion_plan_support.h>
 #include <rgn/planning/core/query_interruption.h>
 
 #include <cstddef>
@@ -84,11 +86,16 @@ NavigationServiceMovingFormation NavigationService::prepareMovingFormation(
             for (const auto& member : program.members)
                 if (member.handle == observation.agent)
                     return result;
-            auto plan = std::allocate_shared<MotionPlan>(
-                SharedBudgetAllocator<MotionPlan>{control.memoryBudget.get()},
-                *agent->plan->segment(0));
-            const auto* constraint = plan->constraint();
-            const auto clearance = plan->clearanceRadius();
+            // Borrow/copy the admitted leaf with O(1) local storage, then retain
+            // only its support: O(D) for D singleton wrappers (normally a leaf).
+            // Remove one allocated facade per member and P+C pinned source/curve
+            // bytes after cancellation/replan. O(n+I) group/profile buffers (I copied
+            // identifiers), request
+            // guards, terrain ownership and forecast work are unchanged. Allocator,
+            // shared-reference and eventual destruction latency remain separate.
+            const auto plan = *agent->plan->segment(0);
+            auto constraint = motion_detail::MotionPlanSupportAccess::retain(plan);
+            const auto clearance = plan.clearanceRadius();
             if (!constraint)
                 return result;
             program.members.push_back({observation.agent, agent->request});
@@ -96,7 +103,7 @@ NavigationServiceMovingFormation NavigationService::prepareMovingFormation(
                 {gate.identity,
                  agent->profile,
                  observation.observed,
-                 std::shared_ptr<const TrajectoryConstraint>(std::move(plan), constraint),
+                 std::move(constraint),
                  clearance,
                  gate.radius,
                  gate.centerOffset});

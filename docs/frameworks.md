@@ -47,6 +47,12 @@ le remplacement avec le support indépendant ; la courbe et le plan antérieurs
 peuvent ainsi être libérés après le commit collectif. Aucune dépendance d'une
 contrainte fournie par l'hôte n'est supprimée implicitement.
 [Ownership et limites](../test/benchmarks/reports/plan-support-ownership-20261018/README.md).
+Les observations physiques et les deux adaptateurs de formations utilisent aussi ce
+port ;les façades MotionPlan seulement propriétaires d’oracle sont retirées.
+Le compositeur Editor [makeGroundBodySupport](../tools/editor/include/rgn_editor/ground_motion.h)
+sépare cet ownership de la correction/fitting des routes. Son interface conserve
+les stamps,le score de place et la capacité concurrente des oracles injectés.
+[Consommateurs et limites](../test/benchmarks/reports/support-consumers-20261018/README.md).
 
 Le [contrat de budget CBS](../native/internal/rgn/motion/control/cbs/budget/contract.h)
 sépare les politiques fixe et temps/mémoire de leur composition immuable.

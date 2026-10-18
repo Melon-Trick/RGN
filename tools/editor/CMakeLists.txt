@@ -191,6 +191,12 @@ target_sources(rgn_editor_simulation PRIVATE src/runner_moving_formation.cpp)
 target_sources(rgn_editor_simulation PRIVATE src/runner_reservation_catalog.cpp src/coordination/arrival/placement.cpp)
 target_sources(rgn_editor_simulation PRIVATE src/coordination/arrival/rested_retarget.cpp)
 target_include_directories(rgn_editor_simulation SYSTEM PRIVATE "${PROJECT_SOURCE_DIR}/test/integrations/jolt")
+add_executable(rgn.editor-ground-support-tests tests/ground_support_tests.cpp)
+target_link_libraries(rgn.editor-ground-support-tests PRIVATE rgn_editor_model)
+rgn_enable_clang_tidy(rgn.editor-ground-support-tests)
+add_test(NAME rgn.editor-ground-support COMMAND rgn.editor-ground-support-tests)
+set_tests_properties(rgn.editor-ground-support PROPERTIES TIMEOUT 30 LABELS "editor;ownership;regression")
+
 rgn_enable_clang_tidy(rgn_editor_simulation)
 
 # Async lifetime is independent of simulation; scene preparation is its consumer.
@@ -693,6 +699,7 @@ add_test(NAME rgn.editor-moving-formation-groups COMMAND rgn.editor-moving-forma
 set_tests_properties(rgn.editor-moving-formation-groups PROPERTIES TIMEOUT 240 LABELS "editor;coordination;regression")
 add_executable(rgn.editor-moving-formation-third-tests tests/moving_formation_third_tests.cpp)
 target_link_libraries(rgn.editor-moving-formation-third-tests PRIVATE rgn_editor_model)
+target_include_directories(rgn.editor-moving-formation-third-tests PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
 rgn_enable_clang_tidy(rgn.editor-moving-formation-third-tests)
 add_test(NAME rgn.editor-moving-formation-third COMMAND rgn.editor-moving-formation-third-tests
     "${PROJECT_SOURCE_DIR}/test/fixtures/recast-v1.6.0/dungeon.obj" "${CMAKE_CURRENT_BINARY_DIR}/moving-formation-third")

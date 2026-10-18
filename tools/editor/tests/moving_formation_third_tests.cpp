@@ -27,24 +27,26 @@ using namespace rgn;
 using namespace rgn_editor;
 using namespace rgn_editor::moving_formation_test;
 #include <rgn/motion/trajectory/motion_plan.h>
-#include <rgn/world/geometry/trajectory_constraint.h>
+#include <rgn/motion/trajectory/motion_plan_support.h>
 
 #include <vector>
 
 #include <rgn_editor/actors/body.h>
+#include <rgn_editor/actors/definition.h>
+#include <rgn_editor/actors/runtime/actor_state.h>
 #include <rgn_editor/body_audit.h>
 namespace {
 NavigationMovingFormationAgent capture(const ActorState& actor,
                                        const ActorDefinition& definition,
                                        std::uint64_t id,
                                        float margin) {
-    auto plan = std::make_shared<MotionPlan>(*actor.controller.motionPlan());
-    const auto* oracle = plan->constraint();
+    const auto* plan = actor.controller.motionPlan();
+    auto oracle = motion_detail::MotionPlanSupportAccess::retain(*plan);
     const auto clearance = plan->clearanceRadius();
     return {id,
             actor.controller.agent(),
             actor.observedMovement(),
-            std::shared_ptr<const TrajectoryConstraint>(std::move(plan), oracle),
+            std::move(oracle),
             clearance,
             bodyEnclosingRadius(definition.body,
                                   definition.profile.radius,
