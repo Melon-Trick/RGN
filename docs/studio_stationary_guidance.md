@@ -78,8 +78,9 @@ natif courant ; le rendu et la timeline utilisent le preview du plan réel.
 de leur limite de préparation. Les lectures atomiques par compteur peuvent s'intercaler :
 elles ne constituent pas une transaction cohérente du travail concurrent ultérieur.
 
-Le graphe fini comporte au plus quatre coins par obstacle et deux extrémités :
-un refus `noPath` ne prouve pas une impossibilité géométrique. Aucun solveur CBS,
+Le proposant essaie les quatre coins par obstacle, puis ajoute des sorties entre
+paires proches après `noPath`, sous les quotas cumulés. Les bornes des deux graphes
+figurent ci-dessous ; `noPath` ne prouve pas une impossibilité géométrique. Aucun solveur CBS,
 déplacement de voisin garé, garantie de complétude, correction de physique hôte
 ou progression universelle n'est ajouté par cette stratégie.
 
