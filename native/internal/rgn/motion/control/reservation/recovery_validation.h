@@ -1,6 +1,7 @@
 #pragma once
 
 #include <rgn/motion/control/navigation_reservation_recovery.h>
+#include <rgn/motion/control/reservation/forecast_view.h>
 #include <rgn/planning/core/query_options.h>
 
 #include <cstddef>
@@ -39,7 +40,7 @@ invalidRecoveryGroup(std::size_t count, const NavigationReservationRecoverySetti
 /// Shared physical/ownership contract before either priority or CBS departure search.
 [[nodiscard]] std::optional<NavigationReservationRecovery>
 invalidPreparedReservations(const NavigationReservations& table,
-                            std::span<const NavigationPreparedReservation> agents,
+                            ReservationRouteReadView agents,
                             const NavigationReservationRecoverySettings& settings,
                             NavigationReservationInfo stamp,
                             std::pmr::memory_resource* memory = std::pmr::get_default_resource());

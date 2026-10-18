@@ -26,7 +26,7 @@ public:
     [[nodiscard]] CbsOccupancyCheck check(std::size_t agent,
                                           motion_detail::ReservationDepartureOption option,
                                           std::span<const CbsFixedOccupancy> restrictions) const {
-        const auto& candidate = agents_.routes(agent)[option.route];
+        const auto candidate = agents_.routes(agent)[option.route];
         const auto selected = indexed_(agent, option);
         for (const auto& obstacle : obstacles_) {
             const auto hit =
@@ -43,7 +43,7 @@ public:
         for (const auto& fixed : restrictions) {
             if (fixed.agent == agent)
                 continue;
-            const auto& route = agents_.routes(fixed.agent)[fixed.option.route];
+            const auto route = agents_.routes(fixed.agent)[fixed.option.route];
             if (conflict_(
                     selected,
                     indexed_(fixed.agent, fixed.option),

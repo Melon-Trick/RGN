@@ -3,6 +3,8 @@
 #include <rgn/motion/control/navigation_motion_schedule.h>
 #include <rgn/motion/control/navigation_reservation_cbs_settings.h>
 #include <rgn/motion/control/navigation_reservation_recovery.h>
+#include <rgn/motion/control/reservation/forecast.h>
+#include <rgn/motion/control/schedule/motion_rollout.h>
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/planning/coordination/navigation_reservations.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
@@ -14,6 +16,8 @@
 #include <cmath>
 #include <cstddef>
 #include <memory>
+#include <memory_resource>
+#include <new>
 #include <optional>
 #include <ratio>
 #include <string>
@@ -30,6 +34,24 @@
 
 namespace rgn_editor {
 using namespace rgn;
+motion_detail::MotionForecast
+ActorState::reservationForecast(const ActorDefinition& definition,
+                                const NavigationMotionScheduleSettings& settings,
+                                std::pmr::memory_resource* memory,
+                                const QueryControl& execution) const {
+    try {
+        if (runnable && !arrived && !actions && !model)
+            return motion_detail::buildMotionForecast(
+                controller, observedMovement(), settings, memory, execution);
+        motion_detail::MotionForecast result(memory);
+        result.metadata = reservationSchedule(definition, settings, nullptr, nullptr, execution);
+        return result;
+    } catch (const std::bad_alloc&) {
+        motion_detail::MotionForecast result(memory);
+        result.metadata.status = PathStatus::budgetExceeded;
+        return result;
+    }
+}
 bool ActorState::reservationCanWait(const ActorDefinition& definition) const {
     return velocity == Vec3{} && acceleration == Vec3{} && (!actions || actions->canWait())
            && (!model || drivenForecast(definition).canHold());
@@ -206,8 +228,9 @@ bool Runner::maintainReservations(const Document& document) {
         if (first != actors_.end()
             && !recoverReservations(document,
                                     static_cast<std::size_t>(first - actors_.begin()),
-                                    reservationBrakeRequested_ ? ReservationRecoveryRequest::brake
-                                                               : ReservationRecoveryRequest::reconcile))
+                                    reservationBrakeRequested_
+                                        ? ReservationRecoveryRequest::brake
+                                        : ReservationRecoveryRequest::reconcile))
             return false;
     }
     // Reconcile the entire group before advancing any controller. A lost allocation or an
@@ -333,9 +356,9 @@ bool Runner::prepareReservations(const Document& document, bool continuation) {
         if (!definition.enabled)
             continue;
         const float radius = bodyEnclosingRadius(definition.body,
-                                                   definition.profile.radius,
-                                                   definition.profile.height,
-                                                   actor.controller.agent().radius);
+                                                 definition.profile.radius,
+                                                 definition.profile.height,
+                                                 actor.controller.agent().radius);
         const Vec3 offset{0, 0, definition.profile.height * .5F};
         actor.reservation = NavigationReservationExecution{}
                                 .source(reservations_)

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <rgn/motion/control/reservation/forecast.h>
 #include <rgn/motion/control/reservation/recovery_validation.h>
 
 #include <cstddef>
@@ -13,4 +14,13 @@ forecastRecoveryMotion(const NavigationReservationRecoveryAgent& agent,
                        const NavigationReservationRecoverySettings& settings,
                        std::size_t remainingPoints,
                        const RecoveryForecast* forecast);
+/// Catalogue owner variant; ordinary controller points are produced directly
+/// into the caller's admitted PMR. Existing driven/action results stay raw.
+[[nodiscard]] MotionForecast
+forecastRecoveryStorage(const NavigationReservationRecoveryAgent& agent,
+                        NavigationReservationInfo stamp,
+                        const NavigationReservationRecoverySettings& settings,
+                        std::size_t remainingPoints,
+                        const RecoveryForecast* forecast,
+                        std::pmr::memory_resource* memory);
 } // namespace rgn::motion_detail

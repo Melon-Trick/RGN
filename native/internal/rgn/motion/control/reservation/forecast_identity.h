@@ -1,5 +1,5 @@
 #pragma once
-#include <rgn/motion/control/navigation_reservation_recovery.h>
+#include <rgn/motion/control/reservation/forecast_view.h>
 
 #include <bit>
 #include <cstddef>
@@ -9,8 +9,8 @@ namespace rgn::coordination_detail {
 // Exact identity within the prepared-occupancy contract, with no approximate geometric merge.
 // The first source index remains the representative; its host provenance is never replaced.
 template <class Expand>
-bool identicalReservationForecast(const NavigationPreparedReservation& a,
-                                  const NavigationPreparedReservation& b,
+bool identicalReservationForecast(const motion_detail::ReservationPreparedReadView& a,
+                                  const motion_detail::ReservationPreparedReadView& b,
                                   const Expand& expand) {
     expand();
     const auto scalar = [](float x, float y) {

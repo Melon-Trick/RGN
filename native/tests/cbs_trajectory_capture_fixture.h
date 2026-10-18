@@ -69,9 +69,9 @@ inline void trajectoryCaptureOwnership() {
                             "CBS nested index container escaped its PMR resource");
                     for (std::size_t r = 0; r < agents.routes(a).size(); ++r) {
                         const auto& index = captured.routes[a][r];
-                        const auto& points = agents.routes(a)[r].schedule.points;
+                        const auto points = agents.routes(a)[r].schedule.points;
                         if (index.identity() != identity++
-                            || index.points().borrowedStorage() != points.data())
+                            || index.points().borrowedStorage() != points.borrowedStorage())
                             throw std::runtime_error(
                                 "CBS route index identity or point borrow changed");
                         ++routeCount;

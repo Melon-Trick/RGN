@@ -2,6 +2,7 @@
 
 #include <rgn/motion/control/command_application.h>
 #include <rgn/motion/control/navigation_motion_schedule.h>
+#include <rgn/motion/control/reservation/forecast.h>
 #include <rgn/motion/control/schedule/hold.h>
 #include <rgn/planning/core/query_interruption.h>
 
@@ -73,4 +74,25 @@ NavigationMotionSchedule rolloutMotion(MovementController& controller,
     result.status = PathStatus::budgetExceeded;
     return result;
 }
+/// Same capture/admission for raw public schedules and private owned forecasts.
+/// The output sink owns allocation and primitive storage; the integrator above
+/// alone owns physical steps, observations, rounded clocks and hold semantics.
+template <class Points>
+NavigationMotionSchedule forecastMotionInto(const MovementController& source,
+                                            const MovementState& initial,
+                                            const NavigationMotionScheduleSettings& settings,
+                                            Points& points,
+                                            const QueryControl& execution) {
+    if (!settings.valid() || !initial.valid() || !source.valid())
+        return {};
+    auto snapshot = snapshotMotionController(source);
+    if (!snapshot)
+        return {};
+    return rolloutMotion(*snapshot, initial, settings, points, execution);
+}
+[[nodiscard]] MotionForecast buildMotionForecast(const MovementController& source,
+                                                 const MovementState& initial,
+                                                 const NavigationMotionScheduleSettings& settings,
+                                                 std::pmr::memory_resource* memory,
+                                                 const QueryControl& execution);
 } // namespace rgn::motion_detail

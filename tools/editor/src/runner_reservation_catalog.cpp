@@ -1,8 +1,14 @@
 #include <rgn/engine/routing/navigation_reservation_route_catalog.h>
 #include <rgn/engine/session/reservation_route_candidates.h>
 #include <rgn/engine/session/reservation_route_occupancy.h>
+#include <rgn/framework/memory/admission_peak_memory_resource.h>
+#include <rgn/framework/memory/budget_memory_resource.h>
 #include <rgn/motion/control/arrival/controller.h>
 #include <rgn/motion/control/navigation_reservation_catalog.h>
+#include <rgn/motion/control/reservation/candidate_view.h>
+#include <rgn/motion/control/reservation/catalog_publication.h>
+#include <rgn/motion/control/reservation/forecast.h>
+#include <rgn/motion/control/reservation/forecast_view.h>
 #include <rgn/motion/trajectory/motion_plan.h>
 #include <rgn/planning/core/navigation_path.h>
 
@@ -11,6 +17,7 @@
 #include <cstddef>
 #include <limits>
 #include <memory>
+#include <memory_resource>
 #include <new>
 #include <optional>
 #include <span>
@@ -110,9 +117,6 @@ bool Runner::prepareReservationCatalog(const Document& document) {
     if (!limits.valid() || !settings.valid() || settings.braking)
         return reject(0, PathStatus::invalidRequest, "Catalogue : configuration invalide");
     std::vector<std::size_t> indices, offsets;
-    std::vector<ActorState> candidates;
-    std::vector<NavigationPreparedReservation> prepared;
-    std::vector<NavigationPreparedReservationCatalog> catalogs;
     for (std::size_t i = 0; i < actors_.size(); ++i)
         if (actors_[i].reservation)
             indices.push_back(i);
@@ -132,10 +136,23 @@ bool Runner::prepareReservationCatalog(const Document& document) {
     settings.cbsSettings.control(control);
     const auto capacity = indices.size() * limits.maximumRoutes;
     RetainedMemoryBudget budget(limits.maximumBytes);
-    const auto overhead = sizeof(ActorState) + sizeof(NavigationPreparedReservation);
+    std::optional<foundation_detail::BudgetMemoryResource> sharedMemory;
+    if (settings.cbsSettings.sharedMemory())
+        sharedMemory.emplace(*settings.cbsSettings.sharedMemory());
+    foundation_detail::BudgetMemoryResource admission(
+        budget,
+        foundation_detail::BudgetMemoryResource::Reclamation::forbidden,
+        sharedMemory ? &*sharedMemory : std::pmr::get_default_resource());
+    foundation_detail::AdmissionPeakMemoryResource memory(
+        budget, &admission, reservationCatalog.peakRetainedPreparationBytes);
+    const auto overhead = sizeof(ActorState);
     if (capacity > limits.maximumBytes / overhead)
         return reject(indices.front(), PathStatus::budgetExceeded, "Catalogue : plafond memoire");
     auto retained = budget.tryReserve(capacity * overhead);
+    std::vector<ActorState> candidates;
+    std::pmr::vector<motion_detail::PreparedMotionForecast> prepared(&memory);
+    std::pmr::vector<motion_detail::ReservationPreparedReadView> views(&memory);
+    std::pmr::vector<motion_detail::ReservationCatalogReadView> catalogs(&memory);
     std::vector<engine_detail::ReservationRouteOccupant> occupants;
     if (indices.size() > (limits.maximumBytes - retained->bytes())
                              / sizeof(engine_detail::ReservationRouteOccupant)
@@ -156,9 +173,17 @@ bool Runner::prepareReservationCatalog(const Document& document) {
                              document.actors[index].controller.waypointTolerance});
     }
     candidates.reserve(capacity);
-    prepared.reserve(capacity);
+    try {
+        // Admit actual forecast/adapter capacities before allocation. Owners and
+        // their borrowed views stay stable through search and publication.
+        prepared.reserve(capacity);
+        views.reserve(capacity);
+        catalogs.reserve(indices.size());
+    } catch (const std::bad_alloc&) {
+        return reject(
+            indices.front(), PathStatus::budgetExceeded, "Catalogue : plafond de previsions");
+    }
     offsets.reserve(indices.size());
-    catalogs.reserve(indices.size());
     std::size_t points{};
     for (const auto index : indices) {
         const auto& live = actors_[index];
@@ -279,44 +304,53 @@ bool Runner::prepareReservationCatalog(const Document& document) {
                                                           : 1))
                                       .hold(settings.goalHoldSeconds)
                                       .offset(live.reservation->centerOffset);
-            auto schedule =
-                candidate.reservationSchedule(definition, forecast, nullptr, nullptr, control);
-            if (route && schedule.status == PathStatus::noPath)
+            auto schedule = candidate.reservationForecast(definition, forecast, &memory, control);
+            if (route && schedule.metadata.status == PathStatus::noPath)
                 continue;
-            if (schedule.status != PathStatus::success)
-                return reject(index, schedule.status, "Catalogue : prevision refusee");
-            if (schedule.points.size() > settings.maximumPoints - points)
+            if (schedule.metadata.status != PathStatus::success)
+                return reject(index, schedule.metadata.status, "Catalogue : prevision refusee");
+            if (schedule.points().size() > settings.maximumPoints - points)
                 return reject(index, PathStatus::budgetExceeded, "Catalogue : plafond de points");
             const auto pathBytes = pathDynamicStorageBytes(candidate.route.path);
             const auto previous = retained->bytes();
             if (pathBytes > limits.maximumBytes - previous
-                || schedule.points.capacity()
+                || schedule.metadata.points.capacity()
                        > (limits.maximumBytes - previous - pathBytes) / sizeof(NavigationTimedPoint)
                 || !retained->resize(previous + pathBytes
-                                     + schedule.points.capacity() * sizeof(NavigationTimedPoint)))
+                                     + schedule.metadata.points.capacity()
+                                           * sizeof(NavigationTimedPoint)))
                 return reject(
                     index, PathStatus::budgetExceeded, "Catalogue : plafond de previsions");
-            points += schedule.points.size();
+            points += schedule.points().size();
             prepared.push_back({*live.reservation,
                                 live.observedMovement(),
                                 std::move(schedule),
                                 candidate.reservationCanWait(definition)});
+            views.push_back(prepared.back().view());
             candidate.status = "Trajet CBS " + std::to_string(route);
             candidates.push_back(std::move(candidate));
             ++reservationCatalog.preparedRoutes;
         }
         const auto& base = candidates[begin];
         const auto* plan = base.actions ? base.actions->motionPlan() : base.controller.motionPlan();
-        catalogs.push_back({std::span<const NavigationPreparedReservation>{prepared}.subspan(begin),
-                            catalogDestination(live, plan, definition)});
+        catalogs.push_back(
+            {std::span<const motion_detail::ReservationPreparedReadView>{views}.subspan(begin),
+             catalogDestination(live, plan, definition)});
     }
-    reservationCatalog.peakRetainedPreparationBytes = budget.used();
+    reservationCatalog.peakRetainedPreparationBytes =
+        std::max(reservationCatalog.peakRetainedPreparationBytes, budget.used());
     auto cbs = settings.cbsSettings;
     cbs.maximumBytes = std::min(cbs.maximumBytes, limits.maximumBytes - budget.used());
     if (cbs.maximumBytes == 0)
         return reject(indices.front(), PathStatus::budgetExceeded, "Catalogue : plafond CBS");
     reservationCatalog.catalog =
-        publishCbsReservationCatalog(*reservations_, catalogs, settings, cbs);
+        motion_detail::publishCbsCatalogChecked(*reservations_,
+                                                motion_detail::ReservationCandidateView(catalogs),
+                                                settings,
+                                                cbs,
+                                                {},
+                                                {},
+                                                {});
     auto& result = reservationCatalog.catalog;
     reservationRecoveryMs = elapsedMilliseconds(started);
     if (result.recovery.status != PathStatus::success)
@@ -328,7 +362,7 @@ bool Runner::prepareReservationCatalog(const Document& document) {
         auto& live = actors_[indices[a]];
         const auto selected = offsets[a] + result.selectedRoutes[a];
         auto& candidate = candidates[selected];
-        const auto& forecast = prepared[selected].schedule.points;
+        const auto forecast = prepared[selected].schedule.points();
         const auto& scheduled = result.recovery.schedules[a].points;
         live.actionReservationStart = seconds + scheduled[scheduled.size() - 2].seconds
                                       - forecast[forecast.size() - 2].seconds;

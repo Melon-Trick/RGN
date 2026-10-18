@@ -22,7 +22,8 @@ struct CbsOutputTrajectories {
 // Borrow a validated nonempty forecast. Prepend its initial hold only for a
 // positive departure delay, translate timestamps, then extend the certified
 // final rest to the shared horizon. Preserve knot positions and allocation order.
-inline void shiftCbsTrajectory(std::span<const NavigationTimedPoint> source,
+template <class Points>
+inline void shiftCbsTrajectory(const Points& source,
                                double delay,
                                double horizon,
                                std::pmr::vector<NavigationTimedPoint>& points) {

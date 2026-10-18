@@ -1,6 +1,6 @@
 # Travail restant — RGN
 
-État du **18 octobre 2026**. La migration RGN dispose d’une
+État du **19 octobre 2026**. La migration RGN dispose d’une
 [qualification limitée et de refus conservés](test/benchmarks/reports/rgn-identity-20261002/README.md) ;
 le lot daté du 2 octobre conserve 375 contrats fonctionnels Linux et
 21 contrats de benchmark séparés après correction du suivi. Mesures comparées et autres plateformes restent
@@ -535,12 +535,22 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
   bornés et audits conservés. 21 entrées de benchmarks (20 identiques, une
   requalifiée), quatre préparations contrôlées et quatre profils passent.
   [Contrat et limites](test/benchmarks/reports/logical-point-read-20261018/README.md).
-  Prochaine action : propriétaire de prévisions au format plat exact de 20 octets,
-  admission et chevauchement des buffers, avec tous les points logiques. La vue
-  intégrée utilise encore le stockage brut, sans gain mémoire livré.
+  Prévisions ordinaires compactes qualifiées Engine/Studio : records20octets,
+  mêmes primitives/points logiques, admission PMR et pic ancien/nouveau.
+  Préparation périmétrique16 :2838080→2583488octets (−8,97%), index+8octets.
+  Après105contrats initiaux puis29consommateurs,31contrats finaux et
+  FFM/publication passent par plateforme. Par plateforme :18Ground/96arrivées,
+  82296checks de tubes,27rapports ne changeant que sur deux compteurs audités,
+  huit catalogues bornés/192arrivées sûres.21benchmarks :19identiques, deux
+  remesurés ; quatre comparatifs réels et quatre profils passants. Aucun gain
+  CPU global revendiqué ; modèles/actions bruts et mémoire transversale partiels.
+  [Contrats, mesures et limites](test/benchmarks/reports/owned-forecast-points-20261018/README.md).
+  Prochaine action : échantillonnage partagé des trajectoires mesuré dans les
+  flammes, puis trace du refus de préparation64 et du quota logique65536 ;
+  ne pas l'attribuer à la seule mémoire.
   La suppression affine avant délai est exclue après contre-exemple natif à0,15s ;
   les séries de bits sont exclues pour leur coût de lecture. Le plat passe le
-  microbenchmark, sans intégration ni gain de production livré. Conserver les
+  microbenchmark ; l'intégration ordinaire est qualifiée ci-dessus. Conserver les
   quotas logiques, les observations/annulations par pas et les ancres d’arrivée.
   [Cinq catégories et limites](test/benchmarks/reports/forecast-representation-20261018/README.md).
   [Diagnostic](test/benchmarks/reports/forecast-storage-contact-20261018/README.md). Le diagnostic antérieur

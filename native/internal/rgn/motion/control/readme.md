@@ -26,6 +26,18 @@ d'implémentation ne crée pas une nouvelle politique de steering.
 | `guidance/` | Propositions spatiales bornées autour d’occupations immobiles ; aucune autorité de mouvement/publication | Contrats de support/géométrie, ledger partagé et port du routeur incrémental ; aucune copie du solveur |
 | `schedule/` | Rollout des mouvements ordinaires/pilotés et holds communs | Contrats publics, commande du contrôleur et réservations |
 
+Les données de prévision appartiennent à `reservation/forecast.h` et leurs vues
+empruntées à `reservation/forecast_view.h`. Les réservations ne dépendent pas du
+rollout pour lire ces données. La production ordinaire est déclarée dans
+`schedule/motion_rollout.h` : elle partage l'intégrateur du résultat public brut
+et choisit un sink compact privé, sans retirer de points logiques. Modèles
+pilotés et actions gardent leur résultat brut et leur exécuteur distinct.
+Les catalogues Engine/Studio possèdent les buffers et composent les ressources
+PMR du framework ; validation, départs et publication consomment les mêmes vues
+que les entrées publiques brutes. Ressources, métadonnées et stockage restent
+vivants et stables pendant tous les emprunts. Cette frontière n'établit pas une
+admission mémoire transversale complète ; PUB-001 reste ouvert.
+
 Le contrat [CBS partagé](cbs/search/contract.h) est utilisable sans moteur.
 Les stratégies restent dans leurs fichiers propriétaires et satisfont ce
 contrat. [Le scheduler](cbs/scheduler.h) est le port transactionnel de l'adaptateur

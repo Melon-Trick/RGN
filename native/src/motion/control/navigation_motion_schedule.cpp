@@ -1,5 +1,6 @@
 #include <rgn/motion/control/movement_controller.h>
 #include <rgn/motion/control/navigation_motion_schedule.h>
+#include <rgn/motion/control/reservation/forecast.h>
 #include <rgn/motion/control/schedule/motion_rollout.h>
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/planning/coordination/navigation_reservations.h>
@@ -8,6 +9,7 @@
 #include <cmath>
 #include <cstddef>
 #include <limits>
+#include <memory_resource>
 #include <optional>
 #include <utility>
 #include <vector>
@@ -55,15 +57,22 @@ NavigationMotionSchedule buildMotionSchedule(const MovementController& source,
                                              const NavigationMotionScheduleSettings& settings,
                                              const QueryControl& execution) {
     NavigationMotionSchedule result;
-    if (!settings.valid() || !initial.valid() || !source.valid())
-        return result;
-    auto snapshot = snapshotMotionController(source);
-    if (!snapshot)
-        return result;
     std::vector<NavigationTimedPoint> points;
-    result = motion_detail::rolloutMotion(*snapshot, initial, settings, points, execution);
+    result = motion_detail::forecastMotionInto(source, initial, settings, points, execution);
     if (result.status == PathStatus::success)
         result.points = std::move(points);
+    return result;
+}
+motion_detail::MotionForecast
+motion_detail::buildMotionForecast(const MovementController& source,
+                                   const MovementState& initial,
+                                   const NavigationMotionScheduleSettings& settings,
+                                   std::pmr::memory_resource* memory,
+                                   const QueryControl& execution) {
+    MotionForecast result(memory);
+    result.metadata = forecastMotionInto(source, initial, settings, result.packed, execution);
+    if (result.metadata.status != PathStatus::success)
+        result.clear();
     return result;
 }
 } // namespace rgn

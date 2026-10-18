@@ -86,7 +86,8 @@ inline void pairGeometryAndDiagnostics() {
                 agents.routes(0)[1].execution.radius + .05F,
                 agents.routes(1)[0].execution.radius + .05F};
             if (a.index != &capture.routes[0][1] || b.index != &capture.routes[1][0]
-                || a.index->points().borrowedStorage() != agents.routes(0)[1].schedule.points.data()
+                || a.index->points().borrowedStorage()
+                       != agents.routes(0)[1].schedule.points.borrowedStorage()
                 || a.delay != .375 || b.delay != .25 || a.horizon != 9 || b.horizon != 9 || !a.held
                 || !b.held || radius.first != expected.first || radius.second != expected.second)
                 throw std::runtime_error("CBS pair view/radius/borrow changed");

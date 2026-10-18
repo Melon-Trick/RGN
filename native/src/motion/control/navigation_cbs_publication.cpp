@@ -1,4 +1,6 @@
 #include <rgn/framework/memory/retained_memory_budget.h>
+#include <rgn/motion/control/cbs/execution_control.h>
+#include <rgn/motion/control/cbs/scheduler.h>
 #include <rgn/motion/control/navigation_cbs_reservations.h>
 #include <rgn/motion/control/navigation_motion_schedule.h>
 #include <rgn/motion/control/navigation_reservation_catalog.h>
@@ -6,8 +8,6 @@
 #include <rgn/motion/control/navigation_reservation_recovery.h>
 #include <rgn/motion/control/reservation/candidate_view.h>
 #include <rgn/motion/control/reservation/catalog_publication.h>
-#include <rgn/motion/control/cbs/execution_control.h>
-#include <rgn/motion/control/cbs/scheduler.h>
 #include <rgn/motion/control/reservation/recovery_validation.h>
 #include <rgn/planning/coordination/navigation_reservations.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
@@ -199,14 +199,14 @@ previewCbsReservationCatalog(const NavigationReservations& table,
                                      {});
     return result;
 }
-NavigationReservationCatalogRecovery motion_detail::publishCbsCatalogChecked(
-    NavigationReservations& table,
-    std::span<const NavigationPreparedReservationCatalog> agents,
-    const NavigationReservationRecoverySettings& recovery,
-    const NavigationReservationCbsSettings& settings,
-    const QueryControl& control,
-    const std::function<PathStatus()>& beforePublication,
-    const std::function<PathStatus()>& admissionControl) {
+NavigationReservationCatalogRecovery
+motion_detail::publishCbsCatalogChecked(NavigationReservations& table,
+                                        ReservationCandidateView agents,
+                                        const NavigationReservationRecoverySettings& recovery,
+                                        const NavigationReservationCbsSettings& settings,
+                                        const QueryControl& control,
+                                        const std::function<PathStatus()>& beforePublication,
+                                        const std::function<PathStatus()>& admissionControl) {
     NavigationReservationCatalogRecovery result;
     const motion_detail::ReservationCandidateView view(agents);
     result.recovery = previewChecked(table,
@@ -237,7 +237,12 @@ publishCbsReservationCatalog(NavigationReservations& table,
                              const NavigationReservationRecoverySettings& recovery,
                              const NavigationReservationCbsSettings& settings,
                              const QueryControl& control) {
-    return motion_detail::publishCbsCatalogChecked(
-        table, agents, recovery, settings, control, {}, {});
+    return motion_detail::publishCbsCatalogChecked(table,
+                                                   motion_detail::ReservationCandidateView(agents),
+                                                   recovery,
+                                                   settings,
+                                                   control,
+                                                   {},
+                                                   {});
 }
 } // namespace rgn

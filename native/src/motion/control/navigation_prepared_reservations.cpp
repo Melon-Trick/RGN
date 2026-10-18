@@ -20,7 +20,7 @@
 namespace rgn {
 std::optional<NavigationReservationRecovery>
 motion_detail::invalidPreparedReservations(const NavigationReservations& table,
-                                           std::span<const NavigationPreparedReservation> agents,
+                                           ReservationRouteReadView agents,
                                            const NavigationReservationRecoverySettings& settings,
                                            NavigationReservationInfo stamp,
                                            std::pmr::memory_resource* memory) {

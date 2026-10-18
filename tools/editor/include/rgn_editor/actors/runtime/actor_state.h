@@ -11,6 +11,7 @@
 #include <cstdint>
 #include <limits>
 #include <memory>
+#include <memory_resource>
 #include <optional>
 #include <string>
 #include <vector>
@@ -20,6 +21,9 @@
 #include <rgn_editor/motion_preview.h>
 #include <rgn_editor/retained_routing.h>
 
+namespace rgn::motion_detail {
+struct MotionForecast;
+}
 namespace rgn_editor {
 struct ActorState {
     std::shared_ptr<RetainedActorRouting> retainedRouting;
@@ -76,6 +80,12 @@ struct ActorState {
                         std::vector<rgn::TrajectoryConstraintStamp>* stamps = nullptr,
                         const rgn::QueryControl& execution = {}) const;
     [[nodiscard]] bool reservationCanWait(const ActorDefinition& definition) const;
+    /// Private catalogue storage adapter; physical prediction remains native.
+    [[nodiscard]] rgn::motion_detail::MotionForecast
+    reservationForecast(const ActorDefinition& definition,
+                        const rgn::NavigationMotionScheduleSettings& settings,
+                        std::pmr::memory_resource* memory,
+                        const rgn::QueryControl& execution) const;
     /// Progress diagnostics follow the selected execution region, while targets retain intent.
     [[nodiscard]] Vec3 executionGoal() const {
         return arrivalSubset ? arrivalSubset->position

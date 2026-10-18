@@ -21,6 +21,7 @@
 #include "cbs_contact_range_fixture.h"
 #include "cbs_nonuniform_index_fixture.h"
 #include "cbs_witness_limits_fixture.h"
+#include "forecast_point_storage_fixture.h"
 
 using namespace rgn;
 using namespace rgn::coordination_detail;
@@ -169,7 +170,8 @@ void relativeConflicts() {
                          double(scale) * .25);
         };
         for (std::size_t capacity : {0U, 1U, 4096U}) {
-            ReservationRelativeConflictStorage<> cache(capacity, std::size_t{4} * 1024 * 1024, memory);
+            ReservationRelativeConflictStorage<> cache(
+                capacity, std::size_t{4} * 1024 * 1024, memory);
             for (std::size_t first : {0U, 1U, 2U, 63U, 64U, 65U, 127U, 128U})
                 for (std::size_t second : {0U, 1U, 2U, 63U, 64U, 65U, 127U, 128U})
                     for (std::size_t common : {0U, 3U, 129U}) {
@@ -333,6 +335,7 @@ void radiusCacheIdentity() {
 } // namespace
 int main() {
     try {
+        forecast_test::verify();
         cbs_test::contact_range::verify();
         cbs_test::nonuniform_index::verify();
         cbs_test::witness_limits::verify();

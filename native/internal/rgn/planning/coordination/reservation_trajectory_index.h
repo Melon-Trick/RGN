@@ -30,6 +30,12 @@ public:
                                std::pmr::memory_resource* memory,
                                const Expand& expand,
                                std::size_t identity)
+        : ReservationTrajectoryIndex(ReservationPointReadView(points), memory, expand, identity) {}
+    template <class Expand>
+    ReservationTrajectoryIndex(ReservationPointReadView points,
+                               std::pmr::memory_resource* memory,
+                               const Expand& expand,
+                               std::size_t identity)
         : identity_(identity), points_(points), bounds_(memory) {
         if (points.size() < 2
             || points.size() - 1 > (std::numeric_limits<std::size_t>::max() - 1) / 2)

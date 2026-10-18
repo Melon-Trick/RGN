@@ -27,8 +27,8 @@ cbsFixedEndpointConflict(motion_detail::ReservationCandidateView agents,
             const auto separation =
                 static_cast<double>(firstRoutes.front().execution.radius + trackingMargin)
                 + static_cast<double>(secondRoutes.front().execution.radius + trackingMargin);
-            const auto& first = firstRoutes.front().schedule.points;
-            const auto& second = secondRoutes.front().schedule.points;
+            const auto first = firstRoutes.front().schedule.points;
+            const auto second = secondRoutes.front().schedule.points;
             const bool initial =
                 geometry_detail::distanceDouble(first.front().position, second.front().position)
                 <= separation;

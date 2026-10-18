@@ -22,20 +22,41 @@ stationnaire garde sa politique de toucher autorisé. Le cache conserve son
 layout et une identité exacte ; rejets larges et propositions de témoins ont
 une autorité distincte. [Intégration, cinq catégories et limites](../test/benchmarks/reports/continuous-contacts-20261018/README.md).
 Les autres consommateurs physiques, notamment la validation des formations,
-restent à auditer ; aucune compaction de prévisions encore livrée. Le
+restent à auditer. Le
 [diagnostic de représentation](../test/benchmarks/reports/forecast-representation-20261018/README.md)
 conserve un contre-exemple de suppression avant délai. Le contrat privé
 [`ReservationPointReadView`](../native/internal/rgn/planning/coordination/points/read_view.h)
 rend chaque point logique par valeur ; l'index de trajectoire n'expose plus de
 pointeur contigu. Le propriétaire garde la source immuable et vivante ; la vue
-actuelle emprunte encore un `span` brut, sans allocation, callback ou calcul
+emprunte un `span` brut ou compact, sans allocation, callback ou calcul
 flottant. Lectures et construction O(1), stockage de vue O(1) ; captures CBS,
 charges, délais et maintien terminal conservés. Le témoin d'emprunt opaque sert
 aux tests de durée de vie, jamais d'identité géométrique ou de cache.
 [Qualification ciblée et limites](../test/benchmarks/reports/logical-point-read-20261018/README.md).
-Le propriétaire de prévisions, l'admission et le chevauchement des buffers restent
-à raccorder au prototype plat de 20 octets, encore hors production. Le prototype
-par séries reste refusé en timing ; aucun gain mémoire n'est livré par la vue.
+Le record privé [`PackedReservationPoint`](../native/internal/rgn/planning/coordination/points/packed_point.h)
+retient les cinq mots des primitives, sans calcul flottant ni suppression
+d'échantillons. Ce format mémoire de 20 octets n'est pas un encodage portable.
+Le propriétaire [`MotionForecast`](../native/internal/rgn/motion/control/reservation/forecast.h)
+remplit son buffer compact avec le même intégrateur que le résultat public brut.
+Les [vues de prévisions](../native/internal/rgn/motion/control/reservation/forecast_view.h)
+empruntent les métadonnées et les points sous le même contrat de lecture ; les
+tableaux propriétaires restent stables jusqu'à la publication. Les catalogues
+Engine et Studio composent ces propriétaires pour les contrôleurs ordinaires ;
+modèles pilotés et actions gardent leurs résultats bruts existants sans copie
+supplémentaire. Leur admission préalable reste partielle sous PUB-001.
+
+Le décorateur PMR [`AdmissionPeakMemoryResource`](../native/internal/rgn/framework/memory/admission_peak_memory_resource.h)
+observe le ledger après allocation réussie et avant retour au conteneur ;
+l'ancienne et la nouvelle capacité sont encore retenues. La ressource amont
+assure l'admission locale/partagée et reste propriétaire de la libération.
+Ce décorateur O(1) n'ajoute ni allocation ni récupération et ne modifie pas
+le layout de la ressource générique. Le propriétaire et ses vues gardent leur
+ressource vivante jusqu'à destruction. Croissance du buffer O(N) en temps et
+stockage ancien/nouveau, ajout amorti O(1), lecture O(1) ; coûts de l'allocateur
+distincts. La composition ordinaire passe31contrats finaux et FFM/publication
+par plateforme, replays et comparatifs ; aucune clôture globale mémoire ou CPU.
+[Contrats, mesures et limites](../test/benchmarks/reports/owned-forecast-points-20261018/README.md).
+Le prototype par séries reste refusé en timing.
 
 
 Le contrat public [`MovementController`](../native/include/rgn/motion/control/movement_controller.h)

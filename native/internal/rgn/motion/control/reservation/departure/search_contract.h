@@ -28,7 +28,7 @@ concept ReservationDepartureTickSeed =
 template <class Search, class Accept, class Expand>
 concept ReservationRouteDepartureSearch =
     requires(const Search& search,
-             std::span<const NavigationPreparedReservation> routes,
+             ReservationRouteReadView routes,
              std::size_t route,
              std::optional<ReservationDepartureOption> after,
              std::optional<ReservationDepartureOption> ceiling,

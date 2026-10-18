@@ -8,7 +8,7 @@
 namespace rgn::motion_detail {
 [[nodiscard]] NavigationReservationCatalogRecovery
 publishCbsCatalogChecked(NavigationReservations& table,
-                         std::span<const NavigationPreparedReservationCatalog> agents,
+                         ReservationCandidateView agents,
                          const NavigationReservationRecoverySettings& recovery,
                          const NavigationReservationCbsSettings& settings,
                          const QueryControl& control,

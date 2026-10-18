@@ -10,7 +10,7 @@ public:
 
     template <class Accept, class Expand>
     [[nodiscard]] std::optional<ReservationDepartureOption>
-    operator()(std::span<const NavigationPreparedReservation> routes,
+    operator()(ReservationRouteReadView routes,
                std::size_t route,
                std::optional<ReservationDepartureOption> after,
                std::optional<ReservationDepartureOption> ceiling,

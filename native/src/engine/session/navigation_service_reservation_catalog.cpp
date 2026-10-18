@@ -1,8 +1,12 @@
 #include <rgn/engine/session/reservation_replacement.h>
 #include <rgn/engine/session/reservation_route_candidates.h>
 #include <rgn/engine/session/reservation_route_occupancy.h>
+#include <rgn/framework/memory/admission_peak_memory_resource.h>
 #include <rgn/framework/memory/budget_memory_resource.h>
+#include <rgn/motion/control/reservation/candidate_view.h>
 #include <rgn/motion/control/reservation/catalog_publication.h>
+#include <rgn/motion/control/reservation/forecast.h>
+#include <rgn/motion/control/reservation/forecast_view.h>
 #include <rgn/motion/control/reservation/recovery_forecast.h>
 #include <rgn/planning/core/navigation_path.h>
 #include <rgn/planning/core/query_interruption.h>
@@ -67,20 +71,24 @@ NavigationReservationRouteCatalogResult ServicePlanning::replanReservationCatalo
         std::optional<foundation_detail::BudgetMemoryResource> sharedMemory;
         if (settings.cbsSettings.sharedMemory())
             sharedMemory.emplace(*settings.cbsSettings.sharedMemory());
-        foundation_detail::BudgetMemoryResource memory(
+        foundation_detail::BudgetMemoryResource admission(
             preparationBudget,
             foundation_detail::BudgetMemoryResource::Reclamation::forbidden,
             sharedMemory ? &*sharedMemory : std::pmr::get_default_resource());
-        std::pmr::vector<ReservationReplacement> replacements(&memory);
-        std::pmr::vector<NavigationPreparedReservation> prepared(&memory);
-        std::pmr::vector<NavigationPreparedReservationCatalog> catalogs(&memory);
-        std::pmr::vector<std::size_t> offsets(&memory);
+        foundation_detail::AdmissionPeakMemoryResource memory(
+            preparationBudget, &admission, result.peakRetainedPreparationBytes);
         std::pmr::vector<RetainedMemoryBudget::Reservation> retained(&memory);
+        std::pmr::vector<ReservationReplacement> replacements(&memory);
+        std::pmr::vector<motion_detail::PreparedMotionForecast> prepared(&memory);
+        std::pmr::vector<motion_detail::ReservationPreparedReadView> views(&memory);
+        std::pmr::vector<motion_detail::ReservationCatalogReadView> catalogs(&memory);
+        std::pmr::vector<std::size_t> offsets(&memory);
         const auto capacity = requests.size() * catalogSettings.maximumRoutes;
         if (capacity > std::numeric_limits<std::size_t>::max() / 4)
             throw foundation_detail::MemoryBudgetExceeded{};
         replacements.reserve(capacity);
         prepared.reserve(capacity);
+        views.reserve(capacity);
         retained.reserve(capacity * 4);
         catalogs.reserve(requests.size());
         offsets.reserve(requests.size());
@@ -194,31 +202,33 @@ NavigationReservationRouteCatalogResult ServicePlanning::replanReservationCatalo
                                                         request.observation.state(),
                                                         request.observation.dynamics};
                 auto schedule =
-                    motion_detail::forecastRecoveryMotion(body,
-                                                          stamp,
-                                                          settings,
-                                                          settings.maximumPoints - points,
-                                                          forecast.predict ? &forecast : nullptr);
-                if (option && schedule.status == PathStatus::noPath) {
+                    motion_detail::forecastRecoveryStorage(body,
+                                                           stamp,
+                                                           settings,
+                                                           settings.maximumPoints - points,
+                                                           forecast.predict ? &forecast : nullptr,
+                                                           &memory);
+                if (option && schedule.metadata.status == PathStatus::noPath) {
                     replacements.pop_back();
                     retained.pop_back();
                     if (settings.cbsSettings.sharedMemory())
                         retained.pop_back();
                     continue;
                 }
-                if (schedule.status != PathStatus::success) {
-                    fail(schedule.status, agent);
+                if (schedule.metadata.status != PathStatus::success) {
+                    fail(schedule.metadata.status, agent);
                     return result;
                 }
-                if (schedule.points.capacity()
+                if (schedule.metadata.points.capacity()
                     > std::numeric_limits<std::size_t>::max() / sizeof(NavigationTimedPoint))
                     throw foundation_detail::MemoryBudgetExceeded{};
-                retain(schedule.points.capacity() * sizeof(NavigationTimedPoint));
-                points += schedule.points.size();
+                retain(schedule.metadata.points.capacity() * sizeof(NavigationTimedPoint));
+                points += schedule.points().size();
                 prepared.push_back({body.execution,
                                     body.observation(),
                                     std::move(schedule),
                                     body.canHold() && (!forecast.predict || forecast.canWait)});
+                views.push_back(prepared.back().view());
                 ++result.preparedRoutes;
             }
             if (prepared.size() == begin) {
@@ -227,7 +237,7 @@ NavigationReservationRouteCatalogResult ServicePlanning::replanReservationCatalo
             }
             const auto& first = replacements[begin];
             catalogs.push_back(
-                {std::span<const NavigationPreparedReservation>{prepared}.subspan(begin),
+                {std::span<const motion_detail::ReservationPreparedReadView>{views}.subspan(begin),
                  NavigationReservationDestination{
                      first.work.plan ? first.work.plan->path().points.back().position
                                      : request.observation.state().position,
@@ -262,7 +272,13 @@ NavigationReservationRouteCatalogResult ServicePlanning::replanReservationCatalo
         if (searchSettings.maximumBytes == 0)
             throw foundation_detail::MemoryBudgetExceeded{};
         result.catalog = motion_detail::publishCbsCatalogChecked(
-            table, catalogs, settings, searchSettings, {}, validate, interrupt);
+            table,
+            motion_detail::ReservationCandidateView(catalogs),
+            settings,
+            searchSettings,
+            {},
+            validate,
+            interrupt);
         if (recovery.status != PathStatus::success)
             return result;
         for (std::size_t agent = 0; agent < requests.size(); ++agent)

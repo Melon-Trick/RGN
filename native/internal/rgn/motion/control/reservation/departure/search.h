@@ -9,7 +9,7 @@ namespace rgn::motion_detail {
 template <class Accept, class Expand, class Search>
     requires ReservationRouteDepartureSearch<Search, Accept, Expand>
 [[nodiscard]] std::optional<ReservationDepartureOption>
-earliestReservationDeparture(std::span<const NavigationPreparedReservation> routes,
+earliestReservationDeparture(ReservationRouteReadView routes,
                              std::optional<ReservationDepartureOption> after,
                              const NavigationReservationRecoverySettings& recovery,
                              std::size_t delaySteps,
@@ -34,7 +34,7 @@ earliestReservationDeparture(std::span<const NavigationPreparedReservation> rout
 
 template <class Accept, class Expand>
 [[nodiscard]] std::optional<ReservationDepartureOption>
-earliestReservationDeparture(std::span<const NavigationPreparedReservation> routes,
+earliestReservationDeparture(ReservationRouteReadView routes,
                              std::optional<ReservationDepartureOption> after,
                              const NavigationReservationRecoverySettings& recovery,
                              std::size_t delaySteps,
