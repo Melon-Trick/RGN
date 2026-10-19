@@ -564,10 +564,7 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
   après alerte atteignent32 états terminaux, tous dans les régions courantes, avec28
   événements d’arrivée et quatre verdicts failed conservés. Le coin dédié n’est rejoué qu’en
   C++ ; sa parité spécifique C/Java reste sous ARCH-001/PLAN-001. [Contrats, diagnostics et
-  limites](test/benchmarks/reports/ground-terrain-detours-20261019/README.md). Prochaine
-  action : attribuer les refus de commande du rollout de freinage et vérifier les queues
-  retenues avant le raffinement en mouvement ; conserver seuils, retries, capacités et tous
-  les refus.
+  limites](test/benchmarks/reports/ground-terrain-detours-20261019/README.md). Arrondi cinématique corrigé sous la même borne exacte, identité du pas publié conservée : 150 variantes, oracle rationnel GCC/Clang 116 362 cas sans écart,109 contrats par plateforme et FFM/publication passent. Les24 capsules gardent20 navigations/24 audits sûrs et les quatre échecs lents ; refus numériques et temporisés supprimés dans ces quatre cas. Ground conserve96 arrivées/82 296 checks de tubes par plateforme ;12/27 rapports changent sur la géométrie et trois mesures dynamiques, écart maximal 0,279 mm par coordonnée, autres faits/coûts/ressources identiques. Huit catalogues bornés/192 arrivées,21 contrats/comparatifs et quatre profils passent ;32 fins tardives/28 événements conservés, sans succès perdu ni gain CPU global revendiqué. [Arrondi, contrats et limites](test/benchmarks/reports/kinematic-affine-rounding-20261019/README.md). Prochaine action : attribuer la stagnation au pas 554 au choix et à la réutilisation des intentions, puis évaluer le raffinement en mouvement sous certificat complet ; conserver seuils, retries, capacités et tous les refus.
   La suppression affine avant délai est exclue après contre-exemple natif à0,15s ;
   les séries de bits sont exclues pour leur coût de lecture. Le plat passe le
   microbenchmark ; l'intégration ordinaire est qualifiée ci-dessus. Conserver les

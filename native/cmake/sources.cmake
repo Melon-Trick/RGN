@@ -195,6 +195,7 @@ set(RGN_NATIVE_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/foundation/navigation_types.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/framework/memory/retained_memory_budget.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/framework/math/timed_linear_separation.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/framework/math/binary32_affine_rounding.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/foundation/navigation_shape.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/foundation/navigation_transform.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/world/spatial/spatial_math.cpp"

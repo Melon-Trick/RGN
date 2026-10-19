@@ -1,0 +1,30 @@
+{
+  "archive": "evidence.tar.xz",
+  "archive_sha256": "43b7c94c50ad11c83017ef5557c00a6ffe8b2d92ce05e6924b1f0db2476887e4",
+  "archive_bytes": 12037784,
+  "members": 1460,
+  "uncompressed_bytes": 363513063,
+  "every_member_reread_and_sha256_verified": true,
+  "source_sha256": {
+    "native/internal/rgn/framework/math/binary32_affine_rounding.h": "ad2b4a4f9064aef254b7a720dda6db3348ae1f5d508a729cede7b72df3362ed5",
+    "native/src/framework/math/binary32_affine_rounding.cpp": "b3a7cbd1ab4aa5fa01a76d3208ff8e5b2bcc78b8ccb80ced4024c7a2bbf31141",
+    "native/internal/rgn/motion/control/kinematic_position.h": "fa2f5cfdbc232da1e05e998625a18f09f1c8a7c35f539533d5241cafc5f8cb94",
+    "native/cmake/sources.cmake": "baf281e7dc26337018db6370b41996c7b4ba8dc8a9d7507298fbdc387677f010",
+    "native/tests/CMakeLists.txt": "ff5b0da08ef3e88dd5a5aa496e2c30fbed4ea944f0beb284bfcfd0ea1f209a0c",
+    "native/tests/binary32_affine_tests.cpp": "8179d1e646a1616b2724fa46842aa1f2d8b44eca026930e68316db4059b0d26d",
+    "native/tests/kinematic_position_tests.cpp": "5fa3847d2579089e71901cf7ef24e3b619266085c18bc53d1681ec20bb6837d0",
+    "tools/test/development.json": "6124346b696d7cfeec7edd44fce2e8657d98dd14b6ba06693ba373d920fa66b7"
+  },
+  "source_git_blob_sha1": {
+    "native/internal/rgn/framework/math/binary32_affine_rounding.h": "a538f0c315de7e794711713d9ae9eccbc0520f06",
+    "native/src/framework/math/binary32_affine_rounding.cpp": "3eadb1a1be168bce41c535aafcc31ba48320beb9",
+    "native/internal/rgn/motion/control/kinematic_position.h": "0596d4a1a1e62b084923a59242e69cb1182020ed",
+    "native/cmake/sources.cmake": "73911b1624ac2483ef8fb0bf0d40b2ab24b05caf",
+    "native/tests/CMakeLists.txt": "0bfbd22948ba681f7819efd0cc0ddb1ad60f1d6b",
+    "native/tests/binary32_affine_tests.cpp": "ea10c85b92956b36326aeff064876d66a7b4426e",
+    "native/tests/kinematic_position_tests.cpp": "7e3cc18f0fe0f7e9f2023340b424413082b8e496",
+    "tools/test/development.json": "bf086fb879d07b3c3419ea5322910c1db259ba8f",
+    "tools/visualization/render_rounding_guard.py": "80db79487b3983874b43286dc48c9d4ed505a477"
+  },
+  "final_report_sha256": "21287544eacc732fddc73fc8d83cfa7014c393923c37cdb6e8ab23f42de3a4e1"
+}

@@ -52,6 +52,13 @@ Il n'est donc pas nécessaire de relancer `run_tests.ps1` après ce passage.
 consommateurs historiques : budgets des graphes, registres réentrants, mémoire
 temporaire des requêtes et scheduler, ABI et Java. Il ne certifie pas les routes
 ni les performances de navigation ; ces campagnes restent distinctes.
+Le contrat `binary32-affine`, inclus dans `framework`, `framework-core` et
+`motion-tracking`, vérifie la comparaison exacte d’une borne d’arrondi sans
+navigation. `kinematic-position`, dans `motion-tracking`, vérifie les pas
+publiés aux milieux binaires, axes/signes/échelles et refus d’endpoints altérés,
+avec seulement les modules framework/foundation. Ces contrats ne certifient
+pas à eux seuls la progression collective ni les performances.
+
 `framework-core` ne compile et ne teste que le kernel isolé ; utile pour un premier
 retour ou le build minimal, il ne remplace pas les consommateurs et bindings.
 

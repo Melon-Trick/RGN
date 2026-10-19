@@ -1,4 +1,5 @@
 #pragma once
+#include <rgn/framework/math/binary32_affine_rounding.h>
 #include <rgn/navigation/foundation/navigation_types.h>
 
 #include <algorithm>
@@ -72,7 +73,16 @@ permitsKinematicPosition(Vec3 position, Vec3 velocity, float timeStep, Vec3 next
             double(std::nextafter(to, std::numeric_limits<float>::infinity())) - double(to),
             double(to) - double(std::nextafter(to, -std::numeric_limits<float>::infinity())));
         const double bound = std::abs(double(displacement) - idealDisplacement) + .5 * gap;
-        return std::abs(double(to) - ideal) <= bound;
+        // The rounded binary64 ideal may overestimate the error at an exact
+        // binary32 midpoint. Preserve the usual fast test; on refusal certify
+        // the SAME two-rounding inequality from the original primitive values.
+        // No geometric epsilon or endpoint repair is introduced. The outer
+        // published-integration identity remains mandatory. The fallback has
+        // fixed IEEE-bounded O(W) time/stack (W=19), no retained memory/allocation,
+        // callbacks or mode mutation; see the math contract for its degree bound.
+        return std::abs(double(to) - ideal) <= bound
+               || framework_detail::withinBinary32AffineRoundingBound(
+                   from, speed, timeStep, displacement, to, .5 * gap);
     };
     return bounded(position.x, velocity.x, next.x) && bounded(position.y, velocity.y, next.y)
            && bounded(position.z, velocity.z, next.z);

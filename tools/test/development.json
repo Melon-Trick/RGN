@@ -214,7 +214,8 @@
         "rgn.query-scheduler-reentrance",
         "rgn.engine-scheduler-reentrance",
         "rgn_c",
-        "rgn.java-abi-layout"
+        "rgn.java-abi-layout",
+        "rgn.binary32-affine"
       ],
       "tests": [
         "framework",
@@ -245,7 +246,8 @@
         "java-parity-guard",
         "java-transport-boundaries",
         "configuration-contract",
-        "java-import-style"
+        "java-import-style",
+        "binary32-affine"
       ],
       "java": true,
       "python": false
@@ -667,10 +669,12 @@
     },
     "framework-core": {
       "targets": [
-        "rgn.framework"
+        "rgn.framework",
+        "rgn.binary32-affine"
       ],
       "tests": [
-        "framework"
+        "framework",
+        "binary32-affine"
       ],
       "java": false,
       "python": false
@@ -890,7 +894,9 @@
         "rgn_c",
         "rgn.ground-corpus",
         "rgn.editor-report-tests",
-        "rgn.trajectory-position"
+        "rgn.trajectory-position",
+        "rgn.binary32-affine",
+        "rgn.kinematic-position"
       ],
       "tests": [
         "steering-visibility",
@@ -905,7 +911,9 @@
         "editor-replan-corpus",
         "editor-support-forecast-generality",
         "java-import-style",
-        "trajectory-position"
+        "trajectory-position",
+        "binary32-affine",
+        "kinematic-position"
       ],
       "java": true,
       "python": false

@@ -12,6 +12,16 @@ réservations communes n'importent pas CBS. La garde CTest
 
 ## Fondations et services natifs
 
+Le [certificat d’arrondi affine binaire32](../native/internal/rgn/framework/math/binary32_affine_rounding.h)
+compare exactement l’erreur à la même borne des deux opérations, à partir des
+valeurs primitives. Propriétaire : `framework/math`, moteur dyadique borné partagé,
+aucune navigation/allocation ni mutation du mode flottant. Le service de position
+cinématique garde l’identité du pas publié et appelle ce certificat seulement
+sur refus de sa voie rapide ; contrôleur, prévisions et évitement réciproque le
+consomment par cette interface commune. Les 150 variantes C++ et leurs consommateurs sont qualifiés dans le
+[périmètre retenu](../test/benchmarks/reports/kinematic-affine-rounding-20261019/README.md), sans nouveau réglage de tolérance.
+Le rejeu dédié de ces milieux via les transports C/Java reste sous ARCH-001.
+
 Le [prédicat de séparation temporelle](../native/internal/rgn/framework/math/timed_linear_separation.h)
 compare les segments affines depuis les valeurs primitives, sans monde hôte.
 Filtre d'intervalles puis calcul dyadique borné ; signe à trois valeurs, frontière
