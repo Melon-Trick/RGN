@@ -1,6 +1,6 @@
 # Travail restant — RGN
 
-État du **19 octobre 2026**. La migration RGN dispose d’une
+État du **20 octobre 2026**. La migration RGN dispose d’une
 [qualification limitée et de refus conservés](test/benchmarks/reports/rgn-identity-20261002/README.md) ;
 le lot daté du 2 octobre conserve 375 contrats fonctionnels Linux et
 21 contrats de benchmark séparés après correction du suivi. Mesures comparées et autres plateformes restent
@@ -521,8 +521,16 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
   43 suivis indépendants terminent, sans perte individuelle. Aucun propriétaire
   Studio ni mouvement collectif nouveau qualifié. [Extrémités, cinq catégories et limites](test/benchmarks/reports/ground-endpoint-visibility-20261019/README.md).
 
-  Prochaine action : isoler les sept refus de commande sur courbes certifiées,
-  puis qualifier réparation/invalidation face aux nouvelles occupations fixes.
+  Les sept états terminaux sont maintenant isolés : sous la borne de jerk et
+  l'intégrateur capturés, toutes les positions atteignables au pas suivant
+  pénètrent un corps fixe. Il faut anticiper plus tôt. L'essai de freinage
+  généralisé est retiré après une régression Recast (93/94 par plateforme).
+  Seul le garde de réparation à distance nulle est livré : −4,1248 %
+  d'instructions sur un même refus, aucun résultat changé ;94 contrats par
+  plateforme et149 rapports Linux vérifiés. Aucun nouveau cas clos.
+  [Mesures, contre-exemples et cinq catégories](test/benchmarks/reports/ground-zero-distance-repair-20261020/README.md).
+  Prochaine action : coupler l'anticipation au suivi réel et au support, puis
+  qualifier réparation/invalidation face aux nouvelles occupations fixes.
   Préserver corps garés, buts/précisions, réussites individuelles, repos exact,
   quotas logiques/cumulatifs, observations et permissions ; une tentative par
   propriétaire, sans relance aveugle ni nouveau ledger caché.

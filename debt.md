@@ -1,6 +1,6 @@
 # Diagnostics ouverts
 
-État du **19 octobre 2026**, avec les
+État du **20 octobre 2026**, avec les
 [résultats Studio limités](test/benchmarks/reports/studio-coordination-maps-20261003/README.md).
 Ce document distingue défaut reproduit, limite contractuelle et validation
 manquante. Aucun ticket n'est clos par cette migration. Les anciennes
@@ -32,7 +32,13 @@ protégés identiques, profil ciblé sans perte/pile inconnue. [Extrémités, ci
 Les préparations indépendantes passent de 48 à 50 routes sur 50, les suivis complets
 de 41 à 43, sans perte individuelle ; sept suivis courbes refusent une commande.
 Ces diagnostics ne reprennent pas le propriétaire Studio et ne qualifient aucune
-relance collective. Prochaine action : isoler ces refus de suivi, puis qualifier
+relance collective. Les sept états terminaux imposent déjà un contact au pas
+suivant sous le jerk/intégrateur capturés ; anticiper plus tôt est nécessaire.
+L'essai généralisé de freinage est retiré après une ancienne arrivée Recast perdue.
+Seul le garde de réparation à distance nulle est livré : −4,1248 % d'instructions
+sur le même refus, 50 sorties inchangées ;94 contrats par plateforme et149 rapports
+Linux vérifiés. [Cinq catégories et limites](test/benchmarks/reports/ground-zero-distance-repair-20261020/README.md).
+Prochaine action : coupler l'anticipation au suivi réel et au support, puis qualifier
 la réparation face aux nouvelles occupations fixes avec ownership, invalidation
 et publication atomique. Préserver corps garés, régions, réussites, permissions,
 repos exact et quotas cumulatifs ; une tentative par propriétaire.
@@ -130,6 +136,11 @@ diagnostic ; les corpus Recast versionnés permettent de poursuivre indépendamm
 
 <a id="kin-001"></a>
 ## KIN-001 — Continuité dynamique et certification corporelle
+
+La revue du garde contrôleur conserve trois diagnostics stricts identiques à
+la référence : paramètres Vec3 adjacents de `rotateTowards`/`followTrajectory`
+et complexité33>25 de `makeIntent`. Aucun nouveau diagnostic, aucune suppression ;
+conformité globale non établie. [Revue et portée](test/benchmarks/reports/ground-zero-distance-repair-20261020/README.md).
 
 Prime Studio requalifiée : l’échec initial comparait `forecast` à `retainedForecast`, provenance distincte explicitement attendue par le contrat natif. Oracle de décision corrigé avec statuts inchangés,16 paires et32 mutations négatives ; huit contrats Windows/Linux et quatre replays prime complets par plateforme passent, sans changement des algorithmes ni des assertions physiques. [Causalité et périmètre](test/benchmarks/reports/studio-prime-decision-20261019/README.md). Le timeout stopping est attribué au polling temporisé : sommeil1ms mesuré15,57ms médian sous Windows ; le client original dépasse180s après sept replays terminés. L’attente explicite du future conserve pins/ticket et ne publie rien avant `step` ; neuf contrats par plateforme,14 anciens rapports identiques hors durées et profil CPU sans perte/inconnu. Stopping complet62,70s Windows/38,83s Linux sous le seuil180s inchangé ; aucune qualification globale Studio. [Complétion, contrats et refus](test/benchmarks/reports/studio-intent-completion-20261019/README.md).
 
@@ -288,6 +299,11 @@ balayages de corps et arrivées ne constituent pas un moteur physique hôte comp
 
 <a id="arch-001"></a>
 ## ARCH-001 — Revue transversale et parité
+
+La revue du garde contrôleur conserve trois diagnostics stricts identiques à
+la référence : paramètres Vec3 adjacents de `rotateTowards`/`followTrajectory`
+et complexité33>25 de `makeIntent`. Aucun nouveau diagnostic, aucune suppression ;
+conformité globale non établie. [Revue et portée](test/benchmarks/reports/ground-zero-distance-repair-20261020/README.md).
 
 Guidance stationnaire : familles séparées sous `StationarySeedSink`, table
 immuable de phases/cardinalités, marge de proposition partagée, métadonnées de

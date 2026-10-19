@@ -1,6 +1,6 @@
 # Stratégie et décisions de développement
 
-Consolidation du **19 octobre 2026**. Ce document porte les décisions et objectifs,
+Consolidation du **20 octobre 2026**. Ce document porte les décisions et objectifs,
 pas un journal de livraison. [tickets.md](tickets.md) est l'état courant,
 [remaining.md](remaining.md) les actions, [debt.md](debt.md) les diagnostics.
 [Passation et commandes](docs/HANDOFF.md).
@@ -157,7 +157,7 @@ aucun header de feature ajouté à plat parmi les primitives du contrôle.
 
 Guidance stationnaire composée dans Studio sous permission distincte, désactivée par défaut : contrats privés de sélection et de préparation, terrain/corps retenus, quota de préparation et publication atomique partagés. 84 replays Windows et 12 rôles Linux ; mode1 original40→64 fins observées, inversé33→44, rotation25→44 ; événements et verdicts failed conservés. 48 variantes, neuf refus généraux, douze refus de coûts/direction et quatre révocations finales ; neuf contrats finaux sur chaque plateforme, GCC/Clang et sanitaires partiels passent. Les 21 anciens contrats de benchmark passent sur des exécutables identiques au parent reconstruit aux mêmes options. Aucun gain CPU, pic RSS ou progrès universel revendiqué. [Composition Studio, cinq catégories et limites](test/benchmarks/reports/studio-stationary-guidance-20261018/README.md) ABI1.131/561 exports ; capacité de sortie issue du registre natif. Passages étroits du proposant stationnaire sous contrat commun : coins puis sorties de paires après noPath, quotas cumulés et graphes libérés séquentiellement. 72 variantes nouvelles et 216 détours, 144 cas C/Java identiques sur Windows/Linux ; 57 contrats puis 15 finaux par plateforme, FFM/publication, revue stricte et sanitaires partiels. Douze grands replays sûrs : mode9 tourné26→40 fins observées,24 non terminés ; cinq autres configurations identiques. 72 anciens rejeux identiques ;21 exécutables de benchmarks identiques, preuves réutilisées par identité. Checkpoint du cas amélioré99 612→250 024octets, sans gain CPU ni pic RSS revendiqué. [Passages, cinq catégories et limites](test/benchmarks/reports/stationary-narrow-passages-20261018/README.md). [Sortie admise héritée](test/benchmarks/reports/stationary-owned-output-20261018/README.md) Le proposant natif reste partagé C++/C/Java ; les coûts/états cinématiques non représentés sont refusés avant freinage. Le quota géométrique couvre proposition et fitting par plan ; le support installé est sans recherche et borné par les corps retenus. Ledgers par propriétaire et destruction après les swaps, sans plafond global de scène.
 
-Point de reprise PLAN-001 au 19 octobre : CBS borné livré dans le
+Point de reprise PLAN-001 au 20 octobre : CBS borné livré dans le
 [périmètre accepté](docs/cbs_delivery_scope.md), modes exacts et refus conservés.
 Priorité inchangée : congestion/réservations Ground, puis incrémental/fields,
 formations et GPU. Les neuf grands refus locaux restent ouverts.
@@ -170,10 +170,15 @@ par C++/C/Java. L'ajout de sommets conserve les anciennes arêtes et ne renouvel
 ni compteurs ni ledger. [Extrémités, cinq catégories et limites](test/benchmarks/reports/ground-endpoint-visibility-20261019/README.md).
 
 Les 50 propositions spatiales diagnostiques sont maintenant admises, mais sept
-suivis isolés refusent encore une commande sur une courbe certifiée. Prioriser
-l'isolation de ce refus avant de prolonger les optimisations de recherche ou
-d'augmenter des plafonds. Une route spatiale et une courbe certifiée ne constituent
-pas, seules, une garantie d'exécution ni de progression collective.
+suivis isolés refusent encore une commande sur une courbe certifiée. Les captures
+montrent un contact inévitable au pas suivant sous leur jerk/intégrateur : agir
+plus tôt et coupler l'anticipation au suivi/support réels. Le freinage généralisé
+est retiré après une régression Recast malgré50/50 suivis isolés réussis ; ne pas
+confondre ce diagnostic avec une livraison. Le garde à distance nulle économise
+4,1248 % d'instructions sur un refus identique, sans corriger les sept suivis.
+[Mesures, contre-exemples et limites](test/benchmarks/reports/ground-zero-distance-repair-20261020/README.md).
+Une route spatiale et une courbe certifiée ne constituent pas, seules, une
+garantie d'exécution ni de progression collective.
 
 Qualifier ensuite le remplacement face aux nouvelles occupations fixes sous les
 contrats partagés de propriété, invalidation et publication atomique : corps garés

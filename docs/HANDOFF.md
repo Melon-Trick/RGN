@@ -1,6 +1,6 @@
 # Reprendre RGN
 
-Passation du **19 octobre 2026**. Le lot de migration a validé Clang 22 Release,
+Passation du **20 octobre 2026**. Le lot de migration a validé Clang 22 Release,
 le SDK installé C++/C/plugin et ses contrats de frontière ; qualification datée.
 Transport CBS Java : propriétaire et six packages consommateurs déclarés,
 13 gardes et bindings7/7, FFM/publication locale passent.
@@ -19,10 +19,16 @@ conservent leurs faits hors CPU ;21 binaires protégés identiques. Profil cibl�
 sans perte/pile inconnue, pas de qualification globale GUI/CPU/architecture.
 [Contrat, cinq catégories et limites](../test/benchmarks/reports/ground-endpoint-visibility-20261019/README.md).
 
-Prochaine action : les 50 routes diagnostiques sont admises, mais sept suivis
-isolés refusent une commande sur courbes certifiées (43 fins contre 41, aucune
-perte individuelle). Isoler ce contrôle avant de reprendre la réparation face
-aux nouvelles occupations fixes : ownership, invalidation, publication atomique,
+Les 50 routes diagnostiques sont admises, mais sept suivis isolés refusent une
+commande (43 fins contre41, aucune perte). Leurs états terminaux imposent déjà
+un contact au pas suivant sous le jerk/intégrateur capturés. L'essai généralisé
+de freinage est retiré après régression Recast ; seul le garde de réparation à
+distance nulle est livré : −4,1248 % d'instructions sur le même refus,94 contrats
+par plateforme et149 rapports Linux, résultats inchangés.
+[Cinq catégories, preuves et limites](../test/benchmarks/reports/ground-zero-distance-repair-20261020/README.md).
+Prochaine action : coupler l'anticipation au suivi réel et au support avant de
+reprendre la réparation face aux nouvelles occupations fixes : ownership,
+invalidation, publication atomique,
 mêmes corps/régions/permissions et quotas cumulatifs. Une tentative par
 propriétaire ; pas de nouveau ledger caché ou relance aveugle. Les diagnostics
 ne reprennent pas le propriétaire Studio et ne qualifient aucun rejeu collectif.

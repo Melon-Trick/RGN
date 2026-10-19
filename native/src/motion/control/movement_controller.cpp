@@ -121,6 +121,18 @@ bool certifyRoundedStep(const MotionPlan& plan,
     const auto originalNext = next;
     const auto targetDelta = target - state.position;
     const float targetDistance = targetDelta.length();
+    // The repair predicate below requires a strict reduction of this exact
+    // squared distance. If it is zero (also after binary32 underflow), every
+    // lattice endpoint is rejected before dynamics or support is queried. The
+    // nominal certificate above still accepts valid holds and braking steps.
+    // For lattice radius L and M axis masks, this removes O(M*(2L+1)^3)
+    // candidate-generation/progress checks and uses O(1) time/storage instead.
+    // L=4 and M=8 are fixed existing bounds, so this is a constant-factor gain
+    // for this implementation, not an asymptotic improvement in route length
+    // or obstacle count. No callback, allocation, reclamation or budget debit
+    // is skipped: rejected zero-distance candidates never reached those costs.
+    if (distanceSquared(state.position, target) == 0.F)
+        return false;
     if (targetDistance > 0) {
         const float travel = std::min(command.desiredVelocity.length() * deltaTime, targetDistance);
         next = travel == targetDistance ? target
