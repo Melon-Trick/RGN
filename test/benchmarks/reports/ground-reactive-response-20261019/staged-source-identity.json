@@ -1,0 +1,17 @@
+{
+  "native/internal/rgn/motion/avoidance/intents/intent_admission_policy.h": {
+    "staged_git_blob_sha256": "dbcfc81ec2e23bbdf1d497ab58b55ede168c34754349ed886988cfe47bcf328d",
+    "raw_sha256": "dbcfc81ec2e23bbdf1d497ab58b55ede168c34754349ed886988cfe47bcf328d",
+    "LF_sha256": "dbcfc81ec2e23bbdf1d497ab58b55ede168c34754349ed886988cfe47bcf328d"
+  },
+  "native/src/motion/avoidance/intents/motion_intent_step.cpp": {
+    "staged_git_blob_sha256": "76fbba0f0d5dabc94630c41b8e516a2c7b7ca003a65991be3f823f73f5295fb7",
+    "raw_sha256": "76fbba0f0d5dabc94630c41b8e516a2c7b7ca003a65991be3f823f73f5295fb7",
+    "LF_sha256": "76fbba0f0d5dabc94630c41b8e516a2c7b7ca003a65991be3f823f73f5295fb7"
+  },
+  "native/tests/physical_intent_tests.cpp": {
+    "staged_git_blob_sha256": "010c020c28e276df2c61c6c101075132abbf510a891308749c487e817d534867",
+    "raw_sha256": "010c020c28e276df2c61c6c101075132abbf510a891308749c487e817d534867",
+    "LF_sha256": "010c020c28e276df2c61c6c101075132abbf510a891308749c487e817d534867"
+  }
+}

@@ -7,7 +7,7 @@
 #include <rgn/motion/avoidance/physical_avoidance_intents.h>
 #include <rgn/motion/control/controller_intent_access.h>
 #include <rgn/motion/control/movement_controller.h>
-#include <rgn/navigation/foundation/vector_precision.h>
+#include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
 
 #include <memory>
@@ -62,18 +62,16 @@ std::optional<bool> IntentStep::needsRecovery() {
         IntentObservation observed;
         if (!runtime.observe(source.agent, observed))
             return std::nullopt;
-        const auto requested = observed.preferred - observed.state.velocity;
         const auto velocity = runtime.proposed(observed.index);
-        const auto selected = velocity - observed.state.velocity;
         // A zero preference is not a stationary command: reciprocal projection
         // can still nudge a resting neighbour. A null controller promises fixed
         // occupation, so such a proposal needs a certified replacement too.
         // Adds O(1) scalar work per visited source, O(n) over this existing pass,
         // with O(1) extra storage. Runtime callbacks, support checks and bounded
         // forecasting retain their own costs; this is no O(1) forecast claim.
-        needsForecast =
-            (!source.controller && velocity != Vec3{})
-            || (requested != Vec3{} && geometry_detail::dotWide(requested, selected) <= 0.);
+        needsForecast = (!source.controller && velocity != Vec3{})
+                        || !preservesRequestedVelocityChange(
+                            observed.state.velocity, observed.preferred, velocity);
         if (!needsForecast && source.controller && velocity != observed.preferred) {
             // The host certificate can cover wider support than the controller's
             // retained route. Screen its corrected heading over the user's preview

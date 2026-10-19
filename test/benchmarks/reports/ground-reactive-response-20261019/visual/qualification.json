@@ -1,0 +1,53 @@
+{
+  "passed": true,
+  "rows": [
+    {
+      "command": [
+        "/usr/bin/python3",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/tools/visualization/render_crowd_arrival_region.py",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/ground-reactive-recovery-20261019/baseline-nearby/counterflow64-4-faster-quarter-turn-forward",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/ground-reactive-recovery-20261019/linux-nearby/counterflow64-4-faster-quarter-turn-forward",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/ground-reactive-recovery-20261019/visual/forward.png",
+        "--title",
+        "R\u00e9ponse r\u00e9active \u00b7 forward",
+        "--after-label",
+        "Projection compl\u00e8te \u00b7 m\u00eames r\u00e9glages",
+        "--side-by-side"
+      ],
+      "exit": 0,
+      "renderer_sha256": "4134832430b9513c179bac0b57b1c392828655a0c51547f9d2ad7a3a91a29429"
+    },
+    {
+      "command": [
+        "/usr/bin/python3",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/tools/visualization/render_crowd_arrival_region.py",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/ground-reactive-recovery-20261019/baseline-nearby/counterflow64-4-faster-quarter-turn-reverse",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/ground-reactive-recovery-20261019/linux-nearby/counterflow64-4-faster-quarter-turn-reverse",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/ground-reactive-recovery-20261019/visual/reverse.png",
+        "--title",
+        "R\u00e9ponse r\u00e9active \u00b7 reverse",
+        "--after-label",
+        "Projection compl\u00e8te \u00b7 m\u00eames r\u00e9glages",
+        "--side-by-side"
+      ],
+      "exit": 0,
+      "renderer_sha256": "4134832430b9513c179bac0b57b1c392828655a0c51547f9d2ad7a3a91a29429"
+    },
+    {
+      "command": [
+        "/usr/bin/python3",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/tools/visualization/render_crowd_arrival_region.py",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/ground-reactive-recovery-20261019/baseline-nearby/counterflow64-4-faster-quarter-turn-shuffle-19",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/ground-reactive-recovery-20261019/linux-nearby/counterflow64-4-faster-quarter-turn-shuffle-19",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/ground-reactive-recovery-20261019/visual/shuffle-19.png",
+        "--title",
+        "R\u00e9ponse r\u00e9active \u00b7 shuffle-19",
+        "--after-label",
+        "Projection compl\u00e8te \u00b7 m\u00eames r\u00e9glages",
+        "--side-by-side"
+      ],
+      "exit": 0,
+      "renderer_sha256": "4134832430b9513c179bac0b57b1c392828655a0c51547f9d2ad7a3a91a29429"
+    }
+  ]
+}

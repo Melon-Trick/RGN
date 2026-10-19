@@ -29,6 +29,48 @@
 using namespace physical_intent_test;
 
 namespace {
+void partialRequestedChangesRequireForecast() {
+    constexpr std::array axes{Vec3{1, 0, 0},
+                              Vec3{-1, 0, 0},
+                              Vec3{0, 1, 0},
+                              Vec3{0, -1, 0},
+                              Vec3{0, 0, 1},
+                              Vec3{0, 0, -1}};
+    for (auto algorithm :
+         {AvoidanceForecastAlgorithm::destination, AvoidanceForecastAlgorithm::stopping})
+        for (auto axis : axes)
+            for (float scale : {.125F, .25F, .5F})
+                for (bool orthogonal : {false, true})
+                    for (bool moving : {false, true})
+                        for (float response : {.5F, 1.F, 1.5F}) {
+                            Fixture f;
+                            const float amount = f.runtime.agents[0].preferred.length() * scale;
+                            const auto previous = moving ? axis * (-amount * .5F) : Vec3{};
+                            const auto preferred = previous + axis * amount;
+                            f.runtime.agents[0].state.velocity = previous;
+                            const auto side = axis.z == 0 ? Vec3{0, 0, 1} : Vec3{1, 0, 0};
+                            const auto selected = previous + axis * (amount * response)
+                                                  + side * (orthogonal ? amount * .5F : 0.F);
+                            f.runtime.agents[0].preferred = preferred;
+                            f.runtime.reactiveCommands = std::array{selected, Vec3{}};
+                            AvoidanceIntentSettings settings;
+                            settings.forecastAlgorithm = algorithm;
+                            MotionIntentAdmission admission;
+                            const auto result = admission.step(f.runtime, f.sources, settings);
+                            if (response < 1)
+                                require(result.admission == AvoidanceAdmission::forecast
+                                            && result.status == AvoidanceIntentStatus::success
+                                            && f.runtime.agents[0].state.velocity == preferred,
+                                        "partial positive response needs a complete forecast");
+                            else
+                                require(
+                                    result.admission == AvoidanceAdmission::reactive
+                                        && result.status == AvoidanceIntentStatus::notRequested
+                                        && f.runtime.agents[0].state.velocity == selected,
+                                    "full response with orthogonal correction remains ordinary");
+                            require(f.runtime.commits == 1, "one recertified publication per step");
+                        }
+}
 void correctedCommandsRetainControllerContinuation() {
     struct Axes {
         Vec3 forward, side, up;
@@ -517,6 +559,7 @@ void terminalPairCertificate() {
 } // namespace
 int main() {
     try {
+        partialRequestedChangesRequireForecast();
         physicalStationaryIntentContracts();
         correctedCommandsRetainControllerContinuation();
         physicalArrivalContracts();
