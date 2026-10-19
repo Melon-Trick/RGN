@@ -1,0 +1,65 @@
+{
+  "campaign_completed": true,
+  "scope": "Archived 27-scene Linux replay plus separate equal-horizon negative observation; no production change",
+  "parent_commit": "bc783ac5",
+  "candidate_commit": "d74fbc0f",
+  "scene_files": 27,
+  "executions": 54,
+  "safe_executions": 54,
+  "old_full_successes_preserved": true,
+  "navigations_per_role": 18,
+  "remaining_refusals": 9,
+  "original_scene_bytes_preserved": true,
+  "steps_limit": 1800,
+  "timeout_seconds": 120,
+  "equal_horizon_progress_passed": false,
+  "observation_steps_per_role": 1800,
+  "observation_native_verdicts": [
+    "failed",
+    "failed"
+  ],
+  "observation": {
+    "scope": "observed progress only",
+    "passed": false,
+    "reference": {
+      "arrived": 24,
+      "observed_terminals": 26,
+      "terminal_without_arrival": 2,
+      "nonterminal": 38
+    },
+    "candidate": {
+      "arrived": 27,
+      "observed_terminals": 27,
+      "terminal_without_arrival": 0,
+      "nonterminal": 37
+    },
+    "regressions": [
+      "arrived",
+      "observed_terminals"
+    ],
+    "lost_arrivals": [
+      16,
+      30,
+      31,
+      40
+    ],
+    "lost_terminals": [
+      16,
+      30,
+      31,
+      40,
+      49
+    ],
+    "native_navigation": [
+      "failed",
+      "failed"
+    ]
+  },
+  "failure_attribution": "Nine local stalled refusals; reservations disabled and no local quota exhaustion",
+  "limits": [
+    "Finite replay, no general progress qualification",
+    "Unequal original stop horizons are not equal-time passes",
+    "Negative observation is not production navigation success",
+    "No new Windows/C/Java/GUI/performance campaign"
+  ]
+}

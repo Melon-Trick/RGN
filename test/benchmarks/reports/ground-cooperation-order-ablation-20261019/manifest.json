@@ -1,0 +1,65 @@
+{
+  "archive": "evidence.tar.xz",
+  "archive_sha256": "4eb503c3c9c95e68f8e18b2091955b79f46dac6cbbb6c38a6fb144ca11cf3250",
+  "archive_bytes": 867284,
+  "members": 14,
+  "every_member_reread_and_sha256_verified": true,
+  "files": {
+    "REPORT_DRAFT.md": {
+      "bytes": 3306,
+      "sha256": "bebaa703b63f35567342c6c1fc73d4062a7f530c62ad40f9ee99f81b16180846"
+    },
+    "build-logs/archive.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "build-logs/candidate-link.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "build-logs/compile.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "build-logs/unchanged-link.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "build.py": {
+      "bytes": 2298,
+      "sha256": "41c69b8b775936912a5cba7d5d20edf5d9c7c68c2a8882167a8637bb2df29463"
+    },
+    "identity.json": {
+      "bytes": 4371,
+      "sha256": "79a788ffe427a70b285328b88ced285f0c1e0d0936aadbc3f58a5fdc4af888fb"
+    },
+    "observation/report.json": {
+      "bytes": 8305138,
+      "sha256": "0158a9a26f1e56cbe2fbf7fb697b552c287dfd3bb4ac339131d3923ba9a1797f"
+    },
+    "observation/run.log": {
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    "observation/scene.json": {
+      "bytes": 650639,
+      "sha256": "f15f5319da209e413772446909b09e237872737e716766313c3556740c920364"
+    },
+    "observation/summary.json": {
+      "bytes": 1281,
+      "sha256": "985017d5c08d6d77f0899920b1b370fa7df57140fd6f48e40bef00b6ddabe01a"
+    },
+    "package.py": {
+      "bytes": 2029,
+      "sha256": "b7834b8279d1c54d3c61de4d8f0f0712f5124c2cd37086d0787756d012820098"
+    },
+    "replay.py": {
+      "bytes": 1851,
+      "sha256": "50fd24e3619e5f27ab02d44fec6354e887c1669b49c66e9f92af59f8269de44d"
+    },
+    "without_pair.cpp": {
+      "bytes": 1212,
+      "sha256": "ef2b304eb7c8954c0003ed877331aceea1626011287240de06ae96cddd357afe"
+    }
+  }
+}
