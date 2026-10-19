@@ -68,6 +68,14 @@ sont atomiques ; aucun verrou n'entoure un callback de terrain.
 - Les signaux d'annulation de l'acteur et de l'exécution commune sont conservés,
   avec l'échéance la plus proche. Les observateurs de requêtes voxel sont refusés.
 
+Le service natif conserve les coins puis les propositions entre paires proches.
+Lorsqu'une extrémité est isolée dans un de ces graphes, il propose aussi des
+contacts et sorties de tangentes dans le plan XY observé. Chaque nouveau point
+et corde passe le même certificat de corps/terrain ; les anciennes arêtes restent
+admises et leurs contrôles ne sont pas recommencés. Cette extension finie partage
+le ledger et les quotas cumulatifs de la tentative, sans option ni plafond ajouté.
+Un refus `noPath` ne démontre toujours pas l'impossibilité géométrique.
+
 Il existe une seule tentative par propriétaire préparé. Un refus n'installe aucun
 préfixe et restaure les flags de freinage qu'il avait modifiés. Une révision de
 scène/support ou un état observé modifié avant publication invalide le groupe.

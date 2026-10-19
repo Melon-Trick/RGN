@@ -505,99 +505,47 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
     et verdicts failed conservés. Les deux refus lents historiques restent présents.
     [Composition Studio, cinq catégories et limites](test/benchmarks/reports/studio-stationary-guidance-20261018/README.md)
 
-  Freinage sans cible visible corrigé dans le noyau partagé : 72 variantes avec préfixe consommé et 18 anciens cas de bordure ; 61 contrats par plateforme, Java FFM/publication locale, GCC/Clang et sanitaires partiels passent. Douze grands replays conservent tous leurs faits natifs ; deux benchmarks modifiés remesurés passent, 19 identiques conservent leurs preuves datées. L'essai privé de relance reste exclu après deux régressions individuelles ; aucun réglage, budget ni ABI changé. [Freinage, cinq catégories et limites](test/benchmarks/reports/ground-occupation-recovery-20261018/README.md) [Passages finis déjà livrés](test/benchmarks/reports/stationary-narrow-passages-20261018/README.md).
+  État courant : les quatre anciennes capsules lentes sont corrigées par la
+  coopération locale dans son périmètre fini ; les 108 replays / 768 arrivées sont
+  conservés par plateforme. Les neuf grands refus locaux restent ouverts,
+  distincts des refus de préparation/coordination des grands catalogues.
+  [Coopération et limites](test/benchmarks/reports/ground-cooperative-transaction-20261019/README.md),
+  [Neuf refus locaux](test/benchmarks/reports/ground-historical-cooperation-20261019/README.md).
 
-  La composition de démarrage placement/réservations est livrée dans son périmètre
-  fini : deux placements et quatre modes, 16 cohortes de quatre par plateforme ;
-  64 arrivées Windows et 64 Linux dans leurs places, 25 856 contrôles de tubes
-  par plateforme. Quatre reprises de catalogue supplémentaires par plateforme
-  terminent leurs 16 acteurs, avec 6 472 checks de pas et les corps arrivés immobiles.
-  Le catalogue conserve la région active et sa précision ; les
-  permissions de remplacement dynamique restent refusées sous réservation.
-  Contrats initiaux77 puis consommateurs finaux15 par plateforme, FFM/publication
-  et trois unités strictes passent ; noyau, ABI et défauts inchangés.
-  [Composition, cinq catégories et limites](test/benchmarks/reports/ground-initial-reservations-20261018/README.md).
-  Détours Ground : neuf replays sûrs par plateforme Windows/Linux, 96/96 arrivées
-  et 82 296 checks natifs des tubes chacune ; 79 contrats et Java/publication
-  par plateforme, 21 benchmarks validés et quatre profils sans perte/inconnu. Le service natif compose des propositions finies en conservant filtre,
-  coûts, source et budgets cumulés. Trois grilles à seize refusent à 1M contrôles ;
-  les six cas à 64 restent refusés. [Détours et limites](test/benchmarks/reports/ground-policy-detours-20261018/README.md).
-  Contacts continus intégrés : points/temps et deux rayons primitifs, 10 787 cas
-  rationnels sans écart et 120 000 tangences sans perte. 105 contrats Windows et
-  105 Linux, FFM/publication ; 18 scènes Ground, 96 arrivées et 82 296 checks de
-  tubes par plateforme, 27 rapports identiques hors CPU ; huit catalogues CBS
-  bornés et 192 arrivées par plateforme. Deux benchmarks modifiés requalifiés,
-  19 identiques, quatre comparatifs réels et quatre profils passants. Préparation
-  +1,4 à +4,3 % sous les gardes conservés ; aucune accélération revendiquée.
-  [Cinq catégories et limites](test/benchmarks/reports/continuous-contacts-20261018/README.md).
-  Lecture logique sous contrat de valeur empruntée intégrée : 105 contrats et
-  FFM/publication par plateforme ; 27 rapports Ground hors CPU, huit catalogues
-  bornés et audits conservés. 21 entrées de benchmarks (20 identiques, une
-  requalifiée), quatre préparations contrôlées et quatre profils passent.
-  [Contrat et limites](test/benchmarks/reports/logical-point-read-20261018/README.md).
-  Prévisions ordinaires compactes qualifiées Engine/Studio : records20octets,
-  mêmes primitives/points logiques, admission PMR et pic ancien/nouveau.
-  Préparation périmétrique16 :2838080→2583488octets (−8,97%), index+8octets.
-  Après105contrats initiaux puis29consommateurs,31contrats finaux et
-  FFM/publication passent par plateforme. Par plateforme :18Ground/96arrivées,
-  82296checks de tubes,27rapports ne changeant que sur deux compteurs audités,
-  huit catalogues bornés/192arrivées sûres.21benchmarks :19identiques, deux
-  remesurés ; quatre comparatifs réels et quatre profils passants. Aucun gain
-  CPU global revendiqué ; modèles/actions bruts et mémoire transversale partiels.
-  [Contrats, mesures et limites](test/benchmarks/reports/owned-forecast-points-20261018/README.md).
-  Lecture de position partagée qualifiée sans courbure inutilisée dans la projection : 107
-  contrats Windows et 107 Linux, FFM/publication, 425280 échantillons complets identiques bit
-  à bit et 288000 lectures partielles vérifiées. Par plateforme, 27 rapports Ground identiques
-  hors temps, tous compteurs mémoire inclus, 96 arrivées et 82296 checks de tubes ; huit
-  catalogues bornés/192 arrivées conservés. Les 21 anciens contrats/comparatifs sur clients
-  recompilés, quatre mesures réelles, quatre profils et sanitaires ciblés passent. [Contrat,
-  mesures et limites](test/benchmarks/reports/trajectory-position-read-20261019/README.md).
-  Refus de préparation des trois grilles à 64 attribués au quota logique de points : prévision
-  suivante ramenée à 136/638/110 pas, pic admis inférieur à 4 Mo sous 64 Mio, aucun état CBS.
-  Les 18 rapports initiaux restent identiques hors temps ; les périmètres à 64 refusent au
-  placement et les grilles à 16 au quota de travail CBS. [Trace, contrats et
-  limites](test/benchmarks/reports/catalogue-point-admission-20261019/README.md). Détours après refus ordinaire noPath corrigés sous le contrat existant :54 variantes
-  natives,107 contrats par plateforme et FFM/publication,21 contrats/comparatifs et quatre
-  profils sans perte/inconnu. Les24 capsules conservent20 navigations et24 audits sûrs par
-  plateforme, sans arrivée perdue ; les27 rapports Ground sont identiques hors temps,96
-  arrivées/82296 tubes et huit catalogues bornés/192 arrivées conservés. Quatre observations
-  après alerte atteignent32 états terminaux, tous dans les régions courantes, avec28
-  événements d’arrivée et quatre verdicts failed conservés. Le coin dédié n’est rejoué qu’en
-  C++ ; sa parité spécifique C/Java reste sous ARCH-001/PLAN-001. [Contrats, diagnostics et
-  limites](test/benchmarks/reports/ground-terrain-detours-20261019/README.md). Arrondi cinématique corrigé sous la même borne exacte, identité du pas publié conservée : 150 variantes, oracle rationnel GCC/Clang 116 362 cas sans écart,109 contrats par plateforme et FFM/publication passent. Les24 capsules gardent20 navigations/24 audits sûrs et les quatre échecs lents ; refus numériques et temporisés supprimés dans ces quatre cas. Ground conserve96 arrivées/82 296 checks de tubes par plateforme ;12/27 rapports changent sur la géométrie et trois mesures dynamiques, écart maximal 0,279 mm par coordonnée, autres faits/coûts/ressources identiques. Huit catalogues bornés/192 arrivées,21 contrats/comparatifs et quatre profils passent ;32 fins tardives/28 événements conservés, sans succès perdu ni gain CPU global revendiqué. [Arrondi, contrats et limites](test/benchmarks/reports/kinematic-affine-rounding-20261019/README.md). Diagnostic séparé : les quatre identités lentes exécutent l’évitement local, sans CBS ; deux catalogues explicitement coordonnés sont indépendamment prouvés sans solution dans leur fenêtre de départ de 1,67 s. Le prototype coopératif à six directions passe les24 capsules Linux/192 arrivées, sans perte historique ; capture seule20/24, directions alternées18/24 avec16arrivées perdues. Prototype antérieur, remplacé par le lot coopératif qualifié ci-dessous. [Causes, ablations et limites](test/benchmarks/reports/ground-queue-causality-20261019/README.md). Propriétaire des captures extrait :110 contrats Windows et110 Linux, FFM/publication, 16 frontières mémoire exactes conservées et 48 rapports capsules identiques hors temps ; 21 contrats/comparatifs protégés passent après reprise ciblée d’un résultat inconclusif conservé. La variante privée à deux captures tardives garde 24/24 capsules Linux/192 arrivées. Les trois anciens refus au pas601 sont conservés dans le [diagnostic des captures](test/benchmarks/reports/intent-controller-capture-20261019/README.md). Réponse réactive partielle corrigée sous un contrat pur commun, sans réglage ajouté :432 variantes,111 contrats par plateforme puis quatre finaux,FFM/publication,18/18 scènes proches et72 arrivées par plateforme ; trois anciens flux passent au pas599. Les24 capsules gardent20 navigations/24 audits sûrs, quatre refus lents au pas582 et aucun succès perdu. Ground garde27 rapports identiques hors CPU à sa référence par plateforme,96 arrivées/82296 tubes ; huit catalogues bornés/192 arrivées conservés. Les21 contrats/comparatifs et quatre profils passent, sans gain CPU global revendiqué. Les écarts multiplateformes Ground et la parité spécifique des432 variantes C/Java restent ouverts. [Contrat, cinq catégories et limites](test/benchmarks/reports/ground-reactive-response-20261019/README.md). Coopération locale intégrée après admission du groupe ordinaire complet : journal des conflits initiaux, deux captures sources tardives par paire, certification commune et remplacement atomique ; un partenaire fixe ou sans capture ne supprime plus les essais suivants. 88 scénarios transactionnels, 113 contrats Windows et 113 Linux avec FFM/publication ; par plateforme, 24/24 capsules historiques et 192 arrivées (quatre anciens refus lents résolus), 36/36 capsules maintenues et 288 arrivées, 48/48 variantes sur trois cartes et 288 arrivées sans succès individuel perdu. 32 frontières mémoire inchangées ; Ground conserve 27 rapports hors CPU, 96 arrivées et 82 296 contrôles de tubes, ainsi que huit catalogues CBS bornés/192 arrivées par plateforme. Ce périmètre fini ne prouve ni progression universelle ni gain CPU global ; la coopération relève de l’évitement local, sans recherche CBS supplémentaire. [Transaction, cinq catégories et limites](test/benchmarks/reports/ground-cooperative-transaction-20261019/README.md). Grands flux rejoués sur le lot livré d74fbc0f : 27 scènes Linux/54 exécutions sûres, 18/27 navigations par rôle et 18 succès préservés, neuf refus maintenus. Diagnostic distinct à 1800 pas sur le passage inversé : 24 arrivées/26 fins observées contre 27/27, mais quatre arrivées et cinq fins individuelles perdues ; garde de progression rouge, verdicts failed conservés. Réservations désactivées et aucun épuisement local de quota dans les neuf refus. [Contre-exemple, quatre catégories et limites](test/benchmarks/reports/ground-historical-cooperation-20261019/README.md). Ablation privée confirmée : retirer uniquement l’étape coopérative, en gardant journal et services partagés, retrouve tous les faits natifs par acteur du parent hors CPU et ses 24 arrivées/26 fins ; le groupe reste failed. [Causalité isolée et limites](test/benchmarks/reports/ground-cooperation-order-ablation-20261019/README.md). Entrée du rollout préservée sous contrat privé partagé : mode restauré avant moniteur/curseurs, O(1) sans allocation ni mémoire retenue ajoutée. 104 scénarios natifs, 32 frontières de quota identiques, 113 contrats Windows et 113 Linux avec Java/FFM/publication ; par plateforme, 108 replays/768 arrivées et Ground 27 rapports hors CPU/96 arrivées/82 296 contrôles de tubes conservés, plus huit catalogues CBS bornés/192 arrivées. Les 21 contrats/comparatifs et quatre profils sans perte/inconnu passent, sans gain CPU global revendiqué. [Cinq catégories et limites](test/benchmarks/reports/ground-rollout-input-20261019/README.md). Les critères locaux de vitesse/checkpoint restent non qualifiés comme correction générale ; restauration totale exclue après pertes individuelles. [Contre-exemples](test/benchmarks/reports/ground-cooperation-merit-20261019/README.md). Pic de préparation après admission partielle corrigé : régression rouge sur référence, cinq contrats Windows et cinq Linux, quatre variantes de stockage par plateforme ; 18 refus initiaux conservent tous leurs faits hors CPU sauf deux pics corrigés. Audit : six premières alertes avant toute arrivée, trois après 18–23 ; guidance jamais exécutée dans les 18 activations refusées. Témoin géométrique compact vérifié sur 162 variantes ; la déduplication privée des snapshots ne suffit pas au plafond inchangé. [Cinq catégories, refus et limites](test/benchmarks/reports/ground-recovery-capabilities-20261019/README.md). Observations Studio allégées après préparation : samples de corridor bruts libérés, points/topologie/diagnostics et plans complets indépendants conservés ; préparation32 −16,48 à −17,51 %, heap Massif sur deux scènes environ −4 %. Trois contre-flux64 avec placement explicitement activé admettent64 routes sous2Mio, pic1805312octets ; leurs replays1800pas restent sûrs mais failed. Par plateforme :108 replays/768arrivées, Ground96arrivées/82296tubes et huit catalogues bornés/192arrivées préservés, écarts limités aux baisses de mémoire prévues ; bindings/FFM/publication et corpus Recast édité/inversé passent. [Cinq catégories, mesures et refus](test/benchmarks/reports/ground-route-observation-20261019/README.md). Aucun gain CPU global ni passage global Studio annoncé. Prime Studio requalifiée : l’assertion confondait calcul à froid et prévision conservée ; décision/statuts et états physiques vérifiés séparément,16 paires/32 mutations et huit contrats par plateforme. [Contrat et limites](test/benchmarks/reports/studio-prime-decision-20261019/README.md). Attente Studio à échéance choisie par le propriétaire : stopping passe en62,70s Windows/38,83s Linux sous180s, neuf contrats par plateforme ; 14 anciens rapports complets identiques hors durées, profil CPU final sans perte/inconnu. [Complétion et limites](test/benchmarks/reports/studio-intent-completion-20261019/README.md). Aucun algorithme, défaut ou budget natif modifié ; pas de qualification globale Studio. Le prototype compact privé reste exclu ; le témoin à rayon0,2 ne prouve pas la faisabilité des six grands groupes réels à rayon0,3. Guidance : routage indépendant explicitement choisi sous `arrival_placement.guidance_routing`, omission/null compatible, capture fine source conservée ; schéma5 et migration de cadence4 préservés. Treize contrats ciblés puis deux renforcés passent par plateforme, desktop Windows et six contrôles GUI stricts passent ; sept contrôles stricts sur huit, complexité31>25 du codec de formations reproduite sur référence et conservée. Par plateforme :108 replays/768arrivées,27 rapports Ground/96arrivées et huit catalogues bornés/192arrivées inchangés hors durées et numéro de schéma. Six demandes héritées et six indépendantes sûres : retour23→44fins, mélange28→43, aucune réussite individuelle perdue ; tous les grands verdicts restent failed. Noyau/ABI/défauts/plafonds inchangés, aucun gain CPU global ni passage GUI interactif revendiqué. [Contrats, cinq catégories et limites](test/benchmarks/reports/studio-guidance-routing-20261019/README.md). Observation native prolongée sous les mêmes plafonds : six replays sûrs par plateforme, préfixes individuels et premières alertes conservés, rapports Windows/Linux identiques hors durées. Avec finalisation explicite, aller64fins au pas1677 et retour64au pas1840 (30,67s) ; les 20 non-terminaux à30s au retour n'étaient pas tous bloqués. Mélange à60s :46fins/18actifs stalled/15hors région. Les16acteurs au repos ont chacun une proposition spatiale native, sans certificat collectif. Profil49Hz sans perte/inconnu : prévision d'arrêt65,9% inclusifs, amélioration par paire23,4%, sans gain CPU revendiqué ; essai99Hz avec pertes exclu. [Diagnostic, cinq catégories et limites](test/benchmarks/reports/ground-guidance-dependencies-20261019/README.md). Transaction atomique généralisée sous contrat emprunté commun : 72 variantes de sous-groupes, 84 appels historiques par paire identiques bit à bit, quatre revues strictes et sanitaires ciblés passants. Par plateforme : 41 contrats consommateurs et Java/publication, 108 replays/768 arrivées, 27 rapports Ground/96 arrivées, huit catalogues bornés/192 arrivées et six grands replays/124 événements conservés hors durées. Vingt exécutables de benchmarks identiques et avoidance requalifié sous les gardes conservés ; profil49Hz sans perte/inconnu, aucun gain CPU revendiqué. Ce socle ne choisit aucun nouveau mouvement collectif et ne clôt aucun refus. [Contrat, cinq catégories et limites](test/benchmarks/reports/intent-subgroup-transaction-20261019/README.md). Diagnostic privé de coordination : partenaires libres ou seulement stalled résolvent le mélange mais régressent sur l'aller ; variantes exclues. Une phase ouverte au blocage collectif puis conservée donne64 terminaux sur aller/retour/mélange (1677/1840/1849pas), événements et premières alertes préservés, trois audits sûrs et observateur natif64au repos dans les régions d'origine. Profil49Hz sans perte/inconnu, aucune qualification CPU comparative. Montage Linux mono-monde avec état statique explicitement exclu du produit. [Ablations, cinq catégories et limites](test/benchmarks/reports/ground-subgroup-coordination-20261019/README.md). La récupération collective régressive reste retirée ; [contre-exemple et restauration](test/benchmarks/reports/ground-owned-recovery-20261019/README.md). Visibilité et routeur incrémental natifs réutilisables : preuve privée58→64fins, mais captures de production46→59fins/64 ou refus de préparation au quota ; aucune relance Studio qualifiée. [Faisabilité et limites](test/benchmarks/reports/ground-route-feasibility-20261019/README.md). Encadrement d’intervalles réutilisant le contrat adjacent commun livré dans son périmètre fini : 1054976cas par rôle sur trois configurations,89contrats puis deux finaux et FFM/publication par plateforme ; 149comparaisons historiques par plateforme identiques hors durées. Quatre préparations Ground gagnent36,1à38,1% sous contrôle ; deux benchmarks modifiés requalifiés, 19identiques et profil complet sans perte/pile inconnue, sans gain CPU global revendiqué. [Contrat, mesures et limites](test/benchmarks/reports/interval-neighbor-20261019/README.md). Prochaine action : établir faisabilité et dépendances géométriques des arrivées, puis contractualiser la réparation face aux nouvelles occupations fixes avec ownership, invalidation et publication atomique. Préserver corps garés, régions, réussites individuelles, permissions et quotas cumulatifs ; guidance unique par propriétaire, sans relance aveugle ni renouvellement caché de budget. Les neuf refus locaux restent ouverts ; PLAN-001/ARCH-001 restent partiels. La parité dédiée des scénarios coopératifs publics reste à qualifier sous ARCH-001/PLAN-001.
-  La suppression affine avant délai est exclue après contre-exemple natif à0,15s ;
-  les séries de bits sont exclues pour leur coût de lecture. Le plat passe le
-  microbenchmark ; l'intégration ordinaire est qualifiée ci-dessus. Conserver les
-  quotas logiques, les observations/annulations par pas et les ancres d’arrivée.
-  [Cinq catégories et limites](test/benchmarks/reports/forecast-representation-20261018/README.md).
-  [Diagnostic](test/benchmarks/reports/forecast-storage-contact-20261018/README.md). Le diagnostic antérieur
-  et ses refus restent conservés dans leur rapport. Les previews
-  privés de 64 routes fixes restent refusés. Le réarmement local
-  reste exclu après les pertes individuelles documentées dans l’[étude native](test/benchmarks/reports/ground-occupation-divergence-20261018/README.md).
-  Préserver repos exact, quotas cumulatifs, réussites, cibles et précisions.
-  Les quatre identités lentes des capsules restent à intégrer et qualifier ; leurs passages coopératifs privés ne les clôturent pas. Les graphes finis de coins et passages restent incomplets, et les
-  coûts/directions cinématiques non représentés sont refusés avant freinage.
-  Parité des orchestrations physiques hôtes, corps mixtes/inclinés et autres domaines
-  restent ouverts ; construction contrainte explicite et rétention Engine distinctes.
-  [Contrat de cohorte, cinq catégories et limites](test/benchmarks/reports/ground-rested-arrivals-20261018/README.md).
-  Registre des559exports C aligné sur l’entrée déjà livrée, quatre gardes de
-  frontière passent ; garde exact ajouté aux scopes bindings/rested-arrivals.
-  [Identité ABI](test/benchmarks/reports/rested-arrival-export-20261018/README.md).
-  [Correctif mémoire et limites](test/benchmarks/reports/memory-ledger-callbacks-20261018/README.md).
-  [Composition native privée, quatre catégories et limites](test/benchmarks/reports/ground-guidance-composition-20261018/README.md). [Capture et limites](test/benchmarks/reports/ground-stopping-choice-20261017/README.md).
-  [Accès spatiaux et limites](test/benchmarks/reports/ground-route-access-20261017/README.md). Reprendre ensuite
-  les grands flux face à face à seize ; étendre le placement de groupe aux
-  routes d’accès aux places occupées. Les résultats datés 29/36 et 109/109
-  portent sur des campagnes/configurations distinctes, à conserver. Les
-  constantes de projection restent sous ARCH-001/KIN-001. Le rétrécissement
-  systématique du rayon est rejeté, aucune boule pré-projection imposée aux
-  routes Ground ordinaires ; contre-exemples et production antérieure retenus
-  dans le [diagnostic](test/benchmarks/reports/ground-arrival-contract-diagnosis-20261017/README.md).
-  Dernière campagne historique des réservations :40/54 sous fenêtre historique,42/54 sous5s ;
-  grands refus à seize conservés, pas de nouveau quota ni qualification globale.
-  Parité C/Java des topologies Studio à huit, corps inclinés/mixtes,
-  axes disjoints dans l’oracle Studio et physique hôte encore à qualifier.
-  [Diagnostic d’accès et compteurs](test/benchmarks/reports/ground-crowd-access-20261017/README.md), [Qualification courante](test/benchmarks/reports/ground-intent-projection-20261016/README.md), [limites des campagnes antérieures](test/benchmarks/reports/ground-intent-continuation-20261015/README.md).
+  Deux extrémités isolées du graphe stationnaire sont raccordées sous les mêmes
+  plafonds :576 variantes natives,288 routes et288 refus attendus ;94 contrats puis
+  deux finaux et FFM/publication par plateforme.216 configurations C/Java par
+  plateforme,72 nouveaux cas concordants sur les quatre ports. Les298 rapports
+  historiques conservent tous leurs faits hors CPU ;21 binaires protégés identiques,
+  profil ciblé sans perte/pile inconnue. Les 50 routes diagnostiques sont admises ;
+  43 suivis indépendants terminent, sans perte individuelle. Aucun propriétaire
+  Studio ni mouvement collectif nouveau qualifié. [Extrémités, cinq catégories et limites](test/benchmarks/reports/ground-endpoint-visibility-20261019/README.md).
+
+  Prochaine action : isoler les sept refus de commande sur courbes certifiées,
+  puis qualifier réparation/invalidation face aux nouvelles occupations fixes.
+  Préserver corps garés, buts/précisions, réussites individuelles, repos exact,
+  quotas logiques/cumulatifs, observations et permissions ; une tentative par
+  propriétaire, sans relance aveugle ni nouveau ledger caché.
+
+  Le [placement initial réservé](test/benchmarks/reports/ground-initial-reservations-20261018/README.md)
+  et le [gain d'intervalles](test/benchmarks/reports/interval-neighbor-20261019/README.md)
+  gardent leurs périmètres livrés. La récupération régressive reste retirée :
+  [contre-exemple](test/benchmarks/reports/ground-owned-recovery-20261019/README.md).
+  La [compression affine avant délai](test/benchmarks/reports/forecast-representation-20261018/README.md)
+  et les [réarmements locaux](test/benchmarks/reports/ground-occupation-divergence-20261018/README.md)
+  restent exclus après leurs contre-exemples. Les graphes de propositions finis
+  restent incomplets ; coûts/directions non représentés sont refusés avant freinage.
+  Parité des topologies physiques Studio à huit et du coin terrain dédié en
+  C/Java, axes disjoints dans l'oracle Studio, corps mixtes/inclinés, autres
+  domaines et hôtes, modèles pilotés/actions, constantes de projection et admission
+  mémoire transversale restent ouverts sous ARCH-001/KIN-001/PUB-001.
+  Reprendre les flux face à face à seize et les routes d'accès aux places occupées.
+  Construction contrainte et rétention Engine restent distinctes ; les grilles à 16
+  et grands catalogues à 64 conservent leurs refus documentés. Pas de rétrécissement
+  systématique des rayons ni de boule pré-projection imposée aux routes ordinaires.
+  [Accès et limites](test/benchmarks/reports/ground-crowd-access-20261017/README.md),
+  [Contrat d'arrivée](test/benchmarks/reports/ground-arrival-contract-diagnosis-20261017/README.md).
+
 - [ ] Réduire les arrêts de réorganisation, notamment le retour Volume à
   28 agents (104,65 s simulées). Les huit variantes 20/28 arrivent mais ne
   prouvent pas une navigation fluide. Conserver les capacités et quotas.

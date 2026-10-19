@@ -30,4 +30,5 @@ struct StationarySeedPattern {
 };
 void seedStationaryCorners(const NavigationStationaryGroundQuery&, StationarySeedSink&);
 void seedStationaryGapNecks(const NavigationStationaryGroundQuery&, StationarySeedSink&);
+void seedStationaryEndpointTangents(const NavigationStationaryGroundQuery&, StationarySeedSink&);
 } // namespace rgn::motion_detail

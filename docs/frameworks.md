@@ -148,11 +148,20 @@ recherche ou oracle de séparation recopié ; l'intégration produit reste disti
 Les patterns de seeds sont enregistrés sous le contrat privé
 [`StationarySeedSink`](../native/internal/rgn/motion/control/guidance/stationary_seeds.h) :
 coins puis, seulement sur `noPath`, médianes/sorties entre paires proches.
-Les implémentations `stationary_corners.cpp` et `stationary_gaps.cpp` proposent ;
+Si un de ces graphes isole une extrémité, `stationary_endpoints.cpp` propose
+les contacts et sorties de tangentes proches ; seules les arêtes touchant un
+nouveau sommet sont alors certifiées, sans refaire les anciennes paires.
+La table native associe chaque famille à sa phase et sa cardinalité.
+Les implémentations `stationary_corners.cpp`, `stationary_gaps.cpp` et
+`stationary_endpoints.cpp` proposent ;
 le collecteur commun certifie/admet, le routeur commun cherche. Le registre porte
 les cardinalités structurelles utilisées par C++/C/Java ; aucune formule du
 catalogue n’est recopiée dans les consommateurs. Quotas de paires/expansions
 cumulatifs, mémoire séquentielle et publication atomique restent au propriétaire.
+La marge de proposition des coins et tangentes appartient au contrat privé
+[`stationary_seed_geometry.h`](../native/internal/rgn/motion/control/guidance/stationary_seed_geometry.h) ;
+elle ne remplace jamais le certificat de chaque point et corde. Ces familles
+finies ne constituent pas un graphe complet de tangentes et d'arcs circulaires.
 
 
 Le certificat de chord stationnaire, ses réserves d'intégration float et son

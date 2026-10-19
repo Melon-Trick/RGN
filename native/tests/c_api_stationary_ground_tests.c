@@ -141,7 +141,7 @@ static int run(float scale, unsigned turn, unsigned reverse, unsigned algorithm,
     terrain.stamp = stamp;
     terrain.contains = contains;
     terrain.permits_segment = sweep;
-    if (mode == 18) {
+    if (mode == 18 || mode == 19) {
         const float radius = .300000012F * scale;
         mover.position = neck_pose(45.5906296F, -10.2597475F, .200000048F, scale, turn);
         mover.radius = radius;
@@ -160,6 +160,19 @@ static int run(float scale, unsigned turn, unsigned reverse, unsigned algorithm,
             PaddedBody temporary = bodies[0];
             bodies[0] = bodies[1];
             bodies[1] = temporary;
+        }
+        if (mode == 19) {
+            mover.position = neck_pose(-13.9607239F, 1.25306535F, .200000048F, scale, turn);
+            query.target = neck_pose(-20.F, .600000024F, .200000048F, scale, turn);
+            bodies[0].body.position =
+                neck_pose(-13.7598906F, 1.81857085F, .200000048F, scale, turn);
+            bodies[1].body.position =
+                neck_pose(-13.7561512F, .617842734F, .200000048F, scale, turn);
+            if (reverse) {
+                PaddedBody temporary = bodies[0];
+                bodies[0] = bodies[1];
+                bodies[1] = temporary;
+            }
         }
     }
     if (mode == 1) {
@@ -278,9 +291,11 @@ static int run(float scale, unsigned turn, unsigned reverse, unsigned algorithm,
                 result = 10;
         }
     }
-    if (!result && (mode == 0 || mode == 18)) {
+    if (!result && (mode == 0 || mode == 18 || mode == 19)) {
         printf("%s,%.9g,%u,%u,%u,%u,%" PRIu64 ",%" PRIu64 ",%" PRIu64 ",%" PRIu64 ",%" PRIu64,
-               mode == 18 ? "neck-parity" : "ground-parity",
+               mode == 19   ? "endpoint-parity"
+               : mode == 18 ? "neck-parity"
+                            : "ground-parity",
                (double)scale,
                turn,
                reverse,
@@ -333,13 +348,19 @@ int main(void) {
                 for (algorithm = 0; algorithm < 3; ++algorithm)
                     if (run(s == 2 ? 2.F : scales[s], turn, reverse, algorithm, 18))
                         return 1;
+    for (s = 0; s < 3; ++s)
+        for (turn = 0; turn < 4; ++turn)
+            for (reverse = 0; reverse < 2; ++reverse)
+                for (algorithm = 0; algorithm < 3; ++algorithm)
+                    if (run(s == 2 ? 2.F : scales[s], turn, reverse, algorithm, 19))
+                        return 1;
     {
         RgnNativeApi api = RGN_NATIVE_API_INIT;
         uint64_t output = 123;
         if (rgn_native_get_api(RGN_NATIVE_ABI_VERSION_MAJOR, &api) != RGN_NAVIGATION_SUCCESS
             || !api.stationary_ground_capacity
             || api.stationary_ground_capacity(2, 64, &output) != RGN_NAVIGATION_SUCCESS
-            || output != 13
+            || output != 29
             || api.stationary_ground_capacity(SIZE_MAX, 64, &output) != RGN_NAVIGATION_SUCCESS
             || output != 64
             || rgn_navigation_stationary_ground_capacity(2, 64, NULL)
@@ -350,6 +371,6 @@ int main(void) {
         if (run(1, 0, 0, 0, mode))
             return 1;
     puts(
-        "stationary Ground C11: 72 corner + 72 neck variants and 17 refusal/callback cases passed");
+        "stationary Ground C11: 72 corner + 72 neck + 72 endpoint variants and 17 refusal/callback cases passed");
     return 0;
 }

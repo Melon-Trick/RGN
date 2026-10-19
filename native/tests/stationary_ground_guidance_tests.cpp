@@ -116,6 +116,8 @@ void audit(std::span<const Vec3> route,
                     "all chords satisfy independent continuous sphere oracle");
         }
 }
+#include "stationary_endpoint_fixture.h"
+
 void variant(
     IncrementalAlgorithm algorithm, float scale, float endpointRise, unsigned turn, bool reverse) {
     const Vec3 offset{512, -256, 16};
@@ -483,13 +485,14 @@ int main() {
     try {
         const auto maximum = std::numeric_limits<std::size_t>::max();
         require(navigationStationaryGroundRouteCapacity(0, maximum) == 2
-                    && navigationStationaryGroundRouteCapacity(1, maximum) == 6
-                    && navigationStationaryGroundRouteCapacity(2, maximum) == 13
-                    && navigationStationaryGroundRouteCapacity(3, maximum) == 23
+                    && navigationStationaryGroundRouteCapacity(1, maximum) == 14
+                    && navigationStationaryGroundRouteCapacity(2, maximum) == 29
+                    && navigationStationaryGroundRouteCapacity(3, maximum) == 47
                     && navigationStationaryGroundRouteCapacity(maximum, 0) == 0
                     && navigationStationaryGroundRouteCapacity(maximum, 64) == 64
                     && navigationStationaryGroundRouteCapacity(maximum, maximum) == maximum,
                 "registered seed capacity is capped and overflow-safe");
+        endpoint_fixture::run();
         narrowPassages();
         variants();
         refusalAndControl();

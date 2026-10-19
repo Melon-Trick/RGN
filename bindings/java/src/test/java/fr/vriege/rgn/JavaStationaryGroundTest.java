@@ -179,7 +179,22 @@ final class JavaStationaryGroundTest {
                                     "work consumed before refusal is not refunded");
                         }
                     }
-        narrowPassages(sdk);
+        passages(
+                sdk,
+                new Passage(
+                        "neck-parity",
+                        new Vec3(45.5906296F, -10.2597475F, .200000048F),
+                        new Vec3(45.F, -7.5999999F, .200000048F),
+                        new Vec3(46.1907463F, -10.2422333F, .199999988F),
+                        new Vec3(44.9903297F, -10.2476282F, .200000048F)));
+        passages(
+                sdk,
+                new Passage(
+                        "endpoint-parity",
+                        new Vec3(-13.9607239F, 1.25306535F, .200000048F),
+                        new Vec3(-20.F, .600000024F, .200000048F),
+                        new Vec3(-13.7598906F, 1.81857085F, .200000048F),
+                        new Vec3(-13.7561512F, .617842734F, .200000048F)));
         failures(sdk);
     }
 
@@ -192,7 +207,13 @@ final class JavaStationaryGroundTest {
         return new Vec3(x * scale, y * scale, z * scale);
     }
 
-    private static void narrowPassages(RGN sdk) {
+    private record Passage(String family, Vec3 source, Vec3 target, Vec3 first, Vec3 second) {}
+
+    private static Vec3 neckPose(Vec3 point, float scale, int turn) {
+        return neckPose(point.x(), point.y(), point.z(), scale, turn);
+    }
+
+    private static void passages(RGN sdk, Passage fixture) {
         for (float scale : new float[] {.5F, 1, 2})
             for (int turn = 0; turn < 4; ++turn)
                 for (boolean reverse : new boolean[] {false, true})
@@ -201,29 +222,14 @@ final class JavaStationaryGroundTest {
                             var routing =
                                     new IncrementalConfig(64, 4096, 4096, algorithm, false, memory, ComputeBackend.CPU);
                             float radius = .300000012F * scale;
-                            var mover = offsetBody(
-                                    neckPose(45.5906296F, -10.2597475F, .200000048F, scale, turn),
-                                    radius,
-                                    0,
-                                    0,
-                                    radius);
+                            var mover = offsetBody(neckPose(fixture.source(), scale, turn), radius, 0, 0, radius);
                             var obstacles = new ArrayList<>(List.of(
-                                    offsetBody(
-                                            neckPose(46.1907463F, -10.2422333F, .199999988F, scale, turn),
-                                            radius,
-                                            0,
-                                            0,
-                                            radius),
-                                    offsetBody(
-                                            neckPose(44.9903297F, -10.2476282F, .200000048F, scale, turn),
-                                            radius,
-                                            0,
-                                            0,
-                                            radius)));
+                                    offsetBody(neckPose(fixture.first(), scale, turn), radius, 0, 0, radius),
+                                    offsetBody(neckPose(fixture.second(), scale, turn), radius, 0, 0, radius)));
                             if (reverse) Collections.reverse(obstacles);
                             var query = new StationaryGroundQuery(
                                     mover,
-                                    neckPose(45.F, -7.5999999F, .200000048F, scale, turn),
+                                    neckPose(fixture.target(), scale, turn),
                                     obstacles,
                                     0,
                                     .0250000004F * scale,
@@ -238,13 +244,13 @@ final class JavaStationaryGroundTest {
                             check(
                                     result.status() == PathResultStatus.SUCCESS
                                             && result.points().size() > 2,
-                                    "native pair-neck augmentation is available through Java");
+                                    "native finite passage proposals are available through Java");
                             check(
                                     result.points().getFirst().equals(mover.position())
                                             && result.points().getLast().equals(query.target())
                                             && memory.info().usedBytes() == 0,
                                     "exact neck endpoints and retired native storage");
-                            emit("neck-parity", scale, turn, reverse, algorithm, result);
+                            emit(fixture.family(), scale, turn, reverse, algorithm, result);
                         }
                     }
     }

@@ -68,11 +68,17 @@ navigationStationaryGroundRouteCapacity(std::size_t bodies, std::size_t maximumN
 /// Other oracle exceptions propagate.
 ///
 /// First try four circumscribed corners per obstacle. Only on noPath, rebuild
-/// with up to three neck/exit seeds per unordered obstacle pair. Both finite
+/// with up to three neck/exit seeds per unordered obstacle pair. In either graph,
+/// an isolated endpoint enables at most eight tangent contact/exit proposals per
+/// obstacle, under the same certifier and ledger. Existing arcs are retained and
+/// only pairs involving new vertices are checked. Connected endpoints leave the
+/// historical graph unchanged. All seeds use the mover's observed XY plane.
+/// Both finite
 /// visibility graphs remain incomplete: noPath never proves geometric impossibility.
 /// Pair work and search expansions are cumulative across phases; node/arc/memory
-/// quotas cap simultaneous storage. The first graph retires before augmentation.
-/// For B obstacles, V1<=4B+2, V2<=4B+3B(B-1)/2+2 and Ei admitted arcs:
+/// quotas cap simultaneous storage. The first graph retires before the neck-phase
+/// rebuild; endpoint augmentation retains its graph's already certified arcs.
+/// For B obstacles, V1<=12B+2, V2<=12B+3B(B-1)/2+2 and Ei admitted arcs:
 /// dense preparation O((V1^2+V2^2)*B) broad visits plus terrain callbacks,
 /// O(max(V1+E1,V2+E2)) admitted buffers; existing router owns search.
 /// A clear direct chord needs O(B) visits and O(1) local storage. Allocators, callbacks,

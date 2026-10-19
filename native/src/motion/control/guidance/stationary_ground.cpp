@@ -220,26 +220,57 @@ private:
     Nodes& nodes_;
     const NavigationIncrementalSettings& limits_;
 };
-// Immutable built-in composition: retain the old pattern/order for the first
-// graph, then augment it only if that complete graph proves no candidate.
-constexpr std::array<motion_detail::StationarySeedPattern, 2> seedPatterns{
-    {{motion_detail::seedStationaryCorners, 4, 0}, {motion_detail::seedStationaryGapNecks, 0, 3}}};
+enum class SeedPhase {
+    initial,
+    noRoute,
+    isolatedEndpoint
+};
+struct SeedFamily {
+    SeedPhase phase;
+    motion_detail::StationarySeedPattern pattern;
+};
+// Immutable composition owns activation and cardinalities; algorithms only emit
+// proposals under StationarySeedSink. Consumers do not branch on seed families.
+constexpr std::array<SeedFamily, 3> seedFamilies{
+    {{SeedPhase::initial, {motion_detail::seedStationaryCorners, 4, 0}},
+     {SeedPhase::noRoute, {motion_detail::seedStationaryGapNecks, 0, 3}},
+     {SeedPhase::isolatedEndpoint, {motion_detail::seedStationaryEndpointTangents, 8, 0}}}};
+void emitSeeds(const NavigationStationaryGroundQuery& query,
+               motion_detail::StationarySeedSink& sink,
+               SeedPhase phase) {
+    for (const auto& family : seedFamilies)
+        if (family.phase == phase)
+            family.pattern.emit(query, sink);
+}
 void seedNodes(const NavigationStationaryGroundQuery& query,
                Geometry& geometry,
                Nodes& nodes,
-               std::span<const motion_detail::StationarySeedPattern> patterns) {
+               bool includeNecks) {
     append(nodes, query.mover.position, query.routing);
     append(nodes, query.target, query.routing);
     SeedCollector sink(geometry, nodes, query.routing);
-    for (const auto pattern : patterns)
-        pattern.emit(query, sink);
+    emitSeeds(query, sink, SeedPhase::initial);
+    if (includeNecks)
+        emitSeeds(query, sink, SeedPhase::noRoute);
 }
-SharedBudgetVector<NavigationPortal>
-buildArcs(const NavigationStationaryGroundQuery& query, Geometry& geometry, const Nodes& nodes) {
-    SharedBudgetVector<NavigationPortal> arcs{
-        SharedBudgetAllocator<NavigationPortal>(query.routing.memoryBudget.get())};
+struct EndpointConnectivity {
+    bool source{}, target{};
+};
+EndpointConnectivity appendArcs(const NavigationStationaryGroundQuery& query,
+                                Geometry& geometry,
+                                const Nodes& nodes,
+                                SharedBudgetVector<NavigationPortal>& arcs,
+                                std::size_t oldCount) {
+    EndpointConnectivity connected;
+    // V existing+new vertices, N newly added: examine exactly old/new and new/new
+    // pairs in O(V+V*N) traversal/chord attempts, instead of rebuilding O(V^2) old work. With
+    // oldCount=0 this preserves the historical pair order. Old nodes/arcs survive
+    // under the SAME ledger and cumulative checks; no checks are refunded.
+    // Endpoint flags cost O(1) per accepted pair/O(1) scratch, avoiding another
+    // O(E) adjacency scan. Each chord still owns O(B) body visits and terrain
+    // callbacks; vector allocation, graph capture/search and reclamation are separate.
     for (std::size_t a = 0; a < nodes.size(); ++a)
-        for (std::size_t b = a + 1; b < nodes.size(); ++b) {
+        for (std::size_t b = std::max(a + 1, oldCount); b < nodes.size(); ++b) {
             const auto from = nodes[a].bounds.min, to = nodes[b].bounds.min;
             if (!geometry.chord(from, to))
                 continue;
@@ -251,19 +282,34 @@ buildArcs(const NavigationStationaryGroundQuery& query, Geometry& geometry, cons
                 throw Refusal{PathStatus::budgetExceeded};
             arcs.push_back({nodes[a].id, nodes[b].id, from, to, cost, 0});
             arcs.push_back({nodes[b].id, nodes[a].id, to, from, cost, 0});
+            connected.source |= nodes[a].id == sourceNode || nodes[b].id == sourceNode;
+            connected.target |= nodes[a].id == targetNode || nodes[b].id == targetNode;
         }
-    return arcs;
+    return connected;
+}
+void connectEndpoints(const NavigationStationaryGroundQuery& query,
+                      Geometry& geometry,
+                      Nodes& nodes,
+                      SharedBudgetVector<NavigationPortal>& arcs) {
+    const auto connected = appendArcs(query, geometry, nodes, arcs, 0);
+    if (connected.source && connected.target)
+        return;
+    const auto oldCount = nodes.size();
+    SeedCollector sink(geometry, nodes, query.routing);
+    emitSeeds(query, sink, SeedPhase::isolatedEndpoint);
+    static_cast<void>(appendArcs(query, geometry, nodes, arcs, oldCount));
 }
 template <StationaryRouteOutput Output>
-NavigationStationaryGroundResult
-solve(const NavigationStationaryGroundQuery& query,
-      Geometry& geometry,
-      Output& output,
-      std::span<const motion_detail::StationarySeedPattern> patterns) {
+NavigationStationaryGroundResult solve(const NavigationStationaryGroundQuery& query,
+                                       Geometry& geometry,
+                                       Output& output,
+                                       bool includeNecks) {
     const auto* ledger = query.routing.memoryBudget.get();
     Nodes nodes{SharedBudgetAllocator<NavigationConnectivityNode>(ledger)};
-    seedNodes(query, geometry, nodes, patterns);
-    auto arcs = buildArcs(query, geometry, nodes);
+    seedNodes(query, geometry, nodes, includeNecks);
+    SharedBudgetVector<NavigationPortal> arcs{
+        SharedBudgetAllocator<NavigationPortal>(query.routing.memoryBudget.get())};
+    connectEndpoints(query, geometry, nodes, arcs);
     auto graph = std::allocate_shared<NavigationConnectivityGraph>(
         SharedBudgetAllocator<NavigationConnectivityGraph>(ledger));
     if (!connectivity_detail::SnapshotAccess::rebuild(
@@ -330,7 +376,7 @@ NavigationStationaryGroundResult propose(const NavigationStationaryGroundQuery& 
         }
         if (same || !geometry.chord(from, from) || !geometry.chord(query.target, query.target))
             return {PathStatus::noPath};
-        const auto original = solve(query, geometry, output, std::span(seedPatterns).first(1));
+        const auto original = solve(query, geometry, output, false);
         if (original.status != PathStatus::noPath)
             return original;
         if (original.expandedNodes >= query.routing.maximumExpansions)
@@ -338,8 +384,9 @@ NavigationStationaryGroundResult propose(const NavigationStationaryGroundQuery& 
         consumedExpansions = original.expandedNodes;
         auto augmented = query;
         augmented.routing.maximumExpansions -= original.expandedNodes;
-        // B bodies, V1<=4B+2 and V2<=4B+3*B*(B-1)/2+2 admitted vertices:
-        // unchanged first solve, then at most one O(B^2) seed-pair pass and an
+        // B bodies, V1<=12B+2 and V2<=12B+3*B*(B-1)/2+2 admitted vertices:
+        // at most one O(B) isolated-endpoint pass per graph, then at most one
+        // O(B^2) seed-pair pass and an
         // augmented dense solve. Geometry adds O(B) per seed/chord plus callbacks;
         // graph work is O((V1^2+V2^2)*B), source/output work remains separate.
         // Peak graph/search storage is sequential O(max(V1+E1,V2+E2)), capped by
@@ -347,7 +394,7 @@ NavigationStationaryGroundResult propose(const NavigationStationaryGroundQuery& 
         // Narrow checks and absolute controls are cumulative; the completed first
         // search is deducted from the user's expansion quota, never reset.
         // This enlarges finite coverage, not a completeness or CPU speedup claim.
-        auto result = solve(augmented, geometry, output, seedPatterns);
+        auto result = solve(augmented, geometry, output, true);
         result.expandedNodes += original.expandedNodes;
         return result;
     } catch (const Refusal& refused) {
@@ -378,7 +425,8 @@ std::size_t navigationStationaryGroundRouteCapacity(std::size_t bodies,
                                                 bodies % 2 ? bodies : bodies / 2,
                                                 bodies % 2 ? (bodies - 1) / 2 : bodies - 1,
                                                 maximumNodes);
-    for (const auto pattern : seedPatterns) {
+    for (const auto& family : seedFamilies) {
+        const auto pattern = family.pattern;
         capacity = addProduct(capacity, bodies, pattern.perBody, maximumNodes);
         capacity = addProduct(capacity, pairs, pattern.perPair, maximumNodes);
     }
