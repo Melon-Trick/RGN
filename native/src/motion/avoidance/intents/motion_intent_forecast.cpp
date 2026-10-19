@@ -9,6 +9,7 @@
 #include <rgn/motion/control/kinematic_position.h>
 #include <rgn/motion/control/movement_controller.h>
 #include <rgn/motion/control/navigation_motion_schedule.h>
+#include <rgn/motion/control/schedule/controller_proposal_scope.h>
 #include <rgn/motion/control/schedule/motion_rollout.h>
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
@@ -124,6 +125,7 @@ bool forecastIntentActor(IntentForecast& actor,
         result.status = AvoidanceIntentStatus::unsupportedCapability;
         return false;
     }
+    motion_detail::ControllerProposalScope proposal(*actor.capture);
     const auto schedule = NavigationMotionScheduleSettings{}
                               .start(static_cast<double>(cache.timeStep))
                               .step(cache.timeStep)

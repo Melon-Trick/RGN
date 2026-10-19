@@ -32,6 +32,15 @@ rollout pour lire ces données. La production ordinaire est déclarée dans
 `schedule/motion_rollout.h` : elle partage l'intégrateur du résultat public brut
 et choisit un sink compact privé, sans retirer de points logiques. Modèles
 pilotés et actions gardent leur résultat brut et leur exécuteur distinct.
+La portée [`schedule/controller_proposal_scope.h`](schedule/controller_proposal_scope.h)
+compose la transaction de suivi existante et le mode de freinage pour préserver
+l'entrée d'un rollout spéculatif emprunté. La prévision d'intentions l'utilise
+autour de son exécution mutable ; la restauration du mode précède celle du
+moniteur et des curseurs. Le propriétaire garde le contrôleur et sa route stables
+pendant la portée. Les buffers partiels, les crédits de travail et leur admission
+restent sous la responsabilité du consommateur. Sauvegarde/restauration sont
+O(1), sans allocation, copie de route ou rappel hôte ; l'intégration et les
+requêtes géométriques gardent leurs coûts propres.
 Les catalogues Engine/Studio possèdent les buffers et composent les ressources
 PMR du framework ; validation, départs et publication consomment les mêmes vues
 que les entrées publiques brutes. Ressources, métadonnées et stockage restent

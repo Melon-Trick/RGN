@@ -19,6 +19,10 @@ struct IntentForecastStrategy {
 [[nodiscard]] AvoidanceIntentResult forecastStoppingIntents(MotionIntentCache&,
                                                             std::span<const AvoidanceMotionIntent>,
                                                             const AvoidanceIntentSettings&);
+/// Borrow an actor's private capture for the physical rollout, preserving its
+/// entry tracking/braking state on completion, refusal, interruption or exception.
+/// A missing capture is first admitted from source. Output buffers/work counters
+/// can be partial on refusal; the caller owns their discard and group publication.
 [[nodiscard]] bool forecastIntentActor(IntentForecast&,
                                        const MovementController*,
                                        MotionIntentCache&,

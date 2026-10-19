@@ -21,6 +21,15 @@ des crédits. Les entrées stables empruntent un propriétaire constant, les rol
 leur copie mutable. Aucun algorithme, transport ou réglage n'est ajouté ; le
 contrat `intent-controller-capture` vérifie la durée de vie et les refus.
 
+La portée privée [`ControllerProposalScope`](../native/internal/rgn/motion/control/schedule/controller_proposal_scope.h)
+appartient à `motion/control/schedule`. La prévision d'intentions la compose autour
+du rollout mutable pour préserver son entrée : mode de freinage restauré avant
+le moniteur et les curseurs de la transaction `ControllerStepTransaction`.
+Le contrôleur et sa route restent stables pendant l'emprunt. La sauvegarde et
+la restauration utilisent un stockage de pile constant, sans allocation ni
+copie de route ; buffers, travail et publication restent au consommateur.
+Cette portée ne sélectionne aucune politique d'amélioration de paire.
+
 La [transaction de remplacement de prévisions](../native/internal/rgn/motion/avoidance/intents/intent_forecast_replacement.h)
 appartient au même sous-package. Elle certifie les deux trajectoires contre tous
 les autres participants, admet les fins puis échange les payloads sans allocation

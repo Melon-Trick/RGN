@@ -3,10 +3,12 @@
 #include <rgn/motion/avoidance/intents/intent_forecast_collision.h>
 #include <rgn/motion/avoidance/intents/intent_forecast_replacement.h>
 #include <rgn/motion/avoidance/intents/intent_forecast_strategy.h>
+#include <rgn/motion/avoidance/intents/intent_preparation.h>
 #include <rgn/motion/avoidance/intents/motion_intent_cache.h>
 #include <rgn/motion/avoidance/intents/stopping_pair_improvement.h>
 #include <rgn/motion/avoidance/physical_avoidance_intents.h>
 #include <rgn/motion/control/movement_controller.h>
+#include <rgn/motion/following/navigation_progress_monitor.h>
 #include <rgn/motion/trajectory/motion_plan.h>
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/planning/coordination/navigation_reservations.h>
@@ -331,6 +333,95 @@ void malformedInputs() {
         old.unchanged(cache);
     }
 }
+void captureForecastInput(IntentForecast& actor,
+                          Fixture& fixture,
+                          MotionIntentCache& cache,
+                          bool braking) {
+    for (int i = 0; i < 3; ++i)
+        require(
+            fixture.controller.update(fixture.runtime.agents[0].state, fixture.runtime.timeStep())
+                .valid,
+            "initialize a real source progress checkpoint");
+    fixture.controller.braking(braking);
+    actor.id = actor.revision = 1;
+    actor.plan = fixture.controller.motionPlan()->sharedPath();
+    actor.observation = fixture.runtime.agents[0];
+    require(captureIntentController(actor, cache, fixture.controller), "source capture");
+}
+void requireForecastInput(const IntentForecast& actor,
+                          bool braking,
+                          const NavigationProgressSnapshot& before) {
+    const auto after = actor.capture->progress();
+    require(actor.capture->isBraking() == braking && before.status == after.status
+                && before.secondsWithoutProgress == after.secondsWithoutProgress
+                && before.referenceRemainingDistance == after.referenceRemainingDistance
+                && before.pathPointIndex == after.pathPointIndex,
+            "complete, refused and exceptional forecasts preserve input tracking/mode");
+}
+void forecastPreservesControllerInput() {
+    for (bool stopping : {false, true})
+        for (bool braking : {false, true})
+            for (bool cancelled : {false, true}) {
+                Fixture fixture;
+                AvoidanceIntentSettings settings;
+                if (cancelled)
+                    settings.execution.cancellationFlag = std::make_shared<std::atomic_bool>(true);
+                MotionIntentCache cache(settings, fixture.runtime.timeStep());
+                IntentForecast actor(&cache.resource);
+                captureForecastInput(actor, fixture, cache, braking);
+                IntentForecast control(&cache.resource);
+                require(captureIntentController(control, cache, *actor.capture),
+                        "unchanged continuation reference");
+                const auto before = actor.capture->progress();
+                AvoidanceIntentResult result;
+                const bool complete = forecastIntentActor(
+                    actor, &fixture.controller, cache, settings, result, stopping, Vec3{});
+                require(complete != cancelled, "complete or explicitly interrupted rollout");
+                requireForecastInput(actor, braking, before);
+                const auto expected =
+                    control.capture->update(actor.observation.state, fixture.runtime.timeStep());
+                const auto actual =
+                    actor.capture->update(actor.observation.state, fixture.runtime.timeStep());
+                require(actual.valid == expected.valid && actual.target == expected.target
+                            && actual.desiredVelocity == expected.desiredVelocity
+                            && actual.remainingDistance == expected.remainingDistance
+                            && actual.pathPointIndex == expected.pathPointIndex
+                            && actual.reachedPathEnd == expected.reachedPathEnd,
+                        "the next command preserves the input route cursor and tracking");
+            }
+}
+void forecastAllocationFailurePreservesInput() {
+    for (bool stopping : {false, true})
+        for (bool braking : {false, true})
+            for (std::size_t capacity : {1U, 2U}) {
+                FaultResource upstream;
+                DefaultResource resource(upstream);
+                Fixture fixture;
+                AvoidanceIntentSettings settings;
+                MotionIntentCache cache(settings, fixture.runtime.timeStep());
+                IntentForecast actor(&cache.resource);
+                captureForecastInput(actor, fixture, cache, braking);
+                // Fail inside rollout: after its mode change or after update().
+                // Initial buffers/capture were already admitted before the fault.
+                actor.points.reserve(capacity);
+                actor.states.reserve(capacity);
+                const auto before = actor.capture->progress();
+                const auto used = cache.local.used();
+                upstream.failAfter = upstream.calls;
+                bool threw{};
+                AvoidanceIntentResult result;
+                try {
+                    (void)forecastIntentActor(
+                        actor, &fixture.controller, cache, settings, result, stopping, Vec3{});
+                } catch (const std::bad_alloc&) {
+                    threw = true;
+                }
+                upstream.failAfter.reset();
+                require(threw, "allocation fault occurs inside mutable rollout");
+                requireForecastInput(actor, braking, before);
+                require(cache.local.used() == used, "failed growth retains no additional credit");
+            }
+}
 } // namespace
 int main() {
     try {
@@ -338,6 +429,8 @@ int main() {
         allocationAndCancellationBoundaries();
         malformedInputs();
         fixedWitnessDoesNotAbandonLaterPairs();
+        forecastPreservesControllerInput();
+        forecastAllocationFailurePreservesInput();
         std::cout << "intent forecast pair transaction contracts passed\n";
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';
