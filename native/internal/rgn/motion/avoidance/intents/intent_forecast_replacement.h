@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstddef>
+#include <span>
 
 namespace rgn {
 struct AvoidanceIntentSettings;
@@ -14,6 +15,32 @@ struct IntentForecastPair {
     std::size_t first{}, second{};
 };
 
+/// Borrowed, ordered replacement in one exclusively owned completed group.
+/// Neither the entry nor the pointed trial is retained. Slots and trial objects
+/// must be distinct; trials may not alias any cache actor. Null trials are invalid.
+struct IntentForecastReplacement {
+    std::size_t slot{};
+    IntentForecast* trial{};
+};
+
+/// Atomically replace a nonempty subset of a completed, pair-certified group.
+/// Trials come from the shared physical rollout with unchanged input metadata,
+/// the cache allocator, exact terminal rest and no appended hold. The caller owns
+/// trial lifetimes and exclusive access to the cache, entries and trial objects.
+/// Entries need not be sorted: their order determines pair-oracle/diagnostic order.
+/// Certifies every trial pair and each trial against every untouched participant;
+/// reserves ALL trial holds before mutation. Refusal/interruption/exception leaves
+/// the complete group and commands unchanged; trial capacities and cumulative
+/// work may change. Exchanges only payloads; identities and observations stay put.
+/// Untouched stationary holds extend without allocation. Final exchange performs
+/// no allocation, callback or reclamation; old payload retirement stays with the
+/// caller. No runtime publication or progress/arrival guarantee is supplied.
+[[nodiscard]] bool replaceIntentForecasts(MotionIntentCache&,
+                                          std::span<const IntentForecastReplacement>,
+                                          const AvoidanceIntentSettings&,
+                                          AvoidanceIntentResult&);
+
+/// Ordered two-entry adapter to replaceIntentForecasts, with identical guarantees.
 /// Replace two trajectories in an already completed, pair-certified group.
 /// Trials must come from the shared physical rollout, with unchanged slot input
 /// metadata and no appended hold. The group owns its admitted terminal holds.

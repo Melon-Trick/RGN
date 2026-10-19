@@ -23,6 +23,7 @@
 #include <memory>
 #include <memory_resource>
 #include <optional>
+#include <span>
 #include <utility>
 #include <vector>
 
@@ -74,7 +75,8 @@ struct Group {
     explicit Group(Vec3 axis = {1, 0, 0},
                    float scale = 1,
                    int near = -1,
-                   std::shared_ptr<RetainedMemoryBudget> shared = {})
+                   std::shared_ptr<RetainedMemoryBudget> shared = {},
+                   std::size_t count = 3)
         : settings([&] {
               AvoidanceIntentSettings value;
               value.execution.memoryBudget = std::move(shared);
@@ -94,9 +96,9 @@ struct Group {
                     MotionPlan::buildConstrained(path, fixture.support, profile.radius)),
                 "group source route");
         command = axis * (fixture.runtime.agents[0].preferred.length() * scale);
-        cache.actors.reserve(3);
-        cache.commands.resize(3);
-        for (std::size_t i = 0; i < 3; ++i) {
+        cache.actors.reserve(count);
+        cache.commands.resize(count);
+        for (std::size_t i = 0; i < count; ++i) {
             cache.actors.emplace_back(&cache.resource);
             auto& actor = cache.actors.back();
             actor.id = i + 1;
@@ -168,6 +170,18 @@ void forceGrowth(IntentForecast& trial, float step) {
         trial.states.push_back(trial.states.back());
     }
 }
+void verifyContinuousPairRefusal(Vec3 axis, float scale, int near) {
+    Group group(axis, scale, near);
+    auto& cache = group.cache;
+    IntentForecast first(&cache.resource), second(&cache.resource);
+    group.trial(first, 0, group.command);
+    group.trial(second, 1, near == 1 ? -group.command : group.command);
+    Saved old(cache);
+    require(!replaceIntentForecastPair(cache, {0, 1}, first, second, group.settings, group.result)
+                && group.result.status == AvoidanceIntentStatus::conflict,
+            "reject replacement pair or third-body continuous collision");
+    old.unchanged(cache);
+}
 void successesAndContinuousRefusals() {
     constexpr std::array axes{Vec3{1, 0, 0},
                               Vec3{-1, 0, 0},
@@ -207,19 +221,8 @@ void successesAndContinuousRefusals() {
                                                   group.result),
                                 "every pair remains continuously certified after replacement");
             }
-            for (int near : {1, 2}) {
-                Group group(axis, scale, near);
-                auto& cache = group.cache;
-                IntentForecast first(&cache.resource), second(&cache.resource);
-                group.trial(first, 0, group.command);
-                group.trial(second, 1, near == 1 ? -group.command : group.command);
-                Saved old(cache);
-                require(!replaceIntentForecastPair(
-                            cache, {0, 1}, first, second, group.settings, group.result)
-                            && group.result.status == AvoidanceIntentStatus::conflict,
-                        "reject replacement pair or third-body continuous collision");
-                old.unchanged(cache);
-            }
+            for (int near : {1, 2})
+                verifyContinuousPairRefusal(axis, scale, near);
         }
 }
 void allocationAndCancellationBoundaries() {
@@ -333,6 +336,220 @@ void malformedInputs() {
         old.unchanged(cache);
     }
 }
+void verifySubgroupReplacement(
+    std::size_t count, std::size_t replaced, Vec3 axis, float scale, bool reverse) {
+    Group group(axis, scale, -1, {}, count);
+    auto& cache = group.cache;
+    std::pmr::vector<IntentForecast> trials(&cache.resource);
+    trials.reserve(replaced);
+    std::vector<IntentForecastReplacement> entries;
+    std::vector<Vec3> velocities;
+    Saved old(cache);
+    for (std::size_t i = 0; i < replaced; ++i) {
+        const auto slot = reverse ? count - 1 - i : i;
+        auto& trial = trials.emplace_back(&cache.resource);
+        group.trial(trial, slot, group.command);
+        entries.push_back({slot, &trial});
+        velocities.push_back(trial.states[1].velocity);
+    }
+    require(replaceIntentForecasts(cache, entries, group.settings, group.result),
+            "ordered singleton/subgroup/full-group replacement is certified");
+    for (std::size_t i = 0; i < entries.size(); ++i) {
+        const auto& actor = cache.actors[entries[i].slot];
+        require(cache.commands[actor.observation.index] == velocities[i]
+                    && actor.states[1].velocity == velocities[i],
+                "every selected command matches its complete native trial");
+    }
+    for (std::size_t i = 0; i < count; ++i) {
+        const bool selected =
+            std::ranges::any_of(entries, [i](const auto& entry) { return entry.slot == i; });
+        const auto& actor = cache.actors[i];
+        if (!selected)
+            require(actor.points.data() == old.addresses[i]
+                        && actor.points.size() == old.points[i].size()
+                        && cache.commands[i] == old.commands[i]
+                        && actor.points.back().seconds >= old.points[i].back().seconds,
+                    "untouched holds/commands keep storage and extend only in "
+                    "time");
+        require(actor.id == i + 1 && actor.revision == 1 && actor.observation.index == i,
+                "transaction preserves immutable slot identities");
+        for (std::size_t j = 0; j < i; ++j)
+            require(certifyIntentPair(
+                        actor, cache.actors[j], cache.timeStep, group.settings, group.result),
+                    "the complete result retains every continuous pair "
+                    "certificate");
+    }
+}
+void subgroupSuccesses() {
+    std::size_t cases{};
+    for (std::size_t count : {4U, 7U})
+        for (const auto replaced : std::array<std::size_t, 3>{1, 3, count})
+            for (auto axis : {Vec3{1, 0, 0}, Vec3{0, -1, 0}, Vec3{0, 0, 1}})
+                for (float scale : {.25F, 4.F})
+                    for (bool reverse : {false, true}) {
+                        verifySubgroupReplacement(count, replaced, axis, scale, reverse);
+                        ++cases;
+                    }
+    require(cases == 72, "all subgroup sizes, scales, axes and orders are exercised");
+}
+void subgroupGrowthBoundaries() {
+    for (bool cancel : {false, true})
+        for (std::size_t after : {0U, 1U, 2U}) {
+            Group group({1, 0, 0}, 1, -1, {}, 4);
+            auto& cache = group.cache;
+            std::array<IntentForecast, 3> trials{IntentForecast(&cache.resource),
+                                                 IntentForecast(&cache.resource),
+                                                 IntentForecast(&cache.resource)};
+            std::array<IntentForecastReplacement, 3> entries{};
+            for (std::size_t i = 0; i < trials.size(); ++i) {
+                group.trial(trials[i], i, group.command);
+                forceGrowth(trials[i], cache.timeStep);
+                entries[i] = {i, &trials[i]};
+            }
+            Saved old(cache);
+            group.upstream.calls = 0;
+            if (cancel) {
+                group.upstream.flag = std::make_shared<std::atomic_bool>(false);
+                group.settings.execution.cancellationFlag = group.upstream.flag;
+                group.upstream.cancelAfter = after;
+            } else
+                group.upstream.failAfter = after;
+            bool refused{};
+            try {
+                refused = !replaceIntentForecasts(cache, entries, group.settings, group.result);
+            } catch (const std::bad_alloc&) {
+                refused = true;
+            }
+            require(refused && group.upstream.calls >= after + 1,
+                    "first/second/third hold allocation or cancellation precedes all exchanges");
+            old.unchanged(cache);
+        }
+}
+void verifyMalformedSubgroupRequest(int fault) {
+    Group group({1, 0, 0}, 1, -1, {}, 4);
+    auto& cache = group.cache;
+    std::array<IntentForecast, 3> trials{
+        IntentForecast(&cache.resource),
+        IntentForecast(&cache.resource),
+        IntentForecast(fault == 11 ? static_cast<std::pmr::memory_resource*>(&group.upstream)
+                                   : static_cast<std::pmr::memory_resource*>(&cache.resource))};
+    std::array<IntentForecastReplacement, 3> entries{};
+    for (std::size_t i = 0; i < trials.size(); ++i) {
+        group.trial(trials[i], i, group.command);
+        entries[i] = {i, &trials[i]};
+    }
+    if (fault == 0)
+        entries[2].slot = entries[0].slot;
+    if (fault == 1)
+        entries[2].trial = entries[0].trial;
+    if (fault == 2)
+        entries[2].trial = nullptr;
+    if (fault == 3)
+        entries[2].slot = cache.actors.size();
+    if (fault == 4)
+        ++trials[2].revision;
+    if (fault == 5)
+        entries[2].trial = &cache.actors[2];
+    if (fault == 6)
+        cache.actors.back().points.pop_back();
+    if (fault == 7)
+        trials[2].observation.state.up = -trials[2].observation.state.up;
+    if (fault == 8)
+        trials[2].states.pop_back();
+    if (fault == 9)
+        trials[2].observation.radius *= 2;
+    Saved old(cache);
+    require(!replaceIntentForecasts(cache,
+                                    fault == 10
+                                        ? std::span<const IntentForecastReplacement>{}
+                                        : std::span<const IntentForecastReplacement>{entries},
+                                    group.settings,
+                                    group.result)
+                && group.result.status == AvoidanceIntentStatus::invalidInput,
+            "invalid later subgroup entry or incomplete group never publishes a prefix");
+    old.unchanged(cache);
+}
+void subgroupRefusals() {
+    for (int fault = 0; fault < 12; ++fault)
+        verifyMalformedSubgroupRequest(fault);
+    for (int near : {2, 3}) {
+        Group group({1, 0, 0}, 1, near, {}, 4);
+        auto& cache = group.cache;
+        std::array<IntentForecast, 3> trials{IntentForecast(&cache.resource),
+                                             IntentForecast(&cache.resource),
+                                             IntentForecast(&cache.resource)};
+        std::array<IntentForecastReplacement, 3> entries{};
+        for (std::size_t i = 0; i < trials.size(); ++i) {
+            group.trial(trials[i], i, near == 2 && i == 2 ? -group.command : group.command);
+            entries[i] = {i, &trials[i]};
+        }
+        Saved old(cache);
+        require(!replaceIntentForecasts(cache, entries, group.settings, group.result)
+                    && group.result.status == AvoidanceIntentStatus::conflict,
+                "third-trial or untouched-body collision refuses the complete transaction");
+        old.unchanged(cache);
+    }
+}
+void subgroupWorkBoundary() {
+    for (bool cancelled : {false, true}) {
+        Group group({1, 0, 0}, 1, -1, {}, 4);
+        auto& cache = group.cache;
+        std::array<IntentForecast, 3> trials{IntentForecast(&cache.resource),
+                                             IntentForecast(&cache.resource),
+                                             IntentForecast(&cache.resource)};
+        std::array<IntentForecastReplacement, 3> entries{};
+        for (std::size_t i = 0; i < trials.size(); ++i) {
+            group.trial(trials[i], i, group.command);
+            entries[i] = {i, &trials[i]};
+        }
+        Saved old(cache);
+        const auto before = group.result.pairChecks;
+        if (cancelled)
+            group.settings.execution.cancellationFlag = std::make_shared<std::atomic_bool>(true);
+        else
+            group.settings.maximumPairChecks = before + 2;
+        require(!replaceIntentForecasts(cache, entries, group.settings, group.result)
+                    && group.result.status
+                           == (cancelled ? AvoidanceIntentStatus::interrupted
+                                         : AvoidanceIntentStatus::budgetExhausted),
+                "subgroup transaction retains shared work and interruption limits");
+        require(group.result.pairChecks == (cancelled ? before : group.settings.maximumPairChecks),
+                "failed transaction neither resets nor refunds cumulative certificate work");
+        old.unchanged(cache);
+    }
+}
+void subgroupSharedLedgerBoundary() {
+    for (bool shared : {false, true}) {
+        auto budget = std::make_shared<RetainedMemoryBudget>(1024U * 1024U);
+        Group group({1, 0, 0}, 1, -1, shared ? budget : nullptr, 4);
+        auto& cache = group.cache;
+        std::array<IntentForecast, 3> trials{IntentForecast(&cache.resource),
+                                             IntentForecast(&cache.resource),
+                                             IntentForecast(&cache.resource)};
+        std::array<IntentForecastReplacement, 3> entries{};
+        for (std::size_t i = 0; i < trials.size(); ++i) {
+            group.trial(trials[i], i, group.command);
+            forceGrowth(trials[i], cache.timeStep);
+            entries[i] = {i, &trials[i]};
+        }
+        auto& ledger = shared ? *budget : cache.local;
+        const auto used = ledger.used();
+        auto occupied = ledger.tryReserve(ledger.maximum() - used);
+        require(occupied.has_value(),
+                "saturate the actual subgroup ledger after trial preparation");
+        Saved old(cache);
+        bool refused{};
+        try {
+            refused = !replaceIntentForecasts(cache, entries, group.settings, group.result);
+        } catch (const std::bad_alloc&) {
+            refused = true;
+        }
+        require(refused, "direct subgroup replacement cannot bypass local/shared memory caps");
+        old.unchanged(cache);
+        occupied.reset();
+        require(ledger.used() == used, "refused hold growth retains no additional credit");
+    }
+}
 void captureForecastInput(IntentForecast& actor,
                           Fixture& fixture,
                           MotionIntentCache& cache,
@@ -428,6 +645,11 @@ int main() {
         successesAndContinuousRefusals();
         allocationAndCancellationBoundaries();
         malformedInputs();
+        subgroupSuccesses();
+        subgroupGrowthBoundaries();
+        subgroupRefusals();
+        subgroupWorkBoundary();
+        subgroupSharedLedgerBoundary();
         fixedWitnessDoesNotAbandonLaterPairs();
         forecastPreservesControllerInput();
         forecastAllocationFailurePreservesInput();

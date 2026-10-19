@@ -31,10 +31,14 @@ copie de route ; buffers, travail et publication restent au consommateur.
 Cette portée ne sélectionne aucune politique d'amélioration de paire.
 
 La [transaction de remplacement de prévisions](../native/internal/rgn/motion/avoidance/intents/intent_forecast_replacement.h)
-appartient au même sous-package. Elle certifie les deux trajectoires contre tous
-les autres participants, admet les fins puis échange les payloads sans allocation
-ni callback. Les observations/identités restent dans leurs slots ; les crédits
-et capacités appartiennent au cache. Le reset/amorçage des essais est partagé
+appartient au même sous-package. `replaceIntentForecasts` reçoit K remplacements
+ordonnés empruntés dans un groupe complet ; l'appel par paire est son adaptateur
+à deux entrées sur pile. Le même noyau certifie les essais entre eux et contre
+chaque participant inchangé, réserve toutes les fins puis échange les payloads
+sans allocation ni callback. Les observations/identités restent dans leurs slots ;
+les crédits et capacités appartiennent au cache. Les politiques appelantes
+gardent l'autorisation de sélectionner les acteurs : ce service n'autorise aucun
+déplacement de corps garé et ne publie aucun mouvement hôte. Le reset/amorçage des essais est partagé
 par `motion_intent_cache.h` et `motion_intent_forecast.cpp`, les comparaisons de
 validation par `intent_admission_policy.h`. La [politique d’amélioration de paire](../native/internal/rgn/motion/avoidance/intents/stopping_pair_improvement.h)
 reste dans `strategies/stopping_pair_improvement.cpp`, séparée du journal et de
