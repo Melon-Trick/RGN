@@ -1,0 +1,295 @@
+{
+  "reference": "f542a3cc",
+  "native_unchanged": true,
+  "product_behavior_changed": false,
+  "platforms": {
+    "linux": {
+      "cases": 6,
+      "terminal_counts": [
+        46,
+        64,
+        56,
+        64,
+        46,
+        46
+      ],
+      "original_arrivals_preserved": true,
+      "original_failure_and_trail_prefixes_preserved": true,
+      "arrivals": [
+        26,
+        26,
+        15,
+        15,
+        21,
+        21
+      ],
+      "all_sweeps_and_body_dynamics_safe": true
+    },
+    "windows": {
+      "cases": 6,
+      "terminal_counts": [
+        46,
+        64,
+        56,
+        64,
+        46,
+        46
+      ],
+      "original_arrivals_preserved": true,
+      "original_failure_and_trail_prefixes_preserved": true,
+      "arrivals": [
+        26,
+        26,
+        15,
+        15,
+        21,
+        21
+      ],
+      "all_sweeps_and_body_dynamics_safe": true
+    }
+  },
+  "passed": true,
+  "observation_steps_only_extended": true,
+  "solver_budget_or_default_increase": false,
+  "original_large_refusals_still_open": 9,
+  "CPU_gain_claim": false,
+  "independent_native_queries": 86,
+  "independent_native_successes": 84,
+  "query_budget_refusals": 2,
+  "moving_movers_never_frozen_for_queries": true,
+  "query_results_not_group_execution_certificates": true,
+  "passive_observer": {
+    "passed": true,
+    "reference_reporter_sha256": "eac552a8680c0acdd99c9cbdefe61b373ed6912ecc342fe5cfae7a62f9598c86",
+    "observer": "/home/riege/rgn-guidance-dependencies-20261019/observer",
+    "observer_sha256": "3a3c1eb9c92a02e3ed731a80b2c5b54b98defeb47a14449fd9a3976506369848",
+    "source_sha256": "849a97cbe88851d95f355f8e37478be20004c81e60f10ed4ccad4ef15b4d4f50",
+    "stages": [
+      {
+        "name": "compile",
+        "command": [
+          "/usr/bin/c++",
+          "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+          "-DRGN_HAS_AVOIDANCE=1",
+          "-DRGN_HAS_GROUND=1",
+          "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/tools/editor/include",
+          "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/test/lab/include",
+          "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+          "-isystem",
+          "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/test/integrations/json/single_include",
+          "-O3",
+          "-DNDEBUG",
+          "-std=gnu++20",
+          "-o",
+          "/tmp/rgn-guidance-dependencies-build-8bz7cij2/report_main.cpp.o",
+          "-c",
+          "/tmp/rgn-guidance-dependencies-build-8bz7cij2/report_main.cpp"
+        ],
+        "exit": 0
+      },
+      {
+        "name": "unchanged-link",
+        "command": [
+          "/usr/bin/c++",
+          "-O3",
+          "-DNDEBUG",
+          "-pthread",
+          "tools/editor/CMakeFiles/rgn.editor-report.dir/src/report_main.cpp.o",
+          "-o",
+          "/tmp/rgn-guidance-dependencies-build-8bz7cij2/unchanged",
+          "tools/editor/librgn_editor_jobs.a",
+          "tools/editor/librgn_editor_simulation.a",
+          "tools/editor/librgn_editor_timeline.a",
+          "tools/editor/librgn_editor_reporting.a",
+          "tools/editor/librgn_editor_scene.a",
+          "tools/editor/librgn_editor_view.a",
+          "tools/editor/librgn_editor_io.a",
+          "tools/editor/librgn_editor_actor_codec.a",
+          "tools/editor/librgn_editor_terrain_brush.a",
+          "tools/editor/librgn_editor_actor_motion.a",
+          "tools/editor/librgn_editor_avoidance_runtime.a",
+          "tools/editor/librgn_editor_navigation_build.a",
+          "tools/editor/librgn_editor_actors.a",
+          "tools/editor/librgn_editor_geometry.a",
+          "native/librgn_native.a",
+          "-ldl",
+          "dependencies/jolt/libJolt.a"
+        ],
+        "exit": 0
+      },
+      {
+        "name": "observed-link",
+        "command": [
+          "/usr/bin/c++",
+          "-O3",
+          "-DNDEBUG",
+          "-pthread",
+          "/tmp/rgn-guidance-dependencies-build-8bz7cij2/report_main.cpp.o",
+          "-o",
+          "/tmp/rgn-guidance-dependencies-build-8bz7cij2/observer",
+          "tools/editor/librgn_editor_jobs.a",
+          "tools/editor/librgn_editor_simulation.a",
+          "tools/editor/librgn_editor_timeline.a",
+          "tools/editor/librgn_editor_reporting.a",
+          "tools/editor/librgn_editor_scene.a",
+          "tools/editor/librgn_editor_view.a",
+          "tools/editor/librgn_editor_io.a",
+          "tools/editor/librgn_editor_actor_codec.a",
+          "tools/editor/librgn_editor_terrain_brush.a",
+          "tools/editor/librgn_editor_actor_motion.a",
+          "tools/editor/librgn_editor_avoidance_runtime.a",
+          "tools/editor/librgn_editor_navigation_build.a",
+          "tools/editor/librgn_editor_actors.a",
+          "tools/editor/librgn_editor_geometry.a",
+          "native/librgn_native.a",
+          "-ldl",
+          "dependencies/jolt/libJolt.a"
+        ],
+        "exit": 0
+      }
+    ],
+    "scope": "Read-only actor snapshots and progress/admission diagnostics; unchanged-link reporter binary identity checked",
+    "observer_hook_sha256": "d35ff08bb342b7e554d4866dd5c1e93bb8cf92a0956a81375550035fcc1e0e37"
+  },
+  "native_probe": {
+    "passed": true,
+    "reference_reporter_sha256": "eac552a8680c0acdd99c9cbdefe61b373ed6912ecc342fe5cfae7a62f9598c86",
+    "observer": "/home/riege/rgn-guidance-dependencies-probe-20261019/observer",
+    "observer_sha256": "9097a81c407a19616bc24a9fb1b2b159b4b9603b262471b694d8e50ef68f79e3",
+    "source_sha256": "849a97cbe88851d95f355f8e37478be20004c81e60f10ed4ccad4ef15b4d4f50",
+    "stages": [
+      {
+        "name": "compile",
+        "command": [
+          "/usr/bin/c++",
+          "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/internal",
+          "-DRGN_HAS_AVOIDANCE=1",
+          "-DRGN_HAS_GROUND=1",
+          "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/tools/editor/include",
+          "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/test/lab/include",
+          "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+          "-isystem",
+          "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/test/integrations/json/single_include",
+          "-O3",
+          "-DNDEBUG",
+          "-std=gnu++20",
+          "-o",
+          "/tmp/rgn-guidance-dependencies-probe-build-m6ow7n_8/route_probe.o",
+          "-c",
+          "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/ground-guidance-dependencies-20261019/route_probe.cpp"
+        ],
+        "exit": 0
+      },
+      {
+        "name": "unchanged-link",
+        "command": [
+          "/usr/bin/c++",
+          "-O3",
+          "-DNDEBUG",
+          "-pthread",
+          "tools/editor/CMakeFiles/rgn.editor-report.dir/src/report_main.cpp.o",
+          "-o",
+          "/tmp/rgn-guidance-dependencies-probe-build-m6ow7n_8/unchanged",
+          "tools/editor/librgn_editor_jobs.a",
+          "tools/editor/librgn_editor_simulation.a",
+          "tools/editor/librgn_editor_timeline.a",
+          "tools/editor/librgn_editor_reporting.a",
+          "tools/editor/librgn_editor_scene.a",
+          "tools/editor/librgn_editor_view.a",
+          "tools/editor/librgn_editor_io.a",
+          "tools/editor/librgn_editor_actor_codec.a",
+          "tools/editor/librgn_editor_terrain_brush.a",
+          "tools/editor/librgn_editor_actor_motion.a",
+          "tools/editor/librgn_editor_avoidance_runtime.a",
+          "tools/editor/librgn_editor_navigation_build.a",
+          "tools/editor/librgn_editor_actors.a",
+          "tools/editor/librgn_editor_geometry.a",
+          "native/librgn_native.a",
+          "-ldl",
+          "dependencies/jolt/libJolt.a"
+        ],
+        "exit": 0
+      },
+      {
+        "name": "observed-link",
+        "command": [
+          "/usr/bin/c++",
+          "-O3",
+          "-DNDEBUG",
+          "-pthread",
+          "/tmp/rgn-guidance-dependencies-probe-build-m6ow7n_8/route_probe.o",
+          "-o",
+          "/tmp/rgn-guidance-dependencies-probe-build-m6ow7n_8/observer",
+          "tools/editor/librgn_editor_jobs.a",
+          "tools/editor/librgn_editor_simulation.a",
+          "tools/editor/librgn_editor_timeline.a",
+          "tools/editor/librgn_editor_reporting.a",
+          "tools/editor/librgn_editor_scene.a",
+          "tools/editor/librgn_editor_view.a",
+          "tools/editor/librgn_editor_io.a",
+          "tools/editor/librgn_editor_actor_codec.a",
+          "tools/editor/librgn_editor_terrain_brush.a",
+          "tools/editor/librgn_editor_actor_motion.a",
+          "tools/editor/librgn_editor_avoidance_runtime.a",
+          "tools/editor/librgn_editor_navigation_build.a",
+          "tools/editor/librgn_editor_actors.a",
+          "tools/editor/librgn_editor_geometry.a",
+          "native/librgn_native.a",
+          "-ldl",
+          "dependencies/jolt/libJolt.a"
+        ],
+        "exit": 0
+      }
+    ],
+    "scope": "Independent public native spatial proposals for actually rested snapshot movers against parked observations. Fresh caller-owned per-query ledger at the same user cap; no production behavior or retry.",
+    "probe_source_sha256": "06870c4eb4aa65c7e8d16a2aebabbe023c376b8f98deab4e66e59dff1039716a"
+  },
+  "native_archive_sha256": "e1c356b4cd45f58179c2fd3af9f0d3ba40188215b937930176db1c9506595dad",
+  "profile": {
+    "command": [
+      "/usr/lib/linux-tools/6.8.0-147-generic/perf",
+      "record",
+      "-m",
+      "1024",
+      "-e",
+      "cpu-clock:u",
+      "-F",
+      "49",
+      "--call-graph",
+      "dwarf,49152",
+      "-o",
+      "/tmp/rgn-guidance-dependency-profile-c39yhcgj/perf.data",
+      "--",
+      "/home/riege/rgn-guidance-routing-delivery-20261019/reporter",
+      "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/ground-guidance-dependencies-20261019/extended/shuffle-19-counterflow64-placement-guide-and-finish/scene.json",
+      "/tmp/rgn-guidance-dependency-profile-c39yhcgj/report.json",
+      "3600",
+      "--observe-stalls"
+    ],
+    "exit": 1,
+    "timeout360": false,
+    "wall_seconds": 42.328659418000825,
+    "binary_sha256": "eac552a8680c0acdd99c9cbdefe61b373ed6912ecc342fe5cfae7a62f9598c86",
+    "stack_bytes": 49152,
+    "scope": "Frozen delivered CLI, shuffled64 with guidance+finishing,3600 observed steps; unchanged solver caps; CPU attribution only",
+    "cpu_period_ns": 41795917824,
+    "unknown_percent": 0.0,
+    "lost_event_lines": [],
+    "inclusive_percent": {
+      "controller": 29.150390625,
+      "stopping": 65.869140625,
+      "rollout": 26.171875,
+      "pairs": 14.55078125,
+      "pair_improvement": 23.4375,
+      "detours": 0.0
+    }
+  },
+  "old_renderer_png_bit_identical": true,
+  "inspected_visuals": [
+    "progress.png",
+    "flamegraph.png"
+  ],
+  "sources": {
+    "tools/visualization/render_guidance_readiness.py": "e6b527ac8c5fe38e4504bdcb1e859ecc108954c212b7270d01666d9dd3e28de7"
+  }
+}
