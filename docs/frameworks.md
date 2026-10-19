@@ -60,6 +60,11 @@ Le [prédicat de séparation temporelle](../native/internal/rgn/framework/math/t
 compare les segments affines depuis les valeurs primitives, sans monde hôte.
 Filtre d'intervalles puis calcul dyadique borné ; signe à trois valeurs, frontière
 laissée au consommateur, aucune allocation ni mutation du mode flottant.
+L'[encadrement binaire64](../native/internal/rgn/framework/math/detail/binary64_interval.h)
+consomme le [contrat adjacent partagé](../native/internal/rgn/framework/math/normal_float_neighbor.h)
+par symétrie de signe, sans helper parallèle ni réglage. Bits, flags/errno et
+arrondis sont comparés à la bibliothèque hôte ; temps/stockage O(1) par appel.
+[Équivalence, consommateurs et mesures ciblées](../test/benchmarks/reports/interval-neighbor-20261019/README.md).
 Le contrat de valeur `LinearRadiusSum` conserve les deux rayons primitifs ;
 les réservations, l'index/paires CBS et le MAPF utilisent ce prédicat, la corde
 stationnaire garde sa politique de toucher autorisé. Le cache conserve son

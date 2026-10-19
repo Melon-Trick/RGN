@@ -1,8 +1,9 @@
 #pragma once
+#include <rgn/framework/math/normal_float_neighbor.h>
+
 #include <algorithm>
 #include <array>
 #include <cmath>
-#include <limits>
 #include <optional>
 
 namespace rgn::framework_detail::interval_detail {
@@ -23,8 +24,20 @@ struct Interval {
     static Interval enclose(double low, double high) noexcept {
         if (std::isnan(low) || std::isnan(high))
             return {};
-        return {std::nextafter(low, -std::numeric_limits<double>::infinity()),
-                std::nextafter(high, std::numeric_limits<double>::infinity())};
+        // For N enclosure calls this remains O(N) time, O(1) auxiliary space and
+        // no allocation/retained storage; only the per-call constant changes.
+        // Reuse the shared adjacent-value contract for interior binary64 normals
+        // instead of two host-library calls. NaNs were rejected above; sign
+        // symmetry gives next(x,-infinity) = -next(-x,+infinity), including signed
+        // zeros/infinities and normal/subnormal/overflow boundaries. Those
+        // boundaries, non-IEC layouts and fast-math still use the host fallback;
+        // its cost is not claimed constant instruction count. Preserve endpoint
+        // bits, outward inclusion, flags/errno and caller rounding mode. No
+        // callbacks, new epsilon or configuration; surrounding arithmetic/exact
+        // fallback and caller allocation/reclamation retain their own costs.
+        // Measurements: test/benchmarks/reports/interval-neighbor-20261019/README.md.
+        return {-NormalFloatNeighbor::towardPositiveInfinity(-low),
+                NormalFloatNeighbor::towardPositiveInfinity(high)};
     }
     std::optional<int> sign() const noexcept {
         if (!valid())
