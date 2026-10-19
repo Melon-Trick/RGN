@@ -37,6 +37,10 @@ constexpr bool allowsReactiveFallback(AvoidanceIntentStatus status) noexcept {
            || status == AvoidanceIntentStatus::unsupportedCapability;
 }
 /// Shared source/cache validation and the only certified publication boundary.
+/// Linear state excludes facing/up; callers requiring orientation compare those
+/// separately. Configuration compares the immutable body/support/profile input.
+bool sameLinearState(const MovementState&, const MovementState&) noexcept;
+bool sameConfiguration(const IntentObservation&, const IntentObservation&) noexcept;
 bool currentSupport(const IntentObservation&);
 bool interruption(const QueryControl&, AvoidanceIntentResult&);
 bool interruption(const AvoidanceIntentSettings&, AvoidanceIntentResult&);

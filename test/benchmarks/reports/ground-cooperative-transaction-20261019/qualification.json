@@ -1,0 +1,158 @@
+{
+  "passed": true,
+  "parent": "bc783ac5ca01d637f17c71f372f71c4637c5f27f",
+  "scope": "Finite local stopping cooperation; PLAN-001/ARCH-001 remain partial",
+  "platforms": {
+    "windows": {
+      "contracts": 113,
+      "final_contracts": 5,
+      "java_ffm_and_publication": true,
+      "historical_capsules": 24,
+      "historical_arrivals": 192,
+      "maps": 48,
+      "map_arrivals": 288,
+      "maintained_capsules": 36,
+      "nearby": 18,
+      "ground_reports": 27,
+      "ground_arrivals": 96,
+      "native_tube_checks": 82296,
+      "bounded_catalogues": 8,
+      "bounded_arrivals": 192
+    },
+    "linux": {
+      "contracts": 113,
+      "final_contracts": 5,
+      "java_ffm_and_publication": true,
+      "historical_capsules": 24,
+      "historical_arrivals": 192,
+      "maps": 48,
+      "map_arrivals": 288,
+      "maintained_capsules": 36,
+      "nearby": 18,
+      "ground_reports": 27,
+      "ground_arrivals": 96,
+      "native_tube_checks": 82296,
+      "bounded_catalogues": 8,
+      "bounded_arrivals": 192
+    }
+  },
+  "transaction_scenarios": 88,
+  "exact_quota_floors": 32,
+  "strict_review_checks": 12,
+  "benchmark_contracts": 21,
+  "benchmark_clients_identical": [
+    "clearance",
+    "registry-pipeline",
+    "navigation-pipeline",
+    "kinematic-pathfinding",
+    "runtime-scalability",
+    "world-state",
+    "snapshot-cow",
+    "production-runtime",
+    "volume-query",
+    "surface-navigation",
+    "navigation-engine",
+    "ground-navigation",
+    "ground-streaming",
+    "ground-scenarios",
+    "multi-domain",
+    "trajectory",
+    "trajectory-retarget",
+    "path-following",
+    "advanced-runtime",
+    "link-publication"
+  ],
+  "profiles": 4,
+  "source_sha256": {
+    "debt.md": {
+      "raw_sha256": "77c786ffcb294e2071f76b42feec9a5d711f32f3d782beea7c15ff040a58d285",
+      "lf_sha256": "993ad6c0825a6d22b5610215cb13c61b63ec379a67a02492e3dd6584e00ad174"
+    },
+    "docs/HANDOFF.md": {
+      "raw_sha256": "3e8c4edf2a099ebc3dc3b6d014adacebdca5b8d27c4703d81d22253f4b21f04d",
+      "lf_sha256": "6a723370a0ed79061c93b6fea1147e275348b3cb58299a742074c00297b89530"
+    },
+    "docs/frameworks.md": {
+      "raw_sha256": "115d7c34bd0bec89327953952aaeb9ee4ee1065fdc6602a826296e1e1636b428",
+      "lf_sha256": "115d7c34bd0bec89327953952aaeb9ee4ee1065fdc6602a826296e1e1636b428"
+    },
+    "native/cmake/sources.cmake": {
+      "raw_sha256": "762df39c74e16c47c585e521ebe0b17ba2a498d0b93a29e378ea10f6f9bcb3dd",
+      "lf_sha256": "902fb0c33db913667ec9091b83056440d30004568a16b711a9213248fb9a3f98"
+    },
+    "native/internal/rgn/motion/avoidance/intents/intent_admission_policy.h": {
+      "raw_sha256": "d8d5196e032995902f80de95403d45c2dd8f2cba4a46add2f682c23b7fa982b8",
+      "lf_sha256": "d8d5196e032995902f80de95403d45c2dd8f2cba4a46add2f682c23b7fa982b8"
+    },
+    "native/internal/rgn/motion/avoidance/intents/intent_forecast_strategy.h": {
+      "raw_sha256": "04bf3d77df18aa7847ccb08786fd991876f95baec1d3b057ba06a3a9b3a520fc",
+      "lf_sha256": "04bf3d77df18aa7847ccb08786fd991876f95baec1d3b057ba06a3a9b3a520fc"
+    },
+    "native/internal/rgn/motion/avoidance/intents/motion_intent_cache.h": {
+      "raw_sha256": "edb170bcc2c1cd53f566f235cc873a328e621e2ca3599e3f64b3c71eb04181cb",
+      "lf_sha256": "2d8491df3c2c03bef094e24c2ed76e7ed08215343f29774fb6d1687c7392d873"
+    },
+    "native/src/motion/avoidance/intents/motion_intent_forecast.cpp": {
+      "raw_sha256": "006a4aeea321656964849915b2560682db2801fab775490fb0e2e11c93ceff23",
+      "lf_sha256": "8e152a5cd5bd0b3fed87d73ab850eb051f011b622b4bfa1bcf65d2f812ab66d7"
+    },
+    "native/src/motion/avoidance/intents/motion_intent_validation.cpp": {
+      "raw_sha256": "6e1312ba338425dc2e520911d8970e1b181bc04224032af9bffd89d7d0a20f89",
+      "lf_sha256": "22903c880d7eac76fda06535782ee30a00b96d1125ea10d5940d3547832deae9"
+    },
+    "native/src/motion/avoidance/intents/strategies/stopping_forecast.cpp": {
+      "raw_sha256": "d1ce9c59670ccb59d66630746a67ba2358b9dddc3dee3df1a61c743c50c59689",
+      "lf_sha256": "d1ce9c59670ccb59d66630746a67ba2358b9dddc3dee3df1a61c743c50c59689"
+    },
+    "native/tests/CMakeLists.txt": {
+      "raw_sha256": "6e22f1e273bc75ed5c15c51b877c3c3b6491d03693ad0e6f97eeeacfe7f7442b",
+      "lf_sha256": "c8f3fef6fefad4339354604eb3a9e83df2ce78f0ad6701cdd029c6e226154ec2"
+    },
+    "remaining.md": {
+      "raw_sha256": "04310999daf2f50ad58d499353bb2a5bbb8873667af4684dcff3e733d767aad2",
+      "lf_sha256": "d72203c2b7ff8f81b59ec4bade33eade7f4d6b2363cdb39f07307718ee4ad930"
+    },
+    "strat.md": {
+      "raw_sha256": "cb654a3ab2f31fb755fed9440fc849d3d7a23079c40518f2b9c6e1a42bc1c232",
+      "lf_sha256": "2de92d3c81325e2dcecaed27e2a69ec9a87189f367a9ce6b56d63a28458742d9"
+    },
+    "tickets.md": {
+      "raw_sha256": "f9abcd1f0903d56cfd04e79145fdd6ee37e4dba37a9df76e49a2f14a3c1d0f48",
+      "lf_sha256": "1cebade3de0cb04e47af33fdb81eecabea349a562421aeb62f701d141920fa8e"
+    },
+    "tools/test/DEVELOPMENT.md": {
+      "raw_sha256": "15253f077741bece4edb35defb574f688117c0eab38d0225b7ee92f11bd575a5",
+      "lf_sha256": "15253f077741bece4edb35defb574f688117c0eab38d0225b7ee92f11bd575a5"
+    },
+    "tools/test/development.json": {
+      "raw_sha256": "0e7d25b5b77a97d12a6b9298b32ee03e2ab97362bbaea7619974c04aa1449ace",
+      "lf_sha256": "eeb9bcd541fb85cc68be2ce705990d769e5f3eb271b6a2aadbd5fdd594961373"
+    },
+    "native/internal/rgn/motion/avoidance/intents/intent_forecast_replacement.h": {
+      "raw_sha256": "3bf685e198688ae5d8009924a4f5427bedbc6f86ae1a42cab63d89c0212eacff",
+      "lf_sha256": "3bf685e198688ae5d8009924a4f5427bedbc6f86ae1a42cab63d89c0212eacff"
+    },
+    "native/internal/rgn/motion/avoidance/intents/stopping_pair_improvement.h": {
+      "raw_sha256": "d9cb0c7926bd7f59781a04cd5d1b2b911b15cd9dbfa8b43f5142e5df8da53789",
+      "lf_sha256": "d9cb0c7926bd7f59781a04cd5d1b2b911b15cd9dbfa8b43f5142e5df8da53789"
+    },
+    "native/src/motion/avoidance/intents/intent_forecast_replacement.cpp": {
+      "raw_sha256": "6205f6e0a0a0a2a24354416c3ad8c292f1373ebb02b2d86a96b0232d21321421",
+      "lf_sha256": "6205f6e0a0a0a2a24354416c3ad8c292f1373ebb02b2d86a96b0232d21321421"
+    },
+    "native/src/motion/avoidance/intents/strategies/stopping_pair_improvement.cpp": {
+      "raw_sha256": "c5f7f30e338d2681d68b9b278f261108c929f56ad37134fd29873a3bf079f2f5",
+      "lf_sha256": "c5f7f30e338d2681d68b9b278f261108c929f56ad37134fd29873a3bf079f2f5"
+    },
+    "native/tests/intent_forecast_replacement_tests.cpp": {
+      "raw_sha256": "a6ad488e53bbe396ca413e8267b9921d6c4218a7b544d9b7a19c022a87cfd63c",
+      "lf_sha256": "745f9c8addc1e75c0b8c136d33a93a7e37217db15395c65ae077977db54e86db"
+    }
+  },
+  "limits": [
+    "Nine historical large Ground refusals not resolved by this campaign",
+    "Native transaction fixture not separately ported through C/Java",
+    "No universal liveness or global CPU speedup claim",
+    "Eight large exact CBS optima outside accepted closure scope"
+  ]
+}

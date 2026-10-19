@@ -21,6 +21,18 @@ des crédits. Les entrées stables empruntent un propriétaire constant, les rol
 leur copie mutable. Aucun algorithme, transport ou réglage n'est ajouté ; le
 contrat `intent-controller-capture` vérifie la durée de vie et les refus.
 
+La [transaction de remplacement de prévisions](../native/internal/rgn/motion/avoidance/intents/intent_forecast_replacement.h)
+appartient au même sous-package. Elle certifie les deux trajectoires contre tous
+les autres participants, admet les fins puis échange les payloads sans allocation
+ni callback. Les observations/identités restent dans leurs slots ; les crédits
+et capacités appartiennent au cache. Le reset/amorçage des essais est partagé
+par `motion_intent_cache.h` et `motion_intent_forecast.cpp`, les comparaisons de
+validation par `intent_admission_policy.h`. La [politique d’amélioration de paire](../native/internal/rgn/motion/avoidance/intents/stopping_pair_improvement.h)
+reste dans `strategies/stopping_pair_improvement.cpp`, séparée du journal et de
+l’ordre d’orchestration de `stopping_forecast.cpp`. Deux captures par témoin,
+prévisions physiques communes, quotas communs ; le verdict final appartient au
+propriétaire du groupe complet. Aucun nouveau mode public ni réglage.
+
 Le [certificat d’arrondi affine binaire32](../native/internal/rgn/framework/math/binary32_affine_rounding.h)
 compare exactement l’erreur à la même borne des deux opérations, à partir des
 valeurs primitives. Propriétaire : `framework/math`, moteur dyadique borné partagé,

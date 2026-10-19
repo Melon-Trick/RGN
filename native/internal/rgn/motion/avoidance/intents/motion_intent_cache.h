@@ -49,6 +49,14 @@ struct MotionIntentCache {
     AvoidanceForecastAlgorithm forecastAlgorithm{};
 };
 
+/// Reset trial contents/capture, retaining both PMR vector capacities. Destruction
+/// costs are O(P+S+I) upper bounds for P points, S states and I identifiers, plus
+/// allocator/last-owner release costs. No allocation or extra retained storage.
+void resetIntentForecast(IntentForecast&) noexcept;
+/// Seed an empty trial from immutable slot inputs; keeps the destination resource
+/// and capacities, resets execution payload, and borrows shared plan/support owners.
+void prepareIntentForecastTrial(IntentForecast&, const IntentForecast&) noexcept;
+
 [[nodiscard]] std::array<float, 7> intentKinematicProfile(const NavigationAgentProfile& profile);
 /// All source identities are validated and privately captured before this builder runs.
 /// Uses the common controller rollout and continuous occupancy oracle, sharing one work

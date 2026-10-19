@@ -65,6 +65,13 @@ remplacement fort et auto-capture, refus sans crédit retenu, déplacements,
 emprunt constant et destruction du contrôleur avant libération des crédits.
 Ce contrat ne qualifie pas une sélection coopérative de trajectoires.
 
+`intent-forecast-replacement`, inclus dans `nearby-arrivals` et `motion-tracking`,
+vérifie la transaction privée de deux trajectoires : certificats contre toute
+la cohorte, identité/observations/allocateurs, réservations des deux fins avant
+échange, maintien sans réallocation des autres participants, refus mémoire,
+annulation et reprise après un témoin impliquant un participant fixe. Ce contrat
+ne remplace pas les arrivées complètes, les replays historiques ou les comparatifs.
+
 `framework-core` ne compile et ne teste que le kernel isolé ; utile pour un premier
 retour ou le build minimal, il ne remplace pas les consommateurs et bindings.
 

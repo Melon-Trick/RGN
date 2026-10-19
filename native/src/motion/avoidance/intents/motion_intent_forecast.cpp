@@ -48,6 +48,20 @@ bool captureIntentController(IntentForecast& actor,
                              const MovementController& source) {
     return actor.capture.capture(source, cache.local, cache.outer.budget().get());
 }
+void resetIntentForecast(IntentForecast& actor) noexcept {
+    actor.points.clear();
+    actor.states.clear();
+    actor.capture.reset();
+    actor.bounds.reset();
+}
+void prepareIntentForecastTrial(IntentForecast& candidate, const IntentForecast& actor) noexcept {
+    resetIntentForecast(candidate);
+    candidate.id = actor.id;
+    candidate.revision = actor.revision;
+    candidate.braking = actor.braking;
+    candidate.observation = actor.observation;
+    candidate.plan = actor.plan;
+}
 std::array<float, 7> intentKinematicProfile(const NavigationAgentProfile& p) {
     return {p.radius,
             p.height,
@@ -178,6 +192,9 @@ AvoidanceIntentResult completeIntentForecast(MotionIntentCache& cache,
             return result;
         actor.points.push_back({actor.points.back().position, end});
     }
+    return successfulIntentForecast(result);
+}
+AvoidanceIntentResult successfulIntentForecast(AvoidanceIntentResult result) noexcept {
     result.status = AvoidanceIntentStatus::success;
     result.forecastStatus = PathStatus::success;
     result.agent = result.otherAgent = 0;

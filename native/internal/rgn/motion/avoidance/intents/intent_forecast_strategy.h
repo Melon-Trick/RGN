@@ -28,4 +28,7 @@ struct IntentForecastStrategy {
                                        std::optional<Vec3> firstCommand = std::nullopt);
 [[nodiscard]] AvoidanceIntentResult
 completeIntentForecast(MotionIntentCache&, const AvoidanceIntentSettings&, AvoidanceIntentResult);
+/// Normalize only the completed group's verdict; keep actual work/resource counts.
+/// The caller has already admitted/certified its holds and checked interruption.
+[[nodiscard]] AvoidanceIntentResult successfulIntentForecast(AvoidanceIntentResult) noexcept;
 } // namespace rgn::avoidance_detail

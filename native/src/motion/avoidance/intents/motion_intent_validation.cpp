@@ -18,21 +18,16 @@
 #include "rgn/motion/avoidance/intents/motion_intent_cache.h"
 #include "rgn/planning/core/query_options.h"
 namespace rgn::avoidance_detail::intent_admission_detail {
-namespace {
-bool sameLinearState(const MovementState& a, const MovementState& b) {
+bool sameLinearState(const MovementState& a, const MovementState& b) noexcept {
     return a.position == b.position && a.velocity == b.velocity && a.acceleration == b.acceleration
            && a.support == b.support;
 }
-} // namespace
-
-namespace {
-bool sameConfiguration(const IntentObservation& a, const IntentObservation& b) {
+bool sameConfiguration(const IntentObservation& a, const IntentObservation& b) noexcept {
     return a.profile == b.profile && a.radius == b.radius && a.clearanceRadius == b.clearanceRadius
            && a.centerOffset == b.centerOffset && a.effectiveMaximumSpeed == b.effectiveMaximumSpeed
-           && a.stamp == b.stamp && a.support == b.support && a.axialProjection == b.axialProjection;
+           && a.stamp == b.stamp && a.support == b.support
+           && a.axialProjection == b.axialProjection;
 }
-} // namespace
-
 bool currentSupport(const IntentObservation& value) {
     return !value.support || value.support->stamp() == value.stamp;
 }
@@ -41,7 +36,8 @@ AvoidanceIntentStatus validateSource(const AvoidanceMotionIntent& source,
                                      const IntentObservation& value) {
     if (!value.state.valid() || !value.preferred.finite()
         || (value.axialProjection
-            && (!value.axialProjection->valid() || !(value.axialProjection->radius <= value.radius))))
+            && (!value.axialProjection->valid()
+                || !(value.axialProjection->radius <= value.radius))))
         return AvoidanceIntentStatus::invalidInput;
     if (!currentSupport(value))
         return AvoidanceIntentStatus::stale;

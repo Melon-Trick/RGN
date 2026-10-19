@@ -1,10 +1,12 @@
 #include <rgn/motion/avoidance/intents/intent_admission_policy.h>
 #include <rgn/motion/avoidance/intents/intent_forecast_collision.h>
+#include <rgn/motion/avoidance/intents/intent_forecast_replacement.h>
 #include <rgn/motion/avoidance/intents/intent_forecast_strategy.h>
 #include <rgn/motion/avoidance/intents/intent_preparation.h>
 #include <rgn/motion/avoidance/intents/motion_intent_cache.h>
 #include <rgn/motion/avoidance/intents/stopping_arrival.h>
 #include <rgn/motion/avoidance/intents/stopping_detour.h>
+#include <rgn/motion/avoidance/intents/stopping_pair_improvement.h>
 #include <rgn/motion/avoidance/physical_avoidance_intents.h>
 #include <rgn/motion/control/movement_controller.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
@@ -64,12 +66,6 @@ bool fitsGroup(const IntentForecast& candidate,
             return false;
     return true;
 }
-void resetTrajectory(IntentForecast& candidate) {
-    candidate.points.clear();
-    candidate.states.clear();
-    candidate.capture.reset();
-    candidate.bounds.reset();
-}
 // A positive trial owns a complete certified trajectory. Refinement follows a
 // usable source direction, including a full-size reentry refusal; an unavailable
 // full command alone does not prove that every smaller command is unavailable.
@@ -108,7 +104,7 @@ DetourTrial improveWithDetour(IntentForecast& candidate,
     for (std::size_t alternative = 0; alternative < stoppingDetourProposalCount; ++alternative) {
         if (intent_admission_detail::interruption(settings, result))
             return {false, refinable};
-        resetTrajectory(candidate);
+        resetIntentForecast(candidate);
         const auto proposal = stoppingDetourCommand(
             candidate, actor, source, cache, alternative, settings, result, velocityScale);
         if (result.status == AvoidanceIntentStatus::budgetExhausted)
@@ -124,14 +120,6 @@ DetourTrial improveWithDetour(IntentForecast& candidate,
     }
     return {false, refinable};
 }
-void prepareCandidate(IntentForecast& candidate, const IntentForecast& actor) {
-    resetTrajectory(candidate);
-    candidate.id = actor.id;
-    candidate.revision = actor.revision;
-    candidate.braking = actor.braking;
-    candidate.observation = actor.observation;
-    candidate.plan = actor.plan;
-}
 // Borrow/compact the pending indices in place; accepted actors leave this catalog.
 // Refusal never replaces the caller's last complete certified group.
 bool improveDetourLevel(MotionIntentCache& cache,
@@ -146,7 +134,7 @@ bool improveDetourLevel(MotionIntentCache& cache,
         if (intent_admission_detail::interruption(settings, result))
             return false;
         auto& actor = cache.actors[i];
-        prepareCandidate(candidate, actor);
+        prepareIntentForecastTrial(candidate, actor);
         result.status = AvoidanceIntentStatus::conflict;
         const auto trial = improveWithDetour(
             candidate, actor, *sources[i].controller, i, cache, settings, result, velocityScale);
@@ -217,6 +205,7 @@ bool improveBlocked(MotionIntentCache& cache,
     return true;
 }
 bool improveStops(MotionIntentCache& cache,
+                  std::pmr::vector<IntentForecastPair>& conflicts,
                   std::span<const AvoidanceMotionIntent> sources,
                   const AvoidanceIntentSettings& settings,
                   AvoidanceIntentResult& result) {
@@ -230,7 +219,7 @@ bool improveStops(MotionIntentCache& cache,
         const auto* source = sources[i].controller;
         if (!source)
             continue;
-        prepareCandidate(candidate, actor);
+        prepareIntentForecastTrial(candidate, actor);
         result.status = AvoidanceIntentStatus::forecastRejected;
         const auto arrival =
             stoppingArrivalCommand(actor, *source, cache, sources, settings, result);
@@ -263,6 +252,21 @@ bool improveStops(MotionIntentCache& cache,
                 || (result.status == AvoidanceIntentStatus::forecastRejected
                     && result.forecastStatus == PathStatus::noPath)))
             blocked.push_back(i);
+        if (!accepted && result.status == AvoidanceIntentStatus::conflict) {
+            // Preserve every original ordinary witness before detours replace
+            // it. B<=N rejected ordinary trials add O(B) journal storage, charged
+            // to the existing resource; amortized O(B) appends include capacity
+            // growth. ID resolution scans N slots, O(B*N) time, no host callbacks.
+            // Each visited edge uses two cooperative input snapshots; the existing
+            // N actor captures remain. Trials and full certificates keep their costs;
+            // this is bounded input storage, not a CPU speedup over ordinary mode.
+            const auto other =
+                std::find_if(cache.actors.begin(), cache.actors.end(), [&](const auto& value) {
+                    return value.id == result.otherAgent;
+                });
+            if (other != cache.actors.end())
+                conflicts.push_back({i, static_cast<std::size_t>(other - cache.actors.begin())});
+        }
         if (accepted)
             std::swap(candidate, actor);
         else if (result.status == AvoidanceIntentStatus::budgetExhausted)
@@ -294,8 +298,24 @@ AvoidanceIntentResult forecastStoppingIntents(MotionIntentCache& cache,
     }
     // The baseline is complete and safe. Optional proposals share its remaining
     // work budget; a refused proposal never changes the last certified group.
-    if (!improveStops(cache, sources, settings, result))
+    std::pmr::vector<IntentForecastPair> conflicts(&cache.resource);
+    if (!improveStops(cache, conflicts, sources, settings, result))
         return result;
-    return completeIntentForecast(cache, settings, result);
+    const bool optionalPairs =
+        !conflicts.empty() && result.status != AvoidanceIntentStatus::budgetExhausted;
+    if (!optionalPairs) {
+        std::pmr::vector<IntentForecastPair> unused(&cache.resource);
+        unused.swap(conflicts);
+    }
+    result = completeIntentForecast(cache, settings, result);
+    if (result.status != AvoidanceIntentStatus::success || !optionalPairs)
+        return result;
+    for (const auto pair : conflicts) {
+        if (!improveStoppingPair(cache, pair, settings, result))
+            return result;
+        if (result.status == AvoidanceIntentStatus::budgetExhausted)
+            break;
+    }
+    return successfulIntentForecast(result);
 }
 } // namespace rgn::avoidance_detail

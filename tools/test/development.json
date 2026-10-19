@@ -47,7 +47,8 @@
         "rgn.editor-intent-step-tests",
         "rgn.java-abi-layout",
         "rgn_c",
-        "rgn.intent-controller-capture"
+        "rgn.intent-controller-capture",
+        "rgn.intent-forecast-replacement"
       ],
       "tests": [
         "physical-intents",
@@ -70,7 +71,8 @@
         "java-transport-boundaries",
         "java-import-style",
         "c-api-exports",
-        "intent-controller-capture"
+        "intent-controller-capture",
+        "intent-forecast-replacement"
       ],
       "java": true,
       "python": false
@@ -899,7 +901,8 @@
         "rgn.trajectory-position",
         "rgn.binary32-affine",
         "rgn.kinematic-position",
-        "rgn.intent-controller-capture"
+        "rgn.intent-controller-capture",
+        "rgn.intent-forecast-replacement"
       ],
       "tests": [
         "steering-visibility",
@@ -917,7 +920,8 @@
         "trajectory-position",
         "binary32-affine",
         "kinematic-position",
-        "intent-controller-capture"
+        "intent-controller-capture",
+        "intent-forecast-replacement"
       ],
       "java": true,
       "python": false
