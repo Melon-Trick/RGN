@@ -1,0 +1,1312 @@
+{
+  "evidence_verified": true,
+  "behavior_qualification_passed": false,
+  "production_integration_allowed": false,
+  "reference_commit": "50607a4c46cdaf21925f7c584fb79c7c0ff00e7e",
+  "candidate_sources": {
+    "bindings/java/src/main/java/fr/vriege/rgn/navigation/avoidance/AvoidanceMotionIntent.java": "77376b38438b45ba3b5aa04336826d593a6eda4844add9900eebd58af17fc5e2",
+    "docs/frameworks.md": "6dfbd2f211a5be97a07f672d213ad663641ba2c7a8709fe5422a0477709b4021",
+    "native/cmake/sources.cmake": "9920f55b3d4335ea6851dcb0d536ca93cf783097aa533031e99e0309681ebedc",
+    "native/include/rgn/motion/avoidance/physical_avoidance_intents.h": "0191342bfc3ea5775cefbebcc17c7a10316ad6925d991e267c4f24c11930fb0a",
+    "native/include/rgn/native_api.h": "92dedc33ae9b0fa619925e75939432739bf05a12a916e117174c260e51f948b8",
+    "native/internal/rgn/motion/avoidance/intents/intent_admission_policy.h": "bf1898db3315787a1b3c75072fb5886e37c79c51834bab1968d9f9197982d9f1",
+    "native/internal/rgn/motion/avoidance/intents/intent_step.h": "b5f2ed00b0b6a4896b315933ce3b28c0d979c691073673837fe2954d33154c28",
+    "native/internal/rgn/motion/avoidance/intents/motion_intent_cache.h": "00b70b8b89167d62b727f18cdbc1b137e7709dc2d3e02048d74b403df5cd331a",
+    "native/src/motion/avoidance/intents/intent_forecast_replacement.cpp": "d8e8740d5321be98af0fd2213b0f80065e684673e705428af2189e7713256307",
+    "native/src/motion/avoidance/intents/intent_forecast_strategies.cpp": "c014438f797155646c4eb82ac2e5e4a31d25ddea9412c0f43954e3feed30c988",
+    "native/src/motion/avoidance/intents/motion_intent_admission.cpp": "91f16eeb862acaa536f4cd4a5b600c1378998b0874ebf3b83eb4029fe1f57d8b",
+    "native/src/motion/avoidance/intents/motion_intent_deferred.cpp": "ed0a6668916cd73a61b02e40484c035cb13454b69cee82feac4819cca3aa5c08",
+    "native/src/motion/avoidance/intents/motion_intent_forecast.cpp": "1f0cc54eb6c3d257b4c2b8ee607d2404dd71e67ca9c1371e07ef345cd44a1ae5",
+    "native/src/motion/avoidance/intents/motion_intent_recovery.cpp": "0f5a6618a6d49434ce3aca1b2e56b946af87b3a557ac33ca5daa34e744b3b1db",
+    "native/src/motion/avoidance/intents/motion_intent_validation.cpp": "f653938c2a9acc7ac2ed84d6f9234f7ae8be52ffcb5c1fddca0fbd9cd3f26476",
+    "native/src/motion/avoidance/intents/strategies/stopping_forecast.cpp": "70d3b239f5026fff6ae6893adc4d72d9bbb4d023b440f12a212700a0eb72f40a",
+    "native/src/motion/avoidance/intents/strategies/stopping_pair_improvement.cpp": "3a5fa5ef715995830f541a159a8c1ece7976d2120b34efa876b2a6c904a03ac6",
+    "native/tests/intent_forecast_replacement_tests.cpp": "66c97f9099414b6f633cecf275821306b9adf73462b28820b0ac268db0a2ef18",
+    "native/tests/intent_preparation_tests.cpp": "2bcb74cda330a55e91b6902d09b87f2d92c8c0327d54238c2776f4ee85550e39",
+    "native/internal/rgn/motion/avoidance/intents/stopping_improvement.h": "11da0db904868f8a4433cbc1e1adaaaec8ca66d3eeb816f80ab9267dbe7fbc5a",
+    "native/src/motion/avoidance/intents/strategies/stopping_group_improvement.cpp": "974a56d143572f1447d17e541ea368b904d453a2180eeddc4391f7aa01b406ba"
+  },
+  "candidate_source_location": "candidate-source-snapshot",
+  "deleted_candidate_sources": [
+    "native/internal/rgn/motion/avoidance/intents/stopping_pair_improvement.h"
+  ],
+  "candidate_retired": true,
+  "development": {
+    "contracts-windows": {
+      "report": "contracts-windows/20261019-175541-643cd992/regression.json",
+      "tests": 6
+    },
+    "contracts-linux": {
+      "report": "contracts-linux/20261019-175552-8ab86c4f/regression.json",
+      "tests": 6
+    },
+    "final-contracts-windows": {
+      "report": "final-contracts-windows/20261019-181405-d13a72ef/regression.json",
+      "tests": 6
+    },
+    "final-contracts-linux": {
+      "report": "final-contracts-linux/20261019-181513-0b20db8a/regression.json",
+      "tests": 6
+    },
+    "consumers-windows": {
+      "report": "consumers-windows/20261019-180343-61601e9f/regression.json",
+      "tests": 41
+    },
+    "consumers-linux": {
+      "report": "consumers-linux/20261019-180354-bc2530bc/regression.json",
+      "tests": 41
+    },
+    "final-bindings-windows": {
+      "report": "final-bindings-windows/20261019-182006-13a37c97/regression.json",
+      "tests": 6
+    },
+    "final-bindings-linux": {
+      "report": "final-bindings-linux/20261019-182016-173ad732/regression.json",
+      "tests": 6
+    }
+  },
+  "strict_checks": 12,
+  "partial_sanitizers_passed": true,
+  "historical": {
+    "windows": {
+      "history": {
+        "reports": 108,
+        "arrivals": 768,
+        "audited_resource_delta": "Only +8 at peak_retained_bytes and retained_routing_memory.used_bytes; complete raw deltas retained"
+      },
+      "catalogues": {
+        "reports": 27,
+        "arrivals": 96,
+        "audited_resource_delta": "Only +8 at peak_retained_bytes and retained_routing_memory.used_bytes; complete raw deltas retained"
+      },
+      "bounded": {
+        "reports": 8,
+        "arrivals": 192,
+        "audited_resource_delta": "Only +8 at peak_retained_bytes and retained_routing_memory.used_bytes; complete raw deltas retained"
+      }
+    },
+    "linux": {
+      "history": {
+        "reports": 108,
+        "arrivals": 768,
+        "audited_resource_delta": "Only +8 at peak_retained_bytes and retained_routing_memory.used_bytes; complete raw deltas retained"
+      },
+      "catalogues": {
+        "reports": 27,
+        "arrivals": 96,
+        "audited_resource_delta": "Only +8 at peak_retained_bytes and retained_routing_memory.used_bytes; complete raw deltas retained"
+      },
+      "bounded": {
+        "reports": 8,
+        "arrivals": 192,
+        "audited_resource_delta": "Only +8 at peak_retained_bytes and retained_routing_memory.used_bytes; complete raw deltas retained"
+      }
+    }
+  },
+  "large_replays": {
+    "windows": [
+      {
+        "case": "forward-counterflow64-placement-guide",
+        "terminals": 46,
+        "arrivals": 26,
+        "lost_individual_terminals": [],
+        "passed": true
+      },
+      {
+        "case": "forward-counterflow64-placement-guide-and-finish",
+        "terminals": 64,
+        "arrivals": 26,
+        "lost_individual_terminals": [],
+        "passed": true
+      },
+      {
+        "case": "reverse-counterflow64-placement-guide",
+        "terminals": 56,
+        "arrivals": 15,
+        "lost_individual_terminals": [],
+        "passed": true
+      },
+      {
+        "case": "reverse-counterflow64-placement-guide-and-finish",
+        "terminals": 64,
+        "arrivals": 15,
+        "lost_individual_terminals": [],
+        "passed": true
+      },
+      {
+        "case": "shuffle-19-counterflow64-placement-guide",
+        "terminals": 58,
+        "arrivals": 21,
+        "lost_individual_terminals": [
+          56
+        ],
+        "passed": false
+      },
+      {
+        "case": "shuffle-19-counterflow64-placement-guide-and-finish",
+        "terminals": 64,
+        "arrivals": 21,
+        "lost_individual_terminals": [],
+        "passed": true
+      }
+    ],
+    "linux": [
+      {
+        "case": "forward-counterflow64-placement-guide",
+        "terminals": 46,
+        "arrivals": 26,
+        "lost_individual_terminals": [],
+        "passed": true
+      },
+      {
+        "case": "forward-counterflow64-placement-guide-and-finish",
+        "terminals": 64,
+        "arrivals": 26,
+        "lost_individual_terminals": [],
+        "passed": true
+      },
+      {
+        "case": "reverse-counterflow64-placement-guide",
+        "terminals": 56,
+        "arrivals": 15,
+        "lost_individual_terminals": [],
+        "passed": true
+      },
+      {
+        "case": "reverse-counterflow64-placement-guide-and-finish",
+        "terminals": 64,
+        "arrivals": 15,
+        "lost_individual_terminals": [],
+        "passed": true
+      },
+      {
+        "case": "shuffle-19-counterflow64-placement-guide",
+        "terminals": 58,
+        "arrivals": 21,
+        "lost_individual_terminals": [
+          56
+        ],
+        "passed": false
+      },
+      {
+        "case": "shuffle-19-counterflow64-placement-guide-and-finish",
+        "terminals": 64,
+        "arrivals": 21,
+        "lost_individual_terminals": [],
+        "passed": true
+      }
+    ]
+  },
+  "all_large_cross_platform_non_CPU_facts_identical": true,
+  "stalled_partner_ablation": [
+    {
+      "case": "shuffle-19-counterflow64-placement-guide",
+      "command": [
+        "/tmp/rgn-stalled-partner-trial-c1j329p1/reporter",
+        "/tmp/rgn-stalled-partner-trial-c1j329p1/shuffle-19-counterflow64-placement-guide/scene.json",
+        "/tmp/rgn-stalled-partner-trial-c1j329p1/shuffle-19-counterflow64-placement-guide/report.json",
+        "3600",
+        "--observe-stalls"
+      ],
+      "exit": 1,
+      "steps": 3600,
+      "terminals": 52,
+      "lost_arrivals": [],
+      "lost_terminals": [
+        6,
+        10,
+        12,
+        16,
+        35,
+        46,
+        56
+      ],
+      "first_failures_preserved": true,
+      "safety": {
+        "safety_passed": true,
+        "errors": [],
+        "minimum_swept_clearance_m": 7.794928883697594e-06,
+        "closest_pair": {
+          "agents": [
+            14,
+            22
+          ],
+          "step": 431,
+          "fraction": 1.0
+        }
+      }
+    }
+  ],
+  "snapshot_audit": {
+    "evidence_verified": true,
+    "behavior_qualification_passed": false,
+    "native_report_facts_identical": true,
+    "read_only_snapshot_at_step": 3600,
+    "observer_link_control_sha256": "6cbf18091ed6888af011f5f8b6b2b6473ae916c62c986ebe4d630cac75b646a2",
+    "lost_actor_index": 56,
+    "actor": {
+      "acceleration": [
+        0.0038130830507725477,
+        -0.0016776667907834053,
+        0.0
+      ],
+      "arrival_subset": {
+        "position": [
+          -20.0,
+          0.6000000238418579,
+          0.20000004768371582
+        ],
+        "tolerance": 0.25
+      },
+      "arrived": false,
+      "center_offset": [
+        0.0,
+        0.0,
+        0.30000001192092896
+      ],
+      "command_index": 0,
+      "command_target": [
+        -17.537546157836914,
+        0.6072412729263306,
+        0.20000004768371582
+      ],
+      "command_valid": true,
+      "command_velocity": [
+        -0.007280503865331411,
+        -0.016219157725572586,
+        0.0
+      ],
+      "enabled": true,
+      "execution_goal": [
+        -20.0,
+        0.6000000238418579,
+        0.20000004768371582
+      ],
+      "guided": true,
+      "index": 56,
+      "parked": false,
+      "path": [
+        [
+          1.7003687620162964,
+          0.663813591003418,
+          0.20000004768371582
+        ],
+        [
+          -20.0,
+          0.6000000238418579,
+          0.20000004768371582
+        ]
+      ],
+      "position": [
+        -17.28923797607422,
+        1.171613097190857,
+        0.20000004768371582
+      ],
+      "preferred": [
+        -0.007280503865331411,
+        -0.016219157725572586,
+        0.0
+      ],
+      "progress": 1,
+      "radius": 0.30000001192092896,
+      "reference_distance": 2.8087406158447266,
+      "remaining_distance": 2.770374059677124,
+      "route_revision": 3,
+      "seconds_without_progress": 29.599720001220703,
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "closest_parked_body_gaps": [
+      [
+        0.00013286731904038618,
+        35
+      ],
+      [
+        0.00013436163676461277,
+        33
+      ],
+      [
+        0.7269365705001243,
+        28
+      ],
+      [
+        0.8874017629811861,
+        42
+      ],
+      [
+        1.2654436309878765,
+        24
+      ],
+      [
+        1.3878519280936696,
+        59
+      ]
+    ],
+    "closest_parked_goal_gaps": [
+      [
+        0.5783889665211284,
+        14
+      ],
+      [
+        0.6350142205970786,
+        38
+      ],
+      [
+        1.2084158432083973,
+        22
+      ],
+      [
+        1.3365896587619002,
+        42
+      ],
+      [
+        1.8207134193038401,
+        0
+      ],
+      [
+        1.8260234219800289,
+        41
+      ]
+    ],
+    "retained_route_body_gaps": [
+      [
+        -0.5958794698999288,
+        11
+      ],
+      [
+        -0.5689947840410077,
+        35
+      ],
+      [
+        -0.4843204058309457,
+        3
+      ],
+      [
+        0.37863496705588107,
+        17
+      ],
+      [
+        0.49601929173273707,
+        59
+      ],
+      [
+        0.5113633424846498,
+        22
+      ]
+    ],
+    "remaining_route_body_gaps": [
+      [
+        -0.43295189804993717,
+        35
+      ],
+      [
+        0.00013436163676461277,
+        33
+      ],
+      [
+        0.5113633374599758,
+        22
+      ],
+      [
+        0.5547787649965863,
+        14
+      ],
+      [
+        0.6105875643970182,
+        38
+      ],
+      [
+        0.7091120422438495,
+        24
+      ]
+    ],
+    "nearest_parked": [
+      {
+        "acceleration": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "arrival_subset": {
+          "position": [
+            -17.600000381469727,
+            0.6000000238418579,
+            0.20000004768371582
+          ],
+          "tolerance": 0.25
+        },
+        "arrived": true,
+        "center_offset": [
+          0.0,
+          0.0,
+          0.30000001192092896
+        ],
+        "command_index": 0,
+        "command_target": [
+          -17.600000381469727,
+          0.6000000238418579,
+          0.20000004768371582
+        ],
+        "command_valid": true,
+        "command_velocity": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "enabled": true,
+        "execution_goal": [
+          -17.600000381469727,
+          0.6000000238418579,
+          0.20000004768371582
+        ],
+        "guided": true,
+        "index": 35,
+        "parked": true,
+        "path": [
+          [
+            0.29892081022262573,
+            1.194201111793518,
+            0.20000004768371582
+          ],
+          [
+            -17.600000381469727,
+            0.6000000238418579,
+            0.20000004768371582
+          ]
+        ],
+        "position": [
+          -17.368467330932617,
+          0.5767331123352051,
+          0.20000004768371582
+        ],
+        "preferred": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "progress": 0,
+        "radius": 0.30000001192092896,
+        "reference_distance": 0.0,
+        "remaining_distance": 0.0,
+        "route_revision": 3,
+        "seconds_without_progress": 0.0,
+        "velocity": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "acceleration": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "arrival_subset": {
+          "position": [
+            -17.600000381469727,
+            1.8000000715255737,
+            0.20000004768371582
+          ],
+          "tolerance": 0.25
+        },
+        "arrived": true,
+        "center_offset": [
+          0.0,
+          0.0,
+          0.30000001192092896
+        ],
+        "command_index": 127,
+        "command_target": [
+          -17.600000381469727,
+          1.8000000715255737,
+          0.20000004768371582
+        ],
+        "command_valid": true,
+        "command_velocity": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "enabled": true,
+        "execution_goal": [
+          -17.600000381469727,
+          1.8000000715255737,
+          0.20000004768371582
+        ],
+        "guided": false,
+        "index": 33,
+        "parked": true,
+        "path": [
+          [
+            20.600000381469727,
+            3.125,
+            0.20000004768371582
+          ],
+          [
+            20.30156135559082,
+            3.1146483421325684,
+            0.20000004768371582
+          ],
+          [
+            20.00312614440918,
+            3.104296922683716,
+            0.20000004768371582
+          ],
+          [
+            19.704687118530273,
+            3.093945264816284,
+            0.20000004768371582
+          ],
+          [
+            19.406251907348633,
+            3.0835938453674316,
+            0.20000004768371582
+          ],
+          [
+            19.107812881469727,
+            3.0732421875,
+            0.20000004768371582
+          ],
+          [
+            18.80937385559082,
+            3.0628905296325684,
+            0.20000004768371582
+          ],
+          [
+            18.51093864440918,
+            3.052539110183716,
+            0.20000004768371582
+          ],
+          [
+            18.212499618530273,
+            3.042187452316284,
+            0.20000004768371582
+          ],
+          [
+            17.914064407348633,
+            3.0318360328674316,
+            0.20000004768371582
+          ],
+          [
+            17.615625381469727,
+            3.021484375,
+            0.20000004768371582
+          ],
+          [
+            17.31718635559082,
+            3.0111327171325684,
+            0.20000004768371582
+          ],
+          [
+            17.01875114440918,
+            3.000781297683716,
+            0.20000004768371582
+          ],
+          [
+            16.720312118530273,
+            2.990429639816284,
+            0.20000004768371582
+          ],
+          [
+            16.421876907348633,
+            2.9800782203674316,
+            0.20000004768371582
+          ],
+          [
+            16.123437881469727,
+            2.9697265625,
+            0.20000004768371582
+          ],
+          [
+            15.824999809265137,
+            2.9593749046325684,
+            0.20000004768371582
+          ],
+          [
+            15.52656364440918,
+            2.949023485183716,
+            0.20000004768371582
+          ],
+          [
+            15.228124618530273,
+            2.938671827316284,
+            0.20000004768371582
+          ],
+          [
+            14.929688453674316,
+            2.9283204078674316,
+            0.20000004768371582
+          ],
+          [
+            14.631250381469727,
+            2.91796875,
+            0.20000004768371582
+          ],
+          [
+            14.332812309265137,
+            2.9076170921325684,
+            0.20000004768371582
+          ],
+          [
+            14.03437614440918,
+            2.897265672683716,
+            0.20000004768371582
+          ],
+          [
+            13.735937118530273,
+            2.886914014816284,
+            0.20000004768371582
+          ],
+          [
+            13.437500953674316,
+            2.8765625953674316,
+            0.20000004768371582
+          ],
+          [
+            13.139062881469727,
+            2.8662109375,
+            0.20000004768371582
+          ],
+          [
+            12.840624809265137,
+            2.8558592796325684,
+            0.20000004768371582
+          ],
+          [
+            12.54218864440918,
+            2.845507860183716,
+            0.20000004768371582
+          ],
+          [
+            12.243749618530273,
+            2.835156202316284,
+            0.20000004768371582
+          ],
+          [
+            11.9453125,
+            2.8248047828674316,
+            0.20000004768371582
+          ],
+          [
+            11.646875381469727,
+            2.814453125,
+            0.20000004768371582
+          ],
+          [
+            11.348438262939453,
+            2.8041014671325684,
+            0.20000004768371582
+          ],
+          [
+            11.05000114440918,
+            2.793750047683716,
+            0.20000004768371582
+          ],
+          [
+            10.751562118530273,
+            2.783398389816284,
+            0.20000004768371582
+          ],
+          [
+            10.453125,
+            2.7730469703674316,
+            0.20000004768371582
+          ],
+          [
+            10.154687881469727,
+            2.7626953125,
+            0.20000004768371582
+          ],
+          [
+            9.856250762939453,
+            2.7523436546325684,
+            0.20000004768371582
+          ],
+          [
+            9.557811737060547,
+            2.741992235183716,
+            0.20000004768371582
+          ],
+          [
+            9.259374618530273,
+            2.731640577316284,
+            0.20000004768371582
+          ],
+          [
+            8.9609375,
+            2.7212891578674316,
+            0.20000004768371582
+          ],
+          [
+            8.662500381469727,
+            2.7109375,
+            0.20000004768371582
+          ],
+          [
+            8.364063262939453,
+            2.7005858421325684,
+            0.20000004768371582
+          ],
+          [
+            8.065624237060547,
+            2.690234422683716,
+            0.20000004768371582
+          ],
+          [
+            7.767187595367432,
+            2.679882764816284,
+            0.20000004768371582
+          ],
+          [
+            7.46875,
+            2.6695313453674316,
+            0.20000004768371582
+          ],
+          [
+            7.170312881469727,
+            2.6591796875,
+            0.20000004768371582
+          ],
+          [
+            6.871875286102295,
+            2.6488280296325684,
+            0.20000004768371582
+          ],
+          [
+            6.573437213897705,
+            2.638476610183716,
+            0.20000004768371582
+          ],
+          [
+            6.274999618530273,
+            2.628124952316284,
+            0.20000004768371582
+          ],
+          [
+            5.9765625,
+            2.6177735328674316,
+            0.20000004768371582
+          ],
+          [
+            5.678125381469727,
+            2.607421875,
+            0.20000004768371582
+          ],
+          [
+            5.379687786102295,
+            2.5970702171325684,
+            0.20000004768371582
+          ],
+          [
+            5.081249713897705,
+            2.586718797683716,
+            0.20000004768371582
+          ],
+          [
+            4.782812118530273,
+            2.576367139816284,
+            0.20000004768371582
+          ],
+          [
+            4.484375,
+            2.5660157203674316,
+            0.20000004768371582
+          ],
+          [
+            4.185937881469727,
+            2.5556640625,
+            0.20000004768371582
+          ],
+          [
+            3.887500286102295,
+            2.5453124046325684,
+            0.20000004768371582
+          ],
+          [
+            3.589062213897705,
+            2.534960985183716,
+            0.20000004768371582
+          ],
+          [
+            3.2906246185302734,
+            2.524609327316284,
+            0.20000004768371582
+          ],
+          [
+            2.9921875,
+            2.5142579078674316,
+            0.20000004768371582
+          ],
+          [
+            2.6937503814697266,
+            2.50390625,
+            0.20000004768371582
+          ],
+          [
+            2.395313262939453,
+            2.4935545921325684,
+            0.20000004768371582
+          ],
+          [
+            2.096874237060547,
+            2.483203172683716,
+            0.20000004768371582
+          ],
+          [
+            1.7984371185302734,
+            2.472851514816284,
+            0.20000004768371582
+          ],
+          [
+            1.5,
+            2.4625000953674316,
+            0.20000004768371582
+          ],
+          [
+            1.2015628814697266,
+            2.4521484375,
+            0.20000004768371582
+          ],
+          [
+            0.9031257629394531,
+            2.4417967796325684,
+            0.20000004768371582
+          ],
+          [
+            0.6046867370605469,
+            2.431445360183716,
+            0.20000004768371582
+          ],
+          [
+            0.30624961853027344,
+            2.421093702316284,
+            0.20000004768371582
+          ],
+          [
+            0.0078125,
+            2.4107422828674316,
+            0.20000004768371582
+          ],
+          [
+            -0.29062461853027344,
+            2.400390625,
+            0.20000004768371582
+          ],
+          [
+            -0.5890617370605469,
+            2.3900389671325684,
+            0.20000004768371582
+          ],
+          [
+            -0.8875007629394531,
+            2.379687547683716,
+            0.20000004768371582
+          ],
+          [
+            -1.1859378814697266,
+            2.369335889816284,
+            0.20000004768371582
+          ],
+          [
+            -1.484375,
+            2.3589844703674316,
+            0.20000004768371582
+          ],
+          [
+            -1.7828121185302734,
+            2.3486328125,
+            0.20000004768371582
+          ],
+          [
+            -2.081249237060547,
+            2.3382811546325684,
+            0.20000004768371582
+          ],
+          [
+            -2.379688262939453,
+            2.327929735183716,
+            0.20000004768371582
+          ],
+          [
+            -2.6781253814697266,
+            2.3175783157348633,
+            0.20000004768371582
+          ],
+          [
+            -2.9765625,
+            2.3072266578674316,
+            0.20000004768371582
+          ],
+          [
+            -3.2749996185302734,
+            2.296875,
+            0.20000004768371582
+          ],
+          [
+            -3.573437213897705,
+            2.2865233421325684,
+            0.20000004768371582
+          ],
+          [
+            -3.871875286102295,
+            2.276171922683716,
+            0.20000004768371582
+          ],
+          [
+            -4.170312881469727,
+            2.2658205032348633,
+            0.20000004768371582
+          ],
+          [
+            -4.46875,
+            2.2554688453674316,
+            0.20000004768371582
+          ],
+          [
+            -4.767187595367432,
+            2.2451171875,
+            0.20000004768371582
+          ],
+          [
+            -5.065624713897705,
+            2.2347655296325684,
+            0.20000004768371582
+          ],
+          [
+            -5.364062786102295,
+            2.224414110183716,
+            0.20000004768371582
+          ],
+          [
+            -5.662500381469727,
+            2.2140626907348633,
+            0.20000004768371582
+          ],
+          [
+            -5.9609375,
+            2.2037110328674316,
+            0.20000004768371582
+          ],
+          [
+            -6.259375095367432,
+            2.193359375,
+            0.20000004768371582
+          ],
+          [
+            -6.557812213897705,
+            2.1830077171325684,
+            0.20000004768371582
+          ],
+          [
+            -6.856250286102295,
+            2.172656297683716,
+            0.20000004768371582
+          ],
+          [
+            -7.154687881469727,
+            2.1623048782348633,
+            0.20000004768371582
+          ],
+          [
+            -7.453125,
+            2.1519532203674316,
+            0.20000004768371582
+          ],
+          [
+            -7.751562595367432,
+            2.1416015625,
+            0.20000004768371582
+          ],
+          [
+            -8.05000114440918,
+            2.1312499046325684,
+            0.20000004768371582
+          ],
+          [
+            -8.348438262939453,
+            2.120898485183716,
+            0.20000004768371582
+          ],
+          [
+            -8.646875381469727,
+            2.1105470657348633,
+            0.20000004768371582
+          ],
+          [
+            -8.9453125,
+            2.1001954078674316,
+            0.20000004768371582
+          ],
+          [
+            -9.243749618530273,
+            2.08984375,
+            0.20000004768371582
+          ],
+          [
+            -9.54218864440918,
+            2.0794920921325684,
+            0.20000004768371582
+          ],
+          [
+            -9.840625762939453,
+            2.069140672683716,
+            0.20000004768371582
+          ],
+          [
+            -10.139062881469727,
+            2.0587892532348633,
+            0.20000004768371582
+          ],
+          [
+            -10.4375,
+            2.0484375953674316,
+            0.20000004768371582
+          ],
+          [
+            -10.735937118530273,
+            2.0380859375,
+            0.20000004768371582
+          ],
+          [
+            -11.03437614440918,
+            2.0277342796325684,
+            0.20000004768371582
+          ],
+          [
+            -11.332813262939453,
+            2.017382860183716,
+            0.20000004768371582
+          ],
+          [
+            -11.631250381469727,
+            2.0070314407348633,
+            0.20000004768371582
+          ],
+          [
+            -11.9296875,
+            1.9966797828674316,
+            0.20000004768371582
+          ],
+          [
+            -12.228124618530273,
+            1.9863282442092896,
+            0.20000004768371582
+          ],
+          [
+            -12.52656364440918,
+            1.975976586341858,
+            0.20000004768371582
+          ],
+          [
+            -12.825000762939453,
+            1.9656250476837158,
+            0.20000004768371582
+          ],
+          [
+            -13.123437881469727,
+            1.9552735090255737,
+            0.20000004768371582
+          ],
+          [
+            -13.421875,
+            1.9449219703674316,
+            0.20000004768371582
+          ],
+          [
+            -13.720312118530273,
+            1.9345704317092896,
+            0.20000004768371582
+          ],
+          [
+            -14.01875114440918,
+            1.924218773841858,
+            0.20000004768371582
+          ],
+          [
+            -14.317187309265137,
+            1.9138672351837158,
+            0.20000004768371582
+          ],
+          [
+            -14.615625381469727,
+            1.9035156965255737,
+            0.20000004768371582
+          ],
+          [
+            -14.914063453674316,
+            1.8931641578674316,
+            0.20000004768371582
+          ],
+          [
+            -15.212499618530273,
+            1.8828126192092896,
+            0.20000004768371582
+          ],
+          [
+            -15.51093864440918,
+            1.872460961341858,
+            0.20000004768371582
+          ],
+          [
+            -15.809374809265137,
+            1.8621094226837158,
+            0.20000004768371582
+          ],
+          [
+            -16.107812881469727,
+            1.8517578840255737,
+            0.20000004768371582
+          ],
+          [
+            -16.406251907348633,
+            1.8414063453674316,
+            0.20000004768371582
+          ],
+          [
+            -16.704687118530273,
+            1.8310548067092896,
+            0.20000004768371582
+          ],
+          [
+            -17.00312614440918,
+            1.820703148841858,
+            0.20000004768371582
+          ],
+          [
+            -17.30156135559082,
+            1.8103516101837158,
+            0.20000004768371582
+          ],
+          [
+            -17.600000381469727,
+            1.8000000715255737,
+            0.20000004768371582
+          ]
+        ],
+        "position": [
+          -17.509801864624023,
+          1.7297464609146118,
+          0.20000004768371582
+        ],
+        "preferred": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "progress": 0,
+        "radius": 0.30000001192092896,
+        "reference_distance": 0.0,
+        "remaining_distance": 0.0,
+        "route_revision": 2,
+        "seconds_without_progress": 0.0,
+        "velocity": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    ],
+    "zero_gap_tangent_cone_negative_preference_weights": [
+      0.04355509610382903,
+      0.017363049433927316
+    ],
+    "interpretation": "Endpoint itself is clear, while the retained straight route intersects a now parked body. At the zero-gap limit the preferred velocity lies in the negative cone of the two contact normals, so strict positive preference projection excludes the escape cone. Actual gaps are positive: this is a local-merit limitation and route-repair lead, not global infeasibility or proof of a complete recovery algorithm.",
+    "observer_recipe_failure": "Snapshot replay and unchanged-link completed; automatic post-audit failed on missing copy/struct imports. Audit completed offline against the retained raw reports, without rerunning or altering native output."
+  },
+  "native_route_probe": [
+    {
+      "filter_calls": 2,
+      "finite_proposal_count": 0,
+      "message": "custom policy rejected reconstructed path",
+      "points": [],
+      "proposal_calls": 0,
+      "proposals": false,
+      "status": 2
+    },
+    {
+      "filter_calls": 2137,
+      "finite_proposal_count": 464,
+      "message": "custom policy rejected reconstructed path",
+      "points": [],
+      "proposal_calls": 464,
+      "proposals": true,
+      "status": 2
+    }
+  ],
+  "planar_topology_diagnostic": {
+    "parked_bodies": 58,
+    "overlap_edges": 44,
+    "fundamental_cycles_checked": 4,
+    "planar_separating_curve": null,
+    "exact_fraction_comparisons": true,
+    "scope": "Configuration-space discs in the observed horizontal plane only. Each overlap edge is covered by its two discs, so unequal winding numbers prove planar separation. Absence of a witness is not a general feasibility proof; terrain/vertical motion and actual route execution are not certified by this diagnostic."
+  },
+  "restored_production": {
+    "windows": {
+      "report": "restored-production-windows/20261019-183138-2cf7863c/regression.json",
+      "tests": 13,
+      "files": {
+        "archive": {
+          "sha256": "6c1acbd4aab07381ca44a6f5e62b37254eacfa7686de0909dd1114da388f691f",
+          "bit_identical_to_frozen_reference": true
+        },
+        "reporter": {
+          "sha256": "083a76fcc141ebf86a2d6717da39f7ce397a3f904d7922f9688bc30decb2a149",
+          "bit_identical_to_frozen_reference": false,
+          "all_bytes_outside_PE_timestamp_and_checksum_identical": true,
+          "changed_byte_offsets": [
+            136,
+            137,
+            216,
+            217
+          ],
+          "PE_fields": {
+            "TimeDateStamp": {
+              "offset": 136,
+              "reference": 1792427421,
+              "restored": 1792434990
+            },
+            "CheckSum": {
+              "offset": 216,
+              "reference": 14147398,
+              "restored": 14154967
+            }
+          }
+        }
+      }
+    },
+    "linux": {
+      "report": "restored-production-linux/20261019-183138-46f430d8/regression.json",
+      "tests": 12,
+      "files": {
+        "archive": {
+          "sha256": "12d116a28182bfc54d23a65fa21269c51b078205abcb40606a290762d39e8dc4",
+          "bit_identical_to_frozen_reference": true
+        },
+        "reporter": {
+          "sha256": "5c40be1a9f4d5495e85be49a9ad409144ff31560b7ac2811596c3862fa522550",
+          "bit_identical_to_frozen_reference": true
+        }
+      }
+    }
+  },
+  "benchmark_scope": {
+    "entries": 21,
+    "exact_ELF_unchanged": 20,
+    "changed": [
+      "avoidance"
+    ],
+    "candidate_timing_executed": false,
+    "new_CPU_gain_claimed": false
+  },
+  "images_visually_inspected": [
+    "rejected-comparison.png",
+    "contact-pocket.png"
+  ],
+  "next_action": "Prove spatial route recovery around parked occupations through shared routing/execution contracts; preserve individual progress, stationary bodies, current permissions and configured caps. Do not add scene-specific command heuristics.",
+  "remaining": "108/212 checked; nine historical local failures remain open; PLAN-001/ARCH-001 partial."
+}
