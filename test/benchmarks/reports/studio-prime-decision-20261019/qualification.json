@@ -1,0 +1,27 @@
+{
+  "passed": true,
+  "scope": "Test oracle: initial recovery decision versus forecast provenance; no production behavior change",
+  "baseline_commit": "54d52bc168e53ee8bb1f559ac449f0e4f3b1880b",
+  "platforms": {
+    "windows": {
+      "contracts": 8,
+      "prime_replays": 4,
+      "admission_pairs": 16,
+      "status_mutations": 32,
+      "complete_physical_state_assertions_retained": true
+    },
+    "linux": {
+      "contracts": 8,
+      "prime_replays": 4,
+      "admission_pairs": 16,
+      "status_mutations": 32,
+      "complete_physical_state_assertions_retained": true
+    }
+  },
+  "strict_checks": 2,
+  "instrumented_reference_and_actual_original_failure_retained": true,
+  "native_linux_sha256": "e1c356b4cd45f58179c2fd3af9f0d3ba40188215b937930176db1c9506595dad",
+  "source_sha256": "1ecf96e2dee8e141486a7f90fbd278b44fa14942b54853911369a99d545dc948",
+  "stopping_timeout_resolved": false,
+  "global_studio_qualification": false
+}

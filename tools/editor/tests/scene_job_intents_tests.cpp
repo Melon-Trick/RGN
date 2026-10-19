@@ -2,6 +2,7 @@
 #include <rgn/motion/avoidance/prepared_avoidance_intents.h>
 #include <rgn/navigation/foundation/navigation_domain.h>
 
+#include <array>
 #include <chrono>
 #include <cstddef>
 #include <exception>
@@ -34,6 +35,44 @@ namespace {
 void require(bool value, const char* why) {
     if (!value)
         throw std::runtime_error(why);
+}
+bool preservesInitialDecision(const AvoidanceIntentResult& ordinary,
+                              const AvoidanceIntentResult& primed) {
+    // Admission records provenance as well as the decision. A cold forecast and its
+    // retained prepared equivalent both enter recovery; reactive/none must never become
+    // recovery merely because a speculative candidate exists. This follows the existing
+    // retainPreparedIntents contract and the native initial-prime regression.
+    return ordinary.status == primed.status && ordinary.forecastStatus == primed.forecastStatus
+           && (ordinary.admission == primed.admission
+               || (ordinary.admission == AvoidanceAdmission::forecast
+                   && primed.admission == AvoidanceAdmission::retainedForecast));
+}
+void initialDecisionContract() {
+    constexpr std::array admissions{AvoidanceAdmission::none,
+                                    AvoidanceAdmission::reactive,
+                                    AvoidanceAdmission::forecast,
+                                    AvoidanceAdmission::retainedForecast};
+    constexpr bool expected[4][4]{{true, false, false, false},
+                                  {false, true, false, false},
+                                  {false, false, true, true},
+                                  {false, false, false, true}};
+    for (std::size_t cold = 0; cold < admissions.size(); ++cold)
+        for (std::size_t warm = 0; warm < admissions.size(); ++warm) {
+            AvoidanceIntentResult ordinary, primed;
+            ordinary.status = primed.status = AvoidanceIntentStatus::success;
+            ordinary.forecastStatus = primed.forecastStatus = PathStatus::success;
+            ordinary.admission = admissions[cold];
+            primed.admission = admissions[warm];
+            require(preservesInitialDecision(ordinary, primed) == expected[cold][warm],
+                    "initial decision distinguishes recovery from cache provenance");
+            primed.status = AvoidanceIntentStatus::interrupted;
+            require(!preservesInitialDecision(ordinary, primed),
+                    "initial preparation cannot hide a changed intent status");
+            primed.status = ordinary.status;
+            primed.forecastStatus = PathStatus::budgetExceeded;
+            require(!preservesInitialDecision(ordinary, primed),
+                    "initial preparation cannot hide a changed forecast status");
+        }
 }
 void replay(bool flight, AvoidanceForecastAlgorithm algorithm) {
     Document document;
@@ -103,8 +142,8 @@ void replay(bool flight, AvoidanceForecastAlgorithm algorithm) {
                     "unprimed delivered behavior matches prepared whole group");
         }
         if (tick == 0)
-            require(ui.report().avoidanceIntents.last.admission
-                        == unprimed.report().avoidanceIntents.last.admission,
+            require(preservesInitialDecision(unprimed.report().avoidanceIntents.last,
+                                             ui.report().avoidanceIntents.last),
                     "initial prime preserves delivered recovery trigger");
     }
     require(unprimed.actors().front().parked && headless.actors().front().parked
@@ -218,6 +257,7 @@ void publicCaptureAllocationFailures() {
 } // namespace
 int main() {
     try {
+        initialDecisionContract();
         publicCaptureAllocationFailures();
         for (const auto algorithm :
              {AvoidanceForecastAlgorithm::destination, AvoidanceForecastAlgorithm::stopping}) {

@@ -95,7 +95,10 @@ de la sonde initiale par substitution d'un objet ; identités dans l'archive.
 
 Deux refus Studio asynchrones restent ouverts, sans assertion ni timeout changé :
 `rgn.editor-intent-job` échoue sur l'admission initiale primée ; un client neuf
-relié à la référence sans correction mémoire reproduit exactement ce défaut.
+relié à la référence sans correction mémoire reproduit exactement cet échec
+d’assertion. Sa [requalification](../studio-prime-decision-20261019/README.md)
+établit ensuite une comparaison incorrecte de provenance dans le test,
+corrigée sans changer le solveur ni les contrôles physiques.
 `rgn.editor-intent-step-stopping` dépasse 180 s sous Windows ; son attribution
 sur référence isolée reste à faire. Le passage ciblé de ce lot ne qualifie donc
 pas toute la suite Studio. Les résultats négatifs initiaux et repris sont gardés.
