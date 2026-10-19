@@ -20,6 +20,8 @@ struct TimelineBudget {
     std::size_t bytes{};
 };
 struct TimelineRoute {
+    /// Immutable observation copy; execution owns its full source separately. Raw points and
+    /// topology survive, while optional corridor samples may already have been released.
     rgn::PathResult result;
     std::vector<std::vector<rgn::Vec3>> guides;
     std::shared_ptr<TimelineBudget> budget;

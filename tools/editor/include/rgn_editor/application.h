@@ -57,6 +57,8 @@ struct Application {
     [[nodiscard]] Vec3 actorPosition(std::size_t index) const;
     [[nodiscard]] const DynamicsFrame* actorDynamics(std::size_t index) const;
     [[nodiscard]] Vec3 actorVelocity(std::size_t index) const;
+    /// Render/timeline observation of raw points, topology and query diagnostics. Raw corridor
+    /// samples may be released after execution preparation; this is not a new query input.
     [[nodiscard]] const rgn::PathResult& actorRoute(std::size_t index) const;
     [[nodiscard]] const TimelineFrame* timelineFrame() const;
     [[nodiscard]] ActorDefinition* selectedActor();

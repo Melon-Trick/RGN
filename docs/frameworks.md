@@ -356,6 +356,13 @@ Les records privés ne retiennent que le payload publié ; les requêtes utilise
 chacune un `ActorState` temporaire, sans recopier les historiques d'exécution.
 Les buts publics restent distincts des sous-régions d'exécution. Cette
 orchestration réactive complète par les hôtes C/Java reste non qualifiée.
+Le [snapshot d'acteur](../tools/editor/include/rgn_editor/actors/runtime/actor_state.h)
+termine son observation seulement après construction de l'exécuteur : les samples
+bruts de corridor devenus redondants sont libérés, les points bruts, la topologie
+et les diagnostics sont conservés. Le plan/session d'action reste propriétaire
+de sa source complète ; ses corrections de points ne remplacent pas les points
+du résultat de requête. Application, rendu et timeline consomment ce même contrat
+d'observation, sans nouveau calcul natif ni changement de l'API SDK.
 
 Le [service de groupe admis](arrival_placement.md) appartient au même souspackage :
 `ArrivalPlacementContext` / `ArrivalPlacementStrategy` séparent l’orchestration

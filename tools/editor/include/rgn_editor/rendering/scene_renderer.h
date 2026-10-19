@@ -72,6 +72,7 @@ struct FlowView {
 struct ActorView {
     Vec3 position{}, velocity{};
     const DynamicsFrame* dynamics{};
+    /// Borrowed observation: draw raw points/topology, never rely on optional corridor samples.
     const rgn::PathResult* route{};
     const MotionPreview* preview{};
     std::span<const std::vector<Vec3>> guides;

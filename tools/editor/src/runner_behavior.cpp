@@ -173,9 +173,11 @@ bool Runner::planLeg(ActorState& state,
         state.status = "Franchissement incompatible avec ce modele dynamique";
         return false;
     }
-    if (state.runnable)
+    if (state.runnable) {
         state.preview = captureMotionPreview(state.actions ? state.actions->motionPlan()
                                                            : state.controller.motionPlan());
+        state.finishRouteObservation();
+    }
     state.status = state.runnable
                        ? "Pret"
                        : (state.route ? "Plan non executable : inspecter les liens/supports"

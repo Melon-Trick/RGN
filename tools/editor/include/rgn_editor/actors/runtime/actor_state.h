@@ -49,6 +49,9 @@ struct ActorState {
     std::optional<DynamicsFrame> proposedDynamics;
     std::string planningFailure;
     rgn::AgentId avoidanceId{};
+    /// Query result while planning; afterwards an observation for reports/rendering/timeline.
+    /// Its points, topology and diagnostics remain the raw query, not corrected execution points.
+    /// Corridor samples remain in the independent execution owner (plan/action session).
     rgn::PathResult route;
     /// Execution subset only; targets and public controller settings remain the user request.
     std::optional<rgn::NavigationArrivalSubset> arrivalSubset;
@@ -73,6 +76,20 @@ struct ActorState {
     std::string status;
     double queryMs{};
     std::uint64_t routeRevision{};
+    /// Call after all raw-query consumers and successful motion/action preparation. Future
+    /// planning must query its routing owner again, never reuse this observation as input.
+    void finishRouteObservation() noexcept {
+        // For C raw corridor samples, discard their redundant owning array after the complete
+        // query has already built its independent motion/action plan. Reports, rendering and
+        // timeline consume raw points/topology, which remain intact; corrected plan points
+        // must not replace those observations. Retained payload decreases by the old capacity
+        // times sizeof(NavigationPathCorridorSample), without pinning an old curve or support.
+        // Swap bookkeeping and auxiliary storage are O(1), with no allocation/callback. Element
+        // reclamation has an O(C) upper bound and allocator deallocation has its own cost.
+        // This reduces a storage coefficient, not route-query/fitting complexity or its scratch;
+        // the admission ledger still charges every actually retained path component.
+        decltype(route.path.corridor){}.swap(route.path.corridor);
+    }
     [[nodiscard]] rgn::NavigationMotionSchedule
     reservationSchedule(const ActorDefinition& definition,
                         const rgn::NavigationMotionScheduleSettings& settings,

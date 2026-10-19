@@ -136,6 +136,9 @@ std::size_t preparation(Document& document) {
         for (std::size_t i = 0; i < runner.actors().size(); ++i) {
             const auto& state = runner.actors()[i];
             const auto& definition = document.actors[i];
+            require(state.route.path.corridor.empty() && state.route.path.corridor.capacity() == 0
+                        && !state.controller.motionPlan()->path().corridor.empty(),
+                    "observation releases redundant samples; execution retains the complete path");
             require(
                 state.arrivalSubset && state.targets.front() == definition.goal
                     && state.executionGoal() == state.arrivalSubset->position

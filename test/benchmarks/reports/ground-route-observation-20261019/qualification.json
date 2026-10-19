@@ -1,0 +1,209 @@
+{
+  "passed": true,
+  "scope": "Studio route-observation ownership and measured memory; not complete crowd progression or global Studio qualification",
+  "baseline_commit": "9093661a3f6d9075e4856c8e2fe9fc583bb38927",
+  "contracts": {
+    "storage-windows": {
+      "report": "storage-windows/20261019-125038-8029839f/regression.json",
+      "tests": 5,
+      "names": [
+        "rgn.configuration-contract",
+        "rgn.numeric-default-baseline",
+        "rgn.editor-arrival-placement",
+        "rgn.editor-boundaries",
+        "rgn.editor-arrival-storage"
+      ]
+    },
+    "storage-linux": {
+      "report": "storage-linux/20261019-125042-ff5ef820/regression.json",
+      "tests": 5,
+      "names": [
+        "rgn.configuration-contract",
+        "rgn.numeric-default-baseline",
+        "rgn.editor-arrival-placement",
+        "rgn.editor-boundaries",
+        "rgn.editor-arrival-storage"
+      ]
+    },
+    "consumers-windows": {
+      "report": "consumers-windows/20261019-130948-61fc2c02/regression.json",
+      "tests": 23,
+      "names": [
+        "rgn.editor-view",
+        "rgn.editor-timeline",
+        "rgn.editor-avoidance-runtime",
+        "rgn.editor-actor-motion",
+        "rgn.editor-reporting",
+        "rgn.editor-navigation-build",
+        "rgn.editor-actor-admission",
+        "rgn.editor-actor-body",
+        "rgn.editor-actor-codec",
+        "rgn.editor-terrain-brush",
+        "rgn.editor-scene-edit",
+        "rgn.editor-camera",
+        "rgn.editor-rendering",
+        "rgn.editor-tasks",
+        "rgn.editor-selection",
+        "rgn.editor-input",
+        "rgn.editor-viewport-input",
+        "rgn.editor-contracts",
+        "rgn.editor-boundaries",
+        "rgn.editor-boundaries-guard",
+        "rgn.editor-headless-launcher",
+        "rgn.editor-stall-observation",
+        "rgn.editor-intent-step"
+      ]
+    },
+    "consumers-linux": {
+      "report": "consumers-linux/20261019-133658-4507db21/regression.json",
+      "tests": 20,
+      "names": [
+        "rgn.editor-view",
+        "rgn.editor-timeline",
+        "rgn.editor-avoidance-runtime",
+        "rgn.editor-actor-motion",
+        "rgn.editor-reporting",
+        "rgn.editor-navigation-build",
+        "rgn.editor-actor-admission",
+        "rgn.editor-actor-body",
+        "rgn.editor-actor-codec",
+        "rgn.editor-terrain-brush",
+        "rgn.editor-scene-edit",
+        "rgn.editor-camera",
+        "rgn.editor-rendering",
+        "rgn.editor-tasks",
+        "rgn.editor-contracts",
+        "rgn.editor-boundaries",
+        "rgn.editor-boundaries-guard",
+        "rgn.editor-headless-launcher",
+        "rgn.editor-stall-observation",
+        "rgn.editor-intent-step"
+      ]
+    },
+    "actors-windows": {
+      "report": "actors-windows/20261019-132752-2e346cc5/regression.json",
+      "tests": 6,
+      "names": [
+        "rgn.editor-dynamics",
+        "rgn.editor-reports",
+        "rgn.editor-moving-deformation-corpus",
+        "rgn.editor-moving-formation-groups",
+        "rgn.editor-moving-formation-third",
+        "rgn.editor-composed-dynamics"
+      ]
+    },
+    "bindings-windows": {
+      "report": "bindings-windows/20261019-131257-e5581d89/regression.json",
+      "tests": 8,
+      "names": [
+        "rgn.java-parity-guard",
+        "rgn.java-transport-boundaries",
+        "rgn.java-import-style",
+        "rgn.java-api-parity",
+        "rgn.configuration-contract",
+        "rgn.java-abi-layout",
+        "rgn.c-api-v1-7-layout",
+        "rgn.c-api-exports"
+      ]
+    },
+    "bindings-linux": {
+      "report": "bindings-linux/20261019-132749-fe27fe31/regression.json",
+      "tests": 8,
+      "names": [
+        "rgn.java-parity-guard",
+        "rgn.java-transport-boundaries",
+        "rgn.java-import-style",
+        "rgn.java-api-parity",
+        "rgn.configuration-contract",
+        "rgn.java-abi-layout",
+        "rgn.c-api-v1-7-layout",
+        "rgn.c-api-exports"
+      ]
+    },
+    "route-consumers-windows": {
+      "report": "route-consumers-windows/20261019-134254-16da6dcd/regression.json",
+      "tests": 9,
+      "names": [
+        "rgn.action-trajectory",
+        "rgn.action-lifecycle",
+        "rgn.motion-route",
+        "rgn.ground-motion-corpus",
+        "rgn.editor-traffic-corpus",
+        "rgn.editor-reserved-traffic-corpus",
+        "rgn.editor-formation-corpus",
+        "rgn.editor-replan-corpus",
+        "rgn.editor-support-forecast-generality"
+      ]
+    },
+    "route-consumers-linux": {
+      "report": "route-consumers-linux/20261019-134432-c5845c1d/regression.json",
+      "tests": 9,
+      "names": [
+        "rgn.action-trajectory",
+        "rgn.action-lifecycle",
+        "rgn.motion-route",
+        "rgn.ground-motion-corpus",
+        "rgn.editor-traffic-corpus",
+        "rgn.editor-reserved-traffic-corpus",
+        "rgn.editor-formation-corpus",
+        "rgn.editor-replan-corpus",
+        "rgn.editor-support-forecast-generality"
+      ]
+    }
+  },
+  "platforms": {
+    "windows": {
+      "historical_replays": 108,
+      "historical_arrivals": 768,
+      "planned_history_peak_reductions": 24,
+      "ground_scenes": 18,
+      "ground_reports": 27,
+      "ground_arrivals": 96,
+      "native_tube_checks": 82296,
+      "bounded_catalogues": 8,
+      "bounded_arrivals": 192,
+      "compatibility_pairs": 9,
+      "counterflow64_admitted": 3,
+      "counterflow64_complete_navigation_passes": 0
+    },
+    "linux": {
+      "historical_replays": 108,
+      "historical_arrivals": 768,
+      "planned_history_peak_reductions": 24,
+      "ground_scenes": 18,
+      "ground_reports": 27,
+      "ground_arrivals": 96,
+      "native_tube_checks": 82296,
+      "bounded_catalogues": 8,
+      "bounded_arrivals": 192,
+      "compatibility_pairs": 9,
+      "counterflow64_admitted": 3,
+      "counterflow64_complete_navigation_passes": 0
+    }
+  },
+  "reference_red": true,
+  "strict_checks": 4,
+  "massif_cases": 2,
+  "massif_observations": 4,
+  "memcheck_cases": 2,
+  "visual_inspected": true,
+  "native_linux_sha256": "e1c356b4cd45f58179c2fd3af9f0d3ba40188215b937930176db1c9506595dad",
+  "native_sources_unchanged": true,
+  "sources": {
+    "tools/editor/include/rgn_editor/actors/runtime/actor_state.h": "dc088ceba75dc6555dde427fb820c541c79025d7ff180666b5531fa92e93911a",
+    "tools/editor/src/runner_behavior.cpp": "d775e5eccdffcadf09d48ece29d8544ba72d50e2bbd29ad431f08c75d1b9936b",
+    "tools/editor/tests/arrival_placement_tests.cpp": "bd7464dfe81c16406637413095601d097c728d1cf2a305d3f496af677f426685",
+    "tools/editor/include/rgn_editor/application.h": "75dac059e58bd763ad667492e883e7a1802d47d50b96105cdcaacec879841797",
+    "tools/editor/include/rgn_editor/rendering/scene_renderer.h": "9b0e158594387f4efe6bd507b5cb363afa16046d4a0eb0a00e501cff86813428",
+    "tools/editor/include/rgn_editor/timeline/run_timeline.h": "c9ae86526cb7af3593395d67b9a4687022ab585f2c75a0adc5d8f9a443c2b98b",
+    "docs/frameworks.md": "6f6b6e492c26a28750a5092b342c18a61b3a471e96c1bd5cb152dd1dd4e95f02",
+    "tools/visualization/render_route_observation.py": "0a5bf53273f98635cc9dd73868c2053aed42fcc3868f49a016a233d924743e04"
+  },
+  "known_failures": [
+    "intent-job initial prime (also on delivered reference)",
+    "intent-step-stopping Windows timeout180s (reference attribution pending)",
+    "nine original large local progress failures remain open"
+  ],
+  "cpu_performance_claim": false,
+  "current_global_studio_qualification": false
+}
